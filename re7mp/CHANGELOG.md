@@ -2,6 +2,32 @@
 
 The history of every build, newest first. What the mod does *now* is in README.md.
 
+## What changed in v12.59 (release **0.12**, **alpha 14**, protocol v6 unchanged; **script only**)
+
+**4 December, 17:26–17:27.** The owner's alpha 12 probe of the whole garage fight, and: "My theory is that flags need to update more frequently to prevent falling behind the other persons game".
+
+- **1. A long event no longer holds the other player's story.**
+  - Some story events stay "running" while you play: in Molded Together's measurements the opening drive ran 155 s and the Mia fight's background up to 637 s.
+  - Until now, the other player's flags and story steps waited for as long as any such event ran, plus 8 s. That left one game minutes behind.
+  - Now an event running for more than 130 s no longer holds them. This is Molded Together's v0.56 rule, and the journal says when it happens.
+  - The 8 s wait after a normal cutscene stays; theirs is 8 s too, because without it the friend's step skipped this game's dinner chair.
+  - Forced cutscenes and everything else keep the strict check.
+- **2. Story flags move faster.**
+  - The game that changes a flag reads 60 flags a frame (was 25), so a whole pass takes about 15 frames.
+  - The game that receives them switches on up to 6 every 0.2 s (was 3 every 0.4 s). A load's 95 to 124 flags now take about 4 s instead of 15.
+  - Sending stays at one batch every 0.3 s, because the launcher drops messages if too many are unconfirmed.
+- **3. The garage car's copy plays back with an adaptive delay.**
+  - The probe showed the send rate isn't the lag: at 12 positions a second a straight-line copy is at most 0.21 m off the real car, which drove up to 23.8 m/s and turned 361°/s during the hijack.
+  - But the runner's game had nine 100 to 212 ms frames, most during the hijack and the crash, and a stall that long empties a 0.2 s buffer.
+  - The car and its Jack now play back the enemy stream's own adaptive delay, kept between 0.25 s (Molded Together's floor) and 0.6 s.
+
+**What else the probe showed** (kept in the project notes): the game's own garage fight timeline, flag by flag; a new Jack object appearing at the crash (542.8 s); and Jack's targeting methods (`Em3000Think.setTargetPlayer`, `EnemyOrder.setTarget`).
+
+**Tests.**
+- 1223 (85 checks): an event running under 130 s holds a copied flag; past 130 s the flag goes through and the journal says why.
+- The flag groups 1209 (37) and 1220 (28) and the car group 1019 (226) pass with the new speeds and delay.
+- None of it has been run in the game.
+
 ## What changed in v12.58 (release **0.12**, **alpha 13**, protocol v6 unchanged; **the developer probe only**, the co-op script is unchanged)
 
 **4 December, 17:17.** The owner's screenshot: "flag PlayerDisplacement: 1143544938 -> 1143544953 [TelemetryCountableStats]" ten times a second, "taking up the whole 2000 line log".

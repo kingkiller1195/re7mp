@@ -314,6 +314,22 @@ do -- (12.57, "look into how molded together sorts the ethan black screen") thei
     check(not log_has(env, "script error"), "(12.57 opening) no script error")
 end
 
+do -- (12.59, "flags need to update more frequently to prevent falling behind") a LONG event (the opening drive runs 155 s, Molded Together v0.56) holds the other player's story only 130 s
+    local function slowp(env2, secs) for _ = 1, math.floor(secs) do run_frames(env2, 0.5) H.bump_remote(env2) run_frames(env2, 0.5) H.bump_remote(env2) end end
+    local st, h = { flag = false }, opening_hub()
+    local env = world(both(movie_setup(st), hub_setup(h)))
+    slowp(env, 8)
+    st.n, st.playing = 1, true -- an event starts here and keeps running
+    slowp(env, 20)
+    H.push_msgs(env, { { 24, "g|c01_Main_Flag|!c01_Main_EndMovie" } })
+    slowp(env, 30)
+    check(#h.writes == 0, "(12.59 long event) while an event runs (under 130 s) the other player's flag waits: writes " .. #h.writes)
+    slowp(env, 90) -- the event has run about 140 s now
+    check(h.vals.c01_Main_EndMovie == true, "(12.59 long event) ...once it has run past 130 s, the flag is switched on anyway")
+    check(log_has(env, "an event has been running here for"), "(12.59 long event) ...and the journal says why")
+    check(not log_has(env, "script error"), "(12.59 long event) no script error")
+end
+
 do -- 5b. the story's flag was ALREADY on when the movie flag came on: it says nothing about this movie: the old 150 s rule applies
     local st, h = { flag = false }, opening_hub()
     h.vals.c01_Main_EndMovie = true
@@ -378,5 +394,5 @@ do -- the label and the alpha
     local d = env.files["re7mp/debug.json"]
     local h = health(env)
     d = env.files["re7mp/debug.json"]
-    check(d and d.build == "12.58" and d.release == "0.12" and d.alpha == 13, "(12.31, 29 Nov label) build 12.31, release 0.12, alpha 8: " .. tostring(d and d.build) .. " " .. tostring(d and d.release) .. " " .. tostring(d and d.alpha))
+    check(d and d.build == "12.59" and d.release == "0.12" and d.alpha == 14, "(12.31, 29 Nov label) build 12.31, release 0.12, alpha 8: " .. tostring(d and d.build) .. " " .. tostring(d and d.release) .. " " .. tostring(d and d.alpha))
 end

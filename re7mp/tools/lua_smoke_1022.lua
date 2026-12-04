@@ -82,7 +82,7 @@ do
     live(env, 3)
     health(env)
     local d = env.files["re7mp/debug.json"]
-    check(d and d.release == "0.12" and d.build == "12.58" and d.script == "re7mp v12.44", "(10.22) the debug file says release 0.12, build 10.22: " .. tostring(d and d.release) .. " / " .. tostring(d and d.build) .. " / " .. tostring(d and d.script))
+    check(d and d.release == "0.12" and d.build == "12.59" and d.script == "re7mp v12.44", "(10.22) the debug file says release 0.12, build 10.22: " .. tostring(d and d.release) .. " / " .. tostring(d and d.build) .. " / " .. tostring(d and d.script))
     run_ui(env)
     check(ui_has(env, "Release v0.12   (script build 12.43"), "(10.22) the panel shows release v0.12 and build 10.23 (the release number did not change)")
     check(node_index(env, "RE7 Multiplayer v0.12") == 1, "(10.22) the top of the panel is titled v0.12")
