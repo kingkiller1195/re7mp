@@ -289,6 +289,31 @@ do -- (12.53, 4 Dec: "whoever loads the cutscene ahead of the other person ... d
     check(not log_has(env, "script error"), "(12.53 opening) no script error")
 end
 
+do -- (12.57, "look into how molded together sorts the ethan black screen") their busy check: the TITLE SCREEN and the first SETTLE_S after a NEW GAME call hold the other player's story too
+    local function slowp(env2, secs) for _ = 1, math.floor(secs) do run_frames(env2, 0.5) H.bump_remote(env2) run_frames(env2, 0.5) H.bump_remote(env2) end end
+    local st, h = { flag = false }, opening_hub()
+    local function new_game_method(e) e.G.sdk.find_type_definition("app.GameManager")._def.methods.newGameRequest = {} end -- (this test only: the base fake type has no newGameRequest)
+    local env = world(both(both(movie_setup(st), hub_setup(h)), new_game_method))
+    local gm = env.singletons["app.GameManager"]
+    slowp(env, 8)
+    gm.f.IsTitleDisp = true -- I am still on the title screen
+    slowp(env, 1)
+    H.push_msgs(env, { { 24, "g|c01_Main_Flag|!c01_Main_EndMovie" } }) -- the first loader's opening is over: its story flag arrives
+    slowp(env, 6)
+    check(#h.writes == 0, "(12.57 opening) on my title screen the other player's story flag is NOT written: writes " .. #h.writes)
+    gm.f.IsTitleDisp = false -- I press New Game: the call goes through the hook (held for the ready check or not, it settles)
+    local hk = env.hooks["app.GameManager.newGameRequest"]
+    check(hk ~= nil, "(12.57 opening) set-up: newGameRequest is hooked")
+    if hk then pcall(hk, { 0, gm, 0 }) end
+    slowp(env, 6)
+    check(#h.writes == 0, "(12.57 opening) ...nor in the first seconds after my New Game call (the settle time): writes " .. #h.writes)
+    local sh = health(env).opening_watch.story_held
+    check(sh and sh.new_game_calls >= 1 and sh.times > 0, "(12.57 opening) the debug file counts the new-game call and the holds: " .. tostring(sh and sh.new_game_calls) .. " / " .. tostring(sh and sh.times))
+    slowp(env, 10)
+    check(h.vals.c01_Main_EndMovie == true, "(12.57 opening) ...and it is written once my game has started and settled (kept, not dropped)")
+    check(not log_has(env, "script error"), "(12.57 opening) no script error")
+end
+
 do -- 5b. the story's flag was ALREADY on when the movie flag came on: it says nothing about this movie: the old 150 s rule applies
     local st, h = { flag = false }, opening_hub()
     h.vals.c01_Main_EndMovie = true
@@ -353,5 +378,5 @@ do -- the label and the alpha
     local d = env.files["re7mp/debug.json"]
     local h = health(env)
     d = env.files["re7mp/debug.json"]
-    check(d and d.build == "12.55" and d.release == "0.12" and d.alpha == 11, "(12.31, 29 Nov label) build 12.31, release 0.12, alpha 8: " .. tostring(d and d.build) .. " " .. tostring(d and d.release) .. " " .. tostring(d and d.alpha))
+    check(d and d.build == "12.57" and d.release == "0.12" and d.alpha == 12, "(12.31, 29 Nov label) build 12.31, release 0.12, alpha 8: " .. tostring(d and d.build) .. " " .. tostring(d and d.release) .. " " .. tostring(d and d.alpha))
 end

@@ -1,4 +1,4 @@
--- re7mp_probe.lua (12.52, 4 Dec): a READ-ONLY probe for Resident Evil 7, separate from the co-op mod.
+-- re7mp_probe.lua (12.52, 4 Dec; 12.56: the car, story flags, gimmick machines, hitches; 12.57: VR and IK): a READ-ONLY probe for Resident Evil 7, separate from the co-op mod.
 -- Put it in reframework\autorun next to (or without) re7mp.lua. It writes reframework\data\re7mp\probe.json.
 -- It never changes the game: it only calls getters (get_*, is*, getLayer, getComponent) and reads type information.
 -- Best run SOLO (no co-op), so the journal shows what the game itself does.
@@ -15,11 +15,32 @@
 --   4. (12.54) GAME-START CALLS: every app.GameManager.newGameRequest* call, setGamemode(mode) and SaveDataManager.newGameInit, with the chapter, the game flow and every
 --      GameManager getter that mentions dlc / episode / extra / chapter / mode. Watch-only hooks: each one writes a line and always lets the call through unchanged.
 --      Why: pressing Banned Footage opens a menu, but the mod cannot yet tell that call from the start of the episode you then pick.
+--   5. (12.56) THE GARAGE CAR (app.CarInGarage, Chapter 3): its fight machine (the "Fsm" field: WaitPlayerGetInto, PlayerDriving, EnemyHijack ...) and its animation machine
+--      ("MotionFsm": Loop, HitEnemy, HitSteelFrame ...), a journal line at every change with how long the last state lasted; every plain field (bools and whole numbers:
+--      a line when one changes; decimals: lowest / highest / now); its speed and turning per fight state; a 30-a-second track of where it drove; and from that track how far
+--      a copy that only gets N positions a second (8, 12, 15, 20) would cut corners. Why: the rider's car felt laggy; this says what send rate the real car needs.
+--      When the car is found, the state machines within 40 m of it (the garage's director, the shelf and the beam) are watched too (see 7).
+--   6. (12.56) STORY FLAGS: every variable in the game's flag hub (via.userdata.GlobalUserData.get_VariablesHub, the hub the mod reads for the garage), read in slices,
+--      a journal line for each one that changes ("flag c03_1_BreakShelfInGarage: false -> true"); a load that changes 30 or more at once is one summary line. The file lists
+--      every flag that changed while you played, how often and when: the story gimmicks the co-op has to share or must not touch. Also the game flow number when it changes.
+--   7. (12.56) GIMMICK STATE MACHINES: the button "Watch the state machines within 30 m of me" looks at the objects around you, keeps those with a readable state machine
+--      (via.fsm.Fsm, via.motion.MotionFsm and the like) and writes a line whenever one changes state. Stand by a gimmick, press it, then use the gimmick.
+--   8. (12.56) FRAME HITCHES: any frame that took over 100 ms (a line each, up to 200, with the car's state when it is there), counted by length.
+--   9. (12.57) VR AND IK (button): for the "second vrik for the other player" idea. REFramework's VR (src/mods/vr/games/RE8VR.cpp, read 4 Dec) drives the GAME's own IK: the body with a
+--      via.motion.IkLeg component it adds to the player (CenterOffset = headset minus the head's T-pose spot), the hands with the solvers in app.PlayerHandTouch.HandIK (right, left; each
+--      has a Target transform, Transition, HashJoint0..3 and calc()). The button writes: which IK types the game has (fields and methods, type information only), the player's own
+--      components and HandIK solvers (their type, joint hashes, target), whether the VR mod is running (vrmod), and the head / arm / hand joints read twice 2 s apart (wave your
+--      controllers in VR between the two: joints that change = the VR pose can be read and streamed). Works without a headset too (then only the types and the solvers say anything).
 -- The Mark button writes "MARK n" into the journal: press it right when you do something (open a door, start a scene).
 
 local WATCH_NAMES = {
     "sm9092_ShadowPiece02_DetailSearchItem", -- the bathtub's puzzle piece
     "sm1705_DirtyBathTub01A_ExitWater",      -- the tub's own object (parent of the piece)
+    -- (12.56) the garage fight (claude/re7-garage-car-analysis.md): the car, and the shelf and beam that the fight's flags drive
+    "sm9104_EthanCar_Garage",
+    "sm9352_BrokenSteelframe01B_Before",
+    "sm9351_BrokenSteelframe01A_After",
+    "sm9322_Steelframe01A_GarageGimmick",
 }
 local METHOD_TYPES = {
     "app.EnemyOrder", "app.Em3000Order", "app.EnemyThinkBase", "app.Em3000Think", "app.AI.ThinkBase",
@@ -89,6 +110,23 @@ local function pos_of(go)
     return ok and v or nil
 end
 local function r1(x) return type(x) == "number" and math.floor(x * 10 + 0.5) / 10 or x end
+local function r2(x) return type(x) == "number" and math.floor(x * 100 + 0.5) / 100 or x end
+local function text(v) -- a managed string as Lua text (nil if it is none)
+    if type(v) == "string" then return v end
+    if v == nil or type(v) == "number" or type(v) == "boolean" then return nil end
+    local ok, s = pcall(function() return v:call("ToString()") end)
+    return ok and type(s) == "string" and s or nil
+end
+-- (12.56) the current state's name of a state machine (via.fsm.Fsm, via.motion.MotionFsm): the same call the mod's car sync uses. nil if it has none.
+local function fsm_state(f)
+    if f == nil then return nil end
+    local ok, v = pcall(function() return f:call("getCurrentState(System.UInt32)", 0) end)
+    if not ok or v == nil then return nil end
+    local s = text(v)
+    s = s and (s:gsub("[^%w_]", "")) or nil
+    if s == nil or s == "" or not s:find("%a") then return nil end
+    return s
+end
 
 -- 1. ENEMIES ----------------------------------------------------------------------------------------------------
 local function scan_enemies()
@@ -174,6 +212,11 @@ local function read_objects()
             if o.draw ~= nil and draw ~= o.draw then note(string.format("%s: drawn %s -> %s", want, tostring(o.draw), tostring(draw))) end
             if o.update ~= nil and up ~= o.update then note(string.format("%s: updating %s -> %s", want, tostring(o.update), tostring(up))) end
             o.draw, o.update = draw, up
+            -- (12.56) its animation machine's state, if it has one (the beam's BeforePL / AfterPL / AfterEM)
+            local mf = get(go, "getComponent(System.Type)", sdk.typeof("via.motion.MotionFsm"))
+            local ms = mf and fsm_state(mf)
+            if ms ~= nil and o.motion ~= nil and ms ~= o.motion then note(string.format("%s: animation state %s -> %s", want, o.motion, ms)) end
+            if ms ~= nil then o.motion = ms end
             o.parts = o.parts or {}
             local now_parts = {}
             for i, c in ipairs(items(get(go, "get_Components"))) do
@@ -299,8 +342,476 @@ end)
 watch("app.GameManager", "setGamemode", function(args) local ok, v = pcall(sdk.to_int64, args[3]) return ok and tostring(v and (v % 4294967296)) or "?" end)
 watch("app.SaveDataManager", "newGameInit")
 
+
+-- 7. GIMMICK STATE MACHINES (12.56) ------------------------------------------------------------------------------
+local GW = { list = {}, MAX = 80, EVERY = 0.25, LINES_MAX = 30, read_at = -100, scans = 0 }
+local function gimmick_scan(center, radius, why)
+    local s = scene()
+    if not s or not center then return 0 end
+    local have = {}
+    for _, g in ipairs(GW.list) do have[g.key] = true end
+    local added, seen, near = 0, 0, 0
+    local xf = get(s, "get_FirstTransform")
+    while xf and seen < 12000 and #GW.list < GW.MAX do
+        seen = seen + 1
+        local go = get(xf, "get_GameObject")
+        local p = go and pos_of(go)
+        if p and math.abs(p.x - center.x) <= radius and math.abs(p.z - center.z) <= radius and math.abs(p.y - center.y) <= radius then
+            near = near + 1
+            local name = get(go, "get_Name")
+            if type(name) == "string" and not name:match("^[Ee][Mm]%d%d%d%d$") then -- (enemies have their own watch)
+                for _, c in ipairs(items(get(go, "get_Components"))) do
+                    local tn = type_name(c)
+                    if tn:find("Fsm", 1, true) and #GW.list < GW.MAX then
+                        local key = name .. "/" .. tn
+                        local st = fsm_state(c)
+                        if not have[key] and st ~= nil then -- only machines whose state can be read
+                            have[key] = true
+                            GW.list[#GW.list + 1] = { key = key, name = name, tn = tn, c = c, go = go, state = st, first = st, changes = 0 }
+                            added = added + 1
+                        end
+                    end
+                end
+            end
+        end
+        xf = get(xf, "get_Next")
+    end
+    GW.scans = GW.scans + 1
+    note(string.format("state machines near %s: %d added (%d objects within %d m, %d looked at; %d watched now)", why, added, near, radius, seen, #GW.list))
+    return added
+end
+local function gimmick_tick(now)
+    if #GW.list == 0 or now - GW.read_at < GW.EVERY then return end
+    GW.read_at = now
+    for i = #GW.list, 1, -1 do
+        local g = GW.list[i]
+        local st = fsm_state(g.c)
+        if st == nil and get(g.go, "get_Name") == nil then
+            note("gimmick " .. g.name .. ": gone from the scene")
+            table.remove(GW.list, i)
+        elseif st ~= nil and st ~= g.state then
+            g.changes = g.changes + 1
+            if g.changes <= GW.LINES_MAX then note(string.format("gimmick %s (%s): %s -> %s", g.name, g.tn:gsub("^via%.", ""), tostring(g.state), st)) end
+            g.state = st
+        end
+    end
+end
+
+-- 5. THE GARAGE CAR (12.56) ----------------------------------------------------------------------------------------
+local CAR = { TYPE = "app.CarInGarage", LOOK_EVERY = 2, STATE_EVERY = 0.1, FIELD_EVERY = 0.25, TRACK_EVERY = 1 / 30, TRACK_MAX = 4000, FIELD_LINES_MAX = 20, NEAR_M = 40,
+    look_at = -100, state_at = -100, field_at = -100, track_at = -100, comp = nil, found = 0, track = {}, per_state = {}, fields = nil, last = {}, field_lines = {},
+    floats = {}, prev = nil, state = nil, motion = nil, state_since = nil, motion_since = nil, max_speed = 0, max_turn = 0, jumps = 0, states_seen = {} }
+-- the car's plain fields (value types, not static), its own type and up to 3 parents (not via.Behavior and below)
+local function car_fields(comp)
+    local list = {}
+    local okt, td = pcall(function() return comp:get_type_definition() end)
+    td = okt and td or nil
+    local depth = 0
+    while td ~= nil and depth < 4 and #list < 200 do
+        depth = depth + 1
+        local okn, full = pcall(function() return td:get_full_name() end)
+        if okn and (full == "via.Behavior" or full == "via.Component" or full == "System.Object") then break end
+        local okf, fs = pcall(function() return td:get_fields() end)
+        for _, f in ipairs(okf and fs or {}) do
+            local ok1, st = pcall(function() return f:is_static() end)
+            local ok2, fn = pcall(function() return f:get_name() end)
+            local ok3, ft = pcall(function() return f:get_type():get_full_name() end)
+            local ok4, vt = pcall(function() return f:get_type():is_value_type() end)
+            if ok2 and ok3 and ok4 and vt and not (ok1 and st) and #list < 200 then list[#list + 1] = { name = fn, type = ft, owner = full } end
+        end
+        local okp, parent = pcall(function() return td:get_parent_type() end)
+        td = okp and parent or nil
+    end
+    return list
+end
+local function car_find()
+    local s = scene()
+    if not s then return end
+    local ok, arr = pcall(function() return s:call("findComponents(System.Type)", sdk.typeof(CAR.TYPE)) end)
+    if not ok or arr == nil then return end
+    local comp = items(arr)[1]
+    if comp == nil then return end
+    local go = get(comp, "get_GameObject")
+    local xf = go and get(go, "get_Transform")
+    if not xf then return end
+    CAR.comp, CAR.go, CAR.xf = comp, go, xf
+    local okf, f = pcall(function() return comp:get_field("Fsm") end)
+    local okm, m = pcall(function() return comp:get_field("MotionFsm") end)
+    CAR.fsm, CAR.mfsm = okf and f or nil, okm and m or nil
+    if CAR.fields == nil then
+        local okl, l = pcall(car_fields, comp)
+        CAR.fields = okl and l or {}
+    end
+    CAR.found, CAR.prev, CAR.last = CAR.found + 1, nil, {}
+    note(string.format("car found: %s (fight machine %s, animation machine %s, %d plain fields)", tostring(text(get(go, "get_Name"))), CAR.fsm and "yes" or "NO",
+        CAR.mfsm and "yes" or "NO", #CAR.fields))
+    local p = pos_of(go)
+    if p then pcall(gimmick_scan, p, CAR.NEAR_M, "the car") end
+end
+local function yaw_of(q) return math.deg(math.atan(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y))) end
+local function car_fields_read()
+    for _, f in ipairs(CAR.fields or {}) do
+        local ok, v = pcall(function() return CAR.comp:get_field(f.name) end)
+        if ok and (type(v) == "boolean" or (type(v) == "number" and f.type ~= "System.Single" and f.type ~= "System.Double")) then
+            local old = CAR.last[f.name]
+            if old ~= nil and old ~= v then
+                local n = (CAR.field_lines[f.name] or 0) + 1
+                CAR.field_lines[f.name] = n
+                if n <= CAR.FIELD_LINES_MAX then note(string.format("car field %s: %s -> %s (fight state %s)", f.name, tostring(old), tostring(v), tostring(CAR.state))) end
+            end
+            CAR.last[f.name] = v
+        elseif ok and type(v) == "number" then
+            local r = CAR.floats[f.name] or { min = v, max = v }
+            if v < r.min then r.min = v end
+            if v > r.max then r.max = v end
+            r.now = v
+            CAR.floats[f.name] = r
+        end
+    end
+end
+local function car_tick(now)
+    if not CAR.comp then
+        if now - CAR.look_at >= CAR.LOOK_EVERY then CAR.look_at = now pcall(car_find) end
+        return
+    end
+    local okp, p = pcall(function() return CAR.xf:call("get_Position") end)
+    local okq, q = pcall(function() return CAR.xf:call("get_Rotation") end)
+    if not (okp and okq and p and q and type(p.x) == "number" and type(q.w) == "number") then
+        note("car gone from the scene")
+        CAR.comp, CAR.prev = nil, nil
+        return
+    end
+    local tt = t()
+    if now - CAR.state_at >= CAR.STATE_EVERY then
+        CAR.state_at = now
+        local st, mo = fsm_state(CAR.fsm), fsm_state(CAR.mfsm)
+        if st and st ~= CAR.state then
+            note(string.format("car fight state: %s -> %s%s", tostring(CAR.state), st, CAR.state_since and string.format(" (after %.1f s)", tt - CAR.state_since) or ""))
+            CAR.state, CAR.state_since = st, tt
+            CAR.states_seen[#CAR.states_seen + 1] = string.format("%.1f s %s", tt, st)
+        end
+        if mo and mo ~= CAR.motion then
+            note(string.format("car animation state: %s -> %s%s", tostring(CAR.motion), mo, CAR.motion_since and string.format(" (after %.1f s)", tt - CAR.motion_since) or ""))
+            CAR.motion, CAR.motion_since = mo, tt
+        end
+    end
+    local yaw = yaw_of(q)
+    local pr = CAR.prev
+    if pr then
+        local dt = now - pr.at
+        if dt > 0.0005 then
+            local d = math.sqrt((p.x - pr.x) ^ 2 + (p.z - pr.z) ^ 2)
+            if d > 15 then
+                CAR.jumps = CAR.jumps + 1
+                note(string.format("car moved %.1f m in one frame (placed by the game, not driven; fight state %s)", d, tostring(CAR.state)))
+            else
+                local sp = d / dt
+                local tr = math.abs((yaw - pr.yaw + 540) % 360 - 180) / dt
+                local k = CAR.state or "?"
+                local ps = CAR.per_state[k] or { seconds = 0, meters = 0, max_speed = 0, max_turn = 0 }
+                ps.seconds, ps.meters = ps.seconds + dt, ps.meters + d
+                if sp > ps.max_speed then ps.max_speed = sp end
+                if dt < 0.1 and tr > ps.max_turn then ps.max_turn = tr end -- (a hitch frame would make any turn look slow)
+                CAR.per_state[k] = ps
+                if sp > CAR.max_speed then CAR.max_speed = sp end
+                if dt < 0.1 and tr > CAR.max_turn then CAR.max_turn = tr end
+                if sp > 0.2 and now - CAR.track_at >= CAR.TRACK_EVERY and #CAR.track < CAR.TRACK_MAX then
+                    local exact = math.floor((now - P.started) * 1000) / 1000 -- (exact time: t() is rounded to 0.1 s, which made every rate look the same in the test)
+                    local prev_pt = CAR.track[#CAR.track]
+                    if prev_pt == nil or exact - prev_pt[1] > 0.15 then CAR.seg = (CAR.seg or 0) + 1 end -- a stop or a hitch starts a new piece of track
+                    CAR.track_at = now
+                    CAR.track[#CAR.track + 1] = { exact, r2(p.x), r2(p.z), r1(yaw), r1(sp), CAR.seg }
+                    if #CAR.track == CAR.TRACK_MAX then note("car track full (" .. CAR.TRACK_MAX .. " points): later driving is counted, not drawn") end
+                end
+            end
+        end
+    end
+    CAR.prev = { at = now, x = p.x, z = p.z, yaw = yaw }
+    if now - CAR.field_at >= CAR.FIELD_EVERY then CAR.field_at = now pcall(car_fields_read) end
+end
+-- How far a copy fed N positions a second, drawn on the straight line between them (what the mod's follower does), is off the real path: worst and average, metres.
+local function car_interp_report()
+    local tr = CAR.track
+    if #tr < 30 then return nil end
+    local out = {}
+    for _, hz in ipairs({ 8, 12, 15, 20 }) do
+        local step = 1 / hz
+        local smp, nxt = {}, tr[1][1]
+        local seg = nil
+        for _, s in ipairs(tr) do
+            if s[1] >= nxt - 1e-6 or s[6] ~= seg then smp[#smp + 1] = s nxt = s[1] + step seg = s[6] end -- (each piece of track is sampled on its own)
+        end
+        local worst, sum, n, j = 0, 0, 0, 1
+        for _, s in ipairs(tr) do
+            while j < #smp - 1 and smp[j + 1][1] < s[1] do j = j + 1 end
+            local a, b = smp[j], smp[j + 1]
+            if a and b and a[6] == b[6] and s[6] == a[6] and b[1] > a[1] and s[1] >= a[1] and s[1] <= b[1] then -- (never across a stop or a hitch: that is not the send rate's fault)
+                local k = (s[1] - a[1]) / (b[1] - a[1])
+                local e = math.sqrt((a[2] + (b[2] - a[2]) * k - s[2]) ^ 2 + (a[3] + (b[3] - a[3]) * k - s[3]) ^ 2)
+                if e > worst then worst = e end
+                sum, n = sum + e, n + 1
+            end
+        end
+        out[#out + 1] = { positions_per_second = hz, worst_m = r2(worst), average_m = r2(n > 0 and sum / n or 0), points = n }
+    end
+    return out
+end
+
+-- 6. STORY FLAGS (12.56) -----------------------------------------------------------------------------------------
+local FL = { on = true, SLICE_SETS = 20, SLICE_READ = 250, MAX_VARS = 12000, RECHECK_EVERY = 30, BURST = 30, CHANGED_MAX = 600,
+    hub = nil, set_n = nil, set_i = 0, sets = 0, vars = {}, by_name = {}, read_i = 1, pass = 0, pass_changes = {}, changed = {}, n_changed = 0, bursts = {},
+    status = "not started", tries = 0, retry_at = -100, recheck_at = -100, flow = nil, flow_at = -100, flows = {} }
+local function flag_value(rec)
+    local ok, v = pcall(function() return rec.v:call(rec.how) end)
+    if ok and v ~= nil then return v end
+    if not rec.tried_other then -- (a set not named ...Flag can still hold bools, and the other way round)
+        rec.tried_other = true
+        rec.how = rec.how == "get_Bool" and "get_S32" or "get_Bool"
+    end
+    return nil
+end
+local function flags_reset(why)
+    FL.vars, FL.by_name, FL.set_i, FL.sets, FL.read_i, FL.pass_changes = {}, {}, 0, 0, 1, {}
+    note("story flags: listed again (" .. why .. ")")
+end
+local function flags_tick(now)
+    if now - FL.flow_at >= 0.5 then -- the game flow number (19 = a menu at Banned Footage, see 12.55)
+        FL.flow_at = now
+        local fm = sdk.get_managed_singleton("app.GameFlowFsmManager")
+        local f = fm and get(fm, "get_CurrentMainGameFlow")
+        if type(f) == "number" and f ~= FL.flow then
+            note(string.format("game flow: %s -> %s", tostring(FL.flow), tostring(f)))
+            FL.flow = f
+            FL.flows[#FL.flows + 1] = string.format("%.1f s flow %s", t(), tostring(f))
+            while #FL.flows > 60 do table.remove(FL.flows, 1) end
+        end
+    end
+    if not FL.on then return end
+    if not FL.hub then
+        if now < FL.retry_at or FL.tries >= 3 then return end
+        local td = sdk.find_type_definition("via.userdata.GlobalUserData")
+        local m = td and td:get_method("get_VariablesHub")
+        local ok, hub = pcall(function() return m:call(nil) end)
+        local c = ok and hub and get(hub, "getUserVariablesCount")
+        if type(c) ~= "number" then
+            FL.tries, FL.retry_at, FL.status = FL.tries + 1, now + 5, "the flag hub cannot be read yet"
+            if FL.tries >= 3 then note("story flags: the hub cannot be read, given up") end
+            return
+        end
+        FL.hub, FL.set_n, FL.set_i = hub, c, 0
+        FL.status = "listing " .. c .. " variable sets"
+        return
+    end
+    if FL.set_i < FL.set_n then -- listing: 20 sets a frame
+        for _ = 1, FL.SLICE_SETS do
+            if FL.set_i >= FL.set_n or #FL.vars >= FL.MAX_VARS then FL.set_i = FL.set_n break end
+            local i = FL.set_i
+            FL.set_i = i + 1
+            local set = get(FL.hub, "getUserVariables", i)
+            local sn = set and text(get(set, "get_Name")) or ("set " .. i)
+            local c = set and get(set, "getVariableCount")
+            if type(c) == "number" then
+                FL.sets = FL.sets + 1
+                for j = 0, c - 1 do
+                    if #FL.vars >= FL.MAX_VARS then break end
+                    local v = get(set, "getVariable", j)
+                    local vn = v and text(get(v, "get_Name"))
+                    if vn and vn ~= "" and not FL.by_name[vn] then
+                        local rec = { v = v, name = vn, set = sn, how = sn:find("Flag", 1, true) and "get_Bool" or "get_S32" }
+                        FL.vars[#FL.vars + 1], FL.by_name[vn] = rec, rec
+                    end
+                end
+            end
+        end
+        if FL.set_i >= FL.set_n then
+            FL.status = string.format("watching %d variables in %d sets", #FL.vars, FL.sets)
+            FL.recheck_at = now + FL.RECHECK_EVERY
+            note("story flags: " .. FL.status)
+        end
+        return
+    end
+    local n = #FL.vars
+    for _ = 1, FL.SLICE_READ do -- reading: 250 a frame; a whole pass is compared at its end
+        if n == 0 then break end
+        local rec = FL.vars[FL.read_i]
+        local v = flag_value(rec)
+        if v ~= nil then
+            if rec.val ~= nil and v ~= rec.val then FL.pass_changes[#FL.pass_changes + 1] = { rec, rec.val, v } end
+            rec.val = v
+        end
+        FL.read_i = FL.read_i + 1
+        if FL.read_i > n then
+            FL.read_i, FL.pass = 1, FL.pass + 1
+            local ch = FL.pass_changes
+            if #ch >= FL.BURST then
+                local names = {}
+                for k = 1, math.min(8, #ch) do names[#names + 1] = ch[k][1].name end
+                note(string.format("story flags: %d changed at once (a load or a chapter change?): %s ...", #ch, table.concat(names, ", ")))
+                FL.bursts[#FL.bursts + 1] = { at = t(), count = #ch, first = names }
+                while #FL.bursts > 20 do table.remove(FL.bursts, 1) end
+            else
+                for _, c in ipairs(ch) do
+                    note(string.format("flag %s: %s -> %s  [%s]", c[1].name, tostring(c[2]), tostring(c[3]), c[1].set))
+                    local r = FL.changed[c[1].name]
+                    if r == nil and FL.n_changed < FL.CHANGED_MAX then
+                        r = { set = c[1].set, times = 0, first_at = t(), was = tostring(c[2]) }
+                        FL.changed[c[1].name], FL.n_changed = r, FL.n_changed + 1
+                    end
+                    if r then r.times, r.last_at, r.now = r.times + 1, t(), tostring(c[3]) end
+                end
+            end
+            FL.pass_changes = {}
+            break
+        end
+    end
+    if now >= FL.recheck_at then -- a chapter load can bring other sets
+        FL.recheck_at = now + FL.RECHECK_EVERY
+        local c = get(FL.hub, "getUserVariablesCount")
+        if type(c) == "number" and c ~= FL.set_n then
+            FL.set_n = c
+            flags_reset("the hub now has " .. c .. " sets")
+        end
+    end
+end
+
+-- 8. FRAME HITCHES (12.56) ---------------------------------------------------------------------------------------
+local HT = { last = nil, n = 0, worst_ms = 0, lines = 0, LINES_MAX = 200, by_length = { ["100-250 ms"] = 0, ["250-500 ms"] = 0, ["over 500 ms"] = 0 } }
+local function hitch_tick(now)
+    if HT.last then
+        local dt = now - HT.last
+        if dt > 0.1 then
+            HT.n = HT.n + 1
+            local ms = math.floor(dt * 1000)
+            if ms > HT.worst_ms then HT.worst_ms = ms end
+            local b = dt < 0.25 and "100-250 ms" or (dt < 0.5 and "250-500 ms" or "over 500 ms")
+            HT.by_length[b] = HT.by_length[b] + 1
+            if HT.lines < HT.LINES_MAX then
+                HT.lines = HT.lines + 1
+                note(string.format("hitch: one frame took %d ms%s", ms, CAR.comp and (" (car fight state " .. tostring(CAR.state) .. ")") or ""))
+            end
+        end
+    end
+    HT.last = now
+end
+
+-- 9. VR AND IK (12.57, button) --------------------------------------------------------------------------------------
+local save -- (defined below; the VR probe writes the file when its second reading is in)
+local VRP = { result = nil, second_at = nil, first = nil,
+    TYPES = { "via.motion.IkLeg", "via.motion.IkHand", "via.motion.IkArm", "via.motion.IkLookAt", "via.motion.IkSpine", "via.motion.IkMultipleLeg", "via.motion.IkMotion",
+        "via.motion.IkTrain", "via.motion.IkDamageAction", "via.motion.IkWrist", "via.motion.JointLookAt", "app.PlayerHandTouch", "app.PlayerHandTouchFPS", "app.PlayerHandIK",
+        "app.HandIK", "app.IkHand", "app.PlayerIKController", "app.PlayerLookAt" },
+    JOINTS = { "Head", "Neck", "Spine_2", "Spine_1", "Hip", "R_UpperArm", "R_Forearm", "R_Hand", "L_UpperArm", "L_Forearm", "L_Hand", "R_Shoulder", "L_Shoulder" } }
+local function type_info(tn)
+    local td = sdk.find_type_definition(tn)
+    if td == nil then return nil end
+    local out = { fields = {}, methods = {} }
+    pcall(function()
+        for _, f in ipairs(td:get_fields() or {}) do
+            local okn, n = pcall(function() return f:get_name() end)
+            local okt, ft = pcall(function() return f:get_type():get_full_name() end)
+            if okn and #out.fields < 80 then out.fields[#out.fields + 1] = n .. ": " .. (okt and ft or "?") end
+        end
+        for _, m in ipairs(td:get_methods() or {}) do
+            local okn, n = pcall(function() return m:get_name() end)
+            local okp, np = pcall(function() return m:get_num_params() end)
+            if okn and #out.methods < 80 then out.methods[#out.methods + 1] = n .. "(" .. (okp and np or "?") .. ")" end
+        end
+        local okp, parent = pcall(function() return td:get_parent_type():get_full_name() end)
+        out.parent = okp and parent or nil
+    end)
+    return out
+end
+local function player_go()
+    local ok, p = pcall(function() return sdk.get_managed_singleton("app.ObjectManager"):get_field("PlayerObj") end)
+    return ok and p or nil
+end
+local function joints_now(go)
+    local xf = go and get(go, "get_Transform")
+    if not xf then return nil end
+    local out = {}
+    for _, jn in ipairs(VRP.JOINTS) do
+        local j = get(xf, "getJointByName", jn)
+        if j then
+            local q = get(j, "get_LocalRotation")
+            local pos = get(j, "get_Position")
+            out[jn] = { rot = q and { r2(q.x), r2(q.y), r2(q.z), r2(q.w) } or nil, pos = pos and { r2(pos.x), r2(pos.y), r2(pos.z) } or nil }
+        end
+    end
+    return out
+end
+local function hand_ik_of(go)
+    local out = {}
+    for _, c in ipairs(items(get(go, "get_Components"))) do
+        local tn = type_name(c)
+        if tn:find("HandTouch", 1, true) or tn:find("Ik", 1, true) or tn:find("IK", 1, true) then
+            local entry = { component = tn, solvers = {} }
+            local okh, arr = pcall(function() return c:get_field("HandIK") end)
+            for i, ik in ipairs(okh and items(arr) or {}) do
+                local sv = { type = type_name(ik) }
+                for _, f in ipairs({ "HashJoint0", "HashJoint1", "HashJoint2", "HashJoint3", "Transition" }) do
+                    local okf, v = pcall(function() return ik:get_field(f) end)
+                    if okf and (type(v) == "number" or type(v) == "boolean") then sv[f] = v end
+                end
+                local okt, tg = pcall(function() return ik:get_field("Target") end)
+                if okt and tg then sv.target = text(get(get(tg, "get_GameObject"), "get_Name")) or "a transform" end
+                local okg, tgo = pcall(function() return ik:get_field("TargetGameObject") end)
+                if okg and tgo then sv.target_object = text(get(tgo, "get_Name")) end
+                sv.side = i == 1 and "right" or (i == 2 and "left" or tostring(i))
+                entry.solvers[#entry.solvers + 1] = sv
+            end
+            out[#out + 1] = entry
+        end
+    end
+    return out
+end
+local function vr_probe_start()
+    local r = { at = t(), types = {}, missing = {}, player_components = {}, hand_ik = nil, vrmod = nil }
+    for _, tn in ipairs(VRP.TYPES) do
+        local ti = type_info(tn)
+        if ti then r.types[tn] = ti else r.missing[#r.missing + 1] = tn end
+    end
+    local go = player_go()
+    if go then
+        for _, c in ipairs(items(get(go, "get_Components"))) do r.player_components[#r.player_components + 1] = type_name(c) end
+        r.hand_ik = hand_ik_of(go)
+        r.player = text(get(go, "get_Name"))
+    end
+    pcall(function()
+        if vrmod ~= nil then
+            r.vrmod = { hmd_active = vrmod:is_hmd_active(), using_controllers = vrmod:is_using_controllers() }
+        else
+            r.vrmod = "not running (no vrmod: REFramework without VR, or VR off)"
+        end
+    end)
+    VRP.first = go and joints_now(go) or nil
+    VRP.second_at = os.clock() + 2
+    VRP.result = r
+    note(string.format("VR / IK: %d IK types found, %d not in this game, %d player components, %s; joints read again in 2 s (wave your controllers)", (function() local n = 0 for _ in pairs(r.types) do n = n + 1 end return n end)(),
+        #r.missing, #r.player_components, type(r.vrmod) == "table" and ("headset " .. tostring(r.vrmod.hmd_active)) or "no VR"))
+end
+local function vr_probe_tick(now)
+    if not VRP.second_at or now < VRP.second_at then return end
+    VRP.second_at = nil
+    local go = player_go()
+    local second = go and joints_now(go) or nil
+    local changed, found = {}, 0
+    for jn, a in pairs(VRP.first or {}) do
+        found = found + 1
+        local b = second and second[jn]
+        if b and a.rot and b.rot then
+            local d = math.abs(a.rot[1] - b.rot[1]) + math.abs(a.rot[2] - b.rot[2]) + math.abs(a.rot[3] - b.rot[3]) + math.abs(a.rot[4] - b.rot[4])
+            if d > 0.02 then changed[#changed + 1] = jn end
+        end
+    end
+    table.sort(changed)
+    VRP.result.joints = { found = found, changed_in_2_s = changed, first = VRP.first, second = second,
+        about = "local rotations of the player's own joints, 2 s apart; in VR with the controllers moving, changed joints = the VR pose is in the skeleton and could be streamed (Theory B)" }
+    note(string.format("VR / IK: %d of the joints found; %d changed in 2 s: %s", found, #changed, table.concat(changed, ", ")))
+    save()
+end
+
 -- saving ---------------------------------------------------------------------------------------------------------
-local function save()
+save = function()
     local enemies = {}
     for _, e in pairs(P.enemies) do
         enemies[#enemies + 1] = { name = e.name, updating = e.update, drawn = e.draw, clip = e.bank and (tostring(e.bank) .. "/" .. tostring(e.clip)) or nil,
@@ -309,13 +820,30 @@ local function save()
     table.sort(enemies, function(a, b) return (a.dist_m or 1e9) < (b.dist_m or 1e9) end)
     local objects = {}
     for name, o in pairs(P.objects) do
-        objects[name] = { found = o.found, drawn = o.draw, updating = o.update, pos = o.pos, parts = o.parts }
+        objects[name] = { found = o.found, drawn = o.draw, updating = o.update, animation_state = o.motion, pos = o.pos, parts = o.parts }
     end
+    local per_state = {}
+    for k, ps in pairs(CAR.per_state) do
+        per_state[k] = { seconds = r1(ps.seconds), meters = r1(ps.meters), top_speed_m_s = r1(ps.max_speed), top_turn_deg_s = math.floor(ps.max_turn) }
+    end
+    local floats = {}
+    for k, r in pairs(CAR.floats) do if r.min ~= r.max then floats[k] = { lowest = r2(r.min), highest = r2(r.max), now = r2(r.now) } end end
+    local car = { found_times = CAR.found, here = CAR.comp ~= nil, fight_state = CAR.state, animation_state = CAR.motion, states_seen = CAR.states_seen,
+        top_speed_m_s = r1(CAR.max_speed), top_turn_deg_s = math.floor(CAR.max_turn), placed_jumps = CAR.jumps, per_fight_state = per_state,
+        follower_error = car_interp_report(), plain_fields_now = CAR.last, changing_decimals = floats, field_count = CAR.fields and #CAR.fields or 0,
+        fields = CAR.fields, track_about = "time s, x, z, yaw deg, speed m/s, piece (a new piece after a stop or a hitch); 30 a second while it moves", track = CAR.track }
+    local gimmicks = {}
+    for _, g in ipairs(GW.list) do gimmicks[#gimmicks + 1] = { object = g.name, machine = g.tn, first_state = g.first, state_now = g.state, changes = g.changes } end
+    table.sort(gimmicks, function(a, b) return a.changes > b.changes end)
     local ok, err = pcall(json.dump_file, OUT, {
-        about = "re7mp_probe.lua (read-only): enemies (updating / drawn / clip), watched objects and their parts, a journal of every change, and a method list. Send this file.",
+        about = "re7mp_probe.lua 12.57 (read-only): enemies, watched objects, the garage car, every story flag that changed, gimmick state machines near you, frame hitches, VR and IK (button), game-start calls, a journal of every change. Send this file.",
         seconds = t(), marks = P.marks, mark_times = P.mark_list, errors = P.errors, last_error = P.last_error,
         journal = P.journal, enemies_now = enemies, objects_now = objects, methods = P.methods,
         game_start_calls = P.starts, game_start_hooks = P.watched or 0,
+        car = car, gimmick_machines = gimmicks,
+        story_flags = { status = FL.status, variables = #FL.vars, passes = FL.pass, changed_while_playing = FL.changed, loads = FL.bursts, game_flow = FL.flow, flow_changes = FL.flows },
+        hitches = { count = HT.n, worst_ms = HT.worst_ms, by_length = HT.by_length },
+        vr_and_ik = VRP.result,
     })
     if not ok then P.errors, P.last_error = P.errors + 1, tostring(err) end
 end
@@ -323,7 +851,12 @@ end
 re.on_frame(function()
     if not P.on then return end
     local now = os.clock()
+    hitch_tick(now)
     local ok, err = pcall(function()
+        car_tick(now)
+        gimmick_tick(now)
+        flags_tick(now)
+        vr_probe_tick(now)
         if now - P.scan_at >= SCAN_EVERY then P.scan_at = now scan_enemies() end
         if now - P.read_at >= READ_EVERY then
             P.read_at = now
@@ -351,6 +884,12 @@ re.on_draw_ui(function()
     imgui.same_line()
     if imgui.button("Write probe.json now") then save() end
     if imgui.button("List the order / think methods (type info only)") then pcall(list_methods) save() end
+    if imgui.button("Watch the state machines within 30 m of me") then pcall(gimmick_scan, player_pos(), 30, "me") save() end
+    if imgui.button("VR and IK: the game's IK types, my hand IK, my joints twice (wave your controllers)") then pcall(vr_probe_start) save() end
+    local cf, vf = imgui.checkbox("Story flags (every flag the game keeps; off if your frame rate drops)", FL.on)
+    if cf then FL.on = vf note(vf and "story flags switched on" or "story flags switched off") end
+    imgui.text(string.format("car: %s   fight state: %s   animation: %s   top speed %.1f m/s", CAR.comp and "here" or "not here", tostring(CAR.state), tostring(CAR.motion), CAR.max_speed))
+    imgui.text(string.format("story flags: %s   changed so far: %d   gimmick machines watched: %d   hitches: %d", FL.status, FL.n_changed, #GW.list, HT.n))
     local n = 0
     for _ in pairs(P.roots) do n = n + 1 end
     imgui.text(string.format("enemies in the scene: %d   journal lines: %d   errors: %d", n, #P.journal, P.errors))

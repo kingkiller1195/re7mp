@@ -2,6 +2,69 @@
 
 The history of every build, newest first. What the mod does *now* is in README.md.
 
+## What changed in v12.57 (release **0.12**, **alpha 12**, protocol v6 unchanged; **script and probe**; the first release published by the automatic workflow with a new alpha number)
+
+**4 December, 16:45.** The owner: "sometimes in the garage fight jack wont grab the shovel in his hands, maybe look into it and use molded togethers notes, also look more into the vr characters and vrik sync idea and also look into how molded together sorts the ethan black screen".
+
+- **1. Jack's weapon follows the game that runs him.**
+  - Why: the weapon module of 12.48 only covered Mia. The game that only follows Jack (his AI off, moved by the other game's updates) never heard which weapon he held. Since his AI was off, he never ran the step that takes the shovel.
+  - Now Jack (Em3000) is covered. The game that runs him sends the name of the weapon in his hand. The other game shows that one and hides the rest.
+  - If the weapon isn't in his hand at all, it's equipped with the game's own `equipWeapon(weapon, right hand)`, as Molded Together did on Jack (their notes of 2 Nov: "the owner saw the shovel").
+    - The weapon number and "right hand" come from the game's own lists. Molded Together's numbers (shovel 34, fire axe 41) are only a fallback.
+    - It happens at most 4 times per body, 10 s apart, and never during a load or a cutscene.
+  - A body whose own game shows nothing in its hand also takes the other game's word. That covers a Jack just handed over and still empty-handed.
+  - The debug file's `ewpn` section says what was equipped and with which method.
+- **2. The opening black screen: the two moments Molded Together's busy check has and ours didn't.** From their current version (v0.73, `coop_story.lua`: `busy_here` and `coop_story_settle`, the fix for a black screen they reproduced as "a scene started as the guest's game began loading the opening"):
+  - **The title screen counts as busy.** While my game shows the title screen, nothing of the other player's story is applied to it. The second loader sits on the title screen while the first loader's opening story arrives.
+  - **A New Game call settles at once.** For 12 s after any `newGameRequest...` call (held for the ready check or not), the other player's story waits, and anything that was waiting from before is dropped. Our loading gate used to close a few frames later, when the game's loading flag came on, and their black screen was a scene started in exactly that gap.
+  - Both use the same hold as the 12.53 movie hold, so story flags, event endings, story steps, forced cutscenes and the move to their cutscene all wait. What waits is kept and applied once my game has started.
+  - The debug file's `opening_watch.story_held` counts the holds and the New Game calls.
+- **3. Probe: VR and IK** (the launcher's "Developer probe...", one new button).
+  - REFramework's VR source (`RE8VR.cpp`, read this time) shows its "vrik" uses the game's own IK:
+    - the body: a `via.motion.IkLeg` component it adds to the player, fed with the headset;
+    - the hands: the game's hand solvers in `PlayerHandTouch.HandIK`, aimed at the controllers.
+  - So a second one for the other player's body is possible, at least for the body.
+  - The button writes which IK types the game has, the player's hand solvers (type, joints, target), whether the VR mod is running, and the head and arm joints read twice 2 s apart.
+  - It works without a headset. In VR, waving the controllers between the readings shows whether the VR pose can be streamed.
+
+**Tests.**
+- 1221 (103 checks): my copy of Jack gets `equipWeapon(34, Right)` exactly once, shows the shovel and keeps the axe put away; the host's Jack keeps his. The 12.56 logic made no call.
+- 1223 (81 checks): the other player's "movie over" flag isn't written on my title screen or in the 12 s after my New Game call, and is written afterwards.
+- The probe's VR button was run against a stand-in player. The label-pinned groups pass and `find_lost_locals` reports nothing.
+- None of it has been run in the game.
+
+## What changed in v12.56 (release **0.12**, **alpha 12**, protocol v6 unchanged; **the developer probe only**, the co-op script is unchanged)
+
+**4 December, 15:55.** The owner: "update the prober with the probing tools for the car and see if you can find anything else and any story gimmicks that fly that may break or need to be utilised".
+
+The probe (the launcher's "Developer probe..." button, `re7mp_probe.lua`) reads only, and it writes everything to `re7mp/probe.json`. It gains four tools:
+
+- **1. The garage car.**
+  - It finds `app.CarInGarage`.
+  - It writes a journal line at every change of the car's fight machine (WaitPlayerGetInto, PlayerDriving, EnemyHijack ...) and of its animation machine, with how long the last state lasted.
+  - It writes a line when one of the car's plain fields changes: a true/false or a whole number (up to 20 lines per field). For the decimals it keeps the lowest, highest and current value.
+  - It records the top speed and turn rate for each fight state, and a 30-a-second track of where the car went.
+  - From that track it works out **how far a copy that gets 8, 12, 15 or 20 positions a second would be off the real path**. That says whether the rider's laggy car is a send-rate problem.
+  - When the car appears, the state machines within 40 m of it start being watched, which takes in the garage's director, the shelf and the beam.
+  - The car, the shelf and the beam are also added to the named-object watch, which now records each object's animation state too.
+- **2. Every story flag.**
+  - It reads every variable in the game's flag hub (`GlobalUserData.get_VariablesHub`, up to 12,000 variables), 250 a frame.
+  - Each change gets a journal line, such as `flag c03_1_BreakShelfInGarage: false -> true`. A load that changes 30 or more at once gets a single summary line.
+  - The file lists every flag that changed while you played, how many times and when: the story gimmicks the co-op has to share or must leave alone.
+  - The game flow number is journaled whenever it changes.
+  - A tick box switches the flag reading off if the frame rate drops.
+- **3. Gimmick state machines near you.**
+  - A new button, "Watch the state machines within 30 m of me", keeps every nearby object whose state machine can be read and writes a line each time one changes state.
+  - To use it: stand by a gimmick, press the button, then use the gimmick.
+- **4. Frame hitches.**
+  - Any frame over 100 ms gets a journal line (the car's state is included when the car is there). Hitches are also counted by length.
+
+**Tests.** The probe was run against a stand-in game: a car driving a 10 m circle, a flag changing, a field changing and one 316 ms frame. Every tool wrote what it should, with no errors. The test caught two bugs in the error estimate, both fixed:
+- the track's times were rounded to 0.1 s, so every rate looked the same;
+- one slow frame was counted against the send rate. The track now starts a new piece after a stop or a hitch.
+
+None of it has been run in the game yet.
+
 ## What changed in v12.55 (release **0.12**, **alpha 11**, protocol v6 unchanged; **script only**; the first build published by the automatic alpha release)
 
 **4 December, 15:19.** The owner's two probe runs: every Banned Footage menu and episode, and every other DLC, each loaded and quit. "the dlc calls look to create save data rather than actually starting a dlc from scratch. the chapter 7 type and chapter 8 and 9 is the dlc type whist the save data manager tends to load the dlc type ... jacks 55th birthday has stages that are most likely treated differently".

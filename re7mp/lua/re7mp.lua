@@ -104,9 +104,9 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.12",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "12.55",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
-    ALPHA = "11",               -- (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
-    -- BUILD history, newest first: (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
+    BUILD = "12.57",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    ALPHA = "12",               -- (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
+    -- BUILD history, newest first: (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
     -- default here becomes true; nothing else has to change. Neither is saved: a game that crashed with one on starts with it off.
     STORY_SYNC_DEFAULT = false,  -- story / cutscene sync: tell the other player when I start a cutscene
@@ -867,6 +867,7 @@ function RE7.install_new_game_hook(on_new_game)
             return
         end
         sdk.hook(m, function(args)
+            if method_name:find("^newGameRequest") and CFG.opening and CFG.opening.on_start_call then pcall(CFG.opening.on_start_call, method_name) end -- (12.57) see CFG.opening.on_start_call
             local ok, skip = pcall(handler, args)
             if not ok then
                 say("hook error in " .. method_name .. ": " .. tostring(skip))
@@ -35077,11 +35078,111 @@ end -- do
 -- the hand-over message (kind 'w'; an older script ignores it), when it changes and every SEND_EVERY s; a game whose Mia IS a copy, or was just handed to it, shows it. NOT TRIED in the game: the debug file's
 -- ewpn says what the manager is called, which weapons it lists, which are drawn, and what was shown or hidden.
 ----------------------------------------------------------------------------------------------
-CFG.ewpn = { on = true, FAMILY = "^Em2[01]00", READ_EVERY = 1, APPLY_EVERY = 0.5, SEND_EVERY = 4, FRESH_S = 20, read_at = -100, apply_at = -100,
+-- (12.57, 4 Dec 16:45, the owner: "sometimes in the garage fight jack wont grab the shovel in his hands, maybe look into it and use molded togethers notes") JACK TOO, AND EQUIPPED WHEN
+-- IT IS NOT IN HIS HAND. The module only ever covered Mia (FAMILY "^Em2[01]00"), so the game that follows Jack (his AI off, moved by the other game's snapshots) never heard which weapon he holds,
+-- and his own AI, being off, never runs the step that takes the shovel. And showing (set_DrawSelf) only works on a weapon already in his hand: Molded Together's notes (2 Nov, tested live on
+-- Jack) say ManagedWeapons = Shovel, Roller, FireAxe and "equipWeapon(WeaponID, Right) (Shovel 34, FireAxe 41) attaches and shows one (owner saw the shovel) but never puts the previous one
+-- away", which the hide step here does. So now: Jack's family (Em3000) is in; a body that should hold a weapon that is not attached gets equipWeapon(id, Right) (the id and Right are read from
+-- the game's own enums, the 34 / 41 of their notes only if no enum name matches), at most EQUIP_MAX times per body, EQUIP_GAP s apart, never while the quiet check says no; and a body whose
+-- own game shows NOTHING in hand takes the other game's word too (a Jack just handed over, still empty-handed), not only a copy. Enemies only: the friend's character never gets a weapon object.
+CFG.ewpn = { on = true, FAMILY = "^Em2[01]00", FAMILY2 = "^Em3000", EQUIP_GAP = 10, EQUIP_MAX = 4, FALLBACK_ID = { shovel = 34, fireaxe = 41 }, equipped = {}, eq = nil, READ_EVERY = 1, APPLY_EVERY = 0.5, SEND_EVERY = 4, FRESH_S = 20, read_at = -100, apply_at = -100,
     want = {}, sent = {}, seen = {}, dead = {}, mgr = {}, last = "not read yet", lines = {},
-    n = { reads = 0, sent = 0, heard = 0, shown = 0, hidden = 0, no_manager = 0, no_weapons = 0, errors = 0 } }
+    n = { reads = 0, sent = 0, heard = 0, shown = 0, hidden = 0, no_manager = 0, no_weapons = 0, errors = 0, equipped = 0, equip_failed = 0, equip_no_id = 0 } }
 do
 local W = CFG.ewpn
+
+-- (12.57) Mia's family or Jack's
+function W.fam(name) return type(name) == "string" and (name:find(W.FAMILY) ~= nil or name:find(W.FAMILY2) ~= nil) end
+
+-- (12.57) the manager's equipWeapon(<WeaponID enum>, <hand enum>) and the two enums' names and numbers, found once (type information only; nothing is called here)
+function W.enum_values(type_name)
+    local out = {}
+    pcall(function()
+        local td = sdk.find_type_definition(type_name)
+        for _, f in ipairs(td and td:get_fields() or {}) do
+            local oks, st = pcall(function() return f:is_static() end)
+            if oks and st then
+                local okn, n = pcall(function() return f:get_name() end)
+                local okv, v = pcall(function() return f:get_data(nil) end)
+                if okn and okv and type(n) == "string" and type(v) == "number" then out[n] = v end
+            end
+        end
+    end)
+    return out
+end
+function W.equip_info(mgr)
+    if W.eq ~= nil then return W.eq or nil end
+    W.eq = false
+    local okw, errw = pcall(function()
+        local td = mgr:get_type_definition()
+        for _, m in ipairs(td:get_methods() or {}) do
+            local okn, n = pcall(function() return m:get_name() end)
+            local okc, c = pcall(function() return m:get_num_params() end)
+            if okn and n == "equipWeapon" and okc and c == 2 then
+                local pts = m:get_param_types()
+                local a, b = pts[1] and pts[1]:get_full_name(), pts[2] and pts[2]:get_full_name()
+                if type(a) == "string" and a:find("WeaponID", 1, true) and type(b) == "string" then
+                    W.eq = { m = m, id_type = a, hand_type = b, ids = W.enum_values(a), hands = W.enum_values(b) }
+                    break
+                end
+            end
+        end
+    end)
+    if not okw then W.eq_err = tostring(errw):sub(1, 120) end
+    W.note(W.eq and string.format("Jack's weapons: equipWeapon(%s, %s) found", W.eq.id_type, W.eq.hand_type) or "Jack's weapons: the manager has no equipWeapon(WeaponID, hand): weapons are only shown and hidden")
+    return W.eq or nil
+end
+-- the enum number for a weapon object's name ("Shovel", "wp9100_Shovel" ...): the same name, else the longest enum name inside it, else Molded Together's numbers
+function W.weapon_id(eq, wname)
+    local low = tostring(wname):lower():gsub("^wp%d+_", ""):gsub("^em%d+_", "")
+    local best, best_name
+    for n, v in pairs(eq.ids) do
+        local ln = n:lower()
+        if ln == low then return v, n end
+        if #ln >= 4 and low:find(ln, 1, true) and (not best_name or #ln > #best_name) then best, best_name = v, n end
+    end
+    if best then return best, best_name end
+    for k, v in pairs(W.FALLBACK_ID) do
+        if low:find(k, 1, true) then return v, k .. " (Molded Together's number)" end
+    end
+    return nil
+end
+function W.right_hand(eq)
+    if eq.hands.Right ~= nil then return eq.hands.Right end
+    for n, v in pairs(eq.hands) do if n:lower():find("right", 1, true) then return v end end
+    return nil
+end
+-- put the weapon in the body's hand (it is listed by the manager but not attached)
+function W.equip(name, root, it, now)
+    local e = W.equipped[name] or { n = 0, at = -100 }
+    W.equipped[name] = e
+    if e.n >= W.EQUIP_MAX or now - e.at < W.EQUIP_GAP then return end
+    local okq, q = pcall(function() return CFG.guard and CFG.guard.why(now) end)
+    if okq and q then return end -- (never during a load, a cutscene or right after an event)
+    local mgr = W.manager_of(root)
+    local eq = mgr and W.equip_info(mgr)
+    if not eq then return end
+    local id, id_name = W.weapon_id(eq, it.name)
+    local hand = W.right_hand(eq)
+    e.at = now
+    if id == nil or hand == nil then
+        if not e.no_id then
+            e.no_id = true
+            W.n.equip_no_id = W.n.equip_no_id + 1
+            W.note(string.format("%s: cannot equip %s (no weapon number%s)", name, it.name, hand == nil and ", no right hand" or ""))
+        end
+        return
+    end
+    e.n = e.n + 1
+    local ok, err = pcall(function() eq.m:call(mgr, id, hand) end)
+    if ok then
+        W.n.equipped = W.n.equipped + 1
+        W.note(string.format("%s: equipped %s (%s = %s, right hand) because it was not in his hand", name, it.name, tostring(id_name), tostring(id)))
+    else
+        W.n.equip_failed = W.n.equip_failed + 1
+        W.note(string.format("%s: equipping %s failed: %s", name, it.name, tostring(err):sub(1, 80)))
+    end
+end
 
 -- (12.48, found by the fake-game test: "attempt to call a nil value (global 'gfield')") the file's gfield is a local of other blocks, not visible here: this module reads a field itself
 function W.gfield(o, name)
@@ -35175,7 +35276,7 @@ function W.update(now)
         W.read_at = now
         for _, root in ipairs(W.roots()) do
             local name = root.name
-            if type(name) == "string" and name:find(W.FAMILY) and root.go and not W.is_copy(name) then
+            if W.fam(name) and root.go and not W.is_copy(name) then
                 local okl, list = pcall(W.list, root)
                 if okl and list then
                     W.n.reads = W.n.reads + 1
@@ -35209,15 +35310,18 @@ function W.update(now)
         for name, w in pairs(W.want) do
             if now - w.at > W.FRESH_S then
                 W.want[name] = nil
-            elseif W.is_copy(name) or W.is_mine_for_host(name) then
+            else
                 for _, root in ipairs(W.roots()) do
                     if root.name == name and root.go then
                         local okl, list = pcall(W.list, root)
+                        -- (12.57) a copy, the host's body of one the joiner runs, or a body whose own game shows nothing in its hand (a Jack just handed over, still empty-handed)
+                        if okl and list and not (W.is_copy(name) or W.is_mine_for_host(name) or W.key_of(list) == "-") then list = nil end
                         if okl and list then
                             local wanted = {}
                             for nm in tostring(w.key):gmatch("[^,]+") do wanted[nm] = true end
                             for _, it in ipairs(list) do
                                 local want_it = wanted[it.name] == true
+                                if want_it and not it.attached then pcall(W.equip, name, root, it, now) end -- (12.57) not in the hand at all: showing it would not put it there
                                 if want_it and not it.drawn then
                                     local ok = pcall(function() it.go:call("set_DrawSelf", true) end)
                                     if ok then W.n.shown = W.n.shown + 1 W.note(string.format("%s: showed %s (the one that runs her has it drawn)", name, it.name)) else W.n.errors = W.n.errors + 1 end
@@ -35239,7 +35343,7 @@ end
 
 function W.on_message(rest, now)
     local name, key = tostring(rest):match("^([%w_]+)|(.*)$")
-    if not name or not name:find(W.FAMILY) then return end
+    if not name or not W.fam(name) then return end
     W.n.heard = W.n.heard + 1
     W.want[name] = { key = key, at = now }
 end
@@ -35247,7 +35351,8 @@ end
 function W.report()
     local want = {}
     for name, w in pairs(W.want) do want[name] = { drawn_there = w.key, s_ago = math.floor((os.clock() - w.at) * 10) / 10 } end
-    return { about = "12.48: Mia's weapon follows the one who runs her. The runner sends the names of the managed weapons that are drawn and attached; a copy (or a Mia handed to this game) shows those and hides the others (set_DrawSelf only; nothing is attached). NOT TRIED in the game: 'seen' says what the manager lists.",
+    local eq = W.eq and { id_type = W.eq.id_type, hand_type = W.eq.hand_type } or (W.eq == false and "no equipWeapon(WeaponID, hand) on the manager" or "not looked for yet")
+    return { equip = eq, equip_search_error = W.eq_err, equip_tries = W.equipped, about = "12.48: Mia's weapon follows the one who runs her (12.57: Jack's too, and a weapon that is not in the hand is equipped). The runner sends the names of the managed weapons that are drawn and attached; a copy (or a Mia handed to this game) shows those and hides the others (set_DrawSelf only; nothing is attached). NOT TRIED in the game: 'seen' says what the manager lists.",
         on = W.on, counts = W.n, seen = W.seen, told_by_the_other_player = want, last = W.last, lines = W.lines }
 end
 end -- do
@@ -39544,7 +39649,39 @@ CFG.opening = { on = true, EVERY_S = 1, END_FLAG = "c01_Main_EndMovie", AFTER_EN
 -- CFG.movie.LONG_S (150 s) holds nothing (the watchdog clears that one), so a stuck flag cannot hold the story for ever.
 CFG.opening.HOLD_AFTER_S = 3
 CFG.opening.n_held = 0
+-- (12.57, 4 Dec 16:45, "look into how molded together sorts the ethan black screen") THE TWO MOMENTS THEIR BUSY CHECK HAS AND OURS DID NOT. Molded Together v0.73 (coop_story.lua busy_here and
+-- coop_story_settle, the fix of their v0.51/v0.52 black screen, reproduced there by "a host scene waiting in the guest ... started as the guest's game began loading the opening"):
+--   * the TITLE SCREEN counts as loading (GameManager.IsTitleDisp): the second loader sits there while the first one's opening story arrives, and nothing of it may be applied to a game that
+--     has not started yet;
+--   * a NEW GAME call settles at once (they hook newGameRequest, newGameRequest_Chapter7 and the chapter jumps): our loading gate only shut a few frames later, when IsSceneLoading came on,
+--     and their black screen was a scene started in exactly that gap. Here the hook wrapper of RE7.install_new_game_hook calls on_start_call for every newGameRequest* (held or replayed);
+--     the game's own chapter jumps already shut the gate at once (its RequestChapterJump flag).
+-- Both are answered by hold_why, so all four places that apply the other player's story (FG.not_now, the step match, the forced cutscenes, the move to their cutscene) wait, and what waits is
+-- kept and applied afterwards, as with the movie.
+CFG.opening.SETTLE_S, CFG.opening.settle_until, CFG.opening.n_starts, CFG.opening.TITLE_EVERY = 12, 0, 0, 0.5
+function CFG.opening.on_start_call(name)
+    local now = os.clock()
+    CFG.opening.settle_until = math.max(CFG.opening.settle_until or 0, now + CFG.opening.SETTLE_S)
+    CFG.opening.n_starts, CFG.opening.last_start = CFG.opening.n_starts + 1, tostring(name)
+    if CFG.story and CFG.story.on_load then pcall(CFG.story.on_load, now) end -- (their coop_story_settle: what waited for before the load is dropped)
+end
+function CFG.opening.title_now(now)
+    local O = CFG.opening
+    if O.title_at and now - O.title_at < O.TITLE_EVERY then return O.title end
+    O.title_at = now
+    local ok, v = pcall(function() return sdk.get_managed_singleton("app.GameManager"):get_field("IsTitleDisp") end)
+    O.title = ok and v == true
+    return O.title
+end
 function CFG.opening.hold_why(now)
+    if now < (CFG.opening.settle_until or 0) then
+        CFG.opening.n_held = CFG.opening.n_held + 1
+        return string.format("a new game has just started here (%s; the other player's story waits %d s)", tostring(CFG.opening.last_start), math.ceil(CFG.opening.settle_until - now))
+    end
+    if CFG.opening.title_now(now) then
+        CFG.opening.n_held = CFG.opening.n_held + 1
+        return "the title screen is showing here (the other player's story waits until my game has started)"
+    end
     local Mv = CFG.movie
     if not Mv or not Mv.flag_at or now - Mv.flag_at > 3 then return nil end
     if Mv.flag == true then
@@ -39770,7 +39907,9 @@ function CFG.opening.report()
     local O = CFG.opening
     return { about = "12.31e: the opening watch. While the game's full-screen-movie flag is on (and 60 s after) every CHANGE of: the flag, isCanInteract, the story's own 'movie over' flag (c01_Main_EndMovie), the black fade's state, loading, the quiet check, a menu, the main camera and GameManager.PlayingMovie is written down (windows[].samples, t = seconds since the flag came on). When the story's flag turns on while the movie flag is on, the movie flag is cleared 3 s later; after 60 s in Chapter 1 a note says 'press Esc, Retry'. The button's runs are in rescues. Nothing here has run in the real game.",
         on = O.on, windows = O.wins, rescues = O.rescues, movie_types_the_game_has = O.types, game_manager_fields_with_movie = O.gm_fields, counts = O.n, last_error = O.last_error,
-        rules = { end_flag = O.END_FLAG, clear_after_end_s = O.AFTER_END_S, hint_after_s = O.HINT_S, tail_s = O.TAIL_S } }
+        rules = { end_flag = O.END_FLAG, clear_after_end_s = O.AFTER_END_S, hint_after_s = O.HINT_S, tail_s = O.TAIL_S },
+        story_held = { times = O.n_held, new_game_calls = O.n_starts, last_call = O.last_start, title_screen_now = O.title, settle_s = O.SETTLE_S,
+            about = "12.53 + 12.57: how often the other player's story waited here: my movie, a new game just started (settle_s), or my title screen (Molded Together's busy check)" } }
 end
 
 ----------------------------------------------------------------------------------------------

@@ -45,7 +45,7 @@ local CHAN = "re7mp_channel.json"
 do
     local env = world("host")
     local d = debug_of(env)
-    check(d and d.release == "0.12" and d.build == "12.55" and d.script == "re7mp v12.44", "(10.24) the debug file says release 0.12 (unchanged), build 12.9: " .. tostring(d and d.release) .. " / " .. tostring(d and d.build))
+    check(d and d.release == "0.12" and d.build == "12.57" and d.script == "re7mp v12.44", "(10.24) the debug file says release 0.12 (unchanged), build 12.9: " .. tostring(d and d.release) .. " / " .. tostring(d and d.build))
     run_ui(env)
     check(ui_has(env, "Release v0.12   (script build 12.43"), "(10.24) the panel shows release v0.12 and build 12.9")
 end
@@ -60,17 +60,17 @@ do
     local d = debug_of(env)
     check(d.channel == nil and d.exe_build == nil, "(10.24 channel) no file: the debug file has no channel and no exe_build")
     local t = d.health and d.health.channel_tick
-    check(t and t.channel == nil and t.exe_build == nil and t.script_build == "12.55" and t.build_matches_exe == nil and t.changes == 0,
+    check(t and t.channel == nil and t.exe_build == nil and t.script_build == "12.57" and t.build_matches_exe == nil and t.changes == 0,
         "(10.24 channel) ...and its section says it has not been told (script build 12.43, no match claimed)")
     run_ui(env)
     check(not ui_has(env, "ALPHA channel"), "(10.24 channel) ...and the panel has no alpha line")
 
     -- "stable", the same build as the script: said in the debug file, no alpha line
-    local es = world("host", function(e) e.files[CHAN] = { channel = "stable", exe_build = "12.55", seq = 1 } end)
+    local es = world("host", function(e) e.files[CHAN] = { channel = "stable", exe_build = "12.57", seq = 1 } end)
     live(es, 3)
     local ds = debug_of(es)
     local ts = ds.health and ds.health.channel_tick
-    check(ds.channel == "stable" and ds.exe_build == "12.55", "(10.24 channel) a stable exe: channel stable, exe_build 10.24 in the debug file: " .. tostring(ds.channel) .. " / " .. tostring(ds.exe_build))
+    check(ds.channel == "stable" and ds.exe_build == "12.57", "(10.24 channel) a stable exe: channel stable, exe_build 10.24 in the debug file: " .. tostring(ds.channel) .. " / " .. tostring(ds.exe_build))
     check(ts and ts.build_matches_exe == true and ts.changes == 1 and ts.seq == 1, "(10.24 channel) ...its section says the exe and the script are the same build, read once")
     run_ui(es)
     check(not ui_has(es, "ALPHA channel"), "(10.24 channel) ...and the panel has no alpha line")

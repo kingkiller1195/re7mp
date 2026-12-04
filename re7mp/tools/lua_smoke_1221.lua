@@ -420,6 +420,40 @@ do
     check(not log_has(host, "script error") and not log_has(join, "script error"), "(12.48 mia weapon) no script error")
 end
 
+-- (12.57, 4 Dec 16:45, "sometimes in the garage fight jack wont grab the shovel in his hands") the host runs Jack with the shovel in hand; my copy of him has it listed but NOT in his hand
+-- (his AI is off, so he never takes it): the host tells "Shovel", my copy gets equipWeapon(Shovel, Right) once (numbers read from the game's enums) and the fire axe stays put away
+do
+    local equip_calls = {}
+    local hw = { { name = "Shovel", drawn = true, attached = true }, { name = "FireAxe", drawn = false, attached = false } }
+    local jw = { { name = "Shovel", drawn = false, attached = false }, { name = "FireAxe", drawn = false, attached = false } }
+    local hr, jr = { { name = "Em3000", x = 3, z = 0, real_damage = true, weapons = hw } }, { { name = "Em3000", x = 3, z = 0, real_damage = true, weapons = jw } }
+    local host, join = pair(hr, jr, 0, 0, 60, 0) -- (the joiner far away: the host keeps Jack, the joiner's Jack is a copy)
+    -- (the types after pair(): building a game clears the fake's type table)
+    H.make_td("app.WeaponID", { fields = { { "Shovel", "System.Int32", static = true, value = 34 }, { "FireAxe", "System.Int32", static = true, value = 41 }, { "Roller", "System.Int32", static = true, value = 40 } } })
+    H.make_td("app.EquipHand", { fields = { { "Left", "System.Int32", static = true, value = 0 }, { "Right", "System.Int32", static = true, value = 1 } } })
+    H.make_td("app.EquipManager", { methods = { equipWeapon = { params = { "app.WeaponID", "app.EquipHand" }, call = function(_, mgr, id, hand)
+        equip_calls[#equip_calls + 1] = { id = id, hand = hand }
+        for _, wg in ipairs(mgr.f.ManagedWeapons:get_elements()) do -- the real game: "attaches and shows one" (Molded Together, 2 Nov)
+            if (id == 34 and wg:call("get_Name") == "Shovel") or (id == 41 and wg:call("get_Name") == "FireAxe") then
+                wg.draw = true
+                local hand_xf = wg.xf
+                wg.xf.m.get_Parent = function() return hand_xf end
+            end
+        end
+    end } } })
+    local ai = find_label(join, "Also switch off their AI")
+    if ai then tick(join, ai, true) end
+    step(host, join, 14)
+    check(sent_has(host, "20:w|Em3000|Shovel"), "(12.57 jack weapon) the host, who runs Jack, tells the shovel: " .. table.concat(host.sent_log or {}, " ; "):sub(-160))
+    local rep = health(join).ewpn
+    check(#equip_calls >= 1 and equip_calls[1].id == 34 and equip_calls[1].hand == 1, "(12.57 jack weapon) my copy of Jack is given the shovel with equipWeapon(34, Right = 1): " .. tostring(#equip_calls) .. " call(s)")
+    check(#equip_calls <= 1, "(12.57 jack weapon) ...once: in his hand now, it is not equipped again: " .. tostring(#equip_calls))
+    check(jr[1].wgo.Shovel.draw == true and jr[1].wgo.FireAxe.draw == false, "(12.57 jack weapon) ...he shows the shovel and not the axe: shovel " .. tostring(jr[1].wgo.Shovel.draw) .. ", axe " .. tostring(jr[1].wgo.FireAxe.draw))
+    check(rep and rep.counts.equipped >= 1 and rep.counts.errors == 0 and type(rep.equip) == "table" and rep.equip.id_type == "app.WeaponID", "(12.57 jack weapon) the debug file says what was equipped and with which method: " .. tostring(rep and rep.counts.equipped) .. " / " .. tostring(rep and rep.last))
+    check(hr[1].wgo.Shovel.draw == true, "(12.57 jack weapon) ...and the host's own Jack keeps his shovel")
+    check(not log_has(host, "script error") and not log_has(join, "script error"), "(12.57 jack weapon) no script error")
+end
+
 -- (12.49, 4 Dec 01:42, "jack freezes when he gets handed off") a body that stands frozen after the hand-over: 3 s still = the think-off entries are handed back to requestThinkOn as the very objects and the
 -- controller is kicked; 3 s later, still frozen = the joiner gives it back to the host, which does not offer it again.
 do
