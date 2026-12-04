@@ -17,7 +17,8 @@ add_library(re7mp_core STATIC
   src/save_resign.cpp
   src/zip_extract.cpp
   src/updater.cpp
-  src/installer.cpp)
+  src/installer.cpp
+  src/re8_coop.cpp)
 target_include_directories(re7mp_core PUBLIC src)
 find_package(Threads REQUIRED)
 target_link_libraries(re7mp_core PUBLIC Threads::Threads)
@@ -38,11 +39,14 @@ target_compile_definitions(re7mp_tests PRIVATE RE7MP_LUA_PATH="${CMAKE_CURRENT_S
 # The GUI: the exe you actually use. Lua script is embedded via src/app.rc.
 if(WIN32)
   add_executable(re7mp WIN32 src/gui_win.cpp src/http_win.cpp src/steam_dyn_win.cpp src/app.rc)
-  target_link_libraries(re7mp PRIVATE re7mp_core winhttp)
+  target_link_libraries(re7mp PRIVATE re7mp_core winhttp advapi32)
+  # (12.31, 29 Nov) The program is called Molded Together Launcher now (RE7 is ours, RE8 is croissant's, BioRand comes later: one launcher for all of them). Only the
+  # FILE name changes; the target stays "re7mp" so the build scripts and tests keep working, and re7mp.ini (the settings) keeps its name so nobody loses them.
+  set_target_properties(re7mp PROPERTIES OUTPUT_NAME "Molded Together Launcher")
   # 10.13: the full character models are INSIDE the exe now (resource 103, modpack/third-person-full-models.zip, made by tools/pack_models.py), so
   # nothing is copied beside it any more. (An older exe looked in a modpack folder next to itself; the installer still does, as a fallback.)
   set_source_files_properties(src/app.rc PROPERTIES OBJECT_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/lua/re7mp.lua;${CMAKE_CURRENT_SOURCE_DIR}/data/re7mp/defaults.json;${CMAKE_CURRENT_SOURCE_DIR}/modpack/third-person-full-models.zip;${CMAKE_CURRENT_SOURCE_DIR}/data/re7mp_icon.ico")
+    "${CMAKE_CURRENT_SOURCE_DIR}/lua/re7mp.lua;${CMAKE_CURRENT_SOURCE_DIR}/data/re7mp/defaults.json;${CMAKE_CURRENT_SOURCE_DIR}/modpack/third-person-full-models.zip;${CMAKE_CURRENT_SOURCE_DIR}/data/re7mp_icon.ico;${CMAKE_CURRENT_SOURCE_DIR}/tools/probes/re7mp_probe.lua")
 endif()
 
 foreach(t re7mp_core re7mp_cli re7mp_tests re7mp)

@@ -1,0 +1,80 @@
+# (12.54, 4 Dec) AUTOMATIC ALPHA RELEASES. Goes in the repository at .github/workflows/alpha-release.yml (the project itself is in the re7mp/ folder).
+# The owner: "make an auto alpha release ... auto tag, auto pre release and add a small change log, following the naming conventions and bumping the versions
+# with accordance to whats released or not, allowing playtesters to get instant updates".
+#
+# On every push to the "alpha" branch that touches re7mp/ (or by hand from the Actions tab):
+#   1. the script's labels give the name (tools/release_alpha.py info): tag alpha12-11, title "v0.12 alpha 11";
+#   2. if that tag is already published, NOTHING is released (the alpha number is bumped before a push, with tools/release_alpha.py bump, when the last one is out);
+#   3. the launcher is built for Windows with zig (tools/build_windows_zig.sh), the C++ tests run, tools/find_lost_locals.py scans the script;
+#   4. a PRE-RELEASE is published with the short changelog of every CHANGELOG entry of this alpha (tools/release_alpha.py notes) and the files the launcher's
+#      updater reads: Molded Together Launcher.exe (GitHub shows Molded.Together.Launcher.exe), re7mp.lua, defaults.json, plus re7mp_probe.lua.
+# Players on the alpha channel get it at their next update check.
+name: alpha release
+
+on:
+  push:
+    branches: [alpha]
+    paths: ["re7mp/**", ".github/workflows/alpha-release.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: alpha-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: re7mp
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Name of this alpha
+        id: name
+        run: |
+          python3 tools/release_alpha.py info > /tmp/info.json
+          cat /tmp/info.json
+          echo "tag=$(python3 -c 'import json;print(json.load(open("/tmp/info.json"))["tag"])')" >> "$GITHUB_OUTPUT"
+          echo "title=$(python3 -c 'import json;print(json.load(open("/tmp/info.json"))["title"])')" >> "$GITHUB_OUTPUT"
+
+      - name: Already published?
+        id: done
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${{ steps.name.outputs.tag }}" -R "${{ github.repository }}" > /dev/null 2>&1; then
+            echo "published=yes" >> "$GITHUB_OUTPUT"
+            echo "${{ steps.name.outputs.title }} is already out: nothing to release (bump ALPHA with tools/release_alpha.py bump N for the next one)."
+          else
+            echo "published=no" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checks (C++ tests, lost locals)
+        if: steps.done.outputs.published == 'no'
+        run: |
+          python3 tools/find_lost_locals.py lua/re7mp.lua
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release > /dev/null
+          cmake --build build --target re7mp_tests -j 4 > /dev/null
+          ./build/re7mp_tests | tail -1
+
+      - name: Build the launcher for Windows (zig)
+        if: steps.done.outputs.published == 'no'
+        run: |
+          pip install ziglang
+          sh tools/build_windows_zig.sh
+
+      - name: Publish the pre-release
+        if: steps.done.outputs.published == 'no'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/release_alpha.py notes /tmp/notes.md
+          cp data/re7mp/defaults.json /tmp/defaults.json
+          cp tools/probes/re7mp_probe.lua /tmp/re7mp_probe.lua
+          gh release create "${{ steps.name.outputs.tag }}" -R "${{ github.repository }}" --target "${{ github.sha }}" --prerelease \
+            --title "${{ steps.name.outputs.title }}" --notes-file /tmp/notes.md \
+            "build-win/Molded Together Launcher.exe" lua/re7mp.lua /tmp/defaults.json /tmp/re7mp_probe.lua

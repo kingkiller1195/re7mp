@@ -15,9 +15,11 @@
 #include <windows.h>
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <deque>
 #include <iterator>
 #include <mutex>
 
@@ -46,6 +48,55 @@ const char* app_name(int id) {
     if (id == kSteamAppIdRe7) return "Resident Evil 7";
     return "custom";
 }
+
+// (12.35) STEAM'S "JOIN GAME". Steam hands a friend's connect line to the running program as a CALLBACK (GameRichPresenceJoinRequested_t, id 337): the program
+// gives Steam an object (a C++ CCallbackBase) and Steam calls its virtual functions. The exe has no Steam SDK headers, so the object is made by hand: a pointer to
+// a table of three functions, then the two data members of CCallbackBase (a flags byte at offset 8 and the callback id at offset 12). Steam's own SteamAPI_RegisterCallback
+// fills in the id and the flags. The three slots are Run(void*) and Run(void*, bool, uint64) (in the order the compiler chose: MSVC puts the second first) and
+// GetCallbackSizeBytes(). The SAME function stands in both Run slots and reads only the first argument, so the order does not matter.
+constexpr int kCbGameRichPresenceJoinRequested = 337;  // k_iSteamFriendsCallbacks (300) + 37
+struct JoinRequestedParam {
+    uint64_t friend_id;    // CSteamID of the friend who asked
+    char connect[256];     // the "connect" line from that friend's rich presence
+};
+
+struct JoinInbox {
+    std::mutex mu;  // separate from Core::mu: the callback runs inside SteamAPI_RunCallbacks, which is called with Core::mu held
+    std::deque<std::pair<uint64_t, std::string>> queue;
+    uint64_t seen = 0;
+};
+JoinInbox& join_inbox() {
+    static JoinInbox* j = new JoinInbox();
+    return *j;
+}
+
+void __cdecl join_run(void* self, void* param, bool io_failure, uint64_t call) {
+    (void)self;
+    (void)io_failure;
+    (void)call;
+    if (!param) return;
+    const auto* p = static_cast<const JoinRequestedParam*>(param);
+    char text[257];
+    std::memcpy(text, p->connect, 256);
+    text[256] = 0;  // Steam's text is terminated, but never trust a buffer that long without checking
+    JoinInbox& j = join_inbox();
+    std::lock_guard<std::mutex> g(j.mu);
+    ++j.seen;
+    if (j.queue.size() < 8) j.queue.emplace_back(p->friend_id, std::string(text));
+}
+int __cdecl join_size(void* self) {
+    (void)self;
+    return static_cast<int>(sizeof(JoinRequestedParam));
+}
+
+struct CallbackObject {
+    void* const* vtable;
+    uint8_t flags;      // CCallbackBase::m_nCallbackFlags (Steam sets the "registered" bit)
+    int callback_id;    // CCallbackBase::m_iCallback (Steam sets it)
+};
+static_assert(sizeof(void*) == 8, "the callback object layout below is the 64-bit one");
+static_assert(offsetof(CallbackObject, flags) == 8 && offsetof(CallbackObject, callback_id) == 12, "CCallbackBase layout");
+void* const g_join_vtable[3] = {reinterpret_cast<void*>(&join_run), reinterpret_cast<void*>(&join_run), reinterpret_cast<void*>(&join_size)};
 
 // The one Steam connection of this process. Every SteamDyn (the link, the friends menu) is a thin handle onto it; calls are serialised with `mu`
 // because the friends menu runs on its own thread while the link runs on the engine thread.
@@ -78,6 +129,12 @@ struct Core {
     // (10.13) optional: the session's own state and its closing. A DLL without them still carries data; the log just says less.
     int(__cdecl* f_sess_info)(Ptr, Ptr, Ptr, Ptr) = nullptr;
     bool(__cdecl* f_sess_close)(Ptr, Ptr) = nullptr;
+    // (12.35) rich presence and the join-request callback; all optional (a DLL without them just has no "Join Game")
+    bool(__cdecl* f_set_rp)(Ptr, const char*, const char*) = nullptr;
+    void(__cdecl* f_clear_rp)(Ptr) = nullptr;
+    void(__cdecl* f_cb_register)(void*, int) = nullptr;
+    CallbackObject join_cb{g_join_vtable, 0, 0};
+    std::string join_note = "join requests: not set up yet";
 
     template <class F>
     F proc(const char* name, bool required) {
@@ -196,6 +253,17 @@ struct Core {
         }
         self = f_get_id(user);
         if (f_relay_init) f_relay_init(utils);
+        // (12.35) rich presence, and the callback that carries a friend's "Join Game" to this exe
+        f_set_rp = proc<bool(__cdecl*)(Ptr, const char*, const char*)>("SteamAPI_ISteamFriends_SetRichPresence", false);
+        f_clear_rp = proc<void(__cdecl*)(Ptr)>("SteamAPI_ISteamFriends_ClearRichPresence", false);
+        f_cb_register = proc<void(__cdecl*)(void*, int)>("SteamAPI_RegisterCallback", false);
+        if (f_cb_register && run) {
+            f_cb_register(&join_cb, kCbGameRichPresenceJoinRequested);
+            join_note = "join requests: listening (callback " + std::to_string(kCbGameRichPresenceJoinRequested) + ")";
+        } else {
+            join_note = std::string("join requests: not available (steam_api64.dll has no ") + (!f_cb_register ? "SteamAPI_RegisterCallback" : "SteamAPI_RunCallbacks") + ")";
+        }
+        if (!f_set_rp) join_note += "; no rich presence (no \"Join Game\" for friends)";
         ready = true;
         return true;
     }
@@ -247,6 +315,7 @@ public:
         if (!c.ready) return std::string();
         std::string t = "app id " + std::to_string(c.app_id) + " (" + app_name(c.app_id) + ")";
         if (!note_.empty()) t += "; " + note_;
+        t += "; " + c.join_note;  // (12.35)
         return t;
     }
 
@@ -342,6 +411,28 @@ public:
             si.end_debug = reinterpret_cast<const char*>(info + 184);
         }
         return si;
+    }
+
+    // (12.35) STEAM'S OWN INVITES (see steam_api.hpp)
+    bool set_rich_presence(const std::string& key, const std::string& value) override {
+        Core& c = core();
+        std::lock_guard<std::mutex> g(c.mu);
+        if (!c.ready || !c.friends || !c.f_set_rp) return false;
+        return c.f_set_rp(c.friends, key.c_str(), value.empty() ? nullptr : value.c_str());  // (an empty value clears the key)
+    }
+    void clear_rich_presence() override {
+        Core& c = core();
+        std::lock_guard<std::mutex> g(c.mu);
+        if (c.ready && c.friends && c.f_clear_rp) c.f_clear_rp(c.friends);
+    }
+    bool take_join_request(uint64_t& friend_id, std::string& connect) override {
+        JoinInbox& j = join_inbox();
+        std::lock_guard<std::mutex> g(j.mu);
+        if (j.queue.empty()) return false;
+        friend_id = j.queue.front().first;
+        connect = j.queue.front().second;
+        j.queue.pop_front();
+        return true;
     }
 
     void close_session(uint64_t peer) override {

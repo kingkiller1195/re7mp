@@ -54,6 +54,9 @@ struct Config {
     float bot_pose_first_s = 4.0f;      // loopback bot blocks, crouches and heals in a 16 s loop starting this many seconds in; < 0 = never
     // Co-op save sharing: saves made while connected are sent to the other player.
     bool save_sync = false;
+    // (12.16) false (the default): a save made while connected is only MARKED as a co-op save with the other player on this PC; no file is sent and a file the other
+    // tool sends is ignored. true: the old way (the save file travels to the other PC and is re-signed for their Steam account), kept for the tests and as a switch.
+    bool share_save_files = false;
     std::filesystem::path save_dir;  // ...\userdata\<id>\418370\remote\win64_save
     int save_stable_ms = 2500;       // a save must sit untouched this long before it is sent
 };
@@ -72,6 +75,7 @@ struct Status {
     uint64_t messages_sent = 0;      // reliable messages queued by the game
     uint64_t messages_received = 0;  // reliable messages delivered to the game
     uint64_t saves_sent = 0;
+    uint64_t saves_labelled = 0;  // (12.16) saves marked as co-op saves with the other player (nothing sent)
     uint64_t saves_received = 0;
     uint64_t states_sent = 0;      // enemy snapshots sent (TCP only)
     uint64_t states_received = 0;  // enemy snapshots received

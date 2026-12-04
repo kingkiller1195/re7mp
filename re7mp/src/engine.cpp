@@ -1,4 +1,5 @@
 #include "engine.hpp"
+#include "player_name.hpp"
 #include "steam_transport.hpp"
 
 #include <algorithm>
@@ -163,6 +164,13 @@ bool Engine::start(const Config& cfg, std::string& err) {
                 const Transport right = steam_i_host(a->self_id(), a->peer_id()) ? Transport::SteamHost : Transport::SteamJoin;
                 cfg_.transport = right;
             }
+            {   // (12.35) the line behind Steam's "Join Game": who I am, this version's protocol and my name (no direct address: this is the Steam route)
+                Invite inv;
+                inv.steam_id = a->self_id();
+                inv.protocol = static_cast<int>(kProtocolVersion);
+                inv.name = clean_player_name(cfg_.name);
+                a->set_presence(make_invite(inv));
+            }
             net_ = std::move(a);
         } else if (cfg_.transport == Transport::TcpHost) {
             auto a = TcpTransport::create(TcpTransport::Role::Host, cfg_.listen_port, cfg_.peer_host, cfg_.peer_port, err);
@@ -306,7 +314,8 @@ void Engine::run() {
     CoopManifest manifest(cfg_.data_dir / "re7mp_coop_saves.json");
     std::unique_ptr<SaveWatcher> watcher;
     bool save_sync_on = false;
-    std::string last_save_event = "Save sharing is off.";
+    bool warned_file_ignored = false;
+    std::string last_save_event = "Co-op save labels are off.";
     std::unique_ptr<OutFile> out_file;
     std::deque<std::filesystem::path> save_queue;
     InFile in_file;
@@ -317,13 +326,14 @@ void Engine::run() {
     if (cfg_.save_sync) {
         std::error_code sec;
         if (cfg_.save_dir.empty() || !std::filesystem::is_directory(cfg_.save_dir, sec)) {
-            last_save_event = "Save sharing is off: the save folder was not found.";
+            last_save_event = "Co-op save labels are off: the save folder was not found.";
         } else {
             save_sync_on = true;
             manifest.load();
             watcher = std::make_unique<SaveWatcher>(cfg_.save_dir, cfg_.save_stable_ms);
             watcher->baseline();
-            last_save_event = "Save sharing is on. Saves you make while connected are sent to the other player.";
+            last_save_event = cfg_.share_save_files ? "Save sharing is on. Saves you make while connected are sent to the other player."
+                                                       : "Co-op save labels are on. Saves you make while connected are marked as co-op saves with the other player (nothing is sent).";
             my_account = account_of_save_dir(cfg_.save_dir);
             st.my_account = my_account;
             {   // which folder, and what is in it: with two Steam accounts the wrong one is easy to pick
@@ -517,7 +527,36 @@ void Engine::run() {
                 const std::filesystem::path p = save_queue.front();
                 save_queue.pop_front();
                 std::vector<uint8_t> data;
-                if (!read_whole_file(p, data) || data.empty() || data.size() > kMaxFileBytes) {
+                if (!cfg_.share_save_files) {
+                    // (12.16) Label only: the save stays on this PC and is marked "co-op with <the other player>" in the Load screen. Nothing is sent,
+                    // so there is no transfer to fail, no re-signing for another Steam account and no slot to find on the other PC.
+                    if (!read_whole_file(p, data) || data.empty()) {
+                        log("Could not read " + p.filename().u8string() + " to label it.");
+                    } else {
+                        const uint32_t crc = crc32(data.data(), data.size());
+                        const int sl = parse_slot(p.filename().u8string());
+                        if (sl > 0 && !manifest.has_crc(crc)) {
+                            CoopEntry le;
+                            le.slot = sl;
+                            le.role = "with";
+                            le.partner_account = peer_account;
+                            le.partner = st.remote_name.empty() ? std::string("Player") : st.remote_name;
+                            {
+                                std::lock_guard<std::mutex> g(mu_);
+                                le.from = name_;
+                            }
+                            le.label = "CO-OP with " + le.partner + " " + timestamp_now();
+                            le.when = timestamp_now();
+                            le.crc = crc;
+                            le.size = data.size();
+                            manifest.upsert(le);
+                            ++st.saves_labelled;
+                            last_save_event = "Marked your save in Load screen row " + std::to_string(sl) + " as a co-op save with " + le.partner + " (nothing is sent).";
+                            log(last_save_event);
+                            publish_saves();
+                        }
+                    }
+                } else if (!read_whole_file(p, data) || data.empty() || data.size() > kMaxFileBytes) {
                     log("Could not read " + p.filename().u8string() + " to share it.");
                 } else {
                     const uint32_t crc = crc32(data.data(), data.size());
@@ -1146,7 +1185,14 @@ void Engine::run() {
                     uint32_t fid = 0, ftotal = 0, fcrc = 0;
                     uint16_t fslot = 0;
                     std::string flabel;
-                    if (!save_sync_on) break;  // we are not sharing saves: ignore
+                    if (!save_sync_on) break;  // we are not labelling/sharing saves: ignore
+                    if (!cfg_.share_save_files) {  // (12.16) saves are labelled, not sent: a file from an older tool is ignored
+                        if (!warned_file_ignored) {
+                            warned_file_ignored = true;
+                            log("The other player's tool tried to send a save file. Saves are only labelled now, so it was ignored (both of you can update re7mp.exe).");
+                        }
+                        break;
+                    }
                     if (decode_file_begin(buf, len, fid, ftotal, fcrc, fslot, flabel)) {
                         in_file = InFile{};
                         in_file.active = true;

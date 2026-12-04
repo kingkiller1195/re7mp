@@ -8,7 +8,7 @@
 --      4. the old "net send/read" part is four parts
 --   C. the garage car and the story number: the checks are in tools/lua_smoke_1019.lua, section 10 (that file has the fake car): the number holder's real methods (get_CastS32),
 --      the state read through whichever route answers, the windows asked one by one, the action delegate, a state nobody listed, the probes' new limits
---   V. the version: release 0.11 (unchanged), build 10.27
+--   V. the version label (moved with every bump: since 12.1 it is release 0.12, the alpha line, build 12.1)
 
 local H = ...
 local check, Obj, make_go, make_scene, vec = H.check, H.Obj, H.make_go, H.make_scene, H.vec
@@ -364,5 +364,5 @@ do
     host_role_files(env, "host", "tcp")
     live(env, 1)
     local d = force_debug(env)
-    check(d.release == "0.11" and d.build == "10.27", "(10.27) release 0.11, build 10.27: " .. tostring(d.release) .. " / " .. tostring(d.build))
+    check(d.release == "0.12" and d.build == "12.54", "(12.5) release 0.12, build 12.9 (the label moves with each bump; the 12.3 build had its own value here): " .. tostring(d.release) .. " / " .. tostring(d.build))
 end

@@ -19,6 +19,12 @@ constexpr const char* kReleasesPage = "https://github.com/kingkiller1195/re7mp/r
 constexpr const char* kReframeworkTag = "v1.5.9.1";
 constexpr const char* kReframeworkAsset = "RE7.zip";  // the build for the current version of RE7
 constexpr const char* kReframeworkDll = "dinput8.dll";  // the loader itself; the rest of the zip (VR files, the reframework folder) comes with it
+// (12.53, 4 Dec: "we should also look into packaging the latest nightly instead of stable since it will be more compatible and runs faster, it also seems to run with the mod")
+// The NIGHTLY builds live in a repository of their own. Since about nightly 01370 they ship one "monolithic" REFramework.zip for every RE Engine game (the per-game RE7.zip
+// is no longer made; the same dinput8.dll finds the game when it starts; the old non-RT RE7 is not supported by it, the current Steam RE7 is the RT one). Tags look like
+// "nightly-01394-ec6c81fd...". kReframeworkTag above stays the fallback when GitHub cannot be asked.
+constexpr const char* kReframeworkNightlyApi = "https://api.github.com/repos/praydog/REFramework-nightly/releases?per_page=10";
+constexpr const char* kReframeworkNightlyAsset = "REFramework.zip";
 
 using Progress = std::function<void(uint64_t got, uint64_t total)>;
 
@@ -143,7 +149,12 @@ struct RefwState {
     std::string tag;  // for InstalledByUs
 };
 
-std::string reframework_url(const std::string& tag);
+std::string reframework_url(const std::string& tag);  // a "nightly-..." tag: the nightly repository's REFramework.zip; else the stable release's RE7.zip
+bool is_reframework_nightly(const std::string& tag);
+// (12.53) The newest nightly in GitHub's release list (newest first) that has a REFramework.zip. "" when none.
+std::string pick_reframework_nightly(const std::string& releases_json);
+// (12.53) Asks GitHub (kReframeworkNightlyApi). "" with `err` set when it cannot.
+std::string newest_reframework_nightly(HttpClient& http, std::string& err);
 RefwState reframework_state(const std::filesystem::path& game_dir);
 
 // Downloads RE7.zip of `tag` and installs EVERYTHING in it into the game folder (the VR files and the reframework

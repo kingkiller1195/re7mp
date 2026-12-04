@@ -42,6 +42,15 @@ public:
     uint64_t hellos_seen() const { return hellos_seen_; }
     bool is_hello(const std::vector<uint8_t>& d) const { return d.size() == 8 && std::memcmp(d.data(), "S7HI", 4) == 0; }
 
+    // (12.35) STEAM'S OWN INVITES. `connect_line` is the invite line (invite.hpp) a friend's "Join Game" hands to their exe. While nobody has connected the friends
+    // list says "waiting for a friend" and carries that line (so "Join Game" appears); once the friend is connected the line is taken away (two players is the
+    // limit until the relay, and a full game must not be offered), and it comes back if the link is lost. Cleared when the transport ends.
+    void set_presence(const std::string& connect_line) {
+        presence_connect_ = connect_line;
+        presence_dirty_ = true;
+    }
+    uint64_t joins_ignored() const { return joins_ignored_; }
+
     // Tests drive time themselves.
     void set_clock_for_tests(std::function<Clock::time_point()> now) { now_ = std::move(now); }
 
@@ -60,6 +69,7 @@ private:
     void send_hello(Clock::time_point now);
     void poll_session(Clock::time_point now);
     void tell_stuck(Clock::time_point now);
+    void update_presence();  // (12.35)
 
     std::unique_ptr<ISteamApi> api_;
     uint64_t peer_ = 0, self_ = 0;
@@ -80,6 +90,9 @@ private:
     int session_state_seen_ = -1, session_reason_seen_ = 0;
     uint32_t session_relay_seen_ = 0;
     int stuck_told_ = 0;
+    std::string presence_connect_;  // (12.35)
+    bool presence_dirty_ = false, presence_connected_ = false, presence_set_ = false, presence_told_ = false, presence_fail_told_ = false;
+    uint64_t joins_ignored_ = 0;
 };
 
 }  // namespace re7mp

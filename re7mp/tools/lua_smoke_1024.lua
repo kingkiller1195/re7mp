@@ -45,9 +45,9 @@ local CHAN = "re7mp_channel.json"
 do
     local env = world("host")
     local d = debug_of(env)
-    check(d and d.release == "0.11" and d.build == "10.27" and d.script == "re7mp v10.27", "(10.24) the debug file says release 0.11 (unchanged), build 10.27: " .. tostring(d and d.release) .. " / " .. tostring(d and d.build))
+    check(d and d.release == "0.12" and d.build == "12.54" and d.script == "re7mp v12.44", "(10.24) the debug file says release 0.12 (unchanged), build 12.9: " .. tostring(d and d.release) .. " / " .. tostring(d and d.build))
     run_ui(env)
-    check(ui_has(env, "Release v0.11   (script build 10.27"), "(10.24) the panel shows release v0.11 and build 10.27")
+    check(ui_has(env, "Release v0.12   (script build 12.43"), "(10.24) the panel shows release v0.12 and build 12.9")
 end
 
 -- =============================================================================================
@@ -60,30 +60,30 @@ do
     local d = debug_of(env)
     check(d.channel == nil and d.exe_build == nil, "(10.24 channel) no file: the debug file has no channel and no exe_build")
     local t = d.health and d.health.channel_tick
-    check(t and t.channel == nil and t.exe_build == nil and t.script_build == "10.27" and t.build_matches_exe == nil and t.changes == 0,
-        "(10.24 channel) ...and its section says it has not been told (script build 10.27, no match claimed)")
+    check(t and t.channel == nil and t.exe_build == nil and t.script_build == "12.54" and t.build_matches_exe == nil and t.changes == 0,
+        "(10.24 channel) ...and its section says it has not been told (script build 12.43, no match claimed)")
     run_ui(env)
     check(not ui_has(env, "ALPHA channel"), "(10.24 channel) ...and the panel has no alpha line")
 
     -- "stable", the same build as the script: said in the debug file, no alpha line
-    local es = world("host", function(e) e.files[CHAN] = { channel = "stable", exe_build = "10.27", seq = 1 } end)
+    local es = world("host", function(e) e.files[CHAN] = { channel = "stable", exe_build = "12.54", seq = 1 } end)
     live(es, 3)
     local ds = debug_of(es)
     local ts = ds.health and ds.health.channel_tick
-    check(ds.channel == "stable" and ds.exe_build == "10.27", "(10.24 channel) a stable exe: channel stable, exe_build 10.24 in the debug file: " .. tostring(ds.channel) .. " / " .. tostring(ds.exe_build))
+    check(ds.channel == "stable" and ds.exe_build == "12.54", "(10.24 channel) a stable exe: channel stable, exe_build 10.24 in the debug file: " .. tostring(ds.channel) .. " / " .. tostring(ds.exe_build))
     check(ts and ts.build_matches_exe == true and ts.changes == 1 and ts.seq == 1, "(10.24 channel) ...its section says the exe and the script are the same build, read once")
     run_ui(es)
     check(not ui_has(es, "ALPHA channel"), "(10.24 channel) ...and the panel has no alpha line")
-    check(log_has(es, "channel: re7mp.exe says: channel stable, re7mp.exe build 10.27"), "(10.24 channel) ...and the log says what the exe said")
+    check(log_has(es, "channel: re7mp.exe says: channel stable, re7mp.exe build 12.43"), "(10.24 channel) ...and the log says what the exe said")
 
     -- "alpha": the panel says so at the top, the debug file too
-    local ea = world("host", function(e) e.files[CHAN] = { channel = "alpha", exe_build = "10.27", seq = 2 } end)
+    local ea = world("host", function(e) e.files[CHAN] = { channel = "alpha", exe_build = "12.9", seq = 2 } end)
     live(ea, 3)
     local da = debug_of(ea)
-    check(da.channel == "alpha" and da.exe_build == "10.27", "(10.24 channel) an alpha exe: channel alpha in the debug file: " .. tostring(da.channel))
+    check(da.channel == "alpha" and da.exe_build == "12.9", "(10.24 channel) an alpha exe: channel alpha in the debug file: " .. tostring(da.channel))
     run_ui(ea)
-    check(ui_has(ea, "ALPHA channel (re7mp.exe build 10.27): expect things to break; send debug.json from both players with what you were doing."), "(10.24 channel) ...and the panel has the alpha line")
-    check(log_has(ea, "channel: re7mp.exe says: channel alpha, re7mp.exe build 10.27"), "(10.24 channel) ...and the log says it")
+    check(ui_has(ea, "ALPHA channel (re7mp.exe build 12.9): expect things to break; send debug.json from both players with what you were doing."), "(10.24 channel) ...and the panel has the alpha line")
+    check(log_has(ea, "channel: re7mp.exe says: channel alpha, re7mp.exe build 12.9"), "(10.24 channel) ...and the log says it")
 
     -- it only SAYS it: the game-facing state is the same on both channels
     local ha, hs = da.health.enemy_sync_tick, ds.health.enemy_sync_tick
@@ -99,24 +99,24 @@ do
     check(ui_has(ex, "re7mp.exe build 10.23"), "(10.24 channel) ...and the alpha line names the exe's build")
 
     -- it changes while the game runs (the button was used, or the exe was updated): read again within 10 s, said once per change
-    local ec = world("host", function(e) e.files[CHAN] = { channel = "stable", exe_build = "10.27", seq = 1 } end)
+    local ec = world("host", function(e) e.files[CHAN] = { channel = "stable", exe_build = "12.9", seq = 1 } end)
     live(ec, 3)
-    ec.files[CHAN] = { channel = "alpha", exe_build = "10.27", seq = 2 }
+    ec.files[CHAN] = { channel = "alpha", exe_build = "12.9", seq = 2 }
     live(ec, 11)
     local dc = debug_of(ec)
     check(dc.channel == "alpha" and dc.health.channel_tick.changes == 2, "(10.24 channel) the exe joins the alpha while the game runs: alpha within 10 s, two changes so far: " .. tostring(dc.channel) .. " / " .. tostring(dc.health.channel_tick.changes))
     live(ec, 25)
     check(debug_of(ec).health.channel_tick.changes == 2, "(10.24 channel) ...and reading the same file again is not a change")
-    ec.files[CHAN] = { channel = "stable", exe_build = "10.27", seq = 3 }
+    ec.files[CHAN] = { channel = "stable", exe_build = "12.9", seq = 3 }
     live(ec, 11)
     run_ui(ec)
     check(debug_of(ec).channel == "stable" and not ui_has(ec, "ALPHA channel"), "(10.24 channel) ...and leaving it takes the alpha line away again")
 
     -- a damaged or unknown file is not believed: the last good answer stays
-    ec.files[CHAN] = { channel = "alpha", exe_build = "10.27", seq = 4 }
+    ec.files[CHAN] = { channel = "alpha", exe_build = "12.9", seq = 4 }
     live(ec, 11)
     check(debug_of(ec).channel == "alpha", "(10.24 channel) (alpha again)")
-    for _, bad in ipairs({ { channel = "beta", exe_build = "10.27" }, { channel = 5 }, { exe_build = "10.27" }, "garbage", 12, {} }) do
+    for _, bad in ipairs({ { channel = "beta", exe_build = "12.9" }, { channel = 5 }, { exe_build = "12.9" }, "garbage", 12, {} }) do
         ec.files[CHAN] = bad
         live(ec, 11)
         check(debug_of(ec).channel == "alpha", "(10.24 channel) a file that says " .. (type(bad) == "table" and tostring(bad.channel or "nothing useful") or tostring(bad)) .. " changes nothing: still alpha")
@@ -147,14 +147,14 @@ do
     host_role_files(env, "host", "tcp")
     connected(env, 30)
 
-    push_msgs(env, { { 8, "v|0.11|10.23|0.11|6" } })  -- Bob: the same release, the build before this one
+    push_msgs(env, { { 8, "v|0.12|10.23|0.12|6" } })  -- Bob: the same release, the build before this one
     connected(env, 10)
     run_ui(env)
-    check(ui_has(env, "Bob runs script build 10.23 and you run 10.27 (the same release)"), "(10.24 builds) another build of the same release: a note in the panel")
+    check(ui_has(env, "Bob runs script build 10.23 and you run 12.43 (the same release)"), "(10.24 builds) another build of the same release: a note in the panel")
     check(not ui_has(env, "update so you both run the same version"), "(10.24 builds) ...and it is not called a problem")
-    check(log_has(env, "version: Bob runs script build 10.23 and you run 10.27"), "(10.24 builds) ...and it is logged")
+    check(log_has(env, "version: Bob runs script build 10.23 and you run 12.43"), "(10.24 builds) ...and it is logged")
 
-    push_msgs(env, { { 8, "v|0.11|10.27|0.11|6" } })  -- Bob updates to the same build
+    push_msgs(env, { { 8, "v|0.12|12.43|0.12|6" } })  -- Bob updates to the same build
     connected(env, 10)
     run_ui(env)
     check(not ui_has(env, "runs script build"), "(10.24 builds) the same build: no note")
@@ -162,7 +162,7 @@ do
     push_msgs(env, { { 8, "v|0.5|9.1|0.5|6" } })  -- another RELEASE: the problem is shown, and the build note is not added to it
     connected(env, 10)
     run_ui(env)
-    check(ui_has(env, "Bob is on release v0.5 but you are on v0.11: update so you both run the same version") and not ui_has(env, "runs script build"),
+    check(ui_has(env, "Bob is on release v0.5 but you are on v0.12: update so you both run the same version") and not ui_has(env, "runs script build"),
         "(10.24 builds) another release: the old warning, without the build note")
     check(not log_has(env, "version: Bob runs script build 9.1"), "(10.24 builds) ...and the log does not say the build note either (it is only for the same release)")
 end

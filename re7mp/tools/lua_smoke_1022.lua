@@ -82,10 +82,10 @@ do
     live(env, 3)
     health(env)
     local d = env.files["re7mp/debug.json"]
-    check(d and d.release == "0.11" and d.build == "10.27" and d.script == "re7mp v10.27", "(10.22) the debug file says release 0.11, build 10.22: " .. tostring(d and d.release) .. " / " .. tostring(d and d.build) .. " / " .. tostring(d and d.script))
+    check(d and d.release == "0.12" and d.build == "12.54" and d.script == "re7mp v12.44", "(10.22) the debug file says release 0.12, build 10.22: " .. tostring(d and d.release) .. " / " .. tostring(d and d.build) .. " / " .. tostring(d and d.script))
     run_ui(env)
-    check(ui_has(env, "Release v0.11   (script build 10.27"), "(10.22) the panel shows release v0.11 and build 10.23 (the release number did not change)")
-    check(node_index(env, "RE7 Multiplayer v0.11") == 1, "(10.22) the top of the panel is titled v0.11")
+    check(ui_has(env, "Release v0.12   (script build 12.43"), "(10.22) the panel shows release v0.12 and build 10.23 (the release number did not change)")
+    check(node_index(env, "RE7 Multiplayer v0.12") == 1, "(10.22) the top of the panel is titled v0.12")
 end
 
 -- =============================================================================================
@@ -108,7 +108,7 @@ do
         -- what is meant to stay in the developer section is still there
         for _, keep in ipairs({ "Developer tools (for the mod's author: you do not need these to play)", "Testing tools (dev build)", "Debug model (the green man), poses and hiding",
                 "Animation clips (experiment: record Ethan's joints, play them on the body)", "Real body (experiment: a second Ethan of my own)",
-                "Story sync (EXPERIMENTAL)", "Health, downed and revive", "Who I am (character)", "Chat and pings", "Weapons (which one I hold, what it does, friendly fire)",
+                "Story sync", "Health, downed and revive", "Who I am (character)", "Chat and pings", "Weapons (which one I hold, what it does, friendly fire)",
                 "Enemy models (the host's enemies as their real models)", "Other player's body: which model, hair, how close" }) do
             check(node_index(env, keep) == 1, who .. " still there: " .. keep)
         end

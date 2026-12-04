@@ -64,6 +64,7 @@ local function make_td(name, def)
     local td = { _name = name, _def = def }
     function td.get_full_name() return name end
     function td.get_parent_type() return nil end
+    function td.is_a(_, other) return (def.is_a ~= nil and def.is_a[other] == true) or other == name end -- (12.11) a test may name the base classes of a type: def.is_a = { ["app.DamageController"] = true }
     function td.get_fields()
         local out = {}
         for _, fd in ipairs(def.fields or {}) do
@@ -276,9 +277,12 @@ local function new_environment()
     }
     local G = env.G
     G._G = G
+    G.RE7MP_TEST_NO_EARLY = true -- (12.43) the box 'every game runs its own enemies before the wall throw' is on from a new game; the older checks are about shared enemies
+    G.RE7MP_TEST_FULL_DEBUG = true -- (12.43) the debug file is short by default (zeros, off flags and about texts left out); the checks written before that read them
     G.RE7MP_TEST_FLUSH_S = 2 -- (9.36) the script writes the debug file every 15 s while playing; the tests keep the old 2 s
     G.RE7MP_TEST_QUIET_S = 0 -- (10.15) the script reads the message inbox ten times a second while it is quiet; the older tests keep reading it on every pose read
     G.RE7MP_TEST_ACTIVE_GAP, G.RE7MP_TEST_ACTIVE_S = 0, 2 -- (10.20) the script now keeps 0.07 s between inbox reads for 1 s after a message; the older tests keep reading on every pose read for 2 s
+    G.RE7MP_TEST_VERIFY_ON = true -- (12.15) the enemy model check is OFF by default now; the older checks of the check keep it on (the 12.14 file leaves this unset to test the real default)
     G.RE7MP_TEST_SAVES_S = 1 -- (10.20) the script reads re7mp_coop_saves.json every 5 s (15 s when idle); the older tests keep the 1 s read
 
     G.log = { info = function(s) env.log[#env.log + 1] = s end }
@@ -799,7 +803,7 @@ end
 local function host_role_files(env, role, transport)
     env.files["re7mp_in.json"] = {
         seq = 1, x = 3, y = 1.6, z = 4, qx = 0, qy = 0, qz = 0, qw = 1, flags = 0, recv_count = 1,
-        name = "Bob", transport = transport or "tcp", role = role, exe = "0.11", proto = 6,
+        name = "Bob", transport = transport or "tcp", role = role, exe = "0.12", proto = 6,
     }
 end
 
@@ -1078,6 +1082,934 @@ if os.getenv("RE7MP_ONLY_1027") then
     print(string.format("lua smoke test (10.27 only): %d checks passed, %d failed", passed, failed))
     os.exit(failed == 0 and 0 or 1)
 end
+-- (12.3) the checks of build 12.3 (FORCE through the game's event manager) are in tools/lua_smoke_1203.lua. RE7MP_ONLY_1203=1 runs only that file. (The garage flag
+-- trail is checked in tools/lua_smoke_1019.lua, section 12, which has the fake car.)
+-- (12.4) the checks of build 12.4 (health bars over the enemies, the garage Jack's health) are in tools/lua_smoke_1204.lua. RE7MP_ONLY_1204=1 runs only that file.
+function run_1204_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1204.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.4 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.4 checks stopped with an error: " .. tostring(e))
+    end
+end
+if os.getenv("RE7MP_ONLY_1204") then
+    run_1204_file()
+    print(string.format("lua smoke test (12.4 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+
+-- (12.5) the checks of build 12.5 (the shadow puzzle sync, the VR body and melee probes, the labels) are in tools/lua_smoke_1205.lua. RE7MP_ONLY_1205=1 runs only that file.
+function run_1205_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1205.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.5 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.5 checks stopped with an error: " .. tostring(e))
+    end
+end
+if os.getenv("RE7MP_ONLY_1205") then
+    run_1205_file()
+    print(string.format("lua smoke test (12.5 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+-- (12.9) the checks of build 12.9 (the story flag sync, kind 24, and the item use sync, kind 25) are in tools/lua_smoke_1209.lua.
+-- RE7MP_ONLY_1209=1 runs only that file.
+function run_1209_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1209.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.9 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        reset_calls = function() calls = {} end, log_call = function(s) calls[#calls + 1] = s end,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.9 checks stopped with an error: " .. tostring(e))
+    end
+end
+-- (12.10) the checks of build 12.10 (alpha 3: the teleport to the other player) are in tools/lua_smoke_1210.lua. RE7MP_ONLY_1210=1 runs only that file.
+function run_1210_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1210.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.10 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        reset_calls = function() calls = {} end, log_call = function(s) calls[#calls + 1] = s end,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.10 checks stopped with an error: " .. tostring(e))
+    end
+end
+function run_1211_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1211.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.11 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        near_remote = near_remote, push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        get_calls = function() return calls end, set_calls = function(t) calls = t end, get_types = function() return TYPES end,
+        weapons_by_type = weapons_by_type, SCRIPT = SCRIPT,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.11 checks stopped with an error: " .. tostring(e))
+    end
+end
+function run_1213_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1213.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.13 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        near_remote = near_remote, push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        get_calls = function() return calls end, set_calls = function(t) calls = t end, get_types = function() return TYPES end,
+        weapons_by_type = weapons_by_type, SCRIPT = SCRIPT,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.13 checks stopped with an error: " .. tostring(e))
+    end
+end
+function run_1214_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1214.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.14 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        near_remote = near_remote, push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        get_calls = function() return calls end, set_calls = function(t) calls = t end, get_types = function() return TYPES end,
+        weapons_by_type = weapons_by_type, SCRIPT = SCRIPT,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.14 checks stopped with an error: " .. tostring(e))
+    end
+end
+function run_1216_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1216.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.16 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        near_remote = near_remote, push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        get_calls = function() return calls end, set_calls = function(t) calls = t end, get_types = function() return TYPES end,
+        weapons_by_type = weapons_by_type, SCRIPT = SCRIPT,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.16 checks stopped with an error: " .. tostring(e))
+    end
+end
+function run_1218_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1218.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.18 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        near_remote = near_remote, push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        get_calls = function() return calls end, set_calls = function(t) calls = t end, get_types = function() return TYPES end,
+        weapons_by_type = weapons_by_type, SCRIPT = SCRIPT,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.18 checks stopped with an error: " .. tostring(e))
+    end
+end
+function run_1219_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1219.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.19 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        near_remote = near_remote, push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        get_calls = function() return calls end, set_calls = function(t) calls = t end, get_types = function() return TYPES end,
+        weapons_by_type = weapons_by_type, SCRIPT = SCRIPT,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.19 checks stopped with an error: " .. tostring(e))
+    end
+end
+function run_1220_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1220.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.20 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        near_remote = near_remote, push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        get_calls = function() return calls end, set_calls = function(t) calls = t end, get_types = function() return TYPES end,
+        weapons_by_type = weapons_by_type, SCRIPT = SCRIPT,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.20 checks stopped with an error: " .. tostring(e))
+    end
+end
+function run_1221_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1221.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.21 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        near_remote = near_remote, push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        get_calls = function() return calls end, set_calls = function(t) calls = t end, get_types = function() return TYPES end,
+        weapons_by_type = weapons_by_type, SCRIPT = SCRIPT,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.21 checks stopped with an error: " .. tostring(e))
+    end
+end
+
+function run_1232_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1232.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.32 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        near_remote = near_remote, push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        get_calls = function() return calls end, set_calls = function(t) calls = t end, get_types = function() return TYPES end,
+        weapons_by_type = weapons_by_type, SCRIPT = SCRIPT,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.32 checks stopped with an error: " .. tostring(e))
+    end
+end
+function run_1233_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1233.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.33 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        near_remote = near_remote, push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        get_calls = function() return calls end, set_calls = function(t) calls = t end, get_types = function() return TYPES end,
+        weapons_by_type = weapons_by_type, SCRIPT = SCRIPT,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.33 checks stopped with an error: " .. tostring(e))
+    end
+end
+function run_1234_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1234.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.34 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        near_remote = near_remote, push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        get_calls = function() return calls end, set_calls = function(t) calls = t end, get_types = function() return TYPES end,
+        weapons_by_type = weapons_by_type, SCRIPT = SCRIPT,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.34 checks stopped with an error: " .. tostring(e))
+    end
+end
+
+function run_1236_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1236.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.36 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        near_remote = near_remote, push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        get_calls = function() return calls end, set_calls = function(t) calls = t end, get_types = function() return TYPES end,
+        weapons_by_type = weapons_by_type, SCRIPT = SCRIPT,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.36 checks stopped with an error: " .. tostring(e))
+    end
+end
+function run_1243_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1243.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.43 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        near_remote = near_remote, push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        get_calls = function() return calls end, set_calls = function(t) calls = t end, get_types = function() return TYPES end,
+        weapons_by_type = weapons_by_type, SCRIPT = SCRIPT,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.43 checks stopped with an error: " .. tostring(e))
+    end
+end
+function run_1247_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1247.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.47 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        near_remote = near_remote, push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        get_calls = function() return calls end, set_calls = function(t) calls = t end, get_types = function() return TYPES end,
+        weapons_by_type = weapons_by_type, SCRIPT = SCRIPT,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.47 checks stopped with an error: " .. tostring(e))
+    end
+end
+function run_1248_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1248.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.48 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        near_remote = near_remote, push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        get_calls = function() return calls end, set_calls = function(t) calls = t end, get_types = function() return TYPES end,
+        weapons_by_type = weapons_by_type, SCRIPT = SCRIPT,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.48 checks stopped with an error: " .. tostring(e))
+    end
+end
+function run_1250_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1250.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.50 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        near_remote = near_remote, push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        get_calls = function() return calls end, set_calls = function(t) calls = t end, get_types = function() return TYPES end,
+        weapons_by_type = weapons_by_type, SCRIPT = SCRIPT,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.50 checks stopped with an error: " .. tostring(e))
+    end
+end
+function run_1222_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1222.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.22 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        near_remote = near_remote, push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        get_calls = function() return calls end, set_calls = function(t) calls = t end, get_types = function() return TYPES end,
+        weapons_by_type = weapons_by_type, SCRIPT = SCRIPT,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.22 checks stopped with an error: " .. tostring(e))
+    end
+end
+if os.getenv("RE7MP_ONLY_1222") then
+    run_1222_file()
+    print(string.format("lua smoke test (12.22 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+function run_1223_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1223.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.23 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        near_remote = near_remote, push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        get_calls = function() return calls end, set_calls = function(t) calls = t end, get_types = function() return TYPES end,
+        weapons_by_type = weapons_by_type, SCRIPT = SCRIPT,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.23 checks stopped with an error: " .. tostring(e))
+    end
+end
+function run_1224_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1224.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.24 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        near_remote = near_remote, push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        get_calls = function() return calls end, set_calls = function(t) calls = t end, get_types = function() return TYPES end,
+        weapons_by_type = weapons_by_type, SCRIPT = SCRIPT,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.24 checks stopped with an error: " .. tostring(e))
+    end
+end
+function run_1225_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1225.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.25 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        near_remote = near_remote, push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        get_calls = function() return calls end, set_calls = function(t) calls = t end, get_types = function() return TYPES end,
+        weapons_by_type = weapons_by_type, SCRIPT = SCRIPT,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.25 checks stopped with an error: " .. tostring(e))
+    end
+end
+function run_1226_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1226.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.26 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        near_remote = near_remote, push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        get_calls = function() return calls end, set_calls = function(t) calls = t end, get_types = function() return TYPES end,
+        weapons_by_type = weapons_by_type, SCRIPT = SCRIPT,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.26 checks stopped with an error: " .. tostring(e))
+    end
+end
+function run_1228_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1228.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.28 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        near_remote = near_remote, push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        get_calls = function() return calls end, set_calls = function(t) calls = t end, get_types = function() return TYPES end,
+        weapons_by_type = weapons_by_type, SCRIPT = SCRIPT,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.28 checks stopped with an error: " .. tostring(e))
+    end
+end
+function run_1229_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1229.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.29 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        near_remote = near_remote, push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        get_calls = function() return calls end, set_calls = function(t) calls = t end, get_types = function() return TYPES end,
+        weapons_by_type = weapons_by_type, SCRIPT = SCRIPT,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.29 checks stopped with an error: " .. tostring(e))
+    end
+end
+function run_1231_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1231.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.31 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        near_remote = near_remote, push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        get_calls = function() return calls end, set_calls = function(t) calls = t end, get_types = function() return TYPES end,
+        weapons_by_type = weapons_by_type, SCRIPT = SCRIPT,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.31 checks stopped with an error: " .. tostring(e))
+    end
+end
+function run_1231g_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1231g.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.31g checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        near_remote = near_remote, push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        get_calls = function() return calls end, set_calls = function(t) calls = t end, get_types = function() return TYPES end,
+        weapons_by_type = weapons_by_type, SCRIPT = SCRIPT,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.31g checks stopped with an error: " .. tostring(e))
+    end
+end
+function run_1225h_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1225h.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.25 hand-over checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        near_remote = near_remote, push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        get_calls = function() return calls end, set_calls = function(t) calls = t end, get_types = function() return TYPES end,
+        weapons_by_type = weapons_by_type, SCRIPT = SCRIPT,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.25 hand-over checks stopped with an error: " .. tostring(e))
+    end
+end
+if os.getenv("RE7MP_ONLY_1231G") then
+    run_1231g_file()
+    print(string.format("lua smoke test (12.31g only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+if os.getenv("RE7MP_ONLY_1231") then
+    run_1231_file()
+    print(string.format("lua smoke test (12.31 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+if os.getenv("RE7MP_ONLY_1229") then
+    run_1229_file()
+    print(string.format("lua smoke test (12.29 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+if os.getenv("RE7MP_ONLY_1228") then
+    run_1228_file()
+    print(string.format("lua smoke test (12.28 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+if os.getenv("RE7MP_ONLY_1226") then
+    run_1226_file()
+    print(string.format("lua smoke test (12.26 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+if os.getenv("RE7MP_ONLY_1225H") then
+    run_1225h_file()
+    print(string.format("lua smoke test (12.25 hand-over only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+if os.getenv("RE7MP_ONLY_1225") then
+    run_1225_file()
+    print(string.format("lua smoke test (12.25 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+if os.getenv("RE7MP_ONLY_1224") then
+    run_1224_file()
+    print(string.format("lua smoke test (12.24 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+if os.getenv("RE7MP_ONLY_1223") then
+    run_1223_file()
+    print(string.format("lua smoke test (12.23 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+if os.getenv("RE7MP_ONLY_1221") then
+    run_1221_file()
+    print(string.format("lua smoke test (12.21 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+if os.getenv("RE7MP_ONLY_1236") then
+    run_1236_file()
+    print(string.format("lua smoke test (12.36 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+if os.getenv("RE7MP_ONLY_1248") then
+    run_1248_file()
+    print(string.format("lua smoke test (12.48 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+if os.getenv("RE7MP_ONLY_1250") then
+    run_1250_file()
+    print(string.format("lua smoke test (12.50 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+if os.getenv("RE7MP_ONLY_1247") then
+    run_1247_file()
+    print(string.format("lua smoke test (12.47 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+if os.getenv("RE7MP_ONLY_1243") then
+    run_1243_file()
+    print(string.format("lua smoke test (12.43 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+if os.getenv("RE7MP_ONLY_1234") then
+    run_1234_file()
+    print(string.format("lua smoke test (12.34 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+if os.getenv("RE7MP_ONLY_1233") then
+    run_1233_file()
+    print(string.format("lua smoke test (12.33 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+if os.getenv("RE7MP_ONLY_1232") then
+    run_1232_file()
+    print(string.format("lua smoke test (12.32 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+if os.getenv("RE7MP_ONLY_1220") then
+    run_1220_file()
+    print(string.format("lua smoke test (12.20 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+if os.getenv("RE7MP_ONLY_1219") then
+    run_1219_file()
+    print(string.format("lua smoke test (12.19 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+if os.getenv("RE7MP_ONLY_1218") then
+    run_1218_file()
+    print(string.format("lua smoke test (12.18 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+if os.getenv("RE7MP_ONLY_1216") then
+    run_1216_file()
+    print(string.format("lua smoke test (12.16 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+if os.getenv("RE7MP_ONLY_1214") then
+    run_1214_file()
+    print(string.format("lua smoke test (12.14 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+if os.getenv("RE7MP_ONLY_1213") then
+    run_1213_file()
+    print(string.format("lua smoke test (12.13 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+if os.getenv("RE7MP_ONLY_1211") then
+    run_1211_file()
+    print(string.format("lua smoke test (12.11 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+if os.getenv("RE7MP_ONLY_1210") then
+    run_1210_file()
+    print(string.format("lua smoke test (12.10 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+if os.getenv("RE7MP_ONLY_1209") then
+    run_1209_file()
+    print(string.format("lua smoke test (12.9 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+-- (12.7) the checks of build 12.7 (the hit crash guard, the 10 m boss bar, the give-back for a boss copy the host stopped listing) are in tools/lua_smoke_1207.lua.
+-- RE7MP_ONLY_1207=1 runs only that file.
+function run_1207_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1207.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.7 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        reset_calls = function() calls = {} end, log_call = function(s) calls[#calls + 1] = s end,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.7 checks stopped with an error: " .. tostring(e))
+    end
+end
+if os.getenv("RE7MP_ONLY_1207") then
+    run_1207_file()
+    print(string.format("lua smoke test (12.7 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+-- (12.6) the checks of build 12.6 (the other mod's story-cutscene and black-screen fixes, the automatic story flow check, the chapter button, the labels) are in tools/lua_smoke_1206.lua.
+-- RE7MP_ONLY_1206=1 runs only that file.
+function run_1206_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1206.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.6 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+        reset_calls = function() calls = {} end,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.6 checks stopped with an error: " .. tostring(e))
+    end
+end
+if os.getenv("RE7MP_ONLY_1206") then
+    run_1206_file()
+    print(string.format("lua smoke test (12.6 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
+function run_1203_file()
+    local dir = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
+    local path = dir .. "/lua_smoke_1203.lua"
+    local fn, err = loadfile(path)
+    if not fn then
+        failed = failed + 1
+        print("FAIL: the 12.3 checks could not be loaded from " .. path .. ": " .. tostring(err))
+        return
+    end
+    local H = {
+        check = check, Obj = Obj, make_td = make_td, make_go = make_go, make_scene = make_scene, vec = vec,
+        new_environment = new_environment, build_world = build_world, load_script = load_script, host_role_files = host_role_files,
+        push_msgs = push_msgs, bump_remote = bump_remote, run_frames = run_frames, run_ui = run_ui,
+        ui_has = ui_has, texts_have = texts_have, log_has = log_has, calls_have = calls_have, messages_of_kind = messages_of_kind,
+    }
+    local ok, e = pcall(fn, H)
+    if not ok then
+        failed = failed + 1
+        print("FAIL: the 12.3 checks stopped with an error: " .. tostring(e))
+    end
+end
+if os.getenv("RE7MP_ONLY_1203") then
+    run_1203_file()
+    print(string.format("lua smoke test (12.3 only): %d checks passed, %d failed", passed, failed))
+    os.exit(failed == 0 and 0 or 1)
+end
 if os.getenv("RE7MP_ONLY_1022") then
     run_1022_file()
     print(string.format("lua smoke test (10.22 only): %d checks passed, %d failed", passed, failed))
@@ -1117,7 +2049,7 @@ do
     build_world(env)
     local ok, err = pcall(load_script, env)
     check(ok, "script loads without error: " .. tostring(err))
-    check(log_has(env, "script v10.27 loaded"), "script announces v10.27")
+    check(log_has(env, "script v12.43 loaded"), "script announces v12.44")
     check(env.hooks["app.Item.isCanDiscard"] and env.hooks["app.Item.reduceNum"], "item discard hooks installed")
     check(env.hooks["app.ItemManager.createItemInstance"] and env.hooks["app.Inventory.getExtendLevelState"], "manager hooks installed")
     check(#env.frame_cbs == 1 and #env.ui_cbs == 1, "one frame callback and one UI callback")
@@ -2348,7 +3280,7 @@ do
     run_ui(env)
     run_frames(env, 3.0)
     local dbg = env.files["re7mp/debug.json"]
-    check(dbg ~= nil and dbg.script == "re7mp v10.27", "debug file written by v10.27")
+    check(dbg ~= nil and dbg.script == "re7mp v12.44", "debug file written by v12.10")
     local pinned = table.concat(dbg and dbg.pinned or {}, "\n")
     check(pinned:find("=== enemy details done ===", 1, true) ~= nil, "enemy details finished")
     check(pinned:find("component app.Em2000Status", 1, true) ~= nil, "Status component listed")
@@ -2656,6 +3588,19 @@ do
     connected(env, 6)
     run_ui(env)
     check(ui_has(env, "YOU ARE DOWN: waiting for Bob"), "a Herb used 4 m away (past 3 m and past the slack for lag) does not revive either")
+    -- (12.11) the F8 revive: the helper's own slider decided (the 26 Nov files: 10 m there, 3 m here, and every revive was thrown away). Accepted up to 12.5 m, refused beyond; a Herb keeps my 3 m (above)
+    push_msgs(env, { { 7, "e|revive||14.00|1.60|0.00" } })
+    connected(env, 6)
+    run_ui(env)
+    check(ui_has(env, "YOU ARE DOWN: waiting for Bob"), "(12.11) an F8 revive from 14 m (past the 12.5 m that is accepted) does not get you up")
+    push_msgs(env, { { 7, "e|revive||8.00|1.60|0.00" } })
+    connected(env, 12)
+    run_ui(env)
+    check(not ui_has(env, "YOU ARE DOWN: waiting for Bob"), "(12.11) an F8 revive from 8 m gets you up: the helper's slider (10 m) decided, not mine (3 m)")
+    hit(env, 0)
+    connected(env, 12)
+    run_ui(env)
+    check(ui_has(env, "YOU ARE DOWN: waiting for Bob"), "(12.11) (set-up) down again for the Herb checks that follow")
     env.player.xf:call("set_Position", vec(7, 7, 7)) -- (the player object moves; the position that counts is the camera's)
     env.player.xf:call("set_Position", vec(0, 0, 0))
     push_msgs(env, { { 7, "e|heal|Herb|1.00|1.60|0.50" } })
@@ -2800,8 +3745,11 @@ do
     run_ui(env)
     check(ui_has(env, "YOU ARE DOWN"), "(and I am down)")
     calls = {}
+    local revives_before_down = revives_sent()
     connected(env, 80)
-    check(revives_sent() == 2, "going down yourself during the countdown stops it: nothing is sent")
+    -- (12.34) "nothing NEW is sent" instead of "exactly 2 in the outbox": the script keeps the last 32 outgoing messages and this scenario never empties them, and the
+    -- "reviving" / "bleed" messages of 12.34 push the oldest revive out of that window (the count then goes down, never up).
+    check(revives_sent() <= revives_before_down, "going down yourself during the countdown stops it: nothing is sent (revives in the outbox: " .. tostring(revives_before_down) .. " before, " .. tostring(revives_sent()) .. " after)")
     env.ui_press["Test: pretend Bob used a Herb right next to me"] = true
     run_ui(env)
     connected(env, 6)
@@ -2838,11 +3786,11 @@ do
     connected(env, 4)
     run_ui(env)
     check(ui_has(env, "YOU ARE DOWN"), "(down again for the receiving test)")
-    push_msgs(env, { { 7, "e|revive||4.00|1.60|0.00" } })
+    push_msgs(env, { { 7, "e|revive||14.00|1.60|0.00" } })
     connected(env, 6)
     run_ui(env)
-    check(ui_has(env, "YOU ARE DOWN"), "a revive from 4 m away (past the distance and its slack) does not get me up")
-    check(ui_has(env, "Bob helped you up but they were 4.0 m away"), "...and the panel says why")
+    check(ui_has(env, "YOU ARE DOWN"), "a revive from 14 m away (past the 12.5 m that is accepted since 12.11; it was 3.75 m) does not get me up")
+    check(ui_has(env, "Bob helped you up but they were 14.0 m away"), "...and the panel says why")
     push_msgs(env, { { 7, "e|revive||3.40|1.60|0.00" } })
     connected(env, 12)
     run_ui(env)
@@ -3211,26 +4159,26 @@ do
     load_script(env)
     host_role_files(env, "host", "tcp")
     connected(env, 30)
-    check(ver_msgs(env)[1] == "v|0.11|10.27|0.11|6", "the script introduces its release when the other player appears: " .. tostring(ver_msgs(env)[1]))
-    push_msgs(env, { { 8, "v|0.11|10.27|0.11|6" } })
+    check(ver_msgs(env)[1] == "v|0.12|12.43|0.12|6", "the script introduces its release when the other player appears: " .. tostring(ver_msgs(env)[1]))
+    push_msgs(env, { { 8, "v|0.12|12.43|0.12|6" } })
     connected(env, 10)
     run_ui(env)
-    check(ui_has(env, "Release v0.11   (script build 10.27, re7mp.exe v0.11)"), "the panel shows the release, build and exe version")
-    check(ui_has(env, "Bob runs release v0.11 (script build 10.27, re7mp.exe v0.11)"), "...and the other player's version")
+    check(ui_has(env, "Release v0.12   (script build 12.43, re7mp.exe v0.12)"), "the panel shows the release, build and exe version")
+    check(ui_has(env, "Bob runs release v0.12 (script build 12.43, re7mp.exe v0.12)"), "...and the other player's version")
     check(not ui_has(env, "update so you both run the same version"), "same release: no warning")
     local nversions = #ver_msgs(env)
     connected(env, 440) -- 22 s: it is sent again (the other script may have been reloaded)
     check(#ver_msgs(env) > nversions, "the version is re-sent about every 20 s")
     run_frames(env, 3)
     local dbg = env.files["re7mp/debug.json"]
-    check(dbg and dbg.release == "0.11" and dbg.build == "10.27" and dbg.exe == "0.11" and dbg.exe_protocol == 6
-        and dbg.other_player_version and dbg.other_player_version:find("v0.11", 1, true), "the debug file carries the versions")
+    check(dbg and dbg.release == "0.12" and dbg.build == "12.54" and dbg.exe == "0.12" and dbg.exe_protocol == 6
+        and dbg.other_player_version and dbg.other_player_version:find("v0.12", 1, true), "the debug file carries the versions")
 
     -- the other player is on another release
     push_msgs(env, { { 8, "v|0.5|9.1|0.5|6" } })
     connected(env, 10)
     run_ui(env)
-    check(ui_has(env, "Bob is on release v0.5 but you are on v0.11: update so you both run the same version"), "a different release is flagged in the panel")
+    check(ui_has(env, "Bob is on release v0.5 but you are on v0.12: update so you both run the same version"), "a different release is flagged in the panel")
     check(log_has(env, "version: Bob runs release v0.5"), "...and logged")
 
     -- an older script sends nothing: flagged after 8 s
@@ -3243,7 +4191,7 @@ do
     check(not ui_has(env2, "older than release"), "not flagged straight away")
     connected(env2, 100) -- 10 s
     run_ui(env2)
-    check(ui_has(env2, "Bob's script is older than release v0.11"), "no version after 8 s means an older script")
+    check(ui_has(env2, "Bob's script is older than release v0.12"), "no version after 8 s means an older script")
 
     -- Ethan's friend is not a script: never flagged
     local env3 = new_environment()
@@ -3371,8 +4319,8 @@ do
     env4.files["re7mp_in.json"].exe = "0.5"
     connected(env4, 20)
     run_ui(env4)
-    check(ui_has(env4, "re7mp.exe is v0.5 but this script is v0.11"), "an exe from another release than the script is flagged")
-    check(ui_has(env4, "script build 10.27, re7mp.exe v0.5"), "...with both versions shown")
+    check(ui_has(env4, "re7mp.exe is v0.5 but this script is v0.12"), "an exe from another release than the script is flagged")
+    check(ui_has(env4, "script build 12.43, re7mp.exe v0.5"), "...with both versions shown")
 
     -- the file of an exe that is NOT running (an older release's leftover, never rewritten) is not taken for the exe's version
     local env5 = new_environment()
@@ -3387,13 +4335,13 @@ do
     -- the old exe is started: now it is real, and flagged
     connected(env5, 20)
     run_ui(env5)
-    check(ui_has(env5, "re7mp.exe is v0.6 but this script is v0.11"), "an exe that is running and older than the script is flagged")
+    check(ui_has(env5, "re7mp.exe is v0.6 but this script is v0.12"), "an exe that is running and older than the script is flagged")
     -- ...and the warning goes away once the exe is updated and restarted (it used to stay up for the rest of the session)
-    env5.files["re7mp_in.json"].exe = "0.11"
+    env5.files["re7mp_in.json"].exe = "0.12"
     connected(env5, 20)
     run_ui(env5)
     check(not ui_has(env5, "re7mp.exe is v0.6"), "the warning goes away when the exe reports the same release as the script")
-    check(ui_has(env5, "script build 10.27, re7mp.exe v0.11"), "...and the panel shows the new exe release")
+    check(ui_has(env5, "script build 12.43, re7mp.exe v0.12"), "...and the panel shows the new exe release")
 
     -- the first introduction waits for the exe's release, so the other player is not told "re7mp.exe v?"
     check(ver_msgs(env5)[1] and not ver_msgs(env5)[1]:find("|?|", 1, true), "the first version message carries the exe's release: " .. tostring(ver_msgs(env5)[1]))
@@ -3408,7 +4356,7 @@ do
     connected(env6, 20) -- 1 s
     check(ver_msgs(env6)[1] == nil, "the introduction waits a moment for the exe's release")
     connected(env6, 60) -- 4 s
-    check(ver_msgs(env6)[1] == "v|0.11|10.27|?|?", "...but not for ever: it goes out with '?' when the exe never says: " .. tostring(ver_msgs(env6)[1]))
+    check(ver_msgs(env6)[1] == "v|0.12|12.43|?|?", "...but not for ever: it goes out with '?' when the exe never says: " .. tostring(ver_msgs(env6)[1]))
 
     -- garbage in a version message does nothing
     push_msgs(env4, { { 8, "v|nonsense" }, { 8, "hello" } })
@@ -7271,7 +8219,7 @@ do
     local bad = {}
     for k in pairs(sf or {}) do
         local kl = tostring(k):lower()
-        if (kl:find("creat", 1, true) or kl:find("story", 1, true) or kl:find("make_new", 1, true) or kl:find("teleport", 1, true)) and k ~= "story_callout" and k ~= "story_watch" and k ~= "story_back" then bad[#bad + 1] = k end -- (9.33: the callout option and the watch-only list are saved, the switches never)
+        if (kl:find("creat", 1, true) or kl:find("story", 1, true) or kl:find("make_new", 1, true) or kl:find("teleport", 1, true)) and k ~= "story_callout" and k ~= "story_watch" and k ~= "story_back" and k ~= "story_auto" and k ~= "story_flag_sync" then bad[#bad + 1] = k end -- (9.33: the callout option and the watch-only list are saved, the switches never)
     end
     check(sf and sf.give_hint == false and #bad == 0, "the switches are never written to the settings file, however they are set (" .. table.concat(bad, ",") .. ")")
 
@@ -7424,10 +8372,16 @@ do
     calls = {}
     push_msgs(envj, { { 12, "c03e06_00|-41.00|0.00|10.00|0|0|0" } })
     live(envj, 0.5)
-    check(not calls_have("Pl0000.set_Position") and log_has(envj, "I am already 1.0 m from there"), "a host who is within 3 m is not a reason to move")
+    check(not calls_have("Pl0000.set_Position") and log_has(envj, "I am already 1.0 m from there"), "a host who is within 1.5 m is not a reason to move")
+    -- (12.14) the limit was a fixed 3 m and is 1.5 m now: a place 2 m away is a reason to move
+    push_msgs(envj, { { 12, "c03e06_01|-42.00|0.00|10.00|0|0|0" } })
+    live(envj, 0.5)
+    check(calls_have("Pl0000.set_Position -42.00 0.05 10.00"), "(12.14) a place 2 m away moves me now (the limit is 1.5 m; it was 3 m)")
+    live(envj, 16)
+    calls = {}
     push_msgs(envj, { { 12, "c03e07_00|5000.00|0.00|10.00|0|0|0" } })
     live(envj, 0.5)
-    check(not calls_have("Pl0000.set_Position") and log_has(envj, "5040 m is too far to be a real place"), "a place thousands of metres away is not believed")
+    check(not calls_have("Pl0000.set_Position") and log_has(envj, "5042 m is too far to be a real place"), "a place thousands of metres away is not believed")
     -- (9.26) the same cutscene asked for again does not move me again; another one does
     live(envj, 16)
     calls = {}
@@ -7442,10 +8396,10 @@ do
     -- a fall is undone
     live(envj, 16)
     calls = {}
-    push_msgs(envj, { { 12, "c03e08_00|60.00|0.00|60.00|0|0|0" } })
+    push_msgs(envj, { { 12, "c03e08_00|-10.00|0.00|38.00|0|0|0" } }) -- (12.6: 27 m away: a place over 30 m away starts the warp hold, which has its own checks in lua_smoke_1206.lua)
     live(envj, 0.3)
-    check(calls_have("Pl0000.set_Position 60.00 0.05 60.00"), "(another move)")
-    envj.player:call("get_Transform"):call("set_Position", vec(60, -12, 60)) -- the floor was not there
+    check(calls_have("Pl0000.set_Position -10.00 0.05 38.00"), "(another move)")
+    envj.player:call("get_Transform"):call("set_Position", vec(-10, -12, 38)) -- the floor was not there
     calls = {}
     live(envj, 2)
     check(calls_have("Pl0000.set_Position -30.00 0.05 20.00"), "a fall of more than 4 m after the move puts me back exactly where I was")
@@ -8780,7 +9734,7 @@ do
     local c1 = flush_dbg()
     check(c1 and c1.recording == false and c1.saved == 1, "(9.24) after the longest time the recording stops by itself and is saved")
     local f = env.files["re7mp/clips/walk.json"]
-    check(f ~= nil and f.format == 1 and f.label == "walk" and f.rate == 20 and f.build == "10.27", "(9.24) the file is re7mp/clips/walk.json, labelled walk, 20 frames a second")
+    check(f ~= nil and f.format == 1 and f.label == "walk" and f.rate == 20 and f.build == "12.54", "(9.24) the file is re7mp/clips/walk.json, labelled walk, 20 frames a second")
     check(f and math.abs(f.dur - 3) < 0.3, "(9.24) ...about 3 s long: " .. tostring(f and f.dur))
     check(f and #f.body.frames == math.floor(f.dur * 20 + 0.5) + 1, "(9.24) ...with a frame every 1/20 s (resampled): " .. tostring(f and #f.body.frames))
     check(f and f.body.na == 156 and #f.body.names == 52 and #f.body.frames[1] == 159 and f.body.hip == true, "(9.24) ...52 joints x 3 angles and the hip position (159 numbers per frame)")
@@ -9880,7 +10834,13 @@ do
                             end
                             return mc
                         end
-                        local chead = Obj.new("via.Joint", { get_Position = function() return vec(0, go.xf.m.get_Position().y + 1.5 * sc, 0) end,
+                        local chead = Obj.new("via.Joint", { get_Position = function()
+                            if opts.head_off and is_body then -- (12.5) the Head joint stands at the body's position plus an offset the test chooses (a clip that moves the character)
+                                local pp = go.xf.m.get_Position()
+                                local dx, dz = opts.head_off()
+                                return vec(pp.x + dx, pp.y + 1.5 * sc, pp.z + dz)
+                            end
+                            return vec(0, go.xf.m.get_Position().y + 1.5 * sc, 0) end,
                             get_LocalEulerAngle = function() return vec(0.1, 0.2, 0.3) end, set_LocalEulerAngle = function() end })
                         local chip = Obj.new("via.Joint", { get_LocalEulerAngle = function() return vec(1.5 + (rec.motion_angle and rec.motion_angle() or 0), 0, 0) end, get_LocalPosition = function() return vec(0, 0.9, 0) end,
                             set_LocalPosition = function(_, v) rec.hip_pos = { v.x, v.y, v.z } end,
@@ -9940,6 +10900,7 @@ do
             env.scene_objects[#env.scene_objects + 1] = with_joints(make_go(nm, vec(40, 0, 40), { (src_mesh("Character/Enemy/" .. lower .. "/" .. lower .. "/" .. lower .. ".mesh", true, 2)) }), 120)
         end
         env.scene = make_scene(env.scene_objects)
+        do local st = env.files["re7mp/settings.json"] if st == nil then st = {} env.files["re7mp/settings.json"] = st end if st.enemy_boxes == nil then st.enemy_boxes = true end end -- (12.29) the red boxes are off unless ticked; these tests count them
         load_script(env)
         host_role_files(env, opts.role or "host", "tcp")
         for _ = 1, 40 do run_frames(env, 0.05) bump_remote(env) end
@@ -10104,7 +11065,7 @@ do
     check(rbk.rest_pose and rbk.rest_pose.joints.Hip[1] == 1500 and rbk.rest_pose.hip[2] == 900 and #rbk.rest_pose.missing == 52, "(9.29) ...with the hip's position, and the 52 joints the fake lacks listed as missing")
     check(rbk.rest_pose and rbk.rest_pose.head_height == 1.5, "(9.29) ...and the head height at size 1")
     local rf = envr.files["re7mp/rest_Pl0000_Chapter1.json"]
-    check(rf and rf.n == 2 and rf.build == "10.27", "(9.29) ...and written to re7mp/rest_Pl0000_Chapter1.json")
+    check(rf and rf.n == 2 and rf.build == "12.54", "(9.29) ...and written to re7mp/rest_Pl0000_Chapter1.json")
     check(envr.files["re7mp/settings.json"] and envr.files["re7mp/settings.json"].real_body == true and envr.files["re7mp/settings.json"].real_body_set == true,
         "(9.29) ticking the box is remembered (and marked as the player's own choice)")
     -- the debug model can be put back next to it
@@ -12390,6 +13351,30 @@ do
                     a1 = rec.motion.act_by[1] or {}
                     check(a1[#a1] == "0/2300" and last_play(rec) == "0/3", "(10.14 guard) their block plays on the arm layer; layer 0 keeps the walk / idle clip: " .. tostring(a1[#a1]) .. " / layer 0 " .. tostring(last_play(rec)))
                     check(section(env, "game_motion").small_action.their_block_by_the_arms.times > before_g, "(10.14 guard) ...and the debug file counts it")
+                    -- (12.24) "the block and legs no longer play separately": with their guard POSE flag on as well (the pose bit made the label "guard", and a label with no game clip played the
+                    -- saved whole-body guard clip), and with a guarded hit (Damage-Guard 752, on an arm layer below the 1000 of a small action), layer 0 stays the legs
+                    do
+                        local J2 = {}
+                        for _, c in ipairs(JCLIPS) do J2[#J2 + 1] = c end
+                        J2[#J2 + 1] = { bank = 0, id = 752, name = "pl0000_Hands_Damage-Guard_Hand_v1", frames = 40 }
+                        local env2, rec2 = gworld({ clips = J2, dyn_lists = DYN })
+                        drive_them(env2, "clancy", 80)
+                        env2.files["re7mp_in.json"].flags = 64 -- POSE_GUARD
+                        for i = 1, 10 do jtick(env2, nil, "e|mol|0_2300_guard", "e|act|1_0_2300_120_1") end
+                        local b1 = rec2.motion.act_by[1] or {}
+                        check(b1[#b1] == "0/2300" and last_play(rec2) == "0/3", "(12.24 guard legs) the guard pose flag is on and the arms play the block: layer 0 stays the legs' idle clip, not the whole-body guard: " .. tostring(b1[#b1]) .. " / layer 0 " .. tostring(last_play(rec2)))
+                        check((section(env2, "game_motion").counts.arms_block_legs or 0) > 0, "(12.24 guard legs) ...and the debug file counts the legs chosen for a block: " .. tostring(section(env2, "game_motion").counts.arms_block_legs))
+                        jtick(env2, nil, "e|mol|0_0_none", "e|act|0_0_0_0_0")
+                        for _ = 1, 3 do jtick(env2) end
+                        for i = 1, 10 do jtick(env2, nil, "e|mol|0_752_guard", "e|act|1_0_752_120_1") end
+                        b1 = rec2.motion.act_by[1] or {}
+                        check(b1[#b1] == "0/752" and last_play(rec2) == "0/3", "(12.24 guard legs) a guarded hit (752, sent as an arm clip now) plays on the arm layer and layer 0 stays the legs: " .. tostring(b1[#b1]) .. " / layer 0 " .. tostring(last_play(rec2)))
+                        -- a block with no joint mask cannot be the arms alone: the whole body plays it, as in 10.14
+                        jtick(env2, nil, "e|mol|0_0_none", "e|act|0_0_0_0_0")
+                        for _ = 1, 3 do jtick(env2) end
+                        for i = 1, 10 do jtick(env2, nil, "e|mol|0_2300_guard", "e|act|1_0_2300_0_1") end
+                        check(last_play(rec2) == "0/2300", "(12.24 guard legs) no joint mask: the whole-body guard clip as before: " .. tostring(last_play(rec2)))
+                    end
                     jtick(env, nil, "e|mol|0_0_none", "e|act|0_0_0_0_0")
                     for _ = 1, 3 do jtick(env) end
                     -- ... and by the whole body (as in 10.4) when it cannot: no mask, so the arms would not be only the arms
@@ -12498,6 +13483,287 @@ do
                     drive_them(env2, "clancy", 80)
                     for i = 1, 8 do tick(env2, i % 3 == 1 and "e|act|4_0_9012_3_1|0.00|0.00|0.00" or nil) end
                     check(rec2.motion_made == nil, "(10.10 act) with the game clips off no Motion is made for an action: " .. tostring(rec2.motion_made))
+                end
+
+                -- ===== 12.5: which way they walk, their "Move" tree node is not played alone, and the head is kept under their camera during a button / phone clip =====
+                do
+                    local DC = {
+                        { bank = 0, id = 0, name = "pl0000_Idle", frames = -1 }, { bank = 0, id = 1, name = "pl0000_Move", frames = -1 },
+                        { bank = 0, id = 11, name = "pl0000_Hands_StandDamage_Loop", frames = 60 },
+                        { bank = 0, id = 20, name = "pl0000_Hands_WalkB_Loop", frames = 78 }, { bank = 0, id = 21, name = "pl0000_Hands_WalkR_Loop", frames = 68 },
+                        { bank = 0, id = 22, name = "pl0000_Hands_Walk_Loop", frames = 66 }, { bank = 0, id = 23, name = "pl0000_Hands_WalkL_Loop", frames = 68 },
+                        { bank = 0, id = 9012, name = "pl0000_Hands_DoorPush_00", frames = 50 },
+                    }
+                    -- they walk (vx, vz) metres a second for secs (steps of 0.25 s, each one driven through the game phases as the other tests do), facing straight ahead
+                    -- (identity: forward is -Z, right is +X); mot = the event their layer 0 sends
+                    local function walk(env, secs, vx, vz, mot)
+                        local d = env.files["re7mp_in.json"]
+                        d.qx, d.qy, d.qz, d.qw = 0, 0, 0, 1
+                        for i = 1, math.floor(secs / 0.25 + 0.5) do
+                            d.x, d.z = d.x + vx * 0.25, d.z + vz * 0.25
+                            if i % 2 == 1 then push_msgs(env, { { 7, "e|char|clancy|0.00|0.00|0.00" }, mot and { 7, mot } or nil }) end
+                            drive(env, 1)
+                        end
+                    end
+                    -- the debug file's game_motion part, read WHILE they keep walking (the section helper lets time pass with nobody moving, and the walk winds down)
+                    local function read(env, vx, vz, mot)
+                        env.ui_press["Clear the debug log"] = true
+                        run_ui(env)
+                        walk(env, 1.0, vx, vz, mot)
+                        return env.files["re7mp/debug.json"].health.game_motion
+                    end
+                    local NODE = "e|mot|0_1_walk|0.00|0.00|0.00"
+                    local DOOR = "e|mot|0_9012_none|0.00|0.00|0.00"
+
+                    -- (a) forward: the Move node they send is skipped, the forward walk clip plays "by name"
+                    local env = gworld({ clips = DC })
+                    drive_them(env, "clancy", 80)
+                    walk(env, 2.5, 0, -1.5, NODE)
+                    local g = read(env, 0, -1.5, NODE)
+                    check(g.walk_direction and g.walk_direction.tree_nodes_skipped >= 1, "(12.5 walk) their 'Move' tree node (0/1, -1 frames) is not played alone: skipped " .. tostring(g.walk_direction and g.walk_direction.tree_nodes_skipped))
+                    check(g.playing_now and g.playing_now.name == "pl0000_Hands_Walk_Loop" and tostring(g.playing_now.how):find("^clip name") ~= nil, "(12.5 walk) walking forward plays Hands_Walk_Loop by name: " .. tostring(g.playing_now and g.playing_now.name) .. " / " .. tostring(g.playing_now and g.playing_now.how))
+                    check(g.walk_direction.now == "F" and g.walk_direction.played.F >= 1, "(12.5 walk) the direction is forward: " .. tostring(g.walk_direction.now))
+                    -- (b) backwards
+                    walk(env, 2.0, 0, 1.5, NODE)
+                    g = read(env, 0, 1.5, NODE)
+                    check(g.walk_direction.now == "B" and g.playing_now and g.playing_now.name == "pl0000_Hands_WalkB_Loop", "(12.5 walk) walking backwards plays Hands_WalkB_Loop: " .. tostring(g.walk_direction.now) .. " " .. tostring(g.playing_now and g.playing_now.name))
+                    -- (c) to the right, to the left
+                    walk(env, 2.0, 1.5, 0, NODE)
+                    g = read(env, 1.5, 0, NODE)
+                    check(g.walk_direction.now == "R" and g.playing_now and g.playing_now.name == "pl0000_Hands_WalkR_Loop", "(12.5 walk) walking to their right plays Hands_WalkR_Loop: " .. tostring(g.walk_direction.now) .. " " .. tostring(g.playing_now and g.playing_now.name))
+                    walk(env, 2.0, -1.5, 0, NODE)
+                    g = read(env, -1.5, 0, NODE)
+                    check(g.walk_direction.now == "L" and g.playing_now and g.playing_now.name == "pl0000_Hands_WalkL_Loop", "(12.5 walk) walking to their left plays Hands_WalkL_Loop: " .. tostring(g.walk_direction.now) .. " " .. tostring(g.playing_now and g.playing_now.name))
+                    -- (d) back to forward
+                    walk(env, 2.0, 0, -1.5, NODE)
+                    g = read(env, 0, -1.5, NODE)
+                    check(g.walk_direction.now == "F", "(12.5 walk) and forward again: " .. tostring(g.walk_direction.now))
+                    -- (e) a short diagonal blip does not flip the clip (a new way must win by 25 %, and a way is kept 0.3 s at least)
+                    local changes = g.walk_direction.changes
+                    walk(env, 0.25, 1.5, -1.5, NODE)
+                    g = read(env, 0, -1.5, NODE)
+                    check(g.walk_direction.changes == changes and g.walk_direction.now == "F", "(12.5 walk) a 0.25 s diagonal blip does not change the way: " .. tostring(g.walk_direction.changes) .. " vs " .. tostring(changes))
+
+                    -- (f) a bank without the backwards clip: the forward one plays, and it is counted
+                    local DC2 = {}
+                    for _, c in ipairs(DC) do if c.id ~= 20 then DC2[#DC2 + 1] = c end end
+                    local env2 = gworld({ clips = DC2 })
+                    drive_them(env2, "clancy", 80)
+                    walk(env2, 2.5, 0, 1.5, NODE)
+                    local g2 = read(env2, 0, 1.5, NODE)
+                    check(g2.walk_direction.now == "B" and g2.walk_direction.way_clip_missing >= 1 and g2.playing_now and g2.playing_now.name == "pl0000_Hands_Walk_Loop",
+                        "(12.5 walk) no backwards clip in the bank: the forward walk plays and it is counted: " .. tostring(g2.walk_direction.way_clip_missing) .. " " .. tostring(g2.playing_now and g2.playing_now.name))
+
+                    -- (12.31 crawl) THE LEG CUT: "the crawling only shows partly and switches to the normal walking animation" (28 Nov). Their camera is low (the 'low' event): what they do is shown by
+                    -- the bank's crawl clips (still: Hands_Crawl_Loop; moving: the four WalkCrawl clips by the way they go), the plain Idle node is not played, and it ends with the low state
+                    do
+                        local CC = {}
+                        for _, c in ipairs(DC) do CC[#CC + 1] = c end
+                        CC[#CC + 1] = { bank = 0, id = 100, name = "pl0000_Hands_Crawl_Loop", frames = 284 }
+                        CC[#CC + 1] = { bank = 0, id = 110, name = "pl0000_Hands_WalkCrawlB_Loop", frames = 200 }
+                        CC[#CC + 1] = { bank = 0, id = 111, name = "pl0000_Hands_WalkCrawlR_Loop", frames = 100 }
+                        CC[#CC + 1] = { bank = 0, id = 112, name = "pl0000_Hands_WalkCrawl_Loop", frames = 116 }
+                        CC[#CC + 1] = { bank = 0, id = 113, name = "pl0000_Hands_WalkCrawlL_Loop", frames = 100 }
+                        local LOW = "e|low|50|0.00|0.00|0.00"
+                        local function walk_low(env, secs, vx, vz, mot, low)
+                            local d = env.files["re7mp_in.json"]
+                            d.qx, d.qy, d.qz, d.qw = 0, 0, 0, 1
+                            for i = 1, math.floor(secs / 0.25 + 0.5) do
+                                d.x, d.z = d.x + vx * 0.25, d.z + vz * 0.25
+                                if i % 2 == 1 then push_msgs(env, { { 7, "e|char|clancy|0.00|0.00|0.00" }, mot and { 7, mot } or nil, low and { 7, low } or nil }) end
+                                drive(env, 1)
+                            end
+                        end
+                        local function read_low(env, vx, vz, mot, low)
+                            env.ui_press["Clear the debug log"] = true
+                            run_ui(env)
+                            walk_low(env, 1.0, vx, vz, mot, low)
+                            return env.files["re7mp/debug.json"].health.game_motion
+                        end
+                        local function nm(g) return g.playing_now and g.playing_now.name end
+                        local envc = gworld({ clips = CC })
+                        drive_them(envc, "clancy", 80)
+                        -- control: not low, moving forward with the Move node: the ordinary walk
+                        walk_low(envc, 2.5, 0, -1.5, NODE, nil)
+                        local gc = read_low(envc, 0, -1.5, NODE, nil)
+                        check(nm(gc) == "pl0000_Hands_Walk_Loop" and gc.crawl.choosing_crawl_now == false and gc.crawl.crawl_walk == 0, "(12.31 crawl) not low: the ordinary walk plays and no crawl is chosen: " .. tostring(nm(gc)))
+                        -- low, moving forward with the same Move node: the crawl walk, not the upright one
+                        walk_low(envc, 2.5, 0, -0.6, NODE, LOW)
+                        gc = read_low(envc, 0, -0.6, NODE, LOW)
+                        check(nm(gc) == "pl0000_Hands_WalkCrawl_Loop" and tostring(gc.playing_now.how):find("^clip name") ~= nil, "(12.31 crawl) low and moving forward: Hands_WalkCrawl_Loop plays by name, not the upright walk: " .. tostring(nm(gc)) .. " / " .. tostring(gc.playing_now and gc.playing_now.how))
+                        check(gc.crawl.choosing_crawl_now == true and gc.crawl.crawl_walk >= 1 and gc.crawl.their_camera_height_m ~= nil, "(12.31 crawl) ...and the debug file says so: " .. tostring(gc.crawl.crawl_walk) .. " h " .. tostring(gc.crawl.their_camera_height_m))
+                        check(gc.by_state.crawl_walk ~= nil, "(12.31 crawl) ...as its own state in by_state: " .. tostring(gc.by_state.crawl_walk))
+                        -- the way they crawl
+                        walk_low(envc, 2.0, 0, 0.6, NODE, LOW)
+                        gc = read_low(envc, 0, 0.6, NODE, LOW)
+                        check(nm(gc) == "pl0000_Hands_WalkCrawlB_Loop", "(12.31 crawl) backwards: WalkCrawlB: " .. tostring(nm(gc)))
+                        walk_low(envc, 2.0, 0.6, 0, NODE, LOW)
+                        gc = read_low(envc, 0.6, 0, NODE, LOW)
+                        check(nm(gc) == "pl0000_Hands_WalkCrawlR_Loop", "(12.31 crawl) to their right: WalkCrawlR: " .. tostring(nm(gc)))
+                        walk_low(envc, 2.0, -0.6, 0, NODE, LOW)
+                        gc = read_low(envc, -0.6, 0, NODE, LOW)
+                        check(nm(gc) == "pl0000_Hands_WalkCrawlL_Loop", "(12.31 crawl) to their left: WalkCrawlL: " .. tostring(nm(gc)))
+                        -- still, low, with nothing sent: the crawl loop
+                        walk_low(envc, 2.5, 0, 0, nil, LOW)
+                        gc = read_low(envc, 0, 0, nil, LOW)
+                        check(nm(gc) == "pl0000_Hands_Crawl_Loop" and gc.crawl.crawl >= 1, "(12.31 crawl) low and still: Hands_Crawl_Loop: " .. tostring(nm(gc)) .. " / " .. tostring(gc.crawl.crawl))
+                        -- still, low, their layer 0 sends the plain Idle node (0/0): it is not played (a standing idle on the floor), the crawl loop is
+                        local skipped0 = gc.crawl.plain_idle_node_skipped
+                        walk_low(envc, 2.0, 0, 0, "e|mot|0_0_idle|0.00|0.00|0.00", LOW)
+                        gc = read_low(envc, 0, 0, "e|mot|0_0_idle|0.00|0.00|0.00", LOW)
+                        check(nm(gc) == "pl0000_Hands_Crawl_Loop" and gc.crawl.plain_idle_node_skipped > skipped0, "(12.31 crawl) the plain Idle node is not played while low: " .. tostring(nm(gc)) .. " skipped " .. tostring(gc.crawl.plain_idle_node_skipped))
+                        -- still, low, their layer 0 sends the crawl clip itself (0/100, what the 28 Nov file saw 268 times): it plays as their clip
+                        walk_low(envc, 2.0, 0, 0, "e|mot|0_100_none|0.00|0.00|0.00", LOW)
+                        gc = read_low(envc, 0, 0, "e|mot|0_100_none|0.00|0.00|0.00", LOW)
+                        check(nm(gc) == "pl0000_Hands_Crawl_Loop" and gc.playing_now.pair == "0/100/0", "(12.31 crawl) their own crawl clip (0/100) is the one that plays (the same clip as the crawl loop by name: it is not restarted): " .. tostring(nm(gc)) .. " / " .. tostring(gc.playing_now and gc.playing_now.pair))
+                        do -- ...and on a body that was not crawling yet it is played as THEIR clip
+                            local envt = gworld({ clips = CC })
+                            drive_them(envt, "clancy", 80)
+                            walk_low(envt, 2.5, 0, 0, "e|mot|0_100_none|0.00|0.00|0.00", LOW)
+                            local gt = read_low(envt, 0, 0, "e|mot|0_100_none|0.00|0.00|0.00", LOW)
+                            -- (the clip's NAME comes from the id table, which a fresh body has not filled yet, so it is the pair and the route that are checked)
+                            check(gt.playing_now ~= nil and gt.playing_now.pair == "0/100/0" and gt.playing_now.how == "their clip", "(12.31 crawl) their crawl clip on a fresh body plays as theirs: " .. tostring(gt.playing_now and gt.playing_now.pair) .. " / " .. tostring(gt.playing_now and gt.playing_now.how))
+                        end
+                        -- they stand up (low 0): the walk is the upright one again
+                        walk_low(envc, 0.5, 0, -1.5, NODE, "e|low|0|0.00|0.00|0.00")
+                        walk_low(envc, 2.0, 0, -1.5, NODE, nil)
+                        gc = read_low(envc, 0, -1.5, NODE, nil)
+                        check(nm(gc) == "pl0000_Hands_Walk_Loop" and gc.crawl.choosing_crawl_now == false, "(12.31 crawl) low 0: the upright walk again: " .. tostring(nm(gc)))
+                        -- a low that is not repeated is stale after a few seconds: the same
+                        walk_low(envc, 1.0, 0, -0.6, NODE, LOW)
+                        walk_low(envc, 6.0, 0, -1.5, NODE, nil)
+                        gc = read_low(envc, 0, -1.5, NODE, nil)
+                        check(nm(gc) == "pl0000_Hands_Walk_Loop", "(12.31 crawl) a 'low' that stopped coming is stale after 4 s: " .. tostring(nm(gc)))
+                        check(gc.errors == 0 and gc.fails == 0, "(12.31 crawl) no errors, no failures: " .. tostring(gc.errors) .. "/" .. tostring(gc.fails))
+
+                        -- a bank with no crawl clips: nothing breaks, it is counted, and the hand-back to the recorded clips is the old behaviour
+                        local envn = gworld({ clips = DC })
+                        drive_them(envn, "clancy", 80)
+                        walk_low(envn, 2.5, 0, -0.6, NODE, LOW)
+                        local gn = read_low(envn, 0, -0.6, NODE, LOW)
+                        check(gn.crawl.no_clip_for.crawl_walk ~= nil and gn.crawl.no_clip_for.crawl_walk >= 1 and gn.errors == 0, "(12.31 crawl) no crawl clip in the bank: counted, no error: " .. tostring(gn.crawl.no_clip_for.crawl_walk))
+                        check(gn.crawl.crawl_clips.Hands_WalkCrawl_Loop == "none", "(12.31 crawl) ...and the debug file says the bank has none: " .. tostring(gn.crawl.crawl_clips.Hands_WalkCrawl_Loop))
+
+                        -- a scripted move that is held (their entry is a prop's clip that cannot be played here) while they are low: the crawl, not the upright walk; and the file says why
+                        local PROP = "Animation/SetModel/sm0316/motlist/sm0316.motlist"
+                        local DYN = { [PROP] = { { id = 0, name = "sm0316_Interact_ChainCut", frames = 90 } } }
+                        local enve = gworld({ clips = CC, dyn_lists = DYN })
+                        drive_them(enve, "clancy", 80)
+                        local function jt(env, jmsg, low)
+                            push_msgs(env, { { 7, "e|char|clancy|0.00|0.00|0.00" }, low and { 7, low } or nil, jmsg and { 16, jmsg } or nil })
+                            live(env, 0.3)
+                            drive(env, 1)
+                        end
+                        for i = 1, 3 do jt(enve, i == 1 and "j|-1|" .. PROP or nil, LOW) end
+                        for i = 1, 8 do jt(enve, i % 3 == 1 and "j|0|" .. PROP or nil, LOW) end
+                        local sm = section(enve, "motion_banks").scripted_moves
+                        local ge = section(enve, "game_motion")
+                        check(sm.counts.held_unplayable >= 1 and ge.playing_now and ge.playing_now.name == "pl0000_Hands_Crawl_Loop", "(12.31 crawl) held scripted move while low: the crawl loop plays, not the upright idle: " .. tostring(ge.playing_now and ge.playing_now.name) .. " held_unplayable " .. tostring(sm.counts.held_unplayable))
+                        local e0 = sm.entries[#sm.entries]
+                        check(e0 ~= nil and e0.id == 0 and e0.name == "sm0316_Interact_ChainCut" and tostring(e0.result):find("^not played") ~= nil, "(12.31 crawl) ...and the file says what became of the entry: " .. tostring(e0 and e0.result))
+                        for i = 1, 8 do jt(enve, i % 3 == 1 and "j|9|" .. PROP or nil, LOW) end
+                        sm = section(enve, "motion_banks").scripted_moves
+                        local e9 = sm.entries[#sm.entries]
+                        check(sm.counts.absent >= 1 and e9 ~= nil and e9.id == 9 and tostring(e9.result):find("no entry 9", 1, true) ~= nil, "(12.31 crawl) an entry that is not in the list on the body is no longer skipped silently: " .. tostring(e9 and e9.result) .. " absent " .. tostring(sm.counts.absent))
+                        jt(enve, "j|-", LOW)
+                    end
+
+                    -- (12.17) A GUN IN THEIR HANDS: the bare-hands directional walk plays on layer 0 with their weapon set ON, and the set's own pose plays over it on layer 3 (mask 120 while they move)
+                    do
+                        local GC = {}
+                        for _, c in ipairs(DC) do GC[#GC + 1] = c end
+                        for _, c in ipairs(DC) do if c.id <= 23 then GC[#GC + 1] = { bank = c.bank, id = c.id, name = c.name, frames = c.frames, type = 100 } end end
+                        GC[#GC + 1] = { bank = 0, id = 2000, name = "pl0000_Handgun_Hold_00", frames = 40, type = 100 }
+                        GC[#GC + 1] = { bank = 0, id = 2020, name = "pl0000_Handgun_Walk_Loop", frames = 60, type = 100 }
+                        GC[#GC + 1] = { bank = 0, id = 2021, name = "pl0000_Handgun_Jog_Loop", frames = 50, type = 100 }
+                        GC[#GC + 1] = { bank = 0, id = 2100, name = "pl0000_Handgun_Aim_Loop", frames = 30, type = 100 }
+                        local function walkg(env, secs, vx, vz, evs)
+                            local d = env.files["re7mp_in.json"]
+                            d.qx, d.qy, d.qz, d.qw = 0, 0, 0, 1
+                            d.flags = 1024 -- a gun out
+                            for i = 1, math.floor(secs / 0.25 + 0.5) do
+                                d.x, d.z = d.x + vx * 0.25, d.z + vz * 0.25
+                                if i % 2 == 1 then
+                                    local list = { { 7, "e|char|clancy|0.00|0.00|0.00" } }
+                                    for _, ev in ipairs(evs or {}) do list[#list + 1] = { 7, ev } end
+                                    push_msgs(env, list)
+                                end
+                                drive(env, 1)
+                            end
+                        end
+                        local function last_on(rec, ix) local t = rec.motion.act_by[ix] return t and t[#t] end
+                        local MOT = "e|mot|0_1_gun_walk.100|0.00|0.00|0.00"
+                        local envg, recg = gworld({ clips = GC })
+                        drive_them(envg, "clancy", 80)
+                        walkg(envg, 3.0, 0, -1.5, { MOT })
+                        local gg = read(envg, 0, -1.5, MOT)
+                        check(recg.motion.type == 100, "(12.17 gun) a gun out: their weapon set (100) is on the body: set " .. tostring(recg.motion.type))
+                        check(gg.playing_now and gg.playing_now.name == "pl0000_Hands_Walk_Loop" and tostring(gg.playing_now.how):find("^clip name") ~= nil, "(12.17 gun) ...layer 0 plays the bare-hands walk by name, not a gun clip recorded in one direction: " .. tostring(gg.playing_now and gg.playing_now.name))
+                        check(last_on(recg, 3) == "0/2020", "(12.17 gun) ...and the set's walk (2020) plays on layer 3: " .. tostring(last_on(recg, 3)))
+                        check(recg.motion.lay[3] and recg.motion.lay[3].R.mask == 120 and recg.motion.lay[3].R.rate == 1, "(12.17 gun) ...with the upper-body mask 120, switched on: mask " .. tostring(recg.motion.lay[3] and recg.motion.lay[3].R.mask))
+                        check(gg.counts.gun_legs >= 1 and (gg.counts.gun_played or 0) >= 1, "(12.17 gun) ...and the debug file counts both: legs " .. tostring(gg.counts.gun_legs) .. ", pose " .. tostring(gg.counts.gun_played))
+                        walkg(envg, 2.0, 0, 1.5, { MOT })
+                        gg = read(envg, 0, 1.5, MOT)
+                        check(gg.playing_now and gg.playing_now.name == "pl0000_Hands_WalkB_Loop" and last_on(recg, 3) == "0/2020", "(12.17 gun) walking backwards with the gun: the backwards walk on the legs, the gun pose stays: " .. tostring(gg.playing_now and gg.playing_now.name) .. " / " .. tostring(last_on(recg, 3)))
+                        walkg(envg, 2.5, 0, -3.2, { MOT })
+                        read(envg, 0, -3.2, MOT)
+                        check(last_on(recg, 3) == "0/2021", "(12.17 gun) faster than 2.2 m/s the set's jog (2021) plays: " .. tostring(last_on(recg, 3)))
+                        -- standing still: the hold pose they play (the "gun" event), with their own mask
+                        walkg(envg, 3.0, 0, 0, { "e|mot|0_0_gun_idle.100|0.00|0.00|0.00", "e|gun|1_0_2000_110_0.100|0.00|0.00|0.00" })
+                        read(envg, 0, 0, "e|mot|0_0_gun_idle.100|0.00|0.00|0.00")
+                        check(last_on(recg, 3) == "0/2000" and recg.motion.lay[3].R.mask == 110, "(12.17 gun) standing still the hold pose they send plays with their mask: " .. tostring(last_on(recg, 3)) .. " mask " .. tostring(recg.motion.lay[3] and recg.motion.lay[3].R.mask))
+                        -- aiming while they walk: the aim pose stays up with the arm mask, the legs walk
+                        walkg(envg, 3.0, 0, -1.0, { "e|mot|0_1_gun_aim.100|0.00|0.00|0.00", "e|gun|1_0_2100_110_0.100|0.00|0.00|0.00" })
+                        local ga = read(envg, 0, -1.0, "e|mot|0_1_gun_aim.100|0.00|0.00|0.00")
+                        check(last_on(recg, 3) == "0/2100" and recg.motion.lay[3].R.mask == 120, "(12.17 gun) aiming while walking: the aim pose (2100) with the arm mask 120: " .. tostring(last_on(recg, 3)) .. " mask " .. tostring(recg.motion.lay[3] and recg.motion.lay[3].R.mask))
+                        check(ga.playing_now and ga.playing_now.name:find("Walk") ~= nil, "(12.17 gun) ...and the legs still walk: " .. tostring(ga.playing_now and ga.playing_now.name))
+                        -- the gun goes away: the pose layer is switched off and layer 0 goes back to the bare-hands set
+                        envg.files["re7mp_in.json"].flags = 0
+                        walk(envg, 3.0, 0, -1.5, "e|mot|0_1_walk|0.00|0.00|0.00")
+                        check(recg.motion.lay[3].R.rate == 0 and recg.motion.type == 0, "(12.17 gun) the gun put away: the pose layer is off (rate " .. tostring(recg.motion.lay[3].R.rate) .. ") and the set is back to 0: " .. tostring(recg.motion.type))
+
+                        -- a set that has none of the clips (a body whose banks lack them): nothing is played in the set, the old way (the recorded clips) stays, and it is counted
+                        local envm, recm = gworld({ clips = DC })
+                        drive_them(envm, "clancy", 80)
+                        walkg(envm, 3.0, 0, -1.5, { MOT })
+                        local gm2 = read(envm, 0, -1.5, MOT)
+                        check(recm.motion.act_by[3] == nil and recm.motion.type == 0, "(12.17 gun) a set without the clips: no pose layer, the Motion stays on set 0: " .. tostring(recm.motion.act_by[3] and recm.motion.act_by[3][1]) .. " set " .. tostring(recm.motion.type))
+                        check((gm2.counts.gun_legs_missing or 0) >= 1 or (gm2.counts.gun_clip_missing or 0) >= 1, "(12.17 gun) ...and the debug file says the clips were missing: " .. tostring(gm2.counts.gun_clip_missing))
+                    end
+                    if os.getenv("RE7MP_STOP_AFTER_GUN") == "recv" then print("STOPPED after the 12.17 receiver gun checks") os.exit(0) end
+
+                    -- (g) the head kept under their camera: the body is moved back by what the clip pushed it forward, only while such a clip plays
+                    local off = { 0, -0.05 }
+                    local function body_z()
+                        for i = #calls, 1, -1 do
+                            local x, y, z = calls[i]:match("^re7mp_body%.set_Position (%-?[%d%.]+) (%-?[%d%.]+) (%-?[%d%.]+)")
+                            if x then return tonumber(z) end
+                        end
+                    end
+                    local env3 = gworld({ clips = DC }, nil, { head_off = function() return off[1], off[2] end })
+                    drive_them(env3, "clancy", 80)
+                    walk(env3, 3.0, 0, 0, NODE) -- standing: the head is 0.05 m in front of where the body stands: that is the "base"
+                    local ga = read(env3, 0, 0, NODE).interaction_alignment
+                    check(ga and ga.on and ga.base_offset ~= "not measured" and math.abs(ga.base_offset.z + 0.05) < 0.02, "(12.5 align) standing, the offset of the head is measured as the base: " .. tostring(ga and ga.base_offset and ga.base_offset.z))
+                    local cam_z = env3.files["re7mp_in.json"].z
+                    check(math.abs((body_z() or 0) - cam_z) < 0.05, "(12.5 align) standing, the body is at the camera: " .. string.format("%.2f vs %.2f", body_z() or -99, cam_z))
+                    off[2] = -0.65 -- the clip carries the head 0.6 m forward (towards -Z)
+                    walk(env3, 2.0, 0, 0, DOOR) -- a door-push clip of theirs plays
+                    local g3 = read(env3, 0, 0, DOOR)
+                    check(g3.interaction_alignment.working_now == true and g3.interaction_alignment.max_shift >= 0.5, "(12.5 align) while their clip plays the body is shifted: " .. tostring(g3.interaction_alignment.working_now) .. " max " .. tostring(g3.interaction_alignment.max_shift))
+                    check(math.abs((body_z() or 0) - (cam_z + 0.6)) < 0.12, "(12.5 align) the body stands 0.6 m back so the head is under the camera: " .. string.format("%.2f vs %.2f", body_z() or -99, cam_z + 0.6))
+                    off[2] = -0.05
+                    walk(env3, 3.0, 0, 0, NODE) -- the clip ends: the shift eases out
+                    check(math.abs((body_z() or 0) - cam_z) < 0.05, "(12.5 align) afterwards the body is at the camera again: " .. string.format("%.2f vs %.2f", body_z() or -99, cam_z))
+                    -- the box off in settings.json: no shift
+                    local off4 = { 0, -0.05 }
+                    local env4 = gworld({ clips = DC }, { ["re7mp/settings.json"] = { align_head = false } }, { head_off = function() return off4[1], off4[2] end })
+                    drive_them(env4, "clancy", 80)
+                    walk(env4, 2.0, 0, 0, NODE)
+                    off4[2] = -0.65
+                    walk(env4, 2.0, 0, 0, DOOR)
+                    local g4 = read(env4, 0, 0, DOOR).interaction_alignment
+                    check(g4.on == false and g4.max_shift == 0, "(12.5 align) with align_head false in settings.json nothing is moved: " .. tostring(g4.on) .. " " .. tostring(g4.max_shift))
                 end
             end
         end
@@ -14427,7 +15693,7 @@ do
     flag(ef, "Herb")
     live(ef, 2)
     local r2 = dbg(ef).inventory_changes.reads
-    check((r1 - r0) <= 6 and (r2 - r1) >= (r1 - r0) + 3, "(9.31) a pickup speeds the reading up: " .. (r1 - r0) .. " reads in 2.0 s (plus the 3 s of the file) before, " .. (r2 - r1) .. " after")
+    check((r1 - r0) <= 8 and (r2 - r1) >= (r1 - r0) + 3, "(9.31) a pickup speeds the reading up (12.9: the bound is 8, not 6: these counts come from the debug file, which is written on its own schedule; the read times themselves are unchanged): " .. (r1 - r0) .. " reads in 2.0 s (plus the 3 s of the file) before, " .. (r2 - r1) .. " after")
 
     -- ---- the objects near a pickup ----
     local function comp(go) return Obj.new("app.InteractObjectBase", { get_GameObject = function() return go end }) end
@@ -14621,7 +15887,7 @@ do
     check(#m3 == 1 and m3[1] == "Herb|sm1852_Herb_Item|2.00|0.00|1.00", "(9.32) a pickup through the 4-parameter addItem sends one item message: " .. tostring(m3[1]))
     check(log_has(e, "item sync: you picked up Herb (sm1852_Herb_Item) at 2.0, 0.0, 1.0"), "(9.32) ...and the log says so")
     -- the same pickup seen through a second overload (one calling the other) is one pickup
-    local gun = floor_item(e, "Handgun_M19", -1, 2)
+    local gun = floor_item(e, "Magnum", -1, 2) -- (12.13: was Handgun_M19; a knife or a handgun is each player's own and is not sent)
     pickup(e, gun, 4)
     pickup(e, gun, 3)
     pickup(e, gun, 2)
@@ -15292,7 +16558,7 @@ do
     check(#rec.calls == 0 and #rec.made == 0, "(9.32 force) with the FORCE box off a cutscene the other player starts is not played here, and nothing is made")
     local f0 = fdbg(e)
     check(f0 and f0.on == false and f0.played_here == 0 and f0.not_played == 0 and f0.call_errors == 0, "(9.32 force) ...and the file says it is off, and counts nothing")
-    check(f0.limits.within_m == 30 and f0.limits.between_two_s == 20 and f0.limits.quiet_after_any_event_s == 25 and f0.limits.same_cutscene_s == 60 and f0.limits.echo_guard_s == 30,
+    check(f0.limits.within_m == 30 and f0.limits.between_two_s == 0 and f0.limits.quiet_after_any_event_s == 0 and f0.limits.same_cutscene_s == 60 and f0.limits.echo_guard_s == 30,
         "(9.32 force) ...and lists its limits")
 
     -- ---- on: the other player's cutscene is played here ----
@@ -15337,15 +16603,12 @@ do
     hear(e, PAY)
     check(#rec.calls == 1 and log_has(e, "story: not playing c03e03_00 here: it was already played here"), "(9.32 force) the same cutscene again right after is not played again")
     hear(e, "c03e05_00|5.00|0.00|5.00|6.00|1.00|4.00")
-    check(#rec.calls == 1 and log_has(e, "story: not playing c03e05_00 here: an event started here"), "(9.32 force) another one while an event has just started here waits (one at a time)")
-    live(e, 21)
-    hear(e, "c03e05_00|5.00|0.00|5.00|6.00|1.00|4.00")
-    check(#rec.calls == 1 and log_has(e, "story: not playing c03e05_00 here: an event started here"), "(9.32 force) ...still after 21 s (the 25 s quiet counts from the last event here, which was the game's own c03e04_00)")
+    check(#rec.calls == 1 and log_has(e, "story: not playing c03e05_00 here: not a quiet moment"), "(9.32 force) another one while an event has just started here waits (one at a time: the quiet check; 12.29: not a 25 s timer any more)")
     live(e, 6)
     hear(e, "c03e05_00|5.00|0.00|5.00|6.00|1.00|4.00")
-    check(#rec.calls == 2 and rec.calls[2].id == "c03e05_00" and #rec.made == 2 and rec.made[2].m.get_Name() == "re7mp_event_anchor_2", "(9.32 force) ...and after it the next one is played, with a new anchor object")
+    check(#rec.calls == 2 and rec.calls[2].id == "c03e05_00" and #rec.made == 2 and rec.made[2].m.get_Name() == "re7mp_event_anchor_2", "(9.32 force) ...and 6 s later, once it is quiet, the next one is played, with a new anchor object (it waited 25 s before 12.29)")
     local f2 = fdbg(e)
-    check(f2.played_here == 2 and f2.not_played >= 3 and (f2.not_played_because["it was already played here # s ago"] or 0) >= 1, "(9.32 force) the file counts what was not played and why")
+    check(f2.played_here == 2 and f2.not_played >= 2 and (f2.not_played_because["it was already played here # s ago"] or 0) >= 1, "(9.32 force) the file counts what was not played and why (12.30: two held back, the repeat and the one right after an event; the 25 s wait is gone)")
 
     -- ---- the pause between two forced ones ----
     do
@@ -15356,10 +16619,10 @@ do
         -- (the game's own hook did not report it here: only the pause between two is tested)
         live(ep, 12)
         hear(ep, "c03e05_00|5.00|0.00|5.00|6.00|1.00|4.00")
-        check(#recp.calls == 1 and log_has(ep, "story: not playing c03e05_00 here: one was played here"), "(9.32 force) 12 s after a played one the next waits: 20 s between two")
+        check(#recp.calls == 2 and not log_has(ep, "story: not playing c03e05_00 here: one was played here"), "(9.32 force) 12 s after a played one the next is played: the 20 s between two is gone (12.29)")
         live(ep, 9)
         hear(ep, "c03e05_00|5.00|0.00|5.00|6.00|1.00|4.00")
-        check(#recp.calls == 2, "(9.32 force) ...and after 20 s it is played")
+        check(#recp.calls == 2, "(9.32 force) ...and the same one heard again is not played again")
     end
 
     -- ---- names that are not cutscene names ----
@@ -15502,9 +16765,10 @@ do
         hear(em, "c03e03_00|20.00|0.00|30.00|21.00|1.00|29.00", 0.3)
         em.player:call("get_Transform"):call("set_Position", vec(20, -12, 30)) -- the floor was not there
         live(em, 2)
-        check(#recm.calls == 0 and log_has(em, "story: not playing c03e03_00 here: the move to Bob's place did not hold (fell: put back)"), "(9.32 force) a move that ended in a fall does not play the cutscene (and I am put back)")
+        -- (12.6 moved this on) a fall is no longer "put back": the floor is waited for, the player is held at the target, and the cutscene is played once the position holds
+        check(#recm.calls == 1 and log_has(em, "story: the floor was not there yet: you are held at the target"), "(9.32 force, as of 12.6) a move that ended in a fall: I am held at the target and the cutscene is played once it holds")
         local fm = fdbg(em)
-        check(fm.not_played == 1 and fm.waiting_for_a_move == nil, "(9.32 force) ...and nothing is left waiting")
+        check(fm.waiting_for_a_move == nil, "(9.32 force, as of 12.6) ...and nothing is left waiting")
     end
     do
         local em, recm = fworld("join")
@@ -15728,7 +16992,9 @@ do
             "(9.32 force) a cutscene my own game started 30 s ago is not played again when Bob starts it (60 s repeat limit)")
         live(en, 35)
         hear(en, PAY)
-        check(#recn.calls == 1 and recn.calls[1].id == "c03e03_00", "(9.32 force) ...but 65 s after my own start it is played")
+        -- (12.28) CHANGED: it used to be played here once the 60 s limit was over. A scene my own game started in this chapter is "already played here" (the other mod's rule: a scene is
+        -- not played twice until a load), which is the double start of the Mia scene: both games start c01e00_00 when two players stand together.
+        check(#recn.calls == 0 and log_has(en, "story: not playing c03e03_00 here: it already played here"), "(12.28 force) ...and 65 s after my own start it is still not played: my game already played it in this chapter")
     end
 
     -- ---- a breadcrumb alone (no state file) is enough to put it on the list ----
@@ -15808,7 +17074,7 @@ do
         local bad = {}
         for k in pairs(sf or {}) do
             local kl = tostring(k):lower()
-            if (kl:find("force", 1, true) or kl:find("story", 1, true)) and k ~= "story_callout" and k ~= "story_watch" and k ~= "story_back" then bad[#bad + 1] = k end -- (9.33: the callout option and the watch-only list are saved; the switches never)
+            if (kl:find("force", 1, true) or kl:find("story", 1, true)) and k ~= "story_callout" and k ~= "story_watch" and k ~= "story_back" and k ~= "story_auto" and k ~= "story_flag_sync" then bad[#bad + 1] = k end -- (9.33: the callout option and the watch-only list are saved; the switches never)
         end
         check(sf and sf.give_hint == false and #bad == 0, "(9.32 force) the switch is never written to the settings file, however it is set (" .. table.concat(bad, ",") .. ")")
     end
@@ -16420,7 +17686,7 @@ do
             and layers:find('"Eye_Shadow":true', 1, true) and layers:find('"em2050_Eye_Blend":true', 1, true) and layers:find('"em2050_Hair":true', 1, true) and layers:find('"eye_Tear":true', 1, true),
             "(9.35 release defaults) the Mia layers are the ones from the screenshots: her skin on, the corrupted skin and the blend off, the eyes, hair and tear on")
         check(settings:find('"body_hidden":["Em2000LeftHair","Em2000RightHair"]', 1, true) ~= nil, "(9.35 release defaults) the two side-lock hair meshes (flat white shards without the cloth) ship hidden")
-        check(text:find('"build":"10.27"', 1, true) ~= nil, "(9.35 release defaults) the file is the 10.27 build")
+        check(text:find('"build":"12.33"', 1, true) ~= nil, "(9.35 release defaults) the file is the 12.9 build")
         check(settings:find('"enemy_mode2":3', 1, true) ~= nil, "(10.22 release defaults) Enemy sync mode 3 (ghosts, and my own enemies moved onto the host's) ships as the default, under the new key enemy_mode2")
         check(settings:find('"tape', 1, true) == nil, "(9.35 release defaults) there is no tape key in the shipped settings")
         check(settings:find('"real_body":true', 1, true) ~= nil, "(9.33 release defaults) the real body is on for a new install")
@@ -16930,6 +18196,7 @@ do
             ["getMotionInfo(System.UInt32, System.UInt32, via.motion.MotionInfo)"] = function(_, bank, mid)
                 ecalls[#ecalls + 1] = string.format("getMotionInfo %d %d", bank, mid)
                 if env.info_fails then error("getMotionInfo failed") end
+                env.info_name = mot.names and mot.names[bank .. "/" .. mid] or nil -- (12.24) the name the MotionInfo answers with
                 return mot.has[bank .. "/" .. mid] == true
             end,
             getDynamicMotionBankCount = function() return #mot.dyn end,
@@ -16956,6 +18223,7 @@ do
         env.singletons["app.GameManager"] = gm
         env.gm = gm
         env.files["re7mp/settings.json"] = { enemy_mode2 = role == "join" and 3 or 2, enemy_drive_ai = opts.drive_ai ~= false, enemy_clips = opts.clips ~= false }
+        for k, v in pairs(opts.files or {}) do env.files[k] = v end -- (12.24) files that were there from an earlier session
         load_script(env)
         host_role_files(env, role, "tcp")
         env.files["re7mp_in.json"].x, env.files["re7mp_in.json"].z = 40, 40
@@ -16963,7 +18231,7 @@ do
         -- what the (fake) game does when the script makes a bank: a bank object that remembers what it was given
         local real_create = env.G.sdk.create_instance
         env.G.sdk.create_instance = function(name, simplified)
-            if name == "via.motion.MotionInfo" then local i = Obj.new(name, {}) i.add_ref = function(self) return self end return i end
+            if name == "via.motion.MotionInfo" then local i = Obj.new(name, { get_MotionName = function() return env.info_name end }) i.add_ref = function(self) return self end return i end
             if name == "via.motion.DynamicMotionBank" then
                 local db
                 db = Obj.new(name, { [".ctor"] = function() end, set_MotionList = function(_, h) db.path = h:call("get_ResourcePath") end,
@@ -17050,6 +18318,47 @@ do
         local f = env.files["re7mp/enemy_clips.json"]
         check(f and f.clips and f.clips.Em2000 and f.clips.Em2000.k["35/40"] and f.banks.Em2000.k["35"] and f.banks.Em2000.k["35"].path == PATH35 and next(f.banks.Em2000.k) ~= nil and type(next(f.banks.Em2000.k)) == "string", "(9.41 clips) the table is saved to re7mp/enemy_clips.json")
         check(#env.sent14() == 0, "(9.41 clips) recording sends nothing")
+    end
+
+    -- 2a. (12.24) THE TABLE HAS NAMES AND ROOM: the 12.20 file had 16 models x 48 clips and 8642 clips dropped ("more motion banks to find"), and no clip had a name. Now a clip's name is asked for
+    -- (getMotionInfo + MotionName, 3 tries, 10 a second), the table holds 400 clips per model, and a saved table keeps the names.
+    do
+        local env = clip_env("host", { clips = false })
+        env.mot.has["7/123"] = true
+        env.mot.names = { ["7/123"] = "em2000_Attack_Swing_01", ["7/200"] = "em2000_Walk_F" }
+        env.layer.bank, env.layer.mid, env.layer.frame = 7, 123, 12.5
+        env.wait(1.5)
+        env.layer.bank, env.layer.mid, env.layer.frame = 7, 200, 4.0
+        env.wait(1.5)
+        local r = env.report()
+        local c = r and r.clips and r.clips.Em2000 or {}
+        check(c["7/123"] and c["7/123"].name == "em2000_Attack_Swing_01" and c["7/200"] and c["7/200"].name == "em2000_Walk_F", "(12.24 enemy names) the host's table gives each clip its name: " .. tostring(c["7/123"] and c["7/123"].name) .. " / " .. tostring(c["7/200"] and c["7/200"].name))
+        check(r.counts.names_found == 2, "(12.24 enemy names) ...and counts the names found: " .. tostring(r.counts.names_found))
+        -- a clip the Motion does not know (no name): three tries, then it is counted as missing and not asked for again
+        env.mot.has["9/9"] = true
+        env.layer.bank, env.layer.mid, env.layer.frame = 9, 9, 1.0
+        env.wait(2.0)
+        r = env.report()
+        check(r.clips.Em2000["9/9"] and r.clips.Em2000["9/9"].name == nil and r.counts.names_missing >= 1, "(12.24 enemy names) a clip with no name is counted as missing: " .. tostring(r.counts.names_missing))
+        env.wait(20)
+        local f = env.files["re7mp/enemy_clips.json"]
+        check(f and f.clips and f.clips.Em2000 and f.clips.Em2000.k["7/123"] and f.clips.Em2000.k["7/123"].name == "em2000_Attack_Swing_01", "(12.24 enemy names) the saved table has the name")
+        -- the next session reads the names back
+        local env2 = clip_env("host", { clips = false, files = { ["re7mp/enemy_clips.json"] = f } })
+        env2.wait(1.0)
+        local r2 = env2.report()
+        check(r2.clips.Em2000 and r2.clips.Em2000["7/123"] and r2.clips.Em2000["7/123"].name == "em2000_Attack_Swing_01" and r2.loaded_from_file >= 2, "(12.24 enemy names) ...and the next session loads it with the names: " .. tostring(r2.loaded_from_file))
+    end
+    do
+        -- the table holds 80 clips of one model (it kept 48 and dropped the rest)
+        local env = clip_env("host", { clips = false })
+        for i = 1, 80 do
+            env.mot.has["12/" .. i] = true
+            env.layer.bank, env.layer.mid, env.layer.frame = 12, i, 2.0
+            env.wait(0.3)
+        end
+        local r = env.report()
+        check(r.clips_known_per_model.Em2000 >= 80 and (r.counts.clips_dropped or 0) == 0, "(12.24 enemy table) 80 clips of one model are all kept, none dropped: " .. tostring(r.clips_known_per_model.Em2000) .. " kept, " .. tostring(r.counts.clips_dropped) .. " dropped")
     end
 
     -- 2b. (10.17) a bank that is not on the enemy during the quick tries (a cutscene's or a gimmick's bank, only there while the event runs) is searched for again later, and the
@@ -17404,7 +18713,7 @@ do
     -- ---- on, with the filter: what is sent and what is not ----
     do
         local env = world()
-        for _, id in ipairs({ "Herb", "HandgunBullet", "Knife", "ChemicalS" }) do pickup(env, floor_item(env, id, 2, 1)) live(env, 0.4) end
+        for _, id in ipairs({ "Herb", "HandgunBullet", "M21Shotgun", "ChemicalS" }) do pickup(env, floor_item(env, id, 2, 1)) live(env, 0.4) end -- (12.13: M21Shotgun, was Knife)
         check(sent(env) == 4, "(9.44 items) a heal, ammo, a weapon and a material are shared: " .. sent(env))
         for _, id in ipairs({ "Fuse", "BoltCutters", "Note", "Mystery" }) do pickup(env, floor_item(env, id, 3, 3)) live(env, 0.4) end
         pickup(env, floor_item(env, "Unreadable", 4, 4, true))
@@ -17412,7 +18721,7 @@ do
         local r = dbg(env).item_sync
         check(sent(env) == 4 and r.sent == 4, "(9.44 items) a key item, a usable key item, a file, an item of no category and an item whose category can't be read are NOT sent: " .. sent(env))
         check(r.not_shared_key_items_and_the_like == 4 and r.category_unreadable == 1, "(9.44 items) ...and counted: " .. tostring(r.not_shared_key_items_and_the_like) .. " not shared, " .. tostring(r.category_unreadable) .. " unreadable")
-        check(r.categories_seen.Herb == "heal" and r.categories_seen.HandgunBullet == "ammo" and r.categories_seen.Knife == "weapon" and r.categories_seen.Fuse == "key item"
+        check(r.categories_seen.Herb == "heal" and r.categories_seen.HandgunBullet == "ammo" and r.categories_seen.M21Shotgun == "weapon" and r.categories_seen.Fuse == "key item"
             and r.categories_seen.BoltCutters == "usable key item", "(9.44 items) the categories seen are in the debug file by name")
         local why = {}
         for _, rec in ipairs(r.ring) do why[#why + 1] = tostring(rec.action) end
@@ -17461,7 +18770,7 @@ do
         took(env, "Fuse", 6, 1)
         check(not removed("sm1852_Fuse_Item"), "(9.44 items) ...and a key item stays")
         run_ui(env)
-        check(ui_has(env, "A weapon always goes to whoever picks it up first (even with 'both players get it'), so one of you can have the double barrel and the other the second shotgun."),
+        check(ui_has(env, "Any other weapon (the Magnum, the shotguns, the axe, throwables) goes to whoever picks it up first (even with 'both players get it'), so one of you can have the double barrel and the other the second shotgun."),
             "(9.44 items) the panel explains the weapon rule")
         for _, t in ipairs(env.ui_texts) do check(not t:find("UI error", 1, true), "(9.44 items) no UI error: " .. t) end
     end
@@ -17568,6 +18877,39 @@ do
     check(d3.on == false and e3.mst.asks == 0 and #mots(e3) == 0, "(10.1 bank) after a crash inside it the detector is off: nothing is read or sent: on=" .. tostring(d3.on))
     check(log_has(e3, "motion bank detector was reading Ethan's own animation"), "(10.1 bank) ...and the journal names it")
 
+    -- (12.24) THE PAIRS WITH NO NAME: a fight move's clip sits in a bank the game adds while it plays (3/x, 16/0, ...), and the old reader asked twice in a row and gave up (15 pairs in the 12.20
+    -- file). Now the name is asked for up to 6 times, 4 s apart, and the bank list of my Motion is read (at most every 8 s) so the file says which .motlist "3/20" is.
+    do
+        local e9 = mbworld(nil, { bank = 3, motion = 20, prep = function(env)
+            local pcs = env.player.m.get_Components().get_elements()
+            local pm = pcs[#pcs]
+            pm.m.getMotionBankCount = function() return 3 end
+            pm.m.getMotionListPathForTool = function(_, i) return "Animation/Player/pl0000/pl0000_bank" .. tostring(i) .. ".motlist" end
+            pm.m.getMotionCount = function(_, i) return 10 + i end
+        end })
+        local d9 = dbg(e9)
+        check(e9.mst.asks >= 1 and e9.mst.asks <= 3, "(12.24 names) a pair with no name is asked for again after a gap, not at every read: " .. e9.mst.asks .. " asks in the first seconds")
+        live(e9, 30)
+        d9 = dbg(e9)
+        check(e9.mst.asks == 6 and d9.names_found == 0, "(12.24 names) ...six times in all, then it stops: " .. e9.mst.asks)
+        check(d9.names_missing == 1 and d9.unnamed_pairs and #d9.unnamed_pairs >= 1 and d9.unnamed_pairs[1].pair == "3/20", "(12.24 names) ...and the file lists the pair as unnamed: " .. tostring(d9.names_missing) .. " / " .. tostring(d9.unnamed_pairs and d9.unnamed_pairs[1] and d9.unnamed_pairs[1].pair))
+        check(d9.bank_scans >= 1 and d9.bank_paths and d9.bank_paths["0"] and tostring(d9.bank_paths["0"].path):find("pl0000_bank0.motlist", 1, true) ~= nil and d9.bank_paths["2"].clips == 12,
+            "(12.24 banks) the bank list of my Motion is in the file (path and clip count per bank): " .. tostring(d9.bank_scans) .. " scans, " .. tostring(d9.bank_scan_note))
+        check(d9.errors == 0, "(12.24 banks) no errors: " .. tostring(d9.errors))
+        local saved9 = e9.files["re7mp/motion_banks.json"]
+        check(saved9 and saved9.bank_paths and saved9.bank_paths["1"], "(12.24 banks) ...and kept in motion_banks.json")
+        -- a bank that answers late: the name found on a retry
+        local e10 = mbworld(nil, { bank = 3, motion = 31 })
+        dbg(e10)
+        check(e10.mst.asks >= 1 and e10.mst.asks <= 3, "(12.24 names) (retry) the first asks find nothing: " .. e10.mst.asks)
+        NAMES["3/31"] = "pl0000_Hands_Melee-Fight_Foo"
+        live(e10, 9)
+        local d10 = dbg(e10)
+        local row10
+        for _, r in ipairs(d10.pairs or {}) do if r.pair == "3/31" then row10 = r end end
+        check(row10 and row10.name == "pl0000_Hands_Melee-Fight_Foo" and d10.names_found == 1 and d10.names_missing == 0, "(12.24 names) ...a name that is there on a retry is kept: " .. tostring(row10 and row10.name))
+        NAMES["3/31"] = nil
+    end
     -- (10.2) the weapon set of my Motion goes out with the pair ("<bank>_<clip>_<label>.<set>")
     local e5 = mbworld(nil, { prep = function(env)
         local pcs = env.player.m.get_Components().get_elements()
@@ -17575,6 +18917,35 @@ do
     end })
     dbg(e5)
     check(mots(e5)[#mots(e5)] and mots(e5)[#mots(e5)]:match("^e|mot|5_21_gun_reload%.2|") ~= nil, "(10.2 bank) my weapon set goes out with the pair: " .. tostring(mots(e5)[#mots(e5)]))
+
+    -- (12.17) THE GUN BUG: the handgun's set is 100; the reader took only numbers under 100, counted five of them as failures and switched the reading off for good, so the other body never heard
+    -- the set. 100 is a set now, and the weapon's hold pose on a layer above layer 0 goes out as the "gun" event with its mask and blend mode.
+    do
+        local function guns(env) local out = {} for _, m in ipairs(messages_of_kind(env, 7)) do if m:find("^e|gun|") then out[#out + 1] = m end end return out end
+        local e5g = mbworld(nil, { bank = 0, motion = 1, prep = function(env)
+            local pcs = env.player.m.get_Components().get_elements()
+            local pm = pcs[#pcs]
+            local base = pm.m.getLayer
+            pm.m.get_TargetBankType = function() return 100 end
+            env.glay = { fr = 0 }
+            local function hold()
+                return Obj.new("via.motion.TreeLayer", { get_MotionBankID = function() return 0 end, get_MotionID = function() return 2000 end,
+                    get_Frame = function() env.glay.fr = env.glay.fr + 1 return env.glay.fr end, get_JointMaskID = function() return 120 end, get_BlendMode = function() return 0 end })
+            end
+            pm.m.getLayerCount = function() return 3 end
+            pm.m.getLayer = function(_, i) if i == 0 then return base(pm, 0) end return hold() end
+        end })
+        local dg = dbg(e5g)
+        local mg = mots(e5g)
+        check(mg[#mg] and mg[#mg]:match("^e|mot|0_1_[%w_]+%.100|") ~= nil, "(12.17 gun) the handgun's set 100 goes out with the pair: " .. tostring(mg[#mg]))
+        check(dg.small_actions.gun_pose.weapon_set_reading == "on" and dg.small_actions.gun_pose.weapon_set_failed_reads == 0, "(12.17 gun) ...and the reading is still on, no failed reads: " .. tostring(dg.small_actions.gun_pose.weapon_set_reading))
+        local gg = guns(e5g)
+        check(gg[#gg] and gg[#gg]:match("^e|gun|1_0_2000_120_0%.100|") ~= nil, "(12.17 gun) the hold pose (2000 on layer 1, mask 120) goes out as the gun event: " .. tostring(gg[#gg]))
+        local acts_sent = 0
+        for _, m in ipairs(messages_of_kind(e5g, 7)) do if m:find("^e|act|") and not m:find("0_0_0_0_0", 1, true) then acts_sent = acts_sent + 1 end end
+        check(acts_sent == 0, "(12.17 gun) ...and it is not also sent as a small action: " .. acts_sent)
+    end
+    if os.getenv("RE7MP_STOP_AFTER_GUN") == "send" then print("STOPPED after the 12.17 sender gun checks") os.exit(0) end
 
     -- (10.4) the other layers: a block plays on layers 1 and 2 while layer 0 stays on the Idle tree node
     NAMES["0/0"], NAMES["0/2300"], NAMES["0/850"] = "pl0000_Idle", "pl0000_Hands_Guard_Loop", "pl0000_Hands_Swept-Bug"
@@ -17664,6 +19035,18 @@ do
     live(e7, 1.5)
     d7 = dbg(e7)
     check(d7.small_actions.playing_now == nil and acts(e7)[#acts(e7)]:match("^e|act|0_0_0_0_0|") ~= nil, "(10.10 act) a clip that stopped is not an action: the end is sent: " .. tostring(acts(e7)[#acts(e7)]))
+    -- (12.24) a guarded hit (Damage-Guard 750 to 752, bank 0) on an arm layer is a small action although it is below 1000: the other game played it as a whole-body clip on layer 0 under the block
+    e7.al[2] = nil
+    e7.al[1] = { bank = 0, id = 752, mask = 120, blend = 1, fr = 0 }
+    d7 = dbg(e7)
+    check(acts(e7)[#acts(e7)] and acts(e7)[#acts(e7)]:match("^e|act|1_0_752_120_1|") ~= nil, "(12.24 guard hit) a guarded hit (752) on layer 1 is sent as an arm clip with its joint mask: " .. tostring(acts(e7)[#acts(e7)]))
+    e7.al[1] = { bank = 0, id = 749, mask = 120, blend = 1, fr = 0 }
+    d7 = dbg(e7)
+    check(d7.small_actions.playing_now == nil and acts(e7)[#acts(e7)]:match("^e|act|0_0_0_0_0|") ~= nil, "(12.24 guard hit) ...and only 750 to 752: 749 on the same layer is not a small action: " .. tostring(acts(e7)[#acts(e7)]))
+    e7.al[1] = { bank = 1, id = 752, mask = 120, blend = 1, fr = 0 }
+    d7 = dbg(e7)
+    check(d7.small_actions.playing_now == nil, "(12.24 guard hit) ...and not another bank's 752 (bank 1 is the camera's own clips): " .. tostring(acts(e7)[#acts(e7)]))
+    e7.al[1] = nil
     -- with the box off nothing is sent
     local e8 = mbworld({ ["re7mp/settings.json"] = { act_layers = false } }, { bank = 0, motion = 0, prep = function(env)
         local pcs = env.player.m.get_Components().get_elements()
@@ -18908,6 +20291,39 @@ run_1023_file() -- (10.23) the checks of the build before, in their own file
 run_1024_file() -- (10.24) the checks of this build, in their own file
 run_1026_file() -- (10.26) the checks of this build, in their own file
 run_1027_file() -- (10.27) the checks of this build, in their own file
+run_1203_file() -- (12.3) the checks of this build, in their own file
+run_1204_file() -- (12.4) the checks of this build, in their own file
+run_1205_file() -- (12.5) the checks of this build, in their own file
+run_1207_file() -- (12.7) the checks of this build, in their own file
+run_1209_file() -- (12.9) the story flag sync and the item use sync, in their own file
+run_1210_file() -- (12.10) the teleport to the other player, in its own file
+run_1211_file() -- (12.11) buttons, the end of the Eveline / Jack fights, the Molded hand-over, odd damage controllers, in their own file
+run_1213_file() -- (12.13) personal weapons (knives and handguns), the crate probe and the prop probe with its write test, in their own file
+run_1216_file() -- (12.16) the host/enemy display box and the renamed exe boxes
+run_1218_file() -- (12.18) drawers, lockers, switches, boxes, locks and chains
+run_1219_file() -- (12.19) weapon sounds, muzzle flash and smoke, swings, loose physics props
+run_1220_file() -- (12.20) the story flag first look: an empty variable hub is looked at again
+run_1222_file() -- (12.22) drawers without a SaveGUID or with a shared one, a drawer's place read again, the scan report and chapter drops
+run_1223_file() -- (12.23) the stuck full-screen-movie flag: cleared after 5 s of quiet play, left alone when not quiet, backs off when it comes back
+run_1224_file() -- (12.24) the story check after a save is loaded (chapters and story points, both players, catch up); the block / guarded hit legs, the enemy and player bank tables are in the 10.14, 9.41 and 10.1 sections
+run_1225_file() -- (12.25) pulling the other player into a tape, only if they say yes (F1 / F2, kind 30)
+run_1225h_file() -- (12.25) the hand-over: the crowd coin and bosses
+run_1226_file() -- (12.26) the DLC player name, game-over flags, lighter and lantern, event and fight ends (kind 31)
+run_1231g_file() -- (12.31g) the morgue coolers, the bathtub timeline, the chain after an item use, the stuck guards, the key-item notice
+run_1231_file() -- (12.31) the dead player who spectates (death mode 3), its camera, the save that brings them back, the exe's death options
+run_1232_file() -- (12.32) an enemy that walked off is taken back, Marguerite on a tape stays with the host
+run_1233_file() -- (12.33) the player anchor: the stand-in body the scripted interactions are played on
+run_1234_file() -- (12.34) the bleed-out timer of a downed player
+run_1236_file() -- (12.36) the host's wall-throw window, the slow-disk report
+run_1243_file() -- (12.43) the short debug file
+run_1247_file() -- (12.47) the slow disk, the guest house door, the remembered boxes
+run_1248_file() -- (12.48) the body at props, melee hits, Mia's copy and weapon, the stairs button
+run_1250_file() -- (12.50) the interaction log
+run_1229_file() -- (12.29) the cupboard, scripted one-offs, red boxes, Jack's grabs, known banks and the replay of a changed clip
+run_1228_file() -- (12.28) FORCE: a scene's place in its sequence and a double start (the Mia scene)
+run_1221_file() -- (12.21) boss ends and events, the even split, kills of handed-over enemies, the message backlog, the pose read gap
+run_1214_file() -- (12.14) the menu cleanup, the story-sync links, the boss pool default, the probe fixes and the two-parameter write routes
+run_1206_file() -- (12.6) the checks of this build, in their own file
 
 print(string.format("lua smoke test: %d checks passed, %d failed", passed, failed))
 os.exit(failed == 0 and 0 or 1)

@@ -255,7 +255,7 @@ void CoopManifest::load() {
         c.label = label->str;
         c.from = from ? from->str : "";
         c.partner = partner && !partner->str.empty() ? partner->str : c.from;
-        c.role = role && role->str == "sent" ? "sent" : "received";
+        c.role = role && (role->str == "sent" || role->str == "with") ? role->str : "received";
         c.when = when ? when->str : "";
         c.crc = static_cast<uint32_t>(crc->num);
         c.size = size ? static_cast<uint64_t>(size->num) : 0;
@@ -297,6 +297,7 @@ bool CoopManifest::save(const std::string& last_event, bool enabled, const std::
 
 std::string CoopManifest::tag_for(const CoopEntry& e) {
     const std::string who = e.partner.empty() ? (e.from.empty() ? std::string("Player") : e.from) : e.partner;
+    if (e.role == "with") return "[CO-OP: with " + who + "]";  // (12.16) a save of yours made while connected: marked, never sent
     return e.role == "sent" ? "[CO-OP: sent to " + who + "]" : "[CO-OP: " + who + "]";
 }
 
@@ -305,7 +306,7 @@ bool CoopManifest::is_coop_slot(int slot) const {
 }
 
 bool CoopManifest::is_received_slot(int slot) const {
-    return std::any_of(entries_.begin(), entries_.end(), [&](const CoopEntry& e) { return e.slot == slot && e.role != "sent"; });
+    return std::any_of(entries_.begin(), entries_.end(), [&](const CoopEntry& e) { return e.slot == slot && e.role == "received"; });
 }
 
 bool CoopManifest::remove_slot(int slot) {
@@ -349,7 +350,7 @@ int CoopManifest::verify_received(const fs::path& save_dir, std::map<int, fs::fi
     for (size_t i = 0; i < entries_.size();) {
         const CoopEntry& e = entries_[i];
         bool keep = true;
-        if (e.role != "sent") {
+        if (e.role == "received") {
             const fs::path file = save_dir / slot_filename(e.slot);
             std::error_code ec;
             const auto mtime = fs::last_write_time(file, ec);

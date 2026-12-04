@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <algorithm>
 #include <fstream>
 #include <functional>
 #include <map>
@@ -27,13 +28,20 @@
 #include "save_resign.hpp"
 #include "save_sync.hpp"
 #include "steam_api.hpp"
+#include "player_name.hpp"
 #include "steam_transport.hpp"
 #include "story_sync.hpp"
+#include "start_options.hpp"  // (12.31, 16:33)
+#include "smooth_shapes.hpp"  // (12.31, 16:55)
 #include "enemy_sync.hpp"
+#include "health_bars.hpp"
+#include "death_options.hpp"
 #include "alpha_channel.hpp"
 #include "future_ui.hpp"
+#include "ui_theme.hpp"
 #include "updater.hpp"
 #include "installer.hpp"
+#include "re8_coop.hpp"  // (12.31, 29 Nov)
 #include "invite.hpp"
 #include "version.hpp"
 #include "zip_extract.hpp"
@@ -1342,11 +1350,11 @@ static void test_tcp_network(const fs::path& tmp) {
     // 10.19a: nothing is silent any more (over Radmin VPN a joiner saw only "connected", then "read failed", and the host's log said nothing).
     auto logr = r.drain_log();
     auto logj3 = j3.drain_log();
-    CHECK(count_lines(logr, "TCP: turned away a connection from 127.0.0.1: the 'Other player' box allows only 127.0.0.2") == 1);  // once, not every second
+    CHECK(count_lines(logr, "TCP: turned away a connection from 127.0.0.1: the 'Allow only' box allows only 127.0.0.2") == 1);  // once, not every second
     CHECK(count_lines(logj3, "(the host sees you as 127.0.0.1)") >= 2);
     CHECK(count_lines(logj3, "TCP connection lost (") >= 2);
     CHECK(count_lines(logj3, "TCP: the host takes the connection and drops it at once") >= 1);  // after the second time
-    CHECK(count_lines(logj3, "the 'Other player' box in re7mp.exe is empty") >= 1);
+    CHECK(count_lines(logj3, "the 'Allow only' box in re7mp.exe is empty") >= 1);
     r.stop();
     j3.stop();
 }
@@ -1840,7 +1848,7 @@ static void test_save_transfer(const fs::path& tmp) {
     cb.peer_port = 28981;
     ca.name = "Alice";
     cb.name = "Bob";
-    ca.save_sync = cb.save_sync = true;
+    ca.save_sync = cb.save_sync = true; ca.share_save_files = true; cb.share_save_files = true;
     ca.save_dir = sa;
     cb.save_dir = sb;
     ca.save_stable_ms = cb.save_stable_ms = 300;
@@ -1927,6 +1935,108 @@ static void test_save_transfer(const fs::path& tmp) {
     slurp_log(b, logb);
     a.stop();
     b.stop();
+}
+
+// ---- 12.16: co-op saves are LABELLED, not sent --------------------------------------------------------------------------------
+
+static void test_save_label(const fs::path& tmp) {
+    const fs::path sa = tmp / "lab_saves_a", sb = tmp / "lab_saves_b";
+    fs::create_directories(sa);
+    fs::create_directories(sb);
+    const auto b_single = random_bytes(2000, 41);
+    write_bytes(sb / "data003Slot.bin", b_single);
+    Config ca, cb;
+    ca.data_dir = tmp / "lab_a";
+    cb.data_dir = tmp / "lab_b";
+    ca.mode = cb.mode = Mode::Network;
+    ca.transport = Transport::TcpHost;
+    cb.transport = Transport::TcpJoin;
+    ca.listen_port = 28987;
+    cb.peer_host = "127.0.0.1";
+    cb.peer_port = 28987;
+    ca.name = "Alice";
+    cb.name = "Bob";
+    ca.save_sync = cb.save_sync = true;  // share_save_files stays false: the new default
+    ca.save_dir = sa;
+    cb.save_dir = sb;
+    ca.save_stable_ms = cb.save_stable_ms = 300;
+    Engine a, b;
+    std::string err;
+    CHECK(a.start(ca, err) && b.start(cb, err));
+    std::this_thread::sleep_for(milliseconds(1800));
+
+    // Alice saves into slot 3 while connected: marked as a save with Bob. Nothing reaches Bob's folder.
+    const auto big = random_bytes(200 * 1024, 42);
+    write_bytes(sa / "data000.bin", random_bytes(4096, 43));  // the autosave is never marked
+    write_bytes(sa / "data003Slot.bin", big);
+    std::this_thread::sleep_for(milliseconds(2600));
+    CHECK(read_bytes(sb / "data003Slot.bin") == b_single);
+    CHECK(!fs::exists(sb / "data004Slot.bin") && !fs::exists(sb / "data000.bin"));
+    {
+        CoopManifest ma(ca.data_dir / "re7mp_coop_saves.json");
+        ma.load();
+        CHECK(ma.entries().size() == 1 && ma.entries()[0].slot == 3 && ma.entries()[0].role == "with" && ma.entries()[0].partner == "Bob");
+        CHECK(ma.is_coop_slot(3) && !ma.is_received_slot(3));  // a save of mine, not a received copy
+        CHECK(CoopManifest::tag_for(ma.entries()[0]) == "[CO-OP: with Bob]");
+        const std::string js = read_text(ca.data_dir / "re7mp_coop_saves.json");
+        CHECK(js.find("\"tag\":\"[CO-OP: with Bob]\"") != std::string::npos && js.find("\"role\":\"with\"") != std::string::npos);
+    }
+    CHECK(a.status().saves_labelled == 1 && a.status().saves_sent == 0 && b.status().saves_received == 0);
+    CHECK(a.status().last_save_event.find("co-op save with Bob") != std::string::npos);
+    CHECK(fs::exists(sa / "data003Slot.bin"));  // the save itself is untouched
+
+    // Bob saves too: his slot is marked with Alice, and Alice's folder gets nothing.
+    write_bytes(sb / "data005Slot.bin", random_bytes(30 * 1024, 44));
+    std::this_thread::sleep_for(milliseconds(2000));
+    {
+        CoopManifest mb(cb.data_dir / "re7mp_coop_saves.json");
+        mb.load();
+        CHECK(mb.entries().size() == 1 && mb.entries()[0].slot == 5 && mb.entries()[0].role == "with" && mb.entries()[0].partner == "Alice");
+        CHECK(!mb.is_coop_slot(3));  // his own single-player slot 3 stays unmarked
+    }
+    CHECK(!fs::exists(sa / "data005Slot.bin") && !fs::exists(sa / "data004Slot.bin"));
+
+    // Saving over a marked slot while connected keeps it marked (one entry, new size); saved over while NOBODY is connected: the mark goes.
+    write_bytes(sa / "data003Slot.bin", random_bytes(50 * 1024, 45));
+    std::this_thread::sleep_for(milliseconds(2000));
+    {
+        CoopManifest ma(ca.data_dir / "re7mp_coop_saves.json");
+        ma.load();
+        CHECK(ma.entries().size() == 1 && ma.entries()[0].role == "with" && ma.entries()[0].size == 50 * 1024);
+    }
+    b.stop();
+    std::this_thread::sleep_for(milliseconds(8000));
+    write_bytes(sa / "data003Slot.bin", random_bytes(5 * 1024, 46));
+    write_bytes(sa / "data009Slot.bin", random_bytes(10 * 1024, 47));
+    std::this_thread::sleep_for(milliseconds(1500));
+    {
+        CoopManifest ma(ca.data_dir / "re7mp_coop_saves.json");
+        ma.load();
+        CHECK(!ma.is_coop_slot(3) && !ma.is_coop_slot(9));  // single-player saves
+    }
+    a.stop();
+
+    // An older exe that still sends the file: this one ignores it, says so once, and installs nothing.
+    fs::remove_all(sb);
+    fs::create_directories(sb);
+    Config oa = ca, ob = cb;
+    oa.data_dir = tmp / "lab_oa";
+    ob.data_dir = tmp / "lab_ob";
+    oa.listen_port = 28988;
+    ob.peer_port = 28988;
+    oa.share_save_files = true;  // "old" sender
+    Engine c, d;
+    CHECK(c.start(oa, err) && d.start(ob, err));
+    std::this_thread::sleep_for(milliseconds(1800));
+    write_bytes(sa / "data012Slot.bin", random_bytes(20 * 1024, 48));
+    std::this_thread::sleep_for(milliseconds(2600));
+    CHECK(d.status().saves_received == 0);
+    CHECK(!fs::exists(sb / "data001Slot.bin") && !fs::exists(sb / "data004Slot.bin"));
+    std::vector<std::string> logd;
+    slurp_log(d, logd);
+    CHECK(count_lines(logd, "tried to send a save file") == 1);
+    c.stop();
+    d.stop();
 }
 
 // ---- re-signing a save for another Steam account (since the exe after 9.24) ------------------------------------------------
@@ -2099,7 +2209,7 @@ static void test_save_transfer_resign(const fs::path& tmp) {
     cb.peer_port = 28979;
     ca.name = "Alice";
     cb.name = "Bob";
-    ca.save_sync = cb.save_sync = true;
+    ca.save_sync = cb.save_sync = true; ca.share_save_files = true; cb.share_save_files = true;
     ca.save_dir = sa;
     cb.save_dir = sb;
     ca.save_stable_ms = cb.save_stable_ms = 300;
@@ -2316,7 +2426,7 @@ static void test_save_accounts(const fs::path& tmp) {
         cb.peer_port = 28961;
         ca.name = "Alice";
         cb.name = "Bob";
-        ca.save_sync = cb.save_sync = true;
+        ca.save_sync = cb.save_sync = true; ca.share_save_files = true; cb.share_save_files = true;
         ca.save_dir = sa;
         cb.save_dir = sb;
         ca.save_stable_ms = cb.save_stable_ms = 300;
@@ -2364,7 +2474,7 @@ static void test_save_accounts(const fs::path& tmp) {
         cb.peer_port = 28962;
         ca.name = "Carol";
         cb.name = "Dan";
-        ca.save_sync = cb.save_sync = true;
+        ca.save_sync = cb.save_sync = true; ca.share_save_files = true; cb.share_save_files = true;
         ca.save_dir = sa;
         cb.save_dir = sb;
         Engine a, b;
@@ -2389,7 +2499,7 @@ static void test_save_accounts(const fs::path& tmp) {
         cl.mode = Mode::Loopback;
         cl.transport = Transport::TcpHost;
         cl.listen_port = 28963;
-        cl.save_sync = true;
+        cl.save_sync = true; cl.share_save_files = true;
         cl.save_dir = sl;
         cl.name = "Me";
         Engine l;
@@ -2421,7 +2531,7 @@ static void test_save_slots_full(const fs::path& tmp) {
     cb.peer_port = 28977;
     ca.name = "Alice";
     cb.name = "Bob";
-    ca.save_sync = cb.save_sync = true;
+    ca.save_sync = cb.save_sync = true; ca.share_save_files = true; cb.share_save_files = true;
     ca.save_dir = sa;
     cb.save_dir = sb;
     ca.save_stable_ms = cb.save_stable_ms = 300;
@@ -2535,7 +2645,7 @@ static void test_save_loopback_echo(const fs::path& tmp) {
     cl.mode = Mode::Loopback;
     cl.transport = Transport::TcpHost;
     cl.listen_port = 28995;
-    cl.save_sync = true;
+    cl.save_sync = true; cl.share_save_files = true;
     cl.save_dir = saves;
     cl.save_stable_ms = 300;
     cl.name = "Me";
@@ -2693,6 +2803,35 @@ static std::string text_of_file(const fs::path& p) {
     return std::string(b.begin(), b.end());
 }
 static std::vector<uint8_t> bytes_of(const std::string& s) { return std::vector<uint8_t>(s.begin(), s.end()); }
+// A zip with stored (uncompressed) entries, built here so these checks need no fixture file.
+static std::vector<uint8_t> make_stored_zip(const std::vector<std::pair<std::string, std::string>>& files) {
+    std::vector<uint8_t> out, central;
+    const auto u16 = [](std::vector<uint8_t>& v, uint32_t x) {
+        v.push_back(static_cast<uint8_t>(x & 255));
+        v.push_back(static_cast<uint8_t>((x >> 8) & 255));
+    };
+    const auto u32 = [&](std::vector<uint8_t>& v, uint32_t x) {
+        u16(v, x & 0xFFFF);
+        u16(v, x >> 16);
+    };
+    for (const auto& f : files) {
+        const uint32_t off = static_cast<uint32_t>(out.size()), size = static_cast<uint32_t>(f.second.size()), crc = crc32(f.second.data(), f.second.size());
+        u32(out, 0x04034b50); u16(out, 20); u16(out, 0); u16(out, 0); u16(out, 0); u16(out, 0x21); u32(out, crc); u32(out, size); u32(out, size);
+        u16(out, static_cast<uint32_t>(f.first.size())); u16(out, 0);
+        out.insert(out.end(), f.first.begin(), f.first.end());
+        out.insert(out.end(), f.second.begin(), f.second.end());
+        u32(central, 0x02014b50); u16(central, 20); u16(central, 20); u16(central, 0); u16(central, 0); u16(central, 0); u16(central, 0x21); u32(central, crc);
+        u32(central, size); u32(central, size); u16(central, static_cast<uint32_t>(f.first.size())); u16(central, 0); u16(central, 0); u16(central, 0); u16(central, 0);
+        u32(central, 0); u32(central, off);
+        central.insert(central.end(), f.first.begin(), f.first.end());
+    }
+    const uint32_t cd_off = static_cast<uint32_t>(out.size());
+    out.insert(out.end(), central.begin(), central.end());
+    u32(out, 0x06054b50); u16(out, 0); u16(out, 0); u16(out, static_cast<uint32_t>(files.size())); u16(out, static_cast<uint32_t>(files.size()));
+    u32(out, static_cast<uint32_t>(central.size())); u32(out, cd_off); u16(out, 0);
+    return out;
+}
+
 static std::vector<uint8_t> repeat_bytes(const std::string& s, int times) {
     std::string out;
     for (int i = 0; i < times; ++i) out += s;
@@ -2850,6 +2989,16 @@ static void test_update_check() {
     CHECK(choose_asset(a, ch) == AssetKind::Zip && ch.url == "u2");
     a.assets = {{"notes.txt", "u1", 1}};
     CHECK(choose_asset(a, ch) == AssetKind::None);
+    // (12.31, 29 Nov) The program is "Molded Together Launcher.exe" now. GitHub writes the spaces of an uploaded name as dots; the old name still counts (a release may
+    // carry both for a while, so a player on an older re7mp.exe can still update).
+    a.assets = {{"notes.txt", "u1", 1}, {"Molded.Together.Launcher.exe", "u2", 1}};
+    CHECK(choose_asset(a, ch) == AssetKind::Exe && ch.url == "u2");
+    a.assets = {{"Molded Together Launcher.exe", "u1", 1}, {"re7mp-src.zip", "u2", 1}};
+    CHECK(choose_asset(a, ch) == AssetKind::Exe && ch.url == "u1");
+    a.assets = {{"Molded-Together-Launcher.zip", "u1", 1}};
+    CHECK(choose_asset(a, ch) == AssetKind::Zip);
+    a.assets = {{"Molded.Together.Launcher.Setup.exe", "u1", 1}};
+    CHECK(choose_asset(a, ch) == AssetKind::None);  // only the program itself, not some other file with a similar name
 
     // The whole check, against a fake GitHub.
     FakeHttp http;
@@ -2889,10 +3038,15 @@ static void test_fetch_and_swap(const fs::path& tmp) {
     r.assets = {{"re7mp.zip", base + "re7mp.zip", 1}};
     CHECK(fetch_new_exe(http, r, exe, err, nullptr) && exe == test_fake_exe(90000, 31));
 
+    // (12.31, 29 Nov) A zip whose program has the new name, inside a folder (what a release of Molded Together Launcher would carry).
+    http.pages[base + "launcher.zip"] = make_stored_zip({{"notes.txt", "hello"}, {"Molded Together Launcher/Molded Together Launcher.exe", std::string(the_exe.begin(), the_exe.end())}});
+    r.assets = {{"launcher.zip", base + "launcher.zip", 1}};
+    CHECK(fetch_new_exe(http, r, exe, err, nullptr) && exe == the_exe);
+
     // Things that must be refused.
     http.pages[base + "no.zip"] = read_bytes(data / "release_noexe.zip");
     r.assets = {{"no.zip", base + "no.zip", 1}};
-    CHECK(!fetch_new_exe(http, r, exe, err, nullptr) && err.find("does not contain re7mp.exe") != std::string::npos);
+    CHECK(!fetch_new_exe(http, r, exe, err, nullptr) && err.find("does not contain the launcher program") != std::string::npos);
     http.pages[base + "bad.exe"] = bytes_of(std::string(200000, 'x'));
     r.assets = {{"re7mp.exe", base + "bad.exe", 1}};
     CHECK(!fetch_new_exe(http, r, exe, err, nullptr) && err.find("Windows program") != std::string::npos && exe.empty());
@@ -2900,7 +3054,7 @@ static void test_fetch_and_swap(const fs::path& tmp) {
     r.assets = {{"re7mp.exe", "https://evil.example/re7mp.exe", 1}};
     CHECK(!fetch_new_exe(http, r, exe, err, nullptr) && err.find("not on github.com") != std::string::npos);
     r.assets = {{"notes.txt", base + "notes.txt", 1}};
-    CHECK(!fetch_new_exe(http, r, exe, err, nullptr) && err.find("no re7mp.exe") != std::string::npos);
+    CHECK(!fetch_new_exe(http, r, exe, err, nullptr) && err.find("no launcher program") != std::string::npos);
     r.assets = {{"re7mp.exe", base + "missing.exe", 1}};
     CHECK(!fetch_new_exe(http, r, exe, err, nullptr) && err.find("404") != std::string::npos);
 
@@ -2918,6 +3072,103 @@ static void test_fetch_and_swap(const fs::path& tmp) {
     CHECK(!swap_in_new_exe(dir / "nothere" / "re7mp.exe", test_fake_exe(70000, 4), err) && !fs::exists(dir / "nothere"));
     fs::remove(cur);
     CHECK(!swap_in_new_exe(cur, test_fake_exe(70000, 5), err) && !fs::exists(cur) && !fs::exists(dir / "re7mp.exe.new"));  // no program to move aside
+}
+
+// ---- (12.53, 4 Dec) REFramework NIGHTLY: the newest nightly with a REFramework.zip, its address, and "any nightly we installed is ready" ------------------------
+// ---- (12.54) the developer probe: installed only by its button, refreshed by "Install / update mod" when it is there, removed by its button --------------------
+static void test_probe_install(const fs::path& tmp) {
+    const fs::path game = tmp / "probe_game";
+    fs::create_directories(game);
+    write_text(game / "re7.exe", "pretend game");
+    std::vector<std::string> lines;
+    const std::string probe1 = "-- re7mp_probe.lua (one)\nprint(1)\n", probe2 = "-- re7mp_probe.lua (two)\nprint(2)\n";
+    CHECK(!probe_installed(game));
+    CHECK(!install_probe(game, "", lines) && !probe_installed(game));                       // nothing carried: nothing written
+    CHECK(!install_probe(game, "print('not the probe')", lines) && !probe_installed(game));  // not the probe script: refused
+    CHECK(install_probe(game, probe1, lines) && probe_installed(game) && read_text(probe_path(game)) == probe1);
+    CHECK(probe_path(game) == game / "reframework" / "autorun" / "re7mp_probe.lua");
+    CHECK(!fs::exists(game / "reframework" / "autorun" / "re7mp_probe.lua.re7mp-new"));
+    // "Install / update mod" refreshes it, and never adds it to a folder that does not have it
+    ModFiles files;
+    files.lua = "-- BUILD = \"12.54\"\nprint('x')\n";
+    files.probe = probe2;
+    InstallOptions opt;
+    opt.prompt_refw = false;
+    opt.install_models = false;
+    InstallReport rep = install_mod(*std::make_unique<FakeHttp>(), game, files, opt);
+    CHECK(rep.ok && read_text(probe_path(game)) == probe2);
+    const fs::path game2 = tmp / "probe_game2";
+    fs::create_directories(game2);
+    write_text(game2 / "re7.exe", "pretend game");
+    rep = install_mod(*std::make_unique<FakeHttp>(), game2, files, opt);
+    CHECK(rep.ok && !probe_installed(game2));
+    // removed by its button; removing twice is fine
+    CHECK(remove_probe(game, lines) && !probe_installed(game));
+    CHECK(remove_probe(game, lines) && !lines.empty() && lines.back().find("not installed") != std::string::npos);
+    CHECK(!install_probe(tmp / "no_such_game", probe1, lines));
+}
+
+static void test_reframework_nightly(const fs::path& tmp) {
+    const char* list = R"([
+      {"tag_name":"nightly-01395-aaaa","name":"REF Nightly 01395","prerelease":false,"assets":[{"name":"csharp-api.zip","browser_download_url":"https://x/csharp-api.zip","size":10}]},
+      {"tag_name":"nightly-01394-ec6c81fd","name":"REF Nightly 01394","prerelease":false,"assets":[{"name":"csharp-api.zip","browser_download_url":"https://x/c.zip","size":10},
+        {"name":"REFramework.zip","browser_download_url":"https://x/REFramework.zip","size":20}]},
+      {"tag_name":"nightly-01393-bbbb","name":"REF Nightly 01393","prerelease":false,"assets":[{"name":"REFramework.zip","browser_download_url":"https://x/r.zip","size":20}]}
+    ])";
+    CHECK(pick_reframework_nightly(list) == "nightly-01394-ec6c81fd");  // the newest one that HAS the zip (01395 is still uploading, say)
+    CHECK(pick_reframework_nightly("[]").empty() && pick_reframework_nightly("not json").empty());
+    CHECK(pick_reframework_nightly(R"([{"tag_name":"v1.5.9.1","name":"x","assets":[{"name":"REFramework.zip","browser_download_url":"u","size":1}]}])").empty());  // not a nightly tag
+    CHECK(reframework_url("nightly-01394-ec6c81fd") == "https://github.com/praydog/REFramework-nightly/releases/download/nightly-01394-ec6c81fd/REFramework.zip");
+    CHECK(reframework_url(kReframeworkTag) == std::string("https://github.com/praydog/REFramework/releases/download/") + kReframeworkTag + "/RE7.zip");  // stable unchanged
+    FakeHttp http;
+    std::string err;
+    CHECK(newest_reframework_nightly(http, err).empty() && !err.empty());  // GitHub unreachable: "" and why
+    http.pages[kReframeworkNightlyApi] = std::vector<uint8_t>(list, list + std::strlen(list));
+    CHECK(newest_reframework_nightly(http, err) == "nightly-01394-ec6c81fd");
+
+    // install_mod with refw_nightly: the nightly is downloaded and installed; a newer nightly later is "ready" with a note, not a question
+    const fs::path data = fs::path(RE7MP_TEST_DATA);
+    http.pages[reframework_url("nightly-01394-ec6c81fd")] = read_bytes(data / "refw.zip");
+    const fs::path game = tmp / "refw_nightly_game";
+    fs::create_directories(game);
+    write_text(game / "re7.exe", "pretend game");
+    ModFiles files;
+    files.lua = "-- BUILD = \"12.53\"\nprint('x')\n";
+    InstallOptions opt;
+    opt.refw_nightly = true;
+    int asked = 0;
+    opt.ask = [&asked](const std::string&, const std::string&) { ++asked; return true; };
+    opt.install_models = false;
+    InstallReport rep = install_mod(http, game, files, opt);
+    CHECK(rep.ok && rep.refw_ready && rep.refw_installed_now && asked == 1);
+    CHECK(reframework_state(game).kind == RefwState::Kind::InstalledByUs && reframework_state(game).tag == "nightly-01394-ec6c81fd");
+    CHECK(check_reframework(game, "nightly-01394-ec6c81fd").verdict == RefwVerdict::Correct);
+    const RefwCheck newer = check_reframework(game, "nightly-01399-cccc");
+    CHECK(newer.verdict == RefwVerdict::Correct && newer.text.find("a newer nightly is out (nightly-01399-cccc)") != std::string::npos);
+    CHECK(check_reframework(game, kReframeworkTag).verdict == RefwVerdict::Correct);  // GitHub not reachable later: the nightly we put in still counts
+    asked = 0;
+    rep = install_mod(http, game, files, opt);
+    CHECK(rep.refw_ready && !rep.refw_installed_now && asked == 0);  // nothing asked the second time
+    // the stable one installed by us earlier: the nightly is offered in its place
+    const fs::path game2 = tmp / "refw_nightly_game2";
+    fs::create_directories(game2);
+    write_text(game2 / "re7.exe", "pretend game");
+    http.pages[reframework_url(kReframeworkTag)] = read_bytes(data / "refw.zip");
+    std::string msg;
+    CHECK(install_reframework(http, game2, kReframeworkTag, false, false, msg, nullptr));
+    const RefwCheck old = check_reframework(game2, "nightly-01394-ec6c81fd");
+    CHECK(old.verdict == RefwVerdict::OtherVersion && old.found == kReframeworkTag);
+    // refw_nightly with GitHub unreachable: the stable tag, and the log says why
+    FakeHttp off;
+    off.pages[reframework_url(kReframeworkTag)] = read_bytes(data / "refw.zip");
+    const fs::path game3 = tmp / "refw_nightly_game3";
+    fs::create_directories(game3);
+    write_text(game3 / "re7.exe", "pretend game");
+    asked = 0;
+    rep = install_mod(off, game3, files, opt);
+    bool said = false;
+    for (const auto& l : rep.lines) if (l.find("Could not ask GitHub for the newest REFramework nightly") != std::string::npos) said = true;
+    CHECK(rep.refw_ready && said && reframework_state(game3).tag == kReframeworkTag);
 }
 
 static void test_reframework_install(const fs::path& tmp) {
@@ -3412,7 +3663,7 @@ static void test_update_package(const fs::path& tmp) {
     http.pages[base + "re7mp.zip"] = read_bytes(data / "release.zip");
     CHECK(fetch_update_package(http, r, pkg, err, nullptr) && pkg.exe.size() == 90000 && pkg.lua.empty() && !pkg.note.empty());
     http.pages[base + "re7mp.zip"] = read_bytes(data / "release_noexe.zip");
-    CHECK(!fetch_update_package(http, r, pkg, err, nullptr) && err.find("does not contain re7mp.exe") != std::string::npos && pkg.exe.empty());
+    CHECK(!fetch_update_package(http, r, pkg, err, nullptr) && err.find("does not contain the launcher program") != std::string::npos && pkg.exe.empty());
 
     // A bare re7mp.exe with re7mp.lua and defaults.json as release files.
     ReleaseInfo r2;
@@ -3429,7 +3680,7 @@ static void test_update_package(const fs::path& tmp) {
     ReleaseInfo r3;
     r3.version = "0.6";
     r3.assets = {{"notes.txt", base + "notes.txt", 1}};
-    CHECK(!fetch_update_package(http, r3, pkg, err, nullptr) && err.find("no re7mp.exe") != std::string::npos);
+    CHECK(!fetch_update_package(http, r3, pkg, err, nullptr) && err.find("no launcher program") != std::string::npos);
 
     // Applying it: the program is swapped, then the script lands in the game folder with the build change said.
     const fs::path dir = tmp / "apply_update";
@@ -3807,7 +4058,7 @@ static void test_character(const fs::path& tmp) {
     CHECK(read_character_choice(dir, key, seq) && key == "mia" && seq == 7);
 }
 
-// 9.33: "Sync story cutscenes" (re7mp_story.json: the box in the window, read by the Lua script)
+// 9.33: "Sync story events" (was "Sync story cutscenes"; re7mp_story.json: the box in the window, read by the Lua script)
 static void test_story_sync(const fs::path& tmp) {
     const fs::path dir = tmp / "story";
     fs::remove_all(dir);
@@ -3895,6 +4146,10 @@ struct MockSteamHub {
     int forced_state = -1, forced_reason = 0;
     std::string forced_debug;
     std::vector<std::pair<uint64_t, uint64_t>> closed;  // (who closed, the session's other side)
+    // (12.35) rich presence (what the friends list shows) and the join requests Steam hands to a player
+    std::map<uint64_t, std::map<std::string, std::string>> presence;
+    std::map<uint64_t, std::deque<std::pair<uint64_t, std::string>>> joins;
+    bool presence_ok = true;  // false: this steam_api64.dll has no rich presence
 };
 
 class MockSteamApi : public ISteamApi {
@@ -3951,6 +4206,26 @@ public:
         hub_->closed.push_back({id_, peer});
     }
     std::string app_text() override { return "app id 480 (Spacewar)"; }
+    bool set_rich_presence(const std::string& key, const std::string& value) override {  // (12.35)
+        std::lock_guard<std::mutex> g(hub_->mu);
+        if (!hub_->presence_ok) return false;
+        if (value.empty()) hub_->presence[id_].erase(key);
+        else hub_->presence[id_][key] = value;
+        return true;
+    }
+    void clear_rich_presence() override {
+        std::lock_guard<std::mutex> g(hub_->mu);
+        hub_->presence[id_].clear();
+    }
+    bool take_join_request(uint64_t& friend_id, std::string& connect) override {
+        std::lock_guard<std::mutex> g(hub_->mu);
+        auto& q = hub_->joins[id_];
+        if (q.empty()) return false;
+        friend_id = q.front().first;
+        connect = q.front().second;
+        q.pop_front();
+        return true;
+    }
     int send(uint64_t peer, const void* data, size_t len, bool reliable) override {
         (void)reliable;
         std::lock_guard<std::mutex> g(hub_->mu);
@@ -4050,6 +4325,92 @@ static void test_enemy_sync(const fs::path& tmp) {
     CHECK(read_enemy_sync(dir, on, seq) && on && seq == 7);
 }
 
+// 12.4: the "Health bars above enemies" box file (re7mp_healthbars.json): same behaviour as the enemy sync file, under its own name and key
+static void test_health_bars(const fs::path& tmp) {
+    const fs::path dir = tmp / "hb";
+    fs::create_directories(dir);
+    bool on = false, wrote = false;
+    uint64_t seq = 0;
+    CHECK(!read_health_bars(dir, on, seq));  // nothing there yet
+    CHECK(write_health_bars(dir, true, 1234567));
+    CHECK(read_health_bars(dir, on, seq) && on && seq == 1234567);
+    {
+        std::ifstream f(dir / "re7mp_healthbars.json", std::ios::binary);
+        std::stringstream ss;
+        ss << f.rdbuf();
+        CHECK(ss.str() == "{\"health_bars\":true,\"seq\":1234567}\n");
+    }
+    CHECK(!fs::exists(dir / "re7mp_healthbars.tmp"));  // the temporary file is gone after the rename
+    CHECK(!fs::exists(dir / "re7mp_enemysync.json"));  // and it never touches the enemy sync file
+    CHECK(sync_health_bars(dir, true, &wrote) && !wrote);  // already says so: nothing written
+    CHECK(sync_health_bars(dir, false, &wrote) && wrote);
+    CHECK(read_health_bars(dir, on, seq) && !on && seq > 1700000000000ULL);
+    CHECK(write_health_bars(dir, true, 99999999999999ULL));
+    CHECK(sync_health_bars(dir, false, &wrote) && wrote);
+    CHECK(read_health_bars(dir, on, seq) && !on && seq == 100000000000000ULL);  // a clock that went back still gives a new number
+    write_text(dir / "re7mp_healthbars.json", "{\"health_bars\":\"yes\",\"seq\":1}");
+    CHECK(!read_health_bars(dir, on, seq));  // a damaged or wrongly typed file is not read
+    write_text(dir / "re7mp_healthbars.json", "{\"enemy_sync\":true,\"seq\":1}");
+    CHECK(!read_health_bars(dir, on, seq));  // the other box's key is not this one
+    write_text(dir / "re7mp_healthbars.json", "{\"health_bars\":true}");
+    CHECK(read_health_bars(dir, on, seq) && on && seq == 0);
+    write_text(dir / "re7mp_healthbars.json", "not json at all");
+    CHECK(!read_health_bars(dir, on, seq));
+    CHECK(sync_health_bars(dir, true, &wrote) && wrote);  // a damaged file is replaced
+    CHECK(read_health_bars(dir, on, seq) && on);
+}
+
+// 12.31: the "When a player dies" choices (re7mp_death.json): same behaviour as the health-bars file, with three fields
+static void test_death_options(const fs::path& tmp) {
+    const fs::path dir = tmp / "dw";
+    fs::create_directories(dir);
+    DeathOptions o, want;
+    bool wrote = false;
+    uint64_t seq = 0;
+    CHECK(!read_death_options(dir, o, seq));  // nothing there yet
+    want.death_mode = 3, want.hold = 2, want.auto_revives = true;
+    CHECK(write_death_options(dir, want, 1234567));
+    CHECK(read_death_options(dir, o, seq) && o == want && seq == 1234567);
+    {
+        std::ifstream f(dir / "re7mp_death.json", std::ios::binary);
+        std::stringstream ss;
+        ss << f.rdbuf();
+        CHECK(ss.str() == "{\"death_mode\":3,\"hold\":2,\"auto_revives\":true,\"seq\":1234567}\n");  // what the Lua script reads
+    }
+    CHECK(!fs::exists(dir / "re7mp_death.tmp"));        // the temporary file is gone after the rename
+    CHECK(!fs::exists(dir / "re7mp_healthbars.json"));  // and it never touches the other boxes' files
+    CHECK(sync_death_options(dir, want, &wrote) && !wrote);  // already says so: nothing written
+    DeathOptions other = want;
+    other.death_mode = 2;  // (12.53: was hold = 1; the hold is always 2 now, so the mode is the change here)
+    CHECK(sync_death_options(dir, other, &wrote) && wrote);
+    CHECK(read_death_options(dir, o, seq) && o == other && seq > 1700000000000ULL);
+    other.auto_revives = false;
+    CHECK(sync_death_options(dir, other, &wrote) && wrote);  // each field alone is a change
+    CHECK(read_death_options(dir, o, seq) && !o.auto_revives);
+    CHECK(write_death_options(dir, want, 99999999999999ULL));
+    CHECK(sync_death_options(dir, other, &wrote) && wrote);
+    CHECK(read_death_options(dir, o, seq) && o == other && seq == 100000000000000ULL);  // a clock that went back still gives a new number
+    // out-of-range values (a hand-edited re7mp.ini) never reach the script
+    DeathOptions bad;
+    bad.death_mode = 9, bad.hold = 0, bad.auto_revives = true;
+    CHECK(death_options_clean(bad) == (DeathOptions{4, 2, true}));
+    CHECK(write_death_options(dir, bad, 5) && read_death_options(dir, o, seq) && o.death_mode == 4 && o.hold == 2 && o.auto_revives);
+    // (12.53, 4 Dec: "get rid of the 1hp option") the old "at 1 health" choice from an older re7mp.ini comes out as full health
+    CHECK(death_options_clean(DeathOptions{3, 1, false}).hold == 2 && DeathOptions{}.hold == 2);
+    write_text(dir / "re7mp_death.json", "{\"death_mode\":\"three\",\"seq\":1}");
+    CHECK(!read_death_options(dir, o, seq));  // a wrongly typed file is not read
+    write_text(dir / "re7mp_death.json", "{\"health_bars\":true,\"seq\":1}");
+    CHECK(!read_death_options(dir, o, seq));  // the other box's key is not this one
+    write_text(dir / "re7mp_death.json", "{\"death_mode\":2}");
+    CHECK(read_death_options(dir, o, seq) && o.death_mode == 2 && o.hold == 2 && !o.auto_revives && seq == 0);  // missing fields keep the defaults
+    write_text(dir / "re7mp_death.json", "{\"death_mode\":7,\"hold\":5,\"seq\":3}");
+    CHECK(read_death_options(dir, o, seq) && o.death_mode == 4 && o.hold == 2 && seq == 3);  // out of range on the way in: the defaults
+    write_text(dir / "re7mp_death.json", "not json at all");
+    CHECK(!read_death_options(dir, o, seq));
+    CHECK(sync_death_options(dir, want, &wrote) && wrote);  // a damaged file is replaced
+    CHECK(read_death_options(dir, o, seq) && o == want);
+}
+
 static void test_steam_helpers() {
     uint64_t id = 0;
     std::string why;
@@ -4078,6 +4439,101 @@ static void test_steam_helpers() {
     CHECK(parse_loginusers_persona(vdf, 76561198999999999ULL).empty() && parse_loginusers_persona("", 76561198720023810ULL).empty());
     const std::string vdf2 = "\"users\"\n{\n\t\"76561198720023810\"\n\t{\n\t\t\"AccountName\"\t\t\"onlylogin\"\n\t}\n}\n";  // no persona: the login name
     CHECK(parse_loginusers_persona(vdf2, 76561198720023810ULL) == "onlylogin");
+}
+
+// (12.35) The name in the "Your name" box (the Steam name until the player types their own), the login-file helpers behind it, and Steam's own invites:
+// the friends list status and "Join Game" line a hosting link publishes, and what happens to them as the friend comes and goes.
+static void test_steam_names_and_invites() {
+    // --- the name box
+    CHECK(clean_player_name("  Jonny\t ") == "Jonny" && clean_player_name("").empty());
+    CHECK(clean_player_name(std::string(40, 'a')).size() == kPlayerNameMaxBytes);
+    std::string accents;  // 11 plain letters, then 2-byte characters: a cut at 24 would land inside one, so it backs off to 23
+    accents.assign(11, 'a');
+    for (int i = 0; i < 10; ++i) accents += "\xC3\xA9";
+    CHECK(clean_player_name(accents).size() == 23);
+    CHECK(name_still_auto("", "Jonny", "") && name_still_auto("Player", "Jonny", "") && name_still_auto("Jonny", "Jonny", ""));
+    CHECK(name_still_auto("Old Steam Name", "New Steam Name", "Old Steam Name"));  // a Steam name that changed since is followed
+    CHECK(!name_still_auto("Bob", "Jonny", "") && !name_still_auto("Bob", "", ""));
+    CHECK(name_auto_from_ini("1", "Bob", "Jonny", "") && !name_auto_from_ini("0", "Jonny", "Jonny", ""));  // the player's own word wins
+    CHECK(!name_auto_from_ini("", "Bob", "Jonny", ""));      // an ini from before 12.35 with a typed name: kept
+    CHECK(name_auto_from_ini("", "Player", "Jonny", "") && name_auto_from_ini("", "", "Jonny", ""));  // ...and with the old default: automatic
+    CHECK(name_for_box(true, "Bob", "Jonny") == "Jonny" && name_for_box(false, "Bob", "Jonny") == "Bob");
+    CHECK(name_for_box(true, "Bob", "") == "Bob" && name_for_box(true, "", "") == "Player" && name_for_box(false, "", "Jonny") == "Jonny");
+    // --- Steam's login file
+    const std::string vdf =
+        "\"users\"\n{\n\t\"76561198111111111\"\n\t{\n\t\t\"AccountName\"\t\t\"oldlogin\"\n\t\t\"PersonaName\"\t\t\"Other One\"\n\t\t\"MostRecent\"\t\t\"0\"\n\t}\n"
+        "\t\"76561198720023810\"\n\t{\n\t\t\"AccountName\"\t\t\"jonnylogin\"\n\t\t\"PersonaName\"\t\t\"Jonny\"\n\t\t\"MostRecent\"\t\t\"1\"\n\t}\n}\n";
+    CHECK(parse_loginusers_most_recent(vdf) == 76561198720023810ULL);
+    CHECK(parse_loginusers_most_recent("") == 0 && parse_loginusers_most_recent("\"users\"\n{\n}\n") == 0);
+    const std::string none = "\"users\"\n{\n\t\"76561198111111111\"\n\t{\n\t\t\"MostRecent\"\t\t\"0\"\n\t}\n}\n";
+    CHECK(parse_loginusers_most_recent(none) == 0);
+    const std::string login_only = "\"users\"\n{\n\t\"76561198720023810\"\n\t{\n\t\t\"AccountName\"\t\t\"onlylogin\"\n\t}\n}\n";
+    CHECK(parse_loginusers_persona(login_only, 76561198720023810ULL) == "onlylogin");           // (as before, for a log line)
+    CHECK(parse_loginusers_persona(login_only, 76561198720023810ULL, false).empty());           // but never the login name for a name box
+    CHECK(parse_loginusers_persona(vdf, 76561198720023810ULL, false) == "Jonny");
+
+    // --- Steam's own invites
+    const uint64_t A = 76561198000000001ULL, B = 76561198720023810ULL;
+    auto hub = std::make_shared<MockSteamHub>();
+    std::string err, st;
+    Invite mine;
+    mine.steam_id = A;
+    mine.protocol = static_cast<int>(kProtocolVersion);
+    mine.name = "Alice";
+    auto ta = SteamTransport::create(std::make_unique<MockSteamApi>(hub, A, "Alice"), B, err);
+    CHECK(ta != nullptr);
+    using Clock = SteamTransport::Clock;
+    const Clock::time_point t0 = Clock::now();
+    std::chrono::milliseconds off(0);
+    ta->set_clock_for_tests([&] { return t0 + off; });
+    uint8_t buf[64];
+    CHECK(hub->presence[A].empty());                    // nothing is published until the engine asks (a plain 2-player link is as before)
+    ta->recv(buf, sizeof(buf), 0);
+    CHECK(hub->presence[A].empty());
+    ta->set_presence(make_invite(mine));
+    ta->recv(buf, sizeof(buf), 0);
+    CHECK(hub->presence[A]["status"].find("waiting for a friend") != std::string::npos);
+    Invite seen;
+    CHECK(parse_invite(hub->presence[A]["connect"], seen) && seen.steam_id == A && seen.name == "Alice" && seen.protocol == 6);
+    bool said = false;
+    while (ta->take_status(st)) said = said || st.find("Join Game") != std::string::npos;
+    CHECK(said);
+    // the friend connects: the line is taken away (a full game is not offered), the status says so
+    auto tb = SteamTransport::create(std::make_unique<MockSteamApi>(hub, B, "Bob"), A, err);
+    CHECK(tb != nullptr);
+    CHECK(tb->send("hi", 2));
+    CHECK(ta->recv(buf, sizeof(buf), 20) == 2 && ta->connected());
+    CHECK(hub->presence[A]["status"].find("playing together") != std::string::npos && hub->presence[A].count("connect") == 0);
+    // the friend goes quiet: waiting again, the line is back
+    off += std::chrono::milliseconds(SteamTransport::kLostAfterMs + 2000);
+    ta->recv(buf, sizeof(buf), 0);
+    CHECK(!ta->connected() && hub->presence[A]["status"].find("waiting for a friend") != std::string::npos && hub->presence[A].count("connect") == 1);
+    CHECK(tb->send("back", 4));
+    CHECK(ta->recv(buf, sizeof(buf), 20) == 4 && ta->connected() && hub->presence[A].count("connect") == 0);
+    // a "Join Game" that reaches an exe that is already linked is logged and dropped
+    {
+        std::lock_guard<std::mutex> g(hub->mu);
+        hub->joins[A].push_back({B, make_invite(mine)});
+    }
+    ta->recv(buf, sizeof(buf), 0);
+    bool told = false;
+    while (ta->take_status(st)) told = told || (st.find("already running") != std::string::npos && st.find(std::to_string(B)) != std::string::npos);
+    CHECK(told && ta->joins_ignored() == 1);
+    // the link ends: the friends list stops offering it
+    ta.reset();
+    CHECK(hub->presence[A].empty());
+
+    // a steam_api64.dll without rich presence: the link works, the log says why "Join Game" is missing, once
+    hub->presence_ok = false;
+    auto tc = SteamTransport::create(std::make_unique<MockSteamApi>(hub, A, "Alice"), B, err);
+    CHECK(tc != nullptr);
+    tc->set_presence(make_invite(mine));
+    tc->recv(buf, sizeof(buf), 0);
+    tc->recv(buf, sizeof(buf), 0);
+    int complaints = 0;
+    while (tc->take_status(st)) complaints += st.find("could not set your Steam status") != std::string::npos ? 1 : 0;
+    CHECK(complaints == 1 && hub->presence[A].empty());
+    CHECK(tb->send("still works", 11) && tc->recv(buf, sizeof(buf), 20) == 11);
 }
 
 static void test_steam_transport() {
@@ -4369,8 +4825,10 @@ static void test_future_ui() {
     const std::string bt = future_tick_text(FutureFeature::BioRand);
     CHECK(has(bt, "re7.biorand.net") && has(bt, "SAME seed") && has(bt, "has not been tried") && !has(bt, "command line") && !has(bt, "download"));
     CHECK(has(future_tick_text(FutureFeature::Vr), "has been built or tried"));
+    CHECK(has(future_tick_text(FutureFeature::Vr), "VR Reloaded") && has(future_tick_text(FutureFeature::Vr), "Nexus page") && !has(future_tick_text(FutureFeature::BioRand), "VR Reloaded"));  // 12.41: the link button
+    CHECK(has(future_vr_link_button(), "VR Reloaded") && std::string(kVrReloadedPage).find("nexusmods.com/residentevil7/mods/309") != std::string::npos);
     CHECK(future_tick_text(FutureFeature::BioRand) != future_tick_text(FutureFeature::Vr) && future_tick_title(FutureFeature::BioRand) != future_tick_title(FutureFeature::Vr));
-    CHECK(has(future_band_note(), "NOT IMPLEMENTED YET") && has(future_band_note(), "only preparing") && future_band_note().size() < 240 && future_band_title() == "Coming later:");
+    CHECK(has(future_band_note(), "no effect yet") && future_band_note().size() < 60 && !has(future_band_note(), "NOT IMPLEMENTED") && future_band_title() == "Coming later:");  // 12.31: the strip is short and calm; the window that opens on a tick keeps the full warning
 
     // The line at the start (a box ticked from last time): nothing when both are off, else it names the right box(es).
     CHECK(future_startup_line(false, false).empty());
@@ -4380,10 +4838,10 @@ static void test_future_ui() {
 
     // The window: wider and taller than the old 680 x 750; the log gives way on a small screen, never below its minimum, and the window fits whenever it can.
     using namespace ui_layout;
-    CHECK(kClientW == 760 && kOldClientW == 680 && kExtraW == 80 && kTopBand == 80 && kLogTop == 588);
-    CHECK(client_height(kLogWant) == 870 && client_height(kLogMin) == 750);
+    CHECK(kClientW == 760 && kOldClientW == 680 && kExtraW == 80 && kTopBand == 72 && kLogTop == 688 && kDefaultClientW == 900);  // 12.31: header + strip, death rows, credit line
+    CHECK(client_height(kLogWant) == 932 && client_height(kLogMin) == 842);
     CHECK(fit_log_height(0) == kLogWant && fit_log_height(-5) == kLogWant && fit_log_height(5000) == kLogWant);
-    CHECK(fit_log_height(870) == kLogWant && fit_log_height(869) == kLogWant - 1 && fit_log_height(800) == 120 && fit_log_height(750) == kLogMin &&
+    CHECK(fit_log_height(932) == kLogWant && fit_log_height(931) == kLogWant - 1 && fit_log_height(850) == 78 && fit_log_height(842) == kLogMin &&
           fit_log_height(300) == kLogMin && fit_log_height(1) == kLogMin);
     bool steady = true, fits = true;
     int prev = 0;
@@ -4396,6 +4854,731 @@ static void test_future_ui() {
     CHECK(steady && fits);
 }
 
+// 12.31: the colour scheme, the tab and button words, the credit line, the death box's words and the resizable window's arithmetic
+// (12.31, 16:55) Smooth edges: a shape drawn 4 times as big and averaged down, and the switch's geometry.
+static void test_smooth_shapes() {
+    using namespace smooth;
+    // a block of one colour stays that colour; a block half black and half white is mid grey (rounded to nearest); channels are separate
+    {
+        std::vector<uint32_t> src(8 * 4, 0x336699u), dst(2 * 1, 0u);  // k = 4: two destination pixels in one row
+        box_shrink(src.data(), 2, 1, 4, dst.data());
+        CHECK(dst[0] == 0x336699u && dst[1] == 0x336699u);
+    }
+    {
+        std::vector<uint32_t> src(4 * 4, 0u), dst(1, 0u);  // one 4 x 4 block, the top two rows white
+        for (int i = 0; i < 8; ++i) src[static_cast<size_t>(i)] = 0xFFFFFFu;
+        box_shrink(src.data(), 1, 1, 4, dst.data());
+        CHECK(dst[0] == 0x808080u);  // (8 x 255 + 8) / 16 = 128
+    }
+    {
+        std::vector<uint32_t> src = {0x000000u, 0xFF0000u, 0x000000u, 0x000000u}, dst(1, 0u);  // k = 2: one red pixel in four
+        box_shrink(src.data(), 1, 1, 2, dst.data());
+        CHECK(dst[0] == 0x400000u);  // (255 + 2) / 4 = 64 red, no green, no blue
+    }
+    {
+        // two blocks side by side stay apart: left all black, right all white (k = 2, 2 x 1 destination pixels)
+        std::vector<uint32_t> src = {0u, 0u, 0xFFFFFFu, 0xFFFFFFu, 0u, 0u, 0xFFFFFFu, 0xFFFFFFu}, dst(2, 7u);
+        box_shrink(src.data(), 2, 1, 2, dst.data());
+        CHECK(dst[0] == 0x000000u && dst[1] == 0xFFFFFFu);
+        // a vertical edge half way through a block: the pixel is half and half
+        std::vector<uint32_t> edge = {0u, 0xFFFFFFu, 0u, 0xFFFFFFu}, one(1, 0u);
+        box_shrink(edge.data(), 1, 1, 2, one.data());
+        CHECK(one[0] == 0x808080u);
+        // bad input changes nothing
+        std::vector<uint32_t> keep(1, 0x123456u);
+        box_shrink(nullptr, 1, 1, 2, keep.data());
+        box_shrink(edge.data(), 0, 1, 2, keep.data());
+        box_shrink(edge.data(), 1, 1, 0, keep.data());
+        CHECK(keep[0] == 0x123456u);
+    }
+    CHECK(kK == 4);
+    // the switch: 30 x 16, a 2 px edge: knob 12 across, on the left when off, on the right when on, level with the middle, never outside the pill
+    {
+        const SwitchShape off = switch_shape(30, 16, 2, false), on = switch_shape(30, 16, 2, true);
+        CHECK(off.knob_d == 12 && on.knob_d == 12 && off.knob_x == 2 && on.knob_x == 16 && off.knob_y == 2 && on.knob_y == 2);
+        CHECK(off.knob_x + off.knob_d + off.pad <= 30 && on.knob_x + on.knob_d + on.pad == 30);  // ON: pad from the right edge
+        CHECK(on.knob_x - off.knob_x == 30 - 2 * 2 - 12);  // it travels the pill's width less its edge and its own width
+        CHECK(off.knob_x < 30 / 2 && on.knob_x + on.knob_d > 30 / 2);  // off sits in the left half, on in the right half
+        for (const int h : {3, 6, 10, 16, 17, 18, 24}) {
+            for (const bool state : {false, true}) {
+                const SwitchShape sh = switch_shape(30, h, 2, state);
+                CHECK(sh.knob_d >= 1 && sh.knob_x >= 0 && sh.knob_y >= 0 && sh.knob_x + sh.knob_d <= 30 && sh.knob_y + sh.knob_d <= h);
+            }
+        }
+        CHECK(switch_shape(30, 17, 2, true).knob_y == (17 - 13) / 2);  // an odd height still centres the knob
+    }
+    // the sun / moon pill: the thumb is one half, sun left, moon right, both inside
+    {
+        const int w = 64, pad = 3;
+        const int half = pill_half(w, pad);
+        CHECK(half == 29 && pill_thumb_x(w, pad, false) == 3 && pill_thumb_x(w, pad, true) == 32);
+        CHECK(pill_thumb_x(w, pad, true) + half + pad <= w && pill_thumb_x(w, pad, false) + half <= pill_thumb_x(w, pad, true));  // inside, and the two do not overlap
+    }
+}
+
+// (12.31, 16:33) Start runs the game through Steam; the window opens in Multiplayer mode.
+static void test_start_options() {
+    const auto has = [](const std::string& hay, const std::string& needle) { return hay.find(needle) != std::string::npos; };
+    CHECK(kRe7SteamAppId == 418370 && steam_run_url(kRe7SteamAppId) == "steam://rungameid/418370" && steam_run_url(480) == "steam://rungameid/480");
+    // launch_game=...: ON unless it says no
+    CHECK(launch_wanted("") && launch_wanted("1") && launch_wanted("yes") && launch_wanted("garbage") && launch_wanted(" On\r"));
+    CHECK(!launch_wanted("0") && !launch_wanted("false") && !launch_wanted(" No ") && !launch_wanted("OFF") && !launch_wanted("False\r\n"));
+    // what Start does about the game
+    CHECK(decide_launch(true, false) == LaunchStep::Launch);
+    CHECK(decide_launch(true, true) == LaunchStep::AlreadyRunning);   // never a second copy
+    CHECK(decide_launch(false, false) == LaunchStep::TurnedOff && decide_launch(false, true) == LaunchStep::TurnedOff);
+    CHECK(has(launch_log_line(LaunchStep::Launch), "Steam") && has(launch_log_line(LaunchStep::AlreadyRunning), "already running") &&
+          has(launch_log_line(LaunchStep::TurnedOff), "launch_game=0"));
+    CHECK(launch_log_line(LaunchStep::Launch) != launch_log_line(LaunchStep::AlreadyRunning) && launch_log_line(LaunchStep::TurnedOff) != launch_log_line(LaunchStep::Launch));
+    CHECK(has(launch_failed_line(), "from Steam yourself") && has(launch_failed_line(), "already running"));
+    // play_mode=...: Multiplayer unless it says friend
+    CHECK(play_mode_is_network("") && play_mode_is_network("network") && play_mode_is_network(" Network\r") && play_mode_is_network("loop") && play_mode_is_network("garbage"));
+    CHECK(!play_mode_is_network("friend") && !play_mode_is_network("FRIEND") && !play_mode_is_network(" loopback ") && !play_mode_is_network("ethan"));
+    CHECK(std::string(play_mode_ini_value(true)) == "network" && std::string(play_mode_ini_value(false)) == "friend");
+    CHECK(play_mode_is_network(play_mode_ini_value(true)) && !play_mode_is_network(play_mode_ini_value(false)));  // what is written is what is read back
+    bool plain = true;
+    for (const char c : launch_log_line(LaunchStep::Launch) + launch_log_line(LaunchStep::AlreadyRunning) + launch_log_line(LaunchStep::TurnedOff) + launch_failed_line())
+        plain = plain && (c >= 32 && c < 127);
+    CHECK(plain);
+}
+
+// ---- (12.31, 29 Nov) the Resident Evil 8 tab (src/re8_coop.hpp): which package this system gets, the checked download, unpacking, the Linux install script.
+// croissant's RE8-coop releases: v0.2 had one Windows zip; v0.3 has village-coop-v0.3.zip and village-coop-v0.3-linux.tar.gz.
+
+static void test_re8_coop(const fs::path& tmp) {
+    const auto has = [](const std::string& hay, const std::string& needle) { return hay.find(needle) != std::string::npos; };
+
+    // which system (re7mp.ini, re8_os=; the program itself asks Wine)
+    HostOs os = HostOs::Windows;
+    CHECK(parse_host_os("Linux", os) && os == HostOs::Linux);
+    CHECK(parse_host_os("  SteamOS ", os) && os == HostOs::Linux);
+    CHECK(parse_host_os("steam deck", os) && os == HostOs::Linux);
+    CHECK(parse_host_os("WINDOWS", os) && os == HostOs::Windows);
+    CHECK(!parse_host_os("", os) && !parse_host_os("auto", os) && !parse_host_os("macos", os) && os == HostOs::Windows);  // not understood: the program looks itself
+    CHECK(std::string(host_os_label(HostOs::Windows)) == "Windows" && std::string(host_os_label(HostOs::Linux)) == "Linux / SteamOS");
+
+    // which file: the Windows zip for Windows, the Linux tarball for Linux / SteamOS, never the other one
+    ReleaseInfo v03;
+    v03.tag = "v0.3";
+    v03.assets = {{"village-coop-v0.3-linux.tar.gz", "u-tar", 1400000}, {"village-coop-v0.3.zip", "u-zip", 71000}};
+    Re8Pick p = choose_re8_asset(v03, HostOs::Windows);
+    CHECK(p.ok && p.asset.url == "u-zip" && p.why.empty());
+    p = choose_re8_asset(v03, HostOs::Linux);
+    CHECK(p.ok && p.asset.url == "u-tar");
+    std::swap(v03.assets[0], v03.assets[1]);  // the order GitHub lists them in does not matter
+    CHECK(choose_re8_asset(v03, HostOs::Windows).asset.url == "u-zip" && choose_re8_asset(v03, HostOs::Linux).asset.url == "u-tar");
+    ReleaseInfo v02;  // v0.2: one Windows zip, nothing for Linux
+    v02.tag = "v0.2";
+    v02.assets = {{"village-coop-v0.2.zip", "u2", 60000}};
+    CHECK(choose_re8_asset(v02, HostOs::Windows).ok);
+    p = choose_re8_asset(v02, HostOs::Linux);
+    CHECK(!p.ok && has(p.why, "Release v0.2 has no Linux / SteamOS package") && has(p.why, "village-coop-v0.2.zip") && p.asset.url.empty());
+    ReleaseInfo only_linux;
+    only_linux.assets = {{"village-coop-v1-linux.tar.gz", "ul", 1}};
+    p = choose_re8_asset(only_linux, HostOs::Windows);
+    CHECK(!p.ok && has(p.why, "no Windows package") && has(p.why, "village-coop-v1-linux.tar.gz"));  // the Linux file is not offered to Windows
+    ReleaseInfo deck;  // a zip made for the Deck is not the Windows one; and only a tarball is unpacked on Linux
+    deck.assets = {{"village-coop-steamos.zip", "ud", 1}, {"village-coop-steam-deck.zip", "ud2", 1}};
+    CHECK(!choose_re8_asset(deck, HostOs::Windows).ok && !choose_re8_asset(deck, HostOs::Linux).ok);
+    ReleaseInfo many;  // other zips and source code are skipped; the mod's own zip wins
+    many.assets = {{"notes.zip", "u1", 1}, {"RE8-coop-source.zip", "u2", 1}, {"Village-Coop-v1.ZIP", "u3", 1}, {"coop-src.zip", "u4", 1}};
+    CHECK(choose_re8_asset(many, HostOs::Windows).asset.url == "u3");
+    many.assets = {{"notes.zip", "u1", 1}};  // only a zip that names nothing: still the Windows package
+    CHECK(choose_re8_asset(many, HostOs::Windows).asset.url == "u1");
+    ReleaseInfo tgz;
+    tgz.assets = {{"Village-Coop-Linux.TGZ", "ut", 1}, {"notes.txt", "un", 1}};
+    CHECK(choose_re8_asset(tgz, HostOs::Linux).asset.url == "ut");
+    CHECK(has(choose_re8_asset(ReleaseInfo{}, HostOs::Windows).why, "no files"));
+    ReleaseInfo big;  // a long list is cut short in the message
+    for (int i = 0; i < 9; ++i) big.assets.push_back({"f" + std::to_string(i) + ".txt", "u", 1});
+    CHECK(has(choose_re8_asset(big, HostOs::Windows).why, "f5.txt, ...") && !has(choose_re8_asset(big, HostOs::Windows).why, "f6.txt"));
+
+    // the newest release, from a fake GitHub (releases/latest first, the list when there is no "latest")
+    const std::string base = "https://github.com/xXCroissantXx/RE8-coop/releases/download/v0.3/";
+    const std::string rel_json = R"({"tag_name":"v0.3","name":"v0.3","draft":false,"prerelease":false,"html_url":"https://github.com/xXCroissantXx/RE8-coop/releases/tag/v0.3","body":"Linux / SteamOS","assets":[
+      {"name":"village-coop-v0.3.zip","size":)" + std::to_string(30) + R"(,"browser_download_url":")" + base + R"(village-coop-v0.3.zip"},
+      {"name":"village-coop-v0.3-linux.tar.gz","size":4,"browser_download_url":")" + base + R"(village-coop-v0.3-linux.tar.gz"}]})";
+    {
+        FakeHttp http;
+        ReleaseInfo rel;
+        std::string err;
+        CHECK(!fetch_re8_release(http, rel, err) && has(err, "Could not read the newest Resident Evil 8 co-op release") && http.asked.size() == 2);  // both asked, both missing
+        http.pages[kRe8ReleaseApi] = bytes_of(rel_json);
+        http.asked.clear();
+        CHECK(fetch_re8_release(http, rel, err) && rel.tag == "v0.3" && rel.assets.size() == 2 && rel.assets[0].name == "village-coop-v0.3.zip" && http.asked.size() == 1);
+        http.pages.clear();
+        http.pages[kRe8ReleaseListApi] = bytes_of("[" + rel_json + "]");  // no "latest" (every release a pre-release): the newest of the list
+        CHECK(fetch_re8_release(http, rel, err) && rel.tag == "v0.3");
+        http.pages.clear();
+        http.pages[kRe8ReleaseApi] = bytes_of(R"({"message":"API rate limit exceeded"})");
+        CHECK(!fetch_re8_release(http, rel, err) && has(err, "API rate limit exceeded"));  // GitHub's own words reach the player
+        http.pages[kRe8ReleaseApi] = bytes_of("<html>captive portal</html>");
+        http.pages[kRe8ReleaseListApi] = bytes_of("[]");
+        CHECK(!fetch_re8_release(http, rel, err));
+    }
+
+    // only RE8-coop's own release files are downloaded
+    CHECK(re8_url_ok(base + "village-coop-v0.3.zip") && re8_url_ok("https://github.com/xxcroissantxx/re8-coop/releases/download/v1/a.zip"));
+    CHECK(!re8_url_ok("https://github.com/kingkiller1195/re7mp/releases/download/v1/re7mp.exe") && !re8_url_ok("https://evil.example/xXCroissantXx/RE8-coop/releases/download/v0.3/a.zip") &&
+          !re8_url_ok("http://github.com/xXCroissantXx/RE8-coop/releases/download/v0.3/a.zip") && !re8_url_ok("https://github.com/xXCroissantXx/RE8-coop/releases/tag/v0.3") &&
+          !re8_url_ok("https://github.com/xXCroissantXx/RE8-coop2/releases/download/v0.3/a.zip") && !re8_url_ok(""));
+
+    // the download: size and kind are checked, a web page is not taken for a package, and a foreign link is never asked for
+    {
+        FakeHttp http;
+        const auto zip = make_stored_zip({{"village-coop-v0.3/Install.cmd", "@echo off\r\n"}});
+        const std::vector<uint8_t> gz = {0x1f, 0x8b, 8, 0, 1, 2, 3, 4};
+        std::vector<uint8_t> got;
+        std::string err;
+        http.pages[base + "a.zip"] = zip;
+        http.pages[base + "a.tar.gz"] = gz;
+        CHECK(download_re8_asset(http, {"a.zip", base + "a.zip", zip.size()}, HostOs::Windows, got, err, nullptr) && got == zip);
+        CHECK(download_re8_asset(http, {"a.tar.gz", base + "a.tar.gz", gz.size()}, HostOs::Linux, got, err, nullptr) && got == gz);
+        CHECK(download_re8_asset(http, {"a.zip", base + "a.zip", 0}, HostOs::Windows, got, err, nullptr));  // no size given: not checked
+        CHECK(!download_re8_asset(http, {"a.zip", base + "a.zip", zip.size() + 1}, HostOs::Windows, got, err, nullptr) && has(err, "cut off") && got.empty());
+        CHECK(!download_re8_asset(http, {"a.zip", base + "a.zip", zip.size()}, HostOs::Linux, got, err, nullptr) && has(err, ".tar.gz"));  // a zip is not a Linux package
+        CHECK(!download_re8_asset(http, {"a.tar.gz", base + "a.tar.gz", gz.size()}, HostOs::Windows, got, err, nullptr) && has(err, ".zip"));
+        http.pages[base + "page.zip"] = bytes_of("<html>sign in to the hotel wifi</html>");
+        CHECK(!download_re8_asset(http, {"page.zip", base + "page.zip", 0}, HostOs::Windows, got, err, nullptr) && has(err, "web page"));
+        const size_t asked = http.asked.size();
+        CHECK(!download_re8_asset(http, {"a.zip", "https://evil.example/a.zip", 1}, HostOs::Windows, got, err, nullptr) && has(err, "not one of RE8-coop") && http.asked.size() == asked);
+        CHECK(!download_re8_asset(http, {"missing.zip", base + "missing.zip", 1}, HostOs::Windows, got, err, nullptr) && has(err, "404"));
+    }
+
+    // unpacking: the package's own folder, and nothing outside the target
+    {
+        const fs::path dest = tmp / "re8_unpack";
+        fs::remove_all(dest);
+        const auto zip = make_stored_zip({{"village-coop-v0.3/Install.cmd", "@echo off\r\n"}, {"village-coop-v0.3/reframework/autorun/coop8_menu.lua", "-- menu\n"},
+                                          {"village-coop-v0.3/", ""}, {"Install.cmd", "top"}});
+        std::vector<std::string> names;
+        std::string err;
+        CHECK(extract_zip_to(zip, dest, names, err) && names.size() == 3 && read_bytes(dest / "village-coop-v0.3" / "reframework" / "autorun" / "coop8_menu.lua") == bytes_of("-- menu\n"));
+        CHECK(find_in_names(names, "install.cmd") == "Install.cmd" && find_in_names(names, "Uninstall.cmd").empty());  // the shortest, any case
+        names.erase(std::remove(names.begin(), names.end(), "Install.cmd"), names.end());
+        CHECK(find_in_names(names, "Install.cmd") == "village-coop-v0.3/Install.cmd");
+        const auto evil = make_stored_zip({{"village-coop-v0.3/Install.cmd", "ok"}, {"../outside.txt", "no"}});
+        const fs::path dest2 = tmp / "re8_unpack_evil" / "inner";
+        fs::remove_all(tmp / "re8_unpack_evil");
+        CHECK(!extract_zip_to(evil, dest2, names, err) && has(err, "not allowed") && names.empty() && !fs::exists(dest2) && !fs::exists(tmp / "re8_unpack_evil" / "outside.txt"));
+        CHECK(!extract_zip_to(bytes_of("not a zip at all"), dest2, names, err));
+        CHECK(safe_folder_name("v0.3") == "v0.3" && safe_folder_name("a b/c") == "a_b_c" && safe_folder_name("..") == "release" && safe_folder_name("") == "release" &&
+              safe_folder_name("../x") == "_x" && safe_folder_name("v0.3-rc_1") == "v0.3-rc_1");
+    }
+
+    // SteamID64: what the installers ask for; a good one goes to the installer, anything else leaves the question to it (Windows)
+    CHECK(is_steam_id64("76561198000000001") && !is_steam_id64("") && !is_steam_id64("7656119800000000") && !is_steam_id64("765611980000000011") && !is_steam_id64("86561198000000001") &&
+          !is_steam_id64("7656119800000000x") && !is_steam_id64(" 76561198000000001") && !is_steam_id64("76561198000000001; rm -rf /"));
+    CHECK(windows_installer_args("76561198000000001") == "-FriendId 76561198000000001" && windows_installer_args("x").empty() && windows_installer_args("").empty());
+
+    // the Linux side: quoting, the Wine path, the script and its log
+    CHECK(sh_quote("abc") == "'abc'" && sh_quote("it's") == "'it'\\''s'" && sh_quote("a b") == "'a b'" && sh_quote("") == "''");
+    CHECK(unix_to_wine_path("/home/deck/MoldedTogether") == "Z:\\home\\deck\\MoldedTogether" && unix_to_wine_path("/") == "Z:\\" && unix_to_wine_path("relative") == "relative" && unix_to_wine_path("").empty());
+    const std::string script = linux_install_script("/home/deck/it's here", "village-coop-v0.3-linux.tar.gz", "76561198000000001", "install.log");
+    CHECK(script.compare(0, 10, "#!/bin/sh\n") == 0 && has(script, "cd '/home/deck/it'\\''s here' || exit 1") && has(script, "tar xzf 'village-coop-v0.3-linux.tar.gz'") &&
+          has(script, "bash install-linux.sh --yes --friend-id 76561198000000001") && has(script, "log=\"$PWD/\"'install.log'") && has(script, "run > \"$log\" 2>&1 < /dev/null") && has(script, kRe8DoneMarker) &&
+          script.find('\r') == std::string::npos);
+    CHECK(!has(linux_install_script("/d", "a.tar.gz", "1; rm -rf /", "l"), "--friend-id") && !has(linux_install_script("/d", "a.tar.gz", "1; rm -rf /", "l"), "rm -rf"));  // only a real SteamID64 reaches the shell
+    int status = -1;
+    CHECK(parse_linux_done(std::string("lines\n") + kRe8DoneMarker + "0\n", status) && status == 0);
+    CHECK(parse_linux_done(std::string(kRe8DoneMarker) + "3", status) && status == 3);
+    CHECK(!parse_linux_done("lines\nbut not done\n", status) && !parse_linux_done(std::string(kRe8DoneMarker) + "x", status));
+    size_t shown = 0;
+    const std::string log1 = "one\ntwo\npart";  // the last line is not finished: it waits
+    CHECK(log_news(log1, shown) == "one\ntwo\n" && shown == 8 && log_news(log1, shown).empty());
+    const std::string log2 = log1 + "ial\n" + kRe8DoneMarker + "0\n";
+    CHECK(log_news(log2, shown) == "partial\n" && shown == log2.size());  // the marker line is not shown; the program says the result itself
+    shown = 999;  // a log that was started over: read it again
+    CHECK(log_news("a\n", shown) == "a\n");
+    CHECK(describe_asset({"village-coop-v0.3.zip", "u", 71000}) == "village-coop-v0.3.zip (70 KB)" && describe_asset({"a.tar.gz", "u", 1500000}) == "a.tar.gz (1.4 MB)" && describe_asset({"a", "u", 0}) == "a");
+
+#ifndef _WIN32
+    // The script for real, with this machine's sh and tar: it unpacks a package in a folder with a space and a quote in its name, runs the package's install-linux.sh
+    // with the right arguments, and ends with the done-marker (the exit status of the package's script).
+    if (std::system("tar --version > /dev/null 2>&1") == 0) {
+        const fs::path root = tmp / "re8_sh" / "it's a dir";
+        fs::remove_all(tmp / "re8_sh");
+        fs::create_directories(root / "village-coop-v9.9");
+        {
+            std::ofstream f(root / "village-coop-v9.9" / "install-linux.sh", std::ios::binary);
+            f << "echo \"installing with: $*\"\nif [ \"$1\" = \"--yes\" ] && [ \"$2\" = \"--friend-id\" ] && [ \"$3\" = \"76561198000000001\" ]; then exit 0; fi\nexit 7\n";
+        }
+        const std::string tar_cmd = "cd '" + (tmp / "re8_sh" / "it'\\''s a dir").string() + "' && tar czf village-coop-v9.9-linux.tar.gz village-coop-v9.9 && rm -r village-coop-v9.9";
+        CHECK(std::system(tar_cmd.c_str()) == 0 && fs::exists(root / "village-coop-v9.9-linux.tar.gz"));
+        for (const bool good_id : {true, false}) {
+            fs::remove(root / "install.log");
+            const std::string id = good_id ? "76561198000000001" : "76561198000000002";  // a different id makes the package's script exit 7: the status comes through
+            {
+                std::ofstream f(root / "run-installer.sh", std::ios::binary);
+                f << linux_install_script(root.string(), "village-coop-v9.9-linux.tar.gz", id, "install.log");
+            }
+            const int rc = std::system(("sh '" + (tmp / "re8_sh" / "it'\\''s a dir").string() + "/run-installer.sh'").c_str());
+            const std::string text = text_of_file(root / "install.log");
+            int st = -1;
+            CHECK(parse_linux_done(text, st) && st == (good_id ? 0 : 7) && (rc != 0) == !good_id);
+            CHECK(has(text, "installing with: --yes --friend-id " + id) && has(log_news(text, shown = 0), "installing with"));
+        }
+        {  // a package that is not what it should be (no install-linux.sh) ends with a clear line and a failing status, not a hang
+            fs::remove(root / "install.log");
+            fs::create_directories(root / "other");
+            {
+                std::ofstream f(root / "other" / "readme.txt");
+                f << "x";
+            }
+            CHECK(std::system(("cd '" + (tmp / "re8_sh" / "it'\\''s a dir").string() + "' && tar czf wrong.tar.gz other").c_str()) == 0);
+            std::ofstream f(root / "run-installer.sh", std::ios::binary);
+            f << linux_install_script(root.string(), "wrong.tar.gz", "76561198000000001", "install.log");
+            f.close();
+            CHECK(std::system(("sh '" + (tmp / "re8_sh" / "it'\\''s a dir").string() + "/run-installer.sh'").c_str()) != 0);
+            int st = -1;
+            const std::string text = text_of_file(root / "install.log");
+            CHECK(has(text, "the package has no install-linux.sh") && parse_linux_done(text, st) && st == 1);
+        }
+    }
+#endif
+}
+
+// ---- (12.31, 30 Nov) the Resident Evil 8 tab's folder box, its "Installed:" row and its "Updates:" row (src/re8_coop.hpp, "the game folder, and what the installer left in it").
+static void test_re8_folder_and_updates(const fs::path& tmp) {
+    const auto has = [](const std::string& hay, const std::string& needle) { return hay.find(needle) != std::string::npos; };
+    const fs::path root = tmp / "re8_folder";
+    fs::remove_all(root);
+
+    // ---- finding the game in Steam's libraries: the manifest names the folder, the usual folder name is the fallback, and only a folder with re8.exe counts
+    const fs::path steam = root / "Steam", lib2 = root / "Library Two";
+    write_text(steam / "steamapps" / "libraryfolders.vdf", "\"libraryfolders\"\n{\n  \"0\" { \"path\" \"" + steam.generic_string() + "\" }\n  \"1\" { \"path\" \"" + lib2.generic_string() + "\" }\n}\n");
+    CHECK(!find_re8_in_libraries(steam_library_roots(steam, false)).has_value());  // nothing installed yet
+    write_text(steam / "steamapps" / "common" / "Resident Evil Village BIOHAZARD VILLAGE" / "readme.txt", "no exe here");
+    CHECK(!find_re8_in_libraries(steam_library_roots(steam, false)).has_value());  // a folder with the right name but no re8.exe is not the game
+    write_text(lib2 / "steamapps" / "appmanifest_1196590.acf", "\"AppState\"\n{\n  \"appid\" \"1196590\"\n  \"installdir\" \"Odd Name\"\n}\n");
+    write_text(lib2 / "steamapps" / "common" / "Odd Name" / "re8.exe", "MZ");
+    const auto found = find_re8_in_libraries(steam_library_roots(steam, false));
+    CHECK(found.has_value() && *found == lib2 / "steamapps" / "common" / "Odd Name" && looks_like_re8(*found));
+    write_text(steam / "steamapps" / "common" / "Resident Evil Village BIOHAZARD VILLAGE" / "re8.exe", "MZ");  // now the first library has it too, with no manifest
+    const auto first = find_re8_in_libraries(steam_library_roots(steam, false));
+    CHECK(first.has_value() && *first == steam / "steamapps" / "common" / "Resident Evil Village BIOHAZARD VILLAGE");  // the Steam folder itself is looked at first
+    CHECK(steam_library_roots(steam, false).size() == 2 && steam_library_roots(steam, false)[0] == steam && steam_library_roots(steam, false)[1] == lib2);  // (12.32) the Steam folder listed in its own file is not a second library
+    CHECK(steam_library_roots(root / "nothing here", false).size() == 1);  // no libraryfolders.vdf: only the folder itself
+    // Under Wine the vdf's Unix paths are turned into Z:\ paths
+    write_text(root / "Steam2" / "steamapps" / "libraryfolders.vdf", "\"libraryfolders\"\n{\n  \"1\" { \"path\" \"/run/media/deck/sd card\" }\n}\n");
+    const auto wl = steam_library_roots(root / "Steam2", true);
+    CHECK(wl.size() == 2 && wl[1].u8string() == "Z:\\run\\media\\deck\\sd card");
+    CHECK(steam_library_roots(root / "Steam2", false)[1].generic_string() == "/run/media/deck/sd card");
+    CHECK(!looks_like_re8(root / "nowhere") && !looks_like_re8(steam));
+
+    // ---- a Wine path back to the Unix path the Linux installer needs
+    std::string u;
+    CHECK(wine_to_unix_path("Z:\\home\\deck\\.local\\share\\Steam\\steamapps\\common\\RE", u) && u == "/home/deck/.local/share/Steam/steamapps/common/RE");
+    CHECK(wine_to_unix_path("z:/home/deck/a b", u) && u == "/home/deck/a b" && wine_to_unix_path("Z:\\home\\deck\\x\\", u) && u == "/home/deck/x");
+    CHECK(wine_to_unix_path("Z:\\\\home\\\\deck", u) && u == "/home/deck");
+    CHECK(!wine_to_unix_path("C:\\Games\\RE8", u) && u.empty() && !wine_to_unix_path("Z:\\", u) && !wine_to_unix_path("Z:", u) && !wine_to_unix_path("relative\\path", u) && !wine_to_unix_path("", u));
+    const std::string round = "/home/deck/it's a dir/Steam";
+    CHECK(wine_to_unix_path(unix_to_wine_path(round), u) && u == round);
+
+    // ---- the version the installed mod says it is
+    CHECK(re8_version_in_script("-- menu\nlocal VERSION = \"0.3\"\nlocal x = 1\n") == "0.3");
+    CHECK(re8_version_in_script("local VERSION='0.4.1'") == "0.4.1" && re8_version_in_script("local   VERSION   =   \"v1.0\"") == "v1.0");
+    CHECK(re8_version_in_script("").empty() && re8_version_in_script("local MY_VERSION = \"9.9\"\n").empty() && re8_version_in_script("local VERSION = nil").empty() &&
+          re8_version_in_script("local VERSION = \"unknown\"").empty() && re8_version_in_script("VERSION = \"this is a very long text that is not a version number\"").empty());
+    CHECK(re8_version_in_script("local MY_VERSION = \"9.9\"\nlocal VERSION = \"0.3\"\n") == "0.3");  // a longer name before it is skipped, the real line is found
+
+    // ---- looking inside a game folder
+    const fs::path game = root / "game";
+    CHECK(!inspect_re8_install(game).folder_ok && !inspect_re8_install(game).installed() && !inspect_re8_install(game).partly());  // no folder at all
+    write_text(game / "re8.exe", "MZ");
+    Re8Install in = inspect_re8_install(game);
+    CHECK(in.folder_ok && !in.installed() && !in.partly() && in.scripts == 0 && in.version.empty() && in.missing().size() == 3);  // the game alone
+    write_text(game / "dinput8.dll", "x");
+    in = inspect_re8_install(game);
+    CHECK(in.refw && !in.installed() && in.partly() && in.missing().size() == 2 && in.missing()[0] == "coop8_menu.lua" && in.missing()[1] == "CoopNet.cs");  // REFramework alone: a partial install
+    for (const char* name : {"ghost", "story", "enemies", "world", "menu"}) write_text(game / "reframework" / "autorun" / (std::string("coop8_") + name + ".lua"), "-- script\n");
+    write_text(game / "reframework" / "autorun" / "coop8_menu.lua", "local VERSION = \"0.3\"\n");
+    write_text(game / "reframework" / "autorun" / "someone_elses_mod.lua", "-- not ours\n");
+    in = inspect_re8_install(game);
+    CHECK(in.menu && !in.plugin && in.scripts == 5 && in.version == "0.3" && !in.installed() && in.partly() && in.missing().size() == 1 && in.missing()[0] == "CoopNet.cs");  // another mod's script is not counted
+    write_text(game / "reframework" / "plugins" / "source" / "CoopNet.cs", "// plugin\n");
+    in = inspect_re8_install(game);
+    CHECK(in.installed() && !in.partly() && in.missing().empty() && in.version == "0.3" && in.scripts == 5 && in.dev_files.empty());
+    write_text(game / "reframework" / "autorun" / "coop8_saveguard.lua", "-- blocks saving\n");
+    write_text(game / "reframework" / "data" / "coop8_run.lua", "-- dev\n");
+    in = inspect_re8_install(game);
+    CHECK(in.installed() && in.scripts == 5 && in.dev_files.size() == 2 && in.dev_files[0] == "coop8_run.lua" && in.dev_files[1] == "coop8_saveguard.lua");  // development files are named, not counted
+
+    // ---- the rows
+    CHECK(has(describe_re8_install("", Re8Install{}, ""), "No folder picked yet"));
+    CHECK(has(describe_re8_install("C:\\x", inspect_re8_install(root / "empty folder"), ""), "re8.exe is not in that folder"));
+    const std::string ok_line = describe_re8_install(game.string(), in, "v0.3");
+    CHECK(has(ok_line, "Installed in this folder: co-op v0.3, 5 scripts, the network plugin and REFramework.") && has(ok_line, "coop8_run.lua") && has(ok_line, "block saving"));
+    fs::remove(game / "reframework" / "autorun" / "coop8_saveguard.lua");
+    fs::remove(game / "reframework" / "data" / "coop8_run.lua");
+    CHECK(!has(describe_re8_install(game.string(), inspect_re8_install(game), ""), "development file"));
+    fs::remove(game / "reframework" / "plugins" / "source" / "CoopNet.cs");
+    CHECK(has(describe_re8_install(game.string(), inspect_re8_install(game), ""), "Only partly installed: CoopNet.cs is missing. Install / update co-op puts the files back."));
+    fs::remove(game / "dinput8.dll");
+    CHECK(has(describe_re8_install(game.string(), inspect_re8_install(game), ""), "dinput8.dll, CoopNet.cs are missing"));
+    const fs::path bare = root / "bare game";
+    write_text(bare / "re8.exe", "MZ");
+    CHECK(has(describe_re8_install(bare.string(), inspect_re8_install(bare), ""), "Not installed in this folder yet. Install / update co-op downloads it") &&
+          has(describe_re8_install(bare.string(), inspect_re8_install(bare), "v0.2"), "installed v0.2 before") );
+    write_text(bare / "reframework" / "autorun" / "coop8_menu.lua", "-- no version line\n");
+    write_text(bare / "dinput8.dll", "x");
+    write_text(bare / "reframework" / "plugins" / "source" / "CoopNet.cs", "//");
+    CHECK(has(describe_re8_install(bare.string(), inspect_re8_install(bare), ""), "co-op (version could not be read)"));
+
+    // ---- the update row: the folder's own version against the newest release's tag
+    CHECK(compare_re8_versions("0.3", "v0.3") == Re8Compare::UpToDate && compare_re8_versions("v0.3", "0.3") == Re8Compare::UpToDate);
+    CHECK(compare_re8_versions("0.3", "v0.4") == Re8Compare::UpdateAvailable && compare_re8_versions("0.9", "v0.10") == Re8Compare::UpdateAvailable);  // numbers, not text
+    CHECK(compare_re8_versions("0.4", "v0.3") == Re8Compare::Ahead && compare_re8_versions("", "v0.3") == Re8Compare::Unknown && compare_re8_versions("0.3", "latest") == Re8Compare::Unknown);
+    CHECK(has(describe_re8_update("0.3", "v0.3", "", false), "Up to date: v0.3 is the newest release."));
+    CHECK(has(describe_re8_update("0.3", "v0.4", "", false), "A newer release is out: v0.4 (you have v0.3). Install / update co-op gets it."));
+    CHECK(has(describe_re8_update("0.5", "v0.4", "", false), "You have v0.5; the newest release on GitHub is v0.4."));
+    CHECK(has(describe_re8_update("", "v0.4", "", false), "The newest release is v0.4. Nothing to compare with yet"));
+    CHECK(has(describe_re8_update("beta", "v0.4", "", false), "could not be compared"));
+    CHECK(describe_re8_update("0.3", "", "", false) == "Not checked yet." && has(describe_re8_update("0.3", "v0.4", "", true), "Checking GitHub"));
+    CHECK(has(describe_re8_update("0.3", "v0.4", "GitHub did not answer", false), "Could not check: GitHub did not answer") && !has(describe_re8_update("0.3", "v0.4", "x", false), "newer"));
+
+    // ---- the words on the page
+    CHECK(ui_theme::re8_folder_label() == "RE8 folder:" && ui_theme::re8_installed_label() == "Installed:" && ui_theme::re8_updates_label() == "Updates:" &&
+          ui_theme::re8_check_button() == "Check now" && ui_theme::re8_auto_label() == "Check for updates when this opens");
+
+    // ---- the folder reaches both installers (only when it is safe to say)
+    CHECK(windows_installer_args("76561198000000001", "C:\\Games\\RE Village") == "-FriendId 76561198000000001 -GameDir \"C:\\Games\\RE Village\"");
+    CHECK(windows_installer_args("", "C:\\Games\\RE Village\\") == "-GameDir \"C:\\Games\\RE Village\"");  // a closing \ is cut: it would eat the quote
+    CHECK(windows_installer_args("", "").empty() && windows_installer_args("x", "").empty() && windows_installer_args("76561198000000001").find("GameDir") == std::string::npos);
+    CHECK(cmd_safe_game_dir("C:\\a&b").empty() && cmd_safe_game_dir("C:\\100%").empty() && cmd_safe_game_dir("C:\\a\"b").empty() && cmd_safe_game_dir("C:\\a^b").empty() &&
+          cmd_safe_game_dir("C:\\a|b").empty() && cmd_safe_game_dir("C:\\a!b").empty() && cmd_safe_game_dir("C:\\a>b").empty() && cmd_safe_game_dir("  ").empty());
+    CHECK(windows_installer_args("76561198000000001", "C:\\a&calc").find("GameDir") == std::string::npos && windows_installer_args("76561198000000001", "C:\\a&calc").find("calc") == std::string::npos);
+    CHECK(cmd_safe_game_dir("D:\\Steam Library (x86)\\common\\RE") == "D:\\Steam Library (x86)\\common\\RE");
+    const std::string sh = linux_install_script("/d", "a.tar.gz", "76561198000000001", "l", "/home/deck/it's here/RE");
+    CHECK(has(sh, "bash install-linux.sh --yes --friend-id 76561198000000001 --game-dir '/home/deck/it'\\''s here/RE'"));
+    // (12.32) with no folder handed over the script looks for the game itself (re8_find_game) and passes what it found; a folder that was handed over is passed as it is, with no search
+    CHECK(!has(linux_install_script("/d", "a.tar.gz", "76561198000000001", "l"), "--game-dir '") && !has(linux_install_script("/d", "a.tar.gz", "76561198000000001", "l", "relative/path"), "--game-dir '") &&
+          !has(linux_install_script("/d", "a.tar.gz", "76561198000000001", "l", ""), "--game-dir '"));
+    CHECK(has(linux_install_script("/d", "a.tar.gz", "76561198000000001", "l"), "gd=$(re8_find_game)") && has(linux_install_script("/d", "a.tar.gz", "76561198000000001", "l", "relative/path"), "re8_find_game() {") &&
+          has(linux_install_script("/d", "a.tar.gz", "76561198000000001", "l"), "--game-dir \"$gd\""));
+    CHECK(!has(sh, "re8_find_game") && has(sh, "--game-dir '/home/deck/it'\\''s here/RE'"));
+}
+
+// ---- (12.51, 4 Dec, alpha 11) the Linux home folder from inside Wine / Proton (src/re8_coop.hpp) -------------------------------------------------------------
+// The owner's 4 Dec notes: the RE8 installer said "HOME is not set inside this program". Wine never hands HOME to a Windows program, so every route here is one that does not need it.
+// ---- (12.53, 4 Dec) Linux Steam's signed-in account (registry.vdf) and the Steam overlay's noise in the installer log ------------------------------------------------
+static void test_linux_steam_account_and_noise(const fs::path&) {
+    const std::string reg =
+        "\"Registry\"\n{\n\t\"HKCU\"\n\t{\n\t\t\"Software\"\n\t\t{\n\t\t\t\"Valve\"\n\t\t\t{\n\t\t\t\t\"Steam\"\n\t\t\t\t{\n"
+        "\t\t\t\t\t\"AutoLoginUser\"\t\t\"someone\"\n\t\t\t\t\t\"ActiveProcess\"\n\t\t\t\t\t{\n\t\t\t\t\t\t\"pid\"\t\t\"2840\"\n"
+        "\t\t\t\t\t\t\"SteamClientDll\"\t\t\"/home/deck/.local/share/Steam/linux32/steamclient.so\"\n\t\t\t\t\t\t\"ActiveUser\"\t\t\"39751\"\n"
+        "\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n";
+    CHECK(parse_registry_vdf_active_user(reg) == 39751u);
+    CHECK(steam64_from_account(parse_registry_vdf_active_user(reg)) == 76561197960265728ULL + 39751ULL);
+    std::string off = reg;
+    off.replace(off.find("\"39751\""), 7, "\"0\"");
+    CHECK(parse_registry_vdf_active_user(off) == 0u);  // Steam running, nobody signed in
+    CHECK(parse_registry_vdf_active_user("\"Registry\" { \"HKCU\" { } }") == 0u);  // no ActiveProcess at all
+    CHECK(parse_registry_vdf_active_user("\"ActiveProcess\" { \"pid\" \"1\" } \"ActiveUser\" \"55\"") == 0u);  // an ActiveUser outside the block is not it
+    CHECK(parse_registry_vdf_active_user("\"activeprocess\"{\"activeuser\" \"77\"}") == 77u);  // key case does not matter
+    CHECK(parse_registry_vdf_active_user("\"ActiveProcess\"{\"ActiveUser\" \"99999999999\"}") == 0u);  // not a 32-bit number
+    CHECK(linux_log_noise("ERROR: ld.so: object '/home/deck/.local/share/Steam/steamrt32/gameoverlayrenderer.so' from LD_PRELOAD cannot be preloaded (wrong ELF class: ELFCLASS32): ignored."));
+    CHECK(linux_log_noise("pid 20478 != 20477, skipping destruction (fork without exec?)"));
+    CHECK(!linux_log_noise("Updating village-coop v0.3 -> v0.5.8") && !linux_log_noise("ERROR: the game folder was not found") && !linux_log_noise(""));
+}
+
+static void test_linux_home(const fs::path&) {
+    const std::string nul(1, '\0');
+    const std::string deck_environ = "LANG=en_US.UTF-8" + nul + "HOME=/home/deck" + nul + "XDG_DATA_HOME=/home/deck/.local/share" + nul + "HOMEDRIVE=C:" + nul;
+    const std::string deck_status = "Name:\tre7mp.exe\nUmask:\t0022\nUid:\t1000\t1000\t1000\t1000\nGid:\t1000\t1000\t1000\t1000\n";
+    const std::string deck_passwd = "root:x:0:0:root:/root:/bin/bash\ndeck:x:1000:1000:Steam Deck User:/home/deck:/bin/bash\n";
+
+    // the Proton case from the notes: HOME empty, no WINEHOMEDIR, the Windows user is "steamuser"; the process's own environment has it
+    {
+        LinuxHomeHints h;
+        h.proc_environ = deck_environ;
+        h.user_name = "steamuser";
+        const LinuxHome r = find_linux_home(h);
+        CHECK(r.path == "/home/deck" && r.how.find("/proc/self/environ") != std::string::npos);
+    }
+    // HOME wins when something did set it (trailing slashes dropped); a relative or root value is not a home folder
+    {
+        LinuxHomeHints h;
+        h.home_env = "/home/anna//";
+        h.proc_environ = deck_environ;
+        CHECK(find_linux_home(h).path == "/home/anna");
+        h.home_env = "relative/dir";
+        CHECK(find_linux_home(h).path == "/home/deck");  // skipped, the next route answers
+        h.home_env = "/";
+        CHECK(find_linux_home(h).path == "/home/deck");
+    }
+    // WINEHOMEDIR (an NT path) when Wine offers it, both prefix spellings; a path that is not on the Linux drive is no answer
+    {
+        LinuxHomeHints h;
+        h.wine_home_dir = "\\??\\Z:\\home\\kira";
+        CHECK(find_linux_home(h).path == "/home/kira" && find_linux_home(h).how == "Wine's WINEHOMEDIR");
+        h.wine_home_dir = "\\\\?\\Z:\\home\\kira\\";
+        CHECK(find_linux_home(h).path == "/home/kira");
+        h.wine_home_dir = "\\??\\C:\\users\\steamuser";
+        h.proc_environ = deck_environ;
+        CHECK(find_linux_home(h).path == "/home/deck");  // C: is the prefix, not the home
+    }
+    // no HOME in the environment (it could not be read): the Linux user id from /proc/self/status picks the /etc/passwd line, even though Wine's user name is "steamuser"
+    {
+        LinuxHomeHints h;
+        h.proc_status = deck_status;
+        h.passwd = deck_passwd;
+        h.user_name = "steamuser";
+        const LinuxHome r = find_linux_home(h);
+        CHECK(r.path == "/home/deck" && r.how.find("user id 1000") != std::string::npos);
+        h.proc_status = "Name:\tx\n";  // no Uid line: the user name is the last name-based try
+        h.user_name = "deck";
+        CHECK(find_linux_home(h).path == "/home/deck" && find_linux_home(h).how.find("by user name") != std::string::npos);
+        h.user_name = "steamuser";
+        CHECK(find_linux_home(h).path.empty());  // nothing matches, and no /home folders were given
+        // the uid line must win over a user that merely shares the name
+        h.proc_status = deck_status;
+        h.passwd = "steamuser:x:1001:1001::/home/other:/bin/sh\r\n" + deck_passwd;
+        CHECK(find_linux_home(h).path == "/home/deck");
+        // a placeholder home is no home
+        h.passwd = "deck:x:1000:1000::/nonexistent:/usr/sbin/nologin\n";
+        CHECK(find_linux_home(h).path.empty());
+    }
+    // the folders under /home: the only one; the Deck's "deck" among several; hidden folders and lost+found do not count
+    {
+        LinuxHomeHints h;
+        h.home_subfolders = {"lost+found", ".cache", "mira"};
+        CHECK(find_linux_home(h).path == "/home/mira" && find_linux_home(h).how == "the only folder under /home");
+        h.home_subfolders = {"mira", "deck"};
+        CHECK(find_linux_home(h).path == "/home/deck");
+        h.home_subfolders = {"mira", "tom"};
+        const LinuxHome none = find_linux_home(h);
+        CHECK(none.path.empty() && none.tried.find("several user folders") != std::string::npos);
+    }
+    // nothing at all: empty answer, and the "tried" line names every route so a bug report shows what this computer gave
+    {
+        const LinuxHome none = find_linux_home(LinuxHomeHints{});
+        CHECK(none.path.empty() && none.how.empty());
+        CHECK(none.tried.find("HOME is not set") != std::string::npos && none.tried.find("WINEHOMEDIR is not set") != std::string::npos &&
+              none.tried.find("Linux environment could not be read") != std::string::npos && none.tried.find("/etc/passwd") != std::string::npos && none.tried.find("/home has no user folders") != std::string::npos);
+    }
+    // environ_value: whole names only (HOME is not HOMEDRIVE), empty values, NUL or newline separated, the last entry without a separator
+    {
+        CHECK(environ_value(deck_environ, "HOME") == "/home/deck" && environ_value(deck_environ, "HOMEDRIVE") == "C:" && environ_value(deck_environ, "XDG_DATA_HOME") == "/home/deck/.local/share");
+        CHECK(environ_value("A=1\nHOME=/h/x\nB=2", "HOME") == "/h/x" && environ_value("A=1" + nul + "HOME=/last", "HOME") == "/last");
+        CHECK(environ_value("HOMEDRIVE=C:" + nul, "HOME").empty() && environ_value("HOME=" + nul, "HOME").empty() && environ_value("", "HOME").empty() && environ_value("HOME=/a", "").empty());
+    }
+}
+
+// ---- (12.32, 2 Dec) the Linux game search, and the SteamID64 from Steam's own files (src/re8_coop.hpp) ---------------------------------------------------------
+static void test_re8_linux_and_steam_people(const fs::path& tmp) {
+    const auto has = [](const std::string& hay, const std::string& needle) { return hay.find(needle) != std::string::npos; };
+    const fs::path root = tmp / "re8_people";
+    fs::remove_all(root);
+
+    // the places Steam may be on Linux / SteamOS
+    {
+        const auto g = linux_steam_root_guesses("/home/deck/", "/data/share");
+        CHECK(!g.empty() && g[0] == "/data/share/Steam");
+        CHECK(std::find(g.begin(), g.end(), "/home/deck/.local/share/Steam") != g.end() && std::find(g.begin(), g.end(), "/home/deck/.steam/steam") != g.end() &&
+              std::find(g.begin(), g.end(), "/home/deck/.var/app/com.valvesoftware.Steam/.local/share/Steam") != g.end() &&
+              std::find(g.begin(), g.end(), "/home/deck/.var/app/com.valvesoftware.Steam/data/Steam") != g.end() && std::find(g.begin(), g.end(), "/home/deck/snap/steam/common/.local/share/Steam") != g.end());
+        CHECK(std::find(linux_steam_root_guesses("", "").begin(), linux_steam_root_guesses("", "").end(), "/home/deck/.local/share/Steam") != linux_steam_root_guesses("", "").end());  // no HOME: the Deck's own user
+        CHECK(linux_steam_root_guesses("relative", "also/relative").front() == "/home/deck/.local/share/Steam");
+    }
+
+    // drives mounted under /run/media, /media or /mnt: a Steam library one or two levels down (the SD card)
+    {
+        const fs::path mnt = root / "mnt";
+        fs::create_directories(mnt / "card one" / "steamapps");
+        fs::create_directories(mnt / "deck" / "card two" / "SteamLibrary" / "steamapps");
+        fs::create_directories(mnt / "stick" / "documents");
+        const auto libs = mounted_libraries({mnt, root / "does not exist"});
+        CHECK(libs.size() == 2 && std::find(libs.begin(), libs.end(), mnt / "card one") != libs.end() && std::find(libs.begin(), libs.end(), mnt / "deck" / "card two" / "SteamLibrary") != libs.end());
+        CHECK(mounted_libraries({mnt}, 1).size() <= 1);  // the cap
+    }
+
+    // what was looked at
+    {
+        fs::create_directories(root / "steam_here" / "steamapps");
+        fs::create_directories(root / "not_steam");
+        const auto lines = explain_re8_search({root / "missing", root / "not_steam", root / "steam_here"}, false);
+        CHECK(lines.size() == 3 && has(lines[0], "not there") && has(lines[1], "no steamapps folder") && has(lines[2], "a Steam folder") && has(lines[2], "re8.exe is in none"));
+    }
+
+    // Steam's two files, as text
+    const std::string login =
+        "\"users\"\n{\n\t\"76561198000000001\"\n\t{\n\t\t\"AccountName\"\t\t\"alpha\"\n\t\t\"PersonaName\"\t\t\"Alpha One\"\n\t\t\"MostRecent\"\t\t\"0\"\n\t}\n"
+        "\t\"76561198000000002\"\n\t{\n\t\t\"AccountName\"\t\t\"beta\"\n\t\t\"PersonaName\"\t\t\"\"\n\t\t\"MostRecent\"\t\t\"1\"\n\t}\n\t\"notanid\"\n\t{\n\t\t\"AccountName\"\t\t\"x\"\n\t}\n}\n";
+    size_t recent = 99;
+    const auto accounts = parse_loginusers(login, &recent);
+    CHECK(accounts.size() == 2 && accounts[0].id == 76561198000000001ULL && accounts[0].name == "Alpha One" && accounts[1].id == 76561198000000002ULL && accounts[1].name == "beta" && recent == 1);  // no profile name: the account name
+    CHECK(parse_loginusers("", nullptr).empty() && parse_loginusers("\"users\" { ", nullptr).empty() && parse_loginusers("garbage {{{ }}} \"a\"", nullptr).empty());
+    const std::string cfg =
+        "\"UserLocalConfigStore\"\n{\n\t\"Software\"\n\t{\n\t\t\"Valve\"\n\t\t{\n\t\t\t\"Steam\"\n\t\t\t{\n\t\t\t\t\"friends\"\n\t\t\t\t{\n\t\t\t\t\t\"999999\"\n\t\t\t\t\t{\n\t\t\t\t\t\t\"name\"\t\t\"wrong place\"\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n"
+        "\t\"friends\"\n\t{\n\t\t\"PersonaName\"\t\t\"Beta\"\n\t\t\"100000001\"\n\t\t{\n\t\t\t\"name\"\t\t\"Zed\"\n\t\t\t\"avatar\"\t\t\"abc\"\n\t\t}\n"
+        "\t\t\"76561198012345678\"\n\t\t{\n\t\t\t\"name\"\t\t\"alice\"\n\t\t}\n\t\t\"100000002\"\n\t\t{\n\t\t\t\"avatar\"\t\t\"no name\"\n\t\t}\n"
+        "\t\t\"39734274\"\n\t\t{\n\t\t\t\"name\"\t\t\"me myself\"\n\t\t}\n\t\t\"12345678901\"\n\t\t{\n\t\t\t\"name\"\t\t\"too long to be an account\"\n\t\t}\n\t}\n}\n";
+    const auto friends = parse_localconfig_friends(cfg);
+    CHECK(friends.size() == 3 && friends[0].name == "alice" && friends[0].id == 76561198012345678ULL && friends[1].name == "me myself" && friends[1].id == 76561198000000002ULL &&
+          friends[2].name == "Zed" && friends[2].id == 76561198060265729ULL);  // sorted by name without regard to case; a nameless entry and a number that is no account are left out; the wrong block is not read
+    CHECK(parse_localconfig_friends("").empty() && parse_localconfig_friends("\"UserLocalConfigStore\" { }").empty());
+
+    // a Steam folder on disk: who is signed in, and their friends (not themselves)
+    {
+        const fs::path steam = root / "Steam";
+        write_text(steam / "config" / "loginusers.vdf", login);
+        write_text(steam / "userdata" / "39734274" / "config" / "localconfig.vdf", cfg);
+        write_text(steam / "userdata" / "1" / "config" / "localconfig.vdf", "\"UserLocalConfigStore\" { \"friends\" { \"5\" { \"name\" \"other account's friend\" } } }");
+        const auto people = read_steam_local_people(steam);
+        CHECK(people.found_steam && people.me.id == 76561198000000002ULL && people.accounts.size() == 2 && people.accounts[0].id == 76561198000000002ULL && people.accounts[1].id == 76561198000000001ULL);  // the one who signed in last comes first
+        CHECK(people.friends.size() == 2 && people.friends[0].name == "alice" && people.friends[1].name == "Zed" && people.note.empty());
+        CHECK(describe_person(people.friends[1]) == "Zed (76561198060265729)" && describe_person({76561198060265729ULL, ""}) == "76561198060265729");
+        // no loginusers.vdf: you are not known, and the friends file with the most names is used
+        fs::remove(steam / "config" / "loginusers.vdf");
+        const auto blind = read_steam_local_people(steam);
+        CHECK(blind.found_steam && blind.me.id == 0 && blind.friends.size() == 3 && !blind.note.empty());
+        CHECK(!read_steam_local_people(root / "no steam here").found_steam && read_steam_local_people(root / "no steam here").friends.empty());
+    }
+
+#ifndef _WIN32
+    // the game search of the Linux script, for real: a fake home whose Steam folder lists a library (a path with a space, on an "SD card"), once in the new format and once in the old one
+    {
+        const fs::path home = root / "home" / "deck";
+        const fs::path steam = home / ".local" / "share" / "Steam";
+        const fs::path sd = root / "SD card" / "SteamLibrary", old_lib = root / "Old Library";
+        write_text(steam / "steamapps" / "libraryfolders.vdf",
+                   "\"libraryfolders\"\n{\n\t\"0\"\n\t{\n\t\t\"path\"\t\t\"" + steam.string() + "\"\n\t}\n\t\"1\"\n\t{\n\t\t\"path\"\t\t\"" + sd.string() + "\"\n\t}\n}\n");
+        write_text(steam / "config" / "libraryfolders.vdf", "\"LibraryFolders\"\n{\n\t\"TimeNextStatsReport\"\t\t\"1\"\n\t\"1\"\t\t\"" + old_lib.string() + "\"\n}\n");
+        const std::string script = linux_install_script("/d", "a.tar.gz", "76561198000000001", "l");
+        const size_t b = script.find("re8_find_game() {"), e = script.find("\n}\n", b);
+        CHECK(b != std::string::npos && e != std::string::npos);
+        write_text(root / "finder.sh", script.substr(b, e + 3 - b) + "re8_find_game\n");
+        const auto run_finder = [&]() {
+            fs::remove(root / "finder.out");
+            const std::string cmd = "HOME='" + home.string() + "' XDG_DATA_HOME='' sh '" + (root / "finder.sh").string() + "' > '" + (root / "finder.out").string() + "' 2>/dev/null";
+            const int rc = std::system(cmd.c_str());
+            std::string out = text_of_file(root / "finder.out");
+            while (!out.empty() && (out.back() == '\n' || out.back() == '\r')) out.pop_back();
+            return std::make_pair(rc, out);
+        };
+        CHECK(run_finder().second.empty());  // no game anywhere: it prints nothing (and still succeeds)
+        write_text(sd / "steamapps" / "common" / "Odd Folder" / "re8.exe", "MZ");
+        CHECK(run_finder().second == (sd / "steamapps" / "common" / "Odd Folder").string());  // found through the new libraryfolders.vdf, in a folder with a space
+        fs::remove_all(root / "SD card");
+        write_text(old_lib / "steamapps" / "common" / "Another" / "re8.exe", "MZ");
+        CHECK(run_finder().second == (old_lib / "steamapps" / "common" / "Another").string());  // found through the old format
+        fs::remove_all(old_lib);
+        write_text(steam / "steamapps" / "common" / "Resident Evil Village BIOHAZARD VILLAGE" / "re8.exe", "MZ");
+        CHECK(run_finder().second == (steam / "steamapps" / "common" / "Resident Evil Village BIOHAZARD VILLAGE").string());  // and in Steam's own folder
+    }
+#endif
+}
+
+static void test_ui_theme() {
+    using namespace ui_theme;
+    const auto has = [](const std::string& hay, const std::string& needle) { return hay.find(needle) != std::string::npos; };
+    // Both modes are readable: text, notes, boxes and the white / black on a tab's colour keep a contrast of at least 4.5 : 1 (WCAG's limit for normal text)
+    for (const bool dark : {false, true}) {
+        const Palette p = palette(dark);
+        CHECK(contrast(p.text, p.window) >= 7.0 && contrast(p.muted, p.window) >= 4.5 && contrast(p.text, p.panel) >= 4.5 && contrast(p.muted, p.panel) >= 4.5);
+        CHECK(contrast(p.edit_text, p.edit_bg) >= 7.0);
+        CHECK(contrast(p.on_accent, p.accent_re7) >= 4.5 && contrast(p.on_accent, p.accent_re8) >= 4.5);  // the selected tab
+        CHECK(contrast(p.accent_re7, p.panel) >= 1.4 && contrast(p.accent_re8, p.panel) >= 1.4);  // the shown tab stands out from the other one
+        CHECK(contrast(p.accent_re7, p.accent_re8) >= 1.25);  // and the two games' tabs are told apart
+        CHECK(accent_of(p, Game::Re7) == p.accent_re7 && accent_of(p, Game::Re8) == p.accent_re8 && p.accent_re7 != p.accent_re8);
+        CHECK(p.window <= 0xFFFFFF && p.border <= 0xFFFFFF);
+    }
+    CHECK(luminance(palette(true).window) < luminance(palette(false).window));  // the dark one really is darker
+    CHECK(palette(true).window != palette(false).window && palette(true).text != palette(false).text);
+    CHECK(contrast(0x000000, 0xFFFFFF) > 20.9 && contrast(0x000000, 0xFFFFFF) < 21.1 && contrast(0x777777, 0x777777) == 1.0);  // the measure itself
+    // re7mp.ini: theme=dark|light; anything else follows the Windows setting
+    CHECK(theme_from_ini("dark", false) && theme_from_ini(" Dark\r", false) && !theme_from_ini("light", true) && !theme_from_ini("LIGHT", true));
+    CHECK(theme_from_ini("", true) && !theme_from_ini("", false) && theme_from_ini("blue", true) && !theme_from_ini("1", false));
+    CHECK(std::string(theme_ini_value(true)) == "dark" && std::string(theme_ini_value(false)) == "light");
+    CHECK(theme_from_ini(theme_ini_value(true), false) && !theme_from_ini(theme_ini_value(false), true));  // what is written is what is read back
+    // The words: the buttons say what a click does; the credit line is the one the owners asked for; the RE8 tab says it is not built
+    CHECK(theme_button_text(true) == "Light mode" && theme_button_text(false) == "Dark mode");
+    for (const bool dark : {false, true}) {  // RE7 is orange, RE8 is gold (red high, green middle / high, blue low)
+        const Palette p = palette(dark);
+        const auto r = [](uint32_t c) { return (c >> 16) & 255u; };
+        const auto g = [](uint32_t c) { return (c >> 8) & 255u; };
+        const auto b = [](uint32_t c) { return c & 255u; };
+        CHECK(r(p.accent_re7) >= 0xD0 && g(p.accent_re7) >= 0x60 && g(p.accent_re7) <= 0xA0 && b(p.accent_re7) <= 0x40);
+        CHECK(r(p.accent_re8) >= 0xD0 && g(p.accent_re8) >= 0xA0 && b(p.accent_re8) <= 0x50);
+        CHECK(g(p.accent_re8) > g(p.accent_re7));  // gold is the yellower one
+    }
+    CHECK(tab_title(Game::Re7) == "Resident Evil 7" && tab_title(Game::Re8) == "Resident Evil 8");  // (12.31, 29 Nov) the RE8 tab is real now: no "(soon)"
+    // (12.31, 16:33) the red BioRand menu and the on / off switches (green pill, knob right = ON; red pill, knob left = OFF; white knob)
+    for (const bool dark : {false, true}) {
+        const Palette p = palette(dark);
+        CHECK(contrast(p.on_biorand, p.accent_biorand) >= 4.5);                 // the white on the red of the selected BioRand menu
+        CHECK(contrast(p.accent_biorand, p.window) >= 3.0 && contrast(p.accent_biorand, p.panel) >= 2.2);  // the red stands out from the window and the other buttons
+        CHECK(contrast(p.knob, p.switch_on) >= 4.5 && contrast(p.knob, p.switch_off) >= 4.5);  // the knob is seen on both tracks
+        CHECK(contrast(p.switch_on, p.window) >= 2.5 && contrast(p.switch_off, p.window) >= 2.5);  // and the pill on the window
+        CHECK(p.switch_on != p.switch_off);  // the two states are told apart by colour as well as by the knob
+        const auto r = [](uint32_t c) { return (c >> 16) & 255u; };
+        const auto g = [](uint32_t c) { return (c >> 8) & 255u; };
+        const auto b = [](uint32_t c) { return c & 255u; };
+        CHECK(r(p.accent_biorand) >= 0xC0 && g(p.accent_biorand) <= 0x40 && b(p.accent_biorand) <= 0x40);  // it is red
+        CHECK(g(p.switch_on) > r(p.switch_on) && g(p.switch_on) > b(p.switch_on));                         // ON is green
+        CHECK(r(p.switch_off) > g(p.switch_off) && r(p.switch_off) > b(p.switch_off));                     // OFF is red
+        CHECK(p.knob == 0xFFFFFF);
+    }
+    CHECK(accent_of(palette(true), Game::BioRand) == palette(true).accent_biorand && accent_of(palette(false), Game::BioRand) == palette(false).accent_biorand);
+    CHECK(accent_of(palette(true), Game::BioRand) != accent_of(palette(true), Game::Re7) && accent_of(palette(true), Game::BioRand) != accent_of(palette(true), Game::Re8));
+    CHECK(game_of_page(1) == Game::Re7 && game_of_page(2) == Game::Re8 && game_of_page(3) == Game::BioRand && game_of_page(0) == Game::Re7 && game_of_page(9) == Game::Re7);
+    CHECK(tab_title(Game::BioRand) == "BioRand 7" && has(biorand_heading(), "BioRand 7") && has(biorand_heading(), "coming later"));
+    CHECK(has(biorand_text(), "has been built") && has(biorand_text(), "same seed") && has(biorand_text(), "saved and does nothing else"));
+    CHECK(has(biorand_switch_label(), "BioRand 7") && has(biorand_switch_label(), "nothing happens yet"));
+    {
+        bool plain_b = true;
+        for (const char c : biorand_text() + biorand_heading() + biorand_switch_label() + tab_title(Game::BioRand)) plain_b = plain_b && (c == '\r' || c == '\n' || (c >= 32 && c < 127));
+        CHECK(plain_b);
+    }
+    CHECK(credit_line() == "Made by kingkiller1195 and croissant" && app_title() == "Molded Together Launcher");
+    // (12.31, 29 Nov) the Resident Evil 8 tab: croissant's mod, the package for this system, Start through Steam
+    CHECK(has(re8_heading(), "co-op by croissant"));
+    CHECK(has(re8_text(false), "Windows") && has(re8_text(false), "Install.cmd") && !has(re8_text(false), "install-linux.sh") && !has(re8_text(false), "Proton"));
+    CHECK(has(re8_text(true), "Linux / SteamOS") && has(re8_text(true), "install-linux.sh") && !has(re8_text(true), "Install.cmd") && has(re8_text(true), "SteamID64 has to be filled in"));
+    CHECK(has(re8_text(false), "github.com/xXCroissantXx/RE8-coop") && has(re8_text(true), "github.com/xXCroissantXx/RE8-coop") && has(re8_text(false), "Start runs Resident Evil Village through Steam"));
+    CHECK(re8_friend_hint(true) != re8_friend_hint(false) && has(re8_friend_hint(true), "needed") && has(re8_friend_hint(false), "installer asks") && has(re8_friend_label(), "SteamID64"));
+    CHECK(re8_install_button() == "Install / update co-op" && re8_start_button() == "Start Resident Evil 8" && re8_releases_button() == "Releases page" && has(re8_copy_button(), "launch option"));
+    CHECK(has(re8_launch_note(), "Launch Options") && has(re8_launch_note(), "REFramework") && has(re8_launch_note(), "Linux / SteamOS"));
+    CHECK(has(re8_status_text(""), "Not installed from here yet") && has(re8_status_text("v0.3"), "Installed from here: v0.3") && !has(re8_status_text("v0.3"), "Not installed"));
+    {
+        const std::string win = re8_confirm_text("v0.3", "village-coop-v0.3.zip (70 KB)", false), lin = re8_confirm_text("v0.3", "village-coop-v0.3-linux.tar.gz (1.4 MB)", true);
+        CHECK(has(win, "Install Resident Evil 8 co-op v0.3?") && has(win, "village-coop-v0.3.zip (70 KB)") && has(win, "github.com/xXCroissantXx/RE8-coop") && has(win, "Install.cmd") &&
+              has(win, "A window opens") && has(win, "Saves are never touched.") && !has(win, "background") && !has(win, "dinput8.dll.backup"));
+        CHECK(has(lin, "village-coop-v0.3-linux.tar.gz (1.4 MB)") && has(lin, "install-linux.sh in the background") && has(lin, "dinput8.dll.backup") && has(lin, "Saves are never touched.") && !has(lin, "Install.cmd"));
+    }
+    CHECK(kRe8SteamAppId == 1196590 && steam_run_url(kRe8SteamAppId) == "steam://rungameid/1196590" && std::string(kRe8LaunchOption) == "WINEDLLOVERRIDES=\"dinput8=n,b\" %command%");
+    bool plain = true;
+    for (const bool lx : {false, true}) {
+        for (const char c : re8_text(lx) + re8_heading() + credit_line() + re8_friend_hint(lx) + re8_confirm_text("v0.3", "f.zip (1 KB)", lx)) plain = plain && (c == '\r' || c == '\n' || (c >= 32 && c < 127));
+    }
+    for (const char c : re8_friend_label() + re8_install_button() + re8_start_button() + re8_releases_button() + re8_copy_button() + re8_launch_note() + re8_status_text("v0.3") + app_title() +
+                        tab_title(Game::Re8)) plain = plain && (c == '\r' || c == '\n' || (c >= 32 && c < 127));
+    CHECK(plain);  // plain ASCII: it is drawn by the window's own font in any language setting
+    // The death box's words: four modes with the script's own labels, one calm line each, and the experimental one says so
+    CHECK(std::string(death_mode_label(1)) == "Independent (nothing happens)" && std::string(death_mode_label(2)) == "Shared fate: both players die");
+    CHECK(has(death_mode_label(3), "tape recorder") && has(death_mode_label(3), "EXPERIMENTAL") && has(death_mode_label(4), "Downed and revive"));
+    CHECK(std::string(death_mode_label(0)) == death_mode_label(4) && std::string(death_mode_label(9)) == death_mode_label(4));  // out of range = the default's words
+    for (int m = 1; m <= 4; ++m) {
+        CHECK(std::string(death_mode_note(m)).size() > 20 && std::string(death_mode_note(m)).size() < 100);  // one row of the window
+        CHECK(std::string(death_mode_label(m)) != death_mode_label(m % 4 + 1) && std::string(death_mode_note(m)) != death_mode_note(m % 4 + 1));
+    }
+    CHECK(has(death_mode_note(3), "Experimental") && has(death_mode_note(3), "free camera") && !has(death_mode_note(4), "xperimental"));
+    CHECK(has(death_hold_label(1), "1 health") && has(death_hold_label(2), "full health") && has(death_hold_label(2), "nothing can hurt") &&
+          std::string(death_hold_label(0)) == death_hold_label(1));
+    CHECK(std::string(death_auto_label()) == "An autosave brings them back too");
+    // The window: it opens wider than its smallest size, stretches only as much as it was enlarged, and the log is what gives way vertically
+    using ui_layout::extra_for;
+    using ui_layout::client_height;
+    CHECK(ui_layout::kDefaultClientW > ui_layout::kClientW);
+    const auto e0 = extra_for(ui_layout::kClientW, client_height(ui_layout::kLogWant), ui_layout::kLogWant);
+    CHECK(e0.dx == 0 && e0.dy == 0);
+    const auto e1 = extra_for(ui_layout::kDefaultClientW, client_height(ui_layout::kLogWant) + 300, ui_layout::kLogWant);
+    CHECK(e1.dx == ui_layout::kDefaultClientW - ui_layout::kClientW && e1.dy == 300);
+    CHECK(extra_for(500, client_height(ui_layout::kLogMin), ui_layout::kLogWant).dx == 0);  // never narrower than laid out
+    CHECK(extra_for(ui_layout::kClientW, client_height(ui_layout::kLogMin), ui_layout::kLogWant).dy == ui_layout::kLogMin - ui_layout::kLogWant);  // the log shrinks to its minimum
+}
+
 int main() {
     const fs::path tmp = fs::temp_directory_path() / "re7mp_test_data";
     fs::remove_all(tmp);
@@ -4404,6 +5587,12 @@ int main() {
         test_save_resign(tmp);
         fs::remove_all(tmp);
         std::printf(g_failed ? "%d check(s) FAILED\n" : "resign checks passed\n", g_failed);
+        return g_failed ? 1 : 0;
+    }
+    if (std::getenv("RE7MP_ONLY_LABEL")) {  // quick run of the 12.16 label-only checks
+        test_save_label(tmp);
+        fs::remove_all(tmp);
+        std::printf(g_failed ? "%d check(s) FAILED\n" : "label checks passed\n", g_failed);
         return g_failed ? 1 : 0;
     }
     if (std::getenv("RE7MP_ONLY_ACCOUNTS")) {  // quick run of the Steam-account checks only
@@ -4442,6 +5631,16 @@ int main() {
     test_character(tmp);
     test_story_sync(tmp);
     test_enemy_sync(tmp);
+    test_health_bars(tmp);  // 12.4
+    test_death_options(tmp);  // 12.31
+    test_ui_theme();  // 12.31
+    test_re8_coop(tmp);  // 12.31 (29 Nov): the Resident Evil 8 tab
+    test_re8_folder_and_updates(tmp);  // 12.31 (30 Nov): its folder box, Installed row and Updates row
+    test_re8_linux_and_steam_people(tmp);  // 12.32 (2 Dec): the Linux game search and the SteamID64 from Steam's files
+    test_linux_home(tmp);  // 12.51 (4 Dec, alpha 11): the Linux home folder when Wine hides HOME
+    test_linux_steam_account_and_noise(tmp);  // 12.53 (4 Dec): Linux Steam's signed-in account; the overlay's noise in the install log
+    test_start_options();  // 12.31 (16:33)
+    test_smooth_shapes();  // 12.31 (16:55)
     test_json_mini();
     test_message_packets();
     test_locator(tmp);
@@ -4467,6 +5666,7 @@ int main() {
     test_file_packets();
     test_save_sync_units(tmp);
     test_save_transfer(tmp);
+    test_save_label(tmp);
     test_save_resign(tmp);
     test_save_transfer_resign(tmp);
     test_save_accounts(tmp);
@@ -4480,9 +5680,12 @@ int main() {
     test_update_check();
     test_fetch_and_swap(tmp);
     test_reframework_install(tmp);
+    test_reframework_nightly(tmp);  // 12.53 (4 Dec): the newest REFramework nightly instead of the stable one
+    test_probe_install(tmp);  // 12.54 (4 Dec): the developer probe carried by the exe
     test_installer(tmp);
     test_invite();  // 10.9
-    test_steam_helpers();  // 10.10
+    test_steam_helpers();
+    test_steam_names_and_invites();  // 12.35  // 10.10
     test_steam_transport();
     test_steam_hello();
     test_steam_engines(tmp);

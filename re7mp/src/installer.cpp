@@ -63,9 +63,9 @@ std::string build_note(const std::string& label) { return label.empty() ? std::s
 
 // ------------------------------------------------------------------ REFramework
 
-RefwCheck check_reframework(const fs::path& game_dir) {
+RefwCheck check_reframework(const fs::path& game_dir, const std::string& wanted) {
     RefwCheck c;
-    c.wanted = kReframeworkTag;
+    c.wanted = wanted.empty() ? std::string(kReframeworkTag) : wanted;
     const RefwState st = reframework_state(game_dir);
     switch (st.kind) {
         case RefwState::Kind::Missing:
@@ -76,7 +76,11 @@ RefwCheck check_reframework(const fs::path& game_dir) {
             c.found = st.tag;
             if (st.tag == c.wanted) {
                 c.verdict = RefwVerdict::Correct;
-                c.text = "REFramework " + st.tag + " is installed: the version this mod is tested with.";
+                c.text = "REFramework " + st.tag + " is installed: " + (is_reframework_nightly(st.tag) ? "the newest nightly build." : "the version this mod is tested with.");
+            } else if (is_reframework_nightly(st.tag)) {  // (12.53) a nightly we installed: ready; a newer one is only mentioned
+                c.verdict = RefwVerdict::Correct;
+                c.text = "REFramework " + st.tag + " is installed (a nightly build)" +
+                         (is_reframework_nightly(c.wanted) ? "; a newer nightly is out (" + c.wanted + "): the Install button next to REFramework updates it." : ".");
             } else {
                 c.verdict = RefwVerdict::OtherVersion;
                 c.text = "REFramework " + st.tag + " is installed, but this mod is tested with " + c.wanted + ".";
@@ -415,8 +419,15 @@ InstallReport install_mod(HttpClient& http, const fs::path& game_dir, const ModF
     }
     if (!looks_like_re7(game_dir)) say("Warning: re7.exe was not found in that folder. Is it the RE7 install folder?");
 
-    // 1. REFramework: the right version, or ask.
-    const RefwCheck c = check_reframework(game_dir);
+    // 1. REFramework: the right version, or ask. (12.53) With refw_nightly the newest nightly is "the right version" (GitHub is asked first; if it cannot be, the stable tag).
+    std::string wanted = kReframeworkTag;
+    if (opt.refw_nightly) {
+        std::string nerr;
+        const std::string nightly = newest_reframework_nightly(http, nerr);
+        if (!nightly.empty()) wanted = nightly;
+        else say("Could not ask GitHub for the newest REFramework nightly (" + nerr + "); the stable " + std::string(kReframeworkTag) + " is used instead.");
+    }
+    const RefwCheck c = check_reframework(game_dir, wanted);
     say(c.text);
     if (c.verdict == RefwVerdict::Correct) {
         rep.refw_ready = true;
@@ -460,6 +471,15 @@ InstallReport install_mod(HttpClient& http, const fs::path& game_dir, const ModF
     rep.lua_after = script_build(files.lua);
     rep.ok = install_script_files(game_dir, files, rep.lines, &rep.lua_changed);
     if (!rep.ok) return rep;
+    // (12.54) a developer probe that is already there is kept up to date with this program's copy (it is never ADDED here: only the developer button does that)
+    if (!files.probe.empty() && probe_installed(game_dir)) {
+        std::vector<uint8_t> cur;
+        if (!read_bytes(probe_path(game_dir), cur) || std::string(cur.begin(), cur.end()) != files.probe) {
+            std::vector<std::string> pl;
+            if (install_probe(game_dir, files.probe, pl)) rep.lines.push_back("The developer probe was updated to this program's copy.");
+            else for (auto& l : pl) rep.lines.push_back(l);
+        }
+    }
     std::error_code e2;
     fs::create_directories(game_dir / "reframework" / "data", e2);
 
@@ -528,4 +548,60 @@ UpdateApply apply_update_package(const fs::path& current_exe, const UpdatePackag
     return a;
 }
 
+
+// ------------------------------------------------------------------ (12.54) the developer probe
+
+fs::path probe_path(const fs::path& game_dir) { return game_dir / "reframework" / "autorun" / "re7mp_probe.lua"; }
+
+bool probe_installed(const fs::path& game_dir) {
+    std::error_code ec;
+    return fs::is_regular_file(probe_path(game_dir), ec);
+}
+
+bool install_probe(const fs::path& game_dir, const std::string& probe, std::vector<std::string>& lines) {
+    std::error_code ec;
+    if (!fs::is_directory(game_dir, ec)) {
+        lines.push_back("The RE7 folder does not exist, so the probe was not installed.");
+        return false;
+    }
+    if (probe.empty() || probe.find("re7mp_probe.lua") == std::string::npos) {
+        lines.push_back("This program carries no probe script, so nothing was installed.");
+        return false;
+    }
+    const fs::path dest = probe_path(game_dir);
+    fs::create_directories(dest.parent_path(), ec);
+    const fs::path tmp = dest.parent_path() / "re7mp_probe.lua.re7mp-new";
+    {
+        std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
+        if (!f || !f.write(probe.data(), static_cast<std::streamsize>(probe.size()))) {
+            lines.push_back("Could not write the probe into " + dest.parent_path().u8string() + ".");
+            fs::remove(tmp, ec);
+            return false;
+        }
+    }
+    fs::rename(tmp, dest, ec);
+    if (ec) {
+        std::error_code ec2;
+        fs::remove(tmp, ec2);
+        lines.push_back("Could not put the probe in place (" + ec.message() + "). Is RE7 still running?");
+        return false;
+    }
+    lines.push_back("The developer probe is installed: " + dest.u8string() + ". In the game it is under the REFramework menu (\"re7mp probe (read-only)\"); it writes reframework\\data\\re7mp\\probe.json.");
+    return true;
+}
+
+bool remove_probe(const fs::path& game_dir, std::vector<std::string>& lines) {
+    std::error_code ec;
+    const fs::path dest = probe_path(game_dir);
+    if (!fs::exists(dest, ec)) {
+        lines.push_back("The developer probe is not installed in this folder.");
+        return true;
+    }
+    if (!fs::remove(dest, ec) || ec) {
+        lines.push_back("Could not remove the probe (" + ec.message() + "). Is RE7 still running?");
+        return false;
+    }
+    lines.push_back("The developer probe was removed (its probe.json stays in the data folder).");
+    return true;
+}
 }  // namespace re7mp

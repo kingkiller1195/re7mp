@@ -1,0 +1,4 @@
+// The cross-compiled (MinGW / zig) build only: MSVC turns the #pragma manifestdependency in gui_win.cpp into a manifest, MinGW ignores that
+// pragma, so the manifest (Common Controls 6: the modern buttons and the window code that needs them) is embedded here instead.
+#include "../src/app.rc"
+1 24 "app.manifest"

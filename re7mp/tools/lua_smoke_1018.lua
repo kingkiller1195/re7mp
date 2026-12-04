@@ -13,11 +13,11 @@ local run_frames, run_ui, ui_has, texts_have, log_has = H.run_frames, H.run_ui, 
 local messages_of_kind, bump_remote = H.messages_of_kind, H.bump_remote
 
 local BOX_FLOW = "Story points: read the game's step numbers and tell the other player (reads only; debug file: story_flow, re7mp/flow_probe.json)##flowprobe"
-local BOX_MATCH = "EXPERIMENTAL: match them: a part of mine that is BEHIND the other player's is taken forward one step at a time, never back; only in a quiet moment. Not remembered##matchon"
+local BOX_MATCH = "Match them: a part of mine that is BEHIND the other player's is taken forward one step at a time, never back; only in a quiet moment. On whenever Story sync is on##matchon"
 local BTN_ONCE = "Catch up once (one pass now, then it stops)##matchonce"
 local BOX_WRITE = "When the game ignores a step twice, only write the number (skips what the step would do; may leave a gimmick unplayed). Not remembered##matchwrite"
 local BOX_TGT = "Enemy targeting log (reads only): who the nearest enemies are going for and how far each is from you and from the other player (debug file: enemy_targets)##tgtlog"
-local BOX_OWN = "EXPERIMENTAL, BOTH players tick it (mode 3 on both): the enemy goes to the player who is clearly nearer, and that player's game runs it (its AI targets them for real). Bosses and Molded stay with the host. Not remembered##handover"
+local BOX_OWN = "EXPERIMENTAL, BOTH players tick it (mode 3 on both): the enemy goes to the player who is clearly nearer, and that player's game runs it (its AI targets them for real). Bosses, the Molded and the ordinary enemies can be handed over (two boxes below). Not remembered##handover"
 local BOX_AI = "Also switch off their AI (riskier; they stop fighting the host's positions)"
 
 local function comp_of(go, typename)
@@ -211,6 +211,11 @@ local function enemy_setup(rec)
         local dc = comp_of(go, "app.Em2000.Em2000DamageController")
         local st = comp_of(go, "app.Em2000Status")
         local think = comp_of(go, "app.Em2000Think")
+        local mot = comp_of(go, "via.motion.Motion") -- (12.49) a living body's animation moves (a layer that never changes frame is a frozen body: the hand-over gives it back)
+        if mot then
+            local lay = Obj.new("via.motion.TreeLayer", { get_MotionBankID = function() return 7 end, get_MotionID = function() return 123 end, get_Frame = function() return (env.clock * 30) % 300 end })
+            mot.m.getLayer = function() return lay end
+        end
         go.m.get_Name = function() return rec.name or "Em4100" end
         rec.go, rec.dc, rec.st, rec.hi, rec.think = go, dc, st, dc.f.HealthInfo, think
         rec.set, rec.hits, rec.dead, rec.think_log = {}, {}, false, {}
@@ -322,8 +327,8 @@ end
 
 local function pair(hrec, jrec, opts)
     opts = opts or {}
-    local host = world("host", enemy_setup(hrec))
-    local join = world("join", enemy_setup(jrec))
+    local host = world("host", enemy_setup(hrec), opts.settings)
+    local join = world("join", enemy_setup(jrec), opts.settings)
     if opts.far then stand(host, join, 19, 0, -30, 0) else stand(host, join, 0, 0, 18, 0) end
     host.combo_override["Enemy sync"] = 3
     join.combo_override["Enemy sync"] = 3
@@ -420,10 +425,10 @@ do -- a joiner who has not ticked the box, a boss, and the box switched off
     check(health(host).enemy_handover.counts.offered == 1, "(10.18) refuse: ...and the host does not ask again soon (a pause of 60 s)")
 
     local brec, bjrec = { x = 20, z = 0, name = "Em2000" }, { x = 20, z = 0, name = "Em2000" }
-    local bh, bj = pair(brec, bjrec)
+    local bh, bj = pair(brec, bjrec, { settings = { own_bosses = false } }) -- (12.25: bosses are handed over now unless the boss box is off; the new rule is in lua_smoke_1225h.lua)
     step(bh, bj, 6)
     local bhh = health(bh).enemy_handover
-    check(bhh.counts.offered == 0 and bhh.counts.skipped_boss > 0 and brec.think_on == nil, "(10.18) boss: a boss (Em2000) is never offered, however near the joiner is: " .. tostring(bhh.counts.offered))
+    check(bhh.counts.offered == 0 and bhh.counts.skipped_boss > 0 and brec.think_on == nil, "(10.18) boss: with the boss box off (12.25) a boss (Em2000) is never offered, however near the joiner is: " .. tostring(bhh.counts.offered))
 
     local crec, cjrec = { x = 20, z = 0 }, { x = 20, z = 0 }
     local ch, cj = pair(crec, cjrec)

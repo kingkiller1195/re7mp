@@ -1,0 +1,191 @@
+-- Checks of build 12.10 (release 0.12, alpha 3) for lua/re7mp.lua, run by tools/lua_smoke.lua (run_1210_file).
+--   RE7MP_ONLY_1210=1 luarun tools/lua_smoke.lua lua/re7mp.lua      runs only this file (seconds)
+-- What the build added (all of it AS THE FAKE GAME ANSWERS; nothing here has been seen in the real game):
+--   TELEPORT TO THE OTHER PLAYER (panel button / F4): the player's Transform position is written to the other player's feet (their camera minus the eye height), so no wall is asked.
+--   Refused while loading, when the other player has sent nothing, when already there, in another chapter, while down; a cutscene or a menu can be overruled by a second press.
+--   Not run here: the chapter refusal (it needs the flow messages of both players) and the "down" refusal; they are read from the script text.
+local H = ...
+local check, Obj, make_go, make_td, make_scene, vec = H.check, H.Obj, H.make_go, H.make_td, H.make_scene, H.vec
+local new_environment, build_world, load_script, host_role_files = H.new_environment, H.build_world, H.load_script, H.host_role_files
+local run_frames, run_ui, bump_remote, log_has, calls_have, reset_calls, ui_has = H.run_frames, H.run_ui, H.bump_remote, H.log_has, H.calls_have, H.reset_calls, H.ui_has
+
+local BUTTON = "Teleport to the other player (F4)##tp_go"
+
+local function live(env, secs)
+    for _ = 1, math.floor(secs / 0.05 + 0.5) do run_frames(env, 0.05) bump_remote(env) end
+end
+local function world(setup)
+    local env = new_environment()
+    build_world(env)
+    if setup then setup(env) end
+    load_script(env)
+    host_role_files(env, "host", "tcp")
+    live(env, 3)
+    return env
+end
+local function press(env)
+    env.ui_press[BUTTON] = true
+    run_ui(env)
+    live(env, 0.1)
+end
+local function tp_report(env)
+    live(env, 1.2)
+    env.ui_press["Clear the debug log"] = true
+    run_ui(env)
+    live(env, 0.6)
+    return env.files["re7mp/debug.json"].health.teleport
+end
+local function game_setup(st, chapter)
+    return function(env)
+        st.n, st.playing = 0, true
+        env.singletons["app.GameManager"] = Obj.new("app.GameManager", {}, { _CurrentChapter = chapter or 3, ["<IsSceneLoading>k__BackingField"] = false, RequestChapterJump = false, RequestPlayerChange = false,
+            _GameEventMan = Obj.new("app.GameEventManager", {}, { RunningEventControllers = Obj.new("System.Collections.Generic.List`1<app.GameEventController>", { get_Count = function() return st.n end }) }) })
+        env.singletons["app.MenuManager"] = Obj.new("app.MenuManager", { isPlayingEvent = function() return st.playing end })
+    end
+end
+
+-- 1. the button: the player goes to the other player's feet (camera (3, 1.6, 4) minus the eye height 1.6, plus 5 cm), the debug file and the panel say so
+do
+    local env = world()
+    reset_calls()
+    press(env)
+    check(calls_have("Pl0000.set_Position 3.00 0.05 4.00"), "(12.10 tp) the button writes the player's position to the other player's feet")
+    check(log_has(env, "teleport: moved you 5 m to Bob's place"), "(12.10 tp) ...and the log says how far and to whom")
+    local t = tp_report(env)
+    check(t and t.done == 1 and t.refused == 0 and t.last and t.last.kept == true and t.last.via == "button", "(12.10 tp) the debug file: one teleport, kept, from the button: " .. tostring(t and t.done))
+    check(ui_has(env, "moved you 5 m to Bob's place"), "(12.10 tp) the panel shows what happened")
+    -- 3. already there
+    reset_calls()
+    live(env, 1.5)
+    press(env)
+    check(not calls_have("set_Position"), "(12.10 tp) pressed again at the same place: nothing is written")
+    check(log_has(env, "not moved: you are already"), "(12.10 tp) ...and the reason is 'already there'")
+    check(not log_has(env, "script error"), "(12.10 tp) no script error")
+end
+
+-- 2. the other player crouches: their camera is lower, so the feet are higher than camera minus the standing eye height
+do
+    local env = world()
+    env.files["re7mp_in.json"].flags = 256 -- POSE_CROUCH
+    live(env, 3)
+    reset_calls()
+    press(env)
+    check(calls_have("Pl0000.set_Position 3.00 0.55 4.00") or calls_have("Pl0000.set_Position 3.00 0.54 4.00") or calls_have("Pl0000.set_Position 3.00 0.56 4.00"),
+        "(12.10 tp) a crouching other player: the feet are worked out with the crouch drop (y 0.55, not 0.05)")
+end
+
+-- 4. loading: nothing is written while the game loads
+do
+    local st = {}
+    local env = world(game_setup(st))
+    local gm = env.singletons["app.GameManager"]
+    gm.f["<IsSceneLoading>k__BackingField"] = true
+    live(env, 1)
+    reset_calls()
+    press(env)
+    check(not calls_have("set_Position"), "(12.10 tp) while the game loads nothing is written")
+    check(log_has(env, "not moved: the game is loading here"), "(12.10 tp) ...and the reason is the load")
+    gm.f["<IsSceneLoading>k__BackingField"] = false
+    live(env, 4)
+    press(env)
+    check(calls_have("Pl0000.set_Position 3.00 0.05 4.00"), "(12.10 tp) after the load it works")
+end
+
+-- 5. the other player has been silent: no position to go to
+do
+    local env = world()
+    run_frames(env, 8) -- no bump_remote: the packets stop
+    reset_calls()
+    env.ui_press[BUTTON] = true
+    run_ui(env)
+    check(not calls_have("set_Position"), "(12.10 tp) a silent other player: nothing is written")
+    check(log_has(env, "not moved: the other player has sent no position for a while"), "(12.10 tp) ...and the reason is the silence")
+end
+
+-- 6. a cutscene is running: refused, and a second press within 6 s overrules it
+do
+    local st = {}
+    local env = world(game_setup(st))
+    st.n = 1
+    live(env, 2)
+    reset_calls()
+    press(env)
+    check(not calls_have("set_Position"), "(12.10 tp) in a cutscene the first press writes nothing")
+    check(log_has(env, "Press it again within 6 s to go to Bob anyway"), "(12.10 tp) ...and says a second press overrules it")
+    live(env, 1.5)
+    press(env)
+    check(calls_have("Pl0000.set_Position 3.00 0.05 4.00"), "(12.10 tp) the second press goes through")
+    local t = tp_report(env)
+    check(t and t.done == 1 and t.forced == 1 and t.refused == 1, "(12.10 tp) the debug file counts one forced teleport and one refusal: " .. tostring(t and t.forced))
+    -- the arm runs out: after 7 s the same press asks again instead of going
+    env.player.xf:call("set_Position", vec(0, 0, 0))
+    live(env, 2)
+    press(env)
+    live(env, 7)
+    reset_calls()
+    press(env)
+    check(not calls_have("set_Position"), "(12.10 tp) a second press after the 6 s have passed asks again instead of going")
+end
+
+-- 7. the game ignores the write: it is written once more, then the panel says it was not kept
+do
+    local env = world()
+    local xf = env.player.xf
+    local writes = 0
+    xf.m.set_Position = function() writes = writes + 1 end
+    press(env)
+    live(env, 2.5)
+    check(writes == 2, "(12.10 tp) a position the game does not keep is written once more and no more: " .. writes)
+    local t = tp_report(env)
+    check(t and t.not_kept == 1 and t.retried == 1 and t.last and t.last.kept == false, "(12.10 tp) the debug file says it was not kept")
+    check(log_has(env, "the game did not keep the new place"), "(12.10 tp) ...and the log says so")
+end
+
+-- 8. F4 works; Alt+F4 does not
+do
+    local env = world()
+    reset_calls()
+    env.keys[0x12], env.keys[0x73] = true, true
+    live(env, 0.3)
+    env.keys[0x12], env.keys[0x73] = false, false
+    live(env, 0.3)
+    check(not calls_have("set_Position"), "(12.10 tp) Alt+F4 does not teleport")
+    env.keys[0x73] = true
+    live(env, 0.3)
+    env.keys[0x73] = false
+    live(env, 0.3)
+    check(calls_have("Pl0000.set_Position 3.00 0.05 4.00"), "(12.10 tp) F4 teleports")
+    local t = tp_report(env)
+    check(t and t.last and t.last.via == "F4", "(12.10 tp) the debug file says it came from F4")
+end
+
+-- 9. a long jump: the floor there may not be loaded, so a fall is put back at the target (the story move's floor hold)
+do
+    local env = world()
+    env.files["re7mp_in.json"].x, env.files["re7mp_in.json"].z = 60, 0
+    live(env, 2)
+    reset_calls()
+    press(env)
+    check(calls_have("Pl0000.set_Position 60.00 0.05 0.00"), "(12.10 tp) a 60 m jump goes there")
+    env.player.xf:call("set_Position", vec(60, -5, 0)) -- the floor was not there: the player falls
+    reset_calls()
+    live(env, 0.5)
+    check(calls_have("Pl0000.set_Position 60.00 0.05 0.00"), "(12.10 tp) a fall after a long jump is put back at the place")
+end
+
+-- 10. a crash in the last session: the suspect is named, and the button asks twice
+do
+    local env = new_environment()
+    build_world(env)
+    env.files["re7mp/lastcall.json"] = { stage = "tp", call = "set_Position to the other player (3.0, 0.1, 4.0), button", clock = 1, time = os.time(), session = "an earlier session" }
+    load_script(env)
+    host_role_files(env, "host", "tcp")
+    live(env, 3)
+    check(log_has(env, "moving the player to the other player's place"), "(12.10 tp) the crash marker of the last session is reported")
+    reset_calls()
+    press(env)
+    check(not calls_have("set_Position"), "(12.10 tp) after a crash during a teleport the first press writes nothing")
+    live(env, 1.2)
+    press(env)
+    check(calls_have("Pl0000.set_Position 3.00 0.05 4.00"), "(12.10 tp) ...and the second press does")
+end

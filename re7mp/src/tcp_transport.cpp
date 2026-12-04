@@ -183,7 +183,7 @@ void TcpTransport::on_connected(uintptr_t s, const std::string& what) {
     out_.clear();
     in_off_ = 0;
     connected_at_ = Clock::now();
-    // 10.19a: the joiner says which of its own addresses the host sees (the host's "Other player" box has to match it)
+    // 10.19a: the joiner says which of its own addresses the host sees (the host's "Allow only" box has to match it)
     std::string msg = what;
     if (role_ == Role::Join) {
         sockaddr_in me{};
@@ -196,13 +196,13 @@ void TcpTransport::on_connected(uintptr_t s, const std::string& what) {
     status_.push_back(msg);
 }
 
-// The host turned a connection away because of its "Other player" box. It used to do this without a word, and the joiner only saw "connected", then a reset.
+// The host turned a connection away because of its "Allow only" box. It used to do this without a word, and the joiner only saw "connected", then a reset.
 void TcpTransport::note_refused(uint32_t ip_be) {
     const auto now = Clock::now();
     if (ip_be == refused_ip_be_ && now - refused_at_ < std::chrono::seconds(30)) return;
     refused_ip_be_ = ip_be;
     refused_at_ = now;
-    status_.push_back("TCP: turned away a connection from " + ip_text(ip_be) + ": the 'Other player' box allows only " + ip_text(peer_ip_be_) +
+    status_.push_back("TCP: turned away a connection from " + ip_text(ip_be) + ": the 'Allow only' box allows only " + ip_text(peer_ip_be_) +
                       ". If " + ip_text(ip_be) + " is the other player, clear that box (it is optional) or type " + ip_text(ip_be) + " in it.");
 }
 
@@ -217,14 +217,14 @@ void TcpTransport::disconnect(const std::string& why) {
     status_.push_back(role_ == Role::Join ? "TCP connection lost (" + why + "); reconnecting..."
                                           : "TCP connection lost (" + why + "); waiting for the other player...");
     if (role_ == Role::Join) {
-        // A host that accepts and drops at once (the "Other player" box names another address, another program on that port, a firewall that resets after the handshake)
+        // A host that accepts and drops at once (the "Allow only" box names another address, another program on that port, a firewall that resets after the handshake)
         // looks the same from here every time: say so after the second time, then every tenth.
         quick_drops_ = (now - connected_at_ < std::chrono::seconds(3)) ? quick_drops_ + 1 : 0;
         if (quick_drops_ == 2 || (quick_drops_ > 2 && (quick_drops_ - 2) % 10 == 0)) {
             status_.push_back(
                 "TCP: the host takes the connection and drops it at once (" + std::to_string(quick_drops_) +
-                " times). Check on the host: (1) the 'Other player' box in re7mp.exe is empty or holds the address shown above as 'the host sees you as'; (2) the host's "
-                "re7mp.exe is running as 'TCP: I host' on this port and nothing else uses that port; (3) re7mp.exe is allowed through the host's firewall on the VPN network.");
+                " times). Check on the host: (1) the 'Allow only' box in re7mp.exe is empty or holds the address shown above as 'the host sees you as'; (2) the host's "
+                "re7mp.exe is running as 'Host' and nothing else uses port 27015; (3) re7mp.exe is allowed through the host's firewall on the VPN network.");
         }
     }
 }

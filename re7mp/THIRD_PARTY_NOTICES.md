@@ -83,3 +83,8 @@ character models. The mod's own model, material and texture files (unchanged) ar
 - Author: AfroJackX. The page says the models and textures come from the game's own RT / DX11 files, and credits Poppyadams for Joe's DX11 face texture (an XPS file), and alphaZomega and cheezeit for the descriptions it adapts.
 - What the installer does with it: meshes and materials go under `natives\stm\coop` so your own first-person body is not replaced, textures stay at their own paths, and REFramework's Loose File Loader is switched on. Nothing in the files is modified.
 - The setup follows the layout used by the Molded Together installer, which was tested with the same file.
+
+## RE8-coop / village-coop by croissant (MIT), downloaded when you press Install on the Resident Evil 8 tab
+
+Nothing of it is in this program. The Resident Evil 8 tab downloads the newest release of `github.com/xXCroissantXx/RE8-coop` from GitHub when you ask, shows what it is about to download first, and runs
+that release's own installer. It is croissant's mod (built on Molded Together and REFramework); its licence and credits are in the package. The tab only starts that installer and Resident Evil Village.

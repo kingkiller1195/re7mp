@@ -5,6 +5,7 @@
 //   * The two boxes do NOTHING yet. They are in the program so that it is ready for them: each one starts off, is saved in re7mp.ini (biorand=0|1,
 //     vr=0|1) and shows a warning when it is ticked ("not implemented yet, we are only preparing"). Nothing is written for the script, the game never
 //     hears of them, and nothing else in the program looks at them. When a feature is built, its box is the switch to hang it on.
+//   * (12.31) The window is resizable: it opens kDefaultClientW wide, can be made as small as kClientW x client_height(kLogMin), and goes full screen.
 //   * The window grew from 680 x 750 to kClientW x (870 at most). The old controls are the same controls: they moved down by kTopBand (the strip the
 //     two boxes sit in) and the ones that used to reach the right edge got kExtraW wider. The log is the only part that can shrink: on a small or
 //     heavily scaled screen it gets shorter (fit_log_height) so that the window does not run off the bottom of the screen.
@@ -33,14 +34,14 @@ inline bool future_flag_on(const std::string& v) {
 
 inline std::string future_band_title() { return "Coming later:"; }
 
-// The line that is always in the strip, under the two boxes.
-inline std::string future_band_note() {
-    return "NOT IMPLEMENTED YET - we are only preparing. These boxes only remember your choice for a later version: ticking one changes nothing in "
-           "the game today.";
-}
+// The short line that is always in the strip, to the right of the two boxes (12.31: it was a two-line warning in capitals; the window that opens when
+// a box is ticked still says in full that nothing is built yet).
+inline std::string future_band_note() { return "Saved only: no effect yet."; }
+// (12.41) the button that appears while the VR support box is ticked: it opens VR Reloaded's Nexus page (its files may not be shipped with this program)
+inline std::string future_vr_link_button() { return "Get VR Reloaded (Nexus page)"; }
 
 inline std::string future_tick_title(FutureFeature f) {
-    return f == FutureFeature::Vr ? "RE7 Multiplayer - VR support (not implemented yet)" : "RE7 Multiplayer - BioRand 7 (not implemented yet)";
+    return f == FutureFeature::Vr ? "Molded Together Launcher - VR support (not implemented yet)" : "Molded Together Launcher - BioRand 7 (not implemented yet)";
 }
 
 // The window that opens when a box is ticked (not when it is unticked).
@@ -50,6 +51,8 @@ inline std::string future_tick_text(FutureFeature f) {
                "We are only preparing the program for it. Ticking this box does nothing in the game today: it only saves your choice (re7mp.ini, "
                "vr=1) so that a later version can use it.\n\n"
                "Nothing about playing this mod in VR has been built or tried. If you run RE7 in VR with this mod anyway, do not expect it to work.\n\n"
+               "VR Reloaded is the VR mod this is being prepared for. Its author does not allow its files to be reused, so this program cannot install it: a button next to this box opens "
+               "its Nexus page, and you install it from there yourself.\n\n"
                "Nothing was changed in your game.";
     }
     return "BIORAND 7 RANDOMIZER: NOT IMPLEMENTED YET\n\n"
@@ -84,12 +87,17 @@ inline std::string future_startup_line(bool biorand_on, bool vr_on) {
 
 namespace ui_layout {
 constexpr int kOldClientW = 680;               // the width of the window before 10.25 (it was 680 x 750)
-constexpr int kClientW = 760;                  // the new width
+constexpr int kClientW = 760;                  // the width the controls are laid out for, and the narrowest the window can be made (12.31: it is resizable now)
+constexpr int kDefaultClientW = 900;           // (12.31) how wide it opens
 constexpr int kExtraW = kClientW - kOldClientW;  // how much wider the controls that used to reach the right edge are now
-constexpr int kTopBand = 80;                   // the strip at the top: the two boxes, their warning line, a divider. The old layout starts under it.
-constexpr int kLogTop = 588;                   // where the log starts inside the old layout (the log is the last thing in it)
-constexpr int kLogWant = 190;                  // the log's height (it was 150)
-constexpr int kLogMin = 70;                    // the shortest it is made to fit a small screen
+constexpr int kHeaderH = 42;                   // (12.31) the tabs and the Dark mode / Full screen buttons, with a divider under them
+constexpr int kStripH = 30;                    // (12.31) the "Coming later" boxes (one row now: the note sits to the right of them)
+constexpr int kTopBand = kHeaderH + kStripH;   // everything above the old layout; the old layout starts under it
+constexpr int kDeathH = 80;                    // (12.31) the "When a player dies" rows, added after the "Play as" row
+constexpr int kCreditH = 20;                   // (12.31) the credit line, just above the log
+constexpr int kLogTop = 588 + kDeathH + kCreditH;  // where the log starts inside the old layout (the log is the last thing in it)
+constexpr int kLogWant = 160;                  // the log's height when the window opens
+constexpr int kLogMin = 70;                    // the shortest it is made to fit a small screen (and the shortest the window can be dragged to)
 constexpr int kBottom = 12;                    // the gap under the log
 
 static_assert(kExtraW == 80, "the controls that reach the right edge are widened by exactly this much in gui_win.cpp");
@@ -102,6 +110,13 @@ inline int fit_log_height(int avail_client_h) {
     if (avail_client_h <= 0) return kLogWant;
     const int room = avail_client_h - (kTopBand + kLogTop + kBottom);
     return std::min(kLogWant, std::max(kLogMin, room));
+}
+
+// (12.31) How much bigger than the laid-out size the client area is, in logical pixels (never negative for the width: the window is not made narrower
+// than kClientW). Controls that reach the right edge move or stretch by dx; the log also stretches by dy (which may be negative down to kLogMin - log_h).
+struct Extra { int dx; int dy; };
+inline Extra extra_for(int client_w, int client_h, int log_h) {
+    return Extra{std::max(0, client_w - kClientW), client_h - client_height(log_h)};
 }
 }  // namespace ui_layout
 

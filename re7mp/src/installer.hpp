@@ -19,7 +19,16 @@ struct ModFiles {
     std::string lua;       // -> reframework/autorun/re7mp.lua
     std::string defaults;  // -> reframework/data/re7mp/defaults.json (may be empty)
     std::vector<uint8_t> models_zip;  // (10.13) the full character models, packed in the exe (resource 103); empty = none carried
+    std::string probe;     // (12.54) tools/probes/re7mp_probe.lua (resource 104): installed only with the developer button; "Install / update mod" refreshes it when it is there
 };
+
+// ---- (12.54, 4 Dec: "make the re7 probe a part of the exe and any future probing gets written to it, then mark it as a developer tool in the exe with a seperate button")
+// The probe is a separate, read-only REFramework script (reframework/autorun/re7mp_probe.lua) so re7mp.lua does not grow with research code. These only put it in, take it
+// out, or tell whether it is there. Lines for the log are added to `lines`.
+std::filesystem::path probe_path(const std::filesystem::path& game_dir);
+bool probe_installed(const std::filesystem::path& game_dir);
+bool install_probe(const std::filesystem::path& game_dir, const std::string& probe, std::vector<std::string>& lines);
+bool remove_probe(const std::filesystem::path& game_dir, std::vector<std::string>& lines);
 
 // ---- REFramework ----------------------------------------------------------------------------------
 
@@ -37,7 +46,9 @@ struct RefwCheck {
     std::string text;    // one plain-English line for the log
 };
 
-RefwCheck check_reframework(const std::filesystem::path& game_dir);
+// (12.53) `wanted`: the REFramework to have (the newest nightly, else kReframeworkTag). ANY nightly this program installed counts as ready (they come out several times
+// a day; a newer one is only mentioned), and so does a nightly when only the stable tag could be asked for.
+RefwCheck check_reframework(const std::filesystem::path& game_dir, const std::string& wanted = kReframeworkTag);
 
 // ---- the full character models (Nexus RE7 mod 86 by AfroJackX) -------------------------------------
 // The mod's Permissions page lets others use its assets without permission or credit (not in anything sold or earning
@@ -49,6 +60,8 @@ RefwCheck check_reframework(const std::filesystem::path& game_dir);
 
 constexpr const char* kModelsName = "Third Person Full Model Placeholders";
 constexpr const char* kModelsPage = "https://www.nexusmods.com/residentevil7/mods/86?tab=files";
+// (12.41) VR Reloaded (Andyalpa): its files may not be shipped, so the launcher only links to its page (the button next to the VR support box).
+constexpr const char* kVrReloadedPage = "https://www.nexusmods.com/residentevil7/mods/309";
 constexpr const char* kModelsProbe = "natives/stm/coop/character/player/pl2000/pl2001/pl2001.mesh.220128762";
 
 // <dir>/modpack/third-person-full-models for the first dir that has it (with a natives folder inside). Empty if none.
@@ -86,6 +99,7 @@ struct InstallOptions {
     std::function<bool(const std::string& title, const std::string& question)> ask;
     bool prompt_refw = true;
     bool refw_dll_only = false;  // re7mp.ini: reframework_files=dll
+    bool refw_nightly = false;   // (12.53) ask GitHub for the newest REFramework nightly and install that (the launcher sets it; off = the tested stable kReframeworkTag)
     bool install_models = true;  // use the pack in the program, a shipped folder, or the author's zip, when found
     std::vector<std::filesystem::path> model_dirs;  // where to look (next to the program, Downloads)
     Progress progress;                              // REFramework download

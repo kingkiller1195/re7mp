@@ -8,3 +8,5 @@
 103 RCDATA "../modpack/third-person-full-models.zip"
 // (10.13) The program's icon (the lowest-numbered icon is the one Explorer shows for the exe; the window uses it too).
 1 ICON "../data/re7mp_icon.ico"
+// (12.54) The developer probe (read-only research script): the exe's "Developer probe..." button puts it into reframework\autorun. Research goes here, not into re7mp.lua.
+104 RCDATA "../tools/probes/re7mp_probe.lua"

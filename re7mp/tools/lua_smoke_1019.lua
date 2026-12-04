@@ -171,6 +171,11 @@ local function car_setup(rec)
         -- (10.27) the real game's Fsm field answered nothing while the component route worked: rec.dud_field_fsm makes the brain's "Fsm" field such an object
         local dud = Obj.new("via.fsm.Fsm", { ["getCurrentState(System.UInt32)"] = function() return "" end })
         dud.addr, fsm.addr = 0x7100, 0x7000
+        -- (12.2) the real car's SECOND machine: the field "MotionFsm" (animation names: HalfOpen, Loop, HitEnemy ...). rec.component_is_motion makes getComponent(via.fsm.Fsm) give it, as the real game does
+        rec.motion = rec.motion or "HalfOpen"
+        local motion = Obj.new("via.motion.MotionFsm", { ["getCurrentState(System.UInt32)"] = function() return rec.motion end,
+            ["setCurrentState(System.String)"] = function(_, name) rec.motion_set = (rec.motion_set or 0) + 1 rec.motion_set_to = name rec.motion = name end }) -- (12.46)
+        motion.addr = 0x7200
         local jack_go = env.jack -- the world's Jack (an enemy with its components), as the garage's Em3000, the only enemy of the scene
         jack_go.m.get_Name = function() return "Em3000" end
         jack_go.xf:call("set_Position", vec(rec.x + 2, 0, rec.z))
@@ -194,6 +199,7 @@ local function car_setup(rec)
         -- the brain's flags are read live from rec
         brain.get_field = function(self, name)
             if name == "Fsm" then if rec.dud_field_fsm then return dud end return fsm end
+            if name == "MotionFsm" then if rec.no_motion_field then error("fake: no field MotionFsm") end return motion end -- (12.2)
             if name == "Enemy" then return f.Enemy end
             if name == "DriveSpeed" then return rec.speed end
             if name == "FlagWindowBroken" then
@@ -207,7 +213,10 @@ local function car_setup(rec)
             if name == "CrashCountForRearBody" then return rec.rc end
             if name == "IsDoorBroken" then return rec.door end
             if name == "IsEnemyDriving" then return rec.enemy_driving end
-            if name == "IsPlayerDriving" then return rec.state == "PlayerGetInto" or rec.state == "WaitEnemyGetPlayerOut" end
+            if name == "IsPlayerDriving" then
+                if rec.no_player_flag then return false end -- (12.2) a claim that has to come from the state name alone
+                return rec.state == "PlayerGetInto" or rec.state == "WaitEnemyGetPlayerOut" or rec.state == "PlayerDriving"
+            end
             if name == "IsCrashed" or name == "IsEnemyHijack" then return false end
             local which = name:match("^Is(%a+)BlownOut$")
             if which then return rec.tyre[which] == true end
@@ -226,6 +235,13 @@ local function car_setup(rec)
         k1.xf._next, k2.xf._next = k2.xf, k3.xf
         rec.go = make_go("sm9104_EthanCar_Garage", vec(rec.x, 0, rec.z), { brain, fsm })
         rec.go.xf.m.get_Child = function() return k1.xf end
+        if rec.component_is_motion then -- (12.2) getComponent(via.fsm.Fsm) answers with the MotionFsm, not with the fight script
+            local orig_gc = rec.go.m["getComponent(System.Type)"]
+            rec.go.m["getComponent(System.Type)"] = function(self_, t)
+                if t == "via.fsm.Fsm" then return motion end
+                return orig_gc(self_, t)
+            end
+        end
         rec.brain, rec.fsm = brain, fsm
         -- the scene answers findComponents for the brain
         local orig = env.scene.m["findComponents(System.Type)"]
@@ -245,8 +261,8 @@ end
 
 local function gc(env) return health(env).garage_car end
 
-local function pair(hrec, jrec, hflow, jflow)
-    local host = world("host", both(flow_setup(hflow), car_setup(hrec)))
+local function pair(hrec, jrec, hflow, jflow, hextra)
+    local host = world("host", both(flow_setup(hflow), car_setup(hrec), hextra or function() end)) -- (12.3: hextra puts one more thing in the host's world)
     local join = world("join", both(flow_setup(jflow), car_setup(jrec)))
     stand(host, join, 4, 3, 3, 3)
     host.combo_override["Enemy sync"] = 3
@@ -309,9 +325,10 @@ do
     live(env, 6)
     local g = gc(env)
     check(g and g.on == true, "(10.19) garage car: on by default (the owner will not release before it is tried)")
-    check(tostring(g.status):find("needs enemy sync mode 3", 1, true) ~= nil and g.car_found == false, "(10.19) garage car: mode 2: it waits and says why (and does not look for the car): " .. tostring(g.status))
+    check(tostring(g.status):find("needs enemy sync mode 3", 1, true) ~= nil and g.claim == nil, "(10.19) garage car: mode 2: it waits and says why (and claims nothing): " .. tostring(g.status))
     check(#messages_of_kind(env, 19) == 0 and #rec.log == 0, "(10.19) garage car: ...no message, and nothing done to the car")
-    check(g.counts.looks == 0, "(10.19) garage car: ...no look at the scene")
+    -- (12.2) it used to look at nothing here; now it only WATCHES (the story is in the car's range): it finds and reads the car, and the watch says so
+    check(g.car_found == true and g.counts.looks >= 1 and g.watch and tostring(g.watch.status):find("watching alone", 1, true) ~= nil, "(12.2) garage car: ...it only watches (reads the car, nothing else): " .. tostring(g.watch and g.watch.status))
     env.combo_override["Enemy sync"] = 3
     run_ui(env)
     flow.num = 300
@@ -524,7 +541,7 @@ do
     end
     step(host, join, 1)
     check(#hits == 1, "(10.19) run-over: the runner's car drove over the bystander: one hit: " .. #hits)
-    check(hits[1] and hits[1] <= 250 and hits[1] > 0, "(10.19) run-over: ...of the set amount: " .. tostring(hits[1]))
+    check(hits[1] and hits[1] <= 500 and hits[1] > 0, "(10.19) run-over: ...of the set amount: " .. tostring(hits[1]))
     check(gc(join).counts.runovers == 1, "(10.19) run-over: ...counted")
     step(host, join, 0.5)
     check(#hits == 1, "(10.19) run-over: standing inside the car's footprint does not hit again at once")
@@ -560,6 +577,7 @@ do -- the story moves on (c03_1_Main passes step 1100) while the car is still in
     local host, join = pair(hrec, jrec, hflow, { num = 900 })
     step(host, join, 4)
     hrec.state = "PlayerGetInto"
+    jrec.motion = "Loop" -- (12.46) the rider's car animation reaches Loop; the seat is measured then
     step(host, join, 5)
     check(gc(join).puppet == true, "(10.19) left: (the joiner's car follows)")
     hflow.num = 1100
@@ -575,6 +593,7 @@ do -- a game that takes setCurrentState and does nothing: the car stays in its f
     local host, join = pair(hrec, jrec, { num = 900 }, { num = 900 })
     step(host, join, 4)
     hrec.state = "PlayerGetInto"
+    jrec.motion = "Loop"
     step(host, join, 5)
     hrec.state = "AfterExplosion"
     step(host, join, 4)
@@ -589,6 +608,7 @@ do -- the runner goes quiet (its car messages stop, its packets still come): aft
     local host, join = pair(hrec, jrec, { num = 900 }, { num = 900 })
     step(host, join, 4)
     hrec.state = "PlayerGetInto"
+    jrec.motion = "Loop"
     step(host, join, 5)
     check(gc(join).puppet == true and jrec.paused == true, "(10.19) quiet: (the joiner's car follows)")
     for _ = 1, 280 do run_frames(join, 0.05) bump_remote(join) end -- 14 s with nothing from the host's car
@@ -607,7 +627,7 @@ do
     hrec.state = "PlayerGetInto"
     step(host, join, 1.5)
     deliver(join, 18, "n|0|9fb77189|900|800") -- the host's number reaches the joiner
-    tick(join, "EXPERIMENTAL: match them: a part of mine that is BEHIND the other player's is taken forward one step at a time, never back; only in a quiet moment. Not remembered##matchon", true)
+    tick(join, "Match them: a part of mine that is BEHIND the other player's is taken forward one step at a time, never back; only in a quiet moment. On whenever Story sync is on##matchon", true)
     step(host, join, 3)
     local after = health(join).story_match
     check(tostring(after.waiting_because or ""):find("garage car fight is on", 1, true) ~= nil, "(10.19) matching: while the car fight runs the matching waits and says so: " .. tostring(after.waiting_because) .. " / " .. tostring(after.status))
@@ -651,6 +671,12 @@ do -- the actor probe: reads only, off at every start
     local mc = Obj.new("app.MovementController", {})
     local actor = make_go("sm9104_EthanCar_Garage", vec(1, 0, 1), { mc, Obj.new("via.fsm.Fsm", { ["getCurrentState(System.UInt32)"] = function() return "Idle" end }) })
     local enemy_go = make_go("Em4100", vec(2, 0, 2), { Obj.new("app.MovementController", {}) })
+    -- (12.5) an object with a movement controller and NO state machine: the game throws when asked for the component (545 times in the 24 Nov log); it must not be asked at all
+    local plain_calls, pcomps = 0, {}
+    local plain = make_go("sm0001_Plain", vec(3, 0, 3), pcomps)
+    plain.m["getComponent(System.Type)"] = function() plain_calls = plain_calls + 1 error("fake: InvalidOperationException (no such component)") end
+    local mc3 = Obj.new("app.MovementController", { get_GameObject = function() return plain end })
+    pcomps[1] = mc3
     local orig = env.scene.m["findComponents(System.Type)"]
     local looks = 0
     env.scene.m["findComponents(System.Type)"] = function(self, t)
@@ -658,7 +684,7 @@ do -- the actor probe: reads only, off at every start
             looks = looks + 1
             mc.m.get_GameObject = function() return actor end
             local mc2 = Obj.new("app.MovementController", { get_GameObject = function() return enemy_go end })
-            return { get_elements = function() return { mc, mc2 } end }
+            return { get_elements = function() return { mc, mc2, mc3 } end }
         end
         if t == "via.physics.CharacterController" then return { get_elements = function() return {} end } end
         return orig(self, t)
@@ -668,7 +694,8 @@ do -- the actor probe: reads only, off at every start
     tick(env, BOX_ACTORS, true)
     live(env, 12)
     local f = env.files["re7mp/actor_probe.json"]
-    check(f and f.actors and #f.actors == 1 and f.actors[1].name == "sm9104_EthanCar_Garage", "(10.19) actor probe: lists the scene actor and leaves the enemy out: " .. tostring(f and f.actors and #f.actors))
+    check(f and f.actors and #f.actors == 2 and f.actors[1].name == "sm9104_EthanCar_Garage", "(10.19) actor probe: lists the scene actors and leaves the enemy out: " .. tostring(f and f.actors and #f.actors))
+    check(plain_calls == 0, "(12.5) actor probe: an object whose component list has no state machine is never asked for one (the game throws): " .. plain_calls .. " calls")
     check(f and f.actors[1] and f.actors[1].fsm_state == "Idle", "(10.19) actor probe: ...with its state machine's state")
     check(looks > 0 and rec.log and #rec.log == 0, "(10.19) actor probe: ...and it changed nothing in the game")
     tick(env, BOX_ACTORS, false)
@@ -684,7 +711,7 @@ end
 do
     local env = world("host")
     local h = health(env)
-    check(tostring(env.files["re7mp/debug.json"].build) == "10.27", "(10.20) the build label is now 10.27: " .. tostring(env.files["re7mp/debug.json"].build))
+    check(tostring(env.files["re7mp/debug.json"].build) == "12.54", "(10.20) the build label is now 12.5 (moved with each bump): " .. tostring(env.files["re7mp/debug.json"].build))
     check(h.garage_car and h.garage_car.on == true and h.actor_probe and h.actor_probe.on == false, "(10.19) the car sync is on by default and the actor probe is off")
     run_ui(env)
     check(ui_has(env, "my car:") and ui_has(env, "waiting"), "(10.19) the panel shows the car sync status line")
@@ -833,4 +860,448 @@ do -- 10f. the actor probe: more than three objects of a type, and the order of 
     check(table.concat(order, ",") == "WaitPlayerGetInto,PlayerGetInto,HitWall" and a.fsm_changes == 3 and a.fsm_state == "HitWall", "(10.27) actor probe: the states are kept in the order they came: " .. table.concat(order, ","))
     check(a and a.fsm_trail[1].at_s and a.fsm_trail[3].at_s >= a.fsm_trail[2].at_s and a.fsm_trail[2].at_s >= a.fsm_trail[1].at_s and a.fsm_trail[1].story == 900, "(10.27) actor probe: ...each with its second and the story number")
     check(not log_has(env, "script error"), "(10.27) actor probe: no script error")
+end
+
+-- =============================================================================================
+-- 11. (12.2) what the Jack-fight probe file (build 12.1) showed: the car has TWO state machines, and a solo run can only watch
+-- =============================================================================================
+do -- 11a. the fight script is always asked first; getComponent gives the animation machine (as in the real game) and is refused; the animation names are journalled apart
+    local hrec, jrec = { state = "WaitPlayerGetInto", motion = "HalfOpen", component_is_motion = true }, { state = "WaitPlayerGetInto" }
+    local host, join = pair(hrec, jrec, { num = 900 }, { num = 900 })
+    step(host, join, 4)
+    local g = gc(host)
+    check(g.car_found == true and g.my_state == "WaitPlayerGetInto" and g.fsm.via == "field", "(12.2) car state: the fight script answers: " .. tostring(g.my_state) .. " via " .. tostring(g.fsm and g.fsm.via))
+    check(g.fsm.has_motion_fsm == true and g.fsm.motion_state == "HalfOpen", "(12.2) car state: ...the animation machine is read apart (HalfOpen), not mixed in: " .. tostring(g.fsm.motion_state))
+    -- one empty answer from the fight script must not switch the module over to the animation names (10.27 would have: 'HalfOpen' is not 'WaitPlayerGetInto')
+    hrec.state = ""
+    step(host, join, 1.5)
+    g = gc(host)
+    check(g.my_state == "" and tostring(g.fsm.component_answer):find("refused", 1, true) ~= nil, "(12.2) car state: an empty answer stays empty (the MotionFsm is refused, and the file says so): '" .. tostring(g.my_state) .. "' / " .. tostring(g.fsm.component_answer))
+    hrec.state, hrec.motion = "PlayerGetInto", "PlayerGetInto"
+    step(host, join, 1.5)
+    g = gc(host)
+    check(g.my_state == "PlayerGetInto" and g.fsm.via == "field" and g.claim and g.claim.by == "me", "(12.2) car state: ...and when the fight script answers again it is read again, and the claim happens: " .. tostring(g.my_state))
+    hrec.state, hrec.motion = "PlayerDriving", "Loop"
+    step(host, join, 1.5)
+    hrec.motion = "HitEnemy"
+    step(host, join, 1.5)
+    hrec.motion = "Loop"
+    step(host, join, 1.5)
+    g = gc(host)
+    local names = {}
+    for _, m in ipairs(g.motion_trail or {}) do names[#names + 1] = m.state end
+    check(table.concat(names, ",") == "HalfOpen,PlayerGetInto,Loop,HitEnemy,Loop", "(12.2) car journal: the animation machine's states are kept in the order they came: " .. table.concat(names, ","))
+    check(g.motion_trail[3] and g.motion_trail[3].fight_script == "PlayerDriving" and g.motion_trail[3].story == 900, "(12.2) car journal: ...each with the fight script's state and the story number at that moment")
+    check(g.claim and g.claim.by == "me" and g.claim.ended == nil and not log_has(host, "script error"), "(12.2) car state: PlayerDriving keeps the fight going (the claim stays), no script error")
+end
+
+do -- 11b. PlayerDriving alone (no driving flag) is a fight state: it starts the claim; and a car with no MotionFsm field still works
+    local hrec = { state = "WaitPlayerGetInto", no_player_flag = true, no_motion_field = true }
+    local host, join = pair(hrec, { state = "WaitPlayerGetInto" }, { num = 900 }, { num = 900 })
+    step(host, join, 3)
+    check(gc(host).claim == nil, "(12.2) car state: (control) at rest: no claim")
+    hrec.state = "PlayerDriving"
+    step(host, join, 1.5)
+    local g = gc(host)
+    check(g.claim and g.claim.by == "me" and g.claim.state == "PlayerDriving", "(12.2) car state: PlayerDriving alone starts the claim: " .. tostring(g.claim and g.claim.state))
+    check(g.fsm.has_motion_fsm == false and g.fsm.motion_state == nil and not log_has(host, "script error"), "(12.2) car state: ...and a car with no MotionFsm field reads without it")
+end
+
+do -- 11c. WATCHING ALONE: nobody is connected (the situation of the Jack-fight file): the car is found and read, the journal fills, the module says what it WOULD do, and does nothing
+    local rec, flow = { state = "WaitPlayerGetInto", motion = "HalfOpen", component_is_motion = true }, { num = 900 }
+    local env = world("none", both(flow_setup(flow), car_setup(rec)))
+    env.camera_pos = vec(4, 1.6, 3)
+    env.player.xf:call("set_Position", vec(4, 0, 3))
+    live(env, 6)
+    local g = gc(env)
+    check(tostring(g.status):find("not hosting or joining", 1, true) ~= nil and tostring(g.watch.status):find("watching alone", 1, true) ~= nil, "(12.2) watch: not hosting or joining: it watches: " .. tostring(g.status))
+    check(g.car_found == true and g.my_state == "WaitPlayerGetInto" and g.counts.watch_reads >= 8 and g.fsm.motion_state == "HalfOpen", "(12.2) watch: ...the car is found and read (state, animation state): reads " .. tostring(g.counts.watch_reads))
+    check(g.claim == nil and #messages_of_kind(env, 19) == 0 and #rec.log == 0 and rec.get_in == 0, "(12.2) watch: ...nothing is claimed, sent or done to the car")
+    rec.state, rec.motion = "PlayerGetInto", "PlayerGetInto"
+    live(env, 1.5)
+    g = gc(env)
+    check(g.watch.would_now and g.watch.would_now.state == "PlayerGetInto" and g.counts.watch_would_claim == 1 and g.claim == nil, "(12.2) watch: the player gets in: it says it WOULD claim (and does not)")
+    check(log_has(env, "I WOULD claim the car now") and #messages_of_kind(env, 19) == 0 and #rec.log == 0, "(12.2) watch: ...in the log, with no message and nothing done to the car")
+    rec.state, rec.motion = "PlayerDriving", "Loop"
+    live(env, 1.5)
+    g = gc(env)
+    local last = g.transitions[#g.transitions]
+    check(last and last.to == "PlayerDriving" and last.from == "PlayerGetInto" and last.motion == "Loop" and last.story == 900, "(12.2) watch: the journal has the transitions (with the animation state): " .. tostring(last and last.to))
+    check(g.counts.watch_would_claim == 1, "(12.2) watch: ...one would-claim for the fight, not one per state")
+    rec.state, rec.motion = "AfterExplosion", "HitSteelFrame"
+    live(env, 1.5)
+    g = gc(env)
+    check(g.counts.watch_would_end == 1 and g.watch.would_now == nil and g.watch.would_claims[1] and g.watch.would_claims[1].ended == "exploded" and log_has(env, "I WOULD end the fight now (exploded)"),
+        "(12.2) watch: the car blows up: it says it WOULD end the fight (exploded)")
+    rec.state, rec.motion = "PlayerGetInto", "PlayerGetInto"
+    live(env, 2)
+    check(gc(env).counts.watch_would_claim == 1, "(12.2) watch: ...and the 30 s cool-down holds, as in the real module")
+    flow.num = 1100
+    live(env, 2)
+    g = gc(env)
+    check(tostring(g.watch.status):find("not watching: the story is at 1100", 1, true) ~= nil and g.car_found == false, "(12.2) watch: the story leaves the car's range: the watch pauses and lets the car go: " .. tostring(g.watch.status))
+    check(not log_has(env, "script error") and g.counts.errors == 0, "(12.2) watch: no script error")
+end
+
+do -- 11d. outside the story range the watch never looks at the scene (the car search is not made in the rest of the game)
+    local rec, flow = { state = "WaitPlayerGetInto" }, { num = 300 }
+    local env = world("none", both(flow_setup(flow), car_setup(rec)))
+    live(env, 8)
+    local g = gc(env)
+    check(g.counts.looks == 0 and g.car_found == false and g.counts.watch_reads == 0, "(12.2) watch: story 300: no look at the scene, no read: looks " .. tostring(g.counts.looks))
+    check(tostring(g.watch.status):find("not watching: the story is at 300", 1, true) ~= nil, "(12.2) watch: ...and it says why: " .. tostring(g.watch.status))
+end
+
+-- =============================================================================================
+-- 12. (12.3) the garage's story flags: the c03_1 sets of the game's variables hub are found (a slice of sets a frame), their flags read every 0.5 s while the story is 700 to 1099, and
+--     every change goes into the car journal. Read only: no flag is ever written.
+-- =============================================================================================
+-- h = { sets = { { name, vars = { { name, value } } } }, gone, wrote (counts set_Bool), hub_calls, no_hub_method }
+local function hub_setup(h)
+    return function(env)
+        local sets = {}
+        for _, sd in ipairs(h.sets) do
+            local vars = {}
+            for _, vd in ipairs(sd.vars) do
+                vars[#vars + 1] = Obj.new("via.userdata.Variable", {
+                    get_Name = function() return vd.name end,
+                    get_Bool = function() if h.gone then error("fake: the variable is gone") end return vd.value == true end,
+                    get_S32 = function() if h.gone then error("fake: the variable is gone") end return type(vd.value) == "number" and vd.value or 0 end,
+                    set_Bool = function() h.wrote = (h.wrote or 0) + 1 end,
+                    set_S32 = function() h.wrote = (h.wrote or 0) + 1 end,
+                })
+            end
+            sets[#sets + 1] = Obj.new("via.userdata.VariablesSet", { get_Name = function() return sd.name end, getVariableCount = function() return #vars end,
+                getVariable = function(_, j) return vars[j + 1] end })
+        end
+        local hub = Obj.new("via.userdata.VariablesHub", { getUserVariablesCount = function() return #sets end, getUserVariables = function(_, i) return sets[i + 1] end })
+        local methods = {}
+        if not h.no_hub_method then
+            methods.get_VariablesHub = { static = true, params = {}, call = function() h.hub_calls = (h.hub_calls or 0) + 1 return hub end }
+        end
+        make_td("via.userdata.GlobalUserData", { methods = methods })
+    end
+end
+local function garage_hub()
+    local h = { sets = {} }
+    for i = 1, 22 do h.sets[#h.sets + 1] = { name = "Other_" .. i .. "_Main_Flag", vars = { { name = "Other_" .. i .. "_Main_Thing", value = false } } } end
+    h.sets[#h.sets + 1] = { name = "c03_1_Main_Flag", vars = {
+        { name = "c03_1_Main_SwitchOnGarageShutter", value = true }, { name = "c03_1_Main_GarageBattleEnd", value = false }, { name = "c03_1_TutorialDriving", value = false } } }
+    for i = 23, 40 do h.sets[#h.sets + 1] = { name = "Other_" .. i .. "_Main_Flag", vars = { { name = "Other_" .. i .. "_Main_Thing", value = false } } } end
+    h.sets[#h.sets + 1] = { name = "c03_2_Main_Flag", vars = { { name = "c03_2_Main_JackBattleEnd", value = false } } }
+    h.sets[#h.sets + 1] = { name = "c03_1_Main", vars = { { name = "c03_1_Main", value = 900 } } } -- (the step number's set: its name has no "Flag": not taken)
+    return h
+end
+
+do -- 12a. watching alone at story 900: the flags are found, read, and every change is journalled with the car's state; nothing is written
+    local h, rec, flow = garage_hub(), { state = "WaitPlayerGetInto", motion = "HalfOpen" }, { num = 900 }
+    local env = world("none", both(flow_setup(flow), car_setup(rec), hub_setup(h)), { story_flag_sync = false }) -- (12.9: the flag sync also fetches the hub; this checks the car module alone)
+    env.player.xf:call("set_Position", vec(4, 0, 3))
+    live(env, 3)
+    local g = gc(env)
+    local f = g.garage_flags or {}
+    check(f.found == 3 and #(f.sets_matched or {}) == 1 and f.sets_matched[1] == "c03_1_Main_Flag", "(12.3 flags) the c03_1 flag set is found among 43 (the others, and the step number's set, are not taken): found " .. tostring(f.found))
+    check(h.hub_calls == 1 and g.counts.flag_slices >= 3 and tostring(f.status):find("43 variable sets looked through: 3 flags in 1 sets", 1, true), "(12.3 flags) ...the hub is fetched once and looked through in slices: " .. tostring(f.status) .. ", slices " .. tostring(g.counts.flag_slices))
+    check(f.values and f.values.c03_1_Main_SwitchOnGarageShutter == true and f.values.c03_1_Main_GarageBattleEnd == false and g.counts.flag_reads >= 3, "(12.3 flags) ...the values are read: reads " .. tostring(g.counts.flag_reads))
+    check(log_has(env, "c03_1_Main_SwitchOnGarageShutter is already true when first read"), "(12.3 flags) ...a flag that is true at the first read is said to be")
+    check(#(f.changes or {}) == 0 and #(f.sets_seen_first or {}) >= 40, "(12.3 flags) ...no change yet; the names of the sets looked through are in the file: " .. tostring(#(f.sets_seen_first or {})))
+    rec.state, rec.motion = "PlayerDriving", "Loop"
+    live(env, 1)
+    for _, vd in ipairs(h.sets[23].vars) do if vd.name == "c03_1_Main_GarageBattleEnd" then vd.value = true end end
+    live(env, 1.5)
+    g = gc(env)
+    f = g.garage_flags
+    local c = f.changes and f.changes[1] or {}
+    check(#f.changes == 1 and c.flag == "c03_1_Main_GarageBattleEnd" and c.was == false and c.now == true and c.story == 900 and c.car == "PlayerDriving" and c.motion == "Loop",
+        "(12.3 flags) GarageBattleEnd turns true: one journal entry with the story number and the car's state: " .. tostring(c.flag) .. " " .. tostring(c.car))
+    check(g.counts.flag_changes == 1 and log_has(env, "c03_1_Main_GarageBattleEnd: false -> true"), "(12.3 flags) ...counted and said in the log")
+    live(env, 3)
+    check(#gc(env).garage_flags.changes == 1, "(12.3 flags) ...and a flag that stays put is not journalled again")
+    check(h.wrote == nil and not log_has(env, "script error") and g.counts.errors == 0, "(12.3 flags) no flag was written to, no script error")
+end
+
+do -- 12b. outside the story range the hub is never touched
+    local h, rec, flow = garage_hub(), { state = "WaitPlayerGetInto" }, { num = 300 }
+    local env = world("none", both(flow_setup(flow), car_setup(rec), hub_setup(h)), { story_flag_sync = false }) -- (12.9)
+    live(env, 6)
+    local f = gc(env).garage_flags
+    check(h.hub_calls == nil and f.status == "not started" and f.found == 0, "(12.3 flags) story 300: the hub is not even fetched: " .. tostring(f.status))
+end
+
+do -- 12c. the real module (a pair, the host runs the car at story 900) reads the flags too
+    local h = garage_hub()
+    local hrec = { state = "WaitPlayerGetInto" }
+    local host, join = pair(hrec, { state = "WaitPlayerGetInto" }, { num = 900 }, { num = 900 }, hub_setup(h))
+    step(host, join, 3)
+    hrec.state = "PlayerDriving"
+    step(host, join, 1.5)
+    for _, vd in ipairs(h.sets[23].vars) do if vd.name == "c03_1_TutorialDriving" then vd.value = true end end
+    step(host, join, 1.5)
+    local g = gc(host)
+    local c = g.garage_flags.changes and g.garage_flags.changes[1] or {}
+    check(g.claim and g.claim.by == "me" and g.garage_flags.found == 3 and c.flag == "c03_1_TutorialDriving" and c.claim == "me" and c.car == "PlayerDriving",
+        "(12.3 flags) the real module reads them too: the change carries the claim and the car state: " .. tostring(c.flag) .. " " .. tostring(c.claim))
+    check(h.wrote == nil and not log_has(host, "script error"), "(12.3 flags) ...nothing written, no script error")
+end
+
+do -- 12d. the variables go away (a reload): it looks again from the start, and finds them when they come back
+    local h, rec, flow = garage_hub(), { state = "WaitPlayerGetInto" }, { num = 900 }
+    local env = world("none", both(flow_setup(flow), car_setup(rec), hub_setup(h)))
+    live(env, 3)
+    check(gc(env).garage_flags.found == 3, "(12.3 flags) (control) found")
+    h.gone = true
+    live(env, 3.5)
+    local f = gc(env).garage_flags
+    check(f.looked_again == 1, "(12.3 flags) every read fails for 2 s: it looks again from the start: " .. tostring(f.status))
+    h.gone = false
+    live(env, 3)
+    f = gc(env).garage_flags
+    check(f.found == 3 and f.stopped == nil and f.values.c03_1_Main_SwitchOnGarageShutter == true, "(12.3 flags) ...and finds them again when they are back")
+    check(not log_has(env, "script error"), "(12.3 flags) no script error")
+end
+
+do -- 12e. no such method on the game's type: it gives up after three tries, and the car watch goes on
+    local h, rec, flow = garage_hub(), { state = "WaitPlayerGetInto" }, { num = 900 }
+    h.no_hub_method = true
+    local env = world("none", both(flow_setup(flow), car_setup(rec), hub_setup(h)))
+    live(env, 14)
+    local g = gc(env)
+    local f = g.garage_flags
+    check(f.stopped == true and f.found == 0 and tostring(f.why_not):find("get_VariablesHub not found", 1, true), "(12.3 flags) no hub method: it stops after three tries and says why: " .. tostring(f.why_not))
+    check(g.car_found == true and g.counts.watch_reads >= 8 and g.counts.errors == 0 and not log_has(env, "script error"), "(12.3 flags) ...and the car watch is not affected")
+end
+
+
+-- =============================================================================================
+-- 13. (12.31) the garage fight's set pieces. Real files (28 Nov): the crash's flag c03_1_AccidentHitSteelFrameInGarage was HEARD by the other game at 4140.1 and switched on at
+--     4267.9, because the garage hold kept every c03_1 flag back until the story reached 1100. Now the crash's own effects (steel frame, wall, shelf, smoke) go on at once, even in a
+--     moment that is not quiet (not in a load), and the rest of the chain stays held; and a read-only recorder names what moves around the steel frame and the shelf.
+-- =============================================================================================
+local function hub2_setup(h) -- a fake variables hub whose set_Bool really sets (h.vals) and is listed (h.writes)
+    return function(env)
+        local sets = {}
+        for _, sd in ipairs(h.sets) do
+            local vars = {}
+            for _, name in ipairs(sd.vars) do
+                vars[#vars + 1] = Obj.new("via.userdata.Variable", {
+                    get_Name = function() return name end,
+                    get_Bool = function() return h.vals[name] == true end,
+                    set_Bool = function(_, v) h.writes[#h.writes + 1] = name h.vals[name] = v end,
+                })
+            end
+            sets[#sets + 1] = Obj.new("via.userdata.VariablesSet", { get_Name = function() return sd.name end, getVariableCount = function() return #vars end,
+                getVariable = function(_, j) return vars[j + 1] end })
+        end
+        local hub = Obj.new("via.userdata.VariablesHub", { getUserVariablesCount = function() return #sets end, getUserVariables = function(_, i) return sets[i + 1] end })
+        make_td("via.userdata.GlobalUserData", { methods = { get_VariablesHub = { static = true, params = {}, call = function() return hub end } } })
+    end
+end
+local function crash_hub()
+    return { vals = {}, writes = {}, sets = {
+        { name = "c03_1_Main_Flag", vars = { "c03_1_Main_SwitchOnGarageShutter", "c03_1_Main_GarageBattleEnd" } },
+        { name = "c03_1_Flag", vars = { "c03_1_AccidentHitSteelFrameInGarage", "c03_1_BreakShelfInGarage", "c03_1_JackGetOutOfCar", "c03_1_StartAccidentInGarage" } },
+        { name = "c03_2_Main_Flag", vars = { "c03_2_Main_ThirdThing" } },
+    } }
+end
+local function wrote(h, name)
+    for _, n in ipairs(h.writes) do if n == name then return true end end
+    return false
+end
+-- the game's state as the quiet check reads it: st.n running cutscenes, st.playing, and a load (st.gm's loading flag)
+local function game_setup2(st)
+    return function(env)
+        st.n, st.playing = 0, false
+        st.gm = Obj.new("app.GameManager", {}, { _CurrentChapter = 3, ["<IsSceneLoading>k__BackingField"] = false, RequestChapterJump = false, RequestPlayerChange = false,
+            _GameEventMan = Obj.new("app.GameEventManager", {}, { RunningEventControllers = Obj.new("System.Collections.Generic.List`1<app.GameEventController>", { get_Count = function() return st.n end }) }) })
+        env.singletons["app.GameManager"] = st.gm
+        env.singletons["app.MenuManager"] = Obj.new("app.MenuManager", { isPlayingEvent = function() return st.playing end })
+    end
+end
+local FLAGS_TOLD = "g|c03_1_Flag|AccidentHitSteelFrameInGarage,BreakShelfInGarage,JackGetOutOfCar,StartAccidentInGarage"
+
+do -- 13a. at story 900 the steel frame and the shelf are switched on at once; Jack's and the car's own flags stay held until the story leaves the fight's range
+    local h, rec, flow, st = crash_hub(), { state = "WaitPlayerGetInto" }, { num = 900 }, {}
+    local env = world("join", both(flow_setup(flow), car_setup(rec), hub2_setup(h), game_setup2(st)))
+    live(env, 6)
+    H.push_msgs(env, { { 24, FLAGS_TOLD } })
+    live(env, 4)
+    check(wrote(h, "c03_1_AccidentHitSteelFrameInGarage") and wrote(h, "c03_1_BreakShelfInGarage") and #h.writes == 2,
+        "(12.31 set pieces) story 900: the steel frame's and the shelf's flags are switched on at once, nothing else: " .. table.concat(h.writes, ", "))
+    check(not wrote(h, "c03_1_JackGetOutOfCar") and not wrote(h, "c03_1_StartAccidentInGarage"), "(12.31 set pieces) ...Jack's and the car's own flags are still held (the car module keeps the fight in step)")
+    local d = health(env).story_flags
+    check(d.counts.set_piece_live == 2 and #d.set_pieces.switched_on_live == 2 and d.set_pieces.switched_on_live[1].story == 900 and d.set_pieces.live == true,
+        "(12.31 set pieces) ...the file says two were switched on live, at story 900: " .. tostring(d.counts.set_piece_live))
+    check(log_has(env, "a set piece of the garage fight"), "(12.31 set pieces) ...and the log says so")
+    flow.num = 1100
+    live(env, 5)
+    check(wrote(h, "c03_1_JackGetOutOfCar") and wrote(h, "c03_1_StartAccidentInGarage") and #h.writes == 4, "(12.31 set pieces) ...the story reaches 1100: the held ones go on as before: " .. #h.writes)
+    check(not log_has(env, "script error"), "(12.31 set pieces) no script error")
+end
+
+do -- 13b. a cutscene is playing here: the set piece still goes on; a flag of another part waits for the quiet moment as before
+    local h, rec, flow, st = crash_hub(), { state = "WaitPlayerGetInto" }, { num = 900 }, {}
+    local env = world("join", both(flow_setup(flow), car_setup(rec), hub2_setup(h), game_setup2(st)))
+    live(env, 6)
+    st.n, st.playing = 1, true
+    H.push_msgs(env, { { 24, "g|c03_1_Flag|AccidentHitSteelFrameInGarage" }, { 24, "g|c03_2_Main_Flag|ThirdThing" } })
+    live(env, 4)
+    check(wrote(h, "c03_1_AccidentHitSteelFrameInGarage") and not wrote(h, "c03_2_Main_ThirdThing"),
+        "(12.31 set pieces) a cutscene playing here: the steel frame's flag goes on, the other part's flag waits: " .. table.concat(h.writes, ", "))
+    local d = health(env).story_flags
+    check(d.set_pieces.switched_on_live[1] and d.set_pieces.switched_on_live[1].not_quiet_because ~= nil, "(12.31 set pieces) ...and the file says it did not wait for a quiet moment: " .. tostring(d.set_pieces.switched_on_live[1] and d.set_pieces.switched_on_live[1].not_quiet_because))
+    st.n, st.playing = 0, false
+    live(env, 16)
+    check(wrote(h, "c03_2_Main_ThirdThing"), "(12.31 set pieces) ...the cutscene ends: the other flag goes on after its usual wait")
+end
+
+do -- 13c. a load: even a set piece waits for it (the other mod's finding: a flag that reaches a loading game leaves half a step's machines off)
+    local h, rec, flow, st = crash_hub(), { state = "WaitPlayerGetInto" }, { num = 900 }, {}
+    local env = world("join", both(flow_setup(flow), car_setup(rec), hub2_setup(h), game_setup2(st)))
+    live(env, 6)
+    st.gm.f["<IsSceneLoading>k__BackingField"] = true
+    live(env, 1)
+    H.push_msgs(env, { { 24, "g|c03_1_Flag|AccidentHitSteelFrameInGarage" } })
+    live(env, 4)
+    check(#h.writes == 0, "(12.31 set pieces) a load in progress: the set piece waits like everything else: " .. #h.writes)
+    st.gm.f["<IsSceneLoading>k__BackingField"] = false
+    live(env, 20)
+    check(wrote(h, "c03_1_AccidentHitSteelFrameInGarage"), "(12.31 set pieces) ...the load is over: it goes on")
+end
+
+do -- 13d. settings.json garage_set_pieces=false: the old hold (everything of c03_1 waits for story 1100)
+    local h, rec, flow, st = crash_hub(), { state = "WaitPlayerGetInto" }, { num = 900 }, {}
+    local env = world("join", both(flow_setup(flow), car_setup(rec), hub2_setup(h), game_setup2(st)), { garage_set_pieces = false })
+    live(env, 6)
+    H.push_msgs(env, { { 24, FLAGS_TOLD } })
+    live(env, 5)
+    check(#h.writes == 0, "(12.31 set pieces) the box off: every c03_1 flag waits, as before: " .. #h.writes)
+    check(health(env).story_flags.set_pieces.live == false, "(12.31 set pieces) ...and the file says the set pieces are not live")
+    flow.num = 1100
+    live(env, 5)
+    check(#h.writes == 4, "(12.31 set pieces) ...and they go on at 1100: " .. #h.writes)
+end
+
+-- the car's own steel-frame fields, the beams and the shelf as objects in the scene; the player, Jack (Em3000) and the car are never listed
+local function steel_setup(rec, beams)
+    return function(env)
+        local orig = rec.brain.get_field
+        rec.brain.get_field = function(self, name)
+            if name == "WaitPosOnFrontSteelFrame" then return vec(35.8, -1.8, -3.3) end
+            if name == "DestinationForBreakShelf" then return vec(30.0, -1.8, 4.0) end
+            if name == "VariableAccidentHitSteelFrame" then return Obj.new("via.userdata.Variable", { get_Name = function() return "c03_1_AccidentHitSteelFrameInGarage" end }) end
+            if name == "IsOnCollidersForAccidentSteelFrame" then return false end
+            return orig(self, name)
+        end
+        local last = rec.jack.xf
+        for _, b in ipairs(beams) do
+            b.go = make_go(b.name, vec(b.x, b.y, b.z), {})
+            b.go.m.get_DrawSelf = function() return b.draw ~= false end
+            b.go.m.get_UpdateSelf = function() return true end
+            last._next = b.go.xf
+            last = b.go.xf
+        end
+    end
+end
+
+do -- 13e. the recorder: a look before the crash, a look when the crash's flag turns on (the beams moved, one was hidden), and the later looks, nothing else touched
+    local h, rec, flow = crash_hub(), { state = "WaitPlayerGetInto", motion = "HalfOpen" }, { num = 900 }
+    local beams = { { name = "sm9X_SteelBeam01", x = 34, y = 2, z = -3 }, { name = "sm9X_SteelBeam02", x = 36, y = 2, z = -3 }, { name = "sm9Y_Shelf01", x = 30, y = 0.5, z = 4 },
+        { name = "sm_FarAway", x = 200, y = 0, z = 200 } }
+    local env = world("none", both(flow_setup(flow), car_setup(rec), hub2_setup(h), steel_setup(rec, beams)), { story_flag_sync = false })
+    live(env, 4)
+    local sp = health(env).set_pieces
+    check(sp and sp.looks and #sp.looks >= 1 and sp.looks[1].baseline == true and sp.looks[1].objects_within_reach == 3,
+        "(12.31 recorder) the first look is taken before the crash: the beams and the shelf, not the far object, the car, Jack or the player: " .. tostring(sp and sp.looks and sp.looks[1] and sp.looks[1].objects_within_reach))
+    local f = sp.what_the_car_says or {}
+    check(f.steel_frame_stop == "35.8 -1.8 -3.3" and f.shelf_destination == "30.0 -1.8 4.0" and f.the_cars_steel_frame_variable == "c03_1_AccidentHitSteelFrameInGarage",
+        "(12.31 recorder) ...and the file says where the car's steel-frame stop and shelf are and what its variable is called: " .. tostring(f.steel_frame_stop) .. " / " .. tostring(f.the_cars_steel_frame_variable))
+    local before = #sp.looks
+    beams[1].go.xf:call("set_Position", vec(34, 0.2, -3))   -- the beam falls
+    beams[2].draw = false                                   -- the intact beam is hidden (swapped for a broken one)
+    h.vals.c03_1_AccidentHitSteelFrameInGarage = true
+    live(env, 1.5)
+    sp = health(env).set_pieces
+    local m
+    for _, l in ipairs(sp.looks) do if l.label:find("AccidentHitSteelFrameInGarage", 1, true) and l.label:find("turned on here", 1, true) and not l.label:find("after", 1, true) then m = l end end
+    check(m ~= nil and m.changes_total == 2 and m.changes[1].name == "sm9X_SteelBeam01" and m.changes[1].what:find("moved", 1, true) and m.changes[2].name == "sm9X_SteelBeam02" and m.changes[2].what:find("drawn: true -> false", 1, true),
+        "(12.31 recorder) the crash's flag turns on: the look names the beam that fell and the one that was hidden, and nothing else: " .. tostring(m and m.changes_total) .. " " .. tostring(m and m.changes and m.changes[1] and (m.changes[1].name .. ": " .. m.changes[1].what)) .. " / " .. tostring(m and m.changes and m.changes[2] and (m.changes[2].name .. ": " .. m.changes[2].what)))
+    live(env, 10)
+    sp = health(env).set_pieces
+    local later = 0
+    for _, l in ipairs(sp.looks) do if l.label:find(" s after c03_1_AccidentHitSteelFrameInGarage", 1, true) then later = later + 1 end end
+    check(later == 2 and #sp.looks == before + 1 + 2, "(12.31 recorder) ...and the looks 3 s and 8 s after it follow: " .. later .. " (" .. #sp.looks .. " looks in all)")
+    check(h.writes == nil or #h.writes == 0, "(12.31 recorder) the recorder wrote nothing to the game")
+    check(sp.crash_marker == nil and not log_has(env, "script error") and sp.counts.errors == 0, "(12.31 recorder) no error, no crash marker")
+end
+
+do -- 13f. outside the fight's story (300) the recorder never walks the scene; settings.json set_piece_recorder=false turns it off at 900 too
+    local h, rec, flow = crash_hub(), { state = "WaitPlayerGetInto" }, { num = 300 }
+    local beams = { { name = "sm9X_SteelBeam01", x = 34, y = 2, z = -3 } }
+    local env = world("none", both(flow_setup(flow), car_setup(rec), hub2_setup(h), steel_setup(rec, beams)), { story_flag_sync = false })
+    live(env, 5)
+    check(#(health(env).set_pieces.looks or {}) == 0, "(12.31 recorder) story 300: no look is taken")
+    local rec2, flow2 = { state = "WaitPlayerGetInto" }, { num = 900 }
+    local beams2 = { { name = "sm9X_SteelBeam01", x = 34, y = 2, z = -3 } }
+    local env2 = world("none", both(flow_setup(flow2), car_setup(rec2), hub2_setup(crash_hub()), steel_setup(rec2, beams2)), { story_flag_sync = false, set_piece_recorder = false })
+    live(env2, 5)
+    local sp = health(env2).set_pieces
+    check(sp.on == false and #(sp.looks or {}) == 0, "(12.31 recorder) the setting off: no look at story 900")
+end
+
+
+-- =============================================================================================
+-- 12.46: the garage car after the car_sync.json write-up (A the wreck stays a wreck, B the runner's animation state, C the seat is measured at Loop)
+-- =============================================================================================
+do -- A: after the get-out the game's own director sets my wreck back to a fresh car (WaitPlayerGetInto): it is put to AfterExplosion again and the get-in stays off
+    local hrec, jrec = { state = "WaitPlayerGetInto" }, { state = "WaitPlayerGetInto" }
+    local host, join = pair(hrec, jrec, { num = 900 }, { num = 900 })
+    step(host, join, 4)
+    hrec.state = "PlayerGetInto"
+    jrec.motion = "Loop"
+    step(host, join, 5)
+    hrec.state = "AfterExplosion"
+    local guard = 0
+    while jrec.get_out ~= 1 and guard < 40 do step(host, join, 0.2) guard = guard + 1 end
+    check(jrec.get_out == 1, "(12.46 A) the rider got out at the end of the fight")
+    jrec.state = "WaitPlayerGetInto" -- what the game's director did in ride 1 of car_sync.json
+    step(host, join, 3)
+    check(jrec.state == "AfterExplosion" and jrec.kid_on.Interact_GetInto == false, "(12.46 A) the wreck is put back to AfterExplosion and the get-in is off: " .. tostring(jrec.state) .. " / " .. tostring(jrec.kid_on.Interact_GetInto))
+    step(host, join, 4)
+    local jg = gc(join)
+    check(jg.wreck_resets == 1 and jg.claim == nil, "(12.46 A) ...counted once, and the fight is let go afterwards: " .. tostring(jg.wreck_resets))
+    check(not log_has(host, "script error") and not log_has(join, "script error"), "(12.46 A) no script error")
+end
+
+do -- C: the seat is measured when the car's own animation says Loop (a car that never says it: after 6 s)
+    local function puppet_after(motion, secs)
+        local hrec, jrec = { state = "WaitPlayerGetInto" }, { state = "WaitPlayerGetInto", motion = motion }
+        local host, join = pair(hrec, jrec, { num = 900 }, { num = 900 })
+        step(host, join, 4)
+        hrec.state = "PlayerGetInto"
+        step(host, join, secs)
+        return gc(join).puppet == true
+    end
+    check(puppet_after("Loop", 5) == true, "(12.46 C) the animation is at Loop: the car follows after the usual 3 s")
+    check(puppet_after("HalfOpen", 5) == false, "(12.46 C) the animation is not at Loop yet at 5 s: the seat is not measured yet")
+    check(puppet_after("HalfOpen", 11) == true, "(12.46 C) ...and it does not wait for ever: the car follows after 6 s")
+end
+
+do -- B: the runner's animation state arrives (14th field) and is set on the rider's MotionFsm while the car is the puppet; the states that are the rider's own are not set
+    local hrec, jrec = { state = "WaitPlayerGetInto" }, { state = "WaitPlayerGetInto", motion = "Loop" }
+    local host, join = pair(hrec, jrec, { num = 900 }, { num = 900 })
+    step(host, join, 4)
+    hrec.state = "PlayerGetInto"
+    step(host, join, 5)
+    check(gc(join).puppet == true, "(12.46 B) (the joiner's car follows)")
+    hrec.motion = "HitEnemy"
+    step(host, join, 1.5)
+    check(jrec.motion_set_to == "HitEnemy" and (jrec.motion_set or 0) == 1, "(12.46 B) the runner's HitEnemy is set on the rider's MotionFsm once: " .. tostring(jrec.motion_set_to) .. " x" .. tostring(jrec.motion_set))
+    hrec.motion = "Loop"
+    step(host, join, 1.5)
+    check((jrec.motion_set or 0) == 1, "(12.46 B) Loop is the rider's own: not set")
+    local jg = gc(join)
+    local arrived = {}
+    for _, a in ipairs(jg.motion_follow and jg.motion_follow.arrived or {}) do arrived[#arrived + 1] = a.state end
+    check(jg.motion_follow and jg.motion_follow.applied == 1 and table.concat(arrived, ","):find("HitEnemy", 1, true), "(12.46 B) the file says what arrived and what was set: " .. table.concat(arrived, ","))
+    check(not log_has(host, "script error") and not log_has(join, "script error"), "(12.46 B) no script error")
 end

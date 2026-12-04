@@ -75,9 +75,9 @@ do
     live(env, 3)
     health(env)
     local d = env.files["re7mp/debug.json"]
-    check(d and d.release == "0.11" and d.build == "10.27" and d.script == "re7mp v10.27", "(10.23) the debug file says release 0.11 (unchanged), build 10.23: " .. tostring(d and d.release) .. " / " .. tostring(d and d.build))
+    check(d and d.release == "0.12" and d.build == "12.54" and d.script == "re7mp v12.44", "(10.23) the debug file says release 0.12 (unchanged), build 10.23: " .. tostring(d and d.release) .. " / " .. tostring(d and d.build))
     run_ui(env)
-    check(ui_has(env, "Release v0.11   (script build 10.27"), "(10.23) the panel shows release v0.11 and build 10.23")
+    check(ui_has(env, "Release v0.12   (script build 12.43"), "(10.23) the panel shows release v0.12 and build 10.23")
 end
 
 -- =============================================================================================
@@ -94,15 +94,16 @@ do
         local _, i_dbg = node_index(env, DEBUGFILES)
         local _, i_test = node_index(env, TESTING)
         local _, i_items = node_index(env, "Items")
-        local _, i_story = node_index(env, "Story sync (EXPERIMENTAL)")
+        local _, i_story = node_index(env, "Story sync")
         check(n_en == 1 and n_dev == 1, who .. " one Enemies section and one Developer tools section (" .. n_en .. ", " .. n_dev .. ")")
         check(i_dev and i_en and i_dev < i_en, who .. " Enemies comes after the start of Developer tools, so it is inside it (" .. tostring(i_dev) .. " < " .. tostring(i_en) .. ")")
         check(i_dbg and i_test and i_en and i_dbg < i_en and i_en < i_test, who .. " ...between the debug files section and the testing tools, both of which are its neighbours (" .. tostring(i_dbg) .. " < " .. tostring(i_en) .. " < " .. tostring(i_test) .. ")")
         check(i_items and i_story and i_story == i_items + 1, who .. " in the main panel Items is now followed straight by Story sync: no Enemies tab between them (" .. tostring(i_items) .. ", " .. tostring(i_story) .. ")")
         -- the sections of the main panel are all still there and in the order they had (only Enemies left it)
-        local order = { "Death (what happens when you die)", "Health, downed and revive", "Items", "Story sync (EXPERIMENTAL)", "Who I am (character)", "Ethan's friend (an AI helper you play with alone: no network)",
-            "Items: journal of pickups and inventory changes (for the item sync)", "Weapons (which one I hold, what it does, friendly fire)", "Enemy models (the host's enemies as their real models)",
-            "Chat and pings", "Other player's body: which model, hair, how close", DEV }
+        -- (12.14: the item journal, the enemy models and the other player's body moved INTO Developer tools: they come after its start)
+        local order = { "Death (what happens when you die)", "Health, downed and revive", "Items", "Story sync", "Who I am (character)", "Ethan's friend (an AI helper you play with alone: no network)",
+            "Weapons (which one I hold, what it does, friendly fire)", "Chat and pings", DEV,
+            "Items: journal of pickups and inventory changes (for the item sync)", "Enemy models (the host's enemies as their real models)", "Other player's body: which model, hair, how close" }
         local last = 0
         for _, label in ipairs(order) do
             local n, i = node_index(env, label)
@@ -143,7 +144,7 @@ do
         local who = "(10.23 menu, " .. role .. ", Developer tools shut)"
         check(node_index(e, "Enemies") == 0 and any_node_starting(e, "Testing tools") == nil, who .. " the Enemies node is not even offered (and neither are the other developer sections)")
         check(e.seen_combos == nil or e.seen_combos["Enemy sync"] == nil, who .. " the Enemy sync box is not drawn")
-        check(node_index(e, "Items") == 1 and node_index(e, "Story sync (EXPERIMENTAL)") == 1, who .. " the sections of the main panel are drawn as before")
+        check(node_index(e, "Items") == 1 and node_index(e, "Story sync") == 1, who .. " the sections of the main panel are drawn as before")
         no_ui_errors(e, who)
     end
 end

@@ -53,7 +53,28 @@ std::unique_ptr<SteamTransport> SteamTransport::create(std::unique_ptr<ISteamApi
 }
 
 SteamTransport::~SteamTransport() {
+    if (api_ && presence_set_) api_->clear_rich_presence();  // (12.35) the friends list stops offering "Join Game" for a link that is gone
     if (api_ && peer_) api_->close_session(peer_);  // the next Start begins a clean session
+}
+
+// (12.35) What the friends list shows. Called when the presence was just set, or the link went from waiting to connected or back.
+void SteamTransport::update_presence() {
+    presence_dirty_ = false;
+    presence_connected_ = connected_;
+    if (presence_connect_.empty()) return;
+    const bool a = api_->set_rich_presence("status", connected_ ? "Resident Evil 7 co-op: playing together" : "Resident Evil 7 co-op: waiting for a friend");
+    const bool b = api_->set_rich_presence("connect", connected_ ? std::string() : presence_connect_);
+    if (a && b) {
+        presence_set_ = true;
+        if (!presence_told_) {
+            presence_told_ = true;
+            say("Steam: your friends list now says you are hosting Resident Evil 7 co-op: a friend can use Steam's \"Join Game\" (right-click you in their friends list), "
+                "or you can use \"Invite to Game\" in the Steam overlay.");
+        }
+    } else if (!presence_fail_told_) {
+        presence_fail_told_ = true;
+        say("Steam: could not set your Steam status (this steam_api64.dll has no rich presence): \"Join Game\" will not show. Use \"Copy my invite\" and send the line instead.");
+    }
 }
 
 bool SteamTransport::raw_send(const void* data, size_t len) {
@@ -155,6 +176,17 @@ void SteamTransport::pump() {
     if (connected_ && std::chrono::duration_cast<std::chrono::milliseconds>(now - last_rx_).count() > kLostAfterMs) {
         connected_ = false;
         say("Steam: nothing from the other player for " + std::to_string(kLostAfterMs / 1000) + " s (they may have stopped, or closed the game). Waiting.");
+    }
+
+    // (12.35) the friends list follows the link (waiting <-> connected); and a "Join Game" that reaches an exe that is already in a session is only logged
+    if (presence_dirty_ || connected_ != presence_connected_) update_presence();
+    {
+        uint64_t jf = 0;
+        std::string jc;
+        while (api_->take_join_request(jf, jc)) {
+            ++joins_ignored_;
+            say("Steam: " + std::to_string(jf) + " asked you to join them through Steam, but this link is already running: stop it first to join them (their invite: " + jc + ").");
+        }
     }
 
     // The relay's state, when it changes (checked about twice a second).

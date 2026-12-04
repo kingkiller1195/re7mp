@@ -1,5 +1,5 @@
 #pragma once
-// "Sync enemies and the Molded" (10.19): the box under "Sync story cutscenes" in re7mp.exe. It is written to re7mp_enemysync.json in the game's
+// "Sync enemies and the Molded" (10.19): the box under "Sync story events" in re7mp.exe. It is written to re7mp_enemysync.json in the game's
 // reframework/data folder:
 //   {"enemy_sync":true,"seq":1731310000123}
 // The Lua script reads it every couple of seconds and applies it when "seq" is a number it has not seen yet. Ticked (the default), it turns on

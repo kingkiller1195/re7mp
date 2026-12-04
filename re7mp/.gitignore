@@ -1,0 +1,8 @@
+# (12.54) build output and big unpacked folders stay out of the repository
+build/
+build-win/*.exe
+build-win/*.o
+modpack/third-person-full-models/
+__pycache__/
+*.pyc
+build-win/*.pdb
