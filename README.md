@@ -30,8 +30,9 @@ Huge thanks to my testers for advice and help on how to streamline the mod and t
 
 -Shreddingvegeta
 
--Theo
+-xXCroissantXx
 
+-Theo
 
 
 The YT with the Devlogs: https://www.youtube.com/@expensiveswordvr8580
