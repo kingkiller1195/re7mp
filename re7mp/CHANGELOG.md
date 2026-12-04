@@ -2,6 +2,20 @@
 
 The history of every build, newest first. What the mod does *now* is in README.md.
 
+## What changed in v12.58 (release **0.12**, **alpha 13**, protocol v6 unchanged; **the developer probe only**, the co-op script is unchanged)
+
+**4 December, 17:17.** The owner's screenshot: "flag PlayerDisplacement: 1143544938 -> 1143544953 [TelemetryCountableStats]" ten times a second, "taking up the whole 2000 line log".
+
+- **The story-flag watch skips the game's telemetry.**
+  - `PlayerDisplacement` is the game's running count of how far you've walked. It sits in a set of statistics (`TelemetryCountableStats`), not in a story flag.
+  - Sets whose name contains "Telemetry" or "Stats" are no longer read. The file lists them under `story_flags.sets_not_read`.
+- **A safety net for any other counter.** A variable that changes more than 5 times in a minute gets one journal line saying it's muted, then is only counted (`story_flags.muted`). The real story flags are still written.
+
+**Tests.** The probe was run against a stand-in game with a telemetry counter changing every frame and an ordinary variable flipping all the time:
+- the telemetry set wasn't read;
+- the flipping variable was muted after 5 lines;
+- a real story flag was still journaled.
+
 ## What changed in v12.57 (release **0.12**, **alpha 12**, protocol v6 unchanged; **script and probe**; the first release published by the automatic workflow with a new alpha number)
 
 **4 December, 16:45.** The owner: "sometimes in the garage fight jack wont grab the shovel in his hands, maybe look into it and use molded togethers notes, also look more into the vr characters and vrik sync idea and also look into how molded together sorts the ethan black screen".

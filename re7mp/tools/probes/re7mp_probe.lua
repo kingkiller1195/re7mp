@@ -558,7 +558,10 @@ local function car_interp_report()
 end
 
 -- 6. STORY FLAGS (12.56) -----------------------------------------------------------------------------------------
-local FL = { on = true, SLICE_SETS = 20, SLICE_READ = 250, MAX_VARS = 12000, RECHECK_EVERY = 30, BURST = 30, CHANGED_MAX = 600,
+-- (12.58, 4 Dec 17:17, the owner's screenshot: "flag PlayerDisplacement: 1143544938 -> 1143544953 [TelemetryCountableStats]" every 0.1 s filled the whole 2000-line journal) the game's
+-- telemetry counters (how far you walked, shots, time) are not story: sets whose name says Telemetry or Stats are not read at all, and any other variable that changes more than
+-- NOISY_N times in NOISY_S seconds gets one line saying it is muted, then is only counted (story_flags.muted in the file).
+local FL = { on = true, SKIP_SETS = { "Telemetry", "Stats" }, NOISY_N = 5, NOISY_S = 60, muted = {}, n_muted = 0, skipped_sets = {}, SLICE_SETS = 20, SLICE_READ = 250, MAX_VARS = 12000, RECHECK_EVERY = 30, BURST = 30, CHANGED_MAX = 600,
     hub = nil, set_n = nil, set_i = 0, sets = 0, vars = {}, by_name = {}, read_i = 1, pass = 0, pass_changes = {}, changed = {}, n_changed = 0, bursts = {},
     status = "not started", tries = 0, retry_at = -100, recheck_at = -100, flow = nil, flow_at = -100, flows = {} }
 local function flag_value(rec)
@@ -609,6 +612,9 @@ local function flags_tick(now)
             FL.set_i = i + 1
             local set = get(FL.hub, "getUserVariables", i)
             local sn = set and text(get(set, "get_Name")) or ("set " .. i)
+            local skip = false
+            for _, w in ipairs(FL.SKIP_SETS) do if sn:find(w, 1, true) then skip = true end end
+            if skip then FL.skipped_sets[#FL.skipped_sets + 1] = sn set = nil end
             local c = set and get(set, "getVariableCount")
             if type(c) == "number" then
                 FL.sets = FL.sets + 1
@@ -651,13 +657,26 @@ local function flags_tick(now)
                 while #FL.bursts > 20 do table.remove(FL.bursts, 1) end
             else
                 for _, c in ipairs(ch) do
-                    note(string.format("flag %s: %s -> %s  [%s]", c[1].name, tostring(c[2]), tostring(c[3]), c[1].set))
+                    local rec, tt = c[1], t()
+                    rec.recent = rec.recent or {}
+                    rec.recent[#rec.recent + 1] = tt
+                    while rec.recent[1] and tt - rec.recent[1] > FL.NOISY_S do table.remove(rec.recent, 1) end
+                    if rec.muted then
+                        FL.muted[rec.name].changes = FL.muted[rec.name].changes + 1
+                    elseif #rec.recent > FL.NOISY_N then
+                        rec.muted = true
+                        FL.n_muted = FL.n_muted + 1
+                        FL.muted[rec.name] = { set = rec.set, changes = 1, muted_at = tt }
+                        note(string.format("flag %s [%s] changes all the time (%d times in %d s): muted, only counted from now on", rec.name, rec.set, #rec.recent, FL.NOISY_S))
+                    else
+                        note(string.format("flag %s: %s -> %s  [%s]", rec.name, tostring(c[2]), tostring(c[3]), rec.set))
+                    end
                     local r = FL.changed[c[1].name]
                     if r == nil and FL.n_changed < FL.CHANGED_MAX then
                         r = { set = c[1].set, times = 0, first_at = t(), was = tostring(c[2]) }
                         FL.changed[c[1].name], FL.n_changed = r, FL.n_changed + 1
                     end
-                    if r then r.times, r.last_at, r.now = r.times + 1, t(), tostring(c[3]) end
+                    if r and not rec.muted then r.times, r.last_at, r.now = r.times + 1, t(), tostring(c[3]) end
                 end
             end
             FL.pass_changes = {}
@@ -841,7 +860,7 @@ save = function()
         journal = P.journal, enemies_now = enemies, objects_now = objects, methods = P.methods,
         game_start_calls = P.starts, game_start_hooks = P.watched or 0,
         car = car, gimmick_machines = gimmicks,
-        story_flags = { status = FL.status, variables = #FL.vars, passes = FL.pass, changed_while_playing = FL.changed, loads = FL.bursts, game_flow = FL.flow, flow_changes = FL.flows },
+        story_flags = { status = FL.status, variables = #FL.vars, passes = FL.pass, changed_while_playing = FL.changed, muted = FL.muted, sets_not_read = FL.skipped_sets, loads = FL.bursts, game_flow = FL.flow, flow_changes = FL.flows },
         hitches = { count = HT.n, worst_ms = HT.worst_ms, by_length = HT.by_length },
         vr_and_ik = VRP.result,
     })

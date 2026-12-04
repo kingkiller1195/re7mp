@@ -163,14 +163,14 @@ do
     live(env, 18) -- (12.43) six scan steps and 16 samples now: about 14 s
     local f = env.files["re7mp/vr_body_probe.json"]
     check(f and f.vr_api and f.lua_world and type(f.types) == "table" and f.skeleton and f.objects and f.game_vr and #(f.samples or {}) == 16, "(12.43 vr probe) the file has every part (api, lua world, types, skeleton, objects, game vr) and 16 samples: " .. tostring(f and #(f.samples or {})))
-    check(f and f.sample_1 and f.sample_2 and f.build == "12.57", "(12.5 vr probe) the file has both samples: " .. tostring(f and f.sample_1 ~= nil) .. " " .. tostring(f and f.sample_2 ~= nil))
+    check(f and f.sample_1 and f.sample_2 and f.build == "12.58", "(12.5 vr probe) the file has both samples: " .. tostring(f and f.sample_1 ~= nil) .. " " .. tostring(f and f.sample_2 ~= nil))
     check(f and f.sample_1 and f.sample_1.vrmod and f.sample_1.vrmod.exists == false and f.sample_1.joints and f.sample_1.joints.Head ~= nil, "(12.5 vr probe) no VR mod in the fake: the file says so, and the joints are listed")
     local d = health(env).probes_12_5
     check(d and tostring(d.vr_body):find("written", 1, true) ~= nil, "(12.5 vr probe) the debug file says where it wrote: " .. tostring(d and d.vr_body))
     tick(env, BOX_MELEE, true)
     live(env, 4)
     local m = env.files["re7mp/melee_probe.json"]
-    check(m and m.build == "12.57" and type(m.found) == "table" and type(m.changes) == "table", "(12.5 melee probe) the file is written with what it found and what changed")
+    check(m and m.build == "12.58" and type(m.found) == "table" and type(m.changes) == "table", "(12.5 melee probe) the file is written with what it found and what changed")
     tick(env, BOX_MELEE, false)
     check(not log_has(env, "script error"), "(12.5 probes) no script error")
 end
@@ -181,9 +181,9 @@ do
     live(env, 1)
     local d = health(env)
     local dbg = env.files["re7mp/debug.json"]
-    check(dbg.release == "0.12" and dbg.build == "12.57", "(12.5) release 0.12, build 12.9: " .. tostring(dbg.release) .. " / " .. tostring(dbg.build))
+    check(dbg.release == "0.12" and dbg.build == "12.58", "(12.5) release 0.12, build 12.9: " .. tostring(dbg.release) .. " / " .. tostring(dbg.build))
     local fh = io.open("lua/re7mp.lua", "rb")
     local head = fh and fh:read(16384) or ""
     if fh then fh:close() end
-    check(head:find('BUILD = "12.57"', 1, true) and head:find('ALPHA = "12"', 1, true) and head:find('RELEASE = "0.12"', 1, true), "(12.5) the labels re7mp.exe reads are in the first 16 KB: RELEASE 0.12, BUILD 12.9, ALPHA 2")
+    check(head:find('BUILD = "12.58"', 1, true) and head:find('ALPHA = "13"', 1, true) and head:find('RELEASE = "0.12"', 1, true), "(12.5) the labels re7mp.exe reads are in the first 16 KB: RELEASE 0.12, BUILD 12.9, ALPHA 2")
 end
