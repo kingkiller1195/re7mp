@@ -23,7 +23,7 @@ To run this game on steamos (Steamdeck) or linux, you can use the same VPNs on w
 Thank you to Setgent and my friend André  (a.k.a. Major Tom)  Filho for helping me test the early and unreleased versions of this mod!
 Huge thanks to my testers for advice and help on how to streamline the mod and testing early features:
 
-'- Dabomb1246
+`- Dabomb1246
 
 The YT with the Devlogs: https://www.youtube.com/@expensiveswordvr8580
 
