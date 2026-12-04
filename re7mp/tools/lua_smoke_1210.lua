@@ -189,3 +189,20 @@ do
     press(env)
     check(calls_have("Pl0000.set_Position 3.00 0.05 4.00"), "(12.10 tp) ...and the second press does")
 end
+
+-- (12.60) the other player's back door locked behind them: their message brings me to their feet (the teleport of 12.10, at a quiet moment); a message for another flag does nothing
+do
+    local env = world()
+    reset_calls()
+    H.push_msgs(env, { { 34, "p|c01_Main_SomethingElse" } })
+    live(env, 2)
+    check(not calls_have("Pl0000.set_Position 3.00 0.05 4.00"), "(12.60 pull) a pull for a flag that is not on the list moves nobody")
+    H.push_msgs(env, { { 34, "p|c01_Main_BackdoorLock" } })
+    live(env, 2)
+    check(calls_have("Pl0000.set_Position 3.00 0.05 4.00"), "(12.60 pull) 'p|c01_Main_BackdoorLock' moves me to the other player's feet")
+    check(log_has(env, "locked behind Bob: you are brought to them") and log_has(env, "teleport: moved you 5 m to Bob's place"), "(12.60 pull) ...and the journal says why and how far")
+    local t = tp_report(env)
+    check(t and t.pull_on_flags and t.pull_on_flags.counts.heard == 1 and t.pull_on_flags.counts.moved == 1 and t.pull_on_flags.counts.not_ours == 1 and t.last.via == "the other player's c01_Main_BackdoorLock",
+        "(12.60 pull) the debug file counts it: " .. tostring(t and t.pull_on_flags and t.pull_on_flags.counts.moved))
+    check(not log_has(env, "script error"), "(12.60 pull) no script error")
+end

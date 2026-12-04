@@ -330,6 +330,24 @@ do -- (12.59, "flags need to update more frequently to prevent falling behind") 
     check(not log_has(env, "script error"), "(12.59 long event) no script error")
 end
 
+do -- (12.60, "when this is fired, the person that fired it should teleport the other player to them") my game raises c01_Main_BackdoorLock itself: the pull goes out; a COPIED one does not
+    local function slowp(env2, secs) for _ = 1, math.floor(secs) do run_frames(env2, 0.5) H.bump_remote(env2) run_frames(env2, 0.5) H.bump_remote(env2) end end
+    local function sent34(e) local n = 0 for _, l in ipairs(H.messages_of_kind(e, 34)) do if tostring(l) == "p|c01_Main_BackdoorLock" then n = n + 1 end end return n end
+    local st, h = { flag = false }, { vals = {}, writes = {}, sets = { { name = "c01_Main_Flag", vars = { "c01_Main_BackdoorLock", "c01_Main_EndMovie" } } } }
+    local env = world(both(movie_setup(st), hub_setup(h)))
+    slowp(env, 8)
+    h.vals.c01_Main_BackdoorLock = true -- the back door locks behind me
+    slowp(env, 3)
+    check(sent34(env) == 1, "(12.60 pull) my game raised the back-door lock: 'p|c01_Main_BackdoorLock' is sent once: " .. sent34(env))
+    check(log_has(env, "c01_Main_BackdoorLock turned on here: the other player is brought to me"), "(12.60 pull) ...and the journal says so")
+    local env2 = world(both(movie_setup({ flag = false }), hub_setup({ vals = {}, writes = {}, sets = h.sets })))
+    slowp(env2, 8)
+    H.push_msgs(env2, { { 24, "g|c01_Main_Flag|!c01_Main_BackdoorLock" } }) -- the OTHER player's lock, copied here: no pull back
+    slowp(env2, 6)
+    check(sent34(env2) == 0, "(12.60 pull) a lock copied from the other player sends no pull: " .. sent34(env2))
+    check(not log_has(env, "script error") and not log_has(env2, "script error"), "(12.60 pull) no script error")
+end
+
 do -- 5b. the story's flag was ALREADY on when the movie flag came on: it says nothing about this movie: the old 150 s rule applies
     local st, h = { flag = false }, opening_hub()
     h.vals.c01_Main_EndMovie = true
@@ -394,5 +412,5 @@ do -- the label and the alpha
     local d = env.files["re7mp/debug.json"]
     local h = health(env)
     d = env.files["re7mp/debug.json"]
-    check(d and d.build == "12.59" and d.release == "0.12" and d.alpha == 14, "(12.31, 29 Nov label) build 12.31, release 0.12, alpha 8: " .. tostring(d and d.build) .. " " .. tostring(d and d.release) .. " " .. tostring(d and d.alpha))
+    check(d and d.build == "12.61" and d.release == "0.12" and d.alpha == 15, "(12.31, 29 Nov label) build 12.31, release 0.12, alpha 8: " .. tostring(d and d.build) .. " " .. tostring(d and d.release) .. " " .. tostring(d and d.alpha))
 end

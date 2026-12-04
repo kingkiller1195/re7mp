@@ -2,6 +2,47 @@
 
 The history of every build, newest first. What the mod does *now* is in README.md.
 
+## What changed in v12.61 (release **0.12**, **alpha 15**, protocol v6 unchanged; **script only**; published with 12.60 as alpha 15)
+
+**4 December, 18:04.** The owner: "we should make it update the flags very frequently since the flags are so frequent and line the game up perfectly, make it update faster".
+
+- **Story flags move as fast as the game allows.**
+  - **Reading.** The game that raises a flag reads 120 flags a frame (was 60), so a whole pass over its ~900 flags takes about 8 frames.
+  - **Sending.** A new flag goes out within 0.1 s (was 0.3 s). The catch-up when a player joins sends a batch every 0.6 s (was 1.2 s). It can be hundreds of flags, and the launcher keeps only 32 unconfirmed messages, so it stays the slowest part.
+  - **Switching on.** The receiving game switches on up to 10 flags every 0.05 s (was 6 every 0.2 s).
+  - **After a cutscene.** Copied flags wait 4 s after my own cutscene (was 8 s). 4 s is the quiet check's own minimum.
+- **What still waits on purpose:**
+  - the other player's story **steps** keep 8 s after my cutscene (Molded Together's dinner-chair lesson);
+  - nothing is switched on while the game loads, or for 12 s after a load;
+  - the garage fight's own flags wait for the fight to end.
+
+**From the owner's solo Chapter 1 session (build 12.59, 20 minutes):**
+- no script error; 0.4 ms a frame on average;
+- the opening movie ran its full 44 s and ended by itself;
+- every Chapter 1 story point from 0 to 1000 happened in order.
+
+The probe's flag timeline of Chapter 1 is kept in the project notes.
+
+**Tests.** The flag groups 1209 (37) and 1220 (28), and 1223 (89), pass. A comment placed in the middle of a settings line cut two settings off and failed 1209; the tests caught it and it's fixed. None of it has been run in the game.
+
+## What changed in v12.60 (release **0.12**, **alpha 15**, protocol v6 unchanged; **script only**)
+
+**4 December, 17:52.** The owner, with the probe line "flag c01_Main_BackdoorLock: false -> true [c01_Main_Flag]": "when this is fired, the person that fired it should teleport the other player to them".
+
+- **The guest house's back door locking behind you brings the other player to you.**
+  - `c01_Main_BackdoorLock` is the game's flag for the back door locking behind whoever went in first (Chapter 1). The player still outside is shut out.
+  - When your game raises it by itself, it tells the other game: message kind 34. A flag copied from the other player doesn't count, and neither does one switched on by a load.
+  - The other game moves its player to your feet with the same teleport as F4. That teleport uses the movement controller's warp, keeps you up while the floor loads, and checks that the move stuck.
+  - The move happens as soon as it's a quiet moment there: no load, cutscene or menu, same chapter, not down. It waits up to 20 s; if it can't, the journal says why and suggests F4.
+  - If the other player is already right next to you, nothing happens.
+  - The list of flags that do this is `CFG.pull.FLAGS`, so others can be added the same way. `settings.json` `"pull_on_flags": false` switches it off.
+  - The debug file's `teleport.pull_on_flags` counts what was sent, heard and moved.
+
+**Tests.**
+- 1223 (89 checks): my game raising the flag sends the pull once; the same flag copied from the other player sends nothing.
+- 1210 (34 checks): the message moves me to the other player's feet; a message for another flag moves nobody; the debug file counts it.
+- 1209 passes. None of it has been run in the game.
+
 ## What changed in v12.59 (release **0.12**, **alpha 14**, protocol v6 unchanged; **script only**)
 
 **4 December, 17:26–17:27.** The owner's alpha 12 probe of the whole garage fight, and: "My theory is that flags need to update more frequently to prevent falling behind the other persons game".
