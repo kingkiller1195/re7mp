@@ -83,3 +83,32 @@ do
     check(r2 == 1, "(12.54 dlc) the next call 30 s later (the episode picked in that menu) is held for both players: " .. tostring(r2))
     check(not log_has(env, "script error"), "(12.54 dlc) no script error")
 end
+
+-- (12.55, 4 Dec, the owner's probe runs) THE GAME FLOW DECIDES: flow 19 (the Banned Footage press, and Vol. 1 / Vol. 2's own menus) is a menu, never held, however soon it
+-- follows another; flows 14 to 17 and 20 (the episodes) are held
+do
+    local env = new_environment()
+    build_world(env)
+    H.make_td("app.GameManager", { methods = { newGameRequest = {}, newGameRequest_Chapter7 = {} } })
+    local st = { flow = 19 }
+    env.singletons["app.GameFlowFsmManager"] = Obj.new("app.GameFlowFsmManager", { get_CurrentMainGameFlow = function() return st.flow end })
+    load_script(env)
+    host_role_files(env, "join", "tcp")
+    live(env, 3)
+    local hk = env.hooks["app.GameManager.newGameRequest_Chapter7"]
+    local gm = Obj.new("app.GameManager", {})
+    local r1 = hk and hk({ 0, gm }) -- the press on the title screen (chapter 3, flow 19)
+    live(env, 4)
+    local r2 = hk and hk({ 0, gm }) -- Vol. 1's menu, 4 s later (chapter 28, flow 19)
+    live(env, 1)
+    check(r1 ~= 1 and r2 ~= 1 and log_has(env, "a DLC menu opens (game flow 19)"), "(12.55 dlc) flow 19 twice in 4 s (the press, then Vol. 1's menu): neither is held: " .. tostring(r1) .. " " .. tostring(r2))
+    check(not log_has(env, "Waiting for the other player"), "(12.55 dlc) ...no ready check")
+    st.flow = 16 -- an episode of Vol. 1
+    live(env, 20)
+    local r3 = hk and hk({ 0, gm })
+    live(env, 1)
+    check(r3 == 1 and log_has(env, "an episode starts (game flow 16)"), "(12.55 dlc) flow 16 (an episode) is held for both players: " .. tostring(r3))
+    local dl = health(env).dlc_starts
+    check(dl and dl.calls and #dl.calls >= 3 and dl.calls[1].flow == 19 and dl.calls[1].treated_as_menu == true and dl.calls[#dl.calls].flow == 16, "(12.55 dlc) the debug file lists each call with its flow")
+    check(not log_has(env, "script error"), "(12.55 dlc) no script error")
+end

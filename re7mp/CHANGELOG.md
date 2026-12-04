@@ -2,6 +2,15 @@
 
 The history of every build, newest first. What the mod does *now* is in README.md.
 
+## What changed in v12.55 (release **0.12**, **alpha 11**, protocol v6 unchanged; **script only**; the first build published by the automatic alpha release)
+
+**4 December, 15:19.** The owner's two probe runs: every Banned Footage menu and episode, and every other DLC, each loaded and quit. "the dlc calls look to create save data rather than actually starting a dlc from scratch. the chapter 7 type and chapter 8 and 9 is the dlc type whist the save data manager tends to load the dlc type ... jacks 55th birthday has stages that are most likely treated differently".
+
+- **1. Banned Footage: the game flow says menu or episode.** At each `newGameRequest_Chapter7` the probe read the main game flow (`GameFlowFsmManager.get_CurrentMainGameFlow`): 19 at the title's Banned Footage press (chapter 3), 19 when Vol. 1's menu opened (chapter 28, 4 s later), 19 when Vol. 2's menu opened (chapter 33); 16, 14, 15, 17 at the four Vol. 1 episodes and 20 at the Vol. 2 episode. So flow 19 is a DLC menu (not held, nobody hidden) and any other flow is an episode starting (held for both players, as before). The 12.54 rule ("the first call in 10 minutes is the menu") would have held Vol. 1's menu; it is kept only for when the flow cannot be read. The debug file's `dlc_starts.calls` lists each call with its flow and why it was or was not held.
+- **2. The other DLCs are not touched.** Not a Hero / End of Zoe (chapters 35 and 37) and Jack's 55th birthday's stages (chapter 20 to 21, with a chapter jump) never call `newGameRequest_Chapter7`: only `SaveDataManager.newGameInit`, which is logged and never held.
+
+**Tests.** 1250 (17): flow 19 twice in 4 s is never held, flow 16 is held, the file lists the flows; the 12.54 script fails 4 of them. Label-pinned groups, 1221, the C++ suite pass; find_lost_locals none. Not run in the game.
+
 ## What changed in v12.54 (release **0.12**, **alpha 11**, not released yet; protocol v6 unchanged; **script and exe**)
 
 **4 December, 14:47.** The owner: automatic alpha releases on GitHub (tag, pre-release, a short changelog, the version bumped by what is already released, instant updates for playtesters); the probe carried by the exe as a developer tool with its own button, so research stays out of re7mp.lua; and "when someone presses the banned footage menu option it acts like a new dlc game is being started when it is just being put into a seperate menu where people then pick the dlc they want, this is not what I intended".
