@@ -1,4 +1,4 @@
--- re7mp_probe.lua (12.52, 4 Dec; 12.56: the car, story flags, gimmick machines, hitches; 12.57: VR and IK; 12.62: Jack's eyes, the item box, objects near me, the probes moved out of re7mp.lua): a READ-ONLY probe for Resident Evil 7, separate from the co-op mod.
+-- re7mp_probe.lua (12.52, 4 Dec; 12.56: the car, story flags, gimmick machines, hitches; 12.57: VR and IK; 12.62: Jack's eyes, the item box, objects near me, the probes moved out of re7mp.lua; 12.63: interaction trace, enemy targets, events, crash tail, 12000-line journal): a READ-ONLY probe for Resident Evil 7, separate from the co-op mod.
 -- Put it in reframework\autorun next to (or without) re7mp.lua. It writes reframework\data\re7mp\probe.json.
 -- It never changes the game: it only calls getters (get_*, is*, getLayer, getComponent) and reads type information.
 -- Best run SOLO (no co-op), so the journal shows what the game itself does.
@@ -42,6 +42,14 @@
 --  12. (12.62) OBJECTS NEAR ME (button; replaces re7mp.lua's crate, prop, crow and actor probes, moved here): every object within 10 m with its components; for 3 minutes, a line
 --      when one of them moves more than 0.15 m, is switched on or off (drawn / updating) or is gone. Break a crate, push a chair, watch a crow or a scripted object.
 --      (The old prop probe's WRITE test is not here: this file only reads.)
+--  13. (12.63) INTERACTION TRACE (button, 60 s): for the interaction lock of 12.62 (which of the game's checks does it ask before it shows a prompt?). Watch-only hooks on every
+--      true/false method with at most one parameter of app.InteractObjectBase and the interaction types, and on successInteract: how often each is asked and what it answered, and
+--      at each interaction the checks asked in the half second before it. Stand by a door / item / drawer, press it, use the thing. The hooks only look (they return what the game said).
+--  14. (12.63) ENEMY TARGETS (always): who each enemy is after (EnemyThinkBase.get_Target and get_lastReasonForChangeTarget), a line when it changes. For the hand-over and a woken Jack.
+--  15. (12.63) CUTSCENES AND EVENTS (always): every event controller the game runs (GameManager._GameEventMan.RunningEventControllers), a line when one starts and when it ends with
+--      how long it ran, and MenuManager.isPlayingEvent. For the story hold (an event over 130 s no longer holds the other player's story) and the opening black screen.
+--  16. (12.63) CRASH TAIL (always): re7mp/probe_tail.json, the last 80 journal lines, the enemies and the running events, rewritten every second when something new happened, so a
+--      crash (the ladder scene) still leaves its last moments behind. The journal now keeps 12000 lines (was 2000).
 -- The Mark button writes "MARK n" into the journal: press it right when you do something (open a door, start a scene).
 
 local WATCH_NAMES = {
@@ -60,7 +68,7 @@ local METHOD_TYPES = {
 local METHOD_WORDS = { "target", "think", "sleep", "wake", "spawn", "activ", "update" }
 
 local SCAN_EVERY, READ_EVERY, STILL_S = 2.0, 0.5, 3.0
-local JOURNAL_MAX, SAVE_EVERY = 2000, 10.0 -- (12.53) was 400: the first run lost its early marks
+local JOURNAL_MAX, SAVE_EVERY = 12000, 10.0 -- (12.63, the owner: "make the log longer than 2000 line max for safety"; 12.53 was 400 -> 2000) trimmed 1000 at a time when full
 local OUT = "re7mp/probe.json"
 
 local P = {
@@ -71,7 +79,12 @@ local P = {
 local function t() return math.floor((os.clock() - P.started) * 10) / 10 end
 local function note(text)
     P.journal[#P.journal + 1] = string.format("%8.1f  %s", t(), text)
-    while #P.journal > JOURNAL_MAX do table.remove(P.journal, 1) end
+    if #P.journal > JOURNAL_MAX then -- (12.63) drop the oldest 1000 at once: removing one line at a time from a 12000-line list costs every note
+        local keep = {}
+        for i = 1001, #P.journal do keep[#keep + 1] = P.journal[i] end
+        P.journal = keep
+        P.trimmed = (P.trimmed or 0) + 1000
+    end
 end
 local function get(o, m, ...)
     if o == nil then return nil end
@@ -1095,6 +1108,158 @@ local function near_tick(now)
     end
 end
 
+-- 13. INTERACTION TRACE (12.63) -----------------------------------------------------------------------------------------
+local IT = { on_until = nil, installed = false, hooks = {}, recent = {}, uses = {}, WATCH_S = 60, USES_MAX = 40,
+    TYPES = { "app.InteractObjectBase", "app.InteractDoor", "app.InteractSendFsm", "app.InteractAutoSendFsm", "app.InteractLongPressSendFSM", "app.InteractDetailSearch",
+        "app.InteractDrawer", "app.InteractWeapon", "app.InteractEvent", "app.InteractShadowPuzzle", "app.InteractItemBox", "app.MenuManager" } }
+local function it_active() return IT.on_until ~= nil and os.clock() < IT.on_until end
+local function it_install()
+    if IT.installed then return end
+    IT.installed = true
+    for _, tn in ipairs(IT.TYPES) do
+        local td = sdk.find_type_definition(tn)
+        for _, m in ipairs(td and td:get_methods() or {}) do
+            local okn, name = pcall(function() return m:get_name() end)
+            local okr, rt = pcall(function() return m:get_return_type():get_full_name() end)
+            local okp, np = pcall(function() return m:get_num_params() end)
+            local is_check = okn and okr and rt == "System.Boolean" and okp and np <= 1 and (tn ~= "app.MenuManager" or name == "isCanInteract")
+            local is_use = okn and name == "successInteract" and tn == "app.InteractObjectBase"
+            if is_check or is_use then
+                local rec = { method = tn .. "." .. tostring(name), asked = 0, said_true = 0, said_false = 0 }
+                local hooked = pcall(sdk.hook, m, function() return nil end, function(retval)
+                    if it_active() then
+                        rec.asked = rec.asked + 1
+                        if is_use then
+                            if #IT.uses < IT.USES_MAX then
+                                local now, before = os.clock(), {}
+                                for k, v in pairs(IT.recent) do if now - v.at < 0.5 then before[#before + 1] = k .. "=" .. tostring(v.said) end end
+                                table.sort(before)
+                                IT.uses[#IT.uses + 1] = { at = t(), checks_in_the_half_second_before = before }
+                                note("interaction trace: something was USED; checks asked in the 0.5 s before: " .. (#before > 0 and table.concat(before, ", ") or "none"))
+                            end
+                        else
+                            local okb, b = pcall(sdk.to_int64, retval)
+                            local said = okb and type(b) == "number" and (b % 2) == 1
+                            if said then rec.said_true = rec.said_true + 1 else rec.said_false = rec.said_false + 1 end
+                            IT.recent[rec.method] = { at = os.clock(), said = said }
+                        end
+                    end
+                    return retval
+                end)
+                if hooked then IT.hooks[#IT.hooks + 1] = rec end
+            end
+        end
+    end
+    note(string.format("interaction trace: %d checks watched (they only look); stand by things and use them for %d s", #IT.hooks, IT.WATCH_S))
+end
+local function it_start()
+    it_install()
+    IT.on_until = os.clock() + IT.WATCH_S
+end
+
+-- 14. ENEMY TARGETS (12.63) ---------------------------------------------------------------------------------------------
+local TG = { EVERY = 0.5, at = -100, now = {}, changes = 0, LINES_MAX = 400, lines = 0, think = {} }
+local function think_of(key, go)
+    local c = TG.think[key]
+    if c ~= nil then return c or nil end
+    c = false
+    for _, comp in ipairs(items(get(go, "get_Components"))) do
+        local tn = type_name(comp)
+        if tn:match("^app%.Em%d+Think$") or tn == "app.EnemyThinkBase" then c = comp break end
+    end
+    TG.think[key] = c
+    return c or nil
+end
+local function targets_tick(now)
+    if now - TG.at < TG.EVERY then return end
+    TG.at = now
+    local me = player_go()
+    local my_name = me and text(get(me, "get_Name"))
+    for key, e in pairs(P.enemies) do
+        if e.go then
+            local th = think_of(key, e.go)
+            if th then
+                local tgo = get(th, "get_Target")
+                local name = tgo and (text(get(tgo, "get_Name")) or "?") or "nobody"
+                if my_name and name == my_name then name = name .. " (me)" end
+                local reason = get(th, "get_lastReasonForChangeTarget")
+                local was = TG.now[key]
+                if was ~= nil and was ~= name then
+                    TG.changes = TG.changes + 1
+                    if TG.lines < TG.LINES_MAX then TG.lines = TG.lines + 1 note(string.format("%s target: %s -> %s (reason %s)", tostring(e.name), was, name, tostring(reason))) end
+                end
+                TG.now[key] = name
+            end
+        end
+    end
+end
+
+-- 15. CUTSCENES AND EVENTS (12.63) --------------------------------------------------------------------------------------
+local EV = { EVERY = 0.25, at = -100, running = {}, done = {}, DONE_MAX = 150, playing = nil, n = 0 }
+local function event_list()
+    local gm = sdk.get_managed_singleton("app.GameManager")
+    if not gm then return nil end
+    local okf, em = pcall(function() return gm:get_field("_GameEventMan") end)
+    if not okf or em == nil then
+        local td = sdk.find_type_definition("app.GameManager")
+        local fd = td and td:get_field("_GameEventMan")
+        local okd, d = pcall(function() return fd and fd:get_data(nil) end)
+        em = okd and d or nil
+    end
+    if em == nil then return nil end
+    local okl, list = pcall(function() return em:get_field("RunningEventControllers") end)
+    return okl and list or nil
+end
+local function events_tick(now)
+    if now - EV.at < EV.EVERY then return end
+    EV.at = now
+    local seen = {}
+    for _, c in ipairs(items(event_list())) do
+        local go = get(c, "get_GameObject")
+        local nm = (go and text(get(go, "get_Name"))) or type_name(c)
+        seen[nm] = true
+        if not EV.running[nm] then
+            EV.running[nm] = t()
+            EV.n = EV.n + 1
+            note("event STARTS: " .. nm)
+        end
+    end
+    for nm, since in pairs(EV.running) do
+        if not seen[nm] then
+            local secs = t() - since
+            note(string.format("event ends: %s (ran %.1f s%s)", nm, secs, secs > 130 and "; over 130 s: the co-op lets the story through during it" or ""))
+            EV.done[#EV.done + 1] = { name = nm, started = since, seconds = r1(secs) }
+            while #EV.done > EV.DONE_MAX do table.remove(EV.done, 1) end
+            EV.running[nm] = nil
+        end
+    end
+    local mm = sdk.get_managed_singleton("app.MenuManager")
+    local pe = mm and get(mm, "isPlayingEvent")
+    if type(pe) == "boolean" and pe ~= EV.playing then
+        if EV.playing ~= nil then note("MenuManager.isPlayingEvent: " .. tostring(EV.playing) .. " -> " .. tostring(pe)) end
+        EV.playing = pe
+    end
+end
+
+-- 16. CRASH TAIL (12.63) ------------------------------------------------------------------------------------------------
+local TAIL = { EVERY = 1, at = -100, last_n = -1, LINES = 80, writes = 0 }
+local function tail_tick(now)
+    if now - TAIL.at < TAIL.EVERY then return end
+    TAIL.at = now
+    local n = #P.journal + (P.trimmed or 0)
+    if n == TAIL.last_n then return end
+    TAIL.last_n = n
+    local lines = {}
+    for i = math.max(1, #P.journal - TAIL.LINES + 1), #P.journal do lines[#lines + 1] = P.journal[i] end
+    local en = {}
+    for _, e in pairs(P.enemies) do en[#en + 1] = string.format("%s updating=%s drawn=%s clip=%s", tostring(e.name), tostring(e.update), tostring(e.draw), tostring(e.clip)) end
+    local running = {}
+    for nm in pairs(EV.running) do running[#running + 1] = nm end
+    local ok = pcall(json.dump_file, "re7mp/probe_tail.json", { about = "re7mp_probe 12.63: the last journal lines, rewritten every second when something new happened (after a crash this is what was going on)",
+        at = t(), lines = lines, enemies = en, events_running = running })
+    if ok then TAIL.writes = TAIL.writes + 1 end
+end
+
 -- saving ---------------------------------------------------------------------------------------------------------
 save = function()
     local enemies = {}
@@ -1121,7 +1286,7 @@ save = function()
     for _, g in ipairs(GW.list) do gimmicks[#gimmicks + 1] = { object = g.name, machine = g.tn, first_state = g.first, state_now = g.state, changes = g.changes } end
     table.sort(gimmicks, function(a, b) return a.changes > b.changes end)
     local ok, err = pcall(json.dump_file, OUT, {
-        about = "re7mp_probe.lua 12.62 (read-only): enemies, watched objects, the garage car, every story flag that changed, gimmick state machines near you, frame hitches, VR and IK (button), Jack's eyes, the item box and the menus (button), objects near me (button), game-start calls, a journal of every change. Send this file.",
+        about = "re7mp_probe.lua 12.63 (read-only): enemies, watched objects, the garage car, every story flag that changed, gimmick state machines near you, frame hitches, VR and IK (button), Jack's eyes, the item box and the menus (button), objects near me (button), interaction trace (button), enemy targets, cutscenes and events, a crash tail file, game-start calls, a journal of every change. Send this file.",
         seconds = t(), marks = P.marks, mark_times = P.mark_list, errors = P.errors, last_error = P.last_error,
         journal = P.journal, enemies_now = enemies, objects_now = objects, methods = P.methods,
         game_start_calls = P.starts, game_start_hooks = P.watched or 0,
@@ -1133,6 +1298,10 @@ save = function()
             objects_under_him = (function() local k = {} for n in pairs(EYE.children) do k[#k + 1] = n end table.sort(k) return k end)(),
             components = (function() local k = {} for n in pairs(EYE.comps) do k[#k + 1] = n end table.sort(k) return k end)() },
         item_box = IB.on and { boxes = IB.boxes, types = IB.types, types_not_in_this_game = IB.missing, menus_now = IB.open, inventory_now = (function() local ok, c = pcall(inv_counts) return ok and c or nil end)() } or "not looked (press Item box: look)",
+        interaction_trace = IT.installed and { checks = IT.hooks, uses = IT.uses, watching = it_active() } or "not started (press Interaction trace)",
+        enemy_targets = { now = TG.now, changes = TG.changes },
+        events = { running = EV.running, finished = EV.done, started_total = EV.n, isPlayingEvent = EV.playing },
+        journal_trimmed = P.trimmed or 0, tail_writes = TAIL.writes,
         objects_near_me = (function()
             local out = {}
             for _, o in ipairs(NEAR.list) do out[#out + 1] = { name = o.name, components = o.components, child = o.depth == 1 or nil, changes = o.changes, gone_at = o.gone,
@@ -1155,6 +1324,9 @@ re.on_frame(function()
         eyes_tick(now)
         itembox_tick(now)
         near_tick(now)
+        targets_tick(now)
+        events_tick(now)
+        tail_tick(now)
         if now - P.scan_at >= SCAN_EVERY then P.scan_at = now scan_enemies() end
         if now - P.read_at >= READ_EVERY then
             P.read_at = now
@@ -1186,6 +1358,7 @@ re.on_draw_ui(function()
     if imgui.button("VR and IK: the game's IK types, my hand IK, my joints twice (wave your controllers)") then pcall(vr_probe_start) save() end
     if imgui.button("Item box: look (the boxes, the game's item-box types) and watch the menus") then pcall(itembox_look) save() end
     if imgui.button("Objects near me: list everything within 10 m and watch it for 3 minutes (crates, props, crows, scripted objects)") then pcall(near_look) save() end
+    if imgui.button("Interaction trace: for 60 s, which of the game's checks run before a prompt and a use (stand by a door or item, then use it)") then pcall(it_start) save() end
     imgui.text(string.format("jack eyes: %s   item box: %s   objects near me: %d%s", EYE.passes > 0 and (EYE.passes .. " readings") or "no boathouse Jack here",
         IB.on and "watching the menus" or "not looked", #NEAR.list, NEAR.until_at and " (watching)" or ""))
     local cf, vf = imgui.checkbox("Story flags (every flag the game keeps; off if your frame rate drops)", FL.on)

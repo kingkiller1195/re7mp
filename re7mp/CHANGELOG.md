@@ -2,6 +2,18 @@
 
 The history of every build, newest first. What the mod does *now* is in README.md.
 
+## What changed in v12.63 (release **0.12**, **alpha 17**, protocol v6 unchanged; **the developer probe only**, the co-op script is unchanged)
+
+**5 December, 18:47.** The owner: "Is there any other probes that would be useful for the plans that we have, build them and push the updated probes with alpha 17 ... also make the log longer than 2000 line max for safety".
+
+- **13. Interaction trace** (button, 60 s): watch-only hooks on every true/false check with at most one parameter of `app.InteractObjectBase`, the interaction types and `MenuManager.isCanInteract`, and on `successInteract`. For each check it records how often it was asked and what it answered. At each use it records the checks asked in the 0.5 s before. Why: which check the 12.62 interaction lock must hold.
+- **14. Enemy targets:** `EnemyThinkBase.get_Target` and `get_lastReasonForChangeTarget` for each enemy every 0.5 s, with a line on each change. For the hand-over and the open "setTarget on a woken Jack" item.
+- **15. Cutscenes and events:** `GameManager._GameEventMan.RunningEventControllers` by name every 0.25 s, with start and end lines and how long each ran, plus `MenuManager.isPlayingEvent`. For the 12.59 long-event rule (130 s) and the opening black screen.
+- **16. Crash tail:** `re7mp/probe_tail.json`, the last 80 lines, the enemies and the running events, rewritten every second when something new happened. For crashes like the ladder scene.
+- **Journal:** 12,000 lines (was 2,000), trimmed 1,000 at a time.
+
+**Tests.** The probe was run against a stand-in game: Jack's target change was logged with its reason, an event start and end were logged with its length, a door check and a use went through the trace, and the tail file was written. The earlier probe stand-ins still run. None of it has been run in the game.
+
 ## What changed in v12.62 (release **0.12**, **alpha 16**, protocol v6 unchanged; **script and probe**)
 
 **5 December, 13:47.** The owner: no interacting while the other player is paused or in the inventory; an item box probe and a Jack eye probe; the probes out of re7mp.lua; release notes concise, crediting Croissant.

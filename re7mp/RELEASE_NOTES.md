@@ -2,6 +2,15 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 17
+
+The co-op script is the same as alpha 16. This release adds developer probe tools for the next playthroughs (the launcher's "Developer probe..." button; the probe only reads, it never changes the game):
+
+- **Interaction trace** (button, 60 seconds): shows which of the game's checks run before a prompt appears and when something is used. It tells us where the alpha 16 interaction lock should take hold.
+- **Enemy targets:** who each enemy is going after, with a line whenever that changes. This is groundwork for passing enemies between players and for waking Jack correctly.
+- **Cutscenes and events:** every scripted event the game runs, when it starts and how long it lasts, to fine-tune when your partner's story progress is allowed through.
+- **Crash safety:** the last 80 log lines are kept in a separate small file (`probe_tail.json`), rewritten every second, so a crash still leaves its last moments behind. The probe log now keeps 12,000 lines instead of 2,000.
+
 ## v0.12 alpha 16
 
 - **No interacting while your partner is in a menu.** While the other player has the inventory, the pause menu, the item box or another menu open, doors, buttons, drawers, items and puzzles can't be used on your side until they close it. A line on screen says why. Story triggers you walk into are never held back, and if the connection drops the hold clears itself within 6 seconds.

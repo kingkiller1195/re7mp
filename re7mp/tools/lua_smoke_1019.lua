@@ -672,7 +672,7 @@ end
 do
     local env = world("host")
     local h = health(env)
-    check(tostring(env.files["re7mp/debug.json"].build) == "12.62", "(10.20) the build label is now 12.5 (moved with each bump): " .. tostring(env.files["re7mp/debug.json"].build))
+    check(tostring(env.files["re7mp/debug.json"].build) == "12.63", "(10.20) the build label is now 12.5 (moved with each bump): " .. tostring(env.files["re7mp/debug.json"].build))
     check(h.garage_car and h.garage_car.on == true and h.actor_probe == nil, "(10.19) the car sync is on by default (12.62: the actor probe is no longer in the script)")
     run_ui(env)
     check(ui_has(env, "my car:") and ui_has(env, "waiting"), "(10.19) the panel shows the car sync status line")
