@@ -6,7 +6,7 @@
 #   1. the script's labels give the name (tools/release_alpha.py info): tag alpha12-11, title "v0.12 alpha 11";
 #   2. if that tag is already published, NOTHING is released (the alpha number is bumped before a push, with tools/release_alpha.py bump, when the last one is out);
 #   3. the launcher is built for Windows with zig (tools/build_windows_zig.sh), the C++ tests run, tools/find_lost_locals.py scans the script;
-#   4. a PRE-RELEASE is published with the short changelog of every CHANGELOG entry of this alpha (tools/release_alpha.py notes) and the files the launcher's
+#   4. a PRE-RELEASE is published with this release's section of RELEASE_NOTES.md and the credits (tools/release_alpha.py notes; it refuses a missing section) and the files the launcher's
 #      updater reads: Molded Together Launcher.exe (GitHub shows Molded.Together.Launcher.exe), re7mp.lua, defaults.json, plus re7mp_probe.lua.
 # Players on the alpha channel get it at their next update check.
 name: alpha release

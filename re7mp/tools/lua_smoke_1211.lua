@@ -417,7 +417,7 @@ do -- the boathouse Jack: a quarter of his health (a guess from one fight); the 
     check(#jrec.set == 0, "(12.11 Jack) the pool writes nothing into the eyes' boss, boss box ticked or not: " .. #jrec.set)
     local h = health(join)
     check(h.boss_pool.counts.eyes_skipped > 0, "(12.11 Jack) ...and counts it: " .. tostring(h.boss_pool.counts.eyes_skipped))
-    check(h.boss_eyes and h.boss_eyes.counts.passes > 0 and h.boss_eyes.counts.errors == 0, "(12.11 Jack) the eye probe looked at him and had no error: " .. tostring(h.boss_eyes and h.boss_eyes.counts.passes))
+    -- (12.62) the eye probe moved to the developer probe (tools/probes/re7mp_probe.lua): no check here
     check(not log_has(join, "script error"), "(12.11 Jack) no script error")
 end
 

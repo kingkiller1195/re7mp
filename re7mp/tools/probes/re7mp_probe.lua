@@ -1,4 +1,4 @@
--- re7mp_probe.lua (12.52, 4 Dec; 12.56: the car, story flags, gimmick machines, hitches; 12.57: VR and IK): a READ-ONLY probe for Resident Evil 7, separate from the co-op mod.
+-- re7mp_probe.lua (12.52, 4 Dec; 12.56: the car, story flags, gimmick machines, hitches; 12.57: VR and IK; 12.62: Jack's eyes, the item box, objects near me, the probes moved out of re7mp.lua): a READ-ONLY probe for Resident Evil 7, separate from the co-op mod.
 -- Put it in reframework\autorun next to (or without) re7mp.lua. It writes reframework\data\re7mp\probe.json.
 -- It never changes the game: it only calls getters (get_*, is*, getLayer, getComponent) and reads type information.
 -- Best run SOLO (no co-op), so the journal shows what the game itself does.
@@ -31,6 +31,17 @@
 --      has a Target transform, Transition, HashJoint0..3 and calc()). The button writes: which IK types the game has (fields and methods, type information only), the player's own
 --      components and HandIK solvers (their type, joint hashes, target), whether the VR mod is running (vrmod), and the head / arm / hand joints read twice 2 s apart (wave your
 --      controllers in VR between the two: joints that change = the VR pose can be read and streamed). Works without a headset too (then only the types and the solvers say anything).
+--  10. (12.62) JACK'S EYES (the boathouse fight; moved here from re7mp.lua, where it was the 12.11 eye probe): while a boathouse Jack (Em8100, or Em8000) is in the scene, once a
+--      second: the numbers of every component of his whose type says Damage / Status / Part / Eye / Weak / Health (and the HealthInfo inside them), and of every object under him
+--      (4 levels deep) whose name says eye / weak / part / core, with whether each is drawn and updating. The first reading is kept; every change is a journal line ("jack eyes:
+--      Em8100 ... R_Eye01 drawn true -> false"). Why: the fight ends by his eyes, not by his main health, and the co-op has to know what an eye is to share it.
+--  11. (12.62) THE ITEM BOX (button "Item box: look"): the item boxes in the scene (objects whose name says ItemBox), their components, and the game's item-box types (fields and
+--      methods, type information only); from then on, every 0.25 s, whether the game's menus are open (the item box, the inventory, the pause menu and the rest of
+--      MenuManager's isOpen... answers): a line when one opens or closes, with how many items the inventory and every box-like list of it hold at that moment, so a box use
+--      shows as the counts moving. Why: to share or protect the item box between the two players.
+--  12. (12.62) OBJECTS NEAR ME (button; replaces re7mp.lua's crate, prop, crow and actor probes, moved here): every object within 10 m with its components; for 3 minutes, a line
+--      when one of them moves more than 0.15 m, is switched on or off (drawn / updating) or is gone. Break a crate, push a chair, watch a crow or a scripted object.
+--      (The old prop probe's WRITE test is not here: this file only reads.)
 -- The Mark button writes "MARK n" into the journal: press it right when you do something (open a door, start a scene).
 
 local WATCH_NAMES = {
@@ -163,6 +174,7 @@ local function read_enemies()
     for key, r in pairs(P.roots) do
         local go = r.go
         local e = P.enemies[key] or { name = r.name }
+        e.go = r.go -- (12.62: the eye probe reads the boss through it)
         local up, draw = get(go, "get_UpdateSelf"), get(go, "get_DrawSelf")
         local p = pos_of(go)
         local m = get(go, "getComponent(System.Type)", sdk.typeof("via.motion.Motion"))
@@ -829,6 +841,260 @@ local function vr_probe_tick(now)
     save()
 end
 
+-- 10. JACK'S EYES (12.62, moved from re7mp.lua's 12.11 eye probe) -----------------------------------------------------
+local EYE = { EVERY = 1, FAMILIES = { Em8100 = true, Em8000 = true }, WANT_COMP = { "Damage", "Status", "Part", "Eye", "Weak", "Health" }, WANT_CHILD = { "eye", "weak", "part", "core" },
+    MAX_FIELDS = 24, MAX_COMPS = 12, MAX_NODES = 200, DEPTH = 4, CHANGE_MIN = 0.5, LINES_MAX = 120,
+    at = -100, first = {}, snap = {}, lines = 0, passes = 0, errors = 0, last_error = nil, children = {}, comps = {} }
+local function eye_wanted(name, list, lower)
+    local n = lower and tostring(name):lower() or tostring(name)
+    for _, w in ipairs(list) do if n:find(w, 1, true) then return true end end
+    return false
+end
+local function eye_numbers(obj, label, out)
+    local count = 0
+    local function take(o, pre, depth)
+        local okt, td = pcall(function() return o:get_type_definition() end)
+        td = okt and td or nil
+        while td and count < EYE.MAX_FIELDS do
+            local tn = td:get_full_name()
+            if tn:find("^System%.") or tn:find("^via%.Component") or tn:find("^via%.Behavior") then break end
+            for _, f in ipairs(td:get_fields() or {}) do
+                if not f:is_static() and count < EYE.MAX_FIELDS then
+                    local ftn = f:get_type() and f:get_type():get_full_name() or ""
+                    if ftn == "System.Single" or ftn == "System.Int32" or ftn == "System.Double" or ftn == "System.Boolean" then
+                        local okv, v = pcall(function() return o:get_field(f:get_name()) end)
+                        if okv and (type(v) == "number" or type(v) == "boolean") then
+                            out[pre .. f:get_name()] = type(v) == "boolean" and (v and 1 or 0) or v
+                            count = count + 1
+                        end
+                    elseif depth == 0 and ftn == "app.HealthInfo" then
+                        local okv, v = pcall(function() return o:get_field(f:get_name()) end)
+                        if okv and v ~= nil then take(v, pre .. f:get_name() .. ".", 1) end
+                    end
+                end
+            end
+            td = td:get_parent_type()
+        end
+    end
+    take(obj, label .. ".", 0)
+end
+local function eye_comps(go, label, out)
+    local used = 0
+    for _, c in ipairs(items(get(go, "get_Components"))) do
+        local tn = type_name(c)
+        EYE.comps[label .. ": " .. tn] = true
+        if used < EYE.MAX_COMPS and eye_wanted(tn, EYE.WANT_COMP, false) then
+            used = used + 1
+            pcall(eye_numbers, c, label .. "/" .. (tn:match("([^%.]+)$") or tn), out)
+        end
+    end
+end
+local function eye_read(go)
+    local out = {}
+    eye_comps(go, "boss", out)
+    local nodes = 0
+    local function walk(xf, depth)
+        local kid = get(xf, "get_Child")
+        while kid and nodes < EYE.MAX_NODES do
+            nodes = nodes + 1
+            local g = get(kid, "get_GameObject")
+            local nm = g and text(get(g, "get_Name"))
+            if nm then
+                if not EYE.children[nm] and nodes <= 80 then EYE.children[nm] = true end
+                if eye_wanted(nm, EYE.WANT_CHILD, true) then
+                    local d, u = get(g, "get_DrawSelf"), get(g, "get_UpdateSelf")
+                    if type(d) == "boolean" then out[nm .. ".drawn"] = d and 1 or 0 end
+                    if type(u) == "boolean" then out[nm .. ".updating"] = u and 1 or 0 end
+                    eye_comps(g, nm, out)
+                end
+            end
+            if depth < EYE.DEPTH then walk(kid, depth + 1) end
+            kid = get(kid, "get_Next")
+        end
+    end
+    walk(get(go, "get_Transform"), 1)
+    return out
+end
+local function eyes_tick(now)
+    if now - EYE.at < EYE.EVERY then return end
+    EYE.at = now
+    for key, e in pairs(P.enemies) do
+        local base = tostring(e.name):match("^([Ee][Mm]%d%d%d%d)")
+        if base and EYE.FAMILIES[base:sub(1, 1):upper() .. base:sub(2):lower()] and e.go then
+            EYE.passes = EYE.passes + 1
+            local ok, out = pcall(eye_read, e.go)
+            if not ok then
+                EYE.errors, EYE.last_error = EYE.errors + 1, tostring(out):sub(1, 120)
+            else
+                local prev = EYE.snap[key]
+                if not prev then
+                    EYE.first[key] = out
+                    local n = 0 for _ in pairs(out) do n = n + 1 end
+                    note(string.format("jack eyes: %s found: %d numbers read (components and eye / weak / part / core objects)", e.name, n))
+                else
+                    for k, v in pairs(out) do
+                        local o = prev[k]
+                        local th = (k:find("%.drawn$") or k:find("%.updating$")) and 1 or EYE.CHANGE_MIN -- (a switch: any flip; a number: CHANGE_MIN)
+                        if o ~= nil and math.abs(v - o) >= th and EYE.lines < EYE.LINES_MAX then
+                            EYE.lines = EYE.lines + 1
+                            note(string.format("jack eyes: %s %s %s -> %s", e.name, k, tostring(r1(o)), tostring(r1(v))))
+                        end
+                    end
+                end
+                EYE.snap[key] = out
+            end
+        end
+    end
+end
+
+-- 11. THE ITEM BOX (12.62) ------------------------------------------------------------------------------------------------
+local IB = { on = false, EVERY = 0.25, at = -100, open = {}, boxes = nil, types = nil, missing = nil, lines = 0, LINES_MAX = 200,
+    MENUS = { "isOpenItemBoxMenu", "isOpenInventoryMenu", "isOpenPauseMenu", "isOpenSaveMenuGUI", "isOpenItemSelectMenu", "isOpenDetailSearchGUI", "isExistStackOpenMenu", "isTipsOpen", "isOpenMapMenu", "isOpenFileMenu" },
+    TYPES = { "app.ItemBox", "app.ItemBoxManager", "app.ItemBoxData", "app.ItemBoxMenu", "app.gui.ItemBoxMenu", "app.InteractItemBox", "app.ItemBoxInteract", "app.Inventory", "app.InventoryManager", "app.ItemManager", "app.MenuManager" } }
+local function inv_counts()
+    local out = {}
+    local go = player_go()
+    for _, c in ipairs(items(go and get(go, "get_Components"))) do
+        if type_name(c) == "app.Inventory" then
+            local okt, td = pcall(function() return c:get_type_definition() end)
+            for _, f in ipairs(okt and td and td:get_fields() or {}) do
+                local okn, fn = pcall(function() return f:get_name() end)
+                if okn and (fn == "_ItemList" or fn:lower():find("box", 1, true) or fn:lower():find("item", 1, true)) then
+                    local okv, v = pcall(function() return c:get_field(fn) end)
+                    if okv and v ~= nil and type(v) ~= "number" and type(v) ~= "boolean" then
+                        local n = get(v, "get_Count")
+                        if type(n) ~= "number" then n = #items(v) end
+                        out[fn] = n
+                    elseif okv and (type(v) == "number" or type(v) == "boolean") then
+                        out[fn] = v
+                    end
+                end
+            end
+        end
+    end
+    return out
+end
+local function itembox_look()
+    IB.on = true
+    IB.types, IB.missing = {}, {}
+    for _, tn in ipairs(IB.TYPES) do
+        local ti = type_info(tn)
+        if ti then
+            if tn == "app.Inventory" or tn == "app.MenuManager" then -- (big types: only what speaks of a box or a menu)
+                local keep = { fields = {}, methods = {}, parent = ti.parent }
+                for _, f in ipairs(ti.fields) do if f:lower():find("box", 1, true) or f:lower():find("item", 1, true) then keep.fields[#keep.fields + 1] = f end end
+                for _, m in ipairs(ti.methods) do if m:lower():find("box", 1, true) or m:find("^isOpen") then keep.methods[#keep.methods + 1] = m end end
+                ti = keep
+            end
+            IB.types[tn] = ti
+        else
+            IB.missing[#IB.missing + 1] = tn
+        end
+    end
+    IB.boxes = {}
+    local s = scene()
+    local xf, seen = s and get(s, "get_FirstTransform"), 0
+    local me = player_pos()
+    while xf and seen < 12000 and #IB.boxes < 40 do
+        seen = seen + 1
+        local go = get(xf, "get_GameObject")
+        local nm = go and text(get(go, "get_Name"))
+        if nm and nm:lower():find("itembox", 1, true) then
+            local comps = {}
+            for _, c in ipairs(items(get(go, "get_Components"))) do comps[#comps + 1] = type_name(c) end
+            local p = pos_of(go)
+            IB.boxes[#IB.boxes + 1] = { name = nm, components = comps, pos = p and { r1(p.x), r1(p.y), r1(p.z) } or nil,
+                metres_from_me = (p and me) and r1(math.sqrt((p.x - me.x) ^ 2 + (p.y - me.y) ^ 2 + (p.z - me.z) ^ 2)) or nil }
+        end
+        xf = get(xf, "get_Next")
+    end
+    local found = 0 for _ in pairs(IB.types) do found = found + 1 end
+    note(string.format("item box: %d box object(s) in the scene, %d of the item-box types exist (%d not in this game); watching the menus every 0.25 s", #IB.boxes, found, #IB.missing))
+end
+local function itembox_tick(now)
+    if not IB.on or now - IB.at < IB.EVERY then return end
+    IB.at = now
+    local mm = sdk.get_managed_singleton("app.MenuManager")
+    if not mm then return end
+    for _, m in ipairs(IB.MENUS) do
+        local ok, v = pcall(function() return mm:call(m) end)
+        if ok and type(v) == "boolean" then
+            local was = IB.open[m]
+            if was ~= nil and was ~= v and IB.lines < IB.LINES_MAX then
+                IB.lines = IB.lines + 1
+                local c = inv_counts()
+                local parts = {}
+                for k, n in pairs(c) do parts[#parts + 1] = k .. "=" .. tostring(n) end
+                table.sort(parts)
+                note(string.format("menu: %s %s  (inventory: %s)", m, v and "OPENED" or "closed", #parts > 0 and table.concat(parts, ", ") or "not found"))
+            end
+            IB.open[m] = v
+        elseif not ok and IB.open[m] == nil then
+            IB.open[m] = "not in this game"
+        end
+    end
+end
+
+-- 12. OBJECTS NEAR ME (12.62; replaces re7mp.lua's crate, prop, crow and actor probes) ------------------------------------
+local NEAR = { RADIUS = 10, WATCH_S = 180, EVERY = 0.2, MOVE_M = 0.15, MAX = 150, LINES_MAX = 300, list = {}, until_at = nil, at = -100, lines = 0, looks = 0 }
+local function near_look()
+    local me = player_pos()
+    if not me then note("objects near me: no player position") return end
+    NEAR.list, NEAR.looks = {}, NEAR.looks + 1
+    local s = scene()
+    local xf, seen = s and get(s, "get_FirstTransform"), 0
+    local function add(go, depth)
+        local p = pos_of(go)
+        if p and #NEAR.list < NEAR.MAX and math.abs(p.x - me.x) <= NEAR.RADIUS and math.abs(p.z - me.z) <= NEAR.RADIUS and math.abs(p.y - me.y) <= NEAR.RADIUS then
+            local comps = {}
+            for _, c in ipairs(items(get(go, "get_Components"))) do comps[#comps + 1] = type_name(c) end
+            NEAR.list[#NEAR.list + 1] = { go = go, name = text(get(go, "get_Name")) or "?", components = comps, depth = depth, pos = { x = p.x, y = p.y, z = p.z },
+                drawn = get(go, "get_DrawSelf"), updating = get(go, "get_UpdateSelf"), changes = 0 }
+        end
+    end
+    while xf and seen < 12000 do
+        seen = seen + 1
+        local go = get(xf, "get_GameObject")
+        if go then
+            add(go, 0)
+            local kid, k = get(xf, "get_Child"), 0 -- one level of children too (a crate's pieces, a crow under its flock)
+            while kid and k < 40 do k = k + 1 local g = get(kid, "get_GameObject") if g then add(g, 1) end kid = get(kid, "get_Next") end
+        end
+        xf = get(xf, "get_Next")
+    end
+    NEAR.until_at = os.clock() + NEAR.WATCH_S
+    note(string.format("objects near me: %d within %d m (%d scene objects looked at); watched for %d s", #NEAR.list, NEAR.RADIUS, seen, NEAR.WATCH_S))
+end
+local function near_tick(now)
+    if not NEAR.until_at then return end
+    if now > NEAR.until_at then NEAR.until_at = nil note("objects near me: watch over") return end
+    if now - NEAR.at < NEAR.EVERY then return end
+    NEAR.at = now
+    for _, o in ipairs(NEAR.list) do
+        if not o.gone then
+            local nm = get(o.go, "get_Name")
+            if nm == nil then
+                o.gone = t()
+                if NEAR.lines < NEAR.LINES_MAX then NEAR.lines = NEAR.lines + 1 note("near: " .. o.name .. " is GONE") end
+            else
+                local p = pos_of(o.go)
+                local d, u = get(o.go, "get_DrawSelf"), get(o.go, "get_UpdateSelf")
+                local msg = {}
+                if p and math.sqrt((p.x - o.pos.x) ^ 2 + (p.y - o.pos.y) ^ 2 + (p.z - o.pos.z) ^ 2) > NEAR.MOVE_M then
+                    msg[#msg + 1] = string.format("moved %.2f m", math.sqrt((p.x - o.pos.x) ^ 2 + (p.y - o.pos.y) ^ 2 + (p.z - o.pos.z) ^ 2))
+                    o.pos = { x = p.x, y = p.y, z = p.z }
+                end
+                if type(d) == "boolean" and d ~= o.drawn then msg[#msg + 1] = "drawn " .. tostring(o.drawn) .. " -> " .. tostring(d) o.drawn = d end
+                if type(u) == "boolean" and u ~= o.updating then msg[#msg + 1] = "updating " .. tostring(o.updating) .. " -> " .. tostring(u) o.updating = u end
+                if #msg > 0 then
+                    o.changes = o.changes + 1
+                    if NEAR.lines < NEAR.LINES_MAX then NEAR.lines = NEAR.lines + 1 note("near: " .. o.name .. ": " .. table.concat(msg, ", ")) end
+                end
+            end
+        end
+    end
+end
+
 -- saving ---------------------------------------------------------------------------------------------------------
 save = function()
     local enemies = {}
@@ -855,7 +1121,7 @@ save = function()
     for _, g in ipairs(GW.list) do gimmicks[#gimmicks + 1] = { object = g.name, machine = g.tn, first_state = g.first, state_now = g.state, changes = g.changes } end
     table.sort(gimmicks, function(a, b) return a.changes > b.changes end)
     local ok, err = pcall(json.dump_file, OUT, {
-        about = "re7mp_probe.lua 12.57 (read-only): enemies, watched objects, the garage car, every story flag that changed, gimmick state machines near you, frame hitches, VR and IK (button), game-start calls, a journal of every change. Send this file.",
+        about = "re7mp_probe.lua 12.62 (read-only): enemies, watched objects, the garage car, every story flag that changed, gimmick state machines near you, frame hitches, VR and IK (button), Jack's eyes, the item box and the menus (button), objects near me (button), game-start calls, a journal of every change. Send this file.",
         seconds = t(), marks = P.marks, mark_times = P.mark_list, errors = P.errors, last_error = P.last_error,
         journal = P.journal, enemies_now = enemies, objects_now = objects, methods = P.methods,
         game_start_calls = P.starts, game_start_hooks = P.watched or 0,
@@ -863,6 +1129,16 @@ save = function()
         story_flags = { status = FL.status, variables = #FL.vars, passes = FL.pass, changed_while_playing = FL.changed, muted = FL.muted, sets_not_read = FL.skipped_sets, loads = FL.bursts, game_flow = FL.flow, flow_changes = FL.flows },
         hitches = { count = HT.n, worst_ms = HT.worst_ms, by_length = HT.by_length },
         vr_and_ik = VRP.result,
+        jack_eyes = { passes = EYE.passes, errors = EYE.errors, last_error = EYE.last_error, first_reading = EYE.first, latest_reading = EYE.snap,
+            objects_under_him = (function() local k = {} for n in pairs(EYE.children) do k[#k + 1] = n end table.sort(k) return k end)(),
+            components = (function() local k = {} for n in pairs(EYE.comps) do k[#k + 1] = n end table.sort(k) return k end)() },
+        item_box = IB.on and { boxes = IB.boxes, types = IB.types, types_not_in_this_game = IB.missing, menus_now = IB.open, inventory_now = (function() local ok, c = pcall(inv_counts) return ok and c or nil end)() } or "not looked (press Item box: look)",
+        objects_near_me = (function()
+            local out = {}
+            for _, o in ipairs(NEAR.list) do out[#out + 1] = { name = o.name, components = o.components, child = o.depth == 1 or nil, changes = o.changes, gone_at = o.gone,
+                pos = { r1(o.pos.x), r1(o.pos.y), r1(o.pos.z) }, drawn = o.drawn, updating = o.updating } end
+            return out
+        end)(),
     })
     if not ok then P.errors, P.last_error = P.errors + 1, tostring(err) end
 end
@@ -876,6 +1152,9 @@ re.on_frame(function()
         gimmick_tick(now)
         flags_tick(now)
         vr_probe_tick(now)
+        eyes_tick(now)
+        itembox_tick(now)
+        near_tick(now)
         if now - P.scan_at >= SCAN_EVERY then P.scan_at = now scan_enemies() end
         if now - P.read_at >= READ_EVERY then
             P.read_at = now
@@ -905,6 +1184,10 @@ re.on_draw_ui(function()
     if imgui.button("List the order / think methods (type info only)") then pcall(list_methods) save() end
     if imgui.button("Watch the state machines within 30 m of me") then pcall(gimmick_scan, player_pos(), 30, "me") save() end
     if imgui.button("VR and IK: the game's IK types, my hand IK, my joints twice (wave your controllers)") then pcall(vr_probe_start) save() end
+    if imgui.button("Item box: look (the boxes, the game's item-box types) and watch the menus") then pcall(itembox_look) save() end
+    if imgui.button("Objects near me: list everything within 10 m and watch it for 3 minutes (crates, props, crows, scripted objects)") then pcall(near_look) save() end
+    imgui.text(string.format("jack eyes: %s   item box: %s   objects near me: %d%s", EYE.passes > 0 and (EYE.passes .. " readings") or "no boathouse Jack here",
+        IB.on and "watching the menus" or "not looked", #NEAR.list, NEAR.until_at and " (watching)" or ""))
     local cf, vf = imgui.checkbox("Story flags (every flag the game keeps; off if your frame rate drops)", FL.on)
     if cf then FL.on = vf note(vf and "story flags switched on" or "story flags switched off") end
     imgui.text(string.format("car: %s   fight state: %s   animation: %s   top speed %.1f m/s", CAR.comp and "here" or "not here", tostring(CAR.state), tostring(CAR.motion), CAR.max_speed))

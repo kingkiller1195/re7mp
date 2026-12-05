@@ -104,9 +104,9 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.12",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "12.61",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
-    ALPHA = "15",               -- (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
-    -- BUILD history, newest first: (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
+    BUILD = "12.62",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    ALPHA = "16",               -- (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
+    -- BUILD history, newest first: (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
     -- default here becomes true; nothing else has to change. Neither is saved: a game that crashed with one on starts with it off.
     STORY_SYNC_DEFAULT = false,  -- story / cutscene sync: tell the other player when I start a cutscene
@@ -3027,18 +3027,12 @@ function tracer.report_previous()
     elseif d.stage == "rbody" then
         text = "The last session ended while the script was moving a loose prop (a chair, a bottle) because the other player had pushed it: " .. d.call .. when .. ". If the game crashed, that is the suspect: tell me. The pushed props sync is switched off for this session (tick its box to try again)."
         tracer.rbody_suspect = true
-    elseif d.stage == "eyes" then
-        text = "The last session ended while the script was reading the numbers of the boathouse Jack's eyes: " .. d.call .. when .. ". If the game crashed, that is the suspect: tell me. The eye probe is switched off for this session (it only reads)."
-        tracer.eyes_suspect = true
     elseif d.stage == "iuse" then
         text = "The last session ended while the script was putting a gimmick in the state the other player's item use left it in: " .. d.call .. when .. ". If the game crashed, that is the suspect: tell me. The item use sync is switched off this time (tick its box to try again)."
         tracer.iuse_suspect = true
     elseif d.stage == "jump" then
         text = "The last session ended while the script was asking the game for a chapter jump: " .. d.call .. when .. ". If the game crashed, that is the suspect: tell me. Chapter jumps are switched off this time."
         tracer.jump_suspect = true
-    elseif d.stage == "phys" then
-        text = "The last session ended while the crate probe or the prop probe was working (a scene look, a field read, or the prop write test): " .. d.call .. when .. ". If the game crashed, that is the suspect: tell me. Both probes ask for a second press / tick this time."
-        tracer.phys_suspect = true
     elseif d.stage == "piece" then
         text = "The last session ended while the set-piece recorder was looking at the scene around the garage fight (the steel frame, the shelf): " .. d.call .. when .. ". If the game crashed, that is the suspect: tell me. The recorder is switched off for this session."
         tracer.piece_suspect = true
@@ -9953,150 +9947,6 @@ function A.report()
     end
     return { about = "12.11: a boss's copy is held with its AI off at the end of the fight (Eveline at 160 of 1000; Jack in the boathouse at a quarter of his health, a guess), so the 12.7 give-back does not "
         .. "send it at me while the host's is finished. Joiner's copies only. Nothing here has run in the real game.", on = A.on, rules = A.RULES, counts = A.n, bosses = rows, last_error = A.last_error, events = A.events }
-end
-end -- do
-
-----------------------------------------------------------------------------------------------
--- (12.11) THE EYES PROBE (reads only). "Jack in the boathouse: his health is judged differently because of the eyes." Nothing in the files says WHAT the eyes are (a child object, a part
--- list, a second health): the host's file has only the main health, which fell from 30000 to 6980 while the fight ended. So, for Em8100 and Em8000 while one is in the scene (either game),
--- once a second: the numbers of every component of the boss that is a damage controller, status, part, eye, weak point or health (and of the app.HealthInfo values inside them), and of
--- every child object whose name has eye / weak / part / core in it. The first reading is kept and every later CHANGE is written as one line (health.boss_eyes.changes). A crash marker (stage
--- "eyes") switches it off at the next start. It changes nothing in the game.
-----------------------------------------------------------------------------------------------
-CFG.eyes = {
-    on = true, EVERY = 1.0, FAMILIES = { em8000 = true, em8100 = true }, EVENTS_MAX = 40, MAX_COMPS = 12, MAX_CHILDREN = 80, MAX_FIELDS = 24, CHANGE_MIN = 0.5,
-    last_at = -100, snap = {}, first = {}, changes = {}, children_seen = {}, comps_seen = {}, status = "no Jack boss in the scene yet", last_error = nil,
-    n = { passes = 0, objects = 0, fields = 0, changes = 0, errors = 0 },
-}
-do
-local E = CFG.eyes
-local WANT_COMP = { "Damage", "Status", "Part", "Eye", "Weak", "Health" }
-local WANT_CHILD = { "eye", "weak", "part", "core" }
-
-local function wanted(name, list, lower)
-    local n = lower and tostring(name):lower() or tostring(name)
-    for _, w in ipairs(list) do if n:find(w, 1, true) then return true end end
-    return false
-end
-
--- the numbers (and booleans) of one component, by field name: label.field -> number
-local function numbers_of(obj, label, out)
-    local count = 0
-    local function take(o, pre, depth)
-        local t = o:get_type_definition()
-        while t and count < E.MAX_FIELDS do
-            local tn = t:get_full_name()
-            if tn:find("^System%.") or tn:find("^via%.Component") or tn:find("^via%.Behavior") then break end
-            for _, f in ipairs(t:get_fields() or {}) do
-                if not f:is_static() and count < E.MAX_FIELDS then
-                    local ft = f:get_type()
-                    local ftn = ft and ft:get_full_name() or ""
-                    if ftn == "System.Single" or ftn == "System.Int32" or ftn == "System.Double" or ftn == "System.Boolean" then
-                        local okv, v = pcall(function() return o:get_field(f:get_name()) end)
-                        if okv and (type(v) == "number" or type(v) == "boolean") then
-                            out[pre .. f:get_name()] = type(v) == "boolean" and (v and 1 or 0) or v
-                            count = count + 1
-                        end
-                    elseif depth == 0 and ftn == "app.HealthInfo" then
-                        local okv, v = pcall(function() return o:get_field(f:get_name()) end)
-                        if okv and v ~= nil then take(v, pre .. f:get_name() .. ".", 1) end
-                    end
-                end
-            end
-            t = t:get_parent_type()
-        end
-    end
-    take(obj, label .. ".", 0)
-    E.n.fields = E.n.fields + count
-end
-
-local function comps_of(go, label, out)
-    local okc, comps = pcall(function() return go:call("get_Components") end)
-    if not okc or comps == nil then return end
-    local used = 0
-    for _, c in ipairs(CFG.mold.items(comps) or {}) do
-        local okt, tn = pcall(function() return c:get_type_definition():get_full_name() end)
-        if okt and type(tn) == "string" then
-            E.comps_seen[label .. ": " .. tn] = true
-            if used < E.MAX_COMPS and wanted(tn, WANT_COMP, false) then
-                used = used + 1
-                pcall(numbers_of, c, label .. "/" .. (tn:match("([^%.]+)$") or tn), out)
-            end
-        end
-    end
-end
-
-local function read_boss(root)
-    local out = {}
-    comps_of(root.go, "boss", out)
-    local okx, kid = pcall(function() return root.xf:call("get_Child") end)
-    local seen = 0
-    while okx and kid ~= nil and seen < E.MAX_CHILDREN do
-        seen = seen + 1
-        local okg, g = pcall(function() return kid:call("get_GameObject") end)
-        local okn, nm = pcall(function() return g and g:call("get_Name") end)
-        if okg and g and okn and type(nm) == "string" then
-            if not E.children_seen[nm] and seen <= 40 then E.children_seen[nm] = true end
-            if wanted(nm, WANT_CHILD, true) then comps_of(g, nm, out) end
-        end
-        local okk, nxt = pcall(function() return kid:call("get_Next") end)
-        kid = okk and nxt or nil
-    end
-    return out
-end
-
-function E.update(now)
-    if not E.on or tracer.eyes_suspect or now - E.last_at < E.EVERY then return end
-    E.last_at = now
-    local pool = {}
-    for _, list in ipairs({ enemy.roots or {}, enemy.local_roots or {} }) do
-        for _, root in ipairs(list) do
-            if E.FAMILIES[enemy.base(root.name):lower()] and root.go and not pool[root.name] then pool[root.name] = root end
-        end
-    end
-    if next(pool) == nil then E.status = "no Jack boss in the scene" return end
-    E.n.passes = E.n.passes + 1
-    for name, root in pairs(pool) do
-        local prev_key = tracer.last_key
-        local okc, wrote = pcall(tracer.crumb_idle, "eyes", "reading the numbers of " .. name) -- (12.11) only when no other module's marker is waiting for its "clean" (a watch such as "drop Coin: done, watching" must not be erased by a read that repeats)
-        local ok, out = pcall(read_boss, root)
-        if okc and wrote then pcall(tracer.crumb, "clean", prev_key or "eyes read") end -- (the text that was there before: the read leaves no trace in the marker)
-        if not ok then
-            E.n.errors, E.last_error = E.n.errors + 1, tostring(out):sub(1, 120)
-        else
-            E.n.objects = E.n.objects + 1
-            E.status = string.format("reading %s: %d numbers", name, (function() local k = 0 for _ in pairs(out) do k = k + 1 end return k end)())
-            local prev = E.snap[name]
-            if not prev then
-                E.first[name] = out
-            else
-                local ch = {}
-                for k, v in pairs(out) do
-                    local o = prev[k]
-                    if o ~= nil and math.abs(v - o) >= E.CHANGE_MIN and #ch < 8 then ch[#ch + 1] = string.format("%s %.1f -> %.1f", k, o, v) end
-                end
-                if #ch > 0 then
-                    table.sort(ch)
-                    E.n.changes = E.n.changes + 1
-                    E.changes[#E.changes + 1] = string.format("%7.1f  %s: %s", now % 100000, name, table.concat(ch, "; "))
-                    while #E.changes > E.EVENTS_MAX do table.remove(E.changes, 1) end
-                end
-            end
-            E.snap[name] = out
-        end
-    end
-end
-
-function E.report()
-    local kids, comps = {}, {}
-    for k in pairs(E.children_seen) do kids[#kids + 1] = k end
-    for k in pairs(E.comps_seen) do comps[#comps + 1] = k end
-    table.sort(kids) table.sort(comps)
-    while #kids > 60 do table.remove(kids) end
-    while #comps > 80 do table.remove(comps) end
-    return { about = "12.11: reads only. For Em8100 / Em8000 (Jack in the boathouse: the eyes decide, not the main health) the numbers of the boss's damage / status / part / health components and of its "
-        .. "eye / weak / part / core children, once a second; the first reading and every change. Nothing here has run in the real game.", on = E.on, crash_marker = tracer.eyes_suspect or nil,
-        status = E.status, counts = E.n, first_reading = E.first, latest_reading = E.snap, changes = E.changes, child_objects = kids, components = comps, last_error = E.last_error }
 end
 end -- do
 
@@ -17055,1327 +16905,6 @@ function C.report()
 end
 end -- do
 
-----------------------------------------------------------------------------------------------
--- (12.5) TWO READ-ONLY PROBES you start from Developer tools and send the file of. Neither changes anything in the game.
---   * the VR BODY PROBE (re7mp/vr_body_probe.json): what the VR mod (vrmod) says about the headset and controllers, and where Ethan's own head, neck and hands are while the
---     game runs; sampled twice, 2 s apart, so the file shows how they move. It is to answer "can the other player's headset and controllers drive a second VR body".
---   * the MELEE PROBE (re7mp/melee_probe.json): objects under the player whose names say swing / attack / melee / hit / knife / axe / chain / blade, with their components and
---     whether they are switched on, watched every 0.1 s while the box is ticked: swing the knife or axe and the file shows which of them wakes up (the "swing" object that may be
---     the melee damage).
-----------------------------------------------------------------------------------------------
-CFG.probe12 = { vr = { on = false, status = "not run" }, melee = { on = false, status = "not run", watch = {}, changes = {}, n = 0, MAX_S = 180, dropped = 0 } } -- (12.8: MAX_S = the probe switches itself off after this many seconds; dropped = watched objects that were gone)
-do
-local V, M = CFG.probe12.vr, CFG.probe12.melee
-
-local function vec(v)
-    if v == nil then return nil end
-    local ok, t = pcall(function() return { x = tonumber(string.format("%.3f", v.x)), y = tonumber(string.format("%.3f", v.y)), z = tonumber(string.format("%.3f", v.z)) } end)
-    return ok and t or tostring(v):sub(1, 40)
-end
-
-local function player_xf()
-    local ok, src = pcall(CFG.clip.sources)
-    local ex = ok and src and src.body and src.body.xf or nil
-    return ex
-end
-
-local VR_JOINTS = { "Hip", "Waist", "Chest", "Neck", "Head", "L_Shoulder", "L_UpperArm", "L_Forearm", "L_Hand", "R_Shoulder", "R_UpperArm", "R_Forearm", "R_Hand" }
-
-local function vr_sample(xf)
-    local out = { joints = {} }
-    for _, nm in ipairs(VR_JOINTS) do
-        local okj, j = pcall(function() return xf:call("getJointByName", nm) end)
-        if okj and j then
-            local okp, p = pcall(function() return j:call("get_Position") end)
-            local oke, e = pcall(function() return j:call("get_EulerAngle") end)
-            out.joints[nm] = { world = okp and vec(p) or nil, euler = oke and vec(e) or nil }
-        else
-            out.joints[nm] = "no such joint"
-        end
-    end
-    local okc, pos = pcall(get_local_pose)
-    if okc and pos then out.camera = vec(pos) end
-    local ok, root = pcall(function() return xf:call("get_Position") end)
-    out.root = ok and vec(root) or nil
-    -- the VR mod (REFramework's vrmod object): only what answers
-    out.vrmod = {}
-    local okv, have = pcall(function() return vrmod ~= nil end)
-    out.vrmod.exists = okv and have == true
-    if out.vrmod.exists then
-        for _, m in ipairs({ "is_hmd_active", "is_using_controllers", "get_hmd_index", "get_left_controller_index", "get_right_controller_index" }) do
-            local okm, v = pcall(function() return vrmod[m](vrmod) end)
-            out.vrmod[m] = okm and tostring(v) or ("error: " .. tostring(v):sub(1, 50))
-        end
-        local hi, li, ri = tonumber(out.vrmod.get_hmd_index), tonumber(out.vrmod.get_left_controller_index), tonumber(out.vrmod.get_right_controller_index)
-        out.vrmod.poses = {}
-        for label, idx in pairs({ hmd = hi or 0, left = li, right = ri }) do
-            if idx then
-                local okp, p = pcall(function() return vrmod:get_position(idx) end)
-                local okr, q = pcall(function() return vrmod:get_rotation(idx) end)
-                out.vrmod.poses[label] = { index = idx, position = okp and vec(p) or ("error: " .. tostring(p):sub(1, 50)),
-                    rotation = okr and q and { x = tonumber(string.format("%.3f", q.x)), y = tonumber(string.format("%.3f", q.y)), z = tonumber(string.format("%.3f", q.z)), w = tonumber(string.format("%.3f", q.w)) } or ("error: " .. tostring(q):sub(1, 50)) }
-            end
-        end
-        local oko, o = pcall(function() return vrmod:get_standing_origin() end)
-        out.vrmod.standing_origin = oko and vec(o) or ("error: " .. tostring(o):sub(1, 50))
-    end
-    return out
-end
-
--- The meshes of Ethan's object and whether they draw (is the VR body hidden?).
-local function vr_meshes(xf)
-    local out = {}
-    local okg, go = pcall(function() return xf:call("get_GameObject") end)
-    if not (okg and go) then return out end
-    local okc, comps = pcall(function() return go:call("get_Components") end)
-    for _, c in ipairs(okc and CFG.mold.items(comps) or {}) do
-        local okt, tn = pcall(function() return c:get_type_definition():get_full_name() end)
-        if okt and tn then
-            local row = { type = tn }
-            if tn == "via.render.Mesh" then
-                for _, g in ipairs({ "get_Enabled", "get_DrawDefault", "get_MeshReady" }) do
-                    local okv, v = pcall(function() return c:call(g) end)
-                    row[g:gsub("^get_", "")] = okv and tostring(v) or nil
-                end
-            end
-            if #out < 40 then out[#out + 1] = row end
-        end
-    end
-    return out
-end
-
--- (12.41, 3 Dec: "I am also going to try and probe the VR body, try and update the probe to cover all bases") THE VR BODY PROBE, ALL BASES. Still only reads (get_* / is* / names; no call that
--- changes anything, none on an unknown object that has arguments). One press now writes, in several steps a quarter of a second apart (so no frame stalls), to re7mp/vr_body_probe.json:
---   vr_api      every vrmod function that exists (a list of the names the REFramework VR API is known by), the answers of the ones that need no argument, the runtime and headset facts
---   lua_world   the Lua side of the VR mod: global names and loaded modules with vr / hand / hmd / body / ik / controller / reloaded in them (names and types only, and the member names of a table)
---   types       the game's own VR types (CH8VrManager, VrGuiManager, PlayerHands, PlayerHandTouch, VrAssistLightController, via.hid.VrTracker ...): which exist, their parent, method names with
---               their argument counts, field names, and whether a singleton of that name is alive
---   game_vr     every zero-argument GameManager getter with "vr" in its name, and what it says
---   skeleton    every joint of Ethan's object with its parent (is there a finger? a twist bone? an IK target?), the player's child objects and their meshes
---   objects     the objects in the scene whose name says vr / hmd / dummy / reloaded / tracker / pointer / handik: path, components, position, draw and update flags
---   samples     16 samples 0.75 s apart (12 s: wave your controllers, turn, crouch, aim a gun): the 13 body joints (position and euler), the hands, fingers, spine, thighs and feet (euler), the
---               camera, the root, and from the VR mod each pose (position, rotation, velocity, angular velocity), the standing origin and the rotation offset
-V.SAMPLES, V.EVERY, V.STEP = 16, 0.75, 0.25
-V.API = { "is_hmd_active", "is_using_controllers", "is_openvr_loaded", "is_openxr_loaded", "is_using_hand_tracking", "get_hmd_index", "get_left_controller_index", "get_right_controller_index",
-    "get_position", "get_rotation", "get_transform", "get_velocity", "get_angular_velocity", "get_standing_origin", "get_rotation_offset", "get_ipd", "get_hmd_width", "get_hmd_height",
-    "get_current_eye_transform", "get_current_projection_matrix", "get_action_set", "get_active_action_set", "get_action_trigger", "get_action_grip", "get_action_joystick", "get_left_joystick",
-    "get_right_joystick", "get_left_stick_axis", "get_right_stick_axis", "is_action_active", "get_lowest_xinput_index", "get_controllers", "get_hmd_pose", "get_pose", "get_pose_offset",
-    "get_runtime_name", "get_overlay_alpha", "set_standing_origin", "set_rotation_offset", "recenter_view", "recenter_horizon", "trigger_haptic_vibration" }
-V.API_ZERO = { is_hmd_active = true, is_using_controllers = true, is_openvr_loaded = true, is_openxr_loaded = true, is_using_hand_tracking = true, get_hmd_index = true,
-    get_left_controller_index = true, get_right_controller_index = true, get_standing_origin = true, get_rotation_offset = true, get_ipd = true, get_hmd_width = true, get_hmd_height = true,
-    get_action_set = true, get_active_action_set = true, get_action_trigger = true, get_action_grip = true, get_action_joystick = true, get_left_joystick = true, get_right_joystick = true,
-    get_left_stick_axis = true, get_right_stick_axis = true, get_lowest_xinput_index = true, get_runtime_name = true, get_overlay_alpha = true }
-V.TYPES = { "app.CH8VrManager", "app.CH8VrCameraUpdater", "app.CH8VrCameraPenetration", "app.CH8VrSettingData", "app.CH8VrDrawHUDOption", "app.VrGuiManager", "app.VrGui", "app.VrGuiExtend",
-    "app.VrAssistLightController", "app.VrExternalLightSetting", "app.VrWwiseListenerOffset", "app.VrFadeGui", "app.VrFrontGuideGui", "app.LookAtController.LookAtVRCamera",
-    "app.PlayerHands", "app.PlayerHandTouch", "app.PlayerHandLight", "app.PlayerMeshController", "app.PlayerCamera", "app.PlayerExternalRequestController",
-    "app.BedRoom.BedRoomVrCameraSetting", "app.GameEventAction.VrSetting", "app.InteractEventSetting.VrEventSetting", "app.GuideIconVR", "app.OptionMenu", "via.hid.VrTracker", "via.hid.VR" }
-V.OBJ_WORDS = { "vr", "hmd", "dummy", "reloaded", "tracker", "pointer", "handik", "armik", "vrik" }
-V.TRACK_WORDS = { "finger", "thumb", "index", "middle", "ring", "pinky", "wrist", "clavicle", "spine", "pelvis", "elbow", "knee", "foot", "toe", "shin", "thigh", "twist", "ik" }
-
-local function short(v, n) return tostring(v):sub(1, n or 60) end
-
-function V.shown(v)
-    local t = type(v)
-    if t == "number" or t == "boolean" or t == "string" or t == "nil" then return v end
-    local ok, r = pcall(function() return vec(v) end)
-    if ok and type(r) == "table" and r.x ~= nil then return r end
-    return "(" .. t .. ") " .. short(v, 40)
-end
-
-function V.scan_api(D)
-    local out = { exists = {}, answers = {} }
-    local okv, have = pcall(function() return vrmod ~= nil end)
-    out.vrmod_global = okv and have == true
-    if out.vrmod_global then
-        for _, nm in ipairs(V.API) do
-            local okt, tt = pcall(function() return type(vrmod[nm]) end)
-            out.exists[nm] = okt and tt or ("error: " .. short(tt, 40))
-            if okt and tt ~= "nil" and V.API_ZERO[nm] then
-                local okm, v = pcall(function() return vrmod[nm](vrmod) end)
-                out.answers[nm] = okm and V.shown(v) or ("error: " .. short(v, 50))
-            end
-        end
-    end
-    D.vr_api = out
-end
-
-function V.scan_lua(D)
-    local out = { globals = {}, modules = {}, counts = {} }
-    local function interesting(k)
-        local l = tostring(k):lower()
-        for _, w in ipairs({ "vr", "hand", "hmd", "body", "controller", "reloaded", "xr", "ik", "re8", "dummy" }) do if l:find(w, 1, true) then return true end end
-        return false
-    end
-    local n = 0
-    for k, v in pairs(_G) do
-        n = n + 1
-        if type(k) == "string" and interesting(k) and #out.globals < 60 then
-            local row = { name = k, type = type(v) }
-            if type(v) == "table" then
-                local names, c = {}, 0
-                for k2, v2 in pairs(v) do
-                    c = c + 1
-                    if #names < 40 then names[#names + 1] = tostring(k2) .. ":" .. type(v2) end
-                end
-                table.sort(names)
-                row.members, row.member_count = names, c
-            end
-            out.globals[#out.globals + 1] = row
-        end
-    end
-    out.counts.globals_total = n
-    for k, _ in pairs((type(package) == "table" and package.loaded) or {}) do -- (the fake game has no package table)
-        if interesting(k) and #out.modules < 40 then out.modules[#out.modules + 1] = tostring(k) end
-    end
-    table.sort(out.modules)
-    D.lua_world = out
-end
-
-function V.scan_types(D)
-    local out = {}
-    for _, name in ipairs(V.TYPES) do
-        local row = { type = name }
-        local okt, td = pcall(sdk.find_type_definition, name)
-        if okt and td then
-            row.exists = true
-            pcall(function() local pt = td:get_parent_type() row.parent = pt and pt:get_full_name() or nil end)
-            local ms, fs = {}, {}
-            pcall(function()
-                for _, m in ipairs(td:get_methods() or {}) do
-                    if #ms >= 120 then break end
-                    local okn, nm = pcall(function() return m:get_name() end)
-                    local okp, np = pcall(function() return m:get_num_params() end)
-                    if okn then ms[#ms + 1] = tostring(nm) .. "(" .. tostring(okp and np or "?") .. ")" end
-                end
-            end)
-            pcall(function()
-                for _, f in ipairs(td:get_fields() or {}) do
-                    if #fs >= 80 then break end
-                    local okn, nm = pcall(function() return f:get_name() end)
-                    if okn then fs[#fs + 1] = tostring(nm) end
-                end
-            end)
-            row.methods, row.fields = ms, fs
-            local oks, single = pcall(sdk.get_managed_singleton, name)
-            row.singleton_alive = oks and single ~= nil or false
-        else
-            row.exists = false
-        end
-        out[#out + 1] = row
-    end
-    D.types = out
-end
-
-function V.scan_game(D)
-    local out = { getters = {}, note = "zero-argument GameManager getters with vr in the name" }
-    pcall(function()
-        local gm = sdk.get_managed_singleton("app.GameManager")
-        local td = sdk.find_type_definition("app.GameManager")
-        if not (gm and td) then out.note = "app.GameManager not found" return end
-        for _, m in ipairs(td:get_methods() or {}) do
-            local okn, nm = pcall(function() return m:get_name() end)
-            if okn and type(nm) == "string" and nm:lower():find("vr", 1, true) and (nm:find("^get_") or nm:find("^is")) and #out.getters < 20 then
-                local okp, np = pcall(function() return m:get_num_params() end)
-                if okp and np == 0 then
-                    local okv, v = pcall(function() return gm:call(nm) end)
-                    out.getters[#out.getters + 1] = nm .. " = " .. (okv and tostring(V.shown(v)) or ("error: " .. short(v, 40)))
-                end
-            end
-        end
-    end)
-    D.game_vr = out
-end
-
-function V.scan_skeleton(D, xf)
-    local out = { joints = {}, children = {} }
-    local ok, arr = pcall(function() return xf:call("get_Joints") end)
-    local items = (ok and arr) and CFG.mold.items(arr) or {}
-    out.source = #items > 0 and "get_Joints" or "get_Joints gave nothing"
-    V.track = {}
-    local base = {}
-    for _, nm in ipairs(VR_JOINTS) do base[nm] = true end
-    for i, j in ipairs(items) do
-        if i > 260 then break end
-        local okn, nm = pcall(function() return j:call("get_Name") end)
-        if okn and nm then
-            local okp, par = pcall(function() local p = j:call("get_Parent") return p and p:call("get_Name") or nil end)
-            out.joints[#out.joints + 1] = tostring(nm) .. (okp and par and (" < " .. tostring(par)) or "")
-            local l = tostring(nm):lower()
-            if not base[nm] and #V.track < 70 then
-                for _, w in ipairs(V.TRACK_WORDS) do
-                    if l:find(w, 1, true) then V.track[#V.track + 1] = tostring(nm) break end
-                end
-            end
-        end
-    end
-    out.joint_count = #items
-    out.tracked_in_samples = V.track
-    -- the child objects of Ethan's object (depth 1) and what they draw
-    pcall(function()
-        local ch = xf:call("get_Child")
-        local k = 0
-        while ch ~= nil and k < 40 do
-            k = k + 1
-            local go = ch:call("get_GameObject")
-            local row = { name = tostring(go and go:call("get_Name") or "?") }
-            pcall(function() row.draw_self = tostring(go:call("get_DrawSelf")) row.update_self = tostring(go:call("get_UpdateSelf")) end)
-            pcall(function() row.components = {} for _, c in ipairs(CFG.mold.items(go:call("get_Components"))) do row.components[#row.components + 1] = short(c:get_type_definition():get_full_name(), 50) if #row.components >= 14 then break end end end)
-            out.children[#out.children + 1] = row
-            ch = ch:call("get_Next")
-        end
-    end)
-    D.skeleton = out
-end
-
-function V.scan_objects(D)
-    local out, hits = { found = {}, nodes = 0 }, 0
-    pcall(function()
-        each_gameobject(function(go, path)
-            out.nodes = out.nodes + 1
-            local l = path:lower()
-            local last = l:match("([^/]*)$") or l
-            for _, w in ipairs(V.OBJ_WORDS) do
-                if last:find(w, 1, true) then
-                    hits = hits + 1
-                    local row = { path = path:sub(1, 120) }
-                    pcall(function() row.components = {} for _, c in ipairs(CFG.mold.items(go:call("get_Components"))) do row.components[#row.components + 1] = short(c:get_type_definition():get_full_name(), 50) if #row.components >= 14 then break end end end)
-                    pcall(function() row.position = vec(go:call("get_Transform"):call("get_Position")) end)
-                    pcall(function() row.draw_self = tostring(go:call("get_DrawSelf")) row.update_self = tostring(go:call("get_UpdateSelf")) end)
-                    out.found[#out.found + 1] = row
-                    break
-                end
-            end
-            return hits >= 60
-        end, 30000)
-    end)
-    D.objects = out
-end
-
--- one sample: the 13 body joints (position + euler), the extra joints (euler), the camera, the root and everything the VR mod says now
-function V.sample(xf, now)
-    local out = vr_sample(xf)
-    out.t = tonumber(string.format("%.2f", now))
-    out.extra = {}
-    for _, nm in ipairs(V.track or {}) do
-        local okj, j = pcall(function() return xf:call("getJointByName", nm) end)
-        if okj and j then
-            local oke, e = pcall(function() return j:call("get_EulerAngle") end)
-            if oke and e then out.extra[nm] = vec(e) end
-        end
-    end
-    if out.vrmod and out.vrmod.exists and out.vrmod.poses then
-        for label, row in pairs(out.vrmod.poses) do
-            if type(row) == "table" and row.index then
-                local okv, v = pcall(function() return vrmod:get_velocity(row.index) end)
-                local oka, av = pcall(function() return vrmod:get_angular_velocity(row.index) end)
-                row.velocity = okv and V.shown(v) or nil
-                row.angular_velocity = oka and V.shown(av) or nil
-            end
-        end
-        local oko, ro = pcall(function() return vrmod:get_rotation_offset() end)
-        out.vrmod.rotation_offset = oko and V.shown(ro) or nil
-    end
-    return out
-end
-
-function V.start()
-    V.on, V.phase, V.status = true, 0, "starting..."
-    V.data = { about = "re7mp 12.41 VR body probe, all bases (reads only). Static scans first (VR API, Lua side, game types, skeleton, VR objects), then 16 samples 0.75 s apart: wave your controllers, turn, crouch, aim a gun. Send this file.",
-        build = CFG.BUILD, samples = {} }
-    V.next, V.track = 0, nil
-end
-
-function V.update(now)
-    if not V.on then return end
-    if now < V.next then return end
-    local xf = player_xf()
-    if not xf then V.status = "Ethan's object was not found (are you in the game, not in a menu?)" V.on = false return end
-    local ok, err = pcall(function()
-        local D = V.data
-        local steps = { function() V.scan_api(D) end, function() V.scan_lua(D) end, function() V.scan_types(D) end, function() V.scan_game(D) end,
-            function() V.scan_skeleton(D, xf) D.meshes = vr_meshes(xf) end, function() V.scan_objects(D) end }
-        if V.phase < #steps then
-            V.phase = V.phase + 1
-            steps[V.phase]()
-            V.next = now + V.STEP
-            V.status = string.format("scanning %d of %d...", V.phase, #steps)
-            return
-        end
-        if #D.samples < V.SAMPLES then
-            D.samples[#D.samples + 1] = V.sample(xf, now)
-            V.next = now + V.EVERY
-            V.status = string.format("sample %d of %d: move your head and hands, turn, crouch, aim", #D.samples, V.SAMPLES)
-            return
-        end
-        D.sample_1, D.sample_2 = D.samples[1], D.samples[#D.samples] -- (the 12.5 names, kept for anything that read them)
-        D.written_at = os.time()
-        local okw, where = CFG.save_json(FILES.MAP.vr_probe[1], FILES.MAP.vr_probe[2], D)
-        V.on = false
-        V.status = okw and ("written to " .. tostring(where)) or ("could not write the file: " .. tostring(where))
-    end)
-    if not ok then V.on, V.status = false, "error: " .. tostring(err):sub(1, 80) end
-end
-
-local MELEE_WORDS = { "swing", "attack", "melee", "hit", "knife", "axe", "chain", "blade", "weapon", "damage", "slash" }
-local function melee_name(nm)
-    local l = tostring(nm):lower()
-    for _, w in ipairs(MELEE_WORDS) do if l:find(w, 1, true) then return true end end
-    return false
-end
-
-local function children_of(xf)
-    local out = {}
-    local ok, c = pcall(function() return xf:call("get_Child") end)
-    while ok and c ~= nil and #out < 80 do
-        out[#out + 1] = c
-        ok, c = pcall(function() return c:call("get_Next") end)
-    end
-    return out
-end
-
-local function melee_state(go, comps)
-    local s = {}
-    local ok1, a = pcall(function() return go:call("get_UpdateSelf") end)
-    if not ok1 then return nil end -- (12.8) the object is gone (the game threw): nothing else is asked of it (see M.update)
-    local ok2, d = pcall(function() return go:call("get_DrawSelf") end)
-    s.update, s.draw = tostring(a), ok2 and tostring(d) or "?"
-    for _, c in ipairs(comps) do
-        local okv, v = pcall(function() return c.obj:call("get_Enabled") end)
-        if okv and v ~= nil then s[c.tn] = tostring(v) end
-    end
-    return s
-end
-
-function M.list()
-    local xf = player_xf()
-    if not xf then M.status = "Ethan's object was not found" M.on = false return end
-    M.watch, M.found, M.changes, M.n = {}, {}, {}, 0
-    M.t0, M.dropped = nil, 0 -- (12.8)
-    local function walk(t, depth, path)
-        if #M.found >= 60 or depth > 5 then return end
-        for _, c in ipairs(children_of(t)) do
-            local okg, go = pcall(function() return c:call("get_GameObject") end)
-            if okg and go then
-                local okn, nm = pcall(function() return go:call("get_Name") end)
-                nm = okn and tostring(as_text(nm) or nm) or "?"
-                local here = path .. "/" .. nm
-                if melee_name(nm) then
-                    local comps = {}
-                    local okc, cl = pcall(function() return go:call("get_Components") end)
-                    for _, cc in ipairs(okc and CFG.mold.items(cl) or {}) do
-                        local okt, tn = pcall(function() return cc:get_type_definition():get_full_name() end)
-                        if okt and tn and #comps < 12 then comps[#comps + 1] = { obj = cc, tn = tn } end
-                    end
-                    local names = {}
-                    for _, cc in ipairs(comps) do names[#names + 1] = cc.tn end
-                    local okp, p = pcall(function() return c:call("get_Position") end)
-                    M.found[#M.found + 1] = { path = here, components = names, position = okp and vec(p) or nil, now = melee_state(go, comps) }
-                    local st0 = melee_state(go, comps)
-                    if st0 then M.watch[#M.watch + 1] = { path = here, go = go, comps = comps, last = st0 } end
-                end
-                walk(c, depth + 1, here)
-            end
-        end
-    end
-    local okr, rgo = pcall(function() return xf:call("get_GameObject") end)
-    local rname = "player"
-    if okr and rgo then local okn, nm = pcall(function() return rgo:call("get_Name") end) if okn then rname = tostring(as_text(nm) or nm) end end
-    walk(xf, 1, rname)
-    -- the player's own components with a melee-ish type name
-    M.own = {}
-    if okr and rgo then
-        local okc, cl = pcall(function() return rgo:call("get_Components") end)
-        for _, cc in ipairs(okc and CFG.mold.items(cl) or {}) do
-            local okt, tn = pcall(function() return cc:get_type_definition():get_full_name() end)
-            if okt and tn and melee_name(tn) and #M.own < 12 then M.own[#M.own + 1] = { type = tn, fields = CFG.limb and CFG.limb.scalar_fields(cc, 40) or nil } end
-        end
-    end
-    M.status = string.format("watching %d object(s) under the player; swing the knife or axe", #M.watch)
-    M.dirty, M.saved_at = true, -100
-end
-
-function M.set_on(v)
-    M.on = v == true
-    if M.on then M.list() else M.status = "off" end
-end
-
-function M.update(now)
-    if not M.on then return end
-    if now - (M.read_at or -100) < 0.1 then return end
-    M.read_at = now
-    -- (12.8) THE 26 NOV LOG: the probe was left on for 78 minutes; the objects it held pointers to were long gone and every read (10 a second) made the game throw: 495,451 pairs of
-    -- get_UpdateSelf / get_DrawSelf exceptions, a 244 MB log, and calls on freed game objects (our own rule above: "no pointer is kept between frames, a stale one can crash the game").
-    -- Now: an object the game says is gone is dropped at the first failed read, the probe stops when none is left, and it switches itself off after M.MAX_S seconds (it is a short test).
-    M.t0 = M.t0 or now
-    if now - M.t0 > M.MAX_S then
-        M.on, M.status = false, string.format("switched itself off after %d s (the objects it watches are not kept for long); tick it again for another look", M.MAX_S)
-        M.dirty = true
-        return
-    end
-    local ok, err = pcall(function()
-        local keep = {}
-        for _, w in ipairs(M.watch) do
-            local cur = melee_state(w.go, w.comps)
-            if cur == nil then
-                M.dropped = M.dropped + 1
-            else
-                keep[#keep + 1] = w
-                for k, v in pairs(cur) do
-                    if w.last[k] ~= v and #M.changes < 150 then
-                        M.changes[#M.changes + 1] = { at_s = tonumber(string.format("%.2f", now % 100000)), object = w.path, what = k, was = w.last[k], now = v }
-                        M.n, M.dirty = M.n + 1, true
-                    end
-                end
-                w.last = cur
-            end
-        end
-        M.watch = keep
-        if #keep == 0 then M.on, M.status, M.dirty = false, string.format("stopped: the %d watched object(s) are gone (the scene changed); tick it again to look again", M.dropped), true end
-        if M.dirty and now - (M.saved_at or -100) >= 3 then
-            M.dirty, M.saved_at = false, now
-            CFG.save_json(FILES.MAP.melee_probe[1], FILES.MAP.melee_probe[2], { about = "re7mp 12.5 melee probe (reads only): objects under the player whose names say swing / attack / melee / hit / knife / axe / chain / blade, and every change of their switched-on state while you swing. Send this file.",
-                build = CFG.BUILD, found = M.found, player_components = M.own, changes = M.changes, dropped_gone = M.dropped, status = M.status, written_at = os.time() })
-        end
-    end)
-    if not ok then M.on, M.status = false, "error: " .. tostring(err):sub(1, 80) end
-end
-
-function CFG.probe12.update(now)
-    V.update(now)
-    M.update(now)
-end
-end -- do
-
-----------------------------------------------------------------------------------------------
--- (12.13) THE CRATE PROBE AND THE PROP PROBE (plan: claude/re7-crates-weapons-physics-plan.md, sections 3.2 and 4.3). Both are OFF at every start and not remembered. Each is a box in
--- Developer tools; ticking it does ONE look at the scene (a walk of the scene tree, like the item removal's, so there is one short hitch) and then watches what it found for up to 3 minutes.
---   * CRATE PROBE (re7mp/crate_probe.json). READS ONLY. The unknown is what a wooden crate IS in this game and what changes when it breaks. The Molded Together notes name
---     app.ItemDropDestruct, app.Havok.RigidBodyDestruct and RigidBodyCompo; this game may not have all of them, and a crate may be something else. So it (1) says which of those type
---     names exist, how many are in the scene and dumps their fields and methods; (2) lists EVERYTHING within 8 m of you with its component types (so the crate in front of you is in the
---     file even if no name word matches), plus the objects within 24 m whose names say box / crate / wood / break / barrel / balloon...; (3) reads the fields of every object that has a
---     component with Destruct or Break in its type name, then watches them every 0.2 s: any field that changes, the object being switched off (DrawSelf / UpdateSelf / a collider's Enabled)
---     or the object being GONE is written down with the time. You break a few crates (knife, handgun, a kick if the game has one) and send the file.
---   * PROP PROBE (re7mp/phys_probe.json). Reads, plus ONE write test you start by hand. It lists the physics objects (a component with RigidBody or Dynamics in its type name) near you,
---     watches their positions every 0.1 s and writes down every one that moves more than 0.15 m (what a pushed chair or a popped balloon looks like here), with its fields at rest and
---     at the first move. THE WRITE TEST (a button): picks the nearest prop within 10 m, and one route at a time (transform only; disable / set / enable; the rigid body's setPosition;
---     transform then resetTransform; a velocity or impulse call if the type has a one-vector method) moves it 1 m away from you, reads the place back after 0.5 s and after 2 s and says
---     which route stuck. It is the gate for the prop sync: if no route sticks, a pushed prop cannot be copied to the other game and I will say so before building anything.
--- Safety: nothing is written by the crate probe at all. The prop probe writes only in the test, to ONE object, only at a quiet moment (CFG.guard.why), never while loading, every call in
--- pcall with a crash marker (stage "phys"): a session that ended inside one needs a second press of the test button. Objects the game says are gone are dropped at the first failed
--- read, a load stops both probes, and both switch themselves off after MAX_S seconds (the 12.8 lesson of the melee probe).
-----------------------------------------------------------------------------------------------
-CFG.probe13 = {
-    NEAR_M = 8, RADIUS_M = 24, LOOK_NODES = 30000, MAX_WATCH = 24, MAX_LIST = 70, MAX_CHANGES = 250, MAX_S = 180, MOVE_M = 0.15, TEST_RADIUS_M = 10, TEST_STEP_M = 1.0,
-    INSPECT_MAX = 600, MAX_MOVES_EACH = 12, INVENTORY = 80, WATCH_RADIUS_M = 30, MASS_TICK = 6, MAX_ROUTES = 24, MAX_LOOKS_LOG = 12,
-    crate = { on = false, status = "not run" },
-    prop = { on = false, status = "not run" },
-}
-do
-local PB = CFG.probe13
-local K, P = PB.crate, PB.prop
-
-K.WORDS = { "box", "crate", "wood", "break", "destruct", "barrel", "balloon", "vase", "pot", "bottle", "crock", "drum", "plank" }
-K.KNOWN = { "app.ItemDropDestruct", "app.Havok.RigidBodyDestruct", "app.RigidBodyDestruct", "app.Havok.RigidBodyCompo", "app.RigidBodyCompo", "app.BreakableObject", "app.Destruct" }
-P.WORDS = { "chair", "stool", "table", "balloon", "bucket", "bottle", "ball", "box", "barrel", "bin", "lamp", "pot", "plank", "board", "toy", "can", "wheel", "crate" }
-P.KNOWN = { "app.Havok.RigidBodyDynamics", "via.dynamics.RigidBodySet" }
-
-local function r1(x) return math.floor(x * 10 + 0.5) / 10 end
-local function r2(x) return math.floor(x * 100 + 0.5) / 100 end
-local function vstr(p) return string.format("%.2f %.2f %.2f", p.x, p.y, p.z) end
-
-local function me_pos()
-    local ok, p = pcall(get_local_pose)
-    if ok and p then return p end
-    return nil
-end
-
-local function loading() return CFG.busy and CFG.busy.busy end
-
-local function has_word(name, words)
-    local l = tostring(name):lower()
-    for _, w in ipairs(words) do
-        if l:find(w, 1, true) then return true end
-    end
-    return false
-end
-
--- the components of a GameObject: { { obj, tn } } (at most cap)
-local function components_of(go, cap)
-    local out = {}
-    local okc, cl = pcall(function() return go:call("get_Components") end)
-    for _, cc in ipairs(okc and CFG.mold.items(cl) or {}) do
-        local okt, tn = pcall(function() return cc:get_type_definition():get_full_name() end)
-        if okt and tn and #out < (cap or 16) then out[#out + 1] = { obj = cc, tn = tn } end
-    end
-    return out
-end
-
-local function val_str(v)
-    if v == nil then return "nil" end
-    local t = type(v)
-    if t == "number" then return string.format("%.6g", v) end
-    if t == "boolean" then return tostring(v) end
-    if t == "string" then return v:sub(1, 40) end
-    local okx, x, y, z = pcall(function() return v.x, v.y, v.z end)
-    if okx and type(x) == "number" and type(y) == "number" and type(z) == "number" then return string.format("%.3f %.3f %.3f", x, y, z) end
-    return "set"
-end
-
--- Is the component one whose Enabled flag is worth watching (a collider, a rigid body, a breakable)?
-local function enabled_matters(tn)
-    local l = tn:lower()
-    return l:find("collider", 1, true) or l:find("rigidbody", 1, true) or l:find("destruct", 1, true) or l:find("break", 1, true) or l:find("dynamics", 1, true) or l:find("havok", 1, true)
-end
-
--- ONE walk of the scene. near = every object within NEAR_M of me (whatever it is called); named = the objects within RADIUS_M whose name has one of the words.
--- Returns { near, named, nodes, seconds, me } or nil and why. The objects are only kept for this look (and the watch that follows it).
-local function look(words)
-    local me = me_pos()
-    if not me then return nil, "my own place is not readable" end
-    local near, named, nodes, t0 = {}, {}, 0, os.clock()
-    local ok, err = pcall(each_gameobject, function(go)
-        nodes = nodes + 1
-        local okn, nm = pcall(function() return go:call("get_Name") end)
-        if not okn or nm == nil then return end
-        nm = tostring(as_text(nm) or nm)
-        local okp, p = pcall(function() return go:call("get_Transform"):call("get_Position") end)
-        if not (okp and p) then return end
-        local d = math.sqrt((p.x - me.x) ^ 2 + (p.y - me.y) ^ 2 + (p.z - me.z) ^ 2)
-        if d <= PB.NEAR_M then
-            if #near < 400 then near[#near + 1] = { go = go, name = nm, pos = p, d = d } end
-        elseif d <= PB.RADIUS_M and #named < 200 and has_word(nm, words) then
-            named[#named + 1] = { go = go, name = nm, pos = p, d = d }
-        end
-    end, PB.LOOK_NODES)
-    if not ok then return nil, "the walk of the scene failed: " .. tostring(err):sub(1, 80) end
-    return { near = near, named = named, nodes = nodes, seconds = os.clock() - t0, me = me, truncated = nodes >= PB.LOOK_NODES }
-end
-
--- The instances of a known type, nearest first: { { comp, go, name, d, at } }, and how many there are in the scene
-local function instances_of(tn, me, cap)
-    local scene = scene_object()
-    if not scene then return nil, "no scene" end
-    local okf, arr = pcall(function() return scene:call("findComponents(System.Type)", sdk.typeof(tn)) end)
-    if not okf then return nil, tostring(arr):sub(1, 60) end
-    local list = CFG.mold.items(arr) or {}
-    local out = {}
-    for _, c in ipairs(list) do
-        local okg, go = pcall(function() return c:call("get_GameObject") end)
-        local okp, p = pcall(function() return go:call("get_Transform"):call("get_Position") end)
-        local okn, nm = pcall(function() return go:call("get_Name") end)
-        if okg and go and okp and p then
-            local d = me and math.sqrt((p.x - me.x) ^ 2 + (p.y - me.y) ^ 2 + (p.z - me.z) ^ 2) or 0
-            out[#out + 1] = { comp = c, go = go, name = okn and tostring(as_text(nm) or nm) or "?", d = d, pos = p }
-        end
-    end
-    table.sort(out, function(a, b) return a.d < b.d end)
-    local trimmed = {}
-    for i = 1, math.min(#out, cap or 6) do trimmed[i] = out[i] end
-    return trimmed, nil, #list
-end
-
--- A watched object: the game object and the things worth reading about it. Field NAMES come from one full read (CFG.car.read_fields); later reads only ask for those names.
-local function make_watch(go, name, pos, comps, hit)
-    local w = { go = go, name = name, at = vstr(pos), pos0 = { x = pos.x, y = pos.y, z = pos.z }, comps = {}, fields = {} }
-    for _, c in ipairs(comps) do
-        if enabled_matters(c.tn) then w.comps[#w.comps + 1] = c end
-    end
-    for _, c in ipairs(hit) do
-        pcall(tracer.crumb, "phys", "reading the fields of " .. c.tn .. " on " .. name)
-        local rows = CFG.car and CFG.car.read_fields(c.obj, 80) or {}
-        pcall(tracer.crumb, "clean", "fields of " .. c.tn .. " read")
-        local names = {}
-        for _, f in ipairs(rows) do
-            if f.value ~= nil then names[#names + 1] = f.name end
-        end
-        w.fields[#w.fields + 1] = { tn = c.tn, obj = c.obj, names = names, rows = rows }
-    end
-    return w
-end
-
--- What the watch reads each time: nil when the game object does not answer (it is gone)
-local function read_state(w, pos_step)
-    local s = {}
-    local okd, dr = pcall(function() return w.go:call("get_DrawSelf") end)
-    if not okd then return nil end
-    s["object.DrawSelf"] = val_str(dr)
-    local oku, up = pcall(function() return w.go:call("get_UpdateSelf") end)
-    if oku then s["object.UpdateSelf"] = val_str(up) end
-    local okp, p = pcall(function() return w.go:call("get_Transform"):call("get_Position") end)
-    if not (okp and p) then return nil end
-    s.__pos = p
-    if pos_step then
-        local q = function(v) return math.floor(v / pos_step + 0.5) * pos_step end
-        s["object.position"] = string.format("%.2f %.2f %.2f", q(p.x), q(p.y), q(p.z))
-    end
-    for _, c in ipairs(w.comps) do
-        local oke, e = pcall(function() return c.obj:call("get_Enabled") end)
-        if oke and e ~= nil then s[c.tn .. ".Enabled"] = val_str(e) end
-    end
-    for _, f in ipairs(w.fields) do
-        for _, nm in ipairs(f.names) do
-            local okv, v = pcall(function() return f.obj:get_field(nm) end)
-            if okv then s[f.tn .. "." .. nm] = val_str(v) end
-        end
-    end
-    return s
-end
-
--- (12.14) every object handed in is looked at (up to INSPECT_MAX), not only the nearest cap: the 12.13 file listed 70 objects and a crate further out never got its components read.
--- The list in the file holds the nearest cap objects and, besides them, every object that has a target component (up to twice the cap).
-local function listing(items, interesting, cap)
-    local out, watch_src, inspected = {}, {}, 0
-    table.sort(items, function(a, b) return a.d < b.d end)
-    for _, it in ipairs(items) do
-        if inspected >= PB.INSPECT_MAX then break end
-        inspected = inspected + 1
-        local comps = components_of(it.go, 16)
-        local names, hit = {}, {}
-        for _, c in ipairs(comps) do
-            names[#names + 1] = c.tn
-            if interesting(c.tn) then hit[#hit + 1] = c end
-        end
-        local rec = { name = it.name, metres = r1(it.d), at = vstr(it.pos), components = names }
-        if #hit > 0 then
-            rec.has_target_component = true
-            watch_src[#watch_src + 1] = { it = it, comps = comps, hit = hit, rec = rec }
-        end
-        if #out < cap or (#hit > 0 and #out < cap * 2) then out[#out + 1] = rec end
-    end
-    return out, watch_src, inspected
-end
-
-local function save(file, data)
-    local ok, err = pcall(CFG.save_json, file[1], file[2], data)
-    return ok
-end
-
-----------------------------------------------------------------------------------------------
--- the crate probe
-----------------------------------------------------------------------------------------------
-function K.interesting(tn)
-    local l = tn:lower()
-    return l:find("destruct", 1, true) ~= nil or l:find("break", 1, true) ~= nil
-end
-
-K.n = { looks = 0, listed = 0, watched = 0, changes = 0, gone = 0, errors = 0 }
-K.watch, K.changes, K.found, K.known, K.dumps, K.status_detail = {}, {}, {}, {}, {}, nil
-
--- (12.14) A look no longer wipes what the last look recorded: in the 12.13 file the crate breaks were lost because a second look cleared the list. The changes, the look log and the
--- clock now run for the whole ticked session; only ticking the box on (a new run) starts them again (K.set_on).
-function K.look()
-    K.n.looks = K.n.looks + 1
-    K.watch, K.found, K.known = {}, {}, {}
-    K.changes, K.looks_log = K.changes or {}, K.looks_log or {}
-    K.t0 = K.t0 or os.clock()
-    K.run_t0 = os.clock() -- the 180 s limit runs from each look; the times in the file run from the start of the ticked run
-    K.read_at, K.dirty, K.saved_at = -100, true, -100
-    if loading() then K.status, K.on = "not now: the game is loading", false return end
-    pcall(tracer.crumb, "phys", "crate probe: walking the scene")
-    local res, why = look(K.WORDS)
-    pcall(tracer.crumb, "clean", "crate probe: walk done")
-    if not res then K.status, K.on = "stopped: " .. tostring(why), false return end
-    local all = {}
-    for _, it in ipairs(res.near) do it.where = "near" all[#all + 1] = it end
-    for _, it in ipairs(res.named) do it.where = "named" all[#all + 1] = it end
-    local found, src, inspected = listing(all, K.interesting, PB.MAX_LIST)
-    K.found = found
-    K.n.listed = #found
-    local seen = {}
-    local function add_watch(go, name, pos, comps, hit)
-        local key = name .. "@" .. vstr(pos)
-        if seen[key] or #K.watch >= PB.MAX_WATCH then return end
-        seen[key] = true
-        local w = make_watch(go, name, pos, comps, hit)
-        K.watch[#K.watch + 1] = w
-        K.n.watched = K.n.watched + 1
-    end
-    for _, s in ipairs(src) do add_watch(s.it.go, s.it.name, s.it.pos, s.comps, s.hit) end
-    -- the type names the Molded Together notes use: do they exist here, how many are in the scene, what do they hold, and where are the nearest ones
-    for _, tn in ipairs(K.KNOWN) do
-        local td = sdk.find_type_definition(tn)
-        local row = { type = tn, exists = td ~= nil }
-        if td ~= nil then
-            if K.dumps[tn] == nil then K.dumps[tn] = CFG.car and CFG.car.type_dump(tn, 160, 240) or { note = "no dump helper" } end
-            row.dump = K.dumps[tn]
-            local list, e, total = instances_of(tn, res.me, 6)
-            row.in_scene = total or ("unreadable: " .. tostring(e))
-            row.nearest = {}
-            for _, inst in ipairs(list or {}) do
-                pcall(tracer.crumb, "phys", "reading a " .. tn .. " on " .. inst.name)
-                local rows = CFG.car and CFG.car.read_fields(inst.comp, 80) or {}
-                pcall(tracer.crumb, "clean", "a " .. tn .. " read")
-                row.nearest[#row.nearest + 1] = { name = inst.name, metres = r1(inst.d), at = vstr(inst.pos), fields = rows }
-                if inst.d <= PB.RADIUS_M + 6 then
-                    local comps = components_of(inst.go, 16)
-                    add_watch(inst.go, inst.name, inst.pos, comps, { { obj = inst.comp, tn = tn } })
-                end
-            end
-        end
-        K.known[#K.known + 1] = row
-    end
-    K.look_info = { look_number = K.n.looks, objects_near = #res.near, objects_named = #res.named, objects_components_read = inspected, nodes_walked = res.nodes, walk_cut_at_the_cap = res.truncated or nil,
-        walk_seconds = r2(res.seconds), where_i_was = vstr(res.me) }
-    if #K.looks_log < PB.MAX_LOOKS_LOG then
-        K.looks_log[#K.looks_log + 1] = { look = K.n.looks, at_s = r1(os.clock() - K.t0), where = vstr(res.me), watching = #K.watch, listed = #found, nodes = res.nodes }
-    end
-    K.status = #K.watch > 0 and string.format("watching %d object(s) with a Destruct / Break component (%d listed near you); break a crate now", #K.watch, #found)
-        or string.format("looked at %d objects (%d listed): no object with a Destruct / Break component within reach; the file lists what is around you; move to a crate and tick Look again", res.nodes, #found)
-end
-
-function K.set_on(v)
-    if v == true and tracer.phys_suspect and not K.armed then
-        K.armed = true
-        K.status, K.on = "the last session ended inside one of these probes: tick again to run it anyway", false
-        return
-    end
-    K.on = v == true
-    if K.on then
-        K.changes, K.looks_log, K.t0 = {}, {}, nil -- a new run: the record starts again (a "look again" button press keeps it)
-        K.look()
-    else K.status = "off"; K.dirty = true; K.save(os.clock(), true) end
-end
-
-function K.report_data()
-    return { about = "re7mp 12.14 crate probe (READS ONLY): which of the Molded Together type names exist here, everything within 8 m of the player with its component types, the objects with a Destruct / Break component and every change of theirs while you break crates. Send this file. Nothing here has run in the real game.",
-        build = CFG.BUILD, status = K.status, look = K.look_info, looks = K.looks_log, known_types = K.known, listed_near_you = K.found, changes = K.changes, counts = K.n, written_at = os.time() }
-end
-
-function K.save(now, force)
-    if not (K.dirty or force) then return end
-    if not force and now - (K.saved_at or -100) < 3 then return end
-    K.dirty, K.saved_at = false, now
-    save(FILES.MAP.crate_probe, K.report_data())
-end
-
-function K.update(now)
-    if not K.on then return end
-    if now - (K.read_at or -100) < 0.2 then return end
-    K.read_at = now
-    K.t0 = K.t0 or now
-    if loading() then
-        K.on, K.status = false, "stopped: the game started loading (the watched objects are gone); tick it again for another look"
-        K.save(now, true)
-        return
-    end
-    if now - (K.run_t0 or K.t0) > PB.MAX_S then
-        K.on, K.status = false, string.format("switched itself off after %d s; tick it again for another look", PB.MAX_S)
-        K.save(now, true)
-        return
-    end
-    local ok, err = pcall(function()
-        local keep = {}
-        local first_new, tick_n = #K.changes + 1, 0
-        for _, w in ipairs(K.watch) do
-            local cur = read_state(w, 0.1)
-            if cur == nil then
-                if #K.changes < PB.MAX_CHANGES then
-                    K.changes[#K.changes + 1] = { look = K.n.looks, at_s = r1(now - K.t0), object = w.name, was_at = w.at, what = "the object is GONE (the game says it no longer exists, or it can't be read)" }
-                end
-                K.n.gone, K.dirty = K.n.gone + 1, true
-                tick_n = tick_n + 1
-            else
-                keep[#keep + 1] = w
-                if w.last then
-                    for k, v in pairs(cur) do
-                        if k ~= "__pos" and w.last[k] ~= v and #K.changes < PB.MAX_CHANGES then
-                            K.changes[#K.changes + 1] = { look = K.n.looks, at_s = r1(now - K.t0), object = w.name, was_at = w.at, what = k, was = w.last[k], now = v }
-                            K.n.changes, K.dirty = K.n.changes + 1, true
-                            tick_n = tick_n + 1
-                        end
-                    end
-                end
-                w.last = cur
-            end
-        end
-        K.watch = keep
-        -- many objects changing in ONE read is a room unloading or streaming, not somebody breaking crates: say so in the file
-        if tick_n >= PB.MASS_TICK then
-            for i = first_new, #K.changes do K.changes[i].mass_tick = tick_n end
-            K.n.mass_ticks = (K.n.mass_ticks or 0) + 1
-            if #K.changes < PB.MAX_CHANGES + 20 then
-                K.changes[#K.changes + 1] = { look = K.n.looks, at_s = r1(now - K.t0), what = string.format("MASS CHANGE: %d things changed in the same read (probably the room unloading or streaming, not crates being broken)", tick_n) }
-            end
-        end
-        K.save(now)
-    end)
-    if not ok then
-        K.n.errors = K.n.errors + 1
-        K.on, K.status = false, "error: " .. tostring(err):sub(1, 80)
-    end
-end
-
-function K.report()
-    return { about = "12.14 crate probe (reads only; off at every start). The file is re7mp/crate_probe.json.", on = K.on, status = K.status, counts = K.n,
-        crash_marker = tracer.phys_suspect or nil }
-end
-
-----------------------------------------------------------------------------------------------
--- the prop probe and its write test
-----------------------------------------------------------------------------------------------
--- (12.14) a physics PROP: a rigid body of its own. The player's own world-collision capsule (app.Havok.RigidBodyCollideWorldCollidableController) matched in 12.13 and was the only
--- thing watched; controllers and "collidable" helpers are left out now.
-function P.interesting(tn)
-    local l = tn:lower()
-    if l:find("destruct", 1, true) or l:find("collider", 1, true) or l:find("controller", 1, true) or l:find("collidable", 1, true) then return false end
-    return l:find("rigidbody", 1, true) ~= nil or l:find("dynamics", 1, true) ~= nil
-end
-
-P.n = { looks = 0, listed = 0, watched = 0, moves = 0, gone = 0, tests = 0, errors = 0 }
-P.watch, P.moves, P.found, P.known, P.dumps, P.test = {}, {}, {}, {}, {}, nil
-
-function P.look()
-    P.n.looks = P.n.looks + 1
-    P.watch, P.found, P.known = {}, {}, {}
-    P.moves = P.moves or {} -- (12.14) kept across looks (only ticking the box starts a new record)
-    P.t0 = P.t0 or os.clock()
-    P.run_t0 = os.clock()
-    P.read_at, P.dirty, P.saved_at = -100, true, -100
-    if loading() then P.status, P.on = "not now: the game is loading", false return end
-    pcall(tracer.crumb, "phys", "prop probe: walking the scene")
-    local res, why = look(P.WORDS)
-    pcall(tracer.crumb, "clean", "prop probe: walk done")
-    if not res then P.status, P.on = "stopped: " .. tostring(why), false return end
-    local all = {}
-    for _, it in ipairs(res.near) do all[#all + 1] = it end
-    for _, it in ipairs(res.named) do all[#all + 1] = it end
-    local found, src, inspected = listing(all, P.interesting, PB.MAX_LIST)
-    P.found = found
-    P.n.listed = #found
-    -- (12.14) the ones with a RigidBodyDynamics (a real prop body) are watched first, then the ones whose NAME says chair / balloon ..., then the rest, nearest first
-    local function rank(s2)
-        for _, c in ipairs(s2.comps) do
-            if c.tn:lower():find("rigidbodydynamics", 1, true) then return 0 end
-        end
-        return has_word(s2.it.name, P.WORDS) and 1 or 2
-    end
-    table.sort(src, function(a, b)
-        local ra, rb = rank(a), rank(b)
-        if ra ~= rb then return ra < rb end
-        return a.it.d < b.it.d
-    end)
-    local types_to_dump = {}
-    local seen_w = {}
-    local function watch_one(go, name, pos, comps, hit)
-        local key = name .. "@" .. vstr(pos)
-        if seen_w[key] or #P.watch >= PB.MAX_WATCH then return end
-        seen_w[key] = true
-        local s = { it = { go = go, name = name, pos = pos }, comps = comps, hit = hit }
-        local w = make_watch(s.it.go, s.it.name, s.it.pos, s.comps, s.hit)
-        w.last_pos, w.last_t = { x = s.it.pos.x, y = s.it.pos.y, z = s.it.pos.z }, os.clock()
-        w.rest_rows = {}
-        for _, f in ipairs(w.fields) do
-            w.rest_rows[#w.rest_rows + 1] = { type = f.tn, fields = f.rows }
-            if #types_to_dump < 3 then
-                local dup = false
-                for _, t in ipairs(types_to_dump) do if t == f.tn then dup = true end end
-                if not dup then types_to_dump[#types_to_dump + 1] = f.tn end
-            end
-        end
-        w.n_moves = 0
-        P.watch[#P.watch + 1] = w
-        P.n.watched = P.n.watched + 1
-    end
-    -- (12.14) the known prop types: how many bodies the scene has, the nearest P_INVENTORY of them (name, distance, place: so the file shows what the props are called even when none is
-    -- close), and the ones within WATCH_RADIUS_M are watched first (a RigidBodyDynamics is a prop body whatever its name is)
-    for _, tn in ipairs(P.KNOWN) do
-        local td = sdk.find_type_definition(tn)
-        local row = { type = tn, exists = td ~= nil }
-        if td ~= nil then
-            if P.dumps[tn] == nil then P.dumps[tn] = CFG.car and CFG.car.type_dump(tn, 140, 260) or { note = "no dump helper" } end
-            local list, e, total = instances_of(tn, res.me, PB.INVENTORY)
-            row.in_scene = total or ("unreadable: " .. tostring(e))
-            row.nearest = {}
-            for i, inst in ipairs(list or {}) do
-                local rec = { name = inst.name, metres = r1(inst.d), at = vstr(inst.pos) }
-                if i <= 12 then
-                    local names = {}
-                    for _, c in ipairs(components_of(inst.go, 16)) do names[#names + 1] = c.tn end
-                    rec.components = names
-                end
-                row.nearest[#row.nearest + 1] = rec
-                if tn:lower():find("rigidbodydynamics", 1, true) and inst.d <= PB.WATCH_RADIUS_M then
-                    watch_one(inst.go, inst.name, inst.pos, components_of(inst.go, 16), { { obj = inst.comp, tn = tn } })
-                end
-            end
-        end
-        P.known[#P.known + 1] = row
-    end
-    for _, s2 in ipairs(src) do watch_one(s2.it.go, s2.it.name, s2.it.pos, s2.comps, s2.hit) end
-    for _, tn in ipairs(types_to_dump) do
-        if P.dumps[tn] == nil then P.dumps[tn] = CFG.car and CFG.car.type_dump(tn, 140, 260) or { note = "no dump helper" } end
-    end
-    P.look_info = { look_number = P.n.looks, objects_near = #res.near, objects_named = #res.named, objects_components_read = inspected, nodes_walked = res.nodes, walk_cut_at_the_cap = res.truncated or nil,
-        walk_seconds = r2(res.seconds), where_i_was = vstr(res.me) }
-    P.status = #P.watch > 0 and string.format("watching %d physics object(s) near you; push a chair, pop a balloon, then press the write test next to one", #P.watch)
-        or string.format("looked at %d objects (%d listed): no object with a RigidBody / Dynamics component within reach; move to a chair or balloon and tick Look again", res.nodes, #found)
-end
-
-function P.set_on(v)
-    if v == true and tracer.phys_suspect and not P.armed then
-        P.armed = true
-        P.status, P.on = "the last session ended inside one of these probes: tick again to run it anyway", false
-        return
-    end
-    P.on = v == true
-    if P.on then
-        P.moves, P.t0 = {}, nil -- a new run: the record starts again (a "look again" button press keeps it)
-        P.look()
-    else P.status = "off"; P.dirty = true; P.save(os.clock(), true) end
-end
-
-function P.report_data()
-    local test
-    if P.test then
-        test = { prop = P.test.name, at_start = P.test.at, status = P.test.status, step_m = PB.TEST_STEP_M, routes_available = P.test.ids, methods_seen_on_it = P.test.methods, results = P.test.results }
-    end
-    return { about = "re7mp 12.14 prop probe (reads; the write test writes to ONE object when you press its button): the physics objects near the player, every one that moved more than 0.15 m, and which way of moving a prop stuck. Send this file. Nothing here has run in the real game.",
-        build = CFG.BUILD, status = P.status, look = P.look_info, known_types = P.known, type_dumps = P.dumps, listed_near_you = P.found, moves = P.moves,
-        watched_at_rest = (function()
-            local out = {}
-            for _, w in ipairs(P.watch) do out[#out + 1] = { name = w.name, at = w.at, fields = w.rest_rows } end
-            return out
-        end)(), write_test = test, counts = P.n, written_at = os.time() }
-end
-
-function P.save(now, force)
-    if not (P.dirty or force) then return end
-    if not force and now - (P.saved_at or -100) < 3 then return end
-    P.dirty, P.saved_at = false, now
-    save(FILES.MAP.phys_probe, P.report_data())
-end
-
--- ---- the write test ----
-local function method_of(c, name, nparams)
-    local okt, td = pcall(function() return c.obj:get_type_definition() end)
-    if not (okt and td) then return nil end
-    local okm, m = pcall(function() return td:get_method(name) end)
-    if not (okm and m) then return nil end
-    if nparams ~= nil then
-        local okn, n = pcall(function() return m:get_num_params() end)
-        if not (okn and n == nparams) then return nil end
-    end
-    return m
-end
-
-local function vec3_param(m)
-    local ok, types = pcall(function() return m:get_param_types() end)
-    if not (ok and types and types[1]) then return false end
-    local okn, nm = pcall(function() return types[1]:get_full_name() end)
-    if not (okn and nm) then return false end
-    local l = nm:lower()
-    return l:find("vec3", 1, true) ~= nil or l:find("vector3", 1, true) ~= nil or l:find("float3", 1, true) ~= nil
-end
-
-local function pos_of(go)
-    local ok, p = pcall(function() return go:call("get_Transform"):call("get_Position") end)
-    if ok and p then return { x = p.x, y = p.y, z = p.z } end
-    return nil
-end
-
-local function dist3(a, b) return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 + (a.z - b.z) ^ 2) end
-
--- (12.14) The full type names of a method's parameters ({ "System.Int32", "via.vec3" }), or nil when they can't be read. The 12.13 file only had the NUMBER of parameters, which is
--- not enough to call setPosition(index, vector) or setImpulse(a, b) of the real game.
-function PB.param_names(m)
-    local ok, types = pcall(function() return m:get_param_types() end)
-    if not (ok and types) then return nil end
-    local out = {}
-    for i = 1, 6 do
-        local t = types[i]
-        if t == nil then break end
-        local okn, nm = pcall(function() return t:get_full_name() end)
-        out[i] = okn and tostring(nm) or "?"
-    end
-    return out
-end
-
--- vec (a vector), int (an index), float: the only parameter kinds a test route fills in. Anything else (a bool, a GameObject, a handler) leaves the method listed but not tried.
-function PB.kind_of(nm)
-    local l = nm:lower()
-    if l:find("vec3", 1, true) or l:find("vector3", 1, true) or l:find("float3", 1, true) then return "vec" end
-    if l:match("^system%.u?int%d+$") then return "int" end
-    if l == "system.single" or l == "system.double" then return "float" end
-    return nil
-end
-
-function PB.kinds_of(pn)
-    local kinds = {}
-    for i, nm in ipairs(pn) do
-        local k = PB.kind_of(nm)
-        if not k then return nil end
-        kinds[i] = k
-    end
-    return kinds
-end
-
-function PB.short_sig(pn)
-    local out = {}
-    for i, nm in ipairs(pn) do out[i] = tostring(nm):match("([^%.]+)$") or tostring(nm) end
-    return table.concat(out, ",")
-end
-
--- the values for one route: an int is index 0 (the first body of the set), a float 1.0, the first vector is the thing the route is about (the new place, or the push), a second vector
--- is zero (a velocity's spin) or the prop's own place (an impulse's point of attack)
-function PB.route_args(kinds, role, target, dir, here)
-    local out, nvec = {}, 0
-    for i, k in ipairs(kinds) do
-        if k == "int" then out[i] = 0
-        elseif k == "float" then out[i] = 1.0
-        else
-            nvec = nvec + 1
-            if nvec == 1 then
-                if role == "position" then out[i] = target
-                elseif role == "impulse" then out[i] = Vector3f.new(dir.x * 10, 1.5, dir.z * 10)
-                else out[i] = Vector3f.new(dir.x * 2.5, 0.4, dir.z * 2.5) end
-            else
-                out[i] = role == "impulse" and Vector3f.new(here.x, here.y, here.z) or Vector3f.new(0, 0, 0)
-            end
-        end
-    end
-    return out
-end
-
--- The routes this prop's components offer, in the order they are tried. run(go, target, dir) does the write.
-local function routes_for(w)
-    local routes, methods = {}, {}
-    local function set_pos(go, target) go:call("get_Transform"):call("set_Position", target) end
-    routes[#routes + 1] = { id = "transform_only", text = "Transform.set_Position only", run = function(go, target) set_pos(go, target) end }
-    for _, c in ipairs(w.comps) do
-        local en, dis = method_of(c, "enable", 0), method_of(c, "disable", 0)
-        if en and dis then
-            routes[#routes + 1] = { id = "disable_set_enable@" .. c.tn, text = c.tn .. ": disable(), set the position, enable()",
-                run = function(go, target) c.obj:call("disable") set_pos(go, target) c.obj:call("enable") end }
-        end
-        local sp = method_of(c, "setPosition", 1)
-        if sp and vec3_param(sp) then
-            routes[#routes + 1] = { id = "setPosition@" .. c.tn, text = c.tn .. ": setPosition(vector)", run = function(go, target) c.obj:call("setPosition", target) end }
-        end
-        local rt = method_of(c, "resetTransform", 0)
-        if rt then
-            routes[#routes + 1] = { id = "transform_then_resetTransform@" .. c.tn, text = c.tn .. ": set the position, then resetTransform()",
-                run = function(go, target) set_pos(go, target) c.obj:call("resetTransform") end }
-        end
-        -- the velocity, impulse, force and position methods: ALL are listed with their parameter types (whatever happens); the ones whose parameters are only vectors, an index and
-        -- numbers are tried (12.14: also the two-parameter ones, called through the method itself because the real game has several methods of one name)
-        local okt, td = pcall(function() return c.obj:get_type_definition() end)
-        local okm, ml = pcall(function() return td:get_methods() end)
-        for _, m in ipairs(okm and ml or {}) do
-            local okn, mn = pcall(function() return m:get_name() end)
-            if okn and mn then
-                local l = mn:lower()
-                local pn = PB.param_names(m)
-                if (l:find("velocity", 1, true) or l:find("impulse", 1, true) or l:find("force", 1, true) or l:find("position", 1, true) or l:find("reset", 1, true) or l == "enable" or l == "disable"
-                    or l:find("sleep", 1, true) or l:find("wake", 1, true) or l:find("transform", 1, true)) and #methods < 90 then
-                    methods[#methods + 1] = c.tn .. "." .. mn .. "(" .. (pn and PB.short_sig(pn) or "?") .. ")"
-                end
-                local role
-                if l:match("^set.*position$") then role = "position"
-                elseif l:match("^set.*velocity$") then role = "velocity"
-                elseif l:match("^add.*impulse$") or l:match("^apply.*impulse$") or l:match("^set.*impulse$") or l:match("^add.*force$") then role = "impulse" end
-                local kinds = role and pn and #pn >= 1 and #pn <= 2 and PB.kinds_of(pn) or nil
-                if kinds and #routes < PB.MAX_ROUTES then
-                    local has_vec = false
-                    for _, k in ipairs(kinds) do if k == "vec" then has_vec = true end end
-                    if #kinds == 1 then
-                        -- the 12.13 one-vector route (setPosition(vector) has its own route above)
-                        if kinds[1] == "vec" and role ~= "position" then
-                            routes[#routes + 1] = { id = mn .. "@" .. c.tn, text = c.tn .. ": " .. mn .. "(vector) a push away from you",
-                                run = function(go, target, dir) c.obj:call(mn, PB.route_args(kinds, role, target, dir, { x = 0, y = 0, z = 0 })[1]) end }
-                        end
-                    elseif has_vec and (role ~= "position" or (kinds[1] == "int" and kinds[2] == "vec")) then
-                        local sig = table.concat(kinds, ",")
-                        routes[#routes + 1] = { id = mn .. "(" .. sig .. ")@" .. c.tn, text = c.tn .. ": " .. mn .. "(" .. PB.short_sig(pn) .. ")" .. (role == "position" and " to the new place" or " a push away from you"),
-                            run = function(go, target, dir)
-                                local here = pos_of(go) or { x = 0, y = 0, z = 0 }
-                                local a = PB.route_args(kinds, role, target, dir, here)
-                                m:call(c.obj, (table.unpack or unpack)(a, 1, #kinds))
-                            end }
-                    end
-                end
-            end
-        end
-    end
-    return routes, methods
-end
-
-function P.test_start(now)
-    now = now or os.clock()
-    if not P.on or #P.watch == 0 then P.status = "write test: tick the prop probe first (it needs the props it found)" return false end
-    if P.test and P.test.running then P.status = "write test: already running" return false end
-    if tracer.phys_suspect and not P.test_armed then
-        P.test_armed = true
-        P.status = "write test: the last session ended inside one of these probes: press the button again to run it anyway"
-        return false
-    end
-    local why = CFG.guard and CFG.guard.why(now) or (loading() and "loading" or nil)
-    if why then P.status = "write test: not now (" .. tostring(why) .. ")" return false end
-    local me = me_pos()
-    if not me then P.status = "write test: my own place is not readable" return false end
-    local best, best_d
-    for _, w in ipairs(P.watch) do
-        local p = pos_of(w.go)
-        if p then
-            local d = dist3(p, me)
-            if d <= PB.TEST_RADIUS_M and (best_d == nil or d < best_d) then best, best_d = w, d end
-        end
-    end
-    if not best then P.status = string.format("write test: no watched prop within %d m: walk up to one and tick Look again", PB.TEST_RADIUS_M) return false end
-    local p0 = pos_of(best.go)
-    local dx, dz = p0.x - me.x, p0.z - me.z
-    local len = math.sqrt(dx * dx + dz * dz)
-    local dir = len > 0.01 and { x = dx / len, z = dz / len } or { x = 1, z = 0 }
-    local routes, methods = routes_for(best)
-    local ids = {}
-    for _, r in ipairs(routes) do ids[#ids + 1] = r.id end
-    P.n.tests = P.n.tests + 1
-    P.test = { running = true, w = best, name = best.name, at = vstr(p0), routes = routes, ids = ids, methods = methods, i = 0, phase = "next", t = now, dir = dir, results = {},
-        status = "running" }
-    P.status = string.format("write test on %s (%.1f m away): %d route(s) to try, one every ~3 s; stand still", best.name, best_d, #routes)
-    P.dirty = true
-    return true
-end
-
-local function test_abort(now, text)
-    if P.test then P.test.running, P.test.status = false, "stopped: " .. text end
-    P.status = "write test stopped: " .. text
-    P.dirty = true
-    P.save(now, true)
-end
-
-function P.test_update(now)
-    local T = P.test
-    if not (T and T.running) then return end
-    if loading() then return test_abort(now, "the game started loading") end
-    local why = CFG.guard and CFG.guard.why(now) or nil
-    if why then return test_abort(now, tostring(why)) end
-    local go = T.w.go
-    if T.phase == "next" then
-        if now - T.t < 0.3 then return end
-        T.i = T.i + 1
-        local r = T.routes[T.i]
-        if not r then
-            T.running, T.status = false, "finished"
-            P.status = "write test finished: see re7mp/phys_probe.json (write_test)"
-            P.dirty = true
-            P.save(now, true)
-            return
-        end
-        local before = pos_of(go)
-        if not before then return test_abort(now, "the prop can't be read any more (it is gone)") end
-        local target = Vector3f.new(before.x + T.dir.x * PB.TEST_STEP_M, before.y, before.z + T.dir.z * PB.TEST_STEP_M)
-        T.cur = { route = r.id, text = r.text, before = vstr(before), before_p = before }
-        pcall(tracer.crumb, "phys", "write test: " .. r.id .. " on " .. T.name)
-        local ok, err = pcall(r.run, go, target, T.dir)
-        pcall(tracer.crumb, "clean", "write test: " .. r.id .. " returned")
-        if not ok then T.cur.error = tostring(err):sub(1, 120) end
-        T.t, T.phase = now, "read1"
-    elseif T.phase == "read1" then
-        if now - T.t < 0.5 then return end
-        local p = pos_of(go)
-        if not p then return test_abort(now, "the prop can't be read any more (it is gone)") end
-        T.cur.after_0_5s, T.cur.after_p = vstr(p), p
-        T.phase = "read2"
-    elseif T.phase == "read2" then
-        if now - T.t < 2.0 then return end
-        local p = pos_of(go)
-        if not p then return test_abort(now, "the prop can't be read any more (it is gone)") end
-        local c = T.cur
-        c.after_2s = vstr(p)
-        c.moved_m = r2(dist3(c.before_p, c.after_p))
-        c.moved_2s_m = r2(dist3(c.before_p, p))
-        c.drift_m = r2(dist3(c.after_p, p))
-        if c.error then c.verdict = "the call threw: " .. c.error
-        elseif c.moved_m < 0.2 and c.moved_2s_m < 0.2 then c.verdict = "ignored (the prop did not move)"
-        elseif c.moved_2s_m < 0.2 then c.verdict = "moved, then snapped back"
-        elseif c.drift_m <= 0.35 then c.verdict = "STUCK (moved and stayed)"
-        else c.verdict = "moved and kept moving (a push, or it is rolling)" end
-        c.before_p, c.after_p = nil, nil
-        T.results[#T.results + 1] = c
-        T.cur, T.phase, T.t = nil, "next", now
-        P.dirty = true
-        P.save(now, true)
-    end
-end
-
-function P.update(now)
-    if not P.on then return end
-    if now - (P.read_at or -100) < 0.1 then return end
-    P.read_at = now
-    P.t0 = P.t0 or now
-    if loading() then
-        P.on, P.status = false, "stopped: the game started loading (the watched objects are gone); tick it again for another look"
-        if P.test and P.test.running then P.test.running, P.test.status = false, "stopped: the game started loading" end
-        P.save(now, true)
-        return
-    end
-    if now - (P.run_t0 or P.t0) > PB.MAX_S and not (P.test and P.test.running) then
-        P.on, P.status = false, string.format("switched itself off after %d s; tick it again for another look", PB.MAX_S)
-        P.save(now, true)
-        return
-    end
-    local ok, err = pcall(function()
-        P.test_update(now)
-        local keep, gone_tick = {}, 0
-        for _, w in ipairs(P.watch) do
-            local p = pos_of(w.go)
-            if p == nil then
-                P.n.gone, P.dirty = P.n.gone + 1, true
-                gone_tick = gone_tick + 1
-                if #P.moves < PB.MAX_CHANGES then
-                    P.moves[#P.moves + 1] = { look = P.n.looks, at_s = r1(now - P.t0), object = w.name, was_at = w.at, what = "the object is GONE (popped, destroyed or unloaded)" }
-                end
-            else
-                keep[#keep + 1] = w
-                local d = dist3(p, w.last_pos)
-                if d >= PB.MOVE_M and not (P.test and P.test.running and P.test.w == w) then
-                    local dt = math.max(0.05, now - w.last_t)
-                    w.n_moves = (w.n_moves or 0) + 1
-                    if w.n_moves > PB.MAX_MOVES_EACH then
-                        P.n.moves_dropped = (P.n.moves_dropped or 0) + 1 -- (12.14) one object (a rolling ball, the player's body) can no longer fill the whole list
-                    elseif #P.moves < PB.MAX_CHANGES then
-                        local rec = { look = P.n.looks, at_s = r1(now - P.t0), object = w.name, from = vstr(w.last_pos), to = vstr(p), metres = r2(d), m_per_s = r1(d / dt) }
-                        if not w.first_move_read then
-                            w.first_move_read = true
-                            rec.fields_when_it_first_moved = {}
-                            for _, f in ipairs(w.fields) do
-                                rec.fields_when_it_first_moved[#rec.fields_when_it_first_moved + 1] = { type = f.tn, fields = CFG.car and CFG.car.read_fields(f.obj, 80) or {} }
-                            end
-                        end
-                        P.moves[#P.moves + 1] = rec
-                    end
-                    P.n.moves, P.dirty = P.n.moves + 1, true
-                    w.last_pos, w.last_t = p, now
-                elseif d >= PB.MOVE_M then
-                    w.last_pos, w.last_t = p, now
-                end
-            end
-        end
-        P.watch = keep
-        if gone_tick >= PB.MASS_TICK and #P.moves < PB.MAX_CHANGES + 20 then
-            P.moves[#P.moves + 1] = { look = P.n.looks, at_s = r1(now - P.t0), what = string.format("MASS CHANGE: %d props disappeared in the same read (probably the room unloading, not balloons being popped)", gone_tick) }
-        end
-        P.save(now)
-    end)
-    if not ok then
-        P.n.errors = P.n.errors + 1
-        P.on, P.status = false, "error: " .. tostring(err):sub(1, 80)
-    end
-end
-
-function P.report()
-    local test
-    if P.test then test = { prop = P.test.name, running = P.test.running, status = P.test.status, routes = P.test.ids, results = #P.test.results } end
-    return { about = "12.14 prop probe (reads; the write test writes to one object when its button is pressed; off at every start). The file is re7mp/phys_probe.json.",
-        on = P.on, status = P.status, counts = P.n, write_test = test, crash_marker = tracer.phys_suspect or nil }
-end
-
-function CFG.probe13.update(now)
-    K.update(now)
-    P.update(now)
-end
-end -- do
-
 
 
 -- ---- what to send me for the next step ----
@@ -21859,7 +20388,6 @@ dbg.extra = function()
         story_match = CFG.match and CFG.match.report() or nil, -- 10.18: matching the story steps (experimental)
         enemy_targets = CFG.tgt and CFG.tgt.report() or nil, -- 10.18: who the enemies target and how far they are from each player (reads only)
         enemy_handover = CFG.own and CFG.own.report() or nil, -- 10.18: the enemy hand-over (experimental)
-        crow_probe = CFG.crows and CFG.crows.report() or nil, -- 12.37: what the crows are, in this game (off until ticked)
         disk_stalls = CFG.disk and CFG.disk.report() or nil, -- 12.36: file writes that stalled, and the slower pose pace used for them
         ewpn = CFG.ewpn and CFG.ewpn.report() or nil, enemy_copy_dc = enemy.n_dc, -- (12.48)
         solo_window = CFG.solo and CFG.solo.report() or nil, -- 12.32: Mia's wall throw: every game runs its own enemies until the axe fight
@@ -21877,6 +20405,7 @@ dbg.extra = function()
         button_sync = CFG.intr and CFG.intr.report() or nil, -- 12.11: buttons pressed by one player and pressed for the other
         enemy_wake = enemy.wake_report and enemy.wake_report() or nil, -- 12.52: driven bodies the game had asleep, switched on
         interaction_log = CFG.ilog and CFG.ilog.report() or nil, -- (12.50) every interaction the game counts, once per object
+        interaction_lock = CFG.mlock and CFG.mlock.report() or nil, -- (12.62) no interacting while the other player is in a menu
         world_sync = CFG.prop and CFG.prop.report() or nil, -- 12.18: drawers, lockers, switches, boxes (and the lock / chain finish)
         morgue_coolers = CFG.tray and CFG.tray.report() or nil, -- 12.31g: the morgue coolers copied by state
         saved_timelines = CFG.gtl and CFG.gtl.report() or nil, -- 12.31g: the saved story timelines (the bathtub)
@@ -21884,8 +20413,6 @@ dbg.extra = function()
         weapon_sound = CFG.snd and CFG.snd.report() or nil, -- 12.19: the other player's gun, reload and swing sounds, muzzle flash and smoke
         prop_sync = CFG.phys and CFG.phys.report() or nil, -- 12.19: loose props (chairs, bottles) one player pushes, moved for the other
         ai_off_at_the_end = CFG.aioff and CFG.aioff.report() or nil, -- 12.11: Eveline at 160, Jack in the boathouse: the copy's AI is held off
-        boss_eyes = CFG.eyes and CFG.eyes.report() or nil, -- 12.11: read-only numbers of the boathouse Jack's eyes
-        crate_probe = CFG.probe13 and CFG.probe13.crate.report() or nil, prop_probe = CFG.probe13 and CFG.probe13.prop.report() or nil, -- 12.13: the two probes (the files are re7mp/crate_probe.json and phys_probe.json)
         enemy_health_misses = enemy.hp_miss or {}, -- 12.11: unique enemies with no health found: what their objects hold
         fade_watchdog = CFG.fade and CFG.fade.report() or nil, -- 12.6: the black-screen watchdog
         movie_flag = CFG.movie and CFG.movie.report() or nil, -- 12.23: the stuck full-screen-movie flag
@@ -21895,8 +20422,6 @@ dbg.extra = function()
         dlc_starts = { methods = RE7.dlc_methods, held_now = RE7.dlc_name, getters_read = RE7.dlc_getters, calls = RE7.dlc_calls }, -- (12.31i) the GameManager.newGameRequest_* methods found and what is done with each
         event_ends = CFG.evend and CFG.evend.report() or nil, -- 12.26: the game's event and fight ends copied to the other player
         chapter_follow = CFG.chap and CFG.chap.report() or nil, -- 12.6: go to my friend's chapter
-        probes_12_5 = { vr_body = CFG.probe12 and CFG.probe12.vr.status or nil, melee = CFG.probe12 and CFG.probe12.melee.status or nil },
-        actor_probe = CFG.actors and CFG.actors.report() or nil, -- 10.19: scene objects that run their own script (reads only)
         guard = CFG.guard and CFG.guard.report() or nil, -- 10.16: the quiet check (loading, events, cutscenes) the pool, the weapon model and the boss hits wait for
         molded_spawn_points = CFG.mold and CFG.mold.report() or nil, -- 10.15: the Molded the spawn points say are out, by their unique wire names
         molded_copies = CFG.molded and CFG.molded.report() or nil, -- 10.15: (opt-in) the host's Molded brought out in this game
@@ -24768,7 +23293,8 @@ function CFG.reset.apply(d, live)
         if CFG.sflags and type(d.garage_set_pieces) == "boolean" then CFG.sflags.set_pieces_live = d.garage_set_pieces end -- (12.31)
         if CFG.pieces and type(d.set_piece_recorder) == "boolean" then CFG.pieces.on = d.set_piece_recorder end -- (12.31)
         if CFG.sflags and type(d.story_flag_sync) == "boolean" then CFG.sflags.on = d.story_flag_sync end
-        if CFG.pull and type(d.pull_on_flags) == "boolean" then CFG.pull.on = d.pull_on_flags end -- (12.60) read only: settings.json "pull_on_flags": false switches the pull off -- (12.9: assigned, not set_on(): a crash marker must stay)
+        if CFG.pull and type(d.pull_on_flags) == "boolean" then CFG.pull.on = d.pull_on_flags end
+        if CFG.mlock and type(d.interaction_lock) == "boolean" then CFG.mlock.on = d.interaction_lock end -- (12.62) read only -- (12.60) read only: settings.json "pull_on_flags": false switches the pull off -- (12.9: assigned, not set_on(): a crash marker must stay)
         if CFG.iuse and type(d.item_use_sync) == "boolean" then CFG.iuse.on = d.item_use_sync end -- (12.9)
         if CFG.intr and type(d.button_sync) == "boolean" then CFG.intr.on = d.button_sync end -- (12.11)
         if CFG.tray and type(d.tray_sync) == "boolean" then CFG.tray.on = d.tray_sync end -- (12.31g)
@@ -33003,6 +31529,7 @@ function CFG.tp.update(now)
     T.key_was_down = down
     pcall(T.check, now)
     if CFG.pull then pcall(CFG.pull.update, now) end -- (12.60)
+    if CFG.mlock then pcall(CFG.mlock.update, now) end -- (12.62)
 end
 
 function CFG.tp.panel()
@@ -33038,6 +31565,90 @@ function CFG.tp.panel2()
         if okp and cp then CFG.jack.PROP_BACK_M = math.max(0, math.min(1.2, vp)) end
     end
 end
+
+-- (12.62, 5 Dec 13:47, the owner: "dont allow a player to interact with anything while another playe is paused or in inventory since this can cause interaction issues")
+-- NO INTERACTING WHILE THE OTHER PLAYER IS IN A MENU. Each game tells the other, message kind 35 "m|<menu>" (or "m|-"), which of the game's menus is open (CFG.menu: the inventory, the
+-- pause menu, the item box, saving, files, the detail search ... the same GUI watch that hides the other player's body): at once when it changes and every SEND_EVERY s while it stays
+-- open (a lost message cannot leave a lock behind: a lock heard nothing about for EXPIRE_S runs out). While the OTHER player's menu is open, this game's "may this be used?" checks answer
+-- no: the game's own bool checks on app.InteractObjectBase and each interaction type the logs have shown (doors, buttons, drawers, items, weapons, puzzles), found by name at the start
+-- (CHECKS: isEnable..., isCanInteract, canInteract, checkInteract, isInteractable ...; type information only, so a name this game does not have is simply not hooked), and
+-- MenuManager.isCanInteract. Left alone on purpose: app.InteractAutoSendFsm (story triggers that fire by walking in: blocking one could make a story step miss). A line on the screen says
+-- why. NOT PROVEN WHICH CHECK THE GAME ASKS before it shows a prompt: the debug file's interaction_lock lists what was hooked and how often each was asked while locked (asked 0 times
+-- = not the check the game uses); "interaction_lock": false in settings.json switches it off.
+CFG.mlock = { MSG = 35, on = true, SEND_EVERY = 2, EXPIRE_S = 6, sent = nil, sent_at = -100, other = nil, other_at = nil,
+    TYPES = { "app.InteractObjectBase", "app.InteractDoor", "app.InteractSendFsm", "app.InteractLongPressSendFSM", "app.InteractDetailSearch", "app.InteractDrawer",
+        "app.InteractWeapon", "app.InteractEvent", "app.InteractShadowPuzzle", "app.InteractItemBox", "app.MenuManager" },
+    CHECKS = { "^isEnable", "^get_isEnable", "^get_IsEnable", "^isCanInteract", "^canInteract", "^checkInteract", "^isInteractable", "^checkEnable", "^isEnableInteract" },
+    hooks = {}, n = { sent = 0, heard = 0, refused = 0 }, status = "not installed yet", last = nil }
+function CFG.mlock.locked(now)
+    local L = CFG.mlock
+    return L.on and L.other ~= nil and L.other_at ~= nil and (now or os.clock()) - L.other_at < L.EXPIRE_S and peer_present(now or os.clock())
+end
+function CFG.mlock.install()
+    local L = CFG.mlock
+    local skip_type = { ["app.MenuManager"] = { isCanInteract = true } } -- (on MenuManager only isCanInteract: its other bool answers are about menus)
+    for _, tn in ipairs(L.TYPES) do
+        local td = sdk.find_type_definition(tn)
+        for _, m in ipairs(td and td:get_methods() or {}) do
+            local okn, name = pcall(function() return m:get_name() end)
+            local okr, rt = pcall(function() return m:get_return_type():get_full_name() end)
+            local okp, np = pcall(function() return m:get_num_params() end)
+            local want = false
+            if okn and okr and rt == "System.Boolean" and okp and np <= 1 then
+                if tn == "app.MenuManager" then want = skip_type[tn][name] == true
+                else for _, pat in ipairs(L.CHECKS) do if name:find(pat) then want = true end end end
+            end
+            if want then
+                local key = tn .. "." .. name
+                local rec = { method = key, asked = 0, refused = 0 }
+                local ok = pcall(sdk.hook, m, function() return sdk.PreHookResult.CALL_ORIGINAL end, function(retval)
+                    if L.locked() then
+                        rec.asked = rec.asked + 1
+                        local okz, z = pcall(sdk.to_ptr, 0)
+                        if okz and z ~= nil then rec.refused, L.n.refused = rec.refused + 1, L.n.refused + 1 return z end
+                    end
+                    return retval
+                end)
+                if ok then L.hooks[#L.hooks + 1] = rec end
+            end
+        end
+    end
+    L.status = #L.hooks > 0 and string.format("%d checks hooked", #L.hooks) or "no interaction check found to hook (only the screen line works)"
+    pcall(say, "interaction lock: " .. L.status)
+end
+function CFG.mlock.update(now)
+    local L = CFG.mlock
+    if not L.on or not peer_present(now) then return end
+    local M = CFG.menu
+    local mine = (M and M.open and type(M.which) == "string") and (M.which:match("([^/]+)$") or M.which) or "-"
+    if mine ~= L.sent or (mine ~= "-" and now - L.sent_at >= L.SEND_EVERY) then
+        net_send(L.MSG, "m|" .. mine)
+        L.sent, L.sent_at, L.n.sent = mine, now, L.n.sent + 1
+    end
+    if L.locked(now) then
+        pcall(draw.text, string.format("Wait: %s is in the %s (nothing can be used until they close it)", state.remote_name or "the other player", L.other), 24, 120, 0xFF00D7FF)
+    end
+end
+function CFG.mlock.receive(payload)
+    local L = CFG.mlock
+    local which = tostring(payload):match("^m|(.+)$")
+    if not which then return end
+    L.n.heard = L.n.heard + 1
+    local was = L.other
+    if which == "-" then L.other, L.other_at = nil, nil
+    else L.other, L.other_at = which, os.clock() end
+    if (was == nil) ~= (L.other == nil) then
+        L.last = L.other and string.format("%s opened %s: interacting is held here", state.remote_name or "the other player", L.other) or "the other player closed their menu: interacting is free again"
+        pcall(say, "interaction lock: " .. L.last)
+    end
+end
+net_on(CFG.mlock.MSG, function(payload) pcall(CFG.mlock.receive, payload) end)
+function CFG.mlock.report()
+    local L = CFG.mlock
+    return { on = L.on, status = L.status, locked_now = L.locked() or false, other_menu = L.other, my_menu_told = L.sent, counts = L.n, last = L.last, checks = L.hooks,
+        about = "12.62: no interacting while the other player is in a menu (inventory, pause, item box ...). checks = the game's bool checks hooked; asked = how often the game asked one while locked (0 = not the check the game uses)" }
+end
+pcall(CFG.mlock.install)
 
 -- (12.60, 4 Dec 17:52, the owner, with "flag c01_Main_BackdoorLock: false -> true [c01_Main_Flag]": "when this is fired, the person that fired it should teleport the other player to them")
 -- A STORY FLAG THAT SHUTS A PLAYER OUT BRINGS THE OTHER ONE IN. c01_Main_BackdoorLock is the guest house's back door locking behind whoever went in first (Molded Together's notes, v0.52:
@@ -35423,83 +34034,6 @@ function W.report()
     local eq = W.eq and { id_type = W.eq.id_type, hand_type = W.eq.hand_type } or (W.eq == false and "no equipWeapon(WeaponID, hand) on the manager" or "not looked for yet")
     return { equip = eq, equip_search_error = W.eq_err, equip_tries = W.equipped, about = "12.48: Mia's weapon follows the one who runs her (12.57: Jack's too, and a weapon that is not in the hand is equipped). The runner sends the names of the managed weapons that are drawn and attached; a copy (or a Mia handed to this game) shows those and hides the others (set_DrawSelf only; nothing is attached). NOT TRIED in the game: 'seen' says what the manager lists.",
         on = W.on, counts = W.n, seen = W.seen, told_by_the_other_player = want, last = W.last, lines = W.lines }
-end
-end -- do
-
-----------------------------------------------------------------------------------------------
--- (12.37, 3 Dec) CROW PROBE (reads only, off until ticked). The owner (3 Dec): "the crows at the beginning don't sync properly". None of the three debug files holds a single crow line: the enemy
--- sync only collects objects named EmNNNN at the TOP of the scene (find_enemy_roots), the crows (Em5200) are not in any enemy list, clip list or hand-over line, and the opening is not in the
--- newest file. So there is nothing to fix from the evidence; this records what the crows are, in BOTH games, so the two files can be compared: every 5 s the whole scene is walked (at most
--- MAX_NODES objects) for objects named like a crow (Em52xx or "crow"), and for each (at most MAX_LIST) the path, the position, whether it updates, its components, and the bank / clip / frame of its
--- animation layer are written down (debug file: crow_probe). Only get_* calls. Tick it BEFORE the opening in both games (the walk costs a few ms every 5 s, which is why it is off by default).
-----------------------------------------------------------------------------------------------
-CFG.crows = { on = false, EVERY = 5, MAX_NODES = 20000, MAX_LIST = 12, MAX_LINES = 14, last_at = -100, seen = {}, lines = {}, last = "not ticked",
-    n = { scans = 0, with_crows = 0, most_at_once = 0, errors = 0 } }
-do
-local C = CFG.crows
-
-function C.note(text)
-    C.lines[#C.lines + 1] = string.format("%7.1f  %s", os.clock() % 100000, text)
-    while #C.lines > C.MAX_LINES do table.remove(C.lines, 1) end
-    C.last = text
-    pcall(say, "crows: " .. text)
-end
-
-function C.scan(now)
-    local list = {}
-    pcall(each_gameobject, function(go, path)
-        local okn, nm = pcall(function() return go:call("get_Name") end)
-        if okn and type(nm) == "string" and (nm:lower():find("crow", 1, true) or nm:match("^[Ee][Mm]52%d%d")) and #list < C.MAX_LIST then
-            local rec = { name = nm, path = path:sub(1, 90) }
-            pcall(function()
-                local p = go:call("get_Transform"):call("get_Position")
-                rec.pos = string.format("%.1f,%.1f,%.1f", p.x, p.y, p.z)
-            end)
-            pcall(function() rec.updates = go:call("get_Update") end)
-            pcall(function() rec.draws = go:call("get_DrawSelf") end)
-            pcall(function()
-                local names = component_names(go)
-                local short = {}
-                for i, n in ipairs(names) do if i <= 14 then short[#short + 1] = n end end
-                rec.components = table.concat(short, ",")
-            end)
-            pcall(function()
-                local m = CFG.eanim and CFG.eanim.motion_of(go)
-                local layer = m and CFG.door.get(m, "getLayer", 0)
-                if layer then
-                    rec.bank, rec.clip, rec.frame = CFG.door.get(layer, "get_MotionBankID"), CFG.door.get(layer, "get_MotionID"), CFG.door.get(layer, "get_Frame")
-                end
-            end)
-            list[#list + 1] = rec
-        end
-        return false
-    end, C.MAX_NODES)
-    return list
-end
-
-function C.tick(now)
-    if not C.on or now - C.last_at < C.EVERY then return end
-    C.last_at = now
-    local ok, list = pcall(C.scan, now)
-    if not ok then C.n.errors = C.n.errors + 1 C.last_error = tostring(list):sub(1, 100) return end
-    C.n.scans = C.n.scans + 1
-    C.found = list
-    if #list > 0 then C.n.with_crows = C.n.with_crows + 1 end
-    if #list > C.n.most_at_once then C.n.most_at_once = #list end
-    local key = #list .. ":" .. (list[1] and list[1].path or "")
-    if key ~= C.seen_key then
-        C.seen_key = key
-        if #list == 0 then
-            C.note("none in the scene now")
-        else
-            C.note(string.format("%d object(s): %s", #list, (function() local t = {} for i, r in ipairs(list) do if i <= 3 then t[#t + 1] = string.format("%s at %s (%s)", r.name, tostring(r.pos), tostring(r.path)) end end return table.concat(t, "; ") end)()))
-        end
-    end
-end
-
-function C.report()
-    return { about = "12.37: a read-only look for crows (objects named Em52xx or 'crow', anywhere in the scene) every 5 s while the box is ticked. Compare the two games' files: the same crows? the same positions and clips? Off by default.",
-        on = C.on, counts = C.n, last = C.last, last_error = C.last_error, now_in_the_scene = C.found, lines = C.lines }
 end
 end -- do
 
@@ -39100,129 +37634,6 @@ net_on(S.MSG, function(payload) S.receive(payload) end)
 S.register()
 end -- do
 
-----------------------------------------------------------------------------------------------
--- (10.19) The actor probe (reads only; off at every start): objects that run a script of their own like the garage's car, which is not an enemy (no Em#### name, no
--- app.EnemySave) but has a state machine, a motion and a movement or character controller. Every 5 s the scene's app.MovementController and
--- via.physics.CharacterController objects are listed, the enemies and the players left out: name, the first components, position, whether it moved, and the state
--- name of its state machine. Written to re7mp/actor_probe.json (the first sight of each with the story number). Walk a chapter with it on and send the file:
--- it says which other things are driven like the car.
-----------------------------------------------------------------------------------------------
-CFG.actors = { on = false, EVERY = 5, MAX = 80, MAX_PER_TYPE = 80, TRAIL_MAX = 80, SAVE_EVERY = 10, TYPES = { "app.MovementController", "via.physics.CharacterController" }, seen = {}, order = {}, scan_at = -100, save_at = -100,
-    dirty = false, status = "off", last_error = nil, n = { scans = 0, listed = 0, errors = 0, saves = 0 } }
-do
-local A = CFG.actors
-
-function A.skip_name(nm)
-    return nm:find("^Em%d") ~= nil or nm:find("^Pl%d") ~= nil or nm:find("^Pl0000") ~= nil or nm:find("VrDummy", 1, true) ~= nil or nm:find("^coop") ~= nil
-end
-
-function A.scan(now)
-    A.n.scans = A.n.scans + 1
-    local sn = CFG.story and CFG.carsync and CFG.carsync.story_number() or nil
-    for _, tn in ipairs(A.TYPES) do
-        -- (10.27) the list was cut at the car probe's MAX_INSTANCES (3 objects of a type, the players and enemies counted): a busy scene hid the rest. A scene has a few dozen at most.
-        local list = CFG.car.instances(tn, A.MAX_PER_TYPE)
-        for _, comp in ipairs(list or {}) do
-            local okg, go = pcall(function() return comp:call("get_GameObject") end)
-            if okg and go ~= nil then
-                local okn, nm = pcall(function() return go:call("get_Name") end)
-                nm = okn and as_text(nm) or "?"
-                if type(nm) == "string" and not A.skip_name(nm) then
-                    local rec = A.seen[nm]
-                    local okp, p = pcall(function() return go:call("get_Transform"):call("get_Position") end)
-                    if not rec then
-                        if #A.order >= A.MAX then goto continue end
-                        rec = { name = nm, first_story = sn, first_seen_s = math.floor(now), types = {}, moved = false }
-                        local okc, comps = pcall(function() return go:call("get_Components") end)
-                        for _, c in ipairs(okc and CFG.mold.items(comps) or {}) do
-                            if #rec.types < 14 then
-                                local okt, td = pcall(function() return c:get_type_definition():get_full_name() end)
-                                rec.types[#rec.types + 1] = okt and td or "?"
-                            end
-                        end
-                        A.seen[nm] = rec
-                        A.order[#A.order + 1] = nm
-                        A.n.listed = A.n.listed + 1
-                        A.dirty = true
-                    end
-                    if okp and p and type(p.x) == "number" then
-                        if rec.pos and (math.abs(rec.pos.x - p.x) + math.abs(rec.pos.z - p.z)) > 0.05 then rec.moved = true A.dirty = true end
-                        rec.pos = { x = p.x, y = p.y, z = p.z }
-                    end
-                    -- (12.5) the 24 Nov log had 545 "getComponent ... InvalidOperationException" lines: the game THROWS when an object has no such component, and this asked every
-                    -- actor every pass. Now: an object whose (complete) component list has no via.fsm.Fsm is not asked, and one that threw or answered nothing is asked again
-                    -- after 20 s, then 120 s.
-                    local skip_fsm = rec.no_fsm_until ~= nil and now < rec.no_fsm_until
-                    if not skip_fsm and rec.types and #rec.types < 14 then
-                        local has = false
-                        for _, tn in ipairs(rec.types) do if tn == "via.fsm.Fsm" then has = true break end end
-                        if not has then skip_fsm = true end
-                    end
-                    local okf, fsm
-                    if skip_fsm then
-                        A.n.fsm_not_asked = (A.n.fsm_not_asked or 0) + 1
-                    else
-                        okf, fsm = pcall(function() return go:call("getComponent(System.Type)", sdk.typeof("via.fsm.Fsm")) end)
-                        if not okf or fsm == nil then
-                            rec.fsm_fails = (rec.fsm_fails or 0) + 1
-                            rec.no_fsm_until = now + (rec.fsm_fails >= 2 and 120 or 20)
-                            A.n.fsm_no_answer = (A.n.fsm_no_answer or 0) + 1
-                        end
-                    end
-                    if okf and fsm ~= nil then
-                        local oks, st = pcall(function() return fsm:call("getCurrentState(System.UInt32)", 0) end)
-                        local text = oks and st ~= nil and tostring(as_text(st) or "") or nil
-                        if text and text ~= rec.fsm_state then
-                            rec.fsm_state = text
-                            rec.fsm_changes = (rec.fsm_changes or 0) + 1
-                            -- (10.27) the states in the order they came, with the second of the session (the last 80): the 10.26 file only had the last one ("HitWall") and a count of 19
-                            rec.fsm_trail = rec.fsm_trail or {}
-                            rec.fsm_trail[#rec.fsm_trail + 1] = { at_s = math.floor(now), state = text, story = sn }
-                            while #rec.fsm_trail > A.TRAIL_MAX do table.remove(rec.fsm_trail, 1) end
-                            A.dirty = true
-                        end
-                    end
-                end
-            end
-            ::continue::
-        end
-    end
-end
-
-function A.save(why)
-    A.save_at = os.clock()
-    local list = {}
-    for _, nm in ipairs(A.order) do list[#list + 1] = A.seen[nm] end
-    local ok = CFG.save_json(FILES.MAP.actor_probe[1], FILES.MAP.actor_probe[2], { about = "re7mp 10.19 actor probe (reads only): objects with a movement or character controller that are not enemies or players. Send this file.",
-        build = CFG.BUILD, why = why, written_at = os.time(), actors = list })
-    A.n.saves = A.n.saves + 1
-    A.dirty = false
-    if not ok then A.n.errors = A.n.errors + 1 end
-end
-
-function A.set_on(v)
-    A.on = v == true
-    A.status = A.on and "on: waiting for the next look" or "off"
-    if A.on then A.scan_at = -100 end
-end
-
-function A.update(now)
-    if not A.on then return end
-    if now - A.scan_at >= A.EVERY then
-        A.scan_at = now
-        local ok, err = pcall(A.scan, now)
-        if not ok then A.n.errors = A.n.errors + 1 A.last_error = tostring(err):sub(1, 100) end
-        A.status = string.format("%d objects listed", #A.order)
-    end
-    if A.dirty and now - A.save_at >= A.SAVE_EVERY then A.save("while it runs") end
-end
-
-function A.report()
-    return { about = "10.19: the actor probe (reads only; off at every start): scene objects that run their own script like the garage car. Result in re7mp/actor_probe.json.",
-        on = A.on, status = A.status, listed = #A.order, counts = A.n, last_error = A.last_error }
-end
-end -- do
-
 
 -- At the start: a cutscene that was being played for the other player when the last session ended is not played again this session.
 function CFG.story.after_previous()
@@ -42755,12 +41166,10 @@ re.on_frame(function()
     pcall(CFG.match.update, now) -- (10.18: story-point matching: off unless the box is ticked)
     pcall(CFG.tgt.update, now) -- (10.18: who the enemies target: reads only)
     pcall(CFG.own.update, now, dt) -- (10.18: the enemy hand-over: off unless the box is ticked)
-    if CFG.crows and CFG.crows.on then pcall(CFG.crows.tick, now) end -- (12.37: the crow probe: off unless the box is ticked)
     pcall(CFG.esync.update, now) -- (10.19: re7mp.exe's "Sync enemies and the Molded" box)
     pcall(CFG.hpb.update, now)   -- (12.4: re7mp.exe's "Health bars above enemies" box)
     pcall(CFG.chan.update, now) -- (10.24: which channel and build re7mp.exe is; only said in the panel and the debug file)
     CFG.carsync.frame(now, dt) -- (10.19: the garage car sync; an error in it is written in its journal)
-    pcall(CFG.actors.update, now) -- (10.19: the actor probe: reads only, off unless the box is ticked)
     PF.mark("world modules")
     pcall(CFG.door.update, now) -- (9.40: doors)
     pcall(CFG.puzzle.update, now) -- (12.5: the shadow puzzle stands)
@@ -42775,10 +41184,7 @@ re.on_frame(function()
     pcall(CFG.unstick.update, now) -- (12.31g: a player left stuck in a scene or locked with nothing going on)
     pcall(CFG.snd.update, now) -- (12.19: the other player's shots, reloads and swings heard; my own sent)
     pcall(CFG.phys.update, now) -- (12.19: loose props one player pushes, moved for the other)
-    pcall(CFG.eyes.update, now) -- (12.11: reads the boathouse Jack's eye numbers)
     pcall(CFG.tp.update, now) -- (12.10: the teleport to the other player: the F4 key, and the read-back after a move)
-    pcall(CFG.probe12.update, now) -- (12.5: the VR body probe and the melee probe: read only, off until started from Developer tools)
-    pcall(CFG.probe13.update, now) -- (12.13: the crate probe and the prop probe: off until ticked in Developer tools)
     PF.mark("doors")
     pcall(CFG.eanim.update, now) -- (9.41: enemy clips)
     PF.mark("enemy clips")
@@ -43971,18 +42377,6 @@ re.on_draw_ui(function()
                     tostring(CS.status), tostring(CS.story_n), tostring(CS.local_r and CS.local_r.state or "-"), tostring(CS.rs and CS.rs.phase or "-"), tostring(CS.puppet ~= nil),
                     CS.n.placed, CS.n.carried, CS.n.lines_sent, CS.n.lines_read, CS.n.windows, CS.n.bodies, CS.n.tyres, CS.n.errors))
                 imgui.text("    " .. tostring(CS.last))
-                imgui.text("12.14 probes for the next builds (off at every start, not remembered; each does one look at the scene, which can hitch for a moment):")
-                local ccp, vcp = imgui.checkbox("Crate probe (reads only): list what is around me, then watch the breakable crates for 3 minutes while I break some (knife, handgun, a kick), to re7mp/crate_probe.json##crateprobe", CFG.probe13.crate.on)
-                if ccp and type(vcp) == "boolean" then CFG.probe13.crate.set_on(vcp) end
-                imgui.text("    " .. tostring(CFG.probe13.crate.status))
-                if CFG.probe13.crate.on and imgui.button("Crate probe: look around me again##crateagain") then CFG.probe13.crate.look() end
-                local cpp, vpp = imgui.checkbox("Prop probe (reads only): list the physics objects around me and watch them for 3 minutes while I push chairs and pop balloons, to re7mp/phys_probe.json##propprobe", CFG.probe13.prop.on)
-                if cpp and type(vpp) == "boolean" then CFG.probe13.prop.set_on(vpp) end
-                imgui.text("    " .. tostring(CFG.probe13.prop.status))
-                if CFG.probe13.prop.on then
-                    if imgui.button("Prop probe: look around me again##propagain") then CFG.probe13.prop.look() end
-                    if imgui.button("PROP WRITE TEST: move the nearest watched prop 1 m away from me, one way after another, and read back which way stuck (writes to ONE object)##propwrite") then CFG.probe13.prop.test_start() end
-                end
             end)
             if not ok then imgui.text("UI error: " .. tostring(err)) end
             imgui.tree_pop()
@@ -44139,8 +42533,6 @@ re.on_draw_ui(function()
                     if ccn and type(vcn) == "boolean" then OW.COIN = vcn end
                     local cbs, vbs = imgui.checkbox("    Hand-over: BOSSES can be handed over too (by being nearer, or by the coin; at least 12 s between changes; never in their last point or end state). RISKY, not tested in the game. Remembered##ownbosses", OW.BOSSES)
                     if cbs and type(vbs) == "boolean" then OW.BOSSES = vbs end
-                    local ccr, vcr = imgui.checkbox("    Crow probe (reads only): every 5 s look for crows (Em52xx / 'crow') anywhere in the scene and write what they are to the debug file (crow_probe). Tick it in BOTH games before the opening. Not remembered##crowprobe", CFG.crows.on)
-                    if ccr and type(vcr) == "boolean" then CFG.crows.on = vcr end
                     local cse, vse = imgui.checkbox("    Before the wall throw (a new game, or a save earlier than Mia's wall throw): every game runs its OWN enemies; from the wall throw on they are shared. A save past it shares from the start. Remembered##soloearly", CFG.solo.early_on)
                     if cse and type(vse) == "boolean" then CFG.solo.early_on, CFG.solo.early_at = vse, -100 end
                     imgui.text("    " .. tostring(CFG.solo.early_why) .. (CFG.solo.early_now_v and " (open now)" or " (shared now)"))
@@ -44154,21 +42546,13 @@ re.on_draw_ui(function()
                     imgui.text(string.format("    coin: %d flips (%d to the joiner, %d to the host, %d kept, %d waiting) | bosses offered %d, bosses refused %d, boss hits held %d", OW.n.coin_rolls, OW.n.coin_to_joiner, OW.n.coin_to_host,
                         OW.n.coin_kept, OW.n.coin_waiting, OW.n.bosses_offered, OW.n.skipped_boss, OW.n.boss_hits_held))
                 end
-                do -- (10.19) re7mp.exe's enemy box, the garage car sync and the actor probe
-                    local ES, CS, AP = CFG.esync, CFG.carsync, CFG.actors
+                do -- (10.19) re7mp.exe's enemy box and the garage car sync (12.62: the probes moved to the developer probe)
+                    local ES, CS = CFG.esync, CFG.carsync
                     imgui.text("re7mp.exe's 'Sync enemies and the Molded' box: " .. (ES.state == nil and "not seen yet (no file: mode and Molded stay as set here)" or (ES.state and "ON" or "off")) .. "  |  " .. tostring(ES.last))
                     if ES.molded_note then imgui.text("    " .. ES.molded_note) end
-                    if imgui.button("VR body probe (reads only), all bases: the VR API, the Lua side of the VR mod, the game's VR types, every joint, VR objects, then 16 samples over 12 s (wave the controllers, turn, crouch, aim), to re7mp/vr_body_probe.json##vrprobe") then CFG.probe12.vr.start() end
-                    imgui.text("    " .. tostring(CFG.probe12.vr.status))
-                    local cmp, vmp = imgui.checkbox("Melee probe (reads only): watch the swing / attack objects under my player while I use the knife, axe or chainsaw, to re7mp/melee_probe.json (not remembered)##meleeprobe", CFG.probe12.melee.on)
-                    if cmp and type(vmp) == "boolean" then CFG.probe12.melee.set_on(vmp) end
-                    imgui.text("    " .. tostring(CFG.probe12.melee.status))
                     local cfd, vfd = imgui.checkbox("Black-screen watchdog: a screen that stays black for 25 s with nothing loading or playing is faded back in with the game's own fade control (at most once a minute; remembered)##fadewatch", CFG.fade.on)
                     if cfd and type(vfd) == "boolean" then CFG.fade.on = vfd end
                     imgui.text(string.format("    %s | fired %d | longest black %d s | %s", tostring(CFG.fade.why), CFG.fade.n.fired, CFG.fade.n.longest_black_s, CFG.fade.comp and "fade control found" or "fade control not found yet"))
-                    local cap, vap = imgui.checkbox("Actor probe (reads only): list the scene's objects that run a script of their own like the garage car, to re7mp/actor_probe.json (not remembered)##actorprobe", AP.on)
-                    if cap and type(vap) == "boolean" then AP.set_on(vap) end
-                    imgui.text("    " .. tostring(AP.status))
                 end
                 if state.transport ~= "tcp" then
                     imgui.text("Enemy sync needs TCP. Choose TCP in re7mp.exe (one of you hosts, the other joins).")

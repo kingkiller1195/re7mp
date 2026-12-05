@@ -1,0 +1,12 @@
+# Release notes
+
+One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
+
+## v0.12 alpha 16
+
+- **No interacting while your partner is in a menu.** While the other player has the inventory, the pause menu, the item box or another menu open, doors, buttons, drawers, items and puzzles can't be used on your side until they close it. A line on screen says why. Story triggers you walk into are never held back, and if the connection drops the hold clears itself within 6 seconds.
+- **New developer probe tools** (the launcher's "Developer probe..." button; the probe only reads, it never changes the game):
+  - **Jack's eyes:** in the boathouse fight, his damage numbers and every eye or weak point on him, with the moment each one disappears.
+  - **Item box:** the item boxes in the scene, and every time a menu (item box, inventory, pause...) opens or closes, with how many items the inventory holds at that moment.
+  - **Objects near me:** everything within 10 m, watched for 3 minutes. It notes anything that moves, switches on or off, or disappears (crates, props, crows, scripted objects).
+- **A lighter co-op script.** Seven old test probes (Jack's eyes, VR body, melee, crates, props, crows, scene actors) moved out of `re7mp.lua` into the developer probe. That's about 1,700 lines less in the co-op script, with the same co-op behaviour. Their buttons left the co-op panel; use the developer probe instead.

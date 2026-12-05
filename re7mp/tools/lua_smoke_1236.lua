@@ -83,19 +83,11 @@ do
     check(d ~= nil and d.slow_gap_s > d.normal_gap_s, "(12.36) the slow pace is slower than the normal pace")
 end
 
--- 4. (12.38) the crow probe is off until ticked, scans when ticked and finds nothing in a scene without crows; the ladder report is there
+-- 4. (12.38) the ladder report is there (12.62: the crow probe moved to the developer probe)
 do
     local env = world()
     local h0 = health(env)
-    check(h0.crow_probe ~= nil and h0.crow_probe.on == false and h0.crow_probe.counts.scans == 0, "(12.38) the crow probe is off by default and has not scanned")
     check(h0.motion_banks ~= nil and h0.motion_banks.scripted_moves ~= nil and h0.motion_banks.scripted_moves.ladder_back ~= nil and h0.motion_banks.scripted_moves.ladder_back.metres > 0 and h0.motion_banks.scripted_moves.ladder_back.biggest_m == 0, "(12.38) the ladder back-shift is reported and unused before any ladder move")
     check(h0.motion_banks.scripted_moves.gimmicks ~= nil and h0.motion_banks.scripted_moves.gimmicks.counts.probes == 0, "(12.39) the scripted-move prop probe is reported and has not run")
-    for label in pairs(env.seen_checks or {}) do
-        local pre = "    Crow probe (reads only)"
-        if label:sub(1, #pre) == pre then env.check_override[label] = true end
-    end
-    run_ui(env)
-    live(env, 6.5)
-    local h1 = health(env)
-    check(h1.crow_probe.on == true and h1.crow_probe.counts.scans >= 1 and h1.crow_probe.counts.errors == 0, "(12.38) ticked, the crow probe scans (and does not fail)")
+    -- (12.62) the crow probe moved to the developer probe (tools/probes/re7mp_probe.lua): no check here
 end

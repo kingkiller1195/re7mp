@@ -2,6 +2,33 @@
 
 The history of every build, newest first. What the mod does *now* is in README.md.
 
+## What changed in v12.62 (release **0.12**, **alpha 16**, protocol v6 unchanged; **script and probe**)
+
+**5 December, 13:47.** The owner: no interacting while the other player is paused or in the inventory; an item box probe and a Jack eye probe; the probes out of re7mp.lua; release notes concise, crediting Croissant.
+
+- **1. Interaction lock** (`CFG.mlock`, message kind 35).
+  - **Telling the other game:** each game says which of its menus is open (`CFG.menu`: inventory, pause, item box, save, file, detail search), at once on a change and every 2 s while it stays open.
+  - **Holding:** while the other player's menu is open, the game's own bool checks answer no. They're found by name at start (`isEnable...`, `isCanInteract`, `canInteract`, `checkInteract`, `isInteractable`), on `app.InteractObjectBase` and the interaction types seen in the logs, plus `MenuManager.isCanInteract`.
+  - `app.InteractAutoSendFsm` (walk-in story triggers) is never held.
+  - A lock nobody refreshes runs out after 6 s.
+  - A screen line says why.
+  - **Not proven:** which check the game asks before it shows a prompt. `interaction_lock.checks` in the debug file says how often each was asked while locked.
+  - `settings.json` `"interaction_lock": false` switches it off.
+  - Croissant's notes list the same menus as "game screens".
+- **2. Probes moved out of re7mp.lua.** The eye probe (12.11), the VR body and melee probes (12.5), the crate and prop probes (12.13), the crow probe (12.37) and the actor probe (10.19) are gone from the script: 1,703 lines, 44,482 → 42,779. Their debug-file sections, panel buttons, update calls and crash markers went with them.
+  - The model probe and the garage car probe stay, because real features use them.
+- **3. Developer probe** (`re7mp_probe.lua`):
+  - **Jack's eyes** (Em8100/Em8000, once a second): damage, status and health numbers, and the eye, weak, part and core objects four levels deep, with drawn/updating. Every change is journaled.
+  - **Item box** (button): the boxes in the scene, the item-box types (type information only), and every menu opening or closing, with the inventory counts.
+  - **Objects near me** (button): everything within 10 m, watched 3 minutes for moves, switches and disappearing. It replaces the crate, prop, crow and actor probes; the old prop write test is dropped, because the probe only reads.
+- **4. Release notes.** The automatic release now uses `RELEASE_NOTES.md` (one short section per release, for players) and adds a credit to Croissant. `tools/release_alpha.py notes` refuses a missing section or one that names the other mod.
+
+**Tests.**
+- 1210 (44): the lock holds a door's check while the other player is in the inventory or paused, never touches a story trigger, frees on close, and runs out after 6 s.
+- The full suite fails the same 53 old checks before and after the move (none new).
+- The probe tools were run against a stand-in game: Jack's damage and an eye disappearing, an item box menu with the inventory count changing, a crate moving. That run caught a threshold bug, now fixed.
+- None of it has been run in the game.
+
 ## What changed in v12.61 (release **0.12**, **alpha 15**, protocol v6 unchanged; **script only**; published with 12.60 as alpha 15)
 
 **4 December, 18:04.** The owner: "we should make it update the flags very frequently since the flags are so frequent and line the game up perfectly, make it update faster".

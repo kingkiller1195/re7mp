@@ -10,7 +10,7 @@ The names follow the releases already on GitHub (and what the launcher's updater
 The script's RELEASE and ALPHA labels decide the name, so the launcher's check (the script inside an alpha must carry that alpha number) always holds.
 
     python3 tools/release_alpha.py info                     the labels, tag and title (JSON)
-    python3 tools/release_alpha.py notes OUT.md             the short changelog of the newest CHANGELOG entry
+    python3 tools/release_alpha.py notes OUT.md             the release notes: this release's section of RELEASE_NOTES.md, plus the credits
     python3 tools/release_alpha.py next --published TAGS    which alpha to build: the script's, or (when that tag is already out) one more; prints it
     python3 tools/release_alpha.py bump N                   sets ALPHA to N in the script, the README lines and the test pins
 """
@@ -22,6 +22,12 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "lua" / "re7mp.lua"
 CHANGELOG = ROOT / "CHANGELOG.md"
+NOTES = ROOT / "RELEASE_NOTES.md"
+# (12.62, 5 Dec, the owner: "when writing patch notes for alpha and stable releases dont credit molded together or mention them but mention croissant, the creator since he has helped
+# probe the engine and give us info ... keep the patch notes concise and detailed but dont split into 12.61 and 12.62, bring it all together in a few bullet points")
+# The notes come from RELEASE_NOTES.md alone (one short section per release, "## <title>"), never from the developer CHANGELOG; a section that names the other mod is refused.
+BANNED = ("molded together", "moldedtogether", "molded-together", "coop-re7")
+CREDITS = "Thanks to **Croissant** for probing the RE Engine with us and sharing what he found."
 README = ROOT / "README.md"
 
 
@@ -48,27 +54,24 @@ def info():
 
 
 def notes():
-    """Every CHANGELOG entry of this alpha (its heading says "**alpha N**"), newest first, short: the build and its numbered headlines (the bold part of each "- **N. ...**" line)."""
-    text = CHANGELOG.read_text(encoding="utf-8")
+    """This release's section of RELEASE_NOTES.md (heading "## <title>", e.g. "## v0.12 alpha 16"), then the credits. Refused when the section is missing or names the other mod."""
     lab = info()
-    want = f"**alpha {int(lab['alpha'])}**"
-    out = [f"**{lab['title']}**. Alpha: for playtesters; the launcher's alpha channel updates to it by itself.", ""]
-    found = 0
+    want = lab["title"]
+    text = NOTES.read_text(encoding="utf-8") if NOTES.exists() else ""
+    body = None
     for part in re.split(r"^## ", text, flags=re.M)[1:]:
-        lines = part.splitlines()
-        if not lines or not lines[0].startswith("What changed in v") or want not in lines[0]:
-            continue
-        m = re.match(r"What changed in v([0-9.]+)", lines[0])
-        out.append(f"Build {m.group(1) if m else '?'}:")
-        for ln in lines[1:]:
-            hm = re.match(r"^- \*\*(\d+\.\s*[^*]+?)\*\*", ln)
-            if hm:
-                out.append(f"- {hm.group(1).strip()}")
-        out.append("")
-        found += 1
-    if found == 0:
-        raise SystemExit(f"no CHANGELOG entry says {want}")
-    out.append("Full notes: CHANGELOG.md in the repository. Please send `debug.json` (Open data folder) with any bug report.")
+        head, _, rest = part.partition("\n")
+        if head.strip() == want:
+            body = rest.strip()
+            break
+    if not body:
+        raise SystemExit(f"RELEASE_NOTES.md has no section '## {want}': write the release notes first")
+    low = body.lower()
+    for word in BANNED:
+        if word in low:
+            raise SystemExit(f"the notes for {want} name '{word}': the release notes never mention the other mod (credit Croissant instead)")
+    out = [f"**{want}**. Alpha: for playtesters; the launcher's alpha channel updates to it by itself.", "", body, "", CREDITS, "",
+           "Please send `debug.json` (Open data folder) with any bug report."]
     return "\n".join(out) + "\n"
 
 

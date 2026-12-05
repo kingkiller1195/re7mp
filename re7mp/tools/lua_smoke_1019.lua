@@ -664,46 +664,7 @@ do
     end
 end
 
-do -- the actor probe: reads only, off at every start
-    local rec = { state = "WaitPlayerGetInto" }
-    local env = world("host", both(flow_setup({ num = 900 }), car_setup(rec)))
-    local gos = {}
-    local mc = Obj.new("app.MovementController", {})
-    local actor = make_go("sm9104_EthanCar_Garage", vec(1, 0, 1), { mc, Obj.new("via.fsm.Fsm", { ["getCurrentState(System.UInt32)"] = function() return "Idle" end }) })
-    local enemy_go = make_go("Em4100", vec(2, 0, 2), { Obj.new("app.MovementController", {}) })
-    -- (12.5) an object with a movement controller and NO state machine: the game throws when asked for the component (545 times in the 24 Nov log); it must not be asked at all
-    local plain_calls, pcomps = 0, {}
-    local plain = make_go("sm0001_Plain", vec(3, 0, 3), pcomps)
-    plain.m["getComponent(System.Type)"] = function() plain_calls = plain_calls + 1 error("fake: InvalidOperationException (no such component)") end
-    local mc3 = Obj.new("app.MovementController", { get_GameObject = function() return plain end })
-    pcomps[1] = mc3
-    local orig = env.scene.m["findComponents(System.Type)"]
-    local looks = 0
-    env.scene.m["findComponents(System.Type)"] = function(self, t)
-        if t == "app.MovementController" then
-            looks = looks + 1
-            mc.m.get_GameObject = function() return actor end
-            local mc2 = Obj.new("app.MovementController", { get_GameObject = function() return enemy_go end })
-            return { get_elements = function() return { mc, mc2, mc3 } end }
-        end
-        if t == "via.physics.CharacterController" then return { get_elements = function() return {} end } end
-        return orig(self, t)
-    end
-    live(env, 12)
-    check(looks == 0 and env.files["re7mp/actor_probe.json"] == nil, "(10.19) actor probe: off at every start: no scene look, no file")
-    tick(env, BOX_ACTORS, true)
-    live(env, 12)
-    local f = env.files["re7mp/actor_probe.json"]
-    check(f and f.actors and #f.actors == 2 and f.actors[1].name == "sm9104_EthanCar_Garage", "(10.19) actor probe: lists the scene actors and leaves the enemy out: " .. tostring(f and f.actors and #f.actors))
-    check(plain_calls == 0, "(12.5) actor probe: an object whose component list has no state machine is never asked for one (the game throws): " .. plain_calls .. " calls")
-    check(f and f.actors[1] and f.actors[1].fsm_state == "Idle", "(10.19) actor probe: ...with its state machine's state")
-    check(looks > 0 and rec.log and #rec.log == 0, "(10.19) actor probe: ...and it changed nothing in the game")
-    tick(env, BOX_ACTORS, false)
-    local n = looks
-    live(env, 12)
-    check(looks == n, "(10.19) actor probe: its box turns it off")
-    check(not log_has(env, "script error"), "(10.19) actor probe: no script error")
-end
+-- (12.62) the actor probe moved to the developer probe (tools/probes/re7mp_probe.lua): its two tests went with it
 
 -- =============================================================================================
 -- 9. defaults and the build label
@@ -711,8 +672,8 @@ end
 do
     local env = world("host")
     local h = health(env)
-    check(tostring(env.files["re7mp/debug.json"].build) == "12.61", "(10.20) the build label is now 12.5 (moved with each bump): " .. tostring(env.files["re7mp/debug.json"].build))
-    check(h.garage_car and h.garage_car.on == true and h.actor_probe and h.actor_probe.on == false, "(10.19) the car sync is on by default and the actor probe is off")
+    check(tostring(env.files["re7mp/debug.json"].build) == "12.62", "(10.20) the build label is now 12.5 (moved with each bump): " .. tostring(env.files["re7mp/debug.json"].build))
+    check(h.garage_car and h.garage_car.on == true and h.actor_probe == nil, "(10.19) the car sync is on by default (12.62: the actor probe is no longer in the script)")
     run_ui(env)
     check(ui_has(env, "my car:") and ui_has(env, "waiting"), "(10.19) the panel shows the car sync status line")
 end
@@ -829,38 +790,7 @@ do -- 10e. the car probe: a cap that lets the whole list through, the delegates 
     check(not log_has(env, "script error"), "(10.27) car probe: no script error")
 end
 
-do -- 10f. the actor probe: more than three objects of a type, and the order of a state machine's states
-    local rec = { state = "WaitPlayerGetInto" }
-    local env = world("host", both(flow_setup({ num = 900, var_kind = "cast" }), car_setup(rec)))
-    local cur = { state = "WaitPlayerGetInto" }
-    local actor = make_go("sm9104_EthanCar_Garage", vec(1, 0, 1), { Obj.new("app.MovementController", {}), Obj.new("via.fsm.Fsm", { ["getCurrentState(System.UInt32)"] = function() return cur.state end }) })
-    local mcs = {}
-    for i = 1, 6 do -- six enemies ahead of the car in the scene's list: the old limit of 3 never reached it
-        local go = make_go("Em4" .. i .. "00", vec(i, 0, i), {})
-        mcs[#mcs + 1] = Obj.new("app.MovementController", { get_GameObject = function() return go end })
-    end
-    mcs[#mcs + 1] = Obj.new("app.MovementController", { get_GameObject = function() return actor end })
-    local orig = env.scene.m["findComponents(System.Type)"]
-    env.scene.m["findComponents(System.Type)"] = function(self, t)
-        if t == "app.MovementController" then return { get_elements = function() return mcs end } end
-        if t == "via.physics.CharacterController" then return { get_elements = function() return {} end } end
-        return orig(self, t)
-    end
-    tick(env, BOX_ACTORS, true)
-    live(env, 6)
-    cur.state = "PlayerGetInto"
-    live(env, 6)
-    cur.state = "HitWall"
-    live(env, 12)
-    local f = env.files["re7mp/actor_probe.json"]
-    local a = f and f.actors and f.actors[1]
-    check(a and a.name == "sm9104_EthanCar_Garage", "(10.27) actor probe: the car is found behind six enemies (the old limit was three objects of a type): " .. tostring(a and a.name))
-    local order = {}
-    for _, e in ipairs(a and a.fsm_trail or {}) do order[#order + 1] = e.state end
-    check(table.concat(order, ",") == "WaitPlayerGetInto,PlayerGetInto,HitWall" and a.fsm_changes == 3 and a.fsm_state == "HitWall", "(10.27) actor probe: the states are kept in the order they came: " .. table.concat(order, ","))
-    check(a and a.fsm_trail[1].at_s and a.fsm_trail[3].at_s >= a.fsm_trail[2].at_s and a.fsm_trail[2].at_s >= a.fsm_trail[1].at_s and a.fsm_trail[1].story == 900, "(10.27) actor probe: ...each with its second and the story number")
-    check(not log_has(env, "script error"), "(10.27) actor probe: no script error")
-end
+-- (12.62) 10f (the actor probe) moved to the developer probe
 
 -- =============================================================================================
 -- 11. (12.2) what the Jack-fight probe file (build 12.1) showed: the car has TWO state machines, and a solo run can only watch

@@ -206,3 +206,37 @@ do
         "(12.60 pull) the debug file counts it: " .. tostring(t and t.pull_on_flags and t.pull_on_flags.counts.moved))
     check(not log_has(env, "script error"), "(12.60 pull) no script error")
 end
+
+-- (12.62, "dont allow a player to interact with anything while another playe is paused or in inventory") the other player's menu holds my interaction checks; a story trigger is left alone
+do
+    local env = world(function(e)
+        H.make_td("app.InteractDoor", { methods = { isEnableInteract = { ret = "System.Boolean", params = {} }, successInteract = { params = {} } } })
+        H.make_td("app.InteractAutoSendFsm", { methods = { isEnableInteract = { ret = "System.Boolean", params = {} } } })
+    end)
+    local door = env.posthooks["app.InteractDoor.isEnableInteract"]
+    check(door ~= nil and env.posthooks["app.InteractAutoSendFsm.isEnableInteract"] == nil, "(12.62 lock) the door's check is hooked, the story trigger's is not")
+    live(env, 1)
+    check(door and door(true) == true, "(12.62 lock) nobody in a menu: the door answers as the game says")
+    local told = false
+    for _, m in ipairs(H.messages_of_kind(env, 35)) do if m == "m|-" then told = true end end
+    check(told, "(12.62 lock) my own state is told to the other player (no menu: 'm|-')")
+    H.push_msgs(env, { { 35, "m|InventoryMenu" } })
+    live(env, 1)
+    local r = door and door(true)
+    check(type(r) == "table" and r.ptr == 0, "(12.62 lock) the other player is in the inventory: my door's check answers no")
+    check(log_has(env, "opened InventoryMenu: interacting is held here"), "(12.62 lock) ...and the journal says so")
+    H.push_msgs(env, { { 35, "m|-" } })
+    live(env, 1)
+    check(door and door(true) == true, "(12.62 lock) they closed it: the door answers as the game says again")
+    H.push_msgs(env, { { 35, "m|PauseMenuGUI" } })
+    live(env, 1)
+    local r2 = door and door(true)
+    check(type(r2) == "table" and r2.ptr == 0, "(12.62 lock) the pause menu holds it too")
+    live(env, 7)
+    check(door and door(true) == true, "(12.62 lock) a lock nobody refreshed runs out after 6 s (a lost message leaves nothing behind)")
+    tp_report(env) -- (writes the debug file)
+    local dj = env.files["re7mp/debug.json"]
+    local rep = dj and dj.health and dj.health.interaction_lock
+    check(rep and rep.counts.heard == 3 and rep.checks and #rep.checks == 1 and rep.checks[1].refused >= 2, "(12.62 lock) the debug file lists the hooked check and how often it said no: " .. tostring(rep and rep.checks and rep.checks[1] and rep.checks[1].refused))
+    check(not log_has(env, "script error"), "(12.62 lock) no script error")
+end
