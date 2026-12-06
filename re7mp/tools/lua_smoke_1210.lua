@@ -240,3 +240,36 @@ do
     check(rep and rep.counts.heard == 3 and rep.checks and #rep.checks == 1 and rep.checks[1].refused >= 2, "(12.62 lock) the debug file lists the hooked check and how often it said no: " .. tostring(rep and rep.checks and rep.checks[1] and rep.checks[1].refused))
     check(not log_has(env, "script error"), "(12.62 lock) no script error")
 end
+
+-- (12.64) the owner's cutscene rules (c03e01_00 moves and plays for both, c03e01_01 / _02 only play), the Mia walk message, and the "I am in a scripted interaction" bit
+do
+    local st = {}
+    local env = world(game_setup(st, 3))
+    st.playing = false
+    env.check_override["Story sync: tell the other player when I start a cutscene, and show theirs (hooks app.GameManager.requestEvent). Not remembered"] = true
+    run_ui(env)
+    env.check_override["Story sync: tell the other player when I start a cutscene, and show theirs (hooks app.GameManager.requestEvent). Not remembered"] = nil
+    live(env, 1)
+    reset_calls()
+    H.push_msgs(env, { { 12, "c03e01_01|10.00|0.00|10.00|10.00|0.00|10.00" } })
+    live(env, 2)
+    check(not calls_have("Pl0000.set_Position 10.00"), "(12.64 rules) c03e01_01 moves nobody")
+    check(log_has(env, "c03e01_01: played for both, nobody is moved"), "(12.64 rules) ...and the journal says it is the owner's rule")
+    H.push_msgs(env, { { 12, "c03e01_00|10.00|0.00|10.00|10.00|0.00|10.00" } })
+    live(env, 2)
+    check(calls_have("Pl0000.set_Position 10.00"), "(12.64 rules) c03e01_00 moves me, the host, with the move box off")
+    H.push_msgs(env, { { 36, "go|1" } })
+    live(env, 0.5)
+    check(log_has(env, "mia walk: the other player's Mia set off, but her walk has not started here"), "(12.64 mia) a 'go' before her walk starts here changes nothing and says so")
+    st.playing = true
+    live(env, 1.5)
+    local h = tp_report(env) and env.files["re7mp/debug.json"].health
+    check(h and h.body_pin and h.body_pin.i_am_busy_now == true and h.body_pin.counts.sent_busy_reads > 0, "(12.64 pin) isPlayingEvent with no cutscene: I tell the other side I am in an interaction")
+    st.n = 1
+    live(env, 2)
+    h = tp_report(env) and env.files["re7mp/debug.json"].health
+    check(h and h.body_pin and h.body_pin.i_am_busy_now == false, "(12.64 pin) a real cutscene is not an interaction")
+    check(h and h.story and h.story.scene_rules and h.story.scene_rules.moved_by_rule == 1 and h.story.scene_rules.played_without_move == 1, "(12.64 rules) the debug file counts both rules")
+    check(h and h.mia_walk and h.mia_walk.counts.not_walking_here == 1, "(12.64 mia) the debug file counts the early 'go'")
+    check(not log_has(env, "script error"), "(12.64) no script error")
+end

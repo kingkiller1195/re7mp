@@ -1,4 +1,4 @@
--- re7mp_probe.lua (12.52, 4 Dec; 12.56: the car, story flags, gimmick machines, hitches; 12.57: VR and IK; 12.62: Jack's eyes, the item box, objects near me, the probes moved out of re7mp.lua; 12.63: interaction trace, enemy targets, events, crash tail, 12000-line journal): a READ-ONLY probe for Resident Evil 7, separate from the co-op mod.
+-- re7mp_probe.lua (12.52, 4 Dec; 12.56: the car, story flags, gimmick machines, hitches; 12.57: VR and IK; 12.62: Jack's eyes, the item box, objects near me, the probes moved out of re7mp.lua; 12.63: interaction trace, enemy targets, events, crash tail, 12000-line journal; 12.64: enemy motion banks, Mia leads the way, the eye probe on the boathouse Jack only): a READ-ONLY probe for Resident Evil 7, separate from the co-op mod.
 -- Put it in reframework\autorun next to (or without) re7mp.lua. It writes reframework\data\re7mp\probe.json.
 -- It never changes the game: it only calls getters (get_*, is*, getLayer, getComponent) and reads type information.
 -- Best run SOLO (no co-op), so the journal shows what the game itself does.
@@ -42,6 +42,11 @@
 --  12. (12.62) OBJECTS NEAR ME (button; replaces re7mp.lua's crate, prop, crow and actor probes, moved here): every object within 10 m with its components; for 3 minutes, a line
 --      when one of them moves more than 0.15 m, is switched on or off (drawn / updating) or is gone. Break a crate, push a chair, watch a crow or a scripted object.
 --      (The old prop probe's WRITE test is not here: this file only reads.)
+--  17. (12.64) ENEMY MOTION BANKS, DEEP (always, every 2 s, enemies within 40 m): each enemy's .motbank, every bank it holds (static, active, dynamic) with id and .motlist path, and
+--      what its first 4 layers play; a journal line when a bank is loaded or gone and when a new clip plays; a catalog per enemy family; app.MotionManager listed once with its values.
+--  18. (12.64) MIA LEADS THE WAY (always, during Mia_WalkStart .. Mia_WalkEnd): how far I am from Mia when she sets off and stops (Mia_WalkCancelable), her state machines' states,
+--      and her own app.* types listed, to find what makes her walk on.
+--  (12.64) Jack's eyes reads Em8100 only (the boathouse Jack): Em8000 is the Jack of the main house (the owner: "going off in the main hallway after the ox statue door").
 --  13. (12.63) INTERACTION TRACE (button, 60 s): for the interaction lock of 12.62 (which of the game's checks does it ask before it shows a prompt?). Watch-only hooks on every
 --      true/false method with at most one parameter of app.InteractObjectBase and the interaction types, and on successInteract: how often each is asked and what it answered, and
 --      at each interaction the checks asked in the half second before it. Stand by a door / item / drawer, press it, use the thing. The hooks only look (they return what the game said).
@@ -855,7 +860,7 @@ local function vr_probe_tick(now)
 end
 
 -- 10. JACK'S EYES (12.62, moved from re7mp.lua's 12.11 eye probe) -----------------------------------------------------
-local EYE = { EVERY = 1, FAMILIES = { Em8100 = true, Em8000 = true }, WANT_COMP = { "Damage", "Status", "Part", "Eye", "Weak", "Health" }, WANT_CHILD = { "eye", "weak", "part", "core" },
+local EYE = { EVERY = 1, FAMILIES = { Em8100 = true }, WANT_COMP = { "Damage", "Status", "Part", "Eye", "Weak", "Health" }, WANT_CHILD = { "eye", "weak", "part", "core" },
     MAX_FIELDS = 24, MAX_COMPS = 12, MAX_NODES = 200, DEPTH = 4, CHANGE_MIN = 0.5, LINES_MAX = 120,
     at = -100, first = {}, snap = {}, lines = 0, passes = 0, errors = 0, last_error = nil, children = {}, comps = {} }
 local function eye_wanted(name, list, lower)
@@ -1255,9 +1260,214 @@ local function tail_tick(now)
     for _, e in pairs(P.enemies) do en[#en + 1] = string.format("%s updating=%s drawn=%s clip=%s", tostring(e.name), tostring(e.update), tostring(e.draw), tostring(e.clip)) end
     local running = {}
     for nm in pairs(EV.running) do running[#running + 1] = nm end
-    local ok = pcall(json.dump_file, "re7mp/probe_tail.json", { about = "re7mp_probe 12.63: the last journal lines, rewritten every second when something new happened (after a crash this is what was going on)",
+    local ok = pcall(json.dump_file, "re7mp/probe_tail.json", { about = "re7mp_probe 12.64: the last journal lines, rewritten every second when something new happened (after a crash this is what was going on)",
         at = t(), lines = lines, enemies = en, events_running = running })
     if ok then TAIL.writes = TAIL.writes + 1 end
+end
+
+-- 17. ENEMY MOTION BANKS, DEEP (12.64) ----------------------------------------------------------------------------------
+-- The owner (5 Dec): "we need greater details about how the animations work and where they come from to force the other game to play them, if the banks are dynamic then lets find a way to
+-- control whats being loaded and unloaded on the other game". Every EVERY s, for up to PER_PASS enemies within RANGE m: the Motion's bank asset (.motbank), every bank it holds (static,
+-- active, dynamic) with its id and .motlist path, and what each of the first 4 layers plays (bank, clip, frame, end, speed). A bank that comes or goes is a journal line, so "dynamic" is
+-- answered by the journal (what changed, next to the flags and events around it). The catalog keeps, per enemy family, every bank path and every bank / clip seen playing. app.MotionManager
+-- (the game's own layer above the engine's Motion) is listed once (fields and methods) with its plain values. getMotionBank and the two like it are only called when the engine says they
+-- return an object (a value type read as an object can crash the game, the co-op script's 12.x rule).
+local MB = { EVERY = 2, at = -100, PER_PASS = 6, RANGE = 40, LINES_MAX = 600, lines = 0, now = {}, catalog = {}, mm = {}, errors = 0, last_error = nil, passes = 0, obj_ok = {} }
+local function mb_obj_ok(method)
+    local c = MB.obj_ok[method]
+    if c ~= nil then return c end
+    MB.obj_ok[method] = false
+    pcall(function()
+        local td = sdk.find_type_definition("via.motion.Motion")
+        local md = td and td:get_method(method)
+        local rt = md and md:get_return_type()
+        if rt ~= nil and rt:is_value_type() == false then MB.obj_ok[method] = true end
+    end)
+    return MB.obj_ok[method]
+end
+local function mb_path(h) return h and text(get(h, "get_ResourcePath")) or nil end
+local function mb_bank_path(bo)
+    for _, g in ipairs({ "get_MotionList", "get_TargetMotionList" }) do
+        local p = mb_path(get(bo, g))
+        if p then return p end
+    end
+    local ext = get(bo, "get_ExternMotionBank")
+    return ext and mb_path(get(ext, "get_MotionList")) or nil
+end
+local function mb_note(s) if MB.lines < MB.LINES_MAX then MB.lines = MB.lines + 1 note(s) end end
+local function mb_comp(go, tn)
+    for _, c in ipairs(items(get(go, "get_Components"))) do if type_name(c) == tn then return c end end
+    return nil
+end
+local function mb_read(go)
+    local m = mb_comp(go, "via.motion.Motion")
+    if not m then return nil end
+    local r = { asset = mb_path(get(m, "get_MotionBankAsset")), banks = {}, layers = {} }
+    local function add(kind, i, bo)
+        if bo == nil or type(bo) == "number" or type(bo) == "boolean" or type(bo) == "string" then return end
+        local id = get(bo, "get_BankID")
+        local p = mb_bank_path(bo)
+        local key = tostring(id) .. "|" .. tostring(p)
+        local b = r.banks[key]
+        if not b then
+            b = { id = id, path = p, as = {} }
+            local pr, bt = get(bo, "get_Priority"), get(bo, "get_BankType")
+            if type(pr) == "number" then b.priority = pr end
+            if type(bt) == "number" then b.type = bt end
+            r.banks[key] = b
+        end
+        if #b.as < 6 then b.as[#b.as + 1] = kind .. " " .. i end
+    end
+    local function list(countm, getm, kind, max)
+        local n = tonumber(get(m, countm)) or 0
+        if mb_obj_ok(getm) then for i = 0, math.min(n, max) - 1 do add(kind, i, get(m, getm, i)) end end
+        return n
+    end
+    r.dynamic_n = list("getDynamicMotionBankCount", "getDynamicMotionBank", "dynamic", 32)
+    r.active_n = list("getActiveMotionBankCount", "getActiveMotionBank", "active", 64)
+    r.static_n = list("getMotionBankCount", "getMotionBank", "bank", 64)
+    local nl = tonumber(get(m, "getLayerCount")) or 0
+    for i = 0, math.min(nl, 4) - 1 do
+        local L = get(m, "getLayer", i)
+        if L then
+            r.layers[#r.layers + 1] = { layer = i, bank = get(L, "get_MotionBankID"), clip = get(L, "get_MotionID"), frame = r1(tonumber(get(L, "get_Frame")) or 0),
+                end_frame = tonumber(get(L, "get_EndFrame")), speed = tonumber(get(L, "get_Speed")) }
+        end
+    end
+    return r
+end
+local MB_PLAIN = { ["System.Boolean"] = true, ["System.Int32"] = true, ["System.UInt32"] = true, ["System.Single"] = true, ["System.String"] = true, ["System.Int16"] = true, ["System.UInt16"] = true, ["System.Byte"] = true }
+local function mb_manager(fam, go)
+    if MB.mm[fam] then return end
+    local c = mb_comp(go, "app.MotionManager")
+    local out = { info = type_info("app.MotionManager"), values = {} }
+    if c then
+        pcall(function()
+            for _, f in ipairs(sdk.find_type_definition("app.MotionManager"):get_fields() or {}) do
+                local okn, n = pcall(function() return f:get_name() end)
+                local okt, ft = pcall(function() return f:get_type():get_full_name() end)
+                local oks, st = pcall(function() return f:is_static() end)
+                if okn and okt and MB_PLAIN[ft] and not (oks and st) then
+                    local okv, v = pcall(function() return c:get_field(n) end)
+                    if okv then out.values[n] = type(v) == "string" and v or (type(v) == "number" and r2(v) or v) end
+                end
+            end
+        end)
+    end
+    MB.mm[fam] = out
+end
+local function motion_banks_tick(now)
+    if now - MB.at < MB.EVERY then return end
+    MB.at = now
+    MB.passes = MB.passes + 1
+    local pp = player_pos()
+    local done = 0
+    for key, e in pairs(P.enemies) do
+        if done >= MB.PER_PASS then break end
+        local p = e.go and pos_of(e.go)
+        if p and pp and ((p.x - pp.x) ^ 2 + (p.y - pp.y) ^ 2 + (p.z - pp.z) ^ 2) <= MB.RANGE * MB.RANGE then
+            done = done + 1
+            local fam = tostring(e.name):match("^([Ee][Mm]%d%d%d%d)") or tostring(e.name)
+            local ok, r = pcall(mb_read, e.go)
+            if not ok then MB.errors, MB.last_error = MB.errors + 1, tostring(r):sub(1, 120)
+            elseif r then
+                pcall(mb_manager, fam, e.go)
+                local cat = MB.catalog[fam] or { asset = r.asset, banks = {}, clips = {}, counts = {} }
+                MB.catalog[fam] = cat
+                cat.counts = { static = r.static_n, active = r.active_n, dynamic = r.dynamic_n }
+                local prev = MB.now[key]
+                for k, b in pairs(r.banks) do
+                    if not cat.banks[k] then cat.banks[k] = { id = b.id, path = b.path, as = b.as, priority = b.priority, type = b.type, first = t() } end
+                    if prev and not prev.banks[k] then mb_note(string.format("%s bank LOADED: id %s %s (%s)", tostring(e.name), tostring(b.id), tostring(b.path or "no path"), table.concat(b.as, ", "))) end
+                end
+                if prev then
+                    for k, b in pairs(prev.banks) do
+                        if not r.banks[k] then mb_note(string.format("%s bank GONE: id %s %s", tostring(e.name), tostring(b.id), tostring(b.path or "no path"))) end
+                    end
+                    if prev.asset ~= r.asset then mb_note(string.format("%s bank asset: %s -> %s", tostring(e.name), tostring(prev.asset), tostring(r.asset))) end
+                else
+                    local nb = 0 for _ in pairs(r.banks) do nb = nb + 1 end
+                    mb_note(string.format("%s motion: %s, %d banks (%d static, %d active, %d dynamic)", tostring(e.name), tostring(r.asset or "no asset path"), nb, r.static_n, r.active_n, r.dynamic_n))
+                end
+                for _, L in ipairs(r.layers) do
+                    if L.bank ~= nil and L.clip ~= nil then
+                        local ck = string.format("layer %d: %s/%s", L.layer, tostring(L.bank), tostring(L.clip))
+                        if not cat.clips[ck] then
+                            cat.clips[ck] = { seen = 0, end_frame = L.end_frame, first = t() }
+                            mb_note(string.format("%s plays a new clip: %s (end frame %s)", tostring(e.name), ck, tostring(L.end_frame and r1(L.end_frame))))
+                        end
+                        cat.clips[ck].seen = cat.clips[ck].seen + 1
+                    end
+                end
+                MB.now[key] = r
+            end
+        end
+    end
+end
+
+-- 18. MIA LEADS THE WAY (12.64) -----------------------------------------------------------------------------------------
+-- The owner (5 Dec): "we need whoever is first to walk up to mia to trigger the mias on both games to keep walking". In the 5 Dec probe her walk (chapter 1, after the cell) is the
+-- c01_Flag flags Mia_WalkStart -> Mia_WalkEnd, and Mia_WalkCancelable going true when she sets off and false when she stops to wait (1137 s to 1389 s, four legs). This section says what
+-- makes her set off: while the walk runs, every 0.25 s Mia (Em2100) and me, how far apart, her flag, and the states of her state machines; a journal line each time she sets off or stops
+-- with the distance, and each state change. Her own app.* types (Think, Order, ...) are listed once, fields and methods, to find the distance she waits for.
+local MW = { EVERY = 0.25, at = -100, active = false, cancel = nil, legs = 0, events = {}, EVENTS_MAX = 60, comps = nil, types = {}, states = {}, seen_states = {}, lines = 0, LINES_MAX = 300,
+    samples = {}, SAMPLES_MAX = 400, sample_at = -100 }
+local function mw_flag(name)
+    local rec = FL.by_name[name]
+    if not rec then return nil end
+    local v = flag_value(rec)
+    if type(v) == "boolean" then return v end
+    return nil
+end
+local function mw_note(s) if MW.lines < MW.LINES_MAX then MW.lines = MW.lines + 1 note("mia walk: " .. s) end end
+local function mia_tick(now)
+    if now - MW.at < MW.EVERY then return end
+    MW.at = now
+    local active = mw_flag("Mia_WalkStart") == true and mw_flag("Mia_WalkEnd") ~= true
+    if active ~= MW.active then
+        mw_note(active and "her walk starts (Mia_WalkStart)" or string.format("her walk is over (%d legs)", MW.legs))
+        MW.active = active
+    end
+    if not active then return end
+    local go
+    for _, e in pairs(P.enemies) do if tostring(e.name):match("^[Ee][Mm]2100") and e.go then go = e.go break end end
+    local mp, pp = go and pos_of(go), player_pos()
+    local d = (mp and pp) and math.sqrt((mp.x - pp.x) ^ 2 + (mp.y - pp.y) ^ 2 + (mp.z - pp.z) ^ 2) or nil
+    local c = mw_flag("Mia_WalkCancelable")
+    if c ~= nil and MW.cancel ~= nil and c ~= MW.cancel then
+        if c then MW.legs = MW.legs + 1 end
+        local ev = { at = t(), what = c and "sets off" or "stops to wait", me_m = d and r2(d), mia = mp and { r2(mp.x), r2(mp.y), r2(mp.z) }, me = pp and { r2(pp.x), r2(pp.y), r2(pp.z) } }
+        if #MW.events < MW.EVENTS_MAX then MW.events[#MW.events + 1] = ev end
+        mw_note(string.format("Mia %s (Mia_WalkCancelable %s); I am %s m from her", ev.what, tostring(c), d and string.format("%.1f", d) or "?"))
+    end
+    if c ~= nil then MW.cancel = c end
+    if go and not MW.comps then
+        MW.comps = {}
+        for _, comp in ipairs(items(get(go, "get_Components"))) do
+            local tn = type_name(comp)
+            MW.comps[#MW.comps + 1] = tn
+            if tn:match("^app%.") and (tn:find("Think") or tn:find("Order") or tn:find("Status") or tn:find("Walk") or tn:find("Follow") or tn:find("Mia") or tn:find("Em2100")) and not MW.types[tn] then
+                MW.types[tn] = type_info(tn)
+            end
+        end
+    end
+    if go then
+        for _, comp in ipairs(items(get(go, "get_Components"))) do
+            local tn = type_name(comp)
+            if tn:find("Fsm") or tn:find("BehaviorTree") then
+                local s = fsm_state(comp)
+                if s and MW.states[tn] ~= s then
+                    if MW.states[tn] ~= nil then mw_note(string.format("%s: %s -> %s (I am %s m from her)", tn, MW.states[tn], s, d and string.format("%.1f", d) or "?")) end
+                    MW.states[tn] = s
+                    MW.seen_states[tn .. ": " .. s] = (MW.seen_states[tn .. ": " .. s] or 0) + 1
+                end
+            end
+        end
+    end
+    if now - MW.sample_at >= 1 and #MW.samples < MW.SAMPLES_MAX then
+        MW.sample_at = now
+        MW.samples[#MW.samples + 1] = { t = t(), me_m = d and r2(d), walking = c }
+    end
 end
 
 -- saving ---------------------------------------------------------------------------------------------------------
@@ -1286,7 +1496,7 @@ save = function()
     for _, g in ipairs(GW.list) do gimmicks[#gimmicks + 1] = { object = g.name, machine = g.tn, first_state = g.first, state_now = g.state, changes = g.changes } end
     table.sort(gimmicks, function(a, b) return a.changes > b.changes end)
     local ok, err = pcall(json.dump_file, OUT, {
-        about = "re7mp_probe.lua 12.63 (read-only): enemies, watched objects, the garage car, every story flag that changed, gimmick state machines near you, frame hitches, VR and IK (button), Jack's eyes, the item box and the menus (button), objects near me (button), interaction trace (button), enemy targets, cutscenes and events, a crash tail file, game-start calls, a journal of every change. Send this file.",
+        about = "re7mp_probe.lua 12.64 (read-only): enemies, watched objects, the garage car, every story flag that changed, gimmick state machines near you, frame hitches, VR and IK (button), Jack's eyes, the item box and the menus (button), objects near me (button), interaction trace (button), enemy targets, cutscenes and events, a crash tail file, enemy motion banks (deep), Mia leading the way, game-start calls, a journal of every change. Send this file.",
         seconds = t(), marks = P.marks, mark_times = P.mark_list, errors = P.errors, last_error = P.last_error,
         journal = P.journal, enemies_now = enemies, objects_now = objects, methods = P.methods,
         game_start_calls = P.starts, game_start_hooks = P.watched or 0,
@@ -1302,6 +1512,8 @@ save = function()
         enemy_targets = { now = TG.now, changes = TG.changes },
         events = { running = EV.running, finished = EV.done, started_total = EV.n, isPlayingEvent = EV.playing },
         journal_trimmed = P.trimmed or 0, tail_writes = TAIL.writes,
+        motion_banks = { passes = MB.passes, errors = MB.errors, last_error = MB.last_error, object_calls_allowed = MB.obj_ok, catalog = MB.catalog, motion_manager = MB.mm },
+        mia_walk = { walking_now = MW.active, legs = MW.legs, set_off_and_stops = MW.events, components = MW.comps, her_types = MW.types, states_seen = MW.seen_states, samples = MW.samples },
         objects_near_me = (function()
             local out = {}
             for _, o in ipairs(NEAR.list) do out[#out + 1] = { name = o.name, components = o.components, child = o.depth == 1 or nil, changes = o.changes, gone_at = o.gone,
@@ -1327,6 +1539,8 @@ re.on_frame(function()
         targets_tick(now)
         events_tick(now)
         tail_tick(now)
+        motion_banks_tick(now)
+        mia_tick(now)
         if now - P.scan_at >= SCAN_EVERY then P.scan_at = now scan_enemies() end
         if now - P.read_at >= READ_EVERY then
             P.read_at = now

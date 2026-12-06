@@ -364,5 +364,5 @@ do
     host_role_files(env, "host", "tcp")
     live(env, 1)
     local d = force_debug(env)
-    check(d.release == "0.12" and d.build == "12.63", "(12.5) release 0.12, build 12.9 (the label moves with each bump; the 12.3 build had its own value here): " .. tostring(d.release) .. " / " .. tostring(d.build))
+    check(d.release == "0.12" and d.build == "12.64", "(12.5) release 0.12, build 12.9 (the label moves with each bump; the 12.3 build had its own value here): " .. tostring(d.release) .. " / " .. tostring(d.build))
 end

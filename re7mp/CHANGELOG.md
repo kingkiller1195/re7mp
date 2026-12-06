@@ -2,6 +2,20 @@
 
 The history of every build, newest first. What the mod does *now* is in README.md.
 
+## What changed in v12.64 (release **0.12**, **alpha 18**, protocol v6 unchanged; pose bit 14 is new and an older script ignores it)
+
+**5 December, 23:41**, from the owner's alpha 17 playthrough (probe, debug and the c03e01 screenshot).
+
+- **The body lets go of the camera during a scripted interaction** (`CFG.ibody`). The owner: "it should disconnect the body from the camera for the duration of that interaction ... (maybe while menumanager.isplayingevent is true?)". The probe showed `MenuManager.isPlayingEvent` true for 3 to 5 s after every use of a world object with no event controller running. The sender sets `POSE_BUSY` (16384) while that holds and no cutscene runs (`CFG.guard.cutscene`). The receiver keeps the body at the spot 0.25 s before, lets it go if their camera goes over 1.6 m away (a real move), and eases back over 0.35 s. `body_pin` in settings.json switches it off.
+- **Cutscene rules per scene** (`CFG.story.SCENE_RULES`): `c03e01_00` = move and play, for the host too and with the move box off; `c03e01_01` and `c03e01_02` = play only. The owner: "the 2 at the top should be synced but not teleport the other player whereas the last should teleport and force".
+- **Mia leads the way for both** (`CFG.miawalk`, message kind 36). When my Mia sets off (`Mia_WalkCancelable` false -> true, between `Mia_WalkStart` and `Mia_WalkEnd`), "go|<leg>" goes out. The other game switches its `Mia_WalkCancelable` on at once and measures for 4 s whether its Mia moves (`walked_on` / `did_not_move`). This is not proven to be what sets her off; the probe's new section is there to find out. `mia_walk_sync` in settings.json switches it off.
+- **Probe 17, enemy motion banks (deep):** every 2 s, for up to 6 enemies within 40 m: the .motbank, every static, active and dynamic bank with id and .motlist path, and the first 4 layers (bank, clip, frame, end, speed). A journal line when a bank is loaded or gone or a new clip plays, a catalog per family, and `app.MotionManager` listed once with its values. The `getMotionBank`-style calls are only made when the engine says they return an object.
+- **Probe 18, Mia leads the way:** during her walk, the distance when she sets off or stops, her state machines' states, and her app types listed.
+- **Probe, Jack's eyes:** Em8100 only. Em8000 is the main-house Jack (the owner saw it "going off in the main hallway after the ox statue door").
+- **From the probe (no code change):** the inventory "discarding drops it for them" note only shows with someone to give to (the run was solo: "New game started with nobody connected"). The game asks `MenuManager.isCanInteract` about 35 times a second and `InteractObjectBase.isDispTargetKeyHelp` before each prompt; the 12.62 lock hooks the first.
+
+**Tests.** lua_smoke_1210 has new checks: the two scene rules, the early Mia message, and the busy bit on and off. The motion bank probe was run on a stand-in with a bank swapped. None of it has been run in the game.
+
 ## What changed in v12.63 (release **0.12**, **alpha 17**, protocol v6 unchanged; **the developer probe only**, the co-op script is unchanged)
 
 **5 December, 18:47.** The owner: "Is there any other probes that would be useful for the plans that we have, build them and push the updated probes with alpha 17 ... also make the log longer than 2000 line max for safety".

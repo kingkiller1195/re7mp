@@ -590,5 +590,5 @@ do
     local fh = io.open("lua/re7mp.lua", "rb")
     local head = fh and fh:read(16384) or ""
     if fh then fh:close() end
-    check(head:find('BUILD = "12.63"', 1, true) and head:find('ALPHA = "17"', 1, true) and head:find('RELEASE = "0.12"', 1, true), "(12.31) release 0.12, alpha 6, build 12.31")
+    check(head:find('BUILD = "12.64"', 1, true) and head:find('ALPHA = "18"', 1, true) and head:find('RELEASE = "0.12"', 1, true), "(12.31) release 0.12, alpha 6, build 12.31")
 end
