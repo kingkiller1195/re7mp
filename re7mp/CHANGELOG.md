@@ -2,6 +2,18 @@
 
 The history of every build, newest first. What the mod does *now* is in README.md.
 
+## What changed in v12.67 (release **0.12**, **alpha 21**, protocol v6 unchanged)
+
+**6 December, 04:02**, from the owner's Bedroom playthrough: "whichever player answers first will choose for the other player ... push ... the updated motion lists and motion banks so the other players dont get t posing enemies, if theres a player that updates that has a model in place of enemy then tick off that option ... the engine does throw a crazy amount of flags and cutscene markers so we have to make sure this is updating quickly".
+
+- **Answers go on at once** (`FG.ANSWER_WORDS`: Question / Answer / _Type). A flag named like an answer is taken like the garage's set pieces: applied as soon as it is heard, also during a cutscene (a load or a menu still waits). From the probe: `c07_1_Main_BeforeIntroQuestion`, then the question scene `c07e10_70` (5 s), then the answer flag `QuestionNG` and Marguerite's reply `c07e10_80` in the same frame; later `c07e11_91_Type`. `CFG.story.SCENE_RULES`: `c07e10_80` = play (for both, nobody moved). Picking the same line on the other player's on-screen choice waits for the probe's choice section.
+- **Enemy models off for everyone who updates.** The setting is read from `pup_on3`; `pup_on2` is no longer read, so an old tick no longer turns it on. Those models stood in a T-pose (10.21).
+- **The motion lists and motion banks ship in defaults.json** (`motlists`: 59 paths, `motion_banks`: 96 clip ids, from the owner's 6 Dec files). `CFG.mot` and the motion bank table use them when the player has no file of their own; the player's own file still wins.
+- **Probe 22, choices.** During cutscenes, once a second: objects named like choice / select / question / answer. Their app types are listed, their plain fields watched every 0.1 s (the cursor), and watch-only hooks put on their decide / select / choice / cursor / index / answer / submit methods.
+- **From the probe:** the flag sync already covers the DLC sets (`c07_1_Flag`, `c07_1_Main_Flag`: RestraintBeltReturn, MotherComingSoon, PL_BedIn, c06_Main_*GimmickRelease, DiamondDoorKeyGet, MotherAttackOK ...). The debug list only showed the first 40 sets. Bedroom: chapter 28, game flow 14. Clancy is Pl3100_Chapter7_1. The story is `c07_1_Main` 0 -> 600 (GameClear at 600). Marguerite is Em3101 (em3100); Em3003 is Jack (em3000).
+
+**Tests.** lua_smoke_1210: 60 checks, with Marguerite's reply added.
+
 ## What changed in v12.66 (release **0.12**, **alpha 20**, protocol v6 unchanged; message kinds 38 and 39 are new)
 
 **6 December, 03:01**, from the owner's Daughters playthrough (true ending, then bad ending): "find a way to skip both game movies for both players, if one person skips it does it for the other too ... when one player pauses then it should show on the top centre of the screen for the other player, but only for item box and menu pauses".

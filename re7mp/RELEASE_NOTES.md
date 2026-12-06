@@ -2,6 +2,13 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 21
+
+- **No more T-posing enemy models.** The old experiment that showed a model in place of the other player's enemies is switched off for everyone who updates. Enemies are their real selves again.
+- **Animation data ships with the mod.** The motion lists and motion banks recorded during testing now come with every install, so players who never recorded their own get them too.
+- **Bedroom:** your answer to Marguerite is passed to your partner straight away, even mid-cutscene, and her reply plays for both of you.
+- **Developer probe:** a choice-menu section, to find how to make your partner's on-screen answer match yours.
+
 ## v0.12 alpha 20
 
 - **See when your partner pauses.** If your partner opens the pause menu or the item box, a line at the top centre of your screen says so ("... has paused the game" / "... is at the item box"). This prepares for holding cutscenes while one of you is paused.

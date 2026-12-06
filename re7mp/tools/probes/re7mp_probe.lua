@@ -1,4 +1,4 @@
--- re7mp_probe.lua (12.52, 4 Dec; 12.56: the car, story flags, gimmick machines, hitches; 12.57: VR and IK; 12.62: Jack's eyes, the item box, objects near me, the probes moved out of re7mp.lua; 12.63: interaction trace, enemy targets, events, crash tail, 12000-line journal; 12.64: enemy motion banks, Mia leads the way, the eye probe on the boathouse Jack only; 12.65: item box contents, model collection and the car types moved in, the Nightmare Molded; 12.66: the movies and their skip call): a READ-ONLY probe for Resident Evil 7, separate from the co-op mod.
+-- re7mp_probe.lua (12.52, 4 Dec; 12.56: the car, story flags, gimmick machines, hitches; 12.57: VR and IK; 12.62: Jack's eyes, the item box, objects near me, the probes moved out of re7mp.lua; 12.63: interaction trace, enemy targets, events, crash tail, 12000-line journal; 12.64: enemy motion banks, Mia leads the way, the eye probe on the boathouse Jack only; 12.65: item box contents, model collection and the car types moved in, the Nightmare Molded; 12.66: the movies and their skip call; 12.67: the choice menus): a READ-ONLY probe for Resident Evil 7, separate from the co-op mod.
 -- Put it in reframework\autorun next to (or without) re7mp.lua. It writes reframework\data\re7mp\probe.json.
 -- It never changes the game: it only calls getters (get_*, is*, getLayer, getComponent) and reads type information.
 -- Best run SOLO (no co-op), so the journal shows what the game itself does.
@@ -47,6 +47,8 @@
 --  18. (12.64) MIA LEADS THE WAY (always, during Mia_WalkStart .. Mia_WalkEnd): how far I am from Mia when she sets off and stops (Mia_WalkCancelable), her state machines' states,
 --      and her own app.* types listed, to find what makes her walk on.
 --  (12.64) Jack's eyes reads Em8100 only (the boathouse Jack): Em8000 is the Jack of the main house (the owner: "going off in the main hallway after the ox statue door").
+--  22. (12.67) CHOICES (during cutscenes): objects named like a choice / select / question / answer GUI, their app types listed, their fields watched (the cursor) and watch-only
+--      hooks on their decide / select / choice / cursor / index / answer methods: answer once, and the call that chose it is in the journal.
 --  21. (12.66) MOVIES (always): the full-screen movies (MenuManager.get_IsPlayInGameFullScreenMovie), the movie objects in the scene with their plain answers at the start and the end,
 --      and watch-only hooks on every skip-like method of the menu, game and event managers and of the game's movie types: skip one movie, and the call is in the journal.
 --  19. (12.65) ITEM BOX CONTENTS (always): what the box holds when it opens and closes (app.ItemBoxData in the player's Inventory), and what changed.
@@ -1265,7 +1267,7 @@ local function tail_tick(now)
     for _, e in pairs(P.enemies) do en[#en + 1] = string.format("%s updating=%s drawn=%s clip=%s", tostring(e.name), tostring(e.update), tostring(e.draw), tostring(e.clip)) end
     local running = {}
     for nm in pairs(EV.running) do running[#running + 1] = nm end
-    local ok = pcall(json.dump_file, "re7mp/probe_tail.json", { about = "re7mp_probe 12.66: the last journal lines, rewritten every second when something new happened (after a crash this is what was going on)",
+    local ok = pcall(json.dump_file, "re7mp/probe_tail.json", { about = "re7mp_probe 12.67: the last journal lines, rewritten every second when something new happened (after a crash this is what was going on)",
         at = t(), lines = lines, enemies = en, events_running = running })
     if ok then TAIL.writes = TAIL.writes + 1 end
 end
@@ -1785,6 +1787,94 @@ local function movies_tick(now)
     end
 end
 
+-- 22. CHOICES (12.67) ------------------------------------------------------------------------------------------------------
+-- The owner (6 Dec, Bedroom): "the beginning has a few options to answer marguerite and I need to make it so whichever player answers first will choose for the other player". The 6 Dec
+-- probe: the answer is given inside the question scene (c07e10_70) and comes out as a flag (QuestionNG); no MenuManager menu said "open". While a cutscene plays (isPlayingEvent), once a
+-- second the scene is searched for objects named like a choice / select / question / answer GUI; for each one found: its components, the app.* types listed once (fields and methods),
+-- their plain fields read every 0.1 s (the cursor: a journal line when one changes) and watch-only hooks on every method named like decide / select / choice / cursor / index / answer /
+-- submit of those types. So: answer once with the probe on, and the call and the number that chose it are in the journal.
+local CH = { EVERY = 1, at = -100, FIELD_EVERY = 0.1, field_at = -100, found = {}, types = {}, hooked = {}, hooks = 0, calls = {}, CALLS_MAX = 150, changes = 0, lines = 0, LINES_MAX = 300 }
+local CH_WORDS = { "choice", "select", "question", "answer" }
+local function ch_note(s) if CH.lines < CH.LINES_MAX then CH.lines = CH.lines + 1 note("choice: " .. s) end end
+local function ch_hook(tn)
+    if CH.hooked[tn] then return end
+    CH.hooked[tn] = true
+    local td = sdk.find_type_definition(tn)
+    for _, m in ipairs(td and td:get_methods() or {}) do
+        local okn, name = pcall(function() return m:get_name() end)
+        if okn and type(name) == "string" and not name:match("^get_") and not name:match("^is") then
+            local low = name:lower()
+            local want = false
+            for _, w in ipairs({ "decide", "select", "choice", "cursor", "index", "answer", "submit" }) do if low:find(w, 1, true) then want = true end end
+            if want then
+                local key = tn .. "." .. name
+                local ok = pcall(sdk.hook, m, function() return nil end, function(retval)
+                    if #CH.calls < CH.CALLS_MAX then
+                        CH.calls[#CH.calls + 1] = { at = t(), call = key }
+                        ch_note("CALLED " .. key)
+                    end
+                    return retval
+                end)
+                if ok then CH.hooks = CH.hooks + 1 end
+            end
+        end
+    end
+end
+local function choices_tick(now)
+    local mm = sdk.get_managed_singleton("app.MenuManager")
+    local playing = mm and get(mm, "isPlayingEvent") == true
+    if playing and now - CH.at >= CH.EVERY then
+        CH.at = now
+        local s = scene()
+        local xf, seen = s and get(s, "get_FirstTransform"), 0
+        while xf and seen < 8000 do
+            seen = seen + 1
+            local go = get(xf, "get_GameObject")
+            local nm = go and text(get(go, "get_Name"))
+            if nm then
+                local low = nm:lower()
+                local hit = false
+                for _, w in ipairs(CH_WORDS) do if low:find(w, 1, true) then hit = true end end
+                if hit and not CH.found[nm] then
+                    local comps = {}
+                    for _, c in ipairs(items(get(go, "get_Components"))) do
+                        local tn = type_name(c)
+                        comps[#comps + 1] = { type = tn, comp = c }
+                        if tn:match("^app%.") then
+                            if not CH.types[tn] then CH.types[tn] = type_info(tn) end
+                            pcall(ch_hook, tn)
+                        end
+                    end
+                    CH.found[nm] = { comps = comps, fields = {}, first = t() }
+                    local names = {}
+                    for _, c in ipairs(comps) do names[#names + 1] = c.type end
+                    ch_note(string.format("found %s (%s)", nm, table.concat(names, ", ")))
+                end
+            end
+            xf = get(xf, "get_Next")
+        end
+    end
+    if now - CH.field_at < CH.FIELD_EVERY then return end
+    CH.field_at = now
+    for nm, f in pairs(CH.found) do
+        for _, c in ipairs(f.comps) do
+            if c.type:match("^app%.") then
+                local okp, vals = pcall(plain_fields, c.comp)
+                if okp and type(vals) == "table" then
+                    for k, v in pairs(vals) do
+                        local key = c.type .. "." .. k
+                        if f.fields[key] ~= nil and f.fields[key] ~= v then
+                            CH.changes = CH.changes + 1
+                            ch_note(string.format("%s %s: %s -> %s", nm, key, tostring(f.fields[key]), tostring(v)))
+                        end
+                        f.fields[key] = v
+                    end
+                end
+            end
+        end
+    end
+end
+
 -- saving ---------------------------------------------------------------------------------------------------------
 save = function()
     local enemies = {}
@@ -1811,7 +1901,7 @@ save = function()
     for _, g in ipairs(GW.list) do gimmicks[#gimmicks + 1] = { object = g.name, machine = g.tn, first_state = g.first, state_now = g.state, changes = g.changes } end
     table.sort(gimmicks, function(a, b) return a.changes > b.changes end)
     local ok, err = pcall(json.dump_file, OUT, {
-        about = "re7mp_probe.lua 12.66 (read-only): enemies, watched objects, the garage car, every story flag that changed, gimmick state machines near you, frame hitches, VR and IK (button), Jack's eyes, the item box and the menus (button), objects near me (button), interaction trace (button), enemy targets, cutscenes and events, a crash tail file, enemy motion banks (deep), Mia leading the way, game-start calls, a journal of every change. Send this file.",
+        about = "re7mp_probe.lua 12.67 (read-only): enemies, watched objects, the garage car, every story flag that changed, gimmick state machines near you, frame hitches, VR and IK (button), Jack's eyes, the item box and the menus (button), objects near me (button), interaction trace (button), enemy targets, cutscenes and events, a crash tail file, enemy motion banks (deep), Mia leading the way, game-start calls, a journal of every change. Send this file.",
         seconds = t(), marks = P.marks, mark_times = P.mark_list, errors = P.errors, last_error = P.last_error,
         journal = P.journal, enemies_now = enemies, objects_now = objects, methods = P.methods,
         game_start_calls = P.starts, game_start_hooks = P.watched or 0,
@@ -1827,6 +1917,8 @@ save = function()
         enemy_targets = { now = TG.now, changes = TG.changes },
         events = { running = EV.running, finished = EV.done, started_total = EV.n, isPlayingEvent = EV.playing },
         journal_trimmed = P.trimmed or 0, tail_writes = TAIL.writes,
+        choices = { found = (function() local o = {} for nm, f in pairs(CH.found) do local ts = {} for _, c in ipairs(f.comps) do ts[#ts + 1] = c.type end o[nm] = { types = ts, fields_now = f.fields, first = f.first } end return o end)(),
+            calls = CH.calls, hooks = CH.hooks, field_changes = CH.changes, types = CH.types },
         movies = { playing = MV.on, runs = MV.runs, calls = MV.calls, hooks = MV.hooks, types = MV.types },
         item_box_contents = { opens = BX.opens, open_now = BX.open, last_read = BX.last, changes = BX.changes, types = BX.info, errors = BX.errors, last_error = BX.last_error },
         model_collection = { scans = MC.scans, known = MC.n, added = MC.added, last = MC.last, file = MC.FILE },
@@ -1868,6 +1960,7 @@ re.on_frame(function()
         mia_tick(now)
         itembox_contents_tick(now)
         movies_tick(now)
+        choices_tick(now)
         models_tick(now)
         if now - P.scan_at >= SCAN_EVERY then P.scan_at = now scan_enemies() end
         if now - P.read_at >= READ_EVERY then

@@ -290,4 +290,9 @@ do
     live(env, 0.5)
     h = tp_report(env) and env.files["re7mp/debug.json"].health
     check(h and h.pause_note and h.pause_note.other_now == nil, "(12.66 pause) ...and taken away when they close it")
+    -- (12.67) Marguerite's reply is played for both without moving anyone
+    reset_calls()
+    H.push_msgs(env, { { 12, "c07e10_80|10.00|0.00|10.00|10.00|0.00|10.00" } })
+    live(env, 1)
+    check(log_has(env, "c07e10_80: played for both, nobody is moved"), "(12.67 rules) Bedroom: Marguerite's reply is played for both, nobody is moved")
 end
