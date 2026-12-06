@@ -4,6 +4,8 @@ This is the latest version available. I have tested the RT version and that is t
 
 Join the alpha for the most recent features! download the latest stable and press Join the alpha or press releases and download the top pre-release
 
+xXCroisanntXx's re8 build included in the molded together launcher: https://github.com/xXCroissantXx/RE8-coop
+
 Join the discord to report any bugs or suggest something! https://discord.gg/wFBxvrNeew
 
 Installation:
