@@ -2,6 +2,12 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 20
+
+- **See when your partner pauses.** If your partner opens the pause menu or the item box, a line at the top centre of your screen says so ("... has paused the game" / "... is at the item box"). This prepares for holding cutscenes while one of you is paused.
+- **Movies:** each game now tells the other when its full-screen movie starts and ends. Skipping a movie for both players needs the game's own skip call, and the developer probe now watches for it.
+- **Developer probe:** a movie section lists every movie object, how long it played, and every skip-like call the game makes, so one skipped movie shows how to skip it for both of you.
+
 ## v0.12 alpha 19
 
 - **Shared item box.** When you close the item box, what you put in or took out is sent to your partner. Their box gets the same change the next time their box is closed and nothing else is going on. This is a first version; the log says whether each change landed.

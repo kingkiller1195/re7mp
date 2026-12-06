@@ -280,4 +280,14 @@ do
     check(h and h.item_box and h.item_box.counts.heard == 1, "(12.65 box) the debug file counts it")
     run_ui(env)
     check(not H.ui_has(env, "TAPES: when a tape goes in the video deck"), "(12.65) the tape tick is gone from the panel")
+    -- (12.66) the other player's pause menu at the top centre, and the movies told
+    H.push_msgs(env, { { 38, "p|pause" }, { 39, "v|on" }, { 39, "v|off|12" } })
+    live(env, 0.5)
+    h = tp_report(env) and env.files["re7mp/debug.json"].health
+    check(h and h.pause_note and h.pause_note.other_now == "pause" and h.pause_note.counts.shown_frames > 0, "(12.66 pause) the other player's pause menu is shown here")
+    check(h and h.movies and h.movies.counts.heard_on == 1 and h.movies.counts.heard_off == 1, "(12.66 movie) their movie's start and end are heard")
+    H.push_msgs(env, { { 38, "p|-" } })
+    live(env, 0.5)
+    h = tp_report(env) and env.files["re7mp/debug.json"].health
+    check(h and h.pause_note and h.pause_note.other_now == nil, "(12.66 pause) ...and taken away when they close it")
 end

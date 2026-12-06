@@ -2,6 +2,23 @@
 
 The history of every build, newest first. What the mod does *now* is in README.md.
 
+## What changed in v12.66 (release **0.12**, **alpha 20**, protocol v6 unchanged; message kinds 38 and 39 are new)
+
+**6 December, 03:01**, from the owner's Daughters playthrough (true ending, then bad ending): "find a way to skip both game movies for both players, if one person skips it does it for the other too ... when one player pauses then it should show on the top centre of the screen for the other player, but only for item box and menu pauses".
+
+- **Pause note** (`CFG.pnote`, kind 38). Every 0.25 s, `MenuManager.isOpenItemBoxMenu` and `isOpenPauseMenu` are read and the result is sent as "p|box", "p|pause" or "p|-": on each change, and every 2 s while open. A note not refreshed for 6 s expires. The other game draws "<name> has paused the game" / "<name> is at the item box" at the top centre. `CFG.pnote.other_paused(now)` is there for holding cutscenes next. `pause_note` in settings.json switches it off.
+- **Movies told** (`CFG.vsync`, kind 39). "v|on" / "v|off|<s>" from `MenuManager.get_IsPlayInGameFullScreenMovie`. When the other player's movie ends while mine still plays, both times are written down. No skip call is known yet: the other mod's notes say cutscenes have no skip API, and a movie is not an event.
+- **Probe 21, movies.** Watch-only hooks on every skip-like method of app.MenuManager, app.GameManager and app.GameEventManager. When a movie comes on: the components with "Movie" in their type (type, object, plain getters at the start and end), and hooks on the skip/stop/end/finish/cancel methods of their app.* types.
+- **Daughters (from the probe):**
+  - Chapter 28, game flow 17. Zoe is Pl3400 (pl3401). The opening movie runs 38 s and the opening event is c07e40_00.
+  - The story is `c07_4_Main`, 0 -> 850 (end 900). Ending flags: `c07_4_TrueEndClear`, `c07_4_BadEndClear`, `c07_4_Main_EndingEventEnd`.
+  - Long background events (c07e41_00 up to 998 s, c07e49_20 up to 384 s, c07e45_01 306 s), so the 130 s long-event rule matters here.
+  - Enemies: Em3002 Jack (em3700), Em3102 Marguerite (em3800), Em3200 Lucas (em3900), Em3500 (em2800), Em2000 (em2200), em5300_Event.
+  - Their animation banks are "active" banks (6 each for Jack and Marguerite), with no dynamic ones.
+  - No item box in Daughters.
+
+**Tests.** lua_smoke_1210: 59 checks, with the pause note shown and removed and the movie messages heard.
+
 ## What changed in v12.65 (release **0.12**, **alpha 19**, protocol v6 unchanged; message kind 37 is new)
 
 **6 December, 01:15**, from the owner's Nightmare playthrough and his notes: "the item box should be shared, lets do your safe Idea and the probe at the same time, also turn on scripted one offs by default ... move the car probe ... and the model data collection tab to the probe ... the developer probe button should auto update ... the check boxes can disappear since they are confirmed working ... same for the tapes".

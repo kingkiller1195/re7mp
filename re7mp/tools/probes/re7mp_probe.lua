@@ -1,4 +1,4 @@
--- re7mp_probe.lua (12.52, 4 Dec; 12.56: the car, story flags, gimmick machines, hitches; 12.57: VR and IK; 12.62: Jack's eyes, the item box, objects near me, the probes moved out of re7mp.lua; 12.63: interaction trace, enemy targets, events, crash tail, 12000-line journal; 12.64: enemy motion banks, Mia leads the way, the eye probe on the boathouse Jack only; 12.65: item box contents, model collection and the car types moved in, the Nightmare Molded): a READ-ONLY probe for Resident Evil 7, separate from the co-op mod.
+-- re7mp_probe.lua (12.52, 4 Dec; 12.56: the car, story flags, gimmick machines, hitches; 12.57: VR and IK; 12.62: Jack's eyes, the item box, objects near me, the probes moved out of re7mp.lua; 12.63: interaction trace, enemy targets, events, crash tail, 12000-line journal; 12.64: enemy motion banks, Mia leads the way, the eye probe on the boathouse Jack only; 12.65: item box contents, model collection and the car types moved in, the Nightmare Molded; 12.66: the movies and their skip call): a READ-ONLY probe for Resident Evil 7, separate from the co-op mod.
 -- Put it in reframework\autorun next to (or without) re7mp.lua. It writes reframework\data\re7mp\probe.json.
 -- It never changes the game: it only calls getters (get_*, is*, getLayer, getComponent) and reads type information.
 -- Best run SOLO (no co-op), so the journal shows what the game itself does.
@@ -47,6 +47,8 @@
 --  18. (12.64) MIA LEADS THE WAY (always, during Mia_WalkStart .. Mia_WalkEnd): how far I am from Mia when she sets off and stops (Mia_WalkCancelable), her state machines' states,
 --      and her own app.* types listed, to find what makes her walk on.
 --  (12.64) Jack's eyes reads Em8100 only (the boathouse Jack): Em8000 is the Jack of the main house (the owner: "going off in the main hallway after the ox statue door").
+--  21. (12.66) MOVIES (always): the full-screen movies (MenuManager.get_IsPlayInGameFullScreenMovie), the movie objects in the scene with their plain answers at the start and the end,
+--      and watch-only hooks on every skip-like method of the menu, game and event managers and of the game's movie types: skip one movie, and the call is in the journal.
 --  19. (12.65) ITEM BOX CONTENTS (always): what the box holds when it opens and closes (app.ItemBoxData in the player's Inventory), and what changed.
 --  20. (12.65) MODEL COLLECTION (moved from re7mp.lua; F11, the button, or every 20 s): every character model in the scene into re7mp/models.json (the co-op script reads it).
 --  (12.65) the garage car's four types are listed in full (moved from re7mp.lua's car probe). Enemies named Em4000_<hex> (the Nightmare Molded) are watched too.
@@ -1263,7 +1265,7 @@ local function tail_tick(now)
     for _, e in pairs(P.enemies) do en[#en + 1] = string.format("%s updating=%s drawn=%s clip=%s", tostring(e.name), tostring(e.update), tostring(e.draw), tostring(e.clip)) end
     local running = {}
     for nm in pairs(EV.running) do running[#running + 1] = nm end
-    local ok = pcall(json.dump_file, "re7mp/probe_tail.json", { about = "re7mp_probe 12.65: the last journal lines, rewritten every second when something new happened (after a crash this is what was going on)",
+    local ok = pcall(json.dump_file, "re7mp/probe_tail.json", { about = "re7mp_probe 12.66: the last journal lines, rewritten every second when something new happened (after a crash this is what was going on)",
         at = t(), lines = lines, enemies = en, events_running = running })
     if ok then TAIL.writes = TAIL.writes + 1 end
 end
@@ -1677,6 +1679,112 @@ local function type_full(tn, maxf, maxm)
 end
 local CAR_DUMP = nil
 
+-- 21. MOVIES (12.66) -------------------------------------------------------------------------------------------------------
+-- The owner (6 Dec): "find a way to skip both game movies for both players, if one person skips it does it for the other too". A full-screen movie runs while
+-- MenuManager.get_IsPlayInGameFullScreenMovie is true (the opening 32 s, the Daughters opening 38 s). When it comes on, every component in the scene whose type name has "Movie" in it
+-- is listed (type, object, its plain get_* answers at the start and the end: time, length, file), and its app.* types' methods are listed. From the start, watch-only hooks sit on every
+-- method named like skip / Skip on app.MenuManager, app.GameManager and app.GameEventManager, and (once a movie is seen) on every method named skip / stop / end / finish / cancel of the
+-- app.* movie types: a journal line when one is called, with the movie's seconds. So: skip a movie once with the probe on, and the call that did it is in the journal.
+local MV = { EVERY = 0.25, at = -100, on = false, since = nil, runs = {}, RUNS_MAX = 20, comps = nil, hooked = {}, hooks = 0, calls = {}, CALLS_MAX = 120, types = {}, lines = 0 }
+local function mv_note(s) if MV.lines < 300 then MV.lines = MV.lines + 1 note("movie: " .. s) end end
+local function mv_hook_type(tn, pat_list)
+    if MV.hooked[tn] then return end
+    MV.hooked[tn] = true
+    local td = sdk.find_type_definition(tn)
+    for _, m in ipairs(td and td:get_methods() or {}) do
+        local okn, name = pcall(function() return m:get_name() end)
+        local want = false
+        if okn and type(name) == "string" then for _, p in ipairs(pat_list) do if name:find(p) then want = true end end end
+        if want then
+            local key = tn .. "." .. name
+            local ok = pcall(sdk.hook, m, function() return nil end, function(retval)
+                if #MV.calls < MV.CALLS_MAX then
+                    local secs = MV.since and r1(os.clock() - MV.since) or nil
+                    MV.calls[#MV.calls + 1] = { at = t(), call = key, movie_on = MV.on, movie_s = secs }
+                    mv_note(string.format("CALLED %s (movie %s%s)", key, MV.on and "playing" or "not playing", secs and string.format(", %.1f s in", secs) or ""))
+                end
+                return retval
+            end)
+            if ok then MV.hooks = MV.hooks + 1 end
+        end
+    end
+end
+local function mv_getters(c)
+    local out = {}
+    local okt, td = pcall(function() return c:get_type_definition() end)
+    local n = 0
+    for _, m in ipairs(okt and td and td:get_methods() or {}) do
+        local okn, name = pcall(function() return m:get_name() end)
+        local okp, np = pcall(function() return m:get_num_params() end)
+        if okn and okp and np == 0 and type(name) == "string" and (name:match("^get_") or name:match("^is")) and n < 40 then
+            local okr, rt = pcall(function() return m:get_return_type():get_full_name() end)
+            if okr and (rt == "System.Boolean" or rt == "System.Single" or rt == "System.Double" or rt:match("^System%.U?Int") or rt == "System.String") then
+                n = n + 1
+                local okv, v = pcall(function() return c:call(name) end)
+                if okv and v ~= nil then out[name] = type(v) == "number" and r2(v) or v end
+            end
+        end
+    end
+    return out
+end
+local function mv_scan()
+    local found, s = {}, scene()
+    local xf, seen = s and get(s, "get_FirstTransform"), 0
+    while xf and seen < 8000 and #found < 12 do
+        seen = seen + 1
+        local go = get(xf, "get_GameObject")
+        for _, c in ipairs(items(go and get(go, "get_Components"))) do
+            local tn = type_name(c)
+            if tn:lower():find("movie") then
+                found[#found + 1] = { type = tn, object = text(get(go, "get_Name")) or "?", comp = c }
+                if tn:match("^app%.") then
+                    if not MV.types[tn] then MV.types[tn] = type_info(tn) end
+                    pcall(mv_hook_type, tn, { "[Ss]kip", "[Ss]top", "[Ee]nd", "[Ff]inish", "[Cc]ancel" })
+                end
+            end
+        end
+        xf = get(xf, "get_Next")
+    end
+    return found
+end
+local function movies_tick(now)
+    if MV.hooks == 0 and not MV.hooked["app.MenuManager"] then
+        for _, tn in ipairs({ "app.MenuManager", "app.GameManager", "app.GameEventManager" }) do pcall(mv_hook_type, tn, { "[Ss]kip" }) end
+    end
+    if now - MV.at < MV.EVERY then return end
+    MV.at = now
+    local mm = sdk.get_managed_singleton("app.MenuManager")
+    local v = mm and get(mm, "get_IsPlayInGameFullScreenMovie")
+    if type(v) ~= "boolean" or v == MV.on then return end
+    MV.on = v
+    if v then
+        MV.since = now
+        local ok, found = pcall(mv_scan)
+        MV.comps = ok and found or {}
+        local run = { start = t(), objects = {} }
+        for _, f in ipairs(MV.comps) do
+            local okg, g = pcall(mv_getters, f.comp)
+            run.objects[#run.objects + 1] = { type = f.type, object = f.object, at_start = okg and g or nil }
+        end
+        if #MV.runs < MV.RUNS_MAX then MV.runs[#MV.runs + 1] = run end
+        local names = {}
+        for _, f in ipairs(MV.comps) do names[#names + 1] = f.type .. " on " .. f.object end
+        mv_note(string.format("STARTS (%d movie objects: %s)", #MV.comps, #names > 0 and table.concat(names, ", ") or "none found"))
+    else
+        local secs = MV.since and (now - MV.since) or 0
+        local run = MV.runs[#MV.runs]
+        if run and not run.seconds then
+            run.seconds = r1(secs)
+            for i, f in ipairs(MV.comps or {}) do
+                local okg, g = pcall(mv_getters, f.comp)
+                if run.objects[i] then run.objects[i].at_end = okg and g or nil end
+            end
+        end
+        mv_note(string.format("ends after %.1f s", secs))
+        MV.since = nil
+    end
+end
+
 -- saving ---------------------------------------------------------------------------------------------------------
 save = function()
     local enemies = {}
@@ -1703,7 +1811,7 @@ save = function()
     for _, g in ipairs(GW.list) do gimmicks[#gimmicks + 1] = { object = g.name, machine = g.tn, first_state = g.first, state_now = g.state, changes = g.changes } end
     table.sort(gimmicks, function(a, b) return a.changes > b.changes end)
     local ok, err = pcall(json.dump_file, OUT, {
-        about = "re7mp_probe.lua 12.65 (read-only): enemies, watched objects, the garage car, every story flag that changed, gimmick state machines near you, frame hitches, VR and IK (button), Jack's eyes, the item box and the menus (button), objects near me (button), interaction trace (button), enemy targets, cutscenes and events, a crash tail file, enemy motion banks (deep), Mia leading the way, game-start calls, a journal of every change. Send this file.",
+        about = "re7mp_probe.lua 12.66 (read-only): enemies, watched objects, the garage car, every story flag that changed, gimmick state machines near you, frame hitches, VR and IK (button), Jack's eyes, the item box and the menus (button), objects near me (button), interaction trace (button), enemy targets, cutscenes and events, a crash tail file, enemy motion banks (deep), Mia leading the way, game-start calls, a journal of every change. Send this file.",
         seconds = t(), marks = P.marks, mark_times = P.mark_list, errors = P.errors, last_error = P.last_error,
         journal = P.journal, enemies_now = enemies, objects_now = objects, methods = P.methods,
         game_start_calls = P.starts, game_start_hooks = P.watched or 0,
@@ -1719,6 +1827,7 @@ save = function()
         enemy_targets = { now = TG.now, changes = TG.changes },
         events = { running = EV.running, finished = EV.done, started_total = EV.n, isPlayingEvent = EV.playing },
         journal_trimmed = P.trimmed or 0, tail_writes = TAIL.writes,
+        movies = { playing = MV.on, runs = MV.runs, calls = MV.calls, hooks = MV.hooks, types = MV.types },
         item_box_contents = { opens = BX.opens, open_now = BX.open, last_read = BX.last, changes = BX.changes, types = BX.info, errors = BX.errors, last_error = BX.last_error },
         model_collection = { scans = MC.scans, known = MC.n, added = MC.added, last = MC.last, file = MC.FILE },
         car_types = (function()
@@ -1758,6 +1867,7 @@ re.on_frame(function()
         motion_banks_tick(now)
         mia_tick(now)
         itembox_contents_tick(now)
+        movies_tick(now)
         models_tick(now)
         if now - P.scan_at >= SCAN_EVERY then P.scan_at = now scan_enemies() end
         if now - P.read_at >= READ_EVERY then

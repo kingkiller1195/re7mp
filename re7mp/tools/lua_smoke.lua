@@ -4171,7 +4171,7 @@ do
     check(#ver_msgs(env) > nversions, "the version is re-sent about every 20 s")
     run_frames(env, 3)
     local dbg = env.files["re7mp/debug.json"]
-    check(dbg and dbg.release == "0.12" and dbg.build == "12.65" and dbg.exe == "0.12" and dbg.exe_protocol == 6
+    check(dbg and dbg.release == "0.12" and dbg.build == "12.66" and dbg.exe == "0.12" and dbg.exe_protocol == 6
         and dbg.other_player_version and dbg.other_player_version:find("v0.12", 1, true), "the debug file carries the versions")
 
     -- the other player is on another release
@@ -9572,7 +9572,7 @@ do
     local c1 = flush_dbg()
     check(c1 and c1.recording == false and c1.saved == 1, "(9.24) after the longest time the recording stops by itself and is saved")
     local f = env.files["re7mp/clips/walk.json"]
-    check(f ~= nil and f.format == 1 and f.label == "walk" and f.rate == 20 and f.build == "12.65", "(9.24) the file is re7mp/clips/walk.json, labelled walk, 20 frames a second")
+    check(f ~= nil and f.format == 1 and f.label == "walk" and f.rate == 20 and f.build == "12.66", "(9.24) the file is re7mp/clips/walk.json, labelled walk, 20 frames a second")
     check(f and math.abs(f.dur - 3) < 0.3, "(9.24) ...about 3 s long: " .. tostring(f and f.dur))
     check(f and #f.body.frames == math.floor(f.dur * 20 + 0.5) + 1, "(9.24) ...with a frame every 1/20 s (resampled): " .. tostring(f and #f.body.frames))
     check(f and f.body.na == 156 and #f.body.names == 52 and #f.body.frames[1] == 159 and f.body.hip == true, "(9.24) ...52 joints x 3 angles and the hip position (159 numbers per frame)")
@@ -10903,7 +10903,7 @@ do
     check(rbk.rest_pose and rbk.rest_pose.joints.Hip[1] == 1500 and rbk.rest_pose.hip[2] == 900 and #rbk.rest_pose.missing == 52, "(9.29) ...with the hip's position, and the 52 joints the fake lacks listed as missing")
     check(rbk.rest_pose and rbk.rest_pose.head_height == 1.5, "(9.29) ...and the head height at size 1")
     local rf = envr.files["re7mp/rest_Pl0000_Chapter1.json"]
-    check(rf and rf.n == 2 and rf.build == "12.65", "(9.29) ...and written to re7mp/rest_Pl0000_Chapter1.json")
+    check(rf and rf.n == 2 and rf.build == "12.66", "(9.29) ...and written to re7mp/rest_Pl0000_Chapter1.json")
     check(envr.files["re7mp/settings.json"] and envr.files["re7mp/settings.json"].real_body == true and envr.files["re7mp/settings.json"].real_body_set == true,
         "(9.29) ticking the box is remembered (and marked as the player's own choice)")
     -- the debug model can be put back next to it
