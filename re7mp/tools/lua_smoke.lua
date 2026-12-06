@@ -4171,7 +4171,7 @@ do
     check(#ver_msgs(env) > nversions, "the version is re-sent about every 20 s")
     run_frames(env, 3)
     local dbg = env.files["re7mp/debug.json"]
-    check(dbg and dbg.release == "0.12" and dbg.build == "12.64" and dbg.exe == "0.12" and dbg.exe_protocol == 6
+    check(dbg and dbg.release == "0.12" and dbg.build == "12.65" and dbg.exe == "0.12" and dbg.exe_protocol == 6
         and dbg.other_player_version and dbg.other_player_version:find("v0.12", 1, true), "the debug file carries the versions")
 
     -- the other player is on another release
@@ -8987,182 +8987,20 @@ end
 -- =============================================================================================
 -- 9.27: the model collection (F11, the checklist, a file that adds up over the whole game)
 -- =============================================================================================
-do
-    local function joint(name, parent, at) return Obj.new("via.Joint", { get_Name = function() return name end, get_Parent = function() return parent end,
-        get_Position = function() return at end }) end
-    local root = joint("root", nil, vec(0, 0, 0))
-    local hips = joint("hips", root, vec(0, 1, 0))
-    local function char(name, mesh_path, joints, at)
-        local mesh = Obj.new("via.render.Mesh", {
-            getMesh = function() return Obj.new("via.render.MeshResource", { get_ResourcePath = function() return mesh_path end }) end,
-            get_MaterialNum = function() return 3 end })
-        local go = make_go(name, vec(at, 1.0, 0), { mesh })
-        go.xf.m.get_Joints = function() return { get_elements = function() return joints end } end
-        return go
-    end
-    local function fresh(files)
-        local env = new_environment()
-        build_world(env)
-        for k, v in pairs(files or {}) do env.files[k] = v end
-        env.scene_objects[#env.scene_objects + 1] = char("Pl2000", "Character/Mia/pl2000.mesh", { root, hips }, 2)
-        env.scene_objects[#env.scene_objects + 1] = char("Em3000", "Character/Enemy/em3000/em3000.mesh", { root, hips }, 6)
-        env.scene = make_scene(env.scene_objects)
-        load_script(env)
-        host_role_files(env, "host", "tcp")
-        for _ = 1, 40 do run_frames(env, 0.05) bump_remote(env) end
-        return env
-    end
-    local function f11(env)
-        env.keys[0x7A] = true
-        for _ = 1, 4 do run_frames(env, 0.05) bump_remote(env) end
-        env.keys[0x7A] = false
-        for _ = 1, 4 do run_frames(env, 0.05) bump_remote(env) end
-    end
-    local FILE = "re7mp/models.json"
-    local env = fresh()
+do -- (12.65) the model collection moved to the developer probe: the co-op panel has no COLLECT tab and F11 writes no models.json from this script
+    local env = new_environment()
+    build_world(env)
+    load_script(env)
+    host_role_files(env, "host", "tcp")
+    for _ = 1, 40 do run_frames(env, 0.05) bump_remote(env) end
     run_ui(env)
-    check(ui_has(env, "[ ] Mia  -  ") and ui_has(env, "[ ] Jack Baker  -  ") and ui_has(env, "[ ] Molded"), "(9.27) the panel lists what to collect, none of it collected yet")
-    check(ui_has(env, "press F11") and ui_has(env, "re7mp/models.json"), "(9.27) ...and says how, and which file to send")
-    check(env.files[FILE] == nil, "(9.27) nothing is written before something is collected")
-    f11(env)
-    local d = env.files[FILE]
-    check(d and d.count == 2 and #d.models == 2, "(9.27) F11 collects the characters in view and writes the file: " .. tostring(d and d.count))
-    local mia
-    for _, m in ipairs(d and d.models or {}) do if m.mesh == "Character/Mia/pl2000.mesh" then mia = m end end
-    check(mia and mia.names[1] == "Pl2000" and mia.joints == 2 and mia.materials == 3 and mia.seen == 1 and mia.joint_list and mia.joint_list[2] == "hips<root",
-        "(9.27) each model has its names, mesh, joint and material counts and the whole joint list")
-    run_ui(env)
-    check(ui_has(env, "[x] Mia  -  ") and ui_has(env, "[x] Jack Baker  -  ") and ui_has(env, "[ ] Lucas Baker"), "(9.27) the checklist ticks what was collected")
-    check(ui_has(env, "2 model(s) of at most"), "(9.27) ...and counts them")
-    env.texts = {}
+    check(not ui_has(env, "COLLECT MODEL DATA"), "(12.65) the co-op panel no longer has the model collection tab")
+    env.keys_down = env.keys_down or {}
+    env.keys_down[0x7A] = true
     run_frames(env, 0.1)
-    check(texts_have(env, "Model collection: F11: 2 model(s) in view, 2 new, 2 collected in all"), "(9.27) a line on screen shows that a press in a cutscene worked")
-    run_frames(env, 7)
-    env.texts = {}
+    env.keys_down[0x7A] = nil
     run_frames(env, 0.1)
-    check(not texts_have(env, "Model collection:"), "(9.27) ...and it goes away")
-    -- a second press adds up, with a note; the same mesh is not added twice
-    env.scene_objects[#env.scene_objects + 1] = char("Pl3000_Lucas", "Character/Lucas/lucas.mesh", { root, hips }, 4)
-    env.scene = make_scene(env.scene_objects)
-    env.input_override["Note: what is on screen (saved with the models; e.g. \"Mia, attic cutscene\")"] = "Lucas, dinner cutscene"
-    run_ui(env)
-    f11(env)
-    d = env.files[FILE]
-    check(d.count == 3, "(9.27) a second press adds the new model and keeps the old ones: " .. tostring(d.count))
-    local luc, mia2
-    for _, m in ipairs(d.models) do
-        if m.mesh == "Character/Lucas/lucas.mesh" then luc = m end
-        if m.mesh == "Character/Mia/pl2000.mesh" then mia2 = m end
-    end
-    check(luc and luc.notes[1] == "Lucas, dinner cutscene", "(9.27) the note is saved with the model: " .. tostring(luc and luc.notes[1]))
-    check(mia2 and mia2.seen == 2 and #mia2.notes == 1, "(9.27) a model seen again is counted, not duplicated")
-    run_ui(env)
-    check(ui_has(env, "[x] Lucas Baker  -  "), "(9.27) Lucas is ticked now")
-    -- it survives a restart
-    local env2 = fresh({ [FILE] = d })
-    run_ui(env2)
-    check(ui_has(env2, "[x] Mia  -  ") and ui_has(env2, "[x] Lucas Baker  -  ") and ui_has(env2, "3 model(s) of at most"), "(9.27) the collection is loaded again when the game restarts")
-    local dd = env2.files["re7mp/debug.json"]
-    for _ = 1, 5 do run_frames(env2, 0.05) end
-    env2.ui_press["Hide them for 60 s"] = true
-    run_ui(env2)
-    for _ = 1, 40 do run_frames(env2, 0.05) bump_remote(env2) end
-    dd = env2.files["re7mp/debug.json"].health.model_collection
-    check(dd and dd.collected == 3 and dd.loaded_from_file == 3 and dd.checklist[3].who == "Mia" and dd.checklist[3].models == 1, "(9.27) the debug file has the collection and the checklist")
-    -- the button, and the automatic mode
-    env2.ui_press["COLLECT the characters in view now  [F11]"] = true
-    run_ui(env2)
-    check(ui_has(env2, "button: ") and ui_has(env2, "0 new, 3 collected in all"), "(9.27) the button collects too, and says nothing was new")
-    env2.check_override["Collect by itself every 20 s while this is ticked (a scan stops the game for about 0.1 s: it waits for a menu, a cutscene or standing still)"] = true
-    run_ui(env2)
-    local before = env2.files[FILE]
-    env2.scene_objects[#env2.scene_objects + 1] = char("Em4000", "Character/Enemy/em4000/em4000.mesh", { root, hips }, 5)
-    env2.scene = make_scene(env2.scene_objects)
-    for _ = 1, 50 do run_frames(env2, 0.5) bump_remote(env2) end
-    check(env2.files[FILE].count == 4, "(9.27) the automatic mode found the new enemy by itself: " .. tostring(env2.files[FILE].count))
-    run_ui(env2)
-    check(ui_has(env2, "Em4000"), "(9.27) ...and the checklist names enemies that are not one of the listed characters")
-    local function auto_lines()
-        local n = 0
-        for _, l in ipairs(env2.log) do if l:find("model collection: auto:", 1, true) then n = n + 1 end end
-        return n
-    end
-    local lines0 = auto_lines()
-    for _ = 1, 50 do run_frames(env2, 0.5) bump_remote(env2) end
-    check(lines0 == 1 and auto_lines() == 1, "(9.27) the automatic mode says (and saves) something only when it found a new model, not every 20 s: " .. lines0 .. " -> " .. auto_lines())
-    env2.check_override["Collect by itself every 20 s while this is ticked (a scan stops the game for about 0.1 s: it waits for a menu, a cutscene or standing still)"] = false
-    run_ui(env2)
-    env2.scene_objects[#env2.scene_objects + 1] = char("Em5000", "Character/Enemy/em5000/em5000.mesh", { root, hips }, 5)
-    env2.scene = make_scene(env2.scene_objects)
-    for _ = 1, 50 do run_frames(env2, 0.5) bump_remote(env2) end
-    check(env2.files[FILE].count == 4, "(9.27) with the box unticked it collects nothing by itself")
-    -- clear
-    env2.ui_press["Clear everything collected (start the file again)"] = true
-    run_ui(env2)
-    check(env2.files[FILE].count == 0 and #env2.files[FILE].models == 0, "(9.27) 'Clear' starts the file again")
-    run_ui(env2)
-    check(ui_has(env2, "[ ] Mia  -  "), "(9.27) ...and the checklist is empty again")
-    -- at most 250 models are kept (9.28: it was 70): the rest are counted, said so, and the file stays at 250.
-    -- (one scan lists at most 90 models, so the 260 are collected in three presses with other models in view each time)
-    do
-        local envc = new_environment()
-        build_world(envc)
-        local groups = { {}, {}, {} }
-        for i = 1, 260 do
-            local g = i <= 90 and 1 or (i <= 180 and 2 or 3)
-            groups[g][#groups[g] + 1] = char(string.format("Em%04d", 1000 + i), string.format("Character/Enemy/em%d/em%d.mesh", 1000 + i, 1000 + i), { root, hips }, 1 + (i % 10))
-        end
-        local base = {}
-        for _, o in ipairs(envc.scene_objects) do base[#base + 1] = o end
-        local function show(g)
-            local list = {}
-            for _, o in ipairs(base) do list[#list + 1] = o end
-            for _, o in ipairs(groups[g]) do list[#list + 1] = o end
-            envc.scene_objects = list
-            envc.scene = make_scene(list)
-        end
-        show(1)
-        load_script(envc)
-        host_role_files(envc, "host", "tcp")
-        for _ = 1, 40 do run_frames(envc, 0.05) bump_remote(envc) end
-        f11(envc)
-        check(envc.files[FILE] and envc.files[FILE].count == 90, "(9.28) setup: one press keeps the 90 models in view: " .. tostring(envc.files[FILE] and envc.files[FILE].count))
-        show(2)
-        f11(envc)
-        show(3)
-        f11(envc)
-        local dc = envc.files[FILE]
-        check(dc and dc.count == 250 and #dc.models == 250, "(9.27) at most 250 models are kept (9.28: it was 70): " .. tostring(dc and dc.count))
-        local said = false
-        for _, l in ipairs(envc.log) do if l:find("250 collected in all (", 1, true) and l:find(" not kept: the list is full)", 1, true) then said = true end end
-        check(said, "(9.27) ...and the line says how many were not kept")
-        run_ui(envc)
-        check(ui_has(envc, "250 model(s) of at most 250"), "(9.27) ...and the panel shows it is full")
-    end
-    -- (9.28) an object with no mesh file (a collider, a marker) is not a model: it is not kept, and a file from before drops it
-    do
-        local envm = new_environment()
-        build_world(envm)
-        envm.scene_objects[#envm.scene_objects + 1] = char("World_Collidable_capsule", nil, { root, hips }, 3)
-        envm.scene_objects[#envm.scene_objects + 1] = char("Em2000", "Character/Enemy/em2000/em2000.mesh", { root, hips }, 5)
-        envm.scene = make_scene(envm.scene_objects)
-        load_script(envm)
-        host_role_files(envm, "host", "tcp")
-        for _ = 1, 40 do run_frames(envm, 0.05) bump_remote(envm) end
-        f11(envm)
-        local dm = envm.files[FILE]
-        local has_capsule = false
-        for _, m in ipairs(dm and dm.models or {}) do if m.names[1] == "World_Collidable_capsule" then has_capsule = true end end
-        check(dm and dm.count >= 1 and not has_capsule, "(9.28) an object with no mesh file is not collected: " .. tostring(dm and dm.count))
-        local envo = fresh({ [FILE] = { models = { { names = { "World_Collidable_capsule" }, seen = 264 },
-            { names = { "Em2000" }, mesh = "Character/Enemy/em2000/em2000.mesh", seen = 3 } } } })
-        run_ui(envo)
-        check(ui_has(envo, "1 model(s) of at most 250"), "(9.28) a collection file from before keeps only the entries that have a mesh file")
-    end
-    -- a damaged file is ignored
-    local env3 = fresh({ [FILE] = { models = { 5, "x", { names = 3 }, { names = { "Ok" }, mesh = "Character/Ok/ok.mesh", joint_list = "no" } } } })
-    run_ui(env3)
-    check(ui_has(env3, "1 model(s) of at most"), "(9.27) a damaged collection file only loses the damaged entries")
+    check(env.files["re7mp/models.json"] == nil, "(12.65) F11 writes no models.json from the co-op script (the developer probe does)")
 end
 
 -- =============================================================================================
@@ -9734,7 +9572,7 @@ do
     local c1 = flush_dbg()
     check(c1 and c1.recording == false and c1.saved == 1, "(9.24) after the longest time the recording stops by itself and is saved")
     local f = env.files["re7mp/clips/walk.json"]
-    check(f ~= nil and f.format == 1 and f.label == "walk" and f.rate == 20 and f.build == "12.64", "(9.24) the file is re7mp/clips/walk.json, labelled walk, 20 frames a second")
+    check(f ~= nil and f.format == 1 and f.label == "walk" and f.rate == 20 and f.build == "12.65", "(9.24) the file is re7mp/clips/walk.json, labelled walk, 20 frames a second")
     check(f and math.abs(f.dur - 3) < 0.3, "(9.24) ...about 3 s long: " .. tostring(f and f.dur))
     check(f and #f.body.frames == math.floor(f.dur * 20 + 0.5) + 1, "(9.24) ...with a frame every 1/20 s (resampled): " .. tostring(f and #f.body.frames))
     check(f and f.body.na == 156 and #f.body.names == 52 and #f.body.frames[1] == 159 and f.body.hip == true, "(9.24) ...52 joints x 3 angles and the hip position (159 numbers per frame)")
@@ -11065,7 +10903,7 @@ do
     check(rbk.rest_pose and rbk.rest_pose.joints.Hip[1] == 1500 and rbk.rest_pose.hip[2] == 900 and #rbk.rest_pose.missing == 52, "(9.29) ...with the hip's position, and the 52 joints the fake lacks listed as missing")
     check(rbk.rest_pose and rbk.rest_pose.head_height == 1.5, "(9.29) ...and the head height at size 1")
     local rf = envr.files["re7mp/rest_Pl0000_Chapter1.json"]
-    check(rf and rf.n == 2 and rf.build == "12.64", "(9.29) ...and written to re7mp/rest_Pl0000_Chapter1.json")
+    check(rf and rf.n == 2 and rf.build == "12.65", "(9.29) ...and written to re7mp/rest_Pl0000_Chapter1.json")
     check(envr.files["re7mp/settings.json"] and envr.files["re7mp/settings.json"].real_body == true and envr.files["re7mp/settings.json"].real_body_set == true,
         "(9.29) ticking the box is remembered (and marked as the player's own choice)")
     -- the debug model can be put back next to it

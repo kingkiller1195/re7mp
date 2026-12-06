@@ -2,6 +2,13 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 19
+
+- **Shared item box.** When you close the item box, what you put in or took out is sent to your partner. Their box gets the same change the next time their box is closed and nothing else is going on. This is a first version; the log says whether each change landed.
+- **A simpler co-op panel.** Story flags, item uses, buttons, scripted one-offs (fridge, van door, pots...), phone calls, the stand-in body, drawers and boxes, weapon sounds, muzzle flash, pushed props, the shadow puzzle and tapes are now always on. Their ticks are gone and only their status lines remain.
+- **Research tools moved out of the co-op script.** The garage car probe, the model collection (F11) and the enemy animation recorder now live in the developer probe, so players don't carry them.
+- **Developer probe:** it reads the item box contents (what changed each visit), collects models into the same file as before, lists the garage car's types, and now also watches the Nightmare Molded. In the launcher, the "Developer probe..." button updates an installed probe, and the launcher keeps it up to date on every start once it's installed.
+
 ## v0.12 alpha 18
 
 - **Your partner's body stays put while they use something.** Opening the fridge, a door, a drawer: their camera swings about during these, and their body used to swing with it. Now the body stays where they stood, the animation plays on it, and it eases back under their camera when they're done.

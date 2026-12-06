@@ -553,6 +553,12 @@ UpdateApply apply_update_package(const fs::path& current_exe, const UpdatePackag
 
 fs::path probe_path(const fs::path& game_dir) { return game_dir / "reframework" / "autorun" / "re7mp_probe.lua"; }
 
+bool probe_up_to_date(const fs::path& game_dir, const std::string& probe) {
+    std::vector<uint8_t> cur;
+    if (probe.empty() || !read_bytes(probe_path(game_dir), cur)) return false;
+    return cur.size() == probe.size() && std::equal(cur.begin(), cur.end(), probe.begin(), [](uint8_t a, char b) { return a == static_cast<uint8_t>(b); });
+}
+
 bool probe_installed(const fs::path& game_dir) {
     std::error_code ec;
     return fs::is_regular_file(probe_path(game_dir), ec);

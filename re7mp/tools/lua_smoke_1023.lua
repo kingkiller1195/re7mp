@@ -75,7 +75,7 @@ do
     live(env, 3)
     health(env)
     local d = env.files["re7mp/debug.json"]
-    check(d and d.release == "0.12" and d.build == "12.64" and d.script == "re7mp v12.44", "(10.23) the debug file says release 0.12 (unchanged), build 10.23: " .. tostring(d and d.release) .. " / " .. tostring(d and d.build))
+    check(d and d.release == "0.12" and d.build == "12.65" and d.script == "re7mp v12.44", "(10.23) the debug file says release 0.12 (unchanged), build 10.23: " .. tostring(d and d.release) .. " / " .. tostring(d and d.build))
     run_ui(env)
     check(ui_has(env, "Release v0.12   (script build 12.43"), "(10.23) the panel shows release v0.12 and build 10.23")
 end

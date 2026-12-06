@@ -1407,7 +1407,22 @@ LRESULT control_colors(UINT msg, HDC dc, HWND ctl) {
 }
 
 // ---- (12.54) the developer probe: a read-only research script (tools/probes/re7mp_probe.lua, carried as resource 104) kept apart from re7mp.lua.
-// Not installed: explain and install after a yes. Installed: offer to remove it. Lines go to the log.
+// (12.65, 6 Dec, the owner: "the developer probe button should auto update if you press it and there is one in there already since it needs to update with the versions, normal
+// people don't need it, just add a check in the ini that remembers") Not installed: explain and install after a yes, and remember it (dev_probe=1 in the ini). Installed but older:
+// updated at once, no question. Installed and up to date: offer to remove it (dev_probe=0). With dev_probe=1 the probe is also brought up to date each time this window opens.
+bool probe_wanted() { return GetPrivateProfileIntW(L"re7mp", L"dev_probe", 0, ini_path().c_str()) == 1; }
+void set_probe_wanted(bool on) { WritePrivateProfileStringW(L"re7mp", L"dev_probe", on ? L"1" : L"0", ini_path().c_str()); }
+
+void probe_auto_update(const fs::path& game) {
+    if (!probe_wanted() && !probe_installed(game)) return;  // (a probe installed before 12.65 counts as wanted)
+    if (!probe_wanted()) set_probe_wanted(true);
+    const std::string mine = load_resource(kProbeResourceId);
+    if (mine.empty() || probe_up_to_date(game, mine)) return;
+    std::vector<std::string> lines;
+    if (install_probe(game, mine, lines)) log_line("The developer probe was brought up to date with this program's copy.");
+    else for (const auto& l : lines) log_line(l);
+}
+
 void on_probe_button() {
     fs::path game;
     if (!game_dir_ok(game)) {
@@ -1415,16 +1430,21 @@ void on_probe_button() {
         return;
     }
     std::vector<std::string> lines;
-    if (probe_installed(game)) {
-        const int r = MessageBoxW(g.hwnd, L"The developer probe is installed in this game folder.\n\nRemove it? (Its probe.json stays in the data folder.)",
+    const std::string mine = load_resource(kProbeResourceId);
+    if (probe_installed(game) && !probe_up_to_date(game, mine)) {
+        if (install_probe(game, mine, lines)) { set_probe_wanted(true); lines.push_back("The developer probe was updated to this program's copy."); }
+    } else if (probe_installed(game)) {
+        const int r = MessageBoxW(g.hwnd, L"The developer probe is installed and up to date.\n\nRemove it? (Its probe.json stays in the data folder.)",
                                   L"Developer probe", MB_YESNO | MB_ICONQUESTION);
-        if (r == IDYES) remove_probe(game, lines);
+        if (r == IDYES && remove_probe(game, lines)) set_probe_wanted(false);
     } else {
         const int r = MessageBoxW(g.hwnd,
-            L"DEVELOPER TOOL. The probe is a separate, read-only script that watches what the game does (enemies sleeping and waking, the bathtub piece, the calls when a game or DLC starts) and writes it to reframework\\data\\re7mp\\probe.json for the developer.\n\n"
-            L"It changes nothing in the game and is not needed to play. In the game it is in the REFramework menu (\"re7mp probe (read-only)\"); press Mark there when something happens.\n\nInstall it now?",
+            L"DEVELOPER TOOL. The probe is a separate, read-only script that watches what the game does (enemies, animations, the item box, story flags, events, models) and writes "
+            L"reframework\\data\\re7mp\\probe.json for the developer.\n\n"
+            L"It changes nothing in the game and is not needed to play. In the game it is in the REFramework menu (\"re7mp probe (read-only)\"). Once installed it is kept up to date "
+            L"by this program.\n\nInstall it now?",
             L"Developer probe", MB_YESNO | MB_ICONINFORMATION);
-        if (r == IDYES) install_probe(game, load_resource(kProbeResourceId), lines);
+        if (r == IDYES && install_probe(game, mine, lines)) set_probe_wanted(true);
     }
     for (const auto& l : lines) log_line(l);
 }
@@ -3038,6 +3058,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             fs::path game;
             if (game_dir_ok(game)) {
                 log_line("RE7 folder: " + game.u8string());
+                probe_auto_update(game);  // (12.65) the developer probe kept up to date when the ini says it is used
             } else {
                 log_line("Click Detect (or Browse) to point this at your RE7 folder.");
             }

@@ -1,4 +1,4 @@
--- re7mp_probe.lua (12.52, 4 Dec; 12.56: the car, story flags, gimmick machines, hitches; 12.57: VR and IK; 12.62: Jack's eyes, the item box, objects near me, the probes moved out of re7mp.lua; 12.63: interaction trace, enemy targets, events, crash tail, 12000-line journal; 12.64: enemy motion banks, Mia leads the way, the eye probe on the boathouse Jack only): a READ-ONLY probe for Resident Evil 7, separate from the co-op mod.
+-- re7mp_probe.lua (12.52, 4 Dec; 12.56: the car, story flags, gimmick machines, hitches; 12.57: VR and IK; 12.62: Jack's eyes, the item box, objects near me, the probes moved out of re7mp.lua; 12.63: interaction trace, enemy targets, events, crash tail, 12000-line journal; 12.64: enemy motion banks, Mia leads the way, the eye probe on the boathouse Jack only; 12.65: item box contents, model collection and the car types moved in, the Nightmare Molded): a READ-ONLY probe for Resident Evil 7, separate from the co-op mod.
 -- Put it in reframework\autorun next to (or without) re7mp.lua. It writes reframework\data\re7mp\probe.json.
 -- It never changes the game: it only calls getters (get_*, is*, getLayer, getComponent) and reads type information.
 -- Best run SOLO (no co-op), so the journal shows what the game itself does.
@@ -47,6 +47,9 @@
 --  18. (12.64) MIA LEADS THE WAY (always, during Mia_WalkStart .. Mia_WalkEnd): how far I am from Mia when she sets off and stops (Mia_WalkCancelable), her state machines' states,
 --      and her own app.* types listed, to find what makes her walk on.
 --  (12.64) Jack's eyes reads Em8100 only (the boathouse Jack): Em8000 is the Jack of the main house (the owner: "going off in the main hallway after the ox statue door").
+--  19. (12.65) ITEM BOX CONTENTS (always): what the box holds when it opens and closes (app.ItemBoxData in the player's Inventory), and what changed.
+--  20. (12.65) MODEL COLLECTION (moved from re7mp.lua; F11, the button, or every 20 s): every character model in the scene into re7mp/models.json (the co-op script reads it).
+--  (12.65) the garage car's four types are listed in full (moved from re7mp.lua's car probe). Enemies named Em4000_<hex> (the Nightmare Molded) are watched too.
 --  13. (12.63) INTERACTION TRACE (button, 60 s): for the interaction lock of 12.62 (which of the game's checks does it ask before it shows a prompt?). Watch-only hooks on every
 --      true/false method with at most one parameter of app.InteractObjectBase and the interaction types, and on successInteract: how often each is asked and what it answered, and
 --      at each interaction the checks asked in the half second before it. Stand by a door / item / drawer, press it, use the thing. The hooks only look (they return what the game said).
@@ -167,7 +170,7 @@ local function scan_enemies()
         seen = seen + 1
         local go = get(xf, "get_GameObject")
         local name = go and get(go, "get_Name")
-        if type(name) == "string" and name:match("^[Ee][Mm]%d%d%d%d$") then -- (12.53) exactly Em + 4 digits: not the zones and points (Em3000WanderZone, Em8000ActionStartPoint)
+        if type(name) == "string" and (name:match("^[Ee][Mm]%d%d%d%d$") or name:match("^[Ee][Mm]%d%d%d%d_%x+$")) then -- (12.65) also Em4000_b11b4b71c490: the Nightmare Molded (the 6 Dec probe saw none of them) -- (12.53) exactly Em + 4 digits: not the zones and points (Em3000WanderZone, Em8000ActionStartPoint)
             local oka, addr = pcall(go.get_address, go)
             local key = name .. "@" .. tostring(oka and addr or seen)
             found[key] = { name = name, go = go }
@@ -1260,7 +1263,7 @@ local function tail_tick(now)
     for _, e in pairs(P.enemies) do en[#en + 1] = string.format("%s updating=%s drawn=%s clip=%s", tostring(e.name), tostring(e.update), tostring(e.draw), tostring(e.clip)) end
     local running = {}
     for nm in pairs(EV.running) do running[#running + 1] = nm end
-    local ok = pcall(json.dump_file, "re7mp/probe_tail.json", { about = "re7mp_probe 12.64: the last journal lines, rewritten every second when something new happened (after a crash this is what was going on)",
+    local ok = pcall(json.dump_file, "re7mp/probe_tail.json", { about = "re7mp_probe 12.65: the last journal lines, rewritten every second when something new happened (after a crash this is what was going on)",
         at = t(), lines = lines, enemies = en, events_running = running })
     if ok then TAIL.writes = TAIL.writes + 1 end
 end
@@ -1470,6 +1473,210 @@ local function mia_tick(now)
     end
 end
 
+-- 19. ITEM BOX CONTENTS (12.65) ----------------------------------------------------------------------------------------
+-- The owner (6 Dec): "I think the item box should be shared, lets do your safe Idea and the probe at the same time". The box is not a world object: its contents are app.ItemBoxData
+-- inside the player's app.Inventory (<ItemBoxData>k__BackingField, get_ItemBoxData), a list of app.ItemBoxData.ItemParam (get_Items). Every 0.25 s MenuManager.isOpenItemBoxMenu
+-- is read; when the box opens and when it closes, every entry's plain fields are read (whatever ItemParam holds: the item id, the count, ...), and the difference between the two
+-- reads is a journal line ("item box: + HandgunBullet x10 | - Remedy x1"). ItemParam and ItemBoxData are listed once (fields and methods). For the co-op's shared box (12.65).
+local BX = { EVERY = 0.25, at = -100, open = nil, before = nil, last = nil, opens = 0, changes = {}, CHANGES_MAX = 80, info = nil, errors = 0, last_error = nil }
+local BX_PLAIN = { ["System.Boolean"] = true, ["System.Int32"] = true, ["System.UInt32"] = true, ["System.Single"] = true, ["System.String"] = true, ["System.Int16"] = true, ["System.UInt16"] = true, ["System.Byte"] = true }
+local function plain_fields(o)
+    local out = {}
+    local okt, td = pcall(function() return o:get_type_definition() end)
+    while okt and td do
+        for _, f in ipairs(td:get_fields() or {}) do
+            local okn, n = pcall(function() return f:get_name() end)
+            local okf, ft = pcall(function() return f:get_type():get_full_name() end)
+            local oks, st = pcall(function() return f:is_static() end)
+            if okn and okf and not (oks and st) then
+                if BX_PLAIN[ft] then
+                    local okv, v = pcall(function() return o:get_field(n) end)
+                    if okv and v ~= nil then out[n] = v end
+                else
+                    local okp, isenum = pcall(function() return f:get_type():is_value_type() and f:get_type():get_parent_type():get_full_name() == "System.Enum" end)
+                    if okp and isenum then
+                        local okv, v = pcall(function() return o:get_field(n) end)
+                        if okv and type(v) == "number" then out[n] = v end
+                    end
+                end
+            end
+        end
+        local okp, parent = pcall(function() return td:get_parent_type() end)
+        if not okp or parent == nil then break end
+        local okn, pn = pcall(function() return parent:get_full_name() end)
+        if not okn or pn == "System.Object" or pn == "System.ValueType" then break end
+        td = parent
+    end
+    return out
+end
+local function box_data()
+    local go = player_go()
+    for _, c in ipairs(items(go and get(go, "get_Components"))) do
+        if type_name(c) == "app.Inventory" then
+            local bd = get(c, "get_ItemBoxData")
+            if bd == nil then local ok, v = pcall(function() return c:get_field("<ItemBoxData>k__BackingField") end) bd = ok and v or nil end
+            return bd
+        end
+    end
+    return nil
+end
+local function box_read()
+    local bd = box_data()
+    if not bd then return nil end
+    local list = get(bd, "get_Items")
+    if list == nil then local ok, v = pcall(function() return bd:get_field("_Items") end) list = ok and v or nil end
+    local out = {}
+    for _, it in ipairs(items(list)) do out[#out + 1] = plain_fields(it) end
+    if not BX.info then
+        BX.info = { ItemBoxData = type_info("app.ItemBoxData"), ItemParam = type_info("app.ItemBoxData.ItemParam"), max = tonumber(get(bd, "get_ItemMaxNum")) or plain_fields(bd).ItemMaxNum }
+    end
+    return out
+end
+local function box_key(e)
+    local id
+    for k, v in pairs(e) do
+        if type(v) == "string" and v ~= "" and (k:lower():find("id") or k:lower():find("name")) then id = v break end
+    end
+    return id or "?"
+end
+local function box_count(e)
+    for k, v in pairs(e) do
+        local kl = k:lower()
+        if type(v) == "number" and (kl:find("num") or kl:find("count") or kl:find("stack")) and not kl:find("max") then return v end
+    end
+    return 1
+end
+local function box_totals(list)
+    local t = {}
+    for _, e in ipairs(list or {}) do local k = box_key(e) t[k] = (t[k] or 0) + box_count(e) end
+    return t
+end
+local function itembox_contents_tick(now)
+    if now - BX.at < BX.EVERY then return end
+    BX.at = now
+    local mm = sdk.get_managed_singleton("app.MenuManager")
+    local open = mm and get(mm, "isOpenItemBoxMenu")
+    if type(open) ~= "boolean" then return end
+    if open == BX.open then return end
+    local ok, list = pcall(box_read)
+    if not ok then BX.errors, BX.last_error = BX.errors + 1, tostring(list):sub(1, 120) list = nil end
+    if open then
+        BX.opens = BX.opens + 1
+        BX.before = list
+        note(string.format("item box OPENED: %s entries", list and tostring(#list) or "unreadable"))
+    elseif BX.open == true then
+        local a, b = box_totals(BX.before), box_totals(list)
+        local parts = {}
+        for k, n in pairs(b) do if n ~= (a[k] or 0) then parts[#parts + 1] = string.format("%s %s%d", k, n > (a[k] or 0) and "+" or "", n - (a[k] or 0)) end end
+        for k, n in pairs(a) do if b[k] == nil then parts[#parts + 1] = string.format("%s -%d", k, n) end end
+        table.sort(parts)
+        local line = #parts > 0 and table.concat(parts, ", ") or "nothing changed"
+        note("item box closed: " .. line)
+        if #BX.changes < BX.CHANGES_MAX then BX.changes[#BX.changes + 1] = { at = t(), change = line } end
+    end
+    BX.open = open
+    if list then BX.last = list end
+end
+
+-- 20. MODEL COLLECTION (12.65, moved here from re7mp.lua) ---------------------------------------------------------------
+-- Every character model (a mesh under Character/) in the scene: its mesh and material files, joints, materials, the object names using it, how often and how near it was seen.
+-- Written to re7mp/models.json in the co-op script's own format (merged with what is there), which the co-op script READS at its start: the model loader takes the material file
+-- and the learned hand files (Joe, Chris) from it. F11 or the button collects now; it also collects by itself every AUTO_S seconds.
+local MC = { AUTO_S = 20, at = -100, key_was = false, models = {}, n = 0, MAX = 250, loaded = false, scans = 0, added = 0, last = "nothing collected yet", FILE = "re7mp/models.json" }
+local function mc_load()
+    MC.loaded = true
+    local ok, d = pcall(json.load_file, MC.FILE)
+    if ok and type(d) == "table" and type(d.models) == "table" then
+        for _, m in ipairs(d.models) do
+            if type(m) == "table" and type(m.mesh) == "string" and MC.models[m.mesh] == nil and MC.n < MC.MAX then MC.models[m.mesh] = m MC.n = MC.n + 1 end
+        end
+    end
+end
+local function mc_path(v)
+    if v == nil then return nil end
+    if type(v) == "string" then return v end
+    for _, m in ipairs({ "get_ResourcePath", "getResourcePath" }) do
+        local r = get(v, m)
+        if type(r) == "string" and r ~= "" then return r end
+    end
+    return nil
+end
+local function mc_collect(why)
+    if not MC.loaded then mc_load() end
+    MC.scans = MC.scans + 1
+    local s = scene()
+    local xf, seen, added = s and get(s, "get_FirstTransform"), 0, 0
+    local me = player_pos()
+    local stamp = os.time()
+    while xf and seen < 8000 do
+        seen = seen + 1
+        local go = get(xf, "get_GameObject")
+        local mesh_c
+        for _, c in ipairs(items(go and get(go, "get_Components"))) do if type_name(c) == "via.render.Mesh" then mesh_c = c break end end
+        local mesh = mesh_c and mc_path(get(mesh_c, "getMesh") or get(mesh_c, "get_Mesh"))
+        if mesh and mesh:find("Character/", 1, true) then
+            local name = text(get(go, "get_Name")) or "?"
+            local p = pos_of(go)
+            local d = (p and me) and r1(math.sqrt((p.x - me.x) ^ 2 + (p.y - me.y) ^ 2 + (p.z - me.z) ^ 2)) or nil
+            local e = MC.models[mesh]
+            if e == nil and MC.n < MC.MAX then
+                e = { mesh = mesh, mdf = mc_path(get(mesh_c, "get_Material") or get(mesh_c, "getMaterial")), materials = tonumber(get(mesh_c, "get_MaterialNum")),
+                    joints = #items(get(xf, "get_Joints")), names = {}, seen = 0, first_s = stamp, nearest = d, path = name }
+                MC.models[mesh], MC.n, added = e, MC.n + 1, added + 1
+            end
+            if e then
+                e.seen, e.last_s = (e.seen or 0) + 1, stamp
+                if d and (e.nearest == nil or d < e.nearest) then e.nearest = d end
+                e.names = type(e.names) == "table" and e.names or {}
+                local has = false
+                for _, nm in ipairs(e.names) do if nm == name then has = true end end
+                if not has and #e.names < 6 then e.names[#e.names + 1] = name end
+            end
+        end
+        xf = get(xf, "get_Next")
+    end
+    MC.added = MC.added + added
+    local list = {}
+    for _, m in pairs(MC.models) do list[#list + 1] = m end
+    table.sort(list, function(a, b) return tostring(a.mesh) < tostring(b.mesh) end)
+    pcall(json.dump_file, MC.FILE, { build = "probe 12.65", count = #list, models = list, about = "re7mp: every model the Model collection has seen (the developer probe collects it; the co-op script reads it); send this file" })
+    MC.last = string.format("%s: %d new, %d models known (%d objects looked at)", why, added, MC.n, seen)
+    if added > 0 then note("models: " .. MC.last) end
+end
+local function models_tick(now)
+    local okk, down = pcall(function() return reframework:is_key_down(0x7A) end) -- F11
+    down = okk and down == true
+    if down and not MC.key_was then pcall(mc_collect, "F11") end
+    MC.key_was = down
+    if now - MC.at >= MC.AUTO_S then
+        MC.at = now
+        pcall(mc_collect, "auto")
+    end
+end
+local CAR_TYPES = { "app.CarInGarage", "app.CarDamageControllerInGarage", "app.CarStrikeControllerInGarage", "app.CarInGarage.Action" }
+local function type_full(tn, maxf, maxm)
+    local td = sdk.find_type_definition(tn)
+    if td == nil then return nil end
+    local out = { fields = {}, methods = {} }
+    pcall(function()
+        for _, f in ipairs(td:get_fields() or {}) do
+            if #out.fields >= maxf then break end
+            local okn, n = pcall(function() return f:get_name() end)
+            local okt, ft = pcall(function() return f:get_type():get_full_name() end)
+            if okn then out.fields[#out.fields + 1] = n .. ": " .. (okt and ft or "?") end
+        end
+        for _, m in ipairs(td:get_methods() or {}) do
+            if #out.methods >= maxm then break end
+            local okn, n = pcall(function() return m:get_name() end)
+            local okp, np = pcall(function() return m:get_num_params() end)
+            local okr, rt = pcall(function() return m:get_return_type():get_full_name() end)
+            if okn then out.methods[#out.methods + 1] = n .. "(" .. (okp and np or "?") .. ") -> " .. (okr and rt or "?") end
+        end
+    end)
+    return out
+end
+local CAR_DUMP = nil
+
 -- saving ---------------------------------------------------------------------------------------------------------
 save = function()
     local enemies = {}
@@ -1496,7 +1703,7 @@ save = function()
     for _, g in ipairs(GW.list) do gimmicks[#gimmicks + 1] = { object = g.name, machine = g.tn, first_state = g.first, state_now = g.state, changes = g.changes } end
     table.sort(gimmicks, function(a, b) return a.changes > b.changes end)
     local ok, err = pcall(json.dump_file, OUT, {
-        about = "re7mp_probe.lua 12.64 (read-only): enemies, watched objects, the garage car, every story flag that changed, gimmick state machines near you, frame hitches, VR and IK (button), Jack's eyes, the item box and the menus (button), objects near me (button), interaction trace (button), enemy targets, cutscenes and events, a crash tail file, enemy motion banks (deep), Mia leading the way, game-start calls, a journal of every change. Send this file.",
+        about = "re7mp_probe.lua 12.65 (read-only): enemies, watched objects, the garage car, every story flag that changed, gimmick state machines near you, frame hitches, VR and IK (button), Jack's eyes, the item box and the menus (button), objects near me (button), interaction trace (button), enemy targets, cutscenes and events, a crash tail file, enemy motion banks (deep), Mia leading the way, game-start calls, a journal of every change. Send this file.",
         seconds = t(), marks = P.marks, mark_times = P.mark_list, errors = P.errors, last_error = P.last_error,
         journal = P.journal, enemies_now = enemies, objects_now = objects, methods = P.methods,
         game_start_calls = P.starts, game_start_hooks = P.watched or 0,
@@ -1512,6 +1719,15 @@ save = function()
         enemy_targets = { now = TG.now, changes = TG.changes },
         events = { running = EV.running, finished = EV.done, started_total = EV.n, isPlayingEvent = EV.playing },
         journal_trimmed = P.trimmed or 0, tail_writes = TAIL.writes,
+        item_box_contents = { opens = BX.opens, open_now = BX.open, last_read = BX.last, changes = BX.changes, types = BX.info, errors = BX.errors, last_error = BX.last_error },
+        model_collection = { scans = MC.scans, known = MC.n, added = MC.added, last = MC.last, file = MC.FILE },
+        car_types = (function()
+            if CAR_DUMP == nil and sdk.find_type_definition("app.CarInGarage") then
+                CAR_DUMP = {}
+                for _, tn in ipairs(CAR_TYPES) do CAR_DUMP[tn] = type_full(tn, tn == "app.CarInGarage" and 520 or 120, tn == "app.CarInGarage" and 400 or 120) end
+            end
+            return CAR_DUMP
+        end)(),
         motion_banks = { passes = MB.passes, errors = MB.errors, last_error = MB.last_error, object_calls_allowed = MB.obj_ok, catalog = MB.catalog, motion_manager = MB.mm },
         mia_walk = { walking_now = MW.active, legs = MW.legs, set_off_and_stops = MW.events, components = MW.comps, her_types = MW.types, states_seen = MW.seen_states, samples = MW.samples },
         objects_near_me = (function()
@@ -1541,6 +1757,8 @@ re.on_frame(function()
         tail_tick(now)
         motion_banks_tick(now)
         mia_tick(now)
+        itembox_contents_tick(now)
+        models_tick(now)
         if now - P.scan_at >= SCAN_EVERY then P.scan_at = now scan_enemies() end
         if now - P.read_at >= READ_EVERY then
             P.read_at = now
@@ -1572,6 +1790,8 @@ re.on_draw_ui(function()
     if imgui.button("VR and IK: the game's IK types, my hand IK, my joints twice (wave your controllers)") then pcall(vr_probe_start) save() end
     if imgui.button("Item box: look (the boxes, the game's item-box types) and watch the menus") then pcall(itembox_look) save() end
     if imgui.button("Objects near me: list everything within 10 m and watch it for 3 minutes (crates, props, crows, scripted objects)") then pcall(near_look) save() end
+    if imgui.button("Collect the character models in view now [F11] (re7mp/models.json)") then pcall(mc_collect, "button") end
+    imgui.text("    models: " .. tostring(MC.last))
     if imgui.button("Interaction trace: for 60 s, which of the game's checks run before a prompt and a use (stand by a door or item, then use it)") then pcall(it_start) save() end
     imgui.text(string.format("jack eyes: %s   item box: %s   objects near me: %d%s", EYE.passes > 0 and (EYE.passes .. " readings") or "no boathouse Jack here",
         IB.on and "watching the menus" or "not looked", #NEAR.list, NEAR.until_at and " (watching)" or ""))

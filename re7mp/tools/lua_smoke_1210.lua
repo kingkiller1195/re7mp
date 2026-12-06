@@ -272,4 +272,12 @@ do
     check(h and h.story and h.story.scene_rules and h.story.scene_rules.moved_by_rule == 1 and h.story.scene_rules.played_without_move == 1, "(12.64 rules) the debug file counts both rules")
     check(h and h.mia_walk and h.mia_walk.counts.not_walking_here == 1, "(12.64 mia) the debug file counts the early 'go'")
     check(not log_has(env, "script error"), "(12.64) no script error")
+    -- (12.65) the shared item box: the other player's box change is kept until my box is shut and it is a quiet moment
+    H.push_msgs(env, { { 37, "b|HandgunBullet:+10;Remedy:-1" } })
+    live(env, 0.5)
+    check(log_has(env, "item box: Bob's box changed: HandgunBullet:+10, Remedy:-1 (applied here when your box is shut)"), "(12.65 box) the other player's box change is heard")
+    h = tp_report(env) and env.files["re7mp/debug.json"].health
+    check(h and h.item_box and h.item_box.counts.heard == 1, "(12.65 box) the debug file counts it")
+    run_ui(env)
+    check(not H.ui_has(env, "TAPES: when a tape goes in the video deck"), "(12.65) the tape tick is gone from the panel")
 end

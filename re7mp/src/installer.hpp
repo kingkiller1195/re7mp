@@ -29,6 +29,8 @@ std::filesystem::path probe_path(const std::filesystem::path& game_dir);
 bool probe_installed(const std::filesystem::path& game_dir);
 bool install_probe(const std::filesystem::path& game_dir, const std::string& probe, std::vector<std::string>& lines);
 bool remove_probe(const std::filesystem::path& game_dir, std::vector<std::string>& lines);
+// (12.65) true when the installed probe is byte for byte this program's copy
+bool probe_up_to_date(const std::filesystem::path& game_dir, const std::string& probe);
 
 // ---- REFramework ----------------------------------------------------------------------------------
 

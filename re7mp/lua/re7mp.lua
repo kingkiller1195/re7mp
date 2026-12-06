@@ -104,9 +104,9 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.12",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "12.64",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
-    ALPHA = "18",               -- (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
-    -- BUILD history, newest first: (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
+    BUILD = "12.65",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    ALPHA = "19",               -- (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
+    -- BUILD history, newest first: (12.65, 6 Dec: the shared item box (the difference of a box visit is applied in the other game with the game's own calls); fifteen sync features and the tapes always on, their ticks gone; the car probe, the model collection and the Enemy animations button moved to the developer probe) (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
     -- default here becomes true; nothing else has to change. Neither is saved: a game that crashed with one on starts with it off.
     STORY_SYNC_DEFAULT = false,  -- story / cutscene sync: tell the other player when I start a cutscene
@@ -2750,7 +2750,6 @@ local function draw_hud(now)
         end
     end
     pcall(pings.finder.draw, now)
-    pcall(CFG.mprobe.draw, now)
 end
 
 ----------------------------------------------------------------------------------------------
@@ -4771,106 +4770,7 @@ function CFG.mprobe.merge(res)
     return added
 end
 
--- Scan, add, save. why: "F11", "button" or "auto".
-function CFG.mprobe.collect(why)
-    local MP = CFG.mprobe
-    local st = MP.stats
-    st.presses = st.presses + 1
-    MP.quiet = why == "auto"
-    local t0 = os.clock()
-    local ok, err = pcall(MP.scan)
-    MP.quiet = false
-    local ms = (os.clock() - t0) * 1000 -- (10.27) what one scan costs, for the panel and the debug file (the 10.26 file's scans took 105 to 180 ms each)
-    st.last_ms, st.total_ms, st.max_ms = ms, (st.total_ms or 0) + ms, math.max(st.max_ms or 0, ms)
-    st.timed = (st.timed or 0) + 1
-    if not ok or not MP.result then
-        st.last = "the scan failed: " .. tostring(err):sub(1, 100)
-        st.shown_at = os.clock()
-        say("model collection: " .. st.last)
-        return
-    end
-    local added = MP.merge(MP.result)
-    st.scans = st.scans + 1
-    st.added = st.added + added
-    st.last = string.format("%s: %d model(s) in view, %d new, %d collected in all%s", why, #MP.result.found, added, MP.collected_n,
-        st.dropped > 0 and (" (" .. st.dropped .. " not kept: the list is full)") or "")
-    if added > 0 or why ~= "auto" then
-        MP.save()
-        st.shown_at = os.clock()
-        say("model collection: " .. st.last)
-    end
-end
-
-function CFG.mprobe.clear()
-    local MP = CFG.mprobe
-    MP.collected, MP.collected_n = {}, 0
-    MP.stats.last = "Cleared."
-    MP.save()
-    say("model collection: cleared")
-end
-
--- (10.27) The automatic mode only scans at a calm moment. A scan is a stop of about a tenth of a second (a hundred milliseconds in the 10.26 file, plus the game's own clean-up in the
--- frame after): hardly seen when you stand in a menu or watch a cutscene, a hitch every 20 s while you run or fight. A moment is calm when a menu is open, when my Ethan is in a scripted
--- move (the game is playing one of its own scenes with him), or when I have stood still for 1.5 s (less than 25 cm in half a second, over and over). If none of those comes for
--- AUTO_FORCE_S (two minutes) it scans anyway, so a long run still collects. It never scans while the game is saving or loading. F11 and the button always scan at once.
-CFG.mprobe.AUTO_FORCE_S, CFG.mprobe.STILL_S = 120, 1.5
-CFG.mprobe.track = { at = -100, x = nil, y = nil, z = nil, still_since = nil }
-function CFG.mprobe.watch_still(now)
-    local T = CFG.mprobe.track
-    if now - T.at < 0.5 then return end
-    T.at = now
-    local p = state.local_pos
-    if p == nil then T.still_since = nil T.x = nil return end
-    if T.x ~= nil and (p.x - T.x) ^ 2 + (p.y - T.y) ^ 2 + (p.z - T.z) ^ 2 < 0.0625 then -- under 25 cm since the sample half a second ago
-        T.still_since = T.still_since or now
-    else
-        T.still_since = nil
-    end
-    T.x, T.y, T.z = p.x, p.y, p.z
-end
--- true, why: a calm moment; false, why: not now.
-function CFG.mprobe.calm(now)
-    local MP = CFG.mprobe
-    if (CFG.menu and CFG.menu.open == true) or (state.ui_at ~= nil and now - state.ui_at < 1.5) then return true, "a menu is open" end
-    local J = CFG.jack and CFG.jack.s
-    if J and J.path and J.t and now - J.t < 1.0 then return true, "in a scripted move" end
-    local T = MP.track
-    if T.still_since and now - T.still_since >= MP.STILL_S then return true, "standing still" end
-    return false, "moving"
-end
-
--- F11 (no menu needed in a cutscene) and the automatic mode.
-function CFG.mprobe.update(now)
-    local MP = CFG.mprobe
-    local okk, down = pcall(function() return reframework:is_key_down(MP.hotkey) end)
-    down = okk and down == true
-    if down and not MP.key_was_down then MP.collect("F11") end
-    MP.key_was_down = down
-    if not MP.auto then MP.stats.waiting = nil return end
-    pcall(MP.watch_still, now)
-    local due = now - MP.auto_at - MP.auto_every
-    if due < 0 then MP.stats.waiting = nil return end
-    -- due: the game must not be saving or loading, and the moment must be calm (or the two minutes must be up)
-    if (CFG.perf and CFG.perf.saving_quiet(now, "model_scan")) or (CFG.busy and CFG.busy.busy) then
-        MP.stats.waiting = "waiting: the game is saving or loading"
-        return
-    end
-    local calm, why = MP.calm(now)
-    if not calm and now - MP.auto_at < MP.AUTO_FORCE_S then
-        MP.stats.waiting = "waiting for a calm moment (" .. why .. "); it scans anyway after " .. MP.AUTO_FORCE_S .. " s"
-        return
-    end
-    MP.stats.waiting = nil
-    MP.auto_at = now
-    MP.stats.auto_calm, MP.stats.auto_forced = (MP.stats.auto_calm or 0) + (calm and 1 or 0), (MP.stats.auto_forced or 0) + (calm and 0 or 1)
-    MP.collect("auto")
-end
-
--- A line on screen for a few seconds after a collection, so a press in a cutscene can be seen to have worked.
-function CFG.mprobe.draw(now)
-    local MP = CFG.mprobe
-    if now - MP.stats.shown_at < 6 then pcall(draw.text, "Model collection: " .. MP.stats.last, 24, 150, 0xFF40D0FF) end
-end
+-- (12.65, the owner: "any and all probe data will be kept in there", the developer probe) collecting models (F11, the automatic scan, the button) moved to the developer probe, which writes the same re7mp/models.json; this script still READS it at the start (CFG.mprobe.load: the material files and the learned hand files of the model loader).
 
 function CFG.mprobe.report()
     local MP = CFG.mprobe
@@ -10603,100 +10503,7 @@ function C.instances(tn, max)
 end
 
 -- Which fields' values differ between the first and the last reading of the first object
-function C.changed(res)
-    local first, last = res.readings[1], res.readings[#res.readings]
-    if not first or not last or #res.readings < 2 then return nil end
-    local a, b = first.instances[1], last.instances[1]
-    if not a or not b then return nil end
-    local by = {}
-    for _, f in ipairs(a.fields) do by[f.name] = f.value end
-    local out = {}
-    for _, f in ipairs(b.fields) do
-        if f.value ~= nil and by[f.name] ~= nil and by[f.name] ~= f.value and #out < 80 then
-            out[#out + 1] = { name = f.name, type = f.type, first = by[f.name], last = f.value }
-        end
-    end
-    if a.position and b.position and a.position ~= b.position then out[#out + 1] = { name = "(game object position)", first = a.position, last = b.position } end
-    return out
-end
-
-function C.save()
-    local res = C.result
-    if not res then return end
-    res.changed_between_first_and_last = C.changed(res)
-    res.written_at = os.time()
-    local ok, where = CFG.save_json(FILES.MAP.car_probe[1], FILES.MAP.car_probe[2], res)
-    C.n.writes = C.n.writes + 1
-    if not ok then C.n.errors = C.n.errors + 1 C.last_error = tostring(where):sub(1, 100) end
-end
-
--- A new probe: the type now (written at once), the readings as soon as an object exists
-function C.start(why)
-    C.n.type_reads = C.n.type_reads + 1
-    C.readings, C.first_at, C.started_at = 0, nil, os.clock()
-    C.result = { about = "re7mp 10.16 garage car probe: reads only. Send this file.", build = CFG.BUILD, why = why, types = {}, readings = {}, scene = nil }
-    for i, tn in ipairs(C.TYPES) do
-        local small = i > 1 -- (10.27) the car itself gets the big caps, the helper types the small ones
-        local ok, d = pcall(C.type_dump, tn, small and C.SMALL_FIELDS or nil, small and C.SMALL_METHODS or nil)
-        C.result.types[#C.result.types + 1] = ok and d or { type = tn, error = tostring(d):sub(1, 100) }
-    end
-    local t = C.result.types[1]
-    C.status = (t and t.found) and "the type is read; waiting for a CarInGarage object in the scene (go to the garage)" or "the game has no type app.CarInGarage"
-    C.save()
-    say("garage car probe: " .. C.status)
-end
-
-function C.set_on(v)
-    C.on = v == true
-    if C.on then
-        C.start("the box was ticked")
-    else
-        C.status = "off"
-    end
-end
-
-function C.update(now)
-    if not C.on or not C.result then return end
-    if C.readings >= #C.READ_AT then return end
-    local t1 = C.result.types and C.result.types[1]
-    if t1 and t1.found == false then return end -- (no such type in this game: there is nothing to look for)
-    if C.first_at and now - C.first_at < C.READ_AT[C.readings + 1] then return end
-    if now - C.look_at < C.EVERY then return end
-    C.look_at = now
-    C.n.looks = C.n.looks + 1
-    local list, err, total = C.instances(C.TYPES[1])
-    if list == nil then
-        C.status = "the scene would not say" .. (err and (": " .. err) or "")
-        return
-    end
-    if #list == 0 then
-        if C.first_at then C.status = "the object is gone (scene changed); " .. C.readings .. " of " .. #C.READ_AT .. " readings" end
-        return
-    end
-    C.n.instances_seen = math.max(C.n.instances_seen, total or #list)
-    C.first_at = C.first_at or now
-    local reading = { at_s = math.floor((now - C.first_at) * 10) / 10, instances = {}, total = total or #list }
-    for _, o in ipairs(list) do
-        local ok, rec = pcall(C.read_instance, o)
-        reading.instances[#reading.instances + 1] = ok and rec or { error = tostring(rec):sub(1, 100) }
-        if not ok then C.n.errors = C.n.errors + 1 C.last_error = tostring(rec):sub(1, 100) end
-    end
-    C.result.readings[#C.result.readings + 1] = reading
-    C.readings = C.readings + 1
-    C.status = string.format("reading %d of %d done (%d object(s) of the type)", C.readings, #C.READ_AT, reading.total)
-    C.save()
-    say("garage car probe: " .. C.status)
-    if C.readings >= #C.READ_AT then
-        C.status = "done: " .. C.readings .. " readings written to re7mp/car_probe.json (tick the box or press Probe again to repeat)"
-    end
-end
-
-function C.report()
-    local t = C.result and C.result.types and C.result.types[1]
-    return { about = "10.16: the garage car probe (reads only; off at every start; result in re7mp/car_probe.json)", on = C.on, status = C.status,
-        type_found = t and t.found or nil, fields = t and t.fields_total or nil, methods = t and t.methods_total or nil,
-        readings = C.readings, counts = C.n, last_error = C.last_error }
-end
+-- (12.65, the owner: "any and all probe data will be kept in there", the developer probe) the garage car PROBE (changed / save / start / set_on / update / report) moved to the developer probe; type_dump and instances stay: the car sync and the flow reader use them.
 end -- do
 
 ----------------------------------------------------------------------------------------------
@@ -13957,7 +13764,7 @@ X.NO_MESSAGE = { "noopen", "cantopen", "notopen", "interactpoint_ng" }
 -- button is one is NOT known (it is in none of the debug files' button lists): health.motion_banks.scripted_moves.gimmicks writes down what an sm0087 object is the next time a move with that list starts.
 X.SCRIPTED = { "refrigerator", "dirtypot", "tvcar", "shutterswitch", "totan", "hiddenswitch", "piano", "sm0087" }
 X.SOFT = { "hiddenswitch", "piano" }
-X.scripted_on = false
+X.scripted_on = true -- (12.65, the owner: "turn on scripted one offs by default since it works")
 -- (12.32, 2 Dec) PHONE ANSWERING SYNCS. The owner's note: "Phone answering should sync". Until now "phone" was on the SKIP list (the 2 Dec files: sm2219_Phone01B_AnswerPhone and sm0113_Phone01A_AnswerPhoneCodex
 -- are "skipped: phone"), so only the call's story flags crossed over (c01_Main_TelephoneCall_Transition, c01_objective_ZoyTelephone_TalkEnd) and the other game's phone went on ringing. Now an answered phone is
 -- a press like any other button (the same count, the same message, the same distance and quiet-moment rules): when one of you answers it, the other game answers it too once its player is within
@@ -20467,7 +20274,6 @@ dbg.extra = function()
         weapon_models = CFG.wmesh and CFG.wmesh.report() or nil, -- 10.15: the other player's weapon on their body (the mesh / material / grip that went over, the copy, what failed)
         boss_pool = CFG.pool and CFG.pool.report() or nil, -- 10.15: one health pool: the copies that took the host's number, the kills, the boss bar
         hp_bars = CFG.hpb and CFG.hpb.report() or nil, -- (12.4) the bars over the enemies' heads
-        car_probe = CFG.car and CFG.car.report() or nil, -- 10.16: the garage car probe (reads only)
         story_flow = CFG.flow and CFG.flow.report() or nil, -- 10.18: the game's story flow numbers, mine and the other player's (reads only)
         story_match = CFG.match and CFG.match.report() or nil, -- 10.18: matching the story steps (experimental)
         enemy_targets = CFG.tgt and CFG.tgt.report() or nil, -- 10.18: who the enemies target and how far they are from each player (reads only)
@@ -20492,6 +20298,7 @@ dbg.extra = function()
         interaction_lock = CFG.mlock and CFG.mlock.report() or nil, -- (12.62) no interacting while the other player is in a menu
         body_pin = CFG.ibody and CFG.ibody.report() or nil, -- (12.64) the body stays put during the other player's scripted interaction
         mia_walk = CFG.miawalk and CFG.miawalk.report() or nil, -- (12.64) whoever reaches Mia first sets off both
+        item_box = CFG.ibox and CFG.ibox.report() or nil, -- (12.65) the shared item box
         world_sync = CFG.prop and CFG.prop.report() or nil, -- 12.18: drawers, lockers, switches, boxes (and the lock / chain finish)
         morgue_coolers = CFG.tray and CFG.tray.report() or nil, -- 12.31g: the morgue coolers copied by state
         saved_timelines = CFG.gtl and CFG.gtl.report() or nil, -- 12.31g: the saved story timelines (the bathtub)
@@ -23338,7 +23145,7 @@ function CFG.reset.apply(d, live)
     if type(d.align_head) == "boolean" then CFG.gmot.ALIGN.on = d.align_head end
     if type(d.fade_watchdog) == "boolean" and CFG.fade then CFG.fade.on = d.fade_watchdog end -- (12.6)
     if type(d.story_auto) == "boolean" and CFG.match and CFG.match.set_auto then CFG.match.set_auto(d.story_auto, false) end -- (12.6)
-    if type(d.puzzle_sync) == "boolean" and CFG.puzzle then CFG.puzzle.on = d.puzzle_sync end -- (12.5) the shadow puzzle stands -- (12.5) the body's head kept under their camera during interaction clips
+    if CFG.puzzle then CFG.puzzle.on = true end -- (12.65) always on -- (12.5) the shadow puzzle stands -- (12.5) the body's head kept under their camera during interaction clips
     -- (10.8) what the fighting friend does for itself
     if type(d.friend_fights) == "boolean" then CFG.friend.fight.on = d.friend_fights end
     if type(d.friend_heals_itself) == "boolean" then CFG.friend.fight.heal_self = d.friend_heals_itself end
@@ -23378,32 +23185,33 @@ function CFG.reset.apply(d, live)
         if CFG.hpb and type(d.hp_bars) == "boolean" then CFG.hpb.on = d.hp_bars end -- (12.4)
         if CFG.sflags and type(d.garage_set_pieces) == "boolean" then CFG.sflags.set_pieces_live = d.garage_set_pieces end -- (12.31)
         if CFG.pieces and type(d.set_piece_recorder) == "boolean" then CFG.pieces.on = d.set_piece_recorder end -- (12.31)
-        if CFG.sflags and type(d.story_flag_sync) == "boolean" then CFG.sflags.on = d.story_flag_sync end
+        if CFG.sflags then CFG.sflags.on = true end -- (12.65) always on (a crash marker still switches it off for one session)
         if CFG.pull and type(d.pull_on_flags) == "boolean" then CFG.pull.on = d.pull_on_flags end
         if CFG.miawalk and type(d.mia_walk_sync) == "boolean" then CFG.miawalk.on = d.mia_walk_sync end -- (12.64)
         if CFG.ibody and type(d.body_pin) == "boolean" then CFG.ibody.on = d.body_pin end -- (12.64)
+        if CFG.ibox and type(d.item_box_sync) == "boolean" then CFG.ibox.on = d.item_box_sync end -- (12.65)
         if CFG.mlock and type(d.interaction_lock) == "boolean" then CFG.mlock.on = d.interaction_lock end -- (12.62) read only -- (12.60) read only: settings.json "pull_on_flags": false switches the pull off -- (12.9: assigned, not set_on(): a crash marker must stay)
-        if CFG.iuse and type(d.item_use_sync) == "boolean" then CFG.iuse.on = d.item_use_sync end -- (12.9)
-        if CFG.intr and type(d.button_sync) == "boolean" then CFG.intr.on = d.button_sync end -- (12.11)
+        if CFG.iuse then CFG.iuse.on = true end -- (12.9)
+        if CFG.intr then CFG.intr.on = true end -- (12.11)
         if CFG.tray and type(d.tray_sync) == "boolean" then CFG.tray.on = d.tray_sync end -- (12.31g)
         if CFG.gtl and type(d.timeline_sync) == "boolean" then CFG.gtl.on = d.timeline_sync end -- (12.31g)
         if CFG.unstick and type(d.unstick_guard) == "boolean" then CFG.unstick.on = d.unstick_guard end -- (12.31g)
-        if CFG.intr and type(d.scripted_interactions) == "boolean" then CFG.intr.scripted_on = d.scripted_interactions end -- (12.29)
-        if CFG.intr and type(d.phone_sync) == "boolean" then CFG.intr.phone_on = d.phone_sync end -- (12.32)
-        if CFG.anchor and type(d.player_anchor) == "boolean" then CFG.anchor.on = d.player_anchor end -- (12.33)
-        if CFG.anchor and type(d.anchor_buttons) == "boolean" then CFG.anchor.buttons = d.anchor_buttons end
-        if CFG.anchor and type(d.anchor_mirror) == "boolean" then CFG.anchor.mirror_on = d.anchor_mirror end
-        if CFG.prop and type(d.world_sync) == "boolean" then CFG.prop.on = d.world_sync end -- (12.18)
-        if CFG.prop and type(d.box_sync) == "boolean" then CFG.prop.box_on = d.box_sync end
-        if CFG.prop and type(d.box_contents) == "boolean" then CFG.prop.loot = d.box_contents end
-        if CFG.snd and type(d.sound_sync) == "boolean" then CFG.snd.on = d.sound_sync end -- (12.19)
-        if CFG.snd and type(d.sound_fx) == "boolean" then CFG.snd.fx_on = d.sound_fx end
-        if CFG.phys and type(d.prop_sync) == "boolean" then CFG.phys.on = d.prop_sync end
+        if CFG.intr then CFG.intr.scripted_on = true end -- (12.29)
+        if CFG.intr then CFG.intr.phone_on = true end -- (12.32)
+        if CFG.anchor then CFG.anchor.on = true end -- (12.33)
+        if CFG.anchor then CFG.anchor.buttons = true end
+        if CFG.anchor then CFG.anchor.mirror_on = true end
+        if CFG.prop then CFG.prop.on = true end -- (12.18)
+        if CFG.prop then CFG.prop.box_on = true end
+        if CFG.prop then CFG.prop.loot = true end
+        if CFG.snd then CFG.snd.on = true end -- (12.19)
+        if CFG.snd then CFG.snd.fx_on = true end
+        if CFG.phys then CFG.phys.on = true end
         if CFG.pool and type(d.pool_garage) == "boolean" then CFG.pool.garage = d.pool_garage end -- (12.4)
         if CFG.pool and type(d.pool_bosses) == "boolean" then CFG.pool.bosses = d.pool_bosses end -- (12.14)
         if CFG.loadcheck and type(d.load_check) == "boolean" then CFG.loadcheck.on = d.load_check end -- (12.24)
         if CFG.loadcheck and type(d.load_check_jump) == "boolean" then CFG.loadcheck.chapters = d.load_check_jump end -- (12.24)
-        if CFG.tapejoin and type(d.tape_join) == "boolean" then CFG.tapejoin.on = d.tape_join end -- (12.25)
+        if CFG.tapejoin then CFG.tapejoin.on = true end -- (12.25)
         if CFG.door and type(d.door_never) == "table" then -- (12.31i) only plain id texts are taken
             for _, id in ipairs(d.door_never) do if type(id) == "string" and #id >= 8 and #id <= 60 and id:match("^[%w%-]+$") then CFG.door.NEVER[id] = true end end
         end
@@ -31630,6 +31438,7 @@ function CFG.tp.update(now)
     pcall(T.check, now)
     if CFG.pull then pcall(CFG.pull.update, now) end -- (12.60)
     if CFG.miawalk then pcall(CFG.miawalk.update, now) end -- (12.64)
+    if CFG.ibox then pcall(CFG.ibox.update, now) end -- (12.65) the shared item box
     if CFG.mlock then pcall(CFG.mlock.update, now) end -- (12.62)
 end
 
@@ -31878,6 +31687,192 @@ function CFG.miawalk.receive(payload)
     W.note(string.format("%s's Mia set off (their leg %d): mine is told to walk on", state.remote_name or "the other player", leg))
 end
 net_on(CFG.miawalk.MSG, function(payload) pcall(CFG.miawalk.receive, payload) end)
+-- (12.65, 6 Dec, the owner: "I think the item box should be shared, lets do your safe Idea and the probe at the same time") THE SHARED ITEM BOX. The box's contents are app.ItemBoxData
+-- inside the player's app.Inventory (the 5 Dec probe: <ItemBoxData>k__BackingField, its _Items list of app.ItemBoxData.ItemParam; the game's own calls addItem, removeItem, findItem,
+-- Inventory.tryAddItemIntoItemBox, canAddItemIntoItemBox). THE SAFE WAY (the project rule: never take items out of a player's inventory for the other's use, three crashes in v0.48):
+--   * MY box opens: its contents are counted (item id -> count); it closes: counted again, and only the DIFFERENCE goes to the other game ("b|HandgunBullet:+10;Remedy:-1", kind 37).
+--     What the other game changes in my box while it is shut is part of the next "before", so nothing is told back.
+--   * the other game keeps the changes and applies them only when its box (and every menu) is shut and it is a quiet moment (CFG.guard), at most APPLY_MAX a tick, for up to PENDING_S;
+--     an addition through Inventory.tryAddItemIntoItemBox, a removal through ItemBoxData.removeItem, and ONLY when the engine says the method takes exactly the arguments we have
+--     (a string id, or an app.ItemData found by ItemManager.findItemData, and an Int32 count). Then the box is counted again and the result written down (verified / not verified).
+--   * the id and count fields of an ItemParam are found at run time (the first non-empty string field named like an id or name; an Int32 named like num / count / stack) and written
+--     to the debug file: not confirmed in the real game. The developer probe's "item box contents" section reads every field of every entry.
+-- Off with settings.json "item_box_sync": false.
+CFG.ibox = { MSG = 37, on = true, EVERY = 0.25, at = -100, open = nil, before = nil, pending = {}, PENDING_S = 600, APPLY_MAX = 4, APPLY_EVERY = 0.5, apply_at = -100,
+    id_field = nil, num_field = nil, add_how = nil, remove_how = nil, n = { told = 0, heard = 0, added = 0, removed = 0, verified = 0, not_verified = 0, refused = 0, gave_up = 0, unreadable = 0, errors = 0 },
+    last = "nothing yet", log = {}, LOG_MAX = 30 }
+do
+local X = CFG.ibox
+function X.note(text)
+    X.last = text
+    X.log[#X.log + 1] = string.format("%7.1f  %s", os.clock() % 100000, text)
+    while #X.log > X.LOG_MAX do table.remove(X.log, 1) end
+    pcall(say, "item box: " .. text)
+end
+function X.fields_of(o)
+    local out = {}
+    local okt, td = pcall(function() return o:get_type_definition() end)
+    for _, f in ipairs(okt and td and td:get_fields() or {}) do
+        local okn, nm = pcall(function() return f:get_name() end)
+        local okf, ft = pcall(function() return f:get_type():get_full_name() end)
+        if okn and okf then out[#out + 1] = { name = nm, type = ft } end
+    end
+    return out
+end
+function X.data()
+    local inv = inventory_object()
+    if not inv then return nil end
+    local bd
+    pcall(function() bd = inv:call("get_ItemBoxData") end)
+    if bd == nil then pcall(function() bd = inv:get_field("<ItemBoxData>k__BackingField") end) end
+    return bd, inv
+end
+-- item id -> count, or nil when the box cannot be read
+function X.count()
+    local bd = X.data()
+    if bd == nil then return nil end
+    local list
+    pcall(function() list = bd:call("get_Items") end)
+    if list == nil then pcall(function() list = bd:get_field("_Items") end) end
+    if list == nil then return nil end
+    local totals = {}
+    for _, it in ipairs(list_elements(list)) do
+        if not X.id_field then
+            for _, f in ipairs(X.fields_of(it)) do
+                local low = f.name:lower()
+                if not X.id_field and f.type == "System.String" and (low:find("id") or low:find("name")) then X.id_field = f.name end
+                if not X.num_field and (f.type == "System.Int32" or f.type == "System.UInt32") and (low:find("num") or low:find("count") or low:find("stack")) and not low:find("max") then X.num_field = f.name end
+            end
+        end
+        local id, n
+        if X.id_field then pcall(function() id = it:get_field(X.id_field) end) end
+        if X.num_field then pcall(function() n = it:get_field(X.num_field) end) end
+        if type(id) == "string" and id ~= "" then totals[id] = (totals[id] or 0) + (tonumber(n) or 1) end
+    end
+    return totals
+end
+function X.box_open()
+    local mm = sdk.get_managed_singleton("app.MenuManager")
+    if mm == nil then return nil end
+    local ok, v = pcall(function() return mm:call("isOpenItemBoxMenu") end)
+    if ok and type(v) == "boolean" then return v end
+    return nil
+end
+function X.update(now)
+    if not X.on or now - X.at < X.EVERY then return end
+    X.at = now
+    local open = X.box_open()
+    if open == nil then return end
+    if open ~= X.open then
+        if open then
+            X.before = X.count()
+            if not X.before then X.n.unreadable = X.n.unreadable + 1 end
+        elseif X.open == true and X.before then
+            local after = X.count()
+            if after then
+                local parts = {}
+                for id, n in pairs(after) do if n ~= (X.before[id] or 0) then parts[#parts + 1] = string.format("%s:%+d", id, n - (X.before[id] or 0)) end end
+                for id, n in pairs(X.before) do if after[id] == nil then parts[#parts + 1] = string.format("%s:%+d", id, -n) end end
+                if #parts > 0 and peer_present(now) then
+                    table.sort(parts)
+                    net_send(X.MSG, "b|" .. table.concat(parts, ";"))
+                    X.n.told = X.n.told + 1
+                    X.note("my box changed: " .. table.concat(parts, ", ") .. " (told the other player)")
+                end
+            end
+            X.before = nil
+        end
+        X.open = open
+    end
+    if #X.pending > 0 and not open and now - X.apply_at >= X.APPLY_EVERY then
+        X.apply_at = now
+        if CFG.menu and CFG.menu.open then return end
+        if CFG.guard and CFG.guard.why and CFG.guard.why(now) then return end
+        local done = 0
+        while #X.pending > 0 and done < X.APPLY_MAX do
+            local p = table.remove(X.pending, 1)
+            done = done + 1
+            if now - p.at > X.PENDING_S then X.n.gave_up = X.n.gave_up + 1
+            else pcall(X.apply_one, p.id, p.d) end
+        end
+    end
+end
+-- the method of `obj`'s type named `name` whose parameters are exactly `want` (type names; "*" for the id: System.String or app.ItemData)
+function X.method_like(tn, name, want)
+    local td = sdk.find_type_definition(tn)
+    for _, m in ipairs(td and td:get_methods() or {}) do
+        local okn, nm = pcall(function() return m:get_name() end)
+        local okp, ps = pcall(function() return m:get_param_types() end)
+        if okn and nm == name and okp and type(ps) == "table" and #ps == #want then
+            local fits, idkind = true, nil
+            for i, w in ipairs(want) do
+                local okt, pn = pcall(function() return ps[i]:get_full_name() end)
+                pn = okt and pn or "?"
+                if w == "*" then
+                    if pn == "System.String" or pn == "app.ItemData" then idkind = pn else fits = false end
+                elseif pn ~= w then fits = false end
+            end
+            if fits then return m, idkind end
+        end
+    end
+    return nil
+end
+function X.id_arg(kind, id)
+    if kind == "System.String" then return id end
+    local im = sdk.get_managed_singleton("app.ItemManager")
+    local d
+    if im then pcall(function() d = im:call("findItemData", id) end) end
+    return d
+end
+function X.apply_one(id, d)
+    local bd, inv = X.data()
+    if not (bd and inv) then X.n.unreadable = X.n.unreadable + 1 return end
+    local before = X.count() or {}
+    local ok, err
+    if d > 0 then
+        local m, kind = X.method_like("app.Inventory", "tryAddItemIntoItemBox", { "*", "System.Int32" })
+        X.add_how = m and ("Inventory.tryAddItemIntoItemBox(" .. tostring(kind) .. ", Int32)") or "no tryAddItemIntoItemBox(id, Int32) in this game"
+        if not m then X.n.refused = X.n.refused + 1 return X.note("not added (" .. X.add_how .. "): " .. id) end
+        local a = X.id_arg(kind, id)
+        if a == nil then X.n.refused = X.n.refused + 1 return X.note("not added: no item data for " .. id) end
+        pcall(tracer.crumb, "ibox", "tryAddItemIntoItemBox " .. id)
+        ok, err = pcall(function() return m:call(inv, a, d) end)
+        pcall(tracer.crumb, "clean", "item box add done")
+        if ok then X.n.added = X.n.added + 1 end
+    else
+        local m, kind = X.method_like("app.ItemBoxData", "removeItem", { "*", "System.Int32" })
+        X.remove_how = m and ("ItemBoxData.removeItem(" .. tostring(kind) .. ", Int32)") or "no removeItem(id, Int32) in this game"
+        if not m then X.n.refused = X.n.refused + 1 return X.note("not taken out (" .. X.remove_how .. "): " .. id) end
+        local a = X.id_arg(kind, id)
+        if a == nil then X.n.refused = X.n.refused + 1 return X.note("not taken out: no item data for " .. id) end
+        pcall(tracer.crumb, "ibox", "removeItem " .. id)
+        ok, err = pcall(function() return m:call(bd, a, -d) end)
+        pcall(tracer.crumb, "clean", "item box remove done")
+        if ok then X.n.removed = X.n.removed + 1 end
+    end
+    if not ok then X.n.errors = X.n.errors + 1 return X.note(string.format("the game refused %s %+d: %s", id, d, tostring(err):sub(1, 80))) end
+    local after = X.count() or {}
+    local got = (after[id] or 0) - (before[id] or 0)
+    if got == d then X.n.verified = X.n.verified + 1 X.note(string.format("%s %+d from the other player's box: done", id, d))
+    else X.n.not_verified = X.n.not_verified + 1 X.note(string.format("%s %+d from the other player's box: the box changed by %+d", id, d, got)) end
+end
+function X.receive(payload)
+    local body = tostring(payload):match("^b|(.+)$")
+    if not body or not X.on then return end
+    X.n.heard = X.n.heard + 1
+    for id, dd in body:gmatch("([%w_]+):([%+%-]%d+)") do
+        local d = tonumber(dd)
+        if d and d ~= 0 and #X.pending < 200 then X.pending[#X.pending + 1] = { id = id, d = d, at = os.clock() } end
+    end
+    X.note(string.format("%s's box changed: %s (applied here when your box is shut)", state.remote_name or "the other player", body:gsub(";", ", ")))
+end
+net_on(X.MSG, function(payload) pcall(X.receive, payload) end)
+function X.report()
+    return { about = "12.65: the shared item box: the difference of my box between opening and shutting is told; the other game applies it with the game's own calls when its box is shut. Not verified in the real game.",
+        on = X.on, open_now = X.open, waiting = #X.pending, id_field = X.id_field, count_field = X.num_field, add_with = X.add_how, remove_with = X.remove_how, counts = X.n, last = X.last, log = X.log }
+end
+end -- do
+
 function CFG.miawalk.report()
     local W = CFG.miawalk
     return { about = "12.64: whoever reaches Mia first sets off both Mias (her chapter 1 walk): my Mia setting off is told, the other game switches Mia_WalkCancelable on and measures whether she moves. Not proven in the real game.",
@@ -41351,7 +41346,6 @@ re.on_frame(function()
     pcall(CFG.tapejoin.update, now) -- (12.25: the tape question: Y yes, N no)
     pcall(CFG.evend.update, now) -- (12.26: event and fight ends told to / made for the other player)
     pcall(CFG.chap.update, now) -- (12.6: the joiner follows the host to a later chapter, when ticked)
-    pcall(CFG.car.update, now) -- (10.16: the garage car probe: reads only, off unless the box is ticked)
     pcall(CFG.flow.update, now) -- (10.18: the story-point probe: reads only)
     pcall(CFG.match.update, now) -- (10.18: story-point matching: off unless the box is ticked)
     pcall(CFG.tgt.update, now) -- (10.18: who the enemies target: reads only)
@@ -41402,12 +41396,7 @@ re.on_frame(function()
         CFG.story.update(now)
         chat.update(now)
         PF.mark("hit/story/cutscene/chat")
-        CFG.mprobe.update(now)
-        PF.mark("model probe")
     end)
-    pcall(CFG.mot.key, now) -- (9.34: F3 starts / stops the Enemy animations probe)
-    if CFG.mot.watch then CFG.mot.tick(now) end -- (9.33: the Enemy animations watch)
-    PF.mark("animation probe")
     if not oke and now - (state.enemy_err_at or 0) > 5 then
         state.enemy_err_at = now
         say("enemy/item update error: " .. tostring(erre))
@@ -41436,7 +41425,6 @@ re.on_frame(function()
         say("recorder error: " .. tostring(errr))
     end
     pcall(pstat.rec_draw, now)
-    pcall(CFG.mot.draw, now) -- (9.34: the Enemy animations line)
     pcall(draw_hud, now)
     pcall(CFG.clip.draw, now)
     pcall(CFG.tapejoin.draw, now) -- (12.25)
@@ -41810,12 +41798,10 @@ re.on_draw_ui(function()
             -- (9.33) re7mp.exe's "Sync story events" box turns all four on or off at once; the callouts and the watch-only list live here
             imgui.text("re7mp.exe's 'Sync story events' box turns the first three boxes above on or off together, and with them the chapter follow and 'match them' below (FORCE has to be ticked by hand)"
                 .. (S.exe_state ~= nil and (" (it says: " .. (S.exe_state and "ON" or "off") .. ")") or " (no word from it yet)") .. ".")
-            imgui.text("What else the story shares (each box is remembered):")
-            local cpz, vpz = imgui.checkbox("Shadow puzzle sync: a solved shadow puzzle stand is solved for the other player too##puzzlesync", CFG.puzzle.on)
-            if cpz and type(vpz) == "boolean" then CFG.puzzle.on = vpz end
+            imgui.text("What else the story shares:")
+            imgui.text("Shadow puzzle sync: always on") -- (12.65, the owner: "the check boxes can disappear since they are confirmed working")
             imgui.text(string.format("    stands seen %d | solved here %d | told %d | heard %d | set here %d | %s", CFG.puzzle.n.stands_seen, CFG.puzzle.n.solved_here, CFG.puzzle.n.told, CFG.puzzle.n.heard, CFG.puzzle.n.applied, tostring(CFG.puzzle.events[#CFG.puzzle.events] or "nothing yet")))
-            local csf, vsf = imgui.checkbox("Story flag sync: a story flag that turns on for one of you is switched on for the other too, at a quiet moment (doors, items and steps that wait on a flag)##storyflags", CFG.sflags.on)
-            if csf and type(vsf) == "boolean" then CFG.sflags.set_on(vsf) end
+            imgui.text("Story flag sync: always on") -- (12.65, the owner: "the check boxes can disappear since they are confirmed working")
             -- (12.32) the owner: "My completed items are gone, I need them unlocked": one press switches on the profile's unlock flags in this game (see CFG.unlock)
             if imgui.button("Unlock my completed-game rewards (bonus content and harder difficulties) in this game##unlockrewards") then pcall(CFG.unlock.run) end
             imgui.text("    " .. tostring(CFG.unlock.last))
@@ -41823,48 +41809,38 @@ re.on_draw_ui(function()
             imgui.text(string.format("    on here and told %d | heard %d | switched on here %d | already on %d | gave up %d | %s", CFG.sflags.n.told + CFG.sflags.n.catch_told, CFG.sflags.n.heard, CFG.sflags.n.applied,
                 CFG.sflags.n.already, CFG.sflags.n.gave_up, tostring(CFG.sflags.events[#CFG.sflags.events] or "nothing yet")))
             if imgui.button("Tell the other player every flag that is on here again##flagsagain") then CFG.sflags.want_catch = true end
-            local ciu, viu = imgui.checkbox("Item use sync: an item you use on a story gimmick (dog heads, the statue, a lock) does the same in the other player's game, nothing is taken from them##itemuse", CFG.iuse.on)
-            if ciu and type(viu) == "boolean" then CFG.iuse.set_on(viu) end
+            imgui.text("Item use sync: always on") -- (12.65, the owner: "the check boxes can disappear since they are confirmed working")
             imgui.text(string.format("    %s | used %d | told %d | heard %d | set here %d | %s", tostring(CFG.iuse.hook_status), CFG.iuse.n.used, CFG.iuse.n.told, CFG.iuse.n.heard, CFG.iuse.n.applied,
                 tostring(CFG.iuse.events[#CFG.iuse.events] or "nothing yet")))
-            local cbs, vbs = imgui.checkbox("Button sync: a push button, lift switch or elevator panel one of you presses is pressed for the other too, once their player is near it##buttonsync", CFG.intr.on)
-            if cbs and type(vbs) == "boolean" then CFG.intr.set_on(vbs) end
-            local cso, vso = imgui.checkbox("Scripted one-offs: the van door, the fridge, the dirty pots, the garage shutter switch and the sheet metal that one of you uses are used for the other too. The game walks their player to the object for the length of the move; off unless ticked; remembered##scriptedintr", CFG.intr.scripted_on)
-            if cso and type(vso) == "boolean" then CFG.intr.scripted_on = vso CFG.intr.skip_cache = {} end -- (12.29) names skipped before are looked at again
-            local cph, vph = imgui.checkbox("Phone calls: when one of you answers a ringing phone, it is answered for the other too once their player is within 6 m of it (the game walks that player to the phone for the pick-up); on; remembered##phonesync", CFG.intr.phone_on)
-            if cph and type(vph) == "boolean" then CFG.intr.phone_on = vph CFG.intr.skip_cache = {} end -- (12.32) names skipped before are looked at again
+            imgui.text("Button sync: always on") -- (12.65, the owner: "the check boxes can disappear since they are confirmed working")
+            imgui.text("Scripted one-offs: always on") -- (12.65, the owner: "the check boxes can disappear since they are confirmed working")
+            imgui.text("Phone calls: always on") -- (12.65, the owner: "the check boxes can disappear since they are confirmed working")
             imgui.text(string.format("    %s | pressed here %d | told %d | heard %d | pressed for them %d | %s", tostring(CFG.intr.status), CFG.intr.n.pressed, CFG.intr.n.told, CFG.intr.n.heard, CFG.intr.n.applied,
                 tostring(CFG.intr.events[#CFG.intr.events] or "nothing yet")))
             do -- (12.33) the player anchor (CFG.anchor)
                 local A = CFG.anchor
-                local can, van = imgui.checkbox("Player anchor: an invisible stand-in body for your friend, made from the game's own VR dummy player; it is never drawn, it is what the van door, the fridge, a phone call ... of theirs are played on, so your player is not walked to the object; on; remembered##anchoron", A.on)
-                if can and type(van) == "boolean" then A.set_on(van) end
-                local cab, vab = imgui.checkbox("Play their interactions on the stand-in (every button they press, and the van door, fridge, dirty pots, garage shutter, sheet metal, phones, item uses), so your player keeps control; needs the box above; on; remembered##anchorbuttons", A.buttons)
-                if cab and type(vab) == "boolean" then A.set_buttons(vab) end
-                local cam, vam = imgui.checkbox("Show the stand-in's animation on your friend's body while it plays one of those (their body copies its joints; it stops for that one if the stand-in's joints do not move); on; remembered##anchormirror", A.mirror_on)
-                if cam and type(vam) == "boolean" then A.mirror_on = vam end
+                imgui.text("Player anchor: always on") -- (12.65, the owner: "the check boxes can disappear since they are confirmed working")
+                imgui.text("Play their interactions on the stand-in: always on") -- (12.65, the owner: "the check boxes can disappear since they are confirmed working")
+                imgui.text("Show the stand-in's animation on your friend's body while it plays one of those: always on") -- (12.65, the owner: "the check boxes can disappear since they are confirmed working")
                 if imgui.button("Make the stand-in again##anchoragain") then pcall(A.try_again) end
                 imgui.text("    " .. A.line())
                 if A.last_event then imgui.text("    last: " .. tostring(A.last_event)) end
             end
-            local cwp, vwp = imgui.checkbox("Drawer, locker and switch sync: a drawer, locker or switch one of you opens or shuts is opened or shut for the other too (once their player is within 20 m of the drawer)##worldsync", CFG.prop.on)
-            if cwp and type(vwp) == "boolean" then CFG.prop.set_on(vwp) end
-            local cbx, vbx = imgui.checkbox("Box sync: a crate or breakable one of you smashes is gone for the other too (hidden; they get no pieces)##boxsync", CFG.prop.box_on)
-            if cbx and type(vbx) == "boolean" then CFG.prop.set_box(vbx) end
-            local cbl, vbl = imgui.checkbox("Box contents: a smashed box's item is also made for the other player (off: only the one who smashed it has the contents)##boxcontents", CFG.prop.loot)
-            if cbl and type(vbl) == "boolean" then CFG.prop.loot = vbl end
+            imgui.text("Drawer, locker and switch sync: always on") -- (12.65, the owner: "the check boxes can disappear since they are confirmed working")
+            imgui.text("Box sync: always on") -- (12.65, the owner: "the check boxes can disappear since they are confirmed working")
+            imgui.text("Box contents: always on") -- (12.65, the owner: "the check boxes can disappear since they are confirmed working")
             imgui.text(string.format("    %s | told %d | heard %d | set here: drawers %d, switches %d, boxes %d, breakables %d | locks finished by hand %d, chains %d | %s", tostring(CFG.prop.status), CFG.prop.n.told, CFG.prop.n.heard,
                 CFG.prop.n.applied_drawer, CFG.prop.n.applied_switch, CFG.prop.n.applied_box, CFG.prop.n.applied_break, CFG.prop.n.lock_hand, CFG.prop.n.chain_hand, tostring(CFG.prop.events[#CFG.prop.events] or "nothing yet")))
-            local csn, vsn = imgui.checkbox("Weapon sounds: the other player's shots, reloads and knife / axe swings are heard from their body (their weapon's own sound files are sent once)##soundsync", CFG.snd.on)
-            if csn and type(vsn) == "boolean" then CFG.snd.set_on(vsn) end
-            local cfx, vfx = imgui.checkbox("Muzzle flash and gun smoke on the other player's shots##soundfx", CFG.snd.fx_on)
-            if cfx and type(vfx) == "boolean" then CFG.snd.fx_on = vfx end
+            imgui.text("Weapon sounds: always on") -- (12.65, the owner: "the check boxes can disappear since they are confirmed working")
+            imgui.text("Muzzle flash and gun smoke on the other player's shots: always on") -- (12.65, the owner: "the check boxes can disappear since they are confirmed working")
             imgui.text(string.format("    %s | shots seen %d, heard %d played %d | swings %d played %d | reloads %d played %d | sound objects built %d (failed %d) | flash %d", tostring(CFG.snd.status), CFG.snd.n.shots_seen, CFG.snd.n.heard,
                 CFG.snd.n.played_shot, CFG.snd.n.swings_seen, CFG.snd.n.played_swing, CFG.snd.n.reloads_seen, CFG.snd.n.played_reload, CFG.snd.n.built, CFG.snd.n.build_failed, CFG.snd.n.fx_played))
-            local cph, vph = imgui.checkbox("Pushed props: a chair, bottle or bucket one of you kicks or pushes is moved for the other too##propsync", CFG.phys.on)
-            if cph and type(vph) == "boolean" then CFG.phys.set_on(vph) end
+            imgui.text("Pushed props: always on") -- (12.65, the owner: "the check boxes can disappear since they are confirmed working")
             imgui.text(string.format("    %s | sent %d | heard %d | moved here %d (stayed %d, put back %d) | %s", tostring(CFG.phys.status), CFG.phys.n.sent, CFG.phys.n.heard, CFG.phys.n.applied, CFG.phys.n.checks_moved, CFG.phys.n.checks_stuck,
                 tostring(CFG.phys.events[#CFG.phys.events] or "nothing yet")))
+            imgui.text("Shared item box: always on") -- (12.65)
+            imgui.text(string.format("    told %d | heard %d | waiting %d | added %d, taken out %d (checked %d, not %d, refused %d) | %s", CFG.ibox.n.told, CFG.ibox.n.heard, #CFG.ibox.pending,
+                CFG.ibox.n.added, CFG.ibox.n.removed, CFG.ibox.n.verified, CFG.ibox.n.not_verified, CFG.ibox.n.refused, tostring(CFG.ibox.last)))
             local cco, vco = imgui.checkbox("Debug: show the story messages at the top left (a callout for every cutscene start, move and play; off, so neither of you is shown a prompt each time)", S.callout)
             if cco and type(vco) == "boolean" then S.callout = vco end
             do
@@ -41921,14 +41897,13 @@ re.on_draw_ui(function()
                 local mine, theirs = CFG.door.chapter(), S.their_chapter(nowc)
                 imgui.text(string.format("Chapters: this game is in %s, %s is in %s.", (mine and mine > 0) and C.name(mine) or "(not known)", who, theirs and C.name(theirs) or "(not known yet: it comes with their story points)"))
                 if imgui.button(((C.armed and nowc - C.armed.at <= C.ARM_S) and "PRESS AGAIN to load their chapter's start" or "Go to my friend's chapter") .. "##chapgo") then pcall(C.press, nowc) end
-                local cca, vca = imgui.checkbox("JOINER: follow the host to a LATER chapter by itself, 12 s after the host gets there (one jump at a time; the game loads that chapter's start). On whenever Story sync is on##chapauto", C.auto)
-                if cca and type(vca) == "boolean" then C.auto = vca C.follow_since, C.follow_target = nil, nil end
+            local c2, v2 = imgui.checkbox("JOINER: move me to the host's place when the host starts a cutscene (may drop you into rooms that are not loaded; you are put back if you fall). Not remembered", S.teleport)
+            if c2 then S.set_teleport(v2) end
                 imgui.text("    " .. tostring(C.last))
             end
             do -- (12.25) a tape in the video deck: ask the other player to join, and answer when they put one in
                 local TJ = CFG.tapejoin
-                local ctj, vtj = imgui.checkbox("TAPES: when a tape goes in the video deck, ask the other player to join it (they answer Y = yes, N = no; only a yes loads it for them). Needs item use sync. Remembered##tapejoin", TJ.on)
-                if ctj and type(vtj) == "boolean" then TJ.on = vtj end
+                imgui.text("Tapes: always on") -- (12.65, the owner: "the check boxes can disappear since they are confirmed working")
                 if TJ.incoming and TJ.incoming.accepted == nil then
                     imgui.text(string.format("    %s asks you to join the tape %s:", TJ.incoming.who, CFG.chap.name(TJ.incoming.chapter)))
                     if imgui.button("Join the tape (same as Y)##tapeyes") then pcall(TJ.answer, true, os.clock()) end
@@ -42287,12 +42262,6 @@ re.on_draw_ui(function()
                     if imgui.button("3. Scan for enemies (stand where one is visible)") then scan_enemies() end
                     if imgui.button("5. Enemy details (stand near Jack or any enemy)") then enemy_details() end
                     if imgui.button("6. Enemy damage trace (press, then shoot an enemy once)") then trace_enemy_damage() end
-                    do -- (9.33) the enemies' animation files (.motlist): a list of them, then 30 s of what they play. Reads only.
-                        local Mo = CFG.mot
-                        if imgui.button(Mo.watch and "12. Enemy animations: watching ...  [F3] (press to stop and save)"
-                            or "12. Enemy animations (.motlist)  [F3]: stand near enemies, press, then fight or run for 45 s") then Mo.press() end
-                        imgui.text("    " .. Mo.line() .. "  (F3 does the same with the menu shut; the paths seen are kept in " .. FILES.path("motlists") .. ")")
-                    end
             if imgui.tree_node("13. Ethan's friend's enemy: pick the model it shows (which models work, which I still need to collect)") then
                 local M = CFG.bm
                 local ok2, err2 = pcall(function()
@@ -42534,13 +42503,6 @@ re.on_draw_ui(function()
             local ok, err = pcall(function()
                 local CS = CFG.carsync
                 imgui.text("The garage car (Jack's car): its probe and sync settings. Then the two read-only probes for the next builds (crates that break, props that get pushed): they write re7mp\\crate_probe.json and re7mp\\phys_probe.json.")
-                do -- (10.16) the garage car probe (reads only)
-                    local CP = CFG.car
-                    local ccp, vcp = imgui.checkbox("Garage car probe (reads only): writes the type app.CarInGarage and, once the garage's car exists, 3 readings of it to re7mp/car_probe.json (not remembered)##carprobe", CP.on)
-                    if ccp and type(vcp) == "boolean" then CP.set_on(vcp) end
-                    if CP.on and imgui.button("Probe again##carprobe2") then CP.start("the button") end
-                    imgui.text("    " .. tostring(CP.status))
-                end
                 local ccs, vcs = imgui.checkbox("Garage car sync (Jack's car; needs mode 3): whoever gets in first drives, the other player gets in too, and the other game's car follows (remembered)##carsync", CS.on)
                 if ccs and type(vcs) == "boolean" then CS.set_on(vcs) end
                 if tracer.car_suspect then imgui.text("    OFF: the last session ended inside a garage car call (tick its box to try again).") end
@@ -42855,42 +42817,6 @@ re.on_draw_ui(function()
                 if imgui.button("Trace that type") then trace_type(tracer.type_name, tracer.filter, tracer.include_getters) end
                 imgui.text("Hooked methods: " .. tostring(tracer.hook_count))
                 for i = math.max(1, #tracer.lines - 20), #tracer.lines do imgui.text(tracer.lines[i]) end
-            end)
-            if not ok then imgui.text("UI error: " .. tostring(err)) end
-            imgui.tree_pop()
-        end
-
-        if imgui.tree_node("COLLECT MODEL DATA for me (F11; what to collect is listed here)") then
-            local ok, err = pcall(function()
-                local MP = CFG.mprobe
-                imgui.text("What I need: the character models of the game. Get 3 to 10 m from the character, look at them, press F11 (or the button).")
-                imgui.text("It works in cutscenes too (the menu cannot be used there: use F11) as long as the character is a real object in the scene;")
-                imgui.text("a cutscene that is a pre-rendered video has nothing to collect. Everything adds up in reframework/data/re7mp/models.json:")
-                imgui.text("send me that one file when you have a few, not after every scene. The progress is on screen for 6 s after each press.")
-                imgui.text("To collect:")
-                for _, t in ipairs(MP.TARGETS) do
-                    local n, l = MP.target_hits(t[2])
-                    imgui.text(string.format("    [%s] %s  -  %s%s", n > 0 and "x" or " ", t[1], t[3],
-                        n > 0 and string.format("   (%d model(s), %d with the whole joint list)", n, l) or ""))
-                end
-                local others = MP.other_names()
-                imgui.text("    Every other enemy or character you meet (Em####, any new name): press F11 near each one, whatever it is.")
-                imgui.text("    Collected so far under other names: " .. (#others > 0 and table.concat(others, ", "):sub(1, 220) or "(none yet)"))
-                local cn, tn = imgui.input_text("Note: what is on screen (saved with the models; e.g. \"Mia, attic cutscene\")", MP.note)
-                if cn and type(tn) == "string" then MP.note = tn:sub(1, 80) end
-                local cs = MP.cutscene_note()
-                imgui.text("Also saved: " .. (cs or "no cutscene id known (it needs \"Story sync\" ticked)"))
-                if imgui.button("COLLECT the characters in view now  [F11]") then MP.collect("button") end
-                local ca, va = imgui.checkbox("Collect by itself every 20 s while this is ticked (a scan stops the game for about 0.1 s: it waits for a menu, a cutscene or standing still)", MP.auto)
-                if ca then MP.auto = va MP.auto_at = os.clock() end
-                if MP.auto and MP.stats.waiting then imgui.text("    " .. MP.stats.waiting) end
-                if (MP.stats.timed or 0) > 0 then
-                    imgui.text(string.format("    last scan %.0f ms (average %.0f ms, longest %.0f ms, %d scans)", MP.stats.last_ms or 0, MP.stats.total_ms / MP.stats.timed, MP.stats.max_ms or 0, MP.stats.timed))
-                end
-                imgui.text(string.format("Collected: %d model(s) of at most %d   presses %d   new %d   saved to the file: %s", MP.collected_n,
-                    MP.COLLECT_MAX, MP.stats.presses, MP.stats.added, MP.stats.saved and "yes" or "not yet"))
-                imgui.text(MP.stats.last)
-                if imgui.button("Clear everything collected (start the file again)") then MP.clear() end
             end)
             if not ok then imgui.text("UI error: " .. tostring(err)) end
             imgui.tree_pop()

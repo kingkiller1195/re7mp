@@ -2,6 +2,28 @@
 
 The history of every build, newest first. What the mod does *now* is in README.md.
 
+## What changed in v12.65 (release **0.12**, **alpha 19**, protocol v6 unchanged; message kind 37 is new)
+
+**6 December, 01:15**, from the owner's Nightmare playthrough and his notes: "the item box should be shared, lets do your safe Idea and the probe at the same time, also turn on scripted one offs by default ... move the car probe ... and the model data collection tab to the probe ... the developer probe button should auto update ... the check boxes can disappear since they are confirmed working ... same for the tapes".
+
+- **Shared item box** (`CFG.ibox`, kind 37). My box is counted (item id -> count) when it opens and again when it closes, and the difference goes out as "b|id:+n;id:-n". The other game keeps it until its box and every menu are shut and `CFG.guard` says it is quiet, then applies it: an addition through `Inventory.tryAddItemIntoItemBox(id or ItemData, Int32)`, a removal through `ItemBoxData.removeItem(id or ItemData, Int32)`, each only when the engine's parameter types match exactly. It then counts again (verified / not verified). The ItemParam id and count fields are found at run time and written to `health.item_box`. Changes applied here are part of the next "before", so nothing is told back. `item_box_sync` in settings.json switches it off. Not verified in the real game.
+- **Always on** (settings.json is ignored for these, the panel shows titles and status lines): shadow puzzle, story flags (a crash marker still switches them off for a session), item use, buttons, scripted one-offs (`X.scripted_on` now true), phones, the player anchor and its two options, drawers/switches, boxes, box contents, weapon sounds, muzzle flash, pushed props, tapes.
+- **Moved to the developer probe:**
+  - The car probe: `CFG.car` changed / save / start / set_on / update / report, its tick, its health entry and its panel box. `type_dump` and `instances` stay for the car sync and the flow reader.
+  - The model collection: collect / clear / auto / F11 / draw and the COLLECT tab. `CFG.mprobe.load` still reads re7mp/models.json at start for the model loader.
+  - The Enemy animations button (F3, the scan tick, the line). The `CFG.mot` helpers stay.
+- **Probe 12.65:**
+  - 19, item box contents: every field of every `app.ItemBoxData.ItemParam` when the box opens and closes, and the difference.
+  - 20, model collection: F11, the button, or every 20 s, into re7mp/models.json in the script's format.
+  - The garage car's four types in full.
+  - Enemies named `Em####_<hex>`: the Nightmare Molded, which the 6 Dec probe missed.
+- **Launcher:**
+  - `dev_probe` in the ini. The "Developer probe..." button installs (and remembers), updates an older copy without asking, and offers removal only when the copy is already up to date.
+  - When the window opens, a probe that is wanted or already installed is brought up to date.
+- **Nightmare (from the probe):** chapter 28. Opening scene `c07e30_00` (21 s), Clancy is `Pl3100_Chapter7_3`, the story runs `c07_3_Main` 100 -> 700 with `c07_3_Main_Wave1-1End` ... `Wave5-2End`, and the crushers are `100_CrusherStartedCheck1..4`.
+
+**Tests.** lua_smoke_1210: 56 checks, with the box message and the tape tick added. The 9.27 model collection tests are replaced by two checks that the tab and F11 are gone. The full suite gives the same 53 failures as 12.64 and stops at the same old test (9.32 face, h1).
+
 ## What changed in v12.64 (release **0.12**, **alpha 18**, protocol v6 unchanged; pose bit 14 is new and an older script ignores it)
 
 **5 December, 23:41**, from the owner's alpha 17 playthrough (probe, debug and the c03e01 screenshot).
