@@ -5277,6 +5277,15 @@ static void test_linux_steam_account_and_noise(const fs::path&) {
     CHECK(parse_registry_vdf_active_user("\"ActiveProcess\" { \"pid\" \"1\" } \"ActiveUser\" \"55\"") == 0u);  // an ActiveUser outside the block is not it
     CHECK(parse_registry_vdf_active_user("\"activeprocess\"{\"activeuser\" \"77\"}") == 77u);  // key case does not matter
     CHECK(parse_registry_vdf_active_user("\"ActiveProcess\"{\"ActiveUser\" \"99999999999\"}") == 0u);  // not a 32-bit number
+    // (12.68, 6 Dec: SteamOS + Proton said "Steam does not seem to be running") the other sources: SteamUser + loginusers.vdf, and the most recent account while Steam runs
+    CHECK(parse_registry_vdf_active_pid(reg) == 2840u);
+    const std::string lu = "\"users\"\n{\n\t\"76561198000000001\"\n\t{\n\t\t\"AccountName\"\t\t\"OtherOne\"\n\t\t\"MostRecent\"\t\t\"0\"\n\t}\n"
+                           "\t\"76561198000000002\"\n\t{\n\t\t\"AccountName\"\t\t\"deckplayer\"\n\t\t\"MostRecent\"\t\t\"1\"\n\t}\n}\n";
+    CHECK(parse_loginusers_by_login(lu, "OTHERONE") == 76561198000000001ULL && parse_loginusers_by_login(lu, "nobody") == 0 && parse_loginusers_by_login(lu, "") == 0);
+    CHECK(pick_signed_in_account(39751u, "otherone", true, lu).account == 39751u);                      // the registry still wins
+    CHECK(pick_signed_in_account(0, "otherone", false, lu).account == account_from_steam64(76561198000000001ULL));  // Steam started us as that login
+    CHECK(pick_signed_in_account(0, "", true, lu).account == account_from_steam64(76561198000000002ULL));          // running: the most recent one
+    CHECK(pick_signed_in_account(0, "", false, lu).account == 0u);                                        // not running, nothing to go on: still "not running"
     CHECK(linux_log_noise("ERROR: ld.so: object '/home/deck/.local/share/Steam/steamrt32/gameoverlayrenderer.so' from LD_PRELOAD cannot be preloaded (wrong ELF class: ELFCLASS32): ignored."));
     CHECK(linux_log_noise("pid 20478 != 20477, skipping destruction (fork without exec?)"));
     CHECK(!linux_log_noise("Updating village-coop v0.3 -> v0.5.8") && !linux_log_noise("ERROR: the game folder was not found") && !linux_log_noise(""));

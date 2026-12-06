@@ -2,6 +2,14 @@
 
 The history of every build, newest first. What the mod does *now* is in README.md.
 
+## What changed in v12.68 (release **0.12**, **alpha 22**, protocol v6 unchanged)
+
+**6 December, 22:30**, the owner's screenshot from SteamOS: "Steam does not seem to be running (or nobody is signed in)" on Start with Steam join and a friend picked, the game running in Proton.
+
+- **The signed-in account from more sources** (`pick_signed_in_account` in steam_api.hpp). Best first: the Windows registry, Linux Steam's `registry.vdf` ActiveUser (12.53), then the login name Steam hands every program it starts (`SteamUser`, from the Windows environment or `/proc/self/environ`) matched to its `AccountName` in `loginusers.vdf`, then, while Steam is running, the account `loginusers.vdf` marks `MostRecent`. "Running" means Steam started this program (`SteamClientLaunch`, `SteamAppId`, `SteamGameId` or `STEAM_COMPAT_CLIENT_INSTALL_PATH` set) or the pid in registry.vdf's ActiveProcess still exists under `/proc`. Steam not running and nothing in the registry still gives 0.
+- **The log says why** when Start or "Copy my invite" refuses: the home folder used, whether registry.vdf and loginusers.vdf could be read, whether SteamUser was set, and the sign that Steam is running.
+- Tests: `parse_registry_vdf_active_pid`, `parse_loginusers_by_login`, and the order of `pick_signed_in_account` (registry first; SteamUser; most recent only while running).
+
 ## What changed in v12.67 (release **0.12**, **alpha 21**, protocol v6 unchanged)
 
 **6 December, 04:02**, from the owner's Bedroom playthrough: "whichever player answers first will choose for the other player ... push ... the updated motion lists and motion banks so the other players dont get t posing enemies, if theres a player that updates that has a model in place of enemy then tick off that option ... the engine does throw a crazy amount of flags and cutscene markers so we have to make sure this is updating quickly".

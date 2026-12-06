@@ -200,7 +200,8 @@ inline std::string parse_loginusers_persona(const std::string& vdf, uint64_t ste
 // (12.53, 4 Dec: on Linux the launcher said "Steam is running but not signed in") The account Steam is signed in as RIGHT NOW, from Linux Steam's own ~/.steam/registry.vdf
 // ("Registry" > "HKCU" > "Software" > "Valve" > "Steam" > "ActiveProcess" > "ActiveUser" "<32-bit account id>"). On Windows the same value is a registry key; under Proton / Wine that
 // key is empty (Linux Steam does not write into the prefix's registry), which is why the launcher thought nobody was signed in. 0 = not found, or nobody is signed in.
-inline uint32_t parse_registry_vdf_active_user(const std::string& vdf) {
+// (12.68) one number from registry.vdf's ActiveProcess block ("activeuser", "pid"); key in lower case. 0 = not there or not a 32-bit number.
+inline uint32_t registry_vdf_active_number(const std::string& vdf, const std::string& key_lower) {
     auto lower = [](std::string t) { for (auto& c : t) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c))); return t; };
     const std::string low = lower(vdf);
     const size_t ap = low.find("\"activeprocess\"");
@@ -208,9 +209,10 @@ inline uint32_t parse_registry_vdf_active_user(const std::string& vdf) {
     const size_t open = low.find('{', ap);
     if (open == std::string::npos) return 0;
     const size_t close = low.find('}', open);
-    const size_t k = low.find("\"activeuser\"", open);
+    const std::string quoted = "\"" + key_lower + "\"";
+    const size_t k = low.find(quoted, open);
     if (k == std::string::npos || (close != std::string::npos && k > close)) return 0;
-    const size_t q1 = low.find('"', k + 12);
+    const size_t q1 = low.find('"', k + quoted.size());
     if (q1 == std::string::npos) return 0;
     const size_t q2 = low.find('"', q1 + 1);
     if (q2 == std::string::npos) return 0;
@@ -219,6 +221,8 @@ inline uint32_t parse_registry_vdf_active_user(const std::string& vdf) {
     const unsigned long long n = std::stoull(v);
     return n > 0xFFFFFFFFULL ? 0 : static_cast<uint32_t>(n);
 }
+inline uint32_t parse_registry_vdf_active_user(const std::string& vdf) { return registry_vdf_active_number(vdf, "activeuser"); }
+inline uint32_t parse_registry_vdf_active_pid(const std::string& vdf) { return registry_vdf_active_number(vdf, "pid"); }
 
 inline uint64_t parse_loginusers_most_recent(const std::string& vdf) {
     size_t pos = 0;
@@ -247,6 +251,67 @@ inline uint64_t parse_loginusers_most_recent(const std::string& vdf) {
         if (v >= kSteamIdIndividualMin && v <= kSteamIdIndividualMax) return v;
     }
     return 0;
+}
+
+// (12.68, 6 Dec: "Steam does not seem to be running" on SteamOS, the game running in Proton) the SteamID64 of the loginusers.vdf entry whose "AccountName" is
+// `login` (the login name Steam hands every program it starts, as SteamUser). Case does not matter. 0 = no such entry.
+inline uint64_t parse_loginusers_by_login(const std::string& vdf, const std::string& login) {
+    auto lower = [](std::string t) { for (auto& c : t) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c))); return t; };
+    const std::string want = lower(login);
+    if (want.empty()) return 0;
+    size_t pos = 0;
+    while (pos < vdf.size()) {
+        const size_t q1 = vdf.find('"', pos);
+        if (q1 == std::string::npos) break;
+        const size_t q2 = vdf.find('"', q1 + 1);
+        if (q2 == std::string::npos) break;
+        pos = q2 + 1;
+        const std::string key = vdf.substr(q1 + 1, q2 - q1 - 1);
+        if (key.size() != 17 || key.find_first_not_of("0123456789") != std::string::npos) continue;
+        size_t i = pos;
+        while (i < vdf.size() && (vdf[i] == ' ' || vdf[i] == '\t' || vdf[i] == '\r' || vdf[i] == '\n')) ++i;
+        if (i >= vdf.size() || vdf[i] != '{') continue;
+        const size_t close = vdf.find('}', i);
+        const std::string block = vdf.substr(i, close == std::string::npos ? std::string::npos : close - i);
+        pos = close == std::string::npos ? vdf.size() : close + 1;
+        const std::string low = lower(block);
+        const size_t f = low.find("\"accountname\"");
+        if (f == std::string::npos) continue;
+        const size_t a = block.find('"', f + 13);
+        const size_t b = a == std::string::npos ? a : block.find('"', a + 1);
+        if (a == std::string::npos || b == std::string::npos) continue;
+        if (lower(block.substr(a + 1, b - a - 1)) != want) continue;
+        uint64_t v = 0;
+        for (char c : key) v = v * 10 + static_cast<uint64_t>(c - '0');
+        if (v >= kSteamIdIndividualMin && v <= kSteamIdIndividualMax) return v;
+    }
+    return 0;
+}
+
+// (12.68) Who is signed in to Steam, from every source there is, best first. Windows Steam writes the registry; Linux Steam writes ~/.steam/registry.vdf, but
+// on SteamOS with the game in Proton neither had the account (the owner's 6 Dec screenshot), although Steam was plainly running. Steam hands every program it
+// starts its login name (SteamUser), and loginusers.vdf says which account that is; failing that, while Steam is running, the account it marks "MostRecent"
+// is the one signed in. Steam not running and no registry value: 0, as before. `how` says which source answered (for the log).
+struct SignedInAccount {
+    uint32_t account = 0;
+    std::string how;
+};
+inline SignedInAccount pick_signed_in_account(uint32_t from_registry, const std::string& steam_user, bool steam_running, const std::string& loginusers_vdf) {
+    SignedInAccount r;
+    if (from_registry != 0) { r.account = from_registry; r.how = "Steam's registry"; return r; }
+    if (const uint64_t id = parse_loginusers_by_login(loginusers_vdf, steam_user); id != 0) {
+        r.account = static_cast<uint32_t>(id & 0xFFFFFFFFULL);
+        r.how = "the login name Steam gave this program (SteamUser) and loginusers.vdf";
+        return r;
+    }
+    if (steam_running) {
+        if (const uint64_t id = parse_loginusers_most_recent(loginusers_vdf); id != 0) {
+            r.account = static_cast<uint32_t>(id & 0xFFFFFFFFULL);
+            r.how = "Steam is running and loginusers.vdf marks this account as the most recent";
+            return r;
+        }
+    }
+    return r;
 }
 
 }  // namespace re7mp

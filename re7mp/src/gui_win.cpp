@@ -545,6 +545,7 @@ std::optional<fs::path> find_re7_via_steam() {
 // (12.53) defined further down, next to the Linux home-folder lookup
 std::vector<fs::path> re8_steam_roots();
 uint32_t linux_active_user();
+extern std::string g_steam_account_how;  // (12.68) defined next to linux_active_user
 
 uint32_t steam_active_user() {
     DWORD v = 0;
@@ -710,6 +711,7 @@ void put_on_clipboard(const std::wstring& text) {
 void copy_my_invite() {
     const uint64_t me = my_steam_id();
     if (me == 0) {
+        if (!g_steam_account_how.empty()) log_line("Steam: " + g_steam_account_how);
         MessageBoxW(g.hwnd, L"Steam does not seem to be running (or nobody is signed in). Start Steam first, then try again.", L"Molded Together Launcher", MB_ICONINFORMATION);
         return;
     }
@@ -1750,6 +1752,7 @@ void set_re8_buttons(bool enabled) {
 struct LinuxHere {
     LinuxHome home;
     std::string xdg_data_home;  // XDG_DATA_HOME from the same Linux environment, "" = not set
+    std::string environ_block;  // (12.68) this program's whole Linux environment (SteamUser, SteamAppId, ... from Steam)
 };
 std::string windows_env_text(const wchar_t* name) {
     wchar_t buf[MAX_PATH * 2] = {};
@@ -1784,10 +1787,24 @@ LinuxHere linux_home_now() {
     LinuxHere here;
     here.home = find_linux_home(hints);
     here.xdg_data_home = environ_value(hints.proc_environ, "XDG_DATA_HOME");
+    here.environ_block = hints.proc_environ;
     return here;
 }
 
 // (12.53) The Steam account signed in right now, from Linux Steam's ~/.steam/registry.vdf (see parse_registry_vdf_active_user). Read at most every 10 s (the window asks often).
+// (12.68, 6 Dec: SteamOS, the game in Proton, "Steam does not seem to be running") registry.vdf alone was not enough there: also the login name Steam hands the
+// programs it starts (SteamUser), and, while Steam is running, loginusers.vdf's most recent account (pick_signed_in_account in steam_api.hpp).
+std::string g_steam_account_how;  // (12.68) which source named the account, or what was missing (for the log when Start refuses)
+std::string env_either(const LinuxHere& here, const wchar_t* wname, const char* name) {
+    std::string v = windows_env_text(wname);
+    if (v.empty()) v = environ_value(here.environ_block, name);
+    return v;
+}
+bool linux_pid_alive(uint32_t pid) {
+    if (pid == 0) return false;
+    std::error_code ec;
+    return fs::is_directory(fs::path(L"Z:\\proc\\" + std::to_wstring(pid)), ec);
+}
 uint32_t linux_active_user() {
     static ULONGLONG at = 0;
     static uint32_t last = 0;
@@ -1796,11 +1813,40 @@ uint32_t linux_active_user() {
     at = now;
     last = 0;
     const LinuxHere here = linux_home_now();
-    if (here.home.path.empty()) return 0;
-    for (const char* rel : {"/.steam/registry.vdf", "/.steam/steam/registry.vdf"}) {
-        const std::string text = read_linux_file(widen(unix_to_wine_path(here.home.path + rel)).c_str(), 1u << 20);
-        last = parse_registry_vdf_active_user(text);
-        if (last != 0) break;
+    std::string reg_text;
+    uint32_t from_reg = 0;
+    if (!here.home.path.empty()) {
+        for (const char* rel : {"/.steam/registry.vdf", "/.steam/steam/registry.vdf"}) {
+            const std::string text = read_linux_file(widen(unix_to_wine_path(here.home.path + rel)).c_str(), 1u << 20);
+            if (reg_text.empty()) reg_text = text;
+            from_reg = parse_registry_vdf_active_user(text);
+            if (from_reg != 0) { reg_text = text; break; }
+        }
+    }
+    // Steam is running when it started this program (it sets these for every game and shortcut), or registry.vdf's Steam process still exists
+    bool running = false;
+    std::string running_why;
+    for (const auto& [w, n] : {std::pair<const wchar_t*, const char*>{L"SteamClientLaunch", "SteamClientLaunch"}, {L"SteamAppId", "SteamAppId"}, {L"SteamGameId", "SteamGameId"},
+                               {L"STEAM_COMPAT_CLIENT_INSTALL_PATH", "STEAM_COMPAT_CLIENT_INSTALL_PATH"}}) {
+        if (!env_either(here, w, n).empty()) { running = true; running_why = std::string("Steam started this program (") + n + ")"; break; }
+    }
+    if (!running && linux_pid_alive(parse_registry_vdf_active_pid(reg_text))) { running = true; running_why = "Steam's process from registry.vdf is alive"; }
+    std::string login_vdf;
+    for (const fs::path& root : re8_steam_roots()) {
+        std::ifstream f(root / L"config" / L"loginusers.vdf", std::ios::binary);
+        if (!f) continue;
+        login_vdf.assign((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+        if (!login_vdf.empty()) break;
+    }
+    const std::string steam_user = env_either(here, L"SteamUser", "SteamUser");
+    const SignedInAccount who = pick_signed_in_account(from_reg, steam_user, running, login_vdf);
+    last = who.account;
+    if (who.account != 0) {
+        g_steam_account_how = "Steam account " + std::to_string(who.account) + " from " + (who.how == "Steam's registry" ? std::string("registry.vdf") : who.how) + (running_why.empty() ? "" : "; " + running_why);
+    } else {
+        g_steam_account_how = std::string("no signed-in Steam account found: ") + (here.home.path.empty() ? "the Linux home folder was not found (" + here.home.tried + ")" : "home " + here.home.path) +
+                              (reg_text.empty() ? ", registry.vdf not readable" : ", registry.vdf has no ActiveUser") + (steam_user.empty() ? ", no SteamUser" : ", SteamUser not in loginusers.vdf") +
+                              (login_vdf.empty() ? ", loginusers.vdf not readable" : "") + (running ? "; " + running_why : ", no sign Steam is running");
     }
     return last;
 }
@@ -2297,6 +2343,7 @@ void do_start() {
         }
         const uint64_t me = my_steam_id();
         if (me == 0) {
+            if (!g_steam_account_how.empty()) log_line("Steam: " + g_steam_account_how);  // (12.68) what was looked at, for a bug report
             MessageBoxW(g.hwnd, L"Steam does not seem to be running (or nobody is signed in). Start Steam, then press Start again.", L"Molded Together Launcher", MB_ICONINFORMATION);
             return;
         }

@@ -2,6 +2,10 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 22
+
+- **SteamOS / Proton: "Steam does not seem to be running" fixed.** With the game running in Proton, the launcher could not tell which Steam account was signed in and refused to start a Steam join. It now also uses the login name Steam gives the programs it starts, and the account Steam marks as most recent while Steam is running. If it still can't tell, the launcher's log says exactly what it looked at.
+
 ## v0.12 alpha 21
 
 - **No more T-posing enemy models.** The old experiment that showed a model in place of the other player's enemies is switched off for everyone who updates. Enemies are their real selves again.
