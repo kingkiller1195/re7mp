@@ -2,6 +2,20 @@
 
 The history of every build, newest first. What the mod does *now* is in README.md.
 
+## What changed in v12.71 (release **0.12**, **alpha 25**, protocol v6 unchanged)
+
+From the same 7 Dec main-game files (host 82bc066f, joiner c104049b).
+
+- **The hijack is not a ride** (`S.start_rider`): the host's car went `WaitPlayerGetInto -> EnemyGetInto` (Jack took the empty car) and was claimed as "I got in first"; the joiner fired its get-in at once (4777.4) because the runner's state was not known yet. A claim at `EnemyGetInto` now makes the joiner a bystander (`n.hijack_watched`).
+- **Out before the blast** (`S.PRE_BLAST`): a rider still seated or carried when the runner's car reaches `ExecEnemyCrashEvent` or `Final` fires `Interact_GetOut` (switched on for the call); the ending does not fire it again (`out` phase).
+- **A wrecked car lets the garage flags through** (`FG.garage_hold`): the joiner's story step stayed at 900 after the fight, so `c03_1_Main_GarageBattleEnd` waited from 4813 to 5356.
+- **The hatch key** (`items.SHARE_NAMES` + `items.COPY_NAMES`, `floordoorkey`): taken from the other world and a key put in the other player's inventory by the gift route (`add_to_inventory`), unless they have one.
+- **Scripted moves start 0.3 s late** (`CFG.jack.START_DELAY_S`, `n.held_start`) so the body's place catches up with the spot the game put the player on.
+- **A downed player crawls** (the crawl labels while `pstat.remote.downed`; `G.n.downed_crawl`).
+- **Motion lists kept as found** (`CFG.mot.learn`, `live_tick`): every bank path the enemy clips find (an enemy's banks or the scene table) goes into `motlists.json` (saved at most every 30 s), with a journal line.
+- **Probe**: `mia_walk.walk_adjust_values`, Em2100Control's (an `app.NpcWalkAdjustControl`) plain values once a second while she walks, and the type of `app.NpcWalkAdjustControl`.
+- Not done: the chain prop's own cut clip on the cabinet; the tape's fridge (`sm0329_Refrigerator01A_OpenClose`, an `app.InteractSwitch`, which the button sync does not take); Mia's waiting (needs the probe values).
+
 ## What changed in v12.70 (release **0.12**, **alpha 24**, protocol v6 unchanged)
 
 **7 December, 01:51**, from the main-game two-player night (both debug and probe files, build 12.69; the two clocks 64.1 s apart).

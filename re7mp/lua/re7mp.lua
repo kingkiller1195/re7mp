@@ -104,9 +104,9 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.12",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "12.70",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
-    ALPHA = "24",               -- (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
-    -- BUILD history, newest first: (12.70, 7 Dec, the main-game two-player night: the body stands on their feet (Croissant's way), Jack stays with the host, the cop scenes move at the last one, the wall-throw box on by default, a boss copy waits 0.5 s after my event, flags read 120 a frame) (12.69, 7 Dec, the 6 Dec two-player DLC night: a DLC is not a tape (its cutscenes are shared and forced), Nightmare's start is held, the quick-select wheel locks nothing, the body pin is off, hand-overs stand longer, the flags go at the 12.58 pace, Daughters' death scene is the death, dead copies that still stand are hidden) (12.68, 6 Dec: launcher only, SteamOS + Proton said "Steam does not seem to be running": the signed-in account now also comes from SteamUser + loginusers.vdf) (12.67, 6 Dec: an answer flag (Question / Answer / _Type) goes on at once in the other game, Marguerite's reply c07e10_80 played for both; the enemy models experiment off for everyone who updates (pup_on3); the motion lists and motion banks ship in defaults.json; probe: choices) (12.66, 6 Dec: the other player's pause menu / item box at the top centre (kind 38); the movies told between the games (kind 39, the skip waits for the probe); probe: movies, Daughters findings) (12.65, 6 Dec: the shared item box (the difference of a box visit is applied in the other game with the game's own calls); fifteen sync features and the tapes always on, their ticks gone; the car probe, the model collection and the Enemy animations button moved to the developer probe) (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
+    BUILD = "12.71",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    ALPHA = "25",               -- (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
+    -- BUILD history, newest first: (12.71, 7 Dec: Jack's hijack is watched from outside, the rider gets out before the blast, a wrecked car lets the garage flags through, the hatch key is everyone's, a scripted move starts 0.3 s late, a downed player crawls, motion lists kept as found) (12.70, 7 Dec, the main-game two-player night: the body stands on their feet (Croissant's way), Jack stays with the host, the cop scenes move at the last one, the wall-throw box on by default, a boss copy waits 0.5 s after my event, flags read 120 a frame) (12.69, 7 Dec, the 6 Dec two-player DLC night: a DLC is not a tape (its cutscenes are shared and forced), Nightmare's start is held, the quick-select wheel locks nothing, the body pin is off, hand-overs stand longer, the flags go at the 12.58 pace, Daughters' death scene is the death, dead copies that still stand are hidden) (12.68, 6 Dec: launcher only, SteamOS + Proton said "Steam does not seem to be running": the signed-in account now also comes from SteamUser + loginusers.vdf) (12.67, 6 Dec: an answer flag (Question / Answer / _Type) goes on at once in the other game, Marguerite's reply c07e10_80 played for both; the enemy models experiment off for everyone who updates (pup_on3); the motion lists and motion banks ship in defaults.json; probe: choices) (12.66, 6 Dec: the other player's pause menu / item box at the top centre (kind 38); the movies told between the games (kind 39, the skip waits for the probe); probe: movies, Daughters findings) (12.65, 6 Dec: the shared item box (the difference of a box visit is applied in the other game with the game's own calls); fifteen sync features and the tapes always on, their ticks gone; the car probe, the model collection and the Enemy animations button moved to the developer probe) (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
     -- default here becomes true; nothing else has to change. Neither is saved: a game that crashed with one on starts with it off.
     STORY_SYNC_DEFAULT = false,  -- story / cutscene sync: tell the other player when I start a cutscene
@@ -3470,7 +3470,12 @@ function items.category_name(n) return n and (items.CATEGORY[n] or ("category " 
 
 -- (10.12) "EntranceHallKey can be shared since only one person needs it to open the door for both": the door the key opens is opened in both games (CFG.door), so
 -- the key is taken from the other game when one of you picks it up, like a herb. Only the keys listed here; every other key item stays in each game.
-items.SHARE_NAMES = { entrancehallkey = true }
+items.SHARE_NAMES = { entrancehallkey = true, floordoorkey = true }
+-- (12.71, 7 Dec, the owner: "now we should sync the hatch and the hatch key during the dinner") THE HATCH KEY IS EVERYONE'S. The 7 Dec files: the host picked up FloorDoorKey at 3759.7 ("key item,
+-- so it is not shared"), opened the hatch, and the joiner, with the hatch flags already copied (c03_objective_FloorDoor_Open, c03_1_Main_GoDownUnderFloor), still had to find the key in their own
+-- world (3999.9) because their hatch was shut. Now the key is taken from the other world like the entrance hall key (SHARE_NAMES) AND a key of their own is put in the other player's
+-- inventory (the gift route, add_to_inventory), so each player opens the hatch in their own game. Nothing else gets a copy: only the ids in COPY_NAMES.
+items.COPY_NAMES = { floordoorkey = true }
 -- (12.31i, 30 Nov night, the owner's notes) "share these story items, they no longer need using because of story sync": the fuse in the guest house, the bolt cutters (the id seen in the
 -- debug files is ChainCutter), all the tapes (FoundFootage000/030/040/050 ...), the ox statue in the garage, the antique coins (id Coin; a coin dropped by an enemy or the world counts as
 -- the same item), the steroids and the stabilisers, and the dog heads. They are taken out of the other player's world when one of you picks them up, like a herb: the other player does not
@@ -3708,6 +3713,19 @@ local function remove_world_item(id, name, x, y, z)
     if removed then
         items.removed = items.removed + 1
         item_note(string.format("%s took %s: removed it here (%s)", state.remote_name or CFG.DEFAULT_NAME, id, how))
+        local lid = tostring(id):lower():gsub("[^%w]", "")
+        if items.COPY_NAMES[lid] and items.add_copy then -- (12.71) see COPY_NAMES
+            local have = 0
+            pcall(function() have = (items.have_count and items.have_count(id)) or 0 end) -- (give is declared further down: items.have_count is set next to give.total_of)
+            if have > 0 then
+                item_note(string.format("%s took %s: you have one already", state.remote_name or CFG.DEFAULT_NAME, id))
+            else
+                local okc, added, why = pcall(items.add_copy, id, 1)
+                items.copies = (items.copies or 0) + 1
+                item_note(string.format("%s took %s: a %s of your own is in your inventory (%s)", state.remote_name or CFG.DEFAULT_NAME, id, id,
+                    (okc and added) and "added" or ("could not add it: " .. tostring(okc and why or added))))
+            end
+        end
     else
         items.missed = items.missed + 1
         item_note(string.format("%s took %s: found it but could not remove it", state.remote_name or CFG.DEFAULT_NAME, id))
@@ -8653,6 +8671,7 @@ function give.total_of(id)
     end
     return total, true
 end
+items.have_count = function(id) return give.total_of(id) end -- (12.71) for the hatch key's copy (items.COPY_NAMES)
 
 -- true when taking n of `id` would remove an inventory entry altogether (n is at least the smallest stack of that kind; the game
 -- takes from the smallest stack first, as far as the crafting trace shows), false when every stack would only get smaller, nil when the
@@ -8703,7 +8722,9 @@ end
 -- createDropItemInstance, the call the game uses for what lies on the ground), and I pick it up with the game's own pickup.
 -- Returns true plus how, or false plus why. A stack only counts as grown when the inventory really holds more of it than before (checked in
 -- bump_existing_stack: the stack is read back).
-local function add_to_inventory(id, n)
+local add_to_inventory
+items.add_copy = function(id, n) return add_to_inventory(id, n) end -- (12.71) the hatch key's copy (items.COPY_NAMES), read before add_to_inventory is defined
+function add_to_inventory(id, n)
     local player, inv = player_object(), inventory_object()
     if not player then return false, "player object not found" end
     if not inv then return false, "inventory object not found" end
@@ -13127,11 +13148,15 @@ function FG.hard_block(now)
 end
 
 -- the garage fight's own flags wait until it is over (the shutter switch and the crash's effects are let through)
+-- (12.71, 7 Dec, the owner: "The boss state ... sync is not there yet so boss battle music still plays") A WRECKED CAR MEANS THE FIGHT IS OVER HERE. The 7 Dec joiner file: the fight ended at
+-- 4813 (their car exploded, mine set to AfterExplosion), but its story step stayed at 900, so c03_1_Main_GarageBattleEnd (the flag that ends the fight and its music) waited until 5356, a whole
+-- second fight later. When my own car is a wreck (AfterExplosion) and no fight is running, the garage flags go on.
 function FG.garage_hold(name, now)
     if name:sub(1, 6) ~= "c03_1_" or name == "c03_1_Main_SwitchOnGarageShutter" or FG.is_set_piece(name) then return false end
     local S = CFG.carsync
     if not S then return false end
     if S.claim then return true end
+    if S.local_r and S.local_r.state == "AfterExplosion" then return false end -- (12.71)
     if now - FG.garage_at >= 0.5 then
         FG.garage_at = now
         local ok, n = pcall(S.story_number)
@@ -17158,6 +17183,28 @@ function CFG.mot.note_playing(path, motion)
         e.playing[k] = 0
     end
     e.playing[k] = e.playing[k] + 1
+end
+
+-- (12.71, 7 Dec, the owner: "the motion banks and enemy clip data should be updated and logged in real time") A PATH IS KEPT WHEN IT IS FOUND. The catalog (motlists.json) was only filled
+-- and saved by the Enemy animations button, which is in the developer probe now; the bank paths the enemy clips find while you play (an enemy's banks, the scene table) only lived until the
+-- game closed. Now each new one goes into the catalog, is written to the journal, and the file is saved at most every LIVE_SAVE_S while new ones come.
+CFG.mot.LIVE_SAVE_S, CFG.mot.live_dirty, CFG.mot.live_saved_at, CFG.mot.live_new = 30, false, -100, 0
+function CFG.mot.learn(path, who, bank)
+    local M = CFG.mot
+    if type(path) ~= "string" or path == "" then return end
+    local is_new = M.paths[path] == nil
+    M.add_path(path, nil, who, bank)
+    if is_new and M.paths[path] then
+        M.live_dirty, M.live_new = true, M.live_new + 1
+        say(string.format("motion lists: learned %s (%s, bank %s): kept in motlists.json", path:match("[^/]+$") or path, tostring(who), tostring(bank)))
+    end
+end
+function CFG.mot.live_tick(now)
+    local M = CFG.mot
+    if not M.live_dirty or now - M.live_saved_at < M.LIVE_SAVE_S then return end
+    if CFG.busy and CFG.busy.busy then return end
+    M.live_dirty, M.live_saved_at = false, now
+    M.save()
 end
 
 function CFG.mot.save()
@@ -29448,6 +29495,12 @@ function CFG.gmot.want(rec, now)
     if own_label == nil then
         local okh, lh = pcall(CFG.low.remote, now)
         if okh and type(lh) == "number" then crawl_h = lh end
+        -- (12.71, the owner's 7 Dec screenshot: "Dabomb1246 [downed]" standing upright) A DOWNED PLAYER CRAWLS. Being down is this mod's state, not the game's, so their camera stays at
+        -- standing height and their body stood. While they are down the body takes the crawl clips (the same as a player who really crawls); where it stands is unchanged (on their feet).
+        if not crawl_h and pstat.remote and pstat.remote.downed and now - (pstat.remote.at or -100) < 10 then
+            crawl_h = 0.4
+            G.n.downed_crawl = (G.n.downed_crawl or 0) + 1
+        end
     end
     if crawl_h and r and r.bank == 0 and r.motion == 0 then
         G.n.crawl_idle_pair_skipped = G.n.crawl_idle_pair_skipped + 1
@@ -30357,8 +30410,9 @@ end
 function CFG.jack.want(rec, now)
     local J = CFG.jack
     local r = J.alive() and J.remote or nil
-    if r == nil then return nil, false end
+    if r == nil then J.delay_path = nil return nil, false end -- (12.71) the next move waits again
     if now - r.at > J.TTL then
+        J.delay_path = nil
         J.remote = nil
         J.note(string.format("no news of their scripted move for %.0f s: taken as over", J.TTL))
         return nil, false
@@ -30366,6 +30420,16 @@ function CFG.jack.want(rec, now)
     if r.clip < 0 or rec.jack_have == nil or rec.jack_have[J.BANK] ~= r.path then
         J.n.held = J.n.held + 1
         if r.clip < 0 then J.n.held_no_clip = J.n.held_no_clip + 1 else J.n.held_no_list = J.n.held_no_list + 1 end
+        return nil, true
+    end
+    -- (12.71, 7 Dec, the owner: "the body cutscenes that freeze do it just a bit too early so when it does the animation its a bit back, this is because the game positions the player before doing
+    -- an animation") A SCRIPTED MOVE STARTS START_DELAY_S LATE. Their game first puts their player on the object's spot, then plays the move; the body here started the move as soon as it was
+    -- heard, while it still stood where their camera was a moment before, so the whole move played a little behind. Now a new move (a new list) waits START_DELAY_S, so the body's place has
+    -- caught up with the spot first. A move's later clips are not delayed.
+    if r.path ~= J.delay_path then J.delay_path, J.delay_at = r.path, now end
+    if now - (J.delay_at or now) < (J.START_DELAY_S or 0.3) then
+        J.n.held = J.n.held + 1
+        J.n.held_start = (J.n.held_start or 0) + 1
         return nil, true
     end
     local real, name = J.real(rec, r.clip)
@@ -31625,6 +31689,7 @@ function CFG.tp.update(now)
     if CFG.ibox then pcall(CFG.ibox.update, now) end -- (12.65) the shared item box
     if CFG.pnote then pcall(CFG.pnote.update, now) end -- (12.66) the other player's pause, at the top centre
     if CFG.deadhide then pcall(CFG.deadhide.update, now) end -- (12.69) dead copies that still stand
+    if CFG.mot and CFG.mot.live_tick then pcall(CFG.mot.live_tick, now) end -- (12.71) new motion lists saved as they are found
     if CFG.vsync then pcall(CFG.vsync.update, now) end -- (12.66) the movies, told
     if CFG.mlock then pcall(CFG.mlock.update, now) end -- (12.62)
 end
@@ -37002,6 +37067,16 @@ function S.start_rider(now)
     S.applied, S.remote = nil, nil
     S.tle, S.jack_tle = {}, {}
     S.rs = { phase = "wait", since = now, tries = 0 }
+    -- (12.71, 7 Dec, the owner: "when jack hijacks the car it shouldnt force the other player in") THE HIJACK IS NOT A RIDE. The 7 Dec host file: its car went WaitPlayerGetInto -> EnemyGetInto
+    -- (Jack took the empty car, nobody got in) and that was sent as "I got in first"; the joiner's game, not yet knowing the runner's state, put its player in the car at once (4777.4).
+    -- A claim made at EnemyGetInto leaves me outside watching: my car follows theirs as a puppet, as for any bystander.
+    if S.claim and S.claim.state == "EnemyGetInto" then
+        S.rs.phase = "bystander"
+        S.n.bystander = S.n.bystander + 1
+        S.n.hijack_watched = (S.n.hijack_watched or 0) + 1
+        S.note("their car was taken by Jack (EnemyGetInto), nobody got in: I watch from outside")
+        S.send("g", "Jack took your car: I watch from outside")
+    end
     if state.role == "host" then -- the joiner runs the car: my Jack goes onto theirs
         S.jack_follow = true
         S.n.jack_follow = S.n.jack_follow + 1
@@ -37205,7 +37280,20 @@ function S.rider_tick(now)
     elseif R.phase == "bystander" then
         if not S.puppet then S.make_puppet(now) end
     end
+    -- (12.71, 7 Dec, the owner: "The car should kick the other player out before the explosion") OUT BEFORE THE BLAST. The 7 Dec host file: ExecEnemyCrashEvent 4733.2, Final 4739.0,
+    -- AfterExplosion 4749.1, and the rider got out only when "the fight is over (exploded)" came (the ending's step 4). Now a rider still in the car when the runner's car reaches PRE_BLAST
+    -- is put out at once (Interact_GetOut, switched on for the call), and the ending does not put them out again.
+    if (R.phase == "seated" or R.phase == "puppet") and S.PRE_BLAST[(S.remote and S.remote.state) or ""] then
+        local car2 = S.car
+        if car2 and car2.kids and car2.kids.GetOut then pcall(function() car2.kids.GetOut:call("set_Enabled", true) end) end
+        local okg = S.get_out("the car is about to explode (" .. tostring(S.remote.state) .. ")")
+        R.phase = okg and "out" or R.phase
+        R.out_tries = (R.out_tries or 0) + 1
+        if not okg and R.out_tries >= 3 then R.phase = "out" end
+        S.n.out_before_blast = (S.n.out_before_blast or 0) + 1
+    end
 end
+S.PRE_BLAST = { ExecEnemyCrashEvent = true, Final = true } -- (12.71) see the end of S.rider_tick
 
 ----- placing the puppet (every frame, just before rendering) ---------------------------------
 
@@ -37457,8 +37545,8 @@ function S.ending_tick(now)
         E.step = 4
     elseif E.step == 4 then
         local rr = S.rs
-        local was_rider = rr and (rr.phase == "puppet" or rr.phase == "seated")
-        if was_rider then S.get_out("the fight is over") end
+        local was_rider = rr and (rr.phase == "puppet" or rr.phase == "seated" or rr.phase == "out")
+        if was_rider and rr.phase ~= "out" then S.get_out("the fight is over") end -- (12.71: "out" got out before the blast)
         if wreck and was_rider and car.fsm ~= nil then
             E.step, E.t5, E.resets = 5, now, 0 -- (12.46 A) see below
         else
@@ -40780,6 +40868,7 @@ function CFG.eanim.want_path(name, go, bank)
         if r.tries > A.PATH_TRIES then A.n.paths_found_late = A.n.paths_found_late + 1 end
         A.dirty = true
         A.note(string.format("%s: bank %d is %s (%s)%s", name, bank, p, how, r.tries > A.PATH_TRIES and (" after " .. r.tries .. " tries") or ""))
+        pcall(CFG.mot.learn, p, name, bank) -- (12.71) into motlists.json as it is found
     else
         if r.tries >= A.PATH_TRIES then
             r.search = A.search_dump(m, bank, now) -- (what the enemy's Motion does hold, so that the next file says why this bank is not in it)
@@ -40930,6 +41019,7 @@ function CFG.eanim.ask(rec, name, bank, now, mid)
     -- (12.45) A SCENE BANK (Mia's 1, 3, 16): the list is picked by the clip number and swapped in at once, as often as the grapple changes (not once per bank like the rest), so it comes before the
     -- once-per-bank gate. When the list that has the clip is the one already added, the clip is missing for another reason and the normal route below (known list, then the host) runs.
     local sp, sow, show = A.scene_pick(rec, name, bank, mid)
+    if sp then pcall(CFG.mot.learn, sp, name, bank) end -- (12.71)
     if sp then
         rec.cur = rec.cur or {}
         if rec.cur[bank] ~= sp and now - (rec.scene_t or -100) >= A.MISS_S and A.swap_n < A.SWAP_MAX then

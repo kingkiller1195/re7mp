@@ -2,6 +2,17 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 25
+
+- **Garage: Jack stealing the car no longer pulls the other player in**; they watch from outside.
+- **A player riding in the car is put out before it explodes.**
+- **The garage fight ends for both players** (and its music stops) once the car is wrecked, instead of waiting for later story steps.
+- **The hatch key under the house is shared**: whoever picks it up, the other player gets one too, so both can open the hatch.
+- **Interaction animations on the other player start a moment later**, once the body has reached the spot, so they no longer play slightly behind.
+- **A downed player is shown crawling** instead of standing.
+- **Enemy animation files are saved as they are found**, so new animations are kept for the next session.
+- **Developer probe:** Mia's walk section now records the values that make her wait for the player.
+
 ## v0.12 alpha 24
 
 - **The other player's body stands on its feet.** Its height came from their camera, so looking down or leaning sank it into the floor. It now stands on the player's real position (thanks to Croissant for the approach).

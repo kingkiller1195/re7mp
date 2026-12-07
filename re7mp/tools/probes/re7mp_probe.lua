@@ -1448,6 +1448,20 @@ local function mia_tick(now)
         mw_note(string.format("Mia %s (Mia_WalkCancelable %s); I am %s m from her", ev.what, tostring(c), d and string.format("%.1f", d) or "?"))
     end
     if c ~= nil then MW.cancel = c end
+    -- (12.71) Mia's walk waits for the player: app.Em2100Control is an app.NpcWalkAdjustControl, which reads the player's status. Its own values (distances, speeds, flags) once a second
+    -- while she walks, with how far I am, so the next file says which value makes her wait (the other player's stand-in is no player to her).
+    if go and P.plain_fields and now - (MW.adj_at or -100) >= 1 and #(MW.adjust or {}) < 90 then
+        MW.adj_at = now
+        MW.adjust = MW.adjust or {}
+        if not MW.types["app.NpcWalkAdjustControl"] then MW.types["app.NpcWalkAdjustControl"] = type_info("app.NpcWalkAdjustControl") end
+        for _, comp in ipairs(items(get(go, "get_Components"))) do
+            if type_name(comp) == "app.Em2100Control" then
+                local okf, vals = pcall(P.plain_fields, comp)
+                MW.adjust[#MW.adjust + 1] = { t = t(), me_m = d and r2(d), cancelable = c, values = okf and vals or tostring(vals):sub(1, 80) }
+                break
+            end
+        end
+    end
     if go and not MW.comps then
         MW.comps = {}
         for _, comp in ipairs(items(get(go, "get_Components"))) do
@@ -1513,6 +1527,7 @@ local function plain_fields(o)
     end
     return out
 end
+P.plain_fields = plain_fields -- (12.71) for the Mia walk section, which is above this
 local function box_data()
     local go = player_go()
     for _, c in ipairs(items(go and get(go, "get_Components"))) do
@@ -1930,7 +1945,7 @@ save = function()
             return CAR_DUMP
         end)(),
         motion_banks = { passes = MB.passes, errors = MB.errors, last_error = MB.last_error, object_calls_allowed = MB.obj_ok, catalog = MB.catalog, motion_manager = MB.mm },
-        mia_walk = { walking_now = MW.active, legs = MW.legs, set_off_and_stops = MW.events, components = MW.comps, her_types = MW.types, states_seen = MW.seen_states, samples = MW.samples },
+        mia_walk = { walk_adjust_values = MW.adjust, walking_now = MW.active, legs = MW.legs, set_off_and_stops = MW.events, components = MW.comps, her_types = MW.types, states_seen = MW.seen_states, samples = MW.samples },
         objects_near_me = (function()
             local out = {}
             for _, o in ipairs(NEAR.list) do out[#out + 1] = { name = o.name, components = o.components, child = o.depth == 1 or nil, changes = o.changes, gone_at = o.gone,
