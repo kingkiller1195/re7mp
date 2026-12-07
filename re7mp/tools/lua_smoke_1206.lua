@@ -618,5 +618,5 @@ do
     local fh = io.open("lua/re7mp.lua", "rb")
     local head = fh and fh:read(16384) or ""
     if fh then fh:close() end
-    check(head:find('BUILD = "12.67"', 1, true) and head:find('ALPHA = "22"', 1, true) and head:find('RELEASE = "0.12"', 1, true), "(12.6) the labels re7mp.exe reads are in the first 16 KB: RELEASE 0.12, BUILD 12.6, ALPHA 2")
+    check(head:find('BUILD = "12.67"', 1, true) and head:find('ALPHA = "23"', 1, true) and head:find('RELEASE = "0.12"', 1, true), "(12.6) the labels re7mp.exe reads are in the first 16 KB: RELEASE 0.12, BUILD 12.6, ALPHA 2")
 end

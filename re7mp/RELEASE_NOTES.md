@@ -2,6 +2,17 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 23
+
+- **DLC cutscenes play for both players.** Daughters, Bedroom and Nightmare were mistaken for flashback tapes, so their cutscenes were never shared or forced. A DLC episode is now treated like the main story.
+- **Starting Nightmare waits for both players**, like the other DLC episodes.
+- **The quick-select wheel no longer stops your partner interacting.**
+- **Deaths in Daughters reach your partner straight away**, when Jack's catch scene starts rather than 15 seconds later.
+- **Enemies change hands less often.** Jack kept being passed between the games every few seconds and lost track of who to chase; a hand-over now holds for longer.
+- **Molded that died but stayed standing are hidden.**
+- **Story flags are sent at the steadier pace of earlier builds**, so they don't crowd out items and other messages.
+- **The stand-in no longer freezes in place** during your partner's interactions (the alpha 18 change is switched off).
+
 ## v0.12 alpha 22
 
 - **SteamOS / Proton: "Steam does not seem to be running" fixed.** With the game running in Proton, the launcher could not tell which Steam account was signed in and refused to start a Steam join. It now also uses the login name Steam gives the programs it starts, and the account Steam marks as most recent while Steam is running. If it still can't tell, the launcher's log says exactly what it looked at.

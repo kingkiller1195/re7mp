@@ -264,7 +264,8 @@ do
     st.playing = true
     live(env, 1.5)
     local h = tp_report(env) and env.files["re7mp/debug.json"].health
-    check(h and h.body_pin and h.body_pin.i_am_busy_now == true and h.body_pin.counts.sent_busy_reads > 0, "(12.64 pin) isPlayingEvent with no cutscene: I tell the other side I am in an interaction")
+    -- (12.69) the body pin is off by default now (the owner: "revert all of the position changes since the new position system"): nothing is read or told
+    check(h and h.body_pin and h.body_pin.on == false and h.body_pin.counts.sent_busy_reads == 0, "(12.69 pin) the body pin is off by default and tells nothing")
     st.n = 1
     live(env, 2)
     h = tp_report(env) and env.files["re7mp/debug.json"].health

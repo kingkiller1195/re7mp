@@ -2,6 +2,21 @@
 
 The history of every build, newest first. What the mod does *now* is in README.md.
 
+## What changed in v12.69 (release **0.12**, **alpha 23**, protocol v6 unchanged)
+
+**7 December, 00:02**, from the 6 Dec two-player DLC night (both debug and probe files: Nightmare, Daughters, Bedroom): "quickequipmenu should not count ... enemies are not synced properly on nightmare, stand in is still out of place, maybe revert all of the position changes since the new position system ... the games wait on the other person before starting a dlc ... jack is also completely unsynced ... [the other player] can only examine but not use the lighter, cutscenes in daughters are being treated as tapes or flashbacks ... when he died it took ages to send death message ... maybe we sequence the flags slowly ... we might be able to revert it".
+
+- **A DLC is not a tape** (`CFG.who.in_dlc`, `CFG.who.in_other_scene`). "Not Ethan" made every DLC a tape, so the force and the tape-only rules treated Daughters / Bedroom / Nightmare as flashbacks: 9 scenes "not playing ...: I am in a tape or a flashback" in the joiner's file, none forced. A player object with `_Chapter7`, or Zoe / Chris / Joe, is a DLC; Mia's and Clancy's main-game tapes stay tapes.
+- **Nightmare's start is held** (`RE7.dlc_19_at`, `RE7.DLC_PICK_S` 15). The episode picked in the Banned Footage menu read game flow 19 (the menu's value) at 216.1 s, so it was not held. A second flow-19 call at least 15 s after the first, off the title screen, is the episode.
+- **The quick-select wheel locks nothing** (`CFG.mlock.FREE`): not told, and ignored when an older script tells it.
+- **Daughters' death scene is the death** (`CFG.story.DEATH_SCENES`, c07e48_00 also on `DENIED`). The host's probe: the scene started 13 to 17 s before `setGameOverFlag`; the death goes out at the scene's start and the scene is never forced on the other player. The messages themselves were instant (the two clocks are 74.3 s apart in every pair).
+- **Hand-overs stand longer**: `COIN_HOLD_S` 7 -> 25, `BOSS_FLIP_S` 12 -> 30, `MIN_FLIP_S` 4 -> 10. Jack changed games 14 times in 4 minutes; the joiner's copy targeted nobody in 524 of 609 reads.
+- **Dead copies that still stand are hidden** (`CFG.deadhide`, debug file `dead_copies`): marked by the pool, the Molded copy kill and the hand-over kill; 6 s later, if the game still says dead, `set_DrawSelf(false)`.
+- **Flags back to the 12.58 pace**: 25 read a frame, `SEND_GAP` 0.3, `CATCHUP_GAP` 1.2, 3 switched on every 0.4 s in the order heard, 8 s after my cutscene. The answer fast lane (12.67) stays.
+- **The body pin (12.64) is off** (`CFG.ibody.on` false; settings `"body_pin": true` brings it back).
+- Not changed, for the next files: the button sync's "tape" name skip also matches Bedroom's `TapeShadowPuzzleBox` (its knife use was shared by the item-use sync); the host's AI still chases only its own player, so an enemy the host runs goes for the host.
+- Tests: the 12.64 pin check now checks that the pin is off by default.
+
 ## What changed in v12.68 (release **0.12**, **alpha 22**, protocol v6 unchanged)
 
 **6 December, 22:30**, the owner's screenshot from SteamOS: "Steam does not seem to be running (or nobody is signed in)" on Start with Steam join and a friend picked, the game running in Proton.
