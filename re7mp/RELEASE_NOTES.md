@@ -2,6 +2,10 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 26
+
+- **SteamOS / Proton: Steam join works when Steam doesn't report the signed-in account.** The launcher now reads Steam's newer login file format.
+
 ## v0.12 alpha 25
 
 - **Garage: Jack stealing the car no longer pulls the other player in**; they watch from outside.

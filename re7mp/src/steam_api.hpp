@@ -225,6 +225,9 @@ inline uint32_t parse_registry_vdf_active_user(const std::string& vdf) { return 
 inline uint32_t parse_registry_vdf_active_pid(const std::string& vdf) { return registry_vdf_active_number(vdf, "pid"); }
 
 inline uint64_t parse_loginusers_most_recent(const std::string& vdf) {
+    // (12.72, 7 Dec SteamOS log: "registry.vdf has no ActiveUser, no SteamUser; Steam started this program") newer Steam writes "mostrecent" in lower case: case is ignored now,
+    // and when no entry is marked, the first account is taken (Steam is known to be running when this is asked).
+    uint64_t first = 0;
     size_t pos = 0;
     while (pos < vdf.size()) {
         const size_t q1 = vdf.find('"', pos);
@@ -238,9 +241,15 @@ inline uint64_t parse_loginusers_most_recent(const std::string& vdf) {
         while (i < vdf.size() && (vdf[i] == ' ' || vdf[i] == '\t' || vdf[i] == '\r' || vdf[i] == '\n')) ++i;
         if (i >= vdf.size() || vdf[i] != '{') continue;
         const size_t close = vdf.find('}', i);
-        const std::string block = vdf.substr(i, close == std::string::npos ? std::string::npos : close - i);
+        std::string block = vdf.substr(i, close == std::string::npos ? std::string::npos : close - i);
+        for (auto& ch : block) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
         pos = close == std::string::npos ? vdf.size() : close + 1;
-        const size_t f = block.find("\"MostRecent\"");
+        if (first == 0) {
+            uint64_t v0 = 0;
+            for (char c : key) v0 = v0 * 10 + static_cast<uint64_t>(c - '0');
+            if (v0 >= kSteamIdIndividualMin && v0 <= kSteamIdIndividualMax) first = v0;
+        }
+        const size_t f = block.find("\"mostrecent\"");
         if (f == std::string::npos) continue;
         const size_t a = block.find('"', f + 12);
         const size_t b = a == std::string::npos ? a : block.find('"', a + 1);
@@ -250,7 +259,7 @@ inline uint64_t parse_loginusers_most_recent(const std::string& vdf) {
         for (char c : key) v = v * 10 + static_cast<uint64_t>(c - '0');
         if (v >= kSteamIdIndividualMin && v <= kSteamIdIndividualMax) return v;
     }
-    return 0;
+    return first;
 }
 
 // (12.68, 6 Dec: "Steam does not seem to be running" on SteamOS, the game running in Proton) the SteamID64 of the loginusers.vdf entry whose "AccountName" is
