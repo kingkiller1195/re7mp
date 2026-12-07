@@ -2,6 +2,20 @@
 
 The history of every build, newest first. What the mod does *now* is in README.md.
 
+## What changed in v12.70 (release **0.12**, **alpha 24**, protocol v6 unchanged)
+
+**7 December, 01:51**, from the main-game two-player night (both debug and probe files, build 12.69; the two clocks 64.1 s apart).
+
+- **The body stands on their feet** (`CFG.low.FEET`, the "feet" event, debug `low.feet`). The body's height was their camera's height less `EYE_HEIGHT`, so it followed every move of their camera. Croissant's `coop_dummy.lua` sends the player object's position and stands the body on it. Here the camera's height above the player object goes out as "feet" (`<cm>c` / `<cm>s`, on a 4 cm change, at most every 0.15 s, again every 1.5 s) and is used while their crouch matches. Older scripts ignore it; `"body_on_feet": false` turns it off.
+- **Jack stays with the host** (`O.HOST_KEEPS`, `^Em300%d`). Em3000 froze on frame 125.0 after two of three hand-overs (after the host's Turn grab played on the copy), and was reported invisible and still dealing damage after the third.
+- **Cop scenes**: the joiner played `c03e01_02`, `c03e01_00`, `c03e01_01` in that order, so `SCENE_RULES` now moves at `c03e01_01` (the last) and only plays the other two.
+- **Wall-throw box on by default** (`CFG.solo.on` true, saved as `solo_wall2`). The host's was on and the joiner's off.
+- **Event tail for boss copies** (`enemy.event_seen_at`, `EVENT_TAIL_S` 0.5): a copy given its AI for my event goes back onto the host's 0.5 s after the event was last seen.
+- **Flags**: read 120 a frame again, a new flag out within 0.15 s; catch-up and switching-on stay at the 12.58 pace.
+- **Dead-copy sweeper**: its report is plain numbers (the 12.69 files had no `dead_copies`), and each hide is written to the journal.
+- Not done yet: the chain prop's own cut clip (`sm0316_Interact_ChainCut`) on the cabinet; the hatch and hatch key at the dinner; the car (kick out before the explosion, not forced in when Jack takes it); the boss state machines and the music; Mia's walk triggers; prop clips and motion banks logged live.
+- Tests: the cop-scene rule check follows the new order; the dead-copy report check reads `marked`.
+
 ## What changed in v12.69 (release **0.12**, **alpha 23**, protocol v6 unchanged)
 
 **7 December, 00:02**, from the 6 Dec two-player DLC night (both debug and probe files: Nightmare, Daughters, Bedroom): "quickequipmenu should not count ... enemies are not synced properly on nightmare, stand in is still out of place, maybe revert all of the position changes since the new position system ... the games wait on the other person before starting a dlc ... jack is also completely unsynced ... [the other player] can only examine but not use the lighter, cutscenes in daughters are being treated as tapes or flashbacks ... when he died it took ages to send death message ... maybe we sequence the flags slowly ... we might be able to revert it".
