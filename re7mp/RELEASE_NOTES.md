@@ -2,6 +2,15 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 27
+
+- **The host now runs every enemy.** Enemies are no longer passed back and forth between the games (that caused Jack and Mia to restart scenes, lose track and desync).
+- **Opening the pause menu or the item box freezes the other player's game** until it is closed. Tutorials and other pop-ups don't freeze anyone.
+- **Tutorials and the objective screen no longer stop the other player from interacting.**
+- **The cop scene's earlier parts play only for whoever walks into them**; only the main part moves and plays for both.
+- **The other player's body keeps facing the object during an interaction** instead of turning with their camera.
+- **Enemy animation data now ships with the mod**, so new installs aren't missing enemy animations.
+
 ## v0.12 alpha 26
 
 - **SteamOS / Proton: Steam join works when Steam doesn't report the signed-in account.** The launcher now reads Steam's newer login file format.
