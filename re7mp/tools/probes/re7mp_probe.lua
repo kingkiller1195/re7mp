@@ -80,7 +80,7 @@ local METHOD_TYPES = {
 local METHOD_WORDS = { "target", "think", "sleep", "wake", "spawn", "activ", "update" }
 
 local SCAN_EVERY, READ_EVERY, STILL_S = 2.0, 0.5, 3.0
-local JOURNAL_MAX, SAVE_EVERY = 12000, 10.0 -- (12.63, the owner: "make the log longer than 2000 line max for safety"; 12.53 was 400 -> 2000) trimmed 1000 at a time when full
+local JOURNAL_MAX, SAVE_EVERY = 60000, 10.0 -- (12.75, 9 Dec, the owner: "We must have the line limit from 12000 to something higher": 60000, trimmed 5000 at a time) -- (12.63, the owner: "make the log longer than 2000 line max for safety"; 12.53 was 400 -> 2000) trimmed 1000 at a time when full
 local OUT = "re7mp/probe.json"
 
 local P = {
@@ -91,11 +91,11 @@ local P = {
 local function t() return math.floor((os.clock() - P.started) * 10) / 10 end
 local function note(text)
     P.journal[#P.journal + 1] = string.format("%8.1f  %s", t(), text)
-    if #P.journal > JOURNAL_MAX then -- (12.63) drop the oldest 1000 at once: removing one line at a time from a 12000-line list costs every note
+    if #P.journal > JOURNAL_MAX then -- (12.63) drop the oldest 5000 at once: removing one line at a time from a 12000-line list costs every note
         local keep = {}
-        for i = 1001, #P.journal do keep[#keep + 1] = P.journal[i] end
+        for i = 5001, #P.journal do keep[#keep + 1] = P.journal[i] end
         P.journal = keep
-        P.trimmed = (P.trimmed or 0) + 1000
+        P.trimmed = (P.trimmed or 0) + 5000
     end
 end
 local function get(o, m, ...)
@@ -381,7 +381,11 @@ watch("app.SaveDataManager", "newGameInit")
 
 
 -- 7. GIMMICK STATE MACHINES (12.56) ------------------------------------------------------------------------------
-local GW = { list = {}, MAX = 80, EVERY = 0.25, LINES_MAX = 30, read_at = -100, scans = 0 }
+local GW = { list = {}, MAX = 80, EVERY = 0.25, LINES_MAX = 30, read_at = -100, scans = 0,
+    -- (12.75, 9 Dec, the owner: "The probe needs to have a tick to automatically watch state machines ... the state machines are key to seeing more about the game and AI") AUTO: while the
+    -- tick is on, the objects within AUTO_R m are looked at again every AUTO_EVERY s (enemies too: their AI's machines), a machine further than DROP_M is let go, up to AUTO_MAX machines are
+    -- watched and AUTO_LINES changes of each are written. Examine items (objects named ...DetailSearchItem) appearing and going near me are written too (the hatch key, the dog head).
+    auto = false, AUTO_R = 30, AUTO_EVERY = 3, AUTO_MAX = 400, AUTO_LINES = 300, DROP_M = 60, auto_at = -100, ds = {}, ds_n = 0 }
 local function gimmick_scan(center, radius, why)
     local s = scene()
     if not s or not center then return 0 end
@@ -389,17 +393,23 @@ local function gimmick_scan(center, radius, why)
     for _, g in ipairs(GW.list) do have[g.key] = true end
     local added, seen, near = 0, 0, 0
     local xf = get(s, "get_FirstTransform")
-    while xf and seen < 12000 and #GW.list < GW.MAX do
+    while xf and seen < 30000 and #GW.list < (GW.auto and GW.AUTO_MAX or GW.MAX) do
         seen = seen + 1
         local go = get(xf, "get_GameObject")
         local p = go and pos_of(go)
         if p and math.abs(p.x - center.x) <= radius and math.abs(p.z - center.z) <= radius and math.abs(p.y - center.y) <= radius then
             near = near + 1
             local name = get(go, "get_Name")
-            if type(name) == "string" and not name:match("^[Ee][Mm]%d%d%d%d$") then -- (enemies have their own watch)
+            if type(name) == "string" and name:find("DetailSearchItem", 1, true) and GW.auto then
+                GW.ds_seen = GW.ds_seen or {}
+                local dk = string.format("%s@%d,%d", name, math.floor(p.x), math.floor(p.z))
+                GW.ds_seen[dk] = true
+                if not GW.ds[dk] then GW.ds[dk] = true GW.ds_n = GW.ds_n + 1 note(string.format("examine item here: %s at %.1f, %.1f, %.1f", name, p.x, p.y, p.z)) end
+            end
+            if type(name) == "string" and (GW.auto or not name:match("^[Ee][Mm]%d%d%d%d")) then -- (enemies have their own watch; 12.75: with the auto tick their machines are watched too)
                 for _, c in ipairs(items(get(go, "get_Components"))) do
                     local tn = type_name(c)
-                    if tn:find("Fsm", 1, true) and #GW.list < GW.MAX then
+                    if tn:find("Fsm", 1, true) and #GW.list < (GW.auto and GW.AUTO_MAX or GW.MAX) then
                         local key = name .. "/" .. tn
                         local st = fsm_state(c)
                         if not have[key] and st ~= nil then -- only machines whose state can be read
@@ -414,10 +424,32 @@ local function gimmick_scan(center, radius, why)
         xf = get(xf, "get_Next")
     end
     GW.scans = GW.scans + 1
-    note(string.format("state machines near %s: %d added (%d objects within %d m, %d looked at; %d watched now)", why, added, near, radius, seen, #GW.list))
+    if not (GW.auto and added == 0) then note(string.format("state machines near %s: %d added (%d objects within %d m, %d looked at; %d watched now)", why, added, near, radius, seen, #GW.list)) end
     return added
 end
 local function gimmick_tick(now)
+    if GW.auto and now - GW.auto_at >= GW.AUTO_EVERY then
+        GW.auto_at = now
+        local me = player_pos()
+        if me then
+            for i = #GW.list, 1, -1 do -- let go of machines far away
+                local g = GW.list[i]
+                local gp = pos_of(g.go)
+                if gp and ((gp.x - me.x) ^ 2 + (gp.z - me.z) ^ 2) > GW.DROP_M * GW.DROP_M then table.remove(GW.list, i) end
+            end
+            local before = {}
+            for k in pairs(GW.ds) do before[k] = true end
+            GW.ds_seen = {}
+            pcall(gimmick_scan, me, GW.AUTO_R, "me (auto)")
+            for k in pairs(before) do -- an examine item seen last time and not now, though I am still near its place: taken (or hidden)
+                if not GW.ds_seen[k] then
+                    local x, z = k:match("@(%-?%d+),(%-?%d+)$")
+                    x, z = tonumber(x), tonumber(z)
+                    if x and z and (x - me.x) ^ 2 + (z - me.z) ^ 2 < (GW.AUTO_R - 5) ^ 2 then GW.ds[k] = nil note("examine item gone: " .. k) end
+                end
+            end
+        end
+    end
     if #GW.list == 0 or now - GW.read_at < GW.EVERY then return end
     GW.read_at = now
     for i = #GW.list, 1, -1 do
@@ -428,7 +460,7 @@ local function gimmick_tick(now)
             table.remove(GW.list, i)
         elseif st ~= nil and st ~= g.state then
             g.changes = g.changes + 1
-            if g.changes <= GW.LINES_MAX then note(string.format("gimmick %s (%s): %s -> %s", g.name, g.tn:gsub("^via%.", ""), tostring(g.state), st)) end
+            if g.changes <= (GW.auto and GW.AUTO_LINES or GW.LINES_MAX) then note(string.format("gimmick %s (%s): %s -> %s", g.name, g.tn:gsub("^via%.", ""), tostring(g.state), st)) end
             g.state = st
         end
     end
@@ -2016,6 +2048,10 @@ re.on_draw_ui(function()
     if imgui.button("Write probe.json now") then save() end
     if imgui.button("List the order / think methods (type info only)") then pcall(list_methods) save() end
     if imgui.button("Watch the state machines within 30 m of me") then pcall(gimmick_scan, player_pos(), 30, "me") save() end
+    do -- (12.75)
+        local ch, v = imgui.checkbox("Automatically watch every state machine near me (enemies too, every 3 s; heavier)", GW.auto)
+        if ch then GW.auto = v note("auto state machine watch " .. (v and "ON" or "off")) end
+    end
     if imgui.button("VR and IK: the game's IK types, my hand IK, my joints twice (wave your controllers)") then pcall(vr_probe_start) save() end
     if imgui.button("Item box: look (the boxes, the game's item-box types) and watch the menus") then pcall(itembox_look) save() end
     if imgui.button("Objects near me: list everything within 10 m and watch it for 3 minutes (crates, props, crows, scripted objects)") then pcall(near_look) save() end

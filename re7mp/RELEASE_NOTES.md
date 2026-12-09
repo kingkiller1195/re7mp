@@ -2,6 +2,12 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 29
+
+- **The hatch key is each player's own again.** Sharing it left the hatch openable for only one player.
+- **Items found by examining things (keys, the dog head) can no longer be taken twice.** When one player takes one, it is removed from the other player's game as soon as it appears there.
+- **Developer probe:** a new tick watches every state machine near you automatically (enemy AI included) and notes items found by examining things; the log now holds 60,000 lines.
+
 ## v0.12 alpha 28
 
 - **Mia's walk now moves on for both players.** Whoever reaches her first sets her off in both games (this was reading her walk signal the wrong way round).
