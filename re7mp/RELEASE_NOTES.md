@@ -2,6 +2,14 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 30
+
+- **Pausing or opening the item box now freezes the other player too.** It uses the game's own speed (REFramework's "application timescale"), so the other player's Ethan stops along with everything else.
+- **The other player's animations no longer switch off after a pause.** A frozen game looked like a stuck animation, and after three of those the body stopped animating (ladder, tap and other moves played nothing).
+- **Mia no longer jumps ahead on her walk.** Each player walks up to their own Mia again; the jump could soft-lock the game.
+- **Two clearly separate enemy systems** in the enemy sync settings: NEW (the host runs every enemy and boss, the default) or OLD (the hand-over to the nearer player). The choice is remembered; both players pick the same one.
+- **Enemies can go for the other player (experimental).** With the new system, the host's enemies pick the nearer player, or flip a coin when both are close. They then go for a stand-in object kept where the other player is. This is guesswork and can be switched off in the same place.
+
 ## v0.12 alpha 29
 
 - **The hatch key is each player's own again.** Sharing it left the hatch openable for only one player.

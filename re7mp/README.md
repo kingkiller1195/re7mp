@@ -13,12 +13,12 @@ each other, and the host's enemies shown on the joiner's screen).
 
 **Licence:** MIT, see `LICENSE`. Code taken from other projects keeps its own notice in `THIRD_PARTY_NOTICES.md`.
 
-**Both players must run the same version.** This one is **release 0.12, alpha 29** (wire protocol v6; v0.11 is the published stable before it), so an older
+**Both players must run the same version.** This one is **release 0.12, alpha 30** (wire protocol v6; v0.11 is the published stable before it), so an older
 `re7mp.exe` on either side is ignored: both of you need the new exe, and the same script.
 
 ## Releases and the version check
 
-- **Release number** (what you publish on GitHub): `0.11` is the published stable release, this tree is **`0.12`, alpha 29** ("v0.12 alpha 29"; alpha 28 is already published, and the one after this will be alpha 30). It changes only when you say so.
+- **Release number** (what you publish on GitHub): `0.11` is the published stable release, this tree is **`0.12`, alpha 30** ("v0.12 alpha 30"; alpha 29 is already published, and the one after this will be alpha 31). It changes only when you say so.
   It lives in two places that must agree: `src/version.hpp` (`kReleaseVersion`, used by the exe) and `RELEASE = "0.12"` near the top of `lua/re7mp.lua`; `ALPHA = "2"` says which alpha of it this is (`"0"` = a normal release).
   A test fails if the first two differ, so you can't ship half a bump. The order is v0.11 stable, v0.12 alpha 1, 2, 3 ..., v0.12 stable, v0.13 alpha 1 ...
 - **Build label** (`12.30`, `BUILD` in the script; the first number follows the release from 12.1: 12.x is release 0.12) is my internal change counter between releases. Ignore it unless you are reporting a bug.

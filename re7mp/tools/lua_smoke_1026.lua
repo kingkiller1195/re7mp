@@ -113,7 +113,7 @@ do
     local d = env.files["re7mp/debug.json"]
     check(d and d.release == "0.12" and d.build == "12.67" and d.script == "re7mp v12.44", "(10.26) the debug file says release 0.12, build 12.9: " .. tostring(d and d.build))
     -- the alpha number: a normal release says 0 (ALPHA = "0", as v0.11 stable did); an alpha release says its number, and the debug file of a tester says so (12.1: "v0.12 alpha 1"; 12.3: alpha 2, since alpha 1 was published)
-    check(d and d.alpha == 29, "(12.31, 29 Nov) the debug file says alpha 8 (the eighth alpha of 0.12; alpha 7 is published): " .. tostring(d and d.alpha))
+    check(d and d.alpha == 30, "(12.31, 29 Nov) the debug file says alpha 8 (the eighth alpha of 0.12; alpha 7 is published): " .. tostring(d and d.alpha))
 end
 
 -- the script's own labels, as re7mp.exe reads them (updater.cpp: script_release / script_build / script_alpha read the first 16 KB of the file)
@@ -121,6 +121,6 @@ do
     local f = io.open((arg and arg[0] or ""):match("^(.*)/[^/]*$") .. "/../lua/re7mp.lua", "rb")
     local head = f and f:read(16384) or ""
     if f then f:close() end
-    check(head:find('RELEASE = "0.12"', 1, true) and head:find('BUILD = "12.67"', 1, true) and head:find('\n    ALPHA = "29",', 1, true),
+    check(head:find('RELEASE = "0.12"', 1, true) and head:find('BUILD = "12.67"', 1, true) and head:find('\n    ALPHA = "30",', 1, true),
         "(10.26) the labels re7mp.exe reads are in the first 16 KB of the script: RELEASE 0.12, BUILD 12.9, ALPHA 2 (the second alpha of 0.12; alpha 1 was ALPHA 1, v0.11 stable had ALPHA 0)")
 end

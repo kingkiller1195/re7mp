@@ -104,8 +104,8 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.12",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "12.75",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
-    ALPHA = "29",               -- (alpha 28 released, so this is alpha 29) (alpha 27 released, so this is alpha 28) (alpha 26 released, so this is alpha 27) (alpha 25 released, so this is alpha 26) (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
+    BUILD = "12.76",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    ALPHA = "30",               -- (alpha 29 released, so this is alpha 30) (alpha 28 released, so this is alpha 29) (alpha 27 released, so this is alpha 28) (alpha 26 released, so this is alpha 27) (alpha 25 released, so this is alpha 26) (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
     -- BUILD history, newest first: (12.71, 7 Dec: Jack's hijack is watched from outside, the rider gets out before the blast, a wrecked car lets the garage flags through, the hatch key is everyone's, a scripted move starts 0.3 s late, a downed player crawls, motion lists kept as found) (12.70, 7 Dec, the main-game two-player night: the body stands on their feet (Croissant's way), Jack stays with the host, the cop scenes move at the last one, the wall-throw box on by default, a boss copy waits 0.5 s after my event, flags read 120 a frame) (12.69, 7 Dec, the 6 Dec two-player DLC night: a DLC is not a tape (its cutscenes are shared and forced), Nightmare's start is held, the quick-select wheel locks nothing, the body pin is off, hand-overs stand longer, the flags go at the 12.58 pace, Daughters' death scene is the death, dead copies that still stand are hidden) (12.68, 6 Dec: launcher only, SteamOS + Proton said "Steam does not seem to be running": the signed-in account now also comes from SteamUser + loginusers.vdf) (12.67, 6 Dec: an answer flag (Question / Answer / _Type) goes on at once in the other game, Marguerite's reply c07e10_80 played for both; the enemy models experiment off for everyone who updates (pup_on3); the motion lists and motion banks ship in defaults.json; probe: choices) (12.66, 6 Dec: the other player's pause menu / item box at the top centre (kind 38); the movies told between the games (kind 39, the skip waits for the probe); probe: movies, Daughters findings) (12.65, 6 Dec: the shared item box (the difference of a box visit is applied in the other game with the game's own calls); fifteen sync features and the tapes always on, their ticks gone; the car probe, the model collection and the Enemy animations button moved to the developer probe) (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
     -- default here becomes true; nothing else has to change. Neither is saved: a game that crashed with one on starts with it off.
@@ -20545,6 +20545,7 @@ dbg.extra = function()
         hp_bars = CFG.hpb and CFG.hpb.report() or nil, -- (12.4) the bars over the enemies' heads
         story_flow = CFG.flow and CFG.flow.report() or nil, -- 10.18: the game's story flow numbers, mine and the other player's (reads only)
         story_match = CFG.match and CFG.match.report() or nil, -- 10.18: matching the story steps (experimental)
+        enemy_aim = CFG.aim and CFG.aim.report() or nil, -- 12.76
         enemy_targets = CFG.tgt and CFG.tgt.report() or nil, -- 10.18: who the enemies target and how far they are from each player (reads only)
         enemy_handover = CFG.own and CFG.own.report() or nil, -- 10.18: the enemy hand-over (experimental)
         disk_stalls = CFG.disk and CFG.disk.report() or nil, -- 12.36: file writes that stalled, and the slower pose pace used for them
@@ -23318,7 +23319,7 @@ local function settings_snapshot()
         scripted_interactions = CFG.intr and CFG.intr.scripted_on, -- (12.29) the van door, fridge, pot, garage shutter: pressed for the other player too (off unless ticked)
         phone_sync = CFG.intr and CFG.intr.phone_on, -- (12.32) an answered phone is answered for the other player too
         player_anchor = CFG.anchor and CFG.anchor.on, anchor_buttons = CFG.anchor and CFG.anchor.buttons, anchor_mirror = CFG.anchor and CFG.anchor.mirror_on, -- (12.33) the stand-in body
-        own_coin = CFG.own and CFG.own.COIN, own_bosses = CFG.own and CFG.own.BOSSES, -- (12.25) the hand-over's crowd coin and bosses
+        own_coin = CFG.own and CFG.own.COIN, own_bosses = CFG.own and CFG.own.BOSSES, own_old = CFG.own and not CFG.own.HOST_MASTER, enemy_aim = CFG.aim and CFG.aim.on, -- (12.76) -- (12.25) the hand-over's crowd coin and bosses
         solo_early = CFG.solo and CFG.solo.early_on, -- (12.43) every game runs its own enemies until the wall throw
         story_flag_sync = CFG.sflags and CFG.sflags.on, garage_set_pieces = CFG.sflags and CFG.sflags.set_pieces_live, set_piece_recorder = CFG.pieces and CFG.pieces.on, item_use_sync = CFG.iuse and CFG.iuse.on, -- (12.9) story flags and items used on gimmicks, copied to the other player
         button_sync = CFG.intr and CFG.intr.on, -- (12.11) a button pressed by one player is pressed for the other
@@ -23348,7 +23349,7 @@ local function settings_key(t)
         tostring(t.real_body), tostring(t.real_body_set), tostring(t.real_body_model), tostring(t.real_body_debug), tostring(t.real_body_hair),
         pstat.gun and (pstat.gun.text(pstat.gun.signals.gun) .. "|" .. pstat.gun.text(pstat.gun.signals.aim)) or "", tostring(t.use_gun_signals),
         tostring(t.gun_hold), tostring(t.who_choice), tostring(t.who_follow), tostring(t.load_by_path), tostring(t.pup_on3), tostring(t.pup_box_too), tostring(t.hit_by_gun2), tostring(t.hit_gun_scale), tostring(t.item_journal), tostring(t.item_scan), tostring(t.item_mode), tostring(t.item_ground), tostring(t.mia_head_parts), tostring(t.vr_layers_off), tostring(t.pool_follow), tostring(t.kill_sync), tostring(t.limb_sync), tostring(t.pool_bar), tostring(t.weapon_models), tostring(t.car_sync), tostring(t.car_ride), tostring(t.car_damage), tostring(t.car_runover), tostring(t.car_carry), tostring(t.car_seat), tostring(t.car_brain_off), tostring(t.car_seat_x), tostring(t.car_run_damage),
-        tostring(t.align_head), tostring(t.puzzle_sync), tostring(t.fade_watchdog), tostring(t.story_auto), tostring(t.hp_bars), tostring(t.pool_garage), tostring(t.pool_bosses), tostring(t.load_check), tostring(t.load_check_jump), tostring(t.story_flag_sync), tostring(t.item_use_sync), tostring(t.button_sync), tostring(t.hostline_on), tostring(t.world_sync), tostring(t.box_sync), tostring(t.box_contents), tostring(t.sound_sync), tostring(t.sound_fx), tostring(t.prop_sync), tostring(t.tape_join), tostring(CFG.door and CFG.door.never_count()), tostring(t.own_coin), tostring(t.own_bosses), tostring(t.event_end_sync), tostring(t.scripted_interactions), tostring(t.enemy_boxes), tostring(t.solo_wall), tostring(t.disk_slow), tostring(t.ladder_back_m), tostring(t.prop_back_m2), tostring(t.door_behind), tostring(t.car_motion) }, "|") -- (12.6: these six changed the snapshot but not this key, so a change to only one of them was not written until another setting changed; 12.4: hp_bars, pool_garage; 12.5: align_head, puzzle_sync)
+        tostring(t.align_head), tostring(t.puzzle_sync), tostring(t.fade_watchdog), tostring(t.story_auto), tostring(t.hp_bars), tostring(t.pool_garage), tostring(t.pool_bosses), tostring(t.load_check), tostring(t.load_check_jump), tostring(t.story_flag_sync), tostring(t.item_use_sync), tostring(t.button_sync), tostring(t.hostline_on), tostring(t.world_sync), tostring(t.box_sync), tostring(t.box_contents), tostring(t.sound_sync), tostring(t.sound_fx), tostring(t.prop_sync), tostring(t.tape_join), tostring(CFG.door and CFG.door.never_count()), tostring(t.own_coin), tostring(t.own_bosses), tostring(t.own_old), tostring(t.enemy_aim), tostring(t.event_end_sync), tostring(t.scripted_interactions), tostring(t.enemy_boxes), tostring(t.solo_wall), tostring(t.disk_slow), tostring(t.ladder_back_m), tostring(t.prop_back_m2), tostring(t.door_behind), tostring(t.car_motion) }, "|") -- (12.6: these six changed the snapshot but not this key, so a change to only one of them was not written until another setting changed; 12.4: hp_bars, pool_garage; 12.5: align_head, puzzle_sync)
 end
 
 ----------------------------------------------------------------------------------------------
@@ -23499,6 +23500,8 @@ function CFG.reset.apply(d, live)
         if CFG.own and type(d.own_coin) == "boolean" then CFG.own.COIN = d.own_coin end -- (12.25)
         if CFG.solo and type(d.solo_early) == "boolean" then CFG.solo.early_on = d.solo_early end -- (12.43)
         if CFG.own and type(d.own_bosses) == "boolean" then CFG.own.BOSSES = d.own_bosses end -- (12.25)
+        if CFG.own and type(d.own_old) == "boolean" then CFG.own.HOST_MASTER = not d.own_old end -- (12.76) the old hand-over chosen
+        if CFG.aim and type(d.enemy_aim) == "boolean" then CFG.aim.on = d.enemy_aim end -- (12.76)
         if CFG.kill and type(d.kill_sync) == "boolean" then CFG.kill.on = d.kill_sync end -- (10.21)
         if CFG.limb and type(d.limb_sync) == "boolean" then CFG.limb.on = d.limb_sync end -- (10.21)
         if CFG.wmesh and type(d.weapon_models) == "boolean" then
@@ -30539,6 +30542,12 @@ function CFG.gmot.watch(rec, now)
     rec.watch_at = now
     local c = G.cur
     if not c then rec.last_frame, rec.frozen = nil, 0 return end
+    -- (12.76, 9 Dec files: "the layer is frozen on 0/0/0 ... FAILED: the layer froze 3 times" came 3 s after "pause: my game is frozen while ... has the pause menu open", and the body had no
+    -- game animation for the rest of the session: the ladder and the tap played nothing.) While the game is held (the other player's pause or item box, the lobby wait) nothing moves:
+    -- not counted. And a failure is forgotten after FREEZE_FORGET_S, so one bad moment does not switch the animations off for good.
+    if (CFG.pnote and CFG.pnote.frozen) or held.active then rec.last_frame, rec.frozen, rec.held_at = nil, 0, now return end
+    if rec.held_at and now - rec.held_at < 3 then rec.last_frame = nil return end
+    if G.n.freezes > 0 and G.last_freeze_at and now - G.last_freeze_at > 120 then G.n.freezes = 0 end
     local layer
     pcall(function() layer = rec.m:call("getLayer", 0) end)
     if not layer then return end
@@ -30548,7 +30557,7 @@ function CFG.gmot.watch(rec, now)
         rec.frozen = (rec.frozen or 0) + 1
         if rec.frozen >= 2 then
             rec.frozen = 0
-            G.n.freezes = G.n.freezes + 1
+            G.n.freezes, G.last_freeze_at = G.n.freezes + 1, now
             G.note(string.format("the layer is frozen on %s (frame %.1f of %.1f): rebuilding it", c.key, fr, endf), true)
             if G.n.freezes >= G.MAX_FREEZES then G.fail("the layer froze " .. G.n.freezes .. " times") return end
             rec.rebuild, G.cur, rec.act_key, rec.act2_key = true, nil, nil, nil -- (10.10) the layer count is reset by the rebuild: the second layer is gone too (10.14: and the third)
@@ -32073,17 +32082,12 @@ function CFG.miawalk.receive(payload)
     if not walking then W.n.not_walking_here = W.n.not_walking_here + 1 return W.note("the other player's Mia set off, but her walk has not started here") end
     local mine = W.index(now)
     if mine and mine >= leg then W.n.behind_them = W.n.behind_them + 1 return end -- mine is there already (12.74: by WalkAdjIndex)
+    -- (12.76, 9 Dec, the owner: "Mia teleported to the next position when it was hit and then played the walk animation, which softlocked us"; the files: "WalkAdjIndex 2 -> 3" written, then
+    -- "my Mia did NOT move within 4 s" every time.) Writing her WalkAdjIndex moves her to that point without walking there, and her walk then starts from the wrong place. It is no longer
+    -- written: each player walks up to their own Mia (as before 12.74). What the other player's Mia did is still logged, to find the call that sets her off for real.
     W.nudge_from, W.nudge_leg = W.mia_pos(), leg
-    local c = W.ctl(now)
-    local okw = c and pcall(function() c:set_field("WalkAdjIndex", leg) end)
-    local FG = CFG.sflags
-    local e = FG and FG.vars and FG.vars.Mia_WalkCancelable
-    if e then pcall(function() e.v:call("set_Bool", false) end) end -- her walking state (see the 12.74 note above)
-    W.my_idx = leg
-    W.note(string.format("WalkAdjIndex %s -> %d%s", tostring(mine), leg, okw and "" or " (not written: no controller)"))
-    W.nudged_at = os.clock()
     W.n.nudged = W.n.nudged + 1
-    W.note(string.format("%s's Mia set off (their leg %d): mine is told to walk on", state.remote_name or "the other player", leg))
+    W.note(string.format("%s's Mia set off (their leg %d; mine is at %s): mine waits for me to walk up to her", state.remote_name or "the other player", leg, tostring(mine)))
 end
 net_on(CFG.miawalk.MSG, function(payload) pcall(CFG.miawalk.receive, payload) end)
 -- (12.65, 6 Dec, the owner: "I think the item box should be shared, lets do your safe Idea and the probe at the same time") THE SHARED ITEM BOX. The box's contents are app.ItemBoxData
@@ -32302,15 +32306,31 @@ CFG.pnote.nf = { froze = 0, thawed = 0, failed = 0, capped = 0 }
 function CFG.pnote.set_frozen(v, why)
     local P = CFG.pnote
     if v == P.frozen then return end
-    local scene = scene_object()
-    if scene == nil then P.nf.failed = P.nf.failed + 1 return end
+    -- (12.76, 9 Dec, the owner, with a picture of REFramework's Scene box, "Use Application Timescale" ticked: "The timescale should be ticked so that the player character freezes aswell
+    -- as the game itself when paused or in the item box") THE APPLICATION'S SPEED, not the scene's: the scene's time scale (12.73) left Ethan free to walk while everything else stood still.
+    -- via.Application.GlobalSpeed 0 / back to what it was (the call hold_game makes for the lobby wait). While the lobby hold has the game already, nothing is touched here.
+    -- If the application's speed cannot be set, the scene's time scale is used as before.
+    if held.active then return end
     local ok
+    local app = sdk.get_native_singleton("via.Application")
+    local td = sdk.find_type_definition("via.Application")
     if v then
-        local okg, cur = pcall(function() return scene:call("get_TimeScale") end)
-        P.scale_before = (okg and type(cur) == "number" and cur > 0) and cur or 1.0
-        ok = pcall(function() scene:call("set_TimeScale", 0.0) end)
+        local okg, cur = pcall(sdk.call_native_func, app, td, "get_GlobalSpeed")
+        P.scale_before = (okg and type(cur) == "number" and cur > 0.05) and cur or 1.0
+        ok = pcall(sdk.call_native_func, app, td, "set_GlobalSpeed", 0.0)
+        P.how = ok and "application" or nil
+        if not ok then
+            local scene = scene_object()
+            ok = scene ~= nil and pcall(function() scene:call("set_TimeScale", 0.0) end)
+            P.how = ok and "scene" or nil
+        end
     else
-        ok = pcall(function() scene:call("set_TimeScale", P.scale_before or 1.0) end)
+        if P.how == "scene" then
+            local scene = scene_object()
+            ok = scene ~= nil and pcall(function() scene:call("set_TimeScale", 1.0) end)
+        else
+            ok = pcall(sdk.call_native_func, app, td, "set_GlobalSpeed", P.scale_before or 1.0)
+        end
     end
     if not ok then P.nf.failed = P.nf.failed + 1 return end
     P.frozen = v
@@ -34353,6 +34373,161 @@ function T.report()
         mia_ai_probe = { about = "12.32: Mia's AI read with get_* / is* / has* methods only (no arguments), every " .. T.PROBE_EVERY_S .. " s while she is one of the nearest enemies, " .. T.PROBE_MAX .. " times at most; "
             .. "the last " .. T.PROBE_KEEP .. " snapshots: who runs her, what she targets, her think component's getters and her components (OFF = switched off).",
             taken = T.mia.taken, errors = T.mia.errors, last_error = T.mia.last_error, snapshots = T.mia.samples } }
+end
+end -- do
+
+-- (12.76, 9 Dec, the owner: "we can do guesswork on the targetting and make an object at the body of the second player that can be targeted by the enemy and have the host run it for the whole
+-- game, make the host the main character but allow interaction and story progression for the joiner") THE STAND-IN TARGET. Only the host, only with the NEW enemy system (the host runs every
+-- enemy). An empty object (re7mp_target) is kept where the other player stands (their trail, at the feet). Every EVERY s each live enemy within RANGE of either player picks who it goes for:
+-- the nearer player, kept HOLD_S unless the other is SWITCH_M nearer; both within COIN_NEAR_M for COIN_S: a coin, kept COIN_HOLD_S. An enemy given to the other player has its think's
+-- target set to the object (EnemyThinkBase.setTarget, two arguments, in the 9 Dec probe's think_types; if that fails the _Target field), and its own updateTarget (Jack's app.Em2000Think
+-- has one of its own, so it is hooked per think type) is skipped while that lasts, so the AI does not pick me again. Given back: the target is set to my Ethan and updateTarget runs again.
+-- GUESSWORK: the AI may still check my Ethan's status (targetStatus) for its moves; its hits land in the joiner's game through the joiner's copy of the enemy, as before.
+CFG.aim = {
+    on = true, EVERY = 0.5, RANGE = 30, HOLD_S = 8, SWITCH_M = 4, COIN_NEAR_M = 4, COIN_S = 3, COIN_HOLD_S = 20, NAME = "re7mp_target",
+    go = nil, xf = nil, pick = {}, hooked = {}, forced = {}, at = -100, status = "off", lines = {}, last_error = nil,
+    n = { passes = 0, to_them = 0, to_me = 0, coins = 0, set_ok = 0, set_field = 0, set_failed = 0, skipped_updates = 0, hooks = 0, hook_failed = 0, made = 0, make_failed = 0 },
+}
+do
+local A = CFG.aim
+function A.note(text)
+    A.lines[#A.lines + 1] = string.format("%.1f %s", os.clock(), text)
+    while #A.lines > 40 do table.remove(A.lines, 1) end
+    pcall(say, "enemy aim: " .. text)
+end
+function A.active(now)
+    return A.on and state.role == "host" and CFG.own and CFG.own.HOST_MASTER and not CFG.own.on and (enemy.drive_ai or (enemy.mode or 0) >= 3) and peer_present(now)
+end
+-- the object, made once and moved to the other player's feet every pass
+function A.place(rp)
+    if A.go == nil or A.xf == nil then
+        if A.n.make_failed >= 3 then return false end
+        local go, err = CFG.body.create(A.NAME)
+        if not go then A.n.make_failed = A.n.make_failed + 1 A.last_error = "making the object: " .. tostring(err) return false end
+        pcall(function() go:add_ref() end)
+        A.go = go
+        local okx, xf = pcall(function() return go:call("get_Transform") end)
+        A.xf = okx and xf or nil
+        if not A.xf then A.go = nil A.n.make_failed = A.n.make_failed + 1 A.last_error = "the object has no Transform" return false end
+        A.n.made = A.n.made + 1
+        A.note("the stand-in target is made (" .. A.NAME .. ")")
+    end
+    local ok = pcall(function() A.xf:call("set_Position", Vector3f.new(rp.x, rp.y - CFG.EYE_HEIGHT, rp.z)) end)
+    if not ok then A.go, A.xf = nil, nil end -- (gone with a scene change: made again next pass)
+    return ok
+end
+-- updateTarget of this think's own type is skipped while the think is in A.forced (one hook per type that declares the method)
+function A.hook_for(c)
+    local okt, td = pcall(function() return c:get_type_definition() end)
+    if not okt or not td then return end
+    local okm, m = pcall(function() return td:get_method("updateTarget") end)
+    if not okm or not m then return end
+    local okd, dn = pcall(function() return m:get_declaring_type():get_full_name() end)
+    local key = okd and dn or td:get_full_name()
+    if A.hooked[key] ~= nil then return end
+    local SKIP = sdk.PreHookResult and sdk.PreHookResult.SKIP_ORIGINAL
+    local CALL = sdk.PreHookResult and sdk.PreHookResult.CALL_ORIGINAL
+    local ok = pcall(sdk.hook, m, function(args)
+        if next(A.forced) == nil or SKIP == nil then return CALL end
+        local okk, addr = pcall(sdk.to_int64, args[2])
+        if okk and addr and A.forced[addr] then A.n.skipped_updates = A.n.skipped_updates + 1 return SKIP end
+        return CALL
+    end, function(r) return r end)
+    A.hooked[key] = ok
+    if ok then A.n.hooks = A.n.hooks + 1 A.note("the target choice of " .. key .. " is watched (updateTarget)")
+    else A.n.hook_failed = A.n.hook_failed + 1 end
+end
+function A.set_target(c, go)
+    if pcall(function() c:call("setTarget", go, 0) end) then A.n.set_ok = A.n.set_ok + 1 return true end
+    if pcall(function() c:set_field("_Target", go) end) then A.n.set_field = A.n.set_field + 1 return true end
+    A.n.set_failed = A.n.set_failed + 1
+    return false
+end
+function A.release(name, why)
+    local p = A.pick[name]
+    if p and p.addr then A.forced[p.addr] = nil end
+    if p and p.who == "them" and p.think then
+        local me = player_object()
+        if me then pcall(A.set_target, p.think, me) end
+    end
+    A.pick[name] = nil
+    if why then A.note(name .. ": back to me (" .. why .. ")") end
+end
+function A.release_all(why)
+    for name in pairs(A.pick) do A.release(name, nil) end
+    A.forced = {}
+    if why then A.status = "off: " .. why end
+end
+function A.update(now)
+    if not A.active(now) then
+        if next(A.pick) ~= nil then A.release_all("not the host's game, the old system, or the other player is gone") end
+        A.status = A.on and "waiting (host only, new system, enemies synced, other player here)" or "off (the box)"
+        return
+    end
+    if now - A.at < A.EVERY then return end
+    A.at = now
+    local T = CFG.tgt
+    local lp, rp = T.positions()
+    if not lp or not rp then A.status = "no position of one of the players yet" return end
+    if not A.place(rp) then A.status = "no stand-in object: " .. tostring(A.last_error) return end
+    A.n.passes = A.n.passes + 1
+    local seen, them = {}, 0
+    for _, r in ipairs(T.roots()) do
+        local okp, p = pcall(function() return r.xf:call("get_Position") end)
+        if okp and p and r.name then
+            local dm, dt = T.dist2d(lp, p.x, p.z), T.dist2d(rp, p.x, p.z)
+            if dm and dt and math.min(dm, dt) <= A.RANGE then
+                seen[r.name] = true
+                local pk = A.pick[r.name]
+                if pk == nil then pk = { who = "me", at = -100, near_since = nil } A.pick[r.name] = pk end
+                local want = pk.who
+                if dm <= A.COIN_NEAR_M and dt <= A.COIN_NEAR_M then
+                    pk.near_since = pk.near_since or now
+                    if now - pk.near_since >= A.COIN_S and now >= (pk.coin_until or 0) then
+                        want = math.random() < 0.5 and "me" or "them"
+                        pk.coin_until = now + A.COIN_HOLD_S -- (the coin's pick stands COIN_HOLD_S)
+                        A.n.coins = A.n.coins + 1
+                    end
+                else
+                    pk.near_since = nil
+                    if now >= (pk.coin_until or 0) and (now - pk.at >= A.HOLD_S or (pk.who == "me" and dt + A.SWITCH_M < dm) or (pk.who == "them" and dm + A.SWITCH_M < dt)) then
+                        want = dt < dm and "them" or "me"
+                    end
+                end
+                local c = T.think_of(r)
+                if c then
+                    if want ~= pk.who then
+                        if want == "them" then A.n.to_them = A.n.to_them + 1 else A.n.to_me = A.n.to_me + 1 end
+                        A.note(string.format("%s goes for %s (me %.1f m, them %.1f m)", r.name, want == "them" and (state.remote_name or "the other player") or "me", dm, dt))
+                        if pk.who == "them" and pk.addr then A.forced[pk.addr] = nil pcall(A.set_target, c, player_object()) end
+                        pk.who, pk.at = want, now
+                    end
+                    pk.think = c
+                    local oka, addr = pcall(function() return c:get_address() end)
+                    pk.addr = oka and addr or nil
+                    if pk.who == "them" then
+                        A.hook_for(c)
+                        if pk.addr then A.forced[pk.addr] = true end
+                        A.set_target(c, A.go)
+                        them = them + 1
+                    end
+                end
+            end
+        end
+    end
+    for name in pairs(A.pick) do if not seen[name] then A.release(name, nil) end end
+    A.status = string.format("on: %d enemy(ies) going for the stand-in | given %d, back %d, coins %d | setTarget %d, by field %d, failed %d | updateTarget skipped %d",
+        them, A.n.to_them, A.n.to_me, A.n.coins, A.n.set_ok, A.n.set_field, A.n.set_failed, A.n.skipped_updates)
+end
+function A.set_on(v)
+    A.on = v and true or false
+    if not A.on then A.release_all("the box was unticked") end
+end
+function A.report()
+    local picks = {}
+    for name, p in pairs(A.pick) do picks[name] = p.who end
+    return { about = "12.76: the host's enemies can go for the other player's stand-in object (setTarget + updateTarget skipped); guesswork", on = A.on, status = A.status,
+        object = A.go ~= nil, picks = picks, hooked = A.hooked, n = A.n, last_error = A.last_error, lines = A.lines }
 end
 end -- do
 
@@ -41967,6 +42142,7 @@ re.on_frame(function()
     pcall(CFG.flow.update, now) -- (10.18: the story-point probe: reads only)
     pcall(CFG.match.update, now) -- (10.18: story-point matching: off unless the box is ticked)
     pcall(CFG.tgt.update, now) -- (10.18: who the enemies target: reads only)
+    pcall(CFG.aim.update, now) -- (12.76: the host's enemies going for the stand-in)
     pcall(CFG.own.update, now, dt) -- (10.18: the enemy hand-over: off unless the box is ticked)
     pcall(CFG.esync.update, now) -- (10.19: re7mp.exe's "Sync enemies and the Molded" box)
     pcall(CFG.hpb.update, now)   -- (12.4: re7mp.exe's "Health bars above enemies" box)
@@ -43292,8 +43468,21 @@ re.on_draw_ui(function()
                     local ctg, vtg = imgui.checkbox("Enemy targeting log (reads only): who the nearest enemies are going for and how far each is from you and from the other player (debug file: enemy_targets)##tgtlog", TG.on)
                     if ctg and type(vtg) == "boolean" then TG.set_on(vtg) end
                     imgui.text("    " .. tostring(TG.status))
-                    local cow, vow = imgui.checkbox("EXPERIMENTAL, BOTH players tick it (mode 3 on both): the enemy goes to the player who is clearly nearer, and that player's game runs it (its AI targets them for real). Bosses, the Molded and the ordinary enemies can be handed over (two boxes below). Not remembered##handover", OW.on)
-                    if cow and type(vow) == "boolean" then OW.set_on(vow) end
+                    -- (12.76, 9 Dec, the owner: "The old enemy system should be a seperate option and the new one should be clearly seperated") TWO ENEMY SYSTEMS, ONE CHOICE (remembered, own_old).
+                    imgui.text("Enemy system (both players pick the same one):")
+                    local cnew = imgui.checkbox("NEW (default): the host's game runs every enemy and boss; each enemy goes for the host or for the other player's stand-in##enew", OW.HOST_MASTER)
+                    if cnew and not OW.HOST_MASTER then OW.HOST_MASTER = true OW.set_on(false) end
+                    local cold = imgui.checkbox("OLD: hand-over: an enemy is handed to the nearer player, whose game runs it (experimental: Jack and Mia went out of step with it)##eold", not OW.HOST_MASTER)
+                    if cold and OW.HOST_MASTER then OW.HOST_MASTER = false if enemy.drive_ai and not tracer.own_suspect then OW.set_on(true) end end
+                    if not OW.HOST_MASTER then
+                        local cow, vow = imgui.checkbox("    Hand-over running now (BOTH players tick it; mode 3 on both)##handover", OW.on)
+                        if cow and type(vow) == "boolean" then OW.set_on(vow) end
+                    else
+                        local AI = CFG.aim
+                        local cai, vai = imgui.checkbox("    Enemies can go for the other player's stand-in (host only; guesswork, see the debug file: enemy_aim)##eaim", AI.on)
+                        if cai and type(vai) == "boolean" then AI.set_on(vai) end
+                        imgui.text("    " .. tostring(AI.status))
+                    end
                     imgui.text(string.format("    %s | offered %d, taken %d, refused %d, no answer %d | taken back %d, lost %d, died %d | states sent %d, read %d | hits passed on %d, applied %d | errors %d",
                         tostring(OW.status), OW.n.offered, OW.n.accepted, OW.n.refused, OW.n.no_answer, OW.n.taken_back, OW.n.lost, OW.n.died, OW.n.states_sent, OW.n.states_read,
                         OW.n.hits_forwarded, OW.n.hits_applied, OW.n.errors))
