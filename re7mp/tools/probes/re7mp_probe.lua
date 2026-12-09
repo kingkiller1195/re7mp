@@ -777,6 +777,7 @@ local function type_info(tn)
     end)
     return out
 end
+P.type_info = type_info -- (12.74) for the enemy targets section, which runs before P is fully set up
 local function player_go()
     local ok, p = pcall(function() return sdk.get_managed_singleton("app.ObjectManager"):get_field("PlayerObj") end)
     return ok and p or nil
@@ -1185,6 +1186,16 @@ end
 local function targets_tick(now)
     if now - TG.at < TG.EVERY then return end
     TG.at = now
+    -- (12.74) the host runs every enemy now and its AI should also pick the other player's body: what an enemy's Think can be told (its type's methods and fields, once per type)
+    TG.types = TG.types or {}
+    for key in pairs(P.enemies) do
+        local c = TG.think[key]
+        if c then
+            local tn = type_name(c)
+            if tn and TG.types[tn] == nil and P.type_info then TG.types[tn] = P.type_info(tn) end
+            if TG.types["app.EnemyThinkBase"] == nil and P.type_info then TG.types["app.EnemyThinkBase"] = P.type_info("app.EnemyThinkBase") end
+        end
+    end
     local me = player_go()
     local my_name = me and text(get(me, "get_Name"))
     for key, e in pairs(P.enemies) do
@@ -1929,7 +1940,7 @@ save = function()
             components = (function() local k = {} for n in pairs(EYE.comps) do k[#k + 1] = n end table.sort(k) return k end)() },
         item_box = IB.on and { boxes = IB.boxes, types = IB.types, types_not_in_this_game = IB.missing, menus_now = IB.open, inventory_now = (function() local ok, c = pcall(inv_counts) return ok and c or nil end)() } or "not looked (press Item box: look)",
         interaction_trace = IT.installed and { checks = IT.hooks, uses = IT.uses, watching = it_active() } or "not started (press Interaction trace)",
-        enemy_targets = { now = TG.now, changes = TG.changes },
+        enemy_targets = { now = TG.now, changes = TG.changes, think_types = TG.types },
         events = { running = EV.running, finished = EV.done, started_total = EV.n, isPlayingEvent = EV.playing },
         journal_trimmed = P.trimmed or 0, tail_writes = TAIL.writes,
         choices = { found = (function() local o = {} for nm, f in pairs(CH.found) do local ts = {} for _, c in ipairs(f.comps) do ts[#ts + 1] = c.type end o[nm] = { types = ts, fields_now = f.fields, first = f.first } end return o end)(),

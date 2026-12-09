@@ -2,6 +2,14 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 28
+
+- **Mia's walk now moves on for both players.** Whoever reaches her first sets her off in both games (this was reading her walk signal the wrong way round).
+- **A finishing move while you're down now takes your partner down too**, like other instant kills (Jack's grab from behind in the chainsaw fight).
+- **The shelf above the garage moves for both players.**
+- **Story flags are sent again after a load**, so a player who reloads gets everything the other player has.
+- **Developer probe:** enemy AI target details, to make the host's enemies go after both players.
+
 ## v0.12 alpha 27
 
 - **The host now runs every enemy.** Enemies are no longer passed back and forth between the games (that caused Jack and Mia to restart scenes, lose track and desync).
