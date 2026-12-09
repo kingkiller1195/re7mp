@@ -17917,7 +17917,7 @@ local death = { mode = 4, suppress_until = 0, last = "No deaths yet.", sent = 0,
 -- at 1 (then you are down and there is no game over), so a game over that comes while you are not down and your health is above 1 is a
 -- scripted kill. (10.23: a game over that followed a grab call used to count too, but only while the execution test's log was ticked; that log is gone.)
 function death.looks_like_execution(now)
-    -- (12.74, 9 Dec, the owner: "When jack kills me with an insta kill from behind during the chainsaw fight it doesnt insta kill for dabomb") A GAME OVER WHILE DOWN IS A FINISHING MOVE. The
+    -- (12.74, 9 Dec, the owner: "When jack kills me with an insta kill from behind during the chainsaw fight it doesnt insta kill for [the other player]") A GAME OVER WHILE DOWN IS A FINISHING MOVE. The
     -- 7 Dec joiner file: down at 3901.0 (health held at 1), then the game ended at 3906.9 anyway (setGameOverFlag; "I held your health at 1 ... and the game still ended"): an enemy's kill that
     -- no hold stops. It was sent as an ordinary death, which only takes a partner who is down too. A game over while I am down (or in the second my down state was cleared for it), and not my
     -- bleeding out (sent as its own kind), is an execution now: the team is wiped (exec_wipe).
