@@ -2,6 +2,10 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 31
+
+- **The other player's body is placed right during interactions.** While someone climbs a ladder, opens something or does any scripted move, the other game puts their body exactly where their character stands and faces, not under their camera. Thanks to Croissant for the approach.
+
 ## v0.12 alpha 30
 
 - **Pausing or opening the item box now freezes the other player too.** It uses the game's own speed (REFramework's "application timescale"), so the other player's Ethan stops along with everything else.
