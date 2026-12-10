@@ -1637,6 +1637,77 @@ local function method_sigs(tn, filter)
 end
 BX.SHUT_EVERY, BX.shut_at, BX.menu_answers = 2, -100, { yes = 0, no = 0, none = 0 }
 local function cap(list, n) local o = {} for i = 1, math.min(#(list or {}), n) do o[i] = list[i] end return o end
+-- (12.85, 10 Dec, the owner: "The stand in usually t poses. thats why I think theres clips missing, the animation in first person has to come from somewhere") CUTSCENE ACTORS. While
+-- MenuManager.isPlayingEvent is true, every SCAN_S s every object whose name holds "pl0000" or "pl" + 4 digits (Ethan's own object and any actor the cutscene makes for him) is read:
+-- its path, whether it is drawn, its Motion's layers (bank / clip / frame / end frame for each), its banks' .motlist paths (active and dynamic), its joint count and its mesh path.
+-- New objects and every new clip are journal lines ("cutscene actor ..."); the whole picture of each event goes to the file (cutscene_actors).
+local CA = { SCAN_S = 0.5, at = -100, events = {}, cur = nil, MAX_EVENTS = 40 }
+local function motion_detail(go)
+    local m = get(go, "getComponent(System.Type)", sdk.typeof("via.motion.Motion"))
+    if not m then return nil end
+    local out = { layers = {}, banks = {} }
+    local n = tonumber(get(m, "getLayerCount")) or 1
+    for i = 0, math.min(n, 6) - 1 do
+        local l = get(m, "getLayer", i)
+        if l then out.layers[#out.layers + 1] = string.format("%d: %s/%s f%.0f/%s", i, tostring(get(l, "get_MotionBankID")), tostring(get(l, "get_MotionID")), tonumber(get(l, "get_Frame")) or -1, tostring(get(l, "get_EndFrame"))) end
+    end
+    for _, kind in ipairs({ "Active", "Dynamic" }) do
+        local cnt = tonumber(get(m, "get" .. kind .. "MotionBankCount")) or 0
+        for i = 0, math.min(cnt, 40) - 1 do
+            local b = get(m, "get" .. kind .. "MotionBank", i)
+            local ml = b and get(b, "get_MotionList")
+            local path = ml and get(ml, "get_ResourcePath")
+            out.banks[#out.banks + 1] = string.format("%s %d: id %s %s", kind:lower(), i, tostring(b and get(b, "get_BankID")), tostring(path))
+        end
+    end
+    out.joints = tonumber(get(m, "getJointCount"))
+    local mesh = get(go, "getComponent(System.Type)", sdk.typeof("via.render.Mesh"))
+    local mr = mesh and get(mesh, "getMesh")
+    out.mesh = mr and tostring(get(mr, "get_ResourcePath")) or nil
+    return out
+end
+local function cutscene_actors_tick(now)
+    if now - CA.at < CA.SCAN_S then return end
+    CA.at = now
+    local mm = sdk.get_managed_singleton("app.MenuManager")
+    if not (mm and get(mm, "isPlayingEvent") == true) then CA.cur = nil return end
+    if not CA.cur then
+        local names = {}
+        for k in pairs(EV.running or {}) do names[#names + 1] = k end
+        CA.cur = { at = t(), event = table.concat(names, ","), actors = {} }
+        CA.events[#CA.events + 1] = CA.cur
+        while #CA.events > CA.MAX_EVENTS do table.remove(CA.events, 1) end
+    end
+    local s = scene()
+    local xf, seen = s and get(s, "get_FirstTransform"), 0
+    while xf and seen < 8000 do
+        seen = seen + 1
+        local go = get(xf, "get_GameObject")
+        local name = go and get(go, "get_Name")
+        if type(name) == "string" and name:lower():find("pl%d%d%d%d") then
+            local d = motion_detail(go)
+            if d then
+                local a = CA.cur.actors[name]
+                if not a then
+                    a = { first = t(), drawn = get(go, "get_DrawSelf"), clips = {}, banks = d.banks, joints = d.joints, mesh = d.mesh }
+                    CA.cur.actors[name] = a
+                    note(string.format("cutscene actor %s (event %s): drawn %s, %s joints, mesh %s, %d banks", name, CA.cur.event, tostring(a.drawn), tostring(d.joints), tostring(d.mesh), #d.banks))
+                end
+                for _, ly in ipairs(d.layers) do
+                    local key = ly:gsub(" f%-?%d+/", " /")
+                    if not a.clips[key] then
+                        a.clips[key] = t()
+                        note(string.format("cutscene actor %s layer %s", name, ly))
+                    end
+                end
+                if #d.banks > #(a.banks or {}) then a.banks = d.banks end
+            end
+        end
+        xf = get(xf, "get_Next")
+    end
+end
+P.cutscene_actors_tick = cutscene_actors_tick
+
 local function itembox_contents_tick(now)
     if now - BX.at < BX.EVERY then return end
     BX.at = now
@@ -2007,7 +2078,7 @@ save = function()
     for _, g in ipairs(GW.list) do gimmicks[#gimmicks + 1] = { object = g.name, machine = g.tn, first_state = g.first, state_now = g.state, changes = g.changes } end
     table.sort(gimmicks, function(a, b) return a.changes > b.changes end)
     local ok, err = pcall(json.dump_file, OUT, {
-        about = "re7mp_probe.lua 12.83 (read-only): enemies, watched objects, the garage car, every story flag that changed, gimmick state machines near you, frame hitches, VR and IK (button), Jack's eyes, the item box and the menus (button), objects near me (button), interaction trace (button), enemy targets, cutscenes and events, a crash tail file, enemy motion banks (deep), Mia leading the way, game-start calls, a journal of every change. Send this file.",
+        about = "re7mp_probe.lua 12.85 (read-only): enemies, watched objects, the garage car, every story flag that changed, gimmick state machines near you, frame hitches, VR and IK (button), Jack's eyes, the item box and the menus (button), objects near me (button), interaction trace (button), enemy targets, cutscenes and events, a crash tail file, enemy motion banks (deep), Mia leading the way, game-start calls, a journal of every change. Send this file.",
         seconds = t(), marks = P.marks, mark_times = P.mark_list, errors = P.errors, last_error = P.last_error,
         journal = P.journal, enemies_now = enemies, objects_now = objects, methods = P.methods,
         game_start_calls = P.starts, game_start_hooks = P.watched or 0,
@@ -2026,6 +2097,7 @@ save = function()
         choices = { found = (function() local o = {} for nm, f in pairs(CH.found) do local ts = {} for _, c in ipairs(f.comps) do ts[#ts + 1] = c.type end o[nm] = { types = ts, fields_now = f.fields, first = f.first } end return o end)(),
             calls = CH.calls, hooks = CH.hooks, field_changes = CH.changes, types = CH.types },
         movies = { playing = MV.on, runs = MV.runs, calls = MV.calls, hooks = MV.hooks, types = MV.types },
+        cutscene_actors = CA.events, -- (12.85)
         item_box_contents = { opens = BX.opens, open_now = BX.open, last_read = BX.last, changes = BX.changes, types = BX.info, signatures = BX.sigs, raw_at_open = BX.raw_open, raw_at_close = BX.raw_close, menu_answers = BX.menu_answers, errors = BX.errors, last_error = BX.last_error },
         model_collection = { scans = MC.scans, known = MC.n, added = MC.added, last = MC.last, file = MC.FILE },
         car_types = (function()
@@ -2065,6 +2137,7 @@ re.on_frame(function()
         motion_banks_tick(now)
         mia_tick(now)
         itembox_contents_tick(now)
+        pcall(P.cutscene_actors_tick, now) -- (12.85)
         movies_tick(now)
         choices_tick(now)
         models_tick(now)

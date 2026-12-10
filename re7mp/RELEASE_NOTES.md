@@ -2,6 +2,10 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 39
+
+- **Developer probe:** during cutscenes it now records which Ethan objects the game uses and which animations they play, to fix the other player's body standing in a T-pose in cutscenes.
+
 ## v0.12 alpha 38
 
 - **New "Force gimmicks" box** (under the cutscene force box, off by default, both players tick it). Every level script follows the other game step by step, the way the story flags do.
