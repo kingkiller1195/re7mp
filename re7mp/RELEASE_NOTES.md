@@ -2,6 +2,15 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 38
+
+- **New "Force gimmicks" box** (under the cutscene force box, off by default, both players tick it). Every level script follows the other game step by step, the way the story flags do.
+- **New enemy line on screen:** every nearby enemy, who it's going for, and the countdown to its next coin toss or switch. Both players see it.
+- **Enemy copies more than 2 m from the host's enemy are put straight back** (for example after Jack breaks through the wall at dinner).
+- **Cutscenes now move you only if you're more than 0.5 m away** (was 1.5 m).
+- **The ladder and phone "how far back" sliders are gone.** The other player's body is placed exactly, so they aren't needed.
+- **25 more enemy animation lists ship with the mod** (65 in total), installed with the mod for everyone.
+
 ## v0.12 alpha 37
 
 - **Developer probe:** the item box section now records more about the box, to finish the shared item box.
