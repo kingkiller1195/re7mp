@@ -1613,14 +1613,62 @@ local function box_totals(list)
     for _, e in ipairs(list or {}) do local k = box_key(e) t[k] = (t[k] or 0) + box_count(e) end
     return t
 end
+-- (12.83, 10 Dec, the owner: "I also need the item box sync up and running so the item box probe needs to be updated with the latest info you need from it") MORE FOR THE SHARED BOX:
+-- (1) the exact signatures (parameter and return types) of every box-related method of app.ItemBoxData, its ItemParam and app.Inventory, written once; (2) every field of every
+-- entry at each open and each close (raw_open / raw_close, the last of each); (3) the box counted every SHUT_EVERY s while it is shut too: a change while shut (the mod's own
+-- apply, or an open this probe missed) is a journal line "item box changed while shut". (4) whether isOpenItemBoxMenu ever answered at all (menu_answers).
+local function method_sigs(tn, filter)
+    local out = {}
+    local ok, td = pcall(sdk.find_type_definition, tn)
+    if not ok or not td then return { "type not in this game" } end
+    local okm, ms = pcall(function() return td:get_methods() end)
+    for _, m in ipairs(okm and ms or {}) do
+        local okn, n = pcall(function() return m:get_name() end)
+        if okn and n and (not filter or n:lower():find(filter)) then
+            local ps = {}
+            local okp, pt = pcall(function() return m:get_param_types() end)
+            for _, t in ipairs(okp and pt or {}) do local okt, tnm = pcall(function() return t:get_full_name() end) ps[#ps + 1] = okt and tnm or "?" end
+            local okr, rt = pcall(function() return m:get_return_type():get_full_name() end)
+            out[#out + 1] = string.format("%s(%s) -> %s", n, table.concat(ps, ", "), okr and rt or "?")
+        end
+    end
+    table.sort(out)
+    return out
+end
+BX.SHUT_EVERY, BX.shut_at, BX.menu_answers = 2, -100, { yes = 0, no = 0, none = 0 }
+local function cap(list, n) local o = {} for i = 1, math.min(#(list or {}), n) do o[i] = list[i] end return o end
 local function itembox_contents_tick(now)
     if now - BX.at < BX.EVERY then return end
     BX.at = now
+    if not BX.sigs then
+        BX.sigs = { ItemBoxData = method_sigs("app.ItemBoxData"), ItemParam = method_sigs("app.ItemBoxData.ItemParam"), Inventory_box = method_sigs("app.Inventory", "box"),
+            Inventory_add_remove = method_sigs("app.Inventory", "item"), ItemManager_find = method_sigs("app.ItemManager", "find") }
+    end
     local mm = sdk.get_managed_singleton("app.MenuManager")
     local open = mm and get(mm, "isOpenItemBoxMenu")
+    if open == true then BX.menu_answers.yes = BX.menu_answers.yes + 1 elseif open == false then BX.menu_answers.no = BX.menu_answers.no + 1 else BX.menu_answers.none = BX.menu_answers.none + 1 end
     if type(open) ~= "boolean" then return end
-    if open == BX.open then return end
+    if open == BX.open then
+        if not open and now - BX.shut_at >= BX.SHUT_EVERY then
+            BX.shut_at = now
+            local okr, l2 = pcall(box_read)
+            if okr and l2 then
+                local a, b = box_totals(BX.last), box_totals(l2)
+                local parts = {}
+                for k, n in pairs(b) do if n ~= (a[k] or 0) then parts[#parts + 1] = string.format("%s %s%d", k, n > (a[k] or 0) and "+" or "", n - (a[k] or 0)) end end
+                for k, n in pairs(a) do if b[k] == nil then parts[#parts + 1] = string.format("%s -%d", k, n) end end
+                if BX.last and #parts > 0 then
+                    table.sort(parts)
+                    note("item box changed while shut: " .. table.concat(parts, ", "))
+                    if #BX.changes < BX.CHANGES_MAX then BX.changes[#BX.changes + 1] = { at = t(), change = "(while shut) " .. table.concat(parts, ", ") } end
+                end
+                BX.last = l2
+            end
+        end
+        return
+    end
     local ok, list = pcall(box_read)
+    if ok and list then if open then BX.raw_open = cap(list, 60) else BX.raw_close = cap(list, 60) end end
     if not ok then BX.errors, BX.last_error = BX.errors + 1, tostring(list):sub(1, 120) list = nil end
     if open then
         BX.opens = BX.opens + 1
@@ -1959,7 +2007,7 @@ save = function()
     for _, g in ipairs(GW.list) do gimmicks[#gimmicks + 1] = { object = g.name, machine = g.tn, first_state = g.first, state_now = g.state, changes = g.changes } end
     table.sort(gimmicks, function(a, b) return a.changes > b.changes end)
     local ok, err = pcall(json.dump_file, OUT, {
-        about = "re7mp_probe.lua 12.67 (read-only): enemies, watched objects, the garage car, every story flag that changed, gimmick state machines near you, frame hitches, VR and IK (button), Jack's eyes, the item box and the menus (button), objects near me (button), interaction trace (button), enemy targets, cutscenes and events, a crash tail file, enemy motion banks (deep), Mia leading the way, game-start calls, a journal of every change. Send this file.",
+        about = "re7mp_probe.lua 12.83 (read-only): enemies, watched objects, the garage car, every story flag that changed, gimmick state machines near you, frame hitches, VR and IK (button), Jack's eyes, the item box and the menus (button), objects near me (button), interaction trace (button), enemy targets, cutscenes and events, a crash tail file, enemy motion banks (deep), Mia leading the way, game-start calls, a journal of every change. Send this file.",
         seconds = t(), marks = P.marks, mark_times = P.mark_list, errors = P.errors, last_error = P.last_error,
         journal = P.journal, enemies_now = enemies, objects_now = objects, methods = P.methods,
         game_start_calls = P.starts, game_start_hooks = P.watched or 0,
@@ -1978,7 +2026,7 @@ save = function()
         choices = { found = (function() local o = {} for nm, f in pairs(CH.found) do local ts = {} for _, c in ipairs(f.comps) do ts[#ts + 1] = c.type end o[nm] = { types = ts, fields_now = f.fields, first = f.first } end return o end)(),
             calls = CH.calls, hooks = CH.hooks, field_changes = CH.changes, types = CH.types },
         movies = { playing = MV.on, runs = MV.runs, calls = MV.calls, hooks = MV.hooks, types = MV.types },
-        item_box_contents = { opens = BX.opens, open_now = BX.open, last_read = BX.last, changes = BX.changes, types = BX.info, errors = BX.errors, last_error = BX.last_error },
+        item_box_contents = { opens = BX.opens, open_now = BX.open, last_read = BX.last, changes = BX.changes, types = BX.info, signatures = BX.sigs, raw_at_open = BX.raw_open, raw_at_close = BX.raw_close, menu_answers = BX.menu_answers, errors = BX.errors, last_error = BX.last_error },
         model_collection = { scans = MC.scans, known = MC.n, added = MC.added, last = MC.last, file = MC.FILE },
         car_types = (function()
             if CAR_DUMP == nil and sdk.find_type_definition("app.CarInGarage") then
