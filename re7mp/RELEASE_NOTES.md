@@ -2,6 +2,14 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 34
+
+- **The hallway cupboard chain (with the fuse) is no longer shared:** each player cuts their own. Sharing it caused problems.
+- **The other player's position is sent twice as often** (20 times a second, 30 during an interaction).
+- **New test option: "Mia walk fix".** When the other player's Mia sets off, yours walks the same stretch. Both players tick it; tell us what she does.
+- **36 more enemy animation lists ship with the mod** (Mia's fights, Jack's chainsaw and garage fights).
+- The debug file now records what the host's game is given for the joiner's hits, to make enemies flinch next.
+
 ## v0.12 alpha 33
 
 - **The other player's body now stands exactly where their character is and faces the same way.** Alpha 31's position messages never arrived; now they do, all the time, not just during interactions, so the camera no longer drags the body around.
