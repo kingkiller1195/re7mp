@@ -2,6 +2,12 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 35
+
+- **Jack no longer turns into an invisible, independent Jack in the joiner's game.** When he leaves (under the floor, between fights), the joiner's Jack now goes away too, instead of being woken up with his own AI. He comes back when the host's Jack does.
+- **Phone calls play only for the player who answers.** The other player keeps control, and the call still counts for both through the story. This stops the freezes. The phone box in the menu turns the old shared answering back on.
+- **The garage car's collision should now follow the car** in the game of the player who isn't driving (a first try).
+
 ## v0.12 alpha 34
 
 - **The hallway cupboard chain (with the fuse) is no longer shared:** each player cuts their own. Sharing it caused problems.
