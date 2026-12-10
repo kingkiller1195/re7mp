@@ -2,6 +2,10 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 41
+
+- **44 more of Ethan's animations ship with the mod**: axe hits, knife and chainsaw attacks, damage reactions, staggers and reloads. These let the other player's body show more of the fighting.
+
 ## v0.12 alpha 40
 
 - **The shared item box should now work:** items one player puts in or takes out are added to or removed from the other player's box, using the game's own box calls. Weapons aren't shared yet; everything else is.
