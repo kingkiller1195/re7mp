@@ -2,6 +2,17 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 36
+
+- **New: the game's own level scripts follow each other step by step.** This covers Mia's walk (with the "Mia walk fix" tick), the floor hatch, the garage shutter and the garage fight, including its music and its end. A step is only copied when the other game is at the same step, so nothing jumps ahead.
+- **The Mia walk fix no longer throws her into walls:** it uses the level's own walk script instead of playing her animation.
+- **Enemies are no longer steered during cutscenes**, so Jack doesn't chase the wrong player for a scripted grab.
+- **Mia switches between players twice as often.**
+- **Jack no longer stays frozen for the joiner after a retry:** his animations are picked up again once his model is ready.
+- **The taped box over the garage shutter switch is shared**, and the shutter button scene plays for both.
+- **The hallway cupboard chain is fully unshared** (the item-use side still shared it).
+- **The garage car's collision is refreshed less often**, to cut down the jumping.
+
 ## v0.12 alpha 35
 
 - **Jack no longer turns into an invisible, independent Jack in the joiner's game.** When he leaves (under the floor, between fights), the joiner's Jack now goes away too, instead of being woken up with his own AI. He comes back when the host's Jack does.
