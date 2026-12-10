@@ -39,7 +39,7 @@ Huge thanks to my testers for advice and help on how to streamline the mod and t
 
 The YT with the Devlogs: https://www.youtube.com/@expensiveswordvr8580
 
-Latest version of framework: https://github.com/praydog/REFramework
+Latest version of framework (this will be installed with the mod): https://github.com/praydog/REFramework
 
 
 This is made using claude and is being quality controlled to ensure a stable and functional release, I would like for a wider test audience and more suggestions!
