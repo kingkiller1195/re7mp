@@ -2,6 +2,12 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 42
+
+- **"Force gimmicks" now covers every state machine in the level** (not the animation ones). Steps go across in the order they happened, a few at a time. A step waits until the other game is ready for it. Steps for a room the other player isn't in are kept until they get there.
+- **Bugs and other repeated enemies get the same name in both games**, given in the order they appear (like the Molded), so each one matches up.
+- **Using the crank plays on the other player's body.**
+
 ## v0.12 alpha 41
 
 - **44 more of Ethan's animations ship with the mod**: axe hits, knife and chainsaw attacks, damage reactions, staggers and reloads. These let the other player's body show more of the fighting.
