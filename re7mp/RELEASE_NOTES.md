@@ -2,6 +2,14 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 33
+
+- **The other player's body now stands exactly where their character is and faces the same way.** Alpha 31's position messages never arrived; now they do, all the time, not just during interactions, so the camera no longer drags the body around.
+- **Loading a save or starting a new game: the host's story flags win.** The joiner's game switches flags on and off to match the host's, so an old save can't jumble the story. During play, whoever triggers a flag first still counts for both.
+- **Mia's wall throw is run by the host's game** (the "each game runs its own enemies" option is off by default again).
+- **Bolt cutters and other tools now show in the other player's hand during interactions.** Thanks to Croissant for the approach.
+- **The kitchen tap is shared:** using it plays on the other player's body in both games.
+
 ## v0.12 alpha 32
 
 - **Enemies now go for the other player's actual body.** Before, they aimed at an invisible marker that was only roughly where that player stood, so Mia went for the wrong spot.
