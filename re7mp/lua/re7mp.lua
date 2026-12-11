@@ -104,8 +104,8 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.12",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "12.88",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
-    ALPHA = "42",               -- (alpha 41 released, so this is alpha 42) (alpha 40 released, so this is alpha 41) (alpha 39 released, so this is alpha 40) (alpha 38 released, so this is alpha 39) (alpha 37 released, so this is alpha 38) (alpha 36 released, so this is alpha 37) (alpha 35 released, so this is alpha 36) (alpha 34 released, so this is alpha 35) (alpha 33 released, so this is alpha 34) (alpha 32 released, so this is alpha 33) (alpha 31 released, so this is alpha 32) (alpha 30 released, so this is alpha 31) (alpha 29 released, so this is alpha 30) (alpha 28 released, so this is alpha 29) (alpha 27 released, so this is alpha 28) (alpha 26 released, so this is alpha 27) (alpha 25 released, so this is alpha 26) (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
+    BUILD = "12.89",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    ALPHA = "43",               -- (alpha 42 released, so this is alpha 43) (alpha 41 released, so this is alpha 42) (alpha 40 released, so this is alpha 41) (alpha 39 released, so this is alpha 40) (alpha 38 released, so this is alpha 39) (alpha 37 released, so this is alpha 38) (alpha 36 released, so this is alpha 37) (alpha 35 released, so this is alpha 36) (alpha 34 released, so this is alpha 35) (alpha 33 released, so this is alpha 34) (alpha 32 released, so this is alpha 33) (alpha 31 released, so this is alpha 32) (alpha 30 released, so this is alpha 31) (alpha 29 released, so this is alpha 30) (alpha 28 released, so this is alpha 29) (alpha 27 released, so this is alpha 28) (alpha 26 released, so this is alpha 27) (alpha 25 released, so this is alpha 26) (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
     -- BUILD history, newest first: (12.71, 7 Dec: Jack's hijack is watched from outside, the rider gets out before the blast, a wrecked car lets the garage flags through, the hatch key is everyone's, a scripted move starts 0.3 s late, a downed player crawls, motion lists kept as found) (12.70, 7 Dec, the main-game two-player night: the body stands on their feet (Croissant's way), Jack stays with the host, the cop scenes move at the last one, the wall-throw box on by default, a boss copy waits 0.5 s after my event, flags read 120 a frame) (12.69, 7 Dec, the 6 Dec two-player DLC night: a DLC is not a tape (its cutscenes are shared and forced), Nightmare's start is held, the quick-select wheel locks nothing, the body pin is off, hand-overs stand longer, the flags go at the 12.58 pace, Daughters' death scene is the death, dead copies that still stand are hidden) (12.68, 6 Dec: launcher only, SteamOS + Proton said "Steam does not seem to be running": the signed-in account now also comes from SteamUser + loginusers.vdf) (12.67, 6 Dec: an answer flag (Question / Answer / _Type) goes on at once in the other game, Marguerite's reply c07e10_80 played for both; the enemy models experiment off for everyone who updates (pup_on3); the motion lists and motion banks ship in defaults.json; probe: choices) (12.66, 6 Dec: the other player's pause menu / item box at the top centre (kind 38); the movies told between the games (kind 39, the skip waits for the probe); probe: movies, Daughters findings) (12.65, 6 Dec: the shared item box (the difference of a box visit is applied in the other game with the game's own calls); fifteen sync features and the tapes always on, their ticks gone; the car probe, the model collection and the Enemy animations button moved to the developer probe) (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
     -- default here becomes true; nothing else has to change. Neither is saved: a game that crashed with one on starts with it off.
@@ -6925,7 +6925,8 @@ end
 -- 12.73 held facing) are skipped. Outside moves nothing changes. An older script ignores "root".
 -- (12.80, 10 Dec, the owner: "The alignment issues have been fixed but the positions should be updated more frequently, I suggest double") 20 a second normally, 30 in a move; eased
 -- a little faster (20) so the body keeps up.
-CFG.low.ROOT, CFG.low.ROOT_HZ, CFG.low.ROOT_TTL, CFG.low.ROOT_AFTER_S, CFG.low.ROOT_EASE, CFG.low.ROOT_IDLE_HZ = true, 30, 0.4, 0.6, 20, 20
+-- (12.89, 11 Dec, the owner: "the positional updates should be doubled again") 40 a second normally, 60 in a move, eased at 30 a second.
+CFG.low.ROOT, CFG.low.ROOT_HZ, CFG.low.ROOT_TTL, CFG.low.ROOT_AFTER_S, CFG.low.ROOT_EASE, CFG.low.ROOT_IDLE_HZ = true, 60, 0.4, 0.6, 30, 40
 CFG.low.root_sent_at, CFG.low.root_busy_until, CFG.low.root_rem, CFG.low.root_rem_at = -100, -100, nil, -100
 CFG.low.nr = { sent = 0, received = 0, used_frames = 0, bad = 0 }
 function CFG.low.root_tick(now)
@@ -30265,7 +30266,7 @@ end
 ----------------------------------------------------------------------------------------------
 CFG.jack = {
     on = true, MSG = 16, BANK = 30, REPEAT = 1.5, TTL = 4.0, SETTLE = 0.3, ENDED_AFTER = 0.6, BANKS_EVERY = 0.5, BANKS_REPEAT = 15, MAX_DYN = 12,
-    MIN_BANK = 3, MAX_BANK = 63, PATH_MAX = 150, REBUILD_MAX = 60, REBUILD_GAP = 1.0, SCAN_MAX = 600,
+    MIN_BANK = 3, DYN_MIN = 1, MAX_BANK = 63, PATH_MAX = 150, REBUILD_MAX = 300, REBUILD_GAP = 1.0, SCAN_MAX = 600,
     s = { path = nil, bank = nil, since = 0, t = 0, key = nil, sent_at = -100, clip = -1 }, -- my own scripted move
     b = { sig = "", read_at = -100, sent_at = -100 },                                       -- the banks my body has added
     remote = nil,   -- { clip, path, at }: their scripted move now
@@ -30388,7 +30389,7 @@ end
 
 -- The name of a clip, for matching an entry of a prop's list to the character's clip of the same move: lower case, without "pl0000_", "Hands_" and anything but letters and digits.
 function CFG.jack.norm(n)
-    return (tostring(n):lower():gsub("^pl%d+_", ""):gsub("^hands_", ""):gsub("[^%a%d]", ""))
+    return (tostring(n):lower():gsub("^%a%a%d+_", ""):gsub("^hands_", ""):gsub("[^%a%d]", "")) -- (12.89: any pl/wp/sm/em number in front: "wp1100_Interact_ChainCut")
 end
 
 -- MY scripted move: the path of the event's motion list and the bank id it plays from, or nil (not in one).
@@ -30499,7 +30500,7 @@ function CFG.jack.banks_sender(m, now)
                 local id = tonumber(D.get(db, "get_BankID"))
                 local ml = D.get(db, "get_MotionList")
                 local path = ml and CFG.mot.path_text(D.get(ml, "get_ResourcePath"))
-                if id and id == math.floor(id) and id >= J.MIN_BANK and id <= J.MAX_BANK and id ~= J.BANK and J.valid_path(path) then
+                if id and id == math.floor(id) and id >= J.DYN_MIN and id <= J.MAX_BANK and id ~= J.BANK and J.valid_path(path) then
                     list[#list + 1] = { id = id, ow = D.get(db, "get_OverwriteBankID") == true and 1 or 0, path = path }
                 end
             end
@@ -30521,6 +30522,10 @@ function CFG.jack.banks_sender(m, now)
             J.n.banks_sent = J.n.banks_sent + 1
             J.send(string.format("b|%d|%d|%s", b.id, b.ow, b.path), now)
         end
+        -- (12.89) and which ids the body has now, so the other body drops the ones that are gone (a fight's lists come and go)
+        local ids = {}
+        for _, b in ipairs(list) do ids[#ids + 1] = tostring(b.id) end
+        J.send("bl|" .. (#ids > 0 and table.concat(ids, ".") or "-"), now)
     end
 end
 
@@ -30547,9 +30552,18 @@ function CFG.jack.on_msg(payload)
             return
         end
     else
+        local bl = text:match("^bl|([%d%.%-]+)$")
+        if bl then -- (12.89) the ids their body has now: the others are dropped here
+            local have = {}
+            for d in bl:gmatch("%d+") do have[tonumber(d)] = true end
+            for id in pairs(J.banks) do
+                if not have[id] then J.banks[id] = nil J.note(string.format("their body no longer has the added bank %d", id), J.n.banks_got <= 40) end
+            end
+            return
+        end
         local id, ow, bpath = text:match("^b|(%d+)|([01])|(%S+)$")
         id = tonumber(id)
-        if id and id >= J.MIN_BANK and id <= J.MAX_BANK and id ~= J.BANK and J.valid_path(bpath) then
+        if id and id >= J.DYN_MIN and id <= J.MAX_BANK and id ~= J.BANK and J.valid_path(bpath) then
             J.n.banks_got = J.n.banks_got + 1
             local cur = J.banks[id]
             if cur == nil or cur.path ~= bpath or cur.ow ~= tonumber(ow) then
@@ -30670,7 +30684,10 @@ function CFG.jack.real(rec, id)
     local J, G = CFG.jack, CFG.gmot
     if rec.jack_map == nil or rec.jack_map.sig ~= rec.jack_sig then rec.jack_map = { sig = rec.jack_sig, ids = {} } end
     local c = rec.jack_map.ids[id]
-    if c ~= nil then return c.id, c.name end
+    if c ~= nil then
+        if c.retry_at == nil then return c.id, c.name end
+        if os.clock() < c.retry_at then return nil end -- (12.89) not on the body a moment ago: asked again shortly
+    end
     local has = G.has_clip(rec, J.BANK, id)
     local found, fname, res, ename
     if has == nil then
@@ -30735,6 +30752,12 @@ function CFG.jack.real(rec, id)
     end
     if found == nil then J.n.unmappable = J.n.unmappable + 1 end
     rec.jack_map.ids[id] = { id = found, name = fname }
+    -- (12.89, the host's 11 Dec file: "sm0097.motlist entry 1: not played: no entry 1 in the list on the body" 0.7 s after the list was added, the fridge) a list just added may not be
+    -- read yet: "no entry" is asked again every 0.4 s, 8 times
+    if has == false then
+        local tries = (c and c.tries or 0) + 1
+        if tries < 8 then rec.jack_map.ids[id] = { retry_at = os.clock() + 0.4, tries = tries } end
+    end
     return found, fname
 end
 
@@ -31551,6 +31574,10 @@ function CFG.story.handle_local(e, now)
     local player = player_object()
     local px, py, pz
     if player then px, py, pz = give.player_pose(player) end
+    -- (12.89, 11 Dec, the owner: "the teleport should teleport on the camera position of the other player so it can position at the same time for a cutscene") MY CAMERA'S PLACE (x, z) is
+    -- told, at my feet's height; the "|c" at the end says so, and the other game puts its player where its own camera lands on it.
+    local cam = false
+    if px and state.local_pos and state.local_pos.x then px, pz, cam = state.local_pos.x, state.local_pos.z, true end
     if px then
         S.last_pose = { x = px, y = py, z = pz, t = now }
     else
@@ -31575,7 +31602,7 @@ function CFG.story.handle_local(e, now)
     pcall(S.mark_sender, e.id, now) -- (10.13) its markers: kept for the file, and told to the other player first
     if peer_present(now) then
         -- (9.33) a trailing "|w" says the cutscene is set to WATCH ONLY here (an older script reads the first six numbers and ignores the rest)
-        net_send(S.MSG, string.format("%s|%.2f|%.2f|%.2f|%.2f|%.2f|%.2f%s", e.id, px, py, pz, e.ex or px, e.ey or py, e.ez or pz, S.watch[e.id] and "|w" or ""))
+        net_send(S.MSG, string.format("%s|%.2f|%.2f|%.2f|%.2f|%.2f|%.2f%s%s", e.id, px, py, pz, e.ex or px, e.ey or py, e.ez or pz, S.watch[e.id] and "|w" or "", cam and "|c" or ""))
         S.sent = S.sent + 1
         S.note(string.format("I started the cutscene %s at (%.1f, %.1f, %.1f): %s was told", e.id, px, py, pz, who))
     else
@@ -31597,7 +31624,8 @@ function CFG.story.receive(payload, test)
         local d, e2, f = tostring(rest or ""):match("^(-?[%d%.]+)|(-?[%d%.]+)|(-?[%d%.]+)")
         local nx, ny, nz = tonumber(d), tonumber(e2), tonumber(f)
         if nx and ny and nz and math.abs(nx) <= 1e5 and math.abs(ny) <= 1e5 and math.abs(nz) <= 1e5 then ex, ey, ez = nx, ny, nz end
-        sender_watch = tostring(rest or ""):match("^%-?[%d%.]+|%-?[%d%.]+|%-?[%d%.]+|w$") ~= nil
+        sender_watch = tostring(rest or ""):match("^%-?[%d%.]+|%-?[%d%.]+|%-?[%d%.]+|w") ~= nil
+        S.their_cam = tostring(rest or ""):match("|c$") ~= nil -- (12.89) px, pz are their camera's place
     end
     if not S.on then
         S.ignored = S.ignored + 1
@@ -31700,6 +31728,11 @@ function CFG.story.follow(id, px, py, pz, test, who)
     if not player then return skip("player object not found") end
     local fx, fy, fz = give.player_pose(player)
     if not fx then return skip("I can't read my own position") end
+    -- (12.89) their camera's place: my player goes where MY camera lands on it (my camera's offset from my feet is kept)
+    if S.their_cam and state.local_pos and state.local_pos.x then
+        local ox, oz = fx - state.local_pos.x, fz - state.local_pos.z
+        if ox * ox + oz * oz < 1.0 then px, pz = px + ox, pz + oz end
+    end
     local d = math.sqrt((px - fx) ^ 2 + (py - fy) ^ 2 + (pz - fz) ^ 2)
     if d < S.NEAR_M then return skip(string.format("I am already %.1f m from there", d)) end -- (12.14: 1.5 m, was a fixed 3 m: the owner, 26 Nov)
     if d > S.MAX_M then return skip(string.format("%.0f m is too far to be a real place (the limit is %d m)", d, S.MAX_M)) end
@@ -32279,9 +32312,17 @@ function CFG.miawalk.update(now)
         if idx and W.my_idx and idx > W.my_idx then
             local ours = W.nudged_at and now - W.nudged_at < W.WATCH_S and W.nudge_leg == idx
             if not ours and peer_present(now) then
-                net_send(W.MSG, "go|" .. idx)
+                -- (12.89) with the step of her walk's level machine that set her off (300_WalkToNarrow leaving a PosCheck_* wait), see CFG.miawalk.lead
+                local M = CFG.gsync and CFG.gsync.mia
+                local t = M and M.last
+                if t and now - t.at < 1.5 and tostring(t.from):match("^PosCheck") then
+                    net_send(W.MSG, string.format("go|%d|%s|%s", idx, t.from, t.to))
+                    W.note(string.format("my Mia set off (WalkAdjIndex %d; her walk machine %s -> %s): the other player's Mia is told", idx, t.from, t.to))
+                else
+                    net_send(W.MSG, "go|" .. idx)
+                    W.note(string.format("my Mia set off (WalkAdjIndex %d): the other player's Mia is told", idx))
+                end
                 W.n.sent = W.n.sent + 1
-                W.note(string.format("my Mia set off (WalkAdjIndex %d): the other player's Mia is told", idx))
             end
         end
         if idx then W.my_idx = idx end
@@ -32325,7 +32366,8 @@ function CFG.miawalk.watch(now)
 end
 function CFG.miawalk.receive(payload)
     local W = CFG.miawalk
-    local leg = tonumber(tostring(payload):match("^go|(%d+)$"))
+    local legs, from, to = tostring(payload):match("^go|(%d+)|?([%w_]*)|?([%w_]*)$")
+    local leg = tonumber(legs)
     if not leg or not W.on then return end
     W.n.heard = W.n.heard + 1
     local now = os.clock()
@@ -32338,10 +32380,10 @@ function CFG.miawalk.receive(payload)
     -- written: each player walks up to their own Mia (as before 12.74). What the other player's Mia did is still logged, to find the call that sets her off for real.
     W.nudge_from, W.nudge_leg = W.mia_pos(), leg
     W.n.nudged = W.n.nudged + 1
-    if false and W.FIX and mine == leg - 1 then -- (12.82: the clip fix is gone; W.FIX now switches 300_WalkToNarrow in CFG.gsync)
-        local ok, why = pcall(W.set_off, leg, now)
-        W.note(string.format("%s's Mia set off (their leg %d): TEST FIX on mine: %s", state.remote_name or "the other player", leg, ok and tostring(why) or ("error: " .. tostring(why))))
-        if ok and why == "started" then W.nudged_at = now end
+    if W.FIX and from and from ~= "" and to and to ~= "" then
+        local ok, why = pcall(W.lead, leg, mine, from, to, now)
+        W.note(string.format("%s's Mia set off (their leg %d, her machine %s -> %s; mine is at %s): TEST FIX: %s", state.remote_name or "the other player", leg, from, to, tostring(mine), ok and tostring(why) or ("error: " .. tostring(why))))
+        if ok and why == "set off" then W.nudged_at = now end
         return
     end
     W.note(string.format("%s's Mia set off (their leg %d; mine is at %s): mine waits for me to walk up to her", state.remote_name or "the other player", leg, tostring(mine)))
@@ -32353,6 +32395,28 @@ end
 -- waiting clip was far past the leg's frames. So here the leg's clip is started at frame 0 FIRST, then the index is written, then whether she moves is watched (walked_on /
 -- did_not_move) as before. Only when mine waits exactly one leg behind theirs.
 CFG.miawalk.FIX = false
+-- (12.89, 11 Dec, the owner: "the mia walk should also be updated with the new info") THE TEST FIX, NOW "FOLLOW THE LEADER". The 11 Dec probes: each leg starts when that game's player
+-- comes near her (sets off at 3.5-5.8 m, stops to wait at about 2.8 m), and her level machine 300_WalkToNarrow leaves its PosCheck_* wait at that moment. 12.82 copied every step of that
+-- machine and it never applied once: it polls (the joiner's went newstate94AEC6DB <-> PosCheck_EventEndPos about three times a second for 3 minutes), so the step counts never matched,
+-- and those steps held up every other gimmick on the host. Now the machine is left out of the gimmick sync; when one game's Mia sets off, the message carries the step that set her off
+-- ("go|<leg>|<from>|<to>"), and the other game, with the box ticked, makes that one step on its own machine ONLY when its Mia waits one leg behind (WalkAdjIndex = leg - 1) and its
+-- machine is in that same wait state. Her WalkAdjIndex and clips are not touched (12.76 and 12.80 moved her into walls). Whether she walks on is watched as before.
+function CFG.miawalk.lead(leg, mine, from, to, now)
+    local M = CFG.gsync and CFG.gsync.mia
+    if not M then return "her walk machine is not in my scene" end
+    if mine == nil then return "her WalkAdjIndex cannot be read here" end
+    if mine >= leg then return "mine is there already" end
+    if mine ~= leg - 1 then return "mine is more than one leg behind: left alone" end
+    local cur = CFG.gsync.state(M.fsm)
+    if cur ~= from then return "my machine is in " .. tostring(cur) .. ", not in " .. from end
+    CFG.miawalk.nudge_from = CFG.miawalk.mia_pos()
+    pcall(tracer.crumb, "miawalk", "setCurrentState " .. to)
+    local ok = pcall(function() return M.fsm:call("setCurrentState(System.String)", to) end)
+    pcall(tracer.crumb, "clean", "mia walk step done")
+    if not ok then return "setCurrentState failed" end
+    CFG.miawalk.n.fix_tries = (CFG.miawalk.n.fix_tries or 0) + 1
+    return "set off"
+end
 function CFG.miawalk.set_off(leg, now)
     local W = CFG.miawalk
     local c = W.ctl(now)
@@ -32390,31 +32454,57 @@ net_on(CFG.miawalk.MSG, function(payload) pcall(CFG.miawalk.receive, payload) en
 --    up to WAIT_S for that, then is dropped (a line says so); at most PER_TICK steps a tick. A step for a machine NOT in my scene yet (the other player is in another room) does not
 --    hold the line: it is kept for that machine (LATER_S) and applied in order when the machine comes in.
 --  * Mia's walk alone also needs the same step count (its wait state comes back between legs).
-CFG.gsync = { MSG = 40, on = true, EVERY = 0.05, SCAN_S = 3, MAX_NODES = 14000, MAX_MACHINES = 600, WAIT_S = 3, LATER_S = 120, PER_TICK = 4, QMAX = 400,
+-- (12.89, 11 Dec, the owner: "The gimmicks work but they are out of sequence/ strange, the gimmick order is out of sync and its replaying gimmicks ... A lot of interactions are very slow ...
+-- the stairs in the guest house are now walk through") 12.89 REWORK, from both 11 Dec debug files:
+--  * ONE LINE PER MACHINE. 12.88 kept every step in ONE line, and a head step that could not be applied held all the others for WAIT_S. The host's file: 278 steps dropped after 3 s
+--    each, 250 still queued at the end, nearly all of them the joiner's 300_WalkToNarrow going newstate94AEC6DB <-> PosCheck_EventEndPos (a polling loop). Every other step behind it
+--    reached the host minutes late (the "slow" interactions, and the "replays": a fridge or door step applied long after it mattered). Now each machine has its own line; a step that
+--    waits holds only its own machine. Lines are served oldest head first, one step per machine a tick.
+--  * NATURAL PACE. A step carries how long the sender's machine stayed in <from> (dwell). Mine is moved on only when it has been in <from> that long plus GRACE_S and has not moved on by
+--    itself; a step out of a resting state (dwell 10 s or more: the trigger) goes at once (a prop's after FIRST_DELAY_S, so it lines up with the stand-in's move, which starts
+--    CFG.jack.START_DELAY_S late: "the door shakes after / out of tune"). The joiner's stairs: GoDownAnime was cut to StateCheck_GoDown 7 s in by the forced step while it played.
+--  * NO ECHO, NO REPLAY. After a step is set here my machine runs on by itself; for FOLLOW_S (at most FOLLOW_MAX_S) those steps are not told back. If my machine is already at a step's
+--    <to> the steps up to it are done; if it is at a later step's <from> the earlier ones are skipped. A pair of states seen more than LOOP_N times in LOOP_WIN_S is a polling loop and is
+--    not sent until the machine is quiet for LOOP_QUIET_S.
+--  * LEFT OUT (each has its own sync, or is one player's own): the enemies' and players' machines and those of a cutscene actor (Em2000/Chapter1Battle1_Mount_PL, c01e04_00_pl0000:
+--    both were set here), the player's action machines (InteractAction_*, *_PL, *_EM), phones (the joiner's AnswerPhone was set round its loop again and again), doors that open and close
+--    (the door sync: sm0001_WoodDoor01A_Dynamic was set Opened -> Closed), sounds (the knocking: 600_SeKnockDoor_*), and Mia's walk (CFG.miawalk). A name shared by two machines in the
+--    same place cannot be told apart and is not synced.
+--  * CHEAPER. 12.88 walked the whole scene every 3 s (57-70 ms, the "world modules" hitch every 3 s in both files); now findComponents(via.fsm.Fsm) is read SCAN_BATCH machines a tick.
+--    Each machine kept is add_ref'd and released when it goes (a room that unloads cannot leave a dead pointer).
+CFG.gsync = { MSG = 40, on = true, EVERY = 0.05, SCAN_S = 4, SCAN_BATCH = 120, MAX_MACHINES = 700, WAIT_S = 3, STALE_S = 12, LATER_S = 120, QMAX = 500, PER_TICK = 6,
+    REST_S = 10, GRACE_S = 0.6, FIRST_DELAY_S = 0.45, FOLLOW_S = 4, FOLLOW_MAX_S = 8, LOOP_N = 3, LOOP_WIN_S = 10, LOOP_QUIET_S = 10,
     NAMES = { "100_c03_objective_FloorDoorLock_Interacted", "300_c03_objective_FloorDoor_Open", "200_Main_GetFloorDoorKey",
         "800_SwitchOnGarageShutter", "800_ShutterOpen_Out", "900_em3000_GetIntoCar", "900_Fsm_GarageBattle", "900_BGM_BattleInGarage", "900_JackGarageBattleEnd",
         "900_ColliderOn_ShutterInBattle", "900_InGameContentAction_GaregeBattleStart", "900_MapEXObject_GarageShutter_LockStates" },
     MIA = "300_WalkToNarrow",
-    ALL = false, SKIP = { "autoclose", "handlight", "tutorial", "msg_", "_msg", "message", "hint", "camera", "nowloading", "pausemenu", "titlemenu", "gui" },
-    m = {}, by_name = {}, at = -100, scan_at = -100, seq = 0, q = {}, later = {}, head_since = nil,
-    n = { sent = 0, heard = 0, set = 0, set_failed = 0, already = 0, dropped_waiting = 0, later_kept = 0, later_applied = 0, later_expired = 0, scans = 0, machines = 0, capped = 0 }, lines = {} }
+    ALL = false, SKIP = { "autoclose", "handlight", "tutorial", "msg_", "_msg", "message", "hint", "camera", "nowloading", "pausemenu", "titlemenu", "gui", "phone",
+        "seknock", "playse", "fsm_sound", "sound", "voice", "bgm", "_se_" },
+    m = {}, mia = nil, at = -100, scan_at = -100, sc = nil, seq = 0, q = {}, qn = 0, left = {},
+    n = { sent = 0, heard = 0, set = 0, set_failed = 0, already = 0, skipped_ahead = 0, dropped_waiting = 0, dropped_stale = 0, later_expired = 0, echo_kept = 0, loop_kept = 0,
+        loops = 0, scans = 0, machines = 0, ambiguous = 0, capped = 0, trimmed = 0 }, lines = {} }
 do
 local GS = CFG.gsync
 function GS.note(text)
     GS.lines[#GS.lines + 1] = string.format("%.1f %s", os.clock(), text)
-    while #GS.lines > 60 do table.remove(GS.lines, 1) end
+    while #GS.lines > 80 do table.remove(GS.lines, 1) end
     pcall(say, "gimmick sync: " .. text)
 end
-function GS.skip_name(name)
-    if name:match("^[Pp][Ll]%d%d%d%d") or name:match("^[Ee][Mm]%d%d%d%d") then return true end
+-- why a machine is left out (nil: it is synced with Force gimmicks)
+function GS.left_out(name, parent)
+    if name == GS.MIA then return "Mia's walk (CFG.miawalk)" end
+    if name:match("^[Pp][Ll]%d%d%d%d") or name:match("^[Ee][Mm]%d%d%d%d") then return "a player's or an enemy's own" end
+    if parent and (parent:match("^[Pp][Ll]%d%d%d%d") or parent:match("^[Ee][Mm]%d%d%d%d")) then return "an enemy's or a player's own (" .. parent .. ")" end
+    if name:match("^[Cc]%d%d[Ee]%d%d_%d%d") or (parent and parent:match("^[Cc]%d%d[Ee]%d%d_%d%d")) then return "a cutscene actor's" end
     local l = name:lower()
-    for _, w in ipairs(GS.SKIP) do if l:find(w, 1, true) then return true end end
-    return false
+    if l:match("^interact") or l:match("_pl$") or l:match("_em$") or l:match("_pl_") then return "the player's action" end
+    if l:find("door", 1, true) and l:find("dynamic", 1, true) then return "a door (the door sync)" end
+    for _, w in ipairs(GS.SKIP) do if l:find(w, 1, true) then return "per player (" .. w .. ")" end end
+    return nil
 end
-function GS.wanted(name)
-    if name == GS.MIA then return CFG.miawalk and CFG.miawalk.FIX end
+function GS.wanted(name, parent)
     for _, n in ipairs(GS.NAMES) do if n == name then return true end end
-    return GS.ALL and not GS.skip_name(name)
+    return GS.ALL and GS.left_out(name, parent) == nil
 end
 function GS.state(fsm)
     local ok, v = pcall(function() return fsm:call("getCurrentState(System.UInt32)", 0) end)
@@ -32423,140 +32513,252 @@ function GS.state(fsm)
     t = t and t:gsub("[^%w_]", "") or nil
     return (t and t ~= "" and t:find("%a")) and t or nil
 end
-function GS.scan(now)
-    GS.scan_at = now
-    GS.n.scans = GS.n.scans + 1
-    local found, count = {}, 0
-    local fsm_t = sdk.typeof("via.fsm.Fsm")
-    pcall(each_gameobject, function(go)
-        if count >= GS.MAX_MACHINES then return end
-        local ok, nm = pcall(function() return go:call("get_Name") end)
-        if not (ok and type(nm) == "string" and GS.wanted(nm)) then return end
-        local okf, f = pcall(function() return go:call("getComponent(System.Type)", fsm_t) end)
-        if not (okf and f) then return end
-        local par = "-"
-        pcall(function() par = go:call("get_Transform"):call("get_Parent"):call("get_GameObject"):call("get_Name") or "-" end)
-        local x, z = 0, 0
-        pcall(function() local p = go:call("get_Transform"):call("get_Position") x, z = p.x, p.z end)
-        local base = tostring(par) .. "/" .. nm
-        found[base] = found[base] or {}
-        table.insert(found[base], { go = go, fsm = f, name = nm, x = math.floor(x * 10 + 0.5), z = math.floor(z * 10 + 0.5) })
-        count = count + 1
-    end, GS.MAX_NODES)
-    if count >= GS.MAX_MACHINES then GS.n.capped = GS.n.capped + 1 end
-    local keep = {}
-    for base, list in pairs(found) do
+local function release(r) if r and r.fsm then pcall(function() r.fsm:release() end) end end
+function GS.forget_all()
+    for _, r in pairs(GS.m) do release(r) end
+    GS.m, GS.sc = {}, nil
+    if GS.mia then release(GS.mia) GS.mia = nil end
+end
+-- the scene's machines, SCAN_BATCH a tick (findComponents once per round)
+function GS.scan_step(now)
+    local S = GS.sc
+    if not S then
+        if now - GS.scan_at < GS.SCAN_S then return end
+        GS.scan_at = now
+        local scene = scene_object()
+        if not scene then return end
+        local ok, arr = pcall(function() return scene:call("findComponents(System.Type)", sdk.typeof("via.fsm.Fsm")) end)
+        if not (ok and arr) then return end
+        pcall(tracer.crumb, "gsync", "list the level's state machines")
+        local okl, items = pcall(CFG.mold.items, arr)
+        pcall(tracer.crumb, "clean", "state machines listed")
+        if not (okl and type(items) == "table") then return end
+        GS.sc = { items = items, i = 0, found = {}, seen_go = {}, count = 0, mia = nil }
+        S = GS.sc
+        GS.n.scans = GS.n.scans + 1
+    end
+    local stop = math.min(#S.items, S.i + GS.SCAN_BATCH)
+    for i = S.i + 1, stop do
+        local f = S.items[i]
+        if S.count < GS.MAX_MACHINES then pcall(function()
+            local go = f:call("get_GameObject")
+            if go == nil then return end
+            local nm = go:call("get_Name")
+            if type(nm) ~= "string" then return end
+            local addr = tostring(go:get_address())
+            if S.seen_go[addr] then return end -- (one machine per object: the first, as 12.88's getComponent gave)
+            S.seen_go[addr] = true
+            if nm == GS.MIA then S.mia = { go = go, addr = addr, fsm = f, name = nm } return end
+            local par = "-"
+            pcall(function() par = go:call("get_Transform"):call("get_Parent"):call("get_GameObject"):call("get_Name") or "-" end)
+            if not GS.wanted(nm, par) then
+                local why = GS.left_out(nm, par)
+                if why and GS.ALL and not GS.left[nm] then GS.left[nm] = why end
+                return
+            end
+            local x, z = 0, 0
+            pcall(function() local p = go:call("get_Transform"):call("get_Position") x, z = p.x, p.z end)
+            local base = tostring(par) .. "/" .. nm
+            S.found[base] = S.found[base] or {}
+            table.insert(S.found[base], { go = go, addr = addr, fsm = f, name = nm, x = math.floor(x * 10 + 0.5), z = math.floor(z * 10 + 0.5) })
+            S.count = S.count + 1
+        end) end
+    end
+    S.i = stop
+    if S.i < #S.items then return end
+    -- the round is done: the machines kept from now on
+    if S.count >= GS.MAX_MACHINES then GS.n.capped = GS.n.capped + 1 end
+    local keep, amb = {}, 0
+    for base, list in pairs(S.found) do
         table.sort(list, function(a, b) if a.x ~= b.x then return a.x < b.x end return a.z < b.z end)
-        for k, it in ipairs(list) do
-            local key = #list > 1 and (base .. "#" .. k) or base
-            local r = GS.m[key]
-            if not r or r.go ~= it.go then r = { go = it.go, fsm = it.fsm, name = it.name, steps = 0, st = GS.state(it.fsm) } end
-            keep[key] = r
+        local tie = false
+        for k = 2, #list do if list[k].x == list[k - 1].x and list[k].z == list[k - 1].z then tie = true end end
+        if tie then amb = amb + 1 else
+            for k, it in ipairs(list) do
+                local key = #list > 1 and (base .. "#" .. k) or base
+                local r = GS.m[key]
+                if r and r.addr == it.addr then GS.m[key] = nil
+                else
+                    pcall(function() it.fsm:add_ref() end)
+                    r = { go = it.go, addr = it.addr, fsm = it.fsm, name = it.name, steps = 0, st = GS.state(it.fsm), since = now }
+                end
+                keep[key] = r
+            end
         end
     end
+    for _, r in pairs(GS.m) do release(r) end -- (gone from the scene, or another object now)
     GS.m = keep
+    GS.n.ambiguous = amb
     local n = 0
     for _ in pairs(keep) do n = n + 1 end
     GS.n.machines = n
+    if S.mia and not (GS.mia and GS.mia.addr == S.mia.addr) then
+        if GS.mia then release(GS.mia) end
+        pcall(function() S.mia.fsm:add_ref() end)
+        GS.mia = { go = S.mia.go, addr = S.mia.addr, fsm = S.mia.fsm, name = S.mia.name, st = GS.state(S.mia.fsm), since = now }
+    elseif not S.mia and GS.mia then release(GS.mia) GS.mia = nil end
+    GS.sc = nil
 end
+-- my machines' steps: told to the other game (not the ones it made here, not a polling loop)
 function GS.read(now)
     local mine = peer_present(now)
+    local M = GS.mia
+    if M then
+        local st = GS.state(M.fsm)
+        if st and M.st and st ~= M.st then M.last = { from = M.st, to = st, at = now } M.since = now end
+        if st then M.st = st end
+    end
     for key, r in pairs(GS.m) do
         local st = GS.state(r.fsm)
         if st and r.st and st ~= r.st then
+            local dwell = now - (r.since or now)
             r.steps = r.steps + 1
+            r.since = now
             if r.forced_to == st then
-                r.forced_to = nil -- (the step I was told to make: not sent back)
+                r.forced_to = nil -- (the step I was told to make)
+            elseif r.follow_until and now < r.follow_until then
+                r.follow_until = math.min(now + GS.FOLLOW_S, (r.forced_at or now) + GS.FOLLOW_MAX_S) -- (my machine running on after their step: theirs did the same)
+                GS.n.echo_kept = GS.n.echo_kept + 1
             elseif mine and key:match("^[%w_%-/#%.]+$") then
-                GS.seq = GS.seq + 1
-                net_send(GS.MSG, string.format("%d|%s|%d|%s|%s", GS.seq, key, r.steps, r.st, st))
-                GS.n.sent = GS.n.sent + 1
-                if GS.n.sent <= 300 then GS.note(string.format("%s: %s -> %s (step %d): told", key, r.st, st, r.steps)) end
+                local pair = r.st .. ">" .. st
+                r.pairs = r.pairs or {}
+                local t = r.pairs[pair] or {}
+                while #t > 0 and now - t[1] > GS.LOOP_WIN_S do table.remove(t, 1) end
+                t[#t + 1] = now
+                r.pairs[pair] = t
+                if #t > GS.LOOP_N and not (r.loop_until and now < r.loop_until) then
+                    GS.n.loops = GS.n.loops + 1
+                    GS.note(string.format("%s: %s came %d times in %d s: a polling loop, not told until it is quiet for %d s", key, pair, #t, GS.LOOP_WIN_S, GS.LOOP_QUIET_S))
+                    r.loop_until = now + GS.LOOP_QUIET_S
+                end
+                if r.loop_until and now < r.loop_until then
+                    r.loop_until = now + GS.LOOP_QUIET_S
+                    GS.n.loop_kept = GS.n.loop_kept + 1
+                else
+                    GS.seq = GS.seq + 1
+                    net_send(GS.MSG, string.format("%d|%s|%d|%s|%s|%d", GS.seq, key, r.steps, r.st, st, math.min(9999, math.floor(dwell * 10 + 0.5))))
+                    GS.n.sent = GS.n.sent + 1
+                    if GS.n.sent <= 200 then GS.note(string.format("%s: %s -> %s after %.1f s: told", key, r.st, st, dwell)) end
+                end
             end
-        end
+        elseif st and not r.st then r.since = now end
         if st then r.st = st end
     end
 end
--- one step: "set", "already", "wait" (not in <from> yet), "absent" (not in my scene)
-function GS.try(s, now)
-    local r = GS.m[s.key]
-    if not r then return "absent" end
+-- one machine's line: at most one step set
+function GS.serve(key, list, now)
+    local r = GS.m[key]
+    if not r then -- (not in my scene: kept for when it comes in)
+        while #list > 0 and now - list[1].at > GS.LATER_S do table.remove(list, 1) GS.n.later_expired = GS.n.later_expired + 1 end
+        return false
+    end
     local cur = GS.state(r.fsm)
-    if cur == s.to then GS.n.already = GS.n.already + 1 return "already" end
-    if cur ~= s.from or (r.name == GS.MIA and r.steps ~= s.n - 1) then return "wait" end
-    pcall(tracer.crumb, "gsync", "setCurrentState " .. s.to .. " on " .. s.key)
+    if not cur then return false end
+    for i = #list, 1, -1 do -- (mine is at a step's <to> already: up to there is done)
+        if list[i].to == cur then
+            for _ = 1, i do table.remove(list, 1) end
+            GS.n.already = GS.n.already + i
+            break
+        end
+    end
+    if #list == 0 then return false end
+    if list[1].from ~= cur then -- (mine is at a later step's <from>: the ones before are skipped)
+        for i = 2, #list do
+            if list[i].from == cur then
+                for _ = 1, i - 1 do table.remove(list, 1) end
+                GS.n.skipped_ahead = GS.n.skipped_ahead + i - 1
+                break
+            end
+        end
+    end
+    local s = list[1]
+    local d = (s.d or 0) / 10
+    if s.from ~= cur then
+        s.wait_since = s.wait_since or now
+        if now - s.wait_since > GS.WAIT_S + math.min(d, GS.REST_S) then
+            table.remove(list, 1)
+            GS.n.dropped_waiting = GS.n.dropped_waiting + 1
+            if GS.n.dropped_waiting <= 60 then GS.note(string.format("%s: their step %s -> %s dropped: mine stayed in %s", key, s.from, s.to, cur)) end
+            while #list > 0 and list[1].from ~= cur and now - list[1].at > GS.WAIT_S do -- (the ones behind it that waited as long go with it)
+                table.remove(list, 1)
+                GS.n.dropped_waiting = GS.n.dropped_waiting + 1
+            end
+        end
+        return false
+    end
+    if d >= GS.REST_S then
+        if r.name:match("^sm%d") and now - s.at < GS.FIRST_DELAY_S then return false end -- (a prop: with the stand-in's move)
+    elseif now - (r.since or now) < d + GS.GRACE_S and now - s.at < GS.STALE_S then
+        return false -- (mine may still get there by itself, as theirs did)
+    end
+    table.remove(list, 1)
+    pcall(tracer.crumb, "gsync", "setCurrentState " .. s.to .. " on " .. key)
     local ok = pcall(function() return r.fsm:call("setCurrentState(System.String)", s.to) end)
     pcall(tracer.crumb, "clean", "gimmick sync done")
     if ok then
-        r.forced_to = s.to
+        r.forced_to, r.forced_at, r.follow_until = s.to, now, now + GS.FOLLOW_S
         GS.n.set = GS.n.set + 1
-        if GS.n.set <= 300 then GS.note(string.format("%s: set %s -> %s for the other player (their step %d)", s.key, s.from, s.to, s.n)) end
-        return "set"
+        if GS.n.set <= 200 then GS.note(string.format("%s: set %s -> %s for the other player (%.1f s after it came; theirs stayed %.1f s, mine %.1f s)", key, s.from, s.to, now - s.at, d, now - (r.since or now))) end
+    else
+        GS.n.set_failed = GS.n.set_failed + 1
+        GS.note(key .. ": setCurrentState " .. s.to .. " failed")
     end
-    GS.n.set_failed = GS.n.set_failed + 1
-    GS.note(s.key .. ": setCurrentState " .. s.to .. " failed")
-    return "set"
+    return true
 end
 function GS.apply(now)
-    if CFG.busy and CFG.busy.busy then return end
-    local done = 0
-    -- the steps kept for machines that were not here: in order, as their machine comes in
-    for key, list in pairs(GS.later) do
-        while #list > 0 and done < GS.PER_TICK do
-            local s = list[1]
-            if now - s.at > GS.LATER_S then table.remove(list, 1) GS.n.later_expired = GS.n.later_expired + 1
-            else
-                local res = GS.try(s, now)
-                if res == "absent" or res == "wait" then break end
-                table.remove(list, 1) done = done + 1 GS.n.later_applied = GS.n.later_applied + 1
-            end
-        end
-        if #list == 0 then GS.later[key] = nil end
+    if GS.qn == 0 then return end
+    local heads = {}
+    for key, list in pairs(GS.q) do
+        if #list == 0 then GS.q[key] = nil else heads[#heads + 1] = { key = key, seq = list[1].seq } end
     end
-    while #GS.q > 0 and done < GS.PER_TICK do
-        local s = GS.q[1]
-        local res = GS.try(s, now)
-        if res == "absent" then
-            table.remove(GS.q, 1)
-            GS.later[s.key] = GS.later[s.key] or {}
-            table.insert(GS.later[s.key], s)
-            GS.n.later_kept = GS.n.later_kept + 1
-            GS.head_since = nil
-        elseif res == "wait" then
-            GS.head_since = GS.head_since or now
-            if now - GS.head_since < GS.WAIT_S then break end
-            table.remove(GS.q, 1)
-            GS.n.dropped_waiting = GS.n.dropped_waiting + 1
-            local r = GS.m[s.key]
-            GS.note(string.format("%s: dropped their step %s -> %s after %.0f s: mine stayed in %s", s.key, s.from, s.to, GS.WAIT_S, tostring(r and GS.state(r.fsm))))
-            GS.head_since = nil
-        else
-            table.remove(GS.q, 1) done = done + 1 GS.head_since = nil
-        end
+    table.sort(heads, function(a, b) return a.seq < b.seq end)
+    local done, total = 0, 0
+    for _, h in ipairs(heads) do
+        if done >= GS.PER_TICK then break end
+        local list = GS.q[h.key]
+        local ok, did = pcall(GS.serve, h.key, list, now)
+        if ok and did then done = done + 1 end
     end
+    for _, list in pairs(GS.q) do total = total + #list end
+    GS.qn = total
 end
 function GS.update(now)
     if not GS.on or now - GS.at < GS.EVERY then return end
     GS.at = now
-    if CFG.busy and CFG.busy.busy then GS.m = {} return end
-    if now - GS.scan_at >= GS.SCAN_S then GS.scan(now) end
+    if CFG.busy and CFG.busy.busy then GS.forget_all() return end
+    pcall(GS.scan_step, now)
     GS.read(now)
     GS.apply(now)
 end
 function GS.receive(payload)
-    local seq, key, n, from, to = tostring(payload):match("^(%d+)|([^|]+)|(%d+)|([%w_]+)|([%w_]+)$")
+    local seq, key, n, from, to, d = tostring(payload):match("^(%d+)|([^|]+)|(%d+)|([%w_]+)|([%w_]+)|?(%d*)$")
     if not seq or not GS.on then return end
-    local nm = key:match("([^/#]+)#?%d*$") or key
-    if not GS.wanted(nm) then return end
+    local par, nm = key:match("^([^/]+)/([^/#]+)")
+    if not nm then return end
+    if not GS.wanted(nm, par) then return end
     GS.n.heard = GS.n.heard + 1
-    if #GS.q >= GS.QMAX then table.remove(GS.q, 1) end
-    GS.q[#GS.q + 1] = { seq = tonumber(seq), key = key, n = tonumber(n), from = from, to = to, at = os.clock() }
+    if GS.qn >= GS.QMAX then -- (trim the longest line)
+        local lk, ln = nil, 0
+        for k, l in pairs(GS.q) do if #l > ln then lk, ln = k, #l end end
+        if lk then table.remove(GS.q[lk], 1) GS.qn = GS.qn - 1 GS.n.trimmed = GS.n.trimmed + 1 end
+    end
+    GS.q[key] = GS.q[key] or {}
+    table.insert(GS.q[key], { seq = tonumber(seq), key = key, n = tonumber(n), from = from, to = to, d = tonumber(d) or 0, at = os.clock() })
+    GS.qn = GS.qn + 1
 end
 function GS.report()
-    local waiting = 0
-    for _, l in pairs(GS.later) do waiting = waiting + #l end
-    return { about = "12.88: the level's state machines, in order, paced: every via.fsm.Fsm with Force gimmicks (never a MotionFsm), keyed <parent>/<name>#k", on = GS.on, all = GS.ALL,
-        mia = CFG.miawalk and CFG.miawalk.FIX, queue = #GS.q, kept_for_later = waiting, n = GS.n, lines = GS.lines }
+    local lines_waiting, absent = {}, 0
+    for k, l in pairs(GS.q) do
+        if #l > 0 then
+            if not GS.m[k] then absent = absent + #l end
+            if #lines_waiting < 12 then lines_waiting[#lines_waiting + 1] = string.format("%s: %d (next %s -> %s)", k, #l, l[1].from, l[1].to) end
+        end
+    end
+    local lo, nlo = {}, 0
+    for nm, why in pairs(GS.left) do nlo = nlo + 1 if nlo <= 40 then lo[nm] = why end end
+    return { about = "12.89: the level's state machines with Force gimmicks: one line per machine, at the sender's pace, no echo, no polling loops; see the 12.89 note in CFG.gsync", on = GS.on, all = GS.ALL,
+        queued = GS.qn, queued_for_machines_not_here = absent, waiting = lines_waiting, n = GS.n, left_out = lo, left_out_count = nlo,
+        mia_machine = GS.mia and { state = GS.mia.st, last = GS.mia.last } or "not in the scene", lines = GS.lines }
 end
 end
 net_on(CFG.gsync.MSG, function(payload) pcall(CFG.gsync.receive, payload) end)
@@ -44074,7 +44276,7 @@ re.on_draw_ui(function()
                     -- (12.76, 9 Dec, the owner: "The old enemy system should be a seperate option and the new one should be clearly seperated") TWO ENEMY SYSTEMS, ONE CHOICE (remembered, own_old).
                     do -- (12.80) the Mia walk test fix, see CFG.miawalk.FIX
                         local MW = CFG.miawalk
-                        local cmw, vmw = imgui.checkbox("TEST: Mia walk fix: her walk's level machine (300_WalkToNarrow) follows the other game step by step (both players tick it)##miafix", MW.FIX)
+                        local cmw, vmw = imgui.checkbox("TEST: Mia walk fix: when the other player's Mia sets off, mine sets off too if she waits one leg behind (both players tick it)##miafix", MW.FIX)
                         if cmw and type(vmw) == "boolean" then MW.FIX = vmw end
                     end
                     imgui.text("Enemy system (both players pick the same one):")

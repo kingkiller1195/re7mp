@@ -2,6 +2,15 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 43
+
+- **Force gimmicks reworked.** Each object now has its own queue, so one stuck object no longer holds up the rest. In the last test, one looping object made every interaction arrive late or replay. Steps now follow the other player's timing, and an object that is already on its way is left alone. Objects with their own sync are left out: enemies, players, cutscene actors, doors, phones and sounds. This also stops the hitch every 3 seconds.
+- **The other player's body sends its position twice as often** (40 a second, 60 during an interaction).
+- **Cutscene teleport** now lines up your camera with the other player's camera.
+- **Fights:** the other player's body gets the extra animation lists the game adds during a fight (Mia's grabs and throws), so it should T-pose less.
+- **Scripted moves:** an animation that wasn't loaded yet is tried again (the fridge), and the bolt-cutter cut matches the right animation.
+- **Mia walk test fix (off by default):** when one player's Mia sets off, the other player's Mia sets off too, but only if she's waiting one leg behind.
+
 ## v0.12 alpha 42
 
 - **"Force gimmicks" now covers every state machine in the level** (not the animation ones). Steps go across in the order they happened, a few at a time. A step waits until the other game is ready for it. Steps for a room the other player isn't in are kept until they get there.
