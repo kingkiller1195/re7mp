@@ -2,6 +2,15 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 48
+
+- **Fuse box:** the other player using the fuse box no longer opens your inventory. Force gimmicks now leaves item selections, pickups and item menus alone.
+- **Fridge:** it now plays on the other player's body and doesn't pull you in.
+- **Jack:** when one player walks into Jack's trigger spot (the corridor, the wall break, the leg cut), it fires in both games, so both Jacks start together. When the game makes two Jack bodies at once, both games now number them the same way.
+- **Enemy animations ship with the mod:** 95 enemy animation lists (Marguerite, the old house enemies, the bugs and more), 65 more lists the enemy sync can pick from, and 121 more of Ethan's clip names. Until now the shipped enemy lists weren't being read at all, and the extra lists only reached players who had none of their own.
+- **Mia walk test fix:** it now uses the exact step from the probe that sets her off (PosCheck_EventEndPos_Loop → the next state).
+- Since alpha 47, any enemy (not only bosses) that the game rebuilds after a death and retry is taken over again.
+
 ## v0.12 alpha 47
 
 - **Cutscenes no longer play twice.** When your own game starts a scene by itself (like the end of the guest house), the other player's copy of that scene isn't played on top of it.
