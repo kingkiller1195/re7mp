@@ -2,6 +2,14 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 50
+
+- **Enemies that go for the other player now hurt them.** Until now an enemy chasing the joiner swung at a body that couldn't take a hit. Now, when it starts an attack within 2 m of the joiner, the joiner takes the damage.
+- **Enemies stop switching targets mid-swing.** An enemy keeps the player it's fighting while they're within 3 m. Molded no longer all count as "nearly dead".
+- **Grabs:** an enemy that starts a grab (like Jack turning your camera) while going for the other player is handed back to the host, whose player it can actually grab, and stays on the host for 12 seconds. Before, Jack froze in the grab.
+- **Garage car:** when Jack takes the car, the other player's car plays his getting in again before it follows the host's car.
+- **The chainsaw is each player's own**, so the host picking it up no longer takes it from the other player.
+
 ## v0.12 alpha 49
 
 - **Garage fight button:** when both of you press the shutter button, it's no longer pressed a second time later for the other player. That second press replayed the cutscene and broke the fight.
