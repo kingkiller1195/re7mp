@@ -2,6 +2,13 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 49
+
+- **Garage fight button:** when both of you press the shutter button, it's no longer pressed a second time later for the other player. That second press replayed the cutscene and broke the fight.
+- **Scenes the level starts by itself are shared.** Picking up the bath puzzle piece starts Jack's entrance through the level's own script, so the other player was never told and their Jack never came. They're told now.
+- **Bathtub plug:** pulling the plug is now a press for both, played on the other player's body. The water drains normally and the puzzle piece can be picked up. The old instant drain is only used if the plug hasn't drained the tub within 2 minutes.
+- Fixed a script error when the car runs you over in the garage.
+
 ## v0.12 alpha 48
 
 - **Fuse box:** the other player using the fuse box no longer opens your inventory. Force gimmicks now leaves item selections, pickups and item menus alone.
