@@ -2,6 +2,18 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 52
+
+- **NPC walks follow the leader.** When Mia (main house) or Andre and Pete (the first tape) set off for one player, the other player's NPC sets off too: the walk flag, the level's walk step and the NPC's own walk animation are switched together, as the game does it.
+- **Tapes wait for the answer.** A tape put in the deck doesn't load until the other player says yes; both then load it together. If they say no (or don't answer), it isn't loaded for anyone and the video deck is shut for both for 3 minutes.
+- **More shared moments:** the gobogobo scares, the end of the bathroom knocking, Pete's ladder walk, and the iron gate at the start (played on the other player's stand-in).
+- **Basement bolt cutters** now play on the stand-in for the other player.
+- **Jack's encounter** keeps the host's pace, so he hides again afterwards.
+- **A cutscene that follows another** (the photo of Ethan and Mia) plays at once instead of 15 s late.
+- **Crawling under beams and squeezing through gaps** plays without the 0.3 s delay.
+- **Enemies sync twice as often** (30 a second), and an enemy whose clip is missing stands idle instead of freezing (Mia with the chainsaw).
+- **Models reload** a few seconds after a tape starts.
+
 ## v0.12 alpha 51
 
 - **Fixed a crash in the final Jack fight:** the joiner's hits on Jack are no longer applied while he's in one of his grabs (like the head-cutting one) or while a cutscene is playing. A hit at that moment crashed the host's game.
