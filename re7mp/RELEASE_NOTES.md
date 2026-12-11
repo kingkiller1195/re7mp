@@ -2,6 +2,10 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 57
+
+- **Mia's wall throw for the joiner:** Mia is no longer grabbed back and forth while the cutscene is starting, so she stops disappearing, playing the stairs throw and rubber-banding. She's left to the cutscene until it's over, then joins the host's Mia.
+
 ## v0.12 alpha 56
 
 - **Jack's start in the main house:** the trigger shared with the other player is now the one where Jack waits at the corner of the passage. His wall break is left to each game.
