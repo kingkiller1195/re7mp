@@ -2,6 +2,13 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 45
+
+- **Mia's fight after the wall-throw scene.** Force gimmicks was starting the fight's own script on the other player's game just before the cutscene, so Mia's AI woke up underneath it and softlocked. Force gimmicks no longer starts fights, events, enemies or anything about a character. It now only sets the level's state: objectives, locks, doors, keys, shutters, barricades and hatches.
+- **Chain cuts are shared** (the hallway cupboard and the basement jail door). The cut plays on the other player's body and never pulls you in. If it can't play on the body, it isn't done in your game.
+- **Phones are shared again.** When one of you answers, the other game's phone is answered too, played on the stand-in.
+- **Mia walk test fix:** it now finds the right step to copy when the other player's Mia sets off.
+
 ## v0.12 alpha 44
 
 - **Force gimmicks no longer moves objects.** Since alpha 42 it set the fridge, piano, chain and other objects themselves, and that made the game play the interaction on *your* player. Objects go back to the stand-in: the other player's body presses them, and the move plays on it. Force gimmicks now only covers the level's own scripts, and it never sets anything that would take over your player.
