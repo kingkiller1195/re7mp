@@ -2,6 +2,14 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 55
+
+- **One-shot level scripts sync by their end state** (the knocking, the gobogobo scares, the corpse, the flashlight change): when one game finishes one, the other game's is put in the same finished state, even if that player gets there later. The knocking no longer starts in the other game and loops.
+- **Cutscenes after a move:** when you're moved to the other player's place for a cutscene, your own game gets 1.5 s to start it itself before it's played for you, so it can't play twice (Jack's punch softlock).
+- **Mia's first leg** is shared again, and copying a leg (Mia's or Pete's) also moves the NPC's leg counter on, so the next leg starts from the right place.
+- **The other player's body** appears where they are instead of beside you, and jumps straight to a new place after a load or teleport instead of sliding there.
+- **Tape body reload** now waits until the body exists.
+
 ## v0.12 alpha 54
 
 - **Mia's walk stays on the right leg.** Copying a leg to the other game now also moves her leg counter on, so she no longer replays an earlier leg from the wrong spot (walking into the wall) or plays the wrong walk at the right place. A leg that doesn't fit where she's waiting is no longer sent.
