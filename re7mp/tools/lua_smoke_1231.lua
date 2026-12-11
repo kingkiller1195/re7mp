@@ -271,7 +271,7 @@ do
     f:close()
     check(text:find('"Dead player spectates until the other saves at a tape recorder (EXPERIMENTAL)"', 1, true) ~= nil, "(12.31) the mode is labelled EXPERIMENTAL in the drop-down")
     local head = text:sub(1, 16384)
-    check(head:find('BUILD = "12.67"', 1, true) and head:find('ALPHA = "53"', 1, true) and head:find('RELEASE = "0.12"', 1, true), "(12.31) build 12.31, alpha 8, release 0.12")
+    check(head:find('BUILD = "12.67"', 1, true) and head:find('ALPHA = "54"', 1, true) and head:find('RELEASE = "0.12"', 1, true), "(12.31) build 12.31, alpha 8, release 0.12")
 end
 
 -- 13. the game's real path: the two phases run every frame (the harness does not run them by itself); the frame's fallback must stay out of the way

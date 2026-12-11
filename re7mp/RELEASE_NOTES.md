@@ -2,6 +2,12 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 54
+
+- **Mia's walk stays on the right leg.** Copying a leg to the other game now also moves her leg counter on, so she no longer replays an earlier leg from the wrong spot (walking into the wall) or plays the wrong walk at the right place. A leg that doesn't fit where she's waiting is no longer sent.
+- **The corpse appears for both players** after the gobogobo scare.
+- **A level trigger that won't follow step by step** (like the gobogobo scare) is finished for the other player instead of being dropped.
+
 ## v0.12 alpha 53
 
 - **Frame rate fixed.** The new NPC walk sync searched the whole level for Mia and Pete several times a second, even when they weren't there, which caused a stutter every 3 seconds. It now only looks during their walks, and only every 5 seconds.
