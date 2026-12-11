@@ -2,6 +2,10 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 59
+
+- **Weapons no longer stick to the other player's hand.** A put-away weapon is removed from their body straight away, even during cutscenes and scripted moves, instead of staying until the next quiet moment (sometimes minutes).
+
 ## v0.12 alpha 58
 
 - **Mia's death after the axe:** when the host's Mia dies, the joiner's Mia keeps copying the host's animations instead of falling forward into her stabbing move.
