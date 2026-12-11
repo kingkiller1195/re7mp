@@ -2,6 +2,10 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 46
+
+- **Boss targeting.** When a boss is down to its last quarter of health, it goes for the host and stays on the host, so the finishing moves (Mia's knife grab, the last axe blows) can happen. A player within 1.5 m of a boss is the one it goes for, so there's no more coin toss while you're standing right next to her.
+
 ## v0.12 alpha 45
 
 - **Mia's fight after the wall-throw scene.** Force gimmicks was starting the fight's own script on the other player's game just before the cutscene, so Mia's AI woke up underneath it and softlocked. Force gimmicks no longer starts fights, events, enemies or anything about a character. It now only sets the level's state: objectives, locks, doors, keys, shutters, barricades and hatches.
