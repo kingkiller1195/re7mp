@@ -2,6 +2,10 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 58
+
+- **Mia's death after the axe:** when the host's Mia dies, the joiner's Mia keeps copying the host's animations instead of falling forward into her stabbing move.
+
 ## v0.12 alpha 57
 
 - **Mia's wall throw for the joiner:** Mia is no longer grabbed back and forth while the cutscene is starting, so she stops disappearing, playing the stairs throw and rubber-banding. She's left to the cutscene until it's over, then joins the host's Mia.
