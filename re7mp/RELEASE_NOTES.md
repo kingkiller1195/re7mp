@@ -2,6 +2,11 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 53
+
+- **Frame rate fixed.** The new NPC walk sync searched the whole level for Mia and Pete several times a second, even when they weren't there, which caused a stutter every 3 seconds. It now only looks during their walks, and only every 5 seconds.
+- Enemy updates are 20 a second (alpha 52's 30 cost the host too much).
+
 ## v0.12 alpha 52
 
 - **NPC walks follow the leader.** When Mia (main house) or Andre and Pete (the first tape) set off for one player, the other player's NPC sets off too: the walk flag, the level's walk step and the NPC's own walk animation are switched together, as the game does it.
