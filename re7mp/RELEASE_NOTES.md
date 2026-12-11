@@ -2,6 +2,12 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 44
+
+- **Force gimmicks no longer moves objects.** Since alpha 42 it set the fridge, piano, chain and other objects themselves, and that made the game play the interaction on *your* player. Objects go back to the stand-in: the other player's body presses them, and the move plays on it. Force gimmicks now only covers the level's own scripts, and it never sets anything that would take over your player.
+- **Level script steps apply straight away**, so they no longer lag 1–2 seconds behind.
+- **The other player's body moves smoothly.** Positions arrived in bunches and the body jumped. Now it replays their movement on their own clock, a fraction of a second behind.
+
 ## v0.12 alpha 43
 
 - **Force gimmicks reworked.** Each object now has its own queue, so one stuck object no longer holds up the rest. In the last test, one looping object made every interaction arrive late or replay. Steps now follow the other player's timing, and an object that is already on its way is left alone. Objects with their own sync are left out: enemies, players, cutscene actors, doors, phones and sounds. This also stops the hitch every 3 seconds.
