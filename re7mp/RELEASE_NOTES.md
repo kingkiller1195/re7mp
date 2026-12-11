@@ -2,6 +2,10 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 51
+
+- **Fixed a crash in the final Jack fight:** the joiner's hits on Jack are no longer applied while he's in one of his grabs (like the head-cutting one) or while a cutscene is playing. A hit at that moment crashed the host's game.
+
 ## v0.12 alpha 50
 
 - **Enemies that go for the other player now hurt them.** Until now an enemy chasing the joiner swung at a body that couldn't take a hit. Now, when it starts an attack within 2 m of the joiner, the joiner takes the damage.
