@@ -2,6 +2,10 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 56
+
+- **Jack's start in the main house:** the trigger shared with the other player is now the one where Jack waits at the corner of the passage. His wall break is left to each game.
+
 ## v0.12 alpha 55
 
 - **One-shot level scripts sync by their end state** (the knocking, the gobogobo scares, the corpse, the flashlight change): when one game finishes one, the other game's is put in the same finished state, even if that player gets there later. The knocking no longer starts in the other game and loops.
