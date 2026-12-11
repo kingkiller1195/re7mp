@@ -2,6 +2,11 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 47
+
+- **Cutscenes no longer play twice.** When your own game starts a scene by itself (like the end of the guest house), the other player's copy of that scene isn't played on top of it.
+- **Bosses after a death and reload.** The game makes a new Mia (or other boss) when you reload, and the other player's game kept steering the old one. The new one ran her own AI and walked off for good. The new body is now taken over and plays the host's animations.
+
 ## v0.12 alpha 46
 
 - **Boss targeting.** When a boss is down to its last quarter of health, it goes for the host and stays on the host, so the finishing moves (Mia's knife grab, the last axe blows) can happen. A player within 1.5 m of a boss is the one it goes for, so there's no more coin toss while you're standing right next to her.
