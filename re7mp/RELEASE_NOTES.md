@@ -2,6 +2,11 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 77
+
+- **FPS hitches, second try:** the script's memory clean-up now works in small steps every frame instead of occasional long passes (100-280 ms, about every 5 seconds). The last build's change did nothing, because the game's mod loader was already using that mode.
+- The debug file now records exactly when each clean-up finished, so the next file can confirm whether it lined up with the freezes.
+
 ## v0.12 alpha 76
 
 - **Mia's walks:** in the other player's game, Mia now plays her walk first and only then is put at the next spot, so she no longer jumps ahead and walks into the wall.
