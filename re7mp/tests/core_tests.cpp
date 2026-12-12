@@ -4838,8 +4838,8 @@ static void test_future_ui() {
 
     // The window: wider and taller than the old 680 x 750; the log gives way on a small screen, never below its minimum, and the window fits whenever it can.
     using namespace ui_layout;
-    CHECK(kClientW == 760 && kOldClientW == 680 && kExtraW == 80 && kTopBand == 72 && kLogTop == 688 && kDefaultClientW == 900);  // 12.31: header + strip, death rows, credit line
-    CHECK(client_height(kLogWant) == 932 && client_height(kLogMin) == 842);
+    CHECK(kClientW == 760 && kOldClientW == 680 && kExtraW == 80 && kTopBand == 122 && kLogTop == 688 && kDefaultClientW == 900);  // 12.31: header + strip, death rows, credit line
+    CHECK(client_height(kLogWant) == 982 && client_height(kLogMin) == 892);  // (12.118) +50: the banner
     CHECK(fit_log_height(0) == kLogWant && fit_log_height(-5) == kLogWant && fit_log_height(5000) == kLogWant);
     CHECK(fit_log_height(932) == kLogWant && fit_log_height(931) == kLogWant - 1 && fit_log_height(850) == 78 && fit_log_height(842) == kLogMin &&
           fit_log_height(300) == kLogMin && fit_log_height(1) == kLogMin);

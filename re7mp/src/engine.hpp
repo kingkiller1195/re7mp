@@ -111,6 +111,9 @@ public:
     void set_bot_character(const std::string& key);  // (10.5) what the friend looks like; "", "auto" or "none" = it says nothing again
     void teleport_bot_here();  // stationary bot: move it to where you are now
     void give_host() { give_host_req_ = true; }  // (12.116) hand the host role to the other player (only the host can)
+    // (12.118) bug reports: tell the other player's launcher that a report was filed (it makes its own zip with the same id); and the ones they filed
+    void send_bug_note(const std::string& msg) { std::lock_guard<std::mutex> g(mu_); bug_out_.push_back(msg); }
+    std::vector<std::string> drain_bug_notes() { std::lock_guard<std::mutex> g(mu_); std::vector<std::string> o; o.swap(bug_in_); return o; }
 
     Status status() const;
     std::vector<std::string> drain_log();  // returns and clears pending log lines
@@ -136,6 +139,7 @@ private:
     mutable std::mutex mu_;
     Status status_;
     std::vector<std::string> log_;
+    std::vector<std::string> bug_out_, bug_in_;  // (12.118, guarded by mu_)
 };
 
 }  // namespace re7mp

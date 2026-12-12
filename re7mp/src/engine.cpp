@@ -1,5 +1,6 @@
 #include "engine.hpp"
 #include "lobby.hpp"
+#include "bug_report.hpp"
 #include "player_name.hpp"
 #include "steam_transport.hpp"
 
@@ -526,6 +527,24 @@ void Engine::run() {
         // 1d. (9.42) Tell the other player's re7mp.exe which Steam account this PC's saves belong to: once it is reachable, again after a
         // break in the connection, and every minute (it may have been restarted without us noticing). It is a reliable message of its
         // own kind, never shown to the script; the other exe consumes it.
+        // (12.118) a bug report filed here: its short message to the other player's launcher (reliable, like the lobby record)
+        {
+            std::vector<std::string> out;
+            {
+                std::lock_guard<std::mutex> g(mu_);
+                out.swap(bug_out_);
+            }
+            for (auto& bm : out) {
+                if (!valid_payload(bm)) continue;
+                PendingMessage pm;
+                pm.id = ++msg_seq;
+                pm.kind = kMsgBug;
+                pm.payload = std::move(bm);
+                pm.first = pm.last = pm.born = now;
+                send_message_packet(*net_, session, pm.id, pm.kind, pm.payload);
+                pending_msgs.push_back(std::move(pm));
+            }
+        }
         // (12.116) the lobby record: every 5 s while the other player is reachable, and at once after a change
         if (!loop_mode) {
             if (give_host_req_.exchange(false)) {
@@ -1235,7 +1254,10 @@ void Engine::run() {
                                 seen_msg_ids.erase(seen_msg_order.front());
                                 seen_msg_order.pop_front();
                             }
-                            if (m_kind == kMsgLobby) {  // (12.116) exe to exe: never handed to the script
+                            if (m_kind == kMsgBug) {  // (12.118) exe to exe: the other player filed a bug report; the window makes ours
+                                std::lock_guard<std::mutex> g(mu_);
+                                if (bug_in_.size() < 8) bug_in_.push_back(m_payload);
+                            } else if (m_kind == kMsgLobby) {  // (12.116) exe to exe: never handed to the script
                                 uint32_t ep = 0;
                                 uint64_t hid = 0, sid = 0;
                                 std::string nm2;

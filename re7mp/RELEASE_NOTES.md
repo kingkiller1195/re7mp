@@ -2,6 +2,18 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 72
+
+- **Launcher tidy-up:**
+  - The mode is now one switch: **Multiplayer**, or **Ethan's friend (play alone)** when it's off.
+  - The Ethan's friend row (and **Move friend to me**) only shows in Ethan's friend mode.
+  - Story and enemy sync are always on, so their ticks are gone.
+  - The "Other player" and "Co-op saves" status rows are gone (the lobby list shows who's here).
+  - **Label co-op saves** and **Health bars above enemies** stay.
+- **Banner:** a banner at the top shows the game's name in its colour (Resident Evil 7, Resident Evil Village, BioRand 7).
+- **Report a bug...:** type what went wrong, and the launcher makes a zip with your note, the launcher log and your debug files, in a "bug reports" folder next to the launcher. If you're connected, the other player's launcher makes its own zip with the same number. Send both on the Discord.
+- **Join the Discord** button.
+
 ## v0.12 alpha 71
 
 - **Lobby list:** the launcher's lobby is now a list with one player per row, the host first, each marked **Host**, **Joined** or **Not connected**. The **Give host** button sits beside it.

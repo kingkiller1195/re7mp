@@ -15,6 +15,7 @@
 #include <shlobj.h>
 #include <tlhelp32.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -48,6 +49,7 @@
 #include "installer.hpp"
 #include "re8_coop.hpp"   // (12.31, 29 Nov) the Resident Evil 8 tab: croissant's RE8-coop release for this system, its installer, Start through Steam
 #include "packet.hpp"
+#include "bug_report.hpp"  // (12.118) the "Report a bug..." zips
 #include "player_name.hpp"   // (12.35) the name box holds the Steam name until the player types their own
 #include "save_sync.hpp"
 #include "steam_dyn.hpp"
@@ -154,6 +156,10 @@ enum : int {
     IDC_FUT_VR_LINK = 1082,  // (12.41, 3 Dec) the button that opens VR Reloaded's Nexus page; shown only while the VR support box is ticked (update_vr_link). (1081 was "Copy my ID", removed)
     IDC_PROBE = 1083,        // (12.54) "Developer probe...": installs / removes tools/probes/re7mp_probe.lua (resource 104)
     IDC_GIVE_HOST = 1084,    // (12.116) the lobby row: "Give host to <name>" (only the host can)
+    IDC_BUG = 1085,          // (12.118) "Report a bug...": a zip of the note and the debug files, for both players
+    IDC_DISCORD = 1086,      // (12.118) opens the mod's Discord
+    IDC_FRIEND_LBL = 1087,   // (12.118) the Ethan's friend row (shown only in that mode)
+    IDC_FRIEND_NOTE = 1088,
     IDC_HEADER_LINE = 1061,  // the thin line under the tabs (a plain static painted in the border colour; the etched one left stripes when resized)
 };
 
@@ -175,6 +181,7 @@ struct App {
     std::wstring give_text;
     HFONT font = nullptr;
     HFONT font_title = nullptr;  // (12.31) the Resident Evil 8 tab's heading
+    HFONT font_banner = nullptr; // (12.118) the banner's title
     int dpi = 96;
     // (12.31) the new look: dark / light, which tab is shown, full screen, and the two rows of the "When a player dies" box
     bool dark = false;
@@ -433,7 +440,7 @@ void load_ini() {
     GetPrivateProfileStringW(L"re7mp", L"check_updates", L"1", buf, 1024, p.c_str());
     CheckDlgButton(g.hwnd, IDC_UPD_AUTO, lstrcmpiW(buf, L"0") == 0 ? BST_UNCHECKED : BST_CHECKED);
     GetPrivateProfileStringW(L"re7mp", L"play_mode", L"network", buf, 1024, p.c_str());  // (12.31, 16:33) Multiplayer unless the ini says friend (start_options.hpp)
-    CheckRadioButton(g.hwnd, IDC_MODE_LOOP, IDC_MODE_NET, play_mode_is_network(narrow(buf)) ? IDC_MODE_NET : IDC_MODE_LOOP);
+    CheckDlgButton(g.hwnd, IDC_MODE_NET, play_mode_is_network(narrow(buf)) ? BST_CHECKED : BST_UNCHECKED);  // (12.118) one switch
     GetPrivateProfileStringW(L"re7mp", L"transport", L"tcp-host", buf, 1024, p.c_str());
     // an old re7mp.ini may still say "udp": that choice is gone, so it becomes "Host"
     CheckRadioButton(g.hwnd, IDC_TR_HOST, IDC_TR_STEAM,
@@ -449,10 +456,10 @@ void load_ini() {
     // (12.31) story sync starts ON (experimental, but "it should be enabled by default"); only an ini that says "story_sync_on=0" turns it off. The key of the older exes
     // (story_sync, which was 0 for everyone who never ticked it) is not read.
     GetPrivateProfileStringW(L"re7mp", L"story_sync_on", L"1", buf, 1024, p.c_str());
-    CheckDlgButton(g.hwnd, IDC_STORY, lstrcmpiW(buf, L"0") == 0 ? BST_UNCHECKED : BST_CHECKED);
+    CheckDlgButton(g.hwnd, IDC_STORY, BST_CHECKED);  // (12.118, the owner: "the ticks that sync story events and enemies should be always on") the box is hidden and always on
     // 10.19: enemy and Molded sync starts ON; only an ini that says "0" turns it off
     GetPrivateProfileStringW(L"re7mp", L"enemy_sync", L"1", buf, 1024, p.c_str());
-    CheckDlgButton(g.hwnd, IDC_ENEMY, lstrcmpiW(buf, L"0") == 0 ? BST_UNCHECKED : BST_CHECKED);
+    CheckDlgButton(g.hwnd, IDC_ENEMY, BST_CHECKED);  // (12.118) always on, hidden
     // 12.4: the health bars above enemies start ON; only an ini that says "0" turns them off
     GetPrivateProfileStringW(L"re7mp", L"health_bars", L"1", buf, 1024, p.c_str());
     CheckDlgButton(g.hwnd, IDC_HEALTHBARS, lstrcmpiW(buf, L"0") == 0 ? BST_UNCHECKED : BST_CHECKED);
@@ -867,7 +874,7 @@ void on_steam_join(uint64_t friend_id, const std::string& connect) {
     }
     const std::string who = inv.name.empty() ? std::string("your friend") : inv.name;
     log_line("Steam: " + who + " (" + std::to_string(inv.steam_id) + ") asked you to join them through Steam.");
-    CheckRadioButton(g.hwnd, IDC_MODE_LOOP, IDC_MODE_NET, IDC_MODE_NET);
+    CheckDlgButton(g.hwnd, IDC_MODE_NET, BST_CHECKED);  // (12.118) one switch
     CheckRadioButton(g.hwnd, IDC_TR_HOST, IDC_TR_STEAM, IDC_TR_STEAM);
     SetWindowTextW(g.steam_id, widen(std::to_string(inv.steam_id)).c_str());
     update_enabled();
@@ -1429,6 +1436,194 @@ void probe_auto_update(const fs::path& game) {
     else for (const auto& l : lines) log_line(l);
 }
 
+
+// ---------------------------------------------------------------- (12.118) banner, bug reports, Discord
+
+constexpr const wchar_t* kDiscordUrl = L"https://discord.gg/wFBxvrNeew";  // (12.118) the owner's Discord
+
+// THE BANNER (12.118, the owner: "an re7 and re8 themed banner at the top above the orange/gold line"): a band above the tabs, dark, with the shown game's
+// name in its colour and a thin line of that colour under it. Painted, no pictures (nothing of the games' art is copied). Repainted when the tab changes.
+void paint_banner(HDC dc, const RECT& client) {
+    const auto pal = ui_theme::palette(g.dark);
+    const auto game = ui_theme::game_of_page(g.page);
+    const COLORREF accent = rgb_of(ui_theme::accent_of(pal, game));
+    RECT band{client.left, client.top, client.right, client.top + S(ui_layout::kBannerH)};
+    // a dark band that fades from near black on the left to a hint of the game's colour on the right
+    const int w = band.right - band.left;
+    const COLORREF a = RGB(14, 14, 13);
+    for (int x = 0; x < w; x += 4) {
+        const double t = static_cast<double>(x) / std::max(1, w);
+        const double k = 0.22 * t * t;
+        const COLORREF c = RGB(static_cast<int>(GetRValue(a) * (1 - k) + GetRValue(accent) * k), static_cast<int>(GetGValue(a) * (1 - k) + GetGValue(accent) * k),
+                               static_cast<int>(GetBValue(a) * (1 - k) + GetBValue(accent) * k));
+        HBRUSH b = CreateSolidBrush(c);
+        RECT r{band.left + x, band.top, std::min(band.left + x + 4, band.right), band.bottom};
+        FillRect(dc, &r, b);
+        DeleteObject(b);
+    }
+    {
+        HBRUSH b = CreateSolidBrush(accent);
+        RECT r{band.left, band.bottom - S(3), band.right, band.bottom};
+        FillRect(dc, &r, b);
+        DeleteObject(b);
+    }
+    const wchar_t* title = game == ui_theme::Game::Re8 ? L"RESIDENT EVIL VILLAGE" : game == ui_theme::Game::BioRand ? L"BIORAND 7" : L"RESIDENT EVIL 7";
+    const wchar_t* sub = game == ui_theme::Game::BioRand ? L"randomizer" : L"online co-op";
+    SetBkMode(dc, TRANSPARENT);
+    HGDIOBJ old = SelectObject(dc, g.font_banner ? g.font_banner : g.font_title);
+    SetTextColor(dc, accent);
+    RECT tr{band.left + S(14), band.top, band.right, band.bottom - S(3)};
+    DrawTextW(dc, title, -1, &tr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    SIZE sz{};
+    GetTextExtentPoint32W(dc, title, lstrlenW(title), &sz);
+    SelectObject(dc, g.font);
+    SetTextColor(dc, RGB(200, 200, 196));
+    RECT sr{tr.left + sz.cx + S(12), band.top, band.right, band.bottom - S(3)};
+    DrawTextW(dc, sub, -1, &sr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    SelectObject(dc, old);
+}
+
+// The files a report carries, from this PC's game folder (each only if it is there). The note and the launcher's log go in too.
+std::vector<std::pair<std::string, std::string>> bug_report_files(const std::string& note_text) {
+    std::vector<std::pair<std::string, std::string>> out;
+    out.push_back({"note.txt", note_text});
+    std::string logtext = narrow(get_text(g.log));
+    out.push_back({"launcher_log.txt", logtext});
+    fs::path game;
+    if (game_dir_ok(game)) {
+        const fs::path d = data_dir_for(game);
+        for (const char* f : {"re7mp/debug.json", "re7mp/probe.json", "re7mp/probe_tail.json", "re7mp/lastcall.json", "re7mp/trail.json", "re7mpbot.log"}) {
+            std::error_code ec;
+            const fs::path fp = d / f;
+            if (!fs::exists(fp, ec)) continue;
+            std::string body = read_file_text(fp);
+            if (!body.empty()) out.push_back({fs::path(f).filename().string(), std::move(body)});
+        }
+    }
+    return out;
+}
+
+// Writes "bug reports\bug report <id> <name>.zip" next to the launcher and shows it in Explorer. Returns the zip's path ("" if it failed).
+fs::path write_bug_zip(const std::string& id, const std::string& note_text) {
+    std::error_code ec;
+    const fs::path dir = exe_dir() / L"bug reports";
+    fs::create_directories(dir, ec);
+    std::string who = clean_player_name(narrow(get_text(g.name)));
+    for (auto& c : who) if (c == '\\' || c == '/' || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|') c = '_';
+    const fs::path zip = dir / widen("bug report " + id + " " + who + ".zip");
+    if (!write_stored_zip(zip, bug_report_files(note_text))) return {};
+    const std::wstring arg = L"/select,\"" + zip.wstring() + L"\"";
+    ShellExecuteW(g.hwnd, L"open", L"explorer.exe", arg.c_str(), nullptr, SW_SHOWNORMAL);
+    return zip;
+}
+
+// The note window: a box to type what went wrong, OK and Cancel. A small modal window of its own (no dialog resource).
+struct BugDlg { HWND edit = nullptr; bool ok = false; bool done = false; std::wstring text; };
+LRESULT CALLBACK bug_dlg_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
+    auto* d = reinterpret_cast<BugDlg*>(GetWindowLongPtrW(h, GWLP_USERDATA));
+    switch (msg) {
+        case WM_COMMAND:
+            if (d && (LOWORD(wp) == IDOK || LOWORD(wp) == IDCANCEL)) {
+                d->ok = LOWORD(wp) == IDOK;
+                d->text = get_text(d->edit);
+                d->done = true;
+                return 0;
+            }
+            break;
+        case WM_CLOSE:
+            if (d) d->done = true;
+            return 0;
+    }
+    return DefWindowProcW(h, msg, wp, lp);
+}
+
+bool ask_bug_note(std::wstring& note) {
+    static bool registered = false;
+    if (!registered) {
+        WNDCLASSEXW wc{};
+        wc.cbSize = sizeof(wc);
+        wc.lpfnWndProc = bug_dlg_proc;
+        wc.hInstance = g.inst;
+        wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+        wc.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_BTNFACE + 1);
+        wc.lpszClassName = L"Re7mpBugNote";
+        RegisterClassExW(&wc);
+        registered = true;
+    }
+    BugDlg d;
+    RECT pr{};
+    GetWindowRect(g.hwnd, &pr);
+    const int W = S(480), H = S(300);
+    HWND h = CreateWindowExW(WS_EX_DLGMODALFRAME, L"Re7mpBugNote", L"Report a bug", WS_POPUP | WS_CAPTION | WS_SYSMENU, pr.left + (pr.right - pr.left - W) / 2,
+                             pr.top + S(120), W, H, g.hwnd, nullptr, g.inst, nullptr);
+    if (!h) return false;
+    SetWindowLongPtrW(h, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(&d));
+    auto child = [&](const wchar_t* cls, const wchar_t* text, DWORD style, DWORD ex, int x, int y, int w, int hh, int id) {
+        HWND c = CreateWindowExW(ex, cls, text, WS_CHILD | WS_VISIBLE | style, S(x), S(y), S(w), S(hh), h, reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), g.inst, nullptr);
+        SendMessageW(c, WM_SETFONT, reinterpret_cast<WPARAM>(g.font), TRUE);
+        return c;
+    };
+    child(L"STATIC", L"What went wrong? Where were you and what did you do? Your debug files and this note go into a zip; the other player's launcher makes its own zip "
+                     L"with the same number. Send both zips on the Discord.", 0, 0, 12, 10, 450, 54, -1);
+    d.edit = child(L"EDIT", L"", ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN | WS_VSCROLL | WS_TABSTOP, WS_EX_CLIENTEDGE, 12, 68, 450, 140, 100);
+    child(L"BUTTON", L"Make the report", BS_DEFPUSHBUTTON | WS_TABSTOP, 0, 236, 220, 130, 30, IDOK);
+    child(L"BUTTON", L"Cancel", BS_PUSHBUTTON | WS_TABSTOP, 0, 372, 220, 90, 30, IDCANCEL);
+    EnableWindow(g.hwnd, FALSE);
+    ShowWindow(h, SW_SHOW);
+    SetFocus(d.edit);
+    MSG m;
+    while (!d.done && GetMessageW(&m, nullptr, 0, 0) > 0) {
+        if (m.message == WM_KEYDOWN && m.wParam == VK_ESCAPE) { d.done = true; break; }
+        if (!IsDialogMessageW(h, &m)) {
+            TranslateMessage(&m);
+            DispatchMessageW(&m);
+        }
+    }
+    EnableWindow(g.hwnd, TRUE);
+    DestroyWindow(h);
+    SetForegroundWindow(g.hwnd);
+    if (!d.ok) return false;
+    note = d.text;
+    return true;
+}
+
+std::string bug_header(const std::string& id, const std::string& filed_by) {
+    const Status st = g.engine.status();
+    std::string h = "Bug report " + id + "\r\nLauncher v" + std::string(kReleaseVersion) + "\r\nFiled by: " + filed_by + "\r\nThis PC: " +
+                    clean_player_name(narrow(get_text(g.name))) + (st.running ? (st.i_am_host ? " (host)" : " (joiner)") : " (not connected)") + "\r\n";
+    if (!st.lobby_line.empty()) h += "Lobby: " + st.lobby_line + "\r\n";
+    return h + "\r\n";
+}
+
+void on_bug_button() {
+    std::wstring note;
+    if (!ask_bug_note(note)) return;
+    const std::string id = bug_report_id();
+    const std::string n8 = narrow(note);
+    const fs::path zip = write_bug_zip(id, bug_header(id, "this player") + n8 + "\r\n");
+    if (zip.empty()) {
+        log_line("Report a bug: could not write the zip next to the launcher.");
+        return;
+    }
+    log_line("Report a bug: made " + zip.filename().u8string() + " (in the \"bug reports\" folder next to the launcher). Send it on the Discord.");
+    if (g.engine.status().running && g.engine.status().peer_active) {
+        g.engine.send_bug_note(bug_message(id, n8, kMaxPayloadBytes));
+        log_line("Report a bug: the other player's launcher was asked to make its zip too (same number, " + id + ").");
+    }
+}
+
+// The other player filed a report: this launcher makes its own zip with the same number (called from refresh_status)
+void take_bug_notes() {
+    for (const auto& m : g.engine.drain_bug_notes()) {
+        std::string id, note;
+        if (!parse_bug_message(m, id, note)) continue;
+        const std::string who = g.engine.status().remote_name.empty() ? std::string("the other player") : g.engine.status().remote_name;
+        const fs::path zip = write_bug_zip(id, bug_header(id, who) + "Their note (shortened): " + note + "\r\n");
+        if (zip.empty()) log_line("Report a bug: " + who + " filed a report, but this launcher could not write its zip.");
+        else log_line("Report a bug: " + who + " filed a report; your files are in " + zip.filename().u8string() + ". Send it on the Discord with theirs.");
+    }
+}
+
 void on_probe_button() {
     fs::path game;
     if (!game_dir_ok(game)) {
@@ -1646,6 +1841,14 @@ void update_enabled() {
     }
     // Ethan's friend can be moved to you while it runs.
     EnableWindow(GetDlgItem(g.hwnd, IDC_BOT_TELE), !net && g.ui_running);
+    {   // (12.118) the mode is one switch: its text says which mode; the Ethan's friend row is only there in that mode
+        const wchar_t* mt = net ? L"Multiplayer" : L"Ethan's friend (play alone)";
+        wchar_t cur[64] = {};
+        GetWindowTextW(GetDlgItem(g.hwnd, IDC_MODE_NET), cur, 63);
+        if (lstrcmpW(cur, mt) != 0) SetWindowTextW(GetDlgItem(g.hwnd, IDC_MODE_NET), mt);
+        const int fr = (g.page == 1 && !net) ? SW_SHOW : SW_HIDE;
+        for (const int id : {IDC_FRIEND_LBL, IDC_BOT_TELE, IDC_FRIEND_NOTE}) ShowWindow(GetDlgItem(g.hwnd, id), fr);
+    }
     SetWindowTextW(g.start, g.ui_running ? L"Stop" : L"Start");
 }
 
@@ -2776,6 +2979,7 @@ void on_future_box(FutureFeature f) {
 void refresh_status() {
     const Status st = g.engine.status();
     for (const auto& l : g.engine.drain_log()) log_line(l);
+    take_bug_notes();  // (12.118)
     if (g.ui_running && !st.running) {
         set_running_ui(false);
         log_line("The networking engine stopped.");
@@ -2844,6 +3048,14 @@ void refresh_status() {
 int g_yoff = 0;
 // (12.31: g_log_h is declared with the layout registry, above)
 
+HWND make(const wchar_t* cls, const wchar_t* text, DWORD style, DWORD ex, int x, int y, int w, int h, int id);
+// (12.118) a control that is still made (code names it) but never shown: hidden and left out of the tabs' show / hide and the layout
+HWND retire(HWND h) {
+    if (!h) return h;
+    ShowWindow(h, SW_HIDE);
+    g_items.erase(std::remove_if(g_items.begin(), g_items.end(), [&](const Item& it) { return it.hw == h; }), g_items.end());
+    return h;
+}
 HWND make(const wchar_t* cls, const wchar_t* text, DWORD style, DWORD ex, int x, int y, int w, int h, int id) {
     HWND hw = CreateWindowExW(ex, cls, text, WS_CHILD | WS_VISIBLE | style, S(x), S(y + g_yoff), S(w), S(h), g.hwnd,
                               reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), g.inst, nullptr);
@@ -2870,9 +3082,10 @@ void create_controls() {
     make(L"BUTTON", L"Detect", BS_PUSHBUTTON | tab, 0, 486, 11, 82, 26, IDC_DETECT);
 
     make(L"STATIC", L"Mode:", 0, 0, 12, 52, 80, 20, -1);
-    make(L"BUTTON", L"Ethan's friend (play alone)", BS_AUTORADIOBUTTON | WS_GROUP | tab, 0, 96, 50, 220, 22,
-         IDC_MODE_LOOP);
-    make(L"BUTTON", L"Multiplayer", BS_AUTORADIOBUTTON, 0, 330, 50, 238, 22, IDC_MODE_NET);  // (12.31) was "Network (real peer)"
+    // (12.118, the owner: "Lets make the modes one tick that switches between them rather than 2 seperate ticks") one switch: on = Multiplayer, off = Ethan's friend
+    // (its text says which, update_enabled). IDC_MODE_LOOP is still made (hidden, retired) for the code that names it.
+    retire(make(L"BUTTON", L"Ethan's friend (play alone)", BS_AUTOCHECKBOX, 0, 0, 0, 0, 0, IDC_MODE_LOOP));
+    make(L"BUTTON", L"Multiplayer", BS_AUTOCHECKBOX | WS_GROUP | tab, 0, 96, 50, 320, 22, IDC_MODE_NET);
 
     make(L"STATIC", L"Connection:", 0, 0, 12, 84, 80, 20, -1);
     make(L"BUTTON", L"Host", BS_AUTORADIOBUTTON | WS_GROUP | tab, 0, 96, 82, 100, 22, IDC_TR_HOST);  // (12.31) was "TCP: I host"
@@ -2901,18 +3114,19 @@ void create_controls() {
     make(L"BUTTON", L"Label co-op saves", BS_AUTOCHECKBOX | tab, 0, 424, 188, 170, 22, IDC_SAVE_SHARE);
 
     // 9.33: story sync (EXPERIMENTAL): one box for story sync, FORCE and both moves; written to re7mp_story.json for the script. Starts off.
-    make(L"BUTTON", L"Sync story events (experimental): a story event plays for both of you", BS_AUTOCHECKBOX | tab, 0, 96, 212, 572 + kExtraW, 22, IDC_STORY);
+    retire(make(L"BUTTON", L"Sync story events", BS_AUTOCHECKBOX, 0, 0, 0, 0, 0, IDC_STORY));  // (12.118) always on: hidden
     // 10.19: enemies and the Molded (the host runs them, the joiner's copies are put onto the host's); written to re7mp_enemysync.json for the script. Starts ON.
     // (12.4) the label is a little shorter and the box narrower (it reached the right edge), so that "Health bars above enemies" fits on the same row; written to
     // re7mp_healthbars.json for the script. Starts ON.
-    make(L"BUTTON", L"Sync enemies and the Molded (the host runs them)", BS_AUTOCHECKBOX | tab, 0, 96, 233, 392, 17, IDC_ENEMY);
-    make(L"BUTTON", L"Health bars above enemies", BS_AUTOCHECKBOX | tab, 0, 496, 233, 252, 17, IDC_HEALTHBARS);
+    retire(make(L"BUTTON", L"Sync enemies", BS_AUTOCHECKBOX, 0, 0, 0, 0, 0, IDC_ENEMY));  // (12.118) always on: hidden
+    make(L"BUTTON", L"Health bars above enemies", BS_AUTOCHECKBOX | tab, 0, 96, 214, 300, 20, IDC_HEALTHBARS);
 
     // (10.26) The follows / stays put / beside you radios are gone: that choice is the F5 key in the game now (the script shows "F5 ..." in a corner of the
     // screen and tells this program). What stays here is the button, moved up next to the label, and a one-line note where the radios were.
-    make(L"STATIC", L"Ethan's friend:", 0, 0, 12, 252, 84, 20, -1);
+    // (12.118, the owner: "When the ethans friend is ticked then show the ethans friend label and ethans friend move to me, when multiplayer is ticked then get rid of it")
+    make(L"STATIC", L"Ethan's friend:", 0, 0, 12, 252, 84, 20, IDC_FRIEND_LBL);
     make(L"BUTTON", L"Move friend to me", BS_PUSHBUTTON | tab, 0, 96, 248, 136, 26, IDC_BOT_TELE);
-    make(L"STATIC", L"In the game, F5 switches it between following you and staying put.", 0, 0, 242, 252, 418 + kExtraW, 20, -1);
+    make(L"STATIC", L"In the game, F5 switches it between following you and staying put.", 0, 0, 242, 252, 418 + kExtraW, 20, IDC_FRIEND_NOTE);
 
     // 9.31: which character this player is shown as to the other player (re7mp_char.json, read by the script). Unbuilt/untested in the real
     // game: the window code cannot be compiled where this was written; the file writing it uses (character.hpp) is tested.
@@ -2943,34 +3157,39 @@ void create_controls() {
 
     make(L"STATIC", L"Game hook:", 0, 0, 12, 370, 90, 20, -1);
     g.st_hook = make(L"STATIC", L"Not running", 0, 0, 110, 370, 558 + kExtraW, 20, IDC_ST_HOOK);
-    make(L"STATIC", L"Other player:", 0, 0, 12, 394, 90, 20, -1);
-    g.st_peer = make(L"STATIC", L"-", 0, 0, 110, 394, 558 + kExtraW, 20, IDC_ST_PEER);
+    // (12.118, the owner: "since we have the new lobby system get rid of the other player underneath the game hook") made but retired (set_status still writes it)
+    retire(make(L"STATIC", L"Other player:", 0, 0, 0, 0, 0, 0, -1));
+    g.st_peer = retire(make(L"STATIC", L"-", 0, 0, 0, 0, 0, 0, IDC_ST_PEER));
     // (12.116) THE LOBBY ROW: the two position rows are one ("Positions"), and the row under it lists who is in the session and who hosts, with the
     // host's button to hand the role on (the host's game runs the enemies; before this it was always the lower Steam ID).
     // (12.117, the owner: "I dont think the positions should be shown on the exe, we should make a lobby system that lists the players rather than seperating by comma") the two
     // rows are one list of the players, one per row, the host first, with the button beside it. st_local stays as a hidden control (nothing shows positions now).
-    make(L"STATIC", L"Lobby:", 0, 0, 12, 418, 90, 20, -1);
-    g.st_remote = make(L"LISTBOX", L"", LBS_NOINTEGRALHEIGHT | LBS_NOSEL | LBS_USETABSTOPS | WS_VSCROLL, WS_EX_CLIENTEDGE, 110, 416, 388 + kExtraW, 46, IDC_ST_REMOTE);
+    make(L"STATIC", L"Lobby:", 0, 0, 12, 396, 90, 20, -1);
+    g.st_remote = make(L"LISTBOX", L"", LBS_NOINTEGRALHEIGHT | LBS_NOSEL | LBS_USETABSTOPS | WS_VSCROLL, WS_EX_CLIENTEDGE, 110, 394, 388 + kExtraW, 70, IDC_ST_REMOTE);
     {
         int stops[1] = { 150 };
         SendMessageW(g.st_remote, LB_SETTABSTOPS, 1, reinterpret_cast<LPARAM>(stops));
     }
-    g.st_local = make(L"STATIC", L"", 0, 0, 0, 0, 0, 0, IDC_ST_LOCAL);
-    ShowWindow(g.st_local, SW_HIDE);
-    g.give_host = make(L"BUTTON", L"Give host", BS_PUSHBUTTON | tab, 0, 504 + kExtraW, 416, 164, 26, IDC_GIVE_HOST);
+    g.st_local = retire(make(L"STATIC", L"", 0, 0, 0, 0, 0, 0, IDC_ST_LOCAL));
+    g.give_host = make(L"BUTTON", L"Give host", BS_PUSHBUTTON | tab, 0, 504 + kExtraW, 394, 164, 26, IDC_GIVE_HOST);
     EnableWindow(g.give_host, FALSE);
-    make(L"STATIC", L"Packets:", 0, 0, 12, 466, 90, 20, -1);
-    g.st_pkts = make(L"STATIC", L"-", 0, 0, 110, 466, 558 + kExtraW, 20, IDC_ST_PKTS);
-    make(L"STATIC", L"Co-op saves:", 0, 0, 12, 490, 90, 20, -1);
-    g.st_save = make(L"STATIC", L"-", 0, 0, 110, 490, 558 + kExtraW, 36, IDC_ST_SAVE);  // 10.9: two lines high (a long save message wrapped and was cut off)
+    make(L"STATIC", L"Packets:", 0, 0, 12, 472, 90, 20, -1);
+    g.st_pkts = make(L"STATIC", L"-", 0, 0, 110, 472, 558 + kExtraW, 20, IDC_ST_PKTS);
+    // (12.118, the owner: "the co op saves label isnt needed since people can already see when they have it on, get rid of it") made but retired
+    retire(make(L"STATIC", L"Co-op saves:", 0, 0, 0, 0, 0, 0, -1));
+    g.st_save = retire(make(L"STATIC", L"-", 0, 0, 0, 0, 0, 0, IDC_ST_SAVE));
 
-    make(L"STATIC", L"Updates:", 0, 0, 12, 530, 90, 20, -1);
-    g.upd_st = make(L"STATIC", L"Not checked yet.", 0, 0, 110, 530, 440 + kExtraW, 20, IDC_UPD_ST);
-    make(L"BUTTON", L"Check now", BS_PUSHBUTTON | tab, 0, 556 + kExtraW, 526, 112, 26, IDC_UPD_BTN);
+    make(L"STATIC", L"Updates:", 0, 0, 12, 500, 90, 20, -1);
+    g.upd_st = make(L"STATIC", L"Not checked yet.", 0, 0, 110, 500, 440 + kExtraW, 20, IDC_UPD_ST);
+    make(L"BUTTON", L"Check now", BS_PUSHBUTTON | tab, 0, 556 + kExtraW, 496, 112, 26, IDC_UPD_BTN);
     // 10.8: the "REFramework:" row (its status and its own Install button) is gone: "Install / update mod" above does the same and asks first
-    make(L"BUTTON", L"Check for updates when this opens", BS_AUTOCHECKBOX | tab, 0, 110, 558, 300, 22, IDC_UPD_AUTO);
+    make(L"BUTTON", L"Check for updates when this opens", BS_AUTOCHECKBOX | tab, 0, 110, 528, 300, 22, IDC_UPD_AUTO);
     // (10.24) the alpha channel: everyone starts on the normal releases; this button joins the alpha (after a warning window) or leaves it
-    make(L"BUTTON", L"Join the alpha...", BS_PUSHBUTTON | tab, 0, 416 + kExtraW, 555, 252, 26, IDC_ALPHA_BTN);
+    make(L"BUTTON", L"Join the alpha...", BS_PUSHBUTTON | tab, 0, 416 + kExtraW, 525, 252, 26, IDC_ALPHA_BTN);
+    // (12.118, the owner: "make it easier to send the debug for both players and a note of what went wrong to me ... add a button that links the discord")
+    make(L"STATIC", L"Help:", 0, 0, 12, 560, 90, 20, -1);
+    make(L"BUTTON", L"Report a bug...", BS_PUSHBUTTON | tab, 0, 110, 556, 180, 26, IDC_BUG);
+    make(L"BUTTON", L"Join the Discord", BS_PUSHBUTTON | tab, 0, 298, 556, 180, 26, IDC_DISCORD);
 
     g_page_new = 0;  // (12.31) the credit line and the log are shown on every tab
     make(L"STATIC", widen(ui_theme::credit_line()).c_str(), SS_RIGHT, 0, 12, 588, 656 + kExtraW, ui_layout::kCreditH - 2, IDC_CREDIT);  // right, just above the log
@@ -2980,7 +3199,7 @@ void create_controls() {
 
     // (12.31) THE HEADER (y = 0 to kHeaderH, shown on every tab): the two tabs on the left, Full screen and Dark mode on the right, a divider under them.
     // Made after the old controls, so Tab still starts in them. The tabs are owner-drawn buttons (draw_owner_button): the shown one is in its game's colour.
-    g_yoff = 0;
+    g_yoff = ui_layout::kBannerH;  // (12.118) under the banner (painted in WM_ERASEBKGND, paint_banner)
     g_page_new = 0;
     make(L"BUTTON", widen(ui_theme::tab_title(ui_theme::Game::Re7)).c_str(), BS_OWNERDRAW | tab, 0, 12, 7, 150, 28, IDC_TAB_RE7);
     make(L"BUTTON", widen(ui_theme::tab_title(ui_theme::Game::Re8)).c_str(), BS_OWNERDRAW | tab, 0, 168, 7, 170, 28, IDC_TAB_RE8);
@@ -2991,7 +3210,7 @@ void create_controls() {
 
     // THE STRIP (Resident Evil 7 tab): the two boxes for features that are only being PREPARED, and a short line that says so. They do nothing:
     // load_ini ticks them from re7mp.ini, a click saves them and shows the warning (on_future_box).
-    g_yoff = ui_layout::kHeaderH;
+    g_yoff = ui_layout::kBannerH + ui_layout::kHeaderH;
     g_page_new = 1;
     make(L"STATIC", widen(future_band_title()).c_str(), 0, 0, 12, 7, 90, 20, -1);
     make(L"BUTTON", widen(future_label(FutureFeature::Vr)).c_str(), BS_AUTOCHECKBOX | tab, 0, 104, 4, 170, 22, IDC_FUT_VR);  // (12.31, 16:33) BioRand has its own menu now
@@ -3192,6 +3411,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             RECT rc{};
             GetClientRect(hwnd, &rc);
             FillRect(reinterpret_cast<HDC>(wp), &rc, g.br_window);
+            paint_banner(reinterpret_cast<HDC>(wp), rc);  // (12.118)
             return 1;
         }
         case WM_CTLCOLORSTATIC:
@@ -3294,6 +3514,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_UPD_BTN: on_update_button(); break;
                 case IDC_ALPHA_BTN: on_alpha_button(); break;  // (10.24)
                 case IDC_PROBE: on_probe_button(); break;      // (12.54) the developer probe
+                case IDC_BUG: on_bug_button(); break;          // (12.118)
+                case IDC_DISCORD: ShellExecuteW(g.hwnd, L"open", kDiscordUrl, nullptr, nullptr, SW_SHOWNORMAL); break;  // (12.118)
                 case IDC_GIVE_HOST: {  // (12.116) the lobby: the host hands the role on, after asking
                     const Status gs = g.engine.status();
                     if (!gs.can_give_host) break;
@@ -3394,6 +3616,10 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int show) {
         big.lfHeight = big.lfHeight * 3 / 2;
         big.lfWeight = FW_BOLD;
         g.font_title = CreateFontIndirectW(&big);
+        LOGFONTW ban = ncm.lfMessageFont;  // (12.118) the banner: twice as big, heavy
+        ban.lfHeight = ncm.lfMessageFont.lfHeight * 2;
+        ban.lfWeight = FW_HEAVY;
+        g.font_banner = CreateFontIndirectW(&ban);
     }
 
     WNDCLASSEXW wc{};
