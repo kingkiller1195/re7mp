@@ -14,6 +14,7 @@
 namespace re7mp {
 
 constexpr uint16_t kMsgBug = 65003;
+constexpr uint16_t kBugSlot = 0xFFFF;  // (12.119) a FileBegin with this slot is a bug report's file, not a save
 
 inline uint32_t crc32_of(const std::string& data) {
     static uint32_t table[256];

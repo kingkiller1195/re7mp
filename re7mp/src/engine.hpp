@@ -114,6 +114,13 @@ public:
     // (12.118) bug reports: tell the other player's launcher that a report was filed (it makes its own zip with the same id); and the ones they filed
     void send_bug_note(const std::string& msg) { std::lock_guard<std::mutex> g(mu_); bug_out_.push_back(msg); }
     std::vector<std::string> drain_bug_notes() { std::lock_guard<std::mutex> g(mu_); std::vector<std::string> o; o.swap(bug_in_); return o; }
+    // (12.119) the files of a bug report, sent to the launcher that filed it (they go into its zip); and the ones that came from the other player
+    struct BugFile { std::string id, name, data; };
+    void send_bug_files(const std::string& id, const std::vector<std::pair<std::string, std::string>>& files) {
+        std::lock_guard<std::mutex> g(mu_);
+        for (const auto& f : files) bug_files_out_.push_back({id, f.first, f.second});
+    }
+    std::vector<BugFile> drain_bug_files() { std::lock_guard<std::mutex> g(mu_); std::vector<BugFile> o; o.swap(bug_files_in_); return o; }
 
     Status status() const;
     std::vector<std::string> drain_log();  // returns and clears pending log lines
@@ -140,6 +147,7 @@ private:
     Status status_;
     std::vector<std::string> log_;
     std::vector<std::string> bug_out_, bug_in_;  // (12.118, guarded by mu_)
+    std::vector<BugFile> bug_files_out_, bug_files_in_;  // (12.119, guarded by mu_)
 };
 
 }  // namespace re7mp

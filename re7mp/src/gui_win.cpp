@@ -1503,17 +1503,25 @@ std::vector<std::pair<std::string, std::string>> bug_report_files(const std::str
     return out;
 }
 
+// (12.119) the report this launcher filed last: its own files are kept, and the other player's are added to its zip as they arrive
+struct PendingBug { std::string id; fs::path zip; std::vector<std::pair<std::string, std::string>> files; std::string other; int got = 0; };
+PendingBug g_bug;
+
 // Writes "bug reports\bug report <id> <name>.zip" next to the launcher and shows it in Explorer. Returns the zip's path ("" if it failed).
-fs::path write_bug_zip(const std::string& id, const std::string& note_text) {
+fs::path write_bug_zip(const std::string& id, const std::string& note_text, bool show = true, std::vector<std::pair<std::string, std::string>>* files_out = nullptr) {
     std::error_code ec;
     const fs::path dir = exe_dir() / L"bug reports";
     fs::create_directories(dir, ec);
     std::string who = clean_player_name(narrow(get_text(g.name)));
     for (auto& c : who) if (c == '\\' || c == '/' || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|') c = '_';
     const fs::path zip = dir / widen("bug report " + id + " " + who + ".zip");
-    if (!write_stored_zip(zip, bug_report_files(note_text))) return {};
-    const std::wstring arg = L"/select,\"" + zip.wstring() + L"\"";
-    ShellExecuteW(g.hwnd, L"open", L"explorer.exe", arg.c_str(), nullptr, SW_SHOWNORMAL);
+    auto files = bug_report_files(note_text);
+    if (!write_stored_zip(zip, files)) return {};
+    if (files_out) *files_out = std::move(files);
+    if (show) {
+        const std::wstring arg = L"/select,\"" + zip.wstring() + L"\"";
+        ShellExecuteW(g.hwnd, L"open", L"explorer.exe", arg.c_str(), nullptr, SW_SHOWNORMAL);
+    }
     return zip;
 }
 
@@ -1563,8 +1571,8 @@ bool ask_bug_note(std::wstring& note) {
         SendMessageW(c, WM_SETFONT, reinterpret_cast<WPARAM>(g.font), TRUE);
         return c;
     };
-    child(L"STATIC", L"What went wrong? Where were you and what did you do? Your debug files and this note go into a zip; the other player's launcher makes its own zip "
-                     L"with the same number. Send both zips on the Discord.", 0, 0, 12, 10, 450, 54, -1);
+    child(L"STATIC", L"What went wrong? Where were you and what did you do? Your debug files and this note go into a zip; the other player's launcher sends "
+                     L"theirs, and they are added to the same zip. Send that one zip on the Discord.", 0, 0, 12, 10, 450, 54, -1);
     d.edit = child(L"EDIT", L"", ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN | WS_VSCROLL | WS_TABSTOP, WS_EX_CLIENTEDGE, 12, 68, 450, 140, 100);
     child(L"BUTTON", L"Make the report", BS_DEFPUSHBUTTON | WS_TABSTOP, 0, 236, 220, 130, 30, IDOK);
     child(L"BUTTON", L"Cancel", BS_PUSHBUTTON | WS_TABSTOP, 0, 372, 220, 90, 30, IDCANCEL);
@@ -1600,7 +1608,9 @@ void on_bug_button() {
     if (!ask_bug_note(note)) return;
     const std::string id = bug_report_id();
     const std::string n8 = narrow(note);
-    const fs::path zip = write_bug_zip(id, bug_header(id, "this player") + n8 + "\r\n");
+    std::vector<std::pair<std::string, std::string>> mine;
+    const fs::path zip = write_bug_zip(id, bug_header(id, "this player") + n8 + "\r\n", true, &mine);
+    g_bug = PendingBug{id, zip, std::move(mine), std::string(), 0};
     if (zip.empty()) {
         log_line("Report a bug: could not write the zip next to the launcher.");
         return;
@@ -1608,7 +1618,7 @@ void on_bug_button() {
     log_line("Report a bug: made " + zip.filename().u8string() + " (in the \"bug reports\" folder next to the launcher). Send it on the Discord.");
     if (g.engine.status().running && g.engine.status().peer_active) {
         g.engine.send_bug_note(bug_message(id, n8, kMaxPayloadBytes));
-        log_line("Report a bug: the other player's launcher was asked to make its zip too (same number, " + id + ").");
+        log_line("Report a bug: asked the other player's launcher for their debug files; they are added to this zip as they arrive (a minute or so).");
     }
 }
 
@@ -1618,9 +1628,24 @@ void take_bug_notes() {
         std::string id, note;
         if (!parse_bug_message(m, id, note)) continue;
         const std::string who = g.engine.status().remote_name.empty() ? std::string("the other player") : g.engine.status().remote_name;
-        const fs::path zip = write_bug_zip(id, bug_header(id, who) + "Their note (shortened): " + note + "\r\n");
-        if (zip.empty()) log_line("Report a bug: " + who + " filed a report, but this launcher could not write its zip.");
-        else log_line("Report a bug: " + who + " filed a report; your files are in " + zip.filename().u8string() + ". Send it on the Discord with theirs.");
+        // (12.119) our files go to their launcher (into their zip); a copy stays here too, in case the sending fails
+        std::vector<std::pair<std::string, std::string>> files;
+        const fs::path zip = write_bug_zip(id, bug_header(id, who) + "Their note (shortened): " + note + "\r\n", false, &files);
+        g.engine.send_bug_files(id, files);
+        log_line("Report a bug: " + who + " filed a report; your debug files are being sent to them (" + std::to_string(files.size()) + " files)." +
+                 (zip.empty() ? std::string() : " A copy is in the \"bug reports\" folder: " + zip.filename().u8string()));
+    }
+    // (12.119) the other player's files for the report filed here: added to its zip under "other player - <name>/"
+    for (auto& f : g.engine.drain_bug_files()) {
+        if (g_bug.id.empty() || f.id != g_bug.id || g_bug.zip.empty()) continue;
+        std::string who = g.engine.status().remote_name.empty() ? std::string("player") : clean_player_name(g.engine.status().remote_name);
+        for (auto& c : who) if (c == '/' || c == '\\' || c == ':') c = '_';
+        std::string nm = f.name;
+        for (auto& c : nm) if (c == '/' || c == '\\' || c == ':') c = '_';
+        g_bug.files.push_back({"other player - " + who + "/" + nm, std::move(f.data)});
+        ++g_bug.got;
+        if (write_stored_zip(g_bug.zip, g_bug.files)) log_line("Report a bug: added " + who + "'s " + nm + " to " + g_bug.zip.filename().u8string() + ".");
+        else log_line("Report a bug: could not add " + who + "'s " + nm + " to the zip.");
     }
 }
 

@@ -337,6 +337,8 @@ void Engine::run() {
     auto role_now = [&]() -> const char* { return (loop_mode || lobby.i_host()) ? "host" : "join"; };
     const char* role_name = role_now();
     bool lobby_send_now = false;
+    std::unique_ptr<OutFile> bug_send;  // (12.119) the bug-report file being sent
+    InFile bug_in;                      // (12.119) ... and the one being received
     Clock::time_point lobby_sent_at{};
     auto lobby_changed = [&](const std::string& why) {
         role_name = role_now();
@@ -543,6 +545,54 @@ void Engine::run() {
                 pm.first = pm.last = pm.born = now;
                 send_message_packet(*net_, session, pm.id, pm.kind, pm.payload);
                 pending_msgs.push_back(std::move(pm));
+            }
+        }
+        // (12.119) THE FILES OF A BUG REPORT go to the launcher that filed it, one after another, with the save transfer's packets (FileBegin / Chunk / End,
+        // reliable on both links). Slot kBugSlot marks them, so a receiver never takes one for a save; the label is "bug|<report id>|<file name>". At most
+        // 16 pieces (128 KB) a pass, so the game's own packets keep flowing.
+        if (!bug_send && reachable) {
+            std::lock_guard<std::mutex> g(mu_);
+            if (!bug_files_out_.empty()) {
+                bug_send = std::make_unique<OutFile>();
+                bug_send->id = ++file_seq;
+                bug_send->slot = kBugSlot;
+                bug_send->label = ("bug|" + bug_files_out_.front().id + "|" + bug_files_out_.front().name).substr(0, 250);
+                bug_send->data.assign(bug_files_out_.front().data.begin(), bug_files_out_.front().data.end());
+                bug_send->crc = crc32(bug_send->data.data(), bug_send->data.size());
+                bug_send->started = now;
+                bug_files_out_.erase(bug_files_out_.begin());
+            }
+        }
+        if (bug_send) {
+            OutFile& o = *bug_send;
+            if (!reachable) {
+                o.begun = false;
+                o.offset = 0;
+            } else {
+                bool ok = true;
+                if (!o.begun) {
+                    const auto b = encode_file_begin(session, o.id, static_cast<uint32_t>(o.data.size()), o.crc, static_cast<uint16_t>(o.slot), o.label);
+                    ok = net_->send(b.data(), b.size());
+                    o.begun = ok;
+                }
+                int pieces = 0;
+                while (ok && o.begun && o.offset < o.data.size() && pieces < 16) {
+                    const size_t n = std::min(kFileChunkBytes, o.data.size() - o.offset);
+                    const auto c = encode_file_chunk(session, o.id, static_cast<uint32_t>(o.offset), o.data.data() + o.offset, n);
+                    if (net_->send(c.data(), c.size())) { o.offset += n; ++pieces; }
+                    else ok = false;
+                }
+                if (o.begun && o.offset >= o.data.size()) {
+                    const auto e = make_file_end(session, o.id);
+                    if (net_->send(&e, sizeof(e))) {
+                        log("Bug report: sent " + o.label.substr(o.label.rfind('|') + 1) + " (" + std::to_string(o.data.size() / 1024) + " KB) to the other player's launcher.");
+                        bug_send.reset();
+                    }
+                }
+            }
+            if (bug_send && now - bug_send->started > seconds(180)) {
+                log("Bug report: gave up sending a file to the other player (the connection was too slow or down).");
+                bug_send.reset();
             }
         }
         // (12.116) the lobby record: every 5 s while the other player is reachable, and at once after a change
@@ -1323,6 +1373,22 @@ void Engine::run() {
                     uint32_t fid = 0, ftotal = 0, fcrc = 0;
                     uint16_t fslot = 0;
                     std::string flabel;
+                    // (12.119) a bug report's file (slot kBugSlot): kept apart from the saves, whatever the save settings are
+                    if (decode_file_begin(buf, len, fid, ftotal, fcrc, fslot, flabel) && fslot == kBugSlot) {
+                        if (ftotal <= (64u << 20) && flabel.compare(0, 4, "bug|") == 0) {
+                            bug_in = InFile{};
+                            bug_in.active = true;
+                            bug_in.id = fid;
+                            bug_in.total = ftotal;
+                            bug_in.crc = fcrc;
+                            bug_in.label = flabel;
+                            bug_in.data.reserve(ftotal);
+                        }
+                        break;
+                    }
+                    fid = ftotal = fcrc = 0;
+                    fslot = 0;
+                    flabel.clear();
                     if (!save_sync_on) break;  // we are not labelling/sharing saves: ignore
                     if (!cfg_.share_save_files) {  // (12.16) saves are labelled, not sent: a file from an older tool is ignored
                         if (!warned_file_ignored) {
@@ -1347,6 +1413,11 @@ void Engine::run() {
                     uint32_t fid = 0, foff = 0;
                     const uint8_t* fbytes = nullptr;
                     size_t fn = 0;
+                    if (bug_in.active && decode_file_chunk(buf, len, fid, foff, fbytes, fn) && fid == bug_in.id) {  // (12.119)
+                        if (foff == bug_in.data.size() && bug_in.data.size() + fn <= bug_in.total) bug_in.data.insert(bug_in.data.end(), fbytes, fbytes + fn);
+                        else { log("Bug report: a file from the other player arrived out of order; dropped."); bug_in.active = false; }
+                        break;
+                    }
                     if (!save_sync_on || !in_file.active) break;
                     if (decode_file_chunk(buf, len, fid, foff, fbytes, fn) && fid == in_file.id) {
                         if (foff == in_file.data.size() && in_file.data.size() + fn <= in_file.total) {
@@ -1360,6 +1431,22 @@ void Engine::run() {
                 }
                 case static_cast<int>(PacketType::FileEnd): {
                     uint32_t fid = 0;
+                    if (bug_in.active && decode_file_end(buf, len, fid) && fid == bug_in.id) {  // (12.119)
+                        InFile f = std::move(bug_in);
+                        bug_in = InFile{};
+                        if (f.data.size() != f.total || crc32(f.data.data(), f.data.size()) != f.crc) {
+                            log("Bug report: a file from the other player arrived damaged; dropped.");
+                        } else {
+                            const size_t b1 = f.label.find('|', 4);
+                            Engine::BugFile bf;
+                            bf.id = b1 == std::string::npos ? std::string() : f.label.substr(4, b1 - 4);
+                            bf.name = b1 == std::string::npos ? std::string("file") : f.label.substr(b1 + 1);
+                            bf.data.assign(f.data.begin(), f.data.end());
+                            std::lock_guard<std::mutex> g(mu_);
+                            if (bug_files_in_.size() < 32) bug_files_in_.push_back(std::move(bf));
+                        }
+                        break;
+                    }
                     if (!save_sync_on || !in_file.active) break;
                     if (decode_file_end(buf, len, fid) && fid == in_file.id) {
                         InFile f = std::move(in_file);
