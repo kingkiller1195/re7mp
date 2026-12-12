@@ -2,6 +2,17 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 67
+
+- **Dinner scene:** the joiner's Jack is no longer taken over just as the dinner starts (that ended the dinner after 2 seconds). Bosses are also left alone while your Ethan plays a scene.
+- **Jack freezing:** removed the 12.112 "end the grab" fix, which left Jack stuck in his turn grab for minutes. A grab is only copied to the other game when someone is within his reach.
+- **Jack lined up:** once one of your Jack bodies is matched to the host's, the match is kept instead of swapping every second.
+- **Mia's walks:** her walk counter now matches the other game's, so she no longer jumps to the next spot before her clip plays.
+- **Scripted scares (Jack and the crows at the start):** if one game already took one path out of a step, the other game takes the same path.
+- **Knocking:** the knocking and its stop are each player's own again.
+- **Garage car:** if Jack pulls the driver out, the other game's car follows straight away instead of driving off with the other player's body in it.
+- New enemy animation lists added to the packaged defaults.
+
 ## v0.12 alpha 66
 
 - **Item box:** items added in the other player's box now arrive in yours too (the add call wasn't being found). Weapons still stay in the box they were put in.
