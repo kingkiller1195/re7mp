@@ -2,6 +2,13 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 60
+
+- **Connection stability:** unconfirmed messages are now resent with a growing wait instead of four times a second, so a slow moment no longer floods the link and drops the connection. The "too many unconfirmed messages" warning appears once every 5 seconds with a count instead of filling the log.
+- **The other player stays the right character** (Clancy in the tape) when the link stalls, instead of turning back into Ethan.
+- **The tape's camcorder screen no longer stops the other player from interacting.**
+- **Pete and Andre:** only their first walk (from the back door) is shared. Their later walks start when each player reaches them, so Pete no longer teleports and walks through the wall.
+
 ## v0.12 alpha 59
 
 - **Weapons no longer stick to the other player's hand.** A put-away weapon is removed from their body straight away, even during cutscenes and scripted moves, instead of staying until the next quiet moment (sometimes minutes).

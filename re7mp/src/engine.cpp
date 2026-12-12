@@ -26,7 +26,7 @@ namespace {
 constexpr float kOrbitRadius = 3.0f;  // metres: the friend circles a spot at this distance when the script asks for a one-state animation test ("walk", "run" ...)
 constexpr const char* kLoopbackName = "Ethan's friend";  // (10.5; "Loopback Bot" before: the script knows both names)
 constexpr int kBotReadyDelayMs = 1500;  // how long the friend takes to "press ready" after you
-constexpr size_t kMaxPendingMessages = 64;
+constexpr size_t kMaxPendingMessages = 256;  // (12.106: 64 filled in a few seconds while the other game loaded a tape, and every drop was logged)
 constexpr size_t kInboxSize = 64;
 using Clock = std::chrono::steady_clock;
 using std::chrono::milliseconds;
@@ -54,6 +54,7 @@ struct PendingMessage {
     std::string payload;
     Clock::time_point first, last;  // first = when the retry clock started (it only runs while the other player is reachable)
     Clock::time_point born;         // when the Lua script handed it over (hard limit, in case the other player never shows up)
+    int tries = 0;                  // (12.106) resends so far, for the growing wait
 };
 
 std::string timestamp_now() {
@@ -270,6 +271,8 @@ void Engine::run() {
     uint32_t event_session = 0, event_id = 0;
     PendingEvent pending;
     std::deque<PendingMessage> pending_msgs;
+    size_t dropped_msgs = 0;                 // (12.106)
+    Clock::time_point dropped_logged{};
     std::set<uint32_t> seen_msg_ids;
     std::deque<uint32_t> seen_msg_order;
     uint32_t seen_msg_session = 0;
@@ -433,7 +436,13 @@ void Engine::run() {
         if (bridge.poll_messages(lms)) {
             for (auto& lm : lms) {
                 if (pending_msgs.size() >= kMaxPendingMessages) {
-                    log("Too many unconfirmed messages: dropping the oldest.");
+                    // (12.106) one line per 5 s with the count, not one line per dropped message
+                    ++dropped_msgs;
+                    if (now - dropped_logged >= seconds(5)) {
+                        log("Too many unconfirmed messages: dropped " + std::to_string(dropped_msgs) + " of the oldest (the other player is not confirming).");
+                        dropped_logged = now;
+                        dropped_msgs = 0;
+                    }
                     pending_msgs.pop_front();
                 }
                 PendingMessage pm;
@@ -451,6 +460,7 @@ void Engine::run() {
         // a save being copied, the other game loading) were reported as "never confirmed" although nobody could have confirmed them yet.
         // They now wait for the link, with a 3-minute hard limit.
         const bool link_up = last_any != Clock::time_point{} && now - last_any < seconds(6);
+        int resent_this_pass = 0;
         for (auto it = pending_msgs.begin(); it != pending_msgs.end();) {
             if (!link_up && now - it->born <= seconds(180)) {
                 it->first = now;  // not reachable: the clock stands still and nothing is resent into the void
@@ -460,8 +470,15 @@ void Engine::run() {
                     (link_up ? "." : " (the link to them was down)."));
                 it = pending_msgs.erase(it);
             } else {
-                if (now - it->last >= milliseconds(250)) {
+                // (12.106, "too many unconfirmed messages ... destroying the connection") every unconfirmed message was sent again 4 times a second: with dozens
+                // waiting that is hundreds of packets a second into a link that is already struggling. Now the wait doubles with each try (0.25, 0.5, 1, 2 s, then
+                // every 2 s), and at most 16 are sent again per pass.
+                const int tries = it->tries;
+                const auto wait = milliseconds(250 * (1 << std::min(tries, 3)));
+                if (now - it->last >= wait && resent_this_pass < 16) {
                     it->last = now;
+                    ++it->tries;
+                    ++resent_this_pass;
                     send_message_packet(*net_, session, it->id, it->kind, it->payload);
                 }
                 ++it;
