@@ -2,6 +2,15 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 63
+
+- **Jack can come after the chainsaw fight:** if Mia dies without starting her death animation, the host's game plays it on her. Its end is what moves the story on to Jack.
+- **Mia's walk keeps count:** a walk copied from the other game now advances her own leg count too, so the next trigger plays the next walk, not an earlier one. Her first walk no longer waits for you to walk up.
+- **The knocking is each player's own again**, so it can always be stopped by going through it, and Mia's fight after it comes for both.
+- **The fuse cupboard's chain** is removed for the other player without playing the cut, so it no longer pulls them in.
+- **Crouching shows as crouching:** only a camera right down at crawling height counts as a crawl.
+- **Cutscenes are forced about a second sooner** after a move.
+
 ## v0.12 alpha 62
 
 - **Mia's chainsaw fight can be finished:** the joiner's hits no longer take a boss below 15 % of her health, so the host's own blow finishes her and her death plays. That's what lets Jack come in afterwards.
