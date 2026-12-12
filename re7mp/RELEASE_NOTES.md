@@ -2,6 +2,10 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 69
+
+- **Pause:** when the other player pauses or opens the item box, your game now stays frozen until they close it, however long they take (it used to let go after 5 minutes, or after a short message gap).
+
 ## v0.12 alpha 68
 
 - **Wall throw:** when one player starts Mia's wall throw, the other game now starts it the way the level does (wall break, door barricade, Mia's kick) instead of only asking for the cutscene.
