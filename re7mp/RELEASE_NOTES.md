@@ -2,6 +2,11 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 65
+
+- **Jack follows the host's Jack:** when there are two bodies of the same enemy (Jack at the wall break), each of the joiner's bodies is now paired with the host's nearest one, instead of relying on the order the two games met them. A spare body the host doesn't have is hidden.
+- **The knock's start trigger is shared** (leaving the area, and the knock objective), along with its stop.
+
 ## v0.12 alpha 64
 
 - **The host's Mia drives the joiner's Mia again.** Since alpha 57, a scene controller that stays open for minutes made the mod treat everything as "a cutscene is playing", so the joiner's Mia was never taken over in the first fight. Only a real cutscene holds her now.
