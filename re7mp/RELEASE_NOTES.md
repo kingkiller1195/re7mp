@@ -2,6 +2,11 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 64
+
+- **The host's Mia drives the joiner's Mia again.** Since alpha 57, a scene controller that stays open for minutes made the mod treat everything as "a cutscene is playing", so the joiner's Mia was never taken over in the first fight. Only a real cutscene holds her now.
+- **The knock's stop is shared again** (the stop and the flashlight change). If your own knock starts after the stop has already happened, it's ended once its loop begins, so it can't knock forever.
+
 ## v0.12 alpha 63
 
 - **Jack can come after the chainsaw fight:** if Mia dies without starting her death animation, the host's game plays it on her. Its end is what moves the story on to Jack.
