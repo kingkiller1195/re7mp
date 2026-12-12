@@ -2,6 +2,14 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 61
+
+- **The first Mia fight is back.** The knocking, the gobogobo scares and the corpse are no longer jumped straight to their end in the other game. That skipped the fight and Andre's body; they follow the other game step by step again.
+- **Sound-only level scripts are shared again.**
+- **Mia's walk stays in step:** each leg waits in order until that game's Mia is ready for it, a leg is never taken twice, and nothing carries over a load. The old test lead stands aside, so a leg isn't sent twice.
+- **Updater:** no longer fails with "could not move the running program aside" when an old copy is still open.
+- **Probe:** new cutscene scan (every object under a running cutscene, its timelines, and whether Ethan's joints move) to track down Ethan's cutscene animations.
+
 ## v0.12 alpha 60
 
 - **Connection stability:** unconfirmed messages are now resent with a growing wait instead of four times a second, so a slow moment no longer floods the link and drops the connection. The "too many unconfirmed messages" warning appears once every 5 seconds with a count instead of filling the log.

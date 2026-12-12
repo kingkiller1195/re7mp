@@ -1708,6 +1708,132 @@ local function cutscene_actors_tick(now)
 end
 P.cutscene_actors_tick = cutscene_actors_tick
 
+-- (12.107, 12 Dec, the owner: "any ideas on how to find ethans animations for the custscenes with mia? ... add the things you suggested earlier for the probe") CUTSCENE SCAN.
+-- The 12.85 scan above walks only the scene's top-level objects with a pl#### name, and in the tape scene it found the player's own body on clip 0/0 the whole time. So while a
+-- scene's controller runs, this reads (1) EVERY object under each running controller (its children, 6 levels, 400 objects): name, parent, component types, and for anything with
+-- a Motion its layers and motion lists; (2) every via.timeline.Timeline component in the scene: its object, and what its get_/is* methods answer (no other calls); the type's
+-- fields and methods once; (3) my own player's joints (VRP.JOINTS) every 0.5 s: how far they turn while the scene runs, and its layer 0 clip, so a body that moves while its
+-- clip stands still shows that the scene drives the joints some other way. All of it goes to the file (cutscene_scan), one entry per scene.
+local CS = { SCAN_AT = { 1, 5, 15 }, events = {}, MAX = 20, cur = nil, at = -100, JOINT_S = 0.5, j_at = -100, tl_info = nil }
+local function comp_types(go)
+    local out = {}
+    for _, c in ipairs(items(get(go, "get_Components"))) do out[#out + 1] = type_name(c) end
+    return out
+end
+local function getters(o, tn)
+    local out = {}
+    local td = sdk.find_type_definition(tn)
+    if not td then return out end
+    for _, m in ipairs(td:get_methods() or {}) do
+        local okn, n = pcall(function() return m:get_name() end)
+        local okp, np = pcall(function() return m:get_num_params() end)
+        if okn and okp and np == 0 and (n:find("^get_") or n:find("^is")) then
+            local v = get(o, n)
+            local tv = type(v)
+            if tv == "number" or tv == "boolean" or tv == "string" then out[n] = v
+            elseif tv == "userdata" then
+                local okr, rp = pcall(function() return v:call("get_ResourcePath") end)
+                local okg, gn = pcall(function() return v:call("get_Name") end)
+                out[n] = (okr and rp) or (okg and gn) or type_name(v)
+            end
+        end
+    end
+    return out
+end
+local function cutscene_scan_once(entry, pass)
+    local found = {}
+    for _, c in ipairs(items(event_list())) do
+        local cgo = get(c, "get_GameObject")
+        local cname = cgo and get(cgo, "get_Name") or "?"
+        entry.controllers[cname] = entry.controllers[cname] or { type = type_name(c), objects = {} }
+        local list, n = entry.controllers[cname].objects, 0
+        local function walk(xf, depth, parent)
+            local ch = get(xf, "get_Child")
+            while ch and n < 400 do
+                n = n + 1
+                local go = get(ch, "get_GameObject")
+                local nm = go and get(go, "get_Name") or "?"
+                local rec = list[nm]
+                if not rec then
+                    rec = { parent = parent, depth = depth, components = go and comp_types(go) or {}, first_pass = pass }
+                    list[nm] = rec
+                end
+                local d = go and motion_detail(go)
+                if d then
+                    rec.layers = rec.layers or {}
+                    for _, ly in ipairs(d.layers) do rec.layers[ly:gsub(" f%-?%d+/", " /")] = pass end
+                    rec.banks = d.banks
+                    rec.mesh = d.mesh
+                end
+                if depth < 6 then walk(ch, depth + 1, nm) end
+                ch = get(ch, "get_Next")
+            end
+        end
+        local cxf = cgo and get(cgo, "get_Transform")
+        if cxf then walk(cxf, 1, cname) end
+        found[#found + 1] = cname .. " (" .. n .. " objects)"
+    end
+    -- the timelines in the scene
+    local s = scene()
+    local okf, arr = pcall(function() return s:call("findComponents(System.Type)", sdk.typeof("via.timeline.Timeline")) end)
+    local tls = okf and items(arr) or {}
+    for i, tl in ipairs(tls) do
+        if i > 30 then break end
+        local go = get(tl, "get_GameObject")
+        local nm = go and get(go, "get_Name") or ("timeline " .. i)
+        entry.timelines[nm] = { pass = pass, values = getters(tl, "via.timeline.Timeline") }
+    end
+    if not CS.tl_info then CS.tl_info = type_info("via.timeline.Timeline") end
+    note(string.format("cutscene scan (pass %d, %s): %s; %d timelines in the scene", pass, entry.event, table.concat(found, ", "), #tls))
+end
+local function cutscene_scan_tick(now)
+    local mm = sdk.get_managed_singleton("app.MenuManager")
+    local playing = mm and get(mm, "isPlayingEvent") == true
+    if not playing then
+        if CS.cur then
+            local J = CS.cur.joints
+            note(string.format("cutscene scan: %s over: my joints turned up to %.3f (sum of quaternion changes) over %d samples; my layer 0 clips: %s", CS.cur.event, J.max_turn, J.samples, table.concat(J.clips, ", ")))
+        end
+        CS.cur = nil
+        return
+    end
+    if not CS.cur then
+        local names = {}
+        for k in pairs(EV.running or {}) do names[#names + 1] = k end
+        CS.cur = { at = t(), started = now, event = table.concat(names, ","), passes = 0, controllers = {}, timelines = {}, joints = { samples = 0, max_turn = 0, clips = {}, last = nil } }
+        CS.events[#CS.events + 1] = CS.cur
+        while #CS.events > CS.MAX do table.remove(CS.events, 1) end
+    end
+    local E = CS.cur
+    local due = CS.SCAN_AT[E.passes + 1]
+    if due and now - E.started >= due then
+        E.passes = E.passes + 1
+        pcall(cutscene_scan_once, E, E.passes)
+    end
+    if now - CS.j_at >= CS.JOINT_S then
+        CS.j_at = now
+        local pg = player_go()
+        local js = pg and joints_now(pg)
+        if js then
+            local J = E.joints
+            J.samples = J.samples + 1
+            if J.last then
+                local turn = 0
+                for jn, v in pairs(js) do
+                    local o = J.last[jn]
+                    if v.rot and o and o.rot then for k = 1, 4 do turn = turn + math.abs(v.rot[k] - o.rot[k]) end end
+                end
+                if turn > J.max_turn then J.max_turn = turn end
+            end
+            J.last = js
+            local d = motion_detail(pg)
+            local l0 = d and d.layers[1] and d.layers[1]:gsub(" f%-?%d+/", " /")
+            if l0 and J.clips[#J.clips] ~= l0 and #J.clips < 30 then J.clips[#J.clips + 1] = l0 end
+        end
+    end
+end
+P.cutscene_scan_tick = cutscene_scan_tick
+
 local function itembox_contents_tick(now)
     if now - BX.at < BX.EVERY then return end
     BX.at = now
@@ -2078,7 +2204,7 @@ save = function()
     for _, g in ipairs(GW.list) do gimmicks[#gimmicks + 1] = { object = g.name, machine = g.tn, first_state = g.first, state_now = g.state, changes = g.changes } end
     table.sort(gimmicks, function(a, b) return a.changes > b.changes end)
     local ok, err = pcall(json.dump_file, OUT, {
-        about = "re7mp_probe.lua 12.85 (read-only): enemies, watched objects, the garage car, every story flag that changed, gimmick state machines near you, frame hitches, VR and IK (button), Jack's eyes, the item box and the menus (button), objects near me (button), interaction trace (button), enemy targets, cutscenes and events, a crash tail file, enemy motion banks (deep), Mia leading the way, game-start calls, a journal of every change. Send this file.",
+        about = "re7mp_probe.lua 12.107 (read-only): cutscene scan (objects under each scene, timelines, my joints), enemies, watched objects, the garage car, every story flag that changed, gimmick state machines near you, frame hitches, VR and IK (button), Jack's eyes, the item box and the menus (button), objects near me (button), interaction trace (button), enemy targets, cutscenes and events, a crash tail file, enemy motion banks (deep), Mia leading the way, game-start calls, a journal of every change. Send this file.",
         seconds = t(), marks = P.marks, mark_times = P.mark_list, errors = P.errors, last_error = P.last_error,
         journal = P.journal, enemies_now = enemies, objects_now = objects, methods = P.methods,
         game_start_calls = P.starts, game_start_hooks = P.watched or 0,
@@ -2098,6 +2224,7 @@ save = function()
             calls = CH.calls, hooks = CH.hooks, field_changes = CH.changes, types = CH.types },
         movies = { playing = MV.on, runs = MV.runs, calls = MV.calls, hooks = MV.hooks, types = MV.types },
         cutscene_actors = CA.events, -- (12.85)
+        cutscene_scan = { events = CS.events, timeline_type = CS.tl_info, about = "12.107: every object under each running scene controller, the scene's timelines (get_/is answers), and how far my own joints turn during the scene" },
         item_box_contents = { opens = BX.opens, open_now = BX.open, last_read = BX.last, changes = BX.changes, types = BX.info, signatures = BX.sigs, raw_at_open = BX.raw_open, raw_at_close = BX.raw_close, menu_answers = BX.menu_answers, errors = BX.errors, last_error = BX.last_error },
         model_collection = { scans = MC.scans, known = MC.n, added = MC.added, last = MC.last, file = MC.FILE },
         car_types = (function()
@@ -2138,6 +2265,7 @@ re.on_frame(function()
         mia_tick(now)
         itembox_contents_tick(now)
         pcall(P.cutscene_actors_tick, now) -- (12.85)
+        pcall(P.cutscene_scan_tick, now) -- (12.107)
         movies_tick(now)
         choices_tick(now)
         models_tick(now)

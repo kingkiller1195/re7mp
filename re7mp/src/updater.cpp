@@ -1,4 +1,6 @@
 #include "updater.hpp"
+#include <thread>
+#include <chrono>
 
 #include <algorithm>
 #include <cctype>
@@ -513,10 +515,23 @@ bool swap_in_new_exe(const fs::path& current_exe, const std::vector<uint8_t>& ex
         fs::remove(fresh, ec);
         return false;
     }
-    fs::remove(old, ec);  // left over from the last update
-    fs::rename(current_exe, old, ec);
+    // (12.107, the owner's screenshot: "Update failed: could not move the running program aside: Access is denied") the .old copy of the last update can still be
+    // open (that program still closing, or a virus scanner reading it), so it can't be removed and the rename onto it is refused. Now a free name is used
+    // (.old, .old1, .old2 ...), and a refused rename is tried again for up to 3 s (a scanner holds a new file for a moment).
+    fs::path aside = old;
+    fs::remove(old, ec);
+    for (int i = 1; i < 10 && fs::exists(aside, ec); ++i) {
+        aside = with_suffix(current_exe, (std::string(".old") + std::to_string(i)).c_str());
+        fs::remove(aside, ec);
+    }
+    for (int i = 0; i < 12; ++i) {
+        ec.clear();
+        fs::rename(current_exe, aside, ec);
+        if (!ec) break;
+        std::this_thread::sleep_for(std::chrono::milliseconds(250));
+    }
     if (ec) {
-        err = "could not move the running program aside: " + ec.message();
+        err = "could not move the running program aside: " + ec.message() + " (close every copy of the launcher and try again)";
         fs::remove(fresh, ec);
         return false;
     }
@@ -535,6 +550,7 @@ bool swap_in_new_exe(const fs::path& current_exe, const std::vector<uint8_t>& ex
 void cleanup_old_exe(const fs::path& current_exe) {
     std::error_code ec;
     fs::remove(with_suffix(current_exe, ".old"), ec);
+    for (int i = 1; i < 10; ++i) fs::remove(with_suffix(current_exe, (std::string(".old") + std::to_string(i)).c_str()), ec);  // (12.107)
     fs::remove(with_suffix(current_exe, ".new"), ec);
 }
 
