@@ -2806,7 +2806,18 @@ void refresh_status() {
         swprintf_s(buf, L"     Them %.1f, %.1f, %.1f", st.rx, st.ry, st.rz);
         local = (st.have_local ? local : std::wstring()) + buf;
     }
-    if (st.running && !st.lobby_line.empty()) remote = widen(st.lobby_line);  // (12.116) the lobby
+    // (12.117) the lobby list: rewritten only when a row changes (no flicker)
+    {
+        std::wstring all;
+        for (const auto& r : st.lobby_rows) all += widen(r) + L"\n";
+        if (!st.running) all.clear();
+        if (all != g.shown[3]) {
+            g.shown[3] = all;
+            SendMessageW(g.st_remote, LB_RESETCONTENT, 0, 0);
+            for (const auto& r : st.lobby_rows) if (st.running) SendMessageW(g.st_remote, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(widen(r).c_str()));
+            if (!st.running) SendMessageW(g.st_remote, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Not connected"));
+        }
+    }
     {
         const bool on = st.running && st.can_give_host;
         const std::wstring text = on ? L"Give host to " + widen(st.give_to) : std::wstring(L"Give host");
@@ -2818,8 +2829,7 @@ void refresh_status() {
                static_cast<unsigned long long>(st.messages_received));
     set_status(0, g.st_hook, hook);
     set_status(1, g.st_peer, peer);
-    set_status(2, g.st_local, local);
-    set_status(3, g.st_remote, remote);
+    (void)local; (void)remote;  // (12.117) positions are no longer shown
     set_status(4, g.st_pkts, buf);
     set_status(5, g.st_save, widen(st.last_save_event.empty() ? "-" : st.last_save_event));
     refresh_updates();
@@ -2937,11 +2947,17 @@ void create_controls() {
     g.st_peer = make(L"STATIC", L"-", 0, 0, 110, 394, 558 + kExtraW, 20, IDC_ST_PEER);
     // (12.116) THE LOBBY ROW: the two position rows are one ("Positions"), and the row under it lists who is in the session and who hosts, with the
     // host's button to hand the role on (the host's game runs the enemies; before this it was always the lower Steam ID).
-    make(L"STATIC", L"Positions:", 0, 0, 12, 418, 90, 20, -1);
-    g.st_local = make(L"STATIC", L"-", 0, 0, 110, 418, 558 + kExtraW, 20, IDC_ST_LOCAL);
-    make(L"STATIC", L"Lobby:", 0, 0, 12, 442, 90, 20, -1);
-    g.st_remote = make(L"STATIC", L"-", 0, 0, 110, 442, 388 + kExtraW, 20, IDC_ST_REMOTE);
-    g.give_host = make(L"BUTTON", L"Give host", BS_PUSHBUTTON | tab, 0, 504 + kExtraW, 438, 164, 26, IDC_GIVE_HOST);
+    // (12.117, the owner: "I dont think the positions should be shown on the exe, we should make a lobby system that lists the players rather than seperating by comma") the two
+    // rows are one list of the players, one per row, the host first, with the button beside it. st_local stays as a hidden control (nothing shows positions now).
+    make(L"STATIC", L"Lobby:", 0, 0, 12, 418, 90, 20, -1);
+    g.st_remote = make(L"LISTBOX", L"", LBS_NOINTEGRALHEIGHT | LBS_NOSEL | LBS_USETABSTOPS | WS_VSCROLL, WS_EX_CLIENTEDGE, 110, 416, 388 + kExtraW, 46, IDC_ST_REMOTE);
+    {
+        int stops[1] = { 150 };
+        SendMessageW(g.st_remote, LB_SETTABSTOPS, 1, reinterpret_cast<LPARAM>(stops));
+    }
+    g.st_local = make(L"STATIC", L"", 0, 0, 0, 0, 0, 0, IDC_ST_LOCAL);
+    ShowWindow(g.st_local, SW_HIDE);
+    g.give_host = make(L"BUTTON", L"Give host", BS_PUSHBUTTON | tab, 0, 504 + kExtraW, 416, 164, 26, IDC_GIVE_HOST);
     EnableWindow(g.give_host, FALSE);
     make(L"STATIC", L"Packets:", 0, 0, 12, 466, 90, 20, -1);
     g.st_pkts = make(L"STATIC", L"-", 0, 0, 110, 466, 558 + kExtraW, 20, IDC_ST_PKTS);

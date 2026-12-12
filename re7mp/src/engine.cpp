@@ -567,9 +567,23 @@ void Engine::run() {
                 else if (m.id != lobby.self() && !m.seen) line += reachable ? " (older version: the lobby is off)" : " (not here)";
             }
             st.lobby_line = line;
+            // (12.117) the launcher lists the players one per row (the host first)
+            st.lobby_rows.clear();
+            for (int pass = 0; pass < 2; ++pass) {
+                for (const auto& m : lobby.members()) {
+                    if ((m.id == lobby.host()) != (pass == 0)) continue;
+                    std::string row = (m.id == lobby.self() ? lobby.name_of(m.id) + " (you)" : lobby.name_of(m.id));
+                    if (m.id == lobby.host()) row += "\tHost";
+                    else if (m.id != lobby.self() && !reachable) row += "\tNot connected";
+                    else if (m.id != lobby.self() && !m.seen) row += "\tJoined (older version)";
+                    else row += "\tJoined";
+                    st.lobby_rows.push_back(row);
+                }
+            }
         } else {
             st.i_am_host = true;
             st.lobby_line = "You (host), Ethan's friend";
+            st.lobby_rows = {"You\tHost", "Ethan's friend (test bot)\tJoined"};
         }
         if (my_account != 0 && save_sync_on) {
             if (!reachable) {

@@ -86,6 +86,7 @@ struct Status {
     // (12.116) the lobby: who is here and who hosts (see lobby.hpp)
     bool i_am_host = false;
     std::string lobby_line;      // e.g. "You (host), Sam"
+    std::vector<std::string> lobby_rows;  // (12.117) one row per player for the launcher's list: "<name>   Host" / "<name>   Joined"
     bool can_give_host = false;  // I host and the other player's exe can take the role
     std::string give_to;         // their name, for the button
 };

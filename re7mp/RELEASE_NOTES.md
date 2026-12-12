@@ -2,6 +2,11 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 71
+
+- **Lobby list:** the launcher's lobby is now a list with one player per row, the host first, each marked **Host**, **Joined** or **Not connected**. The **Give host** button sits beside it.
+- Positions are no longer shown in the launcher.
+
 ## v0.12 alpha 70
 
 - **Lobby:** the launcher's status area now has a **Lobby** row showing who has joined and who is hosting (your position and theirs share the row above it).
