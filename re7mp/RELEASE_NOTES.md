@@ -2,6 +2,12 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 66
+
+- **Item box:** items added in the other player's box now arrive in yours too (the add call wasn't being found). Weapons still stay in the box they were put in.
+- **Jack's grab on the other player:** if Jack starts a grab on the other player's body and stays stuck in it, the grab is now ended after a few seconds.
+- **Garage car:** when the other player gets in first, their body gets into your car and starts it, and your own player is left alone.
+
 ## v0.12 alpha 65
 
 - **Jack follows the host's Jack:** when there are two bodies of the same enemy (Jack at the wall break), each of the joiner's bodies is now paired with the host's nearest one, instead of relying on the order the two games met them. A spare body the host doesn't have is hidden.
