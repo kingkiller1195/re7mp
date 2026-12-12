@@ -2,6 +2,12 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 62
+
+- **Mia's chainsaw fight can be finished:** the joiner's hits no longer take a boss below 15 % of her health, so the host's own blow finishes her and her death plays. That's what lets Jack come in afterwards.
+- **The chainsaw shows in the other player's hand**, and so do the bolt cutters.
+- **Crouching no longer turns into crawling** on the other player's body.
+
 ## v0.12 alpha 61
 
 - **The first Mia fight is back.** The knocking, the gobogobo scares and the corpse are no longer jumped straight to their end in the other game. That skipped the fight and Andre's body; they follow the other game step by step again.
