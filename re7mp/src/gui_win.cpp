@@ -770,6 +770,7 @@ void start_friends_fetch(int target = IDC_STEAM_ID) {
     }).detach();
 }
 
+void show_friend_picker(const std::vector<SteamFriendInfo>& list);
 void show_friends_menu() {
     std::vector<SteamFriendInfo> list;
     std::string err;
@@ -792,23 +793,7 @@ void show_friends_menu() {
         return;
     }
     log_line("Steam: " + std::to_string(list.size()) + " friend(s) listed" + (err.empty() ? std::string() : " (" + err + ")") + ".");
-    HMENU menu = CreatePopupMenu();
-    const size_t shown = list.size() < 60 ? list.size() : 60;
-    for (size_t i = 0; i < shown; ++i) {
-        std::wstring label = widen(list[i].name.empty() ? std::to_string(list[i].id) : list[i].name);
-        label += (list[i].in_re7 && !for_re8) ? L"   (playing RE7 now)" : (list[i].online ? L"   (online)" : L"   (offline)");
-        AppendMenuW(menu, MF_STRING, kFriendMenuBase + static_cast<UINT>(i), label.c_str());
-    }
-    RECT r{};
-    GetWindowRect(g.steam_pick, &r);
-    SetForegroundWindow(g.hwnd);
-    const UINT cmd = static_cast<UINT>(TrackPopupMenu(menu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_TOPALIGN, r.left, r.bottom, 0, g.hwnd, nullptr));
-    DestroyMenu(menu);
-    if (cmd >= kFriendMenuBase && cmd < kFriendMenuBase + shown) {
-        const SteamFriendInfo& f = list[cmd - kFriendMenuBase];
-        SetWindowTextW(for_re8 ? GetDlgItem(g.hwnd, target) : g.steam_id, widen(std::to_string(f.id)).c_str());
-        log_line("Steam: friend " + f.name + " (" + std::to_string(f.id) + ") picked" + (for_re8 ? " for the Resident Evil 8 installer." : "."));
-    }
+    show_friend_picker(list);
 }
 
 // ---------------------------------------------------------------- (12.35) Steam's own invites: "Join Game" in the friends list, "Invite to Game" in the overlay
@@ -820,6 +805,268 @@ void show_friends_menu() {
 constexpr UINT kMsgListen = WM_APP + 3;
 void do_start();
 void update_enabled();
+
+
+// ---------------------------------------------------------------- (12.120) THE FRIEND PICKER
+// The owner (12 Dec): "the pick a friend needs to be more friendly and easier to find and choose a friend to invite ... showing the profile picture of the steam
+// accounts? ... what about being able to invite someone from the steam chat?" -> "Build the new steam invite system". A window of its own instead of the old menu:
+// a search box, the friends with their Steam picture, name and status (playing RE7 / online / away / offline, in that order), and two buttons:
+//   Invite through Steam  sends Steam's game invite (it appears in their Steam chat), puts their ID in the Friend's ID box and offers to press Start;
+//                         when they accept, their launcher fills in your ID and asks them to join (on_steam_join, 12.35)
+//   Use this friend       only puts their ID in the box (as the old menu did); a double-click does the same.
+COLORREF rgb_of(uint32_t c);
+void set_dark_title_bar(HWND h, bool dark);
+struct FriendPicker {
+    HWND wnd = nullptr, search = nullptr, list = nullptr, invite = nullptr, use = nullptr;
+    std::vector<SteamFriendInfo> all;
+    std::vector<size_t> shown;  // indices into `all`, filtered by the search
+    int done = 0;               // 1 use, 2 invite, -1 closed
+    size_t pick = 0;
+};
+FriendPicker g_fp;
+
+std::wstring friend_status(const SteamFriendInfo& f) {
+    if (f.in_re7) return L"Playing Resident Evil 7";
+    switch (f.state) {
+        case 0: return L"Offline";
+        case 2: return L"Busy";
+        case 3: return L"Away";
+        case 4: return L"Snooze";
+        default: return L"Online";
+    }
+}
+
+void fp_fill() {
+    const std::wstring q = get_text(g_fp.search);
+    std::wstring ql = q;
+    for (auto& c : ql) c = static_cast<wchar_t>(towlower(c));
+    g_fp.shown.clear();
+    for (size_t i = 0; i < g_fp.all.size(); ++i) {
+        std::wstring n = widen(g_fp.all[i].name);
+        for (auto& c : n) c = static_cast<wchar_t>(towlower(c));
+        if (ql.empty() || n.find(ql) != std::wstring::npos || widen(std::to_string(g_fp.all[i].id)).find(q) != std::wstring::npos) g_fp.shown.push_back(i);
+    }
+    SendMessageW(g_fp.list, WM_SETREDRAW, FALSE, 0);
+    SendMessageW(g_fp.list, LB_RESETCONTENT, 0, 0);
+    for (size_t k = 0; k < g_fp.shown.size(); ++k) SendMessageW(g_fp.list, LB_ADDSTRING, 0, static_cast<LPARAM>(k));
+    if (!g_fp.shown.empty()) SendMessageW(g_fp.list, LB_SETCURSEL, 0, 0);
+    SendMessageW(g_fp.list, WM_SETREDRAW, TRUE, 0);
+    InvalidateRect(g_fp.list, nullptr, TRUE);
+    EnableWindow(g_fp.invite, !g_fp.shown.empty());
+    EnableWindow(g_fp.use, !g_fp.shown.empty());
+}
+
+void fp_draw(const DRAWITEMSTRUCT* d) {
+    if (d->itemID == static_cast<UINT>(-1) || d->itemID >= g_fp.shown.size()) return;
+    const SteamFriendInfo& f = g_fp.all[g_fp.shown[d->itemID]];
+    const auto pal = ui_theme::palette(g.dark);
+    const bool sel = (d->itemState & ODS_SELECTED) != 0;
+    const COLORREF bg = sel ? rgb_of(ui_theme::accent_of(pal, ui_theme::Game::Re7)) : rgb_of(pal.edit_bg);
+    const COLORREF fg = sel ? rgb_of(pal.on_accent) : rgb_of(pal.edit_text);
+    HBRUSH b = CreateSolidBrush(bg);
+    FillRect(d->hDC, &d->rcItem, b);
+    DeleteObject(b);
+    const int pad = S(4), av = (d->rcItem.bottom - d->rcItem.top) - 2 * pad;
+    RECT ar{d->rcItem.left + pad, d->rcItem.top + pad, d->rcItem.left + pad + av, d->rcItem.top + pad + av};
+    if (!f.avatar_rgba.empty() && f.avatar_w > 0 && f.avatar_h > 0) {
+        std::vector<uint8_t> bgra(f.avatar_rgba.size());
+        for (size_t i = 0; i + 3 < bgra.size(); i += 4) {
+            bgra[i] = f.avatar_rgba[i + 2];
+            bgra[i + 1] = f.avatar_rgba[i + 1];
+            bgra[i + 2] = f.avatar_rgba[i];
+            bgra[i + 3] = 255;
+        }
+        BITMAPINFO bi{};
+        bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
+        bi.bmiHeader.biWidth = f.avatar_w;
+        bi.bmiHeader.biHeight = -f.avatar_h;  // top-down
+        bi.bmiHeader.biPlanes = 1;
+        bi.bmiHeader.biBitCount = 32;
+        bi.bmiHeader.biCompression = BI_RGB;
+        SetStretchBltMode(d->hDC, HALFTONE);
+        StretchDIBits(d->hDC, ar.left, ar.top, av, av, 0, 0, f.avatar_w, f.avatar_h, bgra.data(), &bi, DIB_RGB_COLORS, SRCCOPY);
+    } else {  // no picture (yet): the first letter on a grey square
+        HBRUSH gb = CreateSolidBrush(RGB(90, 96, 92));
+        FillRect(d->hDC, &ar, gb);
+        DeleteObject(gb);
+        const std::wstring n = widen(f.name);
+        const wchar_t first[2] = {n.empty() ? L'?' : static_cast<wchar_t>(towupper(n[0])), 0};
+        SetBkMode(d->hDC, TRANSPARENT);
+        SetTextColor(d->hDC, RGB(240, 240, 240));
+        DrawTextW(d->hDC, first, 1, &ar, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    }
+    // a dot in the status colour on the picture's corner
+    const COLORREF dot = f.in_re7 ? RGB(144, 186, 60) : f.state == 0 ? RGB(110, 110, 110) : (f.state == 3 || f.state == 4) ? RGB(220, 170, 60) : RGB(87, 203, 222);
+    {
+        HBRUSH db = CreateSolidBrush(dot);
+        HGDIOBJ ob = SelectObject(d->hDC, db);
+        HGDIOBJ op = SelectObject(d->hDC, GetStockObject(NULL_PEN));
+        Ellipse(d->hDC, ar.right - S(10), ar.bottom - S(10), ar.right + S(2), ar.bottom + S(2));
+        SelectObject(d->hDC, op);
+        SelectObject(d->hDC, ob);
+        DeleteObject(db);
+    }
+    SetBkMode(d->hDC, TRANSPARENT);
+    RECT nr{ar.right + S(10), d->rcItem.top + pad, d->rcItem.right - pad, (d->rcItem.top + d->rcItem.bottom) / 2 + S(2)};
+    HGDIOBJ of = SelectObject(d->hDC, g.font_title ? g.font_title : g.font);
+    SetTextColor(d->hDC, fg);
+    const std::wstring name = widen(f.name.empty() ? std::to_string(f.id) : f.name);
+    DrawTextW(d->hDC, name.c_str(), -1, &nr, DT_LEFT | DT_BOTTOM | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+    SelectObject(d->hDC, g.font);
+    RECT sr{nr.left, nr.bottom, nr.right, d->rcItem.bottom - pad};
+    SetTextColor(d->hDC, sel ? fg : dot);
+    const std::wstring st = friend_status(f);
+    DrawTextW(d->hDC, st.c_str(), -1, &sr, DT_LEFT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX);
+    SelectObject(d->hDC, of);
+    if (d->itemState & ODS_FOCUS) DrawFocusRect(d->hDC, &d->rcItem);
+}
+
+LRESULT CALLBACK fp_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
+    switch (msg) {
+        case WM_MEASUREITEM: {
+            auto* m = reinterpret_cast<MEASUREITEMSTRUCT*>(lp);
+            m->itemHeight = static_cast<UINT>(S(48));
+            return TRUE;
+        }
+        case WM_DRAWITEM:
+            fp_draw(reinterpret_cast<const DRAWITEMSTRUCT*>(lp));
+            return TRUE;
+        case WM_CTLCOLORLISTBOX:
+        case WM_CTLCOLOREDIT:
+        case WM_CTLCOLORSTATIC:
+            if (g.br_window && g.br_edit) {
+                const auto pal = ui_theme::palette(g.dark);
+                HDC dc = reinterpret_cast<HDC>(wp);
+                SetTextColor(dc, rgb_of(msg == WM_CTLCOLORSTATIC ? pal.text : pal.edit_text));
+                SetBkColor(dc, rgb_of(msg == WM_CTLCOLORSTATIC ? pal.window : pal.edit_bg));
+                return reinterpret_cast<LRESULT>(msg == WM_CTLCOLORSTATIC ? g.br_window : g.br_edit);
+            }
+            break;
+        case WM_ERASEBKGND:
+            if (g.br_window) {
+                RECT rc{};
+                GetClientRect(h, &rc);
+                FillRect(reinterpret_cast<HDC>(wp), &rc, g.br_window);
+                return 1;
+            }
+            break;
+        case WM_COMMAND: {
+            const int id = LOWORD(wp), code = HIWORD(wp);
+            if (id == 201 && code == EN_CHANGE) { fp_fill(); return 0; }
+            const LRESULT cur = SendMessageW(g_fp.list, LB_GETCURSEL, 0, 0);
+            const bool have = cur != LB_ERR && static_cast<size_t>(cur) < g_fp.shown.size();
+            if ((id == 202 && code == LBN_DBLCLK) || id == 204 || id == IDOK) {
+                if (have) { g_fp.pick = g_fp.shown[static_cast<size_t>(cur)]; g_fp.done = 1; }
+                return 0;
+            }
+            if (id == 203) {
+                if (have) { g_fp.pick = g_fp.shown[static_cast<size_t>(cur)]; g_fp.done = 2; }
+                return 0;
+            }
+            if (id == IDCANCEL || id == 205) { g_fp.done = -1; return 0; }
+            break;
+        }
+        case WM_CLOSE:
+            g_fp.done = -1;
+            return 0;
+    }
+    return DefWindowProcW(h, msg, wp, lp);
+}
+
+void invite_friend_through_steam(const SteamFriendInfo& f);
+void save_ini();
+
+void show_friend_picker(const std::vector<SteamFriendInfo>& list) {
+    static bool registered = false;
+    if (!registered) {
+        WNDCLASSEXW wc{};
+        wc.cbSize = sizeof(wc);
+        wc.lpfnWndProc = fp_proc;
+        wc.hInstance = g.inst;
+        wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+        wc.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_BTNFACE + 1);
+        wc.lpszClassName = L"Re7mpFriendPicker";
+        RegisterClassExW(&wc);
+        registered = true;
+    }
+    g_fp = FriendPicker{};
+    g_fp.all = list;
+    RECT pr{};
+    GetWindowRect(g.hwnd, &pr);
+    const int W = S(440), H = S(560);
+    g_fp.wnd = CreateWindowExW(WS_EX_DLGMODALFRAME, L"Re7mpFriendPicker", L"Invite a Steam friend", WS_POPUP | WS_CAPTION | WS_SYSMENU,
+                               pr.left + (pr.right - pr.left - W) / 2, pr.top + S(60), W, H, g.hwnd, nullptr, g.inst, nullptr);
+    if (!g_fp.wnd) return;
+    set_dark_title_bar(g_fp.wnd, g.dark);
+    auto child = [&](const wchar_t* cls, const wchar_t* text, DWORD style, DWORD ex, int x, int y, int w, int hh, int id) {
+        HWND c = CreateWindowExW(ex, cls, text, WS_CHILD | WS_VISIBLE | style, S(x), S(y), S(w), S(hh), g_fp.wnd, reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), g.inst, nullptr);
+        SendMessageW(c, WM_SETFONT, reinterpret_cast<WPARAM>(g.font), TRUE);
+        return c;
+    };
+    child(L"STATIC", L"Pick the friend to play with. \"Invite through Steam\" sends them a game invite in their Steam chat; when they accept, their launcher "
+                     L"fills in your ID and asks them to join.", 0, 0, 12, 10, 410, 36, -1);
+    g_fp.search = child(L"EDIT", L"", ES_AUTOHSCROLL | WS_TABSTOP, WS_EX_CLIENTEDGE, 12, 52, 410, 24, 201);
+    SendMessageW(g_fp.search, EM_SETCUEBANNER, TRUE, reinterpret_cast<LPARAM>(L"Search your friends"));
+    g_fp.list = child(L"LISTBOX", L"", LBS_OWNERDRAWFIXED | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP, WS_EX_CLIENTEDGE, 12, 84, 410, 390, 202);
+    g_fp.invite = child(L"BUTTON", L"Invite through Steam", BS_DEFPUSHBUTTON | WS_TABSTOP, 0, 12, 484, 160, 30, 203);
+    g_fp.use = child(L"BUTTON", L"Use this friend", BS_PUSHBUTTON | WS_TABSTOP, 0, 180, 484, 140, 30, 204);
+    child(L"BUTTON", L"Close", BS_PUSHBUTTON | WS_TABSTOP, 0, 328, 484, 94, 30, 205);
+    fp_fill();
+    EnableWindow(g.hwnd, FALSE);
+    ShowWindow(g_fp.wnd, SW_SHOW);
+    SetFocus(g_fp.search);
+    MSG m;
+    while (g_fp.done == 0 && GetMessageW(&m, nullptr, 0, 0) > 0) {
+        if (m.message == WM_KEYDOWN && m.wParam == VK_ESCAPE) { g_fp.done = -1; break; }
+        if (m.message == WM_KEYDOWN && (m.wParam == VK_DOWN || m.wParam == VK_UP) && m.hwnd == g_fp.search) {  // arrows in the search box move the list
+            SendMessageW(g_fp.list, WM_KEYDOWN, m.wParam, m.lParam);
+            continue;
+        }
+        if (!IsDialogMessageW(g_fp.wnd, &m)) {
+            TranslateMessage(&m);
+            DispatchMessageW(&m);
+        }
+    }
+    EnableWindow(g.hwnd, TRUE);
+    DestroyWindow(g_fp.wnd);
+    g_fp.wnd = nullptr;
+    SetForegroundWindow(g.hwnd);
+    if (g_fp.done <= 0 || g_fp.pick >= g_fp.all.size()) return;
+    const SteamFriendInfo f = g_fp.all[g_fp.pick];
+    SetWindowTextW(g.steam_id, widen(std::to_string(f.id)).c_str());
+    log_line("Steam: friend " + f.name + " (" + std::to_string(f.id) + ") picked.");
+    if (g_fp.done == 2) invite_friend_through_steam(f);
+}
+
+// Sends Steam's game invite with this PC's invite line, then offers to press Start (so this launcher is waiting when they accept)
+void invite_friend_through_steam(const SteamFriendInfo& f) {
+    const uint64_t me = my_steam_id();
+    if (me == 0) {
+        log_line("Steam: could not send the invite: Steam does not seem to be running here.");
+        return;
+    }
+    Invite inv;
+    inv.steam_id = me;
+    inv.protocol = static_cast<int>(kProtocolVersion);
+    inv.name = narrow(get_text(g.name));
+    const std::string line = make_invite(inv);
+    std::string err;
+    if (!steam_invite_once(steam_dll_dirs(), steam_app_id(), f.id, line, err)) {
+        log_line("Steam: the invite to " + f.name + " was not sent: " + err + ". You can still press \"Copy my invite\" and paste it to them.");
+        MessageBoxW(g.hwnd, (L"The Steam invite could not be sent:\n" + widen(err) + L"\n\nYou can still use \"Copy my invite\" and send the line to " + widen(f.name) + L".").c_str(),
+                    widen(ui_theme::app_title()).c_str(), MB_ICONINFORMATION);
+        return;
+    }
+    log_line("Steam: invite sent to " + f.name + ". It is in their Steam chat; when they accept, their launcher fills in your ID (it must be open on the Resident Evil 7 page).");
+    CheckDlgButton(g.hwnd, IDC_MODE_NET, BST_CHECKED);
+    CheckRadioButton(g.hwnd, IDC_TR_HOST, IDC_TR_STEAM, IDC_TR_STEAM);
+    update_enabled();
+    save_ini();
+    if (!g.ui_running && MessageBoxW(g.hwnd, (L"Invite sent to " + widen(f.name) + L".\n\nPress Start now, so you are waiting for them when they accept?").c_str(),
+                                     widen(ui_theme::app_title()).c_str(), MB_YESNO | MB_ICONQUESTION) == IDYES) {
+        do_start();
+    }
+}
 
 struct SteamListen {
     std::mutex mu;
@@ -3121,7 +3368,7 @@ void create_controls() {
     // 10.10: Steam invites uses this row instead of the IP address (update_enabled shows one set and hides the other)
     g.steam_lbl = make(L"STATIC", L"Friend's ID:", 0, 0, 12, 118, 84, 20, IDC_STEAM_LBL);
     g.steam_id = make(L"EDIT", L"", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 96, 114, 236 + kExtraW, 24, IDC_STEAM_ID);
-    g.steam_pick = make(L"BUTTON", L"Pick a friend...", BS_PUSHBUTTON | tab, 0, 338 + kExtraW, 113, 124, 26, IDC_STEAM_PICK);
+    g.steam_pick = make(L"BUTTON", L"Invite a friend...", BS_PUSHBUTTON | tab, 0, 338 + kExtraW, 113, 124, 26, IDC_STEAM_PICK);
     g.steam_copy = make(L"BUTTON", L"Copy my invite", BS_PUSHBUTTON | tab, 0, 468 + kExtraW, 113, 200, 26, IDC_STEAM_COPY);
     // (12.31) no Port box: the connection always uses 27015, so this row is just the IP address (its label and hint change with Host / Join, update_enabled)
     g.lbl_peer = make(L"STATIC", L"Host's IP:", 0, 0, 12, 118, 84, 20, IDC_LBL_PEER);

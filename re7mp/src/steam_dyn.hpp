@@ -22,5 +22,6 @@ std::unique_ptr<ISteamApi> make_steam_api_dynamic(const std::vector<std::filesys
 // The friends list for the window's "Pick a Steam friend" menu. Uses the exe's one Steam connection (started here if it is not yet). Empty (with `err`)
 // when Steam cannot be reached. (Used only when no transport is running; while one is, its own interface is asked.)
 std::vector<SteamFriendInfo> steam_friends_once(const std::vector<std::filesystem::path>& dirs, std::string& err, int app_id = kSteamAppIdDefault);
+bool steam_invite_once(const std::vector<std::filesystem::path>& dirs, int app_id, uint64_t friend_id, const std::string& connect, std::string& err);  // (12.120)
 
 }  // namespace re7mp

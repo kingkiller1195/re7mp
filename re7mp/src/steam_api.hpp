@@ -39,6 +39,9 @@ struct SteamFriendInfo {
     std::string name;
     bool online = false;
     bool in_re7 = false;  // Steam says this friend is playing Resident Evil 7 (app 418370) right now
+    int state = 0;        // (12.120) EPersonaState: 0 offline, 1 online, 2 busy, 3 away, 4 snooze, 5 looking to trade, 6 looking to play
+    int avatar_w = 0, avatar_h = 0;
+    std::vector<uint8_t> avatar_rgba;  // (12.120) the friend's medium (64 x 64) Steam avatar, RGBA; empty when Steam has not loaded it
 };
 
 struct SteamMessage {
@@ -118,6 +121,12 @@ public:
         return false;
     }
     virtual void clear_rich_presence() {}
+    // (12.120) Steam's game invite: it appears in the friend's Steam chat; accepting it hands `connect` to their program (take_join_request). false when it cannot be sent.
+    virtual bool invite_to_game(uint64_t friend_id, const std::string& connect) {
+        (void)friend_id;
+        (void)connect;
+        return false;
+    }
     // (12.35) A friend used "Join Game" (or accepted an invite) and Steam handed this program their connect line (Steam's GameRichPresenceJoinRequested_t, 337).
     // Arrives while run_callbacks() runs. false when nothing is waiting.
     virtual bool take_join_request(uint64_t& friend_id, std::string& connect) {

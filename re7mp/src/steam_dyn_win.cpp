@@ -133,6 +133,12 @@ struct Core {
     bool(__cdecl* f_set_rp)(Ptr, const char*, const char*) = nullptr;
     void(__cdecl* f_clear_rp)(Ptr) = nullptr;
     void(__cdecl* f_cb_register)(void*, int) = nullptr;
+    // (12.120) avatars (ISteamFriends + ISteamUtils) and Steam's game invite; all optional
+    Ptr sutils = nullptr;
+    int(__cdecl* f_avatar)(Ptr, uint64_t) = nullptr;
+    bool(__cdecl* f_img_size)(Ptr, int, uint32_t*, uint32_t*) = nullptr;
+    bool(__cdecl* f_img_rgba)(Ptr, int, uint8_t*, int) = nullptr;
+    bool(__cdecl* f_invite)(Ptr, uint64_t, const char*) = nullptr;
     CallbackObject join_cb{g_join_vtable, 0, 0};
     std::string join_note = "join requests: not set up yet";
 
@@ -257,6 +263,15 @@ struct Core {
         f_set_rp = proc<bool(__cdecl*)(Ptr, const char*, const char*)>("SteamAPI_ISteamFriends_SetRichPresence", false);
         f_clear_rp = proc<void(__cdecl*)(Ptr)>("SteamAPI_ISteamFriends_ClearRichPresence", false);
         f_cb_register = proc<void(__cdecl*)(void*, int)>("SteamAPI_RegisterCallback", false);
+        // (12.120) avatars and invites
+        for (const char* nm : {"SteamAPI_SteamUtils_v010", "SteamAPI_SteamUtils_v009"}) {
+            if (sutils) break;
+            if (auto a = proc<Fn_Ptr>(nm, false)) sutils = call(a);
+        }
+        f_avatar = proc<int(__cdecl*)(Ptr, uint64_t)>("SteamAPI_ISteamFriends_GetMediumFriendAvatar", false);
+        f_img_size = proc<bool(__cdecl*)(Ptr, int, uint32_t*, uint32_t*)>("SteamAPI_ISteamUtils_GetImageSize", false);
+        f_img_rgba = proc<bool(__cdecl*)(Ptr, int, uint8_t*, int)>("SteamAPI_ISteamUtils_GetImageRGBA", false);
+        f_invite = proc<bool(__cdecl*)(Ptr, uint64_t, const char*)>("SteamAPI_ISteamFriends_InviteUserToGame", false);
         if (f_cb_register && run) {
             f_cb_register(&join_cb, kCbGameRichPresenceJoinRequested);
             join_note = "join requests: listening (callback " + std::to_string(kCbGameRichPresenceJoinRequested) + ")";
@@ -333,7 +348,24 @@ public:
             f.id = id;
             const char* nm = c.f_fname ? c.f_fname(c.friends, id) : nullptr;
             f.name = nm ? nm : "";
-            f.online = c.f_fstate ? c.f_fstate(c.friends, id) != 0 : false;
+            f.state = c.f_fstate ? c.f_fstate(c.friends, id) : 0;
+            f.online = f.state != 0;
+            // (12.120) the avatar: 0 = none, -1 = Steam is still loading it (asked for below; the picker reads the list again a moment later)
+            if (c.f_avatar && c.sutils && c.f_img_size && c.f_img_rgba) {
+                const int img = c.f_avatar(c.friends, id);
+                uint32_t w = 0, h = 0;
+                if (img > 0 && c.f_img_size(c.sutils, img, &w, &h) && w > 0 && h > 0 && w <= 256 && h <= 256) {
+                    f.avatar_rgba.resize(static_cast<size_t>(w) * h * 4);
+                    if (c.f_img_rgba(c.sutils, img, f.avatar_rgba.data(), static_cast<int>(f.avatar_rgba.size()))) {
+                        f.avatar_w = static_cast<int>(w);
+                        f.avatar_h = static_cast<int>(h);
+                    } else {
+                        f.avatar_rgba.clear();
+                    }
+                } else if (img <= 0 && c.f_reqinfo) {
+                    c.f_reqinfo(c.friends, id, false);  // false = the avatar too
+                }
+            }
             if (f.online && c.f_fgame) {
                 std::memset(info, 0, sizeof(info));
                 if (c.f_fgame(c.friends, id, info)) {
@@ -425,6 +457,12 @@ public:
         std::lock_guard<std::mutex> g(c.mu);
         if (c.ready && c.friends && c.f_clear_rp) c.f_clear_rp(c.friends);
     }
+    bool invite_to_game(uint64_t friend_id, const std::string& connect) override {
+        Core& c = core();
+        std::lock_guard<std::mutex> g(c.mu);
+        if (!c.ready || !c.friends || !c.f_invite) return false;
+        return c.f_invite(c.friends, friend_id, connect.c_str());
+    }
     bool take_join_request(uint64_t& friend_id, std::string& connect) override {
         JoinInbox& j = join_inbox();
         std::lock_guard<std::mutex> g(j.mu);
@@ -461,8 +499,29 @@ std::vector<SteamFriendInfo> steam_friends_once(const std::vector<std::filesyste
     if (!api->init(err)) return {};
     api->run_callbacks();
     auto list = api->friends();
+    // (12.120) avatars Steam had not loaded yet: a second read after it had a moment (callbacks pumped) to fetch them
+    bool missing = false;
+    for (const auto& f : list) if (f.avatar_rgba.empty()) { missing = true; break; }
+    if (missing) {
+        for (int i = 0; i < 12; ++i) { Sleep(100); api->run_callbacks(); }
+        auto again = api->friends();
+        if (again.size() == list.size()) list = std::move(again);
+    }
     if (list.empty()) err = "Steam lists no friends for this account (or it has not loaded them yet: try again in a few seconds)";
     return list;
+}
+
+// (12.120) Sends Steam's game invite to a friend with this program's own Steam connection (started for the call, or the one already open).
+bool steam_invite_once(const std::vector<std::filesystem::path>& dirs, int app_id, uint64_t friend_id, const std::string& connect, std::string& err) {
+    auto api = make_steam_api_dynamic(dirs, app_id);
+    if (!api->init(err)) return false;
+    api->run_callbacks();
+    if (!api->invite_to_game(friend_id, connect)) {
+        err = "Steam did not send the invite (this steam_api64.dll may not have InviteUserToGame, or the friend cannot be invited right now)";
+        return false;
+    }
+    for (int i = 0; i < 5; ++i) { Sleep(100); api->run_callbacks(); }
+    return true;
 }
 
 }  // namespace re7mp

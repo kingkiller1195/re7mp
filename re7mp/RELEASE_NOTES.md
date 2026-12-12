@@ -2,6 +2,12 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 74
+
+- **New friend picker ("Invite a friend..."):** a window with a search box and your Steam friends, each with their profile picture, name and status (playing Resident Evil 7 first, then online, away, offline).
+- **Invite through Steam:** sends a game invite to the friend's Steam chat, fills in their ID and offers to press Start for you. When they accept, their launcher (open, on Steam invites) fills in your ID and asks them to join.
+- **Use this friend** (or a double-click) just fills in their ID, as before.
+
 ## v0.12 alpha 73
 
 - **Bug reports now include both players:** when you make a report while connected, the other player's launcher sends their debug files, launcher log and note, and they're added to your zip under "other player - <name>". You only need to send that one zip on the Discord. They keep a copy too, in case the sending fails. Both of you need this version.
