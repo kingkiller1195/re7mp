@@ -83,6 +83,11 @@ struct Status {
     uint32_t my_account = 0;    // (9.42) Steam32 id of the account whose save folder is watched (0 = not known)
     uint32_t peer_account = 0;  // (9.42) the other player's, as their re7mp.exe told us (0 = not told yet)
     int foreign_protocol = 0;  // nonzero: packets are arriving from a re7mp.exe with this (different) protocol version
+    // (12.116) the lobby: who is here and who hosts (see lobby.hpp)
+    bool i_am_host = false;
+    std::string lobby_line;      // e.g. "You (host), Sam"
+    bool can_give_host = false;  // I host and the other player's exe can take the role
+    std::string give_to;         // their name, for the button
 };
 
 class Engine {
@@ -104,6 +109,7 @@ public:
     void set_bot_mode(BotMode mode);
     void set_bot_character(const std::string& key);  // (10.5) what the friend looks like; "", "auto" or "none" = it says nothing again
     void teleport_bot_here();  // stationary bot: move it to where you are now
+    void give_host() { give_host_req_ = true; }  // (12.116) hand the host role to the other player (only the host can)
 
     Status status() const;
     std::vector<std::string> drain_log();  // returns and clears pending log lines
@@ -123,6 +129,8 @@ private:
     std::atomic<uint32_t> bot_char_ver_{0};  // (10.5) goes up each time the window picks the friend's look
     std::string bot_char_want_;              // (guarded by mu_)
     std::atomic<bool> bot_teleport_{false};
+    std::atomic<bool> give_host_req_{false};  // (12.116)
+    uint64_t lobby_self_ = 0, lobby_peer_ = 0; // (12.116) ids in the lobby: Steam IDs, or 1 / 2 over TCP
     std::string name_;
     mutable std::mutex mu_;
     Status status_;

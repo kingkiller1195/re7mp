@@ -1,4 +1,5 @@
 #include "engine.hpp"
+#include "lobby.hpp"
 #include "player_name.hpp"
 #include "steam_transport.hpp"
 
@@ -172,6 +173,8 @@ bool Engine::start(const Config& cfg, std::string& err) {
                 inv.name = clean_player_name(cfg_.name);
                 a->set_presence(make_invite(inv));
             }
+            lobby_self_ = a->self_id();
+            lobby_peer_ = a->peer_id();
             net_ = std::move(a);
         } else if (cfg_.transport == Transport::TcpHost) {
             auto a = TcpTransport::create(TcpTransport::Role::Host, cfg_.listen_port, cfg_.peer_host, cfg_.peer_port, err);
@@ -188,6 +191,8 @@ bool Engine::start(const Config& cfg, std::string& err) {
         }
     }
 
+    if (cfg_.mode == Mode::Loopback || cfg_.transport == Transport::TcpHost) { lobby_self_ = 1; lobby_peer_ = 2; }  // (12.116) over TCP: 1 listens, 2 connects
+    else if (cfg_.transport == Transport::TcpJoin) { lobby_self_ = 2; lobby_peer_ = 1; }
     FileBridge(cfg_.data_dir).clear_stale();
     {
         std::lock_guard<std::mutex> g(mu_);
@@ -313,7 +318,31 @@ void Engine::run() {
     std::vector<uint8_t> bufv(20480);  // big enough for a file chunk
 
     // --- co-op save sharing state ---
-    const char* role_name = cfg_.mode == Mode::Loopback || cfg_.transport == Transport::TcpHost || cfg_.transport == Transport::SteamHost ? "host" : "join";
+    // (12.116) the role is the lobby's now (lobby.hpp): it starts as before (the lower Steam ID, or the PC that listens over TCP) and changes when the host hands it on
+    Lobby lobby;
+    lobby.reset(lobby_self_, lobby_peer_);
+    const std::filesystem::path lobby_file = cfg_.data_dir / "re7mp_lobby.txt";  // "<partner id> <epoch> <host id>": the last choice with this partner
+    {
+        std::ifstream lf(lobby_file);
+        unsigned long long pid = 0, hid = 0;
+        unsigned long ep = 0;
+        if (lf >> pid >> ep >> hid && pid == lobby_peer_ && ep > 0) lobby.remember(static_cast<uint32_t>(ep), hid);
+    }
+    auto save_lobby = [&]() {
+        std::ofstream lf(lobby_file, std::ios::trunc);
+        if (lf) lf << lobby_peer_ << " " << lobby.epoch() << " " << lobby.host() << "\n";
+    };
+    const bool loop_mode = cfg_.mode == Mode::Loopback;
+    auto role_now = [&]() -> const char* { return (loop_mode || lobby.i_host()) ? "host" : "join"; };
+    const char* role_name = role_now();
+    bool lobby_send_now = false;
+    Clock::time_point lobby_sent_at{};
+    auto lobby_changed = [&](const std::string& why) {
+        role_name = role_now();
+        save_lobby();
+        log("Lobby: " + lobby.name_of(lobby.host()) + (lobby.i_host() ? " (you) now host" : " now hosts") + " (" + why +
+            "). The host's game runs the enemies; this is best changed before loading a save.");
+    };
     CoopManifest manifest(cfg_.data_dir / "re7mp_coop_saves.json");
     std::unique_ptr<SaveWatcher> watcher;
     bool save_sync_on = false;
@@ -497,6 +526,51 @@ void Engine::run() {
         // 1d. (9.42) Tell the other player's re7mp.exe which Steam account this PC's saves belong to: once it is reachable, again after a
         // break in the connection, and every minute (it may have been restarted without us noticing). It is a reliable message of its
         // own kind, never shown to the script; the other exe consumes it.
+        // (12.116) the lobby record: every 5 s while the other player is reachable, and at once after a change
+        if (!loop_mode) {
+            if (give_host_req_.exchange(false)) {
+                std::string why;
+                const uint64_t to = lobby_peer_;
+                if (lobby.transfer(to, why)) {
+                    lobby_changed("you handed it on");
+                    lobby_send_now = true;
+                } else {
+                    log("Lobby: could not hand the host role on: " + why + ".");
+                }
+            }
+            if (reachable && (lobby_send_now || now - lobby_sent_at >= seconds(5))) {
+                lobby_send_now = false;
+                lobby_sent_at = now;
+                std::string my_name;
+                {
+                    std::lock_guard<std::mutex> g(mu_);
+                    my_name = name_;
+                }
+                lobby.set_my_name(my_name);
+                PendingMessage pm;
+                pm.id = ++msg_seq;
+                pm.kind = kMsgLobby;
+                pm.payload = lobby_text(lobby.epoch(), lobby.host(), lobby.self(), my_name);
+                pm.first = pm.last = pm.born = now;
+                send_message_packet(*net_, session, pm.id, pm.kind, pm.payload);
+                pending_msgs.push_back(std::move(pm));
+            }
+            lobby.set_name(lobby_peer_, st.remote_name);
+            st.i_am_host = lobby.i_host();
+            st.can_give_host = lobby.i_host() && lobby.peer_seen() && reachable;
+            st.give_to = lobby.name_of(lobby_peer_);
+            std::string line;
+            for (const auto& m : lobby.members()) {
+                if (!line.empty()) line += ",   ";
+                line += (m.id == lobby.self() ? std::string("You") : lobby.name_of(m.id));
+                if (m.id == lobby.host()) line += " (host)";
+                else if (m.id != lobby.self() && !m.seen) line += reachable ? " (older version: the lobby is off)" : " (not here)";
+            }
+            st.lobby_line = line;
+        } else {
+            st.i_am_host = true;
+            st.lobby_line = "You (host), Ethan's friend";
+        }
         if (my_account != 0 && save_sync_on) {
             if (!reachable) {
                 account_told = false;
@@ -1147,7 +1221,18 @@ void Engine::run() {
                                 seen_msg_ids.erase(seen_msg_order.front());
                                 seen_msg_order.pop_front();
                             }
-                            if (m_kind == kMsgAccount) {  // (9.42) exe to exe: never handed to the script
+                            if (m_kind == kMsgLobby) {  // (12.116) exe to exe: never handed to the script
+                                uint32_t ep = 0;
+                                uint64_t hid = 0, sid = 0;
+                                std::string nm2;
+                                bool answer = false;
+                                if (!parse_lobby_text(m_payload, ep, hid, sid, nm2)) {
+                                    log("Ignored a malformed lobby message from the other player.");
+                                } else if (lobby.heard(ep, hid, sid, nm2, answer)) {
+                                    lobby_changed(lobby.i_host() ? "the other player handed it to you" : "the lobby agreed on it");
+                                }
+                                if (answer) lobby_send_now = true;
+                            } else if (m_kind == kMsgAccount) {  // (9.42) exe to exe: never handed to the script
                                 uint32_t acct = 0;
                                 if (!parse_account_text(m_payload, acct)) {
                                     log("Ignored a malformed account message from the other player.");

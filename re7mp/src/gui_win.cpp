@@ -153,6 +153,7 @@ enum : int {
     IDC_RE8_MYID = 1081,     // (12.32, 2 Dec) the friend row of the Resident Evil 8 page: "Copy my ID". (12.42, 3 Dec: "Pick a friend..." (1080) was removed again, the owner kept this one)
     IDC_FUT_VR_LINK = 1082,  // (12.41, 3 Dec) the button that opens VR Reloaded's Nexus page; shown only while the VR support box is ticked (update_vr_link). (1081 was "Copy my ID", removed)
     IDC_PROBE = 1083,        // (12.54) "Developer probe...": installs / removes tools/probes/re7mp_probe.lua (resource 104)
+    IDC_GIVE_HOST = 1084,    // (12.116) the lobby row: "Give host to <name>" (only the host can)
     IDC_HEADER_LINE = 1061,  // the thin line under the tabs (a plain static painted in the border colour; the etched one left stripes when resized)
 };
 
@@ -169,6 +170,9 @@ struct App {
     bool playas_friend = false;                          // 10.5: true while the drop-down is the friend's look (Ethan's friend mode)
     std::string play_as_own = "auto", friend_as = "auto";  // 10.5: what each mode last had picked (the shown one is read from the drop-down)
     HWND st_hook = nullptr, st_peer = nullptr, st_local = nullptr, st_remote = nullptr, st_pkts = nullptr;
+    HWND give_host = nullptr;  // (12.116)
+    bool give_on = false;
+    std::wstring give_text;
     HFONT font = nullptr;
     HFONT font_title = nullptr;  // (12.31) the Resident Evil 8 tab's heading
     int dpi = 96;
@@ -2795,12 +2799,19 @@ void refresh_status() {
     wchar_t buf[160];
     std::wstring local = L"-", remote = L"-";
     if (st.have_local) {
-        swprintf_s(buf, L"%.2f, %.2f, %.2f", st.lx, st.ly, st.lz);
+        swprintf_s(buf, L"You %.1f, %.1f, %.1f", st.lx, st.ly, st.lz);
         local = buf;
     }
     if (st.have_remote) {
-        swprintf_s(buf, L"%.2f, %.2f, %.2f", st.rx, st.ry, st.rz);
-        remote = buf;
+        swprintf_s(buf, L"     Them %.1f, %.1f, %.1f", st.rx, st.ry, st.rz);
+        local = (st.have_local ? local : std::wstring()) + buf;
+    }
+    if (st.running && !st.lobby_line.empty()) remote = widen(st.lobby_line);  // (12.116) the lobby
+    {
+        const bool on = st.running && st.can_give_host;
+        const std::wstring text = on ? L"Give host to " + widen(st.give_to) : std::wstring(L"Give host");
+        if (on != g.give_on) { g.give_on = on; EnableWindow(g.give_host, on ? TRUE : FALSE); }
+        if (text != g.give_text) { g.give_text = text; SetWindowTextW(g.give_host, text.c_str()); }
     }
     swprintf_s(buf, L"Sent %llu   Received %llu     Messages: %llu out, %llu in", static_cast<unsigned long long>(st.sent),
                static_cast<unsigned long long>(st.received), static_cast<unsigned long long>(st.messages_sent),
@@ -2924,10 +2935,14 @@ void create_controls() {
     g.st_hook = make(L"STATIC", L"Not running", 0, 0, 110, 370, 558 + kExtraW, 20, IDC_ST_HOOK);
     make(L"STATIC", L"Other player:", 0, 0, 12, 394, 90, 20, -1);
     g.st_peer = make(L"STATIC", L"-", 0, 0, 110, 394, 558 + kExtraW, 20, IDC_ST_PEER);
-    make(L"STATIC", L"Your position:", 0, 0, 12, 418, 90, 20, -1);
+    // (12.116) THE LOBBY ROW: the two position rows are one ("Positions"), and the row under it lists who is in the session and who hosts, with the
+    // host's button to hand the role on (the host's game runs the enemies; before this it was always the lower Steam ID).
+    make(L"STATIC", L"Positions:", 0, 0, 12, 418, 90, 20, -1);
     g.st_local = make(L"STATIC", L"-", 0, 0, 110, 418, 558 + kExtraW, 20, IDC_ST_LOCAL);
-    make(L"STATIC", L"Their position:", 0, 0, 12, 442, 90, 20, -1);
-    g.st_remote = make(L"STATIC", L"-", 0, 0, 110, 442, 558 + kExtraW, 20, IDC_ST_REMOTE);
+    make(L"STATIC", L"Lobby:", 0, 0, 12, 442, 90, 20, -1);
+    g.st_remote = make(L"STATIC", L"-", 0, 0, 110, 442, 388 + kExtraW, 20, IDC_ST_REMOTE);
+    g.give_host = make(L"BUTTON", L"Give host", BS_PUSHBUTTON | tab, 0, 504 + kExtraW, 438, 164, 26, IDC_GIVE_HOST);
+    EnableWindow(g.give_host, FALSE);
     make(L"STATIC", L"Packets:", 0, 0, 12, 466, 90, 20, -1);
     g.st_pkts = make(L"STATIC", L"-", 0, 0, 110, 466, 558 + kExtraW, 20, IDC_ST_PKTS);
     make(L"STATIC", L"Co-op saves:", 0, 0, 12, 490, 90, 20, -1);
@@ -3016,7 +3031,7 @@ void create_controls() {
     for (const int id : {IDC_CONN_NOTE, IDC_STEAM_ID, IDC_PEER, IDC_STORY, IDC_ST_HOOK, IDC_ST_PEER, IDC_ST_LOCAL, IDC_ST_REMOTE, IDC_ST_PKTS, IDC_ST_SAVE,
                          IDC_UPD_ST, IDC_DEATH_MODE, IDC_DEATH_NOTE, IDC_CREDIT, IDC_STRIP_NOTE, IDC_RE8_HEAD, IDC_RE8_TEXT, IDC_RE8_HINT, IDC_RE8_STATUS, IDC_RE8_UPD, IDC_RE8_NOTE, IDC_BR_HEAD, IDC_BR_TEXT, IDC_FUT_BIORAND})
         anchor_id(id, A_W);
-    for (const int id : {IDC_STEAM_PICK, IDC_STEAM_COPY, IDC_UPD_BTN, IDC_ALPHA_BTN, IDC_THEME, IDC_TAB_BIORAND, IDC_RE8_CHECK, IDC_FUT_VR_LINK}) anchor_id(id, A_X);
+    for (const int id : {IDC_GIVE_HOST, IDC_STEAM_PICK, IDC_STEAM_COPY, IDC_UPD_BTN, IDC_ALPHA_BTN, IDC_THEME, IDC_TAB_BIORAND, IDC_RE8_CHECK, IDC_FUT_VR_LINK}) anchor_id(id, A_X);
     anchor_id(IDC_LOG, A_W | A_H);
     anchor_item(header_line, A_W);
 }
@@ -3263,6 +3278,14 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_UPD_BTN: on_update_button(); break;
                 case IDC_ALPHA_BTN: on_alpha_button(); break;  // (10.24)
                 case IDC_PROBE: on_probe_button(); break;      // (12.54) the developer probe
+                case IDC_GIVE_HOST: {  // (12.116) the lobby: the host hands the role on, after asking
+                    const Status gs = g.engine.status();
+                    if (!gs.can_give_host) break;
+                    const std::wstring q = L"Give the host role to " + widen(gs.give_to) + L"?\n\nThe host's game runs every enemy and boss. Best done at the title screen or before loading a save; "
+                                           L"during a fight the enemies are handed over to their game.";
+                    if (MessageBoxW(g.hwnd, q.c_str(), widen(ui_theme::app_title()).c_str(), MB_YESNO | MB_ICONQUESTION) == IDYES) g.engine.give_host();
+                    break;
+                }
                 case IDC_FUT_BIORAND: on_future_box(FutureFeature::BioRand); break;  // (10.25) saved only
                 case IDC_FUT_VR: on_future_box(FutureFeature::Vr); break;            // (10.25) saved only
                 case IDC_OPEN_DATA: {  // where debug.json (the file to send to the developer) lives

@@ -2,6 +2,13 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 70
+
+- **Lobby:** the launcher's status area now has a **Lobby** row showing who has joined and who is hosting (your position and theirs share the row above it).
+- **Give host:** the host can hand the host role to the other player with the **Give host to ...** button. The host's game runs every enemy and boss, so this is best done at the title screen or before loading a save.
+- The choice is remembered for the next session with the same partner. Until both players are on this version, the host is picked the old way (the lower Steam ID).
+- The lobby messages already carry a list of players, ready for more than two later.
+
 ## v0.12 alpha 69
 
 - **Pause:** when the other player pauses or opens the item box, your game now stays frozen until they close it, however long they take (it used to let go after 5 minutes, or after a short message gap).
