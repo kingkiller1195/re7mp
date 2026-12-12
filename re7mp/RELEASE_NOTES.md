@@ -2,6 +2,12 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 76
+
+- **Mia's walks:** in the other player's game, Mia now plays her walk first and only then is put at the next spot, so she no longer jumps ahead and walks into the wall.
+- **Wall throw started by the joiner:** the other game now starts the scene a moment later, after the player has been moved into place, so it no longer takes the path that skips the cutscene and the fight.
+- **Black screen after a chapter jump:** if the screen stays black during a cutscene within 4 minutes of a chapter jump, it fades back in after 6 seconds.
+
 ## v0.12 alpha 75
 
 - **FPS hitches:** the script's memory clean-up now runs in small, frequent steps instead of occasional long pauses. In the last file, these pauses made 100-400 ms freezes every few seconds, even on the title screen.
