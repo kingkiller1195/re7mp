@@ -2,6 +2,13 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 68
+
+- **Wall throw:** when one player starts Mia's wall throw, the other game now starts it the way the level does (wall break, door barricade, Mia's kick) instead of only asking for the cutscene.
+- **Mia's walks:** if her own game starts the wrong walk, she's put back where she was waiting, and her walk counter is set to the other game's number. This stops her jumping a spot ahead before her clip.
+- **Stand-in interactions (fridge and other switches):** no longer wait 8 seconds after every cutscene. They only wait while loading, in a menu, or while one of your cutscenes is actually playing.
+- **Probe:** the cutscene scan now opens up the playing cutscene timeline: which objects it moves (Ethan, enemies, weapons, props), its tracks and its clips.
+
 ## v0.12 alpha 67
 
 - **Dinner scene:** the joiner's Jack is no longer taken over just as the dinner starts (that ended the dinner after 2 seconds). Bosses are also left alone while your Ethan plays a scene.

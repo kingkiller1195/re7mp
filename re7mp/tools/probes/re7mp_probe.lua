@@ -1777,11 +1777,46 @@ local function cutscene_scan_once(entry, pass)
     local s = scene()
     local okf, arr = pcall(function() return s:call("findComponents(System.Type)", sdk.typeof("via.timeline.Timeline")) end)
     local tls = okf and items(arr) or {}
+    -- (12.114, the owner: "look into the cutscene animations, we must be missing something, its a piece of the puzzle") the 12.113 scans: the controllers have no children (0 objects),
+    -- and while a scene plays its <scene>_EventBind_tml timeline is the one at PlayState 1 (c01e00_00_EventBind_tml frame 872/1840, c01e04_00_EventBind_tml 865/900, Binded true).
+    -- So the scene is a timeline that binds its actors. Every timeline is listed now (was the first 30 of 75-107), and a PLAYING one (PlayState 1) is opened up: the objects it
+    -- binds (name, position, motion layers and banks), its tracks and its clip nodes (type and get_/is answers only). Read-only.
+    local playing_n = 0
     for i, tl in ipairs(tls) do
-        if i > 30 then break end
         local go = get(tl, "get_GameObject")
         local nm = go and get(go, "get_Name") or ("timeline " .. i)
-        entry.timelines[nm] = { pass = pass, values = getters(tl, "via.timeline.Timeline") }
+        local ps = get(tl, "get_PlayState")
+        local rec = entry.timelines[nm]
+        if i <= 30 or ps == 1 or tostring(nm):find("EventBind", 1, true) then
+            rec = { pass = pass, values = getters(tl, "via.timeline.Timeline") }
+            entry.timelines[nm] = rec
+        end
+        if ps == 1 and playing_n < 6 and rec then
+            playing_n = playing_n + 1
+            local D = { binds = {}, tracks = {}, nodes = {} }
+            for k, b in ipairs(items(get(tl, "get_BindGameObjects"))) do
+                if k > 30 then break end
+                local bn = get(b, "get_Name") or "?"
+                local bx = get(b, "get_Transform")
+                local bp = bx and get(bx, "get_Position")
+                local md = motion_detail(b)
+                D.binds[#D.binds + 1] = { name = bn, pos = bp and string.format("%.2f %.2f %.2f", bp.x, bp.y, bp.z) or nil, layers = md and md.layers or nil, banks = md and md.banks or nil, components = comp_types(b) }
+            end
+            for k, tr in ipairs(items(get(tl, "get_Tracks"))) do
+                if k > 40 then break end
+                local tn = type_name(tr)
+                local v = getters(tr, tn)
+                if tn ~= "via.timeline.TimelineTrack" then for kk, vv in pairs(getters(tr, "via.timeline.TimelineTrack")) do v[kk] = vv end end
+                D.tracks[#D.tracks + 1] = { type = tn, values = v }
+            end
+            for k, nd in ipairs(items(get(tl, "get_GameObjectNodes"))) do
+                if k > 40 then break end
+                local tn = type_name(nd)
+                D.nodes[#D.nodes + 1] = { type = tn, values = getters(nd, tn) }
+            end
+            rec.playing = D
+            note(string.format("cutscene scan: timeline %s plays (frame %s): binds %d object(s), %d track(s), %d clip node(s)", nm, tostring(get(tl, "get_Frame")), #D.binds, #D.tracks, #D.nodes))
+        end
     end
     if not CS.tl_info then CS.tl_info = type_info("via.timeline.Timeline") end
     note(string.format("cutscene scan (pass %d, %s): %s; %d timelines in the scene", pass, entry.event, table.concat(found, ", "), #tls))
@@ -2204,7 +2239,7 @@ save = function()
     for _, g in ipairs(GW.list) do gimmicks[#gimmicks + 1] = { object = g.name, machine = g.tn, first_state = g.first, state_now = g.state, changes = g.changes } end
     table.sort(gimmicks, function(a, b) return a.changes > b.changes end)
     local ok, err = pcall(json.dump_file, OUT, {
-        about = "re7mp_probe.lua 12.107 (read-only): cutscene scan (objects under each scene, timelines, my joints), enemies, watched objects, the garage car, every story flag that changed, gimmick state machines near you, frame hitches, VR and IK (button), Jack's eyes, the item box and the menus (button), objects near me (button), interaction trace (button), enemy targets, cutscenes and events, a crash tail file, enemy motion banks (deep), Mia leading the way, game-start calls, a journal of every change. Send this file.",
+        about = "re7mp_probe.lua 12.114 (read-only): cutscene scan (objects under each scene, every timeline, a playing timeline's bound actors, tracks and clip nodes, my joints), enemies, watched objects, the garage car, every story flag that changed, gimmick state machines near you, frame hitches, VR and IK (button), Jack's eyes, the item box and the menus (button), objects near me (button), interaction trace (button), enemy targets, cutscenes and events, a crash tail file, enemy motion banks (deep), Mia leading the way, game-start calls, a journal of every change. Send this file.",
         seconds = t(), marks = P.marks, mark_times = P.mark_list, errors = P.errors, last_error = P.last_error,
         journal = P.journal, enemies_now = enemies, objects_now = objects, methods = P.methods,
         game_start_calls = P.starts, game_start_hooks = P.watched or 0,
@@ -2224,7 +2259,7 @@ save = function()
             calls = CH.calls, hooks = CH.hooks, field_changes = CH.changes, types = CH.types },
         movies = { playing = MV.on, runs = MV.runs, calls = MV.calls, hooks = MV.hooks, types = MV.types },
         cutscene_actors = CA.events, -- (12.85)
-        cutscene_scan = { events = CS.events, timeline_type = CS.tl_info, about = "12.107: every object under each running scene controller, the scene's timelines (get_/is answers), and how far my own joints turn during the scene" },
+        cutscene_scan = { events = CS.events, timeline_type = CS.tl_info, about = "12.114: a playing timeline is opened (binds, tracks, clip nodes); 12.107: every object under each running scene controller, the scene's timelines (get_/is answers), and how far my own joints turn during the scene" },
         item_box_contents = { opens = BX.opens, open_now = BX.open, last_read = BX.last, changes = BX.changes, types = BX.info, signatures = BX.sigs, raw_at_open = BX.raw_open, raw_at_close = BX.raw_close, menu_answers = BX.menu_answers, errors = BX.errors, last_error = BX.last_error },
         model_collection = { scans = MC.scans, known = MC.n, added = MC.added, last = MC.last, file = MC.FILE },
         car_types = (function()
