@@ -2,6 +2,11 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 75
+
+- **FPS hitches:** the script's memory clean-up now runs in small, frequent steps instead of occasional long pauses. In the last file, these pauses made 100-400 ms freezes every few seconds, even on the title screen.
+- The debug file now records whether a slow moment was the clean-up, so the next file can confirm it.
+
 ## v0.12 alpha 74
 
 - **New friend picker ("Invite a friend..."):** a window with a search box and your Steam friends, each with their profile picture, name and status (playing Resident Evil 7 first, then online, away, offline).
