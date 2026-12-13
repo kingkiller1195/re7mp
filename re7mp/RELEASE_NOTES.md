@@ -2,6 +2,10 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 85
+
+- **Jack's frozen grab:** the release added in alpha 84 is switched off again, because it didn't help.
+
 ## v0.12 alpha 84
 
 - **Crash when chainsawing Jack's weak spot:** the chainsaw Jack now always goes for the host. Before, the mod kept switching him back to the other player every time the game pointed him at the host, including during the finishing move, where the game crashed.
