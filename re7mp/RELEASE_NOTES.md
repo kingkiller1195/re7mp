@@ -2,6 +2,11 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 91
+
+- **Jack in the basement:** the joiner's hits could take the roaming Jack down to 1 health but never past it, so he never got knocked down and kept hunting the host everywhere, basement included. The last blow now goes through the game's own damage, so he falls as in the game. The "save the last 15 % for the host" rule and the "go for the host to finish the fight" rule are now for Mia's fights only.
+- **Basement Molded:** a Molded that goes back into hiding in the host's game no longer stays out in the joiner's game running on its own. It goes back to sleep there too, and comes out again when the host's does.
+
 ## v0.12 alpha 90
 
 - **Enemy damage:** the old red-box hits and the weapon damage table are gone. Your hits now count by the damage your copy of the enemy really takes, only right after your own shot or swing, so the two systems no longer stack.
