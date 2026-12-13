@@ -104,8 +104,8 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.12",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "12.133",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
-    ALPHA = "87",               -- (alpha 86 released, so this is alpha 87) (alpha 85 released, so this is alpha 86) (alpha 84 released, so this is alpha 85) (alpha 83 released, so this is alpha 84) (alpha 82 released, so this is alpha 83) (alpha 81 released, so this is alpha 82) (alpha 80 released, so this is alpha 81) (alpha 79 released, so this is alpha 80) (alpha 78 released, so this is alpha 79) (alpha 77 released, so this is alpha 78) (alpha 76 released, so this is alpha 77) (alpha 75 released, so this is alpha 76) (alpha 74 released, so this is alpha 75) (alpha 73 released, so this is alpha 74) (alpha 72 released, so this is alpha 73) (alpha 71 released, so this is alpha 72) (alpha 70 released, so this is alpha 71) (alpha 69 released, so this is alpha 70) (alpha 68 released, so this is alpha 69) (alpha 67 released, so this is alpha 68) (alpha 66 released, so this is alpha 67) (alpha 65 released, so this is alpha 66) (alpha 64 released, so this is alpha 65) (alpha 63 released, so this is alpha 64) (alpha 62 released, so this is alpha 63) (alpha 61 released, so this is alpha 62) (alpha 60 released, so this is alpha 61) (alpha 59 released, so this is alpha 60) (alpha 58 released, so this is alpha 59) (alpha 57 released, so this is alpha 58) (alpha 56 released, so this is alpha 57) (alpha 55 released, so this is alpha 56) (alpha 54 released, so this is alpha 55) (alpha 53 released, so this is alpha 54) (alpha 52 released, so this is alpha 53) (alpha 51 released, so this is alpha 52) (alpha 50 released, so this is alpha 51) (alpha 49 released, so this is alpha 50) (alpha 48 released, so this is alpha 49) (alpha 47 released, so this is alpha 48) (alpha 46 released, so this is alpha 47) (alpha 45 released, so this is alpha 46) (alpha 44 released, so this is alpha 45) (alpha 43 released, so this is alpha 44) (alpha 42 released, so this is alpha 43) (alpha 41 released, so this is alpha 42) (alpha 40 released, so this is alpha 41) (alpha 39 released, so this is alpha 40) (alpha 38 released, so this is alpha 39) (alpha 37 released, so this is alpha 38) (alpha 36 released, so this is alpha 37) (alpha 35 released, so this is alpha 36) (alpha 34 released, so this is alpha 35) (alpha 33 released, so this is alpha 34) (alpha 32 released, so this is alpha 33) (alpha 31 released, so this is alpha 32) (alpha 30 released, so this is alpha 31) (alpha 29 released, so this is alpha 30) (alpha 28 released, so this is alpha 29) (alpha 27 released, so this is alpha 28) (alpha 26 released, so this is alpha 27) (alpha 25 released, so this is alpha 26) (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
+    BUILD = "12.134",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    ALPHA = "88",               -- (alpha 87 released, so this is alpha 88) (alpha 86 released, so this is alpha 87) (alpha 85 released, so this is alpha 86) (alpha 84 released, so this is alpha 85) (alpha 83 released, so this is alpha 84) (alpha 82 released, so this is alpha 83) (alpha 81 released, so this is alpha 82) (alpha 80 released, so this is alpha 81) (alpha 79 released, so this is alpha 80) (alpha 78 released, so this is alpha 79) (alpha 77 released, so this is alpha 78) (alpha 76 released, so this is alpha 77) (alpha 75 released, so this is alpha 76) (alpha 74 released, so this is alpha 75) (alpha 73 released, so this is alpha 74) (alpha 72 released, so this is alpha 73) (alpha 71 released, so this is alpha 72) (alpha 70 released, so this is alpha 71) (alpha 69 released, so this is alpha 70) (alpha 68 released, so this is alpha 69) (alpha 67 released, so this is alpha 68) (alpha 66 released, so this is alpha 67) (alpha 65 released, so this is alpha 66) (alpha 64 released, so this is alpha 65) (alpha 63 released, so this is alpha 64) (alpha 62 released, so this is alpha 63) (alpha 61 released, so this is alpha 62) (alpha 60 released, so this is alpha 61) (alpha 59 released, so this is alpha 60) (alpha 58 released, so this is alpha 59) (alpha 57 released, so this is alpha 58) (alpha 56 released, so this is alpha 57) (alpha 55 released, so this is alpha 56) (alpha 54 released, so this is alpha 55) (alpha 53 released, so this is alpha 54) (alpha 52 released, so this is alpha 53) (alpha 51 released, so this is alpha 52) (alpha 50 released, so this is alpha 51) (alpha 49 released, so this is alpha 50) (alpha 48 released, so this is alpha 49) (alpha 47 released, so this is alpha 48) (alpha 46 released, so this is alpha 47) (alpha 45 released, so this is alpha 46) (alpha 44 released, so this is alpha 45) (alpha 43 released, so this is alpha 44) (alpha 42 released, so this is alpha 43) (alpha 41 released, so this is alpha 42) (alpha 40 released, so this is alpha 41) (alpha 39 released, so this is alpha 40) (alpha 38 released, so this is alpha 39) (alpha 37 released, so this is alpha 38) (alpha 36 released, so this is alpha 37) (alpha 35 released, so this is alpha 36) (alpha 34 released, so this is alpha 35) (alpha 33 released, so this is alpha 34) (alpha 32 released, so this is alpha 33) (alpha 31 released, so this is alpha 32) (alpha 30 released, so this is alpha 31) (alpha 29 released, so this is alpha 30) (alpha 28 released, so this is alpha 29) (alpha 27 released, so this is alpha 28) (alpha 26 released, so this is alpha 27) (alpha 25 released, so this is alpha 26) (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
     -- BUILD history, newest first: (12.71, 7 Dec: Jack's hijack is watched from outside, the rider gets out before the blast, a wrecked car lets the garage flags through, the hatch key is everyone's, a scripted move starts 0.3 s late, a downed player crawls, motion lists kept as found) (12.70, 7 Dec, the main-game two-player night: the body stands on their feet (Croissant's way), Jack stays with the host, the cop scenes move at the last one, the wall-throw box on by default, a boss copy waits 0.5 s after my event, flags read 120 a frame) (12.69, 7 Dec, the 6 Dec two-player DLC night: a DLC is not a tape (its cutscenes are shared and forced), Nightmare's start is held, the quick-select wheel locks nothing, the body pin is off, hand-overs stand longer, the flags go at the 12.58 pace, Daughters' death scene is the death, dead copies that still stand are hidden) (12.68, 6 Dec: launcher only, SteamOS + Proton said "Steam does not seem to be running": the signed-in account now also comes from SteamUser + loginusers.vdf) (12.67, 6 Dec: an answer flag (Question / Answer / _Type) goes on at once in the other game, Marguerite's reply c07e10_80 played for both; the enemy models experiment off for everyone who updates (pup_on3); the motion lists and motion banks ship in defaults.json; probe: choices) (12.66, 6 Dec: the other player's pause menu / item box at the top centre (kind 38); the movies told between the games (kind 39, the skip waits for the probe); probe: movies, Daughters findings) (12.65, 6 Dec: the shared item box (the difference of a box visit is applied in the other game with the game's own calls); fifteen sync features and the tapes always on, their ticks gone; the car probe, the model collection and the Enemy animations button moved to the developer probe) (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
     -- default here becomes true; nothing else has to change. Neither is saved: a game that crashed with one on starts with it off.
@@ -11797,7 +11797,13 @@ function HIT.fire(now, why, melee)
     end
     HIT.last_gun = from_gun or (CFG.wpn.held and CFG.wpn.held.id) or "no gun known"
     local e = best.e
-    net_send(HIT.MSG, string.format("x|%s|%d|%.2f|%.2f|%.2f", best.name, dmg, e.x, e.y, e.z))
+    local msg = string.format("x|%s|%d|%.2f|%.2f|%.2f", best.name, dmg, e.x, e.y, e.z)
+    if HIT.R.on then -- (12.134) held HOLD_S: dropped if my copy's own damage record for this enemy goes first (HIT.rec_tick)
+        HIT.R.q[#HIT.R.q + 1] = { name = best.name, msg = msg, at = now }
+        while #HIT.R.q > 8 do table.remove(HIT.R.q, 1) end
+    else
+        net_send(HIT.MSG, msg)
+    end
     HIT.sent = HIT.sent + 1
     HIT.marks[#HIT.marks + 1] = { x = best.x, y = best.y, z = best.z, text = "-" .. dmg, at = now }
     while #HIT.marks > 8 do table.remove(HIT.marks, 1) end
@@ -11819,7 +11825,7 @@ function HIT.melee_swing(now)
 end
 
 -- HOST: apply damage to a real enemy. Returns ok, how, health before, health after.
-function HIT.apply(e, dmg)
+function HIT.apply(e, dmg, exact)
     -- (12.7) THE 20:10 CRASH (REFramework log, 25 Nov): the final Jack fight (Em8000), hit number 15: addManualDamage threw inside the game, then addHitDamage threw a NullReferenceException,
     -- then the direct set_health went in, and two milliseconds later the game died with an access violation. After an exception inside the game's damage call this enemy is left alone
     -- for PAUSE_S seconds: no second damage call, no direct health write, not even a health read.
@@ -11858,6 +11864,23 @@ function HIT.apply(e, dmg)
             if before <= floor then HIT.n_floor = (HIT.n_floor or 0) + 1 return false, string.format("a boss at %.0f of %.0f: the last %.0f %% is the host's own blow", before, HIT.peak[pk], (HIT.BOSS_FLOOR or 0.15) * 100), before, before end
             if before - dmg < floor then dmg = math.max(1, before - floor) end
         end
+    end
+    -- (12.134) THE JOINER'S EXACT DAMAGE (HIT.R): the number its own game worked out on its copy (weak spots, parts, resistances all in it) is taken off the health here as it is,
+    -- through app.HealthInfo.Health (sdk_ida: DamageController.HealthInfo 0x70, HealthInfo.Health 0x14), never below 1 (the killing blow is the kill sync's). The weak-spot bosses
+    -- (CFG.pool.EYES: the chainsaw Jack, the boathouse Jack) count their fight by hits on parts (app.Em8000.Em8000DamageDecider), not by this number: not written, only recorded.
+    if exact then
+        local famx = CFG.ids and CFG.ids.family(e.name)
+        if famx and CFG.pool and CFG.pool.EYES and CFG.pool.EYES[famx] then
+            HIT.R.n.eyes_boss = (HIT.R.n.eyes_boss or 0) + 1
+            return false, "a weak-spot boss: its fight counts hits on parts, not health (part " .. tostring(HIT.r_parts) .. "); recorded only", before, before
+        end
+        local hi = e.dmg_comp and e.dmg_comp:get_field("HealthInfo")
+        if hi == nil then return false, "no HealthInfo on its damage controller", before, before end
+        local h = tonumber(hi:get_field("Health"))
+        if not h then return false, "its health could not be read", before, before end
+        local nh = math.max(1, h - dmg)
+        hi:set_field("Health", nh)
+        return true, "exact damage (HealthInfo)", h, nh
     end
     local dc = e.dmg_comp
     local attacker = player_object()
@@ -11932,7 +11955,7 @@ function HIT.apply(e, dmg)
 end
 
 -- HOST: a hit arrived from the other player.
-function HIT.receive_hit(rest, now)
+function HIT.receive_hit(rest, now, exact)
     HIT.received = HIT.received + 1
     local name, dmg, x, y, z = rest:match("^([%w_]+)|(%d+)|([%-%d%.]+)|([%-%d%.]+)|([%-%d%.]+)$")
     if not name then
@@ -11992,8 +12015,8 @@ function HIT.receive_hit(rest, now)
     -- 9.25: hand the game the number that should give the damage the joiner meant, given what earlier hits really did
     local meant, handed = dmg, dmg
     local rr = HIT.ratios[name] or HIT.ratio -- this enemy's own multiplier when it has been measured, else the last one measured on any enemy
-    if rr and rr > 0 then handed = clampn(math.floor(dmg / rr + 0.5), 1, 3 * HIT.MAX) end
-    local ok, okc, how, before, after = pcall(HIT.apply, pick, handed)
+    if rr and rr > 0 and not exact then handed = clampn(math.floor(dmg / rr + 0.5), 1, 3 * HIT.MAX) end
+    local ok, okc, how, before, after = pcall(HIT.apply, pick, handed, exact)
     if not ok then okc, how, before, after = false, tostring(okc), -1, -1 end
     if okc then
         HIT.applied = HIT.applied + 1
@@ -12021,7 +12044,7 @@ function HIT.receive_hit(rest, now)
         HIT.failed = HIT.failed + 1
         HIT.host_last = string.format("%s: could not damage (%s)", name, tostring(how))
     end
-    HIT.history[#HIT.history + 1] = { name = name, damage = meant, handed = handed, ok = okc, how = how, before = before, after = after }
+    HIT.history[#HIT.history + 1] = { name = name, damage = meant, handed = handed, ok = okc, how = how, before = before, after = after, exact = exact or nil, part = exact and HIT.r_parts or nil }
     while #HIT.history > 12 do table.remove(HIT.history, 1) end
     say("enemy hit: " .. HIT.host_last)
     net_send(HIT.MSG, string.format("a|%s|%s|%d|%d", name, okc and how or "failed", math.floor(before or -1), math.floor(after or -1)))
@@ -12077,7 +12100,11 @@ end
 
 net_on(HIT.MSG, function(payload)
     local kind, rest = tostring(payload):match("^(%a)|(.*)$")
-    if kind == "x" then HIT.receive_hit(rest, os.clock()) elseif kind == "a" then HIT.receive_ack(rest) end
+    if kind == "x" then HIT.receive_hit(rest, os.clock()) elseif kind == "a" then HIT.receive_ack(rest)
+    elseif kind == "r" then -- (12.134) the joiner's exact damage: name|damage|x|y|z|part|side
+        local a, parts, side = tostring(rest):match("^([%w_]+|%d+|[%-%d%.]+|[%-%d%.]+|[%-%d%.]+)|(%-?%d+)|(%-?%d+)$")
+        if a then HIT.r_parts, HIT.r_side = tonumber(parts), tonumber(side) HIT.R.n.heard = (HIT.R.n.heard or 0) + 1 HIT.receive_hit(a, os.clock(), true) end
+    end
 end)
 
 -- ---- the shot signal ----
@@ -12232,7 +12259,104 @@ function HIT.learn_finish(now, why)
 end
 
 -- every frame (joiner): the learner, and the learned signal
+-- (12.134, 13 Dec, the owner: "we have to design the new enemy damage system because the red box and applied damage through it are just temporary"; the design agreed the same night:
+-- "your hit, exact damage, one health bar") THE JOINER'S HITS ARE READ FROM ITS OWN COPY. The game's SDK (the owner's sdk_ida dump): every app.DamageController keeps
+-- DamageRecordHistory (0xc8), a list of app.DamageController.DamageRecord: CalculatedDamage (0x20, the final number after parts and resistances), Type, and DamageInfo
+-- (app.Collision.HitController.DamageInfo: Damage 0x110, Parts 0x124, Side 0x128, AttackGameObjectList 0x130). My copy of the host's enemy takes my shots and blows with the
+-- game's own rules (the 12.48 note: "the copy here lost the health instead"); every EVERY seconds the new records of each copy I drive are read, the ones not made by an enemy
+-- are added up per enemy and sent ("r|name|damage|x|y|z|part|side"), and the host takes exactly that off (HIT.apply, exact). The red box's guess (HIT.fire) still runs but is held
+-- HOLD_S and sent only when no record of that enemy came first: the fallback for a copy that records nothing. The debug file's enemy_hits.records says which way each hit went.
+HIT.R = { on = true, EVERY = 0.05, HOLD_S = 0.35, MAX_PER_TICK = 8, at = 0, last = {}, tail = {}, dc = {}, dcgo = {}, sent_at = {}, q = {},
+    n = { records = 0, not_mine = 0, zero = 0, sent = 0, guesses_dropped = 0, guesses_sent = 0, no_dc = 0, errors = 0 }, recent = {} }
+function HIT.rec_read(name, dc, d, now)
+    local R = HIT.R
+    local list = dc:get_field("DamageRecordHistory")
+    if list == nil then return end
+    local n = tonumber(list:call("get_Count")) or 0
+    local last = R.last[name]
+    R.last[name] = n
+    local tailaddr
+    if n > 0 then local okt, it = pcall(function() return list:call("get_Item", n - 1) end) tailaddr = okt and it and it:get_address() or nil end
+    local prev_tail = R.tail[name]
+    R.tail[name] = tailaddr
+    if last == nil then return end -- the first look only remembers where the list stands
+    local from
+    if n > last then from = math.max(last, n - R.MAX_PER_TICK)
+    elseif n > 0 and tailaddr and tailaddr ~= prev_tail then from = n - 1 -- a full list that drops its oldest: the newest is new
+    else return end
+    local sum, part, side, cnt = 0, -1, -1, 0
+    for i = from, n - 1 do
+        local rec = list:call("get_Item", i)
+        if rec ~= nil then
+            R.n.records = R.n.records + 1
+            local calc = tonumber(rec:get_field("CalculatedDamage")) or 0
+            local info = rec:get_field("DamageInfo")
+            local by = "?"
+            if info ~= nil then
+                pcall(function()
+                    local al = info:get_field("AttackGameObjectList")
+                    if al ~= nil and (tonumber(al:call("get_Count")) or 0) > 0 then by = tostring(al:call("get_Item", 0):call("get_Name")) end
+                end)
+            end
+            if by:match("^[Ee]m%d") then R.n.not_mine = R.n.not_mine + 1
+            elseif calc <= 0 then R.n.zero = R.n.zero + 1
+            else
+                sum, cnt = sum + calc, cnt + 1
+                if info ~= nil then
+                    local okp, pv = pcall(function() return info:get_field("Parts") end)
+                    local oks, sv = pcall(function() return info:get_field("Side") end)
+                    if okp and tonumber(pv) then part = math.floor(tonumber(pv)) end
+                    if oks and tonumber(sv) then side = math.floor(tonumber(sv)) end
+                end
+                R.lastrec = string.format("%.1f %s: %.1f damage by %s (part %d, side %d)", now, name, calc, by, part, side)
+            end
+        end
+    end
+    if sum <= 0 then return end
+    local x, y, z = 0, 0, 0
+    pcall(function() local p = d.xf:call("get_Position") x, y, z = p.x, p.y, p.z end)
+    net_send(HIT.MSG, string.format("r|%s|%d|%.2f|%.2f|%.2f|%d|%d", name, math.max(1, math.floor(sum + 0.5)), x, y, z, part, side))
+    R.n.sent = R.n.sent + 1
+    R.sent_at[name] = now
+    R.recent[#R.recent + 1] = string.format("%.1f %s: %.0f damage in %d record(s), part %d", now, name, sum, cnt, part)
+    while #R.recent > 10 do table.remove(R.recent, 1) end
+end
+function HIT.rec_tick(now)
+    local R = HIT.R
+    if not R.on then return end
+    -- the held guesses: sent only when no record of the same enemy went since a little before the shot
+    for i = #R.q, 1, -1 do
+        local g = R.q[i]
+        if now - g.at >= R.HOLD_S then
+            table.remove(R.q, i)
+            if R.sent_at[g.name] and R.sent_at[g.name] >= g.at - 0.1 then R.n.guesses_dropped = R.n.guesses_dropped + 1
+            else R.n.guesses_sent = R.n.guesses_sent + 1 net_send(HIT.MSG, g.msg) end
+        end
+    end
+    if state.role == "host" or now - R.at < R.EVERY then return end
+    R.at = now
+    for name, d in pairs(enemy.driven or {}) do
+        if d and d.go then
+            if R.dcgo[name] ~= d.go then
+                local found = false
+                pcall(function()
+                    for _, c in ipairs(CFG.mold.items(d.go:call("get_Components"))) do
+                        if c:get_type_definition():is_a("app.DamageController") then found = c break end
+                    end
+                end)
+                R.dc[name], R.dcgo[name], R.last[name], R.tail[name] = found, d.go, nil, nil
+                if not found then R.n.no_dc = R.n.no_dc + 1 end
+            end
+            local dc = R.dc[name]
+            if dc then
+                local ok, err = pcall(HIT.rec_read, name, dc, d, now)
+                if not ok then R.n.errors = R.n.errors + 1 R.last_error = tostring(err) end
+            end
+        end
+    end
+end
 function HIT.update(now)
+    pcall(HIT.rec_tick, now) -- (12.134)
     if #HIT.pending > 0 then pcall(HIT.settle, now) end
     if HIT.melee_due and now >= HIT.melee_due then -- (12.48)
         HIT.melee_due = nil
@@ -12334,7 +12458,7 @@ function HIT.report()
     local by_gun = {}
     for id, g in pairs(HIT.gun_sent) do by_gun[#by_gun + 1] = { gun = id, shots = g.shots, damage_sent = g.damage } end
     table.sort(by_gun, function(a, b) return a.gun < b.gun end)
-    return { joiner_hits_on = HIT.on, host_accepts = HIT.accept, damage_per_hit = HIT.damage,
+    return { records = { on = HIT.R.on, n = HIT.R.n, last = HIT.R.lastrec, sent = HIT.R.recent, last_error = HIT.R.last_error }, joiner_hits_on = HIT.on, host_accepts = HIT.accept, damage_per_hit = HIT.damage,
         by_gun = { on = HIT.by_gun, scale = HIT.gun_scale, sent_by_gun = by_gun, flat_number_shots = HIT.flat_shots, by_gun_on_but_no_known_gun_shots = HIT.unknown_gun_shots, last_gun = HIT.last_gun,
             note = "10.21: with 'by gun' on, a shot sends (table damage of the gun in hand) x scale; a gun not in the table (or none known) sends the flat damage_per_hit. The host divides by what it measured the enemy really loses per point handed (effective_ratio, ratio_by_enemy)." },
         effective_ratio = HIT.ratio and math.floor(HIT.ratio * 1000 + 0.5) / 1000 or nil, ratio_measured = HIT.measured, ratio_last = HIT.ratio_last,

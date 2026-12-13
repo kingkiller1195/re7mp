@@ -2,6 +2,11 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 88
+
+- **New enemy damage (step 1):** the joiner's hits now land with the exact damage their own game worked out, weak spots and body parts included, instead of a guess per weapon. The host takes exactly that off the enemy. The old guess is only used if the joiner's game records nothing for that hit.
+- The chainsaw Jack and the boathouse Jack aren't changed yet, because their fights count hits on their weak spots rather than health. The debug file now records which part was hit, for the next step.
+
 ## v0.12 alpha 87
 
 - **Enemies not attacking the other player:** the host's debug file now records what an enemy's AI is doing when it walks up to the other player and doesn't swing, next to what it does when it attacks the host. This is what the next fix will be based on.
