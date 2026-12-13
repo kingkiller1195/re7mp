@@ -79,10 +79,18 @@ void SteamTransport::update_presence() {
 
 bool SteamTransport::raw_send(const void* data, size_t len) {
     const int r = api_->send(peer_, data, len, true);
-    if (r != last_send_result_) {
-        last_send_result_ = r;
-        if (r != 1) say("Steam: sending failed (Steam's answer " + std::to_string(r) + "); it is tried again with the next packet.");
+    // (12.136) a refusal is written once per 10 s at most, with how many came since: the 12.134 host log had ~460 lines of answer 25 in two seconds
+    if (r != 1) {
+        ++fails_since_log_;
+        const auto t = now_();
+        if (r != last_send_result_ || t - last_fail_log_ >= std::chrono::seconds(10)) {
+            say("Steam: sending failed (Steam's answer " + std::to_string(r) + (r == 25 ? ": its send queue is full" : "") + ", " + std::to_string(fails_since_log_) +
+                " refused since the last line); it is tried again with the next packet.");
+            last_fail_log_ = t;
+            fails_since_log_ = 0;
+        }
     }
+    last_send_result_ = r;
     if (r != 1) {
         ++send_failures_;
         return false;

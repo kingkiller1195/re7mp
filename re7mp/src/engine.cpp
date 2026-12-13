@@ -81,6 +81,7 @@ struct OutFile {
     size_t offset = 0;
     bool begun = false;
     Clock::time_point started;
+    Clock::time_point next_piece{};  // (12.136) the bug report is paced: see the send loop
 };
 
 struct InFile {
@@ -585,12 +586,16 @@ void Engine::run() {
                     ok = net_->send(b.data(), b.size());
                     o.begun = ok;
                 }
-                int pieces = 0;
-                while (ok && o.begun && o.offset < o.data.size() && pieces < 16) {
+                // (12.136, 13 Dec: the host's launcher wrote "Steam: sending failed (Steam's answer 25)" ~460 times while a bug report went across) 25 is Steam's
+                // "limit exceeded": 16 pieces of 8 KB every pass filled its send queue, and the game's own packets were refused with them. One piece every
+                // kBugPieceGap (~130 KB/s, under Steam's default send rate), and a longer wait after a refused one.
+                constexpr auto kBugPieceGap = milliseconds(60);
+                constexpr auto kBugRefusedWait = milliseconds(250);
+                if (ok && o.begun && o.offset < o.data.size() && now >= o.next_piece) {
                     const size_t n = std::min(kFileChunkBytes, o.data.size() - o.offset);
                     const auto c = encode_file_chunk(session, o.id, static_cast<uint32_t>(o.offset), o.data.data() + o.offset, n);
-                    if (net_->send(c.data(), c.size())) { o.offset += n; ++pieces; }
-                    else ok = false;
+                    if (net_->send(c.data(), c.size())) { o.offset += n; o.next_piece = now + kBugPieceGap; }
+                    else { ok = false; o.next_piece = now + kBugRefusedWait; }
                 }
                 if (o.begun && o.offset >= o.data.size()) {
                     const auto e = make_file_end(session, o.id);

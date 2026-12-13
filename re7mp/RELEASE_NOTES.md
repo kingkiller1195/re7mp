@@ -2,6 +2,17 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 90
+
+- **Enemy damage:** the old red-box hits and the weapon damage table are gone. Your hits now count by the damage your copy of the enemy really takes, only right after your own shot or swing, so the two systems no longer stack.
+- **Enemies at the other player:** an enemy that walked up to the other player and just stood there now sees a real player to attack.
+- **Jack:** a hidden Jack can no longer wake up on its own and come after you unseen, and his leg-cut sequence is no longer handed to your game's own Jack.
+- **Mia:** her axe-to-the-neck finisher now plays for both players. Her walk no longer misses position 3 when the host's Mia goes straight from one stop to the next.
+- **Garage shutter switch:** it becomes usable in both games once it's ready in either.
+- **Pantry floor hatch:** it opens for both players when one uses the key.
+- **The other player's Ethan** moves more smoothly between updates.
+- **Bug reports** no longer flood the Steam connection (the host's "Steam's answer 25" messages).
+
 ## v0.12 alpha 89
 
 - **FPS dips on hard drives:** the launcher now overwrites the files the game reads instead of creating a new file and renaming it every time, more than a hundred times a second. On a hard drive that caused a stall every 5–6 seconds.

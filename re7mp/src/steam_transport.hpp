@@ -80,6 +80,8 @@ private:
     int relay_seen_ = -1000;
     uint64_t strays_ = 0, send_failures_ = 0;
     int last_send_result_ = 1;
+    uint64_t fails_since_log_ = 0;  // (12.136)
+    Clock::time_point last_fail_log_{};  // (12.136)
     bool stray_told_ = false;
     std::function<Clock::time_point()> now_ = [] { return Clock::now(); };
     Clock::time_point last_rx_{}, last_accept_{}, last_relay_check_{};
