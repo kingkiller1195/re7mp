@@ -2,6 +2,10 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 81
+
+- **Other player's body facing backwards:** fixed. The direction of their body was decided once at the start, and could come out wrong if they were looking round at that moment. It's now checked all the time and corrects itself.
+
 ## v0.12 alpha 80
 
 - **Garage shutter:** the shutter now opens for both players when only one presses the switch. The other game was skipping the switch to its end before the press arrived, so the press did nothing and the shutter stayed shut. The press for the other player now also works from anywhere.
