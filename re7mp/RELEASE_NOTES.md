@@ -2,6 +2,12 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 82
+
+- **Jack's car (garage):** the other player is no longer put into the car. Whoever gets in drives; for the other player, the get-in and engine start play on the stand-in and their car just follows, while they keep control. This also fixes players ending up inside the car or each other when Jack gets in (issue #3).
+- **Smoother car:** the following car's collision is off while it follows, so it no longer jerks as it bumps into itself.
+- **Removed** the "Carry my player along when the car moves" option.
+
 ## v0.12 alpha 81
 
 - **Other player's body facing backwards:** fixed. The direction of their body was decided once at the start, and could come out wrong if they were looking round at that moment. It's now checked all the time and corrects itself.
