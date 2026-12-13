@@ -80,7 +80,7 @@ local METHOD_TYPES = {
 local METHOD_WORDS = { "target", "think", "sleep", "wake", "spawn", "activ", "update" }
 
 local SCAN_EVERY, READ_EVERY, STILL_S = 2.0, 0.5, 3.0
-local JOURNAL_MAX, SAVE_EVERY = 60000, 10.0 -- (12.75, 9 Dec, the owner: "We must have the line limit from 12000 to something higher": 60000, trimmed 5000 at a time) -- (12.63, the owner: "make the log longer than 2000 line max for safety"; 12.53 was 400 -> 2000) trimmed 1000 at a time when full
+local JOURNAL_MAX, SAVE_EVERY = 60000, 30.0 -- (12.130: 10 -> 30 s: a 1.6 MB file on a hard drive every 10 s was one of the FPS dips) -- (12.75, 9 Dec, the owner: "We must have the line limit from 12000 to something higher": 60000, trimmed 5000 at a time) -- (12.63, the owner: "make the log longer than 2000 line max for safety"; 12.53 was 400 -> 2000) trimmed 1000 at a time when full
 local OUT = "re7mp/probe.json"
 
 local P = {

@@ -2,6 +2,13 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 84
+
+- **Crash when chainsawing Jack's weak spot:** the chainsaw Jack now always goes for the host. Before, the mod kept switching him back to the other player every time the game pointed him at the host, including during the finishing move, where the game crashed.
+- **Chainsaw fight sync:** the joiner's Jack no longer runs his own AI during the host's chainsaw clash. Handing a grab to the joiner's game now only happens when Jack really is grabbing the joiner.
+- **Jack's frozen grab:** when Jack's grab on the other player gets stuck on its last frame, the grab is now released after a second, so he can carry on.
+- **Developer probe:** saves its file every 30 seconds instead of 10.
+
 ## v0.12 alpha 83
 
 - **Jack's car crash:** the other player's game now plays the crash itself (the fire, and Jack getting out) instead of skipping to the wreck. A second car fight can no longer start after the first one is over, which was the softlock at the ladder.
