@@ -2,6 +2,11 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 93
+
+- **Chainsaw Jack's fight stages:** the joiner's Jack now goes through the same fight stages as the host's (kneeling down with his weak spot open, grabbing the scissors, cutting the body bags, breaking the pillar, and his death at the end), with what each stage does, not just the moves.
+- **Enemy sync** now runs at 30 updates a second (was 60).
+
 ## v0.12 alpha 92
 
 - **Pete and Andre (the Derelict House tape):** Pete's walk to each position is shared again, for every position, not just the first. His position counter now follows the other game's, set once his walk is over, the same way Mia's walk works now.
