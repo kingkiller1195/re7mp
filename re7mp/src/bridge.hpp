@@ -289,16 +289,20 @@ private:
         return o;
     }
 
+    // (12.135, 13 Dec, the owner: "The fps is still horrible ... I still think it was the disk ... I think the exe is polling the game since and its messing with the fps") WRITTEN IN
+    // PLACE, NOT MADE AND RENAMED. Each write used to create a .tmp file and rename it over the real one: with the other player's pose 25 times a second, the enemies 60 (12.125) and the
+    // messages, well over a hundred file creations and renames a second in the game's data folder. Each of those is a change to the folder itself, which Windows has to write out to
+    // the disk; on the joiner's hard drive the game's own small reads and writes stalled every 5.6 s (the 12.124 to 12.134 files; the host's PC barely). Now the file is opened and
+    // overwritten where it is: no new file, no rename, only its contents and size change. The game script reads it whole and treats a file it cannot read as "nothing new", so a read
+    // that lands in the middle of a write costs one update, not a wrong one. (tmp_name is kept for the call sites and no longer used.)
     bool write_atomic(const char* tmp_name, const char* final_name, const char* text) {
-        const auto tmp = dir_ / tmp_name;
-        {
-            std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
-            if (!f) return false;
-            f << text;
-        }
-        std::error_code ec;
-        std::filesystem::rename(tmp, dir_ / final_name, ec);  // fails if Lua has it open; next call retries
-        return !ec;
+        (void)tmp_name;
+        std::FILE* f = std::fopen((dir_ / final_name).string().c_str(), "wb");
+        if (!f) return false;
+        const size_t n = std::strlen(text);
+        const bool ok = std::fwrite(text, 1, n, f) == n;
+        std::fclose(f);
+        return ok;
     }
 
     std::filesystem::path dir_;

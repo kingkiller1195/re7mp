@@ -2,6 +2,11 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 89
+
+- **FPS dips on hard drives:** the launcher now overwrites the files the game reads instead of creating a new file and renaming it every time, more than a hundred times a second. On a hard drive that caused a stall every 5–6 seconds.
+- **Slow disk mode** now also slows the enemy sync from 60 to 20 updates a second.
+
 ## v0.12 alpha 88
 
 - **New enemy damage (step 1):** the joiner's hits now land with the exact damage their own game worked out, weak spots and body parts included, instead of a guess per weapon. The host takes exactly that off the enemy. The old guess is only used if the joiner's game records nothing for that hit.
