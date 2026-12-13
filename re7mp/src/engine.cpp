@@ -409,12 +409,19 @@ void Engine::run() {
         log("Started: connecting over TCP to " + cfg_.peer_host + ":" + std::to_string(cfg_.peer_port));
     }
 
+    // (12.126, the owner: "the exe should only give and receive when asked for the files ... rather than checking them") the four files the game script writes are looked at once
+    // every kBridgeEveryMs, not on every pass of this loop (a pass is about 3 ms: each file's time and size were asked for about 300 times a second, while the script writes the
+    // pose 25 times a second and the enemies at most 60). The game's own file reads and writes stall at 5-6 s intervals in the 12.124 files; this is far fewer looks at the folder.
+    constexpr int kBridgeEveryMs = 8;
+    Clock::time_point last_bridge{};
     while (!stop_) {
         const auto now = Clock::now();
+        const bool bridge_due = now - last_bridge >= milliseconds(kBridgeEveryMs);
+        if (bridge_due) last_bridge = now;
 
         // 1. Pose from the Lua script -> peer.
         LocalPose lp;
-        if (bridge.poll_pose(lp)) {
+        if (bridge_due && bridge.poll_pose(lp)) {
             st.have_local = true;
             st.lx = lp.x;
             st.ly = lp.y;
@@ -438,7 +445,7 @@ void Engine::run() {
 
         // 1b. One-shot event from the Lua script -> peer, resent until acked.
         LocalEvent le;
-        if (bridge.poll_event(le)) {
+        if (bridge_due && bridge.poll_event(le)) {
             pending.active = true;
             pending.id = ++event_seq;
             pending.type = le.type;
@@ -465,7 +472,7 @@ void Engine::run() {
 
         // 1c. Reliable messages (chat, pings, item events...) from the Lua script -> peer, resent until acked.
         std::vector<LocalMessage> lms;
-        if (bridge.poll_messages(lms)) {
+        if (bridge_due && bridge.poll_messages(lms)) {
             for (auto& lm : lms) {
                 if (pending_msgs.size() >= kMaxPendingMessages) {
                     // (12.106) one line per 5 s with the count, not one line per dropped message
@@ -519,7 +526,7 @@ void Engine::run() {
 
         // 1f. Enemy snapshot from the Lua script (the host's game writes it) -> peer. Latest wins, never resent.
         LocalState lst;
-        if (bridge.poll_state(lst)) {
+        if (bridge_due && bridge.poll_state(lst)) {
             const auto sp = encode_state(session, ++state_seq, lst.payload);
             if (!sp.empty() && net_->send(sp.data(), sp.size())) ++st.states_sent;
         }

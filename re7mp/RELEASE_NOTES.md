@@ -2,6 +2,12 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 80
+
+- **Garage shutter:** the shutter now opens for both players when only one presses the switch. The other game was skipping the switch to its end before the press arrived, so the press did nothing and the shutter stayed shut. The press for the other player now also works from anywhere.
+- **Jack's grabs on the joiner:** when the host's Jack starts a grab with the joiner within 3 m, the joiner's own Jack gets his AI back for 8 seconds so the joiner's game can do the grab itself.
+- **Launcher:** checks the game's files about 3 times less often, to reduce the regular FPS dips.
+
 ## v0.12 alpha 79
 
 - **Mia's walks:** when the other player sets off one of her walks, your game now counts that spot as reached too, so walking up to it later no longer starts the same walk again and sends her ahead.
