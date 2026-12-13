@@ -2,6 +2,16 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 78
+
+- **Dinner black screen:** after a load, the joiner's game no longer takes over Jack for 10 seconds. Taking him over just before the dinner started ended the scene after 3 seconds, which left the screen black and Jack in the room.
+- **Jack grabbing the other player:** while Jack grabs the stand-in, its body is left to the grab instead of being overwritten with the other player's walk, which may have been what froze him. The debug file now says how each grab ended.
+- **Double hits on the joiner:** a hit sent by the host is dropped if the joiner's own game already hit them for the same swing.
+- **Mia's walks:** if your own game starts her next walk while she is still walking the one the other player started, that is undone, so she isn't sent ahead to the next spot.
+- **Wall throw:** the joiner now waits about 1 second for the level to start a scene instead of 4. The longer wait stays on the host and for the scenes from Jack's arrival to the dinner.
+- **Pause:** if your game is left stopped after you open and close your own menu while the other player is paused, it now starts again.
+- **Name tag:** now shown above the other player's body instead of their camera, and only when they're more than 3 m away.
+
 ## v0.12 alpha 77
 
 - **FPS hitches, second try:** the script's memory clean-up now works in small steps every frame instead of occasional long passes (100-280 ms, about every 5 seconds). The last build's change did nothing, because the game's mod loader was already using that mode.
