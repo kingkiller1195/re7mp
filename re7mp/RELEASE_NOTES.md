@@ -2,6 +2,11 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 92
+
+- **Pete and Andre (the Derelict House tape):** Pete's walk to each position is shared again, for every position, not just the first. His position counter now follows the other game's, set once his walk is over, the same way Mia's walk works now.
+- **Jack's punch after chainsaw Mia:** the host's game kept giving the dead Mia new targets, and her death never led on to Jack's scene. A dead boss is now left completely to the game.
+
 ## v0.12 alpha 91
 
 - **Jack in the basement:** the joiner's hits could take the roaming Jack down to 1 health but never past it, so he never got knocked down and kept hunting the host everywhere, basement included. The last blow now goes through the game's own damage, so he falls as in the game. The "save the last 15 % for the host" rule and the "go for the host to finish the fight" rule are now for Mia's fights only.
