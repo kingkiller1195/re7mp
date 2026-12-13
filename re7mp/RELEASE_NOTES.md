@@ -2,6 +2,11 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 94
+
+- **Chainsaw Jack freezing on the joiner:** the fight-stage copying from alpha 93 is switched off. The joiner's Jack fell straight back to standing after every stage and froze.
+- **Chainsaw Jack's weak spot:** the joiner's Jack now shows and hides the same parts of his body as the host's: the weak spot, the scissors and what changes when he bursts.
+
 ## v0.12 alpha 93
 
 - **Chainsaw Jack's fight stages:** the joiner's Jack now goes through the same fight stages as the host's (kneeling down with his weak spot open, grabbing the scissors, cutting the body bags, breaking the pillar, and his death at the end), with what each stage does, not just the moves.
