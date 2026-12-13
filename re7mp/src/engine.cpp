@@ -356,6 +356,9 @@ void Engine::run() {
     InFile in_file;
     uint32_t file_seq = 0;
     Clock::time_point last_save_poll{}, last_any{};
+    Clock::time_point saved_mark_look{}, save_watch_until = Clock::now() + seconds(20);  // (12.129) the save folder is watched after a save only
+    std::filesystem::file_time_type saved_mark_time{};
+    bool saved_mark_have = false;
     std::deque<std::vector<uint8_t>> bot_frames;  // loopback bot: a received save being echoed back
     InFile bot_in;
     if (cfg_.save_sync) {
@@ -677,7 +680,22 @@ void Engine::run() {
                 pending_msgs.push_back(std::move(pm));
             }
         }
-        if (save_sync_on) {
+        // (12.129, 13 Dec, the owner: "the disk is spiking at consistent times and affecting fps still, just make it so the files that the launcher needs is only checked when asked for")
+        // THE SAVE FOLDER IS LOOKED AT ONLY AFTER A SAVE. It was listed every 0.5 s and every co-op entry checked every 5 s, all session long; now the game script writes
+        // re7mp_saved.json when the game finishes saving (its get_NowSaving going false) and the folder is watched for kSaveWatchS after that (and for the first kSaveWatchS after the
+        // start), long enough for a save to settle. The marker itself is looked at once a second (its time only).
+        static constexpr int kSaveWatchS = 20;
+        if (save_sync_on && now - saved_mark_look >= seconds(1)) {
+            saved_mark_look = now;
+            std::error_code mec;
+            const auto mt = std::filesystem::last_write_time(cfg_.data_dir / "re7mp_saved.json", mec);
+            if (!mec && (!saved_mark_have || mt != saved_mark_time)) {
+                if (saved_mark_have) save_watch_until = now + seconds(kSaveWatchS);
+                saved_mark_have = true;
+                saved_mark_time = mt;
+            }
+        }
+        if (save_sync_on && now < save_watch_until) {
             if (now - last_save_poll >= milliseconds(500)) {
                 last_save_poll = now;
                 for (auto& p : watcher->poll(now)) {

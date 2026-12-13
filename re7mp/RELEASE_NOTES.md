@@ -2,6 +2,13 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 83
+
+- **Jack's car crash:** the other player's game now plays the crash itself (the fire, and Jack getting out) instead of skipping to the wreck. A second car fight can no longer start after the first one is over, which was the softlock at the ladder.
+- **Car sync:** the car is synced 60 times a second, like the enemies, to smooth it out.
+- **Mia's walks:** while her walk from the other player's game is playing, your game's walk triggers are paused, so walking up to her can't send her ahead to the next spot.
+- **Launcher:** only looks at the save folder after the game saves, instead of every half second.
+
 ## v0.12 alpha 82
 
 - **Jack's car (garage):** the other player is no longer put into the car. Whoever gets in drives; for the other player, the get-in and engine start play on the stand-in and their car just follows, while they keep control. This also fixes players ending up inside the car or each other when Jack gets in (issue #3).
