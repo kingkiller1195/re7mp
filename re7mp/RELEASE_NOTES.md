@@ -2,6 +2,12 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 96
+
+- **Invisible Jack for the joiner:** when the joiner's game had its own Jack hidden and asleep, the joiner's copy of the host's Jack was woken but stayed invisible. It's now shown as well.
+- **Weapons stuck in the other player's hand:** a weapon copy let go during a loading screen could stay in the other player's hand for good (the axe and the gun together). It's now taken down once the load is over.
+- **Pause menu:** the game now lists its own pause-menu calls in the debug file. That's the first step towards opening the other player's pause menu when one player pauses.
+
 ## v0.12 alpha 95
 
 - **Chainsaw Jack stuck fights:** both games now write down what a stuck fight is waiting for. The host notes any fight stage Jack stays in for 40 seconds or more, and which stage he was in when the joiner hit him. The joiner notes when the host stops sending Jack, and whether he had died or just went quiet. A report taken while the fight is stuck will now show where it stopped.
