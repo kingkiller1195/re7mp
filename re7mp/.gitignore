@@ -6,3 +6,4 @@ modpack/third-person-full-models/
 __pycache__/
 *.pyc
 build-win/*.pdb
+HANDOFF.md

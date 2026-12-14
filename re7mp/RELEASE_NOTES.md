@@ -2,6 +2,13 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 97
+
+- **Garage button cutscene:** it now always plays for both players. It no longer counts as "already played" after one of you loads a save.
+- **Cutscenes after a load:** a cutscene that played before a loading screen can now be forced again after it.
+- **Jack under the floor:** both games now note every step of the machine that switches Jack off when you go under the floor, to find out why he stays active.
+- **Handoff for the stand-in assistant:** `python tools/handoff.py` writes a `HANDOFF.md` with the rules, the current build, the latest notes, recent changes and the open items from the chapter tracker.
+
 ## v0.12 alpha 96
 
 - **Invisible Jack for the joiner:** when the joiner's game had its own Jack hidden and asleep, the joiner's copy of the host's Jack was woken but stayed invisible. It's now shown as well.
