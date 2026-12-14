@@ -2,6 +2,11 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 95
+
+- **Chainsaw Jack stuck fights:** both games now write down what a stuck fight is waiting for. The host notes any fight stage Jack stays in for 40 seconds or more, and which stage he was in when the joiner hit him. The joiner notes when the host stops sending Jack, and whether he had died or just went quiet. A report taken while the fight is stuck will now show where it stopped.
+- **Host test switch:** a new "TEST ONLY" box in the host's damage settings lets the joiner's hits on chainsaw Jack go through the game's own damage. It's off by default and isn't remembered, because this crashed the host in the past. Only tick it for a test, with a save from before the fight.
+
 ## v0.12 alpha 94
 
 - **Chainsaw Jack freezing on the joiner:** the fight-stage copying from alpha 93 is switched off. The joiner's Jack fell straight back to standing after every stage and froze.
