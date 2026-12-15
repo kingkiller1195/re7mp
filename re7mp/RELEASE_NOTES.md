@@ -2,6 +2,11 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 99
+- **Chainsaw Jack's weak spot:** the joiner's hits on his weak spot now count on the host's game, so the fight can move on when the joiner does the damage. If the host's game ever refuses one of these hits, it stops sending them for the rest of the session instead of risking a crash. Keep a save from before the fight while we test this.
+- **Smoother frames:** the two games now swap their files without the constant failed reads and file renames that caused short freezes, mostly on hard drives.
+- **The garage car:** the joiner's car now shows the host's broken windows and door, even when the game won't break them the normal way.
+
 ## v0.12 alpha 98
 - **Jack's grabs on the joiner:** while Jack is in the middle of a grab, his target no longer flips between the two players. When the host was down, it flipped twice a second during a grab, and Jack stood frozen for almost a minute.
 - **Jack frozen after a grab:** the host's game now writes down what Jack's grab is waiting for while he stands frozen. A bug report taken during a freeze will show why some grabs end and others don't.

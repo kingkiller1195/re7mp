@@ -8,7 +8,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 
 **Next step for open item 1:** compare `wait_on` of a stuck grab with one that ended. Don't try a fourth unstick before that.
 
-## 12.145 (pushed to alpha, NOT released: ALPHA still 98), 15 Dec, by Claude Code
+## 12.145 (alpha 99), 15 Dec, by Claude Code
 
 **Done (never run in the game yet)**
 - Garage car damage on the puppet car (open item 3): each window's own no-argument method (`S.WINDOW_CALLS`), the pane hidden if that throws (`S.hide_glass`); the door's parts logged (`door_parts`) and the door hidden if `breakOriginalLeftDoor` throws. Counts: `win_named`, `win_hidden`, `door_called`, `door_hidden`, `hide_failed`.
