@@ -187,6 +187,13 @@ local function car_setup(rec)
             get_GameObject = function() return rec.go end,
             set_Enabled = function(_, v) rec.brain_on = v rec.log[#rec.log + 1] = "brain " .. tostring(v) end,
             breakWindow = function(_, n) rec.windows_broken[#rec.windows_broken + 1] = n rec.log[#rec.log + 1] = "breakWindow " .. n end,
+            -- (12.145) the mirror calls each window's own method; each records its Window number (1 Front .. 6 FrontRight) so the checks below still read numbers
+            breakFrontWindow = function() rec.windows_broken[#rec.windows_broken + 1] = 1 rec.log[#rec.log + 1] = "breakFrontWindow" end,
+            breakFrontLeftWindow = function() rec.windows_broken[#rec.windows_broken + 1] = 2 rec.log[#rec.log + 1] = "breakFrontLeftWindow" end,
+            breakRearLeftWindow = function() rec.windows_broken[#rec.windows_broken + 1] = 3 rec.log[#rec.log + 1] = "breakRearLeftWindow" end,
+            breakRearWindow = function() rec.windows_broken[#rec.windows_broken + 1] = 4 rec.log[#rec.log + 1] = "breakRearWindow" end,
+            breakRearRightWindow = function() rec.windows_broken[#rec.windows_broken + 1] = 5 rec.log[#rec.log + 1] = "breakRearRightWindow" end,
+            breakFrontRightWindow = function() rec.windows_broken[#rec.windows_broken + 1] = 6 rec.log[#rec.log + 1] = "breakFrontRightWindow" end,
             breakFrontBody = function() rec.front_calls = (rec.front_calls or 0) + 1 rec.log[#rec.log + 1] = "breakFrontBody" end,
             breakRearBody = function() rec.rear_calls = (rec.rear_calls or 0) + 1 rec.log[#rec.log + 1] = "breakRearBody" end,
             breakOriginalLeftDoor = function() rec.door_calls = (rec.door_calls or 0) + 1 rec.log[#rec.log + 1] = "breakOriginalLeftDoor" end,

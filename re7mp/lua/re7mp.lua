@@ -95,6 +95,63 @@ function FILES.path(key) -- where to WRITE this file
     local m = FILES.MAP[key]
     return FILES.check() and m[1] or m[2]
 end
+-- (12.145, 15 Dec, the owner: "optimise the fps because of the disk reading issue") THE BRIDGE FILES ARE READ AND WRITTEN IN PLACE, QUIETLY. The 14 Dec files (12.141, this
+-- machine): of the ten slowest frames five were the inbox read (196 ms) or the outbox write (158 ms); "net: pose file read" cost 3.2 ms a call on average over 68,539 calls
+-- and "net: inbox read" 2.4 ms, for files of a few hundred bytes. REFramework's own log for the same night: 18,400 "Failed to load file re7mp_*_in.json" (the file empty, or
+-- caught mid-write at column 4097) and 765 "Failed to dump file re7mp_*_out.json: rename: Access is denied", every one of them a line written to its log on disk.
+-- json.load_file logs every file it cannot parse; json.dump_file writes a .tmp and renames it over the file, the very folder churn 12.135 took out of re7mp.exe.
+-- Now, when io.open works in the data folder (tested once, FILES.io_check): a read takes the bytes, and an empty file or one that does not end in "}" (the exe ends every
+-- write with "}\n") is "nothing new" without a log line; a write overwrites the file where it is (no .tmp, no rename), as the exe has done since 12.135. The exe already
+-- treats a file it caught mid-write as "retry next poll" (bridge.hpp). If io.open does not work, json.load_file / json.dump_file are used as before.
+FILES.io_ok, FILES.io_note = nil, nil
+FILES.io_n = { reads = 0, empty = 0, partial = 0, bad = 0, writes = 0, write_failed = 0 }
+function FILES.io_check()
+    if FILES.io_ok ~= nil then return FILES.io_ok end
+    FILES.io_ok = false
+    local ok, err = pcall(function()
+        if type(io) ~= "table" or type(io.open) ~= "function" or type(json.load_string) ~= "function" or type(json.dump_string) ~= "function" then error("no io.open / json.load_string here") end
+        local name = "re7mp_io_check.json" -- flat, where the bridge files are
+        local stamp = os.time() * 1000 + math.floor((os.clock() % 1) * 1000)
+        if json.dump_file(name, { about = "re7mp: checks at every start that the script can read and write the bridge files in place", t = stamp }) == false then error("json.dump_file refused") end
+        local f = io.open(name, "rb")
+        if not f then error("io.open cannot see the data folder") end
+        local s = f:read("a") f:close()
+        local d = json.load_string(s)
+        if type(d) ~= "table" or d.t ~= stamp then error("io.open read another file") end
+        f = io.open(name, "wb")
+        if not f then error("io.open cannot write there") end
+        f:write(json.dump_string({ about = d.about, t = stamp + 1 }), "\n") f:close()
+        d = json.load_file(name)
+        if type(d) ~= "table" or d.t ~= stamp + 1 then error("an in-place write was not read back") end
+    end)
+    FILES.io_ok = ok
+    FILES.io_note = (not ok) and tostring(err):sub(1, 80) or nil
+    return ok
+end
+function FILES.bread(name) -- (12.145) a bridge file's table, or nil (missing, empty, mid-write)
+    if not FILES.io_check() then return json.load_file(name) end
+    local N, s = FILES.io_n, nil
+    N.reads = N.reads + 1
+    local ok = pcall(function() local f = io.open(name, "rb") if f then s = f:read("a") f:close() end end)
+    if not ok or not s or #s < 2 then N.empty = N.empty + 1 return nil end
+    if not s:find("}%s*$") then N.partial = N.partial + 1 return nil end
+    local okj, d = pcall(json.load_string, s)
+    if okj and type(d) == "table" then return d end
+    N.bad = N.bad + 1
+    return nil
+end
+function FILES.bwrite(name, t) -- (12.145) a bridge file written in place
+    if FILES.io_check() then
+        local N = FILES.io_n
+        local okd, s = pcall(json.dump_string, t)
+        if okd and type(s) == "string" then
+            local ok = pcall(function() local f = io.open(name, "wb") if not f then error("not opened") end f:write(s, "\n") f:close() end)
+            if ok then N.writes = N.writes + 1 return true end
+        end
+        N.write_failed = N.write_failed + 1
+    end
+    return json.dump_file(name, t)
+end
 function FILES.read(key) -- the file's content (the folder first, then the old flat name), and the path it came from
     for _, path in ipairs(FILES.MAP[key]) do
         local ok, d = pcall(json.load_file, path)
@@ -104,7 +161,7 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.12",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "12.144",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    BUILD = "12.145",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
     ALPHA = "98",               -- (alpha 97 released, so this is alpha 98) (alpha 96 released, so this is alpha 97) (alpha 95 released, so this is alpha 96) (alpha 94 released, so this is alpha 95) (alpha 93 released, so this is alpha 94) (alpha 92 released, so this is alpha 93) (alpha 91 released, so this is alpha 92) (alpha 90 released, so this is alpha 91) (alpha 89 released, so this is alpha 90) (alpha 88 released, so this is alpha 89) (alpha 87 released, so this is alpha 88) (alpha 86 released, so this is alpha 87) (alpha 85 released, so this is alpha 86) (alpha 84 released, so this is alpha 85) (alpha 83 released, so this is alpha 84) (alpha 82 released, so this is alpha 83) (alpha 81 released, so this is alpha 82) (alpha 80 released, so this is alpha 81) (alpha 79 released, so this is alpha 80) (alpha 78 released, so this is alpha 79) (alpha 77 released, so this is alpha 78) (alpha 76 released, so this is alpha 77) (alpha 75 released, so this is alpha 76) (alpha 74 released, so this is alpha 75) (alpha 73 released, so this is alpha 74) (alpha 72 released, so this is alpha 73) (alpha 71 released, so this is alpha 72) (alpha 70 released, so this is alpha 71) (alpha 69 released, so this is alpha 70) (alpha 68 released, so this is alpha 69) (alpha 67 released, so this is alpha 68) (alpha 66 released, so this is alpha 67) (alpha 65 released, so this is alpha 66) (alpha 64 released, so this is alpha 65) (alpha 63 released, so this is alpha 64) (alpha 62 released, so this is alpha 63) (alpha 61 released, so this is alpha 62) (alpha 60 released, so this is alpha 61) (alpha 59 released, so this is alpha 60) (alpha 58 released, so this is alpha 59) (alpha 57 released, so this is alpha 58) (alpha 56 released, so this is alpha 57) (alpha 55 released, so this is alpha 56) (alpha 54 released, so this is alpha 55) (alpha 53 released, so this is alpha 54) (alpha 52 released, so this is alpha 53) (alpha 51 released, so this is alpha 52) (alpha 50 released, so this is alpha 51) (alpha 49 released, so this is alpha 50) (alpha 48 released, so this is alpha 49) (alpha 47 released, so this is alpha 48) (alpha 46 released, so this is alpha 47) (alpha 45 released, so this is alpha 46) (alpha 44 released, so this is alpha 45) (alpha 43 released, so this is alpha 44) (alpha 42 released, so this is alpha 43) (alpha 41 released, so this is alpha 42) (alpha 40 released, so this is alpha 41) (alpha 39 released, so this is alpha 40) (alpha 38 released, so this is alpha 39) (alpha 37 released, so this is alpha 38) (alpha 36 released, so this is alpha 37) (alpha 35 released, so this is alpha 36) (alpha 34 released, so this is alpha 35) (alpha 33 released, so this is alpha 34) (alpha 32 released, so this is alpha 33) (alpha 31 released, so this is alpha 32) (alpha 30 released, so this is alpha 31) (alpha 29 released, so this is alpha 30) (alpha 28 released, so this is alpha 29) (alpha 27 released, so this is alpha 28) (alpha 26 released, so this is alpha 27) (alpha 25 released, so this is alpha 26) (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
     -- BUILD history, newest first: (12.71, 7 Dec: Jack's hijack is watched from outside, the rider gets out before the blast, a wrecked car lets the garage flags through, the hatch key is everyone's, a scripted move starts 0.3 s late, a downed player crawls, motion lists kept as found) (12.70, 7 Dec, the main-game two-player night: the body stands on their feet (Croissant's way), Jack stays with the host, the cop scenes move at the last one, the wall-throw box on by default, a boss copy waits 0.5 s after my event, flags read 120 a frame) (12.69, 7 Dec, the 6 Dec two-player DLC night: a DLC is not a tape (its cutscenes are shared and forced), Nightmare's start is held, the quick-select wheel locks nothing, the body pin is off, hand-overs stand longer, the flags go at the 12.58 pace, Daughters' death scene is the death, dead copies that still stand are hidden) (12.68, 6 Dec: launcher only, SteamOS + Proton said "Steam does not seem to be running": the signed-in account now also comes from SteamUser + loginusers.vdf) (12.67, 6 Dec: an answer flag (Question / Answer / _Type) goes on at once in the other game, Marguerite's reply c07e10_80 played for both; the enemy models experiment off for everyone who updates (pup_on3); the motion lists and motion banks ship in defaults.json; probe: choices) (12.66, 6 Dec: the other player's pause menu / item box at the top centre (kind 38); the movies told between the games (kind 39, the skip waits for the probe); probe: movies, Daughters findings) (12.65, 6 Dec: the shared item box (the difference of a box visit is applied in the other game with the game's own calls); fifteen sync features and the tapes always on, their ticks gone; the car probe, the model collection and the Enemy animations button moved to the developer probe) (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
@@ -1434,7 +1491,7 @@ local function send_local(now)
     state.pose_sig, state.pose_sig_at = sig, now
     state.seq = state.seq + 1
     local t_write = os.clock()
-    json.dump_file(FILES.OUT_FILE, {
+    FILES.bwrite(FILES.OUT_FILE, { -- (12.145) in place
         seq = state.seq,
         x = pos.x, y = pos.y, z = pos.z,
         qx = quat.x, qy = quat.y, qz = quat.z, qw = quat.w,
@@ -1475,7 +1532,7 @@ function CFG.bridge.read(slot, path, now)
         return nil
     end
     local t_read = os.clock()
-    local d = json.load_file(path)
+    local d = FILES.bread(path) -- (12.145) no log line for an empty or half-written file
     pcall(CFG.disk.note, now, os.clock() - t_read, slot, CFG.disk.READ_STALL_S) -- (12.47) a slow READ is a stall too
     if type(d) == "table" then
         s.fails = 0
@@ -1495,6 +1552,7 @@ function CFG.bridge.report()
         out[slot] = { failed_reads = s.total_fails, reads_skipped_while_waiting = s.skipped, longest_run_of_failures = s.longest }
     end
     local m = CFG.bridge.msg
+    out.in_place = { works = FILES.io_ok, why_not = FILES.io_note, n = FILES.io_n } -- (12.145) the bridge files read / written in place (FILES.bread / FILES.bwrite)
     out.message_inbox_poll = { about = "10.15: the message inbox is read every quiet_s seconds while nothing arrives, and as often as the pose file for active_s seconds after a message",
         quiet_s = m.QUIET_S, active_s = m.ACTIVE_S, active_gap_s = m.ACTIVE_GAP_S, reads = m.reads, reads_left_out = m.throttled,
         handling_budget_ms_per_frame = m.BUDGET_S * 1000, frames_with_messages_left_for_the_next = m.deferred_frames, longest_queue = m.longest_queue, waiting_now = #m.queue - m.qi + 1 }
@@ -2581,13 +2639,13 @@ local function flush_messages(now)
     if netmsg.dirty and now - netmsg.last_flush >= 0.05 then
         netmsg.dirty = false
         netmsg.last_flush = now
-        json.dump_file(FILES.MSG_OUT_FILE, { msgs = netmsg.outbox })
+        FILES.bwrite(FILES.MSG_OUT_FILE, { msgs = netmsg.outbox }) -- (12.145) in place
     end
 end
 
 -- Remember what is already in the inbox so old messages are not replayed after a script reload.
 local function prime_messages()
-    local d = json.load_file(FILES.MSG_IN_FILE)
+    local d = FILES.bread(FILES.MSG_IN_FILE) -- (12.145)
     if type(d) ~= "table" or type(d.msgs) ~= "table" then return end
     netmsg.epoch = d.epoch
     for _, m in ipairs(d.msgs) do
@@ -10117,7 +10175,7 @@ local function enemy_host_update(now)
     enemy.seq = enemy.seq + 1
     enemy.sent = enemy.sent + 1
     local t_enemy_write = os.clock()
-    json.dump_file(FILES.STATE_OUT_FILE, { seq = enemy.seq, p = payload })
+    FILES.bwrite(FILES.STATE_OUT_FILE, { seq = enemy.seq, p = payload }) -- (12.145) in place
     pcall(CFG.disk.note, now, os.clock() - t_enemy_write, "enemy snapshot file") -- (12.36)
 end
 
@@ -10128,7 +10186,7 @@ end
 -- JOINER: read the latest snapshot from re7mp.exe.
 local function enemy_read(now)
     enemy.last_read = now
-    local d = json.load_file(FILES.STATE_IN_FILE)
+    local d = FILES.bread(FILES.STATE_IN_FILE) -- (12.145)
     if type(d) ~= "table" or d.seq == nil or type(d.p) ~= "string" then return end
     if d.seq == enemy.remote_seq then return end
     enemy.remote_seq = d.seq
@@ -11969,11 +12027,24 @@ function HIT.apply(e, dmg, exact)
             HIT.paused[pkey] = os.clock() + HIT.PAUSE_S
             HIT.n_exceptions = HIT.n_exceptions + 1
             HIT.last_exception = string.format("%s: %s threw: %s", e.name or "?", which, tostring(err):sub(1, 100))
+            if eyes and HIT.EYES_THROUGH then -- (12.145) a weak-spot boss threw: no more of these calls this session (it crashed the host twice before parts were sent)
+                HIT.EYES_THROUGH = false
+                HIT.eyes_off_why = HIT.last_exception
+                say("enemy hit: the other player's hits on weak-spot bosses are recorded only from now on (the game threw)")
+            end
             say("enemy hit: " .. HIT.last_exception .. " (no more damage calls on it for " .. HIT.PAUSE_S .. " s)")
             return false, which .. " threw an exception in the game (" .. tostring(err):sub(1, 60) .. "): no more damage calls on this enemy for " .. HIT.PAUSE_S .. " s", before, before
         end
         local ok, info = pcall(dc.call, dc, "newFakeDamageInfo", dmg + 0.0, attacker, e.go)
         if not ok and is_game_exc(info) then return game_threw("newFakeDamageInfo", info) end
+        -- (12.145) a weak-spot boss decides by part (Em8000DamageDecider): the joiner's real part and side go into the record (see HIT.EYES_THROUGH). No part known: not sent at all
+        if eyes and ok and info then
+            if not HIT.r_parts then return false, "a weak-spot boss hit with no part: not sent (its fight goes by parts)", before, before end
+            local okp = pcall(function() info:set_field("Parts", math.floor(HIT.r_parts)) end)
+            if HIT.r_side then pcall(function() info:set_field("Side", math.floor(HIT.r_side)) end) end
+            if not okp then return false, "a weak-spot boss hit: its part could not be written: not sent", before, before end
+            HIT.R.n.eyes_with_part = (HIT.R.n.eyes_with_part or 0) + 1
+        end
         -- (12.80, 10 Dec, the owner: "when the joiner does damage to the enemy it tends to not react or stagger") the fake damage record probably carries no reaction: what it is made of
         -- (its type and fields, with their values for this hit) is written once to the debug file (enemy_hits.fake_info), to set a stagger next.
         if ok and info and not HIT.fake_info then
@@ -12348,7 +12419,13 @@ end
 -- the hit list stayed empty on its copies), so a second way is added and is the one that counted there: my copy's own health (app.HealthInfo.Health) is read every EVERY s and a drop
 -- this script did not make (the health pool marks its own writes in R.wrote) is my hit, sent the same way ("r|", part -1). The hit list still goes first when it has something.
 HIT.OLD_GUESS = false
-HIT.EYES_THROUGH = false -- (12.141) true: a joiner's hit on a weak-spot boss (Em8000, Em8100) goes on to the game's damage call; false (the 12.140 way): recorded only. See HIT.apply
+HIT.EYES_THROUGH = true -- (12.141) true: a joiner's hit on a weak-spot boss (Em8000, Em8100) goes on to the game's damage call; false (the 12.140 way): recorded only. See HIT.apply
+-- (12.145, 15 Dec, the owner: "lets fix the jack chainsaw boss fight") ON BY DEFAULT, NOW THAT THE HIT CARRIES ITS PART. The engine dump: Jack's fight is decided by
+-- app.Em8000.Em8000DamageDecider, whose every question takes the hit's app.Collision.HitController.DamageInfo and its part (getDamagetype(owner, info, EnemyResistParts, mode),
+-- getKneeDownType, setupAditiveDamageInfo ...), and DamageInfo has Parts (0x114) and Side (0x118). newFakeDamageInfo fills neither, so every joiner hit reached the decider as a hit
+-- on no part: the 30 Nov "3500.0 -> 3500.0" (nothing moved) and, likely, the two in-game exceptions that crashed the host (12.7, 12.97: a decider asked about a part that is not one).
+-- HIT.apply now writes the joiner's own Parts and Side (read from its real hit, HIT.r_parts / HIT.r_side) into the record first. Guard: the first in-game exception on such a boss
+-- turns this off for the rest of the session (HIT.eyes_off_why in the debug file), not only for HIT.PAUSE_S.
 HIT.FLOOR_FAMS = { em2000 = true, em2100 = true } -- (12.137) the 15 % floor (HIT.apply) is for Mia's fights, whose death clip froze after a joiner's killing blow (12.106)
 HIT.R = { on = true, EVERY = 0.05, HOLD_S = 0.35, MAX_PER_TICK = 8, at = 0, last = {}, tail = {}, dc = {}, dcgo = {}, sent_at = {}, q = {}, hp = {}, hpmax = {}, wrote = {}, ATTACK_WIN_S = 1.5,
     n = { records = 0, not_mine = 0, zero = 0, sent = 0, guesses_dropped = 0, guesses_sent = 0, no_dc = 0, errors = 0 }, recent = {} }
@@ -12571,7 +12648,7 @@ function HIT.report()
     local by_gun = {}
     for id, g in pairs(HIT.gun_sent) do by_gun[#by_gun + 1] = { gun = id, shots = g.shots, damage_sent = g.damage } end
     table.sort(by_gun, function(a, b) return a.gun < b.gun end)
-    return { records = { eyes_through = HIT.EYES_THROUGH, on = HIT.R.on, n = HIT.R.n, last = HIT.R.lastrec, sent = HIT.R.recent, last_error = HIT.R.last_error }, joiner_hits_on = HIT.on, host_accepts = HIT.accept, damage_per_hit = HIT.damage,
+    return { records = { eyes_through = HIT.EYES_THROUGH, eyes_off_why = HIT.eyes_off_why, on = HIT.R.on, n = HIT.R.n, last = HIT.R.lastrec, sent = HIT.R.recent, last_error = HIT.R.last_error }, joiner_hits_on = HIT.on, host_accepts = HIT.accept, damage_per_hit = HIT.damage,
         by_gun = { on = HIT.by_gun, scale = HIT.gun_scale, sent_by_gun = by_gun, flat_number_shots = HIT.flat_shots, by_gun_on_but_no_known_gun_shots = HIT.unknown_gun_shots, last_gun = HIT.last_gun,
             note = "10.21: with 'by gun' on, a shot sends (table damage of the gun in hand) x scale; a gun not in the table (or none known) sends the flat damage_per_hit. The host divides by what it measured the enemy really loses per point handed (effective_ratio, ratio_by_enemy)." },
         effective_ratio = HIT.ratio and math.floor(HIT.ratio * 1000 + 0.5) / 1000 or nil, ratio_measured = HIT.measured, ratio_last = HIT.ratio_last,
@@ -38982,7 +39059,7 @@ end
 -- HOST: read the joiner's states (the same text the host sends; only enemies it runs count)
 function O.read(now)
     O.read_at = now
-    local d = json.load_file(FILES.STATE_IN_FILE)
+    local d = FILES.bread(FILES.STATE_IN_FILE) -- (12.145)
     if type(d) ~= "table" or d.seq == nil or type(d.p) ~= "string" then return end
     if d.seq == O.read_seq then return end
     O.read_seq = d.seq
@@ -40724,6 +40801,46 @@ end
 
 ----- damage, run-overs, the end --------------------------------------------------------------
 
+-- (12.145) WINDOWS AND THE DOOR ON THE PUPPET CAR. The 12.143 handoff: `breakWindow n` and `breakOriginalLeftDoor` throw "Invoke threw an exception" on the puppet car while
+-- breakFrontBody / breakRearBody work. The engine dump (il2cpp_dump.json in the game folder): breakWindow takes an app.CarInGarage.Window (None 0, Front 1, FrontLeft 2, RearLeft 3,
+-- Rear 4, RearRight 5, FrontRight 6), so the numbers sent were right and the throw is inside the game's method; the car also has one method per window with NO arguments, never
+-- tried. Now: the window's own method; if that throws too, the glass is only hidden (setPartsEnable(part, false), the part from getWindowParts, else the Parts enum: FrontGlass 20,
+-- FrontLeftGlass 21, FrontRightGlass 22, RearLeftGlass 23, RearRightGlass 24, RearGlass 25). Hiding is safe either way: if the part is the whole pane it looks broken, if it is
+-- the broken mesh it is already off. The door: its parts (BrokenLeftDoorObj, IsSetupedBrokenLeftDoor, IsDoorBroken) are written down before the call (`door_parts` in the debug
+-- file: the likely reason the puppet's call throws); a call that throws hides the original door instead (Parts LeftDoor 1). Debug counts: win_named, win_hidden, door_called,
+-- door_hidden, hide_failed; each "mirrored" line says which way was taken. Not touched: the run-over hit (also throws; not probed yet).
+S.WINDOW_CALLS = { "breakFrontWindow", "breakFrontLeftWindow", "breakRearLeftWindow", "breakRearWindow", "breakRearRightWindow", "breakFrontRightWindow" } -- (12.145) Window 1..6
+S.GLASS_PARTS = { 20, 21, 23, 25, 24, 22 } -- (12.145) Window 1..6 -> app.CarInGarage.Parts
+S.PART_LEFT_DOOR = 1 -- (12.145) app.CarInGarage.Parts.LeftDoor
+function S.hide_part(car, part, counter)
+    local ok, err = pcall(function() return car.comp:call("setPartsEnable", part, false) end)
+    if ok then
+        S.n[counter] = (S.n[counter] or 0) + 1
+        return string.format("; hidden instead (part %d)", part)
+    end
+    S.n.hide_failed = (S.n.hide_failed or 0) + 1
+    S.fail(err)
+    return string.format("; hiding part %d failed too: %s", part, tostring(err):sub(1, 40))
+end
+function S.hide_glass(car, n)
+    local okp, p = pcall(function() return car.comp:call("getWindowParts", n) end)
+    p = okp and tonumber(p) or nil
+    if not p or p < 20 or p > 25 then p = S.GLASS_PARTS[n] end -- (a part that is not a pane: the enum's own)
+    if not p then return "; no glass part known" end
+    return S.hide_part(car, p, "win_hidden")
+end
+function S.door_parts(car)
+    local function rd(name)
+        local ok, v = pcall(function() return car.comp:get_field(name) end)
+        if not ok then return "?" end
+        if v == nil then return "nil" end
+        if type(v) == "boolean" or type(v) == "number" then return tostring(v) end
+        return "set"
+    end
+    S.door_seen = { obj = rd("BrokenLeftDoorObj"), setup = rd("IsSetupedBrokenLeftDoor"), broken = rd("IsDoorBroken") }
+    return string.format(" [door obj %s, set up %s, broken %s]", S.door_seen.obj, S.door_seen.setup, S.door_seen.broken)
+end
+
 function S.mirror(now)
     local R, A, car = S.remote, S.applied, S.car
     if not (S.opt.damage and R and A and car and S.puppet) then return end
@@ -40760,12 +40877,20 @@ function S.mirror(now)
     elseif what == "rear" then call = "breakRearBody" A.rc = A.rc + 1 S.n.bodies = S.n.bodies + 1
     elseif what == "door" then call = "breakOriginalLeftDoor" A.door = true S.n.bodies = S.n.bodies + 1
     elseif what == "tyre" then call = car.tyres[pending[2]].method A.tyres[pending[2]] = true S.n.tyres = S.n.tyres + 1 end
+    local how = "" -- (12.145) which way a window or the door went (see S.WINDOW_CALLS)
+    if what == "win" and S.WINDOW_CALLS[pending[2]] then call, arg = S.WINDOW_CALLS[pending[2]], nil end -- (12.145) the window's own method, not breakWindow n
+    if what == "door" then how = S.door_parts(car) end -- (12.145) the door's parts, read before the call
     S.crumb("mirroring " .. tostring(call))
     local ok, err
     if arg ~= nil then ok, err = pcall(function() return car.comp:call(call, arg) end) else ok, err = pcall(function() return car.comp:call(call) end) end
     S.clean()
     if not ok then S.fail(err) end
-    S.note(string.format("mirrored %s%s%s", call, arg and (" " .. arg) or "", ok and "" or (" (failed: " .. tostring(err):sub(1, 50) .. ")")))
+    if what == "win" then -- (12.145)
+        if ok then S.n.win_named = (S.n.win_named or 0) + 1 else how = how .. S.hide_glass(car, pending[2]) end
+    elseif what == "door" then
+        if ok then S.n.door_called = (S.n.door_called or 0) + 1 else how = how .. S.hide_part(car, S.PART_LEFT_DOOR, "door_hidden") end
+    end
+    S.note(string.format("mirrored %s%s%s%s", call, arg and (" " .. arg) or "", ok and "" or (" (failed: " .. tostring(err):sub(1, 50) .. ")"), how))
 end
 
 -- A run-over: the runner's car is driven by Jack and moves; my own player is tested against its footprint (not while I sit in it)
@@ -41566,7 +41691,8 @@ function S.report()
         claim = S.claim and { by = S.claim.by, state = S.claim.state } or nil,
         ride_phase = S.rs and S.rs.phase or nil, puppet = S.puppet ~= nil, jack_follow = S.jack_follow == true, runner_state = S.remote and S.remote.state or nil, runner = S.remote and { flags = S.remote.flags, speed = S.remote.speed, windows = S.remote.win, front = S.remote.fc, rear = S.remote.rc } or nil, options = S.opt,
         run_over_last_check = S.run_last, ghost_seat_last = S.seat_last, render_phases = S.render_phases, cool_s_left = math.max(0, math.floor(S.cool_until - os.clock())),
-        counts = S.n, last_error = S.last_error, last = S.last, transitions = S.trans, lines = S.lines }
+        counts = S.n, last_error = S.last_error, last = S.last, transitions = S.trans, lines = S.lines,
+        door_parts = S.door_seen } -- (12.145) the puppet door's parts when its break was mirrored (S.door_parts)
 end
 
 net_on(S.MSG, function(payload) S.receive(payload) end)
@@ -46990,7 +47116,8 @@ re.on_draw_ui(function()
                     local ch2, v2 = imgui.checkbox("HOST: apply the other player's hits to my enemies", H.accept)
                     if ch2 then H.accept = v2 end
                     -- (12.141) HOST: the one test of the chainsaw / boathouse Jack hits (see HIT.apply, HIT.EYES_THROUGH; H is enemy.hit, the panel cannot see HIT). Not remembered: a game that crashed with it on starts with it off.
-                    local ch3, v3 = imgui.checkbox("HOST, TEST ONLY: the other player's hits on the chainsaw Jack and the boathouse Jack go to the game's damage call (it crashed the host in 12.7 and 12.97). Not remembered##eyesthrough", H.EYES_THROUGH)
+                    -- (12.145) on at every start now (the hit carries its part); it turns itself off for the session if the game throws on such a boss
+                    local ch3, v3 = imgui.checkbox("HOST: the other player's hits on the chainsaw Jack and the boathouse Jack go to the game's damage call, with the part they hit (turns itself off if the game throws). Not remembered##eyesthrough", H.EYES_THROUGH)
                     if ch3 then H.EYES_THROUGH = v3 end
                     local okd, chd, vd = pcall(imgui.slider_float, "Damage per hit", H.damage, 1, 600)
                     if okd and chd then H.damage = math.floor(vd + 0.5) end

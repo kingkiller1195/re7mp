@@ -8,6 +8,17 @@ Updated by the senior with every release. The newest entry is first. Treat these
 
 **Next step for open item 1:** compare `wait_on` of a stuck grab with one that ended. Don't try a fourth unstick before that.
 
+## 12.145 (pushed to alpha, NOT released: ALPHA still 98), 15 Dec, by Claude Code
+
+**Done (never run in the game yet)**
+- Garage car damage on the puppet car (open item 3): each window's own no-argument method (`S.WINDOW_CALLS`), the pane hidden if that throws (`S.hide_glass`); the door's parts logged (`door_parts`) and the door hidden if `breakOriginalLeftDoor` throws. Counts: `win_named`, `win_hidden`, `door_called`, `door_hidden`, `hide_failed`.
+- Chainsaw Jack (open item 7): the joiner's weak-spot hits now carry their part. Engine dump: `Em8000DamageDecider` decides by `DamageInfo.Parts` (0x114) / `Side` (0x118), which `newFakeDamageInfo` left empty. `HIT.apply` writes `HIT.r_parts` / `HIT.r_side` into the record; `HIT.EYES_THROUGH` is ON by default and turns itself off for the session at the first in-game exception (`enemy_hits.records.eyes_off_why`). Count: `eyes_with_part`.
+- FPS / disk: bridge files read and written in place (`FILES.bread`, `FILES.bwrite`, `FILES.io_check`). 12.141 file: pose read 3.2 ms/call, inbox read 2.4 ms/call, 5 of the 10 slowest frames were bridge reads/writes; REFramework log: 18,400 failed loads + 765 failed renames. Debug: `bridge_reads.in_place` (works, why_not, counts).
+
+**Look at in the next files**
+- `bridge_reads.in_place.works` must be true; `perf.parts` "net: pose file read" / "net: inbox read" avg_ms should drop well under 1 ms.
+- A chainsaw fight with the joiner shooting the weak spot: does the host's Jack kneel / burst? `eyes_with_part`, `eyes_off_why`, any host crash (keep a save from before the fight).
+
 ## 12.143 (alpha 97), 14 Dec
 
 **Done in this build**
