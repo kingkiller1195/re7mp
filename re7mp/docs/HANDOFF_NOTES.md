@@ -1,5 +1,13 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.144 (alpha 98), 15 Dec
+
+**Done in this build** (from the host's 12.141 file: 14 grabs on the stand-in; 12 ended in 0.2-6 s, Turn at 3317 stood at frame 125/125 for 276 s, Knee at 4327 for 49.9 s)
+- An enemy in a grab started on the stand-in (`A.grab_watch[name]`) is not re-targeted until the grab ends, over the downed rule too (`A.update`, `n.grab_hold`). The host was down during the Knee grab: the downed rule (after `grab_block`) and `strike_tick` flipped Jack's target about 30 times in 7 s.
+- Read-only: `enemy_aim.grab_study.grabs[]` now has `wait_on` (the half's `get_TargetGameObject` name), `stand_in` and `host_down`, and `wait_on` / `host_down` in every sample. Any grab over 20 s is kept in the report (at most 6), not only the first 3.
+
+**Next step for open item 1:** compare `wait_on` of a stuck grab with one that ended. Don't try a fourth unstick before that.
+
 ## 12.143 (alpha 97), 14 Dec
 
 **Done in this build**

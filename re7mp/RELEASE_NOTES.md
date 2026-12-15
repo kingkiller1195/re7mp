@@ -2,6 +2,10 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 98
+- **Jack's grabs on the joiner:** while Jack is in the middle of a grab, his target no longer flips between the two players. When the host was down, it flipped twice a second during a grab, and Jack stood frozen for almost a minute.
+- **Jack frozen after a grab:** the host's game now writes down what Jack's grab is waiting for while he stands frozen. A bug report taken during a freeze will show why some grabs end and others don't.
+
 ## v0.12 alpha 97
 
 - **Garage button cutscene:** it now always plays for both players. It no longer counts as "already played" after one of you loads a save.
