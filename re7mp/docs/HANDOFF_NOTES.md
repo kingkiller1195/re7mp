@@ -1,5 +1,16 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.146 (alpha 100), 15 Dec, by Claude Code
+
+**Done in this build** (from the host's 12.141 file; not yet run in the game)
+- Jack's own level scripts (`GS.jack_follow`: `<n>_Jack...`, `<n>_DoorClose_Jack...`; not garage / headshot / car / bgm) are always synced, with or without Force gimmicks (`GS.wanted`).
+- A Jack step is set even when the other game's machine is in another state, unless that machine is at an End (`GS.serve`, journal line "Jack's script follows whoever is ahead"; counters `jack_followed`, `jack_done`). Evidence: `400_Jack_ActiveOffAIOff_EhtanUnderFloorIn` stopped after `TriggerCheck -> FlagTest` (3964.3): the other game's FlagTest falls back to TriggerCheck by itself, so the switch-off step was dropped and the host's Jack stayed on.
+- `200_Jack_Start_StayCornerOfPassage` is no longer END_ONLY: its `ActiveOn` (Jack switched on) was skipped by the jump to StateEnd (3289.0, 3927.3), so a joiner-triggered Jack never switched on at the host and the copy was hidden.
+- `200_JackWallBreak` is followed too (the owner's request; it had been each game's own since 12.102).
+- Jack's steps wait END_KEEP_S (900 s) for the other player's room.
+
+**Watch:** `50_JackEncounter` (crows) also follows from any state now. If the opening breaks, exclude it in `GS.JACK_FOLLOW_NOT`. Next file: gimmick sync lines with `_Jack` from both games.
+
 ## 12.144 (alpha 98), 15 Dec
 
 **Done in this build** (from the host's 12.141 file: 14 grabs on the stand-in; 12 ended in 0.2-6 s, Turn at 3317 stood at frame 125/125 for 276 s, Knee at 4327 for 49.9 s)

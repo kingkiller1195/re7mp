@@ -2,6 +2,12 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 100
+- **Jack in the main house:** when one player sets Jack off, he now spawns for both. Before, he could stay switched off in the host's game, so the joiner saw an invisible Jack or none at all.
+- **Jack under the floor:** when one of you goes under the floor, Jack now leaves for both players. Before, he stayed active in the host's game and the joiner's copy showed up again.
+- **Jack's wall break:** when one player sets it off, Jack now breaks through the wall in both games.
+- Jack's main-house scripts are now always shared. You no longer need to tick "Force gimmicks" for them.
+
 ## v0.12 alpha 99
 - **Chainsaw Jack's weak spot:** the joiner's hits on his weak spot now count on the host's game, so the fight can move on when the joiner does the damage. If the host's game ever refuses one of these hits, it stops sending them for the rest of the session instead of risking a crash. Keep a save from before the fight while we test this.
 - **Smoother frames:** the two games now swap their files without the constant failed reads and file renames that caused short freezes, mostly on hard drives.
