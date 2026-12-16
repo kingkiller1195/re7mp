@@ -12821,7 +12821,7 @@ end
 -- HOST: nil = its last blow may be given, else why not (a "not now" is asked again)
 function K.boss_refuse(name, pick, now)
     if not K.boss_ask(name) then return "a boss: the game's script decides" end
-    local hp, peak = read_health(pick), math.max(enemy.hit.peak and enemy.hit.peak[name] or 0, type(pick.last_max) == "number" and pick.last_max or 0)
+    local hp, peak = read_health(pick), math.max(enemy.hit.peak and enemy.hit.peak[name] or 0, tonumber(select(2, pcall(CFG.pool.max_of, pick, now))) or 0)
     if type(hp) ~= "number" or peak <= 0 then return "a boss whose health cannot be read" end
     if hp > K.BOSS_FRAC * peak then return string.format("not now: the host's has %.0f of %.0f left", hp, peak) end
     local fam = CFG.ids.family(name)
