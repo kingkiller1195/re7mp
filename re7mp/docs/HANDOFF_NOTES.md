@@ -1,5 +1,15 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.148 (not released), 16 Dec, by Claude Code
+
+Owner's goal: main game playable start to finish with no softlocks, both players affecting the same enemies and bosses. **None of this has run in the game.**
+- `CFG.stuck` (message 44): both players hold F2 -> both reload their last checkpoint (the team-wipe route). Debug: `stuck_reload`.
+- Boss finish: `CFG.kill` asks for a boss the joiner killed while the host's is under 20 % (`K.BOSS_ASK`, not Jack, not the last boss). Mia's last blow stays the host's unless the host is down/dead or 20 s pass; no Mia floor while the host is down.
+- Dog head (freezer room): `sm2011_TripleCrest01C` hung on `...Chain01A_ItemPos`, was taken for a chain and hidden in the other game. Pickups are never locks now (`X.is_lock`).
+- Garage car: 617 lost position writes in 2 minutes (rename denied); now written in place.
+
+**Furthest point any report reaches:** c03_2 step 700, just after chainsaw Jack is beaten (20261213-163024, 12.139). Nothing later has ever been seen in a report.
+
 ## 12.147 (alpha 101), 16 Dec, by Claude Code
 
 **Done in this build** (from both 12.146 files, 15 Dec; not yet run in the game)
