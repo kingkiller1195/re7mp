@@ -1,5 +1,18 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.147 (alpha 101), 16 Dec, by Claude Code
+
+**Done in this build** (from both 12.146 files, 15 Dec; not yet run in the game)
+- FPS: bridge files are opened once and kept open (`FILES.slurp`, unbuffered, reopened every 10 s). Read: `disk_stalls.files_kept_open`, `read_cost_ms`, perf parts "net: ..." and "enemy update".
+- Choppy body: a read that hits a write is retried after 10 ms (was 0.1 s and up); Slow disk mode no longer slows cheap reads; the playback delay adapts (`low_body.root.delay_s`, `late_s`, `ran_out_frames`); positions are sent 20/30 a second instead of 40/60.
+- Jack freeze: the turn grab is held on its own cooldown while he goes for the stand-in (`A.hold_turn`, `grab_study.turn_held`). Any grab standing at its last frame 1.5 s: `Em3000Grapple.endGrapple`, then `MotionManager.restart` (`A.grab_end`).
+- Hatch: a key lock is told when this game's lock machine reaches its success state, not when it is tried (`X.lock_watch`, journal "opened here" / "tried here, not opened").
+- Crows: `InteractAutoSendFsm_em5200Crow_*` shared as a press, at any distance.
+- Shutter switch: pressed by the player, not the stand-in.
+- Car: `900_Fsm_GarageBattle -> Prepare` is never copied (`GS.OWN_STEPS`); `PlayerStartEngine` counts as a claim.
+
+**Jack under the floor (open item 2), likely cause:** `c03_1_JackRestMessageEnd` never came on in this session; Jack was frozen in the Turn grab (host 1113-1491) when the host went under (1217), so he never finished the line that sets it. Check it again once he no longer freezes.
+
 ## 12.146 (alpha 100), 15 Dec, by Claude Code
 
 **Done in this build** (from the host's 12.141 file; not yet run in the game)

@@ -2,6 +2,16 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 101
+- **Smoother frames:** the mod now keeps its shared files open instead of reopening them many times a second, which caused most of the frame dips in the last bug report.
+- **Smoother movement:** the other player should no longer stop and jump. Their movement now adapts to how late their positions arrive, and "Slow disk mode" no longer makes it choppy when reads are fast.
+- **Jack freezing:** Jack should no longer try the grab that turns your camera on the other player's stand-in, where he could stand frozen for minutes. If another grab gets stuck, the mod now tries to end it.
+- **The floor hatch:** it now opens for both players only when the key is really used, not when someone just tries the lock.
+- **The crows** at the start now fly for both players.
+- **The garage shutter button:** when one player presses it, the other player now does the press too, so the scene starts for both.
+- **The garage car:** when one player gets in, Jack no longer takes the car in the other player's game.
+- Both players need this version.
+
 ## v0.12 alpha 100
 - **Jack in the main house:** when one player sets Jack off, he now spawns for both. Before, he could stay switched off in the host's game, so the joiner saw an invisible Jack or none at all.
 - **Jack under the floor:** when one of you goes under the floor, Jack now leaves for both players. Before, he stayed active in the host's game and the joiner's copy showed up again.
