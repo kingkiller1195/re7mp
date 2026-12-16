@@ -2,6 +2,13 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 102
+- **Stuck? Hold F2:** when both players hold F2, both games go back to their last checkpoint. One player can't do it alone, and holding F2 again cancels it. Please make a bug report first, so the cause can be fixed.
+- **Bosses:** when the joiner kills Mia or Marguerite in their game and the host's is almost dead, the host's now dies too. Before, the host's could stay alive with nobody able to finish her.
+- **The dog head in the dissection room:** when one player takes it, the other player's no longer disappears.
+- **The garage car:** when the joiner's game runs the car, its position should now reach the host properly, so the car should jump around less.
+- Both players need this version.
+
 ## v0.12 alpha 101
 - **Smoother frames:** the mod now keeps its shared files open instead of reopening them many times a second, which caused most of the frame dips in the last bug report.
 - **Smoother movement:** the other player should no longer stop and jump. Their movement now adapts to how late their positions arrive, and "Slow disk mode" no longer makes it choppy when reads are fast.

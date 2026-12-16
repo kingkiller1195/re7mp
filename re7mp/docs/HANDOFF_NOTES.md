@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 12.148 (not released), 16 Dec, by Claude Code
+## 12.148 (alpha 102), 16 Dec, by Claude Code
 
 Owner's goal: main game playable start to finish with no softlocks, both players affecting the same enemies and bosses. **None of this has run in the game.**
 - `CFG.stuck` (message 44): both players hold F2 -> both reload their last checkpoint (the team-wipe route). Debug: `stuck_reload`.
