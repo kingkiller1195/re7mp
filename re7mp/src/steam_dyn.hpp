@@ -24,4 +24,10 @@ std::unique_ptr<ISteamApi> make_steam_api_dynamic(const std::vector<std::filesys
 std::vector<SteamFriendInfo> steam_friends_once(const std::vector<std::filesystem::path>& dirs, std::string& err, int app_id = kSteamAppIdDefault);
 bool steam_invite_once(const std::vector<std::filesystem::path>& dirs, int app_id, uint64_t friend_id, const std::string& connect, std::string& err);  // (12.120)
 
+// (12.159) TELLS STEAM ABOUT SAVES THAT WERE COPIED INTO A FOLDER. RE7 does not look in its save folder: it asks Steam which files there are (17 Dec: 11 copied saves in the folder,
+// the Load screen showed only the one RE7 had written itself, and Steam's list had only that one). Each data*.bin in `coop_dir` that Steam does not list is written through Steam,
+// with the content it already has. Runs as RE7, so it must be a process of its own (the launcher's connection is another app id) and RE7 must be closed.
+enum SaveListResult { kSavesListed = 0, kSavesNoSteam = 2, kSavesOtherAccount = 3, kSavesNotWritten = 4, kSavesChanged = 5, kSavesOtherFolder = 6 };
+int steam_list_saves(const std::vector<std::filesystem::path>& dirs, const std::filesystem::path& coop_dir, uint32_t account);
+
 }  // namespace re7mp

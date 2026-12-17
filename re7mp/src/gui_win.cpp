@@ -2079,6 +2079,49 @@ std::vector<SaveLine> save_lines(const fs::path& dir, const std::vector<SaveRow>
     return out;
 }
 
+bool re7_running_for_steam() {  // what Steam itself thinks (it needs a moment after a program that ran as RE7 has closed)
+    DWORD v = 0, n = sizeof(v);
+    return RegGetValueW(HKEY_CURRENT_USER, L"Software\\Valve\\Steam\\Apps\\418370", L"Running", RRF_RT_REG_DWORD, nullptr, &v, &n) == ERROR_SUCCESS && v != 0;
+}
+
+// (12.159) Copied saves are handed to Steam, or RE7 does not see them (steam_dyn.hpp, steam_list_saves). Done by a second copy of this program, for at most 60 s. RE7 must be closed.
+bool list_saves_in_steam(const fs::path& co) {
+    const auto missing = saves_steam_misses(co);
+    if (missing.empty()) return true;
+    wchar_t exe[MAX_PATH] = L"";
+    GetModuleFileNameW(nullptr, exe, MAX_PATH);
+    std::wstring cmd = L"\"" + std::wstring(exe) + L"\" --list-saves \"" + co.wstring() + L"\" " + std::to_wstring(account_of_save_dir(co.parent_path() / "win64_save"));
+    for (const auto& d : steam_dll_dirs()) {
+        std::wstring p = d.wstring();
+        while (!p.empty() && (p.back() == L'\\' || p.back() == L'/')) p.pop_back();  // a backslash before the quote would eat it
+        if (!p.empty()) cmd += L" \"" + p + L"\"";
+    }
+    STARTUPINFOW si{};
+    si.cb = sizeof(si);
+    PROCESS_INFORMATION pi{};
+    DWORD code = kSavesNoSteam;
+    const HCURSOR old = SetCursor(LoadCursorW(nullptr, IDC_WAIT));
+    if (CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) {
+        if (WaitForSingleObject(pi.hProcess, 60000) == WAIT_OBJECT_0) GetExitCodeProcess(pi.hProcess, &code);
+        else TerminateProcess(pi.hProcess, kSavesNoSteam);
+        CloseHandle(pi.hThread);
+        CloseHandle(pi.hProcess);
+        for (int i = 0; i < 100 && re7_running_for_steam(); ++i) Sleep(100);  // or Steam says RE7 is running already
+    }
+    SetCursor(old);
+    if (code == kSavesListed) {
+        log_line("Steam now lists the " + std::to_string(missing.size()) + " file(s) copied into your co-op saves.");
+        return true;
+    }
+    const wchar_t* why = code == kSavesOtherAccount ? L"Steam is signed in with a different account than the one this save folder belongs to. Press Detect."
+                       : code == kSavesOtherFolder  ? L"The save folder in the launcher is not the one Steam uses. Press Detect."
+                       : code == kSavesNoSteam      ? L"Steam did not answer. Is it running and signed in?"
+                                                    : L"Steam did not accept the files.";
+    log_line("Co-op saves: " + narrow(why) + " (code " + std::to_string(code) + ")");
+    MessageBoxW(g.hwnd, (std::wstring(L"The copied saves will not show in RE7 yet.\n\n") + why + L"\n\nNothing is lost: it is tried again the next time you press Start.").c_str(), kCoopTitle, MB_ICONWARNING);
+    return false;
+}
+
 // The first time: which saves should co-op begin with? False: the player closed the window, or the copy failed (said in a box).
 bool first_coop_saves(const fs::path& data_dir, const fs::path& save_dir) {
     const auto rows = save_rows(save_dir);
@@ -2142,6 +2185,7 @@ bool choose_coop_folder(const fs::path& game, Config& cfg) {
         if (a != IDYES) return false;
     }
     if (!coop_dir_ready(co) && !first_coop_saves(cfg.data_dir, cfg.save_dir)) return false;
+    if (!find_running_re7() && !list_saves_in_steam(co)) return false;  // (12.159)
     cfg.coop_dir = co;
     return true;
 }
@@ -2181,6 +2225,7 @@ void on_coop_saves() {
             if (r.ok) log_line("Copied single-player slot " + std::to_string(rows[i].slot) + " to co-op slot " + std::to_string(r.placed) + ".");
             else problems += pick[i].name + L": " + widen(r.why) + L"\n";
         }
+        list_saves_in_steam(co);  // (12.159)
         if (!problems.empty()) MessageBoxW(g.hwnd, (L"Not copied:\n\n" + problems).c_str(), kCoopTitle, MB_ICONWARNING);
     }
 }
@@ -4179,6 +4224,16 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int show) {
     SetProcessDPIAware();
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    {   // (12.159) the short run as RE7 that tells Steam about copied saves (list_saves_in_steam)
+        int n = 0;
+        LPWSTR* a = CommandLineToArgvW(GetCommandLineW(), &n);
+        if (a && n >= 5 && lstrcmpW(a[1], L"--list-saves") == 0) {
+            std::vector<fs::path> dirs;
+            for (int i = 4; i < n; ++i) dirs.emplace_back(a[i]);
+            return steam_list_saves(dirs, fs::path(a[2]), static_cast<uint32_t>(wcstoul(a[3], nullptr, 10)));
+        }
+        if (a) LocalFree(a);
+    }
     INITCOMMONCONTROLSEX icc{sizeof(icc), ICC_STANDARD_CLASSES | ICC_LISTVIEW_CLASSES};  // (12.158) + the list of saves
     InitCommonControlsEx(&icc);
 

@@ -1900,6 +1900,18 @@ static void test_coop_folder(const fs::path& tmp) {
     CHECK(!prepare_coop_dir(sp2, {}).ok && !coop_dir_ready(coop_dir_for(sp2)));
     fs::remove(sp2.parent_path() / "win64_save_coop");
     CHECK(prepare_coop_dir(sp2, {}).ok && save_rows(coop_dir_for(sp2)).empty());
+    {   // (12.159) what Steam does not list yet: RE7 shows only what is in remotecache.vdf
+        const fs::path root = fs::temp_directory_path() / "re7mp_steam_list_test" / "418370", co = root / "remote" / "win64_save_coop";
+        std::error_code e;
+        fs::remove_all(root.parent_path(), e);
+        fs::create_directories(co);
+        for (const char* n : {"data001Slot.bin", "data002Slot.bin", "data00-1.bin", "re7mp_ready.txt"}) std::ofstream(co / n) << "x";
+        CHECK(saves_steam_misses(co).size() == 3);  // no list at all
+        std::ofstream(root / "remotecache.vdf") << "\t\"win64_save/data002Slot.bin\"\n\t\"win64_save_coop/data001Slot.bin\"\n\t\"win64_save_coop/data00-1.bin\"\n";
+        const auto m = saves_steam_misses(co);
+        CHECK(m.size() == 1 && m[0] == "data002Slot.bin");  // the single-player one of the same name does not count
+        fs::remove_all(root.parent_path(), e);
+    }
 }
 
 // (12.158) a session with separate saves: the flag for the script, and who each co-op save was made with

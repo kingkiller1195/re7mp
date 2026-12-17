@@ -18,6 +18,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <fstream>
 #include <cstring>
 #include <deque>
 #include <iterator>
@@ -522,6 +523,83 @@ bool steam_invite_once(const std::vector<std::filesystem::path>& dirs, int app_i
     }
     for (int i = 0; i < 5; ++i) { Sleep(100); api->run_callbacks(); }
     return true;
+}
+
+int steam_list_saves(const std::vector<std::filesystem::path>& dirs, const std::filesystem::path& coop_dir, uint32_t account) {
+    namespace fs = std::filesystem;
+    const std::string id = std::to_string(kSteamAppIdRe7);  // said before the DLL is loaded; the launcher's own 480 is inherited otherwise
+    for (const char* n : {"SteamAppId", "SteamGameId"}) {
+        SetEnvironmentVariableA(n, id.c_str());
+        _putenv_s(n, id.c_str());
+    }
+    HMODULE lib = nullptr;
+    for (const auto& d : dirs) {
+        lib = LoadLibraryExW((d / L"steam_api64.dll").c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
+        if (lib) break;
+    }
+    if (!lib) return kSavesNoSteam;
+    auto get = [&](const char* n) { return reinterpret_cast<void*>(GetProcAddress(lib, n)); };
+    if (auto flat = reinterpret_cast<Fn_InitFlat>(get("SteamAPI_InitFlat"))) {
+        char msg[1024] = {0};
+        if (flat(msg) != 0) return kSavesNoSteam;
+    } else {
+        auto init = reinterpret_cast<Fn_Bool>(get("SteamAPI_Init"));
+        if (!init || !init()) return kSavesNoSteam;
+    }
+    auto first = [&](const std::string& base, int from, int to) -> Ptr {
+        for (int v = from; v >= to; --v) {
+            const std::string n = base + (v < 10 ? "00" : "0") + std::to_string(v);
+            if (auto f = reinterpret_cast<Fn_Ptr>(get(n.c_str()))) return f();
+        }
+        return nullptr;
+    };
+    const int result = [&]() -> int {
+        const Ptr rs = first("SteamAPI_SteamRemoteStorage_v", 20, 13), us = first("SteamAPI_SteamUser_v", 30, 20);
+        auto steam_id = reinterpret_cast<uint64_t(__cdecl*)(Ptr)>(get("SteamAPI_ISteamUser_GetSteamID"));
+        auto exists = reinterpret_cast<bool(__cdecl*)(Ptr, const char*)>(get("SteamAPI_ISteamRemoteStorage_FileExists"));
+        auto write = reinterpret_cast<bool(__cdecl*)(Ptr, const char*, const void*, int32_t)>(get("SteamAPI_ISteamRemoteStorage_FileWrite"));
+        if (!rs || !us || !steam_id || !exists || !write) return kSavesNoSteam;
+        if (static_cast<uint32_t>(steam_id(us) & 0xFFFFFFFFULL) != account) return kSavesOtherAccount;  // Steam would write into the other account's folder
+        {   // Steam writes into its own folder whatever path was typed in the launcher: a copy of that folder somewhere else must not end up in the real one
+            wchar_t sp[MAX_PATH] = L"";
+            DWORD n = sizeof(sp);
+            std::error_code e;
+            if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\Valve\\Steam", L"SteamPath", RRF_RT_REG_SZ, nullptr, sp, &n) != ERROR_SUCCESS ||
+                !fs::equivalent(fs::path(sp) / "userdata" / std::to_string(account) / id / "remote" / coop_dir.filename(), coop_dir, e))
+                return kSavesOtherFolder;
+        }
+        auto read = [](const fs::path& p, std::string& out) {
+            std::ifstream f(p, std::ios::binary);
+            if (!f) return false;
+            out.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+            return !f.bad();
+        };
+        std::vector<std::pair<fs::file_time_type, fs::path>> files;
+        std::error_code ec;
+        for (fs::directory_iterator it(coop_dir, ec), end; !ec && it != end; it.increment(ec)) {
+            const std::string n = it->path().filename().u8string();
+            if (n.rfind("data", 0) == 0 && it->path().extension() == ".bin") files.emplace_back(fs::last_write_time(it->path(), ec), it->path());
+        }
+        if (ec) return kSavesNotWritten;
+        std::sort(files.begin(), files.end());  // oldest first, so the newest save is also the newest to Steam
+        for (const auto& [when, p] : files) {
+            const std::string name = coop_dir.filename().u8string() + "/" + p.filename().u8string();
+            if (exists(rs, name.c_str())) continue;
+            std::string data, back;
+            if (!read(p, data) || data.empty() || data.size() > 0x7FFFFFFF) return kSavesNotWritten;
+            const bool ok = write(rs, name.c_str(), data.data(), static_cast<int32_t>(data.size()));
+            if (!read(p, back) || back != data) {  // Steam writes the file again: never leave it any different
+                std::ofstream f(p, std::ios::binary | std::ios::trunc);
+                f.write(data.data(), static_cast<std::streamsize>(data.size()));
+                return kSavesChanged;
+            }
+            fs::last_write_time(p, when, ec);  // the launcher's list shows when the save was made
+            if (!ok || !exists(rs, name.c_str())) return kSavesNotWritten;
+        }
+        return kSavesListed;
+    }();
+    if (auto down = reinterpret_cast<Fn_Void>(get("SteamAPI_Shutdown"))) down();
+    return result;
 }
 
 }  // namespace re7mp

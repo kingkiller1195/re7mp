@@ -1,5 +1,13 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.159 (not released yet), 17 Dec, by Claude Code
+
+**The owner's first try of alpha 112: the folder switch worked, but the 11 copied saves were not in the Load screen.** RE7 does not look in the folder: it asks Steam (ISteamRemoteStorage) which files there are, and Steam listed only the files RE7 had written itself.
+
+- Copied saves are now written through Steam: `steam_list_saves` (steam_dyn_win.cpp), run as RE7 by a short second copy of the launcher (`--list-saves`), because the launcher's own connection is app 480. After a copy, and at Start whenever a file is missing from `remotecache.vdf` (`saves_steam_misses`), so a folder made by alpha 112 is repaired. Only for the folder and the account Steam itself is using. The launcher then waits until Steam no longer says RE7 is running (about 2 s).
+- Tried on the owner's real folder: 24 files added, all 27 listed, content and dates unchanged, single-player folder unchanged. **Not yet seen in the Load screen itself.**
+- The CO-OP SAVES line did not show in the title screen's Load list: SaveDataManager's two answers stay false there. MenuManager.isOpenSaveMenuGUI is asked too. `save_folder.menu_seen_by` says which one answered. Not seen in the game yet.
+
 ## 12.158 (alpha 112), 17 Dec, by Claude Code
 
 Co-op saves in their own folder (design: `docs/superpowers/specs/2026-12-17-coop-saves-design.md`). **The folder setting itself was tried in the game by the owner; the finished feature was not.** The C++ tests pass, the script was tried in a stand-in, and the launcher was clicked through on a made-up save folder.

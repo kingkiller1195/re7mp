@@ -130,6 +130,19 @@ CopyOutcome copy_to_coop(const fs::path& save_dir, int slot) {
     return r;
 }
 
+std::vector<std::string> saves_steam_misses(const fs::path& coop_dir) {
+    std::string list;
+    read_all(coop_dir.parent_path().parent_path() / "remotecache.vdf", list);  // none: everything is missing
+    std::vector<std::string> out;
+    std::error_code ec;
+    for (fs::directory_iterator it(coop_dir, ec), end; !ec && it != end; it.increment(ec)) {
+        const std::string n = it->path().filename().u8string();
+        if (!is_system_file(n) && row_slot(n) < 0) continue;
+        if (list.find("\"" + coop_dir.filename().u8string() + "/" + n + "\"") == std::string::npos) out.push_back(n);
+    }
+    return out;
+}
+
 fs::path coop_notes_file(const fs::path& data_dir, const fs::path& coop_dir) {
     return data_dir / ("re7mp_coop_folder_" + std::to_string(account_of_save_dir(coop_dir.parent_path() / "win64_save")) + ".json");
 }

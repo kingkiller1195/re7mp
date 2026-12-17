@@ -33,6 +33,9 @@ CopyOutcome prepare_coop_dir(const std::filesystem::path& save_dir, const std::v
 // One more manual save: the same number if that is free in the co-op folder, else the lowest free one (the Load screen lists kMaxSlot).
 CopyOutcome copy_to_coop(const std::filesystem::path& save_dir, int slot);
 
+// (12.159) The files in the co-op folder that are not in Steam's own list (remotecache.vdf beside "remote"). RE7 sees only what is in that list.
+std::vector<std::string> saves_steam_misses(const std::filesystem::path& coop_dir);
+
 // Who each co-op save was made with (a CoopManifest). One file per Steam account: the data folder is the game's, and two accounts can share a PC.
 std::filesystem::path coop_notes_file(const std::filesystem::path& data_dir, const std::filesystem::path& coop_dir);
 // re7mp_saveset.json, which the script reads as RE7 starts: {"coop":true,"time":<unix seconds>}. An old time means the launcher is gone, and the script ignores it.
