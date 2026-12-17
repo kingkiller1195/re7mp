@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 12.159 (not released yet), 17 Dec, by Claude Code
+## 12.159 (alpha 113), 17 Dec, by Claude Code
 
 **The owner's first try of alpha 112: the folder switch worked, but the 11 copied saves were not in the Load screen.** RE7 does not look in the folder: it asks Steam (ISteamRemoteStorage) which files there are, and Steam listed only the files RE7 had written itself.
 

@@ -2,6 +2,12 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 113
+- **Fixed: saves copied into co-op didn't show in the Load screen.** If you already copied saves with alpha 112, you don't need to copy them again: update, close the game and press **Start**.
+- **"CO-OP SAVES" should now also show** at the top of the Load screen when you open it from the main menu. In alpha 112 it was missing there.
+- Pressing **Start** can take a few seconds longer the first time after you copy saves. Steam has to be running and signed in.
+- Both players need this version.
+
 ## v0.12 alpha 112
 - **Co-op has its own saves:** playing together should no longer write over your single-player saves or autosave. When you start the game with the launcher's **Start** button, you get your co-op saves, with "CO-OP SAVES" at the top of the Load screen. When you start it from Steam, you get your single-player saves.
 - **The first time you press Start,** a window asks which saves to copy into co-op. The originals stay where they are. You can copy more later with **Co-op saves...**, which also shows who you played each save with.
