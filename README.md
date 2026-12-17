@@ -10,7 +10,7 @@ Join the discord to report any bugs or suggest something! https://discord.gg/wFB
 
 Installation:
 
-https://www.youtube.com/watch?v=3M1CG62zraA
+https://youtu.be/hAx0mONyPe8
 
 1. Have Tailscale or a similar VPN client like radmin that you can use to share IP's in a LAN or you can invite through steam using the pick a friend option!
 
