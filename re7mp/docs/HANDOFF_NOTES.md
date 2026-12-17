@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 12.153 (no alpha yet), 17 Dec, by Claude Code
+## 12.153 (alpha 107), 17 Dec, by Claude Code
 
 From the joiner's report 20261217-043958 (12.152; no host file, the host crashed). **Simulated only, not run in the game.**
 - **Host crash:** the joiner's first hit on the open bubble (552.3) and the host was silent from 552.5. 12.152 gave that hit its real part, so it went into `addManualDamage` on Em8000. No damage call is ever made on a weak-spot boss now (third crash from it: do not bring it back). His health does count the bubble (host's blows 4500 -> 3900), so while the bubble is open (`CFG.jackdo.core_open`) the damage comes off `HealthInfo.Health`, never below 1. His copy follows the host's health (`jack_followed`).
