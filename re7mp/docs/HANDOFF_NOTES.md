@@ -1,5 +1,17 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.156 (alpha 109 still; not released), 17 Dec, by Claude Code
+
+From report 20261217-075031 (joiner only, still on 12.153: nothing of 12.154 / 12.155 was loaded). The ship and Mia's flashback. **Syntax-checked, the save copy tested; nothing run in the game.**
+
+- Mia's scripted moves (ship door, falls, corrosive doors, lift doors): `CFG.mbank.motion_of_player` answers for Ethan only and `CFG.jack.sender` was fed from it, so nothing was read or sent after he became Mia. `motion_any` now. Her body's added banks are still not told (`only_move`). Read `scripted_moves`: "my Ethan is in a scripted move" must appear with a ship list (sm9274, sm1865, c04...). On 12.153 the joiner's `game_motion` had also failed its self-test, so he saw none of the host's moves; 12.154 retries that.
+- Scenes as Mia (the computer, c04e73): `force_blockers` took "not Ethan" for "in a tape". Two players in the same chapter are not blocked now. This also lets scenes be forced inside a shared tape. **Watch** for a scene playing twice in tapes.
+- FF050 tape: `CFG.tapejoin.FORCED`, nobody is asked; the load waits up to 300 s for a quiet moment.
+- Lift: `sm1865_ShipElevatorDoor01A` was skipped for the word "door"; now shared and played on the stand-in. The call switches (sm1881) and the corrosive (item `SpareKey`) had no player part under their own object: `A.retarget(..., near)` takes those within 2 m. If the log line still lacks "played on the stand-in body", widen or look again.
+- Mia's watch: NOT solved, two candidates. The number is random under 999 while the noise level is not 0, else distance times a rate. Stuck noise is cleared after 20 s; read `mia_watch` (target, real_m, rate, noise, trail). A falling target shows as `target_y` going down.
+- Saves: the Load screen labels, the slot scans (up to 752.9 ms) and `coop_played` are gone from the Lua. `backup_save_folder` (save_sync.cpp) copies the save folder to `reframework/data/re7mp_save_backups/<time>` when a session starts, newest 10 kept; the real folder is only read. Restoring is by hand so far. Separate co-op saves are NOT built: needs the owner's decision.
+- `re7mp_tests` crashes at once when built with Visual Studio, also before this change; on Linux (the release build) not checked from here.
+
 ## 12.155 (alpha 109), 17 Dec, by Claude Code
 
 From report 20261217-072027 (both on 12.153, host file included; 12.154 was NOT loaded, so its fixes are still unproven). 20 items. **Syntax-checked, the spawn and bomb messages simulated; nothing run in the game.**

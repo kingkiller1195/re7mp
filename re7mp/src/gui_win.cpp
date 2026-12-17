@@ -3382,8 +3382,9 @@ void create_controls() {
     make(L"STATIC", L"Save folder:", 0, 0, 12, 190, 80, 20, -1);
     g.savedir = make(L"EDIT", L"", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 96, 186, 244, 24, IDC_SAVEDIR);
     make(L"BUTTON", L"Detect", BS_PUSHBUTTON | tab, 0, 346, 185, 70, 26, IDC_SAVE_DETECT);
+    // (12.156) "Back up my saves": a copy of the save folder when a session starts, and a note of which saves were made in co-op. The ini key stays share_saves_on.
     // (12.16) "Share saves" is now "Label co-op saves": a save made while connected is marked as a save with the other player; no file is sent.
-    make(L"BUTTON", L"Label co-op saves", BS_AUTOCHECKBOX | tab, 0, 424, 188, 170, 22, IDC_SAVE_SHARE);
+    make(L"BUTTON", L"Back up my saves", BS_AUTOCHECKBOX | tab, 0, 424, 188, 170, 22, IDC_SAVE_SHARE);
 
     // 9.33: story sync (EXPERIMENTAL): one box for story sync, FORCE and both moves; written to re7mp_story.json for the script. Starts off.
     retire(make(L"BUTTON", L"Sync story events", BS_AUTOCHECKBOX, 0, 0, 0, 0, 0, IDC_STORY));  // (12.118) always on: hidden
@@ -3621,7 +3622,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (get_text(g.savedir).empty()) detect_save_dir(true);
             if (get_text(g.savedir).empty()) {  // no Steam save folder found: nothing to share, so it starts off
                 CheckDlgButton(g.hwnd, IDC_SAVE_SHARE, BST_UNCHECKED);
-                log_line("Co-op save labels are off: no Steam save folder was found" + (g_save_dir_why.empty() ? std::string() : " (" + g_save_dir_why + ")") +
+                log_line("Save copies are off: no Steam save folder was found" + (g_save_dir_why.empty() ? std::string() : " (" + g_save_dir_why + ")") +
                          " (tick it after typing or detecting the folder).");
             }
             fs::path game;

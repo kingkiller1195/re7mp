@@ -1830,6 +1830,26 @@ static std::string slurp_log(Engine& e, std::vector<std::string>& keep) {
     return all;
 }
 
+// (12.156) the copy of the save folder: the saves are only read, an unchanged folder is not copied twice, only old copies of ours are removed
+static void test_save_backup(const fs::path& tmp) {
+    const fs::path sd = tmp / "bk_saves", root = tmp / "bk_root";
+    CHECK(!backup_save_folder(sd, root, "2026-12-17 10-00-00", 2).ok);  // no folder
+    write_text(sd / "data000.bin", "auto");
+    write_text(sd / "data001Slot.bin", "one");
+    auto a = backup_save_folder(sd, root, "2026-12-17 10-00-00", 2);
+    CHECK(a.ok && a.made && a.files == 2 && fs::exists(a.dir / "data000.bin") && fs::exists(a.dir / "data001Slot.bin"));
+    auto b = backup_save_folder(sd, root, "2026-12-17 11-00-00", 2);
+    CHECK(b.ok && !b.made && b.dir == a.dir);
+    CHECK(!backup_save_folder(sd, root, "../x", 2).ok);
+    write_text(root / "my own folder" / "keep.txt", "mine");
+    write_text(sd / "data001Slot.bin", "two");
+    CHECK(backup_save_folder(sd, root, "2026-12-17 12-00-00", 2).made);
+    write_text(sd / "data001Slot.bin", "three");
+    CHECK(backup_save_folder(sd, root, "2026-12-17 13-00-00", 2).made);
+    CHECK(!fs::exists(a.dir) && fs::exists(root / "2026-12-17 12-00-00") && fs::exists(root / "my own folder" / "keep.txt"));
+    CHECK(fs::file_size(sd / "data000.bin") == 4 && fs::file_size(sd / "data001Slot.bin") == 5);
+}
+
 static void test_save_transfer(const fs::path& tmp) {
     const fs::path sa = tmp / "saves_a", sb = tmp / "saves_b";
     fs::create_directories(sa);
@@ -5674,6 +5694,7 @@ int main() {
     test_message_retransmission(tmp);
     test_file_packets();
     test_save_sync_units(tmp);
+    test_save_backup(tmp);
     test_save_transfer(tmp);
     test_save_label(tmp);
     test_save_resign(tmp);

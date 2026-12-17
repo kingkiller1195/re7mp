@@ -109,7 +109,7 @@ Two new rows at the bottom of the window, **Updates** and **REFramework**.
      **Connects, then drops one second later ("TCP: connected to the host", then "TCP connection lost (read failed)")?** The host's *Other player* box is filled in with an address that is not the one the
      joiner connects from, and the host turns the connection away. Clear that box (it is optional) or type the address in the joiner's log after "the host sees you as". Since 10.19a the host's log also says
      "TCP: turned away a connection from ...", and a drop shows the OS error number.
-5. **Label co-op saves** (called *Share saves (TCP)* until 12.16) is ticked by default when the Steam save folder is found (untick it to keep saves unmarked); check the **Save folder** (it is detected from Steam:
+5. **Back up my saves** (called *Label co-op saves* until 12.156) is ticked by default when the Steam save folder is found (untick it to keep saves unmarked); check the **Save folder** (it is detected from Steam:
    `...\userdata\<your id>\418370\remote\win64_save`). See "Co-op saves" below.
 6. Click **Start** (it installs/updates the Lua script). **Since 12.31 Start also runs Resident Evil 7 through Steam** (Steam's own address `steam://rungameid/418370`, so your Steam launch options are kept; nothing happens to the game if it is already running; put `launch_game=0` under `[re7mp]` in `re7mp.ini` to start it yourself again). Then load a save. Press Insert for the "RE7 Multiplayer" panel.
 
@@ -1148,6 +1148,8 @@ Taken from what Molded Together does (its notes v0.48 to v0.69 and `coop_world.l
 - Panel: "Drawer, locker and switch sync", "Box sync", "Box contents" (remembered; `world_sync`, `box_sync`, `box_contents` in settings.json). Debug file: `world_sync` (counts, what is waiting, events) and `button_sync` for the locks. A crash marker (`world`) switches it off for the next session.
 
 ## Co-op saves: labelling a save made with the other player
+
+**(12.156) Your save folder is copied, and the Load screen is left alone.** The box is now **Back up my saves**. When you start a session, re7mp.exe copies your whole save folder to `reframework\data\re7mp_save_backups\<date and time>` in the game folder (the newest 10 copies are kept, and none is made when nothing changed). To go back, close the game and copy those files over the ones in your save folder. The labels in the Load screen never worked and are gone; what follows describes older versions.
 
 **(12.16) Saves are labelled, not sent.** The box in `re7mp.exe` is now **Label co-op saves** (it was *Share saves*; the setting is remembered under the same name). When you save while the other player is connected, re7mp.exe only **marks that slot on your own PC** as a co-op save with the other player's name (`[CO-OP: with Bob]` in the Load screen and the panel). **No file travels**: there is no transfer to fail, nothing is re-signed for another Steam account, and nothing is installed in anybody else's save folder. Saving over a marked slot while nobody is connected takes the mark off again; saving over it while connected updates it. A save file sent by an older exe is ignored (one line in the log says so). Everything below this paragraph describes the old way (the file travelled and was installed on the other PC); the code for it is still in the exe, switched off (`Config::share_save_files`), and the old tests still run it.
 

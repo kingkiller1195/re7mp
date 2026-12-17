@@ -48,7 +48,6 @@ local FILES = { -- the bridge files in reframework/data (one table instead of se
 --   lastcall      the crash breadcrumb (which game call was running when the game stopped)
 --   trail         the item black box, trail_history the last six sessions' trails
 --   models        the model data collected over the whole game (send this one file)
---   coop_played   the saves I made while playing with someone (the host's "who did I play this with")
 --   motlists      (9.33) the .motlist animation files seen on the enemies near the player (send this one file)
 FILES.MAP = {
     settings = { "re7mp/settings.json", "re7mp_settings.json" },
@@ -57,7 +56,6 @@ FILES.MAP = {
     trail = { "re7mp/trail.json", "re7mp_trail.json" },
     trail_history = { "re7mp/trail_history.json", "re7mp_trail_history.json" },
     models = { "re7mp/models.json", "re7mp_models.json" },
-    coop_played = { "re7mp/coop_played.json", "re7mp_coop_played.json" },
     loadstate = { "re7mp/loadstate.json", "re7mp_loadstate.json" }, -- 9.32: "a body made from model FILES is standing" (a crash while it stands switches loading by path off at the next start)
     forcestate = { "re7mp/forcestate.json", "re7mp_forcestate.json" }, -- 9.32: "a cutscene was played here for the other player" (a crash within 90 s puts that cutscene on the not-played list)
     motlists = { "re7mp/motlists.json", "re7mp_motlists.json" }, -- 9.33: every .motlist (animation file) path the "Enemy animations" button has seen
@@ -190,7 +188,7 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.12",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "12.155",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    BUILD = "12.156",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
     ALPHA = "109",               -- (alpha 108 released, so this is alpha 109) (alpha 107 released, so this is alpha 108) (alpha 106 released, so this is alpha 107) (alpha 105 released, so this is alpha 106) (alpha 104 released, so this is alpha 105) (alpha 103 released, so this is alpha 104) (alpha 102 released, so this is alpha 103) (alpha 101 released, so this is alpha 102) (alpha 100 released, so this is alpha 101) (alpha 99 released, so this is alpha 100) (alpha 98 released, so this is alpha 99) (alpha 97 released, so this is alpha 98) (alpha 96 released, so this is alpha 97) (alpha 95 released, so this is alpha 96) (alpha 94 released, so this is alpha 95) (alpha 93 released, so this is alpha 94) (alpha 92 released, so this is alpha 93) (alpha 91 released, so this is alpha 92) (alpha 90 released, so this is alpha 91) (alpha 89 released, so this is alpha 90) (alpha 88 released, so this is alpha 89) (alpha 87 released, so this is alpha 88) (alpha 86 released, so this is alpha 87) (alpha 85 released, so this is alpha 86) (alpha 84 released, so this is alpha 85) (alpha 83 released, so this is alpha 84) (alpha 82 released, so this is alpha 83) (alpha 81 released, so this is alpha 82) (alpha 80 released, so this is alpha 81) (alpha 79 released, so this is alpha 80) (alpha 78 released, so this is alpha 79) (alpha 77 released, so this is alpha 78) (alpha 76 released, so this is alpha 77) (alpha 75 released, so this is alpha 76) (alpha 74 released, so this is alpha 75) (alpha 73 released, so this is alpha 74) (alpha 72 released, so this is alpha 73) (alpha 71 released, so this is alpha 72) (alpha 70 released, so this is alpha 71) (alpha 69 released, so this is alpha 70) (alpha 68 released, so this is alpha 69) (alpha 67 released, so this is alpha 68) (alpha 66 released, so this is alpha 67) (alpha 65 released, so this is alpha 66) (alpha 64 released, so this is alpha 65) (alpha 63 released, so this is alpha 64) (alpha 62 released, so this is alpha 63) (alpha 61 released, so this is alpha 62) (alpha 60 released, so this is alpha 61) (alpha 59 released, so this is alpha 60) (alpha 58 released, so this is alpha 59) (alpha 57 released, so this is alpha 58) (alpha 56 released, so this is alpha 57) (alpha 55 released, so this is alpha 56) (alpha 54 released, so this is alpha 55) (alpha 53 released, so this is alpha 54) (alpha 52 released, so this is alpha 53) (alpha 51 released, so this is alpha 52) (alpha 50 released, so this is alpha 51) (alpha 49 released, so this is alpha 50) (alpha 48 released, so this is alpha 49) (alpha 47 released, so this is alpha 48) (alpha 46 released, so this is alpha 47) (alpha 45 released, so this is alpha 46) (alpha 44 released, so this is alpha 45) (alpha 43 released, so this is alpha 44) (alpha 42 released, so this is alpha 43) (alpha 41 released, so this is alpha 42) (alpha 40 released, so this is alpha 41) (alpha 39 released, so this is alpha 40) (alpha 38 released, so this is alpha 39) (alpha 37 released, so this is alpha 38) (alpha 36 released, so this is alpha 37) (alpha 35 released, so this is alpha 36) (alpha 34 released, so this is alpha 35) (alpha 33 released, so this is alpha 34) (alpha 32 released, so this is alpha 33) (alpha 31 released, so this is alpha 32) (alpha 30 released, so this is alpha 31) (alpha 29 released, so this is alpha 30) (alpha 28 released, so this is alpha 29) (alpha 27 released, so this is alpha 28) (alpha 26 released, so this is alpha 27) (alpha 25 released, so this is alpha 26) (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
     -- BUILD history, newest first: (12.71, 7 Dec: Jack's hijack is watched from outside, the rider gets out before the blast, a wrecked car lets the garage flags through, the hatch key is everyone's, a scripted move starts 0.3 s late, a downed player crawls, motion lists kept as found) (12.70, 7 Dec, the main-game two-player night: the body stands on their feet (Croissant's way), Jack stays with the host, the cop scenes move at the last one, the wall-throw box on by default, a boss copy waits 0.5 s after my event, flags read 120 a frame) (12.69, 7 Dec, the 6 Dec two-player DLC night: a DLC is not a tape (its cutscenes are shared and forced), Nightmare's start is held, the quick-select wheel locks nothing, the body pin is off, hand-overs stand longer, the flags go at the 12.58 pace, Daughters' death scene is the death, dead copies that still stand are hidden) (12.68, 6 Dec: launcher only, SteamOS + Proton said "Steam does not seem to be running": the signed-in account now also comes from SteamUser + loginusers.vdf) (12.67, 6 Dec: an answer flag (Question / Answer / _Type) goes on at once in the other game, Marguerite's reply c07e10_80 played for both; the enemy models experiment off for everyone who updates (pup_on3); the motion lists and motion banks ship in defaults.json; probe: choices) (12.66, 6 Dec: the other player's pause menu / item box at the top centre (kind 38); the movies told between the games (kind 39, the skip waits for the probe); probe: movies, Daughters findings) (12.65, 6 Dec: the shared item box (the difference of a box visit is applied in the other game with the game's own calls); fifteen sync features and the tapes always on, their ticks gone; the car probe, the model collection and the Enemy animations button moved to the developer probe) (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
@@ -15033,7 +15031,9 @@ function I.apply_one(e, now)
     local A = CFG.anchor
     local via_text = ""
     if A ~= nil and A.on and A.buttons and A.ready() then
-        local okr, parts = pcall(A.retarget, c, e.key)
+        -- (12.156, the owner: "The double doors corrosive forced me to do the unlock") SpareKey is the corrosive. At 9983.3 the door's machine was set to SelectSuccess here with no player part pointed
+        -- away, so the game took MY player: its ItemReaction sits under "Item", the pouring (Interact_DissolvingAgent_sm9274 > InteractEvent_PL) beside it on the door. Looked for around it now.
+        local okr, parts = pcall(A.retarget, c, e.key, e.item:find("SpareKey", 1, true) ~= nil)
         if okr and type(parts) == "number" and parts > 0 then
             via_text = string.format("; played on the stand-in body: %d player part(s) pointed at it", parts)
             A.n.item_use_pointed = (A.n.item_use_pointed or 0) + 1
@@ -15299,7 +15299,10 @@ end
 -- "skipped: tape" (the video-tape word): the taped box over the garage shutter switch, cut open with the knife, is a press for both now. The ALLOW_NAMES check comes before SKIP.)
 -- (12.155, 17 Dec) sm1289_stretcher01a_itemgetgimmick: the snake key on the body in the morgue ("not a button by its name"); sm1719_guillotinedoorbutton: the button of the container lift after the
 -- barn fight (InteractSendFsm under sm1719_GuillotineDoorButton01A_Push under sm9097_ContainerLift01A_UpDown: "door" in its name kept it out, so each player pressed it: 6902.9 and 6914.0).
-X.ALLOW_NAMES = { "sm2326_metalshelf01b_itemgetopen", "tapebindbox", "em5200crow", "sm1688_evelindoll", "sm1289_stretcher01a_itemgetgimmick", "sm1719_guillotinedoorbutton" }
+X.ALLOW_NAMES = { "sm2326_metalshelf01b_itemgetopen", "tapebindbox", "em5200crow", "sm1688_evelindoll", "sm1289_stretcher01a_itemgetgimmick", "sm1719_guillotinedoorbutton",
+    "sm1865_shipelevatordoor01a" } -- (12.156, the owner: "the doors of the elevator dont get pulled by one person with the stand in"): sm1865_InteractSendFsm under sm1865_ShipElevatorDoor01A_OpenDoor_<floor>, kept out by the word "door"; its player part is InteractEvent_Open_PL
+-- (12.156, "Elevator buttons arent synced/ pressed on stand in") the call switches outside the lift were pressed with no player part found (9656.7, 10060.1), the panel inside with 8: theirs is looked for around them
+X.NEAR_PART = { "sm1881_shipelevatorswitch", "sm1865_shipelevatordoor01a" }
 -- (12.154, the owner: "The arm interaction on the d series arm should be forced for both people") MY OWN PLAYER DOES IT TOO, WHEREVER I AM. InteractSendFsm_GetMaterial under
 -- sm1688_EvelinDoll_GetMaterial: both files show the same scripted move (sm1688) started by hand, 25 s apart. The press is not pointed at the stand-in; a player further than FORCE_NEAR_M
 -- is put where the other player stands first, and the press may wait FORCE_PEND_S for a quiet moment. Each player gets their own arm from it.
@@ -15577,7 +15580,9 @@ function X.apply_one(e, now)
     -- 8 times until the next scene (2714.6). It is the start of a scene both are in, so here the game is meant to take the player.
     if A ~= nil and A.on and A.buttons and not forced and not lower_names:find("shutterswitch", 1, true) then
         if A.ready() then
-            local parts, why_not = A.retarget(r.c, e.key)
+            local near_part = false
+            for _, w in ipairs(X.NEAR_PART) do if lower_names:find(w, 1, true) then near_part = true end end
+            local parts, why_not = A.retarget(r.c, e.key, near_part)
             if parts > 0 then
                 via_text = string.format(", played on the stand-in body: %d player part(s) pointed at it", parts)
                 if not scripted and not phone then A.n.press_plain_via = (A.n.press_plain_via or 0) + 1 end
@@ -22180,22 +22185,13 @@ dbg.extra = function()
             for _, e in ipairs(sv.entries) do
                 if type(e) == "table" then
                     out.entries[#out.entries + 1] = { slot = e.slot, role = e.role, from = e.from, partner = e.partner, from_slot = e.from_slot,
-                        why = e.why, size = e.size, crc = e.crc, tag = e.tag, partner_account = e.partner_account, game_lists_the_slot = sv.game_sees(tonumber(e.slot) or -1, os.clock()) }
+                        why = e.why, size = e.size, crc = e.crc, tag = e.tag, partner_account = e.partner_account }
                 end
             end
-            local okg, gset, glist = pcall(function() return CFG.lm.game_slots(10, sv.SCAN_TO) end) -- (10.20: a scan up to 10 s old, 21 questions, not 61 calls into the game on every write)
-            out.game_says_slots_exist = okg and glist or nil
-            local st = CFG.lm.scan_stats
-            out.slot_scans = { about = "10.20: how often and how long the game was asked which save slots exist (isExistData); slow = scans that took 30 ms or more",
-                scans = st.scans, calls = st.calls, avg_ms = st.scans > 0 and math.floor(st.total_ms / st.scans * 100) / 100 or 0, max_ms = math.floor(st.max_ms * 10) / 10,
-                served_from_cache = st.served_from_cache, slow = st.slow, exe_file_reads = sv.read_stats and sv.read_stats.reads or nil }
-            out.label_status = CFG.lm.status
-            out.labels_written = CFG.lm.written
-            out.played_with = {}
-            for sl, p in pairs(sv.played or {}) do out.played_with[#out.played_with + 1] = { slot = sl, partner = p.partner, when = p.when } end
-            table.sort(out.played_with, function(a, b) return a.slot < b.slot end)
+            out.backup = sv.backup -- (12.156) where re7mp.exe put the last copy of the save folder
             return out
         end)(),
+        mia_watch = CFG.codex and CFG.codex.report() or nil, -- 12.156
         story = CFG.story.report(), -- 
         enemy_timeline = enemy.tl and enemy.tl.report() or nil, -- 10.12: how the joiner plays the host's enemies back (delay, clock, interpolation counts)
         enemy_clips = CFG.eanim and CFG.eanim.report() or nil, -- 9.41: enemy clip playback, the bank fetch, and the table of every bank and clip id seen
@@ -24291,31 +24287,12 @@ end -- do
 local saves = { enabled = false, last = "", entries = {}, occupied = {}, dir = "", last_read = 0, notified = nil }
 CFG.saves = saves
 
--- Does the game itself say a save exists in this slot (SaveDataManager.isExistData)? true / false / nil when it can't be asked.
--- Asked at most every 2 s: it is one call for each of 60 slots.
-function saves.game_sees(slot, now)
-    if now - (saves.seen_at or -100) > 2 then -- (10.20: still every 2 s, but only while the panel or a debug file asks, and 21 questions, not 61, from a scan that is up to 2 s old)
-        saves.seen_at = now
-        local ok, set = pcall(function() return CFG.lm.game_slots(2, saves.SCAN_TO) end)
-        saves.seen = ok and set or nil
-    end
-    if saves.seen == nil then return nil end
-    return saves.seen[slot] == true
-end
-
--- 9.28: the saves I make myself while connected to someone. The exe only knows the copy that was sent at the start ("sent") and
--- the ones received; a save made later in a normal slot was not marked, so the host could not tell afterwards who a save was
--- played with. This watches which slots the game says exist (SaveDataManager.isExistData, every 5 s): a slot that is NEW while a
--- partner is connected, and that the exe does not list, is written down as played with that partner and labelled "[CO-OP with Bob]"
--- in the Load screen. A save written over an existing slot looks the same as before, so it can NOT be told (see the README).
-saves.played, saves.pending, saves.prev_set, saves.watch_at, saves.played_loaded = {}, {}, nil, -100, false
 -- (10.20) How often the script looks at things around the saves. Before: the exe's save file every 1 s, and the game's 61 save slots (isExistData 0 to 60) every 5 s whether or
 -- anybody was connected or not, and again for the panel and for every debug file. In the 10.15 host file the five slowest frames (400 to 600 ms) were all in that part of the
 -- frame, and the game's own autosave writes into the same folder. Now: the exe's file every 5 s (every 2 s while the REFramework menu is open, every 15 s while nothing is
 -- shared and nobody is connected), the slots only to 20 (the game lists 15 at most; the exe never installs past 15), every 5 s only while someone is connected and every
 -- 60 s otherwise, and one scan serves the panel and the debug file. (RE7MP_TEST_SAVES_S: only the test harness sets it; it keeps the old 1 s file read.)
 saves.READ_S, saves.READ_IDLE_S, saves.READ_UI_S = 5, 15, 2
-saves.WATCH_S, saves.WATCH_IDLE_S, saves.SCAN_TO = 5, 60, 20
 saves.TEST_READ_S = tonumber(rawget(_G, "RE7MP_TEST_SAVES_S"))
 saves.read_stats = { reads = 0 }
 function saves.read_gap(now)
@@ -24324,75 +24301,6 @@ function saves.read_gap(now)
     if saves.enabled or peer_present(now) then return saves.READ_S end
     return saves.READ_IDLE_S
 end
-function saves.played_load()
-    saves.played_loaded = true
-    local d = FILES.read("coop_played")
-    if type(d) ~= "table" or type(d.slots) ~= "table" then return end
-    local n = 0
-    for _, e in ipairs(d.slots) do
-        if type(e) == "table" and tonumber(e.slot) and type(e.partner) == "string" and n < 60 then
-            local sl = math.floor(tonumber(e.slot))
-            if sl >= 1 and sl <= 99 then
-                saves.played[sl] = { partner = e.partner:sub(1, 40), when = type(e.when) == "string" and e.when:sub(1, 20) or "" }
-                n = n + 1
-            end
-        end
-    end
-end
-
-function saves.played_save()
-    local list = {}
-    for sl, p in pairs(saves.played) do list[#list + 1] = { slot = sl, partner = p.partner, when = p.when } end
-    table.sort(list, function(a, b) return a.slot < b.slot end)
-    pcall(json.dump_file, FILES.path("coop_played"), { slots = list, about = "re7mp: saves made while playing with someone (labelled in the Load screen)" })
-end
-
-function saves.watch(now)
-    if not saves.played_loaded then saves.played_load() end
-    local who = state.remote_name
-    local with = peer_present(now) and type(who) == "string" and who ~= ""
-    -- 10.20: with nobody connected only a slow look is needed (a deleted slot is forgotten); the first look after somebody appears only takes the picture, so a save that
-    -- was made before they came is not taken for one made with them (before, the picture was never more than 5 s old).
-    local fresh = with and not saves.watch_with
-    local fast = with or next(saves.pending) ~= nil
-    if not fresh and now - saves.watch_at < (fast and saves.WATCH_S or saves.WATCH_IDLE_S) then saves.watch_with = with return end
-    -- (10.27) a look is due, but the game is writing a save: 61 isExistData questions into the folder it is writing to took 626, 499 and 222 ms in the 10.26 file. Wait for the save to end
-    -- (and 1.5 s after). Nothing is lost by it: watch_with and watch_at are left alone, so a "fresh" look stays fresh and a due look stays due, and the new slot is seen right after.
-    if CFG.perf.saving_quiet(now, "slot_watch") then return end
-    saves.watch_with = with
-    saves.watch_at = now
-    local ok, set = pcall(function() return CFG.lm.game_slots(nil, saves.SCAN_TO) end)
-    if not ok or type(set) ~= "table" then return end
-    local mine = {}
-    for _, e in ipairs(saves.entries) do
-        if type(e) == "table" and tonumber(e.slot) then mine[math.floor(tonumber(e.slot))] = true end
-    end
-    local changed = false
-    if saves.prev_set and not fresh then
-        for sl in pairs(set) do
-            if not saves.prev_set[sl] and with and not mine[sl] and not saves.played[sl] and not saves.pending[sl] then
-                saves.pending[sl] = { at = now, partner = who }
-            end
-        end
-    end
-    for sl, p in pairs(saves.pending) do
-        if not set[sl] or mine[sl] then
-            saves.pending[sl] = nil -- gone again, or the exe turned out to know it (a save that was received)
-        elseif now - p.at >= 6 then -- the exe has had time to list it
-            saves.pending[sl] = nil
-            local okd, when = pcall(os.date, "%Y-%m-%d %H:%M")
-            saves.played[sl] = { partner = tostring(p.partner):sub(1, 40), when = okd and when or "" }
-            changed = true
-            say(string.format("co-op saves: slot %d was saved while playing with %s", sl, tostring(p.partner)))
-        end
-    end
-    for sl in pairs(saves.played) do
-        if not set[sl] or mine[sl] then saves.played[sl] = nil changed = true end -- deleted, or now a sent / received save
-    end
-    saves.prev_set = set
-    if changed then saves.played_save() end
-end
-
 local function read_saves(now)
     saves.last_read = now
     saves.read_stats.reads = saves.read_stats.reads + 1
@@ -24410,6 +24318,7 @@ local function read_saves(now)
     saves.entries = type(d.entries) == "table" and d.entries or {}
     saves.occupied = type(d.occupied) == "table" and d.occupied or {}
     saves.dir = type(d.dir) == "string" and d.dir or ""
+    saves.backup = type(d.backup) == "string" and d.backup ~= "" and d.backup or nil -- (12.156)
     -- (9.42) the Steam32 account ids re7mp.exe published: this PC's watched folder, and the other player's (told by their re7mp.exe). 0 = not known.
     saves.account = math.floor(tonumber(d.account) or 0)
     saves.partner_account = math.floor(tonumber(d.partner_account) or 0)
@@ -24431,26 +24340,13 @@ function saves.accounts_line()
 end
 
 ----------------------------------------------------------------------------------------------
--- Load screen labels (EXPERIMENTAL; the layout below was read from a real scan, the writing itself is untested in the game).
--- The Load list is a GUI (SystemObject/MenuManager/SaveMenuGUI, component app.SaveMenu) that the game fills in while it
--- runs, so its text can be changed from here. This puts [CO-OP: <name>] in front of the objective text (m_objective) of
--- every co-op save (the ones you sent AND the ones you received; <name> is the other player it was last shared with).
--- Each row of the list shows its slot number in m_number ("1", "2" ... or "Autosave") and the game re-uses nine row
--- controls for all your saves, rewriting them as you scroll, so rows are matched to save files by that number (never
--- by position) and the labels are put back ten times a second. Row N is the file dataNNNSlot.bin (found by looking at a
--- real save folder: the file times match the rows); the "Autosave" row is data000.bin, which is never shared, so it never
--- gets a label. Before writing anything the script asks the game which slots exist (SaveDataManager.isExistData) and
--- compares that with the folder re7mp.exe watches: if they differ, the exe is probably looking at another Steam account's
--- saves and nothing is written. Button 10 records what the screen is made of.
+-- (12.156, 17 Dec, the owner: "we should redo and teardown the label save system") THE LOAD SCREEN LABELS ARE GONE. They never wrote one label: the joiner's file has 41904 looks at the Load
+-- screen, "no list of rows", labels_written 0. To know which slots exist the game was asked isExistData slot by slot (2401 scans), up to 752.9 ms in one frame around a save. This script
+-- no longer asks the game about save slots at all and never touches the save screen. re7mp.exe notes which of your saves were made in co-op and with whom, and keeps copies of the save
+-- folder (see save_sync.hpp, backup_save_folder). What is left here are the GUI helpers other parts use (all_guis, is_open, go_path).
 ----------------------------------------------------------------------------------------------
 do
 local LM = CFG.lm
-LM.enabled = false
-LM.fast_at = -100
-LM.status = "Off."
-LM.written = 0              -- labels written this session
-LM.last_scan, LM.guis_at = -100, -100
-LM.guis = {}
 LM.api = {}                 -- which GUI method names worked (for the debug file)
 
 -- Calls the first method of `names` that works on obj and returns something.
@@ -24488,24 +24384,6 @@ function LM.roots(gui)
         n = LM.try(n, { "get_Next" })
     end
     return out
-end
-
--- Every control under the GUI as a flat list: { ctl, name, type, depth, parent (index), visible, text (Text controls only) }.
-function LM.walk(gui, limit)
-    local nodes = {}
-    local function visit(ctl, depth, parent)
-        if #nodes >= limit or depth > 14 then return end
-        local okt, tn = pcall(function() return ctl:get_type_definition():get_full_name() end)
-        local node = { ctl = ctl, name = as_text(LM.try(ctl, { "get_Name" })) or "", type = okt and tn or "?",
-            depth = depth, parent = parent }
-        if node.type:find("^via%.gui%.Text") then node.text = as_text(LM.try(ctl, { "get_Message" })) or "" end
-        node.visible = LM.try(ctl, { "get_Visible" }) ~= false
-        nodes[#nodes + 1] = node
-        local idx = #nodes
-        for _, k in ipairs(LM.kids(ctl)) do visit(k, depth + 1, idx) end
-    end
-    for _, r in ipairs(LM.roots(gui)) do visit(r, 0, 0) end
-    return nodes
 end
 
 function LM.go_path(go)
@@ -24561,244 +24439,6 @@ function LM.all_guis(allow_slow)
     return out, "walked the scene"
 end
 
-function LM.looks_like_save_screen(g)
-    local low = g.path:lower() .. " " .. table.concat(g.comps, " "):lower()
-    return low:find("save", 1, true) ~= nil or low:find("load", 1, true) ~= nil or low:find("slot", 1, true) ~= nil
-end
-
--- Finds the list: the control whose children are the most rows of one identical shape. A row's shape is its type
--- plus the name and type of everything below it; the row's own name is left out because the game numbers them
--- (item1, item2 ...). Returns { parent, rows = {node index...}, texts = {row -> text node indexes},
--- number = {row -> the text node with the slot number}, goal = {row -> the objective text node} }.
-function LM.find_rows(nodes)
-    local kids = {}
-    for i, n in ipairs(nodes) do
-        if n.parent > 0 then
-            kids[n.parent] = kids[n.parent] or {}
-            table.insert(kids[n.parent], i)
-        end
-    end
-    local function shape(i)
-        local parts = { nodes[i].type }
-        local function go(j)
-            parts[#parts + 1] = nodes[j].name .. ":" .. nodes[j].type
-            for _, c in ipairs(kids[j] or {}) do go(c) end
-        end
-        for _, c in ipairs(kids[i] or {}) do go(c) end
-        return table.concat(parts, ",")
-    end
-    local function texts(i, acc)
-        local n = nodes[i]
-        if n.text and n.text ~= "" and n.visible then acc[#acc + 1] = i end
-        for _, c in ipairs(kids[i] or {}) do texts(c, acc) end
-        return acc
-    end
-    -- the first node below row i whose name contains `word` (and is a text)
-    local function named(i, word)
-        local n = nodes[i]
-        if n.text and n.name:lower():find(word, 1, true) then return i end
-        for _, c in ipairs(kids[i] or {}) do
-            local f = named(c, word)
-            if f then return f end
-        end
-        return nil
-    end
-    local best
-    for parent, ks in pairs(kids) do
-        local groups = {}
-        for _, c in ipairs(ks) do
-            local sh = shape(c)
-            groups[sh] = groups[sh] or {}
-            table.insert(groups[sh], c)
-        end
-        for _, g in pairs(groups) do
-            if #g >= 2 then
-                local tx, any, numbered = {}, false, 0
-                local number, goal = {}, {}
-                for _, r in ipairs(g) do
-                    tx[r] = texts(r, {})
-                    if #tx[r] > 0 then any = true end
-                    number[r], goal[r] = named(r, "number"), named(r, "objective")
-                    if number[r] then numbered = numbered + 1 end
-                end
-                local score = #g + (numbered > 0 and 1000 or 0)
-                if any and (not best or score > best.score or (score == best.score and parent < best.parent)) then
-                    best = { parent = parent, rows = g, texts = tx, number = number, goal = goal, score = score }
-                end
-            end
-        end
-    end
-    return best
-end
-
-local function tag_of(e)
-    -- 9.28: a save I made myself while playing with someone: "who did I play this with"
-    if e.role == "played" then return "[CO-OP with " .. tostring(e.partner or "Player") .. "]" end
-    if type(e.tag) == "string" and e.tag ~= "" then return e.tag end
-    -- a save you made and sent says so: his name is never written on a save that is not his
-    if e.role == "sent" then return "[CO-OP: sent to " .. tostring(e.partner or e.from or "Player") .. "]" end
-    if e.role == "with" then return "[CO-OP: with " .. tostring(e.partner or "Player") .. "]" end -- (12.16) my own save, made while connected: marked, never sent
-    return "[CO-OP: " .. tostring(e.partner or e.from or "Player") .. "]"
-end
-
--- The slot number the game prints on a row, or nil ("Autosave", empty, anything that is not a plain number).
-function LM.row_number(text)
-    return tonumber((text or ""):match("^%s*(%d+)%s*$"))
-end
-
--- The manual slots the game itself says exist (SaveDataManager.isExistData: true for 0 = the Autosave and for each manual
--- save). Returns a set {slot = true} and a sorted list, or nil if the game can't be asked.
--- 10.20: game_slots(max_age, limit): `limit` is the highest slot asked (60 when not given); an answer from the last `max_age` seconds that covered at least that many slots is
--- given again instead of asking the game again (nil = always ask). Every real scan is timed: LM.scan_stats goes in the debug file (a scan that took 30 ms or more is listed).
-LM.scan_stats = { scans = 0, calls = 0, total_ms = 0, max_ms = 0, slow = {}, served_from_cache = 0 }
-function LM.game_slots(max_age, limit)
-    limit = limit or 60
-    local t0 = os.clock()
-    local c = LM.slots_cache
-    if c and max_age and t0 - c.at <= max_age and c.limit >= limit then
-        LM.scan_stats.served_from_cache = LM.scan_stats.served_from_cache + 1
-        return c.set, c.list
-    end
-    local okm, sm = pcall(sdk.get_managed_singleton, "app.SaveDataManager")
-    if not okm or not sm then return nil end
-    local set, list, asked = {}, {}, false
-    for i = 0, limit do
-        local ok, v = pcall(function() return sm:call("isExistData", i) end)
-        if ok and v ~= nil then asked = true end
-        if ok and v == true and i >= 1 then
-            set[i] = true
-            list[#list + 1] = i
-        end
-    end
-    local dt = os.clock() - t0
-    local st = LM.scan_stats
-    st.scans, st.calls, st.total_ms = st.scans + 1, st.calls + limit + 1, st.total_ms + dt * 1000
-    if dt * 1000 > st.max_ms then st.max_ms = dt * 1000 end
-    if dt >= 0.03 then
-        st.slow[#st.slow + 1] = { at = math.floor(t0 * 10) / 10, ms = math.floor(dt * 10000) / 10, slots = limit + 1 }
-        while #st.slow > 12 do table.remove(st.slow, 1) end
-    end
-    if not asked then return nil end
-    LM.slots_cache = { at = t0, limit = limit, set = set, list = list }
-    return set, list
-end
-
--- {1,2,3,5,6} -> "1-3, 5-6"
-function LM.fmt_slots(list)
-    if #list == 0 then return "none" end
-    local parts, i = {}, 1
-    while i <= #list do
-        local j = i
-        while list[j + 1] == list[j] + 1 do j = j + 1 end
-        parts[#parts + 1] = (j > i) and (list[i] .. "-" .. list[j]) or tostring(list[i])
-        i = j + 1
-    end
-    return table.concat(parts, ", ")
-end
-
-local function sorted_keys(set)
-    local out = {}
-    for k in pairs(set) do out[#out + 1] = k end
-    table.sort(out)
-    return out
-end
-
--- The folder re7mp.exe watches should hold exactly the saves the game lists. One slot of difference is a save that was
--- just made (or just received) and not yet seen by the other side; more than that means another Steam account's folder.
--- Returns true and a note, or false and the message for the panel.
-function LM.slot_check(game_set, exe_set)
-    local only_game, only_exe = {}, {}
-    for s in pairs(game_set) do if not exe_set[s] then only_game[#only_game + 1] = s end end
-    for s in pairs(exe_set) do if not game_set[s] then only_exe[#only_exe + 1] = s end end
-    table.sort(only_game)
-    table.sort(only_exe)
-    local diff = #only_game + #only_exe
-    if diff == 0 then return true, "the game's saves match re7mp.exe's" end
-    if diff == 1 then return true, "a save was just added or removed; re7mp.exe will catch up" end
-    local who = (saves.dir or ""):match("userdata[/\\]([^/\\]+)")
-    return false, string.format("The game has saves in slots %s but re7mp.exe is watching a folder with slots %s%s. That is probably another Steam account's folder: set 'Save folder' in re7mp.exe to the one for the account you play on (press Detect, or pick the folder by hand).",
-        LM.fmt_slots(sorted_keys(game_set)), LM.fmt_slots(sorted_keys(exe_set)), who and (" (Steam account " .. who .. ")") or "")
-end
-
--- Writes (or removes) the tag on one row. rec = { num = control with the slot number, goal = control with the objective }.
--- Returns true if it changed the text.
-function LM.apply_row(rec, by_slot)
-    local num_text = rec.num and as_text(LM.try(rec.num, { "get_Message" }))
-    local cur = as_text(LM.try(rec.goal, { "get_Message" }))
-    if cur == nil then return false end
-    local n = LM.row_number(num_text)
-    local e = n and by_slot[n]
-    local plain = cur:match("^%[CO%-OP[: ][^%]]*%] (.*)$") or cur
-    local want = e and (tag_of(e) .. " " .. plain) or plain
-    if want == cur then return false end
-    if pcall(rec.goal.call, rec.goal, "set_Message", want) then
-        if e then LM.written = LM.written + 1 end
-        return true
-    end
-    return false
-end
-
--- Labels the rows of a freshly scanned list and remembers their controls so the next checks are cheap.
--- Returns true if the rows could be matched to save slots.
-function LM.label_rows(nodes, best, by_slot)
-    local occ_set, n_occ = {}, 0
-    for _, s in ipairs(saves.occupied or {}) do
-        if tonumber(s) then occ_set[math.floor(tonumber(s))] = true n_occ = n_occ + 1 end
-    end
-    if n_occ == 0 then
-        LM.cache = nil
-        LM.status = "The exe has not listed the save files yet (re7mp.exe needs 'Label co-op saves' ticked)."
-        return false
-    end
-    local recs, has_number = {}, false
-    for _, row in ipairs(best.rows) do
-        local ni, gi = best.number[row], best.goal[row]
-        if not gi then -- no field called objective: the longest visible text of the row
-            for _, ti in ipairs(best.texts[row]) do
-                if not gi or #nodes[ti].text > #nodes[gi].text then gi = ti end
-            end
-        end
-        if ni then has_number = true end
-        if gi then
-            recs[#recs + 1] = { num = ni and nodes[ni].ctl or nil, goal = nodes[gi].ctl }
-        end
-    end
-    if not has_number then
-        LM.cache = nil
-        LM.status = "The list rows don't show a slot number, so I can't tell which row is which save: nothing labelled. Press button 10 and send me the file."
-        return false
-    end
-    local note = "row N is dataNNNSlot.bin"
-    local game_set = LM.game_slots()
-    if game_set then
-        local ok, why = LM.slot_check(game_set, occ_set)
-        if not ok then
-            LM.cache = nil
-            LM.status = why .. " Nothing labelled."
-            return false
-        end
-        note = note .. "; " .. why
-    else
-        note = note .. "; the game could not be asked which saves exist, so this is not checked"
-    end
-    LM.cache = { recs = recs, by_slot = by_slot, note = note, at = os.clock() }
-    local wrote = 0
-    for _, rec in ipairs(recs) do
-        if LM.apply_row(rec, by_slot) then wrote = wrote + 1 end
-    end
-    LM.status = string.format("Load list found: %d rows, %s. %d label(s) written so far.", #recs, note, LM.written)
-    return true
-end
-
--- Between full scans: only the rows already found are looked at, ten times a second. The game rewrites a row's
--- text whenever the list scrolls (it re-uses nine row controls for all your saves), so the labels are put back at once.
-function LM.refresh()
-    local c = LM.cache
-    if not c then return end
-    for _, rec in ipairs(c.recs) do LM.apply_row(rec, c.by_slot) end
-    LM.status = string.format("Load list found: %d rows, %s. %d label(s) written so far.", #c.recs, c.note, LM.written)
-end
-
 -- Is the GUI showing? (A closed menu is not walked: walking a hundred controls is a few thousand calls.)
 function LM.is_open(gui)
     for _, r in ipairs(LM.roots(gui)) do
@@ -24807,209 +24447,65 @@ function LM.is_open(gui)
     return false
 end
 
-function LM.update(now)
-    if not LM.enabled then return end
-    if LM.cache and now - LM.cache.at < 3 then -- a list was found a moment ago: just keep its labels in place
-        if now - LM.fast_at < 0.1 then return end
-        LM.fast_at = now
-        if not pcall(LM.refresh) then LM.cache, LM.last_scan = nil, -100 end
-        return
-    end
-    if now - LM.last_scan < 0.5 then return end
-    LM.last_scan = now
-    local by_slot, n = {}, 0
-    for _, e in ipairs(saves.entries) do
-        local slot = type(e) == "table" and tonumber(e.slot)
-        if slot then
-            by_slot[math.floor(slot)] = e
-            n = n + 1
-        end
-    end
-    for sl, p in pairs(saves.played) do -- (9.28) saves I made while playing with someone
-        if not by_slot[sl] then
-            by_slot[sl] = { slot = sl, role = "played", partner = p.partner }
-            n = n + 1
-        end
-    end
-    if n == 0 then
-        LM.cache = nil
-        LM.status = "No co-op saves yet: nothing to label."
-        return
-    end
-    if #LM.guis == 0 and now - LM.guis_at >= 5 then -- finding the GUIs is the costly part: once, then again only if none was found
-        LM.guis_at = now
-        local all, how = LM.all_guis(false)
-        LM.how = how
-        -- (12.31i: the debug file said "no save/load screen is open" and labels_written 0 with the Load screen possibly open) what the search saw, so the next file shows whether the game's
-        -- GUIs were found at all and what they were called
-        LM.seen_n, LM.seen_names = #all, {}
-        for i = 1, math.min(#all, 12) do LM.seen_names[#LM.seen_names + 1] = tostring(all[i].path):sub(-70) end
-        for _, g in ipairs(all) do
-            if LM.looks_like_save_screen(g) then LM.guis[#LM.guis + 1] = g end
-        end
-    end
-    if #LM.guis == 0 then
-        if LM.how and LM.how:find("^scene:") then
-            LM.status = "Waiting: no save/load screen is open." .. string.format(" [%d GUI(s) found, none looks like a save screen: %s]", LM.seen_n or 0, table.concat(LM.seen_names or {}, "; "))
-        else
-            LM.status = "Can't list the game's GUIs from here (" .. tostring(LM.how) .. "). Press button 10 and send me the file."
-        end
-        return
-    end
-    local unmatched = false
-    for _, g in ipairs(LM.guis) do
-        local ok, found = pcall(function()
-            -- (12.31i, 30 Nov night: the debug file said labels_written 0 with "no save/load screen is open", so nobody can tell WHICH step said no) each step counts itself;
-            -- the numbers go into the status line, which the debug file carries (coop_saves.label_status)
-            LM.diag = LM.diag or { checked = 0, shut = 0, nodes = 0, no_list = 0, last_path = "-" }
-            LM.diag.checked, LM.diag.last_path = LM.diag.checked + 1, tostring(g.path):sub(-60)
-            if not LM.is_open(g.gui) then LM.diag.shut = LM.diag.shut + 1 return nil end
-            local nodes = LM.walk(g.gui, 1500)
-            LM.diag.nodes = #nodes
-            local best = LM.find_rows(nodes)
-            if not best then LM.diag.no_list = LM.diag.no_list + 1 return nil end
-            return LM.label_rows(nodes, best, by_slot) and "labelled" or "unmatched"
-        end)
-        if not ok then
-            LM.guis, LM.guis_at, LM.cache = {}, -100, nil -- that GUI is gone; look again next time
-            LM.status = "Waiting: the save/load screen went away."
-            return
-        end
-        if found == "labelled" then return end
-        if found == "unmatched" then unmatched = true end -- a list was found but not matched: label_rows said why
-    end
-    if not unmatched then
-        LM.cache = nil
-        local D = LM.diag
-        LM.status = "Waiting: no save/load screen is open (open the Load Game screen; if it is open and nothing happens, press button 10 and send me the file)."
-            .. (D and string.format(" [looked %d times at %d screen(s), last %s: shut %d, no list of rows %d, nodes read %d]", D.checked, #LM.guis, D.last_path, D.shut, D.no_list, D.nodes) or "")
-    end
-end
-
--- Types behind the Load screen: app.SaveMenu is the component on SaveMenuGUI. (The game's own save code, app.SaveDataManager,
--- was listed by the first scans; its slot numbers are plain integers, see LM.game_slots.)
-LM.TYPES = { "app.SaveMenu" }
-
-function LM.list_type(name)
-    local td = sdk.find_type_definition(name)
-    if not td then
-        say(name .. ": not found")
-        return
-    end
-    say(name .. ": found")
-    local n = 0
-    for _, m in ipairs(td:get_methods() or {}) do
-        n = n + 1
-        if n <= 120 then say("    " .. m:get_name() .. method_signature(m)) end
-    end
-    local f = 0
-    for _, fd in ipairs(td:get_fields() or {}) do
-        f = f + 1
-        if f <= 60 then
-            local okf, line = pcall(function() return fd:get_name() .. " : " .. fd:get_type():get_full_name() end)
-            say("    field " .. (okf and line or "?"))
-        end
-    end
-end
-
--- Button 10: open the Load screen first, then press this.
-function LM.dump()
-    pinned(function()
-        say("=== load screen scan ===")
-        local occ = saves.occupied or {}
-        say("manual saves in the folder re7mp.exe watches (dataNNNSlot.bin): " .. (#occ > 0 and table.concat(occ, ", ") or "none listed"))
-        say("that folder: " .. ((saves.dir or "") ~= "" and saves.dir or "(not reported: update re7mp.exe)"))
-        say(saves.accounts_line())
-        do
-            local gset, glist = LM.game_slots()
-            if gset then
-                say("manual saves the game says exist (SaveDataManager.isExistData): " .. table.concat(glist, ", "))
-                local exe_set = {}
-                for _, x in ipairs(occ) do if tonumber(x) then exe_set[math.floor(tonumber(x))] = true end end
-                local ok, why = LM.slot_check(gset, exe_set)
-                say((ok and "check: " or "MISMATCH: ") .. why)
-            else
-                say("the game could not be asked which saves exist")
-            end
-        end
-        for _, e in ipairs(saves.entries) do
-            if type(e) == "table" then say(string.format("co-op slot %s  %s  %s", tostring(e.slot), tostring(e.role), tag_of(e))) end
-        end
-        local guis, how = LM.all_guis(true)
-        say(string.format("%d via.gui.GUI components (%s)", #guis, how))
-        for _, g in ipairs(guis) do
-            say(string.format("  %s   [%s]%s", g.path, table.concat(g.comps, ", "), LM.looks_like_save_screen(g) and "   <- looks like a save/load screen" or ""))
-        end
-        for _, g in ipairs(guis) do
-            if LM.looks_like_save_screen(g) then
-                local ok, err = pcall(function()
-                    local nodes = LM.walk(g.gui, 600)
-                    say(string.format("controls of %s (%d shown):", g.path, #nodes))
-                    for _, n in ipairs(nodes) do
-                        say(string.format("%s%s : %s%s%s", string.rep("  ", n.depth + 1), n.name, n.type, n.visible and "" or " (hidden)",
-                            n.text and ('  "' .. n.text:sub(1, 80) .. '"') or ""))
-                    end
-                    local best = LM.find_rows(nodes)
-                    if best then
-                        say(string.format("-> list found: %d identical rows under node %d (%s)", #best.rows, best.parent, nodes[best.parent].name))
-                        local occ_set = {}
-                        for _, s in ipairs(occ) do occ_set[math.floor(tonumber(s) or -1)] = true end
-                        local by_slot = {}
-                        for _, e in ipairs(saves.entries) do
-                            if type(e) == "table" and tonumber(e.slot) then by_slot[math.floor(tonumber(e.slot))] = e end
-                        end
-                        for _, row in ipairs(best.rows) do
-                            local ni, gi = best.number[row], best.goal[row]
-                            local numtxt = ni and nodes[ni].text or "?"
-                            local k = LM.row_number(numtxt)
-                            local file
-                            if k then
-                                file = string.format("data%03dSlot.bin", k)
-                            elseif numtxt == "Autosave" then
-                                file = "data000.bin (the Autosave: never shared, never labelled)"
-                            else
-                                file = "no file"
-                            end
-                            say(string.format("   row %s%s: number \"%s\" -> %s%s   \"%s\"", nodes[row].name, nodes[row].visible and "" or " (hidden)",
-                                numtxt, file,
-                                (k and by_slot[k]) and ("  CO-OP " .. tag_of(by_slot[k])) or (k and occ_set[k] and "  single-player" or ""),
-                                gi and nodes[gi].text:gsub("^%[CO%-OP: [^%]]*%] ", ""):sub(1, 40) or ""))
-                        end
-                    else
-                        say("-> no list of identical rows found")
-                    end
-                end)
-                if not ok then say("scan error: " .. tostring(err)) end
-            end
-        end
-        local api = {}
-        for k, v in pairs(LM.api) do api[#api + 1] = k .. " -> " .. v end
-        table.sort(api)
-        say("GUI methods that worked: " .. (#api > 0 and table.concat(api, "; ") or "none"))
-        say("=== candidate types ===")
-        for _, n in ipairs(LM.TYPES) do pcall(LM.list_type, n) end
-        local okm, sm = pcall(sdk.get_managed_singleton, "app.SaveDataManager")
-        if okm and sm then
-            local have = {}
-            for i = 0, 40 do
-                local oke, v = pcall(function() return sm:call("isExistData", i) end)
-                if oke and v == true then have[#have + 1] = i end
-            end
-            say("SaveDataManager.isExistData(n) is true for n = " .. (#have > 0 and table.concat(have, ", ") or "(none)"))
-            say("app.SaveDataManager (singleton):")
-            dump_fields(sm, "      ", 40)
-        end
-        say("=== load screen scan done ===")
-    end)
-end
-
-function LM.panel()
-    local c1, v1 = imgui.checkbox("Label co-op saves in the Load screen (experimental)", LM.enabled)
-    if c1 then LM.enabled = v1 LM.last_scan, LM.cache = -100, nil if not v1 then LM.status = "Off." end end
-    imgui.text(LM.status)
-    if imgui.button("Scan the Load screen (open it first, then press)") then LM.dump() end
-end
 end -- do
+
+----------------------------------------------------------------------------------------------
+-- (12.156, 17 Dec, the owner: "my mia watch has a climbing number for evies tracker", with a picture of 628 over ghost digits) MIA'S WATCH. What the game's code does (GenomeCodexGUI.updateRadar):
+-- the number is the distance from my player to app.MenuManager's GenomeCodexRaderTarget times _RadarDispTargetDistRate; but while the noise level is not 0 it is a RANDOM number under 999. The level
+-- script turns the noise on when Eveline moves on and off again in its last step (Noise_Lv1 > Warp > Activate_On > wait > Noise_None). NOT KNOWN which of the two the picture shows, so:
+-- a noise that stays on for NOISE_MAX_S is switched off, and health.mia_watch writes down the target, the real distance, the number shown and the noise level.
+----------------------------------------------------------------------------------------------
+CFG.codex = { EVERY_S = 1, FIND_S = 5, NOISE_MAX_S = 20, at = -100, find_at = -100, n = { reads = 0, noise_cleared = 0, errors = 0 }, trail = {} }
+function CFG.codex.update(now)
+    local W = CFG.codex
+    if now - W.at < W.EVERY_S then return end
+    W.at = now
+    if CFG.who.playing() ~= "mia" or (CFG.busy and CFG.busy.busy) then W.gui, W.noise_at = nil, nil return end
+    local ok, err = pcall(function()
+        if W.gui == nil then
+            if now - W.find_at < W.FIND_S then return end
+            W.find_at = now
+            local scene = scene_object()
+            local arr = scene and scene:call("findComponents(System.Type)", sdk.typeof("app.GenomeCodexGUI"))
+            W.gui = arr and (CFG.mold.items(arr) or {})[1] or nil
+            if W.gui == nil then return end
+        end
+        W.n.reads = W.n.reads + 1
+        local g = W.gui
+        local noise = tonumber(g:get_field("_RadarNoiseLv")) or 0
+        local on = g:get_field("_IsEnableRadar") == true
+        local mm = sdk.get_managed_singleton("app.MenuManager")
+        local t = mm and mm:call("get_GenomeCodexRaderTarget")
+        local p, name, d = nil, "none", nil
+        if t ~= nil then
+            name = tostring(t:call("get_Name"))
+            p = t:call("get_Transform"):call("get_Position")
+            local me = state.local_pos
+            if p and me then d = math.sqrt((p.x - me.x) ^ 2 + (p.y - me.y) ^ 2 + (p.z - me.z) ^ 2) end
+        end
+        W.now = { on = on, noise = noise, shown = tonumber(g:get_field("_DispRadarDist")), rate = tonumber(g:get_field("_RadarDispTargetDistRate")), target = name,
+            real_m = d and math.floor(d * 10) / 10 or nil, target_y = p and math.floor(p.y * 10) / 10 or nil }
+        if on and (name ~= W.last_name or noise ~= W.last_noise or (d and math.abs(d - (W.last_d or -99)) > 25)) then
+            W.last_name, W.last_noise, W.last_d = name, noise, d
+            W.trail[#W.trail + 1] = string.format("%.1f  target %s, %s m away at height %s, noise %d", now, name, tostring(W.now.real_m), tostring(W.now.target_y), noise)
+            while #W.trail > 30 do table.remove(W.trail, 1) end
+        end
+        if noise ~= 0 and on then
+            W.noise_at = W.noise_at or now
+            if now - W.noise_at > W.NOISE_MAX_S then
+                W.noise_at = now
+                g:call("setGlobalVariableNoiseLv", 0)
+                W.n.noise_cleared = W.n.noise_cleared + 1
+                say("Mia's watch: its noise had been on for " .. W.NOISE_MAX_S .. " s (random numbers): switched off")
+            end
+        else W.noise_at = nil end
+    end)
+    if not ok then W.n.errors, W.last_error, W.gui = W.n.errors + 1, tostring(err):sub(1, 140), nil end
+end
+function CFG.codex.report()
+    local W = CFG.codex
+    return { now = W.now, counts = W.n, last_error = W.last_error, trail = W.trail }
+end
 
 ----------------------------------------------------------------------------------------------
 -- Settings: remembered in reframework/data/re7mp/settings.json
@@ -25030,7 +24526,6 @@ local function settings_snapshot()
         friend_fights = CFG.friend.fight.on, friend_heals_itself = CFG.friend.fight.heal_self, friend_self_below = CFG.friend.fight.heal_below, friend_hurt_pct = CFG.friend.fight.hurt_pct, -- (10.8)
         friend_shoot_m = CFG.friend.fight.NEAR_YOU, friend_crouch_lift = CFG.friend.crouch_lift, friend_guard_m = CFG.friend.body.BLOCK_DIST, friend_revive_after_over = CFG.friend.over.on, friend_ground_feet = CFG.friend.ground.on, friend_shot_gap_ms = math.floor(CFG.friend.fight.MIN_GAP * 1000 + 0.5), act_layers = CFG.mbank.act_on, align_head = CFG.gmot.ALIGN.on, puzzle_sync = CFG.puzzle.on, fade_watchdog = CFG.fade.on, story_auto = CFG.match.auto, -- (10.9; 10.10: friend_ground_feet, friend_shot_gap_ms, act_layers; 12.5: align_head)
         show_retired_panels = CFG.show_retired or nil, -- (10.7) a hidden switch (only written when true): brings back the four menu sections that were retired
-        label_loadmenu = CFG.lm.enabled,
         guard_signal = pstat.rec and pstat.rec.signal or nil, use_guard_signal = pstat.rec and pstat.rec.use_signal or false,
         occlude = state.occlude, menu_hide = state.menu_hide, wall_skip = state.occ.skip_list(),
         weapon_lock = pstat.lock and pstat.lock.on, lock_hook = pstat.lock and pstat.lock.hooks.on, lock_items = pstat.itemlock and pstat.itemlock.on,
@@ -25182,7 +24677,6 @@ function CFG.reset.apply(d, live)
     if type(d.friend_revive_after_over) == "boolean" then CFG.friend.over.on = d.friend_revive_after_over end -- (10.9)
     if type(d.friend_ground_feet) == "boolean" then CFG.friend.ground.on = d.friend_ground_feet end -- (10.10)
     if type(d.show_retired_panels) == "boolean" then CFG.show_retired = d.show_retired_panels end -- (10.7)
-    if type(d.label_loadmenu) == "boolean" then CFG.lm.enabled = d.label_loadmenu end
     if type(d.occlude) == "boolean" then state.occlude = d.occlude end
     if type(d.menu_hide) == "boolean" then state.menu_hide = d.menu_hide end
     if type(d.wall_skip) == "table" then
@@ -30474,6 +29968,17 @@ function CFG.mbank.motion_of_player()
     return m, go
 end
 
+-- (12.156, 17 Dec, the owner: "the animation for the ship door and some of mias animations like the fall dont work, it should play on the stand in") THE SCRIPTED MOVES WERE READ FOR ETHAN ONLY:
+-- motion_of_player answers nothing for anyone else, and CFG.jack.sender was given that answer. The joiner's file: 31871 reads and 540 sends, all from before he became Mia at 8688; not one after.
+-- This is the Motion of whoever I play, for the scripted moves alone (the clip learning above stays Ethan's: its numbers are his).
+function CFG.mbank.motion_any()
+    local go = mgr and mgr.player
+    if go == nil then return nil end
+    local ok, m = pcall(function() return go:call("getComponent(System.Type)", sdk.typeof("via.motion.Motion")) end)
+    if not ok or m == nil then return nil end
+    return m, go
+end
+
 function CFG.mbank.load()
     local M = CFG.mbank
     if M.loaded then return end
@@ -30729,7 +30234,9 @@ function CFG.mbank.update(now)
         M.pos, M.pos_at = { x = lp.x, z = lp.z }, now
     end
     local m, go = M.motion_of_player()
-    pcall(CFG.jack.sender, m, go, now) -- (10.14) a scripted move of mine (the van door, a ladder ...) and the banks my body has added, to the other player
+    local jm, jgo = m, go
+    if jm == nil then jm, jgo = M.motion_any() end -- (12.156) Mia, Clancy ...: their scripted moves go out too
+    pcall(CFG.jack.sender, jm, jgo, now, m == nil) -- (10.14) a scripted move of mine (the van door, a ladder ...) and the banks my body has added, to the other player
     if not m then M.cur, M.ov = nil, nil return end
     local ok, err = pcall(function()
         local bank, motion, frame = C.motion0(go)
@@ -32069,7 +31576,7 @@ function CFG.jack.send(text, now)
 end
 
 -- Called from CFG.mbank.update (about four times a second), before it reads Ethan's layer 0: my scripted move and the banks my body has added.
-function CFG.jack.sender(m, go, now)
+function CFG.jack.sender(m, go, now, only_move) -- (12.156) only_move: not Ethan, so the banks on my body are not told (they were never tried on another body)
     local J, D = CFG.jack, CFG.door
     if not J.alive() then return end
     local S = J.s
@@ -32121,7 +31628,7 @@ function CFG.jack.sender(m, go, now)
         J.note("my scripted move is over")
         J.send("j|-", now)
     end
-    if m ~= nil then J.banks_sender(m, now) end
+    if m ~= nil and not only_move then J.banks_sender(m, now) end
 end
 
 -- Is my own Ethan in a scripted move right now? (Then the pair on layer 0 is a number of that move's list, and is not learned as one of Ethan's clips.)
@@ -35823,7 +35330,12 @@ function CFG.story.force_blockers(now, id)
     end
     if CFG.menu.open then return "a game menu is open (" .. tostring(CFG.menu.which) .. ")" end
     local oko, other = pcall(CFG.who.in_other_scene)
-    if oko and other == true then return "I am in a tape or a flashback" end
+    -- (12.156, the owner: "The computer cutscene on the boat teleports but doesnt force") MIA'S SHIP IS NOT A TAPE FOR ONE PLAYER: "not Ethan" was the whole test, so every scene of chapter 4
+    -- was refused here (the joiner's file: 11 times), while the move to the other player has no such test. Two players in the same chapter are in the same story, whoever they play.
+    if oko and other == true then
+        local mine, theirs = S.my_chapter(), S.their_chapter(now)
+        if mine == nil or mine ~= theirs then return "I am in a tape or a flashback" end
+    end
     -- (12.30) THE TWO TIMERS ARE GONE. The owner (28 Nov 05:00, about the tester's "the cop interaction is not synced ... it should force the other person into that cutscene", and the phone call): "the police
     -- one is because of the cutscene cooldown which should be removed since the new update should fix sequencing". The 28 Nov files agree: of the scenes that were not played here, "an event started here # s ago
     -- (one at a time)" (25 s after ANY event here) took 4 on the joiner and 2 on the host, and "one was played here # s ago (20 s between two)" 1 on the host; a scene held back by a timer is dropped, not
@@ -39659,7 +39171,8 @@ end
 -- Point the player part(s) of an interaction at the stand-in. c is the interaction's component (the button the other player pressed). Returns how many parts were pointed, or 0 and why not.
 -- The object's own subtree first (their notes: the object holds InteractEventAction_Open > InteractEventAction_Open_PL, a GameEventAction with isTargetPlayer); only when that has none,
 -- its parent's (capped at MAX_PARTS, so a whole room is never pointed away from my player).
-function A.retarget(c, key)
+A.NEAR_PART_M, A.NEAR_PART_DY = 2.0, 2.5
+function A.retarget(c, key, near) -- (12.156) near: when the object and its parents have none, the player parts within NEAR_PART_M of it are taken
     if not A.ready() then return 0, "the stand-in is not ready" end
     local now = os.clock()
     local n, visits, route = 0, 0, "the object"
@@ -39711,6 +39224,21 @@ function A.retarget(c, key)
                 if type(un) ~= "string" or not un:match("^sm%d") then break end -- (only within one prop, never a room's folder)
                 route = (lvl == 1) and "its grandparent" or "two levels above its parent"
                 point(up, 0)
+            end
+        end
+        if n == 0 and near then
+            local p = cc(tr, "get_Position")
+            local scene = p ~= nil and scene_object() or nil
+            local arr = scene and cc(scene, "findComponents(System.Type)", gea_type)
+            for _, gea in ipairs(arr and CFG.mold.items(arr) or {}) do
+                if n >= A.MAX_PARTS then break end
+                local g = cc(gea, "get_GameObject")
+                local t = g and cc(g, "get_Transform")
+                local q = t and cc(t, "get_Position")
+                if q ~= nil and (q.x - p.x) ^ 2 + (q.z - p.z) ^ 2 <= A.NEAR_PART_M ^ 2 and math.abs(q.y - p.y) <= A.NEAR_PART_DY then
+                    route = "around it"
+                    point(t, A.WALK_DEPTH) -- (this object alone, not what is under it)
+                end
             end
         end
     end)
@@ -44238,6 +43766,8 @@ end
 ----------------------------------------------------------------------------------------------
 CFG.tapejoin = { on = true, MSG = 30, ASK_S = 30, WAIT_S = 60, DENY_S = 90, TICK_S = 0.5, TOAST_S = 8, RETRY_S = 5, HISTORY = 12, KEY_YES = 0x59, KEY_NO = 0x4E,
     ITEMS = { FoundFootage000 = 7, FoundFootage030 = 10, FoundFootage040 = 11, FoundFootage050 = 12 },
+    -- (12.156, the owner: "The tape that plays the flashback for mia should be forced no matter what") FF050 is the story itself, not an extra: nobody is asked, also with the tape box off
+    FORCED = { FoundFootage050 = true }, FORCED_WAIT_S = 300,
     TAPE_CHAPTERS = { [7] = true, [10] = true, [11] = true, [12] = true },
     incoming = nil, mine = nil, toast = nil, watched = {}, keys_down = {}, tick_at = -100, last = "no tape yet", history = {},
     n = { used = 0, offered = 0, not_offered = 0, offers_in = 0, yes = 0, no = 0, expired = 0, jumped = 0, jump_failed = 0, replies_in = 0, declined_for_me = 0, bad_message = 0 } }
@@ -44279,14 +43809,15 @@ function CFG.tapejoin.on_used(text, now)
     T.n.used = T.n.used + 1
     T.watched[item] = true
     local who = state.remote_name or CFG.DEFAULT_NAME
-    if not T.on then T.n.not_offered = T.n.not_offered + 1 T.note("I put in " .. item .. ": not offered (the tape box is off)") return end
+    local forced = T.FORCED[item] == true
+    if not T.on and not forced then T.n.not_offered = T.n.not_offered + 1 T.note("I put in " .. item .. ": not offered (the tape box is off)") return end
     if not peer_present(now) then T.n.not_offered = T.n.not_offered + 1 T.note("I put in " .. item .. ": not offered (nobody is here to ask)") return end
     -- (12.31i, 30 Nov night: "if one player says no to the tape, deny the tape for both") where I was before the tape started: if the other player says no, I go back there
     local before = CFG.story.my_chapter()
     T.mine = { item = item, chapter = chapter, at = now, answer = nil, back = (before and not T.TAPE_CHAPTERS[before]) and before or nil }
     pcall(net_send, T.MSG, string.format("offer|%s|%d", item, chapter))
     T.n.offered = T.n.offered + 1
-    T.tell(string.format("Asked %s to join your tape (%s). They can say yes or no.", who, CFG.chap.name(chapter)), now)
+    T.tell(string.format(forced and "%s comes with you into this tape (%s)." or "Asked %s to join your tape (%s). They can say yes or no.", who, CFG.chap.name(chapter)), now)
 end
 
 -- what the other player sent: an offer to me, or their answer to mine
@@ -44298,12 +43829,20 @@ function CFG.tapejoin.on_message(payload, now)
         local item, chapter = T.item_of(a), tonumber(b)
         if not item or T.ITEMS[item] ~= chapter then T.n.bad_message = T.n.bad_message + 1 return end
         T.n.offers_in = T.n.offers_in + 1
-        if not T.on then T.reply(item, "off") T.note(who .. " offered a tape: the tape box is off here") return end
+        local forced = T.FORCED[item] == true
+        if not T.on and not forced then T.reply(item, "off") T.note(who .. " offered a tape: the tape box is off here") return end
         local mine = CFG.story.my_chapter()
         if mine == chapter then T.reply(item, "there") T.note(who .. " offered " .. CFG.chap.name(chapter) .. ": I am in it already") return end
         if mine and T.TAPE_CHAPTERS[mine] then T.n.declined_for_me = T.n.declined_for_me + 1 T.reply(item, "busy") T.note(who .. " offered a tape: I am in a tape already") return end
         if T.incoming then T.reply(T.incoming.item, "late") end -- (a newer offer replaces an older one that was never answered)
         T.incoming = { item = item, chapter = chapter, at = now, who = who, accepted = nil, accepted_at = nil, waiting = nil, retry_at = nil }
+        if forced then -- (12.156)
+            T.incoming.accepted, T.incoming.accepted_at, T.incoming.forced = true, now, true
+            T.n.forced = (T.n.forced or 0) + 1
+            T.reply(item, "yes")
+            T.note(string.format("%s put the flashback tape in the deck (%s): both go in, nobody is asked (the load waits for a quiet moment, up to %d s)", who, CFG.chap.name(chapter), T.FORCED_WAIT_S))
+            return
+        end
         T.note(string.format("%s put a tape in the deck (%s): asking me (Y yes, N no, %d s)", who, CFG.chap.name(chapter), T.ASK_S))
     elseif kind == "deck" then -- (12.98) the other game's tape was denied: the deck is shut here too
         T.deck_denied_until = now + math.min(tonumber(b) or 0, 600)
@@ -44529,11 +44068,12 @@ function CFG.tapejoin.update(now)
     end
     -- said yes: load the tape's chapter when the game allows it
     if CFG.story.my_chapter() == O.chapter then T.incoming = nil return end
-    if now - O.accepted_at > T.WAIT_S then
+    local wait_s = O.forced and T.FORCED_WAIT_S or T.WAIT_S
+    if now - O.accepted_at > wait_s then
         T.n.jump_failed = T.n.jump_failed + 1
         T.reply(O.item, "failed")
         T.incoming = nil
-        T.note(string.format("gave up joining the tape after %d s: %s", T.WAIT_S, tostring(O.waiting)))
+        T.note(string.format("gave up joining the tape after %d s: %s", wait_s, tostring(O.waiting)))
         return
     end
     if O.retry_at and now < O.retry_at then return end
@@ -47819,10 +47359,8 @@ re.on_frame(function()
     PF.mark("debug file write")
     if now - saves.last_read >= saves.read_gap(now) then pcall(read_saves, now) end -- (10.20: see saves.read_gap; it was every second)
     PF.mark("saves: exe file")
-    pcall(saves.watch, now)
-    PF.mark("saves: slot watch")
-    pcall(CFG.lm.update, now)
-    PF.mark("saves: load screen labels")
+    pcall(CFG.codex.update, now) -- (12.156) Mia's watch
+    PF.mark("watch display")
     save_settings_if_changed(now)
     PF.mark("settings write")
     update_remote(now, dt)
@@ -48072,46 +47610,15 @@ re.on_draw_ui(function()
 
     if CFG.show_retired and imgui.tree_node("Co-op saves") then
         local ok, err = pcall(function()
-            imgui.text(saves.enabled and "Co-op save labels: on" or "Co-op save labels: off (tick 'Label co-op saves' in re7mp.exe)")
-            imgui.text(saves.last ~= "" and saves.last or "Nothing labelled yet.")
+            imgui.text(saves.last ~= "" and saves.last or "Nothing noted yet.")
+            if saves.backup then imgui.text("Last copy of your save folder: " .. saves.backup) end
             imgui.text(saves.accounts_line())
-            imgui.text("(12.16) Saves you make while connected are only MARKED as a co-op save with the other player's name.")
-            imgui.text("Nothing is sent and nothing is installed on the other PC. Saving over a marked slot while nobody")
-            imgui.text("is connected takes the mark off again. Old 'sent' and 'received' entries are still listed.")
-            if #saves.entries > 0 then imgui.text("Co-op saves on this PC:") end
-            local now_s = os.clock()
+            imgui.text("Saves you make while connected are noted here with the other player's name. Nothing is sent, and no save is ever changed.")
             for _, e in ipairs(saves.entries) do
                 if type(e) == "table" then
-                    imgui.text(string.format("  slot %03d   %s   (%s)   %s", tonumber(e.slot) or 0,
-                        tostring(e.tag or "[CO-OP]"), (e.role == "sent" or e.role == "with") and "you saved it" or "received", tostring(e.label)))
-                    -- where a received save came from, why it is in this slot, and whether the game itself lists the slot
-                    if e.role ~= "sent" and e.role ~= "with" then
-                        if type(e.why) == "string" and e.why ~= "" then
-                            imgui.text(string.format("        %s's slot %s -> your slot %d: %s", tostring(e.from or "?"),
-                                (tonumber(e.from_slot) or 0) > 0 and tostring(math.floor(e.from_slot)) or "?", tonumber(e.slot) or 0, e.why))
-                        end
-                        local sees = saves.game_sees(tonumber(e.slot) or -1, now_s)
-                        if sees == false then
-                            imgui.text("        THE GAME DOES NOT LIST THIS SLOT: the file is there but the game says no save exists in it. Open and close the Load screen, or restart the game; if it is still missing, send me the debug file (button 8).")
-                        elseif sees == true then
-                            imgui.text("        the game lists this slot: Load Game shows it as slot " .. tostring(math.floor(tonumber(e.slot) or 0)))
-                        end
-                    end
+                    imgui.text(string.format("  slot %03d   %s   %s", tonumber(e.slot) or 0, tostring(e.tag or "[CO-OP]"), tostring(e.label)))
                 end
             end
-            do -- (9.28)
-                local pl = {}
-                for sl in pairs(saves.played) do pl[#pl + 1] = sl end
-                table.sort(pl)
-                if #pl > 0 then imgui.text("Saves you made while playing with someone (labelled \"[CO-OP with <name>]\" on the Load screen):") end
-                for _, sl in ipairs(pl) do
-                    local p = saves.played[sl]
-                    imgui.text(string.format("  slot %03d   [CO-OP with %s]   (you saved it%s)", sl, p.partner, p.when ~= "" and (", " .. p.when) or ""))
-                end
-                imgui.text("A save written over an old slot can't be told from before: use a free slot while playing together, or tell me which call the game makes (event trace, 'saves').")
-            end
-            imgui.text("")
-            pcall(CFG.lm.panel)
         end)
         if not ok then imgui.text("UI error: " .. tostring(err)) end
         imgui.tree_pop()
@@ -48774,7 +48281,6 @@ re.on_draw_ui(function()
                         for _, n in ipairs({ "app.ItemManager", "app.Inventory", "app.Item" }) do trace_type(n, "", false) end
                     end
                     if imgui.button("7. Highlighted item details (open the inventory, click an item to select it)") then dump_focused_item() end
-                    if imgui.button("10. Load screen scan (open the Load Game screen first, then press)") then CFG.lm.dump() end
                     imgui.tree_pop()
                 end
                 if imgui.tree_node("Enemies (3, 5, 6, 12, 13)##dbgenemy") then

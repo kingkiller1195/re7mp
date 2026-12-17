@@ -72,6 +72,20 @@ std::string timestamp_now() {
     return b;
 }
 
+// (12.156) "2026-12-17 21-04-33": a folder name for a copy of the saves
+std::string backup_stamp() {
+    std::time_t tt = std::time(nullptr);
+    std::tm tmv{};
+#ifdef _WIN32
+    localtime_s(&tmv, &tt);
+#else
+    localtime_r(&tt, &tmv);
+#endif
+    char b[32];
+    std::strftime(b, sizeof(b), "%Y-%m-%d %H-%M-%S", &tmv);
+    return b;
+}
+
 struct OutFile {
     uint32_t id = 0;
     std::vector<uint8_t> data;
@@ -351,7 +365,7 @@ void Engine::run() {
     std::unique_ptr<SaveWatcher> watcher;
     bool save_sync_on = false;
     bool warned_file_ignored = false;
-    std::string last_save_event = "Co-op save labels are off.";
+    std::string last_save_event = "Co-op save notes and save copies are off.";
     std::unique_ptr<OutFile> out_file;
     std::deque<std::filesystem::path> save_queue;
     InFile in_file;
@@ -365,14 +379,24 @@ void Engine::run() {
     if (cfg_.save_sync) {
         std::error_code sec;
         if (cfg_.save_dir.empty() || !std::filesystem::is_directory(cfg_.save_dir, sec)) {
-            last_save_event = "Co-op save labels are off: the save folder was not found.";
+            last_save_event = "Co-op save notes and save copies are off: the save folder was not found.";
         } else {
             save_sync_on = true;
             manifest.load();
+            {   // (12.156) before anything else: a copy of the save folder as it is now (the folder itself is only read)
+                const BackupResult b = backup_save_folder(cfg_.save_dir, cfg_.data_dir / "re7mp_save_backups", backup_stamp(), 10);
+                if (b.ok) {
+                    manifest.set_backup(b.dir.u8string());
+                    log(std::string(b.made ? "Copied your save folder (" : "Your saves have not changed since the last copy (") + std::to_string(b.files) + " files): " +
+                        b.dir.u8string() + ". To go back: close the game and copy those files over the ones in your save folder.");
+                } else {
+                    log("Your saves were NOT copied: " + b.why + ".");
+                }
+            }
             watcher = std::make_unique<SaveWatcher>(cfg_.save_dir, cfg_.save_stable_ms);
             watcher->baseline();
             last_save_event = cfg_.share_save_files ? "Save sharing is on. Saves you make while connected are sent to the other player."
-                                                       : "Co-op save labels are on. Saves you make while connected are marked as co-op saves with the other player (nothing is sent).";
+                                                       : "Saves you make while connected are noted as co-op saves with the other player. Nothing is sent and no save is changed.";
             my_account = account_of_save_dir(cfg_.save_dir);
             st.my_account = my_account;
             {   // which folder, and what is in it: with two Steam accounts the wrong one is easy to pick
@@ -755,7 +779,7 @@ void Engine::run() {
                             le.size = data.size();
                             manifest.upsert(le);
                             ++st.saves_labelled;
-                            last_save_event = "Marked your save in Load screen row " + std::to_string(sl) + " as a co-op save with " + le.partner + " (nothing is sent).";
+                            last_save_event = "Noted your save in Load screen row " + std::to_string(sl) + " as a co-op save with " + le.partner + " (nothing is sent).";
                             log(last_save_event);
                             publish_saves();
                         }
