@@ -1,0 +1,151 @@
+#include "coop_folder.hpp"
+
+#include <algorithm>
+#include <cctype>
+#include <fstream>
+#include <iterator>
+
+#include "save_sync.hpp"
+
+namespace fs = std::filesystem;
+
+namespace re7mp {
+namespace {
+
+constexpr const char* kReady = "re7mp_ready.txt";
+constexpr const char* kTmp = ".re7mp_tmp";
+
+// data00-1.bin ... data00-92.bin: options, unlocks and the DLCs' files
+bool is_system_file(const std::string& n) {
+    if (n.size() < 12 || n.compare(0, 7, "data00-") != 0 || n.compare(n.size() - 4, 4, ".bin") != 0) return false;
+    return std::all_of(n.begin() + 7, n.end() - 4, [](unsigned char c) { return std::isdigit(c) != 0; });
+}
+int row_slot(const std::string& n) { return n == slot_filename(0) ? 0 : parse_slot(n); }  // -1: not a save
+
+bool read_all(const fs::path& p, std::string& out) {
+    std::ifstream f(p, std::ios::binary);
+    if (!f) return false;
+    out.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+    return !f.bad();
+}
+
+// Copies under another name, reads it back, then gives it its real name: a copy that was cut short never looks like a save.
+bool copy_checked(const fs::path& from, const fs::path& to, std::string& why) {
+    const std::string name = from.filename().u8string();
+    std::string data, back;
+    if (!read_all(from, data)) { why = name + " could not be read"; return false; }
+    fs::path tmp = to;
+    tmp += kTmp;
+    {
+        std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
+        f.write(data.data(), static_cast<std::streamsize>(data.size()));
+        f.close();
+        if (!f) { why = name + " could not be copied (is the disk full?)"; return false; }
+    }
+    std::error_code ec;
+    if (!read_all(tmp, back) || back != data) {
+        fs::remove(tmp, ec);
+        why = "the copy of " + name + " is not the same as the original";
+        return false;
+    }
+    const auto when = fs::last_write_time(from, ec);
+    if (!ec) fs::last_write_time(tmp, when, ec);
+    fs::rename(tmp, to, ec);
+    if (ec) { why = "the copy of " + name + " could not be given its name"; return false; }
+    return true;
+}
+
+}  // namespace
+
+fs::path coop_dir_for(const fs::path& save_dir) {
+    if (account_of_save_dir(save_dir) == 0) return {};
+    fs::path d = save_dir;
+    if (d.filename().empty()) d = d.parent_path();  // "...\\win64_save\\"
+    return d.parent_path() / "win64_save_coop";
+}
+
+bool coop_dir_ready(const fs::path& coop_dir) {
+    std::error_code ec;
+    return !coop_dir.empty() && fs::is_regular_file(coop_dir / kReady, ec);
+}
+
+std::vector<SaveRow> save_rows(const fs::path& dir) {
+    std::vector<SaveRow> out;
+    std::error_code ec;
+    for (fs::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec)) {
+        SaveRow r;
+        r.file = it->path().filename().u8string();
+        r.slot = row_slot(r.file);
+        std::error_code e2;
+        if (r.slot < 0 || !it->is_regular_file(e2)) continue;
+        r.when = fs::last_write_time(it->path(), e2);
+        out.push_back(std::move(r));
+    }
+    std::sort(out.begin(), out.end(), [](const SaveRow& a, const SaveRow& b) { return a.slot < b.slot; });
+    return out;
+}
+
+CopyOutcome prepare_coop_dir(const fs::path& save_dir, const std::vector<std::string>& ticked) {
+    CopyOutcome r;
+    const fs::path co = coop_dir_for(save_dir);
+    if (co.empty()) { r.why = "this is not a Steam save folder of RE7"; return r; }
+    std::error_code ec;
+    fs::create_directories(co, ec);
+    if (!fs::is_directory(co, ec)) { r.why = "the folder for the co-op saves could not be made"; return r; }
+    std::vector<fs::path> todo;
+    for (fs::directory_iterator it(save_dir, ec), end; !ec && it != end; it.increment(ec)) {
+        const std::string n = it->path().filename().u8string();
+        if (is_system_file(n) || (row_slot(n) >= 0 && std::find(ticked.begin(), ticked.end(), n) != ticked.end())) todo.push_back(it->path());
+    }
+    if (ec) { r.why = "the save folder could not be listed"; return r; }
+    for (const auto& p : todo) {
+        const fs::path to = co / p.filename();
+        fs::path left = to;
+        left += kTmp;
+        fs::remove(left, ec);
+        if (fs::exists(to, ec)) continue;  // a co-op file that is there stays
+        if (!copy_checked(p, to, r.why)) return r;
+    }
+    std::ofstream f(co / kReady, std::ios::trunc);
+    f << "RE7 co-op saves of Molded Together. Your single-player saves are in the folder win64_save beside this one and are never changed by co-op.\n";
+    f.close();
+    if (!f) { r.why = "the folder for the co-op saves could not be written"; return r; }
+    r.ok = true;
+    return r;
+}
+
+CopyOutcome copy_to_coop(const fs::path& save_dir, int slot) {
+    CopyOutcome r;
+    const fs::path co = coop_dir_for(save_dir), from = save_dir / slot_filename(slot);
+    std::error_code ec;
+    if (co.empty() || !fs::is_directory(co, ec)) { r.why = "there is no folder for co-op saves yet"; return r; }
+    if (slot < 1 || !fs::is_regular_file(from, ec)) { r.why = "that save is not there any more"; return r; }
+    auto is_free = [&](int n) { std::error_code e; return !fs::exists(co / slot_filename(n), e); };
+    int to = slot <= kMaxSlot && is_free(slot) ? slot : -1;
+    for (int n = 1; to < 0 && n <= kMaxSlot; ++n) if (is_free(n)) to = n;
+    if (to < 0) { r.why = "all " + std::to_string(kMaxSlot) + " co-op slots are taken: delete one in the game first"; return r; }
+    if (!copy_checked(from, co / slot_filename(to), r.why)) return r;
+    r.ok = true;
+    r.placed = to;
+    return r;
+}
+
+fs::path coop_notes_file(const fs::path& data_dir, const fs::path& coop_dir) {
+    return data_dir / ("re7mp_coop_folder_" + std::to_string(account_of_save_dir(coop_dir.parent_path() / "win64_save")) + ".json");
+}
+
+bool write_saveset_flag(const fs::path& data_dir, bool coop, int64_t unix_seconds) {
+    std::error_code ec;
+    fs::create_directories(data_dir, ec);
+    const fs::path tmp = data_dir / "re7mp_saveset.tmp";
+    {
+        std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
+        f << "{\"coop\":" << (coop ? "true" : "false") << ",\"time\":" << unix_seconds << "}\n";
+        f.close();
+        if (!f) return false;
+    }
+    fs::rename(tmp, data_dir / "re7mp_saveset.json", ec);  // fails while the script reads it; the next one is 5 s away
+    return !ec;
+}
+
+}  // namespace re7mp

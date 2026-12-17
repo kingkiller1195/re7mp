@@ -27,6 +27,7 @@
 #include "packet.hpp"
 #include "save_resign.hpp"
 #include "save_sync.hpp"
+#include "coop_folder.hpp"
 #include "steam_api.hpp"
 #include "player_name.hpp"
 #include "steam_transport.hpp"
@@ -153,8 +154,8 @@ static void test_locator(const fs::path& tmp) {
     const fs::path steam = tmp / "Steam";
     const fs::path lib2 = tmp / "Games" / "SteamLibrary";
     write_text(steam / "steamapps" / "libraryfolders.vdf",
-               "\"libraryfolders\"\n{\n\t\"0\"\n\t{\n\t\t\"path\"\t\t\"" + steam.string() +
-                   "\"\n\t}\n\t\"1\"\n\t{\n\t\t\"path\"\t\t\"" + lib2.string() + "\"\n\t}\n}\n");
+               "\"libraryfolders\"\n{\n\t\"0\"\n\t{\n\t\t\"path\"\t\t\"" + steam.generic_string() +
+                   "\"\n\t}\n\t\"1\"\n\t{\n\t\t\"path\"\t\t\"" + lib2.generic_string() + "\"\n\t}\n}\n");
     CHECK(parse_library_paths(read_text(steam / "steamapps" / "libraryfolders.vdf")).size() == 2);
     write_text(lib2 / "steamapps" / "appmanifest_418370.acf",
                "\"AppState\"\n{\n\t\"appid\"\t\t\"418370\"\n\t\"installdir\"\t\t\"RE7 Custom Dir\"\n}\n");
@@ -1850,6 +1851,105 @@ static void test_save_backup(const fs::path& tmp) {
     CHECK(fs::file_size(sd / "data000.bin") == 4 && fs::file_size(sd / "data001Slot.bin") == 5);
 }
 
+// (12.158) the co-op save folder: copies only, nothing of the single-player folder changes, nothing that is already there is replaced
+static std::map<std::string, std::string> folder_now(const fs::path& d) {
+    std::map<std::string, std::string> m;
+    std::error_code ec;
+    for (const auto& f : fs::directory_iterator(d, ec)) m[f.path().filename().string()] = read_text(f.path());
+    return m;
+}
+static void test_coop_folder(const fs::path& tmp) {
+    const fs::path remote = tmp / "cf" / "userdata" / "111" / "418370" / "remote", sp = remote / "win64_save";
+    CHECK(coop_dir_for(sp) == remote / "win64_save_coop" && coop_dir_for(tmp / "x").empty() && coop_dir_for("").empty());
+    CHECK(coop_dir_for(tmp / "cf" / "userdata" / "222" / "418370" / "remote" / "win64_save") != coop_dir_for(sp));
+    write_text(sp / "data000.bin", "auto");
+    write_text(sp / "data00-1.bin", "options");
+    write_text(sp / "data00-82.bin", "dlc");
+    write_text(sp / "data001Slot.bin", "one");
+    write_text(sp / "data002Slot.bin", "two");
+    write_text(sp / "data016Slot.bin", "sixteen");
+    write_text(sp / "notes.txt", "mine");
+    const auto before = folder_now(sp);
+    const fs::path co = coop_dir_for(sp);
+    const auto rows = save_rows(sp);
+    CHECK(rows.size() == 4 && rows[0].slot == 0 && rows[0].file == "data000.bin" && rows[3].slot == 16);
+    CHECK(!coop_dir_ready(co) && save_rows(co).empty());
+    // a copy that was cut short earlier, and a co-op save that is already there
+    write_text(co / "data002Slot.bin.re7mp_tmp", "half");
+    write_text(co / "data001Slot.bin", "co-op one");
+    auto r = prepare_coop_dir(sp, {"data001Slot.bin", "data002Slot.bin", "../data000.bin", "notes.txt"});
+    CHECK(r.ok && coop_dir_ready(co));
+    CHECK(read_text(co / "data002Slot.bin") == "two" && read_text(co / "data001Slot.bin") == "co-op one");
+    CHECK(read_text(co / "data00-1.bin") == "options" && read_text(co / "data00-82.bin") == "dlc");
+    CHECK(!fs::exists(co / "data000.bin") && !fs::exists(co / "notes.txt") && !fs::exists(co / "data016Slot.bin") && !fs::exists(co / "data002Slot.bin.re7mp_tmp"));
+    CHECK(fs::last_write_time(co / "data002Slot.bin") == fs::last_write_time(sp / "data002Slot.bin"));  // the list shows when it was saved
+    // one more: its own number when free, else the lowest free one, never past 15
+    auto c = copy_to_coop(sp, 2);
+    CHECK(c.ok && c.placed == 3 && read_text(co / "data003Slot.bin") == "two");
+    c = copy_to_coop(sp, 16);
+    CHECK(c.ok && c.placed == 4 && read_text(co / "data004Slot.bin") == "sixteen");
+    CHECK(!copy_to_coop(sp, 9).ok);  // no such save
+    for (int i = 5; i <= 15; ++i) write_text(co / slot_filename(i), "x");
+    c = copy_to_coop(sp, 1);
+    CHECK(!c.ok && !c.why.empty() && read_text(co / "data001Slot.bin") == "co-op one");
+    CHECK(folder_now(sp) == before);
+    // nothing ticked is fine; a folder that cannot be made is said and not called ready
+    const fs::path sp2 = tmp / "cf" / "userdata" / "333" / "418370" / "remote" / "win64_save";
+    write_text(sp2 / "data000.bin", "auto");
+    write_text(sp2.parent_path() / "win64_save_coop", "a file in the way");
+    CHECK(!prepare_coop_dir(sp2, {}).ok && !coop_dir_ready(coop_dir_for(sp2)));
+    fs::remove(sp2.parent_path() / "win64_save_coop");
+    CHECK(prepare_coop_dir(sp2, {}).ok && save_rows(coop_dir_for(sp2)).empty());
+}
+
+// (12.158) a session with separate saves: the flag for the script, and who each co-op save was made with
+static void test_coop_session(const fs::path& tmp) {
+    const fs::path sp = tmp / "cs" / "userdata" / "111" / "418370" / "remote" / "win64_save";
+    write_text(sp / "data001Slot.bin", "one");
+    CHECK(prepare_coop_dir(sp, {"data001Slot.bin"}).ok);
+    const fs::path co = coop_dir_for(sp);
+    const auto before = folder_now(sp);
+    Config c;
+    c.data_dir = tmp / "cs_data";
+    c.mode = Mode::Loopback;
+    c.save_sync = true;
+    c.save_dir = sp;
+    c.coop_dir = co;
+    c.save_stable_ms = 200;
+    Engine e;
+    std::string err;
+    CHECK(e.start(c, err));
+    double t = 0;
+    CHECK(json_num(read_text(c.data_dir / "re7mp_saveset.json"), "time", t) && t > 1700000000.0);  // there as soon as start() is back: RE7 is started next
+    CHECK(read_text(c.data_dir / "re7mp_saveset.json").find("\"coop\":true") != std::string::npos);
+    std::this_thread::sleep_for(milliseconds(800));
+    write_text(co / "data000.bin", "auto");
+    write_text(co / "data004Slot.bin", "four");
+    write_text(c.data_dir / "re7mp_saved.json", "{}");
+    std::this_thread::sleep_for(milliseconds(3000));
+    CoopManifest m(coop_notes_file(c.data_dir, co));
+    m.load();
+    CHECK(m.entries().size() == 2 && m.is_coop_slot(0) && m.is_coop_slot(4) && !m.is_coop_slot(1));  // the copied one is not "with" anybody
+    for (const auto& n : m.entries()) CHECK(n.partner == "Ethan's friend" && !n.when.empty());
+    e.stop();
+    CHECK(read_text(c.data_dir / "re7mp_saveset.json").find("\"coop\":false") != std::string::npos);
+    // deleted in the game's menu: forgotten. Without separation the flag says no and the notes are left alone.
+    fs::remove(co / "data004Slot.bin");
+    c.coop_dir.clear();
+    CHECK(e.start(c, err));
+    CHECK(read_text(c.data_dir / "re7mp_saveset.json").find("\"coop\":false") != std::string::npos);
+    e.stop();
+    m.load();
+    CHECK(m.entries().size() == 2);
+    c.coop_dir = co;
+    CHECK(e.start(c, err));
+    std::this_thread::sleep_for(milliseconds(600));
+    e.stop();
+    m.load();
+    CHECK(m.entries().size() == 1 && m.is_coop_slot(0));
+    CHECK(folder_now(sp) == before);
+}
+
 static void test_save_transfer(const fs::path& tmp) {
     const fs::path sa = tmp / "saves_a", sb = tmp / "saves_b";
     fs::create_directories(sa);
@@ -1943,6 +2043,7 @@ static void test_save_transfer(const fs::path& tmp) {
     // A multi-megabyte save.
     const auto huge = random_bytes(3 * 1024 * 1024, 11);
     write_bytes(sa / "data011Slot.bin", huge);
+    write_text(ca.data_dir / "re7mp_saved.json", "{}");  // (12.129) the game script says a save was made: that is when the folder is looked at
     std::this_thread::sleep_for(milliseconds(4500));
     CHECK(fs::exists(sb / "data008Slot.bin") && read_bytes(sb / "data008Slot.bin") == huge);  // one past Bob's highest (7)
     std::this_thread::sleep_for(milliseconds(2500));
@@ -3563,7 +3664,7 @@ static void test_model_pack(const fs::path& tmp) {
     }
 
     // The pack this project really ships: every file lands, byte for byte, and the first-person body is not replaced.
-    {
+    if (fs::is_directory(fs::path(RE7MP_TEST_DATA).parent_path().parent_path() / "modpack" / "third-person-full-models")) {  // (the repository holds only the zip now)
         const fs::path real = fs::path(RE7MP_TEST_DATA).parent_path().parent_path() / "modpack" / "third-person-full-models";
         const fs::path gr = tmp / "models_real_game";
         fs::create_directories(gr);
@@ -3580,7 +3681,7 @@ static void test_model_pack(const fs::path& tmp) {
     }
 
     // (10.13) The pack the exe carries (modpack/third-person-full-models.zip, made by tools/pack_models.py) installs the very same files as the folder.
-    {
+    if (fs::is_directory(fs::path(RE7MP_TEST_DATA).parent_path().parent_path() / "modpack" / "third-person-full-models")) {  // (the repository holds only the zip now)
         const fs::path real = fs::path(RE7MP_TEST_DATA).parent_path().parent_path() / "modpack" / "third-person-full-models";
         const std::vector<uint8_t> zip = read_bytes(fs::path(RE7MP_MODELS_ZIP));
         CHECK(zip.size() > 1000000);  // (run tools/pack_models.py when this fails: the zip is missing)
@@ -4041,10 +4142,7 @@ static void test_character(const fs::path& tmp) {
     CHECK(write_character_choice(dir, "mia", 1234567));
     CHECK(fs::exists(dir / "re7mp_char.json") && !fs::exists(dir / "re7mp_char.tmp"));
     CHECK(read_character_choice(dir, key, seq) && key == "mia" && seq == 1234567);
-    std::ifstream in(dir / "re7mp_char.json");
-    std::stringstream ss;
-    ss << in.rdbuf();
-    CHECK(ss.str() == "{\"character\":\"mia\",\"seq\":1234567}\n");  // exactly what the script's json.load_file reads
+    CHECK(read_text(dir / "re7mp_char.json") == "{\"character\":\"mia\",\"seq\":1234567}\n");  // exactly what the script's json.load_file reads
     // a bad key is refused and the file is left as it was
     CHECK(!write_character_choice(dir, "batman", 5));
     CHECK(read_character_choice(dir, key, seq) && key == "mia" && seq == 1234567);
@@ -4497,7 +4595,7 @@ static void test_steam_names_and_invites() {
     CHECK(parse_loginusers_most_recent(vdf) == 76561198720023810ULL);
     CHECK(parse_loginusers_most_recent("") == 0 && parse_loginusers_most_recent("\"users\"\n{\n}\n") == 0);
     const std::string none = "\"users\"\n{\n\t\"76561198111111111\"\n\t{\n\t\t\"MostRecent\"\t\t\"0\"\n\t}\n}\n";
-    CHECK(parse_loginusers_most_recent(none) == 0);
+    CHECK(parse_loginusers_most_recent(none) == 76561198111111111ULL);  // (12.72) nobody is marked: the first account is taken
     const std::string login_only = "\"users\"\n{\n\t\"76561198720023810\"\n\t{\n\t\t\"AccountName\"\t\t\"onlylogin\"\n\t}\n}\n";
     CHECK(parse_loginusers_persona(login_only, 76561198720023810ULL) == "onlylogin");           // (as before, for a log line)
     CHECK(parse_loginusers_persona(login_only, 76561198720023810ULL, false).empty());           // but never the login name for a name box
@@ -4872,7 +4970,7 @@ static void test_future_ui() {
     CHECK(kClientW == 760 && kOldClientW == 680 && kExtraW == 80 && kTopBand == 122 && kLogTop == 688 && kDefaultClientW == 900);  // 12.31: header + strip, death rows, credit line
     CHECK(client_height(kLogWant) == 982 && client_height(kLogMin) == 892);  // (12.118) +50: the banner
     CHECK(fit_log_height(0) == kLogWant && fit_log_height(-5) == kLogWant && fit_log_height(5000) == kLogWant);
-    CHECK(fit_log_height(932) == kLogWant && fit_log_height(931) == kLogWant - 1 && fit_log_height(850) == 78 && fit_log_height(842) == kLogMin &&
+    CHECK(fit_log_height(982) == kLogWant && fit_log_height(981) == kLogWant - 1 && fit_log_height(900) == 78 && fit_log_height(892) == kLogMin &&  // (12.118) +50 here too
           fit_log_height(300) == kLogMin && fit_log_height(1) == kLogMin);
     bool steady = true, fits = true;
     int prev = 0;
@@ -5706,6 +5804,8 @@ int main() {
     test_file_packets();
     test_save_sync_units(tmp);
     test_save_backup(tmp);
+    test_coop_folder(tmp);
+    test_coop_session(tmp);
     test_save_transfer(tmp);
     test_save_label(tmp);
     test_save_resign(tmp);

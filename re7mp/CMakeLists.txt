@@ -14,6 +14,7 @@ add_library(re7mp_core STATIC
   src/steam_transport.cpp
   src/game_locator.cpp
   src/save_sync.cpp
+  src/coop_folder.cpp
   src/save_resign.cpp
   src/zip_extract.cpp
   src/updater.cpp

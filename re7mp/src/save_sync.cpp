@@ -28,6 +28,7 @@ int parse_slot(const std::string& filename) {
 }
 
 std::string slot_filename(int slot) {
+    if (slot == 0) return "data000.bin";  // (12.158) the autosave, in the notes of the co-op folder
     char buf[24];
     std::snprintf(buf, sizeof(buf), "data%03dSlot.bin", slot);
     return buf;

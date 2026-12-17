@@ -21,6 +21,7 @@
 #include "packet.hpp"
 #include "save_resign.hpp"
 #include "save_sync.hpp"
+#include "coop_folder.hpp"
 
 namespace re7mp {
 
@@ -225,6 +226,8 @@ bool Engine::start(const Config& cfg, std::string& err) {
         std::lock_guard<std::mutex> g(mu_);
         bot_char_want_.clear();
     }
+    // (12.158) before this returns: the launcher starts RE7 next, and the script reads this as it loads
+    write_saveset_flag(cfg_.data_dir, !cfg_.coop_dir.empty(), static_cast<int64_t>(std::time(nullptr)));
     stop_ = false;
     running_ = true;
     thread_ = std::thread(&Engine::run, this);
@@ -233,7 +236,10 @@ bool Engine::start(const Config& cfg, std::string& err) {
 
 void Engine::stop() {
     stop_ = true;
-    if (thread_.joinable()) thread_.join();
+    if (thread_.joinable()) {
+        thread_.join();
+        write_saveset_flag(cfg_.data_dir, false, static_cast<int64_t>(std::time(nullptr)));  // (12.158) RE7 started from now on is single-player
+    }
     running_ = false;
     net_.reset();
     fake_.reset();
@@ -419,6 +425,49 @@ void Engine::run() {
                       save_sync_on ? list_occupied(cfg_.save_dir) : std::vector<int>{},
                       save_sync_on ? cfg_.save_dir.u8string() : std::string());
     };
+    // (12.158) THE CO-OP FOLDER. Every save in it is a co-op save, whoever is connected at that moment; what is noted is with whom and when. The files are only listed.
+    const bool coop_on = !cfg_.coop_dir.empty();
+    CoopManifest coop_notes(coop_on ? coop_notes_file(cfg_.data_dir, cfg_.coop_dir) : std::filesystem::path());
+    struct CoopSeen { std::filesystem::file_time_type when{}; Clock::time_point since{}; bool noted = true; };
+    std::map<int, CoopSeen> coop_seen;
+    Clock::time_point coop_look{}, flag_at = Clock::now();
+    auto look_at_coop = [&](bool last_look) {
+        const auto at = Clock::now();
+        bool changed = coop_notes.prune(cfg_.coop_dir, false) > 0;  // deleted in the game's own menu
+        for (const auto& r : save_rows(cfg_.coop_dir)) {
+            auto [it, fresh] = coop_seen.try_emplace(r.slot);
+            CoopSeen& s = it->second;
+            if (fresh || s.when != r.when) {
+                s.when = r.when;
+                s.since = at;
+                s.noted = false;
+            }
+            if (s.noted || (!last_look && at - s.since < milliseconds(cfg_.save_stable_ms))) continue;
+            s.noted = true;
+            CoopEntry e;
+            e.slot = r.slot;
+            e.role = "with";
+            e.partner = cfg_.mode == Mode::Loopback ? std::string("Ethan's friend") : st.remote_name;
+            if (e.partner.empty()) {  // nobody was here yet: whoever this slot was with before stays
+                for (const auto& o : coop_notes.entries()) if (o.slot == r.slot) e.partner = o.partner;
+            }
+            e.partner_account = peer_account;
+            e.when = timestamp_now();
+            e.label = "CO-OP with " + e.partner + " " + e.when;
+            coop_notes.upsert(e);
+            changed = true;
+            log(std::string("Co-op save: ") + (r.slot == 0 ? std::string("the autosave") : "slot " + std::to_string(r.slot)) +
+                (e.partner.empty() ? "" : ", with " + e.partner) + ". Your single-player saves are not touched.");
+        }
+        if (changed) coop_notes.save("", true, {}, cfg_.coop_dir.u8string());
+    };
+    if (coop_on) {
+        coop_notes.load();
+        for (const auto& r : save_rows(cfg_.coop_dir)) coop_seen[r.slot].when = r.when;  // what is there now is known already
+        look_at_coop(false);
+        last_save_event = "Co-op saves go to their own folder: " + cfg_.coop_dir.u8string();
+        log(last_save_event);
+    }
     Clock::time_point last_prune = Clock::now();
     std::map<int, std::filesystem::file_time_type> verify_seen;  // file times of the received copies, to notice a rewrite
     if (save_sync_on && manifest.prune(cfg_.save_dir, true) > 0) log("Forgot co-op saves whose slot changed while this tool was closed.");
@@ -714,12 +763,22 @@ void Engine::run() {
         // re7mp_saved.json when the game finishes saving (its get_NowSaving going false) and the folder is watched for kSaveWatchS after that (and for the first kSaveWatchS after the
         // start), long enough for a save to settle. The marker itself is looked at once a second (its time only).
         static constexpr int kSaveWatchS = 20;
-        if (save_sync_on && now - saved_mark_look >= seconds(1)) {
+        // (12.158) the flag for the script is kept fresh only while RE7 is not sending positions: it is read once, as RE7 starts (again)
+        if (coop_on && !hooked && now - flag_at >= seconds(5)) {
+            flag_at = now;
+            write_saveset_flag(cfg_.data_dir, true, static_cast<int64_t>(std::time(nullptr)));
+        }
+        if (coop_on && now < save_watch_until && now - coop_look >= milliseconds(500)) {
+            coop_look = now;
+            look_at_coop(false);
+        }
+        if ((save_sync_on || coop_on) && now - saved_mark_look >= seconds(1)) {
+            const bool first_look = saved_mark_look == Clock::time_point{};
             saved_mark_look = now;
             std::error_code mec;
             const auto mt = std::filesystem::last_write_time(cfg_.data_dir / "re7mp_saved.json", mec);
             if (!mec && (!saved_mark_have || mt != saved_mark_time)) {
-                if (saved_mark_have) save_watch_until = now + seconds(kSaveWatchS);
+                if (!first_look) save_watch_until = now + seconds(kSaveWatchS);
                 saved_mark_have = true;
                 saved_mark_time = mt;
             }
@@ -1617,6 +1676,7 @@ void Engine::run() {
         }
     }
 
+    if (coop_on) look_at_coop(true);  // a save made just before Stop
     st.running = false;
     st.game_hooked = false;
     st.peer_active = false;

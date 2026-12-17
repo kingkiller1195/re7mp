@@ -1,0 +1,41 @@
+#pragma once
+// (12.158) CO-OP SAVES IN A FOLDER OF THEIR OWN (docs/superpowers/specs/2026-12-17-coop-saves-design.md).
+// RE7's engine can be told which folder it saves in (the Lua script does that once, as RE7 starts). The single-player folder win64_save is only ever READ here; the co-op
+// saves are in win64_save_coop beside it. Nothing that is already in the co-op folder is replaced.
+// Why not swap the files: Steam Cloud downloads every save that was taken out of the folder again before RE7 starts (tested 17 Dec).
+// Portable (std::filesystem only) so it can be tested anywhere.
+#include <cstdint>
+#include <filesystem>
+#include <string>
+#include <vector>
+
+namespace re7mp {
+
+struct SaveRow {
+    std::string file;  // "data003Slot.bin"
+    int slot = 0;      // 0 = the autosave (data000.bin)
+    std::filesystem::file_time_type when{};
+};
+struct CopyOutcome {
+    bool ok = false;
+    std::string why;  // in words, when !ok
+    int placed = -1;  // copy_to_coop: the slot it went into
+};
+
+// <...>/userdata/<id>/418370/remote/win64_save -> <...>/remote/win64_save_coop. Empty for a path of any other shape (RE7 would not find a folder made there).
+std::filesystem::path coop_dir_for(const std::filesystem::path& save_dir);
+// The first-time window was answered and everything it asked for was copied.
+bool coop_dir_ready(const std::filesystem::path& coop_dir);
+// The autosave and the manual saves in a folder, by slot.
+std::vector<SaveRow> save_rows(const std::filesystem::path& dir);
+// The first time: makes the co-op folder and copies the ticked saves, and the options and unlocks (data00-N.bin), into it.
+CopyOutcome prepare_coop_dir(const std::filesystem::path& save_dir, const std::vector<std::string>& ticked);
+// One more manual save: the same number if that is free in the co-op folder, else the lowest free one (the Load screen lists kMaxSlot).
+CopyOutcome copy_to_coop(const std::filesystem::path& save_dir, int slot);
+
+// Who each co-op save was made with (a CoopManifest). One file per Steam account: the data folder is the game's, and two accounts can share a PC.
+std::filesystem::path coop_notes_file(const std::filesystem::path& data_dir, const std::filesystem::path& coop_dir);
+// re7mp_saveset.json, which the script reads as RE7 starts: {"coop":true,"time":<unix seconds>}. An old time means the launcher is gone, and the script ignores it.
+bool write_saveset_flag(const std::filesystem::path& data_dir, bool coop, int64_t unix_seconds);
+
+}  // namespace re7mp

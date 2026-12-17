@@ -59,7 +59,16 @@ jobs:
           python3 tools/find_lost_locals.py lua/re7mp.lua
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release > /dev/null
           cmake --build build --target re7mp_tests -j 4 > /dev/null
-          ./build/re7mp_tests | tail -1
+          # (12.158) a failing test stops the release. Before, the result was thrown away and the tests had been crashing unseen. A few of them measure time on a busy
+          # machine and can fail by chance, so it is tried up to three times; a real fault fails every time.
+          set -o pipefail
+          ok=no
+          for n in 1 2 3; do
+            if ./build/re7mp_tests > /tmp/tests.txt 2>&1; then ok=yes; break; fi
+            grep -E "FAIL|what\(\)" /tmp/tests.txt || tail -3 /tmp/tests.txt
+          done
+          tail -1 /tmp/tests.txt
+          [ "$ok" = yes ]
 
       - name: Build the launcher for Windows (zig)
         if: steps.done.outputs.published == 'no'

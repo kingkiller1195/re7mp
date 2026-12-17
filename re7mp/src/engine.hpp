@@ -58,6 +58,9 @@ struct Config {
     // tool sends is ignored. true: the old way (the save file travels to the other PC and is re-signed for their Steam account), kept for the tests and as a switch.
     bool share_save_files = false;
     std::filesystem::path save_dir;  // ...\userdata\<id>\418370\remote\win64_save
+    // (12.158) the co-op save folder (win64_save_coop) when co-op saves are kept apart: the script is told to use it (re7mp_saveset.json) and the saves made in it are noted
+    // with the other player's name. Empty: one shared folder, as before 12.158. `save_dir` stays the single-player folder: it is copied at the start and never written.
+    std::filesystem::path coop_dir;
     int save_stable_ms = 2500;       // a save must sit untouched this long before it is sent
 };
 
