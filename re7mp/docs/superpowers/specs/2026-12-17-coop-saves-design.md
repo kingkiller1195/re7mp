@@ -1,6 +1,10 @@
 # Co-op saves kept apart from single-player saves
 
-Status: waiting for the owner's approval. Nothing of this is built. Approach A was picked on 17 Dec.
+Status: approved on 17 Dec, then **the Steam Cloud test failed the same day**. Nothing of this is built.
+
+**Result:** with the files taken out, Steam downloaded them all again before RE7 opened (its log: "missing from disk"). A file that was changed instead of removed was left alone. So taking files out before the game starts does not work while Steam Cloud is on.
+
+**Being tried now:** the engine's own save folder setting (`via.storage.saveService.SaveService.set_SaveDirectoryPath`), with `tools/probes/save_folder_test.lua`. If it works, co-op saves go to their own folder, no file is moved, and "How it works" below is written again. The owner decides after that test.
 
 ## Why
 RE7 keeps every manual save and its one autosave in one folder, so playing co-op writes over the single-player autosave. Players must be able to play co-op without risking their own game, and must see at once which saves are co-op.
