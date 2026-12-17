@@ -2,6 +2,13 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 114
+- **The Load screen now says who each co-op save was made with,** in small text next to its number. Saves you copied in keep the name they had, if the launcher knew it.
+- **Fixed: copied saves all showed the time they were copied.** They now show when they were really saved.
+- **Fixed: "CO-OP SAVES" was still missing** at the top of the Load screen when you opened it from the main menu.
+- The launcher's **Co-op saves...** window now numbers the saves the same way the game does.
+- Both players need this version.
+
 ## v0.12 alpha 113
 - **Fixed: saves copied into co-op didn't show in the Load screen.** If you already copied saves with alpha 112, you don't need to copy them again: update, close the game and press **Start**.
 - **"CO-OP SAVES" should now also show** at the top of the Load screen when you open it from the main menu. In alpha 112 it was missing there.

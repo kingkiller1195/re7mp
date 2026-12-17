@@ -2069,9 +2069,10 @@ std::wstring saved_at(const fs::path& file) {  // in the player's own date forma
 
 std::vector<SaveLine> save_lines(const fs::path& dir, const std::vector<SaveRow>& rows, const CoopManifest& notes) {
     std::vector<SaveLine> out;
+    int number = 0;  // (12.160) as RE7 counts them: the place in the list, whatever the number in the file's name
     for (const auto& r : rows) {
         SaveLine l;
-        l.name = r.slot == 0 ? std::wstring(L"Autosave") : L"Slot " + std::to_wstring(r.slot);
+        l.name = r.slot == 0 ? std::wstring(L"Autosave") : L"Save " + std::to_wstring(++number);
         for (const auto& e : notes.entries()) if (e.slot == r.slot) l.with = widen(e.partner);
         l.when = saved_at(dir / fs::u8path(r.file));
         out.push_back(std::move(l));
@@ -2227,7 +2228,7 @@ void on_coop_saves() {
         for (size_t i = 0; i < rows.size(); ++i) {
             if (!pick[i].ticked) continue;
             const CopyOutcome r = copy_to_coop(sp, rows[i].slot);
-            if (r.ok) log_line("Copied single-player slot " + std::to_string(rows[i].slot) + " to co-op slot " + std::to_string(r.placed) + ".");
+            if (r.ok) log_line("Copied single-player save " + narrow(pick[i].name.substr(5)) + " into your co-op saves.");
             else problems += pick[i].name + L": " + widen(r.why) + L"\n";
         }
         list_saves_in_steam(co);  // (12.159)
