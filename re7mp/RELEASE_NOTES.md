@@ -2,6 +2,18 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 109
+- **Mutated Jack:** his eyes and the stages of the fight should now match for both players, and the joiner should no longer get stuck before the last stage.
+- **Serum, Mia and Zoe:** taking the serum and injecting it should now happen for both players. The choice between Mia and Zoe is first come, first served.
+- **Molded:** they should find their way to the joiner instead of running into walls, and attack instead of just standing there. One that the joiner sets off now comes out for the host too.
+- **Lucas' area:** tripwire bombs go off for both players, keycards count for both, and the TV video should start for both. A cake bomb left in your bag is removed once the wall is open.
+- **Puzzles and items:** the bed puzzle should open for both players, and each player has their own candle. The snake key scene includes both players. Using the battery no longer opens the other player's inventory.
+- **The lift after the barn fight:** one press should work for both. A player who is too far away is brought over first.
+- **The other player's body:** it should appear about 9 seconds sooner in tapes and when you play as Mia.
+- These fixes haven't been tested in the game yet. If something goes wrong, please send a bug report from both players.
+- If you get stuck, make a bug report first, then both hold F2 to go back to the last checkpoint.
+- Both players need this version.
+
 ## v0.12 alpha 108
 - **Stuck after Marguerite's first fight:** the gate should now open for both players when she dies, not just the joiner.
 - **The lantern door:** when one player uses the lantern on it, it should unlock for both.

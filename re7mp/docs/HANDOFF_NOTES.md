@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 12.155 (not released yet), 17 Dec, by Claude Code
+## 12.155 (alpha 109), 17 Dec, by Claude Code
 
 From report 20261217-072027 (both on 12.153, host file included; 12.154 was NOT loaded, so its fixes are still unproven). 20 items. **Syntax-checked, the spawn and bomb messages simulated; nothing run in the game.**
 
