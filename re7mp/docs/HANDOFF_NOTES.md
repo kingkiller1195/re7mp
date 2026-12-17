@@ -1,5 +1,13 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.149 (not released), 17 Dec, by Claude Code
+
+From the 12.148 report (20261217-023412): Mia beaten in the attic, Jack never came. **Simulated only, not run in the game.**
+- Cause: her death is the action `Em2000.Action.Chapter1Battle4Dead` (`IsSetBattleEnded`, `IsDroppedWeapon`). When it is skipped, playing clip 45/5110 does not set `c01_Main_FinishLastBattle`, which `1300_FinishLastBattle` waits for. Why the game skips it sometimes is still unknown.
+- `A.boss_death_tick`: 2 s after her death `requestDeadAction`; 1.5 s later the clip; at 14 s the flag itself. Read `enemy_aim.boss_death_log`: it says which step was needed.
+- `CFG.ewpn.saw_tick`: her chainsaw is drawn during the fight if the game has it hidden, and its engine is stopped after her death (`ewpn.lines`).
+- 12.147's kept-open files work: the joiner's read cost went from 3.4 ms to 0.5 ms.
+
 ## 12.148 (alpha 102), 16 Dec, by Claude Code
 
 Owner's goal: main game playable start to finish with no softlocks, both players affecting the same enemies and bosses. **None of this has run in the game.**
