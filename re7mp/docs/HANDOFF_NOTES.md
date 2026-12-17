@@ -1,5 +1,16 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.151 (not released), 17 Dec, by Claude Code
+
+From report 20261217-025235 (same session, both on 12.148). **Simulated only, not run in the game.**
+- Jack at the hatch (open item 2): `400_Jack_ActiveOffAIOff_EhtanUnderFloorIn` waits in FlagTest for `c03_1_JackRestMessageEnd`, 6 s after GoDownUnderFloor in a good run. He sets it when he gives up; we kept giving him the stand-in under the floor. `A.jack_keep` stops that, `A.under_tick` sets the flag once both are down 6 s (or story >= 500). Read `enemy_aim.under_floor_log`. The 12.147 "frozen" explanation was wrong.
+- Leg scene: Jack is not given to the stand-in between `JackCutLegStart` and `JackCutLegEnd`.
+- `_Sensor` machines are each game's own. Jack's BGM machines are shared and every step logged.
+- RemedyL of the leg scene is each player's own.
+- 12.147's turn-grab hold works: 257 holds, no grab stuck for minutes.
+
+**Not fixed:** the table not breaking for the joiner (Jack's own action breaks it on the host: `_IsDestroyTable` / `DestroyTableStatus`; the joiner's copy only plays the clip); the cut-off leg not shown to the other player; the laundry-room phone ringing for whoever gets there first.
+
 ## 12.150 (alpha 104), 17 Dec, by Claude Code
 
 From the second 12.148 report (20261217-024310). **Simulated only, not run in the game.**

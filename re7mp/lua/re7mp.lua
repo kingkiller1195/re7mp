@@ -190,7 +190,7 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.12",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "12.150",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    BUILD = "12.151",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
     ALPHA = "104",               -- (alpha 103 released, so this is alpha 104) (alpha 102 released, so this is alpha 103) (alpha 101 released, so this is alpha 102) (alpha 100 released, so this is alpha 101) (alpha 99 released, so this is alpha 100) (alpha 98 released, so this is alpha 99) (alpha 97 released, so this is alpha 98) (alpha 96 released, so this is alpha 97) (alpha 95 released, so this is alpha 96) (alpha 94 released, so this is alpha 95) (alpha 93 released, so this is alpha 94) (alpha 92 released, so this is alpha 93) (alpha 91 released, so this is alpha 92) (alpha 90 released, so this is alpha 91) (alpha 89 released, so this is alpha 90) (alpha 88 released, so this is alpha 89) (alpha 87 released, so this is alpha 88) (alpha 86 released, so this is alpha 87) (alpha 85 released, so this is alpha 86) (alpha 84 released, so this is alpha 85) (alpha 83 released, so this is alpha 84) (alpha 82 released, so this is alpha 83) (alpha 81 released, so this is alpha 82) (alpha 80 released, so this is alpha 81) (alpha 79 released, so this is alpha 80) (alpha 78 released, so this is alpha 79) (alpha 77 released, so this is alpha 78) (alpha 76 released, so this is alpha 77) (alpha 75 released, so this is alpha 76) (alpha 74 released, so this is alpha 75) (alpha 73 released, so this is alpha 74) (alpha 72 released, so this is alpha 73) (alpha 71 released, so this is alpha 72) (alpha 70 released, so this is alpha 71) (alpha 69 released, so this is alpha 70) (alpha 68 released, so this is alpha 69) (alpha 67 released, so this is alpha 68) (alpha 66 released, so this is alpha 67) (alpha 65 released, so this is alpha 66) (alpha 64 released, so this is alpha 65) (alpha 63 released, so this is alpha 64) (alpha 62 released, so this is alpha 63) (alpha 61 released, so this is alpha 62) (alpha 60 released, so this is alpha 61) (alpha 59 released, so this is alpha 60) (alpha 58 released, so this is alpha 59) (alpha 57 released, so this is alpha 58) (alpha 56 released, so this is alpha 57) (alpha 55 released, so this is alpha 56) (alpha 54 released, so this is alpha 55) (alpha 53 released, so this is alpha 54) (alpha 52 released, so this is alpha 53) (alpha 51 released, so this is alpha 52) (alpha 50 released, so this is alpha 51) (alpha 49 released, so this is alpha 50) (alpha 48 released, so this is alpha 49) (alpha 47 released, so this is alpha 48) (alpha 46 released, so this is alpha 47) (alpha 45 released, so this is alpha 46) (alpha 44 released, so this is alpha 45) (alpha 43 released, so this is alpha 44) (alpha 42 released, so this is alpha 43) (alpha 41 released, so this is alpha 42) (alpha 40 released, so this is alpha 41) (alpha 39 released, so this is alpha 40) (alpha 38 released, so this is alpha 39) (alpha 37 released, so this is alpha 38) (alpha 36 released, so this is alpha 37) (alpha 35 released, so this is alpha 36) (alpha 34 released, so this is alpha 35) (alpha 33 released, so this is alpha 34) (alpha 32 released, so this is alpha 33) (alpha 31 released, so this is alpha 32) (alpha 30 released, so this is alpha 31) (alpha 29 released, so this is alpha 30) (alpha 28 released, so this is alpha 29) (alpha 27 released, so this is alpha 28) (alpha 26 released, so this is alpha 27) (alpha 25 released, so this is alpha 26) (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
     -- BUILD history, newest first: (12.71, 7 Dec: Jack's hijack is watched from outside, the rider gets out before the blast, a wrecked car lets the garage flags through, the hatch key is everyone's, a scripted move starts 0.3 s late, a downed player crawls, motion lists kept as found) (12.70, 7 Dec, the main-game two-player night: the body stands on their feet (Croissant's way), Jack stays with the host, the cop scenes move at the last one, the wall-throw box on by default, a boss copy waits 0.5 s after my event, flags read 120 a frame) (12.69, 7 Dec, the 6 Dec two-player DLC night: a DLC is not a tape (its cutscenes are shared and forced), Nightmare's start is held, the quick-select wheel locks nothing, the body pin is off, hand-overs stand longer, the flags go at the 12.58 pace, Daughters' death scene is the death, dead copies that still stand are hidden) (12.68, 6 Dec: launcher only, SteamOS + Proton said "Steam does not seem to be running": the signed-in account now also comes from SteamUser + loginusers.vdf) (12.67, 6 Dec: an answer flag (Question / Answer / _Type) goes on at once in the other game, Marguerite's reply c07e10_80 played for both; the enemy models experiment off for everyone who updates (pup_on3); the motion lists and motion banks ship in defaults.json; probe: choices) (12.66, 6 Dec: the other player's pause menu / item box at the top centre (kind 38); the movies told between the games (kind 39, the skip waits for the probe); probe: movies, Daughters findings) (12.65, 6 Dec: the shared item box (the difference of a box visit is applied in the other game with the game's own calls); fifteen sync features and the tapes always on, their ticks gone; the car probe, the model collection and the Enemy animations button moved to the developer probe) (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
@@ -3910,6 +3910,11 @@ function remove_world_item(id, name, x, y, z)
     local okc, lying = pcall(function() return best:call("getComponent(System.Type)", sdk.typeof("app.Item")) end)
     local lcat, lwhy
     if okc and lying ~= nil then lcat, lwhy = items.category_of(lying, id) end
+    -- (12.151, the owner: "the chem that jack puts down to heal the leg ... doesnt turn up") the strong first aid of Jack's leg scene is each player's own (the host took his, the joiner's was removed)
+    if id == "RemedyL" and CFG.miawalk and CFG.miawalk.flag("c03_1_JackCutLegStart") == true and CFG.miawalk.flag("c03_1_Main_GoDownUnderFloor") ~= true then
+        item_note(string.format("%s took the RemedyL of Jack's leg scene: yours stays", state.remote_name or CFG.DEFAULT_NAME))
+        return
+    end
     if items.safe_only and not (lcat ~= nil and items.SHARE[lcat]) and not items.name_shared(id) then
         if lcat == nil then items.unreadable = items.unreadable + 1 else items.not_shared = items.not_shared + 1 end
         item_note(string.format("%s took %s (%s): it stays here, it is not shared", state.remote_name or CFG.DEFAULT_NAME, id, lcat ~= nil and items.category_name(lcat) or tostring(lwhy or "category unknown")))
@@ -34055,6 +34060,8 @@ function GS.left_out(name, parent)
         if l:find(w, 1, true) then return "about my own player (" .. w .. ")" end
     end
     if l:find("door", 1, true) and l:find("dynamic", 1, true) then return "a door (the door sync)" end
+    -- (12.151) 200_Jack_TableBreak_SensorEnemyPlayer flickered AreaHit_Jack <-> FailedEnd 8 times in 0.5 s on the joiner (1931.0); each was told and set on the host 7 s later
+    if name:find("_Sensor", 1, true) then return "a sensor: each game's own" end
     if name:match("^%d+_JackWallBreak$") then return "Jack's wall break (12.102: each game's own)" end
     for _, pat in ipairs(GS.TRIGGERS) do if name:match(pat) and not l:find("bgm", 1, true) then return nil end end -- (12.98: before the per-player words, so the knock's end is set)
     for _, w in ipairs(GS.SKIP) do if l:find(w, 1, true) then return "per player (" .. w .. ")" end end
@@ -34136,7 +34143,7 @@ GS.TRIGGERS = { "^%d+_[Jj]ack", "^%d+_DoorClose_Jack",
 -- wall in both games when one player sets it off.
 GS.END_ONLY = {}
 GS.END_KEEP_S = 900
-GS.JACK_FOLLOW = { "^%d+_[Jj]ack", "^%d+_DoorClose_Jack" }
+GS.JACK_FOLLOW = { "^%d+_[Jj]ack", "^%d+_DoorClose_Jack", "^%d+_BGM_[%w_]*Jack" } -- (12.151, the owner: "jacks music doesnt trigger when he spawns for both players": 200_BGM_JackBattleStart_After1stContact, 500_BGM_StopJackBattle: whoever's game starts or stops his music does it for both; every step is logged)
 GS.JACK_FOLLOW_NOT = { "garage", "headshot", "car", "bgm" }
 function GS.end_only(name)
     for _, pat in ipairs(GS.END_ONLY) do if tostring(name):match(pat) then return true end end
@@ -34147,7 +34154,9 @@ function GS.jack_follow(name) -- (12.146) one of Jack's own level scripts: alway
     local hit = false
     for _, pat in ipairs(GS.JACK_FOLLOW) do if nm:match(pat) then hit = true break end end
     if not hit then return false end
+    if nm:match("^%d+_BGM_[%w_]*Jack") then return not nm:find("arage", 1, true) end -- (12.151)
     local l = nm:lower()
+    if l:find("sensor", 1, true) then return false end -- (12.151) a sensor of this game's own Jack and player (see left_out)
     for _, w in ipairs(GS.JACK_FOLLOW_NOT) do if l:find(w, 1, true) then return false end end
     return true
 end
@@ -37633,7 +37642,67 @@ function A.boss_death_tick(now)
         A.bd_note(string.format("Mia has been dead for %.0f s and the fight was not marked over: c01_Main_FinishLastBattle switched on (%s)", gone, ok and "ok" or "failed"))
     end
 end
+-- (12.151, 17 Dec, the owner: "jack went through the floor to get the host", "He doesnt despawn when both players go into the hatch") JACK GIVES UP AT THE HATCH. A run that worked (the 7 Dec probe):
+-- c03_1_Main_GoDownUnderFloor on at 3872.1, c03_1_JackRestMessageEnd at 3878.2, and Jack is switched off (12.81). 400_Jack_ActiveOffAIOff_EhtanUnderFloorIn waits for that flag in FlagTest, where
+-- both games stood in every file since 12.141. Jack sets it himself when he gives up (Em3000ActionController: IsRest, IsRestMessageEnd), and the host kept giving him the stand-in under the floor as
+-- his target (12 times in the 17 Dec file), so he never did, and came down after it. (He was not frozen this time: the 12.147 guess was wrong.) Now nobody under the floor is given to him, and when
+-- both are down for UNDER_S, or the story has gone on to 500, the flag is switched on. Still drawn UNDER_PARK_S later and still under the floor: he is switched off here, as the game does it.
+A.UNDER_Y, A.UNDER_S, A.UNDER_PARK_S, A.ud = 0.2, 6, 4, { log = {} } -- (the camera is at about -0.9 down there, never under 0.6 in the rooms above)
+function A.is_under(p) return type(p) == "table" and type(p.y) == "number" and p.y < A.UNDER_Y end
+function A.ud_note(text)
+    local U = A.ud
+    U.log[#U.log + 1] = string.format("%.1f %s", os.clock(), text)
+    while #U.log > 10 do table.remove(U.log, 1) end
+    pcall(say, "enemy aim: " .. text)
+end
+function A.under_tick(now)
+    local U, W = A.ud, CFG.miawalk
+    if not W or now - (U.at or -100) < 0.5 then return end
+    U.at = now
+    if (CFG.busy and CFG.busy.busy) or W.flag("c03_1_Main_GoDownUnderFloor") ~= true then U.since, U.set_at, U.parked = nil, nil, nil return end
+    local okn, n = pcall(function() return CFG.carsync.story_number() end)
+    n = okn and tonumber(n) or nil
+    if not n or n < 400 or n >= 700 then return end
+    local both = A.is_under(state.local_pos) and state.remote ~= nil and A.is_under(state.remote.pos)
+    if W.flag("c03_1_JackRestMessageEnd") ~= true then
+        U.since = both and (U.since or now) or nil
+        if n < 500 and not (U.since and now - U.since >= A.UNDER_S) then return end
+        if U.tried_at and now - U.tried_at < 3 then return end
+        U.tried_at = now
+        local e = CFG.sflags and CFG.sflags.vars and CFG.sflags.vars["c03_1_JackRestMessageEnd"]
+        local ok = e and CFG.sflags.write_true(e, "c03_1_JackRestMessageEnd")
+        A.ud_note(string.format("Jack did not give up by himself (%s): c03_1_JackRestMessageEnd switched on (%s)", n < 500 and "both of us are under the floor" or ("the story is at " .. n), ok and "ok" or "failed"))
+        if ok then U.set_at = now end
+        return
+    end
+    if U.set_at and not U.parked and now - U.set_at >= A.UNDER_PARK_S then
+        U.parked = true
+        if n >= 500 or not both then return end
+        for _, r in ipairs(CFG.tgt.roots()) do
+            if tostring(r.name):match("^[Ee]m3000") and r.go then
+                local okd, dr = pcall(function() return r.go:call("get_DrawSelf") end)
+                if okd and dr == true then
+                    A.release(r.name, nil)
+                    local ok = pcall(function() r.go:call("set_UpdateSelf", false) r.go:call("set_DrawSelf", false) end)
+                    A.ud_note(r.name .. ": still there " .. A.UNDER_PARK_S .. " s after that: switched off here (" .. (ok and "ok" or "failed") .. ")")
+                end
+            end
+        end
+    end
+end
+-- why Jack must not be given to the stand-in now, or nil
+function A.jack_keep(name)
+    if not tostring(name):match("^[Ee]m3000") then return nil end
+    local W = CFG.miawalk
+    if not W then return nil end
+    -- (12.151, the owner: "the leg breaking scene played different (wrong) animations for the joiner at points") the host's file: in the middle of the leg scene (1309-1363) he was given to the
+    -- stand-in (1332.5) and started the scene's next part, CutLegRemedy, on it; taken back 0.1 s later. The scene is his and the host's until it is over.
+    if W.flag("c03_1_JackCutLegStart") == true and W.flag("c03_1_JackCutLegEnd") ~= true then return "the leg scene" end
+    if W.flag("c03_1_Main_GoDownUnderFloor") == true and W.flag("c03_1_JackRestMessageEnd") ~= true and state.remote and A.is_under(state.remote.pos) then return "the other player is under the floor" end
+    return nil
+end
 function A.update(now)
+    if state.role == "host" then pcall(A.under_tick, now) end -- (12.151)
     pcall(A.strike_due, now) -- (12.124) the joiner's held strikes
     if A.active(now) then pcall(A.strike_tick, now) pcall(A.boss_death_tick, now) end
     if not A.active(now) then
@@ -37754,6 +37823,11 @@ function A.update(now)
                 -- (12.144, the host's 12.141 file) AN ENEMY IN A GRAB IS NOT RE-TARGETED UNTIL THE GRAB IS OVER, over every rule above, the downed rule included. The host was down
                 -- 4320.8-4334.9: the downed rule put Em3000_n1 on the stand-in every 0.5 s (overriding grab_block), strike_tick put him back on me 0.1 s later, 30 flips in 7 s in the
                 -- middle of his CommonKnee_EM:Knee grab, which then stood 49.9 s. A.grab_watch[name] is cleared by grab_unstick when read_grab says the grab is over.
+                local okk, keep = pcall(A.jack_keep, r.name) -- (12.151)
+                if okk and keep then
+                    if want ~= "me" then A.n.jack_kept = (A.n.jack_kept or 0) + 1 end
+                    want, pk.coin_until, pk.near_since = "me", nil, nil
+                end
                 if A.grab_watch and A.grab_watch[r.name] then
                     if want ~= "me" then A.n.grab_hold = (A.n.grab_hold or 0) + 1 end
                     want, pk.coin_until, pk.near_since = "me", nil, nil
@@ -37827,7 +37901,7 @@ function A.report()
     for name, p in pairs(A.pick) do picks[name] = p.who end
     return { about = "12.76: the host's enemies can go for the other player's stand-in object (setTarget + updateTarget skipped); guesswork", on = A.on, status = A.status,
         object = A.go ~= nil, aiming_at = A.using, picks = picks, hooked = A.hooked, n = A.n, last_error = A.last_error, lines = A.lines, strikes = A.strikes,
-        boss_death_log = A.bd.log, boss_death = A.bd and A.bd.last or nil, -- (12.109)
+        under_floor_log = A.ud.log, boss_death_log = A.bd.log, boss_death = A.bd and A.bd.last or nil, -- (12.109)
         grab_study = (function() local ok, g = pcall(A.grab_study_report) return ok and g or tostring(g) end)(), -- (12.125)
         attack_study = A.att and A.att.recs or nil } -- (12.133)
 end
