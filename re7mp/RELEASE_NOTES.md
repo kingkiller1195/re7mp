@@ -2,6 +2,13 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 115
+- **Enemies should now be heard by both players.** Lines such as Jack's taunts, or Mia's when she throws you up the stairs, were often silent for the joiner. They now come with the voice, the face and the subtitle.
+- **Grunts and swings** at the very start of an enemy's move should no longer be skipped for the joiner.
+- **The other player's weapons now get quieter the farther away they are,** and more so on another floor. Before, they could sound close from the other side of the house.
+- This hasn't been tested in the game yet. If a line plays twice, an enemy stays silent, or far shots are too quiet or too loud, please send a bug report from both players.
+- Both players need this version.
+
 ## v0.12 alpha 114
 - **The Load screen now says who each co-op save was made with,** in small text next to its number. Saves you copied in keep the name they had, if the launcher knew it.
 - **Fixed: copied saves all showed the time they were copied.** They now show when they were really saved.

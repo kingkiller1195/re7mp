@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 12.161 (not released yet), 17 Dec, by Claude Code
+## 12.161 (alpha 115), 17 Dec, by Claude Code
 
 The owner: enemies' clips play on the joiner but their voice is often missing (Mia's stair throw, Jack's taunts); the other player's weapons sound close when far away. **Read in the game's code, simulated in a stand-in, not run in the game.**
 
