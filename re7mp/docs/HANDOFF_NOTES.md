@@ -1,5 +1,31 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.155 (not released yet), 17 Dec, by Claude Code
+
+From report 20261217-072027 (both on 12.153, host file included; 12.154 was NOT loaded, so its fixes are still unproven). 20 items. **Syntax-checked, the spawn and bomb messages simulated; nothing run in the game.**
+
+Softlocks
+- Mutated Jack (`CFG.mjack`, message 46): his eyes and the last stage (`breakBeam`, `LastWeakDamage`) are calls made by his actions, which never run on the joiner's copy. Both ways now. A copy is no longer let go while the player is on a ladder (it counted as a cutscene). Read `mutated_jack`.
+- Serum from Zoe, injecting it, and the Mia / Zoe choice: `GS.RUN_ON` (a press that starts a level script is carried on in the other game). The choice is first come, first served. Two presses inside the network delay can still differ; it is logged.
+- Cake bomb: one still in the bag 10 s after the wall is open is removed (`CFG.bombs.cake`).
+
+Enemies
+- Molded into walls: `updateTarget` of Em4000 / 4100 / 4200 also renews the navigation (`AINavigationHelper.start(myAITarget)`), and it is skipped while they go for the stand-in. `A.renew_path` makes that call. Read `enemy_aim.n.paths / path_errors`.
+- Enemies standing at the stand-in without attacking: `A.fill_status` (12.136) used field names that do not exist and never did anything. Uses `set_targetStatus` / `set_playerStatus` now. **Watch:** they now judge the stand-in by the HOST's status (a downed host may make them lose interest in the joiner).
+- Molded spawn triggers (`CFG.spawns`, message 48): `app.fsm.EnemyGenerate` run by the joiner's zone is told to the host, who brings the same spawn point out. Molded and insects only. Read `spawn_triggers`.
+
+Lucas, tape, items
+- Tripwire bombs (`CFG.bombs`, message 47). Card keys shared on the reader. Candles are each player's own, the string and the cake stay shared. The bed (`app.InteractClockPuzzle`) goes through `CFG.puzzle`.
+- TV chair: `GS.RUN_ON` starts the video in the other game with the player parts on the stand-in (`GS.tv_tick`). Least certain item here.
+- Clown, and the sitting down: no fix of their own. The joiner's file has 812 scripted-move messages received and none played, because `game_motion` had failed its self-test at the start (the host's played 6052). 12.154 retries that. **Read `game_motion.state` first.**
+- Snake key forces both. Battery press not copied (it only opens the menu). Container lift: pressed for both, played on the stand-in, a player too far away is brought (`X.BRING_NAMES`).
+
+The other player's body
+- Model switch: 8.8 s were spent measuring against an Ethan who is not there in a tape or as Mia. Size 1 at once. The wait for a quiet moment before loading the files stays (crash safety).
+- Boat ride: the games ran different openings (c04e00_00 and c04e01_00) because of the different choices. Expected to go away with the shared choice.
+
+**Not done:** the second before a player without the ingredients can be forced (no cause found in the files).
+
 ## 12.154 (alpha 108), 17 Dec, by Claude Code
 
 From report 20261217-055929 (both on 12.153, host file included). 22 items. **Syntax-checked only, not run in the game.** The level scripts were read straight from the game's archive.
