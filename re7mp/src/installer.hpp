@@ -19,6 +19,7 @@ struct ModFiles {
     std::string lua;       // -> reframework/autorun/re7mp.lua
     std::string defaults;  // -> reframework/data/re7mp/defaults.json (may be empty)
     std::vector<uint8_t> models_zip;  // (10.13) the full character models, packed in the exe (resource 103); empty = none carried
+    std::string friend_lua;  // (12.157) addons/friend.lua (resource 105): Ethan's friend, refreshed by "Install / update mod" when it is there, like the probe
     std::string probe;     // (12.54) tools/probes/re7mp_probe.lua (resource 104): installed only with the developer button; "Install / update mod" refreshes it when it is there
 };
 
@@ -31,6 +32,15 @@ bool install_probe(const std::filesystem::path& game_dir, const std::string& pro
 bool remove_probe(const std::filesystem::path& game_dir, std::vector<std::string>& lines);
 // (12.65) true when the installed probe is byte for byte this program's copy
 bool probe_up_to_date(const std::filesystem::path& game_dir, const std::string& probe);
+
+// ---- (12.157, 17 Dec, the owner: "offload ethans friend feature to a seperate installable lua from the exe since most people wont use it")
+// addons/friend.lua (resource 105) goes to reframework/autorun/re7mp/friend.lua: a subfolder, so REFramework does not run it by itself; re7mp.lua loads it. Never added by
+// "Install / update mod", only refreshed when it is there.
+std::filesystem::path friend_path(const std::filesystem::path& game_dir);
+bool friend_installed(const std::filesystem::path& game_dir);
+bool friend_up_to_date(const std::filesystem::path& game_dir, const std::string& script);
+bool install_friend(const std::filesystem::path& game_dir, const std::string& script, std::vector<std::string>& lines);
+bool remove_friend(const std::filesystem::path& game_dir, std::vector<std::string>& lines);
 
 // ---- REFramework ----------------------------------------------------------------------------------
 

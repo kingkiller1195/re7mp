@@ -1,5 +1,17 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.157 (not released yet), 17 Dec, by Claude Code
+
+The owner's list: name tag, coin flip, a smaller main script. **Syntax-checked, loaded and drawn in a stand-in for the game, the launcher built with Visual Studio; nothing run in the game and the launcher window not opened.**
+
+- Name tag: a colour instead of "HP %" (`state.tag_extra`): red down, orange 35 and below, yellow under 65, green from 65. " (host)" after the host's name. It still shows only beyond 3 m, when down, or with no signal.
+- Coin flip line missing for Molded: `A.share` let through only names of letters and digits, and spawned enemies have an underscore (`Em4000_57f1`, `Em3000_n1`), so the joiner was never told about them. Fixed on both sides. Up to 6 rows, nearest first, plain names.
+- Slow targeting: checked every 0.25 s (was 0.5), a change is sent after 0.2 s, an enemy just met near both players starts on the nearer one for 3 s, the path is renewed at once on a new target, and a Molded without `myAITarget` is looked at again after 2 s (was 30). **Watch** for Molded twitching between two players.
+- Research tools are in `tools/probes/re7mp_probe.lua` now and reach the main script through the global `re7mp_api`. Probes that live features use stayed: `grab_study`, `CFG.wpn.probe`, `O.probe`, `L.probe`, `CFG.mprobe`. **A report without the probe no longer holds the research sections.**
+- Ethan's friend is `addons/friend.lua`, installed by the launcher (the button on the friend row) to `autorun/re7mp/friend.lua`. `CFG.friend` in the main script is a stub that keeps the saved settings. **Not proven in the real game:** that `require("re7mp/friend")` finds it and that REFramework does not run the subfolder by itself. If the friend is missing, read `re2_framework_log.txt` first.
+- The main script went from about 49,070 to 45,380 lines. `tools/lua_smoke.lua` was already out of date before this (14 stale checks, then a crash in the harness) and was not repaired.
+- Friend cases added to `test_probe_install`, not run: `re7mp_tests` still crashes on the Visual Studio build. The same install / remove steps passed in a small program of their own.
+
 ## 12.156 (alpha 110), 17 Dec, by Claude Code
 
 From report 20261217-075031 (joiner only, still on 12.153: nothing of 12.154 / 12.155 was loaded). The ship and Mia's flashback. **Syntax-checked, the save copy tested; nothing run in the game.**

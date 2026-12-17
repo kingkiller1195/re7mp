@@ -188,7 +188,7 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.12",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "12.156",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    BUILD = "12.157",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
     ALPHA = "110",               -- (alpha 109 released, so this is alpha 110) (alpha 108 released, so this is alpha 109) (alpha 107 released, so this is alpha 108) (alpha 106 released, so this is alpha 107) (alpha 105 released, so this is alpha 106) (alpha 104 released, so this is alpha 105) (alpha 103 released, so this is alpha 104) (alpha 102 released, so this is alpha 103) (alpha 101 released, so this is alpha 102) (alpha 100 released, so this is alpha 101) (alpha 99 released, so this is alpha 100) (alpha 98 released, so this is alpha 99) (alpha 97 released, so this is alpha 98) (alpha 96 released, so this is alpha 97) (alpha 95 released, so this is alpha 96) (alpha 94 released, so this is alpha 95) (alpha 93 released, so this is alpha 94) (alpha 92 released, so this is alpha 93) (alpha 91 released, so this is alpha 92) (alpha 90 released, so this is alpha 91) (alpha 89 released, so this is alpha 90) (alpha 88 released, so this is alpha 89) (alpha 87 released, so this is alpha 88) (alpha 86 released, so this is alpha 87) (alpha 85 released, so this is alpha 86) (alpha 84 released, so this is alpha 85) (alpha 83 released, so this is alpha 84) (alpha 82 released, so this is alpha 83) (alpha 81 released, so this is alpha 82) (alpha 80 released, so this is alpha 81) (alpha 79 released, so this is alpha 80) (alpha 78 released, so this is alpha 79) (alpha 77 released, so this is alpha 78) (alpha 76 released, so this is alpha 77) (alpha 75 released, so this is alpha 76) (alpha 74 released, so this is alpha 75) (alpha 73 released, so this is alpha 74) (alpha 72 released, so this is alpha 73) (alpha 71 released, so this is alpha 72) (alpha 70 released, so this is alpha 71) (alpha 69 released, so this is alpha 70) (alpha 68 released, so this is alpha 69) (alpha 67 released, so this is alpha 68) (alpha 66 released, so this is alpha 67) (alpha 65 released, so this is alpha 66) (alpha 64 released, so this is alpha 65) (alpha 63 released, so this is alpha 64) (alpha 62 released, so this is alpha 63) (alpha 61 released, so this is alpha 62) (alpha 60 released, so this is alpha 61) (alpha 59 released, so this is alpha 60) (alpha 58 released, so this is alpha 59) (alpha 57 released, so this is alpha 58) (alpha 56 released, so this is alpha 57) (alpha 55 released, so this is alpha 56) (alpha 54 released, so this is alpha 55) (alpha 53 released, so this is alpha 54) (alpha 52 released, so this is alpha 53) (alpha 51 released, so this is alpha 52) (alpha 50 released, so this is alpha 51) (alpha 49 released, so this is alpha 50) (alpha 48 released, so this is alpha 49) (alpha 47 released, so this is alpha 48) (alpha 46 released, so this is alpha 47) (alpha 45 released, so this is alpha 46) (alpha 44 released, so this is alpha 45) (alpha 43 released, so this is alpha 44) (alpha 42 released, so this is alpha 43) (alpha 41 released, so this is alpha 42) (alpha 40 released, so this is alpha 41) (alpha 39 released, so this is alpha 40) (alpha 38 released, so this is alpha 39) (alpha 37 released, so this is alpha 38) (alpha 36 released, so this is alpha 37) (alpha 35 released, so this is alpha 36) (alpha 34 released, so this is alpha 35) (alpha 33 released, so this is alpha 34) (alpha 32 released, so this is alpha 33) (alpha 31 released, so this is alpha 32) (alpha 30 released, so this is alpha 31) (alpha 29 released, so this is alpha 30) (alpha 28 released, so this is alpha 29) (alpha 27 released, so this is alpha 28) (alpha 26 released, so this is alpha 27) (alpha 25 released, so this is alpha 26) (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
     -- BUILD history, newest first: (12.71, 7 Dec: Jack's hijack is watched from outside, the rider gets out before the blast, a wrecked car lets the garage flags through, the hatch key is everyone's, a scripted move starts 0.3 s late, a downed player crawls, motion lists kept as found) (12.70, 7 Dec, the main-game two-player night: the body stands on their feet (Croissant's way), Jack stays with the host, the cop scenes move at the last one, the wall-throw box on by default, a boss copy waits 0.5 s after my event, flags read 120 a frame) (12.69, 7 Dec, the 6 Dec two-player DLC night: a DLC is not a tape (its cutscenes are shared and forced), Nightmare's start is held, the quick-select wheel locks nothing, the body pin is off, hand-overs stand longer, the flags go at the 12.58 pace, Daughters' death scene is the death, dead copies that still stand are hidden) (12.68, 6 Dec: launcher only, SteamOS + Proton said "Steam does not seem to be running": the signed-in account now also comes from SteamUser + loginusers.vdf) (12.67, 6 Dec: an answer flag (Question / Answer / _Type) goes on at once in the other game, Marguerite's reply c07e10_80 played for both; the enemy models experiment off for everyone who updates (pup_on3); the motion lists and motion banks ship in defaults.json; probe: choices) (12.66, 6 Dec: the other player's pause menu / item box at the top centre (kind 38); the movies told between the games (kind 39, the skip waits for the probe); probe: movies, Daughters findings) (12.65, 6 Dec: the shared item box (the difference of a box visit is applied in the other game with the game's own calls); fifteen sync features and the tapes always on, their ticks gone; the car probe, the model collection and the Enemy animations button moved to the developer probe) (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
@@ -304,10 +304,6 @@ local lobby = {
 local held = { active = false, prev_speed = 1.0 }
 
 
-local probe = {
-    lines = {},
-    type_name = "app.ItemManager",
-}
 
 -- Everything said here also goes to reframework/data/re7mp/debug.json, so it can simply be sent as a file.
 local dbg = { lines = {}, pinned = {}, events = {}, pin = false, dirty = false, last_flush = 0 }
@@ -2272,90 +2268,6 @@ function state.occ.cast(layer, ax, ay, az, bx, by, bz, variant, probe)
     return res
 end
 
--- The wall probe. The walls work in the main house but not by Ethan's car or in the guest house (your notes 1 and 8), and the
--- test only casts on the two or three layers its calibration found, so a wall on any other layer is invisible to it. This casts
--- 8 horizontal rays of 6 m from where the camera is, on EVERY layer 0 to 31, and keeps for each layer the names it hit (with how
--- many rays, and whether the script counts that name as a wall). Stand next to a wall, a door and the car and press the button;
--- the result is in the debug file (health.occlusion.layer_probe) and in the journal. It changes nothing else.
-function state.occ.probe()
-    local O = state.occ
-    local lp = state.local_pos
-    if not O.ready or O.dead then
-        O.probe_note = "the ray test is not available (" .. tostring(O.status) .. ")"
-        say("walls probe: " .. O.probe_note)
-        return
-    end
-    if not lp then
-        O.probe_note = "no camera position yet"
-        say("walls probe: " .. O.probe_note)
-        return
-    end
-    local res = { at = { math.floor(lp.x * 100) / 100, math.floor(lp.y * 100) / 100, math.floor(lp.z * 100) / 100 }, layers = {}, rays_per_layer = 8, length = 6,
-        layers_in_use = O.layers }
-    local lines, y = {}, lp.y - 0.4
-    for layer = 0, 31 do
-        local hits = {}
-        for k = 0, 7 do
-            local a = k * math.pi / 4
-            O.cast(layer, lp.x, y, lp.z, lp.x + math.cos(a) * 6, y, lp.z + math.sin(a) * 6, O.variant, hits)
-        end
-        local list = {}
-        for nm, c in pairs(hits) do list[#list + 1] = { name = nm, rays = c, counts_as_wall = O.is_wall(nm) } end
-        table.sort(list, function(a, b) if a.rays ~= b.rays then return a.rays > b.rays end return a.name < b.name end)
-        while #list > 8 do table.remove(list) end
-        if #list > 0 then
-            res.layers[tostring(layer)] = list
-            local parts = {}
-            for i = 1, math.min(#list, 4) do parts[#parts + 1] = string.format("%s x%d%s", list[i].name, list[i].rays, list[i].counts_as_wall and "" or " (not a wall)") end
-            lines[#lines + 1] = string.format("layer %d%s: %s", layer, (O.layers and (layer == O.layers[1] or layer == O.layers[2] or layer == O.layers[3])) and " [in use]" or "", table.concat(parts, ", "))
-        end
-    end
-    -- The 9.18 file from the trailer house: no layer found the floor by any of the three ways, in three rounds. So the probe also
-    -- casts one ray straight down (from 0.2 m above the camera to 4 m below) on every layer by EVERY way, 4 being the scene overload,
-    -- and lists for each way the layers that hit anything at all and what (wall or not). "No floor by any way" means this area's
-    -- collision is not reachable by these calls at all; a way that finds it is what the next build should use.
-    res.floor_by_way = {}
-    local floor_any = false
-    for way = 1, 4 do
-        local per, n_found = {}, 0
-        if way == 4 and O.scene_way_dead then
-            res.floor_by_way["4"] = "failed: " .. tostring(O.scene_way_error)
-        else
-            for layer = 0, (way == 3 and 0 or 31) do
-                local hits = {}
-                local r = O.cast(layer, lp.x, lp.y + 0.2, lp.z, lp.x, lp.y - 4.0, lp.z, way, hits)
-                if r == nil and way == 4 then res.floor_by_way["4"] = "failed: " .. tostring(O.scene_way_error) break end
-                local names = {}
-                for nm in pairs(hits) do names[#names + 1] = nm end
-                table.sort(names)
-                while #names > 3 do table.remove(names) end
-                if #names > 0 or r == true then
-                    per[tostring(layer)] = names
-                    n_found = n_found + 1
-                end
-            end
-            if res.floor_by_way[tostring(way)] == nil then res.floor_by_way[tostring(way)] = per end
-        end
-        if n_found > 0 then
-            floor_any = true
-            local parts = {}
-            for layer = 0, 31 do
-                local names = per[tostring(layer)]
-                if names then parts[#parts + 1] = string.format("%d (%s)", layer, #names > 0 and table.concat(names, ", ") or "unnamed") end
-            end
-            lines[#lines + 1] = string.format("straight down, way %d: %d layers hit something: %s", way, n_found, table.concat(parts, "; "):sub(1, 220))
-        end
-    end
-    res.floor_found_by_any_way = floor_any
-    res.collidables = O.cinfo       -- 9.26: what kind of thing each named collider is (type, flags, shape)
-    res.collidable_methods = O.ctypes -- 9.26: the method names of the collider types seen
-    O.probe_result = res
-    O.probe_note = string.format("probed at (%.1f, %.1f, %.1f): %d lines; %s", lp.x, lp.y, lp.z, #lines,
-        floor_any and "something is under your feet for at least one way" or "NOTHING under your feet on any layer by any of the four ways")
-    say("walls probe: " .. O.probe_note)
-    for _, l in ipairs(lines) do say("walls probe:   " .. l) end
-    if #lines == 0 then say("walls probe: nothing within 6 m on any layer (an open place, or the rays do not work here)") end
-end
 
 function state.occ.update(now)
     local O = state.occ
@@ -2572,10 +2484,11 @@ local function draw_remote(now)
     local stale = (now - state.remote_changed_at) > CFG.STALE_AFTER
     local color = stale and 0xFF888888 or 0xFF00FF00
     local label = state.remote_name or CFG.DEFAULT_NAME
+    if state.role == "join" then label = label .. " (host)" end -- (12.157) I joined, so the other player is the host
     if stale then label = label .. " (no signal)" end
     if held_back then label = label .. " [body held back: " .. held_back .. "]" end
     local is_down = false
-    if state.tag_extra and not stale then -- health module: " HP 65%" or " [downed]"
+    if state.tag_extra and not stale then -- health module: the colour for their health, " [downed]" when they are down
         local okx, extra, xcolor, down = pcall(state.tag_extra)
         if okx and type(extra) == "string" then
             label = label .. extra
@@ -2948,26 +2861,8 @@ local function draw_hud(now)
 end
 
 ----------------------------------------------------------------------------------------------
--- Probe: lists a type's methods (with signatures) so the adapter can be extended
+-- method_signature: a method's parameters as text (the type lister itself is in the developer probe since 12.157)
 ----------------------------------------------------------------------------------------------
-local PROBE_CANDIDATES = {
-    "app.GameManager", "app.SaveDataManager", "app.ItemManager",
-    "app.Inventory", "app.Item", "app.ItemData", "app.SupplyBoxData",
-    "app.EnemyManager", "app.EventManager", "app.MapManager", "app.GimmickManager",
-}
-local PROBE_KEYWORDS = { "difficult", "newgame", "new_game", "gamemode", "rank", "startgame", "gamestart" }
-local NEW_GAME_METHODS = {
-    { "app.GameManager", "newGameRequest" }, { "app.GameManager", "newGameInitParam" },
-    { "app.GameManager", "newGameRequest_Chapter7" }, { "app.GameManager", "setGamemode" },
-    { "app.GameManager", "set_gameDifficulty" }, { "app.GameManager", "get_gameDifficulty" },
-    { "app.SaveDataManager", "newGameInit" },
-}
-
-local function probe_add(text)
-    probe.lines[#probe.lines + 1] = text
-    say(text)
-end
-
 local function method_signature(m)
     local ok, text = pcall(function()
         local params = {}
@@ -2978,49 +2873,7 @@ local function method_signature(m)
     return ok and text or ""
 end
 
-local function probe_type(name, list_all, keywords, limit)
-    keywords = keywords or PROBE_KEYWORDS
-    limit = limit or 80
-    local ok, err = pcall(function()
-        local td = sdk.find_type_definition(name)
-        if not td then
-            probe_add(name .. ": not found")
-            return
-        end
-        probe_add(name .. ": found")
-        local shown = 0
-        for _, m in ipairs(td:get_methods() or {}) do
-            local mname = m:get_name()
-            local match = list_all
-            if not match then
-                local low = mname:lower()
-                for _, kw in ipairs(keywords) do
-                    if low:find(kw, 1, true) then
-                        match = true
-                        break
-                    end
-                end
-            end
-            if match and shown < limit then
-                shown = shown + 1
-                probe_add("    " .. mname .. method_signature(m))
-            end
-        end
-        if shown == 0 then probe_add("    (no methods matched)") end
-    end)
-    if not ok then probe_add(name .. ": error " .. tostring(err)) end
-end
 
-local function probe_signatures()
-    for _, entry in ipairs(NEW_GAME_METHODS) do
-        local ok, err = pcall(function()
-            local td = sdk.find_type_definition(entry[1])
-            local m = td and td:get_method(entry[2])
-            probe_add(entry[1] .. "." .. entry[2] .. (m and method_signature(m) or ": not found"))
-        end)
-        if not ok then probe_add(entry[2] .. ": error " .. tostring(err)) end
-    end
-end
 
 ----------------------------------------------------------------------------------------------
 -- Tracer: hooks every method of a type (rate limited) and logs the calls with their arguments, so you can
@@ -3031,51 +2884,6 @@ local function field_label(name)
 end
 
 -- Methods the 2026-11 item trace showed firing thousands of times a second (every frame, per item).
-local TRACE_SKIP = {
-    set_weapon = true, set_ItemSlotManager = true, set_ItemData = true, itemMegusuriDisp = true,
-    getTotalStackNum = true, getItemDataId = true, hasWeaponInQuickslot = true, isDisplayShotGun = true,
-    set_ItemBoxData = true,
-    -- called every frame (a debug file measured 16000 and 284 calls a second): hooking them only costs frames
-    set_eventSetting = true, set_eventRoot = true, findItemDataInternal = true,
-    findCombineDataByResultItem = true, findCombineDataBySourceItem = true,
-    -- measured in the 9.5 door trace: 13066, 3219, 1250, 588 and 355 calls a second. Hooking them only costs frames.
-    set_timelineKickers = true, waitFsmExecuteCheck = true, isMotionJack = true, existNear = true, notifyInKnockArea = true,
-}
--- Called hundreds of times a second with the same arguments (the UI flags CanOpenMap, CanOpenInventory ... are set every
--- frame): a call is only logged when its arguments differ from the call before.
-local TRACE_CHANGED = { setFsmGlobalBoolValue = true, setFsmGlobalIntValue = true }
--- Object arguments of these types are written out field by field (numbers, flags, text only), so a traced
--- damage call shows how much damage, from which weapon, to which part.
-local TRACE_EXPAND = {
-    ["app.DamageController.DamageRecord"] = true,
-    ["app.Collision.HitController.DamageInfo"] = true,
-    ["app.HealthInfo"] = true,
-}
-
-local function compact_fields(o, limit)
-    local parts = {}
-    pcall(function()
-        local t = o:get_type_definition()
-        while t and #parts < limit do
-            local tn = t:get_full_name()
-            if tn:find("^System%.") or tn:find("^via%.Component") then break end
-            for _, f in ipairs(t:get_fields() or {}) do
-                if #parts >= limit then break end
-                if not f:is_static() then
-                    local ok, v = pcall(function() return o:get_field(f:get_name()) end)
-                    if ok and (type(v) == "number" or type(v) == "boolean") then
-                        parts[#parts + 1] = field_label(f:get_name()) .. "=" .. tostring(v)
-                    elseif ok and type(v) == "string" then
-                        parts[#parts + 1] = field_label(f:get_name()) .. "=\"" .. v:sub(1, 30) .. "\""
-                    end
-                end
-            end
-            t = t:get_parent_type()
-        end
-    end)
-    return table.concat(parts, " ")
-end
-
 local tracer = {
     enabled = true,
     type_name = "app.ItemManager",
@@ -3253,183 +3061,8 @@ function tracer.report_previous()
     say("previous session: " .. text)
 end
 
--- Reference types are read as objects; value types (numbers, enums, structs) are only shown as raw numbers,
--- because treating a plain number as an object pointer could crash the game.
-local function describe_arg(pt, args, idx)
-    local ok, text = pcall(function()
-        local n = pt.name
-        -- args[1] is the thread, args[2] the object, args[3] and args[4] the first two parameters (a float uses up its slot).
-        -- Anything after that is not in a register: it reads as garbage (a 1962800054277 where an EaseType should be), and
-        -- treating garbage as an object pointer can crash the game, so a late object is never opened.
-        local late = idx > 4
-        if pt.ref and late then return "<" .. n .. ": not readable>" end
-        if pt.ref then
-            local o = sdk.to_managed_object(args[idx])
-            if o == nil then return "null" end
-            if n == "System.String" then
-                local ok2, str = pcall(function() return o:call("ToString()") end)
-                if ok2 and type(str) == "string" then return "\"" .. str .. "\"" end
-                return "<string>"
-            end
-            if n == "via.GameObject" then
-                local ok3, nm = pcall(function() return o:call("get_Name") end)
-                if ok3 then return "GameObject(" .. tostring(nm) .. ")" end
-            end
-            if TRACE_EXPAND[n] then return "<" .. n .. " " .. compact_fields(o, 16) .. ">" end
-            return "<" .. n .. ">"
-        end
-        if n == "System.Boolean" then return tostring(sdk.to_int64(args[idx]) % 256 ~= 0) .. (late and "?" or "") end
-        -- floats travel in a floating-point register, not in args: reading them gave garbage (3e27) in the 2026-11 trace
-        if n == "System.Single" then return "<float: can't be read in a hook>" end
-        local v = sdk.to_int64(args[idx])
-        if n == "System.Int32" or n:find("^app%.") then
-            v = v % 4294967296
-            if v >= 2147483648 then v = v - 4294967296 end
-        end
-        return tostring(v) .. (late and "?" or "") -- a "?" marks a value from past the registers: not trustworthy
-    end)
-    return ok and text or ("<" .. tostring(pt.name) .. ">") -- can't read it: show its type instead
-end
 
-local function trace_method(type_name, m)
-    local mname = m:get_name()
-    local ptypes, names = {}, {}
-    pcall(function()
-        for i, t in ipairs(m:get_param_types() or {}) do
-            local okv, isval = pcall(function() return t:is_value_type() end)
-            ptypes[i] = { name = t:get_full_name(), ref = okv and isval == false }
-            names[i] = ptypes[i].name
-        end
-    end)
-    local is_static = false
-    pcall(function() is_static = m:is_static() == true end)
-    local key = type_name .. "." .. mname .. "(" .. table.concat(names, ",") .. ")"
-    if tracer.hooked[key] then return false, "already" end
-    tracer.hooked[key] = true
 
-    local CALL_ORIGINAL = sdk.PreHookResult and sdk.PreHookResult.CALL_ORIGINAL
-    local changed_only = TRACE_CHANGED[mname] == true
-    local function render(args)
-        local parts = {}
-        for i, pt in ipairs(ptypes) do parts[i] = describe_arg(pt, args, i + (is_static and 1 or 2)) end
-        return parts
-    end
-    sdk.hook(m, function(args)
-        pcall(function()
-            if not tracer.enabled then return end
-            local now = os.clock()
-            local e = tracer.rate[key] or { t = 0, n = 0, dropped = 0, muted = false }
-            tracer.rate[key] = e
-            if e.muted then return end
-            local parts
-            if changed_only then -- read the arguments first: only a call that differs from the one before is counted
-                if not e.crumbed then
-                    e.crumbed = true
-                    tracer.crumb("enter", key)
-                end
-                parts = render(args)
-                local shown = table.concat(parts, ", ")
-                if shown == e.last_shown then return end
-                e.last_shown = shown
-            end
-            if now - e.t > 1 then
-                if e.dropped > 200 then -- fires every frame: say so once and stop logging it
-                    e.muted = true
-                    tracer_add(type_name .. "." .. mname .. ": fires " .. e.dropped .. "+ times a second, muted")
-                    return
-                elseif e.dropped > 0 then
-                    tracer_add(type_name .. "." .. mname .. ": " .. e.dropped .. " more calls in the last second")
-                end
-                e.t, e.n, e.dropped = now, 0, 0
-            end
-            e.n = e.n + 1
-            if e.n > 3 then
-                e.dropped = e.dropped + 1
-                return
-            end
-            tracer.crumb("enter", key)
-            if not e.sig_logged then -- the full signature, once, so unreadable arguments can be identified
-                e.sig_logged = true
-                tracer_add("signature: " .. key)
-            end
-            parts = parts or render(args)
-            -- which GameObject the call is on (for components: "[on Em3100]"), so a damage call says whom it hit
-            local owner = ""
-            if not is_static then
-                pcall(function()
-                    local so = sdk.to_managed_object(args[2])
-                    local go = so and so:call("get_GameObject")
-                    local nm = go and go:call("get_Name")
-                    if type(nm) == "string" then owner = "  [on " .. nm .. "]" end
-                end)
-                -- plain objects have no GameObject: the health module can still say "this is the player's HealthInfo"
-                if owner == "" and tracer.owner_hint then
-                    local okh, hint = pcall(tracer.owner_hint, args)
-                    if okh and type(hint) == "string" then owner = hint end
-                end
-            end
-            tracer_add(string.format("%s.%s(%s)%s", type_name, mname, table.concat(parts, ", "), owner))
-            tracer.crumb("done", key)
-        end)
-        return CALL_ORIGINAL
-    end, function(retval) return retval end)
-    return true
-end
-
-local function trace_type(type_name, filter, include_getters)
-    local ok, err = pcall(function()
-        local td = sdk.find_type_definition(type_name)
-        if not td then
-            tracer_add(type_name .. ": not found")
-            return
-        end
-        local added, skipped, already = 0, 0, 0
-        -- filter: one piece of text, or a list of words (a method matches if its name contains any of them)
-        -- a word starting with "=" is an exact method name (any other word matches part of a name)
-        local words, exact, has_exact = {}, {}, false
-        if type(filter) == "table" then
-            for _, w in ipairs(filter) do
-                if w:sub(1, 1) == "=" then
-                    exact[w:sub(2):lower()] = true
-                    has_exact = true
-                else
-                    words[#words + 1] = w:lower()
-                end
-            end
-        elseif filter and filter ~= "" then
-            words[1] = filter:lower()
-        end
-        for _, m in ipairs(td:get_methods() or {}) do
-            local name = m:get_name()
-            local low = name:lower()
-            local wanted = #words == 0 and not has_exact
-            if exact[low] then wanted = true end
-            for _, w in ipairs(words) do
-                if low:find(w, 1, true) then wanted = true break end
-            end
-            local skip = low:find("update", 1, true) ~= nil or name == ".ctor" or name == ".cctor" or name == "doAwake"
-                or low == "doondestroy" or low == "finalize" or low == "dispose" -- objects being taken apart: never touched
-                or TRACE_SKIP[name] == true
-                or (not include_getters and low:sub(1, 4) == "get_")
-                or not wanted
-            local hooked, why = false, nil
-            if not skip and tracer.hook_count < 600 then
-                tracer.crumb("hooking", type_name .. "." .. name)
-                hooked, why = trace_method(type_name, m)
-            end
-            if hooked then
-                added = added + 1
-                tracer.hook_count = tracer.hook_count + 1
-            elseif why == "already" then
-                already = already + 1
-            else
-                skipped = skipped + 1
-            end
-        end
-        tracer_add(string.format("%s: tracing %d new methods (%d were already traced, %d skipped)", type_name, added, already, skipped))
-    end)
-    if not ok then tracer_add(type_name .. ": error " .. tostring(err)) end
-end
 
 ----------------------------------------------------------------------------------------------
 -- Avatar: clone an in-game model instead of drawing the skeleton (EXPERIMENTAL, unverified).
@@ -3478,74 +3111,6 @@ end
 ----------------------------------------------------------------------------------------------
 -- "Send me this": one-click collectors. Everything is saved to reframework/data/re7mp/debug.json.
 ----------------------------------------------------------------------------------------------
-local COLLECT_TYPES = {
-    "app.GameManager", "app.SaveDataManager", "app.Inventory", "app.Item", "app.ItemData", "app.ItemManager", "app.SupplyBoxData",
-    "app.EnemyManager", "app.EventManager", "app.PlayerManager", "app.CharacterManager", "app.MapManager",
-}
-
-local function pinned(fn)
-    dbg.pin = true
-    local ok, err = pcall(fn)
-    dbg.pin = false
-    if not ok then say("collector error: " .. tostring(err)) end
-end
-
-local function collect_info()
-    pinned(function()
-        probe.lines = {}
-        say("=== collect: new-game method signatures ===")
-        probe_signatures()
-        for _, n in ipairs(COLLECT_TYPES) do
-            say("=== collect: " .. n .. " ===")
-            probe_type(n, true, nil, 250)
-        end
-        say("=== collect: done ===")
-    end)
-end
-
--- Lists GameObjects that look like enemies (a component type containing "enemy" or starting with app.Em, or a
--- name like em1234), then every component type present in the scene with a count. The second list shows what
--- the game calls its characters even if the first guess misses.
-local function scan_enemies()
-    pinned(function()
-        say("=== enemy scan ===")
-        local found, seen = 0, 0
-        local census = {}
-        local ok, err = pcall(each_gameobject, function(go, path)
-            seen = seen + 1
-            local name_hit = path:lower():find("/em%d%d%d%d") ~= nil
-            local okc, comps = pcall(component_names, go)
-            local comp_hit = false
-            if okc then
-                for _, c in ipairs(comps) do
-                    census[c] = (census[c] or 0) + 1
-                    local low = c:lower()
-                    if low:find("enemy", 1, true) or low:find("^app%.em") then comp_hit = true end
-                end
-            end
-            if (name_hit or comp_hit) and found < 80 then
-                found = found + 1
-                local pos = ""
-                pcall(function()
-                    local p = go:call("get_Transform"):call("get_Position")
-                    pos = string.format("  at %.1f, %.1f, %.1f", p.x, p.y, p.z)
-                end)
-                say(path .. "  [" .. (okc and table.concat(comps, ", ") or "?") .. "]" .. pos)
-            end
-        end, 20000)
-        if not ok then say("enemy scan error: " .. tostring(err)) end
-        say(string.format("=== enemy scan done: %d candidates among %d objects ===", found, seen))
-        say("=== component types in the scene (name x count) ===")
-        local names = {}
-        for n in pairs(census) do names[#names + 1] = n end
-        table.sort(names)
-        for _, n in ipairs(names) do
-            if n:find("^app%.") then say(n .. " x" .. census[n]) end
-        end
-        say("=== component census done ===")
-    end)
-end
-
 ----------------------------------------------------------------------------------------------
 -- Item sync, version 1: an item one player picks up from the world disappears for the other player.
 --
@@ -4506,7 +4071,6 @@ end
 -- All of this is built from the trace, not yet tried in the game: the panel says which path was used.
 ----------------------------------------------------------------------------------------------
 local GIVE_MSG, DROP_MSG, GIVE_ACK_MSG = 5, 6, 10
-local dump_focused_item -- defined further down (the debug collectors)
 local give = {
     drop_on_discard = true,
     hint = true,
@@ -4641,85 +4205,6 @@ function CFG.mprobe.text(v)
     end
     return nil
 end
-function CFG.mprobe.words()
-    local out = {}
-    for w in tostring(CFG.mprobe.filter or ""):lower():gmatch("[^;,%s]+") do out[#out + 1] = w end
-    return out
-end
--- Does an object match the words? A word of one or two letters ("pl", "em") must start the name of the object or of a parent and be
--- followed by a digit (Pl0000_Chapter1, Em2000), or every "Plants" and "Emitter" in the scene would match; a longer word ("mia",
--- "ethan") matches anywhere in the names.
-function CFG.mprobe.matches(words, path, name)
-    local low = (tostring(path) .. "/" .. tostring(name)):lower()
-    for _, w in ipairs(words) do
-        if #w <= 2 then
-            local pat = "^" .. (w:gsub("%p", "%%%0")) .. "%d"
-            for seg in low:gmatch("[^/]+") do
-                if seg:find(pat) then return true end
-            end
-        elseif low:find(w, 1, true) then
-            return true
-        end
-    end
-    return false
-end
--- (10.27) The cheaper walk the scan uses. The 10.26 file has the scan at 105 to 180 ms every 20 s (5,165 objects), with 70 to 90 ms more lost in the next frame, and these are
--- the 71 of the 73 gaps over 100 ms in that file. each_gameobject made a path string for every object and `matches` lower-cased the WHOLE path again for each one, then, for
--- the two short words ("pl", "em"), built a pattern and tried every part of the path. A name decides a match on its own and a match is inherited by everything under it (the path
--- is the parents' names plus its own, the words never contain "/"), so this reads each object's OWN name once, lower-cases only that, makes the path text only for an object that
--- matched (from a list of the names on the way down) and makes no closure per object. The same objects are visited (8 levels, `max_nodes`), the same ones match.
-function CFG.mprobe.compile(words)
-    local short, long = {}, {}
-    for _, w in ipairs(words) do
-        if #w <= 2 then short[#short + 1] = "^" .. (w:gsub("%p", "%%%0")) .. "%d" else long[#long + 1] = w end
-    end
-    return { short = short, long = long }
-end
--- Does this one name (lower case) match? The short words must start a part of the name (split at "/", as the old path was) and be followed by a digit.
-function CFG.mprobe.name_hit(cw, low)
-    for _, w in ipairs(cw.long) do
-        if low:find(w, 1, true) then return true end
-    end
-    if #cw.short > 0 then
-        for seg in low:gmatch("[^/]+") do
-            for _, pat in ipairs(cw.short) do
-                if seg:find(pat) then return true end
-            end
-        end
-    end
-    return false
-end
--- visit(go, name, hit, names, depth) for every object that has a GameObject: `hit` is true when the name, or the name of any parent, matched; the path of the object is
--- "/" .. table.concat(names, "/", 1, depth + 1). Returns how many objects were looked at.
-function CFG.mprobe.walk(cw, visit, max_nodes)
-    local scene = scene_object()
-    if not scene then return 0 end
-    local MP = CFG.mprobe
-    local count = 0
-    local names = {}
-    local function walk(xf, depth, inherited)
-        while xf and count < max_nodes do
-            count = count + 1
-            local go = xf:call("get_GameObject")
-            local name = "?"
-            if go then
-                local okn, n = pcall(go.call, go, "get_Name")
-                if okn and n ~= nil then name = tostring(n) end
-            end
-            names[depth + 1] = name
-            local hit = inherited or MP.name_hit(cw, name:lower())
-            if go and visit(go, name, hit, names, depth) then return true end
-            if depth < 8 then
-                local child = xf:call("get_Child")
-                if child and walk(child, depth + 1, hit) then return true end
-            end
-            xf = xf:call("get_Next")
-        end
-        return false
-    end
-    walk(scene:call("get_FirstTransform"), 0, false)
-    return count
-end
 -- The joint objects of a transform (an array), or nil and a note.
 function CFG.mprobe.joint_els(xf)
     local arr = CFG.mprobe.try(xf, { "get_Joints", "getJoints" })
@@ -4729,140 +4214,7 @@ function CFG.mprobe.joint_els(xf)
     if not els then return nil, "joint list is not an array" end
     return els
 end
--- The joints written out: names ("name<parent") and, parallel to them, where each joint is in centimetres relative to the object
--- ("x y z"; "-" when the engine gave no position). At most MAX_JOINTS.
-function CFG.mprobe.describe_joints(els, origin)
-    local MP = CFG.mprobe
-    local names, cm, any = {}, {}, false
-    for i, j in ipairs(els) do
-        if i > MP.MAX_JOINTS then break end
-        local nm = MP.text(MP.try(j, { "get_Name", "getName" })) or "?"
-        local par = MP.try(j, { "get_Parent", "getParent" })
-        local pn = par and MP.text(MP.try(par, { "get_Name", "getName" })) or nil
-        names[#names + 1] = pn and (nm .. "<" .. pn) or nm
-        local where = "-"
-        pcall(function()
-            local p = MP.try(j, { "get_Position", "getPosition" })
-            if p and origin and type(p.x) == "number" then
-                where = string.format("%d %d %d", math.floor((p.x - origin.x) * 100 + 0.5), math.floor((p.y - origin.y) * 100 + 0.5),
-                    math.floor((p.z - origin.z) * 100 + 0.5))
-                any = true
-            end
-        end)
-        cm[#cm + 1] = where
-    end
-    return names, any and cm or nil
-end
 
-function CFG.mprobe.scan()
-    local MP = CFG.mprobe
-    local words = MP.words()
-    local lp = state.local_pos
-    local res = { filter = MP.filter, characters_only = MP.characters_only, build = CFG.BUILD, found = {}, mesh_counts = {},
-        scanned = 0, matched = 0, left_out = 0, repeated = 0, unreadable = 0, errors = 0, at_s = math.floor(os.clock()) }
-    MP.last_at = os.clock()
-    local per_mesh = {}
-    local cw = MP.compile(words)
-    local ok, err = pcall(MP.walk, cw, function(go, name, hit, names, depth) -- (10.27: the cheaper walk, see CFG.mprobe.walk; it used each_gameobject and MP.matches on the whole path)
-        res.scanned = res.scanned + 1
-        if not hit then return false end
-        if res.matched >= MP.MAX_MATCHED then return false end
-        local path = "/" .. table.concat(names, "/", 1, depth + 1)
-        local okc, comps = pcall(component_names, go)
-        local mesh_comp
-        if okc then
-            for _, cn in ipairs(comps) do
-                if cn == "render.Mesh" then mesh_comp = true end
-            end
-        end
-        if not mesh_comp then return false end -- only things that are drawn with a mesh: not triggers, sensors or logic objects
-        res.matched = res.matched + 1
-        local e = { name = name, path = path:sub(1, 160), components = comps }
-        pcall(function()
-            local mc = go:call("getComponent(System.Type)", sdk.typeof("via.render.Mesh"))
-            if mc then
-                local mres, via = MP.try(mc, { "getMesh", "get_Mesh", "get_MeshResource" })
-                e.mesh = MP.text(mres)
-                e.mesh_call = via
-                if mres == nil then e.mesh_note = "no mesh resource from getMesh / get_Mesh" end
-                local mats = MP.try(mc, { "get_MaterialNum", "getMaterialNum" })
-                if type(mats) == "number" then e.materials = mats end
-                -- (9.31) the material file too: the loader by path (CFG.load) has to guess it from the mesh's name until a real one is seen
-                local okm, mdf = pcall(function() return MP.text((MP.try(mc, { "get_Material", "getMaterial" }))) end)
-                if okm and type(mdf) == "string" and mdf ~= "" then e.mdf = mdf:sub(1, 160) end
-                local drawn = MP.try(mc, { "get_DrawDefault", "get_Enabled" })
-                if drawn ~= nil then e.enabled = drawn == true end
-            end
-        end)
-        -- plants, props and the like: their mesh is not under Character/ (a mesh we cannot read is kept, up to ten of them)
-        local is_char = (e.mesh or ""):lower():find("character/", 1, true) ~= nil
-        if e.mesh == nil then
-            res.unreadable = res.unreadable + 1
-            if res.unreadable > 10 then res.left_out = res.left_out + 1 return false end
-        elseif MP.characters_only and not is_char then
-            res.left_out = res.left_out + 1
-            return false
-        end
-        local key = e.mesh or ("?" .. name)
-        res.mesh_counts[key] = (res.mesh_counts[key] or 0) + 1
-        per_mesh[key] = (per_mesh[key] or 0) + 1
-        if per_mesh[key] > MP.PER_MESH then res.repeated = res.repeated + 1 return false end
-        if #res.found >= MP.MAX_FOUND then res.left_out = res.left_out + 1 return false end
-        pcall(function()
-            local xf = go:call("get_Transform")
-            local p = xf:call("get_Position")
-            e.pos = { math.floor(p.x * 100 + 0.5) / 100, math.floor(p.y * 100 + 0.5) / 100, math.floor(p.z * 100 + 0.5) / 100 }
-            if lp then e.dist = math.floor(math.sqrt((p.x - lp.x) ^ 2 + (p.y - lp.y) ^ 2 + (p.z - lp.z) ^ 2) * 10 + 0.5) / 10 end
-            e.origin = { x = p.x, y = p.y, z = p.z }
-            local els, note = MP.joint_els(xf)
-            e.els = els
-            e.joint_count = els and #els or nil
-            e.joint_note = note
-        end)
-        res.found[#res.found + 1] = e
-        return false
-    end, 20000)
-    if not ok then res.errors = res.errors + 1 res.error = tostring(err):sub(1, 160) end
-    res.scan_capped = res.scanned >= 20000
-    table.sort(res.found, function(a, b)
-        local da, db = a.dist or 1e9, b.dist or 1e9
-        if da ~= db then return da < db end
-        return a.name < b.name
-    end)
-    -- The whole joint list goes to: the player's own model first (Character/Player, nearest first), then the big character models
-    -- (at least BIG_MODEL joints), one per mesh file, up to LISTS; when there is none of those, the three nearest.
-    local chosen, seen = {}, {}
-    local function consider(limit, pred)
-        for _, e in ipairs(res.found) do
-            if #chosen >= limit then return end
-            local key = e.mesh or e.name
-            if e.els and not seen[key] and pred(e) then
-                seen[key] = true
-                chosen[#chosen + 1] = e
-            end
-        end
-    end
-    consider(MP.LISTS, function(e) return (e.mesh or ""):lower():find("character/player", 1, true) ~= nil end)
-    consider(MP.LISTS, function(e) return (e.mesh or ""):lower():find("character/", 1, true) ~= nil and (e.joint_count or 0) >= MP.BIG_MODEL end)
-    consider(MP.LISTS_PLAIN, function() return true end)
-    for _, e in ipairs(chosen) do
-        local okj, names, cm = pcall(MP.describe_joints, e.els, e.origin)
-        if okj then e.joint_list, e.joint_cm = names, cm else e.joint_note = "joint list failed: " .. tostring(names):sub(1, 80) end
-    end
-    for _, e in ipairs(res.found) do e.els, e.origin = nil, nil end
-    MP.result = res
-    MP.status = string.format("Scanned %d objects: %d with a mesh matched \"%s\"; %d shown (%d with the whole joint list)%s%s.",
-        res.scanned, res.matched, MP.filter, #res.found, #chosen,
-        res.left_out > 0 and string.format(", %d left out%s", res.left_out, MP.characters_only and " (their mesh is not under Character/)" or "") or "",
-        res.repeated > 0 and string.format(", %d repeats of the same mesh only counted", res.repeated) or "")
-    if not MP.quiet then say("model probe: " .. MP.status .. (res.error and (" (stopped: " .. res.error .. ")") or "")) end
-    for i, e in ipairs(res.found) do
-        if i <= 25 and not MP.quiet then
-            say(string.format("model probe: %s | mesh %s | %s joints | %s m | %s", e.name, tostring(e.mesh), tostring(e.joint_count or "?"),
-                tostring(e.dist or "?"), e.path or "?"))
-        end
-    end
-end
 
 ----------------------------------------------------------------------------------------------
 -- Model collection (9.27, your idea: "I will get other model data during cutscenes or events as long as this is labelled in the gui").
@@ -4937,26 +4289,7 @@ function CFG.mprobe.other_names()
     return out
 end
 
--- The newest cutscene id the story hook has seen in the last three minutes (it only knows them while "Story sync" is on).
-function CFG.mprobe.cutscene_note()
-    local best, at
-    for id, t in pairs(CFG.story and CFG.story.recent or {}) do
-        if type(t) == "number" and (not at or t > at) then best, at = id, t end
-    end
-    if best and os.clock() - at < 180 then return string.format("cutscene %s (%.0f s ago)", best, os.clock() - at) end
-    return nil
-end
 
-function CFG.mprobe.save()
-    local MP = CFG.mprobe
-    local list = {}
-    for _, c in pairs(MP.collected) do list[#list + 1] = c end
-    table.sort(list, function(a, b) return tostring(a.mesh or (a.names and a.names[1]) or "") < tostring(b.mesh or (b.names and b.names[1]) or "") end)
-    local ok, err = pcall(json.dump_file, FILES.path("models"), { build = CFG.BUILD, count = #list, models = list,
-        about = "re7mp: every model the Model collection has seen; send this file" })
-    MP.stats.saved = ok == true
-    MP.stats.save_error = (not ok) and tostring(err):sub(1, 100) or nil
-end
 
 function CFG.mprobe.load()
     local MP = CFG.mprobe
@@ -4986,50 +4319,6 @@ function CFG.mprobe.load()
     end
 end
 
--- Adds what a scan found. Returns how many models were new.
-function CFG.mprobe.merge(res)
-    local MP = CFG.mprobe
-    local now_s = os.time and os.time() or math.floor(os.clock())
-    local tags = {}
-    if MP.note ~= "" then tags[#tags + 1] = MP.note end
-    local cs = MP.cutscene_note()
-    if cs then tags[#tags + 1] = cs end
-    local tag = table.concat(tags, "; "):sub(1, 120)
-    local lists = 0
-    for _, c in pairs(MP.collected) do if c.joint_list then lists = lists + 1 end end
-    local added = 0
-    for _, e in ipairs(res.found) do
-        local key = e.mesh or ("?" .. e.name)
-        local c = MP.collected[key]
-        if e.mesh == nil then
-            MP.stats.no_mesh = MP.stats.no_mesh + 1 -- (9.28) no mesh file: a collider or a marker, not a model
-        elseif c == nil and MP.collected_n >= MP.COLLECT_MAX then
-            MP.stats.dropped = MP.stats.dropped + 1
-        else
-            if c == nil then
-                c = { mesh = e.mesh, path = e.path, names = {}, notes = {}, joints = e.joint_count, materials = e.materials, seen = 0, first_s = now_s }
-                MP.collected[key] = c
-                MP.collected_n = MP.collected_n + 1
-                added = added + 1
-            end
-            c.seen = c.seen + 1
-            c.last_s = now_s
-            if e.mdf and not c.mdf then c.mdf = e.mdf end
-            if e.dist and (not c.nearest or e.dist < c.nearest) then c.nearest = e.dist end
-            local have = false
-            for _, nm in ipairs(c.names) do if nm == e.name then have = true end end
-            if not have and #c.names < MP.NAMES_PER then c.names[#c.names + 1] = e.name end
-            have = false
-            for _, nt in ipairs(c.notes) do if nt == tag then have = true end end
-            if tag ~= "" and not have and #c.notes < MP.NOTES_PER then c.notes[#c.notes + 1] = tag end
-            if e.joint_list and not c.joint_list and lists < MP.COLLECT_LISTS then
-                c.joint_list, c.joint_cm = e.joint_list, e.joint_cm
-                lists = lists + 1
-            end
-        end
-    end
-    return added
-end
 
 -- (12.65, the owner: "any and all probe data will be kept in there", the developer probe) collecting models (F11, the automatic scan, the button) moved to the developer probe, which writes the same re7mp/models.json; this script still READS it at the start (CFG.mprobe.load: the material files and the learned hand files of the model loader).
 
@@ -5055,43 +4344,6 @@ function CFG.mprobe.report()
         auto_scans = { at_a_calm_moment = MP.stats.auto_calm or 0, forced_after_waiting = MP.stats.auto_forced or 0, waiting = MP.stats.waiting } }
 end
 
--- Lists the engine's methods for making, copying, posing and drawing a mesh object (read-only): health.model_types.
-function CFG.mprobe.dump_types()
-    local MP = CFG.mprobe
-    local lines, total = {}, 0
-    for _, spec in ipairs(MP.TYPES) do
-        local name, words, limit = spec[1], spec[2], spec[3] or 60
-        local ok, err = pcall(function()
-            local td = sdk.find_type_definition(name)
-            if not td then lines[#lines + 1] = name .. ": not found" return end
-            local found = {}
-            for _, m in ipairs(td:get_methods() or {}) do found[#found + 1] = m end
-            table.sort(found, function(a, b) return tostring(a:get_name()) < tostring(b:get_name()) end)
-            lines[#lines + 1] = name .. ":"
-            local shown = 0
-            for _, m in ipairs(found) do
-                local mname = tostring(m:get_name())
-                local hit = words == nil
-                if not hit then
-                    local low = mname:lower()
-                    for _, w in ipairs(words) do
-                        if low:find(w, 1, true) then hit = true break end
-                    end
-                end
-                if hit and shown < limit and total < MP.MAX_TYPE_LINES then
-                    shown = shown + 1
-                    total = total + 1
-                    lines[#lines + 1] = "    " .. mname .. method_signature(m)
-                end
-            end
-            lines[#lines + 1] = string.format("    (%d of %d methods shown)", shown, #found)
-        end)
-        if not ok then lines[#lines + 1] = name .. ": error " .. tostring(err):sub(1, 100) end
-    end
-    MP.types = { build = CFG.BUILD, at_s = math.floor(os.clock()), lines = lines }
-    MP.types_status = string.format("Listed %d methods of %d types (in the debug file as health.model_types).", total, #MP.TYPES)
-    say("model probe: " .. MP.types_status)
-end
 
 ----------------------------------------------------------------------------------------------
 -- Body lab (9.23, experimental): a second Ethan of my own. The game's own shadow objects (ShadowBody, ShadowHandL ...) show that a
@@ -8263,218 +7515,26 @@ local function inventory_items()
     return out, note
 end
 
--- (10.5) ETHAN'S FRIEND (the "loopback bot" until 10.4): an AI helper you play the game with, alone. It is NOT a network player: no real peer is
--- involved, re7mp.exe plays it over 127.0.0.1 in its "Ethan's friend" mode (the old exe calls it "Loopback Bot": both names are accepted), and
--- nothing in this module runs while a real player is connected (CFG.friend.present() is false then).
---   * Its look is chosen in re7mp.exe ("Appear as", the exe says "char" for it); your own character is not touched.
---   * (10.8) IT HAS ITS OWN WEAPONS AND AMMO. Before 10.8 weapons and ammo were shared with you and it had none; now a weapon or ammo you give it (F7,
---     within 3 m) leaves your inventory and is kept by it, like everything else, and it shoots with them (CFG.friend.fight below).
---   * It has its OWN inventory: what you give it (F7, or the panel) leaves yours and is kept here, in re7mp/friend.json, so a restart does not lose it.
---     It uses healing items on itself and on you; weapons and ammo go into its shots. Nothing comes back out yet (it does not hand items back: later).
-CFG.friend = {
-    NAME = "Ethan's friend", OLD_NAME = "Loopback Bot",
-    SHARED = {}, -- (10.8) was { [1] = true, [2] = true, [8] = true }: weapons and ammo were shared with you and refused as gifts. Now it carries and uses its own: nothing is shared
-    inv = {}, loaded = false, taken = 0, refused_shared = 0, refused_unread = 0, last = "nothing given to it yet", last_refused = nil, saves = 0, save_errors = 0,
-    MAX_KINDS = 60,
-    -- (10.9) its crouching body: how high it stands above its floor (m, -2 .. 0.6; its camera is pinned at the standing height, so 0 = feet on the floor) and how fast it gets down
-    crouch_lift = 0.0, CROUCH_BLEND = 16.0,
-}
-
+-- ETHAN'S FRIEND (an AI helper for playing alone) is a file of its own since 12.157: addons/friend/friend.lua, put in reframework/autorun/re7mp/ by the launcher, only for those who want it
+-- (the owner, 17 Dec: "offload ethans friend feature to a seperate installable lua from the exe since most people wont use it"). It is loaded by CFG.load_friend (just before the settings are
+-- read) and then replaces this table. Without it these stand-ins answer "not here" / "nothing to do", and its saved settings are kept as they were.
+CFG.research = {} -- (12.157) the research tools (traces, dumps, scans, the recorder): filled in by the developer probe when it is installed
+CFG.friend = { NAME = "Ethan's friend", OLD_NAME = "Loopback Bot", installed = false, kept = {} }
 function CFG.friend.is_name(n) return n == CFG.friend.NAME or n == CFG.friend.OLD_NAME end
-
--- Is the other player Ethan's friend right now (and not a real player)?
-function CFG.friend.present() return CFG.friend.is_name(state.remote_name) end
-
--- (10.10) "the crouch is in the ground again; it works for a second or 2 when I start crouching but then the model goes into the ground".
--- A fixed number of metres cannot be right: how deep a crouch clip puts the feet below the root depends on the clip, the model and the size (10.8 stood
--- the body up 0.5 m + the slider and it floated; 10.9 stood it up by the slider alone, 0 m, and it sank; your 0.4 in the old slider no longer reached the
--- friend). So the friend now MEASURES its own feet: while it is crouched, the lowest of its toe joints is read (world height, from the body I made) and the body
--- is stood up until that toe is as high above the floor as it was when the friend was standing (the median of its last standing readings; 0.03 m before
--- there is one). The slider is added on top as a fine tune. The numbers are in friend.json / debug.json (crouch.feet).
-CFG.friend.ground = {
-    on = true, MAX_UP = 1.2, MAX_DOWN = -0.3, SMOOTH = 14.0, RING_EVERY = 0.25, RING_N = 24, SOLE_TOES = 0.03, SOLE_FEET = 0.08, CR_MIN = 0.05,
-    SETS = { { key = "toes", names = { "R_Toe", "L_Toe" } }, { key = "feet", names = { "R_Foot", "L_Foot" } } },
-    xf = nil, set = nil, joints = nil, ring = {}, ring_at = -10, ref = nil, low = nil, need = 0, lift = 0, at = -10, reads = 0, failures = 0,
-    standing_samples = 0, crouch_logged = false, why = "no reading yet", last_err = nil, notes = 0,
-}
-
+function CFG.friend.present() return CFG.friend.is_name(state.remote_name) end -- (the exe can still run its friend mode without the file)
 do
-    local G = CFG.friend.ground
-
-    local function median(t)
-        local c = {}
-        for i, v in ipairs(t) do c[i] = v end
-        table.sort(c)
-        local n = #c
-        if n == 0 then return nil end
-        if n % 2 == 1 then return c[(n + 1) / 2] end
-        return (c[n / 2] + c[n / 2 + 1]) / 2
-    end
-    G.median = median
-
-    -- The lowest foot joint of the body, in metres above the body object's own position (world metres: the size is in it). Returns the number and the joint set used.
-    function G.read(xf)
-        if G.xf ~= xf then -- a new body: nothing of the old one is kept
-            G.xf, G.set, G.joints, G.ring, G.ref, G.ring_at = xf, nil, nil, {}, nil, -10
-        end
-        if G.joints == nil then
-            for _, S in ipairs(G.SETS) do
-                local js = {}
-                for _, nm in ipairs(S.names) do
-                    local ok, j = pcall(function() return xf:call("getJointByName", nm) end)
-                    if ok and j then js[#js + 1] = j end
-                end
-                if #js > 0 then G.joints, G.set = js, S.key break end
-            end
-            if G.joints == nil then return nil, "none" end
-        end
-        local root = xf:call("get_Position")
-        local low
-        for _, j in ipairs(G.joints) do
-            local y = j:call("get_Position").y - root.y
-            if type(y) == "number" and y == y and (low == nil or y < low) then low = y end
-        end
-        return low, G.set
-    end
-
-    function G.sole()
-        return G.set == "feet" and G.SOLE_FEET or G.SOLE_TOES
-    end
-
-    -- Every frame the friend's body is placed (from CFG.body.crouch_lift): cr is 0 standing .. 1 crouched. Returns the lift (m) that is wanted now.
-    function G.update(xf, cr, now)
-        if not G.on or not xf then G.need, G.lift, G.why = 0, 0, G.on and "no body" or "switched off" return 0 end
-        if now - G.at < 0.004 then return G.lift end -- already read this frame (the report asks too)
-        local dt = math.max(0.001, math.min(0.1, now - G.at))
-        G.at = now
-        local ok, low, set = pcall(G.read, xf)
-        if not ok then
-            G.failures = G.failures + 1
-            G.last_err = tostring(low):sub(1, 90)
-            G.xf, G.joints = nil, nil -- the joints may be gone with the old mesh: look them up again
-            G.need, G.why = 0, "the feet could not be read (" .. G.last_err .. ")"
-            G.lift = G.lift + (0 - G.lift) * (1 - math.exp(-G.SMOOTH * dt))
-            return G.lift
-        end
-        if low == nil then
-            G.need, G.why = 0, "the body has no foot joints (yet)"
-            G.lift = G.lift + (0 - G.lift) * (1 - math.exp(-G.SMOOTH * dt))
-            return G.lift
-        end
-        G.reads, G.low = G.reads + 1, low
-        local need = 0
-        if cr >= G.CR_MIN then
-            local ref = G.ref or G.sole()
-            need = math.max(G.MAX_DOWN, math.min(G.MAX_UP, ref - low))
-            G.why = string.format("crouched: lowest %s %.2f m above its place, %.2f m where it stood: lifting %.2f m", set, low, ref, need)
-            if not G.crouch_logged and cr > 0.6 then
-                G.crouch_logged = true
-                G.notes = G.notes + 1
-                pcall(CFG.body.note, string.format("Friend crouch: its lowest %s is %.2f m above the body's origin (%.2f m when it stood%s): the body is stood up %.2f m so its feet are on the floor",
-                    set, low, ref, G.ref and "" or ", the default: no standing reading yet", need), true)
-            end
-        else
-            G.crouch_logged = false
-            G.why = "standing: its feet are read for the place of the floor"
-            if now - G.ring_at >= G.RING_EVERY then -- a standing reading: what the lowest toe is when it is on the floor (walking too: the foot that is down)
-                G.ring_at = now
-                G.ring[#G.ring + 1] = low
-                if #G.ring > G.RING_N then table.remove(G.ring, 1) end
-                G.standing_samples = G.standing_samples + 1
-                G.ref = median(G.ring)
-            end
-        end
-        G.need = need
-        G.lift = G.lift + (need - G.lift) * (1 - math.exp(-G.SMOOTH * dt))
-        return G.lift
-    end
-
-    function G.report()
-        local function r(v) return v and math.floor(v * 100 + 0.5) / 100 or nil end
-        return { on = G.on, joints = G.set, lowest_above_origin_m = r(G.low), standing_value_m = r(G.ref), wanted_lift_m = r(G.need), lift_m = r(G.lift),
-            readings = G.reads, standing_readings = G.standing_samples, failures = G.failures, last_error = G.last_err, now = G.why }
-    end
-end
-
-function CFG.friend.load()
+    local function nothing() end
     local F = CFG.friend
-    if F.loaded then return end
-    F.loaded = true
-    local ok, d = pcall(FILES.read, "friend")
-    if not ok or type(d) ~= "table" or type(d.inventory) ~= "table" then return end
-    for id, n in pairs(d.inventory) do
-        if type(id) == "string" and id:match("^[%w_]+$") and #id <= 48 and tonumber(n) and tonumber(n) >= 1 and tonumber(n) <= 9999 then F.inv[id] = math.floor(tonumber(n)) end
-    end
-end
-
-function CFG.friend.save()
-    local F = CFG.friend
-    local ok, err = pcall(json.dump_file, FILES.path("friend"), { build = CFG.BUILD,
-        about = "re7mp: what Ethan's friend carries (items you gave it: weapons and ammo it shoots with, healing items it uses). They left your inventory when you gave them.", inventory = F.inv })
-    if ok then F.saves = F.saves + 1 else F.save_errors, F.last_error = F.save_errors + 1, tostring(err):sub(1, 100) end
-end
-
--- Is this item a weapon or ammo (shared with the friend)? true and the kind's name, or false (and the name, when it could be read).
--- A kind that can't be read is NOT refused: the friend simply carries it.
-function CFG.friend.shared_kind(id)
-    local n = items.cat_cache[id]
-    if n == nil then
-        local list = inventory_items()
-        if list then
-            for _, e in ipairs(list) do
-                if e.id == id and e.item ~= nil then n = items.category_of(e.item, id) break end
-            end
-        end
-    end
-    if n ~= nil and CFG.friend.SHARED[n] then return true, items.category_name(n) end
-    return false, n ~= nil and items.category_name(n) or nil
-end
-
--- A gift of `id`: should it be refused because it is shared? Returns true and the words for the screen.
-function CFG.friend.refuse_gift(id)
-    local F = CFG.friend
-    local ok, shared, kind = pcall(F.shared_kind, id)
-    if not ok then F.refused_unread = F.refused_unread + 1 return false end
-    if not shared then return false end
-    F.refused_shared, F.last_refused = F.refused_shared + 1, string.format("%s (%s)", id, tostring(kind))
-    return true, string.format("%s is %s: weapons and ammo are shared with %s, which uses yours, so there is nothing to give. You keep it", id, tostring(kind), F.NAME)
-end
-
--- The friend confirmed a gift and it left your inventory: it is in the friend's inventory now.
-function CFG.friend.take(id, n)
-    local F = CFG.friend
-    F.load()
-    local kinds = 0
-    for _ in pairs(F.inv) do kinds = kinds + 1 end
-    if F.inv[id] == nil and kinds >= F.MAX_KINDS then F.last = string.format("%s x%d: the friend's list is full (%d kinds)", id, n, F.MAX_KINDS) return false end
-    F.inv[id] = (F.inv[id] or 0) + n
-    F.taken = F.taken + n
-    F.last = string.format("took %s x%d (now %d)", id, n, F.inv[id])
-    F.save()
-    return true
-end
-
-function CFG.friend.report()
-    local F = CFG.friend
-    F.load()
-    local list = {}
-    for id, n in pairs(F.inv) do list[#list + 1] = { id = id, count = n } end
-    table.sort(list, function(a, b) return a.id < b.id end)
-    local okh, helps = pcall(function() return F.ai and F.ai.report() or nil end)
-    if not okh then helps = { error = tostring(helps):sub(1, 120) } end
-    local okb, body = pcall(function() return F.body and F.body.report() or nil end)
-    if not okb then body = { error = tostring(body):sub(1, 120) } end
-    local okf, fights = pcall(function() return F.fight and F.fight.report() or nil end)
-    if not okf then fights = { error = tostring(fights):sub(1, 120) } end
-    local okv, after_over = pcall(function() return F.over and F.over.report() or nil end)
-    if not okv then after_over = { error = tostring(after_over):sub(1, 120) } end
-    return { name = F.NAME, is_here_now = F.present(), about = "the friend is not a network player; everything it carries is listed here (10.8: its own weapons and ammo too; nothing is shared with you)",
-        fights = fights, -- (10.8) its shooting, its ammo, its health and what it did about it
-        after_game_over = after_over, -- (10.9) it gets up at full health and is put next to you once the reload after a game over has finished
-        body = body, -- (10.7) what its body does for itself: block, facing, the height it stands at, the trail it reads it from
-        helps = helps, -- (10.6) revive and heal: the switches, the threshold, what it is doing, the healing items it carries, what it did
-        carries = list, items_taken = F.taken, gifts_refused_as_shared = F.refused_shared, last_refused = F.last_refused, gifts_with_unreadable_kind = F.refused_unread,
-        last = F.last, file_saves = F.saves, file_errors = F.save_errors, last_error = F.last_error }
+    F.refuse_gift = function() return true, "Ethan's friend needs its add-on file: press \"Ethan's friend add-on...\" in the launcher" end
+    F.take, F.ai, F.fight = nothing, { tick = nothing }, { update = nothing }
+    F.body = { own_on = function() return false end, note_player = nothing, update = nothing }
+    F.over = { arm = nothing, tick = nothing }
+    F.mode = { update = nothing, draw = function(now)
+        if F.present() and peer_present(now) then pcall(draw.text, "Ethan's friend is not installed: close the game, then press \"Ethan's friend add-on...\" in the launcher", 24, 24, 0xFF00D7FF) end
+    end }
+    F.report = function() return { installed = false } end
+    F.settings_in = function(d) for k, v in pairs(d) do if type(k) == "string" and k:sub(1, 7) == "friend_" then F.kept[k] = v end end end
+    F.settings_out = function() return F.kept end
 end
 
 local function raw_int(v)
@@ -8654,42 +7714,6 @@ local function create_item_object(method, id, extra)
     return nil, text
 end
 
--- What the game says about this item name, once a minute at most, into the debug file: is the name known, what does its item
--- data hold (maybe the prefab to create it from). Read-only.
-local function item_probe(id, why)
-    local now = os.clock()
-    if now - (give.probe_at or -1e9) < 60 then return end
-    give.probe_at = now
-    local im = item_manager()
-    if not im then return end
-    say("give probe (" .. tostring(why) .. "): item " .. id)
-    for i, c in ipairs(mgr.im_candidates(true)) do -- every copy of the manager the game has, and what each one knows
-        local okf, d = pcall(function() return c.obj:call("findItemData", id) end)
-        local okn, names = pcall(function() return c.obj:call("get_ItemDataIDNames") end)
-        local cnt = okn and names ~= nil and #list_elements(names) or nil
-        say(string.format("    give probe: copy %d, %s%s: findItemData -> %s, name list -> %s", i, c.how, c.obj == im and " (in use)" or "",
-            okf and (d ~= nil and "an item" or "nil") or "error", cnt and (cnt .. " names") or "nil"))
-    end
-    local function try(label, f)
-        local ok, v = pcall(f)
-        say("    give probe: " .. label .. ": " .. (ok and (as_text(v) or tostring(v)) or ("error " .. tostring(v):sub(1, 80))))
-        return ok and v or nil
-    end
-    local data = try("findItemData", function() return im:call("findItemData", id) end)
-    if data ~= nil and type(data) ~= "number" and type(data) ~= "string" then pcall(dump_fields, data, "        ", 24) end
-    local names = try("get_ItemDataIDNames", function() return im:call("get_ItemDataIDNames") end)
-    if names ~= nil then
-        local els = list_elements(names)
-        local found, sample = false, {}
-        for _, v in ipairs(els) do
-            local t = as_text(v) or tostring(v)
-            if t == id then found = true end
-            if #sample < 12 then sample[#sample + 1] = t end
-        end
-        say(string.format("    give probe: the game lists %d item names, %s in it; first ones: %s", #els,
-            found and ("'" .. id .. "' is") or ("'" .. id .. "' is NOT"), table.concat(sample, ", ")))
-    end
-end
 
 -- Journal lines about adding an item to the inventory, 12 at most.
 function give.add_note(msg)
@@ -8902,7 +7926,7 @@ local function spawn_world_item(id, n, x, y, z)
     give.clean()
     if obj == nil then
         give.trail("drop: createDropItemInstance gave nothing: " .. tostring(why))
-        item_probe(id, "the item could not be put on the ground")
+        if CFG.research.item_probe then pcall(CFG.research.item_probe, id, "the item could not be put on the ground") end
         give.ground_failed = give.ground_failed + 1
         return nil, why
     end
@@ -9422,7 +8446,7 @@ local function give_update(now)
         local why = give.want_dump
         give.want_dump, give.auto_dump_at = nil, now
         say("give: writing item diagnostics to the debug file by itself (" .. why .. ")")
-        dump_focused_item()
+        if CFG.research.dump_item then CFG.research.dump_item() end -- (12.157: in the developer probe)
     end
     local okk, down = pcall(function() return reframework:is_key_down(give.hotkey) end)
     down = okk and down == true
@@ -18677,67 +17701,6 @@ end -- do
 
 
 -- ---- what to send me for the next step ----
-local ENEMY_DBG = {}
-ENEMY_DBG.key_types = {
-    "app.Em2000Status", "app.Em3000Status", "app.EnemySave", "app.Em2000Think", "app.Em2000Order",
-    "app.Em2000.Em2000DamageController", "app.Em3000.Em3000DamageController", "app.Collision.CalculateDamage",
-    "app.EnemySceneSurveillance", "app.EnemyExistZone", "app.AI.MansionAISetController", "app.AI.Em3000MansionAISetInfo",
-    "app.AI.MansionAI", "app.AI.AIWorldBlackBoard", "app.EnemyRankManager",
-    "app.DamageController", "app.EnemyDamageController", "app.EnemyStatus", "app.Em3100Status", "app.Em3100DamageController",
-}
--- Small types whose every method is listed (the health and damage records)
-ENEMY_DBG.list_all = { "app.HealthInfo", "app.DamageController.DamageRecord", "app.Collision.HitController.DamageInfo" }
-ENEMY_DBG.method_words = { "hp", "damage", "dead", "die", "kill", "life", "health", "alive", "spawn", "set", "create", "active", "hit" }
-ENEMY_DBG.dump_components = {
-    "^app%.Em%d+Status$", "^app%.EnemySave$", "^app%.Em%d+Think$", "^app%.Em%d+Order$", "^app%.Em%d+%.Em%d+DamageController$",
-    "^app%.EnemyRankManager$", "^app%.Humanoid$", "^app%.MovementController$",
-}
-
-local function enemy_details()
-    pinned(function()
-        say("=== enemy details ===")
-        local ok, roots = pcall(find_enemy_roots)
-        if not ok then
-            say("enemy details: scan failed: " .. tostring(roots))
-            roots = {}
-        end
-        say(#roots .. " enemy root objects")
-        for _, e in ipairs(roots) do
-            pcall(function()
-                local p = e.xf:call("get_Position")
-                say(string.format("-- %s at %.2f, %.2f, %.2f", e.name, p.x, p.y, p.z))
-                local bank, motion, frame = read_motion(e)
-                say(string.format("   animation layer 0: bank %d, motion %d, frame %.1f", bank, motion, frame))
-                if not e.hp_checked then find_health(e) end
-                local fl = inactive_flags(e, motion, p)
-                say(string.format("   Status component: %s; health read from: %s; looks like: %s",
-                    e.status and "yes" or "NO", e.hp_field and ((e.hp_where and (e.hp_where .. ".") or "") .. e.hp_field) or "nothing found",
-                    fl == 0 and "a live enemy" or flags_reason(fl)))
-                for _, c in ipairs(e.go:call("get_Components"):get_elements()) do
-                    local full = c:get_type_definition():get_full_name()
-                    for _, pat in ipairs(ENEMY_DBG.dump_components) do
-                        if full:find(pat) then
-                            say("   component " .. full)
-                            dump_fields(c, "      ", 90)
-                            if full:find("DamageController$") or full:find("^app%.Em%d+Status$") then
-                                for _, hv in ipairs(fields_of_type(c, "app.HealthInfo")) do
-                                    say("      HealthInfo object in field " .. hv[1] .. ":")
-                                    dump_fields(hv[2], "         ", 40)
-                                end
-                            end
-                            break
-                        end
-                    end
-                end
-            end)
-        end
-        say("=== enemy methods (hp / damage / dead / spawn related) ===")
-        for _, n in ipairs(ENEMY_DBG.key_types) do probe_type(n, false, ENEMY_DBG.method_words, 70) end
-        for _, n in ipairs(ENEMY_DBG.list_all) do probe_type(n, true, nil, 60) end
-        say("=== enemy details done ===")
-    end)
-end
-
 ----------------------------------------------------------------------------------------------
 -- Enemy animations (9.33, read-only; the request: "a way to see enemy animations, the files for them are named .motlist so we can probe for them").
 -- A character's Motion component holds a list of banks, one .motlist file each; an animation is a number inside a bank (the enemy sync already
@@ -19462,109 +18425,8 @@ function CFG.mot.report()
         bank_call = M.bank_why, bank_object = M.bank_object, engine = M.api, last = M.result }
 end
 
--- Hooks the damage and health methods of the enemies that exist right now (their own Status / DamageController
--- types, whatever they are called) plus the shared base types, and writes the damage records as text.
-local function trace_enemy_damage()
-    local names, seen = {}, {}
-    local function add(n)
-        if not seen[n] then
-            seen[n] = true
-            names[#names + 1] = n
-        end
-    end
-    for _, n in ipairs({ "app.DamageController", "app.EnemyDamageController", "app.EnemyStatus", "app.HealthInfo",
-        "app.Collision.CalculateDamage" }) do
-        add(n)
-    end
-    local ok, roots = pcall(find_enemy_roots)
-    for _, r in ipairs(ok and roots or {}) do
-        pcall(function()
-            for _, c in ipairs(r.go:call("get_Components"):get_elements()) do
-                local full = c:get_type_definition():get_full_name()
-                if full:find("^app%.Em%d+Status$") or full:find("DamageController$") then add(full) end
-            end
-        end)
-    end
-    tracer_add("enemy damage trace: " .. #names .. " types: " .. table.concat(names, ", "))
-    for _, n in ipairs(names) do trace_type(n, "", false) end
-    tracer_add("now shoot an enemy once, then send the debug file")
-end
 
--- What the game returns for an item's name and count (type and value of every getter I try).
-local function dump_item_getters(item, indent)
-    local rid, rsrc, rwhy = resolve_item_id(item)
-    say(string.format("%sname resolved: %s", indent, rid and (rid .. "  (from " .. tostring(rsrc) .. ")") or ("NO. " .. tostring(rwhy))))
-    for _, f in ipairs(fields_of_type(item, "System.String")) do
-        say(string.format("%stext field %s = %s", indent, f[1], dump_value(f[2])))
-    end
-    local okg, go = pcall(function() return item:call("get_GameObject") end)
-    if okg and go ~= nil then
-        local okn, nm = pcall(function() return go:call("get_Name") end)
-        say(string.format("%sGameObject name = %s", indent, okn and dump_value(nm) or "(unreadable)"))
-    end
-    local oks, sd = pcall(function() return item:call("getItemSaveData") end)
-    if oks and sd ~= nil and type(sd) ~= "number" and type(sd) ~= "string" then
-        say(indent .. "getItemSaveData -> " .. dump_value(sd))
-        dump_fields(sd, indent .. "   ", 20)
-    end
-    for _, g in ipairs(give.id_getters) do
-        if give.callable(item, g) then
-            local ok, v = pcall(function() return item:call(g) end)
-            say(string.format("%s%s -> %s", indent, g, ok and (type(v) .. " " .. dump_value(v) .. (as_text(v) and (" text=" .. as_text(v)) or "")) or "(no such method / error)"))
-        else
-            say(string.format("%s%s -> (takes %s argument(s): not called)", indent, g, tostring(give.arity(item, g))))
-        end
-    end
-    for _, g in ipairs(give.count_getters) do
-        local ok, v = pcall(function() return item:call(g) end)
-        say(string.format("%s%s -> %s", indent, g, ok and (type(v) .. " " .. dump_value(v)) or "(no such method / error)"))
-    end
-end
 
--- The inventory list and the item the cursor is on, to learn how items are named and counted.
-dump_focused_item = function()
-    pinned(function()
-        say("=== highlighted item ===")
-        say(string.format("the pointing hook fired %d times", give.hover_seen or 0))
-        local f = give.focus
-        if not f then
-            say("nothing selected yet: open the inventory and click an item to select it first")
-        else
-            say(string.format("pointed-at item: id %s, count %d, seen %.1f s ago", tostring(f.id), f.count, os.clock() - f.at))
-            dump_item_getters(f.item, "   ")
-            dump_fields(f.item, "   ", 60)
-        end
-        local inv = inventory_object()
-        say(inv and "inventory object found" or "inventory object NOT found")
-        if inv then
-            local okl, list = pcall(function() return inv:get_field("_ItemList") end)
-            if okl and list then
-                local entries = list_elements(list)
-                say(string.format("_ItemList has %d entries", #entries))
-                for i, info in ipairs(entries) do
-                    if i > 4 then break end
-                    say(string.format("   entry %d: %s", i, dump_value(info)))
-                    dump_fields(info, "      ", 30)
-                    local item = item_of_info(info)
-                    say(string.format("   entry %d item: %s", i, item and dump_value(item) or "(no app.Item found in it)"))
-                    if item then dump_item_getters(item, "      ") end
-                end
-                local items, note = inventory_items()
-                say(string.format("readable items: %d%s", items and #items or 0, note and (" (" .. note .. ")") or ""))
-                for _, it in ipairs(items or {}) do say(string.format("   %s x%d", it.id, it.count)) end
-            else
-                say("_ItemList not readable")
-            end
-        end
-        say("player object " .. (player_object() and "found" or "NOT found") .. ", item manager "
-            .. (item_manager() and "found" or "NOT found"))
-        -- the game's inventory screen does not redraw after a give/receive: which methods could refresh it?
-        for _, n in ipairs({ "app.InventoryMenu", "app.InventorySystem", "app.InventoryManager" }) do
-            probe_type(n, false, { "refresh", "redraw", "setup", "reload", "reset", "rebuild", "create", "open", "list", "item", "dirty", "request" }, 60)
-        end
-        say("=== highlighted item done ===")
-    end)
-end
 
 -- Player health and the "downed" experiment (the module that fills this table is further down, after the death code).
 local pstat = {
@@ -20080,6 +18942,7 @@ function H.send_event(kind, arg)
     net_send(H.PH_MSG, string.format("e|%s|%s|%.2f|%.2f|%.2f", kind, arg or "", lp.x, lp.y, lp.z))
     pstat.sent = pstat.sent + 1
 end
+CFG.apiH = H -- (12.157) for the add-on files, see CFG.api
 CFG.hsend = function(kind, arg) return H.send_event(kind, arg) end -- (12.74) for the story flags' catch-up request, which is above this H
 pstat.send_event = H.send_event -- (the character, weapon and friendly-fire code, outside this block, sends its events through it)
 CFG.low.send = H.send_event -- (10.12: the "low" event)
@@ -21054,1061 +19917,6 @@ function pstat.update(now)
     end
 end
 
--- (10.6) THE FRIEND HELPS: the first part of Ethan's friend's brain. It runs only while the friend is the other player (CFG.friend.present()),
--- never for a real player. re7mp.exe keeps the friend walking after you and stopping 2 m away (10.26: or staying put, when you press F5; there is no "Beside you" any more),
--- so it is normally inside the revive distance (3 m) already; this part decides what it does for you from there:
---   * REVIVE: you are down and it has been within the revive distance for the revive time (3 s, the same two sliders as F8) -> you get up with the
---     usual "health after being revived". No item is used (the wait is the price, as with F8), and it shows its use pose while it works on you.
---   * HEAL: your health is at or below `below` percent (default 40) for a moment (REACT_SECS), it is within the revive distance and it carries a
---     healing item -> it uses one on you: the use takes USE_SECS (its heal pose shows), then the item leaves ITS inventory (re7mp/friend.json)
---     and your health goes up by that item's share of your maximum. Stopped (nothing spent) if you walk out of its reach, go down, or your
---     health is up already. It picks the WEAKEST item that lifts you back over the threshold, else the strongest it has.
--- How much an item gives back (percent of your maximum health) is an estimate from RE7 guides: Herb about 1/4, First Aid Med about 1/3, Strong
--- First Aid Med everything. Nothing here touches the game's own inventory: the items are the friend's own, kept by this script.
-CFG.friend.ai = {
-    on = true, revive = true, heal = true, below = 40,
-    USE_SECS = 2.4,     -- the time its use takes (the script shows a remote player's heal pose for 2.4 s too)
-    REACT_SECS = 1.2,   -- your health has to stay low this long before it starts (a single bite does not make it dig for a Herb)
-    COOLDOWN = 3.0,     -- after a heal: no new one for this long
-    HEAL_PCT = { herb = 25, med = 33, strong = 100 },
-    reviving = nil, using = nil, low_since = nil, last_heal_at = -100, no_item_told = false,
-    stats = { revives = 0, revives_stopped = 0, heals = 0, heals_stopped = 0, no_item = 0 },
-    last = "nothing yet", last_heal = nil, status = "waiting",
-}
-
-do
-    local A = CFG.friend.ai
-
-    function A.note(text)
-        A.last = text
-        H.note("Ethan's friend: " .. text)
-    end
-
-    -- How much of your maximum health an item gives back (percent), or nil when it is not a healing item. The game's own category wins when this
-    -- script has seen the item (category 3 = heal; Chem Fluid is a material); an item never seen is judged by its name.
-    function A.heal_pct(id)
-        if type(id) ~= "string" then return nil end
-        local n, low = items.cat_cache[id], id:lower()
-        if n ~= nil and n ~= 3 then return nil end
-        if n == nil and not (low:find("herb", 1, true) or low:find("remedy", 1, true) or low:find("firstaid", 1, true) or low:find("first_aid", 1, true)
-            or low:find("medic", 1, true)) then return nil end
-        if low:find("strong", 1, true) then return A.HEAL_PCT.strong end
-        if low:find("herb", 1, true) and not low:find("chem", 1, true) and not low:find("mix", 1, true) then return A.HEAL_PCT.herb end
-        return A.HEAL_PCT.med
-    end
-
-    -- The healing items it carries: { { id, pct, count }, ... } weakest first.
-    function A.carried_heals()
-        local F, list = CFG.friend, {}
-        F.load()
-        for id, n in pairs(F.inv) do
-            local p = n >= 1 and A.heal_pct(id) or nil
-            if p then list[#list + 1] = { id = id, pct = p, count = n } end
-        end
-        table.sort(list, function(a, b) if a.pct ~= b.pct then return a.pct < b.pct end return a.id < b.id end)
-        return list
-    end
-
-    -- Which one would it use at this health (percent)? The weakest that lifts you back over the threshold, else the strongest.
-    function A.pick_item(health_pct)
-        local list = A.carried_heals()
-        if #list == 0 then return nil end
-        for _, e in ipairs(list) do
-            if health_pct + e.pct > A.below then return e end
-        end
-        return list[#list]
-    end
-
-    function A.stop_all()
-        A.reviving, A.using, A.low_since = nil, nil, nil
-    end
-
-    -- The end of a use: the health goes up first; only when the game took it does the item leave the friend's inventory.
-    function A.finish_heal(u, now)
-        local F = CFG.friend
-        A.using = nil
-        if (F.inv[u.id] or 0) < 1 then
-            A.stats.heals_stopped = A.stats.heals_stopped + 1
-            A.note("it no longer carries a " .. u.id .. ": nothing used")
-            return
-        end
-        local hp, mx = pstat.hp, pstat.max or pstat.seen_max
-        if type(hp) ~= "number" or type(mx) ~= "number" or mx <= 0 then return end
-        local target = math.min(mx, hp + mx * u.pct / 100)
-        if not H.write_health(target) then
-            A.stats.heals_stopped = A.stats.heals_stopped + 1
-            A.note("the game would not take the new health: the " .. u.id .. " is not used up")
-            return
-        end
-        F.inv[u.id] = F.inv[u.id] - 1
-        if F.inv[u.id] <= 0 then F.inv[u.id] = nil end
-        F.save()
-        A.stats.heals = A.stats.heals + 1
-        A.last_heal_at = now
-        A.last_heal = { item = u.id, from = math.floor(hp), to = math.floor(target), left = F.inv[u.id] or 0, at = math.floor(now * 10) / 10 }
-        A.note(string.format("used a %s on you: health %.0f -> %.0f of %.0f (it has %d left)", u.id, hp, target, mx, F.inv[u.id] or 0))
-        chat_add("Health", string.format("%s used a %s on you.", F.NAME, u.id))
-    end
-
-    -- Every frame (from pstat.update): what it is doing for you right now.
-    function A.tick(now)
-        local F = CFG.friend
-        if not A.on or not F.present() or not peer_present(now) then
-            if A.reviving or A.using then A.stop_all() end
-            A.status = A.on and "it is not here" or "switched off"
-            return
-        end
-        local r = pstat.remote
-        if r and r.downed and now - r.at < 10 then -- it is down itself (the panel's test button): it can't help
-            A.stop_all()
-            A.status = "it is down itself"
-            return
-        end
-        local d = H.remote_distance()
-        local near = d ~= nil and d <= pstat.revive_radius
-        if pstat.downed then
-            A.using, A.low_since = nil, nil
-            if not A.revive then A.status = "revive is switched off" return end
-            if not near then
-                if A.reviving then
-                    A.reviving = nil
-                    A.stats.revives_stopped = A.stats.revives_stopped + 1
-                    A.note(string.format("stopped helping you up: it is %s away (it has to stay within %.0f m)", d and string.format("%.1f m", d) or "somewhere", pstat.revive_radius))
-                end
-                A.status = string.format("you are down and it is %s away", d and string.format("%.1f m", d) or "somewhere")
-                return
-            end
-            if not A.reviving then
-                A.reviving = { since = now }
-                A.note(string.format("is helping you up: it stays within %.0f m for %.0f s", pstat.revive_radius, pstat.revive_hold))
-            end
-            state.remote_heal_until = now + 0.3 -- its use pose shows while it works on you
-            A.status = string.format("helping you up %.1f / %.0f s", math.min(now - A.reviving.since, pstat.revive_hold), pstat.revive_hold)
-            if now - A.reviving.since >= pstat.revive_hold then
-                A.reviving = nil
-                A.stats.revives = A.stats.revives + 1
-                chat_add("Health", F.NAME .. " helped you up.")
-                H.get_up(string.format("%s helped you up, %.1f m away, no item used", F.NAME, d))
-                A.last = string.format("helped you up (%.1f m away)", d)
-            end
-            return
-        end
-        A.reviving = nil
-        local hp, mx = pstat.hp, pstat.max or pstat.seen_max
-        if not A.heal then A.using, A.low_since = nil, nil A.status = "heal is switched off" return end
-        if type(hp) ~= "number" or type(mx) ~= "number" or mx <= 0 then
-            A.using, A.low_since = nil, nil
-            A.status = "your health is not readable yet"
-            return
-        end
-        local pct = hp / mx * 100
-        local low = pct <= A.below and hp > 0.5
-        if not low then A.no_item_told = false end
-        if A.using then
-            local u, why = A.using, nil
-            if not near then why = string.format("you are out of its reach (%s)", d and string.format("%.1f m", d) or "no position")
-            elseif not low then why = "your health is up already" end
-            if why then
-                A.using = nil
-                A.stats.heals_stopped = A.stats.heals_stopped + 1
-                A.note(string.format("stopped using the %s: %s (nothing spent)", u.id, why))
-                return
-            end
-            state.remote_heal_until = now + 0.3
-            A.status = string.format("using a %s on you %.1f / %.1f s", u.id, math.min(now - u.since, A.USE_SECS), A.USE_SECS)
-            if now - u.since >= A.USE_SECS then A.finish_heal(u, now) end
-            return
-        end
-        if not low then
-            A.low_since = nil
-            A.status = string.format("your health is %.0f%% (it helps at %d%% or less)", pct, A.below)
-            return
-        end
-        if not near then
-            A.low_since = nil
-            A.status = string.format("your health is %.0f%% but it is %s away (it has to be within %.0f m)", pct, d and string.format("%.1f m", d) or "somewhere", pstat.revive_radius)
-            return
-        end
-        A.low_since = A.low_since or now
-        if now - A.last_heal_at < A.COOLDOWN then
-            A.status = "it has just used one on you"
-            return
-        end
-        if now - A.low_since < A.REACT_SECS then
-            A.status = string.format("your health is %.0f%%: it is about to help", pct)
-            return
-        end
-        local e = A.pick_item(pct)
-        if e then
-            A.using = { id = e.id, pct = e.pct, since = now }
-            A.note(string.format("is using a %s on you (your health %.0f%%, it gives %d%%, %.1f s)", e.id, pct, e.pct, A.USE_SECS))
-        else
-            A.status = string.format("your health is %.0f%% and it carries no healing item", pct)
-            if not A.no_item_told then
-                A.no_item_told = true
-                A.stats.no_item = A.stats.no_item + 1
-                A.note(string.format("your health is %.0f%% but it carries no healing item: give it a Herb or First Aid Med (F7 next to it)", pct))
-                chat_add("Health", F.NAME .. " has nothing to heal you with. Give it a Herb or First Aid Med.")
-            end
-        end
-    end
-
-    function A.report()
-        local carried = {}
-        for _, e in ipairs(A.carried_heals()) do carried[#carried + 1] = { id = e.id, gives_percent = e.pct, count = e.count } end
-        local d = H.remote_distance()
-        return { on = A.on, revive = A.revive, heal = A.heal, heals_you_at_percent_or_less = A.below, status = A.status, last = A.last,
-            distance_m = d and math.floor(d * 10) / 10 or nil, reach_m = pstat.revive_radius, revive_seconds = pstat.revive_hold,
-            helping_you_up = A.reviving ~= nil, using_item = A.using and A.using.id or nil, healing_items = carried,
-            percent_given = { herb = A.HEAL_PCT.herb, first_aid_med = A.HEAL_PCT.med, strong_first_aid_med = A.HEAL_PCT.strong },
-            use_seconds = A.USE_SECS, react_seconds = A.REACT_SECS, cooldown_seconds = A.COOLDOWN,
-            revived_you = A.stats.revives, revive_stopped = A.stats.revives_stopped, healed_you = A.stats.heals, heal_stopped = A.stats.heals_stopped,
-            low_health_without_item = A.stats.no_item, last_heal = A.last_heal }
-    end
-end
-
--- (10.7) ETHAN'S FRIEND ACTS FOR ITSELF (the "Ethan's friend does" choice "Acts for itself", the default now; "Copies me" is still there). re7mp.exe only
--- moves the friend (it walks after you); everything the body shows comes from here:
---   * POSE: the flags the exe copies from you (crouch, gun, block ...) are dropped. The friend blocks when an enemy is close to it, shows the heal pose
---     while it helps you (CFG.friend.ai), and otherwise walks, runs or stands by how fast it really moves. Your clips are no longer fed to its body.
---   * FACING: the way it LAST MOVED (it kept your camera's direction before, so the model looked outwards all the time); at a block it faces the enemy.
---   * HEIGHT: it stands where YOU stood. The exe puts it at your height, so on stairs or any step it hung in the air. The script keeps a trail of the
---     places you walked (a point every 0.25 m, the floor under the camera) and takes the friend's height from the nearest point of that trail, the way the other
---     co-op mod keeps its bot on real ground (no ray casts: they are not reliable in this game). Nothing is read from the game for it.
-CFG.friend.body = {
-    TRAIL_MAX = 500, STEP = 0.25, NEAR = 2.0, FAR = 6.0,   -- the trail: a point every STEP metres (500 = 125 m of path); look within NEAR m, else the nearest within FAR m
-    BLOCK_DIST = 1.0, BLOCK_MIN = 0.5, BLOCK_MAX = 5.0, BLOCK_GAP = 0.4, THREAT_EVERY = 0.25, -- (10.9) it blocks only when an enemy is within 1 m (was 5 m); lets go at BLOCK_DIST + BLOCK_GAP
-    LET_GO_SECS = 1.0, OVERLAY_EVERY = 1.5,
-    GUARD_PAIR = "0_2300_guard.0", HEAL_PAIR = "0_2790_heal.0", -- Hands_Guard_Loop and Hands_Recovery of Ethan's bank
-    roots = {}, scan_at = -10, scans = 0, trail = {}, trail_n = 0, heading = nil, last_target = nil, ground = nil, adjusted = 0, from_trail = 0, from_player = 0, resets = 0,
-    threat = nil, threat_at = -10, blocking = false, block_seen_at = -10, blocks = 0, enemies_seen = 0, enemy_note = "no enemy read yet",
-    overlay_key = "none", overlay_at = -10, overlay_fed = 0, last_ground_note = nil,
-}
-
-do
-    local B = CFG.friend.body
-
-    function B.own_on()
-        return CFG.friend.present() and CFG.who ~= nil and CFG.who.bot_act == "own"
-    end
-
-    -- (10.10) "I dont think its telling the ground height below it very well": the trail took the floor as the camera height minus a GUESS (1.6 m standing, 0.5 m less crouched), so a
-    -- crouched stretch of the path was 0.2 m off (the real camera drop is about 0.7 m) and a jump, a landing or the camera bob moved the floor with it. Now the floor under me is read
-    -- from my OWN player object (the object manager's PlayerObj: its position is where its feet are). A reading is used only when the camera is a believable height above it (standing
-    -- 1.3 to 1.9 m, crouched 0.7 to 1.7 m): an object whose origin is not at the feet cannot slip in, and the guess is used for that point as before.
-    B.root = { on = true, at = -10, y = nil, reads = 0, used = 0, rejected = 0, failures = 0, last_error = nil, last_off = nil, standing_off = nil, crouched_off = nil, LO = { 1.3, 0.7 }, HI = { 1.9, 1.7 } }
-    function B.player_floor(cam_y, crouching)
-        local R = B.root
-        if not R.on or type(cam_y) ~= "number" then return nil end
-        local now = os.clock()
-        if R.y == nil or now - R.at >= 0.1 then
-            R.at = now
-            local ok, y = pcall(function()
-                local om = sdk.get_managed_singleton("app.ObjectManager")
-                local p = om and om:get_field("PlayerObj")
-                if p == nil then return nil end
-                local xf = p:call("get_Transform")
-                local v = xf and xf:call("get_Position")
-                return v and tonumber(v.y)
-            end)
-            if not ok then
-                R.failures, R.last_error, R.y = R.failures + 1, tostring(y):sub(1, 100), nil
-                return nil
-            end
-            R.y = y
-            if y ~= nil then R.reads = R.reads + 1 end
-        end
-        if R.y == nil then return nil end
-        local off = cam_y - R.y
-        R.last_off = off
-        local k = crouching and 2 or 1
-        if off < R.LO[k] or off > R.HI[k] then R.rejected = R.rejected + 1 return nil end
-        if crouching then R.crouched_off = off else R.standing_off = off end
-        R.used = R.used + 1
-        return R.y
-    end
-
-    -- A point of the trail: where the floor was under my camera. Only while the friend is here.
-    function B.note_player(pos, crouching)
-        if not CFG.friend.present() or type(pos) ~= "table" then return end
-        local fy = B.player_floor(pos.y, crouching) or (pos.y - (CFG.EYE_HEIGHT - CFG.CROUCH_DROP * (crouching and 1 or 0)))
-        local T, n = B.trail, #B.trail
-        local last = T[n]
-        if last then
-            local dx, dz = pos.x - last.x, pos.z - last.z
-            if dx * dx + dz * dz < B.STEP * B.STEP and math.abs(fy - last.y) < 0.12 then return end
-            if dx * dx + dz * dz > 400 then -- a jump of 20 m (a load, a teleport): the old path is not this place any more
-                B.trail, B.resets, n = {}, B.resets + 1, 0
-                T = B.trail
-            end
-        end
-        T[n + 1] = { x = pos.x, z = pos.z, y = fy }
-        if n + 1 > B.TRAIL_MAX then table.remove(T, 1) end
-        B.trail_n = B.trail_n + 1
-    end
-
-    -- The floor height for the friend at (x, z): the nearest crumb within NEAR m (nearest in height to where it stood when several floors overlap), else the
-    -- nearest within FAR m, else the floor under me now. Returns the height and where it came from.
-    function B.ground_y(x, z, cur)
-        local T = B.trail
-        local best, bs, near_any, nd = nil, 1e9, nil, 1e9
-        for i = #T, math.max(1, #T - B.TRAIL_MAX), -1 do
-            local c = T[i]
-            local dx, dz = c.x - x, c.z - z
-            local d2 = dx * dx + dz * dz
-            if d2 <= B.NEAR * B.NEAR then
-                local dy = cur and (c.y - cur) or 0
-                local score = d2 + 0.25 * dy * dy
-                if score < bs then best, bs = c, score end
-            end
-            if d2 < nd then near_any, nd = c, d2 end
-        end
-        if best then return best.y, "trail" end
-        if near_any and nd <= B.FAR * B.FAR then return near_any.y, "trail (far)" end
-        return nil, "player"
-    end
-
-    -- Every new position of the friend from the exe (read_remote): its height from the trail, and the way it moved.
-    function B.adjust(target, now)
-        local lp = state.local_pos
-        local fy, how = B.ground_y(target.x, target.z, B.ground)
-        if fy == nil and lp then
-            local cr = (state.local_pose and state.local_pose.crouch) and true or false
-            fy = B.player_floor(lp.y, cr) or (lp.y - (CFG.EYE_HEIGHT - CFG.CROUCH_DROP * (cr and 1 or 0)))
-        end
-        if fy ~= nil then
-            B.ground = fy
-            target.y = fy + CFG.EYE_HEIGHT
-            B.adjusted = B.adjusted + 1
-            if how == "trail" or how == "trail (far)" then B.from_trail = B.from_trail + 1 else B.from_player = B.from_player + 1 end
-        end
-        local lt = B.last_target
-        if lt then
-            local dx, dz = target.x - lt.x, target.z - lt.z
-            local len = math.sqrt(dx * dx + dz * dz)
-            if len >= 0.015 and len < CFG.TELEPORT_DISTANCE then B.heading = { dx / len, dz / len } end
-        end
-        B.last_target = { x = target.x, z = target.z }
-    end
-
-    -- Which way the body faces (x, z) or nil to leave it to the camera quaternion. At a block it faces the enemy it blocks.
-    function B.facing(pos)
-        if B.blocking and B.threat and pos then
-            local dx, dz = B.threat.x - pos.x, B.threat.z - pos.z
-            local len = math.sqrt(dx * dx + dz * dz)
-            if len > 0.2 then return dx / len, dz / len end
-        end
-        local FT = CFG.friend.fight
-        if FT and FT.aiming and FT.target and pos then -- (10.8) it faces what it shoots at
-            local dx, dz = FT.target.x - pos.x, FT.target.z - pos.z
-            local len = math.sqrt(dx * dx + dz * dz)
-            if len > 0.2 then return dx / len, dz / len end
-        end
-        if B.heading then return B.heading[1], B.heading[2] end
-        local lp = state.local_pos
-        if lp and pos then
-            local dx, dz = lp.x - pos.x, lp.z - pos.z
-            local len = math.sqrt(dx * dx + dz * dz)
-            if len > 0.2 then return dx / len, dz / len end
-        end
-        return nil
-    end
-
-    -- The pose bits of the friend's flags: yours are dropped, its own are added (the ready bits and the rest stay).
-    function B.own_flags(f, now)
-        local low = f % 64
-        local high = f - (f % 16384) -- (10.12: bit 13 is "running", the friend's own)
-        local out = low + high
-        if B.blocking then out = out + CFG.POSE_GUARD end
-        -- (10.8) it crouches when you crouch (so you can both hide from the same thing, though it does not know it is hiding)
-        if state.local_pose and state.local_pose.crouch then out = out + CFG.POSE_CROUCH end
-        -- (10.8) the fighting friend: a gun in hand while it has a target, aiming at it, and the shot pose for a moment after each shot
-        local FT = CFG.friend.fight
-        if FT and FT.drawn then
-            out = out + CFG.POSE_GUN
-            if FT.aiming then out = out + CFG.POSE_AIM end
-            if now < FT.shot_until then out = out + CFG.POSE_SHOOT end
-        end
-        return out
-    end
-
-    -- The nearest live enemy to the friend: { name, x, y, z, dist } or nil. The list is the enemy sync's (enemy.roots, scanned once a second); with no
-    -- enemy sync running the friend scans for itself on the same timer. Only enemies that are close are looked at closely: the ones the game parks
-    -- (not started, no animation, at the origin, no Status component) and the dead do not count.
-    -- The list of enemies to look at: the enemy sync's, or (when that is not scanning) one the friend keeps itself, scanned once a second.
-    function B.enemy_list(now)
-        local list = enemy.roots
-        if not (now - enemy.last_scan < 2.0) then
-            if now - B.scan_at >= 1.0 then
-                B.scan_at = now
-                local ok, roots = pcall(find_enemy_roots, B.roots)
-                if ok then B.roots, B.scans = roots, B.scans + 1 end
-            end
-            list = B.roots
-        end
-        return list or {}
-    end
-
-    -- Is this enemy alive and playing (not parked by the game, not dead)? p is its position.
-    function B.is_live(e, p)
-        pcall(read_health, e) -- (finds its Status component the first time)
-        local okm, _, motion = pcall(read_motion, e)
-        local okf, inactive = pcall(inactive_flags, e, okm and motion or 0, p)
-        local okd, dead = pcall(enemy_is_dead, e)
-        return okf and inactive == 0 and not (okd and dead)
-    end
-
-    function B.nearest_enemy(now)
-        local r = state.remote
-        if not (r and r.pos) then return nil end
-        local list = B.enemy_list(now)
-        local gy = B.ground or (r.pos.y - CFG.EYE_HEIGHT)
-        local best, bd, n = nil, 1e9, 0
-        for _, e in ipairs(list or {}) do
-            local okp, p = pcall(function() return e.xf:call("get_Position") end)
-            if okp and p ~= nil and finite(p.x) and finite(p.y) and finite(p.z) then
-                local dx, dz = p.x - r.pos.x, p.z - r.pos.z
-                local d = math.sqrt(dx * dx + dz * dz)
-                if d <= B.BLOCK_DIST + B.BLOCK_GAP + 0.5 and math.abs(p.y - gy) < 3.5 then
-                    if B.is_live(e, p) then
-                        n = n + 1
-                        if d < bd then best, bd = { name = e.name, x = p.x, y = p.y, z = p.z, dist = d }, d end
-                    end
-                end
-            end
-        end
-        B.enemies_seen = n
-        return best
-    end
-
-    local function feed(key, now)
-        local M = CFG.mbank
-        if key == B.overlay_key and now - B.overlay_at < B.OVERLAY_EVERY then return end
-        B.overlay_key, B.overlay_at = key, now
-        B.overlay_fed = B.overlay_fed + 1
-        pcall(M.on_remote_overlay, key == "none" and "0_0_none" or key, now)
-    end
-
-    -- Every frame (from pstat.update, after the helper): look for enemies four times a second, block while one is close, and tell the body what to play.
-    function B.update(now)
-        if not B.own_on() or not peer_present(now) then
-            B.blocking, B.threat = false, nil
-            B.enemy_note = "the friend is not acting for itself"
-            return
-        end
-        if now - B.threat_at >= B.THREAT_EVERY then
-            B.threat_at = now
-            local ok, e = pcall(B.nearest_enemy, now)
-            B.threat = ok and e or nil
-            if not ok then B.enemy_note = "enemy read failed: " .. tostring(e):sub(1, 80) end
-            if B.threat then
-                B.block_seen_at = now
-                B.enemy_note = string.format("nearest enemy %s, %.1f m from it", tostring(B.threat.name), B.threat.dist)
-            elseif ok then
-                B.enemy_note = string.format("no live enemy near it (%d read)", B.enemies_seen)
-            end
-        end
-        -- (10.9) how long its body takes to get down after you crouch (the debug file says it: "it takes a second")
-        do
-            local lc = state.local_pose and state.local_pose.crouch == true
-            if lc ~= B.cr_want then B.cr_want, B.cr_since, B.cr_lag = lc, now, nil end
-            local pc = (state.pose and state.pose.crouch) or 0
-            if B.cr_since and B.cr_lag == nil and ((lc and pc >= 0.9) or (not lc and pc <= 0.1)) then B.cr_lag = now - B.cr_since end
-        end
-        local A = CFG.friend.ai
-        local FT = CFG.friend.fight
-        local busy = (A and (A.using ~= nil or A.reviving ~= nil)) or (FT and FT.healing ~= nil) or false
-        local r = pstat.remote
-        local down = r and r.downed and now - r.at < 10
-        local t = B.threat
-        local want = false
-        -- (10.8) with a gun and ammo it shoots instead of blocking; it blocks when it cannot shoot (no gun, no ammo, reloading)
-        local shooting = FT and FT.aiming and FT.can_shoot
-        if not busy and not down and not shooting and t then
-            want = t.dist <= (B.blocking and (B.BLOCK_DIST + B.BLOCK_GAP) or B.BLOCK_DIST)
-        end
-        if want then
-            if not B.blocking then
-                B.blocking, B.blocks = true, B.blocks + 1
-                say(string.format("health: Ethan's friend blocks: %s is %.1f m from it", tostring(t.name), t.dist))
-            end
-        elseif B.blocking and now - B.block_seen_at >= B.LET_GO_SECS or (B.blocking and (busy or down or shooting)) then
-            B.blocking = false
-            say("health: Ethan's friend lowers its guard")
-        end
-        -- its clips: the heal while it helps you, the block while it blocks (the receiving side plays them or, with no such clip, its recorded clips)
-        local key = "none"
-        if busy then key = B.HEAL_PAIR elseif B.blocking then key = B.GUARD_PAIR end
-        feed(key, now)
-    end
-
-    function B.report()
-        return { acting_for_itself = B.own_on(), blocking = B.blocking, blocks = B.blocks, nearest_enemy = B.threat and { name = B.threat.name, metres = math.floor(B.threat.dist * 10) / 10 } or nil,
-            enemies = B.enemy_note, block_within_m = B.BLOCK_DIST, block_lets_go_at_m = B.BLOCK_DIST + B.BLOCK_GAP, enemy_scans = B.scans, trail_points = #B.trail, trail_points_written = B.trail_n, trail_resets = B.resets,
-            heading = B.heading and { x = math.floor(B.heading[1] * 100) / 100, z = math.floor(B.heading[2] * 100) / 100 } or nil,
-            crouch = { you_crouching = B.cr_want == true, body_down_after_s = B.cr_lag and math.floor(B.cr_lag * 100) / 100 or nil, body_lift_m = math.floor(CFG.body.crouch_lift() * 100) / 100, slider_m = CFG.friend.crouch_lift,
-                feet = CFG.friend.ground.report(), camera_drop_seen_m = CFG.friend.ground.cam_drop and math.floor(CFG.friend.ground.cam_drop * 100 + 0.5) / 100 or nil },
-            floor_y = B.ground and math.floor(B.ground * 100) / 100 or nil, heights_set = B.adjusted, from_trail = B.from_trail, from_my_floor = B.from_player,
-            floor_under_me = { read_from_my_own_object = B.root.on, readings = B.root.reads, used_for_the_trail = B.root.used, rejected_as_unbelievable = B.root.rejected, failures = B.root.failures, last_error = B.root.last_error,
-                camera_above_it_m_last = B.root.last_off and math.floor(B.root.last_off * 100 + 0.5) / 100 or nil, standing_m = B.root.standing_off and math.floor(B.root.standing_off * 100 + 0.5) / 100 or nil,
-                crouched_m = B.root.crouched_off and math.floor(B.root.crouched_off * 100 + 0.5) / 100 or nil, believable_standing_m = B.root.LO[1] .. " to " .. B.root.HI[1], believable_crouched_m = B.root.LO[2] .. " to " .. B.root.HI[2] },
-            overlay_now = B.overlay_key, overlay_sent = B.overlay_fed }
-    end
-end
-
-----------------------------------------------------------------------------------------------
--- (10.8) THE FIGHTING FRIEND. While it acts for itself (CFG.friend.body) it shoots at the enemies that are NEAR YOU, with its own weapons and its own
--- ammo (what you gave it, F7 within 3 m: they left your inventory), takes ammo out of its own inventory shot by shot and tells you when it runs out.
---   * TARGET: a live enemy within NEAR_YOU m of YOU and within REACH m of the friend, the one nearest to you. Line of sight is IGNORED (the ray casts
---     are not reliable in this game, and the friend stands close to you anyway).
---   * WEAPON: the carried gun with ammo that does the most damage per second; it keeps it until its ammo is gone. The ammo is the gun's own kind
---     (HandgunBullet for a handgun, ShotgunBullet for a shotgun, ...).
---   * DAMAGE: the gun's table damage (CFG.wpn.DAMAGE) x the same scale the other player's shots use (HIT.gun_scale), handed to the game's own damage call
---     (HIT.apply) with the same correction for what the game really takes off. One shot every gap seconds, a reload after every magazine.
---   * SELF-HEAL: below heal_below % of its own health it uses a healing item from its own inventory on itself (2.4 s), unless it is busy with you.
---   * DAMAGE TAKEN: SIMULATED. The enemies' own AI does not know the friend exists, so an enemy that gets within HURT_REACH m of it takes hurt_pct % of its
---     health off every HURT_EVERY s (less while it blocks); the hit goes to the exe as the same "ff" event a friendly-fire hit uses, and at 1 health it goes down
---     and you get it up the usual way (F8 within 3 m, or a heal). The health lives in the exe; "hp:<n>" (exe 10.8) sets it for a heal.
--- None of it runs unless the friend is here and acts for itself.
-----------------------------------------------------------------------------------------------
-CFG.friend.fight = {
-    on = true, heal_self = true, heal_below = 40, hurt_pct = 8,
-    NEAR_YOU = 5.0, NEAR_MIN = 2.0, NEAR_MAX = 25.0, REACH = 25.0,
-    SCAN_EVERY = 0.25, HURT_REACH = 1.6, HURT_EVERY = 1.2, HURT_BLOCKED = 0.4,
-    -- (10.10) "ethans friend should shoot slower, 300ms delay minimum": the shortest time between two of its shots, whatever the gun (a slider, 100-2000 ms)
-    MIN_GAP = 0.3, MIN_GAP_LO = 0.1, MIN_GAP_HI = 2.0,
-    USE_SECS = 2.4, HEAL_COOLDOWN = 4.0, LOW_AMMO = 5, OUT_TELL_EVERY = 25, NO_GUN_TELL_EVERY = 60, NO_HEAL_TELL_EVERY = 60,
-    SAVE_EVERY = 2.0, SHOT_POSE_SECS = 0.4, DRAWN_SECS = 3.0, VERIFY_SECS = 2.0, WPN_EVERY = 10,
-    -- per kind of gun: seconds between shots, rounds in a magazine, seconds to reload, the damage when the gun is not in CFG.wpn.DAMAGE
-    FAMILY = {
-        handgun = { gap = 0.55, mag = 15, reload = 1.7, dmg = 100 },
-        shotgun = { gap = 1.1, mag = 6, reload = 2.4, dmg = 90 },
-        machinegun = { gap = 0.14, mag = 30, reload = 2.0, dmg = 50 },
-        magnum = { gap = 1.3, mag = 6, reload = 2.6, dmg = 1200 },
-        other = { gap = 0.8, mag = 10, reload = 2.0, dmg = 100 },
-    },
-    target = nil, targets_near = 0, hurters = {}, scan_at = -10, scans = 0,
-    weapon = nil, mag_left = 0, next_shot_at = 0, reload_until = 0, reloading = false,
-    aiming = false, drawn = false, can_shoot = false, draw_until = 0, shot_until = 0,
-    healing = nil, last_heal_at = -100, verify = nil, exe_old = false,
-    hurt_at = setmetatable({}, { __mode = "k" }), dead = setmetatable({}, { __mode = "k" }), DEAD_SKIP = 8, was_down = false,
-    out_told_at = -100, no_gun_told_at = -100, no_heal_told_at = -100, low_told = nil,
-    dirty = false, saved_at = -10, wpn_told = nil, wpn_told_at = -100,
-    state = "not here", last = "nothing yet", last_tell = nil,
-    stats = { shots = 0, hits = 0, failed = 0, damage_dealt = 0, kills = 0, ammo_used = 0, reloads = 0, out_of_ammo = 0, no_gun = 0, low_ammo = 0,
-        heals = 0, heals_stopped = 0, no_heal_item = 0, hurts = 0, damage_taken = 0, times_down = 0, exe_old_hits = 0 },
-}
-
-do
-    local FT = CFG.friend.fight
-    local B = CFG.friend.body
-    local function clampn(v, lo, hi) return math.max(lo, math.min(hi, v)) end
-
-    function FT.note(text)
-        FT.last = text
-        H.note("Ethan's friend: " .. text)
-    end
-
-    -- Something it says to you: the chat's top-left lines and the journal.
-    function FT.tell(text)
-        FT.last_tell = text
-        chat_add(CFG.friend.NAME, text)
-        say("friend: " .. text)
-    end
-
-    function FT.key(id) return (tostring(id):lower():gsub("[^%w]", "")) end
-
-    local FAMILIES = { "shotgun", "machinegun", "magnum", "handgun" }
-
-    function FT.weapon_family(id)
-        local k = FT.key(id)
-        for _, f in ipairs(FAMILIES) do
-            if k:find(f, 1, true) then return f end
-        end
-        return "other"
-    end
-
-    -- The kind of gun this ammunition fits ("handgun", ...), or nil when the item is not ammunition. The game's own category (2 = ammo) wins when it is known.
-    function FT.ammo_family(id)
-        if type(id) ~= "string" then return nil end
-        local k, cat = FT.key(id), items.cat_cache[id]
-        if cat ~= nil and cat ~= 2 then return nil end
-        if cat == nil and not (k:find("bullet", 1, true) or k:find("ammo", 1, true) or k:find("shell", 1, true) or k:find("cartridge", 1, true)) then return nil end
-        for _, f in ipairs(FAMILIES) do
-            if k:find(f, 1, true) then return f end
-        end
-        if k:find("shell", 1, true) then return "shotgun" end
-        return "other"
-    end
-
-    function FT.is_gun(id)
-        if FT.ammo_family(id) then return false end
-        local kind = CFG.wpn.kind_of(id)
-        if kind == "gun" then return true end
-        return kind == nil and items.cat_cache[id] == 1 and not FT.key(id):find("knife", 1, true)
-    end
-
-    -- What it carries that matters here: guns { id, family }, and the ammo per kind { total, ids = { id, ... } }.
-    function FT.arsenal()
-        local F = CFG.friend
-        F.load()
-        local guns, ammo = {}, {}
-        local ids = {}
-        for id, n in pairs(F.inv) do
-            if n >= 1 then ids[#ids + 1] = id end
-        end
-        table.sort(ids)
-        for _, id in ipairs(ids) do
-            local n = F.inv[id]
-            local af = FT.ammo_family(id)
-            if af then
-                local a = ammo[af] or { total = 0, ids = {} }
-                ammo[af] = a
-                a.total = a.total + n
-                a.ids[#a.ids + 1] = id
-            elseif FT.is_gun(id) then
-                guns[#guns + 1] = { id = id, family = FT.weapon_family(id) }
-            end
-        end
-        return guns, ammo
-    end
-
-    function FT.damage_of(gun)
-        local d = CFG.wpn.damage_of(gun.id)
-        return d or FT.FAMILY[gun.family].dmg
-    end
-
-    -- The gun it shoots with: the one it already has while it still has ammo, else the best it can load (most damage per second).
-    function FT.pick_weapon()
-        local guns, ammo = FT.arsenal()
-        local W = FT.weapon
-        if W then
-            for _, g in ipairs(guns) do
-                if g.id == W.id and ((ammo[g.family] and ammo[g.family].total >= 1) or (ammo.other and ammo.other.total >= 1)) then
-                    return W, #guns, ammo
-                end
-            end
-        end
-        local best, best_dps
-        for _, g in ipairs(guns) do
-            local af = (ammo[g.family] and ammo[g.family].total >= 1) and g.family or ((ammo.other and ammo.other.total >= 1) and "other" or nil) -- (ammo whose kind the name does not tell fits any gun)
-            if af then
-                local fam = FT.FAMILY[g.family]
-                local dmg = FT.damage_of(g)
-                local dps = dmg / fam.gap
-                if not best or dps > best_dps then best, best_dps = { id = g.id, family = g.family, ammo_family = af, damage = dmg }, dps end
-            end
-        end
-        if best and (not W or W.id ~= best.id) then
-            FT.mag_left, FT.reloading, FT.reload_until = math.min(FT.FAMILY[best.family].mag, ammo[best.ammo_family].total), false, 0
-            say(string.format("friend: it takes up its %s (%s, %d damage a shot, %d rounds)", best.id, best.family, best.damage, ammo[best.ammo_family].total))
-        end
-        return best, #guns, ammo
-    end
-
-    function FT.ammo_left(family)
-        local _, ammo = FT.arsenal()
-        return ammo[family] and ammo[family].total or 0
-    end
-
-    -- One round out of its inventory (the first ammunition item of the gun's kind). Returns the id or nil.
-    function FT.use_round(family)
-        local F = CFG.friend
-        local _, ammo = FT.arsenal()
-        local a = ammo[family]
-        if not a then return nil end
-        local id = a.ids[1]
-        F.inv[id] = (F.inv[id] or 0) - 1
-        if F.inv[id] <= 0 then F.inv[id] = nil end
-        FT.dirty = true
-        FT.stats.ammo_used = FT.stats.ammo_used + 1
-        return id
-    end
-
-    function FT.flush(now)
-        if FT.dirty and now - FT.saved_at >= FT.SAVE_EVERY then
-            FT.dirty, FT.saved_at = false, now
-            CFG.friend.save()
-        end
-    end
-
-    -- The friend's own health as the exe reports it: hp, max, down. nil when nothing was heard lately.
-    function FT.health(now)
-        local r = pstat.remote
-        if not (r and r.hp and r.at and now - r.at < 15) then return nil end
-        return r.hp, (r.max and r.max > 0) and r.max or 1000, r.downed == true
-    end
-
-    -- Look at the enemies: the one to shoot at (nearest to YOU within NEAR_YOU, and within REACH of the friend) and the ones that reach the friend.
-    function FT.scan(now)
-        FT.scan_at, FT.scans = now, FT.scans + 1
-        local lp, r = state.local_pos, state.remote
-        FT.target, FT.targets_near, FT.hurters = nil, 0, {}
-        if not (lp and r and r.pos) then return end
-        local gy = lp.y - CFG.EYE_HEIGHT
-        local bd
-        for _, e in ipairs(B.enemy_list(now)) do
-            local okp, p = pcall(function() return e.xf:call("get_Position") end)
-            if okp and p ~= nil and finite(p.x) and finite(p.y) and finite(p.z) and math.abs(p.y - gy) < 4 then
-                local dp = math.sqrt((p.x - lp.x) ^ 2 + (p.z - lp.z) ^ 2)
-                local df = math.sqrt((p.x - r.pos.x) ^ 2 + (p.z - r.pos.z) ^ 2)
-                if ((dp <= FT.NEAR_YOU and df <= FT.REACH) or df <= FT.HURT_REACH) and not (FT.dead[e] and now - FT.dead[e] < FT.DEAD_SKIP) then
-                    if B.is_live(e, p) then
-                        if dp <= FT.NEAR_YOU and df <= FT.REACH then
-                            FT.targets_near = FT.targets_near + 1
-                            if not bd or dp < bd then
-                                bd = dp
-                                FT.target = { e = e, name = e.name, x = p.x, y = p.y, z = p.z, dist_you = dp, dist_it = df }
-                            end
-                        end
-                        if df <= FT.HURT_REACH then FT.hurters[#FT.hurters + 1] = e end
-                    end
-                end
-            end
-        end
-    end
-
-    -- (10.10) the seconds between two shots of a kind of gun: the gun's own gap, never shorter than the minimum (300 ms unless the slider says otherwise)
-    function FT.gap_of(family)
-        local fam = FT.FAMILY[family] or FT.FAMILY.other
-        return math.max(fam.gap, FT.MIN_GAP)
-    end
-
-    -- One shot at the target. Returns true when a round was fired.
-    function FT.shoot(now, t, W)
-        local st = FT.stats
-        local HIT = enemy.hit -- (the enemy hit code's table)
-        if not HIT then return false end
-        local hp0 = read_health(t.e)
-        if type(hp0) == "number" and hp0 == 0 then -- already at 0: no round is wasted (the game may take a while to say the enemy is dead)
-            FT.dead[t.e], FT.target = now, nil
-            return false
-        end
-        local id = FT.use_round(W.ammo_family or W.family)
-        if not id then return false end
-        FT.mag_left = FT.mag_left - 1
-        FT.next_shot_at = now + FT.gap_of(W.family)
-        FT.shot_until = now + FT.SHOT_POSE_SECS
-        st.shots = st.shots + 1
-        local scale = HIT.gun_scale or 2.1
-        local meant = clampn(math.floor(W.damage * scale + 0.5), 1, HIT.MAX)
-        local handed = meant
-        local rr = HIT.ratios[t.name] or HIT.ratio -- the game's own multiplier for this enemy, when earlier hits measured it
-        if rr and rr > 0 then handed = clampn(math.floor(meant / rr + 0.5), 1, 3 * HIT.MAX) end
-        local ok, okc, how, before, after = pcall(HIT.apply, t.e, handed)
-        if not ok then okc, how, before, after = false, tostring(okc), -1, -1 end
-        if okc then
-            st.hits = st.hits + 1
-            if type(before) == "number" and type(after) == "number" and before >= 0 and after >= 0 and before > after then st.damage_dealt = st.damage_dealt + (before - after) end
-            if (how == "addManualDamage" or how == "addHitDamage") and type(before) == "number" and before > 0 then
-                HIT.pending[#HIT.pending + 1] = { e = t.e, name = t.name, before = before, handed = handed, at = now }
-                while #HIT.pending > 4 do table.remove(HIT.pending, 1) end
-            end
-            local dead = false
-            if type(after) == "number" and after <= 0 then dead = true else
-                local okd, d = pcall(enemy_is_dead, t.e)
-                dead = okd and d == true
-            end
-            if dead then
-                st.kills = st.kills + 1
-                FT.dead[t.e], FT.target = now, nil
-            end
-            FT.last = string.format("shot %s at %s (%.1f m from you): %d meant, %d handed, by %s, health %s -> %s%s", W.id, tostring(t.name), t.dist_you,
-                meant, handed, tostring(how), tostring(before), tostring(after), dead and " (dead)" or "")
-        else
-            st.failed = st.failed + 1
-            FT.last = string.format("shot %s at %s: the game would not take the damage (%s)", W.id, tostring(t.name), tostring(how))
-        end
-        say("friend: " .. FT.last)
-        local af = W.ammo_family or W.family
-        local left = FT.ammo_left(af)
-        if left > 0 and left <= FT.LOW_AMMO and FT.low_told ~= af then
-            FT.low_told = af
-            st.low_ammo = st.low_ammo + 1
-            FT.tell(string.format("Running low on %s ammo: %d left.", af == "other" and "its" or af, left))
-        elseif left > FT.LOW_AMMO then
-            if FT.low_told == af then FT.low_told = nil end
-        end
-        if left <= 0 then
-            FT.mag_left = 0
-        elseif FT.mag_left <= 0 then
-            FT.reloading, FT.reload_until = true, now + FT.FAMILY[W.family].reload
-            st.reloads = st.reloads + 1
-        end
-        return true
-    end
-
-    -- Tells the other side's script which gun it holds, so the body can show it (the same event a real player sends). Only when it changes (and every WPN_EVERY s).
-    function FT.show_weapon(now)
-        local arg = (FT.drawn and FT.weapon) and CFG.wpn.arg_of(FT.weapon.id) or "none"
-        if arg ~= FT.wpn_told or now - FT.wpn_told_at >= FT.WPN_EVERY then
-            FT.wpn_told, FT.wpn_told_at = arg, now
-            pcall(CFG.wpn.on_remote, arg, now)
-        end
-    end
-
-    function FT.set_hp(n)
-        n = math.max(2, math.min(1000, math.floor(n + 0.5)))
-        pcall(net_send, CFG.who.BOT_MSG, "hp:" .. n)
-        return n
-    end
-
-    function FT.stop_heal(why)
-        local u = FT.healing
-        FT.healing = nil
-        if u then
-            FT.stats.heals_stopped = FT.stats.heals_stopped + 1
-            FT.note(string.format("stopped using the %s on itself: %s (nothing spent)", u.id, why))
-        end
-    end
-
-    function FT.finish_heal(u, now, hp, mx)
-        local F, A = CFG.friend, CFG.friend.ai
-        FT.healing = nil
-        if (F.inv[u.id] or 0) < 1 then
-            FT.stats.heals_stopped = FT.stats.heals_stopped + 1
-            FT.note("it no longer carries a " .. u.id .. ": nothing used")
-            return
-        end
-        local target = FT.set_hp(math.min(mx, hp + mx * u.pct / 100))
-        F.inv[u.id] = F.inv[u.id] - 1
-        if F.inv[u.id] <= 0 then F.inv[u.id] = nil end
-        F.save()
-        FT.last_heal_at = now
-        FT.stats.heals = FT.stats.heals + 1
-        FT.verify = { want = target, at = now, max = mx }
-        FT.note(string.format("used a %s on itself: health %.0f -> %d of %.0f (%d left)", u.id, hp, target, mx, F.inv[u.id] or 0))
-        chat_add(F.NAME, string.format("Used a %s on myself.", u.id))
-    end
-
-    -- Did the exe take the new health? An exe from before 10.8 does not know "hp:<n>": then only "up" works, and it gives back all of it.
-    function FT.check_verify(now, hp, mx)
-        local v = FT.verify
-        if not v or now - v.at < FT.VERIFY_SECS then return end
-        FT.verify = nil
-        if hp and hp >= v.want - 5 then return end
-        FT.stats.exe_old_hits = FT.stats.exe_old_hits + 1
-        FT.exe_old = true
-        if v.want >= 0.9 * v.max then
-            pcall(net_send, CFG.who.BOT_MSG, "up")
-            FT.note("the exe did not take the exact health (it is older than 10.8: rebuild re7mp.exe): used \"up\" instead, which gives back all of it")
-        else
-            FT.note("the exe did not take the exact health (it is older than 10.8: rebuild re7mp.exe), so its health stays where it was")
-        end
-    end
-
-    function FT.heal_tick(now, hp, mx, down)
-        local A = CFG.friend.ai
-        if FT.healing then
-            local u = FT.healing
-            if down then FT.stop_heal("it went down") return end
-            if not FT.heal_self then FT.stop_heal("self-heal was switched off") return end
-            if hp and mx and hp / mx * 100 > 99 then FT.stop_heal("its health is full already") return end
-            state.remote_heal_until = now + 0.3
-            if now - u.since >= FT.USE_SECS then FT.finish_heal(u, now, hp or 0, mx or 1000) end
-            return
-        end
-        if not FT.heal_self or down or not hp or not mx or mx <= 0 then return end
-        if (A and (A.using or A.reviving)) or pstat.downed then return end -- you come first
-        local pct = hp / mx * 100
-        if pct > FT.heal_below then FT.no_heal_told_at = -100 return end
-        if now - FT.last_heal_at < FT.HEAL_COOLDOWN then return end
-        local list = A.carried_heals()
-        if #list == 0 then
-            if now - FT.no_heal_told_at >= FT.NO_HEAL_TELL_EVERY then
-                FT.no_heal_told_at = now
-                FT.stats.no_heal_item = FT.stats.no_heal_item + 1
-                FT.tell(string.format("I'm hurt (%.0f%%) and I have nothing to heal with.", pct))
-            end
-            return
-        end
-        local pick = list[#list]
-        for _, e in ipairs(list) do -- the weakest that lifts it back over the threshold, else the strongest
-            if pct + e.pct > FT.heal_below then pick = e break end
-        end
-        FT.healing = { id = pick.id, pct = pick.pct, since = now }
-        FT.note(string.format("is using a %s on itself (its health %.0f%%, it gives %d%%, %.1f s)", pick.id, pct, pick.pct, FT.USE_SECS))
-    end
-
-    -- The simulated damage: an enemy within reach takes health off every HURT_EVERY s.
-    function FT.hurt_tick(now, hp, mx, down)
-        if down or FT.hurt_pct <= 0 then return end
-        mx = mx or 1000 -- (the exe has not reported its health yet: its health is 1000 at the start)
-        for _, e in ipairs(FT.hurters) do
-            if now - (FT.hurt_at[e] or -100) >= FT.HURT_EVERY then
-                FT.hurt_at[e] = now
-                local dmg = mx * FT.hurt_pct / 100 * (B.blocking and FT.HURT_BLOCKED or 1)
-                dmg = math.max(1, math.min(600, math.floor(dmg + 0.5)))
-                if pstat.send_event then pcall(pstat.send_event, "ff", tostring(dmg)) end
-                FT.stats.hurts, FT.stats.damage_taken = FT.stats.hurts + 1, FT.stats.damage_taken + dmg
-                FT.note(string.format("%s reached it: it takes %d damage%s", tostring(e.name), dmg, B.blocking and " (blocking)" or ""))
-                break -- one hit per tick, however many are on it
-            end
-        end
-    end
-
-    function FT.update(now)
-        FT.flush(now)
-        local active = B.own_on() and peer_present(now)
-        if not active then
-            FT.target, FT.aiming, FT.drawn, FT.can_shoot, FT.hurters = nil, false, false, false, {}
-            if FT.healing then FT.healing = nil end
-            FT.state = CFG.friend.present() and "it is not acting for itself" or "not here"
-            return
-        end
-        local hp, mx, down = FT.health(now)
-        if down and not FT.was_down then
-            FT.stats.times_down = FT.stats.times_down + 1
-            FT.note("it is down")
-        end
-        FT.was_down = down == true
-        FT.check_verify(now, hp, mx)
-        if now - FT.scan_at >= FT.SCAN_EVERY then
-            local ok, err = pcall(FT.scan, now)
-            if not ok then FT.target, FT.hurters, FT.state = nil, {}, "enemy read failed: " .. tostring(err):sub(1, 80) end
-        end
-        FT.heal_tick(now, hp, mx, down)
-        FT.hurt_tick(now, hp, mx, down)
-        local A = CFG.friend.ai
-        local busy = FT.healing ~= nil or (A and (A.using ~= nil or A.reviving ~= nil))
-        FT.can_shoot, FT.aiming = false, false
-        if down then
-            FT.drawn, FT.state = false, "down"
-        elseif not FT.on then
-            FT.drawn, FT.state = false, "shooting is switched off"
-        else
-            local t = FT.target
-            local W, ngun, ammo = FT.pick_weapon()
-            FT.weapon = W
-            if t then FT.draw_until = now + FT.DRAWN_SECS end
-            if busy then
-                FT.state = "busy with a heal"
-            elseif not t then
-                FT.state = W and "ready: nothing near you to shoot at" or (ngun > 0 and "no ammo" or "no gun")
-            elseif not W then
-                if ngun > 0 then
-                    FT.state = "out of ammo"
-                    if now - FT.out_told_at >= FT.OUT_TELL_EVERY then
-                        FT.out_told_at = now
-                        FT.stats.out_of_ammo = FT.stats.out_of_ammo + 1
-                        FT.tell("I'm out of ammo!")
-                    end
-                else
-                    FT.state = "no gun"
-                    if now - FT.no_gun_told_at >= FT.NO_GUN_TELL_EVERY then
-                        FT.no_gun_told_at = now
-                        FT.stats.no_gun = FT.stats.no_gun + 1
-                        FT.tell("I have nothing to shoot with. Give me a gun and ammo.")
-                    end
-                end
-            else
-                FT.aiming = true
-                if FT.reloading and now >= FT.reload_until then
-                    FT.reloading = false
-                    FT.mag_left = math.min(FT.FAMILY[W.family].mag, FT.ammo_left(W.ammo_family or W.family))
-                end
-                if FT.reloading then
-                    FT.state = string.format("reloading (%.1f s)", math.max(0, FT.reload_until - now))
-                elseif now >= FT.next_shot_at then
-                    FT.can_shoot = true
-                    FT.state = "shooting"
-                    FT.shoot(now, t, W)
-                else
-                    FT.can_shoot = true
-                    FT.state = "aiming at " .. tostring(t.name)
-                end
-                if FT.reloading then FT.can_shoot = false end
-            end
-            FT.drawn = FT.weapon ~= nil and (FT.aiming or now < FT.draw_until)
-        end
-        FT.show_weapon(now)
-    end
-
-    function FT.report()
-        local guns, ammo = FT.arsenal()
-        local hp, mx, down = FT.health(os.clock())
-        local ammo_out = {}
-        for fam, a in pairs(ammo) do ammo_out[fam] = a.total end
-        local gl = {}
-        for _, g in ipairs(guns) do gl[#gl + 1] = { id = g.id, kind = g.family, damage = FT.damage_of(g) } end
-        return { shoots = FT.on, state = FT.state, target = FT.target and { name = FT.target.name, metres_from_you = math.floor(FT.target.dist_you * 10) / 10,
-                metres_from_it = math.floor(FT.target.dist_it * 10) / 10 } or nil,
-            enemies_in_reach = FT.targets_near, line_of_sight = "ignored", near_you_m = FT.NEAR_YOU, reach_m = FT.REACH, shortest_gap_ms = math.floor(FT.MIN_GAP * 1000 + 0.5),
-            weapon = FT.weapon and { id = FT.weapon.id, kind = FT.weapon.family, damage = FT.weapon.damage, rounds_in_magazine = FT.mag_left, reloading = FT.reloading, ms_between_shots = math.floor(FT.gap_of(FT.weapon.family) * 1000 + 0.5) } or nil,
-            guns = gl, ammo = ammo_out, drawn = FT.drawn, aiming = FT.aiming,
-            health = hp and { hp = hp, max = mx, percent = math.floor(hp / mx * 100), down = down } or nil,
-            heals_itself = FT.heal_self, heals_below_percent = FT.heal_below, healing_now = FT.healing and FT.healing.id or nil, exe_older_than_10_8 = FT.exe_old,
-            enemies_hurt_it_by_percent = FT.hurt_pct, stats = FT.stats, last = FT.last, last_said = FT.last_tell, scans = FT.scans }
-    end
-end
-
-----------------------------------------------------------------------------------------------
--- (10.9) AFTER A GAME OVER Ethan's friend gets up at full health and is put next to you ("after a game over, ethans friend should revive and teleport to me").
--- The game over is the game's own signal (RE7.on_death_signal: the game mode changing to game over). The reload that follows puts you at the last
--- checkpoint, somewhere else: a friend that was down stays where it fell and one that is closer than 40 m would only walk after you. So when the reload has
--- FINISHED (the loading gate, CFG.busy, was shut and has been open for WAIT_AFTER_LOAD s; or GIVE_UP s after the game over when no load was seen) the script
--- sends the exe the command "revive" (kind 11; exe 10.9: up at full health, put next to you, "up" + a health report come back) and, for an exe from before
--- 10.9 that does not know it, "up" (it gets up where it is). Nothing happens unless the friend is here. A switch in the panel, and a button to try it.
-----------------------------------------------------------------------------------------------
-CFG.friend.over = {
-    on = true, WAIT_AFTER_LOAD = 2.0, GIVE_UP = 45, GIVE_UP_ABSENT = 120,
-    armed_at = nil, why = nil, saw_load = false, load_end = nil, armed_n = 0, sent_n = 0, last = "no game over yet", last_at = nil,
-}
-do
-    local O = CFG.friend.over
-
-    -- A game over was signalled (RE7.on_death_signal; it can be signalled more than once while the screen is up: only the first arms).
-    function O.arm(why, now)
-        now = now or os.clock()
-        if O.armed_at then return end
-        O.armed_n = O.armed_n + 1
-        if not O.on then O.last = "game over (" .. tostring(why) .. "): the switch 'after a game over it gets up and comes to me' is off" return end
-        if not CFG.friend.present() then O.last = "game over (" .. tostring(why) .. "): Ethan's friend is not here, nothing to do" return end
-        O.armed_at, O.why, O.saw_load, O.load_end = now, tostring(why), false, nil
-        O.last = "game over (" .. tostring(why) .. "): waiting for the reload to finish"
-    end
-
-    -- Revive it and bring it to you now (the end of the wait, and the panel's button).
-    function O.fire(now, why)
-        now = now or os.clock()
-        O.armed_at = nil
-        O.sent_n = O.sent_n + 1
-        pcall(net_send, CFG.who.BOT_MSG, "revive")
-        pcall(net_send, CFG.who.BOT_MSG, "up") -- (an exe from before 10.9 ignores "revive": it at least gets up, where it is)
-        pcall(function()
-            local FT = CFG.friend.fight
-            if FT.healing and FT.stop_heal then FT.stop_heal("game over") end
-            if FT.tell then FT.tell("I'm back. Coming to you.") end
-        end)
-        O.last, O.last_at = "told Ethan's friend to revive and come to you (" .. tostring(why) .. ")", now
-        say("friend: " .. O.last)
-    end
-
-    function O.tick(now)
-        if not O.armed_at then return end
-        if not O.on then O.armed_at = nil O.last = "switched off while waiting" return end
-        if not CFG.friend.present() then
-            if now - O.armed_at > O.GIVE_UP_ABSENT then O.armed_at = nil O.last = "game over: Ethan's friend was not here for " .. O.GIVE_UP_ABSENT .. " s, dropped" end
-            return
-        end
-        if CFG.busy and CFG.busy.busy then
-            O.saw_load, O.load_end = true, nil
-        elseif O.saw_load and not O.load_end then
-            O.load_end = now
-        end
-        if O.saw_load and O.load_end and now - O.load_end >= O.WAIT_AFTER_LOAD then
-            O.fire(now, "the reload after the game over has finished")
-        elseif not O.saw_load and now - O.armed_at >= O.GIVE_UP then
-            O.fire(now, "no reload seen " .. O.GIVE_UP .. " s after the game over")
-        end
-    end
-
-    function O.report()
-        return { on = O.on, waiting = O.armed_at ~= nil, waiting_s = O.armed_at and math.floor((os.clock() - O.armed_at) * 10) / 10 or nil, load_seen = O.saw_load,
-            game_overs_seen = O.armed_n, revives_sent = O.sent_n, last = O.last, wait_after_load_s = O.WAIT_AFTER_LOAD, give_up_s = O.GIVE_UP }
-    end
-end
-
 -- On screen: the red tint and text when you are down, and what the helper can do.
 function pstat.draw(now)
     local who = H.who_is_there()
@@ -22141,7 +19949,12 @@ state.tag_extra = function()
     local r = pstat.remote
     if not r or os.clock() - r.at > 10 then return nil end
     if r.downed then return " [downed]", 0xFF3030FF, true end -- (9.13: in the same style as [healing] / [crouching])
-    if r.hp and r.hp >= 0 and r.max and r.max > 0 then return string.format("  HP %d%%", math.floor(r.hp / r.max * 100 + 0.5)) end
+    -- (12.157, 17 Dec, the owner: "the health showing for players above their head should change from a percentage that shows to changing colours") red = down (above), orange = 35 % and
+    -- below, yellow = under 65 %, green = 65 % and up. Colours are 0xAABBGGRR. Health not known: no answer, the tag keeps its plain green.
+    if r.hp and r.hp >= 0 and r.max and r.max > 0 then
+        local pct = r.hp / r.max * 100
+        return "", pct <= 35 and 0xFF00A5FF or pct < 65 and 0xFF00FFFF or 0xFF00FF00
+    end
     return nil
 end
 
@@ -22413,125 +20226,6 @@ function H.player_components()
     return out, go
 end
 
--- Button 8: what the player object has, where health was found, and a trace of the damage / guard / heal / death calls.
-function pstat.details()
-    pinned(function()
-        say("=== player details ===")
-        local comps, go = H.player_components()
-        if not go then
-            say("player object (Pl0000) NOT found: load into the game first")
-            return
-        end
-        local names = {}
-        for _, c in ipairs(comps) do names[#names + 1] = c.full end
-        say("components on Pl0000: " .. table.concat(names, ", "))
-        H.scan()
-        if pstat.hi then
-            say(string.format("health: %s.%s = %s, maximum %s (field %s)", pstat.where, pstat.field, tostring(H.read_num(pstat.hi, pstat.field)),
-                tostring(pstat.max), tostring(pstat.max_field)))
-            say("the object that holds it:")
-            dump_fields(pstat.hi, "   ", 30)
-        else
-            say("NO health field found on Pl0000 (looked for an app.HealthInfo field and for health/hp/life numbers)")
-        end
-        say(string.format("hold-at-1 hook %s, item-use hook %s, object address %s", pstat.hooked and "installed" or "NOT installed",
-            pstat.use_hooked and "installed" or "NOT installed", pstat.hi_addr and "readable" or "NOT readable"))
-        for _, c in ipairs(comps) do
-            if H.PLAYER_DUMP[c.full] then
-                say("component " .. c.full .. ":")
-                dump_fields(c.obj, "      ", 40)
-            end
-        end
-        for _, c in ipairs(comps) do
-            if H.PLAYER_DUMP[c.full] then probe_type(c.full, false, H.PLAYER_WORDS, 70) end
-        end
-        say("=== player details done ===")
-    end)
-    -- then trace the calls while you get hit, block, heal and (with a partner) go down
-    local comps = H.player_components()
-    local present, order = {}, {}
-    for _, c in ipairs(comps) do present[c.full] = true end
-    for _, n in ipairs(H.PLAYER_FIRST) do
-        if present[n] then order[#order + 1] = n end
-    end
-    for _, c in ipairs(comps) do
-        if c.full:find("^app%.Player") then
-            local listed = false
-            for _, n in ipairs(order) do if n == c.full then listed = true end end
-            if not listed then order[#order + 1] = c.full end
-        end
-    end
-    order[#order + 1] = "app.HealthInfo"
-    for _, n in ipairs(order) do trace_type(n, H.PLAYER_WORDS, false) end
-    trace_type("app.GameManager", { "gameover", "dead", "die", "death", "continue", "retry", "restart", "load", "chapter" }, false)
-    tracer_add("player trace: " .. #order .. " types. Now get hit once, hold the block button, use a Herb, then send the debug file")
-end
-
--- A few live instances of the event classes, with their fields, so the ids that identify an event are visible.
-H.EVENT_DUMP = { "app.GameEventSetting", "app.GameEventAction", "app.GameEventActionController", "app.TimeLineKicker",
-    "app.TimeLineContainer", "app.TriggerInAction", "app.InteractEventAction", "app.DoorEventAction", "app.ChapterJumpData",
-    "app.SequenceController" }
-H.EVENT_SINGLETONS = { "app.GameEventManager", "app.GameFlowFsmManager", "app.TimeLinePlayStateControlManager",
-    "app.ChapterLoadTempManager", "app.SaveDataManager" }
-function H.events_dump()
-    pinned(function()
-        say("=== event objects ===")
-        local wanted, count, shown = {}, {}, {}
-        for _, n in ipairs(H.EVENT_DUMP) do wanted[n] = true end
-        local okw, errw = pcall(each_gameobject, function(go, path)
-            local okc, comps = pcall(function() return go:call("get_Components"):get_elements() end)
-            if not okc then return end
-            for _, c in ipairs(comps) do
-                local okt, full = pcall(function() return c:get_type_definition():get_full_name() end)
-                if okt and wanted[full] then
-                    count[full] = (count[full] or 0) + 1
-                    if (shown[full] or 0) < 2 then
-                        shown[full] = (shown[full] or 0) + 1
-                        say(string.format("%s on %s", full, path))
-                        dump_fields(c, "      ", 25)
-                    end
-                end
-            end
-        end, 20000)
-        if not okw then say("event dump scan error: " .. tostring(errw)) end
-        for _, n in ipairs(H.EVENT_DUMP) do say(string.format("%s: %d in the scene", n, count[n] or 0)) end
-        for _, n in ipairs(H.EVENT_SINGLETONS) do
-            local ok, obj = pcall(sdk.get_managed_singleton, n)
-            if ok and obj then
-                say(n .. " (singleton):")
-                dump_fields(obj, "      ", 40)
-            else
-                say(n .. ": no singleton")
-            end
-        end
-        say("=== event objects done ===")
-    end)
-end
-
--- Button 9: watch cutscene / event / flow classes while you play through one.
-function pstat.events_trace()
-    H.events_dump()
-    for _, n in ipairs(H.EVENT_TYPES) do trace_type(n, H.EVENT_WORDS, false) end
-    local extra = {}
-    for _, k in ipairs(H.EXTRA_ORDER) do
-        if H.extra_on[k] then
-            extra[#extra + 1] = k
-            for _, t in ipairs(H.EVENT_EXTRAS[k].types) do trace_type(t[1], t[2], false) end
-        end
-    end
-    tracer_add("event trace: " .. #H.EVENT_TYPES .. " types" .. (#extra > 0 and (" + " .. table.concat(extra, ", ")) or "")
-        .. ". Now walk into a cutscene, open a door, pick up a key item or load a chapter, then send the debug file")
-end
-
--- The options under button 9 and what the breadcrumb said about the last session.
-function pstat.extras_panel()
-    for _, k in ipairs(H.EXTRA_ORDER) do
-        local c, v = imgui.checkbox("    9+ also trace " .. H.EVENT_EXTRAS[k].label .. "##x" .. k, H.extra_on[k])
-        if c then H.extra_on[k] = v end
-    end
-    imgui.text("    The 9+ options hook more of the game and may crash it: tick ONE, press 9, and tell me what happened.")
-    if tracer.previous then imgui.text("    " .. tracer.previous) end
-end
 
 ----------------------------------------------------------------------------------------------
 -- Panel
@@ -22550,22 +20244,7 @@ function pstat.panel()
     else
         imgui.text(who .. ": no health received yet")
     end
-    if CFG.friend.present() then -- the pretend player can be told to go down, so a revive can be tried alone
-        imgui.text(string.format("Ethan's friend can go down: walk within %.0f m of it and press F8, then stay put for %.0f s (no item needed), or use a heal from the inventory next to it.",
-            pstat.revive_radius, pstat.revive_hold))
-        if imgui.button("Ethan's friend: make it go down") then
-            net_send(H.BOT_MSG, "down")
-            H.note("told Ethan's friend to go down")
-        end
-        if imgui.button("Ethan's friend: make it get up") then
-            net_send(H.BOT_MSG, "up")
-            H.note("told Ethan's friend to get up")
-        end
-        if imgui.button("Ethan's friend: revive it and bring it to me (what happens after a game over)") then
-            CFG.friend.over.fire(os.clock(), "the button")
-            H.note("told Ethan's friend to revive and come to me")
-        end
-    end
+    if CFG.friend.health_panel then pcall(CFG.friend.health_panel) end -- (12.157)
     imgui.text(pstat.last)
     imgui.text(string.format("Heals seen %d   hits taken %d   times held at 1: %d   revived %d   sent %d   received %d",
         pstat.heals, pstat.hurts, pstat.clamped, pstat.revives, pstat.sent, pstat.received))
@@ -23344,752 +21023,7 @@ H.rec = {
 }
 local R = H.rec
 pstat.rec = R
-R.MAX_KEYS, R.MAX_SUBS, R.MAX_EVENTS, R.PER_KEY_LOG, R.SAMPLE_EVERY = 1600, 40, 900, 6, 0.1
-R.PRIM = { ["System.Boolean"] = true, ["System.Int32"] = true, ["System.UInt32"] = true, ["System.Int16"] = true,
-    ["System.UInt16"] = true, ["System.Int64"] = true, ["System.UInt64"] = true, ["System.Byte"] = true,
-    ["System.SByte"] = true, ["System.Single"] = true, ["System.Double"] = true, ["System.String"] = true }
--- animation getters worth reading (zero arguments, plain return type), and names never to call
-R.GETTER_WORDS = { "motion", "frame", "node", "bank", "id", "name", "state", "speed", "blend", "weight", "current", "mode",
-    "status", "priority", "loop", "play", "end", "guard", "heal" }
-R.GETTER_SKIP = { "instance", "resource", "component", "joint", "transform", "gameobject", "owner", "parent", "child", "handle",
-    "pointer", "address", "delegate", "callback" }
-
-R.GUIDED = {
-    { key = "prep", secs = 6, quiet = true, text = "Starting. Close this menu (Insert) and stand still in the game." },
-    { key = "idle", secs = 4, text = "Stand still. Press nothing." },
-    { key = "block1", secs = 4, text = "HOLD the block button now and keep holding it." },
-    { key = "rest1", secs = 3, text = "Let go. Stand still." },
-    { key = "block2", secs = 4, text = "HOLD the block button again." },
-    { key = "rest2", secs = 3, text = "Let go. Stand still." },
-    { key = "heal", secs = 45, heal = true, text = "Use a Herb / Chem Fluid now: open the inventory, use it, close it, wait for the animation to end. [F6] = done." },
-    { key = "rest3", secs = 3, text = "Last moment: stand still." },
-}
--- 9.28: the guided GUN recording. Each step with `vals` collects, for every field, which values it had in that step (after the first
--- second); the analysis then looks for fields whose values while the gun is out / while aiming never occur in the other steps.
-R.GUN = {
-    { key = "prep", secs = 6, quiet = true, text = "Starting. Close this menu (Insert) and stand still in the game. You need a gun you can aim and fire." },
-    { key = "idle", secs = 4, vals = true, text = "Put the gun AWAY (empty hands) and stand still." },
-    { key = "gun", secs = 5, vals = true, text = "Take the gun OUT. Do NOT aim. Stand still." },
-    { key = "aim1", secs = 5, vals = true, text = "HOLD aim now and keep holding it." },
-    { key = "rest1", secs = 4, vals = true, text = "Let go of aim. The gun stays out. Stand still." },
-    { key = "aim2", secs = 5, vals = true, text = "HOLD aim again." },
-    { key = "rest2", secs = 4, vals = true, text = "Let go of aim. Stand still." },
-    { key = "shoot", secs = 40, vals = true, text = "AIM and fire THREE shots, one at a time, then press [F6]." },
-    { key = "walk", secs = 6, vals = true, text = "Walk about with the gun out, NOT aiming." },
-    { key = "rest3", secs = 3, quiet = true, text = "Last moment: stand still." },
-}
-R.GUN_POS = {
-    gun = { "gun", "aim1", "rest1", "aim2", "rest2", "walk", "shoot" },
-    aim = { "aim1", "aim2" },
-}
-R.GUN_NEG = {
-    gun = { "idle" },
-    aim = { "idle", "gun", "rest1", "rest2", "walk" },
-}
-R.GUN_WORDS = {
-    gun = { "gun", "weapon", "equip", "hold", "draw", "ready", "arm" },
-    aim = { "aim", "ads", "zoom", "reticle", "scope", "sight" },
-}
-R.FREE = {
-    { key = "prep", secs = 6, quiet = true, text = "Starting. Close this menu (Insert) and stand still in the game." },
-    { key = "idle", secs = 4, text = "Stand still for a moment (this learns what changes by itself)." },
-    { key = "free", secs = 180, text = "Do it now. Press [F6] each time you START (it drops a numbered mark). Stop from the panel." },
-}
-
 function R.is_obj(v) return type(v) == "userdata" or type(v) == "table" end -- (managed objects are userdata in the game)
-
-function R.say(msg)
-    local old = dbg.pin
-    dbg.pin = true
-    say(msg)
-    dbg.pin = old
-end
-
-function R.fmt(v)
-    if type(v) == "number" then
-        if v == math.floor(v) and math.abs(v) < 1e9 then return string.format("%d", v) end
-        return string.format("%.4g", v)
-    elseif type(v) == "string" then
-        return '"' .. v:sub(1, 40) .. '"'
-    end
-    return tostring(v)
-end
-
-function R.differs(a, b)
-    if type(a) == "number" and type(b) == "number" then return math.abs(a - b) > 1e-4 end
-    return a ~= b
-end
-
--- "prim": read the value. "obj": an app.* object whose own plain fields are read too. nil: ignored (arrays, structs, ...).
-function R.kind_of(ft)
-    if not ft then return nil end
-    local tn = ft:get_full_name()
-    if R.PRIM[tn] then return "prim" end
-    local isenum = false
-    pcall(function() isenum = ft:is_a("System.Enum") == true end)
-    if not isenum then
-        pcall(function()
-            local par = ft:get_parent_type()
-            isenum = par ~= nil and par:get_full_name() == "System.Enum"
-        end)
-    end
-    if isenum then return "prim" end
-    if tn:find("^app%.") and not tn:find("[%[`<]") then
-        local okv, isval = pcall(function() return ft:is_value_type() end)
-        if okv and isval == false then return "obj" end
-        if okv and isval == true then return "val" end -- an enum the checks above did not recognise, or a struct: only numbers / flags are kept
-    end
-    return nil
-end
-
-function R.type_fields(td)
-    local tn = td:get_full_name()
-    local list = R.field_cache[tn]
-    if list then return list end
-    tracer.crumb("recorder", "fields of " .. tn)
-    list = {}
-    pcall(function()
-        local t = td
-        while t and #list < 140 do
-            local n = t:get_full_name()
-            if n:find("^System%.") or n:find("^via%.Component") or n:find("^via%.Behavior") then break end
-            for _, f in ipairs(t:get_fields() or {}) do
-                if not f:is_static() and #list < 140 then
-                    local kind = R.kind_of(f:get_type())
-                    if kind then list[#list + 1] = { name = f:get_name(), kind = kind } end
-                end
-            end
-            t = t:get_parent_type()
-        end
-    end)
-    R.field_cache[tn] = list
-    return list
-end
-
--- Reads the plain fields of obj into cur[key]. `comp` is the component's type name, `parent` the field it was reached through.
-function R.read_obj(obj, comp, parent, cur, budget)
-    local where = parent and (comp .. "." .. parent) or comp
-    if not R.crumbed[where] then
-        R.crumbed[where] = true
-        tracer.crumb("recorder", "reading " .. where) -- the first read of each object: a crash names it
-    end
-    local okt, td = pcall(function() return obj:get_type_definition() end)
-    if not okt or not td then return end
-    for _, f in ipairs(R.type_fields(td)) do
-        if budget.n >= R.MAX_KEYS then return end
-        local okv, v = pcall(function() return obj:get_field(f.name) end)
-        if okv and v ~= nil then
-            if f.kind == "prim" or f.kind == "val" then
-                if f.kind == "prim" and R.is_obj(v) then v = as_text(v) end
-                local tv = type(v)
-                if tv == "number" or tv == "boolean" or (tv == "string" and f.kind == "prim") then
-                    local key = parent and (comp .. "." .. parent .. "." .. f.name) or (comp .. "." .. f.name)
-                    cur[key] = v
-                    budget.n = budget.n + 1
-                    if not R.meta[key] then R.meta[key] = { comp = comp, path = parent and { parent, f.name } or { f.name } } end
-                end
-            elseif f.kind == "obj" and not parent and R.is_obj(v) and budget.subs < R.MAX_SUBS then
-                budget.subs = budget.subs + 1
-                R.read_obj(v, comp, f.name, cur, budget)
-            end
-        end
-    end
-end
-
-function R.getter_ok(low)
-    for _, w in ipairs(R.GETTER_SKIP) do
-        if low:find(w, 1, true) then return false end
-    end
-    for _, w in ipairs(R.GETTER_WORDS) do
-        if low:find(w, 1, true) then return true end
-    end
-    return false
-end
-
-function R.layer_getters(td)
-    local tn = td:get_full_name()
-    local list = R.getter_cache[tn]
-    if list then return list end
-    list = {}
-    pcall(function()
-        for _, m in ipairs(td:get_methods() or {}) do
-            local name = m:get_name()
-            local low = name:lower()
-            if #list < 40 and (low:find("^get") or low:find("^is") or low:find("^has")) and R.getter_ok(low) then
-                local params = m:get_param_types() or {}
-                local ret = m:get_return_type()
-                if #params == 0 and ret and (R.PRIM[ret:get_full_name()] or R.kind_of(ret) == "prim") then list[#list + 1] = name end
-            end
-        end
-    end)
-    R.getter_cache[tn] = list
-    return list
-end
-
-function R.read_getters(obj, prefix, cur)
-    local okt, td = pcall(function() return obj:get_type_definition() end)
-    if not okt or not td then return end
-    local tn = td:get_full_name()
-    for _, name in ipairs(R.layer_getters(td)) do
-        local id = tn .. "." .. name
-        if not R.getter_seen[id] then
-            R.getter_seen[id] = true
-            tracer.crumb("recorder", id) -- before the first call of each getter: a crash names it
-        end
-        local ok, v = pcall(function() return obj:call(name) end)
-        if ok and v ~= nil then
-            if R.is_obj(v) then v = as_text(v) end
-            local tv = type(v)
-            if tv == "number" or tv == "boolean" or tv == "string" then cur[prefix .. "." .. name] = v end
-        end
-    end
-end
-
-function R.read_motion(m, prefix, cur)
-    local okc, cnt = pcall(function() return m:call("getLayerCount") end)
-    if not okc or type(cnt) ~= "number" then return end
-    for i = 0, math.min(cnt, 8) - 1 do
-        local okl, layer = pcall(function() return m:call("getLayer", i) end)
-        if okl and R.is_obj(layer) then R.read_getters(layer, prefix .. ".layer" .. i, cur) end
-    end
-end
-
-function R.refresh_targets(now)
-    R.targets_at = now
-    local comps = H.player_components()
-    local t, motions = {}, {}
-    for _, c in ipairs(comps) do
-        if c.full:find("^app%.Player") then
-            t[#t + 1] = c
-        elseif c.full == "via.motion.Motion" then
-            motions[#motions + 1] = c.obj
-        end
-    end
-    if #motions == 0 then
-        for _, m in ipairs(R.child_motions or {}) do motions[#motions + 1] = m end
-    end
-    R.targets, R.motions = t, motions
-end
-
--- The animation component may sit on a child object of Pl0000 instead of on Pl0000: look once, when a recording starts.
-function R.find_child_motions()
-    R.child_motions = {}
-    local shown = 0
-    pcall(each_gameobject, function(go, path)
-        if path:find("/Pl0000", 1, true) and shown < 12 then
-            shown = shown + 1
-            local okc, names = pcall(component_names, go)
-            R.say("   player object: " .. path .. "  [" .. (okc and table.concat(names, ", ") or "?") .. "]")
-            pcall(function()
-                for _, c in ipairs(go:call("get_Components"):get_elements()) do
-                    if c:get_type_definition():get_full_name() == "via.motion.Motion" and #R.child_motions < 3 then
-                        R.child_motions[#R.child_motions + 1] = c
-                    end
-                end
-            end)
-        end
-    end, 20000)
-end
-
-function R.sample()
-    local cur, budget = {}, { n = 0, subs = 0 }
-    for _, c in ipairs(R.targets) do R.read_obj(c.obj, c.full, nil, cur, budget) end
-    local nplain = budget.n
-    for i, m in ipairs(R.motions) do R.read_motion(m, "motion" .. i, cur) end
-    return cur, nplain
-end
-
-function R.begin_step(i, now)
-    R.close_phase(now)
-    R.step = i
-    local st = R.steps[i]
-    R.step_end = now + st.secs
-    local hc = enemy.hit.hook.counts
-    R.ph = { key = st.key, t0 = now, keys = {}, quiet = st.quiet, heal = st.heal, vals = st.vals and {} or nil,
-        shot0 = (hc.shoot or 0) + (hc.shootStart or 0) }
-    R.say(string.format("--- step %d/%d  %s: %s", i, #R.steps, st.key, st.text))
-end
-
-function R.close_phase(now)
-    local ph = R.ph
-    if not ph then return end
-    ph.t1 = now
-    do
-        local hc = enemy.hit.hook.counts
-        ph.shot_calls = (hc.shoot or 0) + (hc.shootStart or 0) - (ph.shot0 or 0)
-    end
-    R.phases[#R.phases + 1] = ph
-    R.ph = nil
-    if ph.key == "idle" then -- whatever changed by itself while you stood still is noise from here on
-        local names = {}
-        for key, rec in pairs(ph.keys) do
-            if rec.n >= 2 then
-                R.muted[key] = true
-                R.muted_n = R.muted_n + 1
-                names[#names + 1] = key
-            end
-        end
-        table.sort(names)
-        R.say(string.format("   idle: %d fields change by themselves and are ignored from now on%s", #names,
-            #names > 0 and (": " .. table.concat(names, ", ", 1, math.min(#names, 25)) .. (#names > 25 and ", ..." or "")) or ""))
-    elseif not ph.quiet then
-        local busy = {}
-        for key, rec in pairs(ph.keys) do
-            if rec.n > R.PER_KEY_LOG and not R.muted[key] then busy[#busy + 1] = { key, rec } end
-        end
-        table.sort(busy, function(a, b) return a[1] < b[1] end)
-        for i = 1, math.min(#busy, 20) do
-            local key, rec = busy[i][1], busy[i][2]
-            R.say(string.format("   %s changed %d times in total: %s -> %s", key, rec.n, R.fmt(rec.first_from), R.fmt(rec.last)))
-        end
-    end
-end
-
-function R.on_change(now, key, pv, v)
-    local ph = R.ph
-    if not ph or R.muted[key] then return end
-    local rec = ph.keys[key]
-    if not rec then
-        rec = { n = 0, first_from = pv, first_to = v, last = v, t_first = now - ph.t0 }
-        ph.keys[key] = rec
-    end
-    rec.n = rec.n + 1
-    rec.last = v
-    rec.t_last = now - ph.t0
-    if ph.quiet or ph.key == "idle" then return end
-    if rec.n <= R.PER_KEY_LOG and R.events < R.MAX_EVENTS then
-        R.events = R.events + 1
-        R.say(string.format("  +%.2f s  %s : %s -> %s", now - ph.t0, key, R.fmt(pv), R.fmt(v)))
-        if R.events == R.MAX_EVENTS then R.say("  (too many changes: no more are listed, the summaries at the end of each step still count them)") end
-    end
-end
-
-function R.mark(now)
-    R.marks = R.marks + 1
-    R.say(string.format("  MARK %d at +%.2f s of step %s", R.marks, R.ph and (now - R.ph.t0) or 0, R.ph and R.ph.key or "?"))
-end
-
-function R.key_pressed(now)
-    if not R.on then return end
-    R.mark(now)
-    if R.mode ~= "free" or R.steps[R.step].key == "prep" or R.steps[R.step].key == "idle" then
-        if R.step < #R.steps then R.begin_step(R.step + 1, now) else R.stop("finished") end
-    end
-end
-
-function R.start(mode)
-    if R.on then return end
-    R.report = {}
-    local now = os.clock()
-    if not player_object() then
-        R.report = { "Load into the game first: your player object (Pl0000) was not found." }
-        say("recorder: " .. R.report[1])
-        return
-    end
-    R.on, R.mode = true, mode
-    R.steps = mode == "free" and R.FREE or (mode == "gun" and R.GUN or R.GUIDED)
-    R.prev, R.last_n, R.last_sample = nil, 0, -10
-    R.muted, R.muted_n, R.phases, R.events, R.marks, R.samples = {}, 0, {}, 0, 0, 0
-    R.ph, R.step = nil, 0
-    R.say("=== recorder started (" .. mode .. ") ===")
-    tracer.crumb("recorder", "start")
-    R.find_child_motions()
-    R.refresh_targets(now)
-    local names = {}
-    for _, c in ipairs(R.targets) do names[#names + 1] = c.full end
-    R.say(string.format("   reading %d components: %s", #R.targets, table.concat(names, ", ")))
-    R.say(string.format("   animation components found: %d", #R.motions))
-    for i, m in ipairs(R.motions) do
-        pcall(function()
-            local okc, cnt = pcall(function() return m:call("getLayerCount") end)
-            R.say(string.format("   motion%d: %s, getLayerCount -> %s", i, m:get_type_definition():get_full_name(), okc and tostring(cnt) or "failed"))
-            if okc and type(cnt) == "number" and cnt > 0 then
-                local layer = m:call("getLayer", 0)
-                if R.is_obj(layer) then
-                    local ln = layer:get_type_definition():get_full_name()
-                    R.say("   layer type: " .. ln .. ", getters read: " .. table.concat(R.layer_getters(layer:get_type_definition()), ", "))
-                    dbg.pin = true
-                    probe_type(ln, false, { "frame", "motion", "node", "bank", "speed", "blend", "weight", "state" }, 60)
-                    dbg.pin = false
-                end
-            end
-        end)
-        dbg.pin = true
-        probe_type("via.motion.Motion", false, { "layer", "node", "motion", "bank" }, 50)
-        dbg.pin = false
-    end
-    R.begin_step(1, now)
-end
-
--- The report: block candidates, then what happened while healing.
-function R.analyse()
-    local lines = {}
-    local function add(t) lines[#lines + 1] = t end
-    local by = {}
-    for _, p in ipairs(R.phases) do by[p.key] = p end
-    add(string.format("recorder: %d samples, %d fields tracked, %d ignored as noise, %d changes listed", R.samples, R.last_n, R.muted_n, R.events))
-
-    local b1, b2, r1, r2 = by.block1, by.block2, by.rest1, by.rest2
-    if b1 and b2 and r1 and r2 then
-        local cands = {}
-        for key, a in pairs(b1.keys) do
-            local b, ra, rb = b2.keys[key], r1.keys[key], r2.keys[key]
-            local meta = R.meta[key]
-            if b and ra and rb and meta and a.last ~= a.first_from and a.first_from == b.first_from and a.last == b.last
-                and ra.last == a.first_from and rb.last == a.first_from then
-                local kind = type(a.last) == "boolean" and 3
-                    or ((type(a.last) == "number" and a.last == math.floor(a.last) and math.abs(a.last - a.first_from) <= 16) and 2)
-                    or (type(a.last) == "string" and 2) or 0
-                if kind > 0 then
-                    -- a field that ALSO flips to the same value while healing is not a block signal (isBothHands was one)
-                    local hk = by.heal and by.heal.keys[key]
-                    local heal_too = hk ~= nil and (hk.first_to == a.last or hk.last == a.last)
-                    cands[#cands + 1] = { key = key, off = a.first_from, on = a.last, kind = kind, heal_too = heal_too,
-                        changes = a.n + b.n + ra.n + rb.n, meta = meta }
-                end
-            end
-        end
-        table.sort(cands, function(x, y)
-            if x.heal_too ~= y.heal_too then return not x.heal_too end
-            local sx, sy = x.kind * 10 - x.changes, y.kind * 10 - y.changes
-            if sx ~= sy then return sx > sy end
-            return x.key < y.key
-        end)
-        if #cands == 0 then
-            add("BLOCK: no field switched on in both holds and back off after. Did the block really happen both times?")
-            add("   (the lines above show what did change; send me the debug file)")
-        else
-            add("BLOCK candidates (on in both holds, off after, still while idle):")
-            for i = 1, math.min(#cands, 10) do
-                local c = cands[i]
-                add(string.format("   %d. %s : %s -> %s  (%d changes)%s", i, c.key, R.fmt(c.off), R.fmt(c.on), c.changes,
-                    c.heal_too and "  [also does this while healing: not a block signal]" or ""))
-            end
-            local best = cands[1]
-            -- 9.8: the stand-in's block pose uses the built-in signal (see H.POSE). The best candidate is kept for the panel's
-            -- checkbox as an EXTRA signal, never switched on by itself.
-            R.signal = { comp = best.meta.comp, path = best.meta.path, on = best.on, off = best.off, text = best.key }
-            R.use_signal = false
-            add("The block pose uses the built-in signal (IsGuardCancelAccepted). #1 is only kept as an optional extra: tick it in the panel to add it.")
-        end
-    else
-        add("BLOCK: the guided steps were not all done, so no block signal was worked out.")
-    end
-
-    -- the built-in signals checked against what you really did (so a different game version or setup shows up here)
-    local function share(p)
-        local pc = p and p.pose
-        if not pc or pc.n == 0 then return nil, 0 end
-        return pc.g, pc.n
-    end
-    do
-        local g1, n1 = share(by.block1)
-        local g2, n2 = share(by.block2)
-        local gr1, nr1 = share(by.rest1)
-        local gr2, nr2 = share(by.rest2)
-        local gi, ni = share(by.idle)
-        if n1 > 0 or n2 > 0 then
-            local rest_on = (gr1 or 0) + (gr2 or 0)
-            local ok = (g1 or 0) >= 3 and (g2 or 0) >= 3 and rest_on <= 16 and (gi or 0) == 0
-            add(string.format("BUILT-IN BLOCK SIGNAL (%s): on in %d/%d readings of block 1, %d/%d of block 2; on in %d/%d while resting, %d/%d while idle: %s",
-                H.POSE.guard_src, g1 or 0, n1, g2 or 0, n2, rest_on, nr1 + nr2, gi or 0, ni, ok and "WORKS" or "CHECK THIS (it did not follow your blocks)"))
-        end
-    end
-
-    local hp = by.heal
-    if hp then
-        local pc = hp.pose
-        if pc and pc.h > 0 then
-            add(string.format("HEAL ANIMATION (PlayerHands.actionID 16/17): from +%.2f s to +%.2f s, %.1f s long.",
-                pc.heal_first or 0, pc.heal_last or 0, (pc.heal_last or 0) - (pc.heal_first or 0)))
-        else
-            add("HEAL ANIMATION: PlayerHands.actionID never became 16/17 during that step, so the heal pose would not show. Did the character really use an item?")
-        end
-        if hp.item_name then
-            add(string.format("   item: %s taken out of the inventory %.2f s into the step (%s the animation).", hp.item_name, hp.item_at - hp.t0,
-                (pc and pc.heal_last and (hp.item_at - hp.t0) >= pc.heal_last - 0.5) and "at the end of" or "during"))
-        else
-            add("   no healing item left the inventory during that step (use a Herb, Chem Fluid or Remedy, not a different item).")
-        end
-        local list = {}
-        for key, rec in pairs(hp.keys) do list[#list + 1] = { key = key, rec = rec } end
-        table.sort(list, function(a, b)
-            if a.rec.t_first ~= b.rec.t_first then return a.rec.t_first < b.rec.t_first end
-            return a.key < b.key
-        end)
-        add(string.format("   %d fields changed during the heal (in time order, the ones that came back to where they started marked *):", #list))
-        for i = 1, math.min(#list, 22) do
-            local e = list[i]
-            local back = not R.differs(e.rec.first_from, e.rec.last)
-            add(string.format("   %s +%.2f..%.2f s  %s : %s -> %s%s  (%d)", back and "*" or " ", e.rec.t_first, e.rec.t_last or e.rec.t_first, e.key,
-                R.fmt(e.rec.first_from), back and (R.fmt(e.rec.first_to) .. " -> ") or "", R.fmt(e.rec.last), e.rec.n))
-        end
-    end
-    return lines
-end
-
--- 9.28: fields whose values in the `pos` steps never occur in the `neg` steps (a step is only used when it was recorded).
-function R.gun_candidates(by, pos, neg, words)
-    local out = {}
-    for key, meta in pairs(R.meta) do
-        if not R.muted[key] then
-            local pv, nv, ok = {}, {}, true
-            local function take(names, into)
-                for _, nm in ipairs(names) do
-                    local ph = by[nm]
-                    if ph and ph.vals then
-                        local set = ph.vals[key]
-                        if not set or set.n == 0 or set.n >= 7 then ok = false return end
-                        for i = 1, set.n do
-                            local dup = false
-                            for _, x in ipairs(into) do if not R.differs(x, set[i]) then dup = true break end end
-                            if not dup then into[#into + 1] = set[i] end
-                        end
-                    else
-                        ok = false
-                        return
-                    end
-                end
-            end
-            take(pos, pv)
-            take(neg, nv)
-            if ok and #pv >= 1 and #pv <= 4 and #nv >= 1 and #nv <= 6 then
-                local overlap = false
-                for _, a in ipairs(pv) do
-                    for _, b in ipairs(nv) do if not R.differs(a, b) then overlap = true end end
-                end
-                if not overlap then
-                    local low = table.concat(meta.path, "."):lower() -- (the field's own name: every PlayerGun field would fit "gun" if the type name counted)
-                    local hit = 0
-                    for _, w in ipairs(words) do if low:find(w, 1, true) then hit = 1 break end end
-                    local t1 = type(pv[1])
-                    out[#out + 1] = { key = key, pos = pv, neg = nv, meta = meta, hit = hit, kind = t1 == "boolean" and 1 or (t1 == "number" and 2 or 3) }
-                end
-            end
-        end
-    end
-    table.sort(out, function(a, b)
-        if a.hit ~= b.hit then return a.hit > b.hit end
-        if a.kind ~= b.kind then return a.kind < b.kind end
-        if #a.pos ~= #b.pos then return #a.pos < #b.pos end
-        if #a.neg ~= #b.neg then return #a.neg < #b.neg end
-        return a.key < b.key
-    end)
-    return out
-end
-
-function R.fmt_list(t)
-    local o = {}
-    for _, x in ipairs(t) do o[#o + 1] = R.fmt(x) end
-    return table.concat(o, ", ")
-end
-
-function R.analyse_gun()
-    local lines = {}
-    local function add(t) lines[#lines + 1] = t end
-    local by = {}
-    for _, p in ipairs(R.phases) do by[p.key] = p end
-    add(string.format("gun recording: %d samples, %d fields tracked, %d ignored as noise", R.samples, R.last_n, R.muted_n))
-    local G = H.GUN
-    for _, what in ipairs({ "gun", "aim" }) do
-        local label = what == "gun" and "GUN OUT" or "AIMING"
-        local need = {}
-        for _, k in ipairs(R.GUN_POS[what]) do need[#need + 1] = k end
-        for _, k in ipairs(R.GUN_NEG[what]) do need[#need + 1] = k end
-        local missing = {}
-        for _, k in ipairs(need) do if what == "gun" and k == "shoot" then -- (the shooting step is allowed to be skipped for the gun-out signal)
-            elseif not (by[k] and by[k].vals) then missing[#missing + 1] = k end end
-        if what == "gun" and not (by.shoot and by.shoot.vals) then
-            local pos = {}
-            for _, k in ipairs(R.GUN_POS.gun) do if k ~= "shoot" then pos[#pos + 1] = k end end
-            R.GUN_POS_USED = pos
-        else
-            R.GUN_POS_USED = R.GUN_POS[what]
-        end
-        if #missing > 0 then
-            add(label .. ": these steps were not recorded: " .. table.concat(missing, ", ") .. ", so no signal was worked out.")
-        else
-            local cands = R.gun_candidates(by, R.GUN_POS_USED, R.GUN_NEG[what], R.GUN_WORDS[what])
-            if #cands == 0 then
-                add(label .. ": no field had values in the steps with it that it never had in the other steps. Did it really happen in each step?")
-            else
-                add(label .. " candidates (values with it / values without it):")
-                for i = 1, math.min(#cands, 8) do
-                    local c = cands[i]
-                    add(string.format("   %d. %s : %s  /  %s%s", i, c.key, R.fmt_list(c.pos), R.fmt_list(c.neg), c.hit == 1 and "  [name fits]" or ""))
-                end
-                local best = cands[1]
-                G.signals[what] = { comp = best.meta.comp, path = best.meta.path, vals = best.pos, text = best.key }
-                add(string.format("   -> #1 is now used for the %s pose (untick 'use the learned gun signals' in the panel to go back).", what == "gun" and "gun-out" or "aiming"))
-            end
-        end
-    end
-    -- the shot
-    local sp = by.shoot
-    if sp then
-        local calls = sp.shot_calls or 0
-        local installed = #enemy.hit.hook.installed
-        add(string.format("SHOT: the gun's own shoot call ran %d times in the shooting step (you fired three shots; a shot runs one or two calls)%s", calls,
-            installed == 0 and "  [the shot hook is not installed: the shooting pose cannot work]" or (calls >= 3 and ": OK" or ": CHECK THIS (fewer calls than shots)")))
-        if sp.vals and by.aim1 and by.aim2 then
-            local extra = {}
-            for key, set in pairs(sp.vals) do
-                local a, b = by.aim1.vals and by.aim1.vals[key], by.aim2.vals and by.aim2.vals[key]
-                if set.n > 0 and set.n < 7 and a and b and not R.muted[key] then
-                    local novel = {}
-                    for i = 1, set.n do
-                        local known = false
-                        for _, src in ipairs({ a, b }) do
-                            for j = 1, src.n do if not R.differs(src[j], set[i]) then known = true end end
-                        end
-                        if not known then novel[#novel + 1] = set[i] end
-                    end
-                    if #novel > 0 and #novel <= 3 then extra[#extra + 1] = string.format("%s : %s", key, R.fmt_list(novel)) end
-                end
-            end
-            table.sort(extra)
-            if #extra > 0 then
-                add("while shooting these fields had values they never had while only aiming (what a shot or reload looks like, for a later build):")
-                for i = 1, math.min(#extra, 12) do add("   " .. extra[i]) end
-            end
-        end
-    else
-        add("SHOT: the shooting step was not reached.")
-    end
-    return lines
-end
-
-function R.stop(why)
-    if not R.on then return end
-    local now = os.clock()
-    R.close_phase(now)
-    R.on = false
-    R.say("=== recorder " .. tostring(why or "stopped") .. " ===")
-    local ok, lines = pcall(R.mode == "gun" and R.analyse_gun or R.analyse)
-    if ok then
-        R.report = lines
-        for _, l in ipairs(lines) do R.say(l) end
-    else
-        R.report = { "recorder: analysis failed: " .. tostring(lines) }
-        R.say(R.report[1])
-    end
-    R.say("=== recorder done: send me the debug file ===")
-    tracer.crumb("clean", "recorder finished")
-end
-
--- Every frame: the F6 key, the steps, the ten-per-second reading.
-function pstat.rec_update(now)
-    local okk, down = pcall(function() return reframework:is_key_down(R.hotkey) end)
-    down = okk and down == true
-    if down and not R.key_was_down then R.key_pressed(now) end
-    R.key_was_down = down
-    if not R.on then return end
-
-    local st = R.steps[R.step]
-    if st then
-        local ended = now >= R.step_end
-        local P = H.POSE
-        H.pose_read(now)
-        if P.reads ~= R.pose_reads_seen then -- a new reading of my block / heal signals: count it against the step it happened in
-            R.pose_reads_seen = P.reads
-            local ph = R.ph
-            if ph then
-                local pc = ph.pose
-                if not pc then
-                    pc = { n = 0, g = 0, h = 0 }
-                    ph.pose = pc
-                end
-                pc.n = pc.n + 1
-                if P.guard then pc.g = pc.g + 1 end
-                if P.heal_raw then
-                    pc.h = pc.h + 1
-                    pc.heal_first = pc.heal_first or (now - ph.t0)
-                    pc.heal_last = now - ph.t0
-                    ph.last_event_at = now
-                    if not ph.anim_seen then
-                        ph.anim_seen = true
-                        R.say(string.format("  MARK heal animation started (PlayerHands.actionID %s) at +%.2f s", tostring(P.hands_id), now - ph.t0))
-                    end
-                elseif ph.anim_seen and not ph.anim_end_said then
-                    ph.anim_end_said = true
-                    R.say(string.format("  MARK heal animation over (PlayerHands.actionID %s) at +%.2f s", tostring(P.hands_id), now - ph.t0))
-                end
-            end
-        end
-        if st.heal and R.ph then
-            local ph = R.ph
-            if ph.item_name and not ph.item_said then
-                ph.item_said = true
-                R.say(string.format("  MARK item used: %s at +%.2f s (the game takes it at the END of the animation)", ph.item_name, ph.item_at - ph.t0))
-            end
-            if ph.item_at and (not ph.last_event_at or ph.item_at > ph.last_event_at) then ph.last_event_at = ph.item_at end
-            -- the animation and the gun coming back up have had their time: 6 s after the last sign of the heal
-            if ph.last_event_at and now >= ph.last_event_at + 6 then ended = true end
-        end
-        if ended then
-            if R.step < #R.steps then R.begin_step(R.step + 1, now) else R.stop("finished") end
-            if not R.on then return end
-        end
-    end
-
-    if now - R.last_sample < R.SAMPLE_EVERY then return end
-    R.last_sample = now
-    if not player_object() then R.prev = nil return end
-    if now - R.targets_at > 3 then R.refresh_targets(now) end
-    local cur, nplain = R.sample()
-    local n = 0
-    for _ in pairs(cur) do n = n + 1 end
-    R.samples = R.samples + 1
-    if R.last_n > 0 and n < R.last_n * 0.5 then -- the player object was replaced (a loading screen): start over rather than log everything as changed
-        R.prev = nil
-        R.last_n = n
-        R.refresh_targets(now)
-        R.say("  (player objects changed at +" .. string.format("%.1f", R.ph and (now - R.ph.t0) or 0) .. " s: skipped a reading)")
-        return
-    end
-    R.last_n = math.max(R.last_n, n)
-    local vph = R.ph
-    if vph and vph.vals and now - vph.t0 >= 1.0 then -- (9.28) the values each field has in this step, once the pose has settled
-        for key, v in pairs(cur) do
-            if R.meta[key] then
-                local set = vph.vals[key]
-                if not set then
-                    set = { n = 0 }
-                    vph.vals[key] = set
-                end
-                if set.n < 7 then
-                    local seen = false
-                    for i = 1, set.n do
-                        if not R.differs(set[i], v) then seen = true break end
-                    end
-                    if not seen then
-                        set.n = set.n + 1
-                        set[set.n] = v
-                    end
-                end
-            end
-        end
-    end
-    local prev = R.prev
-    R.prev = cur
-    if not prev then return end
-    local changed = {}
-    for key, v in pairs(cur) do
-        local pv = prev[key]
-        if pv ~= nil and R.differs(pv, v) then changed[#changed + 1] = key end
-    end
-    table.sort(changed)
-    for _, key in ipairs(changed) do R.on_change(now, key, prev[key], cur[key]) end
-end
-
-function pstat.rec_draw(now)
-    if not R.on then return end
-    local st = R.steps[R.step]
-    if not st then return end
-    pcall(draw.text, string.format("RE7MP RECORDER (%s)  step %d/%d", R.mode, R.step, #R.steps), 24, 120, 0xFF3030FF)
-    pcall(draw.text, st.text, 24, 140, 0xFF00FFFF)
-    pcall(draw.text, string.format("%.0f s left   [F6] %s", math.max(0, R.step_end - now), R.mode == "free" and "mark" or "next step"), 24, 160, 0xFFFFFFFF)
-end
 
 -- ---- the learned block signal ----
 function R.signal_text()
@@ -24134,20 +21068,9 @@ function R.guard_now(now)
     return R.sig_val
 end
 
+-- the signals it learned stay usable without the probe: these are choices of yours, not research
 function pstat.rec_panel()
     local now = os.clock()
-    if R.on then
-        local st = R.steps[R.step]
-        imgui.text(string.format("    RECORDING (%s): step %d/%d  %s", R.mode, R.step, #R.steps, st and st.text or ""))
-        if imgui.button("    11. " .. (R.mode == "free" and "Mark now" or "Next step") .. "   [F6]##recnext") then R.key_pressed(now) end
-        if imgui.button("    11. Stop and write the report##recstop") then R.stop("stopped from the panel") end
-    else
-        if imgui.button("11. Record my player, guided (block twice, then use a Herb)") then R.start("guided") end
-        if imgui.button("11. Record my player, free (you mark what you do with F6)") then R.start("free") end
-        if imgui.button("11. Record my player with a GUN (gun out, aim twice, fire three shots)") then R.start("gun") end
-        imgui.text("    Only reads fields and writes down what changed: no hooks, so it can't crash the game like tracing can.")
-    end
-    for i = math.max(1, #R.report - 30), #R.report do imgui.text("    " .. R.report[i]) end
     do -- (9.28) the gun signals this recording learned
         local G = H.GUN
         if G.signals.gun or G.signals.aim then
@@ -24513,7 +21436,7 @@ end
 local settings_saved_key, settings_last_check = nil, 0
 
 local function settings_snapshot()
-    return {
+    local t = {
         death_mode_choice = death.mode, dw_auto_revives = CFG.dw.auto_revives, dw_hold = CFG.dw.hold, exec_wipe = death.exec_wipe, bleed_on = pstat.bleed.on, bleed_secs = pstat.bleed.SECS, ping_mode = pings.mode, item_sync = items.enabled,
         show_skeleton = state.show_skeleton, freeze_instead = lobby.freeze_instead,
         auto_join = lobby.auto_join, auto_start = lobby.auto_start,
@@ -24522,9 +21445,7 @@ local function settings_snapshot()
         hide_near = math.floor(CFG.HIDE_NEAR_DISTANCE * 100 + 0.5) / 100, show_parked = enemy.show_parked, enemy_boxes = enemy.show_boxes, enemy_hide_walls = enemy.hide_walls,
         revive_radius = math.floor(pstat.revive_radius * 10 + 0.5) / 10, revive_pct = pstat.revive_pct,
         revive_hold = math.floor(pstat.revive_hold * 2 + 0.5) / 2,
-        friend_helps = CFG.friend.ai.on, friend_revive = CFG.friend.ai.revive, friend_heal = CFG.friend.ai.heal, friend_heal_below = CFG.friend.ai.below, -- (10.6)
-        friend_fights = CFG.friend.fight.on, friend_heals_itself = CFG.friend.fight.heal_self, friend_self_below = CFG.friend.fight.heal_below, friend_hurt_pct = CFG.friend.fight.hurt_pct, -- (10.8)
-        friend_shoot_m = CFG.friend.fight.NEAR_YOU, friend_crouch_lift = CFG.friend.crouch_lift, friend_guard_m = CFG.friend.body.BLOCK_DIST, friend_revive_after_over = CFG.friend.over.on, friend_ground_feet = CFG.friend.ground.on, friend_shot_gap_ms = math.floor(CFG.friend.fight.MIN_GAP * 1000 + 0.5), act_layers = CFG.mbank.act_on, align_head = CFG.gmot.ALIGN.on, puzzle_sync = CFG.puzzle.on, fade_watchdog = CFG.fade.on, story_auto = CFG.match.auto, -- (10.9; 10.10: friend_ground_feet, friend_shot_gap_ms, act_layers; 12.5: align_head)
+        act_layers = CFG.mbank.act_on, align_head = CFG.gmot.ALIGN.on, puzzle_sync = CFG.puzzle.on, fade_watchdog = CFG.fade.on, story_auto = CFG.match.auto, -- (10.10: act_layers; 12.5: align_head)
         show_retired_panels = CFG.show_retired or nil, -- (10.7) a hidden switch (only written when true): brings back the four menu sections that were retired
         guard_signal = pstat.rec and pstat.rec.signal or nil, use_guard_signal = pstat.rec and pstat.rec.use_signal or false,
         occlude = state.occlude, menu_hide = state.menu_hide, wall_skip = state.occ.skip_list(),
@@ -24574,6 +21495,8 @@ local function settings_snapshot()
         car_brain_off = CFG.carsync and CFG.carsync.opt.brain_off, car_seat_x = CFG.carsync and CFG.carsync.opt.seat_x, car_run_damage = CFG.carsync and CFG.carsync.opt.run_damage, car_motion = CFG.carsync and CFG.carsync.opt.motion,
         enemy_clips = CFG.eanim ~= nil and CFG.eanim.on == true, -- (9.41)
     }
+    for k, v in pairs(CFG.friend.settings_out()) do t[k] = v end -- (12.157) the friend's settings, under the same names as before
+    return t
 end
 
 local function settings_key(t)
@@ -24649,33 +21572,12 @@ function CFG.reset.apply(d, live)
     if type(d.revive_radius) == "number" and d.revive_radius >= 1 and d.revive_radius <= 10 and d.revive_radius ~= 4 then pstat.revive_radius = d.revive_radius end
     if type(d.revive_hold) == "number" and d.revive_hold >= 1 and d.revive_hold <= 10 then pstat.revive_hold = d.revive_hold end
     if type(d.revive_pct) == "number" and d.revive_pct >= 5 and d.revive_pct <= 100 then pstat.revive_pct = math.floor(d.revive_pct) end
-    -- (10.6) what Ethan's friend does for you
-    if type(d.friend_helps) == "boolean" then CFG.friend.ai.on = d.friend_helps end
-    if type(d.friend_revive) == "boolean" then CFG.friend.ai.revive = d.friend_revive end
-    if type(d.friend_heal) == "boolean" then CFG.friend.ai.heal = d.friend_heal end
-    if type(d.friend_heal_below) == "number" and d.friend_heal_below >= 10 and d.friend_heal_below <= 80 then CFG.friend.ai.below = math.floor(d.friend_heal_below) end
+    pcall(CFG.friend.settings_in, d) -- (12.157) the friend's own settings, read by its file
     if type(d.act_layers) == "boolean" then CFG.mbank.act_on = d.act_layers end -- (10.10) small actions on a second layer
     if type(d.align_head) == "boolean" then CFG.gmot.ALIGN.on = d.align_head end
     if type(d.fade_watchdog) == "boolean" and CFG.fade then CFG.fade.on = d.fade_watchdog end -- (12.6)
     if type(d.story_auto) == "boolean" and CFG.match and CFG.match.set_auto then CFG.match.set_auto(d.story_auto, false) end -- (12.6)
     if CFG.puzzle then CFG.puzzle.on = true end -- (12.65) always on -- (12.5) the shadow puzzle stands -- (12.5) the body's head kept under their camera during interaction clips
-    -- (10.8) what the fighting friend does for itself
-    if type(d.friend_fights) == "boolean" then CFG.friend.fight.on = d.friend_fights end
-    if type(d.friend_heals_itself) == "boolean" then CFG.friend.fight.heal_self = d.friend_heals_itself end
-    if type(d.friend_self_below) == "number" and d.friend_self_below >= 10 and d.friend_self_below <= 80 then CFG.friend.fight.heal_below = math.floor(d.friend_self_below) end
-    if type(d.friend_hurt_pct) == "number" and d.friend_hurt_pct >= 0 and d.friend_hurt_pct <= 30 then CFG.friend.fight.hurt_pct = math.floor(d.friend_hurt_pct) end
-    do -- (10.9) how near YOU an enemy must be for the friend to shoot it (5 m by default; the 10.8 build shot at 10 m), and how high its crouching body stands
-        local FTs = CFG.friend.fight
-        if type(d.friend_shoot_m) == "number" and d.friend_shoot_m >= FTs.NEAR_MIN and d.friend_shoot_m <= FTs.NEAR_MAX then FTs.NEAR_YOU = math.floor(d.friend_shoot_m * 2 + 0.5) / 2 end
-        if type(d.friend_shot_gap_ms) == "number" and d.friend_shot_gap_ms >= FTs.MIN_GAP_LO * 1000 and d.friend_shot_gap_ms <= FTs.MIN_GAP_HI * 1000 then FTs.MIN_GAP = math.floor(d.friend_shot_gap_ms / 10 + 0.5) / 100 end -- (10.10)
-        local FBs = CFG.friend.body
-        if type(d.friend_guard_m) == "number" and d.friend_guard_m >= FBs.BLOCK_MIN and d.friend_guard_m <= FBs.BLOCK_MAX then FBs.BLOCK_DIST = math.floor(d.friend_guard_m * 10 + 0.5) / 10 end
-        if type(d.friend_crouch_lift) == "number" and d.friend_crouch_lift >= CFG.body.CROUCH_EXTRA_MIN and d.friend_crouch_lift <= CFG.body.CROUCH_EXTRA_TOP then
-            CFG.friend.crouch_lift = math.floor(d.friend_crouch_lift * 1000 + 0.5) / 1000
-        end
-    end
-    if type(d.friend_revive_after_over) == "boolean" then CFG.friend.over.on = d.friend_revive_after_over end -- (10.9)
-    if type(d.friend_ground_feet) == "boolean" then CFG.friend.ground.on = d.friend_ground_feet end -- (10.10)
     if type(d.show_retired_panels) == "boolean" then CFG.show_retired = d.show_retired_panels end -- (10.7)
     if type(d.occlude) == "boolean" then state.occlude = d.occlude end
     if type(d.menu_hide) == "boolean" then state.menu_hide = d.menu_hide end
@@ -25955,68 +22857,6 @@ function CFG.who.set_bot_act(key)
         end
     end
     return false
-end
-
--- (10.26) FOLLOW OR STAY: one key in the game. Until 10.25 this was three radios in re7mp.exe (follows you / stays put / beside you); they are gone
--- from the exe, and "beside you" is gone altogether. F5 flips Ethan's friend between FOLLOWING you (the start; it walks after you and stops 2 m away) and
--- STAYING PUT (it stops where it stands now). The exe is told with kind 11 "mode:follow" / "mode:stay": once when the key is pressed and again every
--- SEND_EVERY s, like the other friend commands, so a friend that was started later (or an exe that missed one) gets the current choice. A corner of the
--- screen says which one it is and which key flips it. F7 stays the item "Give" key (CFG.give.hotkey), which is why this one is F5 (0x74, free).
--- Nothing here runs unless the friend is the other player (CFG.friend.present()): a real player has no such command.
-CFG.friend.mode = {
-    hotkey = 0x74, key_name = "F5", key_was_down = false,
-    stay = false,                          -- false = it follows you (what the exe starts with), true = it stays where it stands
-    told = nil, told_at = -100, SEND_EVERY = 10, sent = 0, presses = 0,
-    hint = true,                           -- the corner text
-    TEXT_FOLLOW = "Ethan's friend follows you  (F5 = stay put)",
-    TEXT_STAY = "Ethan's friend stays put  (F5 = follow you)",
-}
-
--- Choose follow (false) or stay (true) and say so to the exe at once (when the friend is there; update() repeats it).
-function CFG.friend.mode.set(stay)
-    local M = CFG.friend.mode
-    stay = stay == true
-    if M.stay ~= stay then say("Ethan's friend: now " .. (stay and "stays put" or "follows you")) end
-    M.stay = stay
-    M.told = nil -- (so update() sends it on its next look)
-end
-
-function CFG.friend.mode.toggle()
-    local M = CFG.friend.mode
-    M.presses = M.presses + 1
-    M.set(not M.stay)
-    return M.stay
-end
-
--- Every frame: the key (once per press), and the repeat of the current choice to the exe.
-function CFG.friend.mode.update(now)
-    local M = CFG.friend.mode
-    local okk, down = pcall(function() return reframework:is_key_down(M.hotkey) end)
-    down = okk and down == true
-    local friend_here = CFG.friend.present() and peer_present(now)
-    if down and not M.key_was_down and friend_here then M.toggle() end
-    M.key_was_down = down
-    if not friend_here then
-        M.told = nil -- the friend is not here (the exe is stopped or it is a real player): tell it again when it comes
-        return
-    end
-    local want = M.stay and "stay" or "follow"
-    if M.told ~= want or now - M.told_at >= M.SEND_EVERY then
-        M.told, M.told_at = want, now
-        M.sent = M.sent + 1
-        pcall(net_send, CFG.who.BOT_MSG, "mode:" .. want)
-    end
-end
-
--- Every frame: the corner text. Top right (the Give hint, the REC line and the chat sit at the left; the lobby message is top left).
-function CFG.friend.mode.draw(now)
-    local M = CFG.friend.mode
-    if not M.hint or not CFG.friend.present() or not peer_present(now) then return end
-    local sz = { x = 1920, y = 1080 }
-    pcall(function() local d = imgui.get_display_size() if d and d.x and d.x > 100 then sz = d end end)
-    local text = M.stay and M.TEXT_STAY or M.TEXT_FOLLOW
-    local x = math.max(24, math.floor(sz.x - #text * 8 - 28)) -- (about 8 px a letter, so the longer line still fits)
-    pcall(draw.text, text, x, 24, 0xFF00D7FF)
 end
 
 function CFG.who.entry(key)
@@ -31493,42 +28333,6 @@ end
 -- searched ONCE per prop per minute for objects named sm0087_* and the nearest 6 are written down: path, place, how far from me, components, and the state of its state machine (get_ / getCurrentState
 -- only). That is what a "like the van door" sync needs and what no file holds yet (health.motion_banks.scripted_moves.gimmicks).
 CFG.jack.gim = { seen = {}, list = {}, n = { probes = 0, errors = 0 } }
-function CFG.jack.probe_gimmick(path, who, now)
-    local J = CFG.jack
-    local sm = tostring(path):match("SetModel/(sm%d+)/")
-    if not sm then return end
-    local G = J.gim
-    if G.seen[sm] and now - G.seen[sm] < 60 then return end
-    G.seen[sm] = now
-    G.n.probes = G.n.probes + 1
-    local lp = state.local_pos
-    local found = {}
-    local ok, err = pcall(each_gameobject, function(go, p)
-        local okn, nm = pcall(function() return go:call("get_Name") end)
-        if okn and type(nm) == "string" and nm:sub(1, #sm + 1) == sm .. "_" then
-            local rec = { name = nm, path = p:sub(1, 110) }
-            pcall(function()
-                local pos = go:call("get_Transform"):call("get_Position")
-                rec.pos = string.format("%.1f,%.1f,%.1f", pos.x, pos.y, pos.z)
-                rec.far = lp and math.sqrt((pos.x - lp.x) ^ 2 + (pos.y - lp.y) ^ 2 + (pos.z - lp.z) ^ 2) or 1e9
-            end)
-            pcall(function() rec.components = table.concat(component_names(go), ","):sub(1, 260) end)
-            pcall(function()
-                local fsm = go:call("getComponent(System.Type)", sdk.typeof("via.fsm.Fsm"))
-                if fsm then rec.fsm_state = tostring(fsm:call("getCurrentState(System.UInt32)", 0)) end
-            end)
-            found[#found + 1] = rec
-        end
-        return false
-    end, 20000)
-    if not ok then G.n.errors = G.n.errors + 1 G.last_error = tostring(err):sub(1, 100) end
-    table.sort(found, function(a, b) return (a.far or 1e9) < (b.far or 1e9) end)
-    while #found > 6 do table.remove(found) end
-    for _, r in ipairs(found) do r.far = r.far and math.floor(r.far * 10) / 10 or nil end
-    G.list[#G.list + 1] = { at = string.format("%.1f", now % 100000), prop = sm, who = who, objects = found }
-    while #G.list > 6 do table.remove(G.list, 1) end
-    J.note(string.format("the prop of that move (%s): %d object(s) named %s_* found, the nearest %s", sm, #found, sm, found[1] and (found[1].path .. " " .. tostring(found[1].components):sub(1, 80)) or "none"), true)
-end
 
 function CFG.jack.note(text, journal)
     local J = CFG.jack
@@ -31603,7 +28407,7 @@ function CFG.jack.sender(m, go, now, only_move) -- (12.156) only_move: not Ethan
             end
             if seen then J.paths_seen[path] = seen + 1 end
             J.note(string.format("my Ethan is in a scripted move: its list is %s (bank %d)", path, bank), true)
-            pcall(J.probe_gimmick, path, "mine", now) -- (12.39)
+            if J.probe_gimmick then pcall(J.probe_gimmick, path, "mine", now) end -- (12.39)
         end
         S.t = now
         local clip = -1
@@ -31701,7 +28505,7 @@ function CFG.jack.on_msg(payload)
         clip = tonumber(clip)
         if J.valid_path(path) and clip >= -1 and clip < 65535 then
             if J.remote == nil or J.remote.path ~= path then J.note(string.format("their Ethan is in a scripted move: its list is %s", path), true) end
-            if J.remote == nil or J.remote.path ~= path then pcall(J.probe_gimmick, path, "theirs", now) end -- (12.39)
+            if J.probe_gimmick and (J.remote == nil or J.remote.path ~= path) then pcall(J.probe_gimmick, path, "theirs", now) end -- (12.39)
             J.remote = { clip = math.floor(clip), path = path, at = now }
             J.last_path = path
             return
@@ -36944,9 +33748,21 @@ function W.build(now)
         if #list == 0 then
             lines[3] = AI.on and "Enemies going for: none near either player" or "Enemies going for: only the host (the stand-in box is off)"
         else
+            -- (12.157) the names players know ("Molded 2"), not the object names (Em4000_57f1b57b48f2); numbered by object name, so a number stays with its enemy while the order (nearest
+            -- first) changes
+            local label, kin = {}, {}
+            for _, e in ipairs(list) do
+                local l = CFG.ids and CFG.ids.label(e.name) or e.name
+                label[e.name], kin[l] = l, kin[l] or {}
+                table.insert(kin[l], e.name)
+            end
+            for _, names in pairs(kin) do
+                table.sort(names)
+                if #names > 1 then for i, nm in ipairs(names) do label[nm] = label[nm] .. " " .. i end end
+            end
             for i, e in ipairs(list) do
-                if i > 4 then lines[#lines + 1] = string.format("  ... and %d more", #list - 4) break end
-                lines[#lines + 1] = string.format("  %s -> %s   (%s in %d s)", e.name, e.who == "me" and "this PC" or other, e.coin and "coin toss" or "can switch", e.secs)
+                if i > 6 then lines[#lines + 1] = string.format("  ... and %d more", #list - 6) break end
+                lines[#lines + 1] = string.format("  %s -> %s   (%s in %d s)", label[e.name], e.who == "me" and "this PC" or other, e.coin and "coin toss" or "can switch", e.secs)
             end
         end
         return lines
@@ -37128,7 +33944,7 @@ function T.pass(now)
             end
             rec.last = who or "?"
             rec.last_d_me, rec.last_d_them = math.floor(it.dm * 10) / 10, math.floor(it.dt * 10) / 10
-            if T.probe_due(now) and tostring(it.root.name):find(T.PROBE) then -- (12.32) Mia: her AI is read now and then (get_* only), see T.probe_ai
+            if T.probe_due and T.probe_due(now) and tostring(it.root.name):find(T.PROBE) then -- (12.32) Mia: her AI is read now and then (get_* only), see T.probe_ai
                 local okq, errq = pcall(T.probe_ai, it.root, now, who, it.dm, it.dt)
                 if not okq then T.mia.errors = T.mia.errors + 1 T.mia.last_error = tostring(errq):sub(1, 100) end
             end
@@ -37165,101 +33981,10 @@ end
 T.PROBE, T.PROBE_EVERY_S, T.PROBE_MAX, T.PROBE_KEEP, T.PROBE_MAX_GETTERS, T.PROBE_MAX_COMPONENTS = "^[Ee][Mm]2[01]00", 6, 60, 10, 70, 40
 T.mia = { samples = {}, taken = 0, errors = 0, last_at = -100, last_error = nil, skipped_busy = 0 }
 
-local function probe_plain(v)
-    local tv = type(v)
-    if tv == "number" then
-        if v ~= v then return "nan" end
-        return math.floor(v * 1000 + 0.5) / 1000
-    end
-    if tv == "boolean" then return v end
-    if tv == "string" then return (v:gsub("[%c|]", "_")):sub(1, 40) end
-    if v == nil then return "nil" end
-    local ok, n = pcall(function() return v:get_type_definition():get_full_name() end)
-    if ok and n then return "<" .. tostring(n):sub(1, 50) .. ">" end
-    return tostring(v):sub(1, 30)
-end
 
--- the no-argument getters of a component's type and its parent types: { "Name=value", ... }
-function T.probe_getters(c)
-    local out = {}
-    local okt, t = pcall(function() return c:get_type_definition() end)
-    if not okt or not t then return out end
-    local seen, depth = {}, 0
-    while t and depth < 5 and #out < T.PROBE_MAX_GETTERS do
-        local okn, tn = pcall(function() return t:get_full_name() end)
-        tn = okn and tostring(tn) or "?"
-        if tn:find("^via%.") or tn:find("^System%.") then break end
-        local okm, ml = pcall(function() return t:get_methods() end)
-        for _, m in ipairs(okm and ml or {}) do
-            if #out >= T.PROBE_MAX_GETTERS then break end
-            local okname, mname = pcall(function() return m:get_name() end)
-            if okname and type(mname) == "string" and not seen[mname] and (mname:find("^get_") or mname:find("^[Ii]s%u") or mname:find("^[Hh]as%u")) then
-                local okp, np = pcall(function() return m:get_num_params() end)
-                if okp and np == 0 then
-                    seen[mname] = true
-                    local okc, v = pcall(function() return c:call(mname) end)
-                    if okc then out[#out + 1] = string.format("%s=%s", (mname:gsub("^get_", "")), tostring(probe_plain(v))) end
-                end
-            end
-        end
-        local okpar, par = pcall(function() return t:get_parent_type() end)
-        t = okpar and par or nil
-        depth = depth + 1
-    end
-    return out
-end
 
--- the components of the enemy's object, each with its type and whether it is switched on
-function T.probe_components(root)
-    local out = {}
-    local okc, comps = pcall(function() return root.go:call("get_Components") end)
-    if not okc or not comps then return out end
-    for _, c in ipairs(CFG.mold.items(comps) or {}) do
-        if #out >= T.PROBE_MAX_COMPONENTS then break end
-        local okn, tn = pcall(function() return c:get_type_definition():get_full_name() end)
-        local oke, en = pcall(function() return c:call("get_Enabled") end)
-        out[#out + 1] = tostring(okn and tn or "?") .. ((oke and type(en) == "boolean") and (en and ": on" or ": OFF") or "")
-    end
-    return out
-end
 
-function T.probe_due(now)
-    local M = T.mia
-    return M.taken < T.PROBE_MAX and now - M.last_at >= T.PROBE_EVERY_S
-end
 
-function T.probe_ai(root, now, who, dm, dt)
-    local M = T.mia
-    M.last_at = now
-    local wrote = tracer.crumb_idle("miaprobe", "reading Mia's AI (get_* only)")
-    local name = root.name
-    local snap = { at_s = math.floor(now), name = name, targets = who or "?", m_from_me = dm and math.floor(dm * 10) / 10 or nil, m_from_them = dt and math.floor(dt * 10) / 10 or nil,
-        role = state.role, quiet_check = CFG.guard and CFG.guard.last_why or nil }
-    local okc, ch = pcall(function() return CFG.story and CFG.story.my_chapter and CFG.story.my_chapter() end)
-    if okc and ch ~= nil then snap.chapter = ch end
-    if state.role == "host" then
-        snap.run_by = (CFG.own and CFG.own.peer[name]) and "the joiner (handed over)" or "me, the host"
-    elseif state.role == "join" then
-        if CFG.own and CFG.own.mine[name] then snap.run_by = "me, for the host (handed over)"
-        elseif enemy.driven[name] then snap.run_by = "a copy driven from the host's enemy"
-        else snap.run_by = "my own AI" end
-    end
-    local think = T.think_of(root)
-    if think then
-        local okn, tn = pcall(function() return think:get_type_definition():get_full_name() end)
-        snap.think = okn and tostring(tn) or "?"
-        local oke, en = pcall(function() return think:call("get_Enabled") end)
-        if oke and type(en) == "boolean" then snap.think_enabled = en end
-        snap.getters = T.probe_getters(think)
-    else
-        snap.think = "no think component found"
-    end
-    snap.components = T.probe_components(root)
-    M.samples[#M.samples + 1] = snap
-    while #M.samples > T.PROBE_KEEP do table.remove(M.samples, 1) end
-    M.taken = M.taken + 1
-    if wrote then pcall(tracer.crumb, "clean", "Mia's AI read") end
-end
 
 function T.set_on(v)
     T.on = v == true
@@ -37290,7 +34015,8 @@ end -- do
 -- has one of its own, so it is hooked per think type) is skipped while that lasts, so the AI does not pick me again. Given back: the target is set to my Ethan and updateTarget runs again.
 -- GUESSWORK: the AI may still check my Ethan's status (targetStatus) for its moves; its hits land in the joiner's game through the joiner's copy of the enemy, as before.
 CFG.aim = {
-    on = true, EVERY = 0.5, RANGE = 30, HOLD_S = 8, SWITCH_M = 4, COIN_NEAR_M = 4, COIN_S = 3, COIN_HOLD_S = 20, NAME = "re7mp_target",
+    on = true, EVERY = 0.25, RANGE = 30, HOLD_S = 8, SWITCH_M = 4, -- (12.157: EVERY 0.5 -> 0.25, "sometimes the targeting takes a second to take hold")
+    COIN_NEAR_M = 4, COIN_S = 3, COIN_HOLD_S = 20, NAME = "re7mp_target",
     go = nil, xf = nil, pick = {}, hooked = {}, forced = {}, at = -100, status = "off", lines = {}, last_error = nil,
     n = { passes = 0, to_them = 0, to_me = 0, coins = 0, set_ok = 0, set_field = 0, set_failed = 0, skipped_updates = 0, hooks = 0, hook_failed = 0, made = 0, make_failed = 0 },
 }
@@ -37357,7 +34083,7 @@ function A.renew_path(arg, addr)
     A.path_at[addr] = now
     local c = sdk.to_managed_object(arg)
     local at = c and c:get_field("myAITarget")
-    if at == nil then A.path_at[addr] = now + 30 return end -- (not a Molded: looked at again much later)
+    if at == nil then A.path_at[addr] = now + 2 return end -- (not a Molded, or one just out of the wall without its AI target yet. 12.157: 2 s, not 30: such a Molded had no way for 30 s)
     local okf, falling = pcall(function() return c:call("get_status"):call("get_isFalling") end)
     if okf and falling == true then return end
     at:call("set_TargetObj", A.go)
@@ -37617,32 +34343,6 @@ end
 -- record the first time it attacks the host, to set beside it; at most ATT_MAX records, one per enemy and kind every ATT_EVERY_S. The debug file's enemy_aim.attack_study.
 A.ATT_NEAR_M, A.ATT_WAIT_S, A.ATT_EVERY_S, A.ATT_MAX = 2.2, 3.0, 60, 10
 A.att = { recs = {}, last = {} }
-function A.attack_study(r, pk, think, dm, dt, now)
-    local S = A.att
-    if #S.recs >= A.ATT_MAX then return end
-    local oka, act = pcall(function() return think:call("get_MyAction") end)
-    local attacking = false
-    if oka and act ~= nil then
-        local oki, v = pcall(function() return act:call("get_IsAttack") end)
-        attacking = oki and v == true
-    end
-    local d = pk.who == "them" and dt or dm
-    if d > A.ATT_NEAR_M then pk.att_close = nil return end
-    if not pk.att_close or pk.att_close.who ~= pk.who then pk.att_close = { who = pk.who, since = now, swung = false } end
-    if attacking then pk.att_close.swung = true end
-    local kind
-    if pk.who == "them" and not pk.att_close.swung and now - pk.att_close.since >= A.ATT_WAIT_S then kind = "stands at the stand-in without attacking"
-    elseif pk.who == "me" and attacking then kind = "attacks the host" end
-    if not kind then return end
-    local key = tostring(r.name) .. "|" .. kind
-    if S.last[key] and now - S.last[key] < A.ATT_EVERY_S then return end
-    S.last[key] = now
-    local rec = { name = r.name, kind = kind, at_s = math.floor(now * 10) / 10, dist_m = math.floor(d * 100) / 100, for_s = math.floor((now - pk.att_close.since) * 10) / 10,
-        think_type = A.gs_val(think), think = A.gs_reads(think, 70) }
-    if oka and act ~= nil then rec.action_type, rec.action = A.gs_val(act), A.gs_reads(act, 50) end
-    S.recs[#S.recs + 1] = rec
-    A.note(string.format("%s %s (%.1f m, %.1f s): written down for the attack study", r.name, kind, d, now - pk.att_close.since))
-end
 -- (12.144) the name of the object a grab half waits on (its TargetGameObject), "nil" when it has none, "?" when it cannot be read
 function A.gs_target(half)
     if half == nil then return "?" end
@@ -38097,8 +34797,13 @@ function A.update(now)
             if dm and dt and math.min(dm, dt) <= A.RANGE then
                 seen[r.name] = true
                 local pk = A.pick[r.name]
-                if pk == nil then pk = { who = "me", at = -100, near_since = nil } A.pick[r.name] = pk end
+                local fresh = pk == nil
+                if fresh then pk = { who = "me", at = -100, near_since = nil } A.pick[r.name] = pk end
+                pk.dist = math.min(dm, dt) -- (12.157) the list on the screen shows the nearest first
                 local want = pk.who
+                -- (12.157, 17 Dec, the owner: "sometimes the targeting takes a second to take hold, mainly for molded and small enemies") an enemy just met (or met again after a cutscene) close
+                -- to BOTH players stayed on the host until the first coin, 3 s later, however near the joiner was. It starts with the nearer player now; the coin comes after that as before.
+                if fresh and dt < dm then want = "them" end
                 -- (12.82, the owner: "Mia in the guesthouse should change her targeting more frequently since she has less health and is in a smaller area, half it for em2000 and 2001,
                 -- those sorts of derivatives") Em20xx (Mia and her kin) keep a pick half as long
                 local hs = r.name:match("^[Ee][Mm]20%d%d") and 0.5 or 1
@@ -38205,12 +34910,16 @@ function A.update(now)
                         A.note(string.format("%s goes for %s (me %.1f m, them %.1f m)", r.name, want == "them" and (state.remote_name or "the other player") or "me", dm, dt))
                         if pk.who == "them" and pk.addr then A.forced[pk.addr] = nil pcall(A.give_back, c, r, r.name) end
                         pk.who, pk.at = want, now
+                        pk.turned = true
+                        A.share_at = math.min(A.share_at or -100, now - A.SHARE_S + 0.2) -- (12.157) told to the joiner's screen and written on mine at once, not at the next full second
+                        if CFG.hostline then CFG.hostline.built_at = -100 end
                     end
                     pk.think, pk.root = c, r
-                    pcall(A.attack_study, r, pk, c, dm, dt, now) -- (12.133)
+                    if A.attack_study then pcall(A.attack_study, r, pk, c, dm, dt, now) end -- (12.133)
                     pcall(A.window_once, r, c, now) -- (12.154)
                     local oka, addr = pcall(function() return c:get_address() end)
                     pk.addr = oka and addr or nil
+                    if pk.turned then pk.turned = nil if pk.addr then A.path_at[pk.addr] = nil end end -- (12.157) a new target: the way there is worked out at the next chance
                     if pk.who == "them" then
                         A.hook_for(c)
                         if pk.addr then A.forced[pk.addr] = true end
@@ -38237,27 +34946,36 @@ function A.summary(now)
     for name, pk in pairs(A.pick) do
         local coin = pk.near_since ~= nil
         local t = coin and math.max(pk.near_since + A.COIN_S, pk.coin_until or 0) or math.max(pk.at + (pk.hold or A.HOLD_S), pk.coin_until or 0)
-        out[#out + 1] = { name = name, who = pk.who, coin = coin, secs = math.max(0, math.floor(t - now + 0.5)) }
+        out[#out + 1] = { name = name, who = pk.who, coin = coin, secs = math.max(0, math.floor(t - now + 0.5)), dist = pk.dist or 999 }
     end
-    table.sort(out, function(a, b) return a.name < b.name end)
+    table.sort(out, function(a, b) if a.dist ~= b.dist then return a.dist < b.dist end return a.name < b.name end) -- (12.157) nearest first
     return out
 end
+A.SHARE_S = 1
 function A.share(now)
-    if state.role ~= "host" or now - (A.share_at or -100) < 1 or not CFG.hsend then return end
+    if state.role ~= "host" or now - (A.share_at or -100) < A.SHARE_S or not CFG.hsend then return end
     A.share_at = now
-    local parts = {}
+    -- (12.157, the owner: "sometimes the coin flip ui isnt saying who the enemy is going after, mainly for molded and small enemies") the names were let through only without an underscore, and
+    -- every Molded and spawned enemy has one (Em4000_57f1b57b48f2, Em3000_n1): the joiner was never told about them. A message holds 180 characters with its place; a longer one is cut and
+    -- then not understood at all, so the list stops at 120 (the nearest enemies come first).
+    local parts, len = {}, 0
     for _, e in ipairs(A.summary(now)) do
-        if #parts < 8 and e.name:match("^[%w]+$") then parts[#parts + 1] = string.format("%s-%s-%s-%d", e.name, e.who, e.coin and "c" or "s", e.secs) end
+        if e.name:match("^[%w_]+$") then
+            local p = string.format("%s-%s-%s-%d", e.name, e.who, e.coin and "c" or "s", e.secs)
+            if len + #p + 1 > 120 then break end
+            parts[#parts + 1], len = p, len + #p + 1
+        end
     end
     pcall(CFG.hsend, "aim", #parts > 0 and table.concat(parts, ".") or "none")
 end
 function A.on_remote(arg, now)
     A.seen = { at = now, list = {} }
     for ent in tostring(arg):gmatch("[^.]+") do
-        local n, w, k, sec = ent:match("^(%w+)%-(%a+)%-(%a)%-(%d+)$")
+        local n, w, k, sec = ent:match("^([%w_]+)%-(%a+)%-(%a)%-(%d+)$")
         -- (from the host's side "me" is the host: turned round for the joiner)
         if n then A.seen.list[#A.seen.list + 1] = { name = n, who = (w == "me") and "them" or "me", coin = k == "c", secs = tonumber(sec) } end
     end
+    if CFG.hostline then CFG.hostline.built_at = -100 end -- (12.157) on the screen at once
 end
 function A.set_on(v)
     A.on = v and true or false
@@ -41195,34 +37913,6 @@ end
 -- game's files) is not named in any debug file here, so this only LOOKS, once per session, when the car first becomes a puppet: every object whose own name has "GetIntoCar", its state and
 -- whether it is paused (one walk of the scene, about 0.1 s). Nothing is changed; the next build can pause it while the other player holds the claim, once the file shows what it is.
 S.TIMER_WORDS = { "getintocar", "em3000_get" }
-function S.timer_probe(now)
-    if S.timer_probed then return end
-    S.timer_probed = true
-    S.n.timer_looks = S.n.timer_looks + 1
-    local found = {}
-    S.crumb("looking for the 150 s timer machine")
-    local ok, err = pcall(each_gameobject, function(go, path)
-        local nm = (path:match("[^/]*$") or ""):lower()
-        for _, w in ipairs(S.TIMER_WORDS) do
-            if nm:find(w, 1, true) then
-                local row = { path = path:sub(-100) }
-                local okf, fsm = pcall(function() return go:call("getComponent(System.Type)", sdk.typeof("via.fsm.Fsm")) end)
-                row.has_fsm = okf and fsm ~= nil
-                if row.has_fsm then
-                    row.state = (S.ask_state(fsm))
-                    local okp, paused = pcall(function() return fsm:call("get_Paused") end)
-                    row.paused = okp and paused or nil
-                end
-                found[#found + 1] = row
-                break
-            end
-        end
-        return #found >= 8
-    end, 30000)
-    S.clean()
-    S.timer_look = { at = math.floor(now * 10) / 10, found = found, error = (not ok) and tostring(err):sub(1, 80) or nil }
-    S.note(string.format("the 150 s timer machine: %d object(s) named like it%s", #found, found[1] and (" (first: " .. found[1].path .. ", state " .. tostring(found[1].state) .. ")") or ""))
-end
 
 -- A state text arrived (the joiner: from enemy_read, with the host's clock mapped to mine; the host: from read_file)
 function S.on_payload(p, st, now)
@@ -41391,7 +38081,7 @@ end
 function S.make_puppet(now)
     local car = S.car
     if not car or S.puppet then return end
-    if not S.timer_probed then pcall(S.timer_probe, now) end -- (12.46 D) one look, nothing changed
+    if S.timer_probe and not S.timer_probed then pcall(S.timer_probe, now) end -- (12.46 D) one look, nothing changed
     local P = { at = now, kids = {} }
     S.crumb("making the car a puppet")
     if S.opt.brain_off then P.brain = pcall(function() car.comp:call("set_Enabled", false) end) end
@@ -45424,7 +42114,7 @@ function CFG.eanim.want_path(name, go, bank)
         pcall(CFG.mot.learn, p, name, bank) -- (12.71) into motlists.json as it is found
     else
         if r.tries >= A.PATH_TRIES then
-            r.search = A.search_dump(m, bank, now) -- (what the enemy's Motion does hold, so that the next file says why this bank is not in it)
+            r.search = A.search_dump and A.search_dump(m, bank, now) or nil -- (what the enemy's Motion does hold, so that the next file says why this bank is not in it)
         end
         if r.tries == A.PATH_TRIES or r.tries >= A.PATH_LATE_TRIES then
             A.n.paths_missing = A.n.paths_missing + 1
@@ -45433,98 +42123,7 @@ function CFG.eanim.want_path(name, go, bank)
     end
 end
 
--- What an enemy's Motion holds: the counts of its dynamic, active and indexed banks and, for each, the bank id and the .motlist path (at most 40 rows). READS ONLY. Asked only
--- after the quick tries failed, once per try.
-function CFG.eanim.search_dump(m, bank, now)
-    local A = CFG.eanim
-    local get = CFG.door.get
-    local out = { wanted = bank, at = math.floor(now), dynamic = tonumber(get(m, "getDynamicMotionBankCount")), active = tonumber(get(m, "getActiveMotionBankCount")),
-        indexed = tonumber(get(m, "getMotionBankCount")), rows = {} }
-    local function row(kind, i, bo, path)
-        if #out.rows >= 40 then return end
-        local id = bo ~= nil and tonumber(get(bo, "get_BankID")) or nil
-        out.rows[#out.rows + 1] = { kind, i, id, path }
-    end
-    for i = 0, math.min(out.dynamic or 0, 12) - 1 do
-        local bo = get(m, "getDynamicMotionBank", i)
-        local hd = bo ~= nil and get(bo, "get_MotionList") or nil
-        row("dynamic", i, bo, hd and CFG.mot.path_text(get(hd, "get_ResourcePath")) or nil)
-    end
-    for i = 0, math.min(out.active or 0, 12) - 1 do
-        local bo = get(m, "getActiveMotionBank", i)
-        local hd = bo ~= nil and get(bo, "get_MotionList") or nil
-        row("active", i, bo, hd and CFG.mot.path_text(get(hd, "get_ResourcePath")) or nil)
-    end
-    for i = 0, math.min(out.indexed or 0, 16) - 1 do
-        local bo = get(m, "getMotionBank", i)
-        if bo ~= nil and (type(bo) == "table" or type(bo) == "userdata") then
-            row("index", i, bo, CFG.mot.bank_object_path(bo) or CFG.mot.tool_path(m, i)) -- (12.43)
-        end
-    end
-    pcall(function() out.probe = A.bank_probe(m, bank) end) -- (12.40)
-    return out
-end
 
--- (12.40, 3 Dec) WHERE ARE MIA'S BANKS 1 AND 3? The owner's enemy prober (3 Dec, the axe fight and the stairs scene) lists Em2000's banks: 0, 22, 23, 25, 26, 27, 28, 32, 35, 42, 45 (the WoodChip and
--- Chainsaw sets, all paths known) and 1000 (23 scene clips c01_em2050_1099 to 2510, no .motlist path: the cutscene's own bank). No bank 1 and no bank 3, yet the host's Mia plays clips of bank 1 (0, 1, 2, 3, 6,
--- 12, 31 ... 91, 110) and bank 3 (3, 10, 20 ...) thousands of times in the 12.35 / 12.36 files, and none of those clips matches a clip of any listed bank by number AND length (checked all of them). So the layer's
--- bank number is NOT a bank id the Motion lists: most likely a bank TYPE / slot of the motion tree. This reads (get_ calls with no arguments, and getMotionInfo on a MotionInfo object) what could say which:
--- the methods of the Motion with "Bank" in their name, the layer's getters with "Bank" or "Type" in theirs, and for the wanted bank the MotionInfo of a few clip numbers. At most once per bank.
-function CFG.eanim.bank_probe(m, bank)
-    local A = CFG.eanim
-    A.probed = A.probed or {}
-    if A.probed[bank] then return A.probed[bank] end
-    local out = { methods = {}, layer = {}, info = {} }
-    A.probed[bank] = out
-    local function getters(obj, words, into, cap)
-        local okt, td = pcall(function() return obj:get_type_definition() end)
-        local n = 0
-        while okt and td and n < cap do
-            local okm, ms = pcall(function() return td:get_methods() end)
-            for _, mm in ipairs(okm and ms or {}) do
-                local nm = mm:get_name()
-                if nm:sub(1, 4) == "get_" and mm:get_num_params() == 0 then
-                    for _, w in ipairs(words) do
-                        if nm:find(w, 1, true) then
-                            local okv, v = pcall(function() return obj:call(nm) end)
-                            local t = type(v)
-                            into[nm] = okv and ((t == "number" or t == "boolean" or t == "string") and v or t) or "error"
-                            n = n + 1
-                            break
-                        end
-                    end
-                end
-            end
-            local okp, par = pcall(function() return td:get_parent_type() end)
-            td = okp and par or nil
-        end
-    end
-    pcall(function()
-        local td = m:get_type_definition()
-        for _, mm in ipairs(td:get_methods()) do
-            local nm = mm:get_name()
-            if nm:find("Bank", 1, true) and #out.methods < 40 then out.methods[#out.methods + 1] = nm .. "/" .. tostring(mm:get_num_params()) end
-        end
-    end)
-    local layer = CFG.door.get(m, "getLayer", 0)
-    if layer ~= nil then getters(layer, { "Bank", "Type" }, out.layer, 24) end
-    if A.info ~= nil and A.info ~= false then
-        for _, mid in ipairs({ 0, 1, 10, 31 }) do
-            local ok, r = pcall(function() return m:call("getMotionInfo(System.UInt32, System.UInt32, via.motion.MotionInfo)", bank, mid, A.info) end)
-            local row = { found = ok and r == true }
-            if row.found then getters(A.info, { "Name", "Bank", "ID", "Frame" }, row, 12) end
-            out.info[tostring(mid)] = row
-        end
-    end
-    out.motion_components = nil
-    pcall(function()
-        local go = m:call("get_GameObject")
-        local n = 0
-        for _, cn in ipairs(component_names(go)) do if cn:find("motion.Motion", 1, true) then n = n + 1 end end
-        out.motion_components = n
-    end)
-    return out
-end
 
 -- Is the clip in a bank this enemy has loaded? true / false; nil when it cannot be told (then it is played, as before).
 function CFG.eanim.has_clip(m, bank, mid)
@@ -47221,6 +43820,36 @@ end
 ----------------------------------------------------------------------------------------------
 -- Main loop and UI
 ----------------------------------------------------------------------------------------------
+-- (12.157) THE ADD-ON FILES. What the files outside this one may use, in one table (they are functions that get it): Ethan's friend (reframework/autorun/re7mp/friend.lua, loaded here so its
+-- settings are read below with the rest) and the research tools of the developer probe (re7mp_probe.lua, which picks it up from the global re7mp_api on its first frame).
+CFG.api = {
+    CFG = CFG, FILES = FILES, as_text = as_text, chat_add = chat_add, component_names = component_names, dbg = dbg,
+    dump_fields = dump_fields, dump_value = dump_value, each_gameobject = each_gameobject, enemy = enemy, enemy_is_dead = enemy_is_dead, field_label = field_label,
+    fields_of_type = fields_of_type, find_enemy_roots = find_enemy_roots, find_health = find_health, finite = finite, flags_reason = flags_reason, give = give,
+    inactive_flags = inactive_flags, inventory_items = inventory_items, inventory_object = inventory_object, item_manager = item_manager, item_of_info = item_of_info, items = items,
+    list_elements = list_elements, method_signature = method_signature, mgr = mgr, net_send = net_send, peer_present = peer_present, player_object = player_object,
+    pstat = pstat, read_health = read_health, read_motion = read_motion, resolve_item_id = resolve_item_id, say = say, scene_object = scene_object,
+    state = state, tracer = tracer, tracer_add = tracer_add,
+}
+re7mp_api = CFG.api
+function CFG.load_friend()
+    if type(require) ~= "function" then return end
+    local ok, f = pcall(require, "re7mp/friend")
+    if not ok then -- (not installed is the normal case and says nothing)
+        if not tostring(f):find("not found", 1, true) then say("Ethan's friend's file has an error: " .. tostring(f):sub(1, 300)) end
+        return
+    end
+    local stand_in = CFG.friend
+    local okr, err = pcall(f, CFG.api)
+    if okr then
+        CFG.friend.installed = true
+        say("Ethan's friend is installed")
+    else
+        CFG.friend = stand_in
+        say("Ethan's friend could not start: " .. tostring(err):sub(1, 300))
+    end
+end
+CFG.load_friend()
 pcall(function() CFG.reset.code_defaults = CFG.reset.copy(settings_snapshot()) end) -- 9.33: what the code itself defaults to (for the reset button)
 load_settings()
 pcall(CFG.mprobe.load) -- 9.27: the models collected in earlier sessions
@@ -47471,12 +44100,13 @@ re.on_frame(function()
     local ok, err = pcall(draw_remote, now)
     if not ok then state.last_error = tostring(err) end
     PF.mark("draw remote")
-    local okr, errr = pcall(pstat.rec_update, now) -- button 11's recorder (reads only; nothing hooked)
+    local okr, errr = true, nil
+    if pstat.rec_update then okr, errr = pcall(pstat.rec_update, now) end -- button 11's recorder (reads only; nothing hooked)
     if not okr and now - (state.rec_err_at or 0) > 5 then
         state.rec_err_at = now
         say("recorder error: " .. tostring(errr))
     end
-    pcall(pstat.rec_draw, now)
+    if pstat.rec_draw then pcall(pstat.rec_draw, now) end
     pcall(draw_hud, now)
     pcall(CFG.clip.draw, now)
     pcall(CFG.tapejoin.draw, now) -- (12.25)
@@ -47786,7 +44416,7 @@ re.on_draw_ui(function()
                     dist and string.format("%.1f m", dist) or "unknown", give.refused_far, give.refused_far_recv))
             end
             imgui.text(give.last)
-            if imgui.button("Write the item details to the debug file") then dump_focused_item() end
+            if CFG.research.dump_item and imgui.button("Write the item details to the debug file") then CFG.research.dump_item() end
             imgui.text("Receive tests (they run the real receive code on yourself, since Ethan's friend can't give):")
             if imgui.button("Test: receive 1 Herb as if " .. who .. " gave it") then give.test_receive("Herb|1") end
             if imgui.button("Test: receive 5 HandgunBullet as if " .. who .. " gave them") then give.test_receive("HandgunBullet|5") end
@@ -48000,37 +44630,7 @@ re.on_draw_ui(function()
             imgui.text(who .. " is: " .. (W.remote and (W.entry(W.remote).label) or "not heard yet"))
             imgui.text("Their body: " .. tostring(W.status))
             imgui.text("re7mp.exe's 'Play as' box sets the first box here too (re7mp_char.json); whichever was chosen last counts.")
-            if CFG.friend.present() then
-                -- (9.33) a test aid: the bot says which character it is, so Mia's and Clancy's bodies can be tried alone
-                local bn, bi = { "Says nothing (Ethan's body)" }, 1
-                for i, c in ipairs(W.LIST) do
-                    bn[#bn + 1] = c.label
-                    if W.bot == c.key then bi = i + 1 end
-                end
-                local cb, ib = imgui.combo("Ethan's friend is", bi, bn)
-                if cb and type(ib) == "number" then
-                    if ib <= 1 then W.set_bot(nil) elseif W.LIST[ib - 1] then W.set_bot(W.LIST[ib - 1].key) end
-                end
-                imgui.text("(a test aid: it needs the box above ticked, and 'Real body' on. A character that is not in this scene is made from its files, if the loader below is on.)")
-                -- (9.38) what it does with its body: copy me, or one state / animation at a time
-                local an, ai = {}, 1
-                for i, a in ipairs(W.BOT_ACTS) do
-                    an[#an + 1] = a.label
-                    if W.bot_act == a.key then ai = i end
-                end
-                local ca, ia = imgui.combo("Ethan's friend does", ai, an)
-                if ca and type(ia) == "number" and W.BOT_ACTS[ia] then
-                    W.set_bot_act(W.BOT_ACTS[ia].key)
-                end
-                imgui.text("(" .. (W.bot_act == "own" and "it acts for itself: it walks after you, faces the way it moves, blocks when an enemy is close and uses its heals on you; none of your poses are copied"
-                    or W.bot_act == "copy" and "it shows your pose, your gun and your speed (it follows you or stays put: F5 in the game)" or "one state at a time: pick another to look at the next animation") .. "; needs the exe from 9.38)")
-                local okr, br = pcall(function() return CFG.friend.body.report() end)
-                if okr and br and br.acting_for_itself then
-                    imgui.text(string.format("Its body: %s; %s", br.blocking and "BLOCKING" or "not blocking", tostring(br.enemies)))
-                    imgui.text(string.format("It stands on %s (%d points of your trail, %d heights set from the trail, %d from your own floor)",
-                        br.floor_y and string.format("y = %.2f", br.floor_y) or "no floor yet", br.trail_points or 0, br.from_trail or 0, br.from_my_floor or 0))
-                end
-            end
+            if CFG.friend.who_panel then pcall(CFG.friend.who_panel, W) end -- (12.157: in the friend's own file)
             if p == "other" then imgui.text("(this player object is none of Ethan, Mia or Clancy: I am shown as Ethan unless one is chosen)") end
             -- (9.31) a character whose model is not in this scene (Clancy's is only there in a tape) can be made from its files
             local L = CFG.load
@@ -48045,133 +44645,7 @@ re.on_draw_ui(function()
         imgui.tree_pop()
     end
 
-    if imgui.tree_node("Ethan's friend (an AI helper you play with alone: no network)") then -- 10.5
-        local okf, errf = pcall(function()
-            local F = CFG.friend
-            local r = F.report()
-            imgui.text(F.present() and "Ethan's friend is here." or "It is not here: start re7mp.exe in its \"Ethan's friend (play alone)\" mode. (A real player on the network is not a friend; nothing here applies to them.)")
-            imgui.text("What it looks like: the \"Appear as\" box in re7mp.exe. Your own character stays as the game has you.")
-            imgui.text("It has its OWN inventory, weapons and ammo too: an item you give it (F7 on the highlighted item, within 3 m) leaves yours and is kept by it, also between sessions.")
-            imgui.text("A gun it carries is shot with its own kind of ammo (HandgunBullet for a handgun, ShotgunBullet for a shotgun, ...); every shot takes one round out of ITS inventory.")
-            if #r.carries == 0 then imgui.text("It carries nothing yet.") end
-            for _, e in ipairs(r.carries) do imgui.text(string.format("   %s x%d", e.id, e.count)) end
-            imgui.text(string.format("Taken so far: %d. Last: %s", r.items_taken, tostring(r.last)))
-            local A = F.ai -- (10.6) what it does for you
-            imgui.text(string.format("WHAT IT DOES FOR YOU (within %.0f m of you; the distance and the seconds are the revive sliders in the Health section):", pstat.revive_radius))
-            local c0, v0 = imgui.checkbox("Ethan's friend helps me (gets me up, heals me)##friendhelps", A.on)
-            if c0 and type(v0) == "boolean" then A.on = v0 end
-            local c1, v1 = imgui.checkbox(string.format("It gets me up when I am down: it stays within %.0f m for %.0f s, no item is used##friendrevive", pstat.revive_radius, pstat.revive_hold), A.revive)
-            if c1 and type(v1) == "boolean" then A.revive = v1 end
-            local c2, v2 = imgui.checkbox("It uses a healing item from its own inventory on me when my health is low##friendheal", A.heal)
-            if c2 and type(v2) == "boolean" then A.heal = v2 end
-            local okb, chb, vb = pcall(imgui.slider_float, "...when my health is at or below (% of my maximum)##friendbelow", A.below, 10, 80)
-            if okb and chb and type(vb) == "number" then A.below = math.max(10, math.min(80, math.floor(vb + 0.5))) end
-            imgui.text(string.format("An item gives back (estimates from RE7 guides): Herb %d%%, First Aid Med %d%%, Strong First Aid Med %d%% of your maximum health.",
-                A.HEAL_PCT.herb, A.HEAL_PCT.med, A.HEAL_PCT.strong))
-            local hl = A.carried_heals()
-            if #hl == 0 then
-                imgui.text("It carries no healing item: give it a Herb or First Aid Med (F7 next to it).")
-            else
-                local t = {}
-                for _, e in ipairs(hl) do t[#t + 1] = string.format("%s x%d (%d%%)", e.id, e.count, e.pct) end
-                imgui.text("Healing items it carries: " .. table.concat(t, ", "))
-            end
-            imgui.text("Now: " .. tostring(A.status))
-            imgui.text("Last: " .. tostring(A.last))
-            imgui.text(string.format("Got me up %d (stopped %d)   healed me %d (stopped %d)   low health with nothing to use %d", A.stats.revives, A.stats.revives_stopped,
-                A.stats.heals, A.stats.heals_stopped, A.stats.no_item))
-            if imgui.button("Test: drop my health under the heal level now (to see it heal me)##friendlow") then
-                local mx = pstat.max or pstat.seen_max
-                if pstat.downed then
-                    pstat.note("you are down: get up first")
-                elseif not pstat.hi or type(mx) ~= "number" or mx <= 0 then
-                    pstat.note("your health can't be read, so I can't set it")
-                else
-                    local pc = math.max(5, A.below - 10)
-                    pstat.write_health(math.max(2, mx * pc / 100))
-                    pstat.note(string.format("test: your health set to %d%% (the friend helps at %d%% or less)", pc, A.below))
-                end
-            end
-            -- (10.8) the fighting friend
-            local T = F.fight
-            imgui.text(string.format("WHAT IT DOES FOR ITSELF (it has to act for itself: \"Ethan's friend does\" = acts for itself in Who I am). It shoots enemies within %.1f m of YOU, line of sight ignored.", T.NEAR_YOU))
-            local f1, g1 = imgui.checkbox("It shoots at enemies near me, with its own guns and ammo (damage by the gun and the scale in the Weapons section)##friendfights", T.on)
-            if f1 and type(g1) == "boolean" then T.on = g1 end
-            local f2, g2 = imgui.checkbox("It uses a healing item from its own inventory on itself when its health is low##friendselfheal", T.heal_self)
-            if f2 and type(g2) == "boolean" then T.heal_self = g2 end
-            local oks1, cs1, vs1 = pcall(imgui.slider_float, "...when its own health is at or below (% of its maximum)##friendselfbelow", T.heal_below, 10, 80)
-            if oks1 and cs1 and type(vs1) == "number" then T.heal_below = math.max(10, math.min(80, math.floor(vs1 + 0.5))) end
-            local oks2, cs2, vs2 = pcall(imgui.slider_float, "An enemy that reaches it takes this % of its health off every 1.2 s (0 = enemies never hurt it)##friendhurt", T.hurt_pct, 0, 30)
-            if oks2 and cs2 and type(vs2) == "number" then T.hurt_pct = math.max(0, math.min(30, math.floor(vs2 + 0.5))) end
-            local okn, csn, vsn = pcall(imgui.slider_float, "It shoots enemies this close to YOU (m; the enemy's own reach to hurt it stays 1.6 m)##friendshootm", T.NEAR_YOU, T.NEAR_MIN, T.NEAR_MAX)
-            if okn and csn and type(vsn) == "number" then T.NEAR_YOU = math.max(T.NEAR_MIN, math.min(T.NEAR_MAX, math.floor(vsn * 2 + 0.5) / 2)) end
-            local okg, csg, vsg = pcall(imgui.slider_float, "Its shots are at least this far apart (ms; 300 = no gun fires faster than that)##friendgap", T.MIN_GAP * 1000, T.MIN_GAP_LO * 1000, T.MIN_GAP_HI * 1000)
-            if okg and csg and type(vsg) == "number" then T.MIN_GAP = math.max(T.MIN_GAP_LO, math.min(T.MIN_GAP_HI, math.floor(vsg / 10 + 0.5) / 100)) end
-            local fo, go = imgui.checkbox("After a game over it gets up at full health and comes to me (when the reload has finished; needs the new exe to be put next to me)##friendover", CFG.friend.over.on)
-            if fo and type(go) == "boolean" then CFG.friend.over.on = go end
-            local okb, csb, vsb = pcall(imgui.slider_float, "It blocks only when an enemy is this close to IT (m; it lets go 0.4 m further)##friendblockm", CFG.friend.body.BLOCK_DIST, CFG.friend.body.BLOCK_MIN, CFG.friend.body.BLOCK_MAX)
-            if okb and csb and type(vsb) == "number" then CFG.friend.body.BLOCK_DIST = math.max(CFG.friend.body.BLOCK_MIN, math.min(CFG.friend.body.BLOCK_MAX, math.floor(vsb * 10 + 0.5) / 10)) end
-            local fg1, fg2 = imgui.checkbox("Its crouch measures its own feet and keeps them on the floor (the slider below is added on top)##friendground", CFG.friend.ground.on)
-            if fg1 and type(fg2) == "boolean" then CFG.friend.ground.on = fg2 end
-            do
-                local gr = CFG.friend.ground.report()
-                imgui.text(string.format("   feet: %s", tostring(gr.now)))
-                local R = CFG.friend.body.root
-                if R.used > 0 then
-                    imgui.text(string.format("   floor under you: read from your own object (the camera is %.2f m above it; %d readings, %d not believable, the guess used for those)", R.last_off or 0, R.reads, R.rejected))
-                elseif R.reads > 0 then
-                    imgui.text(string.format("   floor under you: your object's height was read %d times but was not believable (the camera %.2f m above it): the camera guess is used", R.reads, R.last_off or 0))
-                else
-                    imgui.text("   floor under you: your own object could not be read yet: the camera guess is used")
-                end
-            end
-            local okx, cxs, vxs = pcall(imgui.slider_float, "Crouch: stand its body this much higher on top of that (m; negative = lower; if its crouch floats, drag it down, if it sinks, up)##friendcrouch", CFG.friend.crouch_lift, CFG.body.CROUCH_EXTRA_MIN, CFG.body.CROUCH_EXTRA_TOP)
-            if okx and cxs and type(vxs) == "number" then CFG.friend.crouch_lift = math.floor(vxs * 1000 + 0.5) / 1000 end
-            imgui.text("(it crouches when you crouch. Its own slider: the one in Developer tools > Real body is for the other player's body, whose camera really sinks)")
-            local fr = T.report()
-            imgui.text(string.format("Now: %s", tostring(fr.state)))
-            if fr.target then imgui.text(string.format("   target %s, %.1f m from you, %.1f m from it   (%d in reach)", tostring(fr.target.name), fr.target.metres_from_you, fr.target.metres_from_it, fr.enemies_in_reach)) end
-            if fr.weapon then
-                imgui.text(string.format("   gun in hand: %s (%s, %d damage a shot before the scale), %d in the magazine%s", fr.weapon.id, fr.weapon.kind, fr.weapon.damage, fr.weapon.rounds_in_magazine, fr.weapon.reloading and ", reloading" or ""))
-            elseif #fr.guns == 0 then
-                imgui.text("   it carries no gun: give it one (F7 next to it) and some ammo of its kind")
-            else
-                imgui.text("   it carries a gun but no ammo of its kind: give it ammo (F7 next to it)")
-            end
-            local am = {}
-            for fam, n in pairs(fr.ammo) do am[#am + 1] = string.format("%s %d", fam, n) end
-            table.sort(am)
-            imgui.text("   ammo: " .. (#am > 0 and table.concat(am, ", ") or "none"))
-            if fr.health then imgui.text(string.format("   its health: %d / %d (%d%%)%s", fr.health.hp, fr.health.max, fr.health.percent, fr.health.down and "   DOWN: F8 within 3 m, or a heal" or "")) end
-            local st = fr.stats
-            imgui.text(string.format("Shots %d (hit %d, not taken %d), damage dealt %d, killed %d, ammo used %d, reloads %d, out of ammo %d times, no gun %d times",
-                st.shots, st.hits, st.failed, st.damage_dealt, st.kills, st.ammo_used, st.reloads, st.out_of_ammo, st.no_gun))
-            imgui.text(string.format("Healed itself %d (stopped %d, nothing to use %d). Enemies hurt it %d times for %d in all; it went down %d times.", st.heals, st.heals_stopped,
-                st.no_heal_item, st.hurts, st.damage_taken, st.times_down))
-            if fr.exe_older_than_10_8 then imgui.text("The exe is older than 10.8: it could not take an exact health, so a heal may not show. Rebuild re7mp.exe.") end
-            imgui.text("Last: " .. tostring(fr.last))
-            if fr.last_said then imgui.text("It last said: " .. tostring(fr.last_said)) end
-            imgui.text("Enemies cannot really aim at it (the game's AI does not know it exists): the damage it takes is simulated by distance. Nothing hands items back yet.")
-            if imgui.button("Test: put a handgun and 30 handgun bullets into its inventory##friendarm") then
-                pcall(F.take, "HandgunM19", 1)
-                pcall(F.take, "HandgunBullet", 30)
-            end
-            imgui.same_line()
-            if imgui.button("Test: take all its guns and ammo away##friendunarm") then
-                F.load()
-                local gone = {}
-                for id in pairs(F.inv) do
-                    if T.ammo_family(id) or T.is_gun(id) then gone[#gone + 1] = id end
-                end
-                for _, id in ipairs(gone) do F.inv[id] = nil end
-                F.save()
-                T.weapon = nil
-            end
-        end)
-        if not okf then imgui.text("UI error: " .. tostring(errf)) end
-        imgui.tree_pop()
-    end
-
+    if CFG.friend.panel then pcall(CFG.friend.panel) end -- (12.157) Ethan's friend's menu, only with its file installed
 
     if imgui.tree_node("Weapons (which one I hold, what it does, friendly fire)") then
         local ok, err = pcall(function()
@@ -48275,78 +44749,14 @@ re.on_draw_ui(function()
                         if okf and chf then F.full = valf dbg.dirty = true end
                     end
                 end
-                if imgui.tree_node("Game and items (1, 2, 7, 10)##dbggame") then
-                    if imgui.button("1. Collect game info") then collect_info() end
-                    if imgui.button("2. Start tracing items (then pick up and drop an item)") then
-                        for _, n in ipairs({ "app.ItemManager", "app.Inventory", "app.Item" }) do trace_type(n, "", false) end
-                    end
-                    if imgui.button("7. Highlighted item details (open the inventory, click an item to select it)") then dump_focused_item() end
-                    imgui.tree_pop()
-                end
-                if imgui.tree_node("Enemies (3, 5, 6, 12, 13)##dbgenemy") then
-                    if imgui.button("3. Scan for enemies (stand where one is visible)") then scan_enemies() end
-                    if imgui.button("5. Enemy details (stand near Jack or any enemy)") then enemy_details() end
-                    if imgui.button("6. Enemy damage trace (press, then shoot an enemy once)") then trace_enemy_damage() end
-            if imgui.tree_node("13. Ethan's friend's enemy: pick the model it shows (which models work, which I still need to collect)") then
-                local M = CFG.bm
-                local ok2, err2 = pcall(function()
-                    local list = M.list()
-                    imgui.text("Ethan's friend's circling enemy is sent by re7mp.exe as Jack Baker (Em3000). Pick any model below and it is drawn as that model instead.")
-                    imgui.text("It needs Ethan's friend, 'Show the host's enemies as their real models' ticked, and 'Load models that are not in this scene' ticked (Who I am).")
-                    if not CFG.friend.present() then imgui.text("(Ethan's friend is not connected now: the choice is kept for when it is)") end
-                    local names, cur = {}, 1
-                    local want = M.choice and M.choice:lower() or "em3000"
-                    for i, m in ipairs(list) do
-                        names[i] = string.format("%s  %s  -  %s", m.name, m.label, (M.verdict(m.fam)))
-                        if m.fam == want then cur = i end
-                    end
-                    local cc, ic = imgui.combo("Model##botmodel", cur, names)
-                    if cc and type(ic) == "number" and list[ic] then M.set(list[ic].fam) end
-                    if imgui.button("< previous##botprev") then M.step(-1) end
-                    pcall(imgui.same_line)
-                    if imgui.button("next >##botnext") then M.step(1) end
-                    pcall(imgui.same_line)
-                    if imgui.button("Make it again##botagain") then M.set(want) end
-                    imgui.text("Now: " .. M.last)
-                    local rec = CFG.pup.list["Em3000"]
-                    if rec then
-                        local kids = rec.kids and #rec.kids or 0
-                        imgui.text(string.format("    the bot's enemy: %s%s%s", tostring(rec.state), rec.why and (" - " .. tostring(rec.why)) or "",
-                            rec.state == "ready" and string.format(" from %s, %s, %d of %s part(s), check: %s", tostring(rec.source), rec.loaded == false and "its mesh is still loading" or "loaded",
-                                kids, tostring(rec.expect_parts or "?"), tostring(rec.check_text or "not yet")) or ""))
-                    else
-                        imgui.text("    the bot's enemy: no model yet (a red box until one is made)")
-                    end
-                    if imgui.tree_node("All models: collected / files known / what happened##botall") then
-                        for _, m in ipairs(list) do
-                            local verdict, n, _, known = M.verdict(m.fam)
-                            imgui.text(string.format("%s  %s: %s  [collected meshes %d, files known %s]", m.name, m.label, verdict, n, known and "yes" or "no"))
-                        end
-                        imgui.text("'NOT COLLECTED yet' = stand where that model is and press F11 (Collect model data). The same table is in the debug file as health.model_table")
-                        imgui.text("and is kept between sessions in " .. FILES.path("model_status") .. ".")
-                        imgui.tree_pop()
-                    end
-                end)
-                if not ok2 then imgui.text("UI error: " .. tostring(err2)) end
-                imgui.tree_pop()
-            end
-                    imgui.tree_pop()
-                end
-                if imgui.tree_node("Player and events (4, 8, 9, 11)##dbgplayer") then
-                    if imgui.button("4. Watch for death (then let something kill you once)") then
-                        trace_type("app.GameManager", "", false)
-                    end
-                    if imgui.button("8. Player details and trace (press, then get hit, block, use a Herb)") then pstat.details() end
-                    if imgui.button("9. Cutscene / event trace (press, then trigger a cutscene, open a door)") then pstat.events_trace() end
-                    pstat.extras_panel()
-                    pstat.rec_panel()
-                    imgui.tree_pop()
-                end
             end)
             if not ok then imgui.text("UI error: " .. tostring(err)) end
             imgui.tree_pop()
         end
 
+        if (pstat.rec and pstat.rec.signal) or (pstat.gun and (pstat.gun.signals.gun or pstat.gun.signals.aim)) then pcall(pstat.rec_panel) end -- the learned signals' boxes
+        if CFG.research.panel then pcall(CFG.research.panel)
+        else imgui.text("The traces, dumps, scans and the recorder are in the developer probe: the launcher's \"Developer probe...\" button installs it.") end
         if imgui.tree_node("Items: journal of pickups and inventory changes (for the item sync)") then
             local ok, err = pcall(function()
                 local P, V = CFG.pick, CFG.inv
@@ -48583,8 +44993,6 @@ re.on_draw_ui(function()
                         if imgui.button("Forget those (" .. O.skip_n .. ")") then O.skip_clear() end
                     end
                 end
-                if imgui.button("Probe the walls here (stand next to a wall, a door or the car, then send the debug file)") then pcall(state.occ.probe) end
-                if state.occ.probe_note then imgui.text("    " .. state.occ.probe_note) end
             end
             local okpv, cpv, vpv = pcall(imgui.combo, "Stand-in pose preview", state.pose_preview,
                 { "Off (what the other player is doing)", "Block", "Heal", "Block, heal, crouch, stand (cycle)", "Crouch", "Inventory", "Gun out", "Aiming", "Shooting" })
@@ -48812,8 +45220,6 @@ re.on_draw_ui(function()
                     imgui.text(H.host_last)
                 end
                 imgui.text("Not built yet: enemy deaths shown on the joiner's own screen, spawning, animations.")
-                if imgui.button("Write enemy details to the debug file") then enemy_details() end
-                if imgui.button("Trace enemy damage (then shoot an enemy once)") then trace_enemy_damage() end
             end)
             if not ok then imgui.text("UI error: " .. tostring(err)) end
             imgui.tree_pop()
@@ -48838,51 +45244,7 @@ re.on_draw_ui(function()
             imgui.tree_pop()
         end
 
-        if CFG.show_retired and imgui.tree_node("Find item hooks (tracer)") then
-            local ok, err = pcall(function()
-                imgui.text("Logs which methods fire (with arguments) while you pick up, drop or use items.")
-                imgui.text("Hooks stay until the scripts are reloaded; calls are rate limited.")
-                local ce, ve = imgui.checkbox("Tracing on", tracer.enabled)
-                if ce then tracer.enabled = ve end
-                if imgui.button("Trace app.ItemManager") then trace_type("app.ItemManager", "", false) end
-                if imgui.button("Trace app.Inventory (what a pickup, drop, use or combine calls)") then trace_type("app.Inventory", "", false) end
-                local c1, v1 = imgui.input_text("Type to trace", tracer.type_name)
-                if c1 then tracer.type_name = v1 end
-                local c2, v2 = imgui.input_text("Only methods containing", tracer.filter)
-                if c2 then tracer.filter = v2 end
-                local c3, v3 = imgui.checkbox("Include get_ methods (noisy)", tracer.include_getters)
-                if c3 then tracer.include_getters = v3 end
-                if imgui.button("Trace that type") then trace_type(tracer.type_name, tracer.filter, tracer.include_getters) end
-                imgui.text("Hooked methods: " .. tostring(tracer.hook_count))
-                for i = math.max(1, #tracer.lines - 20), #tracer.lines do imgui.text(tracer.lines[i]) end
-            end)
-            if not ok then imgui.text("UI error: " .. tostring(err)) end
-            imgui.tree_pop()
-        end
 
-        if CFG.show_retired and imgui.tree_node("Model probe (Mia, Ethan, enemies)") then
-            local ok, err = pcall(function()
-                local MP = CFG.mprobe
-                imgui.text("Read-only. Stand near the character you want me to look at (Mia in her cutscene, the headless Mia on the")
-                imgui.text("shipwreck, Ethan if he is on screen, an enemy), press the button, then send me the debug file.")
-                local c, text = imgui.input_text("Look for names containing (separate with ;)", MP.filter)
-                if c then MP.filter = text end
-                local c2, v2 = imgui.checkbox("Only meshes under Character/ (leaves out plants and props)", MP.characters_only)
-                if c2 then MP.characters_only = v2 end
-                if imgui.button("Scan the characters here") then MP.scan() end
-                imgui.text(MP.status)
-                local r = MP.result
-                for i = 1, math.min(8, r and #r.found or 0) do
-                    local e = r.found[i]
-                    imgui.text(string.format("    %s  mesh %s  joints %s  %s m", e.name, tostring(e.mesh), tostring(e.joint_count or "?"), tostring(e.dist or "?")))
-                end
-                imgui.text("The engine's methods for making and drawing a mesh object (for the next step; no model is made):")
-                if imgui.button("List the engine's model methods") then MP.dump_types() end
-                imgui.text(MP.types_status)
-            end)
-            if not ok then imgui.text("UI error: " .. tostring(err)) end
-            imgui.tree_pop()
-        end
 
         if imgui.tree_node("Real body (experiment: a second Ethan of my own)") then
             local ok, err = pcall(function()

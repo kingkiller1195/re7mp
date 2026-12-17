@@ -10,3 +10,5 @@
 1 ICON "../data/re7mp_icon.ico"
 // (12.54) The developer probe (read-only research script): the exe's "Developer probe..." button puts it into reframework\autorun. Research goes here, not into re7mp.lua.
 104 RCDATA "../tools/probes/re7mp_probe.lua"
+// (12.157) Ethan's friend, an add-on file: the exe's "Ethan's friend add-on..." button puts it into reframework\autorun\re7mp.
+105 RCDATA "../addons/friend.lua"

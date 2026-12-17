@@ -1,6 +1,6 @@
 -- re7mp_probe.lua (12.52, 4 Dec; 12.56: the car, story flags, gimmick machines, hitches; 12.57: VR and IK; 12.62: Jack's eyes, the item box, objects near me, the probes moved out of re7mp.lua; 12.63: interaction trace, enemy targets, events, crash tail, 12000-line journal; 12.64: enemy motion banks, Mia leads the way, the eye probe on the boathouse Jack only; 12.65: item box contents, model collection and the car types moved in, the Nightmare Molded; 12.66: the movies and their skip call; 12.67: the choice menus): a READ-ONLY probe for Resident Evil 7, separate from the co-op mod.
 -- Put it in reframework\autorun next to (or without) re7mp.lua. It writes reframework\data\re7mp\probe.json.
--- It never changes the game: it only calls getters (get_*, is*, getLayer, getComponent) and reads type information.
+-- Except for the research tools at its end (12.157) it never changes the game: it only calls getters (get_*, is*, getLayer, getComponent) and reads type information.
 -- Best run SOLO (no co-op), so the journal shows what the game itself does.
 --
 -- What it answers:
@@ -2356,3 +2356,2247 @@ re.on_draw_ui(function()
 end)
 
 note("probe started")
+
+
+-- ============================================================================================================================================
+-- (12.157, 17 Dec, the owner: "offload any probes from the main re7mp script to the re7mp probe") THE RESEARCH TOOLS OF re7mp.lua: traces, dumps, scans, the recorder, the wall and model
+-- probes, Mia's AI, the attack study, the motion bank and gimmick looks. They need the co-op script's own state, so they attach to it (the global re7mp_api) on the first frame it is
+-- there, and show up in ITS menu under Developer tools. Without re7mp.lua none of this runs. Unlike the rest of this file the traces HOOK the game, only after their button is pressed.
+-- ============================================================================================================================================
+do
+local function research(api)
+local CFG, FILES, as_text, component_names, dbg, dump_fields, dump_value, each_gameobject, enemy, field_label, fields_of_type, find_enemy_roots, find_health, flags_reason, give, inactive_flags, inventory_items, inventory_object, item_manager, item_of_info, list_elements, method_signature, mgr, player_object, pstat, read_motion, resolve_item_id, say, scene_object, state, tracer, tracer_add =
+    api.CFG, api.FILES, api.as_text, api.component_names, api.dbg, api.dump_fields, api.dump_value, api.each_gameobject, api.enemy, api.field_label, api.fields_of_type, api.find_enemy_roots, api.find_health, api.flags_reason, api.give, api.inactive_flags, api.inventory_items, api.inventory_object, api.item_manager, api.item_of_info, api.list_elements, api.method_signature, api.mgr, api.player_object, api.pstat, api.read_motion, api.resolve_item_id, api.say, api.scene_object, api.state, api.tracer, api.tracer_add
+local H = api.CFG.apiH
+
+local probe = {
+    lines = {},
+    type_name = "app.ItemManager",
+}
+local TRACE_SKIP = {
+    set_weapon = true, set_ItemSlotManager = true, set_ItemData = true, itemMegusuriDisp = true,
+    getTotalStackNum = true, getItemDataId = true, hasWeaponInQuickslot = true, isDisplayShotGun = true,
+    set_ItemBoxData = true,
+    -- called every frame (a debug file measured 16000 and 284 calls a second): hooking them only costs frames
+    set_eventSetting = true, set_eventRoot = true, findItemDataInternal = true,
+    findCombineDataByResultItem = true, findCombineDataBySourceItem = true,
+    -- measured in the 9.5 door trace: 13066, 3219, 1250, 588 and 355 calls a second. Hooking them only costs frames.
+    set_timelineKickers = true, waitFsmExecuteCheck = true, isMotionJack = true, existNear = true, notifyInKnockArea = true,
+}
+-- Called hundreds of times a second with the same arguments (the UI flags CanOpenMap, CanOpenInventory ... are set every
+-- frame): a call is only logged when its arguments differ from the call before.
+local TRACE_CHANGED = { setFsmGlobalBoolValue = true, setFsmGlobalIntValue = true }
+-- Object arguments of these types are written out field by field (numbers, flags, text only), so a traced
+-- damage call shows how much damage, from which weapon, to which part.
+local TRACE_EXPAND = {
+    ["app.DamageController.DamageRecord"] = true,
+    ["app.Collision.HitController.DamageInfo"] = true,
+    ["app.HealthInfo"] = true,
+}
+
+local function compact_fields(o, limit)
+    local parts = {}
+    pcall(function()
+        local t = o:get_type_definition()
+        while t and #parts < limit do
+            local tn = t:get_full_name()
+            if tn:find("^System%.") or tn:find("^via%.Component") then break end
+            for _, f in ipairs(t:get_fields() or {}) do
+                if #parts >= limit then break end
+                if not f:is_static() then
+                    local ok, v = pcall(function() return o:get_field(f:get_name()) end)
+                    if ok and (type(v) == "number" or type(v) == "boolean") then
+                        parts[#parts + 1] = field_label(f:get_name()) .. "=" .. tostring(v)
+                    elseif ok and type(v) == "string" then
+                        parts[#parts + 1] = field_label(f:get_name()) .. "=\"" .. v:sub(1, 30) .. "\""
+                    end
+                end
+            end
+            t = t:get_parent_type()
+        end
+    end)
+    return table.concat(parts, " ")
+end
+
+-- Reference types are read as objects; value types (numbers, enums, structs) are only shown as raw numbers,
+-- because treating a plain number as an object pointer could crash the game.
+local function describe_arg(pt, args, idx)
+    local ok, text = pcall(function()
+        local n = pt.name
+        -- args[1] is the thread, args[2] the object, args[3] and args[4] the first two parameters (a float uses up its slot).
+        -- Anything after that is not in a register: it reads as garbage (a 1962800054277 where an EaseType should be), and
+        -- treating garbage as an object pointer can crash the game, so a late object is never opened.
+        local late = idx > 4
+        if pt.ref and late then return "<" .. n .. ": not readable>" end
+        if pt.ref then
+            local o = sdk.to_managed_object(args[idx])
+            if o == nil then return "null" end
+            if n == "System.String" then
+                local ok2, str = pcall(function() return o:call("ToString()") end)
+                if ok2 and type(str) == "string" then return "\"" .. str .. "\"" end
+                return "<string>"
+            end
+            if n == "via.GameObject" then
+                local ok3, nm = pcall(function() return o:call("get_Name") end)
+                if ok3 then return "GameObject(" .. tostring(nm) .. ")" end
+            end
+            if TRACE_EXPAND[n] then return "<" .. n .. " " .. compact_fields(o, 16) .. ">" end
+            return "<" .. n .. ">"
+        end
+        if n == "System.Boolean" then return tostring(sdk.to_int64(args[idx]) % 256 ~= 0) .. (late and "?" or "") end
+        -- floats travel in a floating-point register, not in args: reading them gave garbage (3e27) in the 2026-11 trace
+        if n == "System.Single" then return "<float: can't be read in a hook>" end
+        local v = sdk.to_int64(args[idx])
+        if n == "System.Int32" or n:find("^app%.") then
+            v = v % 4294967296
+            if v >= 2147483648 then v = v - 4294967296 end
+        end
+        return tostring(v) .. (late and "?" or "") -- a "?" marks a value from past the registers: not trustworthy
+    end)
+    return ok and text or ("<" .. tostring(pt.name) .. ">") -- can't read it: show its type instead
+end
+
+-- The wall probe. The walls work in the main house but not by Ethan's car or in the guest house (your notes 1 and 8), and the
+-- test only casts on the two or three layers its calibration found, so a wall on any other layer is invisible to it. This casts
+-- 8 horizontal rays of 6 m from where the camera is, on EVERY layer 0 to 31, and keeps for each layer the names it hit (with how
+-- many rays, and whether the script counts that name as a wall). Stand next to a wall, a door and the car and press the button;
+-- the result is in the debug file (health.occlusion.layer_probe) and in the journal. It changes nothing else.
+function state.occ.probe()
+    local O = state.occ
+    local lp = state.local_pos
+    if not O.ready or O.dead then
+        O.probe_note = "the ray test is not available (" .. tostring(O.status) .. ")"
+        say("walls probe: " .. O.probe_note)
+        return
+    end
+    if not lp then
+        O.probe_note = "no camera position yet"
+        say("walls probe: " .. O.probe_note)
+        return
+    end
+    local res = { at = { math.floor(lp.x * 100) / 100, math.floor(lp.y * 100) / 100, math.floor(lp.z * 100) / 100 }, layers = {}, rays_per_layer = 8, length = 6,
+        layers_in_use = O.layers }
+    local lines, y = {}, lp.y - 0.4
+    for layer = 0, 31 do
+        local hits = {}
+        for k = 0, 7 do
+            local a = k * math.pi / 4
+            O.cast(layer, lp.x, y, lp.z, lp.x + math.cos(a) * 6, y, lp.z + math.sin(a) * 6, O.variant, hits)
+        end
+        local list = {}
+        for nm, c in pairs(hits) do list[#list + 1] = { name = nm, rays = c, counts_as_wall = O.is_wall(nm) } end
+        table.sort(list, function(a, b) if a.rays ~= b.rays then return a.rays > b.rays end return a.name < b.name end)
+        while #list > 8 do table.remove(list) end
+        if #list > 0 then
+            res.layers[tostring(layer)] = list
+            local parts = {}
+            for i = 1, math.min(#list, 4) do parts[#parts + 1] = string.format("%s x%d%s", list[i].name, list[i].rays, list[i].counts_as_wall and "" or " (not a wall)") end
+            lines[#lines + 1] = string.format("layer %d%s: %s", layer, (O.layers and (layer == O.layers[1] or layer == O.layers[2] or layer == O.layers[3])) and " [in use]" or "", table.concat(parts, ", "))
+        end
+    end
+    -- The 9.18 file from the trailer house: no layer found the floor by any of the three ways, in three rounds. So the probe also
+    -- casts one ray straight down (from 0.2 m above the camera to 4 m below) on every layer by EVERY way, 4 being the scene overload,
+    -- and lists for each way the layers that hit anything at all and what (wall or not). "No floor by any way" means this area's
+    -- collision is not reachable by these calls at all; a way that finds it is what the next build should use.
+    res.floor_by_way = {}
+    local floor_any = false
+    for way = 1, 4 do
+        local per, n_found = {}, 0
+        if way == 4 and O.scene_way_dead then
+            res.floor_by_way["4"] = "failed: " .. tostring(O.scene_way_error)
+        else
+            for layer = 0, (way == 3 and 0 or 31) do
+                local hits = {}
+                local r = O.cast(layer, lp.x, lp.y + 0.2, lp.z, lp.x, lp.y - 4.0, lp.z, way, hits)
+                if r == nil and way == 4 then res.floor_by_way["4"] = "failed: " .. tostring(O.scene_way_error) break end
+                local names = {}
+                for nm in pairs(hits) do names[#names + 1] = nm end
+                table.sort(names)
+                while #names > 3 do table.remove(names) end
+                if #names > 0 or r == true then
+                    per[tostring(layer)] = names
+                    n_found = n_found + 1
+                end
+            end
+            if res.floor_by_way[tostring(way)] == nil then res.floor_by_way[tostring(way)] = per end
+        end
+        if n_found > 0 then
+            floor_any = true
+            local parts = {}
+            for layer = 0, 31 do
+                local names = per[tostring(layer)]
+                if names then parts[#parts + 1] = string.format("%d (%s)", layer, #names > 0 and table.concat(names, ", ") or "unnamed") end
+            end
+            lines[#lines + 1] = string.format("straight down, way %d: %d layers hit something: %s", way, n_found, table.concat(parts, "; "):sub(1, 220))
+        end
+    end
+    res.floor_found_by_any_way = floor_any
+    res.collidables = O.cinfo       -- 9.26: what kind of thing each named collider is (type, flags, shape)
+    res.collidable_methods = O.ctypes -- 9.26: the method names of the collider types seen
+    O.probe_result = res
+    O.probe_note = string.format("probed at (%.1f, %.1f, %.1f): %d lines; %s", lp.x, lp.y, lp.z, #lines,
+        floor_any and "something is under your feet for at least one way" or "NOTHING under your feet on any layer by any of the four ways")
+    say("walls probe: " .. O.probe_note)
+    for _, l in ipairs(lines) do say("walls probe:   " .. l) end
+    if #lines == 0 then say("walls probe: nothing within 6 m on any layer (an open place, or the rays do not work here)") end
+end
+
+-- Probe: lists a type's methods (with signatures) so the adapter can be extended
+----------------------------------------------------------------------------------------------
+local PROBE_CANDIDATES = {
+    "app.GameManager", "app.SaveDataManager", "app.ItemManager",
+    "app.Inventory", "app.Item", "app.ItemData", "app.SupplyBoxData",
+    "app.EnemyManager", "app.EventManager", "app.MapManager", "app.GimmickManager",
+}
+local PROBE_KEYWORDS = { "difficult", "newgame", "new_game", "gamemode", "rank", "startgame", "gamestart" }
+local NEW_GAME_METHODS = {
+    { "app.GameManager", "newGameRequest" }, { "app.GameManager", "newGameInitParam" },
+    { "app.GameManager", "newGameRequest_Chapter7" }, { "app.GameManager", "setGamemode" },
+    { "app.GameManager", "set_gameDifficulty" }, { "app.GameManager", "get_gameDifficulty" },
+    { "app.SaveDataManager", "newGameInit" },
+}
+
+local function probe_add(text)
+    probe.lines[#probe.lines + 1] = text
+    say(text)
+end
+
+
+local function probe_type(name, list_all, keywords, limit)
+    keywords = keywords or PROBE_KEYWORDS
+    limit = limit or 80
+    local ok, err = pcall(function()
+        local td = sdk.find_type_definition(name)
+        if not td then
+            probe_add(name .. ": not found")
+            return
+        end
+        probe_add(name .. ": found")
+        local shown = 0
+        for _, m in ipairs(td:get_methods() or {}) do
+            local mname = m:get_name()
+            local match = list_all
+            if not match then
+                local low = mname:lower()
+                for _, kw in ipairs(keywords) do
+                    if low:find(kw, 1, true) then
+                        match = true
+                        break
+                    end
+                end
+            end
+            if match and shown < limit then
+                shown = shown + 1
+                probe_add("    " .. mname .. method_signature(m))
+            end
+        end
+        if shown == 0 then probe_add("    (no methods matched)") end
+    end)
+    if not ok then probe_add(name .. ": error " .. tostring(err)) end
+end
+
+local function probe_signatures()
+    for _, entry in ipairs(NEW_GAME_METHODS) do
+        local ok, err = pcall(function()
+            local td = sdk.find_type_definition(entry[1])
+            local m = td and td:get_method(entry[2])
+            probe_add(entry[1] .. "." .. entry[2] .. (m and method_signature(m) or ": not found"))
+        end)
+        if not ok then probe_add(entry[2] .. ": error " .. tostring(err)) end
+    end
+end
+
+local function trace_method(type_name, m)
+    local mname = m:get_name()
+    local ptypes, names = {}, {}
+    pcall(function()
+        for i, t in ipairs(m:get_param_types() or {}) do
+            local okv, isval = pcall(function() return t:is_value_type() end)
+            ptypes[i] = { name = t:get_full_name(), ref = okv and isval == false }
+            names[i] = ptypes[i].name
+        end
+    end)
+    local is_static = false
+    pcall(function() is_static = m:is_static() == true end)
+    local key = type_name .. "." .. mname .. "(" .. table.concat(names, ",") .. ")"
+    if tracer.hooked[key] then return false, "already" end
+    tracer.hooked[key] = true
+
+    local CALL_ORIGINAL = sdk.PreHookResult and sdk.PreHookResult.CALL_ORIGINAL
+    local changed_only = TRACE_CHANGED[mname] == true
+    local function render(args)
+        local parts = {}
+        for i, pt in ipairs(ptypes) do parts[i] = describe_arg(pt, args, i + (is_static and 1 or 2)) end
+        return parts
+    end
+    sdk.hook(m, function(args)
+        pcall(function()
+            if not tracer.enabled then return end
+            local now = os.clock()
+            local e = tracer.rate[key] or { t = 0, n = 0, dropped = 0, muted = false }
+            tracer.rate[key] = e
+            if e.muted then return end
+            local parts
+            if changed_only then -- read the arguments first: only a call that differs from the one before is counted
+                if not e.crumbed then
+                    e.crumbed = true
+                    tracer.crumb("enter", key)
+                end
+                parts = render(args)
+                local shown = table.concat(parts, ", ")
+                if shown == e.last_shown then return end
+                e.last_shown = shown
+            end
+            if now - e.t > 1 then
+                if e.dropped > 200 then -- fires every frame: say so once and stop logging it
+                    e.muted = true
+                    tracer_add(type_name .. "." .. mname .. ": fires " .. e.dropped .. "+ times a second, muted")
+                    return
+                elseif e.dropped > 0 then
+                    tracer_add(type_name .. "." .. mname .. ": " .. e.dropped .. " more calls in the last second")
+                end
+                e.t, e.n, e.dropped = now, 0, 0
+            end
+            e.n = e.n + 1
+            if e.n > 3 then
+                e.dropped = e.dropped + 1
+                return
+            end
+            tracer.crumb("enter", key)
+            if not e.sig_logged then -- the full signature, once, so unreadable arguments can be identified
+                e.sig_logged = true
+                tracer_add("signature: " .. key)
+            end
+            parts = parts or render(args)
+            -- which GameObject the call is on (for components: "[on Em3100]"), so a damage call says whom it hit
+            local owner = ""
+            if not is_static then
+                pcall(function()
+                    local so = sdk.to_managed_object(args[2])
+                    local go = so and so:call("get_GameObject")
+                    local nm = go and go:call("get_Name")
+                    if type(nm) == "string" then owner = "  [on " .. nm .. "]" end
+                end)
+                -- plain objects have no GameObject: the health module can still say "this is the player's HealthInfo"
+                if owner == "" and tracer.owner_hint then
+                    local okh, hint = pcall(tracer.owner_hint, args)
+                    if okh and type(hint) == "string" then owner = hint end
+                end
+            end
+            tracer_add(string.format("%s.%s(%s)%s", type_name, mname, table.concat(parts, ", "), owner))
+            tracer.crumb("done", key)
+        end)
+        return CALL_ORIGINAL
+    end, function(retval) return retval end)
+    return true
+end
+
+local function trace_type(type_name, filter, include_getters)
+    local ok, err = pcall(function()
+        local td = sdk.find_type_definition(type_name)
+        if not td then
+            tracer_add(type_name .. ": not found")
+            return
+        end
+        local added, skipped, already = 0, 0, 0
+        -- filter: one piece of text, or a list of words (a method matches if its name contains any of them)
+        -- a word starting with "=" is an exact method name (any other word matches part of a name)
+        local words, exact, has_exact = {}, {}, false
+        if type(filter) == "table" then
+            for _, w in ipairs(filter) do
+                if w:sub(1, 1) == "=" then
+                    exact[w:sub(2):lower()] = true
+                    has_exact = true
+                else
+                    words[#words + 1] = w:lower()
+                end
+            end
+        elseif filter and filter ~= "" then
+            words[1] = filter:lower()
+        end
+        for _, m in ipairs(td:get_methods() or {}) do
+            local name = m:get_name()
+            local low = name:lower()
+            local wanted = #words == 0 and not has_exact
+            if exact[low] then wanted = true end
+            for _, w in ipairs(words) do
+                if low:find(w, 1, true) then wanted = true break end
+            end
+            local skip = low:find("update", 1, true) ~= nil or name == ".ctor" or name == ".cctor" or name == "doAwake"
+                or low == "doondestroy" or low == "finalize" or low == "dispose" -- objects being taken apart: never touched
+                or TRACE_SKIP[name] == true
+                or (not include_getters and low:sub(1, 4) == "get_")
+                or not wanted
+            local hooked, why = false, nil
+            if not skip and tracer.hook_count < 600 then
+                tracer.crumb("hooking", type_name .. "." .. name)
+                hooked, why = trace_method(type_name, m)
+            end
+            if hooked then
+                added = added + 1
+                tracer.hook_count = tracer.hook_count + 1
+            elseif why == "already" then
+                already = already + 1
+            else
+                skipped = skipped + 1
+            end
+        end
+        tracer_add(string.format("%s: tracing %d new methods (%d were already traced, %d skipped)", type_name, added, already, skipped))
+    end)
+    if not ok then tracer_add(type_name .. ": error " .. tostring(err)) end
+end
+
+local COLLECT_TYPES = {
+    "app.GameManager", "app.SaveDataManager", "app.Inventory", "app.Item", "app.ItemData", "app.ItemManager", "app.SupplyBoxData",
+    "app.EnemyManager", "app.EventManager", "app.PlayerManager", "app.CharacterManager", "app.MapManager",
+}
+
+local function pinned(fn)
+    dbg.pin = true
+    local ok, err = pcall(fn)
+    dbg.pin = false
+    if not ok then say("collector error: " .. tostring(err)) end
+end
+
+local function collect_info()
+    pinned(function()
+        probe.lines = {}
+        say("=== collect: new-game method signatures ===")
+        probe_signatures()
+        for _, n in ipairs(COLLECT_TYPES) do
+            say("=== collect: " .. n .. " ===")
+            probe_type(n, true, nil, 250)
+        end
+        say("=== collect: done ===")
+    end)
+end
+
+-- Lists GameObjects that look like enemies (a component type containing "enemy" or starting with app.Em, or a
+-- name like em1234), then every component type present in the scene with a count. The second list shows what
+-- the game calls its characters even if the first guess misses.
+local function scan_enemies()
+    pinned(function()
+        say("=== enemy scan ===")
+        local found, seen = 0, 0
+        local census = {}
+        local ok, err = pcall(each_gameobject, function(go, path)
+            seen = seen + 1
+            local name_hit = path:lower():find("/em%d%d%d%d") ~= nil
+            local okc, comps = pcall(component_names, go)
+            local comp_hit = false
+            if okc then
+                for _, c in ipairs(comps) do
+                    census[c] = (census[c] or 0) + 1
+                    local low = c:lower()
+                    if low:find("enemy", 1, true) or low:find("^app%.em") then comp_hit = true end
+                end
+            end
+            if (name_hit or comp_hit) and found < 80 then
+                found = found + 1
+                local pos = ""
+                pcall(function()
+                    local p = go:call("get_Transform"):call("get_Position")
+                    pos = string.format("  at %.1f, %.1f, %.1f", p.x, p.y, p.z)
+                end)
+                say(path .. "  [" .. (okc and table.concat(comps, ", ") or "?") .. "]" .. pos)
+            end
+        end, 20000)
+        if not ok then say("enemy scan error: " .. tostring(err)) end
+        say(string.format("=== enemy scan done: %d candidates among %d objects ===", found, seen))
+        say("=== component types in the scene (name x count) ===")
+        local names = {}
+        for n in pairs(census) do names[#names + 1] = n end
+        table.sort(names)
+        for _, n in ipairs(names) do
+            if n:find("^app%.") then say(n .. " x" .. census[n]) end
+        end
+        say("=== component census done ===")
+    end)
+end
+
+
+function CFG.mprobe.words()
+    local out = {}
+    for w in tostring(CFG.mprobe.filter or ""):lower():gmatch("[^;,%s]+") do out[#out + 1] = w end
+    return out
+end
+
+-- (10.27) The cheaper walk the scan uses. The 10.26 file has the scan at 105 to 180 ms every 20 s (5,165 objects), with 70 to 90 ms more lost in the next frame, and these are
+-- the 71 of the 73 gaps over 100 ms in that file. each_gameobject made a path string for every object and `matches` lower-cased the WHOLE path again for each one, then, for
+-- the two short words ("pl", "em"), built a pattern and tried every part of the path. A name decides a match on its own and a match is inherited by everything under it (the path
+-- is the parents' names plus its own, the words never contain "/"), so this reads each object's OWN name once, lower-cases only that, makes the path text only for an object that
+-- matched (from a list of the names on the way down) and makes no closure per object. The same objects are visited (8 levels, `max_nodes`), the same ones match.
+function CFG.mprobe.compile(words)
+    local short, long = {}, {}
+    for _, w in ipairs(words) do
+        if #w <= 2 then short[#short + 1] = "^" .. (w:gsub("%p", "%%%0")) .. "%d" else long[#long + 1] = w end
+    end
+    return { short = short, long = long }
+end
+
+-- Does this one name (lower case) match? The short words must start a part of the name (split at "/", as the old path was) and be followed by a digit.
+function CFG.mprobe.name_hit(cw, low)
+    for _, w in ipairs(cw.long) do
+        if low:find(w, 1, true) then return true end
+    end
+    if #cw.short > 0 then
+        for seg in low:gmatch("[^/]+") do
+            for _, pat in ipairs(cw.short) do
+                if seg:find(pat) then return true end
+            end
+        end
+    end
+    return false
+end
+
+-- visit(go, name, hit, names, depth) for every object that has a GameObject: `hit` is true when the name, or the name of any parent, matched; the path of the object is
+-- "/" .. table.concat(names, "/", 1, depth + 1). Returns how many objects were looked at.
+function CFG.mprobe.walk(cw, visit, max_nodes)
+    local scene = scene_object()
+    if not scene then return 0 end
+    local MP = CFG.mprobe
+    local count = 0
+    local names = {}
+    local function walk(xf, depth, inherited)
+        while xf and count < max_nodes do
+            count = count + 1
+            local go = xf:call("get_GameObject")
+            local name = "?"
+            if go then
+                local okn, n = pcall(go.call, go, "get_Name")
+                if okn and n ~= nil then name = tostring(n) end
+            end
+            names[depth + 1] = name
+            local hit = inherited or MP.name_hit(cw, name:lower())
+            if go and visit(go, name, hit, names, depth) then return true end
+            if depth < 8 then
+                local child = xf:call("get_Child")
+                if child and walk(child, depth + 1, hit) then return true end
+            end
+            xf = xf:call("get_Next")
+        end
+        return false
+    end
+    walk(scene:call("get_FirstTransform"), 0, false)
+    return count
+end
+
+-- Does an object match the words? A word of one or two letters ("pl", "em") must start the name of the object or of a parent and be
+-- followed by a digit (Pl0000_Chapter1, Em2000), or every "Plants" and "Emitter" in the scene would match; a longer word ("mia",
+-- "ethan") matches anywhere in the names.
+function CFG.mprobe.matches(words, path, name)
+    local low = (tostring(path) .. "/" .. tostring(name)):lower()
+    for _, w in ipairs(words) do
+        if #w <= 2 then
+            local pat = "^" .. (w:gsub("%p", "%%%0")) .. "%d"
+            for seg in low:gmatch("[^/]+") do
+                if seg:find(pat) then return true end
+            end
+        elseif low:find(w, 1, true) then
+            return true
+        end
+    end
+    return false
+end
+
+-- The joints written out: names ("name<parent") and, parallel to them, where each joint is in centimetres relative to the object
+-- ("x y z"; "-" when the engine gave no position). At most MAX_JOINTS.
+function CFG.mprobe.describe_joints(els, origin)
+    local MP = CFG.mprobe
+    local names, cm, any = {}, {}, false
+    for i, j in ipairs(els) do
+        if i > MP.MAX_JOINTS then break end
+        local nm = MP.text(MP.try(j, { "get_Name", "getName" })) or "?"
+        local par = MP.try(j, { "get_Parent", "getParent" })
+        local pn = par and MP.text(MP.try(par, { "get_Name", "getName" })) or nil
+        names[#names + 1] = pn and (nm .. "<" .. pn) or nm
+        local where = "-"
+        pcall(function()
+            local p = MP.try(j, { "get_Position", "getPosition" })
+            if p and origin and type(p.x) == "number" then
+                where = string.format("%d %d %d", math.floor((p.x - origin.x) * 100 + 0.5), math.floor((p.y - origin.y) * 100 + 0.5),
+                    math.floor((p.z - origin.z) * 100 + 0.5))
+                any = true
+            end
+        end)
+        cm[#cm + 1] = where
+    end
+    return names, any and cm or nil
+end
+
+function CFG.mprobe.scan()
+    local MP = CFG.mprobe
+    local words = MP.words()
+    local lp = state.local_pos
+    local res = { filter = MP.filter, characters_only = MP.characters_only, build = CFG.BUILD, found = {}, mesh_counts = {},
+        scanned = 0, matched = 0, left_out = 0, repeated = 0, unreadable = 0, errors = 0, at_s = math.floor(os.clock()) }
+    MP.last_at = os.clock()
+    local per_mesh = {}
+    local cw = MP.compile(words)
+    local ok, err = pcall(MP.walk, cw, function(go, name, hit, names, depth) -- (10.27: the cheaper walk, see CFG.mprobe.walk; it used each_gameobject and MP.matches on the whole path)
+        res.scanned = res.scanned + 1
+        if not hit then return false end
+        if res.matched >= MP.MAX_MATCHED then return false end
+        local path = "/" .. table.concat(names, "/", 1, depth + 1)
+        local okc, comps = pcall(component_names, go)
+        local mesh_comp
+        if okc then
+            for _, cn in ipairs(comps) do
+                if cn == "render.Mesh" then mesh_comp = true end
+            end
+        end
+        if not mesh_comp then return false end -- only things that are drawn with a mesh: not triggers, sensors or logic objects
+        res.matched = res.matched + 1
+        local e = { name = name, path = path:sub(1, 160), components = comps }
+        pcall(function()
+            local mc = go:call("getComponent(System.Type)", sdk.typeof("via.render.Mesh"))
+            if mc then
+                local mres, via = MP.try(mc, { "getMesh", "get_Mesh", "get_MeshResource" })
+                e.mesh = MP.text(mres)
+                e.mesh_call = via
+                if mres == nil then e.mesh_note = "no mesh resource from getMesh / get_Mesh" end
+                local mats = MP.try(mc, { "get_MaterialNum", "getMaterialNum" })
+                if type(mats) == "number" then e.materials = mats end
+                -- (9.31) the material file too: the loader by path (CFG.load) has to guess it from the mesh's name until a real one is seen
+                local okm, mdf = pcall(function() return MP.text((MP.try(mc, { "get_Material", "getMaterial" }))) end)
+                if okm and type(mdf) == "string" and mdf ~= "" then e.mdf = mdf:sub(1, 160) end
+                local drawn = MP.try(mc, { "get_DrawDefault", "get_Enabled" })
+                if drawn ~= nil then e.enabled = drawn == true end
+            end
+        end)
+        -- plants, props and the like: their mesh is not under Character/ (a mesh we cannot read is kept, up to ten of them)
+        local is_char = (e.mesh or ""):lower():find("character/", 1, true) ~= nil
+        if e.mesh == nil then
+            res.unreadable = res.unreadable + 1
+            if res.unreadable > 10 then res.left_out = res.left_out + 1 return false end
+        elseif MP.characters_only and not is_char then
+            res.left_out = res.left_out + 1
+            return false
+        end
+        local key = e.mesh or ("?" .. name)
+        res.mesh_counts[key] = (res.mesh_counts[key] or 0) + 1
+        per_mesh[key] = (per_mesh[key] or 0) + 1
+        if per_mesh[key] > MP.PER_MESH then res.repeated = res.repeated + 1 return false end
+        if #res.found >= MP.MAX_FOUND then res.left_out = res.left_out + 1 return false end
+        pcall(function()
+            local xf = go:call("get_Transform")
+            local p = xf:call("get_Position")
+            e.pos = { math.floor(p.x * 100 + 0.5) / 100, math.floor(p.y * 100 + 0.5) / 100, math.floor(p.z * 100 + 0.5) / 100 }
+            if lp then e.dist = math.floor(math.sqrt((p.x - lp.x) ^ 2 + (p.y - lp.y) ^ 2 + (p.z - lp.z) ^ 2) * 10 + 0.5) / 10 end
+            e.origin = { x = p.x, y = p.y, z = p.z }
+            local els, note = MP.joint_els(xf)
+            e.els = els
+            e.joint_count = els and #els or nil
+            e.joint_note = note
+        end)
+        res.found[#res.found + 1] = e
+        return false
+    end, 20000)
+    if not ok then res.errors = res.errors + 1 res.error = tostring(err):sub(1, 160) end
+    res.scan_capped = res.scanned >= 20000
+    table.sort(res.found, function(a, b)
+        local da, db = a.dist or 1e9, b.dist or 1e9
+        if da ~= db then return da < db end
+        return a.name < b.name
+    end)
+    -- The whole joint list goes to: the player's own model first (Character/Player, nearest first), then the big character models
+    -- (at least BIG_MODEL joints), one per mesh file, up to LISTS; when there is none of those, the three nearest.
+    local chosen, seen = {}, {}
+    local function consider(limit, pred)
+        for _, e in ipairs(res.found) do
+            if #chosen >= limit then return end
+            local key = e.mesh or e.name
+            if e.els and not seen[key] and pred(e) then
+                seen[key] = true
+                chosen[#chosen + 1] = e
+            end
+        end
+    end
+    consider(MP.LISTS, function(e) return (e.mesh or ""):lower():find("character/player", 1, true) ~= nil end)
+    consider(MP.LISTS, function(e) return (e.mesh or ""):lower():find("character/", 1, true) ~= nil and (e.joint_count or 0) >= MP.BIG_MODEL end)
+    consider(MP.LISTS_PLAIN, function() return true end)
+    for _, e in ipairs(chosen) do
+        local okj, names, cm = pcall(MP.describe_joints, e.els, e.origin)
+        if okj then e.joint_list, e.joint_cm = names, cm else e.joint_note = "joint list failed: " .. tostring(names):sub(1, 80) end
+    end
+    for _, e in ipairs(res.found) do e.els, e.origin = nil, nil end
+    MP.result = res
+    MP.status = string.format("Scanned %d objects: %d with a mesh matched \"%s\"; %d shown (%d with the whole joint list)%s%s.",
+        res.scanned, res.matched, MP.filter, #res.found, #chosen,
+        res.left_out > 0 and string.format(", %d left out%s", res.left_out, MP.characters_only and " (their mesh is not under Character/)" or "") or "",
+        res.repeated > 0 and string.format(", %d repeats of the same mesh only counted", res.repeated) or "")
+    if not MP.quiet then say("model probe: " .. MP.status .. (res.error and (" (stopped: " .. res.error .. ")") or "")) end
+    for i, e in ipairs(res.found) do
+        if i <= 25 and not MP.quiet then
+            say(string.format("model probe: %s | mesh %s | %s joints | %s m | %s", e.name, tostring(e.mesh), tostring(e.joint_count or "?"),
+                tostring(e.dist or "?"), e.path or "?"))
+        end
+    end
+end
+
+-- The newest cutscene id the story hook has seen in the last three minutes (it only knows them while "Story sync" is on).
+function CFG.mprobe.cutscene_note()
+    local best, at
+    for id, t in pairs(CFG.story and CFG.story.recent or {}) do
+        if type(t) == "number" and (not at or t > at) then best, at = id, t end
+    end
+    if best and os.clock() - at < 180 then return string.format("cutscene %s (%.0f s ago)", best, os.clock() - at) end
+    return nil
+end
+
+function CFG.mprobe.save()
+    local MP = CFG.mprobe
+    local list = {}
+    for _, c in pairs(MP.collected) do list[#list + 1] = c end
+    table.sort(list, function(a, b) return tostring(a.mesh or (a.names and a.names[1]) or "") < tostring(b.mesh or (b.names and b.names[1]) or "") end)
+    local ok, err = pcall(json.dump_file, FILES.path("models"), { build = CFG.BUILD, count = #list, models = list,
+        about = "re7mp: every model the Model collection has seen; send this file" })
+    MP.stats.saved = ok == true
+    MP.stats.save_error = (not ok) and tostring(err):sub(1, 100) or nil
+end
+
+-- Adds what a scan found. Returns how many models were new.
+function CFG.mprobe.merge(res)
+    local MP = CFG.mprobe
+    local now_s = os.time and os.time() or math.floor(os.clock())
+    local tags = {}
+    if MP.note ~= "" then tags[#tags + 1] = MP.note end
+    local cs = MP.cutscene_note()
+    if cs then tags[#tags + 1] = cs end
+    local tag = table.concat(tags, "; "):sub(1, 120)
+    local lists = 0
+    for _, c in pairs(MP.collected) do if c.joint_list then lists = lists + 1 end end
+    local added = 0
+    for _, e in ipairs(res.found) do
+        local key = e.mesh or ("?" .. e.name)
+        local c = MP.collected[key]
+        if e.mesh == nil then
+            MP.stats.no_mesh = MP.stats.no_mesh + 1 -- (9.28) no mesh file: a collider or a marker, not a model
+        elseif c == nil and MP.collected_n >= MP.COLLECT_MAX then
+            MP.stats.dropped = MP.stats.dropped + 1
+        else
+            if c == nil then
+                c = { mesh = e.mesh, path = e.path, names = {}, notes = {}, joints = e.joint_count, materials = e.materials, seen = 0, first_s = now_s }
+                MP.collected[key] = c
+                MP.collected_n = MP.collected_n + 1
+                added = added + 1
+            end
+            c.seen = c.seen + 1
+            c.last_s = now_s
+            if e.mdf and not c.mdf then c.mdf = e.mdf end
+            if e.dist and (not c.nearest or e.dist < c.nearest) then c.nearest = e.dist end
+            local have = false
+            for _, nm in ipairs(c.names) do if nm == e.name then have = true end end
+            if not have and #c.names < MP.NAMES_PER then c.names[#c.names + 1] = e.name end
+            have = false
+            for _, nt in ipairs(c.notes) do if nt == tag then have = true end end
+            if tag ~= "" and not have and #c.notes < MP.NOTES_PER then c.notes[#c.notes + 1] = tag end
+            if e.joint_list and not c.joint_list and lists < MP.COLLECT_LISTS then
+                c.joint_list, c.joint_cm = e.joint_list, e.joint_cm
+                lists = lists + 1
+            end
+        end
+    end
+    return added
+end
+
+-- Lists the engine's methods for making, copying, posing and drawing a mesh object (read-only): health.model_types.
+function CFG.mprobe.dump_types()
+    local MP = CFG.mprobe
+    local lines, total = {}, 0
+    for _, spec in ipairs(MP.TYPES) do
+        local name, words, limit = spec[1], spec[2], spec[3] or 60
+        local ok, err = pcall(function()
+            local td = sdk.find_type_definition(name)
+            if not td then lines[#lines + 1] = name .. ": not found" return end
+            local found = {}
+            for _, m in ipairs(td:get_methods() or {}) do found[#found + 1] = m end
+            table.sort(found, function(a, b) return tostring(a:get_name()) < tostring(b:get_name()) end)
+            lines[#lines + 1] = name .. ":"
+            local shown = 0
+            for _, m in ipairs(found) do
+                local mname = tostring(m:get_name())
+                local hit = words == nil
+                if not hit then
+                    local low = mname:lower()
+                    for _, w in ipairs(words) do
+                        if low:find(w, 1, true) then hit = true break end
+                    end
+                end
+                if hit and shown < limit and total < MP.MAX_TYPE_LINES then
+                    shown = shown + 1
+                    total = total + 1
+                    lines[#lines + 1] = "    " .. mname .. method_signature(m)
+                end
+            end
+            lines[#lines + 1] = string.format("    (%d of %d methods shown)", shown, #found)
+        end)
+        if not ok then lines[#lines + 1] = name .. ": error " .. tostring(err):sub(1, 100) end
+    end
+    MP.types = { build = CFG.BUILD, at_s = math.floor(os.clock()), lines = lines }
+    MP.types_status = string.format("Listed %d methods of %d types (in the debug file as health.model_types).", total, #MP.TYPES)
+    say("model probe: " .. MP.types_status)
+end
+
+-- What the game says about this item name, once a minute at most, into the debug file: is the name known, what does its item
+-- data hold (maybe the prefab to create it from). Read-only.
+function CFG.research.item_probe(id, why)
+    local now = os.clock()
+    if now - (give.probe_at or -1e9) < 60 then return end
+    give.probe_at = now
+    local im = item_manager()
+    if not im then return end
+    say("give probe (" .. tostring(why) .. "): item " .. id)
+    for i, c in ipairs(mgr.im_candidates(true)) do -- every copy of the manager the game has, and what each one knows
+        local okf, d = pcall(function() return c.obj:call("findItemData", id) end)
+        local okn, names = pcall(function() return c.obj:call("get_ItemDataIDNames") end)
+        local cnt = okn and names ~= nil and #list_elements(names) or nil
+        say(string.format("    give probe: copy %d, %s%s: findItemData -> %s, name list -> %s", i, c.how, c.obj == im and " (in use)" or "",
+            okf and (d ~= nil and "an item" or "nil") or "error", cnt and (cnt .. " names") or "nil"))
+    end
+    local function try(label, f)
+        local ok, v = pcall(f)
+        say("    give probe: " .. label .. ": " .. (ok and (as_text(v) or tostring(v)) or ("error " .. tostring(v):sub(1, 80))))
+        return ok and v or nil
+    end
+    local data = try("findItemData", function() return im:call("findItemData", id) end)
+    if data ~= nil and type(data) ~= "number" and type(data) ~= "string" then pcall(dump_fields, data, "        ", 24) end
+    local names = try("get_ItemDataIDNames", function() return im:call("get_ItemDataIDNames") end)
+    if names ~= nil then
+        local els = list_elements(names)
+        local found, sample = false, {}
+        for _, v in ipairs(els) do
+            local t = as_text(v) or tostring(v)
+            if t == id then found = true end
+            if #sample < 12 then sample[#sample + 1] = t end
+        end
+        say(string.format("    give probe: the game lists %d item names, %s in it; first ones: %s", #els,
+            found and ("'" .. id .. "' is") or ("'" .. id .. "' is NOT"), table.concat(sample, ", ")))
+    end
+end
+
+local ENEMY_DBG = {}
+ENEMY_DBG.key_types = {
+    "app.Em2000Status", "app.Em3000Status", "app.EnemySave", "app.Em2000Think", "app.Em2000Order",
+    "app.Em2000.Em2000DamageController", "app.Em3000.Em3000DamageController", "app.Collision.CalculateDamage",
+    "app.EnemySceneSurveillance", "app.EnemyExistZone", "app.AI.MansionAISetController", "app.AI.Em3000MansionAISetInfo",
+    "app.AI.MansionAI", "app.AI.AIWorldBlackBoard", "app.EnemyRankManager",
+    "app.DamageController", "app.EnemyDamageController", "app.EnemyStatus", "app.Em3100Status", "app.Em3100DamageController",
+}
+-- Small types whose every method is listed (the health and damage records)
+ENEMY_DBG.list_all = { "app.HealthInfo", "app.DamageController.DamageRecord", "app.Collision.HitController.DamageInfo" }
+ENEMY_DBG.method_words = { "hp", "damage", "dead", "die", "kill", "life", "health", "alive", "spawn", "set", "create", "active", "hit" }
+ENEMY_DBG.dump_components = {
+    "^app%.Em%d+Status$", "^app%.EnemySave$", "^app%.Em%d+Think$", "^app%.Em%d+Order$", "^app%.Em%d+%.Em%d+DamageController$",
+    "^app%.EnemyRankManager$", "^app%.Humanoid$", "^app%.MovementController$",
+}
+
+local function enemy_details()
+    pinned(function()
+        say("=== enemy details ===")
+        local ok, roots = pcall(find_enemy_roots)
+        if not ok then
+            say("enemy details: scan failed: " .. tostring(roots))
+            roots = {}
+        end
+        say(#roots .. " enemy root objects")
+        for _, e in ipairs(roots) do
+            pcall(function()
+                local p = e.xf:call("get_Position")
+                say(string.format("-- %s at %.2f, %.2f, %.2f", e.name, p.x, p.y, p.z))
+                local bank, motion, frame = read_motion(e)
+                say(string.format("   animation layer 0: bank %d, motion %d, frame %.1f", bank, motion, frame))
+                if not e.hp_checked then find_health(e) end
+                local fl = inactive_flags(e, motion, p)
+                say(string.format("   Status component: %s; health read from: %s; looks like: %s",
+                    e.status and "yes" or "NO", e.hp_field and ((e.hp_where and (e.hp_where .. ".") or "") .. e.hp_field) or "nothing found",
+                    fl == 0 and "a live enemy" or flags_reason(fl)))
+                for _, c in ipairs(e.go:call("get_Components"):get_elements()) do
+                    local full = c:get_type_definition():get_full_name()
+                    for _, pat in ipairs(ENEMY_DBG.dump_components) do
+                        if full:find(pat) then
+                            say("   component " .. full)
+                            dump_fields(c, "      ", 90)
+                            if full:find("DamageController$") or full:find("^app%.Em%d+Status$") then
+                                for _, hv in ipairs(fields_of_type(c, "app.HealthInfo")) do
+                                    say("      HealthInfo object in field " .. hv[1] .. ":")
+                                    dump_fields(hv[2], "         ", 40)
+                                end
+                            end
+                            break
+                        end
+                    end
+                end
+            end)
+        end
+        say("=== enemy methods (hp / damage / dead / spawn related) ===")
+        for _, n in ipairs(ENEMY_DBG.key_types) do probe_type(n, false, ENEMY_DBG.method_words, 70) end
+        for _, n in ipairs(ENEMY_DBG.list_all) do probe_type(n, true, nil, 60) end
+        say("=== enemy details done ===")
+    end)
+end
+
+
+-- Hooks the damage and health methods of the enemies that exist right now (their own Status / DamageController
+-- types, whatever they are called) plus the shared base types, and writes the damage records as text.
+local function trace_enemy_damage()
+    local names, seen = {}, {}
+    local function add(n)
+        if not seen[n] then
+            seen[n] = true
+            names[#names + 1] = n
+        end
+    end
+    for _, n in ipairs({ "app.DamageController", "app.EnemyDamageController", "app.EnemyStatus", "app.HealthInfo",
+        "app.Collision.CalculateDamage" }) do
+        add(n)
+    end
+    local ok, roots = pcall(find_enemy_roots)
+    for _, r in ipairs(ok and roots or {}) do
+        pcall(function()
+            for _, c in ipairs(r.go:call("get_Components"):get_elements()) do
+                local full = c:get_type_definition():get_full_name()
+                if full:find("^app%.Em%d+Status$") or full:find("DamageController$") then add(full) end
+            end
+        end)
+    end
+    tracer_add("enemy damage trace: " .. #names .. " types: " .. table.concat(names, ", "))
+    for _, n in ipairs(names) do trace_type(n, "", false) end
+    tracer_add("now shoot an enemy once, then send the debug file")
+end
+
+-- What the game returns for an item's name and count (type and value of every getter I try).
+local function dump_item_getters(item, indent)
+    local rid, rsrc, rwhy = resolve_item_id(item)
+    say(string.format("%sname resolved: %s", indent, rid and (rid .. "  (from " .. tostring(rsrc) .. ")") or ("NO. " .. tostring(rwhy))))
+    for _, f in ipairs(fields_of_type(item, "System.String")) do
+        say(string.format("%stext field %s = %s", indent, f[1], dump_value(f[2])))
+    end
+    local okg, go = pcall(function() return item:call("get_GameObject") end)
+    if okg and go ~= nil then
+        local okn, nm = pcall(function() return go:call("get_Name") end)
+        say(string.format("%sGameObject name = %s", indent, okn and dump_value(nm) or "(unreadable)"))
+    end
+    local oks, sd = pcall(function() return item:call("getItemSaveData") end)
+    if oks and sd ~= nil and type(sd) ~= "number" and type(sd) ~= "string" then
+        say(indent .. "getItemSaveData -> " .. dump_value(sd))
+        dump_fields(sd, indent .. "   ", 20)
+    end
+    for _, g in ipairs(give.id_getters) do
+        if give.callable(item, g) then
+            local ok, v = pcall(function() return item:call(g) end)
+            say(string.format("%s%s -> %s", indent, g, ok and (type(v) .. " " .. dump_value(v) .. (as_text(v) and (" text=" .. as_text(v)) or "")) or "(no such method / error)"))
+        else
+            say(string.format("%s%s -> (takes %s argument(s): not called)", indent, g, tostring(give.arity(item, g))))
+        end
+    end
+    for _, g in ipairs(give.count_getters) do
+        local ok, v = pcall(function() return item:call(g) end)
+        say(string.format("%s%s -> %s", indent, g, ok and (type(v) .. " " .. dump_value(v)) or "(no such method / error)"))
+    end
+end
+
+-- The inventory list and the item the cursor is on, to learn how items are named and counted.
+function CFG.research.dump_item()
+    pinned(function()
+        say("=== highlighted item ===")
+        say(string.format("the pointing hook fired %d times", give.hover_seen or 0))
+        local f = give.focus
+        if not f then
+            say("nothing selected yet: open the inventory and click an item to select it first")
+        else
+            say(string.format("pointed-at item: id %s, count %d, seen %.1f s ago", tostring(f.id), f.count, os.clock() - f.at))
+            dump_item_getters(f.item, "   ")
+            dump_fields(f.item, "   ", 60)
+        end
+        local inv = inventory_object()
+        say(inv and "inventory object found" or "inventory object NOT found")
+        if inv then
+            local okl, list = pcall(function() return inv:get_field("_ItemList") end)
+            if okl and list then
+                local entries = list_elements(list)
+                say(string.format("_ItemList has %d entries", #entries))
+                for i, info in ipairs(entries) do
+                    if i > 4 then break end
+                    say(string.format("   entry %d: %s", i, dump_value(info)))
+                    dump_fields(info, "      ", 30)
+                    local item = item_of_info(info)
+                    say(string.format("   entry %d item: %s", i, item and dump_value(item) or "(no app.Item found in it)"))
+                    if item then dump_item_getters(item, "      ") end
+                end
+                local items, note = inventory_items()
+                say(string.format("readable items: %d%s", items and #items or 0, note and (" (" .. note .. ")") or ""))
+                for _, it in ipairs(items or {}) do say(string.format("   %s x%d", it.id, it.count)) end
+            else
+                say("_ItemList not readable")
+            end
+        end
+        say("player object " .. (player_object() and "found" or "NOT found") .. ", item manager "
+            .. (item_manager() and "found" or "NOT found"))
+        -- the game's inventory screen does not redraw after a give/receive: which methods could refresh it?
+        for _, n in ipairs({ "app.InventoryMenu", "app.InventorySystem", "app.InventoryManager" }) do
+            probe_type(n, false, { "refresh", "redraw", "setup", "reload", "reset", "rebuild", "create", "open", "list", "item", "dirty", "request" }, 60)
+        end
+        say("=== highlighted item done ===")
+    end)
+end
+
+-- Button 8: what the player object has, where health was found, and a trace of the damage / guard / heal / death calls.
+function pstat.details()
+    pinned(function()
+        say("=== player details ===")
+        local comps, go = H.player_components()
+        if not go then
+            say("player object (Pl0000) NOT found: load into the game first")
+            return
+        end
+        local names = {}
+        for _, c in ipairs(comps) do names[#names + 1] = c.full end
+        say("components on Pl0000: " .. table.concat(names, ", "))
+        H.scan()
+        if pstat.hi then
+            say(string.format("health: %s.%s = %s, maximum %s (field %s)", pstat.where, pstat.field, tostring(H.read_num(pstat.hi, pstat.field)),
+                tostring(pstat.max), tostring(pstat.max_field)))
+            say("the object that holds it:")
+            dump_fields(pstat.hi, "   ", 30)
+        else
+            say("NO health field found on Pl0000 (looked for an app.HealthInfo field and for health/hp/life numbers)")
+        end
+        say(string.format("hold-at-1 hook %s, item-use hook %s, object address %s", pstat.hooked and "installed" or "NOT installed",
+            pstat.use_hooked and "installed" or "NOT installed", pstat.hi_addr and "readable" or "NOT readable"))
+        for _, c in ipairs(comps) do
+            if H.PLAYER_DUMP[c.full] then
+                say("component " .. c.full .. ":")
+                dump_fields(c.obj, "      ", 40)
+            end
+        end
+        for _, c in ipairs(comps) do
+            if H.PLAYER_DUMP[c.full] then probe_type(c.full, false, H.PLAYER_WORDS, 70) end
+        end
+        say("=== player details done ===")
+    end)
+    -- then trace the calls while you get hit, block, heal and (with a partner) go down
+    local comps = H.player_components()
+    local present, order = {}, {}
+    for _, c in ipairs(comps) do present[c.full] = true end
+    for _, n in ipairs(H.PLAYER_FIRST) do
+        if present[n] then order[#order + 1] = n end
+    end
+    for _, c in ipairs(comps) do
+        if c.full:find("^app%.Player") then
+            local listed = false
+            for _, n in ipairs(order) do if n == c.full then listed = true end end
+            if not listed then order[#order + 1] = c.full end
+        end
+    end
+    order[#order + 1] = "app.HealthInfo"
+    for _, n in ipairs(order) do trace_type(n, H.PLAYER_WORDS, false) end
+    trace_type("app.GameManager", { "gameover", "dead", "die", "death", "continue", "retry", "restart", "load", "chapter" }, false)
+    tracer_add("player trace: " .. #order .. " types. Now get hit once, hold the block button, use a Herb, then send the debug file")
+end
+
+-- A few live instances of the event classes, with their fields, so the ids that identify an event are visible.
+H.EVENT_DUMP = { "app.GameEventSetting", "app.GameEventAction", "app.GameEventActionController", "app.TimeLineKicker",
+    "app.TimeLineContainer", "app.TriggerInAction", "app.InteractEventAction", "app.DoorEventAction", "app.ChapterJumpData",
+    "app.SequenceController" }
+H.EVENT_SINGLETONS = { "app.GameEventManager", "app.GameFlowFsmManager", "app.TimeLinePlayStateControlManager",
+    "app.ChapterLoadTempManager", "app.SaveDataManager" }
+function H.events_dump()
+    pinned(function()
+        say("=== event objects ===")
+        local wanted, count, shown = {}, {}, {}
+        for _, n in ipairs(H.EVENT_DUMP) do wanted[n] = true end
+        local okw, errw = pcall(each_gameobject, function(go, path)
+            local okc, comps = pcall(function() return go:call("get_Components"):get_elements() end)
+            if not okc then return end
+            for _, c in ipairs(comps) do
+                local okt, full = pcall(function() return c:get_type_definition():get_full_name() end)
+                if okt and wanted[full] then
+                    count[full] = (count[full] or 0) + 1
+                    if (shown[full] or 0) < 2 then
+                        shown[full] = (shown[full] or 0) + 1
+                        say(string.format("%s on %s", full, path))
+                        dump_fields(c, "      ", 25)
+                    end
+                end
+            end
+        end, 20000)
+        if not okw then say("event dump scan error: " .. tostring(errw)) end
+        for _, n in ipairs(H.EVENT_DUMP) do say(string.format("%s: %d in the scene", n, count[n] or 0)) end
+        for _, n in ipairs(H.EVENT_SINGLETONS) do
+            local ok, obj = pcall(sdk.get_managed_singleton, n)
+            if ok and obj then
+                say(n .. " (singleton):")
+                dump_fields(obj, "      ", 40)
+            else
+                say(n .. ": no singleton")
+            end
+        end
+        say("=== event objects done ===")
+    end)
+end
+
+-- Button 9: watch cutscene / event / flow classes while you play through one.
+function pstat.events_trace()
+    H.events_dump()
+    for _, n in ipairs(H.EVENT_TYPES) do trace_type(n, H.EVENT_WORDS, false) end
+    local extra = {}
+    for _, k in ipairs(H.EXTRA_ORDER) do
+        if H.extra_on[k] then
+            extra[#extra + 1] = k
+            for _, t in ipairs(H.EVENT_EXTRAS[k].types) do trace_type(t[1], t[2], false) end
+        end
+    end
+    tracer_add("event trace: " .. #H.EVENT_TYPES .. " types" .. (#extra > 0 and (" + " .. table.concat(extra, ", ")) or "")
+        .. ". Now walk into a cutscene, open a door, pick up a key item or load a chapter, then send the debug file")
+end
+
+-- The options under button 9 and what the breadcrumb said about the last session.
+function pstat.extras_panel()
+    for _, k in ipairs(H.EXTRA_ORDER) do
+        local c, v = imgui.checkbox("    9+ also trace " .. H.EVENT_EXTRAS[k].label .. "##x" .. k, H.extra_on[k])
+        if c then H.extra_on[k] = v end
+    end
+    imgui.text("    The 9+ options hook more of the game and may crash it: tick ONE, press 9, and tell me what happened.")
+    if tracer.previous then imgui.text("    " .. tracer.previous) end
+end
+
+
+do -- the recorder (button 11)
+local R = H.rec
+R.MAX_KEYS, R.MAX_SUBS, R.MAX_EVENTS, R.PER_KEY_LOG, R.SAMPLE_EVERY = 1600, 40, 900, 6, 0.1
+R.PRIM = { ["System.Boolean"] = true, ["System.Int32"] = true, ["System.UInt32"] = true, ["System.Int16"] = true,
+    ["System.UInt16"] = true, ["System.Int64"] = true, ["System.UInt64"] = true, ["System.Byte"] = true,
+    ["System.SByte"] = true, ["System.Single"] = true, ["System.Double"] = true, ["System.String"] = true }
+-- animation getters worth reading (zero arguments, plain return type), and names never to call
+R.GETTER_WORDS = { "motion", "frame", "node", "bank", "id", "name", "state", "speed", "blend", "weight", "current", "mode",
+    "status", "priority", "loop", "play", "end", "guard", "heal" }
+R.GETTER_SKIP = { "instance", "resource", "component", "joint", "transform", "gameobject", "owner", "parent", "child", "handle",
+    "pointer", "address", "delegate", "callback" }
+
+R.GUIDED = {
+    { key = "prep", secs = 6, quiet = true, text = "Starting. Close this menu (Insert) and stand still in the game." },
+    { key = "idle", secs = 4, text = "Stand still. Press nothing." },
+    { key = "block1", secs = 4, text = "HOLD the block button now and keep holding it." },
+    { key = "rest1", secs = 3, text = "Let go. Stand still." },
+    { key = "block2", secs = 4, text = "HOLD the block button again." },
+    { key = "rest2", secs = 3, text = "Let go. Stand still." },
+    { key = "heal", secs = 45, heal = true, text = "Use a Herb / Chem Fluid now: open the inventory, use it, close it, wait for the animation to end. [F6] = done." },
+    { key = "rest3", secs = 3, text = "Last moment: stand still." },
+}
+-- 9.28: the guided GUN recording. Each step with `vals` collects, for every field, which values it had in that step (after the first
+-- second); the analysis then looks for fields whose values while the gun is out / while aiming never occur in the other steps.
+R.GUN = {
+    { key = "prep", secs = 6, quiet = true, text = "Starting. Close this menu (Insert) and stand still in the game. You need a gun you can aim and fire." },
+    { key = "idle", secs = 4, vals = true, text = "Put the gun AWAY (empty hands) and stand still." },
+    { key = "gun", secs = 5, vals = true, text = "Take the gun OUT. Do NOT aim. Stand still." },
+    { key = "aim1", secs = 5, vals = true, text = "HOLD aim now and keep holding it." },
+    { key = "rest1", secs = 4, vals = true, text = "Let go of aim. The gun stays out. Stand still." },
+    { key = "aim2", secs = 5, vals = true, text = "HOLD aim again." },
+    { key = "rest2", secs = 4, vals = true, text = "Let go of aim. Stand still." },
+    { key = "shoot", secs = 40, vals = true, text = "AIM and fire THREE shots, one at a time, then press [F6]." },
+    { key = "walk", secs = 6, vals = true, text = "Walk about with the gun out, NOT aiming." },
+    { key = "rest3", secs = 3, quiet = true, text = "Last moment: stand still." },
+}
+R.GUN_POS = {
+    gun = { "gun", "aim1", "rest1", "aim2", "rest2", "walk", "shoot" },
+    aim = { "aim1", "aim2" },
+}
+R.GUN_NEG = {
+    gun = { "idle" },
+    aim = { "idle", "gun", "rest1", "rest2", "walk" },
+}
+R.GUN_WORDS = {
+    gun = { "gun", "weapon", "equip", "hold", "draw", "ready", "arm" },
+    aim = { "aim", "ads", "zoom", "reticle", "scope", "sight" },
+}
+R.FREE = {
+    { key = "prep", secs = 6, quiet = true, text = "Starting. Close this menu (Insert) and stand still in the game." },
+    { key = "idle", secs = 4, text = "Stand still for a moment (this learns what changes by itself)." },
+    { key = "free", secs = 180, text = "Do it now. Press [F6] each time you START (it drops a numbered mark). Stop from the panel." },
+}
+
+
+function R.say(msg)
+    local old = dbg.pin
+    dbg.pin = true
+    say(msg)
+    dbg.pin = old
+end
+
+function R.fmt(v)
+    if type(v) == "number" then
+        if v == math.floor(v) and math.abs(v) < 1e9 then return string.format("%d", v) end
+        return string.format("%.4g", v)
+    elseif type(v) == "string" then
+        return '"' .. v:sub(1, 40) .. '"'
+    end
+    return tostring(v)
+end
+
+function R.differs(a, b)
+    if type(a) == "number" and type(b) == "number" then return math.abs(a - b) > 1e-4 end
+    return a ~= b
+end
+
+-- "prim": read the value. "obj": an app.* object whose own plain fields are read too. nil: ignored (arrays, structs, ...).
+function R.kind_of(ft)
+    if not ft then return nil end
+    local tn = ft:get_full_name()
+    if R.PRIM[tn] then return "prim" end
+    local isenum = false
+    pcall(function() isenum = ft:is_a("System.Enum") == true end)
+    if not isenum then
+        pcall(function()
+            local par = ft:get_parent_type()
+            isenum = par ~= nil and par:get_full_name() == "System.Enum"
+        end)
+    end
+    if isenum then return "prim" end
+    if tn:find("^app%.") and not tn:find("[%[`<]") then
+        local okv, isval = pcall(function() return ft:is_value_type() end)
+        if okv and isval == false then return "obj" end
+        if okv and isval == true then return "val" end -- an enum the checks above did not recognise, or a struct: only numbers / flags are kept
+    end
+    return nil
+end
+
+function R.type_fields(td)
+    local tn = td:get_full_name()
+    local list = R.field_cache[tn]
+    if list then return list end
+    tracer.crumb("recorder", "fields of " .. tn)
+    list = {}
+    pcall(function()
+        local t = td
+        while t and #list < 140 do
+            local n = t:get_full_name()
+            if n:find("^System%.") or n:find("^via%.Component") or n:find("^via%.Behavior") then break end
+            for _, f in ipairs(t:get_fields() or {}) do
+                if not f:is_static() and #list < 140 then
+                    local kind = R.kind_of(f:get_type())
+                    if kind then list[#list + 1] = { name = f:get_name(), kind = kind } end
+                end
+            end
+            t = t:get_parent_type()
+        end
+    end)
+    R.field_cache[tn] = list
+    return list
+end
+
+-- Reads the plain fields of obj into cur[key]. `comp` is the component's type name, `parent` the field it was reached through.
+function R.read_obj(obj, comp, parent, cur, budget)
+    local where = parent and (comp .. "." .. parent) or comp
+    if not R.crumbed[where] then
+        R.crumbed[where] = true
+        tracer.crumb("recorder", "reading " .. where) -- the first read of each object: a crash names it
+    end
+    local okt, td = pcall(function() return obj:get_type_definition() end)
+    if not okt or not td then return end
+    for _, f in ipairs(R.type_fields(td)) do
+        if budget.n >= R.MAX_KEYS then return end
+        local okv, v = pcall(function() return obj:get_field(f.name) end)
+        if okv and v ~= nil then
+            if f.kind == "prim" or f.kind == "val" then
+                if f.kind == "prim" and R.is_obj(v) then v = as_text(v) end
+                local tv = type(v)
+                if tv == "number" or tv == "boolean" or (tv == "string" and f.kind == "prim") then
+                    local key = parent and (comp .. "." .. parent .. "." .. f.name) or (comp .. "." .. f.name)
+                    cur[key] = v
+                    budget.n = budget.n + 1
+                    if not R.meta[key] then R.meta[key] = { comp = comp, path = parent and { parent, f.name } or { f.name } } end
+                end
+            elseif f.kind == "obj" and not parent and R.is_obj(v) and budget.subs < R.MAX_SUBS then
+                budget.subs = budget.subs + 1
+                R.read_obj(v, comp, f.name, cur, budget)
+            end
+        end
+    end
+end
+
+function R.getter_ok(low)
+    for _, w in ipairs(R.GETTER_SKIP) do
+        if low:find(w, 1, true) then return false end
+    end
+    for _, w in ipairs(R.GETTER_WORDS) do
+        if low:find(w, 1, true) then return true end
+    end
+    return false
+end
+
+function R.layer_getters(td)
+    local tn = td:get_full_name()
+    local list = R.getter_cache[tn]
+    if list then return list end
+    list = {}
+    pcall(function()
+        for _, m in ipairs(td:get_methods() or {}) do
+            local name = m:get_name()
+            local low = name:lower()
+            if #list < 40 and (low:find("^get") or low:find("^is") or low:find("^has")) and R.getter_ok(low) then
+                local params = m:get_param_types() or {}
+                local ret = m:get_return_type()
+                if #params == 0 and ret and (R.PRIM[ret:get_full_name()] or R.kind_of(ret) == "prim") then list[#list + 1] = name end
+            end
+        end
+    end)
+    R.getter_cache[tn] = list
+    return list
+end
+
+function R.read_getters(obj, prefix, cur)
+    local okt, td = pcall(function() return obj:get_type_definition() end)
+    if not okt or not td then return end
+    local tn = td:get_full_name()
+    for _, name in ipairs(R.layer_getters(td)) do
+        local id = tn .. "." .. name
+        if not R.getter_seen[id] then
+            R.getter_seen[id] = true
+            tracer.crumb("recorder", id) -- before the first call of each getter: a crash names it
+        end
+        local ok, v = pcall(function() return obj:call(name) end)
+        if ok and v ~= nil then
+            if R.is_obj(v) then v = as_text(v) end
+            local tv = type(v)
+            if tv == "number" or tv == "boolean" or tv == "string" then cur[prefix .. "." .. name] = v end
+        end
+    end
+end
+
+function R.read_motion(m, prefix, cur)
+    local okc, cnt = pcall(function() return m:call("getLayerCount") end)
+    if not okc or type(cnt) ~= "number" then return end
+    for i = 0, math.min(cnt, 8) - 1 do
+        local okl, layer = pcall(function() return m:call("getLayer", i) end)
+        if okl and R.is_obj(layer) then R.read_getters(layer, prefix .. ".layer" .. i, cur) end
+    end
+end
+
+function R.refresh_targets(now)
+    R.targets_at = now
+    local comps = H.player_components()
+    local t, motions = {}, {}
+    for _, c in ipairs(comps) do
+        if c.full:find("^app%.Player") then
+            t[#t + 1] = c
+        elseif c.full == "via.motion.Motion" then
+            motions[#motions + 1] = c.obj
+        end
+    end
+    if #motions == 0 then
+        for _, m in ipairs(R.child_motions or {}) do motions[#motions + 1] = m end
+    end
+    R.targets, R.motions = t, motions
+end
+
+-- The animation component may sit on a child object of Pl0000 instead of on Pl0000: look once, when a recording starts.
+function R.find_child_motions()
+    R.child_motions = {}
+    local shown = 0
+    pcall(each_gameobject, function(go, path)
+        if path:find("/Pl0000", 1, true) and shown < 12 then
+            shown = shown + 1
+            local okc, names = pcall(component_names, go)
+            R.say("   player object: " .. path .. "  [" .. (okc and table.concat(names, ", ") or "?") .. "]")
+            pcall(function()
+                for _, c in ipairs(go:call("get_Components"):get_elements()) do
+                    if c:get_type_definition():get_full_name() == "via.motion.Motion" and #R.child_motions < 3 then
+                        R.child_motions[#R.child_motions + 1] = c
+                    end
+                end
+            end)
+        end
+    end, 20000)
+end
+
+function R.sample()
+    local cur, budget = {}, { n = 0, subs = 0 }
+    for _, c in ipairs(R.targets) do R.read_obj(c.obj, c.full, nil, cur, budget) end
+    local nplain = budget.n
+    for i, m in ipairs(R.motions) do R.read_motion(m, "motion" .. i, cur) end
+    return cur, nplain
+end
+
+function R.begin_step(i, now)
+    R.close_phase(now)
+    R.step = i
+    local st = R.steps[i]
+    R.step_end = now + st.secs
+    local hc = enemy.hit.hook.counts
+    R.ph = { key = st.key, t0 = now, keys = {}, quiet = st.quiet, heal = st.heal, vals = st.vals and {} or nil,
+        shot0 = (hc.shoot or 0) + (hc.shootStart or 0) }
+    R.say(string.format("--- step %d/%d  %s: %s", i, #R.steps, st.key, st.text))
+end
+
+function R.close_phase(now)
+    local ph = R.ph
+    if not ph then return end
+    ph.t1 = now
+    do
+        local hc = enemy.hit.hook.counts
+        ph.shot_calls = (hc.shoot or 0) + (hc.shootStart or 0) - (ph.shot0 or 0)
+    end
+    R.phases[#R.phases + 1] = ph
+    R.ph = nil
+    if ph.key == "idle" then -- whatever changed by itself while you stood still is noise from here on
+        local names = {}
+        for key, rec in pairs(ph.keys) do
+            if rec.n >= 2 then
+                R.muted[key] = true
+                R.muted_n = R.muted_n + 1
+                names[#names + 1] = key
+            end
+        end
+        table.sort(names)
+        R.say(string.format("   idle: %d fields change by themselves and are ignored from now on%s", #names,
+            #names > 0 and (": " .. table.concat(names, ", ", 1, math.min(#names, 25)) .. (#names > 25 and ", ..." or "")) or ""))
+    elseif not ph.quiet then
+        local busy = {}
+        for key, rec in pairs(ph.keys) do
+            if rec.n > R.PER_KEY_LOG and not R.muted[key] then busy[#busy + 1] = { key, rec } end
+        end
+        table.sort(busy, function(a, b) return a[1] < b[1] end)
+        for i = 1, math.min(#busy, 20) do
+            local key, rec = busy[i][1], busy[i][2]
+            R.say(string.format("   %s changed %d times in total: %s -> %s", key, rec.n, R.fmt(rec.first_from), R.fmt(rec.last)))
+        end
+    end
+end
+
+function R.on_change(now, key, pv, v)
+    local ph = R.ph
+    if not ph or R.muted[key] then return end
+    local rec = ph.keys[key]
+    if not rec then
+        rec = { n = 0, first_from = pv, first_to = v, last = v, t_first = now - ph.t0 }
+        ph.keys[key] = rec
+    end
+    rec.n = rec.n + 1
+    rec.last = v
+    rec.t_last = now - ph.t0
+    if ph.quiet or ph.key == "idle" then return end
+    if rec.n <= R.PER_KEY_LOG and R.events < R.MAX_EVENTS then
+        R.events = R.events + 1
+        R.say(string.format("  +%.2f s  %s : %s -> %s", now - ph.t0, key, R.fmt(pv), R.fmt(v)))
+        if R.events == R.MAX_EVENTS then R.say("  (too many changes: no more are listed, the summaries at the end of each step still count them)") end
+    end
+end
+
+function R.mark(now)
+    R.marks = R.marks + 1
+    R.say(string.format("  MARK %d at +%.2f s of step %s", R.marks, R.ph and (now - R.ph.t0) or 0, R.ph and R.ph.key or "?"))
+end
+
+function R.key_pressed(now)
+    if not R.on then return end
+    R.mark(now)
+    if R.mode ~= "free" or R.steps[R.step].key == "prep" or R.steps[R.step].key == "idle" then
+        if R.step < #R.steps then R.begin_step(R.step + 1, now) else R.stop("finished") end
+    end
+end
+
+function R.start(mode)
+    if R.on then return end
+    R.report = {}
+    local now = os.clock()
+    if not player_object() then
+        R.report = { "Load into the game first: your player object (Pl0000) was not found." }
+        say("recorder: " .. R.report[1])
+        return
+    end
+    R.on, R.mode = true, mode
+    R.steps = mode == "free" and R.FREE or (mode == "gun" and R.GUN or R.GUIDED)
+    R.prev, R.last_n, R.last_sample = nil, 0, -10
+    R.muted, R.muted_n, R.phases, R.events, R.marks, R.samples = {}, 0, {}, 0, 0, 0
+    R.ph, R.step = nil, 0
+    R.say("=== recorder started (" .. mode .. ") ===")
+    tracer.crumb("recorder", "start")
+    R.find_child_motions()
+    R.refresh_targets(now)
+    local names = {}
+    for _, c in ipairs(R.targets) do names[#names + 1] = c.full end
+    R.say(string.format("   reading %d components: %s", #R.targets, table.concat(names, ", ")))
+    R.say(string.format("   animation components found: %d", #R.motions))
+    for i, m in ipairs(R.motions) do
+        pcall(function()
+            local okc, cnt = pcall(function() return m:call("getLayerCount") end)
+            R.say(string.format("   motion%d: %s, getLayerCount -> %s", i, m:get_type_definition():get_full_name(), okc and tostring(cnt) or "failed"))
+            if okc and type(cnt) == "number" and cnt > 0 then
+                local layer = m:call("getLayer", 0)
+                if R.is_obj(layer) then
+                    local ln = layer:get_type_definition():get_full_name()
+                    R.say("   layer type: " .. ln .. ", getters read: " .. table.concat(R.layer_getters(layer:get_type_definition()), ", "))
+                    dbg.pin = true
+                    probe_type(ln, false, { "frame", "motion", "node", "bank", "speed", "blend", "weight", "state" }, 60)
+                    dbg.pin = false
+                end
+            end
+        end)
+        dbg.pin = true
+        probe_type("via.motion.Motion", false, { "layer", "node", "motion", "bank" }, 50)
+        dbg.pin = false
+    end
+    R.begin_step(1, now)
+end
+
+-- The report: block candidates, then what happened while healing.
+function R.analyse()
+    local lines = {}
+    local function add(t) lines[#lines + 1] = t end
+    local by = {}
+    for _, p in ipairs(R.phases) do by[p.key] = p end
+    add(string.format("recorder: %d samples, %d fields tracked, %d ignored as noise, %d changes listed", R.samples, R.last_n, R.muted_n, R.events))
+
+    local b1, b2, r1, r2 = by.block1, by.block2, by.rest1, by.rest2
+    if b1 and b2 and r1 and r2 then
+        local cands = {}
+        for key, a in pairs(b1.keys) do
+            local b, ra, rb = b2.keys[key], r1.keys[key], r2.keys[key]
+            local meta = R.meta[key]
+            if b and ra and rb and meta and a.last ~= a.first_from and a.first_from == b.first_from and a.last == b.last
+                and ra.last == a.first_from and rb.last == a.first_from then
+                local kind = type(a.last) == "boolean" and 3
+                    or ((type(a.last) == "number" and a.last == math.floor(a.last) and math.abs(a.last - a.first_from) <= 16) and 2)
+                    or (type(a.last) == "string" and 2) or 0
+                if kind > 0 then
+                    -- a field that ALSO flips to the same value while healing is not a block signal (isBothHands was one)
+                    local hk = by.heal and by.heal.keys[key]
+                    local heal_too = hk ~= nil and (hk.first_to == a.last or hk.last == a.last)
+                    cands[#cands + 1] = { key = key, off = a.first_from, on = a.last, kind = kind, heal_too = heal_too,
+                        changes = a.n + b.n + ra.n + rb.n, meta = meta }
+                end
+            end
+        end
+        table.sort(cands, function(x, y)
+            if x.heal_too ~= y.heal_too then return not x.heal_too end
+            local sx, sy = x.kind * 10 - x.changes, y.kind * 10 - y.changes
+            if sx ~= sy then return sx > sy end
+            return x.key < y.key
+        end)
+        if #cands == 0 then
+            add("BLOCK: no field switched on in both holds and back off after. Did the block really happen both times?")
+            add("   (the lines above show what did change; send me the debug file)")
+        else
+            add("BLOCK candidates (on in both holds, off after, still while idle):")
+            for i = 1, math.min(#cands, 10) do
+                local c = cands[i]
+                add(string.format("   %d. %s : %s -> %s  (%d changes)%s", i, c.key, R.fmt(c.off), R.fmt(c.on), c.changes,
+                    c.heal_too and "  [also does this while healing: not a block signal]" or ""))
+            end
+            local best = cands[1]
+            -- 9.8: the stand-in's block pose uses the built-in signal (see H.POSE). The best candidate is kept for the panel's
+            -- checkbox as an EXTRA signal, never switched on by itself.
+            R.signal = { comp = best.meta.comp, path = best.meta.path, on = best.on, off = best.off, text = best.key }
+            R.use_signal = false
+            add("The block pose uses the built-in signal (IsGuardCancelAccepted). #1 is only kept as an optional extra: tick it in the panel to add it.")
+        end
+    else
+        add("BLOCK: the guided steps were not all done, so no block signal was worked out.")
+    end
+
+    -- the built-in signals checked against what you really did (so a different game version or setup shows up here)
+    local function share(p)
+        local pc = p and p.pose
+        if not pc or pc.n == 0 then return nil, 0 end
+        return pc.g, pc.n
+    end
+    do
+        local g1, n1 = share(by.block1)
+        local g2, n2 = share(by.block2)
+        local gr1, nr1 = share(by.rest1)
+        local gr2, nr2 = share(by.rest2)
+        local gi, ni = share(by.idle)
+        if n1 > 0 or n2 > 0 then
+            local rest_on = (gr1 or 0) + (gr2 or 0)
+            local ok = (g1 or 0) >= 3 and (g2 or 0) >= 3 and rest_on <= 16 and (gi or 0) == 0
+            add(string.format("BUILT-IN BLOCK SIGNAL (%s): on in %d/%d readings of block 1, %d/%d of block 2; on in %d/%d while resting, %d/%d while idle: %s",
+                H.POSE.guard_src, g1 or 0, n1, g2 or 0, n2, rest_on, nr1 + nr2, gi or 0, ni, ok and "WORKS" or "CHECK THIS (it did not follow your blocks)"))
+        end
+    end
+
+    local hp = by.heal
+    if hp then
+        local pc = hp.pose
+        if pc and pc.h > 0 then
+            add(string.format("HEAL ANIMATION (PlayerHands.actionID 16/17): from +%.2f s to +%.2f s, %.1f s long.",
+                pc.heal_first or 0, pc.heal_last or 0, (pc.heal_last or 0) - (pc.heal_first or 0)))
+        else
+            add("HEAL ANIMATION: PlayerHands.actionID never became 16/17 during that step, so the heal pose would not show. Did the character really use an item?")
+        end
+        if hp.item_name then
+            add(string.format("   item: %s taken out of the inventory %.2f s into the step (%s the animation).", hp.item_name, hp.item_at - hp.t0,
+                (pc and pc.heal_last and (hp.item_at - hp.t0) >= pc.heal_last - 0.5) and "at the end of" or "during"))
+        else
+            add("   no healing item left the inventory during that step (use a Herb, Chem Fluid or Remedy, not a different item).")
+        end
+        local list = {}
+        for key, rec in pairs(hp.keys) do list[#list + 1] = { key = key, rec = rec } end
+        table.sort(list, function(a, b)
+            if a.rec.t_first ~= b.rec.t_first then return a.rec.t_first < b.rec.t_first end
+            return a.key < b.key
+        end)
+        add(string.format("   %d fields changed during the heal (in time order, the ones that came back to where they started marked *):", #list))
+        for i = 1, math.min(#list, 22) do
+            local e = list[i]
+            local back = not R.differs(e.rec.first_from, e.rec.last)
+            add(string.format("   %s +%.2f..%.2f s  %s : %s -> %s%s  (%d)", back and "*" or " ", e.rec.t_first, e.rec.t_last or e.rec.t_first, e.key,
+                R.fmt(e.rec.first_from), back and (R.fmt(e.rec.first_to) .. " -> ") or "", R.fmt(e.rec.last), e.rec.n))
+        end
+    end
+    return lines
+end
+
+-- 9.28: fields whose values in the `pos` steps never occur in the `neg` steps (a step is only used when it was recorded).
+function R.gun_candidates(by, pos, neg, words)
+    local out = {}
+    for key, meta in pairs(R.meta) do
+        if not R.muted[key] then
+            local pv, nv, ok = {}, {}, true
+            local function take(names, into)
+                for _, nm in ipairs(names) do
+                    local ph = by[nm]
+                    if ph and ph.vals then
+                        local set = ph.vals[key]
+                        if not set or set.n == 0 or set.n >= 7 then ok = false return end
+                        for i = 1, set.n do
+                            local dup = false
+                            for _, x in ipairs(into) do if not R.differs(x, set[i]) then dup = true break end end
+                            if not dup then into[#into + 1] = set[i] end
+                        end
+                    else
+                        ok = false
+                        return
+                    end
+                end
+            end
+            take(pos, pv)
+            take(neg, nv)
+            if ok and #pv >= 1 and #pv <= 4 and #nv >= 1 and #nv <= 6 then
+                local overlap = false
+                for _, a in ipairs(pv) do
+                    for _, b in ipairs(nv) do if not R.differs(a, b) then overlap = true end end
+                end
+                if not overlap then
+                    local low = table.concat(meta.path, "."):lower() -- (the field's own name: every PlayerGun field would fit "gun" if the type name counted)
+                    local hit = 0
+                    for _, w in ipairs(words) do if low:find(w, 1, true) then hit = 1 break end end
+                    local t1 = type(pv[1])
+                    out[#out + 1] = { key = key, pos = pv, neg = nv, meta = meta, hit = hit, kind = t1 == "boolean" and 1 or (t1 == "number" and 2 or 3) }
+                end
+            end
+        end
+    end
+    table.sort(out, function(a, b)
+        if a.hit ~= b.hit then return a.hit > b.hit end
+        if a.kind ~= b.kind then return a.kind < b.kind end
+        if #a.pos ~= #b.pos then return #a.pos < #b.pos end
+        if #a.neg ~= #b.neg then return #a.neg < #b.neg end
+        return a.key < b.key
+    end)
+    return out
+end
+
+function R.fmt_list(t)
+    local o = {}
+    for _, x in ipairs(t) do o[#o + 1] = R.fmt(x) end
+    return table.concat(o, ", ")
+end
+
+function R.analyse_gun()
+    local lines = {}
+    local function add(t) lines[#lines + 1] = t end
+    local by = {}
+    for _, p in ipairs(R.phases) do by[p.key] = p end
+    add(string.format("gun recording: %d samples, %d fields tracked, %d ignored as noise", R.samples, R.last_n, R.muted_n))
+    local G = H.GUN
+    for _, what in ipairs({ "gun", "aim" }) do
+        local label = what == "gun" and "GUN OUT" or "AIMING"
+        local need = {}
+        for _, k in ipairs(R.GUN_POS[what]) do need[#need + 1] = k end
+        for _, k in ipairs(R.GUN_NEG[what]) do need[#need + 1] = k end
+        local missing = {}
+        for _, k in ipairs(need) do if what == "gun" and k == "shoot" then -- (the shooting step is allowed to be skipped for the gun-out signal)
+            elseif not (by[k] and by[k].vals) then missing[#missing + 1] = k end end
+        if what == "gun" and not (by.shoot and by.shoot.vals) then
+            local pos = {}
+            for _, k in ipairs(R.GUN_POS.gun) do if k ~= "shoot" then pos[#pos + 1] = k end end
+            R.GUN_POS_USED = pos
+        else
+            R.GUN_POS_USED = R.GUN_POS[what]
+        end
+        if #missing > 0 then
+            add(label .. ": these steps were not recorded: " .. table.concat(missing, ", ") .. ", so no signal was worked out.")
+        else
+            local cands = R.gun_candidates(by, R.GUN_POS_USED, R.GUN_NEG[what], R.GUN_WORDS[what])
+            if #cands == 0 then
+                add(label .. ": no field had values in the steps with it that it never had in the other steps. Did it really happen in each step?")
+            else
+                add(label .. " candidates (values with it / values without it):")
+                for i = 1, math.min(#cands, 8) do
+                    local c = cands[i]
+                    add(string.format("   %d. %s : %s  /  %s%s", i, c.key, R.fmt_list(c.pos), R.fmt_list(c.neg), c.hit == 1 and "  [name fits]" or ""))
+                end
+                local best = cands[1]
+                G.signals[what] = { comp = best.meta.comp, path = best.meta.path, vals = best.pos, text = best.key }
+                add(string.format("   -> #1 is now used for the %s pose (untick 'use the learned gun signals' in the panel to go back).", what == "gun" and "gun-out" or "aiming"))
+            end
+        end
+    end
+    -- the shot
+    local sp = by.shoot
+    if sp then
+        local calls = sp.shot_calls or 0
+        local installed = #enemy.hit.hook.installed
+        add(string.format("SHOT: the gun's own shoot call ran %d times in the shooting step (you fired three shots; a shot runs one or two calls)%s", calls,
+            installed == 0 and "  [the shot hook is not installed: the shooting pose cannot work]" or (calls >= 3 and ": OK" or ": CHECK THIS (fewer calls than shots)")))
+        if sp.vals and by.aim1 and by.aim2 then
+            local extra = {}
+            for key, set in pairs(sp.vals) do
+                local a, b = by.aim1.vals and by.aim1.vals[key], by.aim2.vals and by.aim2.vals[key]
+                if set.n > 0 and set.n < 7 and a and b and not R.muted[key] then
+                    local novel = {}
+                    for i = 1, set.n do
+                        local known = false
+                        for _, src in ipairs({ a, b }) do
+                            for j = 1, src.n do if not R.differs(src[j], set[i]) then known = true end end
+                        end
+                        if not known then novel[#novel + 1] = set[i] end
+                    end
+                    if #novel > 0 and #novel <= 3 then extra[#extra + 1] = string.format("%s : %s", key, R.fmt_list(novel)) end
+                end
+            end
+            table.sort(extra)
+            if #extra > 0 then
+                add("while shooting these fields had values they never had while only aiming (what a shot or reload looks like, for a later build):")
+                for i = 1, math.min(#extra, 12) do add("   " .. extra[i]) end
+            end
+        end
+    else
+        add("SHOT: the shooting step was not reached.")
+    end
+    return lines
+end
+
+function R.stop(why)
+    if not R.on then return end
+    local now = os.clock()
+    R.close_phase(now)
+    R.on = false
+    R.say("=== recorder " .. tostring(why or "stopped") .. " ===")
+    local ok, lines = pcall(R.mode == "gun" and R.analyse_gun or R.analyse)
+    if ok then
+        R.report = lines
+        for _, l in ipairs(lines) do R.say(l) end
+    else
+        R.report = { "recorder: analysis failed: " .. tostring(lines) }
+        R.say(R.report[1])
+    end
+    R.say("=== recorder done: send me the debug file ===")
+    tracer.crumb("clean", "recorder finished")
+end
+
+-- Every frame: the F6 key, the steps, the ten-per-second reading.
+function pstat.rec_update(now)
+    local okk, down = pcall(function() return reframework:is_key_down(R.hotkey) end)
+    down = okk and down == true
+    if down and not R.key_was_down then R.key_pressed(now) end
+    R.key_was_down = down
+    if not R.on then return end
+
+    local st = R.steps[R.step]
+    if st then
+        local ended = now >= R.step_end
+        local P = H.POSE
+        H.pose_read(now)
+        if P.reads ~= R.pose_reads_seen then -- a new reading of my block / heal signals: count it against the step it happened in
+            R.pose_reads_seen = P.reads
+            local ph = R.ph
+            if ph then
+                local pc = ph.pose
+                if not pc then
+                    pc = { n = 0, g = 0, h = 0 }
+                    ph.pose = pc
+                end
+                pc.n = pc.n + 1
+                if P.guard then pc.g = pc.g + 1 end
+                if P.heal_raw then
+                    pc.h = pc.h + 1
+                    pc.heal_first = pc.heal_first or (now - ph.t0)
+                    pc.heal_last = now - ph.t0
+                    ph.last_event_at = now
+                    if not ph.anim_seen then
+                        ph.anim_seen = true
+                        R.say(string.format("  MARK heal animation started (PlayerHands.actionID %s) at +%.2f s", tostring(P.hands_id), now - ph.t0))
+                    end
+                elseif ph.anim_seen and not ph.anim_end_said then
+                    ph.anim_end_said = true
+                    R.say(string.format("  MARK heal animation over (PlayerHands.actionID %s) at +%.2f s", tostring(P.hands_id), now - ph.t0))
+                end
+            end
+        end
+        if st.heal and R.ph then
+            local ph = R.ph
+            if ph.item_name and not ph.item_said then
+                ph.item_said = true
+                R.say(string.format("  MARK item used: %s at +%.2f s (the game takes it at the END of the animation)", ph.item_name, ph.item_at - ph.t0))
+            end
+            if ph.item_at and (not ph.last_event_at or ph.item_at > ph.last_event_at) then ph.last_event_at = ph.item_at end
+            -- the animation and the gun coming back up have had their time: 6 s after the last sign of the heal
+            if ph.last_event_at and now >= ph.last_event_at + 6 then ended = true end
+        end
+        if ended then
+            if R.step < #R.steps then R.begin_step(R.step + 1, now) else R.stop("finished") end
+            if not R.on then return end
+        end
+    end
+
+    if now - R.last_sample < R.SAMPLE_EVERY then return end
+    R.last_sample = now
+    if not player_object() then R.prev = nil return end
+    if now - R.targets_at > 3 then R.refresh_targets(now) end
+    local cur, nplain = R.sample()
+    local n = 0
+    for _ in pairs(cur) do n = n + 1 end
+    R.samples = R.samples + 1
+    if R.last_n > 0 and n < R.last_n * 0.5 then -- the player object was replaced (a loading screen): start over rather than log everything as changed
+        R.prev = nil
+        R.last_n = n
+        R.refresh_targets(now)
+        R.say("  (player objects changed at +" .. string.format("%.1f", R.ph and (now - R.ph.t0) or 0) .. " s: skipped a reading)")
+        return
+    end
+    R.last_n = math.max(R.last_n, n)
+    local vph = R.ph
+    if vph and vph.vals and now - vph.t0 >= 1.0 then -- (9.28) the values each field has in this step, once the pose has settled
+        for key, v in pairs(cur) do
+            if R.meta[key] then
+                local set = vph.vals[key]
+                if not set then
+                    set = { n = 0 }
+                    vph.vals[key] = set
+                end
+                if set.n < 7 then
+                    local seen = false
+                    for i = 1, set.n do
+                        if not R.differs(set[i], v) then seen = true break end
+                    end
+                    if not seen then
+                        set.n = set.n + 1
+                        set[set.n] = v
+                    end
+                end
+            end
+        end
+    end
+    local prev = R.prev
+    R.prev = cur
+    if not prev then return end
+    local changed = {}
+    for key, v in pairs(cur) do
+        local pv = prev[key]
+        if pv ~= nil and R.differs(pv, v) then changed[#changed + 1] = key end
+    end
+    table.sort(changed)
+    for _, key in ipairs(changed) do R.on_change(now, key, prev[key], cur[key]) end
+end
+
+function pstat.rec_draw(now)
+    if not R.on then return end
+    local st = R.steps[R.step]
+    if not st then return end
+    pcall(draw.text, string.format("RE7MP RECORDER (%s)  step %d/%d", R.mode, R.step, #R.steps), 24, 120, 0xFF3030FF)
+    pcall(draw.text, st.text, 24, 140, 0xFF00FFFF)
+    pcall(draw.text, string.format("%.0f s left   [F6] %s", math.max(0, R.step_end - now), R.mode == "free" and "mark" or "next step"), 24, 160, 0xFFFFFFFF)
+end
+
+
+function CFG.research.rec_panel()
+    local now = os.clock()
+    if R.on then
+        local st = R.steps[R.step]
+        imgui.text(string.format("    RECORDING (%s): step %d/%d  %s", R.mode, R.step, #R.steps, st and st.text or ""))
+        if imgui.button("    11. " .. (R.mode == "free" and "Mark now" or "Next step") .. "   [F6]##recnext") then R.key_pressed(now) end
+        if imgui.button("    11. Stop and write the report##recstop") then R.stop("stopped from the panel") end
+    else
+        if imgui.button("11. Record my player, guided (block twice, then use a Herb)") then R.start("guided") end
+        if imgui.button("11. Record my player, free (you mark what you do with F6)") then R.start("free") end
+        if imgui.button("11. Record my player with a GUN (gun out, aim twice, fire three shots)") then R.start("gun") end
+        imgui.text("    Only reads fields and writes down what changed: no hooks, so it can't crash the game like tracing can.")
+    end
+    for i = math.max(1, #R.report - 30), #R.report do imgui.text("    " .. R.report[i]) end
+end
+end -- the recorder
+
+do
+local T = CFG.tgt
+local function probe_plain(v)
+    local tv = type(v)
+    if tv == "number" then
+        if v ~= v then return "nan" end
+        return math.floor(v * 1000 + 0.5) / 1000
+    end
+    if tv == "boolean" then return v end
+    if tv == "string" then return (v:gsub("[%c|]", "_")):sub(1, 40) end
+    if v == nil then return "nil" end
+    local ok, n = pcall(function() return v:get_type_definition():get_full_name() end)
+    if ok and n then return "<" .. tostring(n):sub(1, 50) .. ">" end
+    return tostring(v):sub(1, 30)
+end
+-- the no-argument getters of a component's type and its parent types: { "Name=value", ... }
+function T.probe_getters(c)
+    local out = {}
+    local okt, t = pcall(function() return c:get_type_definition() end)
+    if not okt or not t then return out end
+    local seen, depth = {}, 0
+    while t and depth < 5 and #out < T.PROBE_MAX_GETTERS do
+        local okn, tn = pcall(function() return t:get_full_name() end)
+        tn = okn and tostring(tn) or "?"
+        if tn:find("^via%.") or tn:find("^System%.") then break end
+        local okm, ml = pcall(function() return t:get_methods() end)
+        for _, m in ipairs(okm and ml or {}) do
+            if #out >= T.PROBE_MAX_GETTERS then break end
+            local okname, mname = pcall(function() return m:get_name() end)
+            if okname and type(mname) == "string" and not seen[mname] and (mname:find("^get_") or mname:find("^[Ii]s%u") or mname:find("^[Hh]as%u")) then
+                local okp, np = pcall(function() return m:get_num_params() end)
+                if okp and np == 0 then
+                    seen[mname] = true
+                    local okc, v = pcall(function() return c:call(mname) end)
+                    if okc then out[#out + 1] = string.format("%s=%s", (mname:gsub("^get_", "")), tostring(probe_plain(v))) end
+                end
+            end
+        end
+        local okpar, par = pcall(function() return t:get_parent_type() end)
+        t = okpar and par or nil
+        depth = depth + 1
+    end
+    return out
+end
+-- the components of the enemy's object, each with its type and whether it is switched on
+function T.probe_components(root)
+    local out = {}
+    local okc, comps = pcall(function() return root.go:call("get_Components") end)
+    if not okc or not comps then return out end
+    for _, c in ipairs(CFG.mold.items(comps) or {}) do
+        if #out >= T.PROBE_MAX_COMPONENTS then break end
+        local okn, tn = pcall(function() return c:get_type_definition():get_full_name() end)
+        local oke, en = pcall(function() return c:call("get_Enabled") end)
+        out[#out + 1] = tostring(okn and tn or "?") .. ((oke and type(en) == "boolean") and (en and ": on" or ": OFF") or "")
+    end
+    return out
+end
+function T.probe_due(now)
+    local M = T.mia
+    return M.taken < T.PROBE_MAX and now - M.last_at >= T.PROBE_EVERY_S
+end
+function T.probe_ai(root, now, who, dm, dt)
+    local M = T.mia
+    M.last_at = now
+    local wrote = tracer.crumb_idle("miaprobe", "reading Mia's AI (get_* only)")
+    local name = root.name
+    local snap = { at_s = math.floor(now), name = name, targets = who or "?", m_from_me = dm and math.floor(dm * 10) / 10 or nil, m_from_them = dt and math.floor(dt * 10) / 10 or nil,
+        role = state.role, quiet_check = CFG.guard and CFG.guard.last_why or nil }
+    local okc, ch = pcall(function() return CFG.story and CFG.story.my_chapter and CFG.story.my_chapter() end)
+    if okc and ch ~= nil then snap.chapter = ch end
+    if state.role == "host" then
+        snap.run_by = (CFG.own and CFG.own.peer[name]) and "the joiner (handed over)" or "me, the host"
+    elseif state.role == "join" then
+        if CFG.own and CFG.own.mine[name] then snap.run_by = "me, for the host (handed over)"
+        elseif enemy.driven[name] then snap.run_by = "a copy driven from the host's enemy"
+        else snap.run_by = "my own AI" end
+    end
+    local think = T.think_of(root)
+    if think then
+        local okn, tn = pcall(function() return think:get_type_definition():get_full_name() end)
+        snap.think = okn and tostring(tn) or "?"
+        local oke, en = pcall(function() return think:call("get_Enabled") end)
+        if oke and type(en) == "boolean" then snap.think_enabled = en end
+        snap.getters = T.probe_getters(think)
+    else
+        snap.think = "no think component found"
+    end
+    snap.components = T.probe_components(root)
+    M.samples[#M.samples + 1] = snap
+    while #M.samples > T.PROBE_KEEP do table.remove(M.samples, 1) end
+    M.taken = M.taken + 1
+    if wrote then pcall(tracer.crumb, "clean", "Mia's AI read") end
+end
+end
+
+do
+local A = CFG.aim
+function A.attack_study(r, pk, think, dm, dt, now)
+    local S = A.att
+    if #S.recs >= A.ATT_MAX then return end
+    local oka, act = pcall(function() return think:call("get_MyAction") end)
+    local attacking = false
+    if oka and act ~= nil then
+        local oki, v = pcall(function() return act:call("get_IsAttack") end)
+        attacking = oki and v == true
+    end
+    local d = pk.who == "them" and dt or dm
+    if d > A.ATT_NEAR_M then pk.att_close = nil return end
+    if not pk.att_close or pk.att_close.who ~= pk.who then pk.att_close = { who = pk.who, since = now, swung = false } end
+    if attacking then pk.att_close.swung = true end
+    local kind
+    if pk.who == "them" and not pk.att_close.swung and now - pk.att_close.since >= A.ATT_WAIT_S then kind = "stands at the stand-in without attacking"
+    elseif pk.who == "me" and attacking then kind = "attacks the host" end
+    if not kind then return end
+    local key = tostring(r.name) .. "|" .. kind
+    if S.last[key] and now - S.last[key] < A.ATT_EVERY_S then return end
+    S.last[key] = now
+    local rec = { name = r.name, kind = kind, at_s = math.floor(now * 10) / 10, dist_m = math.floor(d * 100) / 100, for_s = math.floor((now - pk.att_close.since) * 10) / 10,
+        think_type = A.gs_val(think), think = A.gs_reads(think, 70) }
+    if oka and act ~= nil then rec.action_type, rec.action = A.gs_val(act), A.gs_reads(act, 50) end
+    S.recs[#S.recs + 1] = rec
+    A.note(string.format("%s %s (%.1f m, %.1f s): written down for the attack study", r.name, kind, d, now - pk.att_close.since))
+end
+end
+
+do
+local S = CFG.carsync
+function S.timer_probe(now)
+    if S.timer_probed then return end
+    S.timer_probed = true
+    S.n.timer_looks = S.n.timer_looks + 1
+    local found = {}
+    S.crumb("looking for the 150 s timer machine")
+    local ok, err = pcall(each_gameobject, function(go, path)
+        local nm = (path:match("[^/]*$") or ""):lower()
+        for _, w in ipairs(S.TIMER_WORDS) do
+            if nm:find(w, 1, true) then
+                local row = { path = path:sub(-100) }
+                local okf, fsm = pcall(function() return go:call("getComponent(System.Type)", sdk.typeof("via.fsm.Fsm")) end)
+                row.has_fsm = okf and fsm ~= nil
+                if row.has_fsm then
+                    row.state = (S.ask_state(fsm))
+                    local okp, paused = pcall(function() return fsm:call("get_Paused") end)
+                    row.paused = okp and paused or nil
+                end
+                found[#found + 1] = row
+                break
+            end
+        end
+        return #found >= 8
+    end, 30000)
+    S.clean()
+    S.timer_look = { at = math.floor(now * 10) / 10, found = found, error = (not ok) and tostring(err):sub(1, 80) or nil }
+    S.note(string.format("the 150 s timer machine: %d object(s) named like it%s", #found, found[1] and (" (first: " .. found[1].path .. ", state " .. tostring(found[1].state) .. ")") or ""))
+end
+end
+
+-- What an enemy's Motion holds: the counts of its dynamic, active and indexed banks and, for each, the bank id and the .motlist path (at most 40 rows). READS ONLY. Asked only
+-- after the quick tries failed, once per try.
+function CFG.eanim.search_dump(m, bank, now)
+    local A = CFG.eanim
+    local get = CFG.door.get
+    local out = { wanted = bank, at = math.floor(now), dynamic = tonumber(get(m, "getDynamicMotionBankCount")), active = tonumber(get(m, "getActiveMotionBankCount")),
+        indexed = tonumber(get(m, "getMotionBankCount")), rows = {} }
+    local function row(kind, i, bo, path)
+        if #out.rows >= 40 then return end
+        local id = bo ~= nil and tonumber(get(bo, "get_BankID")) or nil
+        out.rows[#out.rows + 1] = { kind, i, id, path }
+    end
+    for i = 0, math.min(out.dynamic or 0, 12) - 1 do
+        local bo = get(m, "getDynamicMotionBank", i)
+        local hd = bo ~= nil and get(bo, "get_MotionList") or nil
+        row("dynamic", i, bo, hd and CFG.mot.path_text(get(hd, "get_ResourcePath")) or nil)
+    end
+    for i = 0, math.min(out.active or 0, 12) - 1 do
+        local bo = get(m, "getActiveMotionBank", i)
+        local hd = bo ~= nil and get(bo, "get_MotionList") or nil
+        row("active", i, bo, hd and CFG.mot.path_text(get(hd, "get_ResourcePath")) or nil)
+    end
+    for i = 0, math.min(out.indexed or 0, 16) - 1 do
+        local bo = get(m, "getMotionBank", i)
+        if bo ~= nil and (type(bo) == "table" or type(bo) == "userdata") then
+            row("index", i, bo, CFG.mot.bank_object_path(bo) or CFG.mot.tool_path(m, i)) -- (12.43)
+        end
+    end
+    pcall(function() out.probe = A.bank_probe(m, bank) end) -- (12.40)
+    return out
+end
+
+-- (12.40, 3 Dec) WHERE ARE MIA'S BANKS 1 AND 3? The owner's enemy prober (3 Dec, the axe fight and the stairs scene) lists Em2000's banks: 0, 22, 23, 25, 26, 27, 28, 32, 35, 42, 45 (the WoodChip and
+-- Chainsaw sets, all paths known) and 1000 (23 scene clips c01_em2050_1099 to 2510, no .motlist path: the cutscene's own bank). No bank 1 and no bank 3, yet the host's Mia plays clips of bank 1 (0, 1, 2, 3, 6,
+-- 12, 31 ... 91, 110) and bank 3 (3, 10, 20 ...) thousands of times in the 12.35 / 12.36 files, and none of those clips matches a clip of any listed bank by number AND length (checked all of them). So the layer's
+-- bank number is NOT a bank id the Motion lists: most likely a bank TYPE / slot of the motion tree. This reads (get_ calls with no arguments, and getMotionInfo on a MotionInfo object) what could say which:
+-- the methods of the Motion with "Bank" in their name, the layer's getters with "Bank" or "Type" in theirs, and for the wanted bank the MotionInfo of a few clip numbers. At most once per bank.
+function CFG.eanim.bank_probe(m, bank)
+    local A = CFG.eanim
+    A.probed = A.probed or {}
+    if A.probed[bank] then return A.probed[bank] end
+    local out = { methods = {}, layer = {}, info = {} }
+    A.probed[bank] = out
+    local function getters(obj, words, into, cap)
+        local okt, td = pcall(function() return obj:get_type_definition() end)
+        local n = 0
+        while okt and td and n < cap do
+            local okm, ms = pcall(function() return td:get_methods() end)
+            for _, mm in ipairs(okm and ms or {}) do
+                local nm = mm:get_name()
+                if nm:sub(1, 4) == "get_" and mm:get_num_params() == 0 then
+                    for _, w in ipairs(words) do
+                        if nm:find(w, 1, true) then
+                            local okv, v = pcall(function() return obj:call(nm) end)
+                            local t = type(v)
+                            into[nm] = okv and ((t == "number" or t == "boolean" or t == "string") and v or t) or "error"
+                            n = n + 1
+                            break
+                        end
+                    end
+                end
+            end
+            local okp, par = pcall(function() return td:get_parent_type() end)
+            td = okp and par or nil
+        end
+    end
+    pcall(function()
+        local td = m:get_type_definition()
+        for _, mm in ipairs(td:get_methods()) do
+            local nm = mm:get_name()
+            if nm:find("Bank", 1, true) and #out.methods < 40 then out.methods[#out.methods + 1] = nm .. "/" .. tostring(mm:get_num_params()) end
+        end
+    end)
+    local layer = CFG.door.get(m, "getLayer", 0)
+    if layer ~= nil then getters(layer, { "Bank", "Type" }, out.layer, 24) end
+    if A.info ~= nil and A.info ~= false then
+        for _, mid in ipairs({ 0, 1, 10, 31 }) do
+            local ok, r = pcall(function() return m:call("getMotionInfo(System.UInt32, System.UInt32, via.motion.MotionInfo)", bank, mid, A.info) end)
+            local row = { found = ok and r == true }
+            if row.found then getters(A.info, { "Name", "Bank", "ID", "Frame" }, row, 12) end
+            out.info[tostring(mid)] = row
+        end
+    end
+    out.motion_components = nil
+    pcall(function()
+        local go = m:call("get_GameObject")
+        local n = 0
+        for _, cn in ipairs(component_names(go)) do if cn:find("motion.Motion", 1, true) then n = n + 1 end end
+        out.motion_components = n
+    end)
+    return out
+end
+
+function CFG.jack.probe_gimmick(path, who, now)
+    local J = CFG.jack
+    local sm = tostring(path):match("SetModel/(sm%d+)/")
+    if not sm then return end
+    local G = J.gim
+    if G.seen[sm] and now - G.seen[sm] < 60 then return end
+    G.seen[sm] = now
+    G.n.probes = G.n.probes + 1
+    local lp = state.local_pos
+    local found = {}
+    local ok, err = pcall(each_gameobject, function(go, p)
+        local okn, nm = pcall(function() return go:call("get_Name") end)
+        if okn and type(nm) == "string" and nm:sub(1, #sm + 1) == sm .. "_" then
+            local rec = { name = nm, path = p:sub(1, 110) }
+            pcall(function()
+                local pos = go:call("get_Transform"):call("get_Position")
+                rec.pos = string.format("%.1f,%.1f,%.1f", pos.x, pos.y, pos.z)
+                rec.far = lp and math.sqrt((pos.x - lp.x) ^ 2 + (pos.y - lp.y) ^ 2 + (pos.z - lp.z) ^ 2) or 1e9
+            end)
+            pcall(function() rec.components = table.concat(component_names(go), ","):sub(1, 260) end)
+            pcall(function()
+                local fsm = go:call("getComponent(System.Type)", sdk.typeof("via.fsm.Fsm"))
+                if fsm then rec.fsm_state = tostring(fsm:call("getCurrentState(System.UInt32)", 0)) end
+            end)
+            found[#found + 1] = rec
+        end
+        return false
+    end, 20000)
+    if not ok then G.n.errors = G.n.errors + 1 G.last_error = tostring(err):sub(1, 100) end
+    table.sort(found, function(a, b) return (a.far or 1e9) < (b.far or 1e9) end)
+    while #found > 6 do table.remove(found) end
+    for _, r in ipairs(found) do r.far = r.far and math.floor(r.far * 10) / 10 or nil end
+    G.list[#G.list + 1] = { at = string.format("%.1f", now % 100000), prop = sm, who = who, objects = found }
+    while #G.list > 6 do table.remove(G.list, 1) end
+    J.note(string.format("the prop of that move (%s): %d object(s) named %s_* found, the nearest %s", sm, #found, sm, found[1] and (found[1].path .. " " .. tostring(found[1].components):sub(1, 80)) or "none"), true)
+end
+
+-- the menu: what was under "Developer tools" in the main script
+function CFG.research.panel()
+                if imgui.tree_node("Game and items (1, 2, 7, 10)##dbggame") then
+                    if imgui.button("1. Collect game info") then collect_info() end
+                    if imgui.button("2. Start tracing items (then pick up and drop an item)") then
+                        for _, n in ipairs({ "app.ItemManager", "app.Inventory", "app.Item" }) do trace_type(n, "", false) end
+                    end
+                    if imgui.button("7. Highlighted item details (open the inventory, click an item to select it)") then CFG.research.dump_item() end
+                    imgui.tree_pop()
+                end
+                if imgui.tree_node("Enemies (3, 5, 6, 12, 13)##dbgenemy") then
+                    if imgui.button("3. Scan for enemies (stand where one is visible)") then scan_enemies() end
+                    if imgui.button("5. Enemy details (stand near Jack or any enemy)") then enemy_details() end
+                    if imgui.button("6. Enemy damage trace (press, then shoot an enemy once)") then trace_enemy_damage() end
+                    imgui.tree_pop()
+                end
+                if imgui.tree_node("Player and events (4, 8, 9, 11)##dbgplayer") then
+                    if imgui.button("4. Watch for death (then let something kill you once)") then
+                        trace_type("app.GameManager", "", false)
+                    end
+                    if imgui.button("8. Player details and trace (press, then get hit, block, use a Herb)") then pstat.details() end
+                    if imgui.button("9. Cutscene / event trace (press, then trigger a cutscene, open a door)") then pstat.events_trace() end
+                    pstat.extras_panel()
+                    CFG.research.rec_panel()
+                    imgui.tree_pop()
+                end
+        if imgui.tree_node("Find item hooks (tracer)") then
+            local ok, err = pcall(function()
+                imgui.text("Logs which methods fire (with arguments) while you pick up, drop or use items.")
+                imgui.text("Hooks stay until the scripts are reloaded; calls are rate limited.")
+                local ce, ve = imgui.checkbox("Tracing on", tracer.enabled)
+                if ce then tracer.enabled = ve end
+                if imgui.button("Trace app.ItemManager") then trace_type("app.ItemManager", "", false) end
+                if imgui.button("Trace app.Inventory (what a pickup, drop, use or combine calls)") then trace_type("app.Inventory", "", false) end
+                local c1, v1 = imgui.input_text("Type to trace", tracer.type_name)
+                if c1 then tracer.type_name = v1 end
+                local c2, v2 = imgui.input_text("Only methods containing", tracer.filter)
+                if c2 then tracer.filter = v2 end
+                local c3, v3 = imgui.checkbox("Include get_ methods (noisy)", tracer.include_getters)
+                if c3 then tracer.include_getters = v3 end
+                if imgui.button("Trace that type") then trace_type(tracer.type_name, tracer.filter, tracer.include_getters) end
+                imgui.text("Hooked methods: " .. tostring(tracer.hook_count))
+                for i = math.max(1, #tracer.lines - 20), #tracer.lines do imgui.text(tracer.lines[i]) end
+            end)
+            if not ok then imgui.text("UI error: " .. tostring(err)) end
+            imgui.tree_pop()
+        end
+        if imgui.tree_node("Model probe (Mia, Ethan, enemies)") then
+            local ok, err = pcall(function()
+                local MP = CFG.mprobe
+                imgui.text("Read-only. Stand near the character you want me to look at (Mia in her cutscene, the headless Mia on the")
+                imgui.text("shipwreck, Ethan if he is on screen, an enemy), press the button, then send me the debug file.")
+                local c, text = imgui.input_text("Look for names containing (separate with ;)", MP.filter)
+                if c then MP.filter = text end
+                local c2, v2 = imgui.checkbox("Only meshes under Character/ (leaves out plants and props)", MP.characters_only)
+                if c2 then MP.characters_only = v2 end
+                if imgui.button("Scan the characters here") then MP.scan() end
+                imgui.text(MP.status)
+                local r = MP.result
+                for i = 1, math.min(8, r and #r.found or 0) do
+                    local e = r.found[i]
+                    imgui.text(string.format("    %s  mesh %s  joints %s  %s m", e.name, tostring(e.mesh), tostring(e.joint_count or "?"), tostring(e.dist or "?")))
+                end
+                imgui.text("The engine's methods for making and drawing a mesh object (for the next step; no model is made):")
+                if imgui.button("List the engine's model methods") then MP.dump_types() end
+                imgui.text(MP.types_status)
+            end)
+            if not ok then imgui.text("UI error: " .. tostring(err)) end
+            imgui.tree_pop()
+        end
+    if imgui.button("Probe the walls here (stand next to a wall, a door or the car, then send the debug file)") then pcall(state.occ.probe) end
+                if state.occ.probe_note then imgui.text("    " .. state.occ.probe_note) end
+end
+
+end
+local attached = false
+re.on_frame(function()
+    if attached then return end
+    local api = rawget(_G, "re7mp_api")
+    if type(api) ~= "table" then return end
+    attached = true
+    local ok, err = pcall(research, api)
+    pcall(api.say, ok and "developer probe: the research tools are attached" or ("developer probe: the research tools could not attach: " .. tostring(err):sub(1, 300)))
+end)
+end

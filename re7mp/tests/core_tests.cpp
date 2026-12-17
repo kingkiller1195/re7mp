@@ -3126,6 +3126,17 @@ static void test_probe_install(const fs::path& tmp) {
     CHECK(remove_probe(game, lines) && !probe_installed(game));
     CHECK(remove_probe(game, lines) && !lines.empty() && lines.back().find("not installed") != std::string::npos);
     CHECK(!install_probe(tmp / "no_such_game", probe1, lines));
+    // (12.157) Ethan's friend: the same rules, in a subfolder REFramework does not run by itself
+    const std::string f1 = "-- re7mp-addon: friend\nreturn 1\n", f2 = "-- re7mp-addon: friend\nreturn 2\n";
+    CHECK(!install_friend(game, "return 0", lines) && !friend_installed(game));  // not the add-on: refused
+    CHECK(install_friend(game, f1, lines) && friend_up_to_date(game, f1) && !friend_up_to_date(game, f2));
+    CHECK(friend_path(game) == game / "reframework" / "autorun" / "re7mp" / "friend.lua");
+    files.friend_lua = f2;
+    rep = install_mod(*std::make_unique<FakeHttp>(), game, files, opt);
+    CHECK(rep.ok && friend_up_to_date(game, f2));  // refreshed when it is there
+    rep = install_mod(*std::make_unique<FakeHttp>(), game2, files, opt);
+    CHECK(rep.ok && !friend_installed(game2));  // never added
+    CHECK(remove_friend(game, lines) && !friend_installed(game) && remove_friend(game, lines));
 }
 
 static void test_reframework_nightly(const fs::path& tmp) {

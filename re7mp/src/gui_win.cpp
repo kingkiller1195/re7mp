@@ -72,6 +72,7 @@ namespace {
 
 constexpr int kLuaResourceId = 101;       // must match app.rc
 constexpr int kDefaultsResourceId = 102;  // the built-in clips and settings (re7mp/defaults.json), see app.rc
+constexpr int kFriendResourceId = 105;    // (12.157) Ethan's friend (addons/friend.lua), see app.rc
 constexpr int kProbeResourceId = 104;     // (12.54) the developer probe (tools/probes/re7mp_probe.lua), see app.rc
 constexpr int kModelsResourceId = 103;    // (10.13) the full character models (a zip, made by tools/pack_models.py), see app.rc
 constexpr int kIconResourceId = 1;        // (10.13) the program's icon, see app.rc
@@ -160,6 +161,7 @@ enum : int {
     IDC_DISCORD = 1086,      // (12.118) opens the mod's Discord
     IDC_FRIEND_LBL = 1087,   // (12.118) the Ethan's friend row (shown only in that mode)
     IDC_FRIEND_NOTE = 1088,
+    IDC_FRIEND_ADDON = 1089,  // (12.157) "Ethan's friend add-on...": installs / removes addons/friend.lua (resource 105)
     IDC_HEADER_LINE = 1061,  // the thin line under the tabs (a plain static painted in the border colour; the etched one left stripes when resized)
 };
 
@@ -1922,6 +1924,36 @@ void on_probe_button() {
     for (const auto& l : lines) log_line(l);
 }
 
+// (12.157) Ethan's friend is a file of its own, installed only for those who want it. Returns true when it is there (and current) afterwards.
+bool offer_friend(const fs::path& game) {
+    const std::string mine = load_resource(kFriendResourceId);
+    if (friend_up_to_date(game, mine)) return true;
+    if (!friend_installed(game) &&
+        MessageBoxW(g.hwnd, L"Ethan's friend (an AI helper for playing alone) is a separate add-on and is not installed.\n\nIt is inside this program: nothing is downloaded. Install it now?",
+                    L"Ethan's friend", MB_YESNO | MB_ICONQUESTION) != IDYES)
+        return false;
+    std::vector<std::string> lines;
+    const bool ok = install_friend(game, mine, lines);
+    for (const auto& l : lines) log_line(l);
+    return ok;
+}
+
+void on_friend_addon() {
+    fs::path game;
+    if (!game_dir_ok(game)) {
+        log_line("Pick your RE7 folder first; Ethan's friend goes into its reframework\\autorun\\re7mp folder.");
+        return;
+    }
+    if (!friend_up_to_date(game, load_resource(kFriendResourceId))) {
+        offer_friend(game);
+        return;
+    }
+    if (MessageBoxW(g.hwnd, L"Ethan's friend is installed and up to date.\n\nRemove it? (What you gave it stays in the data folder.)", L"Ethan's friend", MB_YESNO | MB_ICONQUESTION) != IDYES) return;
+    std::vector<std::string> lines;
+    remove_friend(game, lines);
+    for (const auto& l : lines) log_line(l);
+}
+
 // ---- the "When a player dies" rows
 DeathOptions death_from_ui() {
     DeathOptions o;
@@ -2006,6 +2038,7 @@ ModFiles embedded_mod_files() {
     f.lua = load_lua_resource();
     f.defaults = load_resource(kDefaultsResourceId);
     f.models_zip = load_resource_bytes(kModelsResourceId);
+    f.friend_lua = load_resource(kFriendResourceId);  // (12.157) refreshed only when it is already installed
     f.probe = load_resource(kProbeResourceId);  // (12.54) refreshed by install_mod only when the developer probe is already installed  // (10.13) AfroJackX's models travel inside the exe: nothing to download
     return f;
 }
@@ -2119,7 +2152,7 @@ void update_enabled() {
         GetWindowTextW(GetDlgItem(g.hwnd, IDC_MODE_NET), cur, 63);
         if (lstrcmpW(cur, mt) != 0) SetWindowTextW(GetDlgItem(g.hwnd, IDC_MODE_NET), mt);
         const int fr = (g.page == 1 && !net) ? SW_SHOW : SW_HIDE;
-        for (const int id : {IDC_FRIEND_LBL, IDC_BOT_TELE, IDC_FRIEND_NOTE}) ShowWindow(GetDlgItem(g.hwnd, id), fr);
+        for (const int id : {IDC_FRIEND_LBL, IDC_BOT_TELE, IDC_FRIEND_NOTE, IDC_FRIEND_ADDON}) ShowWindow(GetDlgItem(g.hwnd, id), fr);
     }
     SetWindowTextW(g.start, g.ui_running ? L"Stop" : L"Start");
 }
@@ -2793,6 +2826,10 @@ void do_start() {
         MessageBoxW(g.hwnd, L"Pick your RE7 folder first (Detect or Browse).", L"Molded Together Launcher", MB_ICONINFORMATION);
         return;
     }
+    if (!network_mode_selected() && !offer_friend(game)) {  // (12.157) that mode is nothing without its add-on
+        log_line("Not started: Ethan's friend is not installed.");
+        return;
+    }
     const long port = kFixedPort;  // (12.31) the host listens on 27015 and a joiner connects to it (an "ip:port" typed by hand still wins on the joining side)
     {
         std::lock_guard<std::mutex> lk(g_friends.mu);
@@ -3399,7 +3436,8 @@ void create_controls() {
     // (12.118, the owner: "When the ethans friend is ticked then show the ethans friend label and ethans friend move to me, when multiplayer is ticked then get rid of it")
     make(L"STATIC", L"Ethan's friend:", 0, 0, 12, 252, 84, 20, IDC_FRIEND_LBL);
     make(L"BUTTON", L"Move friend to me", BS_PUSHBUTTON | tab, 0, 96, 248, 136, 26, IDC_BOT_TELE);
-    make(L"STATIC", L"In the game, F5 switches it between following you and staying put.", 0, 0, 242, 252, 418 + kExtraW, 20, IDC_FRIEND_NOTE);
+    make(L"BUTTON", L"Ethan's friend add-on...", BS_PUSHBUTTON | tab, 0, 240, 248, 170, 26, IDC_FRIEND_ADDON);  // (12.157)
+    make(L"STATIC", L"In the game, F5: follow you / stay put.", 0, 0, 420, 252, 248 + kExtraW, 20, IDC_FRIEND_NOTE);
 
     // 9.31: which character this player is shown as to the other player (re7mp_char.json, read by the script). Unbuilt/untested in the real
     // game: the window code cannot be compiled where this was written; the file writing it uses (character.hpp) is tested.
@@ -3786,6 +3824,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_SAVE_DETECT: detect_save_dir(false); break;
                 case IDC_UPD_BTN: on_update_button(); break;
                 case IDC_ALPHA_BTN: on_alpha_button(); break;  // (10.24)
+                case IDC_FRIEND_ADDON: on_friend_addon(); break;  // (12.157)
                 case IDC_PROBE: on_probe_button(); break;      // (12.54) the developer probe
                 case IDC_BUG: on_bug_button(); break;          // (12.118)
                 case IDC_DISCORD: ShellExecuteW(g.hwnd, L"open", kDiscordUrl, nullptr, nullptr, SW_SHOWNORMAL); break;  // (12.118)

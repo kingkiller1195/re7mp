@@ -46,7 +46,7 @@ if(WIN32)
   # 10.13: the full character models are INSIDE the exe now (resource 103, modpack/third-person-full-models.zip, made by tools/pack_models.py), so
   # nothing is copied beside it any more. (An older exe looked in a modpack folder next to itself; the installer still does, as a fallback.)
   set_source_files_properties(src/app.rc PROPERTIES OBJECT_DEPENDS
-    "${CMAKE_CURRENT_SOURCE_DIR}/lua/re7mp.lua;${CMAKE_CURRENT_SOURCE_DIR}/data/re7mp/defaults.json;${CMAKE_CURRENT_SOURCE_DIR}/modpack/third-person-full-models.zip;${CMAKE_CURRENT_SOURCE_DIR}/data/re7mp_icon.ico;${CMAKE_CURRENT_SOURCE_DIR}/tools/probes/re7mp_probe.lua")
+    "${CMAKE_CURRENT_SOURCE_DIR}/lua/re7mp.lua;${CMAKE_CURRENT_SOURCE_DIR}/data/re7mp/defaults.json;${CMAKE_CURRENT_SOURCE_DIR}/modpack/third-person-full-models.zip;${CMAKE_CURRENT_SOURCE_DIR}/data/re7mp_icon.ico;${CMAKE_CURRENT_SOURCE_DIR}/tools/probes/re7mp_probe.lua;${CMAKE_CURRENT_SOURCE_DIR}/addons/friend.lua")
 endif()
 
 foreach(t re7mp_core re7mp_cli re7mp_tests re7mp)
