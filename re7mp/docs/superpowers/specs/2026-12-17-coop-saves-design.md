@@ -1,6 +1,6 @@
 # Co-op saves kept apart from single-player saves
 
-Status: second version, waiting for the owner's approval. The first version (the launcher swaps the files) was approved on 17 Dec and failed its Steam Cloud test the same day. Nothing is built.
+Status: approved and built on 17 Dec as 12.158; not yet played with. One difference: the notes of who a save was made with are in a file of their own per Steam account, instead of changing the old list.
 
 ## Why
 RE7 keeps every manual save and its one autosave in one folder, so playing co-op writes over the single-player autosave. Players must be able to play co-op without risking their own game, and must see at once which saves are co-op.
@@ -51,7 +51,7 @@ The tick box "Back up my saves" becomes **Keep co-op saves separate**, on by def
 
 ## Still to check
 - Whether the script always loads before RE7 reads its options and the save list. In the test the list was still empty on the script's first frame. If it is sometimes too late, the list must be read again before the title menu opens.
-- Whether Steam Cloud also keeps the co-op folder. It does not affect safety. If it does not, players are told that co-op saves are on this PC only.
+- (Answered: Steam Cloud uploads the co-op folder too.)
 - A manual save at a tape recorder in the co-op folder. Only the autosave was tried.
 
 ## Tests

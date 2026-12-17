@@ -1,5 +1,17 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.158 (not released yet), 17 Dec, by Claude Code
+
+Co-op saves in their own folder (design: `docs/superpowers/specs/2026-12-17-coop-saves-design.md`). **The folder setting itself was tried in the game by the owner; the finished feature was not.** The C++ tests pass, the script was tried in a stand-in, and the launcher was clicked through on a made-up save folder.
+
+- The script sets `SaveService.SaveMountPath` to `./win64_save_coop` as it loads (`CFG.savedir`, near the top), only when `re7mp_saveset.json` says so (at most 60 s old) and RE7 has listed no saves yet. Read `save_folder` in the report: `state`, `why`, `saves_listed_then`, `tries`. **Read this first:** `failed` with "RE7 had already read its saves" means the script loaded too late.
+- `SaveDirectoryPath` is a placeholder on PC ("SAVESERVICE-LINE-0-") and cannot be set. Changing the folder in mid-game leaves the old list in the Load screen.
+- Swapping files does not work: Steam Cloud downloads missing saves again before RE7 starts. It does upload the co-op folder (its log, 17:30:48).
+- Launcher: `coop_folder.cpp` (copies only), `choose_coop_folder` in gui_win.cpp, "Co-op saves..." window. Notes of who a save was made with: `re7mp_coop_folder_<account>.json`. `re7mp_coop_saves.json` is left as it was.
+- The launcher missed the first save on a fresh install (`re7mp_saved.json` appearing did not count as a change). Fixed.
+- **The C++ tests had been crashing unseen in every release** (the workflow threw the result away). Outdated tests repaired; a failing test stops a release now, after three tries, because a few tests measure time.
+- Not covered: the same Steam account on a second PC, where the first-time window can come before Steam has brought the co-op saves of the first PC.
+
 ## 12.157 (alpha 111), 17 Dec, by Claude Code
 
 The owner's list: name tag, coin flip, a smaller main script. **Syntax-checked, loaded and drawn in a stand-in for the game, the launcher built with Visual Studio; nothing run in the game and the launcher window not opened.**

@@ -52,6 +52,8 @@
 #include "bug_report.hpp"  // (12.118) the "Report a bug..." zips
 #include "player_name.hpp"   // (12.35) the name box holds the Steam name until the player types their own
 #include "save_sync.hpp"
+#include "coop_folder.hpp"  // (12.158) co-op saves in their own folder
+#include "json_mini.hpp"
 #include "steam_dyn.hpp"
 #include "updater.hpp"
 #include "version.hpp"
@@ -161,6 +163,7 @@ enum : int {
     IDC_DISCORD = 1086,      // (12.118) opens the mod's Discord
     IDC_FRIEND_LBL = 1087,   // (12.118) the Ethan's friend row (shown only in that mode)
     IDC_FRIEND_NOTE = 1088,
+    IDC_COOP_SAVES = 1090,   // (12.158) "Co-op saves...": the list of them, and copying a single-player save into them
     IDC_FRIEND_ADDON = 1089,  // (12.157) "Ethan's friend add-on...": installs / removes addons/friend.lua (resource 105)
     IDC_HEADER_LINE = 1061,  // the thin line under the tabs (a plain static painted in the border colour; the etched one left stripes when resized)
 };
@@ -374,7 +377,7 @@ void save_ini() {
         WritePrivateProfileStringW(L"re7mp", L"name_steam", widen(last).c_str(), p.c_str());
     }
     WritePrivateProfileStringW(L"re7mp", L"save_dir", get_text(g.savedir).c_str(), p.c_str());
-    WritePrivateProfileStringW(L"re7mp", L"share_saves_on",
+    WritePrivateProfileStringW(L"re7mp", L"separate_saves",  // (12.158) a new key: the old share_saves_on was about copies and labels
                                IsDlgButtonChecked(g.hwnd, IDC_SAVE_SHARE) == BST_CHECKED ? L"1" : L"0", p.c_str());
     WritePrivateProfileStringW(L"re7mp", L"check_updates",
                                IsDlgButtonChecked(g.hwnd, IDC_UPD_AUTO) == BST_CHECKED ? L"1" : L"0", p.c_str());
@@ -437,7 +440,7 @@ void load_ini() {
     SetWindowTextW(g.savedir, buf);
     // Save sharing is ON unless it was switched off (9.22). The key is new, so an old ini that only says "0" because that used to be the
     // default does not keep it off. WM_CREATE switches it off again when no Steam save folder can be found.
-    GetPrivateProfileStringW(L"re7mp", L"share_saves_on", L"1", buf, 1024, p.c_str());
+    GetPrivateProfileStringW(L"re7mp", L"separate_saves", L"1", buf, 1024, p.c_str());
     CheckDlgButton(g.hwnd, IDC_SAVE_SHARE, lstrcmpiW(buf, L"0") == 0 ? BST_UNCHECKED : BST_CHECKED);
     GetPrivateProfileStringW(L"re7mp", L"check_updates", L"1", buf, 1024, p.c_str());
     CheckDlgButton(g.hwnd, IDC_UPD_AUTO, lstrcmpiW(buf, L"0") == 0 ? BST_UNCHECKED : BST_CHECKED);
@@ -1924,6 +1927,264 @@ void on_probe_button() {
     for (const auto& l : lines) log_line(l);
 }
 
+// ---------------------------------------------------------------- (12.158) co-op saves in their own folder
+//
+// RE7 itself saves into win64_save_coop while Start is on (the script tells it as RE7 starts). This part asks which saves to begin with, shows the list, and says so plainly
+// when a session would use the single-player saves. The folder work is in coop_folder.cpp.
+
+const wchar_t* const kCoopTitle = L"Co-op saves";
+
+struct SaveWindow {
+    HWND wnd = nullptr, list = nullptr;
+    int done = 0;  // 1 = the first button, 2 = the second, -1 = closed
+} g_sw;
+
+LRESULT CALLBACK sw_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
+    switch (msg) {
+        case WM_CTLCOLORSTATIC:
+            if (g.br_window) {
+                const auto pal = ui_theme::palette(g.dark);
+                SetTextColor(reinterpret_cast<HDC>(wp), rgb_of(pal.text));
+                SetBkColor(reinterpret_cast<HDC>(wp), rgb_of(pal.window));
+                return reinterpret_cast<LRESULT>(g.br_window);
+            }
+            break;
+        case WM_ERASEBKGND:
+            if (g.br_window) {
+                RECT rc{};
+                GetClientRect(h, &rc);
+                FillRect(reinterpret_cast<HDC>(wp), &rc, g.br_window);
+                return 1;
+            }
+            break;
+        case WM_COMMAND:
+            if (LOWORD(wp) == 301 || LOWORD(wp) == IDOK) { g_sw.done = 1; return 0; }
+            if (LOWORD(wp) == 302) { g_sw.done = 2; return 0; }
+            if (LOWORD(wp) == IDCANCEL) { g_sw.done = -1; return 0; }
+            break;
+        case WM_CLOSE:
+            g_sw.done = -1;
+            return 0;
+    }
+    return DefWindowProcW(h, msg, wp, lp);
+}
+
+struct SaveLine { std::wstring name, with, when; bool ticked = false; };
+
+// A window with a list of saves. `ticks`: every line has a box, and the boxes come back in `lines`. Returns 1 (first button), 2 (second) or -1 (closed).
+int save_window(const wchar_t* text, std::vector<SaveLine>& lines, bool ticks, const wchar_t* first, const wchar_t* second) {
+    static bool registered = false;
+    if (!registered) {
+        WNDCLASSEXW wc{};
+        wc.cbSize = sizeof(wc);
+        wc.lpfnWndProc = sw_proc;
+        wc.hInstance = g.inst;
+        wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+        wc.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_BTNFACE + 1);
+        wc.lpszClassName = L"Re7mpSaveWindow";
+        RegisterClassExW(&wc);
+        registered = true;
+    }
+    g_sw = SaveWindow{};
+    RECT pr{}, size{0, 0, S(500), S(470)};
+    GetWindowRect(g.hwnd, &pr);
+    AdjustWindowRectEx(&size, WS_POPUP | WS_CAPTION | WS_SYSMENU, FALSE, WS_EX_DLGMODALFRAME);
+    const int W = size.right - size.left, H = size.bottom - size.top;
+    g_sw.wnd = CreateWindowExW(WS_EX_DLGMODALFRAME, L"Re7mpSaveWindow", kCoopTitle, WS_POPUP | WS_CAPTION | WS_SYSMENU, pr.left + (pr.right - pr.left - W) / 2, pr.top + S(60), W, H,
+                               g.hwnd, nullptr, g.inst, nullptr);
+    if (!g_sw.wnd) return -1;
+    set_dark_title_bar(g_sw.wnd, g.dark);
+    auto child = [&](const wchar_t* cls, const wchar_t* t, DWORD style, DWORD ex, int x, int y, int w, int hh, int id) {
+        HWND c = CreateWindowExW(ex, cls, t, WS_CHILD | WS_VISIBLE | style, S(x), S(y), S(w), S(hh), g_sw.wnd, reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), g.inst, nullptr);
+        SendMessageW(c, WM_SETFONT, reinterpret_cast<WPARAM>(g.font), TRUE);
+        return c;
+    };
+    child(L"STATIC", text, SS_NOPREFIX, 0, 12, 10, 476, 74, -1);
+    g_sw.list = child(WC_LISTVIEWW, L"", LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER | WS_TABSTOP, WS_EX_CLIENTEDGE, 12, 90, 476, 324, 300);
+    ListView_SetExtendedListViewStyle(g_sw.list, LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER | (ticks ? LVS_EX_CHECKBOXES : 0));
+    if (g.br_window) {
+        const auto pal = ui_theme::palette(g.dark);
+        ListView_SetBkColor(g_sw.list, rgb_of(pal.edit_bg));
+        ListView_SetTextBkColor(g_sw.list, rgb_of(pal.edit_bg));
+        ListView_SetTextColor(g_sw.list, rgb_of(pal.edit_text));
+    }
+    const wchar_t* const heads[] = {L"Save", L"Played with", L"Saved"};
+    const int widths[] = {130, 170, 150};
+    for (int i = 0; i < 3; ++i) {
+        LVCOLUMNW col{};
+        col.mask = LVCF_TEXT | LVCF_WIDTH | LVCF_SUBITEM;
+        col.pszText = const_cast<wchar_t*>(heads[i]);
+        col.cx = S(widths[i]);
+        col.iSubItem = i;
+        SendMessageW(g_sw.list, LVM_INSERTCOLUMNW, static_cast<WPARAM>(i), reinterpret_cast<LPARAM>(&col));
+    }
+    for (size_t i = 0; i < lines.size(); ++i) {
+        LVITEMW it{};
+        it.mask = LVIF_TEXT;
+        it.iItem = static_cast<int>(i);
+        it.pszText = const_cast<wchar_t*>(lines[i].name.c_str());
+        SendMessageW(g_sw.list, LVM_INSERTITEMW, 0, reinterpret_cast<LPARAM>(&it));
+        it.iSubItem = 1;
+        it.pszText = const_cast<wchar_t*>(lines[i].with.c_str());
+        SendMessageW(g_sw.list, LVM_SETITEMTEXTW, i, reinterpret_cast<LPARAM>(&it));
+        it.iSubItem = 2;
+        it.pszText = const_cast<wchar_t*>(lines[i].when.c_str());
+        SendMessageW(g_sw.list, LVM_SETITEMTEXTW, i, reinterpret_cast<LPARAM>(&it));
+        if (ticks && lines[i].ticked) ListView_SetCheckState(g_sw.list, static_cast<int>(i), TRUE);
+    }
+    child(L"BUTTON", first, BS_PUSHBUTTON | WS_TABSTOP, 0, 12, 426, 250, 30, 301);
+    child(L"BUTTON", second, BS_PUSHBUTTON | WS_TABSTOP, 0, 372, 426, 116, 30, 302);
+    EnableWindow(g.hwnd, FALSE);
+    ShowWindow(g_sw.wnd, SW_SHOW);
+    SetFocus(g_sw.list);
+    MSG m;
+    while (g_sw.done == 0 && GetMessageW(&m, nullptr, 0, 0) > 0) {
+        if (m.message == WM_KEYDOWN && m.wParam == VK_ESCAPE) { g_sw.done = -1; break; }
+        if (!IsDialogMessageW(g_sw.wnd, &m)) {
+            TranslateMessage(&m);
+            DispatchMessageW(&m);
+        }
+    }
+    if (ticks) {
+        for (size_t i = 0; i < lines.size(); ++i) lines[i].ticked = ListView_GetCheckState(g_sw.list, static_cast<int>(i)) != 0;
+    }
+    EnableWindow(g.hwnd, TRUE);
+    DestroyWindow(g_sw.wnd);
+    g_sw.wnd = nullptr;
+    SetForegroundWindow(g.hwnd);
+    return g_sw.done == 0 ? -1 : g_sw.done;
+}
+
+std::wstring saved_at(const fs::path& file) {  // in the player's own date format
+    WIN32_FILE_ATTRIBUTE_DATA a{};
+    SYSTEMTIME utc{}, here{};
+    if (!GetFileAttributesExW(file.wstring().c_str(), GetFileExInfoStandard, &a) || !FileTimeToSystemTime(&a.ftLastWriteTime, &utc) ||
+        !SystemTimeToTzSpecificLocalTime(nullptr, &utc, &here))
+        return L"";
+    wchar_t d[64] = L"", t[64] = L"";
+    GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &here, nullptr, d, 64);
+    GetTimeFormatW(LOCALE_USER_DEFAULT, TIME_NOSECONDS, &here, nullptr, t, 64);
+    return std::wstring(d) + L"  " + t;
+}
+
+std::vector<SaveLine> save_lines(const fs::path& dir, const std::vector<SaveRow>& rows, const CoopManifest& notes) {
+    std::vector<SaveLine> out;
+    for (const auto& r : rows) {
+        SaveLine l;
+        l.name = r.slot == 0 ? std::wstring(L"Autosave") : L"Slot " + std::to_wstring(r.slot);
+        for (const auto& e : notes.entries()) if (e.slot == r.slot) l.with = widen(e.partner);
+        l.when = saved_at(dir / fs::u8path(r.file));
+        out.push_back(std::move(l));
+    }
+    return out;
+}
+
+// The first time: which saves should co-op begin with? False: the player closed the window, or the copy failed (said in a box).
+bool first_coop_saves(const fs::path& data_dir, const fs::path& save_dir) {
+    const auto rows = save_rows(save_dir);
+    std::vector<std::string> ticked;
+    if (!rows.empty()) {
+        CoopManifest old(data_dir / "re7mp_coop_saves.json");  // what earlier versions noted as played together
+        old.load();
+        auto lines = save_lines(save_dir, rows, old);
+        for (size_t i = 0; i < rows.size(); ++i) lines[i].ticked = rows[i].slot != 0 && old.is_coop_slot(rows[i].slot);
+        if (save_window(L"Co-op now has its own saves, so it can never write over your single-player ones.\n\nTick the saves you want to use in co-op. They are copied: the originals stay "
+                        L"in single-player. Tick nothing to begin with an empty list. You can copy more later with \"Co-op saves...\".",
+                        lines, true, L"Continue", L"Cancel") != 1)
+            return false;
+        for (size_t i = 0; i < rows.size(); ++i) if (lines[i].ticked) ticked.push_back(rows[i].file);
+    }
+    const CopyOutcome r = prepare_coop_dir(save_dir, ticked);
+    if (!r.ok) {
+        log_line("Co-op saves: " + r.why + ". Your single-player saves were not changed.");
+        MessageBoxW(g.hwnd, (L"The co-op saves could not be set up: " + widen(r.why) + L".\n\nYour single-player saves were not changed.").c_str(), kCoopTitle, MB_ICONWARNING);
+        return false;
+    }
+    log_line("Co-op saves are ready: " + std::to_string(ticked.size()) + " save(s) copied. Your single-player saves were not changed.");
+    return true;
+}
+
+// Is the RE7 that is open now using the co-op folder? The script writes that down as RE7 starts.
+bool open_re7_uses_coop(const fs::path& data_dir) {
+    std::ifstream f(data_dir / "re7mp_savefolder.json", std::ios::binary);
+    const std::string t((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    mini::Value v;
+    if (!mini::parse(t, v) || v.type != mini::Value::Type::Obj) return false;
+    const mini::Value* c = v.get("coop");
+    return c && c->type == mini::Value::Type::Bool && c->b;
+}
+
+bool script_knows_coop_folder(const fs::path& game) {
+    std::ifstream f(game / "reframework" / "autorun" / "re7mp.lua", std::ios::binary);
+    const std::string t((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    return t.find("re7mp_savefolder.json") != std::string::npos;
+}
+
+// Start, with the box ticked: fills cfg.coop_dir. False = do not start. The player may always go on with the normal saves, but is told that that is what happens.
+bool choose_coop_folder(const fs::path& game, Config& cfg) {
+    auto normal_saves = [&](const std::wstring& why) {
+        const std::wstring msg = why + L"\n\nStart anyway? This session then uses your single-player saves, and can write over them.";
+        if (MessageBoxW(g.hwnd, msg.c_str(), kCoopTitle, MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES) return false;
+        log_line("This session uses your single-player saves.");
+        return true;
+    };
+    const fs::path co = coop_dir_for(cfg.save_dir);
+    if (co.empty()) return normal_saves(L"Co-op saves cannot be kept separate: the Steam save folder of RE7 is not set. If you have never started RE7 on this PC, start it once, close it, then press Detect.");
+    if (!script_knows_coop_folder(game)) return normal_saves(L"Co-op saves cannot be kept separate: the mod in your RE7 folder is missing or older than this launcher. Press \"Install / update mod\" first.");
+    while (find_running_re7() && !(coop_dir_ready(co) && open_re7_uses_coop(cfg.data_dir))) {
+        const int a = MessageBoxW(g.hwnd, L"Resident Evil 7 is already open with your single-player saves.\n\nYes: I have closed RE7 now, use my co-op saves (recommended).\n"
+                                          L"No: go on with RE7 as it is. This session then uses your single-player saves, and can write over them.",
+                                  kCoopTitle, MB_YESNOCANCEL | MB_ICONWARNING);
+        if (a == IDNO) {
+            log_line("This session uses your single-player saves.");
+            return true;
+        }
+        if (a != IDYES) return false;
+    }
+    if (!coop_dir_ready(co) && !first_coop_saves(cfg.data_dir, cfg.save_dir)) return false;
+    cfg.coop_dir = co;
+    return true;
+}
+
+void on_coop_saves() {
+    fs::path game;
+    if (!game_dir_ok(game)) {
+        log_line("Pick your RE7 folder first.");
+        return;
+    }
+    const fs::path sp(get_text(g.savedir)), co = coop_dir_for(sp), data = data_dir_for(game);
+    if (co.empty()) {
+        MessageBoxW(g.hwnd, L"The Steam save folder of RE7 is not set. Press Detect first.", kCoopTitle, MB_ICONINFORMATION);
+        return;
+    }
+    if (!coop_dir_ready(co) && !first_coop_saves(data, sp)) return;
+    for (;;) {
+        CoopManifest notes(coop_notes_file(data, co));
+        notes.load();
+        auto lines = save_lines(co, save_rows(co), notes);
+        if (save_window(lines.empty() ? L"There are no co-op saves yet.\n\nRE7 shows them in its Load screen when it is started with the Start button. Started from Steam it shows your single-player saves."
+                                      : L"These are the saves RE7 shows in its Load screen when it is started with the Start button. Started from Steam it shows your single-player saves.",
+                        lines, false, L"Copy a single-player save here...", L"Close") != 1)
+            return;
+        if (g.ui_running || find_running_re7()) {
+            MessageBoxW(g.hwnd, L"Close RE7 and press Stop first: RE7 reads its list of saves only as it starts.", kCoopTitle, MB_ICONINFORMATION);
+            continue;
+        }
+        auto rows = save_rows(sp);
+        rows.erase(std::remove_if(rows.begin(), rows.end(), [](const SaveRow& r) { return r.slot == 0; }), rows.end());  // the autosave has no free slot to go to
+        auto pick = save_lines(sp, rows, CoopManifest(fs::path()));
+        if (save_window(L"Tick the single-player saves to copy into co-op. The originals stay where they are, and no co-op save is replaced.", pick, true, L"Copy", L"Cancel") != 1) continue;
+        std::wstring problems;
+        for (size_t i = 0; i < rows.size(); ++i) {
+            if (!pick[i].ticked) continue;
+            const CopyOutcome r = copy_to_coop(sp, rows[i].slot);
+            if (r.ok) log_line("Copied single-player slot " + std::to_string(rows[i].slot) + " to co-op slot " + std::to_string(r.placed) + ".");
+            else problems += pick[i].name + L": " + widen(r.why) + L"\n";
+        }
+        if (!problems.empty()) MessageBoxW(g.hwnd, (L"Not copied:\n\n" + problems).c_str(), kCoopTitle, MB_ICONWARNING);
+    }
+}
+
 // (12.157) Ethan's friend is a file of its own, installed only for those who want it. Returns true when it is there (and current) afterwards.
 bool offer_friend(const fs::path& game) {
     const std::string mine = load_resource(kFriendResourceId);
@@ -2847,7 +3108,7 @@ void do_start() {
     cfg.transport = selected_transport();
     cfg.bot_mode = BotMode::Follow;  // (10.26) it starts out following you; the script's F5 key switches follow / stay in the game
     cfg.bot_character = friend_look_key();  // 10.5: what Ethan's friend looks like
-    cfg.save_sync = IsDlgButtonChecked(g.hwnd, IDC_SAVE_SHARE) == BST_CHECKED;
+    cfg.save_sync = !get_text(g.savedir).empty();  // (12.158) always: the copy of the single-player folder
     cfg.save_dir = fs::path(get_text(g.savedir));
     if (cfg.mode == Mode::Network && steam_selected()) {   // (10.10) over Steam's relay: the other player's Steam ID, no port
         uint64_t theirs = 0;
@@ -2895,6 +3156,11 @@ void do_start() {
     apply_health_bars(true); // 12.4: ...and whether the health bars above enemies are on
     apply_death_options(true); // (12.31) ...and what happens when a player dies
     apply_channel(true);    // (10.24) ...and which channel and build this exe is (the script says it in its panel and the debug file)
+
+    if (IsDlgButtonChecked(g.hwnd, IDC_SAVE_SHARE) == BST_CHECKED && !choose_coop_folder(game, cfg)) {  // (12.158)
+        log_line("Not started.");
+        return;
+    }
 
     std::string err;
     if (!g.engine.start(cfg, err)) {
@@ -3419,9 +3685,11 @@ void create_controls() {
     make(L"STATIC", L"Save folder:", 0, 0, 12, 190, 80, 20, -1);
     g.savedir = make(L"EDIT", L"", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 96, 186, 244, 24, IDC_SAVEDIR);
     make(L"BUTTON", L"Detect", BS_PUSHBUTTON | tab, 0, 346, 185, 70, 26, IDC_SAVE_DETECT);
-    // (12.156) "Back up my saves": a copy of the save folder when a session starts, and a note of which saves were made in co-op. The ini key stays share_saves_on.
+    // (12.158) "Keep co-op saves separate": RE7 saves into win64_save_coop while Start is on, so co-op never writes over a single-player save. The copy of the single-player
+    // folder at Start (12.156) is made with the box on or off.
     // (12.16) "Share saves" is now "Label co-op saves": a save made while connected is marked as a save with the other player; no file is sent.
-    make(L"BUTTON", L"Back up my saves", BS_AUTOCHECKBOX | tab, 0, 424, 188, 170, 22, IDC_SAVE_SHARE);
+    make(L"BUTTON", L"Keep co-op saves separate", BS_AUTOCHECKBOX | tab, 0, 424, 188, 192, 22, IDC_SAVE_SHARE);
+    make(L"BUTTON", L"Co-op saves...", BS_PUSHBUTTON | tab, 0, 540 + kExtraW, 185, 128, 26, IDC_COOP_SAVES);
 
     // 9.33: story sync (EXPERIMENTAL): one box for story sync, FORCE and both moves; written to re7mp_story.json for the script. Starts off.
     retire(make(L"BUTTON", L"Sync story events", BS_AUTOCHECKBOX, 0, 0, 0, 0, 0, IDC_STORY));  // (12.118) always on: hidden
@@ -3659,9 +3927,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             fix_save_dir_for_active_account();
             if (get_text(g.savedir).empty()) detect_save_dir(true);
             if (get_text(g.savedir).empty()) {  // no Steam save folder found: nothing to share, so it starts off
-                CheckDlgButton(g.hwnd, IDC_SAVE_SHARE, BST_UNCHECKED);
-                log_line("Save copies are off: no Steam save folder was found" + (g_save_dir_why.empty() ? std::string() : " (" + g_save_dir_why + ")") +
-                         " (tick it after typing or detecting the folder).");
+                log_line("Co-op saves cannot be kept separate yet: no Steam save folder was found" + (g_save_dir_why.empty() ? std::string() : " (" + g_save_dir_why + ")") +
+                         " (start RE7 once, then press Detect).");
             }
             fs::path game;
             if (game_dir_ok(game)) {
@@ -3824,6 +4091,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_SAVE_DETECT: detect_save_dir(false); break;
                 case IDC_UPD_BTN: on_update_button(); break;
                 case IDC_ALPHA_BTN: on_alpha_button(); break;  // (10.24)
+                case IDC_COOP_SAVES: on_coop_saves(); break;  // (12.158)
                 case IDC_FRIEND_ADDON: on_friend_addon(); break;  // (12.157)
                 case IDC_PROBE: on_probe_button(); break;      // (12.54) the developer probe
                 case IDC_BUG: on_bug_button(); break;          // (12.118)
@@ -3911,7 +4179,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int show) {
     SetProcessDPIAware();
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-    INITCOMMONCONTROLSEX icc{sizeof(icc), ICC_STANDARD_CLASSES};
+    INITCOMMONCONTROLSEX icc{sizeof(icc), ICC_STANDARD_CLASSES | ICC_LISTVIEW_CLASSES};  // (12.158) + the list of saves
     InitCommonControlsEx(&icc);
 
     g.inst = inst;

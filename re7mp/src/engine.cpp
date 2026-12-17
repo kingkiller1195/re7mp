@@ -1660,6 +1660,12 @@ void Engine::run() {
         const bool now_peer = st.have_remote && (t - last_remote) < seconds(3);
         if (now_hooked != hooked) {
             hooked = now_hooked;
+            if (hooked && coop_on) {  // (12.158) did the script get RE7 to use the co-op folder?
+                std::ifstream sf(cfg_.data_dir / "re7mp_savefolder.json", std::ios::binary);
+                const std::string t((std::istreambuf_iterator<char>(sf)), std::istreambuf_iterator<char>());
+                log(t.find("true") != std::string::npos ? "RE7 is using your co-op saves."
+                                                        : "WARNING: RE7 is NOT using the co-op saves in this session, so it can write over your single-player ones. Close RE7 and press Start again.");
+            }
             log(hooked ? "Game hooked: the Lua script is sending positions."
                        : "Game stopped sending positions (menu, loading screen, or the game closed).");
         }
