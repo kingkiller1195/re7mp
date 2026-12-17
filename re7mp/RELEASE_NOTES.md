@@ -2,6 +2,17 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 106
+- **Chainsaw Jack for the joiner:** the weak-spot bubble, the chainsaw grate opening and his explosion should now show for the joiner too.
+- **Stuck after chainsaw Jack:** the house could stay hidden for the joiner after the fight, leaving nowhere to go. It should now come back a few seconds after the fight ends.
+- **The cop and the first dog head:** the small scenes leading up to them now play for both players at the same time, without teleporting anyone. The first one near the dog head no longer sets off the real dog head scene and leaves someone stuck.
+- **The second dog head:** its scene should no longer play twice.
+- **Molded:** the joiner's shots can now break limbs off too, and both players should see it.
+- **Enemy targeting:** enemies no longer switch between players over tiny differences in distance. Chainsaw Jack still only goes for the host.
+- These fixes haven't been tested in a full game yet. If the host's game crashes when the joiner shoots chainsaw Jack, please send a bug report.
+- If you get stuck, make a bug report first, then both hold F2 to go back to the last checkpoint.
+- Both players need this version.
+
 ## v0.12 alpha 105
 - **Jack and the floor hatch:** Jack should now leave once both players are under the floor. He also shouldn't chase the other player's body down there any more, which made him warp through the floor.
 - **Jack's leg scene:** he no longer switches targets halfway through, which played the wrong animations for the joiner. Each player now keeps their own healing item from the scene.

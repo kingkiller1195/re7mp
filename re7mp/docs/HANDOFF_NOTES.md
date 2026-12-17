@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 12.152 (no alpha yet), 17 Dec, by Claude Code
+## 12.152 (alpha 106), 17 Dec, by Claude Code
 
 From report 20261217-040433 (both on 12.151). **Simulated only, not run in the game.**
 - Chainsaw Jack (`CFG.jackdo`, message 45): his bubble, fence, weapon and burst are single calls made by his actions, which never run on the joiner's copy. The host watches them, the joiner's copy gets the same call. Read `jack_does.log`; a kind that throws once is in `failed_kinds`.
