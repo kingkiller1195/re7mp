@@ -1,107 +1,65 @@
 # Co-op saves kept apart from single-player saves
 
-Status: approved on 17 Dec, then **the Steam Cloud test failed the same day**. Nothing of this is built.
-
-**Result:** with the files taken out, Steam downloaded them all again before RE7 opened (its log: "missing from disk"). A file that was changed instead of removed was left alone. So taking files out before the game starts does not work while Steam Cloud is on.
-
-**Being tried now:** the engine's own save folder setting (`via.storage.saveService.SaveService.set_SaveMountPath`, which reads `./win64_save`), with `tools/probes/save_folder_test.lua`. If it works, co-op saves go to their own folder, no file is moved, and "How it works" below is written again. The owner decides after that test.
+Status: second version, waiting for the owner's approval. The first version (the launcher swaps the files) was approved on 17 Dec and failed its Steam Cloud test the same day. Nothing is built.
 
 ## Why
 RE7 keeps every manual save and its one autosave in one folder, so playing co-op writes over the single-player autosave. Players must be able to play co-op without risking their own game, and must see at once which saves are co-op.
 
-**Goals**
-- Co-op never changes a single-player save or the single-player autosave.
-- Co-op saves are clearly marked, in the launcher and in the game.
-- No cost to the frame rate.
-- A crash or power cut at any moment loses no save.
+**Goals:** co-op never changes a single-player file; co-op saves are clearly marked in the launcher and the game; no cost to the frame rate; a crash at any moment loses nothing.
 
-**Not part of this**
-- Sending saves to the other player (stays off).
-- The DLCs. Their progress is in other files (`data00-7x`, `8x`, `9x`) that stay shared for now. It has to be added before DLC co-op.
-- Rewriting the game's own Load screen. The old labels did that, and cost up to 752.9 ms.
+**Not part of this:** sending saves to the other player (stays off), and rewriting the game's Load screen.
 
-**It has failed if** somebody loses a save, even once.
+## What the tests of 17 Dec showed
+- **Taking files out of the folder fails.** Steam downloaded them again before RE7 opened.
+- **The engine has a save folder setting:** `via.storage.saveService.SaveService.set_SaveMountPath`, normally `./win64_save`. Set to `./win64_save_coop`, the Load screen was empty, RE7 made the folder itself, and a new game's autosave and options went into it. All 32 single-player files stayed identical to the backup.
+- **Switching in the middle of a game is wrong.** After the new game the Load screen kept showing the old list, whatever the folder was. So the folder is chosen once, when RE7 starts.
 
 ## Approaches
-- **A. Two save sets, swapped by the launcher (picked).** The only one that also protects the autosave. Needs care with crashes and Steam Cloud.
-- **B. Reserved slots.** Simple, but the autosave stays shared and the Load screen lists only 15 saves.
-- **C. Backup with a restore button.** Cheapest, but not separate, and the player has to remember it.
+- **A2. A co-op folder of its own, through the engine's setting (recommended).** No single-player file is moved or written. Needs the script to be loaded in time.
+- **A1. The launcher swaps the files, and players turn Steam Cloud off for RE7.** Works only for players who do that by hand.
+- **B. Reserved slots.** The autosave stays shared, and the Load screen has 15 rows.
 
 ## What the player sees
-1. **Start** puts the co-op saves in place, then starts RE7.
-2. The Load screen holds only co-op saves, under a banner: **CO-OP SAVES**.
-3. After RE7 is closed and **Stop** is pressed (or the launcher is closed), the single-player saves come back.
-
-The launcher shows which set is in place and lists the co-op saves:
+1. **Start** opens RE7 with the co-op saves. The Load screen holds only those, with **CO-OP SAVES** at the top.
+2. RE7 started from Steam by itself shows the single-player saves, as always. Nothing has to be put back.
 
 ```
- Saves now in the game:  CO-OP    (your 16 single-player saves are put aside)
-
  CO-OP SAVES
    Autosave   with Sam    17 Dec 21:40
    Slot 3     with Sam    17 Dec 21:32
                          [ Copy a single-player save here... ]
 ```
 
-**First time:** a window lists the current saves. The player ticks the co-op ones and those move over. The rest stay single-player. Saves already noted as co-op are ticked beforehand. With nothing ticked, co-op starts with an empty Load screen.
+**First time:** a window lists the current saves. The player ticks the ones to use in co-op, and they are **copied**. The originals stay where they are: Steam would bring them back anyway. Options and unlocks are copied too, so the game does not start with default settings.
 
-**Copy a single-player save here...** lets a pair start co-op from somebody's existing progress. It copies, so the original stays.
-
-The tick box "Back up my saves" becomes **Keep co-op saves separate**, on by default. Off means today's behaviour: one shared set. The backup at Start is made either way.
-
-## Rules
-**Co-op saves stay in place while Start is on or RE7 is running.** RE7 closing is not enough by itself: after a game crash, players start RE7 again in the middle of a session and need the same saves.
+The tick box "Back up my saves" becomes **Keep co-op saves separate**, on by default. Off means one shared set, as today. The backup of the single-player folder at Start is made either way.
 
 | Situation | What happens |
 |---|---|
-| RE7 is already open when Start is pressed | No swap. The player can close RE7 and try again, or go on with the saves that are in place |
-| Stop is pressed while RE7 is open | The launcher waits for RE7 to close, then swaps back |
-| The launcher is closed while RE7 is open | It warns. The saves are put back the next time it opens |
-| The PC crashes | The next time the launcher opens it finishes or undoes the swap, before anything else |
-| RE7 is started from Steam after such a crash | The banner says co-op saves are in place. The single-player set is untouched |
-| A file is locked or the disk is full | The swap is undone and Start stops, saying why |
-| Steam is signed in to another account | Each account has its own sets. Only its own are touched |
+| RE7 is already open when Start is pressed | The launcher asks to close it first. The player may go on, and is told that this session uses the single-player saves |
+| The game or PC crashes | Nothing to repair. Start again gives the co-op saves, Steam alone gives the single-player ones |
+| The launcher is closed while RE7 runs | The game keeps the folder it started with |
+| The setting does not take | The script says **"Co-op saves are not separate in this session"** on screen, and the launcher logs it |
+| The mod is removed | Single-player saves are untouched. The co-op ones stay in their own folder |
 
 ## How it works
-**Which files move:** `data000.bin` (autosave) and `dataNNNSlot.bin` (manual saves, any number). Game options and unlocks (`data00-1.bin` and the other `data00-N` files) stay, so they are shared.
+**Launcher.** While Start is on it writes `re7mp_saveset.json` in the data folder, with the time, every 5 seconds, beginning before RE7 is started. It makes `win64_save_coop` beside `win64_save` the first time, with the copied files.
 
-**Where the other set waits:** `<steam>/userdata/<id>/418370/re7mp_saves/`, with `single/`, `coop/`, a `state.json`, and a plain `READ ME.txt` on putting saves back by hand. It is beside the folder Steam Cloud syncs, not in it. It is not in the game folder, because uninstalling RE7 would delete it. It is on the same drive as the saves.
+**Script.** When it loads, before RE7 has read any save, it looks at that file. If it is under 60 seconds old and asks for co-op, the script sets the folder and reads the setting back. It never changes the folder after the first save list was read. Reloading the scripts in mid-game leaves the folder as it is.
 
-**The one safety rule:** nothing is removed from the live folder until a complete copy exists elsewhere and has been read back the same.
+**Session notes.** The engine watches the co-op folder and notes partner and time for every save, the autosave included.
 
-A swap, with each step written to `state.json` before it starts:
-1. Back up the live folder (the code from 12.156, newest 10 kept).
-2. Copy the live set to `<set>.partial`, compare, rename to `<set>`.
-3. Remove the live set, and copy the other set in.
-4. Compare, then write down which set is now live. The waiting copy of the set that is now live stays until the next swap.
-
-Recovery reads `state.json`. Stopped in step 1 or 2: the live folder is untouched, so drop the partial copy. Stopped in step 3 or 4: both sets are complete in the store, so do step 3 again.
-
-**Parts**
-- `src/save_sets.hpp/.cpp` (new): the swap, the recovery and the lists. No window and no Steam code, so it can be tested alone.
-- `gui_win.cpp`: Start, Stop, closing and opening, the list, and the first-time window.
-- `CoopManifest`: an entry for the autosave too (it has none today), and the manifest kept per set.
-- `re7mp.lua`: the banner. It reads one flag of `app.SaveDataManager` (`_IsNowSaveFileMenuDisp`) a few times a second, and the launcher's status file only when the menu opens.
-
-## Check first: Steam Cloud
-Not known yet: whether Steam downloads the missing saves again when the single-player files are taken out, or shows its "cloud conflict" window. **This is the first thing to test**, on one PC with a backup, before anything else is built:
-1. Take the saves out by hand, put one other save in, start RE7 from Steam, look at the folder and the Load screen, save, close.
-2. Put the first set back, start RE7 again, look again.
-3. In the same run, see whether "Continue" and the options still behave, because `data00-1.bin` stays shared.
-
-If Steam brings files back, the fallback is asking the player to switch Steam Cloud off for RE7, explained in the launcher. That would be a question for the owner before building further.
+## Still to check
+- Whether the script always loads before RE7 reads its options and the save list. In the test the list was still empty on the script's first frame. If it is sometimes too late, the list must be read again before the title menu opens.
+- Whether Steam Cloud also keeps the co-op folder. It does not affect safety. If it does not, players are told that co-op saves are on this PC only.
+- A manual save at a tape recorder in the co-op folder. Only the autosave was tried.
 
 ## Tests
-- Swap there and back: every file identical.
-- Stop the swap after every single step, run the recovery, and compare: no file lost.
-- Locked file, full disk, empty co-op set, two accounts, and saves above slot 15.
-- In the game, one session: the Load screen, the banner, a game restart in mid-session, and the single-player autosave unchanged afterwards.
+- First-time copying: every copied file identical, the single-player folder unchanged, existing co-op saves never written over.
+- In the game: start through the launcher, save both ways, restart RE7 in mid-session, then start from Steam alone. The single-player folder must be identical to before.
 
 ## Calls made here, for the owner to change
-- Co-op saves come out after Stop, not the moment RE7 closes (reason above).
-- One co-op set for all partners, with the partner's name on each row.
-- Ethan's friend counts as co-op, because the mod changes the story there too. His rows say "with Ethan's friend".
+- One co-op set for all partners, with the partner's name on each save.
+- Ethan's friend counts as co-op. His saves say "with Ethan's friend".
 - Separation is on by default for everybody.
-
-## Left to the builder
-The wording and layout of the windows, and the format of `state.json`.
+- DLC saves are in the same folder, so they are separated too. That is new compared with the first version.
