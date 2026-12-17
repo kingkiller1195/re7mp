@@ -2,6 +2,16 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 111
+- **Name tag:** the health percentage is now a colour: green for 65% and up, yellow below that, orange for 35% and below, and red when they are down. The host has "(host)" after their name.
+- **Who the enemy is after:** Molded and other small enemies should now be named in the list for the joiner too, with the nearest first.
+- **Enemy targeting:** enemies should pick and change their target faster. If a Molded keeps turning back and forth between you, please send a bug report.
+- **Ethan's friend** is now an optional add-on, because most people play with a real partner. To play with him, choose his mode in the launcher and press **Ethan's friend add-on...** to install it. Your settings for him are kept.
+- **Smaller script:** the tools for researching the game moved to the separate re7mp probe. You don't need the probe to play.
+- These changes haven't been tested in the game yet. If something goes wrong, please send a bug report from both players.
+- If you get stuck, make a bug report first, then both hold F2 to go back to the last checkpoint.
+- Both players need this version.
+
 ## v0.12 alpha 110
 - **Playing as Mia:** the other player should now see her ship doors, falls and other scripted animations.
 - **Mia's flashback tape:** it now takes both players in, without asking.
