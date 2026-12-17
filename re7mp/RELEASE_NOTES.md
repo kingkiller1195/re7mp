@@ -2,6 +2,12 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 103
+- **Jack missing after the chainsaw Mia fight:** sometimes Mia's death didn't finish properly, so "Welcome to the family, son" never played and you were stuck in the attic. The mod now makes sure the fight ends, so Jack's scene can start.
+- **Mia's chainsaw:** it should no longer be invisible for the host during the fight, or keep running for the joiner after she dies.
+- If you still get stuck, make a bug report first, then both hold F2 to go back to the last checkpoint.
+- Both players need this version.
+
 ## v0.12 alpha 102
 - **Stuck? Hold F2:** when both players hold F2, both games go back to their last checkpoint. One player can't do it alone, and holding F2 again cancels it. Please make a bug report first, so the cause can be fixed.
 - **Bosses:** when the joiner kills Mia or Marguerite in their game and the host's is almost dead, the host's now dies too. Before, the host's could stay alive with nobody able to finish her.

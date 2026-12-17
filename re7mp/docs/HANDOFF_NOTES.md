@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 12.149 (not released), 17 Dec, by Claude Code
+## 12.149 (alpha 103), 17 Dec, by Claude Code
 
 From the 12.148 report (20261217-023412): Mia beaten in the attic, Jack never came. **Simulated only, not run in the game.**
 - Cause: her death is the action `Em2000.Action.Chapter1Battle4Dead` (`IsSetBattleEnded`, `IsDroppedWeapon`). When it is skipped, playing clip 45/5110 does not set `c01_Main_FinishLastBattle`, which `1300_FinishLastBattle` waits for. Why the game skips it sometimes is still unknown.
