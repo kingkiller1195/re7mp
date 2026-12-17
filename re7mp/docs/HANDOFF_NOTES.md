@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 12.150 (not released), 17 Dec, by Claude Code
+## 12.150 (alpha 104), 17 Dec, by Claude Code
 
 From the second 12.148 report (20261217-024310). **Simulated only, not run in the game.**
 - The host's game never loaded Chapter123 after Jack's punch (c01_Main_End was on; black screen). Cause of the missing load unknown. The host now follows the joiner to a later chapter after 25 s (`CFG.chap.update`), and a jump stuck as "under way" is asked for again after 60 s. Read `chapter_follow`.
