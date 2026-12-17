@@ -2,6 +2,19 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 110
+- **Playing as Mia:** the other player should now see her ship doors, falls and other scripted animations.
+- **Mia's flashback tape:** it now takes both players in, without asking.
+- **Cutscenes as Mia:** scenes such as the computer on the ship should now play for both players instead of only moving you there.
+- **The ship's lift:** one player pulling the doors or pressing the buttons should work for both, shown on the other player's body.
+- **Corrosive doors:** the other player using corrosive should no longer pull you into the animation.
+- **Mia's watch:** random numbers that stay on the tracker are switched off after 20 seconds. If the number still looks wrong, please send a bug report.
+- **Your saves:** the launcher now copies your save folder when you start a session and keeps the newest 10 copies, in `reframework\data\re7mp_save_backups` in the game folder. To go back, close the game and copy those files over the ones in your save folder. Keep **Back up my saves** ticked for this.
+- **Load screen labels** are gone. They never worked and could freeze the game for a moment around a save.
+- These fixes haven't been tested in the game yet. If something goes wrong, or a cutscene plays twice, please send a bug report from both players.
+- If you get stuck, make a bug report first, then both hold F2 to go back to the last checkpoint.
+- Both players need this version.
+
 ## v0.12 alpha 109
 - **Mutated Jack:** his eyes and the stages of the fight should now match for both players, and the joiner should no longer get stuck before the last stage.
 - **Serum, Mia and Zoe:** taking the serum and injecting it should now happen for both players. The choice between Mia and Zoe is first come, first served.

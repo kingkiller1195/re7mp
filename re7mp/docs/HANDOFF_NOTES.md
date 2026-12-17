@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 12.156 (alpha 109 still; not released), 17 Dec, by Claude Code
+## 12.156 (alpha 110), 17 Dec, by Claude Code
 
 From report 20261217-075031 (joiner only, still on 12.153: nothing of 12.154 / 12.155 was loaded). The ship and Mia's flashback. **Syntax-checked, the save copy tested; nothing run in the game.**
 
