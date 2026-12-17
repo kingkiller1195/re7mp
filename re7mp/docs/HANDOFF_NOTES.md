@@ -1,5 +1,14 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.161 (not released yet), 17 Dec, by Claude Code
+
+The owner: enemies' clips play on the joiner but their voice is often missing (Mia's stair throw, Jack's taunts); the other player's weapons sound close when far away. **Read in the game's code, simulated in a stand-in, not run in the game.**
+
+- **Speech** (`CFG.speech`, message 49). Every spoken line is one call, `app.MessageSystem.drawMessage`, made by the enemy's actions, goals and Think. Those are off on a copy, so only lines written into a clip (`app.SequenceController`) were heard. The game that runs the enemy tells the line, the other one makes the same call with its copy (voice, face, subtitle). Works both ways for handed-over enemies. Read `enemy_speech`: `told` in one file, `said` in the other; `refused` = the game would not start it; `late_doubles` = a clip said the same line again after us.
+- Lines farther than 45 m from the player are not said (subtitles would show).
+- **Clip sounds** (grunts, swings, steps) are marks on the clip's frames. Copies began a clip a few frames in and skipped the first marks. Up to 6 frames late now starts at 0 (`enemy_clips.counts.from_start`). **Watch** for copies looking slightly behind.
+- **Weapon loudness** (`S.gain`, `S.quieter`): the shot was at the right place, but fading was left to RE7 alone. Full up to 12 m, then (12/d)^1.3, floors count triple, set through `via.wwise.RequestInfo.Volume`. Read `weapon_sound.loudness`: `games_own_value` should be 1; `cannot` = it was not applied. That the cause is the unloaded area is the owner's idea and fits, but is not proven. If far shots are now too quiet in the open, raise `S.NEAR_M`.
+
 ## 12.160 (alpha 114), 17 Dec, by Claude Code
 
 The owner saw alpha 113's list: all 11 copied saves there, but no names, every date the moment of the copy, and no CO-OP SAVES line. The owner saw the names and dates in the game (18:38); the line about file numbers below was corrected after that and has not been seen yet.
