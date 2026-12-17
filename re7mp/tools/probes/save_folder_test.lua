@@ -58,7 +58,7 @@ re.on_draw_ui(function()
     local p = original.path
     if type(p) == "string" and p ~= "" and p ~= "nil" and not p:find("^ERROR") then
         local body, slash = p:match("^(.-)([/\\]*)$")
-        if imgui.button("Use a co-op folder (title screen only)") then set_folder(body .. "_coop" .. slash) end
+        if imgui.button("Use a co-op folder") then set_folder(body .. "_coop" .. slash) end
         if imgui.button("Back to the normal folder") then set_folder(p) end
     else
         imgui.text("The folder is empty or could not be read: nothing can be tried. Please send the file.")
