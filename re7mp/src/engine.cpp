@@ -460,9 +460,16 @@ void Engine::run() {
                 (e.partner.empty() ? "" : ", with " + e.partner) + ". Your single-player saves are not touched.");
         }
         if (changed) coop_notes.save("", true, {}, cfg_.coop_dir.u8string());
+        if (changed || last_look) write_coop_labels(cfg_.data_dir, cfg_.coop_dir, coop_notes);  // (12.160) the names and dates in the Load screen
     };
     if (coop_on) {
         coop_notes.load();
+        {   // (12.160) names for saves that were copied from the single-player list
+            CoopManifest older(cfg_.data_dir / "re7mp_coop_saves.json");
+            older.load();
+            if (carry_partners(older, cfg_.coop_dir, coop_notes) > 0) coop_notes.save("", true, {}, cfg_.coop_dir.u8string());
+            write_coop_labels(cfg_.data_dir, cfg_.coop_dir, coop_notes);
+        }
         for (const auto& r : save_rows(cfg_.coop_dir)) coop_seen[r.slot].when = r.when;  // what is there now is known already
         look_at_coop(false);
         last_save_event = "Co-op saves go to their own folder: " + cfg_.coop_dir.u8string();

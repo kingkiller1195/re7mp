@@ -9,6 +9,8 @@
 #include <string>
 #include <vector>
 
+#include "save_sync.hpp"
+
 namespace re7mp {
 
 struct SaveRow {
@@ -38,6 +40,11 @@ std::vector<std::string> saves_steam_misses(const std::filesystem::path& coop_di
 
 // Who each co-op save was made with (a CoopManifest). One file per Steam account: the data folder is the game's, and two accounts can share a PC.
 std::filesystem::path coop_notes_file(const std::filesystem::path& data_dir, const std::filesystem::path& coop_dir);
+// (12.160) Who a copied save was made with: the older list knows it by its content. Fills in what `notes` does not know yet; returns how many names were added.
+int carry_partners(const CoopManifest& older, const std::filesystem::path& coop_dir, CoopManifest& notes);
+// (12.160) re7mp_coop_labels.json for the script: each save's slot, who it was made with, and when it was really saved ("2026-12-02 23:01:35", local time). RE7's Load screen shows
+// the time Steam was given the file, which for a copied save is the time of the copy.
+bool write_coop_labels(const std::filesystem::path& data_dir, const std::filesystem::path& coop_dir, const CoopManifest& notes);
 // re7mp_saveset.json, which the script reads as RE7 starts: {"coop":true,"time":<unix seconds>}. An old time means the launcher is gone, and the script ignores it.
 bool write_saveset_flag(const std::filesystem::path& data_dir, bool coop, int64_t unix_seconds);
 

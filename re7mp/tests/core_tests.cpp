@@ -1912,6 +1912,31 @@ static void test_coop_folder(const fs::path& tmp) {
         CHECK(m.size() == 1 && m[0] == "data002Slot.bin");  // the single-player one of the same name does not count
         fs::remove_all(root.parent_path(), e);
     }
+    {   // (12.160) names and dates for the Load screen
+        const fs::path d = fs::temp_directory_path() / "re7mp_label_test", co = d / "win64_save_coop";
+        std::error_code e;
+        fs::remove_all(d, e);
+        fs::create_directories(co);
+        std::ofstream(co / "data002Slot.bin", std::ios::binary) << "abc";
+        std::ofstream(co / "data003Slot.bin", std::ios::binary) << "abd";
+        CoopManifest older(d / "old.json"), notes(d / "new.json");
+        CoopEntry o;
+        o.slot = 7;  // it was in another slot when it was noted
+        o.partner = "S<a>m";
+        o.size = 3;
+        o.crc = crc32("abc", 3);
+        older.upsert(o);
+        CHECK(carry_partners(older, co, notes) == 1);
+        CHECK(notes.entries().size() == 1 && notes.entries()[0].slot == 2 && notes.entries()[0].partner == "S<a>m");
+        CHECK(carry_partners(older, co, notes) == 0);
+        CHECK(write_coop_labels(d, co, notes));
+        std::ifstream f(d / "re7mp_coop_labels.json");
+        const std::string t((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+        f.close();
+        CHECK(t.find("{\"slot\":2,\"with\":\"Sam\",\"time\":\"20") != std::string::npos);
+        CHECK(t.find("{\"slot\":3,\"with\":\"\"") != std::string::npos);
+        fs::remove_all(d, e);
+    }
 }
 
 // (12.158) a session with separate saves: the flag for the script, and who each co-op save was made with

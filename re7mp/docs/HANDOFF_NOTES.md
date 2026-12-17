@@ -1,5 +1,14 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.160 (not released yet), 17 Dec, by Claude Code
+
+The owner saw alpha 113's list: all 11 copied saves there, but no names, every date the moment of the copy, and no CO-OP SAVES line. **Tried on a stand-in menu only.**
+
+- **Names:** left of the slot number, small, in the game's own text (`<SIZE n>`; the engine's text parser knows SIZE, COLOR, FONT, RUBY...). `V.label_row` in the script, after `app.SaveMenu.selecteionChanged`. **Read `save_folder.labels` in the report first:** `row1`..`row3` say which texts a row has, where, how big, how aligned; `error`, `named`, `dated`.
+- The launcher writes `re7mp_coop_labels.json` (slot, name, real time). `carry_partners` finds the name of a copied save in the old list by its content; alpha 112 and 113 did not carry it over.
+- **Dates:** RE7 shows the time Steam was given the file, so "dates unchanged" in the 12.159 notes was true for the files only. The script puts the file's own time there, in the order (day or month first) it can tell from the list itself; if it cannot tell, it leaves the date.
+- **CO-OP SAVES line:** 12.159's extra question did not help either. Now the save menu object is asked (`MenuManager._SaveMenu`, `get_IsOpen`).
+
 ## 12.159 (alpha 113), 17 Dec, by Claude Code
 
 **The owner's first try of alpha 112: the folder switch worked, but the 11 copied saves were not in the Load screen.** RE7 does not look in the folder: it asks Steam (ISteamRemoteStorage) which files there are, and Steam listed only the files RE7 had written itself.

@@ -2,9 +2,12 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
+#include <ctime>
 #include <fstream>
 #include <iterator>
 
+#include "packet.hpp"  // crc32
 #include "save_sync.hpp"
 
 namespace fs = std::filesystem;
@@ -145,6 +148,61 @@ std::vector<std::string> saves_steam_misses(const fs::path& coop_dir) {
 
 fs::path coop_notes_file(const fs::path& data_dir, const fs::path& coop_dir) {
     return data_dir / ("re7mp_coop_folder_" + std::to_string(account_of_save_dir(coop_dir.parent_path() / "win64_save")) + ".json");
+}
+
+int carry_partners(const CoopManifest& older, const fs::path& coop_dir, CoopManifest& notes) {
+    int added = 0;
+    for (const auto& r : save_rows(coop_dir)) {
+        CoopEntry mine;
+        for (const auto& e : notes.entries()) if (e.slot == r.slot) mine = e;
+        if (!mine.partner.empty()) continue;
+        std::error_code ec;
+        const uint64_t size = fs::file_size(coop_dir / r.file, ec);
+        std::string data;
+        for (const auto& o : older.entries()) {
+            const std::string& who = o.partner.empty() ? o.from : o.partner;
+            if (ec || who.empty() || o.size != size) continue;
+            if (data.empty() && !read_all(coop_dir / r.file, data)) break;
+            if (crc32(data.data(), data.size()) != o.crc) continue;
+            mine = o;
+            mine.slot = r.slot;
+            mine.partner = who;
+            mine.role = "with";
+            notes.upsert(mine);
+            ++added;
+            break;
+        }
+    }
+    return added;
+}
+
+bool write_coop_labels(const fs::path& data_dir, const fs::path& coop_dir, const CoopManifest& notes) {
+    const auto file_now = fs::file_time_type::clock::now();
+    const auto now = std::chrono::system_clock::now();
+    std::string out = "{\"rows\":[";
+    bool first = true;
+    for (const auto& r : save_rows(coop_dir)) {
+        const std::time_t t = std::chrono::system_clock::to_time_t(now + std::chrono::duration_cast<std::chrono::system_clock::duration>(r.when - file_now));
+        char when[32] = "";
+        if (const std::tm* l = std::localtime(&t)) std::strftime(when, sizeof(when), "%Y-%m-%d %H:%M:%S", l);
+        std::string who;
+        for (const auto& e : notes.entries()) if (e.slot == r.slot) who = e.partner;
+        std::string safe;  // the game reads <...> as a text tag, and a quote or a backslash would break the JSON
+        for (unsigned char c : who) if (c >= 32 && c != '<' && c != '>' && c != '"' && c != '\\') safe += static_cast<char>(c);
+        out += std::string(first ? "" : ",") + "{\"slot\":" + std::to_string(r.slot) + ",\"with\":\"" + safe + "\",\"time\":\"" + when + "\"}";
+        first = false;
+    }
+    out += "]}\n";
+    std::error_code ec;
+    const fs::path tmp = data_dir / "re7mp_coop_labels.tmp";
+    {
+        std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
+        f << out;
+        f.close();
+        if (!f) return false;
+    }
+    fs::rename(tmp, data_dir / "re7mp_coop_labels.json", ec);
+    return !ec;
 }
 
 bool write_saveset_flag(const fs::path& data_dir, bool coop, int64_t unix_seconds) {

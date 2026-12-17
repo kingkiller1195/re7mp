@@ -2205,6 +2205,11 @@ void on_coop_saves() {
     for (;;) {
         CoopManifest notes(coop_notes_file(data, co));
         notes.load();
+        {   // (12.160) saves copied from the single-player list keep the name they had there
+            CoopManifest older(data / "re7mp_coop_saves.json");
+            older.load();
+            if (!g.ui_running && carry_partners(older, co, notes) > 0) notes.save("", true, {}, co.u8string());
+        }
         auto lines = save_lines(co, save_rows(co), notes);
         if (save_window(lines.empty() ? L"There are no co-op saves yet.\n\nRE7 shows them in its Load screen when it is started with the Start button. Started from Steam it shows your single-player saves."
                                       : L"These are the saves RE7 shows in its Load screen when it is started with the Start button. Started from Steam it shows your single-player saves.",
