@@ -1,5 +1,30 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.154 (not released yet), 17 Dec, by Claude Code
+
+From report 20261217-055929 (both on 12.153, host file included). 22 items. **Syntax-checked only, not run in the game.** The level scripts were read straight from the game's archive.
+
+Softlocks
+- Gate after Marguerite (host stuck): a script told as `...End` was set straight to its end, which skips the work of the states before. `GS.VIA` now goes through `State02`.
+- Lantern door: the lantern counted as a private item (`I.private`), so its use was never told.
+- Marguerite's death: the copy was held at 1 health and only got a clip. `enemy.die_here` lets Em3100 / Em3600 die by the game's own death on the joiner (falls, crystallises, drops the lantern).
+
+Enemies
+- Stealth (`A.STEALTH`, Em3000 / Em3100): a target is only given once she has noticed somebody (12 m seen, 6 m heard running, 1.8 m near; lost after 8 s). Before, we told her where everyone was all the time.
+- Marguerite on the walls: copies only took the turn around the vertical. Em3600 takes the full rotation.
+- Window grab twice: `A.window_once`. First meeting at the door: `GS.scene_door` / `GS.serve_scene` (scene c03e60_00 starts in both). Insects (Em4xxx / Em5xxx) go through the Molded sync; the window break that lets them in is always synced (`GS.ALWAYS`).
+- Chainsaw Jack: `equipWeapon_Scissor` threw on the copy after putting the scissors in his hand, so they were never linked to him. Linked by hand now; their own clips are sent as `scis|bank|clip|frame` (message 45). The burst is `deadBomb()`, the splash `deadSplashEm(true)`: both are called on the copy. Read `jack_does.log`.
+
+The other player's body
+- The joiner's whole session ran on the recorded clips: the animation self-test failed at 52.8 s (frame 0.0 to 0.0) and that was for good. It waits for a running clock now (`CFG.gmot.clock_stopped`) and is tried again (`CFG.gmot.retry`). This is the wrong shotgun hold and most of the sliding. **First thing to read next time: `game_motion.state` in both files.**
+- Aiming while walking: the legs are chosen separately while an arm action plays (`counts.act_legs`).
+- Flamethrower: it was sent as gun shots, with the handgun's bang standing in. `S.jet_*` sends on / off and plays the game's own jet, light and sounds at the muzzle. Grenade rounds: `S.round_sender` tells where a round goes off, the blast and its sound are shown there (no damage: the shooter's game does that). Read `weapon_sound.flame` and `counts.jets / blasts`.
+
+World
+- Shadow puzzles (spider, Lucas' attic): solved means past PauseStart / PauseEnd too (`I.is_past`, `P.is_solved`). Crank: no longer pressed for the other player. Crate with the doll: opens for both. D-Series arm: both are brought there. Broken shotgun: one for both. Item box: no freeze, it blocks interacting (`CFG.mlock.box`).
+
+**Not certain:** the stealth distances are my guesses; whether the gun model has the joint `vfx_muzzle` (`weapon_sound.flame.jet_from` says); a grenade round's smoke in flight is not shown.
+
 ## 12.153 (alpha 107), 17 Dec, by Claude Code
 
 From the joiner's report 20261217-043958 (12.152; no host file, the host crashed). **Simulated only, not run in the game.**
