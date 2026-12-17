@@ -1,6 +1,7 @@
 -- (12.158) SAVE FOLDER TEST, for the co-op saves. A small script of its own: put it in reframework/autorun only for the test, then delete it.
 -- Steam downloads save files that are taken out of the folder (tested 17 Dec), so swapping files does not work as designed. The engine has a save folder setting
--- (via.storage.saveService.SaveService, set_SaveDirectoryPath). Question: can the game save into a folder of its own for co-op?
+-- (via.storage.saveService.SaveService, set_SaveMountPath: "./win64_save"; set_SaveDirectoryPath is only a placeholder on PC and cannot be set,
+-- tried 17 Dec). Question: can the game save into a folder of its own for co-op?
 -- Loading this script only READS. The setting changes only when the button is pressed, and it is gone when the game is closed.
 local OUT = "re7mp_save_folder_test.json"
 local NAME = "via.storage.saveService.SaveService"
@@ -35,8 +36,8 @@ local function note(what)
     return e.values
 end
 local function set_folder(path)
-    local ok, err = call("set_SaveDirectoryPath", sdk.create_managed_string(path))
-    local ok2, now = call("get_SaveDirectoryPath")
+    local ok, err = call("set_SaveMountPath", sdk.create_managed_string(path))
+    local ok2, now = call("get_SaveMountPath")
     local good = ok and ok2 and text(now) == path
     call("set_SaveFileDetailUpdateRequest", true)  -- the Load screen's list is read again
     status = good and ("The save folder is now: " .. path) or ("It did not change (" .. text(err) .. "), still: " .. text(now))
@@ -48,11 +49,11 @@ re.on_frame(function()
     if not first then return end
     first = false
     local v = note("loaded (read only)")
-    original.path = v.get_SaveDirectoryPath
+    original.path = v.get_SaveMountPath
 end)
 re.on_draw_ui(function()
     if not imgui.tree_node("re7mp: save folder test") then return end
-    local ok, now = call("get_SaveDirectoryPath")
+    local ok, now = call("get_SaveMountPath")
     imgui.text("Save folder: " .. (ok and text(now) or "could not be read"))
     imgui.text(status)
     local p = original.path
