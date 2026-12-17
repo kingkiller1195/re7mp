@@ -2,6 +2,13 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 105
+- **Jack and the floor hatch:** Jack should now leave once both players are under the floor. He also shouldn't chase the other player's body down there any more, which made him warp through the floor.
+- **Jack's leg scene:** he no longer switches targets halfway through, which played the wrong animations for the joiner. Each player now keeps their own healing item from the scene.
+- **Jack's music:** when it starts or stops for one player, it now does for both.
+- If you get stuck, make a bug report first, then both hold F2 to go back to the last checkpoint.
+- Both players need this version.
+
 ## v0.12 alpha 104
 - **Host left behind at a chapter change:** if the joiner reaches the next chapter and the host's game doesn't load it, the host's game now loads it after about 25 seconds, with a countdown on screen.
 - **Chainsaw Mia after a retry:** the joiner's Mia could already be dead before the fight started, so the joiner couldn't hurt her. The mod now tries to bring her back when the fight begins.

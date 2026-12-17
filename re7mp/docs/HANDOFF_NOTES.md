@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 12.151 (not released), 17 Dec, by Claude Code
+## 12.151 (alpha 105), 17 Dec, by Claude Code
 
 From report 20261217-025235 (same session, both on 12.148). **Simulated only, not run in the game.**
 - Jack at the hatch (open item 2): `400_Jack_ActiveOffAIOff_EhtanUnderFloorIn` waits in FlagTest for `c03_1_JackRestMessageEnd`, 6 s after GoDownUnderFloor in a good run. He sets it when he gives up; we kept giving him the stand-in under the floor. `A.jack_keep` stops that, `A.under_tick` sets the flag once both are down 6 s (or story >= 500). Read `enemy_aim.under_floor_log`. The 12.147 "frozen" explanation was wrong.
