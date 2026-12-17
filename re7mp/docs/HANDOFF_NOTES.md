@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 12.154 (not released yet), 17 Dec, by Claude Code
+## 12.154 (alpha 108), 17 Dec, by Claude Code
 
 From report 20261217-055929 (both on 12.153, host file included). 22 items. **Syntax-checked only, not run in the game.** The level scripts were read straight from the game's archive.
 

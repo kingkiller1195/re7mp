@@ -2,6 +2,20 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 108
+- **Stuck after Marguerite's first fight:** the gate should now open for both players when she dies, not just the joiner.
+- **The lantern door:** when one player uses the lantern on it, it should unlock for both.
+- **Marguerite:** she no longer knows where you are all the time, so you can sneak past her until she sees or hears you. For the joiner, she should stay in place when she crawls on walls, and fall and drop the lantern when she dies. Her first scene at the door should play for both players, and her surprise grab should only happen once.
+- **Flying bugs:** they should now be in the same place for both players, including the ones that come through the window.
+- **Chainsaw Jack for the joiner:** his scissors should open and close, and he should blow up at the end of the fight.
+- **The other player's body:** the joiner could see the wrong gun poses and sliding legs for a whole session. Guns like the shotgun should now be held properly, and the legs should move separately while aiming.
+- **Flamethrower and grenade launcher:** the other player's flamethrower should show its flame and no longer sound like a pistol. Grenade launcher rounds now show and sound their blast where they land.
+- **Puzzles and items:** the spider and attic shadow puzzles should count for both players, the crate with the doll opens for both, and the D-Series arm scene includes both. The crank no longer opens the other player's inventory, and there is one broken shotgun to share.
+- **Item box:** it no longer freezes the other player's game. They just can't interact with things until you close it.
+- These fixes haven't been tested in the game yet. If something goes wrong, please send a bug report from both players.
+- If you get stuck, make a bug report first, then both hold F2 to go back to the last checkpoint.
+- Both players need this version.
+
 ## v0.12 alpha 107
 - **Host crash in the chainsaw Jack fight:** in alpha 106 the host's game could crash when the joiner hit Jack's weak-spot bubble. That should be fixed. The joiner's hits on the open bubble now come straight off his health, but the host has to land the final blow.
 - **The chainsaw pickup:** the joiner can now pick up their own chainsaw after the host has taken theirs.
