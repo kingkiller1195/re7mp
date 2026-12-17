@@ -1,5 +1,14 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.153 (no alpha yet), 17 Dec, by Claude Code
+
+From the joiner's report 20261217-043958 (12.152; no host file, the host crashed). **Simulated only, not run in the game.**
+- **Host crash:** the joiner's first hit on the open bubble (552.3) and the host was silent from 552.5. 12.152 gave that hit its real part, so it went into `addManualDamage` on Em8000. No damage call is ever made on a weak-spot boss now (third crash from it: do not bring it back). His health does count the bubble (host's blows 4500 -> 3900), so while the bubble is open (`CFG.jackdo.core_open`) the damage comes off `HealthInfo.Health`, never below 1. His copy follows the host's health (`jack_followed`).
+- Grate / scissors animation: bank 0 clip 50, a motion jack, held back by the "nobody in reach" rule (12.113). Em8000's sequences are always sent (40 s at most), also when the jack is a scene object ("@name"). This should also finish his death scene on the joiner.
+- Scissors: the `changeModeEm` hook told nothing, reason unknown. The host now reads `CurrentMode`, the joiner calls `equipWeapon_Scissor`. Room props named "*cissor*" are hidden then: check the `in the room:` lines in `jack_does.log`.
+- Player's chainsaw: the flag `c03_2_ChainSaw_Interacted` is each player's own.
+- Confirmed working in this report: the bubble opens and closes on the joiner, the fence opens, c03e22_00 played once on the joiner.
+
 ## 12.152 (alpha 106), 17 Dec, by Claude Code
 
 From report 20261217-040433 (both on 12.151). **Simulated only, not run in the game.**

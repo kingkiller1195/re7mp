@@ -190,7 +190,7 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.12",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "12.152",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    BUILD = "12.153",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
     ALPHA = "106",               -- (alpha 105 released, so this is alpha 106) (alpha 104 released, so this is alpha 105) (alpha 103 released, so this is alpha 104) (alpha 102 released, so this is alpha 103) (alpha 101 released, so this is alpha 102) (alpha 100 released, so this is alpha 101) (alpha 99 released, so this is alpha 100) (alpha 98 released, so this is alpha 99) (alpha 97 released, so this is alpha 98) (alpha 96 released, so this is alpha 97) (alpha 95 released, so this is alpha 96) (alpha 94 released, so this is alpha 95) (alpha 93 released, so this is alpha 94) (alpha 92 released, so this is alpha 93) (alpha 91 released, so this is alpha 92) (alpha 90 released, so this is alpha 91) (alpha 89 released, so this is alpha 90) (alpha 88 released, so this is alpha 89) (alpha 87 released, so this is alpha 88) (alpha 86 released, so this is alpha 87) (alpha 85 released, so this is alpha 86) (alpha 84 released, so this is alpha 85) (alpha 83 released, so this is alpha 84) (alpha 82 released, so this is alpha 83) (alpha 81 released, so this is alpha 82) (alpha 80 released, so this is alpha 81) (alpha 79 released, so this is alpha 80) (alpha 78 released, so this is alpha 79) (alpha 77 released, so this is alpha 78) (alpha 76 released, so this is alpha 77) (alpha 75 released, so this is alpha 76) (alpha 74 released, so this is alpha 75) (alpha 73 released, so this is alpha 74) (alpha 72 released, so this is alpha 73) (alpha 71 released, so this is alpha 72) (alpha 70 released, so this is alpha 71) (alpha 69 released, so this is alpha 70) (alpha 68 released, so this is alpha 69) (alpha 67 released, so this is alpha 68) (alpha 66 released, so this is alpha 67) (alpha 65 released, so this is alpha 66) (alpha 64 released, so this is alpha 65) (alpha 63 released, so this is alpha 64) (alpha 62 released, so this is alpha 63) (alpha 61 released, so this is alpha 62) (alpha 60 released, so this is alpha 61) (alpha 59 released, so this is alpha 60) (alpha 58 released, so this is alpha 59) (alpha 57 released, so this is alpha 58) (alpha 56 released, so this is alpha 57) (alpha 55 released, so this is alpha 56) (alpha 54 released, so this is alpha 55) (alpha 53 released, so this is alpha 54) (alpha 52 released, so this is alpha 53) (alpha 51 released, so this is alpha 52) (alpha 50 released, so this is alpha 51) (alpha 49 released, so this is alpha 50) (alpha 48 released, so this is alpha 49) (alpha 47 released, so this is alpha 48) (alpha 46 released, so this is alpha 47) (alpha 45 released, so this is alpha 46) (alpha 44 released, so this is alpha 45) (alpha 43 released, so this is alpha 44) (alpha 42 released, so this is alpha 43) (alpha 41 released, so this is alpha 42) (alpha 40 released, so this is alpha 41) (alpha 39 released, so this is alpha 40) (alpha 38 released, so this is alpha 39) (alpha 37 released, so this is alpha 38) (alpha 36 released, so this is alpha 37) (alpha 35 released, so this is alpha 36) (alpha 34 released, so this is alpha 35) (alpha 33 released, so this is alpha 34) (alpha 32 released, so this is alpha 33) (alpha 31 released, so this is alpha 32) (alpha 30 released, so this is alpha 31) (alpha 29 released, so this is alpha 30) (alpha 28 released, so this is alpha 29) (alpha 27 released, so this is alpha 28) (alpha 26 released, so this is alpha 27) (alpha 25 released, so this is alpha 26) (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
     -- BUILD history, newest first: (12.71, 7 Dec: Jack's hijack is watched from outside, the rider gets out before the blast, a wrecked car lets the garage flags through, the hatch key is everyone's, a scripted move starts 0.3 s late, a downed player crawls, motion lists kept as found) (12.70, 7 Dec, the main-game two-player night: the body stands on their feet (Croissant's way), Jack stays with the host, the cop scenes move at the last one, the wall-throw box on by default, a boss copy waits 0.5 s after my event, flags read 120 a frame) (12.69, 7 Dec, the 6 Dec two-player DLC night: a DLC is not a tape (its cutscenes are shared and forced), Nightmare's start is held, the quick-select wheel locks nothing, the body pin is off, hand-overs stand longer, the flags go at the 12.58 pace, Daughters' death scene is the death, dead copies that still stand are hidden) (12.68, 6 Dec: launcher only, SteamOS + Proton said "Steam does not seem to be running": the signed-in account now also comes from SteamUser + loginusers.vdf) (12.67, 6 Dec: an answer flag (Question / Answer / _Type) goes on at once in the other game, Marguerite's reply c07e10_80 played for both; the enemy models experiment off for everyone who updates (pup_on3); the motion lists and motion banks ship in defaults.json; probe: choices) (12.66, 6 Dec: the other player's pause menu / item box at the top centre (kind 38); the movies told between the games (kind 39, the skip waits for the probe); probe: movies, Daughters findings) (12.65, 6 Dec: the shared item box (the difference of a box visit is applied in the other game with the game's own calls); fifteen sync features and the tapes always on, their ticks gone; the car probe, the model collection and the Enemy animations button moved to the developer probe) (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
@@ -10179,6 +10179,41 @@ function enemy.read_grab(e)
     return out
 end
 
+-- (12.153, the owner: "his animations for the grate opening and scissor collecting are not there") CHAINSAW JACK'S SEQUENCES ARE ALWAYS SENT. The joiner's 12.152 file: the only clip of his
+-- that grew was bank 0 clip 50, 9 s long: the grate and the scissors, played by a motion jack, which a copy cannot play as a plain clip (bank 0). It was held back here, because nobody stands in his
+-- reach then (the 12.113 rule, made for the house Jack's stuck turn) or because the jack is an object of the scene and not a child of his ("@name" below; the joiner finds it by that name).
+-- The same rule cut his death scene short for the joiner. A sequence with nobody in reach is dropped after JACK_SEQ_S in one state.
+enemy.JACK_SEQ_S, enemy.jack_seq = 40, {}
+function enemy.read_scene_jack(e)
+    local out
+    pcall(function()
+        local m = e.go:call("getComponent(System.Type)", sdk.typeof("via.motion.Motion"))
+        local layer = m and m:call("getLayer", 0)
+        if layer == nil or layer:call("get_Jacked") ~= true then return end
+        local jf = layer:call("get_JackFrom")
+        if jf == nil then return end
+        local nm = jf:call("get_Name")
+        local f = jf:call("getComponent(System.Type)", sdk.typeof("via.motion.MotionJackFsm"))
+        local st = f and f:call("getCurrentState", 0)
+        local key = tostring(nm) .. ":" .. tostring(st)
+        if enemy.jack_seq.key ~= key and CFG.jackdo then CFG.jackdo.note("his body is moved by the scene's " .. key .. (f and "" or " (no state machine on it: cannot be copied)")) end
+        if nm and st then out = "@" .. enemy.grab_text(nm) .. ":" .. enemy.grab_text(st) end
+        if not out then enemy.jack_seq.key = key end
+    end)
+    return out
+end
+function enemy.jack_grab(e, grab, p)
+    local g, q, now = grab or enemy.read_scene_jack(e), enemy.jack_seq, os.clock()
+    if not g then return nil end
+    if q.g ~= g then
+        q.g, q.since = g, now
+        q.key = g:match("^@(.*)$") or g
+        if CFG.jackdo and not enemy.grab_in_reach(p) then CFG.jackdo.note("his sequence " .. g .. " (nobody in his reach): sent") end
+    end
+    if now - q.since > enemy.JACK_SEQ_S and not enemy.grab_in_reach(p) then return nil end
+    return g
+end
+
 local function snapshot_one(e)
     local p = e.xf:call("get_Position")
     local q = e.xf:call("get_Rotation")
@@ -10194,7 +10229,8 @@ local function snapshot_one(e)
     -- by CommonTurn_EM:Turn from 1881 to 2328 with both players 7-21 m away (clearExternalTask, tried 3 times every round, changed nothing), and the joiner played that grab on its copy
     -- from 1872.5 to 2191.6 ("grab CommonTurn_EM over" only then): the frozen Jack. A grab needs someone in his hands, so it goes in the snapshot only while a player or the stand-in is
     -- within GRAB_REACH_M of him; otherwise his clips go as usual.
-    if grab and not enemy.grab_in_reach(p) then
+    if tostring(e.name):match("^[Ee]m8000") then grab = enemy.jack_grab(e, grab, p) -- (12.153)
+    elseif grab and not enemy.grab_in_reach(p) then
         grab = nil
         enemy.n_stale_grabs = (enemy.n_stale_grabs or 0) + 1
     end
@@ -11533,6 +11569,19 @@ function P.follow(root, e, now)
     if P.EYES[enemy.base(root.name):lower()] then -- (12.11) the eyes decide this fight, not the main health: nothing is written
         P.n.eyes_skipped = P.n.eyes_skipped + 1
         r.host_hp, r.at = host_hp, now
+        -- (12.153) chainsaw Jack's copy follows the host's health after all (his bubble takes it down): without this the copy ran out long before him and the joiner's hits stopped counting.
+        -- Different for 2 s first, so a hit of mine that is still on its way to the host is not undone.
+        if enemy.base(root.name):lower() == "em8000" and host_hp > 1 and e.alive and not (CFG.guard and CFG.guard.why(now)) and not enemy_is_dead(root) then
+            local mine = read_health(root)
+            if type(mine) ~= "number" or mine < 0 or math.abs(mine - host_hp) < 2 then r.low_since = nil return end
+            r.low_since = r.low_since or now
+            if now - r.low_since < 2 then return end
+            r.low_since = nil
+            if P.write(root, host_hp, e.max) then
+                if enemy.hit and enemy.hit.R then enemy.hit.R.wrote[root.name] = true end
+                P.n.jack_followed = (P.n.jack_followed or 0) + 1
+            end
+        end
         return
     end
     local garage = boss and P.garage_rule(root.name) -- (12.4) Jack in the garage fight: written both ways, to the point (see GARAGE)
@@ -12084,23 +12133,30 @@ function HIT.apply(e, dmg, exact)
     -- it left the fight to be finished by the host's own shots alone. The direct HealthInfo write is still skipped for these enemies (that is the part of the old return that
     -- was right); the hit now goes on to the game's own damage call below (newFakeDamageInfo -> addManualDamage), which is the guarded path: no call while the enemy is in a
     -- grab (11876), none during an event (11878), a pause after an exception inside the game (11868), and the boss hit-lock in HIT.receive_hit (12029).
+    -- (12.153, 17 Dec, the owner: "when joiner does anything to the blob then the host crashed") NO DAMAGE CALL ON A WEAK-SPOT BOSS, EVER. The joiner's 12.152 file: its first hit on the open
+    -- bubble went out at 552.3 and nothing came from the host after 552.5. It was the first time such a hit reached addManualDamage with a real part; a made-up record has no weapon data, and
+    -- a crash inside the game cannot be caught from here (12.7, 12.97 and this one: three host crashes). That call and its switch (HIT.EYES_THROUGH) are gone for these bosses.
+    -- WHAT COUNTS INSTEAD: the same file has the host's own blows on the bubble taking his health 4500 -> 3900, so his health does count it. While the bubble is open on the host
+    -- (CFG.jackdo.core_open) the joiner's damage is taken off HealthInfo.Health like for every other enemy, never below 1: the last blow is the host's. Em8100 (boathouse) stays recorded only.
     local eyes = false
-    if exact then
+    do
         local famx = CFG.ids and CFG.ids.family(e.name)
-        eyes = not not (famx and CFG.pool and CFG.pool.EYES and CFG.pool.EYES[famx])
-        if eyes then
+        if famx and CFG.pool and CFG.pool.EYES and CFG.pool.EYES[famx] then
             HIT.R.n.eyes_boss = (HIT.R.n.eyes_boss or 0) + 1
-            -- (12.141, 14 Dec, the owner: "we must draft a fix for jacks chainsaw boss softlock") WHICH PART THE JOINER HIT is kept either way, per host stage (jack_stages.parts.joiner_hits): the open
-            -- issue 1 (part-hit injection) needs "evidence of which parts the joiner hits", and the fake damage record below carries no part at all (newFakeDamageInfo takes a number, an attacker and a target).
             if CFG.jackvis then pcall(CFG.jackvis.joiner_hit, e.name, HIT.r_parts, HIT.r_side) end
-            -- (12.141) THE FALL-THROUGH ABOVE IS OFF UNTIL ONE FILE SHOWS IT HELPS (HIT.EYES_THROUGH). Why: that same call (addManualDamage on Em8000) is the one that threw inside the game and then
-            -- crashed the host (12.7, 25 Nov, hit 15 of the final fight; 12.97, 11 Dec, during the head-cutting grab), and the 30 Nov file shows six of the joiner's hits through it reading
-            -- "3500.0 -> 3500.0": no health moved. The fight's stages are driven by hits on parts (Em8000DamageDecider / AditiveDamageInfo), and this call sends a number with no part. So it is a
-            -- risk to the host's game with no sign yet that it moves a stage. NOT PROVEN EITHER WAY: set HIT.EYES_THROUGH = true for the one test that settles it.
-            if not HIT.EYES_THROUGH then
-                return false, "a weak-spot boss: its fight counts hits on parts, not health (part " .. tostring(HIT.r_parts) .. "); recorded only (HIT.EYES_THROUGH is off)", before, before
-            end
+            if famx ~= "em8000" then return false, "a weak-spot boss: recorded only", before, before end
+            if not (CFG.jackdo and CFG.jackdo.core_open) then return false, "chainsaw Jack with his bubble closed: no damage", before, before end
+            local hi = e.dmg_comp and e.dmg_comp:get_field("HealthInfo")
+            local h = hi and tonumber(hi:get_field("Health"))
+            if not h then return false, "its health could not be read", before, before end
+            if h <= 1 then return false, "chainsaw Jack at his end: the last blow is the host's", h, h end
+            local nh = math.max(1, h - dmg)
+            hi:set_field("Health", nh)
+            HIT.R.n.bubble_hits = (HIT.R.n.bubble_hits or 0) + 1
+            return true, "the bubble: taken off his health", h, nh
         end
+    end
+    if exact then
         if not eyes then
             local hi = e.dmg_comp and e.dmg_comp:get_field("HealthInfo")
             if hi == nil then return false, "no HealthInfo on its damage controller", before, before end
@@ -12126,7 +12182,7 @@ function HIT.apply(e, dmg, exact)
             HIT.paused[pkey] = os.clock() + HIT.PAUSE_S
             HIT.n_exceptions = HIT.n_exceptions + 1
             HIT.last_exception = string.format("%s: %s threw: %s", e.name or "?", which, tostring(err):sub(1, 100))
-            if eyes and HIT.EYES_THROUGH then -- (12.145) a weak-spot boss threw: no more of these calls this session (it crashed the host twice before parts were sent)
+            if eyes then -- (12.145; 12.153: never true any more) a weak-spot boss threw: no more of these calls this session (it crashed the host twice before parts were sent)
                 HIT.EYES_THROUGH = false
                 HIT.eyes_off_why = HIT.last_exception
                 say("enemy hit: the other player's hits on weak-spot bosses are recorded only from now on (the game threw)")
@@ -12137,13 +12193,7 @@ function HIT.apply(e, dmg, exact)
         local ok, info = pcall(dc.call, dc, "newFakeDamageInfo", dmg + 0.0, attacker, e.go)
         if not ok and is_game_exc(info) then return game_threw("newFakeDamageInfo", info) end
         -- (12.145) a weak-spot boss decides by part (Em8000DamageDecider): the joiner's real part and side go into the record (see HIT.EYES_THROUGH). No part known: not sent at all
-        if eyes and ok and info then
-            if not HIT.r_parts or HIT.r_parts < 0 then return false, "a weak-spot boss hit with no part: not sent (its fight goes by parts)", before, before end
-            local okp = pcall(function() info:set_field("Parts", math.floor(HIT.r_parts)) end)
-            if HIT.r_side then pcall(function() info:set_field("Side", math.floor(HIT.r_side)) end) end
-            if not okp then return false, "a weak-spot boss hit: its part could not be written: not sent", before, before end
-            HIT.R.n.eyes_with_part = (HIT.R.n.eyes_with_part or 0) + 1
-        end
+        -- (12.153: such a boss never gets here)
         -- (12.80, 10 Dec, the owner: "when the joiner does damage to the enemy it tends to not react or stagger") the fake damage record probably carries no reaction: what it is made of
         -- (its type and fields, with their values for this hit) is written once to the debug file (enemy_hits.fake_info), to set a stagger next.
         if ok and info and not HIT.fake_info then
@@ -12518,7 +12568,7 @@ end
 -- the hit list stayed empty on its copies), so a second way is added and is the one that counted there: my copy's own health (app.HealthInfo.Health) is read every EVERY s and a drop
 -- this script did not make (the health pool marks its own writes in R.wrote) is my hit, sent the same way ("r|", part -1). The hit list still goes first when it has something.
 HIT.OLD_GUESS = false
-HIT.EYES_THROUGH = true -- (12.141) true: a joiner's hit on a weak-spot boss (Em8000, Em8100) goes on to the game's damage call; false (the 12.140 way): recorded only. See HIT.apply
+HIT.EYES_THROUGH = false -- (12.153: no longer read by HIT.apply, see there) (12.141) true: a joiner's hit on a weak-spot boss (Em8000, Em8100) goes on to the game's damage call; false (the 12.140 way): recorded only. See HIT.apply
 -- (12.145, 15 Dec, the owner: "lets fix the jack chainsaw boss fight") ON BY DEFAULT, NOW THAT THE HIT CARRIES ITS PART. The engine dump: Jack's fight is decided by
 -- app.Em8000.Em8000DamageDecider, whose every question takes the hit's app.Collision.HitController.DamageInfo and its part (getDamagetype(owner, info, EnemyResistParts, mode),
 -- getKneeDownType, setupAditiveDamageInfo ...), and DamageInfo has Parts (0x114) and Side (0x118). newFakeDamageInfo fills neither, so every joiner hit reached the decider as a hit
@@ -13956,6 +14006,8 @@ end
 
 function FG.allowed_name(nm)
     if type(nm) ~= "string" or nm == "" then return false end
+    -- (12.153, the owner: "the chainsaw was not collectable on the joiners side") each player takes their own chainsaw (12.96), but this flag says "taken": copied at 490.0, as the host took his
+    if nm:find("ChainSaw_Interacted", 1, true) then return false end
     for _, w in ipairs(FG.DENY_WORDS) do
         if nm:find(w, 1, true) then return false end
     end
@@ -45324,6 +45376,12 @@ function CFG.eanim.grab_half(rec, go, gname)
     rec.halves = rec.halves or {}
     local h = rec.halves[gname]
     if h ~= nil then return h or nil end
+    if gname:sub(1, 1) == "@" then -- (12.153) an object of the scene, see enemy.read_scene_jack
+        local sc = CFG.door.get(scene_object(), "findGameObject(System.String)", (gname:sub(2):gsub("~", " ")))
+        local f = sc and CFG.door.get(sc, "getComponent(System.Type)", sdk.typeof("via.motion.MotionJackFsm"))
+        rec.halves[gname] = f and { go = sc, f = f } or false
+        return rec.halves[gname] or nil
+    end
     local tr = CFG.door.get(go, "get_Transform")
     local c = tr and CFG.door.get(tr, "get_Child")
     local n = 0
@@ -45704,13 +45762,14 @@ function J.install()
     J.hooked = true
     J.hook(J.CORE, "requestAction", function(args)
         local core = sdk.to_managed_object(args[2])
-        J.saw(core and core:get_field("ParentActionController"), "core", sdk.to_int64(args[3]) & 0xff)
+        local order = sdk.to_int64(args[3]) & 0xff
+        if state.role == "host" and order ~= 0 and order ~= 5 then J.core_open = order == 1 or order == 2 end -- (12.153) the joiner's hits count only while it is open (HIT.apply)
+        J.saw(core and core:get_field("ParentActionController"), "core", order)
     end)
-    J.hook(J.AC, "changeModeEm", function(args) J.saw(sdk.to_managed_object(args[2]), "mode", sdk.to_int64(args[3]) & 0xff) end)
     J.hook(J.AC, "deadSplashEm", function(args) J.saw(sdk.to_managed_object(args[2]), "splash", sdk.to_int64(args[3]) & 1) end)
     J.hook(J.AC, "deadPartsActivate", function(args) J.saw(sdk.to_managed_object(args[2]), "parts", 0) end)
     J.hook(J.FENCE, "<processScissorsJackDestroyFence>b__0", function() J.saw(nil, "fence", 0) end)
-    J.note(string.format("watching his calls: %d of 5", J.n.hooks))
+    J.note(string.format("watching his calls: %d of 4", J.n.hooks))
 end
 -- JOINER: my copy's action controller (his object is kept after the copy is no longer driven: the burst comes at his death)
 function J.copy()
@@ -45741,7 +45800,15 @@ function J.run(kind, value)
         if core == nil then return nil end
         core:call("requestAction", value)
         J.core_check = { at = os.clock() + 1, order = value }
-    elseif kind == "mode" then ac:call("changeModeEm", value)
+    elseif kind == "mode" then
+        if J.armed_go == J.go and J.armed == value then return true, "same" end
+        if value == 3 then
+            local props = J.props()
+            ac:call("equipWeapon_Scissor")
+            for _, p in ipairs(props) do if pcall(function() p.go:call("set_DrawSelf", false) end) then J.note("the pair in the room is hidden: " .. p.name) end end
+            J.note("his scissors: " .. (ac:get_field("MyWpScissors") ~= nil and "in his hands" or "NOT there after the call"))
+        end
+        J.armed_go, J.armed = J.go, value
     elseif kind == "splash" then ac:call("deadSplashEm", value == 1)
     elseif kind == "parts" then ac:call("deadPartsActivate")
     elseif kind == "fence" then
@@ -45783,11 +45850,50 @@ function J.house_tick(now)
     J.n.house_released = J.n.house_released + 1
     J.note("his fight is over and the house was still off: asked back" .. (ok and "" or (" (it failed: " .. tostring(err):sub(1, 80) .. ")")))
 end
+-- (12.153, the owner: "jack didnt collect the chainsaw on joiner") HIS WEAPON IS READ, NOT HEARD: the hook on changeModeEm told nothing in the 12.152 file although the host's Jack had his scissors.
+-- HOST: Em8000ActionStatus.CurrentMode twice a second, told when it changes and again every 10 s (someone who joins late). JOINER: only the weapon itself is put in his hands
+-- (equipWeapon_Scissor), not changeModeEm: that also starts his hand control and sensors, which a copy must not have.
+function J.mode_tick(now)
+    if now - (J.mode_at or -100) < 0.5 then return end
+    J.mode_at = now
+    for _, e in ipairs(enemy.roots or {}) do
+        if tostring(e.name):match("^[Ee]m8000") and e.go then
+            local ac = e.go:call("getComponent(System.Type)", sdk.typeof(J.AC))
+            local st = ac and ac:call("get_Em8000ActionStatus")
+            local m = st and tonumber(st:call("get_CurrentMode"))
+            if m and (m ~= J.mode or now - (J.mode_sent or -100) > 10) then
+                if m ~= J.mode then J.note("his weapon is now " .. m .. " (1 axe, 2 hands, 3 scissors): told") end
+                J.mode, J.mode_sent = m, now
+                net_send(J.MSG, "mode|" .. m)
+            end
+            return
+        end
+    end
+end
+-- the pair lying in the room, which he takes: every drawn object with "cissor" in its name that is not on him (found before he gets his own)
+function J.props()
+    local out, scene = {}, nil
+    local found = CFG.story.mark_walk(function(nm) return nm:find("[Ss]cissor") ~= nil end, 20)
+    pcall(function() scene = scene_object() end)
+    for _, f in ipairs(found or {}) do
+        pcall(function()
+            local go = scene:call("findGameObject(System.String)", f.name)
+            local tr, his = go:call("get_Transform"), false
+            while tr do if tostring(tr:call("get_GameObject"):call("get_Name")):match("^[Ee]m8000") then his = true break end tr = tr:call("get_Parent") end
+            local mesh = go:call("getComponent(System.Type)", sdk.typeof("via.render.Mesh"))
+            J.note(string.format("in the room: %s%s%s", f.name, his and " (his own)" or "", mesh and "" or " (nothing to see on it)"))
+            if not his and mesh then out[#out + 1] = { go = go, name = f.name } end
+        end)
+    end
+    return out
+end
 function J.update(now)
     if not J.on then return end
     pcall(J.house_tick, now)
     if state.role == "host" then
         if not J.hooked and sdk.find_type_definition(J.AC) then J.install() end
+        if CFG.busy and CFG.busy.busy then J.core_open = false end -- (a reload: closed)
+        if peer_present(now) then pcall(J.mode_tick, now) end
         for _, msg in ipairs(J.q) do
             if peer_present(now) then net_send(J.MSG, msg) J.n.told = J.n.told + 1 end
             J.note("he did " .. msg .. ": told")
@@ -45808,13 +45914,14 @@ function J.update(now)
             pcall(tracer.crumb, "jackdo", p.kind .. " " .. p.value)
             local ok, res, why = pcall(J.run, p.kind, p.value)
             pcall(tracer.crumb, "clean", "his doing returned")
-            if ok and res == nil then
+            if ok and res == nil and p.kind ~= "mode" then -- (a weapon with no copy yet is dropped: the host says it again every 10 s)
                 if now - p.at < J.KEEP_S then return end
                 J.n.gave_up = J.n.gave_up + 1
                 J.note(p.kind .. " " .. p.value .. ": no copy of him here for " .. J.KEEP_S .. " s: dropped")
+            elseif ok and res == nil then -- dropped
             elseif ok and res == true then
                 J.n.done = J.n.done + 1
-                J.note(p.kind .. " " .. p.value .. ": done on my copy")
+                if why ~= "same" then J.note(p.kind .. " " .. p.value .. ": done on my copy") end
             else
                 J.n.failed = J.n.failed + 1
                 J.bad[p.kind] = tostring(ok and why or res):sub(1, 120)
@@ -47967,10 +48074,6 @@ re.on_draw_ui(function()
                     if ch1 then H.on = v1 end
                     local ch2, v2 = imgui.checkbox("HOST: apply the other player's hits to my enemies", H.accept)
                     if ch2 then H.accept = v2 end
-                    -- (12.141) HOST: the one test of the chainsaw / boathouse Jack hits (see HIT.apply, HIT.EYES_THROUGH; H is enemy.hit, the panel cannot see HIT). Not remembered: a game that crashed with it on starts with it off.
-                    -- (12.145) on at every start now (the hit carries its part); it turns itself off for the session if the game throws on such a boss
-                    local ch3, v3 = imgui.checkbox("HOST: the other player's hits on the chainsaw Jack and the boathouse Jack go to the game's damage call, with the part they hit (turns itself off if the game throws). Not remembered##eyesthrough", H.EYES_THROUGH)
-                    if ch3 then H.EYES_THROUGH = v3 end
                     local okd, chd, vd = pcall(imgui.slider_float, "Damage per hit", H.damage, 1, 600)
                     if okd and chd then H.damage = math.floor(vd + 0.5) end
                     imgui.text("   (the health you mean it to take off; one real pistol shot took 210 off Jack's 10000. The host measures what the game really")
