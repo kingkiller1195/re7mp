@@ -1,5 +1,13 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.150 (not released), 17 Dec, by Claude Code
+
+From the second 12.148 report (20261217-024310). **Simulated only, not run in the game.**
+- The host's game never loaded Chapter123 after Jack's punch (c01_Main_End was on; black screen). Cause of the missing load unknown. The host now follows the joiner to a later chapter after 25 s (`CFG.chap.update`), and a jump stuck as "under way" is asked for again after 60 s. Read `chapter_follow`.
+- Mia's copy killed on the joiner while she waits at 1 health is brought back once her last fight starts (`forgetDie` + health; journal "brought back").
+- The boss finish no longer touches a boss held at 1 health (it could have killed Mia before her fight).
+- Confirmed in this report: F2 reload works for both; Jack's scene played after the second Mia fight.
+
 ## 12.149 (alpha 103), 17 Dec, by Claude Code
 
 From the 12.148 report (20261217-023412): Mia beaten in the attic, Jack never came. **Simulated only, not run in the game.**
