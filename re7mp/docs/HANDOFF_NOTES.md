@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 12.158 (not released yet), 17 Dec, by Claude Code
+## 12.158 (alpha 112), 17 Dec, by Claude Code
 
 Co-op saves in their own folder (design: `docs/superpowers/specs/2026-12-17-coop-saves-design.md`). **The folder setting itself was tried in the game by the owner; the finished feature was not.** The C++ tests pass, the script was tried in a stand-in, and the launcher was clicked through on a made-up save folder.
 

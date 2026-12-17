@@ -2,6 +2,15 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 112
+- **Co-op has its own saves:** playing together should no longer write over your single-player saves or autosave. When you start the game with the launcher's **Start** button, you get your co-op saves, with "CO-OP SAVES" at the top of the Load screen. When you start it from Steam, you get your single-player saves.
+- **The first time you press Start,** a window asks which saves to copy into co-op. The originals stay where they are. You can copy more later with **Co-op saves...**, which also shows who you played each save with.
+- **Close the game before you press Start.** It picks its saves as it starts. If the game says "Co-op saves are not separate in this session", close it and press Start again. If that keeps happening, please send a bug report.
+- To share one set of saves as before, untick **Keep co-op saves separate**.
+- The launcher still copies your single-player save folder every time you press Start.
+- This hasn't been fully tested in the game yet. If something goes wrong, please send a bug report from both players.
+- Both players need this version, and each should pick the saves they want to play together.
+
 ## v0.12 alpha 111
 - **Name tag:** the health percentage is now a colour: green for 65% and up, yellow below that, orange for 35% and below, and red when they are down. The host has "(host)" after their name.
 - **Who the enemy is after:** Molded and other small enemies should now be named in the list for the joiner too, with the nearest first.
