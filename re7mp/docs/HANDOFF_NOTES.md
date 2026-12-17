@@ -1,5 +1,17 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.152 (no alpha yet), 17 Dec, by Claude Code
+
+From report 20261217-040433 (both on 12.151). **Simulated only, not run in the game.**
+- Chainsaw Jack (`CFG.jackdo`, message 45): his bubble, fence, weapon and burst are single calls made by his actions, which never run on the joiner's copy. The host watches them, the joiner's copy gets the same call. Read `jack_does.log`; a kind that throws once is in `failed_kinds`.
+- No progress after his fight (joiner looking at a void): `startEnvControl` switches the house off and only his death actions switch it on again. `J.house_tick` calls `releaseEnvDrawOff` 3 s after `c03_2_Main_JackBattleEnd`, only for a switch-off seen during his fight (Marguerite's later fight uses the same call).
+- Scene rule "env" (`SCENE_RULES`): lead-up pieces play in both games at once, nobody is moved, never replaced by the main scene. Cop `_01/_02/_03`, first dog head `c03e21_01/_02`. The host's `_01` had been replaced by the real grab on the joiner.
+- Second dog head twice: the flag `c03_2_Main_GetCrestInFreezerRoom` starts the scene in the level and was held 31 s; now set at once, and the level gets 3 s to start `c03e22_00` first (`LEVEL_FIRST`).
+- Limbs: the joiner's shots could never take one off (part was always -1; `DamageRecordHistory` is an ARRAY of lists). A hook on `DamageController.addDamageCore` asks the copy's own `applyResistParts`. Also `setLostParts` takes (Unit, isFirst), not (part, x). Read `limb_sync.joiner_hits` and `counts.asked / joiner_lost`.
+- The joiner's hits on weak-spot bosses now carry the real part. **Watch the host for crashes there** (12.7, 12.97); the guard `HIT.EYES_THROUGH` turns it off after one throw.
+- Targets: a change needs 1.5 m, or a sixth of the distance (`A.KEEP_M`); a body hidden under 2.5 s stays the target. Em8000 still only goes for the host (12.130 crash).
+- `lua/re7mp.lua` is at Lua's 200-locals limit: at most ONE local at the top of a new `do` block.
+
 ## 12.151 (alpha 105), 17 Dec, by Claude Code
 
 From report 20261217-025235 (same session, both on 12.148). **Simulated only, not run in the game.**
