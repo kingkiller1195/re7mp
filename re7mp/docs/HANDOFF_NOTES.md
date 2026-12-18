@@ -1,5 +1,14 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.167, 18 Dec, by Claude Code (not released)
+
+The owner's bug list (Google Doc, open issues only), softlock-risk items. **Not run in the game.**
+
+- **Pause lets you move**: the host's 12.163 file: the joiner's pause at 231.1 reached the interaction lock (`CFG.mlock.other` = PauseMenuGUI) but `CFG.pnote` never froze the host. `freeze_tick` now freezes on either signal; the cap check no longer treats nil == nil as "capped".
+- **Ship lift door**: covered by 12.164's lift buttons (both lifts move together); the lift also has its own climb-out (Fsm_InteractClimb, the ceiling hatch the lug wrench opens, shared by item use). Left until a test says otherwise.
+- **Lucas wire bombs / cake bomb**: code from 12.155 works in the mine (bombs told both ways in the 12.163 files); the host's missing mine bombs were the story skip fixed in 12.166.
+- **Ship monitor that froze controls, ship computer, Lucas fire room**: never used in any file on hand; the interaction log will name them in the next report that reaches them.
+
 ## 12.166 (alpha 119), 18 Dec, by Claude Code
 
 The owner chose "retry together". **Not run in the game.**
