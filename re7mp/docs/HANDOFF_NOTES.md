@@ -1,5 +1,13 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.166, 18 Dec, by Claude Code (not released)
+
+The owner chose "retry together". **Not run in the game.**
+
+- `CFG.retry` hooks `app.OtherRestartControl.requestRestart` (the end of both the pause menu's Retry and the game over's Continue, found with callq). My call sends "go" (kind 50); the other game calls `requestRestart` itself (`self_call` so it is not told back), falling back to `RE7.kill_local_player` (the F2 route) if the call throws. `ECHO_S` 30 s guards against bouncing; the F2 reload sets `shared_at` too. Each game loads its OWN last checkpoint (RE7 cannot load the other's).
+- For `QUIET_S` (90 s) after a shared retry, a story part that falls has no 30 s re-pull (`F.changed`): it follows only when the other player's number rises. This is what skipped the host's mine bombs / lake water / Eveline's ringing in the 12.163 files.
+- Read `retry_together` (hooked, counts, lines) in both files after the first retry; "the restart call failed" means the direct call does not work outside the menu.
+
 ## 12.165, 18 Dec, by Claude Code (not released)
 
 - **The other player's inventory opened** at the lug wrench nut (sm2382_Nut01A_Open), the lift's fuse slot (InteractSendFsm_FuseSet) and the cable box (sm2391_MedicalEquipmentShelf01B_CodeSet): those presses were "shared as a button" and only open the item menu. They are in `X.NO_MESSAGE` now; the item going in is still shared by the item use sync.
