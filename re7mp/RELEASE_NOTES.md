@@ -2,6 +2,19 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 118
+- **Fixed: after a retry, the game could move you to the other player in a part of the level that wasn't loaded,** which gave an endless load. Now it only moves you if they're close (within 60 m). If they're farther, it tells you, and F4 still works.
+- **Fixed: the check that runs after a load could get stuck and never finish.**
+- **Fixed: following the other player to their chapter could reload over and over.** It now stops after two tries in 10 minutes. The chapter button still works.
+- **Fixed: the joiner's shots did no damage to the host's Molded** until the Molded died. Every hit counts now.
+- **Fixed: some Molded were invisible for the joiner after the host retried** (seen in the salt mine).
+- **Fixed: the captain's cabin key had to be used on the locker by both players.** One use now opens it for both.
+- **Fixed: a fuse put in the ship's fuse box only showed up for the player who put it in.**
+- **Fixed: both players could pick up the power cable on the ship.** It's now one cable for both.
+- **New: pressing a button on the ship's lift or the salt mine lift brings the other player to you,** then presses the same button for them, so you ride it together.
+- This hasn't been tested in the game yet. Please send a bug report from both players if anything above still happens.
+- Both players need this version.
+
 ## v0.12 alpha 117
 - **Fixed: chainsaw Jack's scissors were invisible for the joiner.**
 - **Fixed: the joiner couldn't pick up the chainsaw in the chainsaw Jack fight.**

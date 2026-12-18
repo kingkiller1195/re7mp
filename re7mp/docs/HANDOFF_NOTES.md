@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 12.164, 18 Dec, by Claude Code
+## 12.164 (alpha 118), 18 Dec, by Claude Code
 
 The owner's reports 20261218-031408 and -031719 (ship and salt mine, both PCs on 12.163). **Read in the files and the game's code, not run in the game.**
 
