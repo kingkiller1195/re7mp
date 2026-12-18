@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 12.169, 18 Dec, by Claude Code (not released)
+## 12.169 (alpha 122), 18 Dec, by Claude Code
 
 From report 20261218-043103 and the host's crash files. **Both PCs were still on 12.166 (alpha 119)**: the session began ~03:48, before alpha 120 came out, so none of 12.167/12.168 was loaded (the lift button, the Molded loop and the sleeping Molded are fixed in 12.168). **Not run in the game.**
 

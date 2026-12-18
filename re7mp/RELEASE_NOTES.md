@@ -2,6 +2,14 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 122
+- **Fixed: shooting a tripwire bomb only blew it up for the player who shot it.** It now explodes for both players.
+- **Fixed: the two big Molded at the end of the salt mine weren't synced and were invisible for the joiner.**
+- **Fixed: the wooden boards at the end of the mine and the D-series box only opened for the player who used them.** They now open for both, played on the other player's model.
+- **Possible fix for a host crash after the cutscene at the end of the mine.** Jack in that scene now always stays after the host.
+- This hasn't been tested in the game yet. Please send a bug report from both players.
+- Both players need this version. If your game was already running, restart it through the launcher so it updates.
+
 ## v0.12 alpha 121
 - **Fixed: Retry in the pause menu didn't restart the other player's game** if you'd used F2 shortly before. Retry and Continue now restart both games every time.
 - **Fixed: lift buttons moved you to the other player but didn't press the button for you.** Your game now presses it, so both lifts move.
