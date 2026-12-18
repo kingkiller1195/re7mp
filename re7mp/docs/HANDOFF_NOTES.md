@@ -1,5 +1,15 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.168, 18 Dec, by Claude Code (not released)
+
+From report 20261218-040453 (both on 12.166 = alpha 119; the joiner's full REFramework log read too). **Not run in the game.**
+
+- **Retry did nothing**: no "retry:" line in either file. The F2 reload at 140-144 set `shared_at`, and the pause-menu Retries after it (pause notes 151.6 / 164.8) fell inside the 30 s `ECHO_S`, silently. Now only the ONE restart a shared reload causes is skipped (`expect_until`), every call is written, the receiver checks a load starts within `CHECK_S` (else the F2 game over), a game frozen for the other's pause is let go first (`CFG.retry.thaw`), a retry heard during a load waits for it (`pending_at`), and `BirthdayTransitionController.requestBirthdayRestart` counts too.
+- **Lift button not pressed**: the press was "played on the stand-in body: 7 player part(s)", so the lift's event ran for the stand-in. `X.OWN_PRESS_NAMES` (the four lift names) are pressed by my own player, as the garage shutter.
+- **Molded invisible / unsynced**: (1) the game empties a spawn point's `EnemyInstance` ~1 s after its Molded is out; `M.drive` read that as "another body", let go, `M.ask` forced `requestSpawn` (a NullReferenceException in the game every 4 s), took it again: 22 swaps, 57 releases. An empty field now keeps a body that is still there (`kept_empty`). (2) "parked (the host no longer sends it)" 35 times: the host's game puts a Molded to sleep when the HOST is far, though the joiner stands next to it. `inactive_flags` (host) wakes it while the joiner is within `enemy.WAKE_FOR_JOINER_M` (20 m).
+- **Mia's knife swing**: `CFG.mbank.update` returned when `motion_of_player` (Ethan only) gave nothing, so no act/actb/mol event ever went out for Mia. Her layers 1-7 are read from her Motion now (`not_ethan_reads`); layer 0 learning stays Ethan's. Her clip ids are assumed to be the player set's (her scripted clips carry the pl0000 tag); if the swing plays a wrong clip, read `act_seen`.
+- Joiner damage on the host works (9 of 9 applied).
+
 ## 12.167 (alpha 120), 18 Dec, by Claude Code
 
 The owner's bug list (Google Doc, open issues only), softlock-risk items. **Not run in the game.**
