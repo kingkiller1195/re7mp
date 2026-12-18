@@ -1,5 +1,11 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.165, 18 Dec, by Claude Code (not released)
+
+- **The other player's inventory opened** at the lug wrench nut (sm2382_Nut01A_Open), the lift's fuse slot (InteractSendFsm_FuseSet) and the cable box (sm2391_MedicalEquipmentShelf01B_CodeSet): those presses were "shared as a button" and only open the item menu. They are in `X.NO_MESSAGE` now; the item going in is still shared by the item use sync.
+- **Found, not fixed: the host's mine had no tripwire bombs** (`tripwire_bombs` seen 0 on the host, 5 on the joiner). The host's c04_2_MainFlow was pushed 100 -> 300 by `sendNo` after the retry, which skips what the steps between set up. The missing lake water (floating fish) and the leftover Eveline ringing are likely the same. Needs a retry design decision from the owner.
+- Infinite ammo's id is `UnlimitedAmmo` (item box line). Cameras, monitors and the radio left no interaction line in either file: their names are still unknown.
+
 ## 12.164 (alpha 118), 18 Dec, by Claude Code
 
 The owner's reports 20261218-031408 and -031719 (ship and salt mine, both PCs on 12.163). **Read in the files and the game's code, not run in the game.**
