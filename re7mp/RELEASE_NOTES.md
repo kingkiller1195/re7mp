@@ -2,6 +2,13 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 119
+- **New: retrying now restarts both players.** When either of you picks Retry in the pause menu or Continue after a game over, the other player's game goes back to its last checkpoint at the same time.
+- **Fixed: after a retry, the game could skip ahead in the story for one player.** That left things missing, like the bombs in the salt mine, the lake water under the fish, and Eveline's ringing still playing. Now both players replay the section instead.
+- **Fixed: the lug wrench hatch, the lift's fuse slot and the cable box opened the other player's inventory.** Only the player using them sees the item menu now; the item still goes in for both.
+- This hasn't been tested in the game yet. Please send a bug report from both players after your first retry.
+- Both players need this version.
+
 ## v0.12 alpha 118
 - **Fixed: after a retry, the game could move you to the other player in a part of the level that wasn't loaded,** which gave an endless load. Now it only moves you if they're close (within 60 m). If they're farther, it tells you, and F4 still works.
 - **Fixed: the check that runs after a load could get stuck and never finish.**

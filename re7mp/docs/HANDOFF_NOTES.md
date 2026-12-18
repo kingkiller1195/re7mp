@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 12.166, 18 Dec, by Claude Code (not released)
+## 12.166 (alpha 119), 18 Dec, by Claude Code
 
 The owner chose "retry together". **Not run in the game.**
 
@@ -8,7 +8,7 @@ The owner chose "retry together". **Not run in the game.**
 - For `QUIET_S` (90 s) after a shared retry, a story part that falls has no 30 s re-pull (`F.changed`): it follows only when the other player's number rises. This is what skipped the host's mine bombs / lake water / Eveline's ringing in the 12.163 files.
 - Read `retry_together` (hooked, counts, lines) in both files after the first retry; "the restart call failed" means the direct call does not work outside the menu.
 
-## 12.165, 18 Dec, by Claude Code (not released)
+## 12.165 (alpha 119), 18 Dec, by Claude Code
 
 - **The other player's inventory opened** at the lug wrench nut (sm2382_Nut01A_Open), the lift's fuse slot (InteractSendFsm_FuseSet) and the cable box (sm2391_MedicalEquipmentShelf01B_CodeSet): those presses were "shared as a button" and only open the item menu. They are in `X.NO_MESSAGE` now; the item going in is still shared by the item use sync.
 - **Found, not fixed: the host's mine had no tripwire bombs** (`tripwire_bombs` seen 0 on the host, 5 on the joiner). The host's c04_2_MainFlow was pushed 100 -> 300 by `sendNo` after the retry, which skips what the steps between set up. The missing lake water (floating fish) and the leftover Eveline ringing are likely the same. Needs a retry design decision from the owner.
