@@ -32178,9 +32178,61 @@ function X.count()
         local id, n
         if X.id_field then pcall(function() id = it:get_field(X.id_field) end) end
         if X.num_field then pcall(function() n = it:get_field(X.num_field) end) end
-        if type(id) == "string" and id ~= "" then totals[id] = (totals[id] or 0) + (tonumber(n) or 1) end
+        if type(id) == "string" and id ~= "" then
+            totals[id] = (totals[id] or 0) + (tonumber(n) or 1)
+            if X.is_weapon(id) then local g = X.gun_text(it) if g then X.guns[id] = g end end -- (12.168)
+        end
     end
     return totals
+end
+-- (12.168, 18 Dec, the owner: "grenade launcher was put in the box and not synced") A WEAPON GOES WITH ITS GUN DATA. Its box entry (ItemBoxData.ItemParam) holds an
+-- app.WeaponGun.WeaponGunSaveData: IsValid, BulletItemID (the ammo in it) and BulletInfoList (BulletInfo: BulletItemID, LoadNum: how many are loaded). Those numbers go with the
+-- weapon ("GrenadeLauncher:+1@1/23/23*1") and the other game builds the same data and hands it to ItemBoxData.addItem(id, 1, data). The handguns and knives stay each player's own
+-- (items.is_personal, the pickup rule of 12.13); a weapon whose data cannot be read or built is not added (written down), as before.
+X.guns = {}
+function X.gun_text(it)
+    local g
+    pcall(function() g = it:get_field("WeaponGunSaveData") end)
+    if g == nil then return "0/0" end
+    local parts = {}
+    local okv, valid = pcall(function() return g:get_field("IsValid") end)
+    local okb, bid = pcall(function() return tonumber(g:get_field("BulletItemID")) end)
+    parts[1] = (okv and valid == true) and "1" or "0"
+    parts[2] = tostring(okb and bid and math.floor(bid) or 0)
+    local list
+    pcall(function() list = g:get_field("BulletInfoList") end)
+    for _, bi in ipairs(list and list_elements(list) or {}) do
+        local ok1, b = pcall(function() return tonumber(bi:get_field("BulletItemID")) end)
+        local ok2, nn = pcall(function() return tonumber(bi:get_field("LoadNum")) end)
+        if ok1 and ok2 and b and nn and #parts < 10 then parts[#parts + 1] = string.format("%d*%d", math.floor(b), math.floor(nn)) end
+    end
+    return table.concat(parts, "/")
+end
+function X.gun_build(text)
+    local f = {}
+    for x in tostring(text or ""):gmatch("[^/]+") do f[#f + 1] = x end
+    local g = sdk.create_instance("app.WeaponGun.WeaponGunSaveData")
+    if g == nil then return nil, "no WeaponGunSaveData could be made" end
+    pcall(function() g = g:add_ref() end)
+    pcall(function() g:call(".ctor") end)
+    g:set_field("IsValid", f[1] == "1")
+    g:set_field("BulletItemID", tonumber(f[2]) or 0)
+    if #f > 2 then
+        local list = g:get_field("BulletInfoList")
+        if list == nil then return nil, "its bullet list was not made" end
+        for i = 3, #f do
+            local b, nn = f[i]:match("^(%-?%d+)%*(%-?%d+)$")
+            if b then
+                local bi = sdk.create_instance("app.WeaponGun.BulletInfo")
+                if bi == nil then return nil, "no BulletInfo could be made" end
+                pcall(function() bi = bi:add_ref() end)
+                bi:set_field("BulletItemID", tonumber(b))
+                bi:set_field("LoadNum", tonumber(nn))
+                list:call("Add", bi)
+            end
+        end
+    end
+    return g
 end
 function X.box_open()
     local mm = sdk.get_managed_singleton("app.MenuManager")
@@ -32202,7 +32254,10 @@ function X.update(now)
             local after = X.count()
             if after then
                 local parts = {}
-                for id, n in pairs(after) do if n ~= (X.before[id] or 0) then parts[#parts + 1] = string.format("%s:%+d", id, n - (X.before[id] or 0)) end end
+                for id, n in pairs(after) do if n ~= (X.before[id] or 0) then
+                    local d = n - (X.before[id] or 0)
+                    parts[#parts + 1] = string.format("%s:%+d", id, d) .. ((d > 0 and X.guns[id]) and ("@" .. X.guns[id]) or "") -- (12.168) a weapon's gun data with it
+                end end
                 for id, n in pairs(X.before) do if after[id] == nil then parts[#parts + 1] = string.format("%s:%+d", id, -n) end end
                 if #parts > 0 and peer_present(now) then
                     table.sort(parts)
@@ -32224,7 +32279,7 @@ function X.update(now)
             local p = table.remove(X.pending, 1)
             done = done + 1
             if now - p.at > X.PENDING_S then X.n.gave_up = X.n.gave_up + 1
-            else pcall(X.apply_one, p.id, p.d) end
+            else pcall(X.apply_one, p.id, p.d, p.gun) end
         end
     end
 end
@@ -32273,7 +32328,7 @@ function X.id_arg(kind, id)
     if im then pcall(function() d = im:call("findItemData", id) end) end
     return d
 end
-function X.apply_one(id, d)
+function X.apply_one(id, d, gun)
     local bd, inv = X.data()
     if not (bd and inv) then X.n.unreadable = X.n.unreadable + 1 return end
     local before = X.count() or {}
@@ -32282,7 +32337,27 @@ function X.apply_one(id, d)
     -- The box's own calls are ItemBoxData.addItemTogetherStack(String, Int32, Boolean), addItem(String, Int32, WeaponGunSaveData) and removeItem(String, Int32) -> Int32; its
     -- entries are ItemDataID / Num, confirmed in the same probe.) Additions go through addItemTogetherStack(id, n, false) (what the Boolean means is not known: false), else
     -- addItem(id, n, nil). A WEAPON is not shared (its box entry carries the gun's own save data; making one without it is not risked): X.is_weapon.
-    if X.is_weapon(id) then X.n.weapon_skipped = (X.n.weapon_skipped or 0) + 1 return X.note("not shared: " .. id .. " is a weapon (its gun data stays in the box it was put in)") end
+    if X.is_weapon(id) and items.is_personal(id, items.cat_cache and items.cat_cache[id]) then X.n.weapon_skipped = (X.n.weapon_skipped or 0) + 1 return X.note("not shared: " .. id .. " is each player's own (a handgun or a knife)") end
+    if X.is_weapon(id) and d > 0 then -- (12.168) a weapon: added one by one with its gun data
+        local m = X.method_like("app.ItemBoxData", "addItem", { "*", "System.Int32", "app.WeaponGun.WeaponGunSaveData" })
+        if not m then X.n.refused = X.n.refused + 1 return X.note("not added (no ItemBoxData.addItem with gun data in this game): " .. id) end
+        if not gun then X.n.weapon_skipped = (X.n.weapon_skipped or 0) + 1 return X.note("not added: " .. id .. " came without its gun data (an older script on the other side)") end
+        for _ = 1, d do
+            local okb, g, why = pcall(X.gun_build, gun)
+            if not okb or g == nil then X.n.weapon_skipped = (X.n.weapon_skipped or 0) + 1 return X.note("not added: " .. id .. ": its gun data could not be built (" .. tostring(okb and why or g):sub(1, 60) .. ")") end
+            pcall(tracer.crumb, "ibox", "addItem weapon " .. id)
+            ok, err = pcall(function() return m:call(bd, id, 1, g) end)
+            pcall(tracer.crumb, "clean", "item box add done")
+            if not ok then break end
+            X.n.added, X.n.weapons = X.n.added + 1, (X.n.weapons or 0) + 1
+        end
+        X.add_how = "ItemBoxData.addItem(String, 1, gun data)"
+        if not ok then X.n.errors = X.n.errors + 1 return X.note(string.format("the game refused %s %+d: %s", id, d, tostring(err):sub(1, 80))) end
+        local after = X.count() or {}
+        local got = (after[id] or 0) - (before[id] or 0)
+        if got == d then X.n.verified = X.n.verified + 1 else X.n.not_verified = X.n.not_verified + 1 end
+        return X.note(string.format("%s %+d from the other player's box, with its gun data (%s): %s", id, d, gun, got == d and "done" or ("the box changed by " .. got)))
+    end
     if d > 0 then
         local m = X.method_like("app.ItemBoxData", "addItemTogetherStack", { "*", "System.Int32", "System.Boolean" })
         if m then
@@ -32319,9 +32394,10 @@ function X.receive(payload)
     local body = tostring(payload):match("^b|(.+)$")
     if not body or not X.on then return end
     X.n.heard = X.n.heard + 1
-    for id, dd in body:gmatch("([%w_]+):([%+%-]%d+)") do
+    for entry in body:gmatch("[^;]+") do
+        local id, dd, gun = entry:match("^([%w_]+):([%+%-]%d+)@?([%d/%*%-]*)$")
         local d = tonumber(dd)
-        if d and d ~= 0 and #X.pending < 200 then X.pending[#X.pending + 1] = { id = id, d = d, at = os.clock() } end
+        if id and d and d ~= 0 and #X.pending < 200 then X.pending[#X.pending + 1] = { id = id, d = d, gun = gun ~= "" and gun or nil, at = os.clock() } end
     end
     X.note(string.format("%s's box changed: %s (applied here when your box is shut)", state.remote_name or "the other player", body:gsub(";", ", ")))
 end
