@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 12.163, 18 Dec, by Claude Code
+## 12.163 (alpha 117), 18 Dec, by Claude Code
 
 The owner's report 20261218-005307 (chainsaw Jack, both PCs still on 12.161). **Read in the files and the game's code, not run in the game.**
 

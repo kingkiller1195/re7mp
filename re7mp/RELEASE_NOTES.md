@@ -2,6 +2,15 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 117
+- **Fixed: chainsaw Jack's scissors were invisible for the joiner.**
+- **Fixed: the joiner couldn't pick up the chainsaw in the chainsaw Jack fight.**
+- **Fixed: the pillars Jack breaks in the middle of the arena stayed whole for the joiner.**
+- **Fixed: Jack's body stayed standing on the joiner's screen after he exploded.**
+- **Fixed: the cutscene after placing the dog head could play twice for the host.**
+- This hasn't been tested in the game yet. Please send a bug report from both players if anything above still happens.
+- Both players need this version.
+
 ## v0.12 alpha 116
 - **Fixed: the morgue tray puzzle could stop working after you both died.** The game thought it was already solved, so the key never came out.
 - **Fixed: Molded didn't come out for the joiner after a death or a retry,** if they had been killed before it.
