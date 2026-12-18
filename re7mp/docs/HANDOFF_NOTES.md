@@ -1,5 +1,21 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.162, 18 Dec, by Claude Code
+
+The owner's 13-item list with reports 20261218-003031 and -003350 (both PCs on 12.161). **Read in the files and the game's code, not run in the game.** Fixed:
+
+- **Morgue tray puzzle dead after a game over** (`FG.forget_after_load`). The tray puzzle was solved (c03_2_Main_OpenTrayInWorkshopKey, 3502.5), both died (3781.5), and the host's "master" flag list after the load still had the flag: a flag that is on is only read again every RECHECK_S (15 s), so the list came from values cached before the game over. The joiner switched it on, its story went 400 -> 500 and pulled the host's along, and the puzzle (step 400) was over while its trays were shut: no workshop key. Now the first frame of a load drops every cached flag value, the first look is redone before a list goes out, and anything heard or queued before the load is dropped. Read `story_flags.counts.load_forgets`.
+- **Molded not coming out for the joiner after a death or a retry** (`CFG.molded.update`). The list of Molded that died here (`dead_ids`, "not brought out again in this scene") was only cleared by a load while a copy was out. Both reports: b4c531c2c8ef, 57f1b57b48f2, f9a11611fbe0 were killed before the retry, the host had them out again, the joiner never took a copy. Now every load clears it. This may also explain the invisible Molded (a pooled body the joiner had hidden as a dead copy, never taken again); **check** in the next report whether any still are.
+- **Lockpick locks opening with no lockpick** (`X.lock_verify`). The first press (it only opens the item menu) was told and the other game's lock set to SelectSuccess. Every "keypick" lock now waits for this game's own lock machine to open, as the pantry hatch did since 12.147; an Open_End state counts as open too. Read `button_sync` for "opened here (...)" / "tried here, not opened".
+- **Shadow puzzle opening for the joiner while the host turned the piece** (`I.watch_tick`). Placing the piece leaves the machine in SelectSuccess_End (the turning); the joiner's copy was pushed to Open after 8 s (2613.1, 2696.2, 2757.8, once per try). A shadow puzzle is now pushed on only once c03_2_Main_SolvePazzle is on here, watched for up to 900 s.
+- **Marguerite's lines upstairs** (`V.say`). Em6100 (her voice) said 5 lines on the host, all "not my copy now, left to my own game" on the joiner, which never said them. A told line whose enemy is not a copy is now said from the joiner's own object of that name, if its game did not say the line itself (its own lines are now remembered too). Read `enemy_speech.counts.own_body`.
+
+Not fixed, with what is known:
+
+- **Mia's music after the axe fight (joiner).** The host's Mia died (1282.9, clip 45/5110), the joiner got FinishLastBattle and "fight over" (1297.2), but its Mia copy is "left to the game's own story". Her music is wwise BGM (TRIGGER_SND_EVENTLIST_BGM_EM2000 / CHP1 SND_MOT_BGM_*); the stop seems to come from her death action, which never runs on a copy. Needs a probe of what the host's game calls when the music stops.
+- **Shotgun statue.** The logs only show the host taking and putting back Shotgun_M37 twice; the joiner's statue followed each time. No second pickup is logged, and the state a "take" leaves the statue in is not known yet.
+- **Jack footsteps after the phone, the car hijack (Jack unseen, no fire, crawl pose when grabbed, not charred), the leg-cut clip during a cutscene, enemies not triggering for both:** no clear cause in these files; parked as polish per the priorities, except the triggers, which the Molded fix above partly covers.
+
 ## 12.161 (alpha 115), 17 Dec, by Claude Code
 
 The owner: enemies' clips play on the joiner but their voice is often missing (Mia's stair throw, Jack's taunts); the other player's weapons sound close when far away. **Read in the game's code, simulated in a stand-in, not run in the game.**
