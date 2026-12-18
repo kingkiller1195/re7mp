@@ -197,6 +197,12 @@ local function bars_of(env) -- the bars drawn in the last frames: a dark backgro
     end
     return bg, fill
 end
+local function tag_drawn(env) -- the red "Em... HP n/n" text over a received enemy
+    for _, t in ipairs(env.texts or {}) do
+        if tostring(type(t) == "table" and (t.text or t[1]) or t):find("HP 800/1000", 1, true) then return true end
+    end
+    return false
+end
 local function frames_clean(env, secs)
     env.texts, env.rect_list = {}, {}
     run_frames(env, 0.05)
@@ -246,10 +252,12 @@ do -- the exe's box and the panel box
         for _ = 1, math.floor((secs or 2.5) / 0.5 + 0.5) do host_says(env, 800, 1000) live(env, 0.5) end
     end
     check(#bars_of(env) >= 1, "(12.4 bars) (control) bars are on by default")
+    check(tag_drawn(env), "(health tag) (control) the name tag is drawn while the bars are on")
     env.files["re7mp_healthbars.json"] = { health_bars = false, seq = 11 }
     fresh(2.5)
     frames_clean(env, 0.3)
     check(#bars_of(env) == 0, "(12.4 bars) re7mp.exe's box unticked (seq 11): no bar is drawn")
+    check(not tag_drawn(env), "(health tag) ...and no name / HP tag either")
     check(log_has(env, "health bars: re7mp.exe's 'Health bars above enemies' box says off"), "(12.4 bars) ...and the log says why")
     env.check_override["Health bars above enemies' heads (the host's reading; re7mp.exe has the same box; remembered)##hpbars"] = true
     run_ui(env)
@@ -264,6 +272,7 @@ do -- the exe's box and the panel box
     fresh(2.5)
     frames_clean(env, 0.3)
     check(#bars_of(env) >= 1, "(12.4 bars) the exe ticked again (13): back")
+    check(tag_drawn(env), "(health tag) ...and the name tag is back with them")
     env.files["re7mp_healthbars.json"] = { health_bars = "yes", seq = 14 }
     fresh(2.5)
     check(health(env).hp_bars.on == true, "(12.4 bars) a damaged file (not a boolean) changes nothing")

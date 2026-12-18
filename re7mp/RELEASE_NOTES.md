@@ -2,6 +2,12 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 126
+- **Fixed: the name and health text above enemies stayed on screen with "Health bars above enemies" turned off** (for example "Em3100 HP 1500/1500 - Marguerite Baker"). The box now hides the text as well as the bar.
+- The boss health bar at the top of the screen is a separate setting. To hide it too, untick "Boss health bar" in the in-game panel.
+- This hasn't been tested in the game yet.
+- Both players should update to this version. If your game was already running, restart it through the launcher so it updates.
+
 ## v0.12 alpha 125
 - **Fixed: the joiner's Eveline still copied the host's moves in the final fight (alpha 124's change never took effect).** Each game now really runs its own Eveline and tentacles. Only her health follows the host's.
 - **Fixed: the stairs in the guest house didn't come down for the host during the Eveline section (softlock).** When one game catches up on the story, each step now gets time to finish before the next one runs.

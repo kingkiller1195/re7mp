@@ -1,5 +1,11 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.175 (alpha 126), 18 Dec, by Claude Code
+
+A player's report: "Health bars above enemies" off, but "Em3100 HP 1500/1500 - Marguerite Baker" stays. `CFG.hpb.on` only gated the bars (`CFG.hpb.draw`); the tag is drawn by `draw_enemies` (joiner only). It now needs `CFG.hpb.on` too, except in the debug views (`enemy.show_boxes`, parked objects). The boss bar at the top (`CFG.pool.bar`) is still its own switch. **Not run in the game.**
+
+- Tests: the tag checks are in `tools/lua_smoke_1204.lua`. That file stops at line 114 before reaching them (already so in 12.174): `health(env)`, the debug file's `health` part, is nil there now. The tag checks passed in a temporary copy without those sections.
+
 ## 12.174 (alpha 125), 18 Dec, by Claude Code
 
 From report 20261218-054750 (both on 12.172 = alpha 124): the joiner's Em8940 was still taken over at 698.1 and played the host's clips. **`CFG.flow.mine_ch` is the chapter NUMBER** (GameManager._CurrentChapter, 6 in Chapter4), not "Chapter4": `enemy.own_run` never passed, and neither did the 12.169 "Em2000 in Chapter4 stays on the host" aim rule. Em8940/Em8910 now own-run with no chapter test (they only exist in this fight); `enemy.in_ch4()` (6 or "Chapter4") is used for the Em2000 rule. `CFG.eanim.step` only runs on driven copies, so letting go of the driving also stops the clips. **Not run in the game.**
