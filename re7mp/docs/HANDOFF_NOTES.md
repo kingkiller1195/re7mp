@@ -1,5 +1,14 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.169, 18 Dec, by Claude Code (not released)
+
+From report 20261218-043103 and the host's crash files. **Both PCs were still on 12.166 (alpha 119)**: the session began ~03:48, before alpha 120 came out, so none of 12.167/12.168 was loaded (the lift button, the Molded loop and the sleeping Molded are fixed in 12.168). **Not run in the game.**
+
+- **Host crash** ~2568: the joiner started c04e35_00 at the mine's end (em2100 in its clips), the host played it at 2530.7, and at 2535.0 "Em2000 goes for Kingkiller1195"; this Em2000 has no bank 0 of its own (an event body). lastcall "clean": the crash was in the game. As for chainsaw Jack (12.130), Em2000 in Chapter4 now stays on the host (`A.n.event_jack_kept`). Not proven to be the cause; read the next host file at that point.
+- **Shot bombs**: both files only ever told "Wait -> WireHit". A shot hits WireTrap.CoreHitController and runs Explosion -> Broken between two 0.1 s looks; Wait -> Broken counts now.
+- **Em4200_Big / Em4200_Small** (the two big Molded): `CFG.mold.add` took only a bare Em####, so they never got `_<spawn id>` and were never copied. A name with a word after the family is taken under its family.
+- **Boards / D-series box**: `movebarrier` (sm1897_MoveBarrier01A_GimmickOpen) and `recipebox` (sm1843_RecipeBox InteractSendFsm_ScanOpen) added to `CFG.intr.ALLOW` (stand-in by default).
+
 ## 12.168 (alpha 121), 18 Dec, by Claude Code
 
 From report 20261218-040453 (both on 12.166 = alpha 119; the joiner's full REFramework log read too). **Not run in the game.**
