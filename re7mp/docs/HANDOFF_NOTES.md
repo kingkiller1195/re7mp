@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 12.172, 18 Dec, by Claude Code (not released)
+## 12.172 (alpha 124), 18 Dec, by Claude Code
 
 The owner chose "each game runs its own Eveline" (option 1 of the 12.171 note). **Not run in the game.**
 
@@ -8,7 +8,7 @@ The owner chose "each game runs its own Eveline" (option 1 of the 12.171 note). 
 - Host: Em8940/Em8910 in Chapter4 always aim at the host (the 12.169 Em2000 rule), so the stand-in is not grabbed or hit by them.
 - Watch in the next file: "my game runs its own" and "my own one had X, the host's Y" lines; whether a written 1 ends the joiner's phase or needs one more shot; a double phase if the joiner's own shots end a phase first.
 
-## 12.171, 18 Dec, by Claude Code (not released)
+## 12.171 (alpha 124), 18 Dec, by Claude Code
 
 From report 20261218-051718 (both on 12.170). The joiner's clock is ~19.5 s ahead of the host's. **Not run in the game.**
 

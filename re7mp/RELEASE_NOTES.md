@@ -2,6 +2,12 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 124
+- **Changed: in the final Eveline fight, each player's game runs its own Eveline and tentacles.** Her phases, tentacles and the grab on your leg now happen in your own game, so you can shoot the tentacle yourself. Her health follows the host's, and both players' shots count. Her attacks won't happen at the same moment on both screens.
+- **Fixed: the Eveline cutscene played up to three times.** The game that's waiting now carries on as soon as the other player is watching the same cutscene. Progress copied right after a shared cutscene no longer starts that cutscene again.
+- This hasn't been tested in the game yet. Please send a bug report from both players.
+- Both players need this version. If your game was already running, restart it through the launcher so it updates.
+
 ## v0.12 alpha 123
 - **Fixed: the joiner couldn't damage Eveline in the final fight.** The fight runs inside a cutscene, and the joiner's hits were thrown away there. They count now.
 - **Fixed: the ending cutscenes (the syringe and the scenes after it) got out of step.** If one player starts a cutscene while the other is still watching one, the first player's game waits (30 seconds at most). Then both games play the new cutscene together.
