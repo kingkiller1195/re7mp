@@ -1,5 +1,15 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.170, 18 Dec, by Claude Code (not released)
+
+From report 20261218-044733 (both PCs on 12.168 = alpha 121), the final Eveline fight (Em8940). **Not run in the game.**
+
+- **Joiner damage on Eveline never applied**: the host's file has all five of the joiner's hits as "not now (a cutscene is playing)". The fight runs inside a running event (c04e65_00 stays in RunningEventControllers), so the 12.97 cutscene gate in the hit apply held every hit. A running scene no longer holds a hit when the host shot within 15 s, or the host's Ethan is not in a scripted move (`CFG.jack.mine`) and the scene has run 8 s (`HIT.n_fight_event`). Grabs, loads and a scene that just started still hold it.
+- **Scenes a step apart** (c04e80_00 / 01 / 04, c04e81_00, c04e65_00): the joiner started c04e80_04 while the host still watched c04e80_00 (forced for the joiner); it was dropped and the games stayed a scene apart. Two parts:
+  - `CFG.story.after_scene`: a forced scene refused because a cutscene plays here, while my Ethan is in a scripted move, waits (90 s at most) and is asked for again when my scene ends.
+  - The scene hold (`CFG.pnote.scene_hold_start`, `other_in_scene`): pause-note message kind 38 also carries "s|1"/"s|0" (my Ethan in a scripted move). A shared scene I start while they are in one freezes my game (GlobalSpeed 0, the pause freeze) until they are out, 30 s at most; I say "s|0" while held, so two games holding each other let go at once. Ends on a load, my menu, or them leaving.
+  - Both games need 12.170; an older one ignores "s|".
+
 ## 12.169 (alpha 122), 18 Dec, by Claude Code
 
 From report 20261218-043103 and the host's crash files. **Both PCs were still on 12.166 (alpha 119)**: the session began ~03:48, before alpha 120 came out, so none of 12.167/12.168 was loaded (the lift button, the Molded loop and the sleeping Molded are fixed in 12.168). **Not run in the game.**
