@@ -1,5 +1,9 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.174, 18 Dec, by Claude Code (not released)
+
+From report 20261218-054750 (both on 12.172 = alpha 124): the joiner's Em8940 was still taken over at 698.1 and played the host's clips. **`CFG.flow.mine_ch` is the chapter NUMBER** (GameManager._CurrentChapter, 6 in Chapter4), not "Chapter4": `enemy.own_run` never passed, and neither did the 12.169 "Em2000 in Chapter4 stays on the host" aim rule. Em8940/Em8910 now own-run with no chapter test (they only exist in this fight); `enemy.in_ch4()` (6 or "Chapter4") is used for the Em2000 rule. `CFG.eanim.step` only runs on driven copies, so letting go of the driving also stops the clips. **Not run in the game.**
+
 ## 12.173, 18 Dec, by Claude Code (not released)
 
 From report 20261218-054044 (both on 12.172). **Not run in the game.**
