@@ -1,5 +1,15 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.163, 18 Dec, by Claude Code
+
+The owner's report 20261218-005307 (chainsaw Jack, both PCs still on 12.161). **Read in the files and the game's code, not run in the game.**
+
+- **His scissors invisible on the joiner** (`J.run` mode 3, `J.under_him`). The room's scissors were listed before `equipWeapon_Scissor` and hidden after it; that call moves the room's "Scissors" object into his hand, so the pair he held was hidden (4961.4). A prop under him at hide time is left drawn, and his equipped weapon is drawn.
+- **The chainsaw could not be taken on the joiner (red F)**. Its pickup is `ChainsawInteract` (app.InteractWeapon) on his action controller, switched on by his own late update (`lateUpdateProcess_Em8000_PlayerChainsaw` > `activatePlayerChainsawInteract`), which a copy does not run. At mode 3 the joiner now calls `tryGetPlayerChainsaw`, `activatePlayerChainsawInteract` and switches the interaction on. Read `jack_does.log` "the chainsaw's pickup: ...".
+- **The centre pillars did not break on the joiner**. His attack action calls `app.Brokenpillar.requestBreak`; the host hooks it and sends "pillar|<x*1000+z>" (each rounded + 500); the joiner breaks its own pillar within 3 m of it. Read "the pillar at ...".
+- **His death only half shown on the joiner**: after `deadBomb` the host still listed him alive (920) for 12 s and the copy was drawn again until 5137.7. His body is now kept hidden for `J.BURST_HIDE_S` (60 s) after the burst (`jack_does.counts.burst_hidden`).
+- **The dog head cutscene twice (host)**: the joiner's word for the timeline vfx_clp_bh7_chapter3-2_00_tml was set on the host after its own c03e21_00 had played it (PlayStamp back to false), which restarted the scene (4401.7). A timeline this game played in the last `GT.MINE_KEEP_S` (600 s) is no longer set for the other player (`saved_timelines.counts.mine_already`).
+
 ## 12.162 (alpha 116), 18 Dec, by Claude Code
 
 The owner's 13-item list with reports 20261218-003031 and -003350 (both PCs on 12.161). **Read in the files and the game's code, not run in the game.** Fixed:
