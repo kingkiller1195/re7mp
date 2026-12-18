@@ -1,5 +1,18 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.164, 18 Dec, by Claude Code
+
+The owner's reports 20261218-031408 and -031719 (ship and salt mine, both PCs on 12.163). **Read in the files and the game's code, not run in the game.**
+
+- **Softlock after a retry ("the chapter pull won't let him keep going")**. The host retried twice; each time c04_2_MainFlow fell to 100 and the story matching pushed it to 300 30 s later. After the second retry no cutscene played (black 25 s, fade watchdog, stuck guard), and the after-load check (`CFG.loadcheck`) sat in "a story pass is already running" for 288 s: the automatic matching (M.on) is always on and GIVE_UP_S skips the story phase. Now the automatic matching counts as the pass, the parts are re-read each tick, and the check ends at level or STORY_MAX_S. The softlock itself came after both reports, so its last step is not in the files.
+- **No far automatic warp after a load**: `tp_tick` moves only within `AUTO_MAX_M` 60 m / `AUTO_MAX_DY` 12 m (the mine is 150 m and 40 m down from the deck, streamed in by the lift); farther it says so (`load_check.counts.tp_far`). F4 is unchanged.
+- **Chapter follow can't loop**: `CFG.chap.auto_go` / `looping`: at most 2 automatic jumps to one chapter in 10 min (the host follow, the joiner follow and the load check's jump).
+- **Joiner's damage on Molded never reached the host**: `HIT.rec_tick` read only `enemy.driven`; Molded copies are in `CFG.molded.copies`. They are read too now. Read `enemy_hits.records.n.sent` / `by_health` on the joiner.
+- **Invisible Molded in the mine**: bodies killed on the joiner (4818) were taken again after the host's retry (5069) while still dead here. `CFG.molded.take` heals a dead body (`DamageController.recoveryHealthAll`) first; read "this game's body was dead" and `molded_copies.counts.healed`.
+- **Item use**: a named key on a "KeyLock" (CabinKey on the captain's locker) is shared now, and fuses / fuse boxes (sm9247_FuseBox02A_OnOff) are no longer treated as door keys. `EvCable` pickup is shared (SHARE_NAMES).
+- **Lifts**: the ship lift's switches/panel and the salt mine lift's switches are in `X.BRING_NAMES`: the other player is taken to the presser, then the button is pressed in their game.
+- Not done (need a game look): lug wrench / lift fuse opening the inventory on the other PC, cameras and radio on the ship, Mia's knife swing and block legs, assault rifle pose, second arm idling with two-handed weapons, Eveline's ringing on the host in the hive cutscene, the water missing on the host, the mine bombs missing on the host, infinite ammo drop (key items are never made for the ground since 10.12).
+
 ## 12.163 (alpha 117), 18 Dec, by Claude Code
 
 The owner's report 20261218-005307 (chainsaw Jack, both PCs still on 12.161). **Read in the files and the game's code, not run in the game.**
