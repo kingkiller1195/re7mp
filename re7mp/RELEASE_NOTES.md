@@ -2,6 +2,14 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 125
+- **Fixed: the joiner's Eveline still copied the host's moves in the final fight (alpha 124's change never took effect).** Each game now really runs its own Eveline and tentacles. Only her health follows the host's.
+- **Fixed: the stairs in the guest house didn't come down for the host during the Eveline section (softlock).** When one game catches up on the story, each step now gets time to finish before the next one runs.
+- **Changed: every shared cutscene waits for both players.** When one player starts a cutscene, their game pauses until the other player has been moved there and starts it too. Normally that takes about a second, and never more than 10 seconds.
+- **Changed: buttons the other player presses now play on their model while you're up to 50 m away** (before, it only happened within 6 m).
+- This hasn't been tested in the game yet. Please send a bug report from both players.
+- Both players need this version. If your game was already running, restart it through the launcher so it updates.
+
 ## v0.12 alpha 124
 - **Changed: in the final Eveline fight, each player's game runs its own Eveline and tentacles.** Her phases, tentacles and the grab on your leg now happen in your own game, so you can shoot the tentacle yourself. Her health follows the host's, and both players' shots count. Her attacks won't happen at the same moment on both screens.
 - **Fixed: the Eveline cutscene played up to three times.** The game that's waiting now carries on as soon as the other player is watching the same cutscene. Progress copied right after a shared cutscene no longer starts that cutscene again.
