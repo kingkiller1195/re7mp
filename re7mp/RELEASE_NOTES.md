@@ -2,6 +2,12 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 127
+- **New: a "Boss health bar (top of the screen)" switch in the launcher**, next to "Health bars above enemies". You can now turn off either one, both or neither to clean up your screen. Each player chooses for their own screen, and a change shows in the game within a couple of seconds.
+- Both switches start on. If you had already turned the boss bar off in the in-game panel, turn it off once in the launcher too: the launcher's choice is used each time the game starts.
+- This hasn't been tested in the game yet.
+- Both players should update to this version. If your game was already running, restart it through the launcher so it updates.
+
 ## v0.12 alpha 126
 - **Fixed: the name and health text above enemies stayed on screen with "Health bars above enemies" turned off** (for example "Em3100 HP 1500/1500 - Marguerite Baker"). The box now hides the text as well as the bar.
 - The boss health bar at the top of the screen is a separate setting. To hide it too, untick "Boss health bar" in the in-game panel.

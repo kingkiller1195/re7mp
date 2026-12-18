@@ -13,12 +13,12 @@ each other, and the host's enemies shown on the joiner's screen).
 
 **Licence:** MIT, see `LICENSE`. Code taken from other projects keeps its own notice in `THIRD_PARTY_NOTICES.md`.
 
-**Both players must run the same version.** This one is **release 0.12, alpha 126** (wire protocol v6; v0.11 is the published stable before it), so an older
+**Both players must run the same version.** This one is **release 0.12, alpha 127** (wire protocol v6; v0.11 is the published stable before it), so an older
 `re7mp.exe` on either side is ignored: both of you need the new exe, and the same script.
 
 ## Releases and the version check
 
-- **Release number** (what you publish on GitHub): `0.11` is the published stable release, this tree is **`0.12`, alpha 126** ("v0.12 alpha 126"; alpha 125 is already published, and the one after this will be alpha 127). It changes only when you say so.
+- **Release number** (what you publish on GitHub): `0.11` is the published stable release, this tree is **`0.12`, alpha 127** ("v0.12 alpha 127"; alpha 126 is already published, and the one after this will be alpha 128). It changes only when you say so.
   It lives in two places that must agree: `src/version.hpp` (`kReleaseVersion`, used by the exe) and `RELEASE = "0.12"` near the top of `lua/re7mp.lua`; `ALPHA = "2"` says which alpha of it this is (`"0"` = a normal release).
   A test fails if the first two differ, so you can't ship half a bump. The order is v0.11 stable, v0.12 alpha 1, 2, 3 ..., v0.12 stable, v0.13 alpha 1 ...
 - **Build label** (`12.30`, `BUILD` in the script; the first number follows the release from 12.1: 12.x is release 0.12) is my internal change counter between releases. Ignore it unless you are reporting a bug.
@@ -364,6 +364,7 @@ See `CHANGELOG.md` (v10.19) for the whole list and the limits. In a debug file: 
   is on the right just above the log. The "Coming later" strip is one calm row ("Saved only: no effect yet."); the warning window that opens when one of its boxes is
   ticked is unchanged. The log is the part of the window that grows. **Please check:** both colour modes (every label, tick box and drop-down readable), the tabs,
   dragging the size, F11 and Esc, and that nothing is cut off at the smallest size.
+- **The launcher: "Boss health bar (top of the screen)" (ticked by default; 12.176).** The wide bar with a boss's name and health at the top of the screen, switched apart from the bars above the enemies. It writes `re7mp_bossbar.json` (`{"boss_bar":true,"seq":N}`); each player chooses for their own screen. The panel box under Developer tools > Enemies still works, but the launcher's choice is applied again at every game start.
 - **re7mp.exe: "Health bars above enemies" (ticked by default; 12.4).** A small bar over the head of every live enemy within 22 m, from the host's reading, so both screens show the same number; unticked, none is drawn. It writes `re7mp_healthbars.json` and the script applies it once per change (the panel has the same box). **The exe must be rebuilt** for this box. Unverified in the real game.
 - **The garage car (panel: Enemies; on by default; needs mode 3).** The first player into Jack's car drives; the other player's game fires its own get-in so they ride too, and its car becomes a puppet that follows the driver's car. Jack follows the driver. Windows, body, door and tyres are mirrored once each; Jack running a player over costs them a guarded hit; the end (explosion) is played on both and the rider gets out. Buttons: "Get me out of the car", "Let go of the car now". Everything is written to `re7mp/car_sync.json`.
 - **Actor probe (reads only; off at every start).** Lists scene objects that run their own script like the car (movement or character controller, not an enemy or a player) to `re7mp/actor_probe.json`.

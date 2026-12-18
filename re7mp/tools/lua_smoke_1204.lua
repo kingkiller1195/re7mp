@@ -278,6 +278,21 @@ do -- the exe's box and the panel box
     check(health(env).hp_bars.on == true, "(12.4 bars) a damaged file (not a boolean) changes nothing")
 end
 
+do -- (12.176) the exe's "Boss health bar" box: the bar at the top of the screen, apart from the bars over the heads
+    local env = joiner({ max = 1000 }, 300)
+    local function top_bar() return texts_have(env, "800 / 1000") end
+    local function go(secs) for _ = 1, math.floor(secs / 0.5) do host_says(env, 800, 1000) live(env, 0.5) end frames_clean(env, 0.3) end
+    go(1)
+    check(top_bar(), "(12.176 boss bar) (control) on by default")
+    env.files["re7mp_bossbar.json"] = { boss_bar = false, seq = 21 }
+    go(3)
+    check(not top_bar() and #bars_of(env) >= 1, "(12.176 boss bar) the box off: no boss bar, the bars over the heads stay")
+    env.files["re7mp_healthbars.json"] = { health_bars = false, seq = 22 }
+    env.files["re7mp_bossbar.json"] = { boss_bar = true, seq = 23 }
+    go(3)
+    check(top_bar() and not tag_drawn(env), "(12.176 boss bar) the other way round: the boss bar back, the tag over the head gone")
+end
+
 do -- the setting is remembered
     local env = joiner({ max = 1000 }, 300, { hp_bars = false })
     host_says(env, 800, 1000)

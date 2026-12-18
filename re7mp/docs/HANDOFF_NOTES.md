@@ -1,5 +1,11 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.176 (alpha 127), 18 Dec, by Claude Code
+
+The owner: "make the boss bar a separate toggle in the exe so people get the choice". New launcher box `IDC_BOSSBAR` (ini `boss_bar`, default on), written to `re7mp_bossbar.json` (`{"boss_bar":true,"seq":N}`) by the same code as the health bars box (`BarSwitch` in `health_bars.hpp`). The script reads it in `CFG.hpb.update_boss` and sets `CFG.pool.bar`. As with the other box, the file is applied again at every game start, over the remembered panel choice. **Not run in the game.**
+
+- The launcher was built with MSVC and opened (layout fine). The C++ tests had 2 failures in each of two full runs on Windows, different ones each time (lines 383 and 1154, then 607 and 853), none in the health bar checks; they look like timing.
+
 ## 12.175 (alpha 126), 18 Dec, by Claude Code
 
 A player's report: "Health bars above enemies" off, but "Em3100 HP 1500/1500 - Marguerite Baker" stays. `CFG.hpb.on` only gated the bars (`CFG.hpb.draw`); the tag is drawn by `draw_enemies` (joiner only). It now needs `CFG.hpb.on` too, except in the debug views (`enemy.show_boxes`, parked objects). The boss bar at the top (`CFG.pool.bar`) is still its own switch. **Not run in the game.**

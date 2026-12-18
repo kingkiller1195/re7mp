@@ -164,6 +164,7 @@ enum : int {
     IDC_FRIEND_LBL = 1087,   // (12.118) the Ethan's friend row (shown only in that mode)
     IDC_FRIEND_NOTE = 1088,
     IDC_COOP_SAVES = 1090,   // (12.158) "Co-op saves...": the list of them, and copying a single-player save into them
+    IDC_BOSSBAR = 1091,      // (12.176) the "Boss health bar" box (ticked unless the ini says otherwise)
     IDC_FRIEND_ADDON = 1089,  // (12.157) "Ethan's friend add-on...": installs / removes addons/friend.lua (resource 105)
     IDC_HEADER_LINE = 1061,  // the thin line under the tabs (a plain static painted in the border colour; the etched one left stripes when resized)
 };
@@ -393,6 +394,7 @@ void save_ini() {
     WritePrivateProfileStringW(L"re7mp", L"story_sync_on", IsDlgButtonChecked(g.hwnd, IDC_STORY) == BST_CHECKED ? L"1" : L"0", p.c_str());
     WritePrivateProfileStringW(L"re7mp", L"enemy_sync", IsDlgButtonChecked(g.hwnd, IDC_ENEMY) == BST_CHECKED ? L"1" : L"0", p.c_str());  // 10.19
     WritePrivateProfileStringW(L"re7mp", L"health_bars", IsDlgButtonChecked(g.hwnd, IDC_HEALTHBARS) == BST_CHECKED ? L"1" : L"0", p.c_str());  // 12.4
+    WritePrivateProfileStringW(L"re7mp", L"boss_bar", IsDlgButtonChecked(g.hwnd, IDC_BOSSBAR) == BST_CHECKED ? L"1" : L"0", p.c_str());  // 12.176
     {   // (12.31) the death options, and the colour mode
         const DeathOptions o = death_from_ui();
         WritePrivateProfileStringW(L"re7mp", L"death_mode", std::to_wstring(o.death_mode).c_str(), p.c_str());
@@ -468,6 +470,9 @@ void load_ini() {
     // 12.4: the health bars above enemies start ON; only an ini that says "0" turns them off
     GetPrivateProfileStringW(L"re7mp", L"health_bars", L"1", buf, 1024, p.c_str());
     CheckDlgButton(g.hwnd, IDC_HEALTHBARS, lstrcmpiW(buf, L"0") == 0 ? BST_UNCHECKED : BST_CHECKED);
+    // 12.176: so does the boss bar at the top of the screen
+    GetPrivateProfileStringW(L"re7mp", L"boss_bar", L"1", buf, 1024, p.c_str());
+    CheckDlgButton(g.hwnd, IDC_BOSSBAR, lstrcmpiW(buf, L"0") == 0 ? BST_UNCHECKED : BST_CHECKED);
     {   // (12.31) what happens when a player dies (the default is "Downed and revive", held at 1 health, autosave does not revive) and the colour mode
         DeathOptions o;
         o.death_mode = static_cast<int>(GetPrivateProfileIntW(L"re7mp", L"death_mode", 4, p.c_str()));
@@ -1214,22 +1219,24 @@ void apply_enemy_sync(bool quiet) {
 }
 
 // 12.4: writes the "Health bars above enemies" box for the script (re7mp_healthbars.json) when a game folder is picked; tells the log what happened.
-// quiet: no line when nothing changed. (The window code can't be built where this was written; the file it writes (health_bars.hpp) is tested.)
-void apply_health_bars(bool quiet) {
+// quiet: no line when nothing changed. (12.176) The "Boss health bar" box next to it is the same thing with its own file (re7mp_bossbar.json).
+void apply_bar_switch(bool quiet, int box, const char* label, const BarSwitch& which) {
     fs::path game;
     if (!game_dir_ok(game)) {
-        if (!quiet) log_line("Pick your RE7 folder first; the health bar box is written when you press Start.");
+        if (!quiet) log_line("Pick your RE7 folder first; the health bar boxes are written when you press Start.");
         return;
     }
-    const bool on = IsDlgButtonChecked(g.hwnd, IDC_HEALTHBARS) == BST_CHECKED;
+    const bool on = IsDlgButtonChecked(g.hwnd, box) == BST_CHECKED;
     bool wrote = false;
-    if (!sync_health_bars(data_dir_for(game), on, &wrote)) {
-        log_line("Health bars above enemies: could not write re7mp_healthbars.json into the game's data folder.");
+    if (!sync_health_bars(data_dir_for(game), on, &wrote, which)) {
+        log_line(std::string(label) + ": could not write " + which.stem + ".json into the game's data folder.");
     } else if (wrote || !quiet) {
-        log_line(std::string("Health bars above enemies: ") + (on ? "ON" : "off") +
+        log_line(std::string(label) + ": " + (on ? "ON" : "off") +
                  (wrote ? " (the script in the game picks it up within a couple of seconds)." : " (already set)."));
     }
 }
+void apply_health_bars(bool quiet) { apply_bar_switch(quiet, IDC_HEALTHBARS, "Health bars above enemies", kHealthBars); }
+void apply_boss_bar(bool quiet) { apply_bar_switch(quiet, IDC_BOSSBAR, "Boss health bar", kBossBar); }
 
 // ---------------------------------------------------------------- (12.31) the window: layout registry, pages, theme, death rows
 // The window can be resized and made full screen. Every control is made at a place in the laid-out size (ui_layout::kClientW wide) and remembered in
@@ -3205,6 +3212,7 @@ void do_start() {
     apply_story_sync(true); // 9.33: ...and whether story sync is on
     apply_enemy_sync(true); // 10.19: ...and whether enemy and Molded sync is on
     apply_health_bars(true); // 12.4: ...and whether the health bars above enemies are on
+    apply_boss_bar(true);   // 12.176: ...and the boss bar at the top of the screen
     apply_death_options(true); // (12.31) ...and what happens when a player dies
     apply_channel(true);    // (10.24) ...and which channel and build this exe is (the script says it in its panel and the debug file)
 
@@ -3749,6 +3757,8 @@ void create_controls() {
     // re7mp_healthbars.json for the script. Starts ON.
     retire(make(L"BUTTON", L"Sync enemies", BS_AUTOCHECKBOX, 0, 0, 0, 0, 0, IDC_ENEMY));  // (12.118) always on: hidden
     make(L"BUTTON", L"Health bars above enemies", BS_AUTOCHECKBOX | tab, 0, 96, 214, 300, 20, IDC_HEALTHBARS);
+    // (12.176, the owner: "make the boss bar a separate toggle in the exe so people get the choice") written to re7mp_bossbar.json. Starts ON.
+    make(L"BUTTON", L"Boss health bar (top of the screen)", BS_AUTOCHECKBOX | tab, 0, 424, 214, 244, 20, IDC_BOSSBAR);
 
     // (10.26) The follows / stays put / beside you radios are gone: that choice is the F5 key in the game now (the script shows "F5 ..." in a corner of the
     // screen and tells this program). What stays here is the button, moved up next to the label, and a one-line note where the radios were.
@@ -4095,6 +4105,10 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     break;
                 case IDC_HEALTHBARS:  // 12.4
                     apply_health_bars(false);
+                    save_ini();
+                    break;
+                case IDC_BOSSBAR:  // 12.176
+                    apply_boss_bar(false);
                     save_ini();
                     break;
                 case IDC_NAME:

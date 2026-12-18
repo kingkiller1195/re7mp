@@ -4524,6 +4524,18 @@ static void test_health_bars(const fs::path& tmp) {
     CHECK(!read_health_bars(dir, on, seq));
     CHECK(sync_health_bars(dir, true, &wrote) && wrote);  // a damaged file is replaced
     CHECK(read_health_bars(dir, on, seq) && on);
+    // 12.176: the boss bar has a file of its own; neither box touches the other's
+    CHECK(!read_health_bars(dir, on, seq, kBossBar));
+    CHECK(sync_health_bars(dir, false, &wrote, kBossBar) && wrote);
+    CHECK(read_health_bars(dir, on, seq, kBossBar) && !on);
+    CHECK(read_health_bars(dir, on, seq) && on);
+    CHECK(write_health_bars(dir, true, 5, kBossBar));
+    {
+        std::ifstream f(dir / "re7mp_bossbar.json", std::ios::binary);
+        std::stringstream ss;
+        ss << f.rdbuf();
+        CHECK(ss.str() == "{\"boss_bar\":true,\"seq\":5}\n");
+    }
 }
 
 // 12.31: the "When a player dies" choices (re7mp_death.json): same behaviour as the health-bars file, with three fields
