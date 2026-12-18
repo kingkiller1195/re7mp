@@ -2,6 +2,16 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 116
+- **Fixed: the morgue tray puzzle could stop working after you both died.** The game thought it was already solved, so the key never came out.
+- **Fixed: Molded didn't come out for the joiner after a death or a retry,** if they had been killed before it.
+- **Fixed: locks that need a lockpick opened for the other player as soon as someone looked at them.** They now open for both only when they're really picked.
+- **Fixed: the shadow puzzle in the main hall opened for the joiner while the host was still turning the piece.** It now opens for both when it's solved.
+- **Marguerite's lines on the main house's upper floor** should now be heard by the joiner too.
+- Still known: Mia's music after the axe fight keeps playing for the joiner.
+- This hasn't been tested in the game yet. Please send a bug report from both players if anything above still happens.
+- Both players need this version.
+
 ## v0.12 alpha 115
 - **Enemies should now be heard by both players.** Lines such as Jack's taunts, or Mia's when she throws you up the stairs, were often silent for the joiner. They now come with the voice, the face and the subtitle.
 - **Grunts and swings** at the very start of an enemy's move should no longer be skipped for the joiner.

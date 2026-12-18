@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 12.162, 18 Dec, by Claude Code
+## 12.162 (alpha 116), 18 Dec, by Claude Code
 
 The owner's 13-item list with reports 20261218-003031 and -003350 (both PCs on 12.161). **Read in the files and the game's code, not run in the game.** Fixed:
 
