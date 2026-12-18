@@ -1,5 +1,13 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.173, 18 Dec, by Claude Code (not released)
+
+From report 20261218-054044 (both on 12.172). **Not run in the game.**
+
+- **Guest-house stairs missing for the host (softlock)**: the host's story-step copy ran c04_3_Main 30 at 270.0 and 40 at 271.5. Step 30 is `30_KaidanGimmickActive` (Fsm_KaidanGimmickActive: Gimmick_Open -> GoDown, the stairs' GoDownAnime, then a check it ended); step 40 cut it off. `CFG.match` now waits `M.STEP_GAP_S` (12 s) after running a step of a part before running its next (`M.ran_at`). Step 50 runs the same gimmick again.
+- **Stand-in range**: `CFG.intr.NEAR_APPLY_M` 6 -> 50.
+- **Every shared cutscene is held** (owner: "freeze the other players game until the player is in the same position"): `scene_hold_start` holds for every told, non-env scene in the same chapter, not only while the other is in one. Move mode (`H.waited` false) lets go when their "s|" names the held scene, or after `MOVE_HOLD_S` (10 s). A game also reports "s|1|id" for any scene it started within 15 s (not only scripted moves), and a held game sends "s|0|<held id>", so two games holding the same scene let each other go at once.
+
 ## 12.172 (alpha 124), 18 Dec, by Claude Code
 
 The owner chose "each game runs its own Eveline" (option 1 of the 12.171 note). **Not run in the game.**
