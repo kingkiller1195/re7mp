@@ -2,6 +2,12 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 123
+- **Fixed: the joiner couldn't damage Eveline in the final fight.** The fight runs inside a cutscene, and the joiner's hits were thrown away there. They count now.
+- **Fixed: the ending cutscenes (the syringe and the scenes after it) got out of step.** If one player starts a cutscene while the other is still watching one, the first player's game waits (30 seconds at most). Then both games play the new cutscene together.
+- This hasn't been tested in the game yet. Please send a bug report from both players.
+- Both players need this version. If your game was already running, restart it through the launcher so it updates.
+
 ## v0.12 alpha 122
 - **Fixed: shooting a tripwire bomb only blew it up for the player who shot it.** It now explodes for both players.
 - **Fixed: the two big Molded at the end of the salt mine weren't synced and were invisible for the joiner.**

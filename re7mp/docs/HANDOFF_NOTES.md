@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 12.170, 18 Dec, by Claude Code (not released)
+## 12.170 (alpha 123), 18 Dec, by Claude Code
 
 From report 20261218-044733 (both PCs on 12.168 = alpha 121), the final Eveline fight (Em8940). **Not run in the game.**
 
