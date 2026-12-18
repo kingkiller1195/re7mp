@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 12.168, 18 Dec, by Claude Code (not released)
+## 12.168 (alpha 121), 18 Dec, by Claude Code
 
 From report 20261218-040453 (both on 12.166 = alpha 119; the joiner's full REFramework log read too). **Not run in the game.**
 
