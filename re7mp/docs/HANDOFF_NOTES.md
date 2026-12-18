@@ -1,5 +1,13 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.171, 18 Dec, by Claude Code (not released)
+
+From report 20261218-051718 (both on 12.170). The joiner's clock is ~19.5 s ahead of the host's. **Not run in the game.**
+
+- **c04e80_01 seen three times**: the host's c04e80_01 was held by the scene hold the full 30 s, because the joiner was "in a scene", but that scene was c04e80_01 itself (forced for the host). "s|1|<scene id>" now says which scene (newest of `running_here`); the hold lets go when they watch the held scene.
+- **The joiner's own replay** (736.8): at 707.6 the story-point copy ran c04_3_Main sendNo(100), the step that starts c04e80_01, which had already been forced there. `CFG.story.replay_guard` (set on a forced non-env scene, cleared when my game starts its own) makes the first step copied within `M.REPLAY_S` (120 s) after it be written (setProgressiveNo), not run (`match.n.replay_kept`). Risk: if that step does more than start the scene, that part is skipped; watch for a stall after a forced scene.
+- **Not done: Eveline's phases and the leg tentacle.** The joiner's Em8940 copy plays the host's clips, so its own phase changes and its own finale grab (bank 40/2000 on the joiner, clip 41/1000 on the host) never happen; the tentacles (Em8910_n1-5) have no health field. Waiting on the owner: each game runs its own Eveline with health copied, or keep the copy.
+
 ## 12.170 (alpha 123), 18 Dec, by Claude Code
 
 From report 20261218-044733 (both PCs on 12.168 = alpha 121), the final Eveline fight (Em8940). **Not run in the game.**
