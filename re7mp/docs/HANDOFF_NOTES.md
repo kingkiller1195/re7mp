@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 12.167, 18 Dec, by Claude Code (not released)
+## 12.167 (alpha 120), 18 Dec, by Claude Code
 
 The owner's bug list (Google Doc, open issues only), softlock-risk items. **Not run in the game.**
 

@@ -2,6 +2,11 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12 alpha 120
+- **Fixed: you could sometimes still move while the other player had the pause menu open.** Your game now freezes every time they pause.
+- This hasn't been tested in the game yet. Please send a bug report from both players if it still happens.
+- Both players need this version.
+
 ## v0.12 alpha 119
 - **New: retrying now restarts both players.** When either of you picks Retry in the pause menu or Continue after a game over, the other player's game goes back to its last checkpoint at the same time.
 - **Fixed: after a retry, the game could skip ahead in the story for one player.** That left things missing, like the bombs in the salt mine, the lake water under the fish, and Eveline's ringing still playing. Now both players replay the section instead.
