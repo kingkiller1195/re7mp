@@ -1,5 +1,14 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.1 (not released yet, meant for v0.13 alpha 2), 19 Dec, by Claude Code
+
+From report 20261219-011915 (both on v0.13 alpha 1; the joiner's clock is 74.6 s ahead). The owner: "the host loaded and it is frozen after jumping me here". Not caused by 12.178. **Not run in the game.**
+
+- **Build numbers**: v0.13 uses 13.x (the owner: 12.x was v0.12). `release_alpha.py` refuses a build that does not fit the release, and a bump to a new release starts at X.1.
+- **Frozen on Zoe at the cell**: the host started c03e50_01; the joiner's game had not started the sequence, so `seq_decide` played c03e50_00 by hand. It never ended (80 s), and the host's event end and c03e50_03 waited for it. The real order is 10, 01, 02, 00, 03, and each has its own starter object in the level that ends it and moves c03_5_MainFlow on. Report 005754 (v0.12) has the same hang on the host with c03e51_00. `CFG.story.LEVEL_ONLY` (c03e50, c03e51): never played by hand, the player is only moved there, 5 s after the last move at the soonest (was 15: the move was refused because of a 4 m step).
+- **204 story flags of the joiner switched off**: the host's TITLE SCREEN counted as a finished load and its 5 flags went out as the master list. Nothing is sent from the title now (IsTitleDisp or chapter 3); the list waits for a loaded game.
+- Read next: "only the level may start this one", "moved you N m ... c03e50_01" followed by "I started the cutscene c03e50_01"; "my flags are not sent from the title screen". If other scenes hang after "played X here", look for a starter of their own in the level and add their group to LEVEL_ONLY.
+
 ## 12.178 (v0.13 alpha 1), 19 Dec, by Claude Code
 
 The owner: "we need it to a point where both players are doing damage and contributing" (chainsaw Jack and boathouse Jack). The start, the end and the stages are untouched. **Not run in the game.**

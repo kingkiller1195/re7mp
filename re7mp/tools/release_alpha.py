@@ -45,6 +45,11 @@ def labels():
     return out
 
 
+def build_fits(release, build):
+    """(13.1, the owner: "12.xxx was v0.12 and v0.13 alpha should be 13.xxxx") The script's build number starts with the release's number: v0.13 -> 13.x."""
+    return build.split(".")[0] == release.split(".")[-1]
+
+
 def tag_title(release, alpha):
     minor = release.split(".")[1] if "." in release else release
     if int(alpha) == 0:  # (12.177) ALPHA = "0" is the normal release: named like the ones before it (beta11, "v0.11")
@@ -54,6 +59,8 @@ def tag_title(release, alpha):
 
 def info():
     lab = labels()
+    if not build_fits(lab["release"], lab["build"]):
+        raise SystemExit(f"the build is {lab['build']} but the release is v{lab['release']}: the build must start with {lab['release'].split('.')[-1]}.")
     tag, title = tag_title(lab["release"], lab["alpha"])
     return {**lab, "tag": tag, "title": title, "stable": int(lab["alpha"]) == 0}
 
@@ -107,6 +114,8 @@ def bump(n, release=None):
         raise SystemExit("could not change the ALPHA line")
     if rel != old_rel:
         s, k = re.subn(r'^(\s*RELEASE = ")' + re.escape(old_rel) + '"', lambda m: f'{m.group(1)}{rel}"', s, count=1, flags=re.M)
+        if not build_fits(rel, lab["build"]):  # (13.1) a new release starts its builds again: 13.1, 14.1 ... (data/re7mp/defaults.json by hand)
+            s = re.sub(r'^(\s*BUILD = ")[^"]*"', lambda m: f'{m.group(1)}{rel.split(".")[-1]}.1"', s, count=1, flags=re.M)
         v = VERSION.read_text(encoding="utf-8")
         v, k2 = re.subn(r'(kReleaseVersion = ")' + re.escape(old_rel) + '"', lambda m: f'{m.group(1)}{rel}"', v, count=1)
         if k != 1 or k2 != 1:
