@@ -1,5 +1,16 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.2 (not released yet, meant for v0.13 alpha 2), 19 Dec, by Claude Code
+
+From report 20261219-012135 plus the framework log and dump on the joiner's PC. The owner: "crash when the host broke jacks eye, the joiner broke the hosts arm eye without issues though". **Not run in the game.**
+
+- **Joiner crash, boathouse Jack**: `CFG.mjack` copied the host's burst eye with setWeakDamage; inside it requestEffect -> createEffectAutoDestroy -> List.Add hit an access violation (caught by the framework), and the game died in its clean-up of short-lived objects. The call was made from the script's frame, outside a running game method. That the game's depth counter going back to 0 in a nested call frees the effect being built is read from the machine code, not proven. The call dates from 12.155.
+- The joiner's copy no longer calls it (`M.burst_copy`: Health 0, IsWeakLostEnd, setWeakParts; **no splash effect**). The host's burst for the joiner's hits (requestLargeDamage, same function inside) and the walkway break run from a hook on GameManager.doUpdate (`M.step`, `M.inside`); without it they wait.
+- **General rule**: do not call a game function that makes effects or objects from the script's frame; do it inside a game method.
+- Read next: `mutated_jack` -> in_the_games_update (must be true), copy_bursts, eye_bursts, gave_up, waiting.
+- `tools/cdump.py` (outside the repo, C:/Mods/re7mpresources/tools) reads reframework_crash.dmp; re2_framework_log.txt has the first exception's stack. Both are only on the PC that crashed.
+- Test: `py -3.12 tools/lua_mjack_eyes.py`.
+
 ## 13.1 (not released yet, meant for v0.13 alpha 2), 19 Dec, by Claude Code
 
 From report 20261219-011915 (both on v0.13 alpha 1; the joiner's clock is 74.6 s ahead). The owner: "the host loaded and it is frozen after jumping me here". Not caused by 12.178. **Not run in the game.**

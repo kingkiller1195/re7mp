@@ -1,0 +1,37 @@
+"""(13.2) Mutated Jack's eyes between the two games, without the game.  py -3.12 tools/lua_mjack_eyes.py"""
+import lupa.lua54 as lupa
+src = open("lua/re7mp.lua", encoding="utf-8").read().replace("\r\n", "\n")
+a = src.index("\nCFG.mjack = {"); body = src[a:src.index("\n-- (12.155, 17 Dec, the owner: \"when one player blows up", a)]
+MOCK = r'''
+T=100 sent={} calls={} os.clock=function() return T end say=function() end net_on=function(_,f) rx=f end net_send=function(_,t) sent[#sent+1]=t end peer_present=function() return true end player_object=function() end tracer={crumb=function() end}
+function obj(f,c) return {f=f or {},c=c or {},add_ref=function() end,get_field=function(s,k) return s.f[k] end,set_field=function(s,k,v) s.f[k]=v end,call=function(s,k,...) local h=s.c[k] if h==nil then error("no method "..k) end if type(h)=="function" then return h(s,...) end return h end} end
+function list(t) return obj({},{get_Count=#t,get_Item=function(_,i) return t[i+1] end}) end
+E={} W={} for i=1,8 do E[i]=obj({Health=1000,IsWeakLostEnd=false}) W[i]=obj({n=i}) end
+wc=obj({WeakSetInfoList=list(E)},{["setWeakParts(app.Em8100.WeakInfo, System.Boolean)"]=function(_,i,l) calls[#calls+1]="parts "..(i.f.n-1) end})
+think=obj({},{get_BattleDirective=function() return obj({weak=obj({WeakInfoList=list(W)})}) end})
+ac=obj({MyWeakController=wc,MyThink=think},{get_IsGrab=false,get_IsDead=false,breakBeam=function() calls[#calls+1]="beam" end,
+ ["requestLargeDamage(app.Em8100.WeakDamageInfo, System.Single)"]=function(_,o) calls[#calls+1]="burst "..(o.f.Parts-9) E[o.f.Parts-8].f.IsWeakLostEnd=true E[o.f.Parts-8].f.Health=0 end})
+go=obj({},{["getComponent(System.Type)"]=ac})
+sdk={typeof=function() end,create_instance=function() return obj() end,find_type_definition=function() return nil end}
+enemy={roots={{name="Em8100",go=go}},driven={Em8100={go=go}},hit={quiet_why=function() end}} state={role=ROLE}
+CFG={jackdo={hook=function(t,m,f) if t=="app.GameManager" and not NOHOOK then gm=f end end}}
+function run(n) for _=1,n do T=T+0.11 if gm then gm() end CFG.mjack.update(T) end end
+'''
+def game(role, nohook=False):
+    R = lupa.LuaRuntime(); R.execute("ROLE='%s' NOHOOK=%s" % (role, str(nohook).lower())); R.execute(MOCK); R.execute(body); R.execute("run(3)"); return R
+def pass_on(a, b):
+    for m in list(a.globals().sent.values()): b.globals().rx(m)
+    a.execute("sent={}")
+bad = 0
+def check(what, ok, extra=""):
+    global bad; bad += not ok; print(("ok    " if ok else "FAIL  ") + what, extra)
+h, j = game("host"), game("client"); pass_on(h, j); pass_on(j, h)
+h.execute("E[1].f.Health=0 E[1].f.IsWeakLostEnd=true run(2)"); pass_on(h, j); j.execute("run(12)")
+check("the host bursts an eye: burst on the joiner's copy by the mesh switch only", j.eval("E[1].f.IsWeakLostEnd") is True and list(j.globals().calls.values()) == ["parts 0"], list(j.globals().calls.values()))
+check("...and the joiner does not tell it back as its own", not any(m.startswith("d|") for m in j.globals().sent.values()))
+j.execute("E[3].f.Health=0 E[3].f.IsWeakLostEnd=true run(2)"); pass_on(j, h); h.execute("run(3)")
+check("the joiner bursts an eye: burst on the host inside the game's update", list(h.globals().calls.values()) == ["burst 2"], list(h.globals().calls.values()))
+n = game("host", True); n.globals().rx("d|2|1000.0|1"); n.execute("run(5)")
+check("no hook on the game's update: no burst call is made", len(list(n.globals().calls.values())) == 0)
+check("no errors", all(g.eval("CFG.mjack.n.failed") == 0 for g in (h, j, n)), h.eval("CFG.mjack.last_error"))
+raise SystemExit(bad)
