@@ -10,13 +10,14 @@
 #      updater reads: Molded Together Launcher.exe (GitHub shows Molded.Together.Launcher.exe), re7mp.lua, defaults.json, plus re7mp_probe.lua.
 # Players on the alpha channel get it at their next update check.
 #
-# (12.177) A STABLE RELEASE goes the same way: with ALPHA = "0" in the script (tools/release_alpha.py bump 0) the push publishes "v0.12", tag beta12, as a normal release marked
+# (12.177) STABLE RELEASES COME FROM main, ALPHAS FROM alpha (the owner: "The stable release shouldnt be put on the alpha branch"); a push of the other kind publishes nothing.
+# With ALPHA = "0" in the script (tools/release_alpha.py bump 0) a push to main publishes "v0.12", tag beta12, as a normal release marked
 # "latest", so everybody is offered it. It also carries the launcher under its old name, re7mp.exe: the v0.11 launcher's updater only knows that one.
 name: alpha release
 
 on:
   push:
-    branches: [alpha]
+    branches: [alpha, main]
     paths: ["re7mp/**", ".github/workflows/alpha-release.yml"]
   workflow_dispatch:
 
@@ -50,7 +51,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "${{ steps.name.outputs.tag }}" -R "${{ github.repository }}" > /dev/null 2>&1; then
+          if [ "${{ steps.name.outputs.stable }}" = yes ]; then want=main; else want=alpha; fi
+          if [ "${{ github.ref_name }}" != "$want" ]; then
+            echo "published=yes" >> "$GITHUB_OUTPUT"
+            echo "${{ steps.name.outputs.title }} is released from the $want branch, not from ${{ github.ref_name }}: nothing to release."
+          elif gh release view "${{ steps.name.outputs.tag }}" -R "${{ github.repository }}" > /dev/null 2>&1; then
             echo "published=yes" >> "$GITHUB_OUTPUT"
             echo "${{ steps.name.outputs.title }} is already out: nothing to release (bump ALPHA with tools/release_alpha.py bump N for the next one)."
           else
