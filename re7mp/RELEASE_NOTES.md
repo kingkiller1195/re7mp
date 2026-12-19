@@ -2,6 +2,14 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 4
+
+- Fixed a freeze when insects came out near the other player.
+- Marguerite should be able to send out insects again, and nests should come back: dead insects were using up all the bodies the game has for them.
+- A nest that dies for the host now breaks for the other player too.
+- Insects are turned the same way in both games, on walls and ceilings as well.
+- The scene with Mia behind the gate now plays in its own order for both players.
+
 ## v0.13 alpha 3
 - **Boathouse Jack, the fall into the water:** when Jack throws the host down, the joiner should now be thrown down too. If the joiner still ends up somewhere else, they are moved next to the host, so nobody is locked out of the scene.
 - **Chainsaw Jack's death:** his torn body should now stay standing and fall for the joiner, instead of disappearing the moment he explodes.

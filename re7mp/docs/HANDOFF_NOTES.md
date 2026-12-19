@@ -1,5 +1,17 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.5 (for v0.13 alpha 4), 19 Dec, by Claude Code
+
+From report 20261219-033302 (both on 13.4). Nothing run in the game. Host clock = joiner + 0.6 s.
+
+- **Freeze (cause in the joiner's framework log, 03:32:25.98).** c0000005 inside `EnemyGenerator.spawn` from our `requestSpawn`: its lock was never released. Both calls now go through `CFG.marg.jobs` (`CFG.molded.spawn_later`).
+- **Marguerite's insects and missing nests (cause in the host's file).** The 12.168 wake switched dead, pooled insects back on (330-403 s). `UseBugEnemysNumInfo.MaxNum` is the pool size, not a limit; 13.4's raising of it is removed. Only a living body its spawn point still holds is woken (`enemy.point_holds`, count `enemy.n_wake_refused`). A suspended one is brought back with `requestResume`, only when the joiner's own trigger tells the host (`S.serve`).
+- **Nest at 0.** Dead and parked come together; parked was looked at first. Dead first now for Em551x. If a nest still stands: the host may drop it from the list before its death is sent; then tell the death by message (next free MSG 54).
+- **Orientation.** `CFG.molded.warp` gives Em5 the full rotation.
+- **c03e31.** Runs _01, _02, _00; now LEVEL_ONLY.
+- **OPEN: the other player's left hand idle with guns.** Not started. Screenshot: shotgun held in the right hand, left arm hanging, while not aiming; aiming looks right. Gun pose clips are played on layer 1 with mask 120 only; layer 2 (mask 110) gets one only for actions. Check which arm each mask is first.
+- Read next: `marguerite.insects` in the host's file should fall to 0 out after the insects die.
+
 ## 13.4 (for v0.13 alpha 3), 19 Dec, by Claude Code
 
 From report 20261219-025214 (both on 13.2). Nothing run in the game. Test: `py -3.12 tools/lua_marg_pit.py`. Joiner clock = host + 104 s in that report.
