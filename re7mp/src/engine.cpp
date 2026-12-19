@@ -622,11 +622,13 @@ void Engine::run() {
         // own kind, never shown to the script; the other exe consumes it.
         // (12.118) a bug report filed here: its short message to the other player's launcher (reliable, like the lobby record)
         {
+            // (13.8) kept until the other launcher is there: sent while the link was down, the note ran out after 3 minutes and their files never came
             std::vector<std::string> out;
-            {
+            if (reachable) {
                 std::lock_guard<std::mutex> g(mu_);
                 out.swap(bug_out_);
             }
+            if (!out.empty()) log("Bug report: the other player's launcher is there and was asked for its files.");
             for (auto& bm : out) {
                 if (!valid_payload(bm)) continue;
                 PendingMessage pm;
@@ -659,6 +661,7 @@ void Engine::run() {
             if (!reachable) {
                 o.begun = false;
                 o.offset = 0;
+                o.started = now;  // (13.8) the 3 minutes count only while the link is up; it starts again when they are back
             } else {
                 bool ok = true;
                 if (!o.begun) {

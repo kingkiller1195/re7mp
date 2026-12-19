@@ -189,7 +189,7 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.13",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "13.7",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    BUILD = "13.8",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
     ALPHA = "5",               -- (v0.13 alpha 4 released, so this is v0.13 alpha 5) (v0.13 alpha 3 released, so this is v0.13 alpha 4) (v0.13 alpha 2 released, so this is v0.13 alpha 3) (v0.13 alpha 1 released, so this is v0.13 alpha 2) (v0.12 released, so this is v0.13 alpha 1) (v0.12 alpha 127 released, so this is v0.12) (alpha 126 released, so this is alpha 127) (alpha 125 released, so this is alpha 126) (alpha 124 released, so this is alpha 125) (alpha 123 released, so this is alpha 124) (alpha 122 released, so this is alpha 123) (alpha 121 released, so this is alpha 122) (alpha 120 released, so this is alpha 121) (alpha 119 released, so this is alpha 120) (alpha 118 released, so this is alpha 119) (alpha 117 released, so this is alpha 118) (alpha 116 released, so this is alpha 117) (alpha 115 released, so this is alpha 116) (alpha 114 released, so this is alpha 115) (alpha 113 released, so this is alpha 114) (alpha 112 released, so this is alpha 113) (alpha 111 released, so this is alpha 112) (alpha 110 released, so this is alpha 111) (alpha 109 released, so this is alpha 110) (alpha 108 released, so this is alpha 109) (alpha 107 released, so this is alpha 108) (alpha 106 released, so this is alpha 107) (alpha 105 released, so this is alpha 106) (alpha 104 released, so this is alpha 105) (alpha 103 released, so this is alpha 104) (alpha 102 released, so this is alpha 103) (alpha 101 released, so this is alpha 102) (alpha 100 released, so this is alpha 101) (alpha 99 released, so this is alpha 100) (alpha 98 released, so this is alpha 99) (alpha 97 released, so this is alpha 98) (alpha 96 released, so this is alpha 97) (alpha 95 released, so this is alpha 96) (alpha 94 released, so this is alpha 95) (alpha 93 released, so this is alpha 94) (alpha 92 released, so this is alpha 93) (alpha 91 released, so this is alpha 92) (alpha 90 released, so this is alpha 91) (alpha 89 released, so this is alpha 90) (alpha 88 released, so this is alpha 89) (alpha 87 released, so this is alpha 88) (alpha 86 released, so this is alpha 87) (alpha 85 released, so this is alpha 86) (alpha 84 released, so this is alpha 85) (alpha 83 released, so this is alpha 84) (alpha 82 released, so this is alpha 83) (alpha 81 released, so this is alpha 82) (alpha 80 released, so this is alpha 81) (alpha 79 released, so this is alpha 80) (alpha 78 released, so this is alpha 79) (alpha 77 released, so this is alpha 78) (alpha 76 released, so this is alpha 77) (alpha 75 released, so this is alpha 76) (alpha 74 released, so this is alpha 75) (alpha 73 released, so this is alpha 74) (alpha 72 released, so this is alpha 73) (alpha 71 released, so this is alpha 72) (alpha 70 released, so this is alpha 71) (alpha 69 released, so this is alpha 70) (alpha 68 released, so this is alpha 69) (alpha 67 released, so this is alpha 68) (alpha 66 released, so this is alpha 67) (alpha 65 released, so this is alpha 66) (alpha 64 released, so this is alpha 65) (alpha 63 released, so this is alpha 64) (alpha 62 released, so this is alpha 63) (alpha 61 released, so this is alpha 62) (alpha 60 released, so this is alpha 61) (alpha 59 released, so this is alpha 60) (alpha 58 released, so this is alpha 59) (alpha 57 released, so this is alpha 58) (alpha 56 released, so this is alpha 57) (alpha 55 released, so this is alpha 56) (alpha 54 released, so this is alpha 55) (alpha 53 released, so this is alpha 54) (alpha 52 released, so this is alpha 53) (alpha 51 released, so this is alpha 52) (alpha 50 released, so this is alpha 51) (alpha 49 released, so this is alpha 50) (alpha 48 released, so this is alpha 49) (alpha 47 released, so this is alpha 48) (alpha 46 released, so this is alpha 47) (alpha 45 released, so this is alpha 46) (alpha 44 released, so this is alpha 45) (alpha 43 released, so this is alpha 44) (alpha 42 released, so this is alpha 43) (alpha 41 released, so this is alpha 42) (alpha 40 released, so this is alpha 41) (alpha 39 released, so this is alpha 40) (alpha 38 released, so this is alpha 39) (alpha 37 released, so this is alpha 38) (alpha 36 released, so this is alpha 37) (alpha 35 released, so this is alpha 36) (alpha 34 released, so this is alpha 35) (alpha 33 released, so this is alpha 34) (alpha 32 released, so this is alpha 33) (alpha 31 released, so this is alpha 32) (alpha 30 released, so this is alpha 31) (alpha 29 released, so this is alpha 30) (alpha 28 released, so this is alpha 29) (alpha 27 released, so this is alpha 28) (alpha 26 released, so this is alpha 27) (alpha 25 released, so this is alpha 26) (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
     -- BUILD history, newest first: (12.71, 7 Dec: Jack's hijack is watched from outside, the rider gets out before the blast, a wrecked car lets the garage flags through, the hatch key is everyone's, a scripted move starts 0.3 s late, a downed player crawls, motion lists kept as found) (12.70, 7 Dec, the main-game two-player night: the body stands on their feet (Croissant's way), Jack stays with the host, the cop scenes move at the last one, the wall-throw box on by default, a boss copy waits 0.5 s after my event, flags read 120 a frame) (12.69, 7 Dec, the 6 Dec two-player DLC night: a DLC is not a tape (its cutscenes are shared and forced), Nightmare's start is held, the quick-select wheel locks nothing, the body pin is off, hand-overs stand longer, the flags go at the 12.58 pace, Daughters' death scene is the death, dead copies that still stand are hidden) (12.68, 6 Dec: launcher only, SteamOS + Proton said "Steam does not seem to be running": the signed-in account now also comes from SteamUser + loginusers.vdf) (12.67, 6 Dec: an answer flag (Question / Answer / _Type) goes on at once in the other game, Marguerite's reply c07e10_80 played for both; the enemy models experiment off for everyone who updates (pup_on3); the motion lists and motion banks ship in defaults.json; probe: choices) (12.66, 6 Dec: the other player's pause menu / item box at the top centre (kind 38); the movies told between the games (kind 39, the skip waits for the probe); probe: movies, Daughters findings) (12.65, 6 Dec: the shared item box (the difference of a box visit is applied in the other game with the game's own calls); fifteen sync features and the tapes always on, their ticks gone; the car probe, the model collection and the Enemy animations button moved to the developer probe) (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
@@ -3519,18 +3519,36 @@ function items.find_near(name, x, y, z, radius)
 end
 
 local remove_world_item
-items.RETRY_EVERY, items.RETRY_NEAR_M, items.RETRY_S, items.retry_at = 1, 20, 600, -100
+items.RETRY_EVERY, items.RETRY_NEAR_M, items.RETRY_S, items.retry_at = 2, 20, 600, -100
+-- (13.8, 19 Dec, the owner: "HUGE fps dips when marge picked up the lantern") ONLY THE ITEMS ARE LOOKED AT. The joiner's 13.6 file: the host took a Coin the joiner's game did not have yet (1336.8 s),
+-- and from 1349.7 to 1452 s the WHOLE scene (30000 objects, ~80 ms) was walked once a second for it. Now the game's own list of app.Item is asked; the walk only runs once the item is there.
+function items.retry_there(r, list)
+    for _, it in ipairs(list) do
+        local ok, hit = pcall(function()
+            local go = it:call("get_GameObject")
+            if go:call("get_Name") ~= r.name then return false end
+            local p = go:call("get_Transform"):call("get_Position")
+            return (p.x - r.x) ^ 2 + (p.y - r.y) ^ 2 + (p.z - r.z) ^ 2 < 0.75 ^ 2
+        end)
+        if ok and hit then return true end
+    end
+    return false
+end
 function items.retry_tick(now)
     local R = items.retry
     if not R or #R == 0 or now - items.retry_at < items.RETRY_EVERY then return end
     if CFG.busy and CFG.busy.busy then return end
     items.retry_at = now
     local me = state.local_pos
-    local keep = {}
+    local keep, list = {}, nil
     for _, r in ipairs(R) do
         if now - r.at < items.RETRY_S then
             local near = me and me.x and ((me.x - r.x) ^ 2 + (me.z - r.z) ^ 2) < items.RETRY_NEAR_M ^ 2
-            if near then
+            if near and list == nil then
+                local ok, l = pcall(function() return CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.Item"))) end)
+                list = ok and l or {}
+            end
+            if near and items.retry_there(r, list) then
                 local before = items.removed
                 items.retry_quiet = true
                 pcall(remove_world_item, r.id, r.name, r.x, r.y, r.z)
@@ -9747,6 +9765,7 @@ enemy.wake = function(name, rec, go, now, kind)
     if now and CFG.guard and CFG.guard.why(now) then return false end
     local ok, up = pcall(function() return go:call("get_UpdateSelf") end)
     if not ok or up ~= false then return false end
+    if kind == "copy" and CFG.marg and CFG.marg.gone(name, now or os.clock()) then return false end -- (13.8)
     if not pcall(function() go:call("set_UpdateSelf", true) end) then
         enemy.n_wake.errors = enemy.n_wake.errors + 1
         return false
@@ -10382,7 +10401,7 @@ local function enemy_update(now, dt)
                             if enemy.rewoken_n <= 5 then enemy_note(string.format("%s: my game woke my hidden copy while the host's is still asleep: put back to sleep (%d times)", root.name, enemy.rewoken_n)) end
                         end
                     end
-                    if not in_scene and now - dg.lost_since >= enemy.GIVE_BACK_S and not dg.parked_hidden and dg.go then
+                    if not in_scene and now - dg.lost_since >= (CFG.marg and CFG.marg.gone(root.name, now) and 0.3 or enemy.GIVE_BACK_S) and not dg.parked_hidden and dg.go then
                         dg.parked_hidden = true
                         pcall(function() dg.go:call("set_UpdateSelf", false) end)
                         pcall(function() dg.go:call("set_DrawSelf", false) end)
@@ -20783,7 +20802,7 @@ dbg.extra = function()
         mutated_jack = CFG.mjack and CFG.mjack.report() or nil, -- 12.155
         gun_parts = CFG.gpart and CFG.gpart.report() or nil, -- 13.3
         body_bags = CFG.bags and CFG.bags.report() or nil, -- 13.3
-        marguerite = CFG.marg and CFG.marg.report() or nil, door_insects = CFG.doorbugs and CFG.doorbugs.report() or nil, -- 13.4
+        marguerite = CFG.marg and CFG.marg.report() or nil, door_insects = CFG.doorbugs and CFG.doorbugs.report() or nil, burning_and_nests = CFG.burn and CFG.burn.report() or nil, -- 13.4, 13.8
         tripwire_bombs = CFG.bombs and CFG.bombs.report() or nil, -- 12.155
         spawn_triggers = CFG.spawns and CFG.spawns.report() or nil, -- 12.155
         gimmick_sync = CFG.gsync and CFG.gsync.report() or nil, -- 12.82
@@ -25358,6 +25377,12 @@ function CFG.molded.brain(c, on)
     local M = CFG.molded
     local okf, fsm = pcall(function() return c.go:call("getComponent(System.Type)", sdk.typeof("via.motion.MotionFsm")) end)
     if okf and fsm ~= nil then pcall(fsm.call, fsm, "set_Enabled", on) end
+    -- (13.8, 19 Dec, the owner: "are still vertically challenged again") THE INSECTS' OWN ACTIONS OFF AS WELL. The joiner's 13.6 file, 51 times: "10/1000 was on it instead of 20/200": the copy's
+    -- action controller kept putting its sitting clip back over the host's hovering one, and a sitting insect in the air, turned as the flying one is, hangs there on end.
+    if tostring(c.name):match("^[Ee]m5400") then
+        if c.cac == nil then c.cac = M.find_comp(c.go, "app.CommandActionController", "CommandActionController$") or false end
+        if c.cac then pcall(c.cac.call, c.cac, "set_Enabled", on) end
+    end
     if c.order == nil then c.order = M.find_comp(c.go, "app.EnemyOrder", "^app%.Em%d+Order$") or false end
     if c.order then
         if M.owner == nil then
@@ -25420,6 +25445,19 @@ function CFG.molded.take(name, id, p, now)
     -- round it by its Think (doUpdate / updateAfter), the very part that was switched off on a copy. It runs on now and is put where the host's swarm is.
     c.swarm = tostring(name):match("^[Ee]m5520") ~= nil
     M.brain(c, c.swarm)
+    -- (13.8, "the bugs are invisible sometimes") A BODY USED BEFORE IS RESET AS THE GAME DOES IT. The game has few insect bodies and uses them again; a dead one's burnt-away material, its switched-off
+    -- mesh parts and the hiding of a dead body (deadhide) stay on it until Em5400ActionController.recoveryAll, which only its own spawning calls.
+    if tostring(name):match("^[Ee]m5400") then
+        CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+            local ac = go:call("getComponent(System.Type)", sdk.typeof("app.Em5400ActionController"))
+            if not ac or M.copies[name] ~= c then return end
+            ac:call("recoveryAll")
+            c.bank, c.mid, c.wings, c.warped = nil, nil, nil, nil
+            M.brain(c, false)
+            M.visible(c)
+            M.n.insects_reset = (M.n.insects_reset or 0) + 1
+        end
+    end
     if c.swarm then pcall(function() M.find_comp(go, "app.Em5520Think"):call("ChangeDrawGroupUpdaters", true) end) end
     pcall(tracer.crumb, "clean", "molded body taken")
     M.copies[name] = c
@@ -25531,6 +25569,15 @@ function CFG.molded.warp(c, e)
         -- (13.5, the owner: "the bugs are vertically and horizontally challenged") an insect gets the host's whole turn, not only the way it faces: it sits on walls and ceilings
         local q = enemy.base(c.name):match("^[Ee][Mm]5") and unit_quat(e) or nil
         local same = not q or (w and w.q and math.abs(w.q.x * q.x + w.q.y * q.y + w.q.z * q.z + w.q.w * q.w) > 0.9999)
+        -- (13.8) the movement component turns a body upright by its own "up", which a landing insect's action sets to the wall's: given here from the host's turn
+        if q then
+            local up = rotate(q, { 0, 1, 0 })
+            local o = c.axis
+            if not o or math.abs(o[1] - up[1]) + math.abs(o[2] - up[2]) + math.abs(o[3] - up[3]) > 0.02 then
+                c.axis = up
+                pcall(c.mc.call, c.mc, "setRootAxisY", Vector3f.new(up[1], up[2], up[3]))
+            end
+        end
         if same and w and now - w.at < M.WARP_HOLD and math.abs(w.x - e.rx) < 0.01 and math.abs(w.y - e.ry) < 0.01 and math.abs(w.z - e.rz) < 0.01 and math.abs(w.yaw - yaw) < 0.02 then
             M.n.warps_skipped = M.n.warps_skipped + 1
             return true
@@ -25662,6 +25709,21 @@ function CFG.molded.drive(name, c, e, now)
         M.visible(c)
         M.unpool(c)
     end
+    if c.bug == nil then c.bug = tostring(name):match("^[Ee]m5400") ~= nil end
+    if c.bug and now - (c.draw_at or -100) >= 0.1 then -- (13.8) an insect is looked at ten times a second, and what hid it is counted for the debug file
+        c.draw_at = now
+        local okd, drawn = pcall(c.go.call, c.go, "get_DrawSelf")
+        if okd and drawn == false then
+            M.n.insect_hidden = (M.n.insect_hidden or 0) + 1
+            if M.n.insect_hidden <= 8 then
+                local ac = M.find_comp(c.go, "app.Em5400ActionController")
+                local function g(f) local ok, v = pcall(function() return ac:call(f) end) return tostring(ok and v) end
+                M.note(string.format("%s: my game hid it (suspend asked %s, suspended %s, room drawn %s): shown", name, g("get_IsSuspendRequest"), g("get_IsCompletedSuspend"), g("get_isEnvDraw")))
+            end
+            M.wake(c)
+            M.visible(c)
+        end
+    end
     if not M.warp(c, e) and (c.warp_fails or 0) >= M.WARP_FAILS then
         M.refused[c.id] = now
         M.n.refused = M.n.refused + 1
@@ -25784,10 +25846,14 @@ function CFG.molded.update(now, dt)
     for name in pairs(M.copies) do names[#names + 1] = name end
     for _, name in ipairs(names) do
         local c, e = M.copies[name], enemy.remote[name]
-        if c and e and not e.alive and tostring(name):match("^[Ee]m551") then
+        if c and e and not e.alive and (tostring(name):match("^[Ee]m551") or tostring(name):match("^[Ee]m5400")) then
             -- (13.5, the owner: "the nest doesnt break when it hits 0") a nest that dies on the host is "parked" at the same moment; that was looked at first, so it was kept standing here at 210 and 370
             M.copies[name], M.dead_ids[c.id] = nil, true
-            CFG.marg.jobs[#CFG.marg.jobs + 1] = function() M.brain(c, true) M.finish(name, c) end
+            CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+                M.brain(c, true)
+                M.finish(name, c)
+                CFG.burn.nest_gone(name, c.go) -- (13.8)
+            end
         elseif c and (e == nil or e.inactive or not e.rx) then
             M.release(name, "the host no longer sends it")
         elseif c and not e.alive then
@@ -32128,6 +32194,19 @@ end
 GS.VIA = { { "InsectBarricadeBreak", "State02" }, { "WindowBreak", "TimeLineKick" } }
 -- (12.154, the owner: "the bug spawn trigger should be synced by the window") ALWAYS SHARED, with or without Force gimmicks: the Old House windows the bugs break through (Fsm_WindowBreak_A to D /
 -- EventAction_WindowBreak: EventStart waits for a player of its own game, TimeLineKick breaks the window and brings the bug). "event" in the name kept them out. And (WithBugEvent) below.
+-- (13.8, 19 Dec, the owner: "The lock for this becomes unlocked but doesnt move") THE GATE'S BAR. The iron yard gate's script (sm2054_WoodGate01A_GimmickOpen: InteractTest_Open -> InteractOff ->
+-- GimmickStart -> EndCheck -> Unlock -> InteractOn) tells the bar to move in GimmickStart and leaves it in the same moment, so a look every 0.1 s never sees that state: "InteractTest_Open ->
+-- EndCheck" was told, mine was put in EndCheck (the end of a move nobody had started) and then Unlock. Told EndCheck or Unlock, mine is put in GimmickStart and runs on by itself.
+GS.VIA_STATE = { EndCheck = "GimmickStart", Unlock = "GimmickStart" }
+function GS.via_start(to, cur, fsm)
+    local v = GS.VIA_STATE[to]
+    if not v or cur == v or cur == "EndCheck" or cur == "Unlock" or cur == "InteractOn" then return nil end
+    for _, n in ipairs({ v, "EndCheck" }) do -- (only a machine that has both: the gates)
+        local ok, has_it = pcall(function() return fsm:call("hasState(System.String)", n) end)
+        if not ok or has_it ~= true then return nil end
+    end
+    return v
+end
 GS.ALWAYS = { "^EventAction_WindowBreak", "^Fsm_WindowBreak", "^WithBugEvent" }
 -- (12.155, 17 Dec) ONE PLAYER'S PRESS RUNS IT FOR BOTH. A level script that waits for a press of its own player (its first state) and then does the rest itself. When the other player's has left
 -- that first state and mine is still in it, mine is put in the state that does the work, and runs on from there. Read from the game's own scripts (12.153 files of both players):
@@ -32584,7 +32663,7 @@ function GS.serve(key, list, now)
     -- rest keep the sender's rhythm; if mine moves on by itself first, that is used.
     if d > 0 and d < GS.REST_S and r.since and now - r.since < d - GS.PACE_SLACK_S then return false end
     table.remove(list, 1)
-    local via = GS.via_state(nm, s.to, r.fsm) -- (12.154) the step that does the work, not the empty end after it
+    local via = GS.via_state(nm, s.to, r.fsm) or GS.via_start(s.to, cur, r.fsm) -- (13.8: the gates) (12.154) the step that does the work, not the empty end after it
     if via then
         GS.n.via = (GS.n.via or 0) + 1
         GS.note(string.format("%s: their %s -> %s: mine is put in %s, the step that does the work, and runs on from there", key, s.from, s.to, via))
@@ -45044,7 +45123,16 @@ end
 -- door scene: the scene lost her on the second player's screen and she was after them the moment it ended)
 function G.scene_hold(now) return G.scene_at ~= nil and now - G.scene_at < G.TAIL_S end
 -- JOINER: my scene is over, the other player is still in the same one: my copy is not put onto theirs yet (she stood in the wall of the corridor in the door scene)
+-- (13.8, 19 Dec, the owner: "on the joiner she very quickly took it and teleported") THE LANTERN SCENE IS IN TWO HALVES (c03e65_00, then c03e65_01 about a second later). In between, the joiner's
+-- Marguerite was put onto the host's (1350.9 to 1351.7 s) and handed back: she stays the scene's until the second half is over.
+G.BETWEEN_S = 3
+-- (13.8, "Marge was frozen and I can go through her here") after c03e66 she is gone into the side hole: my game puts her away at its end (1418.1), the copy was woken, shown and left standing there
+-- for 6 s (until the host had not listed her for 5 s). She is not woken now, and hidden at once.
+function G.gone(name, now)
+    return tostring(name):match("^[Ee]m3600") ~= nil and G.mine ~= nil and G.mine:match("^c03e66") ~= nil and G.mine_at ~= nil and now - G.mine_at < 20
+end
 function G.wait_for_them(now)
+    if G.mine == "c03e65_00" and G.mine_at and now - G.mine_at < G.BETWEEN_S then return true end
     if not G.mine or not G.mine_at or now - G.mine_at > 6 or G.my_scene(now) then return false end
     return G.their_scene(now) == G.mine
 end
@@ -45174,22 +45262,26 @@ function B.note(text)
 end
 function B.find(now)
     local scene = scene_object()
-    local arr = scene and scene:call("findComponents(System.Type)", sdk.typeof("app.Em5540Think"))
     local have = {}
+    -- (13.8, 19 Dec, the owner: "spiders are unsynced on cabinets but doors are synced") the insects on a cabinet (sm1668_InsectLocker01A) are Em5552, the ones on a door Em5540
+    for _, fam in ipairs({ "Em5540", "Em5552" }) do
+    local arr = scene and scene:call("findComponents(System.Type)", sdk.typeof("app." .. fam .. "Think"))
     for _, th in ipairs(arr and CFG.mold.items(arr) or {}) do
         local a = th:get_address()
         have[a] = true
         if not B.recs[a] then
             local go = th:call("get_GameObject")
             local p = go:call("get_Transform"):call("get_Position")
-            local dc = go:call("getComponent(System.Type)", sdk.typeof("app.Em5540DamageController"))
-            local ac = go:call("getComponent(System.Type)", sdk.typeof("app.Em5540ActionController"))
+            local dc = go:call("getComponent(System.Type)", sdk.typeof("app." .. fam .. "DamageController"))
+            local ac = go:call("getComponent(System.Type)", sdk.typeof("app." .. fam .. "ActionController"))
             if dc and ac and p then
                 for _, o in ipairs({ dc, ac }) do pcall(o.add_ref, o) end
                 B.recs[a] = { dc = dc, ac = ac, x = p.x, y = p.y, z = p.z }
                 B.n.seen = B.n.seen + 1
+                B.n[fam] = (B.n[fam] or 0) + 1
             end
         end
+    end
     end
     for a, r in pairs(B.recs) do if not have[a] then pcall(function() r.dc:release() r.ac:release() end) B.recs[a] = nil end end
 end
@@ -45266,6 +45358,194 @@ end
 function B.report() return { about = "13.4: insects on doors die in both games", on = B.on, counts = B.n, last_error = B.last_error, log = B.lines } end
 end
 net_on(CFG.doorbugs.MSG, function(payload) pcall(CFG.doorbugs.receive, payload) end)
+
+----------------------------------------------------------------------------------------------
+-- (13.8, 19 Dec) FLAMES ON ENEMIES, AND THE NESTS' LAYERS AND ENDS.
+--  * "the flames from the flamethrower dont show on whats burning": the flames are the game's slip damage (EnemyActionController.onSlipFireStart / onSlipFireEnd); the other game's body only had its
+--    health lowered. Which insects and Molded burn is told, and the other game makes the same call on its body, with the damage of it switched off at once (the health is shared already).
+--  * "the layers and it disappearing didnt": a nest's layers are Em5510Think's BreakState (worked out from its health by a Think that is off on a copy). The host tells the state.
+--  * "The nest respawned after I got the crank when the host destroyed it": a nest destroyed before the other game had its own out was never heard of there. Destroyed nests are told by spawn point,
+--    kept until a load, told again when the other player is back, and one that comes out later dies at once.
+-- Messages: f1|name, f0|name (burning), n<state>|name (layers), x|spawn id (destroyed), c|- (list cleared), q|- (send yours again).
+----------------------------------------------------------------------------------------------
+CFG.burn = { on = true, MSG = 54, EVERY = 0.25, AGAIN_S = 4, LOST_S = 10, at = -100, mine = {}, shown = {}, layer = {}, told_layer = {}, dead = {}, theirs = {}, killed = {}, lines = {},
+    n = { told = 0, heard = 0, lit = 0, put_out = 0, layers_set = 0, nests_told = 0, nests_killed = 0, errors = 0 } }
+do
+local B = CFG.burn
+function B.note(text)
+    B.lines[#B.lines + 1] = string.format("%.1f %s", os.clock(), text)
+    while #B.lines > 40 do table.remove(B.lines, 1) end
+    say("fire and nests: " .. text)
+end
+function B.job(f) CFG.marg.jobs[#CFG.marg.jobs + 1] = f end
+function B.send(what, name) net_send(B.MSG, what .. "|" .. name) B.n.told = B.n.told + 1 end
+function B.nest_id(name) return tostring(name):match("^[Ee]m551%d_(%x+)$") end
+-- name -> body: the host's own enemies, the joiner's copies of them
+function B.bodies()
+    local out = {}
+    if state.role == "host" then
+        for _, r in ipairs(enemy.roots or {}) do if r.go and tostring(r.name):match("^[Ee]m[45]") then out[r.name] = r end end
+    else
+        for name, c in pairs(CFG.molded.copies) do out[name] = c end
+    end
+    return out
+end
+B.parts = {} -- body address -> its action controller (looking through the components four times a second for every body would cost frames)
+function B.ac(go)
+    local a = go:get_address()
+    local ac = B.parts[a]
+    if ac == nil then ac = CFG.molded.find_comp(go, "app.EnemyActionController", "ActionController$") or false B.parts[a] = ac end
+    return ac or nil
+end
+function B.nest_parts(go)
+    return go:call("getComponent(System.Type)", sdk.typeof("app.Em5510ActionController")), go:call("getComponent(System.Type)", sdk.typeof("app.Em5510Think"))
+end
+-- inside the game's turn
+function B.light(name, go)
+    local ac = B.ac(go)
+    if not ac or ac:call("get_isSlippingFire") == true then return end
+    local dc = CFG.molded.find_comp(go, "app.DamageController", "DamageController$")
+    local info = dc and dc:call("newFakeDamageInfo", 0.0, player_object(), go)
+    if not info then return end
+    pcall(function() info:call("get_AttackUserData"):set_field("Attribute1", 16) end) -- (attribute 36, fire: lets the flames on its parts)
+    ac:call("onSlipFireStart(app.Collision.HitController.DamageInfo)", info)
+    ac:get_field("slipWorks"):call("get_Item", 0):call("set_isActive", false) -- (0 = fire: only the look of it, no damage)
+    B.shown[name] = { go = go, at = os.clock() }
+    B.n.lit = B.n.lit + 1
+    if B.n.lit <= 12 then B.note(name .. " burns in the other game: lit here") end
+end
+function B.put_out(name)
+    local s = B.shown[name]
+    B.shown[name] = nil
+    if not s then return end
+    B.job(function()
+        if s.go:call("get_Valid") == false then return end
+        local ac = B.ac(s.go)
+        if ac and ac:call("get_isSlippingFire") ~= true then ac:call("onSlipFireEnd") B.n.put_out = B.n.put_out + 1 end
+    end)
+end
+function B.nest_gone(name, go) -- (inside the game's turn, right after my copy was killed)
+    if not B.nest_id(name) then return end
+    local ac, th = B.nest_parts(go)
+    if not ac then return end
+    if th then th:call("set_currentBreakState", 2) end
+    ac:call("updatePartsEnable")
+    ac:call("fireEffectEnd")
+    local res = ac:get_field("ResidentEffect")
+    if res then res:call("finishAll") end
+    B.note(name .. ": destroyed: its layers and insects taken off")
+end
+function B.receive(payload)
+    local what, name = tostring(payload):match("^(%w+)|([%w_%-]+)$")
+    if not what or not B.on then return end
+    B.n.heard = B.n.heard + 1
+    if what == "q" then B.tell_all() -- (the other game just came back or loaded)
+    elseif what == "c" then
+        for id in pairs(B.theirs) do CFG.molded.dead_ids[id] = nil end
+        B.theirs, B.killed = {}, {}
+    elseif what == "x" then B.theirs[name] = true
+    elseif what == "f1" then B.want = B.want or {} B.want[name] = os.clock()
+    elseif what == "f0" then if B.want then B.want[name] = nil end B.put_out(name)
+    else
+        local k = tonumber(what:match("^n(%d)$"))
+        if k then B.layer[name] = k end
+    end
+end
+function B.tell_all()
+    B.send("c", "-")
+    for id in pairs(B.dead) do B.send("x", id) end
+    B.told_layer = {}
+end
+function B.step(now)
+    local here = peer_present(now)
+    if here and not B.was_here then -- (back, or new: the destroyed nests are told again)
+        B.send("q", "-")
+        B.tell_all()
+    end
+    B.was_here = here
+    local bodies = B.bodies()
+    for name, r in pairs(bodies) do
+        pcall(function()
+            local ac = B.ac(r.go)
+            if not ac then return end
+            local burns, m = ac:call("get_isSlippingFire") == true, B.mine[name]
+            if here and burns and (not m or now - m >= B.AGAIN_S) then B.mine[name] = now B.send("f1", name)
+            elseif not burns and m then B.mine[name] = nil if here then B.send("f0", name) end end
+            local id = B.nest_id(name)
+            if not id then return end
+            local _, th = B.nest_parts(r.go)
+            local k = th and tonumber(th:call("get_currentBreakState"))
+            if state.role == "host" then
+                if k and here and B.told_layer[name] ~= k then B.told_layer[name] = k B.send("n" .. math.floor(k), name) end
+                if not B.dead[id] and enemy_is_dead(r) then
+                    B.dead[id] = true
+                    B.n.nests_told = B.n.nests_told + 1
+                    if here then B.send("x", id) end
+                end
+            elseif k and B.layer[name] and B.layer[name] > k then
+                local to, go = B.layer[name], r.go
+                B.job(function()
+                    local a2, t2 = B.nest_parts(go)
+                    t2:call("set_currentBreakState", to)
+                    a2:call("updatePartsEnable")
+                    B.n.layers_set = B.n.layers_set + 1
+                    B.note(string.format("%s: layers %d -> %d, as the host's", name, k, to))
+                end)
+            end
+        end)
+    end
+    for name in pairs(B.mine) do if not bodies[name] then B.mine[name] = nil if here then B.send("f0", name) end end end
+    for name, at in pairs(B.want or {}) do
+        if now - at > B.LOST_S then B.want[name] = nil B.put_out(name)
+        elseif bodies[name] and not B.shown[name] then
+            local go = bodies[name].go
+            B.shown[name] = { go = go, at = now } -- (asked once)
+            B.job(function() B.light(name, go) end)
+        end
+    end
+    if state.role ~= "host" and next(B.theirs) then -- a nest of mine the host has destroyed already
+        for _, p in ipairs(CFG.mold.points) do
+            if B.theirs[p.id] then
+                CFG.molded.dead_ids[p.id] = true
+                local go = p.inst
+                if go and not B.killed[p.id] then
+                    local name = "Em5510_" .. p.id
+                    local rec = { name = name, go = go, xf = go:call("get_Transform"), family = "Em5510" }
+                    local okd, dead = pcall(enemy_is_dead, rec)
+                    B.killed[p.id] = true
+                    if okd and not dead then
+                        B.job(function()
+                            local c = { name = name, id = p.id, go = go, xf = rec.xf, rec = rec }
+                            CFG.molded.copies[name] = nil
+                            CFG.molded.brain(c, true)
+                            CFG.molded.finish(name, c)
+                            B.nest_gone(name, go)
+                            B.n.nests_killed = B.n.nests_killed + 1
+                            B.note(name .. ": came out here, but the host destroyed it already: gone")
+                        end)
+                    end
+                end
+            end
+        end
+    end
+end
+function B.update(now)
+    if not B.on then return end
+    if CFG.busy and CFG.busy.busy then -- (a load puts the nests back as the save has them: both lists start again)
+        B.mine, B.shown, B.want, B.layer, B.told_layer, B.dead, B.theirs, B.killed, B.was_here = {}, {}, nil, {}, {}, {}, {}, {}, nil
+        B.parts = {}
+        return
+    end
+    if now - B.at < B.EVERY then return end
+    B.at = now
+    local ok, err = pcall(B.step, now)
+    if not ok then B.n.errors, B.last_error = B.n.errors + 1, tostring(err):sub(1, 140) end
+end
+function B.report()
+    return { about = "13.8: which enemies burn, the nests' layers, destroyed nests", on = B.on, counts = B.n, last_error = B.last_error, log = B.lines, layers = B.layer, dead_here = B.dead, dead_there = B.theirs }
+end
+end
+net_on(CFG.burn.MSG, function(payload) pcall(CFG.burn.receive, payload) end)
 
 -- (12.155, 17 Dec, the owner: "when one player blows up the bombs in the lucas section it should blow up that bomb for both") THE TRIPWIRE BOMBS (app.WireTrap; its own machine Fsm_WireTrap:
 -- WireHit -> Explosion -> Wait -> Broken). They are props, so the level-script sync leaves them out, and the world sync only knows boxes and drawers: a bomb set off in one game stayed armed in
@@ -46391,6 +46671,7 @@ re.on_frame(function()
     pcall(CFG.bags.update, now) -- (13.3: the hanging body bags)
     pcall(CFG.marg.update, now) -- (13.4: Marguerite's pit fight and insects)
     pcall(CFG.doorbugs.update, now) -- (13.4: insects on doors)
+    pcall(CFG.burn.update, now) -- (13.8: flames on enemies, nests)
     pcall(CFG.molded.wings, now) -- (13.4)
     pcall(CFG.bombs.update, now) -- (12.155: the tripwire bombs)
     pcall(CFG.speech.update, now) -- (12.161: what the enemies say)

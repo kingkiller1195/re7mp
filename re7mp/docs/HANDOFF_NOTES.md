@@ -1,5 +1,19 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.8 (for v0.13 alpha 6), 19 Dec, by Claude Code
+
+From report 20261219-044350 (joiner's file only, both on 13.6). Nothing run in the game.
+
+- **Fps (proven).** `items.retry_tick` walked the whole scene every second (1349.7 to 1452 s, ~80 ms) for a Coin the joiner's game had not made yet. It asks for `app.Item` first now.
+- **Gate bar (proven).** FSM 6581: `GimmickStart` (moves the bar) lasts an instant, so EndCheck was told and set. `GS.via_start` sets GimmickStart instead.
+- **Bug report (proven).** `on_bug_button` asked only while `peer_active` (the other GAME sends positions). Asks whenever the session runs; the engine keeps the note and files until `reachable`.
+- **Cabinet insects (proven).** `sm1668_InsectLocker01A` uses Em5552, not Em5540. `doorbugs` looks for both.
+- **Insects on end (likely).** 51 times the copy's own action controller put 10/1000 (sitting) back over 20/200 (hover). `app.CommandActionController` is off on Em5400 copies, and `setRootAxisY` gets the host's up.
+- **Insects invisible (not proven).** `recoveryAll` on take (re-used bodies), drawn checked 10 times a second; `insect_hidden` and "my game hid it (...)" say what hid them.
+- **Nests (layers likely).** New `CFG.burn`, MSG 54: break state, destroyed nests by spawn id, flames (`onSlipFireStart` with its damage switched off). Fire effect calls run in `CFG.marg.jobs`.
+- **Lantern scene (partly).** Held between c03e65_00 and _01; after c03e66 she is not woken and is hidden after 0.3 s. "Skipped" may have been the fps stalls too.
+- Read next: `burning_and_nests`, `molded_copies` counts (`insects_reset`, `insect_hidden`, `insect_clip_fixes` should be near 0), `door_insects.counts.Em5552`, "mine is put in GimmickStart".
+
 ## 13.7 (for v0.13 alpha 5), 19 Dec, by Claude Code
 
 Not run in the game.

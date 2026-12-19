@@ -2,6 +2,19 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 6
+
+- **Big frame drops for the joiner** around Marguerite's lantern scene: found and removed. They could happen anywhere after one player took an item the other player's game didn't have yet.
+- **The gate in the yard:** its bar should now move for both players, not only unlock.
+- **Bug reports:** your launcher now always asks the other player's launcher for their files, even if a game is closed or loading. Keep both launchers open until the files arrive.
+- **Insects on cabinets** should now burn off for both players, like the ones on doors.
+- **Flying insects** should no longer hang upright in the air, and should no longer be invisible.
+- **Nests:** their layers should now break off for both players, a destroyed nest should go away completely, and it shouldn't come back for the other player.
+- **Flames** on burning insects, nests and Molded should now show for both players.
+- **Marguerite's lantern scene:** she should no longer jump in the middle of it, or be left standing frozen after she runs off into the hole.
+- **This hasn't been tested in the game yet.** If something looks wrong, please send a bug report from both players.
+- Both players need this version. If your game was already running, restart it through the launcher so it updates.
+
 ## v0.13 alpha 5
 
 - **The other player's left hand:** it should now hold the gun when they stand, walk or run, instead of hanging idle until they aim.

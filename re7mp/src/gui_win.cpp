@@ -1875,9 +1875,15 @@ void on_bug_button() {
         return;
     }
     log_line("Report a bug: made " + zip.filename().u8string() + " (in the \"bug reports\" folder next to the launcher). Send it on the Discord.");
-    if (g.engine.status().running && g.engine.status().peer_active) {
+    // (13.8, 19 Dec, the owner: "bug report doesnt get made and takes both peoples reports even though they are both connected") this asked only while peer_active, which means the
+    // other player's GAME is sending positions: with a game closed, loading or in the menu nobody was asked, and nothing was said. The launchers are linked without the games, and the
+    // engine keeps the note until the other launcher answers.
+    const Status st = g.engine.status();
+    if (st.running) {
         g.engine.send_bug_note(bug_message(id, n8, kMaxPayloadBytes));
-        log_line("Report a bug: asked the other player's launcher for their debug files; they are added to this zip as they arrive (a minute or so).");
+        log_line("Report a bug: asking the other player's launcher for their debug files; they are added to this zip as they arrive (a minute or so). Keep both launchers open.");
+    } else {
+        log_line("Report a bug: you are not connected (press Start), so this zip has only your own files. The other player can press Report a bug too.");
     }
 }
 
