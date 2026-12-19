@@ -3899,6 +3899,47 @@ static const char* kAlphaJson = R"json([
  {"tag_name":"v0.12","name":"v0.12","draft":false,"prerelease":false,"html_url":"y2","body":"normal 0.12","assets":[]}
 ])json";
 
+// (12.177) THE STABLE v0.12 AND THE v0.13 ALPHA, with the titles, tags and file names the releases really have: who is offered what, and what the download brings.
+static void test_stable_and_next_alpha() {
+    const std::string dl = "https://github.com/kingkiller1195/re7mp/releases/download/";
+    auto rel = [&](const std::string& tag, const std::string& title, bool pre, bool old_name) {
+        auto asset = [&](const std::string& n) { return "{\"name\":\"" + n + "\",\"size\":1,\"browser_download_url\":\"" + dl + tag + "/" + n + "\"}"; };
+        return "{\"tag_name\":\"" + tag + "\",\"name\":\"" + title + "\",\"draft\":false,\"prerelease\":" + (pre ? "true" : "false") + ",\"assets\":[" + asset("defaults.json") + "," +
+               asset("Molded.Together.Launcher.exe") + "," + (old_name ? asset("re7mp.exe") + "," : std::string()) + asset("re7mp.lua") + "," + asset("re7mp_probe.lua") + "]}";
+    };
+    const std::string v11 = rel("beta11", "v0.11", false, true), a127 = rel("alpha12-127", "v0.12 alpha 127", true, false), v12 = rel("beta12", "v0.12", false, true),
+                      n1 = rel("alpha13-1", "v0.13 alpha 1", true, false);
+    const auto up = UpdateCheck::State::UpToDate;
+    const auto avail = UpdateCheck::State::Available;
+    FakeHttp http;
+    http.pages[alpha_api_url(kAlphaRepo)] = bytes_of("[" + v12 + "," + a127 + "," + v11 + "]");  // v0.12 is out, no v0.13 alpha yet
+    http.pages[kReleasesApiLatest] = bytes_of(v12);
+    auto c = check_alpha(http, kAlphaRepo, "0.12", 127);  // a tester on alpha 127, on the alpha channel
+    CHECK(c.state == avail && c.release.tag == "beta12" && !c.release.alpha && c.release.version == "0.12");
+    CHECK(check_for_update(http, "0.12", false, 127).state == avail);  // ...and one who is not on the channel
+    CHECK(check_for_update(http, "0.12", false, 127).message.find("you have v0.12 alpha 127") != std::string::npos);
+    CHECK(check_for_update(http, "0.11", false).state == avail);
+    CHECK(check_for_update(http, "0.12", false).state == up && check_alpha(http, kAlphaRepo, "0.12", 0).state == up);
+    CHECK(check_back_to_stable(http, false).release.tag == "beta12");  // "Leave the alpha"
+    {   // what the download brings: the program and the script, for both file names
+        const std::string lua = "local CFG = {\n  RELEASE = \"0.12\",\n  BUILD = \"12.177\",\n  ALPHA = \"0\",\n}\n";
+        const auto exe = test_fake_exe(90000, 12);
+        http.pages[dl + "beta12/Molded.Together.Launcher.exe"] = exe;
+        http.pages[dl + "beta12/re7mp.exe"] = exe;
+        http.pages[dl + "beta12/re7mp.lua"] = bytes_of(lua);
+        http.pages[dl + "beta12/defaults.json"] = bytes_of("{}");
+        UpdatePackage pkg;
+        std::string err;
+        CHECK(fetch_update_package(http, c.release, pkg, err, nullptr) && script_release(pkg.lua) == "0.12" && script_alpha(pkg.lua) == 0);
+    }
+    http.pages[alpha_api_url(kAlphaRepo)] = bytes_of("[" + n1 + "," + v12 + "," + a127 + "," + v11 + "]");  // v0.13 alpha 1 comes out
+    c = check_alpha(http, kAlphaRepo, "0.12", 0);  // v0.12 stable, opted in
+    CHECK(c.state == avail && c.release.alpha && c.release.alpha_no == 1 && c.release.version == "0.13");
+    CHECK(check_alpha(http, kAlphaRepo, "0.12", 127).release.tag == "alpha13-1");  // straight from alpha 127 too
+    CHECK(check_for_update(http, "0.12", false).state == up);                       // v0.12 stable, not opted in: left alone
+    CHECK(check_for_update(http, "0.12", true).release.tag == "beta12");
+}
+
 static void test_alpha_channel(const fs::path& tmp) {
     const fs::path data = fs::path(RE7MP_TEST_DATA);
 
@@ -5809,6 +5850,7 @@ int main() {
     }
     if (std::getenv("RE7MP_ONLY_ALPHA")) {  // (10.24) quick run of the alpha-channel checks only
         test_alpha_channel(tmp);
+        test_stable_and_next_alpha();  // (12.177)
         test_future_ui();  // (10.25)
         fs::remove_all(tmp);
         std::printf(g_failed ? "%d check(s) FAILED\n" : "alpha checks passed\n", g_failed);
@@ -5882,6 +5924,7 @@ int main() {
     test_model_pack(tmp);
     test_update_package(tmp);
     test_alpha_channel(tmp);
+    test_stable_and_next_alpha();  // 12.177
     test_future_ui();  // (10.25)
     fs::remove_all(tmp);
     std::printf(g_failed ? "%d check(s) FAILED\n" : "all checks passed\n", g_failed);

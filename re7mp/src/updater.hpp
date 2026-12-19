@@ -107,7 +107,9 @@ struct UpdateCheck {
     std::string message;
 };
 
-UpdateCheck check_for_update(HttpClient& http, const std::string& current_version, bool include_prerelease);
+// `current_alpha`: the running exe's alpha number (0 = a normal release). (12.177) An alpha build that is NOT on the alpha channel is offered the normal release its alphas lead up to
+// ("v0.12 alpha 127" -> v0.12); before, only the release numbers were compared and it was told it was up to date.
+UpdateCheck check_for_update(HttpClient& http, const std::string& current_version, bool include_prerelease, int current_alpha = 0);
 
 // Downloads the release's re7mp.exe (directly, or out of a zip) and checks it looks like a Windows program.
 bool fetch_new_exe(HttpClient& http, const ReleaseInfo& r, std::vector<uint8_t>& exe, std::string& err,

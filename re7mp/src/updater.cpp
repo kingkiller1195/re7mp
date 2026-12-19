@@ -336,7 +336,7 @@ AssetKind choose_asset(const ReleaseInfo& r, ReleaseAsset& chosen) {
     return AssetKind::None;
 }
 
-UpdateCheck check_for_update(HttpClient& http, const std::string& current_version, bool include_prerelease) {
+UpdateCheck check_for_update(HttpClient& http, const std::string& current_version, bool include_prerelease, int current_alpha) {
     UpdateCheck r;
     std::vector<uint8_t> body;
     std::string err;
@@ -356,12 +356,13 @@ UpdateCheck check_for_update(HttpClient& http, const std::string& current_versio
         r.message = "Could not check for updates: " + err;
         return r;
     }
-    if (compare_versions(r.release.version, current_version) > 0) {
+    const std::string mine = current_alpha > 0 ? release_name(current_version, current_alpha) : current_version;
+    if (compare_release(r.release.version, 0, current_version, current_alpha) > 0) {
         r.state = UpdateCheck::State::Available;
-        r.message = "Version " + r.release.version + " is available (you have " + current_version + ").";
+        r.message = "Version " + r.release.version + " is available (you have " + mine + ").";
     } else {
         r.state = UpdateCheck::State::UpToDate;
-        r.message = "You have the newest release (" + current_version + ").";
+        r.message = "You have the newest release (" + mine + ").";
     }
     return r;
 }

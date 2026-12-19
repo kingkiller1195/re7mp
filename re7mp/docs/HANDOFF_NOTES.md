@@ -1,5 +1,14 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.177 (v0.12 STABLE), 19 Dec, by Claude Code
+
+The owner played the main game start to finish and asked for v0.12 stable, with v0.13 alphas as the playground for polishing.
+
+- **The cutscene freeze is off** (`CFG.pnote.SCENE_FREEZE = false`): both 12.170's hold (their scene must end first) and 12.173's (they must be moved here first). The queue without a freeze (`CFG.story.after_scene`) stays, and so do the "s|" notes. Watch for the ending scenes (c04e80_xx) getting a scene apart again. **Not run in the game.**
+- **Stable releases go through the same workflow** (ALPHA "0": tag beta12, title v0.12, marked latest). They carry the launcher twice, also as `re7mp.exe`: v0.11's `choose_asset` only knows that name.
+- **Updater:** an alpha exe that is not on the alpha channel compared 0.12 with 0.12 and said "up to date" when v0.12 came out. Fixed from here on (`check_for_update(..., current_alpha)`), but alpha 127 and older have the old check. Tests: `test_stable_and_next_alpha`.
+- **Next:** the first polish build is `py -3.12 tools/release_alpha.py bump 1 --release 0.13` (script, version.hpp, README, pins), then notes under `## v0.13 alpha 1`. Tag `beta12` is the fallback.
+
 ## 12.176 (alpha 127), 18 Dec, by Claude Code
 
 The owner: "make the boss bar a separate toggle in the exe so people get the choice". New launcher box `IDC_BOSSBAR` (ini `boss_bar`, default on), written to `re7mp_bossbar.json` (`{"boss_bar":true,"seq":N}`) by the same code as the health bars box (`BarSwitch` in `health_bars.hpp`). The script reads it in `CFG.hpb.update_boss` and sets `CFG.pool.bar`. As with the other box, the file is applied again at every game start, over the remembered panel choice. **Not run in the game.**

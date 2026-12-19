@@ -2,6 +2,30 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.12
+**The main game has now been played from start to finish in co-op.** This release brings together everything from 127 alphas since v0.11.
+
+**New since v0.11**
+- **Enemies and bosses are shared.** Both players fight the same Jack, Mia, Marguerite, Molded and Eveline, enemies can go for either player, and both players' damage counts.
+- **The story is shared.** Cutscenes bring both players together, and many doors, puzzles, lifts, key items and boss fights now carry over to the other player.
+- **Downed and revive:** the other player can pick you up instead of the run ending. Retrying restarts both players. If you get stuck, both hold F2 to reload.
+- **The other player is shown as a full character**, with their weapons, animations and interactions. Tapes and Mia's section are supported too.
+- **Shared item box, co-op saves kept apart from your single-player saves, and a shared pause.**
+- **New launcher:** invite a friend through Steam, a lobby, bug reports that include both players' files, and switches for the health bars above enemies and the boss health bar.
+- **Smoother:** better frame rate and smoother movement for the other player and enemies.
+
+**Changed since alpha 127**
+- **The game no longer freezes to wait for the other player at a cutscene.** It could break things. Cutscenes may start a moment apart again. Pausing still pauses both players.
+
+**Known issues**
+- Some props, doors and puzzle pieces still don't sync every time, mostly in Lucas's area and on the ship. The DLCs are still a work in progress.
+
+**Updating**
+- Both players need v0.12. From v0.11, or from the alpha channel, use the button in the launcher's Updates row.
+- On a v0.12 alpha that says "Up to date" but isn't on the alpha channel? Download v0.12 from this page once.
+- There are two launcher files below, and they are the same program. New players should take the one called Launcher; `re7mp.exe` is there so v0.11 can update itself.
+- Want new things early? Press "Join the alpha..." in the launcher. The v0.13 alphas will come there first, and "Leave the alpha..." brings you back to this release.
+
 ## v0.12 alpha 127
 - **New: a "Boss health bar (top of the screen)" switch in the launcher**, next to "Health bars above enemies". You can now turn off either one, both or neither to clean up your screen. Each player chooses for their own screen, and a change shows in the game within a couple of seconds.
 - Both switches start on. If you had already turned the boss bar off in the in-game panel, turn it off once in the launcher too: the launcher's choice is used each time the game starts.

@@ -13,6 +13,8 @@ The script's RELEASE and ALPHA labels decide the name, so the launcher's check (
     python3 tools/release_alpha.py notes OUT.md             the release notes: this release's section of RELEASE_NOTES.md, plus the credits
     python3 tools/release_alpha.py next --published TAGS    which alpha to build: the script's, or (when that tag is already out) one more; prints it
     python3 tools/release_alpha.py bump N                   sets ALPHA to N in the script, the README lines and the test pins
+    python3 tools/release_alpha.py bump 0                   (12.177) the STABLE release of this number: tag beta12, title v0.12, not a pre-release
+    python3 tools/release_alpha.py bump 1 --release 0.13    the first alpha of the next release (RELEASE in the script and kReleaseVersion in src/version.hpp too)
 """
 import json
 import pathlib
@@ -29,6 +31,7 @@ NOTES = ROOT / "RELEASE_NOTES.md"
 BANNED = ("molded together", "moldedtogether", "molded-together", "coop-re7")
 CREDITS = "Thanks to **Croissant** for probing the RE Engine with us and sharing what he found."
 README = ROOT / "README.md"
+VERSION = ROOT / "src" / "version.hpp"
 
 
 def labels():
@@ -44,13 +47,15 @@ def labels():
 
 def tag_title(release, alpha):
     minor = release.split(".")[1] if "." in release else release
+    if int(alpha) == 0:  # (12.177) ALPHA = "0" is the normal release: named like the ones before it (beta11, "v0.11")
+        return f"beta{int(minor)}", f"v{release}"
     return f"alpha{int(minor)}-{int(alpha)}", f"v{release} alpha {int(alpha)}"
 
 
 def info():
     lab = labels()
     tag, title = tag_title(lab["release"], lab["alpha"])
-    return {**lab, "tag": tag, "title": title}
+    return {**lab, "tag": tag, "title": title, "stable": int(lab["alpha"]) == 0}
 
 
 def notes():
@@ -70,7 +75,8 @@ def notes():
     for word in BANNED:
         if word in low:
             raise SystemExit(f"the notes for {want} name '{word}': the release notes never mention the other mod (credit Croissant instead)")
-    out = [f"**{want}**. Alpha: for playtesters; the launcher's alpha channel updates to it by itself.", "", body, "", CREDITS, "",
+    first = f"**{want}**. The stable release." if lab["stable"] else f"**{want}**. Alpha: for playtesters; the launcher's alpha channel updates to it by itself."
+    out = [first, "", body, "", CREDITS, "",
            "Please send `debug.json` (Open data folder) with any bug report."]
     return "\n".join(out) + "\n"
 
@@ -82,32 +88,45 @@ def next_alpha(published):
     return int(lab["alpha"]) + 1
 
 
-def bump(n):
-    """ALPHA = n in the script (its comment line keeps its history), the README's "alpha N" lines, and the tests that pin the number."""
+def bump(n, release=None):
+    """ALPHA = n in the script (its comment line keeps its history), the README's version lines, and the tests that pin the number. n = 0 is the normal release.
+    release: the new release number, when it changes (the first alpha after a normal release)."""
     n = int(n)
     lab = labels()
-    old = int(lab["alpha"])
-    if n == old:
-        print(f"ALPHA is already {n}")
+    old, old_rel = int(lab["alpha"]), lab["release"]
+    rel = release or old_rel
+    if n == old and rel == old_rel:
+        print(f"already {tag_title(rel, n)[1]}")
         return
+    if old == 0 and rel == old_rel:
+        raise SystemExit(f"v{old_rel} is the normal release: its next alpha needs a new release number (bump 1 --release X)")
+    was, now = tag_title(old_rel, old)[1], tag_title(rel, n)[1]
     s = SCRIPT.read_text(encoding="utf-8")
-    s, k = re.subn(r'^(\s*ALPHA = ")' + str(old) + r'(",\s*-- )', lambda m: f'{m.group(1)}{n}{m.group(2)}(alpha {old} released, so this is alpha {n}) ', s, count=1, flags=re.M)
+    s, k = re.subn(r'^(\s*ALPHA = ")' + str(old) + r'(",\s*-- )', lambda m: f'{m.group(1)}{n}{m.group(2)}({was} released, so this is {now}) ', s, count=1, flags=re.M)
     if k != 1:
         raise SystemExit("could not change the ALPHA line")
+    if rel != old_rel:
+        s, k = re.subn(r'^(\s*RELEASE = ")' + re.escape(old_rel) + '"', lambda m: f'{m.group(1)}{rel}"', s, count=1, flags=re.M)
+        v = VERSION.read_text(encoding="utf-8")
+        v, k2 = re.subn(r'(kReleaseVersion = ")' + re.escape(old_rel) + '"', lambda m: f'{m.group(1)}{rel}"', v, count=1)
+        if k != 1 or k2 != 1:
+            raise SystemExit("could not change the release number")
+        VERSION.write_text(v, encoding="utf-8")
     SCRIPT.write_text(s, encoding="utf-8")
     r = README.read_text(encoding="utf-8")
-    r = r.replace(f"release 0.{lab['release'].split('.')[1]}, alpha {old}**", f"release 0.{lab['release'].split('.')[1]}, alpha {n}**")
-    r = r.replace(f"alpha {old}** (\"v{lab['release']} alpha {old}\"; alpha {old - 1} is already published, and the one after this will be alpha {old + 1})",
-                  f"alpha {n}** (\"v{lab['release']} alpha {n}\"; alpha {n - 1} is already published, and the one after this will be alpha {n + 1})")
+    r, k = re.subn(r"This one is \*\*v[^*]*\*\*", f"This one is **{now}**", r)
+    r, k2 = re.subn(r"this tree is \*\*v[^*]*\*\*", f"this tree is **{now}**", r)
+    if k != 1 or k2 != 1:
+        raise SystemExit("could not change the README's version lines")
     README.write_text(r, encoding="utf-8")
     changed = 0
     for t in (ROOT / "tools").glob("lua_smoke*.lua"):
         ts = t.read_text(encoding="utf-8")
-        ts2 = ts.replace(f'ALPHA = "{old}"', f'ALPHA = "{n}"').replace(f"alpha == {old},", f"alpha == {n},")
+        ts2 = ts.replace(f'ALPHA = "{old}"', f'ALPHA = "{n}"').replace(f"alpha == {old},", f"alpha == {n},").replace(f'RELEASE = "{old_rel}"', f'RELEASE = "{rel}"')
         if ts2 != ts:
             t.write_text(ts2, encoding="utf-8")
             changed += 1
-    print(f"ALPHA {old} -> {n} (script, README, {changed} test files)")
+    print(f"{was} -> {now} (script, README, {changed} test files)")
 
 
 def main(argv):
@@ -127,7 +146,7 @@ def main(argv):
         published = argv[argv.index("--published") + 1:] if "--published" in argv else []
         print(next_alpha(set(published)))
     elif cmd == "bump":
-        bump(argv[2])
+        bump(argv[2], argv[argv.index("--release") + 1] if "--release" in argv else None)
     else:
         print(__doc__)
         return 2

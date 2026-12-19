@@ -3300,7 +3300,7 @@ void start_update_check(bool back_to_stable = false, bool auto_download = false)
     std::thread([pre, alpha, back_to_stable, repo, my_alpha, my_name] {
         auto http = make_winhttp_client(user_agent());
         const UpdateCheck c = alpha ? check_alpha(*http, repo, kReleaseVersion, my_alpha)
-                                    : (back_to_stable ? check_back_to_stable(*http, pre) : check_for_update(*http, kReleaseVersion, pre));
+                                    : (back_to_stable ? check_back_to_stable(*http, pre) : check_for_update(*http, kReleaseVersion, pre, my_alpha));
         std::lock_guard<std::mutex> lk(upd.mu);
         upd.release = c.release;
         if (c.state == UpdateCheck::State::Available) {
@@ -3312,12 +3312,12 @@ void start_update_check(bool back_to_stable = false, bool auto_download = false)
             } else if (back_to_stable) {
                 upd.status = "The newest normal release is version " + c.release.version + ".";
             } else {
-                upd.status = "Version " + c.release.version + " is available (you have " + kReleaseVersion + ").";
+                upd.status = "Version " + c.release.version + " is available (you have " + my_name + ").";
                 upd.log.push_back("Update available: version " + c.release.version + ". Click the button in the Updates row to install it.");
             }
         } else if (c.state == UpdateCheck::State::UpToDate) {
             upd.phase = Updates::Phase::UpToDate;
-            upd.status = alpha ? "Up to date (" + my_name + ")." : std::string("Up to date (v") + kReleaseVersion + ").";
+            upd.status = "Up to date (" + my_name + ").";
             upd.auto_download = false;
         } else {
             upd.phase = Updates::Phase::Failed;
