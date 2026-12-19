@@ -1,5 +1,18 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.3 (for v0.13 alpha 3), 19 Dec, by Claude Code
+
+From report 20261219-021319 (both on 13.2; the joiner's clock is 104 s ahead) and 4 screenshots. It also confirms 13.2: both players burst eyes with no crash, and 12.178: the joiner's 69 hits and last blow on chainsaw Jack counted. **Not run in the game.**
+
+- **Boathouse fall** (`CFG.mjack`): goals do not run on a copy, so the joiner never got the event `em8100_Tremors_PL`. The host polls `get_IsTremors` and sends `a|fall|0`; the joiner is put on `TremorsPLBlowPoint` and calls `InteractEventAction.startInteract` inside doUpdate. 6 s later, at a quiet moment, a joiner over 6 m (or 1.5 m in height) away is teleported. Read: `mutated_jack.log` "the fall".
+- **Ship wheel and chainsaw door** (`CFG.intr`): sm1858_InteractSendFsm and InteractSendFsm_Cut were "skipped: door"; now in SCRIPTED and NEAR_PART, so the press plays on the stand-in. The cut press waits up to 600 s and at any distance. 30 s after it was made here, a ChainSaw still in the bag is removed (`X.chainsaw_tick`), never before the door was pressed here.
+- **Chainsaw Jack's burst** (`CFG.jackdo`, `CFG.jackvis`): 12.163 hid the whole body at deadBomb; the host's torn body stays 12.7 s. Now mesh part 2 on, 3 off, hidden when the host's "." is. Also: getPartsEnable was looked up with UInt32 (it is UInt64), so every mesh-part mask ever sent was 0. If he looks wrong at other times, suspect the masks, which work for the first time.
+- **Body bags** (new `CFG.bags`, MSG 52): hook on ChainHelper.setChainImpulseForce, told with the bag's place, made on the same bag inside doUpdate. Read: `body_bags` (guessed > 0 = the vec3 arguments could not be read).
+- **Gun pose**: the pose was let go after 12 s without firing while the gun stayed in the hand (525 of 1,136 s). It is kept while the weapon's own hold pose plays, and for 4 s between a shot and the next "gun" event.
+- **Recoil**: a clip started again was never told. The "act" / "actb" events end in `x<n>` now, raised when the clip's frame goes back; arms are read every 0.08 s around a shot or arm action. Read: act_again / act2_again.
+- **Gun parts** (new `CFG.gpart`, MSG 51, 12 a second at most): the gun's place relative to R_Hand, its moved joints and mesh parts go from the real gun to the copy. Read: `gun_parts.my_guns` (which joints moved). If no joint moves during a reload, the magazine is a separate object: look at the children of the player then.
+- Tests: `py -3.12 tools/lua_mjack_eyes.py` (now with the fall), `tools/lua_jack_hits.py`.
+
 ## 13.2 (v0.13 alpha 2), 19 Dec, by Claude Code
 
 From report 20261219-012135 plus the framework log and dump on the joiner's PC. The owner: "crash when the host broke jacks eye, the joiner broke the hosts arm eye without issues though". **Not run in the game.**

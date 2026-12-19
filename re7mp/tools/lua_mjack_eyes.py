@@ -1,7 +1,7 @@
 """(13.2) Mutated Jack's eyes between the two games, without the game.  py -3.12 tools/lua_mjack_eyes.py"""
 import lupa.lua54 as lupa
 src = open("lua/re7mp.lua", encoding="utf-8").read().replace("\r\n", "\n")
-a = src.index("\nCFG.mjack = {"); body = src[a:src.index("\n-- (12.155, 17 Dec, the owner: \"when one player blows up", a)]
+a = src.index("\nCFG.mjack = {"); body = src[a:src.index("\n-- (13.3, 19 Dec, the owner: \"the body bags", a)]
 MOCK = r'''
 T=100 sent={} calls={} os.clock=function() return T end say=function() end net_on=function(_,f) rx=f end net_send=function(_,t) sent[#sent+1]=t end peer_present=function() return true end player_object=function() end tracer={crumb=function() end}
 function obj(f,c) return {f=f or {},c=c or {},add_ref=function() end,get_field=function(s,k) return s.f[k] end,set_field=function(s,k,v) s.f[k]=v end,call=function(s,k,...) local h=s.c[k] if h==nil then error("no method "..k) end if type(h)=="function" then return h(s,...) end return h end} end
@@ -33,5 +33,17 @@ j.execute("E[3].f.Health=0 E[3].f.IsWeakLostEnd=true run(2)"); pass_on(j, h); h.
 check("the joiner bursts an eye: burst on the host inside the game's update", list(h.globals().calls.values()) == ["burst 2"], list(h.globals().calls.values()))
 n = game("host", True); n.globals().rx("d|2|1000.0|1"); n.execute("run(5)")
 check("no hook on the game's update: no burst call is made", len(list(n.globals().calls.values())) == 0)
+# (13.3) the fall into the water
+h, j = game("host"), game("client"); pass_on(h, j); pass_on(j, h)
+h.execute("ac.c.get_IsTremors=false run(2) ac.c.get_IsTremors=true run(3)"); sent = list(h.globals().sent.values())
+check("his tremor is told once", sent.count("a|fall|0") == 1, sent)
+j.execute("""fell=nil moved=nil pl=obj() player_object=function() return pl end give={player_pose=function() return 0,0,0 end}
+ev=obj({},{["findEventSetting(System.String)"]=function() return obj() end,["startInteract(System.String)"]=function(_,n) fell=n end})
+bp=obj({},{get_Transform=function() return obj({},{get_Position=function() return {x=1,y=2,z=3} end}) end})
+scene_object=function() return obj({},{["findComponents(System.Type)"]=function() return {get_elements=function() return {ev} end} end,["findGameObject(System.String)"]=function() return bp end}) end
+CFG.tp={place=function(_,x) moved=x end,why_not=function() end,target=function() return 20,-5,0 end,go=function(_,w) gone=w end}""")
+pass_on(h, j); j.execute("run(2)")
+check("the joiner is thrown down from his blow point", j.eval("fell") == "em8100_Tremors_PL" and j.eval("moved") == 1)
+j.execute("run(60)"); check("still far from the host afterwards: taken there", j.eval("gone") is not None and j.eval("CFG.mjack.fall_at") is None)
 check("no errors", all(g.eval("CFG.mjack.n.failed") == 0 for g in (h, j, n)), h.eval("CFG.mjack.last_error"))
 raise SystemExit(bad)

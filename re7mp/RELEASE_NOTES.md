@@ -2,6 +2,16 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 3
+- **Boathouse Jack, the fall into the water:** when Jack throws the host down, the joiner should now be thrown down too. If the joiner still ends up somewhere else, they are moved next to the host, so nobody is locked out of the scene.
+- **Chainsaw Jack's death:** his torn body should now stay standing and fall for the joiner, instead of disappearing the moment he explodes.
+- **Chainsaw on the door:** when one player cuts the door open, it should open for both and the chainsaw should break for both.
+- **The wheel on the ship's doors:** when one player turns it, it should now turn and open for both.
+- **Body bags:** a bag one player kicks or shoots should now swing for the other.
+- **The other player's gun:** it should now sit in their right hand all the time, with both hands on it even when they haven't fired for a while. Every shot should show recoil, and moving parts such as the slide and the magazine should show during reloads.
+- **This hasn't been tested in the game yet.** If something looks wrong, please send a bug report from both players.
+- Both players need this version. If your game was already running, restart it through the launcher so it updates.
+
 ## v0.13 alpha 2
 - **Fixed a crash in the boathouse Jack fight:** the joiner's game could crash when the host burst one of his eyes. The joiner no longer sees the splash when the host bursts an eye, only the burst eye itself.
 - **The joiner's hits that burst an eye, and the walkway breaking, now run at a safer moment in the game**, to avoid the same kind of crash.
