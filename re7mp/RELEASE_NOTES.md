@@ -17,7 +17,9 @@ One short section per release, newest first, written for players. The heading is
 - **Lucas's attic ladder** should now come down for both players when one of them presses the button.
 - **Lucas's door:** after one player used a keycard, the other player's card menu could stay shut for good. Found and fixed.
 - **The toy axe puzzle** no longer pulls the other player in. When one player solves it, it is solved for both.
-- **Phone calls:** a player who is far away when the other one answers is now brought to the phone first, so they shouldn't freeze any more.
+- **The shadow puzzle in the attic:** when one player solves it, the stairs should now open for both, wherever the other player is.
+- **The shotgun door:** what's on the statue is now the same for both players, so the door should shut and open for both, whoever takes or places the gun.
+- **Phone calls:** the other player's body no longer stays frozen in the phone pose after the call. This could also freeze their body later on, for example at the shotgun statue. Nobody is moved for a call.
 - **This hasn't been tested in the game yet.** If something looks wrong, please send a bug report from both players.
 - Both players need this version. If your game was already running, restart it through the launcher so it updates.
 

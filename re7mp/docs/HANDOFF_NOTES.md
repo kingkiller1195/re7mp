@@ -1,5 +1,14 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.10 (for v0.13 alpha 6), 19 Dec, by Claude Code
+
+From report 20261219-053834 (same run as the one before, both on 13.7). Nothing run in the game.
+
+- **Attic shadow puzzle (proven).** `InteractShadowPuzzle` sits under the stand; the machine is on `sm9193_ShadowPuzzle03A_Up`. `CFG.puzzle` only looked at the puzzle's own object (`no_fsm` 2371). `stand_fsm` climbs up to 5 parents. This also makes the main hall stand (02A) watched; its item use path is unchanged.
+- **Shotgun door (cause from the files).** `100_BronzeStatue_DoorSync` shuts the door while the statue's machine is in Empty; taking a gun was never told. New `CFG.statue`, MSG 56: Empty/Shotgun/ToyShotgun/BrokenShotgun/DoubleShotgun, told on my own change only.
+- **Phone (proven).** The 13.9 "bring the player over" is taken OUT (the owner does not want it). The stand-in's `EventActionController` stayed active after the call: host's body frozen 1993.5 to 2077.9, and again 2919.5 to 3061.5 at the statue. Ended with `endForceActiveTask` 3 s after the other player's scripted move is over, at the 90 s limit, and after 30 s of playing with no event.
+- Read next: `health.shotgun_statue`, `puzzle_sync` (stand with a machine at 11,11), `player_anchor` ("is let go", `forced_ends`, "would not let go").
+
 ## 13.9 (for v0.13 alpha 6), 19 Dec, by Claude Code
 
 From report 20261219-052554 (both players' files, both on 13.7, so nothing of 13.8 was in it; host clock = joiner + 46.5 s). Nothing run in the game.
@@ -9,7 +18,7 @@ From report 20261219-052554 (both players' files, both on 13.7, so nothing of 13
 - **Attic ladder (proven).** The button's key holds its place and it swings; flag `c03_4A_Main_LadderTakeDown` switches `0_TrophyInteractLadderDown` off. `GS.RUN_ON` now has `sm2145_AtticLadder`; `GS.flag_tick` repairs flag on + ladder up after 8 s.
 - **Blue keycard (proven, our own 13.4 bug).** `I.menu_block` shut every item menu for 2 s (`menu_kept_shut` 1). Now only for the owner object of the machine being set. If `menu_owner_unread` is counted, the owner could not be read and the crank may open the menu again.
 - **Toy axe (proven).** SelectSuccess on sm9398_ShadowPuzzle05A runs the puzzle itself. Only `Clear` is sent, when solved (`I.solve`). The stuck guard leaves a running puzzle alone.
-- **Phone (likely).** Answered 5.5 s before it played on a far joiner's stand-in, never ended, given back after 90 s. A far player is brought over first; one who can't be moved in 20 s is left out.
+- **Phone (replaced in 13.10).** Answered 5.5 s before it played on a far joiner's stand-in, never ended, given back after 90 s. A far player is brought over first; one who can't be moved in 20 s is left out.
 
 ## 13.8 (for v0.13 alpha 6), 19 Dec, by Claude Code
 
