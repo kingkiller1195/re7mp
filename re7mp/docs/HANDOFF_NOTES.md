@@ -1,5 +1,18 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 12.178 (not released yet, meant for v0.13 alpha 1), 19 Dec, by Claude Code
+
+The owner: "we need it to a point where both players are doing damage and contributing" (chainsaw Jack and boathouse Jack). The start, the end and the stages are untouched. **Not run in the game.**
+
+- **Chainsaw Jack on his feet (Em8000)**: he loses no health from anyone then; each hit is taken off five "Large" totals (upper body 800, lower body 700, head 600, whole body 1100, bubble 350, from Em8000ResistParameter.user) and the one that empties drops him to his knees, which opens the bubble. The joiner's hits never reached them. Now the joiner's copy is asked what its real hit is worth (`applyResistParts`, inside the addDamageCore hook, `CFG.jackdo.my_hit`) and "hit|part|side|stun|group|amounts" goes over message 45; the host takes it off the same totals (`their_hit`) and gives the game's own knee-down command (ActionCode 32, type 4 with scissors, else 10) when the game's conditions allow it (`fall_why`, `fall_tick`, 4 s of tries).
+- **On his knees**: the host asks the bubble itself whether it takes damage (`bubble_takes`), the joiner's damage also counts in DamageCount / DamageNumCount (what makes him get up), and the joiner can land the last blow (`last_blow`: only when the bubble's own get_IsEnableDie says yes, health 0 + requestDeadAction(); if his death has not started after 3 s he gets 1 health back and the host's blow ends it).
+- **Both Jacks**: the joiner's health drop on its copy also counts without a fresh swing when a hit record of its own is under 0.6 s old (a running chainsaw).
+- **Boathouse Jack (Em8100)**: the blow that bursts an eye was refused while "a cutscene is playing" and given up after 12 s; that fight may run as an event. It now uses the same rule as every other hit since 12.170 (`HIT.quiet_why`, shared). That this was the cause is suspected, not proven by a file.
+- **Safety**: no damage call and no made-up hit record on either Jack (crashed the host in 12.7, 12.97, 12.152). Each new call is switched off for the session after its first error: `fall_off`, `last_blow_off`, `ask_off` in the debug file.
+- **Read next, `jack_does` in both files**: joiner "my hit N: ... off his totals"; "not known" every time means the copy has no totals and the host works it out from the stun (`worked_out`). Host "the joiner's hit N ... his totals are now", then "he is on his knees from the joiner's hits" or "he did not drop within 4 s: <why>"; `bubble_counted`, "the joiner's last blow". Boathouse: `mutated_jack` counts eye_hits / eye_bursts / gave_up.
+- Only the host needs to be new for the bubble and the eyes; both do for the knee-down.
+- Test: `py -3.12 tools/lua_jack_hits.py` (both games against a mock).
+
 ## 12.177 (v0.12 STABLE), 19 Dec, by Claude Code
 
 The owner played the main game start to finish and asked for v0.12 stable, with v0.13 alphas as the playground for polishing.
