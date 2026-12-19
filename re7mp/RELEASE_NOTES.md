@@ -2,6 +2,14 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 2
+- **Fixed a crash in the boathouse Jack fight:** the joiner's game could crash when the host burst one of his eyes. The joiner no longer sees the splash when the host bursts an eye, only the burst eye itself.
+- **The joiner's hits that burst an eye, and the walkway breaking, now run at a safer moment in the game**, to avoid the same kind of crash.
+- **Fixed a freeze in the scenes with Zoe and Mia at the boathouse:** the mod could start one of these scenes in a way that never ended. You are now moved to the spot and the game starts the scene itself.
+- **Fixed the joiner losing story progress** when the host was still on the title screen.
+- **This hasn't been tested in the game yet.** If something goes wrong, please send a bug report from both players.
+- Both players need this version; please don't fight boathouse Jack on alpha 1. If your game was already running, restart it through the launcher so it updates.
+
 ## v0.13 alpha 1
 **Boss fights: both players should now do real damage to both Jacks.** How the fights start, end and change stages is the same as before.
 - **Chainsaw Jack, standing:** the joiner's hits now help bring him to his knees. Before, only the host's hits did.

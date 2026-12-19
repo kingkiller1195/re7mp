@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.2 (not released yet, meant for v0.13 alpha 2), 19 Dec, by Claude Code
+## 13.2 (v0.13 alpha 2), 19 Dec, by Claude Code
 
 From report 20261219-012135 plus the framework log and dump on the joiner's PC. The owner: "crash when the host broke jacks eye, the joiner broke the hosts arm eye without issues though". **Not run in the game.**
 
@@ -11,7 +11,7 @@ From report 20261219-012135 plus the framework log and dump on the joiner's PC. 
 - `tools/cdump.py` (outside the repo, C:/Mods/re7mpresources/tools) reads reframework_crash.dmp; re2_framework_log.txt has the first exception's stack. Both are only on the PC that crashed.
 - Test: `py -3.12 tools/lua_mjack_eyes.py`.
 
-## 13.1 (not released yet, meant for v0.13 alpha 2), 19 Dec, by Claude Code
+## 13.1 (v0.13 alpha 2), 19 Dec, by Claude Code
 
 From report 20261219-011915 (both on v0.13 alpha 1; the joiner's clock is 74.6 s ahead). The owner: "the host loaded and it is frozen after jumping me here". Not caused by 12.178. **Not run in the game.**
 
