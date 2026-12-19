@@ -1,5 +1,14 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.6 (for v0.13 alpha 4), 19 Dec, by Claude Code
+
+From report 20261219-035552 (both on 13.4, boathouse Jack twice; host clock = joiner + 11.3 s). Nothing run in the game; causes read in the game's code and matched to the host's times.
+
+- **He freezes on the joiner** (`CFG.aim.mj`). Every Em8100 goal but Follow/Discovery starts with `Goal.Base.hasTarget(true)`: target == this game's own Ethan. On the stand-in he could only follow; Tremors (last stage) waited 25 s and 13 s and began 0.1 s after he was put back on the host. Post-hooks answer hasTarget, IsTargetFront, IsAttackDirection, IsAttackBeam, isTargetBeam, isTargetGroundEnemyBeam and IsInEnemyExistAreaClimbAttack for the stand-in. Read: `enemy_aim.mutated_jack.counts` (has_target and changed should rise; errors 0). Not covered: IsSplashRay and IsTargetSupine still look at the host.
+- **Fall 8.7 s early.** 13.3 went by `get_IsTremors`; the host is only thrown when `processTremors` calls `InteractEventAction.startInteract("em8100_Tremors_PL")`. That call is hooked now. If the walkway breaks with no fall told, the joiner falls then. The copy stays driven for 10 s from the fall (`enemy.n_fall_kept`).
+- **Fire.** `weakCtrl` (own hits only) calls `changeBurn` and plays `em8100_Shout_PL`. changeBurn is told both ways (`a|burn|0/1`, `b`). The shout's reel is NOT played on the other player: it may move them.
+- Read: `mutated_jack.log` "the fire", "he goes under", "the fall".
+
 ## 13.5 (for v0.13 alpha 4), 19 Dec, by Claude Code
 
 From report 20261219-033302 (both on 13.4). Nothing run in the game. Host clock = joiner + 0.6 s.
