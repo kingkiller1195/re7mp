@@ -9,6 +9,13 @@ One short section per release, newest first, written for players. The heading is
 - **The wheel on the ship's doors:** when one player turns it, it should now turn and open for both.
 - **Body bags:** a bag one player kicks or shoots should now swing for the other.
 - **The other player's gun:** it should now sit in their right hand all the time, with both hands on it even when they haven't fired for a while. Every shot should show recoil, and moving parts such as the slide and the magazine should show during reloads.
+- **Marguerite's pit fight, a softlock:** if one player was pushed into the pit first, the other player's Marguerite could keep the 1 health she had from the hunt, die at the top of the pit and leave the old house switched off. She should now start the pit fight with full health for both, break through the boards when she dies, and the house should come back.
+- **Marguerite's door scene:** she should no longer be sent after the joiner in the middle of it, or stand in the wall once it ends.
+- **Marguerite's insects:** she should be able to call new ones again instead of repeating the same move.
+- **Insects:** flying insects should now beat their wings for the joiner, swarms should show for the joiner, and nests should stay visible and share their health.
+- **Insects on doors:** when one player burns them off, they should disappear for both. Ethan brushing them off his arms should now show on the other player.
+- **Flamethrower:** its flames should show again after a load or a game over, and it should get quieter with distance like the other guns.
+- **The crank in the old house** should no longer open the other player's inventory.
 - **This hasn't been tested in the game yet.** If something looks wrong, please send a bug report from both players.
 - Both players need this version. If your game was already running, restart it through the launcher so it updates.
 

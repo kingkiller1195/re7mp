@@ -1,5 +1,17 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.4 (for v0.13 alpha 3), 19 Dec, by Claude Code
+
+From report 20261219-025214 (both on 13.2). Nothing run in the game. Test: `py -3.12 tools/lua_marg_pit.py`. Joiner clock = host + 104 s in that report.
+
+- **Pit softlock (cause confirmed in re7.exe and both files).** `Em3100ActionController.requestDeadAction` only breaks the boards, drops her and redraws the house while `Em3100Think.CurrentThinkType` is 4 (BugHole). The host's scene was played for the joiner's sake and the step that sets it never ran, so she stayed type 6 (patrol) at 1 HP. `CFG.marg`: after c03e61_00 (or 25 s after InsectFallEventLineOn) a type other than 4/5 gets `Em3100Order.setThinkState(BugHole)`; a death outside it is asked for again as the pit's; `enemy.die_here` sets the type on the joiner's copy. `J.house_tick` now covers her fight too. Report key `marguerite`.
+- **Door scene.** The host's aim code gave her the joiner as target mid-scene (3571.6): blocked during any scene of either player and 3 s after. The joiner's copy waits until the other player's same scene is over (6 s at most).
+- **Insect limit (probable cause, not proven).** `AIBugEnemyCommonBoard` counts are in `marguerite.insects`; room is made at the limit.
+- **Insects.** Wings are an effect started only by GroundToFly: asked for from the host's clip (`CFG.molded.wings`). `keep_playing` logs a clip that does not run (`insect_clip_fixes`). Em5520 keeps its own AI on a copy (its Think flies the insects). Nests are not hidden when the host stops listing them; the host's wake also draws. Em5* copies follow the host's health.
+- **Door insects.** `CFG.doorbugs`, MSG 53 (next free 54), key `door_insects`. The insects that crawl on Ethan are not shown on the other body, only his sweeping clip.
+- **Flame.** Its objects are remade after a load (`jet_remade`); the sound is restarted when the right loudness changes (`jet_regain`). Both causes are read from the code and counts, not seen.
+- **Crank.** Its machine begins in InventorySelect: `InventoryItemSelect.start` is skipped for 2 s when applied for the other player (`menu_kept_shut`).
+
 ## 13.3 (for v0.13 alpha 3), 19 Dec, by Claude Code
 
 From report 20261219-021319 (both on 13.2; the joiner's clock is 104 s ahead) and 4 screenshots. It also confirms 13.2: both players burst eyes with no crash, and 12.178: the joiner's 69 hits and last blow on chainsaw Jack counted. **Not run in the game.**
