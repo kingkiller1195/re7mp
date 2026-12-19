@@ -1,5 +1,13 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.7 (for v0.13 alpha 5), 19 Dec, by Claude Code
+
+Not run in the game.
+
+- **Left hand idle with guns.** `pl0000_JointMap.jmap` (tools/pakread/jmap.py): mask 120 = chest + right arm + R_Wep, 110 = left arm + L_Wep, 125 = right fingers, 115 = left fingers. The gun pose played on layer 3 with 120 only. New slot `gunl` (layer 4, `CFG.gmot.gun_synth_left`): the same clip with 110, unless a small action with mask 110 is on.
+- `rec.gun_key` was not cleared by a body rebuild, so the pose was not started again. Cleared now.
+- Read: `game_motion.counts.gunl_*` and, on the player's own side, `motion_banks.small_actions.gun_pose.my_left_arm` ("0/2001 left 0/2001" = same clip on both arms; "left nothing" = the game leaves the left arm to layer 0, then 110 is a guess for that clip).
+
 ## 13.6 (for v0.13 alpha 4), 19 Dec, by Claude Code
 
 From report 20261219-035552 (both on 13.4, boathouse Jack twice; host clock = joiner + 11.3 s). Nothing run in the game; causes read in the game's code and matched to the host's times.
