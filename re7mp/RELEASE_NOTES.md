@@ -2,6 +2,16 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 1
+**Boss fights: both players should now do real damage to both Jacks.** How the fights start, end and change stages is the same as before.
+- **Chainsaw Jack, standing:** the joiner's hits now help bring him to his knees. Before, only the host's hits did.
+- **Chainsaw Jack, on his knees:** the joiner's damage now also counts towards when he gets back up, and the joiner can land the final blow.
+- **Boathouse Jack:** the joiner's shots could wear an eye down, but the shot that bursts it could be ignored. That should now work.
+- **Chainsaw:** holding a running chainsaw on either Jack should now count for the joiner without a new swing each time.
+- **This hasn't been tested in the game yet.** If Jack drops at an odd moment, won't drop, or the game crashes, please send a bug report from both players.
+- Both players need this version. If your game was already running, restart it through the launcher so it updates.
+- To go back to the stable v0.12, press "Leave the alpha..." in the launcher.
+
 ## v0.12
 **The main game has now been played from start to finish in co-op.** This release brings together everything from 127 alphas since v0.11.
 

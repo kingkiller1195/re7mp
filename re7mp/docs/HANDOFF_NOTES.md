@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 12.178 (not released yet, meant for v0.13 alpha 1), 19 Dec, by Claude Code
+## 12.178 (v0.13 alpha 1), 19 Dec, by Claude Code
 
 The owner: "we need it to a point where both players are doing damage and contributing" (chainsaw Jack and boathouse Jack). The start, the end and the stages are untouched. **Not run in the game.**
 
