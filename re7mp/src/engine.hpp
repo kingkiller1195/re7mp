@@ -54,7 +54,13 @@ struct Config {
     float bot_pose_first_s = 4.0f;      // loopback bot blocks, crouches and heals in a 16 s loop starting this many seconds in; < 0 = never
     // Co-op save sharing: saves made while connected are sent to the other player.
     bool save_sync = false;
+    // (12.16) false (the default): a save made while connected is only MARKED as a co-op save with the other player on this PC; no file is sent and a file the other
+    // tool sends is ignored. true: the old way (the save file travels to the other PC and is re-signed for their Steam account), kept for the tests and as a switch.
+    bool share_save_files = false;
     std::filesystem::path save_dir;  // ...\userdata\<id>\418370\remote\win64_save
+    // (12.158) the co-op save folder (win64_save_coop) when co-op saves are kept apart: the script is told to use it (re7mp_saveset.json) and the saves made in it are noted
+    // with the other player's name. Empty: one shared folder, as before 12.158. `save_dir` stays the single-player folder: it is copied at the start and never written.
+    std::filesystem::path coop_dir;
     int save_stable_ms = 2500;       // a save must sit untouched this long before it is sent
 };
 
@@ -72,6 +78,7 @@ struct Status {
     uint64_t messages_sent = 0;      // reliable messages queued by the game
     uint64_t messages_received = 0;  // reliable messages delivered to the game
     uint64_t saves_sent = 0;
+    uint64_t saves_labelled = 0;  // (12.16) saves marked as co-op saves with the other player (nothing sent)
     uint64_t saves_received = 0;
     uint64_t states_sent = 0;      // enemy snapshots sent (TCP only)
     uint64_t states_received = 0;  // enemy snapshots received
@@ -79,6 +86,12 @@ struct Status {
     uint32_t my_account = 0;    // (9.42) Steam32 id of the account whose save folder is watched (0 = not known)
     uint32_t peer_account = 0;  // (9.42) the other player's, as their re7mp.exe told us (0 = not told yet)
     int foreign_protocol = 0;  // nonzero: packets are arriving from a re7mp.exe with this (different) protocol version
+    // (12.116) the lobby: who is here and who hosts (see lobby.hpp)
+    bool i_am_host = false;
+    std::string lobby_line;      // e.g. "You (host), Sam"
+    std::vector<std::string> lobby_rows;  // (12.117) one row per player for the launcher's list: "<name>   Host" / "<name>   Joined"
+    bool can_give_host = false;  // I host and the other player's exe can take the role
+    std::string give_to;         // their name, for the button
 };
 
 class Engine {
@@ -100,6 +113,17 @@ public:
     void set_bot_mode(BotMode mode);
     void set_bot_character(const std::string& key);  // (10.5) what the friend looks like; "", "auto" or "none" = it says nothing again
     void teleport_bot_here();  // stationary bot: move it to where you are now
+    void give_host() { give_host_req_ = true; }  // (12.116) hand the host role to the other player (only the host can)
+    // (12.118) bug reports: tell the other player's launcher that a report was filed (it makes its own zip with the same id); and the ones they filed
+    void send_bug_note(const std::string& msg) { std::lock_guard<std::mutex> g(mu_); bug_out_.push_back(msg); }
+    std::vector<std::string> drain_bug_notes() { std::lock_guard<std::mutex> g(mu_); std::vector<std::string> o; o.swap(bug_in_); return o; }
+    // (12.119) the files of a bug report, sent to the launcher that filed it (they go into its zip); and the ones that came from the other player
+    struct BugFile { std::string id, name, data; };
+    void send_bug_files(const std::string& id, const std::vector<std::pair<std::string, std::string>>& files) {
+        std::lock_guard<std::mutex> g(mu_);
+        for (const auto& f : files) bug_files_out_.push_back({id, f.first, f.second});
+    }
+    std::vector<BugFile> drain_bug_files() { std::lock_guard<std::mutex> g(mu_); std::vector<BugFile> o; o.swap(bug_files_in_); return o; }
 
     Status status() const;
     std::vector<std::string> drain_log();  // returns and clears pending log lines
@@ -119,10 +143,14 @@ private:
     std::atomic<uint32_t> bot_char_ver_{0};  // (10.5) goes up each time the window picks the friend's look
     std::string bot_char_want_;              // (guarded by mu_)
     std::atomic<bool> bot_teleport_{false};
+    std::atomic<bool> give_host_req_{false};  // (12.116)
+    uint64_t lobby_self_ = 0, lobby_peer_ = 0; // (12.116) ids in the lobby: Steam IDs, or 1 / 2 over TCP
     std::string name_;
     mutable std::mutex mu_;
     Status status_;
     std::vector<std::string> log_;
+    std::vector<std::string> bug_out_, bug_in_;  // (12.118, guarded by mu_)
+    std::vector<BugFile> bug_files_out_, bug_files_in_;  // (12.119, guarded by mu_)
 };
 
 }  // namespace re7mp

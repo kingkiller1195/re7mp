@@ -1,4 +1,4 @@
-// re7mp.exe: the GUI. Finds your RE7 folder, installs the embedded Lua script, runs the
+// Molded Together Launcher (re7mp.exe until 12.31): the GUI. Finds your RE7 folder, installs the embedded Lua script, runs the
 // networking engine, and shows live status. Win32 only, no third-party dependencies.
 #ifndef UNICODE
 #define UNICODE
@@ -15,12 +15,16 @@
 #include <shlobj.h>
 #include <tlhelp32.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <cwchar>
+#include <cwctype>
 #include <deque>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -30,15 +34,26 @@
 
 #include "engine.hpp"
 #include "character.hpp"
+#include <unordered_map>
 #include "story_sync.hpp"
 #include "enemy_sync.hpp"  // 10.19: the "Sync enemies and the Molded" box
+#include "health_bars.hpp"  // 12.4: the "Health bars above enemies" box
 #include "alpha_channel.hpp"  // (10.24) the alpha channel: where it is, what its windows say, the file the script reads
+#include "smooth_shapes.hpp"   // (12.31, 16:55) soft edges: shapes are drawn 4 times as big and averaged down
+#include "start_options.hpp"   // (12.31, 16:33) Start runs the game through Steam; the window opens in Multiplayer mode
 #include "future_ui.hpp"      // (10.25) the two "coming later" boxes (BioRand 7, VR) and the size of the bigger window
+#include "death_options.hpp"  // (12.31) the "When a player dies" box (re7mp_death.json for the script)
+#include "ui_theme.hpp"       // (12.31) the dark / light colours, the tabs and the credit line
 #include "game_locator.hpp"
 #include "http_win.hpp"
 #include "installer.hpp"
+#include "re8_coop.hpp"   // (12.31, 29 Nov) the Resident Evil 8 tab: croissant's RE8-coop release for this system, its installer, Start through Steam
 #include "packet.hpp"
+#include "bug_report.hpp"  // (12.118) the "Report a bug..." zips
+#include "player_name.hpp"   // (12.35) the name box holds the Steam name until the player types their own
 #include "save_sync.hpp"
+#include "coop_folder.hpp"  // (12.158) co-op saves in their own folder
+#include "json_mini.hpp"
 #include "steam_dyn.hpp"
 #include "updater.hpp"
 #include "version.hpp"
@@ -59,6 +74,8 @@ namespace {
 
 constexpr int kLuaResourceId = 101;       // must match app.rc
 constexpr int kDefaultsResourceId = 102;  // the built-in clips and settings (re7mp/defaults.json), see app.rc
+constexpr int kFriendResourceId = 105;    // (12.157) Ethan's friend (addons/friend.lua), see app.rc
+constexpr int kProbeResourceId = 104;     // (12.54) the developer probe (tools/probes/re7mp_probe.lua), see app.rc
 constexpr int kModelsResourceId = 103;    // (10.13) the full character models (a zip, made by tools/pack_models.py), see app.rc
 constexpr int kIconResourceId = 1;        // (10.13) the program's icon, see app.rc
 constexpr UINT_PTR kTimerId = 1;
@@ -69,7 +86,7 @@ enum : int {
     IDC_DETECT = 1003,
     IDC_MODE_LOOP = 1004,  // IDC_MODE_LOOP and IDC_MODE_NET must stay consecutive (radio group)
     IDC_MODE_NET = 1005,
-    IDC_PORT = 1006,
+    IDC_PORT = 1006,         // (12.31) gone: the port is always 27015
     IDC_PEER = 1007,
     IDC_START = 1008,
     IDC_INSTALL = 1009,
@@ -94,41 +111,119 @@ enum : int {
     IDC_UPD_BTN = 1030,
     IDC_UPD_AUTO = 1033,
     IDC_PLAYAS = 1034,  // 9.31: the "Play as" drop-down
-    IDC_STORY = 1035,   // 9.33: the "Sync story cutscenes (experimental)" box
+    IDC_STORY = 1035,   // 9.33: the "Sync story events (experimental)" box (12.16: was "Sync story cutscenes")
     // (10.26) IDs 1022, 1036 and 1037 were the friend's follows / stays put / beside you radios: gone, the script's F5 key picks follow or stay now
     IDC_STEAM_ID = 1038,    // (10.10) Steam invites: the friend's Steam ID or invite line
     IDC_STEAM_PICK = 1039,  // ... "Pick a friend..."
     IDC_STEAM_COPY = 1040,  // ... "Copy my invite"
     IDC_STEAM_LBL = 1041,
     IDC_CONN_NOTE = 1042,   // the note right of the Connection radios (it says something else for Steam)
-    IDC_PORT_LBL = 1043,
+    IDC_PORT_LBL = 1043,     // (12.31) gone with it
     IDC_ENEMY = 1044,       // 10.19: the "Sync enemies and the Molded" box (ticked unless the ini says otherwise)
     IDC_ALPHA_BTN = 1045,   // (10.24) "Join the alpha..." / "Leave the alpha..."
     IDC_FUT_BIORAND = 1046,  // (10.25) "BioRand 7 randomizer" in the top strip: NOT IMPLEMENTED, only saved (re7mp.ini, biorand=)
     IDC_FUT_VR = 1047,       // (10.25) "VR support" in the top strip: NOT IMPLEMENTED, only saved (re7mp.ini, vr=)
+    IDC_HEALTHBARS = 1048,   // 12.4: the "Health bars above enemies" box (ticked unless the ini says otherwise)
+    // (12.31) the "When a player dies" rows, the header (tabs and buttons), the credit line and the Resident Evil 8 tab
+    IDC_DEATH_MODE = 1049,   // the four ways a death can go (the same four as the script's own drop-down)
+    IDC_DEATH_HOLD = 1050,   // mode 3 only: how the dead player is kept alive while they watch
+    IDC_DEATH_AUTO = 1051,   // mode 3 only: an autosave brings them back too
+    IDC_DEATH_NOTE = 1052,   // one line about the mode that is picked
+    IDC_TAB_RE7 = 1053,      // IDC_TAB_RE7 and IDC_TAB_RE8 are owner-drawn buttons that act as tabs (drawn by draw_owner_button)
+    IDC_TAB_RE8 = 1054,
+    IDC_THEME = 1055,        // top right: a sun and a moon (a pill with both, the one for the mode you are in lit); a click switches
+    // 1056 was the Full screen button (gone: the window's own maximize button does it; F11 still toggles full screen and Esc leaves it)
+    IDC_CREDIT = 1057,       // "Made by ...", right-aligned, just above the log
+    IDC_STRIP_NOTE = 1058,   // "Saved only: no effect yet." next to the two "Coming later" boxes
+    IDC_RE8_HEAD = 1059,
+    IDC_RE8_TEXT = 1060,
+    IDC_TAB_BIORAND = 1062,  // (12.31, 16:33) the red BioRand 7 menu in the top right (an owner-drawn button that acts as the third tab)
+    IDC_BR_HEAD = 1063,      // ... and its page: the heading, the text
+    IDC_BR_TEXT = 1064,
+    IDC_RE8_FRIEND = 1065,   // (12.31, 29 Nov) the Resident Evil 8 page: the friend's SteamID64 box, its hint, the three buttons, the status line, the Linux launch option
+    IDC_RE8_FRIEND_LBL = 1066,
+    IDC_RE8_HINT = 1067,
+    IDC_RE8_INSTALL = 1068,
+    IDC_RE8_START = 1069,
+    IDC_RE8_PAGE = 1070,
+    IDC_RE8_COPY = 1071,
+    IDC_RE8_STATUS = 1072,
+    IDC_RE8_NOTE = 1073,
+    IDC_RE8_DIR = 1074,      // (12.31, 30 Nov) the Resident Evil 8 page's folder box (the folder with re8.exe), its Browse and Detect buttons, the "Updates:" row's text,
+    IDC_RE8_BROWSE = 1075,   // its Check now button and the "Check for updates when this opens" box
+    IDC_RE8_DETECT = 1076,
+    IDC_RE8_UPD = 1077,
+    IDC_RE8_CHECK = 1078,
+    IDC_RE8_AUTO = 1079,
+    IDC_RE8_MYID = 1081,     // (12.32, 2 Dec) the friend row of the Resident Evil 8 page: "Copy my ID". (12.42, 3 Dec: "Pick a friend..." (1080) was removed again, the owner kept this one)
+    IDC_FUT_VR_LINK = 1082,  // (12.41, 3 Dec) the button that opens VR Reloaded's Nexus page; shown only while the VR support box is ticked (update_vr_link). (1081 was "Copy my ID", removed)
+    IDC_PROBE = 1083,        // (12.54) "Developer probe...": installs / removes tools/probes/re7mp_probe.lua (resource 104)
+    IDC_GIVE_HOST = 1084,    // (12.116) the lobby row: "Give host to <name>" (only the host can)
+    IDC_BUG = 1085,          // (12.118) "Report a bug...": a zip of the note and the debug files, for both players
+    IDC_DISCORD = 1086,      // (12.118) opens the mod's Discord
+    IDC_FRIEND_LBL = 1087,   // (12.118) the Ethan's friend row (shown only in that mode)
+    IDC_FRIEND_NOTE = 1088,
+    IDC_COOP_SAVES = 1090,   // (12.158) "Co-op saves...": the list of them, and copying a single-player save into them
+    IDC_BOSSBAR = 1091,      // (12.176) the "Boss health bar" box (ticked unless the ini says otherwise)
+    IDC_FRIEND_ADDON = 1089,  // (12.157) "Ethan's friend add-on...": installs / removes addons/friend.lua (resource 105)
+    IDC_HEADER_LINE = 1061,  // the thin line under the tabs (a plain static painted in the border colour; the etched one left stripes when resized)
 };
 
 struct App {
     HINSTANCE inst = nullptr;
     HWND hwnd = nullptr;
-    HWND gamedir = nullptr, peer = nullptr, port = nullptr, start = nullptr, log = nullptr, name = nullptr;
+    HWND gamedir = nullptr, peer = nullptr, start = nullptr, log = nullptr, name = nullptr;
     HWND savedir = nullptr, st_save = nullptr;
     HWND upd_st = nullptr;
     HWND lbl_peer = nullptr;
-    HWND lbl_port = nullptr, steam_lbl = nullptr, steam_id = nullptr, steam_pick = nullptr, steam_copy = nullptr, conn_note = nullptr;  // (10.10)
+    HWND steam_lbl = nullptr, steam_id = nullptr, steam_pick = nullptr, steam_copy = nullptr, conn_note = nullptr;  // (10.10)
     HWND playas = nullptr;  // 9.31: character drop-down
     HWND playas_label = nullptr, playas_note = nullptr;  // 10.5: its two texts change with the mode
     bool playas_friend = false;                          // 10.5: true while the drop-down is the friend's look (Ethan's friend mode)
     std::string play_as_own = "auto", friend_as = "auto";  // 10.5: what each mode last had picked (the shown one is read from the drop-down)
     HWND st_hook = nullptr, st_peer = nullptr, st_local = nullptr, st_remote = nullptr, st_pkts = nullptr;
+    HWND give_host = nullptr;  // (12.116)
+    bool give_on = false;
+    std::wstring give_text;
     HFONT font = nullptr;
+    HFONT font_title = nullptr;  // (12.31) the Resident Evil 8 tab's heading
+    HFONT font_banner = nullptr; // (12.118) the banner's title
     int dpi = 96;
+    // (12.31) the new look: dark / light, which tab is shown, full screen, and the two rows of the "When a player dies" box
+    bool dark = false;
+    int page = 1;  // 1 = Resident Evil 7 (everything that was in the window), 2 = Resident Evil 8 (a note: nothing is built yet)
+    bool fullscreen = false;
+    LONG_PTR saved_style = 0;
+    WINDOWPLACEMENT saved_place{};
+    bool controls_ready = false;  // false until create_controls() has run (WM_SIZE comes after it, but WM_GETMINMAXINFO before)
+    HBRUSH br_window = nullptr, br_edit = nullptr, br_border = nullptr, br_accent = nullptr;  // (12.31) br_accent: the shown tab's colour (the line under the tabs)
+    HWND death_mode = nullptr, death_hold = nullptr, death_note = nullptr, re8_head = nullptr, br_head = nullptr;
     Engine engine;
+    std::string steam_name;       // (12.35) the player's Steam name (from loginusers.vdf); "" when it could not be read
+    std::string name_steam_last;  // (12.35) the Steam name last put in the name box (re7mp.ini: name_steam)
     bool ui_running = false;
     Mode running_mode = Mode::Loopback;
     std::wstring shown[12];  // last text shown in each status label / button, to avoid flicker
 };
 App g;
+
+// (12.31, 29 Nov) The Resident Evil 8 page's state. g_host_os is decided once, when the window is made (detect_host_os); g_re8_installed is the release tag the
+// installer of this tab last finished with (re7mp.ini, re8_installed); g_re8_busy is true while the download / installer of this tab is running (the window
+// cannot be closed meanwhile, and the RE7 buttons wait, as they do during an install).
+HostOs g_host_os = HostOs::Windows;
+std::string g_re8_installed;
+std::string g_my_re8_id;  // (12.41) the id the box was last filled with (to tell a typed id from the autofilled one)
+bool g_re8_picked = false;  // (12.41) the SteamID64 box holds an id the player picked or typed (kept as it is); false = it follows your own id
+bool g_re8_busy = false;
+// (12.31, 30 Nov) The newest Resident Evil 8 co-op release the last look at GitHub found (or why it failed). A look is one small request on a thread of its own, as the
+// RE7 page's Updates row does it; the 200 ms timer shows the answer (refresh_re8_check). `news`: an answer the window has not shown yet.
+struct Re8Check {
+    std::mutex mu;
+    enum class Phase { Idle, Checking, Done, Failed } phase = Phase::Idle;
+    std::string tag, error;
+    bool news = false;
+};
+Re8Check g_re8_check;
 
 int S(int v) { return MulDiv(v, g.dpi, 96); }
 
@@ -251,15 +346,39 @@ int steam_app_id() {
     return v > 0 ? v : kSteamAppIdDefault;
 }
 
+// (12.31) defined further down, where the rest of the new window code is
+DeathOptions death_from_ui();
+void update_death_ui();
+bool system_prefers_dark();
+
+// (12.31, 16:33) launch_game= in re7mp.ini (start_options.hpp): ON unless it says no.
+bool launch_wanted_now() {
+    wchar_t buf[32] = {};
+    GetPrivateProfileStringW(L"re7mp", L"launch_game", L"1", buf, 32, ini_path().c_str());
+    return launch_wanted(narrow(buf));
+}
+
+std::string steam_persona_now();  // (12.35) defined with the other Steam helpers below
+
 void save_ini() {
     const std::wstring p = ini_path();
     WritePrivateProfileStringW(L"re7mp", L"game_dir", get_text(g.gamedir).c_str(), p.c_str());
-    WritePrivateProfileStringW(L"re7mp", L"mode", network_mode_selected() ? L"network" : L"loopback", p.c_str());
-    WritePrivateProfileStringW(L"re7mp", L"listen", get_text(g.port).c_str(), p.c_str());
+    // (12.31, 16:33) Multiplayer is the default: the choice is the NEW key play_mode (network | friend). Every earlier exe wrote mode=loopback for a player who never
+    // touched the radios, so reading that key would have kept them on Ethan's friend; it is taken out.
+    WritePrivateProfileStringW(L"re7mp", L"mode", nullptr, p.c_str());
+    WritePrivateProfileStringW(L"re7mp", L"play_mode", widen(play_mode_ini_value(network_mode_selected())).c_str(), p.c_str());
+    WritePrivateProfileStringW(L"re7mp", L"launch_game", launch_wanted_now() ? L"1" : L"0", p.c_str());  // (12.31, 16:33) written so it can be found and changed
+    WritePrivateProfileStringW(L"re7mp", L"listen", nullptr, p.c_str());  // (12.31) the port is always 27015 now: an old "listen=" line is taken out
     WritePrivateProfileStringW(L"re7mp", L"peer", get_text(g.peer).c_str(), p.c_str());
     WritePrivateProfileStringW(L"re7mp", L"name", get_text(g.name).c_str(), p.c_str());
+    {   // (12.35) is the name still the automatic one (the Steam name)? Typing a name of your own switches that off for good; an unchanged box keeps following Steam
+        const bool automatic = name_still_auto(narrow(get_text(g.name)), g.steam_name, g.name_steam_last);
+        WritePrivateProfileStringW(L"re7mp", L"name_auto", automatic ? L"1" : L"0", p.c_str());
+        const std::string last = g.steam_name.empty() ? g.name_steam_last : g.steam_name;
+        WritePrivateProfileStringW(L"re7mp", L"name_steam", widen(last).c_str(), p.c_str());
+    }
     WritePrivateProfileStringW(L"re7mp", L"save_dir", get_text(g.savedir).c_str(), p.c_str());
-    WritePrivateProfileStringW(L"re7mp", L"share_saves_on",
+    WritePrivateProfileStringW(L"re7mp", L"separate_saves",  // (12.158) a new key: the old share_saves_on was about copies and labels
                                IsDlgButtonChecked(g.hwnd, IDC_SAVE_SHARE) == BST_CHECKED ? L"1" : L"0", p.c_str());
     WritePrivateProfileStringW(L"re7mp", L"check_updates",
                                IsDlgButtonChecked(g.hwnd, IDC_UPD_AUTO) == BST_CHECKED ? L"1" : L"0", p.c_str());
@@ -270,12 +389,32 @@ void save_ini() {
     WritePrivateProfileStringW(L"re7mp", L"bot", nullptr, p.c_str());  // (10.26) the old "bot=" line (follow / stationary / beside) is not used any more: take it out
     WritePrivateProfileStringW(L"re7mp", L"play_as", widen(g.playas_friend ? g.play_as_own : selected_character()).c_str(), p.c_str());
     WritePrivateProfileStringW(L"re7mp", L"friend_as", widen(g.playas_friend ? selected_character() : g.friend_as).c_str(), p.c_str());  // 10.5
-    WritePrivateProfileStringW(L"re7mp", L"story_sync", IsDlgButtonChecked(g.hwnd, IDC_STORY) == BST_CHECKED ? L"1" : L"0", p.c_str());
+    // (12.31) story sync starts ON (still marked experimental). The key is new: every earlier exe wrote "story_sync=0" when the box was left alone, which would have kept it off.
+    WritePrivateProfileStringW(L"re7mp", L"story_sync", nullptr, p.c_str());  // the old key is taken out
+    WritePrivateProfileStringW(L"re7mp", L"story_sync_on", IsDlgButtonChecked(g.hwnd, IDC_STORY) == BST_CHECKED ? L"1" : L"0", p.c_str());
     WritePrivateProfileStringW(L"re7mp", L"enemy_sync", IsDlgButtonChecked(g.hwnd, IDC_ENEMY) == BST_CHECKED ? L"1" : L"0", p.c_str());  // 10.19
+    WritePrivateProfileStringW(L"re7mp", L"health_bars", IsDlgButtonChecked(g.hwnd, IDC_HEALTHBARS) == BST_CHECKED ? L"1" : L"0", p.c_str());  // 12.4
+    WritePrivateProfileStringW(L"re7mp", L"boss_bar", IsDlgButtonChecked(g.hwnd, IDC_BOSSBAR) == BST_CHECKED ? L"1" : L"0", p.c_str());  // 12.176
+    {   // (12.31) the death options, and the colour mode
+        const DeathOptions o = death_from_ui();
+        WritePrivateProfileStringW(L"re7mp", L"death_mode", std::to_wstring(o.death_mode).c_str(), p.c_str());
+        WritePrivateProfileStringW(L"re7mp", L"death_hold", std::to_wstring(o.hold).c_str(), p.c_str());
+        WritePrivateProfileStringW(L"re7mp", L"death_auto", o.auto_revives ? L"1" : L"0", p.c_str());
+        WritePrivateProfileStringW(L"re7mp", L"theme", widen(ui_theme::theme_ini_value(g.dark)).c_str(), p.c_str());
+    }
     WritePrivateProfileStringW(L"re7mp", L"channel", g_alpha.on ? L"alpha" : L"stable", p.c_str());  // (10.24)
     // (10.25) the two "coming later" boxes: saved and nothing else (future_ui.hpp). Only the program reads these two lines.
     WritePrivateProfileStringW(L"re7mp", L"biorand", IsDlgButtonChecked(g.hwnd, IDC_FUT_BIORAND) == BST_CHECKED ? L"1" : L"0", p.c_str());
     WritePrivateProfileStringW(L"re7mp", L"vr", IsDlgButtonChecked(g.hwnd, IDC_FUT_VR) == BST_CHECKED ? L"1" : L"0", p.c_str());
+    // (12.31, 29 Nov) the Resident Evil 8 page: the friend's SteamID64 for croissant's installer, and the release it last installed (nothing written when empty)
+    const std::wstring re8_friend = get_text(GetDlgItem(g.hwnd, IDC_RE8_FRIEND));
+    WritePrivateProfileStringW(L"re7mp", L"re8_friend", re8_friend.empty() ? nullptr : re8_friend.c_str(), p.c_str());
+    WritePrivateProfileStringW(L"re7mp", L"re8_friend_picked", g_re8_picked ? L"1" : L"0", p.c_str());
+    WritePrivateProfileStringW(L"re7mp", L"re8_installed", g_re8_installed.empty() ? nullptr : widen(g_re8_installed).c_str(), p.c_str());
+    // (12.31, 30 Nov) the folder with re8.exe, and whether the page looks for a newer release when the window opens
+    const std::wstring re8_dir = get_text(GetDlgItem(g.hwnd, IDC_RE8_DIR));
+    WritePrivateProfileStringW(L"re7mp", L"re8_dir", re8_dir.empty() ? nullptr : re8_dir.c_str(), p.c_str());
+    WritePrivateProfileStringW(L"re7mp", L"re8_check_updates", IsDlgButtonChecked(g.hwnd, IDC_RE8_AUTO) == BST_CHECKED ? L"1" : L"0", p.c_str());
 }
 
 void load_ini() {
@@ -283,24 +422,34 @@ void load_ini() {
     wchar_t buf[1024];
     GetPrivateProfileStringW(L"re7mp", L"game_dir", L"", buf, 1024, p.c_str());
     SetWindowTextW(g.gamedir, buf);
-    GetPrivateProfileStringW(L"re7mp", L"listen", L"27015", buf, 1024, p.c_str());
-    SetWindowTextW(g.port, buf);
     GetPrivateProfileStringW(L"re7mp", L"peer", L"", buf, 1024, p.c_str());
     SetWindowTextW(g.peer, buf);
-    GetPrivateProfileStringW(L"re7mp", L"name", L"Player", buf, 1024, p.c_str());
-    SetWindowTextW(g.name, buf);
+    {   // (12.35) "make the name auto fill in the re7 block as your steam name": the box shows the Steam name until the player types their own (player_name.hpp)
+        wchar_t saved[1024], flag[16], last[1024];
+        GetPrivateProfileStringW(L"re7mp", L"name", L"", saved, 1024, p.c_str());
+        GetPrivateProfileStringW(L"re7mp", L"name_auto", L"", flag, 16, p.c_str());
+        GetPrivateProfileStringW(L"re7mp", L"name_steam", L"", last, 1024, p.c_str());
+        g.steam_name = steam_persona_now();
+        g.name_steam_last = narrow(last);
+        const bool automatic = name_auto_from_ini(narrow(flag), narrow(saved), g.steam_name, g.name_steam_last);
+        const std::string shown = name_for_box(automatic, narrow(saved), g.steam_name);
+        SetWindowTextW(g.name, widen(shown).c_str());
+        if (automatic && !g.steam_name.empty() && shown != clean_player_name(narrow(saved)))
+            log_line("Your name is now your Steam name: " + shown + " (type another name in the box to keep your own).");
+        if (!g.steam_name.empty()) g.name_steam_last = g.steam_name;
+    }
     GetPrivateProfileStringW(L"re7mp", L"save_dir", L"", buf, 1024, p.c_str());
     SetWindowTextW(g.savedir, buf);
     // Save sharing is ON unless it was switched off (9.22). The key is new, so an old ini that only says "0" because that used to be the
     // default does not keep it off. WM_CREATE switches it off again when no Steam save folder can be found.
-    GetPrivateProfileStringW(L"re7mp", L"share_saves_on", L"1", buf, 1024, p.c_str());
+    GetPrivateProfileStringW(L"re7mp", L"separate_saves", L"1", buf, 1024, p.c_str());
     CheckDlgButton(g.hwnd, IDC_SAVE_SHARE, lstrcmpiW(buf, L"0") == 0 ? BST_UNCHECKED : BST_CHECKED);
     GetPrivateProfileStringW(L"re7mp", L"check_updates", L"1", buf, 1024, p.c_str());
     CheckDlgButton(g.hwnd, IDC_UPD_AUTO, lstrcmpiW(buf, L"0") == 0 ? BST_UNCHECKED : BST_CHECKED);
-    GetPrivateProfileStringW(L"re7mp", L"mode", L"loopback", buf, 1024, p.c_str());
-    CheckRadioButton(g.hwnd, IDC_MODE_LOOP, IDC_MODE_NET, lstrcmpiW(buf, L"network") == 0 ? IDC_MODE_NET : IDC_MODE_LOOP);
+    GetPrivateProfileStringW(L"re7mp", L"play_mode", L"network", buf, 1024, p.c_str());  // (12.31, 16:33) Multiplayer unless the ini says friend (start_options.hpp)
+    CheckDlgButton(g.hwnd, IDC_MODE_NET, play_mode_is_network(narrow(buf)) ? BST_CHECKED : BST_UNCHECKED);  // (12.118) one switch
     GetPrivateProfileStringW(L"re7mp", L"transport", L"tcp-host", buf, 1024, p.c_str());
-    // an old re7mp.ini may still say "udp": that choice is gone, so it becomes "I host"
+    // an old re7mp.ini may still say "udp": that choice is gone, so it becomes "Host"
     CheckRadioButton(g.hwnd, IDC_TR_HOST, IDC_TR_STEAM,
                      lstrcmpiW(buf, L"steam") == 0 ? IDC_TR_STEAM : (lstrcmpiW(buf, L"tcp-join") == 0 ? IDC_TR_JOIN : IDC_TR_HOST));  // 10.10: "steam" is new
     GetPrivateProfileStringW(L"re7mp", L"steam_peer", L"", buf, 1024, p.c_str());
@@ -311,15 +460,47 @@ void load_ini() {
     GetPrivateProfileStringW(L"re7mp", L"friend_as", L"auto", buf, 1024, p.c_str());
     g.friend_as = narrow(buf);
     show_playas_for_mode(true);  // the drop-down shows the pick of the mode that is selected
-    // 9.33: experimental, so it starts OFF; only an ini that says "1" turns it on
-    GetPrivateProfileStringW(L"re7mp", L"story_sync", L"0", buf, 1024, p.c_str());
-    CheckDlgButton(g.hwnd, IDC_STORY, lstrcmpiW(buf, L"1") == 0 ? BST_CHECKED : BST_UNCHECKED);
+    // (12.31) story sync starts ON (experimental, but "it should be enabled by default"); only an ini that says "story_sync_on=0" turns it off. The key of the older exes
+    // (story_sync, which was 0 for everyone who never ticked it) is not read.
+    GetPrivateProfileStringW(L"re7mp", L"story_sync_on", L"1", buf, 1024, p.c_str());
+    CheckDlgButton(g.hwnd, IDC_STORY, BST_CHECKED);  // (12.118, the owner: "the ticks that sync story events and enemies should be always on") the box is hidden and always on
     // 10.19: enemy and Molded sync starts ON; only an ini that says "0" turns it off
     GetPrivateProfileStringW(L"re7mp", L"enemy_sync", L"1", buf, 1024, p.c_str());
-    CheckDlgButton(g.hwnd, IDC_ENEMY, lstrcmpiW(buf, L"0") == 0 ? BST_UNCHECKED : BST_CHECKED);
+    CheckDlgButton(g.hwnd, IDC_ENEMY, BST_CHECKED);  // (12.118) always on, hidden
+    // 12.4: the health bars above enemies start ON; only an ini that says "0" turns them off
+    GetPrivateProfileStringW(L"re7mp", L"health_bars", L"1", buf, 1024, p.c_str());
+    CheckDlgButton(g.hwnd, IDC_HEALTHBARS, lstrcmpiW(buf, L"0") == 0 ? BST_UNCHECKED : BST_CHECKED);
+    // 12.176: so does the boss bar at the top of the screen
+    GetPrivateProfileStringW(L"re7mp", L"boss_bar", L"1", buf, 1024, p.c_str());
+    CheckDlgButton(g.hwnd, IDC_BOSSBAR, lstrcmpiW(buf, L"0") == 0 ? BST_UNCHECKED : BST_CHECKED);
+    {   // (12.31) what happens when a player dies (the default is "Downed and revive", held at 1 health, autosave does not revive) and the colour mode
+        DeathOptions o;
+        o.death_mode = static_cast<int>(GetPrivateProfileIntW(L"re7mp", L"death_mode", 4, p.c_str()));
+        o.hold = 2;  // (12.53) an old death_hold=1 in re7mp.ini is ignored
+        o.auto_revives = GetPrivateProfileIntW(L"re7mp", L"death_auto", 0, p.c_str()) == 1;
+        o = death_options_clean(o);
+        SendMessageW(g.death_mode, CB_SETCURSEL, static_cast<WPARAM>(o.death_mode - 1), 0);
+        CheckDlgButton(g.hwnd, IDC_DEATH_AUTO, o.auto_revives ? BST_CHECKED : BST_UNCHECKED);
+        update_death_ui();
+        GetPrivateProfileStringW(L"re7mp", L"theme", L"", buf, 1024, p.c_str());
+        g.dark = ui_theme::theme_from_ini(narrow(buf), system_prefers_dark());  // no choice saved yet: the Windows setting
+    }
     // (10.25) the two "coming later" boxes start OFF; only an ini that says yes (future_flag_on) ticks one. Nothing else reads them.
     GetPrivateProfileStringW(L"re7mp", L"biorand", L"0", buf, 1024, p.c_str());
     CheckDlgButton(g.hwnd, IDC_FUT_BIORAND, future_flag_on(narrow(buf)) ? BST_CHECKED : BST_UNCHECKED);
+    // (12.31, 29 Nov) the Resident Evil 8 page: the SteamID64 box and the release this tab last installed.
+    // (12.41, 3 Dec: "the steamid64 for re8 should autofill with your current id64") The box follows YOUR id (autofill_re8_id, after the window is made) unless an id was picked or typed
+    // there: re8_friend_picked=1 keeps what was saved. The old fallback to the RE7 Steam box's id (the friend's) is gone.
+    GetPrivateProfileStringW(L"re7mp", L"re8_friend", L"", buf, 1024, p.c_str());
+    g_re8_picked = GetPrivateProfileIntW(L"re7mp", L"re8_friend_picked", 0, p.c_str()) == 1 && buf[0] != 0;
+    if (!g_re8_picked) buf[0] = 0;  // an id saved by an older exe (it was the friend's, filled from the RE7 page) is replaced by your own
+    SetWindowTextW(GetDlgItem(g.hwnd, IDC_RE8_FRIEND), buf);
+    GetPrivateProfileStringW(L"re7mp", L"re8_installed", L"", buf, 64, p.c_str());
+    g_re8_installed = narrow(buf);
+    GetPrivateProfileStringW(L"re7mp", L"re8_dir", L"", buf, 1024, p.c_str());  // (12.31, 30 Nov) the folder with re8.exe; the box looks for a newer release unless the ini says 0
+    SetWindowTextW(GetDlgItem(g.hwnd, IDC_RE8_DIR), buf);
+    GetPrivateProfileStringW(L"re7mp", L"re8_check_updates", L"1", buf, 1024, p.c_str());
+    CheckDlgButton(g.hwnd, IDC_RE8_AUTO, lstrcmpiW(buf, L"0") == 0 ? BST_UNCHECKED : BST_CHECKED);
     GetPrivateProfileStringW(L"re7mp", L"vr", L"0", buf, 1024, p.c_str());
     CheckDlgButton(g.hwnd, IDC_FUT_VR, future_flag_on(narrow(buf)) ? BST_CHECKED : BST_UNCHECKED);
     // (10.24) the alpha channel: everyone starts on the normal releases; only an ini that says "alpha" (the Join button writes it) is on the alpha.
@@ -341,7 +522,8 @@ void load_ini() {
 
 // ---------------------------------------------------------------- finding the game
 
-std::optional<fs::path> find_running_re7() {
+// (12.31, 29 Nov) The folder of a running game by its exe name (Resident Evil 7: re7.exe; the Resident Evil 8 tab asks for re8.exe).
+std::optional<fs::path> find_running_game(const wchar_t* exe_name) {
     HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
     if (snap == INVALID_HANDLE_VALUE) return std::nullopt;
     std::optional<fs::path> result;
@@ -349,7 +531,7 @@ std::optional<fs::path> find_running_re7() {
     pe.dwSize = sizeof(pe);
     if (Process32FirstW(snap, &pe)) {
         do {
-            if (lstrcmpiW(pe.szExeFile, L"re7.exe") != 0) continue;
+            if (lstrcmpiW(pe.szExeFile, exe_name) != 0) continue;
             HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pe.th32ProcessID);
             if (!h) continue;
             wchar_t buf[MAX_PATH * 2];
@@ -362,6 +544,7 @@ std::optional<fs::path> find_running_re7() {
     CloseHandle(snap);
     return result;
 }
+std::optional<fs::path> find_running_re7() { return find_running_game(L"re7.exe"); }
 
 std::optional<fs::path> find_re7_via_steam() {
     std::vector<fs::path> roots;
@@ -380,26 +563,28 @@ std::optional<fs::path> find_re7_via_steam() {
 
 // (9.42) The Steam account that is signed in right now: a registry value Steam keeps up to date (0 when Steam is not running or nobody is
 // signed in). A plain read; nothing is sent to Steam and nothing of Steam's is changed.
+// (12.53) defined further down, next to the Linux home-folder lookup
+std::vector<fs::path> re8_steam_roots();
+uint32_t linux_active_user();
+extern std::string g_steam_account_how;  // (12.68) defined next to linux_active_user
+
 uint32_t steam_active_user() {
     DWORD v = 0;
     DWORD size = sizeof(v);  // bytes
     if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\Valve\\Steam\\ActiveProcess", L"ActiveUser", RRF_RT_REG_DWORD, nullptr, &v,
-                     &size) == ERROR_SUCCESS) {
+                     &size) == ERROR_SUCCESS && v != 0) {
         return static_cast<uint32_t>(v);
     }
+    // (12.53, 4 Dec: "the exe says steam is running but not signed in on linux") under Proton / Wine that key is empty: Linux Steam keeps it in ~/.steam/registry.vdf
+    if (g_host_os == HostOs::Linux) return linux_active_user();
     return 0;
 }
 
 // The RE7 save folder of the account Steam is signed in as (else the last one that signed in, else the one with the newest save).
 SaveDirChoice choose_save_dir_via_steam() {
-    std::vector<fs::path> roots;
-    wchar_t buf[MAX_PATH * 2];
-    DWORD size = sizeof(buf);  // bytes
-    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\Valve\\Steam", L"SteamPath", RRF_RT_REG_SZ, nullptr, buf, &size) ==
-        ERROR_SUCCESS) {
-        roots.emplace_back(std::wstring(buf));
-    }
-    roots.emplace_back(L"C:\\Program Files (x86)\\Steam");
+    // (12.53, 4 Dec: on a Steam Deck "no RE7 save folder was found under C:\Program Files (x86)\Steam\userdata") the same Steam folders the RE8 page looks in: on Linux
+    // Linux Steam's own (~/.local/share/Steam: Proton keeps a game's saves in its userdata), then the registry's SteamPath, then the default Windows folder
+    const std::vector<fs::path> roots = re8_steam_roots();
     const uint32_t active = steam_active_user();
     SaveDirChoice first_miss;
     for (const auto& r : roots) {
@@ -509,6 +694,24 @@ std::vector<fs::path> steam_dll_dirs() {
 // The Steam ID of the account signed in to Steam right now (0 when Steam is not running).
 uint64_t my_steam_id() { return steam64_from_account(steam_active_user()); }
 
+// (12.35) The Steam name for the "Your name" box: the PersonaName (what friends see) of the account signed in now, or failing that the one signed in last, from Steam's
+// own config\loginusers.vdf. Never the login name. "" when Steam is not installed or the file has no such account.
+std::string steam_persona_now() {
+    // (12.53) the first Steam folder that has the file (on Linux: Linux Steam's own folder; see re8_steam_roots)
+    std::ifstream f;
+    for (const fs::path& steam : re8_steam_roots()) {
+        f.open(steam / L"config" / L"loginusers.vdf", std::ios::binary);
+        if (f) break;
+        f.clear();
+    }
+    if (!f) return std::string();
+    const std::string vdf((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    uint64_t who = my_steam_id();
+    if (who == 0) who = parse_loginusers_most_recent(vdf);
+    if (who == 0) return std::string();
+    return clean_player_name(parse_loginusers_persona(vdf, who, false));
+}
+
 void put_on_clipboard(const std::wstring& text) {
     if (!OpenClipboard(g.hwnd)) return;
     EmptyClipboard();
@@ -529,7 +732,8 @@ void put_on_clipboard(const std::wstring& text) {
 void copy_my_invite() {
     const uint64_t me = my_steam_id();
     if (me == 0) {
-        MessageBoxW(g.hwnd, L"Steam does not seem to be running (or nobody is signed in). Start Steam first, then try again.", L"RE7 Multiplayer", MB_ICONINFORMATION);
+        if (!g_steam_account_how.empty()) log_line("Steam: " + g_steam_account_how);
+        MessageBoxW(g.hwnd, L"Steam does not seem to be running (or nobody is signed in). Start Steam first, then try again.", L"Molded Together Launcher", MB_ICONINFORMATION);
         return;
     }
     Invite inv;
@@ -547,15 +751,17 @@ struct FriendsFetch {
     bool busy = false;
     std::vector<SteamFriendInfo> list;
     std::string err;
+    int target = IDC_STEAM_ID;  // (12.32) the box the pick goes into: the Resident Evil 7 page's Steam ID box, or the Resident Evil 8 page's friend box (IDC_RE8_FRIEND)
 };
 FriendsFetch g_friends;
 
-void start_friends_fetch() {
+void start_friends_fetch(int target = IDC_STEAM_ID) {
     if (g.ui_running) return;  // a running link has the Steam interface open; asking again would shut that one down
     {
         std::lock_guard<std::mutex> lk(g_friends.mu);
         if (g_friends.busy) return;
         g_friends.busy = true;
+        g_friends.target = target;
     }
     log_line("Steam: reading your friends list...");
     const auto dirs = steam_dll_dirs();
@@ -574,39 +780,386 @@ void start_friends_fetch() {
     }).detach();
 }
 
+void show_friend_picker(const std::vector<SteamFriendInfo>& list);
 void show_friends_menu() {
     std::vector<SteamFriendInfo> list;
     std::string err;
+    int target = IDC_STEAM_ID;
     {
         std::lock_guard<std::mutex> lk(g_friends.mu);
         list = g_friends.list;
         err = g_friends.err;
+        target = g_friends.target;
     }
+    const bool for_re8 = false;  // (12.42) "Pick a friend..." on the Resident Evil 8 page is gone: this menu only serves the Resident Evil 7 page again
+    (void)target;
     if (list.empty()) {
         log_line("Steam: " + (err.empty() ? std::string("no friends were listed") : err));
         const std::wstring msg = L"Could not list your Steam friends: " + widen(err.empty() ? "none were listed" : err) +
-                                 L"\n\nYou can still type your friend's Steam ID (17 digits) or paste their invite line.";
-        MessageBoxW(g.hwnd, msg.c_str(), L"RE7 Multiplayer", MB_ICONINFORMATION);
+                                 (for_re8 ? L"\n\nYou can still paste your friend's SteamID64: 17 digits starting 7656119. It is in the address of their Steam profile "
+                                            L"(steamcommunity.com/profiles/<the number>); a friend with a custom address can be looked up at steamid.io."
+                                          : L"\n\nYou can still type your friend's Steam ID (17 digits) or paste their invite line.");
+        MessageBoxW(g.hwnd, msg.c_str(), L"Molded Together Launcher", MB_ICONINFORMATION);
         return;
     }
     log_line("Steam: " + std::to_string(list.size()) + " friend(s) listed" + (err.empty() ? std::string() : " (" + err + ")") + ".");
-    HMENU menu = CreatePopupMenu();
-    const size_t shown = list.size() < 60 ? list.size() : 60;
-    for (size_t i = 0; i < shown; ++i) {
-        std::wstring label = widen(list[i].name.empty() ? std::to_string(list[i].id) : list[i].name);
-        label += list[i].in_re7 ? L"   (playing RE7 now)" : (list[i].online ? L"   (online)" : L"   (offline)");
-        AppendMenuW(menu, MF_STRING, kFriendMenuBase + static_cast<UINT>(i), label.c_str());
+    show_friend_picker(list);
+}
+
+// ---------------------------------------------------------------- (12.35) Steam's own invites: "Join Game" in the friends list, "Invite to Game" in the overlay
+// The owner (2 Dec): "streamline the steam invites to see if people can invite others through steam overlay". While a link runs, the host's friends list shows "waiting for a
+// friend" with a connect line (steam_transport.cpp). The friend who uses "Join Game" or accepts the invite reaches THIS exe only if Steam is started in it and its callbacks
+// are pumped, so while the window is open with "Steam invites" chosen and no link running, the exe keeps Steam started (a handle onto the exe's one Steam connection) and
+// pumps it about once a second. A request fills the Friend's ID box and, after a Yes, presses Start. UNVERIFIED in the real game: whether Steam hands "Join Game" to a
+// program that runs as Spacewar (480) is what the log lines are for. Side effect: while this is on, Steam shows you as playing Spacewar.
+constexpr UINT kMsgListen = WM_APP + 3;
+void do_start();
+void update_enabled();
+
+
+// ---------------------------------------------------------------- (12.120) THE FRIEND PICKER
+// The owner (12 Dec): "the pick a friend needs to be more friendly and easier to find and choose a friend to invite ... showing the profile picture of the steam
+// accounts? ... what about being able to invite someone from the steam chat?" -> "Build the new steam invite system". A window of its own instead of the old menu:
+// a search box, the friends with their Steam picture, name and status (playing RE7 / online / away / offline, in that order), and two buttons:
+//   Invite through Steam  sends Steam's game invite (it appears in their Steam chat), puts their ID in the Friend's ID box and offers to press Start;
+//                         when they accept, their launcher fills in your ID and asks them to join (on_steam_join, 12.35)
+//   Use this friend       only puts their ID in the box (as the old menu did); a double-click does the same.
+COLORREF rgb_of(uint32_t c);
+void set_dark_title_bar(HWND h, bool dark);
+struct FriendPicker {
+    HWND wnd = nullptr, search = nullptr, list = nullptr, invite = nullptr, use = nullptr;
+    std::vector<SteamFriendInfo> all;
+    std::vector<size_t> shown;  // indices into `all`, filtered by the search
+    int done = 0;               // 1 use, 2 invite, -1 closed
+    size_t pick = 0;
+};
+FriendPicker g_fp;
+
+std::wstring friend_status(const SteamFriendInfo& f) {
+    if (f.in_re7) return L"Playing Resident Evil 7";
+    switch (f.state) {
+        case 0: return L"Offline";
+        case 2: return L"Busy";
+        case 3: return L"Away";
+        case 4: return L"Snooze";
+        default: return L"Online";
     }
-    RECT r{};
-    GetWindowRect(g.steam_pick, &r);
+}
+
+void fp_fill() {
+    const std::wstring q = get_text(g_fp.search);
+    std::wstring ql = q;
+    for (auto& c : ql) c = static_cast<wchar_t>(towlower(c));
+    g_fp.shown.clear();
+    for (size_t i = 0; i < g_fp.all.size(); ++i) {
+        std::wstring n = widen(g_fp.all[i].name);
+        for (auto& c : n) c = static_cast<wchar_t>(towlower(c));
+        if (ql.empty() || n.find(ql) != std::wstring::npos || widen(std::to_string(g_fp.all[i].id)).find(q) != std::wstring::npos) g_fp.shown.push_back(i);
+    }
+    SendMessageW(g_fp.list, WM_SETREDRAW, FALSE, 0);
+    SendMessageW(g_fp.list, LB_RESETCONTENT, 0, 0);
+    for (size_t k = 0; k < g_fp.shown.size(); ++k) SendMessageW(g_fp.list, LB_ADDSTRING, 0, static_cast<LPARAM>(k));
+    if (!g_fp.shown.empty()) SendMessageW(g_fp.list, LB_SETCURSEL, 0, 0);
+    SendMessageW(g_fp.list, WM_SETREDRAW, TRUE, 0);
+    InvalidateRect(g_fp.list, nullptr, TRUE);
+    EnableWindow(g_fp.invite, !g_fp.shown.empty());
+    EnableWindow(g_fp.use, !g_fp.shown.empty());
+}
+
+void fp_draw(const DRAWITEMSTRUCT* d) {
+    if (d->itemID == static_cast<UINT>(-1) || d->itemID >= g_fp.shown.size()) return;
+    const SteamFriendInfo& f = g_fp.all[g_fp.shown[d->itemID]];
+    const auto pal = ui_theme::palette(g.dark);
+    const bool sel = (d->itemState & ODS_SELECTED) != 0;
+    const COLORREF bg = sel ? rgb_of(ui_theme::accent_of(pal, ui_theme::Game::Re7)) : rgb_of(pal.edit_bg);
+    const COLORREF fg = sel ? rgb_of(pal.on_accent) : rgb_of(pal.edit_text);
+    HBRUSH b = CreateSolidBrush(bg);
+    FillRect(d->hDC, &d->rcItem, b);
+    DeleteObject(b);
+    const int pad = S(4), av = (d->rcItem.bottom - d->rcItem.top) - 2 * pad;
+    RECT ar{d->rcItem.left + pad, d->rcItem.top + pad, d->rcItem.left + pad + av, d->rcItem.top + pad + av};
+    if (!f.avatar_rgba.empty() && f.avatar_w > 0 && f.avatar_h > 0) {
+        std::vector<uint8_t> bgra(f.avatar_rgba.size());
+        for (size_t i = 0; i + 3 < bgra.size(); i += 4) {
+            bgra[i] = f.avatar_rgba[i + 2];
+            bgra[i + 1] = f.avatar_rgba[i + 1];
+            bgra[i + 2] = f.avatar_rgba[i];
+            bgra[i + 3] = 255;
+        }
+        BITMAPINFO bi{};
+        bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
+        bi.bmiHeader.biWidth = f.avatar_w;
+        bi.bmiHeader.biHeight = -f.avatar_h;  // top-down
+        bi.bmiHeader.biPlanes = 1;
+        bi.bmiHeader.biBitCount = 32;
+        bi.bmiHeader.biCompression = BI_RGB;
+        SetStretchBltMode(d->hDC, HALFTONE);
+        StretchDIBits(d->hDC, ar.left, ar.top, av, av, 0, 0, f.avatar_w, f.avatar_h, bgra.data(), &bi, DIB_RGB_COLORS, SRCCOPY);
+    } else {  // no picture (yet): the first letter on a grey square
+        HBRUSH gb = CreateSolidBrush(RGB(90, 96, 92));
+        FillRect(d->hDC, &ar, gb);
+        DeleteObject(gb);
+        const std::wstring n = widen(f.name);
+        const wchar_t first[2] = {n.empty() ? L'?' : static_cast<wchar_t>(towupper(n[0])), 0};
+        SetBkMode(d->hDC, TRANSPARENT);
+        SetTextColor(d->hDC, RGB(240, 240, 240));
+        DrawTextW(d->hDC, first, 1, &ar, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    }
+    // a dot in the status colour on the picture's corner
+    const COLORREF dot = f.in_re7 ? RGB(144, 186, 60) : f.state == 0 ? RGB(110, 110, 110) : (f.state == 3 || f.state == 4) ? RGB(220, 170, 60) : RGB(87, 203, 222);
+    {
+        HBRUSH db = CreateSolidBrush(dot);
+        HGDIOBJ ob = SelectObject(d->hDC, db);
+        HGDIOBJ op = SelectObject(d->hDC, GetStockObject(NULL_PEN));
+        Ellipse(d->hDC, ar.right - S(10), ar.bottom - S(10), ar.right + S(2), ar.bottom + S(2));
+        SelectObject(d->hDC, op);
+        SelectObject(d->hDC, ob);
+        DeleteObject(db);
+    }
+    SetBkMode(d->hDC, TRANSPARENT);
+    RECT nr{ar.right + S(10), d->rcItem.top + pad, d->rcItem.right - pad, (d->rcItem.top + d->rcItem.bottom) / 2 + S(2)};
+    HGDIOBJ of = SelectObject(d->hDC, g.font_title ? g.font_title : g.font);
+    SetTextColor(d->hDC, fg);
+    const std::wstring name = widen(f.name.empty() ? std::to_string(f.id) : f.name);
+    DrawTextW(d->hDC, name.c_str(), -1, &nr, DT_LEFT | DT_BOTTOM | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+    SelectObject(d->hDC, g.font);
+    RECT sr{nr.left, nr.bottom, nr.right, d->rcItem.bottom - pad};
+    SetTextColor(d->hDC, sel ? fg : dot);
+    const std::wstring st = friend_status(f);
+    DrawTextW(d->hDC, st.c_str(), -1, &sr, DT_LEFT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX);
+    SelectObject(d->hDC, of);
+    if (d->itemState & ODS_FOCUS) DrawFocusRect(d->hDC, &d->rcItem);
+}
+
+LRESULT CALLBACK fp_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
+    switch (msg) {
+        case WM_MEASUREITEM: {
+            auto* m = reinterpret_cast<MEASUREITEMSTRUCT*>(lp);
+            m->itemHeight = static_cast<UINT>(S(48));
+            return TRUE;
+        }
+        case WM_DRAWITEM:
+            fp_draw(reinterpret_cast<const DRAWITEMSTRUCT*>(lp));
+            return TRUE;
+        case WM_CTLCOLORLISTBOX:
+        case WM_CTLCOLOREDIT:
+        case WM_CTLCOLORSTATIC:
+            if (g.br_window && g.br_edit) {
+                const auto pal = ui_theme::palette(g.dark);
+                HDC dc = reinterpret_cast<HDC>(wp);
+                SetTextColor(dc, rgb_of(msg == WM_CTLCOLORSTATIC ? pal.text : pal.edit_text));
+                SetBkColor(dc, rgb_of(msg == WM_CTLCOLORSTATIC ? pal.window : pal.edit_bg));
+                return reinterpret_cast<LRESULT>(msg == WM_CTLCOLORSTATIC ? g.br_window : g.br_edit);
+            }
+            break;
+        case WM_ERASEBKGND:
+            if (g.br_window) {
+                RECT rc{};
+                GetClientRect(h, &rc);
+                FillRect(reinterpret_cast<HDC>(wp), &rc, g.br_window);
+                return 1;
+            }
+            break;
+        case WM_COMMAND: {
+            const int id = LOWORD(wp), code = HIWORD(wp);
+            if (id == 201 && code == EN_CHANGE) { fp_fill(); return 0; }
+            const LRESULT cur = SendMessageW(g_fp.list, LB_GETCURSEL, 0, 0);
+            const bool have = cur != LB_ERR && static_cast<size_t>(cur) < g_fp.shown.size();
+            if ((id == 202 && code == LBN_DBLCLK) || id == 204 || id == IDOK) {
+                if (have) { g_fp.pick = g_fp.shown[static_cast<size_t>(cur)]; g_fp.done = 1; }
+                return 0;
+            }
+            if (id == 203) {
+                if (have) { g_fp.pick = g_fp.shown[static_cast<size_t>(cur)]; g_fp.done = 2; }
+                return 0;
+            }
+            if (id == IDCANCEL || id == 205) { g_fp.done = -1; return 0; }
+            break;
+        }
+        case WM_CLOSE:
+            g_fp.done = -1;
+            return 0;
+    }
+    return DefWindowProcW(h, msg, wp, lp);
+}
+
+void invite_friend_through_steam(const SteamFriendInfo& f);
+void save_ini();
+
+void show_friend_picker(const std::vector<SteamFriendInfo>& list) {
+    static bool registered = false;
+    if (!registered) {
+        WNDCLASSEXW wc{};
+        wc.cbSize = sizeof(wc);
+        wc.lpfnWndProc = fp_proc;
+        wc.hInstance = g.inst;
+        wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+        wc.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_BTNFACE + 1);
+        wc.lpszClassName = L"Re7mpFriendPicker";
+        RegisterClassExW(&wc);
+        registered = true;
+    }
+    g_fp = FriendPicker{};
+    g_fp.all = list;
+    RECT pr{};
+    GetWindowRect(g.hwnd, &pr);
+    const int W = S(440), H = S(560);
+    g_fp.wnd = CreateWindowExW(WS_EX_DLGMODALFRAME, L"Re7mpFriendPicker", L"Invite a Steam friend", WS_POPUP | WS_CAPTION | WS_SYSMENU,
+                               pr.left + (pr.right - pr.left - W) / 2, pr.top + S(60), W, H, g.hwnd, nullptr, g.inst, nullptr);
+    if (!g_fp.wnd) return;
+    set_dark_title_bar(g_fp.wnd, g.dark);
+    auto child = [&](const wchar_t* cls, const wchar_t* text, DWORD style, DWORD ex, int x, int y, int w, int hh, int id) {
+        HWND c = CreateWindowExW(ex, cls, text, WS_CHILD | WS_VISIBLE | style, S(x), S(y), S(w), S(hh), g_fp.wnd, reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), g.inst, nullptr);
+        SendMessageW(c, WM_SETFONT, reinterpret_cast<WPARAM>(g.font), TRUE);
+        return c;
+    };
+    child(L"STATIC", L"Pick the friend to play with. \"Invite through Steam\" sends them a game invite in their Steam chat; when they accept, their launcher "
+                     L"fills in your ID and asks them to join.", 0, 0, 12, 10, 410, 36, -1);
+    g_fp.search = child(L"EDIT", L"", ES_AUTOHSCROLL | WS_TABSTOP, WS_EX_CLIENTEDGE, 12, 52, 410, 24, 201);
+    SendMessageW(g_fp.search, EM_SETCUEBANNER, TRUE, reinterpret_cast<LPARAM>(L"Search your friends"));
+    g_fp.list = child(L"LISTBOX", L"", LBS_OWNERDRAWFIXED | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP, WS_EX_CLIENTEDGE, 12, 84, 410, 390, 202);
+    g_fp.invite = child(L"BUTTON", L"Invite through Steam", BS_DEFPUSHBUTTON | WS_TABSTOP, 0, 12, 484, 160, 30, 203);
+    g_fp.use = child(L"BUTTON", L"Use this friend", BS_PUSHBUTTON | WS_TABSTOP, 0, 180, 484, 140, 30, 204);
+    child(L"BUTTON", L"Close", BS_PUSHBUTTON | WS_TABSTOP, 0, 328, 484, 94, 30, 205);
+    fp_fill();
+    EnableWindow(g.hwnd, FALSE);
+    ShowWindow(g_fp.wnd, SW_SHOW);
+    SetFocus(g_fp.search);
+    MSG m;
+    while (g_fp.done == 0 && GetMessageW(&m, nullptr, 0, 0) > 0) {
+        if (m.message == WM_KEYDOWN && m.wParam == VK_ESCAPE) { g_fp.done = -1; break; }
+        if (m.message == WM_KEYDOWN && (m.wParam == VK_DOWN || m.wParam == VK_UP) && m.hwnd == g_fp.search) {  // arrows in the search box move the list
+            SendMessageW(g_fp.list, WM_KEYDOWN, m.wParam, m.lParam);
+            continue;
+        }
+        if (!IsDialogMessageW(g_fp.wnd, &m)) {
+            TranslateMessage(&m);
+            DispatchMessageW(&m);
+        }
+    }
+    EnableWindow(g.hwnd, TRUE);
+    DestroyWindow(g_fp.wnd);
+    g_fp.wnd = nullptr;
     SetForegroundWindow(g.hwnd);
-    const UINT cmd = static_cast<UINT>(TrackPopupMenu(menu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_TOPALIGN, r.left, r.bottom, 0, g.hwnd, nullptr));
-    DestroyMenu(menu);
-    if (cmd >= kFriendMenuBase && cmd < kFriendMenuBase + shown) {
-        const SteamFriendInfo& f = list[cmd - kFriendMenuBase];
-        SetWindowTextW(g.steam_id, widen(std::to_string(f.id)).c_str());
-        log_line("Steam: friend " + f.name + " (" + std::to_string(f.id) + ") picked.");
+    if (g_fp.done <= 0 || g_fp.pick >= g_fp.all.size()) return;
+    const SteamFriendInfo f = g_fp.all[g_fp.pick];
+    SetWindowTextW(g.steam_id, widen(std::to_string(f.id)).c_str());
+    log_line("Steam: friend " + f.name + " (" + std::to_string(f.id) + ") picked.");
+    if (g_fp.done == 2) invite_friend_through_steam(f);
+}
+
+// Sends Steam's game invite with this PC's invite line, then offers to press Start (so this launcher is waiting when they accept)
+void invite_friend_through_steam(const SteamFriendInfo& f) {
+    const uint64_t me = my_steam_id();
+    if (me == 0) {
+        log_line("Steam: could not send the invite: Steam does not seem to be running here.");
+        return;
     }
+    Invite inv;
+    inv.steam_id = me;
+    inv.protocol = static_cast<int>(kProtocolVersion);
+    inv.name = narrow(get_text(g.name));
+    const std::string line = make_invite(inv);
+    std::string err;
+    if (!steam_invite_once(steam_dll_dirs(), steam_app_id(), f.id, line, err)) {
+        log_line("Steam: the invite to " + f.name + " was not sent: " + err + ". You can still press \"Copy my invite\" and paste it to them.");
+        MessageBoxW(g.hwnd, (L"The Steam invite could not be sent:\n" + widen(err) + L"\n\nYou can still use \"Copy my invite\" and send the line to " + widen(f.name) + L".").c_str(),
+                    widen(ui_theme::app_title()).c_str(), MB_ICONINFORMATION);
+        return;
+    }
+    log_line("Steam: invite sent to " + f.name + ". It is in their Steam chat; when they accept, their launcher fills in your ID (it must be open on the Resident Evil 7 page).");
+    CheckDlgButton(g.hwnd, IDC_MODE_NET, BST_CHECKED);
+    CheckRadioButton(g.hwnd, IDC_TR_HOST, IDC_TR_STEAM, IDC_TR_STEAM);
+    update_enabled();
+    save_ini();
+    if (!g.ui_running && MessageBoxW(g.hwnd, (L"Invite sent to " + widen(f.name) + L".\n\nPress Start now, so you are waiting for them when they accept?").c_str(),
+                                     widen(ui_theme::app_title()).c_str(), MB_YESNO | MB_ICONQUESTION) == IDYES) {
+        do_start();
+    }
+}
+
+struct SteamListen {
+    std::mutex mu;
+    std::unique_ptr<ISteamApi> api;
+    bool busy = false, tried = false;
+    std::string result;  // what the start-up thread found, for the log (read on the window's thread)
+};
+SteamListen g_listen;
+bool g_join_prompt_open = false;
+
+void start_steam_listening() {
+    if (g.ui_running) return;  // a running link has Steam open and pumps it itself
+    {
+        std::lock_guard<std::mutex> lk(g_listen.mu);
+        if (g_listen.api || g_listen.busy) return;
+        g_listen.busy = true;
+        g_listen.tried = true;
+    }
+    const auto dirs = steam_dll_dirs();
+    const int app = steam_app_id();
+    const HWND hw = g.hwnd;
+    std::thread([dirs, app, hw] {
+        auto api = make_steam_api_dynamic(dirs, app);
+        std::string err;
+        const bool ok = api->init(err);
+        {
+            std::lock_guard<std::mutex> lk(g_listen.mu);
+            g_listen.busy = false;
+            g_listen.result = ok ? ("Steam: started as " + api->self_name() + " (" + api->app_text() + "). A friend's \"Join Game\" can now reach this window.") : ("Steam: could not start it for Join Game: " + err);
+            if (ok) g_listen.api = std::move(api);
+        }
+        PostMessageW(hw, kMsgListen, 0, 0);
+    }).detach();
+}
+
+void show_listen_result() {
+    std::string line;
+    {
+        std::lock_guard<std::mutex> lk(g_listen.mu);
+        line = g_listen.result;
+    }
+    if (!line.empty()) log_line(line);
+}
+
+// A friend asked to join (Steam's "Join Game", or an accepted invite). `connect` is the invite line the host's exe set in its rich presence.
+void on_steam_join(uint64_t friend_id, const std::string& connect) {
+    Invite inv;
+    std::string why;
+    if (!parse_invite(connect, inv, &why) || !inv.has_steam()) {
+        log_line("Steam: " + std::to_string(friend_id) + " asked you to join them, but their connect line is not an invite this exe understands (" + why + "): \"" + connect + "\"");
+        return;
+    }
+    const std::string who = inv.name.empty() ? std::string("your friend") : inv.name;
+    log_line("Steam: " + who + " (" + std::to_string(inv.steam_id) + ") asked you to join them through Steam.");
+    CheckDlgButton(g.hwnd, IDC_MODE_NET, BST_CHECKED);  // (12.118) one switch
+    CheckRadioButton(g.hwnd, IDC_TR_HOST, IDC_TR_STEAM, IDC_TR_STEAM);
+    SetWindowTextW(g.steam_id, widen(std::to_string(inv.steam_id)).c_str());
+    update_enabled();
+    save_ini();
+    SetForegroundWindow(g.hwnd);
+    g_join_prompt_open = true;  // the timer keeps running while a box is open: no second box for the same click
+    const std::wstring msg = widen(who) + L" invited you to play Resident Evil 7 co-op through Steam.\n\nJoin now? (This presses Start for you.)";
+    const int answer = MessageBoxW(g.hwnd, msg.c_str(), L"Molded Together Launcher", MB_YESNO | MB_ICONQUESTION);
+    g_join_prompt_open = false;
+    if (answer == IDYES) {
+        log_line("Steam: joining " + who + ".");
+        do_start();
+    } else {
+        log_line("Steam: not joining " + who + " for now (their Steam ID is in the Friend's ID box: press Start when you want to).");
+    }
+}
+
+void poll_steam_join() {
+    if (g.ui_running || g_join_prompt_open) return;
+    uint64_t friend_id = 0;
+    std::string connect;
+    {
+        std::lock_guard<std::mutex> lk(g_listen.mu);
+        if (!g_listen.api) return;
+        g_listen.api->run_callbacks();
+        if (!g_listen.api->take_join_request(friend_id, connect)) return;
+    }
+    on_steam_join(friend_id, connect);
 }
 
 // Writes the choice for the script (re7mp_char.json) when a game folder is picked; tells the log what happened. quiet: no line when nothing changed.
@@ -627,7 +1180,7 @@ void apply_character(bool quiet) {
     }
 }
 
-// 9.33: writes the "Sync story cutscenes" box for the script (re7mp_story.json) when a game folder is picked; tells the log what happened.
+// 9.33: writes the "Sync story events" box for the script (re7mp_story.json) when a game folder is picked; tells the log what happened.
 // quiet: no line when nothing changed. (The window code can't be built where this was written; the file it writes (story_sync.hpp) is tested.)
 void apply_story_sync(bool quiet) {
     fs::path game;
@@ -638,9 +1191,9 @@ void apply_story_sync(bool quiet) {
     const bool on = IsDlgButtonChecked(g.hwnd, IDC_STORY) == BST_CHECKED;
     bool wrote = false;
     if (!sync_story_sync(data_dir_for(game), on, &wrote)) {
-        log_line("Sync story cutscenes: could not write re7mp_story.json into the game's data folder.");
+        log_line("Sync story events: could not write re7mp_story.json into the game's data folder.");
     } else if (wrote || !quiet) {
-        log_line(std::string("Sync story cutscenes (experimental): ") + (on ? "ON" : "off") +
+        log_line(std::string("Sync story events (experimental): ") + (on ? "ON" : "off") +
                  (wrote ? " (the script in the game picks it up within a couple of seconds)." : " (already set).") +
                  (on ? " Both players need it ticked: whoever starts a cutscene brings the other one there and plays it for them too." : ""));
     }
@@ -662,6 +1215,1102 @@ void apply_enemy_sync(bool quiet) {
         log_line(std::string("Sync enemies and the Molded: ") + (on ? "ON" : "off") +
                  (wrote ? " (the script in the game picks it up within a couple of seconds)." : " (already set).") +
                  (on ? " Both players need it ticked: the host's enemies and Molded are shown in the joiner's game as copies the host runs." : ""));
+    }
+}
+
+// 12.4: writes the "Health bars above enemies" box for the script (re7mp_healthbars.json) when a game folder is picked; tells the log what happened.
+// quiet: no line when nothing changed. (12.176) The "Boss health bar" box next to it is the same thing with its own file (re7mp_bossbar.json).
+void apply_bar_switch(bool quiet, int box, const char* label, const BarSwitch& which) {
+    fs::path game;
+    if (!game_dir_ok(game)) {
+        if (!quiet) log_line("Pick your RE7 folder first; the health bar boxes are written when you press Start.");
+        return;
+    }
+    const bool on = IsDlgButtonChecked(g.hwnd, box) == BST_CHECKED;
+    bool wrote = false;
+    if (!sync_health_bars(data_dir_for(game), on, &wrote, which)) {
+        log_line(std::string(label) + ": could not write " + which.stem + ".json into the game's data folder.");
+    } else if (wrote || !quiet) {
+        log_line(std::string(label) + ": " + (on ? "ON" : "off") +
+                 (wrote ? " (the script in the game picks it up within a couple of seconds)." : " (already set)."));
+    }
+}
+void apply_health_bars(bool quiet) { apply_bar_switch(quiet, IDC_HEALTHBARS, "Health bars above enemies", kHealthBars); }
+void apply_boss_bar(bool quiet) { apply_bar_switch(quiet, IDC_BOSSBAR, "Boss health bar", kBossBar); }
+
+// ---------------------------------------------------------------- (12.31) the window: layout registry, pages, theme, death rows
+// The window can be resized and made full screen. Every control is made at a place in the laid-out size (ui_layout::kClientW wide) and remembered in
+// g_items; relayout() then moves or stretches the ones that were given an anchor by the size the window has now (ui_layout::extra_for): A_X moves a
+// control right by the extra width, A_W makes it that much wider, A_H makes it that much taller (only the log). Nothing else moves.
+enum : unsigned { A_NONE = 0, A_X = 1, A_W = 2, A_H = 4 };
+struct Item {
+    HWND hw;
+    int x, y, w, hh;  // logical pixels, as made (g_yoff included)
+    unsigned anchor;
+    int page;         // 0 always shown, 1 Resident Evil 7 tab, 2 Resident Evil 8 tab
+};
+std::vector<Item> g_items;
+int g_log_h = ui_layout::kLogWant;  // the log's height in logical pixels (fit_log_height sets it, from the screen, before the window is made)
+int g_page_new = 1;  // the page the controls made next belong to
+
+void anchor_item(HWND h, unsigned a) {
+    for (auto& it : g_items) {
+        if (it.hw == h) {
+            it.anchor = a;
+            return;
+        }
+    }
+}
+void anchor_id(int id, unsigned a) { anchor_item(GetDlgItem(g.hwnd, id), a); }
+
+void relayout() {
+    if (!g.controls_ready || g.hwnd == nullptr || IsIconic(g.hwnd)) return;
+    RECT rc{};
+    GetClientRect(g.hwnd, &rc);
+    const auto ex = ui_layout::extra_for(MulDiv(rc.right, 96, g.dpi), MulDiv(rc.bottom, 96, g.dpi), g_log_h);
+    for (const auto& it : g_items) {
+        if (it.anchor == A_NONE) continue;
+        const int x = it.x + ((it.anchor & A_X) ? ex.dx : 0);
+        // (12.31) never smaller than 10 px, except for a control that was made smaller (the 2 px line under the tabs: the minimum had made it 10 px tall, a thick bar over the next row)
+        const int w = std::max(std::min(10, it.w), it.w + ((it.anchor & A_W) ? ex.dx : 0));
+        const int h = std::max(std::min(10, it.hh), it.hh + ((it.anchor & A_H) ? ex.dy : 0));
+        SetWindowPos(it.hw, nullptr, S(x), S(it.y), S(w), S(h), SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+    RedrawWindow(g.hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+}
+
+COLORREF rgb_of(uint32_t c) { return RGB((c >> 16) & 255u, (c >> 8) & 255u, c & 255u); }
+
+bool system_prefers_dark() {  // the Windows "app mode" setting: 0 = dark
+    DWORD v = 1, size = sizeof(v);
+    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", L"AppsUseLightTheme", RRF_RT_REG_DWORD, nullptr, &v,
+                     &size) != ERROR_SUCCESS)
+        return false;
+    return v == 0;
+}
+
+// uxtheme's SetWindowTheme and dwmapi's DwmSetWindowAttribute are looked up when needed (the program does not link to them); a missing one means "no
+// native dark controls / title bar" and the colours below still apply.
+using SetWindowThemeFn = HRESULT(WINAPI*)(HWND, LPCWSTR, LPCWSTR);
+using DwmSetAttrFn = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
+void set_theme_of(HWND h, const wchar_t* name, const wchar_t* ids) {
+    static SetWindowThemeFn fn = [] {
+        HMODULE m = LoadLibraryW(L"uxtheme.dll");
+        return m ? reinterpret_cast<SetWindowThemeFn>(GetProcAddress(m, "SetWindowTheme")) : nullptr;
+    }();
+    if (fn) fn(h, name, ids);
+}
+void set_dark_title_bar(HWND h, bool dark) {
+    static DwmSetAttrFn fn = [] {
+        HMODULE m = LoadLibraryW(L"dwmapi.dll");
+        return m ? reinterpret_cast<DwmSetAttrFn>(GetProcAddress(m, "DwmSetWindowAttribute")) : nullptr;
+    }();
+    if (!fn) return;
+    const BOOL on = dark ? TRUE : FALSE;
+    if (FAILED(fn(h, 20, &on, sizeof(on)))) fn(h, 19, &on, sizeof(on));  // 20 on Windows 10 2004 and later and 11, 19 before that
+}
+
+BOOL CALLBACK theme_child_proc(HWND child, LPARAM) {
+    wchar_t cls[32] = {};
+    GetClassNameW(child, cls, 31);
+    const LONG_PTR style = GetWindowLongPtrW(child, GWL_STYLE);
+    if (lstrcmpiW(cls, L"Button") == 0) {
+        const LONG_PTR type = style & 0xF;  // BS_TYPEMASK
+        if (type == BS_OWNERDRAW) return TRUE;  // drawn by draw_owner_button
+        // Check boxes and radio buttons: the native dark look does not colour their text, so in dark mode they are drawn the classic way, which takes the
+        // text colour from the parent (WM_CTLCOLORSTATIC / WM_CTLCOLORBTN below). Push buttons get the native dark look.
+        const bool box = type == BS_AUTOCHECKBOX || type == BS_CHECKBOX || type == BS_AUTORADIOBUTTON || type == BS_RADIOBUTTON;
+        if (!g.dark) set_theme_of(child, nullptr, nullptr);
+        else if (box) set_theme_of(child, L"", L"");
+        else set_theme_of(child, L"DarkMode_Explorer", nullptr);
+    } else if (lstrcmpiW(cls, L"Edit") == 0) {
+        set_theme_of(child, g.dark ? L"DarkMode_Explorer" : nullptr, nullptr);  // the log's scroll bar
+    } else if (lstrcmpiW(cls, L"ComboBox") == 0) {
+        set_theme_of(child, g.dark ? L"DarkMode_CFD" : nullptr, g.dark ? L"Combobox" : nullptr);
+    }
+    return TRUE;
+}
+
+// ---- (12.31) the shown tab's colour, and the look of the switches
+ui_theme::Game page_game() { return ui_theme::game_of_page(g.page); }  // orange on the RE7 page, gold on RE8, red on BioRand
+
+void update_accent_brush() {
+    const ui_theme::Palette pal = ui_theme::palette(g.dark);
+    if (g.br_accent) DeleteObject(g.br_accent);
+    g.br_accent = CreateSolidBrush(rgb_of(ui_theme::accent_of(pal, page_game())));
+}
+
+uint32_t mix_colour(uint32_t a, uint32_t b, int part_of_b_in_256) {  // 0xRRGGBB, for the dimmed look of a disabled box
+    auto ch = [&](int shift) { return static_cast<uint32_t>((((a >> shift) & 255u) * static_cast<uint32_t>(256 - part_of_b_in_256) + ((b >> shift) & 255u) * static_cast<uint32_t>(part_of_b_in_256)) / 256u); };
+    return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+}
+
+// ---- (12.31, 16:55) SMOOTH SHAPES ("some things need sharpening, like the corners"): plain GDI draws curves with hard stair-steps. draw_smooth() lets `draw` paint the
+// picture kK (4) times as big into a memory bitmap, every coordinate multiplied by the k it is given, starting at (0, 0) with `under` (the colour the picture sits on) all round, then
+// averages every k x k block of pixels (smooth_shapes.hpp, tested) and copies the w x h result onto `target` at (x, y). Nothing but GDI: no library is loaded for it.
+template <class Draw>
+void draw_smooth(HDC target, int x, int y, int w, int h, uint32_t under, Draw draw) {
+    if (w <= 0 || h <= 0) return;
+    const int k = smooth::kK;
+    BITMAPINFO bi{};
+    bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    bi.bmiHeader.biCompression = BI_RGB;
+    bi.bmiHeader.biWidth = w * k;
+    bi.bmiHeader.biHeight = -(h * k);  // top-down: the first row in memory is the top row
+    void* bits = nullptr;
+    HDC big = CreateCompatibleDC(target);
+    HBITMAP bmp = big ? CreateDIBSection(big, &bi, DIB_RGB_COLORS, &bits, nullptr, 0) : nullptr;
+    if (big == nullptr || bmp == nullptr || bits == nullptr) {  // no memory bitmap to be had: draw it plainly (hard edges) rather than not at all
+        if (bmp) DeleteObject(bmp);
+        if (big) DeleteDC(big);
+        POINT old{};
+        SetViewportOrgEx(target, x, y, &old);
+        draw(target, 1);
+        SetViewportOrgEx(target, old.x, old.y, nullptr);
+        return;
+    }
+    uint32_t* px = static_cast<uint32_t*>(bits);  // 0x00RRGGBB, the same numbers as our colours
+    std::fill(px, px + static_cast<size_t>(w) * static_cast<size_t>(k) * static_cast<size_t>(h) * static_cast<size_t>(k), under);
+    HGDIOBJ old_bmp = SelectObject(big, bmp);
+    draw(big, k);
+    GdiFlush();  // the drawing must be in the memory before it is read
+    std::vector<uint32_t> shrunk(static_cast<size_t>(w) * static_cast<size_t>(h));  // (not "small": the Windows headers make that a macro for char)
+    smooth::box_shrink(px, w, h, k, shrunk.data());
+    BITMAPINFO bs = bi;
+    bs.bmiHeader.biWidth = w;
+    bs.bmiHeader.biHeight = -h;
+    SetDIBitsToDevice(target, x, y, static_cast<DWORD>(w), static_cast<DWORD>(h), 0, 0, 0, static_cast<UINT>(h), shrunk.data(), &bs, DIB_RGB_COLORS);
+    SelectObject(big, old_bmp);
+    DeleteObject(bmp);
+    DeleteDC(big);
+}
+
+// Filled shapes for the drawings above (no outline: a ring is two discs, a border is a bigger shape under a smaller one). Coordinates are the bounding box, in the picture's own units.
+void fill_ellipse(HDC dc, int l, int t, int r, int b, uint32_t col) {
+    HBRUSH br = CreateSolidBrush(rgb_of(col));
+    HGDIOBJ old_brush = SelectObject(dc, br);
+    HGDIOBJ old_pen = SelectObject(dc, GetStockObject(NULL_PEN));
+    Ellipse(dc, l, t, r, b);
+    SelectObject(dc, old_pen);
+    SelectObject(dc, old_brush);
+    DeleteObject(br);
+}
+void fill_round(HDC dc, int l, int t, int r, int b, int corner_diameter, uint32_t col) {  // corner_diameter = the height for a pill
+    HBRUSH br = CreateSolidBrush(rgb_of(col));
+    HGDIOBJ old_brush = SelectObject(dc, br);
+    HGDIOBJ old_pen = SelectObject(dc, GetStockObject(NULL_PEN));
+    RoundRect(dc, l, t, r, b, corner_diameter, corner_diameter);
+    SelectObject(dc, old_pen);
+    SelectObject(dc, old_brush);
+    DeleteObject(br);
+}
+void stroke_line(HDC dc, int x0, int y0, int x1, int y1, int width, uint32_t col) {
+    HPEN pen = CreatePen(PS_SOLID, std::max(1, width), rgb_of(col));
+    HGDIOBJ old_pen = SelectObject(dc, pen);
+    MoveToEx(dc, x0, y0, nullptr);
+    LineTo(dc, x1, y1);
+    SelectObject(dc, old_pen);
+    DeleteObject(pen);
+}
+
+// A control the window paints as an ON / OFF SWITCH (16:33: "toggles ... should look more like this"): every tick box, and the Multiplayer / Ethan's friend pair, which are
+// still radio buttons underneath (so only one of them can be on). Host, Join and Steam invites are NOT switches: they stay radio buttons.
+bool is_switch_control(HWND hw) {
+    const LONG_PTR type = GetWindowLongPtrW(hw, GWL_STYLE) & 0xF;
+    if (type == BS_AUTOCHECKBOX || type == BS_CHECKBOX) return true;
+    const int id = GetDlgCtrlID(hw);
+    return id == IDC_MODE_LOOP || id == IDC_MODE_NET;
+}
+
+// A radio button or check box, drawn by hand (the real button still does the clicks, the radio groups and the keyboard; only WM_PAINT is ours). The native look has no
+// accent colour and draws a disabled label embossed, which looked strange. The shapes are smooth (draw_smooth).
+//   switch (both modes): a pill, green with the knob on the right when ON, red with the knob on the left when OFF, a white knob (ui_theme::Palette::switch_on / switch_off / knob).
+//   radio (dark mode only; light keeps the native blue ring): a 2 px ring in the shown tab's colour with a dot when picked.
+//   off (disabled): the same colours mixed 60 % into the window colour, the text muted, nothing embossed.
+void draw_box_control(HWND hw, HDC dc, const RECT& rc) {
+    const ui_theme::Palette pal = ui_theme::palette(g.dark);
+    const uint32_t accent = ui_theme::accent_of(pal, page_game());
+    const bool sw = is_switch_control(hw);
+    const bool on = IsWindowEnabled(hw) != FALSE;
+    const bool checked = SendMessageW(hw, BM_GETCHECK, 0, 0) == BST_CHECKED;
+    const bool pushed = (SendMessageW(hw, BM_GETSTATE, 0, 0) & BST_PUSHED) != 0;
+
+    HBRUSH bg = CreateSolidBrush(rgb_of(pal.window));
+    FillRect(dc, &rc, bg);
+    DeleteObject(bg);
+
+    const int left = rc.left + S(1);
+    int shape_w = 0;  // how far the drawing reaches to the right (the label starts after it)
+    if (sw) {
+        const int sw_h = std::min(S(16), static_cast<int>(rc.bottom - rc.top));
+        const int sw_w = S(30);
+        const int top = rc.top + ((rc.bottom - rc.top) - sw_h) / 2;
+        uint32_t track = checked ? pal.switch_on : pal.switch_off;
+        uint32_t knob = pal.knob;
+        if (!on) {
+            track = mix_colour(track, pal.window, 154);
+            knob = mix_colour(knob, pal.window, 100);
+        } else if (pushed) {
+            track = mix_colour(track, 0xFFFFFF, 40);  // a little lighter while the mouse button is down on it
+        }
+        const smooth::SwitchShape sh = smooth::switch_shape(sw_w, sw_h, std::max(1, S(2)), checked);
+        draw_smooth(dc, left, top, sw_w, sw_h, pal.window, [&](HDC big, int k) {
+            fill_round(big, 0, 0, sw_w * k, sw_h * k, sw_h * k, track);  // the corner is as big as the height: a pill
+            fill_ellipse(big, sh.knob_x * k, sh.knob_y * k, (sh.knob_x + sh.knob_d) * k, (sh.knob_y + sh.knob_d) * k, knob);
+        });
+        shape_w = sw_w;
+    } else {  // a radio button, dark mode
+        const int size = S(14);
+        const int top = rc.top + ((rc.bottom - rc.top) - size) / 2;
+        uint32_t ring_c = checked || pushed ? accent : pal.muted;
+        uint32_t fill_c = accent;
+        if (!on) {
+            ring_c = mix_colour(ring_c, pal.window, 154);
+            fill_c = mix_colour(fill_c, pal.window, 154);
+        }
+        const int pw = std::max(1, S(2));
+        const int dot_in = S(4);
+        draw_smooth(dc, left, top, size, size, pal.window, [&](HDC big, int k) {
+            fill_ellipse(big, 0, 0, size * k, size * k, ring_c);                                     // a ring is a disc ...
+            fill_ellipse(big, pw * k, pw * k, (size - pw) * k, (size - pw) * k, pal.window);          // ... with a smaller one of the window colour on it
+            if (checked) fill_ellipse(big, dot_in * k, dot_in * k, (size - dot_in) * k, (size - dot_in) * k, fill_c);
+        });
+        shape_w = size;
+    }
+
+    wchar_t text[512] = {};
+    GetWindowTextW(hw, text, 511);
+    RECT tr = rc;
+    tr.left = left + shape_w + S(sw ? 8 : 7);
+    SetBkMode(dc, TRANSPARENT);
+    SetTextColor(dc, rgb_of(on ? pal.text : pal.muted));
+    HGDIOBJ old_font = SelectObject(dc, g.font);
+    DrawTextW(dc, text, -1, &tr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);  // never cut off silently: a long label ends in "..."
+    if (GetFocus() == hw && (SendMessageW(hw, WM_QUERYUISTATE, 0, 0) & UISF_HIDEFOCUS) == 0) {  // the keyboard focus, as the real button shows it
+        RECT cr = tr;
+        DrawTextW(dc, text, -1, &cr, DT_LEFT | DT_SINGLELINE | DT_CALCRECT);
+        const int mid = (rc.top + rc.bottom) / 2, hh = (cr.bottom - cr.top) / 2 + S(2);
+        RECT fr{tr.left - S(2), mid - hh, std::min(static_cast<int>(rc.right), static_cast<int>(tr.left + (cr.right - cr.left) + S(2))), mid + hh};
+        DrawFocusRect(dc, &fr);
+    }
+    SelectObject(dc, old_font);
+}
+
+// Paints the box into the window now (double-buffered).
+void paint_box_now(HWND hw, HDC target, const RECT& rc) {
+    HDC mem = CreateCompatibleDC(target);
+    HBITMAP bmp = CreateCompatibleBitmap(target, rc.right - rc.left, rc.bottom - rc.top);
+    HGDIOBJ old = SelectObject(mem, bmp);
+    draw_box_control(hw, mem, rc);
+    BitBlt(target, rc.left, rc.top, rc.right - rc.left, rc.bottom - rc.top, mem, 0, 0, SRCCOPY);
+    SelectObject(mem, old);
+    DeleteObject(bmp);
+    DeleteDC(mem);
+}
+
+std::unordered_map<HWND, WNDPROC> g_box_procs;  // the real button procedure of every radio button and check box we subclassed
+
+LRESULT CALLBACK box_proc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
+    const auto it = g_box_procs.find(hw);
+    if (it == g_box_procs.end()) return DefWindowProcW(hw, msg, wp, lp);
+    const WNDPROC orig = it->second;
+    if (msg == WM_NCDESTROY) {
+        SetWindowLongPtrW(hw, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(orig));
+        g_box_procs.erase(hw);
+        return CallWindowProcW(orig, hw, msg, wp, lp);
+    }
+    if (!g.dark && !is_switch_control(hw)) return CallWindowProcW(orig, hw, msg, wp, lp);  // light mode: a radio button keeps the native look; a switch is the same in both
+    if (msg == WM_ERASEBKGND) return 1;                                                    // everything is painted in WM_PAINT
+    if (msg == WM_PAINT) {
+        PAINTSTRUCT ps{};
+        HDC dc = BeginPaint(hw, &ps);
+        RECT rc{};
+        GetClientRect(hw, &rc);
+        paint_box_now(hw, dc, rc);
+        EndPaint(hw, &ps);
+        return 0;
+    }
+    const LRESULT r = CallWindowProcW(orig, hw, msg, wp, lp);
+    // the real button also paints straight away for these (focus, a click, a tick set by the program, a new label): paint over it the same moment
+    switch (msg) {
+        case WM_SETFOCUS: case WM_KILLFOCUS: case WM_ENABLE: case WM_SETTEXT: case BM_SETCHECK: case BM_SETSTATE: case WM_LBUTTONDOWN: case WM_LBUTTONUP:
+        case WM_KEYDOWN: case WM_KEYUP: case WM_CAPTURECHANGED: case BM_CLICK: {
+            if (IsWindowVisible(hw)) {
+                HDC dc = GetDC(hw);
+                if (dc) {
+                    RECT rc{};
+                    GetClientRect(hw, &rc);
+                    paint_box_now(hw, dc, rc);
+                    ReleaseDC(hw, dc);
+                }
+            }
+            break;
+        }
+        default: break;
+    }
+    return r;
+}
+
+void install_box_subclass(HWND hw) {
+    if (hw == nullptr || g_box_procs.count(hw) != 0) return;
+    const LONG_PTR prev = SetWindowLongPtrW(hw, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(box_proc));
+    if (prev != 0) g_box_procs[hw] = reinterpret_cast<WNDPROC>(prev);
+}
+
+void apply_theme() {
+    const ui_theme::Palette pal = ui_theme::palette(g.dark);
+    if (g.br_window) DeleteObject(g.br_window);
+    if (g.br_edit) DeleteObject(g.br_edit);
+    if (g.br_border) DeleteObject(g.br_border);
+    g.br_window = CreateSolidBrush(rgb_of(pal.window));
+    g.br_edit = CreateSolidBrush(rgb_of(pal.edit_bg));
+    g.br_border = CreateSolidBrush(rgb_of(pal.border));
+    update_accent_brush();
+    set_dark_title_bar(g.hwnd, g.dark);
+    EnumChildWindows(g.hwnd, theme_child_proc, 0);
+    SetWindowTextW(GetDlgItem(g.hwnd, IDC_THEME), widen(ui_theme::theme_button_text(g.dark)).c_str());
+    RedrawWindow(g.hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_FRAME);
+}
+
+// The three owner-drawn buttons: the two tabs (the shown one in its game's colour: orange for RE7, gold for RE8) and Dark mode / Light mode.
+// (12.31, 16:33) THE SUN AND MOON in the top right: a pill with both. The half for the mode you are in is lit (a round thumb in the shown tab's colour, like the knob of a
+// switch); a click switches. The sun is a disc with eight rays, the moon a disc with a second disc cut out of it. (16:55) Drawn smooth (draw_smooth): discs, rounded boxes and
+// thick lines, no font and no picture.
+void draw_theme_toggle(const DRAWITEMSTRUCT* d, const ui_theme::Palette& pal) {
+    HDC dc = d->hDC;
+    const RECT rc = d->rcItem;
+    const int w = rc.right - rc.left, h = rc.bottom - rc.top;
+    const ui_theme::Game game = page_game();
+    const uint32_t thumb = ui_theme::accent_of(pal, game);
+    const uint32_t ink = game == ui_theme::Game::BioRand ? pal.on_biorand : pal.on_accent;  // the lit icon, on the thumb
+    const int pad = S(3);
+    const int half = smooth::pill_half(w, pad);
+    const int tx = smooth::pill_thumb_x(w, pad, g.dark);  // the moon is on the right, the sun on the left
+    const uint32_t sun_col = g.dark ? pal.muted : ink;
+    const uint32_t moon_col = g.dark ? ink : pal.muted;
+    const uint32_t moon_under = g.dark ? thumb : pal.panel;  // what the cut-out disc must look like, so the crescent shows through to it
+    const double sc = S(1000) / 1000.0;                     // the DPI scale as a number
+    draw_smooth(dc, rc.left, rc.top, w, h, pal.window, [&](HDC big, int k) {
+        const auto u = [&](double px) { return static_cast<int>(std::lround(px * sc * k)); };  // pixels of the final picture, in the big one
+        fill_round(big, 0, 0, w * k, h * k, h * k, pal.border);                                    // the pill's 1 px edge ...
+        fill_round(big, k, k, (w - 1) * k, (h - 1) * k, (h - 2) * k, pal.panel);                   // ... and its inside
+        fill_round(big, tx * k, pad * k, (tx + half) * k, (h - pad) * k, (h - 2 * pad) * k, thumb);  // the lit half
+        const int cy = h * k / 2;
+        const int sun_cx = (pad + half / 2) * k, moon_cx = (pad + half + half / 2) * k;
+        fill_ellipse(big, sun_cx - u(3.5), cy - u(3.5), sun_cx + u(3.5), cy + u(3.5), sun_col);   // the sun: a disc ...
+        for (int i = 0; i < 8; ++i) {                                                              // ... and eight rays
+            const double a = i * 3.14159265358979 / 4.0;
+            stroke_line(big, sun_cx + static_cast<int>(std::lround(std::cos(a) * u(5.5))), cy + static_cast<int>(std::lround(std::sin(a) * u(5.5))),
+                        sun_cx + static_cast<int>(std::lround(std::cos(a) * u(7.5))), cy + static_cast<int>(std::lround(std::sin(a) * u(7.5))), u(1.4), sun_col);
+        }
+        fill_ellipse(big, moon_cx - u(6), cy - u(6), moon_cx + u(6), cy + u(6), moon_col);        // the moon: a disc ...
+        fill_ellipse(big, moon_cx + u(3) - u(5), cy - u(3) - u(5), moon_cx + u(3) + u(5), cy - u(3) + u(5), moon_under);  // ... with a disc cut out of its upper right
+    });
+    if (d->itemState & ODS_FOCUS) {
+        RECT fr = rc;
+        InflateRect(&fr, -2, -2);
+        DrawFocusRect(dc, &fr);
+    }
+}
+
+// The tabs and the BioRand menu: a rounded box (the same corner as the system's own buttons, 4 px, drawn smooth) with a 1 px edge, then the label.
+void draw_owner_button(const DRAWITEMSTRUCT* d) {
+    const ui_theme::Palette pal = ui_theme::palette(g.dark);
+    if (d->CtlID == IDC_THEME) {
+        draw_theme_toggle(d, pal);
+        return;
+    }
+    const bool tab = d->CtlID == IDC_TAB_RE7 || d->CtlID == IDC_TAB_RE8 || d->CtlID == IDC_TAB_BIORAND;
+    const int tab_page = d->CtlID == IDC_TAB_RE8 ? 2 : d->CtlID == IDC_TAB_BIORAND ? 3 : 1;
+    const ui_theme::Game game = ui_theme::game_of_page(tab_page);
+    const bool shown = tab && g.page == tab_page;
+    const bool red = game == ui_theme::Game::BioRand;  // the BioRand menu: red when shown, a red frame when not
+    uint32_t bg = shown ? ui_theme::accent_of(pal, game) : pal.panel;
+    const uint32_t fg = shown ? (red ? pal.on_biorand : pal.on_accent) : pal.text;
+    if ((d->itemState & ODS_SELECTED) && !shown) bg = pal.border;  // while the mouse button is down on it
+    const uint32_t edge = shown ? bg : (red ? pal.accent_biorand : pal.border);
+    const int w = d->rcItem.right - d->rcItem.left, h = d->rcItem.bottom - d->rcItem.top;
+    const int rad = std::max(2, S(4));
+    draw_smooth(d->hDC, d->rcItem.left, d->rcItem.top, w, h, pal.window, [&](HDC big, int k) {
+        fill_round(big, 0, 0, w * k, h * k, 2 * rad * k, edge);
+        if (edge != bg) fill_round(big, k, k, (w - 1) * k, (h - 1) * k, 2 * (rad - 1) * k, bg);
+    });
+    wchar_t text[128] = {};
+    GetWindowTextW(d->hwndItem, text, 127);
+    RECT tr = d->rcItem;
+    SetBkMode(d->hDC, TRANSPARENT);
+    SetTextColor(d->hDC, rgb_of(fg));
+    HGDIOBJ old = SelectObject(d->hDC, g.font);
+    DrawTextW(d->hDC, text, -1, &tr, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    SelectObject(d->hDC, old);
+    if (d->itemState & ODS_FOCUS) {
+        RECT fr = d->rcItem;
+        InflateRect(&fr, -3, -3);
+        DrawFocusRect(d->hDC, &fr);
+    }
+}
+
+// The colours of every label, text box and the log (WM_CTLCOLOR... of the main window). 0 = not ours.
+LRESULT control_colors(UINT msg, HDC dc, HWND ctl) {
+    const ui_theme::Palette pal = ui_theme::palette(g.dark);
+    wchar_t cls[16] = {};
+    GetClassNameW(ctl, cls, 15);
+    const bool edit_like = msg == WM_CTLCOLOREDIT || msg == WM_CTLCOLORLISTBOX || lstrcmpiW(cls, L"Edit") == 0;  // the log and a greyed-out box come as "static"
+    if (edit_like) {
+        const bool off = msg != WM_CTLCOLOREDIT && msg != WM_CTLCOLORLISTBOX && ctl != g.log && !IsWindowEnabled(ctl);
+        SetTextColor(dc, rgb_of(off ? pal.muted : pal.edit_text));
+        SetBkColor(dc, rgb_of(pal.edit_bg));
+        return reinterpret_cast<LRESULT>(g.br_edit);
+    }
+    const int id = GetDlgCtrlID(ctl);
+    if (id == IDC_HEADER_LINE) {  // an empty static: its whole rectangle is the brush, so the line is exactly this colour: the shown tab's (orange for RE7, gold for RE8, red for BioRand)
+        SetBkColor(dc, rgb_of(ui_theme::accent_of(pal, page_game())));
+        return reinterpret_cast<LRESULT>(g.br_accent != nullptr ? g.br_accent : g.br_border);
+    }
+    uint32_t fg = pal.text;
+    if (id == IDC_CREDIT || id == IDC_STRIP_NOTE || id == IDC_DEATH_NOTE) fg = pal.muted;
+    if (id == IDC_LBL_PEER && g.peer != nullptr && !IsWindowEnabled(g.peer)) fg = pal.muted;  // "Allow only:" / "Host's IP:" while the box is off
+    SetTextColor(dc, rgb_of(fg));
+    SetBkColor(dc, rgb_of(pal.window));
+    SetBkMode(dc, OPAQUE);
+    return reinterpret_cast<LRESULT>(g.br_window);
+}
+
+// ---- (12.54) the developer probe: a read-only research script (tools/probes/re7mp_probe.lua, carried as resource 104) kept apart from re7mp.lua.
+// (12.65, 6 Dec, the owner: "the developer probe button should auto update if you press it and there is one in there already since it needs to update with the versions, normal
+// people don't need it, just add a check in the ini that remembers") Not installed: explain and install after a yes, and remember it (dev_probe=1 in the ini). Installed but older:
+// updated at once, no question. Installed and up to date: offer to remove it (dev_probe=0). With dev_probe=1 the probe is also brought up to date each time this window opens.
+bool probe_wanted() { return GetPrivateProfileIntW(L"re7mp", L"dev_probe", 0, ini_path().c_str()) == 1; }
+void set_probe_wanted(bool on) { WritePrivateProfileStringW(L"re7mp", L"dev_probe", on ? L"1" : L"0", ini_path().c_str()); }
+
+void probe_auto_update(const fs::path& game) {
+    if (!probe_wanted() && !probe_installed(game)) return;  // (a probe installed before 12.65 counts as wanted)
+    if (!probe_wanted()) set_probe_wanted(true);
+    const std::string mine = load_resource(kProbeResourceId);
+    if (mine.empty() || probe_up_to_date(game, mine)) return;
+    std::vector<std::string> lines;
+    if (install_probe(game, mine, lines)) log_line("The developer probe was brought up to date with this program's copy.");
+    else for (const auto& l : lines) log_line(l);
+}
+
+
+// ---------------------------------------------------------------- (12.118) banner, bug reports, Discord
+
+constexpr const wchar_t* kDiscordUrl = L"https://discord.gg/wFBxvrNeew";  // (12.118) the owner's Discord
+
+// THE BANNER (12.118, the owner: "an re7 and re8 themed banner at the top above the orange/gold line"): a band above the tabs, dark, with the shown game's
+// name in its colour and a thin line of that colour under it. Painted, no pictures (nothing of the games' art is copied). Repainted when the tab changes.
+void paint_banner(HDC dc, const RECT& client) {
+    const auto pal = ui_theme::palette(g.dark);
+    const auto game = ui_theme::game_of_page(g.page);
+    const COLORREF accent = rgb_of(ui_theme::accent_of(pal, game));
+    RECT band{client.left, client.top, client.right, client.top + S(ui_layout::kBannerH)};
+    // a dark band that fades from near black on the left to a hint of the game's colour on the right
+    const int w = band.right - band.left;
+    const COLORREF a = RGB(14, 14, 13);
+    for (int x = 0; x < w; x += 4) {
+        const double t = static_cast<double>(x) / std::max(1, w);
+        const double k = 0.22 * t * t;
+        const COLORREF c = RGB(static_cast<int>(GetRValue(a) * (1 - k) + GetRValue(accent) * k), static_cast<int>(GetGValue(a) * (1 - k) + GetGValue(accent) * k),
+                               static_cast<int>(GetBValue(a) * (1 - k) + GetBValue(accent) * k));
+        HBRUSH b = CreateSolidBrush(c);
+        RECT r{band.left + x, band.top, std::min(band.left + x + 4, band.right), band.bottom};
+        FillRect(dc, &r, b);
+        DeleteObject(b);
+    }
+    {
+        HBRUSH b = CreateSolidBrush(accent);
+        RECT r{band.left, band.bottom - S(3), band.right, band.bottom};
+        FillRect(dc, &r, b);
+        DeleteObject(b);
+    }
+    const wchar_t* title = game == ui_theme::Game::Re8 ? L"RESIDENT EVIL VILLAGE" : game == ui_theme::Game::BioRand ? L"BIORAND 7" : L"RESIDENT EVIL 7";
+    const wchar_t* sub = game == ui_theme::Game::BioRand ? L"randomizer" : L"online co-op";
+    SetBkMode(dc, TRANSPARENT);
+    HGDIOBJ old = SelectObject(dc, g.font_banner ? g.font_banner : g.font_title);
+    SetTextColor(dc, accent);
+    RECT tr{band.left + S(14), band.top, band.right, band.bottom - S(3)};
+    DrawTextW(dc, title, -1, &tr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    SIZE sz{};
+    GetTextExtentPoint32W(dc, title, lstrlenW(title), &sz);
+    SelectObject(dc, g.font);
+    SetTextColor(dc, RGB(200, 200, 196));
+    RECT sr{tr.left + sz.cx + S(12), band.top, band.right, band.bottom - S(3)};
+    DrawTextW(dc, sub, -1, &sr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    SelectObject(dc, old);
+}
+
+// The files a report carries, from this PC's game folder (each only if it is there). The note and the launcher's log go in too.
+std::vector<std::pair<std::string, std::string>> bug_report_files(const std::string& note_text) {
+    std::vector<std::pair<std::string, std::string>> out;
+    out.push_back({"note.txt", note_text});
+    std::string logtext = narrow(get_text(g.log));
+    out.push_back({"launcher_log.txt", logtext});
+    fs::path game;
+    if (game_dir_ok(game)) {
+        const fs::path d = data_dir_for(game);
+        for (const char* f : {"re7mp/debug.json", "re7mp/probe.json", "re7mp/probe_tail.json", "re7mp/lastcall.json", "re7mp/trail.json", "re7mpbot.log"}) {
+            std::error_code ec;
+            const fs::path fp = d / f;
+            if (!fs::exists(fp, ec)) continue;
+            std::string body = read_file_text(fp);
+            if (!body.empty()) out.push_back({fs::path(f).filename().string(), std::move(body)});
+        }
+    }
+    return out;
+}
+
+// (12.119) the report this launcher filed last: its own files are kept, and the other player's are added to its zip as they arrive
+struct PendingBug { std::string id; fs::path zip; std::vector<std::pair<std::string, std::string>> files; std::string other; int got = 0; };
+PendingBug g_bug;
+
+// Writes "bug reports\bug report <id> <name>.zip" next to the launcher and shows it in Explorer. Returns the zip's path ("" if it failed).
+fs::path write_bug_zip(const std::string& id, const std::string& note_text, bool show = true, std::vector<std::pair<std::string, std::string>>* files_out = nullptr) {
+    std::error_code ec;
+    const fs::path dir = exe_dir() / L"bug reports";
+    fs::create_directories(dir, ec);
+    std::string who = clean_player_name(narrow(get_text(g.name)));
+    for (auto& c : who) if (c == '\\' || c == '/' || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|') c = '_';
+    const fs::path zip = dir / widen("bug report " + id + " " + who + ".zip");
+    auto files = bug_report_files(note_text);
+    if (!write_stored_zip(zip, files)) return {};
+    if (files_out) *files_out = std::move(files);
+    if (show) {
+        const std::wstring arg = L"/select,\"" + zip.wstring() + L"\"";
+        ShellExecuteW(g.hwnd, L"open", L"explorer.exe", arg.c_str(), nullptr, SW_SHOWNORMAL);
+    }
+    return zip;
+}
+
+// The note window: a box to type what went wrong, OK and Cancel. A small modal window of its own (no dialog resource).
+struct BugDlg { HWND edit = nullptr; bool ok = false; bool done = false; std::wstring text; };
+LRESULT CALLBACK bug_dlg_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
+    auto* d = reinterpret_cast<BugDlg*>(GetWindowLongPtrW(h, GWLP_USERDATA));
+    switch (msg) {
+        case WM_COMMAND:
+            if (d && (LOWORD(wp) == IDOK || LOWORD(wp) == IDCANCEL)) {
+                d->ok = LOWORD(wp) == IDOK;
+                d->text = get_text(d->edit);
+                d->done = true;
+                return 0;
+            }
+            break;
+        case WM_CLOSE:
+            if (d) d->done = true;
+            return 0;
+    }
+    return DefWindowProcW(h, msg, wp, lp);
+}
+
+bool ask_bug_note(std::wstring& note) {
+    static bool registered = false;
+    if (!registered) {
+        WNDCLASSEXW wc{};
+        wc.cbSize = sizeof(wc);
+        wc.lpfnWndProc = bug_dlg_proc;
+        wc.hInstance = g.inst;
+        wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+        wc.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_BTNFACE + 1);
+        wc.lpszClassName = L"Re7mpBugNote";
+        RegisterClassExW(&wc);
+        registered = true;
+    }
+    BugDlg d;
+    RECT pr{};
+    GetWindowRect(g.hwnd, &pr);
+    const int W = S(480), H = S(300);
+    HWND h = CreateWindowExW(WS_EX_DLGMODALFRAME, L"Re7mpBugNote", L"Report a bug", WS_POPUP | WS_CAPTION | WS_SYSMENU, pr.left + (pr.right - pr.left - W) / 2,
+                             pr.top + S(120), W, H, g.hwnd, nullptr, g.inst, nullptr);
+    if (!h) return false;
+    SetWindowLongPtrW(h, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(&d));
+    auto child = [&](const wchar_t* cls, const wchar_t* text, DWORD style, DWORD ex, int x, int y, int w, int hh, int id) {
+        HWND c = CreateWindowExW(ex, cls, text, WS_CHILD | WS_VISIBLE | style, S(x), S(y), S(w), S(hh), h, reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), g.inst, nullptr);
+        SendMessageW(c, WM_SETFONT, reinterpret_cast<WPARAM>(g.font), TRUE);
+        return c;
+    };
+    child(L"STATIC", L"What went wrong? Where were you and what did you do? Your debug files and this note go into a zip; the other player's launcher sends "
+                     L"theirs, and they are added to the same zip. Send that one zip on the Discord.", 0, 0, 12, 10, 450, 54, -1);
+    d.edit = child(L"EDIT", L"", ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN | WS_VSCROLL | WS_TABSTOP, WS_EX_CLIENTEDGE, 12, 68, 450, 140, 100);
+    child(L"BUTTON", L"Make the report", BS_DEFPUSHBUTTON | WS_TABSTOP, 0, 236, 220, 130, 30, IDOK);
+    child(L"BUTTON", L"Cancel", BS_PUSHBUTTON | WS_TABSTOP, 0, 372, 220, 90, 30, IDCANCEL);
+    EnableWindow(g.hwnd, FALSE);
+    ShowWindow(h, SW_SHOW);
+    SetFocus(d.edit);
+    MSG m;
+    while (!d.done && GetMessageW(&m, nullptr, 0, 0) > 0) {
+        if (m.message == WM_KEYDOWN && m.wParam == VK_ESCAPE) { d.done = true; break; }
+        if (!IsDialogMessageW(h, &m)) {
+            TranslateMessage(&m);
+            DispatchMessageW(&m);
+        }
+    }
+    EnableWindow(g.hwnd, TRUE);
+    DestroyWindow(h);
+    SetForegroundWindow(g.hwnd);
+    if (!d.ok) return false;
+    note = d.text;
+    return true;
+}
+
+std::string bug_header(const std::string& id, const std::string& filed_by) {
+    const Status st = g.engine.status();
+    std::string h = "Bug report " + id + "\r\nLauncher v" + std::string(kReleaseVersion) + "\r\nFiled by: " + filed_by + "\r\nThis PC: " +
+                    clean_player_name(narrow(get_text(g.name))) + (st.running ? (st.i_am_host ? " (host)" : " (joiner)") : " (not connected)") + "\r\n";
+    if (!st.lobby_line.empty()) h += "Lobby: " + st.lobby_line + "\r\n";
+    return h + "\r\n";
+}
+
+void on_bug_button() {
+    std::wstring note;
+    if (!ask_bug_note(note)) return;
+    const std::string id = bug_report_id();
+    const std::string n8 = narrow(note);
+    std::vector<std::pair<std::string, std::string>> mine;
+    const fs::path zip = write_bug_zip(id, bug_header(id, "this player") + n8 + "\r\n", true, &mine);
+    g_bug = PendingBug{id, zip, std::move(mine), std::string(), 0};
+    if (zip.empty()) {
+        log_line("Report a bug: could not write the zip next to the launcher.");
+        return;
+    }
+    log_line("Report a bug: made " + zip.filename().u8string() + " (in the \"bug reports\" folder next to the launcher). Send it on the Discord.");
+    if (g.engine.status().running && g.engine.status().peer_active) {
+        g.engine.send_bug_note(bug_message(id, n8, kMaxPayloadBytes));
+        log_line("Report a bug: asked the other player's launcher for their debug files; they are added to this zip as they arrive (a minute or so).");
+    }
+}
+
+// The other player filed a report: this launcher makes its own zip with the same number (called from refresh_status)
+void take_bug_notes() {
+    for (const auto& m : g.engine.drain_bug_notes()) {
+        std::string id, note;
+        if (!parse_bug_message(m, id, note)) continue;
+        const std::string who = g.engine.status().remote_name.empty() ? std::string("the other player") : g.engine.status().remote_name;
+        // (12.119) our files go to their launcher (into their zip); a copy stays here too, in case the sending fails
+        std::vector<std::pair<std::string, std::string>> files;
+        const fs::path zip = write_bug_zip(id, bug_header(id, who) + "Their note (shortened): " + note + "\r\n", false, &files);
+        g.engine.send_bug_files(id, files);
+        log_line("Report a bug: " + who + " filed a report; your debug files are being sent to them (" + std::to_string(files.size()) + " files)." +
+                 (zip.empty() ? std::string() : " A copy is in the \"bug reports\" folder: " + zip.filename().u8string()));
+    }
+    // (12.119) the other player's files for the report filed here: added to its zip under "other player - <name>/"
+    for (auto& f : g.engine.drain_bug_files()) {
+        if (g_bug.id.empty() || f.id != g_bug.id || g_bug.zip.empty()) continue;
+        std::string who = g.engine.status().remote_name.empty() ? std::string("player") : clean_player_name(g.engine.status().remote_name);
+        for (auto& c : who) if (c == '/' || c == '\\' || c == ':') c = '_';
+        std::string nm = f.name;
+        for (auto& c : nm) if (c == '/' || c == '\\' || c == ':') c = '_';
+        g_bug.files.push_back({"other player - " + who + "/" + nm, std::move(f.data)});
+        ++g_bug.got;
+        if (write_stored_zip(g_bug.zip, g_bug.files)) log_line("Report a bug: added " + who + "'s " + nm + " to " + g_bug.zip.filename().u8string() + ".");
+        else log_line("Report a bug: could not add " + who + "'s " + nm + " to the zip.");
+    }
+}
+
+void on_probe_button() {
+    fs::path game;
+    if (!game_dir_ok(game)) {
+        log_line("Pick your RE7 folder first; the developer probe goes into its reframework\\autorun folder.");
+        return;
+    }
+    std::vector<std::string> lines;
+    const std::string mine = load_resource(kProbeResourceId);
+    if (probe_installed(game) && !probe_up_to_date(game, mine)) {
+        if (install_probe(game, mine, lines)) { set_probe_wanted(true); lines.push_back("The developer probe was updated to this program's copy."); }
+    } else if (probe_installed(game)) {
+        const int r = MessageBoxW(g.hwnd, L"The developer probe is installed and up to date.\n\nRemove it? (Its probe.json stays in the data folder.)",
+                                  L"Developer probe", MB_YESNO | MB_ICONQUESTION);
+        if (r == IDYES && remove_probe(game, lines)) set_probe_wanted(false);
+    } else {
+        const int r = MessageBoxW(g.hwnd,
+            L"DEVELOPER TOOL. The probe is a separate, read-only script that watches what the game does (enemies, animations, the item box, story flags, events, models) and writes "
+            L"reframework\\data\\re7mp\\probe.json for the developer.\n\n"
+            L"It changes nothing in the game and is not needed to play. In the game it is in the REFramework menu (\"re7mp probe (read-only)\"). Once installed it is kept up to date "
+            L"by this program.\n\nInstall it now?",
+            L"Developer probe", MB_YESNO | MB_ICONINFORMATION);
+        if (r == IDYES && install_probe(game, mine, lines)) set_probe_wanted(true);
+    }
+    for (const auto& l : lines) log_line(l);
+}
+
+// ---------------------------------------------------------------- (12.158) co-op saves in their own folder
+//
+// RE7 itself saves into win64_save_coop while Start is on (the script tells it as RE7 starts). This part asks which saves to begin with, shows the list, and says so plainly
+// when a session would use the single-player saves. The folder work is in coop_folder.cpp.
+
+const wchar_t* const kCoopTitle = L"Co-op saves";
+
+struct SaveWindow {
+    HWND wnd = nullptr, list = nullptr;
+    int done = 0;  // 1 = the first button, 2 = the second, -1 = closed
+} g_sw;
+
+LRESULT CALLBACK sw_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
+    switch (msg) {
+        case WM_CTLCOLORSTATIC:
+            if (g.br_window) {
+                const auto pal = ui_theme::palette(g.dark);
+                SetTextColor(reinterpret_cast<HDC>(wp), rgb_of(pal.text));
+                SetBkColor(reinterpret_cast<HDC>(wp), rgb_of(pal.window));
+                return reinterpret_cast<LRESULT>(g.br_window);
+            }
+            break;
+        case WM_ERASEBKGND:
+            if (g.br_window) {
+                RECT rc{};
+                GetClientRect(h, &rc);
+                FillRect(reinterpret_cast<HDC>(wp), &rc, g.br_window);
+                return 1;
+            }
+            break;
+        case WM_COMMAND:
+            if (LOWORD(wp) == 301 || LOWORD(wp) == IDOK) { g_sw.done = 1; return 0; }
+            if (LOWORD(wp) == 302) { g_sw.done = 2; return 0; }
+            if (LOWORD(wp) == IDCANCEL) { g_sw.done = -1; return 0; }
+            break;
+        case WM_CLOSE:
+            g_sw.done = -1;
+            return 0;
+    }
+    return DefWindowProcW(h, msg, wp, lp);
+}
+
+struct SaveLine { std::wstring name, with, when; bool ticked = false; };
+
+// A window with a list of saves. `ticks`: every line has a box, and the boxes come back in `lines`. Returns 1 (first button), 2 (second) or -1 (closed).
+int save_window(const wchar_t* text, std::vector<SaveLine>& lines, bool ticks, const wchar_t* first, const wchar_t* second) {
+    static bool registered = false;
+    if (!registered) {
+        WNDCLASSEXW wc{};
+        wc.cbSize = sizeof(wc);
+        wc.lpfnWndProc = sw_proc;
+        wc.hInstance = g.inst;
+        wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+        wc.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_BTNFACE + 1);
+        wc.lpszClassName = L"Re7mpSaveWindow";
+        RegisterClassExW(&wc);
+        registered = true;
+    }
+    g_sw = SaveWindow{};
+    RECT pr{}, size{0, 0, S(500), S(470)};
+    GetWindowRect(g.hwnd, &pr);
+    AdjustWindowRectEx(&size, WS_POPUP | WS_CAPTION | WS_SYSMENU, FALSE, WS_EX_DLGMODALFRAME);
+    const int W = size.right - size.left, H = size.bottom - size.top;
+    g_sw.wnd = CreateWindowExW(WS_EX_DLGMODALFRAME, L"Re7mpSaveWindow", kCoopTitle, WS_POPUP | WS_CAPTION | WS_SYSMENU, pr.left + (pr.right - pr.left - W) / 2, pr.top + S(60), W, H,
+                               g.hwnd, nullptr, g.inst, nullptr);
+    if (!g_sw.wnd) return -1;
+    set_dark_title_bar(g_sw.wnd, g.dark);
+    auto child = [&](const wchar_t* cls, const wchar_t* t, DWORD style, DWORD ex, int x, int y, int w, int hh, int id) {
+        HWND c = CreateWindowExW(ex, cls, t, WS_CHILD | WS_VISIBLE | style, S(x), S(y), S(w), S(hh), g_sw.wnd, reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), g.inst, nullptr);
+        SendMessageW(c, WM_SETFONT, reinterpret_cast<WPARAM>(g.font), TRUE);
+        return c;
+    };
+    child(L"STATIC", text, SS_NOPREFIX, 0, 12, 10, 476, 74, -1);
+    g_sw.list = child(WC_LISTVIEWW, L"", LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER | WS_TABSTOP, WS_EX_CLIENTEDGE, 12, 90, 476, 324, 300);
+    ListView_SetExtendedListViewStyle(g_sw.list, LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER | (ticks ? LVS_EX_CHECKBOXES : 0));
+    if (g.br_window) {
+        const auto pal = ui_theme::palette(g.dark);
+        ListView_SetBkColor(g_sw.list, rgb_of(pal.edit_bg));
+        ListView_SetTextBkColor(g_sw.list, rgb_of(pal.edit_bg));
+        ListView_SetTextColor(g_sw.list, rgb_of(pal.edit_text));
+    }
+    const wchar_t* const heads[] = {L"Save", L"Played with", L"Saved"};
+    const int widths[] = {130, 170, 150};
+    for (int i = 0; i < 3; ++i) {
+        LVCOLUMNW col{};
+        col.mask = LVCF_TEXT | LVCF_WIDTH | LVCF_SUBITEM;
+        col.pszText = const_cast<wchar_t*>(heads[i]);
+        col.cx = S(widths[i]);
+        col.iSubItem = i;
+        SendMessageW(g_sw.list, LVM_INSERTCOLUMNW, static_cast<WPARAM>(i), reinterpret_cast<LPARAM>(&col));
+    }
+    for (size_t i = 0; i < lines.size(); ++i) {
+        LVITEMW it{};
+        it.mask = LVIF_TEXT;
+        it.iItem = static_cast<int>(i);
+        it.pszText = const_cast<wchar_t*>(lines[i].name.c_str());
+        SendMessageW(g_sw.list, LVM_INSERTITEMW, 0, reinterpret_cast<LPARAM>(&it));
+        it.iSubItem = 1;
+        it.pszText = const_cast<wchar_t*>(lines[i].with.c_str());
+        SendMessageW(g_sw.list, LVM_SETITEMTEXTW, i, reinterpret_cast<LPARAM>(&it));
+        it.iSubItem = 2;
+        it.pszText = const_cast<wchar_t*>(lines[i].when.c_str());
+        SendMessageW(g_sw.list, LVM_SETITEMTEXTW, i, reinterpret_cast<LPARAM>(&it));
+        if (ticks && lines[i].ticked) ListView_SetCheckState(g_sw.list, static_cast<int>(i), TRUE);
+    }
+    child(L"BUTTON", first, BS_PUSHBUTTON | WS_TABSTOP, 0, 12, 426, 250, 30, 301);
+    child(L"BUTTON", second, BS_PUSHBUTTON | WS_TABSTOP, 0, 372, 426, 116, 30, 302);
+    EnableWindow(g.hwnd, FALSE);
+    ShowWindow(g_sw.wnd, SW_SHOW);
+    SetFocus(g_sw.list);
+    MSG m;
+    while (g_sw.done == 0 && GetMessageW(&m, nullptr, 0, 0) > 0) {
+        if (m.message == WM_KEYDOWN && m.wParam == VK_ESCAPE) { g_sw.done = -1; break; }
+        if (!IsDialogMessageW(g_sw.wnd, &m)) {
+            TranslateMessage(&m);
+            DispatchMessageW(&m);
+        }
+    }
+    if (ticks) {
+        for (size_t i = 0; i < lines.size(); ++i) lines[i].ticked = ListView_GetCheckState(g_sw.list, static_cast<int>(i)) != 0;
+    }
+    EnableWindow(g.hwnd, TRUE);
+    DestroyWindow(g_sw.wnd);
+    g_sw.wnd = nullptr;
+    SetForegroundWindow(g.hwnd);
+    return g_sw.done == 0 ? -1 : g_sw.done;
+}
+
+std::wstring saved_at(const fs::path& file) {  // in the player's own date format
+    WIN32_FILE_ATTRIBUTE_DATA a{};
+    SYSTEMTIME utc{}, here{};
+    if (!GetFileAttributesExW(file.wstring().c_str(), GetFileExInfoStandard, &a) || !FileTimeToSystemTime(&a.ftLastWriteTime, &utc) ||
+        !SystemTimeToTzSpecificLocalTime(nullptr, &utc, &here))
+        return L"";
+    wchar_t d[64] = L"", t[64] = L"";
+    GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &here, nullptr, d, 64);
+    GetTimeFormatW(LOCALE_USER_DEFAULT, TIME_NOSECONDS, &here, nullptr, t, 64);
+    return std::wstring(d) + L"  " + t;
+}
+
+std::vector<SaveLine> save_lines(const fs::path& dir, const std::vector<SaveRow>& rows, const CoopManifest& notes) {
+    std::vector<SaveLine> out;
+    int number = 0;  // (12.160) as RE7 counts them: the place in the list, whatever the number in the file's name
+    for (const auto& r : rows) {
+        SaveLine l;
+        l.name = r.slot == 0 ? std::wstring(L"Autosave") : L"Save " + std::to_wstring(++number);
+        for (const auto& e : notes.entries()) if (e.slot == r.slot) l.with = widen(e.partner);
+        l.when = saved_at(dir / fs::u8path(r.file));
+        out.push_back(std::move(l));
+    }
+    return out;
+}
+
+bool re7_running_for_steam() {  // what Steam itself thinks (it needs a moment after a program that ran as RE7 has closed)
+    DWORD v = 0, n = sizeof(v);
+    return RegGetValueW(HKEY_CURRENT_USER, L"Software\\Valve\\Steam\\Apps\\418370", L"Running", RRF_RT_REG_DWORD, nullptr, &v, &n) == ERROR_SUCCESS && v != 0;
+}
+
+// (12.159) Copied saves are handed to Steam, or RE7 does not see them (steam_dyn.hpp, steam_list_saves). Done by a second copy of this program, for at most 60 s. RE7 must be closed.
+bool list_saves_in_steam(const fs::path& co) {
+    const auto missing = saves_steam_misses(co);
+    if (missing.empty()) return true;
+    wchar_t exe[MAX_PATH] = L"";
+    GetModuleFileNameW(nullptr, exe, MAX_PATH);
+    std::wstring cmd = L"\"" + std::wstring(exe) + L"\" --list-saves \"" + co.wstring() + L"\" " + std::to_wstring(account_of_save_dir(co.parent_path() / "win64_save"));
+    for (const auto& d : steam_dll_dirs()) {
+        std::wstring p = d.wstring();
+        while (!p.empty() && (p.back() == L'\\' || p.back() == L'/')) p.pop_back();  // a backslash before the quote would eat it
+        if (!p.empty()) cmd += L" \"" + p + L"\"";
+    }
+    STARTUPINFOW si{};
+    si.cb = sizeof(si);
+    PROCESS_INFORMATION pi{};
+    DWORD code = kSavesNoSteam;
+    const HCURSOR old = SetCursor(LoadCursorW(nullptr, IDC_WAIT));
+    if (CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) {
+        if (WaitForSingleObject(pi.hProcess, 60000) == WAIT_OBJECT_0) GetExitCodeProcess(pi.hProcess, &code);
+        else TerminateProcess(pi.hProcess, kSavesNoSteam);
+        CloseHandle(pi.hThread);
+        CloseHandle(pi.hProcess);
+        for (int i = 0; i < 100 && re7_running_for_steam(); ++i) Sleep(100);  // or Steam says RE7 is running already
+    }
+    SetCursor(old);
+    if (code == kSavesListed) {
+        log_line("Steam now lists the " + std::to_string(missing.size()) + " file(s) copied into your co-op saves.");
+        return true;
+    }
+    const wchar_t* why = code == kSavesOtherAccount ? L"Steam is signed in with a different account than the one this save folder belongs to. Press Detect."
+                       : code == kSavesOtherFolder  ? L"The save folder in the launcher is not the one Steam uses. Press Detect."
+                       : code == kSavesNoSteam      ? L"Steam did not answer. Is it running and signed in?"
+                                                    : L"Steam did not accept the files.";
+    log_line("Co-op saves: " + narrow(why) + " (code " + std::to_string(code) + ")");
+    MessageBoxW(g.hwnd, (std::wstring(L"The copied saves will not show in RE7 yet.\n\n") + why + L"\n\nNothing is lost: it is tried again the next time you press Start.").c_str(), kCoopTitle, MB_ICONWARNING);
+    return false;
+}
+
+// The first time: which saves should co-op begin with? False: the player closed the window, or the copy failed (said in a box).
+bool first_coop_saves(const fs::path& data_dir, const fs::path& save_dir) {
+    const auto rows = save_rows(save_dir);
+    std::vector<std::string> ticked;
+    if (!rows.empty()) {
+        CoopManifest old(data_dir / "re7mp_coop_saves.json");  // what earlier versions noted as played together
+        old.load();
+        auto lines = save_lines(save_dir, rows, old);
+        for (size_t i = 0; i < rows.size(); ++i) lines[i].ticked = rows[i].slot != 0 && old.is_coop_slot(rows[i].slot);
+        if (save_window(L"Co-op now has its own saves, so it can never write over your single-player ones.\n\nTick the saves you want to use in co-op. They are copied: the originals stay "
+                        L"in single-player. Tick nothing to begin with an empty list. You can copy more later with \"Co-op saves...\".",
+                        lines, true, L"Continue", L"Cancel") != 1)
+            return false;
+        for (size_t i = 0; i < rows.size(); ++i) if (lines[i].ticked) ticked.push_back(rows[i].file);
+    }
+    const CopyOutcome r = prepare_coop_dir(save_dir, ticked);
+    if (!r.ok) {
+        log_line("Co-op saves: " + r.why + ". Your single-player saves were not changed.");
+        MessageBoxW(g.hwnd, (L"The co-op saves could not be set up: " + widen(r.why) + L".\n\nYour single-player saves were not changed.").c_str(), kCoopTitle, MB_ICONWARNING);
+        return false;
+    }
+    log_line("Co-op saves are ready: " + std::to_string(ticked.size()) + " save(s) copied. Your single-player saves were not changed.");
+    return true;
+}
+
+// Is the RE7 that is open now using the co-op folder? The script writes that down as RE7 starts.
+bool open_re7_uses_coop(const fs::path& data_dir) {
+    std::ifstream f(data_dir / "re7mp_savefolder.json", std::ios::binary);
+    const std::string t((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    mini::Value v;
+    if (!mini::parse(t, v) || v.type != mini::Value::Type::Obj) return false;
+    const mini::Value* c = v.get("coop");
+    return c && c->type == mini::Value::Type::Bool && c->b;
+}
+
+bool script_knows_coop_folder(const fs::path& game) {
+    std::ifstream f(game / "reframework" / "autorun" / "re7mp.lua", std::ios::binary);
+    const std::string t((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    return t.find("re7mp_savefolder.json") != std::string::npos;
+}
+
+// Start, with the box ticked: fills cfg.coop_dir. False = do not start. The player may always go on with the normal saves, but is told that that is what happens.
+bool choose_coop_folder(const fs::path& game, Config& cfg) {
+    auto normal_saves = [&](const std::wstring& why) {
+        const std::wstring msg = why + L"\n\nStart anyway? This session then uses your single-player saves, and can write over them.";
+        if (MessageBoxW(g.hwnd, msg.c_str(), kCoopTitle, MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES) return false;
+        log_line("This session uses your single-player saves.");
+        return true;
+    };
+    const fs::path co = coop_dir_for(cfg.save_dir);
+    if (co.empty()) return normal_saves(L"Co-op saves cannot be kept separate: the Steam save folder of RE7 is not set. If you have never started RE7 on this PC, start it once, close it, then press Detect.");
+    if (!script_knows_coop_folder(game)) return normal_saves(L"Co-op saves cannot be kept separate: the mod in your RE7 folder is missing or older than this launcher. Press \"Install / update mod\" first.");
+    while (find_running_re7() && !(coop_dir_ready(co) && open_re7_uses_coop(cfg.data_dir))) {
+        const int a = MessageBoxW(g.hwnd, L"Resident Evil 7 is already open with your single-player saves.\n\nYes: I have closed RE7 now, use my co-op saves (recommended).\n"
+                                          L"No: go on with RE7 as it is. This session then uses your single-player saves, and can write over them.",
+                                  kCoopTitle, MB_YESNOCANCEL | MB_ICONWARNING);
+        if (a == IDNO) {
+            log_line("This session uses your single-player saves.");
+            return true;
+        }
+        if (a != IDYES) return false;
+    }
+    if (!coop_dir_ready(co) && !first_coop_saves(cfg.data_dir, cfg.save_dir)) return false;
+    if (!find_running_re7() && !list_saves_in_steam(co)) return false;  // (12.159)
+    cfg.coop_dir = co;
+    return true;
+}
+
+void on_coop_saves() {
+    fs::path game;
+    if (!game_dir_ok(game)) {
+        log_line("Pick your RE7 folder first.");
+        return;
+    }
+    const fs::path sp(get_text(g.savedir)), co = coop_dir_for(sp), data = data_dir_for(game);
+    if (co.empty()) {
+        MessageBoxW(g.hwnd, L"The Steam save folder of RE7 is not set. Press Detect first.", kCoopTitle, MB_ICONINFORMATION);
+        return;
+    }
+    if (!coop_dir_ready(co) && !first_coop_saves(data, sp)) return;
+    for (;;) {
+        CoopManifest notes(coop_notes_file(data, co));
+        notes.load();
+        {   // (12.160) saves copied from the single-player list keep the name they had there
+            CoopManifest older(data / "re7mp_coop_saves.json");
+            older.load();
+            if (!g.ui_running && carry_partners(older, co, notes) > 0) notes.save("", true, {}, co.u8string());
+        }
+        auto lines = save_lines(co, save_rows(co), notes);
+        if (save_window(lines.empty() ? L"There are no co-op saves yet.\n\nRE7 shows them in its Load screen when it is started with the Start button. Started from Steam it shows your single-player saves."
+                                      : L"These are the saves RE7 shows in its Load screen when it is started with the Start button. Started from Steam it shows your single-player saves.",
+                        lines, false, L"Copy a single-player save here...", L"Close") != 1)
+            return;
+        if (g.ui_running || find_running_re7()) {
+            MessageBoxW(g.hwnd, L"Close RE7 and press Stop first: RE7 reads its list of saves only as it starts.", kCoopTitle, MB_ICONINFORMATION);
+            continue;
+        }
+        auto rows = save_rows(sp);
+        rows.erase(std::remove_if(rows.begin(), rows.end(), [](const SaveRow& r) { return r.slot == 0; }), rows.end());  // the autosave has no free slot to go to
+        auto pick = save_lines(sp, rows, CoopManifest(fs::path()));
+        if (save_window(L"Tick the single-player saves to copy into co-op. The originals stay where they are, and no co-op save is replaced.", pick, true, L"Copy", L"Cancel") != 1) continue;
+        std::wstring problems;
+        for (size_t i = 0; i < rows.size(); ++i) {
+            if (!pick[i].ticked) continue;
+            const CopyOutcome r = copy_to_coop(sp, rows[i].slot);
+            if (r.ok) log_line("Copied single-player save " + narrow(pick[i].name.substr(5)) + " into your co-op saves.");
+            else problems += pick[i].name + L": " + widen(r.why) + L"\n";
+        }
+        list_saves_in_steam(co);  // (12.159)
+        if (!problems.empty()) MessageBoxW(g.hwnd, (L"Not copied:\n\n" + problems).c_str(), kCoopTitle, MB_ICONWARNING);
+    }
+}
+
+// (12.157) Ethan's friend is a file of its own, installed only for those who want it. Returns true when it is there (and current) afterwards.
+bool offer_friend(const fs::path& game) {
+    const std::string mine = load_resource(kFriendResourceId);
+    if (friend_up_to_date(game, mine)) return true;
+    if (!friend_installed(game) &&
+        MessageBoxW(g.hwnd, L"Ethan's friend (an AI helper for playing alone) is a separate add-on and is not installed.\n\nIt is inside this program: nothing is downloaded. Install it now?",
+                    L"Ethan's friend", MB_YESNO | MB_ICONQUESTION) != IDYES)
+        return false;
+    std::vector<std::string> lines;
+    const bool ok = install_friend(game, mine, lines);
+    for (const auto& l : lines) log_line(l);
+    return ok;
+}
+
+void on_friend_addon() {
+    fs::path game;
+    if (!game_dir_ok(game)) {
+        log_line("Pick your RE7 folder first; Ethan's friend goes into its reframework\\autorun\\re7mp folder.");
+        return;
+    }
+    if (!friend_up_to_date(game, load_resource(kFriendResourceId))) {
+        offer_friend(game);
+        return;
+    }
+    if (MessageBoxW(g.hwnd, L"Ethan's friend is installed and up to date.\n\nRemove it? (What you gave it stays in the data folder.)", L"Ethan's friend", MB_YESNO | MB_ICONQUESTION) != IDYES) return;
+    std::vector<std::string> lines;
+    remove_friend(game, lines);
+    for (const auto& l : lines) log_line(l);
+}
+
+// ---- the "When a player dies" rows
+DeathOptions death_from_ui() {
+    DeathOptions o;
+    const LRESULT m = SendMessageW(g.death_mode, CB_GETCURSEL, 0, 0);
+    o.death_mode = m >= 0 ? static_cast<int>(m) + 1 : 4;
+    o.hold = 2;  // (12.53) always: full health, unharmable
+    o.auto_revives = IsDlgButtonChecked(g.hwnd, IDC_DEATH_AUTO) == BST_CHECKED;
+    return death_options_clean(o);
+}
+
+// The hold drop-down and the autosave box only mean something for mode 3; the line under the drop-down says what the picked mode does.
+void update_death_ui() {
+    if (g.death_mode == nullptr || g.death_hold == nullptr || g.death_note == nullptr) return;
+    const int m = death_from_ui().death_mode;
+    EnableWindow(g.death_hold, m == 3 ? TRUE : FALSE);
+    EnableWindow(GetDlgItem(g.hwnd, IDC_DEATH_AUTO), m == 3 ? TRUE : FALSE);
+    SetWindowTextW(g.death_note, widen(death_mode_note(m)).c_str());
+}
+
+// Writes the three choices for the script (re7mp_death.json) when a game folder is picked; tells the log what happened. quiet: no line when nothing changed.
+// (The window code can't be built where this was written; the file it writes (death_options.hpp) is tested.)
+void apply_death_options(bool quiet) {
+    fs::path game;
+    if (!game_dir_ok(game)) {
+        if (!quiet) log_line("Pick your RE7 folder first; the death options are written when you press Start.");
+        return;
+    }
+    const DeathOptions o = death_from_ui();
+    bool wrote = false;
+    if (!sync_death_options(data_dir_for(game), o, &wrote)) {
+        log_line("When a player dies: could not write re7mp_death.json into the game's data folder.");
+    } else if (wrote || !quiet) {
+        std::string what = death_mode_label(o.death_mode);
+        if (o.death_mode == 3) {
+            what += std::string("; a dead player is held at full health, unharmable") +
+                    (o.auto_revives ? "; an autosave brings them back too" : "; only a tape-recorder save brings them back");
+        }
+        log_line("When a player dies: " + what + (wrote ? " (the script in the game picks it up within a couple of seconds)." : " (already set)."));
     }
 }
 
@@ -707,7 +2356,9 @@ ModFiles embedded_mod_files() {
     ModFiles f;
     f.lua = load_lua_resource();
     f.defaults = load_resource(kDefaultsResourceId);
-    f.models_zip = load_resource_bytes(kModelsResourceId);  // (10.13) AfroJackX's models travel inside the exe: nothing to download
+    f.models_zip = load_resource_bytes(kModelsResourceId);
+    f.friend_lua = load_resource(kFriendResourceId);  // (12.157) refreshed only when it is already installed
+    f.probe = load_resource(kProbeResourceId);  // (12.54) refreshed by install_mod only when the developer probe is already installed  // (10.13) AfroJackX's models travel inside the exe: nothing to download
     return f;
 }
 
@@ -746,6 +2397,7 @@ bool install_script(const fs::path& game) {
         return MessageBoxW(g.hwnd, widen(question).c_str(), widen(title).c_str(), MB_YESNO | MB_ICONQUESTION) == IDYES;
     };
     opt.refw_dll_only = setting_refw_dll_only();
+    opt.refw_nightly = true;  // (12.53, 4 Dec: "packaging the latest nightly instead of stable") the newest REFramework nightly; the stable one only when GitHub cannot be asked
     opt.model_dirs = model_search_dirs();
     opt.progress = [](uint64_t got, uint64_t total) {  // 10.8: no status row any more: a line in the log at every 10 %, and the window keeps answering
         static int last_step = -1;
@@ -781,18 +2433,20 @@ void update_enabled() {
     EnableWindow(GetDlgItem(g.hwnd, IDC_TR_JOIN), idle);
     EnableWindow(GetDlgItem(g.hwnd, IDC_TR_STEAM), idle);
     EnableWindow(GetDlgItem(g.hwnd, IDC_INSTALL), idle);
-    EnableWindow(g.port, idle);
     EnableWindow(g.savedir, idle);
     EnableWindow(GetDlgItem(g.hwnd, IDC_SAVE_DETECT), idle);
     EnableWindow(GetDlgItem(g.hwnd, IDC_SAVE_SHARE), idle);
     EnableWindow(g.peer, idle && net);
-    EnableWindow(g.lbl_peer, idle && net);
-    SetWindowTextW(g.lbl_peer, tr == Transport::TcpHost ? L"Only allow (ip, optional):" : L"Other player (ip:port):");
+    // (12.31) the port is always 27015, so this row is only an IP address: the host may name the one address it accepts (empty = anyone), the joiner the host's.
+    // The label is not disabled (a disabled label is drawn embossed, which looked blurred in dark mode): control_colors greys it while the box is off.
+    SetWindowTextW(g.lbl_peer, tr == Transport::TcpHost ? L"Allow only:" : L"Host's IP:");
+    SendMessageW(g.peer, EM_SETCUEBANNER, FALSE,
+                 reinterpret_cast<LPARAM>(tr == Transport::TcpHost ? L"optional: only accept this IP address (empty lets anyone join)" : L"the host's IP address, for example 203.0.113.5"));
+    InvalidateRect(g.lbl_peer, nullptr, TRUE);
     {   // (10.10) the same row holds the Steam controls when "Steam invites" is the connection
         const bool steam = steam_selected();
-        const int tcp_show = steam ? SW_HIDE : SW_SHOW, steam_show = steam ? SW_SHOW : SW_HIDE;
-        ShowWindow(g.lbl_port, tcp_show);
-        ShowWindow(g.port, tcp_show);
+        const bool on_re7 = g.page == 1;  // (12.31) on the Resident Evil 8 tab none of this is shown
+        const int tcp_show = (steam || !on_re7) ? SW_HIDE : SW_SHOW, steam_show = (steam && on_re7) ? SW_SHOW : SW_HIDE;
         ShowWindow(g.lbl_peer, tcp_show);
         ShowWindow(g.peer, tcp_show);
         ShowWindow(g.steam_lbl, steam_show);
@@ -811,6 +2465,14 @@ void update_enabled() {
     }
     // Ethan's friend can be moved to you while it runs.
     EnableWindow(GetDlgItem(g.hwnd, IDC_BOT_TELE), !net && g.ui_running);
+    {   // (12.118) the mode is one switch: its text says which mode; the Ethan's friend row is only there in that mode
+        const wchar_t* mt = net ? L"Multiplayer" : L"Ethan's friend (play alone)";
+        wchar_t cur[64] = {};
+        GetWindowTextW(GetDlgItem(g.hwnd, IDC_MODE_NET), cur, 63);
+        if (lstrcmpW(cur, mt) != 0) SetWindowTextW(GetDlgItem(g.hwnd, IDC_MODE_NET), mt);
+        const int fr = (g.page == 1 && !net) ? SW_SHOW : SW_HIDE;
+        for (const int id : {IDC_FRIEND_LBL, IDC_BOT_TELE, IDC_FRIEND_NOTE, IDC_FRIEND_ADDON}) ShowWindow(GetDlgItem(g.hwnd, id), fr);
+    }
     SetWindowTextW(g.start, g.ui_running ? L"Stop" : L"Start");
 }
 
@@ -819,36 +2481,679 @@ void set_running_ui(bool running) {
     update_enabled();
 }
 
+constexpr long kFixedPort = 27015;  // (12.31) the one port of the co-op connection: the host listens on it, a joiner types only the host's IP address
+
 bool parse_peer(const std::wstring& text, Config& cfg) {
     if (text.empty()) return false;
     const auto colon = text.rfind(L':');
     std::wstring host = colon == std::wstring::npos ? text : text.substr(0, colon);
-    int port = colon == std::wstring::npos ? 27015 : static_cast<int>(std::wcstol(text.c_str() + colon + 1, nullptr, 10));
+    int port = colon == std::wstring::npos ? static_cast<int>(kFixedPort) : static_cast<int>(std::wcstol(text.c_str() + colon + 1, nullptr, 10));
     if (host.empty() || port < 1 || port > 65535) return false;
     cfg.peer_host = narrow(host);
     cfg.peer_port = static_cast<uint16_t>(port);
     return true;
 }
 
+// (12.31, 16:33) Start also runs Resident Evil 7 through Steam (start_options.hpp): Steam's own address, so it starts the way a click in Steam starts it (launch options
+// and the overlay are kept). Not when RE7 is already running (never a second copy), and not when launch_game=0 is in re7mp.ini. Steam asks the game to start; this only logs
+// what was asked. The co-op link is already running by now, so a failure here never stops it.
+void run_game_through_steam() {
+    const LaunchStep step = decide_launch(launch_wanted_now(), find_running_re7().has_value());
+    log_line(launch_log_line(step));
+    if (step != LaunchStep::Launch) return;
+    // (16:55) "steam starts the game but the exe isn't the focused window": this window is in front now (Start was just pressed), and Windows only lets a new window take the
+    // front from the process that is in front. This lets any process do it, so the game's window, when Steam starts it a moment later, comes up in front and not behind.
+    AllowSetForegroundWindow(ASFW_ANY);
+    const HINSTANCE r = ShellExecuteW(g.hwnd, L"open", widen(steam_run_url(kRe7SteamAppId)).c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    if (reinterpret_cast<INT_PTR>(r) <= 32) log_line(launch_failed_line());
+}
+
+// ---------------------------------------------------------------- (12.31, 29 Nov) the Resident Evil 8 tab
+//
+// RE8 co-op is croissant's own mod (github.com/xXCroissantXx/RE8-coop). This tab does three things with it, all on the window's own thread (the window keeps painting
+// through pump_messages, as in install_script): INSTALL looks up the newest release, downloads the package for this system and runs the package's own installer;
+// START asks Steam to run Resident Evil Village; the other buttons open the releases page and copy the Linux launch option. The logic that can be tested is in
+// re8_coop.cpp; this only asks, shows, starts programs and logs. NOT RUN IN THE REAL WORLD YET (this was written where Windows and Wine are not available).
+
+// This program is a Windows program: on SteamOS / Linux it runs through Wine / Proton, and Wine says so (ntdll exports wine_get_version). re7mp.ini's re8_os=
+// (windows / linux / steamos) overrides it, for a Wine that hides it and for testing.
+HostOs detect_host_os() {
+    wchar_t buf[64];
+    GetPrivateProfileStringW(L"re7mp", L"re8_os", L"auto", buf, 64, ini_path().c_str());
+    HostOs forced = HostOs::Windows;
+    if (parse_host_os(narrow(buf), forced)) return forced;
+    const HMODULE nt = GetModuleHandleW(L"ntdll.dll");
+    return nt != nullptr && GetProcAddress(nt, "wine_get_version") != nullptr ? HostOs::Linux : HostOs::Windows;
+}
+
+std::string re8_friend_id() {
+    std::string t = narrow(get_text(GetDlgItem(g.hwnd, IDC_RE8_FRIEND)));
+    while (!t.empty() && (t.back() == ' ' || t.back() == '\t')) t.pop_back();
+    size_t b = 0;
+    while (b < t.size() && (t[b] == ' ' || t[b] == '\t')) ++b;
+    return t.substr(b);
+}
+
+// (12.31, 30 Nov) The folder box's text: no blanks around it, and no quotes (a path pasted from Explorer's "Copy as path" has them).
+std::wstring re8_dir_text() {
+    std::wstring t = get_text(GetDlgItem(g.hwnd, IDC_RE8_DIR));
+    while (!t.empty() && iswspace(t.back())) t.pop_back();
+    size_t b = 0;
+    while (b < t.size() && iswspace(t[b])) ++b;
+    t = t.substr(b);
+    if (t.size() >= 2 && t.front() == L'"' && t.back() == L'"') t = t.substr(1, t.size() - 2);
+    return t;
+}
+
+// The "Installed:" row (what is in the folder in the box: read from the disk, nothing is written) and the "Updates:" row (that folder's version against the newest
+// release the last look at GitHub found). Both are worked out again from the disk each time, so a change made outside this program shows at the next call.
+// Called when the box changes, after Detect / Browse, after a look at GitHub and after an install.
+void update_re8_status() {
+    const std::wstring dir = re8_dir_text();
+    Re8Install inst;
+    if (!dir.empty()) inst = inspect_re8_install(fs::path(dir));
+    SetWindowTextW(GetDlgItem(g.hwnd, IDC_RE8_STATUS), widen(describe_re8_install(narrow(dir), inst, g_re8_installed)).c_str());
+    std::string tag, err;
+    bool checking = false;
+    {
+        std::lock_guard<std::mutex> lk(g_re8_check.mu);
+        tag = g_re8_check.tag;
+        err = g_re8_check.error;
+        checking = g_re8_check.phase == Re8Check::Phase::Checking;
+    }
+    // the version the folder says; if the mod is there but its menu script has no readable version, the release this program last installed from here
+    const std::string have = inst.installed() ? (inst.version.empty() ? g_re8_installed : inst.version) : std::string();
+    SetWindowTextW(GetDlgItem(g.hwnd, IDC_RE8_UPD), widen(describe_re8_update(have, tag, err, checking)).c_str());
+    EnableWindow(GetDlgItem(g.hwnd, IDC_RE8_CHECK), !checking && !g_re8_busy);
+}
+
+void set_re8_buttons(bool enabled) {
+    EnableWindow(GetDlgItem(g.hwnd, IDC_RE8_INSTALL), enabled);
+    EnableWindow(GetDlgItem(g.hwnd, IDC_RE8_START), enabled);
+    EnableWindow(GetDlgItem(g.hwnd, IDC_RE8_CHECK), enabled);   // (12.31, 30 Nov) nothing of the folder row changes while an install runs either
+    EnableWindow(GetDlgItem(g.hwnd, IDC_RE8_BROWSE), enabled);
+    EnableWindow(GetDlgItem(g.hwnd, IDC_RE8_DETECT), enabled);
+    EnableWindow(GetDlgItem(g.hwnd, IDC_RE8_DIR), enabled);
+    EnableWindow(GetDlgItem(g.hwnd, IDC_RE8_MYID), enabled);  // (12.32)
+}
+
+// (12.51, 4 Dec, alpha 11) The owner's notes: the Linux installer said "HOME is not set inside this program". Wine does not hand the Unix HOME to a Windows program on purpose
+// (GetEnvironmentVariable("HOME") is empty on a Deck, in Proton and in plain Wine), so asking for it was never going to work. The places that DO know are readable through the
+// Linux drive (Z:): this program's own Linux environment, the user list and the /home folder. find_linux_home (re8_coop.cpp) picks among them; this only reads them.
+struct LinuxHere {
+    LinuxHome home;
+    std::string xdg_data_home;  // XDG_DATA_HOME from the same Linux environment, "" = not set
+    std::string environ_block;  // (12.68) this program's whole Linux environment (SteamUser, SteamAppId, ... from Steam)
+};
+std::string windows_env_text(const wchar_t* name) {
+    wchar_t buf[MAX_PATH * 2] = {};
+    const DWORD n = GetEnvironmentVariableW(name, buf, static_cast<DWORD>(sizeof(buf) / sizeof(buf[0])));
+    return n > 0 && n < sizeof(buf) / sizeof(buf[0]) ? narrow(buf) : std::string();
+}
+// A Linux file as text. /proc files say they are 0 bytes long, so this reads until the end instead of asking for the size; `cap` keeps a surprise from filling memory.
+std::string read_linux_file(const wchar_t* wine_path, size_t cap) {
+    std::ifstream in(fs::path(wine_path), std::ios::binary);
+    std::string out;
+    char buf[4096];
+    while (in && out.size() < cap) {
+        in.read(buf, sizeof(buf));
+        out.append(buf, static_cast<size_t>(in.gcount()));
+    }
+    return out;
+}
+LinuxHere linux_home_now() {
+    LinuxHomeHints hints;
+    hints.home_env = windows_env_text(L"HOME");
+    hints.wine_home_dir = windows_env_text(L"WINEHOMEDIR");
+    hints.user_name = windows_env_text(L"WINEUSERNAME");
+    if (hints.user_name.empty()) hints.user_name = windows_env_text(L"USERNAME");
+    hints.proc_environ = read_linux_file(L"Z:\\proc\\self\\environ", 1u << 20);
+    hints.proc_status = read_linux_file(L"Z:\\proc\\self\\status", 1u << 16);
+    hints.passwd = read_linux_file(L"Z:\\etc\\passwd", 1u << 20);
+    std::error_code ec;
+    for (fs::directory_iterator it(fs::path(L"Z:\\home"), ec), end; !ec && it != end; it.increment(ec)) {
+        std::error_code ec2;
+        if (it->is_directory(ec2)) hints.home_subfolders.push_back(it->path().filename().u8string());
+    }
+    LinuxHere here;
+    here.home = find_linux_home(hints);
+    here.xdg_data_home = environ_value(hints.proc_environ, "XDG_DATA_HOME");
+    here.environ_block = hints.proc_environ;
+    return here;
+}
+
+// (12.53) The Steam account signed in right now, from Linux Steam's ~/.steam/registry.vdf (see parse_registry_vdf_active_user). Read at most every 10 s (the window asks often).
+// (12.68, 6 Dec: SteamOS, the game in Proton, "Steam does not seem to be running") registry.vdf alone was not enough there: also the login name Steam hands the
+// programs it starts (SteamUser), and, while Steam is running, loginusers.vdf's most recent account (pick_signed_in_account in steam_api.hpp).
+std::string g_steam_account_how;  // (12.68) which source named the account, or what was missing (for the log when Start refuses)
+std::string env_either(const LinuxHere& here, const wchar_t* wname, const char* name) {
+    std::string v = windows_env_text(wname);
+    if (v.empty()) v = environ_value(here.environ_block, name);
+    return v;
+}
+bool linux_pid_alive(uint32_t pid) {
+    if (pid == 0) return false;
+    std::error_code ec;
+    return fs::is_directory(fs::path(L"Z:\\proc\\" + std::to_wstring(pid)), ec);
+}
+uint32_t linux_active_user() {
+    static ULONGLONG at = 0;
+    static uint32_t last = 0;
+    const ULONGLONG now = GetTickCount64();
+    if (at != 0 && now - at < 10000) return last;
+    at = now;
+    last = 0;
+    const LinuxHere here = linux_home_now();
+    std::string reg_text;
+    uint32_t from_reg = 0;
+    if (!here.home.path.empty()) {
+        for (const char* rel : {"/.steam/registry.vdf", "/.steam/steam/registry.vdf"}) {
+            const std::string text = read_linux_file(widen(unix_to_wine_path(here.home.path + rel)).c_str(), 1u << 20);
+            if (reg_text.empty()) reg_text = text;
+            from_reg = parse_registry_vdf_active_user(text);
+            if (from_reg != 0) { reg_text = text; break; }
+        }
+    }
+    // Steam is running when it started this program (it sets these for every game and shortcut), or registry.vdf's Steam process still exists
+    bool running = false;
+    std::string running_why;
+    for (const auto& [w, n] : {std::pair<const wchar_t*, const char*>{L"SteamClientLaunch", "SteamClientLaunch"}, {L"SteamAppId", "SteamAppId"}, {L"SteamGameId", "SteamGameId"},
+                               {L"STEAM_COMPAT_CLIENT_INSTALL_PATH", "STEAM_COMPAT_CLIENT_INSTALL_PATH"}}) {
+        if (!env_either(here, w, n).empty()) { running = true; running_why = std::string("Steam started this program (") + n + ")"; break; }
+    }
+    if (!running && linux_pid_alive(parse_registry_vdf_active_pid(reg_text))) { running = true; running_why = "Steam's process from registry.vdf is alive"; }
+    std::string login_vdf;
+    for (const fs::path& root : re8_steam_roots()) {
+        std::ifstream f(root / L"config" / L"loginusers.vdf", std::ios::binary);
+        if (!f) continue;
+        login_vdf.assign((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+        if (!login_vdf.empty()) break;
+    }
+    const std::string steam_user = env_either(here, L"SteamUser", "SteamUser");
+    const SignedInAccount who = pick_signed_in_account(from_reg, steam_user, running, login_vdf);
+    last = who.account;
+    if (who.account != 0) {
+        g_steam_account_how = "Steam account " + std::to_string(who.account) + " from " + (who.how == "Steam's registry" ? std::string("registry.vdf") : who.how) + (running_why.empty() ? "" : "; " + running_why);
+    } else {
+        g_steam_account_how = std::string("no signed-in Steam account found: ") + (here.home.path.empty() ? "the Linux home folder was not found (" + here.home.tried + ")" : "home " + here.home.path) +
+                              (reg_text.empty() ? ", registry.vdf not readable" : ", registry.vdf has no ActiveUser") + (steam_user.empty() ? ", no SteamUser" : ", SteamUser not in loginusers.vdf") +
+                              (login_vdf.empty() ? ", loginusers.vdf not readable" : "") + (running ? "; " + running_why : ", no sign Steam is running");
+    }
+    return last;
+}
+
+// The Steam folders to look in for Resident Evil Village. Windows: the one in the registry, then the usual place. Linux / SteamOS (this program runs in Wine / Proton):
+// the Linux Steam keeps its files under the home folder, so the usual places there, as Z:\ paths (12.32: more of them, see linux_steam_root_guesses), then the two Windows ones.
+std::vector<fs::path> re8_steam_roots() {
+    std::vector<fs::path> roots;
+    if (g_host_os == HostOs::Linux) {
+        // (12.51) the real home folder and XDG_DATA_HOME, not the empty ones Wine shows this program (until 12.50 anyone but the Deck's own "deck" user was guessed wrong)
+        const LinuxHere here = linux_home_now();
+        std::string xdg = windows_env_text(L"XDG_DATA_HOME");
+        if (xdg.empty()) xdg = here.xdg_data_home;
+        for (const std::string& guess : linux_steam_root_guesses(here.home.path, xdg)) roots.emplace_back(widen(unix_to_wine_path(guess)));
+    }
+    wchar_t buf[MAX_PATH * 2];
+    DWORD size = sizeof(buf);  // bytes
+    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\Valve\\Steam", L"SteamPath", RRF_RT_REG_SZ, nullptr, buf, &size) == ERROR_SUCCESS) roots.emplace_back(std::wstring(buf));
+    roots.emplace_back(L"C:\\Program Files (x86)\\Steam");
+    return roots;
+}
+
+// Detect: a running Resident Evil Village first (its own folder), then every Steam library, then (Linux) the drives mounted under /run/media, /media and /mnt (a Steam Deck's SD card).
+// Fills the folder box; false when it found nothing, and (unless `quiet`) the log says what was looked at, so a bug report shows what this computer really has.
+bool detect_re8_game(bool quiet) {
+    if (auto p = find_running_game(L"re8.exe")) {
+        SetWindowTextW(GetDlgItem(g.hwnd, IDC_RE8_DIR), p->wstring().c_str());
+        log_line("Found Resident Evil Village (it is running): " + p->u8string());
+        return true;
+    }
+    const bool linux_host = g_host_os == HostOs::Linux;
+    const auto roots = re8_steam_roots();
+    for (const auto& root : roots) {
+        if (auto p = find_re8_in_libraries(steam_library_roots(root, linux_host))) {
+            SetWindowTextW(GetDlgItem(g.hwnd, IDC_RE8_DIR), p->wstring().c_str());
+            log_line("Found Resident Evil Village in your Steam library: " + p->u8string());
+            return true;
+        }
+    }
+    if (linux_host) {  // (12.32) the owner's notes: "the installer for Linux cant detect the game properly"
+        const std::vector<fs::path> parents = {fs::path(L"Z:\\run\\media"), fs::path(L"Z:\\media"), fs::path(L"Z:\\mnt")};
+        if (auto p = find_re8_in_libraries(mounted_libraries(parents))) {
+            SetWindowTextW(GetDlgItem(g.hwnd, IDC_RE8_DIR), p->wstring().c_str());
+            log_line("Found Resident Evil Village on a mounted drive: " + p->u8string());
+            return true;
+        }
+    }
+    if (!quiet) {
+        log_line("Could not find Resident Evil Village automatically. Use Browse to pick the folder that contains re8.exe. What was looked at:");
+        for (const std::string& line : explain_re8_search(roots, linux_host)) log_line("  " + line);
+        if (linux_host) log_line("  and the drives mounted under /run/media, /media and /mnt (Z:\\run\\media, Z:\\media, Z:\\mnt here): no Steam library with re8.exe on them");
+    }
+    return false;
+}
+
+// ---- (12.32, 2 Dec) The friend row: "a way to get the steamid64 friend id for the re8 installer" ----------------------------------------------------------
+// Copy my ID: your own SteamID64, to send to your friend. (12.42, 3 Dec: "get rid of the re8 pick a friend, keep the copy my id": "Pick a friend..." is gone.)
+
+// (12.41) Your own SteamID64: from Steam's files (the account that signed in last), else from the Steam interface when it runs. 0 = not found; `how` says where it came from.
+uint64_t find_my_steam_id64(std::string& how) {
+    for (const auto& root : re8_steam_roots()) {
+        const SteamLocalPeople p = read_steam_local_people(root);
+        if (p.me.id != 0) {
+            how = "from Steam's files in " + root.u8string() + (p.accounts.size() > 1 ? ": the account that signed in last" : "");
+            return p.me.id;
+        }
+    }
+    const uint64_t me = my_steam_id();
+    if (me != 0) how = "from the signed-in Steam account";
+    return me;
+}
+
+// (12.41, 3 Dec: "the steamid64 for re8 should autofill with your current id64 and get rid of the button to copy their friend's id") The box holds your own id unless one was picked or
+// typed (g_re8_picked). Called once the window is made, and again when the box is emptied by hand. "Copy my ID" stays (12.42).
+void autofill_re8_id() {
+    if (g_re8_picked) return;
+    std::string how;
+    const uint64_t me = find_my_steam_id64(how);
+    if (me == 0) {
+        log_line("Resident Evil 8: your own SteamID64 could not be found (Steam's files do not name the account that signed in, and Steam is not running); the box stays empty. It is the 17 digits "
+                 "in the address of your Steam profile.");
+        return;
+    }
+    g_my_re8_id = std::to_string(me);
+    SetWindowTextW(GetDlgItem(g.hwnd, IDC_RE8_FRIEND), widen(g_my_re8_id).c_str());
+    log_line("Resident Evil 8: the SteamID64 box was filled with your own (" + std::to_string(me) + ", " + how + ").");
+}
+
+// (12.42) "Copy my ID": your own SteamID64 on the clipboard (the same id the box is filled with).
+void copy_my_steam_id64() {
+    std::string how;
+    const uint64_t me = find_my_steam_id64(how);
+    if (me == 0) {
+        log_line("Resident Evil 8: your own SteamID64 could not be found (Steam's files do not name the account that signed in, and Steam is not running). It is the 17 digits in the address "
+                 "of your Steam profile (steamcommunity.com/profiles/<the number>).");
+        MessageBoxW(g.hwnd, L"Your SteamID64 could not be found: Steam's files do not name the account that signed in, and Steam is not running.\n\nIt is the 17 digits (starting 7656119) in the "
+                            L"address of your Steam profile: steamcommunity.com/profiles/<the number>.",
+                    L"Molded Together Launcher", MB_ICONINFORMATION);
+        return;
+    }
+    put_on_clipboard(widen(std::to_string(me)));
+    log_line("Resident Evil 8: your SteamID64 " + std::to_string(me) + " (" + how + ") is on the clipboard.");
+}
+
+void browse_re8_game() {
+    BROWSEINFOW bi{};
+    bi.hwndOwner = g.hwnd;
+    bi.lpszTitle = L"Select your Resident Evil Village folder (the one containing re8.exe)";
+    bi.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE;
+    PIDLIST_ABSOLUTE pidl = SHBrowseForFolderW(&bi);
+    if (!pidl) return;
+    wchar_t path[MAX_PATH];
+    if (SHGetPathFromIDListW(pidl, path)) {
+        SetWindowTextW(GetDlgItem(g.hwnd, IDC_RE8_DIR), path);
+        if (!looks_like_re8(fs::path(path))) log_line("re8.exe is not in that folder: " + narrow(path));
+    }
+    CoTaskMemFree(pidl);
+}
+
+// "Check now" / when the window opens: the newest release on GitHub, asked on a thread of its own (the window keeps painting). The answer is shown by the timer.
+void start_re8_check() {
+    {
+        std::lock_guard<std::mutex> lk(g_re8_check.mu);
+        if (g_re8_check.phase == Re8Check::Phase::Checking) return;
+        g_re8_check.phase = Re8Check::Phase::Checking;
+        g_re8_check.error.clear();
+    }
+    update_re8_status();  // says "Checking GitHub..." and greys the button
+    const std::string agent = user_agent();
+    std::thread([agent] {
+        auto http = make_winhttp_client(agent);
+        ReleaseInfo rel;
+        std::string err;
+        const bool ok = fetch_re8_release(*http, rel, err);
+        std::lock_guard<std::mutex> lk(g_re8_check.mu);
+        if (ok) {
+            g_re8_check.tag = rel.tag.empty() ? rel.title : rel.tag;
+            g_re8_check.error.clear();
+            g_re8_check.phase = Re8Check::Phase::Done;
+        } else {  // the tag of an earlier look stays: it was true then
+            g_re8_check.error = err;
+            g_re8_check.phase = Re8Check::Phase::Failed;
+        }
+        g_re8_check.news = true;
+    }).detach();
+}
+
+// The 200 ms timer: when the thread has an answer, show it in the row and say it in the log (once).
+void refresh_re8_check() {
+    bool news = false;
+    {
+        std::lock_guard<std::mutex> lk(g_re8_check.mu);
+        news = g_re8_check.news;
+        g_re8_check.news = false;
+    }
+    if (!news) return;
+    update_re8_status();
+    const std::wstring text = GetWindowTextLengthW(GetDlgItem(g.hwnd, IDC_RE8_UPD)) > 0 ? get_text(GetDlgItem(g.hwnd, IDC_RE8_UPD)) : std::wstring();
+    if (!text.empty()) log_line("Resident Evil 8 co-op: " + narrow(text));
+}
+
+// While a download or an installer of this tab runs: the buttons are off and the RE7 install / start wait (g_installing), and the window cannot be closed.
+struct Re8Busy {
+    Re8Busy() {
+        g_installing = g_re8_busy = true;
+        set_re8_buttons(false);
+    }
+    ~Re8Busy() {
+        g_installing = g_re8_busy = false;
+        if (IsWindow(g.hwnd)) set_re8_buttons(true);
+    }
+};
+
+// Keeps the window painting for `ms` (or until the window is gone); false when it is gone.
+bool wait_painting(DWORD ms) {
+    MsgWaitForMultipleObjects(0, nullptr, FALSE, ms, QS_ALLINPUT);
+    pump_messages();
+    return IsWindow(g.hwnd) != FALSE;
+}
+
+// Windows: unpack the .zip next to this program (RE8-coop\<release>\) and run its Install.cmd in a console window of its own (it asks what it needs there);
+// this waits until that window is closed and reports its exit code. Install.cmd is started through cmd.exe so there is a process to wait for.
+bool re8_install_windows(const std::vector<uint8_t>& zip, const ReleaseInfo& rel, const std::string& friend_id, const std::string& game_dir) {
+    const fs::path dest = exe_dir() / L"RE8-coop" / fs::u8path(safe_folder_name(rel.tag));
+    std::vector<std::string> names;
+    std::string err;
+    if (!extract_zip_to(zip, dest, names, err)) {
+        log_line("Could not unpack the package: " + err);
+        return false;
+    }
+    log_line("Unpacked " + std::to_string(names.size()) + " files into " + dest.u8string());
+    const std::string install_cmd = find_in_names(names, "Install.cmd");
+    if (install_cmd.empty()) {
+        log_line("The package has no Install.cmd, so there is nothing to run. Open " + dest.u8string() + " and look.");
+        return false;
+    }
+    const fs::path cmd = dest / fs::u8path(install_cmd);
+    wchar_t comspec[MAX_PATH * 2] = {};
+    if (GetEnvironmentVariableW(L"ComSpec", comspec, static_cast<DWORD>(sizeof(comspec) / sizeof(comspec[0]))) == 0) lstrcpyW(comspec, L"cmd.exe");
+    const std::wstring args = widen(windows_installer_args(friend_id, game_dir));
+    if (!game_dir.empty()) {  // (12.31, 30 Nov) the folder box reaches the installer as -GameDir, for the case that it cannot find the game itself
+        if (cmd_safe_game_dir(game_dir).empty()) log_line("The game folder has a character that cmd.exe would misread (& % ^ ! | < > or a quote), so the installer is not told about it and looks for the game itself.");
+        else log_line("Telling the installer where the game is: " + cmd_safe_game_dir(game_dir));
+    }
+    std::wstring line = L"\"" + std::wstring(comspec) + L"\" /c \"\"" + cmd.wstring() + L"\"" + (args.empty() ? L"" : L" " + args) + L"\"";
+    STARTUPINFOW si{};
+    si.cb = sizeof(si);
+    PROCESS_INFORMATION pi{};
+    const std::wstring work = cmd.parent_path().wstring();
+    if (!CreateProcessW(nullptr, &line[0], nullptr, nullptr, FALSE, CREATE_NEW_CONSOLE, nullptr, work.c_str(), &si, &pi)) {
+        log_line("Could not start Install.cmd (Windows error " + std::to_string(GetLastError()) + "). You can run it yourself: " + cmd.u8string());
+        return false;
+    }
+    CloseHandle(pi.hThread);
+    log_line("Install.cmd is running in its own window. Answer it there; this window waits until it is closed.");
+    while (MsgWaitForMultipleObjects(1, &pi.hProcess, FALSE, INFINITE, QS_ALLINPUT) == WAIT_OBJECT_0 + 1) {
+        pump_messages();
+        if (!IsWindow(g.hwnd)) {
+            CloseHandle(pi.hProcess);
+            return false;
+        }
+    }
+    DWORD code = 1;
+    GetExitCodeProcess(pi.hProcess, &code);
+    CloseHandle(pi.hProcess);
+    if (code != 0) {
+        log_line("The installer window closed with code " + std::to_string(code) + ": something stopped it. Read what it said there; you can run it again from " + cmd.u8string());
+        return false;
+    }
+    log_line("The installer finished.");
+    return true;
+}
+
+// Starts a program of the Linux side from here (this program runs inside Wine): CreateProcess on a Unix file. True when Wine took it; it says nothing about
+// whether it worked (the script's log does).
+bool start_unix_process(const std::wstring& command_line) {
+    std::wstring line = command_line;
+    STARTUPINFOW si{};
+    si.cb = sizeof(si);
+    PROCESS_INFORMATION pi{};
+    if (!CreateProcessW(nullptr, &line[0], nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) return false;
+    if (pi.hThread) CloseHandle(pi.hThread);
+    if (pi.hProcess) CloseHandle(pi.hProcess);
+    return true;
+}
+
+std::string read_text_file(const fs::path& p) {
+    std::ifstream in(p, std::ios::binary);
+    return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+}
+
+// The lines of a piece of text (a trailing newline does not make an empty last line; carriage returns are dropped).
+std::vector<std::string> split_log_lines(const std::string& text) {
+    std::vector<std::string> lines;
+    std::string cur;
+    for (const char c : text) {
+        if (c == '\n') {
+            lines.push_back(cur);
+            cur.clear();
+        } else if (c != '\r') {
+            cur += c;
+        }
+    }
+    if (!cur.empty()) lines.push_back(cur);
+    return lines;
+}
+
+// Linux / SteamOS: save the .tar.gz in ~/MoldedTogether/RE8-coop, write a small script beside it and run it with the system's sh. There is no window for the
+// installer to ask in, so the script answers its questions (see linux_install_script) and everything it says goes to install.log, which is read here as it grows and
+// shown in the log. If the system will not start the script from here, the file is still there and the log says what to type in a terminal.
+bool re8_install_linux(const std::vector<uint8_t>& tarball, const ReleaseAsset& asset, const std::string& friend_id, const std::string& game_dir) {
+    // (12.51, 4 Dec, alpha 11) Wine hides HOME from this program, so it is looked up through the Linux side (linux_home_now); until 12.50 an empty HOME ended the install here.
+    const LinuxHere here = linux_home_now();
+    const std::string home = here.home.path;
+    if (home.empty()) {
+        log_line("Could not find your Linux home folder, so there is nowhere to put the package (looked: " + here.home.tried + "). Download " + asset.name +
+                 " from " + kRe8ReleasesPage + " and follow the README there.");
+        return false;
+    }
+    log_line("Your Linux home folder is " + home + " (found through " + here.home.how + ").");
+    const std::string dir_unix = home + "/MoldedTogether/RE8-coop";
+    const fs::path dir = fs::path(widen(unix_to_wine_path(dir_unix)));
+    std::error_code ec;
+    fs::create_directories(dir, ec);
+    const std::string tar_name = safe_folder_name(asset.name), script_name = "run-installer.sh", log_name = "install.log";
+    {
+        std::ofstream t(dir / fs::u8path(tar_name), std::ios::binary | std::ios::trunc);
+        if (t) t.write(reinterpret_cast<const char*>(tarball.data()), static_cast<std::streamsize>(tarball.size()));
+        std::ofstream sh(dir / script_name, std::ios::binary | std::ios::trunc);  // LF line endings: written as bytes, not through a text-mode conversion
+        std::string game_unix;  // (12.31, 30 Nov) the folder box as a Unix path, for install-linux.sh --game-dir; only a folder on the Linux drive (Z:) has one
+        if (!game_dir.empty()) {
+            if (wine_to_unix_path(game_dir, game_unix)) log_line("Telling the installer where the game is: " + game_unix);
+            else log_line("The game folder is not on the Linux drive (Z:), so the installer is not told about it and looks for the game itself.");
+        }
+        const std::string script = linux_install_script(dir_unix, tar_name, friend_id, log_name, game_unix);
+        if (sh) sh.write(script.data(), static_cast<std::streamsize>(script.size()));
+        if (!t || !sh) {
+            log_line("Could not write into " + dir_unix + " (is it write-protected?).");
+            return false;
+        }
+    }
+    fs::remove(dir / log_name, ec);
+    log_line("Saved " + tar_name + " and the install script in " + dir_unix);
+    const std::wstring script_unix = widen(dir_unix + "/" + script_name);
+    // Two ways to ask Wine to run a Linux program; the second only when the first did not make the log appear.
+    const std::vector<std::wstring> ways = {L"Z:\\bin\\sh \"" + script_unix + L"\"", L"cmd.exe /c start \"\" /unix /bin/sh \"" + script_unix + L"\""};
+    bool started = false;
+    for (const auto& way : ways) {
+        if (!start_unix_process(way)) continue;
+        for (int i = 0; i < 40 && !started; ++i) {  // up to 16 seconds for the log to appear
+            if (!wait_painting(400)) return false;
+            started = fs::exists(dir / log_name, ec);
+        }
+        if (started) break;
+    }
+    if (!started) {
+        log_line("This system did not start the installer from here. Everything is ready, so do it by hand: open a terminal (Konsole, in Desktop Mode) and type:");
+        log_line("    cd '" + dir_unix + "' && sh run-installer.sh");
+        log_line("Its progress is written to " + dir_unix + "/" + log_name + ".");
+        return false;
+    }
+    log_line("The installer is running in the background (no window). Its progress follows:");
+    size_t shown = 0;
+    for (int i = 0; i < 3000; ++i) {  // up to about 20 minutes
+        const std::string text = read_text_file(dir / log_name);
+        for (const std::string& l : split_log_lines(log_news(text, shown))) {
+            if (!linux_log_noise(l)) log_line("  " + l);  // (12.53) the Steam overlay's ld.so / "fork without exec" lines are left out (the installer's own log keeps them)
+        }
+        int status = 0;
+        if (parse_linux_done(text, status)) {
+            if (status != 0) log_line("The installer stopped with code " + std::to_string(status) + ". The lines above say why; the whole text is in " + dir_unix + "/" + log_name);
+            else log_line("The installer finished.");
+            return status == 0;
+        }
+        if (!wait_painting(400)) return false;
+    }
+    log_line("The installer is still going after 20 minutes. It keeps running by itself; read " + dir_unix + "/" + log_name + " to see where it is.");
+    return false;
+}
+
+void open_re8_page() {
+    ShellExecuteW(g.hwnd, L"open", widen(kRe8ReleasesPage).c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+}
+
+// "Install / update co-op": the newest release -> the file for this system -> the question -> the download -> the installer.
+void do_re8_install() {
+    if (g_installing || g_re8_busy) return;
+    const bool linux_host = g_host_os == HostOs::Linux;
+    const std::string friend_id = re8_friend_id();
+    if (!friend_id.empty() && !is_steam_id64(friend_id)) {
+        MessageBoxW(g.hwnd, L"That does not look like a SteamID64: it is 17 digits and starts with 7656119.\n\nYour own is filled in for you, and "
+                            L"\"Copy my ID\" copies it; a friend's is in their Steam profile address (steamcommunity.com/profiles/<the number>). Or leave the box empty (Windows only) and the installer asks.",
+                    widen(ui_theme::app_title()).c_str(), MB_ICONINFORMATION);
+        return;
+    }
+    if (linux_host && friend_id.empty()) {
+        MessageBoxW(g.hwnd, L"Fill in the SteamID64 first (17 digits starting with 7656119; the box is normally filled with your own; \"Copy my ID\" copies it). The Linux installer runs without a window, so it cannot ask you.",
+                    widen(ui_theme::app_title()).c_str(), MB_ICONINFORMATION);
+        return;
+    }
+    if (linux_host && re8_dir_text().empty()) detect_re8_game(true);  // (12.32) the box is empty: look in Steam's folders and on the mounted drives, so the installer is told where the game is
+    std::string game_dir;  // (12.31, 30 Nov) what the folder box holds: handed to the installer, which then does not have to find the game; "" = the installer looks by itself
+    {
+        const std::wstring dir_w = re8_dir_text();
+        if (!dir_w.empty()) {
+            if (!looks_like_re8(fs::path(dir_w))) {
+                MessageBoxW(g.hwnd, L"re8.exe is not in the folder in the RE8 folder box, so the installer cannot use it.\n\nPick the folder Resident Evil Village is installed in "
+                                    L"(Detect finds it through Steam), or empty the box and the installer looks for the game itself.",
+                            widen(ui_theme::app_title()).c_str(), MB_ICONINFORMATION);
+                return;
+            }
+            game_dir = narrow(dir_w);
+        }
+    }
+    Re8Busy busy;
+    log_line(std::string("Resident Evil 8 co-op: looking for the newest release on GitHub (this computer: ") + host_os_label(g_host_os) + ")...");
+    auto http = make_winhttp_client(user_agent());
+    ReleaseInfo rel;
+    std::string err;
+    if (!fetch_re8_release(*http, rel, err)) {
+        log_line(err);
+        log_line(std::string("You can get it yourself from ") + kRe8ReleasesPage);
+        return;
+    }
+    {   // what was just read is the same answer the Updates row looks for: show it there too (the row compares it with the folder's own version)
+        std::lock_guard<std::mutex> lk(g_re8_check.mu);
+        g_re8_check.tag = rel.tag.empty() ? rel.title : rel.tag;
+        g_re8_check.error.clear();
+        g_re8_check.phase = Re8Check::Phase::Done;
+    }
+    update_re8_status();
+    const Re8Pick pick = choose_re8_asset(rel, g_host_os);
+    log_line("Newest release: " + (rel.tag.empty() ? rel.title : rel.tag) + (pick.ok ? ", for you: " + describe_asset(pick.asset) : std::string()));
+    if (!pick.ok) {
+        log_line(pick.why);
+        log_line(std::string("Releases: ") + kRe8ReleasesPage);
+        MessageBoxW(g.hwnd, widen(pick.why).c_str(), widen(ui_theme::app_title()).c_str(), MB_ICONINFORMATION);
+        return;
+    }
+    const std::string tag = rel.tag.empty() ? rel.title : rel.tag;
+    if (MessageBoxW(g.hwnd, widen(ui_theme::re8_confirm_text(tag, describe_asset(pick.asset), linux_host)).c_str(), widen(ui_theme::app_title()).c_str(),
+                    MB_YESNO | MB_ICONQUESTION) != IDYES) {
+        log_line("Cancelled: nothing was downloaded.");
+        return;
+    }
+    std::vector<uint8_t> bytes;
+    int last_step = -1;
+    const bool got = download_re8_asset(*http, pick.asset, g_host_os, bytes, err, [&](uint64_t have, uint64_t total) {  // a line at every 10 %, and the window keeps answering
+        const int step = total != 0 ? static_cast<int>(have * 10 / total) : static_cast<int>(have / (1024 * 1024));
+        if (step != last_step) {
+            last_step = step;
+            log_line(total != 0 ? "Downloading " + pick.asset.name + "... " + std::to_string(have * 100 / total) + "%" : "Downloading " + pick.asset.name + "... " + std::to_string(have / 1024) + " KB");
+        }
+        pump_messages();
+    });
+    if (!got) {
+        log_line("Download failed: " + err);
+        return;
+    }
+    log_line("Downloaded " + describe_asset(pick.asset) + ".");
+    const bool ok = linux_host ? re8_install_linux(bytes, pick.asset, friend_id, game_dir) : re8_install_windows(bytes, rel, friend_id, game_dir);
+    if (!IsWindow(g.hwnd)) return;
+    if (ok) {
+        g_re8_installed = tag;
+        save_ini();
+        if (re8_dir_text().empty()) detect_re8_game(true);  // the installer found the game by itself: find it the same way here, so the rows below can look inside it
+        update_re8_status();
+        {   // (12.31, 30 Nov) the installer said it finished; this looks in the folder and says whether the files really are there
+            const std::wstring dir_w = re8_dir_text();
+            if (dir_w.empty()) log_line("The game folder is not known here, so the installed files were not checked. Use Detect or Browse, then read the Installed row.");
+            else log_line("Checked the game folder: " + describe_re8_install(narrow(dir_w), inspect_re8_install(fs::path(dir_w)), tag));
+        }
+        log_line("Resident Evil 8 co-op " + tag + " is installed. Press Start Resident Evil 8 (or start the game from Steam)." +
+                 (linux_host ? std::string(" On Linux / SteamOS, set the Steam launch option once (the button copies it).") : std::string()));
+    }
+}
+
+// "Start Resident Evil 8": Steam's own address, so it starts the way a click in Steam starts it (launch options and the overlay are kept). Not when the game is
+// already running. Steam asks the game to start; this only logs what was asked. (Under Wine / Proton the address goes to the system's Steam; if that fails, the log says so.)
+void do_re8_start() {
+    if (g_installing || g_re8_busy) return;
+    if (find_running_game(L"re8.exe").has_value()) {
+        log_line("Resident Evil Village is already running: not starting a second copy.");
+        return;
+    }
+    {   // (12.31, 30 Nov) the game starts either way; this only says so when the co-op is missing from the folder in the box
+        const std::wstring dir_w = re8_dir_text();
+        if (!dir_w.empty()) {
+            const Re8Install inst = inspect_re8_install(fs::path(dir_w));
+            if (inst.folder_ok && !inst.installed()) log_line("Note: " + describe_re8_install(narrow(dir_w), inst, g_re8_installed) + " The game starts without the co-op.");
+        }
+    }
+    log_line("Asking Steam to start Resident Evil Village...");
+    AllowSetForegroundWindow(ASFW_ANY);  // so the game's window comes up in front, as for RE7
+    const HINSTANCE r = ShellExecuteW(g.hwnd, L"open", widen(steam_run_url(kRe8SteamAppId)).c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    if (reinterpret_cast<INT_PTR>(r) <= 32) {
+        log_line("Steam could not be asked from here (is Steam installed and signed in?). Start Resident Evil Village from Steam yourself.");
+    }
+}
+
 void do_start() {
     if (g_installing) return;
     fs::path game;
     if (!game_dir_ok(game)) {
-        MessageBoxW(g.hwnd, L"Pick your RE7 folder first (Detect or Browse).", L"RE7 Multiplayer", MB_ICONINFORMATION);
+        MessageBoxW(g.hwnd, L"Pick your RE7 folder first (Detect or Browse).", L"Molded Together Launcher", MB_ICONINFORMATION);
         return;
     }
-    long port = 27015;
-    if (!steam_selected()) {  // (a Steam link has no port at all)
-        port = std::wcstol(get_text(g.port).c_str(), nullptr, 10);
-        if (port < 1 || port > 65534) {
-            MessageBoxW(g.hwnd, L"The port must be between 1 and 65534.", L"RE7 Multiplayer", MB_ICONINFORMATION);
-            return;
-        }
+    if (!network_mode_selected() && !offer_friend(game)) {  // (12.157) that mode is nothing without its add-on
+        log_line("Not started: Ethan's friend is not installed.");
+        return;
     }
+    const long port = kFixedPort;  // (12.31) the host listens on 27015 and a joiner connects to it (an "ip:port" typed by hand still wins on the joining side)
     {
         std::lock_guard<std::mutex> lk(g_friends.mu);
         if (g_friends.busy) {
-            MessageBoxW(g.hwnd, L"Still reading your Steam friends list: try again in a few seconds.", L"RE7 Multiplayer", MB_ICONINFORMATION);
+            MessageBoxW(g.hwnd, L"Still reading your Steam friends list: try again in a few seconds.", L"Molded Together Launcher", MB_ICONINFORMATION);
             return;
         }
     }
@@ -861,23 +3166,24 @@ void do_start() {
     cfg.transport = selected_transport();
     cfg.bot_mode = BotMode::Follow;  // (10.26) it starts out following you; the script's F5 key switches follow / stay in the game
     cfg.bot_character = friend_look_key();  // 10.5: what Ethan's friend looks like
-    cfg.save_sync = IsDlgButtonChecked(g.hwnd, IDC_SAVE_SHARE) == BST_CHECKED;
+    cfg.save_sync = !get_text(g.savedir).empty();  // (12.158) always: the copy of the single-player folder
     cfg.save_dir = fs::path(get_text(g.savedir));
     if (cfg.mode == Mode::Network && steam_selected()) {   // (10.10) over Steam's relay: the other player's Steam ID, no port
         uint64_t theirs = 0;
         std::string why;
         if (!parse_steam_id_text(narrow(get_text(g.steam_id)), theirs, &why)) {
             const std::wstring msg = L"Enter your friend's Steam ID (17 digits), or paste their invite line, or use \"Pick a friend...\".\n\n(" + widen(why) + L")";
-            MessageBoxW(g.hwnd, msg.c_str(), L"RE7 Multiplayer", MB_ICONINFORMATION);
+            MessageBoxW(g.hwnd, msg.c_str(), L"Molded Together Launcher", MB_ICONINFORMATION);
             return;
         }
         const uint64_t me = my_steam_id();
         if (me == 0) {
-            MessageBoxW(g.hwnd, L"Steam does not seem to be running (or nobody is signed in). Start Steam, then press Start again.", L"RE7 Multiplayer", MB_ICONINFORMATION);
+            if (!g_steam_account_how.empty()) log_line("Steam: " + g_steam_account_how);  // (12.68) what was looked at, for a bug report
+            MessageBoxW(g.hwnd, L"Steam does not seem to be running (or nobody is signed in). Start Steam, then press Start again.", L"Molded Together Launcher", MB_ICONINFORMATION);
             return;
         }
         if (me == theirs) {
-            MessageBoxW(g.hwnd, L"That is your own Steam ID: enter your friend's.", L"RE7 Multiplayer", MB_ICONINFORMATION);
+            MessageBoxW(g.hwnd, L"That is your own Steam ID: enter your friend's.", L"Molded Together Launcher", MB_ICONINFORMATION);
             return;
         }
         cfg.peer_steam_id = theirs;
@@ -890,8 +3196,8 @@ void do_start() {
         const std::wstring peer_text = get_text(g.peer);
         const bool peer_optional = cfg.transport == Transport::TcpHost;  // a host may accept anyone
         if (!(peer_optional && peer_text.empty()) && !parse_peer(peer_text, cfg)) {
-            MessageBoxW(g.hwnd, L"Enter the other player's address as ip:port, for example 203.0.113.5:27015.",
-                        L"RE7 Multiplayer", MB_ICONINFORMATION);
+            MessageBoxW(g.hwnd, L"Enter the host's IP address, for example 203.0.113.5 (the connection always uses port 27015).",
+                        L"Molded Together Launcher", MB_ICONINFORMATION);
             return;
         }
     }
@@ -905,17 +3211,26 @@ void do_start() {
     if (cfg.mode == Mode::Network) apply_character(true);  // 9.31: the file the script reads says what "Play as" shows (10.5: in Ethan's friend mode the drop-down is the friend's look, not yours)
     apply_story_sync(true); // 9.33: ...and whether story sync is on
     apply_enemy_sync(true); // 10.19: ...and whether enemy and Molded sync is on
+    apply_health_bars(true); // 12.4: ...and whether the health bars above enemies are on
+    apply_boss_bar(true);   // 12.176: ...and the boss bar at the top of the screen
+    apply_death_options(true); // (12.31) ...and what happens when a player dies
     apply_channel(true);    // (10.24) ...and which channel and build this exe is (the script says it in its panel and the debug file)
+
+    if (IsDlgButtonChecked(g.hwnd, IDC_SAVE_SHARE) == BST_CHECKED && !choose_coop_folder(game, cfg)) {  // (12.158)
+        log_line("Not started.");
+        return;
+    }
 
     std::string err;
     if (!g.engine.start(cfg, err)) {
         const std::wstring msg = L"Could not start: " + widen(err);
-        MessageBoxW(g.hwnd, msg.c_str(), L"RE7 Multiplayer", MB_ICONERROR);
+        MessageBoxW(g.hwnd, msg.c_str(), L"Molded Together Launcher", MB_ICONERROR);
         return;
     }
     g.running_mode = cfg.mode;
     save_ini();
     set_running_ui(true);
+    run_game_through_steam();  // (12.31, 16:33) "make the start button run the game on steam"
 }
 
 void do_stop() {
@@ -985,7 +3300,7 @@ void start_update_check(bool back_to_stable = false, bool auto_download = false)
     std::thread([pre, alpha, back_to_stable, repo, my_alpha, my_name] {
         auto http = make_winhttp_client(user_agent());
         const UpdateCheck c = alpha ? check_alpha(*http, repo, kReleaseVersion, my_alpha)
-                                    : (back_to_stable ? check_back_to_stable(*http, pre) : check_for_update(*http, kReleaseVersion, pre));
+                                    : (back_to_stable ? check_back_to_stable(*http, pre) : check_for_update(*http, kReleaseVersion, pre, my_alpha));
         std::lock_guard<std::mutex> lk(upd.mu);
         upd.release = c.release;
         if (c.state == UpdateCheck::State::Available) {
@@ -997,12 +3312,12 @@ void start_update_check(bool back_to_stable = false, bool auto_download = false)
             } else if (back_to_stable) {
                 upd.status = "The newest normal release is version " + c.release.version + ".";
             } else {
-                upd.status = "Version " + c.release.version + " is available (you have " + kReleaseVersion + ").";
+                upd.status = "Version " + c.release.version + " is available (you have " + my_name + ").";
                 upd.log.push_back("Update available: version " + c.release.version + ". Click the button in the Updates row to install it.");
             }
         } else if (c.state == UpdateCheck::State::UpToDate) {
             upd.phase = Updates::Phase::UpToDate;
-            upd.status = alpha ? "Up to date (" + my_name + ")." : std::string("Up to date (v") + kReleaseVersion + ").";
+            upd.status = "Up to date (" + my_name + ").";
             upd.auto_download = false;
         } else {
             upd.phase = Updates::Phase::Failed;
@@ -1076,7 +3391,7 @@ void apply_update() {
     save_ini();  // so the new program starts with the same settings
     const HINSTANCE r = ShellExecuteW(g.hwnd, L"open", me.wstring().c_str(), L"--updated", me.parent_path().wstring().c_str(), SW_SHOWNORMAL);
     if (reinterpret_cast<INT_PTR>(r) <= 32) {
-        MessageBoxW(g.hwnd, L"re7mp.exe was updated. Please start it again.", L"RE7 Multiplayer", MB_ICONINFORMATION);
+        MessageBoxW(g.hwnd, L"The launcher was updated. Please start it again.", L"Molded Together Launcher", MB_ICONINFORMATION);
     }
     DestroyWindow(g.hwnd);
 }
@@ -1110,11 +3425,11 @@ void show_alpha_window(const UpdateCheck& c) {
     if (c.state == UpdateCheck::State::Failed) {
         log_line(c.message);
         const std::wstring m = widen(c.message) + L"\n\nNothing was changed.";
-        MessageBoxW(g.hwnd, m.c_str(), L"RE7 Multiplayer - the alpha", MB_OK | MB_ICONWARNING);
+        MessageBoxW(g.hwnd, m.c_str(), L"Molded Together Launcher - the alpha", MB_OK | MB_ICONWARNING);
         return;
     }
     const std::wstring q = widen(alpha_join_text(g_alpha.repo, c.release, kReleaseVersion, exe_alpha()));
-    if (MessageBoxW(g.hwnd, q.c_str(), L"RE7 Multiplayer - join the alpha?", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES) {
+    if (MessageBoxW(g.hwnd, q.c_str(), L"Molded Together Launcher - join the alpha?", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES) {
         log_line("The alpha: you stayed on the normal releases.");
         return;
     }
@@ -1210,7 +3525,7 @@ void on_update_button() {
             q = L"Version " + widen(rel.version) + L" is available (you have " + widen(exe_name()) + L").\n\nWhat's new:\n" + widen(notes) +
                 L"\n\nDownload it and restart now? Your settings are kept. The other player needs the same version.";
         }
-        if (MessageBoxW(g.hwnd, q.c_str(), L"RE7 Multiplayer", MB_YESNO | MB_ICONQUESTION) == IDYES) start_update_download();
+        if (MessageBoxW(g.hwnd, q.c_str(), L"Molded Together Launcher", MB_YESNO | MB_ICONQUESTION) == IDYES) start_update_download();
     } else if (phase == Updates::Phase::Idle || phase == Updates::Phase::UpToDate || phase == Updates::Phase::Failed) {
         start_update_check();
     }
@@ -1251,7 +3566,7 @@ void on_alpha_button() {
     }
     if (g_alpha.on) {  // leave: Yes = back to the newest normal release now, No = just stop looking for alpha builds
         const std::wstring q = widen(alpha_leave_text());
-        const int a = MessageBoxW(g.hwnd, q.c_str(), L"RE7 Multiplayer - leave the alpha?", MB_YESNOCANCEL | MB_ICONQUESTION | MB_DEFBUTTON3);
+        const int a = MessageBoxW(g.hwnd, q.c_str(), L"Molded Together Launcher - leave the alpha?", MB_YESNOCANCEL | MB_ICONQUESTION | MB_DEFBUTTON3);
         if (a == IDCANCEL) return;
         set_alpha(false);
         if (a == IDYES) {
@@ -1260,7 +3575,7 @@ void on_alpha_button() {
         }
     } else if (g_alpha.repo.empty()) {  // no alpha is linked in this build: the same warning as a preview, nothing is installed
         const std::wstring q = widen(alpha_preview_text());
-        MessageBoxW(g.hwnd, q.c_str(), L"RE7 Multiplayer - the alpha", MB_OK | MB_ICONINFORMATION);
+        MessageBoxW(g.hwnd, q.c_str(), L"Molded Together Launcher - the alpha", MB_OK | MB_ICONINFORMATION);
     } else {
         start_alpha_peek();
     }
@@ -1268,9 +3583,24 @@ void on_alpha_button() {
 
 // (10.25) One of the two "coming later" boxes was clicked (the box has already changed itself). It is saved; when it was just ticked the warning is shown
 // ("not implemented yet, we are only preparing"). Nothing else happens: the script, the game and the other player never hear of it.
+// (12.41) The VR Reloaded button is shown on the Resident Evil 7 page while the VR support box is ticked, and nowhere else.
+void update_vr_link() {
+    HWND b = GetDlgItem(g.hwnd, IDC_FUT_VR_LINK);
+    if (b == nullptr) return;
+    const bool on = g.page == 1 && IsDlgButtonChecked(g.hwnd, IDC_FUT_VR) == BST_CHECKED;
+    ShowWindow(b, on ? SW_SHOW : SW_HIDE);
+}
+
+void open_vr_reloaded_page() {
+    const HINSTANCE r = ShellExecuteW(g.hwnd, L"open", widen(kVrReloadedPage).c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    log_line(reinterpret_cast<INT_PTR>(r) > 32 ? std::string("Opened the VR Reloaded page (") + kVrReloadedPage + "): download it there and install it as its page says."
+                                                : std::string("Could not open the browser. VR Reloaded is at ") + kVrReloadedPage);
+}
+
 void on_future_box(FutureFeature f) {
     const bool on = IsDlgButtonChecked(g.hwnd, f == FutureFeature::Vr ? IDC_FUT_VR : IDC_FUT_BIORAND) == BST_CHECKED;
     save_ini();
+    update_vr_link();
     log_line(future_log_line(f, on));
     if (on) {
         const std::wstring text = widen(future_tick_text(f)), title = widen(future_tick_title(f));
@@ -1283,6 +3613,7 @@ void on_future_box(FutureFeature f) {
 void refresh_status() {
     const Status st = g.engine.status();
     for (const auto& l : g.engine.drain_log()) log_line(l);
+    take_bug_notes();  // (12.118)
     if (g.ui_running && !st.running) {
         set_running_ui(false);
         log_line("The networking engine stopped.");
@@ -1306,23 +3637,41 @@ void refresh_status() {
     wchar_t buf[160];
     std::wstring local = L"-", remote = L"-";
     if (st.have_local) {
-        swprintf_s(buf, L"%.2f, %.2f, %.2f", st.lx, st.ly, st.lz);
+        swprintf_s(buf, L"You %.1f, %.1f, %.1f", st.lx, st.ly, st.lz);
         local = buf;
     }
     if (st.have_remote) {
-        swprintf_s(buf, L"%.2f, %.2f, %.2f", st.rx, st.ry, st.rz);
-        remote = buf;
+        swprintf_s(buf, L"     Them %.1f, %.1f, %.1f", st.rx, st.ry, st.rz);
+        local = (st.have_local ? local : std::wstring()) + buf;
+    }
+    // (12.117) the lobby list: rewritten only when a row changes (no flicker)
+    {
+        std::wstring all;
+        for (const auto& r : st.lobby_rows) all += widen(r) + L"\n";
+        if (!st.running) all.clear();
+        if (all != g.shown[3]) {
+            g.shown[3] = all;
+            SendMessageW(g.st_remote, LB_RESETCONTENT, 0, 0);
+            for (const auto& r : st.lobby_rows) if (st.running) SendMessageW(g.st_remote, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(widen(r).c_str()));
+            if (!st.running) SendMessageW(g.st_remote, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Not connected"));
+        }
+    }
+    {
+        const bool on = st.running && st.can_give_host;
+        const std::wstring text = on ? L"Give host to " + widen(st.give_to) : std::wstring(L"Give host");
+        if (on != g.give_on) { g.give_on = on; EnableWindow(g.give_host, on ? TRUE : FALSE); }
+        if (text != g.give_text) { g.give_text = text; SetWindowTextW(g.give_host, text.c_str()); }
     }
     swprintf_s(buf, L"Sent %llu   Received %llu     Messages: %llu out, %llu in", static_cast<unsigned long long>(st.sent),
                static_cast<unsigned long long>(st.received), static_cast<unsigned long long>(st.messages_sent),
                static_cast<unsigned long long>(st.messages_received));
     set_status(0, g.st_hook, hook);
     set_status(1, g.st_peer, peer);
-    set_status(2, g.st_local, local);
-    set_status(3, g.st_remote, remote);
+    (void)local; (void)remote;  // (12.117) positions are no longer shown
     set_status(4, g.st_pkts, buf);
     set_status(5, g.st_save, widen(st.last_save_event.empty() ? "-" : st.last_save_event));
     refresh_updates();
+    refresh_re8_check();  // (12.31, 30 Nov) the Resident Evil 8 page's Updates row, when its look at GitHub has an answer
 }
 
 // ---------------------------------------------------------------- window
@@ -1331,11 +3680,25 @@ void refresh_status() {
 // g_yoff = ui_layout::kTopBand, which makes room for the strip at the top; the strip itself is created with 0. g_log_h is the log's height in logical
 // pixels (ui_layout::fit_log_height says it, from the screen, before the window is made).
 int g_yoff = 0;
-int g_log_h = ui_layout::kLogWant;
+// (12.31: g_log_h is declared with the layout registry, above)
 
+HWND make(const wchar_t* cls, const wchar_t* text, DWORD style, DWORD ex, int x, int y, int w, int h, int id);
+// (12.118) a control that is still made (code names it) but never shown: hidden and left out of the tabs' show / hide and the layout
+HWND retire(HWND h) {
+    if (!h) return h;
+    ShowWindow(h, SW_HIDE);
+    g_items.erase(std::remove_if(g_items.begin(), g_items.end(), [&](const Item& it) { return it.hw == h; }), g_items.end());
+    return h;
+}
 HWND make(const wchar_t* cls, const wchar_t* text, DWORD style, DWORD ex, int x, int y, int w, int h, int id) {
-    return CreateWindowExW(ex, cls, text, WS_CHILD | WS_VISIBLE | style, S(x), S(y + g_yoff), S(w), S(h), g.hwnd,
-                           reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), g.inst, nullptr);
+    HWND hw = CreateWindowExW(ex, cls, text, WS_CHILD | WS_VISIBLE | style, S(x), S(y + g_yoff), S(w), S(h), g.hwnd,
+                              reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), g.inst, nullptr);
+    if (hw) g_items.push_back(Item{hw, x, y + g_yoff, w, h, A_NONE, g_page_new});  // (12.31) relayout() and the tabs know every control
+    if (hw && lstrcmpiW(cls, L"BUTTON") == 0) {  // (12.31) radio buttons and check boxes are painted by box_proc in dark mode
+        const LONG_PTR t = style & 0xF;
+        if (t == BS_AUTOCHECKBOX || t == BS_CHECKBOX || t == BS_AUTORADIOBUTTON || t == BS_RADIOBUTTON) install_box_subclass(hw);
+    }
+    return hw;
 }
 
 BOOL CALLBACK set_font_proc(HWND child, LPARAM) {
@@ -1353,25 +3716,25 @@ void create_controls() {
     make(L"BUTTON", L"Detect", BS_PUSHBUTTON | tab, 0, 486, 11, 82, 26, IDC_DETECT);
 
     make(L"STATIC", L"Mode:", 0, 0, 12, 52, 80, 20, -1);
-    make(L"BUTTON", L"Ethan's friend (play alone)", BS_AUTORADIOBUTTON | WS_GROUP | tab, 0, 96, 50, 220, 22,
-         IDC_MODE_LOOP);
-    make(L"BUTTON", L"Network (real peer)", BS_AUTORADIOBUTTON, 0, 330, 50, 238, 22, IDC_MODE_NET);
+    // (12.118, the owner: "Lets make the modes one tick that switches between them rather than 2 seperate ticks") one switch: on = Multiplayer, off = Ethan's friend
+    // (its text says which, update_enabled). IDC_MODE_LOOP is still made (hidden, retired) for the code that names it.
+    retire(make(L"BUTTON", L"Ethan's friend (play alone)", BS_AUTOCHECKBOX, 0, 0, 0, 0, 0, IDC_MODE_LOOP));
+    make(L"BUTTON", L"Multiplayer", BS_AUTOCHECKBOX | WS_GROUP | tab, 0, 96, 50, 320, 22, IDC_MODE_NET);
 
     make(L"STATIC", L"Connection:", 0, 0, 12, 84, 80, 20, -1);
-    make(L"BUTTON", L"TCP: I host", BS_AUTORADIOBUTTON | WS_GROUP | tab, 0, 96, 82, 100, 22, IDC_TR_HOST);
-    make(L"BUTTON", L"TCP: I join", BS_AUTORADIOBUTTON, 0, 202, 82, 100, 22, IDC_TR_JOIN);
+    make(L"BUTTON", L"Host", BS_AUTORADIOBUTTON | WS_GROUP | tab, 0, 96, 82, 100, 22, IDC_TR_HOST);  // (12.31) was "TCP: I host"
+    make(L"BUTTON", L"Join", BS_AUTORADIOBUTTON, 0, 202, 82, 100, 22, IDC_TR_JOIN);  // (12.31) was "TCP: I join"
     make(L"BUTTON", L"Steam invites", BS_AUTORADIOBUTTON, 0, 308, 82, 112, 22, IDC_TR_STEAM);  // 10.10
     g.conn_note = make(L"STATIC", L"(e.g. a Radmin VPN address)", 0, 0, 426, 86, 242 + kExtraW, 20, IDC_CONN_NOTE);
 
-    // 10.10: Steam invites uses this row instead of Port / Other player (update_enabled shows one set and hides the other)
+    // 10.10: Steam invites uses this row instead of the IP address (update_enabled shows one set and hides the other)
     g.steam_lbl = make(L"STATIC", L"Friend's ID:", 0, 0, 12, 118, 84, 20, IDC_STEAM_LBL);
     g.steam_id = make(L"EDIT", L"", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 96, 114, 236 + kExtraW, 24, IDC_STEAM_ID);
-    g.steam_pick = make(L"BUTTON", L"Pick a friend...", BS_PUSHBUTTON | tab, 0, 338 + kExtraW, 113, 124, 26, IDC_STEAM_PICK);
+    g.steam_pick = make(L"BUTTON", L"Invite a friend...", BS_PUSHBUTTON | tab, 0, 338 + kExtraW, 113, 124, 26, IDC_STEAM_PICK);
     g.steam_copy = make(L"BUTTON", L"Copy my invite", BS_PUSHBUTTON | tab, 0, 468 + kExtraW, 113, 200, 26, IDC_STEAM_COPY);
-    g.lbl_port = make(L"STATIC", L"Port:", 0, 0, 12, 118, 84, 20, IDC_PORT_LBL);
-    g.port = make(L"EDIT", L"27015", ES_AUTOHSCROLL | ES_NUMBER | tab, WS_EX_CLIENTEDGE, 96, 114, 70, 24, IDC_PORT);
-    g.lbl_peer = make(L"STATIC", L"Other player (ip:port):", 0, 0, 176, 118, 156, 20, IDC_LBL_PEER);
-    g.peer = make(L"EDIT", L"", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 334, 114, 334 + kExtraW, 24, IDC_PEER);
+    // (12.31) no Port box: the connection always uses 27015, so this row is just the IP address (its label and hint change with Host / Join, update_enabled)
+    g.lbl_peer = make(L"STATIC", L"Host's IP:", 0, 0, 12, 118, 84, 20, IDC_LBL_PEER);
+    g.peer = make(L"EDIT", L"", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 96, 114, 572 + kExtraW, 24, IDC_PEER);
 
     make(L"STATIC", L"Your name:", 0, 0, 12, 152, 80, 20, -1);
     g.name = make(L"EDIT", L"Player", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 96, 148, 200, 24, IDC_NAME);
@@ -1381,18 +3744,29 @@ void create_controls() {
     make(L"STATIC", L"Save folder:", 0, 0, 12, 190, 80, 20, -1);
     g.savedir = make(L"EDIT", L"", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 96, 186, 244, 24, IDC_SAVEDIR);
     make(L"BUTTON", L"Detect", BS_PUSHBUTTON | tab, 0, 346, 185, 70, 26, IDC_SAVE_DETECT);
-    make(L"BUTTON", L"Share saves", BS_AUTOCHECKBOX | tab, 0, 424, 188, 144, 22, IDC_SAVE_SHARE);
+    // (12.158) "Keep co-op saves separate": RE7 saves into win64_save_coop while Start is on, so co-op never writes over a single-player save. The copy of the single-player
+    // folder at Start (12.156) is made with the box on or off.
+    // (12.16) "Share saves" is now "Label co-op saves": a save made while connected is marked as a save with the other player; no file is sent.
+    make(L"BUTTON", L"Keep co-op saves separate", BS_AUTOCHECKBOX | tab, 0, 424, 188, 192, 22, IDC_SAVE_SHARE);
+    make(L"BUTTON", L"Co-op saves...", BS_PUSHBUTTON | tab, 0, 540 + kExtraW, 185, 128, 26, IDC_COOP_SAVES);
 
     // 9.33: story sync (EXPERIMENTAL): one box for story sync, FORCE and both moves; written to re7mp_story.json for the script. Starts off.
-    make(L"BUTTON", L"Sync story cutscenes (experimental): a cutscene plays for both of you", BS_AUTOCHECKBOX | tab, 0, 96, 212, 572 + kExtraW, 22, IDC_STORY);
+    retire(make(L"BUTTON", L"Sync story events", BS_AUTOCHECKBOX, 0, 0, 0, 0, 0, IDC_STORY));  // (12.118) always on: hidden
     // 10.19: enemies and the Molded (the host runs them, the joiner's copies are put onto the host's); written to re7mp_enemysync.json for the script. Starts ON.
-    make(L"BUTTON", L"Sync enemies and the Molded (the host runs them; the garage car needs it)", BS_AUTOCHECKBOX | tab, 0, 96, 233, 572 + kExtraW, 17, IDC_ENEMY);
+    // (12.4) the label is a little shorter and the box narrower (it reached the right edge), so that "Health bars above enemies" fits on the same row; written to
+    // re7mp_healthbars.json for the script. Starts ON.
+    retire(make(L"BUTTON", L"Sync enemies", BS_AUTOCHECKBOX, 0, 0, 0, 0, 0, IDC_ENEMY));  // (12.118) always on: hidden
+    make(L"BUTTON", L"Health bars above enemies", BS_AUTOCHECKBOX | tab, 0, 96, 214, 300, 20, IDC_HEALTHBARS);
+    // (12.176, the owner: "make the boss bar a separate toggle in the exe so people get the choice") written to re7mp_bossbar.json. Starts ON.
+    make(L"BUTTON", L"Boss health bar (top of the screen)", BS_AUTOCHECKBOX | tab, 0, 424, 214, 244, 20, IDC_BOSSBAR);
 
     // (10.26) The follows / stays put / beside you radios are gone: that choice is the F5 key in the game now (the script shows "F5 ..." in a corner of the
     // screen and tells this program). What stays here is the button, moved up next to the label, and a one-line note where the radios were.
-    make(L"STATIC", L"Ethan's friend:", 0, 0, 12, 252, 84, 20, -1);
+    // (12.118, the owner: "When the ethans friend is ticked then show the ethans friend label and ethans friend move to me, when multiplayer is ticked then get rid of it")
+    make(L"STATIC", L"Ethan's friend:", 0, 0, 12, 252, 84, 20, IDC_FRIEND_LBL);
     make(L"BUTTON", L"Move friend to me", BS_PUSHBUTTON | tab, 0, 96, 248, 136, 26, IDC_BOT_TELE);
-    make(L"STATIC", L"In the game, F5 switches it between following you and staying put.", 0, 0, 242, 252, 418 + kExtraW, 20, -1);
+    make(L"BUTTON", L"Ethan's friend add-on...", BS_PUSHBUTTON | tab, 0, 240, 248, 170, 26, IDC_FRIEND_ADDON);  // (12.157)
+    make(L"STATIC", L"In the game, F5: follow you / stay put.", 0, 0, 420, 252, 248 + kExtraW, 20, IDC_FRIEND_NOTE);
 
     // 9.31: which character this player is shown as to the other player (re7mp_char.json, read by the script). Unbuilt/untested in the real
     // game: the window code cannot be compiled where this was written; the file writing it uses (character.hpp) is tested.
@@ -1402,47 +3776,186 @@ void create_controls() {
     SendMessageW(g.playas, CB_SETCURSEL, 0, 0);
     g.playas_note = make(L"STATIC", L"(the other player sees you as this)", 0, 0, 354, 282, 314 + kExtraW, 36, -1);  // 10.5: both texts change with the mode (show_playas_for_mode)
 
+    // (12.31) WHEN A PLAYER DIES: three rows at the old Start row's place (the rows below moved down by kDeathH). The drop-down has the script's four
+    // modes; the second row (how a dead player is held, an autosave brings them back) only matters for mode 3 (update_death_ui greys it out otherwise).
+    make(L"STATIC", L"On death:", 0, 0, 12, 326, 80, 20, -1);
+    g.death_mode = make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_VSCROLL | tab, 0, 96, 322, 572 + kExtraW, 160, IDC_DEATH_MODE);
+    for (int m = 1; m <= 4; ++m) SendMessageW(g.death_mode, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(widen(death_mode_label(m)).c_str()));
+    SendMessageW(g.death_mode, CB_SETCURSEL, 3, 0);
+    make(L"STATIC", L"While dead:", 0, 0, 12, 354, 80, 20, -1);
+    // (12.53, 4 Dec: "get rid of the 1hp option in the exe but leave the autosave tick option alone") the hold drop-down is gone: a dead player is always held at full health, unharmable
+    g.death_hold = make(L"STATIC", widen(death_hold_label(2)).c_str(), 0, 0, 96, 354, 300, 20, IDC_DEATH_HOLD);
+    make(L"BUTTON", widen(death_auto_label()).c_str(), BS_AUTOCHECKBOX | tab, 0, 404, 352, 264 + kExtraW, 22, IDC_DEATH_AUTO);
+    g.death_note = make(L"STATIC", L"", 0, 0, 96, 380, 572 + kExtraW, 18, IDC_DEATH_NOTE);
+    g_yoff += ui_layout::kDeathH;  // everything below (Start ... the log) moves down by the three rows
+
     g.start = make(L"BUTTON", L"Start", BS_DEFPUSHBUTTON | tab, 0, 12, 322, 120, 32, IDC_START);
     make(L"BUTTON", L"Install / update mod", BS_PUSHBUTTON | tab, 0, 140, 322, 150, 32, IDC_INSTALL);
     make(L"BUTTON", L"Open data folder", BS_PUSHBUTTON | tab, 0, 298, 322, 150, 32, IDC_OPEN_DATA);
+    // (12.54, 4 Dec: "mark it as a developer tool in the exe with a seperate button to the side where the testers can install it automatically")
+    make(L"BUTTON", L"Developer probe...", BS_PUSHBUTTON | tab, 0, 518 + kExtraW, 322, 150, 32, IDC_PROBE);
 
     make(L"STATIC", L"Game hook:", 0, 0, 12, 370, 90, 20, -1);
     g.st_hook = make(L"STATIC", L"Not running", 0, 0, 110, 370, 558 + kExtraW, 20, IDC_ST_HOOK);
-    make(L"STATIC", L"Other player:", 0, 0, 12, 394, 90, 20, -1);
-    g.st_peer = make(L"STATIC", L"-", 0, 0, 110, 394, 558 + kExtraW, 20, IDC_ST_PEER);
-    make(L"STATIC", L"Your position:", 0, 0, 12, 418, 90, 20, -1);
-    g.st_local = make(L"STATIC", L"-", 0, 0, 110, 418, 558 + kExtraW, 20, IDC_ST_LOCAL);
-    make(L"STATIC", L"Their position:", 0, 0, 12, 442, 90, 20, -1);
-    g.st_remote = make(L"STATIC", L"-", 0, 0, 110, 442, 558 + kExtraW, 20, IDC_ST_REMOTE);
-    make(L"STATIC", L"Packets:", 0, 0, 12, 466, 90, 20, -1);
-    g.st_pkts = make(L"STATIC", L"-", 0, 0, 110, 466, 558 + kExtraW, 20, IDC_ST_PKTS);
-    make(L"STATIC", L"Co-op saves:", 0, 0, 12, 490, 90, 20, -1);
-    g.st_save = make(L"STATIC", L"-", 0, 0, 110, 490, 558 + kExtraW, 36, IDC_ST_SAVE);  // 10.9: two lines high (a long save message wrapped and was cut off)
+    // (12.118, the owner: "since we have the new lobby system get rid of the other player underneath the game hook") made but retired (set_status still writes it)
+    retire(make(L"STATIC", L"Other player:", 0, 0, 0, 0, 0, 0, -1));
+    g.st_peer = retire(make(L"STATIC", L"-", 0, 0, 0, 0, 0, 0, IDC_ST_PEER));
+    // (12.116) THE LOBBY ROW: the two position rows are one ("Positions"), and the row under it lists who is in the session and who hosts, with the
+    // host's button to hand the role on (the host's game runs the enemies; before this it was always the lower Steam ID).
+    // (12.117, the owner: "I dont think the positions should be shown on the exe, we should make a lobby system that lists the players rather than seperating by comma") the two
+    // rows are one list of the players, one per row, the host first, with the button beside it. st_local stays as a hidden control (nothing shows positions now).
+    make(L"STATIC", L"Lobby:", 0, 0, 12, 396, 90, 20, -1);
+    g.st_remote = make(L"LISTBOX", L"", LBS_NOINTEGRALHEIGHT | LBS_NOSEL | LBS_USETABSTOPS | WS_VSCROLL, WS_EX_CLIENTEDGE, 110, 394, 388 + kExtraW, 70, IDC_ST_REMOTE);
+    {
+        int stops[1] = { 150 };
+        SendMessageW(g.st_remote, LB_SETTABSTOPS, 1, reinterpret_cast<LPARAM>(stops));
+    }
+    g.st_local = retire(make(L"STATIC", L"", 0, 0, 0, 0, 0, 0, IDC_ST_LOCAL));
+    g.give_host = make(L"BUTTON", L"Give host", BS_PUSHBUTTON | tab, 0, 504 + kExtraW, 394, 164, 26, IDC_GIVE_HOST);
+    EnableWindow(g.give_host, FALSE);
+    make(L"STATIC", L"Packets:", 0, 0, 12, 472, 90, 20, -1);
+    g.st_pkts = make(L"STATIC", L"-", 0, 0, 110, 472, 558 + kExtraW, 20, IDC_ST_PKTS);
+    // (12.118, the owner: "the co op saves label isnt needed since people can already see when they have it on, get rid of it") made but retired
+    retire(make(L"STATIC", L"Co-op saves:", 0, 0, 0, 0, 0, 0, -1));
+    g.st_save = retire(make(L"STATIC", L"-", 0, 0, 0, 0, 0, 0, IDC_ST_SAVE));
 
-    make(L"STATIC", L"Updates:", 0, 0, 12, 530, 90, 20, -1);
-    g.upd_st = make(L"STATIC", L"Not checked yet.", 0, 0, 110, 530, 440 + kExtraW, 20, IDC_UPD_ST);
-    make(L"BUTTON", L"Check now", BS_PUSHBUTTON | tab, 0, 556 + kExtraW, 526, 112, 26, IDC_UPD_BTN);
+    make(L"STATIC", L"Updates:", 0, 0, 12, 500, 90, 20, -1);
+    g.upd_st = make(L"STATIC", L"Not checked yet.", 0, 0, 110, 500, 440 + kExtraW, 20, IDC_UPD_ST);
+    make(L"BUTTON", L"Check now", BS_PUSHBUTTON | tab, 0, 556 + kExtraW, 496, 112, 26, IDC_UPD_BTN);
     // 10.8: the "REFramework:" row (its status and its own Install button) is gone: "Install / update mod" above does the same and asks first
-    make(L"BUTTON", L"Check for updates when this opens", BS_AUTOCHECKBOX | tab, 0, 110, 558, 300, 22, IDC_UPD_AUTO);
+    make(L"BUTTON", L"Check for updates when this opens", BS_AUTOCHECKBOX | tab, 0, 110, 528, 300, 22, IDC_UPD_AUTO);
     // (10.24) the alpha channel: everyone starts on the normal releases; this button joins the alpha (after a warning window) or leaves it
-    make(L"BUTTON", L"Join the alpha...", BS_PUSHBUTTON | tab, 0, 416 + kExtraW, 555, 252, 26, IDC_ALPHA_BTN);
+    make(L"BUTTON", L"Join the alpha...", BS_PUSHBUTTON | tab, 0, 416 + kExtraW, 525, 252, 26, IDC_ALPHA_BTN);
+    // (12.118, the owner: "make it easier to send the debug for both players and a note of what went wrong to me ... add a button that links the discord")
+    make(L"STATIC", L"Help:", 0, 0, 12, 560, 90, 20, -1);
+    make(L"BUTTON", L"Report a bug...", BS_PUSHBUTTON | tab, 0, 110, 556, 180, 26, IDC_BUG);
+    make(L"BUTTON", L"Join the Discord", BS_PUSHBUTTON | tab, 0, 298, 556, 180, 26, IDC_DISCORD);
 
-    g.log = make(L"EDIT", L"", ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL, WS_EX_CLIENTEDGE, 12, 588, 656 + kExtraW,
-                 g_log_h, IDC_LOG);  // (10.25) wider, and taller unless the screen is small (fit_log_height)
+    g_page_new = 0;  // (12.31) the credit line and the log are shown on every tab
+    make(L"STATIC", widen(ui_theme::credit_line()).c_str(), SS_RIGHT, 0, 12, 588, 656 + kExtraW, ui_layout::kCreditH - 2, IDC_CREDIT);  // right, just above the log
+    g.log = make(L"EDIT", L"", ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL, WS_EX_CLIENTEDGE, 12, 588 + ui_layout::kCreditH, 656 + kExtraW,
+                 g_log_h, IDC_LOG);  // (10.25) wider, and taller unless the screen is small (fit_log_height); (12.31) it grows with the window
     SendMessageW(g.log, EM_SETLIMITTEXT, 200000, 0);
 
-    // (10.25) THE TOP STRIP (y = 0 to kTopBand, so g_yoff is 0 for it): two boxes for features that are only being PREPARED, and the line that says so.
-    // They do nothing: load_ini ticks them from re7mp.ini, a click saves them and shows the warning (on_future_box). Made last, so Tab still starts in
-    // the old controls and the boxes come at the end of the tab order.
-    g_yoff = 0;
-    make(L"STATIC", widen(future_band_title()).c_str(), 0, 0, 12, 11, 90, 20, -1);
-    make(L"BUTTON", widen(future_label(FutureFeature::BioRand)).c_str(), BS_AUTOCHECKBOX | tab, 0, 104, 8, 250, 22, IDC_FUT_BIORAND);
-    make(L"BUTTON", widen(future_label(FutureFeature::Vr)).c_str(), BS_AUTOCHECKBOX | tab, 0, 364, 8, 170, 22, IDC_FUT_VR);
-    make(L"STATIC", widen(future_band_note()).c_str(), 0, 0, 12, 36, ui_layout::kClientW - 24, 34, -1);  // two lines
-    make(L"STATIC", L"", SS_ETCHEDHORZ, 0, 12, 74, ui_layout::kClientW - 24, 2, -1);                    // the divider under the strip
+    // (12.31) THE HEADER (y = 0 to kHeaderH, shown on every tab): the two tabs on the left, Full screen and Dark mode on the right, a divider under them.
+    // Made after the old controls, so Tab still starts in them. The tabs are owner-drawn buttons (draw_owner_button): the shown one is in its game's colour.
+    g_yoff = ui_layout::kBannerH;  // (12.118) under the banner (painted in WM_ERASEBKGND, paint_banner)
+    g_page_new = 0;
+    make(L"BUTTON", widen(ui_theme::tab_title(ui_theme::Game::Re7)).c_str(), BS_OWNERDRAW | tab, 0, 12, 7, 150, 28, IDC_TAB_RE7);
+    make(L"BUTTON", widen(ui_theme::tab_title(ui_theme::Game::Re8)).c_str(), BS_OWNERDRAW | tab, 0, 168, 7, 170, 28, IDC_TAB_RE8);
+    // (12.31, 16:33) the top right: the red BioRand 7 menu, then the sun / moon pill (a click switches; the text is only what a screen reader says)
+    make(L"BUTTON", widen(ui_theme::tab_title(ui_theme::Game::BioRand)).c_str(), BS_OWNERDRAW | tab, 0, ui_layout::kClientW - 12 - 64 - 8 - 108, 7, 108, 28, IDC_TAB_BIORAND);
+    make(L"BUTTON", widen(ui_theme::theme_button_text(false)).c_str(), BS_OWNERDRAW | tab, 0, ui_layout::kClientW - 12 - 64, 7, 64, 28, IDC_THEME);
+    HWND header_line = make(L"STATIC", L"", 0, 0, 12, 40, ui_layout::kClientW - 24, 2, IDC_HEADER_LINE);  // (12.31) 2 px, in the colour of the shown tab (control_colors)
+
+    // THE STRIP (Resident Evil 7 tab): the two boxes for features that are only being PREPARED, and a short line that says so. They do nothing:
+    // load_ini ticks them from re7mp.ini, a click saves them and shows the warning (on_future_box).
+    g_yoff = ui_layout::kBannerH + ui_layout::kHeaderH;
+    g_page_new = 1;
+    make(L"STATIC", widen(future_band_title()).c_str(), 0, 0, 12, 7, 90, 20, -1);
+    make(L"BUTTON", widen(future_label(FutureFeature::Vr)).c_str(), BS_AUTOCHECKBOX | tab, 0, 104, 4, 170, 22, IDC_FUT_VR);  // (12.31, 16:33) BioRand has its own menu now
+    make(L"STATIC", widen(future_band_note()).c_str(), 0, 0, 284, 7, ui_layout::kClientW - 12 - 284 - 240, 20, IDC_STRIP_NOTE);
+    // (12.41, 3 Dec: "the VR reloaded mod doesn't allow us to use assets so we will have to link it in the exe, expose the link button when the vr support is ticked") VR Reloaded's files cannot
+    // be shipped with this program, so a button on the right of the strip opens its Nexus page; it is shown only while the VR support box is ticked (update_vr_link).
+    make(L"BUTTON", widen(future_vr_link_button()).c_str(), BS_PUSHBUTTON | tab, 0, ui_layout::kClientW - 12 - 232, 2, 232, 26, IDC_FUT_VR_LINK);
+
+    // THE RESIDENT EVIL 8 TAB (12.31, 29 Nov; the folder, Installed and Updates rows 30 Nov): croissant's RE8-coop. A heading and a text that says which package this system gets, the friend's SteamID64 for
+    // the installer, three buttons (Install / update, Start through Steam, the releases page), a status line, and on Linux / SteamOS the Steam launch option
+    // with a button that copies it. Hidden until its tab is clicked (show_page). Everything it does is in do_re8_install / do_re8_start.
+    g_page_new = 2;
+    const bool lx = g_host_os == HostOs::Linux;
+    g.re8_head = make(L"STATIC", widen(ui_theme::re8_heading()).c_str(), 0, 0, 12, 18, ui_layout::kClientW - 24, 32, IDC_RE8_HEAD);
+    make(L"STATIC", widen(ui_theme::re8_text(lx)).c_str(), 0, 0, 12, 58, ui_layout::kClientW - 24, 104, IDC_RE8_TEXT);
+    // (12.31, 30 Nov) the folder row comes first now (the same three controls as the Resident Evil 7 page): "just in case it cannot find re8.exe", the player can point at the
+    // folder, and what is looked at (the Installed row), what is installed into (the installer's -GameDir / --game-dir) and what is checked afterwards all use it.
+    make(L"STATIC", widen(ui_theme::re8_folder_label()).c_str(), 0, 0, 12, 176, 80, 20, -1);
+    make(L"EDIT", L"", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 96, 172, 296, 24, IDC_RE8_DIR);
+    make(L"BUTTON", L"Browse...", BS_PUSHBUTTON | tab, 0, 400, 171, 80, 26, IDC_RE8_BROWSE);
+    make(L"BUTTON", L"Detect", BS_PUSHBUTTON | tab, 0, 486, 171, 82, 26, IDC_RE8_DETECT);
+    make(L"STATIC", widen(ui_theme::re8_friend_label()).c_str(), 0, 0, 12, 214, 130, 20, IDC_RE8_FRIEND_LBL);
+    make(L"EDIT", L"", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 146, 211, 190, 24, IDC_RE8_FRIEND);  // (12.32) 190 wide (17 digits need about 130): room for the two buttons
+    make(L"BUTTON", widen(ui_theme::re8_myid_button()).c_str(), BS_PUSHBUTTON | tab, 0, 342, 210, 112, 26, IDC_RE8_MYID);
+    make(L"STATIC", widen(ui_theme::re8_friend_hint(lx)).c_str(), 0, 0, 462, 214, ui_layout::kClientW - 12 - 462, 20, IDC_RE8_HINT);  // (12.42) beside "Copy my ID"
+    make(L"BUTTON", widen(ui_theme::re8_install_button()).c_str(), BS_PUSHBUTTON | tab, 0, 12, 250, 200, 32, IDC_RE8_INSTALL);
+    make(L"BUTTON", widen(ui_theme::re8_start_button()).c_str(), BS_PUSHBUTTON | tab, 0, 220, 250, 200, 32, IDC_RE8_START);
+    make(L"BUTTON", widen(ui_theme::re8_releases_button()).c_str(), BS_PUSHBUTTON | tab, 0, 428, 250, 140, 32, IDC_RE8_PAGE);
+    make(L"STATIC", widen(ui_theme::re8_installed_label()).c_str(), 0, 0, 12, 298, 90, 20, -1);
+    make(L"STATIC", L"", 0, 0, 110, 298, ui_layout::kClientW - 24 - 98, 40, IDC_RE8_STATUS);  // what is in the folder above (update_re8_status)
+    make(L"STATIC", widen(ui_theme::re8_updates_label()).c_str(), 0, 0, 12, 344, 90, 20, -1);
+    make(L"STATIC", L"", 0, 0, 110, 344, ui_layout::kClientW - 24 - 98 - 124, 36, IDC_RE8_UPD);  // the folder's version against the newest release
+    make(L"BUTTON", widen(ui_theme::re8_check_button()).c_str(), BS_PUSHBUTTON | tab, 0, ui_layout::kClientW - 12 - 112, 340, 112, 26, IDC_RE8_CHECK);
+    make(L"BUTTON", widen(ui_theme::re8_auto_label()).c_str(), BS_AUTOCHECKBOX | tab, 0, 110, 384, 300, 22, IDC_RE8_AUTO);
+    make(L"BUTTON", widen(ui_theme::re8_copy_button()).c_str(), BS_PUSHBUTTON | tab, 0, 12, 424, 200, 28, IDC_RE8_COPY);  // Linux / SteamOS only (show_page hides it on Windows)
+    make(L"STATIC", widen(ui_theme::re8_launch_note()).c_str(), 0, 0, 12, 458, ui_layout::kClientW - 24, 52, IDC_RE8_NOTE);
+    // THE BIORAND 7 PAGE (the red menu in the top right): a heading, a short text and the one switch (re7mp.ini, biorand=), which is saved and does nothing else.
+    g_page_new = 3;
+    g.br_head = make(L"STATIC", widen(ui_theme::biorand_heading()).c_str(), 0, 0, 12, 18, ui_layout::kClientW - 24, 32, IDC_BR_HEAD);
+    make(L"STATIC", widen(ui_theme::biorand_text()).c_str(), 0, 0, 12, 62, ui_layout::kClientW - 24, 100, IDC_BR_TEXT);
+    make(L"BUTTON", widen(ui_theme::biorand_switch_label()).c_str(), BS_AUTOCHECKBOX | tab, 0, 12, 176, ui_layout::kClientW - 24, 22, IDC_FUT_BIORAND);
     g_yoff = ui_layout::kTopBand;
+    g_page_new = 1;
 
     EnumChildWindows(g.hwnd, set_font_proc, 0);
+    if (g.font_title) {
+        SendMessageW(g.re8_head, WM_SETFONT, reinterpret_cast<WPARAM>(g.font_title), TRUE);
+        SendMessageW(g.br_head, WM_SETFONT, reinterpret_cast<WPARAM>(g.font_title), TRUE);
+    }
+
+    // (12.31) what moves or stretches when the window is made bigger (the numbers above already include kExtraW, so these are the controls that reach the
+    // right edge): wider ones grow, buttons at the edge move, the log grows both ways. Everything else stays where it was made.
+    for (const int id : {IDC_CONN_NOTE, IDC_STEAM_ID, IDC_PEER, IDC_STORY, IDC_ST_HOOK, IDC_ST_PEER, IDC_ST_LOCAL, IDC_ST_REMOTE, IDC_ST_PKTS, IDC_ST_SAVE,
+                         IDC_UPD_ST, IDC_DEATH_MODE, IDC_DEATH_NOTE, IDC_CREDIT, IDC_STRIP_NOTE, IDC_RE8_HEAD, IDC_RE8_TEXT, IDC_RE8_HINT, IDC_RE8_STATUS, IDC_RE8_UPD, IDC_RE8_NOTE, IDC_BR_HEAD, IDC_BR_TEXT, IDC_FUT_BIORAND})
+        anchor_id(id, A_W);
+    for (const int id : {IDC_GIVE_HOST, IDC_STEAM_PICK, IDC_STEAM_COPY, IDC_UPD_BTN, IDC_ALPHA_BTN, IDC_THEME, IDC_TAB_BIORAND, IDC_RE8_CHECK, IDC_FUT_VR_LINK}) anchor_id(id, A_X);
+    anchor_id(IDC_LOG, A_W | A_H);
+    anchor_item(header_line, A_W);
+}
+
+// (12.31) Shows one page (1 = Resident Evil 7, 2 = Resident Evil 8, 3 = BioRand 7): the controls of the other pages are hidden. update_enabled() hides the half of the connection rows that does not apply, so it runs
+// after the controls are shown again.
+void show_page(int page, bool refresh = true) {
+    g.page = page;
+    for (const auto& it : g_items) {
+        if (it.page == 0) continue;
+        ShowWindow(it.hw, it.page == page ? SW_SHOW : SW_HIDE);
+    }
+    if (page == 2 && g_host_os != HostOs::Linux) {  // the Steam launch option is a Linux / SteamOS step: nothing of it is shown on Windows
+        ShowWindow(GetDlgItem(g.hwnd, IDC_RE8_COPY), SW_HIDE);
+        ShowWindow(GetDlgItem(g.hwnd, IDC_RE8_NOTE), SW_HIDE);
+    }
+    if (refresh && page == 1) {
+        update_enabled();
+        update_death_ui();
+    }
+    update_vr_link();  // (12.41) the page's own controls were all shown above; the VR Reloaded button is only for a ticked VR box
+    update_accent_brush();  // (12.31) the line under the tabs and the rings / ticks of the boxes take the shown tab's colour
+    InvalidateRect(GetDlgItem(g.hwnd, IDC_TAB_RE7), nullptr, TRUE);
+    InvalidateRect(GetDlgItem(g.hwnd, IDC_TAB_RE8), nullptr, TRUE);
+    InvalidateRect(GetDlgItem(g.hwnd, IDC_TAB_BIORAND), nullptr, TRUE);
+    InvalidateRect(GetDlgItem(g.hwnd, IDC_THEME), nullptr, TRUE);  // the sun / moon pill takes the shown page's colour
+    RedrawWindow(g.hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+}
+
+// Full screen: the window loses its title bar and borders and covers the screen it is on; leaving puts back the style and the place it had.
+void set_fullscreen(bool on) {
+    if (on == g.fullscreen || g.hwnd == nullptr) return;
+    if (on) {
+        g.saved_style = GetWindowLongPtrW(g.hwnd, GWL_STYLE);
+        g.saved_place.length = sizeof(g.saved_place);
+        GetWindowPlacement(g.hwnd, &g.saved_place);
+        MONITORINFO mi{};
+        mi.cbSize = sizeof(mi);
+        if (!GetMonitorInfoW(MonitorFromWindow(g.hwnd, MONITOR_DEFAULTTONEAREST), &mi)) return;
+        SetWindowLongPtrW(g.hwnd, GWL_STYLE, g.saved_style & ~static_cast<LONG_PTR>(WS_OVERLAPPEDWINDOW));
+        SetWindowPos(g.hwnd, HWND_TOP, mi.rcMonitor.left, mi.rcMonitor.top, mi.rcMonitor.right - mi.rcMonitor.left, mi.rcMonitor.bottom - mi.rcMonitor.top,
+                     SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+    } else {
+        SetWindowLongPtrW(g.hwnd, GWL_STYLE, g.saved_style);
+        SetWindowPlacement(g.hwnd, &g.saved_place);
+        SetWindowPos(g.hwnd, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+    }
+    g.fullscreen = on;
+    relayout();
 }
 
 constexpr UINT kMsgStartup = WM_APP + 1;
@@ -1459,24 +3972,33 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         }
         case WM_CREATE: {
             g.hwnd = hwnd;
+            g_host_os = detect_host_os();  // (12.31, 29 Nov) before the controls: the Resident Evil 8 page says which system it installs for
             create_controls();
             load_ini();
+            autofill_re8_id();  // (12.41) the Resident Evil 8 page's SteamID64 box follows your own id
+            update_re8_status();
+            g.controls_ready = true;  // (12.31) from here on WM_SIZE lays the window out
+            apply_theme();            // (12.31) the colours (load_ini read the mode), and the title bar
+            show_page(1, false);      // hides the Resident Evil 8 tab; update_enabled() runs at the end of this handler
+            relayout();
             fs::path existing;
             if (!game_dir_ok(existing)) detect_game(true);
+            if (re8_dir_text().empty() || !looks_like_re8(fs::path(re8_dir_text()))) detect_re8_game(true);  // (12.31, 30 Nov) the same for Resident Evil Village: nothing is said when it is not found (the RE8 page says what to do)
+            update_re8_status();
             fix_save_dir_for_active_account();
             if (get_text(g.savedir).empty()) detect_save_dir(true);
             if (get_text(g.savedir).empty()) {  // no Steam save folder found: nothing to share, so it starts off
-                CheckDlgButton(g.hwnd, IDC_SAVE_SHARE, BST_UNCHECKED);
-                log_line("Save sharing is off: no Steam save folder was found" + (g_save_dir_why.empty() ? std::string() : " (" + g_save_dir_why + ")") +
-                         " (tick it after typing or detecting the folder).");
+                log_line("Co-op saves cannot be kept separate yet: no Steam save folder was found" + (g_save_dir_why.empty() ? std::string() : " (" + g_save_dir_why + ")") +
+                         " (start RE7 once, then press Detect).");
             }
             fs::path game;
             if (game_dir_ok(game)) {
                 log_line("RE7 folder: " + game.u8string());
+                probe_auto_update(game);  // (12.65) the developer probe kept up to date when the ini says it is used
             } else {
                 log_line("Click Detect (or Browse) to point this at your RE7 folder.");
             }
-            log_line(std::string("RE7 Multiplayer v") + kReleaseVersion + " (protocol " +
+            log_line(std::string("Molded Together Launcher v") + kReleaseVersion + " (protocol " +
                      std::to_string(static_cast<int>(kProtocolVersion)) + ")");
             if (!g_alpha.note.empty()) log_line(g_alpha.note);  // (10.24)
             if (g_alpha.on) log_line("Alpha channel: ON (" + exe_name() + ", build " + exe_build() + ", source github.com/" + g_alpha.repo + "). \"Leave the alpha...\" goes back to the normal releases.");
@@ -1499,14 +4021,55 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 upd.refw_dll_only = lstrcmpiW(opt, L"dll") == 0;     // "dll" = only dinput8.dll, not the whole package
             }
             if (IsDlgButtonChecked(g.hwnd, IDC_UPD_AUTO) == BST_CHECKED) start_update_check();
+            if (IsDlgButtonChecked(g.hwnd, IDC_RE8_AUTO) == BST_CHECKED) start_re8_check();  // (12.31, 30 Nov) one small request: the newest Resident Evil 8 co-op release, for the Updates row of its page
             log_line("Tip: Ethan's friend needs no second player and no network. Start it, run RE7, load a save, and your friend should walk up to you; \"Appear as\" is what it looks like.");
             update_enabled();
+            if (steam_selected()) start_steam_listening();  // (12.35) so a friend's "Join Game" can reach this window
             SetTimer(hwnd, kTimerId, 200, nullptr);
             return 0;
         }
         case kMsgFriends:
             show_friends_menu();
             return 0;
+        case kMsgListen:  // (12.35)
+            show_listen_result();
+            return 0;
+        case WM_SIZE:  // (12.31) the window is resizable
+            if (wp != SIZE_MINIMIZED) relayout();
+            return 0;
+        case WM_GETMINMAXINFO: {  // (12.31) not smaller than the laid-out size (with the log at its shortest)
+            auto* mm = reinterpret_cast<MINMAXINFO*>(lp);
+            RECT r{0, 0, S(ui_layout::kClientW), S(ui_layout::client_height(ui_layout::kLogMin))};
+            AdjustWindowRectEx(&r, static_cast<DWORD>(GetWindowLongPtrW(hwnd, GWL_STYLE)), FALSE, 0);
+            mm->ptMinTrackSize.x = r.right - r.left;
+            mm->ptMinTrackSize.y = r.bottom - r.top;
+            return 0;
+        }
+        case WM_ERASEBKGND: {
+            if (!g.br_window) break;
+            RECT rc{};
+            GetClientRect(hwnd, &rc);
+            FillRect(reinterpret_cast<HDC>(wp), &rc, g.br_window);
+            paint_banner(reinterpret_cast<HDC>(wp), rc);  // (12.118)
+            return 1;
+        }
+        case WM_CTLCOLORSTATIC:
+        case WM_CTLCOLORBTN:
+        case WM_CTLCOLOREDIT:
+        case WM_CTLCOLORLISTBOX: {
+            if (!g.br_window || !g.br_edit || !g.br_border) break;
+            const LRESULT r = control_colors(msg, reinterpret_cast<HDC>(wp), reinterpret_cast<HWND>(lp));
+            if (r) return r;
+            break;
+        }
+        case WM_DRAWITEM: {
+            const auto* d = reinterpret_cast<const DRAWITEMSTRUCT*>(lp);
+            if (d && d->CtlType == ODT_BUTTON) {
+                draw_owner_button(d);
+                return TRUE;
+            }
+            break;
+        }
         case WM_COMMAND: {
             const int id = LOWORD(wp);
             switch (id) {
@@ -1516,7 +4079,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_MODE_NET:
                 case IDC_TR_HOST:
                 case IDC_TR_JOIN:
-                case IDC_TR_STEAM: update_enabled(); break;
+                case IDC_TR_STEAM: update_enabled(); if (steam_selected()) start_steam_listening(); break;  // (12.35)
                 case IDC_STEAM_PICK: start_friends_fetch(); break;
                 case IDC_STEAM_COPY: copy_my_invite(); break;
                 case IDC_BOT_TELE:
@@ -1540,12 +4103,72 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     apply_enemy_sync(false);
                     save_ini();
                     break;
+                case IDC_HEALTHBARS:  // 12.4
+                    apply_health_bars(false);
+                    save_ini();
+                    break;
+                case IDC_BOSSBAR:  // 12.176
+                    apply_boss_bar(false);
+                    save_ini();
+                    break;
                 case IDC_NAME:
                     if (HIWORD(wp) == EN_CHANGE && g.ui_running) g.engine.set_name(narrow(get_text(g.name)));
+                    break;
+                case IDC_TAB_RE7: show_page(1); break;  // (12.31)
+                case IDC_TAB_RE8: show_page(2); break;
+                case IDC_TAB_BIORAND: show_page(3); break;  // (12.31, 16:33)
+                case IDC_RE8_INSTALL: do_re8_install(); break;  // (12.31, 29 Nov) the Resident Evil 8 page
+                case IDC_RE8_START: do_re8_start(); break;
+                case IDC_RE8_PAGE: open_re8_page(); break;
+                case IDC_RE8_COPY: put_on_clipboard(widen(kRe8LaunchOption)); log_line(std::string("Copied the Steam launch option: ") + kRe8LaunchOption); break;
+                case IDC_RE8_MYID: copy_my_steam_id64(); break;   // (12.32)
+                case IDC_FUT_VR_LINK: open_vr_reloaded_page(); break;  // (12.41)
+                case IDC_RE8_FRIEND:
+                    if (HIWORD(wp) == EN_KILLFOCUS) {  // kept when you click away, so it is there next time
+                        // (12.41) an id typed in by hand is kept; an emptied box goes back to following your own id
+                        const std::wstring typed = get_text(GetDlgItem(g.hwnd, IDC_RE8_FRIEND));
+                        g_re8_picked = !typed.empty() && typed != widen(g_my_re8_id);
+                        if (typed.empty()) autofill_re8_id();
+                        save_ini();
+                    }
+                    break;
+                case IDC_RE8_DIR:  // (12.31, 30 Nov) typing or pasting a folder: the Installed and Updates rows look at it at once
+                    if (HIWORD(wp) == EN_CHANGE) update_re8_status();
+                    else if (HIWORD(wp) == EN_KILLFOCUS) save_ini();
+                    break;
+                case IDC_RE8_BROWSE: browse_re8_game(); update_re8_status(); save_ini(); break;
+                case IDC_RE8_DETECT: detect_re8_game(false); update_re8_status(); save_ini(); break;
+                case IDC_RE8_CHECK: start_re8_check(); break;
+                case IDC_RE8_AUTO: save_ini(); break;
+                case IDC_THEME:
+                    g.dark = !g.dark;
+                    apply_theme();
+                    save_ini();
+                    break;
+                case IDC_DEATH_MODE:
+                case IDC_DEATH_AUTO:
+                    if (id == IDC_DEATH_AUTO || HIWORD(wp) == CBN_SELCHANGE) {
+                        update_death_ui();
+                        apply_death_options(false);
+                        save_ini();
+                    }
                     break;
                 case IDC_SAVE_DETECT: detect_save_dir(false); break;
                 case IDC_UPD_BTN: on_update_button(); break;
                 case IDC_ALPHA_BTN: on_alpha_button(); break;  // (10.24)
+                case IDC_COOP_SAVES: on_coop_saves(); break;  // (12.158)
+                case IDC_FRIEND_ADDON: on_friend_addon(); break;  // (12.157)
+                case IDC_PROBE: on_probe_button(); break;      // (12.54) the developer probe
+                case IDC_BUG: on_bug_button(); break;          // (12.118)
+                case IDC_DISCORD: ShellExecuteW(g.hwnd, L"open", kDiscordUrl, nullptr, nullptr, SW_SHOWNORMAL); break;  // (12.118)
+                case IDC_GIVE_HOST: {  // (12.116) the lobby: the host hands the role on, after asking
+                    const Status gs = g.engine.status();
+                    if (!gs.can_give_host) break;
+                    const std::wstring q = L"Give the host role to " + widen(gs.give_to) + L"?\n\nThe host's game runs every enemy and boss. Best done at the title screen or before loading a save; "
+                                           L"during a fight the enemies are handed over to their game.";
+                    if (MessageBoxW(g.hwnd, q.c_str(), widen(ui_theme::app_title()).c_str(), MB_YESNO | MB_ICONQUESTION) == IDYES) g.engine.give_host();
+                    break;
+                }
                 case IDC_FUT_BIORAND: on_future_box(FutureFeature::BioRand); break;  // (10.25) saved only
                 case IDC_FUT_VR: on_future_box(FutureFeature::Vr); break;            // (10.25) saved only
                 case IDC_OPEN_DATA: {  // where debug.json (the file to send to the developer) lives
@@ -1578,9 +4201,18 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         }
         case WM_TIMER:
-            if (wp == kTimerId) refresh_status();
+            if (wp == kTimerId) {
+                refresh_status();
+                static int ticks = 0;
+                if (++ticks % 5 == 0) poll_steam_join();  // (12.35) about once a second: Steam's callbacks, and a friend's "Join Game" among them
+            }
             return 0;
         case WM_CLOSE: {
+            if (g_re8_busy) {  // (12.31, 29 Nov) the Resident Evil 8 download or installer is running from this window
+                MessageBoxW(hwnd, L"The Resident Evil 8 installer is still running. Please wait for it to finish (or close its window), then close this one.",
+                            widen(ui_theme::app_title()).c_str(), MB_ICONINFORMATION);
+                return 0;
+            }
             bool busy;
             {
                 std::lock_guard<std::mutex> lk(upd.mu);
@@ -1588,12 +4220,15 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             }
             if (busy) {  // closing now would leave REFramework half installed
                 MessageBoxW(hwnd, L"REFramework is still being installed. Please wait a few seconds and close again.",
-                            L"RE7 Multiplayer", MB_ICONINFORMATION);
+                            L"Molded Together Launcher", MB_ICONINFORMATION);
                 return 0;
             }
             break;
         }
         case WM_DESTROY:
+            if (g.br_window) DeleteObject(g.br_window);
+            if (g.br_edit) DeleteObject(g.br_edit);
+            if (g.br_border) DeleteObject(g.br_border);
             KillTimer(hwnd, kTimerId);
             g.engine.stop();
             save_ini();
@@ -1609,7 +4244,17 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int show) {
     SetProcessDPIAware();
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-    INITCOMMONCONTROLSEX icc{sizeof(icc), ICC_STANDARD_CLASSES};
+    {   // (12.159) the short run as RE7 that tells Steam about copied saves (list_saves_in_steam)
+        int n = 0;
+        LPWSTR* a = CommandLineToArgvW(GetCommandLineW(), &n);
+        if (a && n >= 5 && lstrcmpW(a[1], L"--list-saves") == 0) {
+            std::vector<fs::path> dirs;
+            for (int i = 4; i < n; ++i) dirs.emplace_back(a[i]);
+            return steam_list_saves(dirs, fs::path(a[2]), static_cast<uint32_t>(wcstoul(a[3], nullptr, 10)));
+        }
+        if (a) LocalFree(a);
+    }
+    INITCOMMONCONTROLSEX icc{sizeof(icc), ICC_STANDARD_CLASSES | ICC_LISTVIEW_CLASSES};  // (12.158) + the list of saves
     InitCommonControlsEx(&icc);
 
     g.inst = inst;
@@ -1621,6 +4266,16 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int show) {
     ncm.cbSize = sizeof(ncm);
     SystemParametersInfoW(SPI_GETNONCLIENTMETRICS, sizeof(ncm), &ncm, 0);
     g.font = CreateFontIndirectW(&ncm.lfMessageFont);
+    {   // (12.31) the Resident Evil 8 tab's heading: the same face, half as big again, bold
+        LOGFONTW big = ncm.lfMessageFont;
+        big.lfHeight = big.lfHeight * 3 / 2;
+        big.lfWeight = FW_BOLD;
+        g.font_title = CreateFontIndirectW(&big);
+        LOGFONTW ban = ncm.lfMessageFont;  // (12.118) the banner: twice as big, heavy
+        ban.lfHeight = ncm.lfMessageFont.lfHeight * 2;
+        ban.lfWeight = FW_HEAVY;
+        g.font_banner = CreateFontIndirectW(&ban);
+    }
 
     WNDCLASSEXW wc{};
     wc.cbSize = sizeof(wc);
@@ -1635,7 +4290,7 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int show) {
     wc.lpszClassName = L"RE7MPWindow";
     RegisterClassExW(&wc);
 
-    const DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
+    const DWORD style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN;  // (12.31) resizable, with a maximize button; the children are not painted over by the window's own background
     // (10.25) The window is bigger (it was 680 x 750). Its height is the strip at the top + the old layout + the log; the log is the one part that can
     // shrink, so that on a small or heavily scaled screen the window still fits above the task bar (fit_log_height).
     {
@@ -1646,9 +4301,9 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int show) {
         const int avail_px = (work.bottom - work.top) - (frame.bottom - frame.top);
         g_log_h = ui_layout::fit_log_height(MulDiv(avail_px, 96, g.dpi));
     }
-    RECT r{0, 0, S(ui_layout::kClientW), S(ui_layout::client_height(g_log_h))};
+    RECT r{0, 0, S(ui_layout::kDefaultClientW), S(ui_layout::client_height(g_log_h))};  // (12.31) it opens wider than the laid-out size
     AdjustWindowRectEx(&r, style, FALSE, 0);
-    const std::wstring title = L"RE7 Multiplayer v" + widen(kReleaseVersion);
+    const std::wstring title = L"Molded Together Launcher v" + widen(kReleaseVersion);
     HWND hwnd = CreateWindowExW(0, L"RE7MPWindow", title.c_str(), style, CW_USEDEFAULT, CW_USEDEFAULT,
                                 r.right - r.left, r.bottom - r.top, nullptr, nullptr, inst, nullptr);
     if (!hwnd) return 1;
@@ -1657,6 +4312,11 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int show) {
 
     MSG m;
     while (GetMessageW(&m, nullptr, 0, 0) > 0) {
+        // (12.31) F11 toggles full screen and Esc leaves it, wherever the focus is (a control that has it would otherwise keep the key)
+        if (m.message == WM_KEYDOWN && (m.wParam == VK_F11 || (m.wParam == VK_ESCAPE && g.fullscreen))) {
+            set_fullscreen(m.wParam == VK_F11 ? !g.fullscreen : false);
+            continue;
+        }
         if (!IsDialogMessageW(hwnd, &m)) {
             TranslateMessage(&m);
             DispatchMessageW(&m);

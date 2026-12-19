@@ -15,9 +15,12 @@
 #include <windows.h>
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <fstream>
 #include <cstring>
+#include <deque>
 #include <iterator>
 #include <mutex>
 
@@ -46,6 +49,55 @@ const char* app_name(int id) {
     if (id == kSteamAppIdRe7) return "Resident Evil 7";
     return "custom";
 }
+
+// (12.35) STEAM'S "JOIN GAME". Steam hands a friend's connect line to the running program as a CALLBACK (GameRichPresenceJoinRequested_t, id 337): the program
+// gives Steam an object (a C++ CCallbackBase) and Steam calls its virtual functions. The exe has no Steam SDK headers, so the object is made by hand: a pointer to
+// a table of three functions, then the two data members of CCallbackBase (a flags byte at offset 8 and the callback id at offset 12). Steam's own SteamAPI_RegisterCallback
+// fills in the id and the flags. The three slots are Run(void*) and Run(void*, bool, uint64) (in the order the compiler chose: MSVC puts the second first) and
+// GetCallbackSizeBytes(). The SAME function stands in both Run slots and reads only the first argument, so the order does not matter.
+constexpr int kCbGameRichPresenceJoinRequested = 337;  // k_iSteamFriendsCallbacks (300) + 37
+struct JoinRequestedParam {
+    uint64_t friend_id;    // CSteamID of the friend who asked
+    char connect[256];     // the "connect" line from that friend's rich presence
+};
+
+struct JoinInbox {
+    std::mutex mu;  // separate from Core::mu: the callback runs inside SteamAPI_RunCallbacks, which is called with Core::mu held
+    std::deque<std::pair<uint64_t, std::string>> queue;
+    uint64_t seen = 0;
+};
+JoinInbox& join_inbox() {
+    static JoinInbox* j = new JoinInbox();
+    return *j;
+}
+
+void __cdecl join_run(void* self, void* param, bool io_failure, uint64_t call) {
+    (void)self;
+    (void)io_failure;
+    (void)call;
+    if (!param) return;
+    const auto* p = static_cast<const JoinRequestedParam*>(param);
+    char text[257];
+    std::memcpy(text, p->connect, 256);
+    text[256] = 0;  // Steam's text is terminated, but never trust a buffer that long without checking
+    JoinInbox& j = join_inbox();
+    std::lock_guard<std::mutex> g(j.mu);
+    ++j.seen;
+    if (j.queue.size() < 8) j.queue.emplace_back(p->friend_id, std::string(text));
+}
+int __cdecl join_size(void* self) {
+    (void)self;
+    return static_cast<int>(sizeof(JoinRequestedParam));
+}
+
+struct CallbackObject {
+    void* const* vtable;
+    uint8_t flags;      // CCallbackBase::m_nCallbackFlags (Steam sets the "registered" bit)
+    int callback_id;    // CCallbackBase::m_iCallback (Steam sets it)
+};
+static_assert(sizeof(void*) == 8, "the callback object layout below is the 64-bit one");
+static_assert(offsetof(CallbackObject, flags) == 8 && offsetof(CallbackObject, callback_id) == 12, "CCallbackBase layout");
+void* const g_join_vtable[3] = {reinterpret_cast<void*>(&join_run), reinterpret_cast<void*>(&join_run), reinterpret_cast<void*>(&join_size)};
 
 // The one Steam connection of this process. Every SteamDyn (the link, the friends menu) is a thin handle onto it; calls are serialised with `mu`
 // because the friends menu runs on its own thread while the link runs on the engine thread.
@@ -78,6 +130,18 @@ struct Core {
     // (10.13) optional: the session's own state and its closing. A DLL without them still carries data; the log just says less.
     int(__cdecl* f_sess_info)(Ptr, Ptr, Ptr, Ptr) = nullptr;
     bool(__cdecl* f_sess_close)(Ptr, Ptr) = nullptr;
+    // (12.35) rich presence and the join-request callback; all optional (a DLL without them just has no "Join Game")
+    bool(__cdecl* f_set_rp)(Ptr, const char*, const char*) = nullptr;
+    void(__cdecl* f_clear_rp)(Ptr) = nullptr;
+    void(__cdecl* f_cb_register)(void*, int) = nullptr;
+    // (12.120) avatars (ISteamFriends + ISteamUtils) and Steam's game invite; all optional
+    Ptr sutils = nullptr;
+    int(__cdecl* f_avatar)(Ptr, uint64_t) = nullptr;
+    bool(__cdecl* f_img_size)(Ptr, int, uint32_t*, uint32_t*) = nullptr;
+    bool(__cdecl* f_img_rgba)(Ptr, int, uint8_t*, int) = nullptr;
+    bool(__cdecl* f_invite)(Ptr, uint64_t, const char*) = nullptr;
+    CallbackObject join_cb{g_join_vtable, 0, 0};
+    std::string join_note = "join requests: not set up yet";
 
     template <class F>
     F proc(const char* name, bool required) {
@@ -196,6 +260,26 @@ struct Core {
         }
         self = f_get_id(user);
         if (f_relay_init) f_relay_init(utils);
+        // (12.35) rich presence, and the callback that carries a friend's "Join Game" to this exe
+        f_set_rp = proc<bool(__cdecl*)(Ptr, const char*, const char*)>("SteamAPI_ISteamFriends_SetRichPresence", false);
+        f_clear_rp = proc<void(__cdecl*)(Ptr)>("SteamAPI_ISteamFriends_ClearRichPresence", false);
+        f_cb_register = proc<void(__cdecl*)(void*, int)>("SteamAPI_RegisterCallback", false);
+        // (12.120) avatars and invites
+        for (const char* nm : {"SteamAPI_SteamUtils_v010", "SteamAPI_SteamUtils_v009"}) {
+            if (sutils) break;
+            if (auto a = proc<Fn_Ptr>(nm, false)) sutils = call(a);
+        }
+        f_avatar = proc<int(__cdecl*)(Ptr, uint64_t)>("SteamAPI_ISteamFriends_GetMediumFriendAvatar", false);
+        f_img_size = proc<bool(__cdecl*)(Ptr, int, uint32_t*, uint32_t*)>("SteamAPI_ISteamUtils_GetImageSize", false);
+        f_img_rgba = proc<bool(__cdecl*)(Ptr, int, uint8_t*, int)>("SteamAPI_ISteamUtils_GetImageRGBA", false);
+        f_invite = proc<bool(__cdecl*)(Ptr, uint64_t, const char*)>("SteamAPI_ISteamFriends_InviteUserToGame", false);
+        if (f_cb_register && run) {
+            f_cb_register(&join_cb, kCbGameRichPresenceJoinRequested);
+            join_note = "join requests: listening (callback " + std::to_string(kCbGameRichPresenceJoinRequested) + ")";
+        } else {
+            join_note = std::string("join requests: not available (steam_api64.dll has no ") + (!f_cb_register ? "SteamAPI_RegisterCallback" : "SteamAPI_RunCallbacks") + ")";
+        }
+        if (!f_set_rp) join_note += "; no rich presence (no \"Join Game\" for friends)";
         ready = true;
         return true;
     }
@@ -247,6 +331,7 @@ public:
         if (!c.ready) return std::string();
         std::string t = "app id " + std::to_string(c.app_id) + " (" + app_name(c.app_id) + ")";
         if (!note_.empty()) t += "; " + note_;
+        t += "; " + c.join_note;  // (12.35)
         return t;
     }
 
@@ -264,7 +349,24 @@ public:
             f.id = id;
             const char* nm = c.f_fname ? c.f_fname(c.friends, id) : nullptr;
             f.name = nm ? nm : "";
-            f.online = c.f_fstate ? c.f_fstate(c.friends, id) != 0 : false;
+            f.state = c.f_fstate ? c.f_fstate(c.friends, id) : 0;
+            f.online = f.state != 0;
+            // (12.120) the avatar: 0 = none, -1 = Steam is still loading it (asked for below; the picker reads the list again a moment later)
+            if (c.f_avatar && c.sutils && c.f_img_size && c.f_img_rgba) {
+                const int img = c.f_avatar(c.friends, id);
+                uint32_t w = 0, h = 0;
+                if (img > 0 && c.f_img_size(c.sutils, img, &w, &h) && w > 0 && h > 0 && w <= 256 && h <= 256) {
+                    f.avatar_rgba.resize(static_cast<size_t>(w) * h * 4);
+                    if (c.f_img_rgba(c.sutils, img, f.avatar_rgba.data(), static_cast<int>(f.avatar_rgba.size()))) {
+                        f.avatar_w = static_cast<int>(w);
+                        f.avatar_h = static_cast<int>(h);
+                    } else {
+                        f.avatar_rgba.clear();
+                    }
+                } else if (img <= 0 && c.f_reqinfo) {
+                    c.f_reqinfo(c.friends, id, false);  // false = the avatar too
+                }
+            }
             if (f.online && c.f_fgame) {
                 std::memset(info, 0, sizeof(info));
                 if (c.f_fgame(c.friends, id, info)) {
@@ -344,6 +446,34 @@ public:
         return si;
     }
 
+    // (12.35) STEAM'S OWN INVITES (see steam_api.hpp)
+    bool set_rich_presence(const std::string& key, const std::string& value) override {
+        Core& c = core();
+        std::lock_guard<std::mutex> g(c.mu);
+        if (!c.ready || !c.friends || !c.f_set_rp) return false;
+        return c.f_set_rp(c.friends, key.c_str(), value.empty() ? nullptr : value.c_str());  // (an empty value clears the key)
+    }
+    void clear_rich_presence() override {
+        Core& c = core();
+        std::lock_guard<std::mutex> g(c.mu);
+        if (c.ready && c.friends && c.f_clear_rp) c.f_clear_rp(c.friends);
+    }
+    bool invite_to_game(uint64_t friend_id, const std::string& connect) override {
+        Core& c = core();
+        std::lock_guard<std::mutex> g(c.mu);
+        if (!c.ready || !c.friends || !c.f_invite) return false;
+        return c.f_invite(c.friends, friend_id, connect.c_str());
+    }
+    bool take_join_request(uint64_t& friend_id, std::string& connect) override {
+        JoinInbox& j = join_inbox();
+        std::lock_guard<std::mutex> g(j.mu);
+        if (j.queue.empty()) return false;
+        friend_id = j.queue.front().first;
+        connect = j.queue.front().second;
+        j.queue.pop_front();
+        return true;
+    }
+
     void close_session(uint64_t peer) override {
         Core& c = core();
         std::lock_guard<std::mutex> g(c.mu);
@@ -370,8 +500,106 @@ std::vector<SteamFriendInfo> steam_friends_once(const std::vector<std::filesyste
     if (!api->init(err)) return {};
     api->run_callbacks();
     auto list = api->friends();
+    // (12.120) avatars Steam had not loaded yet: a second read after it had a moment (callbacks pumped) to fetch them
+    bool missing = false;
+    for (const auto& f : list) if (f.avatar_rgba.empty()) { missing = true; break; }
+    if (missing) {
+        for (int i = 0; i < 12; ++i) { Sleep(100); api->run_callbacks(); }
+        auto again = api->friends();
+        if (again.size() == list.size()) list = std::move(again);
+    }
     if (list.empty()) err = "Steam lists no friends for this account (or it has not loaded them yet: try again in a few seconds)";
     return list;
+}
+
+// (12.120) Sends Steam's game invite to a friend with this program's own Steam connection (started for the call, or the one already open).
+bool steam_invite_once(const std::vector<std::filesystem::path>& dirs, int app_id, uint64_t friend_id, const std::string& connect, std::string& err) {
+    auto api = make_steam_api_dynamic(dirs, app_id);
+    if (!api->init(err)) return false;
+    api->run_callbacks();
+    if (!api->invite_to_game(friend_id, connect)) {
+        err = "Steam did not send the invite (this steam_api64.dll may not have InviteUserToGame, or the friend cannot be invited right now)";
+        return false;
+    }
+    for (int i = 0; i < 5; ++i) { Sleep(100); api->run_callbacks(); }
+    return true;
+}
+
+int steam_list_saves(const std::vector<std::filesystem::path>& dirs, const std::filesystem::path& coop_dir, uint32_t account) {
+    namespace fs = std::filesystem;
+    const std::string id = std::to_string(kSteamAppIdRe7);  // said before the DLL is loaded; the launcher's own 480 is inherited otherwise
+    for (const char* n : {"SteamAppId", "SteamGameId"}) {
+        SetEnvironmentVariableA(n, id.c_str());
+        _putenv_s(n, id.c_str());
+    }
+    HMODULE lib = nullptr;
+    for (const auto& d : dirs) {
+        lib = LoadLibraryExW((d / L"steam_api64.dll").c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
+        if (lib) break;
+    }
+    if (!lib) return kSavesNoSteam;
+    auto get = [&](const char* n) { return reinterpret_cast<void*>(GetProcAddress(lib, n)); };
+    if (auto flat = reinterpret_cast<Fn_InitFlat>(get("SteamAPI_InitFlat"))) {
+        char msg[1024] = {0};
+        if (flat(msg) != 0) return kSavesNoSteam;
+    } else {
+        auto init = reinterpret_cast<Fn_Bool>(get("SteamAPI_Init"));
+        if (!init || !init()) return kSavesNoSteam;
+    }
+    auto first = [&](const std::string& base, int from, int to) -> Ptr {
+        for (int v = from; v >= to; --v) {
+            const std::string n = base + (v < 10 ? "00" : "0") + std::to_string(v);
+            if (auto f = reinterpret_cast<Fn_Ptr>(get(n.c_str()))) return f();
+        }
+        return nullptr;
+    };
+    const int result = [&]() -> int {
+        const Ptr rs = first("SteamAPI_SteamRemoteStorage_v", 20, 13), us = first("SteamAPI_SteamUser_v", 30, 20);
+        auto steam_id = reinterpret_cast<uint64_t(__cdecl*)(Ptr)>(get("SteamAPI_ISteamUser_GetSteamID"));
+        auto exists = reinterpret_cast<bool(__cdecl*)(Ptr, const char*)>(get("SteamAPI_ISteamRemoteStorage_FileExists"));
+        auto write = reinterpret_cast<bool(__cdecl*)(Ptr, const char*, const void*, int32_t)>(get("SteamAPI_ISteamRemoteStorage_FileWrite"));
+        if (!rs || !us || !steam_id || !exists || !write) return kSavesNoSteam;
+        if (static_cast<uint32_t>(steam_id(us) & 0xFFFFFFFFULL) != account) return kSavesOtherAccount;  // Steam would write into the other account's folder
+        {   // Steam writes into its own folder whatever path was typed in the launcher: a copy of that folder somewhere else must not end up in the real one
+            wchar_t sp[MAX_PATH] = L"";
+            DWORD n = sizeof(sp);
+            std::error_code e;
+            if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\Valve\\Steam", L"SteamPath", RRF_RT_REG_SZ, nullptr, sp, &n) != ERROR_SUCCESS ||
+                !fs::equivalent(fs::path(sp) / "userdata" / std::to_string(account) / id / "remote" / coop_dir.filename(), coop_dir, e))
+                return kSavesOtherFolder;
+        }
+        auto read = [](const fs::path& p, std::string& out) {
+            std::ifstream f(p, std::ios::binary);
+            if (!f) return false;
+            out.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+            return !f.bad();
+        };
+        std::vector<std::pair<fs::file_time_type, fs::path>> files;
+        std::error_code ec;
+        for (fs::directory_iterator it(coop_dir, ec), end; !ec && it != end; it.increment(ec)) {
+            const std::string n = it->path().filename().u8string();
+            if (n.rfind("data", 0) == 0 && it->path().extension() == ".bin") files.emplace_back(fs::last_write_time(it->path(), ec), it->path());
+        }
+        if (ec) return kSavesNotWritten;
+        std::sort(files.begin(), files.end());  // oldest first, so the newest save is also the newest to Steam
+        for (const auto& [when, p] : files) {
+            const std::string name = coop_dir.filename().u8string() + "/" + p.filename().u8string();
+            if (exists(rs, name.c_str())) continue;
+            std::string data, back;
+            if (!read(p, data) || data.empty() || data.size() > 0x7FFFFFFF) return kSavesNotWritten;
+            const bool ok = write(rs, name.c_str(), data.data(), static_cast<int32_t>(data.size()));
+            if (!read(p, back) || back != data) {  // Steam writes the file again: never leave it any different
+                std::ofstream f(p, std::ios::binary | std::ios::trunc);
+                f.write(data.data(), static_cast<std::streamsize>(data.size()));
+                return kSavesChanged;
+            }
+            fs::last_write_time(p, when, ec);  // the launcher's list shows when the save was made
+            if (!ok || !exists(rs, name.c_str())) return kSavesNotWritten;
+        }
+        return kSavesListed;
+    }();
+    if (auto down = reinterpret_cast<Fn_Void>(get("SteamAPI_Shutdown"))) down();
+    return result;
 }
 
 }  // namespace re7mp

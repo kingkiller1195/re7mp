@@ -1,5 +1,5 @@
 #pragma once
-// "Sync story cutscenes" (9.33, EXPERIMENTAL): the box under "Share saves" in re7mp.exe. It is written to re7mp_story.json in the game's
+// "Sync story events" (9.33, EXPERIMENTAL; called "Sync story cutscenes" until 12.16): the box under "Label co-op saves" in re7mp.exe. It is written to re7mp_story.json in the game's
 // reframework/data folder:
 //   {"story_sync":true,"seq":1731310000123}
 // The Lua script reads it every couple of seconds and applies it when "seq" is a number it has not seen yet. Ticked, it turns on story sync

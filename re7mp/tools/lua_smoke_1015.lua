@@ -14,7 +14,7 @@ local messages_of_kind, push_msgs, bump_remote = H.messages_of_kind, H.push_msgs
 -- the panel's boxes (the label is the whole text, as the fake imgui sees it)
 local BOX_BAR = "Boss health bar: show the host's health for a boss at the top of both screens, so the two numbers can be seen to match (remembered)##poolbar"
 local BOX_POOL = "One health pool (mode 3): my copy of the host's enemy takes the host's health, and dies when theirs does; never for a boss unless the next box is ticked, never during a cutscene or a load (remembered)##poolfollow"
-local BOX_BOSS = "EXPERIMENTAL: the pool also writes the host's health into my copy of a BOSS (Mia, Jack ...; lowered only, never during a cutscene, never a damage call; not remembered: off at every start)##poolbosses"
+local BOX_BOSS = "The pool also writes the host's health into my copy of a BOSS (Mia, Jack ...; lowered only, never during a cutscene, never a damage call; on by default with enemy sync; remembered)##poolbosses"
 local BOX_MOLD = "EXPERIMENTAL: bring out the host's Molded in my game too and move those real bodies onto theirs (not remembered; the game may close: it is switched off after a crash)##moldedcopies"
 local BOX_WMESH = "Weapon: show the weapon in their hand (a copy of its model, made from the game's files and hung on the body's right-hand joint; the knife needs half a second; switched off after a crash; remembered)##wmesh"
 
@@ -45,7 +45,10 @@ local function world(role, setup, settings)
     local env = new_environment()
     build_world(env)
     if setup then setup(env) end
-    if settings then env.files["re7mp/settings.json"] = settings end
+    -- (12.4) the bars over the enemies' heads draw rectangles of their own; the checks below are about the boss bar at the top, so those bars are off here (unless a check says)
+    settings = settings or {}
+    if settings.hp_bars == nil then settings.hp_bars = false end
+    env.files["re7mp/settings.json"] = settings
     load_script(env)
     host_role_files(env, role, "tcp")
     for _ = 1, 30 do
@@ -97,6 +100,7 @@ local function joiner(rec, settings)
     env.combo_override["Enemy sync"] = 3
     run_ui(env)
     if rec.bosses then env.check_override[BOX_BOSS] = true run_ui(env) end
+    if rec.bosses_off then env.check_override[BOX_BOSS] = false run_ui(env) end -- (12.14: the box is ticked by default now)
     return env
 end
 
@@ -434,7 +438,7 @@ do
     check(not texts_have(envj3, "100 / 200"), "(10.15) bar: an ordinary Molded (maximum 200) gets no bar")
     envj3.files["re7mp_state_in.json"] = { seq = 3001, n = 3001, p = "Em4000,3.00,0.00,3.00,0,0,0,1,2400,1,2,3,4.0,3000" }
     live(envj3, 0.8)
-    check(texts_have(envj3, "2400 / 3000"), "(10.15) bar: anything with a maximum of 2000 or more is a boss")
+    check(not texts_have(envj3, "2400 / 3000"), "(12.7) bar: a maximum of 2000 or more no longer makes a boss (only the named bosses get the top bar)")
     -- far away (70 m): no bar; the nearest two of several only
     envj3.texts = {}
     envj3.files["re7mp_state_in.json"] = { seq = 3002, n = 3002, p = "Em2000,500.00,0.00,500.00,0,0,0,1,400,1,2,3,4.0,1000" }
@@ -447,7 +451,7 @@ do
     for _, t in ipairs(envj3.texts) do
         if t:find("/ 1000", 1, true) and not seen[t] then seen[t] = true shown = shown + 1 end
     end
-    check(shown == 2 and texts_have(envj3, "400 / 1000") and texts_have(envj3, "500 / 1000") and not texts_have(envj3, "600 / 1000"), "(10.15) bar: of three bosses only the nearest two get a bar (" .. shown .. ")")
+    check(shown <= 1 and not texts_have(envj3, "500 / 1000") and not texts_have(envj3, "600 / 1000"), "(12.7) bar: only a named boss within 10 m gets the top bar (" .. shown .. " shown of three at 8, 11 and 17 m)")
     -- the host has been silent for more than 3 s: the bar goes
     envj3.clock = envj3.clock + 10
     envj3.texts = {}
@@ -492,12 +496,12 @@ local function game_state(env)
     return st
 end
 
-do -- a boss (Em2000), the box off (the default): nothing is written, nothing is hit, the bar still shows
-    local rec = {}
+do -- a boss (Em2000), the box off (12.14: unticked by hand; it is ticked by default now): nothing is written, nothing is hit, the bar still shows
+    local rec = { bosses_off = true }
     local env = joiner(rec)
     host_says(env, 400, 1000)
     live(env, 2.5)
-    check(#rec.set == 0 and rec.hi.f._CurrentHealth == 820, "(10.16) boss: by default a boss's health is NOT written (host 400, mine stays " .. tostring(rec.hi.f._CurrentHealth) .. ")")
+    check(#rec.set == 0 and rec.hi.f._CurrentHealth == 820, "(10.16) boss: with the box unticked a boss's health is NOT written (host 400, mine stays " .. tostring(rec.hi.f._CurrentHealth) .. ")")
     check(texts_have(env, "400 / 1000"), "(10.16) boss: ...the bar still shows the host's number")
     host_says(env, 0, 1000, 0)
     live(env, 5)
@@ -1480,6 +1484,7 @@ local function molded_world(role, specs, opts)
     env.scene = make_scene(env.scene_objects)
     if opts.settings then env.files["re7mp/settings.json"] = opts.settings end
     if opts.before_load then opts.before_load(env, W) end
+    do local st = env.files["re7mp/settings.json"] if st == nil then st = {} env.files["re7mp/settings.json"] = st end if st.enemy_boxes == nil then st.enemy_boxes = true end end -- (12.29) the red boxes are off unless ticked; these tests count them
     load_script(env)
     host_role_files(env, role, "tcp")
     -- a MotionInfo the script can hand to getMotionInfo (the fake game makes no such object by itself)

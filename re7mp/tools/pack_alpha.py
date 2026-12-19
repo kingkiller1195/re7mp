@@ -18,10 +18,12 @@ What it does, in the order it does it (it stops at the first thing that is wrong
   3b. checks the alpha is LINKED: src/alpha_channel.hpp says which repository (RE7MP_ALPHA_REPO) and the exe carries the same link text
       ("re7mp-alpha-link=owner/name"). An exe built before the link was set, or built with another one, would send every tester back to the normal
       releases at its first start, so it is refused (--allow-unlinked packs it anyway, for a trial);
-  4. writes dist/re7mp-alpha-0.11-3.zip with exactly what re7mp.exe's updater reads: re7mp.exe, lua/re7mp.lua, data/re7mp/defaults.json;
+  4. writes dist/re7mp-alpha-0.11-3.zip with exactly what the launcher's updater reads: the program TWICE (12.32: as "Molded Together Launcher.exe" and, byte for byte the same,
+     as "re7mp.exe", because the stable v0.11 and alphas 7 and below only look for a file called re7mp.exe and said "does not contain re7mp.exe" to every release since the rename),
+     lua/re7mp.lua, data/re7mp/defaults.json;
   5. writes dist/alpha-0.11-3-release.txt: the title, the tag and the notes to paste into GitHub's "new release" page, and what to tick.
 
-    python tools/pack_alpha.py --exe C:\\path\\to\\re7mp.exe            (run it from the folder that holds lua\\, data\\ and tools\\)
+    python tools/pack_alpha.py --exe "C:\\path\\to\\Molded Together Launcher.exe"    (run it from the folder that holds lua\\, data\\ and tools\\; an older re7mp.exe works too)
 
 Standard library only. It never touches GitHub: you create the release there yourself (the release-text file says how).
 """
@@ -35,6 +37,8 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LABEL_RE = re.compile(r'(?i)(?<![a-z0-9])alpha(?![a-z])[ \-_.:#]*(?:build|b|v)?[ \-_.:#]*(\d+)(?!\.?\d)')  # the same rule as alpha_number_in() in src/updater.cpp (a whole number)
 NOTES_WINDOW = 700  # the join window and the update window show this many characters of the notes
+LAUNCHER_NAME = "Molded Together Launcher.exe"  # (12.32) what the program is called since 12.31
+LEGACY_NAME = "re7mp.exe"  # (12.32) what every older updater looks for; the zip carries the same bytes under this name too
 
 
 def fail(msg):
@@ -62,7 +66,7 @@ def changelog_notes(build):
 
 def main():
     ap = argparse.ArgumentParser(description="Pack an alpha release of re7mp for GitHub.")
-    ap.add_argument("--exe", required=True, help="the re7mp.exe you built from THIS source")
+    ap.add_argument("--exe", required=True, help="the launcher you built from THIS source (Molded Together Launcher.exe, or an older re7mp.exe)")
     ap.add_argument("--out", default=os.path.join(ROOT, "dist"), help="where the zip and the release text go (default: dist)")
     ap.add_argument("--allow-unlinked", action="store_true", help="pack even though no alpha repository is linked in the source (only for a trial: see the message)")
     args = ap.parse_args()
@@ -155,13 +159,16 @@ def main():
     os.makedirs(args.out, exist_ok=True)
     zip_path = os.path.join(args.out, zip_name)
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
-        z.writestr("re7mp.exe", exe)
+        z.writestr(LAUNCHER_NAME, exe)
+        z.writestr(LEGACY_NAME, exe)  # (12.32) the same bytes under the old name: an updater that only knows re7mp.exe finds it (and takes the script and the defaults from the same zip)
         z.write(lua_path, "lua/re7mp.lua")
         z.write(defaults_path, "data/re7mp/defaults.json")
     with zipfile.ZipFile(zip_path) as z:  # read it back the way the updater does
         names = sorted(z.namelist())
-        if names != ["data/re7mp/defaults.json", "lua/re7mp.lua", "re7mp.exe"] or z.testzip() is not None:
+        if names != sorted(["data/re7mp/defaults.json", "lua/re7mp.lua", LAUNCHER_NAME, LEGACY_NAME]) or z.testzip() is not None:
             fail("the zip I wrote does not read back correctly: " + ", ".join(names))
+        if z.read(LAUNCHER_NAME) != exe or z.read(LEGACY_NAME) != exe:
+            fail("the program inside the zip is not the one you gave me (under one of its two names)")
         if z.read("lua/re7mp.lua").decode("utf-8", "replace") != lua:
             fail("the script inside the zip is not the one on disk")
 
@@ -177,7 +184,9 @@ On github.com/%(repo_page)s > Releases > "Draft a new release"   (the SAME repos
   Tag            %(tag)s            (create it on publish)
   Pre-release    TICK "Set as a pre-release"   (this is what marks it as the alpha on the page; the normal updater would skip it even without the tick)
   Latest         leave "Set as the latest release" UNTICKED (GitHub does not allow both). The NORMAL release is the one that is not a pre-release.
-  Attach         %(zip)s            (ONE file, from the dist folder)
+  Attach         %(zip)s            (ONE file, from the dist folder; do NOT attach the exe on its own: an updater takes a bare exe in place of the zip and then has no script to install.
+                                     The zip holds the program twice, as "Molded Together Launcher.exe" and as "re7mp.exe": the same bytes. The second name is only there so the older
+                                     versions (stable v0.11, alpha 7 and below), which look for a file called re7mp.exe, can still update themselves. A player who unzips it by hand can use either.)
   Description    paste the notes below, then edit them: they are what a tester sees in the "Join the alpha?" window and when an update is offered
 
 --- notes (from CHANGELOG.md, the bold start of each numbered item; %(n)d characters, the windows show the first %(win)d) ---
@@ -188,7 +197,7 @@ How it is ordered: an alpha is an in-between version. %(title)s is newer than th
 v%(release)s itself (so a tester on it is offered v%(release)s when it comes out, and a normal v0.13 is newer than "v0.12 alpha 10"). A player on the alpha channel is offered the newest of ALL the releases, alpha or
 normal; a player on the normal releases is never offered an alpha.
 What the exe does with it: re7mp.exe's "Join the alpha..." / "Check now" asks GitHub for the releases of the alpha repository and offers the newest one when it is
-newer than what the running exe is (v%(release)s alpha %(alpha)s here). Installing it replaces re7mp.exe and puts lua\\re7mp.lua and data\\re7mp\\defaults.json into the
+newer than what the running exe is (v%(release)s alpha %(alpha)s here). Installing it replaces the launcher (whichever of its two names the player's copy has) and puts lua\\re7mp.lua and data\\re7mp\\defaults.json into the
 game folder. It refuses a release whose script says another release number or another alpha number than the title does.
 After this: put ALPHA back to "0" in lua\\re7mp.lua before you build the next NORMAL release (and set "n+1" for the next alpha).
 """ % dict(build=build, release=release, alpha=alpha, title=title, tag=tag, zip=zip_name, body=body, n=note_len,

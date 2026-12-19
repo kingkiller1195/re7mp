@@ -1,4 +1,6 @@
 #include "updater.hpp"
+#include <thread>
+#include <chrono>
 
 #include <algorithm>
 #include <cctype>
@@ -298,9 +300,21 @@ bool pick_release(const std::string& json, bool include_prerelease, ReleaseInfo&
     return true;
 }
 
+// (12.31, 29 Nov) The program is "Molded Together Launcher.exe" now (it was re7mp.exe). A release may carry either name, or both for a while so a player on an
+// older re7mp.exe can still update (an older program only looks for re7mp). GitHub writes the spaces of an uploaded file name as dots ("Molded.Together.
+// Launcher.exe"), so the name is compared without spaces, dots, dashes and underscores. `name` is a file name or a zip entry (only its last part counts).
+static bool is_program_name(const std::string& name) {
+    const size_t cut = name.find_last_of("/\\");
+    std::string n;
+    for (const char c : lower(cut == std::string::npos ? name : name.substr(cut + 1))) {
+        if (std::isalnum(static_cast<unsigned char>(c))) n += c;
+    }
+    return n == "re7mpexe" || n == "moldedtogetherlauncherexe";
+}
+
 AssetKind choose_asset(const ReleaseInfo& r, ReleaseAsset& chosen) {
-    for (const auto& a : r.assets) {  // 1. exactly re7mp.exe
-        if (lower(a.name) == "re7mp.exe") {
+    for (const auto& a : r.assets) {  // 1. exactly the program: re7mp.exe or Molded Together Launcher.exe (12.31: GitHub's "Molded.Together.Launcher.exe" too)
+        if (is_program_name(a.name)) {
             chosen = a;
             return AssetKind::Exe;
         }
@@ -322,7 +336,7 @@ AssetKind choose_asset(const ReleaseInfo& r, ReleaseAsset& chosen) {
     return AssetKind::None;
 }
 
-UpdateCheck check_for_update(HttpClient& http, const std::string& current_version, bool include_prerelease) {
+UpdateCheck check_for_update(HttpClient& http, const std::string& current_version, bool include_prerelease, int current_alpha) {
     UpdateCheck r;
     std::vector<uint8_t> body;
     std::string err;
@@ -342,12 +356,13 @@ UpdateCheck check_for_update(HttpClient& http, const std::string& current_versio
         r.message = "Could not check for updates: " + err;
         return r;
     }
-    if (compare_versions(r.release.version, current_version) > 0) {
+    const std::string mine = current_alpha > 0 ? release_name(current_version, current_alpha) : current_version;
+    if (compare_release(r.release.version, 0, current_version, current_alpha) > 0) {
         r.state = UpdateCheck::State::Available;
-        r.message = "Version " + r.release.version + " is available (you have " + current_version + ").";
+        r.message = "Version " + r.release.version + " is available (you have " + mine + ").";
     } else {
         r.state = UpdateCheck::State::UpToDate;
-        r.message = "You have the newest release (" + current_version + ").";
+        r.message = "You have the newest release (" + mine + ").";
     }
     return r;
 }
@@ -360,7 +375,7 @@ bool fetch_exe_impl(HttpClient& http, const ReleaseInfo& r, std::vector<uint8_t>
     ReleaseAsset asset;
     const AssetKind kind = choose_asset(r, asset);
     if (kind == AssetKind::None) {
-        err = "this release has no re7mp.exe (or a zip containing it) attached; download it from the releases page";
+        err = "this release has no launcher program (Molded Together Launcher.exe or re7mp.exe, or a zip containing one) attached; download it from the releases page";
         return false;
     }
     if (!url_is_github(asset.url)) {
@@ -376,11 +391,11 @@ bool fetch_exe_impl(HttpClient& http, const ReleaseInfo& r, std::vector<uint8_t>
         if (!zip_list(body, entries, err)) return false;
         const ZipEntry* best = nullptr;
         for (const auto& z : entries) {
-            if (z.is_dir || !zip_name_is(z.name, "re7mp.exe")) continue;
+            if (z.is_dir || !is_program_name(z.name)) continue;
             if (!best || zip_safe_name(z.name).size() < zip_safe_name(best->name).size()) best = &z;
         }
         if (!best) {
-            err = asset.name + " does not contain re7mp.exe";
+            err = asset.name + " does not contain the launcher program (Molded Together Launcher.exe or re7mp.exe)";
             return false;
         }
         if (!zip_read(body, *best, exe, kMaxExe, err)) return false;
@@ -501,10 +516,23 @@ bool swap_in_new_exe(const fs::path& current_exe, const std::vector<uint8_t>& ex
         fs::remove(fresh, ec);
         return false;
     }
-    fs::remove(old, ec);  // left over from the last update
-    fs::rename(current_exe, old, ec);
+    // (12.107, the owner's screenshot: "Update failed: could not move the running program aside: Access is denied") the .old copy of the last update can still be
+    // open (that program still closing, or a virus scanner reading it), so it can't be removed and the rename onto it is refused. Now a free name is used
+    // (.old, .old1, .old2 ...), and a refused rename is tried again for up to 3 s (a scanner holds a new file for a moment).
+    fs::path aside = old;
+    fs::remove(old, ec);
+    for (int i = 1; i < 10 && fs::exists(aside, ec); ++i) {
+        aside = with_suffix(current_exe, (std::string(".old") + std::to_string(i)).c_str());
+        fs::remove(aside, ec);
+    }
+    for (int i = 0; i < 12; ++i) {
+        ec.clear();
+        fs::rename(current_exe, aside, ec);
+        if (!ec) break;
+        std::this_thread::sleep_for(std::chrono::milliseconds(250));
+    }
     if (ec) {
-        err = "could not move the running re7mp.exe aside: " + ec.message();
+        err = "could not move the running program aside: " + ec.message() + " (close every copy of the launcher and try again)";
         fs::remove(fresh, ec);
         return false;
     }
@@ -514,7 +542,7 @@ bool swap_in_new_exe(const fs::path& current_exe, const std::vector<uint8_t>& ex
         std::error_code ec2;
         fs::rename(old, current_exe, ec2);  // put the working one back
         fs::remove(fresh, ec2);
-        err = "could not move the new re7mp.exe into place: " + why;
+        err = "could not move the new program into place: " + why;
         return false;
     }
     return true;
@@ -523,6 +551,7 @@ bool swap_in_new_exe(const fs::path& current_exe, const std::vector<uint8_t>& ex
 void cleanup_old_exe(const fs::path& current_exe) {
     std::error_code ec;
     fs::remove(with_suffix(current_exe, ".old"), ec);
+    for (int i = 1; i < 10; ++i) fs::remove(with_suffix(current_exe, (std::string(".old") + std::to_string(i)).c_str()), ec);  // (12.107)
     fs::remove(with_suffix(current_exe, ".new"), ec);
 }
 
@@ -557,8 +586,32 @@ std::string lower_path(const std::string& s) { return lower(s); }
 
 }  // namespace
 
+bool is_reframework_nightly(const std::string& tag) { return tag.compare(0, 8, "nightly-") == 0; }
+
 std::string reframework_url(const std::string& tag) {
+    if (is_reframework_nightly(tag)) return std::string("https://github.com/praydog/REFramework-nightly/releases/download/") + tag + "/" + kReframeworkNightlyAsset;
     return std::string("https://github.com/praydog/REFramework/releases/download/") + tag + "/" + kReframeworkAsset;
+}
+
+std::string pick_reframework_nightly(const std::string& releases_json) {
+    std::vector<ReleaseInfo> list;
+    std::string err;
+    if (!parse_release_list(releases_json, list, err)) return std::string();
+    for (const auto& r : list) {
+        if (!is_reframework_nightly(r.tag)) continue;
+        for (const auto& a : r.assets) {
+            if (a.name == kReframeworkNightlyAsset) return r.tag;
+        }
+    }
+    return std::string();
+}
+
+std::string newest_reframework_nightly(HttpClient& http, std::string& err) {
+    std::vector<uint8_t> body;
+    if (!http.get(kReframeworkNightlyApi, body, err, nullptr)) return std::string();
+    const std::string tag = pick_reframework_nightly(std::string(body.begin(), body.end()));
+    if (tag.empty()) err = "GitHub's list of REFramework nightlies has none with a " + std::string(kReframeworkNightlyAsset);
+    return tag;
 }
 
 RefwState reframework_state(const fs::path& game_dir) {

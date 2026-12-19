@@ -5,5 +5,5 @@
 // It stays the same between releases; it changes only when the project owner decides to publish a new version.
 // (The "v9.x" and "v10.x" labels in the README's changelog are internal build labels, not release numbers.)
 namespace re7mp {
-constexpr const char* kReleaseVersion = "0.11";
+constexpr const char* kReleaseVersion = "0.12";  // (12.1) 0.11 was published as stable (build 10.27); this tree is the 0.12 alpha line
 }  // namespace re7mp

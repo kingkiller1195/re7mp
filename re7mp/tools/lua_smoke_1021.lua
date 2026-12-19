@@ -15,7 +15,7 @@ local messages_of_kind, push_msgs, bump_remote = H.messages_of_kind, H.push_msgs
 -- the panel's boxes (the label is the whole text, as the fake imgui sees it)
 local BOX_BAR = "Boss health bar: show the host's health for a boss at the top of both screens, so the two numbers can be seen to match (remembered)##poolbar"
 local BOX_POOL = "One health pool (mode 3): my copy of the host's enemy takes the host's health, and dies when theirs does; never for a boss unless the next box is ticked, never during a cutscene or a load (remembered)##poolfollow"
-local BOX_BOSS = "EXPERIMENTAL: the pool also writes the host's health into my copy of a BOSS (Mia, Jack ...; lowered only, never during a cutscene, never a damage call; not remembered: off at every start)##poolbosses"
+local BOX_BOSS = "The pool also writes the host's health into my copy of a BOSS (Mia, Jack ...; lowered only, never during a cutscene, never a damage call; on by default with enemy sync; remembered)##poolbosses"
 local BOX_MOLD = "EXPERIMENTAL: bring out the host's Molded in my game too and move those real bodies onto theirs (not remembered; the game may close: it is switched off after a crash)##moldedcopies"
 local BOX_WMESH = "Weapon: show the weapon in their hand (a copy of its model, made from the game's files and hung on the body's right-hand joint; the knife needs half a second; switched off after a crash; remembered)##wmesh"
 
@@ -143,12 +143,22 @@ local function molded_world(role, specs, opts)
                 getLostPartsName = { params = { LT }, ret = "System.String" },
             }
             if shape == "full" or shape == "no_apply" then ms.isLostParts = { params = { LT }, ret = "System.Boolean" } end
-            if shape ~= "no_apply" then
+            if shape == "mesh" then
+                -- (12.17) the other mod's v0.69 method: the controller gives a part's Unit (offPartsNo / onPartsNo: mesh parts) and has setLostParts(part, yes/no); NO yes/no method, NO make-it-lost method
+                ms.findLostPartsUnit = { params = { LT }, ret = "app.Em4000LostPartsUserData.Unit" }
+                ms.setLostParts = { params = { LT, "System.Boolean" }, ret = "System.Void", call = function(_, obj, part, flag)
+                    local B = obj.B
+                    B.set_lost[#B.set_lost + 1] = tostring(part) .. ":" .. tostring(flag)
+                end }
+            end
+            if shape ~= "no_apply" and shape ~= "mesh" then
                 ms.requestLostParts = { params = { LT }, ret = "System.Void" }
                 if shape == "full" or shape == "no_read" then ms.lostParts = { params = { LT }, ret = "System.Void" } end
             end
             local def = { methods = ms }
             if shape == "work" then def.fields = { { "LostWork", "System.Collections.Generic.List`1<app.MoldedActionController.LostPartsWork>" }, { "Speed", "System.Single" } } end
+            -- (12.5) the REAL shape of the collection (the 24 Nov log): a Dictionary<LostPartsUnit.Type, LostPartsWork> whose get_Item THROWS for a key it does not have
+            if shape == "dict" then def.fields = { { "LostWork", "System.Collections.Generic.Dictionary`2<app.MoldedActionController.LostPartsUnit.Type,app.MoldedActionController.LostPartsWork>" }, { "Speed", "System.Single" } } end
             make_td("app.Em4000ActionController", def)
             make_td("app.MoldedActionController.LostPartsWork", { fields = { { "_Type", LT }, { "_IsLost", "System.Boolean" } } })
         end
@@ -199,7 +209,22 @@ local function molded_world(role, specs, opts)
                 f.LostWork = Obj.new("System.Collections.Generic.List`1", { get_Count = function() return 7 end, get_Item = function(_, i) return B.work[7 - i] end }) -- (reversed: the part comes from the object's own type field, not from its place in the list)
                 f.Speed = 1.0
             end
-            function B.lose(part) B.lost[part] = true if B.work then B.work[part + 1].f._IsLost = true end end
+            if B.shape == "dict" then
+                B.dict = {}
+                f.LostWork = Obj.new("System.Collections.Generic.Dictionary`2", {
+                    ContainsKey = function(_, k) return B.dict[k] ~= nil end,
+                    get_Count = function() local n = 0 for _ in pairs(B.dict) do n = n + 1 end return n end,
+                    get_Item = function(_, k)
+                        if B.dict[k] == nil then W.dict_throws = (W.dict_throws or 0) + 1 error("fake: ArgumentOutOfRangeException (no such key)") end
+                        return B.dict[k]
+                    end })
+                f.Speed = 1.0
+            end
+            function B.lose(part)
+                B.lost[part] = true
+                if B.work then B.work[part + 1].f._IsLost = true end
+                if B.dict then B.dict[part] = Obj.new("app.MoldedActionController.LostPartsWork", {}, { _Type = part, _IsLost = true }) end
+            end
             m.getLostPartsCount = function() W.limb_decoy = (W.limb_decoy or 0) + 1 return 0 end
             m.setLostPartsEnable = function() W.limb_decoy = (W.limb_decoy or 0) + 1 end
             m.isLostAll = function() W.limb_decoy = (W.limb_decoy or 0) + 1 return false end
@@ -210,16 +235,41 @@ local function molded_world(role, specs, opts)
                 if lim.never or lim.first_dead then return end
                 B.lost_at[part] = env.clock + (lim.delay or 0)
                 if B.work then B.work[part + 1].f._IsLost = true end
+                if B.dict then B.dict[part] = Obj.new("app.MoldedActionController.LostPartsWork", {}, { _Type = part, _IsLost = true }) end
             end
             m.lostParts = function(_, part)
                 B.requests[#B.requests + 1] = "lostParts:" .. part
                 if lim.never then return end
                 B.lost_at[part] = env.clock + (lim.delay or 0)
             end
-            comps[#comps + 1] = Obj.new("app.Em4000ActionController", m, f)
+            if B.shape == "mesh" then
+                B.parts, B.set_lost, B.part_writes = {}, {}, {}
+                for i = 0, 23 do B.parts[i] = true end
+                local MAP = { [0] = { off = { 10 }, on = { 20 } }, [1] = { off = { 11, 12 }, on = { 21 } }, [2] = { off = { 13 }, on = { 22 } }, [3] = { off = { 14 }, on = {} }, [4] = { off = { 15 }, on = {} } }
+                B.map = MAP
+                local function list(t) return Obj.new("System.Collections.Generic.List`1", { get_Count = function() return #t end, get_Item = function(_, i) return t[i + 1] end }) end
+                m.findLostPartsUnit = function(_, part)
+                    local u = MAP[part]
+                    if not u then return nil end
+                    return Obj.new("app.Em4000LostPartsUserData.Unit", {}, { offPartsNo = list(u.off), onPartsNo = list(u.on) })
+                end
+                function B.lose(part) -- the game itself: the parts go off, the stump shows
+                    for _, i in ipairs(MAP[part].off) do B.parts[i] = false end
+                    for _, i in ipairs(MAP[part].on) do B.parts[i] = true end
+                end
+                for part, u in pairs(MAP) do if lim.start_lost and lim.start_lost[part] then B.lose(part) end end -- (a Molded that STARTS with a part hidden)
+            end
+            local ctl_obj = Obj.new("app.Em4000ActionController", m, f)
+            ctl_obj.B = B
+            comps[#comps + 1] = ctl_obj
         end
         local mesh = Obj.new("via.render.Mesh", { get_Enabled = function() return B.mesh_on ~= false end, set_Enabled = function(_, v) B.mesh_on = v end,
             get_DrawDefault = function() return true end, set_DrawDefault = function() end })
+        if B.parts then
+            mesh.m.getPartsEnableCount = function() return 24 end
+            mesh.m.getPartsEnable = function(_, i) return B.parts[i] end
+            mesh.m.setPartsEnable = function(_, i, v) B.parts[i] = v B.part_writes[#B.part_writes + 1] = i .. ":" .. tostring(v) end
+        end
         comps[#comps + 1] = mesh
         local go = make_go("Em4000", spec.pos or vec(10, 0, 10), comps)
         B.go = go
@@ -772,6 +822,69 @@ do -- the other shape: a list of LostPartsWork objects with an IsLost flag is re
     local f = env.files["re7mp/limb_probe.json"]
     local c = f and f.bodies["Em4000@join"] and f.bodies["Em4000@join"].controllers[1]
     check(c and c.collections[1] and c.collections[1].field == "LostWork" and #c.collections[1].elements == 7, "(10.21) limb/work: the probe file shows the list's elements for the next step (" .. tostring(c and c.collections[1] and #c.collections[1].elements) .. ")")
+end
+
+do -- (12.5) the REAL shape: a Dictionary whose get_Item throws for a missing key. Read with ContainsKey first: nothing throws, the lost parts are found, the first entry is kept for the probe
+    local env, W = limb_world("dict", {})
+    mlive(env, 1.2)
+    check((W.dict_throws or 0) == 0, "(12.5) limb/dict: reading the dictionary never asks for a key that is not in it: " .. tostring(W.dict_throws or 0) .. " throws")
+    W.bodies[1].lose(1)
+    W.bodies[1].lose(3)
+    mlive(env, 1.2)
+    check(#limb_msgs(env) == 1 and limb_msgs(env)[1] == "l|" .. NAME_A .. "|10", "(12.5) limb/dict: left arm + left leg read from the dictionary = 10: " .. tostring(limb_msgs(env)[1]))
+    check((W.dict_throws or 0) == 0, "(12.5) limb/dict: ...and still no throw: " .. tostring(W.dict_throws or 0))
+    local d = lb(env)
+    check(tostring(d.bodies[1].read_how):find("collection LostWork", 1, true) ~= nil and (d.counts.dict_reads or 0) > 0, "(12.5) limb/dict: the debug file names the field and counts dictionary reads: " .. tostring(d.bodies[1].read_how) .. " / " .. tostring(d.counts.dict_reads))
+    mlive(env, 3) -- (the description is taken again 2 s after the first one, now that parts are lost)
+    local f = env.files["re7mp/limb_probe.json"]
+    local c = f and f.bodies["Em4000@join"] and f.bodies["Em4000@join"].controllers[1]
+    check(c and c.collections[1] and c.collections[1].keys ~= nil and #c.collections[1].elements >= 1, "(12.5) limb/dict: the probe file shows the dictionary's keys and entries for the next step: "
+        .. tostring(c and c.collections[1] and (#(c.collections[1].keys or {}) .. " keys, " .. #c.collections[1].elements .. " entries")) .. " " .. tostring(f and f.bodies["Em4000@join"] and f.bodies["Em4000@join"].redone))
+end
+
+do -- (12.17) THE MESH ROUTE (the other mod's v0.69 method): a limb is lost when its mesh parts are hidden; it is removed on the other side with setPartsEnable and then setLostParts
+    local env, W = limb_world("mesh", {})
+    local B = W.bodies[1]
+    mlive(env, 1.5)
+    check(#limb_msgs(env) == 0, "(12.17) limb/mesh: every mesh part shown: nothing is lost, nothing is sent (" .. #limb_msgs(env) .. ")")
+    B.lose(1) -- the left arm: mesh parts 11 and 12 off, the stump (21) on
+    B.lose(3) -- the left leg: part 14 off
+    mlive(env, 1.2)
+    check(#limb_msgs(env) == 1 and limb_msgs(env)[1] == "l|" .. NAME_A .. "|10", "(12.17) limb/mesh: left arm + left leg read from the hidden mesh parts = 10: " .. tostring(limb_msgs(env)[1]))
+    local d = lb(env)
+    check(d.bodies[1] and d.bodies[1].read_how == "mesh parts" and (d.counts.mesh_reads or 0) > 0, "(12.17) limb/mesh: the debug file says how it was read: " .. tostring(d.bodies[1] and d.bodies[1].read_how))
+    check(d.mesh and d.mesh.Em4000 and d.mesh.Em4000.LeftArm and d.mesh.Em4000.LeftArm.off[1] == 11 and d.mesh.Em4000.LeftArm.on[1] == 21, "(12.17) limb/mesh: ...and shows the mesh part numbers it found for each limb")
+    -- the other side lost the right arm (bit 4): hidden here, the stump shown, the game's own record set; never the guessed methods
+    limb_says(env, "l|" .. NAME_A .. "|4")
+    mlive(env, 3)
+    check(B.parts[13] == false and B.parts[22] == true, "(12.17) limb/mesh: the right arm's mesh part is hidden and the stump shown here: part 13 " .. tostring(B.parts[13]) .. ", part 22 " .. tostring(B.parts[22]))
+    check(#B.set_lost == 1 and B.set_lost[1] == "2:true", "(12.17) limb/mesh: setLostParts(RightArm, true) was called once: " .. table.concat(B.set_lost, ","))
+    check(#B.requests == 0, "(12.17) limb/mesh: none of the guessed methods was called: " .. table.concat(B.requests, ","))
+    d = lb(env)
+    check((d.counts.mesh_applied or 0) >= 1 and (d.counts.applied or 0) >= 1, "(12.17) limb/mesh: counted and verified: mesh_applied " .. tostring(d.counts.mesh_applied) .. ", applied " .. tostring(d.counts.applied))
+    check(#limb_msgs(env) == 1, "(12.17) limb/mesh: what the other side told is not sent back (still the one message): " .. #limb_msgs(env))
+    -- the game shows the part again by itself: it is hidden again
+    B.parts[13] = true
+    mlive(env, 3)
+    check(B.parts[13] == false, "(12.17) limb/mesh: a part the game switched on again is hidden again: " .. tostring(B.parts[13]))
+end
+
+do -- (12.17) a Molded that STARTS with a part hidden is not a lost limb (a part counts only once it was seen shown); and a controller with no such method does not stop the old ways
+    local env, W = limb_world("mesh", { start_lost = { [2] = true } })
+    mlive(env, 3)
+    check(#limb_msgs(env) == 0, "(12.17) limb/mesh start: a part hidden from the start is not reported as lost: " .. #limb_msgs(env))
+    W.bodies[1].lose(0)
+    mlive(env, 1.5)
+    check(#limb_msgs(env) == 1 and limb_msgs(env)[1] == "l|" .. NAME_A .. "|1", "(12.17) limb/mesh start: ...a head lost afterwards is: " .. tostring(limb_msgs(env)[1]))
+end
+
+do -- (12.17) the older shape (a yes/no method and a make-it-lost method) still works: the mesh route finds no unit and gives way
+    local env, W = limb_world("full", { delay = 0.1 })
+    W.bodies[1].lose(2)
+    mlive(env, 1.2)
+    check(#limb_msgs(env) == 1 and limb_msgs(env)[1] == "l|" .. NAME_A .. "|4", "(12.17) limb/old shape: still read through the yes/no method: " .. tostring(limb_msgs(env)[1]))
+    local d = lb(env)
+    check(d.bodies[1] and tostring(d.bodies[1].read_how):find("method isLostParts", 1, true) ~= nil, "(12.17) limb/old shape: ...the debug file says so: " .. tostring(d.bodies[1] and d.bodies[1].read_how))
 end
 
 do -- during a cutscene nothing is sent and nothing is removed; after it (and its quiet seconds) both happen

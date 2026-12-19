@@ -1,0 +1,392 @@
+Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
+
+## 12.177 (v0.12 STABLE), 19 Dec, by Claude Code
+
+The owner played the main game start to finish and asked for v0.12 stable, with v0.13 alphas as the playground for polishing.
+
+- **The cutscene freeze is off** (`CFG.pnote.SCENE_FREEZE = false`): both 12.170's hold (their scene must end first) and 12.173's (they must be moved here first). The queue without a freeze (`CFG.story.after_scene`) stays, and so do the "s|" notes. Watch for the ending scenes (c04e80_xx) getting a scene apart again. **Not run in the game.**
+- **Stable releases go through the same workflow** (ALPHA "0": tag beta12, title v0.12, marked latest). They carry the launcher twice, also as `re7mp.exe`: v0.11's `choose_asset` only knows that name.
+- **Updater:** an alpha exe that is not on the alpha channel compared 0.12 with 0.12 and said "up to date" when v0.12 came out. Fixed from here on (`check_for_update(..., current_alpha)`), but alpha 127 and older have the old check. Tests: `test_stable_and_next_alpha`.
+- **Next:** the first polish build is `py -3.12 tools/release_alpha.py bump 1 --release 0.13` (script, version.hpp, README, pins), then notes under `## v0.13 alpha 1`. Tag `beta12` is the fallback.
+
+## 12.176 (alpha 127), 18 Dec, by Claude Code
+
+The owner: "make the boss bar a separate toggle in the exe so people get the choice". New launcher box `IDC_BOSSBAR` (ini `boss_bar`, default on), written to `re7mp_bossbar.json` (`{"boss_bar":true,"seq":N}`) by the same code as the health bars box (`BarSwitch` in `health_bars.hpp`). The script reads it in `CFG.hpb.update_boss` and sets `CFG.pool.bar`. As with the other box, the file is applied again at every game start, over the remembered panel choice. **Not run in the game.**
+
+- The launcher was built with MSVC and opened (layout fine). The C++ tests had 2 failures in each of two full runs on Windows, different ones each time (lines 383 and 1154, then 607 and 853), none in the health bar checks; they look like timing.
+
+## 12.175 (alpha 126), 18 Dec, by Claude Code
+
+A player's report: "Health bars above enemies" off, but "Em3100 HP 1500/1500 - Marguerite Baker" stays. `CFG.hpb.on` only gated the bars (`CFG.hpb.draw`); the tag is drawn by `draw_enemies` (joiner only). It now needs `CFG.hpb.on` too, except in the debug views (`enemy.show_boxes`, parked objects). The boss bar at the top (`CFG.pool.bar`) is still its own switch. **Not run in the game.**
+
+- Tests: the tag checks are in `tools/lua_smoke_1204.lua`. That file stops at line 114 before reaching them (already so in 12.174): `health(env)`, the debug file's `health` part, is nil there now. The tag checks passed in a temporary copy without those sections.
+
+## 12.174 (alpha 125), 18 Dec, by Claude Code
+
+From report 20261218-054750 (both on 12.172 = alpha 124): the joiner's Em8940 was still taken over at 698.1 and played the host's clips. **`CFG.flow.mine_ch` is the chapter NUMBER** (GameManager._CurrentChapter, 6 in Chapter4), not "Chapter4": `enemy.own_run` never passed, and neither did the 12.169 "Em2000 in Chapter4 stays on the host" aim rule. Em8940/Em8910 now own-run with no chapter test (they only exist in this fight); `enemy.in_ch4()` (6 or "Chapter4") is used for the Em2000 rule. `CFG.eanim.step` only runs on driven copies, so letting go of the driving also stops the clips. **Not run in the game.**
+
+## 12.173 (alpha 125), 18 Dec, by Claude Code
+
+From report 20261218-054044 (both on 12.172). **Not run in the game.**
+
+- **Guest-house stairs missing for the host (softlock)**: the host's story-step copy ran c04_3_Main 30 at 270.0 and 40 at 271.5. Step 30 is `30_KaidanGimmickActive` (Fsm_KaidanGimmickActive: Gimmick_Open -> GoDown, the stairs' GoDownAnime, then a check it ended); step 40 cut it off. `CFG.match` now waits `M.STEP_GAP_S` (12 s) after running a step of a part before running its next (`M.ran_at`). Step 50 runs the same gimmick again.
+- **Stand-in range**: `CFG.intr.NEAR_APPLY_M` 6 -> 50.
+- **Every shared cutscene is held** (owner: "freeze the other players game until the player is in the same position"): `scene_hold_start` holds for every told, non-env scene in the same chapter, not only while the other is in one. Move mode (`H.waited` false) lets go when their "s|" names the held scene, or after `MOVE_HOLD_S` (10 s). A game also reports "s|1|id" for any scene it started within 15 s (not only scripted moves), and a held game sends "s|0|<held id>", so two games holding the same scene let each other go at once.
+
+## 12.172 (alpha 124), 18 Dec, by Claude Code
+
+The owner chose "each game runs its own Eveline" (option 1 of the 12.171 note). **Not run in the game.**
+
+- `enemy.OWN_RUN` (em8940, em8910) in Chapter4: the joiner's copies are let go (their own AI, phases, tentacles, grabs on the joiner's Ethan) and never driven (`enemy.own_run_step`, before the move in the joiner's driver). Their health follows the host's **downwards only**, after a 2 s gap, never under 1, through `CFG.pool.write`, marked in `HIT.R.wrote` so the drop is not sent back as a joiner hit. Raising is left to the game's own phase change.
+- Host: Em8940/Em8910 in Chapter4 always aim at the host (the 12.169 Em2000 rule), so the stand-in is not grabbed or hit by them.
+- Watch in the next file: "my game runs its own" and "my own one had X, the host's Y" lines; whether a written 1 ends the joiner's phase or needs one more shot; a double phase if the joiner's own shots end a phase first.
+
+## 12.171 (alpha 124), 18 Dec, by Claude Code
+
+From report 20261218-051718 (both on 12.170). The joiner's clock is ~19.5 s ahead of the host's. **Not run in the game.**
+
+- **c04e80_01 seen three times**: the host's c04e80_01 was held by the scene hold the full 30 s, because the joiner was "in a scene", but that scene was c04e80_01 itself (forced for the host). "s|1|<scene id>" now says which scene (newest of `running_here`); the hold lets go when they watch the held scene.
+- **The joiner's own replay** (736.8): at 707.6 the story-point copy ran c04_3_Main sendNo(100), the step that starts c04e80_01, which had already been forced there. `CFG.story.replay_guard` (set on a forced non-env scene, cleared when my game starts its own) makes the first step copied within `M.REPLAY_S` (120 s) after it be written (setProgressiveNo), not run (`match.n.replay_kept`). Risk: if that step does more than start the scene, that part is skipped; watch for a stall after a forced scene.
+- **Eveline (done in 12.172):** The joiner's Em8940 copy plays the host's clips, so its own phase changes and its own finale grab (bank 40/2000 on the joiner, clip 41/1000 on the host) never happen; the tentacles (Em8910_n1-5) have no health field. Waiting on the owner: each game runs its own Eveline with health copied, or keep the copy.
+
+## 12.170 (alpha 123), 18 Dec, by Claude Code
+
+From report 20261218-044733 (both PCs on 12.168 = alpha 121), the final Eveline fight (Em8940). **Not run in the game.**
+
+- **Joiner damage on Eveline never applied**: the host's file has all five of the joiner's hits as "not now (a cutscene is playing)". The fight runs inside a running event (c04e65_00 stays in RunningEventControllers), so the 12.97 cutscene gate in the hit apply held every hit. A running scene no longer holds a hit when the host shot within 15 s, or the host's Ethan is not in a scripted move (`CFG.jack.mine`) and the scene has run 8 s (`HIT.n_fight_event`). Grabs, loads and a scene that just started still hold it.
+- **Scenes a step apart** (c04e80_00 / 01 / 04, c04e81_00, c04e65_00): the joiner started c04e80_04 while the host still watched c04e80_00 (forced for the joiner); it was dropped and the games stayed a scene apart. Two parts:
+  - `CFG.story.after_scene`: a forced scene refused because a cutscene plays here, while my Ethan is in a scripted move, waits (90 s at most) and is asked for again when my scene ends.
+  - The scene hold (`CFG.pnote.scene_hold_start`, `other_in_scene`): pause-note message kind 38 also carries "s|1"/"s|0" (my Ethan in a scripted move). A shared scene I start while they are in one freezes my game (GlobalSpeed 0, the pause freeze) until they are out, 30 s at most; I say "s|0" while held, so two games holding each other let go at once. Ends on a load, my menu, or them leaving.
+  - Both games need 12.170; an older one ignores "s|".
+
+## 12.169 (alpha 122), 18 Dec, by Claude Code
+
+From report 20261218-043103 and the host's crash files. **Both PCs were still on 12.166 (alpha 119)**: the session began ~03:48, before alpha 120 came out, so none of 12.167/12.168 was loaded (the lift button, the Molded loop and the sleeping Molded are fixed in 12.168). **Not run in the game.**
+
+- **Host crash** ~2568: the joiner started c04e35_00 at the mine's end (em2100 in its clips), the host played it at 2530.7, and at 2535.0 "Em2000 goes for Kingkiller1195"; this Em2000 has no bank 0 of its own (an event body). lastcall "clean": the crash was in the game. As for chainsaw Jack (12.130), Em2000 in Chapter4 now stays on the host (`A.n.event_jack_kept`). Not proven to be the cause; read the next host file at that point.
+- **Shot bombs**: both files only ever told "Wait -> WireHit". A shot hits WireTrap.CoreHitController and runs Explosion -> Broken between two 0.1 s looks; Wait -> Broken counts now.
+- **Em4200_Big / Em4200_Small** (the two big Molded): `CFG.mold.add` took only a bare Em####, so they never got `_<spawn id>` and were never copied. A name with a word after the family is taken under its family.
+- **Boards / D-series box**: `movebarrier` (sm1897_MoveBarrier01A_GimmickOpen) and `recipebox` (sm1843_RecipeBox InteractSendFsm_ScanOpen) added to `CFG.intr.ALLOW` (stand-in by default).
+
+## 12.168 (alpha 121), 18 Dec, by Claude Code
+
+From report 20261218-040453 (both on 12.166 = alpha 119; the joiner's full REFramework log read too). **Not run in the game.**
+
+- **Retry did nothing**: no "retry:" line in either file. The F2 reload at 140-144 set `shared_at`, and the pause-menu Retries after it (pause notes 151.6 / 164.8) fell inside the 30 s `ECHO_S`, silently. Now only the ONE restart a shared reload causes is skipped (`expect_until`), every call is written, the receiver checks a load starts within `CHECK_S` (else the F2 game over), a game frozen for the other's pause is let go first (`CFG.retry.thaw`), a retry heard during a load waits for it (`pending_at`), and `BirthdayTransitionController.requestBirthdayRestart` counts too.
+- **Lift button not pressed**: the press was "played on the stand-in body: 7 player part(s)", so the lift's event ran for the stand-in. `X.OWN_PRESS_NAMES` (the four lift names) are pressed by my own player, as the garage shutter.
+- **Molded invisible / unsynced**: (1) the game empties a spawn point's `EnemyInstance` ~1 s after its Molded is out; `M.drive` read that as "another body", let go, `M.ask` forced `requestSpawn` (a NullReferenceException in the game every 4 s), took it again: 22 swaps, 57 releases. An empty field now keeps a body that is still there (`kept_empty`). (2) "parked (the host no longer sends it)" 35 times: the host's game puts a Molded to sleep when the HOST is far, though the joiner stands next to it. `inactive_flags` (host) wakes it while the joiner is within `enemy.WAKE_FOR_JOINER_M` (20 m).
+- **Mia's knife swing**: `CFG.mbank.update` returned when `motion_of_player` (Ethan only) gave nothing, so no act/actb/mol event ever went out for Mia. Her layers 1-7 are read from her Motion now (`not_ethan_reads`); layer 0 learning stays Ethan's. Her clip ids are assumed to be the player set's (her scripted clips carry the pl0000 tag); if the swing plays a wrong clip, read `act_seen`.
+- Joiner damage on the host works (9 of 9 applied).
+- **Box weapons** (the owner: "grenade launcher was put in the box and not synced"): weapons were skipped since 12.86. Now a weapon goes with its gun data (`X.gun_text`: IsValid / BulletItemID / BulletInfoList BulletItemID*LoadNum, "GrenadeLauncher:+1@1/63/63*1") and the other game builds a WeaponGunSaveData (`X.gun_build`) for `ItemBoxData.addItem(id, 1, data)`. Handguns and knives stay each player's own (`items.is_personal`). Removal uses the usual removeItem. Both players need 12.168: an older sender sends no gun data and the weapon is not added.
+
+## 12.167 (alpha 120), 18 Dec, by Claude Code
+
+The owner's bug list (Google Doc, open issues only), softlock-risk items. **Not run in the game.**
+
+- **Pause lets you move**: the host's 12.163 file: the joiner's pause at 231.1 reached the interaction lock (`CFG.mlock.other` = PauseMenuGUI) but `CFG.pnote` never froze the host. `freeze_tick` now freezes on either signal; the cap check no longer treats nil == nil as "capped".
+- **Ship lift door**: covered by 12.164's lift buttons (both lifts move together); the lift also has its own climb-out (Fsm_InteractClimb, the ceiling hatch the lug wrench opens, shared by item use). Left until a test says otherwise.
+- **Lucas wire bombs / cake bomb**: code from 12.155 works in the mine (bombs told both ways in the 12.163 files); the host's missing mine bombs were the story skip fixed in 12.166.
+- **Ship monitor that froze controls, ship computer, Lucas fire room**: never used in any file on hand; the interaction log will name them in the next report that reaches them.
+
+## 12.166 (alpha 119), 18 Dec, by Claude Code
+
+The owner chose "retry together". **Not run in the game.**
+
+- `CFG.retry` hooks `app.OtherRestartControl.requestRestart` (the end of both the pause menu's Retry and the game over's Continue, found with callq). My call sends "go" (kind 50); the other game calls `requestRestart` itself (`self_call` so it is not told back), falling back to `RE7.kill_local_player` (the F2 route) if the call throws. `ECHO_S` 30 s guards against bouncing; the F2 reload sets `shared_at` too. Each game loads its OWN last checkpoint (RE7 cannot load the other's).
+- For `QUIET_S` (90 s) after a shared retry, a story part that falls has no 30 s re-pull (`F.changed`): it follows only when the other player's number rises. This is what skipped the host's mine bombs / lake water / Eveline's ringing in the 12.163 files.
+- Read `retry_together` (hooked, counts, lines) in both files after the first retry; "the restart call failed" means the direct call does not work outside the menu.
+
+## 12.165 (alpha 119), 18 Dec, by Claude Code
+
+- **The other player's inventory opened** at the lug wrench nut (sm2382_Nut01A_Open), the lift's fuse slot (InteractSendFsm_FuseSet) and the cable box (sm2391_MedicalEquipmentShelf01B_CodeSet): those presses were "shared as a button" and only open the item menu. They are in `X.NO_MESSAGE` now; the item going in is still shared by the item use sync.
+- **Found, not fixed: the host's mine had no tripwire bombs** (`tripwire_bombs` seen 0 on the host, 5 on the joiner). The host's c04_2_MainFlow was pushed 100 -> 300 by `sendNo` after the retry, which skips what the steps between set up. The missing lake water (floating fish) and the leftover Eveline ringing are likely the same. Needs a retry design decision from the owner.
+- Infinite ammo's id is `UnlimitedAmmo` (item box line). Cameras, monitors and the radio left no interaction line in either file: their names are still unknown.
+
+## 12.164 (alpha 118), 18 Dec, by Claude Code
+
+The owner's reports 20261218-031408 and -031719 (ship and salt mine, both PCs on 12.163). **Read in the files and the game's code, not run in the game.**
+
+- **Softlock after a retry ("the chapter pull won't let him keep going")**. The host retried twice; each time c04_2_MainFlow fell to 100 and the story matching pushed it to 300 30 s later. After the second retry no cutscene played (black 25 s, fade watchdog, stuck guard), and the after-load check (`CFG.loadcheck`) sat in "a story pass is already running" for 288 s: the automatic matching (M.on) is always on and GIVE_UP_S skips the story phase. Now the automatic matching counts as the pass, the parts are re-read each tick, and the check ends at level or STORY_MAX_S. The softlock itself came after both reports, so its last step is not in the files.
+- **No far automatic warp after a load**: `tp_tick` moves only within `AUTO_MAX_M` 60 m / `AUTO_MAX_DY` 12 m (the mine is 150 m and 40 m down from the deck, streamed in by the lift); farther it says so (`load_check.counts.tp_far`). F4 is unchanged.
+- **Chapter follow can't loop**: `CFG.chap.auto_go` / `looping`: at most 2 automatic jumps to one chapter in 10 min (the host follow, the joiner follow and the load check's jump).
+- **Joiner's damage on Molded never reached the host**: `HIT.rec_tick` read only `enemy.driven`; Molded copies are in `CFG.molded.copies`. They are read too now. Read `enemy_hits.records.n.sent` / `by_health` on the joiner.
+- **Invisible Molded in the mine**: bodies killed on the joiner (4818) were taken again after the host's retry (5069) while still dead here. `CFG.molded.take` heals a dead body (`DamageController.recoveryHealthAll`) first; read "this game's body was dead" and `molded_copies.counts.healed`.
+- **Item use**: a named key on a "KeyLock" (CabinKey on the captain's locker) is shared now, and fuses / fuse boxes (sm9247_FuseBox02A_OnOff) are no longer treated as door keys. `EvCable` pickup is shared (SHARE_NAMES).
+- **Lifts**: the ship lift's switches/panel and the salt mine lift's switches are in `X.BRING_NAMES`: the other player is taken to the presser, then the button is pressed in their game.
+- Not done (need a game look): lug wrench / lift fuse opening the inventory on the other PC, cameras and radio on the ship, Mia's knife swing and block legs, assault rifle pose, second arm idling with two-handed weapons, Eveline's ringing on the host in the hive cutscene, the water missing on the host, the mine bombs missing on the host, infinite ammo drop (key items are never made for the ground since 10.12).
+
+## 12.163 (alpha 117), 18 Dec, by Claude Code
+
+The owner's report 20261218-005307 (chainsaw Jack, both PCs still on 12.161). **Read in the files and the game's code, not run in the game.**
+
+- **His scissors invisible on the joiner** (`J.run` mode 3, `J.under_him`). The room's scissors were listed before `equipWeapon_Scissor` and hidden after it; that call moves the room's "Scissors" object into his hand, so the pair he held was hidden (4961.4). A prop under him at hide time is left drawn, and his equipped weapon is drawn.
+- **The chainsaw could not be taken on the joiner (red F)**. Its pickup is `ChainsawInteract` (app.InteractWeapon) on his action controller, switched on by his own late update (`lateUpdateProcess_Em8000_PlayerChainsaw` > `activatePlayerChainsawInteract`), which a copy does not run. At mode 3 the joiner now calls `tryGetPlayerChainsaw`, `activatePlayerChainsawInteract` and switches the interaction on. Read `jack_does.log` "the chainsaw's pickup: ...".
+- **The centre pillars did not break on the joiner**. His attack action calls `app.Brokenpillar.requestBreak`; the host hooks it and sends "pillar|<x*1000+z>" (each rounded + 500); the joiner breaks its own pillar within 3 m of it. Read "the pillar at ...".
+- **His death only half shown on the joiner**: after `deadBomb` the host still listed him alive (920) for 12 s and the copy was drawn again until 5137.7. His body is now kept hidden for `J.BURST_HIDE_S` (60 s) after the burst (`jack_does.counts.burst_hidden`).
+- **The dog head cutscene twice (host)**: the joiner's word for the timeline vfx_clp_bh7_chapter3-2_00_tml was set on the host after its own c03e21_00 had played it (PlayStamp back to false), which restarted the scene (4401.7). A timeline this game played in the last `GT.MINE_KEEP_S` (600 s) is no longer set for the other player (`saved_timelines.counts.mine_already`).
+
+## 12.162 (alpha 116), 18 Dec, by Claude Code
+
+The owner's 13-item list with reports 20261218-003031 and -003350 (both PCs on 12.161). **Read in the files and the game's code, not run in the game.** Fixed:
+
+- **Morgue tray puzzle dead after a game over** (`FG.forget_after_load`). The tray puzzle was solved (c03_2_Main_OpenTrayInWorkshopKey, 3502.5), both died (3781.5), and the host's "master" flag list after the load still had the flag: a flag that is on is only read again every RECHECK_S (15 s), so the list came from values cached before the game over. The joiner switched it on, its story went 400 -> 500 and pulled the host's along, and the puzzle (step 400) was over while its trays were shut: no workshop key. Now the first frame of a load drops every cached flag value, the first look is redone before a list goes out, and anything heard or queued before the load is dropped. Read `story_flags.counts.load_forgets`.
+- **Molded not coming out for the joiner after a death or a retry** (`CFG.molded.update`). The list of Molded that died here (`dead_ids`, "not brought out again in this scene") was only cleared by a load while a copy was out. Both reports: b4c531c2c8ef, 57f1b57b48f2, f9a11611fbe0 were killed before the retry, the host had them out again, the joiner never took a copy. Now every load clears it. This may also explain the invisible Molded (a pooled body the joiner had hidden as a dead copy, never taken again); **check** in the next report whether any still are.
+- **Lockpick locks opening with no lockpick** (`X.lock_verify`). The first press (it only opens the item menu) was told and the other game's lock set to SelectSuccess. Every "keypick" lock now waits for this game's own lock machine to open, as the pantry hatch did since 12.147; an Open_End state counts as open too. Read `button_sync` for "opened here (...)" / "tried here, not opened".
+- **Shadow puzzle opening for the joiner while the host turned the piece** (`I.watch_tick`). Placing the piece leaves the machine in SelectSuccess_End (the turning); the joiner's copy was pushed to Open after 8 s (2613.1, 2696.2, 2757.8, once per try). A shadow puzzle is now pushed on only once c03_2_Main_SolvePazzle is on here, watched for up to 900 s.
+- **Marguerite's lines upstairs** (`V.say`). Em6100 (her voice) said 5 lines on the host, all "not my copy now, left to my own game" on the joiner, which never said them. A told line whose enemy is not a copy is now said from the joiner's own object of that name, if its game did not say the line itself (its own lines are now remembered too). Read `enemy_speech.counts.own_body`.
+
+Not fixed, with what is known:
+
+- **Mia's music after the axe fight (joiner).** The host's Mia died (1282.9, clip 45/5110), the joiner got FinishLastBattle and "fight over" (1297.2), but its Mia copy is "left to the game's own story". Her music is wwise BGM (TRIGGER_SND_EVENTLIST_BGM_EM2000 / CHP1 SND_MOT_BGM_*); the stop seems to come from her death action, which never runs on a copy. Needs a probe of what the host's game calls when the music stops.
+- **Shotgun statue.** The logs only show the host taking and putting back Shotgun_M37 twice; the joiner's statue followed each time. No second pickup is logged, and the state a "take" leaves the statue in is not known yet.
+- **Jack footsteps after the phone, the car hijack (Jack unseen, no fire, crawl pose when grabbed, not charred), the leg-cut clip during a cutscene, enemies not triggering for both:** no clear cause in these files; parked as polish per the priorities, except the triggers, which the Molded fix above partly covers.
+
+## 12.161 (alpha 115), 17 Dec, by Claude Code
+
+The owner: enemies' clips play on the joiner but their voice is often missing (Mia's stair throw, Jack's taunts); the other player's weapons sound close when far away. **Read in the game's code, simulated in a stand-in, not run in the game.**
+
+- **Speech** (`CFG.speech`, message 49). Every spoken line is one call, `app.MessageSystem.drawMessage`, made by the enemy's actions, goals and Think. Those are off on a copy, so only lines written into a clip (`app.SequenceController`) were heard. The game that runs the enemy tells the line, the other one makes the same call with its copy (voice, face, subtitle). Works both ways for handed-over enemies. Read `enemy_speech`: `told` in one file, `said` in the other; `refused` = the game would not start it; `late_doubles` = a clip said the same line again after us.
+- Lines farther than 45 m from the player are not said (subtitles would show).
+- **Clip sounds** (grunts, swings, steps) are marks on the clip's frames. Copies began a clip a few frames in and skipped the first marks. Up to 6 frames late now starts at 0 (`enemy_clips.counts.from_start`). **Watch** for copies looking slightly behind.
+- **Weapon loudness** (`S.gain`, `S.quieter`): the shot was at the right place, but fading was left to RE7 alone. Full up to 12 m, then (12/d)^1.3, floors count triple, set through `via.wwise.RequestInfo.Volume`. Read `weapon_sound.loudness`: `games_own_value` should be 1; `cannot` = it was not applied. That the cause is the unloaded area is the owner's idea and fits, but is not proven. If far shots are now too quiet in the open, raise `S.NEAR_M`.
+
+## 12.160 (alpha 114), 17 Dec, by Claude Code
+
+The owner saw alpha 113's list: all 11 copied saves there, but no names, every date the moment of the copy, and no CO-OP SAVES line. The owner saw the names and dates in the game (18:38); the line about file numbers below was corrected after that and has not been seen yet.
+
+- **Names:** left of the slot number, small, in the game's own text (`<SIZE n>`; the engine's text parser knows SIZE, COLOR, FONT, RUBY...). `V.label_row` in the script, after `app.SaveMenu.selecteionChanged`. **Read `save_folder.labels` in the report first:** `row1`..`row3` say which texts a row has, where, how big, how aligned; `error`, `named`, `dated`.
+- **The number on the screen is not the number of the file.** RE7 counts the rows it shows: without data009, the save of data010 is number 9. The first try used the screen number, so row 9 had no name and 10 and 11 had the neighbour's date. `SaveMenu.getSaveFileDetail(ListIndex)`, `get_Slot`, gives the file.
+- The launcher writes `re7mp_coop_labels.json` (slot, name, real time). `carry_partners` finds the name of a copied save in the old list by its content; alpha 112 and 113 did not carry it over.
+- **Dates:** RE7 shows the time Steam was given the file, so "dates unchanged" in the 12.159 notes was true for the files only. The script puts the file's own time there, in the order (day or month first) it can tell from the list itself; if it cannot tell, it leaves the date.
+- **CO-OP SAVES line:** 12.159's extra question did not help either. Now the save menu object is asked (`MenuManager._SaveMenu`, `get_IsOpen`).
+
+## 12.159 (alpha 113), 17 Dec, by Claude Code
+
+**The owner's first try of alpha 112: the folder switch worked, but the 11 copied saves were not in the Load screen.** RE7 does not look in the folder: it asks Steam (ISteamRemoteStorage) which files there are, and Steam listed only the files RE7 had written itself.
+
+- Copied saves are now written through Steam: `steam_list_saves` (steam_dyn_win.cpp), run as RE7 by a short second copy of the launcher (`--list-saves`), because the launcher's own connection is app 480. After a copy, and at Start whenever a file is missing from `remotecache.vdf` (`saves_steam_misses`), so a folder made by alpha 112 is repaired. Only for the folder and the account Steam itself is using. The launcher then waits until Steam no longer says RE7 is running (about 2 s).
+- Tried on the owner's real folder: 24 files added, all 27 listed, content and dates unchanged, single-player folder unchanged. **Not yet seen in the Load screen itself.**
+- The CO-OP SAVES line did not show in the title screen's Load list: SaveDataManager's two answers stay false there. MenuManager.isOpenSaveMenuGUI is asked too. `save_folder.menu_seen_by` says which one answered. Not seen in the game yet.
+
+## 12.158 (alpha 112), 17 Dec, by Claude Code
+
+Co-op saves in their own folder (design: `docs/superpowers/specs/2026-12-17-coop-saves-design.md`). **The folder setting itself was tried in the game by the owner; the finished feature was not.** The C++ tests pass, the script was tried in a stand-in, and the launcher was clicked through on a made-up save folder.
+
+- The script sets `SaveService.SaveMountPath` to `./win64_save_coop` as it loads (`CFG.savedir`, near the top), only when `re7mp_saveset.json` says so (at most 60 s old) and RE7 has listed no saves yet. Read `save_folder` in the report: `state`, `why`, `saves_listed_then`, `tries`. **Read this first:** `failed` with "RE7 had already read its saves" means the script loaded too late.
+- `SaveDirectoryPath` is a placeholder on PC ("SAVESERVICE-LINE-0-") and cannot be set. Changing the folder in mid-game leaves the old list in the Load screen.
+- Swapping files does not work: Steam Cloud downloads missing saves again before RE7 starts. It does upload the co-op folder (its log, 17:30:48).
+- Launcher: `coop_folder.cpp` (copies only), `choose_coop_folder` in gui_win.cpp, "Co-op saves..." window. Notes of who a save was made with: `re7mp_coop_folder_<account>.json`. `re7mp_coop_saves.json` is left as it was.
+- The launcher missed the first save on a fresh install (`re7mp_saved.json` appearing did not count as a change). Fixed.
+- **The C++ tests had been crashing unseen in every release** (the workflow threw the result away). Outdated tests repaired; a failing test stops a release now, after three tries, because a few tests measure time.
+- Not covered: the same Steam account on a second PC, where the first-time window can come before Steam has brought the co-op saves of the first PC.
+
+## 12.157 (alpha 111), 17 Dec, by Claude Code
+
+The owner's list: name tag, coin flip, a smaller main script. **Syntax-checked, loaded and drawn in a stand-in for the game, the launcher built with Visual Studio; nothing run in the game and the launcher window not opened.**
+
+- Name tag: a colour instead of "HP %" (`state.tag_extra`): red down, orange 35 and below, yellow under 65, green from 65. " (host)" after the host's name. It still shows only beyond 3 m, when down, or with no signal.
+- Coin flip line missing for Molded: `A.share` let through only names of letters and digits, and spawned enemies have an underscore (`Em4000_57f1`, `Em3000_n1`), so the joiner was never told about them. Fixed on both sides. Up to 6 rows, nearest first, plain names.
+- Slow targeting: checked every 0.25 s (was 0.5), a change is sent after 0.2 s, an enemy just met near both players starts on the nearer one for 3 s, the path is renewed at once on a new target, and a Molded without `myAITarget` is looked at again after 2 s (was 30). **Watch** for Molded twitching between two players.
+- Research tools are in `tools/probes/re7mp_probe.lua` now and reach the main script through the global `re7mp_api`. Probes that live features use stayed: `grab_study`, `CFG.wpn.probe`, `O.probe`, `L.probe`, `CFG.mprobe`. **A report without the probe no longer holds the research sections.**
+- Ethan's friend is `addons/friend.lua`, installed by the launcher (the button on the friend row) to `autorun/re7mp/friend.lua`. `CFG.friend` in the main script is a stub that keeps the saved settings. **Not proven in the real game:** that `require("re7mp/friend")` finds it and that REFramework does not run the subfolder by itself. If the friend is missing, read `re2_framework_log.txt` first.
+- The main script went from about 49,070 to 45,380 lines. `tools/lua_smoke.lua` was already out of date before this (14 stale checks, then a crash in the harness) and was not repaired.
+- Friend cases added to `test_probe_install`: passed, built with zig. The whole `re7mp_tests` still stops early on Windows (create_directories of an empty-drive path), also under zig.
+
+## 12.156 (alpha 110), 17 Dec, by Claude Code
+
+From report 20261217-075031 (joiner only, still on 12.153: nothing of 12.154 / 12.155 was loaded). The ship and Mia's flashback. **Syntax-checked, the save copy tested; nothing run in the game.**
+
+- Mia's scripted moves (ship door, falls, corrosive doors, lift doors): `CFG.mbank.motion_of_player` answers for Ethan only and `CFG.jack.sender` was fed from it, so nothing was read or sent after he became Mia. `motion_any` now. Her body's added banks are still not told (`only_move`). Read `scripted_moves`: "my Ethan is in a scripted move" must appear with a ship list (sm9274, sm1865, c04...). On 12.153 the joiner's `game_motion` had also failed its self-test, so he saw none of the host's moves; 12.154 retries that.
+- Scenes as Mia (the computer, c04e73): `force_blockers` took "not Ethan" for "in a tape". Two players in the same chapter are not blocked now. This also lets scenes be forced inside a shared tape. **Watch** for a scene playing twice in tapes.
+- FF050 tape: `CFG.tapejoin.FORCED`, nobody is asked; the load waits up to 300 s for a quiet moment.
+- Lift: `sm1865_ShipElevatorDoor01A` was skipped for the word "door"; now shared and played on the stand-in. The call switches (sm1881) and the corrosive (item `SpareKey`) had no player part under their own object: `A.retarget(..., near)` takes those within 2 m. If the log line still lacks "played on the stand-in body", widen or look again.
+- Mia's watch: NOT solved, two candidates. The number is random under 999 while the noise level is not 0, else distance times a rate. Stuck noise is cleared after 20 s; read `mia_watch` (target, real_m, rate, noise, trail). A falling target shows as `target_y` going down.
+- Saves: the Load screen labels, the slot scans (up to 752.9 ms) and `coop_played` are gone from the Lua. `backup_save_folder` (save_sync.cpp) copies the save folder to `reframework/data/re7mp_save_backups/<time>` when a session starts, newest 10 kept; the real folder is only read. Restoring is by hand so far. Separate co-op saves are NOT built: needs the owner's decision.
+- `re7mp_tests` crashes at once when built with Visual Studio, also before this change; on Linux (the release build) not checked from here.
+
+## 12.155 (alpha 109), 17 Dec, by Claude Code
+
+From report 20261217-072027 (both on 12.153, host file included; 12.154 was NOT loaded, so its fixes are still unproven). 20 items. **Syntax-checked, the spawn and bomb messages simulated; nothing run in the game.**
+
+Softlocks
+- Mutated Jack (`CFG.mjack`, message 46): his eyes and the last stage (`breakBeam`, `LastWeakDamage`) are calls made by his actions, which never run on the joiner's copy. Both ways now. A copy is no longer let go while the player is on a ladder (it counted as a cutscene). Read `mutated_jack`.
+- Serum from Zoe, injecting it, and the Mia / Zoe choice: `GS.RUN_ON` (a press that starts a level script is carried on in the other game). The choice is first come, first served. Two presses inside the network delay can still differ; it is logged.
+- Cake bomb: one still in the bag 10 s after the wall is open is removed (`CFG.bombs.cake`).
+
+Enemies
+- Molded into walls: `updateTarget` of Em4000 / 4100 / 4200 also renews the navigation (`AINavigationHelper.start(myAITarget)`), and it is skipped while they go for the stand-in. `A.renew_path` makes that call. Read `enemy_aim.n.paths / path_errors`.
+- Enemies standing at the stand-in without attacking: `A.fill_status` (12.136) used field names that do not exist and never did anything. Uses `set_targetStatus` / `set_playerStatus` now. **Watch:** they now judge the stand-in by the HOST's status (a downed host may make them lose interest in the joiner).
+- Molded spawn triggers (`CFG.spawns`, message 48): `app.fsm.EnemyGenerate` run by the joiner's zone is told to the host, who brings the same spawn point out. Molded and insects only. Read `spawn_triggers`.
+
+Lucas, tape, items
+- Tripwire bombs (`CFG.bombs`, message 47). Card keys shared on the reader. Candles are each player's own, the string and the cake stay shared. The bed (`app.InteractClockPuzzle`) goes through `CFG.puzzle`.
+- TV chair: `GS.RUN_ON` starts the video in the other game with the player parts on the stand-in (`GS.tv_tick`). Least certain item here.
+- Clown, and the sitting down: no fix of their own. The joiner's file has 812 scripted-move messages received and none played, because `game_motion` had failed its self-test at the start (the host's played 6052). 12.154 retries that. **Read `game_motion.state` first.**
+- Snake key forces both. Battery press not copied (it only opens the menu). Container lift: pressed for both, played on the stand-in, a player too far away is brought (`X.BRING_NAMES`).
+
+The other player's body
+- Model switch: 8.8 s were spent measuring against an Ethan who is not there in a tape or as Mia. Size 1 at once. The wait for a quiet moment before loading the files stays (crash safety).
+- Boat ride: the games ran different openings (c04e00_00 and c04e01_00) because of the different choices. Expected to go away with the shared choice.
+
+**Not done:** the second before a player without the ingredients can be forced (no cause found in the files).
+
+## 12.154 (alpha 108), 17 Dec, by Claude Code
+
+From report 20261217-055929 (both on 12.153, host file included). 22 items. **Syntax-checked only, not run in the game.** The level scripts were read straight from the game's archive.
+
+Softlocks
+- Gate after Marguerite (host stuck): a script told as `...End` was set straight to its end, which skips the work of the states before. `GS.VIA` now goes through `State02`.
+- Lantern door: the lantern counted as a private item (`I.private`), so its use was never told.
+- Marguerite's death: the copy was held at 1 health and only got a clip. `enemy.die_here` lets Em3100 / Em3600 die by the game's own death on the joiner (falls, crystallises, drops the lantern).
+
+Enemies
+- Stealth (`A.STEALTH`, Em3000 / Em3100): a target is only given once she has noticed somebody (12 m seen, 6 m heard running, 1.8 m near; lost after 8 s). Before, we told her where everyone was all the time.
+- Marguerite on the walls: copies only took the turn around the vertical. Em3600 takes the full rotation.
+- Window grab twice: `A.window_once`. First meeting at the door: `GS.scene_door` / `GS.serve_scene` (scene c03e60_00 starts in both). Insects (Em4xxx / Em5xxx) go through the Molded sync; the window break that lets them in is always synced (`GS.ALWAYS`).
+- Chainsaw Jack: `equipWeapon_Scissor` threw on the copy after putting the scissors in his hand, so they were never linked to him. Linked by hand now; their own clips are sent as `scis|bank|clip|frame` (message 45). The burst is `deadBomb()`, the splash `deadSplashEm(true)`: both are called on the copy. Read `jack_does.log`.
+
+The other player's body
+- The joiner's whole session ran on the recorded clips: the animation self-test failed at 52.8 s (frame 0.0 to 0.0) and that was for good. It waits for a running clock now (`CFG.gmot.clock_stopped`) and is tried again (`CFG.gmot.retry`). This is the wrong shotgun hold and most of the sliding. **First thing to read next time: `game_motion.state` in both files.**
+- Aiming while walking: the legs are chosen separately while an arm action plays (`counts.act_legs`).
+- Flamethrower: it was sent as gun shots, with the handgun's bang standing in. `S.jet_*` sends on / off and plays the game's own jet, light and sounds at the muzzle. Grenade rounds: `S.round_sender` tells where a round goes off, the blast and its sound are shown there (no damage: the shooter's game does that). Read `weapon_sound.flame` and `counts.jets / blasts`.
+
+World
+- Shadow puzzles (spider, Lucas' attic): solved means past PauseStart / PauseEnd too (`I.is_past`, `P.is_solved`). Crank: no longer pressed for the other player. Crate with the doll: opens for both. D-Series arm: both are brought there. Broken shotgun: one for both. Item box: no freeze, it blocks interacting (`CFG.mlock.box`).
+
+**Not certain:** the stealth distances are my guesses; whether the gun model has the joint `vfx_muzzle` (`weapon_sound.flame.jet_from` says); a grenade round's smoke in flight is not shown.
+
+## 12.153 (alpha 107), 17 Dec, by Claude Code
+
+From the joiner's report 20261217-043958 (12.152; no host file, the host crashed). **Simulated only, not run in the game.**
+- **Host crash:** the joiner's first hit on the open bubble (552.3) and the host was silent from 552.5. 12.152 gave that hit its real part, so it went into `addManualDamage` on Em8000. No damage call is ever made on a weak-spot boss now (third crash from it: do not bring it back). His health does count the bubble (host's blows 4500 -> 3900), so while the bubble is open (`CFG.jackdo.core_open`) the damage comes off `HealthInfo.Health`, never below 1. His copy follows the host's health (`jack_followed`).
+- Grate / scissors animation: bank 0 clip 50, a motion jack, held back by the "nobody in reach" rule (12.113). Em8000's sequences are always sent (40 s at most), also when the jack is a scene object ("@name"). This should also finish his death scene on the joiner.
+- Scissors: the `changeModeEm` hook told nothing, reason unknown. The host now reads `CurrentMode`, the joiner calls `equipWeapon_Scissor`. Room props named "*cissor*" are hidden then: check the `in the room:` lines in `jack_does.log`.
+- Player's chainsaw: the flag `c03_2_ChainSaw_Interacted` is each player's own.
+- Confirmed working in this report: the bubble opens and closes on the joiner, the fence opens, c03e22_00 played once on the joiner.
+
+## 12.152 (alpha 106), 17 Dec, by Claude Code
+
+From report 20261217-040433 (both on 12.151). **Simulated only, not run in the game.**
+- Chainsaw Jack (`CFG.jackdo`, message 45): his bubble, fence, weapon and burst are single calls made by his actions, which never run on the joiner's copy. The host watches them, the joiner's copy gets the same call. Read `jack_does.log`; a kind that throws once is in `failed_kinds`.
+- No progress after his fight (joiner looking at a void): `startEnvControl` switches the house off and only his death actions switch it on again. `J.house_tick` calls `releaseEnvDrawOff` 3 s after `c03_2_Main_JackBattleEnd`, only for a switch-off seen during his fight (Marguerite's later fight uses the same call).
+- Scene rule "env" (`SCENE_RULES`): lead-up pieces play in both games at once, nobody is moved, never replaced by the main scene. Cop `_01/_02/_03`, first dog head `c03e21_01/_02`. The host's `_01` had been replaced by the real grab on the joiner.
+- Second dog head twice: the flag `c03_2_Main_GetCrestInFreezerRoom` starts the scene in the level and was held 31 s; now set at once, and the level gets 3 s to start `c03e22_00` first (`LEVEL_FIRST`).
+- Limbs: the joiner's shots could never take one off (part was always -1; `DamageRecordHistory` is an ARRAY of lists). A hook on `DamageController.addDamageCore` asks the copy's own `applyResistParts`. Also `setLostParts` takes (Unit, isFirst), not (part, x). Read `limb_sync.joiner_hits` and `counts.asked / joiner_lost`.
+- The joiner's hits on weak-spot bosses now carry the real part. **Watch the host for crashes there** (12.7, 12.97); the guard `HIT.EYES_THROUGH` turns it off after one throw.
+- Targets: a change needs 1.5 m, or a sixth of the distance (`A.KEEP_M`); a body hidden under 2.5 s stays the target. Em8000 still only goes for the host (12.130 crash).
+- `lua/re7mp.lua` is at Lua's 200-locals limit: at most ONE local at the top of a new `do` block.
+
+## 12.151 (alpha 105), 17 Dec, by Claude Code
+
+From report 20261217-025235 (same session, both on 12.148). **Simulated only, not run in the game.**
+- Jack at the hatch (open item 2): `400_Jack_ActiveOffAIOff_EhtanUnderFloorIn` waits in FlagTest for `c03_1_JackRestMessageEnd`, 6 s after GoDownUnderFloor in a good run. He sets it when he gives up; we kept giving him the stand-in under the floor. `A.jack_keep` stops that, `A.under_tick` sets the flag once both are down 6 s (or story >= 500). Read `enemy_aim.under_floor_log`. The 12.147 "frozen" explanation was wrong.
+- Leg scene: Jack is not given to the stand-in between `JackCutLegStart` and `JackCutLegEnd`.
+- `_Sensor` machines are each game's own. Jack's BGM machines are shared and every step logged.
+- RemedyL of the leg scene is each player's own.
+- 12.147's turn-grab hold works: 257 holds, no grab stuck for minutes.
+
+**Not fixed:** the table not breaking for the joiner (Jack's own action breaks it on the host: `_IsDestroyTable` / `DestroyTableStatus`; the joiner's copy only plays the clip); the cut-off leg not shown to the other player; the laundry-room phone ringing for whoever gets there first.
+
+## 12.150 (alpha 104), 17 Dec, by Claude Code
+
+From the second 12.148 report (20261217-024310). **Simulated only, not run in the game.**
+- The host's game never loaded Chapter123 after Jack's punch (c01_Main_End was on; black screen). Cause of the missing load unknown. The host now follows the joiner to a later chapter after 25 s (`CFG.chap.update`), and a jump stuck as "under way" is asked for again after 60 s. Read `chapter_follow`.
+- Mia's copy killed on the joiner while she waits at 1 health is brought back once her last fight starts (`forgetDie` + health; journal "brought back").
+- The boss finish no longer touches a boss held at 1 health (it could have killed Mia before her fight).
+- Confirmed in this report: F2 reload works for both; Jack's scene played after the second Mia fight.
+
+## 12.149 (alpha 103), 17 Dec, by Claude Code
+
+From the 12.148 report (20261217-023412): Mia beaten in the attic, Jack never came. **Simulated only, not run in the game.**
+- Cause: her death is the action `Em2000.Action.Chapter1Battle4Dead` (`IsSetBattleEnded`, `IsDroppedWeapon`). When it is skipped, playing clip 45/5110 does not set `c01_Main_FinishLastBattle`, which `1300_FinishLastBattle` waits for. Why the game skips it sometimes is still unknown.
+- `A.boss_death_tick`: 2 s after her death `requestDeadAction`; 1.5 s later the clip; at 14 s the flag itself. Read `enemy_aim.boss_death_log`: it says which step was needed.
+- `CFG.ewpn.saw_tick`: her chainsaw is drawn during the fight if the game has it hidden, and its engine is stopped after her death (`ewpn.lines`).
+- 12.147's kept-open files work: the joiner's read cost went from 3.4 ms to 0.5 ms.
+
+## 12.148 (alpha 102), 16 Dec, by Claude Code
+
+Owner's goal: main game playable start to finish with no softlocks, both players affecting the same enemies and bosses. **None of this has run in the game.**
+- `CFG.stuck` (message 44): both players hold F2 -> both reload their last checkpoint (the team-wipe route). Debug: `stuck_reload`.
+- Boss finish: `CFG.kill` asks for a boss the joiner killed while the host's is under 20 % (`K.BOSS_ASK`, not Jack, not the last boss). Mia's last blow stays the host's unless the host is down/dead or 20 s pass; no Mia floor while the host is down.
+- Dog head (freezer room): `sm2011_TripleCrest01C` hung on `...Chain01A_ItemPos`, was taken for a chain and hidden in the other game. Pickups are never locks now (`X.is_lock`).
+- Garage car: 617 lost position writes in 2 minutes (rename denied); now written in place.
+
+**Furthest point any report reaches:** c03_2 step 700, just after chainsaw Jack is beaten (20261213-163024, 12.139). Nothing later has ever been seen in a report.
+
+## 12.147 (alpha 101), 16 Dec, by Claude Code
+
+**Done in this build** (from both 12.146 files, 15 Dec; not yet run in the game)
+- FPS: bridge files are opened once and kept open (`FILES.slurp`, unbuffered, reopened every 10 s). Read: `disk_stalls.files_kept_open`, `read_cost_ms`, perf parts "net: ..." and "enemy update".
+- Choppy body: a read that hits a write is retried after 10 ms (was 0.1 s and up); Slow disk mode no longer slows cheap reads; the playback delay adapts (`low_body.root.delay_s`, `late_s`, `ran_out_frames`); positions are sent 20/30 a second instead of 40/60.
+- Jack freeze: the turn grab is held on its own cooldown while he goes for the stand-in (`A.hold_turn`, `grab_study.turn_held`). Any grab standing at its last frame 1.5 s: `Em3000Grapple.endGrapple`, then `MotionManager.restart` (`A.grab_end`).
+- Hatch: a key lock is told when this game's lock machine reaches its success state, not when it is tried (`X.lock_watch`, journal "opened here" / "tried here, not opened").
+- Crows: `InteractAutoSendFsm_em5200Crow_*` shared as a press, at any distance.
+- Shutter switch: pressed by the player, not the stand-in.
+- Car: `900_Fsm_GarageBattle -> Prepare` is never copied (`GS.OWN_STEPS`); `PlayerStartEngine` counts as a claim.
+
+**Jack under the floor (open item 2), likely cause:** `c03_1_JackRestMessageEnd` never came on in this session; Jack was frozen in the Turn grab (host 1113-1491) when the host went under (1217), so he never finished the line that sets it. Check it again once he no longer freezes.
+
+## 12.146 (alpha 100), 15 Dec, by Claude Code
+
+**Done in this build** (from the host's 12.141 file; not yet run in the game)
+- Jack's own level scripts (`GS.jack_follow`: `<n>_Jack...`, `<n>_DoorClose_Jack...`; not garage / headshot / car / bgm) are always synced, with or without Force gimmicks (`GS.wanted`).
+- A Jack step is set even when the other game's machine is in another state, unless that machine is at an End (`GS.serve`, journal line "Jack's script follows whoever is ahead"; counters `jack_followed`, `jack_done`). Evidence: `400_Jack_ActiveOffAIOff_EhtanUnderFloorIn` stopped after `TriggerCheck -> FlagTest` (3964.3): the other game's FlagTest falls back to TriggerCheck by itself, so the switch-off step was dropped and the host's Jack stayed on.
+- `200_Jack_Start_StayCornerOfPassage` is no longer END_ONLY: its `ActiveOn` (Jack switched on) was skipped by the jump to StateEnd (3289.0, 3927.3), so a joiner-triggered Jack never switched on at the host and the copy was hidden.
+- `200_JackWallBreak` is followed too (the owner's request; it had been each game's own since 12.102).
+- Jack's steps wait END_KEEP_S (900 s) for the other player's room.
+
+**Watch:** `50_JackEncounter` (crows) also follows from any state now. If the opening breaks, exclude it in `GS.JACK_FOLLOW_NOT`. Next file: gimmick sync lines with `_Jack` from both games.
+
+## 12.144 (alpha 98), 15 Dec
+
+**Done in this build** (from the host's 12.141 file: 14 grabs on the stand-in; 12 ended in 0.2-6 s, Turn at 3317 stood at frame 125/125 for 276 s, Knee at 4327 for 49.9 s)
+- An enemy in a grab started on the stand-in (`A.grab_watch[name]`) is not re-targeted until the grab ends, over the downed rule too (`A.update`, `n.grab_hold`). The host was down during the Knee grab: the downed rule (after `grab_block`) and `strike_tick` flipped Jack's target about 30 times in 7 s.
+- Read-only: `enemy_aim.grab_study.grabs[]` now has `wait_on` (the half's `get_TargetGameObject` name), `stand_in` and `host_down`, and `wait_on` / `host_down` in every sample. Any grab over 20 s is kept in the report (at most 6), not only the first 3.
+
+**Next step for open item 1:** compare `wait_on` of a stuck grab with one that ended. Don't try a fourth unstick before that.
+
+## 12.145 (alpha 99), 15 Dec, by Claude Code
+
+**Done (never run in the game yet)**
+- Garage car damage on the puppet car (open item 3): each window's own no-argument method (`S.WINDOW_CALLS`), the pane hidden if that throws (`S.hide_glass`); the door's parts logged (`door_parts`) and the door hidden if `breakOriginalLeftDoor` throws. Counts: `win_named`, `win_hidden`, `door_called`, `door_hidden`, `hide_failed`.
+- Chainsaw Jack (open item 7): the joiner's weak-spot hits now carry their part. Engine dump: `Em8000DamageDecider` decides by `DamageInfo.Parts` (0x114) / `Side` (0x118), which `newFakeDamageInfo` left empty. `HIT.apply` writes `HIT.r_parts` / `HIT.r_side` into the record; `HIT.EYES_THROUGH` is ON by default and turns itself off for the session at the first in-game exception (`enemy_hits.records.eyes_off_why`). Count: `eyes_with_part`.
+- FPS / disk: bridge files read and written in place (`FILES.bread`, `FILES.bwrite`, `FILES.io_check`). 12.141 file: pose read 3.2 ms/call, inbox read 2.4 ms/call, 5 of the 10 slowest frames were bridge reads/writes; REFramework log: 18,400 failed loads + 765 failed renames. Debug: `bridge_reads.in_place` (works, why_not, counts).
+
+**Look at in the next files**
+- `bridge_reads.in_place.works` must be true; `perf.parts` "net: pose file read" / "net: inbox read" avg_ms should drop well under 1 ms.
+- A chainsaw fight with the joiner shooting the weak spot: does the host's Jack kneel / burst? `eyes_with_part`, `eyes_off_why`, any host crash (keep a save from before the fight).
+
+## 12.143 (alpha 97), 14 Dec
+
+**Done in this build**
+- Garage switch scene `c03e02_10` now always forces (`CFG.story.FORCE_ALWAYS`).
+- A scene played before the last load no longer blocks a replay (`CFG.story.seq_decide`).
+- Every step of Jack's level machines is now logged (GS notes; any name holding "Jack").
+
+**Done in 12.142, not yet seen in a file from that build**
+- A woken copy is also shown (`enemy.wake`, the invisible Jack).
+- Weapon copies let go during a load are taken down afterwards (`W.orphans`).
+- Pause-menu methods are listed (`pause_note.pause_methods` in the debug file). The next step is to call the right one to open the other player's pause menu.
+
+**Open, with what is known**
+1. **Jack freezes in a grab on the stand-in (host).**
+   - `CommonTurn_EM:Turn` waits for the grabbed half, which the stand-in never plays.
+   - Don't retry these, both have failed:
+     - `clearExternalTask` (12.112–12.113: froze him for minutes);
+     - switching the grab half off (12.130).
+   - The owner's idea: hand Jack to the joiner's game ONLY for the camera turn, because the joiner's own Jack did the turn fine (`LOCAL_GRAB`).
+   - Warning: the old full hand-over (`CFG.own`) froze Em3000 on frame 125 after a Turn grab (12.69). Any new design must avoid the host's Jack sitting in the grab.
+   - **Design work for the senior; don't implement alone.**
+2. **Jack not switched off under the floor.**
+   - `400_Jack_ActiveOffAIOff_EhtanUnderFloorIn` reached `FlagTest` on both games; nothing after that was logged.
+   - Likely needs the host's own Ethan under the floor.
+   - 12.143 logs every step. Read where it stops in the host's file.
+3. **Garage car damage copy fails on the puppet car.**
+   - `breakWindow n`, `breakOriginalLeftDoor` and the run-over hit all throw "Invoke threw an exception".
+   - `breakFrontBody` / `breakRearBody` work.
+   - Unknown why. Possibly the paused state machine, possibly the arguments. Read-only probing of the method parameters (`get_num_params`, parameter types) is a safe first step.
+   - Grep: `mirrored %s`, `S.mirror`.
+4. **Puppet car "keeps jumping".** No evidence yet; needs a mark.
+5. **Enemy clips lag** (the host's Jack readying a grab, the joiner's copy still walking). No evidence yet.
+6. **Steam invite accept** never reached the host's launcher (callback 337 not fired). Cause unknown.
+7. **Chainsaw Jack** stuck-fight evidence is collected since 12.141: `still in stage`, `SILENCE Em8000`, `jack_stages.parts`.

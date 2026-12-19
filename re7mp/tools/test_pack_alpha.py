@@ -123,9 +123,10 @@ def main():
         ok = code == 0 and os.path.exists(zpath)
         if ok:
             with zipfile.ZipFile(zpath) as z:
-                ok = sorted(z.namelist()) == ["data/re7mp/defaults.json", "lua/re7mp.lua", "re7mp.exe"]
+                ok = sorted(z.namelist()) == ["Molded Together Launcher.exe", "data/re7mp/defaults.json", "lua/re7mp.lua", "re7mp.exe"]
+                ok = ok and z.read("Molded Together Launcher.exe") == z.read("re7mp.exe")  # (12.32) the old name holds the same program
                 ok = ok and 'ALPHA = "3"' in z.read("lua/re7mp.lua").decode("utf-8", "replace")
-        check("B: an exe with the right link and alpha number is packed as re7mp-alpha-<release>-3.zip (exactly the three files, the script says alpha 3)", ok, text[-300:])
+        check("B: an exe with the right link and alpha number is packed as re7mp-alpha-<release>-3.zip (the program under both names, the script, the defaults; the script says alpha 3)", ok, text[-300:])
         rel = os.path.join(tmp, "oB", "alpha-%s-3-release.txt" % release)
         rtext = open(rel, encoding="utf-8").read() if os.path.exists(rel) else ""
         title, tag = "v%s alpha 3" % release, "v%s-alpha-3" % release

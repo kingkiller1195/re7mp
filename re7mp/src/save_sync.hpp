@@ -86,6 +86,7 @@ public:
     // (9.42) The Steam32 account ids of this PC's watched folder and of the other player (0 = not known); published as "account" and
     // "partner_account", so the panel and the debug file can name both.
     void set_accounts(uint32_t mine, uint32_t partner) { mine_ = mine; partner_ = partner; }
+    void set_backup(const std::string& where) { backup_ = where; }  // (12.156) published as "backup": the last copy of the save folder
     bool is_coop_slot(int slot) const;      // received OR sent: the slot belongs to a co-op session
     bool is_received_slot(int slot) const;  // a copy we installed: the only kind an incoming save may replace
     // The label the Load screen shows for an entry: "[CO-OP: Bob]" for a save received from Bob, "[CO-OP: sent to Bob]" for
@@ -108,6 +109,7 @@ private:
     std::filesystem::path path_;
     std::vector<CoopEntry> entries_;
     uint32_t mine_ = 0, partner_ = 0;
+    std::string backup_;
 };
 
 // Manual slot numbers that currently hold a save file, ascending (the Autosave is not a slot).
@@ -154,6 +156,19 @@ private:
     int stable_ms_;
     std::map<std::string, Info> files_;
 };
+
+// (12.156) A COPY OF THE WHOLE SAVE FOLDER, made when a co-op session starts. The owner, 17 Dec: "re evaluate how we can get these co op saves up and running so we dont break peoples saves".
+// Playing together changes the story, and the game then saves over its own Autosave: the copy is the way back. `save_dir` is only ever read. The copy goes to
+// <backup_root>/<stamp>/ ("2026-12-17 21-04-33"), is made under a ".partial" name and renamed when every file was copied and read back the same. Nothing is made when the newest copy already
+// holds exactly the same files. Only the `keep` newest copies stay; only folders with such a name are ever removed.
+struct BackupResult {
+    bool ok = false;     // there is a good copy of what the folder holds now (new or already there)
+    bool made = false;   // a new one was made
+    int files = 0;
+    std::filesystem::path dir;  // the copy
+    std::string why;     // in words, when !ok
+};
+BackupResult backup_save_folder(const std::filesystem::path& save_dir, const std::filesystem::path& backup_root, const std::string& stamp, int keep);
 
 // Writes `data` to <save_dir>/dataNNNSlot.bin via a temp file + rename. Returns false on failure.
 bool write_save_file(const std::filesystem::path& save_dir, int slot, const std::vector<uint8_t>& data);

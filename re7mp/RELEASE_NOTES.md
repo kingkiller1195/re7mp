@@ -1,0 +1,800 @@
+# Release notes
+
+One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
+
+## v0.12
+**The main game has now been played from start to finish in co-op.** This release brings together everything from 127 alphas since v0.11.
+
+**New since v0.11**
+- **Enemies and bosses are shared.** Both players fight the same Jack, Mia, Marguerite, Molded and Eveline, enemies can go for either player, and both players' damage counts.
+- **The story is shared.** Cutscenes bring both players together, and many doors, puzzles, lifts, key items and boss fights now carry over to the other player.
+- **Downed and revive:** the other player can pick you up instead of the run ending. Retrying restarts both players. If you get stuck, both hold F2 to reload.
+- **The other player is shown as a full character**, with their weapons, animations and interactions. Tapes and Mia's section are supported too.
+- **Shared item box, co-op saves kept apart from your single-player saves, and a shared pause.**
+- **New launcher:** invite a friend through Steam, a lobby, bug reports that include both players' files, and switches for the health bars above enemies and the boss health bar.
+- **Smoother:** better frame rate and smoother movement for the other player and enemies.
+
+**Changed since alpha 127**
+- **The game no longer freezes to wait for the other player at a cutscene.** It could break things. Cutscenes may start a moment apart again. Pausing still pauses both players.
+
+**Known issues**
+- Some props, doors and puzzle pieces still don't sync every time, mostly in Lucas's area and on the ship. The DLCs are still a work in progress.
+
+**Updating**
+- Both players need v0.12. From v0.11, or from the alpha channel, use the button in the launcher's Updates row.
+- On a v0.12 alpha that says "Up to date" but isn't on the alpha channel? Download v0.12 from this page once.
+- There are two launcher files below, and they are the same program. New players should take the one called Launcher; `re7mp.exe` is there so v0.11 can update itself.
+- Want new things early? Press "Join the alpha..." in the launcher. The v0.13 alphas will come there first, and "Leave the alpha..." brings you back to this release.
+
+## v0.12 alpha 127
+- **New: a "Boss health bar (top of the screen)" switch in the launcher**, next to "Health bars above enemies". You can now turn off either one, both or neither to clean up your screen. Each player chooses for their own screen, and a change shows in the game within a couple of seconds.
+- Both switches start on. If you had already turned the boss bar off in the in-game panel, turn it off once in the launcher too: the launcher's choice is used each time the game starts.
+- This hasn't been tested in the game yet.
+- Both players should update to this version. If your game was already running, restart it through the launcher so it updates.
+
+## v0.12 alpha 126
+- **Fixed: the name and health text above enemies stayed on screen with "Health bars above enemies" turned off** (for example "Em3100 HP 1500/1500 - Marguerite Baker"). The box now hides the text as well as the bar.
+- The boss health bar at the top of the screen is a separate setting. To hide it too, untick "Boss health bar" in the in-game panel.
+- This hasn't been tested in the game yet.
+- Both players should update to this version. If your game was already running, restart it through the launcher so it updates.
+
+## v0.12 alpha 125
+- **Fixed: the joiner's Eveline still copied the host's moves in the final fight (alpha 124's change never took effect).** Each game now really runs its own Eveline and tentacles. Only her health follows the host's.
+- **Fixed: the stairs in the guest house didn't come down for the host during the Eveline section (softlock).** When one game catches up on the story, each step now gets time to finish before the next one runs.
+- **Changed: every shared cutscene waits for both players.** When one player starts a cutscene, their game pauses until the other player has been moved there and starts it too. Normally that takes about a second, and never more than 10 seconds.
+- **Changed: buttons the other player presses now play on their model while you're up to 50 m away** (before, it only happened within 6 m).
+- This hasn't been tested in the game yet. Please send a bug report from both players.
+- Both players need this version. If your game was already running, restart it through the launcher so it updates.
+
+## v0.12 alpha 124
+- **Changed: in the final Eveline fight, each player's game runs its own Eveline and tentacles.** Her phases, tentacles and the grab on your leg now happen in your own game, so you can shoot the tentacle yourself. Her health follows the host's, and both players' shots count. Her attacks won't happen at the same moment on both screens.
+- **Fixed: the Eveline cutscene played up to three times.** The game that's waiting now carries on as soon as the other player is watching the same cutscene. Progress copied right after a shared cutscene no longer starts that cutscene again.
+- This hasn't been tested in the game yet. Please send a bug report from both players.
+- Both players need this version. If your game was already running, restart it through the launcher so it updates.
+
+## v0.12 alpha 123
+- **Fixed: the joiner couldn't damage Eveline in the final fight.** The fight runs inside a cutscene, and the joiner's hits were thrown away there. They count now.
+- **Fixed: the ending cutscenes (the syringe and the scenes after it) got out of step.** If one player starts a cutscene while the other is still watching one, the first player's game waits (30 seconds at most). Then both games play the new cutscene together.
+- This hasn't been tested in the game yet. Please send a bug report from both players.
+- Both players need this version. If your game was already running, restart it through the launcher so it updates.
+
+## v0.12 alpha 122
+- **Fixed: shooting a tripwire bomb only blew it up for the player who shot it.** It now explodes for both players.
+- **Fixed: the two big Molded at the end of the salt mine weren't synced and were invisible for the joiner.**
+- **Fixed: the wooden boards at the end of the mine and the D-series box only opened for the player who used them.** They now open for both, played on the other player's model.
+- **Possible fix for a host crash after the cutscene at the end of the mine.** Jack in that scene now always stays after the host.
+- This hasn't been tested in the game yet. Please send a bug report from both players.
+- Both players need this version. If your game was already running, restart it through the launcher so it updates.
+
+## v0.12 alpha 121
+- **Fixed: Retry in the pause menu didn't restart the other player's game** if you'd used F2 shortly before. Retry and Continue now restart both games every time.
+- **Fixed: lift buttons moved you to the other player but didn't press the button for you.** Your game now presses it, so both lifts move.
+- **Fixed: Molded were invisible or out of sync for the joiner.** They no longer flicker in and out, and the host's game keeps them awake while the joiner is near.
+- **Fixed: the other player didn't show Mia's knife swing.** Her swing, block, heal and reload now play on the other player's model.
+- **New: weapons put in the item box now show up in the other player's box,** with their loaded ammo. Handguns and knives still belong to each player and aren't shared.
+- This hasn't been tested in the game yet. Please send a bug report from both players.
+- Both players need this version.
+
+## v0.12 alpha 120
+- **Fixed: you could sometimes still move while the other player had the pause menu open.** Your game now freezes every time they pause.
+- This hasn't been tested in the game yet. Please send a bug report from both players if it still happens.
+- Both players need this version.
+
+## v0.12 alpha 119
+- **New: retrying now restarts both players.** When either of you picks Retry in the pause menu or Continue after a game over, the other player's game goes back to its last checkpoint at the same time.
+- **Fixed: after a retry, the game could skip ahead in the story for one player.** That left things missing, like the bombs in the salt mine, the lake water under the fish, and Eveline's ringing still playing. Now both players replay the section instead.
+- **Fixed: the lug wrench hatch, the lift's fuse slot and the cable box opened the other player's inventory.** Only the player using them sees the item menu now; the item still goes in for both.
+- This hasn't been tested in the game yet. Please send a bug report from both players after your first retry.
+- Both players need this version.
+
+## v0.12 alpha 118
+- **Fixed: after a retry, the game could move you to the other player in a part of the level that wasn't loaded,** which gave an endless load. Now it only moves you if they're close (within 60 m). If they're farther, it tells you, and F4 still works.
+- **Fixed: the check that runs after a load could get stuck and never finish.**
+- **Fixed: following the other player to their chapter could reload over and over.** It now stops after two tries in 10 minutes. The chapter button still works.
+- **Fixed: the joiner's shots did no damage to the host's Molded** until the Molded died. Every hit counts now.
+- **Fixed: some Molded were invisible for the joiner after the host retried** (seen in the salt mine).
+- **Fixed: the captain's cabin key had to be used on the locker by both players.** One use now opens it for both.
+- **Fixed: a fuse put in the ship's fuse box only showed up for the player who put it in.**
+- **Fixed: both players could pick up the power cable on the ship.** It's now one cable for both.
+- **New: pressing a button on the ship's lift or the salt mine lift brings the other player to you,** then presses the same button for them, so you ride it together.
+- This hasn't been tested in the game yet. Please send a bug report from both players if anything above still happens.
+- Both players need this version.
+
+## v0.12 alpha 117
+- **Fixed: chainsaw Jack's scissors were invisible for the joiner.**
+- **Fixed: the joiner couldn't pick up the chainsaw in the chainsaw Jack fight.**
+- **Fixed: the pillars Jack breaks in the middle of the arena stayed whole for the joiner.**
+- **Fixed: Jack's body stayed standing on the joiner's screen after he exploded.**
+- **Fixed: the cutscene after placing the dog head could play twice for the host.**
+- This hasn't been tested in the game yet. Please send a bug report from both players if anything above still happens.
+- Both players need this version.
+
+## v0.12 alpha 116
+- **Fixed: the morgue tray puzzle could stop working after you both died.** The game thought it was already solved, so the key never came out.
+- **Fixed: Molded didn't come out for the joiner after a death or a retry,** if they had been killed before it.
+- **Fixed: locks that need a lockpick opened for the other player as soon as someone looked at them.** They now open for both only when they're really picked.
+- **Fixed: the shadow puzzle in the main hall opened for the joiner while the host was still turning the piece.** It now opens for both when it's solved.
+- **Marguerite's lines on the main house's upper floor** should now be heard by the joiner too.
+- Still known: Mia's music after the axe fight keeps playing for the joiner.
+- This hasn't been tested in the game yet. Please send a bug report from both players if anything above still happens.
+- Both players need this version.
+
+## v0.12 alpha 115
+- **Enemies should now be heard by both players.** Lines such as Jack's taunts, or Mia's when she throws you up the stairs, were often silent for the joiner. They now come with the voice, the face and the subtitle.
+- **Grunts and swings** at the very start of an enemy's move should no longer be skipped for the joiner.
+- **The other player's weapons now get quieter the farther away they are,** and more so on another floor. Before, they could sound close from the other side of the house.
+- This hasn't been tested in the game yet. If a line plays twice, an enemy stays silent, or far shots are too quiet or too loud, please send a bug report from both players.
+- Both players need this version.
+
+## v0.12 alpha 114
+- **The Load screen now says who each co-op save was made with,** in small text next to its number. Saves you copied in keep the name they had, if the launcher knew it.
+- **Fixed: copied saves all showed the time they were copied.** They now show when they were really saved.
+- **Fixed: "CO-OP SAVES" was still missing** at the top of the Load screen when you opened it from the main menu.
+- The launcher's **Co-op saves...** window now numbers the saves the same way the game does.
+- Both players need this version.
+
+## v0.12 alpha 113
+- **Fixed: saves copied into co-op didn't show in the Load screen.** If you already copied saves with alpha 112, you don't need to copy them again: update, close the game and press **Start**.
+- **"CO-OP SAVES" should now also show** at the top of the Load screen when you open it from the main menu. In alpha 112 it was missing there.
+- Pressing **Start** can take a few seconds longer the first time after you copy saves. Steam has to be running and signed in.
+- Both players need this version.
+
+## v0.12 alpha 112
+- **Co-op has its own saves:** playing together should no longer write over your single-player saves or autosave. When you start the game with the launcher's **Start** button, you get your co-op saves, with "CO-OP SAVES" at the top of the Load screen. When you start it from Steam, you get your single-player saves.
+- **The first time you press Start,** a window asks which saves to copy into co-op. The originals stay where they are. You can copy more later with **Co-op saves...**, which also shows who you played each save with.
+- **Close the game before you press Start.** It picks its saves as it starts. If the game says "Co-op saves are not separate in this session", close it and press Start again. If that keeps happening, please send a bug report.
+- To share one set of saves as before, untick **Keep co-op saves separate**.
+- The launcher still copies your single-player save folder every time you press Start.
+- This hasn't been fully tested in the game yet. If something goes wrong, please send a bug report from both players.
+- Both players need this version, and each should pick the saves they want to play together.
+
+## v0.12 alpha 111
+- **Name tag:** the health percentage is now a colour: green for 65% and up, yellow below that, orange for 35% and below, and red when they are down. The host has "(host)" after their name.
+- **Who the enemy is after:** Molded and other small enemies should now be named in the list for the joiner too, with the nearest first.
+- **Enemy targeting:** enemies should pick and change their target faster. If a Molded keeps turning back and forth between you, please send a bug report.
+- **Ethan's friend** is now an optional add-on, because most people play with a real partner. To play with him, choose his mode in the launcher and press **Ethan's friend add-on...** to install it. Your settings for him are kept.
+- **Smaller script:** the tools for researching the game moved to the separate re7mp probe. You don't need the probe to play.
+- These changes haven't been tested in the game yet. If something goes wrong, please send a bug report from both players.
+- If you get stuck, make a bug report first, then both hold F2 to go back to the last checkpoint.
+- Both players need this version.
+
+## v0.12 alpha 110
+- **Playing as Mia:** the other player should now see her ship doors, falls and other scripted animations.
+- **Mia's flashback tape:** it now takes both players in, without asking.
+- **Cutscenes as Mia:** scenes such as the computer on the ship should now play for both players instead of only moving you there.
+- **The ship's lift:** one player pulling the doors or pressing the buttons should work for both, shown on the other player's body.
+- **Corrosive doors:** the other player using corrosive should no longer pull you into the animation.
+- **Mia's watch:** random numbers that stay on the tracker are switched off after 20 seconds. If the number still looks wrong, please send a bug report.
+- **Your saves:** the launcher now copies your save folder when you start a session and keeps the newest 10 copies, in `reframework\data\re7mp_save_backups` in the game folder. To go back, close the game and copy those files over the ones in your save folder. Keep **Back up my saves** ticked for this.
+- **Load screen labels** are gone. They never worked and could freeze the game for a moment around a save.
+- These fixes haven't been tested in the game yet. If something goes wrong, or a cutscene plays twice, please send a bug report from both players.
+- If you get stuck, make a bug report first, then both hold F2 to go back to the last checkpoint.
+- Both players need this version.
+
+## v0.12 alpha 109
+- **Mutated Jack:** his eyes and the stages of the fight should now match for both players, and the joiner should no longer get stuck before the last stage.
+- **Serum, Mia and Zoe:** taking the serum and injecting it should now happen for both players. The choice between Mia and Zoe is first come, first served.
+- **Molded:** they should find their way to the joiner instead of running into walls, and attack instead of just standing there. One that the joiner sets off now comes out for the host too.
+- **Lucas' area:** tripwire bombs go off for both players, keycards count for both, and the TV video should start for both. A cake bomb left in your bag is removed once the wall is open.
+- **Puzzles and items:** the bed puzzle should open for both players, and each player has their own candle. The snake key scene includes both players. Using the battery no longer opens the other player's inventory.
+- **The lift after the barn fight:** one press should work for both. A player who is too far away is brought over first.
+- **The other player's body:** it should appear about 9 seconds sooner in tapes and when you play as Mia.
+- These fixes haven't been tested in the game yet. If something goes wrong, please send a bug report from both players.
+- If you get stuck, make a bug report first, then both hold F2 to go back to the last checkpoint.
+- Both players need this version.
+
+## v0.12 alpha 108
+- **Stuck after Marguerite's first fight:** the gate should now open for both players when she dies, not just the joiner.
+- **The lantern door:** when one player uses the lantern on it, it should unlock for both.
+- **Marguerite:** she no longer knows where you are all the time, so you can sneak past her until she sees or hears you. For the joiner, she should stay in place when she crawls on walls, and fall and drop the lantern when she dies. Her first scene at the door should play for both players, and her surprise grab should only happen once.
+- **Flying bugs:** they should now be in the same place for both players, including the ones that come through the window.
+- **Chainsaw Jack for the joiner:** his scissors should open and close, and he should blow up at the end of the fight.
+- **The other player's body:** the joiner could see the wrong gun poses and sliding legs for a whole session. Guns like the shotgun should now be held properly, and the legs should move separately while aiming.
+- **Flamethrower and grenade launcher:** the other player's flamethrower should show its flame and no longer sound like a pistol. Grenade launcher rounds now show and sound their blast where they land.
+- **Puzzles and items:** the spider and attic shadow puzzles should count for both players, the crate with the doll opens for both, and the D-Series arm scene includes both. The crank no longer opens the other player's inventory, and there is one broken shotgun to share.
+- **Item box:** it no longer freezes the other player's game. They just can't interact with things until you close it.
+- These fixes haven't been tested in the game yet. If something goes wrong, please send a bug report from both players.
+- If you get stuck, make a bug report first, then both hold F2 to go back to the last checkpoint.
+- Both players need this version.
+
+## v0.12 alpha 107
+- **Host crash in the chainsaw Jack fight:** in alpha 106 the host's game could crash when the joiner hit Jack's weak-spot bubble. That should be fixed. The joiner's hits on the open bubble now come straight off his health, but the host has to land the final blow.
+- **The chainsaw pickup:** the joiner can now pick up their own chainsaw after the host has taken theirs.
+- **Jack's animations for the joiner:** opening the grate, taking the scissors and his death should now play for the joiner too, and he should have the scissors in his hands.
+- These fixes haven't been tested in a full game yet. If something goes wrong in this fight, please send a bug report from both players.
+- If you get stuck, make a bug report first, then both hold F2 to go back to the last checkpoint.
+- Both players need this version.
+
+## v0.12 alpha 106
+- **Chainsaw Jack for the joiner:** the weak-spot bubble, the chainsaw grate opening and his explosion should now show for the joiner too.
+- **Stuck after chainsaw Jack:** the house could stay hidden for the joiner after the fight, leaving nowhere to go. It should now come back a few seconds after the fight ends.
+- **The cop and the first dog head:** the small scenes leading up to them now play for both players at the same time, without teleporting anyone. The first one near the dog head no longer sets off the real dog head scene and leaves someone stuck.
+- **The second dog head:** its scene should no longer play twice.
+- **Molded:** the joiner's shots can now break limbs off too, and both players should see it.
+- **Enemy targeting:** enemies no longer switch between players over tiny differences in distance. Chainsaw Jack still only goes for the host.
+- These fixes haven't been tested in a full game yet. If the host's game crashes when the joiner shoots chainsaw Jack, please send a bug report.
+- If you get stuck, make a bug report first, then both hold F2 to go back to the last checkpoint.
+- Both players need this version.
+
+## v0.12 alpha 105
+- **Jack and the floor hatch:** Jack should now leave once both players are under the floor. He also shouldn't chase the other player's body down there any more, which made him warp through the floor.
+- **Jack's leg scene:** he no longer switches targets halfway through, which played the wrong animations for the joiner. Each player now keeps their own healing item from the scene.
+- **Jack's music:** when it starts or stops for one player, it now does for both.
+- If you get stuck, make a bug report first, then both hold F2 to go back to the last checkpoint.
+- Both players need this version.
+
+## v0.12 alpha 104
+- **Host left behind at a chapter change:** if the joiner reaches the next chapter and the host's game doesn't load it, the host's game now loads it after about 25 seconds, with a countdown on screen.
+- **Chainsaw Mia after a retry:** the joiner's Mia could already be dead before the fight started, so the joiner couldn't hurt her. The mod now tries to bring her back when the fight begins.
+- **Bosses:** a change in alpha 102 could have killed Mia while she was still waiting for her last fight to start. That can't happen any more.
+- If you get stuck, make a bug report first, then both hold F2 to go back to the last checkpoint.
+- Both players need this version.
+
+## v0.12 alpha 103
+- **Jack missing after the chainsaw Mia fight:** sometimes Mia's death didn't finish properly, so "Welcome to the family, son" never played and you were stuck in the attic. The mod now makes sure the fight ends, so Jack's scene can start.
+- **Mia's chainsaw:** it should no longer be invisible for the host during the fight, or keep running for the joiner after she dies.
+- If you still get stuck, make a bug report first, then both hold F2 to go back to the last checkpoint.
+- Both players need this version.
+
+## v0.12 alpha 102
+- **Stuck? Hold F2:** when both players hold F2, both games go back to their last checkpoint. One player can't do it alone, and holding F2 again cancels it. Please make a bug report first, so the cause can be fixed.
+- **Bosses:** when the joiner kills Mia or Marguerite in their game and the host's is almost dead, the host's now dies too. Before, the host's could stay alive with nobody able to finish her.
+- **The dog head in the dissection room:** when one player takes it, the other player's no longer disappears.
+- **The garage car:** when the joiner's game runs the car, its position should now reach the host properly, so the car should jump around less.
+- Both players need this version.
+
+## v0.12 alpha 101
+- **Smoother frames:** the mod now keeps its shared files open instead of reopening them many times a second, which caused most of the frame dips in the last bug report.
+- **Smoother movement:** the other player should no longer stop and jump. Their movement now adapts to how late their positions arrive, and "Slow disk mode" no longer makes it choppy when reads are fast.
+- **Jack freezing:** Jack should no longer try the grab that turns your camera on the other player's stand-in, where he could stand frozen for minutes. If another grab gets stuck, the mod now tries to end it.
+- **The floor hatch:** it now opens for both players only when the key is really used, not when someone just tries the lock.
+- **The crows** at the start now fly for both players.
+- **The garage shutter button:** when one player presses it, the other player now does the press too, so the scene starts for both.
+- **The garage car:** when one player gets in, Jack no longer takes the car in the other player's game.
+- Both players need this version.
+
+## v0.12 alpha 100
+- **Jack in the main house:** when one player sets Jack off, he now spawns for both. Before, he could stay switched off in the host's game, so the joiner saw an invisible Jack or none at all.
+- **Jack under the floor:** when one of you goes under the floor, Jack now leaves for both players. Before, he stayed active in the host's game and the joiner's copy showed up again.
+- **Jack's wall break:** when one player sets it off, Jack now breaks through the wall in both games.
+- Jack's main-house scripts are now always shared. You no longer need to tick "Force gimmicks" for them.
+
+## v0.12 alpha 99
+- **Chainsaw Jack's weak spot:** the joiner's hits on his weak spot now count on the host's game, so the fight can move on when the joiner does the damage. If the host's game ever refuses one of these hits, it stops sending them for the rest of the session instead of risking a crash. Keep a save from before the fight while we test this.
+- **Smoother frames:** the two games now swap their files without the constant failed reads and file renames that caused short freezes, mostly on hard drives.
+- **The garage car:** the joiner's car now shows the host's broken windows and door, even when the game won't break them the normal way.
+
+## v0.12 alpha 98
+- **Jack's grabs on the joiner:** while Jack is in the middle of a grab, his target no longer flips between the two players. When the host was down, it flipped twice a second during a grab, and Jack stood frozen for almost a minute.
+- **Jack frozen after a grab:** the host's game now writes down what Jack's grab is waiting for while he stands frozen. A bug report taken during a freeze will show why some grabs end and others don't.
+
+## v0.12 alpha 97
+
+- **Garage button cutscene:** it now always plays for both players. It no longer counts as "already played" after one of you loads a save.
+- **Cutscenes after a load:** a cutscene that played before a loading screen can now be forced again after it.
+- **Jack under the floor:** both games now note every step of the machine that switches Jack off when you go under the floor, to find out why he stays active.
+- **Handoff for the stand-in assistant:** `python tools/handoff.py` writes a `HANDOFF.md` with the rules, the current build, the latest notes, recent changes and the open items from the chapter tracker.
+
+## v0.12 alpha 96
+
+- **Invisible Jack for the joiner:** when the joiner's game had its own Jack hidden and asleep, the joiner's copy of the host's Jack was woken but stayed invisible. It's now shown as well.
+- **Weapons stuck in the other player's hand:** a weapon copy let go during a loading screen could stay in the other player's hand for good (the axe and the gun together). It's now taken down once the load is over.
+- **Pause menu:** the game now lists its own pause-menu calls in the debug file. That's the first step towards opening the other player's pause menu when one player pauses.
+
+## v0.12 alpha 95
+
+- **Chainsaw Jack stuck fights:** both games now write down what a stuck fight is waiting for. The host notes any fight stage Jack stays in for 40 seconds or more, and which stage he was in when the joiner hit him. The joiner notes when the host stops sending Jack, and whether he had died or just went quiet. A report taken while the fight is stuck will now show where it stopped.
+- **Host test switch:** a new "TEST ONLY" box in the host's damage settings lets the joiner's hits on chainsaw Jack go through the game's own damage. It's off by default and isn't remembered, because this crashed the host in the past. Only tick it for a test, with a save from before the fight.
+
+## v0.12 alpha 94
+
+- **Chainsaw Jack freezing on the joiner:** the fight-stage copying from alpha 93 is switched off. The joiner's Jack fell straight back to standing after every stage and froze.
+- **Chainsaw Jack's weak spot:** the joiner's Jack now shows and hides the same parts of his body as the host's: the weak spot, the scissors and what changes when he bursts.
+
+## v0.12 alpha 93
+
+- **Chainsaw Jack's fight stages:** the joiner's Jack now goes through the same fight stages as the host's (kneeling down with his weak spot open, grabbing the scissors, cutting the body bags, breaking the pillar, and his death at the end), with what each stage does, not just the moves.
+- **Enemy sync** now runs at 30 updates a second (was 60).
+
+## v0.12 alpha 92
+
+- **Pete and Andre (the Derelict House tape):** Pete's walk to each position is shared again, for every position, not just the first. His position counter now follows the other game's, set once his walk is over, the same way Mia's walk works now.
+- **Jack's punch after chainsaw Mia:** the host's game kept giving the dead Mia new targets, and her death never led on to Jack's scene. A dead boss is now left completely to the game.
+
+## v0.12 alpha 91
+
+- **Jack in the basement:** the joiner's hits could take the roaming Jack down to 1 health but never past it, so he never got knocked down and kept hunting the host everywhere, basement included. The last blow now goes through the game's own damage, so he falls as in the game. The "save the last 15 % for the host" rule and the "go for the host to finish the fight" rule are now for Mia's fights only.
+- **Basement Molded:** a Molded that goes back into hiding in the host's game no longer stays out in the joiner's game running on its own. It goes back to sleep there too, and comes out again when the host's does.
+
+## v0.12 alpha 90
+
+- **Enemy damage:** the old red-box hits and the weapon damage table are gone. Your hits now count by the damage your copy of the enemy really takes, only right after your own shot or swing, so the two systems no longer stack.
+- **Enemies at the other player:** an enemy that walked up to the other player and just stood there now sees a real player to attack.
+- **Jack:** a hidden Jack can no longer wake up on its own and come after you unseen, and his leg-cut sequence is no longer handed to your game's own Jack.
+- **Mia:** her axe-to-the-neck finisher now plays for both players. Her walk no longer misses position 3 when the host's Mia goes straight from one stop to the next.
+- **Garage shutter switch:** it becomes usable in both games once it's ready in either.
+- **Pantry floor hatch:** it opens for both players when one uses the key.
+- **The other player's Ethan** moves more smoothly between updates.
+- **Bug reports** no longer flood the Steam connection (the host's "Steam's answer 25" messages).
+
+## v0.12 alpha 89
+
+- **FPS dips on hard drives:** the launcher now overwrites the files the game reads instead of creating a new file and renaming it every time, more than a hundred times a second. On a hard drive that caused a stall every 5–6 seconds.
+- **Slow disk mode** now also slows the enemy sync from 60 to 20 updates a second.
+
+## v0.12 alpha 88
+
+- **New enemy damage (step 1):** the joiner's hits now land with the exact damage their own game worked out, weak spots and body parts included, instead of a guess per weapon. The host takes exactly that off the enemy. The old guess is only used if the joiner's game records nothing for that hit.
+- The chainsaw Jack and the boathouse Jack aren't changed yet, because their fights count hits on their weak spots rather than health. The debug file now records which part was hit, for the next step.
+
+## v0.12 alpha 87
+
+- **Enemies not attacking the other player:** the host's debug file now records what an enemy's AI is doing when it walks up to the other player and doesn't swing, next to what it does when it attacks the host. This is what the next fix will be based on.
+
+## v0.12 alpha 86
+
+- **More enemy animations included:** the enemy animation lists and clip names from the latest playthrough (up to Jack's chainsaw fight) now come with the mod. New players get them without having to see each enemy first.
+
+## v0.12 alpha 85
+
+- **Jack's frozen grab:** the release added in alpha 84 is switched off again, because it didn't help.
+
+## v0.12 alpha 84
+
+- **Crash when chainsawing Jack's weak spot:** the chainsaw Jack now always goes for the host. Before, the mod kept switching him back to the other player every time the game pointed him at the host, including during the finishing move, where the game crashed.
+- **Chainsaw fight sync:** the joiner's Jack no longer runs his own AI during the host's chainsaw clash. Handing a grab to the joiner's game now only happens when Jack really is grabbing the joiner.
+- **Jack's frozen grab:** when Jack's grab on the other player gets stuck on its last frame, the grab is now released after a second, so he can carry on.
+- **Developer probe:** saves its file every 30 seconds instead of 10.
+
+## v0.12 alpha 83
+
+- **Jack's car crash:** the other player's game now plays the crash itself (the fire, and Jack getting out) instead of skipping to the wreck. A second car fight can no longer start after the first one is over, which was the softlock at the ladder.
+- **Car sync:** the car is synced 60 times a second, like the enemies, to smooth it out.
+- **Mia's walks:** while her walk from the other player's game is playing, your game's walk triggers are paused, so walking up to her can't send her ahead to the next spot.
+- **Launcher:** only looks at the save folder after the game saves, instead of every half second.
+
+## v0.12 alpha 82
+
+- **Jack's car (garage):** the other player is no longer put into the car. Whoever gets in drives; for the other player, the get-in and engine start play on the stand-in and their car just follows, while they keep control. This also fixes players ending up inside the car or each other when Jack gets in (issue #3).
+- **Smoother car:** the following car's collision is off while it follows, so it no longer jerks as it bumps into itself.
+- **Removed** the "Carry my player along when the car moves" option.
+
+## v0.12 alpha 81
+
+- **Other player's body facing backwards:** fixed. The direction of their body was decided once at the start, and could come out wrong if they were looking round at that moment. It's now checked all the time and corrects itself.
+
+## v0.12 alpha 80
+
+- **Garage shutter:** the shutter now opens for both players when only one presses the switch. The other game was skipping the switch to its end before the press arrived, so the press did nothing and the shutter stayed shut. The press for the other player now also works from anywhere.
+- **Jack's grabs on the joiner:** when the host's Jack starts a grab with the joiner within 3 m, the joiner's own Jack gets his AI back for 8 seconds so the joiner's game can do the grab itself.
+- **Launcher:** checks the game's files about 3 times less often, to reduce the regular FPS dips.
+
+## v0.12 alpha 79
+
+- **Mia's walks:** when the other player sets off one of her walks, your game now counts that spot as reached too, so walking up to it later no longer starts the same walk again and sends her ahead.
+- **Enemies are synced 60 times a second** (was 20), to try to smooth out choppy moves like Mia's chainsaw.
+- **Forced hits removed:** the host no longer sends extra hits to the joiner. The joiner's own copy of the enemy already hits them, which caused the double damage.
+- **Downed players:** an enemy going for a player who is down switches to the other player straight away.
+- **Removed** the "every game runs its own enemies before the wall throw" option. Enemies are always shared.
+- **Jack's grab freeze:** the debug file now records what Jack's grab is waiting for when it freezes on the other player, so it can be fixed in the next build.
+
+## v0.12 alpha 78
+
+- **Dinner black screen:** after a load, the joiner's game no longer takes over Jack for 10 seconds. Taking him over just before the dinner started ended the scene after 3 seconds, which left the screen black and Jack in the room.
+- **Jack grabbing the other player:** while Jack grabs the stand-in, its body is left to the grab instead of being overwritten with the other player's walk, which may have been what froze him. The debug file now says how each grab ended.
+- **Double hits on the joiner:** a hit sent by the host is dropped if the joiner's own game already hit them for the same swing.
+- **Mia's walks:** if your own game starts her next walk while she is still walking the one the other player started, that is undone, so she isn't sent ahead to the next spot.
+- **Wall throw:** the joiner now waits about 1 second for the level to start a scene instead of 4. The longer wait stays on the host and for the scenes from Jack's arrival to the dinner.
+- **Pause:** if your game is left stopped after you open and close your own menu while the other player is paused, it now starts again.
+- **Name tag:** now shown above the other player's body instead of their camera, and only when they're more than 3 m away.
+
+## v0.12 alpha 77
+
+- **FPS hitches, second try:** the script's memory clean-up now works in small steps every frame instead of occasional long passes (100-280 ms, about every 5 seconds). The last build's change did nothing, because the game's mod loader was already using that mode.
+- The debug file now records exactly when each clean-up finished, so the next file can confirm whether it lined up with the freezes.
+
+## v0.12 alpha 76
+
+- **Mia's walks:** in the other player's game, Mia now plays her walk first and only then is put at the next spot, so she no longer jumps ahead and walks into the wall.
+- **Wall throw started by the joiner:** the other game now starts the scene a moment later, after the player has been moved into place, so it no longer takes the path that skips the cutscene and the fight.
+- **Black screen after a chapter jump:** if the screen stays black during a cutscene within 4 minutes of a chapter jump, it fades back in after 6 seconds.
+
+## v0.12 alpha 75
+
+- **FPS hitches:** the script's memory clean-up now runs in small, frequent steps instead of occasional long pauses. In the last file, these pauses made 100-400 ms freezes every few seconds, even on the title screen.
+- The debug file now records whether a slow moment was the clean-up, so the next file can confirm it.
+
+## v0.12 alpha 74
+
+- **New friend picker ("Invite a friend..."):** a window with a search box and your Steam friends, each with their profile picture, name and status (playing Resident Evil 7 first, then online, away, offline).
+- **Invite through Steam:** sends a game invite to the friend's Steam chat, fills in their ID and offers to press Start for you. When they accept, their launcher (open, on Steam invites) fills in your ID and asks them to join.
+- **Use this friend** (or a double-click) just fills in their ID, as before.
+
+## v0.12 alpha 73
+
+- **Bug reports now include both players:** when you make a report while connected, the other player's launcher sends their debug files, launcher log and note, and they're added to your zip under "other player - <name>". You only need to send that one zip on the Discord. They keep a copy too, in case the sending fails. Both of you need this version.
+
+## v0.12 alpha 72
+
+- **Launcher tidy-up:**
+  - The mode is now one switch: **Multiplayer**, or **Ethan's friend (play alone)** when it's off.
+  - The Ethan's friend row (and **Move friend to me**) only shows in Ethan's friend mode.
+  - Story and enemy sync are always on, so their ticks are gone.
+  - The "Other player" and "Co-op saves" status rows are gone (the lobby list shows who's here).
+  - **Label co-op saves** and **Health bars above enemies** stay.
+- **Banner:** a banner at the top shows the game's name in its colour (Resident Evil 7, Resident Evil Village, BioRand 7).
+- **Report a bug...:** type what went wrong, and the launcher makes a zip with your note, the launcher log and your debug files, in a "bug reports" folder next to the launcher. If you're connected, the other player's launcher makes its own zip with the same number. Send both on the Discord.
+- **Join the Discord** button.
+
+## v0.12 alpha 71
+
+- **Lobby list:** the launcher's lobby is now a list with one player per row, the host first, each marked **Host**, **Joined** or **Not connected**. The **Give host** button sits beside it.
+- Positions are no longer shown in the launcher.
+
+## v0.12 alpha 70
+
+- **Lobby:** the launcher's status area now has a **Lobby** row showing who has joined and who is hosting (your position and theirs share the row above it).
+- **Give host:** the host can hand the host role to the other player with the **Give host to ...** button. The host's game runs every enemy and boss, so this is best done at the title screen or before loading a save.
+- The choice is remembered for the next session with the same partner. Until both players are on this version, the host is picked the old way (the lower Steam ID).
+- The lobby messages already carry a list of players, ready for more than two later.
+
+## v0.12 alpha 69
+
+- **Pause:** when the other player pauses or opens the item box, your game now stays frozen until they close it, however long they take (it used to let go after 5 minutes, or after a short message gap).
+
+## v0.12 alpha 68
+
+- **Wall throw:** when one player starts Mia's wall throw, the other game now starts it the way the level does (wall break, door barricade, Mia's kick) instead of only asking for the cutscene.
+- **Mia's walks:** if her own game starts the wrong walk, she's put back where she was waiting, and her walk counter is set to the other game's number. This stops her jumping a spot ahead before her clip.
+- **Stand-in interactions (fridge and other switches):** no longer wait 8 seconds after every cutscene. They only wait while loading, in a menu, or while one of your cutscenes is actually playing.
+- **Probe:** the cutscene scan now opens up the playing cutscene timeline: which objects it moves (Ethan, enemies, weapons, props), its tracks and its clips.
+
+## v0.12 alpha 67
+
+- **Dinner scene:** the joiner's Jack is no longer taken over just as the dinner starts (that ended the dinner after 2 seconds). Bosses are also left alone while your Ethan plays a scene.
+- **Jack freezing:** removed the 12.112 "end the grab" fix, which left Jack stuck in his turn grab for minutes. A grab is only copied to the other game when someone is within his reach.
+- **Jack lined up:** once one of your Jack bodies is matched to the host's, the match is kept instead of swapping every second.
+- **Mia's walks:** her walk counter now matches the other game's, so she no longer jumps to the next spot before her clip plays.
+- **Scripted scares (Jack and the crows at the start):** if one game already took one path out of a step, the other game takes the same path.
+- **Knocking:** the knocking and its stop are each player's own again.
+- **Garage car:** if Jack pulls the driver out, the other game's car follows straight away instead of driving off with the other player's body in it.
+- New enemy animation lists added to the packaged defaults.
+
+## v0.12 alpha 66
+
+- **Item box:** items added in the other player's box now arrive in yours too (the add call wasn't being found). Weapons still stay in the box they were put in.
+- **Jack's grab on the other player:** if Jack starts a grab on the other player's body and stays stuck in it, the grab is now ended after a few seconds.
+- **Garage car:** when the other player gets in first, their body gets into your car and starts it, and your own player is left alone.
+
+## v0.12 alpha 65
+
+- **Jack follows the host's Jack:** when there are two bodies of the same enemy (Jack at the wall break), each of the joiner's bodies is now paired with the host's nearest one, instead of relying on the order the two games met them. A spare body the host doesn't have is hidden.
+- **The knock's start trigger is shared** (leaving the area, and the knock objective), along with its stop.
+
+## v0.12 alpha 64
+
+- **The host's Mia drives the joiner's Mia again.** Since alpha 57, a scene controller that stays open for minutes made the mod treat everything as "a cutscene is playing", so the joiner's Mia was never taken over in the first fight. Only a real cutscene holds her now.
+- **The knock's stop is shared again** (the stop and the flashlight change). If your own knock starts after the stop has already happened, it's ended once its loop begins, so it can't knock forever.
+
+## v0.12 alpha 63
+
+- **Jack can come after the chainsaw fight:** if Mia dies without starting her death animation, the host's game plays it on her. Its end is what moves the story on to Jack.
+- **Mia's walk keeps count:** a walk copied from the other game now advances her own leg count too, so the next trigger plays the next walk, not an earlier one. Her first walk no longer waits for you to walk up.
+- **The knocking is each player's own again**, so it can always be stopped by going through it, and Mia's fight after it comes for both.
+- **The fuse cupboard's chain** is removed for the other player without playing the cut, so it no longer pulls them in.
+- **Crouching shows as crouching:** only a camera right down at crawling height counts as a crawl.
+- **Cutscenes are forced about a second sooner** after a move.
+
+## v0.12 alpha 62
+
+- **Mia's chainsaw fight can be finished:** the joiner's hits no longer take a boss below 15 % of her health, so the host's own blow finishes her and her death plays. That's what lets Jack come in afterwards.
+- **The chainsaw shows in the other player's hand**, and so do the bolt cutters.
+- **Crouching no longer turns into crawling** on the other player's body.
+
+## v0.12 alpha 61
+
+- **The first Mia fight is back.** The knocking, the gobogobo scares and the corpse are no longer jumped straight to their end in the other game. That skipped the fight and Andre's body; they follow the other game step by step again.
+- **Sound-only level scripts are shared again.**
+- **Mia's walk stays in step:** each leg waits in order until that game's Mia is ready for it, a leg is never taken twice, and nothing carries over a load. The old test lead stands aside, so a leg isn't sent twice.
+- **Updater:** no longer fails with "could not move the running program aside" when an old copy is still open.
+- **Probe:** new cutscene scan (every object under a running cutscene, its timelines, and whether Ethan's joints move) to track down Ethan's cutscene animations.
+
+## v0.12 alpha 60
+
+- **Connection stability:** unconfirmed messages are now resent with a growing wait instead of four times a second, so a slow moment no longer floods the link and drops the connection. The "too many unconfirmed messages" warning appears once every 5 seconds with a count instead of filling the log.
+- **The other player stays the right character** (Clancy in the tape) when the link stalls, instead of turning back into Ethan.
+- **The tape's camcorder screen no longer stops the other player from interacting.**
+- **Pete and Andre:** only their first walk (from the back door) is shared. Their later walks start when each player reaches them, so Pete no longer teleports and walks through the wall.
+
+## v0.12 alpha 59
+
+- **Weapons no longer stick to the other player's hand.** A put-away weapon is removed from their body straight away, even during cutscenes and scripted moves, instead of staying until the next quiet moment (sometimes minutes).
+
+## v0.12 alpha 58
+
+- **Mia's death after the axe:** when the host's Mia dies, the joiner's Mia keeps copying the host's animations instead of falling forward into her stabbing move.
+
+## v0.12 alpha 57
+
+- **Mia's wall throw for the joiner:** Mia is no longer grabbed back and forth while the cutscene is starting, so she stops disappearing, playing the stairs throw and rubber-banding. She's left to the cutscene until it's over, then joins the host's Mia.
+
+## v0.12 alpha 56
+
+- **Jack's start in the main house:** the trigger shared with the other player is now the one where Jack waits at the corner of the passage. His wall break is left to each game.
+
+## v0.12 alpha 55
+
+- **One-shot level scripts sync by their end state** (the knocking, the gobogobo scares, the corpse, the flashlight change): when one game finishes one, the other game's is put in the same finished state, even if that player gets there later. The knocking no longer starts in the other game and loops.
+- **Cutscenes after a move:** when you're moved to the other player's place for a cutscene, your own game gets 1.5 s to start it itself before it's played for you, so it can't play twice (Jack's punch softlock).
+- **Mia's first leg** is shared again, and copying a leg (Mia's or Pete's) also moves the NPC's leg counter on, so the next leg starts from the right place.
+- **The other player's body** appears where they are instead of beside you, and jumps straight to a new place after a load or teleport instead of sliding there.
+- **Tape body reload** now waits until the body exists.
+
+## v0.12 alpha 54
+
+- **Mia's walk stays on the right leg.** Copying a leg to the other game now also moves her leg counter on, so she no longer replays an earlier leg from the wrong spot (walking into the wall) or plays the wrong walk at the right place. A leg that doesn't fit where she's waiting is no longer sent.
+- **The corpse appears for both players** after the gobogobo scare.
+- **A level trigger that won't follow step by step** (like the gobogobo scare) is finished for the other player instead of being dropped.
+
+## v0.12 alpha 53
+
+- **Frame rate fixed.** The new NPC walk sync searched the whole level for Mia and Pete several times a second, even when they weren't there, which caused a stutter every 3 seconds. It now only looks during their walks, and only every 5 seconds.
+- Enemy updates are 20 a second (alpha 52's 30 cost the host too much).
+
+## v0.12 alpha 52
+
+- **NPC walks follow the leader.** When Mia (main house) or Andre and Pete (the first tape) set off for one player, the other player's NPC sets off too: the walk flag, the level's walk step and the NPC's own walk animation are switched together, as the game does it.
+- **Tapes wait for the answer.** A tape put in the deck doesn't load until the other player says yes; both then load it together. If they say no (or don't answer), it isn't loaded for anyone and the video deck is shut for both for 3 minutes.
+- **More shared moments:** the gobogobo scares, the end of the bathroom knocking, Pete's ladder walk, and the iron gate at the start (played on the other player's stand-in).
+- **Basement bolt cutters** now play on the stand-in for the other player.
+- **Jack's encounter** keeps the host's pace, so he hides again afterwards.
+- **A cutscene that follows another** (the photo of Ethan and Mia) plays at once instead of 15 s late.
+- **Crawling under beams and squeezing through gaps** plays without the 0.3 s delay.
+- **Enemies sync twice as often** (30 a second), and an enemy whose clip is missing stands idle instead of freezing (Mia with the chainsaw).
+- **Models reload** a few seconds after a tape starts.
+
+## v0.12 alpha 51
+
+- **Fixed a crash in the final Jack fight:** the joiner's hits on Jack are no longer applied while he's in one of his grabs (like the head-cutting one) or while a cutscene is playing. A hit at that moment crashed the host's game.
+
+## v0.12 alpha 50
+
+- **Enemies that go for the other player now hurt them.** Until now an enemy chasing the joiner swung at a body that couldn't take a hit. Now, when it starts an attack within 2 m of the joiner, the joiner takes the damage.
+- **Enemies stop switching targets mid-swing.** An enemy keeps the player it's fighting while they're within 3 m. Molded no longer all count as "nearly dead".
+- **Grabs:** an enemy that starts a grab (like Jack turning your camera) while going for the other player is handed back to the host, whose player it can actually grab, and stays on the host for 12 seconds. Before, Jack froze in the grab.
+- **Garage car:** when Jack takes the car, the other player's car plays his getting in again before it follows the host's car.
+- **The chainsaw is each player's own**, so the host picking it up no longer takes it from the other player.
+
+## v0.12 alpha 49
+
+- **Garage fight button:** when both of you press the shutter button, it's no longer pressed a second time later for the other player. That second press replayed the cutscene and broke the fight.
+- **Scenes the level starts by itself are shared.** Picking up the bath puzzle piece starts Jack's entrance through the level's own script, so the other player was never told and their Jack never came. They're told now.
+- **Bathtub plug:** pulling the plug is now a press for both, played on the other player's body. The water drains normally and the puzzle piece can be picked up. The old instant drain is only used if the plug hasn't drained the tub within 2 minutes.
+- Fixed a script error when the car runs you over in the garage.
+
+## v0.12 alpha 48
+
+- **Fuse box:** the other player using the fuse box no longer opens your inventory. Force gimmicks now leaves item selections, pickups and item menus alone.
+- **Fridge:** it now plays on the other player's body and doesn't pull you in.
+- **Jack:** when one player walks into Jack's trigger spot (the corridor, the wall break, the leg cut), it fires in both games, so both Jacks start together. When the game makes two Jack bodies at once, both games now number them the same way.
+- **Enemy animations ship with the mod:** 95 enemy animation lists (Marguerite, the old house enemies, the bugs and more), 65 more lists the enemy sync can pick from, and 121 more of Ethan's clip names. Until now the shipped enemy lists weren't being read at all, and the extra lists only reached players who had none of their own.
+- **Mia walk test fix:** it now uses the exact step from the probe that sets her off (PosCheck_EventEndPos_Loop → the next state).
+- Since alpha 47, any enemy (not only bosses) that the game rebuilds after a death and retry is taken over again.
+
+## v0.12 alpha 47
+
+- **Cutscenes no longer play twice.** When your own game starts a scene by itself (like the end of the guest house), the other player's copy of that scene isn't played on top of it.
+- **Bosses after a death and reload.** The game makes a new Mia (or other boss) when you reload, and the other player's game kept steering the old one. The new one ran her own AI and walked off for good. The new body is now taken over and plays the host's animations.
+
+## v0.12 alpha 46
+
+- **Boss targeting.** When a boss is down to its last quarter of health, it goes for the host and stays on the host, so the finishing moves (Mia's knife grab, the last axe blows) can happen. A player within 1.5 m of a boss is the one it goes for, so there's no more coin toss while you're standing right next to her.
+
+## v0.12 alpha 45
+
+- **Mia's fight after the wall-throw scene.** Force gimmicks was starting the fight's own script on the other player's game just before the cutscene, so Mia's AI woke up underneath it and softlocked. Force gimmicks no longer starts fights, events, enemies or anything about a character. It now only sets the level's state: objectives, locks, doors, keys, shutters, barricades and hatches.
+- **Chain cuts are shared** (the hallway cupboard and the basement jail door). The cut plays on the other player's body and never pulls you in. If it can't play on the body, it isn't done in your game.
+- **Phones are shared again.** When one of you answers, the other game's phone is answered too, played on the stand-in.
+- **Mia walk test fix:** it now finds the right step to copy when the other player's Mia sets off.
+
+## v0.12 alpha 44
+
+- **Force gimmicks no longer moves objects.** Since alpha 42 it set the fridge, piano, chain and other objects themselves, and that made the game play the interaction on *your* player. Objects go back to the stand-in: the other player's body presses them, and the move plays on it. Force gimmicks now only covers the level's own scripts, and it never sets anything that would take over your player.
+- **Level script steps apply straight away**, so they no longer lag 1–2 seconds behind.
+- **The other player's body moves smoothly.** Positions arrived in bunches and the body jumped. Now it replays their movement on their own clock, a fraction of a second behind.
+
+## v0.12 alpha 43
+
+- **Force gimmicks reworked.** Each object now has its own queue, so one stuck object no longer holds up the rest. In the last test, one looping object made every interaction arrive late or replay. Steps now follow the other player's timing, and an object that is already on its way is left alone. Objects with their own sync are left out: enemies, players, cutscene actors, doors, phones and sounds. This also stops the hitch every 3 seconds.
+- **The other player's body sends its position twice as often** (40 a second, 60 during an interaction).
+- **Cutscene teleport** now lines up your camera with the other player's camera.
+- **Fights:** the other player's body gets the extra animation lists the game adds during a fight (Mia's grabs and throws), so it should T-pose less.
+- **Scripted moves:** an animation that wasn't loaded yet is tried again (the fridge), and the bolt-cutter cut matches the right animation.
+- **Mia walk test fix (off by default):** when one player's Mia sets off, the other player's Mia sets off too, but only if she's waiting one leg behind.
+
+## v0.12 alpha 42
+
+- **"Force gimmicks" now covers every state machine in the level** (not the animation ones). Steps go across in the order they happened, a few at a time. A step waits until the other game is ready for it. Steps for a room the other player isn't in are kept until they get there.
+- **Bugs and other repeated enemies get the same name in both games**, given in the order they appear (like the Molded), so each one matches up.
+- **Using the crank plays on the other player's body.**
+
+## v0.12 alpha 41
+
+- **44 more of Ethan's animations ship with the mod**: axe hits, knife and chainsaw attacks, damage reactions, staggers and reloads. These let the other player's body show more of the fighting.
+
+## v0.12 alpha 40
+
+- **The shared item box should now work:** items one player puts in or takes out are added to or removed from the other player's box, using the game's own box calls. Weapons aren't shared yet; everything else is.
+
+## v0.12 alpha 39
+
+- **Developer probe:** during cutscenes it now records which Ethan objects the game uses and which animations they play, to fix the other player's body standing in a T-pose in cutscenes.
+
+## v0.12 alpha 38
+
+- **New "Force gimmicks" box** (under the cutscene force box, off by default, both players tick it). Every level script follows the other game step by step, the way the story flags do.
+- **New enemy line on screen:** every nearby enemy, who it's going for, and the countdown to its next coin toss or switch. Both players see it.
+- **Enemy copies more than 2 m from the host's enemy are put straight back** (for example after Jack breaks through the wall at dinner).
+- **Cutscenes now move you only if you're more than 0.5 m away** (was 1.5 m).
+- **The ladder and phone "how far back" sliders are gone.** The other player's body is placed exactly, so they aren't needed.
+- **25 more enemy animation lists ship with the mod** (65 in total), installed with the mod for everyone.
+
+## v0.12 alpha 37
+
+- **Developer probe:** the item box section now records more about the box, to finish the shared item box.
+
+## v0.12 alpha 36
+
+- **New: the game's own level scripts follow each other step by step.** This covers Mia's walk (with the "Mia walk fix" tick), the floor hatch, the garage shutter and the garage fight, including its music and its end. A step is only copied when the other game is at the same step, so nothing jumps ahead.
+- **The Mia walk fix no longer throws her into walls:** it uses the level's own walk script instead of playing her animation.
+- **Enemies are no longer steered during cutscenes**, so Jack doesn't chase the wrong player for a scripted grab.
+- **Mia switches between players twice as often.**
+- **Jack no longer stays frozen for the joiner after a retry:** his animations are picked up again once his model is ready.
+- **The taped box over the garage shutter switch is shared**, and the shutter button scene plays for both.
+- **The hallway cupboard chain is fully unshared** (the item-use side still shared it).
+- **The garage car's collision is refreshed less often**, to cut down the jumping.
+
+## v0.12 alpha 35
+
+- **Jack no longer turns into an invisible, independent Jack in the joiner's game.** When he leaves (under the floor, between fights), the joiner's Jack now goes away too, instead of being woken up with his own AI. He comes back when the host's Jack does.
+- **Phone calls play only for the player who answers.** The other player keeps control, and the call still counts for both through the story. This stops the freezes. The phone box in the menu turns the old shared answering back on.
+- **The garage car's collision should now follow the car** in the game of the player who isn't driving (a first try).
+
+## v0.12 alpha 34
+
+- **The hallway cupboard chain (with the fuse) is no longer shared:** each player cuts their own. Sharing it caused problems.
+- **The other player's position is sent twice as often** (20 times a second, 30 during an interaction).
+- **New test option: "Mia walk fix".** When the other player's Mia sets off, yours walks the same stretch. Both players tick it; tell us what she does.
+- **36 more enemy animation lists ship with the mod** (Mia's fights, Jack's chainsaw and garage fights).
+- The debug file now records what the host's game is given for the joiner's hits, to make enemies flinch next.
+
+## v0.12 alpha 33
+
+- **The other player's body now stands exactly where their character is and faces the same way.** Alpha 31's position messages never arrived; now they do, all the time, not just during interactions, so the camera no longer drags the body around.
+- **Loading a save or starting a new game: the host's story flags win.** The joiner's game switches flags on and off to match the host's, so an old save can't jumble the story. During play, whoever triggers a flag first still counts for both.
+- **Mia's wall throw is run by the host's game** (the "each game runs its own enemies" option is off by default again).
+- **Bolt cutters and other tools now show in the other player's hand during interactions.** Thanks to Croissant for the approach.
+- **The kitchen tap is shared:** using it plays on the other player's body in both games.
+
+## v0.12 alpha 32
+
+- **Enemies now go for the other player's actual body.** Before, they aimed at an invisible marker that was only roughly where that player stood, so Mia went for the wrong spot.
+
+## v0.12 alpha 31
+
+- **The other player's body is placed right during interactions.** While someone climbs a ladder, opens something or does any scripted move, the other game puts their body exactly where their character stands and faces, not under their camera. Thanks to Croissant for the approach.
+
+## v0.12 alpha 30
+
+- **Pausing or opening the item box now freezes the other player too.** It uses the game's own speed (REFramework's "application timescale"), so the other player's Ethan stops along with everything else.
+- **The other player's animations no longer switch off after a pause.** A frozen game looked like a stuck animation, and after three of those the body stopped animating (ladder, tap and other moves played nothing).
+- **Mia no longer jumps ahead on her walk.** Each player walks up to their own Mia again; the jump could soft-lock the game.
+- **Two clearly separate enemy systems** in the enemy sync settings: NEW (the host runs every enemy and boss, the default) or OLD (the hand-over to the nearer player). The choice is remembered; both players pick the same one.
+- **Enemies can go for the other player (experimental).** With the new system, the host's enemies pick the nearer player, or flip a coin when both are close. They then go for a stand-in object kept where the other player is. This is guesswork and can be switched off in the same place.
+
+## v0.12 alpha 29
+
+- **The hatch key is each player's own again.** Sharing it left the hatch openable for only one player.
+- **Items found by examining things (keys, the dog head) can no longer be taken twice.** When one player takes one, it is removed from the other player's game as soon as it appears there.
+- **Developer probe:** a new tick watches every state machine near you automatically (enemy AI included) and notes items found by examining things; the log now holds 60,000 lines.
+
+## v0.12 alpha 28
+
+- **Mia's walk now moves on for both players.** Whoever reaches her first sets her off in both games (this was reading her walk signal the wrong way round).
+- **A finishing move while you're down now takes your partner down too**, like other instant kills (Jack's grab from behind in the chainsaw fight).
+- **The shelf above the garage moves for both players.**
+- **Story flags are sent again after a load**, so a player who reloads gets everything the other player has.
+- **Developer probe:** enemy AI target details, to make the host's enemies go after both players.
+
+## v0.12 alpha 27
+
+- **The host now runs every enemy.** Enemies are no longer passed back and forth between the games (that caused Jack and Mia to restart scenes, lose track and desync).
+- **Opening the pause menu or the item box freezes the other player's game** until it is closed. Tutorials and other pop-ups don't freeze anyone.
+- **Tutorials and the objective screen no longer stop the other player from interacting.**
+- **The cop scene's earlier parts play only for whoever walks into them**; only the main part moves and plays for both.
+- **The other player's body keeps facing the object during an interaction** instead of turning with their camera.
+- **Enemy animation data now ships with the mod**, so new installs aren't missing enemy animations.
+
+## v0.12 alpha 26
+
+- **SteamOS / Proton: Steam join works when Steam doesn't report the signed-in account.** The launcher now reads Steam's newer login file format.
+
+## v0.12 alpha 25
+
+- **Garage: Jack stealing the car no longer pulls the other player in**; they watch from outside.
+- **A player riding in the car is put out before it explodes.**
+- **The garage fight ends for both players** (and its music stops) once the car is wrecked, instead of waiting for later story steps.
+- **The hatch key under the house is shared**: whoever picks it up, the other player gets one too, so both can open the hatch.
+- **Interaction animations on the other player start a moment later**, once the body has reached the spot, so they no longer play slightly behind.
+- **A downed player is shown crawling** instead of standing.
+- **Enemy animation files are saved as they are found**, so new animations are kept for the next session.
+- **Developer probe:** Mia's walk section now records the values that make her wait for the player.
+
+## v0.12 alpha 24
+
+- **The other player's body stands on its feet.** Its height came from their camera, so looking down or leaning sank it into the floor. It now stands on the player's real position (thanks to Croissant for the approach).
+- **Jack stays with the host.** Handing him to the other game left him frozen, or invisible and still dealing damage.
+- **The cop scene moves both players only at its last part**; the earlier parts play where each player stands.
+- **"Each game runs its own enemies until the Mia fight" is on by default.**
+- **Mia gets her AI back half a second after a cutscene ends**, not the moment it stops.
+- **Story flags are checked more often**, while copied flags still switch on at a steady pace.
+
+## v0.12 alpha 23
+
+- **DLC cutscenes play for both players.** Daughters, Bedroom and Nightmare were mistaken for flashback tapes, so their cutscenes were never shared or forced. A DLC episode is now treated like the main story.
+- **Starting Nightmare waits for both players**, like the other DLC episodes.
+- **The quick-select wheel no longer stops your partner interacting.**
+- **Deaths in Daughters reach your partner straight away**, when Jack's catch scene starts rather than 15 seconds later.
+- **Enemies change hands less often.** Jack kept being passed between the games every few seconds and lost track of who to chase; a hand-over now holds for longer.
+- **Molded that died but stayed standing are hidden.**
+- **Story flags are sent at the steadier pace of earlier builds**, so they don't crowd out items and other messages.
+- **The stand-in no longer freezes in place** during your partner's interactions (the alpha 18 change is switched off).
+
+## v0.12 alpha 22
+
+- **SteamOS / Proton: "Steam does not seem to be running" fixed.** With the game running in Proton, the launcher could not tell which Steam account was signed in and refused to start a Steam join. It now also uses the login name Steam gives the programs it starts, and the account Steam marks as most recent while Steam is running. If it still can't tell, the launcher's log says exactly what it looked at.
+
+## v0.12 alpha 21
+
+- **No more T-posing enemy models.** The old experiment that showed a model in place of the other player's enemies is switched off for everyone who updates. Enemies are their real selves again.
+- **Animation data ships with the mod.** The motion lists and motion banks recorded during testing now come with every install, so players who never recorded their own get them too.
+- **Bedroom:** your answer to Marguerite is passed to your partner straight away, even mid-cutscene, and her reply plays for both of you.
+- **Developer probe:** a choice-menu section, to find how to make your partner's on-screen answer match yours.
+
+## v0.12 alpha 20
+
+- **See when your partner pauses.** If your partner opens the pause menu or the item box, a line at the top centre of your screen says so ("... has paused the game" / "... is at the item box"). This prepares for holding cutscenes while one of you is paused.
+- **Movies:** each game now tells the other when its full-screen movie starts and ends. Skipping a movie for both players needs the game's own skip call, and the developer probe now watches for it.
+- **Developer probe:** a movie section lists every movie object, how long it played, and every skip-like call the game makes, so one skipped movie shows how to skip it for both of you.
+
+## v0.12 alpha 19
+
+- **Shared item box.** When you close the item box, what you put in or took out is sent to your partner. Their box gets the same change the next time their box is closed and nothing else is going on. This is a first version; the log says whether each change landed.
+- **A simpler co-op panel.** Story flags, item uses, buttons, scripted one-offs (fridge, van door, pots...), phone calls, the stand-in body, drawers and boxes, weapon sounds, muzzle flash, pushed props, the shadow puzzle and tapes are now always on. Their ticks are gone and only their status lines remain.
+- **Research tools moved out of the co-op script.** The garage car probe, the model collection (F11) and the enemy animation recorder now live in the developer probe, so players don't carry them.
+- **Developer probe:** it reads the item box contents (what changed each visit), collects models into the same file as before, lists the garage car's types, and now also watches the Nightmare Molded. In the launcher, the "Developer probe..." button updates an installed probe, and the launcher keeps it up to date on every start once it's installed.
+
+## v0.12 alpha 18
+
+- **Your partner's body stays put while they use something.** Opening the fridge, a door, a drawer: their camera swings about during these, and their body used to swing with it. Now the body stays where they stood, the animation plays on it, and it eases back under their camera when they're done.
+- **The cop at the window (chapter 3):** the main scene brings both players together and plays for both; the two short pieces around it play for both without moving anyone.
+- **Mia leading the way (chapter 1):** when one player reaches Mia and she sets off, the other game's Mia is told to walk on too. This is a first try; the log says whether it worked.
+- **Developer probe:** a deep look at enemy animations (every animation bank each enemy holds, which ones load and unload and when, and every clip played), a recorder for Mia's walk (how close you are when she sets off or waits), and Jack's-eyes readings now only for the boathouse Jack (they were firing on the main-house Jack).
+
+## v0.12 alpha 17
+
+The co-op script is the same as alpha 16. This release adds developer probe tools for the next playthroughs (the launcher's "Developer probe..." button; the probe only reads, it never changes the game):
+
+- **Interaction trace** (button, 60 seconds): shows which of the game's checks run before a prompt appears and when something is used. It tells us where the alpha 16 interaction lock should take hold.
+- **Enemy targets:** who each enemy is going after, with a line whenever that changes. This is groundwork for passing enemies between players and for waking Jack correctly.
+- **Cutscenes and events:** every scripted event the game runs, when it starts and how long it lasts, to fine-tune when your partner's story progress is allowed through.
+- **Crash safety:** the last 80 log lines are kept in a separate small file (`probe_tail.json`), rewritten every second, so a crash still leaves its last moments behind. The probe log now keeps 12,000 lines instead of 2,000.
+
+## v0.12 alpha 16
+
+- **No interacting while your partner is in a menu.** While the other player has the inventory, the pause menu, the item box or another menu open, doors, buttons, drawers, items and puzzles can't be used on your side until they close it. A line on screen says why. Story triggers you walk into are never held back, and if the connection drops the hold clears itself within 6 seconds.
+- **New developer probe tools** (the launcher's "Developer probe..." button; the probe only reads, it never changes the game):
+  - **Jack's eyes:** in the boathouse fight, his damage numbers and every eye or weak point on him, with the moment each one disappears.
+  - **Item box:** the item boxes in the scene, and every time a menu (item box, inventory, pause...) opens or closes, with how many items the inventory holds at that moment.
+  - **Objects near me:** everything within 10 m, watched for 3 minutes. It notes anything that moves, switches on or off, or disappears (crates, props, crows, scripted objects).
+- **A lighter co-op script.** Seven old test probes (Jack's eyes, VR body, melee, crates, props, crows, scene actors) moved out of `re7mp.lua` into the developer probe. That's about 1,700 lines less in the co-op script, with the same co-op behaviour. Their buttons left the co-op panel; use the developer probe instead.

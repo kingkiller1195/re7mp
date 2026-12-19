@@ -1,4 +1,7 @@
 #include "engine.hpp"
+#include "lobby.hpp"
+#include "bug_report.hpp"
+#include "player_name.hpp"
 #include "steam_transport.hpp"
 
 #include <algorithm>
@@ -18,6 +21,7 @@
 #include "packet.hpp"
 #include "save_resign.hpp"
 #include "save_sync.hpp"
+#include "coop_folder.hpp"
 
 namespace re7mp {
 
@@ -25,7 +29,7 @@ namespace {
 constexpr float kOrbitRadius = 3.0f;  // metres: the friend circles a spot at this distance when the script asks for a one-state animation test ("walk", "run" ...)
 constexpr const char* kLoopbackName = "Ethan's friend";  // (10.5; "Loopback Bot" before: the script knows both names)
 constexpr int kBotReadyDelayMs = 1500;  // how long the friend takes to "press ready" after you
-constexpr size_t kMaxPendingMessages = 64;
+constexpr size_t kMaxPendingMessages = 256;  // (12.106: 64 filled in a few seconds while the other game loaded a tape, and every drop was logged)
 constexpr size_t kInboxSize = 64;
 using Clock = std::chrono::steady_clock;
 using std::chrono::milliseconds;
@@ -53,6 +57,7 @@ struct PendingMessage {
     std::string payload;
     Clock::time_point first, last;  // first = when the retry clock started (it only runs while the other player is reachable)
     Clock::time_point born;         // when the Lua script handed it over (hard limit, in case the other player never shows up)
+    int tries = 0;                  // (12.106) resends so far, for the growing wait
 };
 
 std::string timestamp_now() {
@@ -68,6 +73,20 @@ std::string timestamp_now() {
     return b;
 }
 
+// (12.156) "2026-12-17 21-04-33": a folder name for a copy of the saves
+std::string backup_stamp() {
+    std::time_t tt = std::time(nullptr);
+    std::tm tmv{};
+#ifdef _WIN32
+    localtime_s(&tmv, &tt);
+#else
+    localtime_r(&tt, &tmv);
+#endif
+    char b[32];
+    std::strftime(b, sizeof(b), "%Y-%m-%d %H-%M-%S", &tmv);
+    return b;
+}
+
 struct OutFile {
     uint32_t id = 0;
     std::vector<uint8_t> data;
@@ -77,6 +96,7 @@ struct OutFile {
     size_t offset = 0;
     bool begun = false;
     Clock::time_point started;
+    Clock::time_point next_piece{};  // (12.136) the bug report is paced: see the send loop
 };
 
 struct InFile {
@@ -163,6 +183,15 @@ bool Engine::start(const Config& cfg, std::string& err) {
                 const Transport right = steam_i_host(a->self_id(), a->peer_id()) ? Transport::SteamHost : Transport::SteamJoin;
                 cfg_.transport = right;
             }
+            {   // (12.35) the line behind Steam's "Join Game": who I am, this version's protocol and my name (no direct address: this is the Steam route)
+                Invite inv;
+                inv.steam_id = a->self_id();
+                inv.protocol = static_cast<int>(kProtocolVersion);
+                inv.name = clean_player_name(cfg_.name);
+                a->set_presence(make_invite(inv));
+            }
+            lobby_self_ = a->self_id();
+            lobby_peer_ = a->peer_id();
             net_ = std::move(a);
         } else if (cfg_.transport == Transport::TcpHost) {
             auto a = TcpTransport::create(TcpTransport::Role::Host, cfg_.listen_port, cfg_.peer_host, cfg_.peer_port, err);
@@ -179,6 +208,8 @@ bool Engine::start(const Config& cfg, std::string& err) {
         }
     }
 
+    if (cfg_.mode == Mode::Loopback || cfg_.transport == Transport::TcpHost) { lobby_self_ = 1; lobby_peer_ = 2; }  // (12.116) over TCP: 1 listens, 2 connects
+    else if (cfg_.transport == Transport::TcpJoin) { lobby_self_ = 2; lobby_peer_ = 1; }
     FileBridge(cfg_.data_dir).clear_stale();
     {
         std::lock_guard<std::mutex> g(mu_);
@@ -195,6 +226,8 @@ bool Engine::start(const Config& cfg, std::string& err) {
         std::lock_guard<std::mutex> g(mu_);
         bot_char_want_.clear();
     }
+    // (12.158) before this returns: the launcher starts RE7 next, and the script reads this as it loads
+    write_saveset_flag(cfg_.data_dir, !cfg_.coop_dir.empty(), static_cast<int64_t>(std::time(nullptr)));
     stop_ = false;
     running_ = true;
     thread_ = std::thread(&Engine::run, this);
@@ -203,7 +236,10 @@ bool Engine::start(const Config& cfg, std::string& err) {
 
 void Engine::stop() {
     stop_ = true;
-    if (thread_.joinable()) thread_.join();
+    if (thread_.joinable()) {
+        thread_.join();
+        write_saveset_flag(cfg_.data_dir, false, static_cast<int64_t>(std::time(nullptr)));  // (12.158) RE7 started from now on is single-player
+    }
     running_ = false;
     net_.reset();
     fake_.reset();
@@ -262,6 +298,8 @@ void Engine::run() {
     uint32_t event_session = 0, event_id = 0;
     PendingEvent pending;
     std::deque<PendingMessage> pending_msgs;
+    size_t dropped_msgs = 0;                 // (12.106)
+    Clock::time_point dropped_logged{};
     std::set<uint32_t> seen_msg_ids;
     std::deque<uint32_t> seen_msg_order;
     uint32_t seen_msg_session = 0;
@@ -302,28 +340,69 @@ void Engine::run() {
     std::vector<uint8_t> bufv(20480);  // big enough for a file chunk
 
     // --- co-op save sharing state ---
-    const char* role_name = cfg_.mode == Mode::Loopback || cfg_.transport == Transport::TcpHost || cfg_.transport == Transport::SteamHost ? "host" : "join";
+    // (12.116) the role is the lobby's now (lobby.hpp): it starts as before (the lower Steam ID, or the PC that listens over TCP) and changes when the host hands it on
+    Lobby lobby;
+    lobby.reset(lobby_self_, lobby_peer_);
+    const std::filesystem::path lobby_file = cfg_.data_dir / "re7mp_lobby.txt";  // "<partner id> <epoch> <host id>": the last choice with this partner
+    {
+        std::ifstream lf(lobby_file);
+        unsigned long long pid = 0, hid = 0;
+        unsigned long ep = 0;
+        if (lf >> pid >> ep >> hid && pid == lobby_peer_ && ep > 0) lobby.remember(static_cast<uint32_t>(ep), hid);
+    }
+    auto save_lobby = [&]() {
+        std::ofstream lf(lobby_file, std::ios::trunc);
+        if (lf) lf << lobby_peer_ << " " << lobby.epoch() << " " << lobby.host() << "\n";
+    };
+    const bool loop_mode = cfg_.mode == Mode::Loopback;
+    auto role_now = [&]() -> const char* { return (loop_mode || lobby.i_host()) ? "host" : "join"; };
+    const char* role_name = role_now();
+    bool lobby_send_now = false;
+    std::unique_ptr<OutFile> bug_send;  // (12.119) the bug-report file being sent
+    InFile bug_in;                      // (12.119) ... and the one being received
+    Clock::time_point lobby_sent_at{};
+    auto lobby_changed = [&](const std::string& why) {
+        role_name = role_now();
+        save_lobby();
+        log("Lobby: " + lobby.name_of(lobby.host()) + (lobby.i_host() ? " (you) now host" : " now hosts") + " (" + why +
+            "). The host's game runs the enemies; this is best changed before loading a save.");
+    };
     CoopManifest manifest(cfg_.data_dir / "re7mp_coop_saves.json");
     std::unique_ptr<SaveWatcher> watcher;
     bool save_sync_on = false;
-    std::string last_save_event = "Save sharing is off.";
+    bool warned_file_ignored = false;
+    std::string last_save_event = "Co-op save notes and save copies are off.";
     std::unique_ptr<OutFile> out_file;
     std::deque<std::filesystem::path> save_queue;
     InFile in_file;
     uint32_t file_seq = 0;
     Clock::time_point last_save_poll{}, last_any{};
+    Clock::time_point saved_mark_look{}, save_watch_until = Clock::now() + seconds(20);  // (12.129) the save folder is watched after a save only
+    std::filesystem::file_time_type saved_mark_time{};
+    bool saved_mark_have = false;
     std::deque<std::vector<uint8_t>> bot_frames;  // loopback bot: a received save being echoed back
     InFile bot_in;
     if (cfg_.save_sync) {
         std::error_code sec;
         if (cfg_.save_dir.empty() || !std::filesystem::is_directory(cfg_.save_dir, sec)) {
-            last_save_event = "Save sharing is off: the save folder was not found.";
+            last_save_event = "Co-op save notes and save copies are off: the save folder was not found.";
         } else {
             save_sync_on = true;
             manifest.load();
+            {   // (12.156) before anything else: a copy of the save folder as it is now (the folder itself is only read)
+                const BackupResult b = backup_save_folder(cfg_.save_dir, cfg_.data_dir / "re7mp_save_backups", backup_stamp(), 10);
+                if (b.ok) {
+                    manifest.set_backup(b.dir.u8string());
+                    log(std::string(b.made ? "Copied your save folder (" : "Your saves have not changed since the last copy (") + std::to_string(b.files) + " files): " +
+                        b.dir.u8string() + ". To go back: close the game and copy those files over the ones in your save folder.");
+                } else {
+                    log("Your saves were NOT copied: " + b.why + ".");
+                }
+            }
             watcher = std::make_unique<SaveWatcher>(cfg_.save_dir, cfg_.save_stable_ms);
             watcher->baseline();
-            last_save_event = "Save sharing is on. Saves you make while connected are sent to the other player.";
+            last_save_event = cfg_.share_save_files ? "Save sharing is on. Saves you make while connected are sent to the other player."
+                                                       : "Saves you make while connected are noted as co-op saves with the other player. Nothing is sent and no save is changed.";
             my_account = account_of_save_dir(cfg_.save_dir);
             st.my_account = my_account;
             {   // which folder, and what is in it: with two Steam accounts the wrong one is easy to pick
@@ -346,6 +425,56 @@ void Engine::run() {
                       save_sync_on ? list_occupied(cfg_.save_dir) : std::vector<int>{},
                       save_sync_on ? cfg_.save_dir.u8string() : std::string());
     };
+    // (12.158) THE CO-OP FOLDER. Every save in it is a co-op save, whoever is connected at that moment; what is noted is with whom and when. The files are only listed.
+    const bool coop_on = !cfg_.coop_dir.empty();
+    CoopManifest coop_notes(coop_on ? coop_notes_file(cfg_.data_dir, cfg_.coop_dir) : std::filesystem::path());
+    struct CoopSeen { std::filesystem::file_time_type when{}; Clock::time_point since{}; bool noted = true; };
+    std::map<int, CoopSeen> coop_seen;
+    Clock::time_point coop_look{}, flag_at = Clock::now();
+    auto look_at_coop = [&](bool last_look) {
+        const auto at = Clock::now();
+        bool changed = coop_notes.prune(cfg_.coop_dir, false) > 0;  // deleted in the game's own menu
+        for (const auto& r : save_rows(cfg_.coop_dir)) {
+            auto [it, fresh] = coop_seen.try_emplace(r.slot);
+            CoopSeen& s = it->second;
+            if (fresh || s.when != r.when) {
+                s.when = r.when;
+                s.since = at;
+                s.noted = false;
+            }
+            if (s.noted || (!last_look && at - s.since < milliseconds(cfg_.save_stable_ms))) continue;
+            s.noted = true;
+            CoopEntry e;
+            e.slot = r.slot;
+            e.role = "with";
+            e.partner = cfg_.mode == Mode::Loopback ? std::string("Ethan's friend") : st.remote_name;
+            if (e.partner.empty()) {  // nobody was here yet: whoever this slot was with before stays
+                for (const auto& o : coop_notes.entries()) if (o.slot == r.slot) e.partner = o.partner;
+            }
+            e.partner_account = peer_account;
+            e.when = timestamp_now();
+            e.label = "CO-OP with " + e.partner + " " + e.when;
+            coop_notes.upsert(e);
+            changed = true;
+            log(std::string("Co-op save: ") + (r.slot == 0 ? std::string("the autosave") : "slot " + std::to_string(r.slot)) +
+                (e.partner.empty() ? "" : ", with " + e.partner) + ". Your single-player saves are not touched.");
+        }
+        if (changed) coop_notes.save("", true, {}, cfg_.coop_dir.u8string());
+        if (changed || last_look) write_coop_labels(cfg_.data_dir, cfg_.coop_dir, coop_notes);  // (12.160) the names and dates in the Load screen
+    };
+    if (coop_on) {
+        coop_notes.load();
+        {   // (12.160) names for saves that were copied from the single-player list
+            CoopManifest older(cfg_.data_dir / "re7mp_coop_saves.json");
+            older.load();
+            if (carry_partners(older, cfg_.coop_dir, coop_notes) > 0) coop_notes.save("", true, {}, cfg_.coop_dir.u8string());
+            write_coop_labels(cfg_.data_dir, cfg_.coop_dir, coop_notes);
+        }
+        for (const auto& r : save_rows(cfg_.coop_dir)) coop_seen[r.slot].when = r.when;  // what is there now is known already
+        look_at_coop(false);
+        last_save_event = "Co-op saves go to their own folder: " + cfg_.coop_dir.u8string();
+        log(last_save_event);
+    }
     Clock::time_point last_prune = Clock::now();
     std::map<int, std::filesystem::file_time_type> verify_seen;  // file times of the received copies, to notice a rewrite
     if (save_sync_on && manifest.prune(cfg_.save_dir, true) > 0) log("Forgot co-op saves whose slot changed while this tool was closed.");
@@ -364,12 +493,19 @@ void Engine::run() {
         log("Started: connecting over TCP to " + cfg_.peer_host + ":" + std::to_string(cfg_.peer_port));
     }
 
+    // (12.126, the owner: "the exe should only give and receive when asked for the files ... rather than checking them") the four files the game script writes are looked at once
+    // every kBridgeEveryMs, not on every pass of this loop (a pass is about 3 ms: each file's time and size were asked for about 300 times a second, while the script writes the
+    // pose 25 times a second and the enemies at most 60). The game's own file reads and writes stall at 5-6 s intervals in the 12.124 files; this is far fewer looks at the folder.
+    constexpr int kBridgeEveryMs = 8;
+    Clock::time_point last_bridge{};
     while (!stop_) {
         const auto now = Clock::now();
+        const bool bridge_due = now - last_bridge >= milliseconds(kBridgeEveryMs);
+        if (bridge_due) last_bridge = now;
 
         // 1. Pose from the Lua script -> peer.
         LocalPose lp;
-        if (bridge.poll_pose(lp)) {
+        if (bridge_due && bridge.poll_pose(lp)) {
             st.have_local = true;
             st.lx = lp.x;
             st.ly = lp.y;
@@ -393,7 +529,7 @@ void Engine::run() {
 
         // 1b. One-shot event from the Lua script -> peer, resent until acked.
         LocalEvent le;
-        if (bridge.poll_event(le)) {
+        if (bridge_due && bridge.poll_event(le)) {
             pending.active = true;
             pending.id = ++event_seq;
             pending.type = le.type;
@@ -420,10 +556,16 @@ void Engine::run() {
 
         // 1c. Reliable messages (chat, pings, item events...) from the Lua script -> peer, resent until acked.
         std::vector<LocalMessage> lms;
-        if (bridge.poll_messages(lms)) {
+        if (bridge_due && bridge.poll_messages(lms)) {
             for (auto& lm : lms) {
                 if (pending_msgs.size() >= kMaxPendingMessages) {
-                    log("Too many unconfirmed messages: dropping the oldest.");
+                    // (12.106) one line per 5 s with the count, not one line per dropped message
+                    ++dropped_msgs;
+                    if (now - dropped_logged >= seconds(5)) {
+                        log("Too many unconfirmed messages: dropped " + std::to_string(dropped_msgs) + " of the oldest (the other player is not confirming).");
+                        dropped_logged = now;
+                        dropped_msgs = 0;
+                    }
                     pending_msgs.pop_front();
                 }
                 PendingMessage pm;
@@ -441,6 +583,7 @@ void Engine::run() {
         // a save being copied, the other game loading) were reported as "never confirmed" although nobody could have confirmed them yet.
         // They now wait for the link, with a 3-minute hard limit.
         const bool link_up = last_any != Clock::time_point{} && now - last_any < seconds(6);
+        int resent_this_pass = 0;
         for (auto it = pending_msgs.begin(); it != pending_msgs.end();) {
             if (!link_up && now - it->born <= seconds(180)) {
                 it->first = now;  // not reachable: the clock stands still and nothing is resent into the void
@@ -450,8 +593,15 @@ void Engine::run() {
                     (link_up ? "." : " (the link to them was down)."));
                 it = pending_msgs.erase(it);
             } else {
-                if (now - it->last >= milliseconds(250)) {
+                // (12.106, "too many unconfirmed messages ... destroying the connection") every unconfirmed message was sent again 4 times a second: with dozens
+                // waiting that is hundreds of packets a second into a link that is already struggling. Now the wait doubles with each try (0.25, 0.5, 1, 2 s, then
+                // every 2 s), and at most 16 are sent again per pass.
+                const int tries = it->tries;
+                const auto wait = milliseconds(250 * (1 << std::min(tries, 3)));
+                if (now - it->last >= wait && resent_this_pass < 16) {
                     it->last = now;
+                    ++it->tries;
+                    ++resent_this_pass;
                     send_message_packet(*net_, session, it->id, it->kind, it->payload);
                 }
                 ++it;
@@ -460,7 +610,7 @@ void Engine::run() {
 
         // 1f. Enemy snapshot from the Lua script (the host's game writes it) -> peer. Latest wins, never resent.
         LocalState lst;
-        if (bridge.poll_state(lst)) {
+        if (bridge_due && bridge.poll_state(lst)) {
             const auto sp = encode_state(session, ++state_seq, lst.payload);
             if (!sp.empty() && net_->send(sp.data(), sp.size())) ++st.states_sent;
         }
@@ -470,6 +620,135 @@ void Engine::run() {
         // 1d. (9.42) Tell the other player's re7mp.exe which Steam account this PC's saves belong to: once it is reachable, again after a
         // break in the connection, and every minute (it may have been restarted without us noticing). It is a reliable message of its
         // own kind, never shown to the script; the other exe consumes it.
+        // (12.118) a bug report filed here: its short message to the other player's launcher (reliable, like the lobby record)
+        {
+            std::vector<std::string> out;
+            {
+                std::lock_guard<std::mutex> g(mu_);
+                out.swap(bug_out_);
+            }
+            for (auto& bm : out) {
+                if (!valid_payload(bm)) continue;
+                PendingMessage pm;
+                pm.id = ++msg_seq;
+                pm.kind = kMsgBug;
+                pm.payload = std::move(bm);
+                pm.first = pm.last = pm.born = now;
+                send_message_packet(*net_, session, pm.id, pm.kind, pm.payload);
+                pending_msgs.push_back(std::move(pm));
+            }
+        }
+        // (12.119) THE FILES OF A BUG REPORT go to the launcher that filed it, one after another, with the save transfer's packets (FileBegin / Chunk / End,
+        // reliable on both links). Slot kBugSlot marks them, so a receiver never takes one for a save; the label is "bug|<report id>|<file name>". At most
+        // 16 pieces (128 KB) a pass, so the game's own packets keep flowing.
+        if (!bug_send && reachable) {
+            std::lock_guard<std::mutex> g(mu_);
+            if (!bug_files_out_.empty()) {
+                bug_send = std::make_unique<OutFile>();
+                bug_send->id = ++file_seq;
+                bug_send->slot = kBugSlot;
+                bug_send->label = ("bug|" + bug_files_out_.front().id + "|" + bug_files_out_.front().name).substr(0, 250);
+                bug_send->data.assign(bug_files_out_.front().data.begin(), bug_files_out_.front().data.end());
+                bug_send->crc = crc32(bug_send->data.data(), bug_send->data.size());
+                bug_send->started = now;
+                bug_files_out_.erase(bug_files_out_.begin());
+            }
+        }
+        if (bug_send) {
+            OutFile& o = *bug_send;
+            if (!reachable) {
+                o.begun = false;
+                o.offset = 0;
+            } else {
+                bool ok = true;
+                if (!o.begun) {
+                    const auto b = encode_file_begin(session, o.id, static_cast<uint32_t>(o.data.size()), o.crc, static_cast<uint16_t>(o.slot), o.label);
+                    ok = net_->send(b.data(), b.size());
+                    o.begun = ok;
+                }
+                // (12.136, 13 Dec: the host's launcher wrote "Steam: sending failed (Steam's answer 25)" ~460 times while a bug report went across) 25 is Steam's
+                // "limit exceeded": 16 pieces of 8 KB every pass filled its send queue, and the game's own packets were refused with them. One piece every
+                // kBugPieceGap (~130 KB/s, under Steam's default send rate), and a longer wait after a refused one.
+                constexpr auto kBugPieceGap = milliseconds(60);
+                constexpr auto kBugRefusedWait = milliseconds(250);
+                if (ok && o.begun && o.offset < o.data.size() && now >= o.next_piece) {
+                    const size_t n = std::min(kFileChunkBytes, o.data.size() - o.offset);
+                    const auto c = encode_file_chunk(session, o.id, static_cast<uint32_t>(o.offset), o.data.data() + o.offset, n);
+                    if (net_->send(c.data(), c.size())) { o.offset += n; o.next_piece = now + kBugPieceGap; }
+                    else { ok = false; o.next_piece = now + kBugRefusedWait; }
+                }
+                if (o.begun && o.offset >= o.data.size()) {
+                    const auto e = make_file_end(session, o.id);
+                    if (net_->send(&e, sizeof(e))) {
+                        log("Bug report: sent " + o.label.substr(o.label.rfind('|') + 1) + " (" + std::to_string(o.data.size() / 1024) + " KB) to the other player's launcher.");
+                        bug_send.reset();
+                    }
+                }
+            }
+            if (bug_send && now - bug_send->started > seconds(180)) {
+                log("Bug report: gave up sending a file to the other player (the connection was too slow or down).");
+                bug_send.reset();
+            }
+        }
+        // (12.116) the lobby record: every 5 s while the other player is reachable, and at once after a change
+        if (!loop_mode) {
+            if (give_host_req_.exchange(false)) {
+                std::string why;
+                const uint64_t to = lobby_peer_;
+                if (lobby.transfer(to, why)) {
+                    lobby_changed("you handed it on");
+                    lobby_send_now = true;
+                } else {
+                    log("Lobby: could not hand the host role on: " + why + ".");
+                }
+            }
+            if (reachable && (lobby_send_now || now - lobby_sent_at >= seconds(5))) {
+                lobby_send_now = false;
+                lobby_sent_at = now;
+                std::string my_name;
+                {
+                    std::lock_guard<std::mutex> g(mu_);
+                    my_name = name_;
+                }
+                lobby.set_my_name(my_name);
+                PendingMessage pm;
+                pm.id = ++msg_seq;
+                pm.kind = kMsgLobby;
+                pm.payload = lobby_text(lobby.epoch(), lobby.host(), lobby.self(), my_name);
+                pm.first = pm.last = pm.born = now;
+                send_message_packet(*net_, session, pm.id, pm.kind, pm.payload);
+                pending_msgs.push_back(std::move(pm));
+            }
+            lobby.set_name(lobby_peer_, st.remote_name);
+            st.i_am_host = lobby.i_host();
+            st.can_give_host = lobby.i_host() && lobby.peer_seen() && reachable;
+            st.give_to = lobby.name_of(lobby_peer_);
+            std::string line;
+            for (const auto& m : lobby.members()) {
+                if (!line.empty()) line += ",   ";
+                line += (m.id == lobby.self() ? std::string("You") : lobby.name_of(m.id));
+                if (m.id == lobby.host()) line += " (host)";
+                else if (m.id != lobby.self() && !m.seen) line += reachable ? " (older version: the lobby is off)" : " (not here)";
+            }
+            st.lobby_line = line;
+            // (12.117) the launcher lists the players one per row (the host first)
+            st.lobby_rows.clear();
+            for (int pass = 0; pass < 2; ++pass) {
+                for (const auto& m : lobby.members()) {
+                    if ((m.id == lobby.host()) != (pass == 0)) continue;
+                    std::string row = (m.id == lobby.self() ? lobby.name_of(m.id) + " (you)" : lobby.name_of(m.id));
+                    if (m.id == lobby.host()) row += "\tHost";
+                    else if (m.id != lobby.self() && !reachable) row += "\tNot connected";
+                    else if (m.id != lobby.self() && !m.seen) row += "\tJoined (older version)";
+                    else row += "\tJoined";
+                    st.lobby_rows.push_back(row);
+                }
+            }
+        } else {
+            st.i_am_host = true;
+            st.lobby_line = "You (host), Ethan's friend";
+            st.lobby_rows = {"You\tHost", "Ethan's friend (test bot)\tJoined"};
+        }
         if (my_account != 0 && save_sync_on) {
             if (!reachable) {
                 account_told = false;
@@ -486,7 +765,32 @@ void Engine::run() {
                 pending_msgs.push_back(std::move(pm));
             }
         }
-        if (save_sync_on) {
+        // (12.129, 13 Dec, the owner: "the disk is spiking at consistent times and affecting fps still, just make it so the files that the launcher needs is only checked when asked for")
+        // THE SAVE FOLDER IS LOOKED AT ONLY AFTER A SAVE. It was listed every 0.5 s and every co-op entry checked every 5 s, all session long; now the game script writes
+        // re7mp_saved.json when the game finishes saving (its get_NowSaving going false) and the folder is watched for kSaveWatchS after that (and for the first kSaveWatchS after the
+        // start), long enough for a save to settle. The marker itself is looked at once a second (its time only).
+        static constexpr int kSaveWatchS = 20;
+        // (12.158) the flag for the script is kept fresh only while RE7 is not sending positions: it is read once, as RE7 starts (again)
+        if (coop_on && !hooked && now - flag_at >= seconds(5)) {
+            flag_at = now;
+            write_saveset_flag(cfg_.data_dir, true, static_cast<int64_t>(std::time(nullptr)));
+        }
+        if (coop_on && now < save_watch_until && now - coop_look >= milliseconds(500)) {
+            coop_look = now;
+            look_at_coop(false);
+        }
+        if ((save_sync_on || coop_on) && now - saved_mark_look >= seconds(1)) {
+            const bool first_look = saved_mark_look == Clock::time_point{};
+            saved_mark_look = now;
+            std::error_code mec;
+            const auto mt = std::filesystem::last_write_time(cfg_.data_dir / "re7mp_saved.json", mec);
+            if (!mec && (!saved_mark_have || mt != saved_mark_time)) {
+                if (!first_look) save_watch_until = now + seconds(kSaveWatchS);
+                saved_mark_have = true;
+                saved_mark_time = mt;
+            }
+        }
+        if (save_sync_on && now < save_watch_until) {
             if (now - last_save_poll >= milliseconds(500)) {
                 last_save_poll = now;
                 for (auto& p : watcher->poll(now)) {
@@ -517,7 +821,36 @@ void Engine::run() {
                 const std::filesystem::path p = save_queue.front();
                 save_queue.pop_front();
                 std::vector<uint8_t> data;
-                if (!read_whole_file(p, data) || data.empty() || data.size() > kMaxFileBytes) {
+                if (!cfg_.share_save_files) {
+                    // (12.16) Label only: the save stays on this PC and is marked "co-op with <the other player>" in the Load screen. Nothing is sent,
+                    // so there is no transfer to fail, no re-signing for another Steam account and no slot to find on the other PC.
+                    if (!read_whole_file(p, data) || data.empty()) {
+                        log("Could not read " + p.filename().u8string() + " to label it.");
+                    } else {
+                        const uint32_t crc = crc32(data.data(), data.size());
+                        const int sl = parse_slot(p.filename().u8string());
+                        if (sl > 0 && !manifest.has_crc(crc)) {
+                            CoopEntry le;
+                            le.slot = sl;
+                            le.role = "with";
+                            le.partner_account = peer_account;
+                            le.partner = st.remote_name.empty() ? std::string("Player") : st.remote_name;
+                            {
+                                std::lock_guard<std::mutex> g(mu_);
+                                le.from = name_;
+                            }
+                            le.label = "CO-OP with " + le.partner + " " + timestamp_now();
+                            le.when = timestamp_now();
+                            le.crc = crc;
+                            le.size = data.size();
+                            manifest.upsert(le);
+                            ++st.saves_labelled;
+                            last_save_event = "Noted your save in Load screen row " + std::to_string(sl) + " as a co-op save with " + le.partner + " (nothing is sent).";
+                            log(last_save_event);
+                            publish_saves();
+                        }
+                    }
+                } else if (!read_whole_file(p, data) || data.empty() || data.size() > kMaxFileBytes) {
                     log("Could not read " + p.filename().u8string() + " to share it.");
                 } else {
                     const uint32_t crc = crc32(data.data(), data.size());
@@ -1091,7 +1424,21 @@ void Engine::run() {
                                 seen_msg_ids.erase(seen_msg_order.front());
                                 seen_msg_order.pop_front();
                             }
-                            if (m_kind == kMsgAccount) {  // (9.42) exe to exe: never handed to the script
+                            if (m_kind == kMsgBug) {  // (12.118) exe to exe: the other player filed a bug report; the window makes ours
+                                std::lock_guard<std::mutex> g(mu_);
+                                if (bug_in_.size() < 8) bug_in_.push_back(m_payload);
+                            } else if (m_kind == kMsgLobby) {  // (12.116) exe to exe: never handed to the script
+                                uint32_t ep = 0;
+                                uint64_t hid = 0, sid = 0;
+                                std::string nm2;
+                                bool answer = false;
+                                if (!parse_lobby_text(m_payload, ep, hid, sid, nm2)) {
+                                    log("Ignored a malformed lobby message from the other player.");
+                                } else if (lobby.heard(ep, hid, sid, nm2, answer)) {
+                                    lobby_changed(lobby.i_host() ? "the other player handed it to you" : "the lobby agreed on it");
+                                }
+                                if (answer) lobby_send_now = true;
+                            } else if (m_kind == kMsgAccount) {  // (9.42) exe to exe: never handed to the script
                                 uint32_t acct = 0;
                                 if (!parse_account_text(m_payload, acct)) {
                                     log("Ignored a malformed account message from the other player.");
@@ -1146,7 +1493,30 @@ void Engine::run() {
                     uint32_t fid = 0, ftotal = 0, fcrc = 0;
                     uint16_t fslot = 0;
                     std::string flabel;
-                    if (!save_sync_on) break;  // we are not sharing saves: ignore
+                    // (12.119) a bug report's file (slot kBugSlot): kept apart from the saves, whatever the save settings are
+                    if (decode_file_begin(buf, len, fid, ftotal, fcrc, fslot, flabel) && fslot == kBugSlot) {
+                        if (ftotal <= (64u << 20) && flabel.compare(0, 4, "bug|") == 0) {
+                            bug_in = InFile{};
+                            bug_in.active = true;
+                            bug_in.id = fid;
+                            bug_in.total = ftotal;
+                            bug_in.crc = fcrc;
+                            bug_in.label = flabel;
+                            bug_in.data.reserve(ftotal);
+                        }
+                        break;
+                    }
+                    fid = ftotal = fcrc = 0;
+                    fslot = 0;
+                    flabel.clear();
+                    if (!save_sync_on) break;  // we are not labelling/sharing saves: ignore
+                    if (!cfg_.share_save_files) {  // (12.16) saves are labelled, not sent: a file from an older tool is ignored
+                        if (!warned_file_ignored) {
+                            warned_file_ignored = true;
+                            log("The other player's tool tried to send a save file. Saves are only labelled now, so it was ignored (both of you can update re7mp.exe).");
+                        }
+                        break;
+                    }
                     if (decode_file_begin(buf, len, fid, ftotal, fcrc, fslot, flabel)) {
                         in_file = InFile{};
                         in_file.active = true;
@@ -1163,6 +1533,11 @@ void Engine::run() {
                     uint32_t fid = 0, foff = 0;
                     const uint8_t* fbytes = nullptr;
                     size_t fn = 0;
+                    if (bug_in.active && decode_file_chunk(buf, len, fid, foff, fbytes, fn) && fid == bug_in.id) {  // (12.119)
+                        if (foff == bug_in.data.size() && bug_in.data.size() + fn <= bug_in.total) bug_in.data.insert(bug_in.data.end(), fbytes, fbytes + fn);
+                        else { log("Bug report: a file from the other player arrived out of order; dropped."); bug_in.active = false; }
+                        break;
+                    }
                     if (!save_sync_on || !in_file.active) break;
                     if (decode_file_chunk(buf, len, fid, foff, fbytes, fn) && fid == in_file.id) {
                         if (foff == in_file.data.size() && in_file.data.size() + fn <= in_file.total) {
@@ -1176,6 +1551,22 @@ void Engine::run() {
                 }
                 case static_cast<int>(PacketType::FileEnd): {
                     uint32_t fid = 0;
+                    if (bug_in.active && decode_file_end(buf, len, fid) && fid == bug_in.id) {  // (12.119)
+                        InFile f = std::move(bug_in);
+                        bug_in = InFile{};
+                        if (f.data.size() != f.total || crc32(f.data.data(), f.data.size()) != f.crc) {
+                            log("Bug report: a file from the other player arrived damaged; dropped.");
+                        } else {
+                            const size_t b1 = f.label.find('|', 4);
+                            Engine::BugFile bf;
+                            bf.id = b1 == std::string::npos ? std::string() : f.label.substr(4, b1 - 4);
+                            bf.name = b1 == std::string::npos ? std::string("file") : f.label.substr(b1 + 1);
+                            bf.data.assign(f.data.begin(), f.data.end());
+                            std::lock_guard<std::mutex> g(mu_);
+                            if (bug_files_in_.size() < 32) bug_files_in_.push_back(std::move(bf));
+                        }
+                        break;
+                    }
                     if (!save_sync_on || !in_file.active) break;
                     if (decode_file_end(buf, len, fid) && fid == in_file.id) {
                         InFile f = std::move(in_file);
@@ -1276,6 +1667,12 @@ void Engine::run() {
         const bool now_peer = st.have_remote && (t - last_remote) < seconds(3);
         if (now_hooked != hooked) {
             hooked = now_hooked;
+            if (hooked && coop_on) {  // (12.158) did the script get RE7 to use the co-op folder?
+                std::ifstream sf(cfg_.data_dir / "re7mp_savefolder.json", std::ios::binary);
+                const std::string t((std::istreambuf_iterator<char>(sf)), std::istreambuf_iterator<char>());
+                log(t.find("true") != std::string::npos ? "RE7 is using your co-op saves."
+                                                        : "WARNING: RE7 is NOT using the co-op saves in this session, so it can write over your single-player ones. Close RE7 and press Start again.");
+            }
             log(hooked ? "Game hooked: the Lua script is sending positions."
                        : "Game stopped sending positions (menu, loading screen, or the game closed).");
         }
@@ -1292,6 +1689,7 @@ void Engine::run() {
         }
     }
 
+    if (coop_on) look_at_coop(true);  // a save made just before Stop
     st.running = false;
     st.game_hooked = false;
     st.peer_active = false;

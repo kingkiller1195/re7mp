@@ -28,6 +28,7 @@ int parse_slot(const std::string& filename) {
 }
 
 std::string slot_filename(int slot) {
+    if (slot == 0) return "data000.bin";  // (12.158) the autosave, in the notes of the co-op folder
     char buf[24];
     std::snprintf(buf, sizeof(buf), "data%03dSlot.bin", slot);
     return buf;
@@ -255,7 +256,7 @@ void CoopManifest::load() {
         c.label = label->str;
         c.from = from ? from->str : "";
         c.partner = partner && !partner->str.empty() ? partner->str : c.from;
-        c.role = role && role->str == "sent" ? "sent" : "received";
+        c.role = role && (role->str == "sent" || role->str == "with") ? role->str : "received";
         c.when = when ? when->str : "";
         c.crc = static_cast<uint32_t>(crc->num);
         c.size = size ? static_cast<uint64_t>(size->num) : 0;
@@ -281,7 +282,7 @@ bool CoopManifest::save(const std::string& last_event, bool enabled, const std::
     }
     s += "],\"occupied\":[";
     for (size_t i = 0; i < occupied.size(); ++i) s += (i ? "," : "") + std::to_string(occupied[i]);
-    s += "],\"dir\":\"" + esc(dir) + "\",\"account\":" + std::to_string(mine_) + ",\"partner_account\":" + std::to_string(partner_) + "}\n";
+    s += "],\"backup\":\"" + esc(backup_) + "\",\"dir\":\"" + esc(dir) + "\",\"account\":" + std::to_string(mine_) + ",\"partner_account\":" + std::to_string(partner_) + "}\n";
     std::error_code ec;
     fs::create_directories(path_.parent_path(), ec);
     fs::path tmp = path_;
@@ -297,6 +298,7 @@ bool CoopManifest::save(const std::string& last_event, bool enabled, const std::
 
 std::string CoopManifest::tag_for(const CoopEntry& e) {
     const std::string who = e.partner.empty() ? (e.from.empty() ? std::string("Player") : e.from) : e.partner;
+    if (e.role == "with") return "[CO-OP: with " + who + "]";  // (12.16) a save of yours made while connected: marked, never sent
     return e.role == "sent" ? "[CO-OP: sent to " + who + "]" : "[CO-OP: " + who + "]";
 }
 
@@ -305,7 +307,7 @@ bool CoopManifest::is_coop_slot(int slot) const {
 }
 
 bool CoopManifest::is_received_slot(int slot) const {
-    return std::any_of(entries_.begin(), entries_.end(), [&](const CoopEntry& e) { return e.slot == slot && e.role != "sent"; });
+    return std::any_of(entries_.begin(), entries_.end(), [&](const CoopEntry& e) { return e.slot == slot && e.role == "received"; });
 }
 
 bool CoopManifest::remove_slot(int slot) {
@@ -349,7 +351,7 @@ int CoopManifest::verify_received(const fs::path& save_dir, std::map<int, fs::fi
     for (size_t i = 0; i < entries_.size();) {
         const CoopEntry& e = entries_[i];
         bool keep = true;
-        if (e.role != "sent") {
+        if (e.role == "received") {
             const fs::path file = save_dir / slot_filename(e.slot);
             std::error_code ec;
             const auto mtime = fs::last_write_time(file, ec);
@@ -509,6 +511,78 @@ std::vector<fs::path> SaveWatcher::poll(Clock::time_point now) {
         }
     }
     return out;
+}
+
+// "2026-12-17 21-04-33": the only folder names backup_save_folder makes, reads or removes
+static bool is_backup_name(const std::string& n) {
+    static const char shape[] = "dddd-dd-dd dd-dd-dd";
+    if (n.size() != sizeof(shape) - 1) return false;
+    for (size_t i = 0; i < n.size(); ++i) {
+        if (shape[i] == 'd' ? !std::isdigit(static_cast<unsigned char>(n[i])) : n[i] != shape[i]) return false;
+    }
+    return true;
+}
+
+BackupResult backup_save_folder(const fs::path& save_dir, const fs::path& backup_root, const std::string& stamp, int keep) {
+    BackupResult r;
+    if (!is_backup_name(stamp)) { r.why = "bad name for the copy"; return r; }
+    std::error_code ec;
+    std::map<std::string, std::vector<uint8_t>> now;
+    for (fs::directory_iterator it(save_dir, ec), end; !ec && it != end; it.increment(ec)) {
+        std::error_code e2;
+        if (!it->is_regular_file(e2)) continue;
+        std::vector<uint8_t> d;
+        if (!read_file_bytes(it->path(), d)) { r.why = "a save file could not be read"; return r; }
+        now[it->path().filename().u8string()] = std::move(d);
+    }
+    if (ec) { r.why = "the save folder could not be listed"; return r; }
+    if (now.empty()) { r.why = "the save folder is empty"; return r; }
+    r.files = static_cast<int>(now.size());
+    auto copies = [&]() {
+        std::vector<std::string> v;
+        std::error_code e;
+        for (fs::directory_iterator it(backup_root, e), end; !e && it != end; it.increment(e)) {
+            std::error_code e2;
+            const std::string n = it->path().filename().u8string();
+            if (it->is_directory(e2) && is_backup_name(n)) v.push_back(n);
+        }
+        std::sort(v.begin(), v.end());
+        return v;
+    };
+    auto same = [&](const fs::path& dir) {
+        size_t count = 0;
+        std::error_code e;
+        for (fs::directory_iterator it(dir, e), end; !e && it != end; it.increment(e)) {
+            const auto f = now.find(it->path().filename().u8string());
+            std::vector<uint8_t> d;
+            if (f == now.end() || !read_file_bytes(it->path(), d) || d != f->second) return false;
+            ++count;
+        }
+        return !e && count == now.size();
+    };
+    std::vector<std::string> have = copies();
+    if (!have.empty() && same(backup_root / have.back())) {
+        r.ok = true;
+        r.dir = backup_root / have.back();
+        return r;
+    }
+    const fs::path dir = backup_root / stamp, part = backup_root / (stamp + ".partial");
+    fs::create_directories(part, ec);
+    if (ec) { r.why = "the folder for the copy could not be made"; return r; }
+    for (const auto& kv : now) {
+        std::ofstream f(part / fs::u8path(kv.first), std::ios::binary | std::ios::trunc);
+        f.write(reinterpret_cast<const char*>(kv.second.data()), static_cast<std::streamsize>(kv.second.size()));
+        f.close();
+        if (!f) { r.why = "the copy could not be written (is the disk full?)"; return r; }
+    }
+    if (!same(part)) { r.why = "the copy does not match the saves"; return r; }
+    fs::rename(part, dir, ec);
+    if (ec) { r.why = "the copy could not be given its name"; return r; }
+    r.ok = r.made = true;
+    r.dir = dir;
+    have = copies();
+    for (size_t i = 0; keep > 0 && i + static_cast<size_t>(keep) < have.size(); ++i) fs::remove_all(backup_root / have[i], ec);
+    return r;
 }
 
 bool write_save_file(const fs::path& save_dir, int slot, const std::vector<uint8_t>& data) {
