@@ -12,6 +12,12 @@ One short section per release, newest first, written for players. The heading is
 - **Nests:** their layers should now break off for both players, a destroyed nest should go away completely, and it shouldn't come back for the other player.
 - **Flames** on burning insects, nests and Molded should now show for both players.
 - **Marguerite's lantern scene:** she should no longer jump in the middle of it, or be left standing frozen after she runs off into the hole.
+- **Marguerite's greenhouse fight:** when she goes into a vent, waits in one or comes out of one, the joiner should now see her do it at the right hole, instead of freezing or hanging somewhere else.
+- **The greenhouse window** should now break for both players.
+- **Lucas's attic ladder** should now come down for both players when one of them presses the button.
+- **Lucas's door:** after one player used a keycard, the other player's card menu could stay shut for good. Found and fixed.
+- **The toy axe puzzle** no longer pulls the other player in. When one player solves it, it is solved for both.
+- **Phone calls:** a player who is far away when the other one answers is now brought to the phone first, so they shouldn't freeze any more.
 - **This hasn't been tested in the game yet.** If something looks wrong, please send a bug report from both players.
 - Both players need this version. If your game was already running, restart it through the launcher so it updates.
 

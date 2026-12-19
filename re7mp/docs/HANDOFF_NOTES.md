@@ -1,5 +1,16 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.9 (for v0.13 alpha 6), 19 Dec, by Claude Code
+
+From report 20261219-052554 (both players' files, both on 13.7, so nothing of 13.8 was in it; host clock = joiner + 46.5 s). Nothing run in the game.
+
+- **Marguerite at the wrong hole (cause from the game's files).** Clips 60/100, 60/200, 60/300 are motion trees (Hide/Appear/Sneak); `HideTypeNo`, `AppearTypeNo`, `SneakTypeNo` in em3600UserVariables pick the clip per hole. Never sent. New `CFG.mtree`, MSG 55. Read next: `health.enemy_tree_numbers` (told, set, not_taken, "hips N m from the host's place").
+- **Greenhouse window (cause from the game's files).** `sm9313_GhBreakableWindow` is an `app.MotionDestruct`, no script. New kind "m" in `CFG.prop` (names with "window" only), broken with `TestBreak()` in a job.
+- **Attic ladder (proven).** The button's key holds its place and it swings; flag `c03_4A_Main_LadderTakeDown` switches `0_TrophyInteractLadderDown` off. `GS.RUN_ON` now has `sm2145_AtticLadder`; `GS.flag_tick` repairs flag on + ladder up after 8 s.
+- **Blue keycard (proven, our own 13.4 bug).** `I.menu_block` shut every item menu for 2 s (`menu_kept_shut` 1). Now only for the owner object of the machine being set. If `menu_owner_unread` is counted, the owner could not be read and the crank may open the menu again.
+- **Toy axe (proven).** SelectSuccess on sm9398_ShadowPuzzle05A runs the puzzle itself. Only `Clear` is sent, when solved (`I.solve`). The stuck guard leaves a running puzzle alone.
+- **Phone (likely).** Answered 5.5 s before it played on a far joiner's stand-in, never ended, given back after 90 s. A far player is brought over first; one who can't be moved in 20 s is left out.
+
 ## 13.8 (for v0.13 alpha 6), 19 Dec, by Claude Code
 
 From report 20261219-044350 (joiner's file only, both on 13.6). Nothing run in the game.
