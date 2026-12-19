@@ -4,14 +4,16 @@ One short section per release, newest first, written for players. The heading is
 
 ## v0.13 alpha 4
 
-- Fixed a freeze when insects came out near the other player.
+- Should fix a freeze when insects came out near the other player.
 - Marguerite should be able to send out insects again, and nests should come back: dead insects were using up all the bodies the game has for them.
-- A nest that dies for the host now breaks for the other player too.
+- A nest that dies for the host should now break for the other player too.
 - Insects are turned the same way in both games, on walls and ceilings as well.
 - The scene with Mia behind the gate now plays in its own order for both players.
 - **Boathouse Jack freezing:** he could only follow the joiner, never attack them, and couldn't start his last stage while he was after them. He should now attack the joiner like the host, and change stage whoever he is after.
 - **The fall into the water:** the joiner was thrown down about 9 seconds before the host. Both should now fall at the same moment, and Jack keeps moving for the joiner meanwhile.
 - **The boathouse fire** should now start for both players, whoever bursts the eye that sets it off.
+- **This hasn't been tested in the game yet.** If something looks wrong, please send a bug report from both players.
+- Both players need this version. If your game was already running, restart it through the launcher so it updates.
 
 ## v0.13 alpha 3
 - **Boathouse Jack, the fall into the water:** when Jack throws the host down, the joiner should now be thrown down too. If the joiner still ends up somewhere else, they are moved next to the host, so nobody is locked out of the scene.
