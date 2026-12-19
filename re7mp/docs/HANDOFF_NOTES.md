@@ -1,5 +1,18 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.11 (for v0.13 alpha 6), 19 Dec, by Claude Code
+
+From report 20261219-060857 (both still on 13.7). Lucas's birthday tape (scripts in scene 4861, objects in 27847). Nothing run in the game.
+
+- **Wall softlock (cause proven).** `100_WallOff` and `100_DollRoomInteractON` wait for `50_CandleON` AdvancedEnd, which waits for its own player's pickup. Only the flag came across, which moved the story to 100 and switched `50_CandleON` off first. Now `GS.RUN_ON` shares that step; `flag_tick` (new: `wait`, `unless`, `flag_s`) opens the wall 2 s after the flag if it still stands.
+- **One candle (owner's decision, reverses 12.155).** Not personal any more, lit at the stove for both. Balloonbomb, SpringCoil, SkinnyDoll, ScrewFinger, Quill and Valve are shared too. SpringCoil is not removed by hand (`items.BY_MACHINE`): the item is also the machine that starts the oil.
+- **Locks (proven).** `State01` and the press on `sm1781` opened the lock's screen for the other player; the solved step was refused. Only "solved" is told now (state `Open`), an open lock screen is shut first (`ForcedTermination`).
+- **Lever and stove knob (proven).** Skipped because the room's name has "puzzle" in it. In `X.ALLOW_NAMES` now.
+- **`CFG.bday`.** (a) The second machines that put the finger / quill into MY hand after the other player's use are passed over. (b) LOSER: material numbers copied from my own arm to the other body (`Injury_Rate` etc. on `pl3*` materials, `Loser_Rate` etc. on Ethan's).
+- **Telescope (likely).** `Hands_Glasses_Wear` stands still while held, and a still clip counted as over. Held as long as the layer has it.
+- Read next: `health.birthday_room`, `gimmick_sync` ("picked the candle up", "its story flag is on but", "solved the"), `button_sync` (twist the lever, Interact_Burner).
+- Open: the player without the candle may find the first corridor dark; "left in a scene's part for 120 s: ended it" on the joiner after the cake (both runs).
+
 ## 13.10 (for v0.13 alpha 6), 19 Dec, by Claude Code
 
 From report 20261219-053834 (same run as the one before, both on 13.7). Nothing run in the game.

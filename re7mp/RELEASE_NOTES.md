@@ -20,6 +20,12 @@ One short section per release, newest first, written for players. The heading is
 - **The shadow puzzle in the attic:** when one player solves it, the stairs should now open for both, wherever the other player is.
 - **The shotgun door:** what's on the statue is now the same for both players, so the door should shut and open for both, whoever takes or places the gun.
 - **Phone calls:** the other player's body no longer stays frozen in the phone pose after the call. This could also freeze their body later on, for example at the shotgun statue. Nobody is moved for a call.
+- **Lucas's birthday tape, the candle:** there is now one candle between the two of you. When one player picks it up, the wall should open for both, which fixes the softlock.
+- **Birthday tape, the locks:** they no longer pull the other player into the lock's screen. When one player solves a lock, it should be solved for both and the lock should go away.
+- **Birthday tape, items:** the balloon, the doll, the finger, the quill, the valve and the winding key are now one for both players. Each player still has their own glasses.
+- **Birthday tape, the rest:** the toilet lever, the stove and the barrel should now work for both players. Items the other player gets out of a puzzle should no longer land in your hand.
+- **LOSER** should now show on the other player's arm while it's being written, and stay there.
+- **The telescope:** the other player should keep holding it up while they look through it.
 - **This hasn't been tested in the game yet.** If something looks wrong, please send a bug report from both players.
 - Both players need this version. If your game was already running, restart it through the launcher so it updates.
 
