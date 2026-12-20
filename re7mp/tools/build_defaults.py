@@ -68,17 +68,26 @@ RELEASE_OVERRIDES = {
     "body_hidden": ["Em2000LeftHair", "Em2000RightHair"],
     "real_body_hair": False,
     "real_body_model": "Pl0000_Chapter1",
+    # (13.13) the host's enemy animations: without them a joiner's enemies slide about in one pose
+    "enemy_clips2": True,
 }
 
 # (9.33) Settings that are one player's own choices or testing leftovers: they are never shipped, so the code's own default applies.
 #   who_choice, who_follow   the "Play as" choice belongs to re7mp.exe (a new player starts on "auto")
 #   story_callout, story_watch   the story message callouts and the watch-only list are per player; the story SWITCHES are never saved at all
 # (9.35) the Mia keys are shipped now (RELEASE_OVERRIDES); tape_on / tape_hide went with the tape watcher (removed in 9.35).
-NEVER_SHIP = ["who_choice", "who_follow", "story_callout", "story_watch", "tape_on", "tape_hide",
+NEVER_SHIP = ["who_choice", "who_follow", "story_callout",
+              # (13.13) chosen in re7mp.exe or only shown on one's own screen; pack_bad is one PC's failure; the old enemy_clips key is not read; defaults_rev is per file
+              "hp_bars", "pool_bar", "hostline_on", "dw_hold", "pack_bad", "enemy_clips", "defaults_rev",
+              "story_watch", "tape_on", "tape_hide",
               # (10.22) keys of things that are gone or no longer read: a developer's old file still has them
               "cutscene_probe", "cutscene_link", "cutscene_secs", "cutscene_stop_loco", "cutscene_loco_grace", "spawn_log", "spawn_focus", "door_sync", "enemy_mode",
               # (10.23)
               "hair_physics"]
+
+# (13.13) The number of the shipped set of settings. RAISE IT when a changed default must also reach players who already have a settings file: the script then
+# puts the shipped settings over theirs, once (CFG.defaults.merge_settings; what re7mp.exe decides is left alone). Leave it when only new installs should get it.
+SETTINGS_REV = 1
 
 # A learned gun signal that is a PrevWeaponActionID is the PREVIOUS weapon's action: it was 2 during a block with empty hands (the 9.7
 # recording), so a new install would show the gun pose for every unarmed block. It is left out of the shipped settings (the script then
@@ -223,6 +232,7 @@ def main():
         "about": "re7mp built-in defaults: animation clips and default settings. Shipped with the release; the script never writes it. "
                  "A player's own recordings and settings file always win.",
         "build": args.build,
+        "settings_rev": SETTINGS_REV,
         "settings": dict(sorted(settings.items())),
         "clips": {label: clip for label, (_, clip) in sorted(clips.items())},
     }

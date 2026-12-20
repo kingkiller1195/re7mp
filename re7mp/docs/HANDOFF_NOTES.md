@@ -1,5 +1,7 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+**13.13 (20 Dec), part 2: the owner's settings are everybody's defaults.** The owner: "all of my script settings ... should be carried over, this includes forced gimmicks". `data/re7mp/defaults.json` was rebuilt from the owner's settings.json (53 keys became 137; now also Force gimmicks, revive at 100 %, enemy_drive_ai, Slow disk mode). Every setting is saved, so a changed default never reached anyone who had played before: `settings_rev` (SETTINGS_REV in tools/build_defaults.py, 1 now) is the number of the shipped set, and a settings file with a lower `defaults_rev` gets the shipped values put over it ONCE (`CFG.defaults.merge_settings`). Not touched: `CFG.defaults.PLAYERS_OWN` (what re7mp.exe decides, display options) and a load_by_path switched off by a crash. RAISE SETTINGS_REV only when a changed default must reach existing players: it undoes their own panel changes. The debug file's defaults block has settings_rev, carried_over and carried_over_from. Check: `py -3.12 tools/lua_defaults.py`.
+
 ## 13.13 (for v0.13 alpha 8), 20 Dec, by Claude Code
 
 From the report of two other players (NgSa = joiner, Alex = host, both on 13.12; joiner's clock = host's + 11.6 s): Marguerite on Mia's tape. Nothing run in the game.

@@ -6506,18 +6506,40 @@ function CFG.defaults.merge_settings(user)
     local ok, d = pcall(CFG.defaults.get)
     local base = ok and type(d) == "table" and d.settings or nil
     if type(base) ~= "table" then return user end
+    local D, rev = CFG.defaults, tonumber(d.settings_rev) or 0
+    D.rev = rev
     if type(user) ~= "table" then return base end
     local out = {}
     for k, v in pairs(base) do out[k] = v end
     for k, v in pairs(user) do out[k] = v end
+    -- (13.13, 20 Dec, the owner: "all of my script settings ... should be carried over ... by default they should get my settings") A NEW SET OF DEFAULTS REACHES EVERYBODY, ONCE. Every setting is
+    -- saved, so a default changed later never reached a player who had already played (their file held the old one). When the shipped set has a higher number (settings_rev in defaults.json,
+    -- raised by hand in tools/build_defaults.py) than the one this file last got, the shipped values go over the saved ones one time; what the player changes afterwards stays.
+    local had = tonumber(user.defaults_rev) or 0
+    if had < rev then
+        D.carried = {}
+        for k, v in pairs(base) do
+            if not D.PLAYERS_OWN[k] and not (k == "load_by_path" and user[k] == false) then -- (that one the script switches off by itself after a crash)
+                if type(v) ~= "table" and user[k] ~= v then D.carried[#D.carried + 1] = k .. "=" .. tostring(v) end
+                out[k] = v
+            end
+        end
+        table.sort(D.carried)
+        D.carried_from = had
+    else
+        D.rev = had
+    end
     return out
 end
+-- chosen in re7mp.exe, or only what is shown on one's own screen: never put over a player's own
+CFG.defaults.PLAYERS_OWN = { death_mode_choice = true, dw_auto_revives = true, dw_hold = true, hp_bars = true, pool_bar = true, who_choice = true, who_follow = true, hostline_on = true,
+    enemy_boxes = true, story_callout = true, story_watch = true, pack_bad = true, defaults_rev = true }
 
 function CFG.defaults.report()
     local D = CFG.defaults
     local n = 0
     if D.data and type(D.data.clips) == "table" then for _ in pairs(D.data.clips) do n = n + 1 end end
-    return { file = D.FILE, loaded = D.data ~= nil, error = D.error, clips = n, build = D.data and D.data.build or nil }
+    return { file = D.FILE, loaded = D.data ~= nil, error = D.error, clips = n, build = D.data and D.data.build or nil, settings_rev = D.rev, carried_over = D.carried, carried_over_from = D.carried_from }
 end
 
 -- Writes a JSON file into re7mp/ (its own folder under reframework/data); if the game refuses that path, into the old flat name next
@@ -22597,6 +22619,7 @@ local function settings_snapshot()
         car_sync = CFG.carsync and CFG.carsync.on, car_ride = CFG.carsync and CFG.carsync.opt.ride, car_damage = CFG.carsync and CFG.carsync.opt.damage, -- (10.19) the garage car
         car_runover = CFG.carsync and CFG.carsync.opt.runover, car_carry = CFG.carsync and CFG.carsync.opt.carry, car_seat = CFG.carsync and CFG.carsync.opt.seat,
         car_brain_off = CFG.carsync and CFG.carsync.opt.brain_off, car_seat_x = CFG.carsync and CFG.carsync.opt.seat_x, car_run_damage = CFG.carsync and CFG.carsync.opt.run_damage, car_motion = CFG.carsync and CFG.carsync.opt.motion,
+        defaults_rev = CFG.defaults.rev, -- (13.13) which set of shipped defaults this file has had
         enemy_clips2 = CFG.eanim ~= nil and CFG.eanim.on == true, -- (9.41; 13.13: a new key, see where it is read)
     }
     for k, v in pairs(CFG.friend.settings_out()) do t[k] = v end -- (12.157) the friend's settings, under the same names as before
@@ -47630,6 +47653,10 @@ settings_saved_key = settings_key(settings_snapshot())
 -- (10.21) the loader switched itself off because the last session ended while it was loading a file: that "off" is written to the settings file at the next check. The key above is made
 -- AFTER the markers were applied, so with a settings file that already existed (always, after the first run) the change was taken for "already saved" and the next start had the loader on again.
 if tracer.loader_suspect then settings_saved_key = nil end
+if CFG.defaults.carried then -- (13.13) written at once, so it is done only once
+    settings_saved_key = nil
+    say("settings: the new defaults were put over the saved ones, once: " .. (#CFG.defaults.carried > 0 and table.concat(CFG.defaults.carried, ", ") or "nothing was different"))
+end
 prime_messages()
 items.hooked = select(2, pcall(install_item_hooks)) == true
 give.hooked = select(2, pcall(install_give_hooks)) == true
@@ -48218,7 +48245,7 @@ re.on_draw_ui(function()
             local c4, v4 = imgui.checkbox("FORCE (BROKEN so far: all 3 calls in the 9.38 log made the game throw an ArgumentNullException inside requestEvent and leave the scene half started, Mia standing frozen; it switches itself off at the first 'no'): PLAY the cutscene the other player starts in my game. Not remembered", S.force)
             if c4 then S.set_force(v4) end
             if CFG.gsync then -- (12.84) see CFG.gsync.ALL
-                local cga, vga = imgui.checkbox("Force gimmicks: every state machine in the level follows the other game step by step, in order, like the story flags (off by default; both players tick it)##gforce", CFG.gsync.ALL)
+                local cga, vga = imgui.checkbox("Force gimmicks: every state machine in the level follows the other game step by step, in order, like the story flags (on by default; both players need it on)##gforce", CFG.gsync.ALL)
                 if cga and type(vga) == "boolean" then CFG.gsync.ALL = vga end
             end
             local c4b, v4b = imgui.checkbox("When the game refuses a cutscene I was moved for, put me back where I was (a refused cutscene left Mia frozen in the basement; remembered)", S.back)

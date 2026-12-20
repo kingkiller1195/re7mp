@@ -2,6 +2,16 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 8
+
+- **Marguerite on Mia's tape:** when she catches the joiner, the grab should now finish for both players. No more endless circling, and no more black screen for the host.
+- **Hiding from her on the tape** should now work for the joiner.
+- **Enemies sliding around in one pose** on the joiner's screen: enemy animations were off unless you switched them on yourself. They're now on for everyone.
+- **Settings:** everyone now gets the same settings the mod is tested with, including Force gimmicks. This replaces your saved in-game settings once. What you chose in the launcher stays, and anything you change afterwards is kept.
+- **Dying again soon after a retry** should now count for both players.
+- **This hasn't been tested in the game yet.** If something looks wrong, please send a bug report from both players.
+- Both players need this version. If your game was already running, restart it through the launcher so it updates.
+
 ## v0.13 alpha 7
 
 - **Jack's last grab:** the game could freeze or end for both players when one of them injected Jack. Cause found and fixed.
