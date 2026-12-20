@@ -1,5 +1,20 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.12 (for v0.13 alpha 7), 19 Dec, by Claude Code
+
+From reports 20261219-065833 and 20261219-080150 (both players on 13.11 in the second) and one from two other players. Nothing run in the game.
+
+- **Freeze at the injection (proven, our sync).** `700_Event_JackGrabLoopStart_..._FailFinishJack` was set CheckEventEnd -> WaitSelection on the joiner, skipping LoopEventStart (c03e64_01), so story step 750 and its injection machine never came; the joiner's 15 s ran out and its fail step ended both games. In `GS.SKIP_NAMES` now; the injection stays shared (`GS.RUN_ON`).
+- **Reloads (proven, our code).** `CFG.gpart` set `dead` for the session after 20 errors; the errors were the gun object from before a load. Never dead now: rests, looks for the gun again. Read `health.gun_parts` (reads, errors, log).
+- **Mutated Jack's eyes (proven).** `setWeakDamage` puts an eye back to 1 while he is in one of eight moves; `hit_eye` counted that as burst. Checked and asked for again every 0.7 s. Read `mutated_jack` ("he is busy", burst_refused).
+- **Ethan's birthday room (proven).** Same scripts as the tape, numbered 1020_/1030_/1040_ (scene 29789); the 13.11 rules only knew 50_/100_/200_.
+- **Stove (cause from the game's files).** FSM 33029: press -> Burner_On -> clicks -> Start_Timeline_On -> Burner_Loop. Presses no longer shared, "lit" is (`RUN_ON` with `again`).
+- **Marguerite's place (NOT proven which cause).** Her hips were 3 to 10 m from where she was put, after vent moves also on floor clips. `CFG.mtree.shift`: hips compared inside the body (MSG 55 "H|"), body moved by the difference; parts that came on again are switched off again. Read `enemy_tree_numbers`: "pulled her" or "her clip stands" says which.
+- **Insects and nests far apart.** Too few pool bodies (3 per kind in scene 5711). `CFG.molded.apart` (30 m / 22 m): each game runs its own; destroyed nests still told.
+- **Marguerite in the doorway.** The joiner's level script woke the hidden copy; it was put to sleep but left drawn and solid. Now hidden and moved away.
+- **Pit boards** `GS.MEND`. **Grate** `CFG.anchor` A.hold / A.held. **Key in the lock** MSG 57, `I.key_show`. Next free: MSG 58.
+- **Versions.** The two other players ran 12.102 and 12.174. Different builds are now a chat warning every 5 minutes.
+
 ## 13.11 (for v0.13 alpha 6), 19 Dec, by Claude Code
 
 From report 20261219-060857 (both still on 13.7). Lucas's birthday tape (scripts in scene 4861, objects in 27847). Nothing run in the game.

@@ -2,6 +2,23 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 7
+
+- **Jack's last grab:** the game could freeze or end for both players when one of them injected Jack. Cause found and fixed.
+- **Reloads and magazines:** the other player's gun parts stopped moving for the rest of the session after some loads. They should now keep working.
+- **Mutated Jack's eyes:** an eye the joiner burst could stay alive on the host's side. It should now burst for both.
+- **Lucas's birthday room as Ethan:** the fixes made for the tape (the candle, the wall, the things you can use in the room) now also cover Ethan's own visit.
+- **The stove in the birthday room:** when one player lights it, it should now be lit for both.
+- **Marguerite's greenhouse fight:** the joiner should now see her much closer to where she really is.
+- **Marguerite frozen in the doorway:** she should no longer stand there blocking the joiner when the host can't see her.
+- **The boards over Marguerite's pit** should now go away for both players.
+- **Insects and nests while you are far apart:** each game now runs its own, so they should stop flickering and going invisible. A destroyed nest is still destroyed for both.
+- **The grate:** the other player's body now pulls it. You should no longer be forced into it.
+- **Keys:** when someone uses a key, like the crow key, the other player should now see it go into the lock.
+- **Different versions:** if the two of you run different versions, the chat now says so clearly. This can cause things like enemies sliding around in one pose.
+- **This hasn't been tested in the game yet.** If something looks wrong, please send a bug report from both players.
+- Both players need this version. If your game was already running, restart it through the launcher so it updates.
+
 ## v0.13 alpha 6
 
 - **Big frame drops for the joiner** around Marguerite's lantern scene: found and removed. They could happen anywhere after one player took an item the other player's game didn't have yet.
