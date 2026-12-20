@@ -1,5 +1,17 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.13 (for v0.13 alpha 8), 20 Dec, by Claude Code
+
+From the report of two other players (NgSa = joiner, Alex = host, both on 13.12; joiner's clock = host's + 11.6 s): Marguerite on Mia's tape. Nothing run in the game.
+
+- **Slides in one pose (proven, our default).** "Play the host's enemy animations" was still the 9.41 experiment: off unless ticked in the developer's panel. The owner had it on, both testers `enemy_clips.state` = "off". The joiner's copy stood on 60/2520 frame 265 for 45 s while the host's ran. This hit EVERY enemy for everybody but the owner. On by default, new key `enemy_clips2` (the old one holds "off").
+- **Never grabs, black screen on the host (proven).** `FFDeathGrapple` on the stand-in runs to frame 735 and stands (11 to 157 s). After the joiner's retry his copy had its AI back and grabbed him at once, game over 4.8 s later, each time. New `CFG.aim.ff`: the host tells (`ffgrab`), the joiner's own Marguerite gets her AI back and does the grab; not begun after 3 s = game over for both.
+- **Circles without grabbing (seen at 1256 to 1296, why her AI does not start it is NOT known).** Within 1.6 m for 2 s the joiner is told the same way, without the forced end.
+- **Sees you in hiding (cause from the game's code).** `Em3100Think.updateTarget` drops a player for whom `IsTargetVisionThrough` is true; `A.notices` never asked. The joiner's game asks for its own player and tells (`ffhide`); hidden = only running within 6 m is noticed.
+- **Retry.** The 30 s in which a second death signal is ignored is cut to 2 s after a load.
+- Read next: `health.enemy_aim.marguerite_on_the_tape` in BOTH files (`own_grab` against `forced`, `hidden_kept`, `hide_told`), `health.enemy_clips.state` ("playing" on the joiner).
+- Open: `gimmick_force_all` is also on for the owner and off for the testers (an opt-in by design; left alone).
+
 ## 13.12 (for v0.13 alpha 7), 19 Dec, by Claude Code
 
 From reports 20261219-065833 and 20261219-080150 (both players on 13.11 in the second) and one from two other players. Nothing run in the game.

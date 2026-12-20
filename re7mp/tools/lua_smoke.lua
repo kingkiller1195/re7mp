@@ -18060,7 +18060,7 @@ do
         local gm = Obj.new("app.GameManager", {}, { _CurrentChapter = 0, ["<IsSceneLoading>k__BackingField"] = false, RequestChapterJump = false, RequestPlayerChange = false })
         env.singletons["app.GameManager"] = gm
         env.gm = gm
-        env.files["re7mp/settings.json"] = { enemy_mode2 = role == "join" and 3 or 2, enemy_drive_ai = opts.drive_ai ~= false, enemy_clips = opts.clips ~= false }
+        env.files["re7mp/settings.json"] = { enemy_mode2 = role == "join" and 3 or 2, enemy_drive_ai = opts.drive_ai ~= false, enemy_clips2 = opts.clips ~= false }
         for k, v in pairs(opts.files or {}) do env.files[k] = v end -- (12.24) files that were there from an earlier session
         load_script(env)
         host_role_files(env, role, "tcp")
@@ -18124,7 +18124,7 @@ do
         check(r and r.on == false and r.message_kind == 14 and r.hooked_prepareToSave == true and r.state == "off", "(9.41 clips) the report says it is off")
         env.say14("bank|Em2000|35|1|" .. PATH35 .. "|0")
         check(env.report().counts.ignored_off == 1 and not (env.resources and #env.resources.made > 0), "(9.41 clips) an answer is ignored while it is off")
-        check(env.files["re7mp/settings.json"].enemy_clips == false, "(9.41 clips) enemy_clips is remembered, off")
+        check(env.files["re7mp/settings.json"].enemy_clips2 == false, "(9.41 clips) enemy_clips is remembered, off")
     end
 
     -- 2. the host keeps the table of banks and clips, finds each bank's path, and saves it
@@ -18337,7 +18337,7 @@ do
         run_ui(env)
         env.check_override["EXPERIMENTAL: play the host's enemy animations on my enemies (needs the box above; fetches animation files my game lacks; remembered)"] = nil
         check(env.fsm_on == true and ecount("fsm.set_Enabled true") == 1, "(9.41 clips) the box switched off: its own animation controller is back, as it was")
-        check(env.files["re7mp/settings.json"].enemy_clips == false or env.report().on == false, "(9.41 clips) ...and the setting follows")
+        check(env.files["re7mp/settings.json"].enemy_clips2 == false or env.report().on == false, "(9.41 clips) ...and the setting follows")
     end
     do
         local env = clip_env("join")

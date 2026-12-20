@@ -260,7 +260,7 @@ local function clip_env(role, opts)
     table.insert(env.jack:call("get_Components"):get_elements(), mm)
     local gm = Obj.new("app.GameManager", {}, { _CurrentChapter = 0, ["<IsSceneLoading>k__BackingField"] = false, RequestChapterJump = false, RequestPlayerChange = false })
     env.singletons["app.GameManager"] = gm
-    env.files["re7mp/settings.json"] = { enemy_mode2 = role == "join" and 3 or 2, enemy_drive_ai = true, enemy_clips = true }
+    env.files["re7mp/settings.json"] = { enemy_mode2 = role == "join" and 3 or 2, enemy_drive_ai = true, enemy_clips2 = true }
     load_script(env)
     host_role_files(env, role, "tcp")
     env.files["re7mp_in.json"].x, env.files["re7mp_in.json"].z = 40, 40
