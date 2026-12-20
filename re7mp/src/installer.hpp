@@ -136,9 +136,27 @@ bool install_script_files(const std::filesystem::path& game_dir, const ModFiles&
                           bool* changed = nullptr);
 
 // When a script is already installed, brings it (and the defaults) up to date quietly. Nothing is installed for the first time
-// and nothing is downloaded. Returns true when something was written. (10.1: the window no longer calls this at start-up or on
-// Start: the script is checked only by the Install button and after an update.)
+// and nothing is downloaded. Returns true when something was written. (The window uses
+// check_mod_files and the whole install instead, so REFramework is checked too: 13.14.)
 bool refresh_existing_install(const std::filesystem::path& game_dir, const ModFiles& files, std::vector<std::string>& lines);
+
+// ---- (13.14) is the mod in the game folder the one this program carries? ---------------------------
+// 20 Dec, the owner: "make sure that after an update or install in the launcher the launcher will automatically install/update the scripts and check the framework to prevent
+// issues like scripts being out of date while the launcher is new". Only reads; the window decides what to do about it (keep_mod_current in gui_win.cpp).
+enum class ModFilesState {
+    Current,  // the script, the defaults (and Ethan's friend, when it is installed) are this program's copies
+    Missing,  // no re7mp.lua there
+    Older,    // something is older than, or not the same as, this program's copy
+    Newer,    // the script there has a higher build number (a test build put in by hand, or an older launcher opened)
+};
+struct ModFilesCheck {
+    ModFilesState state = ModFilesState::Missing;
+    std::string there, here;  // build labels
+};
+ModFilesCheck check_mod_files(const std::filesystem::path& game_dir, const ModFiles& files);
+
+// "13.8" < "13.13" < "13.13b" < "13.14": -1, 0 or 1. A label that does not start with a number counts as the oldest.
+int compare_builds(const std::string& a, const std::string& b);
 
 // ---- updating the program -------------------------------------------------------------------------
 

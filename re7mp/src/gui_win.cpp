@@ -2423,6 +2423,71 @@ bool install_script(const fs::path& game) {
     return rep.ok;
 }
 
+// (13.14, 20 Dec, the owner: "make sure that after an update or install in the launcher the launcher will automatically install/update the scripts and check the framework to prevent
+// issues like scripts being out of date while the launcher is new") THE MOD IN THE GAME FOLDER FOLLOWS THE LAUNCHER. Until now only a launcher that restarted itself after its own update
+// did that: one downloaded and swapped in by hand, a restart that failed, or a folder picked later left the old script, and Start only looked whether A script was there.
+//  - the first time a build of the launcher meets a game folder (re7mp.ini: scripts_for), and after its own update: the whole install (REFramework, script, defaults, models);
+//  - every time it opens, a folder is picked, or Start is pressed: files that are not this program's are replaced the same way; Start also asks about a missing REFramework;
+//  - a script with a HIGHER build number is never replaced without asking; a script the player took out comes back only at Start.
+// Only in a folder that has re7.exe. False = do not start.
+enum class KeepWhen { Opened, Updated, FolderPicked, Start };
+bool keep_mod_current(const fs::path& game, KeepWhen when) {
+    if (g_installing || g.ui_running) return true;
+    const bool starting = when == KeepWhen::Start;
+    if (!looks_like_re7(game)) {
+        log_line("re7.exe is not in that folder, so the mod was not checked there. If it is the right folder, press \"Install / update mod\".");
+        return true;
+    }
+    ModFiles mine;
+    mine.lua = load_lua_resource();
+    mine.defaults = load_resource(kDefaultsResourceId);
+    mine.friend_lua = load_resource(kFriendResourceId);
+    if (mine.lua.empty()) return true;
+    const ModFilesCheck c = check_mod_files(game, mine);
+    const bool no_refw = check_reframework(game).verdict == RefwVerdict::Missing;
+
+    const std::wstring stamp = widen(c.here + "/" + std::to_string(script_alpha(mine.lua)) + "|") + game.wstring();
+    wchar_t had[MAX_PATH * 2 + 64] = {};
+    GetPrivateProfileStringW(L"re7mp", L"scripts_for", L"", had, static_cast<DWORD>(sizeof(had) / sizeof(had[0])), ini_path().c_str());
+    const bool first = when == KeepWhen::Updated || stamp != had;
+    const auto remember = [&] { WritePrivateProfileStringW(L"re7mp", L"scripts_for", stamp.c_str(), ini_path().c_str()); };
+
+    if (c.state == ModFilesState::Newer) {
+        const std::string what = "The mod script in your RE7 folder is build " + c.there + ", newer than this launcher's (build " + c.here + ")";
+        if (!first || MessageBoxW(g.hwnd, widen(what + ".\n\nReplace it with this launcher's? The launcher and the script should be the same build. No keeps the newer script.").c_str(),
+                                  L"Molded Together Launcher", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES) {
+            log_line(what + ": it was left alone. Update the launcher, or press \"Install / update mod\" to put in this launcher's.");
+            if (no_refw) log_line("REFramework is not installed in this folder: the mod will not run until it is. Press \"Install / update mod\".");
+            remember();
+            return true;
+        }
+    } else if (!first && c.state != ModFilesState::Older && !(starting && (no_refw || c.state == ModFilesState::Missing))) {
+        if (c.state == ModFilesState::Missing) log_line("The Lua script is not installed in this RE7 folder: Start puts it in, or press \"Install / update mod\".");
+        else log_line("The mod in your RE7 folder is up to date (build " + c.here + ").");
+        if (no_refw) log_line("REFramework is not installed in this folder: the mod will not run until it is. Press \"Install / update mod\".");
+        return true;
+    }
+
+    if (c.state == ModFilesState::Older) log_line("The mod in your RE7 folder is not this launcher's (build " + (c.there.empty() ? std::string("unknown") : c.there) + ", this launcher has " + c.here + "): updating it.");
+    if (c.state != ModFilesState::Current) {  // the script first: install_script may wait on its REFramework question, and a launcher closed there must not leave the old script
+        std::vector<std::string> lines;
+        install_script_files(game, mine, lines);
+        for (const auto& l : lines) log_line(l);
+    }
+    const bool ok = install_script(game);
+    if (ok) remember();
+    if (ok && c.state != ModFilesState::Current && find_running_re7()) {
+        log_line("RE7 is running with the old script: restart the game.");
+        MessageBoxW(g.hwnd, L"The mod was updated, but RE7 is already running with the old script.\n\nClose the game and start it again before you play.", L"Molded Together Launcher", MB_ICONINFORMATION);
+    }
+    if (!ok) {
+        const std::wstring msg = L"The mod's script could not be put into your RE7 folder, so it may not match this launcher (the log says why). Close RE7 and try \"Install / update mod\".";
+        if (starting) return MessageBoxW(g.hwnd, (msg + L"\n\nStart anyway?").c_str(), L"Molded Together Launcher", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) == IDYES;
+        MessageBoxW(g.hwnd, msg.c_str(), L"Molded Together Launcher", MB_ICONWARNING);
+    }
+    return true;
+}
+
 // ---------------------------------------------------------------- start / stop
 
 void update_enabled() {
@@ -3151,6 +3216,10 @@ void do_start() {
         MessageBoxW(g.hwnd, L"Pick your RE7 folder first (Detect or Browse).", L"Molded Together Launcher", MB_ICONINFORMATION);
         return;
     }
+    if (!keep_mod_current(game, KeepWhen::Start)) {  // (13.14) an old script with a new launcher is never started
+        log_line("Not started: the mod in your RE7 folder could not be updated.");
+        return;
+    }
     if (!network_mode_selected() && !offer_friend(game)) {  // (12.157) that mode is nothing without its add-on
         log_line("Not started: Ethan's friend is not installed.");
         return;
@@ -3208,12 +3277,6 @@ void do_start() {
         }
     }
 
-    // 10.1: Start no longer looks at the script. It is installed (and checked) by the Install button and after an update, nothing else.
-    {
-        std::error_code ec;
-        if (!fs::exists(game / "reframework" / "autorun" / "re7mp.lua", ec))
-            log_line("The Lua script is not installed in this RE7 folder yet: press \"Install / update mod\".");
-    }
     if (cfg.mode == Mode::Network) apply_character(true);  // 9.31: the file the script reads says what "Play as" shows (10.5: in Ethan's friend mode the drop-down is the friend's look, not yours)
     apply_story_sync(true); // 9.33: ...and whether story sync is on
     apply_enemy_sync(true); // 10.19: ...and whether enemy and Molded sync is on
@@ -3368,6 +3431,7 @@ void start_update_download() {
 
 // On the GUI thread, once the download is ready: swap the program, start the new one, close this one.
 void apply_update() {
+    if (g_installing) return;  // (13.14) an install is still writing the game folder: the timer comes back here when it is done
     UpdatePackage pkg;
     std::string version;
     {
@@ -3970,10 +4034,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
         case kMsgStartup: {
             apply_channel(true);  // (10.24) which channel and build this exe is, for the script (its panel and the debug file say it)
-            // 10.1: only after an update does the new program run the whole install once (REFramework version, script, data, models).
-            // Every other start leaves the game folder alone; the Install button does it when it is wanted.
+            // (13.14) the whole install after an update and for a new launcher however it got here; every other time the files are compared, and replaced when they are old
             fs::path game;
-            if (game_dir_ok(game) && !g.ui_running && wcsstr(GetCommandLineW(), L"--updated") != nullptr) install_script(game);
+            if (game_dir_ok(game)) keep_mod_current(game, wcsstr(GetCommandLineW(), L"--updated") != nullptr ? KeepWhen::Updated : KeepWhen::Opened);
             return 0;
         }
         case WM_CREATE: {
@@ -4079,8 +4142,16 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_COMMAND: {
             const int id = LOWORD(wp);
             switch (id) {
-                case IDC_BROWSE: browse_game(); break;
-                case IDC_DETECT: detect_game(false); break;
+                case IDC_BROWSE:
+                case IDC_DETECT: {  // (13.14) the folder just picked gets this launcher's script too
+                    if (g_installing) break;
+                    const std::wstring before = get_text(g.gamedir);
+                    if (LOWORD(wp) == IDC_BROWSE) browse_game();
+                    else detect_game(false);
+                    fs::path game;
+                    if (get_text(g.gamedir) != before && game_dir_ok(game)) keep_mod_current(game, KeepWhen::FolderPicked);
+                    break;
+                }
                 case IDC_MODE_LOOP:
                 case IDC_MODE_NET:
                 case IDC_TR_HOST:

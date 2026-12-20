@@ -2,6 +2,12 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 9
+
+- **The launcher keeps the mod up to date by itself:** a new launcher now puts its own scripts into your RE7 folder the first time it opens, however you got it. It checks them again every time it opens and when you press Start.
+- **REFramework is checked too:** if it's missing, the launcher asks to install it before you start.
+- If RE7 is open while the scripts are updated, the launcher tells you to restart the game.
+
 ## v0.13 alpha 8
 
 - **Marguerite on Mia's tape:** when she catches the joiner, the grab should now finish for both players. No more endless circling, and no more black screen for the host.

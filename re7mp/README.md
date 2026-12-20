@@ -511,7 +511,7 @@ See `CHANGELOG.md` (v10.12) for the whole list. The pieces to know about when re
 - **The check after a switch or a load-in.** 4 s after the other player's body is up: read it; fine = silence; broken = made again, looked at 2 s after the new body is up, again once more; still broken = one line at the top left. Debug file: `model_settle` (every look, rebuild and what was said).
 - **Motion bank detector (Ethan).** Reads his layer-0 bank / clip pair, names it, labels it, keeps the table in `motion_banks.json`, sends `mot` events; the other player's body uses a fresh label for a reload or a melee swing. Debug file: `motion_banks` (pairs, names, labels, how often a name disagrees with what you were doing). Walking, running, crouching and aiming still come from the pose flags and the speed.
 - **Loopback bot.** The radios (Orbits you / Stays put / Follows you / **Beside you**) now work with the "copies me" act; only a one-state act (walk, run ...) places the bot by itself. Command line: `--bot-beside`.
-- **Start** no longer checks the script (Install / update mod does).
+- **Start** no longer checks the script (Install / update mod does). *(13.14: it does again: the launcher keeps the script current when it opens, when a folder is picked and on Start.)*
 
 ### Which REFramework (what the 2026-11-14 13:46 crash and the nightly builds show)
 

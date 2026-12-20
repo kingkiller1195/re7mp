@@ -3560,6 +3560,32 @@ static void test_installer(const fs::path& tmp) {
         CHECK(refresh_existing_install(g1, test_mod_files("9.47"), lines) && !lines.empty() && lines[0].find("build 9.46 -> 9.47") != std::string::npos);
         CHECK(!refresh_existing_install(g1, ModFiles{}, lines));
     }
+
+    // (13.14) Is the mod in the folder this program's? (what the window asks when it opens, when a folder is picked and on Start)
+    {
+        CHECK(compare_builds("13.8", "13.13") < 0 && compare_builds("13.13", "13.13") == 0 && compare_builds("12.178", "13.1") < 0);
+        CHECK(compare_builds("12.31g", "12.31") > 0 && compare_builds("12.31g", "12.32") < 0 && compare_builds("", "13.1") < 0 && compare_builds("13", "13.1") < 0);
+        const fs::path g7 = tmp / "inst_g";
+        fs::create_directories(g7);
+        std::vector<std::string> lines;
+        ModFiles f = test_mod_files("13.13");
+        CHECK(check_mod_files(g7, f).state == ModFilesState::Missing);
+        CHECK(install_script_files(g7, f, lines));
+        CHECK(check_mod_files(g7, f).state == ModFilesState::Current);
+        const ModFilesCheck up = check_mod_files(g7, test_mod_files("13.14"));  // a new launcher, the old script
+        CHECK(up.state == ModFilesState::Older && up.there == "13.13" && up.here == "13.14");
+        CHECK(check_mod_files(g7, test_mod_files("13.8")).state == ModFilesState::Newer);
+        CHECK(check_mod_files(g7, test_mod_files("13.13", "{\"format\":1}")).state == ModFilesState::Older);  // only the defaults differ
+        ModFiles same = f;
+        same.lua += "-- edited\n";  // the same build number, another text
+        CHECK(check_mod_files(g7, same).state == ModFilesState::Older);
+        write_text(g7 / "reframework" / "autorun" / "re7mp.lua", "");  // a write that was cut off
+        CHECK(check_mod_files(g7, f).state == ModFilesState::Older);
+        CHECK(install_script_files(g7, f, lines) && check_mod_files(g7, f).state == ModFilesState::Current);
+        f.friend_lua = "-- re7mp-addon: friend 2";
+        CHECK(check_mod_files(g7, f).state == ModFilesState::Current);  // not installed: nothing to update
+        CHECK(install_friend(g7, "-- re7mp-addon: friend 1", lines) && check_mod_files(g7, f).state == ModFilesState::Older);
+    }
 }
 
 // (10.9) The invite line: Steam ID and / or a direct address in one short text.
@@ -5815,6 +5841,12 @@ int main() {
         test_save_resign(tmp);
         fs::remove_all(tmp);
         std::printf(g_failed ? "%d check(s) FAILED\n" : "resign checks passed\n", g_failed);
+        return g_failed ? 1 : 0;
+    }
+    if (std::getenv("RE7MP_ONLY_INSTALLER")) {  // (13.14) quick run of the install checks only
+        test_installer(tmp);
+        fs::remove_all(tmp);
+        std::printf(g_failed ? "%d check(s) FAILED\n" : "installer checks passed\n", g_failed);
         return g_failed ? 1 : 0;
     }
     if (std::getenv("RE7MP_ONLY_LABEL")) {  // quick run of the 12.16 label-only checks

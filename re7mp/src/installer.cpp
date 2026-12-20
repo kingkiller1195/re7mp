@@ -402,6 +402,51 @@ bool refresh_existing_install(const fs::path& game_dir, const ModFiles& files, s
     return ok && any;
 }
 
+// ------------------------------------------------------------------ (13.14) is it this program's copy?
+
+int compare_builds(const std::string& a, const std::string& b) {
+    size_t i = 0, j = 0;
+    const auto digit = [](char c) { return std::isdigit(static_cast<unsigned char>(c)) != 0; };
+    const auto number = [&](const std::string& s, size_t& k) {  // -1: no number here
+        if (k >= s.size() || !digit(s[k])) return -1L;
+        long v = 0;
+        for (; k < s.size() && digit(s[k]); ++k) v = std::min(v * 10 + (s[k] - '0'), 100000000L);
+        return v;
+    };
+    for (;;) {
+        const long x = number(a, i), y = number(b, j);
+        if (x != y) return x < y ? -1 : 1;
+        const bool da = i < a.size() && a[i] == '.', db = j < b.size() && b[j] == '.';
+        if (!da || !db) {
+            if (da != db) return da ? 1 : -1;
+            const int c = a.substr(i).compare(b.substr(j));  // the letters after the last number ("12.31g")
+            return c < 0 ? -1 : (c > 0 ? 1 : 0);
+        }
+        ++i;
+        ++j;
+    }
+}
+
+ModFilesCheck check_mod_files(const fs::path& game_dir, const ModFiles& files) {
+    ModFilesCheck c;
+    c.here = script_build(files.lua);
+    std::vector<uint8_t> cur;
+    if (!read_bytes(script_path(game_dir), cur)) return c;
+    const std::string lua = text_of(cur);
+    c.there = script_build(lua);
+    if (lua != files.lua) {
+        c.state = compare_builds(c.there, c.here) > 0 ? ModFilesState::Newer : ModFilesState::Older;
+        return c;
+    }
+    c.state = ModFilesState::Current;
+    if (!files.defaults.empty()) {
+        cur.clear();
+        if (!read_bytes(game_dir / "reframework" / "data" / "re7mp" / "defaults.json", cur) || text_of(cur) != files.defaults) c.state = ModFilesState::Older;
+    }
+    if (!files.friend_lua.empty() && friend_installed(game_dir) && !friend_up_to_date(game_dir, files.friend_lua)) c.state = ModFilesState::Older;
+    return c;
+}
+
 // ------------------------------------------------------------------ the one install
 
 InstallReport install_mod(HttpClient& http, const fs::path& game_dir, const ModFiles& files, const InstallOptions& opt) {
