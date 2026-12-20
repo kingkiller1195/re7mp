@@ -6533,6 +6533,7 @@ function CFG.defaults.merge_settings(user)
 end
 -- chosen in re7mp.exe, or only what is shown on one's own screen: never put over a player's own
 CFG.defaults.PLAYERS_OWN = { death_mode_choice = true, dw_auto_revives = true, dw_hold = true, hp_bars = true, pool_bar = true, who_choice = true, who_follow = true, hostline_on = true,
+    disk_slow = true, revive_pct = true, -- (the owner: 100 % is for testing, slow disk mode is for one slow disk)
     enemy_boxes = true, story_callout = true, story_watch = true, pack_bad = true, defaults_rev = true }
 
 function CFG.defaults.report()
