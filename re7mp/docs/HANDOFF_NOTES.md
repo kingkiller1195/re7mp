@@ -1,5 +1,13 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.18 (for v0.13 alpha 13), 21 Dec, by Claude Code
+
+The owner: a heal on the other player's body has nothing in the hand and nothing is splashed. **Compiled and unit-tested (`tools/lua_1318.py`); not run in the game.**
+- **Bottle (cause proven).** The arms' clip (`pl0000_Hands_Recovery`, 0/2790, 4 s) was already told and played. The bottle (`sm1852` / `sm1853_AntisepticSolution...`) hangs on `R_Wep` and is drawn during the heal, but the weapon scan only took `Weapon/` models (10.16): `not_a_weapon_last` names it. It is in `W.TOOLS` now. While I heal the scan runs every 0.1 s and the bottle comes before a gun.
+- **Splash.** Two effects of the game, never told: `vfx_efd_bh7_sm0081_0001` at the player's root and `..._0000` at the bottle's mouth (files, places and labels read from `epvs_pl0000_prg_00.pfb` and `epvs_sm0081_prg_00.pfb`). `W.splash_tick` starts both when the arms of the body HERE begin the clip, and finishes them with it. Clip 2791 takes `_0100`; that 2791 is the one-armed heal is a guess.
+- NOT done: the leg being put back on (clips 1000 / 1001, effects 0003, 0005, 0006 and the bottle's 0002, 0004). No bottle sound was added.
+- Read next: `weapon_models.heal_splash` (ready, from = "the bottle", played, by_pose, last_error). If the liquid is beside the hand, the root effect is the one that depends on the body's stance.
+
 ## 13.17 (v0.13 alpha 12), 21 Dec, by Claude Code
 
 The owner's list. **Compiled and unit-tested (`tools/lua_1317.py`), the launcher window opened and looked at; nothing run in the game.** Causes from 24 bug reports (12 to 19 Dec) and re7.exe.

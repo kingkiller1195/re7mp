@@ -189,7 +189,7 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.13",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "13.17",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    BUILD = "13.18",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
     ALPHA = "12",               -- (v0.13 alpha 11 released, so this is v0.13 alpha 12) (v0.13 alpha 10 released, so this is v0.13 alpha 11) (v0.13 alpha 9 released, so this is v0.13 alpha 10) (v0.13 alpha 8 released, so this is v0.13 alpha 9) (v0.13 alpha 7 released, so this is v0.13 alpha 8) (v0.13 alpha 6 released, so this is v0.13 alpha 7) (v0.13 alpha 5 released, so this is v0.13 alpha 6) (v0.13 alpha 4 released, so this is v0.13 alpha 5) (v0.13 alpha 3 released, so this is v0.13 alpha 4) (v0.13 alpha 2 released, so this is v0.13 alpha 3) (v0.13 alpha 1 released, so this is v0.13 alpha 2) (v0.12 released, so this is v0.13 alpha 1) (v0.12 alpha 127 released, so this is v0.12) (alpha 126 released, so this is alpha 127) (alpha 125 released, so this is alpha 126) (alpha 124 released, so this is alpha 125) (alpha 123 released, so this is alpha 124) (alpha 122 released, so this is alpha 123) (alpha 121 released, so this is alpha 122) (alpha 120 released, so this is alpha 121) (alpha 119 released, so this is alpha 120) (alpha 118 released, so this is alpha 119) (alpha 117 released, so this is alpha 118) (alpha 116 released, so this is alpha 117) (alpha 115 released, so this is alpha 116) (alpha 114 released, so this is alpha 115) (alpha 113 released, so this is alpha 114) (alpha 112 released, so this is alpha 113) (alpha 111 released, so this is alpha 112) (alpha 110 released, so this is alpha 111) (alpha 109 released, so this is alpha 110) (alpha 108 released, so this is alpha 109) (alpha 107 released, so this is alpha 108) (alpha 106 released, so this is alpha 107) (alpha 105 released, so this is alpha 106) (alpha 104 released, so this is alpha 105) (alpha 103 released, so this is alpha 104) (alpha 102 released, so this is alpha 103) (alpha 101 released, so this is alpha 102) (alpha 100 released, so this is alpha 101) (alpha 99 released, so this is alpha 100) (alpha 98 released, so this is alpha 99) (alpha 97 released, so this is alpha 98) (alpha 96 released, so this is alpha 97) (alpha 95 released, so this is alpha 96) (alpha 94 released, so this is alpha 95) (alpha 93 released, so this is alpha 94) (alpha 92 released, so this is alpha 93) (alpha 91 released, so this is alpha 92) (alpha 90 released, so this is alpha 91) (alpha 89 released, so this is alpha 90) (alpha 88 released, so this is alpha 89) (alpha 87 released, so this is alpha 88) (alpha 86 released, so this is alpha 87) (alpha 85 released, so this is alpha 86) (alpha 84 released, so this is alpha 85) (alpha 83 released, so this is alpha 84) (alpha 82 released, so this is alpha 83) (alpha 81 released, so this is alpha 82) (alpha 80 released, so this is alpha 81) (alpha 79 released, so this is alpha 80) (alpha 78 released, so this is alpha 79) (alpha 77 released, so this is alpha 78) (alpha 76 released, so this is alpha 77) (alpha 75 released, so this is alpha 76) (alpha 74 released, so this is alpha 75) (alpha 73 released, so this is alpha 74) (alpha 72 released, so this is alpha 73) (alpha 71 released, so this is alpha 72) (alpha 70 released, so this is alpha 71) (alpha 69 released, so this is alpha 70) (alpha 68 released, so this is alpha 69) (alpha 67 released, so this is alpha 68) (alpha 66 released, so this is alpha 67) (alpha 65 released, so this is alpha 66) (alpha 64 released, so this is alpha 65) (alpha 63 released, so this is alpha 64) (alpha 62 released, so this is alpha 63) (alpha 61 released, so this is alpha 62) (alpha 60 released, so this is alpha 61) (alpha 59 released, so this is alpha 60) (alpha 58 released, so this is alpha 59) (alpha 57 released, so this is alpha 58) (alpha 56 released, so this is alpha 57) (alpha 55 released, so this is alpha 56) (alpha 54 released, so this is alpha 55) (alpha 53 released, so this is alpha 54) (alpha 52 released, so this is alpha 53) (alpha 51 released, so this is alpha 52) (alpha 50 released, so this is alpha 51) (alpha 49 released, so this is alpha 50) (alpha 48 released, so this is alpha 49) (alpha 47 released, so this is alpha 48) (alpha 46 released, so this is alpha 47) (alpha 45 released, so this is alpha 46) (alpha 44 released, so this is alpha 45) (alpha 43 released, so this is alpha 44) (alpha 42 released, so this is alpha 43) (alpha 41 released, so this is alpha 42) (alpha 40 released, so this is alpha 41) (alpha 39 released, so this is alpha 40) (alpha 38 released, so this is alpha 39) (alpha 37 released, so this is alpha 38) (alpha 36 released, so this is alpha 37) (alpha 35 released, so this is alpha 36) (alpha 34 released, so this is alpha 35) (alpha 33 released, so this is alpha 34) (alpha 32 released, so this is alpha 33) (alpha 31 released, so this is alpha 32) (alpha 30 released, so this is alpha 31) (alpha 29 released, so this is alpha 30) (alpha 28 released, so this is alpha 29) (alpha 27 released, so this is alpha 28) (alpha 26 released, so this is alpha 27) (alpha 25 released, so this is alpha 26) (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
     -- BUILD history, newest first: (12.71, 7 Dec: Jack's hijack is watched from outside, the rider gets out before the blast, a wrecked car lets the garage flags through, the hatch key is everyone's, a scripted move starts 0.3 s late, a downed player crawls, motion lists kept as found) (12.70, 7 Dec, the main-game two-player night: the body stands on their feet (Croissant's way), Jack stays with the host, the cop scenes move at the last one, the wall-throw box on by default, a boss copy waits 0.5 s after my event, flags read 120 a frame) (12.69, 7 Dec, the 6 Dec two-player DLC night: a DLC is not a tape (its cutscenes are shared and forced), Nightmare's start is held, the quick-select wheel locks nothing, the body pin is off, hand-overs stand longer, the flags go at the 12.58 pace, Daughters' death scene is the death, dead copies that still stand are hidden) (12.68, 6 Dec: launcher only, SteamOS + Proton said "Steam does not seem to be running": the signed-in account now also comes from SteamUser + loginusers.vdf) (12.67, 6 Dec: an answer flag (Question / Answer / _Type) goes on at once in the other game, Marguerite's reply c07e10_80 played for both; the enemy models experiment off for everyone who updates (pup_on3); the motion lists and motion banks ship in defaults.json; probe: choices) (12.66, 6 Dec: the other player's pause menu / item box at the top centre (kind 38); the movies told between the games (kind 39, the skip waits for the probe); probe: movies, Daughters findings) (12.65, 6 Dec: the shared item box (the difference of a box visit is applied in the other game with the game's own calls); fifteen sync features and the tapes always on, their ticks gone; the car probe, the model collection and the Enemy animations button moved to the developer probe) (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
@@ -25043,7 +25043,9 @@ CFG.wmesh = {
     MAKES_PER_MIN = 12,       -- (10.16) at most this many copies are made in a minute (the 10.15 file: 74 made and 73 destroyed in one session)
     SKIP = {}, -- (10.16) wp0060, the chainsaw, was never sent or made (the Jack crash report came in that fight). (12.108, the owner: "chainsaw didnt spawn in for host": the crash
     -- was later found to be addManualDamage during Jack's grab (12.97), so the chainsaw is shown in the other player's hand like any weapon)
-    TOOLS = { "cutter" }, -- (12.108) held tools shown in the other player's hand (W.eval)
+    -- (13.18, the owner: "when someone heals and splashes healing over their hand, nothing is held and being splashed") the healing bottles (sm1852_AntisepticSolutionMedium_Item, sm1853_...Strong_Item) are
+    -- Props/ models, so the Weapon/ rule of 10.16 left them out: "not_a_weapon_last" in the reports, drawn in the healer's hand in 561 of their lines
+    TOOLS = { "cutter", "antisepticsolution" }, REMEDY = "antisepticsolution", -- (12.108) held tools shown in the other player's hand (W.eval)
     JOINTS = { "R_Wep", "R_Hand", "R_Wrist" },
     -- sender
     scan_at = -100, sent_text = nil, sent_key = nil, sent_at = -100, knife_since = nil, local_rec = nil, local_why = "not looked yet",
@@ -25137,6 +25139,7 @@ function W.eval(go, name)
         return nil
     end
     local rec = { go = go, name = name, mesh = stem(mesh, ".mesh"), mdf = stem(mdf, ".mdf2"), px = 0, py = 0, pz = 0, qw = 1, qx = 0, qy = 0, qz = 0, joint = "R_Wep" }
+    rec.remedy = name:lower():find(W.REMEDY, 1, true) ~= nil -- (13.18)
     rec.knife = name:lower():find("knife", 1, true) ~= nil or rec.mesh:lower():find("knife", 1, true) ~= nil
     pcall(function()
         local tr = go:call("get_Transform")
@@ -25149,6 +25152,17 @@ function W.eval(go, name)
     return rec
 end
 
+-- (13.18) am I pouring a healing bottle over my hand now? (clips 2790 and 2791 of my arms, pl0000_Hands_Recovery)
+W.HEAL_CLIPS = { [2790] = true, [2791] = true }
+function W.i_heal(now)
+    local M = CFG.mbank
+    if not M then return false end
+    for _, a in ipairs({ M.act or false, M.act2 or false }) do
+        if a and a.bank == 0 and W.HEAL_CLIPS[a.motion] and now - (M.read_at or -100) < 1 then return true end
+    end
+    return M.overlay_is ~= nil and M.overlay_is("heal", now) == true
+end
+
 -- The weapon in my hand: the drawn child of my player (the knife only when nothing else is drawn). rec, why.
 function W.scan_local()
     W.n.scans = W.n.scans + 1
@@ -25157,11 +25171,13 @@ function W.scan_local()
     local okx, xf = pcall(function() return go:call("get_Transform") end)
     if not okx or xf == nil then return nil, "the player has no transform" end
     local best, knife, count = nil, nil, 0
+    local heals = W.i_heal(os.clock()) -- (13.18: while I heal the bottle comes before a gun that is still drawn)
+    local function found() return best ~= nil and (best.remedy or not heals) end
     local function walk(t, depth)
         local okc, child = pcall(function() return t:call("get_Child") end)
         if not okc then return end
         local guard = 0
-        while child ~= nil and guard < 80 and count < W.MAX_OBJECTS and not best do
+        while child ~= nil and guard < 80 and count < W.MAX_OBJECTS and not found() do
             guard, count = guard + 1, count + 1
             local okg, cgo = pcall(function() return child:call("get_GameObject") end)
             if okg and cgo ~= nil then
@@ -25169,10 +25185,10 @@ function W.scan_local()
                 if nm then
                     local rec = W.eval(cgo, nm)
                     if rec then
-                        if rec.knife then knife = knife or rec else best = rec end
+                        if rec.knife then knife = knife or rec elseif rec.remedy or not best then best = rec end
                     end
                 end
-                if not best and depth < W.MAX_DEPTH then walk(child, depth + 1) end
+                if not found() and depth < W.MAX_DEPTH then walk(child, depth + 1) end
             end
             local okn, nxt = pcall(function() return child:call("get_Next") end)
             child = okn and nxt or nil
@@ -25243,7 +25259,7 @@ function W.sender(now, there)
         W.scan_at, W.local_rec, W.local_go = -100, nil, nil
         return
     end
-    if now - W.scan_at < W.SCAN_EVERY then return end
+    if now - W.scan_at < (W.i_heal(now) and 0.1 or W.SCAN_EVERY) then return end -- (13.18: the whole heal is 4 s; the bottle is told at once)
     W.scan_at = now
     -- (10.16) the walk over the player's children is not made while the game loads or plays a cutscene
     local quiet = CFG.guard and CFG.guard.why(now)
@@ -25613,7 +25629,7 @@ function W.tick(now)
             W.status = "gave up on " .. g.key .. " (" .. W.fails[g.key] .. " failed tries)"
             return
         end
-        if now - W.make_at < W.MAKE_EVERY then return end
+        if now - W.make_at < (g.mesh:lower():find(W.REMEDY, 1, true) and 0.2 or W.MAKE_EVERY) then return end -- (13.18)
         -- (10.16) at most MAKES_PER_MIN copies in a minute: a weapon that flips in and out of the hand must not make and destroy objects for ever
         local recent = {}
         for _, t in ipairs(W.make_times) do if now - t < 60 then recent[#recent + 1] = t end end
@@ -25680,9 +25696,94 @@ function W.flame_tick(now)
         end
     end
 end
+
+-- (13.18, the owner: "nothing is held and being splashed in their hand, this is rather crucial since its an animation they will see frequently") THE SPLASH OF A HEAL. In the healer's game it is two
+-- effects, neither told until now: app.PlayerWeaponChange.UseRemedyEffect (container 0, element 0; element 4 for the clip with the one arm) at the player, and app.WeaponRemedyAppend.Recovery at the
+-- bottle. The files and places are read from the game's own lists (epvs_pl0000_prg_00.pfb, epvs_sm0081_prg_00.pfb, whose Japanese labels say "player / heal action" and "medicine bottle / heal, for
+-- pouring over the arm"): the first stands on the player's root, the second at the bottle's root + (0.001, 0.125, 0). Both begin when the ARMS of the body here begin the heal clip, so hand and
+-- liquid go together. Made beforehand (a file that is still loading would miss a 4 s heal), inside the game's own turn, like the candle's flame.
+W.splash = { DIR = "VFX/VFX_Resource/VFX_EffectEditor/EFD_Props_ID/EFD_Sm0081/vfx_efd_bh7_sm0081_", MOUTH = { 0.001, 0.125, 0 }, parts = {}, tries = 0,
+    FILES = { arm = "0001", arm_one = "0100", bottle = "0000" }, MODELS = { "Medium", "Strong" }, n = { made = 0, failed = 0, played = 0, stopped = 0, by_pose = 0, no_hand = 0 } }
+-- which heal the body here plays: the arms' clip id, or "pose" (no arm layer took it: only their heal flag says so)
+function W.they_heal(now)
+    local rec = CFG.gmot and CFG.gmot.rec
+    for _, k in ipairs({ "act_key", "act2_key" }) do
+        local id = rec and type(rec[k]) == "string" and tonumber(rec[k]:match("^%d+/0/(%d+)/"))
+        if id and W.HEAL_CLIPS[id] then return id end
+    end
+    local S = W.splash
+    if ((state.pose or {}).heal or 0) > 0.5 then
+        S.pose_since = S.pose_since or now
+        if now - S.pose_since > 0.4 then return "pose" end
+    else S.pose_since = nil end
+    return nil
+end
+function W.splash_tick(now)
+    local S, B, snd = W.splash, CFG.body, CFG.snd
+    if CFG.busy and CFG.busy.busy then S.parts, S.on, S.asked, S.held = {}, nil, nil, nil return end -- (the game frees them with the scene)
+    if not (W.alive() and B.go and B.xf and snd and snd.fx_part) then return end
+    local load_at = CFG.busy and CFG.busy.ended_at
+    if next(S.parts) and (S.load_at ~= load_at or not pcall(function() for _, p in pairs(S.parts) do if p.go:call("get_Valid") ~= true then error("gone") end end end)) then S.parts, S.on = {}, nil end
+    if next(S.parts) == nil and not S.asked and S.tries < 5 and now - (S.try_at or -100) > 5 and not (CFG.guard and CFG.guard.why(now)) then
+        S.asked, S.try_at = true, now
+        CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+            S.asked = nil
+            local folder = snd.fx_folder()
+            if folder then
+                for k, num in pairs(S.FILES) do
+                    local p = snd.fx_part(S.DIR .. num .. ".efx", "re7mp_heal_" .. k, folder)
+                    if p then p.fx:call("set_Action", 2) S.parts[k] = p S.n.made = S.n.made + 1 end
+                end
+            end
+            S.load_at = load_at
+            if next(S.parts) == nil then S.n.failed, S.tries = S.n.failed + 1, S.tries + 1 end
+        end
+        if not S.held and CFG.load and CFG.load.on ~= false and not tracer.loader_suspect then -- the bottles' models, so that the first one shows at once
+            S.held = {}
+            for _, m in ipairs(S.MODELS) do
+                local p = "Props/sm185" .. (m == "Medium" and "2" or "3") .. "_AntisepticSolution" .. m .. "/sm185" .. (m == "Medium" and "2" or "3") .. "_AntisepticSolution" .. m
+                S.held[#S.held + 1] = CFG.load.holder("mesh", p .. ".mesh")
+                S.held[#S.held + 1] = CFG.load.holder("material", p .. ".mdf2")
+            end
+        end
+    end
+    local id = W.they_heal(now)
+    if S.on == "pose" and type(id) == "number" then S.on = id end -- (the arms took it over a moment later: the same heal)
+    if (id ~= nil) ~= (S.on ~= nil) and next(S.parts) then
+        S.on = id
+        local arm = S.parts[id == 2791 and "arm_one" or "arm"]
+        local run = id ~= nil and { arm or false, S.parts.bottle or false } or {}
+        local all = S.parts
+        if id then S.n.played = S.n.played + 1 if id == "pose" then S.n.by_pose = S.n.by_pose + 1 end else S.n.stopped = S.n.stopped + 1 end
+        CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+            if S.parts ~= all then return end
+            for _, p in pairs(all) do if not id then p.fx:call("set_Action", 3) end end -- (3 = Finish: the drops still in the air fall; 2 = Kill)
+            for _, p in ipairs(run) do if p then p.fx:call("set_Action", 1) end end
+        end
+    end
+    if S.on == nil then return end
+    local bp, bq = B.xf:call("get_Position"), B.xf:call("get_Rotation")
+    for _, k in ipairs({ "arm", "arm_one" }) do
+        local t = S.parts[k] and S.parts[k].go:call("get_Transform")
+        if t then t:call("set_Position", bp) t:call("set_Rotation", bq) end
+    end
+    local c = W.copy
+    local src = c and c.parented and c.key:lower():find(W.REMEDY, 1, true) and c.xf or B.xf:call("getJointByName", "R_Wep")
+    S.from = src == nil and "no hand" or (c and src == c.xf) and "the bottle" or "the hand (no bottle yet)"
+    if src == nil then S.n.no_hand = S.n.no_hand + 1 return end
+    local t = S.parts.bottle and S.parts.bottle.go:call("get_Transform")
+    if t then
+        local p, q, m = src:call("get_Position"), src:call("get_Rotation"), S.MOUTH
+        local cx, cy, cz = 2 * (q.y * m[3] - q.z * m[2]), 2 * (q.z * m[1] - q.x * m[3]), 2 * (q.x * m[2] - q.y * m[1])
+        t:call("set_Position", Vector3f.new(p.x + m[1] + q.w * cx + q.y * cz - q.z * cy, p.y + m[2] + q.w * cy + q.z * cx - q.x * cz, p.z + m[3] + q.w * cz + q.x * cy - q.y * cx))
+        t:call("set_Rotation", q)
+    end
+end
 W.tick_core = W.tick
 function W.tick(now)
     W.tick_core(now)
+    local oks, errs = pcall(W.splash_tick, now)
+    if not oks then W.splash.last_error = tostring(errs):sub(1, 120) end
     local ok, err = pcall(W.flame_tick, now)
     if not ok then W.flame.last_error = tostring(err):sub(1, 120) end
 end
@@ -25696,6 +25797,7 @@ function W.report()
         they_hold = g and { mesh = g.mesh, material = g.mdf, joint = g.joint, grip = g.grip, heard_s_ago = W.got_at and math.floor((os.clock() - W.got_at) * 10) / 10 or nil } or nil,
         copy = c and { key = c.key, parented = c.parented == true, joint = c.joint, grip = c.grip, age_s = math.floor((os.clock() - c.made_at) * 10) / 10 } or nil,
         counts = W.n, failed_tries = W.fails, last = W.last, skipped_last = W.skipped_last, not_a_weapon_last = W.not_a_weapon_last, cut_evidence = W.cut_evidence, lines = W.lines,
+        heal_splash = { about = "13.18: the liquid of a heal on the other player", they_heal_now = W.splash.on, i_heal_now = W.i_heal(os.clock()), from = W.splash.from, ready = next(W.splash.parts) ~= nil, counts = W.splash.n, last_error = W.splash.last_error },
         candle_flame = { about = "13.15: the flame on the candle in their hand", they_say_lit = W.flame.on, mine_lit = W.flame.mine, burning_here = W.flame.run == true, from = W.flame.from, counts = W.flame.n, last_error = W.flame.last_error },
         ghost_clean = { about = "12.32: weapon objects (wpNNNN_..) found drawn under the friend's body and hidden (DrawSelf false); never the copy this module makes.", looks = W.ghost.looks,
             hidden = W.ghost.hidden, objects_seen_last_look = W.ghost.nodes_last, names = W.ghost.names, last = W.ghost.last } }
