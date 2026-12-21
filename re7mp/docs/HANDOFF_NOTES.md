@@ -1,5 +1,14 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.29 (not released), 21 Dec, by Claude B: black screen after a cancelled ready check; 4-player sweep
+
+- **Found in the real game** (the owner's PC, private fake-player helper): the host pressed New Game, the ready check timed out after 120 s, and the game stayed black for good (Escape did nothing). Cause: the game's own `newGameRequest` is held ("block") and only our replay starts the game; `cancel_ready` (timeout, panel Cancel) just dropped it, and the title menu had already faded out. Old code: two-player games have it too. Never reported.
+- **Changed:** `CFG.ready_alone`: a held New Game (or DLC) is started alone. While held, the timeout no longer cancels (the message adds "To play without them: Insert, Molded Together, Start alone"); the panel's Cancel is "Start alone" (and no button in a held countdown); nobody connected for `CFG.ALONE_AFTER_S` (30 s) starts alone by itself. A start alone hides the others for the opening like a start together. Not held (panel "I'm ready"): unchanged, the timeout cancels.
+- P3/P4 figures also hide while a game menu is open (as the main stand-in).
+- **Seen in the game:** held, the bot stopped, 30 s later "is not connected. Starting alone on Normal." and the opening played. The figures-over-the-video bug was seen there and fixed after; the fix is only in `tools/lua_1329.py` (11 checks).
+- **Sweep, plan in the 4-player spec ("Known problems and plan"):** players 3 and 4 get no script messages and theirs are dropped, so they cannot hurt enemies, are never hit, share no doors, items or story, and their deaths may never resolve. That is step 4 and piece C.
+- Not tried: the panel's "Start alone" button by hand (the computer-use tool cannot send Insert); the 120 s message on screen.
+
 ## 13.28 = v0.13 alpha 20, 21 Dec, by Claude B: 4-player lobby step 3, pieces A and B
 
 - **A: the new-game ready check waits for everyone.** In a lobby of 3 or 4 the host does not say "I see you are ready" (FLAG_SEES) nor start its countdown until players 3 and 4 are ready too (their FLAG_READY rides on their pose, in re7mp_peers_in.json). `CFG.mp.waiting_for`. A player in a load drops out of the peers list after 3 s and is not waited for. Players 3 and 4 are not drawn in from the title screen (they get none of the host's messages, so not the 13.25 "new" word): they press New Game themselves.

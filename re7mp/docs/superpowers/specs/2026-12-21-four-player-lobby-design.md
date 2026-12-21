@@ -57,6 +57,20 @@ In the exe, under "Give host":
 
 Step 1 can be done and tested without the game. Steps 2 to 4 need play tests with 3 or 4 people.
 
+## Known problems and plan (sweep of 21 Dec, after the first real-game run of 13.28)
+Proven in the real game with the private fake-player helper (alpha 20): the host waits for players 3 and 4 before a new game; their blue figures and tags; [45%], [downed], [dead]; a player who leaves disappears. Not run: real Steam with 4 PCs.
+
+Fixed in 13.29:
+- **Black screen after a cancelled ready check (two-player too, never reported).** The game's held New Game was dropped by the 120 s timeout and the panel's Cancel; the title menu had already faded out. Now a held New Game waits, says how to start alone, and starts alone with nobody connected for 30 s; Cancel becomes "Start alone". Seen in the game: started alone.
+- Starting alone did not hide the others for the opening (figures over the video). P3/P4 figures now also hide while a game menu is open.
+
+Open, in the order to do them:
+1. **Players 3 and 4 get none of the script's messages, and theirs are dropped by the host** (only enemy states, poses, names and team status reach them). So in their game: their shots do not hurt the host's enemies (joiner hits are `HIT.MSG` messages), enemies never hit them, doors, items, story flags and scenes are not shared, and chapter follow does not include them. Any scene where a joiner waits for the host's word can hold them for good. This is step 4; until then players 3 and 4 walk along but do not really play. Say so in the release notes and next to the switch.
+2. **Deaths for players 3 and 4 (step 3, piece C, waits for the owner's rules).** Their death code talks to the host by messages that are dropped: a player 3 who dies may spectate with no way back until the game is restarted. Decide: team wipe only when everyone is down or dead; who can revive whom; what a dead player 3 or 4 does.
+3. **Players 3 and 4 are not drawn in from the title screen** (the 13.25 "new" word is a script message). They press New Game themselves; the host waits for them.
+4. **Enemies cannot pick players 3 or 4** in the host's game: there is no object for them to go for (step 2's moved item).
+5. Messages say "Both ready" in a lobby of 3 or 4 (cosmetic).
+
 ## Difficulty
 Today both players must pick the same difficulty in the Insert menu, or the new game waits ("They must match"), with a button "Use their difficulty". With 4 players: the host's difficulty is used, and the joiners follow it by themselves. Asking 4 people to match is a softlock in waiting.
 
