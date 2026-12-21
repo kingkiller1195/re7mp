@@ -4,7 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| nobody | | | next free: 13.27 (alpha 19) |
+| Claude B | 21 Dec | 4-player lobby: fixes found by the private lobby simulator (doubled figures after a kick, host name late for players 3-4) | 13.27 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (59 is the highest found on 21 Dec; grep `re7mp.lua` before you pick one).
 
