@@ -2,6 +2,14 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 25
+
+**Everyone needs this version (the launcher changed too).** Nothing here has been played yet, and nothing has been tried with a VR headset: please send a bug report from every player if something is wrong.
+
+- **VR add-on.** The launcher's **VR support** box now does something: ticking it puts a small VR add-on into your RE7 folder, for REFramework's own VR, and unticking it takes it out again. While it is ticked, "Install / update mod" and the launcher's updates keep it current. Without a headset on it does nothing.
+- **Melee in VR counts in co-op.** When you swing a knife or an axe with your controller, the other player hears the swing and sees your character swing, and a joiner's VR swings now damage the host's enemies.
+- **Reviving in VR.** Hold the grip button with your hand on the player who is down for 3 seconds. If they are in VR too, you can hold hands instead (both of you holding grip): that takes 1 second. While you are down in VR, the other player sees two small marks where your hands are. Letting go stops the revive. F8 still works as before.
+
 ## v0.13 alpha 24
 
 **Everyone needs this version.** Nothing here has been played yet: please send a bug report from every player if something is wrong.
