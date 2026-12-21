@@ -326,6 +326,9 @@ void Engine::run() {
     uint32_t event_session = 0, event_id = 0;
     PendingEvent pending;
     std::deque<PendingMessage> pending_msgs;
+    // (13.30) 4-player lobby step 4a: the host's reliable messages to players 3 and 4 (one queue each, resent until they confirm), and the ids of theirs already taken
+    std::map<uint64_t, std::deque<PendingMessage>> extra_pending;
+    std::map<uint64_t, std::pair<std::set<uint32_t>, std::deque<uint32_t>>> extra_seen;
     size_t dropped_msgs = 0;                 // (12.106)
     Clock::time_point dropped_logged{};
     std::set<uint32_t> seen_msg_ids;
@@ -420,6 +423,34 @@ void Engine::run() {
     uint32_t peers_seq = 0;
     Clock::time_point peers_written{};
     auto hub_with_extras = [&]() { return steam_ && steam_->hub() && !steam_->extra_ids().empty() && lobby.i_host(); };
+    // (13.30) a message for one player 3 or 4, kept until they confirm it (as pending_msgs is for the first joiner)
+    auto queue_extra = [&](uint64_t x, uint16_t kind, const std::string& payload) {
+        auto& q = extra_pending[x];
+        if (q.size() >= kMaxPendingMessages) q.pop_front();
+        PendingMessage pm;
+        pm.id = ++msg_seq;
+        pm.kind = kind;
+        pm.payload = payload;
+        pm.first = pm.last = pm.born = Clock::now();
+        ToOnePlayer one(*steam_, x);
+        send_message_packet(one, session, pm.id, pm.kind, pm.payload);
+        q.push_back(std::move(pm));
+    };
+    // (13.30) the host passes a message on to every joiner but `except` (0: all of them); the first joiner through its usual queue
+    auto relay_to_joiners = [&](uint64_t except, uint16_t kind, const std::string& payload) {
+        if (!hub_with_extras()) return;
+        if (except != lobby_peer_ && lobby_peer_ != 0) {
+            PendingMessage pm;
+            pm.id = ++msg_seq;
+            pm.kind = kind;
+            pm.payload = payload;
+            pm.first = pm.last = pm.born = Clock::now();
+            send_message_packet(*net_, session, pm.id, pm.kind, pm.payload);
+            pending_msgs.push_back(std::move(pm));
+        }
+        for (uint64_t x : steam_->extra_ids())
+            if (x != except && lobby.has(x)) queue_extra(x, kind, payload);
+    };
     auto slot_of = [&](uint64_t id) -> int {  // the host is slot 1; the joiners 2 to 4 in the roster's order
         if (id == lobby.host()) return 1;
         int s = 1;
@@ -712,8 +743,14 @@ void Engine::run() {
                 pm.payload = std::move(lm.payload);
                 pm.first = pm.last = pm.born = now;
                 send_message_packet(*net_, session, pm.id, pm.kind, pm.payload);
+                const uint16_t sent_kind = pm.kind;
+                const std::string sent_payload = pm.payload;
                 pending_msgs.push_back(std::move(pm));
                 ++st.messages_sent;
+                // (13.30) the host's word for everyone (or a world change of its own) goes to players 3 and 4 too
+                if (hub_with_extras() && (bridge.routes().all.count(sent_kind) || bridge.routes().fwd.count(sent_kind)))
+                    for (uint64_t x : steam_->extra_ids())
+                        if (lobby.has(x)) queue_extra(x, sent_kind, sent_payload);
             }
         }
         // (10.12) The 15 s retry clock only runs while the other player is reachable (a packet from them in the last 6 s). The old clock
@@ -746,6 +783,27 @@ void Engine::run() {
             }
         }
 
+        // (13.30) players 3 and 4: what they have not confirmed is sent again (the same growing wait as for the first joiner), dropped after 15 s of tries
+        if (steam_ && !extra_pending.empty()) {
+            int resent = 0;
+            for (auto qi = extra_pending.begin(); qi != extra_pending.end();) {
+                if (!lobby.has(qi->first)) { qi = extra_pending.erase(qi); continue; }
+                ToOnePlayer one(*steam_, qi->first);
+                auto& q = qi->second;
+                for (auto it = q.begin(); it != q.end();) {
+                    if (now - it->first > seconds(15)) { it = q.erase(it); continue; }
+                    const auto wait = milliseconds(250 * (1 << std::min(it->tries, 3)));
+                    if (now - it->last >= wait && resent < 16) {
+                        it->last = now;
+                        ++it->tries;
+                        ++resent;
+                        send_message_packet(one, session, it->id, it->kind, it->payload);
+                    }
+                    ++it;
+                }
+                ++qi;
+            }
+        }
         // (13.27) a player 3 or 4 who just arrived gets our name now (the repeat is every 2 s: their "other player" had no name until then)
         if (bridge_due && hub_with_extras()) {
             for (uint64_t x : steam_->extra_ids())
@@ -917,6 +975,15 @@ void Engine::run() {
                         if (decode_position(d.data(), d.size(), xpos)) member_pose(from, xpos, true);
                         continue;
                     }
+                    if (peek_type(d.data(), d.size()) == static_cast<int>(PacketType::MessageAck)) {  // (13.30) they confirmed one of the host's
+                        AckPacket xa;
+                        if (decode_message_ack(d.data(), d.size(), xa)) {
+                            auto& q = extra_pending[from];
+                            for (auto it = q.begin(); it != q.end(); ++it)
+                                if (it->id == xa.id) { q.erase(it); break; }
+                        }
+                        continue;
+                    }
                     uint32_t xs = 0, xid = 0;
                     uint16_t xk = 0;
                     std::string xp;
@@ -935,6 +1002,29 @@ void Engine::run() {
                         }
                     } else if (xk == kMsgRoster && xp == kRosterHello) {
                         if (v2_peers.insert(from).second) roster_send_now = true;
+                    } else if (lobby.i_host() && lobby.has(from) && xk < 65000) {
+                        // (13.30) step 4a: a script message from player 3 or 4. Taken once (they send it again until confirmed); a report ("up") goes to the
+                        // host's script only, a world change ("fwd") to the host's script and on to the other joiners; anything else stays dropped
+                        auto& seen = extra_seen[from];
+                        if (!seen.first.insert(xid).second) continue;
+                        seen.second.push_back(xid);
+                        if (seen.second.size() > 256) {
+                            seen.first.erase(seen.second.front());
+                            seen.second.pop_front();
+                        }
+                        const auto& rt = bridge.routes();
+                        const bool fwd = rt.fwd.count(xk) > 0;
+                        if (!fwd && !rt.up.count(xk)) continue;
+                        InMessage im;
+                        im.n = ++inbox_n;
+                        im.id = xid;
+                        im.kind = xk;
+                        im.payload = xp;
+                        inbox.push_back(std::move(im));
+                        if (inbox.size() > kInboxSize) inbox.pop_front();
+                        inbox_dirty = true;
+                        ++st.messages_received;
+                        if (fwd) relay_to_joiners(from, xk, xp);
                     }
                 }
                 uint64_t gone = 0;
@@ -942,6 +1032,8 @@ void Engine::run() {
                     const std::string who = lobby.name_of(gone);
                     v2_peers.erase(gone);
                     named_extras.erase(gone);  // (13.27) named again at once if they come back
+                    extra_pending.erase(gone);  // (13.30) nothing waits for someone who left; their ids start again if they come back
+                    extra_seen.erase(gone);
                     if (lobby.left(gone)) lobby_changed(who + " left");
                     else log("Lobby: " + who + " left.");
                     roster_send_now = true;
@@ -1840,6 +1932,10 @@ void Engine::run() {
                             if (inbox.size() > kInboxSize) inbox.pop_front();
                             inbox_dirty = true;
                             ++st.messages_received;
+                            // (13.30) the first joiner changed the shared world: players 3 and 4 hear it from the host
+                            if (hub_with_extras() && bridge.routes().fwd.count(m_kind))
+                                for (uint64_t x : steam_->extra_ids())
+                                    if (lobby.has(x)) queue_extra(x, m_kind, m_payload);
                             }
                         }
                     }

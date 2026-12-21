@@ -19,6 +19,7 @@
 // writes a temp file and renames it so Lua never sees a partial file.
 #include <algorithm>
 #include <cmath>
+#include <set>
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
@@ -53,6 +54,15 @@ struct LocalEvent {
     uint64_t lua_id = 0;
     uint8_t type = 0;
     uint8_t arg = 0;
+};
+
+// (13.30) 4-player lobby step 4a: how each script message kind travels when players 3 and 4 are in. Sent by the script with its messages
+// ("routes" in re7mp_msg_out.json), so the list can change without a new exe. Kinds not listed go to the first joiner only, as in a two-player game.
+struct MessageRoutes {
+    std::set<uint16_t> all;  // the host's own message also goes to players 3 and 4
+    std::set<uint16_t> fwd;  // a joiner's message: the host takes it and passes it on to the other joiners
+    std::set<uint16_t> up;   // a joiner's report: the host takes it, nobody else gets it
+    bool have = false;
 };
 
 struct LocalMessage {  // Lua -> engine
@@ -163,6 +173,20 @@ public:
         mini::Value root;
         if (!mini::parse(text, root) || root.type != mini::Value::Type::Obj) return false;  // half-written: retry
         accept(msg_out_);
+        if (const mini::Value* r = root.get("routes"); r && r->type == mini::Value::Type::Obj) {  // (13.30)
+            MessageRoutes nr;
+            const auto fill = [&](const char* key, std::set<uint16_t>& into) {
+                const mini::Value* a = r->get(key);
+                if (!a || a->type != mini::Value::Type::Arr) return;
+                for (const auto& v : a->arr)
+                    if (v.type == mini::Value::Type::Num && v.num >= 0 && v.num <= 65535) into.insert(static_cast<uint16_t>(v.num));
+            };
+            fill("all", nr.all);
+            fill("fwd", nr.fwd);
+            fill("up", nr.up);
+            nr.have = true;
+            routes_ = std::move(nr);
+        }
         const mini::Value* msgs = root.get("msgs");
         if (!msgs || msgs->type != mini::Value::Type::Arr) return false;
         uint64_t max_id = last_msg_id_;
@@ -388,6 +412,11 @@ private:
         return ok;
     }
 
+public:
+    const MessageRoutes& routes() const { return routes_; }  // (13.30)
+
+private:
+    MessageRoutes routes_;
     std::filesystem::path dir_;
     Watch pose_out_, evt_out_, msg_out_, state_out_, team_out_;
     uint64_t last_team_seq_ = 0;
