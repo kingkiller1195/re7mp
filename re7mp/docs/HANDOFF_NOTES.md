@@ -1,5 +1,14 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.33 (not released), 21 Dec, by Claude B: the rest of the garage reports (20 Dec, 13.14)
+
+- **Shutter button slow to force (3 reports, all 8 to 11 s after a Retry).** The press waited out FG.not_now's "a load just ended" (12 s); the story sync played c03e02_10 away from the switch meanwhile and the press came 7 to 9 s after the other player's. In `X.apply_pending` the shutter switch alone goes through that one hold (loading, menus, cutscenes still hold it). The press is still only seen when the presser's push ENDS (its count rises then): sending it at the start needs a signal not yet read.
+- **Cop scene pulled instead of teleported.** c03e02_00 came 7 s after the shutter scene's move; "15 s between moves" refused it and the game pulled the host 2.5 m. `SCENE_RULES.c03e02_00 = "move"` (as c03e02_10).
+- **Tape (not changed).** After a Retry the joiner's own checkpoint is before the taped door (sm2139), so its game plays the cut itself; the host's is past it. Changing it would mean moving the joiner after a shared Retry: the owner left it.
+- **Ladder (not found).** No ladder line in either file; `em5600_B1Ladder_Set` (InteractAutoSendFsm, "each game's own") is listed. Needs a report taken AT the ladder.
+- Almost every report of the session came after a Retry of the garage fight (story 900 -> 800, a dozen times): 13.32's car claim, the button hold and the tape are all Retry-only.
+- Checks: compiles, no lost locals. Not run in the game.
+
 ## 13.32 (not released), 21 Dec, by Claude B: the garage fight, from 38 report pairs of two outside testers (13.14, 20 Dec)
 
 Groups: Jack out of step (~20: "two separate Jack AI", "frozen", "walks into me without attacking", "invisible shovel"), the car (~12: "two different cars", "Jack driving unsynced", "still moving when Jack crashed for the other player"), the shutter button slow to force (4), tape forced when already open (1), ladder for the joiner (1), cop scene pulls instead of teleporting (1).
