@@ -407,11 +407,15 @@ void Engine::run() {
     // joiners (PeerPose). Each exe writes the players beyond its re7mp_in.json one into re7mp_peers_in.json. Nothing of this
     // runs unless this exe is a hub with players 3 or 4 in it, or hears PeerPose from such a hub.
     struct PeerSeen {
+        int slot = 0;
         std::string name;
         RemotePose pose;
         Clock::time_point at{};
     };
-    std::map<int, PeerSeen> peers_seen;  // lobby slot (2 to 4) -> the latest pose
+    // (13.27) keyed by the player (Steam ID), not the slot: the private lobby simulator showed a player listed twice for 3 s after a kick
+    // (slots are renumbered when someone leaves; the old slot's entry stayed beside the new one), i.e. a doubled figure in the game
+    std::map<uint64_t, PeerSeen> peers_seen;
+    std::set<uint64_t> named_extras;  // (13.27) extras that got our name at once when they arrived (not up to 2 s later)
     bool peers_dirty = false, peers_live = false;
     uint32_t peers_seq = 0;
     Clock::time_point peers_written{};
@@ -437,7 +441,8 @@ void Engine::run() {
         if (slot < 2) return;
         const std::string nm = lobby.name_of(from);
         if (keep) {  // players 3 and 4 go into the host's own peers file (the first joiner is in re7mp_in.json)
-            auto& p = peers_seen[slot];
+            auto& p = peers_seen[from];
+            p.slot = slot;
             p.name = nm;
             p.pose.seq = pos.seq;
             p.pose.x = pos.x; p.pose.y = pos.y; p.pose.z = pos.z;
@@ -446,7 +451,7 @@ void Engine::run() {
             p.at = Clock::now();
             peers_dirty = true;
         }
-        const auto pp = make_peer_pose(session, static_cast<uint8_t>(slot), nm, pos);
+        const auto pp = make_peer_pose(session, from, static_cast<uint8_t>(slot), nm, pos);
         for (const auto& m : lobby.members()) {
             if (m.id == lobby.self() || m.id == from) continue;
             if (m.id == lobby_peer_) net_->send(&pp, sizeof(pp));
@@ -701,13 +706,21 @@ void Engine::run() {
             }
         }
 
+        // (13.27) a player 3 or 4 who just arrived gets our name now (the repeat is every 2 s: their "other player" had no name until then)
+        if (bridge_due && hub_with_extras()) {
+            for (uint64_t x : steam_->extra_ids())
+                if (steam_->extra_connected(x) && named_extras.insert(x).second) name_dirty_ = true;
+        }
         // (13.26) the peers file: on news, and every second while it lists anyone (so a player who went quiet drops out after 3 s)
         if (bridge_due && (peers_dirty || (peers_live && now - peers_written >= seconds(1)))) {
             std::vector<FileBridge::PeerOut> out;
             for (auto it = peers_seen.begin(); it != peers_seen.end();) {
                 if (now - it->second.at > seconds(3)) { it = peers_seen.erase(it); continue; }
+                // (13.27) not the player already in re7mp_in.json (an extra that took the primary slot), nor the host, nor one the host's lobby dropped
+                const uint64_t pid = it->first;
+                if (pid == lobby_peer_ || pid == lobby.host() || (lobby.i_host() && !lobby.has(pid))) { it = peers_seen.erase(it); continue; }
                 FileBridge::PeerOut o;
-                o.slot = it->first;
+                o.slot = lobby.i_host() ? slot_of(pid) : it->second.slot;
                 o.name = it->second.name;
                 o.pose = it->second.pose;
                 o.age_ms = std::chrono::duration_cast<milliseconds>(now - it->second.at).count();
@@ -810,8 +823,12 @@ void Engine::run() {
         if (!loop_mode) {
             // ---- (13.24) the lobby for up to 4, Kick, and the host leaving (peers.hpp; design in docs/superpowers/specs) ----
             if (steam_ && steam_->peer_id() != lobby_peer_) {  // the hub took its first friend, a freed slot went to the next one, or we follow a new host
+                // (13.27) the old first joiner's name goes with them: it was written onto the new one (set_name below) until their own name
+                // arrived, up to 2 s; the private lobby simulator caught Ben passed on to the others as "Ann" after Ann was kicked
+                if (lobby_peer_ != 0) st.remote_name.clear();
                 lobby_peer_ = steam_->peer_id();
                 roster_send_now = lobby_send_now = true;
+                name_dirty_ = true;  // and ours goes to them at once
             }
             if (steam_) {
                 uint64_t from = 0;
@@ -846,6 +863,7 @@ void Engine::run() {
                 while (steam_->take_left(gone)) {
                     const std::string who = lobby.name_of(gone);
                     v2_peers.erase(gone);
+                    named_extras.erase(gone);  // (13.27) named again at once if they come back
                     if (lobby.left(gone)) lobby_changed(who + " left");
                     else log("Lobby: " + who + " left.");
                     roster_send_now = true;
@@ -958,7 +976,7 @@ void Engine::run() {
                 pending_msgs.push_back(std::move(pm));
                 if (!lobby.i_host()) send_one(lobby_peer_, kMsgRoster, kRosterHello);  // (13.24) "this exe takes rosters and kicks" (an older host's script drops it)
             }
-            lobby.set_name(lobby_peer_, st.remote_name);
+            if (!st.remote_name.empty()) lobby.set_name(lobby_peer_, st.remote_name);  // (13.27) not blanked while the new one's name is on its way
             st.i_am_host = lobby.i_host();
             st.can_give_host = lobby.i_host() && lobby.peer_seen() && reachable;
             st.give_to = lobby.name_of(lobby_peer_);
@@ -1626,8 +1644,9 @@ void Engine::run() {
                     break;
                 case static_cast<int>(PacketType::PeerPose): {  // (13.26) another joiner of the host's lobby
                     PeerPosePacket pp;
-                    if (!lobby.i_host() && decode_peer_pose(buf, len, pp)) {
-                        auto& p = peers_seen[pp.slot];
+                    if (!lobby.i_host() && decode_peer_pose(buf, len, pp) && pp.id != lobby.self()) {
+                        auto& p = peers_seen[pp.id];
+                        p.slot = pp.slot;
                         p.name.assign(pp.name, pp.len);
                         p.pose.seq = pp.seq;
                         p.pose.x = pp.x; p.pose.y = pp.y; p.pose.z = pp.z;

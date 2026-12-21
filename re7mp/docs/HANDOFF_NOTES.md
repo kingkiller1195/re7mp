@@ -1,5 +1,13 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.27 (not released), 21 Dec, by Claude B: two 4-player lobby bugs found by a simulator
+
+Found with the owner's private lobby simulator (kept on the owner's PC, not in the repo: up to 5 real engines over the tests' fake Steam, with scenarios for joining, kicks, loads, leaving and the host leaving). Both proven there, both fixed in `src/engine.cpp` "13.27"; 56 of 56 simulator checks pass after the fix.
+- **A doubled figure after a kick or a leave.** The peers list was kept per slot; slots are renumbered when someone goes, so the old entry stayed beside the new one for up to 3 s. Now kept per player (PeerPose carries the Steam ID; packet size changed, so alpha 18 and 13.27 exes do not read each other's PeerPose: everyone needs the same version anyway). The host's file also leaves out the first joiner and anyone its lobby dropped.
+- **The next first joiner passed on under the kicked one's name** for up to 2 s: `lobby.set_name(lobby_peer_, st.remote_name)` wrote the old name onto the new first joiner until their Name packet came (it showed in the launcher's lobby list too; from 13.24). The old name is now cleared when the first joiner changes, and ours is sent at once.
+- Players 3 and 4 get the host's name as soon as they connect (it came on the 2 s repeat).
+- Not run with real Steam or in the game. `RE7MP_ONLY_LOBBY=1 re7mp_tests` passes.
+
 ## 13.26 (not released), 21 Dec, by Claude B: 4-player lobby step 2, players 3 and 4 seen
 
 The owner: "lets start on step 2 ... as long as we keep this experimental and not touch too much of the original game it should be fine". Not tested with 3 or 4 people.

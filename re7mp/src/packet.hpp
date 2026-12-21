@@ -146,6 +146,7 @@ struct StateFixed {  // followed on the wire by `len` payload bytes
 };
 struct PeerPosePacket {  // (13.26) a joiner's pose as passed on by the host: which lobby slot (2 to 4), the name, the pose
     Header h;
+    uint64_t id;  // (13.27) whose pose (their Steam ID): one entry per player, whatever slot they get after someone leaves. Never written to a file.
     uint8_t slot;
     uint8_t len;
     char name[kMaxNameBytes];
@@ -288,9 +289,10 @@ inline bool decode_position(const void* data, size_t len, PositionPacket& out) {
 }
 
 // (13.26) one joiner's pose, passed on by the hub to the other joiners
-inline PeerPosePacket make_peer_pose(uint32_t session, uint8_t slot, const std::string& name, const PositionPacket& pos) {
+inline PeerPosePacket make_peer_pose(uint32_t session, uint64_t id, uint8_t slot, const std::string& name, const PositionPacket& pos) {
     PeerPosePacket p{};
     p.h = make_header(PacketType::PeerPose, session);
+    p.id = id;
     p.slot = slot;
     const std::string n = sanitize_name(name);
     p.len = static_cast<uint8_t>(n.size());
@@ -305,7 +307,7 @@ inline PeerPosePacket make_peer_pose(uint32_t session, uint8_t slot, const std::
 inline bool decode_peer_pose(const void* data, size_t len, PeerPosePacket& out) {
     if (len != sizeof(PeerPosePacket) || peek_type(data, len) != static_cast<int>(PacketType::PeerPose)) return false;
     std::memcpy(&out, data, sizeof(out));
-    if (out.slot < 2 || out.slot > 4 || out.len > kMaxNameBytes) return false;
+    if (out.id == 0 || out.slot < 2 || out.slot > 4 || out.len > kMaxNameBytes) return false;
     const float v[7] = {out.x, out.y, out.z, out.qx, out.qy, out.qz, out.qw};
     for (float f : v) {
         if (!std::isfinite(f)) return false;
