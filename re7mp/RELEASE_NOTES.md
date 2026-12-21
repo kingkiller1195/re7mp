@@ -2,6 +2,20 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 23
+
+**Everyone needs this version** (the launcher changed too). Nothing here has been played yet: please send a bug report from every player if something is wrong.
+
+- **F7 is gone** (two-player games too). To share an item, discard it from the inventory (it drops on the ground for the others) or put it in the item box.
+- **4 players (EXPERIMENTAL): deaths and revives.** Players 3 and 4 now go down, get revived and die like the second player:
+  - a hit that would kill you puts you down while anyone else is still standing;
+  - anyone can revive anyone: use a Herb or Chem Fluid next to them, or hold F8 (it picks the downed player nearest to you);
+  - if you bleed out you spectate while anyone else is up; when nobody is left standing it is game over for everyone;
+  - a save at a tape recorder brings back everyone who died, and Retry restarts everyone.
+- **4 players:** the chat tells everyone who is down, who died and who is back up, and a dead player is no longer drawn. One joiner's game over no longer ends the game of another joiner who is still up.
+- **4 players:** when the guest house back door locks behind the host, players 3 and 4 are now brought in too, like the second player.
+- Spent handgun casings are no longer sent to the other player, and props no longer crowd out doors and items when player 3 or 4 joins late. Props the other player pushes (chairs, crates, tyres) still mostly jump back in your game: that is the next work.
+
 ## v0.13 alpha 22
 
 **Everyone needs this version** (the launcher changed too). Nothing here has been played yet: please send a bug report from every player if something is wrong.
