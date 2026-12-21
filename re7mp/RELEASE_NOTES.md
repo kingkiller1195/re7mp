@@ -2,6 +2,17 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 22
+
+**Everyone needs this version** (the launcher changed too). Nothing here has been played yet: please send a bug report from every player if something is wrong.
+
+- **Garage fight, after a Retry:** the second time round (and every time after), Jack drove his own car in the other player's game, so you saw two different cars. Now the car is shared in every attempt, not only the first.
+- **Garage fight, Jack:** when Jack grabbed at the joiner, the joiner's Jack could wander off on his own for 8 seconds (two Jacks, "frozen" Jack, Jack walking into you without attacking). He now follows the host's Jack again within about a second.
+- **Garage shutter button:** right after a Retry it took 7 to 9 seconds before the other player was pulled in. Now it happens at once.
+- **The cop scene in the garage** now teleports the other player into it instead of the game pulling them across.
+- **4 players (EXPERIMENTAL):** the host now passes doors, items, pickups and other shared changes on to players 3 and 4, and a player who joins late is caught up on what already changed. Deaths and item giving for players 3 and 4 are still the next work.
+- The garage ladder only works after the fight's ending scene (look at Jack on the floor): that is the game's own rule, in single player too.
+
 ## v0.13 alpha 21
 
 **Everyone needs this version.**
