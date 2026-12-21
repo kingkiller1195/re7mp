@@ -2,6 +2,17 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 13
+
+**Both players need this version.** Nothing here has been played yet: please send a bug report from both players if something is wrong.
+
+- **Healing:** the other player should now be seen holding the bottle and pouring the liquid over their hand.
+- **The phone call after Marguerite's pit fight:** when one player reads the note in the box, it counts for both and the phone should ring for both.
+- **Insects:** the joiner's shots and knife should do full damage, and dead insects should burst instead of freezing. They should also stay on their wall animation less often while attacking.
+- **Molded:** a head, arm or leg that is shot off should go missing for both players, also when that shot kills it.
+- **Molded** should no longer stand in a T-pose for the joiner after being shot, and should fall when they die.
+- **Marguerite in the greenhouse:** her body should follow walls and ceilings better for the joiner. If she still looks wrong, a bug report from that fight will help.
+
 ## v0.13 alpha 12
 
 **Both players need this version.** The game changes below have not been played yet: please send a bug report from both players if something is wrong.
