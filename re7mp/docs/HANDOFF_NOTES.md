@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.15 (for v0.13 alpha 10, not published), 21 Dec, by Claude Code
+## 13.15 (v0.13 alpha 10), 21 Dec, by Claude Code
 
 The owner's list. **Compiled and unit-tested (`tools/lua_1315.py`), the launcher window driven; nothing run in the game.** Causes from the 19 Dec reports (13.11) and re7.exe.
 - **Crates: different items (cause proven).** `ItemDropDestruct.setItem` picks from each game's own help tables. The breaker now tells `SetItemID` and the number (message 27, two fields more; "-" = empty); the other game writes them and calls `setItemCore`, which does not pick. Each player still gets one. NOT done: drawers (`InteractDrawer.setFirstItem` picks the same way).

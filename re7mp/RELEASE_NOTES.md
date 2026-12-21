@@ -2,6 +2,19 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 10
+
+**Both players need this version.** The game fixes below have not been played yet: please send a bug report if one is still wrong.
+
+- Crates give both players the same item and amount.
+- Lucas's birthday room: the other player holds the candle properly, and you can see whether it is lit.
+- The ship's monitor: when one player uses it, the other is taken to it and can click through the cameras too.
+- Molded: a spawn trigger that one player walks into should now count for both, more often than before.
+- Moves such as pushing the shelf are no longer behind on the other player's body.
+- Launcher: a settings page (the gear at the top right) holds the game and save folders, Open data folder and the developer probe.
+- Launcher: it says Installing or Updating while it writes the mod files.
+- Bug reports now hold REFramework's log from both players, with the Windows user name taken out.
+
 ## v0.13 alpha 9
 
 - **The launcher keeps the mod up to date by itself:** a new launcher now puts its own scripts into your RE7 folder the first time it opens, however you got it. It checks them again every time it opens and when you press Start.
