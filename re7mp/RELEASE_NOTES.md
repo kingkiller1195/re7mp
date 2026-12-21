@@ -2,6 +2,16 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 15
+
+**Both players need this version.** Nothing here has been played yet: please send a bug report from both players if something is wrong.
+
+All of it is about the chainsaw Jack fight:
+
+- **When the host dies**, the joiner's game should now restart too, however the host died. The scene where Jack kicks you into the area should then play for both again. (The box "Executions end the game for BOTH players" switches this off.)
+- **Jack can now go for the joiner too**, not only for the host. He stays with the host during his scripted moves and for a few seconds after the host hurts him. This was switched off long ago because of a crash, so **if the host's game crashes in this fight, please send a report**.
+- **Sawing the door open after the fight:** the other player should no longer be stuck walking slowly, unable to do anything, when they were aiming the chainsaw at that moment. A knife or another weapon from the bag is put in their hand.
+
 ## v0.13 alpha 14
 
 **Both players need this version.** Nothing here has been played yet: please send a bug report from both players if something is wrong.
