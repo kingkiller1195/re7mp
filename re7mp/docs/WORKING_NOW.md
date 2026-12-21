@@ -4,7 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| nobody | | | next free: 13.15 (alpha 10) |
+| Claude A | 21 Dec | candle, crates, ship monitor, Molded triggers, shelf (re7mp.lua); launcher settings menu, bug report log (src/) | 13.15 (alpha 10) |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (57 is the highest found on 21 Dec; grep `re7mp.lua` before you pick one).
 
