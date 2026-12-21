@@ -16,9 +16,10 @@ https://youtu.be/hAx0mONyPe8
 
 2. Run the EXE file and press install/Update script (EXE might give blue prompt, just press more info and run anyway, this is because it is unsigned atm)
 
-3. Choose Network at the top of the window and choose whether to Host or join. If you use steam, just run the game and press pick a friend, if you cannot see them on there then copy and paste each other's invite into the box in place of their ID's.
+3. Press invite a friend and choose a friend, invite them or pick them through steam, if you use Radmin or Tailscale use the host and join tab, the host doesn't have to put the other IP just the joiner.
 
-4. Press START and the game should automatically start and it should say the other players position and where they are, press new game and select whatever difficulty you wish, DLC's are currently being worked on so may or may not work
+4. Press START and the game should automatically start and it should say the other players name and who's hosting in the lobby section. Start a game on which difficulty you wish and enjoy!
+
 
 To run this game on steamos (Steamdeck) or linux, you can use the same VPNs on windows and instead of just running the re7mp.exe you add a non steam game and run it through proton or wine. I have tested with the Steamdeck and this does work. You can just invite through steam if you want an easier time.
 
