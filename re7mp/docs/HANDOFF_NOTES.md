@@ -1,5 +1,12 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.21 (for v0.13 alpha 14), 21 Dec, by Claude Code
+
+The owner: "anybody that is still on independent ... should be automatically moved to downed and revive, the on death systems shall copy the hosts settings". **Compiled and unit-tested (`tools/lua_1321.py`); not run in the game.**
+- **Independent.** The launcher (`death_options_clean`), its file and the saved settings already read a 1 as 4 since 13.17; now any mode that is not on offer becomes 4 while the game runs too.
+- **The host's settings for both (`CFG.dsame`, kind 58).** Mode, autosave brings back, executions, bleed-out and its seconds, revive health, hold time and distance. The host tells them on a change and every 10 s. The joiner's own stay saved and are back when they host, or 20 s after the host is gone. Not swapped while the joiner is down or dead. The joiner's launcher still shows the joiner's own choice.
+- Next free message kind: 59. Read next: `health.on_death_settings` (following_the_host true on the joiner, in_use the same in both files).
+
 ## 13.20 (for v0.13 alpha 14), 21 Dec, by Claude Code
 
 Report of the two outside testers (NgSa = joiner, Alex = host, both on 13.14, so without 13.15 to 13.19; joiner's clock = host's + 30.7 s). **Compiled and unit-tested (`tools/lua_1320.py`); not run in the game.**
@@ -9,7 +16,6 @@ Report of the two outside testers (NgSa = joiner, Alex = host, both on 13.14, so
 - **Joiner's stabs not told (proven).** The clip is `Knife_Pose_Attack`, only `MeleeAttack` counted; the chainsaw's `ChainSaw_PoseAttack` too. And the hit hook skipped every Molded (not in `enemy.driven`). 46 drops thrown away; three Molded died there with 2721, 2825 and 842 left on the host's.
 - **Hits while the Molded bites the host (proven).** Eight refused in 4.3 s. Written to the health now, down to 1, no damage call. A kill asked for in a grab was answered "would not die", which was final; it is "not now" and asked again.
 - NOT done: **a Molded does not flinch at the joiner's hits.** The exact damage only lowers the number. A reaction needs `Em4000ActionController.giveDamage` with a made-up `DamageInfo` (no weapon data in it): the kind of call that crashed the host on bosses.
-- NOT done: two different "While dead" choices (shared fate and downed) are still possible and are not compared.
 - Read next: `health.retry_together` (hooked_story true, mine / told / heard / done), `marguerite_on_the_tape.lines` ("notices the other player: close|seen|heard", crouching or standing, where), `enemy_aim.n.behind_cover`, `enemy_hits.records.n` (not_after_attack should be near 0; in_grab_written on the host).
 
 ## 13.19 (for v0.13 alpha 13), 21 Dec, by Claude Code

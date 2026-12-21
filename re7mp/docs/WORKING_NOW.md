@@ -4,13 +4,13 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 21 Dec | the joiner follows the host's on-death settings (`re7mp.lua`: death, settings), message kind 58 | 13.21 (next free: 13.22) |
+| nobody | | | next free: 13.22 (alpha 14 not published yet, 13.20 and 13.21 wait for it) |
 
-Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (57 is the highest found on 21 Dec; grep `re7mp.lua` before you pick one).
+Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (58 is the highest found on 21 Dec; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
 - Nothing half done in the code. v0.13 alpha 12 (13.17: enemy grabs, prop moves, minecart, launcher) is out, not played yet; nor is alpha 11 (13.16, spectating). v0.13 alpha 13 (13.18 and 13.19: healing bottle and splash; phone note, insects, Molded limbs) is out too, not played yet.
-- 13.20 (retry for both, the joiner's hits on the Molded, hiding from Marguerite) is pushed, not published and not played. Open: the Molded do not flinch at the joiner's hits.
+- 13.20 (retry for both, the joiner's hits on the Molded, hiding from Marguerite) and 13.21 (the host's on-death settings for both) are pushed, not published and not played. Open: the Molded do not flinch at the joiner's hits.
 - Balancing: a placeholder page in the launcher, plan in `BALANCING.md`. Step 1 (read only) is next.
 - Waiting for a play test: Marguerite on Mia's tape (13.13), all of 13.15 (crates, candle, ship PC, Molded triggers, shelf), and what the 13.3 to 13.12 entries of `HANDOFF_NOTES.md` say is "not run in the game".
