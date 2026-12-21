@@ -2,6 +2,16 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 17
+
+**Both players need this version.** Nothing here has been played yet: please send a bug report from both players if something is wrong.
+
+- **Difficulty is the host's.** When the host presses New Game, a joiner who is on the main menu (title screen) is drawn in automatically and starts on the host's difficulty after the countdown. A joiner who is still in a game is told to go to the main menu; the host waits as before. If the joiner picked a different difficulty, the host's is used (no more "They must match").
+- **Kick (two players too):** the host now has a red Kick box next to each player in the launcher's lobby list. A kicked player can't come back until the host presses Stop.
+- **If the host leaves**, after 30 seconds the joiner becomes the host. When the old host comes back, they join.
+- **4 players (EXPERIMENTAL, step 1):** a new switch under "Give host". With it on and the Steam ID box empty, Start opens a lobby; "Invite friends..." sends Steam invites, no IDs to copy. Up to 3 friends can join the lobby, but only the first one plays with the host for now: players 3 and 4 only wait in the lobby until the next step. Leave it off for normal games.
+- Everything from alpha 16 is in here too and still needs testing.
+
 ## v0.13 alpha 16
 
 **Both players need this version.** Nothing here has been played yet: please send a bug report from both players if something is wrong.

@@ -4,7 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude B | 21 Dec | Difficulty: the host's, the joiner drawn in at the main menu (`lua/re7mp.lua` ready check), then release v0.13 alpha 17 (13.24 lobby step 1 + 13.25) | 13.25, alpha 17 |
+| nobody | | | next free: 13.26 (alpha 18) |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (59 is the highest found on 21 Dec; grep `re7mp.lua` before you pick one).
 
@@ -14,6 +14,6 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 - 13.20 (retry for both, the joiner's hits on the Molded, hiding from Marguerite) and 13.21 (the host's on-death settings for both) are out as v0.13 alpha 14, not played yet. Open: the Molded do not flinch at the joiner's hits.
 - 13.22 (chainsaw Jack fight) is out as v0.13 alpha 15, not played yet. Watch the host for crashes in that fight (`A.cj`).
 - 13.23 (balancing for enemies and bosses, experimental, off by default) is out as v0.13 alpha 16, not played yet. Speed and items: `BALANCING.md`.
-- 4-player lobby, step 1 (13.24, exe only): pushed, not released, not run with real Steam. Next: the difficulty rule in the script (host picks, joiner drawn in at the main menu), then step 2 (bodies for players 3 and 4). Spec: `docs/superpowers/specs/2026-12-21-four-player-lobby-design.md`.
+- 4-player lobby, step 1 (13.24, exe only) and the host's difficulty (13.25): released as v0.13 alpha 17, not run with real Steam or in the game. Next: step 2 (bodies for players 3 and 4), after the owner's checks. Spec: `docs/superpowers/specs/2026-12-21-four-player-lobby-design.md`.
 - DLC: which hooks Not a Hero and End of Zoe skip is now in `ROADMAP.md` (21 Dec, from the dump, nothing run). Next: decide per row whether a second hook is needed. VR: needs one headset session with the VR body probe (`ROADMAP.md`).
 - Waiting for a play test: Marguerite on Mia's tape (13.13), all of 13.15 (crates, candle, ship PC, Molded triggers, shelf), and what the 13.3 to 13.12 entries of `HANDOFF_NOTES.md` say is "not run in the game".

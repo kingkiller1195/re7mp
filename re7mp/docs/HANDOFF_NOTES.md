@@ -1,5 +1,15 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.25 = v0.13 alpha 17 (with 13.24), 21 Dec, by Claude B
+
+The owner: "the difficulty is what the host picks and once the joiner is in the main menu then it will draw them in, until then the host will wait for the joiner like usual until it is confirmed that both games are ready".
+- **`CFG.hostdiff` (just above `update_lobby`).** The joiner (`state.role == "join"`) follows the host's difficulty in the ready check: (1) idle, the host ready, the joiner on the title screen (`CFG.opening.title_now` or chapter 3) and the host's word says "new": drawn in (`start_ready` on the host's difficulty, `lobby.drawn_in`), whatever "Auto-join" says, and the game is started after the countdown even with auto_start off; (2) not on the title screen: not drawn in, told to go to the main menu (the host waits, its ready timeout as before, 120 s); (3) the joiner waiting on another difficulty (e.g. its own New Game held on Easy) takes the host's, and its held start is replayed on it; the host keeps its own and sees no "must match". `CFG.hostdiff.on = false` = the old rule.
+- **Kind 60** (host to joiner, sent by `start_ready` on the host): "new" or "dlc". A joiner is drawn in only on "new" heard within READY_TIMEOUT, so a host starting a DLC (or an older host script that never sends it) draws nobody into a new game.
+- The bug report has `host_difficulty` (on, following, drawn_in, switched, their_start, its age).
+- Test: `py -3.12 tools/lua_1325.py` (15 checks, the real ready-check text under lupa). Script checks pass.
+- **NOT tried / guesses:** not run in the game. The "freeze" hold (the New Game request not blocked) sets the host's difficulty with `RE7.apply_difficulty` after the request went through: unproven that it still counts. A locked difficulty (Madhouse not unlocked in the joiner's game) set by `RE7.start_new_game`: not checked. Four players: only the primary joiner takes part (lobby step 2).
+- **Read next:** both reports' `host_difficulty`; the joiner's chat line "you are joining it"; the difficulty both games really started on.
+
 ## 13.24 (not released), 21 Dec, by Claude B
 
 The owner: a lobby and invite system for up to 4 players, an experimental switch under Give host, kept to the alpha builds; Kick for the host (two players too); the Steam ID box shows the host and follows it; when the host leaves, a joiner picked at random hosts and the game goes on. Design: `docs/superpowers/specs/2026-12-21-four-player-lobby-design.md`. **This is step 1, the exe only. Unit-tested (`RE7MP_ONLY_LOBBY=1 re7mp_tests`: the new `test_lobby4`, the Steam link, two engines over the mock Steam), launcher built and looked at; not run with real Steam or in the game.** The script is unchanged but for its BUILD label.
