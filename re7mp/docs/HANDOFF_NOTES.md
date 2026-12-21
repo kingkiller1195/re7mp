@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.17 (for v0.13 alpha 12), 21 Dec, by Claude Code
+## 13.17 (v0.13 alpha 12), 21 Dec, by Claude Code
 
 The owner's list. **Compiled and unit-tested (`tools/lua_1317.py`), the launcher window opened and looked at; nothing run in the game.** Causes from 24 bug reports (12 to 19 Dec) and re7.exe.
 - **Ethan missing in Mia's hallway scene (cause found in the code and the reports).** The scene itself (`c01e04_00`) was told and played in the 12 Dec report. Mia's grabs were not: no list an enemy brings for the player (`em2000..._PL`, `em3000Grapple_PL`, `em3600..._PL`) is in any report. `CFG.jack.read` only knew the level's events. Now, with no such event, it takes the object that plays layer 0 (`get_JackFrom`, `CFG.jack.from_layer`). It goes for EVERY enemy's grab: Mia, Jack, Marguerite, the Molded.

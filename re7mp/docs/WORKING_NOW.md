@@ -10,6 +10,6 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-- Nothing half done in the code. v0.13 alpha 11 (13.16, spectating) is out, not played yet. 13.17 (alpha 12) is pushed but not published: ask the owner.
+- Nothing half done in the code. v0.13 alpha 12 (13.17: enemy grabs, prop moves, minecart, launcher) is out, not played yet; nor is alpha 11 (13.16, spectating).
 - Balancing: a placeholder page in the launcher, plan in `BALANCING.md`. Step 1 (read only) is next.
 - Waiting for a play test: Marguerite on Mia's tape (13.13), all of 13.15 (crates, candle, ship PC, Molded triggers, shelf), and what the 13.3 to 13.12 entries of `HANDOFF_NOTES.md` say is "not run in the game".

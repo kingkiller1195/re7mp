@@ -2,6 +2,18 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 12
+
+**Both players need this version.** The game changes below have not been played yet: please send a bug report from both players if something is wrong.
+
+- **Enemy grabs should now show on the other player:** Mia's grabs and throws in the guesthouse, and those of Jack, the Molded and the rest.
+- **More moves should show on the other player:** turning valves and cranks, squeezing through gaps, the doll's hand, and holding an item.
+- **The minecart in the mines:** when one player pushes it, it should move for both.
+- **When a player dies:** the choices are shared fate, spectate, and downed and revive (the default). "Independent" is gone. The autosave option now also works with downed and revive.
+- **Launcher:** the banner shows art of Resident Evil 7 or 8, taken from your own Steam library.
+- **Launcher:** "Copy my invite" is gone. Use "Invite a friend..." instead.
+- **Launcher:** a Balancing page shows what is planned for making the game harder with two players. It does nothing yet.
+
 ## v0.13 alpha 11
 
 **Both players need this version.** Nothing here has been played yet: please send a bug report from both players if something is wrong.
