@@ -2,6 +2,16 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 16
+
+**Both players need this version.** Nothing here has been played yet: please send a bug report from both players if something is wrong.
+
+- **Co-op balancing (EXPERIMENTAL):** the "Balancing..." page in the launcher now works. It is **off** unless you switch it on. Enemies and boss fights can each be set to Normal, Hard or Very hard: your hits do less damage and you take more.
+- The host's choice counts for both players, and only while both are connected. It can be changed while you play.
+- It may feel unfair or cause bugs. If something breaks, switch it off, and say in your report whether it was on.
+- Enemy speed and items are not built yet and stay greyed out.
+- Everything from alpha 15 (the chainsaw Jack fight) is in here too and still needs testing. With balancing off, the game plays as in alpha 15.
+
 ## v0.13 alpha 15
 
 **Both players need this version.** Nothing here has been played yet: please send a bug report from both players if something is wrong.
