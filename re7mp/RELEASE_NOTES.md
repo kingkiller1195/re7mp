@@ -2,6 +2,14 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 21
+
+**Everyone needs this version.**
+
+- **Fixed: black screen after New Game.** If the other player did not get ready within 2 minutes, or you pressed Cancel while waiting, the game stayed black and had to be closed (two-player games too). Now it keeps waiting and tells you how to start alone (Insert, Molded Together, Start alone), and if nobody is connected for 30 seconds it starts alone by itself.
+- **4 players (EXPERIMENTAL):** players 3 and 4 are hidden while a game menu is open, like the other player. Please know: players 3 and 4 can walk along and be seen, but they do not really play yet: their shots do not hurt enemies, enemies do not go for them, and doors, items and story are not shared with them. Deaths are not shared either. That is the next work.
+- Tested in the real game with fake players 3 and 4: the ready check, their figures, tags with health / downed / dead, and starting alone.
+
 ## v0.13 alpha 20
 
 **Everyone needs this version.** Nothing here has been played yet: please send a bug report from every player if something is wrong.
