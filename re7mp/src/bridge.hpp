@@ -62,6 +62,7 @@ struct MessageRoutes {
     std::set<uint16_t> all;  // the host's own message also goes to players 3 and 4
     std::set<uint16_t> fwd;  // a joiner's message: the host takes it and passes it on to the other joiners
     std::set<uint16_t> up;   // a joiner's report: the host takes it, nobody else gets it
+    std::set<uint16_t> live; // (13.34) passed on like fwd, but never played again to a player who joins later (deaths, retries, revives)
     bool have = false;
 };
 
@@ -184,6 +185,7 @@ public:
             fill("all", nr.all);
             fill("fwd", nr.fwd);
             fill("up", nr.up);
+            fill("live", nr.live);
             nr.have = true;
             routes_ = std::move(nr);
         }

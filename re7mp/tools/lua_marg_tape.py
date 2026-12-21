@@ -13,7 +13,7 @@ layer={call=function(_,k) return frame end} motion={call=function() return layer
 root={name="Em3100",xf=pos,go=go}
 think={call=function(_,k) assert(k=="IsTargetVisionThrough") return hid end}
 enemy={local_roots={root}} state={role=ROLE,local_pos={x=0,y=1.6,z=0}}
-CFG={dw={},who={in_other_scene=function() return tape end},guard={why=function() return held end},busy={busy=false},hsend=function(k,v) sent[#sent+1]=k.." "..v end,
+CFG={mp={lobby4=function() return false end,death_text=function(k) return k end},dw={},who={in_other_scene=function() return tape end},guard={why=function() return held end},busy={busy=false},hsend=function(k,v) sent[#sent+1]=k.." "..v end,
  tgt={dist2d=function(p,x,z) return math.sqrt((p.x-x)^2+(p.z-z)^2) end,think_of=function() return think end}}
 A={pick={},set_target=function(_,g) calls[#calls+1]=g==me and "aimed at me" or "?" end}
 '''

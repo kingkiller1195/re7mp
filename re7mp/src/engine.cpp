@@ -770,7 +770,7 @@ void Engine::run() {
                 ++st.messages_sent;
                 if (lobby.i_host() && bridge.routes().fwd.count(sent_kind)) log_world(sent_kind, sent_payload);  // (13.31)
                 // (13.30) the host's word for everyone (or a world change of its own) goes to players 3 and 4 too
-                if (hub_with_extras() && (bridge.routes().all.count(sent_kind) || bridge.routes().fwd.count(sent_kind)))
+                if (hub_with_extras() && (bridge.routes().all.count(sent_kind) || bridge.routes().fwd.count(sent_kind) || bridge.routes().live.count(sent_kind)))
                     for (uint64_t x : steam_->extra_ids())
                         if (lobby.has(x)) queue_extra(x, sent_kind, sent_payload);
             }
@@ -1043,7 +1043,8 @@ void Engine::run() {
                         }
                         const auto& rt = bridge.routes();
                         const bool fwd = rt.fwd.count(xk) > 0;
-                        if (!fwd && !rt.up.count(xk)) continue;
+                        const bool live = rt.live.count(xk) > 0;  // (13.34)
+                        if (!fwd && !live && !rt.up.count(xk)) continue;
                         InMessage im;
                         im.n = ++inbox_n;
                         im.id = xid;
@@ -1053,8 +1054,8 @@ void Engine::run() {
                         if (inbox.size() > kInboxSize) inbox.pop_front();
                         inbox_dirty = true;
                         ++st.messages_received;
-                        if (fwd) {
-                            log_world(xk, xp);  // (13.31)
+                        if (fwd || live) {
+                            if (fwd) log_world(xk, xp);  // (13.31; 13.34: a live one is not kept for later)
                             relay_to_joiners(from, xk, xp);
                         }
                     }
@@ -1968,7 +1969,7 @@ void Engine::run() {
                             ++st.messages_received;
                             if (lobby.i_host() && bridge.routes().fwd.count(m_kind)) log_world(m_kind, m_payload);  // (13.31)
                             // (13.30) the first joiner changed the shared world: players 3 and 4 hear it from the host
-                            if (hub_with_extras() && bridge.routes().fwd.count(m_kind))
+                            if (hub_with_extras() && (bridge.routes().fwd.count(m_kind) || bridge.routes().live.count(m_kind)))
                                 for (uint64_t x : steam_->extra_ids())
                                     if (lobby.has(x)) queue_extra(x, m_kind, m_payload);
                             }

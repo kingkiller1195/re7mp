@@ -10,7 +10,7 @@ def ok(c, what):
     global bad; bad += not c; print("ok   " if c else "FAIL ", what)
 L.execute('''
 clock = 100 os.clock = function() return clock end
-CFG = { dw = { ghost = nil, dead = false, n_died = 0, n_stopped = 0 }, busy = { busy = false }, tp = { AFTER_LOAD_S = 2 }, friend = { present = function() return BOT end } }
+CFG = { mp = { lobby4 = function() return false end, death_text = function(k) return k end }, dw = { ghost = nil, dead = false, n_died = 0, n_stopped = 0 }, busy = { busy = false }, tp = { AFTER_LOAD_S = 2 }, friend = { present = function() return BOT end } }
 pstat = { bleed = { SECS = 40, n = { bled_out = 0 } }, remote = {} } death = { suppress_until = 0, sent = 0 } DEATH_MSG = 4 H = {} SENT = {} KILLED = 0
 RE7 = { kill_local_player = function() KILLED = KILLED + 1 return true end }
 function net_send(k, t) SENT[#SENT + 1] = k .. ":" .. t end function say() end function chat_add() end PRESENT = true function peer_present() return PRESENT end
