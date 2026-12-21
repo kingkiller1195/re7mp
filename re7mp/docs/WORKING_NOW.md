@@ -4,7 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| nobody | | | next free: 13.22 (alpha 15) |
+| Claude A | 21 Dec | chainsaw Jack fight: host death, his target, the sawn door (`lua/re7mp.lua`, `tools/lua_1322.py`) | 13.22 (alpha 15); next free: 13.23 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (58 is the highest found on 21 Dec; grep `re7mp.lua` before you pick one).
 
