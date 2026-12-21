@@ -189,7 +189,7 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.13",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "13.15",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    BUILD = "13.16",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
     ALPHA = "10",               -- (v0.13 alpha 9 released, so this is v0.13 alpha 10) (v0.13 alpha 8 released, so this is v0.13 alpha 9) (v0.13 alpha 7 released, so this is v0.13 alpha 8) (v0.13 alpha 6 released, so this is v0.13 alpha 7) (v0.13 alpha 5 released, so this is v0.13 alpha 6) (v0.13 alpha 4 released, so this is v0.13 alpha 5) (v0.13 alpha 3 released, so this is v0.13 alpha 4) (v0.13 alpha 2 released, so this is v0.13 alpha 3) (v0.13 alpha 1 released, so this is v0.13 alpha 2) (v0.12 released, so this is v0.13 alpha 1) (v0.12 alpha 127 released, so this is v0.12) (alpha 126 released, so this is alpha 127) (alpha 125 released, so this is alpha 126) (alpha 124 released, so this is alpha 125) (alpha 123 released, so this is alpha 124) (alpha 122 released, so this is alpha 123) (alpha 121 released, so this is alpha 122) (alpha 120 released, so this is alpha 121) (alpha 119 released, so this is alpha 120) (alpha 118 released, so this is alpha 119) (alpha 117 released, so this is alpha 118) (alpha 116 released, so this is alpha 117) (alpha 115 released, so this is alpha 116) (alpha 114 released, so this is alpha 115) (alpha 113 released, so this is alpha 114) (alpha 112 released, so this is alpha 113) (alpha 111 released, so this is alpha 112) (alpha 110 released, so this is alpha 111) (alpha 109 released, so this is alpha 110) (alpha 108 released, so this is alpha 109) (alpha 107 released, so this is alpha 108) (alpha 106 released, so this is alpha 107) (alpha 105 released, so this is alpha 106) (alpha 104 released, so this is alpha 105) (alpha 103 released, so this is alpha 104) (alpha 102 released, so this is alpha 103) (alpha 101 released, so this is alpha 102) (alpha 100 released, so this is alpha 101) (alpha 99 released, so this is alpha 100) (alpha 98 released, so this is alpha 99) (alpha 97 released, so this is alpha 98) (alpha 96 released, so this is alpha 97) (alpha 95 released, so this is alpha 96) (alpha 94 released, so this is alpha 95) (alpha 93 released, so this is alpha 94) (alpha 92 released, so this is alpha 93) (alpha 91 released, so this is alpha 92) (alpha 90 released, so this is alpha 91) (alpha 89 released, so this is alpha 90) (alpha 88 released, so this is alpha 89) (alpha 87 released, so this is alpha 88) (alpha 86 released, so this is alpha 87) (alpha 85 released, so this is alpha 86) (alpha 84 released, so this is alpha 85) (alpha 83 released, so this is alpha 84) (alpha 82 released, so this is alpha 83) (alpha 81 released, so this is alpha 82) (alpha 80 released, so this is alpha 81) (alpha 79 released, so this is alpha 80) (alpha 78 released, so this is alpha 79) (alpha 77 released, so this is alpha 78) (alpha 76 released, so this is alpha 77) (alpha 75 released, so this is alpha 76) (alpha 74 released, so this is alpha 75) (alpha 73 released, so this is alpha 74) (alpha 72 released, so this is alpha 73) (alpha 71 released, so this is alpha 72) (alpha 70 released, so this is alpha 71) (alpha 69 released, so this is alpha 70) (alpha 68 released, so this is alpha 69) (alpha 67 released, so this is alpha 68) (alpha 66 released, so this is alpha 67) (alpha 65 released, so this is alpha 66) (alpha 64 released, so this is alpha 65) (alpha 63 released, so this is alpha 64) (alpha 62 released, so this is alpha 63) (alpha 61 released, so this is alpha 62) (alpha 60 released, so this is alpha 61) (alpha 59 released, so this is alpha 60) (alpha 58 released, so this is alpha 59) (alpha 57 released, so this is alpha 58) (alpha 56 released, so this is alpha 57) (alpha 55 released, so this is alpha 56) (alpha 54 released, so this is alpha 55) (alpha 53 released, so this is alpha 54) (alpha 52 released, so this is alpha 53) (alpha 51 released, so this is alpha 52) (alpha 50 released, so this is alpha 51) (alpha 49 released, so this is alpha 50) (alpha 48 released, so this is alpha 49) (alpha 47 released, so this is alpha 48) (alpha 46 released, so this is alpha 47) (alpha 45 released, so this is alpha 46) (alpha 44 released, so this is alpha 45) (alpha 43 released, so this is alpha 44) (alpha 42 released, so this is alpha 43) (alpha 41 released, so this is alpha 42) (alpha 40 released, so this is alpha 41) (alpha 39 released, so this is alpha 40) (alpha 38 released, so this is alpha 39) (alpha 37 released, so this is alpha 38) (alpha 36 released, so this is alpha 37) (alpha 35 released, so this is alpha 36) (alpha 34 released, so this is alpha 35) (alpha 33 released, so this is alpha 34) (alpha 32 released, so this is alpha 33) (alpha 31 released, so this is alpha 32) (alpha 30 released, so this is alpha 31) (alpha 29 released, so this is alpha 30) (alpha 28 released, so this is alpha 29) (alpha 27 released, so this is alpha 28) (alpha 26 released, so this is alpha 27) (alpha 25 released, so this is alpha 26) (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
     -- BUILD history, newest first: (12.71, 7 Dec: Jack's hijack is watched from outside, the rider gets out before the blast, a wrecked car lets the garage flags through, the hatch key is everyone's, a scripted move starts 0.3 s late, a downed player crawls, motion lists kept as found) (12.70, 7 Dec, the main-game two-player night: the body stands on their feet (Croissant's way), Jack stays with the host, the cop scenes move at the last one, the wall-throw box on by default, a boss copy waits 0.5 s after my event, flags read 120 a frame) (12.69, 7 Dec, the 6 Dec two-player DLC night: a DLC is not a tape (its cutscenes are shared and forced), Nightmare's start is held, the quick-select wheel locks nothing, the body pin is off, hand-overs stand longer, the flags go at the 12.58 pace, Daughters' death scene is the death, dead copies that still stand are hidden) (12.68, 6 Dec: launcher only, SteamOS + Proton said "Steam does not seem to be running": the signed-in account now also comes from SteamUser + loginusers.vdf) (12.67, 6 Dec: an answer flag (Question / Answer / _Type) goes on at once in the other game, Marguerite's reply c07e10_80 played for both; the enemy models experiment off for everyone who updates (pup_on3); the motion lists and motion banks ship in defaults.json; probe: choices) (12.66, 6 Dec: the other player's pause menu / item box at the top centre (kind 38); the movies told between the games (kind 39, the skip waits for the probe); probe: movies, Daughters findings) (12.65, 6 Dec: the shared item box (the difference of a box visit is applied in the other game with the game's own calls); fifteen sync features and the tapes always on, their ticks gone; the car probe, the model collection and the Enemy animations button moved to the developer probe) (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
@@ -19663,6 +19663,7 @@ function CFG.retry.note(text)
 end
 function CFG.retry.on_call(how)
     local R, now = CFG.retry, os.clock()
+    pcall(CFG.dw.restart_asked, now, how) -- (13.16) whoever asked: both players are alive after it
     if R.self_call or not R.on then return end
     R.n.mine = R.n.mine + 1
     if R.expect_until and now < R.expect_until then
@@ -20114,7 +20115,7 @@ function H.clamp_active(now)
     if (death.mode ~= 4 and death.mode ~= 3) or not peer_present(now) then return false end -- (12.31: mode 3, the dead player who spectates, holds the health the same way)
     if now < (pstat.no_hold_until or 0) then return false end -- we are killing the player on purpose (team wipe): don't undo it
     local r = pstat.remote
-    if r and (r.downed or r.dead) and now - r.at < 10 then return false end -- (12.31: or dead: then my death is real and the game ends for both)
+    if (r and r.downed and now - r.at < 10) or CFG.dw.remote_dead(now) then return false end -- (12.31: or dead: then my death is real and the game ends for both)
     return true
 end
 -- The game reloaded or ended without our help: forget that we were down (nothing to write, the new player is whole).
@@ -20182,7 +20183,7 @@ CFG.dw = {
     auto_revives = false, WAIT_MAX_S = 15, SPEED = 4, FAST = 3, MIN_WRITES_TO_JUDGE = 30,
     -- (12.31k, 1 Dec) PARK_M: the dead player's real body is kept within this many metres of the other player (so the map around them is loaded and the enemies the dead player's game runs
     -- have somebody to go for); TETHER_M: the free camera may not go further than this from them (nothing is loaded out there); MOVE_RETRY_S / MOVE_TRIES: the move after a save is tried again.
-    PARK_M = 3.0, PARK_EVERY = 0.6, PARK_BEHIND_M = 1.2, TETHER_M = 40, MOVE_RETRY_S = 1.5, MOVE_TRIES = 20, n_parked = 0, n_park_refused = 0, park_at = -10, park_text = nil, move_wait = nil, n_move_retries = 0,
+    PARK_M = 3.0, PARK_EVERY = 0.6, TETHER_M = 40, MOVE_RETRY_S = 1.5, MOVE_TRIES = 20, n_parked = 0, n_park_refused = 0, park_at = -10, park_text = nil, move_wait = nil, n_move_retries = 0,
     hold = 2,              -- (12.53) always 2: held at full health, unharmable (the "1 health" choice is gone)
     LOCK_KEY = "re7mp_dead", locked = false, lock_status = "not locked", n_filled = 0,
     keys = { w = false, a = false, s = false, d = false, up = false, down = false, fast = false, go = false, go_was = false },
@@ -20216,8 +20217,9 @@ end
 function CFG.dw.remote_dead(now)
     local r = pstat.remote
     if not (r and r.dead) then return false end
-    now = now or os.clock()
-    return now - (r.at or -1e9) < 10 and peer_present(now)
+    -- (13.16, the owner: "they should not see your name tag") dead until their game says otherwise or they are gone. It lapsed when no health message came for 10 s (a hitch, a menu of theirs),
+    -- and then the tag, the body and the enemies' interest in them came back
+    return peer_present(now or os.clock())
 end
 
 -- (12.53, 4 Dec: "dead while spectaing should be forced at full health and be unkillable, get rid of the 1hp option in the exe") ALWAYS full health and unharmable now: the
@@ -20290,7 +20292,7 @@ function CFG.dw.go_dead(why)
     local who = H.who_is_there()
     D.last = string.format("you are DEAD (%s): you spectate until %s saves at a tape recorder", why, who)
     D.note(D.last)
-    chat_add("Death", string.format("You died. You watch from a free camera until %s saves at a tape recorder; then you are back next to them.", who))
+    chat_add("Death", string.format("You died. You watch from a free camera until %s saves at a tape recorder, or one of you retries (both games restart).", who))
     H.send_event("dead", "")
     H.send_state(now)
 end
@@ -20318,6 +20320,7 @@ function CFG.dw.park(now)
     D.park_at = now
     local function refuse(why) D.n_park_refused = D.n_park_refused + 1 D.park_text = "not parked: " .. why end
     if D.paused_by then return refuse(D.paused_by) end
+    if D.restarting or now < (pstat.no_hold_until or 0) then return refuse("the game is ending or restarting") end -- (13.16)
     if CFG.busy and CFG.busy.ended_at and now - CFG.busy.ended_at < T.AFTER_LOAD_S then return refuse("a load ended a moment ago") end
     if tracer.tp_suspect then return refuse("the last game ended while a teleport was being made") end
     if CFG.menu and CFG.menu.open then return refuse("a game menu is open") end
@@ -20332,10 +20335,8 @@ function CFG.dw.park(now)
     local d = math.sqrt((tx - fx) ^ 2 + (ty - fy) ^ 2 + (tz - fz) ^ 2)
     if d <= D.PARK_M then D.park_text = string.format("parked: %.1f m from them", d) return end
     if d > T.MAX_M then return refuse(string.format("%.0f m is too far to be a real place", d)) end
-    -- a little behind them, so the body does not stand inside their body
-    local f = state.render_fwd
+    -- (13.16) exactly where they stand: a place with a floor. It was 1.2 m behind them (not to stand inside their body), which can be in a wall; nobody sees it now
     local px, py, pz = tx, ty, tz
-    if f and type(f[1]) == "number" and type(f[3]) == "number" then px, pz = tx - f[1] * D.PARK_BEHIND_M, tz - f[3] * D.PARK_BEHIND_M end
     pcall(tracer.crumb, "tp", string.format("park the dead player's body at (%.1f, %.1f, %.1f)", px, py, pz))
     local ok = pcall(T.place, player, px, py, pz)
     pcall(tracer.crumb, "clean", "park call finished")
@@ -20344,6 +20345,151 @@ function CFG.dw.park(now)
     D.anchor = { x = px, y = py + 1.6, z = pz } -- (my place for the rest of my game is next to them now; the packets I send still say "no position")
     D.park_text = string.format("parked: moved my body %.0f m to be next to them", d)
     if D.n_parked <= 3 or D.n_parked % 20 == 0 then D.note(string.format("my body was moved %.0f m next to %s (the map around them is loaded, the enemies here go for them); %d moves so far", d, H.who_is_there(), D.n_parked)) end
+end
+
+-- (13.16, 21 Dec, the owner: "no matter what you can see your own body that teleports to the player ... you shouldnt see your body ... enemies should also not target you or damage you")
+-- A SPECTATOR IS A GHOST. My real body still goes along with the other player (the map loads around it), but:
+--   * NOT SEEN: every mesh of my player object (its children and what app.PlayerMeshController lists: arms, body, shadows, weapon) is switched off with set_DrawSelf, looked for again every
+--     WALK_S (the game may put a weapon back). Only what was drawn is switched off, and only that is switched on again, on the same player object. Not touched: objects without a mesh (the camera,
+--     the flashlight's light).
+--   * NOT HURT: the game asks app.PlayerDamageController.get_isEnableDamage before a hit takes anything (DamageController.addDamageCore, read in re7.exe: "no" = no damage, no record, no
+--     reaction). It is answered "no" for me. The refill to full health stays as the second net. (HitController.IsUseDamage is NOT usable: read once, when the player is made.)
+--   * NOT GRABBED: every enemy's grab starts in app.EnemyGrappleBase.requestGrapple; one whose target is my player gets the game's own "no" (as when canGrapple refuses).
+--   * NOT AIMED AT: CFG.aim sends the enemies to the living player (12.125).
+CFG.dw.ghost = { WALK_S = 0.5, MAX_OBJECTS = 400, at = -10, addr = nil, off = {}, count = 0, hooked_damage = false, hooked_grab = false, last = "never used",
+    n = { switched_off = 0, switched_on = 0, hits_refused = 0, grabs_refused = 0, dropped = 0, errors = 0 } }
+
+-- every object with a mesh on my player: fn(object, its address)
+function CFG.dw.ghost_each(player, fn)
+    local G, count, done = CFG.dw.ghost, 0, {}
+    local mesh_t = sdk.typeof("via.render.Mesh")
+    local function one(go)
+        local a = go ~= nil and H.address_of(go) or nil
+        if a and not done[a] then done[a] = true fn(go, a) end
+    end
+    local function walk(t)
+        local child, guard = t:call("get_Child"), 0
+        while child ~= nil and guard < 100 and count < G.MAX_OBJECTS do
+            guard, count = guard + 1, count + 1
+            local go = child:call("get_GameObject")
+            if go ~= nil and not tostring(go:call("get_Name")):find("^re7mp") then
+                if go:call("getComponent(System.Type)", mesh_t) ~= nil then one(go) end
+                walk(child)
+            end
+            child = child:call("get_Next")
+        end
+    end
+    pcall(function() if player:call("getComponent(System.Type)", mesh_t) ~= nil then one(player) end end)
+    pcall(walk, player:call("get_Transform"))
+    pcall(function()
+        local mc = player:call("getComponent(System.Type)", sdk.typeof("app.PlayerMeshController"))
+        if mc == nil then return end
+        for _, f in ipairs({ "LowerBodyMesh", "UpperBodyMesh", "LArmMesh", "RArmMesh", "LowerBodyShadowMesh", "UpperBodyShadowMesh", "LArmShadowMesh", "RArmShadowMesh", "HeadShadowMesh", "CodexMesh", "WeaponMesh" }) do
+            pcall(function() local m = mc:get_field(f) if m ~= nil then one(m:call("get_GameObject")) end end)
+        end
+    end)
+end
+
+function CFG.dw.hide_body(now)
+    local G = CFG.dw.ghost
+    local player = player_object()
+    if not player then return end
+    local addr = H.address_of(player)
+    if addr ~= G.addr then G.addr, G.off, G.count, G.at = addr, {}, 0, -10 end -- (a new player object)
+    if now - G.at < G.WALK_S then return end
+    G.at = now
+    CFG.dw.ghost_each(player, function(go, a)
+        local ok, drawn = pcall(go.call, go, "get_DrawSelf")
+        if ok and drawn == true and pcall(go.call, go, "set_DrawSelf", false) then
+            G.n.switched_off = G.n.switched_off + 1
+            if not G.off[a] then G.off[a], G.count = true, G.count + 1 end
+        end
+    end)
+    G.last = string.format("my body is hidden (%d parts)", G.count)
+end
+
+-- alive again: what was switched off is switched on, unless a load has replaced the player object since
+function CFG.dw.show_body()
+    local G = CFG.dw.ghost
+    if next(G.off) == nil then return end
+    if CFG.busy and (CFG.busy.busy or (CFG.busy.ended_at and os.clock() - CFG.busy.ended_at < CFG.tp.AFTER_LOAD_S)) then return end -- (a load, or its first moments, when the old object may still be the one in hand: later)
+    local player = player_object()
+    if not player then return end
+    if H.address_of(player) ~= G.addr then
+        G.n.dropped, G.last = G.n.dropped + 1, "a new player object: nothing to switch on again"
+    else
+        CFG.dw.ghost_each(player, function(go, a)
+            if G.off[a] and pcall(go.call, go, "set_DrawSelf", true) then G.n.switched_on = G.n.switched_on + 1 end
+        end)
+        G.last = "my body is shown again"
+    end
+    G.off, G.count, G.addr = {}, 0, nil
+end
+
+function CFG.dw.ghost_install()
+    local G, PR = CFG.dw.ghost, sdk.PreHookResult
+    if G.installed or not PR then return end
+    G.installed = true
+    local function refuse(tn, mname, mine, key) -- (the answer of a yes / no method is "no" when mine(args) says it is about me)
+        local td = sdk.find_type_definition(tn)
+        local m = td and td:get_method(mname)
+        if not m then return false end
+        local no = {} -- (one entry per call under way: a method called inside itself, or on another thread, keeps its own answer)
+        return pcall(sdk.hook, m, function(args)
+            local yes = false
+            if CFG.dw.dead then
+                local ok, v = pcall(mine, args)
+                if not ok then G.n.errors = G.n.errors + 1 end
+                yes = ok and v == true
+            end
+            no[#no + 1] = yes
+            return yes and PR.SKIP_ORIGINAL or PR.CALL_ORIGINAL
+        end, function(ret)
+            if table.remove(no) ~= true then return ret end
+            G.n[key] = G.n[key] + 1
+            return sdk.to_ptr(0)
+        end)
+    end
+    G.hooked_damage = refuse("app.PlayerDamageController", "get_isEnableDamage", function() return true end, "hits_refused") -- (one player object per game: it is mine)
+    G.hooked_grab = refuse("app.EnemyGrappleBase", "requestGrapple", function(args)
+        local target = sdk.to_managed_object(args[3]):call("get_targetObj")
+        return target ~= nil and G.addr ~= nil and target:get_address() == G.addr
+    end, "grabs_refused")
+end
+
+-- (13.16, the owner: "when both players restart it should restore them both to being alive and back to normal, when one person restarts it should trigger a restart for both") The second half
+-- is CFG.retry (12.166). The first: a restart of my game, asked by me or by the other player, ends "down" and "dead" on both sides when its load starts and again when it is over. Before, only a
+-- new player object did, and nothing cleared what I remembered of the OTHER player. A checkpoint written while I was down can hold 1 health: it is filled up after the load.
+function CFG.dw.restart_asked(now, why)
+    CFG.dw.restarting = { at = now, why = why, hurt = pstat.downed == true }
+end
+function CFG.dw.whole(why)
+    local D, r = CFG.dw, pstat.remote
+    if r then r.downed, r.dead, r.bleed_left = false, false, nil end
+    D.pending, D.move_wait, D.both_since = nil, nil, nil
+    H.reset_down(why)
+end
+function CFG.dw.restart_tick(now)
+    local D, R = CFG.dw, CFG.dw.restarting
+    local busy = CFG.busy and CFG.busy.busy
+    if R then
+        if busy and not R.loading then
+            R.loading, R.hurt = true, R.hurt or pstat.downed == true
+            D.whole("both games restart")
+        elseif R.loading and not busy then
+            D.whole("the restart is over")
+            D.restarting, D.n_restarts = nil, (D.n_restarts or 0) + 1
+            if R.hurt then D.heal_at = now + 2 end
+            D.note("both games restarted: both players are alive")
+        elseif not R.loading and now - R.at > 60 then D.restarting = nil end
+    end
+    if D.heal_at and now >= D.heal_at and not busy then
+        if pstat.downed or now > D.heal_at + 20 then D.heal_at = nil
+        elseif pstat.hi and pstat.go_addr and H.address_of(player_object()) == pstat.go_addr and (pstat.hp or 0) > 0.5 then
+            D.fill()
+            D.heal_at = nil
+        end
+    end
 end
 
 -- ---- the free camera -------------------------------------------------------------------------
@@ -20517,7 +20663,7 @@ function CFG.dw.on_remote_dead(r, who, now)
     r.dead, r.downed = true, false
     D.n_remote_dead = D.n_remote_dead + 1
     D.remote_since = now
-    chat_add("Death", string.format("%s died and is spectating. Save at a tape recorder to bring them back next to you.", who))
+    chat_add("Death", string.format("%s died and is spectating. Save at a tape recorder to bring them back next to you, or retry (both games restart).", who))
     D.note(who .. " is dead (spectating)")
 end
 
@@ -20564,6 +20710,7 @@ function CFG.dw.tick(now)
     end
     local D = CFG.dw
     pcall(D.read_exe, now)
+    pcall(D.restart_tick, now) -- (13.16)
     do -- (12.31k) the move next to them after a save that could not be made at once
         local W = D.move_wait
         if W and not D.dead and now >= W.next then
@@ -20598,6 +20745,8 @@ function CFG.dw.tick(now)
     if not D.dead then
         D.paused_by, D.pending = nil, nil
         if D.locked then pcall(D.lock, false) end -- (never leave the controls locked)
+        if next(D.ghost.off) ~= nil then pcall(D.show_body) end -- (13.16)
+        D.both_since = nil
         return
     end
     local okq, q = pcall(function() return CFG.guard and CFG.guard.why and CFG.guard.why(now) end)
@@ -20608,6 +20757,16 @@ function CFG.dw.tick(now)
         D.keys.go_was = D.keys.go
     end
     pcall(D.park, now) -- (12.31k) my real body stays next to them while I spectate
+    if not D.paused_by then pcall(D.hide_body, now) end -- (13.16) ...and is not seen
+    -- (13.16) both dead (two deaths told at the same moment): nobody is left to save, so the game ends for both, as when the last one standing dies
+    if D.remote_dead(now) and not D.restarting and now >= (pstat.no_hold_until or 0) and D.both_told ~= D.dead_at then
+        D.both_since = D.both_since or now
+        if now - D.both_since > 3 then
+            D.both_since, death.suppress_until, pstat.no_hold_until, D.both_told = nil, now + 30, now + 20, D.dead_at -- (once per death)
+            D.note("both players are dead: game over for both")
+            pcall(RE7.kill_local_player)
+        end
+    else D.both_since = nil end
     local P = D.pending
     if P then
         if not D.paused_by then
@@ -20638,14 +20797,14 @@ function CFG.dw.draw(now)
             local sz = imgui.get_display_size()
             draw.filled_rect(0, 0, sz.x, 78, 0x90000000)
         end)
-        pcall(draw.text, "YOU ARE DEAD and spectating: " .. who .. " has to save at a tape recorder to bring you back.", 24, 16, 0xFF3030FF)
+        pcall(draw.text, "YOU ARE DEAD and spectating: " .. who .. " can save at a tape recorder to bring you back, or either of you can retry (both restart).", 24, 16, 0xFF3030FF)
         pcall(draw.text, D.cam.on and ("Free camera: W A S D move, Space up, Ctrl down, Shift faster, G go to " .. who .. ".")
             or ("(" .. D.cam.status .. ")"), 24, 40, 0xFFE6E6E6)
         if D.pending then
             pcall(draw.text, D.paused_by and ("Coming back when this is over: " .. tostring(D.paused_by)) or "Coming back...", 24, 62, 0xFF00D7FF)
         end
     elseif D.remote_dead(now) then
-        pcall(draw.text, string.format("%s is dead and spectating. Save at a tape recorder to bring them back next to you.", who), 24, 220, 0xFF3030FF)
+        pcall(draw.text, string.format("%s is dead and spectating. Save at a tape recorder to bring them back, or retry (both restart).", who), 24, 220, 0xFF3030FF)
     end
 end
 
@@ -20657,6 +20816,7 @@ function CFG.dw.report()
         counts = { died = D.n_died, stopped = D.n_stopped, they_died = D.n_remote_dead, saves_seen = D.n_saves_seen, saves_told = D.n_saves_told,
             revived_by_save = D.n_revived_by_save, revived_in_place = D.n_revived_in_place, moved_next_to_them = D.n_moved, not_moved = D.n_not_moved,
             waited = D.n_waited, wait_ran_out = D.n_wait_expired, body_moved_next_to_them = D.n_parked, body_move_refused = D.n_park_refused, move_retries = D.n_move_retries },
+        ghost = { last = D.ghost.last, hidden_parts = D.ghost.count, damage_hook = D.ghost.hooked_damage, grab_hook = D.ghost.hooked_grab, counts = D.ghost.n }, restarts = D.n_restarts or 0, -- (13.16)
         body_parking = D.park_text, move_still_trying = D.move_wait ~= nil, camera_pulled_back_by_tether = C.n_tethered or 0,
         camera = { on = C.on, status = C.status, writes = C.writes, kept = C.kept, lost = C.lost, errors = C.errors, last_error = C.last_error,
             given_up = C.gave_up, phases = C.phases, speed_m_s = D.SPEED },
@@ -20891,7 +21051,7 @@ end)
 -- "game over for both when the timer hits 0; when the player is helped up, the timer is reset; after the spectator system is fixed then we will use that".
 --   * A downed player (death mode 4, "Downed and revive") has SECS seconds (40; a slider, 10 to 120). When they are helped up the timer is gone and starts again at SECS the next time.
 --   * At 0 the downed player's game is ended (RE7.kill_local_player, the way a team wipe ends it) and the other game is told ("bleed" on the death message): it goes game over too,
---     whether it is down or not. Later, with the spectator mode fixed, the other player can be left to spectate instead; this is the place to change.
+--     whether it is down or not. (13.16: only when the other player is not up either; otherwise the one who bled out spectates.)
 --   * Both games show the same seconds: the downed game says its seconds left every 2 s ("bleed" event); the helper's game says "reviving" every second while its F8 countdown runs, and the
 --     downed game's timer waits while that is heard (2.5 s after the last one), so a revive that is almost done is not lost to the clock.
 --   * Nobody here (the other player left or lost): the clock stands still. NOT VERIFIED IN THE REAL GAME; the crawl itself (own player and the other's view) is the next step.
@@ -20908,9 +21068,9 @@ function pstat.bleed_tick(now)
         local left = math.max(0, r.bleed_left - (now - r.bleed_at))
         pcall(draw.text, string.format("%s bleeds out in %.0f s: get to them and hold F8", who, left), 24, 190, 0xFF3030FF)
     end
-    if not (B.on and pstat.downed and death.mode == 4) then
+    if not (B.on and pstat.downed and death.mode == 4) or CFG.dw.dead then -- (13.16: or bled out already, and spectating)
         if B.left ~= nil then
-            if not pstat.downed then
+            if not pstat.downed and not CFG.dw.dead then
                 B.n.ended_with_time_left = B.n.ended_with_time_left + 1
                 B.last = string.format("down state over with %.0f s left; the timer starts again at %d s next time", math.max(B.left, 0), B.SECS)
             end
@@ -20943,15 +21103,25 @@ end
 
 function pstat.bleed_out(now)
     local B = pstat.bleed
-    B.left, B.done_at = nil, now
     B.n.bled_out = B.n.bled_out + 1
+    -- (13.16, the owner: "when someone bleeds out then they will spectate") the other player is up: I spectate until they save at a tape recorder or either of us restarts. Nobody is up (they are
+    -- down or dead too), or the other player is Ethan's friend, who never saves: game over for both, as before.
+    local r = pstat.remote
+    local okf, bot = pcall(CFG.friend.present)
+    if peer_present(now) and not (okf and bot == true) and not (r and r.downed) and not CFG.dw.remote_dead(now) then
+        B.left = nil
+        B.last = string.format("bled out after %d s: spectating", B.SECS)
+        CFG.dw.go_dead("you bled out")
+        return
+    end
+    B.left, B.done_at = nil, now
     death.suppress_until = now + 30 -- (the game over this makes must not be told again as a death of its own)
     pstat.no_hold_until = now + 20  -- (the hold at 1 health must not undo it: the same as a team wipe)
     if peer_present(now) then
         net_send(DEATH_MSG, "bleed")
         death.sent = death.sent + 1
     end
-    death.last = string.format("You bled out (%d s down and nobody got you up): game over for both of you.", B.SECS)
+    death.last = string.format("You bled out (%d s down) and nobody is left standing: game over for both of you.", B.SECS)
     B.last = death.last
     chat_add("Death", death.last)
     say(death.last)
@@ -20965,7 +21135,7 @@ end
 function pstat.bleed_report()
     local B = pstat.bleed
     local r = pstat.remote
-    return { about = "12.34: a downed player bleeds out after this many seconds (death mode 4 only) and the game is over for both; helped up = the timer is gone. Not verified in the real game.",
+    return { about = "12.34: a downed player bleeds out after this many seconds (death mode 4 only) and spectates (13.16), or the game is over for both when nobody is left standing; helped up = the timer is gone. Not verified in the real game.",
         on = B.on, seconds = B.SECS, left_now = B.left and math.floor(B.left * 10) / 10 or nil, last = B.last, counts = B.n,
         theirs_now = (r and r.downed and r.bleed_left) and math.floor(r.bleed_left * 10) / 10 or nil }
 end
@@ -36768,6 +36938,7 @@ function A.strike_due(now)
     A.apply_strike(s.name, s.dmg, now)
 end
 function A.apply_strike(name, dmg, now)
+    if CFG.dw.dead then return end -- (13.16) a spectator is not hurt
     if CFG.guard and CFG.guard.why(now) then return end
     local player = player_object()
     if not player then return end
@@ -36995,7 +37166,7 @@ function F.on(arg, now)
     if not (name and F.hers(name)) then return end
     F.n.heard = F.n.heard + 1
     if F.cur then F.cur.must = F.cur.must or kind == "grab" return end
-    if now < death.suppress_until or (CFG.guard and CFG.guard.why(now)) or not F.tape() or (kind ~= "grab" and F.hidden) then F.n.skipped = F.n.skipped + 1 return end
+    if CFG.dw.dead or now < death.suppress_until or (CFG.guard and CFG.guard.why(now)) or not F.tape() or (kind ~= "grab" and F.hidden) then F.n.skipped = F.n.skipped + 1 return end
     local r, d = F.root(name), 99
     pcall(function()
         local p = r.xf:call("get_Position")
@@ -47882,13 +48053,14 @@ end
 pcall(pstat.install)
 pcall(CFG.ilog.install) -- (12.50) the interaction log
 pcall(CFG.dw.install)  -- (12.31) the tape-recorder save is told to the other player
+pcall(CFG.dw.ghost_install) -- (13.16) a spectator is not hurt and not grabbed
 pcall(CFG.dw.register) -- (12.31) the free camera is written just before the picture is made
 pcall(RE7.install_death_extras)
 local ok_hook, installed = pcall(RE7.install_new_game_hook, on_local_new_game)
 lobby.hook_installed = ok_hook and installed == true
 
 -- Never leave the game frozen if the scripts are reloaded while we're holding it.
-if re.on_script_reset then re.on_script_reset(function() CFG.perf.gc_stop = true pcall(CFG.npcwalk.forget) pcall(CFG.pnote.set_frozen, false, "the scripts were reset") pcall(CFG.dw.lock, false) release_game() pcall(CFG.body.remove) pcall(CFG.pup.remove_all) pcall(enemy_release_all) pcall(CFG.own.release_all, "scripts reset") pcall(CFG.carsync.release, "scripts reset", false) tracer.crumb("clean", "scripts reset") end) end
+if re.on_script_reset then re.on_script_reset(function() CFG.perf.gc_stop = true pcall(CFG.npcwalk.forget) pcall(CFG.pnote.set_frozen, false, "the scripts were reset") pcall(CFG.dw.lock, false) pcall(CFG.dw.show_body) release_game() pcall(CFG.body.remove) pcall(CFG.pup.remove_all) pcall(enemy_release_all) pcall(CFG.own.release_all, "scripts reset") pcall(CFG.carsync.release, "scripts reset", false) tracer.crumb("clean", "scripts reset") end) end
 
 re.on_frame(function()
     local now = os.clock()
@@ -48217,7 +48389,7 @@ re.on_draw_ui(function()
             end
             do -- (12.34) the bleed-out timer
                 local B = pstat.bleed
-                local cb, vb = imgui.checkbox("Bleed-out: a downed player dies after the seconds below unless the other player gets them up; then the game is over for BOTH (\"Downed and revive\" mode only; on; remembered)##bleedon", B.on)
+                local cb, vb = imgui.checkbox("Bleed-out: a downed player dies after the seconds below unless the other player gets them up; then they spectate (\"Downed and revive\" mode only; on; remembered)##bleedon", B.on)
                 if cb and type(vb) == "boolean" then B.on = vb end
                 local okb, chb, valb = pcall(imgui.slider_int, "Bleed-out: seconds before a downed player dies", B.SECS, B.SECS_MIN, B.SECS_MAX)
                 if okb and chb and type(valb) == "number" then B.SECS = math.floor(valb) end

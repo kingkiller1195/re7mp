@@ -115,7 +115,7 @@ inline const char* death_mode_note(int mode) {
         case 1: return "Each game handles a death on its own. Nothing is sent to the other player.";
         case 2: return "When one player dies, the other player dies too.";
         case 3: return "Experimental: a dead player flies a free camera until the other saves at a tape recorder.";
-        default: return "Downed instead of dead: the other player revives you (Herb, Chem Fluid, or hold F8).";
+        default: return "Downed: the other player revives you (Herb, Chem Fluid, hold F8), or you bleed out and spectate.";
     }
 }
 

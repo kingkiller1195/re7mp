@@ -1,5 +1,16 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.16 (for v0.13 alpha 11, not released), 21 Dec, by Claude Code
+
+Spectating (`CFG.dw`), the owner's list. **Compiled and unit-tested (`tools/lua_1316.py`); nothing run in the game.**
+- **My own body in view.** It is parked with the other player so the map loads (kept). Now every object with a mesh on the player is off (`set_DrawSelf`, looked for again every 0.5 s) and on again when alive. The flashlight's light is left alone. Parked exactly where they stand (was 1.2 m behind them, which could be in a wall).
+- **Tag.** `remote_dead` lapsed after 10 s without a health message, and the tag, body and targeting came back. That this is what the owner saw is a guess. Now dead until told otherwise, or gone.
+- **No damage, no grabs (from re7.exe).** `PlayerDamageController.get_isEnableDamage` and `EnemyGrappleBase.requestGrapple` (target = my player) are answered "no" while spectating. `HitController.IsUseDamage` is useless: read once in doStart. Targeting was already `CFG.aim` (12.125).
+- **Bleed-out = spectate** when the other player is up. Nobody up, or Ethan's friend: game over for both. Both dead for 3 s: game over for both.
+- **Restart.** The shared restart is `CFG.retry` (12.166). New: it ends down / dead for BOTH at the start and end of its load (`D.whole`), then fills the health if I was down or dead.
+- NOT tried: the pause menu while spectating (the controls are locked; F2 or the living player's Retry are the other ways). Hits by scripts that kill without the health. Chainsaw Jack or the mine's Jack with a dead HOST: the down rule sends them at the stand-in, now for much longer than 40 s (see 12.130, 12.169).
+- Read next: `health.dead_wait.ghost` (both hooks must be true; counts hits_refused, grabs_refused), `restarts`, `body_parking`, and `health.retry_together`.
+
 ## 13.15 (v0.13 alpha 10), 21 Dec, by Claude Code
 
 The owner's list. **Compiled and unit-tested (`tools/lua_1315.py`), the launcher window driven; nothing run in the game.** Causes from the 19 Dec reports (13.11) and re7.exe.
