@@ -2,6 +2,17 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 14
+
+**Both players need this version.** Nothing here has been played yet: please send a bug report from both players if something is wrong.
+
+- **Retry in the main story** should now restart both games. When one player picks Retry in the pause menu, the other gets a game over and presses Continue. Before, only one game went back, so Marguerite could grab the same player again right after a retry on Mia's tape.
+- **When a player dies, the host's settings now count for both players.** Your own choices are kept for when you host. Anybody still on the old "Independent" setting is moved to "Downed and revive".
+- **Hiding from Marguerite on Mia's tape:** crouching behind solid cover should now hide you when she walks past close by.
+- **Molded:** the joiner's aimed knife stabs and chainsaw cuts should now do damage in the host's game, and so should shots at a Molded that is biting the host.
+- **Molded** killed by the joiner while biting the host should now die for both players.
+- Known: Molded still do not flinch when the joiner hits them, even though the damage counts.
+
 ## v0.13 alpha 13
 
 **Both players need this version.** Nothing here has been played yet: please send a bug report from both players if something is wrong.
