@@ -4,13 +4,13 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| nobody | | | next free: 13.35 (alpha 23) |
+| Claude B | 21 Dec | prop moves the other player makes (`CFG.phys`, kind 29), `lua/re7mp.lua` | 13.35 (alpha 24) |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (61 is the highest found on 21 Dec, taken by 13.34; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-- 13.34 (4-player deaths and revives, F7 gone, the `live` route, cartridges not sent) is pushed, not released, not run in the game.
+- 13.34 (4-player deaths and revives, F7 gone, the `live` route, cartridges not sent) is out as v0.13 alpha 23, not run in the game.
 - Nothing half done in the code. v0.13 alpha 12 (13.17: enemy grabs, prop moves, minecart, launcher) is out, not played yet; nor is alpha 11 (13.16, spectating). v0.13 alpha 13 (13.18 and 13.19: healing bottle and splash; phone note, insects, Molded limbs) is out too, not played yet.
 - 13.20 (retry for both, the joiner's hits on the Molded, hiding from Marguerite) and 13.21 (the host's on-death settings for both) are out as v0.13 alpha 14, not played yet. Open: the Molded do not flinch at the joiner's hits.
 - 13.22 (chainsaw Jack fight) is out as v0.13 alpha 15, not played yet. Watch the host for crashes in that fight (`A.cj`).
