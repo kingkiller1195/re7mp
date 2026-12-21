@@ -65,11 +65,20 @@ static void write_text(const fs::path& p, const std::string& s) {
     fs::create_directories(p.parent_path());
     std::ofstream(p, std::ios::binary | std::ios::trunc) << s;
 }
+// (13.22) The engine rewrites its *_in.json files in place (12.135, bridge.hpp), so a read can land in the middle of a write and find the file empty or cut short. The game script takes that as
+// "nothing new" and reads again; a test that did not failed by chance, and stopped the releases of alpha 12 and 14. An unfinished file (it does not end in "}") is read again for up to 0.2 s.
 static std::string read_text(const fs::path& p) {
-    std::ifstream f(p, std::ios::binary);
-    std::stringstream ss;
-    ss << f.rdbuf();
-    return ss.str();
+    const std::string name = p.filename().string();
+    const bool rewritten = name.size() > 8 && name.compare(name.size() - 8, 8, "_in.json") == 0;
+    for (int n = 0;; ++n) {
+        std::ifstream f(p, std::ios::binary);
+        std::stringstream ss;
+        ss << f.rdbuf();
+        const std::string t = ss.str();
+        const size_t last = t.find_last_not_of(" \r\n\t");
+        if (!rewritten || !f.is_open() || n >= 40 || (last != std::string::npos && t[last] == '}')) return t;
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
 }
 static bool json_num(const std::string& t, const char* key, double& out) {
     std::smatch m;
