@@ -2,6 +2,14 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 24
+
+**Everyone needs this version.** Nothing here has been played yet: please send a bug report from every player if something is wrong.
+
+- **Props the other player pushes** (chairs, crates, tyres, buckets) should now glide to where they are in the other player's game and stay there. Before, they mostly jumped there and then fell, popped up or flew off, and after a few of those the game stopped moving props for the rest of the session.
+- While the other player is moving a prop it is held still in your game, so you cannot push it at that moment. It is let go as soon as theirs stops.
+- The player pushing a prop now also sends smaller moves and the exact spot where it came to rest (and which way it lies), so it ends up in the same place in both games.
+
 ## v0.13 alpha 23
 
 **Everyone needs this version** (the launcher changed too). Nothing here has been played yet: please send a bug report from every player if something is wrong.
