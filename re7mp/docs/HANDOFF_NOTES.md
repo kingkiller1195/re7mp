@@ -1,5 +1,14 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.31 (not released), 21 Dec, by Claude B: fixes to the 13.30 relay from a code review
+
+- **Echoes:** the host's script may send again a change it was just told; each player 3/4 now skips a message identical to the LATEST one of the same kind sent to them within 2 s (`extra_recent`). Open, close, open still all go out.
+- **Late joiners:** the host keeps the last 200 shared-world (`fwd`) changes (`world_log`: its own, the first joiner's and players 3/4's) and plays them again, in order, to a player 3/4 when they arrive (as the scripts replay their lists when the first joiner arrives).
+- **Link down:** a player 3/4 queue now waits while nothing was heard from them for 6 s (`extra_heard`), as the first joiner's does; 180 s hard limit.
+- **Limit:** messages passed on to the first joiner respect `kMaxPendingMessages`.
+- Kind 60 (the host's "new game") is in the route list since 13.30, so players 3 and 4 should now be drawn in from the title screen like the first joiner: NOT checked.
+- Tests: simulator `relay_late` (10 checks) and the quick set 78/78, `RE7MP_ONLY_LOBBY`. Not run in the game. Script: only the build number.
+
 ## 13.30 (not released), 21 Dec, by Claude B: 4-player step 4a, the script's messages reach players 3 and 4
 
 - **Why:** until now players 3 and 4 got none of the script's messages and the host dropped theirs: they could not hurt enemies, shared no doors, items or story. A read-only sweep of all 59 `net_on` kinds (who sends, what the receiver does, what breaks with 3+ players) sorted them; the list is `CFG.mp.ROUTES` above `flush_messages`, with what was left out and why.

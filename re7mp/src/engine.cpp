@@ -11,6 +11,7 @@
 #include <ctime>
 #include <deque>
 #include <map>
+#include <tuple>
 #include <random>
 #include <set>
 
@@ -329,6 +330,12 @@ void Engine::run() {
     // (13.30) 4-player lobby step 4a: the host's reliable messages to players 3 and 4 (one queue each, resent until they confirm), and the ids of theirs already taken
     std::map<uint64_t, std::deque<PendingMessage>> extra_pending;
     std::map<uint64_t, std::pair<std::set<uint32_t>, std::deque<uint32_t>>> extra_seen;
+    // (13.31, review of 13.30) when each player 3/4 was last heard (their queue waits while the link is down, as the first joiner's does); what each was sent
+    // lately (the same message twice within 2 s is sent once: the host's script may echo a change it was just told); and the last shared-world changes, played
+    // again to a player 3/4 who arrives late (as the scripts' own lists are played again when the first joiner arrives)
+    std::map<uint64_t, Clock::time_point> extra_heard;
+    std::map<uint64_t, std::deque<std::tuple<Clock::time_point, uint16_t, std::string>>> extra_recent;
+    std::deque<std::pair<uint16_t, std::string>> world_log;
     size_t dropped_msgs = 0;                 // (12.106)
     Clock::time_point dropped_logged{};
     std::set<uint32_t> seen_msg_ids;
@@ -425,6 +432,15 @@ void Engine::run() {
     auto hub_with_extras = [&]() { return steam_ && steam_->hub() && !steam_->extra_ids().empty() && lobby.i_host(); };
     // (13.30) a message for one player 3 or 4, kept until they confirm it (as pending_msgs is for the first joiner)
     auto queue_extra = [&](uint64_t x, uint16_t kind, const std::string& payload) {
+        const auto tnow = Clock::now();
+        auto& rec = extra_recent[x];
+        while (!rec.empty() && tnow - std::get<0>(rec.front()) > seconds(2)) rec.pop_front();
+        for (auto r = rec.rbegin(); r != rec.rend(); ++r)  // (13.31) the latest of this kind is the same: an echo (open, close, open still goes out)
+            if (std::get<1>(*r) == kind) {
+                if (std::get<2>(*r) == payload) return;
+                break;
+            }
+        rec.emplace_back(tnow, kind, payload);
         auto& q = extra_pending[x];
         if (q.size() >= kMaxPendingMessages) q.pop_front();
         PendingMessage pm;
@@ -440,6 +456,7 @@ void Engine::run() {
     auto relay_to_joiners = [&](uint64_t except, uint16_t kind, const std::string& payload) {
         if (!hub_with_extras()) return;
         if (except != lobby_peer_ && lobby_peer_ != 0) {
+            if (pending_msgs.size() >= kMaxPendingMessages) pending_msgs.pop_front();  // (13.31) the same limit as the script's own messages
             PendingMessage pm;
             pm.id = ++msg_seq;
             pm.kind = kind;
@@ -450,6 +467,10 @@ void Engine::run() {
         }
         for (uint64_t x : steam_->extra_ids())
             if (x != except && lobby.has(x)) queue_extra(x, kind, payload);
+    };
+    auto log_world = [&](uint16_t kind, const std::string& payload) {  // (13.31) a shared-world change, for a player 3/4 who arrives later
+        world_log.emplace_back(kind, payload);
+        if (world_log.size() > 200) world_log.pop_front();
     };
     auto slot_of = [&](uint64_t id) -> int {  // the host is slot 1; the joiners 2 to 4 in the roster's order
         if (id == lobby.host()) return 1;
@@ -747,6 +768,7 @@ void Engine::run() {
                 const std::string sent_payload = pm.payload;
                 pending_msgs.push_back(std::move(pm));
                 ++st.messages_sent;
+                if (lobby.i_host() && bridge.routes().fwd.count(sent_kind)) log_world(sent_kind, sent_payload);  // (13.31)
                 // (13.30) the host's word for everyone (or a world change of its own) goes to players 3 and 4 too
                 if (hub_with_extras() && (bridge.routes().all.count(sent_kind) || bridge.routes().fwd.count(sent_kind)))
                     for (uint64_t x : steam_->extra_ids())
@@ -790,8 +812,11 @@ void Engine::run() {
                 if (!lobby.has(qi->first)) { qi = extra_pending.erase(qi); continue; }
                 ToOnePlayer one(*steam_, qi->first);
                 auto& q = qi->second;
+                const auto hd = extra_heard.find(qi->first);  // (13.31) link down (nothing from them for 6 s): the clock stands still, nothing is sent into the void
+                const bool up = hd != extra_heard.end() && now - hd->second < seconds(6);
                 for (auto it = q.begin(); it != q.end();) {
-                    if (now - it->first > seconds(15)) { it = q.erase(it); continue; }
+                    if (!up && now - it->born <= seconds(180)) { it->first = now; ++it; continue; }
+                    if (now - it->first > seconds(15) || now - it->born > seconds(180)) { it = q.erase(it); continue; }
                     const auto wait = milliseconds(250 * (1 << std::min(it->tries, 3)));
                     if (now - it->last >= wait && resent < 16) {
                         it->last = now;
@@ -807,7 +832,10 @@ void Engine::run() {
         // (13.27) a player 3 or 4 who just arrived gets our name now (the repeat is every 2 s: their "other player" had no name until then)
         if (bridge_due && hub_with_extras()) {
             for (uint64_t x : steam_->extra_ids())
-                if (steam_->extra_connected(x) && named_extras.insert(x).second) name_dirty_ = true;
+                if (steam_->extra_connected(x) && named_extras.insert(x).second) {
+                    name_dirty_ = true;
+                    for (const auto& w : world_log) queue_extra(x, w.first, w.second);  // (13.31) what happened before they came, in order
+                }
         }
         // (13.28) my own team state from the script (it writes it only in a lobby of 3 or 4) -> the host, or from the host -> everyone
         LocalTeam lt;
@@ -965,6 +993,7 @@ void Engine::run() {
                 uint64_t from = 0;
                 std::vector<uint8_t> d;
                 while (steam_->recv_extra(from, d)) {  // players 3 and 4: the lobby's messages, and (13.26) their pose; nothing else yet
+                    extra_heard[from] = Clock::now();  // (13.31)
                     if (peek_type(d.data(), d.size()) == static_cast<int>(PacketType::PeerState)) {  // (13.28)
                         PeerStatePacket xst;
                         if (decode_peer_state(d.data(), d.size(), xst)) team_heard(from, xst);
@@ -1024,7 +1053,10 @@ void Engine::run() {
                         if (inbox.size() > kInboxSize) inbox.pop_front();
                         inbox_dirty = true;
                         ++st.messages_received;
-                        if (fwd) relay_to_joiners(from, xk, xp);
+                        if (fwd) {
+                            log_world(xk, xp);  // (13.31)
+                            relay_to_joiners(from, xk, xp);
+                        }
                     }
                 }
                 uint64_t gone = 0;
@@ -1034,6 +1066,8 @@ void Engine::run() {
                     named_extras.erase(gone);  // (13.27) named again at once if they come back
                     extra_pending.erase(gone);  // (13.30) nothing waits for someone who left; their ids start again if they come back
                     extra_seen.erase(gone);
+                    extra_heard.erase(gone);  // (13.31)
+                    extra_recent.erase(gone);
                     if (lobby.left(gone)) lobby_changed(who + " left");
                     else log("Lobby: " + who + " left.");
                     roster_send_now = true;
@@ -1932,6 +1966,7 @@ void Engine::run() {
                             if (inbox.size() > kInboxSize) inbox.pop_front();
                             inbox_dirty = true;
                             ++st.messages_received;
+                            if (lobby.i_host() && bridge.routes().fwd.count(m_kind)) log_world(m_kind, m_payload);  // (13.31)
                             // (13.30) the first joiner changed the shared world: players 3 and 4 hear it from the host
                             if (hub_with_extras() && bridge.routes().fwd.count(m_kind))
                                 for (uint64_t x : steam_->extra_ids())
