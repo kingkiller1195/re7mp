@@ -2,6 +2,15 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 20
+
+**Everyone needs this version.** Nothing here has been played yet: please send a bug report from every player if something is wrong.
+
+- **4 players (EXPERIMENTAL, step 3 begins):** a new game now waits until everyone is ready, not just the host and the first player. Players 3 and 4 press New Game themselves (only the first player is drawn in from the main menu).
+- The tags over players 3 and 4 show their health, or [downed] / [dead].
+- Deaths are not shared with players 3 and 4 yet: with 3 or 4 players a death works between the host and the first player as before, and players 3 and 4 die on their own. That is the next step.
+- Two-player games are unchanged. Everything from alpha 19 is in here too.
+
 ## v0.13 alpha 19
 
 **Everyone needs this version** (alpha 18 and 19 do not show each other's players 3 and 4).

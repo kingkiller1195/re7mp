@@ -458,6 +458,46 @@ void Engine::run() {
             else if (steam_->extra_connected(m.id)) steam_->send_to(m.id, &pp, sizeof(pp));
         }
     };
+    // (13.28) step 3: the team's health and state. In a lobby of 3 or 4 each script writes its own (re7mp_team_out.json); a joiner's exe sends it to
+    // the host, the host passes everyone's on to everyone (PeerState), and each exe writes every other player's into re7mp_team_in.json.
+    struct TeamSeen {
+        int slot = 0;
+        std::string name;
+        float hp = 0, max = 0;
+        bool down = false, dead = false;
+        Clock::time_point at{};
+    };
+    std::map<uint64_t, TeamSeen> team_seen;
+    bool team_dirty = false, team_live = false;
+    uint32_t team_seq = 0;
+    Clock::time_point team_written{};
+    auto team_keep = [&](uint64_t id, int slot, const std::string& name, const PeerStatePacket& t) {
+        auto& m = team_seen[id];
+        m.slot = slot;
+        m.name = name;
+        m.hp = t.hp;
+        m.max = t.max;
+        m.down = t.down != 0;
+        m.dead = t.dead != 0;
+        m.at = Clock::now();
+        team_dirty = true;
+    };
+    auto team_heard = [&](uint64_t from, const PeerStatePacket& t) {  // a PeerState arrived from `from`
+        if (lobby.i_host()) {
+            const int slot = slot_of(from);
+            if (slot < 2) return;
+            const std::string nm = lobby.name_of(from);
+            team_keep(from, slot, nm, t);
+            const auto pp = make_peer_state(session, from, static_cast<uint8_t>(slot), nm, t.hp, t.max, t.down != 0, t.dead != 0);
+            for (const auto& m : lobby.members()) {
+                if (m.id == lobby.self() || m.id == from) continue;
+                if (m.id == lobby_peer_) net_->send(&pp, sizeof(pp));
+                else if (steam_ && steam_->extra_connected(m.id)) steam_->send_to(m.id, &pp, sizeof(pp));
+            }
+        } else if (from == lobby_peer_ && t.id != lobby.self() && t.id != 0) {  // a joiner: only what the host passes on
+            team_keep(t.id, t.slot, std::string(t.name, t.len), t);
+        }
+    };
     auto lobby_changed = [&](const std::string& why) {
         role_name = role_now();
         save_lobby();
@@ -711,6 +751,39 @@ void Engine::run() {
             for (uint64_t x : steam_->extra_ids())
                 if (steam_->extra_connected(x) && named_extras.insert(x).second) name_dirty_ = true;
         }
+        // (13.28) my own team state from the script (it writes it only in a lobby of 3 or 4) -> the host, or from the host -> everyone
+        LocalTeam lt;
+        if (bridge_due && bridge.poll_team(lt) && lobby_peer_ != 0) {
+            std::string my_name;
+            {
+                std::lock_guard<std::mutex> g(mu_);
+                my_name = name_;
+            }
+            const auto pp = make_peer_state(session, lobby.self(), lobby.i_host() ? 1 : 0, my_name, lt.hp, lt.max, lt.down, lt.dead);
+            net_->send(&pp, sizeof(pp));
+            if (lobby.i_host()) to_extras(&pp, sizeof(pp));
+        }
+        if (bridge_due && (team_dirty || (team_live && now - team_written >= seconds(1)))) {
+            std::vector<FileBridge::TeamOut> out;
+            for (auto it = team_seen.begin(); it != team_seen.end();) {
+                const uint64_t tid = it->first;
+                if (now - it->second.at > seconds(5) || (lobby.i_host() && !lobby.has(tid))) { it = team_seen.erase(it); continue; }
+                FileBridge::TeamOut o;
+                o.slot = lobby.i_host() ? slot_of(tid) : it->second.slot;
+                o.name = it->second.name;
+                o.hp = it->second.hp;
+                o.max = it->second.max;
+                o.down = it->second.down;
+                o.dead = it->second.dead;
+                o.age_ms = std::chrono::duration_cast<milliseconds>(now - it->second.at).count();
+                out.push_back(std::move(o));
+                ++it;
+            }
+            bridge.publish_team(++team_seq, out);
+            team_written = now;
+            team_dirty = false;
+            team_live = !out.empty();
+        }
         // (13.26) the peers file: on news, and every second while it lists anyone (so a player who went quiet drops out after 3 s)
         if (bridge_due && (peers_dirty || (peers_live && now - peers_written >= seconds(1)))) {
             std::vector<FileBridge::PeerOut> out;
@@ -834,6 +907,11 @@ void Engine::run() {
                 uint64_t from = 0;
                 std::vector<uint8_t> d;
                 while (steam_->recv_extra(from, d)) {  // players 3 and 4: the lobby's messages, and (13.26) their pose; nothing else yet
+                    if (peek_type(d.data(), d.size()) == static_cast<int>(PacketType::PeerState)) {  // (13.28)
+                        PeerStatePacket xst;
+                        if (decode_peer_state(d.data(), d.size(), xst)) team_heard(from, xst);
+                        continue;
+                    }
                     if (peek_type(d.data(), d.size()) == static_cast<int>(PacketType::Position)) {
                         PositionPacket xpos;
                         if (decode_position(d.data(), d.size(), xpos)) member_pose(from, xpos, true);
@@ -1642,6 +1720,11 @@ void Engine::run() {
                         }
                     }
                     break;
+                case static_cast<int>(PacketType::PeerState): {  // (13.28) the team's health and state
+                    PeerStatePacket tp;
+                    if (decode_peer_state(buf, len, tp)) team_heard(lobby_peer_, tp);
+                    break;
+                }
                 case static_cast<int>(PacketType::PeerPose): {  // (13.26) another joiner of the host's lobby
                     PeerPosePacket pp;
                     if (!lobby.i_host() && decode_peer_pose(buf, len, pp) && pp.id != lobby.self()) {

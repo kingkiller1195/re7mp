@@ -1,5 +1,12 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.28 = v0.13 alpha 20, 21 Dec, by Claude B: 4-player lobby step 3, pieces A and B
+
+- **A: the new-game ready check waits for everyone.** In a lobby of 3 or 4 the host does not say "I see you are ready" (FLAG_SEES) nor start its countdown until players 3 and 4 are ready too (their FLAG_READY rides on their pose, in re7mp_peers_in.json). `CFG.mp.waiting_for`. A player in a load drops out of the peers list after 3 s and is not waited for. Players 3 and 4 are not drawn in from the title screen (they get none of the host's messages, so not the 13.25 "new" word): they press New Game themselves.
+- **B: the team's health and state.** In a lobby of 3 or 4 each script writes `re7mp_team_out.json` {seq, hp, max, down, dead} twice a second (`CFG.team`); the exe sends it (PeerState packet 12), the host passes everyone's to everyone, each exe writes `re7mp_team_in.json`. The P3/P4 tags show [45%], [downed] or [dead]. `CFG.pstat = pstat` added so code above that local can read it.
+- **NOT done: C, the death rules** (team wipe only when everyone is down or dead; who revives whom; a dead player 3 or 4). Waits for the owner. Today's pairwise death code is untouched, so in a lobby of 3 or 4 a death still acts as in a two-player game between the host and the first joiner, and players 3 and 4 die alone.
+- Tests: `tools/lua_1328.py` (15), lua_1325/1326 still pass, script checks pass, `RE7MP_ONLY_LOBBY` passes, the private simulator 64 of 64 (one timing fluke in a check of its own, rerun 3 of 3). Not run in the game.
+
 ## 13.27 (not released), 21 Dec, by Claude B: two 4-player lobby bugs found by a simulator
 
 Found with the owner's private lobby simulator (kept on the owner's PC, not in the repo: up to 5 real engines over the tests' fake Steam, with scenarios for joining, kicks, loads, leaving and the host leaving). Both proven there, both fixed in `src/engine.cpp` "13.27"; 56 of 56 simulator checks pass after the fix.

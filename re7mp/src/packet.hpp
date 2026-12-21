@@ -77,7 +77,8 @@ enum class PacketType : uint8_t {
     FileChunk = 8,
     FileEnd = 9,
     State = 10,
-    PeerPose = 11,  // (13.26) 4-player lobby: the host passes one joiner's pose on to another joiner (sent only by a hub with 3 or 4 players)
+    PeerPose = 11,
+    PeerState = 12,  // (13.28) 4-player lobby: one player's health and state (downed, dead), passed on by the host to everyone  // (13.26) 4-player lobby: the host passes one joiner's pose on to another joiner (sent only by a hub with 3 or 4 players)
 };
 
 enum class EventType : uint8_t {
@@ -154,6 +155,16 @@ struct PeerPosePacket {  // (13.26) a joiner's pose as passed on by the host: wh
     float x, y, z;
     float qx, qy, qz, qw;
     uint16_t flags;
+};
+struct PeerStatePacket {  // (13.28) a player's health and state; from a joiner to the host (id, slot, name ignored there), from the host to everyone
+    Header h;
+    uint64_t id;
+    uint8_t slot;
+    uint8_t down;
+    uint8_t dead;
+    uint8_t len;
+    char name[kMaxNameBytes];
+    float hp, max;
 };
 #pragma pack(pop)
 
@@ -312,6 +323,31 @@ inline bool decode_peer_pose(const void* data, size_t len, PeerPosePacket& out) 
     for (float f : v) {
         if (!std::isfinite(f)) return false;
     }
+    const std::string raw(out.name, out.len);
+    return sanitize_name(raw) == raw;
+}
+
+// (13.28) one player's health and state for the 4-player lobby
+inline PeerStatePacket make_peer_state(uint32_t session, uint64_t id, uint8_t slot, const std::string& name, float hp, float max, bool down, bool dead) {
+    PeerStatePacket p{};
+    p.h = make_header(PacketType::PeerState, session);
+    p.id = id;
+    p.slot = slot;
+    p.down = down ? 1 : 0;
+    p.dead = dead ? 1 : 0;
+    const std::string n = sanitize_name(name);
+    p.len = static_cast<uint8_t>(n.size());
+    std::memcpy(p.name, n.data(), n.size());
+    p.hp = hp;
+    p.max = max;
+    return p;
+}
+
+inline bool decode_peer_state(const void* data, size_t len, PeerStatePacket& out) {
+    if (len != sizeof(PeerStatePacket) || peek_type(data, len) != static_cast<int>(PacketType::PeerState)) return false;
+    std::memcpy(&out, data, sizeof(out));
+    if (out.slot > 4 || out.len > kMaxNameBytes || out.down > 1 || out.dead > 1) return false;
+    if (!std::isfinite(out.hp) || !std::isfinite(out.max) || out.hp < 0 || out.max < 0 || out.hp > 100000 || out.max > 100000) return false;
     const std::string raw(out.name, out.len);
     return sanitize_name(raw) == raw;
 }

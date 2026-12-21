@@ -18,6 +18,7 @@
 // The Lua side writes in place (the reader tolerates half-written files); the engine side
 // writes a temp file and renames it so Lua never sees a partial file.
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
@@ -65,6 +66,12 @@ struct LocalState {  // Lua -> engine
     std::string payload;
 };
 
+struct LocalTeam {  // (13.28) Lua -> engine, only in a lobby of 3 or 4: my health and state for the team
+    uint64_t lua_seq = 0;
+    float hp = 0, max = 0;
+    bool down = false, dead = false;
+};
+
 struct InMessage {  // engine -> Lua
     uint64_t n = 0;  // delivery number in this engine run; Lua processes each n once
     uint32_t id = 0;
@@ -79,7 +86,8 @@ public:
           pose_out_{dir_ / "re7mp_out.json"},
           evt_out_{dir_ / "re7mp_evt_out.json"},
           msg_out_{dir_ / "re7mp_msg_out.json"},
-          state_out_{dir_ / "re7mp_state_out.json"} {}
+          state_out_{dir_ / "re7mp_state_out.json"},
+          team_out_{dir_ / "re7mp_team_out.json"} {}
 
     // Deletes leftovers from a previous run so stale positions/events aren't replayed.
     void clear_stale() {
@@ -87,7 +95,8 @@ public:
         for (const char* f : {"re7mp_out.json", "re7mp_in.json", "re7mp_evt_out.json", "re7mp_evt_in.json",
                               "re7mp_in.tmp", "re7mp_evt_in.tmp", "re7mp_msg_out.json", "re7mp_msg_in.json",
                               "re7mp_msg_in.tmp", "re7mp_state_out.json", "re7mp_state_in.json",
-                              "re7mp_state_in.tmp", "re7mp_peers_in.json", "re7mp_peers_in.tmp"}) {
+                              "re7mp_state_in.tmp", "re7mp_peers_in.json", "re7mp_peers_in.tmp", "re7mp_team_out.json",
+                              "re7mp_team_in.json", "re7mp_team_in.tmp"}) {
             std::filesystem::remove(dir_ / f, ec);
         }
     }
@@ -180,6 +189,56 @@ public:
     }
 
     // True when the game wrote a new enemy snapshot since the last call.
+    // (13.28) re7mp_team_out.json {seq, hp, max, down, dead}: written by the script only in a lobby of 3 or 4
+    bool poll_team(LocalTeam& out) {
+        std::string text;
+        if (!read_changed(team_out_, text)) return false;
+        mini::Value root;
+        if (!mini::parse(text, root) || root.type != mini::Value::Type::Obj) return false;
+        accept(team_out_);
+        const auto num = [&](const char* k, double& v) {
+            const mini::Value* x = root.get(k);
+            if (!x || x->type != mini::Value::Type::Num || !std::isfinite(x->num)) return false;
+            v = x->num;
+            return true;
+        };
+        double seq = 0, hp = 0, mx = 0, dn = 0, dd = 0;
+        if (!num("seq", seq) || seq < 0 || !num("hp", hp) || !num("max", mx)) return false;
+        num("down", dn);
+        num("dead", dd);
+        const auto useq = static_cast<uint64_t>(seq);
+        if (have_team_seq_ && useq == last_team_seq_) return false;
+        have_team_seq_ = true;
+        last_team_seq_ = useq;
+        out.lua_seq = useq;
+        out.hp = static_cast<float>(std::clamp(hp, 0.0, 100000.0));
+        out.max = static_cast<float>(std::clamp(mx, 0.0, 100000.0));
+        out.down = dn != 0;
+        out.dead = dd != 0;
+        return true;
+    }
+
+    // (13.28) every other player's state, {seq, team:[{slot,name,hp,max,down,dead,age_ms}]}; no Steam IDs
+    struct TeamOut {
+        int slot = 0;
+        std::string name;
+        float hp = 0, max = 0;
+        bool down = false, dead = false;
+        long long age_ms = 0;
+    };
+    bool publish_team(uint32_t seq, const std::vector<TeamOut>& team) {
+        std::string s = "{\"seq\":" + std::to_string(seq) + ",\"team\":[";
+        for (size_t i = 0; i < team.size(); ++i) {
+            const auto& t = team[i];
+            char buf[300];
+            std::snprintf(buf, sizeof(buf), "%s{\"slot\":%d,\"name\":\"%s\",\"hp\":%.1f,\"max\":%.1f,\"down\":%d,\"dead\":%d,\"age_ms\":%lld}",
+                          i ? "," : "", t.slot, json_escape(t.name).c_str(), t.hp, t.max, t.down ? 1 : 0, t.dead ? 1 : 0, t.age_ms);
+            s += buf;
+        }
+        s += "]}\n";
+        return write_atomic("re7mp_team_in.tmp", "re7mp_team_in.json", s.c_str());
+    }
+
     bool poll_state(LocalState& out) {
         std::string text;
         if (!read_changed(state_out_, text)) return false;
@@ -330,7 +389,9 @@ private:
     }
 
     std::filesystem::path dir_;
-    Watch pose_out_, evt_out_, msg_out_, state_out_;
+    Watch pose_out_, evt_out_, msg_out_, state_out_, team_out_;
+    uint64_t last_team_seq_ = 0;
+    bool have_team_seq_ = false;
     bool have_pose_seq_ = false, have_evt_id_ = false, have_state_seq_ = false;
     uint64_t last_state_seq_ = 0;
     uint32_t last_pose_seq_ = 0;
