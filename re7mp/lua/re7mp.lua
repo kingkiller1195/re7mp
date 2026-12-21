@@ -193,7 +193,7 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.13",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "13.34",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    BUILD = "13.35",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
     ALPHA = "23",               -- (v0.13 alpha 22 released, so this is v0.13 alpha 23) (v0.13 alpha 21 released, so this is v0.13 alpha 22) (v0.13 alpha 20 released, so this is v0.13 alpha 21) (v0.13 alpha 19 released, so this is v0.13 alpha 20) (v0.13 alpha 18 released, so this is v0.13 alpha 19) (v0.13 alpha 17 released, so this is v0.13 alpha 18) (v0.13 alpha 16 released, so this is v0.13 alpha 17) (v0.13 alpha 15 released, so this is v0.13 alpha 16) (v0.13 alpha 14 released, so this is v0.13 alpha 15) (v0.13 alpha 13 released, so this is v0.13 alpha 14) (v0.13 alpha 12 released, so this is v0.13 alpha 13) (v0.13 alpha 11 released, so this is v0.13 alpha 12) (v0.13 alpha 10 released, so this is v0.13 alpha 11) (v0.13 alpha 9 released, so this is v0.13 alpha 10) (v0.13 alpha 8 released, so this is v0.13 alpha 9) (v0.13 alpha 7 released, so this is v0.13 alpha 8) (v0.13 alpha 6 released, so this is v0.13 alpha 7) (v0.13 alpha 5 released, so this is v0.13 alpha 6) (v0.13 alpha 4 released, so this is v0.13 alpha 5) (v0.13 alpha 3 released, so this is v0.13 alpha 4) (v0.13 alpha 2 released, so this is v0.13 alpha 3) (v0.13 alpha 1 released, so this is v0.13 alpha 2) (v0.12 released, so this is v0.13 alpha 1) (v0.12 alpha 127 released, so this is v0.12) (alpha 126 released, so this is alpha 127) (alpha 125 released, so this is alpha 126) (alpha 124 released, so this is alpha 125) (alpha 123 released, so this is alpha 124) (alpha 122 released, so this is alpha 123) (alpha 121 released, so this is alpha 122) (alpha 120 released, so this is alpha 121) (alpha 119 released, so this is alpha 120) (alpha 118 released, so this is alpha 119) (alpha 117 released, so this is alpha 118) (alpha 116 released, so this is alpha 117) (alpha 115 released, so this is alpha 116) (alpha 114 released, so this is alpha 115) (alpha 113 released, so this is alpha 114) (alpha 112 released, so this is alpha 113) (alpha 111 released, so this is alpha 112) (alpha 110 released, so this is alpha 111) (alpha 109 released, so this is alpha 110) (alpha 108 released, so this is alpha 109) (alpha 107 released, so this is alpha 108) (alpha 106 released, so this is alpha 107) (alpha 105 released, so this is alpha 106) (alpha 104 released, so this is alpha 105) (alpha 103 released, so this is alpha 104) (alpha 102 released, so this is alpha 103) (alpha 101 released, so this is alpha 102) (alpha 100 released, so this is alpha 101) (alpha 99 released, so this is alpha 100) (alpha 98 released, so this is alpha 99) (alpha 97 released, so this is alpha 98) (alpha 96 released, so this is alpha 97) (alpha 95 released, so this is alpha 96) (alpha 94 released, so this is alpha 95) (alpha 93 released, so this is alpha 94) (alpha 92 released, so this is alpha 93) (alpha 91 released, so this is alpha 92) (alpha 90 released, so this is alpha 91) (alpha 89 released, so this is alpha 90) (alpha 88 released, so this is alpha 89) (alpha 87 released, so this is alpha 88) (alpha 86 released, so this is alpha 87) (alpha 85 released, so this is alpha 86) (alpha 84 released, so this is alpha 85) (alpha 83 released, so this is alpha 84) (alpha 82 released, so this is alpha 83) (alpha 81 released, so this is alpha 82) (alpha 80 released, so this is alpha 81) (alpha 79 released, so this is alpha 80) (alpha 78 released, so this is alpha 79) (alpha 77 released, so this is alpha 78) (alpha 76 released, so this is alpha 77) (alpha 75 released, so this is alpha 76) (alpha 74 released, so this is alpha 75) (alpha 73 released, so this is alpha 74) (alpha 72 released, so this is alpha 73) (alpha 71 released, so this is alpha 72) (alpha 70 released, so this is alpha 71) (alpha 69 released, so this is alpha 70) (alpha 68 released, so this is alpha 69) (alpha 67 released, so this is alpha 68) (alpha 66 released, so this is alpha 67) (alpha 65 released, so this is alpha 66) (alpha 64 released, so this is alpha 65) (alpha 63 released, so this is alpha 64) (alpha 62 released, so this is alpha 63) (alpha 61 released, so this is alpha 62) (alpha 60 released, so this is alpha 61) (alpha 59 released, so this is alpha 60) (alpha 58 released, so this is alpha 59) (alpha 57 released, so this is alpha 58) (alpha 56 released, so this is alpha 57) (alpha 55 released, so this is alpha 56) (alpha 54 released, so this is alpha 55) (alpha 53 released, so this is alpha 54) (alpha 52 released, so this is alpha 53) (alpha 51 released, so this is alpha 52) (alpha 50 released, so this is alpha 51) (alpha 49 released, so this is alpha 50) (alpha 48 released, so this is alpha 49) (alpha 47 released, so this is alpha 48) (alpha 46 released, so this is alpha 47) (alpha 45 released, so this is alpha 46) (alpha 44 released, so this is alpha 45) (alpha 43 released, so this is alpha 44) (alpha 42 released, so this is alpha 43) (alpha 41 released, so this is alpha 42) (alpha 40 released, so this is alpha 41) (alpha 39 released, so this is alpha 40) (alpha 38 released, so this is alpha 39) (alpha 37 released, so this is alpha 38) (alpha 36 released, so this is alpha 37) (alpha 35 released, so this is alpha 36) (alpha 34 released, so this is alpha 35) (alpha 33 released, so this is alpha 34) (alpha 32 released, so this is alpha 33) (alpha 31 released, so this is alpha 32) (alpha 30 released, so this is alpha 31) (alpha 29 released, so this is alpha 30) (alpha 28 released, so this is alpha 29) (alpha 27 released, so this is alpha 28) (alpha 26 released, so this is alpha 27) (alpha 25 released, so this is alpha 26) (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
     -- BUILD history, newest first: (12.71, 7 Dec: Jack's hijack is watched from outside, the rider gets out before the blast, a wrecked car lets the garage flags through, the hatch key is everyone's, a scripted move starts 0.3 s late, a downed player crawls, motion lists kept as found) (12.70, 7 Dec, the main-game two-player night: the body stands on their feet (Croissant's way), Jack stays with the host, the cop scenes move at the last one, the wall-throw box on by default, a boss copy waits 0.5 s after my event, flags read 120 a frame) (12.69, 7 Dec, the 6 Dec two-player DLC night: a DLC is not a tape (its cutscenes are shared and forced), Nightmare's start is held, the quick-select wheel locks nothing, the body pin is off, hand-overs stand longer, the flags go at the 12.58 pace, Daughters' death scene is the death, dead copies that still stand are hidden) (12.68, 6 Dec: launcher only, SteamOS + Proton said "Steam does not seem to be running": the signed-in account now also comes from SteamUser + loginusers.vdf) (12.67, 6 Dec: an answer flag (Question / Answer / _Type) goes on at once in the other game, Marguerite's reply c07e10_80 played for both; the enemy models experiment off for everyone who updates (pup_on3); the motion lists and motion banks ship in defaults.json; probe: choices) (12.66, 6 Dec: the other player's pause menu / item box at the top centre (kind 38); the movies told between the games (kind 39, the skip waits for the probe); probe: movies, Daughters findings) (12.65, 6 Dec: the shared item box (the difference of a box visit is applied in the other game with the game's own calls); fifteen sync features and the tapes always on, their ticks gone; the car probe, the model collection and the Enemy animations button moved to the developer probe) (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
@@ -18185,17 +18185,31 @@ end -- do
 -- Ours as well: what the other game loads next to a box or a breakable (CFG.prop) is left alone (a prop with an app.ItemDropDestruct or RigidBodyDestruct is not a loose prop here), the
 -- first 10 moves are checked 0.5 s after they were made (moved or not: in health.prop_sync) and the writing stops by itself when 6 checks in a row show that nothing moved.
 -- Message (kind 29): <name@x,y,z>|x|y|z|qw|qx|qy|qz|chapter. NOT VERIFIED IN OUR GAME: health.prop_sync says what was seen, sent, heard and moved; a crash marker ("rbody") switches it off.
+-- (13.35, 21 Dec) WHAT WENT WRONG, AND THE HOLD. The 76 reports of 20 Dec checked 57 different moves: none failed to land (the write works), but in 39 the receiving game's own
+-- physics moved the prop afterwards: it fell up to 1.3 m, rose 0.5 m, once flew 4.6 m. Likely causes (not proven): it was put down with no speed while the sender's was still flying,
+-- body 0 was put on the object's pivot (a plastic case rising 0.5 m looks like one put half into the floor), it was put into another prop. After 6 such checks in a row the writing
+-- stopped for the session: in 43 of the 76 reports. Now:
+--   * the sender sends every SEND_M (5 cm) once the prop is its own, and where it came to rest once more (still for REST_S): the last place and turn are exact;
+--   * the receiver HOLDS the prop while the other player moves it: its bodies' lock state is set to KeyFramed, the game's own hold for its breakables (P.lock: gravity, the floor and
+--     other bodies leave it alone, it pushes them), and it glides to each place heard in FOLLOW_S, each body at its own offset from the pivot (read from the game, P.body_offsets);
+--   * SETTLE_S after the last place heard it is put there with no speed and let go (the old lock back); AFTER_S later it is looked at: still there (stayed), or moved by this
+--     game: held and put back for REPLACE_HOLD_S, up to REPLACE_MAX times, unless I am at it (drifted). The writing stops only when moves cannot be written (6 errors in a row).
+-- NOT RUN IN THE GAME: whether the lock holds (counts.lock_lost), and where props end up (counts stayed / replaced / drifted; offsets and outcomes in the events).
 ----------------------------------------------------------------------------------------------
 CFG.phys = {
     MSG = 29, on = true,
     REFRESH_S = 1.5, POLL_S = 0.1, NEAR_M = 12, NEAR_ME_M = 2.5, MOVE_M = 0.15, JUMP_M = 3, MINE_S = 3, SEND_GAP_S = 0.25, OURS_S = 2, ALIAS_M = 3,
-    MAX_PROPS = 250, MAX_TODO = 40, APPLY_PER_UPDATE = 3, CHECKS_MAX = 10, CHECK_S = 0.5, CHECK_MOVED_M = 0.3, FAILS_STOP = 6, SENDS_PER_S = 8, TODO_TTL_S = 4, ERRORS_MAX = 8,
+    MAX_PROPS = 250, MAX_TODO = 40, APPLY_PER_UPDATE = 3, SENDS_PER_S = 8, TODO_TTL_S = 4, ERRORS_MAX = 8,
     NAME_MAX = 44, EVENTS_MAX = 30,
-    props = {}, by_addr = {}, skipped = {}, alias = {}, todo = {}, todo_order = {}, checks = {}, events = {}, send_times = {}, unmatched_logged = 0, checked = 0, fail_run = 0,
-    refresh_at = -100, poll_at = -100, was_here = false, dead = false, write_stopped = false, last_error = nil, status = "has not looked yet", no_type = nil,
-    n = { refreshes = 0, refresh_unreadable = 0, seen = 0, tracked = 0, body_skipped = 0, destruct_skipped = 0, gone = 0, moved_mine = 0, sent = 0, rate_deferred = 0, scripted_skipped = 0,
-        ours_skipped = 0, heard = 0, bad_message = 0, other_chapter = 0, applied = 0, no_match = 0, matched_by_name = 0, mine_skipped = 0, weapon_skipped = 0, quiet_held = 0,
-        too_old = 0, checks_moved = 0, checks_stuck = 0, write_errors = 0, errors = 0 },
+    SEND_M = 0.05, REST_S = 0.4, REST_M = 0.02, REST_DOT = 0.9995, -- (13.35) the sender
+    FOLLOW_S = 0.25, SETTLE_S = 0.9, FOLLOW_MAX = 8, AFTER_S = 1.0, DRIFT_M = 0.3, REPLACE_MAX = 2, REPLACE_HOLD_S = 0.6, CHECKS_MAX = 30, LOGGED_MAX = 4, -- (13.35) the receiver
+    BODIES_MAX = 8, OFFSET_MAX_M = 3, KEYFRAMED = 2, DISABLED = 0, WRITE_FAILS_STOP = 6, -- (13.35) via.dynamics.RigidBodyState: 0 Disable, 2 KeyFramed, 5 Invalid (no lock)
+    props = {}, by_addr = {}, skipped = {}, alias = {}, todo = {}, todo_order = {}, checks = {}, events = {}, send_times = {}, following = {}, logged = {}, unmatched_logged = 0,
+    write_fail_run = 0, refresh_at = -100, poll_at = -100, was_here = false, dead = false, write_stopped = false, last_error = nil, status = "has not looked yet", no_type = nil,
+    n = { refreshes = 0, refresh_unreadable = 0, seen = 0, tracked = 0, body_skipped = 0, destruct_skipped = 0, gone = 0, moved_mine = 0, sent = 0, rest_sent = 0, rate_deferred = 0,
+        scripted_skipped = 0, ours_skipped = 0, heard = 0, bad_message = 0, other_chapter = 0, applied = 0, no_match = 0, matched_by_name = 0, mine_skipped = 0, weapon_skipped = 0,
+        quiet_held = 0, too_old = 0, follows = 0, follow_full = 0, held = 0, not_held = 0, no_offsets = 0, lock_errors = 0, lock_lost = 0, settled = 0, stayed = 0, drifted = 0,
+        replaced = 0, let_go_early = 0, write_errors = 0, errors = 0 },
 }
 do
 local P = CFG.phys
@@ -18305,6 +18319,8 @@ local function rate_ok(now)
 end
 
 -- every POLL_S: the props near me; one that moved while I stood at it is mine and is sent
+-- (13.35) once it is mine every SEND_M is sent (the other game glides between the places), and where it came to rest once more: still for REST_S (under REST_M between two looks)
+-- somewhere else than the last place sent, or turned (12.19 sent nothing under MOVE_M, so the other game's last place could be 0.15 m off, and any turn)
 function P.poll(now, here)
     P.poll_at = now
     -- where I stand: my player's own place (the feet), as their rule measured it; my camera's place when the player object can't be read
@@ -18324,15 +18340,26 @@ function P.poll(now, here)
             local ours = s.applied_at ~= nil and now - s.applied_at < P.OURS_S
             local near_me = dist3(p.x, p.y, p.z, me.x, me.y, me.z) < P.NEAR_ME_M
             local scripted = moved > P.JUMP_M or s.weaponish or quiet ~= nil and quiet ~= false
+            if s.pp == nil or dist3(p.x, p.y, p.z, s.pp.x, s.pp.y, s.pp.z) >= P.REST_M then s.still_since = now end
+            s.pp = { x = p.x, y = p.y, z = p.z }
             if moved > P.MOVE_M and not ours and not scripted and near_me then s.mine_until = now + P.MINE_S end
             local mine = s.mine_until ~= nil and now < s.mine_until
+            local rest = false
+            if mine and not ours and not scripted and s.sent_q and moved <= P.SEND_M and now - s.sent_t >= P.SEND_GAP_S and now - (s.still_since or now) >= P.REST_S then
+                rest = moved >= P.REST_M
+                if not rest then
+                    local tr = cc(s.go, "get_Transform")
+                    local q = tr and cc(tr, "get_Rotation")
+                    rest = q ~= nil and type(q.w) == "number" and math.abs(q.w * s.sent_q.w + q.x * s.sent_q.x + q.y * s.sent_q.y + q.z * s.sent_q.z) < P.REST_DOT
+                end
+            end
             if moved > P.MOVE_M and scripted then
                 s.last = { x = p.x, y = p.y, z = p.z } -- moved by the game: not sent
                 P.n.scripted_skipped = P.n.scripted_skipped + 1
             elseif moved > P.MOVE_M and ours then
                 s.last = { x = p.x, y = p.y, z = p.z }
                 P.n.ours_skipped = P.n.ours_skipped + 1
-            elseif moved > P.MOVE_M and mine and now - s.sent_t >= P.SEND_GAP_S then
+            elseif (rest or (moved > P.SEND_M and not ours and not scripted)) and mine and now - s.sent_t >= P.SEND_GAP_S then
                 if not here then
                     s.last = { x = p.x, y = p.y, z = p.z }
                 elseif not rate_ok(now) then
@@ -18342,11 +18369,11 @@ function P.poll(now, here)
                     local q = tr and cc(tr, "get_Rotation")
                     if q and type(q.w) == "number" then
                         s.mine_until = now + P.MINE_S
-                        s.last, s.sent_t = { x = p.x, y = p.y, z = p.z }, now
+                        s.last, s.sent_t, s.sent_q = { x = p.x, y = p.y, z = p.z }, now, { w = q.w, x = q.x, y = q.y, z = q.z }
                         local text = string.format("%s|%.3f|%.3f|%.3f|%.4f|%.4f|%.4f|%.4f|%d", key, p.x, p.y, p.z, q.w, q.x, q.y, q.z, tonumber(CFG.flow and CFG.flow.mine_ch) or 0)
                         net_send(P.MSG, text)
                         P.n.sent = P.n.sent + 1
-                        P.n.moved_mine = P.n.moved_mine + 1
+                        if rest then P.n.rest_sent = P.n.rest_sent + 1 else P.n.moved_mine = P.n.moved_mine + 1 end
                     end
                 end
             end
@@ -18399,60 +18426,241 @@ function P.match(key, x, y, z)
     return nil
 end
 
--- the move: body off, Transform, the body of the RigidBodySet (place, turn, both speeds zero), reset from the Transform, body on
-function P.write(s, x, y, z, qw, qx, qy, qz, now)
-    local tr = cc(s.go, "get_Transform")
-    if tr == nil then return false end
-    local before = cc(tr, "get_Position")
-    local pos, rot = Vector3f.new(x, y, z), Quaternion.new(qw, qx, qy, qz)
-    if s.rbs == nil then s.rbs = cc(s.go, "getComponent(System.Type)", sdk.typeof("via.dynamics.RigidBodySet")) or false end
-    local rbs = s.rbs or nil
+-- (13.35) plain-number quaternions (w, x, y, z), so nothing depends on how REFramework multiplies its own types
+function P.qmul(aw, ax, ay, az, bw, bx, by, bz)
+    return aw * bw - ax * bx - ay * by - az * bz, aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx, aw * bz + ax * by - ay * bx + az * bw
+end
+function P.qrot(w, x, y, z, vx, vy, vz) -- the vector turned by the quaternion
+    local tx, ty, tz = 2 * (y * vz - z * vy), 2 * (z * vx - x * vz), 2 * (x * vy - y * vx)
+    return vx + w * tx + (y * tz - z * ty), vy + w * ty + (z * tx - x * tz), vz + w * tz + (x * ty - y * tx)
+end
+function P.qnorm(w, x, y, z)
+    local l = math.sqrt(w * w + x * x + y * y + z * z)
+    if l < 1e-6 then return { w = 1, x = 0, y = 0, z = 0 } end
+    return { w = w / l, x = x / l, y = y / l, z = z / l }
+end
+function P.qlerp(a, b, t) -- the shorter way round
+    local k = (a.w * b.w + a.x * b.x + a.y * b.y + a.z * b.z) < 0 and -1 or 1
+    return P.qnorm(a.w + (k * b.w - a.w) * t, a.x + (k * b.x - a.x) * t, a.y + (k * b.y - a.y) * t, a.z + (k * b.z - a.z) * t)
+end
+function P.log_some(kind, text) -- the first LOGGED_MAX of a kind go into the events
+    local n = (P.logged[kind] or 0) + 1
+    P.logged[kind] = n
+    if n <= P.LOGGED_MAX then P.event(text, true) end
+end
+
+-- (13.35) WHERE EACH BODY SITS against the object's own place, in the object's own turn (12.19 put body 0 on the pivot). Kept when the object is put somewhere else.
+function P.body_offsets(s, tr, rbs)
+    local p, q = cc(tr, "get_Position"), cc(tr, "get_Rotation")
+    if not (p and q and type(p.x) == "number" and type(q.w) == "number") then return {} end
+    local n = math.min(tonumber(cc(rbs, "get_NumRigidBodies")) or 0, P.BODIES_MAX)
+    local cw, cx, cy, cz = q.w, -q.x, -q.y, -q.z
+    local offs = {}
+    for i = 0, n - 1 do
+        local bp, bq = cc(rbs, "getPosition", i), cc(rbs, "getRotation", i)
+        if not (bp and bq and type(bp.x) == "number" and type(bq.w) == "number") then return {} end
+        local ox, oy, oz = P.qrot(cw, cx, cy, cz, bp.x - p.x, bp.y - p.y, bp.z - p.z)
+        if ox * ox + oy * oy + oz * oz > P.OFFSET_MAX_M * P.OFFSET_MAX_M then return {} end
+        local rw, rx, ry, rz = P.qmul(cw, cx, cy, cz, bq.w, bq.x, bq.y, bq.z)
+        offs[#offs + 1] = { x = ox, y = oy, z = oz, q = { w = rw, x = rx, y = ry, z = rz } }
+    end
+    if #offs > 0 then
+        P.log_some("offset", string.format("%s: %d bod%s, body 0 sits %.2f %.2f %.2f from the object's pivot", s.key, #offs, #offs == 1 and "y" or "ies", offs[1].x, offs[1].y, offs[1].z))
+    end
+    return offs
+end
+
+-- (13.35) THE GAME'S OWN HOLD: a body's lock state (via.dynamics.RigidBodyState), as the game's breakables use it. re7.exe, read 21 Dec with tools/callq.py:
+-- app.Havok.RigidBodyDestruct.doStart / setBreak write LockStates 0 (Disable), 2 (KeyFramed), 3 (Dynamic) and 5 (Invalid = no lock); RigidBodyController.resetLockStates writes 5 to
+-- every body. A KeyFramed body stays where it is put (gravity, the floor and other bodies leave it alone; it pushes them). Locked only while the other player moves the prop, then
+-- the old lock goes back. Not locked: no lock states, or a body the game switched off (0); such a prop is put in place every update instead.
+function P.lock(s, rbs, f)
+    local n = math.max(#f.offs, 1)
+    if (tonumber(cc(rbs, "getLockStatesCount")) or 0) < n then return false end
+    local saved = {}
+    for i = 0, n - 1 do
+        local was = tonumber(cc(rbs, "getLockStates", i))
+        if was == nil then P.n.lock_errors = P.n.lock_errors + 1 return false end
+        if was == P.DISABLED then return false end
+        saved[i] = was
+    end
+    for i = 0, n - 1 do
+        if not pcall(rbs.call, rbs, "setLockStates", i, P.KEYFRAMED) then
+            P.n.lock_errors = P.n.lock_errors + 1
+            for j = 0, i - 1 do pcall(rbs.call, rbs, "setLockStates", j, saved[j]) end
+            return false
+        end
+    end
+    f.saved = saved
+    return true
+end
+function P.unlock(rbs, f)
+    local saved = f.saved
+    f.saved = nil
+    if not saved or not rbs then return end
+    for i, was in pairs(saved) do
+        -- (a body the game locked otherwise meanwhile, it broke or a scene took it, keeps the game's lock)
+        if tonumber(cc(rbs, "getLockStates", i)) == P.KEYFRAMED then pcall(rbs.call, rbs, "setLockStates", i, was) end
+    end
+end
+
+-- one placement: the object (Transform) and each body at its own offset, both speeds zero, then the bodies reset from the object (12.19: the Transform alone never stayed)
+function P.place(s, tr, rbs, f, x, y, z, q, now)
     local did = false
     if now - (P.crumb_at or -100) >= 2 then P.crumb_at = now did = pcall(tracer.crumb, "rbody", s.key) end -- (a marker file write at most every 2 s)
-    pcall(s.c.call, s.c, "disable")
-    local ok1 = pcall(tr.call, tr, "set_Position", pos)
-    local ok2 = pcall(tr.call, tr, "set_Rotation", rot)
+    local ok1 = pcall(tr.call, tr, "set_Position", Vector3f.new(x, y, z))
+    local ok2 = pcall(tr.call, tr, "set_Rotation", Quaternion.new(q.w, q.x, q.y, q.z))
     if rbs then
-        pcall(rbs.call, rbs, "setPosition(System.Int32, via.vec3)", 0, pos)
-        pcall(rbs.call, rbs, "setRotation(System.Int32, via.Quaternion)", 0, rot)
-        pcall(rbs.call, rbs, "setLinearVelocity(System.Int32, via.vec3)", 0, Vector3f.new(0, 0, 0))
-        pcall(rbs.call, rbs, "setAngularVelocity(System.Int32, via.vec3)", 0, Vector3f.new(0, 0, 0))
+        local zero = Vector3f.new(0, 0, 0)
+        local offs = f and f.offs or {}
+        if #offs == 0 then offs = { { x = 0, y = 0, z = 0, q = { w = 1, x = 0, y = 0, z = 0 } } } end -- (no offsets read: body 0 on the pivot, as 12.19)
+        for i, o in ipairs(offs) do
+            local bx, by, bz = P.qrot(q.w, q.x, q.y, q.z, o.x, o.y, o.z)
+            local rw, rx, ry, rz = P.qmul(q.w, q.x, q.y, q.z, o.q.w, o.q.x, o.q.y, o.q.z)
+            pcall(rbs.call, rbs, "setPosition(System.Int32, via.vec3)", i - 1, Vector3f.new(x + bx, y + by, z + bz))
+            pcall(rbs.call, rbs, "setRotation(System.Int32, via.Quaternion)", i - 1, Quaternion.new(rw, rx, ry, rz))
+            pcall(rbs.call, rbs, "setLinearVelocity(System.Int32, via.vec3)", i - 1, zero)
+            pcall(rbs.call, rbs, "setAngularVelocity(System.Int32, via.vec3)", i - 1, zero)
+        end
         pcall(rbs.call, rbs, "resetTransform()")
     end
-    pcall(s.c.call, s.c, "enable")
     if did then pcall(tracer.crumb, "clean", "prop move done") end
-    if not (ok1 and ok2) then P.n.write_errors = P.n.write_errors + 1 return false end
+    if not (ok1 and ok2) then
+        P.n.write_errors = P.n.write_errors + 1
+        P.write_fail_run = P.write_fail_run + 1
+        if P.write_fail_run >= P.WRITE_FAILS_STOP and not P.write_stopped then
+            P.write_stopped = true
+            P.event(string.format("%d moves in a row could not be written: moving props is switched off for this session (the other player's pushes are still read)", P.write_fail_run))
+        end
+        return false
+    end
+    P.write_fail_run = 0
     s.last = { x = x, y = y, z = z }
     s.applied_at = now
-    if P.checked < P.CHECKS_MAX then
-        P.checked = P.checked + 1
-        P.checks[#P.checks + 1] = { s = s, key = s.key, t = now + P.CHECK_S, want = { x = x, y = y, z = z },
-            from = before and { x = before.x, y = before.y, z = before.z } or nil }
-    end
     return true
 end
 
--- the first moves are looked at again 0.5 s later: where the prop is then, moved or put back by the game
+-- (13.35) a place heard for a prop: held (first time), then glided there from where it is now in FOLLOW_S
+function P.follow_to(s, m, now)
+    local tr = cc(s.go, "get_Transform")
+    local p, q = tr and cc(tr, "get_Position"), tr and cc(tr, "get_Rotation")
+    if not (p and q and type(p.x) == "number" and type(q.w) == "number") then return false end
+    if s.rbs == nil then s.rbs = cc(s.go, "getComponent(System.Type)", sdk.typeof("via.dynamics.RigidBodySet")) or false end
+    local rbs = s.rbs or nil
+    local f = P.following[s.key]
+    if f == nil then
+        local count = 0
+        for _ in pairs(P.following) do count = count + 1 end
+        if count >= P.FOLLOW_MAX then P.n.follow_full = P.n.follow_full + 1 return false end
+        f = { s = s, since = now, tries = 0, offs = rbs and P.body_offsets(s, tr, rbs) or {} }
+        if rbs and #f.offs == 0 then P.n.no_offsets = P.n.no_offsets + 1 end
+        if rbs then
+            local did = pcall(tracer.crumb, "rbody", s.key .. " lock")
+            f.held = P.lock(s, rbs, f)
+            if did then pcall(tracer.crumb, "clean", "prop lock done") end
+        end
+        if f.held then P.n.held = P.n.held + 1 else P.n.not_held = P.n.not_held + 1 end
+        P.following[s.key] = f
+        P.n.follows = P.n.follows + 1
+    end
+    f.from = { x = p.x, y = p.y, z = p.z, q = { w = q.w, x = q.x, y = q.y, z = q.z } }
+    f.to = { x = m.x, y = m.y, z = m.z, q = P.qnorm(m.qw, m.qx, m.qy, m.qz) }
+    f.t0, f.heard_at, f.arrived = now, now, false
+    return true
+end
+
+-- every update: the glide; a held prop that arrived is left alone (nothing to write); one that is not held is put there every update; let go SETTLE_S after the last place heard
+function P.follow_tick(now)
+    for key, f in pairs(P.following) do
+        local s = f.s
+        local tr = P.props[s.key] == s and cc(s.go, "get_Transform") or nil
+        if tr == nil then
+            if f.saved then pcall(P.unlock, s.rbs or nil, f) end -- (one try: a prop that only dropped out of the scene's list must not stay held; on a gone one the call throws, caught)
+            P.following[key] = nil -- (forgotten in a refresh, an area change)
+            P.n.let_go_early = P.n.let_go_early + 1
+        else
+            local rbs = s.rbs or nil
+            if not f.arrived or not f.held then
+                local t = math.min(1, (now - f.t0) / P.FOLLOW_S)
+                local a, b = f.from, f.to
+                P.place(s, tr, rbs, f, a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, P.qlerp(a.q, b.q, t), now)
+                f.arrived = t >= 1
+                if f.held and not f.lock_read then
+                    f.lock_read = true
+                    local st = rbs and tonumber(cc(rbs, "getLockStates", 0))
+                    if st ~= P.KEYFRAMED then
+                        P.n.lock_lost = P.n.lock_lost + 1
+                        P.log_some("lock", string.format("%s: the hold was undone by the first placement (lock state %s)", key, tostring(st)))
+                    end
+                end
+            else
+                s.applied_at = now -- (held still: not my push)
+            end
+            if now - f.heard_at >= P.SETTLE_S then P.settle(key, f, tr, rbs, now) end
+        end
+    end
+end
+
+-- let go: the last place, both speeds zero, the old lock back (inside 12.19's body off / on), looked at again AFTER_S later
+function P.settle(key, f, tr, rbs, now)
+    local s, b = f.s, f.to
+    pcall(s.c.call, s.c, "disable")
+    P.place(s, tr, rbs, f, b.x, b.y, b.z, b.q, now)
+    if f.saved then
+        local did = pcall(tracer.crumb, "rbody", key .. " unlock")
+        P.unlock(rbs, f)
+        if did then pcall(tracer.crumb, "clean", "prop unlock done") end
+    end
+    pcall(s.c.call, s.c, "enable")
+    P.following[key] = nil
+    P.n.settled = P.n.settled + 1
+    if #P.checks < P.CHECKS_MAX then P.checks[#P.checks + 1] = { s = s, t = now + P.AFTER_S, want = b, tries = f.tries } end
+end
+
+-- the other player left, or the sync stopped: every held prop is let go where it is
+function P.let_go_all(now, why)
+    local list, n = P.following, 0
+    P.following = {}
+    for _, f in pairs(list) do
+        n = n + 1
+        if P.props[f.s.key] == f.s and f.saved then pcall(P.unlock, f.s.rbs or nil, f) end
+    end
+    if n > 0 then
+        P.n.let_go_early = P.n.let_go_early + n
+        P.event(string.format("%d prop%s let go where %s: %s", n, n == 1 and "" or "s", n == 1 and "it was" or "they were", tostring(why)), true)
+    end
+end
+
+-- (13.35) a prop let go is looked at AFTER_S later: still at the other player's place (stayed), or moved by this game's physics: held and put back for REPLACE_HOLD_S (a held body
+-- pushes away what it was put into), up to REPLACE_MAX times, unless I am at it or pushing it (drifted). 12.19 looked 0.5 s after every move, also while the prop was still flying
+-- and while newer places came in, and stopped writing after 6 that were off.
 function P.check_moves(now)
     for i = #P.checks, 1, -1 do
         local c = P.checks[i]
         if now >= c.t then
             table.remove(P.checks, i)
-            local p = pos_of(c.s.go)
+            local s = c.s
+            local p = P.props[s.key] == s and P.following[s.key] == nil and pos_of(s.go) or nil -- (a newer move of the other player's is judged by its own check)
             if p then
                 local off = dist3(p.x, p.y, p.z, c.want.x, c.want.y, c.want.z)
-                local from = c.from and string.format("%.2f %.2f %.2f", c.from.x, c.from.y, c.from.z) or "?"
-                if off < P.CHECK_MOVED_M then
-                    P.n.checks_moved = P.n.checks_moved + 1
-                    P.fail_run = 0
-                    P.event(string.format("%s: from %s to %.2f %.2f %.2f, after 0.5 s %.2f %.2f %.2f (moved)", c.key, from, c.want.x, c.want.y, c.want.z, p.x, p.y, p.z), true)
+                local what = string.format("%s: let go at %.2f %.2f %.2f, %.1f s later at %.2f %.2f %.2f (%.2f m)", s.key, c.want.x, c.want.y, c.want.z, P.AFTER_S, p.x, p.y, p.z, off)
+                if off < P.DRIFT_M then
+                    P.n.stayed = P.n.stayed + 1
+                    P.log_some("stayed", what .. ": stayed")
                 else
-                    P.n.checks_stuck = P.n.checks_stuck + 1
-                    P.fail_run = P.fail_run + 1
-                    P.event(string.format("%s: from %s, wanted %.2f %.2f %.2f, after 0.5 s %.2f %.2f %.2f (DID NOT MOVE)", c.key, from, c.want.x, c.want.y, c.want.z, p.x, p.y, p.z), true)
-                    if P.fail_run >= P.FAILS_STOP and not P.write_stopped then
-                        P.write_stopped = true
-                        P.event(string.format("the last %d moves did not stay: moving props is switched off for this session (the other player's pushes are still read)", P.fail_run))
+                    local pl = player_object()
+                    local me = pl and pos_of(pl) or state.local_pos
+                    local near = me ~= nil and type(me.x) == "number" and dist3(p.x, p.y, p.z, me.x, me.y, me.z) < P.NEAR_ME_M
+                    local mine = s.mine_until ~= nil and now < s.mine_until
+                    if c.tries < P.REPLACE_MAX and not near and not mine and not P.write_stopped
+                        and P.follow_to(s, { x = c.want.x, y = c.want.y, z = c.want.z, qw = c.want.q.w, qx = c.want.q.x, qy = c.want.q.y, qz = c.want.q.z }, now) then
+                        local f = P.following[s.key]
+                        f.tries, f.heard_at = c.tries + 1, now - P.SETTLE_S + P.REPLACE_HOLD_S
+                        P.n.replaced = P.n.replaced + 1
+                        P.log_some("drift", what .. ": put back")
+                    else
+                        P.n.drifted = P.n.drifted + 1
+                        P.log_some("drift", what .. (near and ": I am at it, left there" or mine and ": I am pushing it" or ": left there"))
                     end
                 end
             end
@@ -18461,10 +18669,14 @@ function P.check_moves(now)
 end
 
 function P.receiver(now)
-    P.check_moves(now)
-    if #P.todo_order == 0 then return end
     local quiet = CFG.guard and CFG.guard.why(now)
-    if quiet then P.n.quiet_held = P.n.quiet_held + 1 return end
+    if quiet then
+        if #P.todo_order > 0 then P.n.quiet_held = P.n.quiet_held + 1 end
+        return
+    end
+    P.check_moves(now)
+    if next(P.following) ~= nil then P.follow_tick(now) end -- (13.35)
+    if #P.todo_order == 0 then return end
     local done, keep = 0, {}
     for _, key in ipairs(P.todo_order) do
         local m = P.todo[key]
@@ -18493,7 +18705,7 @@ function P.receiver(now)
                 P.props[k] = nil
                 P.by_addr[s.addr] = nil
                 P.n.gone = P.n.gone + 1
-            elseif P.write(s, m.x, m.y, m.z, m.qw, m.qx, m.qy, m.qz, now) then
+            elseif P.follow_to(s, m, now) then -- (13.35: held and glided there, let go when the other player's came to rest)
                 P.n.applied = P.n.applied + 1
             end
         end
@@ -18502,19 +18714,25 @@ function P.receiver(now)
 end
 
 function P.update(now)
-    if not P.on or tracer.rbody_suspect or P.dead then P.status = P.on and "off after a crash" or "off" return end
+    if not P.on or tracer.rbody_suspect or P.dead then
+        if next(P.following) ~= nil then pcall(P.let_go_all, now, "the prop sync is off") end -- (13.35: nothing stays held)
+        P.status = P.on and "off after a crash" or "off" return
+    end
     if CFG.busy and CFG.busy.busy then P.status = "loading" return end
     local here = peer_present(now)
     if not here and not P.was_here then P.status = "waiting for the other player" return end
     local ok, err = pcall(function()
         if here and not P.was_here then P.todo, P.todo_order = {}, {} end
+        if not here and next(P.following) ~= nil then P.let_go_all(now, "the other player is gone") end -- (13.35)
         P.was_here = here
         if here and now - P.refresh_at >= P.REFRESH_S then P.refresh(now) end
         if now - P.poll_at >= P.POLL_S and here then P.poll(now, here) end
         if here then P.receiver(now) end
-        local count = 0
+        local count, moving = 0, 0
         for _ in pairs(P.props) do count = count + 1 end
-        P.status = string.format("%d props known, %d sent, %d moved here%s", count, P.n.sent, P.n.applied, P.write_stopped and " (writing stopped: moves did not stay)" or "")
+        for _ in pairs(P.following) do moving = moving + 1 end
+        P.status = string.format("%d props known, %d sent, %d moved here%s%s", count, P.n.sent, P.n.applied, moving > 0 and string.format(" (%d moving now)", moving) or "",
+            P.write_stopped and " (writing stopped: moves could not be written)" or "")
     end)
     if ok then return end
     P.n.errors, P.last_error = P.n.errors + 1, tostring(err):sub(1, 160)
@@ -18523,16 +18741,19 @@ end
 
 function P.set_on(v)
     P.on = v == true
-    if P.on then tracer.rbody_suspect = nil P.dead, P.n.errors, P.write_stopped, P.fail_run = false, 0, false, 0 end
+    if P.on then tracer.rbody_suspect = nil P.dead, P.n.errors, P.write_stopped, P.write_fail_run = false, 0, false, 0 end
 end
 
 function P.report()
-    local count = 0
+    local count, moving = 0, {}
     for _ in pairs(P.props) do count = count + 1 end
+    for key, f in pairs(P.following) do moving[#moving + 1] = string.format("%s (%s, %.1f s)", key, f.held and "held" or "not held", os.clock() - f.since) end
     return { about = "12.19: loose physics props (chairs, bottles, buckets: app.Havok.RigidBodyDynamics) one player pushes are moved in the other game (message kind 29). Only the player standing at "
-        .. "a prop sends it; the receiver switches its body off, sets the Transform and the RigidBodySet and switches it on. Method from Molded Together (coop_world.lua). Nothing here has run in the real game.",
+        .. "a prop sends it, and (13.35) its resting place once more. 13.35: the receiver holds the prop (its bodies' lock state KeyFramed, as the game's breakables do), glides it to each "
+        .. "place heard with each body at its own offset, and lets it go (old lock back) where the other player's came to rest; 1 s later it is still there (stayed) or this game moved it "
+        .. "(put back up to twice unless I am at it, else drifted). Not run in the real game yet.",
         on = P.on, status = P.status, crash_marker = tracer.rbody_suspect or nil, dead = P.dead, writing_stopped = P.write_stopped, props_known = count, counts = P.n,
-        first_moves_checked = P.checked, checks_waiting = #P.checks, aliases = (function() local c = 0 for _ in pairs(P.alias) do c = c + 1 end return c end)(), last_error = P.last_error, events = P.events }
+        moving_now = moving, checks_waiting = #P.checks, aliases = (function() local c = 0 for _ in pairs(P.alias) do c = c + 1 end return c end)(), last_error = P.last_error, events = P.events }
 end
 end -- do
 
@@ -49715,7 +49936,7 @@ re.on_draw_ui(function()
             imgui.text(string.format("    %s | shots seen %d, heard %d played %d | swings %d played %d | reloads %d played %d | sound objects built %d (failed %d) | flash %d", tostring(CFG.snd.status), CFG.snd.n.shots_seen, CFG.snd.n.heard,
                 CFG.snd.n.played_shot, CFG.snd.n.swings_seen, CFG.snd.n.played_swing, CFG.snd.n.reloads_seen, CFG.snd.n.played_reload, CFG.snd.n.built, CFG.snd.n.build_failed, CFG.snd.n.fx_played))
             imgui.text("Pushed props: always on") -- (12.65, the owner: "the check boxes can disappear since they are confirmed working")
-            imgui.text(string.format("    %s | sent %d | heard %d | moved here %d (stayed %d, put back %d) | %s", tostring(CFG.phys.status), CFG.phys.n.sent, CFG.phys.n.heard, CFG.phys.n.applied, CFG.phys.n.checks_moved, CFG.phys.n.checks_stuck,
+            imgui.text(string.format("    %s | sent %d | heard %d | moved here %d (let go %d: stayed %d, put back %d, moved anyway %d) | %s", tostring(CFG.phys.status), CFG.phys.n.sent, CFG.phys.n.heard, CFG.phys.n.applied, CFG.phys.n.settled, CFG.phys.n.stayed, CFG.phys.n.replaced, CFG.phys.n.drifted,
                 tostring(CFG.phys.events[#CFG.phys.events] or "nothing yet")))
             imgui.text("Shared item box: always on") -- (12.65)
             imgui.text(string.format("    told %d | heard %d | waiting %d | added %d, taken out %d (checked %d, not %d, refused %d) | %s", CFG.ibox.n.told, CFG.ibox.n.heard, #CFG.ibox.pending,
