@@ -51,7 +51,7 @@ In the exe, under "Give host":
 
 ## Building it, in steps (each its own build, each pushed, none released without the owner's yes)
 1. **Exe only.** Several peers in both transports, the hub relay, lobby record version 2, the switch, Invite friends, Kick. The script still sees only slot 2. Test: 3 exes on one PC over TCP (loopback), unit tests for the lobby record and the relay.
-2. **See each other.** The script reads `re7mp_peers_in.json` and gets one stand-in body per player, with name tag and health bar. Enemies pick the nearest player instead of "the other one" (the host's enemy target code, `A.*`).
+2. **See each other.** (Built as 13.26: poses relayed, blue stand-in figures with name tags. Enemies picking the nearest player moved to step 3: players 3 and 4 have no object in the host's game for enemies to hit.) The script reads `re7mp_peers_in.json` and gets one stand-in body per player, with name tag and health bar. Enemies pick the nearest player instead of "the other one" (the host's enemy target code, `A.*`).
 3. **Live and die together.** Revive, bleed-out, spectate and the team wipe counted over everyone (today "both"). Ready checks (new game, scenes, doors, story events) wait for everyone.
 4. **The rest of the messages.** Go through the `net_on` handlers one by one: which are for everyone (relay), which only for the host. Items, pickups, saves ("with Sam, Alex, Robin").
 

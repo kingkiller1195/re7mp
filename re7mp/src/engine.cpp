@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <ctime>
 #include <deque>
+#include <map>
 #include <random>
 #include <set>
 
@@ -401,6 +402,57 @@ void Engine::run() {
         ToOnePlayer one(*steam_, id);
         send_message_packet(one, session, ++msg_seq, kind, payload);
     };
+    // (13.26) 4-player lobby step 2: players 3 and 4 seen in the game. The hub sends its own pose, name and enemy snapshot to the
+    // extras too (so the host is their "other player", as for the first joiner), and passes every joiner's pose on to the other
+    // joiners (PeerPose). Each exe writes the players beyond its re7mp_in.json one into re7mp_peers_in.json. Nothing of this
+    // runs unless this exe is a hub with players 3 or 4 in it, or hears PeerPose from such a hub.
+    struct PeerSeen {
+        std::string name;
+        RemotePose pose;
+        Clock::time_point at{};
+    };
+    std::map<int, PeerSeen> peers_seen;  // lobby slot (2 to 4) -> the latest pose
+    bool peers_dirty = false, peers_live = false;
+    uint32_t peers_seq = 0;
+    Clock::time_point peers_written{};
+    auto hub_with_extras = [&]() { return steam_ && steam_->hub() && !steam_->extra_ids().empty() && lobby.i_host(); };
+    auto slot_of = [&](uint64_t id) -> int {  // the host is slot 1; the joiners 2 to 4 in the roster's order
+        if (id == lobby.host()) return 1;
+        int s = 1;
+        for (const auto& m : lobby.members()) {
+            if (m.id == lobby.host()) continue;
+            ++s;
+            if (m.id == id) return s;
+        }
+        return 0;
+    };
+    auto to_extras = [&](const void* data, size_t len) {  // the hub's own packets to players 3 and 4
+        if (!hub_with_extras()) return;
+        for (uint64_t x : steam_->extra_ids())
+            if (steam_->extra_connected(x)) steam_->send_to(x, data, len);
+    };
+    auto member_pose = [&](uint64_t from, const PositionPacket& pos, bool keep) {  // the hub heard a joiner's pose
+        if (!hub_with_extras()) return;
+        const int slot = slot_of(from);
+        if (slot < 2) return;
+        const std::string nm = lobby.name_of(from);
+        if (keep) {  // players 3 and 4 go into the host's own peers file (the first joiner is in re7mp_in.json)
+            auto& p = peers_seen[slot];
+            p.name = nm;
+            p.pose.seq = pos.seq;
+            p.pose.x = pos.x; p.pose.y = pos.y; p.pose.z = pos.z;
+            p.pose.qx = pos.qx; p.pose.qy = pos.qy; p.pose.qz = pos.qz; p.pose.qw = pos.qw;
+            p.pose.flags = pos.flags;
+            p.at = Clock::now();
+            peers_dirty = true;
+        }
+        const auto pp = make_peer_pose(session, static_cast<uint8_t>(slot), nm, pos);
+        for (const auto& m : lobby.members()) {
+            if (m.id == lobby.self() || m.id == from) continue;
+            if (m.id == lobby_peer_) net_->send(&pp, sizeof(pp));
+            else if (steam_->extra_connected(m.id)) steam_->send_to(m.id, &pp, sizeof(pp));
+        }
+    };
     auto lobby_changed = [&](const std::string& why) {
         role_name = role_now();
         save_lobby();
@@ -554,6 +606,7 @@ void Engine::run() {
             const auto pkt =
                 make_position(session, ++send_seq, lp.x, lp.y, lp.z, lp.qx, lp.qy, lp.qz, lp.qw, lp.flags);
             if (net_->send(&pkt, sizeof(pkt))) ++st.sent;
+            to_extras(&pkt, sizeof(pkt));  // (13.26)
             if ((lp.flags ^ local_flags) & (kFlagReady | kFlagGo | kFlagDiffMask)) {
                 if ((lp.flags & kFlagGo) && !(local_flags & kFlagGo)) {
                     log("Both players are ready: going.");
@@ -648,11 +701,31 @@ void Engine::run() {
             }
         }
 
+        // (13.26) the peers file: on news, and every second while it lists anyone (so a player who went quiet drops out after 3 s)
+        if (bridge_due && (peers_dirty || (peers_live && now - peers_written >= seconds(1)))) {
+            std::vector<FileBridge::PeerOut> out;
+            for (auto it = peers_seen.begin(); it != peers_seen.end();) {
+                if (now - it->second.at > seconds(3)) { it = peers_seen.erase(it); continue; }
+                FileBridge::PeerOut o;
+                o.slot = it->first;
+                o.name = it->second.name;
+                o.pose = it->second.pose;
+                o.age_ms = std::chrono::duration_cast<milliseconds>(now - it->second.at).count();
+                out.push_back(std::move(o));
+                ++it;
+            }
+            bridge.publish_peers(++peers_seq, out);
+            peers_written = now;
+            peers_dirty = false;
+            peers_live = !out.empty();
+        }
+
         // 1f. Enemy snapshot from the Lua script (the host's game writes it) -> peer. Latest wins, never resent.
         LocalState lst;
         if (bridge_due && bridge.poll_state(lst)) {
             const auto sp = encode_state(session, ++state_seq, lst.payload);
             if (!sp.empty() && net_->send(sp.data(), sp.size())) ++st.states_sent;
+            if (!sp.empty()) to_extras(sp.data(), sp.size());  // (13.26) their enemy copies follow the host's enemies too
         }
 
         // 1e. Co-op saves: notice a finished save, send it in pieces, and pump a transfer already under way.
@@ -743,7 +816,12 @@ void Engine::run() {
             if (steam_) {
                 uint64_t from = 0;
                 std::vector<uint8_t> d;
-                while (steam_->recv_extra(from, d)) {  // players 3 and 4: only the lobby's messages are read in step 1 (no game data from them yet)
+                while (steam_->recv_extra(from, d)) {  // players 3 and 4: the lobby's messages, and (13.26) their pose; nothing else yet
+                    if (peek_type(d.data(), d.size()) == static_cast<int>(PacketType::Position)) {
+                        PositionPacket xpos;
+                        if (decode_position(d.data(), d.size(), xpos)) member_pose(from, xpos, true);
+                        continue;
+                    }
                     uint32_t xs = 0, xid = 0;
                     uint16_t xk = 0;
                     std::string xp;
@@ -1108,6 +1186,7 @@ void Engine::run() {
             if (!nm.empty()) {
                 const auto np = make_name(session, nm);
                 net_->send(&np, sizeof(np));
+                to_extras(&np, sizeof(np));  // (13.26)
             }
         }
 
@@ -1541,9 +1620,24 @@ void Engine::run() {
                             }
                             remote_flags = pos.flags;
                             bridge.publish_remote(rp, st.received, st.remote_name, "tcp", role_name);
+                            member_pose(lobby_peer_, pos, false);  // (13.26) the first joiner's pose to players 3 and 4
                         }
                     }
                     break;
+                case static_cast<int>(PacketType::PeerPose): {  // (13.26) another joiner of the host's lobby
+                    PeerPosePacket pp;
+                    if (!lobby.i_host() && decode_peer_pose(buf, len, pp)) {
+                        auto& p = peers_seen[pp.slot];
+                        p.name.assign(pp.name, pp.len);
+                        p.pose.seq = pp.seq;
+                        p.pose.x = pp.x; p.pose.y = pp.y; p.pose.z = pp.z;
+                        p.pose.qx = pp.qx; p.pose.qy = pp.qy; p.pose.qz = pp.qz; p.pose.qw = pp.qw;
+                        p.pose.flags = pp.flags;
+                        p.at = Clock::now();
+                        peers_dirty = true;
+                    }
+                    break;
+                }
                 case static_cast<int>(PacketType::Name):
                     if (decode_name(buf, len, nm) && nm != st.remote_name) {
                         st.remote_name = nm;

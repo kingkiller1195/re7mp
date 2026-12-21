@@ -77,6 +77,7 @@ enum class PacketType : uint8_t {
     FileChunk = 8,
     FileEnd = 9,
     State = 10,
+    PeerPose = 11,  // (13.26) 4-player lobby: the host passes one joiner's pose on to another joiner (sent only by a hub with 3 or 4 players)
 };
 
 enum class EventType : uint8_t {
@@ -142,6 +143,16 @@ struct StateFixed {  // followed on the wire by `len` payload bytes
     Header h;
     uint32_t seq;
     uint16_t len;
+};
+struct PeerPosePacket {  // (13.26) a joiner's pose as passed on by the host: which lobby slot (2 to 4), the name, the pose
+    Header h;
+    uint8_t slot;
+    uint8_t len;
+    char name[kMaxNameBytes];
+    uint32_t seq;
+    float x, y, z;
+    float qx, qy, qz, qw;
+    uint16_t flags;
 };
 #pragma pack(pop)
 
@@ -274,6 +285,33 @@ inline bool decode_position(const void* data, size_t len, PositionPacket& out) {
         if (!std::isfinite(f)) return false;
     }
     return true;
+}
+
+// (13.26) one joiner's pose, passed on by the hub to the other joiners
+inline PeerPosePacket make_peer_pose(uint32_t session, uint8_t slot, const std::string& name, const PositionPacket& pos) {
+    PeerPosePacket p{};
+    p.h = make_header(PacketType::PeerPose, session);
+    p.slot = slot;
+    const std::string n = sanitize_name(name);
+    p.len = static_cast<uint8_t>(n.size());
+    std::memcpy(p.name, n.data(), n.size());
+    p.seq = pos.seq;
+    p.x = pos.x; p.y = pos.y; p.z = pos.z;
+    p.qx = pos.qx; p.qy = pos.qy; p.qz = pos.qz; p.qw = pos.qw;
+    p.flags = pos.flags;
+    return p;
+}
+
+inline bool decode_peer_pose(const void* data, size_t len, PeerPosePacket& out) {
+    if (len != sizeof(PeerPosePacket) || peek_type(data, len) != static_cast<int>(PacketType::PeerPose)) return false;
+    std::memcpy(&out, data, sizeof(out));
+    if (out.slot < 2 || out.slot > 4 || out.len > kMaxNameBytes) return false;
+    const float v[7] = {out.x, out.y, out.z, out.qx, out.qy, out.qz, out.qw};
+    for (float f : v) {
+        if (!std::isfinite(f)) return false;
+    }
+    const std::string raw(out.name, out.len);
+    return sanitize_name(raw) == raw;
 }
 
 inline NamePacket make_name(uint32_t session, const std::string& name) {

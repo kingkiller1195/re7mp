@@ -5071,6 +5071,73 @@ static void test_steam_engines(const fs::path& tmp) {
     CHECK(!c.start(bad, err) && err.find("Steam ID") != std::string::npos);
 }
 
+// ---- (13.26) 4-player lobby step 2: three engines over the mock Steam. The host (switch on, no friend named) opens a lobby, two friends
+// join; every exe writes the players beyond its re7mp_in.json one into re7mp_peers_in.json, with the right slot, name and place.
+static void test_lobby4_engines(const fs::path& tmp) {
+    const uint64_t H = 76561198000000101ULL, J1 = 76561198000000102ULL, J2 = 76561198000000103ULL;
+    auto hub = std::make_shared<MockSteamHub>();
+    Engine h, j1, j2;
+    Config ch, c1, c2;
+    ch.data_dir = tmp / "l4h";
+    c1.data_dir = tmp / "l4j1";
+    c2.data_dir = tmp / "l4j2";
+    ch.mode = c1.mode = c2.mode = Mode::Network;
+    ch.transport = Transport::SteamHost;
+    ch.peer_steam_id = 0;
+    ch.lobby4 = true;
+    c1.transport = c2.transport = Transport::SteamJoin;
+    c1.peer_steam_id = c2.peer_steam_id = H;
+    ch.steam_api = [hub, H] { return std::make_unique<MockSteamApi>(hub, H, "Hosty"); };
+    c1.steam_api = [hub, J1] { return std::make_unique<MockSteamApi>(hub, J1, "Joy"); };
+    c2.steam_api = [hub, J2] { return std::make_unique<MockSteamApi>(hub, J2, "Kai"); };
+    ch.name = "Hosty";
+    c1.name = "Joy";
+    c2.name = "Kai";
+    {  // all three are online on Steam before the host opens the lobby (the hub lets in online friends)
+        std::lock_guard<std::mutex> g(hub->mu);
+        hub->names[J1] = "Joy";
+        hub->names[J2] = "Kai";
+    }
+    std::string err;
+    CHECK(h.start(ch, err));
+    CHECK(j1.start(c1, err));
+    std::this_thread::sleep_for(milliseconds(300));  // Joy first: she is the primary (slot 2), Kai slot 3
+    CHECK(j2.start(c2, err));
+    std::thread g1([&] { fake_game(ch.data_dir, 10.0, 10.0, 4000); });
+    std::thread g2([&] { fake_game(c1.data_dir, -50.0, 70.0, 4000); });
+    std::thread g3([&] { fake_game(c2.data_dir, 200.0, -30.0, 4000); });
+    std::this_thread::sleep_for(milliseconds(3500));
+    const std::string ph = read_text(ch.data_dir / "re7mp_peers_in.json"), p1 = read_text(c1.data_dir / "re7mp_peers_in.json"),
+                      p2 = read_text(c2.data_dir / "re7mp_peers_in.json");
+    std::printf("  lobby4: host peers %s  joy peers %s  kai peers %s", ph.c_str(), p1.c_str(), p2.c_str());
+    if (std::getenv("RE7MP_LOBBY_LOG")) {
+        for (auto* e : {&h, &j1, &j2}) { for (const auto& l : e->drain_log()) std::printf("    | %s\n", l.c_str()); std::printf("    ----\n"); }
+    }
+    const auto lists = [](const std::string& t, const char* slot, const char* name, const char* x) {
+        return t.find(std::string("\"slot\":") + slot + ",\"name\":\"" + name + "\"") != std::string::npos &&
+               t.find(std::string("\"x\":") + x) != std::string::npos;
+    };
+    CHECK(lists(ph, "3", "Kai", "200.") && ph.find("Joy") == std::string::npos);   // the host: Kai (Joy is in its re7mp_in.json)
+    CHECK(lists(p1, "3", "Kai", "200.") && p1.find("Hosty") == std::string::npos); // Joy: Kai
+    CHECK((lists(p2, "2", "Joy", "-49.") || lists(p2, "2", "Joy", "-50.")) && p2.find("Kai") == std::string::npos);  // Kai: Joy (her x creeps up from -50)
+    std::string n2;
+    double x2 = 0;
+    const std::string in2 = read_text(c2.data_dir / "re7mp_in.json");
+    CHECK(json_str(in2, "name", n2) && n2 == "Hosty" && json_num(in2, "x", x2) && std::fabs(x2 - 10.0) < 2);  // Kai sees the host as his other player
+    std::string r2;
+    CHECK(json_str(in2, "role", r2) && r2 == "join");
+    g1.join();
+    g2.join();
+    g3.join();
+    std::this_thread::sleep_for(milliseconds(3600));  // nobody sends: the lists empty out after 3 s
+    CHECK(read_text(ch.data_dir / "re7mp_peers_in.json").find("\"peers\":[]") != std::string::npos);
+    h.stop();
+    j1.stop();
+    j2.stop();
+    // two players (switch off): no peers file at all
+    CHECK(!fs::exists(tmp / "sa" / "re7mp_peers_in.json") && !fs::exists(tmp / "sb" / "re7mp_peers_in.json"));
+}
+
 // ---- (10.25) the top of the window: the two "coming later" boxes (BioRand 7, VR) and the size of the bigger window (src/future_ui.hpp). They do nothing yet:
 // the checks are on what they SAY (the warning must be there, and must not promise anything), how the ini is read, and the arithmetic of the window.
 static void test_future_ui() {
@@ -6019,6 +6086,7 @@ int main() {
         test_steam_transport();
         test_steam_hello();
         test_steam_engines(tmp);  // two engines over the mock Steam: the two-player link is unchanged
+        test_lobby4_engines(tmp);  // (13.26) three engines: players 3 and 4 seen
         fs::remove_all(tmp);
         std::printf(g_failed ? "%d check(s) FAILED\n" : "lobby checks passed\n", g_failed);
         return g_failed ? 1 : 0;
@@ -6146,6 +6214,7 @@ int main() {
     test_steam_transport();
     test_steam_hello();
     test_steam_engines(tmp);
+    test_lobby4_engines(tmp);
     test_model_pack(tmp);
     test_update_package(tmp);
     test_alpha_channel(tmp);

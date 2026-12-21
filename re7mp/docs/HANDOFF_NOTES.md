@@ -1,5 +1,15 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.26 (not released), 21 Dec, by Claude B: 4-player lobby step 2, players 3 and 4 seen
+
+The owner: "lets start on step 2 ... as long as we keep this experimental and not touch too much of the original game it should be fine". Not tested with 3 or 4 people.
+- **Exe (`src/engine.cpp` "13.26", `packet.hpp` PeerPose = 11, `bridge.hpp` publish_peers).** A hub with players 3 or 4 sends its own pose, name and enemy snapshot to them too (the host becomes their "other player", like the first joiner's), and passes each joiner's pose on to the other joiners (PeerPose: slot, name, pose). Every exe writes the players beyond its `re7mp_in.json` one into `re7mp_peers_in.json` (slot, name, pose, no Steam IDs); a player quiet for 3 s drops out. Two players: nothing new is sent and the file is never written.
+- **Hub friends list read every 10 s (was 60):** a friend who signed in to Steam after the lobby opened waited up to a minute to get in (found by the new test).
+- **Script (`CFG.mp`, after `CFG.tag.head_pos`).** Reads the peers file (once a second while empty, 20 times a second while it lists someone) and draws each as the shaded stand-in in blue with "Name (P3)"; grey with "(no signal)" after 2 s; hidden right at your camera and in the wait after a new game, like the other player. Report: `lobby_players_3_4`.
+- Tests: `RE7MP_ONLY_LOBBY=1 re7mp_tests` now has `test_lobby4_engines` (three engines over the mock Steam: right slot, name and place in each file, empty after 3 s, no file in a two-player game) and passes; `py -3.12 tools/lua_1326.py` (10 checks); script checks pass; launcher builds.
+- **NOT done (steps 3 and 4):** no real body for players 3 and 4 (the real body is one of a kind; the blue figure is the debug model's), no wall hiding for them (they show through walls), no health on their tag. Enemies never go for players 3 and 4: they have no object in the host's game, so "enemies pick the nearest player" waits for a body enemies can hit. Players 3 and 4 get the host's enemy snapshot but none of the messages (story flags, items, doors, hits): their worlds drift from the host's. Their hits on enemies do nothing for the host.
+- **Read next:** players 3 and 4's reports: `lobby_players_3_4` (most_at_once, figures_drawn, errors) and the exe log ("joined your lobby"); whether the enemy copies in their games follow the host's.
+
 ## 13.25 = v0.13 alpha 17 (with 13.24), 21 Dec, by Claude B
 
 The owner: "the difficulty is what the host picks and once the joiner is in the main menu then it will draw them in, until then the host will wait for the joiner like usual until it is confirmed that both games are ready".

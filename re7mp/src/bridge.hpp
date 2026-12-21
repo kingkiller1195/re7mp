@@ -87,7 +87,7 @@ public:
         for (const char* f : {"re7mp_out.json", "re7mp_in.json", "re7mp_evt_out.json", "re7mp_evt_in.json",
                               "re7mp_in.tmp", "re7mp_evt_in.tmp", "re7mp_msg_out.json", "re7mp_msg_in.json",
                               "re7mp_msg_in.tmp", "re7mp_state_out.json", "re7mp_state_in.json",
-                              "re7mp_state_in.tmp"}) {
+                              "re7mp_state_in.tmp", "re7mp_peers_in.json", "re7mp_peers_in.tmp"}) {
             std::filesystem::remove(dir_ / f, ec);
         }
     }
@@ -227,6 +227,30 @@ public:
                       static_cast<unsigned long long>(recv_count),
                       json_escape(name).c_str(), transport, role, kReleaseVersion, static_cast<int>(kProtocolVersion));
         return write_atomic("re7mp_in.tmp", "re7mp_in.json", buf);
+    }
+
+    // (13.26) 4-player lobby: the players beyond the one in re7mp_in.json, {seq, peers:[{slot,name,seq,x,y,z,qx,qy,qz,qw,flags,age_ms}]}.
+    // Written only while a lobby of 3 or 4 is up (and once empty when it ends); no Steam IDs in it.
+    struct PeerOut {
+        int slot = 0;
+        std::string name;
+        RemotePose pose;
+        long long age_ms = 0;
+    };
+    bool publish_peers(uint32_t seq, const std::vector<PeerOut>& peers) {
+        std::string s = "{\"seq\":" + std::to_string(seq) + ",\"peers\":[";
+        for (size_t i = 0; i < peers.size(); ++i) {
+            const auto& p = peers[i];
+            char buf[400];
+            std::snprintf(buf, sizeof(buf),
+                          "%s{\"slot\":%d,\"name\":\"%s\",\"seq\":%u,\"x\":%.4f,\"y\":%.4f,\"z\":%.4f,\"qx\":%.5f,\"qy\":%.5f,"
+                          "\"qz\":%.5f,\"qw\":%.5f,\"flags\":%u,\"age_ms\":%lld}",
+                          i ? "," : "", p.slot, json_escape(p.name).c_str(), p.pose.seq, p.pose.x, p.pose.y, p.pose.z, p.pose.qx,
+                          p.pose.qy, p.pose.qz, p.pose.qw, static_cast<unsigned>(p.pose.flags), p.age_ms);
+            s += buf;
+        }
+        s += "]}\n";
+        return write_atomic("re7mp_peers_in.tmp", "re7mp_peers_in.json", s.c_str());
     }
 
     bool publish_event(uint32_t session, uint32_t id, uint8_t type, uint8_t arg) {

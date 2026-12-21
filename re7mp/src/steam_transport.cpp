@@ -419,7 +419,8 @@ void SteamTransport::hub_upkeep(Clock::time_point now) {
     }
     // friends who knock: accept their sessions while a slot is free
     if (joiners_here() >= max_joiners_) return;
-    if (!friends_read_ || duration_cast<milliseconds>(now - last_friends_).count() >= 60000) {
+    // (13.26) read again every 10 s, not 60: a friend who signs in to Steam after the lobby opened waited up to a minute to get in
+    if (!friends_read_ || duration_cast<milliseconds>(now - last_friends_).count() >= 10000) {
         friends_read_ = true;
         last_friends_ = now;
         friends_.clear();
