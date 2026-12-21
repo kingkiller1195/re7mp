@@ -2,6 +2,15 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 18
+
+**Everyone needs this version.** Nothing here has been played yet: please send a bug report from every player if something is wrong.
+
+- **4 players (EXPERIMENTAL, step 2):** players 3 and 4 now see the host and each other, and everyone sees them. They show as a simple blue figure with their name and "(P3)" or "(P4)" over it, not a full character model yet, and they show through walls.
+- Players 3 and 4 see the host's enemies move, but enemies don't go after them yet, and their hits, items, doors and story progress are not shared yet (next steps). Expect their game to drift from the host's.
+- A friend who signs in to Steam after the host opened the lobby now gets in within about 10 seconds (it could take a minute).
+- Two-player games are unchanged. Everything from alpha 17 is in here too.
+
 ## v0.13 alpha 17
 
 **Both players need this version.** Nothing here has been played yet: please send a bug report from both players if something is wrong.
