@@ -103,7 +103,19 @@ Not a Hero and End of Zoe have **their own** managers: enemy generator, pool and
 **Found 21 Dec (13.23, from the engine dump; nothing run).** It looks better than the paragraph above. Our script names 188 of the game's types. Not a Hero has its own version of 41 of them, End of Zoe of 33. The ones looked at (`PlayerDamageController`, `PlayerStatus`, `PlayerMelee`, `EnemyActionController`, and for CH8 `Inventory`, `EnemyGenerator`) are **children of the main game's types**: finding them by the main type works, and a hook on the main type still runs wherever the child does not replace that method.
 - In both lists, so check first: `PlayerDamageController`, `PlayerStatus`, `PlayerOrder`, `PlayerSequenceManager`, `PlayerGun`, `PlayerMelee`, `PlayerHands`, `PlayerWeaponChange`, `EnemyActionController`, `EnemyThinkBase`, `EnemyOrder`, `EnemySpawnInfo`, `MoldedActionController`, `WeaponGun`, `PauseMenu`, `SaveMenu`.
 - Only Not a Hero: `GameManager`, `Inventory`, `EnemyGenerator`, `CommandActionController`, `EnemyStatus`, the Em4000 / 4100 / 4200 action controllers. Only End of Zoe: `EnemyGrappleBase`, `PlayerEventActionManager`, `InteractDrawer`, `ItemDropDestruct`, `WireTrap`, `vr.VrManager`.
-- Next step, still reading only: for each hooked method of those types, does the child replace it? Only those hooks need a second one.
+- **Done 21 Dec (Claude B, engine dump only, nothing run): which of our hooks the DLC skips.** Our hook sites in `re7mp.lua` (about 75) were listed by grep. For every CH8 / CH9 type that is a child of a hooked type, the dump was asked whether the child defines the hooked method itself. If it does, a hook on the main type does not run for it.
+
+| Hooked method (main type) | Not a Hero (CH8) | End of Zoe (CH9) | What would not run |
+|---|---|---|---|
+| `PlayerGun.shoot`, `tryAttack`, `tryAimStart` | `CH8PlayerGun` replaces all three | `CH9PlayerGun` replaces `tryAttack` | shot hits (`HIT.install_hook`), the gun lock while down (`H.lock_install_hooks`) |
+| `PlayerDamageController.doDie` | `CH8PlayerDamageController` replaces it | `CH9PlayerDamageController` replaces it | the extra death hooks (`RE7.install_death_extras`) |
+| `PlayerSequenceManager.updateActionTrack` (in `L.SEQ_AFTER`) | not replaced | `CH9PlayerSequenceManager` replaces it | the move lock while down |
+| `PauseMenu.updateStepRestart` | not replaced | `CH9PauseMenu` replaces it | the shared Retry (`CFG.retry.hook_story`) |
+| `Item.isCanDiscard` | only `CH8ItemSiteScope` | not replaced | item focus for giving, on that one item |
+
+- **Own types, not children: no main-game hook runs on them.** `CH8GameManager` (its own difficulty, `restartInPauseMenu`, no game-over methods of the main one); `CH8SaveMenu` and `CH9SaveMenu` (`SaveMenu.selecteionChanged`); `CH8SaveManager` and `CH9SaveManager` (our `SaveDataManager` hooks: save seen, autoload); `app.fsm.CH8EnemyGenerate` (our `fsm.EnemyGenerate.start`). End of Zoe has no game manager of its own, so it most likely uses the main one (a guess).
+- **Should still run (children that do not replace the method):** `CH8Inventory`; every CH8 / CH9 damage controller (`DamageController.addDamageCore`); the CH8 / CH9 interact objects; `CH8PauseMenu`; `CH9ItemFlashLight`. The enemy target hook (`A.hook_for`) already hooks whichever type declares `updateTarget`, so it follows the DLC enemies by itself.
+- **Limits.** The list of hooked methods was made by hand from grep; hooks that pick methods by a name pattern while the game runs were matched roughly. A missed hook is not always a broken feature: some of them also have a poll. Next: decide per row whether the DLC needs a second hook (on the CH8 / CH9 type, installed only in chapters 28 to 37) or the feature can do without it.
 - **Keeping the main game safe:** DLC hooks go in only while a DLC chapter (28 to 37) runs, and no main-game hook is changed for a DLC.
 - `CH8EnemyRankParameterHolder` is its own type, so balancing (`CFG.bal`) in Not a Hero is untested.
 
