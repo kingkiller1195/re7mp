@@ -1539,7 +1539,7 @@ local function update_lobby(now)
             lobby.message = "Ready on " .. diff_name .. ". Waiting for " .. who .. "..."
         end
         if blocked and now - lobby.started_at > CFG.READY_TIMEOUT and lobby.phase == "waiting" then -- (13.29) what to do, instead of the old timeout
-            lobby.message = lobby.message .. " To play without them: Insert, Molded Together, Start alone."
+            lobby.message = lobby.message .. " To play without them: Insert, RE7 Multiplayer, Start alone."
         end
 
     elseif lobby.phase == "go" then
