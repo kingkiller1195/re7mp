@@ -4,7 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| nobody | | | next free: 13.36 (alpha 25) |
+| Claude B | 21 Dec | VR additions as their own script (`lua/re7mp_vr.lua`, launcher VR box, `src/`), VR melee signal and VR revive, hooks in `lua/re7mp.lua` | 13.36 (alpha 25) |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (61 is the highest found on 21 Dec, taken by 13.34; grep `re7mp.lua` before you pick one).
 
