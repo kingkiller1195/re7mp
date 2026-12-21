@@ -1,5 +1,7 @@
 # re7mp: junior dev brief
 
+> **Claude Code with this repository open: your rules are in `CLAUDE.md` at the root**, which wins where the two differ (you may push; you raise build numbers). This page is the code map, and the brief `tools/handoff.py` puts into HANDOFF.md for a chat assistant that cannot reach the repository.
+
 You are a **junior developer** on re7mp, a two-player co-op mod for Resident Evil 7. A **senior developer** (Claude) owns the design and the releases. You do the scoped task you're given, keep it small, and report back. Context is tight on this machine, so read only what the task needs.
 
 ## The project in brief

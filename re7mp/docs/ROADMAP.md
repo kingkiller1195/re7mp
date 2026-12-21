@@ -1,0 +1,113 @@
+# Roadmap: polish, randomiser, VR, DLC
+
+Written 21 Dec 2026. **Status: proposal, the order is not agreed with the owner yet.** Nothing below is built unless it says so. Each stage is small enough to be its own alpha. "Proven" = read in the code, the game's type dump or the other project's own files; "guess" = still to be tried.
+
+## Proposed order
+
+| Step | What | Why here |
+|---|---|---|
+| 0 | Play-test alpha 9, fix what stops a run | Builds 13.3 to 13.14 were mostly never run in the game; new features on top would hide where a bug comes from |
+| 1 | Main-game polish, then v0.13 stable | The owner's stated priority; everything below reuses it |
+| 2 | Randomiser R1 (same seed, items only) | Small, uses what is already synced |
+| 3 | Banned Footage DLC | Already played by two people once (6 Dec); known list of faults |
+| 4 | VR V1 and V2 | Needs somebody with a headset; V1 is small |
+| 5 | Randomiser R2 (enemies) | Leans on the enemy sync, the most fragile part |
+| 6 | Not a Hero, then End of Zoe | The largest: they are nearly separate games |
+| 7 | VR V3, our own randomiser options, extra modes | Nice to have |
+
+Stable releases after 1, 3 and 6. A step does not start while a known softlock is open.
+
+---
+
+## Randomiser
+
+**Found.** BioRand 7 (`github.com/biorand/re7`, MIT licence, active, beta) targets the same RT version as us and needs all DLC. A seed is a ZIP: patch PAK files, plus `reframework/autorun/BioRand7.lua` with its `BioRand7/` modules and `reframework/data/BioRand7/config.json`. It randomises items, key items, drops, recipes, starting inventory, weapon stats and enemies. It wants a new game per seed.
+
+**Approaches**
+
+| | Idea | For | Against |
+|---|---|---|---|
+| **A (recommended)** | Both players install the same BioRand seed; we check it matches and make our sync live with it | Their hard work (key item logic, softlock prevention) is done; MIT | Two scripts in one game; we follow their changes |
+| B | Our own randomiser in Lua | No dependency | Key item logic is months of work, and the game's own files cannot be changed from Lua |
+| C | Ship BioRand inside our launcher | One click | It is a cloud service and the seed is generated there; ask its authors first |
+
+**R1, same seed, items only**
+- Launcher: the BioRand page gets "Add seed ZIP": check it, install it, remove it cleanly (it must never touch the game's own PAKs), say which seed is in. The page and its saved switch exist and do nothing today.
+- At connect, exchange a fingerprint of the installed seed (a hash of `config.json` and of the patch PAKs). Different or missing on one side: say so plainly and do not start.
+- Audit every place where our script **names** an item, a weapon or a place it expects one: `items.personal` (knives and handguns), the shared key items, the catch-up for a player who is behind, the shotgun statue, the damage per gun (`hit_gun_scale`, weapon stats are randomised), the birthday tape's locks. This audit is most of the work.
+- Start only with profiles that have enemies, random events and chapter shuffling off.
+- Done when: two players finish the Guest House and Main House on one seed, with no item only one of them can reach.
+
+**R2, enemies**
+- The host must decide everything. BioRand's Lua makes extra spawns, drops and random events in **each** game by itself (`spawn_groups.lua`, `enemy_drops.lua`, `random_events.lua`); two games would roll twice. Find out whether its random numbers are the same in both games for one seed (`rng.lua` says streams are tied to spawn GUIDs: promising, not tried).
+- Switch those modules off on the joiner through its config, or ask the authors for a "co-op guest" switch. A pull request to them is better than patching their files.
+- Our enemy code expects known enemies in known rooms (Marguerite's pit, chainsaw Jack's stages, Mia in the attic). Swapped bosses stay off until each has been tried.
+
+**Open:** nobody has contacted the BioRand authors. Ask before the launcher downloads anything from them.
+
+---
+
+## VR
+
+**Found.** REFramework's own VR support is already installed by our launcher (the whole `RE7.zip`), including `re8_vr.lua`, which covers RE7: hands on the controllers (`update_hand_ik`), the body (`update_body_ik`), gestures, melee swings, crosshair, haptics. Any script can read `vrmod:is_hmd_active()`, `get_controllers()`, `get_position()`, `get_rotation()`. Our script already notes the headset state in the debug file. A VR body probe was built (12.44, 12.57); **no VR session with this mod is recorded.** VR Reloaded (Nexus 309) does not allow its files to be reused, so it stays a link.
+
+**Approaches**
+
+| | Idea | For | Against |
+|---|---|---|---|
+| **A (recommended)** | Build on REFramework's VR; the VR player sends head and hands, the other game puts them on the stand-in | Works for one VR and one flat player; no foreign files | Arms need solving on a body that was not made for it |
+| B | Target VR Reloaded | Better VR game | Closed, may change, needs its author |
+| C | Only "do not break" in VR | Cheapest | The friend sees Ethan with frozen arms |
+
+A contains C as its first stage, so nothing is wasted.
+
+**V1, it plays (one VR player, one flat player)**
+- Everything we draw (name tag, health bars, messages, chat) must be readable in the headset, or moved. Where our overlay lands in VR is unknown: first thing to look at.
+- F keys (revive, heal, ping) need a controller way: a gesture or a held button.
+- Teleports, forced cutscenes and the crawl when downed move the view: fade to black first, then recentre (`recenter_view`).
+- Hits: REFramework's melee goes straight to the hit controller, so the joiner's knife and axe swings may never reach our damage message. Check guns too: the shot comes from the hand, not the camera.
+- Done when: Guest House start to finish, one player in VR.
+
+**V2, you see their hands**
+- New message, about 15 a second: head and two hands relative to the body (position and rotation, packed), weapon hand, "controllers in use".
+- The receiver turns the stand-in's head and spine, and solves shoulder and elbow from the hand (two bones, plain arithmetic in Lua; or the game's own hand solver if the probe shows it works on the stand-in). The gun follows the hand. Blend back to the normal animation when the controllers sleep, in cutscenes and in grabs.
+- The joint masks (13.7) and the arm layer already exist: this replaces the arms only.
+
+**V3** two VR players, pointing and waving, handing over an item by hand.
+
+**Needs:** one person with a PC headset for every stage. Without one, only V2's receiving side can be built, with made-up hand data. V1 cannot honestly be called done.
+
+---
+
+## DLC
+
+**Found.**
+
+| DLC | Chapter in the code | State |
+|---|---|---|
+| Banned Footage: Nightmare, Bedroom, Daughters, 21, Ethan Must Die | 28 to 33 | Menu or start is told apart; the start waits for both; the first three were played by two on 6 Dec, with faults |
+| Jack's 55th Birthday | 20, 21 | Start seen by the probe, never synced |
+| Not a Hero (Chris) | 35 | Body and name known; nothing else |
+| End of Zoe (Joe) | 37 | Body known, hands borrowed from Ethan; nothing else |
+
+Not a Hero and End of Zoe have **their own** managers: enemy generator, pool and spawn info (`app.CH8EnemyGenerator`...), item drops, player equipment, save, missions, VR. Our hooks sit on the main game's versions. BioRand's notes come to the same conclusion ("small games embedded inside RE7"); their `docs/DLCIntegrationEvidence.MD` is worth reading first.
+
+**D1, Banned Footage**, in this order: Nightmare (waves; best test of the enemy sync: spawns, money, traps, item box) -> Bedroom (one shared room, Marguerite's visits; needs the "who sits in the bed" rule) -> Daughters (cutscene heavy, Zoe) -> Ethan Must Die. **21** is one player at a card table: the second player watches, or leave it out.
+Since 6 Dec the host runs every enemy, so first replay all of them once and write a new fault list; the old one is partly out of date.
+
+**D2, Not a Hero.** Read first, build second: list which CH8 types replace the ones we hook, and give each hook a table (main game / CH8 / CH9) instead of copies of the code. Then: start and save, bodies (two Chrises), enemies, the oxygen and gas areas, Lucas. The mission and shop state belongs to the host.
+
+**D3, End of Zoe.** The same table with CH9. Joe fights with his fists: a new damage path and his combos on the stand-in. Then Jack in the swamp.
+
+**Rules for all of them:** both players must own the DLC: tell each other at connect and refuse kindly. A DLC may never write into the main game's co-op save.
+
+---
+
+## Decisions that belong to the owner
+
+1. The order above. It keeps "polish, then DLC" but puts the small randomiser stage before the DLC.
+2. Who tests VR, and with which headset. With nobody, VR moves to the end.
+3. Whether to contact the BioRand authors, and who does it.
+4. "21" in co-op: watch, or leave out.
+
+When a step is picked: write its design in `docs/superpowers/specs/`, get the owner's yes, then build.
