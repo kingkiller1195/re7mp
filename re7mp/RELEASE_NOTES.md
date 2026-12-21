@@ -2,6 +2,15 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 11
+
+**Both players need this version.** Nothing here has been played yet: please send a bug report from both players if something is wrong.
+
+- **Bleeding out now makes you spectate** while the other player is still up. If nobody is left standing, the game is over for both.
+- **Spectating:** you no longer see your own body, the other player no longer sees your name tag, and enemies should not go for you, hurt you or grab you.
+- **Coming back:** the other player saves at a tape recorder, or either of you retries.
+- **A retry by one player restarts both games**, and both players are alive again afterwards, also if one was down or dead.
+
 ## v0.13 alpha 10
 
 **Both players need this version.** The game fixes below have not been played yet: please send a bug report if one is still wrong.

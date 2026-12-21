@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.16 (for v0.13 alpha 11, not released), 21 Dec, by Claude Code
+## 13.16 (v0.13 alpha 11), 21 Dec, by Claude Code
 
 Spectating (`CFG.dw`), the owner's list. **Compiled and unit-tested (`tools/lua_1316.py`); nothing run in the game.**
 - **My own body in view.** It is parked with the other player so the map loads (kept). Now every object with a mesh on the player is off (`set_DrawSelf`, looked for again every 0.5 s) and on again when alive. The flashlight's light is left alone. Parked exactly where they stand (was 1.2 m behind them, which could be in a wall).
