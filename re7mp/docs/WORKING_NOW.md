@@ -4,7 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude B | 21 Dec | 4-player lobby (experimental): design only, waiting for the owner's yes. `docs/superpowers/specs/2026-12-21-four-player-lobby-design.md`; later `src/` lobby, transports, gui | none yet (next free: 13.24, alpha 17) |
+| Claude B | 21 Dec | 4-player lobby step 1 (exe only, experimental, alpha channel only) + Kick for everyone + host passed on when the host leaves. Files: `src/peers.hpp` (new), `src/lobby.hpp`, `src/steam_transport.*`, `src/tcp_transport.*`, `src/engine.*`, `src/gui_win.cpp`, `tests/core_tests.cpp`; BUILD label only in `re7mp.lua` and `defaults.json` | 13.24 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (59 is the highest found on 21 Dec; grep `re7mp.lua` before you pick one).
 
