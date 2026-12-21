@@ -2,7 +2,7 @@ Co created with xXCroissantXx
 
 This is the latest version available. I have tested the RT version and that is the intended release but this has potential for non RT too if needed! If there is an update it should automatically save your settings and update by itself, just run the old version and let it auto update. I have teamed up with xXCroissantXx to make this mod more stable and add more features.
 
-Join the alpha for the most recent features! press releases and download the top pre-release for the latest fixes and features!
+Join the alpha for the most recent features! Download the stable release and opt in "Join the alpha" at the bottom of the launcher!
 
 xXCroisanntXx's re8 build included in the molded together launcher: https://github.com/xXCroissantXx/RE8-coop
 
