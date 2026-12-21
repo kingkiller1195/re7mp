@@ -4,7 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| nobody | | | next free: 13.25 (alpha 17) |
+| Claude B | 21 Dec | Difficulty: the host's, the joiner drawn in at the main menu (`lua/re7mp.lua` ready check), then release v0.13 alpha 17 (13.24 lobby step 1 + 13.25) | 13.25, alpha 17 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (59 is the highest found on 21 Dec; grep `re7mp.lua` before you pick one).
 
