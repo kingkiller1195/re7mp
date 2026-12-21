@@ -1,5 +1,17 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.20 (for v0.13 alpha 14), 21 Dec, by Claude Code
+
+Report of the two outside testers (NgSa = joiner, Alex = host, both on 13.14, so without 13.15 to 13.19; joiner's clock = host's + 30.7 s). **Compiled and unit-tested (`tools/lua_1320.py`); not run in the game.**
+- **Marguerite has the joiner again right after the retry (cause proven).** The joiner's game reloaded four times (joiner 100, 125, 142, 161), the host's never: she stood within 1.6 m of the stand-in from 60 to 93 (host) and went on. Two reasons. (1) The host's "While dead" was Independent (mode 1), the joiner's 4: four "exec" sent, none taken. That choice is gone since 13.17. (2) `CFG.retry` hooked `OtherRestartControl.requestRestart`, which the main story never calls ("never used" in both files). The story's pause menu Retry (`PauseMenu.updateStepRestart`) and the game over's Continue load through `SaveDataManager.loadFileAutoRequest`. The pause menu's is told now ("save", kind 50); the other game goes game over (the F2 route) and its player presses Continue.
+- **Host's black screen (likely the same).** Her death grab ran on the host to frame 735 and stood; the fade watchdog fired once after 25 s of black. The loading icon is not explained.
+- **Seen in hiding (a flaw in the code, NOT proven to be this case).** `A.notices` said "close" within 1.8 m before it looked at walls. Crouched behind something solid now hides from Em3100 there too. The game's own rule (re7.exe): `IsTargetVisionThrough` = crouching AND in one of three small zones (about -21.4 / -22.5 / -29.2, y -2.6, z 96.1 / 95.3 / 86.7), only in think states 1 and 2. It was never true for the joiner in this report.
+- **Joiner's stabs not told (proven).** The clip is `Knife_Pose_Attack`, only `MeleeAttack` counted; the chainsaw's `ChainSaw_PoseAttack` too. And the hit hook skipped every Molded (not in `enemy.driven`). 46 drops thrown away; three Molded died there with 2721, 2825 and 842 left on the host's.
+- **Hits while the Molded bites the host (proven).** Eight refused in 4.3 s. Written to the health now, down to 1, no damage call. A kill asked for in a grab was answered "would not die", which was final; it is "not now" and asked again.
+- NOT done: **a Molded does not flinch at the joiner's hits.** The exact damage only lowers the number. A reaction needs `Em4000ActionController.giveDamage` with a made-up `DamageInfo` (no weapon data in it): the kind of call that crashed the host on bosses.
+- NOT done: two different "While dead" choices (shared fate and downed) are still possible and are not compared.
+- Read next: `health.retry_together` (hooked_story true, mine / told / heard / done), `marguerite_on_the_tape.lines` ("notices the other player: close|seen|heard", crouching or standing, where), `enemy_aim.n.behind_cover`, `enemy_hits.records.n` (not_after_attack should be near 0; in_grab_written on the host).
+
 ## 13.19 (for v0.13 alpha 13), 21 Dec, by Claude Code
 
 Five things from the owner. **Unit-tested (`tools/lua_1319.py`); not run in the game.**
