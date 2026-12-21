@@ -4,7 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| nobody | | | next free: 13.16 (alpha 11) |
+| Claude A | 21 Dec 2026 | spectating (CFG.dw), bleed-out, restart together: lua/re7mp.lua, launcher note in src/death_options.hpp | 13.16 taken; next free: 13.17 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (57 is the highest found on 21 Dec; grep `re7mp.lua` before you pick one).
 
