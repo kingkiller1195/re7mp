@@ -116,4 +116,32 @@ inline std::string read_file_text(const std::filesystem::path& p, size_t max_byt
     return s;
 }
 
+// (13.15, 21 Dec, the owner: "re2frameworklog should be included in future bug reports from both players since they can detect crashes and deeper issues") REFramework's log, short enough to
+// send across (a two-hour log is 2 MB): its start (versions, the game's build, what was hooked) and its end (what happened last). The reports are posted on a public Discord, so the Windows user name
+// in the paths ("C:\Users\<name>\") is taken out.
+inline std::string framework_log_for_report(const std::string& log, size_t head = 64u << 10, size_t tail = 960u << 10) {
+    std::string s;
+    if (log.size() <= head + tail) s = log;
+    else s = log.substr(0, head) + "\r\n[... " + std::to_string((log.size() - head - tail) / 1024) + " KB left out by the launcher ...]\r\n" + log.substr(log.size() - tail);
+    std::string out;
+    out.reserve(s.size());
+    for (size_t i = 0; i < s.size();) {
+        static const char kUsers[] = "\\users\\";
+        size_t k = 0;
+        while (k < 7 && i + k < s.size()) {
+            char ch = s[i + k];
+            if (ch >= 'A' && ch <= 'Z') ch = static_cast<char>(ch + 32);
+            if (ch == '/') ch = '\\';
+            if (ch != kUsers[k]) break;
+            ++k;
+        }
+        if (k < 7) { out.push_back(s[i++]); continue; }
+        out.append(s, i, 7);
+        i += 7;
+        out += "(name)";
+        while (i < s.size() && s[i] != '\\' && s[i] != '/' && s[i] != '\r' && s[i] != '\n' && s[i] != '"') ++i;
+    }
+    return out;
+}
+
 }  // namespace re7mp

@@ -166,6 +166,8 @@ enum : int {
     IDC_COOP_SAVES = 1090,   // (12.158) "Co-op saves...": the list of them, and copying a single-player save into them
     IDC_BOSSBAR = 1091,      // (12.176) the "Boss health bar" box (ticked unless the ini says otherwise)
     IDC_FRIEND_ADDON = 1089,  // (12.157) "Ethan's friend add-on...": installs / removes addons/friend.lua (resource 105)
+    IDC_SETTINGS = 1092,     // (13.15) the gear in the banner: the settings page (folders, data folder, developer probe)
+    IDC_SET_BACK = 1093,
     IDC_HEADER_LINE = 1061,  // the thin line under the tabs (a plain static painted in the border colour; the etched one left stripes when resized)
 };
 
@@ -198,6 +200,8 @@ struct App {
     bool controls_ready = false;  // false until create_controls() has run (WM_SIZE comes after it, but WM_GETMINMAXINFO before)
     HBRUSH br_window = nullptr, br_edit = nullptr, br_border = nullptr, br_accent = nullptr;  // (12.31) br_accent: the shown tab's colour (the line under the tabs)
     HWND death_mode = nullptr, death_hold = nullptr, death_note = nullptr, re8_head = nullptr, br_head = nullptr;
+    HWND set_head = nullptr;  // (13.15) the settings page
+    int page_before = 1;
     Engine engine;
     std::string steam_name;       // (12.35) the player's Steam name (from loginusers.vdf); "" when it could not be read
     std::string name_steam_last;  // (12.35) the Steam name last put in the name box (re7mp.ini: name_steam)
@@ -349,6 +353,7 @@ int steam_app_id() {
 // (12.31) defined further down, where the rest of the new window code is
 DeathOptions death_from_ui();
 void update_death_ui();
+void show_page(int page, bool refresh = true);
 bool system_prefers_dark();
 
 // (12.31, 16:33) launch_game= in re7mp.ini (start_options.hpp): ON unless it says no.
@@ -1615,11 +1620,46 @@ void draw_theme_toggle(const DRAWITEMSTRUCT* d, const ui_theme::Palette& pal) {
     }
 }
 
+// (13.15) the colour of the banner at its right end, where the gear sits (paint_banner fades to it)
+uint32_t banner_end_colour(const ui_theme::Palette& pal, ui_theme::Game game) {
+    const COLORREF ac = rgb_of(ui_theme::accent_of(pal, game));
+    const auto mix = [](int a, int b) { return static_cast<uint32_t>(a * (1 - 0.2) + b * 0.2); };
+    return (mix(14, GetRValue(ac)) << 16) | (mix(14, GetGValue(ac)) << 8) | mix(13, GetBValue(ac));
+}
+// (13.15) the gear: eight teeth, a ring and a hole, in the page's colour while the settings page is shown
+void draw_gear(const DRAWITEMSTRUCT* d, const ui_theme::Palette& pal) {
+    const uint32_t under = banner_end_colour(pal, page_game());
+    const bool shown = g.page == 4;
+    const uint32_t col = shown ? ui_theme::accent_of(pal, page_game()) : (d->itemState & ODS_SELECTED) ? 0x9A9A96u : 0xE4E4E0u;
+    const int w = d->rcItem.right - d->rcItem.left, h = d->rcItem.bottom - d->rcItem.top;
+    const double sc = S(1000) / 1000.0;
+    draw_smooth(d->hDC, d->rcItem.left, d->rcItem.top, w, h, under, [&](HDC big, int k) {
+        const auto u = [&](double px) { return static_cast<int>(std::lround(px * sc * k)); };
+        const int cx = w * k / 2, cy = h * k / 2;
+        for (int i = 0; i < 8; ++i) {
+            const double a = i * 3.14159265358979 / 4.0 + 0.3927;
+            stroke_line(big, cx + static_cast<int>(std::lround(std::cos(a) * u(6))), cy + static_cast<int>(std::lround(std::sin(a) * u(6))),
+                        cx + static_cast<int>(std::lround(std::cos(a) * u(9.5))), cy + static_cast<int>(std::lround(std::sin(a) * u(9.5))), u(4), col);
+        }
+        fill_ellipse(big, cx - u(7.5), cy - u(7.5), cx + u(7.5), cy + u(7.5), col);
+        fill_ellipse(big, cx - u(3.2), cy - u(3.2), cx + u(3.2), cy + u(3.2), under);
+    });
+    if (d->itemState & ODS_FOCUS) {
+        RECT fr = d->rcItem;
+        InflateRect(&fr, -1, -1);
+        DrawFocusRect(d->hDC, &fr);
+    }
+}
+
 // The tabs and the BioRand menu: a rounded box (the same corner as the system's own buttons, 4 px, drawn smooth) with a 1 px edge, then the label.
 void draw_owner_button(const DRAWITEMSTRUCT* d) {
     const ui_theme::Palette pal = ui_theme::palette(g.dark);
     if (d->CtlID == IDC_THEME) {
         draw_theme_toggle(d, pal);
+        return;
+    }
+    if (d->CtlID == IDC_SETTINGS) {
+        draw_gear(d, pal);
         return;
     }
     const bool tab = d->CtlID == IDC_TAB_RE7 || d->CtlID == IDC_TAB_RE8 || d->CtlID == IDC_TAB_BIORAND;
@@ -1757,6 +1797,13 @@ std::vector<std::pair<std::string, std::string>> bug_report_files(const std::str
             if (!fs::exists(fp, ec)) continue;
             std::string body = read_file_text(fp);
             if (!body.empty()) out.push_back({fs::path(f).filename().string(), std::move(body)});
+        }
+        // (13.15) REFramework's log of this session and of the one before it (after a crash the game was often started again already), next to re7.exe
+        for (const char* f : {"re2_framework_log.txt", "re2_framework_log.prev.txt"}) {
+            std::error_code ec;
+            if (!fs::exists(game / f, ec)) continue;
+            std::string body = framework_log_for_report(read_file_text(game / f));
+            if (!body.empty()) out.push_back({f, std::move(body)});
         }
     }
     return out;
@@ -2207,7 +2254,7 @@ bool choose_coop_folder(const fs::path& game, Config& cfg) {
 void on_coop_saves() {
     fs::path game;
     if (!game_dir_ok(game)) {
-        log_line("Pick your RE7 folder first.");
+        { log_line("Pick your RE7 folder first: it is on this page."); show_page(4); }
         return;
     }
     const fs::path sp(get_text(g.savedir)), co = coop_dir_for(sp), data = data_dir_for(game);
@@ -2394,10 +2441,30 @@ void pump_messages() {
 
 // The one install: REFramework at the tested version (asks first), the Lua script, the built-in clips and settings, and the full
 // character models when the author's download is at hand. The logic is in installer.cpp (tested); this only asks, shows and logs.
-bool install_script(const fs::path& game) {
+// (13.15, 21 Dec, the owner: "while the game is updating the mod files or installing them it should say updating or installing depending on what it is doing") said on the button and in the
+// "Game hook" row while it runs; what came of it stays in that row for a few seconds (refresh_status).
+std::wstring g_install_said;
+ULONGLONG g_install_said_until = 0;
+void show_install_state(bool busy, bool updating, bool ok = true) {
+    HWND b = GetDlgItem(g.hwnd, IDC_INSTALL);
+    SetWindowTextW(b, busy ? (updating ? L"Updating..." : L"Installing...") : L"Install / update mod");
+    EnableWindow(b, !busy && !g.ui_running);
+    EnableWindow(g.start, !busy);
+    g_install_said = busy ? (updating ? L"Updating the mod files in your RE7 folder..." : L"Installing the mod into your RE7 folder...")
+                          : !ok ? L"The mod files could not be written: see the log below" : updating ? L"The mod files are updated" : L"The mod is installed";
+    g_install_said_until = busy ? ~0ULL : GetTickCount64() + 6000;
+    set_status(0, g.st_hook, g_install_said);
+    for (HWND w : {b, g.start, g.st_hook}) UpdateWindow(w);
+}
+bool script_in_folder(const fs::path& game) {
+    std::error_code ec;
+    return fs::exists(game / "reframework" / "autorun" / "re7mp.lua", ec);
+}
+bool install_script(const fs::path& game, bool updating) {
     if (g_installing) return false;
     g_installing = true;
-    log_line("Installing: checking REFramework, then the Lua script and what it needs...");
+    show_install_state(true, updating);
+    log_line(std::string(updating ? "Updating" : "Installing") + ": checking REFramework, then the Lua script and what it needs...");
     InstallOptions opt;
     opt.ask = [](const std::string& title, const std::string& question) {
         return MessageBoxW(g.hwnd, widen(question).c_str(), widen(title).c_str(), MB_YESNO | MB_ICONQUESTION) == IDYES;
@@ -2420,6 +2487,7 @@ bool install_script(const fs::path& game) {
     for (const auto& l : rep.lines) log_line(l);
     note_install_done();
     g_installing = false;
+    show_install_state(false, updating, rep.ok);
     return rep.ok;
 }
 
@@ -2474,7 +2542,7 @@ bool keep_mod_current(const fs::path& game, KeepWhen when) {
         install_script_files(game, mine, lines);
         for (const auto& l : lines) log_line(l);
     }
-    const bool ok = install_script(game);
+    const bool ok = install_script(game, c.state != ModFilesState::Missing);
     if (ok) remember();
     if (ok && c.state != ModFilesState::Current && find_running_re7()) {
         log_line("RE7 is running with the old script: restart the game.");
@@ -2639,6 +2707,7 @@ void update_re8_status() {
 }
 
 void set_re8_buttons(bool enabled) {
+    SetWindowTextW(GetDlgItem(g.hwnd, IDC_RE8_INSTALL), enabled ? widen(ui_theme::re8_install_button()).c_str() : g_re8_installed.empty() ? L"Installing..." : L"Updating...");  // (13.15)
     EnableWindow(GetDlgItem(g.hwnd, IDC_RE8_INSTALL), enabled);
     EnableWindow(GetDlgItem(g.hwnd, IDC_RE8_START), enabled);
     EnableWindow(GetDlgItem(g.hwnd, IDC_RE8_CHECK), enabled);   // (12.31, 30 Nov) nothing of the folder row changes while an install runs either
@@ -3213,7 +3282,8 @@ void do_start() {
     if (g_installing) return;
     fs::path game;
     if (!game_dir_ok(game)) {
-        MessageBoxW(g.hwnd, L"Pick your RE7 folder first (Detect or Browse).", L"Molded Together Launcher", MB_ICONINFORMATION);
+        show_page(4);  // (13.15)
+        MessageBoxW(g.hwnd, L"Pick your RE7 folder first (Detect or Browse, on the settings page).", L"Molded Together Launcher", MB_ICONINFORMATION);
         return;
     }
     if (!keep_mod_current(game, KeepWhen::Start)) {  // (13.14) an old script with a new launcher is never started
@@ -3735,6 +3805,7 @@ void refresh_status() {
     swprintf_s(buf, L"Sent %llu   Received %llu     Messages: %llu out, %llu in", static_cast<unsigned long long>(st.sent),
                static_cast<unsigned long long>(st.received), static_cast<unsigned long long>(st.messages_sent),
                static_cast<unsigned long long>(st.messages_received));
+    if (!st.running && !g_install_said.empty() && GetTickCount64() < g_install_said_until) hook = g_install_said;  // (13.15)
     set_status(0, g.st_hook, hook);
     set_status(1, g.st_peer, peer);
     (void)local; (void)remote;  // (12.117) positions are no longer shown
@@ -3780,10 +3851,10 @@ void create_controls() {
     using ui_layout::kExtraW;  // (10.25) the controls that used to reach the right edge (x + w = 668) are this much wider; each one says so below
     const DWORD tab = WS_TABSTOP;
     g_yoff = ui_layout::kTopBand;  // (10.25) the old layout starts under the strip at the top (the strip is made at the end of this function)
-    make(L"STATIC", L"RE7 folder:", 0, 0, 12, 16, 80, 20, -1);
-    g.gamedir = make(L"EDIT", L"", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 96, 12, 296, 24, IDC_GAMEDIR);
-    make(L"BUTTON", L"Browse...", BS_PUSHBUTTON | tab, 0, 400, 11, 80, 26, IDC_BROWSE);
-    make(L"BUTTON", L"Detect", BS_PUSHBUTTON | tab, 0, 486, 11, 82, 26, IDC_DETECT);
+    // (13.15, 21 Dec, the owner: "the save folder and the re7 folder setting in the exe should be put in the very top right in the exe in its own submenu") the folder rows are on the
+    // settings page now (the gear, page 4, made further down); everything below them moved up by the row they left.
+    constexpr int kFolderRow = 36;
+    g_yoff -= kFolderRow;
 
     make(L"STATIC", L"Mode:", 0, 0, 12, 52, 80, 20, -1);
     // (12.118, the owner: "Lets make the modes one tick that switches between them rather than 2 seperate ticks") one switch: on = Multiplayer, off = Ethan's friend
@@ -3811,14 +3882,12 @@ void create_controls() {
     SendMessageW(g.name, EM_SETLIMITTEXT, 24, 0);
     make(L"STATIC", L"(shown above you on the other player's screen)", 0, 0, 304, 152, 364 + kExtraW, 20, -1);
 
-    make(L"STATIC", L"Save folder:", 0, 0, 12, 190, 80, 20, -1);
-    g.savedir = make(L"EDIT", L"", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 96, 186, 244, 24, IDC_SAVEDIR);
-    make(L"BUTTON", L"Detect", BS_PUSHBUTTON | tab, 0, 346, 185, 70, 26, IDC_SAVE_DETECT);
+    make(L"STATIC", L"Co-op saves:", 0, 0, 12, 190, 84, 20, -1);  // (13.15) the folder itself is on the settings page
     // (12.158) "Keep co-op saves separate": RE7 saves into win64_save_coop while Start is on, so co-op never writes over a single-player save. The copy of the single-player
     // folder at Start (12.156) is made with the box on or off.
     // (12.16) "Share saves" is now "Label co-op saves": a save made while connected is marked as a save with the other player; no file is sent.
-    make(L"BUTTON", L"Keep co-op saves separate", BS_AUTOCHECKBOX | tab, 0, 424, 188, 192, 22, IDC_SAVE_SHARE);
-    make(L"BUTTON", L"Co-op saves...", BS_PUSHBUTTON | tab, 0, 540 + kExtraW, 185, 128, 26, IDC_COOP_SAVES);
+    make(L"BUTTON", L"Keep co-op saves separate", BS_AUTOCHECKBOX | tab, 0, 96, 188, 300, 22, IDC_SAVE_SHARE);
+    make(L"BUTTON", L"Co-op saves...", BS_PUSHBUTTON | tab, 0, 424, 185, 128, 26, IDC_COOP_SAVES);
 
     // 9.33: story sync (EXPERIMENTAL): one box for story sync, FORCE and both moves; written to re7mp_story.json for the script. Starts off.
     retire(make(L"BUTTON", L"Sync story events", BS_AUTOCHECKBOX, 0, 0, 0, 0, 0, IDC_STORY));  // (12.118) always on: hidden
@@ -3861,9 +3930,6 @@ void create_controls() {
 
     g.start = make(L"BUTTON", L"Start", BS_DEFPUSHBUTTON | tab, 0, 12, 322, 120, 32, IDC_START);
     make(L"BUTTON", L"Install / update mod", BS_PUSHBUTTON | tab, 0, 140, 322, 150, 32, IDC_INSTALL);
-    make(L"BUTTON", L"Open data folder", BS_PUSHBUTTON | tab, 0, 298, 322, 150, 32, IDC_OPEN_DATA);
-    // (12.54, 4 Dec: "mark it as a developer tool in the exe with a seperate button to the side where the testers can install it automatically")
-    make(L"BUTTON", L"Developer probe...", BS_PUSHBUTTON | tab, 0, 518 + kExtraW, 322, 150, 32, IDC_PROBE);
 
     make(L"STATIC", L"Game hook:", 0, 0, 12, 370, 90, 20, -1);
     g.st_hook = make(L"STATIC", L"Not running", 0, 0, 110, 370, 558 + kExtraW, 20, IDC_ST_HOOK);
@@ -3904,7 +3970,7 @@ void create_controls() {
     g_page_new = 0;  // (12.31) the credit line and the log are shown on every tab
     make(L"STATIC", widen(ui_theme::credit_line()).c_str(), SS_RIGHT, 0, 12, 588, 656 + kExtraW, ui_layout::kCreditH - 2, IDC_CREDIT);  // right, just above the log
     g.log = make(L"EDIT", L"", ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL, WS_EX_CLIENTEDGE, 12, 588 + ui_layout::kCreditH, 656 + kExtraW,
-                 g_log_h, IDC_LOG);  // (10.25) wider, and taller unless the screen is small (fit_log_height); (12.31) it grows with the window
+                 g_log_h + kFolderRow, IDC_LOG);  // (10.25) wider, and taller unless the screen is small (fit_log_height); (12.31) it grows with the window
     SendMessageW(g.log, EM_SETLIMITTEXT, 200000, 0);
 
     // (12.31) THE HEADER (y = 0 to kHeaderH, shown on every tab): the two tabs on the left, Full screen and Dark mode on the right, a divider under them.
@@ -3915,6 +3981,10 @@ void create_controls() {
     make(L"BUTTON", widen(ui_theme::tab_title(ui_theme::Game::Re8)).c_str(), BS_OWNERDRAW | tab, 0, 168, 7, 170, 28, IDC_TAB_RE8);
     // (12.31, 16:33) the top right: the red BioRand 7 menu, then the sun / moon pill (a click switches; the text is only what a screen reader says)
     make(L"BUTTON", widen(ui_theme::tab_title(ui_theme::Game::BioRand)).c_str(), BS_OWNERDRAW | tab, 0, ui_layout::kClientW - 12 - 64 - 8 - 108, 7, 108, 28, IDC_TAB_BIORAND);
+    // (13.15) the gear, in the banner above the coloured line
+    g_yoff = 0;
+    make(L"BUTTON", L"Settings", BS_OWNERDRAW | tab, 0, ui_layout::kClientW - 12 - 30, 8, 30, 30, IDC_SETTINGS);
+    g_yoff = ui_layout::kBannerH;
     make(L"BUTTON", widen(ui_theme::theme_button_text(false)).c_str(), BS_OWNERDRAW | tab, 0, ui_layout::kClientW - 12 - 64, 7, 64, 28, IDC_THEME);
     HWND header_line = make(L"STATIC", L"", 0, 0, 12, 40, ui_layout::kClientW - 24, 2, IDC_HEADER_LINE);  // (12.31) 2 px, in the colour of the shown tab (control_colors)
 
@@ -3938,10 +4008,7 @@ void create_controls() {
     make(L"STATIC", widen(ui_theme::re8_text(lx)).c_str(), 0, 0, 12, 58, ui_layout::kClientW - 24, 104, IDC_RE8_TEXT);
     // (12.31, 30 Nov) the folder row comes first now (the same three controls as the Resident Evil 7 page): "just in case it cannot find re8.exe", the player can point at the
     // folder, and what is looked at (the Installed row), what is installed into (the installer's -GameDir / --game-dir) and what is checked afterwards all use it.
-    make(L"STATIC", widen(ui_theme::re8_folder_label()).c_str(), 0, 0, 12, 176, 80, 20, -1);
-    make(L"EDIT", L"", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 96, 172, 296, 24, IDC_RE8_DIR);
-    make(L"BUTTON", L"Browse...", BS_PUSHBUTTON | tab, 0, 400, 171, 80, 26, IDC_RE8_BROWSE);
-    make(L"BUTTON", L"Detect", BS_PUSHBUTTON | tab, 0, 486, 171, 82, 26, IDC_RE8_DETECT);
+    g_yoff -= kFolderRow;  // (13.15) that row is on the settings page now
     make(L"STATIC", widen(ui_theme::re8_friend_label()).c_str(), 0, 0, 12, 214, 130, 20, IDC_RE8_FRIEND_LBL);
     make(L"EDIT", L"", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 146, 211, 190, 24, IDC_RE8_FRIEND);  // (12.32) 190 wide (17 digits need about 130): room for the two buttons
     make(L"BUTTON", widen(ui_theme::re8_myid_button()).c_str(), BS_PUSHBUTTON | tab, 0, 342, 210, 112, 26, IDC_RE8_MYID);
@@ -3957,6 +4024,29 @@ void create_controls() {
     make(L"BUTTON", widen(ui_theme::re8_auto_label()).c_str(), BS_AUTOCHECKBOX | tab, 0, 110, 384, 300, 22, IDC_RE8_AUTO);
     make(L"BUTTON", widen(ui_theme::re8_copy_button()).c_str(), BS_PUSHBUTTON | tab, 0, 12, 424, 200, 28, IDC_RE8_COPY);  // Linux / SteamOS only (show_page hides it on Windows)
     make(L"STATIC", widen(ui_theme::re8_launch_note()).c_str(), 0, 0, 12, 458, ui_layout::kClientW - 24, 52, IDC_RE8_NOTE);
+    g_yoff += kFolderRow;
+    // (13.15) THE SETTINGS PAGE (the gear): what most players set once or never.
+    g_page_new = 4;
+    g.set_head = make(L"STATIC", L"Settings", 0, 0, 12, 18, 300, 32, -1);
+    make(L"STATIC", L"The launcher finds these folders by itself. Change them only if it picked the wrong one.", 0, 0, 12, 56, ui_layout::kClientW - 24, 20, -1);
+    make(L"STATIC", L"RE7 folder:", 0, 0, 12, 92, 104, 20, -1);
+    g.gamedir = make(L"EDIT", L"", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 120, 88, 436, 24, IDC_GAMEDIR);
+    make(L"BUTTON", L"Browse...", BS_PUSHBUTTON | tab, 0, 564, 87, 88, 26, IDC_BROWSE);
+    make(L"BUTTON", L"Detect", BS_PUSHBUTTON | tab, 0, 660, 87, 88, 26, IDC_DETECT);
+    make(L"STATIC", L"RE7 saves:", 0, 0, 12, 128, 104, 20, -1);
+    g.savedir = make(L"EDIT", L"", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 120, 124, 532, 24, IDC_SAVEDIR);
+    make(L"BUTTON", L"Detect", BS_PUSHBUTTON | tab, 0, 660, 123, 88, 26, IDC_SAVE_DETECT);
+    make(L"STATIC", widen(ui_theme::re8_folder_label()).c_str(), 0, 0, 12, 164, 104, 20, -1);
+    make(L"EDIT", L"", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 120, 160, 436, 24, IDC_RE8_DIR);
+    make(L"BUTTON", L"Browse...", BS_PUSHBUTTON | tab, 0, 564, 159, 88, 26, IDC_RE8_BROWSE);
+    make(L"BUTTON", L"Detect", BS_PUSHBUTTON | tab, 0, 660, 159, 88, 26, IDC_RE8_DETECT);
+    make(L"STATIC", L"Mod files:", 0, 0, 12, 208, 104, 20, -1);
+    make(L"BUTTON", L"Open data folder", BS_PUSHBUTTON | tab, 0, 120, 203, 150, 28, IDC_OPEN_DATA);
+    make(L"STATIC", L"debug.json and the script's settings. \"Report a bug\" collects them for you.", 0, 0, 282, 208, ui_layout::kClientW - 12 - 282, 20, -1);
+    make(L"STATIC", L"For testers:", 0, 0, 12, 246, 104, 20, -1);
+    // (12.54, 4 Dec: "mark it as a developer tool in the exe with a seperate button to the side where the testers can install it automatically"; 13.15: smaller)
+    make(L"BUTTON", L"Developer probe...", BS_PUSHBUTTON | tab, 0, 120, 243, 124, 24, IDC_PROBE);
+    make(L"BUTTON", L"Back", BS_PUSHBUTTON | tab, 0, 12, 288, 100, 30, IDC_SET_BACK);
     // THE BIORAND 7 PAGE (the red menu in the top right): a heading, a short text and the one switch (re7mp.ini, biorand=), which is saved and does nothing else.
     g_page_new = 3;
     g.br_head = make(L"STATIC", widen(ui_theme::biorand_heading()).c_str(), 0, 0, 12, 18, ui_layout::kClientW - 24, 32, IDC_BR_HEAD);
@@ -3969,6 +4059,7 @@ void create_controls() {
     if (g.font_title) {
         SendMessageW(g.re8_head, WM_SETFONT, reinterpret_cast<WPARAM>(g.font_title), TRUE);
         SendMessageW(g.br_head, WM_SETFONT, reinterpret_cast<WPARAM>(g.font_title), TRUE);
+        SendMessageW(g.set_head, WM_SETFONT, reinterpret_cast<WPARAM>(g.font_title), TRUE);
     }
 
     // (12.31) what moves or stretches when the window is made bigger (the numbers above already include kExtraW, so these are the controls that reach the
@@ -3976,14 +4067,15 @@ void create_controls() {
     for (const int id : {IDC_CONN_NOTE, IDC_STEAM_ID, IDC_PEER, IDC_STORY, IDC_ST_HOOK, IDC_ST_PEER, IDC_ST_LOCAL, IDC_ST_REMOTE, IDC_ST_PKTS, IDC_ST_SAVE,
                          IDC_UPD_ST, IDC_DEATH_MODE, IDC_DEATH_NOTE, IDC_CREDIT, IDC_STRIP_NOTE, IDC_RE8_HEAD, IDC_RE8_TEXT, IDC_RE8_HINT, IDC_RE8_STATUS, IDC_RE8_UPD, IDC_RE8_NOTE, IDC_BR_HEAD, IDC_BR_TEXT, IDC_FUT_BIORAND})
         anchor_id(id, A_W);
-    for (const int id : {IDC_GIVE_HOST, IDC_STEAM_PICK, IDC_STEAM_COPY, IDC_UPD_BTN, IDC_ALPHA_BTN, IDC_THEME, IDC_TAB_BIORAND, IDC_RE8_CHECK, IDC_FUT_VR_LINK}) anchor_id(id, A_X);
+    for (const int id : {IDC_GIVE_HOST, IDC_STEAM_PICK, IDC_STEAM_COPY, IDC_UPD_BTN, IDC_ALPHA_BTN, IDC_THEME, IDC_SETTINGS, IDC_TAB_BIORAND, IDC_RE8_CHECK, IDC_FUT_VR_LINK}) anchor_id(id, A_X);
     anchor_id(IDC_LOG, A_W | A_H);
     anchor_item(header_line, A_W);
 }
 
 // (12.31) Shows one page (1 = Resident Evil 7, 2 = Resident Evil 8, 3 = BioRand 7): the controls of the other pages are hidden. update_enabled() hides the half of the connection rows that does not apply, so it runs
 // after the controls are shown again.
-void show_page(int page, bool refresh = true) {
+void show_page(int page, bool refresh) {
+    if (page == 4 && g.page != 4) g.page_before = g.page;  // (13.15) where the gear and Back go back to
     g.page = page;
     for (const auto& it : g_items) {
         if (it.page == 0) continue;
@@ -4002,6 +4094,7 @@ void show_page(int page, bool refresh = true) {
     InvalidateRect(GetDlgItem(g.hwnd, IDC_TAB_RE7), nullptr, TRUE);
     InvalidateRect(GetDlgItem(g.hwnd, IDC_TAB_RE8), nullptr, TRUE);
     InvalidateRect(GetDlgItem(g.hwnd, IDC_TAB_BIORAND), nullptr, TRUE);
+    InvalidateRect(GetDlgItem(g.hwnd, IDC_SETTINGS), nullptr, TRUE);
     InvalidateRect(GetDlgItem(g.hwnd, IDC_THEME), nullptr, TRUE);  // the sun / moon pill takes the shown page's colour
     RedrawWindow(g.hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
 }
@@ -4058,14 +4151,14 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (get_text(g.savedir).empty()) detect_save_dir(true);
             if (get_text(g.savedir).empty()) {  // no Steam save folder found: nothing to share, so it starts off
                 log_line("Co-op saves cannot be kept separate yet: no Steam save folder was found" + (g_save_dir_why.empty() ? std::string() : " (" + g_save_dir_why + ")") +
-                         " (start RE7 once, then press Detect).");
+                         " (start RE7 once, then press the gear at the top right and Detect).");
             }
             fs::path game;
             if (game_dir_ok(game)) {
                 log_line("RE7 folder: " + game.u8string());
                 probe_auto_update(game);  // (12.65) the developer probe kept up to date when the ini says it is used
             } else {
-                log_line("Click Detect (or Browse) to point this at your RE7 folder.");
+                log_line("Your RE7 folder was not found: click the gear at the top right, then Browse.");
             }
             log_line(std::string("Molded Together Launcher v") + kReleaseVersion + " (protocol " +
                      std::to_string(static_cast<int>(kProtocolVersion)) + ")");
@@ -4193,6 +4286,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     break;
                 case IDC_TAB_RE7: show_page(1); break;  // (12.31)
                 case IDC_TAB_RE8: show_page(2); break;
+                case IDC_SETTINGS: show_page(g.page == 4 ? g.page_before : 4); break;  // (13.15)
+                case IDC_SET_BACK: show_page(g.page_before); break;
                 case IDC_TAB_BIORAND: show_page(3); break;  // (12.31, 16:33)
                 case IDC_RE8_INSTALL: do_re8_install(); break;  // (12.31, 29 Nov) the Resident Evil 8 page
                 case IDC_RE8_START: do_re8_start(); break;
@@ -4259,14 +4354,14 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                         if (!fs::is_directory(show, ec)) show = data;
                         ShellExecuteW(g.hwnd, L"open", show.wstring().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
                     } else {
-                        log_line("Pick your RE7 folder first.");
+                        { log_line("Pick your RE7 folder first: it is on this page."); show_page(4); }
                     }
                     break;
                 }
                 case IDC_INSTALL: {
                     fs::path game;
-                    if (game_dir_ok(game)) install_script(game);
-                    else log_line("Pick your RE7 folder first.");
+                    if (game_dir_ok(game)) install_script(game, script_in_folder(game));
+                    else { log_line("Pick your RE7 folder first: it is on this page."); show_page(4); }
                     break;
                 }
                 case IDC_START:

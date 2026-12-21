@@ -464,7 +464,7 @@ Re8Compare compare_re8_versions(const std::string& installed, const std::string&
 }
 
 std::string describe_re8_install(const std::string& folder_text, const Re8Install& inst, const std::string& last_tag) {
-    if (folder_text.empty()) return "No folder picked yet. Use Detect or Browse: it is the folder that contains re8.exe.";
+    if (folder_text.empty()) return "No folder picked yet. Click the gear at the top right, then Detect or Browse: it is the folder that contains re8.exe.";
     if (!inst.folder_ok) return "re8.exe is not in that folder. Pick the folder Resident Evil Village is installed in (Detect finds it through Steam).";
     std::string dev;
     if (!inst.dev_files.empty()) {

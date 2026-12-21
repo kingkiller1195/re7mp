@@ -1,0 +1,53 @@
+# (13.15) the crate's item, the scripted move's frame and the candle's pose rule, run from the real script text with fake game objects: py -3.12 tools/lua_1315.py
+import pathlib, re, sys
+from lupa import LuaRuntime
+src = (pathlib.Path(__file__).parent.parent / "lua/re7mp.lua").read_text(encoding="utf-8").replace("\r\n", "\n")
+def fn(head):
+    i = src.index("\n" + head) + 1
+    return src[i:src.index("\nend\n", i) + 5]
+L = LuaRuntime(unpack_returned_tuples=True); bad = 0
+def ok(c, what):
+    global bad; bad += not c; print("ok   " if c else "FAIL ", what)
+L.execute('''
+CFG = { jack = { n = {}, paths_seen = {}, s = {}, banks = {} }, gmot = {}, mbank = {}, wmesh = {} } P = { n = {}, pend = {}, MAX_PENDING = 9, ITEM_WAIT_S = 1 }
+state = {} sdk = { create_managed_string = function(t) return t end } Vector3f = { new = function(...) return {...} end }
+setmetatable(P.n, { __index = function() return 0 end }) setmetatable(CFG.jack.n, getmetatable(P.n))
+function P.event(t) P.last = t end
+function gfield(o, k) return o and o.f[k] end
+function cc(o, m, ...) if o and o.m and o.m[m] then return o.m[m](o, ...) end end
+function txt(v) return v or "" end
+function box(f) local b = { f = f, m = {}, calls = {} } b.call = function(o, m, ...) b.calls[#b.calls + 1] = m .. ":" .. tostring((...)) if m:find("setItem") then o.f.DropItem = { f = {}, m = {}, call = function() end } end end
+  b.set_field = function(o, k, v) o.f[k] = v end return b end
+''')
+L.execute(fn("function P.item_known(") + fn("function P.on_message(payload, now)\n    local k, id, v, ch, item"))
+L.execute("make_loot = function(...) return _ml(...) end " + fn("local function make_loot(r, e)").replace("local function make_loot", "function _ml"))
+L.execute('''r = { c = box({ IsDropItem = false }), x = 0, y = 0, z = 0 }
+a = P.item_known(r, 10) r.c.f.IsDropItem, r.c.f.SetItemID = true, "HandgunBullet" r.c.f.DropItemCompo = { f = {}, m = { getStackNum = function() return 7 end } }
+b = P.item_known(r, 10.3)
+e = { c = box({ IsDropItem = false }) } e1 = P.item_known(e, 5) e2 = P.item_known(e, 6.2)
+P.on_message("b|guid-1|1|3|" .. r.item .. "|" .. r.item_n, 1) got = P.pend["b:guid-1"]
+P.on_message("d|guid-2|1|3", 1) old = P.pend["d:guid-2"]
+t = { c = box({}), x = 1, y = 2, z = 3 } m1 = make_loot(t, got) t2 = { c = box({}) } m2 = make_loot(t2, { item = "-" }) t3 = { c = box({}), x = 1, y = 1, z = 1 } m3 = make_loot(t3, old)''')
+g = L.globals()
+ok(g.a is False and g.b is True, "the breaker waits until the game has chosen, then knows the item")
+ok(g.e1 is False and g.e2 is True and g.e.item == "-", "a box with nothing in it is told as empty")
+ok(g.got.item == "HandgunBullet" and g.got.item_n == 7 and g.got.ch == "3", "item and number arrive")
+ok(g.old is not None and g.old.item is None and g.old.want is True, "a drawer's message still reads")
+ok(g.m1 and g.t.c.f.SetItemID == "HandgunBullet" and g.t.c.calls[1] == "setItemCore:7", "the other game makes that item, without choosing")
+ok(g.m2 is False and len(g.t2.c.calls) == 0, "an empty box makes nothing")
+ok(g.m3 and g.t3.c.calls[1].startswith("setItem:"), "no item told: the old way")
+L.execute(fn("function CFG.jack.join_tick(now)") + '''
+function CFG.jack.alive() return true end function CFG.jack.valid_path(p) return p:find("motlist") ~= nil end function CFG.jack.note() end
+''' + fn("function CFG.jack.on_msg(payload)") + '''
+CFG.jack.on_msg("j|5|Animation/x.motlist|120") f1 = CFG.jack.remote.frame p1 = CFG.jack.remote.path CFG.jack.on_msg("j|-1|Animation/x.motlist") f2 = CFG.jack.remote.frame c2 = CFG.jack.remote.clip
+local ef, set = 0, nil local ly = { call = function(_, m, v) if m == "get_EndFrame" then return ef end if m == "set_Frame" then SET = v end end }
+CFG.jack.join = { layer = ly, key = "k", frame = 50, at = 1 } CFG.jack.join_tick(1) s0 = SET ef = 300 CFG.jack.join_tick(1.1) s1 = SET
+CFG.jack.join = { layer = ly, key = "k", frame = 900, at = 1 } CFG.jack.join_tick(1) s2 = SET''')
+ok(g.f1 == 120 and g.p1 == "Animation/x.motlist" and g.f2 is None and g.c2 == -1, "a scripted move's frame is read, and may be missing")
+ok(g.s0 is None and abs(g.s1 - 56) < 0.01 and g.s2 == 295, "the body joins the move at their frame, waits for the clip, never past its end")
+L.execute('''CFG.gmot = { GUN_POSE = true, ITEM_SET = 200, GUN = { MOVE_SPEED = 0.3, AIM_MIN = 2100, KEEP_S = 4, WALK = 2020, JOG = 2021, JOG_SPEED = 2.2, MASK = 120 }, gun_exists = function() return true end }
+CFG.mbank = { on = true, act_on = true, REMOTE_TTL = 5, ACT_TTL = 5, remote = { at = 1, type = 200 }, gun_remote = { at = 1, type = 200, motion = 11, mask = 120 }, overlay_remote = function() end }
+CFG.jack.active = function() return false end state = { pose = {}, speed = 0 }''' + fn("function CFG.gmot.gun_wanted("))
+L.execute('n0 = CFG.gmot.gun_wanted({}, 1) CFG.wmesh.got = { key = "Weapon/wp1250_Candle/wp1250_Candle|x" } n1 = CFG.gmot.gun_wanted({}, 1)')
+ok(g.n0 is None and g.n1 is not None and g.n1.motion == 11 and g.n1.type == 200, "the candle's hold pose plays from the item set, nothing else of that set does")
+sys.exit(bad)

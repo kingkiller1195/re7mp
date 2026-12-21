@@ -18,6 +18,7 @@
 #include <thread>
 #include <tuple>
 
+#include "../src/bug_report.hpp"
 #include "bot_logic.hpp"
 #include "bridge.hpp"
 #include "character.hpp"
@@ -3561,6 +3562,13 @@ static void test_installer(const fs::path& tmp) {
         CHECK(!refresh_existing_install(g1, ModFiles{}, lines));
     }
 
+    {   // (13.15) REFramework's log in a bug report: no Windows user name, the start and the end kept
+        const std::string l = framework_log_for_report("a C:\\Users\\some one\\AppData\\x.log\r\nb c:/users/other/y \"C:\\Users\\third\" end");
+        CHECK(l == "a C:\\Users\\(name)\\AppData\\x.log\r\nb c:/users/(name)/y \"C:\\Users\\(name)\" end");
+        const std::string big = framework_log_for_report("START" + std::string(5000, 'x') + "END", 100, 200);
+        CHECK(big.size() < 400 && big.rfind("START", 0) == 0 && big.substr(big.size() - 3) == "END" && big.find("left out by the launcher") != std::string::npos);
+        CHECK(framework_log_for_report("").empty());
+    }
     // (13.14) Is the mod in the folder this program's? (what the window asks when it opens, when a folder is picked and on Start)
     {
         CHECK(compare_builds("13.8", "13.13") < 0 && compare_builds("13.13", "13.13") == 0 && compare_builds("12.178", "13.1") < 0);
