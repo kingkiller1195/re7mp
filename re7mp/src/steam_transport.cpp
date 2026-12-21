@@ -73,7 +73,7 @@ void SteamTransport::update_presence() {
         }
     } else if (!presence_fail_told_) {
         presence_fail_told_ = true;
-        say("Steam: could not set your Steam status (this steam_api64.dll has no rich presence): \"Join Game\" will not show. Use \"Copy my invite\" and send the line instead.");
+        say("Steam: could not set your Steam status (this steam_api64.dll has no rich presence): \"Join Game\" will not show. Use \"Invite a friend...\" in the launcher instead.");
     }
 }
 

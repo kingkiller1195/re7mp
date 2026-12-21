@@ -4,11 +4,12 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 21 Dec 2026 | launcher: death box, invite button, banner art, balancing page; script: enemy grabs on the stand-in (CFG.jack), minecart (X) | 13.17 (alpha 12) |
+| nobody | | | next free: 13.18 (alpha 13) |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (57 is the highest found on 21 Dec; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-- Nothing half done in the code. v0.13 alpha 11 (13.16, spectating) is out, not played yet.
+- Nothing half done in the code. v0.13 alpha 11 (13.16, spectating) is out, not played yet. 13.17 (alpha 12) is pushed but not published: ask the owner.
+- Balancing: a placeholder page in the launcher, plan in `BALANCING.md`. Step 1 (read only) is next.
 - Waiting for a play test: Marguerite on Mia's tape (13.13), all of 13.15 (crates, candle, ship PC, Molded triggers, shelf), and what the 13.3 to 13.12 entries of `HANDOFF_NOTES.md` say is "not run in the game".

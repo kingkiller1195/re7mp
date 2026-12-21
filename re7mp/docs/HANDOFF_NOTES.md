@@ -1,5 +1,16 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.17 (for v0.13 alpha 12), 21 Dec, by Claude Code
+
+The owner's list. **Compiled and unit-tested (`tools/lua_1317.py`), the launcher window opened and looked at; nothing run in the game.** Causes from 24 bug reports (12 to 19 Dec) and re7.exe.
+- **Ethan missing in Mia's hallway scene (cause found in the code and the reports).** The scene itself (`c01e04_00`) was told and played in the 12 Dec report. Mia's grabs were not: no list an enemy brings for the player (`em2000..._PL`, `em3000Grapple_PL`, `em3600..._PL`) is in any report. `CFG.jack.read` only knew the level's events. Now, with no such event, it takes the object that plays layer 0 (`get_JackFrom`, `CFG.jack.from_layer`). It goes for EVERY enemy's grab: Mia, Jack, Marguerite, the Molded.
+- **Prop moves not played (cause proven).** The prop's clip was matched to Ethan's by name, but Ethan's has the prop's number at the end (`pl0000_Interact_ValveDoor_Open_sm1858`). Refused in the reports: valve door, crank, valve, doll's hand, candle. The narrow gap's forward step (15 times) had another spelling: `CFG.jack.ALIAS`.
+- **Items held in the hand.** The item set (200) was only let through for the candle (13.15); now for anything shown in their hand. If an arm looks odd with some item, `gun_wanted` is the place.
+- **Minecart** (`sm1998_TramCar01A_MoveA`): shared like the van door and played on the stand-in; the press waits up to 600 s (`X.CART_PEND_S`). NOT known: whether its two halves (Push, PushEnd) are one press or two.
+- **Launcher.** "While dead" row, "Independent" and "Copy my invite" are gone. A saved 1 (Independent) is read as 4, in the script too; mode numbers unchanged. The autosave box works in modes 3 and 4. The banner shows Steam's own library picture from the player's PC (`banner_art_win.cpp`; nothing of Capcom's is in the repository); without it, the old plain band. Balancing... opens a greyed-out page; plan in `BALANCING.md`.
+- Still not told: clips "not in the list on the body" (cutscenes `c03e50_00`, `c03e31_00`, `c04e38_00` and others ask for entry 1, the list has only entry 0; harmless, they play entry 0 first).
+- Read next: `scripted_moves.lists_seen_from_me` must have `em..._PL` lists, counts `grab_reads`; `entries` with "not played"; `button_sync` lines with sm1998.
+
 ## 13.16 (v0.13 alpha 11), 21 Dec, by Claude Code
 
 Spectating (`CFG.dw`), the owner's list. **Compiled and unit-tested (`tools/lua_1316.py`); nothing run in the game.**

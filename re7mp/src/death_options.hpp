@@ -1,7 +1,7 @@
 #pragma once
-// "When a player dies" (12.31): the three choices in re7mp.exe's Death box. They are written to re7mp_death.json in the game's reframework/data folder:
+// "When a player dies" (12.31): the choices in re7mp.exe's Death box. They are written to re7mp_death.json in the game's reframework/data folder:
 //   {"death_mode":3,"hold":2,"auto_revives":false,"seq":1731310000123}
-//   death_mode    1 Independent (nothing happens), 2 Shared fate (both die), 3 Dead player spectates until the other saves at a tape recorder
+//   death_mode    (1 was Independent: taken out in 13.17, read as 4) 2 Shared fate (both die), 3 Dead player spectates until the other saves at a tape recorder
 //                 (EXPERIMENTAL), 4 Downed and revive (the default). The same numbers as the script's own drop-down.
 //   hold          how a dead player (mode 3) is kept alive while they watch: 1 = at 1 health, 2 = at full health but unharmable.
 //   auto_revives  true: an autosave (not only a tape-recorder save) brings the dead player back.
@@ -21,7 +21,7 @@
 namespace re7mp {
 
 struct DeathOptions {
-    int death_mode = 4;         // 1..4 (see above)
+    int death_mode = 4;         // 2..4 (see above)
     int hold = 2;               // (12.53) always 2: a dead player is held at full health, unharmable (the owner, 4 Dec: "get rid of the 1hp option"); 1 is no longer offered
     bool auto_revives = false;
     bool operator==(const DeathOptions& o) const { return death_mode == o.death_mode && hold == o.hold && auto_revives == o.auto_revives; }
@@ -30,7 +30,9 @@ struct DeathOptions {
 
 // Anything out of range goes back to the default of that field (a hand-edited re7mp.ini must not be able to send the script nonsense).
 inline DeathOptions death_options_clean(DeathOptions o) {
-    if (o.death_mode < 1 || o.death_mode > 4) o.death_mode = 4;
+    // (13.17, the owner: "get rid of the option for independent deaths since the mod has come far enough that we dont need it anymore") a saved 1 becomes the default; the numbers of the
+    // others stay, the script reads them
+    if (o.death_mode < 2 || o.death_mode > 4) o.death_mode = 4;
     o.hold = 2;  // (12.53) the "at 1 health" choice is gone: an old re7mp.ini with death_hold=1 is read as 2 (the script ignores the field too)
     return o;
 }
@@ -99,10 +101,10 @@ inline bool sync_death_options(const std::filesystem::path& data_dir, const Deat
 }
 
 // ---- the words in re7mp.exe's "When a player dies" box (plain English for players; the numbers are the file's) --------------------------------------
-// The four labels are the same as the script's own drop-down (DEATH_MODES in lua/re7mp.lua), so a player sees one wording in both places.
+// The labels are the same as the script's own drop-down (DEATH_MODES in lua/re7mp.lua), so a player sees one wording in both places.
+constexpr int kDeathModeFirst = 2, kDeathModeLast = 4;  // what the drop-down offers, in this order
 inline const char* death_mode_label(int mode) {
     switch (mode) {
-        case 1: return "Independent (nothing happens)";
         case 2: return "Shared fate: both players die";
         case 3: return "Dead player spectates until the other saves at a tape recorder (EXPERIMENTAL)";
         default: return "Downed and revive (needs the other player)";
@@ -112,17 +114,14 @@ inline const char* death_mode_label(int mode) {
 // One short line under the drop-down (it has to fit on one row of the window), for the mode that is picked.
 inline const char* death_mode_note(int mode) {
     switch (mode) {
-        case 1: return "Each game handles a death on its own. Nothing is sent to the other player.";
         case 2: return "When one player dies, the other player dies too.";
         case 3: return "Experimental: a dead player flies a free camera until the other saves at a tape recorder.";
         default: return "Downed: the other player revives you (Herb, Chem Fluid, hold F8), or you bleed out and spectate.";
     }
 }
 
-inline const char* death_hold_label(int hold) {
-    return hold == 2 ? "At full health, but nothing can hurt them" : "At 1 health";
-}
-
-inline const char* death_auto_label() { return "An autosave brings them back too"; }
+// (13.17) A dead player spectates in mode 3, and in mode 4 after bleeding out (13.16): those are the modes an autosave can bring somebody back in.
+inline bool death_auto_matters(int mode) { return mode == 3 || mode == 4; }
+inline const char* death_auto_label() { return "An autosave brings a dead player back too"; }
 
 }  // namespace re7mp

@@ -429,7 +429,7 @@ See `CHANGELOG.md` (v10.12) for the whole list. The pieces to know about when re
 
 **New script AND a new `re7mp.exe`: update both.** See CHANGELOG.md for the full list. In short:
 
-- **Steam invites:** a third connection choice in the exe window beside "Host" / "Join". Enter your friend's Steam ID (or pick them from your Steam friends, or paste their invite line) and press Start: the two exes talk through Valve's relay, no port forwarding or VPN. **Copy my invite** gives you the line to send. (v12.35, experimental) While your link is running and waiting, your Steam friends list says "Resident Evil 7 co-op: waiting for a friend" and offers **Join Game** (right-click you in the friends list) and **Invite to Game** (in the overlay); a friend whose exe window is open with "Steam invites" chosen gets a box ("<name> invited you ... Join now?") and **Yes** starts the link for them. The Join Game line goes away while your friend is connected (two players is the limit for now). To receive it, the exe keeps Steam started while its window is open, so Steam shows you as playing "Spacewar" (that is how the exe talks to Steam). The TCP choices still work. Not verified against the real Steam yet (see the plan in the project).
+- **Steam invites:** a third connection choice in the exe window beside "Host" / "Join". Enter your friend's Steam ID (or pick them from your Steam friends, or paste their invite line) and press Start: the two exes talk through Valve's relay, no port forwarding or VPN. (v12.35, experimental) While your link is running and waiting, your Steam friends list says "Resident Evil 7 co-op: waiting for a friend" and offers **Join Game** (right-click you in the friends list) and **Invite to Game** (in the overlay); a friend whose exe window is open with "Steam invites" chosen gets a box ("<name> invited you ... Join now?") and **Yes** starts the link for them. The Join Game line goes away while your friend is connected (two players is the limit for now). To receive it, the exe keeps Steam started while its window is open, so Steam shows you as playing "Spacewar" (that is how the exe talks to Steam). The TCP choices still work. Not verified against the real Steam yet (see the plan in the project).
 - **Your name:** the box in the Resident Evil 7 page starts as your Steam name (what your friends see) and follows it if you change it, until you type a name of your own; then yours stays. (v12.35)
 - **Ethan's friend:** its feet are measured and stood on the floor when it crouches (no more sinking), the floor under you is read from your player object, and it shoots no faster than every 300 ms (slider).
 - **Models:** Mia's left arm is the game's `pl2020_hand` (arm and hand that go with her right arm), Joe borrows the hand files the other developer's mod tries and Ethan's hands as the last resort, and a model that was checked once is not checked again (the 4 to 6 s frame dips).
@@ -990,16 +990,15 @@ says which field it chose or that none was found. Buttons 5 and 6 under "Send me
 Insert > RE7 Multiplayer > **Death**. The choice is remembered (`reframework\data\re7mp\settings.json`, which also
 remembers the other panel checkboxes).
 
-- **Independent (nothing happens)**: the default until 9.21.
 - **Shared fate: both players die**: when one player dies, the other dies too. This is what is built.
 - **Downed and revive**: the default since 9.22. It only acts while the other player is connected. See "Health, downed and revive" below.
 - **Dead player spectates until the other saves at a tape recorder (EXPERIMENTAL, 12.31; built and tested against the fake game only, never run in the real game).**
   The player whose health would reach 0 is not killed. They are *dead and spectating*: the lethal hit is put back (to 1 health, or to full health with every
-  later hit undone, the choice "While dead" in the exe or "Held at" in the script's panel), their controls are locked (`app.MenuManager.setPlayerOperatableFlag`,
+  later hit undone), their controls are locked (`app.MenuManager.setPlayerOperatableFlag`,
   the same switch the other mod uses while its menu is open), and they fly a **free camera** (W A S D, Space up, Ctrl down, Shift faster, G goes to the other
   player; only the camera is moved, never the player, so no door, trigger or enemy is touched). The other player sees no body, skeleton or name tag of them
   (and no "debug man") until they are back. They come back when the **other player saves at a tape recorder** (the game's menu save), next to that player
-  (the same move as F4, "tape recorder"), with the revive health (30 %). An **autosave** does not bring them back unless the box "An autosave brings them back too" is
+  (the same move as F4, "tape recorder"), with the revive health (30 %). An **autosave** does not bring them back unless the box "An autosave brings a dead player back too" is
   ticked; a Herb or the F8 revive does not either. If a cutscene is playing or the game is loading when the save comes, they come back when it is over
   (after 60 s at most, then where they are). **If both players die, the game is over as usual.** With Ethan's friend as the other player this mode acts like
   "Downed and revive" (the friend never saves). If the camera cannot be moved (the game takes the position back) the script gives the flying up after about 30
@@ -1012,7 +1011,7 @@ How it works, and what is a guess: the script reads the `app.GameManager.GameMod
 contains *gameover*, *game_over*, *dead* or *death*. When the game switches to that mode the player has died, and the
 other player's game is put into the same mode with `setGamemode`. Both halves rest on that guess: the enum may have no
 such member (the panel then says so and lists nothing to trigger), or setting the mode may not run the normal death
-sequence. The default is Independent so a wrong guess can't kill anyone by surprise. The panel has two test buttons
+sequence. The panel has two test buttons
 (send a death message; pretend the other player died, which can kill *you*). Every `setGamemode` call is also logged by
 name, so one real death will show the actual mode names. Step 4 in "Send me this" logs everything `app.GameManager` does
 while you die.

@@ -19,6 +19,8 @@ Stable releases after 1, 3 and 6. A step does not start while a known softlock i
 
 ---
 
+Balancing for two players has its own plan: `BALANCING.md`.
+
 ## Randomiser
 
 **Found.** BioRand 7 (`github.com/biorand/re7`, MIT licence, active, beta) targets the same RT version as us and needs all DLC. A seed is a ZIP: patch PAK files, plus `reframework/autorun/BioRand7.lua` with its `BioRand7/` modules and `reframework/data/BioRand7/config.json`. It randomises items, key items, drops, recipes, starting inventory, weapon stats and enemies. It wants a new game per seed.

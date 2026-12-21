@@ -4647,6 +4647,7 @@ static void test_death_options(const fs::path& tmp) {
     DeathOptions bad;
     bad.death_mode = 9, bad.hold = 0, bad.auto_revives = true;
     CHECK(death_options_clean(bad) == (DeathOptions{4, 2, true}));
+    CHECK(death_options_clean(DeathOptions{1, 2, true}) == (DeathOptions{4, 2, true}));  // (13.17) Independent is gone: a saved 1 is the default now
     CHECK(write_death_options(dir, bad, 5) && read_death_options(dir, o, seq) && o.death_mode == 4 && o.hold == 2 && o.auto_revives);
     // (12.53, 4 Dec: "get rid of the 1hp option") the old "at 1 health" choice from an older re7mp.ini comes out as full health
     CHECK(death_options_clean(DeathOptions{3, 1, false}).hold == 2 && DeathOptions{}.hold == 2);
@@ -5091,7 +5092,7 @@ static void test_future_ui() {
 
     // The window: wider and taller than the old 680 x 750; the log gives way on a small screen, never below its minimum, and the window fits whenever it can.
     using namespace ui_layout;
-    CHECK(kClientW == 760 && kOldClientW == 680 && kExtraW == 80 && kTopBand == 122 && kLogTop == 688 && kDefaultClientW == 900);  // 12.31: header + strip, death rows, credit line
+    CHECK(kClientW == 760 && kOldClientW == 680 && kExtraW == 80 && kTopBand == 130 && kLogTop == 680 && kDefaultClientW == 900);  // 12.31: header + strip, death rows, credit line
     CHECK(client_height(kLogWant) == 982 && client_height(kLogMin) == 892);  // (12.118) +50: the banner
     CHECK(fit_log_height(0) == kLogWant && fit_log_height(-5) == kLogWant && fit_log_height(5000) == kLogWant);
     CHECK(fit_log_height(982) == kLogWant && fit_log_height(981) == kLogWant - 1 && fit_log_height(900) == 78 && fit_log_height(892) == kLogMin &&  // (12.118) +50 here too
@@ -5817,18 +5818,19 @@ static void test_ui_theme() {
     for (const char c : re8_friend_label() + re8_install_button() + re8_start_button() + re8_releases_button() + re8_copy_button() + re8_launch_note() + re8_status_text("v0.3") + app_title() +
                         tab_title(Game::Re8)) plain = plain && (c == '\r' || c == '\n' || (c >= 32 && c < 127));
     CHECK(plain);  // plain ASCII: it is drawn by the window's own font in any language setting
-    // The death box's words: four modes with the script's own labels, one calm line each, and the experimental one says so
-    CHECK(std::string(death_mode_label(1)) == "Independent (nothing happens)" && std::string(death_mode_label(2)) == "Shared fate: both players die");
+    // The death box's words: the modes with the script's own labels, one calm line each, and the experimental one says so
+    CHECK(kDeathModeFirst == 2 && kDeathModeLast == 4 && std::string(death_mode_label(1)) == death_mode_label(4) && std::string(death_mode_label(2)) == "Shared fate: both players die");
     CHECK(has(death_mode_label(3), "tape recorder") && has(death_mode_label(3), "EXPERIMENTAL") && has(death_mode_label(4), "Downed and revive"));
     CHECK(std::string(death_mode_label(0)) == death_mode_label(4) && std::string(death_mode_label(9)) == death_mode_label(4));  // out of range = the default's words
-    for (int m = 1; m <= 4; ++m) {
+    for (int m = kDeathModeFirst; m <= kDeathModeLast; ++m) {
+        const int other = m == kDeathModeLast ? kDeathModeFirst : m + 1;
         CHECK(std::string(death_mode_note(m)).size() > 20 && std::string(death_mode_note(m)).size() < 100);  // one row of the window
-        CHECK(std::string(death_mode_label(m)) != death_mode_label(m % 4 + 1) && std::string(death_mode_note(m)) != death_mode_note(m % 4 + 1));
+        CHECK(std::string(death_mode_label(m)) != death_mode_label(other) && std::string(death_mode_note(m)) != death_mode_note(other));
     }
     CHECK(has(death_mode_note(3), "Experimental") && has(death_mode_note(3), "free camera") && !has(death_mode_note(4), "xperimental"));
-    CHECK(has(death_hold_label(1), "1 health") && has(death_hold_label(2), "full health") && has(death_hold_label(2), "nothing can hurt") &&
-          std::string(death_hold_label(0)) == death_hold_label(1));
-    CHECK(std::string(death_auto_label()) == "An autosave brings them back too");
+    CHECK(!death_auto_matters(2) && death_auto_matters(3) && death_auto_matters(4));
+    CHECK(std::string(death_auto_label()) == "An autosave brings a dead player back too");
+    CHECK(has(balance_text(), "Nothing here works yet") && has(balance_heading(), "coming later") && std::size(kBalanceRows) == 4);  // (13.17) the placeholder says it is one
     // The window: it opens wider than its smallest size, stretches only as much as it was enlarged, and the log is what gives way vertically
     using ui_layout::extra_for;
     using ui_layout::client_height;

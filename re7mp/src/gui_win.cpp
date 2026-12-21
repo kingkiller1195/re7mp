@@ -38,6 +38,7 @@
 #include "story_sync.hpp"
 #include "enemy_sync.hpp"  // 10.19: the "Sync enemies and the Molded" box
 #include "health_bars.hpp"  // 12.4: the "Health bars above enemies" box
+#include "banner_art_win.hpp"  // (13.17) the picture in the banner, from Steam's own files on this PC
 #include "alpha_channel.hpp"  // (10.24) the alpha channel: where it is, what its windows say, the file the script reads
 #include "smooth_shapes.hpp"   // (12.31, 16:55) soft edges: shapes are drawn 4 times as big and averaged down
 #include "start_options.hpp"   // (12.31, 16:33) Start runs the game through Steam; the window opens in Multiplayer mode
@@ -115,7 +116,6 @@ enum : int {
     // (10.26) IDs 1022, 1036 and 1037 were the friend's follows / stays put / beside you radios: gone, the script's F5 key picks follow or stay now
     IDC_STEAM_ID = 1038,    // (10.10) Steam invites: the friend's Steam ID or invite line
     IDC_STEAM_PICK = 1039,  // ... "Pick a friend..."
-    IDC_STEAM_COPY = 1040,  // ... "Copy my invite"
     IDC_STEAM_LBL = 1041,
     IDC_CONN_NOTE = 1042,   // the note right of the Connection radios (it says something else for Steam)
     IDC_PORT_LBL = 1043,     // (12.31) gone with it
@@ -126,7 +126,6 @@ enum : int {
     IDC_HEALTHBARS = 1048,   // 12.4: the "Health bars above enemies" box (ticked unless the ini says otherwise)
     // (12.31) the "When a player dies" rows, the header (tabs and buttons), the credit line and the Resident Evil 8 tab
     IDC_DEATH_MODE = 1049,   // the four ways a death can go (the same four as the script's own drop-down)
-    IDC_DEATH_HOLD = 1050,   // mode 3 only: how the dead player is kept alive while they watch
     IDC_DEATH_AUTO = 1051,   // mode 3 only: an autosave brings them back too
     IDC_DEATH_NOTE = 1052,   // one line about the mode that is picked
     IDC_TAB_RE7 = 1053,      // IDC_TAB_RE7 and IDC_TAB_RE8 are owner-drawn buttons that act as tabs (drawn by draw_owner_button)
@@ -168,6 +167,10 @@ enum : int {
     IDC_FRIEND_ADDON = 1089,  // (12.157) "Ethan's friend add-on...": installs / removes addons/friend.lua (resource 105)
     IDC_SETTINGS = 1092,     // (13.15) the gear in the banner: the settings page (folders, data folder, developer probe)
     IDC_SET_BACK = 1093,
+    IDC_BALANCE = 1094,      // (13.17) "Balancing...": opens the balancing page, a placeholder
+    IDC_BAL_BACK = 1095,
+    IDC_BAL_TEXT = 1096,
+    IDC_BAL_SWITCH = 1097,
     IDC_HEADER_LINE = 1061,  // the thin line under the tabs (a plain static painted in the border colour; the etched one left stripes when resized)
 };
 
@@ -178,7 +181,7 @@ struct App {
     HWND savedir = nullptr, st_save = nullptr;
     HWND upd_st = nullptr;
     HWND lbl_peer = nullptr;
-    HWND steam_lbl = nullptr, steam_id = nullptr, steam_pick = nullptr, steam_copy = nullptr, conn_note = nullptr;  // (10.10)
+    HWND steam_lbl = nullptr, steam_id = nullptr, steam_pick = nullptr, conn_note = nullptr;  // (10.10)
     HWND playas = nullptr;  // 9.31: character drop-down
     HWND playas_label = nullptr, playas_note = nullptr;  // 10.5: its two texts change with the mode
     bool playas_friend = false;                          // 10.5: true while the drop-down is the friend's look (Ethan's friend mode)
@@ -199,8 +202,9 @@ struct App {
     WINDOWPLACEMENT saved_place{};
     bool controls_ready = false;  // false until create_controls() has run (WM_SIZE comes after it, but WM_GETMINMAXINFO before)
     HBRUSH br_window = nullptr, br_edit = nullptr, br_border = nullptr, br_accent = nullptr;  // (12.31) br_accent: the shown tab's colour (the line under the tabs)
-    HWND death_mode = nullptr, death_hold = nullptr, death_note = nullptr, re8_head = nullptr, br_head = nullptr;
+    HWND death_mode = nullptr, death_note = nullptr, re8_head = nullptr, br_head = nullptr;
     HWND set_head = nullptr;  // (13.15) the settings page
+    HWND bal_head = nullptr;  // (13.17) the balancing page
     int page_before = 1;
     Engine engine;
     std::string steam_name;       // (12.35) the player's Steam name (from loginusers.vdf); "" when it could not be read
@@ -484,7 +488,7 @@ void load_ini() {
         o.hold = 2;  // (12.53) an old death_hold=1 in re7mp.ini is ignored
         o.auto_revives = GetPrivateProfileIntW(L"re7mp", L"death_auto", 0, p.c_str()) == 1;
         o = death_options_clean(o);
-        SendMessageW(g.death_mode, CB_SETCURSEL, static_cast<WPARAM>(o.death_mode - 1), 0);
+        SendMessageW(g.death_mode, CB_SETCURSEL, static_cast<WPARAM>(o.death_mode - kDeathModeFirst), 0);
         CheckDlgButton(g.hwnd, IDC_DEATH_AUTO, o.auto_revives ? BST_CHECKED : BST_UNCHECKED);
         update_death_ui();
         GetPrivateProfileStringW(L"re7mp", L"theme", L"", buf, 1024, p.c_str());
@@ -733,22 +737,6 @@ void put_on_clipboard(const std::wstring& text) {
     CloseClipboard();
 }
 
-// The line you send your friend (they paste it in their "Friend's ID" box): your Steam ID, your name, this version's protocol.
-void copy_my_invite() {
-    const uint64_t me = my_steam_id();
-    if (me == 0) {
-        if (!g_steam_account_how.empty()) log_line("Steam: " + g_steam_account_how);
-        MessageBoxW(g.hwnd, L"Steam does not seem to be running (or nobody is signed in). Start Steam first, then try again.", L"Molded Together Launcher", MB_ICONINFORMATION);
-        return;
-    }
-    Invite inv;
-    inv.steam_id = me;
-    inv.protocol = static_cast<int>(kProtocolVersion);
-    inv.name = narrow(get_text(g.name));
-    const std::string line = make_invite(inv);
-    put_on_clipboard(widen(line));
-    log_line("Copied your invite line (paste it to your friend; they put it in their \"Friend's ID\" box, and you put theirs in yours): " + line);
-}
 
 // The friends list is read on a short-lived thread (starting Steam's interface can take a moment) and shown as a menu when it is ready.
 struct FriendsFetch {
@@ -1067,8 +1055,8 @@ void invite_friend_through_steam(const SteamFriendInfo& f) {
     const std::string line = make_invite(inv);
     std::string err;
     if (!steam_invite_once(steam_dll_dirs(), steam_app_id(), f.id, line, err)) {
-        log_line("Steam: the invite to " + f.name + " was not sent: " + err + ". You can still press \"Copy my invite\" and paste it to them.");
-        MessageBoxW(g.hwnd, (L"The Steam invite could not be sent:\n" + widen(err) + L"\n\nYou can still use \"Copy my invite\" and send the line to " + widen(f.name) + L".").c_str(),
+        log_line("Steam: the invite to " + f.name + " was not sent: " + err + ". Try again, or press Start and let them use Join Game on you in their Steam friends list.");
+        MessageBoxW(g.hwnd, (L"The Steam invite could not be sent:\n" + widen(err) + L"\n\nTry again, or press Start here and let " + widen(f.name) + L" use Join Game on you in their Steam friends list.").c_str(),
                     widen(ui_theme::app_title()).c_str(), MB_ICONINFORMATION);
         return;
     }
@@ -1620,30 +1608,133 @@ void draw_theme_toggle(const DRAWITEMSTRUCT* d, const ui_theme::Palette& pal) {
     }
 }
 
-// (13.15) the colour of the banner at its right end, where the gear sits (paint_banner fades to it)
-uint32_t banner_end_colour(const ui_theme::Palette& pal, ui_theme::Game game) {
-    const COLORREF ac = rgb_of(ui_theme::accent_of(pal, game));
-    const auto mix = [](int a, int b) { return static_cast<uint32_t>(a * (1 - 0.2) + b * 0.2); };
-    return (mix(14, GetRValue(ac)) << 16) | (mix(14, GetGValue(ac)) << 8) | mix(13, GetBValue(ac));
+// ---- (13.17) THE BANNER'S PIXELS: a dark band that fades to a hint of the game's colour, and on its right part a slice of Steam's own picture of the game (banner_art_win.hpp), darkened
+// and faded in from the left so that the name stays on plain dark. Kept until the size or the page changes; the gear is drawn over the same pixels.
+struct BannerBand {
+    int w = 0, h = 0;
+    uint32_t accent = 0;  // (a page and a colour mode have their own)
+    std::vector<uint32_t> px;
+};
+std::vector<fs::path> re8_steam_roots();
+const BannerArt& banner_art(ui_theme::Game game) {
+    static BannerArt art[2];
+    static bool tried[2] = {false, false};
+    const int i = game == ui_theme::Game::Re8 ? 1 : 0;  // (BioRand is Resident Evil 7)
+    if (!tried[i]) {
+        tried[i] = true;
+        for (const auto& root : re8_steam_roots()) {
+            const fs::path p = find_library_hero(root, i == 1 ? 1196590u : 418370u);
+            if (p.empty()) continue;
+            art[i] = load_banner_art(p);
+            if (art[i].ok()) break;
+        }
+    }
+    return art[i];
+}
+const BannerBand& banner_band(int w, int h, ui_theme::Game game) {
+    static BannerBand b;
+    const uint32_t accent = ui_theme::accent_of(ui_theme::palette(g.dark), game);
+    if (b.w == w && b.h == h && b.accent == accent && !b.px.empty()) return b;
+    b.w = w, b.h = h, b.accent = accent;
+    b.px.assign(static_cast<size_t>(std::max(0, w)) * static_cast<size_t>(std::max(0, h)), 0);
+    if (b.px.empty()) return b;
+    const double ac[3] = {double((accent >> 16) & 255), double((accent >> 8) & 255), double(accent & 255)}, base[3] = {14, 14, 13};
+    const BannerArt& art = banner_art(game);
+    const int aw = std::max(1, static_cast<int>(w * 0.64)), ax = w - aw;  // the picture's width (all of it is shown across) and where it starts
+    const double ratio = art.ok() ? static_cast<double>(art.w) / aw : 1.0;
+    const double top = art.ok() ? std::clamp((game == ui_theme::Game::Re8 ? 0.13 : 0.22) * art.h - h * ratio / 2, 0.0, std::max(0.0, art.h - h * ratio)) : 0.0;  // the eyes; the house and the sun
+    const double bright = game == ui_theme::Game::Re8 ? 0.95 : 0.62;  // (Resident Evil 7's picture is pale paper)
+    for (int x = 0; x < w; ++x) {
+        const double t = static_cast<double>(x) / w, k = 0.22 * t * t;
+        const double in = art.ok() ? std::clamp((x - ax) / (aw * 0.45), 0.0, 1.0) : 0.0;
+        const double edge = 1.0 - 0.45 * std::clamp((x - (w - S(90))) / static_cast<double>(S(60)), 0.0, 1.0);  // darker under the gear
+        const double alpha = in * in * (3 - 2 * in);
+        const int sx0 = std::clamp(static_cast<int>((x - ax) * ratio), 0, std::max(0, art.w - 1)), sx1 = std::clamp(static_cast<int>((x + 1 - ax) * ratio), sx0 + 1, std::max(sx0 + 1, art.w));
+        for (int y = 0; y < h; ++y) {
+            double c[3];
+            for (int i = 0; i < 3; ++i) c[i] = base[i] * (1 - k) + ac[i] * k;
+            if (alpha > 0) {
+                const int sy0 = std::clamp(static_cast<int>(top + y * ratio), 0, art.h - 1), sy1 = std::clamp(static_cast<int>(top + (y + 1) * ratio), sy0 + 1, art.h);
+                double sum[3] = {0, 0, 0};
+                for (int sy = sy0; sy < sy1; ++sy)
+                    for (int sx = sx0; sx < sx1; ++sx) {
+                        const uint32_t p = art.px[static_cast<size_t>(sy) * art.w + sx];
+                        sum[0] += (p >> 16) & 255, sum[1] += (p >> 8) & 255, sum[2] += p & 255;
+                    }
+                const double n = static_cast<double>(sy1 - sy0) * (sx1 - sx0);
+                for (int i = 0; i < 3; ++i) c[i] = c[i] * (1 - alpha) + sum[i] / n * bright * edge * alpha;
+            }
+            b.px[static_cast<size_t>(y) * w + x] = (static_cast<uint32_t>(c[0]) << 16) | (static_cast<uint32_t>(c[1]) << 8) | static_cast<uint32_t>(c[2]);
+        }
+    }
+    return b;
+}
+void put_pixels(HDC dc, int x, int y, int w, int h, const uint32_t* px) {
+    BITMAPINFO bi{};
+    bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    bi.bmiHeader.biCompression = BI_RGB;
+    bi.bmiHeader.biWidth = w;
+    bi.bmiHeader.biHeight = -h;
+    SetDIBitsToDevice(dc, x, y, static_cast<DWORD>(w), static_cast<DWORD>(h), 0, 0, 0, static_cast<UINT>(h), px, &bi, DIB_RGB_COLORS);
 }
 // (13.15) the gear: eight teeth, a ring and a hole, in the page's colour while the settings page is shown
 void draw_gear(const DRAWITEMSTRUCT* d, const ui_theme::Palette& pal) {
-    const uint32_t under = banner_end_colour(pal, page_game());
     const bool shown = g.page == 4;
     const uint32_t col = shown ? ui_theme::accent_of(pal, page_game()) : (d->itemState & ODS_SELECTED) ? 0x9A9A96u : 0xE4E4E0u;
     const int w = d->rcItem.right - d->rcItem.left, h = d->rcItem.bottom - d->rcItem.top;
     const double sc = S(1000) / 1000.0;
-    draw_smooth(d->hDC, d->rcItem.left, d->rcItem.top, w, h, under, [&](HDC big, int k) {
+    // (13.17) the gear is drawn white on black first; how white a pixel came out is how much of the gear's colour goes over the banner's own pixel there
+    BITMAPINFO bi{};
+    bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bi.bmiHeader.biPlanes = 1;
+    bi.bmiHeader.biBitCount = 32;
+    bi.bmiHeader.biCompression = BI_RGB;
+    bi.bmiHeader.biWidth = w;
+    bi.bmiHeader.biHeight = -h;
+    void* bits = nullptr;
+    HDC mem = CreateCompatibleDC(d->hDC);
+    HBITMAP bmp = mem ? CreateDIBSection(mem, &bi, DIB_RGB_COLORS, &bits, nullptr, 0) : nullptr;
+    if (bmp == nullptr || bits == nullptr) {
+        if (mem) DeleteDC(mem);
+        return;
+    }
+    HGDIOBJ old_bmp = SelectObject(mem, bmp);
+    const uint32_t paint = 0xFFFFFFu, under = 0;
+    draw_smooth(mem, 0, 0, w, h, under, [&](HDC big, int k) {
         const auto u = [&](double px) { return static_cast<int>(std::lround(px * sc * k)); };
         const int cx = w * k / 2, cy = h * k / 2;
         for (int i = 0; i < 8; ++i) {
             const double a = i * 3.14159265358979 / 4.0 + 0.3927;
             stroke_line(big, cx + static_cast<int>(std::lround(std::cos(a) * u(6))), cy + static_cast<int>(std::lround(std::sin(a) * u(6))),
-                        cx + static_cast<int>(std::lround(std::cos(a) * u(9.5))), cy + static_cast<int>(std::lround(std::sin(a) * u(9.5))), u(4), col);
+                        cx + static_cast<int>(std::lround(std::cos(a) * u(9.5))), cy + static_cast<int>(std::lround(std::sin(a) * u(9.5))), u(4), paint);
         }
-        fill_ellipse(big, cx - u(7.5), cy - u(7.5), cx + u(7.5), cy + u(7.5), col);
+        fill_ellipse(big, cx - u(7.5), cy - u(7.5), cx + u(7.5), cy + u(7.5), paint);
         fill_ellipse(big, cx - u(3.2), cy - u(3.2), cx + u(3.2), cy + u(3.2), under);
     });
+    GdiFlush();
+    {
+        RECT client{};
+        GetClientRect(g.hwnd, &client);
+        const BannerBand& band = banner_band(client.right, S(ui_layout::kBannerH), page_game());
+        POINT at{0, 0};
+        MapWindowPoints(d->hwndItem, g.hwnd, &at, 1);
+        uint32_t* px = static_cast<uint32_t*>(bits);
+        for (int y = 0; y < h; ++y)
+            for (int x = 0; x < w; ++x) {
+                const int bx = at.x + x, by = at.y + y;
+                const uint32_t b = bx >= 0 && by >= 0 && bx < band.w && by < band.h ? band.px[static_cast<size_t>(by) * band.w + bx] : 0x0E0E0Du;
+                uint32_t& p = px[static_cast<size_t>(y) * w + x];
+                const uint32_t a = p & 255u;
+                const auto ch = [&](int s) { return ((((b >> s) & 255u) * (255u - a) + ((col >> s) & 255u) * a) / 255u) << s; };
+                p = ch(16) | ch(8) | ch(0);
+            }
+        put_pixels(d->hDC, d->rcItem.left, d->rcItem.top, w, h, px);
+    }
+    SelectObject(mem, old_bmp);
+    DeleteObject(bmp);
+    DeleteDC(mem);
     if (d->itemState & ODS_FOCUS) {
         RECT fr = d->rcItem;
         InflateRect(&fr, -1, -1);
@@ -1710,7 +1801,7 @@ LRESULT control_colors(UINT msg, HDC dc, HWND ctl) {
         return reinterpret_cast<LRESULT>(g.br_accent != nullptr ? g.br_accent : g.br_border);
     }
     uint32_t fg = pal.text;
-    if (id == IDC_CREDIT || id == IDC_STRIP_NOTE || id == IDC_DEATH_NOTE) fg = pal.muted;
+    if (id == IDC_CREDIT || id == IDC_STRIP_NOTE || id == IDC_DEATH_NOTE || id == IDC_BAL_TEXT) fg = pal.muted;
     if (id == IDC_LBL_PEER && g.peer != nullptr && !IsWindowEnabled(g.peer)) fg = pal.muted;  // "Allow only:" / "Host's IP:" while the box is off
     SetTextColor(dc, rgb_of(fg));
     SetBkColor(dc, rgb_of(pal.window));
@@ -1741,25 +1832,14 @@ void probe_auto_update(const fs::path& game) {
 constexpr const wchar_t* kDiscordUrl = L"https://discord.gg/wFBxvrNeew";  // (12.118) the owner's Discord
 
 // THE BANNER (12.118, the owner: "an re7 and re8 themed banner at the top above the orange/gold line"): a band above the tabs, dark, with the shown game's
-// name in its colour and a thin line of that colour under it. Painted, no pictures (nothing of the games' art is copied). Repainted when the tab changes.
+// name in its colour and a thin line of that colour under it. (13.17) Behind the name: Steam's own picture of the game from this PC, see banner_band. Repainted when the tab changes.
 void paint_banner(HDC dc, const RECT& client) {
     const auto pal = ui_theme::palette(g.dark);
     const auto game = ui_theme::game_of_page(g.page);
     const COLORREF accent = rgb_of(ui_theme::accent_of(pal, game));
     RECT band{client.left, client.top, client.right, client.top + S(ui_layout::kBannerH)};
-    // a dark band that fades from near black on the left to a hint of the game's colour on the right
-    const int w = band.right - band.left;
-    const COLORREF a = RGB(14, 14, 13);
-    for (int x = 0; x < w; x += 4) {
-        const double t = static_cast<double>(x) / std::max(1, w);
-        const double k = 0.22 * t * t;
-        const COLORREF c = RGB(static_cast<int>(GetRValue(a) * (1 - k) + GetRValue(accent) * k), static_cast<int>(GetGValue(a) * (1 - k) + GetGValue(accent) * k),
-                               static_cast<int>(GetBValue(a) * (1 - k) + GetBValue(accent) * k));
-        HBRUSH b = CreateSolidBrush(c);
-        RECT r{band.left + x, band.top, std::min(band.left + x + 4, band.right), band.bottom};
-        FillRect(dc, &r, b);
-        DeleteObject(b);
-    }
+    const BannerBand& pixels = banner_band(band.right - band.left, band.bottom - band.top, game);
+    if (!pixels.px.empty()) put_pixels(dc, band.left, band.top, pixels.w, pixels.h, pixels.px.data());
     {
         HBRUSH b = CreateSolidBrush(accent);
         RECT r{band.left, band.bottom - S(3), band.right, band.bottom};
@@ -2330,18 +2410,17 @@ void on_friend_addon() {
 DeathOptions death_from_ui() {
     DeathOptions o;
     const LRESULT m = SendMessageW(g.death_mode, CB_GETCURSEL, 0, 0);
-    o.death_mode = m >= 0 ? static_cast<int>(m) + 1 : 4;
+    o.death_mode = m >= 0 ? static_cast<int>(m) + kDeathModeFirst : 4;
     o.hold = 2;  // (12.53) always: full health, unharmable
     o.auto_revives = IsDlgButtonChecked(g.hwnd, IDC_DEATH_AUTO) == BST_CHECKED;
     return death_options_clean(o);
 }
 
-// The hold drop-down and the autosave box only mean something for mode 3; the line under the drop-down says what the picked mode does.
+// The autosave box only means something in the modes where a dead player spectates; the grey line under the drop-down says what the picked mode does.
 void update_death_ui() {
-    if (g.death_mode == nullptr || g.death_hold == nullptr || g.death_note == nullptr) return;
+    if (g.death_mode == nullptr || g.death_note == nullptr) return;
     const int m = death_from_ui().death_mode;
-    EnableWindow(g.death_hold, m == 3 ? TRUE : FALSE);
-    EnableWindow(GetDlgItem(g.hwnd, IDC_DEATH_AUTO), m == 3 ? TRUE : FALSE);
+    EnableWindow(GetDlgItem(g.hwnd, IDC_DEATH_AUTO), death_auto_matters(m) ? TRUE : FALSE);
     SetWindowTextW(g.death_note, widen(death_mode_note(m)).c_str());
 }
 
@@ -2359,10 +2438,7 @@ void apply_death_options(bool quiet) {
         log_line("When a player dies: could not write re7mp_death.json into the game's data folder.");
     } else if (wrote || !quiet) {
         std::string what = death_mode_label(o.death_mode);
-        if (o.death_mode == 3) {
-            what += std::string("; a dead player is held at full health, unharmable") +
-                    (o.auto_revives ? "; an autosave brings them back too" : "; only a tape-recorder save brings them back");
-        }
+        if (death_auto_matters(o.death_mode)) what += o.auto_revives ? "; an autosave brings a dead player back too" : "; only a tape-recorder save brings a dead player back";
         log_line("When a player dies: " + what + (wrote ? " (the script in the game picks it up within a couple of seconds)." : " (already set)."));
     }
 }
@@ -2591,10 +2667,8 @@ void update_enabled() {
         ShowWindow(g.steam_lbl, steam_show);
         ShowWindow(g.steam_id, steam_show);
         ShowWindow(g.steam_pick, steam_show);
-        ShowWindow(g.steam_copy, steam_show);
         EnableWindow(g.steam_id, idle && net);
         EnableWindow(g.steam_pick, idle && net);
-        EnableWindow(g.steam_copy, net);
         if (steam) {
             const uint64_t me = my_steam_id();
             SetWindowTextW(g.conn_note, me ? (L"your Steam ID: " + widen(std::to_string(me))).c_str() : L"Steam is not running / not signed in");
@@ -3870,9 +3944,8 @@ void create_controls() {
 
     // 10.10: Steam invites uses this row instead of the IP address (update_enabled shows one set and hides the other)
     g.steam_lbl = make(L"STATIC", L"Friend's ID:", 0, 0, 12, 118, 84, 20, IDC_STEAM_LBL);
-    g.steam_id = make(L"EDIT", L"", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 96, 114, 236 + kExtraW, 24, IDC_STEAM_ID);
-    g.steam_pick = make(L"BUTTON", L"Invite a friend...", BS_PUSHBUTTON | tab, 0, 338 + kExtraW, 113, 124, 26, IDC_STEAM_PICK);
-    g.steam_copy = make(L"BUTTON", L"Copy my invite", BS_PUSHBUTTON | tab, 0, 468 + kExtraW, 113, 200, 26, IDC_STEAM_COPY);
+    g.steam_id = make(L"EDIT", L"", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 96, 114, 440 + kExtraW, 24, IDC_STEAM_ID);
+    g.steam_pick = make(L"BUTTON", L"Invite a friend...", BS_PUSHBUTTON | tab, 0, 544 + kExtraW, 113, 124, 26, IDC_STEAM_PICK);
     // (12.31) no Port box: the connection always uses 27015, so this row is just the IP address (its label and hint change with Host / Join, update_enabled)
     g.lbl_peer = make(L"STATIC", L"Host's IP:", 0, 0, 12, 118, 84, 20, IDC_LBL_PEER);
     g.peer = make(L"EDIT", L"", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 96, 114, 572 + kExtraW, 24, IDC_PEER);
@@ -3915,21 +3988,19 @@ void create_controls() {
     SendMessageW(g.playas, CB_SETCURSEL, 0, 0);
     g.playas_note = make(L"STATIC", L"(the other player sees you as this)", 0, 0, 354, 282, 314 + kExtraW, 36, -1);  // 10.5: both texts change with the mode (show_playas_for_mode)
 
-    // (12.31) WHEN A PLAYER DIES: three rows at the old Start row's place (the rows below moved down by kDeathH). The drop-down has the script's four
-    // modes; the second row (how a dead player is held, an autosave brings them back) only matters for mode 3 (update_death_ui greys it out otherwise).
+    // (12.31) WHEN A PLAYER DIES (the rows below are moved down by kDeathH): the drop-down, the grey line that says what the picked mode does, and the autosave box. (13.17, the owner: the
+    // "While dead: At full health, but nothing can hurt them" row "is no longer needed and clutters it too much"; the autosave box and the grey line stay.)
     make(L"STATIC", L"On death:", 0, 0, 12, 326, 80, 20, -1);
     g.death_mode = make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_VSCROLL | tab, 0, 96, 322, 572 + kExtraW, 160, IDC_DEATH_MODE);
-    for (int m = 1; m <= 4; ++m) SendMessageW(g.death_mode, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(widen(death_mode_label(m)).c_str()));
-    SendMessageW(g.death_mode, CB_SETCURSEL, 3, 0);
-    make(L"STATIC", L"While dead:", 0, 0, 12, 354, 80, 20, -1);
-    // (12.53, 4 Dec: "get rid of the 1hp option in the exe but leave the autosave tick option alone") the hold drop-down is gone: a dead player is always held at full health, unharmable
-    g.death_hold = make(L"STATIC", widen(death_hold_label(2)).c_str(), 0, 0, 96, 354, 300, 20, IDC_DEATH_HOLD);
-    make(L"BUTTON", widen(death_auto_label()).c_str(), BS_AUTOCHECKBOX | tab, 0, 404, 352, 264 + kExtraW, 22, IDC_DEATH_AUTO);
-    g.death_note = make(L"STATIC", L"", 0, 0, 96, 380, 572 + kExtraW, 18, IDC_DEATH_NOTE);
-    g_yoff += ui_layout::kDeathH;  // everything below (Start ... the log) moves down by the three rows
+    for (int m = kDeathModeFirst; m <= kDeathModeLast; ++m) SendMessageW(g.death_mode, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(widen(death_mode_label(m)).c_str()));
+    SendMessageW(g.death_mode, CB_SETCURSEL, kDeathModeLast - kDeathModeFirst, 0);
+    g.death_note = make(L"STATIC", L"", 0, 0, 96, 349, 572 + kExtraW, 18, IDC_DEATH_NOTE);
+    make(L"BUTTON", widen(death_auto_label()).c_str(), BS_AUTOCHECKBOX | tab, 0, 96, 368, 400, 20, IDC_DEATH_AUTO);
+    g_yoff += ui_layout::kDeathH;  // everything below (Start ... the log) moves down by these rows
 
     g.start = make(L"BUTTON", L"Start", BS_DEFPUSHBUTTON | tab, 0, 12, 322, 120, 32, IDC_START);
     make(L"BUTTON", L"Install / update mod", BS_PUSHBUTTON | tab, 0, 140, 322, 150, 32, IDC_INSTALL);
+    make(L"BUTTON", widen(balance_button()).c_str(), BS_PUSHBUTTON | tab, 0, 298, 322, 130, 32, IDC_BALANCE);  // (13.17) a placeholder page
 
     make(L"STATIC", L"Game hook:", 0, 0, 12, 370, 90, 20, -1);
     g.st_hook = make(L"STATIC", L"Not running", 0, 0, 110, 370, 558 + kExtraW, 20, IDC_ST_HOOK);
@@ -3983,7 +4054,7 @@ void create_controls() {
     make(L"BUTTON", widen(ui_theme::tab_title(ui_theme::Game::BioRand)).c_str(), BS_OWNERDRAW | tab, 0, ui_layout::kClientW - 12 - 64 - 8 - 108, 7, 108, 28, IDC_TAB_BIORAND);
     // (13.15) the gear, in the banner above the coloured line
     g_yoff = 0;
-    make(L"BUTTON", L"Settings", BS_OWNERDRAW | tab, 0, ui_layout::kClientW - 12 - 30, 8, 30, 30, IDC_SETTINGS);
+    make(L"BUTTON", L"Settings", BS_OWNERDRAW | tab, 0, ui_layout::kClientW - 12 - 30, 12, 30, 30, IDC_SETTINGS);
     g_yoff = ui_layout::kBannerH;
     make(L"BUTTON", widen(ui_theme::theme_button_text(false)).c_str(), BS_OWNERDRAW | tab, 0, ui_layout::kClientW - 12 - 64, 7, 64, 28, IDC_THEME);
     HWND header_line = make(L"STATIC", L"", 0, 0, 12, 40, ui_layout::kClientW - 24, 2, IDC_HEADER_LINE);  // (12.31) 2 px, in the colour of the shown tab (control_colors)
@@ -4047,6 +4118,23 @@ void create_controls() {
     // (12.54, 4 Dec: "mark it as a developer tool in the exe with a seperate button to the side where the testers can install it automatically"; 13.15: smaller)
     make(L"BUTTON", L"Developer probe...", BS_PUSHBUTTON | tab, 0, 120, 243, 124, 24, IDC_PROBE);
     make(L"BUTTON", L"Back", BS_PUSHBUTTON | tab, 0, 12, 288, 100, 30, IDC_SET_BACK);
+    // (13.17) THE BALANCING PAGE: a placeholder. Every choice is greyed out, nothing is saved or written (docs/BALANCING.md has the plan).
+    g_page_new = 5;
+    g.bal_head = make(L"STATIC", widen(balance_heading()).c_str(), 0, 0, 12, 18, ui_layout::kClientW - 24, 32, -1);
+    make(L"STATIC", widen(balance_text()).c_str(), 0, 0, 12, 58, ui_layout::kClientW - 24, 44, IDC_BAL_TEXT);
+    make(L"BUTTON", widen(balance_switch_label()).c_str(), BS_AUTOCHECKBOX | WS_DISABLED, 0, 12, 114, ui_layout::kClientW - 24, 22, IDC_BAL_SWITCH);
+    {
+        int y = 150;
+        for (const auto& r : kBalanceRows) {
+            make(L"STATIC", widen(r.label).c_str(), 0, 0, 12, y + 4, 104, 20, -1);
+            HWND c = make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_VSCROLL | WS_DISABLED, 0, 120, y, 180, 120, -1);
+            SendMessageW(c, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(widen(r.choice).c_str()));
+            SendMessageW(c, CB_SETCURSEL, 0, 0);
+            make(L"STATIC", widen(r.note).c_str(), 0, 0, 312, y + 4, ui_layout::kClientW - 12 - 312, 20, IDC_STRIP_NOTE);
+            y += 36;
+        }
+        make(L"BUTTON", L"Back", BS_PUSHBUTTON | tab, 0, 12, y + 12, 100, 30, IDC_BAL_BACK);
+    }
     // THE BIORAND 7 PAGE (the red menu in the top right): a heading, a short text and the one switch (re7mp.ini, biorand=), which is saved and does nothing else.
     g_page_new = 3;
     g.br_head = make(L"STATIC", widen(ui_theme::biorand_heading()).c_str(), 0, 0, 12, 18, ui_layout::kClientW - 24, 32, IDC_BR_HEAD);
@@ -4059,6 +4147,7 @@ void create_controls() {
     if (g.font_title) {
         SendMessageW(g.re8_head, WM_SETFONT, reinterpret_cast<WPARAM>(g.font_title), TRUE);
         SendMessageW(g.br_head, WM_SETFONT, reinterpret_cast<WPARAM>(g.font_title), TRUE);
+        SendMessageW(g.bal_head, WM_SETFONT, reinterpret_cast<WPARAM>(g.font_title), TRUE);
         SendMessageW(g.set_head, WM_SETFONT, reinterpret_cast<WPARAM>(g.font_title), TRUE);
     }
 
@@ -4067,7 +4156,7 @@ void create_controls() {
     for (const int id : {IDC_CONN_NOTE, IDC_STEAM_ID, IDC_PEER, IDC_STORY, IDC_ST_HOOK, IDC_ST_PEER, IDC_ST_LOCAL, IDC_ST_REMOTE, IDC_ST_PKTS, IDC_ST_SAVE,
                          IDC_UPD_ST, IDC_DEATH_MODE, IDC_DEATH_NOTE, IDC_CREDIT, IDC_STRIP_NOTE, IDC_RE8_HEAD, IDC_RE8_TEXT, IDC_RE8_HINT, IDC_RE8_STATUS, IDC_RE8_UPD, IDC_RE8_NOTE, IDC_BR_HEAD, IDC_BR_TEXT, IDC_FUT_BIORAND})
         anchor_id(id, A_W);
-    for (const int id : {IDC_GIVE_HOST, IDC_STEAM_PICK, IDC_STEAM_COPY, IDC_UPD_BTN, IDC_ALPHA_BTN, IDC_THEME, IDC_SETTINGS, IDC_TAB_BIORAND, IDC_RE8_CHECK, IDC_FUT_VR_LINK}) anchor_id(id, A_X);
+    for (const int id : {IDC_GIVE_HOST, IDC_STEAM_PICK, IDC_UPD_BTN, IDC_ALPHA_BTN, IDC_THEME, IDC_SETTINGS, IDC_TAB_BIORAND, IDC_RE8_CHECK, IDC_FUT_VR_LINK}) anchor_id(id, A_X);
     anchor_id(IDC_LOG, A_W | A_H);
     anchor_item(header_line, A_W);
 }
@@ -4251,7 +4340,6 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_TR_JOIN:
                 case IDC_TR_STEAM: update_enabled(); if (steam_selected()) start_steam_listening(); break;  // (12.35)
                 case IDC_STEAM_PICK: start_friends_fetch(); break;
-                case IDC_STEAM_COPY: copy_my_invite(); break;
                 case IDC_BOT_TELE:
                     if (g.ui_running) g.engine.teleport_bot_here();
                     break;
@@ -4288,6 +4376,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_TAB_RE8: show_page(2); break;
                 case IDC_SETTINGS: show_page(g.page == 4 ? g.page_before : 4); break;  // (13.15)
                 case IDC_SET_BACK: show_page(g.page_before); break;
+                case IDC_BALANCE: show_page(5); break;  // (13.17)
+                case IDC_BAL_BACK: show_page(1); break;
                 case IDC_TAB_BIORAND: show_page(3); break;  // (12.31, 16:33)
                 case IDC_RE8_INSTALL: do_re8_install(); break;  // (12.31, 29 Nov) the Resident Evil 8 page
                 case IDC_RE8_START: do_re8_start(); break;

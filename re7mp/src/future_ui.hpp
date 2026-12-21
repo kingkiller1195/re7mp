@@ -82,6 +82,25 @@ inline std::string future_startup_line(bool biorand_on, bool vr_on) {
            " ticked (from last time). They are NOT IMPLEMENTED YET: nothing changes in the game.";
 }
 
+// ---- (13.17) THE BALANCING PAGE: A PLACEHOLDER ------------------------------------------------------
+// The owner: "we should also plan out balancing since this game is easy with 2 people, we will make the balancing optional and in another menu for the exe, the menu will allow customisation of
+// the balancing for enemies, items, speed of enemies and boss fights. This is not built yet but should be added anyway for a placeholder". Every control on the page is greyed out, nothing is saved
+// and nothing is written for the script. The plan is in docs/BALANCING.md.
+inline std::string balance_button() { return "Balancing..."; }
+inline std::string balance_heading() { return "Co-op balancing: coming later"; }
+inline std::string balance_text() {
+    return "The game was made for one player, so it gets easy with two. This page will let the host make it harder again, and choose how. Nothing here works yet: the choices are greyed "
+           "out and the game plays as it always has.";
+}
+inline std::string balance_switch_label() { return "Balance the game for two players (off: the game as it is)"; }
+struct BalanceRow { const char* label; const char* choice; const char* note; };
+constexpr BalanceRow kBalanceRows[] = {
+    {"Enemies:", "Normal", "How much they take and how hard they hit."},
+    {"Enemy speed:", "Normal", "How fast they walk and attack."},
+    {"Boss fights:", "Normal", "Their health and how hard they hit, apart from the other enemies."},
+    {"Items:", "Normal", "How much ammunition and healing there is to find."},
+};
+
 // ---- the size of the window ------------------------------------------------------------------------
 // All in "logical" pixels (96 per inch): gui_win.cpp scales them with the screen's DPI, like every other number in the window.
 
@@ -92,9 +111,9 @@ constexpr int kDefaultClientW = 900;           // (12.31) how wide it opens
 constexpr int kExtraW = kClientW - kOldClientW;  // how much wider the controls that used to reach the right edge are now
 constexpr int kHeaderH = 42;                   // (12.31) the tabs and the Dark mode / Full screen buttons, with a divider under them
 constexpr int kStripH = 30;                    // (12.31) the "Coming later" boxes (one row now: the note sits to the right of them)
-constexpr int kBannerH = 50;                   // (12.118) the banner above the tabs (the game's name in its colour), painted by the window
+constexpr int kBannerH = 58;                   // (13.17: 8 taller, for the picture; the death rows gave the 8 back) (12.118) the banner above the tabs (the game's name in its colour), painted by the window
 constexpr int kTopBand = kBannerH + kHeaderH + kStripH;   // everything above the old layout; the old layout starts under it
-constexpr int kDeathH = 80;                    // (12.31) the "When a player dies" rows, added after the "Play as" row
+constexpr int kDeathH = 72;                    // (12.31) the "When a player dies" rows, added after the "Play as" row
 constexpr int kCreditH = 20;                   // (12.31) the credit line, just above the log
 constexpr int kLogTop = 588 + kDeathH + kCreditH;  // where the log starts inside the old layout (the log is the last thing in it)
 constexpr int kLogWant = 160;                  // the log's height when the window opens

@@ -39,8 +39,8 @@ target_compile_definitions(re7mp_tests PRIVATE RE7MP_LUA_PATH="${CMAKE_CURRENT_S
 
 # The GUI: the exe you actually use. Lua script is embedded via src/app.rc.
 if(WIN32)
-  add_executable(re7mp WIN32 src/gui_win.cpp src/http_win.cpp src/steam_dyn_win.cpp src/app.rc)
-  target_link_libraries(re7mp PRIVATE re7mp_core winhttp advapi32)
+  add_executable(re7mp WIN32 src/gui_win.cpp src/banner_art_win.cpp src/http_win.cpp src/steam_dyn_win.cpp src/app.rc)
+  target_link_libraries(re7mp PRIVATE re7mp_core winhttp advapi32 ole32 windowscodecs)
   # (12.31, 29 Nov) The program is called Molded Together Launcher now (RE7 is ours, RE8 is croissant's, BioRand comes later: one launcher for all of them). Only the
   # FILE name changes; the target stays "re7mp" so the build scripts and tests keep working, and re7mp.ini (the settings) keeps its name so nobody loses them.
   set_target_properties(re7mp PROPERTIES OUTPUT_NAME "Molded Together Launcher")
