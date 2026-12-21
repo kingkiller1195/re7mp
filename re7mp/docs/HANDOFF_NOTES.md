@@ -1,5 +1,16 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.19 (for v0.13 alpha 13), 21 Dec, by Claude Code
+
+Five things from the owner. **Unit-tested (`tools/lua_1319.py`); not run in the game.**
+- **The note that starts the phone call (cause proven).** The script `700_sm0113_CallingPhone_PhoneMessage_200_OldHouse2F_FFS` waits for the note of its own game (an `app.InteractDetailSearch`, never shared). Its steps are shared now (`GS.RUN_ON`): read by one = read for both, and it rings in both.
+- **Insects: damage (proven).** The host's game takes 0.7 of what it is handed; each insect was measured anew, so the first hit left 45 of 150. The kind's number is used now, and an insect dead on the joiner's side is asked for at once.
+- **Insects: no burst (proven in the code).** Only `Em5400.Action.Dead.start` asks for the burst, and a copy's actions are off. They are on again once it is dead (`M.die`, Molded too); if its Dead action does not begin in 0.6 s the burst is made directly.
+- **Insects: wall pose / Molded: T-pose (likely).** The host's clip is checked 10 times a second on both (`M.hold_clip`); before, only insects, once a second. An empty layer is the T-pose.
+- **Molded limbs (proven).** The wrong `findLostPartsUnit` was read: head and left arm were stored as right arm and legs, and a lost right arm or leg was never told. The game's own table is read now. What the killing shot takes off is told too.
+- **Marguerite in the greenhouse (not proven).** Her whole turn was already copied; her movement part now gets the host's "up" as well, and it is measured whether my game turns her back.
+- Read next: `molded_copies.counts` (bug_other_clip, molded_empty_layer, molded_other_clip, clip_would_not_stay, bursts_own, bursts_made, host_sent_no_clip), `limb_sync.mesh` (five limbs) and `with_the_last_shot`, Marguerite's tree report (`turned_back`, `turned_back_worst_degrees`, `up_set`). If `turned_back` is 0 and she still looks wrong, her root is right and it is the clip or the hips.
+
 ## 13.18 (for v0.13 alpha 13), 21 Dec, by Claude Code
 
 The owner: a heal on the other player's body has nothing in the hand and nothing is splashed. **Compiled and unit-tested (`tools/lua_1318.py`); not run in the game.**
