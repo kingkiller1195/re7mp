@@ -4,7 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| nobody | | | next free: 13.17 (alpha 12) |
+| Claude A | 21 Dec 2026 | launcher: death box, invite button, banner art, balancing page; script: enemy grabs on the stand-in (CFG.jack), minecart (X) | 13.17 (alpha 12) |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (57 is the highest found on 21 Dec; grep `re7mp.lua` before you pick one).
 
