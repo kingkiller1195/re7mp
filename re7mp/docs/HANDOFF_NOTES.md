@@ -1,5 +1,14 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.32 (not released), 21 Dec, by Claude B: the garage fight, from 38 report pairs of two outside testers (13.14, 20 Dec)
+
+Groups: Jack out of step (~20: "two separate Jack AI", "frozen", "walks into me without attacking", "invisible shovel"), the car (~12: "two different cars", "Jack driving unsynced", "still moving when Jack crashed for the other player"), the shutter button slow to force (4), tape forced when already open (1), ladder for the joiner (1), cop scene pulls instead of teleporting (1).
+- **The car (cause proven in every host file).** The host claimed the car ONCE per launch (257.4, 175.5, 215.4 s), never in a later fight: 12.129's `fight_done` was cleared only by a load seen while watching alone (`S.watch`); connected, a Retry's load gives "loading" in `S.gate_why` and never cleared it. The joiner stayed outside with its own Jack driving its own car (203056: host's car crashed at 2752, the joiner's drove on until 2814). Any load clears it now (`CFG.carsync` update, journal line "a load: the next fight may be claimed again").
+- **Jack on foot (cause proven in the joiner files).** 12.126 hands the host's Common grab to the joiner's own Jack for 8 s; across the files he began a grab of his own 2 times in 31 (both at once), the other 29 he ran his own AI beside the host's for 8 s. Now with no grab after `CFG.eanim.LOCAL_GRAB_START_S` (1.2 s) he follows the host's again, and that grab is not handed over again for `LOCAL_GRAB_AGAIN_S` (10 s).
+- My first read (events giving the joiner's Jack its AI) was wrong: the releases there were the real get-in scene c03e02_00 and loads, as designed.
+- NOT done: the shutter button, tape, ladder, cop scene (need the owner's view on forcing); "no animation layer on my copy yet" on Jack (202029, 40 tries) unexplained.
+- Checks: compiles, no lost locals. Not run in the game. Read next: `garage_car.counts.claims` should rise with each fight; "started no grab" lines followed within 1.2 s by "follows the host's again".
+
 ## 13.31 (not released), 21 Dec, by Claude B: fixes to the 13.30 relay from a code review
 
 - **Echoes:** the host's script may send again a change it was just told; each player 3/4 now skips a message identical to the LATEST one of the same kind sent to them within 2 s (`extra_recent`). Open, close, open still all go out.
