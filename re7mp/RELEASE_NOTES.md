@@ -2,6 +2,15 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 19
+
+**Everyone needs this version** (alpha 18 and 19 do not show each other's players 3 and 4).
+
+- **4 players (EXPERIMENTAL):** after a kick or someone leaving, a player no longer shows twice for a few seconds.
+- After the first joiner was kicked, the next player could show with the kicked player's name for a moment (also in the launcher's lobby list). Fixed; this could happen in two-player games with a lobby too.
+- Players 3 and 4 see the host's name straight away.
+- Two-player games are otherwise unchanged. Everything from alpha 18 is in here too.
+
 ## v0.13 alpha 18
 
 **Everyone needs this version.** Nothing here has been played yet: please send a bug report from every player if something is wrong.
