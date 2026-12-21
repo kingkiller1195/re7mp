@@ -119,6 +119,18 @@ bool send_message_packet(ITransport& t, uint32_t session, uint32_t id, uint16_t 
     const size_t n = encode_message(buf, session, id, kind, payload);
     return n > 0 && t.send(buf, n);
 }
+
+// (13.24) one player of the lobby as a transport, so send_message_packet can write to a joiner who is not the primary
+class ToOnePlayer : public ITransport {
+public:
+    ToOnePlayer(SteamTransport& t, uint64_t id) : t_(t), id_(id) {}
+    bool send(const void* data, size_t len) override { return t_.send_to(id_, data, len); }
+    int recv(void*, size_t, int) override { return 0; }
+
+private:
+    SteamTransport& t_;
+    uint64_t id_;
+};
 }  // namespace
 
 Engine::~Engine() { stop(); }
@@ -149,6 +161,12 @@ void Engine::teleport_bot_here() { bot_teleport_ = true; }
 bool Engine::start(const Config& cfg, std::string& err) {
     stop();
     cfg_ = cfg;
+    steam_ = nullptr;  // (13.24)
+    tcp_ = nullptr;
+    {
+        std::lock_guard<std::mutex> g(mu_);
+        kick_req_.clear();
+    }
 
     std::error_code ec;
     std::filesystem::create_directories(cfg_.data_dir, ec);
@@ -177,9 +195,13 @@ bool Engine::start(const Config& cfg, std::string& err) {
                 err = "Steam is not available in this build";
                 return false;
             }
-            auto a = SteamTransport::create(cfg_.steam_api(), cfg_.peer_steam_id, err);
+            // (13.24) "4-player lobby (experimental)" and no friend entered: this PC opens a lobby (the hub) and hosts it; friends knock or are invited
+            const bool open_lobby = cfg_.lobby4 && cfg_.peer_steam_id == 0;
+            auto a = open_lobby ? SteamTransport::create_hub(cfg_.steam_api(), kMaxPlayers - 1, err)
+                                : SteamTransport::create(cfg_.steam_api(), cfg_.peer_steam_id, err);
             if (!a) return false;
-            {   // the role follows the two Steam IDs (the lower one hosts); the window only guesses it from the registry, Steam itself is the truth
+            if (open_lobby) cfg_.transport = Transport::SteamHost;
+            else {   // the role follows the two Steam IDs (the lower one hosts); the window only guesses it from the registry, Steam itself is the truth
                 const Transport right = steam_i_host(a->self_id(), a->peer_id()) ? Transport::SteamHost : Transport::SteamJoin;
                 cfg_.transport = right;
             }
@@ -192,10 +214,12 @@ bool Engine::start(const Config& cfg, std::string& err) {
             }
             lobby_self_ = a->self_id();
             lobby_peer_ = a->peer_id();
+            steam_ = a.get();  // (13.24)
             net_ = std::move(a);
         } else if (cfg_.transport == Transport::TcpHost) {
             auto a = TcpTransport::create(TcpTransport::Role::Host, cfg_.listen_port, cfg_.peer_host, cfg_.peer_port, err);
             if (!a) return false;
+            tcp_ = a.get();  // (13.24)
             net_ = std::move(a);
         } else {
             if (cfg_.peer_host.empty()) {
@@ -204,6 +228,7 @@ bool Engine::start(const Config& cfg, std::string& err) {
             }
             auto a = TcpTransport::create(TcpTransport::Role::Join, 0, cfg_.peer_host, cfg_.peer_port, err);
             if (!a) return false;
+            tcp_ = a.get();  // (13.24)
             net_ = std::move(a);
         }
     }
@@ -241,6 +266,8 @@ void Engine::stop() {
         write_saveset_flag(cfg_.data_dir, false, static_cast<int64_t>(std::time(nullptr)));  // (12.158) RE7 started from now on is single-player
     }
     running_ = false;
+    steam_ = nullptr;  // (13.24) they point into net_
+    tcp_ = nullptr;
     net_.reset();
     fake_.reset();
     std::lock_guard<std::mutex> g(mu_);
@@ -350,7 +377,9 @@ void Engine::run() {
         unsigned long ep = 0;
         if (lf >> pid >> ep >> hid && pid == lobby_peer_ && ep > 0) lobby.remember(static_cast<uint32_t>(ep), hid);
     }
+    if (steam_ && steam_->hub()) lobby.start_as_hub();  // (13.24) the one who opens a lobby hosts it
     auto save_lobby = [&]() {
+        if (lobby_peer_ == 0) return;  // (13.24) a lobby nobody has reached yet has no partner to remember
         std::ofstream lf(lobby_file, std::ios::trunc);
         if (lf) lf << lobby_peer_ << " " << lobby.epoch() << " " << lobby.host() << "\n";
     };
@@ -361,6 +390,17 @@ void Engine::run() {
     std::unique_ptr<OutFile> bug_send;  // (12.119) the bug-report file being sent
     InFile bug_in;                      // (12.119) ... and the one being received
     Clock::time_point lobby_sent_at{};
+    // (13.24) the lobby for up to 4, Kick, the host leaving (peers.hpp)
+    std::set<uint64_t> v2_peers;                 // exes that answered "roster-hello": they take rosters and kicks
+    std::mt19937_64 next_rng(static_cast<uint64_t>(session) * 0x9E3779B97F4A7C15ull + static_cast<uint64_t>(std::time(nullptr)));
+    bool roster_send_now = false, kicked_now = false;
+    Clock::time_point roster_sent_at{}, host_switch_at{};
+    std::vector<std::pair<uint64_t, Clock::time_point>> kicks_due;  // sent the kick, the link closes 1 s later (so the message gets out first)
+    auto send_one = [&](uint64_t id, uint16_t kind, const std::string& payload) {
+        if (!steam_ || id == lobby_peer_) { send_message_packet(*net_, session, ++msg_seq, kind, payload); return; }
+        ToOnePlayer one(*steam_, id);
+        send_message_packet(one, session, ++msg_seq, kind, payload);
+    };
     auto lobby_changed = [&](const std::string& why) {
         role_name = role_now();
         save_lobby();
@@ -695,6 +735,122 @@ void Engine::run() {
         }
         // (12.116) the lobby record: every 5 s while the other player is reachable, and at once after a change
         if (!loop_mode) {
+            // ---- (13.24) the lobby for up to 4, Kick, and the host leaving (peers.hpp; design in docs/superpowers/specs) ----
+            if (steam_ && steam_->peer_id() != lobby_peer_) {  // the hub took its first friend, a freed slot went to the next one, or we follow a new host
+                lobby_peer_ = steam_->peer_id();
+                roster_send_now = lobby_send_now = true;
+            }
+            if (steam_) {
+                uint64_t from = 0;
+                std::vector<uint8_t> d;
+                while (steam_->recv_extra(from, d)) {  // players 3 and 4: only the lobby's messages are read in step 1 (no game data from them yet)
+                    uint32_t xs = 0, xid = 0;
+                    uint16_t xk = 0;
+                    std::string xp;
+                    if (peek_type(d.data(), d.size()) != static_cast<int>(PacketType::Message) || !decode_message(d.data(), d.size(), xs, xid, xk, xp)) continue;
+                    const auto xack = make_message_ack(session, xid);  // acked, or their exe sends it again and again
+                    steam_->send_to(from, &xack, sizeof(xack));
+                    if (xk == kMsgLobby) {
+                        uint32_t ep = 0;
+                        uint64_t hid = 0, sid = 0;
+                        std::string nm2;
+                        bool answer = false;
+                        if (parse_lobby_text(xp, ep, hid, sid, nm2) && sid == from) {
+                            const size_t before = lobby.size();
+                            if (lobby.heard(ep, hid, sid, nm2, answer)) lobby_changed("the lobby agreed on it");
+                            if (answer || lobby.size() != before) roster_send_now = true;
+                        }
+                    } else if (xk == kMsgRoster && xp == kRosterHello) {
+                        if (v2_peers.insert(from).second) roster_send_now = true;
+                    }
+                }
+                uint64_t gone = 0;
+                while (steam_->take_left(gone)) {
+                    const std::string who = lobby.name_of(gone);
+                    v2_peers.erase(gone);
+                    if (lobby.left(gone)) lobby_changed(who + " left");
+                    else log("Lobby: " + who + " left.");
+                    roster_send_now = true;
+                }
+            }
+            {   // Kick (the host only; two players too)
+                std::vector<uint64_t> want;
+                {
+                    std::lock_guard<std::mutex> g(mu_);
+                    want.swap(kick_req_);
+                }
+                for (uint64_t id : want) {
+                    if (!lobby.i_host() || id == lobby.self() || !lobby.has(id)) {
+                        log("Lobby: only the host can remove a player, and only one who is in the lobby.");
+                        continue;
+                    }
+                    send_one(id, kMsgKick, kick_text(id));
+                    kicks_due.emplace_back(id, now + seconds(1));
+                    log("Lobby: removing " + lobby.name_of(id) + " from the game...");
+                }
+                for (size_t i = 0; i < kicks_due.size();) {
+                    if (now < kicks_due[i].second) { ++i; continue; }
+                    const uint64_t id = kicks_due[i].first;
+                    kicks_due.erase(kicks_due.begin() + static_cast<std::ptrdiff_t>(i));
+                    const std::string who = lobby.name_of(id);
+                    if (steam_) steam_->ban(id);
+                    else if (tcp_ && id == lobby_peer_) tcp_->kick();
+                    v2_peers.erase(id);
+                    lobby.left(id);
+                    roster_send_now = true;
+                    log("Lobby: " + who + " was removed from the game. They cannot come back until you press Stop.");
+                }
+            }
+            // The host gone for kHostGoneMs (a joiner): the next host from the host's last roster takes over (the lowest id when there was none). In a
+            // two-player game that is you, and your game goes on as the host; if they come back they join you.
+            if (!lobby.i_host() && lobby_peer_ != 0 && lobby.host() == lobby_peer_ && last_any != Clock::time_point{} &&
+                now - last_any > milliseconds(kHostGoneMs) && now - host_switch_at > milliseconds(kHostGoneMs)) {
+                const std::string who = lobby.name_of(lobby.host());
+                v2_peers.erase(lobby.host());
+                lobby.left(lobby.host());
+                host_switch_at = now;
+                lobby_changed(who + " (the host) left the game");
+                roster_send_now = lobby_send_now = true;
+            }
+            // Over Steam everybody talks to the host: follow it when it changed (handed on, or the host left). A two-player game never needs this.
+            if (steam_) {
+                const uint64_t h = lobby.host();
+                if (h == lobby.self()) {
+                    if (!steam_->hub() && lobby.size() > 2) {  // we host a lobby of 3 or 4 now: the others come to us
+                        steam_->set_hub(true, kMaxPlayers - 1);
+                        std::vector<uint64_t> others;
+                        for (const auto& m : lobby.members()) if (m.id != lobby.self()) others.push_back(m.id);
+                        if (!lobby.has(steam_->peer_id()) && !others.empty()) steam_->retarget(others[0]);  // our old partner (the old host) is gone
+                        for (uint64_t id : others) steam_->expect(id);
+                        lobby_peer_ = steam_->peer_id();
+                        host_switch_at = now;
+                        roster_send_now = true;
+                        log("Lobby: you host the lobby now; the other players are coming over to you.");
+                    }
+                } else if (h != steam_->peer_id() && lobby.has(h)) {
+                    if (steam_->hub()) steam_->set_hub(false, 1);
+                    steam_->retarget(h);
+                    lobby_peer_ = h;
+                    host_switch_at = now;
+                    lobby_send_now = true;
+                    log("Lobby: going over to " + lobby.name_of(h) + ", the host now.");
+                }
+            }
+            // The roster (the host, to every exe that can read it): who is in, who hosts, and who hosts NEXT (picked at random, kept while still here)
+            if (lobby.i_host() && !v2_peers.empty() && (roster_send_now || now - roster_sent_at >= seconds(5))) {
+                roster_send_now = false;
+                roster_sent_at = now;
+                std::vector<uint64_t> cand;
+                for (const auto& m : lobby.members()) if (m.id != lobby.self() && v2_peers.count(m.id)) cand.push_back(m.id);
+                if (std::find(cand.begin(), cand.end(), lobby.next_host()) == cand.end()) lobby.set_next_host(pick_next_host(cand, next_rng));
+                Roster r;
+                r.epoch = lobby.epoch();
+                r.host = lobby.host();
+                r.next = lobby.next_host();
+                for (const auto& m : lobby.members()) r.members.push_back({m.id, m.name});
+                const std::string text = roster_text(r);
+                for (uint64_t id : v2_peers) if (lobby.has(id)) send_one(id, kMsgRoster, text);
+            }
             if (give_host_req_.exchange(false)) {
                 std::string why;
                 const uint64_t to = lobby_peer_;
@@ -720,7 +876,9 @@ void Engine::run() {
                 pm.payload = lobby_text(lobby.epoch(), lobby.host(), lobby.self(), my_name);
                 pm.first = pm.last = pm.born = now;
                 send_message_packet(*net_, session, pm.id, pm.kind, pm.payload);
+                if (steam_) for (uint64_t x : steam_->extra_ids()) send_one(x, kMsgLobby, pm.payload);  // (13.24) the lobby's other players
                 pending_msgs.push_back(std::move(pm));
+                if (!lobby.i_host()) send_one(lobby_peer_, kMsgRoster, kRosterHello);  // (13.24) "this exe takes rosters and kicks" (an older host's script drops it)
             }
             lobby.set_name(lobby_peer_, st.remote_name);
             st.i_am_host = lobby.i_host();
@@ -736,17 +894,24 @@ void Engine::run() {
             st.lobby_line = line;
             // (12.117) the launcher lists the players one per row (the host first)
             st.lobby_rows.clear();
+            st.lobby_ids.clear();  // (13.24) the same order: who a row's Kick removes (0 = no Kick on that row)
             for (int pass = 0; pass < 2; ++pass) {
                 for (const auto& m : lobby.members()) {
                     if ((m.id == lobby.host()) != (pass == 0)) continue;
+                    // (13.24) a lobby's other players (not the primary) are reachable when their own link is up
+                    const bool here = (steam_ && m.id != lobby_peer_ && m.id != lobby.self()) ? steam_->extra_connected(m.id) : reachable;
+                    const bool them_host = m.id == lobby.host() && m.id != lobby.self();
                     std::string row = (m.id == lobby.self() ? lobby.name_of(m.id) + " (you)" : lobby.name_of(m.id));
-                    if (m.id == lobby.host()) row += "\tHost";
-                    else if (m.id != lobby.self() && !reachable) row += "\tNot connected";
+                    if (m.id == lobby.host()) row += them_host && !here ? "\tHost (not connected)" : "\tHost";
+                    else if (m.id != lobby.self() && !here) row += "\tNot connected";
                     else if (m.id != lobby.self() && !m.seen) row += "\tJoined (older version)";
                     else row += "\tJoined";
                     st.lobby_rows.push_back(row);
+                    st.lobby_ids.push_back((lobby.i_host() && m.id != lobby.self()) ? m.id : 0);
                 }
             }
+            st.host_steam_id = steam_ ? lobby.host() : 0;
+            st.lobby_open = steam_ && steam_->hub() && lobby.i_host();
         } else {
             st.i_am_host = true;
             st.lobby_line = "You (host), Ethan's friend";
@@ -1320,6 +1485,7 @@ void Engine::run() {
             log("Network error while receiving; stopping.");
             break;
         }
+        if (kicked_now) break;  // (13.24) set while the last packet was read: the link stops here
         if (n > 0) {
             const auto len = static_cast<size_t>(n);
             if (peek_type(buf, len) >= 0) {
@@ -1441,6 +1607,22 @@ void Engine::run() {
                                     lobby_changed(lobby.i_host() ? "the other player handed it to you" : "the lobby agreed on it");
                                 }
                                 if (answer) lobby_send_now = true;
+                            } else if (m_kind == kMsgRoster) {  // (13.24) exe to exe: the host's roster, or a joiner saying it can read one
+                                Roster r;
+                                if (m_payload == kRosterHello) {
+                                    if (lobby.i_host() && v2_peers.insert(lobby_peer_).second) roster_send_now = true;
+                                } else if (!lobby.i_host() && parse_roster(m_payload, r) && r.host == lobby_peer_) {
+                                    std::vector<std::pair<uint64_t, std::string>> mm;
+                                    for (const auto& e : r.members) mm.emplace_back(e.id, e.name);
+                                    if (lobby.adopt(r.epoch, r.host, r.next, mm)) lobby_changed("the host's lobby says so");
+                                }
+                            } else if (m_kind == kMsgKick) {  // (13.24) exe to exe: the host removed someone (only the one named stops)
+                                uint64_t kid = 0;
+                                if (parse_kick(m_payload, kid) && kid == lobby.self() && !lobby.i_host()) {
+                                    st.kicked = true;
+                                    kicked_now = true;
+                                    log("The host removed you from the game. The link is stopped; your game goes on by itself.");
+                                }
                             } else if (m_kind == kMsgAccount) {  // (9.42) exe to exe: never handed to the script
                                 uint32_t acct = 0;
                                 if (!parse_account_text(m_payload, acct)) {

@@ -1,6 +1,11 @@
 # Lobby for up to 4 players (experimental)
 
-Status: DRAFT, 21 Dec, by Claude B. Waiting for the owner's yes. Nothing built.
+Status: approved 21 Dec; step 1 built as 13.24 (not released, not run with real Steam). The owner's answers:
+- the switch stays in the alpha builds (shown only on the alpha channel);
+- Kick is in two-player games too;
+- the Steam ID box of a joiner shows the host's ID and changes when the host is passed;
+- when the host leaves, a joiner picked at random becomes the host and the game goes on (the host picks the next host at random and tells everyone in the roster, so all agree; after 30 s of silence);
+- difficulty: the host's; a joiner is drawn in once in the main menu, and the host waits as now until both games are ready (script, not built yet).
 
 ## Why
 The owner: a lobby and invite system for up to 4 players, as an experimental switch under "Give host", friendlier than pasting friend IDs, with a way for the host to kick a player. It must not break the two-player game.

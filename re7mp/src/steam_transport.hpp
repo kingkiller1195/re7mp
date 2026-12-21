@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "peers.hpp"  // (13.24)
 #include "steam_api.hpp"
 #include "transport.hpp"
 
@@ -51,6 +52,24 @@ public:
     }
     uint64_t joins_ignored() const { return joins_ignored_; }
 
+    // (13.24) THE LOBBY FOR UP TO 4 (peers.hpp). Off unless the host ticked "4-player lobby (experimental)": then this is the HUB. The first friend who
+    // reaches it becomes the PRIMARY (peer_id(): the two-player partner of all the old code; game data goes only to and from it in step 1). Up to
+    // max_joiners - 1 more become EXTRAS: their messages wait in recv_extra (the engine reads only the lobby's from them), each has its own hellos and
+    // is dropped after kJoinerGoneMs of silence. Friends who knock are let in by accepting their session (Steam delivers nothing from a stranger
+    // until accepted): the friends list is asked again every minute and every online friend's session is accepted every 2 s while a slot is free.
+    static std::unique_ptr<SteamTransport> create_hub(std::unique_ptr<ISteamApi> api, int max_joiners, std::string& err);
+    void set_hub(bool on, int max_joiners);   // a joiner who became the host turns it on
+    bool hub() const { return hub_; }
+    bool send_to(uint64_t id, const void* data, size_t len);  // to the primary or to one extra
+    bool recv_extra(uint64_t& from, std::vector<uint8_t>& out);
+    bool take_left(uint64_t& id);             // a player gone for kJoinerGoneMs (hub only)
+    void ban(uint64_t id);                    // Kick: refused until this link ends; a freed primary slot goes to the first extra still here
+    bool is_banned(uint64_t id) const;
+    void retarget(uint64_t id);               // the primary becomes this player (a joiner whose host changed, or the new hub's first joiner)
+    void expect(uint64_t id);                 // hub: a known member (after the host changed) is greeted now instead of waiting for its knock
+    std::vector<uint64_t> extra_ids() const;  // the extras, connected or not
+    bool extra_connected(uint64_t id) const;
+
     // Tests drive time themselves.
     void set_clock_for_tests(std::function<Clock::time_point()> now) { now_ = std::move(now); }
 
@@ -70,6 +89,18 @@ private:
     void poll_session(Clock::time_point now);
     void tell_stuck(Clock::time_point now);
     void update_presence();  // (12.35)
+    bool raw_send_to(uint64_t to, const void* data, size_t len);  // (13.24)
+    void hello_to(uint64_t to);                                   // (13.24)
+    bool hub_take(SteamMessage& m, Clock::time_point now);        // (13.24) a message from someone who is not the primary
+    void hub_upkeep(Clock::time_point now);                       // (13.24)
+    void drop_primary(Clock::time_point now);                     // (13.24)
+    int joiners_here() const;                                     // (13.24) the primary (if heard) and the connected extras
+
+    struct Extra {  // (13.24)
+        uint64_t id = 0;
+        bool connected = false;
+        Clock::time_point last_rx{}, last_tx{};
+    };
 
     std::unique_ptr<ISteamApi> api_;
     uint64_t peer_ = 0, self_ = 0;
@@ -95,6 +126,15 @@ private:
     std::string presence_connect_;  // (12.35)
     bool presence_dirty_ = false, presence_connected_ = false, presence_set_ = false, presence_told_ = false, presence_fail_told_ = false;
     uint64_t joins_ignored_ = 0;
+    // (13.24) the hub
+    bool hub_ = false, full_told_ = false;
+    int max_joiners_ = 1;
+    std::vector<Extra> extras_;
+    std::deque<std::pair<uint64_t, std::vector<uint8_t>>> extra_inbox_;
+    std::deque<uint64_t> left_;
+    std::vector<uint64_t> banned_, friends_;
+    Clock::time_point last_knock_{}, last_friends_{};
+    bool friends_read_ = false;
 };
 
 }  // namespace re7mp

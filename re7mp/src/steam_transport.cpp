@@ -55,15 +55,19 @@ std::unique_ptr<SteamTransport> SteamTransport::create(std::unique_ptr<ISteamApi
 SteamTransport::~SteamTransport() {
     if (api_ && presence_set_) api_->clear_rich_presence();  // (12.35) the friends list stops offering "Join Game" for a link that is gone
     if (api_ && peer_) api_->close_session(peer_);  // the next Start begins a clean session
+    if (api_) for (const auto& x : extras_) api_->close_session(x.id);  // (13.24) and the lobby's other players
 }
 
 // (12.35) What the friends list shows. Called when the presence was just set, or the link went from waiting to connected or back.
 void SteamTransport::update_presence() {
     presence_dirty_ = false;
-    presence_connected_ = connected_;
+    // (13.24) a hub stays open ("Join Game" offered) while a slot is free; a two-player link closes once the partner is there, as before
+    const bool full = connected_ && (!hub_ || joiners_here() >= max_joiners_);
+    presence_connected_ = full;
     if (presence_connect_.empty()) return;
-    const bool a = api_->set_rich_presence("status", connected_ ? "Resident Evil 7 co-op: playing together" : "Resident Evil 7 co-op: waiting for a friend");
-    const bool b = api_->set_rich_presence("connect", connected_ ? std::string() : presence_connect_);
+    const bool a = api_->set_rich_presence("status", full ? "Resident Evil 7 co-op: playing together"
+                                                          : (connected_ ? "Resident Evil 7 co-op: playing, room for more" : "Resident Evil 7 co-op: waiting for a friend"));
+    const bool b = api_->set_rich_presence("connect", full ? std::string() : presence_connect_);
     if (a && b) {
         presence_set_ = true;
         if (!presence_told_) {
@@ -78,7 +82,12 @@ void SteamTransport::update_presence() {
 }
 
 bool SteamTransport::raw_send(const void* data, size_t len) {
-    const int r = api_->send(peer_, data, len, true);
+    if (peer_ == 0) return false;  // (13.24) a hub nobody has reached yet
+    return raw_send_to(peer_, data, len);
+}
+
+bool SteamTransport::raw_send_to(uint64_t to, const void* data, size_t len) {
+    const int r = api_->send(to, data, len, true);
     // (12.136) a refusal is written once per 10 s at most, with how many came since: the 12.134 host log had ~460 lines of answer 25 in two seconds
     if (r != 1) {
         ++fails_since_log_;
@@ -95,12 +104,13 @@ bool SteamTransport::raw_send(const void* data, size_t len) {
         ++send_failures_;
         return false;
     }
-    last_tx_ = now_();
+    if (to == peer_) last_tx_ = now_();
     return true;
 }
 
 // A hello is 8 bytes: "S7HI" and a counter. It is eaten here (it never reaches the engine) but it counts as hearing the other player.
 void SteamTransport::send_hello(Clock::time_point now) {
+    if (peer_ == 0) return;  // (13.24) a hub nobody has reached yet
     uint8_t h[8] = {'S', '7', 'H', 'I', 0, 0, 0, 0};
     const uint32_t n = ++hello_seq_;
     std::memcpy(h + 4, &n, sizeof(n));
@@ -111,6 +121,7 @@ void SteamTransport::send_hello(Clock::time_point now) {
 // What Steam says about the session with the friend, logged when it changes: this is what separates "the other side never answered" from "Steam gave
 // up on the route" from "we never started a session at all".
 void SteamTransport::poll_session(Clock::time_point now) {
+    if (peer_ == 0) return;  // (13.24)
     if (std::chrono::duration_cast<std::chrono::milliseconds>(now - last_session_check_).count() < kSessionPollMs) return;
     last_session_check_ = now;
     const SteamSessionInfo si = api_->session_info(peer_);
@@ -134,7 +145,7 @@ void SteamTransport::poll_session(Clock::time_point now) {
 // Silent for kStuckHintMs: say what is known and what to check (again every minute, five times at most).
 void SteamTransport::tell_stuck(Clock::time_point now) {
     const auto since = std::chrono::duration_cast<std::chrono::milliseconds>(now - started_).count();
-    if (have_rx_ || since < kStuckHintMs) return;
+    if (have_rx_ || since < kStuckHintMs || peer_ == 0) return;  // (13.24: a hub waits for friends to knock, it is not stuck)
     if (stuck_told_ > 0 && std::chrono::duration_cast<std::chrono::milliseconds>(now - last_stuck_).count() < 60000) return;
     if (stuck_told_ >= 5) return;
     ++stuck_told_;
@@ -157,7 +168,19 @@ void SteamTransport::pump() {
     std::vector<SteamMessage> msgs;
     api_->receive(msgs, 64);
     for (auto& m : msgs) {
+        if (!banned_.empty() && is_banned(m.from)) continue;  // (13.24) kicked: nothing of theirs is taken, nor counted
+        // (13.24) a hub nobody has reached yet: the first friend who does is the primary (the two-player partner of all the old code)
+        if (hub_ && peer_ == 0 && m.from != 0 && m.from != self_ && !is_banned(m.from) &&
+            std::none_of(extras_.begin(), extras_.end(), [&](const Extra& x) { return x.id == m.from; })) {
+            peer_ = m.from;
+            have_rx_ = connected_ = false;
+            last_rx_ = last_accept_ = now;
+            api_->accept_session(peer_);
+            presence_dirty_ = true;
+            say("Steam: " + std::to_string(peer_) + " joined your lobby.");
+        }
         if (m.from != peer_) {
+            if (hub_ && hub_take(m, now)) continue;  // (13.24)
             ++strays_;
             if (!stray_told_) {
                 stray_told_ = true;
@@ -187,7 +210,7 @@ void SteamTransport::pump() {
     }
 
     // (12.35) the friends list follows the link (waiting <-> connected); and a "Join Game" that reaches an exe that is already in a session is only logged
-    if (presence_dirty_ || connected_ != presence_connected_) update_presence();
+    if (presence_dirty_ || (connected_ && (!hub_ || joiners_here() >= max_joiners_)) != presence_connected_) update_presence();  // (13.24: full, not just connected)
     {
         uint64_t jf = 0;
         std::string jc;
@@ -208,7 +231,7 @@ void SteamTransport::pump() {
     }
 
     // A friend who started later: until something has arrived, the session is accepted again every couple of seconds.
-    if (!have_rx_ && std::chrono::duration_cast<std::chrono::milliseconds>(now - last_accept_).count() >= kAcceptEveryMs) {
+    if (peer_ != 0 && !have_rx_ && std::chrono::duration_cast<std::chrono::milliseconds>(now - last_accept_).count() >= kAcceptEveryMs) {
         last_accept_ = now;
         api_->accept_session(peer_);
     }
@@ -219,6 +242,239 @@ void SteamTransport::pump() {
 
     poll_session(now);
     tell_stuck(now);
+    if (hub_ || !extras_.empty()) hub_upkeep(now);  // (13.24)
+}
+
+// ---- (13.24) the hub ---------------------------------------------------------------------------------------------------------------------------------
+
+std::unique_ptr<SteamTransport> SteamTransport::create_hub(std::unique_ptr<ISteamApi> api, int max_joiners, std::string& err) {
+    if (!api) {
+        err = "Steam is not available in this build";
+        return nullptr;
+    }
+    if (!api->init(err)) {
+        if (err.empty()) err = "Steam could not be started";
+        return nullptr;
+    }
+    const uint64_t self = api->self_id();
+    if (self == 0) {
+        err = "Steam started but says nobody is signed in";
+        return nullptr;
+    }
+    std::unique_ptr<SteamTransport> t(new SteamTransport());
+    t->api_ = std::move(api);
+    t->self_ = self;
+    t->last_rx_ = t->last_accept_ = t->last_relay_check_ = t->started_ = t->last_tx_ = t->last_session_check_ = t->last_stuck_ = t->now_();
+    t->set_hub(true, max_joiners);
+    t->say("Steam: signed in as " + t->api_->self_name() + " (Steam ID " + std::to_string(self) + "). Your lobby is open for up to " +
+           std::to_string(t->max_joiners_) + " friends: invite them, or they use Join Game on you in their Steam friends list.");
+    return t;
+}
+
+void SteamTransport::set_hub(bool on, int max_joiners) {
+    if (!on) {  // no longer the host: the others go to the new host (they follow the roster), their sessions here end
+        for (const auto& x : extras_) api_->close_session(x.id);
+        extras_.clear();
+        extra_inbox_.clear();
+    }
+    hub_ = on;
+    max_joiners_ = std::max(1, std::min(max_joiners, kMaxPlayers - 1));
+    last_knock_ = Clock::time_point{};
+    friends_read_ = false;
+    presence_dirty_ = true;
+}
+
+bool SteamTransport::is_banned(uint64_t id) const { return std::find(banned_.begin(), banned_.end(), id) != banned_.end(); }
+
+int SteamTransport::joiners_here() const {
+    int n = (peer_ != 0 && connected_) ? 1 : 0;
+    for (const auto& x : extras_) if (x.connected) ++n;
+    return n;
+}
+
+std::vector<uint64_t> SteamTransport::extra_ids() const {
+    std::vector<uint64_t> out;
+    for (const auto& x : extras_) out.push_back(x.id);
+    return out;
+}
+
+bool SteamTransport::extra_connected(uint64_t id) const {
+    for (const auto& x : extras_) if (x.id == id) return x.connected;
+    return false;
+}
+
+void SteamTransport::hello_to(uint64_t to) {
+    uint8_t h[8] = {'S', '7', 'H', 'I', 0, 0, 0, 0};
+    const uint32_t n = ++hello_seq_;
+    std::memcpy(h + 4, &n, sizeof(n));
+    if (raw_send_to(to, h, sizeof(h))) ++hellos_sent_;
+}
+
+bool SteamTransport::send_to(uint64_t id, const void* data, size_t len) {
+    if (!api_ || len == 0 || id == 0) return false;
+    if (id == peer_) return raw_send(data, len);
+    for (auto& x : extras_) {
+        if (x.id != id) continue;
+        if (!raw_send_to(id, data, len)) return false;
+        x.last_tx = now_();
+        return true;
+    }
+    return false;
+}
+
+bool SteamTransport::recv_extra(uint64_t& from, std::vector<uint8_t>& out) {
+    if (extra_inbox_.empty()) return false;
+    from = extra_inbox_.front().first;
+    out = std::move(extra_inbox_.front().second);
+    extra_inbox_.pop_front();
+    return true;
+}
+
+bool SteamTransport::take_left(uint64_t& id) {
+    if (left_.empty()) return false;
+    id = left_.front();
+    left_.pop_front();
+    return true;
+}
+
+// Someone who is not the primary: an extra, or a friend taking a free slot. false = not for the hub (counted as a stray by the caller).
+bool SteamTransport::hub_take(SteamMessage& m, Clock::time_point now) {
+    if (m.from == 0 || m.from == self_) return false;
+    if (is_banned(m.from)) return true;  // kicked: swallowed
+    Extra* x = nullptr;
+    for (auto& e : extras_) if (e.id == m.from) x = &e;
+    if (!x) {
+        if (1 + static_cast<int>(extras_.size()) >= max_joiners_) {
+            if (!full_told_) {
+                full_told_ = true;
+                say("Steam: " + std::to_string(m.from) + " tried to join, but your lobby is full (" + std::to_string(max_joiners_ + 1) + " players).");
+            }
+            return true;
+        }
+        extras_.push_back(Extra{m.from, false, now, Clock::time_point{}});
+        x = &extras_.back();
+        api_->accept_session(m.from);
+        say("Steam: " + std::to_string(m.from) + " joined your lobby.");
+    }
+    x->last_rx = now;
+    const bool was = x->connected;
+    x->connected = true;
+    if (is_hello(m.data)) {
+        ++hellos_seen_;
+        if (!was) { hello_to(x->id); x->last_tx = now; }
+        return true;
+    }
+    if (extra_inbox_.size() < 512) extra_inbox_.emplace_back(m.from, std::move(m.data));
+    return true;
+}
+
+// The primary went away (gone, or kicked): its slot goes to the first extra still connected, which then carries the game data.
+void SteamTransport::drop_primary(Clock::time_point now) {
+    if (peer_ != 0) api_->close_session(peer_);
+    peer_ = 0;
+    connected_ = have_rx_ = false;
+    presence_dirty_ = true;
+    for (size_t i = 0; i < extras_.size(); ++i) {
+        if (!extras_[i].connected) continue;
+        peer_ = extras_[i].id;
+        connected_ = have_rx_ = true;
+        last_rx_ = extras_[i].last_rx;
+        last_tx_ = now;
+        extras_.erase(extras_.begin() + static_cast<std::ptrdiff_t>(i));
+        say("Steam: " + std::to_string(peer_) + " now carries the game with you (the first player in the lobby left).");
+        break;
+    }
+}
+
+void SteamTransport::hub_upkeep(Clock::time_point now) {
+    using std::chrono::duration_cast;
+    using std::chrono::milliseconds;
+    // the extras: hellos, lost, gone
+    for (size_t i = 0; i < extras_.size();) {
+        Extra& x = extras_[i];
+        const auto quiet = duration_cast<milliseconds>(now - x.last_rx).count();
+        if (x.connected && quiet > kLostAfterMs) {
+            x.connected = false;
+            say("Steam: nothing from " + std::to_string(x.id) + " for " + std::to_string(kLostAfterMs / 1000) + " s. Waiting.");
+        }
+        if (quiet > kJoinerGoneMs) {
+            say("Steam: " + std::to_string(x.id) + " left your lobby.");
+            left_.push_back(x.id);
+            api_->close_session(x.id);
+            extras_.erase(extras_.begin() + static_cast<std::ptrdiff_t>(i));
+            continue;
+        }
+        if (duration_cast<milliseconds>(now - x.last_tx).count() >= (x.connected ? kKeepAliveMs : kHelloEveryMs)) {
+            hello_to(x.id);
+            x.last_tx = now;
+        }
+        ++i;
+    }
+    if (!hub_) return;
+    // the primary gone for good (only in a hub: a two-player link keeps waiting for its partner, as before)
+    if (peer_ != 0 && have_rx_ && duration_cast<milliseconds>(now - last_rx_).count() > kJoinerGoneMs) {
+        say("Steam: " + std::to_string(peer_) + " left your lobby.");
+        left_.push_back(peer_);
+        drop_primary(now);
+    }
+    // friends who knock: accept their sessions while a slot is free
+    if (joiners_here() >= max_joiners_) return;
+    if (!friends_read_ || duration_cast<milliseconds>(now - last_friends_).count() >= 60000) {
+        friends_read_ = true;
+        last_friends_ = now;
+        friends_.clear();
+        for (const auto& f : api_->friends()) if (f.online) friends_.push_back(f.id);
+    }
+    if (duration_cast<milliseconds>(now - last_knock_).count() < kAcceptEveryMs) return;
+    last_knock_ = now;
+    for (uint64_t f : friends_) if (!is_banned(f)) api_->accept_session(f);
+}
+
+void SteamTransport::ban(uint64_t id) {
+    if (id == 0 || id == self_) return;
+    if (!is_banned(id)) banned_.push_back(id);
+    for (size_t i = 0; i < extras_.size(); ++i) {
+        if (extras_[i].id != id) continue;
+        api_->close_session(id);
+        extras_.erase(extras_.begin() + static_cast<std::ptrdiff_t>(i));
+        break;
+    }
+    if (id == peer_) {
+        if (hub_) drop_primary(now_());
+        else {  // a two-player host: alone from now on (no hub, so nobody else is taken in)
+            api_->close_session(peer_);
+            peer_ = 0;
+            connected_ = have_rx_ = false;
+            presence_dirty_ = true;
+        }
+    }
+    friends_.erase(std::remove(friends_.begin(), friends_.end(), id), friends_.end());
+}
+
+void SteamTransport::retarget(uint64_t id) {
+    if (id == 0 || id == self_ || id == peer_) return;
+    for (size_t i = 0; i < extras_.size(); ++i)
+        if (extras_[i].id == id) { extras_.erase(extras_.begin() + static_cast<std::ptrdiff_t>(i)); break; }
+    if (peer_ != 0) api_->close_session(peer_);
+    const auto now = now_();
+    peer_ = id;
+    connected_ = have_rx_ = false;
+    last_rx_ = last_accept_ = now;
+    session_state_seen_ = -1;
+    api_->accept_session(peer_);
+    presence_dirty_ = true;
+    send_hello(now);
+    say("Steam: now talking to " + std::to_string(id) + ".");
+}
+
+void SteamTransport::expect(uint64_t id) {
+    if (id == 0 || id == self_ || id == peer_ || is_banned(id)) return;
+    for (const auto& x : extras_) if (x.id == id) return;
+    if (peer_ == 0) { retarget(id); return; }
+    const auto now = now_();
+    extras_.push_back(Extra{id, false, now, now});
+    api_->accept_session(id);
+    hello_to(id);
 }
 
 bool SteamTransport::send(const void* data, size_t len) {

@@ -5863,10 +5863,172 @@ static void test_ui_theme() {
     CHECK(extra_for(ui_layout::kClientW, client_height(ui_layout::kLogMin), ui_layout::kLogWant).dy == ui_layout::kLogMin - ui_layout::kLogWant);  // the log shrinks to its minimum
 }
 
+// ---- (13.24) the lobby for up to 4: roster and kick texts, the next host, the hub over the mock Steam ----------------------------------------------
+static void test_lobby4() {
+    const uint64_t A = 76561198000000001ULL, B = 76561198000000002ULL, C = 76561198000000003ULL, D = 76561198000000004ULL, H = 76561198900000009ULL;
+    // texts
+    Roster r;
+    r.epoch = 3;
+    r.host = H;
+    r.next = B;
+    r.members = {{H, "Hana|x"}, {A, "Al"}, {B, "Bo~b"}};
+    Roster back;
+    CHECK(parse_roster(roster_text(r), back) && back.epoch == 3 && back.host == H && back.next == B && back.members.size() == 3 &&
+          back.members[0].name == "Hana|x" && back.members[2].name == "Bo~b");
+    const std::string hs = std::to_string(H), as = std::to_string(A);
+    CHECK(!parse_roster("roster|1|3|" + hs + "|0", back));                                      // nobody in it
+    CHECK(!parse_roster("roster|1|3|" + hs + "|0|" + as + "~a", back));                         // the host is not in it
+    CHECK(!parse_roster("roster|1|3|" + hs + "|0|" + hs + "~h|" + hs + "~h", back));            // a member twice
+    CHECK(!parse_roster("roster|1|3|" + hs + "|0|" + hs + "~h|1~a|2~b|3~c|4~d", back));         // more than 4
+    CHECK(!parse_roster("lobby|1|3|" + hs + "|" + hs + "|x", back));
+    CHECK(parse_roster("roster|1|1|" + hs + "||" + hs + "~h", back) && back.next == 0);       // an empty next host
+    uint64_t k = 0;
+    CHECK(parse_kick(kick_text(A), k) && k == A);
+    CHECK(!parse_kick("kick|1|0", k) && !parse_kick("kick|1|x", k) && !parse_kick("kick|2|5", k));
+    std::mt19937_64 rng(7);
+    CHECK(pick_next_host({}, rng) == 0);
+    std::set<uint64_t> picked;
+    for (int i = 0; i < 200; ++i) {
+        const uint64_t p = pick_next_host({A, B, C}, rng);
+        CHECK(p == A || p == B || p == C);
+        picked.insert(p);
+    }
+    CHECK(picked.size() == 3);  // random, not always the same one
+
+    // the lobby: the one who opens it hosts, even with the higher Steam ID
+    bool ans = false;
+    Lobby h;
+    h.reset(H, 0);
+    h.start_as_hub();
+    CHECK(h.i_host() && h.epoch() == 1);
+    CHECK(!h.heard(0, A, A, "Al", ans) && h.i_host() && ans);  // A's old-rule record (epoch 0) loses; ours goes back
+    Lobby a;
+    a.reset(A, H);
+    CHECK(a.i_host());  // the old rule, until the hub's record comes
+    CHECK(a.heard(1, H, H, "Hana", ans) && a.host() == H);
+    // the roster, then the host leaves: everybody takes the same next host
+    std::vector<std::pair<uint64_t, std::string>> mem = {{H, "Hana"}, {A, "Al"}, {B, "Bo"}, {C, "Cy"}};
+    CHECK(!a.adopt(1, H, B, mem) && a.size() == 4 && a.next_host() == B);
+    Lobby b, c;
+    b.reset(B, H);
+    c.reset(C, H);
+    b.adopt(1, H, B, mem);
+    c.adopt(1, H, B, mem);
+    CHECK(a.left(H) && b.left(H) && c.left(H));
+    CHECK(a.host() == B && b.host() == B && c.host() == B && b.i_host() && a.epoch() == 2 && b.epoch() == 2 && c.epoch() == 2);
+    // no next host named: the lowest id still here
+    Lobby c2;
+    c2.reset(C, H);
+    c2.adopt(1, H, 0, mem);
+    CHECK(c2.left(H) && c2.host() == A);
+    // a roster without us, or behind ours, is not taken
+    Lobby d;
+    d.reset(D, H);
+    CHECK(!d.adopt(1, H, B, mem) && d.size() == 2);
+    CHECK(!a.adopt(1, H, B, mem) && a.host() == B);
+    // a joiner leaving (or kicked) does not move the host; the next host is forgotten when it was them
+    h.heard(1, H, B, "Bo", ans);
+    h.set_next_host(B);
+    CHECK(!h.left(B) && h.i_host() && h.next_host() == 0);
+    // a two-player game: the host leaving makes you the host
+    Lobby two;
+    two.reset(A, B);
+    two.heard(0, A, B, "Bo", ans);
+    std::string why;
+    CHECK(two.transfer(B, why) && two.host() == B);  // A handed it to B, then B left
+    CHECK(two.left(B) && two.i_host());
+
+    // the hub over the mock Steam: H opens it; A, B, C, D knock (D is one too many)
+    auto net = std::make_shared<MockSteamHub>();
+    auto now = std::chrono::steady_clock::now();
+    auto clk = [&] { return now; };
+    std::string err, st;
+    auto api_a = std::make_unique<MockSteamApi>(net, A, "Al");
+    auto api_b = std::make_unique<MockSteamApi>(net, B, "Bo");
+    auto api_c = std::make_unique<MockSteamApi>(net, C, "Cy");
+    auto api_d = std::make_unique<MockSteamApi>(net, D, "Di");
+    auto th = SteamTransport::create_hub(std::make_unique<MockSteamApi>(net, H, "Hana"), 3, err);
+    CHECK(th != nullptr && th->hub() && th->peer_id() == 0);
+    if (!th) return;
+    th->set_clock_for_tests(clk);
+    CHECK(th->take_status(st) && st.find("lobby is open for up to 3") != std::string::npos);
+    uint8_t buf[64];
+    CHECK(!th->send("x", 1));          // nobody to send to yet
+    CHECK(th->recv(buf, sizeof(buf), 0) == 0);  // the friends' sessions are accepted now
+    auto ta = SteamTransport::create(std::move(api_a), H, err);
+    auto tb = SteamTransport::create(std::move(api_b), H, err);
+    auto tc = SteamTransport::create(std::move(api_c), H, err);
+    auto td = SteamTransport::create(std::move(api_d), H, err);
+    for (auto* t : {ta.get(), tb.get(), tc.get(), td.get()}) t->set_clock_for_tests(clk);
+    th->recv(buf, sizeof(buf), 0);
+    CHECK(th->peer_id() == A);  // the first who reached it is the primary
+    CHECK((th->extra_ids() == std::vector<uint64_t>{B, C}));
+    CHECK(th->extra_connected(B) && th->extra_connected(C));
+    // game data only with the primary
+    CHECK(th->send("game", 4));
+    CHECK(ta->recv(buf, sizeof(buf), 0) == 4 && std::memcmp(buf, "game", 4) == 0);
+    CHECK(tb->recv(buf, sizeof(buf), 0) == 0 && tb->connected());  // B heard the hub's hello, nothing else
+    // the lobby's messages with the others
+    CHECK(tb->send("lobby", 5));
+    th->recv(buf, sizeof(buf), 0);
+    uint64_t from = 0;
+    std::vector<uint8_t> dd;
+    CHECK(th->recv_extra(from, dd) && from == B && dd.size() == 5);
+    CHECK(!th->recv_extra(from, dd));
+    CHECK(th->send_to(C, "hi", 2) && tc->recv(buf, sizeof(buf), 0) == 2);
+    CHECK(!th->send_to(D, "no", 2));  // D is not in
+    // kicking the primary: its slot goes to B; A is refused from now on, and D gets the free slot
+    th->ban(A);
+    CHECK(th->peer_id() == B && (th->extra_ids() == std::vector<uint64_t>{C}) && th->is_banned(A));
+    CHECK(ta->send("still here", 10));
+    CHECK(th->recv(buf, sizeof(buf), 0) == 0);
+    now += std::chrono::milliseconds(1100);
+    td->recv(buf, sizeof(buf), 0);  // D says hello again
+    th->recv(buf, sizeof(buf), 0);
+    CHECK((th->extra_ids() == std::vector<uint64_t>{C, D}));
+    // silence: the extras leave, then the primary (a hub only)
+    now += std::chrono::milliseconds(kJoinerGoneMs + 1000);
+    th->recv(buf, sizeof(buf), 0);
+    std::set<uint64_t> left;
+    uint64_t g = 0;
+    while (th->take_left(g)) left.insert(g);
+    CHECK((left == std::set<uint64_t>{B, C, D}) && th->peer_id() == 0 && th->extra_ids().empty());
+    // a joiner whose host changed talks to the new one
+    tc->retarget(B);
+    CHECK(tc->peer_id() == B);
+    // a two-player host (no hub) that kicks its partner stays alone
+    auto net2 = std::make_shared<MockSteamHub>();
+    auto p1 = SteamTransport::create(std::make_unique<MockSteamApi>(net2, A, "Al"), B, err);
+    auto p2 = SteamTransport::create(std::make_unique<MockSteamApi>(net2, B, "Bo"), A, err);
+    CHECK(p1 && p2);
+    if (!p1 || !p2) return;
+    p2->send("a", 1);
+    CHECK(p1->recv(buf, sizeof(buf), 0) == 1);
+    p1->ban(B);
+    CHECK(p1->peer_id() == 0 && !p1->connected());
+    p2->send("b", 1);
+    CHECK(p1->recv(buf, sizeof(buf), 0) == 0);
+}
+
 int main() {
     const fs::path tmp = fs::temp_directory_path() / "re7mp_test_data";
     fs::remove_all(tmp);
     fs::create_directories(tmp);
+    if (std::getenv("RE7MP_ONLY_LOBBY")) {  // (13.24) quick run of the lobby and Steam link checks only
+        test_lobby4();
+        test_steam_transport();
+        test_steam_hello();
+        test_steam_engines(tmp);  // two engines over the mock Steam: the two-player link is unchanged
+        fs::remove_all(tmp);
+        std::printf(g_failed ? "%d check(s) FAILED\n" : "lobby checks passed\n", g_failed);
+        return g_failed ? 1 : 0;
+    }
+    if (std::getenv("RE7MP_ONLY_TCP")) {  // (13.24) quick run of the two-engine TCP checks only
+        test_tcp_network(tmp);
+        fs::remove_all(tmp);
+        std::printf(g_failed ? "%d check(s) FAILED\n" : "tcp checks passed\n", g_failed);
+        return g_failed ? 1 : 0;
+    }
     if (std::getenv("RE7MP_ONLY_RESIGN")) {  // quick run of the re-signing unit checks only (used for mutation testing)
         test_save_resign(tmp);
         fs::remove_all(tmp);

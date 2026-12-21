@@ -48,6 +48,7 @@ struct Config {
     std::string name = "Player";  // shown above you on the other player's screen
     Transport transport = Transport::TcpHost;
     uint64_t peer_steam_id = 0;                                       // (10.10) Steam transports: the other player's SteamID64
+    bool lobby4 = false;  // (13.24) "4-player lobby (experimental)": a Steam host with no friend entered opens a lobby (the hub) for up to 3 friends
     std::function<std::unique_ptr<ISteamApi>()> steam_api;            // (10.10) makes the Steam interface (the exe: the game's own steam_api64.dll; the tests: a mock)
     BotMode bot_mode = BotMode::Follow;  // loopback mode only
     std::string bot_character;           // (10.5) the character the friend looks like (a key of bot_character_ok(): "ethan", "mia" ...); "" = it says nothing
@@ -92,6 +93,11 @@ struct Status {
     std::vector<std::string> lobby_rows;  // (12.117) one row per player for the launcher's list: "<name>   Host" / "<name>   Joined"
     bool can_give_host = false;  // I host and the other player's exe can take the role
     std::string give_to;         // their name, for the button
+    // (13.24) the lobby for up to 4, and Kick (for everyone)
+    std::vector<uint64_t> lobby_ids;  // the same order as lobby_rows; 0 = not kickable (you, the host, or this exe is not the host)
+    uint64_t host_steam_id = 0;       // the host's Steam ID (0 over TCP or before anybody answered): the window shows it in the Steam ID box of a joiner
+    bool kicked = false;              // the host removed this player (the link stopped)
+    bool lobby_open = false;          // this exe hosts a lobby for up to 4
 };
 
 class Engine {
@@ -114,6 +120,10 @@ public:
     void set_bot_character(const std::string& key);  // (10.5) what the friend looks like; "", "auto" or "none" = it says nothing again
     void teleport_bot_here();  // stationary bot: move it to where you are now
     void give_host() { give_host_req_ = true; }  // (12.116) hand the host role to the other player (only the host can)
+    void kick(uint64_t id) {  // (13.24) the host removes a player (any lobby, two players too)
+        std::lock_guard<std::mutex> g(mu_);
+        kick_req_.push_back(id);
+    }
     // (12.118) bug reports: tell the other player's launcher that a report was filed (it makes its own zip with the same id); and the ones they filed
     void send_bug_note(const std::string& msg) { std::lock_guard<std::mutex> g(mu_); bug_out_.push_back(msg); }
     std::vector<std::string> drain_bug_notes() { std::lock_guard<std::mutex> g(mu_); std::vector<std::string> o; o.swap(bug_in_); return o; }
@@ -145,6 +155,9 @@ private:
     std::atomic<bool> bot_teleport_{false};
     std::atomic<bool> give_host_req_{false};  // (12.116)
     uint64_t lobby_self_ = 0, lobby_peer_ = 0; // (12.116) ids in the lobby: Steam IDs, or 1 / 2 over TCP
+    class SteamTransport* steam_ = nullptr;  // (13.24) net_ when it is the Steam link (the hub's extra calls)
+    class TcpTransport* tcp_ = nullptr;      // (13.24) net_ when it is a TCP link (Kick)
+    std::vector<uint64_t> kick_req_;         // (13.24) under mu_
     std::string name_;
     mutable std::mutex mu_;
     Status status_;

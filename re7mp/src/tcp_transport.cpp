@@ -206,6 +206,12 @@ void TcpTransport::note_refused(uint32_t ip_be) {
                       ". If " + ip_text(ip_be) + " is the other player, clear that box (it is optional) or type " + ip_text(ip_be) + " in it.");
 }
 
+void TcpTransport::kick() {  // (13.24)
+    if (role_ != Role::Host || conn_ == kNoSock) return;
+    if (conn_ip_be_ != 0) banned_ips_.push_back(conn_ip_be_);
+    disconnect("the host removed that player");
+}
+
 void TcpTransport::disconnect(const std::string& why) {
     if (conn_ != kNoSock) close_raw(conn_);
     conn_ = kNoSock;
@@ -292,6 +298,11 @@ void TcpTransport::service() {
                 note_refused(from.sin_addr.s_addr);
                 continue;
             }
+            if (std::find(banned_ips_.begin(), banned_ips_.end(), from.sin_addr.s_addr) != banned_ips_.end()) {  // (13.24) kicked
+                close_raw(s);
+                continue;
+            }
+            conn_ip_be_ = from.sin_addr.s_addr;
             const bool replaced = conn_ != kNoSock;
             on_connected(s, (replaced ? "TCP: the other player reconnected" : "TCP: the other player connected") + std::string(" (from ") + ip_text(from.sin_addr.s_addr) + ").");
         }

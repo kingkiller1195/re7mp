@@ -47,6 +47,9 @@ public:
     int recv(void* buf, size_t cap, int timeout_ms) override;
     bool take_status(std::string& msg) override;
     bool connected() const { return conn_ != kNoSock; }
+    // (13.24) Kick (host only): the connection is closed and its address refused until this link ends. The joiner's exe also stops by itself when it gets
+    // the host's kick message; this is for an exe too old to understand it.
+    void kick();
 
 private:
     static constexpr uintptr_t kNoSock = static_cast<uintptr_t>(-1);
@@ -80,6 +83,8 @@ private:
     std::chrono::steady_clock::time_point connected_at_{}, refused_at_{};
     int quick_drops_ = 0;           // Join: connections in a row that were dropped within 3 s
     uint32_t refused_ip_be_ = 0;    // Host: the last address that was turned away (logged once, again after 30 s)
+    uint32_t conn_ip_be_ = 0;       // (13.24) Host: the address of the live connection
+    std::vector<uint32_t> banned_ips_;  // (13.24) Host: kicked addresses
 };
 
 }  // namespace re7mp

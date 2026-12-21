@@ -10,6 +10,7 @@
 // Ids are 64-bit: the Steam ID over Steam; over TCP 1 = the PC that listens, 2 = the one that connects. Members are a list so more than two players
 // fit the same message later (the transport is still one peer).
 #include <algorithm>
+#include <utility>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -72,6 +73,7 @@ public:
         if (peer != 0 && peer != self) members_.push_back({peer, "", false});
         epoch_ = 0;
         host_ = default_host();
+        next_host_ = 0;
     }
     // a record remembered from the last session with the same partner; only used once their exe answers (see heard)
     void remember(uint32_t epoch, uint64_t host) { saved_epoch_ = epoch; saved_host_ = host; }
@@ -131,15 +133,50 @@ public:
         return true;
     }
 
-    // A member that left (the link dropped for good): if they hosted, the lowest id still here hosts, one epoch on
+    // A member that left (the link dropped for good, or kicked): if they hosted, the NEXT host they named takes over (13.24: picked at random by the host and
+    // sent to everyone in the roster, so all joiners end up the same), else the lowest id still here; one epoch on. (Was never called before 13.24.)
     bool left(uint64_t id) {
         if (id == self_) return false;
         members_.erase(std::remove_if(members_.begin() + 1, members_.end(), [&](const LobbyMember& m) { return m.id == id; }), members_.end());
+        if (next_host_ == id) next_host_ = 0;
         if (host_ != id) return false;
         ++epoch_;
-        host_ = default_host();
+        host_ = (next_host_ != 0 && is_member(next_host_)) ? next_host_ : default_host();
+        next_host_ = 0;
         return true;
     }
+
+    // (13.24) THE LOBBY FOR UP TO 4 (peers.hpp). The one who opens the lobby hosts it: epoch 1 (above the old rule's 0), so a joiner with a lower Steam ID
+    // follows it instead of taking the role by the old rule.
+    void start_as_hub() {
+        epoch_ = 1;
+        host_ = self_;
+        next_host_ = 0;
+    }
+    uint64_t next_host() const { return next_host_; }
+    void set_next_host(uint64_t id) { next_host_ = (id == 0 || is_member(id)) ? id : 0; }
+    // The host's roster (joiners only): its members, its host and its next host replace ours when it is not behind. Returns true when the host changed here.
+    bool adopt(uint32_t epoch, uint64_t host, uint64_t next, const std::vector<std::pair<uint64_t, std::string>>& members) {
+        if (epoch < epoch_) return false;
+        bool self_in = false;
+        for (const auto& p : members) if (p.first == self_) self_in = true;
+        if (!self_in) return false;  // a roster that does not have us is not for us
+        std::vector<LobbyMember> keep;
+        keep.push_back(members_[0]);
+        for (const auto& p : members) {
+            if (p.first == self_) continue;
+            const LobbyMember* old = find_c(p.first);
+            keep.push_back({p.first, p.second.empty() && old ? old->name : p.second, old ? old->seen : true});
+        }
+        members_ = std::move(keep);
+        const uint64_t before = host_;
+        epoch_ = epoch;
+        host_ = is_member(host) ? host : before;
+        next_host_ = is_member(next) ? next : 0;
+        return host_ != before;
+    }
+    size_t size() const { return members_.size(); }
+    bool has(uint64_t id) const { return find_c(id) != nullptr; }  // (13.24)
 
 private:
     uint64_t default_host() const {
@@ -161,6 +198,7 @@ private:
     uint32_t epoch_ = 0;
     uint32_t saved_epoch_ = 0;
     uint64_t saved_host_ = 0;
+    uint64_t next_host_ = 0;  // (13.24)
     std::vector<LobbyMember> members_;
 };
 

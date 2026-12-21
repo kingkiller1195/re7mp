@@ -174,6 +174,8 @@ enum : int {
     IDC_BAL_SWITCH = 1097,
     IDC_BAL_ENEMIES = 1098,  // (13.23)
     IDC_BAL_BOSSES = 1099,
+    IDC_LOBBY4 = 1100,       // (13.24) "4-player lobby (experimental)" under Give host (alpha channel only)
+    IDC_INVITE = 1101,       // (13.24) "Invite friends..." (the friend picker, sending Steam's invite, for the lobby)
     IDC_HEADER_LINE = 1061,  // the thin line under the tabs (a plain static painted in the border colour; the etched one left stripes when resized)
 };
 
@@ -191,6 +193,10 @@ struct App {
     std::string play_as_own = "auto", friend_as = "auto";  // 10.5: what each mode last had picked (the shown one is read from the drop-down)
     HWND st_hook = nullptr, st_peer = nullptr, st_local = nullptr, st_remote = nullptr, st_pkts = nullptr;
     HWND give_host = nullptr;  // (12.116)
+    HWND lobby4 = nullptr, invite = nullptr;  // (13.24)
+    std::vector<uint64_t> row_ids;            // (13.24) who each lobby row's Kick removes (0 = no Kick)
+    uint64_t shown_host = 0;                  // (13.24) the host's Steam ID last put in the Steam ID box
+    bool kicked_told = false;                 // (13.24)
     bool give_on = false;
     std::wstring give_text;
     HFONT font = nullptr;
@@ -409,6 +415,7 @@ void save_ini() {
     WritePrivateProfileStringW(L"re7mp", L"enemy_sync", IsDlgButtonChecked(g.hwnd, IDC_ENEMY) == BST_CHECKED ? L"1" : L"0", p.c_str());  // 10.19
     WritePrivateProfileStringW(L"re7mp", L"health_bars", IsDlgButtonChecked(g.hwnd, IDC_HEALTHBARS) == BST_CHECKED ? L"1" : L"0", p.c_str());  // 12.4
     WritePrivateProfileStringW(L"re7mp", L"boss_bar", IsDlgButtonChecked(g.hwnd, IDC_BOSSBAR) == BST_CHECKED ? L"1" : L"0", p.c_str());  // 12.176
+    WritePrivateProfileStringW(L"re7mp", L"lobby4", IsDlgButtonChecked(g.hwnd, IDC_LOBBY4) == BST_CHECKED ? L"1" : L"0", p.c_str());  // (13.24)
     {   // (12.31) the death options, and the colour mode
         const DeathOptions o = death_from_ui();
         WritePrivateProfileStringW(L"re7mp", L"death_mode", std::to_wstring(o.death_mode).c_str(), p.c_str());
@@ -491,6 +498,9 @@ void load_ini() {
     // 12.176: so does the boss bar at the top of the screen
     GetPrivateProfileStringW(L"re7mp", L"boss_bar", L"1", buf, 1024, p.c_str());
     CheckDlgButton(g.hwnd, IDC_BOSSBAR, lstrcmpiW(buf, L"0") == 0 ? BST_UNCHECKED : BST_CHECKED);
+    // (13.24) the 4-player lobby starts OFF (experimental; and it is only offered on the alpha channel)
+    GetPrivateProfileStringW(L"re7mp", L"lobby4", L"0", buf, 1024, p.c_str());
+    CheckDlgButton(g.hwnd, IDC_LOBBY4, lstrcmpiW(buf, L"1") == 0 ? BST_CHECKED : BST_UNCHECKED);
     {   // (12.31) what happens when a player dies (the default is "Downed and revive", held at 1 health, autosave does not revive) and the colour mode
         DeathOptions o;
         o.death_mode = static_cast<int>(GetPrivateProfileIntW(L"re7mp", L"death_mode", 4, p.c_str()));
@@ -843,6 +853,8 @@ struct FriendPicker {
     size_t pick = 0;
 };
 FriendPicker g_fp;
+bool g_lobby_invite = false;  // (13.24) the picker was opened by "Invite friends...": invite, and leave the Steam ID box alone
+bool lobby4_on();             // (13.24)
 
 std::wstring friend_status(const SteamFriendInfo& f) {
     if (f.in_re7) return L"Playing Resident Evil 7";
@@ -874,6 +886,76 @@ void fp_fill() {
     EnableWindow(g_fp.invite, !g_fp.shown.empty());
     EnableWindow(g_fp.use, !g_fp.shown.empty());
 }
+
+// ---- (13.24) the lobby rows: name, state, and a Kick box the host can click (two players too) --------------------------------------------------------
+RECT lobby_kick_rect(const RECT& item) { return RECT{item.right - S(46), item.top + S(1), item.right - S(4), item.bottom - S(1)}; }
+
+void lobby_row_draw(const DRAWITEMSTRUCT* d) {
+    const auto pal = ui_theme::palette(g.dark);
+    HBRUSH b = CreateSolidBrush(rgb_of(pal.edit_bg));
+    FillRect(d->hDC, &d->rcItem, b);
+    DeleteObject(b);
+    if (d->itemID == static_cast<UINT>(-1)) return;
+    const LRESULT n = SendMessageW(d->hwndItem, LB_GETTEXTLEN, d->itemID, 0);
+    if (n <= 0 || n >= 255) return;
+    wchar_t text[256] = {0};
+    SendMessageW(d->hwndItem, LB_GETTEXT, d->itemID, reinterpret_cast<LPARAM>(text));
+    const std::wstring row(text);
+    const size_t tab = row.find(L'\t');
+    const std::wstring name = row.substr(0, tab), state = tab == std::wstring::npos ? std::wstring() : row.substr(tab + 1);
+    HGDIOBJ of = SelectObject(d->hDC, reinterpret_cast<HFONT>(SendMessageW(d->hwndItem, WM_GETFONT, 0, 0)));
+    SetBkMode(d->hDC, TRANSPARENT);
+    SetTextColor(d->hDC, rgb_of(pal.edit_text));
+    const bool kick = d->itemID < g.row_ids.size() && g.row_ids[d->itemID] != 0;
+    const RECT kr = lobby_kick_rect(d->rcItem);
+    RECT nr = d->rcItem;
+    nr.left += S(4);
+    nr.right = nr.left + S(170);
+    DrawTextW(d->hDC, name.c_str(), -1, &nr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+    RECT sr = d->rcItem;
+    sr.left += S(180);
+    sr.right = kick ? kr.left - S(4) : sr.right - S(4);
+    DrawTextW(d->hDC, state.c_str(), -1, &sr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+    if (kick) {
+        HBRUSH kb = CreateSolidBrush(RGB(160, 48, 48));
+        HGDIOBJ ob = SelectObject(d->hDC, kb);
+        HGDIOBJ op = SelectObject(d->hDC, GetStockObject(NULL_PEN));
+        RoundRect(d->hDC, kr.left, kr.top, kr.right, kr.bottom, S(6), S(6));
+        SelectObject(d->hDC, op);
+        SelectObject(d->hDC, ob);
+        DeleteObject(kb);
+        RECT tr = kr;
+        SetTextColor(d->hDC, RGB(255, 255, 255));
+        DrawTextW(d->hDC, L"Kick", -1, &tr, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    }
+    SelectObject(d->hDC, of);
+}
+
+// A click on a row: only a click inside its Kick box does something, and only after a yes
+void lobby_row_clicked() {
+    const LRESULT i = SendMessageW(g.st_remote, LB_GETCURSEL, 0, 0);
+    SendMessageW(g.st_remote, LB_SETCURSEL, static_cast<WPARAM>(-1), 0);
+    if (i < 0 || static_cast<size_t>(i) >= g.row_ids.size() || g.row_ids[static_cast<size_t>(i)] == 0 || !g.ui_running) return;
+    const DWORD mp = GetMessagePos();
+    POINT pt{static_cast<short>(LOWORD(mp)), static_cast<short>(HIWORD(mp))};
+    ScreenToClient(g.st_remote, &pt);
+    RECT ir{};
+    SendMessageW(g.st_remote, LB_GETITEMRECT, static_cast<WPARAM>(i), reinterpret_cast<LPARAM>(&ir));
+    const RECT kr = lobby_kick_rect(ir);
+    if (!PtInRect(&kr, pt)) return;
+    wchar_t text[256] = {0};
+    if (SendMessageW(g.st_remote, LB_GETTEXTLEN, static_cast<WPARAM>(i), 0) < 255) SendMessageW(g.st_remote, LB_GETTEXT, static_cast<WPARAM>(i), reinterpret_cast<LPARAM>(text));
+    std::wstring name(text);
+    name = name.substr(0, name.find(L'\t'));
+    const uint64_t id = g.row_ids[static_cast<size_t>(i)];
+    if (MessageBoxW(g.hwnd, (L"Remove " + name + L" from the game?\n\nTheir link stops, and they cannot come back until you press Stop.").c_str(),
+                    widen(ui_theme::app_title()).c_str(), MB_YESNO | MB_ICONQUESTION) == IDYES) {
+        g.engine.kick(id);
+        log_line("Lobby: asked to remove " + narrow(name) + ".");
+    }
+}
+
+bool lobby4_on() { return g_alpha.on && g.lobby4 && IsDlgButtonChecked(g.hwnd, IDC_LOBBY4) == BST_CHECKED; }
 
 void fp_draw(const DRAWITEMSTRUCT* d) {
     if (d->itemID == static_cast<UINT>(-1) || d->itemID >= g_fp.shown.size()) return;
@@ -1050,11 +1132,13 @@ void show_friend_picker(const std::vector<SteamFriendInfo>& list) {
     DestroyWindow(g_fp.wnd);
     g_fp.wnd = nullptr;
     SetForegroundWindow(g.hwnd);
+    const bool lobby_invite = g_lobby_invite;  // (13.24)
+    g_lobby_invite = false;
     if (g_fp.done <= 0 || g_fp.pick >= g_fp.all.size()) return;
     const SteamFriendInfo f = g_fp.all[g_fp.pick];
-    SetWindowTextW(g.steam_id, widen(std::to_string(f.id)).c_str());
+    if (!lobby_invite) SetWindowTextW(g.steam_id, widen(std::to_string(f.id)).c_str());
     log_line("Steam: friend " + f.name + " (" + std::to_string(f.id) + ") picked.");
-    if (g_fp.done == 2) invite_friend_through_steam(f);
+    if (g_fp.done == 2 || lobby_invite) invite_friend_through_steam(f);
 }
 
 // Sends Steam's game invite with this PC's invite line, then offers to press Start (so this launcher is waiting when they accept)
@@ -1083,6 +1167,7 @@ void invite_friend_through_steam(const SteamFriendInfo& f) {
     save_ini();
     if (!g.ui_running && MessageBoxW(g.hwnd, (L"Invite sent to " + widen(f.name) + L".\n\nPress Start now, so you are waiting for them when they accept?").c_str(),
                                      widen(ui_theme::app_title()).c_str(), MB_YESNO | MB_ICONQUESTION) == IDYES) {
+        if (lobby4_on()) SetWindowTextW(g.steam_id, L"");  // (13.24) an empty box opens your lobby (a friend's ID would join theirs)
         do_start();
     }
 }
@@ -2710,6 +2795,11 @@ void update_enabled() {
         ShowWindow(g.steam_pick, steam_show);
         EnableWindow(g.steam_id, idle && net);
         EnableWindow(g.steam_pick, idle && net);
+        if (g.lobby4) {  // (13.24) the 4-player lobby: offered on the alpha channel only; Invite while it is on over Steam (running or not)
+            ShowWindow(g.lobby4, (g_alpha.on && on_re7) ? SW_SHOW : SW_HIDE);
+            EnableWindow(g.lobby4, idle);
+            ShowWindow(g.invite, (lobby4_on() && steam && on_re7) ? SW_SHOW : SW_HIDE);
+        }
         if (steam) {
             const uint64_t me = my_steam_id();
             SetWindowTextW(g.conn_note, me ? (L"your Steam ID: " + widen(std::to_string(me))).c_str() : L"Steam is not running / not signed in");
@@ -3394,6 +3484,8 @@ void do_re8_start() {
 }
 
 void do_start() {
+    g.kicked_told = false;  // (13.24)
+    g.shown_host = 0;
     if (g_installing) return;
     fs::path game;
     if (!game_dir_ok(game)) {
@@ -3431,7 +3523,11 @@ void do_start() {
     if (cfg.mode == Mode::Network && steam_selected()) {   // (10.10) over Steam's relay: the other player's Steam ID, no port
         uint64_t theirs = 0;
         std::string why;
-        if (!parse_steam_id_text(narrow(get_text(g.steam_id)), theirs, &why)) {
+        cfg.lobby4 = lobby4_on();  // (13.24)
+        std::wstring box = get_text(g.steam_id);
+        box.erase(0, box.find_first_not_of(L" \t"));
+        const bool open_lobby = cfg.lobby4 && box.empty();  // (13.24) no friend entered: open a lobby for up to 3 friends
+        if (!open_lobby && !parse_steam_id_text(narrow(get_text(g.steam_id)), theirs, &why)) {
             const std::wstring msg = L"Enter your friend's Steam ID (17 digits), or paste their invite line, or use \"Pick a friend...\".\n\n(" + widen(why) + L")";
             MessageBoxW(g.hwnd, msg.c_str(), L"Molded Together Launcher", MB_ICONINFORMATION);
             return;
@@ -3442,12 +3538,12 @@ void do_start() {
             MessageBoxW(g.hwnd, L"Steam does not seem to be running (or nobody is signed in). Start Steam, then press Start again.", L"Molded Together Launcher", MB_ICONINFORMATION);
             return;
         }
-        if (me == theirs) {
+        if (!open_lobby && me == theirs) {
             MessageBoxW(g.hwnd, L"That is your own Steam ID: enter your friend's.", L"Molded Together Launcher", MB_ICONINFORMATION);
             return;
         }
-        cfg.peer_steam_id = theirs;
-        cfg.transport = steam_i_host(me, theirs) ? Transport::SteamHost : Transport::SteamJoin;  // the lower Steam ID hosts (the engine checks it again with Steam's own answer)
+        cfg.peer_steam_id = theirs;  // (13.24: 0 when opening a lobby)
+        cfg.transport = (open_lobby || steam_i_host(me, theirs)) ? Transport::SteamHost : Transport::SteamJoin;  // the lower Steam ID hosts (the engine checks it again with Steam's own answer)
         const auto dirs = steam_dll_dirs();
         const int app = steam_app_id();
         cfg.steam_api = [dirs, app] { return make_steam_api_dynamic(dirs, app); };
@@ -3904,13 +4000,24 @@ void refresh_status() {
     {
         std::wstring all;
         for (const auto& r : st.lobby_rows) all += widen(r) + L"\n";
+        for (uint64_t id : st.lobby_ids) all += widen(std::to_string(id)) + L",";  // (13.24) a row that gains or loses its Kick is drawn again
         if (!st.running) all.clear();
         if (all != g.shown[3]) {
             g.shown[3] = all;
+            g.row_ids = st.running ? st.lobby_ids : std::vector<uint64_t>{};
             SendMessageW(g.st_remote, LB_RESETCONTENT, 0, 0);
             for (const auto& r : st.lobby_rows) if (st.running) SendMessageW(g.st_remote, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(widen(r).c_str()));
             if (!st.running) SendMessageW(g.st_remote, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Not connected"));
         }
+    }
+    // (13.24, the owner: "make the friend ID fill with just the hosts when people have joined and should change when the host is passed")
+    if (st.running && st.host_steam_id != 0 && st.host_steam_id != g.shown_host) {
+        g.shown_host = st.host_steam_id;
+        if (st.host_steam_id != my_steam_id()) SetWindowTextW(g.steam_id, widen(std::to_string(st.host_steam_id)).c_str());
+    }
+    if (st.kicked && !g.kicked_told) {  // (13.24)
+        g.kicked_told = true;
+        MessageBoxW(g.hwnd, L"The host removed you from the game.\n\nYour link has stopped; your game goes on by itself.", widen(ui_theme::app_title()).c_str(), MB_ICONINFORMATION);
     }
     {
         const bool on = st.running && st.can_give_host;
@@ -4054,13 +4161,19 @@ void create_controls() {
     // (12.117, the owner: "I dont think the positions should be shown on the exe, we should make a lobby system that lists the players rather than seperating by comma") the two
     // rows are one list of the players, one per row, the host first, with the button beside it. st_local stays as a hidden control (nothing shows positions now).
     make(L"STATIC", L"Lobby:", 0, 0, 12, 396, 90, 20, -1);
-    g.st_remote = make(L"LISTBOX", L"", LBS_NOINTEGRALHEIGHT | LBS_NOSEL | LBS_USETABSTOPS | WS_VSCROLL, WS_EX_CLIENTEDGE, 110, 394, 388 + kExtraW, 70, IDC_ST_REMOTE);
+    // (13.24) drawn by lobby_row_draw: the name, the state, and a Kick box on the rows the host may remove (a click on it asks first)
+    g.st_remote = make(L"LISTBOX", L"", LBS_NOINTEGRALHEIGHT | LBS_NOTIFY | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS | WS_VSCROLL, WS_EX_CLIENTEDGE, 110, 394, 388 + kExtraW, 70, IDC_ST_REMOTE);
+    SendMessageW(g.st_remote, LB_SETITEMHEIGHT, 0, S(16));
     {
         int stops[1] = { 150 };
         SendMessageW(g.st_remote, LB_SETTABSTOPS, 1, reinterpret_cast<LPARAM>(stops));
     }
     g.st_local = retire(make(L"STATIC", L"", 0, 0, 0, 0, 0, 0, IDC_ST_LOCAL));
     g.give_host = make(L"BUTTON", L"Give host", BS_PUSHBUTTON | tab, 0, 504 + kExtraW, 394, 164, 26, IDC_GIVE_HOST);
+    // (13.24, the owner: "a lobby system and invite system that would work for up to 4 players ... marked as experimental as a switch in the exe
+    // underneath the give host button"; "we are keeping it in the alpha builds for now") shown only on the alpha channel (update_enabled)
+    g.lobby4 = make(L"BUTTON", L"4 players (experimental)", BS_AUTOCHECKBOX | tab, 0, 504 + kExtraW, 424, 164, 20, IDC_LOBBY4);
+    g.invite = make(L"BUTTON", L"Invite friends...", BS_PUSHBUTTON | tab, 0, 504 + kExtraW, 446, 164, 24, IDC_INVITE);
     EnableWindow(g.give_host, FALSE);
     make(L"STATIC", L"Packets:", 0, 0, 12, 472, 90, 20, -1);
     g.st_pkts = make(L"STATIC", L"-", 0, 0, 110, 472, 558 + kExtraW, 20, IDC_ST_PKTS);
@@ -4198,7 +4311,7 @@ void create_controls() {
     for (const int id : {IDC_CONN_NOTE, IDC_STEAM_ID, IDC_PEER, IDC_STORY, IDC_ST_HOOK, IDC_ST_PEER, IDC_ST_LOCAL, IDC_ST_REMOTE, IDC_ST_PKTS, IDC_ST_SAVE,
                          IDC_UPD_ST, IDC_DEATH_MODE, IDC_DEATH_NOTE, IDC_CREDIT, IDC_STRIP_NOTE, IDC_RE8_HEAD, IDC_RE8_TEXT, IDC_RE8_HINT, IDC_RE8_STATUS, IDC_RE8_UPD, IDC_RE8_NOTE, IDC_BR_HEAD, IDC_BR_TEXT, IDC_FUT_BIORAND})
         anchor_id(id, A_W);
-    for (const int id : {IDC_GIVE_HOST, IDC_STEAM_PICK, IDC_UPD_BTN, IDC_ALPHA_BTN, IDC_THEME, IDC_SETTINGS, IDC_TAB_BIORAND, IDC_RE8_CHECK, IDC_FUT_VR_LINK}) anchor_id(id, A_X);
+    for (const int id : {IDC_GIVE_HOST, IDC_LOBBY4, IDC_INVITE, IDC_STEAM_PICK, IDC_UPD_BTN, IDC_ALPHA_BTN, IDC_THEME, IDC_SETTINGS, IDC_TAB_BIORAND, IDC_RE8_CHECK, IDC_FUT_VR_LINK}) anchor_id(id, A_X);
     anchor_id(IDC_LOG, A_W | A_H);
     anchor_item(header_line, A_W);
 }
@@ -4361,6 +4474,10 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 draw_owner_button(d);
                 return TRUE;
             }
+            if (d && d->CtlType == ODT_LISTBOX && d->CtlID == IDC_ST_REMOTE) {  // (13.24)
+                lobby_row_draw(d);
+                return TRUE;
+            }
             break;
         }
         case WM_COMMAND: {
@@ -4382,6 +4499,27 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_TR_JOIN:
                 case IDC_TR_STEAM: update_enabled(); if (steam_selected()) start_steam_listening(); break;  // (12.35)
                 case IDC_STEAM_PICK: start_friends_fetch(); break;
+                case IDC_ST_REMOTE:  // (13.24) Kick
+                    if (HIWORD(wp) == LBN_SELCHANGE) lobby_row_clicked();
+                    break;
+                case IDC_INVITE:  // (13.24)
+                    g_lobby_invite = true;
+                    start_friends_fetch();
+                    break;
+                case IDC_LOBBY4:  // (13.24) a warning the first time it is ticked
+                    if (IsDlgButtonChecked(g.hwnd, IDC_LOBBY4) == BST_CHECKED &&
+                        MessageBoxW(g.hwnd,
+                                    L"The 4-player lobby is EXPERIMENTAL (step 1 of 4).\n\n"
+                                    L"Leave the Steam ID box empty and press Start to open your lobby. Up to 3 friends can join: invite them with "
+                                    L"\"Invite friends...\", or they use Join Game on you in their Steam friends list.\n\n"
+                                    L"For now the game itself is shared only between you and the FIRST friend who joins; the others wait in the lobby. "
+                                    L"If the host leaves, a joiner picked at random becomes the host.\n\nTurn it on?",
+                                    widen(ui_theme::app_title()).c_str(), MB_YESNO | MB_ICONWARNING) != IDYES) {
+                        CheckDlgButton(g.hwnd, IDC_LOBBY4, BST_UNCHECKED);
+                    }
+                    save_ini();
+                    update_enabled();
+                    break;
                 case IDC_BOT_TELE:
                     if (g.ui_running) g.engine.teleport_bot_here();
                     break;
