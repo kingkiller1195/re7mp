@@ -4,7 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| nobody | | | next free: 13.21 (alpha 14 not published yet, 13.20 waits for it) |
+| Claude A | 21 Dec | the joiner follows the host's on-death settings (`re7mp.lua`: death, settings), message kind 58 | 13.21 (next free: 13.22) |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (57 is the highest found on 21 Dec; grep `re7mp.lua` before you pick one).
 
