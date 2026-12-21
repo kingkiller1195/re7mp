@@ -20,6 +20,8 @@ struct ModFiles {
     std::string defaults;  // -> reframework/data/re7mp/defaults.json (may be empty)
     std::vector<uint8_t> models_zip;  // (10.13) the full character models, packed in the exe (resource 103); empty = none carried
     std::string friend_lua;  // (12.157) addons/friend.lua (resource 105): Ethan's friend, refreshed by "Install / update mod" when it is there, like the probe
+    std::string vr_lua;      // (13.36) addons/vr.lua (resource 106): the VR add-on, refreshed while it is there, put in while vr_wanted
+    bool vr_wanted = false;  // (13.36) the "VR support" box is ticked: a missing VR add-on is put in
     std::string probe;     // (12.54) tools/probes/re7mp_probe.lua (resource 104): installed only with the developer button; "Install / update mod" refreshes it when it is there
 };
 
@@ -41,6 +43,15 @@ bool friend_installed(const std::filesystem::path& game_dir);
 bool friend_up_to_date(const std::filesystem::path& game_dir, const std::string& script);
 bool install_friend(const std::filesystem::path& game_dir, const std::string& script, std::vector<std::string>& lines);
 bool remove_friend(const std::filesystem::path& game_dir, std::vector<std::string>& lines);
+
+// ---- (13.36, 21 Dec, the owner: "make the vr additions a seperate lua like ethans friend that uninstalls and reinstalls when the vr part of the exe is ticked and updates on auto update
+// for any fixes") addons/vr.lua (resource 106) goes to reframework/autorun/re7mp/vr.lua; re7mp.lua loads it. The "VR support" box installs it when ticked and removes it when unticked;
+// "Install / update mod" (and with it the launcher's own update) refreshes it when it is there and puts it in when the box is ticked (ModFiles::vr_wanted).
+std::filesystem::path vr_path(const std::filesystem::path& game_dir);
+bool vr_installed(const std::filesystem::path& game_dir);
+bool vr_up_to_date(const std::filesystem::path& game_dir, const std::string& script);
+bool install_vr(const std::filesystem::path& game_dir, const std::string& script, std::vector<std::string>& lines);
+bool remove_vr(const std::filesystem::path& game_dir, std::vector<std::string>& lines);
 
 // ---- REFramework ----------------------------------------------------------------------------------
 

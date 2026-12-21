@@ -444,6 +444,8 @@ ModFilesCheck check_mod_files(const fs::path& game_dir, const ModFiles& files) {
         if (!read_bytes(game_dir / "reframework" / "data" / "re7mp" / "defaults.json", cur) || text_of(cur) != files.defaults) c.state = ModFilesState::Older;
     }
     if (!files.friend_lua.empty() && friend_installed(game_dir) && !friend_up_to_date(game_dir, files.friend_lua)) c.state = ModFilesState::Older;
+    // (13.36) the VR add-on: out of date when it is there, or missing while the VR support box is ticked
+    if (!files.vr_lua.empty() && (files.vr_wanted || vr_installed(game_dir)) && !vr_up_to_date(game_dir, files.vr_lua)) c.state = ModFilesState::Older;
     return c;
 }
 
@@ -521,6 +523,13 @@ InstallReport install_mod(HttpClient& http, const fs::path& game_dir, const ModF
         std::vector<std::string> fl;
         if (install_friend(game_dir, files.friend_lua, fl)) rep.lines.push_back("Ethan's friend was updated to this program's copy.");
         else for (auto& l : fl) rep.lines.push_back(l);
+    }
+    // (13.36) the VR add-on: refreshed when it is there, put in when the VR support box is ticked (never when it is not)
+    if (!files.vr_lua.empty() && (files.vr_wanted || vr_installed(game_dir)) && !vr_up_to_date(game_dir, files.vr_lua)) {
+        std::vector<std::string> vl;
+        const bool was = vr_installed(game_dir);
+        if (install_vr(game_dir, files.vr_lua, vl)) rep.lines.push_back(was ? "The VR add-on was updated to this program's copy." : "The VR add-on was put in (the VR support box is ticked).");
+        else for (auto& l : vl) rep.lines.push_back(l);
     }
     // (12.54) a developer probe that is already there is kept up to date with this program's copy (it is never ADDED here: only the developer button does that)
     if (!files.probe.empty() && probe_installed(game_dir)) {
@@ -713,6 +722,60 @@ bool remove_friend(const fs::path& game_dir, std::vector<std::string>& lines) {
     }
     fs::remove(dest.parent_path(), ec);  // the folder too, when nothing else is in it (a folder that is not empty stays)
     lines.push_back("Ethan's friend was removed (what you gave it stays in the data folder).");
+    return true;
+}
+
+// ------------------------------------------------------------------ (13.36) the VR add-on, the same way as Ethan's friend
+fs::path vr_path(const fs::path& game_dir) { return game_dir / "reframework" / "autorun" / "re7mp" / "vr.lua"; }
+
+bool vr_installed(const fs::path& game_dir) {
+    std::error_code ec;
+    return fs::is_regular_file(vr_path(game_dir), ec);
+}
+
+bool vr_up_to_date(const fs::path& game_dir, const std::string& script) {
+    std::vector<uint8_t> cur;
+    return !script.empty() && read_bytes(vr_path(game_dir), cur) && std::string(cur.begin(), cur.end()) == script;
+}
+
+bool install_vr(const fs::path& game_dir, const std::string& script, std::vector<std::string>& lines) {
+    std::error_code ec;
+    if (!fs::is_directory(game_dir, ec)) {
+        lines.push_back("The RE7 folder does not exist, so the VR add-on was not installed.");
+        return false;
+    }
+    if (script.find("re7mp-addon: vr") == std::string::npos) {
+        lines.push_back("This program does not carry the VR add-on, so nothing was installed.");
+        return false;
+    }
+    const fs::path dest = vr_path(game_dir);
+    fs::create_directories(dest.parent_path(), ec);
+    const fs::path tmp = dest.parent_path() / "vr.lua.re7mp-new";
+    bool written = false;
+    {
+        std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
+        written = f && f.write(script.data(), static_cast<std::streamsize>(script.size())) && f.flush();
+    }
+    if (written) fs::rename(tmp, dest, ec);
+    if (!written || ec) {
+        std::error_code ec2;
+        fs::remove(tmp, ec2);
+        lines.push_back("Could not write the VR add-on into " + dest.parent_path().u8string() + ". Is RE7 still running?");
+        return false;
+    }
+    lines.push_back("The VR add-on is installed: " + dest.u8string() + ". If the game is running, restart it.");
+    return true;
+}
+
+bool remove_vr(const fs::path& game_dir, std::vector<std::string>& lines) {
+    std::error_code ec;
+    const fs::path dest = vr_path(game_dir);
+    if (fs::exists(dest, ec) && (!fs::remove(dest, ec) || ec)) {
+        lines.push_back("Could not remove the VR add-on (" + ec.message() + "). Is RE7 still running?");
+        return false;
+    }
+    fs::remove(dest.parent_path(), ec);  // the folder too, when nothing else is in it (Ethan's friend keeps it)
+    lines.push_back("The VR add-on was removed.");
     return true;
 }
 }  // namespace re7mp

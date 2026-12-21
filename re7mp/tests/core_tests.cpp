@@ -3286,6 +3286,20 @@ static void test_probe_install(const fs::path& tmp) {
     rep = install_mod(*std::make_unique<FakeHttp>(), game2, files, opt);
     CHECK(rep.ok && !friend_installed(game2));  // never added
     CHECK(remove_friend(game, lines) && !friend_installed(game) && remove_friend(game, lines));
+    // (13.36) the VR add-on: the friend's rules, and the VR support box (vr_wanted) puts a missing one in
+    const std::string v1 = "-- re7mp-addon: vr\nreturn 1\n", v2 = "-- re7mp-addon: vr\nreturn 2\n";
+    CHECK(!install_vr(game, f1, lines) && !vr_installed(game));  // the friend's file is not the VR add-on: refused
+    CHECK(install_vr(game, v1, lines) && vr_up_to_date(game, v1) && !vr_up_to_date(game, v2));
+    CHECK(vr_path(game) == game / "reframework" / "autorun" / "re7mp" / "vr.lua");
+    files.vr_lua = v2;
+    rep = install_mod(*std::make_unique<FakeHttp>(), game, files, opt);
+    CHECK(rep.ok && vr_up_to_date(game, v2));  // refreshed when it is there
+    rep = install_mod(*std::make_unique<FakeHttp>(), game2, files, opt);
+    CHECK(rep.ok && !vr_installed(game2));  // the box is not ticked: never added
+    files.vr_wanted = true;
+    rep = install_mod(*std::make_unique<FakeHttp>(), game2, files, opt);
+    CHECK(rep.ok && vr_up_to_date(game2, v2));  // the box is ticked: put in
+    CHECK(remove_vr(game, lines) && !vr_installed(game) && remove_vr(game, lines) && remove_vr(game2, lines) && !vr_installed(game2));
 }
 
 static void test_reframework_nightly(const fs::path& tmp) {
@@ -3603,6 +3617,15 @@ static void test_installer(const fs::path& tmp) {
         f.friend_lua = "-- re7mp-addon: friend 2";
         CHECK(check_mod_files(g7, f).state == ModFilesState::Current);  // not installed: nothing to update
         CHECK(install_friend(g7, "-- re7mp-addon: friend 1", lines) && check_mod_files(g7, f).state == ModFilesState::Older);
+        CHECK(remove_friend(g7, lines) && check_mod_files(g7, f).state == ModFilesState::Current);
+        f.vr_lua = "-- re7mp-addon: vr 2";
+        CHECK(check_mod_files(g7, f).state == ModFilesState::Current);  // (13.36) not there and the box not ticked: nothing to do
+        f.vr_wanted = true;
+        CHECK(check_mod_files(g7, f).state == ModFilesState::Older);  // the box is ticked and the add-on is missing
+        CHECK(install_vr(g7, f.vr_lua, lines) && check_mod_files(g7, f).state == ModFilesState::Current);
+        f.vr_wanted = false;
+        f.vr_lua = "-- re7mp-addon: vr 3";
+        CHECK(check_mod_files(g7, f).state == ModFilesState::Older);  // there and out of date
     }
 }
 
@@ -5152,7 +5175,7 @@ static void test_future_ui() {
 
     // The words: every warning says it is not implemented, that ticking only saves the choice, which ini line it wrote and that nothing changed in the game;
     // none says the feature works. Plain ASCII, short enough for a message box.
-    for (const FutureFeature f : {FutureFeature::BioRand, FutureFeature::Vr}) {
+    for (const FutureFeature f : {FutureFeature::BioRand}) {  // (13.36: VR's box works now, its own checks below)
         const std::string t = future_tick_text(f), title = future_tick_title(f), on = future_log_line(f, true), off = future_log_line(f, false);
         CHECK(has(t, "NOT IMPLEMENTED YET") && has(t, "only preparing") && has(t, "does nothing in the game today") && has(t, "only saves your choice"));
         CHECK(has(t, std::string("re7mp.ini, ") + future_ini_key(f) + "=1") && has(t, "Nothing was changed in your game."));
@@ -5165,17 +5188,26 @@ static void test_future_ui() {
     // BioRand: names its site, but does not promise a route (the website or the command line is not decided) or a result (it has not been tried with this mod).
     const std::string bt = future_tick_text(FutureFeature::BioRand);
     CHECK(has(bt, "re7.biorand.net") && has(bt, "SAME seed") && has(bt, "has not been tried") && !has(bt, "command line") && !has(bt, "download"));
-    CHECK(has(future_tick_text(FutureFeature::Vr), "has been built or tried"));
+    {   // (13.36) the VR box installs the VR add-on: the window says where it went, what it adds, how to take it out, and that no headset has tried it
+        const std::string t = future_tick_text(FutureFeature::Vr), title = future_tick_title(FutureFeature::Vr);
+        const std::string on = future_log_line(FutureFeature::Vr, true), off = future_log_line(FutureFeature::Vr, false);
+        CHECK(has(t, "vr.lua") && has(t, "NOT been tried with a headset") && has(t, "hold hands") && has(t, "3 seconds") && has(t, "Untick") && has(t, "restart it"));
+        CHECK(!has(t, "NOT IMPLEMENTED") && !has(title, "not implemented") && has(title, "VR add-on") && has(on, "VR support: ticked") && has(off, "unticked") && !has(on + off, "NOT IMPLEMENTED"));
+        bool plain = true;
+        for (const char c : t + title + on + off) plain = plain && (c == '\n' || (c >= 32 && c < 127));
+        CHECK(plain && t.size() < 1200);
+    }
     CHECK(has(future_tick_text(FutureFeature::Vr), "VR Reloaded") && has(future_tick_text(FutureFeature::Vr), "Nexus page") && !has(future_tick_text(FutureFeature::BioRand), "VR Reloaded"));  // 12.41: the link button
     CHECK(has(future_vr_link_button(), "VR Reloaded") && std::string(kVrReloadedPage).find("nexusmods.com/residentevil7/mods/309") != std::string::npos);
     CHECK(future_tick_text(FutureFeature::BioRand) != future_tick_text(FutureFeature::Vr) && future_tick_title(FutureFeature::BioRand) != future_tick_title(FutureFeature::Vr));
-    CHECK(has(future_band_note(), "no effect yet") && future_band_note().size() < 60 && !has(future_band_note(), "NOT IMPLEMENTED") && future_band_title() == "Coming later:");  // 12.31: the strip is short and calm; the window that opens on a tick keeps the full warning
+    CHECK(has(future_band_note(), "VR add-on") && future_band_note().size() < 40 && !has(future_band_note(), "NOT IMPLEMENTED") && future_band_title() == "Extras:");  // (13.36: the strip holds only the VR box now)  // 12.31: the strip is short and calm; the window that opens on a tick keeps the full warning
 
     // The line at the start (a box ticked from last time): nothing when both are off, else it names the right box(es).
     CHECK(future_startup_line(false, false).empty());
     CHECK(has(future_startup_line(true, false), "BioRand 7 randomizer is ticked") && !has(future_startup_line(true, false), "VR"));
-    CHECK(has(future_startup_line(false, true), "VR support is ticked") && !has(future_startup_line(false, true), "BioRand"));
-    CHECK(has(future_startup_line(true, true), "BioRand 7 randomizer and VR support are ticked") && has(future_startup_line(true, true), "NOT IMPLEMENTED YET"));
+    CHECK(has(future_startup_line(false, true), "VR support is ticked") && has(future_startup_line(false, true), "VR add-on") && !has(future_startup_line(false, true), "BioRand") &&
+          !has(future_startup_line(false, true), "NOT IMPLEMENTED"));  // (13.36)
+    CHECK(has(future_startup_line(true, true), "BioRand 7 randomizer is ticked") && has(future_startup_line(true, true), "NOT IMPLEMENTED YET") && has(future_startup_line(true, true), "VR add-on"));
 
     // The window: wider and taller than the old 680 x 750; the log gives way on a small screen, never below its minimum, and the window fits whenever it can.
     using namespace ui_layout;
@@ -6105,6 +6137,8 @@ int main() {
     }
     if (std::getenv("RE7MP_ONLY_INSTALLER")) {  // (13.14) quick run of the install checks only
         test_installer(tmp);
+        test_probe_install(tmp);  // (13.36) the add-on files (the probe, Ethan's friend, the VR add-on) are installs too
+        test_future_ui();         // (13.36) and the words of the VR support box that installs one
         fs::remove_all(tmp);
         std::printf(g_failed ? "%d check(s) FAILED\n" : "installer checks passed\n", g_failed);
         return g_failed ? 1 : 0;

@@ -77,6 +77,7 @@ namespace {
 constexpr int kLuaResourceId = 101;       // must match app.rc
 constexpr int kDefaultsResourceId = 102;  // the built-in clips and settings (re7mp/defaults.json), see app.rc
 constexpr int kFriendResourceId = 105;    // (12.157) Ethan's friend (addons/friend.lua), see app.rc
+constexpr int kVrResourceId = 106;        // (13.36) the VR add-on (addons/vr.lua), see app.rc: the "VR support" box puts it in and takes it out
 constexpr int kProbeResourceId = 104;     // (12.54) the developer probe (tools/probes/re7mp_probe.lua), see app.rc
 constexpr int kModelsResourceId = 103;    // (10.13) the full character models (a zip, made by tools/pack_models.py), see app.rc
 constexpr int kIconResourceId = 1;        // (10.13) the program's icon, see app.rc
@@ -123,7 +124,7 @@ enum : int {
     IDC_ENEMY = 1044,       // 10.19: the "Sync enemies and the Molded" box (ticked unless the ini says otherwise)
     IDC_ALPHA_BTN = 1045,   // (10.24) "Join the alpha..." / "Leave the alpha..."
     IDC_FUT_BIORAND = 1046,  // (10.25) "BioRand 7 randomizer" in the top strip: NOT IMPLEMENTED, only saved (re7mp.ini, biorand=)
-    IDC_FUT_VR = 1047,       // (10.25) "VR support" in the top strip: NOT IMPLEMENTED, only saved (re7mp.ini, vr=)
+    IDC_FUT_VR = 1047,       // (10.25) "VR support" in the top strip, saved in re7mp.ini (vr=); (13.36) it installs / removes the VR add-on (addons/vr.lua, resource 106)
     IDC_HEALTHBARS = 1048,   // 12.4: the "Health bars above enemies" box (ticked unless the ini says otherwise)
     // (12.31) the "When a player dies" rows, the header (tabs and buttons), the credit line and the Resident Evil 8 tab
     IDC_DEATH_MODE = 1049,   // the four ways a death can go (the same four as the script's own drop-down)
@@ -2605,6 +2606,7 @@ void do_stop();
 std::string user_agent();
 bool setting_refw_dll_only();
 void note_install_done();
+bool vr_box_ticked();  // (13.36) below, with the VR support box
 
 // 9.45: everything this exe carries for the game folder (the script and the built-in clips and settings).
 ModFiles embedded_mod_files() {
@@ -2613,6 +2615,8 @@ ModFiles embedded_mod_files() {
     f.defaults = load_resource(kDefaultsResourceId);
     f.models_zip = load_resource_bytes(kModelsResourceId);
     f.friend_lua = load_resource(kFriendResourceId);  // (12.157) refreshed only when it is already installed
+    f.vr_lua = load_resource(kVrResourceId);  // (13.36) refreshed when it is there, put in while the VR support box is ticked
+    f.vr_wanted = vr_box_ticked();
     f.probe = load_resource(kProbeResourceId);  // (12.54) refreshed by install_mod only when the developer probe is already installed  // (10.13) AfroJackX's models travel inside the exe: nothing to download
     return f;
 }
@@ -2712,6 +2716,8 @@ bool keep_mod_current(const fs::path& game, KeepWhen when) {
     mine.lua = load_lua_resource();
     mine.defaults = load_resource(kDefaultsResourceId);
     mine.friend_lua = load_resource(kFriendResourceId);
+    mine.vr_lua = load_resource(kVrResourceId);  // (13.36) the VR add-on follows the launcher too, and the box puts a missing one back
+    mine.vr_wanted = vr_box_ticked();
     if (mine.lua.empty()) return true;
     const ModFilesCheck c = check_mod_files(game, mine);
     const bool no_refw = check_reframework(game).verdict == RefwVerdict::Missing;
@@ -3949,11 +3955,35 @@ void open_vr_reloaded_page() {
                                                 : std::string("Could not open the browser. VR Reloaded is at ") + kVrReloadedPage);
 }
 
+// (13.36) The VR support box is the VR add-on's switch: ticked = addons/vr.lua (resource 106) goes into reframework\autorun\re7mp and the window says what it does; unticked = it
+// is taken out. While the box is ticked, "Install / update mod" and the launcher's update keep it current and put it back if it is missing (ModFiles::vr_wanted).
+bool vr_box_ticked() { return g.hwnd != nullptr && IsDlgButtonChecked(g.hwnd, IDC_FUT_VR) == BST_CHECKED; }
+
+void on_vr_box(bool on) {
+    fs::path game;
+    if (!game_dir_ok(game)) {
+        log_line(on ? "Pick your RE7 folder first: the VR add-on is put into its reframework\\autorun\\re7mp folder once the folder is set (or press \"Install / update mod\")."
+                    : "No RE7 folder is set, so there was no VR add-on to take out.");
+        return;
+    }
+    std::vector<std::string> lines;
+    const bool ok = on ? install_vr(game, load_resource(kVrResourceId), lines) : remove_vr(game, lines);
+    for (const auto& l : lines) log_line(l);
+    if (on && ok) {
+        const std::wstring text = widen(future_tick_text(FutureFeature::Vr)), title = widen(future_tick_title(FutureFeature::Vr));
+        MessageBoxW(g.hwnd, text.c_str(), title.c_str(), MB_OK | MB_ICONINFORMATION);
+    }
+}
+
 void on_future_box(FutureFeature f) {
     const bool on = IsDlgButtonChecked(g.hwnd, f == FutureFeature::Vr ? IDC_FUT_VR : IDC_FUT_BIORAND) == BST_CHECKED;
     save_ini();
     update_vr_link();
     log_line(future_log_line(f, on));
+    if (f == FutureFeature::Vr) {  // (13.36) the VR box does something now
+        on_vr_box(on);
+        return;
+    }
     if (on) {
         const std::wstring text = widen(future_tick_text(f)), title = widen(future_tick_title(f));
         MessageBoxW(g.hwnd, text.c_str(), title.c_str(), MB_OK | MB_ICONWARNING);

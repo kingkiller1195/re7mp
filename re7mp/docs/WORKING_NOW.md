@@ -4,7 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude B | 21 Dec | VR additions as their own script (`lua/re7mp_vr.lua`, launcher VR box, `src/`), VR melee signal and VR revive, hooks in `lua/re7mp.lua` | 13.36 (alpha 25) |
+| nobody | | | next free: 13.37 (13.36 is pushed, waiting for the owner's yes to go out as alpha 25) |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (61 is the highest found on 21 Dec, taken by 13.34; grep `re7mp.lua` before you pick one).
 
@@ -12,10 +12,11 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 - 13.34 (4-player deaths and revives, F7 gone, the `live` route, cartridges not sent) is out as v0.13 alpha 23, not run in the game.
 - 13.35 (prop moves held with the game's KeyFramed lock, glided, let go at rest; the sender sends the resting place) is out as v0.13 alpha 24, not run in the game.
+- 13.36 (the VR add-on `addons/vr.lua` and the launcher's VR box; VR melee counted in co-op; the VR revive by grip or holding hands) is pushed, NOT released (needs the owner's yes, then alpha 25), not run with a headset.
 - Nothing half done in the code. v0.13 alpha 12 (13.17: enemy grabs, prop moves, minecart, launcher) is out, not played yet; nor is alpha 11 (13.16, spectating). v0.13 alpha 13 (13.18 and 13.19: healing bottle and splash; phone note, insects, Molded limbs) is out too, not played yet.
 - 13.20 (retry for both, the joiner's hits on the Molded, hiding from Marguerite) and 13.21 (the host's on-death settings for both) are out as v0.13 alpha 14, not played yet. Open: the Molded do not flinch at the joiner's hits.
 - 13.22 (chainsaw Jack fight) is out as v0.13 alpha 15, not played yet. Watch the host for crashes in that fight (`A.cj`).
 - 13.23 (balancing for enemies and bosses, experimental, off by default) is out as v0.13 alpha 16, not played yet. Speed and items: `BALANCING.md`.
 - 4-player lobby, step 1 (13.24, exe only) and the host's difficulty (13.25): released as v0.13 alpha 17, not run with real Steam or in the game. Step 2 (13.26, players 3 and 4 drawn as blue stand-ins, poses relayed): released as v0.13 alpha 18; 13.27 (doubled figure after a kick, wrong name after a kick): released as v0.13 alpha 19. Step 3 pieces A (ready check waits for everyone) and B (team health) = 13.28, released as v0.13 alpha 20. Next: piece C, the death rules (waits for the owner's answers), and enemies going for everyone (needs bodies enemies can hit). Spec: `docs/superpowers/specs/2026-12-21-four-player-lobby-design.md`.
-- DLC: which hooks Not a Hero and End of Zoe skip is now in `ROADMAP.md` (21 Dec, from the dump, nothing run). Next: decide per row whether a second hook is needed. VR: needs one headset session with the VR body probe (`ROADMAP.md`).
+- DLC: which hooks Not a Hero and End of Zoe skip is now in `ROADMAP.md` (21 Dec, from the dump, nothing run). Next: decide per row whether a second hook is needed. VR: 13.36 started V1 (the add-on); still needs one headset session, with the VR body probe and the add-on's `vr_addon` debug section (`ROADMAP.md`).
 - Waiting for a play test: Marguerite on Mia's tape (13.13), all of 13.15 (crates, candle, ship PC, Molded triggers, shelf), and what the 13.3 to 13.12 entries of `HANDOFF_NOTES.md` say is "not run in the game".

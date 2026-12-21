@@ -12,3 +12,5 @@
 104 RCDATA "../tools/probes/re7mp_probe.lua"
 // (12.157) Ethan's friend, an add-on file: the exe's "Ethan's friend add-on..." button puts it into reframework\autorun\re7mp.
 105 RCDATA "../addons/friend.lua"
+// (13.36) The VR add-on: the exe's "VR support" box puts it into reframework\autorun\re7mp when ticked and takes it out when unticked.
+106 RCDATA "../addons/vr.lua"

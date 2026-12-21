@@ -2,9 +2,9 @@
 // (10.25) THE TOP OF THE WINDOW AND ITS SIZE, without the window: the two "coming later" boxes (BioRand 7 and VR) and the arithmetic of the bigger
 // window. Everything here is plain text or plain numbers, so it is all tested (tests/core_tests.cpp, test_future_ui); gui_win.cpp only draws it.
 //
-//   * The two boxes do NOTHING yet. They are in the program so that it is ready for them: each one starts off, is saved in re7mp.ini (biorand=0|1,
-//     vr=0|1) and shows a warning when it is ticked ("not implemented yet, we are only preparing"). Nothing is written for the script, the game never
-//     hears of them, and nothing else in the program looks at them. When a feature is built, its box is the switch to hang it on.
+//   * The two boxes started as switches for features that were only being prepared: each one starts off, is saved in re7mp.ini (biorand=0|1, vr=0|1).
+//     BioRand's still does nothing but warn ("not implemented yet, we are only preparing"). (13.36) VR's is the VR add-on's switch now: ticked, the launcher
+//     puts addons/vr.lua into the game (gui_win.cpp, on_vr_box) and this window says what it does; unticked, it takes it out.
 //   * (12.31) The window is resizable: it opens kDefaultClientW wide, can be made as small as kClientW x client_height(kLogMin), and goes full screen.
 //   * The window grew from 680 x 750 to kClientW x (870 at most). The old controls are the same controls: they moved down by kTopBand (the strip the
 //     two boxes sit in) and the ones that used to reach the right edge got kExtraW wider. The log is the only part that can shrink: on a small or
@@ -32,28 +32,30 @@ inline bool future_flag_on(const std::string& v) {
     return s == "1" || s == "true" || s == "yes" || s == "on";
 }
 
-inline std::string future_band_title() { return "Coming later:"; }
+inline std::string future_band_title() { return "Extras:"; }  // (13.36: was "Coming later:"; BioRand has its own menu, the VR box works now)
 
 // The short line that is always in the strip, to the right of the two boxes (12.31: it was a two-line warning in capitals; the window that opens when
 // a box is ticked still says in full that nothing is built yet).
-inline std::string future_band_note() { return "Saved only: no effect yet."; }
+inline std::string future_band_note() { return "Adds the VR add-on (untested)"; }  // (13.36: was "Saved only: no effect yet.")
 // (12.41) the button that appears while the VR support box is ticked: it opens VR Reloaded's Nexus page (its files may not be shipped with this program)
 inline std::string future_vr_link_button() { return "Get VR Reloaded (Nexus page)"; }
 
 inline std::string future_tick_title(FutureFeature f) {
-    return f == FutureFeature::Vr ? "Molded Together Launcher - VR support (not implemented yet)" : "Molded Together Launcher - BioRand 7 (not implemented yet)";
+    return f == FutureFeature::Vr ? "VR support - the VR add-on is installed" : "Molded Together Launcher - BioRand 7 (not implemented yet)";
 }
 
 // The window that opens when a box is ticked (not when it is unticked).
 inline std::string future_tick_text(FutureFeature f) {
-    if (f == FutureFeature::Vr) {
-        return "VR SUPPORT: NOT IMPLEMENTED YET\n\n"
-               "We are only preparing the program for it. Ticking this box does nothing in the game today: it only saves your choice (re7mp.ini, "
-               "vr=1) so that a later version can use it.\n\n"
-               "Nothing about playing this mod in VR has been built or tried. If you run RE7 in VR with this mod anyway, do not expect it to work.\n\n"
-               "VR Reloaded is the VR mod this is being prepared for. Its author does not allow its files to be reused, so this program cannot install it: a button next to this box opens "
-               "its Nexus page, and you install it from there yourself.\n\n"
-               "Nothing was changed in your game.";
+    if (f == FutureFeature::Vr) {  // (13.36) shown after the add-on was put in
+        return "THE VR ADD-ON IS INSTALLED\n\n"
+               "It is a small extra script (reframework\\autorun\\re7mp\\vr.lua) for playing this mod in REFramework's own VR. It only does something while a headset and its "
+               "controllers are on. Untick the box to take it out again; while the box is ticked, \"Install / update mod\" and the launcher's updates keep it current.\n\n"
+               "What it adds:\n"
+               " - melee swings in VR count in co-op: the other player hears and sees them, and a joiner's VR swings damage the host's enemies;\n"
+               " - reviving in VR: hold the grip button with your hand on the player who is down for 3 seconds, or, when they are in VR too, hold hands (both grips) for 1 second.\n\n"
+               "It has NOT been tried with a headset yet. If something does not work, send a bug report.\n\n"
+               "VR Reloaded (the button next to this box opens its Nexus page) is another VR mod; it has not been tried with this add-on.\n\n"
+               "If the game is running, restart it.";
     }
     return "BIORAND 7 RANDOMIZER: NOT IMPLEMENTED YET\n\n"
            "We are only preparing the program for it. Ticking this box does nothing in the game today: it only saves your choice (re7mp.ini, "
@@ -69,17 +71,18 @@ inline std::string future_tick_text(FutureFeature f) {
 
 // The log line when a box is clicked.
 inline std::string future_log_line(FutureFeature f, bool on) {
+    if (f == FutureFeature::Vr) return std::string(future_label(f)) + (on ? ": ticked (the VR add-on goes into your RE7 folder)." : ": unticked (the VR add-on comes out).");  // (13.36)
     return std::string(future_label(f)) + (on ? ": ticked. Saved only: it is NOT IMPLEMENTED YET, nothing changes in the game."
                                               : ": unticked.");
 }
 
 // The log line at the start when an ini has a box ticked from last time ("" when both are off): a report that says "it did nothing" has the reason.
 inline std::string future_startup_line(bool biorand_on, bool vr_on) {
-    if (!biorand_on && !vr_on) return "";
-    std::string which = biorand_on ? future_label(FutureFeature::BioRand) : "";
-    if (vr_on) which += std::string(which.empty() ? "" : " and ") + future_label(FutureFeature::Vr);
-    return "Coming later: " + which + (biorand_on && vr_on ? " are" : " is") +
-           " ticked (from last time). They are NOT IMPLEMENTED YET: nothing changes in the game.";
+    std::string s;
+    if (biorand_on) s = std::string("Coming later: ") + future_label(FutureFeature::BioRand) + " is ticked (from last time). It is NOT IMPLEMENTED YET: nothing changes in the game.";
+    // (13.36) the VR box works: the add-on is kept in the game folder while it is ticked
+    if (vr_on) s += std::string(s.empty() ? "" : " ") + future_label(FutureFeature::Vr) + " is ticked (from last time): the VR add-on is kept in your RE7 folder and up to date.";
+    return s;
 }
 
 // ---- (13.17) THE BALANCING PAGE ---------------------------------------------------------------------

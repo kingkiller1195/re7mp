@@ -84,6 +84,7 @@ A contains C as its first stage, so nothing is wasted.
 - Teleports, forced cutscenes and the crawl when downed move the view: fade to black first, then recentre (`recenter_view`).
 - Hits: REFramework's melee goes straight to the hit controller, so the joiner's knife and axe swings may never reach our damage message. Check guns too: the shot comes from the hand, not the camera.
 - Done when: Guest House start to finish, one player in VR.
+- **Started in 13.36 (21 Dec, not run with a headset):** the VR additions live in their own file, `addons/vr.lua`, installed by the launcher's "VR support" box and taken out when it is unticked, refreshed by "Install / update mod" and the launcher's update (the owner: "a seperate lua like ethans friend"). In it: VR swings counted from `addManualRequest` on the held weapon's hit controller (the joiner's damage window, the swing sound, the stand-in's knife swing), and the revive the owner designed: hold grip with your hand on the downed player for 3 s, or hold hands (both grips) for 1 s when they are in VR too; a downed VR player sends its hands (kind 62) and a VR player next to them sees two hand marks. F8's other jobs, ping and pull still need a controller way. The owner: the name tags stay on the stand-in in VR, so the overlay may be fine as it is.
 
 **V2, you see their hands**
 - New message, about 15 a second: head and two hands relative to the body (position and rotation, packed), weapon hand, "controllers in use".
