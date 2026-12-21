@@ -43,6 +43,7 @@
 #include "smooth_shapes.hpp"   // (12.31, 16:55) soft edges: shapes are drawn 4 times as big and averaged down
 #include "start_options.hpp"   // (12.31, 16:33) Start runs the game through Steam; the window opens in Multiplayer mode
 #include "future_ui.hpp"      // (10.25) the two "coming later" boxes (BioRand 7, VR) and the size of the bigger window
+#include "balance_options.hpp"  // (13.23) the balancing page (re7mp_balance.json for the script)
 #include "death_options.hpp"  // (12.31) the "When a player dies" box (re7mp_death.json for the script)
 #include "ui_theme.hpp"       // (12.31) the dark / light colours, the tabs and the credit line
 #include "game_locator.hpp"
@@ -167,10 +168,12 @@ enum : int {
     IDC_FRIEND_ADDON = 1089,  // (12.157) "Ethan's friend add-on...": installs / removes addons/friend.lua (resource 105)
     IDC_SETTINGS = 1092,     // (13.15) the gear in the banner: the settings page (folders, data folder, developer probe)
     IDC_SET_BACK = 1093,
-    IDC_BALANCE = 1094,      // (13.17) "Balancing...": opens the balancing page, a placeholder
+    IDC_BALANCE = 1094,      // (13.17) "Balancing...": opens the balancing page
     IDC_BAL_BACK = 1095,
     IDC_BAL_TEXT = 1096,
     IDC_BAL_SWITCH = 1097,
+    IDC_BAL_ENEMIES = 1098,  // (13.23)
+    IDC_BAL_BOSSES = 1099,
     IDC_HEADER_LINE = 1061,  // the thin line under the tabs (a plain static painted in the border colour; the etched one left stripes when resized)
 };
 
@@ -356,6 +359,8 @@ int steam_app_id() {
 
 // (12.31) defined further down, where the rest of the new window code is
 DeathOptions death_from_ui();
+BalanceOptions balance_from_ui();
+void update_balance_ui();
 void update_death_ui();
 void show_page(int page, bool refresh = true);
 bool system_prefers_dark();
@@ -409,6 +414,10 @@ void save_ini() {
         WritePrivateProfileStringW(L"re7mp", L"death_mode", std::to_wstring(o.death_mode).c_str(), p.c_str());
         WritePrivateProfileStringW(L"re7mp", L"death_hold", std::to_wstring(o.hold).c_str(), p.c_str());
         WritePrivateProfileStringW(L"re7mp", L"death_auto", o.auto_revives ? L"1" : L"0", p.c_str());
+        const BalanceOptions b = balance_from_ui();  // (13.23)
+        WritePrivateProfileStringW(L"re7mp", L"balance", b.on ? L"1" : L"0", p.c_str());
+        WritePrivateProfileStringW(L"re7mp", L"balance_enemies", std::to_wstring(b.enemies).c_str(), p.c_str());
+        WritePrivateProfileStringW(L"re7mp", L"balance_bosses", std::to_wstring(b.bosses).c_str(), p.c_str());
         WritePrivateProfileStringW(L"re7mp", L"theme", widen(ui_theme::theme_ini_value(g.dark)).c_str(), p.c_str());
     }
     WritePrivateProfileStringW(L"re7mp", L"channel", g_alpha.on ? L"alpha" : L"stable", p.c_str());  // (10.24)
@@ -491,6 +500,13 @@ void load_ini() {
         SendMessageW(g.death_mode, CB_SETCURSEL, static_cast<WPARAM>(o.death_mode - kDeathModeFirst), 0);
         CheckDlgButton(g.hwnd, IDC_DEATH_AUTO, o.auto_revives ? BST_CHECKED : BST_UNCHECKED);
         update_death_ui();
+        // (13.23) balancing starts OFF; only an ini that says 1 switches it on
+        const BalanceOptions b = balance_clean(BalanceOptions{GetPrivateProfileIntW(L"re7mp", L"balance", 0, p.c_str()) == 1, static_cast<int>(GetPrivateProfileIntW(L"re7mp", L"balance_enemies", 1, p.c_str())),
+                                                              static_cast<int>(GetPrivateProfileIntW(L"re7mp", L"balance_bosses", 1, p.c_str()))});
+        CheckDlgButton(g.hwnd, IDC_BAL_SWITCH, b.on ? BST_CHECKED : BST_UNCHECKED);
+        SendDlgItemMessageW(g.hwnd, IDC_BAL_ENEMIES, CB_SETCURSEL, static_cast<WPARAM>(b.enemies), 0);
+        SendDlgItemMessageW(g.hwnd, IDC_BAL_BOSSES, CB_SETCURSEL, static_cast<WPARAM>(b.bosses), 0);
+        update_balance_ui();
         GetPrivateProfileStringW(L"re7mp", L"theme", L"", buf, 1024, p.c_str());
         g.dark = ui_theme::theme_from_ini(narrow(buf), system_prefers_dark());  // no choice saved yet: the Windows setting
     }
@@ -2443,6 +2459,31 @@ void apply_death_options(bool quiet) {
     }
 }
 
+// ---- (13.23) the balancing page
+BalanceOptions balance_from_ui() {
+    return balance_clean(BalanceOptions{IsDlgButtonChecked(g.hwnd, IDC_BAL_SWITCH) == BST_CHECKED, static_cast<int>(SendDlgItemMessageW(g.hwnd, IDC_BAL_ENEMIES, CB_GETCURSEL, 0, 0)),
+                                        static_cast<int>(SendDlgItemMessageW(g.hwnd, IDC_BAL_BOSSES, CB_GETCURSEL, 0, 0))});
+}
+void update_balance_ui() {  // the choices mean something only while the switch is on
+    const BOOL on = IsDlgButtonChecked(g.hwnd, IDC_BAL_SWITCH) == BST_CHECKED;
+    for (int id : {IDC_BAL_ENEMIES, IDC_BAL_BOSSES}) EnableWindow(GetDlgItem(g.hwnd, id), on);
+}
+void apply_balance(bool quiet) {
+    fs::path game;
+    if (!game_dir_ok(game)) {
+        if (!quiet) log_line("Pick your RE7 folder first; the balancing choices are written when you press Start.");
+        return;
+    }
+    const BalanceOptions o = balance_from_ui();
+    bool wrote = false;
+    if (!sync_balance(data_dir_for(game), o, &wrote)) {
+        log_line("Balancing: could not write re7mp_balance.json into the game's data folder.");
+    } else if (!quiet || (wrote && o.on)) {
+        log_line(o.on ? std::string("Balancing (EXPERIMENTAL): enemies ") + kBalanceSteps[o.enemies] + ", boss fights " + kBalanceSteps[o.bosses] + ". It counts when you host."
+                      : std::string("Balancing: off, the game's own numbers."));
+    }
+}
+
 // (10.24) The build of this exe: the BUILD label of the script it carries ("10.24"); "" when that cannot be read.
 const std::string& exe_build() {
     static const std::string b = script_build(load_lua_resource());
@@ -3427,6 +3468,7 @@ void do_start() {
     apply_health_bars(true); // 12.4: ...and whether the health bars above enemies are on
     apply_boss_bar(true);   // 12.176: ...and the boss bar at the top of the screen
     apply_death_options(true); // (12.31) ...and what happens when a player dies
+    apply_balance(true);    // (13.23) ...and the balancing
     apply_channel(true);    // (10.24) ...and which channel and build this exe is (the script says it in its panel and the debug file)
 
     if (IsDlgButtonChecked(g.hwnd, IDC_SAVE_SHARE) == BST_CHECKED && !choose_coop_folder(game, cfg)) {  // (12.158)
@@ -4000,7 +4042,7 @@ void create_controls() {
 
     g.start = make(L"BUTTON", L"Start", BS_DEFPUSHBUTTON | tab, 0, 12, 322, 120, 32, IDC_START);
     make(L"BUTTON", L"Install / update mod", BS_PUSHBUTTON | tab, 0, 140, 322, 150, 32, IDC_INSTALL);
-    make(L"BUTTON", widen(balance_button()).c_str(), BS_PUSHBUTTON | tab, 0, 298, 322, 130, 32, IDC_BALANCE);  // (13.17) a placeholder page
+    make(L"BUTTON", widen(balance_button()).c_str(), BS_PUSHBUTTON | tab, 0, 298, 322, 130, 32, IDC_BALANCE);  // (13.17) the balancing page
 
     make(L"STATIC", L"Game hook:", 0, 0, 12, 370, 90, 20, -1);
     g.st_hook = make(L"STATIC", L"Not running", 0, 0, 110, 370, 558 + kExtraW, 20, IDC_ST_HOOK);
@@ -4118,17 +4160,17 @@ void create_controls() {
     // (12.54, 4 Dec: "mark it as a developer tool in the exe with a seperate button to the side where the testers can install it automatically"; 13.15: smaller)
     make(L"BUTTON", L"Developer probe...", BS_PUSHBUTTON | tab, 0, 120, 243, 124, 24, IDC_PROBE);
     make(L"BUTTON", L"Back", BS_PUSHBUTTON | tab, 0, 12, 288, 100, 30, IDC_SET_BACK);
-    // (13.17) THE BALANCING PAGE: a placeholder. Every choice is greyed out, nothing is saved or written (docs/BALANCING.md has the plan).
+    // (13.17; 13.23: Enemies and Boss fights work) THE BALANCING PAGE (docs/BALANCING.md)
     g_page_new = 5;
     g.bal_head = make(L"STATIC", widen(balance_heading()).c_str(), 0, 0, 12, 18, ui_layout::kClientW - 24, 32, -1);
-    make(L"STATIC", widen(balance_text()).c_str(), 0, 0, 12, 58, ui_layout::kClientW - 24, 44, IDC_BAL_TEXT);
-    make(L"BUTTON", widen(balance_switch_label()).c_str(), BS_AUTOCHECKBOX | WS_DISABLED, 0, 12, 114, ui_layout::kClientW - 24, 22, IDC_BAL_SWITCH);
+    make(L"STATIC", widen(balance_text()).c_str(), 0, 0, 12, 54, ui_layout::kClientW - 24, 56, IDC_BAL_TEXT);
+    make(L"BUTTON", widen(balance_switch_label()).c_str(), BS_AUTOCHECKBOX | tab, 0, 12, 114, ui_layout::kClientW - 24, 22, IDC_BAL_SWITCH);
     {
-        int y = 150;
+        int y = 150, id = IDC_BAL_ENEMIES;
         for (const auto& r : kBalanceRows) {
             make(L"STATIC", widen(r.label).c_str(), 0, 0, 12, y + 4, 104, 20, -1);
-            HWND c = make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_VSCROLL | WS_DISABLED, 0, 120, y, 180, 120, -1);
-            SendMessageW(c, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(widen(r.choice).c_str()));
+            HWND c = make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_VSCROLL | WS_DISABLED | tab, 0, 120, y, 180, 120, r.works ? id++ : -1);
+            for (const char* step : kBalanceSteps) SendMessageW(c, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(widen(step).c_str()));
             SendMessageW(c, CB_SETCURSEL, 0, 0);
             make(L"STATIC", widen(r.note).c_str(), 0, 0, 312, y + 4, ui_layout::kClientW - 12 - 312, 20, IDC_STRIP_NOTE);
             y += 36;
@@ -4412,6 +4454,15 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     if (id == IDC_DEATH_AUTO || HIWORD(wp) == CBN_SELCHANGE) {
                         update_death_ui();
                         apply_death_options(false);
+                        save_ini();
+                    }
+                    break;
+                case IDC_BAL_SWITCH:  // (13.23)
+                case IDC_BAL_ENEMIES:
+                case IDC_BAL_BOSSES:
+                    if (id == IDC_BAL_SWITCH || HIWORD(wp) == CBN_SELCHANGE) {
+                        update_balance_ui();
+                        apply_balance(false);
                         save_ini();
                     }
                     break;

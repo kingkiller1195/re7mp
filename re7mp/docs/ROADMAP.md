@@ -53,6 +53,12 @@ Balancing for two players has its own plan: `BALANCING.md`.
 
 **Found.** REFramework's own VR support is already installed by our launcher (the whole `RE7.zip`), including `re8_vr.lua`, which covers RE7: hands on the controllers (`update_hand_ik`), the body (`update_body_ik`), gestures, melee swings, crosshair, haptics. Any script can read `vrmod:is_hmd_active()`, `get_controllers()`, `get_position()`, `get_rotation()`. Our script already notes the headset state in the debug file. A VR body probe was built (12.44, 12.57); **no VR session with this mod is recorded.** VR Reloaded (Nexus 309) does not allow its files to be reused, so it stays a link.
 
+**Found 21 Dec (13.23, read in the installed `re8_vr.lua`; nothing tried with a headset).**
+- The arms and body are solved by REFramework itself (`re8vr:update_hand_ik()`, `re8vr:update_body_ik()`) on the VR player's own body, several times a frame. We send animation clips, not joints, so the friend sees the normal animation, not the real hands.
+- **Simpler than the plan below:** both bodies share Ethan's joint names, so the sender can read the finished LOCAL ROTATIONS of about ten joints (head, neck, chest, both shoulders, upper arms, forearms, hands) and the receiver writes them after the animation. No arm solving on our side. The writing half exists: `A.mirror_tick` copies 158 joints onto the friend's body with `set_LocalRotation`. About 15 to 20 times a second.
+- **The one unknown:** whether our script, reading in its own callback, sees the arms after REFramework moved them or before. One short headset session with the VR body probe (`re7mp_vr_body_probe.json`) answers it. Build nothing before that.
+- VR melee plays no attack clip: it goes to the hit controller by itself. Since 13.20 a joiner's hit also counts by its hit record, so it may already be told; unproven.
+
 **Approaches**
 
 | | Idea | For | Against |
@@ -93,6 +99,13 @@ A contains C as its first stage, so nothing is wasted.
 | End of Zoe (Joe) | 37 | Body known, hands borrowed from Ethan; nothing else |
 
 Not a Hero and End of Zoe have **their own** managers: enemy generator, pool and spawn info (`app.CH8EnemyGenerator`...), item drops, player equipment, save, missions, VR. Our hooks sit on the main game's versions. BioRand's notes come to the same conclusion ("small games embedded inside RE7"); their `docs/DLCIntegrationEvidence.MD` is worth reading first.
+
+**Found 21 Dec (13.23, from the engine dump; nothing run).** It looks better than the paragraph above. Our script names 188 of the game's types. Not a Hero has its own version of 41 of them, End of Zoe of 33. The ones looked at (`PlayerDamageController`, `PlayerStatus`, `PlayerMelee`, `EnemyActionController`, and for CH8 `Inventory`, `EnemyGenerator`) are **children of the main game's types**: finding them by the main type works, and a hook on the main type still runs wherever the child does not replace that method.
+- In both lists, so check first: `PlayerDamageController`, `PlayerStatus`, `PlayerOrder`, `PlayerSequenceManager`, `PlayerGun`, `PlayerMelee`, `PlayerHands`, `PlayerWeaponChange`, `EnemyActionController`, `EnemyThinkBase`, `EnemyOrder`, `EnemySpawnInfo`, `MoldedActionController`, `WeaponGun`, `PauseMenu`, `SaveMenu`.
+- Only Not a Hero: `GameManager`, `Inventory`, `EnemyGenerator`, `CommandActionController`, `EnemyStatus`, the Em4000 / 4100 / 4200 action controllers. Only End of Zoe: `EnemyGrappleBase`, `PlayerEventActionManager`, `InteractDrawer`, `ItemDropDestruct`, `WireTrap`, `vr.VrManager`.
+- Next step, still reading only: for each hooked method of those types, does the child replace it? Only those hooks need a second one.
+- **Keeping the main game safe:** DLC hooks go in only while a DLC chapter (28 to 37) runs, and no main-game hook is changed for a DLC.
+- `CH8EnemyRankParameterHolder` is its own type, so balancing (`CFG.bal`) in Not a Hero is untested.
 
 **D1, Banned Footage**, in this order: Nightmare (waves; best test of the enemy sync: spawns, money, traps, item box) -> Bedroom (one shared room, Marguerite's visits; needs the "who sits in the bed" rule) -> Daughters (cutscene heavy, Zoe) -> Ethan Must Die. **21** is one player at a card table: the second player watches, or leave it out.
 Since 6 Dec the host runs every enemy, so first replay all of them once and write a new fault list; the old one is partly out of date.

@@ -37,6 +37,7 @@
 #include "smooth_shapes.hpp"  // (12.31, 16:55)
 #include "enemy_sync.hpp"
 #include "health_bars.hpp"
+#include "balance_options.hpp"
 #include "death_options.hpp"
 #include "alpha_channel.hpp"
 #include "future_ui.hpp"
@@ -4623,6 +4624,16 @@ static void test_health_bars(const fs::path& tmp) {
 }
 
 // 12.31: the "When a player dies" choices (re7mp_death.json): same behaviour as the health-bars file, with three fields
+static void test_balance_options(const fs::path& tmp) {  // (13.23)
+    const fs::path dir = tmp / "bal";
+    BalanceOptions o;
+    uint64_t seq = 0, seq2 = 0;
+    bool wrote = false;
+    CHECK(!o.on && !read_balance(dir, o, seq));  // off unless asked for
+    CHECK(sync_balance(dir, BalanceOptions{true, 1, 2}, &wrote) && wrote && read_balance(dir, o, seq) && o == (BalanceOptions{true, 1, 2}) && seq > 0);
+    CHECK(sync_balance(dir, BalanceOptions{true, 1, 2}, &wrote) && !wrote);
+    CHECK(sync_balance(dir, BalanceOptions{false, 9, -1}, &wrote) && wrote && read_balance(dir, o, seq2) && o == (BalanceOptions{false, 0, 0}) && seq2 > seq);
+}
 static void test_death_options(const fs::path& tmp) {
     const fs::path dir = tmp / "dw";
     fs::create_directories(dir);
@@ -5839,7 +5850,7 @@ static void test_ui_theme() {
     CHECK(has(death_mode_note(3), "Experimental") && has(death_mode_note(3), "free camera") && !has(death_mode_note(4), "xperimental"));
     CHECK(!death_auto_matters(2) && death_auto_matters(3) && death_auto_matters(4));
     CHECK(std::string(death_auto_label()) == "An autosave brings a dead player back too");
-    CHECK(has(balance_text(), "Nothing here works yet") && has(balance_heading(), "coming later") && std::size(kBalanceRows) == 4);  // (13.17) the placeholder says it is one
+    CHECK(has(balance_text(), "WARNING: experimental") && has(balance_heading(), "EXPERIMENTAL") && kBalanceRows[0].works && kBalanceRows[1].works && !kBalanceRows[2].works && !kBalanceRows[3].works);  // (13.23)
     // The window: it opens wider than its smallest size, stretches only as much as it was enlarged, and the log is what gives way vertically
     using ui_layout::extra_for;
     using ui_layout::client_height;
@@ -5913,6 +5924,7 @@ int main() {
     test_enemy_sync(tmp);
     test_health_bars(tmp);  // 12.4
     test_death_options(tmp);  // 12.31
+    test_balance_options(tmp);  // 13.23
     test_ui_theme();  // 12.31
     test_re8_coop(tmp);  // 12.31 (29 Nov): the Resident Evil 8 tab
     test_re8_folder_and_updates(tmp);  // 12.31 (30 Nov): its folder box, Installed row and Updates row

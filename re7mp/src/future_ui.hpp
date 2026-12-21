@@ -82,23 +82,22 @@ inline std::string future_startup_line(bool biorand_on, bool vr_on) {
            " ticked (from last time). They are NOT IMPLEMENTED YET: nothing changes in the game.";
 }
 
-// ---- (13.17) THE BALANCING PAGE: A PLACEHOLDER ------------------------------------------------------
-// The owner: "we should also plan out balancing since this game is easy with 2 people, we will make the balancing optional and in another menu for the exe, the menu will allow customisation of
-// the balancing for enemies, items, speed of enemies and boss fights. This is not built yet but should be added anyway for a placeholder". Every control on the page is greyed out, nothing is saved
-// and nothing is written for the script. The plan is in docs/BALANCING.md.
+// ---- (13.17) THE BALANCING PAGE ---------------------------------------------------------------------
+// The owner: "the menu will allow customisation of the balancing for enemies, items, speed of enemies and boss fights"; (13.23) "unlock the balancing settings on the exe but put an experimental
+// warning on the co op balancing menu". Enemies and Boss fights work (balance_options.hpp, CFG.bal in the script); speed and items are not built and stay greyed. Plan: docs/BALANCING.md.
 inline std::string balance_button() { return "Balancing..."; }
-inline std::string balance_heading() { return "Co-op balancing: coming later"; }
+inline std::string balance_heading() { return "Co-op balancing (EXPERIMENTAL)"; }
 inline std::string balance_text() {
-    return "The game was made for one player, so it gets easy with two. This page will let the host make it harder again, and choose how. Nothing here works yet: the choices are greyed "
-           "out and the game plays as it always has.";
+    return "WARNING: experimental and not played through yet. It may feel unfair or cause bugs: switch it off if something breaks. The host's choices count for both players, only while "
+           "both are connected, and can be changed while you play.";
 }
 inline std::string balance_switch_label() { return "Balance the game for two players (off: the game as it is)"; }
-struct BalanceRow { const char* label; const char* choice; const char* note; };
+struct BalanceRow { const char* label; bool works; const char* note; };
 constexpr BalanceRow kBalanceRows[] = {
-    {"Enemies:", "Normal", "How much they take and how hard they hit."},
-    {"Enemy speed:", "Normal", "How fast they walk and attack."},
-    {"Boss fights:", "Normal", "Their health and how hard they hit, apart from the other enemies."},
-    {"Items:", "Normal", "How much ammunition and healing there is to find."},
+    {"Enemies:", true, "They take less damage from you and hit harder."},
+    {"Boss fights:", true, "The same, while a boss is near one of you."},
+    {"Enemy speed:", false, "Not built yet."},
+    {"Items:", false, "Not built yet."},
 };
 
 // ---- the size of the window ------------------------------------------------------------------------

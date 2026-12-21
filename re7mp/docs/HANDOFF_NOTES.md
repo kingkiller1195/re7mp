@@ -1,5 +1,12 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.23 (not released), 21 Dec, by Claude Code
+
+The owner: "lets unlock the balancing settings on the exe but put an experimental warning", and a look at the DLCs and VR. **Script unit-tested (`tools/lua_1323.py`), launcher compiled; not run in the game.**
+- **Balancing (`CFG.bal`, kind 59, `src/balance_options.hpp`).** Off by default; while off the game's rank manager is not even asked. Enemies and Boss fights work, Speed and Items stay greyed. `BALANCING.md` had two fields the wrong way round: AttackRate is the PLAYERS' hits, DamageRate what the players take.
+- **DLC and VR:** reading only, nothing changed in the script. Findings and next steps in `ROADMAP.md`.
+- Next free message kind: 60. Read next: `health.balancing` (level the same in both files; sets; put_back), and whether the joiner's hits on the host's enemies are scaled once, not twice.
+
 ## 13.22 (for v0.13 alpha 15), 21 Dec, by Claude Code
 
 Four things a player reported from the chainsaw Jack fight. Causes read in the report of the two outside testers (both on 13.14, host on Independent) and in re7.exe. **Unit-tested (`tools/lua_1322.py`); not run in the game.**

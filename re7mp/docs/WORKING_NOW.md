@@ -4,14 +4,15 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 21 Dec | balancing page and `CFG.bal` (`src/`, `lua/re7mp.lua`, message kind 59), DLC and VR notes | 13.23 (alpha 16); next free: 13.24 |
+| nobody | | | next free: 13.24 (alpha 16) |
 
-Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (58 is the highest found on 21 Dec; grep `re7mp.lua` before you pick one).
+Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (59 is the highest found on 21 Dec; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
 - Nothing half done in the code. v0.13 alpha 12 (13.17: enemy grabs, prop moves, minecart, launcher) is out, not played yet; nor is alpha 11 (13.16, spectating). v0.13 alpha 13 (13.18 and 13.19: healing bottle and splash; phone note, insects, Molded limbs) is out too, not played yet.
 - 13.20 (retry for both, the joiner's hits on the Molded, hiding from Marguerite) and 13.21 (the host's on-death settings for both) are out as v0.13 alpha 14, not played yet. Open: the Molded do not flinch at the joiner's hits.
 - 13.22 (chainsaw Jack fight) is out as v0.13 alpha 15, not played yet. Watch the host for crashes in that fight (`A.cj`).
-- Balancing: a placeholder page in the launcher, plan in `BALANCING.md`. Step 1 (read only) is next.
+- 13.23 (balancing for enemies and bosses, experimental, off by default) is in the `alpha` branch, not released, not played. Speed and items: `BALANCING.md`.
+- DLC: next is reading which hooked methods the CH8 / CH9 types replace. VR: needs one headset session with the VR body probe (`ROADMAP.md`).
 - Waiting for a play test: Marguerite on Mia's tape (13.13), all of 13.15 (crates, candle, ship PC, Molded triggers, shelf), and what the 13.3 to 13.12 entries of `HANDOFF_NOTES.md` say is "not run in the game".

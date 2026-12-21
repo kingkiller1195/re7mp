@@ -1,6 +1,8 @@
 # Balancing the game for two players: the plan
 
-Status, 21 Dec: **not built.** The launcher has a greyed-out page for it (Balancing... beside Start). It saves nothing and tells the script nothing.
+Status, 21 Dec (13.23): **Enemies and Boss fights are built, EXPERIMENTAL, off by default, not run in the game.** Launcher page (Balancing... beside Start) -> `re7mp_balance.json` -> `CFG.bal` in the script. Speed and Items are not built (greyed).
+
+Steps: Normal / Hard (your hits x0.75, you take x1.25) / Very hard (x0.55, x1.5). The numbers are a first guess.
 
 The owner: the game is easy with two people. Balancing is optional and has its own page, with choices for enemies, items, the speed of enemies and boss fights.
 
@@ -16,14 +18,14 @@ The owner: the game is easy with two people. Balancing is optional and has its o
 
 | Field | Meaning (from its name) | Page row |
 |---|---|---|
-| `AttackRate` | how hard an enemy hits | Enemies, Boss fights |
-| `DamageRate` | how much of a hit an enemy takes | Enemies, Boss fights |
+| `AttackRate` | how hard a **player** hits an enemy (read in re7.exe, `EnemyDamageController.calcDamage`; the name misleads) | Enemies, Boss fights |
+| `DamageRate` | how much a **player** takes (`PlayerDamageController.calcDamage`) | Enemies, Boss fights |
 | `StunRate` | how easily it staggers | Enemies |
 | `AnimationSpeedRateForMove`, `...ForAttack` | how fast it walks and attacks | Enemy speed |
 
 `app.MoldedCommonRankParameter` has the pauses between a Molded's grabs, slashes and threats. `app.GameManager` has the rank itself (`setForceRank`, `getGameRank`, `addRankPoint...`): the game gets harder when you play well.
 
-So the first try is to scale these fields on the host, not to change health. Health bars, the shared boss pool and scripted health limits then stay as they are.
+There is ONE set in use at a time (`BattleRankManager.get_rankParameter`), so enemies and bosses cannot differ at the same moment: the boss choice is used while a boss is within 30 m of a player. So these fields are scaled in both games by the host's choice, not to change health. Health bars, the shared boss pool and scripted health limits then stay as they are.
 
 ## Steps
 
