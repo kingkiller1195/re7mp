@@ -1,5 +1,14 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.22 (for v0.13 alpha 15), 21 Dec, by Claude Code
+
+Four things a player reported from the chainsaw Jack fight. Causes read in the report of the two outside testers (both on 13.14, host on Independent) and in re7.exe. **Unit-tested (`tools/lua_1322.py`); not run in the game.**
+- **Host dies, joiner does not restart.** In that report: Independent, nothing told (fixed by 13.17/13.21). Still open until now: a host's game over at health 1 or less is told as "died", which only took a joiner who was down. The host's "died" is a team wipe now, in modes 3 and 4 (the executions box off = the old way; `death.host_over`). The joiner's own plain death is unchanged.
+- **Jack's kick (c03e22_00) not shown to the joiner after it.** A consequence: the joiner's story stood at 600 with `GetCrestInFreezerRoom` on, the host's went back to 500. When both reload, each level starts it again. Not seen yet.
+- **Jack never goes for the joiner.** Was on purpose (12.130, a host crash). `A.cj` now lets him, by the usual distances, between his scripted moves: the host's while on his knees, core open, dying, in a grab, 6 s after the host hurt him, 3 s after any of these. Targets the game gives him itself (`Em8000ActionStartPoint`, `sm9358_Brokenpillar01A...`) are not overwritten. `Em8000ModeBase.isTargetPlayer` answers yes for the stand-in (his attacks ask it) and the eight `Em8000ScissorsGrapple*` preconditions no. RISK: that the 12.127 crash came from overwriting his targets is a GUESS. If the host crashes in this fight, set `A.cj.on = false` first.
+- **Host stuck walking after the joiner saws the door (cause proven).** The door's machine takes the chainsaw out of the host's bag while the host aims with it; `PlayerMelee.tryAimEnd` gives up when the hand is empty, so the aim never ends. `CFG.aimfix`: a MeleeAim action with an empty hand for 1 s gets the knife (or another weapon of the bag) by `EquipManager.equipWeapon`. That the call frees the player is not seen yet.
+- Next free message kind: 59. Read next: `health.aim_with_empty_hand` (seen, given, freed), `enemy_aim.chainsaw_jack` (to_them, left_alone, kept, last_kept_because, target_player, grabs_refused), `re2_framework_log.txt` after any crash.
+
 ## 13.21 (for v0.13 alpha 14), 21 Dec, by Claude Code
 
 The owner: "anybody that is still on independent ... should be automatically moved to downed and revive, the on death systems shall copy the hosts settings". **Compiled and unit-tested (`tools/lua_1321.py`); not run in the game.**
