@@ -2,6 +2,27 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 26
+
+**Everyone needs this version.** Nothing here has been played yet: please send a bug report from every player if something is wrong.
+
+- **Cutscenes and the inventory:** when a cutscene is waiting for you while your inventory is open, your inventory is now closed and the cutscene plays. An open inventory also no longer stops the other player from using things.
+- **Basement jail door:** after the chain is cut, the door no longer slams shut and locks in the other player's face.
+- **Jack in the corridor** now comes out for both players when either one walks past his spot, even if the other stays back.
+- **Andre's body** now shows for both players when either one finds it.
+- **Bolt cutters:** the other player now holds the bolt cutters when cutting a chain (the jail door, the fuse cupboard), instead of nothing or the axe.
+- **Axe and knife:** the other player's character now walks and runs with the axe or knife pose instead of bare-hands legs with the weapon stuck in the hand.
+- **Mia's voice in the basement** ("leave me alone") now plays for both players at the same time.
+- **Phone calls in chapter 3** now start ringing for both players together.
+- **Cut hand:** when Ethan's hand is cut off, the other player's game should now cut it off too, and the other player's character shows it.
+- **Old gun:** after a load, the other player no longer appears holding a gun from before the load.
+- **Cutscenes you both play** (like the fall into the basement): the other player's character no longer stands in the scene as a second Ethan.
+- **Fridges and similar things** that have no hand movement of their own now show the other player's character reaching out.
+- **Mia's chainsaw (attic):** the other weapons in her hands are now hidden while she uses the chainsaw, and her saw is switched off properly once she is beaten, but only after the fight has really started.
+- **Tapes:** the tape's recording screen no longer counts as a menu, so the story, loads and teleports are no longer held up during a tape. Saying "no" to a tape now really stops it from loading for you, and the tape question is shown at the top middle of the screen.
+- **Start of the game:** the iron gate shakes every time either player wobbles it, and the other player's character now swats at the flies.
+- **Props** the other player pushes are updated more often.
+
 ## v0.13 alpha 25
 
 **Everyone needs this version (the launcher changed too).** Nothing here has been played yet, and nothing has been tried with a VR headset: please send a bug report from every player if something is wrong.
