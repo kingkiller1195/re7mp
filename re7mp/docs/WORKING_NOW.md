@@ -4,7 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| nobody | | | next free: 13.38 (13.37 is pushed, not released: alpha 26 needs the owner's yes) |
+| Claude B | 22 Dec | the 22 Dec 00:31 report: jail door, ladder fall, Jack spawn, inventory and cutscenes, Andre's body, cutters, Mia's voice, phone, hand, axe pose, fridge, beam, Clancy; `lua/re7mp.lua`, `data/re7mp/defaults.json`, docs | 13.38 (on top of 13.37, which is pushed, not released) |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (61 is the highest found on 21 Dec, taken by 13.34; grep `re7mp.lua` before you pick one).
 
