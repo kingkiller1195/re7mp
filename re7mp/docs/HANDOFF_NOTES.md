@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.48 (not released), 22 Dec, by Claude A: the boathouse Jack's dive, the ship's PC, the corrosive
+## 13.48 (v0.13 alpha 32), 22 Dec, by Claude A: the boathouse Jack's dive, the ship's PC, the corrosive
 
 "Seen" = seen in two linked copies on one PC, both started through the title menu, not in a play session between two PCs.
 
@@ -13,7 +13,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 - **For whoever tests with two copies:** two copies at full graphics settings need about 9.5 GB of commit memory each. With under 1 GB left the host copy stopped with "Fatal D3D error (6)" (renderdevicedx12.cpp 266) while loading; Windows' limit was nearly used up, and the mod's last call had finished. On low settings (6 to 8 GB each) the same load went through. Probably memory, not proven.
 - **Next report:** `lines` of the enemy clips for Em8100 (bank 30, 1300 / 1301), `enemy_aim.n.dead_left`, item use lines "the other player's corrosive is not shown here".
 
-## 13.47 (not released), 22 Dec, by Claude A: enemies go for players 3 and 4, chat for everyone, Jack no longer wastes his attacks on joiners
+## 13.47 (v0.13 alpha 32), 22 Dec, by Claude A: enemies go for players 3 and 4, chat for everyone, Jack no longer wastes his attacks on joiners
 
 "Seen" = seen on one PC with a real host game, a real game as player 3 and a simulated player 2, all through the real lobby code. Not in a session between several PCs.
 

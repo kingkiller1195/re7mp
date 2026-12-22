@@ -2,6 +2,17 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 32
+
+**Everyone needs this version.** The changes below were seen working in tests on one PC, but not yet in a real play session: please send a bug report from every player if something is wrong. Please check that your launcher shows v0.13 alpha 32.
+
+- **Boathouse Jack** no longer freezes on the joiner's screen when he goes underwater: he dives in both games and both players are thrown down together.
+- **Jack after his defeat in the boathouse:** he no longer goes for anybody, and the list on the screen no longer names a target for him.
+- **The computer on the ship's bridge:** each player now clicks through it at their own pace. One player's clicks no longer move the other player's pictures on and leave them stuck.
+- **Corrosive on the ship's doors:** when one player uses it, the other player is no longer walked to the door and made to pour too. The double door in Mia's tape has not been tried yet.
+- **Jack is more dangerous to joiners:** he used to waste most of his attacks on a joiner with grabs that could not work. He now uses his other attacks, so expect harder fights, in two-player games too.
+- **3 and 4 players:** the host's enemies can now go for players 3 and 4, and chat and pings reach everybody with the right name. Not everything is shared with players 3 and 4 yet, for example button presses and the item box.
+
 ## v0.13 alpha 31
 
 **Everyone needs this version.** Both changes below were seen working in a test with two linked copies of the game, but not yet in a real play session: please send a bug report from every player if something is wrong. Please check that your launcher shows v0.13 alpha 31.

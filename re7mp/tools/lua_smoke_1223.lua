@@ -412,5 +412,5 @@ do -- the label and the alpha
     local d = env.files["re7mp/debug.json"]
     local h = health(env)
     d = env.files["re7mp/debug.json"]
-    check(d and d.build == "12.67" and d.release == "0.12" and d.alpha == 31, "(12.31, 29 Nov label) build 12.31, release 0.12, alpha 8: " .. tostring(d and d.build) .. " " .. tostring(d and d.release) .. " " .. tostring(d and d.alpha))
+    check(d and d.build == "12.67" and d.release == "0.12" and d.alpha == 32, "(12.31, 29 Nov label) build 12.31, release 0.12, alpha 8: " .. tostring(d and d.build) .. " " .. tostring(d and d.release) .. " " .. tostring(d and d.alpha))
 end
