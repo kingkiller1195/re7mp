@@ -4,11 +4,13 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude Code (Opus) | 2026-12-22 20:40 | boathouse Jack (enemy clips, CFG.eanim / CFG.mjack) and the ship (chapter 4): `re7mp.lua`, defaults build label, docs | 13.48 |
+| nobody | | | next free: 13.49 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest on 22 Dec, taken by 13.47; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+- 13.48 (the boathouse Jack's dive on the joiner, a dead Mutated Jack no longer shown as going for somebody, the ship's PC clicked by each player for themselves, the corrosive no longer moves the other player) is pushed, NOT released. Seen working in two linked copies, not in a play session. Not tried: the corrosive on the double door in Mia's tape.
 
 - 13.47 (4-player lobby: the host's enemies go for players 3 and 4, chat and pings for everyone; Jack no longer wastes his attacks on grabs that cannot work on a joiner, two-player games too) is pushed, NOT released. Seen with a real player 3 on one PC. Players 3 and 4 still miss button presses, story step numbers and the item box: see the handoff entry.
 
