@@ -2,6 +2,17 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 29
+
+**Everyone needs this version.** Nothing here has been played yet: please send a bug report from every player if something is wrong. Please check that your launcher shows v0.13 alpha 29: the last reports still came from alpha 26.
+
+- **Mia or Zoe choice:** fixed two things that led to the choice getting stuck. The host is no longer thrown into the serum injection scene early, and the choice and injection scenes are no longer started out of order in the other player's game.
+- **Lucas's backyard TV:** when one player watches it, the other player is brought over and sees the video on the TV too, like the first Lucas TV.
+- **D-series ingredients** are now one for both players.
+- **Lucas's trap room code:** the scene now plays for both players wherever they stand, and nobody is pulled to the keypad or stuck in its number screen.
+- **Happy Birthday tape and Ethan's birthday room:** "LOSER" on the arm now shows on the right player, and the other player's arm no longer looks burned. The winding key now disappears from the barrel for the other player, the stove knob and the shower work for both, and the straw doll, the winding key and the clown's finger show in the other player's hand.
+- **Car battery** is now one for both players.
+
 ## v0.13 alpha 28
 
 **Everyone needs this version.** Nothing here has been played yet: please send a bug report from every player if something is wrong.
