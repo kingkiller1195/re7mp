@@ -2,7 +2,19 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
-## v0.13 alpha 26
+## v0.13 alpha 27
+
+**Everyone needs this version.** Nothing here has been played yet: please send a bug report from every player if something is wrong.
+
+- **Continue after a game over:** when one player presses Continue, the other player's game now presses Continue too, so you both load back in together instead of one after the other.
+- **Jack and the car (garage):** the crash now plays on the car for both players, Jack follows the same path in both games after he gets out of the car, and the end of the fight (Jack falling and his head) now happens for the other player too.
+- **Chainsaw Jack** should now attack the joiner while he still has the axe, not only once he has the scissors.
+- **Marguerite on Mia's tape:** crouching in one of her hiding spots (like the ring of boxes by the hatch) now counts as hidden for the joiner too.
+- **Hanging body bags (chainsaw fight):** kicking a body bag now swings it for the other player too.
+- **Keys:** when the other player unlocks a door with a key, you now see the key go into the lock and turn, not only the bolt moving.
+- **Repair kit and treasure photos** are now one for both players: when one of you picks it up, it is gone for the other.
+- **Flamethrower:** the other player's flamethrower sound no longer keeps playing after they stop.
+
 
 **Everyone needs this version.** Nothing here has been played yet: please send a bug report from every player if something is wrong.
 
