@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.45 (not released), 22 Dec, by Claude A: Jack's freeze, Retry for both, the table, the lifts, three presses
+## 13.45 (v0.13 alpha 30), 22 Dec, by Claude A: Jack's freeze, Retry for both, the table, the lifts, three presses
 
 - **How it was found.** Two linked copies of the real game on one PC, both driven by script. "Seen" below means seen there on this build, not in a normal play session between two PCs.
 - **Host: Jack froze for good after grabbing the stand-in (open since 12.127).** `app.EnemyGrappleBase.endProcess` calls `endCastRay`, which wants a movement part of the grabbed one. The stand-in has none, it threw, `isGrapple` stayed true (6 minutes in the test). `A.body_end` leaves out that one step while `TargetObj` is one of our bodies. SEEN: three grabs on the stand-in ended by themselves (3.7, 2.1, 3.8 s) and he walked on. NOT TRIED: any other enemy. It is the base class of all their grabs, so Mia, Marguerite, the Molded and chainsaw Jack should follow. `health.enemy_aim.grab_study.body_end`.

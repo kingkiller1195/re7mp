@@ -2,6 +2,17 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 30
+
+**Everyone needs this version.** Each fix below was seen working in a test with two linked copies of the game, but not yet in a real play session: please send a bug report from every player if something is wrong. Please check that your launcher shows v0.13 alpha 30.
+
+- **Jack freezing after a grab:** Jack no longer stands frozen for good after he grabs the joiner. He lets go after a few seconds and carries on. This was tried with Jack only; other enemies that grab use the same code, so please tell us if one still freezes.
+- **Jack standing still on the joiner's screen** while he walks around on the host's: he now moves in both games.
+- **Retry after a game over:** when one player presses Continue and the other player never got a game over screen (for example after Jack finishes them off), the other player's game now restarts too instead of being left behind.
+- **The table Jack breaks** in the main house now breaks for both players, so nobody is blocked by a table the other one cannot see.
+- **Lifts on the ship and in the salt mine** now move for both players, whoever presses the button.
+- **Ship and salt mine:** opening the cabinet with the power cable, using the radio in the cottage and checking the body in the ship's locker now count for both players.
+
 ## v0.13 alpha 29
 
 **Everyone needs this version.** Nothing here has been played yet: please send a bug report from every player if something is wrong. Please check that your launcher shows v0.13 alpha 29: the last reports still came from alpha 26.
