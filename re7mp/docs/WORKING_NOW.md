@@ -10,9 +10,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-- 13.48 (the boathouse Jack's dive on the joiner, a dead Mutated Jack no longer shown as going for somebody, the ship's PC clicked by each player for themselves, the corrosive no longer moves the other player) is pushed, NOT released. Seen working in two linked copies, not in a play session. Not tried: the corrosive on the double door in Mia's tape.
+- 13.48 (the boathouse Jack's dive on the joiner, a dead Mutated Jack no longer shown as going for somebody, the ship's PC clicked by each player for themselves, the corrosive no longer moves the other player) is out as v0.13 alpha 32 (077f4e4). Seen working in two linked copies, not in a play session. Not tried: the corrosive on the double door in Mia's tape.
 
-- 13.47 (4-player lobby: the host's enemies go for players 3 and 4, chat and pings for everyone; Jack no longer wastes his attacks on grabs that cannot work on a joiner, two-player games too) is pushed, NOT released. Seen with a real player 3 on one PC. Players 3 and 4 still miss button presses, story step numbers and the item box: see the handoff entry.
+- 13.47 (4-player lobby: the host's enemies go for players 3 and 4, chat and pings for everyone; Jack no longer wastes his attacks on grabs that cannot work on a joiner, two-player games too) is out as v0.13 alpha 32 (077f4e4). Seen with a real player 3 on one PC. Players 3 and 4 still miss button presses, story step numbers and the item box: see the handoff entry.
 
 - 13.46 (a lock opened with a lockpick is told as a state to every player, also later and from far away; a dead player's hidden body no longer pushes the enemies, so Jack does not stand still beside it) is out as v0.13 alpha 31 (0ac59ed). Seen working in two linked copies, not in a play session. A real player 3 was tried since: a picked lock is shared both ways.
 
