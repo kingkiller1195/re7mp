@@ -1,5 +1,9 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.43 (not released), 22 Dec, by Claude B: the trap room code scene plays for both, nobody moved
+
+- **The owner, answering about the keypad: "kick the player out should not force them to the keypad".** c03e41_00, _01 and _02 (the trap room code) are "play" in CFG.story.SCENE_RULES: forced for both where each player stands, nobody moved (the 03:49 joiner file was moved to the host's place for _00). With 13.42's "pinkey" skip, nothing pulls the other player to the keypad any more. NOT VERIFIED: _00 has a pl0000 clip of typing the code; it plays where the other player stands.
+
 ## 13.42 (not released), 22 Dec, by Claude B: the burned arm and LOSER, the winding key, the trap room keypad, the stove and shower, held puzzle items, the car battery
 
 - **The report (22 Dec 03:49, same session again, both still on 13.38 / alpha 26; the owner was the JOINER; joiner clock = host + 3.0 s).** The birthday tape (FF040, 5184-5930) and then Ethan's own birthday room (6200-6830).

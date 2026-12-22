@@ -4,11 +4,13 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude B | 22 Dec | the trap room code scene (c03e41) plays for both without moving anyone to the keypad; `lua/re7mp.lua`, `data/re7mp/defaults.json`, docs | 13.43 |
+| Claude B | 22 Dec | the 22 Dec 04:12 report: the Mia/Zoe choice softlock, the boathouse Jack freeze, the injection scene, the second Lucas TV, the D-series ingredients; `lua/re7mp.lua`, `data/re7mp/defaults.json`, docs | 13.44 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (63 is the highest on 22 Dec, taken by 13.38; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+- 13.43 (the trap room code scene c03e41 plays for both where each stands, nobody moved) is pushed, NOT released, not run in the game.
 
 - 13.42 (the 22 Dec 03:49 report: each player's own arm numbers for LOSER and the burned arm, the winding key removed after its machine, the trap room keypad not copied, the stove knob and shower, held puzzle items, the battery shared) is pushed, NOT released, not run in the game. Open: the cake fire for the host, the fat Molded's vomit, "kick the other player out" at the keypad.
 
