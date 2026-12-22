@@ -4,7 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| nobody | | | next free: 13.48 |
+| Claude Code (Opus) | 2026-12-22 20:40 | boathouse Jack (enemy clips, CFG.eanim / CFG.mjack) and the ship (chapter 4): `re7mp.lua`, defaults build label, docs | 13.48 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest on 22 Dec, taken by 13.47; grep `re7mp.lua` before you pick one).
 
