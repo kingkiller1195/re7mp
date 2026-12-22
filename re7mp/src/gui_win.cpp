@@ -177,6 +177,7 @@ enum : int {
     IDC_BAL_BOSSES = 1099,
     IDC_LOBBY4 = 1100,       // (13.24) "4-player lobby (experimental)" under Give host (alpha channel only)
     IDC_INVITE = 1101,       // (13.24) "Invite friends..." (the friend picker, sending Steam's invite, for the lobby)
+    IDC_RE8_BUG = 1102,      // (13.49) "Report a bug..." on the Resident Evil 8 page: a zip of the note and re2_framework_log.txt
     IDC_HEADER_LINE = 1061,  // the thin line under the tabs (a plain static painted in the border colour; the etched one left stripes when resized)
 };
 
@@ -2033,7 +2034,9 @@ LRESULT CALLBACK bug_dlg_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     return DefWindowProcW(h, msg, wp, lp);
 }
 
-bool ask_bug_note(std::wstring& note) {
+bool ask_bug_note(std::wstring& note, const wchar_t* title = L"Report a bug",
+                  const wchar_t* text = L"What went wrong? Where were you and what did you do? Your debug files and this note go into a zip; the other player's launcher sends "
+                                        L"theirs, and they are added to the same zip. Send that one zip on the Discord.") {
     static bool registered = false;
     if (!registered) {
         WNDCLASSEXW wc{};
@@ -2050,7 +2053,7 @@ bool ask_bug_note(std::wstring& note) {
     RECT pr{};
     GetWindowRect(g.hwnd, &pr);
     const int W = S(480), H = S(300);
-    HWND h = CreateWindowExW(WS_EX_DLGMODALFRAME, L"Re7mpBugNote", L"Report a bug", WS_POPUP | WS_CAPTION | WS_SYSMENU, pr.left + (pr.right - pr.left - W) / 2,
+    HWND h = CreateWindowExW(WS_EX_DLGMODALFRAME, L"Re7mpBugNote", title, WS_POPUP | WS_CAPTION | WS_SYSMENU, pr.left + (pr.right - pr.left - W) / 2,
                              pr.top + S(120), W, H, g.hwnd, nullptr, g.inst, nullptr);
     if (!h) return false;
     SetWindowLongPtrW(h, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(&d));
@@ -2059,8 +2062,7 @@ bool ask_bug_note(std::wstring& note) {
         SendMessageW(c, WM_SETFONT, reinterpret_cast<WPARAM>(g.font), TRUE);
         return c;
     };
-    child(L"STATIC", L"What went wrong? Where were you and what did you do? Your debug files and this note go into a zip; the other player's launcher sends "
-                     L"theirs, and they are added to the same zip. Send that one zip on the Discord.", 0, 0, 12, 10, 450, 54, -1);
+    child(L"STATIC", text, 0, 0, 12, 10, 450, 54, -1);
     d.edit = child(L"EDIT", L"", ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN | WS_VSCROLL | WS_TABSTOP, WS_EX_CLIENTEDGE, 12, 68, 450, 140, 100);
     child(L"BUTTON", L"Make the report", BS_DEFPUSHBUTTON | WS_TABSTOP, 0, 236, 220, 130, 30, IDOK);
     child(L"BUTTON", L"Cancel", BS_PUSHBUTTON | WS_TABSTOP, 0, 372, 220, 90, 30, IDCANCEL);
@@ -3053,6 +3055,39 @@ std::vector<fs::path> re8_steam_roots() {
 
 // Detect: a running Resident Evil Village first (its own folder), then every Steam library, then (Linux) the drives mounted under /run/media, /media and /mnt (a Steam Deck's SD card).
 // Fills the folder box; false when it found nothing, and (unless `quiet`) the log says what was looked at, so a bug report shows what this computer really has.
+bool detect_re8_game(bool quiet);
+// (13.49) "Report a bug..." on the Resident Evil 8 page, see re8_bug_files. The folder box is used, else the game is looked for as Detect does.
+void on_re8_bug_button() {
+    if (!looks_like_re8(fs::path(re8_dir_text())) && !g_re8_busy) detect_re8_game(true);
+    const fs::path game(re8_dir_text());
+    std::string why;
+    if (re8_bug_files(game, "", why).empty()) {  // asked first: nobody types a note for nothing
+        log_line("Report a bug (Resident Evil 8): " + why + ".");
+        MessageBoxW(g.hwnd, widen("No report was made: " + why + ".\n\nThe folder is set on the settings page (the gear).").c_str(), L"Report a bug (Resident Evil 8)", MB_OK | MB_ICONINFORMATION);
+        return;
+    }
+    std::wstring note;
+    if (!ask_bug_note(note, L"Report a bug (Resident Evil 8)",
+                      L"What went wrong? Where were you and what did you do? This note and REFramework's log (re2_framework_log.txt) go into a zip. The other player can make one too: "
+                      L"their log shows their side.")) return;
+    const std::string id = bug_report_id();
+    const Re8Install inst = inspect_re8_install(game);
+    const std::string head = "Bug report " + id + " (Resident Evil 8)\r\nLauncher v" + std::string(kReleaseVersion) + "\r\nRE8 co-op version: " +
+                             (inst.version.empty() ? std::string("not found") : inst.version) + "\r\n\r\n";
+    const auto files = re8_bug_files(game, head + narrow(note) + "\r\n", why);
+    std::error_code ec;
+    const fs::path dir = exe_dir() / L"bug reports";
+    fs::create_directories(dir, ec);
+    const fs::path zip = dir / widen("RE8 bug report " + id + ".zip");
+    if (files.empty() || !write_stored_zip(zip, files)) {
+        log_line("Report a bug (Resident Evil 8): could not write the zip" + (why.empty() ? std::string(" next to the launcher.") : ": " + why + "."));
+        return;
+    }
+    const std::wstring arg = L"/select,\"" + zip.wstring() + L"\"";
+    ShellExecuteW(g.hwnd, L"open", L"explorer.exe", arg.c_str(), nullptr, SW_SHOWNORMAL);
+    log_line("Report a bug (Resident Evil 8): made " + zip.filename().u8string() + " (in the \"bug reports\" folder next to the launcher).");
+}
+
 bool detect_re8_game(bool quiet) {
     if (auto p = find_running_game(L"re8.exe")) {
         SetWindowTextW(GetDlgItem(g.hwnd, IDC_RE8_DIR), p->wstring().c_str());
@@ -4278,6 +4313,7 @@ void create_controls() {
     make(L"STATIC", L"", 0, 0, 110, 344, ui_layout::kClientW - 24 - 98 - 124, 36, IDC_RE8_UPD);  // the folder's version against the newest release
     make(L"BUTTON", widen(ui_theme::re8_check_button()).c_str(), BS_PUSHBUTTON | tab, 0, ui_layout::kClientW - 12 - 112, 340, 112, 26, IDC_RE8_CHECK);
     make(L"BUTTON", widen(ui_theme::re8_auto_label()).c_str(), BS_AUTOCHECKBOX | tab, 0, 110, 384, 300, 22, IDC_RE8_AUTO);
+    make(L"BUTTON", L"Report a bug...", BS_PUSHBUTTON | tab, 0, ui_layout::kClientW - 12 - 180, 380, 180, 28, IDC_RE8_BUG);  // (13.49)
     make(L"BUTTON", widen(ui_theme::re8_copy_button()).c_str(), BS_PUSHBUTTON | tab, 0, 12, 424, 200, 28, IDC_RE8_COPY);  // Linux / SteamOS only (show_page hides it on Windows)
     make(L"STATIC", widen(ui_theme::re8_launch_note()).c_str(), 0, 0, 12, 458, ui_layout::kClientW - 24, 52, IDC_RE8_NOTE);
     g_yoff += kFolderRow;
@@ -4341,7 +4377,7 @@ void create_controls() {
     for (const int id : {IDC_CONN_NOTE, IDC_STEAM_ID, IDC_PEER, IDC_STORY, IDC_ST_HOOK, IDC_ST_PEER, IDC_ST_LOCAL, IDC_ST_REMOTE, IDC_ST_PKTS, IDC_ST_SAVE,
                          IDC_UPD_ST, IDC_DEATH_MODE, IDC_DEATH_NOTE, IDC_CREDIT, IDC_STRIP_NOTE, IDC_RE8_HEAD, IDC_RE8_TEXT, IDC_RE8_HINT, IDC_RE8_STATUS, IDC_RE8_UPD, IDC_RE8_NOTE, IDC_BR_HEAD, IDC_BR_TEXT, IDC_FUT_BIORAND})
         anchor_id(id, A_W);
-    for (const int id : {IDC_GIVE_HOST, IDC_LOBBY4, IDC_INVITE, IDC_STEAM_PICK, IDC_UPD_BTN, IDC_ALPHA_BTN, IDC_THEME, IDC_SETTINGS, IDC_TAB_BIORAND, IDC_RE8_CHECK, IDC_FUT_VR_LINK}) anchor_id(id, A_X);
+    for (const int id : {IDC_GIVE_HOST, IDC_LOBBY4, IDC_INVITE, IDC_STEAM_PICK, IDC_UPD_BTN, IDC_ALPHA_BTN, IDC_THEME, IDC_SETTINGS, IDC_TAB_BIORAND, IDC_RE8_CHECK, IDC_RE8_BUG, IDC_FUT_VR_LINK}) anchor_id(id, A_X);
     anchor_id(IDC_LOG, A_W | A_H);
     anchor_item(header_line, A_W);
 }
@@ -4611,6 +4647,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_RE8_BROWSE: browse_re8_game(); update_re8_status(); save_ini(); break;
                 case IDC_RE8_DETECT: detect_re8_game(false); update_re8_status(); save_ini(); break;
                 case IDC_RE8_CHECK: start_re8_check(); break;
+                case IDC_RE8_BUG: on_re8_bug_button(); break;  // (13.49)
                 case IDC_RE8_AUTO: save_ini(); break;
                 case IDC_THEME:
                     g.dark = !g.dark;

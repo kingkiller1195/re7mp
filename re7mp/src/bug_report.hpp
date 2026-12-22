@@ -144,4 +144,27 @@ inline std::string framework_log_for_report(const std::string& log, size_t head 
     return out;
 }
 
+// (13.49, 22 Dec, the owner: "I want you to build a report a bug feature for re8, it only needs to collect the re2 framework log so its simpler than our one", "it should be the re2framework log
+// thats in the game folder just like re7") THE RESIDENT EVIL 8 REPORT: the note and re2_framework_log.txt from the folder with re8.exe, nothing else, and nothing is asked of the other player.
+// The Windows user name is taken out of the log as above. Empty, with `why` in plain words, when there is no log to send.
+constexpr const char* kFrameworkLogName = "re2_framework_log.txt";
+inline std::vector<std::pair<std::string, std::string>> re8_bug_files(const std::filesystem::path& game_dir, const std::string& note_text, std::string& why) {
+    why.clear();
+    std::error_code ec;
+    if (game_dir.empty() || !std::filesystem::exists(game_dir / "re8.exe", ec)) {
+        why = "the Resident Evil 8 folder is not known (the folder with re8.exe)";
+        return {};
+    }
+    std::string body;
+    {
+        std::ifstream f(game_dir / kFrameworkLogName, std::ios::binary);
+        if (f) body.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+    }
+    if (body.empty()) {
+        why = std::string("there is no ") + kFrameworkLogName + " in the Resident Evil 8 folder yet (REFramework writes it when the game starts with the mod)";
+        return {};
+    }
+    return {{"note.txt", note_text}, {kFrameworkLogName, framework_log_for_report(body)}};
+}
+
 }  // namespace re7mp

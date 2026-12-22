@@ -3593,6 +3593,20 @@ static void test_installer(const fs::path& tmp) {
         CHECK(big.size() < 400 && big.rfind("START", 0) == 0 && big.substr(big.size() - 3) == "END" && big.find("left out by the launcher") != std::string::npos);
         CHECK(framework_log_for_report("").empty());
     }
+    {   // (13.49) the Resident Evil 8 report: the note and re2_framework_log.txt from the folder with re8.exe, nothing else
+        const fs::path g8 = tmp / "re8_bug";
+        fs::create_directories(g8);
+        std::string why;
+        CHECK(re8_bug_files(fs::path(), "n", why).empty() && why.find("re8.exe") != std::string::npos);
+        CHECK(re8_bug_files(g8, "n", why).empty() && why.find("re8.exe") != std::string::npos);  // a folder without the game
+        std::ofstream(g8 / "re8.exe") << "x";
+        CHECK(re8_bug_files(g8, "n", why).empty() && why.find("re2_framework_log.txt") != std::string::npos);  // no log yet
+        std::ofstream(g8 / "re2_framework_log.txt", std::ios::binary) << "[info] at C:\\Users\\some one\\x\r\n[CoopNet] up\r\n";
+        std::ofstream(g8 / "other.txt") << "not this one";
+        const auto fl = re8_bug_files(g8, "it broke", why);
+        CHECK(fl.size() == 2 && why.empty() && fl[0].first == "note.txt" && fl[0].second == "it broke" && fl[1].first == "re2_framework_log.txt" &&
+              fl[1].second == "[info] at C:\\Users\\(name)\\x\r\n[CoopNet] up\r\n");
+    }
     // (13.14) Is the mod in the folder this program's? (what the window asks when it opens, when a folder is picked and on Start)
     {
         CHECK(compare_builds("13.8", "13.13") < 0 && compare_builds("13.13", "13.13") == 0 && compare_builds("12.178", "13.1") < 0);

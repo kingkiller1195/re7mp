@@ -16377,7 +16377,7 @@ CFG.prop = {
         -- (13.45, 22 Dec, measured in two linked copies of the game) AND THE TABLE JACK BREAKS (sm9075_BreakbleTable00A, the game's spelling): broken and passable on the host, whole and solid on the
         -- joiner. The joiner's level script cannot do it: it waits for that game's own player near the table. setBreak(object, 0) broke it there too (DIRECT; the windows keep TestBreak). Other
         -- things of this type are still each game's own (walls, floors, doors: some are broken by scripts that run in both games, so each needs a look first).
-        { kind = "m", type = "app.MotionDestruct", field = "IsBroken", only = { "window", "sm9075_breakbletable" } },
+        { kind = "m", type = "app.MotionDestruct", field = "IsBroken", only = { "window", "sm9075_breakbletable", "sm9451_rightarea" } }, -- (13.49: sm9451, the basement wall the crawler comes through: "the wall did not break on the host". A script step of the game whose player set it off breaks it (app.fsm.SetMotionDestructBreak); seen in two copies: broken at the joiner, broken at the host)
     },
     tracked = {}, b_places = {}, scan_at = -100, scan_idx = 0, poll_at = -100, pend = {}, pend_at = -100, checks = {}, sent = {}, sent_order = {}, sent_times = {}, resend = {}, resend_at = 0,
     was_here = false, gone_at = nil, ever_here = false, dead = false, my_ch = nil, events = {}, last_error = nil, held_why = nil, status = "has not looked yet",
@@ -28218,6 +28218,7 @@ function CFG.molded.release(name, why)
     local c = M.copies[name]
     M.copies[name] = nil
     if c == nil then return end
+    pcall(M.weight_back, c) -- (13.49)
     pcall(tracer.crumb, "molded", "letting go of " .. name)
     -- (12.137, 13 Dec, the owner: "the cooler molded from the basement is not syncing") A MOLDED THE HOST STOPPED LISTING IS PARKED, NOT GIVEN ITS AI. The joiner's 12.134 file:
     -- Em4000_f5a6aa671600 (the basement) was "let go (the host no longer sends it)" at 3599.7 while the host's had only gone (no death on either side): its AI came back and it ran
@@ -28364,6 +28365,31 @@ function CFG.molded.finish(name, c)
     M.note(string.format("%s: the host's Molded is dead; this game's copy %s", name, done and "was killed" or "could not be killed (3 hits)"))
 end
 
+-- (13.49, 22 Dec, the owner: "I cant do damage to the flying bugs"; the bugs "wrong way round", flickering, beside their place) THE COPY OF AN INSECT WAS FALLING TOWARDS ITS WALL. Two real copies: an
+-- insect starts out sitting on a wall, and there its movement part has gravity on (towards the wall) and IsVerticalToWall on. The host's flies off and its own action switches both off; the copy has no AI,
+-- so both stayed on: 0.163 m a frame towards the wall in the physics part of every frame, up to 1.6 m from its place until the next word of the host put it back, and lying on its side (up 0,0,-1; the
+-- host's 0,1,0). With both off: 0.03 to 0.06 m and 3 degrees from the host's. The hit itself always worked: a real pistol shot of the joiner's killed one on the wall and, after this, one held still in the
+-- air, in both games (110 and 150 damage sent). So what kept the joiner from hitting them was most likely the jumping about; no count of hits in a real fight before and after. (Its hit shape is 0.35 m above its position.)
+function CFG.molded.weightless(c, now)
+    if now - (c.weight_at or -100) < 0.3 then return end
+    c.weight_at = now
+    local M = CFG.molded
+    pcall(function()
+        if c.mc:call("get_IsUseGravity") == true or c.mc:get_field("IsVerticalToWall") == true then
+            c.mc:call("set_IsUseGravity", false)
+            c.mc:set_field("IsVerticalToWall", false)
+            c.weightless = true
+            M.n.weightless = (M.n.weightless or 0) + 1
+        end
+    end)
+end
+function CFG.molded.weight_back(c) -- it gets its AI back: on a wall or a ceiling its own hold on it comes back, in the air it stays without
+    if not (c.weightless and c.mc and c.axis) then return end
+    c.weightless = nil
+    if c.axis[2] > 0.9 then return end
+    pcall(function() c.mc:call("set_IsUseGravity", true) c.mc:set_field("IsVerticalToWall", true) end)
+end
+
 -- Moves the copy onto the host's Molded: MovementController.warp(position, a turn about Y that faces the way the host's faces).
 function CFG.molded.warp(c, e)
     local M = CFG.molded
@@ -28389,6 +28415,7 @@ function CFG.molded.warp(c, e)
                 c.axis = up
                 pcall(c.mc.call, c.mc, "setRootAxisY", Vector3f.new(up[1], up[2], up[3]))
             end
+            M.weightless(c, now)
         end
         if same and w and now - w.at < M.WARP_HOLD and math.abs(w.x - e.rx) < 0.01 and math.abs(w.y - e.ry) < 0.01 and math.abs(w.z - e.rz) < 0.01 and math.abs(w.yaw - yaw) < 0.02 then
             M.n.warps_skipped = M.n.warps_skipped + 1
