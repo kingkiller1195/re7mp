@@ -10,9 +10,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-- 13.41 (the 22 Dec 03:10 report: syringes and keys on the stand-in, hidden copies for quick weapon switches, burner fuel each player's own, killed Molded copies asked for their fall, moved buttons matched by name, cards and toys shared, the TV prompt off) is pushed, NOT released, not run in the game. The crawler's wall is open.
+- 13.41 (the 22 Dec 03:10 report: syringes and keys on the stand-in, hidden copies for quick weapon switches, burner fuel each player's own, killed Molded copies asked for their fall, moved buttons matched by name, cards and toys shared, the TV prompt off) is out as v0.13 alpha 28 (5975c0a, with 13.40), not run in the game. The crawler's wall is open.
 
-- 13.40 (the 22 Dec 02:36 and 02:46 reports: the host's phone softlock guard, dropped-item pickups in the window, coins discarded to the other player, held drawers and spider cabinets told later, the shadow puzzle's open state, windows finished, bug hit and black screen measurements) is pushed, NOT released, not run in the game.
+- 13.40 (the 22 Dec 02:36 and 02:46 reports: the host's phone softlock guard, dropped-item pickups in the window, coins discarded to the other player, held drawers and spider cabinets told later, the shadow puzzle's open state, windows finished, bug hit and black screen measurements) is out as v0.13 alpha 28 (5975c0a, with 13.41), not run in the game.
 
 - 13.39 (the 22 Dec 01:45 report: Continue pressed for both, garage Jack after the car and the held garage flags, chainsaw Jack's target evaluator, Marguerite's blind spots on the joiner and her summons watched, body bag kicks, shared keys draw their key, repair kit and treasure photos shared, the jet's loop stopped) is out as v0.13 alpha 27, not run in the game.
 
