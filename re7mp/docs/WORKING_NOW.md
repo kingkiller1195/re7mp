@@ -4,7 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| nobody | | | next free: 13.46 |
+| Claude A | 22 Dec 2026, 16:28 | `lua/re7mp.lua`: lockpicked drawers and toolboxes unlocked for everyone; Jack standing still beside a dead, spectating host | 13.46 (next free: 13.47) |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (63 is the highest on 22 Dec, taken by 13.38; grep `re7mp.lua` before you pick one).
 
