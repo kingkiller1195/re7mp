@@ -2,6 +2,24 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 28
+
+**Everyone needs this version.** Nothing here has been played yet: please send a bug report from every player if something is wrong.
+
+- **Phone calls (old house):** when a call is forced on one player, the other player answering the phone no longer leaves the first player stuck after the call.
+- **Picking up dropped items:** an item the other player drops for you no longer stays in their game after you pick it up.
+- **Antique coins:** discarding a coin now puts it straight into the other player's inventory.
+- **Spider cabinets and drawers:** opening one now shows for the other player too, even when it starts its own little event.
+- **Shadow puzzle (old house):** the wall now opens for both players, so you can both get through the gap.
+- **Boarded windows:** a window broken for the other player is finished off if it still looks whole.
+- **Steroids, stabilisers and keys** now show in the other player's hand while they use them.
+- **Quick weapon switches:** the other player's weapon no longer disappears when they switch back and forth quickly.
+- **Burner fuel:** each player now gets their own fuel from crates and cupboards; the other player picking theirs up no longer takes yours.
+- **Molded:** a Molded killed by the other player should now fall down in your game too, instead of standing at 1 health and then vanishing. A Molded that does vanish no longer blocks your way.
+- **Lucas's puzzle up the stairs:** pressing the trophy light now reaches the other player's game even after the stand has moved.
+- **Lucas's cards, the toy axe and the model shotgun** are now one for both players: when one of you picks it up, it is gone for the other.
+- **Lucas's TV:** while the other player watches the TV, the chair can no longer be used in your game.
+
 ## v0.13 alpha 27
 
 **Everyone needs this version.** Nothing here has been played yet: please send a bug report from every player if something is wrong.
@@ -15,6 +33,7 @@ One short section per release, newest first, written for players. The heading is
 - **Repair kit and treasure photos** are now one for both players: when one of you picks it up, it is gone for the other.
 - **Flamethrower:** the other player's flamethrower sound no longer keeps playing after they stop.
 
+## v0.13 alpha 26
 
 **Everyone needs this version.** Nothing here has been played yet: please send a bug report from every player if something is wrong.
 
