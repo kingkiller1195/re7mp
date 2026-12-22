@@ -10,7 +10,7 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-- 13.39 (the 22 Dec 01:45 report: Continue pressed for both, garage Jack after the car and the held garage flags, chainsaw Jack's target evaluator, Marguerite's blind spots on the joiner and her summons watched, body bag kicks, shared keys draw their key, repair kit and treasure photos shared, the jet's loop stopped) is pushed, NOT released, not run in the game.
+- 13.39 (the 22 Dec 01:45 report: Continue pressed for both, garage Jack after the car and the held garage flags, chainsaw Jack's target evaluator, Marguerite's blind spots on the joiner and her summons watched, body bag kicks, shared keys draw their key, repair kit and treasure photos shared, the jet's loop stopped) is out as v0.13 alpha 27, not run in the game.
 
 - 13.34 (4-player deaths and revives, F7 gone, the `live` route, cartridges not sent) is out as v0.13 alpha 23, not run in the game.
 - 13.35 (prop moves held with the game's KeyFramed lock, glided, let go at rest; the sender sends the resting place) is out as v0.13 alpha 24, not run in the game.
