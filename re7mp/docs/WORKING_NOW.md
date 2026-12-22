@@ -4,7 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| nobody | | | next free: 13.47 |
+| Claude A | 22 Dec 2026, 18:35 | release v0.13 alpha 31 (13.46): `lua/re7mp.lua` (label), `RELEASE_NOTES.md`, `README.md`, tools | next free: 13.47 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (63 is the highest on 22 Dec, taken by 13.38; grep `re7mp.lua` before you pick one).
 
