@@ -9899,6 +9899,68 @@ function enemy.grab_in_reach(p)
     end
     return false
 end
+-- (13.49, 22 Dec) JACK'S GRABS ON A JOINER ARE REAL. The host's Jack grabbing a joiner holds a stand-in, so the joiner's own Jack was given his AI back beside him (12.126) in the hope that he would grab by
+-- himself: 2 times in 31. Seen in two running games: a copy whose AI has always been off was never started at all (its CommandActionController has 0 actions, the host's 39), so the first thing he did was
+-- his entrance. Now he is told what to do: the game's own order "action Grapple (19), this kind, on my player", repeated until he has begun. Seen: em3000_Hands_0_Grab_Knee, three hits,
+-- 940 -> 540, he let go by himself 2.7 s later. The kinds are app.Em3000.Action.Grapple.Type; the ones of his fights (NeckSlash, CutLeg, Climax ...) are the level's and are not ordered.
+enemy.GRAPPLE_NO = 19
+enemy.GRAB_KINDS = { CommonHeadButt = 1, CommonKnee = 2, CommonShovelLift = 3, CommonThrowR = 4, CommonThrowL = 5, CommonFinishNeck = 7, CommonMount = 8, CommonTurn = 0 }
+-- WHO IS HELD is the host's word now ("g": the enemy, the place of the body he holds, the grab), not a guess from the distance: with both players beside him the joiner was never held (12.130), and with a
+-- grab that really starts the wrong one would have been. The first joiner only (hears_partner): players 3 and 4 are not grabbed (A.ng). "o" goes back when it is over, or did not begin.
+enemy.ordered_grabs = { told = 0, refused = 0, ordered = 0, began = 0, not_started_yet = 0, errors = 0 }
+function enemy.grab_told(rest)
+    local name, x, z, grab = tostring(rest):match("^([%w_]+)|([%-%d%.]+)|([%-%d%.]+)|([%w_:]+)$")
+    if not name or state.role == "host" then return end
+    local now, n, why = os.clock(), enemy.ordered_grabs, nil
+    n.told = n.told + 1
+    local lp, root = state.local_pos, nil
+    for _, r in ipairs(enemy.local_roots or {}) do if r.name == name and not r.spawn then root = r end end
+    x, z = tonumber(x), tonumber(z)
+    if not CFG.mp.hears_partner(now) then return end
+    if not (lp and root) then why = "no copy of him here"
+    elseif (lp.x - x) ^ 2 + (lp.z - z) ^ 2 > 2.5 ^ 2 then why = "I am not where he grabs"
+    elseif (CFG.dw and CFG.dw.dead) or (CFG.pstat or {}).downed == true then why = "I am down"
+    elseif CFG.guard and CFG.guard.why(now) then why = "a cutscene or a load"
+    elseif enemy.grab_local then
+        if enemy.grab_local.name == name then return end -- (it is on already)
+        why = "another grab is on"
+    end
+    if why then
+        n.refused, n.last_refused = n.refused + 1, why
+        net_send(enemy.hit.MSG, "o|" .. name)
+        return
+    end
+    enemy.grab_local = { name = name, at = now, untilt = now + CFG.eanim.LOCAL_GRAB_S, grab = grab, quick = true }
+    local rec = CFG.eanim.recs and CFG.eanim.recs[name]
+    if rec and rec.grab then pcall(CFG.eanim.grab_stop, rec, name, "my own game does this grab") end
+    enemy_note(string.format("%s: the host's grab %s is on me: my game's own does it", name, grab))
+end
+function enemy.order_grab(root, GL, now)
+    local kind = enemy.GRAB_KINDS[tostring(GL.grab):match("^(%a+)_EM") or ""]
+    if not kind or not tostring(root.name):match("^[Ee]m3000") or now - (GL.ordered_at or -100) < 0.1 or (CFG.dw and CFG.dw.dead) then return end
+    GL.ordered_at = now
+    local go, n = root.go, enemy.ordered_grabs
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function() -- inside the game's own turn
+        if GL.mine then return end
+        local ok, err = pcall(function()
+            local gr = go:call("getComponent(System.Type)", sdk.typeof("app.Em3000Grapple"))
+            if gr:call("get_isGrapple") == true then return end
+            local cc = go:call("getComponent(System.Type)", sdk.typeof("app.Em3000.Em3000ActionController")):get_field("<myCommandActionController>k__BackingField")
+            if (tonumber(cc:get_field("ActionList"):call("get_Count")) or 0) == 0 then n.not_started_yet = n.not_started_yet + 1 return end
+            -- his entrance (action 25) stands frozen halfway from an earlier hand-over and lets nothing follow it: 24 orders refused in a row. Marked as ended (CommandAction.IsActionEnd) he took the next one
+            -- 0.02 s later. The same for anything else that refused three orders.
+            local at = cc:call("get_currentAction")
+            GL.tries = (GL.tries or 0) + 1
+            if at and (tonumber(cc:call("get_currentActionNo")) == 25 or GL.tries > 3) then at:set_field("IsActionEnd", true) n.ended_first = (n.ended_first or 0) + 1 end
+            local code = ValueType.new(sdk.find_type_definition("app.ActionCode"))
+            code:set_field("No", enemy.GRAPPLE_NO)
+            code:set_field("Type", kind)
+            cc:call("requestCommandAction(app.ActionCode, via.GameObject)", code, player_object())
+            n.ordered = n.ordered + 1
+        end)
+        if not ok then n.errors, n.last_error = n.errors + 1, tostring(err):sub(1, 160) end
+    end
+end
 function enemy.grab_text(v) return (tostring(v):gsub('[%s:,;|"\\%c]', "~")):sub(1, 60) end
 function enemy.read_grab(e)
     local out
@@ -10723,11 +10785,39 @@ local function enemy_update(now, dt)
                 enemy.driven[root.name] = nil
                 if CFG.eanim then pcall(CFG.eanim.release, root.name, "my own game does the host's grab") end
             end
+            if GL.quick and not GL.mine and not ev_why then pcall(enemy.order_grab, root, GL, now) end
+            local function holding() -- (13.49) Jack: the game's own word. read_grab reads the clip, and right after the hand-over that is still the host's half: "begun" at once and "over" 0.4 s later
+                if not tostring(root.name):match("^[Ee]m3000") then return enemy.read_grab(root) end
+                return root.go:call("getComponent(System.Type)", sdk.typeof("app.Em3000Grapple")):call("get_isGrapple") == true and GL.grab or nil
+            end
+            if GL.quick and GL.mine and not GL.over then -- (13.49) his grab is over: the host is told, and half a second later he follows the host's again (he ran on his own AI for the rest of the 8 s)
+                local okg, g = pcall(holding)
+                -- after the turn my Jack goes on by himself, as he does alone: he reaches (15) and holds me (19/1 to 5). He is left to finish that, and the host's Jack is told which hold it is ("k")
+                local oka, no, ty = pcall(function()
+                    local cc = root.go:call("getComponent(System.Type)", sdk.typeof("app.Em3000.Em3000ActionController")):get_field("<myCommandActionController>k__BackingField")
+                    return tonumber(cc:call("get_currentActionNo")), tonumber(cc:call("get_currentActionType"))
+                end)
+                if oka and no == 15 then g = g or true end
+                if okg and g and oka and no == enemy.GRAPPLE_NO then
+                    if GL.kind and GL.kind ~= ty then
+                        net_send(enemy.hit.MSG, "k|" .. root.name .. "|" .. tostring(ty))
+                        enemy.ordered_grabs.went_on = (enemy.ordered_grabs.went_on or 0) + 1
+                    end
+                    GL.kind = ty
+                end
+                if okg and g then
+                    GL.last_in = now
+                    if now - GL.at < 25 then GL.untilt = math.max(GL.untilt, now + 1) end -- (the one that pins me down runs until I am free: longer than LOCAL_GRAB_S)
+                elseif now - (GL.last_in or now) > 0.1 then GL.over, GL.untilt = true, now + 0.5 end
+                GL.last_in = GL.last_in or now
+                if GL.over then net_send(enemy.hit.MSG, "o|" .. root.name) end
+            end
             if not GL.mine then
-                local okg, g = pcall(enemy.read_grab, root)
+                local okg, g = pcall(GL.quick and holding or enemy.read_grab, root)
                 if okg and g then
                     GL.mine = tostring(g):sub(1, 40)
                     enemy.n_local_grabs_done = (enemy.n_local_grabs_done or 0) + 1
+                    enemy.ordered_grabs.began = enemy.ordered_grabs.began + 1
                     enemy_note(string.format("%s: my own Jack started his grab %s (%.1f s after the host's)", root.name, GL.mine, now - GL.at))
                 end
             end
@@ -10735,6 +10825,7 @@ local function enemy_update(now, dt)
             -- ran on his own AI for the whole 8 s beside the host's. With no grab of his own after LOCAL_GRAB_START_S he follows the host's again at once.
             if GL.quick and not GL.mine and now - GL.at > ((CFG.eanim and CFG.eanim.LOCAL_GRAB_START_S) or 1.2) then
                 GL.untilt = now
+                net_send(enemy.hit.MSG, "o|" .. root.name) -- (13.49)
                 enemy.n_local_grab_gave_up = (enemy.n_local_grab_gave_up or 0) + 1
             end
             e = nil
@@ -12410,7 +12501,10 @@ net_on(HIT.MSG, function(payload)
     elseif kind == "r" then -- (12.134) the joiner's exact damage: name|damage|x|y|z|part|side
         local a, parts, side = tostring(rest):match("^([%w_]+|%d+|[%-%d%.]+|[%-%d%.]+|[%-%d%.]+)|(%-?%d+)|(%-?%d+)$")
         if a then HIT.r_parts, HIT.r_side = tonumber(parts), tonumber(side) HIT.R.n.heard = (HIT.R.n.heard or 0) + 1 HIT.receive_hit(a, os.clock(), true) end
-    elseif kind == "f" then pcall(HIT.flinch_heard, rest) end -- (13.49)
+    elseif kind == "f" then pcall(HIT.flinch_heard, rest) -- (13.49)
+    elseif kind == "g" then pcall(enemy.grab_told, rest) -- (13.49) the host's Jack has hold of me
+    elseif kind == "k" then pcall(function() CFG.aim.rg.went_on(rest) end) -- (13.49) ... goes on to another hold
+    elseif kind == "o" then pcall(function() CFG.aim.rg.over(rest) end) end -- (13.49) ... and has let go
 end)
 
 -- ---- the shot signal ----
@@ -39169,7 +39263,7 @@ function A.ng.install()
             if G.on and next(G.acs) ~= nil then
                 local ok, err = pcall(function()
                     local pk = G.acs[sdk.to_int64(args[2])]
-                    if pk and pk.who == "them" and pk.addr and A.forced[pk.addr] then yes = sdk.to_managed_object(args[3]):call("ToString") == "NoGrapple" end
+                    if pk and pk.who == "them" and (pk.slot or not A.rg.on or os.clock() < (pk.no_grab_until or 0)) and pk.addr and A.forced[pk.addr] then yes = sdk.to_managed_object(args[3]):call("ToString") == "NoGrapple" end
                 end)
                 if not ok then G.n.errors, G.last_error = G.n.errors + 1, tostring(err):sub(1, 120) end
             end
@@ -39179,6 +39273,88 @@ function A.ng.install()
             return r
         end)
     end)
+end
+-- (13.49, 22 Dec) ... AND NOW HE GRABS THE FIRST JOINER FOR REAL (players 3 and 4 keep the rule above). Two real copies. How he does it to the host: a turn (19/0) or a walk up, the reach (action 15,
+-- AttackToGrapple, em3000_Hands_Common_Grab), 0.6 s later the hold (19/1 to 5). At a joiner the turn came, but the reach touches nobody, so the hold never did, and the joiner felt neither. Now the
+-- hold is ordered here when the reach gets to the joiner's body, and every grab he does there is told to the joiner, whose own Jack does the same with their own player (enemy.grab_told). Seen: knee
+-- on both screens, joiner held, 940 -> 740. He is let go here when the joiner's is over (the stand-in's ran 2.6 s longer), and he is not sent back to me after it (GRAB_BLOCK_S was for grabs that stuck).
+A.rg = { on = true, REST_S = 12, REACH_S = 0.55, REACH_M = 1.9, KINDS = { 2, 1, 4, 5 }, n = { reaches = 0, holds_ordered = 0, missed = 0, told = 0, let_go = 0, errors = 0 } }
+function A.rg.takes(name, pk, g) -- a grab the joiner's own game can do
+    return A.rg.on and not pk.slot and tostring(name):match("^[Ee]m3000") ~= nil and enemy.GRAB_KINDS[tostring(g):match("^(%a+)_EM") or ""] ~= nil
+end
+function A.rg.tell(name, g)
+    local _, rp = CFG.tgt.positions()
+    if not rp then return end
+    net_send(enemy.hit.MSG, string.format("g|%s|%.2f|%.2f|%s", name, rp.x, rp.z, (tostring(g):gsub("[^%w_:]", ""):sub(1, 40))))
+    A.rg.n.told = A.rg.n.told + 1
+end
+function A.rg.reach(r, pk, now, d) -- he goes for the joiner and holds nobody
+    local R = A.rg
+    if not R.on or pk.slot or not tostring(r.name):match("^[Ee]m3000") then return end
+    local ac = r.go:call("getComponent(System.Type)", sdk.typeof("app.Em3000.Em3000ActionController"))
+    local cc = ac and ac:get_field("<myCommandActionController>k__BackingField")
+    if not cc then return end
+    local oka, no, ty = pcall(function() return tonumber(cc:call("get_currentActionNo")), tonumber(cc:call("get_currentActionType")) end)
+    if not oka then return end -- (between two actions there is none, and the game throws)
+    if no ~= 15 or (ty ~= 0 and ty ~= 5) then pk.reach_at, pk.reach_done = nil, nil return end -- (the common reach only; neck, leg, shovel and climax are his fights')
+    if not pk.reach_at then pk.reach_at = now R.n.reaches = R.n.reaches + 1 end
+    if pk.reach_done or now - pk.reach_at < R.REACH_S then return end
+    pk.reach_done = true
+    if d > R.REACH_M or (CFG.guard and CFG.guard.why(now)) then R.n.missed = R.n.missed + 1 return end
+    local kind = R.KINDS[math.random(#R.KINDS)]
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+        local ok, err = pcall(function()
+            local code = ValueType.new(sdk.find_type_definition("app.ActionCode"))
+            code:set_field("No", enemy.GRAPPLE_NO)
+            code:set_field("Type", kind)
+            cc:call("requestCommandAction(app.ActionCode, via.GameObject)", code, A.target_go())
+        end)
+        if ok then R.n.holds_ordered = R.n.holds_ordered + 1 else R.n.errors, R.last_error = R.n.errors + 1, tostring(err):sub(1, 120) end
+    end
+end
+function A.rg.went_on(rest) -- the joiner's Jack went from the turn to a hold: mine does it too, on the stand-in, so the host sees it
+    local name, kind = tostring(rest):match("^([%w_]+)|(%d+)$")
+    kind = tonumber(kind)
+    local pk = state.role == "host" and name and A.pick[name]
+    if not (pk and pk.who == "them" and not pk.slot and pk.root and kind) or kind < 1 or kind > 8 or kind == 6 then return end
+    pk.show = { kind = kind, till = os.clock() + 1.2 }
+end
+function A.rg.show_tick(r, pk, now) -- until he is in it (one order while his turn was still ending was lost)
+    local s = pk.show
+    if not s then return end
+    if now > s.till then pk.show = nil return end
+    pk.shown_until = now + 1.5 -- (this one is not told back to the joiner)
+    local go = r.go
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+        local ok, err = pcall(function()
+            local g = go:call("getComponent(System.Type)", sdk.typeof("app.Em3000Grapple"))
+            local cc = go:call("getComponent(System.Type)", sdk.typeof("app.Em3000.Em3000ActionController")):get_field("<myCommandActionController>k__BackingField")
+            local at = cc:call("get_currentAction")
+            if g:call("get_isGrapple") == true then
+                if tonumber(cc:call("get_currentActionType")) == s.kind then pk.show = nil A.rg.n.shown = (A.rg.n.shown or 0) + 1 return end
+                g:call("endGrapple")
+                return
+            end
+            if at then at:set_field("IsActionEnd", true) end
+            local code = ValueType.new(sdk.find_type_definition("app.ActionCode"))
+            code:set_field("No", enemy.GRAPPLE_NO)
+            code:set_field("Type", s.kind)
+            cc:call("requestCommandAction(app.ActionCode, via.GameObject)", code, A.target_go())
+        end)
+        if not ok then A.rg.n.errors, A.rg.last_error = A.rg.n.errors + 1, "show: " .. tostring(err):sub(1, 120) end
+    end
+end
+function A.rg.over(name)
+    local w = state.role == "host" and A.grab_watch and A.grab_watch[name]
+    if not (w and w.real) or w.let_go then return end
+    w.let_go = true
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+        local ok, err = pcall(function()
+            local g = w.root.go:call("getComponent(System.Type)", sdk.typeof("app.Em3000Grapple"))
+            if g:call("get_isGrapple") == true then g:call("endGrapple") A.rg.n.let_go = A.rg.n.let_go + 1 end
+        end)
+        if not ok then A.rg.n.errors, A.rg.last_error = A.rg.n.errors + 1, "let go: " .. tostring(err):sub(1, 120) end
+    end
 end
 function A.ng.mark(r, pk)
     if not tostring(r.name):match("^[Ee]m3000") then return end
@@ -39296,9 +39472,19 @@ function A.strike_tick(now)
         -- (12.96, the owner: "jack just froze after trying to turn my camera around"; the joiner's file: "the host's grab CommonTurn_EM (Turn) played here too" at 590.9 and over only at
         -- 636.2 when the host's Jack was parked) A GRAB NEEDS THE HOST'S OWN PLAYER: an enemy that starts one of its grabs (its layer jacked to one of its own grab halves) while going for
         -- the stand-in has nobody real to grab and stays in it. It is given back to me at once and kept on me for GRAB_BLOCK_S.
+        if pk.show and pk.who == "them" and r and r.go then pcall(A.rg.show_tick, r, pk, now) end -- (13.49)
         if pk.who == "them" and r and r.go and enemy.read_grab then
             local okg, g = pcall(enemy.read_grab, r)
-            if okg and g then
+            if okg and g and A.rg.takes(name, pk, g) then -- (13.49) a real grab on the joiner: he keeps his target
+                A.grab_watch = A.grab_watch or {}
+                if not A.grab_watch[name] then
+                    A.grab_watch[name] = { root = r, since = now, tries = 0, g = g, real = true }
+                    pk.no_grab_until = now + A.rg.REST_S -- he turned the joiner round every 3 s: then a while of ordinary attacks (the A.ng answer), no new grab
+                    pcall(A.grab_study_start, name, r, pk.think, g, now)
+                    if now >= (pk.shown_until or 0) then pcall(A.rg.tell, name, g) end
+                end
+                pk = nil
+            elseif okg and g then
                 A.grab_block = A.grab_block or {}
                 A.grab_block[name] = now + A.GRAB_BLOCK_S
                 A.strikes.grabs_given_back = (A.strikes.grabs_given_back or 0) + 1
@@ -39311,6 +39497,13 @@ function A.strike_tick(now)
                 pcall(A.ff.grabbed, name, A.grab_watch[name], g, now) -- (13.13)
                 pk = nil
             end
+        end
+        if pk and pk.who == "them" and r and r.go and A.rg.on and tostring(name):match("^[Ee]m3000") then -- (13.49)
+            local okr, er = pcall(function()
+                local p = r.xf:call("get_Position")
+                A.rg.reach(r, pk, now, CFG.tgt.dist2d(rp, p.x, p.z) or 99)
+            end)
+            if not okr then A.rg.n.errors, A.rg.last_error = A.rg.n.errors + 1, tostring(er):sub(1, 120) end
         end
         if A.STRIKES_ON and pk and pk.who == "them" and r and r.go then
             local bank, mot = nil, nil
@@ -39885,8 +40078,9 @@ function A.update(now)
                     A.cj.name = r.name
                 end
                 if A.grab_watch and A.grab_watch[r.name] then
-                    if want ~= "me" then A.n.grab_hold = (A.n.grab_hold or 0) + 1 end
-                    want, pk.coin_until, pk.near_since = "me", nil, nil
+                    local whose = A.grab_watch[r.name].real and pk.who or "me" -- (13.49)
+                    if want ~= whose then A.n.grab_hold = (A.n.grab_hold or 0) + 1 end
+                    want, pk.coin_until, pk.near_since = whose, nil, nil
                 end
                 local c = T.think_of(r)
                 if c then
@@ -39928,7 +40122,7 @@ function A.update(now)
                             pk.tg, A.mj.name = tg, r.name
                             if not A.mj.hooked then A.mj.install() end
                         end
-                        pcall(A.hold_turn, r, pk, now) -- (12.147)
+                        if pk.slot or not A.rg.on then pcall(A.hold_turn, r, pk, now) end -- (12.147; 13.49: the turn is real on the first joiner)
                         pcall(A.ng.mark, r, pk) -- (13.47)
                         if A.body_end.hooked == nil then pcall(A.body_end.install) end -- (13.45)
                         them = them + 1
@@ -39993,7 +40187,7 @@ function A.report()
     local picks = {}
     for name, p in pairs(A.pick) do picks[name] = p.who == "them" and p.slot and ("P" .. p.slot) or p.who end
     return { about = "12.76: the host's enemies can go for the other player's stand-in object (setTarget + updateTarget skipped); guesswork", on = A.on, status = A.status,
-        object = A.go ~= nil, players_3_4 = A.mp.n, no_grab = { hooked = A.ng.hooked, counts = A.ng.n, last_error = A.ng.last_error }, aiming_at = A.using, picks = picks, hooked = A.hooked, n = A.n, last_error = A.last_error, lines = A.lines, strikes = A.strikes, mutated_jack = { counts = A.mj.n, last_error = A.mj.last_error },
+        object = A.go ~= nil, players_3_4 = A.mp.n, real_grabs = { on = A.rg.on, counts = A.rg.n, last_error = A.rg.last_error }, no_grab = { hooked = A.ng.hooked, counts = A.ng.n, last_error = A.ng.last_error }, aiming_at = A.using, picks = picks, hooked = A.hooked, n = A.n, last_error = A.last_error, lines = A.lines, strikes = A.strikes, mutated_jack = { counts = A.mj.n, last_error = A.mj.last_error },
         chainsaw_jack = { on = A.cj.on, ready = A.cj.ready, counts = A.cj.n, last_kept_because = A.cj.last_why, last_error = A.cj.last_error }, -- (13.22)
         under_floor_log = A.ud.log, boss_death_log = A.bd.log, boss_death = A.bd and A.bd.last or nil, -- (12.109)
         grab_study = (function() local ok, g = pcall(A.grab_study_report) return ok and g or tostring(g) end)(), -- (12.125)
@@ -50348,7 +50542,8 @@ function CFG.eanim.step(name, d, e, now)
     -- (12.136) only the grabs every enemy does on a player (their banks are Common..., the turn and the throws); the 12.134 joiner file took Jack's own leg-cut sequence
     -- (Chapter3Battle1CutLeg_EM: CutLegRemedy, CutLegRemedyEnd) twice and ran him on his own AI: "Jack is ... unsynced and going for me seperately"
     if e.grab and not rec.grab_off and A.LOCAL_GRAB and tostring(e.grab):match("^Common") and not (enemy.grab_local and enemy.grab_local.name == name) and not tostring(name):match("^[Ee]m8000")
-        and not (rec.lg_tried == tostring(e.grab) and now < (rec.lg_until or 0)) then -- (13.32) the same grab is not handed over again after my Jack started none
+        and not tostring(name):match("^[Ee]m3000") -- (13.49: his are told by the host, enemy.grab_told)
+        and not (rec.lg_tried == tostring(e.grab) and now < (rec.lg_until or 0)) then -- (13.32; 13.49: grab_seen) the same grab is not handed over again after my Jack started none
         local okp, p = pcall(function() return d.xf:call("get_Position") end)
         local lp = state.local_pos
         local host_far = not hp or not (okp and p) or (p.x - hp.x) ^ 2 + (p.z - hp.z) ^ 2 > A.LOCAL_HOST_M ^ 2
@@ -50843,7 +51038,8 @@ function CFG.eanim.report()
     local banned = {}
     for name in pairs(A.banned) do banned[#banned + 1] = name end
     table.sort(banned)
-    return { on = A.on, message_kind = A.MSG, hooked_prepareToSave = A.hooked, hook_why = A.hook_why, state = A.idle_why, counts = A.n, playing = playing,
+    return { ordered_grabs = enemy.ordered_grabs, -- (13.49)
+        on = A.on, message_kind = A.MSG, hooked_prepareToSave = A.hooked, hook_why = A.hook_why, state = A.idle_why, counts = A.n, playing = playing,
         banks_added_this_session = A.added_n, banned_this_session = banned, unresolved_banks = A.unresolved, clips = clips, clips_known_per_model = totals, clips_listed_here = "the 30 seen most often per model; the whole table (with names) is in re7mp/enemy_clips.json", banks = banks, loaded_from_file = A.loaded,
         file = FILES.path("enemy_clips"), saved = A.saved, save_error = A.save_error, last = A.last, last_error = A.last_error, events = A.events }
 end
