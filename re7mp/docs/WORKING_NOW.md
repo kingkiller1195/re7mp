@@ -4,11 +4,13 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude B | 22 Dec | the 22 Dec 04:12 report: the Mia/Zoe choice softlock, the boathouse Jack freeze, the injection scene, the second Lucas TV, the D-series ingredients; `lua/re7mp.lua`, `data/re7mp/defaults.json`, docs | 13.44 |
+| nobody | | | next free: 13.45 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (63 is the highest on 22 Dec, taken by 13.38; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+- 13.44 (the 22 Dec 04:12 report: story-flow events no longer marked over from the other game, c03e52/c03e64 level-only, the backyard TV shared, D-series ingredients one for both) is pushed, NOT released, not run in the game. Open: the boathouse Jack freeze as he goes under. ALL of 22 Dec's reports were on 13.38: check the testers' launcher updates.
 
 - 13.43 (the trap room code scene c03e41 plays for both where each stands, nobody moved) is pushed, NOT released, not run in the game.
 
