@@ -4,11 +4,13 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude B | 22 Dec | the 22 Dec 03:10 report: steroids/stabiliser/shotgun on the stand-in, the wall crawler Molded, wall break, Molded at 1 hp, snake key, Lucas's puzzle and cards, toy axe and model shotgun; `lua/re7mp.lua`, `data/re7mp/defaults.json`, docs | 13.41 |
+| nobody | | | next free: 13.42 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (63 is the highest on 22 Dec, taken by 13.38; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+- 13.41 (the 22 Dec 03:10 report: syringes and keys on the stand-in, hidden copies for quick weapon switches, burner fuel each player's own, killed Molded copies asked for their fall, moved buttons matched by name, cards and toys shared, the TV prompt off) is pushed, NOT released, not run in the game. The crawler's wall is open.
 
 - 13.40 (the 22 Dec 02:36 and 02:46 reports: the host's phone softlock guard, dropped-item pickups in the window, coins discarded to the other player, held drawers and spider cabinets told later, the shadow puzzle's open state, windows finished, bug hit and black screen measurements) is pushed, NOT released, not run in the game.
 
