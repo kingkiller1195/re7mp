@@ -4,11 +4,13 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude B | 22 Dec | the 22 Dec 01:45 report: retry/restart for both, garage Jack (car exit, crash, axe), chainsaw Jack, Marguerite, Molded, pulls, phone, keys, body kick, items, flamethrower sound; `lua/re7mp.lua`, `data/re7mp/defaults.json`, docs | 13.39 |
+| nobody | | | next free: 13.40 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (63 is the highest on 22 Dec, taken by 13.38; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+- 13.39 (the 22 Dec 01:45 report: Continue pressed for both, garage Jack after the car and the held garage flags, chainsaw Jack's target evaluator, Marguerite's blind spots on the joiner and her summons watched, body bag kicks, shared keys draw their key, repair kit and treasure photos shared, the jet's loop stopped) is pushed, NOT released, not run in the game.
 
 - 13.34 (4-player deaths and revives, F7 gone, the `live` route, cartridges not sent) is out as v0.13 alpha 23, not run in the game.
 - 13.35 (prop moves held with the game's KeyFramed lock, glided, let go at rest; the sender sends the resting place) is out as v0.13 alpha 24, not run in the game.
