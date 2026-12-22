@@ -193,7 +193,7 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.13",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "13.45",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    BUILD = "13.46",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
     ALPHA = "30",               -- (v0.13 alpha 29 released, so this is v0.13 alpha 30) (v0.13 alpha 28 released, so this is v0.13 alpha 29) (v0.13 alpha 27 released, so this is v0.13 alpha 28) (v0.13 alpha 26 released, so this is v0.13 alpha 27) (v0.13 alpha 25 released, so this is v0.13 alpha 26) (v0.13 alpha 24 released, so this is v0.13 alpha 25) (v0.13 alpha 23 released, so this is v0.13 alpha 24) (v0.13 alpha 22 released, so this is v0.13 alpha 23) (v0.13 alpha 21 released, so this is v0.13 alpha 22) (v0.13 alpha 20 released, so this is v0.13 alpha 21) (v0.13 alpha 19 released, so this is v0.13 alpha 20) (v0.13 alpha 18 released, so this is v0.13 alpha 19) (v0.13 alpha 17 released, so this is v0.13 alpha 18) (v0.13 alpha 16 released, so this is v0.13 alpha 17) (v0.13 alpha 15 released, so this is v0.13 alpha 16) (v0.13 alpha 14 released, so this is v0.13 alpha 15) (v0.13 alpha 13 released, so this is v0.13 alpha 14) (v0.13 alpha 12 released, so this is v0.13 alpha 13) (v0.13 alpha 11 released, so this is v0.13 alpha 12) (v0.13 alpha 10 released, so this is v0.13 alpha 11) (v0.13 alpha 9 released, so this is v0.13 alpha 10) (v0.13 alpha 8 released, so this is v0.13 alpha 9) (v0.13 alpha 7 released, so this is v0.13 alpha 8) (v0.13 alpha 6 released, so this is v0.13 alpha 7) (v0.13 alpha 5 released, so this is v0.13 alpha 6) (v0.13 alpha 4 released, so this is v0.13 alpha 5) (v0.13 alpha 3 released, so this is v0.13 alpha 4) (v0.13 alpha 2 released, so this is v0.13 alpha 3) (v0.13 alpha 1 released, so this is v0.13 alpha 2) (v0.12 released, so this is v0.13 alpha 1) (v0.12 alpha 127 released, so this is v0.12) (alpha 126 released, so this is alpha 127) (alpha 125 released, so this is alpha 126) (alpha 124 released, so this is alpha 125) (alpha 123 released, so this is alpha 124) (alpha 122 released, so this is alpha 123) (alpha 121 released, so this is alpha 122) (alpha 120 released, so this is alpha 121) (alpha 119 released, so this is alpha 120) (alpha 118 released, so this is alpha 119) (alpha 117 released, so this is alpha 118) (alpha 116 released, so this is alpha 117) (alpha 115 released, so this is alpha 116) (alpha 114 released, so this is alpha 115) (alpha 113 released, so this is alpha 114) (alpha 112 released, so this is alpha 113) (alpha 111 released, so this is alpha 112) (alpha 110 released, so this is alpha 111) (alpha 109 released, so this is alpha 110) (alpha 108 released, so this is alpha 109) (alpha 107 released, so this is alpha 108) (alpha 106 released, so this is alpha 107) (alpha 105 released, so this is alpha 106) (alpha 104 released, so this is alpha 105) (alpha 103 released, so this is alpha 104) (alpha 102 released, so this is alpha 103) (alpha 101 released, so this is alpha 102) (alpha 100 released, so this is alpha 101) (alpha 99 released, so this is alpha 100) (alpha 98 released, so this is alpha 99) (alpha 97 released, so this is alpha 98) (alpha 96 released, so this is alpha 97) (alpha 95 released, so this is alpha 96) (alpha 94 released, so this is alpha 95) (alpha 93 released, so this is alpha 94) (alpha 92 released, so this is alpha 93) (alpha 91 released, so this is alpha 92) (alpha 90 released, so this is alpha 91) (alpha 89 released, so this is alpha 90) (alpha 88 released, so this is alpha 89) (alpha 87 released, so this is alpha 88) (alpha 86 released, so this is alpha 87) (alpha 85 released, so this is alpha 86) (alpha 84 released, so this is alpha 85) (alpha 83 released, so this is alpha 84) (alpha 82 released, so this is alpha 83) (alpha 81 released, so this is alpha 82) (alpha 80 released, so this is alpha 81) (alpha 79 released, so this is alpha 80) (alpha 78 released, so this is alpha 79) (alpha 77 released, so this is alpha 78) (alpha 76 released, so this is alpha 77) (alpha 75 released, so this is alpha 76) (alpha 74 released, so this is alpha 75) (alpha 73 released, so this is alpha 74) (alpha 72 released, so this is alpha 73) (alpha 71 released, so this is alpha 72) (alpha 70 released, so this is alpha 71) (alpha 69 released, so this is alpha 70) (alpha 68 released, so this is alpha 69) (alpha 67 released, so this is alpha 68) (alpha 66 released, so this is alpha 67) (alpha 65 released, so this is alpha 66) (alpha 64 released, so this is alpha 65) (alpha 63 released, so this is alpha 64) (alpha 62 released, so this is alpha 63) (alpha 61 released, so this is alpha 62) (alpha 60 released, so this is alpha 61) (alpha 59 released, so this is alpha 60) (alpha 58 released, so this is alpha 59) (alpha 57 released, so this is alpha 58) (alpha 56 released, so this is alpha 57) (alpha 55 released, so this is alpha 56) (alpha 54 released, so this is alpha 55) (alpha 53 released, so this is alpha 54) (alpha 52 released, so this is alpha 53) (alpha 51 released, so this is alpha 52) (alpha 50 released, so this is alpha 51) (alpha 49 released, so this is alpha 50) (alpha 48 released, so this is alpha 49) (alpha 47 released, so this is alpha 48) (alpha 46 released, so this is alpha 47) (alpha 45 released, so this is alpha 46) (alpha 44 released, so this is alpha 45) (alpha 43 released, so this is alpha 44) (alpha 42 released, so this is alpha 43) (alpha 41 released, so this is alpha 42) (alpha 40 released, so this is alpha 41) (alpha 39 released, so this is alpha 40) (alpha 38 released, so this is alpha 39) (alpha 37 released, so this is alpha 38) (alpha 36 released, so this is alpha 37) (alpha 35 released, so this is alpha 36) (alpha 34 released, so this is alpha 35) (alpha 33 released, so this is alpha 34) (alpha 32 released, so this is alpha 33) (alpha 31 released, so this is alpha 32) (alpha 30 released, so this is alpha 31) (alpha 29 released, so this is alpha 30) (alpha 28 released, so this is alpha 29) (alpha 27 released, so this is alpha 28) (alpha 26 released, so this is alpha 27) (alpha 25 released, so this is alpha 26) (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
     -- BUILD history, newest first: (12.71, 7 Dec: Jack's hijack is watched from outside, the rider gets out before the blast, a wrecked car lets the garage flags through, the hatch key is everyone's, a scripted move starts 0.3 s late, a downed player crawls, motion lists kept as found) (12.70, 7 Dec, the main-game two-player night: the body stands on their feet (Croissant's way), Jack stays with the host, the cop scenes move at the last one, the wall-throw box on by default, a boss copy waits 0.5 s after my event, flags read 120 a frame) (12.69, 7 Dec, the 6 Dec two-player DLC night: a DLC is not a tape (its cutscenes are shared and forced), Nightmare's start is held, the quick-select wheel locks nothing, the body pin is off, hand-overs stand longer, the flags go at the 12.58 pace, Daughters' death scene is the death, dead copies that still stand are hidden) (12.68, 6 Dec: launcher only, SteamOS + Proton said "Steam does not seem to be running": the signed-in account now also comes from SteamUser + loginusers.vdf) (12.67, 6 Dec: an answer flag (Question / Answer / _Type) goes on at once in the other game, Marguerite's reply c07e10_80 played for both; the enemy models experiment off for everyone who updates (pup_on3); the motion lists and motion banks ship in defaults.json; probe: choices) (12.66, 6 Dec: the other player's pause menu / item box at the top centre (kind 38); the movies told between the games (kind 39, the skip waits for the probe); probe: movies, Daughters findings) (12.65, 6 Dec: the shared item box (the difference of a box visit is applied in the other game with the game's own calls); fifteen sync features and the tapes always on, their ticks gone; the car probe, the model collection and the Enemy animations button moved to the developer probe) (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
@@ -15627,13 +15627,61 @@ function X.lock_watch(now)
             elseif won then
                 r.lock_try = nil
                 X.event(string.format("%s: opened here (%s)", key, table.concat(w.trail, " > ")))
-                X.tell(key, r, w.n, now)
+                if X.pick_name(key) then X.lock_open_tell(key, r, now) else X.tell(key, r, w.n, now) end -- (13.46)
             elseif now - w.at > X.LOCK_TRY_S then
                 r.lock_try = nil
                 X.event(string.format("%s: tried here, not opened (%s): not told", key, table.concat(w.trail, " > ")))
             end
         end
     end
+end
+-- (13.46, 22 Dec, the owner: "sync locked drawers and toolboxes so that when one player opens one with a lockpick, it's unlocked for the other players too") A LOCK THAT IS OPEN, NOT A PRESS.
+-- Until now a picked lock went across as a button press. Measured in two linked copies of the game (13.45, main house), both players next to it: opened for both. But the other player's lock stayed
+-- shut for good (1) when they were more than NEAR_LOCK_M away for PENDING_S: heard, "too far" 40 times, dropped; walking up to it later changed nothing; (2) when they had tried that lock
+-- themselves first, with no lockpick: "pressed here already (1, theirs 1)"; (3, read in the code) when another lock within 3 m was opened less than RECENT_S before (P.recent_has); and (4) players 3
+-- and 4 never get presses (CFG.mp.ROUTES leaves kind 26 out). Now the opener says "this lock is open" in the world sync's message (kind 27, letter l: it goes to everyone), when it opens and again
+-- every LOCK_AGAIN_S while another player is within LOCK_TELL_M of a lock that is open here. The other game looks at the lock itself, not at its press count. Every lock's state is read from my
+-- own game (P.lock_state), so after a load only what is really open here is told.
+X.LOCK_LOOK_S, X.LOCK_AGAIN_S, X.LOCK_TELL_M, X.LOCK_OPEN_PEND_S = 2, 30, 15, 120
+X.open_locks, X.open_lock_at = {}, -10
+function X.pick_name(key) return tostring(key):lower():find("keypick", 1, true) ~= nil end
+function X.lock_open_tell(key, r, now)
+    local o = X.open_locks[key] or { x = r.x, z = r.z }
+    X.open_locks[key], o.told = o, now
+    local text = string.format("l|%s|1|%s", (key:gsub("[|%c]", "_")), tostring(CFG.flow and CFG.flow.mine_ch or ""))
+    if #text > X.MAX_PAYLOAD then X.n.too_long = X.n.too_long + 1 return end
+    net_send(CFG.prop.MSG, text)
+    X.n.locks_told = (X.n.locks_told or 0) + 1
+    if not o.said then o.said = true X.event(key .. ": this lock is open here: told to the other players") end
+end
+function X.open_lock_tick(now)
+    if now - X.open_lock_at < X.LOCK_LOOK_S then return end
+    X.open_lock_at = now
+    local ch = tostring(CFG.flow and CFG.flow.mine_ch)
+    if ch ~= X.open_lock_ch then X.open_locks, X.open_lock_ch = {}, ch end
+    for key, r in pairs(X.tracked) do
+        if r.lock and X.pick_name(key) then
+            local ok, st, won = pcall(CFG.prop.lock_state, r.c)
+            if ok and won then X.open_locks[key] = X.open_locks[key] or { x = r.x, z = r.z }
+            elseif ok and st ~= nil and st ~= "" and now - ((X.open_locks[key] or {}).told or -100) > 10 then X.open_locks[key] = nil end -- (shut here: never told; not in the first moments, while its machine is on its way to Open_End)
+        end
+    end
+    local spots = {}
+    if peer_present(now) and state.remote and state.remote.pos then spots[1] = state.remote.pos end
+    for _, p in pairs(CFG.mp.peers) do if p.target then spots[#spots + 1] = p.target end end
+    for key, o in pairs(X.open_locks) do
+        if now - (o.told or -100) >= X.LOCK_AGAIN_S then
+            for _, p in ipairs(spots) do
+                if p.x and math.sqrt((p.x - o.x) ^ 2 + (p.z - o.z) ^ 2) <= X.LOCK_TELL_M then X.lock_open_tell(key, o, now) break end
+            end
+        end
+    end
+end
+function X.on_lock_open(key, ch, now) -- (from CFG.prop's message)
+    X.n.locks_heard = (X.n.locks_heard or 0) + 1
+    for _, e in ipairs(X.pend) do if e.key == key and e.pick then e.t, e.ch = now, ch return end end
+    while #X.pend >= X.MAX_PENDING do table.remove(X.pend, 1) end
+    X.pend[#X.pend + 1] = { key = key, n = 1, ch = ch, t = now, pick = true }
 end
 -- (12.136, 13 Dec, the owner: "the hatch door opening isnt synced yet") THE PANTRY FLOOR HATCH. Both 12.134 files: the key used on it, Interact_KeyLockOpen under Fsm_KeyLockOpen /
 -- sm9049_UndeFloorDoor01A_CloseEvent, was "skipped: event" (its parent's name) in both games, so each player had to open their own. It is a key lock: the other game sets its own lock
@@ -15833,6 +15881,20 @@ function X.apply_one(e, now)
     if r == nil then X.n.not_loaded = X.n.not_loaded + 1 return false end -- (not in a loaded room: asked again at the next scan, for up to PENDING_S)
     -- (12.126, the owner: "this should force or play on the stand in no matter what so the shutter opens for both") the garage shutter switch is pressed for the other player wherever I am
     if not r.lock and not r.auto and not forced and dist2d(lp, r.x, r.z) > X.NEAR_APPLY_M and not names_of(r.c):find("shutterswitch", 1, true) and not X.is_cut(names_of(r.c)) then X.n.too_far = X.n.too_far + 1 return false end
+    if e.pick then -- (13.46) a lock that is open in the other game: see X.lock_open_tell
+        local okl, _, won = pcall(CFG.prop.lock_state, r.c)
+        if okl and won then return true end
+        if dist2d(lp, r.x, r.z) > X.NEAR_LOCK_M then X.n.too_far = X.n.too_far + 1 return false end -- (12.20: a lock never changes somewhere I am not)
+        local J, sm = CFG.jack and CFG.jack.s, tostring(e.key):match("[<_/](sm%d%d%d%d)")
+        if sm and J and J.path and J.t and now - J.t < 1 and tostring(J.path):lower():find("/" .. sm .. "/", 1, true) then return false end -- (my Ethan is at it right now)
+        local how = CFG.prop.apply_lock(r.c, e.key, now)
+        if how == "retry" then X.n.too_far = X.n.too_far + 1 return false end
+        X.last_apply[e.key], r.mute_until = now, now + X.MUTE_S
+        r.count = X.count_of(r.c) or r.count
+        X.n.applied, X.n.locks_set = X.n.applied + 1, (X.n.locks_set or 0) + 1
+        X.event(string.format("%s: unlocked here too, another player picked it (%s)", e.key, how))
+        return true
+    end
     -- (12.95, 11 Dec, the owner: "During the garage fight when someone activates the cutscene, the activation is still there for the other player and will break the boss fight") The host's
     -- file: the host pressed the shutter button at 2734.5 and the joiner pressed his own 3 s later; the joiner's press waited here for a quiet moment (two cutscenes) and at 2809 the host's
     -- button was PRESSED AGAIN for it (its count read 0 by then), so c03e02_00 played a second time on the host. A button I pressed myself from 30 s before their press on is done here.
@@ -15950,7 +16012,7 @@ function X.apply_pending(now)
     local tried, i = {}, 1
     while i <= #X.pend do
         local e = X.pend[i]
-        local drop = now - e.t > (X.is_cut(e.key) and X.CUT_PEND_S or X.force_name(e.key) and X.FORCE_PEND_S or e.key:lower():find(X.CART, 1, true) and X.CART_PEND_S or X.lift_name(e.key) and X.LIFT_PEND_S or X.PENDING_S)
+        local drop = now - e.t > (X.is_cut(e.key) and X.CUT_PEND_S or X.force_name(e.key) and X.FORCE_PEND_S or e.key:lower():find(X.CART, 1, true) and X.CART_PEND_S or X.lift_name(e.key) and X.LIFT_PEND_S or e.pick and X.LOCK_OPEN_PEND_S or X.PENDING_S)
         if not drop and not tried[e.key] and (not why or e.key:lower():find("shutterswitch", 1, true)) then
             tried[e.key] = true
             drop = X.apply_one(e, now)
@@ -15962,13 +16024,19 @@ end
 function X.update(now)
     if not X.on or tracer.intr_suspect or X.dead then return end
     if X.REACH.stop_at then pcall(X.reach_tick, now) end -- (13.38)
-    if CFG.busy and CFG.busy.busy then X.status = "loading" return end
+    if CFG.busy and CFG.busy.busy then
+        X.status = "loading"
+        if next(X.open_locks) ~= nil then X.open_locks = {} end -- (13.46: a load can shut them again; what is open after it is read again)
+        for i = #X.pend, 1, -1 do if X.pend[i].pick then table.remove(X.pend, i) end end
+        return
+    end
     local here = peer_present(now)
     if not here and #X.pend == 0 and not X.was_here then X.status = "the other player is not here" return end
     local ok, err = pcall(function()
         if now - X.scan_at >= X.SCAN_S then X.scan(now) end
         if now - X.poll_at >= X.POLL_S then X.poll(now) end
         X.lock_watch(now) -- (12.147)
+        X.open_lock_tick(now) -- (13.46)
         if X.RESEND_ON_ARRIVAL and here and not X.was_here and (X.gone_at == nil or now - X.gone_at >= X.GONE_S) and #X.sent > 0 then -- (12.20: off; an old press told again to a player who came back, maybe from an earlier save, was pressed in a room nobody had touched)
             X.resend = {}
             for k, t in ipairs(X.sent) do X.resend[k] = t end
@@ -16370,6 +16438,7 @@ end
 -- the other player's change
 function P.on_message(payload, now)
     local k, id, v, ch, item, item_n = tostring(payload):match("^(%a)|([^|]+)|([01])|([^|]*)|?([%w_%-]*)|?(%-?%d*)$")
+    if k == "l" and v == "1" then CFG.intr.on_lock_open(id, ch, now) return end -- (13.46) a picked lock that is open there
     if not k or not (k == "d" or k == "s" or k == "b" or k == "k" or k == "m") then P.n.bad_message = P.n.bad_message + 1 return end
     P.n.heard = P.n.heard + 1
     local key = k .. ":" .. id
@@ -16815,7 +16884,7 @@ function P.apply_lock(c, key, now)
         return "already"
     end
     local _, nm, p = name_pos(c)
-    if p and P.recent_has(p.x, p.z, now) then P.n.lock_dup = P.n.lock_dup + 1 return "recent" end
+    if p and not CFG.intr.pick_name(names) and P.recent_has(p.x, p.z, now) then P.n.lock_dup = P.n.lock_dup + 1 return "recent" end
     -- the reaction that maps an item to a state of the machine (on the object or a parent)
     local react
     local go = cc(c, "get_GameObject")
@@ -21725,14 +21794,40 @@ function CFG.dw.ghost_each(player, fn)
     end)
 end
 
+-- (13.46, 22 Dec, the owner: "Fix the jack standing still next to the dead host") A GHOST THAT STILL PUSHED. The hidden body goes along with the living player, and the game keeps characters apart
+-- with the "Press" shapes of via.physics.RequestSetCollider (app.Collision.CalculatePress). Seen in two copies: the host dead, their body between Jack and the joiner, a wall behind Jack: he wanted to
+-- go to the joiner (path right, 2.8 m/s asked) and was pushed back every frame, walking on the spot for good. Switching off the body's CharacterController or its Colliders changed nothing; the
+-- Press shapes off: he walked through at once. 12 tries each way: 4 never reached the joiner with them on, none with them off. Only that one layer is switched off (its damage shapes and anything a
+-- trigger may look for stay), looked at again every WALK_S, and put back when alive again.
+CFG.dw.PRESS_BIT = 32 -- (app.Collision.CollisionSystem.Layer.Press = 5)
+function CFG.dw.press(player, off)
+    local G = CFG.dw.ghost
+    local ok, err = pcall(function()
+        local c = player:call("getComponent(System.Type)", sdk.typeof("via.physics.RequestSetCollider"))
+        if c == nil then return end
+        local bit, bits = CFG.dw.PRESS_BIT, tonumber(c:call("get_DisableLayerBits")) or 0
+        local is_off = math.floor(bits / bit) % 2 == 1
+        if off and not is_off then
+            c:call("set_DisableLayerBits", bits + bit)
+            G.press_off, G.n.press_off = true, (G.n.press_off or 0) + 1 -- (only what I switched off is switched on again)
+        elseif not off and is_off and G.press_off then
+            c:call("set_DisableLayerBits", bits - bit)
+            G.n.press_on = (G.n.press_on or 0) + 1
+        end
+    end)
+    if not ok then G.n.errors, G.press_error = G.n.errors + 1, tostring(err):sub(1, 120) end
+    if not off then G.press_off = nil end
+end
+
 function CFG.dw.hide_body(now)
     local G = CFG.dw.ghost
     local player = player_object()
     if not player then return end
     local addr = H.address_of(player)
-    if addr ~= G.addr then G.addr, G.off, G.count, G.at = addr, {}, 0, -10 end -- (a new player object)
+    if addr ~= G.addr then G.addr, G.off, G.count, G.at, G.press_off = addr, {}, 0, -10, nil end -- (a new player object)
     if now - G.at < G.WALK_S then return end
     G.at = now
+    CFG.dw.press(player, true) -- (13.46)
     CFG.dw.ghost_each(player, function(go, a)
         local ok, drawn = pcall(go.call, go, "get_DrawSelf")
         if ok and drawn == true and pcall(go.call, go, "set_DrawSelf", false) then
@@ -21746,13 +21841,15 @@ end
 -- alive again: what was switched off is switched on, unless a load has replaced the player object since
 function CFG.dw.show_body()
     local G = CFG.dw.ghost
-    if next(G.off) == nil then return end
+    if next(G.off) == nil and not G.press_off then return end
     if CFG.busy and (CFG.busy.busy or (CFG.busy.ended_at and os.clock() - CFG.busy.ended_at < CFG.tp.AFTER_LOAD_S)) then return end -- (a load, or its first moments, when the old object may still be the one in hand: later)
     local player = player_object()
     if not player then return end
     if H.address_of(player) ~= G.addr then
         G.n.dropped, G.last = G.n.dropped + 1, "a new player object: nothing to switch on again"
+        G.press_off = nil
     else
+        CFG.dw.press(player, false) -- (13.46)
         CFG.dw.ghost_each(player, function(go, a)
             if G.off[a] and pcall(go.call, go, "set_DrawSelf", true) then G.n.switched_on = G.n.switched_on + 1 end
         end)
@@ -22080,7 +22177,7 @@ function CFG.dw.tick(now)
     if not D.dead then
         D.paused_by, D.pending = nil, nil
         if D.locked then pcall(D.lock, false) end -- (never leave the controls locked)
-        if next(D.ghost.off) ~= nil then pcall(D.show_body) end -- (13.16)
+        if next(D.ghost.off) ~= nil or D.ghost.press_off then pcall(D.show_body) end -- (13.16)
         D.both_since = nil
         return
     end

@@ -4,11 +4,13 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 22 Dec 2026, 16:28 | `lua/re7mp.lua`: lockpicked drawers and toolboxes unlocked for everyone; Jack standing still beside a dead, spectating host | 13.46 (next free: 13.47) |
+| nobody | | | next free: 13.47 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (63 is the highest on 22 Dec, taken by 13.38; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+- 13.46 (a lock opened with a lockpick is told as a state to every player, also later and from far away; a dead player's hidden body no longer pushes the enemies, so Jack does not stand still beside it) is pushed, NOT released. Seen working in two linked copies, not in a play session. Not tried: players 3 and 4.
 
 - 13.45 (Jack no longer freezes after grabbing the stand-in, the joiner's Jack copy no longer held in place, Retry without a game over screen, the table Jack breaks, the ship's and the salt mine's lifts, the power cable cabinet, the cottage radio, the ship's locker) is out as v0.13 alpha 30 (136804a). All seen working in two linked copies of the game, not in a play session. Open: Jack can stand still next to the solid body of a spectating host; the grab fix was tried with Jack only (`HANDOFF_NOTES.md`).
 
