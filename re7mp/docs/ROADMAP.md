@@ -21,6 +21,11 @@ Stable releases after 1, 3 and 6. A step does not start while a known softlock i
 
 Balancing for two players has its own plan: `BALANCING.md`.
 
+## Low priority, not started (the owner, 22 Dec 2026: "dont start work on this yet")
+
+- **The other player's position on the map** (polish): a marker on the map screen that shows where the other player is.
+- **Duplicated items** (reported by a player; may be left as it is, friends play together). Two ways, as reported: (1) both pick up the same item at the same moment: each gets one. (2) both open the item box at the same time: "you can duplicate any and all items (like the magnum, shotgun etc.)". Not reproduced or looked at yet.
+
 ## Randomiser
 
 **Found.** BioRand 7 (`github.com/biorand/re7`, MIT licence, active, beta) targets the same RT version as us and needs all DLC. A seed is a ZIP: patch PAK files, plus `reframework/autorun/BioRand7.lua` with its `BioRand7/` modules and `reframework/data/BioRand7/config.json`. It randomises items, key items, drops, recipes, starting inventory, weapon stats and enemies. It wants a new game per seed.
