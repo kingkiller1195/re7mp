@@ -4,14 +4,15 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude B | 22 Dec | the 22 Dec 00:31 report: jail door, ladder fall, Jack spawn, inventory and cutscenes, Andre's body, cutters, Mia's voice, phone, hand, axe pose, fridge, beam, Clancy; `lua/re7mp.lua`, `data/re7mp/defaults.json`, docs | 13.38 (on top of 13.37, which is pushed, not released) |
+| nobody | | | next free: 13.39; message kinds up to 63 are taken (63 = the cut hand, 13.38) |
 
-Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (61 is the highest found on 21 Dec, taken by 13.34; grep `re7mp.lua` before you pick one).
+Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (63 is the highest on 22 Dec, taken by 13.38; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
 - 13.34 (4-player deaths and revives, F7 gone, the `live` route, cartridges not sent) is out as v0.13 alpha 23, not run in the game.
 - 13.35 (prop moves held with the game's KeyFramed lock, glided, let go at rest; the sender sends the resting place) is out as v0.13 alpha 24, not run in the game.
+- 13.38 (the 22 Dec 00:31 report: jail door hold, an open inventory is closed for a waiting cutscene and no longer locks interactions, Jack's start, Andre's body, the bolt cutters model, axe/knife legs, Mia's voice shared, the chapter 3 phone ring, the cut hand (kind 63), stale gun after a load, the stand-in hidden when both are in a cutscene, a hand for part-less presses, Mia's saw stop and `ChainSaw~`) is pushed, NOT released, not run in the game. Waiting for numbers: the beam (`scripted_moves.hip`), Mia's saw place (`ewpn.saw_samples`), Clancy's banks (`game motion: my player is pl3000 now`).
 - 13.37 (the tape's camcorder screen no longer counts as a menu, the tape "no" blocks a late load, cutscene chapter, gate shakes, fly swat, prop send rate) is pushed, NOT released, not run in the game. Open from the same report: porch swing, rope crawl, Pete in the tape, Clancy's legs (`HANDOFF_NOTES.md`).
 - 13.36 (the VR add-on `addons/vr.lua` and the launcher's VR box; VR melee counted in co-op; the VR revive by grip or holding hands) is out as v0.13 alpha 25, not run with a headset or in the game.
 - Nothing half done in the code. v0.13 alpha 12 (13.17: enemy grabs, prop moves, minecart, launcher) is out, not played yet; nor is alpha 11 (13.16, spectating). v0.13 alpha 13 (13.18 and 13.19: healing bottle and splash; phone note, insects, Molded limbs) is out too, not played yet.
