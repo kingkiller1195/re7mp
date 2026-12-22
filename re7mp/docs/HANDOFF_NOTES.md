@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.46 (not released), 22 Dec, by Claude A: lockpicked drawers and toolboxes, Jack beside a dead host
+## 13.46 (v0.13 alpha 31), 22 Dec, by Claude A: lockpicked drawers and toolboxes, Jack beside a dead host
 
 "Seen" = seen in two linked copies on one PC, not in a play session between two PCs.
 

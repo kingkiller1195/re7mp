@@ -2,6 +2,13 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 31
+
+**Everyone needs this version.** Both changes below were seen working in a test with two linked copies of the game, but not yet in a real play session: please send a bug report from every player if something is wrong. Please check that your launcher shows v0.13 alpha 31.
+
+- **Lockpicks:** when one player opens a locked drawer, closet or toolbox with a lockpick, it is now unlocked for the other players too, also when they are far away at that moment or tried the lock before. It opens for you when you come near it. In a game with 3 or 4 players this has not been tried yet.
+- **Jack standing still next to a dead player:** while you are dead and spectating, your invisible body no longer gets in the way of Jack and the other enemies.
+
 ## v0.13 alpha 30
 
 **Everyone needs this version.** Each fix below was seen working in a test with two linked copies of the game, but not yet in a real play session: please send a bug report from every player if something is wrong. Please check that your launcher shows v0.13 alpha 30.
