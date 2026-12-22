@@ -4,7 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| nobody | | | next free: 13.45 |
+| Claude A | 22 Dec 2026, 10:33 | `lua/re7mp.lua`: Jack's grab on the stand-in, the joiner's enemy copies, Retry for both, breakables, shared presses (elevators, power cable, radio, ship locker) | 13.45 (next free: 13.46) |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (63 is the highest on 22 Dec, taken by 13.38; grep `re7mp.lua` before you pick one).
 
