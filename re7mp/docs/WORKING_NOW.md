@@ -4,11 +4,13 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 22 Dec 2026, 10:33 | `lua/re7mp.lua`: Jack's grab on the stand-in, the joiner's enemy copies, Retry for both, breakables, shared presses (elevators, power cable, radio, ship locker) | 13.45 (next free: 13.46) |
+| nobody | | | next free: 13.46 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (63 is the highest on 22 Dec, taken by 13.38; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+- 13.45 (Jack no longer freezes after grabbing the stand-in, the joiner's Jack copy no longer held in place, Retry without a game over screen, the table Jack breaks, the ship's and the salt mine's lifts, the power cable cabinet, the cottage radio, the ship's locker) is pushed, NOT released. All seen working in two linked copies of the game, not in a play session. Open: Jack can stand still next to the solid body of a spectating host; the grab fix was tried with Jack only (`HANDOFF_NOTES.md`).
 
 - 13.44 (the 22 Dec 04:12 report: story-flow events no longer marked over from the other game, c03e52/c03e64 level-only, the backyard TV shared, D-series ingredients one for both) is out as v0.13 alpha 29 (553c80d), not run in the game. Open: the boathouse Jack freeze as he goes under. ALL of 22 Dec's reports were on 13.38: check the testers' launcher updates.
 
