@@ -4,11 +4,13 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude B | 22 Dec | the 22 Dec 03:49 report: Lucas's door code scene, Ethan's birthday (code, shower, stove, clown, LOSER arm, hand), Mia's birthday tape (key, oven, doll, fire), car battery, fat Molded vomit; `lua/re7mp.lua`, `data/re7mp/defaults.json`, docs | 13.42 |
+| nobody | | | next free: 13.43 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (63 is the highest on 22 Dec, taken by 13.38; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+- 13.42 (the 22 Dec 03:49 report: each player's own arm numbers for LOSER and the burned arm, the winding key removed after its machine, the trap room keypad not copied, the stove knob and shower, held puzzle items, the battery shared) is pushed, NOT released, not run in the game. Open: the cake fire for the host, the fat Molded's vomit, "kick the other player out" at the keypad.
 
 - 13.41 (the 22 Dec 03:10 report: syringes and keys on the stand-in, hidden copies for quick weapon switches, burner fuel each player's own, killed Molded copies asked for their fall, moved buttons matched by name, cards and toys shared, the TV prompt off) is out as v0.13 alpha 28 (5975c0a, with 13.40), not run in the game. The crawler's wall is open.
 
