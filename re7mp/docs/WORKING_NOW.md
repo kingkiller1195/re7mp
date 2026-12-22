@@ -4,7 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| nobody | | | next free: 13.37 (alpha 26) |
+| Claude B | 22 Dec | tape fixes from the 21 Dec report (camcorder screen not a menu, tape consent, cutscene chapter), gate shakes, fly swat, prop send rate; `lua/re7mp.lua` | 13.37 (alpha 26) |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (61 is the highest found on 21 Dec, taken by 13.34; grep `re7mp.lua` before you pick one).
 
