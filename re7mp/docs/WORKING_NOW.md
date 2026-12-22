@@ -10,11 +10,11 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-- 13.44 (the 22 Dec 04:12 report: story-flow events no longer marked over from the other game, c03e52/c03e64 level-only, the backyard TV shared, D-series ingredients one for both) is pushed, NOT released, not run in the game. Open: the boathouse Jack freeze as he goes under. ALL of 22 Dec's reports were on 13.38: check the testers' launcher updates.
+- 13.44 (the 22 Dec 04:12 report: story-flow events no longer marked over from the other game, c03e52/c03e64 level-only, the backyard TV shared, D-series ingredients one for both) is out as v0.13 alpha 29 (553c80d), not run in the game. Open: the boathouse Jack freeze as he goes under. ALL of 22 Dec's reports were on 13.38: check the testers' launcher updates.
 
-- 13.43 (the trap room code scene c03e41 plays for both where each stands, nobody moved) is pushed, NOT released, not run in the game.
+- 13.43 (the trap room code scene c03e41 plays for both where each stands, nobody moved) is out as v0.13 alpha 29 (553c80d), not run in the game.
 
-- 13.42 (the 22 Dec 03:49 report: each player's own arm numbers for LOSER and the burned arm, the winding key removed after its machine, the trap room keypad not copied, the stove knob and shower, held puzzle items, the battery shared) is pushed, NOT released, not run in the game. Open: the cake fire for the host, the fat Molded's vomit, "kick the other player out" at the keypad.
+- 13.42 (the 22 Dec 03:49 report: each player's own arm numbers for LOSER and the burned arm, the winding key removed after its machine, the trap room keypad not copied, the stove knob and shower, held puzzle items, the battery shared) is out as v0.13 alpha 29 (553c80d), not run in the game. Open: the cake fire for the host, the fat Molded's vomit, "kick the other player out" at the keypad.
 
 - 13.41 (the 22 Dec 03:10 report: syringes and keys on the stand-in, hidden copies for quick weapon switches, burner fuel each player's own, killed Molded copies asked for their fall, moved buttons matched by name, cards and toys shared, the TV prompt off) is out as v0.13 alpha 28 (5975c0a, with 13.40), not run in the game. The crawler's wall is open.
 
