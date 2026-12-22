@@ -4,11 +4,13 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 22 Dec 2026, 18:44 | 4-player lobby: `lua/re7mp.lua`: the host's enemies go for players 3 and 4 too, chat for everyone (message kind 64) | 13.47 (next free: 13.48) |
+| nobody | | | next free: 13.48 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest on 22 Dec, taken by 13.47; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+- 13.47 (4-player lobby: the host's enemies go for players 3 and 4, chat and pings for everyone; Jack no longer wastes his attacks on grabs that cannot work on a joiner, two-player games too) is pushed, NOT released. Seen with a real player 3 on one PC. Players 3 and 4 still miss button presses, story step numbers and the item box: see the handoff entry.
 
 - 13.46 (a lock opened with a lockpick is told as a state to every player, also later and from far away; a dead player's hidden body no longer pushes the enemies, so Jack does not stand still beside it) is out as v0.13 alpha 31 (0ac59ed). Seen working in two linked copies, not in a play session. A real player 3 was tried since: a picked lock is shared both ways.
 

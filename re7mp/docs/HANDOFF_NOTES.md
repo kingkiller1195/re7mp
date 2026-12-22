@@ -1,5 +1,18 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.47 (not released), 22 Dec, by Claude A: enemies go for players 3 and 4, chat for everyone, Jack no longer wastes his attacks on joiners
+
+"Seen" = seen on one PC with a real host game, a real game as player 3 and a simulated player 2, all through the real lobby code. Not in a session between several PCs.
+
+- **Enemies on the host can now choose players 3 and 4** (`CFG.aim.mp`, problem 4 of the 4-player spec). For each enemy "them" is now the nearest of the others who is up (first joiner, player 3, player 4), kept unless another is clearly nearer (the old metres and seconds). Players 3 and 4 get an empty object at their feet (`re7mp_target3` / `4`), as the first joiner has when their body is hidden. SEEN with the roaming Jack: before, he stood 2.5 m from player 3 and never looked; now he notices, walks up, attacks, hurts them (200 a hit), goes over to player 2 when that one is nearer, and leaves a downed player 2 for player 3. NOT SEEN: Molded, Marguerite, insects, player 4 (same code). Kept for host and first joiner only: chainsaw Jack, Mutated Jack, Marguerite on Mia's tape.
+- **Jack was hardly a danger to ANY joiner, player 2 included (new find, two-player games too).** At a joiner he nearly always chose the turn grab or the overhead swing that opens a grab (`em3000_Hands_AT_SwingDown_Mad`): 29 of those swings, no damage once, because a grab needs the host's own player. At the host in the same place: spear, backhand, left swings, 200 to 300 each. His goals ask `Em3000ActionController.isInEnemyExistArea("NoGrapple")` all the time (is he where he may not grab?); while he goes for a joiner the answer is now yes (`CFG.aim.ng`). SEEN: no grab at all, 18 to 21 real attacks in about two minutes, once 1000 to 200 health in 45 s, in another run only one hit in 18 (the down swing often misses somebody standing still). **He is harder on joiners from now on: ask how it feels.** Em3000 only.
+- **After a grab on a joiner his choice went back and forth every 0.25 s** for up to 12 s: the stealth rule ("nobody on his mind, take the one you see") against the grab pause. The stealth rule now waits for the pause.
+- **Chat and pings reach everybody in a lobby of 3 or 4,** with the right name: message kind 64, "c|name|text" / "p|name|x;y;z". The launcher writes the player's own name into the team file (`me`). SEEN from all three. Two players: kinds 1 and 2 as before. Everyone in the lobby needs 13.47.
+- **A lobby list nobody refreshes is dropped after 10 s.** With the launcher closed in a lobby of 3 or 4, the game kept players 3 and 4, and the 4-player rules, in the two-player game after it.
+- "Everyone ready" instead of "Both ready" with 3 or 4.
+- **Players 3 and 4 still miss:** button presses (kind 26), story step numbers (18, 40), the item box (37), giving items (5, 6, 10), the F2 "stuck" vote (44), menu and cutscene holds (35, 38, 39), weapon and moves of the stand-in (16, 17, 28, 51). Most carry no sender, and the receiver takes them as the first joiner's.
+- **Next report:** `enemy_aim.players_3_4` (`to_p3`, `to_p4`, `switched`), `enemy_aim.no_grab` (`hooked`, `yes`, `errors`), `enemy_aim.strikes.grabs_given_back` (should stay near 0 for Em3000).
+
 ## 13.46 (v0.13 alpha 31), 22 Dec, by Claude A: lockpicked drawers and toolboxes, Jack beside a dead host
 
 "Seen" = seen in two linked copies on one PC, not in a play session between two PCs.

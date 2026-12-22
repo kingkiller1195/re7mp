@@ -68,8 +68,10 @@ Open, in the order to do them:
 1. **(13.30: step 4a built, see CFG.mp.ROUTES)** **Players 3 and 4 get none of the script's messages, and theirs are dropped by the host** (only enemy states, poses, names and team status reach them). So in their game: their shots do not hurt the host's enemies (joiner hits are `HIT.MSG` messages), enemies never hit them, doors, items, story flags and scenes are not shared, and chapter follow does not include them. Any scene where a joiner waits for the host's word can hold them for good. This is step 4; until then players 3 and 4 walk along but do not really play. Say so in the release notes and next to the switch.
 2. **(13.34: built to the owner's rules of 21 Dec, see the CFG.mp block before THE BLEED-OUT and the 13.34 handoff entry)** **Deaths for players 3 and 4.** Their death code talks to the host by messages that are dropped: a player 3 who dies may spectate with no way back until the game is restarted. Decide: team wipe only when everyone is down or dead; who can revive whom; what a dead player 3 or 4 does.
 3. **Players 3 and 4 are not drawn in from the title screen** (the 13.25 "new" word is a script message). They press New Game themselves; the host waits for them.
-4. **Enemies cannot pick players 3 or 4** in the host's game: there is no object for them to go for (step 2's moved item).
-5. Messages say "Both ready" in a lobby of 3 or 4 (cosmetic).
+4. **(13.47: built, see CFG.aim.mp and the 13.47 handoff entry; not for chainsaw Jack, Mutated Jack and Marguerite on the tape)** **Enemies cannot pick players 3 or 4** in the host's game: there is no object for them to go for (step 2's moved item).
+5. **(13.47: done)** Messages say "Both ready" in a lobby of 3 or 4 (cosmetic).
+6. **(13.47: done, kind 64)** Chat and pings did not reach players 3 and 4.
+7. **Still only between the host and the first joiner:** button presses (26), story step numbers (18, 40), item box (37), giving items (5, 6, 10), the "stuck" vote (44), menu and cutscene holds (35, 38, 39), weapon and moves of the stand-in (16, 17, 28, 51). Each needs a look at who the receiver thinks sent it before it goes into ROUTES.
 
 ## Difficulty
 Today both players must pick the same difficulty in the Insert menu, or the new game waits ("They must match"), with a button "Use their difficulty". With 4 players: the host's difficulty is used, and the joiners follow it by themselves. Asking 4 people to match is a softlock in waiting.

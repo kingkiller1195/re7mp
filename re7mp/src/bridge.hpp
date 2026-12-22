@@ -244,7 +244,8 @@ public:
         return true;
     }
 
-    // (13.28) every other player's state, {seq, team:[{slot,name,hp,max,down,dead,age_ms}]}; no Steam IDs
+    // (13.28) every other player's state, {seq, me, team:[{slot,name,hp,max,down,dead,age_ms}]}; no Steam IDs
+    // (13.47) me = this player's own name, as the others see it (the script signs its chat lines and pings with it)
     struct TeamOut {
         int slot = 0;
         std::string name;
@@ -252,8 +253,8 @@ public:
         bool down = false, dead = false;
         long long age_ms = 0;
     };
-    bool publish_team(uint32_t seq, const std::vector<TeamOut>& team) {
-        std::string s = "{\"seq\":" + std::to_string(seq) + ",\"team\":[";
+    bool publish_team(uint32_t seq, const std::vector<TeamOut>& team, const std::string& me = std::string()) {
+        std::string s = "{\"seq\":" + std::to_string(seq) + ",\"me\":\"" + json_escape(me) + "\",\"team\":[";
         for (size_t i = 0; i < team.size(); ++i) {
             const auto& t = team[i];
             char buf[300];

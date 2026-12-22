@@ -865,7 +865,12 @@ void Engine::run() {
                 out.push_back(std::move(o));
                 ++it;
             }
-            bridge.publish_team(++team_seq, out);
+            std::string me;  // (13.47)
+            {
+                std::lock_guard<std::mutex> g(mu_);
+                me = name_;
+            }
+            bridge.publish_team(++team_seq, out, me);
             team_written = now;
             team_dirty = false;
             team_live = !out.empty();
