@@ -4,7 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| nobody | | | next free: 13.43 |
+| Claude B | 22 Dec | the trap room code scene (c03e41) plays for both without moving anyone to the keypad; `lua/re7mp.lua`, `data/re7mp/defaults.json`, docs | 13.43 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (63 is the highest on 22 Dec, taken by 13.38; grep `re7mp.lua` before you pick one).
 
