@@ -14764,7 +14764,7 @@ function FG.apply(now)
                 drop = true
                 FG.n.gave_up = FG.n.gave_up + 1
                 FG.event(name .. ": held for " .. FG.PENDING_S .. " s: given up")
-            elseif not FG.garage_hold(name, now) then
+            elseif not FG.garage_hold(name, now) and not (CFG.cakefire and CFG.cakefire.hold(name, now)) then -- (13.54: the cake's fire first)
                 p.tries, p.next = p.tries + 1, now + FG.TRY_GAP
                 done = done + 1
                 FG.write_true(e, name)
@@ -23641,6 +23641,7 @@ dbg.extra = function()
         body_bags = CFG.bags and CFG.bags.report() or nil, -- 13.3
         marguerite = CFG.marg and CFG.marg.report() or nil, cut_hand = CFG.armcut and CFG.armcut.report() or nil, ethan_watch = CFG.watch and CFG.watch.report() or nil, door_insects = CFG.doorbugs and CFG.doorbugs.report() or nil, burning_and_nests = CFG.burn and CFG.burn.report() or nil, enemy_tree_numbers = CFG.mtree and CFG.mtree.report() or nil, shotgun_statue = CFG.statue and CFG.statue.report() or nil, birthday_room = CFG.bday and CFG.bday.report() or nil, -- 13.4, 13.8, 13.9, 13.10
         tripwire_bombs = CFG.bombs and CFG.bombs.report() or nil, -- 12.155
+        cake_fire = CFG.cakefire and CFG.cakefire.report() or nil, -- 13.54
         remote_bombs = CFG.rbomb and CFG.rbomb.report() or nil, -- 13.53
         spawn_triggers = CFG.spawns and CFG.spawns.report() or nil, -- 12.155
         gimmick_sync = CFG.gsync and CFG.gsync.report() or nil, -- 12.82
@@ -36220,6 +36221,7 @@ function GS.forget_all()
     GS.m, GS.sc = {}, nil
     if GS.mia then release(GS.mia) GS.mia = nil end
     if GS.knock then release(GS.knock) GS.knock = nil end -- (12.110)
+    if CFG.cakefire then pcall(CFG.cakefire.found, {}, os.clock()) end -- (13.54)
 end
 -- the scene's machines, SCAN_BATCH a tick (findComponents once per round)
 function GS.scan_step(now)
@@ -36252,6 +36254,7 @@ function GS.scan_step(now)
             S.seen_go[addr] = true
             if nm == GS.MIA then S.mia = { go = go, addr = addr, fsm = f, name = nm } return end
             if nm:match("_SeKnockDoor_BathRoom$") then S.knock = { go = go, addr = addr, fsm = f, name = nm } end -- (12.110: GS.knock_tick; the knock itself is not shared)
+            if CFG.cakefire and CFG.cakefire.PART[nm] then S.cake = S.cake or {} table.insert(S.cake, { addr = addr, fsm = f, name = nm, part = CFG.cakefire.PART[nm] }) end -- (13.54)
             local par = "-"
             pcall(function() par = go:call("get_Transform"):call("get_Parent"):call("get_GameObject"):call("get_Name") or "-" end)
             if not GS.wanted(nm, par) then
@@ -36305,6 +36308,7 @@ function GS.scan_step(now)
         pcall(function() S.knock.fsm:add_ref() end)
         GS.knock = S.knock
     elseif not S.knock and GS.knock then release(GS.knock) GS.knock = nil end
+    if CFG.cakefire then pcall(CFG.cakefire.found, S.cake or {}, now) end -- (13.54)
     GS.sc = nil
 end
 -- my machines' steps: told to the other game (not the ones it made here, not a polling loop)
@@ -36617,6 +36621,7 @@ function GS.update(now)
     pcall(GS.knock_tick, now)
     pcall(GS.tv_tick, now) -- (12.155)
     pcall(GS.flag_tick, now) -- (13.9)
+    if CFG.cakefire then pcall(CFG.cakefire.tick, now) end -- (13.54)
 end
 function GS.receive(payload)
     local seq, key, n, from, to, d = tostring(payload):match("^(%d+)|([^|]+)|(%d+)|([%w_]+)|([%w_]+)|?(%d*)$")
@@ -36659,6 +36664,113 @@ function GS.report()
 end
 end
 net_on(CFG.gsync.MSG, function(payload) pcall(CFG.gsync.receive, payload) end)
+
+-- (13.54, 23 Dec, the owner: "the fire after the cake explodes in lucas area not showing up for host too") THE ROOM ON FIRE. It is missing for whoever put the candle on the cake (the host, in every report we
+-- have of the tape). READ in the level's files (FF040_MainFlow, PlBlowOff.fsm, Cake_Yuka_Drum_Exp.fsm, Prefab sm1779_Cake01A Fsm_Explosion.fsm): the cake's machine bursts in "new state AC5B989D"; the
+-- script 500_PlBlowOff_BbmOff sees that, turns the lights to fire light, waits 6 s for the player to get up, and only THEN sets the player alight (sm1779_pl3000_Burn) and starts 500_Yuka_Exp_Proc
+-- (Execute_TimeLine: the burning floor, the scorched drum, the flames envm_chapter3_05). Its StateEnd raises FF040_Main_BurstCakeEvent, and that flag takes the story from step 500 to 600, which switches
+-- these scripts off. Both games burst the cake (item use, 12.x), but the one who watches is up to half a second ahead: its machine starts at CandleStart1, the candle player's own passes through the item
+-- screen first. MEASURED: in all four bursts with a fire that are in the reports (the tape in 12.153, 13.11 and 13.38, Ethan's room in 13.38) it was the candle player's game that got the flag "for the other
+-- player's sake", 14.0 s after the candle, while its own 6 s ran until somewhere between 13.5 and 14.5 s (its states are only known to half a second). So, most likely, the fire was switched off just before it began. Ethan's own room (1070_..., c03_4_Main_PazzleRoom_BurstCakeEvent) is built the same.
+-- NOW: that flag, and the story point that follows it (sendNo 600), wait here while my own script is under way, HOLD_S at most; it raises the flag itself when it is through. NOT SEEN IN THE GAME YET.
+-- The fire damage: none of it is sent. Each game burns its own player exactly as when playing alone (tape: PlBurn 25 s after the burst, both already did that; Ethan's room: his own game over, which was told before).
+-- hold: only while the burst runs or is about to; a game whose cake does not burst (another room, joined later) takes the flag at once, as before.
+CFG.cakefire = { on = true, HOLD_S = 16, EVERY = 0.1, at = -100, m = {}, held = {}, lines = {}, n = { bursts = 0, floor_burned = 0, no_fire = 0, flag_held = 0, step_held = 0, gave_up = 0 },
+    PART = { ["500_PlBlowOff_BbmOff"] = "blow", ["1070_PlBlowOff_BbmOff"] = "blow", ["500_Yuka_Exp_Proc"] = "floor", ["1070_Yuka_Exp_Proc"] = "floor", sm1779_Cake01A_Explosion = "cake" },
+    FLAG = { FF040_Main_BurstCakeEvent = true, c03_4_Main_PazzleRoom_BurstCakeEvent = true },
+    -- the cake from the candle on it to the burst (GS.state takes the spaces out of the unnamed steps); NoBomb_Play: Ethan's cake when he knew the trick, it opens without a fire
+    SOON = { CandleStart1 = true, newstate3B2A837F = true, newstate6A12B3B2 = true, newstateA1920754 = true, newstateCE4E9C38 = true, newstateAC5B989D = true, NoBomb_Play = true } }
+do
+local K = CFG.cakefire
+function K.note(text)
+    K.lines[#K.lines + 1] = string.format("%.1f %s", os.clock(), text)
+    while #K.lines > 40 do table.remove(K.lines, 1) end
+    pcall(say, "cake fire: " .. text)
+end
+-- the machines the level scan (GS.scan_step) met this round; kept with a reference of our own, like its others
+function K.found(list, now)
+    local keep = {}
+    for _, f in ipairs(list) do
+        local r = K.m[f.addr]
+        if r then K.m[f.addr] = nil else
+            pcall(function() f.fsm:add_ref() end)
+            r = { fsm = f.fsm, name = f.name, part = f.part, st = CFG.gsync.state(f.fsm) }
+        end
+        keep[f.addr] = r
+    end
+    for _, r in pairs(K.m) do pcall(function() r.fsm:release() end) end
+    K.m = keep
+end
+function K.coming() -- the fire is still to come in this game: my own script is under way, or my cake is about to burst
+    for _, r in pairs(K.m) do
+        local st = CFG.gsync.state(r.fsm)
+        if r.part == "blow" and st and st ~= "State00" and st ~= "StateEnd" then return true, r.name .. " is in " .. st end
+        if r.part == "cake" and st and K.SOON[st] then return true, "the cake is in " .. st end
+    end
+    return false
+end
+function K.waiting(key, now)
+    if not K.on then return false end
+    local h = K.held[key]
+    if h and now - h.asked > 30 then K.held[key], h = nil, nil end -- (an older burst: a Retry)
+    if h then h.asked = now if h.over then return false end end
+    local yes, why = K.coming()
+    if not yes then
+        if h then h.over = true K.note(string.format("%s waited %.1f s here, my own fire is through", key, now - h.at)) end
+        return false
+    end
+    if not h then
+        K.held[key] = { at = now, asked = now }
+        K.note(string.format("%s waits: my own fire is still to come (%s)", key, tostring(why)))
+        return true, true
+    end
+    if now - h.at > K.HOLD_S then
+        h.over = true
+        K.n.gave_up = K.n.gave_up + 1
+        K.note(string.format("%s: let through after %d s, my own is still not done (%s)", key, K.HOLD_S, tostring(why)))
+        return false
+    end
+    return true
+end
+function K.hold(flag, now)
+    if not K.FLAG[flag] then return false end
+    local ok, yes, first = pcall(K.waiting, flag, now)
+    if ok and yes and first then K.n.flag_held = K.n.flag_held + 1 end
+    return ok and yes == true
+end
+-- the story step after the burst. Only that one: step 500 (ff040_Main), sent the same way while the cake already ticks, is the one that switches the fire's scripts ON.
+K.STEP = { ff040_main = { 600, "FF040_Main_BurstCakeEvent" }, c03_4_mainflow = { 1280, "c03_4_Main_PazzleRoom_BurstCakeEvent" } } -- (the names as the "story points" lines write them)
+function K.hold_part(part, n, now)
+    local s = K.STEP[tostring(part):lower()]
+    if not s or type(n) ~= "number" or n < s[1] or (CFG.jackdo and CFG.jackdo.flag(s[2]) == true) then return false end
+    local ok, yes, first = pcall(K.waiting, "the story step after the burst", now)
+    if ok and yes and first then K.n.step_held = K.n.step_held + 1 end
+    return ok and yes == true
+end
+function K.tick(now) -- for the report: did the cake burst here, and did the floor burn after it
+    if now - K.at < K.EVERY or next(K.m) == nil then return end
+    K.at = now
+    for _, r in pairs(K.m) do
+        local st = CFG.gsync.state(r.fsm)
+        if st and r.st and st ~= r.st then
+            K.note(string.format("%s: %s -> %s", r.name, r.st, st))
+            if r.part == "cake" and (st == "newstateAC5B989D" or (st == "BombEnd" and r.st ~= "newstateAC5B989D")) then K.n.bursts = K.n.bursts + 1 K.burst_at = now end
+            if r.part == "floor" and (st == "Execute_TimeLine" or st == "Execute_StartTimeLine") and K.burst_at then K.n.floor_burned = K.n.floor_burned + 1 K.burst_at = nil end
+        end
+        if st then r.st = st end
+    end
+    if K.burst_at and now - K.burst_at > 12 then
+        K.burst_at = nil
+        K.n.no_fire = K.n.no_fire + 1
+        K.note("12 s after the cake burst the floor's script had not been seen running here")
+    end
+end
+function K.report()
+    local rows = {}
+    for _, r in pairs(K.m) do rows[#rows + 1] = r.name .. ": " .. tostring(r.st) end
+    return { about = "13.54: the room on fire after Lucas's cake: the other game's burst flag waits until my own fire has begun", on = K.on, counts = K.n, scripts = rows, log = K.lines }
+end
+end
 
 -- (12.65, 6 Dec, the owner: "I think the item box should be shared, lets do your safe Idea and the probe at the same time") THE SHARED ITEM BOX. The box's contents are app.ItemBoxData
 -- inside the player's app.Inventory (the 5 Dec probe: <ItemBoxData>k__BackingField, its _Items list of app.ItemBoxData.ItemParam; the game's own calls addItem, removeItem, findItem,
@@ -38929,6 +39041,7 @@ function M.update(now)
     if not why and M.ran_at and M.ran_at[step.key] and now - M.ran_at[step.key] < M.STEP_GAP_S and now >= M.ran_at[step.key] then
         why = string.format("its last step ran %.0f s ago (each step gets %d s)", now - M.ran_at[step.key], M.STEP_GAP_S)
     end
+    if not why and CFG.cakefire and CFG.cakefire.hold_part(step.r and step.r.name, step.n, now) then why = "the fire of Lucas's cake is still to come here" end -- (13.54)
     if why then
         M.blocked = why
         M.held_why[why] = (M.held_why[why] or 0) + 1
@@ -51151,13 +51264,40 @@ net_on(CFG.burn.MSG, function(payload) pcall(CFG.burn.receive, payload) end)
 -- (12.155, 17 Dec, the owner: "when one player blows up the bombs in the lucas section it should blow up that bomb for both") THE TRIPWIRE BOMBS (app.WireTrap; its own machine Fsm_WireTrap:
 -- WireHit -> Explosion -> Wait -> Broken). They are props, so the level-script sync leaves them out, and the world sync only knows boxes and drawers: a bomb set off in one game stayed armed in
 -- the other. The bomb that goes off is told by its place (a number in a list would shift once one is gone) and the same bomb goes off in the other game.
-CFG.bombs = { on = true, MSG = 47, SCAN_S = 2, EVERY = 0.1, NEAR_M = 0.6, KEEP_S = 120, scan_at = -100, at = -100, traps = {}, pend = {}, lines = {}, n = { seen = 0, told = 0, heard = 0, blown = 0, already = 0, failed = 0, not_found = 0 } }
+-- (13.54, 23 Dec, the owner: "Wire bombs sync slow") MEASURED in the 13.38 files of both players (17 bombs, 5 told one way and 12 the other, which takes the clock difference out):
+-- 0.20 s on average from "told" to "blown up here too", plus up to 0.1 s before it was told. Ours, each up to 0.1 s: the look at the trap's machine, the inbox read, the receiver's own next round. Now:
+--  * the trap's own hit is hooked: app.WireTrap.processWait calls app.FsmStateTracker.playImmediately on its tracker the moment the wire or the core is hit (read in the game's code). The look every 0.1 s stays
+--    as the fallback; r.done keeps the two from telling twice.
+--  * a message blows the bomb up when it is read, not in the next round; near a live trap (NEAR_READ_M) the inbox is read every READ_GAP_S.
+--  * messages heard during a load wait for its end (they were thrown away); what was told before a shared Retry is dropped, those bombs are whole again. The traps are looked for at once after a load.
+--  * "k|x|y|z" answers a "b|x|y|z": the report's round_trip_ms is told -> blown up there -> answer read here. An older build leaves that letter alone.
+CFG.bombs = { NEAR_READ_M = 15, READ_GAP_S = 0.04, trk = {}, hits = {}, told_at = {}, t = {}, on = true, MSG = 47, SCAN_S = 2, EVERY = 0.1, NEAR_M = 0.6, KEEP_S = 120, scan_at = -100, at = -100, traps = {}, pend = {}, lines = {}, n = { seen = 0, told = 0, heard = 0, blown = 0, already = 0, failed = 0, not_found = 0 } }
 do
 local B = CFG.bombs
 function B.note(text)
-    B.lines[#B.lines + 1] = string.format("%.1f %s", os.clock(), text)
+    B.lines[#B.lines + 1] = string.format("%.2f %s", os.clock(), text)
     while #B.lines > 40 do table.remove(B.lines, 1) end
     pcall(say, "bombs: " .. text)
+end
+function B.time(what, s) -- (13.54) how long it took, in ms
+    local t = B.t[what] or { n = 0, sum = 0, max = 0 }
+    t.n, t.sum, t.max = t.n + 1, t.sum + s * 1000, math.max(t.max, s * 1000)
+    B.t[what] = t
+end
+function B.install() -- (13.54) the moment of the hit; no game call in here, the bomb is told in the next frame
+    B.hooked = hook_method("app.FsmStateTracker", "playImmediately", function(args)
+        local r = B.trk[sdk.to_int64(args[2])]
+        if r and not r.done and #B.hits < 40 then B.hits[#B.hits + 1] = r end
+    end) == true
+end
+function B.tell(r, how)
+    if r.done then return end
+    r.done = true
+    local at = string.format("%.1f|%.1f|%.1f", r.x, r.y, r.z)
+    net_send(B.MSG, "b|" .. at)
+    B.told_at[at] = os.clock()
+    B.n.told = B.n.told + 1
+    B.n[how] = (B.n[how] or 0) + 1
 end
 function B.gone_off(st) return st == "WireHit" or st == "Explosion" end
 function B.scan()
@@ -51165,7 +51305,7 @@ function B.scan()
     if not scene then return end
     local ok, arr = pcall(function() return scene:call("findComponents(System.Type)", sdk.typeof("app.WireTrap")) end)
     if not ok then return end
-    local keep = {}
+    local keep, trk = {}, {}
     for _, c in ipairs(CFG.mold.items(arr) or {}) do
         pcall(function()
             local go = c:call("get_GameObject")
@@ -51176,33 +51316,18 @@ function B.scan()
                 local fsm = go:call("getComponent(System.Type)", sdk.typeof("via.fsm.Fsm"))
                 if fsm == nil then return end
                 r = { x = p.x, y = p.y, z = p.z, fsm = fsm, name = tostring(go:call("get_Name")) }
+                r.st = CFG.gsync.state(fsm) -- (13.54: known at once)
                 B.n.seen = B.n.seen + 1
             end
             keep[id] = r
+            local ok_t, tr = pcall(function() return c:get_field("FsmStateTracker") end)
+            if ok_t and tr ~= nil then trk[tr:get_address()] = r end
         end)
     end
-    B.traps = keep
+    B.traps, B.trk = keep, trk
 end
-function B.update(now)
-    if not B.on or now - B.at < B.EVERY then return end
-    B.at = now
-    if CFG.busy and CFG.busy.busy then B.traps, B.pend = {}, {} return end
-    if not peer_present(now) then return end
-    pcall(B.cake, now)
-    if now - B.scan_at >= B.SCAN_S then B.scan_at = now pcall(B.scan) end
-    for _, r in pairs(B.traps) do
-        local st = CFG.gsync.state(r.fsm)
-        -- (12.169, 18 Dec, the owner: "the bombs dont explode when one person shoots it. when enemies explode it works, when someone walks into it, it will explode") A SHOT BOMB WAS NOT TOLD.
-        -- Both 12.166 files tell only "Wait -> WireHit" (the wire walked into). A bullet hits the trap's core (WireTrap.CoreHitController) and the machine runs Explosion and on to Broken between
-        -- two of these 0.1 s looks, so the change seen was Wait -> Broken, which did not count. Leaving Wait for any of WireHit, Explosion or Broken is a bomb gone off now.
-        if st and r.st and st ~= r.st and (B.gone_off(st) or st == "Broken") and r.st == "Wait" and not r.done then
-            r.done = true
-            net_send(B.MSG, string.format("b|%.1f|%.1f|%.1f", r.x, r.y, r.z))
-            B.n.told = B.n.told + 1
-            B.note(string.format("%s at %.1f, %.1f, %.1f went off here (%s -> %s): told", r.name, r.x, r.y, r.z, r.st, st))
-        end
-        if st then r.st = st end
-    end
+-- (13.54) the bombs told by the other player. One that is not in my scene (its room is not loaded) is asked for again every round, KEEP_S long.
+function B.serve(now)
     for i = #B.pend, 1, -1 do
         local p = B.pend[i]
         local best, bd
@@ -51212,20 +51337,89 @@ function B.update(now)
         end
         if best then
             table.remove(B.pend, i)
-            if best.done or B.gone_off(best.st) or best.st == "Broken" then B.n.already = B.n.already + 1
+            local st = CFG.gsync.state(best.fsm) or best.st
+            if best.done or B.gone_off(st) or st == "Broken" then B.n.already = B.n.already + 1
             else
                 best.done = true
                 pcall(tracer.crumb, "bombs", "Explosion on " .. best.name)
                 local ok = pcall(function() return best.fsm:call("setCurrentState(System.String)", "Explosion") end)
                 pcall(tracer.crumb, "clean", "bomb done")
+                local took = os.clock() - p.at
                 B.n[ok and "blown" or "failed"] = B.n[ok and "blown" or "failed"] + 1
-                B.note(string.format("%s at %.1f, %.1f, %.1f: the other player set it off: blown up here too (it was in %s)%s", best.name, best.x, best.y, best.z, tostring(best.st), ok and "" or " (failed)"))
+                if ok and not p.waited then B.time("read_to_blown", took) end
+                if ok and p.key then net_send(B.MSG, "k|" .. p.key) end
+                B.note(string.format("%s at %.1f, %.1f, %.1f: the other player set it off: blown up here too (it was in %s, %.0f ms after the message was read%s)%s", best.name, best.x, best.y, best.z, tostring(st), took * 1000,
+                    p.waited and ", it had to wait for a load or its room" or "", ok and "" or " (failed)"))
             end
         elseif now - p.at > B.KEEP_S then
             table.remove(B.pend, i)
             B.n.not_found = B.n.not_found + 1
+        else p.waited = true end
+    end
+end
+function B.fresh_world() -- true once after a Retry or Continue of either player: every bomb is whole again
+    local at = CFG.retry and CFG.retry.shared_at
+    if at == B.retry_at then return false end
+    B.retry_at = at
+    B.traps, B.trk, B.pend, B.hits, B.scan_at = {}, {}, {}, {}, -100
+    return true
+end
+function B.receive(payload)
+    local what, key = tostring(payload):match("^([bk])|(%-?[%d%.]+|%-?[%d%.]+|%-?[%d%.]+)$")
+    if not what then return end
+    local now = os.clock()
+    if what == "k" then
+        if B.told_at[key] then B.time("round_trip", now - B.told_at[key]) B.told_at[key] = nil end
+        return
+    end
+    B.n.heard = B.n.heard + 1
+    if not B.on then return end
+    B.fresh_world()
+    local busy = CFG.busy and CFG.busy.busy
+    if busy and B.retry_at and now - B.retry_at < 5 then B.n.old_world = (B.n.old_world or 0) + 1 return end -- (from before the Retry both are loading for)
+    local x, y, z = key:match("^([^|]+)|([^|]+)|([^|]+)$")
+    x, y, z = tonumber(x), tonumber(y), tonumber(z)
+    if not (x and y and z) or #B.pend >= 40 then return end
+    B.pend[#B.pend + 1] = { x = x, y = y, z = z, at = now, key = key, waited = busy and true or nil }
+    if not busy then B.serve(now) end
+end
+function B.update(now)
+    if not B.on then return end
+    if B.hooked == nil then B.hooked = false pcall(B.install) end
+    B.fresh_world()
+    if CFG.busy and CFG.busy.busy then B.traps, B.trk, B.hits, B.scan_at = {}, {}, {}, -100 return end -- (13.54: the messages are kept)
+    local here = peer_present(now)
+    for i = 1, #B.hits do -- (13.54) hit since the last frame
+        local r = B.hits[i]
+        if here and not r.done then
+            B.tell(r, "by_hit")
+            B.note(string.format("%s at %.1f, %.1f, %.1f went off here (hit): told", r.name, r.x, r.y, r.z))
         end
     end
+    if #B.hits > 0 then B.hits = {} end
+    if B.near and here and CFG.bridge and CFG.bridge.msg and CFG.disk.reads_cheap() then CFG.bridge.msg.next_at = math.min(CFG.bridge.msg.next_at, now + B.READ_GAP_S) end
+    if now - B.at < B.EVERY then return end
+    B.at = now
+    if not here then return end
+    pcall(B.cake, now)
+    if now - B.scan_at >= B.SCAN_S then B.scan_at = now pcall(B.scan) end
+    local lp, rp, near = state.local_pos, state.render_pos, false
+    for _, r in pairs(B.traps) do
+        local st = CFG.gsync.state(r.fsm)
+        -- (12.169, 18 Dec, the owner: "the bombs dont explode when one person shoots it. when enemies explode it works, when someone walks into it, it will explode") A SHOT BOMB WAS NOT TOLD.
+        -- Both 12.166 files tell only "Wait -> WireHit" (the wire walked into). A bullet hits the trap's core (WireTrap.CoreHitController) and the machine runs Explosion and on to Broken between
+        -- two of these 0.1 s looks, so the change seen was Wait -> Broken, which did not count. Leaving Wait for any of WireHit, Explosion or Broken is a bomb gone off now.
+        if st and r.st and st ~= r.st and (B.gone_off(st) or st == "Broken") and r.st == "Wait" and not r.done then
+            B.tell(r, "by_look")
+            B.note(string.format("%s at %.1f, %.1f, %.1f went off here (%s -> %s): told", r.name, r.x, r.y, r.z, r.st, st))
+        end
+        if st then r.st = st end
+        if st == "Wait" and not near then
+            for _, p in ipairs({ lp or false, rp or false }) do if p and (r.x - p.x) ^ 2 + (r.z - p.z) ^ 2 < B.NEAR_READ_M ^ 2 then near = true end end
+        end
+    end
+    B.near = near
+    if #B.pend > 0 then B.serve(now) end
 end
 -- (12.155, the owner: "the host had a bomb they couldnt get rid of but didnt explode and they could put it in the item box") THE CAKE BOMB. Both picked one up (the joiner 7321.7, the host 7319.7); the
 -- joiner threw his and the wall was open for both (c03_4_Main_CakeBomb_DoorOpen), so the host's had nowhere to go any more. Once that flag has been on for CAKE_S, one still in my bag is used up.
@@ -51245,7 +51439,10 @@ end
 function B.report()
     local rows = {}
     for _, r in pairs(B.traps) do if #rows < 20 then rows[#rows + 1] = string.format("%s at %.1f, %.1f, %.1f: %s", r.name, r.x, r.y, r.z, tostring(r.st)) end end
-    return { about = "12.155: a tripwire bomb that goes off in one game goes off in the other", on = B.on, counts = B.n, bombs = rows, log = B.lines }
+    local times = {}
+    for k, t in pairs(B.t) do times[k] = string.format("%.0f on average, %.0f at most (%d)", t.sum / t.n, t.max, t.n) end
+    return { about = "12.155: a tripwire bomb that goes off in one game goes off in the other", on = B.on, counts = B.n, bombs = rows, log = B.lines,
+        hooked = B.hooked == true, times_ms = times } -- (13.54) read_to_blown: my own part of the delay; round_trip: told -> blown up there -> answered
 end
 end
 
@@ -51465,10 +51662,7 @@ end
 end
 net_on(CFG.bombs.MSG, function(payload)
     if CFG.rbomb.heard(payload) then return end -- (13.53)
-    local x, y, z = tostring(payload):match("^b|(%-?[%d%.]+)|(%-?[%d%.]+)|(%-?[%d%.]+)$")
-    if not x then return end
-    CFG.bombs.n.heard = CFG.bombs.n.heard + 1
-    if #CFG.bombs.pend < 40 then table.insert(CFG.bombs.pend, { x = tonumber(x), y = tonumber(y), z = tonumber(z), at = os.clock() }) end
+    CFG.bombs.receive(payload) -- (13.54)
 end)
 
 -- (12.155, 17 Dec, the owner: "the molded spawn triggers are unsynced like how jack used to be at the beginning") A MOLDED IS SET OFF BY A ZONE THAT ONLY KNOWS ITS OWN GAME'S PLAYER
