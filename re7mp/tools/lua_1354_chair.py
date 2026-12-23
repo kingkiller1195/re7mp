@@ -1,4 +1,4 @@
-# Checks of build 13.54 (the dinner chair, the ship's safe) against a small stand-in of the game: py -3.12 tools/lua_1354_chair.py (needs lupa). The functions are cut out of the real script.
+# Checks of build 13.54 (the dinner chair, the ship's safe, PC and laptop) against a small stand-in of the game: py -3.12 tools/lua_1354_chair.py (needs lupa). The functions are cut out of the real script.
 import os, lupa.lua55 as lupa
 here = os.path.dirname(os.path.abspath(__file__))
 src = open(os.path.join(here, "..", "lua", "re7mp.lua"), "rb").read().decode("utf-8").replace("\r\n", "\n")
@@ -64,4 +64,46 @@ L.execute("NOW = 102 serve()"); ok(L.eval("PUT") is None, "mine gets 6 s to solv
 L.execute("BUSY = false serve()"); ok(L.eval("F.st") == "new state B8D4E41A" and L.eval("#LIST") == 0, "then the game's own first step is set, once")
 L.execute("F.st = 'new state 4C72E8D6'"); ok(L.eval("GS.safe_shut(DOOR)") is True, "solved: a moment for it to swing open"); L.execute("NOW = 109"); ok(L.eval("GS.safe_shut(DOOR)") is False, "then the door opens too")
 L.execute("R.ran_on, PUT = nil, nil LIST = { { from = 'newstate98306933', to = 'newstateB8D4E41A', at = NOW - 20 } } serve()"); ok(L.eval("PUT") is None and L.eval("#LIST") == 0, "solved here already: left alone")
+# 3. the ship's PC: a small stand-in of the scene's own machine (Decide -> ..._Click -> the next picture) and of the picture, which follows this game's own flag
+def pc():
+    L = lupa.LuaRuntime(unpack_returned_tuples=True)
+    L.execute('''SENT = {} NOW = 100 os.clock = function() return NOW end function net_send(k, t) SENT[#SENT + 1] = t:match("pc|(%w+)|") end function say() end as_text = function(v) return v end
+    NEXT = { sit = "img0", img0 = "wait0", wait0 = "input0", img0_Click = "img1", img1 = "wait1", wait1 = "input1", img1_Click = "img2", img2 = "wait2", wait2 = "input2", img2_Click = "img3", img3 = "wait3", wait3 = "input3", igm3_Click = "c04e70_00_pl2000_030" }
+    CLICKS = { input0 = "img0_Click", input1 = "img1_Click", input2 = "img2_Click", input3 = "igm3_Click" } PIC = { [0] = "Pic00", "Pic01", "Pic02", "Pic03", "Movie04" } FLAGS, SETS, FREEZE = 0, 0, false
+    F = { st = nil } function F:call(m) return m:find("getCurrentState") and PRE .. self.st or nil end function F:add_ref() end function F:release() end
+    function enter(n) F.st, F.at = n, NOW if n:find("_Click$") then FLAGS = FLAGS + 1 if FLAGS == 4 then VIDEO = NOW end end end
+    P = { call = function() return (VIDEO and NOW - VIDEO > 5 and "EventEnd") or PIC[FLAGS] end }
+    local set = { call = function(_, f, n) SETS = SETS + 1 if not FREEZE then assert(n:sub(1, #PRE) == PRE) enter(n:sub(#PRE + 1)) end end }
+    sdk = { typeof = function(c) return c end, find_type_definition = function() return { get_method = function() return set end } end }
+    function scene_object() return { call = function(_, _, n) return { call = function() return n == "c04e70_00_pl2000" and F or P end } end } end
+    CFG = { jack = { s = {} }, marg = { jobs = {} }, gsync = { MSG = 40, state = function(f) return f:call("getCurrentState") end } } PRE = "root."
+    function sit() enter("sit") SEAT = true end function decide() if CLICKS[F.st] then enter(CLICKS[F.st]) return true end end
+    function tick(n) for _ = 1, n do NOW = NOW + 0.05 local s = CFG.jack.s if SEAT then s.path, s.t = "Animation/Ingame/c04/c04e70_00/motlist/x.motlist", NOW else s.path = nil end
+        if F.st and NEXT[F.st] and NOW - F.at > 0.5 then enter(NEXT[F.st]) end CFG.pc.tick(NOW) local q = CFG.marg.jobs CFG.marg.jobs = {} for _, f in ipairs(q) do f() end end end''')
+    L.execute(cut("CFG.pc = { on", "\n-- (12.65, 6 Dec, the owner: \"I think the item box")); return L
+def both(a, b, n=1):
+    for _ in range(n):
+        a.execute("tick(1)"); b.execute("tick(1)")
+        for x, y in ((a, b), (b, a)):
+            m = [x.eval(f"SENT[{i}]") for i in range(1, x.eval("#SENT") + 1)]; x.execute("SENT = {}")
+            for t in m: y.eval("CFG.pc.heard")(t)
+s = lambda L: (L.eval("F.st"), L.eval("FLAGS"))
+one, two = pc(), pc(); one.execute("sit()"); two.execute("sit()"); both(one, two, 60); ok(s(one) == s(two) == ("input0", 0), "both sit there: nothing clicks by itself")
+one.eval("decide")(); both(one, two, 60); ok(s(one) == s(two) == ("input1", 1) and two.eval("SETS") == 1, "one clicks: one step in both, picture and prompt together")
+one.eval("decide")(); two.eval("decide")(); both(one, two, 60); ok(s(one) == s(two) == ("input2", 2) and one.eval("SETS") == 0 and two.eval("SETS") == 1, "both click at the same moment: one step, not two")
+two.eval("decide")(); both(one, two, 60); one.eval("decide")(); both(one, two, 40); ok(s(one) == s(two) and s(one)[1] == 4 and "030" in s(one)[0], "the video starts in both")
+one, two = pc(), pc(); one.execute("sit()"); both(one, two, 60); one.eval("decide")(); both(one, two, 60); one.eval("decide")(); both(one, two, 60)
+ok(two.eval("SETS") == 0 and two.eval("CFG.pc.run") is None, "the other one is elsewhere: nothing happens there"); two.execute("sit()"); both(one, two, 200); ok(s(two) == s(one) == ("input2", 2), "sits down later: catches up step by step")
+one.execute("SEAT = false"); both(one, two, 60); two.eval("decide")(); both(one, two, 60); ok(s(two) == ("input3", 3), "the other one is gone: clicks alone")
+two.execute("CFG.pc.forget() sit() FLAGS = 0"); both(one, two, 100); ok(s(two) == ("input0", 0), "a new try after a load starts at its first picture"); two.execute("PRE, FREEZE, SETS = '', true, 0 CFG.pc.heard('c4')"); two.execute("tick(400)")
+ok(s(two)[0] == "input0" and two.eval("SETS") == 3, "a step the machine does not take: three tries, the prompt stays"); two.execute("FREEZE = false"); ok(two.eval("decide")() is True, "and my own click works")
+two = pc(); two.execute("sit() tick(60) FLAGS, VIDEO = 4, NOW tick(60)"); ok(s(two)[0] == "input0", "13.48's freeze, the video still runs"); two.execute("tick(300)"); ok("030" in s(two)[0], "video over and still waiting: let out")
+# 4. Mia's laptop: the shared press is looked after
+L = lupa.LuaRuntime(unpack_returned_tuples=True)
+L.execute('''NOW = 100 os.clock = function() return NOW end function say() end sdk = { typeof = function() end } F = { st = "BeforeEvent_State" } function F:add_ref() end function F:release() FREED = true end
+    CFG = { jack = { s = {} }, gsync = { state = function(f) return f.st end, has = function() return true end, put = function(f, n) f.st = n PUT = (PUT or 0) + 1 return true end,
+        child = function() return { call = function() return F end } end } } B = { call = function(s) return s end }''')
+L.execute(cut("CFG.laptop = { on", "\n-- (13.54, 23 Dec, the owner: \"the computer on the ship"))
+L.execute("CFG.laptop.pressed(B, NOW) F.st = 'EventState' NOW = 103 CFG.laptop.tick(NOW) NOW = 112 CFG.laptop.tick(NOW)"); ok(L.eval("PUT") is None and L.eval("FREED") and L.eval("CFG.laptop.lap") is None, "its script went on by itself: only written down")
+L.execute("F.st = 'BeforeEvent_State' CFG.laptop.pressed(B, NOW) NOW = 115 CFG.laptop.tick(NOW)"); ok(L.eval("F.st") == "EventState" and L.eval("PUT") == 1, "it still waits: its next step (video and scene) is set, once")
 print("all fine" if not bad else f"{bad} FAILED"); raise SystemExit(bad > 0)
