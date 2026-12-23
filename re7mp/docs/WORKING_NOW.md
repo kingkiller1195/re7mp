@@ -4,6 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
+| Claude A and four helpers | 23 Dec, 10:45 | more resources in the balancing (`CFG.bal`), scars on enemies, legs in narrow gaps, shadow puzzles hiding the player, Mia's chainsaw memory in the mine, the mine's lift button, Lucas's second TV, the birthday shower and clown; `re7mp.lua`, notes | 13.65 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
