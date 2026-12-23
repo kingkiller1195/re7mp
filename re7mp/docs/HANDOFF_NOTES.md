@@ -1,5 +1,18 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.52 (23 Dec): spectating, the ship's paintings, the other player's body (pushed, NOT released, not run in a game)
+
+From a play session on 13.48 (one live file, the joiner's; the host's report was not there).
+
+**Spectating: their model flickered, no name tag.** PROVEN from code and log: `state.local_pos` is the parked body while flying, put exactly where the other player stands. Their model was "too close to your camera" (0.4 m) on and off, the tag (past 3 m only) never came. New `CFG.dw.eye()`: what is drawn or hidden goes by the flying camera (`remote_hidden`, the wall test, tags, players 3/4).
+**Spectating: "the body reacts to turns and falls".** The parked body is a live player. Its gravity is off while spectating (`CFG.dw.float`, back on for scenes and when alive) and it follows closer (1.5 m, looked at every 0.3 s; it was 3 m and 0.6 s; also at once when 0.5 m above or below). LIKELY cause, not seen. The turning is NOT changed: the game limits the view to an angle from the body.
+**Painting puzzle.** Not synced at all before. `app.InteractRotateArt` x 3; the number a painting is left at goes out on kind 23 as `a|x|y|z|number` (older builds ignore it), the other game turns its own with `initRotRight` and sets `IsReturn` / `ReturnSuccess`, which `RotateArtCheck` reads. Each game then opens the box by itself.
+**The stand-in does not catch up.** Two parts. (1) PROVEN by reading and a check: after their game was closed and opened its clock is lower, and every "root" place was thrown away as old, so the body stood at an old place. (2) A net: more than 4 m from their camera for 0.7 s (no cutscene, no scripted move) = the body goes to the camera.
+**My body was gone after the host died and retried.** CAUSE NOT KNOWN. Three nets: a "dead" mark goes after 3 s of packets with a position; their body is made again after a restart in which they were dead; `CFG.real.look` checks every second that the running body follows, is where it was put and is drawn, and makes it again if not.
+
+Read in the next report: `health.dead_wait.ghost` (gravity_off / gravity_on), `health.low_body.root` (`clock_back`, `far_from_camera`, `far_last`), `health.real_body.looks` (`bad`, `last`, `made_again`), "painting at" lines, `health.puzzle_sync` (arts_told, arts_set, art_errors). The HOST's file is the one that matters for the missing body.
+Checks: `tools/lua_1352.py`.
+
 ## 13.51 (pushed, NOT released), 23 Dec, by Claude A: the 23 Dec 02:03 report (13.48 in both games) and the ship's tape as it was played that night
 
 **Nothing here was seen in a game yet.** The causes come from the two reports, the owner's running game (joiner, 13.48) and the game's own files; the code ran only in a made-up game (`tools/lua_1351.py`, `tools/lua_1350.py`). Check first: the garage car, then everything in FF050.
