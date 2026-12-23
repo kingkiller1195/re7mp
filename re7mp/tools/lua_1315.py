@@ -46,9 +46,25 @@ CFG.jack.join = { layer = ly, key = "k", frame = 50, at = 1 } CFG.jack.join_tick
 CFG.jack.join = { layer = ly, key = "k", frame = 900, at = 1 } CFG.jack.join_tick(1) s2 = SET''')
 ok(g.f1 == 120 and g.p1 == "Animation/x.motlist" and g.f2 is None and g.c2 == -1, "a scripted move's frame is read, and may be missing")
 ok(g.s0 is None and abs(g.s1 - 56) < 0.01 and g.s2 == 295, "the body joins the move at their frame, waits for the clip, never past its end")
-L.execute('''CFG.gmot = { GUN_POSE = true, ITEM_SET = 200, GUN = { MOVE_SPEED = 0.3, AIM_MIN = 2100, KEEP_S = 4, WALK = 2020, JOG = 2021, JOG_SPEED = 2.2, MASK = 120, READY_MOVE = 2002, STAND = 2001, ONE_HAND = { [30] = true, [100] = true } }, gun_exists = function() return true end }
+L.execute('''CFG.gmot = { GUN_POSE = true, ITEM_SET = 200, GUN = { MOVE_SPEED = 0.3, AIM_MIN = 2100, KEEP_S = 4, WALK = 2020, JOG = 2021, JOG_SPEED = 2.2, MASK = 120, READY_MOVE = 2002, STAND = 2001, ONE_HAND = { [30] = true, [100] = true } }, gun_exists = function() return true end, carried_low = function() return false end }
 CFG.mbank = { on = true, act_on = true, REMOTE_TTL = 5, ACT_TTL = 5, remote = { at = 1, type = 200 }, gun_remote = { at = 1, type = 200, motion = 11, mask = 120 }, overlay_remote = function() end }
 CFG.jack.active = function() return false end state = { pose = {}, speed = 0 }''' + fn("function CFG.gmot.gun_wanted("))
 L.execute('n0 = CFG.gmot.gun_wanted({}, 1) CFG.wmesh.got = { key = "Weapon/wp1250_Candle/wp1250_Candle|x" } n1 = CFG.gmot.gun_wanted({}, 1)')
 ok(g.n0 is None and g.n1 is not None and g.n1.motion == 11 and g.n1.type == 200, "the candle's hold pose plays from the item set, nothing else of that set does")
+# (13.76) each player keeps their own crate item
+L.execute("items = { drop_taken = function() return DROPPED end, name_shared = function(id) return id == 'Coin' end } CFG.DEFAULT_NAME = 'friend' NOTES = {} function item_note(t) NOTES[#NOTES + 1] = t end")
+L.execute(fn("function items.crate_note(") + fn("function items.crate_own(") + """
+walks = 0 function each_gameobject() walks = walks + 1 end CFG.gsync = { on = false } CFG.zoe = { wait_removal = function() return false end } items.BY_MACHINE = {} items.cat_cache = {} items.missed = 0
+items.is_personal = function() return false end function near(id, x) return items.crate_own(id, "wp1011_Get", x, 2, 3) end
+local function item(name, x, y, z) local tr = { call = function(_, m) assert(m == "get_Position", m) return { x = x, y = y, z = z } end }
+    return { call = function(_, m) if m == "get_Name" then return name end assert(m == "get_Transform", m) return tr end } end
+c0 = near("HandgunBullet", 1) items.crate_note("HandgunBullet", item("wp1011_Get", 1, 2.1, 3)) c1 = near("HandgunBullet", 1) c2 = near("HandgunBullet", 3) c3 = near("ShotgunBullet", 1)
+DROPPED = true c4 = near("HandgunBullet", 1) DROPPED = false
+items.crate_note("Coin", item("wp1011_Get", 1, 2, 3)) c5 = near("Coin", 1)""" + fn("function remove_world_item(id, name, x, y, z)") + """
+remove_world_item("HandgunBullet", "wp1011_Get", 1, 2, 3) w1 = walks remove_world_item("HandgunBullet", "wp1011_Get", 9, 2, 3) w2 = walks
+t4 = { c = box({ SetItemID = "DROP_TABLE_DEFAULT" }), x = 1, y = 1, z = 1 } m4 = make_loot(t4, { item = "-" })""")
+ok(not g.c0 and g.c1 and not g.c2 and not g.c3, "13.76: the item of a crate is known by its name and place")
+ok(not g.c4 and not g.c5, "a discarded item at that place, and a coin, go as before")
+ok(g.w1 == 0 and g.w2 == 1, "the other player's pickup leaves my crate item alone, any other item is still looked for")
+ok(g.m4 and g.t4.c.calls[1].startswith("setItem:"), "theirs was empty: my own table is asked")
 sys.exit(bad)

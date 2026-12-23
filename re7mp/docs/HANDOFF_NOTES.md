@@ -1,5 +1,15 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.76 (23 Dec, not released): each player keeps their own crate item
+
+"crates dont have any items for me". NOT RUN IN A GAME; tests: `lua_1315.py`, `lua_1354_fuel.py`.
+
+- **Cause 1 (seen in the 23:00 files):** a broken crate makes an item in each game (13.15), but the pickup sync took the other one away: made 3234.5, "took ShotgunBullet: removed it here" 3234.8; the same at 3806.2 and 3807.5. Now each crate item is noted by name and place (`items.crate_note`) and the other player's pickup leaves it (`items.crate_own`). Coins and other things that are one for both, and discards, go as before.
+- **Cause 2 (740.8):** the breaker's crate gave nothing, so the other one was kept empty though its own table had bullets. Now a crate that draws from a table asks its own game.
+- **Effect:** more ammo in co-op than before: every crate gives both players an item.
+- **Not covered:** after a restart of the game the notes are gone, so an item still lying there is first come, first served. Drawers and lockers are as before.
+- **Read next:** `crate_items_made`, `crate_items_kept`; "out of a crate: yours stays".
+
 ## 13.75 (23 Dec, not released): the captain's key is one for both
 
 "the captains key should be a shared item". NOT RUN IN A GAME; test: `py -3.12 tools/lua_1359_share.py`.
