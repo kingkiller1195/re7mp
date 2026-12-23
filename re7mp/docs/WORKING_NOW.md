@@ -10,7 +10,7 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 23 Dec, Claude A: 13.70 and 13.71 (the 22:09 and 22:26 reports, Ethan's friend) are pushed, NOT released, not run in a game. Nothing claimed; next free build 13.72, next alpha 46 (ask the owner)
+### 23 Dec, Claude A: 13.70 and 13.71 (the 22:09 and 22:26 reports, Ethan's friend) are out as v0.13 alpha 46 on the owner's word, not run in a game. Nothing claimed; next free build 13.72, next alpha 47 (ask the owner)
 
 - **Next:** the owner's playtest. Not proven: the watch's wrong health level, Jack's jumps that are not the target switch fixed in 13.71. What to read is in HANDOFF_NOTES, 13.70 and 13.71.
 - **Open, nobody on it:** a joiner report of 23 Dec 16:23 says "Flamethrower audio won't stop"; 17:12 says "Loaded me in Mia boat section randomly" (the host's file is missing).

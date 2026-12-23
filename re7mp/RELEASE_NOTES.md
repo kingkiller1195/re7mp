@@ -2,6 +2,21 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 46
+
+**Everyone needs this version.** Please check that your launcher shows v0.13 alpha 46. These changes pass the script checks but have not been tried in the game yet, so please send a bug report from every player if something is wrong.
+
+- **Ship flashbacks:** a flashback should no longer hold one player in it for good. If one still hangs, you are let out after about 30 seconds.
+- **Flashback filter:** it no longer goes off early for one player while the flashback is still running.
+- **Jack's grabs:** he keeps hold of the player he grabbed, instead of jumping to the other one halfway through. After a grab he slides back into place. He may still jump at times; if so, please report it right after the grab.
+- **Jack after the garage explosion:** he should stay down, instead of standing up and talking.
+- **Jack at the wheel:** the car's steering wheel turns while he drives. His hands do not follow it yet.
+- **Lucas's TV after the Happy Birthday room:** Ethan's line should be heard by both players, not only the one who pressed the TV.
+- **Tight spaces:** the other player should stay visible when you both squeeze through a gap.
+- **Ethan's watch:** the other player's health on it is checked all the time and put right if it slips. The cause is not certain, so please report it, while wearing the watch, if the level is still wrong.
+- **Ethan's friend, health:** he is only hurt when an enemy swings at him and reaches him, not by standing near one.
+- **Ethan's friend, guns:** any gun you pick up is unlocked for him, now with the grenade launcher and burner too. He still needs ammo from you.
+
 ## v0.13 alpha 45
 
 **This one is about Ethan's friend, the AI helper for playing alone.** Playing with other people has not changed, but everyone in a game should still be on the same version. These changes pass the script checks but have not been tried in the game yet, so please send a bug report if something is wrong.

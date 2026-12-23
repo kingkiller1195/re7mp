@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.71 (not released), 23 Dec, by Claude A: house Jack in the garage, Ethan's voice at the backyard TV
+## 13.71 (v0.13 alpha 46), 23 Dec, by Claude A: house Jack in the garage, Ethan's voice at the backyard TV
 
 The 22:26 report, both files 13.67 (host clock = joiner clock + 54.4 s; the owner is the joiner). **Checked in a stand-in only (`tools/lua_1371_garage.py`), not run in the game.**
 
@@ -15,7 +15,7 @@ The 22:26 report, both files 13.67 (host clock = joiner clock + 54.4 s; the owne
 - **Read next:** `enemy_aim` counts `hold_kept`; `garage_car.counts.wheel_turns` and the line "the steering wheel is left alone"; `enemy_speech.counts.tv_lines` and "told: EthanAtTV" (0 = his line does not go through `drawMessage`).
 - **Risk:** if the level does not put Jack away itself on the host after the explosion, he stays lying there.
 
-## 13.70 (not released), 23 Dec, by Claude A and four helpers: the 22:09 report and Ethan's friend
+## 13.70 (v0.13 alpha 46), 23 Dec, by Claude A and four helpers: the 22:09 report and Ethan's friend
 
 Both files of that report are 13.67 (host clock = joiner clock + about 54.5 s). **Checked in stand-ins only, not run in the game.**
 
