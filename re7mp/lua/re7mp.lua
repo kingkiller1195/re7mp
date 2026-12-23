@@ -17607,7 +17607,7 @@ end -- do
 ----------------------------------------------------------------------------------------------
 CFG.tray = {
     MSG = 32, on = true, POLL_S = 0.5, LIST_S = 3, TRIES = 3, TRY_GAP = 4, PENDING_S = 600, RESEND_GAP = 1.2, ARRIVE_DELAY = 3, GONE_S = 8, MAX_SENT = 30, EVENTS_MAX = 30, ERRORS_MAX = 8,
-    ECHO_S = 8, SETTLE_S = 12, MAX_SKIPPED = 20,
+    ECHO_S = 8, SETTLE_S = 12, MAX_SKIPPED = 20, SHUT_S = 8,
     WORDS = { "tray", "cooler", "freezer", "morgue" }, ENDS = { OpenEnd = true, CloseEnd = true },
     list = nil, list_at = -100, last = {}, ours = {}, want = {}, sent = {}, resend = {}, resend_at = 0, was_here = false, gone_at = nil, poll_at = -100,
     events = {}, last_error = nil, held_why = nil, dead = false, seen = {}, skipped = {},
@@ -17763,6 +17763,18 @@ function T.poll(now)
                 end
             end
             local w = T.want[key]
+            -- (13.54, 23 Dec) THE KEY TRAY THAT NEVER GOT TO "HALF OPEN". sm1750_MoldedTray01A_ItemTray rests in NotOpenInteract until 400_CheckMDTrayGimmickSolved sees the other trays right and puts it in
+            -- "Open" (Open > Open2 > OpenInteract, where it waits for the press). That checker belongs to story step 400: when the other player opened the tray the story went on to 500, and a game whose
+            -- morgue was not loaded then has nobody left to do it. Read in the level's files, not seen in a report. With the story past it here too, the same state is set; the press follows below.
+            if w and not why and w.state == "OpenEnd" and (st == "NotOpenInteract" or st == "NotOpen") and CFG.miawalk.flag("c03_2_Main_OpenTrayInWorkshopKey") == true then
+                w.shut_since = w.shut_since or now
+                if now - w.shut_since >= T.SHUT_S and not w.half then
+                    w.half, T.ours[key] = true, now
+                    local okh = pcall(function() return t.fsm:call("setCurrentState(System.String)", "Open") end)
+                    T.n.half_opened = (T.n.half_opened or 0) + 1
+                    T.event(string.format("%s: still %s after the other player opened theirs: set to Open, as the game's own check does%s", key, st, okh and "" or " (failed)"))
+                end
+            elseif w then w.shut_since = nil end
             -- (13.53, the testers: "the cooler in the dissection room opens for one player only") the tray with the dissection room's key does not rest in an end state: half open it waits in OpenInteract
             -- for the press that opens it, so the other player's "OpenEnd" was never carried out on it
             if w and not why and (T.ENDS[st] or (st == "OpenInteract" and w.state == "OpenEnd")) then
@@ -35926,8 +35938,11 @@ GS.RUN_ON = {
     -- (the owner: "winding key in the barrel isnt synced") its last state hides the key and lets the oil run
     { pat = "^sm1810_CoilSpring_DetailSearchItem$", enter = { getCoilSpring = true }, set = "getCoilSpring", in_scene = true, what = "took the winding key out of the barrel", done = { getCoilSpring = true } },
     -- (13.53, the testers: "the falling grate" fell for one player only) the duct cover a Molded kicks out (the morgue's hallway, the ship's laundry, the tape) is started by a level trigger that asks for an item
-    -- of the player who walks in (400_MoldeadSpawn_Souko: ItemTest MorgueKey), so only the one with the key saw it; the Molded itself is shared already
-    { pat = "^sm9435_DuctCover01A_FallwithEM$", enter = { GimmickStart = true, EndState = true }, set = "GimmickStart", in_scene = true, wait_s = 120, what = "made the duct cover fall",
+    -- of the player who walks in (400_Active_MoldeadSpawn_Souko: ItemTest MorgueKey, which the game shows as "Scorpion Key"), so only the one with the key saw it; the Molded itself is shared already
+    -- (the host's come over as copies; the joiner's trigger is told to the host, CFG.spawns).
+    -- (13.54, 23 Dec) spend: once it has fallen for the other player, my own trigger is switched off (as it does itself after one use): with a key of my own it would play the fall a second time when I
+    -- walk in later. keep_s: the step waits this long for the hallway to be loaded here (120 s before). Both read in the level's files, neither seen in a report.
+    { pat = "^sm9435_DuctCover01A_FallwithEM$", enter = { GimmickStart = true, EndState = true }, set = "GimmickStart", in_scene = true, wait_s = 900, keep_s = 900, spend = "400_Active_MoldeadSpawn_Souko", what = "made the duct cover fall",
         done = { GimmickStart = true, EndState = true } },
 }
 -- (13.11) my own lock screen is shut the game's way before the lock is solved for me
@@ -36098,9 +36113,24 @@ function GS.serve_run(key, r, list, now, u)
     pcall(tracer.crumb, "clean", "gimmick sync done")
     if ok then r.forced_to, r.forced_at, r.follow_until = (set:gsub("[^%w_]", "")), now, now + GS.FOLLOW_S end
     if u.choice then GS.chose = { key = key, at = now } end
+    if u.spend then GS.to_spend[u.spend] = true end -- (13.54)
     GS.n.run_on = (GS.n.run_on or 0) + 1
     GS.note(string.format("%s: the other player %s: done here too (%s -> %s)%s", key, u.what, tostring(cur), set, ok and "" or " (failed)"))
     return true
+end
+-- (13.54) a trigger of mine whose work was done for the other player: switched off once it is loaded; a load forgets it (the level starts over)
+GS.to_spend, GS.spend_at = {}, -100
+function GS.spend_tick(now)
+    if next(GS.to_spend) == nil or now - GS.spend_at < 1 then return end
+    GS.spend_at = now
+    for name in pairs(GS.to_spend) do
+        local ok, go = pcall(function() return scene_object():call("findGameObject(System.String)", name) end)
+        if ok and go ~= nil then
+            GS.to_spend[name] = nil
+            local okS = pcall(go.call, go, "set_UpdateSelf", false)
+            GS.note(string.format("%s: switched off, it was done for the other player already%s", name, okS and "" or " (failed)"))
+        end
+    end
 end
 -- (12.154, the owner: "marguerite first encounter with the door is unsynced") HER ENTRANCE IS A STEP OF THE INSECT DOOR. The scene c03e60_00 is not started through requestEvent: the door's own machine
 -- (WithBugEvent: EventDoor -> ThinkState -> EventStart -> Revive) starts it as an interaction when a player of its own game opens the door, so the story sync never knew and the joiner only saw
@@ -36408,7 +36438,7 @@ function GS.serve(key, list, now)
     local r = GS.m[key]
     local nm = key:match("([^/#]+)#?%d*$") or key
     if not r then -- (not in my scene: kept for when it comes in)
-        local keep = (GS.end_only(nm) or GS.jack_follow(nm)) and GS.END_KEEP_S or GS.LATER_S -- (12.146: Jack's steps wait for the other player's room as long as an end did)
+        local keep = (GS.run_on(nm) or {}).keep_s or (GS.end_only(nm) or GS.jack_follow(nm)) and GS.END_KEEP_S or GS.LATER_S -- (12.146: Jack's steps wait for the other player's room as long as an end did)
         while #list > 0 and now - list[1].at > keep do table.remove(list, 1) GS.n.later_expired = GS.n.later_expired + 1 end
         return false
     end
@@ -36608,7 +36638,8 @@ end
 function GS.update(now)
     if not GS.on or now - GS.at < GS.EVERY then return end
     GS.at = now
-    if CFG.busy and CFG.busy.busy then GS.forget_all() return end
+    if CFG.busy and CFG.busy.busy then GS.forget_all() GS.to_spend = {} return end
+    pcall(GS.spend_tick, now) -- (13.54)
     if GS.corpse_look then pcall(GS.corpse_tick, now) end -- (13.50)
     pcall(GS.scan_step, now)
     GS.read(now)
