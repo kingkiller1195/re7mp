@@ -1,5 +1,16 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.58 (not released), 23 Dec, by Claude C: the garage fight when Jack hijacks the car
+
+The 23 Dec 05:36 report, both files, both on 13.56 (joiner time = host time + 33.9 s). Two fights in it: the host drove and Jack hijacked the car (joiner 1016 to 1131), then Jack's own drive (1272 to 1373; crash and explosions were played on the joiner there). **Nothing of this has run in a game.**
+
+- **Jack frozen after the beam crash, and standing through the car's roof: PROVEN.** The scene moves him then (`InteractAction_EnemyHit`, `_PlayerAndEnemyCrash`, `_EnemyGetOutAfterHijack`, `_ExplosionBack_em3000`, the host's `jack_does.log`); the joiner was sent bank 0 (`bank0_skipped` 143). `snapshot_one` let only the wall break through, and that one did play on the copy in the same session. The garage's go too now, not `_EmGetInto`.
+- **Through the roof for 5 s:** the host does not list him while he is under the car or on the roof; his copy is hidden at once then (`S.jack_gone`).
+- **The car did not burn: PROVEN.** The fire is `CarInGarage.AfterCrashCommon`, run in the state `EnemyGetOutAfterHijack`. The joiner's car was a paused puppet until it was set to the wreck. It is put in that state with the runner's now (`S.hijack_out_start`); 4 s after the end it is set to the wreck as before if it did not get there.
+- **The car jolts: NOT proven.** (a) `CFG.pieces`, a recorder from 12.31, stopped the game for about 0.1 s at each crash (`perf.frame_gaps`: 9 of them, "world modules"): off, and the saved switch is not read. (b) Gaps of up to 174 ms between packets with the car 126 ms behind: it stays behind the longest gap of late, and runs ahead 0.04 s at most (was 0.12). (c) A standing car was not put in its place again: it is now when something moved it.
+- **Read next:** "Jack climbs out after the hijack: my car plays it too"; then "my car: EnemyGetOutAfterHijack -> Final -> AfterExplosion", or "did not get to the wreck by itself"; "the host's grab @InteractAction_... played here too"; `garage_car.counts.car_pushed`, `playback.pushed_most_m` (big = (c) was the jolting), `car_dry`, `delay_s`.
+- **Riskiest:** `S.hijack_out_start` (crash marker "car"). While Jack rides the hijacked car the joiner does not see him (the host does not list him): open.
+
 ## 13.57 (v0.13 alpha 37), 23 Dec, by Claude C: Ethan's watch was hollow on the other player's arm
 
 - **Asked (picture, joiner on 13.54):** "the watch is hollow for the other player". **PROVEN from the joiner's running file:** 424.8 s the first try at the watch's display threw ("Invoke threw an exception") and its screen was switched off, as meant; 471.1 s, after a load, the display was made, but nothing switched the screen on again.
