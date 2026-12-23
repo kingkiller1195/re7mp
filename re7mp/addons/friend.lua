@@ -10,10 +10,10 @@ local H = api.CFG.apiH
 -- involved, re7mp.exe plays it over 127.0.0.1 in its "Ethan's friend" mode (the old exe calls it "Loopback Bot": both names are accepted), and
 -- nothing in this module runs while a real player is connected (CFG.friend.present() is false then).
 --   * Its look is chosen in re7mp.exe ("Appear as", the exe says "char" for it); your own character is not touched.
---   * (10.8) IT HAS ITS OWN WEAPONS AND AMMO. Before 10.8 weapons and ammo were shared with you and it had none; now a weapon or ammo you give it (F7,
+--   * (10.8) IT HAS ITS OWN WEAPONS AND AMMO. Before 10.8 weapons and ammo were shared with you and it had none; now a weapon or ammo you give it (F7 then; 13.69: see CFG.friend.catch,
 --     within 3 m) leaves your inventory and is kept by it, like everything else, and it shoots with them (CFG.friend.fight below).
---   * It has its OWN inventory: what you give it (F7, or the panel) leaves yours and is kept here, in re7mp/friend.json, so a restart does not lose it.
---     It uses healing items on itself and on you; weapons and ammo go into its shots. Nothing comes back out yet (it does not hand items back: later).
+--   * It has its OWN inventory: what you give it (a discard next to it, 13.69) leaves yours and is kept here, in re7mp/friend.json, so a restart does not lose it.
+--     It uses healing items on itself and on you; weapons and ammo go into its shots. (13.69) Its menu gives things back.
 CFG.friend = {
     NAME = "Ethan's friend", OLD_NAME = "Loopback Bot",
     SHARED = {}, -- (10.8) was { [1] = true, [2] = true, [8] = true }: weapons and ammo were shared with you and refused as gifts. Now it carries and uses its own: nothing is shared
@@ -197,6 +197,57 @@ function CFG.friend.take(id, n)
     return true
 end
 
+-- (13.69) GIVING HIM THINGS WITHOUT F7 (gone since 13.34).
+-- AMMO AND HEALING ITEMS: discard them in the inventory within GIVE_M metres of him and he takes them instead of the ground (called from the discard code in re7mp.lua). Everything else you
+-- discard lies on the ground as before, so nothing he has no use for disappears into him. Returns true when he took it.
+CFG.friend.GIVE_M = 3.0
+function CFG.friend.catch(id, n, now)
+    local F = CFG.friend
+    if not peer_present(now) then return false end
+    local ok, useful = pcall(function() return F.fight.ammo_family(id) ~= nil or F.ai.heal_pct(id) ~= nil end)
+    if not ok or not useful then return false end
+    local d = H.remote_distance()
+    if d == nil or d > F.GIVE_M then return false end
+    if not F.take(id, n) then return false end
+    chat_add(F.NAME, string.format("Thanks, I'll take the %s x%d.", id, n))
+    say(string.format("friend: he took the discarded %s x%d (%.1f m away)", id, n, d))
+    return true
+end
+
+-- GIVING BACK (his menu): it goes on the ground at your feet and leaves his list only when it really lies there (gave_back, called from re7mp.lua). At most BACK_MAX at a time, about one stack.
+CFG.friend.BACK_MAX = 30
+function CFG.friend.give_back(id)
+    local F, give = CFG.friend, api.give
+    local n = math.min(F.inv[id] or 0, F.BACK_MAX)
+    if n < 1 or not F.present() or give.pending_drop then return false end
+    give.pending_drop = { id = id, n = n, at = os.clock(), back = true }
+    return true
+end
+function CFG.friend.gave_back(id, n)
+    local F = CFG.friend
+    F.inv[id] = (F.inv[id] or 0) - n
+    if F.inv[id] <= 0 then F.inv[id] = nil end
+    F.last = string.format("gave back %s x%d", id, n)
+    F.save()
+end
+
+-- GUNS: he gets his own copy of every handgun, shotgun, machine gun or magnum you carry, and you keep yours. A gun cannot lie on the ground (give.DROP_CATEGORIES), so one that was given away
+-- could never come back, and taking a whole entry out of the bag is the call that has crashed the game. He still needs ammo from you.
+CFG.friend.guns = { on = true, EVERY = 5.0, at = -10, copied = 0 }
+function CFG.friend.guns.update(now)
+    local F, C = CFG.friend, CFG.friend.guns
+    if not C.on or now - C.at < C.EVERY or not F.present() or not peer_present(now) or (CFG.busy and CFG.busy.busy) then return end
+    C.at = now
+    F.load()
+    for _, e in ipairs(inventory_items() or {}) do
+        local id = e.id
+        if type(id) == "string" and not F.inv[id] and F.fight.is_gun(id) and F.fight.weapon_family(id) ~= "other" and F.take(id, 1) then
+            C.copied = C.copied + 1
+            F.fight.tell(string.format("I have a %s too now. Discard ammo next to me and I'll use it.", id))
+        end
+    end
+end
+
 function CFG.friend.report()
     local F = CFG.friend
     F.load()
@@ -215,6 +266,7 @@ function CFG.friend.report()
         fights = fights, -- (10.8) its shooting, its ammo, its health and what it did about it
         after_game_over = after_over, -- (10.9) it gets up at full health and is put next to you once the reload after a game over has finished
         body = body, -- (10.7) what its body does for itself: block, facing, the height it stands at, the trail it reads it from
+        guns_copied = F.guns.copied, copies_your_guns = F.guns.on, takes_discards_within_m = F.GIVE_M, -- (13.69)
         helps = helps, -- (10.6) revive and heal: the switches, the threshold, what it is doing, the healing items it carries, what it did
         carries = list, items_taken = F.taken, gifts_refused_as_shared = F.refused_shared, last_refused = F.last_refused, gifts_with_unreadable_kind = F.refused_unread,
         last = F.last, file_saves = F.saves, file_errors = F.save_errors, last_error = F.last_error }
@@ -414,8 +466,8 @@ do
             if not A.no_item_told then
                 A.no_item_told = true
                 A.stats.no_item = A.stats.no_item + 1
-                A.note(string.format("your health is %.0f%% but it carries no healing item: give it a Herb or First Aid Med (F7 next to it)", pct))
-                chat_add("Health", F.NAME .. " has nothing to heal you with. Give it a Herb or First Aid Med.")
+                A.note(string.format("your health is %.0f%% but it carries no healing item: discard a Herb or First Aid Med next to it", pct))
+                chat_add("Health", F.NAME .. " has nothing to heal you with. Discard a Herb or First Aid Med next to it.")
             end
         end
     end
@@ -725,7 +777,7 @@ end
 
 ----------------------------------------------------------------------------------------------
 -- (10.8) THE FIGHTING FRIEND. While it acts for itself (CFG.friend.body) it shoots at the enemies that are NEAR YOU, with its own weapons and its own
--- ammo (what you gave it, F7 within 3 m: they left your inventory), takes ammo out of its own inventory shot by shot and tells you when it runs out.
+-- ammo (what you gave it, see CFG.friend.catch and CFG.friend.guns), takes ammo out of its own inventory shot by shot and tells you when it runs out.
 --   * TARGET: a live enemy within NEAR_YOU m of YOU and within REACH m of the friend, the one nearest to you. Line of sight is IGNORED (the ray casts
 --     are not reliable in this game, and the friend stands close to you anyway).
 --   * WEAPON: the carried gun with ammo that does the most damage per second; it keeps it until its ammo is gone. The ammo is the gun's own kind
@@ -982,6 +1034,14 @@ do
             end
             FT.last = string.format("shot %s at %s (%.1f m from you): %d meant, %d handed, by %s, health %s -> %s%s", W.id, tostring(t.name), t.dist_you,
                 meant, handed, tostring(how), tostring(before), tostring(after), dead and " (dead)" or "")
+        elseif tostring(how):find("^it is in a grab") or tostring(how):find("^not now") or tostring(how):find("^paused for") then
+            -- (13.69) the game takes no hit at this moment (a grab, a cutscene, a load): the round goes back and he looks again in a second. It was spent for nothing before.
+            local F = CFG.friend
+            F.inv[id] = (F.inv[id] or 0) + 1
+            FT.mag_left, FT.next_shot_at, FT.shot_until = FT.mag_left + 1, now + 1.0, now
+            st.shots, st.ammo_used, st.held = st.shots - 1, st.ammo_used - 1, (st.held or 0) + 1
+            FT.last = "held its fire: " .. tostring(how)
+            return false
         else
             st.failed = st.failed + 1
             FT.last = string.format("shot %s at %s: the game would not take the damage (%s)", W.id, tostring(t.name), tostring(how))
@@ -1085,7 +1145,7 @@ do
             if now - FT.no_heal_told_at >= FT.NO_HEAL_TELL_EVERY then
                 FT.no_heal_told_at = now
                 FT.stats.no_heal_item = FT.stats.no_heal_item + 1
-                FT.tell(string.format("I'm hurt (%.0f%%) and I have nothing to heal with.", pct))
+                FT.tell(string.format("I'm hurt (%.0f%%) and I have nothing to heal with. Discard a Herb next to me.", pct))
             end
             return
         end
@@ -1116,6 +1176,8 @@ do
 
     function FT.update(now)
         FT.flush(now)
+        local okg, errg = pcall(CFG.friend.guns.update, now) -- (13.69)
+        if not okg then CFG.friend.guns.last_error = tostring(errg):sub(1, 120) end
         local active = B.own_on() and peer_present(now)
         if not active then
             FT.target, FT.aiming, FT.drawn, FT.can_shoot, FT.hurters = nil, false, false, false, {}
@@ -1158,14 +1220,14 @@ do
                     if now - FT.out_told_at >= FT.OUT_TELL_EVERY then
                         FT.out_told_at = now
                         FT.stats.out_of_ammo = FT.stats.out_of_ammo + 1
-                        FT.tell("I'm out of ammo!")
+                        FT.tell("I'm out of ammo! Discard some next to me.")
                     end
                 else
                     FT.state = "no gun"
                     if now - FT.no_gun_told_at >= FT.NO_GUN_TELL_EVERY then
                         FT.no_gun_told_at = now
                         FT.stats.no_gun = FT.stats.no_gun + 1
-                        FT.tell("I have nothing to shoot with. Give me a gun and ammo.")
+                        FT.tell("I have nothing to shoot with. I get a copy of any gun you carry; discard some ammo next to me.")
                     end
                 end
             else
@@ -1281,7 +1343,7 @@ end
 -- from the exe, and "beside you" is gone altogether. F5 flips Ethan's friend between FOLLOWING you (the start; it walks after you and stops 2 m away) and
 -- STAYING PUT (it stops where it stands now). The exe is told with kind 11 "mode:follow" / "mode:stay": once when the key is pressed and again every
 -- SEND_EVERY s, like the other friend commands, so a friend that was started later (or an exe that missed one) gets the current choice. A corner of the
--- screen says which one it is and which key flips it. F7 stays the item "Give" key (CFG.give.hotkey), which is why this one is F5 (0x74, free).
+-- screen says which one it is and which key flips it. (F7 was the item "Give" key until 13.34.)
 -- Nothing here runs unless the friend is the other player (CFG.friend.present()): a real player has no such command.
 CFG.friend.mode = {
     hotkey = 0x74, key_name = "F5", key_was_down = false,
@@ -1342,11 +1404,12 @@ end
 
 -- what it keeps in settings.json (the script writes and reads the whole file; these are the friend's lines, under the same names as before 12.157)
 function CFG.friend.settings_out()
-    return { friend_helps = CFG.friend.ai.on, friend_revive = CFG.friend.ai.revive, friend_heal = CFG.friend.ai.heal, friend_heal_below = CFG.friend.ai.below,
+    return { friend_copies_guns = CFG.friend.guns.on, friend_helps = CFG.friend.ai.on, friend_revive = CFG.friend.ai.revive, friend_heal = CFG.friend.ai.heal, friend_heal_below = CFG.friend.ai.below,
         friend_fights = CFG.friend.fight.on, friend_heals_itself = CFG.friend.fight.heal_self, friend_self_below = CFG.friend.fight.heal_below, friend_hurt_pct = CFG.friend.fight.hurt_pct,
         friend_shoot_m = CFG.friend.fight.NEAR_YOU, friend_crouch_lift = CFG.friend.crouch_lift, friend_guard_m = CFG.friend.body.BLOCK_DIST, friend_revive_after_over = CFG.friend.over.on, friend_ground_feet = CFG.friend.ground.on, friend_shot_gap_ms = math.floor(CFG.friend.fight.MIN_GAP * 1000 + 0.5) }
 end
 function CFG.friend.settings_in(d)
+    if type(d.friend_copies_guns) == "boolean" then CFG.friend.guns.on = d.friend_copies_guns end -- (13.69)
     if type(d.friend_helps) == "boolean" then CFG.friend.ai.on = d.friend_helps end
     if type(d.friend_revive) == "boolean" then CFG.friend.ai.revive = d.friend_revive end
     if type(d.friend_heal) == "boolean" then CFG.friend.ai.heal = d.friend_heal end
@@ -1433,10 +1496,18 @@ function CFG.friend.panel()
             local r = F.report()
             imgui.text(F.present() and "Ethan's friend is here." or "It is not here: start re7mp.exe in its \"Ethan's friend (play alone)\" mode. (A real player on the network is not a friend; nothing here applies to them.)")
             imgui.text("What it looks like: the \"Appear as\" box in re7mp.exe. Your own character stays as the game has you.")
-            imgui.text("It has its OWN inventory, weapons and ammo too: an item you give it (F7 on the highlighted item, within 3 m) leaves yours and is kept by it, also between sessions.")
+            imgui.text("TO GIVE IT SOMETHING: discard ammo or a healing item in your inventory within 3 m of it. It keeps it, also between sessions.")
             imgui.text("A gun it carries is shot with its own kind of ammo (HandgunBullet for a handgun, ShotgunBullet for a shotgun, ...); every shot takes one round out of ITS inventory.")
             if #r.carries == 0 then imgui.text("It carries nothing yet.") end
-            for _, e in ipairs(r.carries) do imgui.text(string.format("   %s x%d", e.id, e.count)) end
+            local cg, vg = imgui.checkbox("It gets its own copy of every gun I carry (I keep mine)##friendguns", F.guns.on) -- (13.69)
+            if cg and type(vg) == "boolean" then F.guns.on = vg end
+            for _, e in ipairs(r.carries) do
+                imgui.text(string.format("   %s x%d", e.id, e.count))
+                if F.present() and not F.fight.is_gun(e.id) then
+                    pcall(imgui.same_line)
+                    if imgui.button("Give it back (on the ground)##friendback" .. e.id) then F.give_back(e.id) end
+                end
+            end
             imgui.text(string.format("Taken so far: %d. Last: %s", r.items_taken, tostring(r.last)))
             local A = F.ai -- (10.6) what it does for you
             imgui.text(string.format("WHAT IT DOES FOR YOU (within %.0f m of you; the distance and the seconds are the revive sliders in the Health section):", pstat.revive_radius))
@@ -1452,7 +1523,7 @@ function CFG.friend.panel()
                 A.HEAL_PCT.herb, A.HEAL_PCT.med, A.HEAL_PCT.strong))
             local hl = A.carried_heals()
             if #hl == 0 then
-                imgui.text("It carries no healing item: give it a Herb or First Aid Med (F7 next to it).")
+                imgui.text("It carries no healing item: discard a Herb or First Aid Med next to it.")
             else
                 local t = {}
                 for _, e in ipairs(hl) do t[#t + 1] = string.format("%s x%d (%d%%)", e.id, e.count, e.pct) end
@@ -1516,9 +1587,9 @@ function CFG.friend.panel()
             if fr.weapon then
                 imgui.text(string.format("   gun in hand: %s (%s, %d damage a shot before the scale), %d in the magazine%s", fr.weapon.id, fr.weapon.kind, fr.weapon.damage, fr.weapon.rounds_in_magazine, fr.weapon.reloading and ", reloading" or ""))
             elseif #fr.guns == 0 then
-                imgui.text("   it carries no gun: give it one (F7 next to it) and some ammo of its kind")
+                imgui.text("   it carries no gun: it gets a copy of the next one you carry")
             else
-                imgui.text("   it carries a gun but no ammo of its kind: give it ammo (F7 next to it)")
+                imgui.text("   it carries a gun but no ammo of its kind: discard some next to it")
             end
             local am = {}
             for fam, n in pairs(fr.ammo) do am[#am + 1] = string.format("%s %d", fam, n) end
@@ -1533,7 +1604,7 @@ function CFG.friend.panel()
             if fr.exe_older_than_10_8 then imgui.text("The exe is older than 10.8: it could not take an exact health, so a heal may not show. Rebuild re7mp.exe.") end
             imgui.text("Last: " .. tostring(fr.last))
             if fr.last_said then imgui.text("It last said: " .. tostring(fr.last_said)) end
-            imgui.text("Enemies cannot really aim at it (the game's AI does not know it exists): the damage it takes is simulated by distance. Nothing hands items back yet.")
+            imgui.text("Enemies cannot really aim at it (the game's AI does not know it exists): the damage it takes is simulated by distance.")
             if imgui.button("Test: put a handgun and 30 handgun bullets into its inventory##friendarm") then
                 pcall(F.take, "HandgunM19", 1)
                 pcall(F.take, "HandgunBullet", 30)

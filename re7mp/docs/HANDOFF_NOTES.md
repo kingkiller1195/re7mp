@@ -1,5 +1,23 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.69 (not released), 23 Dec, by Claude A: Ethan's friend can be given things again
+
+The owner: "lets check the ethans friend stuff ... check what I had done and continue on". `addons/friend.lua` had not been touched since 12.157. **Checked in a stand-in (`tools/lua_1369_friend.py`), not run in the game.**
+
+| Found | Change |
+|---|---|
+| F7 was the only way to give him anything and is gone since 13.34, so he could get no gun, ammo or healing item; his texts still said F7 | ammo and healing items discarded within 3 m go to him (`CFG.friend.catch`, called where a discard is put on the ground). Everything else lies on the ground as before |
+| A gun cannot lie on the ground, so one given away could never come back | he gets his own copy of each handgun, shotgun, machine gun or magnum you carry, you keep yours (`CFG.friend.guns`, a switch in his menu, `friend_copies_guns`). This changes the 10.8 rule "a gun you give him leaves your bag" |
+| Nothing ever came back from him | "Give it back" in his menu: on the ground, up to 30 at a time, off his list only when it lies there |
+| A discarded coin that cannot lie on the ground was sent as "id\|n\|c", which `bot_answer_gift` does not answer: the coin was lost | he carries it, his menu gives it back |
+| A shot the game refuses (a grab, a cutscene, a pause after an exception) cost him a round | the round goes back, he looks again after 1 s (`fight.stats.held`) |
+
+- **Read, no change needed:** his shots go through `HIT.apply`, which never makes the damage call on Em8000 / Em8100; the launcher refreshes an installed friend file; every function of the main script he uses still exists.
+- **Still not proven in the game:** that `require("re7mp/friend")` loads him (12.157). The owner's game folder has no `autorun/re7mp` folder: he has not been installed there since the split.
+- **To try him** the launcher has to carry the new file: an older launcher puts its own older friend.lua back.
+- **Read next:** `health.friend` (`guns_copied`, `carries`, `fights.stats`, `fights.state`), and the log line "Ethan's friend is installed".
+- **Known limits:** enemies hurt him only by distance (simulated); he does not open doors or press anything; chat is still echoed back ("echo: ...").
+
 ## 13.68 (v0.13 alpha 44), 23 Dec, by Claude D and two helpers: the trap room's door keypad, one set of Zoe's ingredients
 
 | Asked | Cause and change | State |

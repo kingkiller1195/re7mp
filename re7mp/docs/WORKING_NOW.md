@@ -4,11 +4,15 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 23 Dec, evening | Ethan's friend: `addons/friend.lua`, its hooks in `re7mp.lua`, the friend part of `engine.cpp` | 13.69 |
+| nobody | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+### 23 Dec, Claude A: 13.69 (Ethan's friend can be given things again) is pushed, NOT released, not run in a game. Nothing claimed; next free build 13.70, next alpha 45 (ask the owner)
+
+- **Next:** the owner tries him alone, with a launcher that carries the new `friend.lua`: does he load, does he take discarded ammo, does he shoot.
 
 ### 23 Dec, Claude D: 13.67 = v0.13 alpha 43. 13.68 (door keypad of the trap room, one set of Zoe's ingredients) = v0.13 alpha 44, not run in a game. Nothing claimed; next free build 13.69, next alpha 45 (ask the owner)
 
