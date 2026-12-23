@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.74 (23 Dec, not released): the mine's lift, the ship's fuse and locker, the remote bomb, Eveline's scare
+## 13.74 (23 Dec, v0.13 alpha 47): the mine's lift, the ship's fuse and locker, the remote bomb, Eveline's scare
 
 From the joiner's 23:00 report (both on 13.67) and two things said in chat. NOT RUN IN A GAME; test: `py -3.12 tools/lua_1374_ship.py`.
 
@@ -15,7 +15,7 @@ From the joiner's 23:00 report (both on 13.67) and two things said in chat. NOT 
 
 - **Read next:** `fuse_and_locker` (new), the button lines "the lift is here" / "called" / "still counted as moving", `counts.lift_unstuck`, `lift_opened`, `lift_called`; remote bomb "a second later".
 
-## 13.73 (23 Dec, not released): the trap room's keypad scene and spikes, the 30 s hitch
+## 13.73 (23 Dec, v0.13 alpha 47): the trap room's keypad scene and spikes, the 30 s hitch
 
 From the joiner's 22:47 report (both on 13.67). NOT RUN IN A GAME; test: `py -3.12 tools/lua_1373_keypad.py`.
 
@@ -25,7 +25,7 @@ From the joiner's 22:47 report (both on 13.67). NOT RUN IN A GAME; test: `py -3.
 - **FPS:** the debug file cost the joiner 40 ms in one frame every 30 s (15 to build, 29 to write 1.8 MB). It is made in slices now (`CFG.dbgf.begin/step`, 1.5 ms a frame); collecting the report is still one frame. The six freezes of 0.3 to 0.9 s in this report line up with a scan of the game's files that Claude ran on the same PC, not with a part of the mod.
 - **What to read next:** `birthday_room.lines` ("the spikes: ..."), `counts.spikes`; `story.recent_events` (one `c03e41_00` each); story flow `69442936` must show 300 -> 400 -> 500 in both; `perf.debug_file.most_in_one_frame_ms` and `slice_error`.
 
-## 13.72 (not released), 23 Dec, by Claude A: the flamethrower's sound and small flame, the muzzle flash, the key cards
+## 13.72 (v0.13 alpha 47), 23 Dec, by Claude A: the flamethrower's sound and small flame, the muzzle flash, the key cards
 
 The 16:23 and 22:40 reports (both 13.67) and two things the owner said in chat. **Checked in a stand-in only (`tools/lua_1372_flame.py`, `lua_1354_cards.py`), not run in the game.**
 

@@ -2,6 +2,23 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 47
+
+**Everyone needs this version.** Please check that your launcher shows v0.13 alpha 47. These changes pass the script checks but have not been tried in the game yet, so please send a bug report from every player if something is wrong.
+
+- **Salt mine lift:** the button outside should work every time for both players, not only the first time.
+- **Fuse on the ship:** taking the fuse out now empties the box for both players, so the door should lock for both.
+- **Captain's locker:** once one player opens it with the key, it opens for the other player too, even if they get there later.
+- **Eveline's scare after the ship's monitor:** each player gets their own when they reach the spot, instead of both at once.
+- **Remote bomb, in the hand:** the other player carries it in a lowered hand until they aim, no longer raised like a knife.
+- **Remote bomb, on the ground:** it should now be visible to the other player. The cause is not certain, so please report it if you still cannot see one.
+- **Happy Birthday door keypad:** its cutscene should play once and on time, without dragging you slowly across the room.
+- **Wooden spikes at that door:** they should come down in both games.
+- **Flamethrower:** its sound stops when the other player stops firing, and the small flame at its nozzle shows while they hold it.
+- **Muzzle flash:** the flash of the other player's gun comes out of the muzzle, not from the air in front of them.
+- **Lucas's key cards:** a card goes into the reader when the player who carries it uses it, not when the other player presses the reader.
+- **Stutter:** the short hitch about every 30 seconds, when the mod saves its debug file, should be much smaller.
+
 ## v0.13 alpha 46
 
 **Everyone needs this version.** Please check that your launcher shows v0.13 alpha 46. These changes pass the script checks but have not been tried in the game yet, so please send a bug report from every player if something is wrong.

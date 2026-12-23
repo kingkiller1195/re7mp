@@ -10,15 +10,15 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 23 Dec, Claude A: 13.74 (remote bomb, mine lift switch, ship fuse boxes, captain's locker, Eveline's jumpscare) is pushed with 13.72 and 13.73, all three NOT released, not run in a game. Nothing claimed; next free build 13.75, next alpha 47 (ask the owner)
+### 23 Dec, Claude A: 13.74 (remote bomb, mine lift switch, ship fuse boxes, captain's locker, Eveline's jumpscare) is out with 13.72 and 13.73 as v0.13 alpha 47 on the owner's word, not run in a game. Nothing claimed; next free build 13.75, next alpha 48 (ask the owner)
 
 - **Next:** the owner's playtest of the mine and the ship. Not proven: why the placed bomb could not be seen. What to read is in HANDOFF_NOTES, 13.74.
 
-### 23 Dec, Claude A: 13.73 (the trap room's keypad scene once and on time, spikes in both games, the debug file in slices) is pushed with 13.72, both NOT released, not run in a game. Nothing claimed; next free build 13.74, next alpha 47 (ask the owner)
+### 23 Dec, Claude A: 13.73 (the trap room's keypad scene once and on time, spikes in both games, the debug file in slices) is out in v0.13 alpha 47, not run in a game
 
 - **Next:** the owner's playtest of the keypad with both players near it, then one of them far away. What to read is in HANDOFF_NOTES, 13.73.
 
-### 23 Dec, Claude A: 13.70 and 13.71 (the 22:09 and 22:26 reports, Ethan's friend) are out as v0.13 alpha 46 on the owner's word, not run in a game. 13.72 (flamethrower sound and small flame, muzzle flash, key cards) is pushed, NOT released, not run in a game. Nothing claimed; next free build 13.73, next alpha 47 (ask the owner)
+### 23 Dec, Claude A: 13.70 and 13.71 (the 22:09 and 22:26 reports, Ethan's friend) are out as v0.13 alpha 46 on the owner's word, not run in a game. 13.72 (flamethrower sound and small flame, muzzle flash, key cards) is out in v0.13 alpha 47, not run in a game, next alpha 47 (ask the owner)
 
 - **Next:** the owner's playtest. Not proven: the watch's wrong health level, Jack's jumps that are not the target switch fixed in 13.71. What to read is in HANDOFF_NOTES, 13.70 and 13.71.
 - **Open, nobody on it:** a joiner report of 23 Dec 17:12 says "Loaded me in Mia boat section randomly" (the host's file is missing).
