@@ -12469,7 +12469,7 @@ function HIT.apply(e, dmg, exact)
                 return true, "exact damage (HealthInfo), left at 1 while it holds on", h, 1
             end
             HIT.R.n.last_blow_by_game = (HIT.R.n.last_blow_by_game or 0) + 1
-            dmg = CFG.bal.unscale(dmg) -- (13.55, 23 Dec) balancing: scaled by the joiner's game already, and the damage call below scales it again
+            if CFG.bal then dmg = CFG.bal.unscale(dmg) end -- (13.55, 23 Dec) balancing: scaled by the joiner's game already, and the damage call below scales it again
         end
     end
     local dc = e.dmg_comp
@@ -13237,7 +13237,7 @@ function HIT.jack_heard(rest) -- HOST
             local emptied
             for i, u in ipairs(U) do
                 local a = amounts[i] or 0
-                if stun > 0 and (math.floor(tonumber(u:get_field("partsTypes")) or 0) >> rp) & 1 == 1 then a = a + stun * CFG.jackdo.STUN_RATE * CFG.bal.stun() end
+                if stun > 0 and (math.floor(tonumber(u:get_field("partsTypes")) or 0) >> rp) & 1 == 1 then a = a + stun * CFG.jackdo.STUN_RATE * (CFG.bal and CFG.bal.stun() or 1) end
                 local h = tonumber(u:get_field("health")) or 0
                 if a > 0 and h > 0 and u:get_field("isThisMoment") ~= true then
                     h = h - math.min(a, 5000)
@@ -50867,7 +50867,7 @@ function J.their_hit(part, side, stun, group, text)
         amounts = {}
         local okp, rp = pcall(function() return tonumber(ac:get_field("CurrentResistParameter"):call("findResistParts", part, side)) end)
         if not okp or not rp then J.n.part_unknown = (J.n.part_unknown or 0) + 1 return end
-        for i, u in ipairs(L) do amounts[i] = (math.floor(tonumber(u:get_field("partsTypes")) or 0) >> rp) & 1 == 1 and stun * J.STUN_RATE * CFG.bal.stun() or 0 end
+        for i, u in ipairs(L) do amounts[i] = (math.floor(tonumber(u:get_field("partsTypes")) or 0) >> rp) & 1 == 1 and stun * J.STUN_RATE * (CFG.bal and CFG.bal.stun() or 1) or 0 end
         J.n.worked_out = (J.n.worked_out or 0) + 1
     end
     J.n.their_hits = J.n.their_hits + 1
