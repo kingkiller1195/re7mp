@@ -1,5 +1,28 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.50 (pushed, NOT released), 23 Dec, by Claude A: thirteen things from the 23 Dec 01:12 and 01:23 reports (both 13.48 in both games, the owner the joiner)
+
+**Nothing here was seen in a game yet.** The causes below come from the two reports and the game's own files; the code was only run in a made-up game (`tools/lua_1350.py`).
+
+My own mistakes, put right:
+- **Props not in sync** (`CFG.phys`): in 13.37 I put a comment in the middle of a settings line; the settings after it (FOLLOW_MAX, DRIFT_M ...) were part of the comment, the first prop to follow raised an error, and the sync switched itself off in both games. The garage car had the same since 13.39 (SEAT_NEAR, CARRY_DRIFT, CARRY_MAX). New check: `python tools/find_lost_settings.py lua/re7mp.lua`.
+- **The wrong hand cut off** (`AC.hand_step`): pl0010 is the RIGHT hand, pl0020 the left.
+- **Mia's chainsaw kept running** (`W.saw_tick`): the game's `WpChainSaw.dropChainSaw()` plays the stop sound only while `IsEngineOn` is still set; 13.38 cleared that by hand. It is called now, and the copy lets go of the saw with `EquipManager.dropWeapon()` when the host's Mia does ("ChainSaw~"), 5 s after her death at the latest.
+- **The gun pose stuck on the right arm** (`CFG.jack.apply`): when the body got new motion banks (every scene) the notes of what plays on the upper layers were cleared without switching the layers off. Joiner's file: gun_played 48, gun_stopped 46; the host's 41 and 41. Now switched off first; `CFG.gmot.act_slot` also mutes a layer nobody asked for (`left_on` counts it).
+
+Others:
+- **Running** (`CFG.run`): walk or run was chosen from the speed with the line at 3.28 m/s, and a real run indoors is on that line, so the body flipped several times a second. The game's own `PlayerStatus.get_IsMoveRun()` is told now and the receiver goes by it alone. The gun arms' jog follows the same answer.
+- **Jack through the hallway wall**: sm9048_BreakWallanim is a MotionDestruct and was missing from the shared list.
+- **The dinner table**: there are two. The breakable one did break on the joiner; the whole one (Event_table, food, chairs) is taken away by the level script `200_TableChange` in the game of the player who walks in only. `P.table_change` puts it in its swap step.
+- **Bolt cutters late**: a jail door cut counts as a cutscene for the cutting player, so the hand scan waited. The body holds the cutters exactly while their scripted move is a chain cut (sm0316) (`W.their_weapon`).
+- **Andre**: his script looks for room around MY player and skips the rise when there is none. When the other player set him off, his player half is pointed at the stand-in and his machine starts at Start (`GS.corpse`); the journal says his state 0.5, 3 and 10 s later.
+- **Ladder**: two entries of the ladder's list are the same clip here, so the body froze after one rung. Each rung is a new step now (`step`, `turns`).
+- **Phone replayed**: an answered phone was held 5 s and then played from the beginning over the body's own talk. A phone waits only for loads, menus and cutscenes; an event that starts late does not take the body over (`A.late_start`).
+- **Mia and Jack walking past**: Mia's walk is a shared walk-in now (`miashadow_interactautosendfsm`); Jack's script was put in the walk itself and skipped the step before it that switches him on (`GS.via_step`).
+- **Ethan's watch** (new, `CFG.watch`, kind 63 "w|"): from the main house on the stand-in wears it (pl0023) with a display of its own, in the state theirs is in. If the second display cannot be made its screen is off, so it never shows the wrong player's health. Crash marker "watch".
+
+What to read in the next report: `ethan_watch` (worn, display, missing_panel, last_error), `game_motion.counts.left_on`, `run_or_walk.game_says_i_run`, `ewpn.lines` ("she let go of it"), world sync lines "window sm9048" and "the dinner table", gimmick sync lines "Andre ... after".
+
 ## 13.49 (v0.13 alpha 33), 22-23 Dec, by Claude A: Jack's grabs hold the joiner, joiner's hits stagger Molded, flying insects, the crawler's wall, repeated presses; launcher: Report a bug for RE8, no personal info in reports
 
 "Seen" = seen in two linked copies on one PC, both started through the title menu, not in a play session between two PCs.

@@ -22,6 +22,7 @@ Two-player co-op mod for Resident Evil 7 (Steam, the RT / DX12 version). You are
 ```
 py -3.12 tools/lua_defaults.py      compiles the script, checks defaults and build label
 python tools/find_lost_locals.py    no lost locals
+python tools/find_lost_settings.py  no settings hidden behind a comment
 ```
 `tools/lua_marg_tape.py`, `lua_marg_pit.py`, `lua_jack_hits.py`, `lua_mjack_eyes.py` cover their own areas (`lua_marg_pit.py` has a known failing check). `tools/lua_smoke_1204.lua` and `lua_smoke_1229.lua` are stale. Launcher: build with Visual Studio's `vcvars64.bat`, then CMake with Ninja, **outside** the repository; `RE7MP_ONLY_INSTALLER=1 re7mp_tests` is the quick installer run (the full C++ run takes minutes and has timing checks that fail at random on Windows).
 
