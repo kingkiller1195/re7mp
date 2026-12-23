@@ -28244,7 +28244,7 @@ function W.tally(what, name)
     t[name] = (t[name] or 0) + 1
 end
 
--- (13.59) does the game hold this object in a hand? Its app.Item names its app.Weapon; a weapon made for a scene has only the component. nil: could not be asked.
+-- (13.59) does the game hold this object in a hand? Its app.Item names its app.Weapon; a weapon made for a scene has only the component.
 function W.held_kind(go, item)
     local w = nil
     if item ~= nil then
@@ -43656,7 +43656,7 @@ A.NEAR_PART_M, A.NEAR_PART_DY = 2.0, 2.5
 -- (13.59) THE LOCK'S OWN TOOL IS NOT IN MY HAND. The cut or the pouring of the other player is played here on the stand-in, but the lock's cutters / bottle are pinned by their own part (RootJointName
 -- "R_Wep") to the hand of this game's PLAYER (app.GameEventAction.updateRootObject -> GameManager.getCharacter): me. So they hung in my own hand while the other player cut. Read in the game's code and
 -- level files, not seen. Their body has its own copy (CFG.wmesh, W.MOVE_TOOLS); this one is kept undrawn as long as the move plays on the stand-in. Nothing is pointed anywhere else, and the game
--- switches the object on again by itself the next time (setupActivate). Asked every frame (CFG.wmesh.tick); says once per move what it hid.
+-- switches the object on again the next time (setupActivate -> Util.setActive(go, isUpdate, isDraw)). Asked every frame (CFG.wmesh.tick); says once per move what it hid.
 A.HAND_JOINTS = { R_Wep = true, R_Hand = true, L_Wep = true, L_Hand = true }
 function A.hide_tools()
     local E = A.event
