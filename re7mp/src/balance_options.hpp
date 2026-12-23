@@ -15,6 +15,7 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <vector>
 
 #include "death_options.hpp"  // death_options_seq_now
 #include "json_mini.hpp"
@@ -40,7 +41,7 @@ constexpr std::array<BalanceField, kBalanceCount> kBalanceFields = {{
     {"b_takes", "Damage they do to you", "%", 50, 250, 100},
     {"b_stun", "How easily they stagger", "%", 40, 150, 100},
     {"b_speed", "How fast they move and attack", "%", 80, 120, 100},
-    {"ammo", "Ammunition you find", "%", 50, 200, 100},
+    {"ammo", "Ammo, healing, crafting found", "%", 50, 200, 100},
     // (13.63) each boss, on top of the b_ numbers: 160 = he takes 1.6 times the shots; he staggers less by the root of it. CFG.bal.WHO in the script says who is who.
     {"tough_mia", "Mia", "%", 50, 250, 100},
     {"hard_mia", "Mia", "%", 50, 200, 100},
@@ -61,14 +62,14 @@ constexpr int kBalanceRecommended = 1;
 constexpr std::array<BalancePreset, 4> kBalancePresets = {{
     //                                                                                                                        hits takes stun speed more pause | bosses            | ammo
     {"relaxed", "Relaxed", "Close to the game as it is. Enemies last a little longer, so a fight is not over before both of you have joined in.",
-     {90, 100, 90, 100, 0, 100, 85, 100, 95, 100, 110, 100, 100, 100, 100, 100, 100, 100, 100, 130, 110, 100, 100}},
+     {90, 100, 90, 100, 0, 100, 85, 100, 95, 100, 130, 100, 100, 100, 100, 100, 100, 100, 100, 130, 110, 100, 100}},
     {"two", "Two players (recommended)", "Made for two: enemies take more shots, hit harder, are harder to stagger, and one more of them may attack at the same time. "
-     "You find more ammunition, because you share it.",
-     {75, 125, 75, 100, 1, 50, 80, 115, 90, 100, 125, 100, 100, 100, 100, 100, 100, 100, 100, 160, 120, 100, 100}},  // (13.60) bosses: were 70, 125, 85 (docs/BALANCING.md, "What two games showed")
+     "You find more ammunition, healing and crafting items, because you share them.",
+     {75, 125, 75, 100, 1, 50, 80, 115, 90, 100, 160, 100, 100, 100, 100, 100, 100, 100, 100, 160, 120, 100, 100}},  // (13.60) bosses: were 70, 125, 85 (docs/BALANCING.md, "What two games showed")
     {"hard", "Hard", "One step up: enemies are a little faster too and do not wait between attacks. Save your ammunition.",
-     {60, 150, 65, 110, 1, 0, 55, 150, 75, 105, 115, 100, 100, 100, 100, 100, 100, 100, 100, 160, 120, 100, 100}},
+     {60, 150, 65, 110, 1, 0, 55, 150, 75, 105, 140, 100, 100, 100, 100, 100, 100, 100, 100, 160, 120, 100, 100}},
     {"nightmare", "Nightmare", "Close to what Madhouse does, for two. Up to three enemies attack at the same time. Expect to die.",
-     {50, 175, 50, 115, 2, 0, 45, 175, 65, 110, 100, 100, 100, 100, 100, 100, 100, 100, 100, 150, 115, 100, 100}},
+     {50, 175, 50, 115, 2, 0, 45, 175, 65, 110, 115, 100, 100, 100, 100, 100, 100, 100, 100, 150, 115, 100, 100}},
 }};
 
 struct BalanceOptions {
@@ -94,7 +95,49 @@ inline BalanceOptions balance_with_preset(BalanceOptions o, int preset) {
     return o;
 }
 inline bool balance_is_custom(const BalanceOptions& o) { return balance_clean(o).v != kBalancePresets[balance_clean(o).preset].v; }
-inline std::string balance_name(const BalanceOptions& o) { return balance_is_custom(o) ? "Custom" : kBalancePresets[balance_clean(o).preset].name; }
+
+// ---- (13.65, the owner: "make it so that they can make custom presets and save them") YOUR OWN PRESETS: a name and all the numbers. Kept in re7mp.ini ([balance_presets], p0, p1 ...: "name|base|numbers"),
+// listed under the built-in ones. "base" is the built-in preset whose numbers stand beside the boxes and that "Back to the preset's numbers" goes to.
+struct BalanceSaved { std::string name; int base; BalanceValues v; };
+constexpr size_t kBalanceSavedMax = 20, kBalanceSavedNameMax = 30;
+inline std::vector<BalanceSaved>& balance_saved() { static std::vector<BalanceSaved> list; return list; }
+inline std::string balance_saved_name(const std::string& typed) {  // letters, digits and what the script lets through (CFG.bal.read); "" = no usable name
+    std::string s;
+    for (const char c : typed) if ((static_cast<unsigned char>(c) < 128 && std::isalnum(static_cast<unsigned char>(c))) || std::string(" (),.-").find(c) != std::string::npos) if (c != ' ' || (!s.empty() && s.back() != ' ')) s += c;
+    if (s.size() > kBalanceSavedNameMax) s.resize(kBalanceSavedNameMax);
+    while (!s.empty() && s.back() == ' ') s.pop_back();
+    return s;
+}
+inline bool balance_same_word(const std::string& a, const std::string& b) {
+    return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](unsigned char x, unsigned char y) { return std::tolower(x) == std::tolower(y); });
+}
+inline int balance_saved_find(const BalanceValues& v) {
+    for (size_t i = 0; i < balance_saved().size(); ++i) if (balance_saved()[i].v == v) return static_cast<int>(i);
+    return -1;
+}
+inline int balance_saved_named(const std::string& name) {
+    for (size_t i = 0; i < balance_saved().size(); ++i) if (balance_same_word(balance_saved()[i].name, name)) return static_cast<int>(i);
+    return -1;
+}
+// "" = saved (a name that is there already is written over); else why not, in words for the player.
+inline std::string balance_save_as(const std::string& typed, const BalanceOptions& raw) {
+    const std::string name = balance_saved_name(typed);
+    const BalanceOptions o = balance_clean(raw);
+    if (name.empty()) return "type a name for it first (letters and numbers)";
+    if (balance_same_word(name, "Custom")) return "\"Custom\" is taken: pick another name";
+    for (const auto& p : kBalancePresets) if (balance_same_word(name, p.name) || balance_same_word(name, p.key)) return "that is the name of a built-in preset: pick another one";
+    if (!balance_is_custom(o)) return std::string("these are the numbers of \"") + kBalancePresets[o.preset].name + "\": change some on the Advanced or Each boss tab first";
+    const int at = balance_saved_named(name);
+    if (at < 0 && balance_saved().size() >= kBalanceSavedMax) return "there is room for " + std::to_string(kBalanceSavedMax) + " presets of your own: delete one first";
+    if (at >= 0) balance_saved()[at] = {name, o.preset, o.v};
+    else balance_saved().push_back({name, o.preset, o.v});
+    return "";
+}
+inline std::string balance_name(const BalanceOptions& o) {
+    if (!balance_is_custom(o)) return kBalancePresets[balance_clean(o).preset].name;
+    const int i = balance_saved_find(balance_clean(o).v);
+    return i < 0 ? "Custom" : balance_saved()[i].name;
+}
 
 // What was typed into a box: a whole number, a "%" or spaces around it are fine. False: nothing usable (the box goes back to what it was). Too high or too low = the nearest allowed one.
 inline bool balance_parse(int i, const std::string& text, int& out) {
@@ -127,6 +170,16 @@ inline BalanceOptions balance_from_old(bool on, int enemies, int bosses) {
 }
 inline int balance_old_step(int hits) { return hits < 65 ? 2 : hits < 88 ? 1 : 0; }
 
+// (13.65) Numbers saved by an older launcher that were just the preset's of that time (only the supplies differ: 110, 125, 115, 100 before) become the preset's of today, not "Custom".
+inline BalanceValues balance_refresh(int preset, BalanceValues v) {
+    constexpr int kOldAmmo[] = {110, 125, 115, 100};
+    if (preset < 0 || preset >= static_cast<int>(kBalancePresets.size()) || v[kBalAmmo] != kOldAmmo[preset]) return v;
+    v[kBalAmmo] = kBalancePresets[preset].v[kBalAmmo];
+    if (v == kBalancePresets[preset].v) return v;
+    v[kBalAmmo] = kOldAmmo[preset];
+    return v;
+}
+
 // ---- re7mp.ini: "balance_values=75,125,75,100,1,50,80,115,90,100,125"
 inline std::string balance_values_text(const BalanceValues& v) {
     std::string s;
@@ -144,9 +197,22 @@ inline bool balance_values_from(const std::string& text, BalanceValues& out) {
     out = v;
     return true;
 }
+inline std::string balance_saved_text(const BalanceSaved& s);
 inline int balance_preset_from(const std::string& key) {
     for (int i = 0; i < static_cast<int>(kBalancePresets.size()); ++i) if (key == kBalancePresets[i].key) return i;
     return -1;
+}
+
+inline std::string balance_saved_text(const BalanceSaved& s) { return s.name + "|" + kBalancePresets[s.base].key + "|" + balance_values_text(s.v); }
+inline bool balance_saved_from(const std::string& text, BalanceSaved& out) {
+    const auto a = text.find('|'), b = a == std::string::npos ? a : text.find('|', a + 1);
+    if (b == std::string::npos) return false;
+    BalanceSaved s{balance_saved_name(text.substr(0, a)), balance_preset_from(text.substr(a + 1, b - a - 1)), {}};
+    if (s.base < 0) s.base = kBalanceRecommended;
+    s.v = kBalancePresets[s.base].v;
+    if (s.name.empty() || !balance_values_from(text.substr(b + 1), s.v)) return false;
+    out = s;
+    return true;
 }
 
 inline std::filesystem::path balance_file(const std::filesystem::path& data_dir) { return data_dir / "re7mp_balance.json"; }
@@ -184,7 +250,12 @@ inline bool sync_balance(const std::filesystem::path& data_dir, const BalanceOpt
     BalanceOptions have;
     uint64_t old_seq = 0;
     const bool had = read_balance(data_dir, have, old_seq);
-    if (had && have == want) return true;
+    if (had && have == want) {  // (13.65) the same numbers under another name (just saved as a preset of your own) are written too: the name is told in the game
+        std::ifstream f(balance_file(data_dir), std::ios::binary);
+        std::stringstream ss;
+        ss << f.rdbuf();
+        if (ss.str().find("\"name\":\"" + balance_name(want) + "\"") != std::string::npos || !want.on) return true;
+    }
     uint64_t seq = death_options_seq_now();
     if (had && seq <= old_seq) seq = old_seq + 1;
     std::string s = std::string("{\"on\":") + (want.on ? "true" : "false") + ",\"v\":2,\"preset\":\"" + kBalancePresets[want.preset].key + "\",\"name\":\"" + balance_name(want) + "\"";
@@ -221,7 +292,7 @@ inline std::string balance_bosses_text(const BalanceValues& v) {
 inline std::string balance_summary(const BalanceValues& v) {
     auto p = [&](int i) { return std::to_string(v[i]) + "%"; };
     return "Enemies: you do " + p(kBalHits) + " damage, they do " + p(kBalTakes) + ", stagger " + p(kBalStun) + ", speed " + p(kBalSpeed) + ", " + std::to_string(v[kBalMore]) + " more attacking at once, pause " +
-           p(kBalPause) + ".\nBosses: you do " + p(kBalBossHits) + " damage, they do " + p(kBalBossTakes) + ", stagger " + p(kBalBossStun) + ", speed " + p(kBalBossSpeed) + ".\n" + balance_bosses_text(v) + "Ammunition you find: " +
+           p(kBalPause) + ".\nBosses: you do " + p(kBalBossHits) + " damage, they do " + p(kBalBossTakes) + ", stagger " + p(kBalBossStun) + ", speed " + p(kBalBossSpeed) + ".\n" + balance_bosses_text(v) + "Ammunition, healing and crafting items you find: " +
            p(kBalAmmo) + ". (100% is the game as it is.)";
 }
 

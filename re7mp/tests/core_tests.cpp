@@ -4716,7 +4716,7 @@ static void test_balance_options(const fs::path& tmp) {  // (13.23, 13.55)
         ss << f.rdbuf();
         const std::string t = ss.str();
         auto in = [&](const char* w) { return t.find(w) != std::string::npos; };
-        CHECK(in("\"name\":\"Two players (recommended)\"") && in("\"hits\":75") && in("\"ammo\":125") && in("\"team\":true") && in("\"enemies\":1,\"bosses\":1"));  // the last two: a script from before the presets
+        CHECK(in("\"name\":\"Two players (recommended)\"") && in("\"hits\":75") && in("\"ammo\":160") && in("\"team\":true") && in("\"enemies\":1,\"bosses\":1"));  // the last two: a script from before the presets
     }
     // the presets: inside the limits, each harder than the one before, and none of them "Custom"
     for (size_t k = 0; k < kBalancePresets.size(); ++k) {
@@ -4743,8 +4743,28 @@ static void test_balance_options(const fs::path& tmp) {  // (13.23, 13.55)
     CHECK(!balance_values_from("", v) && !balance_values_from("75,125", v) && !balance_values_from("1,2,3,4,5,6,7,8,9,10,11,12", v) && !balance_values_from("75,x,75,100,1,50,70,125,85,100,125", v));
     // (13.63) the numbers of each boss: an older launcher's 11 keep the preset's for the bosses, so the preset stays the preset
     v = kBalancePresets[1].v;
-    CHECK(balance_values_from("75,125,75,100,1,50,80,115,90,100,125", v) && v == kBalancePresets[1].v && kBalanceFields[kBalanceCount - 1].hi == 200);
+    CHECK(balance_values_from("75,125,75,100,1,50,80,115,90,100,125", v) && balance_refresh(1, v) == kBalancePresets[1].v && balance_refresh(0, v) == v && balance_refresh(-1, v) == v && kBalanceFields[kBalanceCount - 1].hi == 200);
+    v[kBalHits] = 74;
+    CHECK(balance_refresh(1, v) == v);  // a number of your own: all of them stay
     CHECK(balance_bosses_text(v) == "On top of that: Jack with the chainsaw 160% as tough, hits 120%.\n" && balance_bosses_text(old_neutral()).empty());
+    // (13.65) presets of your own
+    BalanceOptions w = balance_with_preset(o, 1);
+    w.on = true;
+    balance_saved().clear();
+    CHECK(!balance_save_as("Mine", w).empty());  // nothing changed yet
+    w.v[kBalHits] = 71;
+    CHECK(!balance_save_as("  ", w).empty() && !balance_save_as("custom", w).empty() && !balance_save_as("Hard", w).empty() && balance_saved().empty());
+    CHECK(sync_balance(dir, w, &wrote) && wrote && balance_name(w) == "Custom");
+    CHECK(balance_save_as("  Friday  |night\"s ", w).empty() && balance_name(w) == "Friday nights" && balance_saved().size() == 1);
+    CHECK(sync_balance(dir, w, &wrote) && wrote && sync_balance(dir, w, &wrote) && !wrote);  // the new name is written, once
+    BalanceSaved back;
+    CHECK(balance_saved_from(balance_saved_text(balance_saved()[0]), back) && back.name == "Friday nights" && back.base == 1 && back.v == w.v);
+    CHECK(!balance_saved_from("", back) && !balance_saved_from("x|two", back) && !balance_saved_from("x|two|1,2", back) && !balance_saved_from("|two|" + balance_values_text(w.v), back));
+    w.v[kBalHits] = 66;
+    CHECK(balance_save_as("friday nights", w).empty() && balance_saved().size() == 1 && balance_saved()[0].v[kBalHits] == 66);  // the same name: written over
+    for (int i = 0; i < 30; ++i) { w.v[kBalPause] = i; balance_save_as("n" + std::to_string(i), w); }
+    CHECK(balance_saved().size() == kBalanceSavedMax);
+    balance_saved().clear();
     // what was chosen before the presets existed
     const BalanceOptions old = balance_from_old(true, 1, 2);
     CHECK(old.on && balance_is_custom(old) && !old.team && old.v[kBalHits] == 75 && old.v[kBalTakes] == 125 && old.v[kBalBossHits] == 55 && old.v[kBalBossTakes] == 150 && old.v[kBalStun] == 100 && old.v[kBalMore] == 0 && old.v[kBalAmmo] == 100);

@@ -41,7 +41,7 @@ Percent of whatever step the game is on. Bosses have their own numbers while one
 | Speed: enemies / bosses | 100 / 100 | **100 / 100** | 110 / 105 | 115 / 110 |
 | More attacking at once | 0 | **1** | 1 | 2 |
 | Pause between attacks | 100 | **50** | 0 | 0 |
-| Ammunition | 110 | **125** | 115 | 100 |
+| Supplies found (ammunition, healing, crafting) | 130 | **160** | 140 | 115 |
 
 Why (the game's numbers are read; that they feel right for two is a guess until played):
 
@@ -53,9 +53,15 @@ Why (the game's numbers are read; that they feel right for two is a guess until 
 - **The percent come on top of the step the game is on, and that is not always 4** (13.60, next section). At step 6 the recommended preset gives hits 0.53, taken 1.9 and three attackers with no pause: about Madhouse. Hard gives 0.42 and 2.25; Nightmare 0.35 and 2.5, both held by the limits.
 - **Three and four players** (box, on by default): one player to two was x0.75; the same step again gives (n / 2) ^ -0.415 = 0.845 for three, 0.75 for four, on hits and stagger. Ammunition is divided by it, and one more enemy attacks for each player.
 
+(13.65) The owner did not feel 125 % of ammunition: in a session of 28 minutes seven boxes were changed, mostly by one bullet. Hence 160 and all supplies.
+
 If "both players get it" is ticked for items, ammunition is doubled already: lower it to about 75.
 
 **Limits.** The launcher and the script hold every choice to its range. What is written also stays near the game's own steps: hits not below 0.35, taken not above 2.5 (13.60, was 3: a strike of 350 would take 1050, all of a player's health), speed 0.8 to 1.25, at most 5 at once.
+
+## Presets of your own (13.65)
+
+On the Presets tab: change numbers on the other two tabs, type a name, Save. Up to 20, in `re7mp.ini` (`[balance_presets]`), listed under the built-in ones; the same name writes over it, "Delete this preset" takes it away. The name is what both players read in the game. Only the host's launcher keeps them. A saved built-in preset with the supplies of before 13.65 becomes today's (`balance_refresh`), not "Custom".
 
 ## Each boss (13.63)
 
@@ -80,7 +86,7 @@ One session of one pair: enough to correct a number, not to prove one.
 | Stagger | `StunRate`, both (`EnemyResistParameter.PartsUnit.evaluate`): every meter, torn off limbs too | **Built** |
 | Enemy speed | the three speed fields, both; taken over at an enemy's next move. Read by Jack, chainsaw Jack, Mutated Jack, the Molded; not by chainsaw Mia or the insects | **Built**, copies follow (below) |
 | Enemies attacking at once, pause | `AIWorldBlackBoard.attackPermitHolder`, host. Groups 0 to 3; 4 hardly changes in the game | **Built** |
-| Ammunition | the number in the box as it is picked up (`InteractObjectBase.insertInventry`), each game its own | **Built** |
+| Ammunition, healing and crafting items | the number as it is picked up (`InteractObjectBase.insertInventry`), each game its own. Healing and crafting since 13.65: they lie there one at a time but stack in the bag (herb 5, bottle 3, gunpowder 10), so the part over adds up to a second one | **Built** |
 | Bleed-out time, revive time, distance, health | the mod's own | Exists: "When a player dies", the host's for all |
 | Smarter enemies (dodges, counters, back attacks, waits) | `Em****BattleDirective_00-09`, host | Later: the biggest step to Madhouse, but hundreds of values, loaded per chapter, not tried |
 | Pause between Molded grabs | `MoldedCommonRankParameter` (30, 10 or 7 s), host | Later: small effect |
@@ -88,7 +94,7 @@ One session of one pair: enough to correct a number, not to prove one.
 | Healing strength | `DamageController.recoveryHealth(float)` | Later: a hook would have to change a decimal argument, not proven here |
 | Crafted ammunition | `ItemCombineData.ResultItemNum`, both | Later: also what the menu shows; does Madhouse's half apply to it? |
 | One gun's damage, reload, player speed | weapon and `PlayerPassiveSkill` files | Later: the two games must agree, and it changes how the game feels to play |
-| Healing and crafting items found | they come one at a time | Not useful: 1 cannot be made less without taking it away |
+| Fewer healing and crafting items | they come one at a time | Not useful: 1 cannot be made less without taking it away |
 | Boxes and drop tables (`ReliefItemTable`) | both | No: the number of an item lying in the world is saved (`ItemSaveData.Stacknum`) |
 | Enemy and boss health | - | No: scenes start at a health, and the shared boss pool compares it |
 | The game's own difficulty step | `GameManager.RankPoint` | No: it is saved (`SaveData.RankPoint`) |

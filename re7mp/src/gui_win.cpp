@@ -189,6 +189,9 @@ enum : int {
     IDC_BAL_TEAM = 1204,
     IDC_BAL_TAB_BOSS = 1205,     // (13.63) each boss
     IDC_BAL_RESET2 = 1206,
+    IDC_BAL_NAME = 1207,         // (13.65) presets of your own
+    IDC_BAL_SAVE = 1208,
+    IDC_BAL_DEL = 1209,
     IDC_BAL_EDIT = 1210,     // ... to 1232: the boxes, in the order of kBalanceFields
     IDC_BAL_HINT = 1240,     // ... to 1262: the text beside each
     IDC_HEADER_LINE = 1061,  // the thin line under the tabs (a plain static painted in the border colour; the etched one left stripes when resized)
@@ -441,6 +444,8 @@ void save_ini() {
         WritePrivateProfileStringW(L"re7mp", L"balance", b.on ? L"1" : L"0", p.c_str());
         WritePrivateProfileStringW(L"re7mp", L"balance_preset", widen(kBalancePresets[b.preset].key).c_str(), p.c_str());  // (13.55)
         WritePrivateProfileStringW(L"re7mp", L"balance_values", widen(balance_values_text(b.v)).c_str(), p.c_str());
+        WritePrivateProfileStringW(L"balance_presets", nullptr, nullptr, p.c_str());  // (13.65) presets of your own: the section is written anew
+        for (size_t i = 0; i < balance_saved().size(); ++i) WritePrivateProfileStringW(L"balance_presets", (L"p" + std::to_wstring(i)).c_str(), widen(balance_saved_text(balance_saved()[i])).c_str(), p.c_str());
         WritePrivateProfileStringW(L"re7mp", L"balance_team", b.team ? L"1" : L"0", p.c_str());
         WritePrivateProfileStringW(L"re7mp", L"theme", widen(ui_theme::theme_ini_value(g.dark)).c_str(), p.c_str());
     }
@@ -530,6 +535,12 @@ void load_ini() {
         // (13.23) balancing starts OFF; only an ini that says 1 switches it on. (13.55) An ini from before the presets has two steps instead: they go on meaning what they did.
         {
             const bool on = GetPrivateProfileIntW(L"re7mp", L"balance", 0, p.c_str()) == 1;
+            balance_saved().clear();  // (13.65)
+            for (size_t i = 0; i < kBalanceSavedMax; ++i) {
+                GetPrivateProfileStringW(L"balance_presets", (L"p" + std::to_wstring(i)).c_str(), L"", buf, 1024, p.c_str());
+                BalanceSaved s;
+                if (balance_saved_from(narrow(buf), s) && balance_saved_named(s.name) < 0) balance_saved().push_back(s);
+            }
             GetPrivateProfileStringW(L"re7mp", L"balance_preset", L"", buf, 1024, p.c_str());
             const int preset = balance_preset_from(narrow(buf));
             GetPrivateProfileStringW(L"re7mp", L"balance_values", L"", buf, 1024, p.c_str());
@@ -537,7 +548,7 @@ void load_ini() {
             if (balance_values_from(narrow(buf), v)) {
                 g.balance.on = on;
                 g.balance.preset = preset;
-                g.balance.v = v;
+                g.balance.v = balance_refresh(preset, v);
                 g.balance.team = GetPrivateProfileIntW(L"re7mp", L"balance_team", 1, p.c_str()) != 0;
                 g.balance = balance_clean(g.balance);
             } else {
@@ -2627,8 +2638,17 @@ void show_balance() {  // (13.55) g.balance on both tabs; the choices mean somet
     const BalanceOptions o = g.balance = balance_from_ui();
     const bool custom = balance_is_custom(o);
     const BalancePreset& preset = kBalancePresets[o.preset];
-    SendDlgItemMessageW(g.hwnd, IDC_BAL_PRESET, CB_SETCURSEL, static_cast<WPARAM>(custom ? static_cast<int>(kBalancePresets.size()) : o.preset), 0);
-    SetDlgItemTextW(g.hwnd, IDC_BAL_NOTE, widen(custom ? balance_custom_note() : preset.note).c_str());
+    const int mine = custom ? balance_saved_find(o.v) : -1;  // (13.65) the list: the built-in ones, your own, "Custom"
+    HWND list = GetDlgItem(g.hwnd, IDC_BAL_PRESET);
+    SendMessageW(list, CB_RESETCONTENT, 0, 0);
+    for (const auto& pr : kBalancePresets) SendMessageW(list, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(widen(pr.name).c_str()));
+    for (const auto& s : balance_saved()) SendMessageW(list, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(widen(s.name).c_str()));
+    SendMessageW(list, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Custom"));
+    const int own = static_cast<int>(kBalancePresets.size()) + (mine >= 0 ? mine : static_cast<int>(balance_saved().size()));
+    SendMessageW(list, CB_SETCURSEL, static_cast<WPARAM>(custom ? own : o.preset), 0);
+    SetDlgItemTextW(g.hwnd, IDC_BAL_NOTE, widen(mine >= 0 ? balance_saved_note() : custom ? balance_custom_note() : preset.note).c_str());
+    for (const int id : {IDC_BAL_NAME, IDC_BAL_SAVE}) EnableWindow(GetDlgItem(g.hwnd, id), o.on);
+    EnableWindow(GetDlgItem(g.hwnd, IDC_BAL_DEL), o.on && mine >= 0);
     SetDlgItemTextW(g.hwnd, IDC_BAL_SUM, widen(balance_summary(o.v)).c_str());
     for (int i = 0; i < kBalanceCount; ++i) {
         const BalanceField& f = kBalanceFields[i];
@@ -4661,10 +4681,13 @@ void create_controls() {
         g_page_new = kPageBalPresets;
         make(L"STATIC", L"Preset:", 0, 0, 12, 184, 104, 20, -1);
         HWND c = make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_VSCROLL | tab, 0, 120, 180, 260, 160, IDC_BAL_PRESET);
-        for (const auto& pr : kBalancePresets) SendMessageW(c, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(widen(pr.name).c_str()));
-        SendMessageW(c, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Custom"));
+        (void)c;  // (filled by show_balance)
         make(L"STATIC", L"", 0, 0, 120, 216, kW - 108, 56, IDC_BAL_NOTE);
         make(L"STATIC", L"", 0, 0, 120, 280, kW - 108, 96, IDC_BAL_SUM);
+        make(L"STATIC", L"Save as:", 0, 0, 12, 388, 104, 20, -1);  // (13.65) presets of your own
+        SendMessageW(make(L"EDIT", L"", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 120, 384, 260, 26, IDC_BAL_NAME), EM_SETLIMITTEXT, kBalanceSavedNameMax, 0);
+        make(L"BUTTON", L"Save", BS_PUSHBUTTON | tab, 0, 390, 383, 90, 28, IDC_BAL_SAVE);
+        make(L"BUTTON", L"Delete this preset", BS_PUSHBUTTON | tab, 0, 490, 383, 170, 28, IDC_BAL_DEL);
 
         g_page_new = kPageBalAdvanced;
         make(L"STATIC", L"Enemies", 0, 0, kEnemyX, 176, 200, 20, -1);
@@ -5040,12 +5063,42 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     bool custom = false;
                     if (id == IDC_BAL_PRESET) {
                         const int sel = static_cast<int>(SendDlgItemMessageW(g.hwnd, IDC_BAL_PRESET, CB_GETCURSEL, 0, 0));
-                        custom = sel == static_cast<int>(kBalancePresets.size());
-                        if (sel >= 0 && !custom) g.balance = balance_with_preset(g.balance, sel);
+                        const int built_in = static_cast<int>(kBalancePresets.size()), saved = static_cast<int>(balance_saved().size());
+                        custom = sel == built_in + saved;
+                        if (sel >= 0 && sel < built_in) g.balance = balance_with_preset(g.balance, sel);
+                        else if (sel >= built_in && !custom) {  // (13.65) one of your own
+                            const BalanceSaved& s = balance_saved()[sel - built_in];
+                            g.balance.preset = s.base;
+                            g.balance.v = s.v;
+                            SetDlgItemTextW(g.hwnd, IDC_BAL_NAME, widen(s.name).c_str());
+                        }
                     }
                     show_balance();
                     if (custom) { show_page(kPageBalAdvanced); break; }
                     apply_balance(false);
+                    save_ini();
+                    break;
+                }
+                case IDC_BAL_SAVE: {  // (13.65) presets of your own
+                    const std::string typed = narrow(get_text(GetDlgItem(g.hwnd, IDC_BAL_NAME)));
+                    const std::string why = balance_save_as(typed, balance_from_ui());
+                    if (!why.empty()) { MessageBoxW(g.hwnd, widen("Not saved: " + why + ".").c_str(), L"Balancing", MB_OK | MB_ICONINFORMATION); break; }
+                    log_line("Balancing: saved as your own preset \"" + balance_saved_name(typed) + "\".");
+                    SetDlgItemTextW(g.hwnd, IDC_BAL_NAME, widen(balance_saved_name(typed)).c_str());
+                    show_balance();
+                    apply_balance(false);
+                    save_ini();
+                    break;
+                }
+                case IDC_BAL_DEL: {
+                    const int i = balance_saved_find(g.balance.v);
+                    if (i < 0) break;
+                    const std::string name = balance_saved()[i].name;
+                    if (MessageBoxW(g.hwnd, widen("Delete your preset \"" + name + "\"? Its numbers stay set until you pick another one.").c_str(), L"Balancing", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES) break;
+                    balance_saved().erase(balance_saved().begin() + i);
+                    log_line("Balancing: deleted your preset \"" + name + "\".");
+                    show_balance();
+                    apply_balance(true);
                     save_ini();
                     break;
                 }
