@@ -3676,6 +3676,7 @@ function items.name_shared(id)
     if type(id) ~= "string" then return false end
     local l = id:lower():gsub("[^%w]", "")
     if items.SHARE_EXCEPT[l] then return false end
+    if CFG.biorand and CFG.biorand.own(id) then return false end -- (13.60) on a BioRand seed; never so in normal play
     if items.SHARE_NAMES[l] == true then return true end
     for _, w in ipairs(items.SHARE_WORDS) do
         if l:find(w, 1, true) then return true end
@@ -4061,7 +4062,7 @@ net_on(ITEM_MSG, function(payload)
     end
     local before = items.removed
     remove_world_item(id, name, x, y, z)
-    pcall(CFG.sharedkey.taken, id, name, x, y, z, items.removed > before) -- (13.54)
+    if not (CFG.biorand and CFG.biorand.own(id)) then pcall(CFG.sharedkey.taken, id, name, x, y, z, items.removed > before) end -- (13.54; 13.60: a key that stays here is not looked for)
 end)
 items.remove_world = remove_world_item -- (13.54: for CFG.sharedkey)
 
@@ -16198,7 +16199,9 @@ function K.lock_tick(L, now, dt, here, away)
     end
     local d, flag = K.dist(state.local_pos, w.pos), CFG.miawalk.flag
     local why
-    local found = flag(L.flag) == true or (L.reader ~= nil and K.took[L.key] ~= nil)
+    -- (13.55) not for a key that a BioRand seed may have put somewhere else: the dissection room key's flag is the morgue tray's, which then holds something else, so the door would open for
+    -- nothing; and there each player has a key of their own (CFG.biorand.own), so nobody is stuck without this. (13.60) asked here, once for every use of `found` and every lock of the list
+    local found = not (CFG.biorand and CFG.biorand.own(L.key)) and (flag(L.flag) == true or (L.reader ~= nil and K.took[L.key] ~= nil))
     L.ready, L.addr = nil, w.addr
     if L.reader and found and d < K.FLAG_NEAR_M and K.has_none(L.key) then
         CFG.iuse.menu_hooks()
@@ -16210,9 +16213,7 @@ function K.lock_tick(L, now, dt, here, away)
     else
         L.flag_since = nil
     end
-    -- (13.55) not for a key that a BioRand seed may have put somewhere else: the dissection room key's flag is the morgue tray's, which then holds something else, so the door would open for
-    -- nothing; and there each player has a key of their own (CFG.biorand.MOVED), so nobody is stuck without this
-    if not why and not (CFG.biorand and CFG.biorand.own(L.key)) and d < K.NEAR_M and found and K.has_none(L.key) then
+    if not why and d < K.NEAR_M and found and K.has_none(L.key) then
         L.stood = (L.stood or 0) + dt
         local need = away and K.took[L.key] and K.STAND_S or K.LONG_S
         if L.stood >= need then why = string.format("I stand at it without the key%s", away and ", the other player is away" or "") end
@@ -25950,19 +25951,36 @@ end -- do
 --     battery can lie in the Main House, hours before its socket: if its holder then leaves for good, or plays on with somebody else, the other player could never finish. So with a seed each of
 --     these stays in both worlds, one for each player. What a key opens is opened in both games as before, so the second one is only a spare. The ids BioRand leaves in place (the hatch key,
 --     the fuses, the bolt cutters, the ox statuette, the key cards, the lantern, the serum parts ...) keep their normal rules.
+--   * STAY (13.60): what is one for both in normal play and is not moved by a seed, checked one by one (docs/BIORAND.md). A name that is put into items.SHARE_NAMES or SHARE_WORDS later and is
+--     in neither list is each player's own on a seed until somebody has checked it: two of a key never lock anybody out, one key in the wrong place can. tools/lua_1355_biorand.py names it.
 ----------------------------------------------------------------------------------------------
 CFG.biorand = { on = true, MSG = 66, SEND_S = 60, RETRY_S = 5, EVERY = 1, LOOK_S = 30, LOOKS = 20, UNKNOWN_S = 20, WARN_S = 300, at = -100, looks = 0, look_at = -100, sent_at = -100,
     me = { state = "none", seed = "", fp = "" }, others = {}, said = {}, override = false, clash = nil, lines = {},
     MOVED = { ["3crestkeya"] = true, ["3crestkeyb"] = true, battery = true, pendulumclock = true, morguekey = true, workroomkey = true, talismankey = true, crank = true,
         silhouettepazzlepiece = true, silhouettepazzlepieceoldhouse = true, evcable = true, evopener = true, sparekey = true, ethancarkey = true },
+    -- full ids: the 16 BioRand leaves in place, and story items it does not know (the broken shotgun, Lucas's birthday room, the repair kit, the toys)
+    STAY = { chaincutter = true, entrancehallkey = true, handaxe = true, fuse = true, fusech4 = true, floordoorkey = true, ["3crestkeyc"] = true, lantern = true, lucascardkey = true, lucascardkey2 = true,
+        serumcomplete = true, candlelighted = true, masterkey = true, serummateriala = true, serummaterialb = true, serumtypee = true, brokenshotgun = true, brokenshotgundb = true, candle = true,
+        balloonbomb = true, springcoil = true, skinnydoll = true, screwfinger = true, quill = true, valve = true, repairkit = true, toyshotgun = true, dummyaxe = true },
+    -- no keys: nothing is locked by them, so it does not matter where a seed puts them (the first one takes it, as in normal play)
+    STAY_WORDS = { "footage", "videotape", "vhs", "coin", "steroid", "stabili", "treasuremap" },
     CLASH = { only_me = true, only_them = true, other_seed = true, other_files = true },
     n = { sent = 0, heard = 0, kept_mine = 0, kept_theirs = 0, held = 0 } }
 do
 local B = CFG.biorand
 -- my game runs a seed (whatever the other player has)
 function B.active() return B.on and B.me.state ~= "none" end
--- a key item the seed may have moved: each player's own (MOVED). False in normal play.
-function B.own(id) return B.active() and type(id) == "string" and B.MOVED[(id:lower():gsub("[^%w]", ""))] == true end
+-- a key item the seed may have moved: each player's own (MOVED, or shared by a name nobody has checked against BioRand yet). False in normal play.
+function B.own(id)
+    if not B.active() or type(id) ~= "string" then return false end
+    local l = id:lower():gsub("[^%w]", "")
+    if B.MOVED[l] then return true end
+    if B.STAY[l] then return false end
+    for _, w in ipairs(B.STAY_WORDS) do if l:find(w, 1, true) then return false end end
+    if items.SHARE_NAMES[l] == true then return true end
+    for _, w in ipairs(items.SHARE_WORDS) do if l:find(w, 1, true) then return true end end
+    return false
+end
 
 -- What the settings switch on that co-op cannot do yet (stage R2). The names of the options: BioRand's default-profile.json.
 function B.unsupported_in(cfg)
@@ -26032,6 +26050,13 @@ function B.text(m, who, b)
 end
 
 -- Who is here now: the other player, and players 3 and 4.
+-- (13.60) a message without a name (two players) is kept under "", not under the name of that moment: heard before their name was known here, it was not found again under the real name, so for up
+-- to a minute they were "unknown" and a new game was not held although the seeds differed (read in this code).
+function B.heard_from(who, first)
+    local o = B.others[who]
+    if o == nil and first then o = B.others[""] end
+    return o
+end
 function B.people(now)
     local list = {}
     if peer_present(now) then list[1] = state.remote_name or CFG.DEFAULT_NAME end
@@ -26048,7 +26073,6 @@ net_on(B.MSG, function(payload)
     local st, seed, fp, name = payload:match("^s|1|(%a+)|(%d*)|(%x*)|([^|]*)$")
     if st ~= "none" and st ~= "in" and st ~= "unread" then return end
     B.n.heard = B.n.heard + 1
-    if name == "" then name = state.remote_name or CFG.DEFAULT_NAME end
     local first = B.others[name] == nil
     B.others[name] = { state = st, seed = #seed <= 20 and seed or "", fp = #fp == 16 and fp or "", at = os.clock() }
     if first and os.clock() - B.sent_at > 1 then B.send(os.clock()) end -- answered once: mine may have been lost before they were there (as the version message, 12.31j)
@@ -26066,6 +26090,12 @@ function B.update(now)
     B.at = now
     if B.me.state == "unread" and B.looks < B.LOOKS and now - B.look_at >= B.LOOK_S then B.look_at = now pcall(B.look) end
     local here = B.people(now)
+    local primary = peer_present(now) -- the first in the list is the other player, not player 3 or 4
+    if primary and state.remote_name ~= B.first_name then -- somebody else in their place: what the one before said does not count (5 s: the new one's word can be here before their name)
+        local o = B.others[""]
+        if B.first_name ~= nil and o and now - o.at > 5 then B.others[""] = nil end
+        B.first_name = state.remote_name
+    end
     if #here == 0 then
         B.others, B.said, B.override, B.clash, B.lines, B.seen_at, B.sent_at = {}, {}, false, nil, {}, nil, -100
         return
@@ -26073,13 +26103,13 @@ function B.update(now)
     B.seen_at = B.seen_at or now
     for name, o in pairs(B.others) do -- (somebody who left a lobby of 3 or 4: asked again when they are back)
         local there = false
-        for _, who in ipairs(here) do there = there or who == name end
+        for i, who in ipairs(here) do there = there or B.heard_from(who, i == 1 and primary) == o end
         if not there and now - o.at > 10 then B.others[name] = nil end
     end
     if now - B.sent_at >= (next(B.others) and B.SEND_S or B.RETRY_S) and (next(B.others) or now - B.seen_at < 60 or now - B.sent_at >= B.SEND_S) then B.send(now) end
     local clash, lines = nil, {}
-    for _, who in ipairs(here) do
-        local o = B.others[who]
+    for i, who in ipairs(here) do
+        local o = B.heard_from(who, i == 1 and primary)
         local m = B.match(B.me, o)
         if m == "unknown" and now - B.seen_at < B.UNKNOWN_S then m = "none" end -- their first message may still be on its way
         local text = B.text(m, who, o)
