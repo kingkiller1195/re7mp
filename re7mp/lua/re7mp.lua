@@ -16309,6 +16309,10 @@ CFG.sharedkey = { on = true, EVERY = 1, LOOKS = 60, SLOW_S = 5, at = -100, NEAR_
         { key = "WorkroomKey", flag = "c03_2_Main_OpenTrayInWorkshopKey", door = "sm1727_FatherKeyDoor01A_ItemKeyLock" },
         { key = "LucasCardKey", flag = "c03_4A_Main_LucasCardKeyGet_InLoft", reader = "sm0284_CardReader01A_OpenLockA", same_y = true }, -- the blue one, in the attic's toy house
         { key = "LucasCardKey2", flag = "c03_4B_Main_LucasCardKeyGet_InWorkRoom", reader = "sm0284_CardReader01A_OpenLockB", same_y = true }, -- the red one, in the room under the bed
+        -- (13.59, 23 Dec, the owner: the winding key should be one for both) its place is in the clown (ask: the states in which the clown still waits for it). The same way on as with the cards: a press without the
+        -- key uses the other player's; the holder gone or dead: whoever stands there gets it fitted. OlicanInteract: the barrel was opened (Ethan's room; in the tape only K.took says so).
+        { key = "SpringCoil", flag = "OlicanInteract", reader = "Fsm_InventorySelect1_Coil", by_machine = true,
+            ask = { InteractTest = true, newstate93ABCEB1 = true, InventoryItemSelect = true, CancelSelect = true, SelectFailed = true, SelectEnd = true } },
     } }
 do
 local K = CFG.sharedkey
@@ -16322,7 +16326,7 @@ function K.taken(id, name, x, y, z, gone)
     for _, L in ipairs(K.LOCKS) do
         if L.key == id then
             -- (13.56) done: gone here at once, so remove_tick need not look for it (a search of the scene for every item, once a second). Not the blue card: its toy house switches it on again
-            K.took[id] = { name = name, x = x, y = y, z = z, tries = 0, looks = 0, same_y = L.same_y, done = gone and id ~= "LucasCardKey" }
+            K.took[id] = { name = name, x = x, y = y, z = z, tries = 0, looks = 0, same_y = L.same_y, done = gone and id ~= "LucasCardKey" or L.by_machine } -- (13.59: the winding key is taken away by items.machine_later)
             K.note(string.format("%s took %s: %s", state.remote_name or CFG.DEFAULT_NAME, id, gone and "gone here too" or "not here yet, it goes when it turns up"))
         end
     end
@@ -16376,6 +16380,7 @@ function K.look(L)
         if st == "" then return nil end
         out.shut, out.state = st == "StartState", st
         if L.reader then out.shut, out.addr = st ~= "ON_State" and not st:find("^SelectSuccess"), go:get_address() end
+        if L.ask then out.shut = L.ask[st] == true end -- (13.59)
         out.reaction = function() return K.comp(go, "app.ItemSelectReaction") end
         out.open = function(alone)
             local c = out.reaction()
@@ -16482,7 +16487,7 @@ function K.lock_tick(L, now, dt, here, away)
     end
     if not why and d < K.NEAR_M and found and K.has_none(L.key) then
         L.stood = (L.stood or 0) + dt
-        local need = away and K.took[L.key] and K.STAND_S or K.LONG_S
+        local need = away and K.took[L.key] and K.STAND_S or (L.ask and not away and math.huge) or K.LONG_S -- (13.59: the clown's room is small, one stands near it for minutes; there the press does it)
         if L.stood >= need then why = string.format("I stand at it without the key%s", away and ", the other player is away" or "") end
     end
     if not why or now - (L.tried_at or -100) < K.TRY_GAP or (L.tries or 0) >= K.TRIES then return end
@@ -20864,6 +20869,11 @@ function CFG.bday.note(text)
 end
 function CFG.bday.theirs(key, state_to, fsm, now) -- their item use was just done here (I.apply_one)
     local P = CFG.bday
+    if key:find("sm1779_Cake01A_Explosion", 1, true) then -- (13.59)
+        P.drop_cake()
+        pcall(function() fsm:add_ref() end)
+        P.cake = { fsm = fsm, at = now }
+    elseif key:find("Fsm_InventorySelect1_Coil", 1, true) then P.key_at, P.key_why = now + 1, "it is in the clown now" end -- (13.59: they used the one I carry)
     if key:find("BalloonSetGimmick", 1, true) then
         pcall(function() fsm:add_ref() end)
         P.skips[#P.skips + 1] = { fsm = fsm, what = "the quill", at = now, during = "InteractEvent_BalloonSet", grab = "newstate9748F380", to = "StateCheck_Get_Quillpen" }
@@ -20880,6 +20890,107 @@ function CFG.bday.theirs(key, state_to, fsm, now) -- their item use was just don
         local ok = other ~= nil and pcall(function() other:call("setCurrentState(System.String)", "EndState") end)
         if ok then P.n.grabs_skipped = P.n.grabs_skipped + 1 end
         P.note("the doll is on the stove for the other player: the finger is theirs" .. (ok and "" or " (its machine was not found here)"))
+    end
+end
+-- (13.59, 23 Dec) THE WATCHER OF THE CAKE COULD NOT MOVE FOR 15 S. The cake's machine has a step SystemSet{PlayerMoveOff}; whoever put the candle on gets free by the scene that follows (blown over, getting up),
+-- but here that scene is the stand-in's, so my player stayed locked until the stuck guard freed it. Every cake in the reports, always the one who watched: the tape (joiner: candle 5846.9, freed 5865.8), Ethan's
+-- room (joiner: 7081.8, freed 7101.4, and the host of 12.153: freed 7317.7). In Ethan's room the bomb is down by then. The same two calls as the guard, as soon as that step is over.
+CFG.bday.CAKE_AFTER = { newstateA1920754 = true, newstateCE4E9C38 = true, newstateAC5B989D = true, NoBomb_Play = true, BombEnd = true, NoBombEnd = true }
+function CFG.bday.drop_cake()
+    local P = CFG.bday
+    if P.cake then pcall(function() P.cake.fsm:release() end) P.cake = nil end
+end
+function CFG.bday.cake_tick(now)
+    local P, c = CFG.bday, CFG.bday.cake
+    if not c then return end
+    if now - c.at > 14 then P.drop_cake() return end
+    if not P.CAKE_AFTER[CFG.gsync.state(c.fsm) or ""] then return end
+    if CFG.dw and CFG.dw.state_code and CFG.dw.state_code() ~= 0 then P.drop_cake() return end
+    local p = player_object()
+    local po = p and p:call("getComponent(System.Type)", sdk.typeof("app.PlayerOrder"))
+    local gea = p and p:call("getComponent(System.Type)", sdk.typeof("app.GameEventActionController"))
+    if po == nil or po:call("get_isPlayerNoneOperatable") ~= true then return end
+    if gea ~= nil and gea:call("get_isPlay") == true then return end -- (a scene of my own: it lets me go itself)
+    po:call("switchPlayerOperatable(System.Boolean, app.PlayerDefine.OperationLayer)", true, 0)
+    po:call("switchCameraOperatable(System.Boolean, app.PlayerDefine.OperationLayer)", true, 0)
+    P.n.cake_freed = (P.n.cake_freed or 0) + 1
+    P.note(string.format("the cake's step locked my player for the other player's candle: free again %.1f s after it", now - c.at))
+    P.drop_cake()
+end
+-- a level script of the room by its name: its machine, or nil
+function CFG.bday.machine(name)
+    local ok, f = pcall(function()
+        local go = scene_object():call("findGameObject(System.String)", name)
+        return go and CFG.molded.find_comp(go, "via.fsm.Fsm", "^via%.fsm%.Fsm$") or nil
+    end)
+    return ok and f or nil
+end
+function CFG.bday.pass(names, from, to) -- the one of these scripts that still waits in <from> goes to <to>
+    for _, nm in ipairs(names) do
+        local f = CFG.bday.machine(nm)
+        if f and CFG.gsync.state(f) == from then
+            local ok = CFG.gsync.put(f, to)
+            CFG.bday.note(string.format("%s: %s -> %s%s", nm, from, to, ok and "" or " (failed)"))
+        end
+    end
+end
+-- (13.59, 23 Dec, the owner: the winding key should be one for both) A SECOND KEY CAME OUT OF THE BARREL BY ITSELF. The other player takes it; my barrel is put in getCoilSpring so that the oil runs here too
+-- (13.11); a level script (1040_Oil_More, 200_Oil_More in the tape) waits for that state and hands the key to the player of ITS game (InteractStart), then spreads the oil. PROVEN for Ethan's room: joiner
+-- 6306.0 "done here too (Init -> getCoilSpring)" and at 6306.0 "you picked up SpringCoil", without having touched the barrel. That script goes straight to the oil now. A key that comes all the same is
+-- taken out of my bag again, and written down.
+function CFG.bday.key_theirs()
+    local P = CFG.bday
+    P.pass({ "1040_Oil_More", "200_Oil_More" }, "newstateD148C5E6", "newstateEC58F1BD")
+    P.key_at, P.key_why = os.clock() + 3, "it is the other player's"
+end
+function CFG.bday.key_tick(now)
+    local P = CFG.bday
+    if not P.key_at or now < P.key_at then return end
+    P.key_at = nil
+    local n, readable = items.have_count("SpringCoil")
+    if readable ~= true or (tonumber(n) or 0) < 1 then return end
+    local inv = player_object():call("getComponent(System.Type)", sdk.typeof("app.Inventory"))
+    local ok, r = pcall(function() return inv:call("reduceItem", "SpringCoil", 1, false) end)
+    P.n.keys_taken_back = (P.n.keys_taken_back or 0) + 1
+    P.note("a winding key in my bag is taken out again, " .. tostring(P.key_why) .. ((ok and r ~= false) and "" or (" (failed: " .. tostring(r):sub(1, 60) .. ")")))
+end
+-- the clown writes on the other player's arm: its key, finger and quill can not be pressed here meanwhile (the key machine's own end), and my player does not get the "look at the writing" guard of an arm without any
+function CFG.bday.clown_theirs(r)
+    local f = CFG.molded.find_comp(CFG.gsync.child(r.go, "Fsm_InventorySelect1_Coil"):call("get_GameObject"), "via.fsm.Fsm", "^via%.fsm%.Fsm$")
+    local ok = f and CFG.gsync.put(f, "EndState")
+    CFG.bday.note("the clown writes on the other player's arm: played here on the stand-in" .. (ok and "" or " (its key could not be shut)"))
+    CFG.bday.pass({ "1040_GuardTattoo", "200_GuardTattoo" }, "newstate5EB269E2", "StateEnd")
+end
+-- the other player has the bomb, mine is gone. If nobody puts it in, the clock blows up the bomb that lies here (ExplodeTimebomb on sm2130_Timebomb_Get), and an object that is switched off would do nothing: I would be
+-- left alive in a shut room. It is switched on again, not drawn, in the last second (the game's own Wait of 1 s after the press spot went off).
+function CFG.bday.bomb_theirs(key) CFG.bday.bomb = { key = key, at = os.clock(), look_at = -100 } end
+function CFG.bday.bomb_tick(now)
+    local P, b = CFG.bday, CFG.bday.bomb
+    if not b then return end
+    local function over() P.bomb = nil if b.clock then pcall(function() b.clock:release() end) end end
+    if now - b.at > 45 or CFG.jackdo.flag("BumbTimeSafe") == true then over() return end
+    if b.clock == nil and now - b.look_at >= 1 then b.look_at = now b.clock = P.machine("1280_BumbTimeCountStart") if b.clock then b.clock:add_ref() end end
+    local st = b.clock and CFG.gsync.state(b.clock)
+    if st ~= "newstateBF68B2E1" and st ~= "newstate47C7E143" then return end
+    over()
+    local r = CFG.gsync.m[b.key]
+    local ok = pcall(function() CFG.gsync.child(r.go, "sm2130_Timebomb_Get"):call("get_GameObject"):call("set_UpdateSelf", true) end)
+    P.note("the clock has run out and nobody put the bomb in: it goes off here too" .. (ok and "" or " (failed)"))
+end
+-- the plate and the bomb are two moves one after the other: between them the player's parts must stay the stand-in's, or my own player would be made to put the bomb in
+CFG.bday.WALL = { BombSoundStart = true, RemoveEvent_Start = true, BombEvent_Start = true, BumbIn = true }
+function CFG.bday.wall_theirs(key) CFG.bday.wall = { key = key, at = os.clock() } end
+function CFG.bday.wall_tick(now)
+    local P, w, A = CFG.bday, CFG.bday.wall, CFG.anchor
+    if not w then return end
+    local r = CFG.gsync.m[w.key]
+    local st = r and CFG.gsync.state(r.fsm)
+    if not st or now - w.at > 40 then P.wall = nil return end
+    if P.WALL[st] then w.seen = true
+        if A and A.on and A.event == nil and A.ready() then A.retarget(r.fsm, w.key, false) P.n.wall_pointed = (P.n.wall_pointed or 0) + 1 end
+    elseif w.seen then
+        P.wall = nil
+        P.note(string.format("their bomb in the wall: mine is in %s after %.1f s", st, now - w.at))
     end
 end
 function CFG.bday.skip_tick(now)
@@ -21027,13 +21138,17 @@ function CFG.bday.update(now)
     local P = CFG.bday
     if not P.on or now - P.at < P.EVERY then return end
     P.at = now
-    if CFG.busy and CFG.busy.busy then P.arms, P.theirs_arms, P.skips = nil, {}, {} return end
+    if CFG.busy and CFG.busy.busy then P.arms, P.theirs_arms, P.skips, P.cake, P.bomb, P.wall, P.key_at = nil, {}, {}, nil, nil, nil, nil return end
     pcall(P.skip_tick, now)
+    for _, f in ipairs({ P.cake_tick, P.key_tick, P.bomb_tick, P.wall_tick }) do -- (13.59)
+        local ok, err = pcall(f, now)
+        if not ok then P.last_error = tostring(err):sub(1, 140) end
+    end
     pcall(P.arm_tick, now)
 end
 function CFG.bday.report()
     local P = CFG.bday
-    return { about = "13.11: Lucas's birthday room: the item grabs that belong to the other player, and LOSER on their arm", counts = P.n, my_numbers = P.arms and #P.arms or 0, lines = P.lines }
+    return { about = "13.11: Lucas's birthday room: the item grabs that belong to the other player, and LOSER on their arm", counts = P.n, my_numbers = P.arms and #P.arms or 0, lines = P.lines, last_error = P.last_error }
 end
 function CFG.statue.update(now)
     local S = CFG.statue
@@ -37206,7 +37321,37 @@ GS.RUN_ON = {
     { pat = "^200_FlashBack02_StartEffect$", out_of = { EndEvent = true }, enter = { StopEffect = true, FlashBackEnd = true }, set = "StopEffect", only = { EndEvent = true },
         again = true, in_scene = true, after_s = 2, wait_s = 25, what = "is out of the slow flashback", done = { StopEffect = true, FlashBackEnd = true, StateEnd = true } },
     -- (the owner: "winding key in the barrel isnt synced") its last state hides the key and lets the oil run
-    { pat = "^sm1810_CoilSpring_DetailSearchItem$", enter = { getCoilSpring = true }, set = "getCoilSpring", in_scene = true, what = "took the winding key out of the barrel", done = { getCoilSpring = true } },
+    { pat = "^sm1810_CoilSpring_DetailSearchItem$", enter = { getCoilSpring = true }, set = "getCoilSpring", in_scene = true, what = "took the winding key out of the barrel", before = function() CFG.bday.key_theirs() end,
+        done = { getCoilSpring = true } }, -- (13.59: before)
+    -- (13.59, 23 Dec, the owner: "the happy birthday clown doesnt play properly") THE CLOWN WROTE IN ONE GAME ONLY. What is fitted to it (key, finger, quill) goes across as item uses; the press on the key
+    -- afterwards did not. The 22 Dec 04:12 report: the joiner was written on at 5631.7 and the host at 5662.1, each by a press of their own, and in Ethan's room only the host was (6576.5). The other player saw
+    -- an arm move in front of a clown that stood still. READ in the level's file: the press ends in InteractEventSet (the tape) or InteractEventSet_v1 (Ethan), 25 s with the clown, the quill and the player's
+    -- part. That step is told; here the player's part is the stand-in's. Without a stand-in it is not done, and the clown can still be used here.
+    { pat = "^sm1685_TattooDoll_ItemSetGimmick$", enter = { InteractEventSet = true, InteractEventSet_v1 = true }, set = { InteractEventSet = "InteractEventSet", InteractEventSet_v1 = "InteractEventSet_v1" },
+        only = { InteractTest = true }, stand_in = true, in_scene = true, wait_s = 15, before = function(r) CFG.bday.clown_theirs(r) end, what = "had the clown write on their arm",
+        done = { Interact_Written_Word = true, GlobalVariable = true, InteractEventSet = true, InteractEventSet_v1 = true, StateCheck = true } },
+    -- a turn of the key before the finger and the quill are both there: the clown only waves its arm. The first wave comes with the key itself (item use): then mine is on its way already.
+    { pat = "^Fsm_InventorySelect1_Coil$", enter = { AirWrite = true }, set = "AirWrite", only = { InteractTest_CoilSet = true }, in_scene = true, again = true, wait_s = 3, what = "turned the clown's key",
+        done = { SelectSuccess = true, InteractPause2 = true, StateCheck_Pen = true, AirWrite = true, StateSet_Interact_Written_Word = true, EndState = true } },
+    -- (13.59, 23 Dec, the owner: "Sync bomb and placing in hole (ethans happy birthday section)") THE BOMB OUT OF THE CAKE, ETHAN'S ROOM. Each game dropped its own bomb and each player had to put it in the wall
+    -- within 25 s: at 25.3 s the wall's press spot is switched off, and a game whose own wall (sm2144) has not reached BumbSet by then keeps its wall for good (1280_BumbTimeCountStart, 53C10C53). READ in the
+    -- level's files. Now it is one bomb: (a) whoever takes it takes it from both, with the step the game itself makes then (wait -> Motion -> EndState). Not in the first dwell_s of ItemOn: the clock script
+    -- looks for that state, and without having seen it the clock would never start.
+    { pat = "^sm2130_Timebomb_FallingGet$", enter = { wait = true, Motion = true, EndState = true }, set = "wait", only = { ItemOn = true }, dwell_s = 0.5, in_scene = true, wait_s = 20,
+        did = function(key) CFG.bday.bomb_theirs(key) end, what = "took the bomb", done = { wait = true, Motion = true, EndState = true, Finish = true } },
+    -- (b) the wall can be used in both games once one of them has it (the wall does not ask for the item). The step was copied before, but when the look had missed AdvancedEnd mine was put in the empty StateEnd
+    -- (12.153, host 7318.1): the wall there never became ready, the "bomb they couldnt get rid of" of 12.155.
+    { pat = "^1280_BumbGetDoorIntearactOn$", enter = { AdvancedEnd = true, newstate596F08E = true, StateEnd = true }, set = "AdvancedEnd", only = { newstate10856386 = true }, in_scene = true, wait_s = 30,
+        what = "has the bomb: the wall can be used", done = { AdvancedEnd = true, newstate596F08E = true, StateEnd = true } },
+    -- (c) whoever puts it in does it for both: the plate comes off, the bomb goes in (the stand-in's hands), and from BumbSet on every script of this game goes its own way: the bomb leaves my bag
+    -- (1280_BumbReduce), the shutter goes, the wall blows up at the end of my own clock. flag: the story flag that stops the clock is copied to both games; if mine is not in BumbSet flag_s after it (it takes 9 s; no
+    -- stand-in, a lost message, an older build), it is put there, or this wall would stay for good.
+    { pat = "^sm2144_BrokenSecretDoor01A_GimmickDoor$", enter = { StateCheck_Remove_sm9324 = true, BombSoundStart = true, RemoveEvent_Start = true }, set = "StateCheck_Remove_sm9324",
+        only = { StartState = true, BombGetState = true, Message = true, Remove_sm9324 = true }, stand_in = true, in_scene = true, wait_s = 12, did = function(key) CFG.bday.wall_theirs(key) end,
+        flag = "BumbTimeSafe", unless = "c03_4_Main_CakeBomb_DoorOpen", flag_s = 20, flag_set = "BumbSet", what = "puts the bomb in the wall",
+        wait = { StartState = true, BombGetState = true, Message = true, InteractEvent_Remove1 = true, Remove_sm9324 = true, StateCheck_Remove_sm9324 = true, BombSoundStart = true, RemoveEvent_Start = true,
+            BombEvent_Start = true, BumbIn = true },
+        done = { StateCheck_Remove_sm9324 = true, BombSoundStart = true, RemoveEvent_Start = true, BombEvent_Start = true, BumbIn = true, BumbSet = true, EndState = true } },
     -- (13.53, the testers: "the falling grate" fell for one player only) the duct cover a Molded kicks out (the morgue's hallway, the ship's laundry, the tape) is started by a level trigger that asks for an item
     -- of the player who walks in (400_Active_MoldeadSpawn_Souko: ItemTest MorgueKey, which the game shows as "Scorpion Key"), so only the one with the key saw it; the Molded itself is shared already
     -- (the host's come over as copies; the joiner's trigger is told to the host, CFG.spawns).
@@ -37298,12 +37443,13 @@ function GS.flag_tick(now)
         local u = GS.run_on(r.name)
         if u and u.flag then
             local st = GS.state(r.fsm)
-            if st == (u.wait or "DefaultState") and not (u.unless and CFG.jackdo and CFG.jackdo.flag(u.unless) == true) and CFG.jackdo and CFG.jackdo.flag and CFG.jackdo.flag(u.flag) == true then
+            if (type(u.wait) == "table" and u.wait[st] or st == (u.wait or "DefaultState")) and not (u.unless and CFG.jackdo and CFG.jackdo.flag(u.unless) == true) and CFG.jackdo and CFG.jackdo.flag and CFG.jackdo.flag(u.flag) == true then
                 r.up_since = r.up_since or now
                 if now - r.up_since >= (u.flag_s or GS.FLAG_S) and not (CFG.guard and CFG.guard.why(now)) and (r.up_tries or 0) < 3 then
                     r.up_since, r.up_tries, r.ran_on = now, (r.up_tries or 0) + 1, true
-                    local ok = pcall(function() return r.fsm:call("setCurrentState(System.String)", u.set) end)
-                    GS.note(string.format("%s: its story flag is on but it is still %s: %s%s", key, st, u.set, ok and "" or " (failed)"))
+                    local to = u.flag_set or u.set -- (13.59)
+                    local ok = pcall(function() return r.fsm:call("setCurrentState(System.String)", to) end)
+                    GS.note(string.format("%s: its story flag is on but it is still %s: %s%s", key, st, to, ok and "" or " (failed)"))
                 end
             else
                 r.up_since = nil
@@ -37396,17 +37542,18 @@ function GS.serve_run(key, r, list, now, u)
         if s.tp_at and now - s.tp_at < 0.6 then return false end
     end
     if u.only and not u.only[cur] then return false end -- (13.51) mine is not at the step this one follows (yet): looked at again until wait_s
+    if u.dwell_s and (r.st ~= cur or now - (r.since or now) < u.dwell_s) then return false end -- (13.59) mine has only just come to this step
     if u.after_s and now - s.at < u.after_s then return false end -- (13.51) mine first gets the time to do it by itself
     if u.busy and u.busy() then return false end -- (13.54)
     if u.stand_in then -- (13.51) the player's part of it is the stand-in's; without a stand-in it is not done here at all
         local A, n, why = CFG.anchor, 0, "the stand-in is not ready"
         if A and A.on and A.buttons and A.ready() then
-            local part = GS.child(r.go, u.stand_in)
+            local part = u.stand_in == true and r.fsm or GS.child(r.go, u.stand_in) -- (13.59: true = every player part of the object)
             if part then
                 local okr, k = pcall(A.retarget, part, key, false)
                 n = okr and tonumber(k) or 0
                 why = "no player part could be pointed at it"
-            else why = "no " .. u.stand_in .. " under it" end
+            else why = "no " .. tostring(u.stand_in) .. " under it" end
         end
         if n == 0 then
             if now - s.at > 6 then drop() GS.note(string.format("%s: the other player %s: not done here (%s)", key, u.what, why)) end
@@ -37417,10 +37564,12 @@ function GS.serve_run(key, r, list, now, u)
     r.ran_on = true
     if u.tv then r.tv = now pcall(GS.tv_tick, now) end
     if u.padlock then pcall(GS.shut_padlocks) end -- (13.11)
+    if u.before then pcall(u.before, r) end -- (13.59)
     pcall(tracer.crumb, "gsync", "run on " .. key)
     local ok = GS.put(r.fsm, set)
     pcall(tracer.crumb, "clean", "gimmick sync done")
     if ok then r.forced_to, r.forced_at, r.follow_until = (set:gsub("[^%w_]", "")), now, now + GS.FOLLOW_S end
+    if ok and u.did then pcall(u.did, key) end -- (13.59)
     if ok and u.prompt_off then -- (13.54)
         pcall(function() GS.child(r.go, u.prompt_off):call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("app.InteractObjectBase")):call("set_Enabled", false) end)
     end
