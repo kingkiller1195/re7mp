@@ -10046,6 +10046,8 @@ local function inactive_flags(e, motion, p)
         local oku, up = pcall(function() return e.go:call("get_Update") end)
         local okd, dr = pcall(function() return e.go:call("get_Draw") end)
         if oku and up == false and okd and dr == false then parked = true end
+        -- (13.65, 23 Dec) Mia of the mine's visions: awake but not drawn yet = she has not come out here either (see enemy.vision_step)
+        if not parked and okd and dr == false and enemy.vision_here(e.name) then parked = true end
     end
     if tostring(e.name):match("^[Ee]m3000") and e.was_parked ~= parked then -- (13.51) why the house Jack goes missing: gone 7.7 s in the middle of the fight (host 4086.4), cause not known yet
         e.was_parked = parked
@@ -10617,7 +10619,7 @@ end
 enemy.wake_report = function()
     return { about = "12.52: a driven body the game has asleep (UpdateSelf off) is switched on once a second at most (never during a load, cutscene or event); a joiner's copy I woke sleeps again when it "
         .. "is let go without becoming mine. The 12.49 file's 8 frozen Jacks were asleep. NOT PROVEN in the real game.", counts = enemy.n_wake, woken_now = enemy.we_woke, last = enemy.n_wake.last,
-        held_off = enemy.n_held_off } -- (13.45)
+        held_off = enemy.n_held_off, visions = enemy.vision and { counts = enemy.vision.n, my_own_now = enemy.vision.own ~= nil } } -- (13.45; 13.65)
 end
 
 -- (13.45, 22 Dec, measured in two linked copies of the game) WHAT HOLDS A COPY IN PLACE STAYS OFF. Jack stood still on the joiner while the host's walked: two of the parts start_driving switches off,
@@ -10771,6 +10773,50 @@ function enemy.own_run_step(root, e, now)
         r.n = (r.n or 0) + 1
         if r.n <= 3 or r.n % 25 == 0 then enemy_note(string.format("%s: my own one had %.0f, the host's %.0f: set to %.0f by %s (%d times)", root.name, mine, host_hp, target, via, r.n)) end
     end
+end
+
+-- (13.65, 23 Dec, the owner: "Mia chainsaw memory invisible in the salt mine") MIA IN EVELINE'S VISIONS (c04_3_Main, steps 10 to 50). Read in re7.exe and the level files: the scripts that bring her
+-- (Fsm_P0_MiaBorn, P2, P3, P1_EvelynBorn_NextScenario) put her in ThinkState 6, Chapter4_3Illusion, and for that state Em2000ActionController.onSetThinkStateSet sets her to updating ON, drawing OFF.
+-- What draws her, and gives her the chainsaw (equipWeapon 29), is her own AI in its first turn (Goal.Chapter43Battle.processOwn: "not drawn yet"). The joiner's copy has its AI switched off, so
+-- nobody ever drew it, and enemy.wake looks at the drawing only of a body that is ASLEEP. So here, on the joiner, in this part of the story only:
+--   * the host has her out: my copy is drawn (the chainsaw: CFG.ewpn.vision_equip). The host counts her as "parked" until its own game has drawn her (inactive_flags), so she never shows early;
+--   * the host has her away: my copy goes after half a second, not 5 (the give-back below);
+--   * MY game brings her out while the host's is away (each player walks into the triggers himself): she was put back to sleep, unseen and 30 m down. Now my game runs that one itself, with her
+--     AI, until its script takes her away again (15 s, or 2). Only a body that I had put away and my game woke counts: a copy that was merely let go is still taken over by the host's.
+-- NOT TRIED in a game. health.enemy_wake.visions.
+enemy.vision = { own = nil, n = { drawn = 0, own = 0, own_over = 0 } }
+function enemy.vision_here(name)
+    if not tostring(name):match("^[Ee]m2000") or not enemy.in_ch4() then return false end
+    local st = CFG.slow and CFG.slow.story and CFG.slow.story("c04_3_Main")
+    return st ~= nil and st >= 10 and st <= 50
+end
+-- JOINER, once a frame. true = my game runs her itself just now
+function enemy.vision_step(root, e, now)
+    local V = enemy.vision
+    if not tostring(root.name):match("^[Ee]m2000") then return false end
+    if not enemy.vision_here(root.name) or root.go == nil or (CFG.busy and CFG.busy.busy) then V.own = nil return false end
+    local addr, up = root.go:get_address(), root.go:call("get_UpdateSelf")
+    if V.own then
+        if V.own == addr and up == true then return true end
+        V.own, V.n.own_over = nil, V.n.own_over + 1
+        enemy_note(root.name .. ": my game took her out of its vision again")
+    end
+    local d = enemy.driven[root.name]
+    if e and e.alive and not e.inactive then
+        if up == true and root.go:call("get_DrawSelf") == false then
+            root.go:call("set_DrawSelf", true)
+            V.n.drawn = V.n.drawn + 1
+            enemy_note(string.format("%s: awake but not drawn in Eveline's vision, the host has her out: drawn (%d times)", root.name, V.n.drawn))
+        end
+    elseif d and d.parked_hidden and up == true and d.go ~= nil and d.go:get_address() == addr then
+        enemy.let_go(root.name, d, false)
+        enemy.driven[root.name] = nil
+        if CFG.eanim then pcall(CFG.eanim.release, root.name, "my game brought her out in its own vision") end
+        V.own, V.n.own = addr, V.n.own + 1
+        enemy_note(string.format("%s: my game brought her out in its own vision, the host's is away: my game runs her until it takes her away (%d times)", root.name, V.n.own))
+        return true
+    end
+    return false
 end
 
 ----------------------------------------------------------------------------------------------
@@ -11196,6 +11242,10 @@ local function enemy_update(now, dt)
             pcall(enemy.own_run_step, root, e, now)
             e = nil
         end
+        if not root.spawn and state.role ~= "host" then -- (13.65) Mia in the mine's visions
+            local okv, own = pcall(enemy.vision_step, root, e, now)
+            if okv and own then e = nil end
+        end
         -- (13.4, the owner: "the bugs nest ... the health pool isnt the same") the copies out of a pool never had the host's health, only its death: the insects and nests follow it now
         if e and e.alive and not e.inactive and root.spawn and state.role ~= "host" and tostring(root.name):match("^[Ee]m5") and CFG.molded.copies[root.name] then pcall(CFG.pool.follow, root, e, now) end
         -- (10.15) a Molded out of its pool (root.spawn) is not moved here: a position set on a pooled body is undone, and switching its components off broke
@@ -11307,7 +11357,7 @@ local function enemy_update(now, dt)
                         end
                     end
                     -- (13.51, the owner: "walk off infinitely, he disappears for the host") house Jack listed as PARKED is put away at once: for 5 s he walked on here on his own controller with nobody moving him
-                if not in_scene and now - dg.lost_since >= (((e and e.inactive and tostring(root.name):match("^[Ee]m3000")) or (CFG.marg and CFG.marg.gone(root.name, now))) and 0.5 or enemy.GIVE_BACK_S) and not dg.parked_hidden and dg.go then
+                if not in_scene and now - dg.lost_since >= (((e and e.inactive and (tostring(root.name):match("^[Ee]m3000") or enemy.vision_here(root.name))) or (CFG.marg and CFG.marg.gone(root.name, now))) and 0.5 or enemy.GIVE_BACK_S) and not dg.parked_hidden and dg.go then
                         dg.parked_hidden = true
                         pcall(function() dg.go:call("set_UpdateSelf", false) end)
                         pcall(function() dg.go:call("set_DrawSelf", false) end)
@@ -17105,12 +17155,23 @@ X.BRING_NAMES = { "sm1719_guillotinedoorbutton",
     -- (12.164, 18 Dec, the owner: "when one player presses the elevator buttons it should teleport the other player to them and press the same button for them", "when in the elevator they
     -- are trapped if it closes") the ship's lift (sm1881 switches, sm1874 panel) and the salt mine's lift (sm1909 switches, its sm1874 panel under sm1891_SaltMineLift01A_UpDown): the other
     -- player is taken to the one who pressed, then the same button is pressed here, so both ride it.
-    "shipelevatorswitch", "shipelevatorcontrolpanel", "saltmineliftswitch", "saltminelift01a_updown" }
+    "shipelevatorswitch", "shipelevatorcontrolpanel", "saltminelift01a_updown" }
+-- (13.65, 23 Dec, the owner: "Elevator door button should not force in salt mine") THE MINE'S LIFT HAS TWO KINDS OF BUTTON (level file c04_CaveEV01, its Fsm_Switch / Fsm_Button / Fsm_Lift):
+--   * sm1909_SaltMineLiftSwitch01A_Push_1F and _Push_B1F, on the wall OUTSIDE, one per floor: "call the lift". It is there already = its door opens. DOOR_NAMES: nobody is moved, nobody's Ethan
+--     presses; it is played on the stand-in (EventAction_Push_PL beside the button), then its machine runs as before (FsmExecute, 13.45). No stand-in: it waits, and is not pressed without one.
+--   * sm1874_ShipElevatorControlPanel01A_Push INSIDE the cage (under sm1891_SaltMineLift01A_UpDown): THE RIDE. As before the other player is brought and presses it too: nobody is left behind or
+--     shut out, also when the door did not open for him. NOT TRIED in a game: that the switch's own move ends when the stand-in does it.
+X.DOOR_NAMES = { "saltmineliftswitch" }
+function X.door_name(all)
+    all = tostring(all):lower()
+    for _, w in ipairs(X.DOOR_NAMES) do if all:find(w, 1, true) then return true end end
+    return false
+end
 -- (12.168, 18 Dec, the owner: "elevator teleports but doesnt press the button") A LIFT BUTTON IS PRESSED BY MY OWN PLAYER. The joiner's 12.166 file: the host pressed 1F at 655, the joiner
 -- was taken there and the press was "played on the stand-in body: 7 player part(s)", so the lift's event ran for the stand-in and the joiner's lift did not go; the host's file: the joiner's
 -- B2F press was played on the host's stand-in too and the host had to press B2F again himself (833.6). A lift only leaves with the player in it, so these are pressed as the garage shutter is.
 -- (13.11) the lever and the stove knob move nobody: no player part is looked for (it would find the candle's and the doll's, under the same stove)
-X.OWN_PRESS_NAMES = { "twist the lever", "interact_burner", "shipelevatorswitch", "shipelevatorcontrolpanel", "saltmineliftswitch", "saltminelift01a_updown" }
+X.OWN_PRESS_NAMES = { "twist the lever", "interact_burner", "shipelevatorswitch", "shipelevatorcontrolpanel", "saltminelift01a_updown" }
 -- (13.37, 22 Dec, the owner: "if you use the gate to wobble it, it will work perfectly and the gate will shake but once the other player does it it can no longer shake") A GATE THAT IS
 -- SHAKEN AGAIN AND AGAIN. The press counts of the two games are compared (pressed here already), and a press of my own within 30 s of theirs stops theirs (12.95, for the garage shutter):
 -- the 13.36 files, the iron gate at the start: the host shook it twice (both played on the joiner), the joiner shook it (count 3, "already" on the host), the host shook it 10 s later
@@ -17563,6 +17624,8 @@ function X.apply_one(e, now)
     -- (12.41, 3 Dec: "every interaction should be done with the stand-in, this means better interactivity between the 2 players") The stand-in is now the DEFAULT for every press, not only the
     -- scripted names and phones: any button whose game event has a player part is pointed at the stand-in, so none of them walks or turns MY player. A plain button with no player part found is
     -- pressed as before (only a scripted one is held back, as in 12.33); the counters say how many plain presses went through the stand-in.
+    local door = X.door_name(e.key) -- (13.65) never by my own Ethan
+    if door and not (A ~= nil and A.on and A.buttons and A.ready()) then X.n.door_waits = (X.n.door_waits or 0) + 1 return false end
     -- (12.147, the owner: "the button doesnt force interact") THE GARAGE SHUTTER SWITCH IS PRESSED BY MY OWN PLAYER. The joiner's 12.146 file: the story sync had moved him to the switch (2706.6), the
     -- press was pointed at the stand-in (2706.9, "2 player part(s)"), so the scene c03e02_10 ran without him, the force found it "already started" and he stood there pressing the dead switch
     -- 8 times until the next scene (2714.6). It is the start of a scene both are in, so here the game is meant to take the player.
@@ -17571,6 +17634,10 @@ function X.apply_one(e, now)
             local near_part = false
             for _, w in ipairs(X.NEAR_PART) do if lower_names:find(w, 1, true) then near_part = true end end
             local parts, why_not = A.retarget(r.c, e.key, near_part)
+            if door and parts == 0 then -- (13.65)
+                X.event(string.format("%s: no player part found on it (%s): not pressed here, my player can press it", e.key, tostring(why_not or "nothing to point at")))
+                return true
+            end
             if parts > 0 then
                 via_text = string.format(", played on the stand-in body: %d player part(s) pointed at it", parts)
                 if not scripted and not phone then A.n.press_plain_via = (A.n.press_plain_via or 0) + 1 end
@@ -44242,6 +44309,27 @@ function W.equip(name, root, it, now)
     end
 end
 
+-- (13.65, 23 Dec) HER CHAINSAW IN THE MINE'S VISIONS. In step 40 the joiner's old log has it drawn but not in her hand ("showed ChainSaw" at 10411.8, "ChainSaw+" without "@"), and W.equip had used up its 4 tries
+-- for "Em2000" on the wood piece. The game's own call for her there is equipWeapon(ChainSaw, right hand); the same one is made for the copy, in the game's turn: 3 tries, 3 s apart, new ones for a later vision.
+W.VISION_TRIES, W.VISION_GAP_S, W.VISION_NEW_S = 3, 3, 12
+function W.vision_equip(name, root, it, now)
+    local e = W.vision_rec
+    if not e or now - e.at > W.VISION_NEW_S then e = { n = 0, at = -100 } W.vision_rec = e end
+    if e.n >= W.VISION_TRIES or now - e.at < W.VISION_GAP_S then return end
+    local mgr = W.manager_of(root)
+    local eq = mgr and W.equip_info(mgr)
+    local id, hand = eq and W.weapon_id(eq, it.name), eq and W.right_hand(eq)
+    if id == nil or hand == nil then return end
+    e.n, e.at = e.n + 1, now
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+        local d = enemy.driven[name]
+        if not d or d.parked_hidden or (CFG.busy and CFG.busy.busy) then return end -- (she is away again)
+        local ok, err = pcall(function() eq.m:call(mgr, id, hand) end)
+        W.n[ok and "equipped" or "equip_failed"] = W.n[ok and "equipped" or "equip_failed"] + 1
+        W.note(string.format("%s: Eveline's vision: %s put in her hand (%s)", name, it.name, ok and "ok" or tostring(err):sub(1, 80)))
+    end
+end
+
 -- (12.48, found by the fake-game test: "attempt to call a nil value (global 'gfield')") the file's gfield is a local of other blocks, not visible here: this module reads a field itself
 function W.gfield(o, name)
     if o == nil then return nil end
@@ -44389,6 +44477,11 @@ function W.update(now)
                         -- (12.57) a copy, the host's body of one the joiner runs, or a body whose own game shows nothing in its hand (a Jack just handed over, still empty-handed)
                         if okl and list and not (W.is_copy(name) or W.is_mine_for_host(name) or W.key_of(list) == "-") then list = nil end
                         if okl and list and W.in_car(name) then list = nil end -- (13.51)
+                        local vision = enemy.vision_here(name) -- (13.65)
+                        if vision and enemy.driven[name] and enemy.driven[name].parked_hidden then -- she is away: a saw that is not in her hand goes too
+                            for _, it in ipairs(okl and list or {}) do if it.drawn and not it.attached then pcall(function() it.go:call("set_DrawSelf", false) end) end end
+                            list, okl = nil, true
+                        end
                         if okl and list then
                             local wanted = {}
                             for nm in tostring(w.key):gmatch("[^,]+") do
@@ -44396,7 +44489,8 @@ function W.update(now)
                             end
                             for _, it in ipairs(list) do
                                 local want_it = wanted[it.name] ~= nil
-                                if wanted[it.name] == true and not it.attached then pcall(W.equip, name, root, it, now) end -- (12.57) not in the hand at all: showing it would not put it there
+                                if vision and want_it and it.name:lower():find("chainsaw", 1, true) then if not it.attached then pcall(W.vision_equip, name, root, it, now) end -- (13.65)
+                                elseif wanted[it.name] == true and not it.attached then pcall(W.equip, name, root, it, now) end -- (12.57) not in the hand at all: showing it would not put it there
                                 if want_it and not it.drawn then
                                     local ok = pcall(function() it.go:call("set_DrawSelf", true) end)
                                     if ok then W.n.shown = W.n.shown + 1 W.note(string.format("%s: showed %s (the one that runs her has it drawn)", name, it.name)) else W.n.errors = W.n.errors + 1 end
@@ -44460,7 +44554,7 @@ function W.saw_tick(now)
     local T, F = W.saw, CFG.miawalk and CFG.miawalk.flag
     if not W.on or not F or now - T.at < W.SAW_EVERY then return end
     T.at = now
-    if F("c01_Main_LastBattle") ~= true or (CFG.busy and CFG.busy.busy) then
+    if F("c01_Main_LastBattle") ~= true or enemy.in_ch4() or (CFG.busy and CFG.busy.busy) then -- (13.65: the attic's rules are not for the visions in the mine, that flag stays on)
         if T.frozen then pcall(function() T.frozen:call("set_UpdateSelf", true) end) end -- (13.38)
         T.dead_at, T.stopped, T.fought, T.frozen, T.off_at = nil, nil, nil, nil, nil
         return
