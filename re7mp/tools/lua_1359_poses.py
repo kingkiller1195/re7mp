@@ -40,7 +40,7 @@ w = cut("local hold = set > 0 and G.gun_wanted", "elseif G.MELEE_SETS"); ok("gun
 # ---- the narrow gap
 L = lupa.LuaRuntime(unpack_returned_tuples=True)
 L.execute("CFG = { jack = { BANK = 30, n = {} } } state = { speed = 0 }")
-L.execute(cut("CFG.jack.SIDE = {", "function CFG.jack.want("))
+L.execute(cut("function CFG.jack.mirrored(", "function CFG.jack.want("))
 L.execute('''T = 10 function go(s, sp, id) state.speed = sp local w for _ = 1, s * 20 do T = T + 0.05 w = CFG.jack.sidestep({}, id or 11, "pl0000_Hands_Sideways_move", T) end return w.step, w.speed, w.key end''')
 go = L.globals().go
 a = go(0.5, 0.4); b = go(0.5, 0.4); c = go(1, 0.4); d = go(5, 0); e = go(0.1, 0.4); f = go(0.1, 0.4, 12)
