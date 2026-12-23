@@ -21866,6 +21866,7 @@ function CFG.retry.update(now)
     local busy = CFG.busy and CFG.busy.busy
     if R.over_at and (busy or now - R.over_at > 300) then R.over_at = nil end -- (13.20)
     pcall(R.cont_tick, now) -- (13.39)
+    pcall(R.prompt_tick, now) -- (13.54)
     if R.pending_at then
         if now - R.pending_at > R.PEND_S then R.pending_at = nil
         elseif not busy then
@@ -21899,7 +21900,39 @@ function CFG.retry.report()
     local R, now = CFG.retry, os.clock()
     return { on = R.on, hooked = R.hooked, hooked_birthday = R.hooked2, hooked_story = R.hooked3, last = R.last, mine = R.n.mine, told = R.n.told, heard = R.n.heard, done = R.n.done, failed = R.n.failed,
         echo = R.n.echo, pended = R.n.pended, no_load = R.n.no_load, shared_s_ago = R.shared_at and math.floor(now - R.shared_at) or nil, lines = R.lines,
-        hooked_continue = R.hooked4, cont_told = R.n.cont_told, cont_pressed = R.n.cont_pressed } -- (13.39)
+        hooked_continue = R.hooked4, cont_told = R.n.cont_told, cont_pressed = R.n.cont_pressed, -- (13.39)
+        start_prompt_skipped = R.n.prompt_skipped or 0, start_prompt_failed = R.n.prompt_failed or 0 } -- (13.54)
+end
+-- (13.54, 23 Dec, the owner: "when the reset is put through, the loading screen goes through a press f to start screen") THE "PRESS TO START" AFTER A SHARED RESTART. Read in re7.exe: when a load is done
+-- SceneActivater.isLoadEnd asks checkTipsEnded, which shows the tips screen's prompt (TipsGUI.showSkipPanel) and lets the scene start only when that screen's isSkipEnded is true. A key press does nothing
+-- else than set it (TipsGUI.onOpenUpdate). Each game waits for its own player, so after a shared restart one could be playing while the other still looked at the tips. After a shared restart it is
+-- set here, PROMPT_S after the prompt is up. Any other load (Continue, Load game) keeps its prompt. If it does not take in 3 tries the prompt stays and the key works as ever. NOT TRIED in a game.
+CFG.retry.PROMPT_S, CFG.retry.PROMPT_FOR_S = 0.3, 180
+function CFG.retry.prompt_tick(now)
+    local R = CFG.retry
+    if not R.on or not R.shared_at or now - R.shared_at > R.PROMPT_FOR_S or R.prompt_done == R.shared_at or now - (R.prompt_at or -100) < 0.2 then return end
+    R.prompt_at = now
+    if not peer_present(now) then return end
+    local mm = sdk.get_managed_singleton("app.MenuManager")
+    if mm == nil or mm:call("isWaitTipsSkip") ~= true then R.prompt_since = nil return end
+    R.prompt_since = R.prompt_since or now
+    if now - R.prompt_since < R.PROMPT_S then return end
+    local arr = scene_object():call("findComponents(System.Type)", sdk.typeof("app.TipsGUI"))
+    local done = false
+    for _, c in ipairs(arr and CFG.mold.items(arr) or {}) do
+        local ok, set = pcall(function()
+            if c:call("get_isWaitSkip") ~= true then return false end
+            c:call("set_isSkipEnded", true)
+            return c:call("get_isSkipEnded") == true
+        end)
+        done = done or (ok and set)
+    end
+    R.prompt_tries = done and 0 or (R.prompt_tries or 0) + 1
+    if not done and R.prompt_tries < 3 then return end
+    R.prompt_done, R.prompt_since, R.prompt_tries = R.shared_at, nil, 0
+    local k = done and "prompt_skipped" or "prompt_failed"
+    R.n[k] = (R.n[k] or 0) + 1
+    R.note(done and "the loading screen's \"press to start\" is answered for me (a shared restart)" or "the loading screen's \"press to start\" could not be answered: press the key")
 end
 
 -- (13.21, the owner: "the on death systems shall copy the hosts settings") ONE SET OF RULES WHEN SOMEBODY DIES: THE HOST'S. Two testers had different choices (Independent and Downed and revive): the
