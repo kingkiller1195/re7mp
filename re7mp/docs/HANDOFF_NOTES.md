@@ -1,5 +1,20 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.71 (not released), 23 Dec, by Claude A: house Jack in the garage, Ethan's voice at the backyard TV
+
+The 22:26 report, both files 13.67 (host clock = joiner clock + 54.4 s; the owner is the joiner). **Checked in a stand-in only (`tools/lua_1371_garage.py`), not run in the game.**
+
+| Asked | Cause and change | State |
+|---|---|---|
+| "teleporting jack in this report too" | host 5324.3: his knee grab on the host begins; 5325.9: in the middle of it he is given the joiner as target, so the hold is told as one on the joiner, whose own Jack does it again 2.8 m away. He keeps the one he holds now (`A.update`, `hold_kept`) | proven for one of the four grabs. The other three really were on the joiner; there the jump at the hand-back is what 13.70 slides |
+| "jack when he explodes he then is sanding up and saying quotes while glitching out" | his last hold (Chapter3Battle1FinalClimax_EM) stood on its last frame after the explosion, as it should, and our rule for hung grabs (`A.grab_end`) ended it at 5459.6, 1.3 s after the fight was over: he got up. Only the grabs in `enemy.GRAB_KINDS` are ended now. The joiner's copy, put to sleep by the level at 5419.2, was woken again by `enemy.wake`: left asleep for 60 s after c03_1_Main_GarageBattleEnd (`enemy.garage_over`) | proven |
+| "jack also doesnt turn the cars steering wheel" | read: `CarInGarage.applySteeringOnPlayerDriving` turns the joint `Handle` only as far as a player drives. The same turn is made for Jack in both games (`S.turn_wheel`). His hands do not follow it | read, the look is not tried |
+| "lucas tv after the happy birthday section plays but doesnt play ethans audio" | only the one who presses plays c03e43_00, and Ethan's line is taken to be in that move (read: lines in clips go through `SequenceController.drawMessage`). It is told on the speech message as "EthanAtTV" and said there by the other's own Ethan (`V.at_tv`) | likely; both games need 13.71 |
+
+- "jack park: ... back" was written every second (1300 lines in the host's file, which pushed older lines out): once per change now.
+- **Read next:** `enemy_aim` counts `hold_kept`; `garage_car.counts.wheel_turns` and the line "the steering wheel is left alone"; `enemy_speech.counts.tv_lines` and "told: EthanAtTV" (0 = his line does not go through `drawMessage`).
+- **Risk:** if the level does not put Jack away itself on the host after the explosion, he stays lying there.
+
 ## 13.70 (not released), 23 Dec, by Claude A and four helpers: the 22:09 report and Ethan's friend
 
 Both files of that report are 13.67 (host clock = joiner clock + about 54.5 s). **Checked in stand-ins only, not run in the game.**
