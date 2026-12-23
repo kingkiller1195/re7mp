@@ -65,6 +65,7 @@ a, b = game(), game(); b.execute("GONE = true"); a.execute(f"level('{FB2}', '4-1
 a, b = game(), game()
 for g in (a, b): g.execute("flow.num = 900 level('900_EngineRoomEvelineActiveMessage', '4-1_00')"); g.eval("did")()
 both(a, b, 3); a.execute("level('900_EngineRoomEvelineActiveMessage', '4-1_02') flow.num = 950"); a.eval("did")(); b.execute("flow.num = 950"); both(a, b, 20); ok(b.eval("did")() == "normal snd-" and a.eval("did")() == "", "the engine room, pulled to 950 before its own end: put back, once")
-a, b = game(), game(); a.execute("flow.name, flow.num = 'c04_3_MainFlow', 30 level('30_FB_StartEffect_3ndBattle', '4-1_00', '4-3_01') tick(1) flow.num = 40 did() tick(60)"); ok(a.eval("did")() == "", "the mine's third vision goes on over the next steps")
+a, b = game(), game(); a.execute("flow.name, flow.num = 'c04_3_Main', 20 level('20_FB_StartEffect_2ndBattleB_1', '4-1_00', '4-3_01') tick(1) flow.num = 30"); a.eval("did")(); a.execute("tick(60)"); ok(N(a, "own_left_on") == 1 and "normal" in a.eval("did")(), "the mine's second vision, pulled to 30 before its own end: put back, once")
+a, b = game(), game(); a.execute("flow.name, flow.num = 'c04_3_Main', 30 level('30_FB_StartEffect_3ndBattle', '4-1_00', '4-3_01') tick(1) flow.num = 40 did() tick(60)"); ok(a.eval("did")() == "", "the mine's third vision goes on over the next steps")
 a.execute("CFG.flash.receive('c|1|3') CFG.flash.receive('w|0') CFG.flash.receive('f|9')"); ok(a.eval("next(CFG.flash.theirs)") is None and N(a, "errors") == 0, "the other messages of this kind are left alone")
 print("all fine" if not bad else f"{bad} FAILED"); raise SystemExit(bad > 0)

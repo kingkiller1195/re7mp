@@ -52291,7 +52291,7 @@ function F.steps() -- the chapter's story steps
     local t = {}
     for _, r in pairs(CFG.flow and CFG.flow.flows or {}) do
         local nm = tostring(r.name)
-        if nm:match("^c04_%d_MainFlow$") then t[nm] = tonumber(r.num) end
+        if nm:match("^c04_%d_Main") then t[nm] = tonumber(r.num) end -- (the mine's last part is called c04_3_Main in every report, the others ..._MainFlow)
     end
     return t
 end
@@ -52402,7 +52402,7 @@ function F.look_own(now)
     if not o.moved then
         for nm, st in pairs(F.steps()) do
             local was = o.steps[nm]
-            if was and st > was and not (nm == "c04_3_MainFlow" and was >= 30) then o.moved = now end
+            if was and st > was and not (nm:find("^c04_3_Main") and was >= 30) then o.moved = now end
         end
     elseif now - o.moved >= F.MOVED_S then
         F.n.own_left_on = F.n.own_left_on + 1
