@@ -2,6 +2,19 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 36
+
+**Everyone needs this version, above all if you have alpha 35:** a fault in alpha 35 could leave a player unable to walk. **Nothing in it has been played yet**, so save often and please send a bug report from every player if something is wrong. The host's report helps most. Please check that your launcher shows v0.13 alpha 36.
+
+- **Slow walks:** after some slow sections (the back yard, the ship, the mine, Eveline's visions) alpha 35 could stop you completely instead of giving you your normal speed back. If you are stuck like that, install this version and load your last save.
+- **Mia's laptop:** if her video does not start for the second player, the mod now starts it.
+- **The falling grate:** its Molded should no longer be missing when the host gets there late.
+- **Body bags:** one kicked by the joiner no longer hurts chainsaw Jack twice.
+- **Garage:** Jack should no longer stay away after the police officer's scene when the host's scene ends last.
+- **Andre's body and the backyard TV** should work for both players more often.
+- **Eveline's visions** are not shown a second time.
+- The mod does a little less work in the background.
+
 ## v0.13 alpha 35
 
 **Everyone needs this version. Nothing in it has been played yet**, and it changes a lot, so save often and please send a bug report from every player if something is wrong. The host's report helps most. Please check that your launcher shows v0.13 alpha 35.

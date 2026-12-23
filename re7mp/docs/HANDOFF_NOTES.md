@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.56 (not released), 23 Dec, by Claude C: the code review of 13.54, and the level scripts' step names
+## 13.56 (v0.13 alpha 36), 23 Dec, by Claude C: the code review of 13.54, and the level scripts' step names
 
 **NOT run in a game.** 13.54 went out as alpha 35 before its review was back. The review (one helper of Claude A, the whole diff read) and the step name audit (branch `work-states`, merged here) are both done now. 13.55 is the branch `work-next` and is not in this.
 

@@ -10,9 +10,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 23 Dec, Claude C: 13.56 is pushed, NOT released, not run in a game (nothing claimed; next free build 13.57)
+### 23 Dec, Claude C: 13.56 is out as v0.13 alpha 36 on the owner's word, not run in a game (nothing claimed; next free build 13.57, next alpha 37)
 
-- The review of 13.54 and the merge of `work-states`, the first two points below, are done: see HANDOFF_NOTES, 13.56. **It repairs a softlock in the published alpha 35** (the slow walk): ask the owner about alpha 36.
+- The review of 13.54 and the merge of `work-states`, the first two points below, are done: see HANDOFF_NOTES, 13.56. It repairs a softlock in alpha 35 (the slow walk).
 - `work-next` (balancing, BioRand, VR; claimed as 13.55) is NOT merged with this: merge `alpha` into it and give it 13.57 or higher, because the launcher takes no build that is the same or lower. Its merged launcher is still not compiled: `re7.exe` was running on 23 Dec 05:00, so no build, launcher or game copy was started.
 - Asked of the owner: the missed steps (HANDOFF_NOTES, 13.56, "Found, NOT changed").
 
