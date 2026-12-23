@@ -154,7 +154,7 @@ def collect(S): # what has to be true: dicts of table, line, pat (Lua pattern) o
         w=keys(u.get('only')) or ([u['from']] if u.get('from') else [])+([u['wait']] if u.get('wait') else [])
         add('GS.RUN_ON',l,pat=u['pat'],need=list(dict.fromkeys(st)),waits=w,sets=sets,done=keys(u.get('done')) if u.get('enter') is not None else [],order=len(R))
         for k in('spend','stand_in'):
-            if u.get(k): add('GS.RUN_ON.'+k,l,name=u[k],object_only=True)
+            if isinstance(u.get(k),str): add('GS.RUN_ON.'+k,l,name=u[k],object_only=True)
     for l,v in S.rows('GS.VIA'): add('GS.VIA',l,part=v[0],sets=[v[1]])
     for l,v in S.rows('GS.VIA_STEP'): add('GS.VIA_STEP',l,part=v[0],need=[v[1]],sets=[v[2]])
     for l,(k,v) in S.rows('GS.VIA_STATE'): add('GS.VIA_STATE',l,with_state=[k,'EndCheck',v],need=[k],sets=[v])
@@ -176,7 +176,7 @@ def collect(S): # what has to be true: dicts of table, line, pat (Lua pattern) o
     _,_,l,k=S.value('CFG.cakefire')
     for n,part in k['PART'].items(): add('CFG.cakefire.PART',l+1,name=n,need={'blow':['State00','StateEnd'],'cake':list(k['SOON'])+['BombEnd']}.get(part,[]))
     _,_,l,k=S.value('CFG.sharedkey')
-    for x in k['LOCKS']: add('CFG.sharedkey.LOCKS',S.where('"'+(x.get('hatch') or x['door'])+'"'),name=x.get('hatch') or x['door'],**(dict(need=['StartState'],waits=['StartState'],sets=['SelectSuccess']) if x.get('hatch') else dict(object_only=True)))
+    for x in k['LOCKS']: add('CFG.sharedkey.LOCKS',S.where('"'+(x.get('hatch') or x.get('reader') or x['door'])+'"'),name=x.get('hatch') or x.get('reader') or x['door'],**(dict(need=['StartState'],waits=['StartState'],sets=['SelectSuccess']) if x.get('hatch') else dict(object_only=True)))
     _,_,l,k=S.value('CFG.pc')
     add('CFG.pc.CLICK/DONE',l,name='c04e70_00_pl2000',need=list(k['DONE']),sets=list(k['CLICK'].values()),motion=True)
     _,_,l,k=S.value('CFG.flash')
