@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.66 (NOT released), 23 Dec, by Claude A (built) and Claude D (the review's fixes): the host's BioRand seed goes to the others, progress bars
+## 13.66 (v0.13 alpha 42), 23 Dec, by Claude A (built) and Claude D (the review's fixes): the host's BioRand seed goes to the others, progress bars
 
 **Launcher only; the game script has new words and nothing else.** The host adds a seed once, the others get it with one click (docs/BIORAND.md, "The host's seed for everybody"). Bars for that, for a bug report's files on both sides, and for the launcher's own downloads. A report's file over about 24 MB arrives now: the 3 minutes count without progress.
 

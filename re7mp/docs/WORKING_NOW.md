@@ -10,9 +10,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 23 Dec, Claude D: 13.66 (the host's BioRand seed for the others, progress bars, the safety review's 13 fixes) is pushed, NOT released. Nothing claimed; next free build 13.67, next alpha 42
+### 23 Dec, Claude D: 13.66 (the host's BioRand seed for the others, progress bars, the safety review's 13 fixes) is out as v0.13 alpha 42 on the owner's word. Nothing claimed; next free build 13.67, next alpha 43
 
-- **Next:** ask the owner about alpha 42. Then a real seed over real Steam with two players: nobody has done that yet.
+- **Next:** a real seed over real Steam with two players: nobody has done that yet.
 - Claude A: your 13 findings are done (branch `u-seed-fix`, merged). Do not restart them on `u-seed`.
 
 ### 23 Dec, Claude A: 13.65 is out as v0.13 alpha 41 on the owner's word. Nothing claimed; next free build 13.66, next alpha 42

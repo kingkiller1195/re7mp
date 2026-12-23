@@ -2,6 +2,17 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 42
+
+**Everyone needs this version.** Please check that your launcher shows v0.13 alpha 42. The new parts were tested on one PC only, not yet with a real BioRand seed, over Steam or in the game, so please send a bug report if something is wrong.
+
+- **BioRand 7 (experimental): the host's seed goes to the other players.** The host adds the seed ZIP once. The other players' launchers then offer to get the same seed with one click, so nobody has to send the file around. A big seed can take several minutes.
+- **You decide:** your launcher shows what is in the seed and asks before it puts anything in. Only say yes to a host you know. If it warns about scripts it does not know, No is the safe answer.
+- **RE7 must be closed** while a seed is put in. Start a new game for it, and keep your old saves apart from it. As before, make the seed with random enemies, extra enemies and random events OFF.
+- **Your old seed is safer:** the launcher checks that the new one fits before it takes the old one out, and it does not close or update in the middle of that.
+- **Progress bars** for seeds, for the other players' bug report files and for the launcher's own updates.
+- **Bug reports:** large files from the other players should arrive now instead of being given up after 3 minutes, and pressing Stop no longer leaves a report waiting for ever.
+
 ## v0.13 alpha 41
 
 **Everyone needs this version.** Please check that your launcher shows v0.13 alpha 41. The points marked (tried) worked in two linked copies of the game; the others have not been tried in the game yet, so please send a bug report if something is wrong.
