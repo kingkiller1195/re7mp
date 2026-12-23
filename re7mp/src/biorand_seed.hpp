@@ -1,0 +1,143 @@
+#pragma once
+// (13.55, 23 Dec) BIORAND SEEDS (stage R1 of docs/BIORAND.md): is this ZIP a BioRand 7 seed, what is in it, put it into the RE7 folder, take exactly those files out
+// again, and say whether two players have the same one.
+//
+// What a seed is (read in BioRand's own source, github.com/biorand/re7 at da783a32a1, 5 Nov 2026; nothing of it is used here): the "Patch" ZIP holds, for the folder with
+// re7.exe, re_chunk_000.pak.patch_001.pak (the seed), usually patch_002 (shared pictures and models), reframework/autorun/BioRand7.lua with its BioRand7/ folder, and
+// reframework/data/BioRand7/config.json + spawn_groups.json; beside them logs, spoilers and a config.json for reading, which the game does not need.
+//
+// WHERE THE SECOND PAK GOES. Steam's own file list for RE7 has re_chunk_000.pak.patch_002.pak to patch_008.pak, all 0 bytes; patch_001 is not in it. BioRand's guide has the
+// player overwrite the empty 002. We never overwrite a file of the game. Read in re7.exe (0x2510de0): the game tries patch_000, 001, 002 ... 099 and stops at the first number
+// ABOVE 0 that cannot be opened (an empty file cannot: its first 16 bytes are asked for); 000 may be missing. The later number wins. So with the empty 002 there, only 000 and
+// 001 are ever read: the seed goes to 001 and the shared files to 000. That order only matters for a file that is in both, and then this refuses (the two PAKs of a seed never
+// share one: BioRand leaves the shared copy out). READ IN THE CODE, NOT TRIED IN THE GAME.
+//
+// Safety: only the names listed in wanted_name() are ever written, never over a file that is there; the list of what was written (names, sizes, SHA-256) is kept in
+// reframework/data/re7mp_biorand.json, which the game script reads as well; an install that stops half-way is undone, now or at the next start; only unchanged files are deleted.
+// Nothing here knows about windows or threads (tests/core_tests.cpp, test_biorand_seed).
+#include <cstdint>
+#include <filesystem>
+#include <functional>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace re7mp {
+
+std::string sha256_hex(const uint8_t* data, size_t n);
+// The SHA-256 of a file, read in pieces. False when it cannot be read.
+bool sha256_file(const std::filesystem::path& p, std::string& hex, uint64_t& size);
+
+struct SeedFile {
+    std::string path;  // under the RE7 folder, with '/': "reframework/autorun/BioRand7.lua"
+    uint64_t size = 0;
+    std::string sha;
+    std::vector<uint8_t> data;  // only while a ZIP is being installed
+};
+
+// What a seed's settings say, in words for players.
+struct SeedAbout {
+    std::vector<std::string> shuffles;     // "items", "key items" ...
+    std::vector<std::string> unsupported;  // parts that do not work in co-op yet
+};
+
+struct SeedPack {
+    bool ok = false;
+    std::string err;          // for the player, when not ok
+    std::string seed;         // the seed number as text; "" = the ZIP does not say
+    std::string fingerprint;  // 16 hex digits
+    std::vector<SeedFile> files;
+    std::vector<std::string> left_out;  // names in the ZIP that are not installed (logs, spoilers)
+    bool has_scripts = false;
+    bool paks_apart = true;  // the PAKs share no file (needed for the 000 / 001 order)
+    uint64_t bytes = 0;
+    SeedAbout about;
+};
+
+// Checks a ZIP held in memory and unpacks what would be installed. Never touches the disk.
+SeedPack read_seed_zip(const std::vector<uint8_t>& zip);
+
+// Where the PAKs of a seed can go in this folder. numbers[i] is for the i-th PAK (lowest number of the ZIP first).
+struct PakSlots {
+    bool ok = false;
+    std::vector<int> numbers;
+    std::string why;
+};
+PakSlots choose_pak_slots(const std::filesystem::path& game_dir, size_t count, bool paks_apart);
+std::string pak_patch_name(int number);  // 1 -> "re_chunk_000.pak.patch_001.pak"
+
+enum class SeedState {
+    None,    // no seed
+    Ours,    // put in by this program, every file still there
+    Broken,  // put in by this program, but half-way, or files are missing or changed size
+    ByHand,  // BioRand's files are there, not put in by this program
+};
+struct InstalledSeed {
+    SeedState state = SeedState::None;
+    std::string seed, fingerprint;  // fingerprint "" = not worked out
+    std::string text;               // one line for the page
+    SeedAbout about;
+    std::vector<SeedFile> files;    // (Ours, Broken) the list that was kept
+    std::vector<std::string> dirs;  // folders this program made for it
+    std::string foreign_pak;        // a PAK patch that is neither the game's nor the seed's
+};
+std::filesystem::path seed_record_path(const std::filesystem::path& game_dir);
+// `deep`: a seed that was put in by hand gets its fingerprint worked out (reads its PAKs: not on the window's thread) and noted for the game script.
+InstalledSeed installed_seed(const std::filesystem::path& game_dir, bool deep);
+
+struct SeedHooks {
+    std::function<bool()> game_running;  // true = refuse
+    int fail_after = -1;                 // tests only: writing stops with an error after this many files
+    bool die_after_fail = false;         // tests only: ... and nothing is undone, as after a power cut
+};
+struct SeedResult {
+    bool ok = false;
+    std::string message;             // for the player
+    std::vector<std::string> lines;  // for the log
+};
+// Puts a checked ZIP in (its data is used up). Refuses while the game runs, over any existing file, with a seed in already, or without a free PAK place.
+SeedResult install_seed(const std::filesystem::path& game_dir, SeedPack& pack, const SeedHooks& hooks);
+// Takes out the files this program put in, each only when it is unchanged.
+SeedResult remove_seed(const std::filesystem::path& game_dir, const SeedHooks& hooks);
+// An install that was cut off (the program or the PC stopped) is undone. True when there was one; the result says how it went.
+bool recover_seed(const std::filesystem::path& game_dir, const SeedHooks& hooks, SeedResult& out);
+
+// ---- the same seed on both sides -------------------------------------------------------------------
+
+struct SeedNote {
+    std::string state;  // "none", "in", "unread"; "" = nothing was ever heard (an older version)
+    std::string seed, fingerprint;
+};
+SeedNote note_of(const InstalledSeed& s);
+
+enum class SeedMatch {
+    NoSeeds,      // nobody has one
+    Same,
+    OnlyMe,       // I have one, they have none
+    OnlyThem,
+    OtherSeed,    // other seed numbers
+    OtherFiles,   // the same number, other files (other settings, another BioRand version)
+    NotChecked,   // one of the two could not be read: said, never blocked
+    Unknown,      // I have one, and their version says nothing about seeds
+};
+SeedMatch compare_seeds(const SeedNote& mine, const SeedNote& theirs);
+bool seeds_clash(SeedMatch m);  // the clear mismatches: a new game is not started with these (the game script holds it)
+std::string seed_match_text(SeedMatch m, const std::string& who, const SeedNote& mine, const SeedNote& theirs);  // "" for NoSeeds
+std::string seed_row_note(SeedMatch m);  // a few words behind a player's row in the lobby list, "" = nothing to say
+
+// Launcher to launcher (never handed to the script; an older launcher hands it to its script, which has no handler for it): "seed|1|<whose id>|<state>|<seed>|<fingerprint>".
+// Each says its own to the host, the host says everybody's to everybody.
+constexpr uint16_t kMsgSeed = 65006;
+std::string seed_msg_text(uint64_t whose, const SeedNote& n);
+bool parse_seed_msg(const std::string& s, uint64_t& whose, SeedNote& n);
+
+// ---- the page's words (plain text for players) -----------------------------------------------------
+
+std::string seed_page_heading();
+std::string seed_page_text();
+std::string seed_add_button();
+std::string seed_remove_button();
+std::string seed_confirm_text(const SeedPack& pack, const InstalledSeed& now);  // before anything is written
+std::string seed_remove_text(const InstalledSeed& now);
+
+}  // namespace re7mp

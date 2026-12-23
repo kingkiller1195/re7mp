@@ -429,6 +429,21 @@ void Engine::run() {
     bool peers_dirty = false, peers_live = false;
     uint32_t peers_seq = 0;
     Clock::time_point peers_written{};
+    // (13.55) BioRand seeds, launcher to launcher (biorand_seed.hpp): everybody tells the host its own, the host tells everybody all of them. Sent when something changed
+    // and every 20 s (a message to player 3 or 4 is not sent again when it is lost). An older launcher has no use for it and drops it.
+    std::map<uint64_t, SeedNote> seeds;
+    bool seed_send_now = false;
+    Clock::time_point seed_sent_at{};
+    std::string seed_told;  // what was last said in the log
+    auto seed_heard = [&](uint64_t from, const std::string& payload) {
+        uint64_t whose = 0;
+        SeedNote n;
+        if (!parse_seed_msg(payload, whose, n) || whose == lobby.self() || !lobby.has(whose)) return;
+        if (whose != from && from != lobby.host()) return;  // only the host speaks for others
+        SeedNote& old = seeds[whose];
+        if (old.state != n.state || old.seed != n.seed || old.fingerprint != n.fingerprint) seed_send_now = true;  // the host passes it on; a joiner answers with its own
+        old = n;
+    };
     auto hub_with_extras = [&]() { return steam_ && steam_->hub() && !steam_->extra_ids().empty() && lobby.i_host(); };
     // (13.30) a message for one player 3 or 4, kept until they confirm it (as pending_msgs is for the first joiner)
     auto queue_extra = [&](uint64_t x, uint16_t kind, const std::string& payload) {
@@ -1035,7 +1050,9 @@ void Engine::run() {
                             if (answer || lobby.size() != before) roster_send_now = true;
                         }
                     } else if (xk == kMsgRoster && xp == kRosterHello) {
-                        if (v2_peers.insert(from).second) roster_send_now = true;
+                        if (v2_peers.insert(from).second) roster_send_now = seed_send_now = true;
+                    } else if (xk == kMsgSeed) {  // (13.55)
+                        seed_heard(from, xp);
                     } else if (lobby.i_host() && lobby.has(from) && xk < 65000) {
                         // (13.30) step 4a: a script message from player 3 or 4. Taken once (they send it again until confirmed); a report ("up") goes to the
                         // host's script only, a world change ("fwd") to the host's script and on to the other joiners; anything else stays dropped
@@ -1184,6 +1201,27 @@ void Engine::run() {
                 send_message_packet(*net_, session, pm.id, pm.kind, pm.payload);
                 if (steam_) for (uint64_t x : steam_->extra_ids()) send_one(x, kMsgLobby, pm.payload);  // (13.24) the lobby's other players
                 pending_msgs.push_back(std::move(pm));
+                // (13.55) with the lobby record: the seeds, when there is news or every 20 s
+                SeedNote mine;
+                {
+                    std::lock_guard<std::mutex> g(mu_);
+                    mine = seed_note_;
+                }
+                SeedNote& kept = seeds[lobby.self()];
+                if (kept.state != mine.state || kept.seed != mine.seed || kept.fingerprint != mine.fingerprint) seed_send_now = true;
+                kept = mine;
+                if (!mine.state.empty() && (seed_send_now || now - seed_sent_at >= seconds(20))) {
+                    seed_send_now = false;
+                    seed_sent_at = now;
+                    std::vector<uint64_t> to{lobby_peer_};
+                    if (steam_) for (uint64_t x : steam_->extra_ids()) to.push_back(x);
+                    for (uint64_t id : to) {
+                        send_one(id, kMsgSeed, seed_msg_text(lobby.self(), mine));
+                        if (lobby.i_host())
+                            for (const auto& kv : seeds)
+                                if (kv.first != id && kv.first != lobby.self() && lobby.has(kv.first) && !kv.second.state.empty()) send_one(id, kMsgSeed, seed_msg_text(kv.first, kv.second));
+                    }
+                }
                 if (!lobby.i_host()) send_one(lobby_peer_, kMsgRoster, kRosterHello);  // (13.24) "this exe takes rosters and kicks" (an older host's script drops it)
             }
             if (!st.remote_name.empty()) lobby.set_name(lobby_peer_, st.remote_name);  // (13.27) not blanked while the new one's name is on its way
@@ -1201,6 +1239,8 @@ void Engine::run() {
             // (12.117) the launcher lists the players one per row (the host first)
             st.lobby_rows.clear();
             st.lobby_ids.clear();  // (13.24) the same order: who a row's Kick removes (0 = no Kick on that row)
+            st.seed_text.clear();  // (13.55)
+            st.seed_clash = false;
             for (int pass = 0; pass < 2; ++pass) {
                 for (const auto& m : lobby.members()) {
                     if ((m.id == lobby.host()) != (pass == 0)) continue;
@@ -1212,9 +1252,21 @@ void Engine::run() {
                     else if (m.id != lobby.self() && !here) row += "\tNot connected";
                     else if (m.id != lobby.self() && !m.seen) row += "\tJoined (older version)";
                     else row += "\tJoined";
+                    if (m.id != lobby.self() && (here || (reachable && !lobby.i_host()))) {  // (13.55) their BioRand seed against mine (a joiner hears of the other joiners through the host)
+                        const SeedNote mine = seeds[lobby.self()], theirs = seeds.count(m.id) ? seeds[m.id] : SeedNote{};
+                        const SeedMatch sm = mine.state.empty() ? SeedMatch::NoSeeds : compare_seeds(mine, theirs);
+                        const std::string note = seed_row_note(sm), text = seed_match_text(sm, lobby.name_of(m.id), mine, theirs);
+                        if (!note.empty()) row += ", " + note;
+                        if (!text.empty()) st.seed_text += (st.seed_text.empty() ? "" : "\n") + text;
+                        if (seeds_clash(sm)) st.seed_clash = true;
+                    }
                     st.lobby_rows.push_back(row);
                     st.lobby_ids.push_back((lobby.i_host() && m.id != lobby.self()) ? m.id : 0);
                 }
+            }
+            if (st.seed_text != seed_told) {  // (13.55) said once in the log each time it changes
+                seed_told = st.seed_text;
+                if (!seed_told.empty()) log((st.seed_clash ? "BIORAND SEEDS DO NOT MATCH: " : "BioRand: ") + seed_told);
             }
             st.host_steam_id = steam_ ? lobby.host() : 0;
             st.lobby_open = steam_ && steam_->hub() && lobby.i_host();
@@ -1938,12 +1990,14 @@ void Engine::run() {
                             } else if (m_kind == kMsgRoster) {  // (13.24) exe to exe: the host's roster, or a joiner saying it can read one
                                 Roster r;
                                 if (m_payload == kRosterHello) {
-                                    if (lobby.i_host() && v2_peers.insert(lobby_peer_).second) roster_send_now = true;
+                                    if (lobby.i_host() && v2_peers.insert(lobby_peer_).second) roster_send_now = seed_send_now = true;
                                 } else if (!lobby.i_host() && parse_roster(m_payload, r) && r.host == lobby_peer_) {
                                     std::vector<std::pair<uint64_t, std::string>> mm;
                                     for (const auto& e : r.members) mm.emplace_back(e.id, e.name);
                                     if (lobby.adopt(r.epoch, r.host, r.next, mm)) lobby_changed("the host's lobby says so");
                                 }
+                            } else if (m_kind == kMsgSeed) {  // (13.55) exe to exe
+                                seed_heard(lobby_peer_, m_payload);
                             } else if (m_kind == kMsgKick) {  // (13.24) exe to exe: the host removed someone (only the one named stops)
                                 uint64_t kid = 0;
                                 if (parse_kick(m_payload, kid) && kid == lobby.self() && !lobby.i_host()) {
