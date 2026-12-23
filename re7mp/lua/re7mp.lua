@@ -13104,6 +13104,7 @@ net_on(HIT.MSG, function(payload)
         if a then HIT.r_parts, HIT.r_side = tonumber(parts), tonumber(side) HIT.R.n.heard = (HIT.R.n.heard or 0) + 1 HIT.receive_hit(a, os.clock(), true) end
     elseif kind == "f" then pcall(HIT.flinch_heard, rest) -- (13.49)
     elseif kind == "j" then pcall(HIT.jack_heard, rest) -- (13.54) the joiner's hits on Jack, off his stagger totals
+    elseif kind == "m" then pcall(CFG.scars.heard, rest) -- (13.65) wounds their hits left on an enemy
     elseif kind == "g" then pcall(enemy.grab_told, rest) -- (13.49) the host's Jack has hold of me
     elseif kind == "k" then pcall(function() CFG.aim.rg.went_on(rest) end) -- (13.49) ... goes on to another hold
     elseif kind == "o" then pcall(function() CFG.aim.rg.over(rest) end) end -- (13.49) ... and has let go
@@ -13779,6 +13780,7 @@ function HIT.jack_look(now) -- HOST: did he take it? (for the report)
 end
 function HIT.update(now)
     pcall(HIT.rec_tick, now) -- (12.134)
+    pcall(CFG.scars.update, now) -- (13.65)
     if state.role ~= "host" then -- (13.49)
         if not HIT.fl.tried and CFG.molded and CFG.molded.copies and next(CFG.molded.copies) then pcall(HIT.flinch_install) end
         pcall(HIT.flinch_tell)
@@ -13886,7 +13888,7 @@ function HIT.report()
     local by_gun = {}
     for id, g in pairs(HIT.gun_sent) do by_gun[#by_gun + 1] = { gun = id, shots = g.shots, damage_sent = g.damage } end
     table.sort(by_gun, function(a, b) return a.gun < b.gun end)
-    return { records = { eyes_through = HIT.EYES_THROUGH, eyes_off_why = HIT.eyes_off_why, on = HIT.R.on, n = HIT.R.n, last = HIT.R.lastrec, sent = HIT.R.recent, last_error = HIT.R.last_error }, joiner_hits_on = HIT.on, host_accepts = HIT.accept, damage_per_hit = HIT.damage,
+    return { scars = CFG.scars.report(), records = { eyes_through = HIT.EYES_THROUGH, eyes_off_why = HIT.eyes_off_why, on = HIT.R.on, n = HIT.R.n, last = HIT.R.lastrec, sent = HIT.R.recent, last_error = HIT.R.last_error }, joiner_hits_on = HIT.on, host_accepts = HIT.accept, damage_per_hit = HIT.damage,
         by_gun = { on = HIT.by_gun, scale = HIT.gun_scale, sent_by_gun = by_gun, flat_number_shots = HIT.flat_shots, by_gun_on_but_no_known_gun_shots = HIT.unknown_gun_shots, last_gun = HIT.last_gun,
             note = "10.21: with 'by gun' on, a shot sends (table damage of the gun in hand) x scale; a gun not in the table (or none known) sends the flat damage_per_hit. The host divides by what it measured the enemy really loses per point handed (effective_ratio, ratio_by_enemy)." },
         effective_ratio = HIT.ratio and math.floor(HIT.ratio * 1000 + 0.5) / 1000 or nil, ratio_measured = HIT.measured, ratio_last = HIT.ratio_last,
@@ -13908,6 +13910,178 @@ function HIT.report()
         weapon_components = kinds, first_weapon_number_fields = nums }
 end
 end -- do
+
+----------------------------------------------------------------------------------------------
+-- (13.65, 23 Dec, the owner: "Bullet and knife scars on enemies like Jack not showing up for either player") THE WOUNDS OF BOTH PLAYERS' HITS (CFG.scars, letter "m" on the hits' own kind).
+-- How the game makes them (re7.exe and the .pak): a real contact of a bullet or a blade (app.Collision.AttackManager.systemUpdate) asks the enemy's app.EPVExpertCharacterBlood, whose emitRecordScar takes
+-- an order from app.RecordOrderContainer (one per weapon and way of hitting) and calls app.StampController.paintStamp(Scar, place, direction, order, angle, true) on the enemy: a stamp into the picture
+-- its material shows as wounds (em3000_Body_RecordSys_rtt.rtex).
+-- What co-op took away (proven from the code): only a REAL contact does that. The joiner's hits reach the host as a number (a health write or addManualDamage), and the host's never touch the joiner's copy.
+-- So each paint of a wound here is told, held to the nearest bone (the two bodies are not in the same pose), and the other game paints it with its own paintStamp. Never a damage call.
+-- NOT explained: a player's OWN hits leaving nothing. Nothing in this script touches the painter, so it is measured: `hits` (contacts that asked for blood), `painted` (wounds the game painted for them),
+-- and `controllers` (is the painter switched off, stopped, without stamps). hits without painted = the game never got to it; painted and nothing to see = the picture.
+----------------------------------------------------------------------------------------------
+CFG.scars = { on = true, SCAR = 1, NEAR_M = 8, PER_MSG = 3, MAX_Q = 6, EVERY = 0.12, LATE_S = 1.5, at = -100, q = {}, ids = {}, joints = {}, lines = {}, controllers = {}, tried = false,
+    SIG = "paintStamp(app.StampController.Type, via.vec3, via.vec3, app.RecordSystem.StampOrder, System.Single, System.Boolean)",
+    n = { hits = 0, painted = 0, not_an_enemy = 0, unknown_order = 0, no_bone = 0, too_many = 0, told = 0, heard = 0, shown = 0, no_enemy = 0, no_painter = 0, late = 0, errors = 0 } }
+do
+local W = CFG.scars
+function W.fail(err) W.n.errors = W.n.errors + 1 W.last_error = tostring(err):sub(1, 200) end
+function W.note(t) W.lines[#W.lines + 1] = string.format("%.1f %s", os.clock(), t) while #W.lines > 24 do table.remove(W.lines, 1) end end
+function W.turn(q, x, y, z, back) -- a direction turned by a rotation (back: out of it)
+    local a, b, c, w = q.x, q.y, q.z, q.w
+    if back then a, b, c = -a, -b, -c end
+    local tx, ty, tz = 2 * (b * z - c * y), 2 * (c * x - a * z), 2 * (a * y - b * x)
+    return x + w * tx + (b * tz - c * ty), y + w * ty + (c * tx - a * tz), z + w * tz + (a * ty - b * tx)
+end
+function W.orders() -- address of an order's stamp -> the order's number
+    local ids = {}
+    local box = sdk.get_managed_singleton("app.RecordOrderContainer")
+    if box == nil then return ids end
+    local lists = { box:get_field("ScarOrderList") }
+    local more = box:get_field("AdditionalScarOrderList")
+    for i = 0, (more and tonumber(more:call("get_Count")) or 0) - 1 do lists[#lists + 1] = more:call("get_Item", i) end
+    for _, l in ipairs(lists) do
+        local os_ = l:get_field("Orders")
+        for i = 0, (os_ and tonumber(os_:call("get_Count")) or 0) - 1 do
+            local o = os_:call("get_Item", i)
+            local st = o and o:get_field("Stamp")
+            if st then ids[st:get_address()] = tonumber(o:get_field("UniqueId")) end
+        end
+    end
+    return ids
+end
+function W.name_of(go) -- the enemy (by the name both games use) that this object is, or is a part of
+    local by = {}
+    for _, e in ipairs(enemy.roots or {}) do if e.go and e.name then by[e.go:get_address()] = e.name end end
+    for name, d in pairs(enemy.driven or {}) do if d.go then by[d.go:get_address()] = name end end
+    for name, c in pairs(CFG.molded and CFG.molded.copies or {}) do if c.go then by[c.go:get_address()] = name end end
+    local xf = go:call("get_Transform")
+    for _ = 1, 5 do
+        if xf == nil then return nil end
+        local g = xf:call("get_GameObject")
+        local name = by[g:get_address()]
+        if name then return name, g end
+        xf = xf:call("get_Parent")
+    end
+end
+function W.bone(go, x, y, z)
+    local best, bd, bp
+    for _, j in ipairs(CFG.mold.items(go:call("get_Transform"):call("get_Joints")) or {}) do
+        local p = j:call("get_Position")
+        local d = (p.x - x) ^ 2 + (p.y - y) ^ 2 + (p.z - z) ^ 2
+        if not bd or d < bd then best, bd, bp = j, d, p end
+    end
+    if best and bd < 1 then return best, bp end
+end
+function W.look(name, sc) -- for the report: can this enemy be painted on
+    local function f(k) local ok, v = pcall(function() return sc:get_field(k) end) return ok and v or nil end
+    local st = f("Stamps")
+    W.controllers[name] = string.format("switched on %s, marked off %s, stopped by its parent %s, stamps %s", tostring(select(2, pcall(sc.call, sc, "get_Enabled"))), tostring(f("<isDisableStamp>k__BackingField")),
+        tostring(f("IsStopFromParent")), st and tostring(select(2, pcall(function() return st:get_size() end))) or "none")
+end
+function W.painted(args) -- the game paints a wound (its own turn: the body is where the hit was)
+    if W.mine or (sdk.to_int64(args[3]) & 0xffffffff) ~= W.SCAR then return end
+    W.n.painted, W.painted_at = W.n.painted + 1, os.clock()
+    local sc = sdk.to_managed_object(args[2])
+    local name, go = W.name_of(sc:call("get_GameObject"))
+    if not name then W.n.not_an_enemy = W.n.not_an_enemy + 1 return end
+    if not W.controllers[name] then W.look(name, sc) end
+    if not W.on or not peer_present(os.clock()) then return end
+    if #W.q >= W.MAX_Q then W.n.too_many = W.n.too_many + 1 return end
+    local at = sdk.to_int64(args[6])
+    if W.ids[at] == nil and os.clock() - (W.ids_at or -100) > 5 then W.ids, W.ids_at = W.orders(), os.clock() end
+    local id = W.ids[at]
+    if id == nil then W.n.unknown_order = W.n.unknown_order + 1 return end
+    local p, d = sdk.to_valuetype(args[4], "via.vec3"), sdk.to_valuetype(args[5], "via.vec3")
+    local j, jp = W.bone(go, p.x, p.y, p.z)
+    local jn = j and tostring(j:call("get_Name"))
+    if not jn or not jn:match("^[%w_]+$") or #jn > 24 then W.n.no_bone = W.n.no_bone + 1 return end
+    local q = j:call("get_Rotation")
+    local lx, ly, lz = W.turn(q, p.x - jp.x, p.y - jp.y, p.z - jp.z, true)
+    local dx, dy, dz = W.turn(q, d.x, d.y, d.z, true)
+    local r = go:call("get_Transform"):call("get_Position")
+    W.q[#W.q + 1] = { name = name, x = r.x, y = r.y, z = r.z, s = string.format("%d,%s,%.0f,%.0f,%.0f,%.0f,%.0f,%.0f,%.0f", id, jn, lx * 1000, ly * 1000, lz * 1000, dx * 100, dy * 100, dz * 100, sdk.to_float(args[7]) * 100) }
+end
+function W.install()
+    W.tried = true
+    local function hook(tn, sig, fn)
+        local td = sdk.find_type_definition(tn)
+        local m = td and td:get_method(sig)
+        return m ~= nil and pcall(sdk.hook, m, function(args) local ok, err = pcall(fn, args) if not ok then W.fail(err) end end, function(r) return r end)
+    end
+    W.paint_heard = hook("app.StampController", W.SIG, W.painted)
+    W.hits_heard = hook("app.EPVExpertCharacterBlood", "request", function() W.n.hits, W.hit_at = W.n.hits + 1, os.clock() end)
+    W.note("the painter is watched: " .. tostring(W.paint_heard) .. ", the hits: " .. tostring(W.hits_heard))
+end
+function W.update(now) -- from the script's frame
+    if not W.tried then if #(enemy.roots or {}) > 0 or next(enemy.driven or {}) then W.install() end return end
+    if #W.q == 0 or now - W.at < W.EVERY then return end
+    W.at = now
+    local a = table.remove(W.q, 1)
+    local t = { a.s }
+    while #t < W.PER_MSG and W.q[1] and W.q[1].name == a.name do t[#t + 1] = table.remove(W.q, 1).s end
+    local head = string.format("m|%s|%.1f|%.1f|%.1f|", a.name, a.x, a.y, a.z)
+    while #t > 1 and #head + #table.concat(t, ";") > 175 do table.insert(W.q, 1, { name = a.name, x = a.x, y = a.y, z = a.z, s = table.remove(t) }) end -- (a message holds 180 letters)
+    net_send(enemy.hit.MSG, head .. table.concat(t, ";"))
+    W.n.told = W.n.told + #t
+end
+function W.find(name, x, y, z) -- my body of that enemy
+    local d = enemy.driven and enemy.driven[name] or CFG.molded and CFG.molded.copies and CFG.molded.copies[name]
+    if d and d.go then return d.go end
+    local best, bd
+    for _, e in ipairs(enemy.roots or {}) do
+        if e.name == name and e.go then
+            local ok, p = pcall(function() return e.go:call("get_Transform"):call("get_Position") end)
+            local dd = ok and p and (p.x - x) ^ 2 + (p.y - y) ^ 2 + (p.z - z) ^ 2 or 1e9
+            if dd < (bd or W.NEAR_M ^ 2) then best, bd = e.go, dd end
+        end
+    end
+    return best
+end
+function W.heard(rest)
+    local name, x, y, z, marks = tostring(rest):match("^([%w_]+)|([%-%d%.]+)|([%-%d%.]+)|([%-%d%.]+)|(.+)$")
+    if not name or not W.on then return end
+    W.n.heard = W.n.heard + 1
+    local go = W.find(name, tonumber(x) or 0, tonumber(y) or 0, tonumber(z) or 0)
+    if not go then W.n.no_enemy = W.n.no_enemy + 1 return end
+    local asked = os.clock()
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function() -- inside the game's own turn
+        if os.clock() - asked > W.LATE_S then W.n.late = W.n.late + 1 return end -- (a load came between: this body may be gone)
+        W.mine = true
+        local ok, err = pcall(W.show, name, go, marks)
+        W.mine = nil
+        if not ok then W.fail(err) end
+    end
+end
+function W.show(name, go, marks)
+    local sc = go:call("getComponent(System.Type)", sdk.typeof("app.StampController"))
+    if sc == nil then W.n.no_painter = W.n.no_painter + 1 return end
+    if not W.controllers[name] then W.look(name, sc) end
+    local get, xf = sdk.find_type_definition("app.RecordOrderContainer"):get_method("getOrder"), go:call("get_Transform") -- (a static one)
+    for m in marks:gmatch("[^;]+") do
+        local id, jn, a, b, c, d, e, f, g = m:match("^(%d+),([%w_]+),(%-?%d+),(%-?%d+),(%-?%d+),(%-?%d+),(%-?%d+),(%-?%d+),(%-?%d+)$")
+        local o = id and get:call(nil, tonumber(id), W.SCAR)
+        local st = o and o:get_field("Stamp")
+        local j = st and xf:call("getJointByName", jn)
+        if j then
+            local p, q = j:call("get_Position"), j:call("get_Rotation")
+            local px, py, pz = W.turn(q, tonumber(a) / 1000, tonumber(b) / 1000, tonumber(c) / 1000)
+            local dx, dy, dz = W.turn(q, tonumber(d) / 100, tonumber(e) / 100, tonumber(f) / 100)
+            local l = math.sqrt(dx * dx + dy * dy + dz * dz)
+            if l > 0.5 then
+                sc:call(W.SIG, W.SCAR, Vector3f.new(p.x + px, p.y + py, p.z + pz), Vector3f.new(dx / l, dy / l, dz / l), st, tonumber(g) / 100 + 0.0, true)
+                W.n.shown = W.n.shown + 1
+                if W.n.shown <= 12 then W.note(string.format("%s: their wound %s on %s", name, id, jn)) end
+            end
+        else W.n.no_bone = W.n.no_bone + 1 end
+    end
+end
+function W.report()
+    return { about = "13.65: hits = contacts in this game that asked for blood, painted = wounds the game painted for them, told / heard / shown = the other player's", on = W.on, counts = W.n, painter_watched = W.paint_heard, hits_watched = W.hits_heard,
+        controllers = W.controllers, last_hit = W.hit_at, last_painted = W.painted_at, lines = W.lines, last_error = W.last_error }
+end
+end
 
 ----------------------------------------------------------------------------------------------
 -- (10.21) KILLS BOTH WAYS (CFG.kill, message kind 21). Your 22 Nov request: "killing one persons molded should kill both persons regardless of host or joiner status".
@@ -34289,7 +34463,10 @@ function CFG.gmot.play(rec, want, now)
     if layer == nil then G.fail("layer 0 is not there") return false end
     pcall(tracer.crumb, "gmot", "changeMotion " .. want.key)
     pcall(function() layer:call("set_Resource", nil) end) -- (a motion tree on the layer would override a direct clip)
+    if G.mirrored == layer and not want.mirror then pcall(function() layer:call("set_MirrorSymmetry", false) end) end -- (13.65) before the clip: one that is mirrored by itself sets it again
+    G.mirrored = nil
     local ok, err = G.change(layer, want.bank, want.id, G.BLEND)
+    if want.mirror then G.mirrored = layer G.n[pcall(function() layer:call("set_MirrorSymmetry", true) end) and "mirrored" or "mirror_failed"] = (G.n.mirrored or 0) + 1 end
     CFG.jack.join = ok and want.frame and want.frame > 6 and { layer = layer, key = want.key, frame = want.frame, at = now } or nil -- (13.15)
     CFG.jack.join_tick(now)
     pcall(function() layer:call("set_Speed", want.speed or 1.0) end)
@@ -34805,7 +34982,7 @@ function CFG.gmot.drive(rec, now)
     end
     G.none_since = nil
     local c = G.cur
-    if c and c.key == want.key and c.step == want.step then -- (13.50: step: the rungs of a ladder)
+    if c and c.key == want.key and c.step == want.step and c.mirror == want.mirror then -- (13.50: step: the rungs of a ladder)
         if math.abs((c.layer_speed or 1) - want.speed) > 0.08 then
             c.layer_speed = want.speed
             local layer = G.build_layer(rec)
@@ -35404,7 +35581,7 @@ function CFG.jack.on_msg(payload)
     if not J.alive() then J.n.ignored_off = J.n.ignored_off + 1 return end
     if text == "j|-" then
         if J.remote then J.note("their scripted move is over") end
-        J.remote = nil
+        J.remote, J.narrow_back = nil, nil
         return
     end
     local clip, path, frame = text:match("^j|(%-?%d+)|([^|%s]+)|?(%d*)$")
@@ -35419,6 +35596,7 @@ function CFG.jack.on_msg(payload)
             if old and old.path == path and old.clip == clip and old.frame and tonumber(frame) and tonumber(frame) < old.frame then turns = turns + 1
             elseif old and J.kick(path) and old.path == path and old.clip == clip and old.frame and tonumber(frame) and tonumber(frame) + 10 < math.min(old.frame + (now - old.at) * 60, J.KICK_END) then turns = turns + 1 end -- (13.54) a second kick
             J.remote = { clip = math.floor(clip), path = path, at = now, frame = tonumber(frame), turns = turns }
+            if path:find("NarrowArea", 1, true) and (clip == 0 or clip == 1) then J.narrow_back = clip == 1 end -- (13.65, see CFG.jack.mirrored)
             J.last_path = path
             return
         end
@@ -35655,6 +35833,13 @@ end
 -- (13.59, 23 Dec, the owner: "the tight space animation is not fully done since the legs dont move as you shift") THE SIDESTEP THROUGH A NARROW GAP IS ONE STEP. pl0000_Hands_Sideways_move / _moveB are 86
 -- frames and do not loop (their header says so, the walks' says loop); in their game a tree plays them again and again. The body played it once and stood on its last frame for the rest (joiner's
 -- file: 2048.2 to 2112.1). It starts again when it is through, runs while they move and stands still while they stand.
+-- (13.65, 23 Dec, the owner: "Tight space animation legs moving the wrong way?") A GAP ENTERED FROM ITS OTHER END IS WALKED MIRRORED. The game's files: NarrowArea_PL.motfsm starts with entry 0 from the
+-- front (SidewaysStartF) and entry 1 from the back (SidewaysStartB): the same clip, marked "mirrored" in NarrowArea.motlist. The five trees after it (2 idle, 3 forward, 4 back, 5 and 6 the ends) each hold
+-- the clip twice, plain and through a via.motion.tree.MirrorNode, and the variable bMirror picks one. The body plays the plain clip instead of the tree (13.17), so from the back it stood the wrong way
+-- round and its legs crossed against the way it went. Forward and back (Sideways_move / _moveB) were right. Now the start they were told to play says which it is, and the layer mirrors those clips.
+function CFG.jack.mirrored(r)
+    return CFG.jack.narrow_back == true and r.clip >= 2 and r.path:find("NarrowArea", 1, true) ~= nil or nil -- (0 and 1 carry their own mark)
+end
 CFG.jack.SIDE = { MOVE = 0.08, STEP_S = 86 / 60, n = 0, left = 0, at = -100 }
 function CFG.jack.sidestep(r, real, name, now)
     local J, K = CFG.jack, CFG.jack.SIDE
@@ -35666,7 +35851,7 @@ function CFG.jack.sidestep(r, real, name, now)
         K.left = K.left - dt
         if K.left <= 0 then K.n, K.left, J.n.sidesteps = K.n + 1, K.STEP_S, (J.n.sidesteps or 0) + 1 end
     end
-    return { key = string.format("%d/%d/0", J.BANK, real), bank = J.BANK, id = real, type = 0, speed = moving and 1.0 or 0.0, how = "scripted move", label = "scripted", name = name, step = "side" .. K.n }
+    return { key = string.format("%d/%d/0", J.BANK, real), bank = J.BANK, id = real, type = 0, speed = moving and 1.0 or 0.0, how = "scripted move", label = "scripted", name = name, step = "side" .. K.n, mirror = J.mirrored(r) }
 end
 function CFG.jack.want(rec, now)
     local J = CFG.jack
@@ -35715,12 +35900,13 @@ function CFG.jack.want(rec, now)
     -- On a ladder each change of their number (or their clip starting again) starts it anew. The other hand's rung is shown with the same hand.
     local kick = J.kick(r.path) -- (13.54)
     local step = (kick or r.path:find("/Ladder/", 1, true)) and (r.clip .. "#" .. (r.turns or 0)) or nil
+    local mirror = J.mirrored(r) -- (13.65)
     if kick and r.frame then
         local f = r.frame + (now - r.at) * 60
         if f > J.KICK_JOIN and not (CFG.gmot.cur and CFG.gmot.cur.step == step) then J.n.kick_late = (J.n.kick_late or 0) + 1 J.n.kick_late_frame = math.floor(f) end
         return { key = string.format("%d/%d/0", J.BANK, real), bank = J.BANK, id = real, type = 0, speed = 1.0, how = "scripted move", label = "scripted", name = name, step = step, frame = math.min(f, J.KICK_JOIN) }, true
     end
-    return { key = string.format("%d/%d/0", J.BANK, real), bank = J.BANK, id = real, type = 0, speed = 1.0, how = "scripted move", label = "scripted", name = name, step = step,
+    return { key = string.format("%d/%d/0", J.BANK, real), bank = J.BANK, id = real, type = 0, speed = 1.0, how = "scripted move", label = "scripted", name = name, step = step, mirror = mirror,
         frame = r.frame and r.frame + (now - r.at) * 60 or nil }, true
 end
 
