@@ -4,11 +4,16 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude D | 23 Dec | `re7mp.lua`: `CFG.prop` (crates, breakables) and `CFG.phys` (loose props) | 13.67 |
+| nobody | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+### 23 Dec, Claude D: 13.67 (crates burst for both, guest house fridge, Jack's two weapons, the watch, menus that are off) is pushed, NOT released. Nothing claimed; next free build 13.68, next alpha 43
+
+- **Seen in two copies:** a crate bursts for the other player; the menu check. **Fridge:** the fault and the call that repairs it were seen (the door swings, nobody moved); the finished automatic step (`P.run_swings`) was not, the second jump did not land. **Not tried:** Jack's weapons, the watch, balloons, crates just after a scene.
+- **Next:** the owner's playtest. Questions: should both players get Zoe's ingredients; the local co-op plan (kept outside the repository).
 
 ### 23 Dec, Claude D: 13.66 (the host's BioRand seed for the others, progress bars, the safety review's 13 fixes) is out as v0.13 alpha 42 on the owner's word. Nothing claimed; next free build 13.67, next alpha 43
 

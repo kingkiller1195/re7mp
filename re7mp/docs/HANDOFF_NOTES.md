@@ -8,7 +8,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 | Some crates do not break | a crate smashed within seconds of a scene or event was taken as known and never told (`held_box` counts them now) | code and report counts, not tried |
 | Prop sync | Lucas's balloons drift, counted as pushed, and used up the send budget and all follow places (39,000 sends held back in one session); they are left out. 16 props at once, not 8 | not tried with the balloons |
 | "A menu is open" | a menu whose state cannot be read counted as open: 21 of them in one copy after Continue. Off or not drawn = not open (`CFG.menu.poll`, `switched_off_not_open`) | seen in two copies; whether real sessions had it is not known |
-| Guest house fridge (sm0329) | `SetSwitch` set the flag, the door's machine never started. `P.run_swings` starts it on the stand-in | see WORKING_NOW |
+| Guest house fridge (sm0329) | `SetSwitch` set the flag, the door's machine never started. `P.run_swings` starts it on the stand-in | the fault and the repairing call seen in two copies, the finished automatic step not |
 | Jack with two weapons | the deputy's scene hangs the shovel on another object; "has a parent" counted as in his hand (`W.on_body`, `W.clear_old`) | from reports and re7.exe, not tried |
 | The other player's watch | a new display at every load, the old ones kept drawing old health (`W.after_load`) | likely cause, not seen on screen |
 | Zoe's ingredients | nothing changed: one press runs the pickup in both games, so each player gets a copy (12.154). Zoe wants both in ONE bag | question to the owner |
