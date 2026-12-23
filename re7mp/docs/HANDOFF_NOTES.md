@@ -1,5 +1,38 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.51 (pushed, NOT released), 23 Dec, by Claude A: the 23 Dec 02:03 report (13.48 in both games) and the ship's tape as it was played that night
+
+**Nothing here was seen in a game yet.** The causes come from the two reports, the owner's running game (joiner, 13.48) and the game's own files; the code ran only in a made-up game (`tools/lua_1351.py`, `tools/lua_1350.py`). Check first: the garage car, then everything in FF050.
+
+**Level script steps without a name** (the largest find). About 1,080 of the game's states are called "new state XXXX", with spaces; `GS` takes spaces out, and the game compares names letter for letter and says nothing when there is no such state. So every such step this mod ever "set" did nothing, the 13.50 walk-past fix too. `GS.full`, `GS.has` and `GS.put` use the real name now. Because the look misses steps that last one frame, setting all of them would skip work (doors that never open), so only the ones in `GS.UNNAMED_OK` are set (counter `unnamed_left` for the rest). The two DollRoomInteractON rules named a state that exists nowhere (it was the number of AdvancedEnd).
+
+Garage (`CFG.carsync`):
+- **The car exploded in the middle of Jack's grab.** The joiner's car ran its own 8 s + 2 s timer, which the last grab switches off only in the game that runs him. It ended the fight early and that end was put on the host mid grab. The joiner's timer follows the runner's (flag 512), the runner's explosions set it off (`S.blast_follow`), and `900_JackGarageBattleEnd` is not told by the player who does not run the car.
+- **Weapons in his hands in the car**: his own game put the shovel away, 0.2 s later we showed it again. Left alone while he is in the car (`W.in_car`).
+- **Face not on the wheel**: the car's crash animations have a space in their names too, so none ever played on the joiner (`S.REAL_NAME`), and his own half is started by a variable the car's brain sets on him (`S.jack_var`, `bFinalAccident`). That this is the face-on-the-wheel pose is a guess from its name.
+- Open, proven, not changed: `S.crash_here_start` and `jack_held` look for "Em3000" while the enemy module calls him "Em3000_n2", so his 25 s on his own AI (13.39) never applied.
+
+House Jack:
+- **Stood, then teleported after the bathroom scene**: for 4 s after a scene he was put back at 2 m and let go a frame later. He stays on the host's as soon as the scene is over.
+- **Walked off for ever / vanished**: when the host's Jack was parked, the joiner's copy walked on for 5 s on its own controller; put away after 0.5 s now. Why the host's Jack was parked in the middle of the fight (host 4086.4 to 4094.1) is NOT known: new lines "jack park: ...".
+- **Freezes after you get up, until his eye is shot**: NOT settled. Best match is the last stage of Mutated Jack in the boathouse; new lines "mutated jack does: ...".
+
+Ship and its tape:
+- **Lift doors**, **Alan's calls** (three scripts), **the end of the slow flashbacks** (a guess: no line in either report): shared as `GS.RUN_ON` rules.
+- **Her video plays but the laptop still shows its files**: the scene was forced by name, the laptop's own press never happened. The press is shared now and the scene is not forced (`c04f04_00`, as the ship's PC in 13.15).
+- **Forced into the exploding scene from the door**: "_00 plays first" took the last scene of the group for its first. `c00e62` is level-only, and _00 is only played by hand when the other player's game really played it.
+- **Lug wrench** (EvOpener) is one for both. The nut it opens was already opened in both games without the item (joiner 7095.0).
+- **Corrosive**: a drawer, locker or switch I use is told at once instead of after the scene (`P.poll`, `told_early`); the bottle is in the stand-in's hand while it pours.
+
+Stand-in and Molded:
+- **Late interactions** (0.8 to 1.1 s on almost every one): the wait for the first clip ran after two other waits. They run side by side now; expected 0.4 to 0.5 s.
+- **Still legs while a new weapon is looked at**: that clip (2006, 2007) went out as a whole-body one; arms only now.
+- **Still legs while Mia blocks**: the block flag alone started the saved whole-body block; and Mia's and Clancy's clips and weapon set were never sent (`motion_of_player` answered for Ethan only). If the stand-in looks wrong on the ship, take that second part out first.
+- **Molded standing without a head**: when three hits do not kill a copy that is dead at the host, the game's own `selfDie` is used.
+- A walk-in that counts up all the time (Mia at the jail door, crows) is told once in 5 s; it made up most of the host's 685 told presses.
+
+What to read in the next report: gimmick sync counts `unnamed_set`, `unnamed_left`; garage lines "my car's own explosion timer", "the runner's explosion", "Jack at the wheel"; "jack park"; "mutated jack does"; `story.force.sequence.last`, `not_first`; the gap between "their Ethan is in a scripted move" and `scripted_moves.entries[].at`; `guard_flag_only`; `auto_repeats`.
+
 ## 13.50 (pushed, NOT released), 23 Dec, by Claude A: thirteen things from the 23 Dec 01:12 and 01:23 reports (both 13.48 in both games, the owner the joiner)
 
 **Nothing here was seen in a game yet.** The causes below come from the two reports and the game's own files; the code was only run in a made-up game (`tools/lua_1350.py`).

@@ -4,12 +4,13 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 2026-12-23 | the 23 Dec 02:03 report: garage and bathroom Jack, slow flashbacks, phone call, stand-in feet, Molded without a head, corrosive (`lua/re7mp.lua`), docs | 13.51 |
+| nobody | | | next free: 13.52 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest on 23 Dec, taken by 13.47; 13.49 took none; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
+- 13.51 (the garage car and Jack's grab, his weapons and pose in the car, house Jack after a scene, level steps without a name, the ship's lift, Alan's calls, Mia's laptop, the exploding scene, lug wrench shared, quicker interactions, legs, Molded without a head) is pushed, NOT released, not run in a game. First to check: the garage car, then the ship's tape. Open: Jack freezing after a knock-down, why the host's Jack is parked mid fight.
 - 13.50 (props sync switched on again, the left hand, chainsaw, gun pose, running, wall, table, cutters, Andre, ladder, phone, walk pasts, Ethan's watch) is pushed, NOT released, not run in a game. First to check in two copies: the watch's display and Andre. Next free message kind 65.
 - 13.49 (Jack's grabs hold the first joiner, the joiner's hits stagger Molded, flying insects no longer pulled to their wall, the crawler's wall breaks for both, "Report a bug" on the launcher's Resident Evil 8 page; names, Steam IDs and addresses taken out of both bug reports; a press on anything that can be used again is played every time) is out as v0.13 alpha 33. The enemy part was seen working in two linked copies, not in a play session. NOT tried yet: the repeated presses in the game, a finished report zip out of the built launcher. Open: the invisible Molded (not reproduced), the RE8 report with the real game. Bug rounds still to come: things that open for one player only (guest house cabinet, fridge, dissection room cooler, falling grate, metal cabinet), scenes and forcing (ask the owner first), looks.
 

@@ -63,9 +63,14 @@ L.execute(cut("function P.table_change()", "\nlocal function cc"))
 ok(L.eval("P.table_change()") is True and L.eval("STATE") == "AdvancedEnd", "the dinner table is swapped for the one that breaks")
 
 # 5. Jack walks past
-L.execute('GS = {} ' + cut("GS.VIA_STEP = ", "\n-- (13.50, 23 Dec, the owner: \"andres body"))
-ok(L.eval('GS.via_step("50_JackEncounter", "newstateF17B18DE", "State00", fsm)') == "newstateB894F94C", "Jack's walk past: the step that switches him on comes first")
+# (13.51: the machine answers like the game's: an unnamed step's real name has spaces in it, and only that name is known)
+L.execute('''STEPS = { ["new state B894F94C"] = true, ["new state F17B18DE"] = true, State00 = true }
+fsm = { call = function(self, m, n) if m == "hasState(System.String)" then return STEPS[n] == true end if STEPS[n] then self.at = n end end }''')
+L.execute('GS = { n = {} } ' + cut("function GS.full(", "\nfunction GS.child(") + cut("GS.VIA_STEP = ", "\n-- (13.50, 23 Dec, the owner: \"andres body"))
+ok(L.eval('GS.via_step("50_JackEncounter", "newstateF17B18DE", "State00", fsm)') == "State00", "Jack's walk past: the step that puts him at its start comes first (13.51)")
 ok(L.eval('GS.via_step("50_Other", "newstateF17B18DE", "State00", fsm)') is None, "other scripts are left alone")
+L.execute('GS.put(fsm, "newstateB894F94C")')
+ok(L.eval('fsm.at') == "new state B894F94C", "an unnamed step is set by the game's own name")
 
 # 6. the cutters
 L.execute('W = { CUTTER_MESH = "cm", CUTTER_MDF = "cd", got = { key = "axe" } } CFG.jack = { alive = function() return true end, remote = { path = "Animation/SetModel/sm0316/x.motlist" } }')

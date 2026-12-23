@@ -26,6 +26,23 @@ Balancing for two players has its own plan: `BALANCING.md`.
 - **The other player's position on the map** (polish): a marker on the map screen that shows where the other player is.
 - **Duplicated items** (reported by a player; may be left as it is, friends play together). Two ways, as reported: (1) both pick up the same item at the same moment: each gets one. (2) both open the item box at the same time: "you can duplicate any and all items (like the magnum, shotgun etc.)". Not reproduced or looked at yet.
 
+## Lobby screen on the game's title (planned, NOT started; the owner, 23 Dec 2026: "dont implement yet")
+
+A lobby drawn in the game (the players standing together, ready marks, start) in front of the launcher's lobby, which stays the engine: who is in, invites, host, kick. A contributed prototype exists; its scene is worth adapting, its own connection, host choice and New Game are not (they would double ours). Behind an experimental box.
+
+| Step | What | Size |
+|---|---|---|
+| 1 | Proof: open and close the empty scene 20 times at the title, then start a New Game | small |
+| 2 | Proof: bodies in it, one, then four | small |
+| 3 | The launcher tells the game who is in the lobby | medium |
+| 4 | The lobby screen, view only, in its own add-on file | medium |
+| 5 | Its menu and controls | medium |
+| 6 | Start New Game through our ready check; brings players 3 and 4 along | medium |
+| 7 | Start Continue / Load: the host picks, the others are checked for the matching co-op save | large |
+| 8 | A CO-OP row on the title, the look, an off switch | small to medium |
+
+Risks: stuck at the title (a time limit, a text fallback and a key that always closes it), the scene left over in play, the camera held, bodies made at a wrong moment, slow PCs. Before using contributed files: the author confirms the licence.
+
 ## Randomiser
 
 **Found.** BioRand 7 (`github.com/biorand/re7`, MIT licence, active, beta) targets the same RT version as us and needs all DLC. A seed is a ZIP: patch PAK files, plus `reframework/autorun/BioRand7.lua` with its `BioRand7/` modules and `reframework/data/BioRand7/config.json`. It randomises items, key items, drops, recipes, starting inventory, weapon stats and enemies. It wants a new game per seed.
