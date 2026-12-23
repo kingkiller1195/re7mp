@@ -3633,14 +3633,22 @@ items.SHARE_NAMES = { entrancehallkey = true,
     evcable = true, -- (12.164, the owner: "the power cable in the boat section is not shared ... this should not be individual"; its use at the lift's box is shared already)
     -- (13.39, 22 Dec 01:45 report, the owner: "repair kit was duplicated for the host") the joiner took the RepairKit out of a smashed box (7171.4 on the joiner) and put it in the shared box;
     -- the host's game had made that box's RepairKit for itself (7074.4) and, as a key item, it stayed, so the host picked it up as well (7336.6). One for both now.
-    repairkit = true }
-items.SHARE_NAMES_NOTE = "one for both players: taken from the other world when somebody picks it up" -- (12.75: floordoorkey taken off again, see COPY_NAMES)
+    repairkit = true,
+    -- (13.54, 23 Dec, the owner: "the hatch key should be a shared item", "the dissection room key should be shared") one of each now; what keeps the player without it out of a softlock is CFG.sharedkey.
+    -- WHICH KEY IS WHICH (the game's item table and its English texts; the ids mislead):
+    --   MorgueKey    = "Scorpion Key"         the scorpion doors, and the test for the falling duct cover (400_Active_MoldeadSpawn_Souko): each player's own
+    --   WorkroomKey  = "Dissection Room Key"  lies in the morgue's key tray (sm1750_MoldedTray01A_ItemTray); its one use is the door sm1727_FatherKeyDoor01A_ItemKeyLock (B1F storeroom)
+    --   FloorDoorKey = "Hatch Key"            the pantry's floor hatch (Fsm_KeyLockOpen under sm9049_UndeFloorDoor01A_CloseEvent)
+    --   TalismanKey  = "Crow Key", MasterKey = "Snake Key": each player's own
+    floordoorkey = true, workroomkey = true }
+items.SHARE_NAMES_NOTE = "one for both players: taken from the other world when somebody picks it up"
 -- (12.71, 7 Dec, the owner: "now we should sync the hatch and the hatch key during the dinner") THE HATCH KEY IS EVERYONE'S. The 7 Dec files: the host picked up FloorDoorKey at 3759.7 ("key item,
 -- so it is not shared"), opened the hatch, and the joiner, with the hatch flags already copied (c03_objective_FloorDoor_Open, c03_1_Main_GoDownUnderFloor), still had to find the key in their own
 -- world (3999.9) because their hatch was shut. Now the key is taken from the other world like the entrance hall key (SHARE_NAMES) AND a key of their own is put in the other player's
 -- inventory (the gift route, add_to_inventory), so each player opens the hatch in their own game. Nothing else gets a copy: only the ids in COPY_NAMES.
 -- (12.75, 9 Dec, the owner: "the hatch is completely soft locked since the key is now shared and the hatch only opens for one person ... in the meantime make the key unshared") each player
 -- picks up their own hatch key again until the hatch itself is synced (the probe's automatic state machine watch is to show how it opens); no copy is given.
+-- (13.54) SHARED AGAIN, still without a copy: the hatch is synced since 12.136, and the files of 23 Dec show it: the host used the key, the joiner, who had none, got SelectSuccess > DoorOpen > EndState.
 items.COPY_NAMES = {}
 -- (12.31i, 30 Nov night, the owner's notes) "share these story items, they no longer need using because of story sync": the fuse in the guest house, the bolt cutters (the id seen in the
 -- debug files is ChainCutter), all the tapes (FoundFootage000/030/040/050 ...), the ox statue in the garage, the antique coins (id Coin; a coin dropped by an enemy or the world counts as
@@ -4027,8 +4035,11 @@ net_on(ITEM_MSG, function(payload)
         item_note(string.format("%s took %s: it stays here too, so you can take it as well (both players get it)", state.remote_name or CFG.DEFAULT_NAME, id))
         return
     end
+    local before = items.removed
     remove_world_item(id, name, x, y, z)
+    pcall(CFG.sharedkey.taken, id, name, x, y, z, items.removed > before) -- (13.54)
 end)
+items.remove_world = remove_world_item -- (13.54: for CFG.sharedkey)
 
 local function install_item_hooks()
     local td = sdk.find_type_definition("app.Inventory")
@@ -15657,6 +15668,181 @@ end
 pcall(I.install)
 end -- do
 
+-- (13.54, 23 Dec) THE NET UNDER THE TWO SHARED KEYS (the hatch key and the dissection room key, items.SHARE_NAMES). With one key for two players nobody may be left at a shut lock:
+--   1. the key leaves the other world late too: a tray that opens later, a room that was not loaded (the item code looks for it 10 minutes at its exact place; here by its name, until a load);
+--   2. what was opened is told again: the hatch by its saved story flag (c03_objective_FloorDoor_Open is copied to both games and also after a load), the door by the game where it is unlocked, while the
+--      other player is near it (CFG.door tells an unlock once; a player who loaded an older save after it had a shut door);
+--   3. somebody who stands at the lock without the key gets it opened: after STAND_S when the player who took it has left or is dead, after LONG_S whatever the reason. No key is made.
+-- The hatch is opened by its own machine's SelectSuccess, the state its key leads to (on the stand-in when the other player is here), the door by unlockDoor, as the door sync does. Nothing here has run in a game.
+CFG.sharedkey = { on = true, EVERY = 1, at = -100, NEAR_M = 3, FLAG_NEAR_M = 6, FLAG_S = 8, GONE_S = 20, STAND_S = 5, LONG_S = 60, TELL_S = 15, TRY_GAP = 20, TRIES = 3, ITEM_NEAR_M = 20,
+    took = {}, lines = {}, n = { removed_late = 0, opened = 0, told_again = 0 },
+    LOCKS = {
+        { key = "FloorDoorKey", flag = "c03_1_Main_GetFloorDoorKey", open_flag = "c03_objective_FloorDoor_Open", hatch = "Fsm_KeyLockOpen" },
+        { key = "WorkroomKey", flag = "c03_2_Main_OpenTrayInWorkshopKey", door = "sm1727_FatherKeyDoor01A_ItemKeyLock" },
+    } }
+do
+local K = CFG.sharedkey
+function K.note(text)
+    K.lines[#K.lines + 1] = string.format("%.1f %s", os.clock(), text)
+    while #K.lines > 40 do table.remove(K.lines, 1) end
+    pcall(say, "shared key: " .. text)
+end
+-- the other player took one of the keys (gone: it was removed from my world at once)
+function K.taken(id, name, x, y, z, gone)
+    for _, L in ipairs(K.LOCKS) do
+        if L.key == id then
+            K.took[id] = { name = name, x = x, y = y, z = z, tries = 0 }
+            K.note(string.format("%s took %s: %s", state.remote_name or CFG.DEFAULT_NAME, id, gone and "gone here too" or "not here yet, it goes when it turns up"))
+        end
+    end
+end
+function K.dist(p, near_what)
+    if not (p and p.x and near_what and near_what.x) or math.abs((p.y or 0) - (near_what.y or 0)) > 3 then return 1e9 end
+    return math.sqrt((p.x - near_what.x) ^ 2 + (p.z - near_what.z) ^ 2)
+end
+function K.pos(go)
+    local ok, p = pcall(function() local q = go:call("get_Transform"):call("get_Position") return { x = q.x, y = q.y, z = q.z } end)
+    return ok and p or nil
+end
+function K.comp(go, type_name)
+    local ok, list = pcall(function() return CFG.mold.items(go:call("get_Components")) end)
+    for _, c in ipairs(ok and list or {}) do
+        local okt, tn = pcall(function() return c:get_type_definition():get_full_name() end)
+        if okt and tn == type_name then return c end
+    end
+    return nil
+end
+-- the item still lying (switched on) in my world after the other player took it
+function K.remove_tick()
+    for id, t in pairs(K.took) do
+        if t.tries < 3 and K.dist(state.local_pos, { x = t.x, y = (state.local_pos or {}).y, z = t.z }) < K.ITEM_NEAR_M then
+            local ok, list = pcall(function() return CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.Item"))) end)
+            for _, it in ipairs(ok and list or {}) do
+                local okg, go = pcall(function() local g = it:call("get_GameObject") return g:call("get_Name") == t.name and g:call("get_UpdateSelf") == true and g or nil end)
+                local p = okg and go and K.pos(go)
+                if p then
+                    t.tries = t.tries + 1
+                    local before = items.removed
+                    pcall(items.remove_world, id, t.name, p.x, p.y, p.z)
+                    if items.removed > before then K.n.removed_late = K.n.removed_late + 1 end
+                    K.note(id .. " turned up here: " .. (items.removed > before and "removed" or "could not be removed"))
+                    break
+                end
+            end
+        end
+    end
+end
+-- the lock in my scene: nil when it is not loaded, else { shut, pos, open(alone) }
+function K.look(L)
+    local ok, go = pcall(function() return scene_object():call("findGameObject(System.String)", L.hatch or L.door) end)
+    if not ok or go == nil then return nil end
+    local out = { pos = K.pos(go) }
+    if L.hatch then
+        local fsm = K.comp(go, "via.fsm.Fsm")
+        local st = fsm and CFG.iuse.state_now(fsm) or ""
+        if st == "" then return nil end
+        out.shut, out.state = st == "StartState", st
+        out.open = function(alone)
+            local c = K.comp(go, "app.ItemSelectReaction")
+            local key = c and CFG.iuse.key_of(c)
+            if not alone and key and CFG.iuse.on and not CFG.iuse.dead then -- by the item-use code: my player is not pulled in, the stand-in does it
+                for _, e in ipairs(CFG.iuse.pend) do if e.key == key then return "the other player's use of it is waiting already" end end
+                table.insert(CFG.iuse.pend, { key = key, state = "SelectSuccess", ch = "", item = L.key, t = os.clock() })
+                return "opened by the item use"
+            end
+            return pcall(function() fsm:call("setCurrentState(System.String)", "SelectSuccess") end) and "opened" or "the game refused"
+        end
+        return out
+    end
+    local D, door = CFG.door, K.comp(go, "app.DoorPush")
+    local okw = door ~= nil or pcall(function() -- (the door itself is a child of the named object)
+        local t = go:call("get_Transform"):call("get_Child")
+        for _ = 1, 20 do
+            if t == nil or door ~= nil then return end
+            door = K.comp(t:call("get_GameObject"), "app.DoorPush")
+            t = t:call("get_Next")
+        end
+    end)
+    if not okw or door == nil then return nil end
+    out.shut, out.id = D.get(door, "get_isLocked") == true, D.id_of(door)
+    out.state = out.shut and "locked" or "not locked"
+    out.open = function() return D.try(door, "unlockDoor") ~= false and "unlocked" or "the game refused" end
+    return out
+end
+function K.has_none(id)
+    local ok, n, readable = pcall(items.have_count, id)
+    return ok and readable == true and n == 0
+end
+-- the other player cannot come and open it: gone, or dead, for GONE_S
+function K.away(now)
+    local up = peer_present(now) and not (CFG.dw and CFG.dw.remote_dead and CFG.dw.remote_dead(now))
+    if up then K.up_at = now end
+    return not up and now - (K.up_at or -1e9) >= K.GONE_S
+end
+function K.lock_tick(L, now, dt, here, away)
+    local w = K.look(L)
+    L.state = w and w.state or "not loaded"
+    if w == nil or w.pos == nil then return end
+    if not w.shut then
+        L.stood, L.flag_since, L.tries = 0, nil, 0
+        if L.door and w.id then L.unlocked = { id = w.id, pos = w.pos } end
+        return
+    end
+    local d, flag = K.dist(state.local_pos, w.pos), CFG.miawalk.flag
+    local why
+    if L.open_flag and flag(L.open_flag) == true and d < (here and K.FLAG_NEAR_M or K.NEAR_M) and (here or K.has_none(L.key)) then
+        L.flag_since = L.flag_since or now
+        if now - L.flag_since >= K.FLAG_S then why = "it was opened already (story flag)" end
+    else
+        L.flag_since = nil
+    end
+    if not why and d < K.NEAR_M and flag(L.flag) == true and K.has_none(L.key) then
+        L.stood = (L.stood or 0) + dt
+        local need = away and K.took[L.key] and K.STAND_S or K.LONG_S
+        if L.stood >= need then why = string.format("I stand at it without the key%s", away and ", the other player is away" or "") end
+    end
+    if not why or now - (L.tried_at or -100) < K.TRY_GAP or (L.tries or 0) >= K.TRIES then return end
+    L.tried_at, L.tries = now, (L.tries or 0) + 1
+    pcall(tracer.crumb, "sharedkey", "open " .. (L.hatch or L.door))
+    local okO, said = pcall(w.open, not here)
+    pcall(tracer.crumb, "clean", "shared key lock opened")
+    K.n.opened = K.n.opened + 1
+    K.note(string.format("%s's lock is shut here and %s: %s", L.key, why, okO and tostring(said) or "failed"))
+end
+-- the door that is unlocked here, told again while the other player is near it (an unlock message of the door sync: nothing happens where it is unlocked already)
+function K.tell_tick(L, now)
+    local u, rp = L.unlocked, state.render_pos or (state.remote and state.remote.pos)
+    if not u or not CFG.door.on or CFG.door.NEVER[u.id] or K.dist(rp, u.pos) > K.FLAG_NEAR_M or now - (L.told_at or -100) < K.TELL_S then return end
+    L.told_at = now
+    net_send(CFG.door.MSG, string.format("unlock|%s|%d", u.id, CFG.door.chapter()))
+    K.n.told_again = K.n.told_again + 1
+end
+function K.update(now)
+    if not K.on or now - K.at < K.EVERY then return end
+    local dt = math.min(now - K.at, 2)
+    K.at = now
+    if CFG.busy and CFG.busy.busy then -- a load puts the world back as it was saved
+        K.took = {}
+        for _, L in ipairs(K.LOCKS) do L.stood, L.flag_since, L.tries, L.unlocked = 0, nil, 0, nil end
+        return
+    end
+    local here, away = peer_present(now), K.away(now)
+    if next(K.took) then pcall(K.remove_tick) end
+    if (CFG.sflags.not_now and CFG.sflags.not_now(now)) or (CFG.guard and CFG.guard.why and CFG.guard.why(now)) then return end
+    for _, L in ipairs(K.LOCKS) do
+        local ok, err = pcall(K.lock_tick, L, now, dt, here, away)
+        if not ok then K.last_error = tostring(err):sub(1, 120) end
+        if here then pcall(K.tell_tick, L, now) end
+    end
+end
+function K.report()
+    local locks, took = {}, {}
+    for _, L in ipairs(K.LOCKS) do locks[L.key] = { lock = L.state, stood_there_s = L.stood, tries = L.tries } end
+    for id, t in pairs(K.took) do took[id] = t.name end
+    return { about = "13.54: the hatch key and the dissection room key are one for both players; what opens their locks for the one without it", counts = K.n, locks = locks, taken_by_the_other = took,
+        last_error = K.last_error, lines = K.lines }
+end
+end
 ----------------------------------------------------------------------------------------------
 -- (12.11) BUTTON PRESSES (message kind 26). The owner (26 Nov): "I think there is a different gimmick for the button press syncing". There is: a push button, a lift switch or a ship
 -- elevator panel (sm1874_ShipElevatorControlPanel01A_Push, sm1909_SaltMineLiftSwitch01A_Push_1F in the files) carries app.InteractSendFsm (or app.InteractLongPressSendFSM), NOT an
@@ -17608,7 +17794,7 @@ end -- do
 ----------------------------------------------------------------------------------------------
 CFG.tray = {
     MSG = 32, on = true, POLL_S = 0.5, LIST_S = 3, TRIES = 3, TRY_GAP = 4, PENDING_S = 600, RESEND_GAP = 1.2, ARRIVE_DELAY = 3, GONE_S = 8, MAX_SENT = 30, EVENTS_MAX = 30, ERRORS_MAX = 8,
-    ECHO_S = 8, SETTLE_S = 12, MAX_SKIPPED = 20,
+    ECHO_S = 8, SETTLE_S = 12, MAX_SKIPPED = 20, SHUT_S = 8,
     WORDS = { "tray", "cooler", "freezer", "morgue" }, ENDS = { OpenEnd = true, CloseEnd = true },
     list = nil, list_at = -100, last = {}, ours = {}, want = {}, sent = {}, resend = {}, resend_at = 0, was_here = false, gone_at = nil, poll_at = -100,
     events = {}, last_error = nil, held_why = nil, dead = false, seen = {}, skipped = {},
@@ -17764,6 +17950,18 @@ function T.poll(now)
                 end
             end
             local w = T.want[key]
+            -- (13.54, 23 Dec) THE KEY TRAY THAT NEVER GOT TO "HALF OPEN". sm1750_MoldedTray01A_ItemTray rests in NotOpenInteract until 400_CheckMDTrayGimmickSolved sees the other trays right and puts it in
+            -- "Open" (Open > Open2 > OpenInteract, where it waits for the press). That checker belongs to story step 400: when the other player opened the tray the story went on to 500, and a game whose
+            -- morgue was not loaded then has nobody left to do it. Read in the level's files, not seen in a report. With the story past it here too, the same state is set; the press follows below.
+            if w and not why and w.state == "OpenEnd" and (st == "NotOpenInteract" or st == "NotOpen") and CFG.miawalk.flag("c03_2_Main_OpenTrayInWorkshopKey") == true then
+                w.shut_since = w.shut_since or now
+                if now - w.shut_since >= T.SHUT_S and not w.half then
+                    w.half, T.ours[key] = true, now
+                    local okh = pcall(function() return t.fsm:call("setCurrentState(System.String)", "Open") end)
+                    T.n.half_opened = (T.n.half_opened or 0) + 1
+                    T.event(string.format("%s: still %s after the other player opened theirs: set to Open, as the game's own check does%s", key, st, okh and "" or " (failed)"))
+                end
+            elseif w then w.shut_since = nil end
             -- (13.53, the testers: "the cooler in the dissection room opens for one player only") the tray with the dissection room's key does not rest in an end state: half open it waits in OpenInteract
             -- for the press that opens it, so the other player's "OpenEnd" was never carried out on it
             if w and not why and (T.ENDS[st] or (st == "OpenInteract" and w.state == "OpenEnd")) then
@@ -23661,6 +23859,7 @@ dbg.extra = function()
         story_flags = CFG.sflags and CFG.sflags.report() or nil, -- 12.9: the story flags copied to the other player
         teleport = CFG.tp and CFG.tp.report() or nil, -- 12.10: the teleport to the other player
         item_use = CFG.iuse and CFG.iuse.report() or nil, -- 12.9: items used on story gimmicks
+        shared_keys = CFG.sharedkey and CFG.sharedkey.report() or nil, -- 13.54
         button_sync = CFG.intr and CFG.intr.report() or nil, -- 12.11: buttons pressed by one player and pressed for the other
         enemy_wake = enemy.wake_report and enemy.wake_report() or nil, -- 12.52: driven bodies the game had asleep, switched on
         interaction_log = CFG.ilog and CFG.ilog.report() or nil, -- (12.50) every interaction the game counts, once per object
@@ -35946,8 +36145,11 @@ GS.RUN_ON = {
     -- (the owner: "winding key in the barrel isnt synced") its last state hides the key and lets the oil run
     { pat = "^sm1810_CoilSpring_DetailSearchItem$", enter = { getCoilSpring = true }, set = "getCoilSpring", in_scene = true, what = "took the winding key out of the barrel", done = { getCoilSpring = true } },
     -- (13.53, the testers: "the falling grate" fell for one player only) the duct cover a Molded kicks out (the morgue's hallway, the ship's laundry, the tape) is started by a level trigger that asks for an item
-    -- of the player who walks in (400_MoldeadSpawn_Souko: ItemTest MorgueKey), so only the one with the key saw it; the Molded itself is shared already
-    { pat = "^sm9435_DuctCover01A_FallwithEM$", enter = { GimmickStart = true, EndState = true }, set = "GimmickStart", in_scene = true, wait_s = 120, what = "made the duct cover fall",
+    -- of the player who walks in (400_Active_MoldeadSpawn_Souko: ItemTest MorgueKey, which the game shows as "Scorpion Key"), so only the one with the key saw it; the Molded itself is shared already
+    -- (the host's come over as copies; the joiner's trigger is told to the host, CFG.spawns).
+    -- (13.54, 23 Dec) spend: once it has fallen for the other player, my own trigger is switched off (as it does itself after one use): with a key of my own it would play the fall a second time when I
+    -- walk in later. keep_s: the step waits this long for the hallway to be loaded here (120 s before). Both read in the level's files, neither seen in a report.
+    { pat = "^sm9435_DuctCover01A_FallwithEM$", enter = { GimmickStart = true, EndState = true }, set = "GimmickStart", in_scene = true, wait_s = 900, keep_s = 900, spend = "400_Active_MoldeadSpawn_Souko", what = "made the duct cover fall",
         done = { GimmickStart = true, EndState = true } },
 }
 -- (13.11) my own lock screen is shut the game's way before the lock is solved for me
@@ -36118,9 +36320,24 @@ function GS.serve_run(key, r, list, now, u)
     pcall(tracer.crumb, "clean", "gimmick sync done")
     if ok then r.forced_to, r.forced_at, r.follow_until = (set:gsub("[^%w_]", "")), now, now + GS.FOLLOW_S end
     if u.choice then GS.chose = { key = key, at = now } end
+    if u.spend then GS.to_spend[u.spend] = true end -- (13.54)
     GS.n.run_on = (GS.n.run_on or 0) + 1
     GS.note(string.format("%s: the other player %s: done here too (%s -> %s)%s", key, u.what, tostring(cur), set, ok and "" or " (failed)"))
     return true
+end
+-- (13.54) a trigger of mine whose work was done for the other player: switched off once it is loaded; a load forgets it (the level starts over)
+GS.to_spend, GS.spend_at = {}, -100
+function GS.spend_tick(now)
+    if next(GS.to_spend) == nil or now - GS.spend_at < 1 then return end
+    GS.spend_at = now
+    for name in pairs(GS.to_spend) do
+        local ok, go = pcall(function() return scene_object():call("findGameObject(System.String)", name) end)
+        if ok and go ~= nil then
+            GS.to_spend[name] = nil
+            local okS = pcall(go.call, go, "set_UpdateSelf", false)
+            GS.note(string.format("%s: switched off, it was done for the other player already%s", name, okS and "" or " (failed)"))
+        end
+    end
 end
 -- (12.154, the owner: "marguerite first encounter with the door is unsynced") HER ENTRANCE IS A STEP OF THE INSECT DOOR. The scene c03e60_00 is not started through requestEvent: the door's own machine
 -- (WithBugEvent: EventDoor -> ThinkState -> EventStart -> Revive) starts it as an interaction when a player of its own game opens the door, so the story sync never knew and the joiner only saw
@@ -36431,7 +36648,7 @@ function GS.serve(key, list, now)
     local r = GS.m[key]
     local nm = key:match("([^/#]+)#?%d*$") or key
     if not r then -- (not in my scene: kept for when it comes in)
-        local keep = (GS.end_only(nm) or GS.jack_follow(nm)) and GS.END_KEEP_S or GS.LATER_S -- (12.146: Jack's steps wait for the other player's room as long as an end did)
+        local keep = (GS.run_on(nm) or {}).keep_s or (GS.end_only(nm) or GS.jack_follow(nm)) and GS.END_KEEP_S or GS.LATER_S -- (12.146: Jack's steps wait for the other player's room as long as an end did)
         while #list > 0 and now - list[1].at > keep do table.remove(list, 1) GS.n.later_expired = GS.n.later_expired + 1 end
         return false
     end
@@ -36631,7 +36848,8 @@ end
 function GS.update(now)
     if not GS.on or now - GS.at < GS.EVERY then return end
     GS.at = now
-    if CFG.busy and CFG.busy.busy then GS.forget_all() return end
+    if CFG.busy and CFG.busy.busy then GS.forget_all() GS.to_spend = {} return end
+    pcall(GS.spend_tick, now) -- (13.54)
     if GS.corpse_look then pcall(GS.corpse_tick, now) end -- (13.50)
     pcall(GS.scan_step, now)
     GS.read(now)
@@ -48354,7 +48572,8 @@ function CFG.door.receive(payload)
         end
         return
     end
-    D.ours[id] = now
+    -- (13.54) an unlock told again for a door that is unlocked here already (CFG.sharedkey) changes nothing, so my own push in the next seconds is still told
+    if not (verb == "unlock" and D.get(s.d, "get_isLocked") ~= true) then D.ours[id] = now end
     if D.item_held[id] or (verb ~= "close" and D.get(s.d, "get_isLocked") == true) then -- (13.38) its own lock sequence is running here: see CFG.door.item_hold
         local okh, held = pcall(D.item_hold, s, verb, now)
         if okh and held then return end
@@ -53131,6 +53350,7 @@ re.on_frame(function()
     pcall(CFG.pcensus.update, now) -- (12.44: the puzzle census: reads only, every 5 s, solo or not)
     pcall(CFG.sflags.update, now) -- (12.9: the story flags, both ways; an error in it is counted in its own report)
     pcall(CFG.iuse.update, now) -- (12.9: items used on story gimmicks)
+    pcall(CFG.sharedkey.update, now) -- (13.54: the two shared keys)
     pcall(CFG.intr.update, now) -- (12.11: buttons pressed by the other player)
     PF.mark("puzzles, story flags, item uses, buttons")
     pcall(CFG.anchor.update, now) -- (12.33: the player anchor: the invisible stand-in body the other player's scripted interactions are played on)
