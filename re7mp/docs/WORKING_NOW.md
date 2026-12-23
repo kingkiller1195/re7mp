@@ -4,7 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| nobody | | | next free: 13.50 |
+| Claude Code (Opus) | 2026-12-23 00:45 | launcher: personal info out of both bug reports (`bug_report.hpp`, `gui_win.cpp`, `core_tests.cpp`), docs | 13.49 (not released yet) |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest on 23 Dec, taken by 13.47; 13.49 took none; grep `re7mp.lua` before you pick one).
 
