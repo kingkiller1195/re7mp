@@ -3056,6 +3056,7 @@ local chat = { lines = {}, input = "" }
 local function chat_add(who, text)
     chat.lines[#chat.lines + 1] = { who = who, text = text, at = os.clock() }
     while #chat.lines > 40 do table.remove(chat.lines, 1) end
+    if CFG.vr and CFG.vr.heard then pcall(CFG.vr.heard, who, text) end -- (13.60) with a headset on: also as a subtitle (addons/vr.lua, V.s): what is drawn here is not in the headset's picture
 end
 
 local function chat_send(text)
@@ -3375,6 +3376,9 @@ function tracer.report_previous()
     elseif d.stage == "idata" then
         text = "The last session ended while the script was reading the item data for the debug file: " .. d.call .. when .. ". If the game crashed, that is the suspect: tell me. The item data is switched off this time."
         tracer.idata_suspect = true
+    elseif d.stage == "vrtext" then
+        text = "The last session ended while the VR add-on was showing words in the headset: " .. d.call .. when .. ". If the game crashed, that call is the suspect: tell me. The words are off this time."
+        tracer.vrtext_suspect = true
     elseif d.stage == "face" then
         text = "The last session ended while the script was switching the layers of Mia's head: " .. d.call .. when .. ". If the game crashed, that is the suspect: tell me. Switching the layers is off this time (tick the box again to try)."
         tracer.face_suspect = true
@@ -30747,6 +30751,10 @@ function CFG.ff.fire(now)
     local ok, pos, quat = pcall(get_local_pose)
     if not ok or not pos then F.last = "shot: no camera" return end
     local fx, fy, fz = forward_of(quat)
+    if CFG.vr and CFG.vr.aim then -- (13.60) in VR the gun points where the hand does, not where the head looks
+        local okv, vp, vd = pcall(CFG.vr.aim)
+        if okv and vp and vd then pos, fx, fy, fz = vp, vd[1], vd[2], vd[3] end
+    end
     local t, c = F.aim(pos, { fx, fy, fz }, F.RANGE)
     if not t then F.misses = F.misses + 1 F.last = "shot: the line of fire misses the other player" return end
     local walled = enemy.hit and enemy.hit.wall_between and enemy.hit.wall_between(pos, c.x, c.y, c.z)
@@ -33779,6 +33787,13 @@ function CFG.gmot.want(rec, now)
             G.n.downed_crawl = (G.n.downed_crawl or 0) + 1
         end
     end
+    -- (13.60) a VR player who really kneels or bends down: their Ethan stands (no crouch button), so the body stood upright over a head that is a metre up (CFG.vrhands.ducking; false for everybody else)
+    local duck = false
+    if own_label == nil and not crawl_h and CFG.vrhands and CFG.vrhands.msg then
+        local okd, low = pcall(CFG.vrhands.ducking, now)
+        duck = okd and low == true
+        if duck and r and r.bank == 0 and r.motion == 0 then r = nil end
+    end
     if crawl_h and r and r.bank == 0 and r.motion == 0 then
         G.n.crawl_idle_pair_skipped = G.n.crawl_idle_pair_skipped + 1
         r = nil
@@ -33855,6 +33870,7 @@ function CFG.gmot.want(rec, now)
     G.gun_a_now = gun_a
     -- (12.31) low: what they do (stand, walk, run) is shown by the crawl clips, never by an upright walk
     G.crawl_h = crawl_h
+    if duck and (label == "idle" or label == "walk" or label == "run") then label = label == "idle" and "crouch" or "crouch_walk" end -- (13.60)
     if crawl_h and (label == "idle" or label == "walk" or label == "run") then
         label = label == "idle" and "crawl" or "crawl_walk"
         G.n[label] = G.n[label] + 1
@@ -36146,7 +36162,12 @@ function CFG.tp.target(now)
     local p = state.remote.pos
     if type(p.x) ~= "number" or type(p.y) ~= "number" or type(p.z) ~= "number" then return nil, "the other player's position is not a number" end
     local crouch = math.max(0, math.min(1, (state.pose and state.pose.crouch) or 0))
-    return p.x, p.y - (CFG.EYE_HEIGHT - CFG.CROUCH_DROP * crouch) + 0.05, p.z
+    local eye = CFG.EYE_HEIGHT - CFG.CROUCH_DROP * crouch
+    if CFG.vrhands and CFG.vrhands.msg then -- (13.60) a VR player's camera is where their real head is (kneeling, on a chair): 1.6 m below it would be under the floor. Their game says how high it is
+        local okh, h = pcall(function() return CFG.low.remote(now) or CFG.low.feet(now) end)
+        if okh and type(h) == "number" then eye = h end
+    end
+    return p.x, p.y - eye + 0.05, p.z
 end
 
 -- Why it should not happen now. Returns the reason and whether a second press may overrule it, or nil.
@@ -53102,7 +53123,7 @@ CFG.vrhands = { on = true, MSG = 65, VER = "1", TTL_S = 0.5, IN_S = 0.25, OUT_S 
     NAMES = { "Chest", "Neck", "Head", "L_Shoulder", "L_UpperArm", "L_Forearm", "L_Hand", "R_Shoulder", "R_UpperArm", "R_Forearm", "R_Hand" },
     ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_",
     msg = nil, at = -100, stopped = false, w = 0, cur = nil, j = nil, go = nil, why = nil, tick_at = nil, slide = false, slide_since = nil, registered = false, errors = 0, last_error = nil, lines = {}, whys = {},
-    n = { sent = 0, sent_stop = 0, heard = 0, heard_stop = 0, bad = 0, other_version = 0, old = 0, frames = 0, not_reposed = 0, put_back = 0, slides = 0, yaw_used = 0, gap_worst = 0 } }
+    n = { sent = 0, sent_stop = 0, heard = 0, heard_stop = 0, bad = 0, other_version = 0, old = 0, frames = 0, not_reposed = 0, put_back = 0, slides = 0, ducks = 0, yaw_used = 0, gap_worst = 0 } }
 do
 local VH = CFG.vrhands
 function VH.note(text)
@@ -53377,6 +53398,17 @@ function VH.sliding(now, r)
         if now - VH.slide_since >= 0.25 then VH.slide = true VH.n.slides = VH.n.slides + 1 end
     else VH.slide_since = nil end
     return VH.slide
+end
+-- (13.60) Do they really kneel or bend down? Their camera's height over their own feet, which their game sends anyway (CFG.low, "feet" and "low"). Under DUCK_M = a crouch, over DUCK_UP_M = standing again;
+-- as low as a crawl (CFG.gmot.CRAWL_H) is left to the crawl's own rule.
+VH.DUCK_M, VH.DUCK_UP_M = 1.15, 1.3
+function VH.ducking(now)
+    local r = pstat.remote
+    local h = VH.msg and now - VH.at <= 1 and not VH.stopped and not (r and (r.downed or r.dead)) and (CFG.low.remote(now) or CFG.low.feet(now)) or nil
+    local low = h ~= nil and h < (VH.duck and VH.DUCK_UP_M or VH.DUCK_M)
+    if low and not VH.duck then VH.n.ducks = VH.n.ducks + 1 end
+    VH.duck = low
+    return low
 end
 function VH.report()
     local now = os.clock()

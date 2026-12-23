@@ -5594,7 +5594,7 @@ static void test_future_ui() {
         CHECK(!has(t, "NOT IMPLEMENTED") && !has(title, "not implemented") && has(title, "VR add-on") && has(on, "VR support: ticked") && has(off, "unticked") && !has(on + off, "NOT IMPLEMENTED"));
         bool plain = true;
         for (const char c : t + title + on + off) plain = plain && (c == '\n' || (c >= 32 && c < 127));
-        CHECK(plain && t.size() < 1200);
+        CHECK(plain && t.size() < 2000 && has(t, "BEFORE you start the game") && has(t, "(F2)"));  // (13.60: was 1200; the keys for the hands are taught here, the headset shows little)
     }
     CHECK(has(future_tick_text(FutureFeature::Vr), "VR Reloaded") && has(future_tick_text(FutureFeature::Vr), "Nexus page"));  // 12.41: the link button
     CHECK(has(future_vr_link_button(), "VR Reloaded") && std::string(kVrReloadedPage).find("nexusmods.com/residentevil7/mods/309") != std::string::npos);

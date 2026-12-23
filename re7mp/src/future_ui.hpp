@@ -49,7 +49,12 @@ inline std::string future_tick_text(FutureFeature) {
            "controllers are on. Untick the box to take it out again; while the box is ticked, \"Install / update mod\" and the launcher's updates keep it current.\n\n"
            "What it adds:\n"
            " - melee swings in VR count in co-op: the other player hears and sees them, and a joiner's VR swings damage the host's enemies;\n"
-           " - reviving in VR: hold the grip button with your hand on the player who is down for 3 seconds, or, when they are in VR too, hold hands (both grips) for 1 second.\n\n"
+           " - reviving in VR: hold the grip button with your hand on the player who is down for 3 seconds, or, when they are in VR too, hold hands (both grips) for 1 second;\n"
+           " - the other player sees your real hands and head move;\n"
+           " - the keys, without a keyboard: LEFT HAND OVER YOUR HEAD and hold the LEFT GRIP, then: left trigger = show where we are (F9), left trigger held 2 seconds = go to them (F4), "
+           "left stick pressed in for 3 seconds = we are stuck, last checkpoint (F2);\n"
+           " - the mod's messages as subtitles in the headset. Two buzzes = a question for you, three = the other player is down.\n\n"
+           "Connect the headset BEFORE you start the game: REFramework looks for it once, at the start.\n\n"
            "It has NOT been tried with a headset yet. If something does not work, send a bug report.\n\n"
            "VR Reloaded (the button next to this box opens its Nexus page) is another VR mod; it has not been tried with this add-on.\n\n"
            "If the game is running, restart it.";
