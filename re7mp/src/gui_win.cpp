@@ -886,6 +886,7 @@ void show_friends_menu() {
 constexpr UINT kMsgListen = WM_APP + 3;
 void do_start();
 void set_bar(int id, const BarView& v);  // (13.66)
+void show_if(int id, bool on);
 void look_for_seed(bool again);  // (13.55) with the BioRand page below
 bool seed_job_running();
 void show_seed_status(const Status& st);  // (13.66)
@@ -2844,6 +2845,7 @@ std::vector<fs::path> model_search_dirs() {
 }
 
 // Keeps the window painting while a download runs on this thread (a button clicked meanwhile is refused by g_installing).
+void set_download_bar(const BarView& v);  // (13.66)
 bool g_installing = false;
 void pump_messages() {
     MSG m;
@@ -2890,7 +2892,9 @@ bool install_script(const fs::path& game, bool updating) {
     opt.refw_dll_only = setting_refw_dll_only();
     opt.refw_nightly = true;  // (12.53, 4 Dec: "packaging the latest nightly instead of stable") the newest REFramework nightly; the stable one only when GitHub cannot be asked
     opt.model_dirs = model_search_dirs();
-    opt.progress = [](uint64_t got, uint64_t total) {  // 10.8: no status row any more: a line in the log at every 10 %, and the window keeps answering
+    DownloadBar bar("Downloading REFramework");  // (13.66) in the Updates row of the main page
+    opt.progress = [&bar](uint64_t got, uint64_t total) {  // 10.8: no status row any more: a line in the log at every 10 %, and the window keeps answering
+        if (bar.step(got, total, std::chrono::steady_clock::now())) set_download_bar(bar.view());
         static int last_step = -1;
         const int step = total != 0 ? static_cast<int>(got * 10 / total) : static_cast<int>(got / (1024 * 1024));
         if (step != last_step) {
@@ -2902,6 +2906,7 @@ bool install_script(const fs::path& game, bool updating) {
     };
     auto http = make_winhttp_client(user_agent());
     const InstallReport rep = install_mod(*http, game, embedded_mod_files(), opt);
+    set_download_bar(BarView{});  // (13.66: also after a failure, which the lines below say)
     for (const auto& l : rep.lines) log_line(l);
     note_install_done();
     g_installing = false;
@@ -3855,6 +3860,7 @@ struct Updates {
     std::mutex mu;
     enum class Phase { Idle, Checking, UpToDate, Available, Downloading, Ready, Failed } phase = Phase::Idle;
     std::string status = "Not checked yet.";
+    BarView bar;                   // (13.66) while something is downloaded; no text = no bar
     ReleaseInfo release;
     UpdatePackage pkg;             // the downloaded program and its script, waiting to be swapped in
     std::deque<std::string> log;   // lines for the log box (it can only be written from the GUI thread)
@@ -3874,6 +3880,11 @@ struct Updates {
     std::string peek_status;          // what the status row said before the look (it says "Looking..." meanwhile)
 };
 Updates upd;
+
+void set_download_bar(const BarView& v) {
+    std::lock_guard<std::mutex> lk(upd.mu);
+    if (upd.phase != Updates::Phase::Downloading && upd.phase != Updates::Phase::Ready) upd.bar = v;
+}
 
 std::string user_agent() { return std::string("re7mp/") + kReleaseVersion; }
 bool setting_refw_dll_only() { return upd.refw_dll_only; }
@@ -3943,14 +3954,18 @@ void start_update_download() {
         if (upd.phase != Updates::Phase::Available) return;
         upd.phase = Updates::Phase::Downloading;
         upd.status = "Downloading " + update_name(upd.release) + "...";
+        upd.bar = bar_moving(upd.status);
         rel = upd.release;
     }
     std::thread([rel] {
         auto http = make_winhttp_client(user_agent());
         UpdatePackage pkg;
         std::string err;
-        const bool ok = fetch_update_package(*http, rel, pkg, err, [](uint64_t got, uint64_t total) {
+        DownloadBar bar("Downloading " + update_name(rel));  // (13.66)
+        const bool ok = fetch_update_package(*http, rel, pkg, err, [&bar](uint64_t got, uint64_t total) {
+            if (!bar.step(got, total, std::chrono::steady_clock::now())) return;
             std::lock_guard<std::mutex> lk(upd.mu);
+            upd.bar = bar.view();  // (the window's timer shows it)
             upd.status = total != 0 ? "Downloading... " + std::to_string(got * 100 / total) + "%"
                                     : "Downloading... " + std::to_string(got / 1024) + " KB";
         });
@@ -3959,8 +3974,10 @@ void start_update_download() {
             upd.pkg = std::move(pkg);
             upd.phase = Updates::Phase::Ready;
             upd.status = "Downloaded. Restarting...";
+            upd.bar = bar_moving("Restarting...");
         } else {
             upd.phase = Updates::Phase::Failed;
+            upd.bar = BarView{};
             upd.status = "Update failed: " + err;
             upd.log.push_back("Update failed: " + err);
             upd.log.push_back(std::string("You can download it yourself from ") + kReleasesPage);
@@ -3990,6 +4007,7 @@ void apply_update() {
     if (!applied.ok) {
         std::lock_guard<std::mutex> lk(upd.mu);
         upd.phase = Updates::Phase::Failed;
+        upd.bar = BarView{};
         upd.status = "Update failed: " + applied.err;
         upd.log.push_back("Update failed: " + applied.err);
         upd.log.push_back(std::string("You can download it yourself from ") + kReleasesPage);
@@ -4055,6 +4073,7 @@ void show_alpha_window(const UpdateCheck& c) {
 void refresh_updates() {
     std::vector<std::string> lines;
     std::string status;
+    BarView bar;  // (13.66)
     Updates::Phase phase;
     Updates::Peek peek;
     std::string version, rel_label;
@@ -4073,6 +4092,7 @@ void refresh_updates() {
             upd.status = upd.peek_status;
         }
         status = upd.status;
+        bar = upd.bar;
         phase = upd.phase;
         peek = upd.peek;
         version = upd.release.version;
@@ -4086,6 +4106,11 @@ void refresh_updates() {
     for (const auto& l : lines) log_line(l);
 
     set_status(6, g.upd_st, widen(status));
+    if (g.page == 1) {  // (13.66)
+        show_if(IDC_UPD_BAR, bar.bar);
+        show_if(IDC_UPD_ST, !bar.bar);
+        if (bar.bar) set_bar(IDC_UPD_BAR, bar);
+    }
     std::wstring label = L"Check now";
     bool enable = true;
     switch (phase) {
@@ -4109,7 +4134,10 @@ void refresh_updates() {
 
     if (go_download) start_update_download();
     if (peek_done) show_alpha_window(peeked);
-    if (phase == Updates::Phase::Ready) apply_update();
+    if (phase == Updates::Phase::Ready) {
+        if (HWND b = GetDlgItem(g.hwnd, IDC_UPD_BAR)) UpdateWindow(b);  // (13.66: "Restarting..." is seen before the window goes)
+        apply_update();
+    }
 }
 
 void on_update_button() {
@@ -4931,6 +4959,7 @@ void create_controls() {
 
     make(L"STATIC", L"Updates:", 0, 0, 12, 500, 90, 20, -1);
     g.upd_st = make(L"STATIC", L"Not checked yet.", 0, 0, 110, 500, 440 + kExtraW, 20, IDC_UPD_ST);
+    make(L"STATIC", L"", SS_OWNERDRAW, 0, 110, 498, 436 + kExtraW, 22, IDC_UPD_BAR);  // (13.66)
     make(L"BUTTON", L"Check now", BS_PUSHBUTTON | tab, 0, 556 + kExtraW, 496, 112, 26, IDC_UPD_BTN);
     // 10.8: the "REFramework:" row (its status and its own Install button) is gone: "Install / update mod" above does the same and asks first
     make(L"BUTTON", L"Check for updates when this opens", BS_AUTOCHECKBOX | tab, 0, 110, 528, 300, 22, IDC_UPD_AUTO);
@@ -5109,7 +5138,7 @@ void create_controls() {
     // (12.31) what moves or stretches when the window is made bigger (the numbers above already include kExtraW, so these are the controls that reach the
     // right edge): wider ones grow, buttons at the edge move, the log grows both ways. Everything else stays where it was made.
     for (const int id : {IDC_CONN_NOTE, IDC_STEAM_ID, IDC_PEER, IDC_STORY, IDC_ST_HOOK, IDC_ST_PEER, IDC_ST_LOCAL, IDC_ST_REMOTE, IDC_ST_PKTS, IDC_ST_SAVE,
-                         IDC_UPD_ST, IDC_DEATH_MODE, IDC_DEATH_NOTE, IDC_CREDIT, IDC_STRIP_NOTE, IDC_RE8_HEAD, IDC_RE8_TEXT, IDC_RE8_HINT, IDC_RE8_STATUS, IDC_RE8_UPD, IDC_RE8_NOTE, IDC_BR_HEAD, IDC_BR_TEXT, IDC_BR_STATUS, IDC_BR_FOUND, IDC_BR_ACT, IDC_BR_HOST, IDC_ROW_BAR,
+                         IDC_UPD_ST, IDC_DEATH_MODE, IDC_DEATH_NOTE, IDC_CREDIT, IDC_STRIP_NOTE, IDC_RE8_HEAD, IDC_RE8_TEXT, IDC_RE8_HINT, IDC_RE8_STATUS, IDC_RE8_UPD, IDC_RE8_NOTE, IDC_BR_HEAD, IDC_BR_TEXT, IDC_BR_STATUS, IDC_BR_FOUND, IDC_BR_ACT, IDC_BR_HOST, IDC_ROW_BAR, IDC_UPD_BAR,
                          IDC_BAL_TEXT, IDC_BAL_NOTE, IDC_BAL_SUM})
         anchor_id(id, A_W);
     for (const int id : {IDC_GIVE_HOST, IDC_LOBBY4, IDC_INVITE, IDC_STEAM_PICK, IDC_UPD_BTN, IDC_ALPHA_BTN, IDC_THEME, IDC_SETTINGS, IDC_TAB_BIORAND, IDC_RE8_CHECK, IDC_RE8_BUG, IDC_FUT_VR_LINK, IDC_BR_USE, IDC_BR_ACT_BTN, IDC_ROW_BTN}) anchor_id(id, A_X);
@@ -5136,6 +5165,7 @@ void show_page(int page, bool refresh) {
         update_enabled();
         update_death_ui();
     }
+    show_if(IDC_UPD_BAR, false);
     show_seed_status(g.engine.status());  // (13.66) not every control of the page has something to say now
     update_vr_link();  // (12.41) the page's own controls were all shown above; the VR Reloaded button is only for a ticked VR box
     update_accent_brush();  // (12.31) the line under the tabs and the rings / ticks of the boxes take the shown tab's colour

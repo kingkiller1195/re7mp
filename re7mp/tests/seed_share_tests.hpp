@@ -663,6 +663,53 @@ static void test_progress_bar() {
     CHECK(seed_time_left(-1).empty() && seed_time_left(3) == "about 5 s" && seed_time_left(130) == "about 2 min" && seed_time_left(9000) == "about 3 h");
 }
 
+// (13.66) The bar of a download, from a pretend server that hands out a local file: with its size, without it, cut off. Nothing is fetched from the internet.
+class LocalFileHttp : public HttpClient {
+public:
+    LocalFileHttp(fs::path f, bool size, size_t cut) : file_(std::move(f)), size_(size), cut_(cut) {}
+    bool get(const std::string&, std::vector<uint8_t>& body, std::string& err, const Progress& progress) override {
+        const auto all = read_bytes(file_);
+        body.clear();
+        for (size_t at = 0; at < all.size(); at += 65536) {
+            const size_t n = std::min<size_t>(65536, all.size() - at);
+            if (cut_ && at + n > cut_) { err = "the connection was lost"; return false; }
+            body.insert(body.end(), all.begin() + static_cast<std::ptrdiff_t>(at), all.begin() + static_cast<std::ptrdiff_t>(at + n));
+            if (progress) progress(body.size(), size_ ? all.size() : 0);
+        }
+        return true;
+    }
+
+private:
+    fs::path file_;
+    bool size_;
+    size_t cut_;
+};
+static void test_download_bar(const fs::path& tmp) {
+    const fs::path f = tmp / "download.bin";
+    const std::string content = big_text(6 * 1024 * 1024, 9);
+    std::ofstream(f, std::ios::binary) << content;
+    for (int kind = 0; kind < 3; ++kind) {
+        LocalFileHttp http(f, kind != 1, kind == 2 ? 3 * 1024 * 1024 : 0);
+        DownloadBar bar("Downloading v9");
+        auto now = std::chrono::steady_clock::now();
+        std::vector<BarView> seen;
+        int calls = 0;
+        std::vector<uint8_t> body;
+        std::string err;
+        const bool ok = http.get("x", body, err, [&](uint64_t got, uint64_t total) {
+            now += milliseconds(50);
+            ++calls;
+            if (bar.step(got, total, now)) seen.push_back(bar.view());
+        });
+        CHECK(ok == (kind != 2) && !seen.empty() && static_cast<int>(seen.size()) <= calls / 4 + 2);  // at most five times a second
+        int last = -1;
+        for (const auto& v : seen) { CHECK(v.bar && (v.percent >= last || v.percent == -1)); last = std::max(last, v.percent); }
+        if (kind == 0) CHECK(seen.back().text == "Checking the file..." && seen[seen.size() - 2].percent > 90 && seen[seen.size() / 2].text.find(" MB of 6.0 MB, about ") != std::string::npos && body.size() == content.size());
+        if (kind == 1) CHECK(seen.back().percent == -1 && seen.back().text.find("MB so far") != std::string::npos);
+        if (kind == 2) CHECK(err == "the connection was lost" && last < 55 && last > 30);
+    }
+}
+
 // (13.66) The files of a bug report: the numbers for the bar, on both sides.
 static void test_bug_progress(const fs::path& tmp) {
     using C = BugProgress::Clock;
@@ -757,6 +804,7 @@ static void test_bug_progress(const fs::path& tmp) {
 
 static void test_seed_share_all(const fs::path& tmp) {
     test_progress_bar();
+    test_download_bar(tmp);
     test_seed_share(tmp);
     std::thread old([&] { test_seed_share_old(tmp); });  // (it mostly waits)
     test_seed_share_lobby(tmp);

@@ -2,11 +2,15 @@
 // Updates, without the GUI: finding the newest release of this mod on GitHub, fetching and swapping in the new
 // re7mp.exe, and installing the REFramework build this mod is known to work with. The network is behind HttpClient
 // (WinHTTP in the Windows exe, a fake in the tests), so everything else is ordinary portable code and is tested.
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <string>
 #include <vector>
+
+#include "progress_bar.hpp"  // (13.66)
+#include "seed_share.hpp"    // SeedSpeed, seed_time_left
 
 namespace re7mp {
 
@@ -27,6 +31,34 @@ constexpr const char* kReframeworkNightlyApi = "https://api.github.com/repos/pra
 constexpr const char* kReframeworkNightlyAsset = "REFramework.zip";
 
 using Progress = std::function<void(uint64_t got, uint64_t total)>;
+
+// (13.66, the owner: "and one for updating the launcher") What the bar says while a download runs, from the numbers Progress gives. It only listens: what is fetched, from where and how it is
+// checked is not its business. step() is for the thread that downloads; it is true a few times a second at most, when there is something new to show.
+class DownloadBar {
+public:
+    explicit DownloadBar(std::string what = "Downloading") : what_(std::move(what)) {}
+    bool step(uint64_t got, uint64_t total, std::chrono::steady_clock::time_point now) {
+        got_ = got;
+        total_ = total;
+        speed_.add(now, got);
+        const bool all = total != 0 && got >= total;
+        if (!all && shown_ && now - at_ < std::chrono::milliseconds(200)) return false;
+        shown_ = true;
+        at_ = now;
+        return true;
+    }
+    BarView view() const {
+        if (total_ != 0 && got_ >= total_) return bar_moving("Checking the file...");
+        return bar_of(what_, got_, total_, total_ ? seed_time_left(speed_.seconds_left(got_, total_)) : std::string());
+    }
+
+private:
+    std::string what_;
+    uint64_t got_ = 0, total_ = 0;
+    SeedSpeed speed_;
+    bool shown_ = false;
+    std::chrono::steady_clock::time_point at_{};
+};
 
 class HttpClient {
 public:
