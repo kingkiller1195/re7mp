@@ -1,5 +1,25 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.65 (v0.13 alpha 41), 23 Dec, by Claude A and four helpers: more supplies, presets of your own, eight bugs
+
+**Tried in two linked copies (host and joiner, no headset):** wounds, shower, lift button. The rest was only read and script-tested (`tools/lua_1365_*.py`). Reasons are in the comments marked 13.65.
+
+| Asked | Cause and change | State |
+|---|---|---|
+| Supplies not felt | 125 % of a box of 2 to 12 was one bullet, 8 boxes in 28 minutes; now 130/160/140/115, healing and crafting too (they stack: herb 5, bottle 3, gunpowder 10) | page seen on screen |
+| Presets of your own | `balance_saved`, `[balance_presets]` in re7mp.ini | seen on screen, saved and written |
+| Scars | only a real contact paints; each `paintStamp(Scar)` on an enemy is told, held to a bone (`CFG.scars`, letter "m" on kind 9). A player's OWN shots do leave marks | pistol: 2 told / 2 shown, 3 / 3; knife not tried |
+| Narrow gap | the clip from the far end is mirrored (`CFG.jack.mirrored`) | not tried |
+| Shadow puzzles | the puzzle's camera is on a stage under the floor and 13.52 pulled the body there (`CFG.puzcam`) | not tried |
+| Lucas's TV 2 | `sm1468_TV02A_Event`: the video is told, nobody is moved | not tried |
+| Mia's vision, chainsaw | ThinkState 6 switches her drawing off and her AI, off on the copy, switches it on (`enemy.vision_step`) | not tried |
+| Lift door button | `sm1909` out of BRING_NAMES and OWN_PRESS_NAMES, `X.DOOR_NAMES`; the panel `sm1874` still brings | both directions, the presser 20 m away: the same steps in both, nobody moved |
+| Shower | a zone, not a press (`CFG.bday.rain`) | both directions: on and off in both |
+| Clown | 13.59's step overtook the item use; it waits now | not tried |
+
+- **OPEN, a host crash, the same in alpha 40:** both shot Jack in the house, then `CFG.chap.go` to the birthday tape: c0000005 at re7.exe+24246f1, called through REFramework's hook of the managed object release (`via.dti.finalize`), three times in three tries (13.65 twice, 13.64 once). Without Jack and the created weapons the same jump did not crash. Most likely the test's own items (`createItemInstance`) or the jump out of a fight; nobody has reported it from play. If a report has that address, start here.
+- **Questions for the owner:** should Lucas's first TV (the chair) stop fetching the other player too? Should the host see the Mia only the joiner's vision brought?
+
 ## 13.64 (v0.13 alpha 40), 23 Dec, by Claude A: VR run for the first time, in a simulated headset
 
 **Meta XR Simulator 210 in one of two linked copies (the VR player is the joiner, the other a flat host). No real headset yet: comfort, readability, real controllers, haptics and frame rate are still unknown.**

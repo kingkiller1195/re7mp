@@ -2,6 +2,24 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 41
+
+**Everyone needs this version.** Please check that your launcher shows v0.13 alpha 41. The points marked (tried) worked in two linked copies of the game; the others have not been tried in the game yet, so please send a bug report if something is wrong.
+
+Balancing (off until the host turns it on):
+
+- **More to find:** the presets give clearly more ammunition, and now more healing and crafting items too.
+- **Presets of your own:** change the numbers, type a name and press Save. They are kept in the launcher, up to 20 of them.
+
+Fixes:
+
+- **Wounds on enemies (tried):** bullet holes the other player makes now show in your game too. Knife cuts go the same way, but were not tried.
+- **Lucas's birthday room:** the shower runs in both games when either player walks under it (tried). The clown should play on the other player's body again, and LOSER should show on one arm only.
+- **The salt mine:** the button outside the lift opens the door for both and moves nobody (tried). The panel inside still brings the other player along. Mia with the chainsaw should show for the joiner in Eveline's vision.
+- **Shadow puzzles:** the player at the puzzle should stay visible.
+- **Lucas's TV beside the D-Series Head** plays for both players and pulls nobody over.
+- **Narrow gaps:** the other player's legs should move the right way from both ends.
+
 ## v0.13 alpha 40
 
 **Everyone needs this version.** Everything from alpha 39 is in it. The new boss numbers have not been played yet, so please say how the fights feel. Please check that your launcher shows v0.13 alpha 40.
