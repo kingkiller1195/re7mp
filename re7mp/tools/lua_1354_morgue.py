@@ -32,7 +32,7 @@ L.execute("ST = 'OpenInteract' tick(30) SENT = {} ST = 'OpenEnd' tick(20)"); ok(
 L = lupa.LuaRuntime(unpack_returned_tuples=True)
 L.execute(BASE); L.execute('''CFG.gsync = { n = { later_expired = 0 }, LATER_S = 120, END_KEEP_S = 600, SCENE_WAIT_S = 60, FOLLOW_S = 5, m = {} } GS = CFG.gsync GS.notes = {} function GS.note(t) GS.notes[#GS.notes + 1] = t end
     function GS.state(f) return f.st end function GS.put(f, s) f.st = s f.puts = (f.puts or 0) + 1 return true end function GS.end_only() end function GS.jack_follow() end function GS.scene_door() end
-    TRIGGER = { on = true, call = function(s, m, v) if m == "set_UpdateSelf" then s.on = v end end } LOADED = true SCENE = { call = function(_, m, n) return LOADED and n == "400_Active_MoldeadSpawn_Souko" and TRIGGER or nil end }''')
+    TRIGGER = { on = true, call = function(s, m, v) if m == "set_UpdateSelf" then s.on = v end end } LOADED = true SCENE = { call = function(_, m, n) return LOADED and (n == "400_Active_MoldeadSpawn_Souko" or n == "400_MoldeadSpawn_Souko") and TRIGGER or nil end }''')
 row = cut('    { pat = "^sm9435_DuctCover01A_FallwithEM$"', "\n}\n")
 L.execute("GS.RUN_ON = {" + row + "}")
 L.execute(cut("function GS.ran_out(u, st)", "\n-- the player's parts under the TV chair")); L.execute(cut("function GS.run_on(name)", "\n-- (12.154, the owner: \"marguerite first encounter")); L.execute(cut("function GS.serve(key, list, now)", "\n    local cur = GS.state(r.fsm)") + "return GS.serve_run(key, r, list, now, GS.run_on(nm)) end")
@@ -49,7 +49,7 @@ L.execute("state.role = nil")
 # 3. the two shared keys: the hatch key and the dissection room key
 import re
 names = src[src.index("items.SHARE_NAMES = {"):src.index("items.SHARE_NAMES_NOTE")]; code = re.sub(r"--[^\n]*", "", names)
-ok("floordoorkey = true" in code and "workroomkey = true" in code and "morguekey" not in code and "talismankey" not in code and "masterkey" not in code, "the hatch key and the dissection room key are shared, the scorpion, crow and snake keys are not")
+ok("floordoorkey = true" in code and "workroomkey = true" in code and "masterkey" not in code, "the hatch key and the dissection room key are shared, the snake key is not (13.59: the scorpion and crow keys are: lua_1359_share.py)")
 def keys():
     L = lupa.LuaRuntime(unpack_returned_tuples=True); L.execute(BASE)
     L.execute('''state.local_pos = { x = 0, y = 0, z = 0 } state.remote = { pos = { x = 50, y = 0, z = 0 } } DEAD, HAVE, READABLE = false, 0, true

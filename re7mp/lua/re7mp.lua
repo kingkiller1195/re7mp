@@ -3643,11 +3643,20 @@ items.SHARE_NAMES = { entrancehallkey = true,
     repairkit = true,
     -- (13.54, 23 Dec, the owner: "the hatch key should be a shared item", "the dissection room key should be shared") one of each now; what keeps the player without it out of a softlock is CFG.sharedkey.
     -- WHICH KEY IS WHICH (the game's item table and its English texts; the ids mislead):
-    --   MorgueKey    = "Scorpion Key"         the scorpion doors, and the test for the falling duct cover (400_Active_MoldeadSpawn_Souko): each player's own
+    --   MorgueKey    = "Scorpion Key"         the scorpion doors, and four level scripts that ask the bag for it (13.59: shared, see below)
     --   WorkroomKey  = "Dissection Room Key"  lies in the morgue's key tray (sm1750_MoldedTray01A_ItemTray); its one use is the door sm1727_FatherKeyDoor01A_ItemKeyLock (B1F storeroom)
     --   FloorDoorKey = "Hatch Key"            the pantry's floor hatch (Fsm_KeyLockOpen under sm9049_UndeFloorDoor01A_CloseEvent)
-    --   TalismanKey  = "Crow Key", MasterKey = "Snake Key": each player's own
-    floordoorkey = true, workroomkey = true }
+    --   TalismanKey  = "Crow Key" (13.59: shared), MasterKey = "Snake Key": each player's own
+    floordoorkey = true, workroomkey = true,
+    -- (13.59, 23 Dec, the owner: "Things that should be shared: Crow key, Scorpion key, Spider statue for the puzzle, Eagle statue, Lantern") both files of that session have each of them picked up twice.
+    -- Why "statue" and the other words never caught them: the game calls the statues SilhouettePazzlePiece (the hall's eagle) and SilhouettePazzlePieceOldHouse (the spider), and the lantern was
+    -- "a knife or a handgun" (items.is_personal, for the lanterns of the DLC). What the bag is asked for besides the locks, all of it read in the level files:
+    --   MorgueKey   400_Active_Rouka_Mimicry and 400_Active_MoldeadSpawn_Souko (two Molded), 400_em3300_ActiveOff_AfterScorpionKeyGet (the old woman goes away): done in the other game too now
+    --               (GS.RUN_ON); 100_HardMode_Itemtest_SetBool sets two story flags, which are shared; 400_Activate_Autosave_kaidanSasorigo is only a save point, left to the holder
+    --   TalismanKey 400_Main_TalismanKeyGet, Lantern 1100_Main_GetLanternOrWatchLantern and 1200_c03_objective_LanternGet: story flags, seen to go across in the 23 Dec files
+    --   the statues only their own puzzle, whose solution is shared (CFG.puzzle)
+    -- What keeps the player without them out of a softlock is CFG.sharedkey.
+    morguekey = true, talismankey = true, silhouettepazzlepiece = true, silhouettepazzlepieceoldhouse = true, lantern = true }
 items.SHARE_NAMES_NOTE = "one for both players: taken from the other world when somebody picks it up"
 -- (12.71, 7 Dec, the owner: "now we should sync the hatch and the hatch key during the dinner") THE HATCH KEY IS EVERYONE'S. The 7 Dec files: the host picked up FloorDoorKey at 3759.7 ("key item,
 -- so it is not shared"), opened the hatch, and the joiner, with the hatch flags already copied (c03_objective_FloorDoor_Open, c03_1_Main_GoDownUnderFloor), still had to find the key in their own
@@ -3704,7 +3713,8 @@ function items.is_personal(id, cat)
     if l:sub(1, 8) == "handgun_" then return true end
     -- (12.26) the Daughters lighter (Lighter_Z, wp2180_Lighter01A_Z) and the Bedroom lantern (Lantern_C, wp2190_Lantern): each player needs their own light, and a pickup that
     -- vanished from the other world ("the other tester took Lantern_C: removed it here", debug file 28 Nov) left that player without one. Your note: "Daughters lantern needs to not be shared".
-    if l:find("lighter", 1, true) or l:find("lantern", 1, true) then return true end
+    -- (13.59) not the story's own lantern (its id is just "Lantern"): the one Marguerite carried, for the scale at the door, is one for both (items.SHARE_NAMES)
+    if l:find("lighter", 1, true) or (l:find("lantern", 1, true) and l ~= "lantern") then return true end
     -- (12.96, the joiner's 11 Dec file: "[the host] took ChainSaw: removed it here" before Jack's chainsaw fight) the chainsaw is each player's own: the fight needs one in each hand
     if l:find("chainsaw", 1, true) then return true end
     -- (13.11, 19 Dec, the owner: "we need to make it so that theres one candle between them and theres no softlock with the wall") the candle is no longer each player's own (12.155 made it so):
@@ -16001,7 +16011,11 @@ function I.watch_tick(now)
             local solved = not shadow or (CFG.jackdo and CFG.jackdo.flag and CFG.jackdo.flag("c03_2_Main_SolvePazzle")) == true
             -- (13.54, 23 Dec) that flag is the MAIN HALL's puzzle, long solved when Lucas's attic is reached: the toy house there (sm9193_ShadowPuzzle03A_Up) opened here 8 s after the piece was only PLACED.
             -- It waits for the solution told by CFG.puzzle, or for the card that lies in the house to be found. Read in this code and the level's files, not seen in a report.
-            if shadow and tostring(key):find("sm9193", 1, true) then
+            -- (13.59) The old house's spider puzzle (sm9071) has the same fault, seen in both files of 23 Dec: placed by the host at 1971.1, opened at the joiner's 8 s later while the host was still turning
+            -- it, and told back as solved, which opened the host's as well (1979.9). It has no story flag of its own: it waits for the solution (CFG.puzzle opens it then).
+            if shadow and tostring(key):find("sm9071", 1, true) then
+                solved = CFG.puzzle ~= nil and CFG.puzzle.theirs_solved(key) == true
+            elseif shadow and tostring(key):find("sm9193", 1, true) then
                 solved = (CFG.puzzle and CFG.puzzle.theirs_solved(key)) or (CFG.jackdo and CFG.jackdo.flag and CFG.jackdo.flag("c03_4A_Main_LucasCardKeyGet_InLoft") == true) or false
             end
             if not w.mine and solved and age >= I.PUSH_AFTER_S and w.pushed < #I.PUSH_STATES and cur ~= "" and not cur:find("^Open") then
@@ -16191,7 +16205,11 @@ function I.apply_one(e, now)
     -- player part is found, or the stand-in is not ready, nothing changes from 12.35.
     local A = CFG.anchor
     local via_text = ""
-    if A ~= nil and A.on and A.buttons and A.ready() and e.state ~= "Clear" then -- (13.9: a solved puzzle has no move of a player in it)
+    -- (13.59, 23 Dec, the owner: "Shadow puzzle doesn't let other player through (spider)"; 13.40: "I was unable to go through the gap despite it being open") NOT FOR A SHADOW PUZZLE. Placing the piece has no
+    -- move of a player in it, so nothing was found on the stand and its PARENT was searched, which is the whole room (c03_OldHouse1FPuzzle01_dynamic): the two player parts found there are the way in and
+    -- the way out of the narrow gap BEHIND the wall. The joiner's file: "2 player part(s) pointed at the stand-in (from its parent)" at 2018.0, "given back to me" at 2334.8: for 5 minutes the squeeze
+    -- through the gap belonged to the stand-in, and the joiner at the open wall could not go in.
+    if A ~= nil and A.on and A.buttons and A.ready() and e.state ~= "Clear" and not e.key:find("ShadowPuzzle", 1, true) then -- (13.9: a solved puzzle has no move of a player in it)
         -- (12.156, the owner: "The double doors corrosive forced me to do the unlock") SpareKey is the corrosive. At 9983.3 the door's machine was set to SelectSuccess here with no player part pointed
         -- away, so the game took MY player: its ItemReaction sits under "Item", the pouring (Interact_DissolvingAgent_sm9274 > InteractEvent_PL) beside it on the door. Looked for around it now.
         local okr, parts = pcall(A.retarget, c, e.key, e.item:find("SpareKey", 1, true) ~= nil)
@@ -16341,7 +16359,16 @@ end -- do
 --   * the player without the card only got the item menu with nothing to put in. A press on the reader now uses the card of the two of you: the menu stays shut (K.pressed, in the menu hook of CFG.iuse),
 --     the reader goes to SelectSuccess, the state the card leads to (no move of a player in it), and it is told like any item use. The holder keeps the card in the bag; nothing is taken from anybody.
 --   * the holder gone or dead: the same press works, and the net above opens the reader for whoever just stands there.
-CFG.sharedkey = { on = true, EVERY = 1, LOOKS = 60, SLOW_S = 5, at = -100, NEAR_M = 3, FLAG_NEAR_M = 6, FLAG_S = 8, GONE_S = 20, STAND_S = 5, LONG_S = 60, TELL_S = 15, TRY_GAP = 20, TRIES = 3, ITEM_NEAR_M = 20,
+-- (13.59, 23 Dec, the owner: "Things that should be shared: Crow key, Scorpion key, Spider statue for the puzzle, Eagle statue, Lantern") FIVE MORE, under the same net. NOBODY GETS STUCK:
+--   * the holder is here: they open the lock or solve the puzzle, and that is shared (doors, item use, CFG.puzzle). A minute at a shut lock without the item opens it whatever the reason (LONG_S; five
+--     minutes at a puzzle, so that it does not solve itself while the other one walks over, and never while they are turning the piece).
+--   * the holder died, left the game, or is in another chapter (13.59: that counts as away too): 5 s at it (STAND_S).
+--   * put in the item box: the box is one for both already. Discarded: the game does not let go of a key item.
+--   * a load: what is known of a found item is its story flag, which is saved. The scorpion key and the spider statue have none (read in the level files), so those two are written down in a small file
+--     (KEEP, K.kept), from the moment either player has them until a new game reaches the first chapter: someone who goes on alone from a save made after the pickup has no other way to a key.
+--   * an old save in which both have one: nothing is taken from anybody, both work.
+-- A puzzle is opened by the last step of the game's own puzzle script (done), so the wall, the effect and the story's flag "solved" all come from it; no key and no statue is made.
+CFG.sharedkey = { on = true, EVERY = 1, KEEP = { MorgueKey = true, SilhouettePazzlePieceOldHouse = true }, KEEP_FILE = "re7mp_shared_keys.json", KEEP_S = 10, keep_at = -100, FAR_M = 25, FAR_S = 3, LOOKS = 60, SLOW_S = 5, at = -100, NEAR_M = 3, FLAG_NEAR_M = 6, FLAG_S = 8, GONE_S = 20, STAND_S = 5, LONG_S = 60, TELL_S = 15, TRY_GAP = 20, TRIES = 3, ITEM_NEAR_M = 20,
     took = {}, lines = {}, n = { removed_late = 0, opened = 0, told_again = 0 },
     LOCKS = {
         { key = "FloorDoorKey", flag = "c03_1_Main_GetFloorDoorKey", open_flag = "c03_objective_FloorDoor_Open", hatch = "Fsm_KeyLockOpen" },
@@ -16352,6 +16379,14 @@ CFG.sharedkey = { on = true, EVERY = 1, LOOKS = 60, SLOW_S = 5, at = -100, NEAR_
         -- key uses the other player's; the holder gone or dead: whoever stands there gets it fitted. OlicanInteract: the barrel was opened (Ethan's room; in the tape only K.took says so).
         { key = "SpringCoil", flag = "OlicanInteract", reader = "Fsm_InventorySelect1_Coil", by_machine = true,
             ask = { InteractTest = true, newstate93ABCEB1 = true, InventoryItemSelect = true, CancelSelect = true, SelectFailed = true, SelectEnd = true } },
+        -- (13.59) later: it can be switched on after it was taken away (the eagle under the bath water, the scorpion key in the cage of the hardest difficulty); many: more than one door of that name;
+        -- slow: this row is looked for half as often while its lock is not loaded
+        { key = "MorgueKey", door = "sm2021_FatherKeyDoor03A_ItemKeyLockBoth", later = true, slow = 10 }, -- the hall
+        { key = "MorgueKey", door = "sm1755_FatherKeyDoor02A_ItemKeyLockInverse", later = true, slow = 10 }, -- 2F, the play room
+        { key = "TalismanKey", flag = "c03_3_Main_TalismanKeyGet", door = "sm0390_TalismanDoor01A_Key", many = true, slow = 10 },
+        { key = "Lantern", flag = "c03_3_Main_GetLantern", scale = "sm2067_LanternBalanceDoor01A_Open", slow = 10 },
+        { key = "SilhouettePazzlePiece", flag = "c03_2_Main_GetPazzleObject", stand = "sm9091_ShadowPuzzle02A_Gimmick", play = "100_sm9091_ShadowPuzzlePlay", done = "WallOpen", later = true, long = 300, slow = 10 },
+        { key = "SilhouettePazzlePieceOldHouse", stand = "sm9071_ShadowPuzzle01A_Up", play = "150_sm9071_ShadowPuzzle_Play", done = "OpenDoor", long = 300, slow = 10 },
     } }
 do
 local K = CFG.sharedkey
@@ -16365,10 +16400,50 @@ function K.taken(id, name, x, y, z, gone)
     for _, L in ipairs(K.LOCKS) do
         if L.key == id then
             -- (13.56) done: gone here at once, so remove_tick need not look for it (a search of the scene for every item, once a second). Not the blue card: its toy house switches it on again
-            K.took[id] = { name = name, x = x, y = y, z = z, tries = 0, looks = 0, same_y = L.same_y, done = gone and id ~= "LucasCardKey" or L.by_machine } -- (13.59: the winding key is taken away by items.machine_later)
+            -- (13.59) by_machine: the winding key is taken away by items.machine_later; later: it can be switched on after it was taken
+            K.took[id] = { name = name, x = x, y = y, z = z, tries = 0, looks = 0, same_y = L.same_y, done = (gone and id ~= "LucasCardKey" and not L.later) or L.by_machine }
             K.note(string.format("%s took %s: %s", state.remote_name or CFG.DEFAULT_NAME, id, gone and "gone here too" or "not here yet, it goes when it turns up"))
+            K.keep(id)
+            return -- (13.59: one entry for an item with two doors)
         end
     end
+end
+-- (13.59) the found items without a story flag, over a load and a restart
+function K.kept_all()
+    if K.kept == nil then
+        local ok, d = pcall(json.load_file, K.KEEP_FILE)
+        K.kept = {}
+        for id in pairs(K.KEEP) do if ok and type(d) == "table" and type(d.found) == "table" and d.found[id] == true then K.kept[id] = true end end
+    end
+    return K.kept
+end
+function K.keep(id)
+    if not K.KEEP[id] or K.kept_all()[id] then return end
+    K.kept[id] = true
+    pcall(json.dump_file, K.KEEP_FILE, { about = "re7mp: shared items without a story flag that were found in this playthrough", found = K.kept })
+    K.note(id .. " was found: kept over a load")
+end
+function K.keep_tick(now)
+    if now - K.keep_at < K.KEEP_S then return end
+    K.keep_at = now
+    local ch = CFG.door and CFG.door.chapter and CFG.door.chapter() or 0
+    if ch == 4 then -- (Chapter1, the guest house: a new game)
+        if next(K.kept_all()) ~= nil then
+            K.kept = {}
+            pcall(json.dump_file, K.KEEP_FILE, { found = {} })
+            K.note("a new game: no shared item is found yet")
+        end
+        return
+    end
+    for id in pairs(K.KEEP) do
+        if not K.kept_all()[id] then
+            local ok, n, readable = pcall(items.have_count, id)
+            if ok and readable == true and n > 0 then K.keep(id) end
+        end
+    end
+end
+function K.found(L)
+    return (L.flag ~= nil and CFG.miawalk.flag(L.flag) == true) or K.took[L.key] ~= nil or (K.KEEP[L.key] == true and K.kept_all()[L.key] == true)
 end
 function K.dist(p, near_what)
     if not (p and p.x and near_what and near_what.x) or math.abs((p.y or 0) - (near_what.y or 0)) > 3 then return 1e9 end
@@ -16408,16 +16483,82 @@ function K.remove_tick()
         end
     end
 end
+function K.push(go)
+    local door = go ~= nil and K.comp(go, "app.DoorPush") or nil
+    local okw = door ~= nil or pcall(function() -- (the door itself is a child of the named object)
+        local t = go:call("get_Transform"):call("get_Child")
+        for _ = 1, 20 do
+            if t == nil or door ~= nil then return end
+            door = K.comp(t:call("get_GameObject"), "app.DoorPush")
+            t = t:call("get_Next")
+        end
+    end)
+    return okw and door or nil
+end
+function K.lock_name(L) return L.hatch or L.reader or L.scale or L.stand or L.door end
+-- (13.59) of several doors with one name the nearest to me, from the door sync's own list (no search of the scene)
+function K.near_door(name)
+    local best, best_d
+    for _, s in pairs(CFG.door.doors or {}) do
+        if s.prop == nil then
+            s.prop = false
+            pcall(function()
+                local t = s.d:call("get_GameObject"):call("get_Transform")
+                for _ = 1, 3 do
+                    if t == nil then return end
+                    local n = tostring(t:call("get_GameObject"):call("get_Name"))
+                    if n:find("^sm%d") then s.prop = n return end
+                    t = t:call("get_Parent")
+                end
+            end)
+        end
+        if s.prop == name then
+            local okg, go = pcall(function() return s.d:call("get_GameObject") end)
+            local p, me = okg and go and K.pos(go), state.local_pos
+            local d = p and me and me.x and (p.x - me.x) ^ 2 + (p.y - me.y) ^ 2 + (p.z - me.z) ^ 2
+            if d and (best_d == nil or d < best_d) then best, best_d = go, d end
+        end
+    end
+    return best
+end
 -- the lock in my scene: nil when it is not loaded, else { shut, pos, open(alone) }
 function K.look(L)
-    local ok, go = pcall(function() return scene_object():call("findGameObject(System.String)", L.hatch or L.reader or L.door) end)
+    local ok, go
+    if L.many then ok, go = pcall(K.near_door, L.door)
+    else ok, go = pcall(function() return scene_object():call("findGameObject(System.String)", K.lock_name(L)) end) end
     if not ok or go == nil then return nil end
     local out = { pos = K.pos(go) }
-    if L.hatch or L.reader then
+    if L.stand then -- (13.59) a shadow puzzle
+        local fsm = K.comp(go, "via.fsm.Fsm")
+        local st = fsm and CFG.iuse.state_now(fsm) or ""
+        if st == "" then return nil end
+        out.state, out.shut = st, not CFG.puzzle.is_solved(st)
+        out.turning = out.shut and st:find("PauseStart", 1, true) == nil -- somebody has placed the piece
+        out.open = function()
+            local okp, play = pcall(function() return scene_object():call("findGameObject(System.String)", L.play) end)
+            local pf = okp and play and K.comp(play, "via.fsm.Fsm")
+            if pf and (L.tries or 0) < 2 and CFG.iuse.state_now(pf) ~= "" and pcall(function() pf:call("setCurrentState(System.String)", L.done) end) then return "solved by the game's own last step" end
+            return pcall(function() fsm:call("setCurrentState(System.String)", "Open_PauseEnd") end) and "opened (its script is not running here)" or "the game refused"
+        end
+        return out
+    end
+    local lock_go = go
+    if L.scale then -- (13.59) the lantern's scale: the machine that takes the lantern sits under the door
+        local okc, t = pcall(CFG.gsync.child, go, "ItemReaction")
+        lock_go = okc and t and select(2, pcall(function() return t:call("get_GameObject") end)) or nil
+        if lock_go == nil then return nil end
+    end
+    if L.hatch or L.reader or L.scale then
+        go = lock_go
         local fsm = K.comp(go, "via.fsm.Fsm")
         local st = fsm and CFG.iuse.state_now(fsm) or ""
         if st == "" then return nil end
         out.shut, out.state = st == "StartState", st
+        if L.scale then
+            local door = K.push(select(2, pcall(function() return scene_object():call("findGameObject(System.String)", L.scale) end)))
+            if door == nil then return nil end
+            out.shut, out.id = CFG.door.get(door, "get_isLocked") == true, CFG.door.id_of(door)
+        end
         if L.reader then out.shut, out.addr = st ~= "ON_State" and not st:find("^SelectSuccess"), go:get_address() end
         if L.ask then out.shut = L.ask[st] == true end -- (13.59)
         out.reaction = function() return K.comp(go, "app.ItemSelectReaction") end
@@ -16433,16 +16574,8 @@ function K.look(L)
         end
         return out
     end
-    local D, door = CFG.door, K.comp(go, "app.DoorPush")
-    local okw = door ~= nil or pcall(function() -- (the door itself is a child of the named object)
-        local t = go:call("get_Transform"):call("get_Child")
-        for _ = 1, 20 do
-            if t == nil or door ~= nil then return end
-            door = K.comp(t:call("get_GameObject"), "app.DoorPush")
-            t = t:call("get_Next")
-        end
-    end)
-    if not okw or door == nil then return nil end
+    local D, door = CFG.door, K.push(go)
+    if door == nil then return nil end
     out.shut, out.id = D.get(door, "get_isLocked") == true, D.id_of(door)
     out.state = out.shut and "locked" or "not locked"
     out.open = function() return D.try(door, "unlockDoor") ~= false and "unlocked" or "the game refused" end
@@ -16498,21 +16631,28 @@ end
 -- the other player cannot come and open it: gone, or dead, for GONE_S
 function K.away(now)
     local up = peer_present(now) and not (CFG.dw and CFG.dw.remote_dead and CFG.dw.remote_dead(now))
+    if up and CFG.story and CFG.story.their_chapter and CFG.door.chapter then -- (13.59) in another chapter
+        local okc, theirs, mine = pcall(function() return CFG.story.their_chapter(now), CFG.door.chapter() end)
+        if okc and theirs and mine and mine ~= 0 and theirs ~= mine then up = false end
+    end
     if up then K.up_at = now end
     return not up and now - (K.up_at or -1e9) >= K.GONE_S
 end
 function K.lock_tick(L, now, dt, here, away)
     local w = K.look(L)
     L.state = w and w.state or "not loaded"
-    if w == nil or w.pos == nil then L.next_at = now + K.SLOW_S return end -- (13.56) four searches of the scene a second, in every chapter: a lock that is not here is looked for every 5 s
+    if w == nil or w.pos == nil then L.next_at = now + (L.slow or K.SLOW_S) return end -- (13.56) four searches of the scene a second, in every chapter: a lock that is not here is looked for every 5 s
     if not w.shut then
         L.stood, L.flag_since, L.tries = 0, nil, 0
-        if L.door and w.id then L.unlocked = { id = w.id, pos = w.pos } end
+        if (L.door or L.scale) and w.id then L.unlocked = { id = w.id, pos = w.pos } end
+        if L.slow then L.next_at = now + K.FAR_S end -- (13.59)
         return
     end
+    if w.turning and not away then L.stood = 0 return end -- (13.59) the other player is turning the piece
     local d, flag = K.dist(state.local_pos, w.pos), CFG.miawalk.flag
     local why
-    local found = flag(L.flag) == true or (L.reader ~= nil and K.took[L.key] ~= nil)
+    local found = K.found(L)
+    if L.slow and d > K.FAR_M then L.next_at = now + K.FAR_S return end -- (13.59: not every second from the other end of the house)
     L.ready, L.addr = nil, w.addr
     if L.reader and found and d < K.FLAG_NEAR_M and K.has_none(L.key) then
         CFG.iuse.menu_hooks()
@@ -16526,12 +16666,12 @@ function K.lock_tick(L, now, dt, here, away)
     end
     if not why and d < K.NEAR_M and found and K.has_none(L.key) then
         L.stood = (L.stood or 0) + dt
-        local need = away and K.took[L.key] and K.STAND_S or (L.ask and not away and math.huge) or K.LONG_S -- (13.59: the clown's room is small, one stands near it for minutes; there the press does it)
+        local need = away and K.took[L.key] and K.STAND_S or (L.ask and not away and math.huge) or (away and L.long and K.LONG_S) or L.long or K.LONG_S -- (13.59: ask: the clown's room is small, one stands near it for minutes; there the press does it)
         if L.stood >= need then why = string.format("I stand at it without the key%s", away and ", the other player is away" or "") end
     end
     if not why or now - (L.tried_at or -100) < K.TRY_GAP or (L.tries or 0) >= K.TRIES then return end
     L.tried_at, L.tries = now, (L.tries or 0) + 1
-    pcall(tracer.crumb, "sharedkey", "open " .. (L.hatch or L.reader or L.door))
+    pcall(tracer.crumb, "sharedkey", "open " .. K.lock_name(L))
     local okO, said = pcall(w.open, not here)
     pcall(tracer.crumb, "clean", "shared key lock opened")
     K.n.opened = K.n.opened + 1
@@ -16556,6 +16696,7 @@ function K.update(now)
         return
     end
     local here, away = peer_present(now), K.away(now)
+    pcall(K.keep_tick, now) -- (13.59)
     if next(K.took) then pcall(K.remove_tick) end
     if (CFG.sflags.not_now and CFG.sflags.not_now(now)) or (CFG.guard and CFG.guard.why and CFG.guard.why(now)) then return end
     for _, L in ipairs(K.LOCKS) do
@@ -16567,9 +16708,10 @@ function K.update(now)
 end
 function K.report()
     local locks, took = {}, {}
-    for _, L in ipairs(K.LOCKS) do locks[L.key] = { lock = L.state, stood_there_s = L.stood, tries = L.tries } end
+    for _, L in ipairs(K.LOCKS) do locks[L.key .. (L.slow and (" @ " .. K.lock_name(L)) or "")] = { lock = L.state, stood_there_s = L.stood, tries = L.tries } end
     for id, t in pairs(K.took) do took[id] = t.name end
-    return { about = "13.54: the hatch key, the dissection room key and Lucas's two cards are one for both players; what opens their locks for the one without it", counts = K.n, locks = locks, taken_by_the_other = took,
+    return { about = "13.54: the hatch key, the dissection room key and Lucas's two cards are one for both players; what opens their locks for the one without it. 13.59: the scorpion and crow keys, the two statues and "
+        .. "the lantern as well", counts = K.n, locks = locks, taken_by_the_other = took, found_kept = K.kept,
         last_error = K.last_error, lines = K.lines }
 end
 end
@@ -18801,6 +18943,12 @@ CFG.tray = {
     MSG = 32, on = true, POLL_S = 0.5, LIST_S = 3, TRIES = 3, TRY_GAP = 4, PENDING_S = 600, RESEND_GAP = 1.2, ARRIVE_DELAY = 3, GONE_S = 8, MAX_SENT = 30, EVENTS_MAX = 30, ERRORS_MAX = 8,
     ECHO_S = 8, SETTLE_S = 12, MAX_SKIPPED = 20, SHUT_S = 8,
     WORDS = { "tray", "cooler", "freezer", "morgue" }, ENDS = { OpenEnd = true, CloseEnd = true },
+    -- (13.59, 23 Dec, the owner: "Fridge door sync") THE FRIDGES TOO, BY STATE. sm0097_Refrigerator01A_HorrorEvent (the kitchen) and _MemoGet (the trailer) went across as presses only (CFG.intr). Read in
+    -- the game's code: a press is a count, and the fridge's machine takes the number it finds when it comes to rest as its starting point. A press that arrives while the door still moves here (a quick
+    -- open and shut), or that was held longer than 20 s by a scene or a menu and dropped, is lost, and the two games stay different. In the owner's session only the joiner's file has the kitchen fridge
+    -- standing open. That this is the fridge that was meant is a GUESS; the trailer's went right in that session (joiner 1445.9 and 1449.2). Where MY door came to rest after MY press is told, and the
+    -- other game's machine is put in its own moving step when it rests differently. No step of it moves a player.
+    FRIDGE = "^sm0097_Refrigerator01A_%a+$", FRIDGE_REST = { Gimmick_Open_PauseEnd = "OpenEnd", Gimmick_Open_PauseStart = "CloseEnd", Gimmick_Slightly_Open_PauseStart = "Ajar" }, FRIDGE_MINE_S = 10,
     list = nil, list_at = -100, last = {}, ours = {}, want = {}, sent = {}, resend = {}, resend_at = 0, was_here = false, gone_at = nil, poll_at = -100,
     events = {}, last_error = nil, held_why = nil, dead = false, seen = {}, skipped = {},
     n = { polls = 0, changes = 0, told = 0, resent = 0, heard = 0, applied = 0, matched = 0, gave_up = 0, other_chapter = 0, not_loaded = 0, errors = 0, bad_message = 0 },
@@ -18900,12 +19048,13 @@ function T.find(now)
         if go then hosts[#hosts + 1] = go end
         for _, host in ipairs(hosts) do
             local hn = txt(cc(host, "get_Name"))
-            if name_matches(hn) then
+            local fridge = hn:find(T.FRIDGE) ~= nil
+            if fridge or name_matches(hn) then
                 local fsm = fsm_on(host)
                 local htr = fsm and cc(host, "get_Transform")
                 local p = htr and cc(htr, "get_Position")
                 if fsm and p and type(p.x) == "number" then
-                    out[string.format("%s@%.1f,%.1f,%.1f", clean(hn), p.x, p.y, p.z)] = { fsm = fsm, isf = c, name = hn }
+                    out[string.format("%s@%.1f,%.1f,%.1f", clean(hn), p.x, p.y, p.z)] = { fsm = fsm, isf = c, name = hn, fridge = fridge or nil }
                 end
                 break
             elseif diag and #T.skipped < T.MAX_SKIPPED and hn ~= "" then
@@ -18923,6 +19072,17 @@ function T.find(now)
     return out
 end
 
+-- (13.59) did my own player use this fridge just now? (a door that moved for the other player's press is not told back: two quick presses would chase each other)
+function T.my_press(name, now)
+    for key, at in pairs(CFG.intr and CFG.intr.mine_pressed or {}) do
+        if now - at < T.FRIDGE_MINE_S and tostring(key):find("<" .. name .. "@", 1, true) then return true end
+    end
+    return false
+end
+function T.fridge_step(st, want) -- the machine's own moving step from where it rests; an ajar door that should be shut is just shut
+    if want == "CloseEnd" then return st == "Ajar" and "Gimmick_Open_PauseStart" or "Gimmick_Close" end
+    return st == "Ajar" and "Gimmick_Slightly_Open" or "Gimmick_Open"
+end
 function T.poll(now)
     if now - T.poll_at < T.POLL_S then return end
     T.poll_at = now
@@ -18934,17 +19094,19 @@ function T.poll(now)
     local here = peer_present(now)
     for key, t in pairs(T.find(now)) do
         local st = (tostring(txt(cc(t.fsm, "getCurrentState(System.UInt32)", 0))):gsub("[^%w_]", ""))
+        if t.fridge then st = T.FRIDGE_REST[st] or st end -- (13.59)
         if st == "" or st == "nil" then
-            T.list = nil -- not loaded (the player is far): look again
+            if not t.fridge then T.list = nil end -- not loaded (the player is far): look again (13.59: a fridge's list is young enough, the kitchen is loaded for hours)
         else
             T.seen[key] = st
             local was = T.last[key]
             T.last[key] = st
             if not base and was and was ~= st and T.ENDS[st] then
-                local ours = T.ours[key] and now - T.ours[key] < T.ECHO_S
+                local ours = T.ours[key] and now - T.ours[key] < T.ECHO_S or (t.fridge and not T.my_press(t.name, now))
                 T.n.changes = T.n.changes + 1
                 T.event(string.format("%s: %s -> %s%s", key, was, st, ours and " (on the other player's word)" or ""), true)
                 if not ours then
+                    if t.fridge then T.want[key] = nil end -- (13.59: mine is the later one)
                     local ch = CFG.flow and CFG.flow.mine_ch
                     local text = string.format("t|%s|%s|%s", st, clean(ch == nil and "" or ch), key)
                     if #text <= 170 then
@@ -18969,7 +19131,7 @@ function T.poll(now)
             elseif w then w.shut_since = nil end
             -- (13.53, the testers: "the cooler in the dissection room opens for one player only") the tray with the dissection room's key does not rest in an end state: half open it waits in OpenInteract
             -- for the press that opens it, so the other player's "OpenEnd" was never carried out on it
-            if w and not why and (T.ENDS[st] or (st == "OpenInteract" and w.state == "OpenEnd")) then
+            if w and not why and (T.ENDS[st] or st == "Ajar" or (st == "OpenInteract" and w.state == "OpenEnd")) then
                 if st == w.state then
                     T.want[key] = nil
                     T.n.matched = T.n.matched + 1
@@ -18983,7 +19145,10 @@ function T.poll(now)
                         w.tries, w.next_t = (w.tries or 0) + 1, now + T.TRY_GAP
                         T.ours[key] = now
                         pcall(tracer.crumb, "tray", "successInteract on " .. key)
-                        local ok, err = pcall(function() return t.isf:call("successInteract") end)
+                        local ok, err = pcall(function()
+                            if not t.fridge then return t.isf:call("successInteract") end
+                            return t.fsm:call("setCurrentState(System.String)", T.fridge_step(st, w.state)) -- (13.59)
+                        end)
                         pcall(tracer.crumb, "clean", "cooler used")
                         T.n.applied = T.n.applied + 1
                         T.event(string.format("%s: %s -> %s like the other player's%s", key, st, w.state, ok and "" or (" (the game refused: " .. tostring(err):sub(1, 60) .. ")")))
@@ -37521,7 +37686,7 @@ GS.RUN_ON = {
     -- (the host's come over as copies; the joiner's trigger is told to the host, CFG.spawns).
     -- (13.54, 23 Dec) spend: once it has fallen for the other player, my own trigger is switched off (as it does itself after one use): with a key of my own it would play the fall a second time when I
     -- walk in later. keep_s: the step waits this long for the hallway to be loaded here (120 s before). Both read in the level's files, neither seen in a report.
-    { pat = "^sm9435_DuctCover01A_FallwithEM$", enter = { GimmickStart = true, EndState = true }, set = "GimmickStart", in_scene = true, wait_s = 900, keep_s = 900, spend = "400_Active_MoldeadSpawn_Souko", what = "made the duct cover fall",
+    { pat = "^sm9435_DuctCover01A_FallwithEM$", enter = { GimmickStart = true, EndState = true }, set = "GimmickStart", in_scene = true, wait_s = 900, keep_s = 900, spend = { "400_Active_MoldeadSpawn_Souko", "400_MoldeadSpawn_Souko" }, what = "made the duct cover fall",
         done = { GimmickStart = true, EndState = true } },
     -- (13.54, 23 Dec, the owner: "the safe on the ship doesnt sync", "Safe doesn't sync and open") THE SAFE BEHIND THE THREE TURNING PAINTINGS, the ship's reception room on 2F, now and in Mia's tape
     -- (sm2270_FuseBox04A_Open under sm2272_PicturePuzzle01A_Puzzle; the level's own script for it is called 200_KinkoActivateItem, kinko = safe). Its machine: 98306933 waits until the three
@@ -37540,6 +37705,13 @@ GS.RUN_ON = {
     -- (13.54, 23 Dec) with one red card for two (13.41) the Molded of the corridor only came for whoever holds it: this script asks its own player's bag for the card and then switches their trigger zones on
     { pat = "^50_Keycard2_ActivateRoukaEnemy$", from = "newstateE8787EC8", set = "new state 519587A", in_scene = true, wait_s = 3600, keep_s = 3600,
         flag = "c03_4B_Main_LucasCardKeyGet_InWorkRoom", wait = "newstateE8787EC8", flag_s = 5, what = "has the red card: the corridor's Molded can come" },
+    -- (13.59, 23 Dec) THE SCORPION KEY IS ONE FOR BOTH (items.SHARE_NAMES), and three scripts of c03_2 ask their own player's bag for it. With the key in the other player's bag they would wait for good here: the
+    -- mimic in the basement corridor and the Molded with the duct cover (both only switch their trigger zones on), and the old woman, who goes away once the key is found. The holder's step is told and done
+    -- here too. The duct cover's zone is switched off with its script once it has fallen for the other player (spend, above), or it would fall twice. Read in the level's files, NOT TRIED in a game.
+    { pat = "^400_Active_Rouka_Mimicry$", from = "newstateE8787EC8", set = "new state 519587A", in_scene = true, wait_s = 3600, keep_s = 3600, what = "has the scorpion key: the corridor's mimic can come" },
+    { pat = "^400_Active_MoldeadSpawn_Souko$", from = "newstateE8787EC8", set = "new state 519587A", in_scene = true, wait_s = 3600, keep_s = 3600, what = "has the scorpion key: the Molded with the duct cover can come" },
+    { pat = "^400_em3300_ActiveOff_AfterScorpionKeyGet$", enter = { AdvancedEnd = true, ActiveOff = true }, set = "AdvancedEnd", in_scene = true, wait_s = 3600, keep_s = 3600,
+        what = "has the scorpion key: the old woman is gone", done = { AdvancedEnd = true, ActiveOff = true } },
 }
 -- (13.54) the safe's door (an InteractDrawer, the drawer sync's) stays shut here until my own paintings have swung open and SAFE_S have passed: opened behind them it would stay out of reach
 GS.SAFE_S = 1.5
@@ -37739,7 +37911,9 @@ function GS.serve_run(key, r, list, now, u)
     end
     if u.choice then GS.chose = { key = key, at = now } end
     -- (13.54) (13.56: not on the host once CFG.spawns has given up on the joiner's spawn point, ASK_S after it was told: then this trigger is the last thing that can still bring that Molded out)
-    if u.spend and (state.role ~= "host" or now - s.at < (CFG.spawns and CFG.spawns.ASK_S or 90) - 10) then GS.to_spend[u.spend] = true end
+    if u.spend and (state.role ~= "host" or now - s.at < (CFG.spawns and CFG.spawns.ASK_S or 90) - 10) then
+        for _, name in ipairs(type(u.spend) == "table" and u.spend or { u.spend }) do GS.to_spend[name] = true end -- (13.59: more than one)
+    end
     GS.n.run_on = (GS.n.run_on or 0) + 1
     GS.note(string.format("%s: the other player %s: done here too (%s -> %s)%s", key, u.what, tostring(cur), set, ok and "" or " (failed)"))
     return true
