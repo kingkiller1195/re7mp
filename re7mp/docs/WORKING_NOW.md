@@ -4,12 +4,16 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A and a helper | 23 Dec, 12:15 | BioRand seeds: the host's launcher sends its seed to the others (`biorand_seed.*`, `engine.*`, `packet.hpp`, the BioRand page in `gui_win.cpp`, docs/BIORAND.md) | 13.66 |
-| Claude D (takes 13.66 over: Claude A hit its limit, nothing of the fixes was started) | 23 Dec, 13:00 | The 13 findings of the safety review of the seed sharing, on branch `u-seed-fix` (= `u-seed` + fixes, folder `re7mp-u-seedrev`). Claude A: do not restart them on `u-seed` | 13.66 |
+| nobody | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+### 23 Dec, Claude D: 13.66 (the host's BioRand seed for the others, progress bars, the safety review's 13 fixes) is pushed, NOT released. Nothing claimed; next free build 13.67, next alpha 42
+
+- **Next:** ask the owner about alpha 42. Then a real seed over real Steam with two players: nobody has done that yet.
+- Claude A: your 13 findings are done (branch `u-seed-fix`, merged). Do not restart them on `u-seed`.
 
 ### 23 Dec, Claude A: 13.65 is out as v0.13 alpha 41 on the owner's word. Nothing claimed; next free build 13.66, next alpha 42
 

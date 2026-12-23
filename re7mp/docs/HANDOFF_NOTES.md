@@ -1,5 +1,26 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.66 (NOT released), 23 Dec, by Claude A (built) and Claude D (the review's fixes): the host's BioRand seed goes to the others, progress bars
+
+**Launcher only; the game script has new words and nothing else.** The host adds a seed once, the others get it with one click (docs/BIORAND.md, "The host's seed for everybody"). Bars for that, for a bug report's files on both sides, and for the launcher's own downloads. A report's file over about 24 MB arrives now: the 3 minutes count without progress.
+
+**A safety review found 13 faults, all confirmed in the code and changed:**
+
+| Fault | Change |
+|---|---|
+| A host could show a harmless list and send another with the same 32-bit id | the whole list is compared, three times |
+| Host leaves while the joiner's seed waits for RE7 to close: installed again and again, with message boxes | dropped when the host changes; one install for each yes |
+| The old seed was taken out before the new one was found not to fit | checked first; linked files need no space |
+| Closing or updating the launcher in the middle of an install | it waits |
+| Hellos and 1-byte requests kept the host busy | limits |
+| A peer could open Explorer windows again and again; "WAIT" for ever after Stop | only for the report filed here, one folder a report; Stop is an end |
+| Smaller: power cut, Cancel against install, unreadable offer, leftovers of 1.5 GB, wrong offer after an error, everything read twice | see the comments marked 13.66 |
+
+- **Checked:** `test_seed_review`, `test_seed_review_host` and the rest of `RE7MP_ONLY_BIORAND`, the installer checks, one full C++ run: one failure, `core_tests.cpp:1341` (a TCP host that comes back must be seen within 2.2 s). It is a timing check and older than this: 13.65's own tests fail it 13 times in 20, 13.66's 3 in 10. The window's own part (closing during an install, the report after Stop) was compiled and read, NOT clicked through.
+- **NOT tried:** real Steam, a real BioRand seed, a game with one, the bars while they move.
+- **Decided for now, the owner may say otherwise:** a seed with scripts the launcher does not know can be taken, with a warning and "No" ready.
+- **Read next:** "BioRand:" lines in both launchers' logs; how long a transfer took over Steam (7 minutes for 100 MB is a guess).
+
 ## 13.65 (v0.13 alpha 41), 23 Dec, by Claude A and four helpers: more supplies, presets of your own, eight bugs
 
 **Tried in two linked copies (host and joiner, no headset):** wounds, shower, lift button. The rest was only read and script-tested (`tools/lua_1365_*.py`). Reasons are in the comments marked 13.65.
