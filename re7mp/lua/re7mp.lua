@@ -13160,8 +13160,34 @@ end
 HIT.fj = { q = {}, FULL = 100000.0, EVERY = 0.08, MODES = { [1] = true, [2] = true }, -- (Em3000Think.Mode: the house, the garage. 6 to 8 are chainsaw Jack: CFG.jackdo)
     FREE = { [0] = true, [1] = true, [4] = true, [5] = true, [6] = true, [7] = true, [8] = true, [9] = true, [10] = true, [11] = true, [12] = true, [13] = true, [14] = true, [15] = true, [16] = true, [18] = true },
     -- (what he may be torn out of: standing, walking, turning, attacks, a door, a taunt. Not rest 2, entrance and wall 3, getting down 17, a grab 19, damage 20 / 22, death 21 / 23, the car 24, window 25, table 26)
-    n = { my_hits = 0, told = 0, heard = 0, emptied = 0, ordered = 0, taken = 0, not_taken = 0, errors = 0 }, log = {} }
-function HIT.jack_note(t) local L = HIT.fj.log L[#L + 1] = string.format("%.1f %s", os.clock(), t) while #L > 14 do table.remove(L, 1) end end
+    n = { my_hits = 0, told = 0, heard = 0, emptied = 0, ordered = 0, taken = 0, not_taken = 0, errors = 0 }, log = {}, ask_off = {} }
+-- (13.54, 23 Dec, the owner: yes to the same for MIA AND MARGUERITE) The same message and the same rule: numbers and the game's own action order, no damage call, no made-up hit. Read in re7.exe:
+--   * Mia Em2000: all three controllers AND her damage controller are off on the copy. Knife fight (ThinkState 2): she has no meter there, EVERY hit asks for action 16. Attic (4): four Small totals (head 100,
+--     body 400, legs 200), an empty one = action 34. Neither action reads the hit; they take her "run" and "from the right" marks and the part, set here. HER ACTIONS LET A STAGGER IN AT ANY TIME, her death
+--     included (Action.Base.isPermitToNext), so the lists below are what protects her death, her grabs, the table and the way back up. The last 15 % of her health stays the host's own (HIT.FLOOR_FAMS).
+--   * Marguerite Em3100: only the pit fight (ThinkState 4) knows a reaction, for the host too: one total (500), empty = Stun 21, any other hit = flinch 18 by body part. In the house she has none.
+--   * Marguerite Em3600 (greenhouse): NO ORDER. Her stagger is one long function that also changes mode, legs and core cover and wants the game's verdict object; a made-up one hung the host for a Molded
+--     (13.49), nobody knows why. Her totals (escape 1100, wall 900) go down by the joiner's hits as well, to 1 at the lowest: the host's next hit empties them and her own game does the whole thing.
+HIT.fj.LAST = 0.15
+HIT.fj.FAM = {
+    em3000 = { ac = "app.Em3000.Em3000ActionController" },
+    em2000 = { ac = "app.Em2000.Em2000ActionController", st = "app.Em2000Status", th = "app.Em2000Think", base = true, last = true,
+        mode = function(th) local set = th:call("get_thinkState"):get_field("StateSet") return set and set:get_field("ThinkState") end,
+        modes = { [2] = { no = 16, every = true, free = { [9] = true, [10] = true, [13] = true, [18] = true } }, -- (coming closer, chase, attack; not her stab, rush, throw: those are grabs)
+            [4] = { no = 34, free = { [19] = true, [20] = true, [21] = true, [22] = true, [24] = true } } }, -- (walk, run, three saw attacks; not 23, the thing she breaks, nor 25 to 33)
+        ready = function(ac, rp, rel)
+            if ac:get_field("RequestDeadActionFlag") == true or ac:get_field("IsHitAttackToGrapple") == true or ac:get_field("IsAttackToGrapple") == true then return false end
+            ac:call("set_damageParts", ({ [2] = 1, [3] = 2, [4] = 2, [5] = 3, [6] = 3, [7] = 4, [8] = 4, [9] = 5, [10] = 5 })[rp] or 0)
+            ac:set_field("IsDamageRun", (tonumber(ac:get_field("MoveSpeed")) or 0) > 1)
+            ac:set_field("IsDamageFromRight", rel < 0)
+            return true
+        end },
+    em3100 = { ac = "app.Em3100ActionController", st = "app.Em3100Status", th = "app.Em3100Think", mode = function(th) return th:call("get_currentThinkType") end,
+        modes = { [4] = { no = 21, flinch = 18, free = { [0] = true, [1] = true, [2] = true, [3] = true, [16] = true, [17] = true, [18] = true } } } }, -- (not the door, a grab, her insects 26, death)
+    em3600 = { ac = "app.Em3600ActionController", st = "app.Em3600Status", th = "app.Em3600Think", mode = function(th) return th:get_field("CurrentMode") end,
+        modes = { [0] = { share = true }, [1] = { share = true }, [5] = { share = true } } }, -- (normal, on a wall, the last part; not hiding, laying, escaping, staggered, dead)
+}
+function HIT.jack_note(t) local L = HIT.fj.log L[#L + 1] = string.format("%.1f %s", os.clock(), t) while #L > 18 do table.remove(L, 1) end end
 function HIT.jack_units(ac)
     local ctl, out = ac:get_field("enemyResistController"), {}
     local units = ctl and ctl:get_field("units")
@@ -13176,17 +13202,22 @@ function HIT.jack_units(ac)
 end
 function HIT.jack_mine(name, info, by) -- JOINER, from the addDamageCore hook (CFG.limb.hook_damage)
     local F, d = HIT.fj, enemy.driven[name]
-    if not d or not d.go or tostring(by):find("[Cc]ar") then return end -- (the garage car is the host's)
+    local fam = tostring(name):lower():match("^em%d+")
+    local D = F.FAM[fam or ""]
+    if not D or not d or not d.go or tostring(by):find("[Cc]ar") then return end -- (the garage car is the host's)
     local part, side, stun = tonumber(info:get_field("Parts")) or -1, tonumber(info:get_field("Side")) or -1, tonumber(info:get_field("Stun")) or 0
     local got
-    if not F.ask_off then
+    if not F.ask_off[fam] then
         local ok, err = pcall(function()
-            local ac = d.go:call("getComponent(System.Type)", sdk.typeof("app.Em3000.Em3000ActionController"))
+            local ac = d.go:call("getComponent(System.Type)", sdk.typeof(D.ac))
             local U = HIT.jack_units(ac)
             if #U == 0 then return end
             local was = {} -- (put back after it: he may become this game's own Jack later, and must not have endless totals then)
             for i, u in ipairs(U) do was[i] = { u:get_field("health"), u:get_field("isThisMoment"), u:get_field("autoRecoveryTimer") } u:set_field("health", F.FULL) u:set_field("isThisMoment", false) end
-            local oka, aerr = pcall(ac.call, ac, "applyResistParts(app.Collision.HitController.DamageInfo)", info)
+            local oka, aerr
+            if D.base then -- (Mia's own version only looks at her totals in the attic state, which my copy may not be in)
+                oka, aerr = pcall(function() return sdk.find_type_definition("app.EnemyActionController"):get_method("applyResistParts(app.Collision.HitController.DamageInfo)"):call(ac, info) end)
+            else oka, aerr = pcall(ac.call, ac, "applyResistParts(app.Collision.HitController.DamageInfo)", info) end
             local t, any = {}, false
             for i, u in ipairs(U) do
                 t[i] = math.max(0, F.FULL - (tonumber(u:get_field("health")) or F.FULL))
@@ -13196,7 +13227,7 @@ function HIT.jack_mine(name, info, by) -- JOINER, from the addDamageCore hook (C
             if not oka then error(aerr, 0) end
             if any then got = t end
         end)
-        if not ok then F.ask_off = tostring(err):sub(1, 120) end
+        if not ok then F.ask_off[fam] = tostring(err):sub(1, 120) end
     end
     F.n.my_hits = F.n.my_hits + 1
     local q = F.q[name]
@@ -13232,15 +13263,93 @@ function HIT.jack_type(p, rel, running)
     end
     return (running and 16 or 6) + s
 end
+-- the joiner's amounts off his (her) totals; the number of the one that is empty. keep: never under 1, because his own game must do what comes after it
+function HIT.jack_take(U, amounts, stun, rp, keep)
+    local emptied
+    if #amounts ~= #U then amounts = {} end
+    for i, u in ipairs(U) do
+        local a = amounts[i] or 0
+        if stun > 0 and (math.floor(tonumber(u:get_field("partsTypes")) or 0) >> rp) & 1 == 1 then a = a + stun * CFG.jackdo.STUN_RATE end
+        local h = tonumber(u:get_field("health")) or 0
+        if a > 0 and h > 0 and u:get_field("isThisMoment") ~= true then
+            h = h - math.min(a, 5000)
+            if h <= 0 then
+                emptied = i
+                if keep then h = 1
+                else
+                    h = 0
+                    local cur = u:call("currentHealthUnit")
+                    u:set_field("isThisMoment", true)
+                    u:set_field("autoRecoveryTimer", cur and tonumber(cur:get_field("autoRecoveryTime")) or 0.048)
+                end
+            end
+            u:set_field("health", h + 0.0)
+        end
+    end
+    return emptied
+end
+function HIT.jack_side(xf, x, z) -- the hitter's angle from where he faces, left is plus
+    local at, az = xf:call("get_Position"), xf:call("get_AxisZ")
+    return (math.deg(math.atan(x - at.x, z - at.z) - math.atan(az.x, az.z)) + 540) % 360 - 180
+end
+function HIT.jack_order(cc, no, ty, was, now)
+    local code = ValueType.new(sdk.find_type_definition("app.ActionCode"))
+    code:set_field("No", no)
+    code:set_field("Type", ty)
+    cc:call("requestCommandAction(app.ActionCode)", code)
+    HIT.fj.n.ordered = HIT.fj.n.ordered + 1
+    HIT.fj.wait = { at = now, cc = cc, was = was, no = no, ty = ty }
+end
+-- Mia and Marguerite (HIT.fj.FAM), inside the game's own turn; no = counts a reason
+function HIT.fam_react(fam, pick, ac, part, side, stun, x, z, text, now, no)
+    local D = HIT.fj.FAM[fam]
+    local st, th = pick.go:call("getComponent(System.Type)", sdk.typeof(D.st)), pick.go:call("getComponent(System.Type)", sdk.typeof(D.th))
+    if st:call("get_isHealthZero") == true or st:call("get_IsDead") == true or st:call("get_IsDeadAction") == true then no("not_alive") return end
+    if st:call("get_IsGrapple") == true then no("in_a_grab") return end
+    if st:call("get_isEventActionActive") == true or st:call("get_isGameEventActive") == true or st:call("get_isSetMotionExternalTask") == true then no("in_a_scene_of_her_own") return end
+    if th:get_field("IsThinkOff") == true then no("her_ai_is_off") return end
+    if D.last and (tonumber(st:call("get_normalizedHealth")) or 0) <= HIT.fj.LAST then no("last_of_her_health") return end
+    local mode = math.floor(tonumber(D.mode(th)) or -1)
+    local M = D.modes[mode]
+    if not M then no("mode_" .. mode) return end
+    if ac:call("get_isForbidDamageReaction") == true then no("takes_no_reaction_now") return end
+    local U, amounts = HIT.jack_units(ac), {}
+    for a in text:gmatch("[%d%.]+") do amounts[#amounts + 1] = tonumber(a) or 0 end
+    local okp, rp = pcall(function() return tonumber(ac:get_field("CurrentResistParameter"):call("findResistParts", part, side)) end)
+    rp = okp and rp or 0
+    local emptied = not M.every and HIT.jack_take(U, amounts, stun, rp, true) or nil
+    if M.share then no(emptied and "ready_for_the_hosts_hit" or "taken_off_her_totals") return end
+    if emptied then HIT.fj.n.emptied = HIT.fj.n.emptied + 1 end
+    if not (emptied or M.every or M.flinch) then return end
+    local cc = ac:get_field("<myCommandActionController>k__BackingField")
+    local act = tonumber(cc:call("get_currentActionNo"))
+    if act == M.no then no("staggering_already") return end
+    if not act or not M.free[act] then no("not_out_of_action_" .. tostring(act)) return end
+    if not emptied and not M.every and act == M.flinch then return end -- (a flinch runs to its end; a full stun may follow it)
+    if now - (pick.flinch_at or -100) < HIT.fl.AGAIN_S then return end
+    local rel = HIT.jack_side(pick.xf, x, z)
+    if D.ready and not D.ready(ac, rp, rel) then no("dying_or_grabbing") return end
+    pick.flinch_at = now
+    if emptied or M.every then
+        HIT.jack_order(cc, M.no, -1, act, now)
+        for _, u in ipairs(emptied and U or {}) do -- (the game fills them all again after it)
+            local cur = u:call("currentHealthUnit")
+            u:set_field("health", (cur and tonumber(cur:get_field("healthMax")) or 400) + 0.0)
+        end
+        HIT.jack_note(string.format("%s: %s -> action %d (part %d, angle %.0f, out of action %d, state %d)", pick.name, emptied and "total " .. emptied .. " empty" or "hit", M.no, rp, rel, act, mode))
+    else HIT.jack_order(cc, M.flinch, rp == 2 and 0 or (rp == 5 or rp == 6 or rp == 10) and 2 or 1, act, now) no("flinches") end
+end
 function HIT.jack_heard(rest) -- HOST
     local F = HIT.fj
-    local name, part, side, stun, x, z, text = tostring(rest):match("^([Ee]m3000[%w_]*)|(%-?%d+)|(%-?%d+)|([%d%.]+)|([%-%d%.]+)|([%-%d%.]+)|([%d%.,]*)$")
+    local name, part, side, stun, x, z, text = tostring(rest):match("^([Ee]m%d+[%w_]*)|(%-?%d+)|(%-?%d+)|([%d%.]+)|([%-%d%.]+)|([%-%d%.]+)|([%d%.,]*)$")
     part, side, stun, x, z = tonumber(part), tonumber(side), tonumber(stun), tonumber(x), tonumber(z)
     if not (name and part and side and stun and x and z) or state.role ~= "host" or HIT.accept == false then return end
+    local fam = name:lower():match("^em%d+")
+    if not F.FAM[fam] then return end
     F.n.heard = F.n.heard + 1
     local pick
     for _, e in ipairs(enemy.roots) do if e.name == name then pick = e break end end
-    local function no(k) F.n[k] = (F.n[k] or 0) + 1 end
+    local function no(k) if fam ~= "em3000" then k = fam .. "_" .. k end F.n[k] = (F.n[k] or 0) + 1 end
     if not pick then no("no_enemy") return end
     local go = pick.go
     CFG.marg.jobs[#CFG.marg.jobs + 1] = function() -- inside the game's own turn
@@ -13249,7 +13358,8 @@ function HIT.jack_heard(rest) -- HOST
             if HIT.quiet_why(now) then no("quiet") return end
             if select(2, pcall(enemy_is_dead, pick)) == true then no("not_alive") return end
             if enemy.read_grab(pick) then no("in_a_grab") return end -- (the game's rule too: isInvincibleForGrapple)
-            local ac = go:call("getComponent(System.Type)", sdk.typeof("app.Em3000.Em3000ActionController"))
+            local ac = go:call("getComponent(System.Type)", sdk.typeof(F.FAM[fam].ac))
+            if fam ~= "em3000" then HIT.fam_react(fam, pick, ac, part, side, stun, x, z, text, now, no) return end
             local mode = tonumber(ac:get_field("MyThink"):get_field("_Mode")) or 0
             if not F.MODES[mode] then no("mode_" .. mode) return end
             if ac:call("get_isForbidDamageReaction") == true then no("takes_no_reaction_now") return end
@@ -13257,23 +13367,7 @@ function HIT.jack_heard(rest) -- HOST
             for a in text:gmatch("[%d%.]+") do amounts[#amounts + 1] = tonumber(a) or 0 end
             local okp, rp = pcall(function() return tonumber(ac:get_field("CurrentResistParameter"):call("findResistParts", part, side)) end)
             rp = okp and rp or 0
-            if #amounts ~= #U then amounts = {} end
-            local emptied
-            for i, u in ipairs(U) do
-                local a = amounts[i] or 0
-                if stun > 0 and (math.floor(tonumber(u:get_field("partsTypes")) or 0) >> rp) & 1 == 1 then a = a + stun * CFG.jackdo.STUN_RATE end
-                local h = tonumber(u:get_field("health")) or 0
-                if a > 0 and h > 0 and u:get_field("isThisMoment") ~= true then
-                    h = h - math.min(a, 5000)
-                    if h <= 0 then
-                        h, emptied = 0, i
-                        local cur = u:call("currentHealthUnit")
-                        u:set_field("isThisMoment", true)
-                        u:set_field("autoRecoveryTimer", cur and tonumber(cur:get_field("autoRecoveryTime")) or 0.048)
-                    end
-                    u:set_field("health", h + 0.0)
-                end
-            end
+            local emptied = HIT.jack_take(U, amounts, stun, rp)
             if not emptied then return end
             F.n.emptied = F.n.emptied + 1
             local cc = ac:get_field("<myCommandActionController>k__BackingField")
@@ -13285,18 +13379,11 @@ function HIT.jack_heard(rest) -- HOST
             if mode == 2 and (ac:call("get_IsGetIntoCar") == true or tonumber(ac:call("get_DriveStatus")) == 3) then no("in_the_car") return end -- (on his way into it or driving)
             if now - (pick.flinch_at or -100) < HIT.fl.AGAIN_S then no("just_ordered") return end
             pick.flinch_at = now
-            local xf = pick.xf
-            local at, az = xf:call("get_Position"), xf:call("get_AxisZ")
-            local rel = (math.deg(math.atan(x - at.x, z - at.z) - math.atan(az.x, az.z)) + 540) % 360 - 180
+            local rel = HIT.jack_side(pick.xf, x, z)
             local ty = HIT.jack_type(rp, rel, ac:get_field("_IsCanDamageRun") == true)
             pcall(function() ac:get_field("MyOverrideActionController"):call("clearOverrideBaseAction") end) -- (what the game does just before)
             ac:set_field("_DamageType", ty)
-            local code = ValueType.new(sdk.find_type_definition("app.ActionCode"))
-            code:set_field("No", 20)
-            code:set_field("Type", ty)
-            cc:call("requestCommandAction(app.ActionCode)", code)
-            F.n.ordered = F.n.ordered + 1
-            F.wait = { at = now, cc = cc, was = act, ty = ty }
+            HIT.jack_order(cc, 20, ty, act, now)
             HIT.jack_note(string.format("%s: total %d empty -> action 20/%d (part %d, angle %.0f, out of action %d, mode %d)", name, emptied, ty, rp, rel, act, mode))
         end)
         if not ok then F.n.errors = F.n.errors + 1 F.last_error = tostring(err):sub(1, 160) end
@@ -13308,9 +13395,9 @@ function HIT.jack_look(now) -- HOST: did he take it? (for the report)
     if not w or now - w.at < 0.25 then return end
     F.wait = nil
     local ok, act = pcall(function() return tonumber(w.cc:call("get_currentActionNo")) end)
-    local yes = ok and act == 20
+    local yes = ok and act == w.no
     F.n[yes and "taken" or "not_taken"] = F.n[yes and "taken" or "not_taken"] + 1
-    if not yes then HIT.jack_note(string.format("20/%d not taken: he is in action %s (was %d)", w.ty, ok and tostring(act) or "?", w.was)) end
+    if not yes then HIT.jack_note(string.format("%d/%d not taken: in action %s (was %d)", w.no, w.ty, ok and tostring(act) or "?", w.was)) end
 end
 function HIT.update(now)
     pcall(HIT.rec_tick, now) -- (12.134)
@@ -13433,7 +13520,7 @@ function HIT.report()
         melee = { about = "12.48: my melee swings (the clip pl0000_MeleeAttack) are sent as hits with a short reach; the numbers are guesses", reach_m = HIT.MELEE_RANGE_M, damage = HIT.MELEE_DAMAGE, counts = HIT.n_melee },
         last = HIT.last, host_last = HIT.host_last, host_history = HIT.history,
         staggers = { about = "13.49: the joiner's game judges a Molded staggered or blown away -> told -> the host's Molded is given that action", counts = HIT.fl.n, last = HIT.fl.last, last_error = HIT.fl.last_error,
-            jack = { about = "13.54: what the joiner's hits take off Jack's stagger totals -> told -> the host's Jack staggers when one is empty", counts = HIT.fj.n, log = HIT.fj.log, ask_off = HIT.fj.ask_off, last_error = HIT.fj.last_error } },
+            jack = { about = "13.54: what the joiner's hits take off Jack's (Mia's, Marguerite's) stagger totals -> told -> the host's staggers when one is empty. em2000_ / em3100_ / em3600_ = the reasons for those three", counts = HIT.fj.n, log = HIT.fj.log, ask_off = HIT.fj.ask_off, last_error = HIT.fj.last_error } },
         signal = HIT.signal, signal_shots = HIT.signal_hits,
         gun_hook = { on = HIT.hook.on, installed = HIT.hook.installed, not_found = HIT.hook.missing, calls = HIT.hook.counts,
             shots_used = HIT.hook.used, error = HIT.hook.error,
@@ -14568,7 +14655,7 @@ function L.hook_damage()
             R.n.parts_read = (R.n.parts_read or 0) + 1
             if driven then L.ask_game(name, info, now) end
             if name:match("^[Ee]m8000") and not CFG.bags.host_does(by) then CFG.jackdo.my_hit(name, info, now) end -- (12.178) (13.54: a bag I kicked at him: the host's own bag hits him there)
-            if driven and name:match("^[Ee]m3000") then enemy.hit.jack_mine(name, info, by) end -- (13.54)
+            if driven then enemy.hit.jack_mine(name, info, by) end -- (13.54: Jack, Mia, Marguerite: HIT.fj.FAM)
         end)
         return sdk.PreHookResult.CALL_ORIGINAL
     end, function(v) return v end)
