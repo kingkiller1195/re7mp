@@ -39617,6 +39617,9 @@ function A.mj.install()
         if b == nil then return nil end
         return b and A.mj.angle(pk) <= 90
     end)
+    -- (13.54, 23 Dec, the owner: "Jack freezes after pulling you under") HIS BATTLE GOAL ENDS WHEN "THE PLAYER" IS DEAD. Read in the game's code: Goal.BattleBase.processOwn and Evaluator.IsPLDead ask
+    -- isPLDead, which looks at THIS game's Ethan. With the host dead and the joiner still up he had no fight goal left. While he goes for the stand-in his player is not dead.
+    answer("app.Em8100.Em8100ActionController", "isPLDead", function() return false end)
     answer("app.Em8100.Em8100ActionController", "isTargetBeam", A.mj.on_beam)
     answer("app.Em8100.Em8100ActionController", "isTargetGroundEnemyBeam", A.mj.below)
     answer("app.Em8100.Evaluator.IsInEnemyExistAreaClimbAttack", "condition", function(pk)
@@ -49683,13 +49686,122 @@ function M.fall_check(now) -- JOINER, from the script's frame
         CFG.tp.go(now, "Jack threw us down")
     else M.note(string.format("the fall: I am with the other player (%.1f m)", far)) end
 end
+-- (13.54, 23 Dec, the owner: "Jack freezes after pulling you under", "until you shoot his eye") WHAT HE DOES AFTER THE FALL.
+-- What the game does (read in re7.exe and its directive files): when Tremors is over he stands (Idle_3rd, 10/40) and Goal.BattleBaseStand is on for the rest of the fight. AttackStandDelay later (1 to 6 s by
+-- difficulty) comes the first standing blow, only when his target is within DistanceShortStand (10 m). The owner's last fight on 13.48 (the host's clip counts): the end of the dive 4.6 s, Idle_3rd 2.2 s, then
+-- his eye was shot: he was beaten before his first blow was due, so that stand was the game's own. TWO THINGS THAT CAN KEEP HIM STANDING FOR GOOD were found in the code; neither was seen in a file:
+--  * THE OLD TARGET. BattleBaseStand (and Ground, Beam, FollowBase, Turn, Combo ...) puts his target of THAT moment in an AITarget when it starts, and its distance and angle questions keep asking that object
+--    until the goal starts again. The game never changes his target, we do: gone to the joiner, he still measured to the host, or to a stand-in that is no longer where the joiner is. M.follow_target puts the new
+--    target in with the game's own setter (AITarget.set_TargetObj), only where one of the players stood: his climbing points stay.
+--  * A DEAD HOST: isPLDead, see CFG.aim.mj.
+-- No step of the fight is skipped, no attack is asked for: his own goals decide as before.
+M.WALK_S = 2 -- how often it is looked at again without a change
+function M.addr(o) local ok, a = pcall(function() return o:get_address() end) return ok and a or nil end
+function M.each_goal(up, depth, fn) -- his goals, their goals, and so on
+    if up == nil or depth > 6 then return end
+    for _, side in ipairs({ "Basic", "Interrupt" }) do
+        local arb = up:get_field(side)
+        local list = arb and arb:get_field("Goals")
+        for i = 0, math.min(list and tonumber(list:call("get_Count")) or 0, 24) - 1 do
+            local node = list:call("get_Item", i)
+            local g = node and node:get_field("Value")
+            if g then fn(g) M.each_goal(g:get_field("SubGoalUpdater"), depth + 1, fn) end
+        end
+    end
+end
+function M.follow_target(now) -- HOST, inside the game's update
+    if not M.inside or M.no_follow then return end
+    local think = M.ac:get_field("MyThink")
+    local tg = think and think:call("get_Target")
+    local a = tg and M.addr(tg)
+    if not a or (a == M.aim_a and now - (M.walk_at or -100) < M.WALK_S) then return end
+    M.known = M.known or {} -- everybody he can go for
+    local pk = CFG.aim and CFG.aim.pick and CFG.aim.pick[CFG.aim.mj and CFG.aim.mj.name or ""]
+    for _, o in ipairs({ tg, player_object() or false, CFG.body and CFG.body.go or false, CFG.aim and CFG.aim.go or false, pk and pk.tg or false }) do local k = o and M.addr(o) if k then M.known[k] = true end end
+    M.aim_a, M.walk_at = a, now
+    local function old(o) local k = o and M.addr(o) return k and k ~= a and M.known[k] end
+    local n = 0
+    local function point(at) if at and old(at:call("get_TargetObj")) then at:call("set_TargetObj", tg) n = n + 1 end end
+    M.each_goal(think:get_field("GoalUpdater"), 1, function(g)
+        local name = g:get_type_definition():get_full_name()
+        local em = g:get_field("EvaluationMethod")
+        local list = em and em:get_field("AllEvaluators")
+        for i = 0, math.min(list and tonumber(list:call("get_Count")) or 0, 24) - 1 do
+            local e = list:call("get_Item", i)
+            local en = e and e:get_type_definition():get_full_name()
+            if en == "app.AI.CommonEvaluator.CheckRange" or en == "app.AI.CommonEvaluator.Angle" then point(e:get_field("AITarget")) end
+        end
+        if name == "app.Em8100.Goal.MoveToTarget" then point(g:call("get_aiTarget"))
+        elseif name == "app.Em8100.Goal.Turn" and old(g:get_field("_TargetObj")) then -- (it has no setter: the object is held once more, as the setter would)
+            tg:add_ref()
+            g:set_field("_TargetObj", tg)
+            n = n + 1
+        end
+    end)
+    if n > 0 then
+        M.n.goals_followed = (M.n.goals_followed or 0) + n
+        M.n.follows = (M.n.follows or 0) + 1
+        if M.n.follows <= 12 then M.note(string.format("%d of his questions still asked about the player he went for before: now about the one he goes for", n)) end
+    end
+end
+-- the last stage in the log, both games. HOST: how long he stands, what he waits for, his first blow. JOINER: the clip my copy really shows, and whether it stands still while the host's goes on.
+M.STAND_SAY = { 3, 6, 10, 15, 25, 40, 60 }
+function M.stand_log(now) -- HOST
+    if M.ac:call("get_IsTremorsEnd") ~= true then M.stand = nil return end
+    local S = M.stand
+    if S == nil then
+        S = { at = now, said = 0 }
+        M.stand = S
+        pcall(function() S.delay = tonumber(M.ac:get_field("MyThink"):call("get_BattleDirective"):get_field("battle"):get_field("AttackStandDelay")) end)
+        M.note(string.format("he stands up from the dive: the game lets him stand %s s before his first blow", tostring(S.delay)))
+    end
+    if S.over then return end
+    if M.ac:call("get_IsDead") == true then S.over = true M.note(string.format("beaten %.1f s after he stood up, %s", now - S.at, S.blow and "after a blow" or "before his first blow")) return end
+    if not S.blow and M.ac:call("get_IsAttack") == true then S.blow = true M.note(string.format("his first standing blow, %.1f s after he stood up", now - S.at)) end
+    local due = M.STAND_SAY[S.said + 1]
+    if S.blow or not due or now - S.at < due then return end
+    S.said = S.said + 1
+    local think = M.ac:get_field("MyThink")
+    local tg = think:call("get_Target")
+    local me, d = player_object(), nil
+    pcall(function() local p, q = M.go:call("get_Transform"):call("get_Position"), tg:call("get_Transform"):call("get_Position") d = math.sqrt((p.x - q.x) ^ 2 + (p.y - q.y) ^ 2 + (p.z - q.z) ^ 2) end)
+    M.note(string.format("still standing after %d s: goes for %s, %s m away (10 at most), delay over %s, idle %s, player dead %s, mode %s, targeting: %s", due, tg == nil and "nobody" or me and M.addr(me) == M.addr(tg) and "me" or "the other player",
+        d and string.format("%.1f", d) or "?", tostring(M.ac:call("get_IsActionStandDelayEnd")), tostring(M.ac:call("get_IsIdle")), tostring(M.ac:call("isPLDead")), tostring(think:get_field("_Mode")), tostring(CFG.aim and CFG.aim.status):sub(1, 60)))
+end
+function M.copy_log(now) -- JOINER, 25 s from the fall
+    if not M.fell_at or now - M.fell_at > 25 or not CFG.eanim then M.shown = nil return end
+    local rec, e
+    for name, r in pairs(CFG.eanim.recs or {}) do if tostring(name):match("^[Ee]m8100") then rec, e = r, enemy.remote and enemy.remote[name] end end
+    local V = M.shown or { n = 0 }
+    M.shown = V
+    if rec == nil or rec.layer == nil or V.n >= 16 then return end
+    local bank, mid, f = tonumber(rec.layer:call("get_MotionBankID")), tonumber(rec.layer:call("get_MotionID")), tonumber(rec.layer:call("get_Frame"))
+    local key = tostring(bank) .. "/" .. tostring(mid)
+    local theirs = e and string.format("%s/%s at %.0f", tostring(e.bank), tostring(e.motion), tonumber(e.frame) or -1) or "nothing"
+    if key ~= V.key then
+        V.key, V.f, V.f_at, V.still, V.n = key, f, now, nil, V.n + 1
+        M.note(string.format("%.1f s after the fall my copy shows %s (the host's: %s)", now - M.fell_at, key, theirs))
+    elseif f ~= V.f then V.f, V.f_at, V.still = f, now, nil
+    elseif not V.still and now - (V.f_at or now) >= 1 then
+        V.still, V.n = true, V.n + 1
+        M.note(string.format("%.1f s after the fall my copy STANDS STILL on %s at %.0f (the host's: %s)", now - M.fell_at, key, f or -1, theirs))
+    end
+end
 function M.host_tick(now)
     if not M.hooked and sdk.find_type_definition(M.AC) then M.install() end
     for _, k in ipairs(M.q) do net_send(M.MSG, "a|" .. k) M.n.told = M.n.told + 1 M.note("his last stage: " .. k .. " told") end
     for _, k in ipairs(M.q) do if k:match("^last") then M.pend = {} end end -- (13.12) his last eye is a new one: no old burst may hit it
     if #M.q > 0 then M.q = {} end
-    if M.find() == nil then M.pend, M.guess, M.tremors = {}, {}, nil return end
+    if M.find() == nil then M.pend, M.guess, M.tremors, M.known, M.aim_a = {}, {}, nil, nil, nil return end
     M.fall_watch() -- (13.3)
+    do -- (13.54)
+        local okt, errt = pcall(M.follow_target, now)
+        if not okt then
+            M.follow_errors = (M.follow_errors or 0) + 1
+            if M.follow_errors >= 5 then M.no_follow = tostring(errt):sub(1, 120) M.note("his goals could not be read, left alone: " .. M.no_follow) end
+        end
+        pcall(M.stand_log, now)
+    end
     if M.burn_asked and M.inside and now - M.burn_asked > M.BURN_WAIT_S then -- (13.6) see M.burn
         M.burn_asked = nil
         M.note("the joiner's boathouse burns: " .. M.burn(0))
@@ -49732,6 +49844,7 @@ function M.host_tick(now)
 end
 function M.joiner_tick(now)
     if M.find() == nil then M.base = {} return end
+    pcall(M.copy_log, now) -- (13.54)
     for i = #M.pend, 1, -1 do if now - M.pend[i].at > M.KEEP_S then table.remove(M.pend, i) M.n.gave_up = M.n.gave_up + 1 end end
     while M.pend[1] and M.inside do -- (13.2: inside, see burst_copy)
         local p = table.remove(M.pend, 1)
@@ -49800,6 +49913,7 @@ function M.step(now)
         M.go, M.ac, M.wc, M.host, M.said, M.said_found, M.no_burst = nil, nil, nil, nil, nil, nil, nil
         M.base, M.pend, M.guess, M.q, M.last, M.theirs_tell = {}, {}, {}, {}, {}, nil
         M.tremors, M.fall_at, M.fell_at, M.burn_told, M.burn_asked = nil, nil, nil, nil, nil
+        M.known, M.aim_a, M.stand, M.shown = nil, nil, nil, nil -- (13.54)
         return
     end
     if not peer_present(now) then return end
@@ -49830,7 +49944,7 @@ end
 function M.report()
     local rows = {}
     pcall(function() if M.wc then local e, n = M.eyes() for k = 0, math.min(n, 8) - 1 do rows[#rows + 1] = string.format("eye %d: %.0f%s", k, e[k].hp, e[k].lost and " burst" or "") end end end)
-    return { about = "12.155: Mutated Jack's eyes, fire and last stage, both ways", on = M.on, counts = M.n, eyes = rows, joiner_counts_itself = M.theirs_tell, in_the_games_update = M.step_at ~= nil, waiting = #M.pend, burst_off = M.no_burst, last_error = M.last_error, log = M.lines }
+    return { about = "12.155: Mutated Jack's eyes, fire and last stage, both ways", on = M.on, counts = M.n, eyes = rows, joiner_counts_itself = M.theirs_tell, in_the_games_update = M.step_at ~= nil, waiting = #M.pend, burst_off = M.no_burst, goals_left_alone = M.no_follow, last_error = M.last_error, log = M.lines }
 end
 end
 net_on(CFG.mjack.MSG, function(payload) pcall(CFG.mjack.receive, payload) end)
