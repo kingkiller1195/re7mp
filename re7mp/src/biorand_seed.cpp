@@ -14,6 +14,16 @@
 #include "lobby.hpp"  // lobby_parse_u64
 #include "zip_extract.hpp"
 
+#ifdef _WIN32  // (13.60) for FolderLock, move_new and flush_file below, nothing else
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
 namespace fs = std::filesystem;
 
 namespace re7mp {
@@ -22,7 +32,9 @@ namespace {
 
 constexpr uint64_t kMaxOneFile = 1024ull * 1024 * 1024;   // no seed is near this; a broken or hostile ZIP is stopped
 constexpr uint64_t kMaxAll = 1536ull * 1024 * 1024;
+constexpr size_t kMaxEntries = 4096;                       // (13.60) ... and one with a hundred thousand names
 constexpr char kPart[] = ".re7mp-part";                    // a file on its way in
+constexpr char kAside[] = ".re7mp-old";                    // (13.60) a script or settings file of a seed that somebody changed, kept when the seed is taken out
 constexpr char kPakHead[] = "re_chunk_000.pak.patch_";
 constexpr char kEntryScript[] = "reframework/autorun/BioRand7.lua";
 constexpr char kModules[] = "reframework/autorun/BioRand7";
@@ -118,6 +130,60 @@ bool read_text(const fs::path& p, std::string& out) {
     out.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
     return !f.bad();
 }
+// (13.60) On the disk, not only in Windows' memory: after a power cut a file could have its right size and nothing in it. Best effort.
+void flush_file(const fs::path& p) {
+#ifdef _WIN32
+    const HANDLE h = CreateFileW(p.c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return;
+    FlushFileBuffers(h);
+    CloseHandle(h);
+#else
+    (void)p;
+#endif
+}
+// (13.60) Gives a file its name, and fails when that name is taken (fs::rename replaces what is there: a file that appeared after the check would have been lost).
+bool move_new(const fs::path& from, const fs::path& to) {
+#ifdef _WIN32
+    return MoveFileExW(from.c_str(), to.c_str(), MOVEFILE_WRITE_THROUGH) != 0;
+#else
+    std::error_code ec;
+    fs::create_hard_link(from, to, ec);
+    if (ec) return false;
+    fs::remove(from, ec);
+    return true;
+#endif
+}
+// (13.60) One launcher at a time: a second copy that was opened while the first one was writing saw a "half-way" install and took its files out again. The lock is an open file in the
+// RE7 folder that Windows deletes when its owner closes it, also after a crash.
+class FolderLock {
+public:
+    explicit FolderLock(const fs::path& game_dir) {
+#ifdef _WIN32
+        h_ = CreateFileW((game_dir / "re7mp_biorand.lock").c_str(), GENERIC_WRITE | DELETE, 0, nullptr, OPEN_ALWAYS, FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE, nullptr);
+        held_ = h_ != INVALID_HANDLE_VALUE;
+        busy_ = !held_ && GetLastError() == ERROR_SHARING_VIOLATION;
+#else
+        (void)game_dir;
+        held_ = true;
+#endif
+    }
+    ~FolderLock() {
+#ifdef _WIN32
+        if (held_) CloseHandle(h_);
+#endif
+    }
+    FolderLock(const FolderLock&) = delete;
+    FolderLock& operator=(const FolderLock&) = delete;
+    bool held() const { return held_; }
+    std::string why() const {
+        return busy_ ? "Another copy of this launcher is working on the seed right now. Nothing was changed; try again in a moment."
+                     : "Nothing can be written into the RE7 folder. Nothing was changed.";
+    }
+
+private:
+    void* h_ = nullptr;
+    bool held_ = false, busy_ = false;
+};
 bool write_bytes(const fs::path& p, const uint8_t* data, size_t n) {
     std::ofstream f(p, std::ios::binary | std::ios::trunc);
     if (!f) return false;
@@ -125,6 +191,7 @@ bool write_bytes(const fs::path& p, const uint8_t* data, size_t n) {
     f.flush();
     const bool ok = f.good();
     f.close();
+    if (ok) flush_file(p);
     std::error_code ec;
     return ok && fs::file_size(p, ec) == n && !ec;
 }
@@ -174,6 +241,9 @@ bool plain_file_name(const std::string& s, const char* ext) {
     if (!ends(s, ext) || s.size() <= std::strlen(ext) || s.size() > 80) return false;
     for (char c : s)
         if (!std::isalnum(static_cast<unsigned char>(c)) && c != '_' && c != '-' && c != '.') return false;
+    const std::string stem = lower(s.substr(0, s.find('.')));  // (13.60) "nul.lua" is a device for Windows, not a file
+    for (const char* device : {"con", "prn", "aux", "nul"}) if (stem == device) return false;
+    if (stem.size() == 4 && (starts(stem, "com") || starts(stem, "lpt")) && std::isdigit(static_cast<unsigned char>(stem[3]))) return false;
     return s[0] != '.';
 }
 
@@ -198,6 +268,23 @@ bool pak_keys(const std::vector<uint8_t>& d, std::set<uint64_t>& out) {
         uint64_t k = 0;
         std::memcpy(&k, d.data() + 16 + static_cast<size_t>(i) * 48, 8);
         out.insert(k);
+    }
+    return true;
+}
+
+// (13.60) Does the list in a PAK stay inside the file? The game reads that list at its start, before anything of this mod runs, so a damaged one is refused here. (48 bytes a file: key 8, place 8,
+// stored size 8, real size 8, flags 8, check 8.) A PAK of another layout is not judged.
+bool pak_whole(const std::vector<uint8_t>& d) {
+    if (!is_pak(d)) return false;
+    if (d[5] != 0 || d[6] != 0 || d[7] != 0) return true;
+    uint32_t n = 0;
+    std::memcpy(&n, d.data() + 8, 4);
+    if (16 + static_cast<uint64_t>(n) * 48 > d.size()) return false;
+    for (uint32_t i = 0; i < n; ++i) {
+        uint64_t at = 0, stored = 0;
+        std::memcpy(&at, d.data() + 16 + static_cast<size_t>(i) * 48 + 8, 8);
+        std::memcpy(&stored, d.data() + 16 + static_cast<size_t>(i) * 48 + 16, 8);
+        if (at > d.size() || stored > d.size() - at) return false;
     }
     return true;
 }
@@ -328,11 +415,24 @@ struct Record {
     SeedAbout about;
     std::vector<SeedFile> files;
     std::vector<std::string> dirs;
+    std::string game;  // (13.60) game_mark() when it was put in
+    bool bad = false;  // (13.60) the last full look found other contents than were put in: the game script then says "not checked"
 };
+
+// (13.60) The sizes of the game's two big files: they change when Steam updates the game, and a seed is made from the files of one version.
+std::string game_mark(const fs::path& game_dir) {
+    std::string s;
+    for (const char* name : {"re7.exe", "re_chunk_000.pak"}) {
+        std::error_code ec;
+        const auto n = fs::file_size(game_dir / name, ec);
+        s += (s.empty() ? "" : "/") + (ec ? std::string("?") : std::to_string(n));
+    }
+    return s;
+}
 
 bool save_record(const fs::path& game_dir, const Record& r) {
     std::string s = "{\"v\":1,\"state\":" + quote(r.state) + ",\"seed\":" + quote(r.seed) + ",\"fp\":" + quote(r.fingerprint) + ",\"shuffles\":" + quote_list(r.about.shuffles) +
-                    ",\"unsupported\":" + quote_list(r.about.unsupported) + ",\"dirs\":" + quote_list(r.dirs) + ",\"files\":[";
+                    ",\"game\":" + quote(r.game) + ",\"bad\":" + (r.bad ? "true" : "false") + ",\"unsupported\":" + quote_list(r.about.unsupported) + ",\"dirs\":" + quote_list(r.dirs) + ",\"files\":[";
     for (size_t i = 0; i < r.files.size(); ++i)
         s += (i ? ",\n" : "\n") + std::string("{\"p\":") + quote(r.files[i].path) + ",\"s\":" + std::to_string(r.files[i].size) + ",\"h\":" + quote(r.files[i].sha) + "}";
     s += "]}\n";
@@ -357,6 +457,8 @@ bool load_record(const fs::path& game_dir, Record& r) {
     r.state = text(v.get("state"));
     r.seed = text(v.get("seed"));
     r.fingerprint = text(v.get("fp"));
+    r.game = text(v.get("game"));
+    if (const mini::Value* b = v.get("bad")) r.bad = b->type == mini::Value::Type::Bool && b->b;
     r.about.shuffles = list("shuffles");
     r.about.unsupported = list("unsupported");
     for (const auto& d : list("dirs"))  // only folders a seed can need are ever taken away again
@@ -385,22 +487,40 @@ struct TakeOut {
     int gone = 0;
     std::vector<std::string> changed;  // not what was put in: left alone
     std::vector<std::string> stuck;    // could not be deleted (open in another program, no rights)
+    std::vector<std::string> aside;    // (13.60) changed, and kept under another name
 };
-TakeOut take_out(const fs::path& game_dir, const Record& r) {
+// (13.60) `set_aside`: a changed script or settings file gets another name. Left in place it was taken for a seed put in by hand: the next seed was refused, and the other players were told that
+// this game has one. A changed PAK is somebody else's by now (Steam's, another mod's) and stays.
+TakeOut take_out(const fs::path& game_dir, const Record& r, bool set_aside) {
     TakeOut t;
     std::error_code ec;
+    const auto other = [&](const SeedFile& f, const fs::path& p) {
+        std::error_code e2;
+        if (set_aside && pak_number(f.path) < 0 && fs::is_regular_file(p, e2)) {
+            for (int n = 1; n <= 20; ++n) {
+                if (move_new(p, fs::path(p).concat(kAside + (n > 1 ? std::to_string(n) : std::string())))) {
+                    t.aside.push_back(f.path);
+                    return;
+                }
+            }
+        }
+        t.changed.push_back(f.path);
+    };
     for (const auto& f : r.files) {
         const fs::path p = under(game_dir, f.path);
         fs::remove(fs::path(p).concat(kPart), ec);
-        if (!fs::exists(p, ec)) continue;
+        if (!fs::exists(p, ec)) {
+            if (ec) t.stuck.push_back(f.path);  // (13.60) "cannot tell" is not "gone": the list would have been thrown away
+            continue;
+        }
         std::string sha;
         uint64_t size = 0;
         if (!fs::is_regular_file(p, ec) || fs::file_size(p, ec) != f.size) {
-            t.changed.push_back(f.path);
+            other(f, p);
         } else if (!sha256_file(p, sha, size)) {
             t.stuck.push_back(f.path);
         } else if (sha != f.sha) {
-            t.changed.push_back(f.path);
+            other(f, p);
         } else if (!fs::remove(p, ec) || ec) {
             t.stuck.push_back(f.path);
         } else {
@@ -415,7 +535,7 @@ TakeOut take_out(const fs::path& game_dir, const Record& r) {
 int pak_there(const fs::path& game_dir, int n) {
     std::error_code ec;
     const fs::path p = game_dir / pak_patch_name(n);
-    if (!fs::exists(p, ec)) return 0;
+    if (!fs::exists(p, ec)) return ec ? 2 : 0;  // (13.60) cannot tell: not a free place
     const auto size = fs::file_size(p, ec);
     return ec || size > 0 ? 2 : 1;
 }
@@ -468,6 +588,7 @@ SeedPack read_seed_zip(const std::vector<uint8_t>& zip) {
     std::vector<ZipEntry> entries;
     std::string err;
     if (!zip_list(zip, entries, err)) return fail("This file cannot be used: " + err + ".");
+    if (entries.size() > kMaxEntries) return fail("This ZIP has far more files than a seed can have, so nothing was taken from it.");
 
     // Names: every one is checked, also the ones that would be left out. A ZIP that was packed again inside one folder is taken too.
     std::vector<std::string> names;
@@ -499,7 +620,7 @@ SeedPack read_seed_zip(const std::vector<uint8_t>& zip) {
         if (starts(l, "natives/") || l == "modinfo.ini") fluffy = true;
         if (!wanted_name(n)) {
             if (starts(l, "reframework/")) return fail("This ZIP brings a file this launcher does not know (" + n + "), so it was not installed. Your launcher may be too old for this seed.");
-            if (l == "config.json" || (l.find('/') == std::string::npos && ends(l, ".log") && log_seed.empty())) {
+            if ((l == "config.json" && root_config.empty()) || (l.find('/') == std::string::npos && ends(l, ".log") && log_seed.empty())) {
                 std::vector<uint8_t> d;
                 if (e.size < 64u * 1024 * 1024 && zip_read(zip, e, d, 64u * 1024 * 1024, err)) {
                     const std::string t(d.begin(), d.end());
@@ -522,6 +643,7 @@ SeedPack read_seed_zip(const std::vector<uint8_t>& zip) {
         if (!zip_read(zip, e, f.data, kMaxOneFile, err)) return fail("The ZIP is damaged (" + n + ": " + err + "). Download the seed again.");
         f.size = f.data.size();
         if (pak_number(n) >= 0 && !is_pak(f.data)) return fail(n + " in this ZIP is not a file Resident Evil 7 (the RT version) can read.");
+        if (pak_number(n) >= 0 && !pak_whole(f.data)) return fail("The ZIP is damaged (" + n + ": its list of files does not fit). Download the seed again.");
         f.sha = sha256_hex(f.data.data(), f.data.size());
         if (n == kConfig) data_config.assign(f.data.begin(), f.data.end());
         if (n == std::string(kDataDir) + "/spawn_groups.json") groups.assign(f.data.begin(), f.data.end());
@@ -568,8 +690,8 @@ PakSlots choose_pak_slots(const fs::path& game_dir, size_t count, bool paks_apar
     PakSlots s;
     for (int n = 0; n < 100; ++n) {
         if (pak_there(game_dir, n) == 2) {
-            s.why = pak_patch_name(n) + " is in the RE7 folder already and is not a file of the game: another mod, or a seed that was put in by hand. Only one can be used at a time. "
-                    "Take it out the way it was put in, then add the seed again.";
+            s.why = pak_patch_name(n) + " is in the RE7 folder already: another mod, a seed that was put in by hand, or a newer version of the game. Only one can be used at a time. "
+                    "If you or a mod program put it there, take it out the same way, then add the seed again. If not, leave it: it belongs to the game.";
             return s;
         }
     }
@@ -608,6 +730,26 @@ InstalledSeed installed_seed(const fs::path& game_dir, bool deep) {
             const fs::path p = under(game_dir, f.path);
             if (!fs::exists(p, ec) || fs::file_size(p, ec) != f.size) bad.push_back(f.path);
         }
+        // (13.60) sizes alone do not show a file that was exchanged, or one that a power cut left empty inside: the full look compares the contents too
+        if (deep && r.state == "in" && bad.empty()) {
+            for (const auto& f : r.files) {
+                std::string sha;
+                uint64_t size = 0;
+                if (sha256_file(under(game_dir, f.path), sha, size) && sha != f.sha) bad.push_back(f.path);  // (one that cannot be read now, the game has it open: not judged)
+            }
+        }
+        for (int n = 0; n < 100 && s.foreign_pak.empty(); ++n) {
+            const std::string pak = pak_patch_name(n);
+            if (pak_there(game_dir, n) == 2 && std::none_of(r.files.begin(), r.files.end(), [&](const SeedFile& f) { return f.path == pak; })) s.foreign_pak = pak;
+        }
+        if (deep && r.state == "in" && r.bad != (!bad.empty() || !s.foreign_pak.empty())) {  // for the game script and for the quick looks
+            const FolderLock lock(game_dir);
+            Record again;
+            if (lock.held() && load_record(game_dir, again) && again.state == "in" && again.fingerprint == r.fingerprint) {
+                r.bad = again.bad = !r.bad;
+                save_record(game_dir, again);
+            }
+        }
         const std::string name = s.seed.empty() ? std::string("A seed") : "Seed " + s.seed;
         if (r.state == "installing") {
             s.state = SeedState::Broken;
@@ -616,9 +758,15 @@ InstalledSeed installed_seed(const fs::path& game_dir, bool deep) {
             s.state = SeedState::Broken;
             s.text = name + " is not complete any more: " + bad.front() + (bad.size() > 1 ? " and " + std::to_string(bad.size() - 1) + " more are" : " is") +
                      " missing or changed. Press " + seed_remove_button() + " and add the seed again.";
+        } else if (!deep && r.bad && s.foreign_pak.empty()) {
+            s.state = SeedState::Broken;
+            s.text = name + " is not as it was put in any more. Press " + seed_remove_button() + " and add the seed again.";
         } else {
             s.state = SeedState::Ours;
             s.text = name + " is installed.";
+            if (!s.foreign_pak.empty()) s.text += " But " + s.foreign_pak + " is there as well (another mod, or a newer version of the game): the game may not be what the seed made it.";
+            if (!r.game.empty() && r.game != game_mark(game_dir))
+                s.text += " Resident Evil 7 itself was updated or changed since then, and the seed was made for the version before. If the game does not start or looks wrong, press " + seed_remove_button() + ".";
         }
         return s;
     }
@@ -667,6 +815,10 @@ InstalledSeed installed_seed(const fs::path& game_dir, bool deep) {
         ec.clear();
     }
     if (readable) s.fingerprint = fingerprint_of(lines);
+    const FolderLock lock(game_dir);  // (13.60) another launcher may have begun to put a seed in while this one was reading
+    Record again;
+    if (load_record(game_dir, again) && again.state != "hand") return installed_seed(game_dir, false);
+    if (!lock.held()) return s;
     Record note;
     note.state = "hand";
     note.seed = s.seed;
@@ -686,6 +838,8 @@ SeedResult install_seed(const fs::path& game_dir, SeedPack& pack, const SeedHook
     if (!pack.ok || pack.files.empty()) return no(pack.err.empty() ? "There is no checked seed to install." : pack.err);
     if (!fs::exists(game_dir / "re7.exe", ec)) return no("The RE7 folder is not set (press the gear at the top right).");
     if (hooks.game_running && hooks.game_running()) return no(kRunning);
+    const FolderLock lock(game_dir);  // (13.60)
+    if (!lock.held()) return no(lock.why());
     const InstalledSeed now = installed_seed(game_dir, false);
     if (now.state == SeedState::Ours || now.state == SeedState::Broken) return no("A seed is installed already. Take it out first.");
     if (now.state == SeedState::ByHand) return no("There is a BioRand seed in the game folder already, put there by hand or by another program. Take it out the same way first.");
@@ -700,6 +854,7 @@ SeedResult install_seed(const fs::path& game_dir, SeedPack& pack, const SeedHook
     r.seed = pack.seed;
     r.fingerprint = pack.fingerprint;
     r.about = pack.about;
+    r.game = game_mark(game_dir);
     std::set<std::string> dirs;
     size_t k = 0;
     for (const auto& f : pack.files) {
@@ -730,10 +885,10 @@ SeedResult install_seed(const fs::path& game_dir, SeedPack& pack, const SeedHook
         }
         if (hooks.game_running && hooks.game_running()) { why = "Resident Evil 7 was started meanwhile"; break; }
         fs::create_directories(to.parent_path(), ec);
+        fs::remove(part, ec);
         if (!write_bytes(part, pack.files[i].data.data(), pack.files[i].data.size())) { why = r.files[i].path + " could not be written"; break; }
         if (fs::exists(to, ec)) { why = r.files[i].path + " appeared meanwhile"; break; }
-        fs::rename(part, to, ec);
-        if (ec) { why = r.files[i].path + " could not be put in place"; break; }
+        if (!move_new(part, to)) { why = r.files[i].path + " could not be put in place"; break; }
         std::vector<uint8_t>().swap(pack.files[i].data);
     }
     if (why.empty()) {
@@ -741,7 +896,7 @@ SeedResult install_seed(const fs::path& game_dir, SeedPack& pack, const SeedHook
         if (!save_record(game_dir, r)) why = "the list of files could not be written";
     }
     if (!why.empty()) {  // back to how it was
-        const TakeOut t = take_out(game_dir, r);
+        const TakeOut t = take_out(game_dir, r, false);
         if (t.stuck.empty() && t.changed.empty()) fs::remove(seed_record_path(game_dir), ec);
         return no("The seed was not installed: " + why + ". " + (t.stuck.empty() && t.changed.empty() ? "What was written has been taken out again." : "Some files could not be taken out again; press " + seed_remove_button() + " when the game is closed."));
     }
@@ -754,7 +909,7 @@ SeedResult install_seed(const fs::path& game_dir, SeedPack& pack, const SeedHook
     return out;
 }
 
-SeedResult remove_seed(const fs::path& game_dir, const SeedHooks& hooks) {
+static SeedResult remove_locked(const fs::path& game_dir, const SeedHooks& hooks) {  // (the caller has the lock)
     SeedResult out;
     std::error_code ec;
     Record r;
@@ -766,9 +921,10 @@ SeedResult remove_seed(const fs::path& game_dir, const SeedHooks& hooks) {
         out.message = kRunning;
         return out;
     }
-    const TakeOut t = take_out(game_dir, r);
+    const TakeOut t = take_out(game_dir, r, r.state == "in");
     out.lines.push_back("BioRand: " + std::to_string(t.gone) + " of " + std::to_string(r.files.size()) + " files taken out.");
     for (const auto& c : t.changed) out.lines.push_back("BioRand: " + c + " was changed since it was put in, so it was left there.");
+    for (const auto& c : t.aside) out.lines.push_back("BioRand: " + c + " was changed since it was put in, so it was kept beside it (its name ends in " + kAside + ").");
     for (const auto& c : t.stuck) out.lines.push_back("BioRand: " + c + " could not be deleted (is another program using it?).");
     if (!t.stuck.empty()) {  // the list is kept, so it can be tried again
         out.message = "Some files could not be deleted. Close the game and other mod programs and press " + seed_remove_button() + " again.";
@@ -776,8 +932,17 @@ SeedResult remove_seed(const fs::path& game_dir, const SeedHooks& hooks) {
     }
     fs::remove(seed_record_path(game_dir), ec);
     out.ok = true;
-    out.message = t.changed.empty() ? "The seed was taken out. The game is as it was before; its saves are still there, but they belong to that seed."
-                                    : "The seed was taken out, except for " + std::to_string(t.changed.size()) + " file(s) that something else had changed (the log has the names).";
+    const size_t kept = t.changed.size() + t.aside.size();
+    out.message = kept == 0 ? "The seed was taken out. The game is as it was before; its saves are still there, but they belong to that seed."
+                                    : "The seed was taken out, except for " + std::to_string(kept) + " file(s) that something else had changed (the log has the names).";
+    return out;
+}
+
+SeedResult remove_seed(const fs::path& game_dir, const SeedHooks& hooks) {
+    const FolderLock lock(game_dir);  // (13.60)
+    if (lock.held()) return remove_locked(game_dir, hooks);
+    SeedResult out;
+    out.message = lock.why();
     return out;
 }
 
@@ -785,7 +950,10 @@ bool recover_seed(const fs::path& game_dir, const SeedHooks& hooks, SeedResult& 
     Record r;
     if (!load_record(game_dir, r) || r.state != "installing") return false;
     if (hooks.game_running && hooks.game_running()) return false;  // the next start of the launcher does it
-    out = remove_seed(game_dir, hooks);
+    const FolderLock lock(game_dir);  // (13.60) held by somebody else: nothing was cut off, another launcher is putting it in right now
+    Record now;
+    if (!lock.held() || !load_record(game_dir, now) || now.state != "installing") return false;
+    out = remove_locked(game_dir, hooks);
     out.lines.insert(out.lines.begin(), "BioRand: a seed was only put in half-way the last time; it is taken out again.");
     return true;
 }
@@ -794,7 +962,7 @@ bool recover_seed(const fs::path& game_dir, const SeedHooks& hooks, SeedResult& 
 
 SeedNote note_of(const InstalledSeed& s) {
     if (s.state == SeedState::None) return {"none", "", ""};
-    if (s.state == SeedState::Broken || s.fingerprint.empty()) return {"unread", s.seed, ""};
+    if (s.state == SeedState::Broken || s.fingerprint.empty() || (s.state == SeedState::Ours && !s.foreign_pak.empty())) return {"unread", s.seed, ""};
     return {"in", s.seed, s.fingerprint};
 }
 
@@ -821,7 +989,7 @@ std::string seed_match_text(SeedMatch m, const std::string& who, const SeedNote&
         case SeedMatch::OtherSeed: return who + " has ANOTHER BioRand seed (" + num(b) + ", yours is " + num(a) + "). Both of you need the same ZIP.";
         case SeedMatch::OtherFiles: return who + " has the same seed number as you, but OTHER FILES (made with other settings or another BioRand version). Both of you need the same ZIP.";
         case SeedMatch::NotChecked: return "The BioRand seeds of you and " + who + " could not be compared. Make sure you both used the same ZIP.";
-        case SeedMatch::Unknown: return who + "'s launcher is too old to say which BioRand seed they have. Make sure you both used the same ZIP.";
+        case SeedMatch::Unknown: return who + "'s launcher has not said which BioRand seed they have (it may be too old for that). Make sure you both used the same ZIP.";
     }
     return {};
 }

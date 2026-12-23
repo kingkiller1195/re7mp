@@ -4,6 +4,11 @@ import os, re, lupa.lua55 as lupa
 here = os.path.dirname(os.path.abspath(__file__))
 src = open(os.path.join(here, "..", "lua", "re7mp.lua"), "rb").read().decode("utf-8").replace("\r\n", "\n")
 a = src.index("CFG.biorand = {"); code = src[a:src.index("\nend -- do\n", a) + 11]
+# the real lists of what is one for both players, as they are now (a name that is added there is seen by this test)
+def table(name):
+    i = src.index("\nitems.%s = {" % name) + 1; t = src[i:]
+    return t[:re.search(r"^[^\n]*?(?<!-)\}[ \t]*(--[^\n]*)?$", re.sub(r"--[^\n]*", lambda m: " " * len(m.group()), t), re.M).end()]
+SHARED = table("SHARE_NAMES") + "\n" + table("SHARE_WORDS")
 bad = 0
 def ok(c, what):
     global bad; bad += not c; print("ok   " if c else "FAIL ", what)
@@ -12,11 +17,13 @@ def cfg(more=""): return '{ ["biorand-seed"] = 1234567, ["random-items"] = true,
 def rec(state="in", seed="1234567", fp=FP): return '{ v = 1, state = "%s", seed = "%s", fp = "%s", files = { { p = "reframework/data/BioRand7/config.json" } } }' % (state, seed, fp)
 def game(record="nil", config="nil", role="host"):
     L = lupa.LuaRuntime(unpack_returned_tuples=True)
+    L.execute("items = {}\n" + SHARED + "\nSHARED_NAMES, SHARED_WORDS = items.SHARE_NAMES, items.SHARE_WORDS")
     L.execute('''NOW, PEER, SENT, CHAT, H = 100, false, {}, {}, {}
     os.clock = function() return NOW end
     FILES_ = { ["re7mp_biorand.json"] = %s, ["BioRand7/config.json"] = %s }
     json = { load_file = function(n) return FILES_[n] end }
     state, RE7 = { role = "%s", remote_name = "Sam" }, {}
+    items = { SHARE_NAMES = SHARED_NAMES, SHARE_WORDS = SHARED_WORDS }
     CFG = { DEFAULT_NAME = "The other player", mp = { peers = {} }, team = {} }
     function peer_present() return PEER end
     function net_send(k, p) SENT[#SENT + 1] = k .. ":" .. p end
@@ -44,6 +51,7 @@ L.execute('FILES_["re7mp_biorand.json"] = %s PEER = true tick(31)' % rec("hand")
 ok(game(rec(seed="99"), cfg()).eval("CFG.biorand.me.state") == "unread", "a record about another seed is not believed")
 ok(game(rec(), "nil").eval("CFG.biorand.me.state") == "unread" and game(rec("installing"), "nil").eval("CFG.biorand.me.state") == "unread", "files missing or half-way: not checked")
 ok(game('{ state = "in", seed = "5", fp = "%s", files = {} }' % FP, "nil").eval("CFG.biorand.me.state") == "in", "a seed without scripts")
+ok(game(rec().replace("v = 1,", "v = 1, bad = true,"), cfg()).eval("CFG.biorand.me.state .. CFG.biorand.me.fp") == "unread", "(13.60) the launcher found an exchanged file: not checked")
 ok(game("5", '"x"').eval("CFG.biorand.me.state") == "none", "broken files")
 # two players
 def pair(theirs, role="host", me=(rec(), cfg())):
@@ -77,8 +85,24 @@ moved = "3CrestKeyA 3CrestKeyB Battery PendulumClock MorgueKey WorkroomKey Talis
 stay = "ChainCutter EntranceHallKey HandAxe Fuse FuseCh4 FloorDoorKey 3CrestKeyC Lantern LucasCardKey LucasCardKey2 SerumComplete Candle_Lighted MasterKey SerumMaterialA SerumMaterialB SerumTypeE Coin Herb Handgun_G17".split()
 ok(all(L.eval("CFG.biorand.own('%s')" % i) for i in moved) and L.eval("(function() local n = 0 for _ in pairs(CFG.biorand.MOVED) do n = n + 1 end return n end)()") == len(moved), "the 14 key items it moves are each player's own")
 ok(not any(L.eval("CFG.biorand.own('%s')" % i) for i in stay) and not L.eval("CFG.biorand.own(nil)"), "the ones it leaves in place, and everything else, keep their rules")
+# (13.60) every name that is one for both in normal play is in MOVED or STAY: a new one has to be looked up in docs/BIORAND.md and put into one of them (until then it is each player's own)
+new = L.eval("""(function() local B, out = CFG.biorand, {}
+    for n in pairs(items.SHARE_NAMES) do if not B.MOVED[n] and not B.STAY[n] then out[#out + 1] = n end end
+    for _, w in ipairs(items.SHARE_WORDS) do local known = false
+        for _, t in ipairs({ B.MOVED, B.STAY }) do for n in pairs(t) do known = known or n:find(w, 1, true) ~= nil end end
+        for _, n in ipairs(B.STAY_WORDS) do known = known or n == w end
+        if not known and w ~= "doghead" and w ~= "statue" then out[#out + 1] = w end end
+    return table.concat(out, " ") end)()""")
+ok(new == "" and L.eval("(function() local n = 0 for _ in pairs(items.SHARE_NAMES) do n = n + 1 end return n end)()") >= 13, "every shared name was checked against BioRand" + (": NOT " + new if new else ""))
+L.execute("items.SHARE_NAMES.talismankey = true items.SHARE_NAMES.morguekey = true items.SHARE_NAMES.lantern = true items.SHARE_NAMES.silhouettepazzlepiece = true items.SHARE_NAMES.brandnewkey = true items.SHARE_WORDS[#items.SHARE_WORDS + 1] = 'oddkey'")
+ok(all(L.eval("CFG.biorand.own('%s')" % i) for i in ("TalismanKey", "MorgueKey", "SilhouettePazzlePiece", "BrandNewKey", "OddKey_2")) and not any(L.eval("CFG.biorand.own('%s')" % i) for i in ("Lantern", "SpringCoil", "FoundFootage030", "Coin", "TreasureMap01")), "made one for both later: the crow and scorpion key, the statuettes and a name nobody checked are each player's own on a seed; the lantern and the winding key are not")
+L2 = game(); L2.execute("items.SHARE_NAMES.brandnewkey = true"); ok(not L2.eval("CFG.biorand.own('BrandNewKey')") and not L2.eval("CFG.biorand.own('TalismanKey')"), "... and without a seed the lists alone decide")
+# (13.60) heard before their name is known: found again under the name, and held
+L = game(rec(), cfg()); L.execute("state.remote_name = nil PEER = true tick(1) hear('s|1|none|||') tick(1) state.remote_name = 'Sam' tick(12)")
+ok(held(L) and "Sam has NO" in L.eval("CFG.biorand.block()"), "their word came before their name: still theirs")
+L.execute("state.remote_name = 'Ben' tick(1)"); ok(not held(L), "somebody else in their place: what Sam said does not count for Ben")
 # the places in the script that ask it
 n = len(re.findall(r"if CFG\.biorand and CFG\.biorand\.own\(id\) then", src))
-ok(n == 2 and "not (CFG.biorand and CFG.biorand.own(L.key)) and d < K.NEAR_M" in src and "not (CFG.biorand and CFG.biorand.block()) then f = f + FLAG_SEES" in src and "64, 66 }" in src, "the item sync (both ways), the shared key net, the ready flag and the route ask it")
+ok(n == 3 and "local found = not (CFG.biorand and CFG.biorand.own(L.key)) and (" in src and "if not (CFG.biorand and CFG.biorand.own(id)) then pcall(CFG.sharedkey.taken" in src and "not (CFG.biorand and CFG.biorand.block()) then f = f + FLAG_SEES" in src and "64, 66 }" in src, "the item sync (both ways), the shared key net, the ready flag and the route ask it")
 rep = L.eval("CFG.biorand.report()"); ok(rep["mine"]["check_code"] == FP and "Sam" not in str(L.eval("(function() local r = CFG.biorand.report() local s = '' for k, v in pairs(r) do s = s .. tostring(k) .. tostring(v) end return s end)()")), "the report has the check code and no names")
 print("all fine" if not bad else f"{bad} FAILED"); raise SystemExit(bad > 0)

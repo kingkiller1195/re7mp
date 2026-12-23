@@ -10,10 +10,11 @@
 // player overwrite the empty 002. We never overwrite a file of the game. Read in re7.exe (0x2510de0): the game tries patch_000, 001, 002 ... 099 and stops at the first number
 // ABOVE 0 that cannot be opened (an empty file cannot: its first 16 bytes are asked for); 000 may be missing. The later number wins. So with the empty 002 there, only 000 and
 // 001 are ever read: the seed goes to 001 and the shared files to 000. That order only matters for a file that is in both, and then this refuses (the two PAKs of a seed never
-// share one: BioRand leaves the shared copy out). READ IN THE CODE, NOT TRIED IN THE GAME.
+// share one: BioRand leaves the shared copy out). READ IN THE CODE (13.60: read a second time, with the order and the search: docs/BIORAND.md), NOT TRIED IN THE GAME.
 //
 // Safety: only the names listed in wanted_name() are ever written, never over a file that is there; the list of what was written (names, sizes, SHA-256) is kept in
 // reframework/data/re7mp_biorand.json, which the game script reads as well; an install that stops half-way is undone, now or at the next start; only unchanged files are deleted.
+// (13.60) One launcher at a time (a lock file); a file never gets a name that is taken; a changed script or settings file is kept under another name when the seed is taken out.
 // Nothing here knows about windows or threads (tests/core_tests.cpp, test_biorand_seed).
 #include <cstdint>
 #include <filesystem>
@@ -79,10 +80,11 @@ struct InstalledSeed {
     SeedAbout about;
     std::vector<SeedFile> files;    // (Ours, Broken) the list that was kept
     std::vector<std::string> dirs;  // folders this program made for it
-    std::string foreign_pak;        // a PAK patch that is neither the game's nor the seed's
+    std::string foreign_pak;        // a PAK patch with something in it that is not the seed's: another mod, or an update of the game (13.60: also looked for with a seed of ours in)
 };
 std::filesystem::path seed_record_path(const std::filesystem::path& game_dir);
-// `deep`: a seed that was put in by hand gets its fingerprint worked out (reads its PAKs: not on the window's thread) and noted for the game script.
+// `deep`: a seed that was put in by hand gets its fingerprint worked out (reads its PAKs: not on the window's thread) and noted for the game script. (13.60) One that this program put in has its
+// contents compared with the list.
 InstalledSeed installed_seed(const std::filesystem::path& game_dir, bool deep);
 
 struct SeedHooks {
