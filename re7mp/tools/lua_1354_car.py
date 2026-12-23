@@ -95,6 +95,17 @@ ok(ev("T.x") == 1 and not ev("S.body_in_car()"), "somebody beside Jack's car is 
 new('''S.claim = { by = "me" } S.rs = nil S.local_r = { player = true, driver = true, state = "PlayerDriving" } S.flags_of_real = S.flags_of S.flags_of = function() return 64 end T = { x = POS.x, y = POS.y, z = POS.z } S.ride_offset(T, 1) A = T.x ~= POS.x and S.body_in_car()
 S.flags_of = function() return 32 end T = { x = POS.x, y = POS.y, z = POS.z } S.ride_offset(T, 1) B = T.x == POS.x S.flags_of = S.flags_of_real''')
 ok(ev("A") and ev("B"), "I drive: my passenger is drawn at the other seat; Jack drives: nobody is moved")
+# 6. (13.58) the end of a hijack: my car plays the fire itself; when it does not get to the wreck it is set there
+new('''function hijack(goes_on) car_new() JACK = obj("Em3000") JACK.addr = 7 S.car.comp.f.Enemy = JACK enemy.driven = { Em3000_n1 = { go = JACK } } enemy.grab_local = nil PROMPT = obj("p", {}, { set_Enabled = function(_, v) ON = v end })
+  S.release("test", true) S.claim = { by = "peer", state = "PlayerDriving", since = 0, heard = 0 } S.rs = { phase = "bystander" } S.puppet = { kids = { PROMPT } } S.tk, S.fight_done = {}, nil
+  local function line(h, st) S.on_payload(string.format("T%.3f;#car,0,0,0,0,0,0,1,0,0,0,0,0,%s,HalfOpen,0,0", h, st), h, h) end
+  line(1, "EnemyHijack") GONE = S.jack_gone() line(2, "WaitEnemyGetOut") A = STATE line(3, "EnemyGetOutAfterHijack") B, PH, OFF, GL = STATE, S.puppet, ON, enemy.grab_local
+  if goes_on then STATE = "AfterExplosion" end
+  S.finish_rider("exploded", 20) for i = 1, 40 do S.ending_tick(20 + i * 0.5) if not S.claim then break end end end hijack(true)''')
+ok(ev("GONE") and ev("A") == "WaitPlayerGetInto" and ev("B") == "EnemyGetOutAfterHijack" and ev("PH") is None and ev("OFF") is not None, "the hijack's end is put on my car, no longer a puppet")
+ok(ev("GL.name") == "Em3000_n1" and ev("STATE") == "AfterExplosion" and ev("S.claim") is None and ev("ON") is True, "my Jack does it himself; my car got to the wreck alone; the prompts are given back")
+new('hijack(false)')
+ok(ev("STATE") == "AfterExplosion" and ev("S.claim") is None and ev('count("breakAll")') >= 1, "my car stayed behind: set to the wreck, the fight ends")
 new('S.claim, S.rs, S.cool_until, CFG.busy = nil, nil, 9e9, { busy = "x" } S.update(30, 0.01)')
 ok(ev("S.cool_until") == -100, "after a load the next fight can be claimed at once")
 print("all good" if not bad else f"{bad} FAILED")

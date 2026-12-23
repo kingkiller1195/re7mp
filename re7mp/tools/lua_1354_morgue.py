@@ -42,6 +42,10 @@ L.execute("F = { st = 'StartState' } GS.m[K] = { fsm = F, name = 'sm9435_DuctCov
 L.execute("NOW = NOW + 2 serve()"); ok(L.eval("TRIGGER.on") is False and L.eval("next(GS.to_spend)") is None, "my own trigger is spent: a key of my own does not make it fall again")
 L.execute("F.st = 'EndState' hear() serve()"); ok(L.eval("F.puts") == 1, "their second message changes nothing")
 L.execute("F2 = { st = 'EndState' } GS.m[K] = { fsm = F2, name = 'sm9435_DuctCover01A_FallwithEM' } TRIGGER.on = true hear() serve() NOW = NOW + 2 serve()"); ok(L.eval("F2.puts") is None and L.eval("TRIGGER.on") is True, "mine fell by itself: left alone")
+L.execute("function late(role, wait) state.role = role F3 = { st = 'StartState' } GS.m[K] = nil TRIGGER.on = true hear() for _ = 1, wait do NOW = NOW + 1 serve() end GS.m[K] = { fsm = F3, name = 'sm9435_DuctCover01A_FallwithEM' } serve() NOW = NOW + 2 serve() return F3.st, TRIGGER.on end")
+ok(L.eval("(function() local s, t = late('host', 300) return s == 'GimmickStart' and t == true end)()"), "13.56: the host comes five minutes later, the joiner's Molded was given up: it falls, the host's own trigger stays")
+ok(L.eval("(function() local s, t = late('host', 20) return s == 'GimmickStart' and t == false end)()") and L.eval("(function() local s, t = late('join', 300) return s == 'GimmickStart' and t == false end)()"), "the host in time, or the joiner: spent as before")
+L.execute("state.role = nil")
 # 3. the two shared keys: the hatch key and the dissection room key
 import re
 names = src[src.index("items.SHARE_NAMES = {"):src.index("items.SHARE_NAMES_NOTE")]; code = re.sub(r"--[^\n]*", "", names)

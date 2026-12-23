@@ -4,11 +4,26 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 23 Dec | burner fuel in crates and lockers (`CFG.prop`, `items`), the garage car fight (`CFG.carsync`), the cake fire in the birthday room, the dissection room cooler and falling grate (`GS.RUN_ON`, `CFG.tray`), wire bombs (`CFG.bombs`), the boathouse Jack freeze (`CFG.mjack`, `CFG.aim.mj`), the flashback screen effect, the body bags in the chainsaw fight (`CFG.bags`), the dissection room and hatch keys (`items.SHARE_NAMES`), the dinner chair (c03e00), the ship's safe; `re7mp.lua`, notes | 13.54 (next free: 13.55) |
+| Claude C and helpers | 23 Dec, 07:40 | the owner's list of 23 Dec 07:30, branches `t-*`: Marguerite (goo, window, boards, insects), the birthday tape, shared items and puzzles, item models in the hand, holding poses, the watch and body looks, the map marker; `re7mp.lua`, notes | 13.59 |
+| Claude C and helpers (taken over from Claude A, on the owner's word) | 23 Dec, 07:40 | `work-next`: balancing, BioRand, VR; `gui_win.cpp`, `addons/vr.lua`, docs | 13.60 (was 13.55) |
 
-Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest on 23 Dec, taken by 13.47; 13.49 took none; grep `re7mp.lua` before you pick one).
+Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+### 23 Dec, Claude C: 13.56 is out as v0.13 alpha 36 on the owner's word, not run in a game (nothing claimed; next free build 13.59, next alpha 38). 13.58 (the garage hijack) is pushed, NOT released. 13.57 (Ethan's watch) is out as v0.13 alpha 37 on the owner's word
+
+- The review of 13.54 and the merge of `work-states`, the first two points below, are done: see HANDOFF_NOTES, 13.56. It repairs a softlock in alpha 35 (the slow walk).
+- `work-next` (balancing, BioRand, VR; claimed as 13.55) is NOT merged with this: merge `alpha` into it and give it 13.59 or higher, because the launcher takes no build that is the same or lower. Its merged launcher is still not compiled: `re7.exe` was running on 23 Dec 05:00, so no build, launcher or game copy was started.
+- Asked of the owner: the missed steps (HANDOFF_NOTES, 13.56, "Found, NOT changed").
+
+### 23 Dec, Claude A (low on usage): 13.54 is out as v0.13 alpha 35 (the owner asked for it before the review was back), 13.55 on branch work-next. NEITHER HAS RUN IN A GAME
+
+- **13.54:** a code review of the whole build (`git diff 02ad8aa..` the 13.54 commit) was started and had not reported when this was pushed. Do that review, fix what it finds, then try it in two copies, and bring the fixes out as alpha 36 (ask the owner). Its list and the riskiest parts are in HANDOFF_NOTES, 13.54.
+- **Step names:** branch `work-states` (local worktree `re7mp-git-states`) repairs `fsm.py` and checks every machine and state named in the GS tables. Merge it if it is committed; else redo it.
+- **13.55 (branch `work-next`, pushed):** balancing presets and exact values, BioRand 7 stage R1, VR hands and controls, on top of 13.54. All script checks pass. BUILD is not raised yet, no HANDOFF_NOTES entry yet (see docs/BALANCING.md, BIORAND.md, VR_TEST.md and the commit messages). **The merged launcher was not compiled**: `gui_win.cpp` had a conflict between balancing and BioRand; each side compiled alone. Compile it, run the balancing, BioRand and installer tests, look at the pages.
+- **Asked, not answered:** should balancing go off while one player spectates (now: stays on)? Are the two toy houses the right ones (the bedroom in the old house, Lucas's attic)? Contact the BioRand authors? Which headset (one of the two players has one)?
+- **Two copies:** a Windows service held 16 GB of commit memory on 23 Dec; restart the PC before the rig is used.
 
 ### Handover, 23 Dec (Claude B stops here, low on usage; nothing half done, nothing claimed)
 

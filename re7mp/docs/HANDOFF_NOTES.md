@@ -1,6 +1,42 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.54 (not released), 23 Dec, by Claude A and nine helpers: the owner's playtest list
+## 13.58 (not released), 23 Dec, by Claude C: the garage fight when Jack hijacks the car
+
+The 23 Dec 05:36 report, both files, both on 13.56 (joiner time = host time + 33.9 s). Two fights in it: the host drove and Jack hijacked the car (joiner 1016 to 1131), then Jack's own drive (1272 to 1373; crash and explosions were played on the joiner there). **Nothing of this has run in a game.**
+
+- **Jack frozen after the beam crash, and standing through the car's roof: PROVEN.** The scene moves him then (`InteractAction_EnemyHit`, `_PlayerAndEnemyCrash`, `_EnemyGetOutAfterHijack`, `_ExplosionBack_em3000`, the host's `jack_does.log`); the joiner was sent bank 0 (`bank0_skipped` 143). `snapshot_one` let only the wall break through, and that one did play on the copy in the same session. The garage's go too now, not `_EmGetInto`.
+- **Through the roof for 5 s:** the host does not list him while he is under the car or on the roof; his copy is hidden at once then (`S.jack_gone`).
+- **The car did not burn: PROVEN.** The fire is `CarInGarage.AfterCrashCommon`, run in the state `EnemyGetOutAfterHijack`. The joiner's car was a paused puppet until it was set to the wreck. It is put in that state with the runner's now (`S.hijack_out_start`); 4 s after the end it is set to the wreck as before if it did not get there.
+- **The car jolts: NOT proven.** (a) `CFG.pieces`, a recorder from 12.31, stopped the game for about 0.1 s at each crash (`perf.frame_gaps`: 9 of them, "world modules"): off, and the saved switch is not read. (b) Gaps of up to 174 ms between packets with the car 126 ms behind: it stays behind the longest gap of late, and runs ahead 0.04 s at most (was 0.12). (c) A standing car was not put in its place again: it is now when something moved it.
+- **Read next:** "Jack climbs out after the hijack: my car plays it too"; then "my car: EnemyGetOutAfterHijack -> Final -> AfterExplosion", or "did not get to the wreck by itself"; "the host's grab @InteractAction_... played here too"; `garage_car.counts.car_pushed`, `playback.pushed_most_m` (big = (c) was the jolting), `car_dry`, `delay_s`.
+- **Riskiest:** `S.hijack_out_start` (crash marker "car"). While Jack rides the hijacked car the joiner does not see him (the host does not list him): open.
+
+## 13.57 (v0.13 alpha 37), 23 Dec, by Claude C: Ethan's watch was hollow on the other player's arm
+
+- **Asked (picture, joiner on 13.54):** "the watch is hollow for the other player". **PROVEN from the joiner's running file:** 424.8 s the first try at the watch's display threw ("Invoke threw an exception") and its screen was switched off, as meant; 471.1 s, after a load, the display was made, but nothing switched the screen on again.
+- **Changed (`CFG.watch`):** the screen is switched on with the display; a failed try is made again every 5 s, five times (before: only after a load). Check: `tools/lua_1350.py`.
+- **NOT known:** which call threw; it is written down now (`ethan_watch.last_error` begins with the step). **NOT tried in a game:** the fix, and whether the second picture (ui6010) really shows their health once the screen is on.
+- **Read next:** `ethan_watch.log`: "its display is made (1 screen), the screen is on". A screen that is on but black or wrong = the picture, not this fault.
+
+## 13.56 (v0.13 alpha 36), 23 Dec, by Claude C: the code review of 13.54, and the level scripts' step names
+
+**NOT run in a game.** 13.54 went out as alpha 35 before its review was back. The review (one helper of Claude A, the whole diff read) and the step name audit (branch `work-states`, merged here) are both done now. 13.55 is the branch `work-next` and is not in this.
+
+| Found | What it did in 13.54 | Now |
+|---|---|---|
+| **Slow walk (`CFG.slow`): a softlock** | the table's `back = 1` is a Lua integer; a game Single gets about 0 from it (known from the anchor code), and the game keeps max(0, rate). So "PUT BACK to 1.00" stopped the player for good, until a Retry or another speed script. Traced in the code and the exe, not seen | `+ 0.0` |
+| Mia's laptop (`CFG.laptop`) | the net never ran: `GS.child` gives a `via.Transform`, not a GameObject | `get_GameObject` first |
+| Shared keys (`CFG.sharedkey`) | up to five searches of the scene a second, all game long | a key that went at once is not looked for (but the blue card is); others every 5 s after a minute; a lock that is not loaded every 5 s |
+| The grate (`spend`) | a host who came more than 90 s after the joiner had his trigger switched off although `CFG.spawns` had given up: no Molded for him | the host's trigger is spent only while the spawn is still asked for |
+| A vision without a known name (`CFG.flash`) | begun a second time after 10 minutes | once |
+| Body bags, chainsaw Jack's bubble open | the joiner's bag took his health twice | one health drop after a bag hit is left to the host |
+
+- **Step names (`work-states`):** `pakread/fsm.py` lost the first state of 1,583 of 1,589 machines. It reads them by layout now, and `tools/research/check_states.py` checks every state the script names. Corrected rows: Andre (`200_Corpse_Appear`), the cop scene (Jack is switched on again when the host's scene ends second), the backyard TV, `600_AutoSend`, `100_FlashBack01`, the old house windows, the dinner table. Reasons are in commit 4895f11. The copy of `fsm.py` outside the repository is still the old one.
+- **Found, NOT changed (forcing: the owner decides):** 57 of 173 told steps in the 23 Dec reports had passed over a state the look never saw, and the other game was put past that work. A `GS.VIA_STEP` row each would do it: `1WayOpen` (`Wait` -> set `InteractOff`: unlocks the door), `100_sm0287_LivingSecretDoorSlowOpen` (`StateEnd` -> `AdvancedEnd`: opens the secret door), `300_JackCutLeg` (`StateEnd` -> `CutLegOrder`), `200_Jack_Event_SpikeRollerEnterBathroom_AIOn_FFS` (`state02` -> `State00`: Jack and his AI on), `100_MapExObject_ShutterLock` (`StateEnd` -> `AdvancedEnd`). Seen only told: `500_BGM_StopJackBattle`, `400_Jack_BattleStart`, `900_ColliderOn_ShutterInBattle`. The state names are proven, the effect is not. `check_states.py steps` lists the rest.
+- **Lesson for the script tests:** the stand-ins took any number and any object, which hid the first two. They refuse an integer for a Single and `getComponent` on a Transform now.
+- **Read next in the report:** `slow_walk` ("PUT BACK to 1.00" and the rate after it), `mia_laptop.lines`, `shared_keys`, "switched off, it was done for the other player already", `bag_left_to_host`.
+
+## 13.54 (v0.13 alpha 35), 23 Dec, by Claude A and nine helpers: the owner's playtest list
 
 **NOT run in a game. The code review of the whole build was still running when this was pushed: read "Unfinished" in WORKING_NOW.md first.** Each part has a script test (`tools/lua_1354_*.py`), its reasons in the comments marked 13.54 and more in its commit message. Both players were on 13.48 in the playtest, so 13.49 to 13.53 are untried too.
 
