@@ -2978,7 +2978,8 @@ CFG.mp.ROUTES = {
     all = { 60, 58, 59, 42, 43, 49, 55, 12, 9, 21, 22, 45, 46, 14, 34 },
     fwd = { 3, 24, 25, 57, 27, 32, 33, 56, 23, 15, 31, 13, 52, 53, 47, 36, 41 },
     up = { 48, 9, 21, 22, 45, 46, 14 },
-    live = { 4, 50, 61, 6, 29, 62, 63, 64 }, -- (13.47) 64: chat and pings with the sender's name -- (13.36) 62: the VR add-on (addons/vr.lua), a downed VR player's hands, 8 a second while they are down: to whoever may help them up
+    live = { 4, 50, 61, 6, 29, 62, 63, 64, 73 }, -- (13.59) 73: which room of the map a player is in (CFG.mapmark)
+    -- (13.47) 64: chat and pings with the sender's name -- (13.36) 62: the VR add-on (addons/vr.lua), a downed VR player's hands, 8 a second while they are down: to whoever may help them up
     -- (13.38) 63: whose left hand is cut off (CFG.armcut), and (13.50) whose Ethan wears the watch and what it shows (CFG.watch), (13.54) whose vision has its screen filter on (CFG.flash)
 }
 local function flush_messages(now)
@@ -12096,6 +12097,269 @@ function P.report()
 end
 
 end -- do
+
+----------------------------------------------------------------------------------------------
+-- (13.59, 23 Dec, the owner: "Show the other player on the in game map") THE OTHER PLAYER ON THE MAP SCREEN. READ from the game's code:
+--   * every floor is an app.MapSheet with its own copy of the "you are here" marker (_Player, a via.gui.Panel inside the part of the picture that is scrolled and zoomed). When the map opens,
+--     setPlayerIcon shows it on the ONE sheet whose Category and Order are those of my room (getMapCategory / getMapLevel of MapManager._CurrentFloorId) and puts it at
+--         x = -20 * world x + PlayerIconOffset.x + MapOffset.x,   y = -20 * world z + PlayerIconOffset.y + MapOffset.y,   turned by -yaw
+--     (updatePlayerPosition and setPlayerIcon; the world place is the camera's; in Chapter4_3 the first sum is turned a quarter: x, y = -y, x);
+--   * the game makes its own extra icons in the same moment with Control.duplicate and addChild (setEnableBirthdayObject).
+-- So the other player gets a second marker the same way: a copy of _Player beside the original, in the colour of their name tag. Zoom, scrolling, the floor that is shown, the fading between floors and
+-- the map in VR are then the game's own work. It moves while the map is open (mine does not: the game sets it once, at the opening).
+-- Which floor they are on is a room number only THEIR game knows (from the ground they stand on), so it is told: kind 73, "m|room|chapter|locked|name", when it changes and every BEAT_S.
+-- SELF CHECK at every opening: my own place through the same sum against where the game put my marker (at most OK_M metres apart), and my room must lead to the same sheet. If not, nobody is drawn.
+-- No marker either: another chapter, their room not known or without a map, a floor I have not been to (the game does not open that sheet), dead, no signal, End of Zoe (a map of its own kind), and
+-- while the level holds their marker at a fixed place (MapPlayerPosLock: their world place is not their map place then).
+-- Map closed: two fields read every 0.5 s and nothing else (both hooks are only called for an open map). GUESSES, the report settles them: how the colour comes out. NOT TRIED in a game.
+----------------------------------------------------------------------------------------------
+CFG.mapmark = { on = true, MSG = 73, EVERY = 0.5, BEAT_S = 10, OK_M = 1, OK_DEG = 10, PER_M = 20, SIZE = 0.85, at = -100, sent_at = -100, theirs = {}, sheets = {}, rooms = {}, lines = {},
+    CAT = { "Chapter3_Main", "Chapter3_Main_East", "Chapter3_Garden", "Chapter3_3_OldHouse", "Chapter3_4_Lucas", "Chapter3_5_Boat", "Chapter4_1", "Chapter4_2", "Chapter4_3", "Chapter1", "Chapter1_Out",
+        "Chapter0", "Chapter8_1", "Chapter8_2", "Chapter8_3", "Chapter8_4", "Chapter8_5", "Chapter8_6", "Chapter8_7" }, TURNED = "Chapter4_3", -- (app.MapManager.MapCategoryDef, 1 to 19)
+    n = { hooks = 0, told = 0, heard = 0, openings = 0, sheets = 0, made = 0, found = 0, checks_ok = 0, checks_bad = 0, shown = 0, errors = 0 } }
+do
+local M = CFG.mapmark
+function M.note(text)
+    if M.last_note == text then return end
+    M.last_note = text
+    M.lines[#M.lines + 1] = string.format("%.1f %s", os.clock(), text)
+    while #M.lines > 30 do table.remove(M.lines, 1) end
+    say("map: " .. text)
+end
+function M.fail(err)
+    M.n.errors, M.last_error = M.n.errors + 1, tostring(err):sub(1, 160)
+    if M.n.errors <= 3 then M.note("error: " .. M.last_error) end
+end
+function M.num(v) if type(v) ~= "number" or v ~= v or v > 1e6 or v < -1e6 then error("a number of the map cannot be read") end return v end
+function M.xy(v) return M.num(v.x), M.num(v.y) end
+function M.mgr() return sdk.get_managed_singleton("app.MapManager") end
+function M.yaw(q) local f = rotate(q, { 0, 0, 1 }) return math.atan(f[1], f[3]) end
+function M.turn(d) return (d + 180) % 360 - 180 end
+-- a world place and yaw on one sheet: x, y and the turn in degrees, as the game's two functions do it
+function M.place(e, wx, wz, yaw)
+    local x, y = -M.PER_M * wx + e.px, -M.PER_M * wz + e.py
+    if e.turned then x, y, yaw = -y, x, yaw - math.pi / 2 end
+    return x + e.mx, y + e.my, M.turn(-math.deg(yaw))
+end
+function M.floor_name(cat, level) return cat .. "/" .. (math.floor(tonumber(level)) & 0xffffffff) end -- (a cellar may be below 0: the same text however the number was read)
+-- the floor a room is on, as the game finds it: "category/level", or false when that room has no map
+function M.floor_of(room)
+    if type(room) ~= "number" or room <= 0 then return false end -- (0 would mean my own room to the game)
+    if M.rooms[room] == nil then
+        local mm = M.mgr()
+        local cat = M.CAT[tonumber(mm:call("getMapCategory", room)) or 0]
+        M.rooms[room] = cat and M.floor_name(cat, mm:call("getMapLevel", room)) or false -- (getMapLevel fails inside the game for a room without a sheet: only asked when there is one)
+    end
+    return M.rooms[room]
+end
+-- who there is to show: { slot, name, x, z, yaw, room, color } and, for the report, why somebody is not
+function M.who(now)
+    if M.list_at and now - M.list_at < 0.01 then return M.list end
+    local list, mine = {}, CFG.door.chapter()
+    local function add(slot, name, pos, quat, color, why)
+        local t = M.theirs[slot]
+        local floor = false
+        if not why then
+            if not (pos and quat) then why = "no place known"
+            elseif not t then why = "their game has not told a room (an older build?)"
+            elseif now - t.at > M.BEAT_S * 3.5 then why = "no word of their room for " .. math.floor(now - t.at) .. " s"
+            elseif t.ch ~= mine then why = "in another chapter"
+            elseif t.locked then why = "the level holds their marker at a fixed place"
+            else
+                floor = M.floor_of(t.room)
+                if not floor then why = "their room " .. tostring(t.room) .. " has no map" end
+            end
+        end
+        list[#list + 1] = { slot = slot, name = name, why = why, floor = floor, x = pos and pos.x, z = pos and pos.z, yaw = quat and M.yaw(quat), color = color }
+    end
+    if state.remote then
+        local color = 0xFF00FF00
+        if state.tag_extra then local okc, _, c = pcall(state.tag_extra) if okc and type(c) == "number" then color = c end end
+        local why = not peer_present(now) and "no signal" or CFG.dw.remote_dead(now) and "dead" or has(state.remote_flags or 0, FLAG_NOPOSE) and "no place known" or nil
+        add(2, state.remote_name or CFG.DEFAULT_NAME, state.render_pos or state.remote.pos, state.remote.quat, color, why)
+    end
+    for slot, p in pairs(CFG.mp.on and CFG.mp.peers or {}) do
+        local tl = CFG.team.list[slot]
+        local why = (not p.at or now - p.at > CFG.mp.STALE_S) and "no signal" or tl and tl.dead and "dead" or has(p.flags or 0, FLAG_NOPOSE) and "no place known" or nil
+        add("p" .. slot, p.name, p.render or p.target, p.quat, 0xFFFFC080, why)
+    end
+    M.list, M.list_at = list, now
+    return list
+end
+-- my own marker through the same sum, on the sheet where the game has just put it
+function M.check(e, mm)
+    local xf = mm:call("getPlayerCamera"):call("get_Transform")
+    local p, q = xf:call("get_Position"), xf:call("get_Rotation")
+    local x, y, deg = M.place(e, M.num(p.x), M.num(p.z), M.yaw({ x = q.x, y = q.y, z = q.z, w = q.w }))
+    local gx, gy = M.xy(e.me:call("get_Position"))
+    local turn = M.num(e.me:call("get_Rotation").z)
+    local room = tonumber(mm:get_field("_CurrentFloorId"))
+    local c = { sheet = e.floor, room = room, room_floor = M.floor_of(room), game_x = gx, game_y = gy, mine_x = x, mine_y = y, game_turn = turn, mine_turn = deg,
+        off_m = math.sqrt((gx - x) ^ 2 + (gy - y) ^ 2) / M.PER_M, off_deg = math.abs(M.turn(turn - deg)), locked = mm:get_field("IsApplyPlayerPosLock") == true }
+    M.checked, M.turn_ok = c, c.off_deg <= M.OK_DEG
+    if c.locked then M.note("my own marker is held at a fixed place by the level: not compared this time") return end
+    M.ok = c.off_m <= M.OK_M and c.room_floor == e.floor
+    if M.ok then M.proven, M.n.checks_ok = true, M.n.checks_ok + 1 else M.n.checks_bad = M.n.checks_bad + 1 end
+    M.note(string.format("check on %s: my own marker %.2f m and %.0f degrees from the game's, my room %s is on %s: %s", e.floor, c.off_m, c.off_deg, tostring(room), tostring(c.room_floor),
+        M.ok and "right" or "NOT right, nobody else is drawn"))
+end
+function M.tint(c, own, color)
+    local r, g, b = (color & 0xff) / 255, (color >> 8 & 0xff) / 255, (color >> 16 & 0xff) / 255
+    local s = own:call("get_ColorScale")
+    M.own_color = M.own_color or string.format("%.2f %.2f %.2f %.2f", s.x, s.y, s.z, s.w)
+    c:call("set_ColorScale", Vector4f.new(0.3 + 0.7 * r, 0.3 + 0.7 * g, 0.3 + 0.7 * b, s.w)) -- (a white marker takes the colour from this ...
+    c:call("set_ColorOffset", Vector3f.new(0.5 * r, 0.5 * g, 0.5 * b)) -- ... and one that is not white from this)
+end
+-- the copies an earlier opening left beside my marker, by name (the game looks for its own icons the same way): all hidden first, so none can stand at an old place whatever happens after
+function M.left_over(parent)
+    local old, o, k = {}, parent:call("get_Child"), 0
+    while o and k < 1000 do
+        local name = tostring(o:call("get_Name"))
+        if name:find("^re7mp_player_") then o:call("set_Visible", false) old[name] = o end
+        o, k = o:call("get_Next"), k + 1
+    end
+    return old
+end
+function M.copy(e, parent, old, slot)
+    local name = "re7mp_player_" .. slot
+    if old[name] then M.n.found = M.n.found + 1 return { c = old[name] } end
+    local c = e.me:call("duplicate", name)
+    if not c then error("the game made no copy of the marker") end
+    c:call("set_Visible", false)
+    parent:call("addChild", c) -- (false when it is there already)
+    M.n.made = M.n.made + 1
+    return { c = c }
+end
+-- a sheet has just opened and the game has set (or hidden) my own marker on it
+function M.opened(sheet, key, now)
+    M.sheets[key] = nil
+    if sheet:get_type_definition():get_full_name() ~= "app.MapSheet" then return end
+    local me, data = sheet:get_field("_Player"), sheet:get_field("_MapData")
+    if not me then return end
+    local parent = me:call("get_Parent")
+    local old = M.left_over(parent)
+    if not M.on or not data then return end
+    if now - (M.open_at or -100) > 1 then M.ok, M.turn_ok, M.checked, M.rooms, M.n.openings, M.whys = nil, nil, nil, {}, M.n.openings + 1, nil end
+    M.open_at = now
+    local cat = tostring(data:get_field("Category"))
+    local e = { me = me, marks = {}, floor = M.floor_name(cat, data:get_field("Order")), turned = cat == M.TURNED }
+    e.px, e.py = M.xy(data:get_field("PlayerIconOffset"))
+    e.mx, e.my = M.xy(sheet:call("get_MapOffset"))
+    M.n.sheets = M.n.sheets + 1
+    for _, w in ipairs(M.who(now)) do
+        local m = M.copy(e, parent, old, w.slot)
+        local s = me:call("get_Scale")
+        m.c:call("set_Scale", Vector3f.new(s.x * M.SIZE, s.y * M.SIZE, s.z)) -- (a little smaller: mine shows behind it when we stand together)
+        e.marks[w.slot] = m
+    end
+    M.sheets[key] = e
+    if me:call("get_Visible") == true then M.check(e, M.mgr()) end
+end
+-- every frame of an open sheet
+function M.step(e, now)
+    M.open_at = now
+    local allowed = M.on and (M.ok or (M.ok == nil and M.proven)) -- (nil: my own marker is on none of the open sheets, or it is held: the sum counts when it was right before)
+    local seen = {}
+    for _, w in ipairs(M.who(now)) do
+        local m = e.marks[w.slot]
+        if m and allowed and not w.why and w.floor == e.floor then
+            seen[w.slot] = true
+            local x, y, deg = M.place(e, w.x, w.z, w.yaw)
+            if not M.turn_ok then deg = 0 end
+            if not m.x or math.abs(x - m.x) + math.abs(y - m.y) > 0.2 then m.c:call("set_Position", Vector3f.new(x, y, 0.0)) m.x, m.y = x, y end
+            if not m.deg or math.abs(M.turn(deg - m.deg)) > 1 then m.c:call("set_Rotation", Vector3f.new(0.0, 0.0, deg)) m.deg = deg end
+            if m.color ~= w.color then m.color = w.color local okt, err = pcall(M.tint, m.c, e.me, w.color) if not okt then M.fail("colour: " .. tostring(err)) end end
+            if not m.on then
+                m.c:call("set_Visible", true)
+                m.on, M.n.shown = true, M.n.shown + 1
+                M.note(string.format("player %s is on %s at %.0f, %.0f", tostring(w.slot), e.floor, x, y))
+            end
+        end
+    end
+    for slot, m in pairs(e.marks) do
+        if m.on and not seen[slot] then m.c:call("set_Visible", false) m.on = false end
+    end
+end
+function M.guarded(e, key, fn, ...)
+    local ok, err = pcall(fn, ...)
+    if ok then return end
+    M.fail(err)
+    M.sheets[key] = nil -- not touched again before the next opening, and no marker is left at an old place
+    for _, m in pairs(e and e.marks or {}) do pcall(function() m.c:call("set_Visible", false) end) end
+end
+function M.install()
+    M.hooked = true
+    local td = sdk.find_type_definition("app.MapSheet")
+    local this
+    local function hook(name, pre, post)
+        local m = td and td:get_method(name)
+        local ok, err = false, "not found"
+        if m then ok, err = pcall(sdk.hook, m, pre, post) end
+        if ok then M.n.hooks = M.n.hooks + 1 else M.fail(name .. ": " .. tostring(err)) end
+    end
+    hook("setPlayerIcon", function(args) this = args[2] return sdk.PreHookResult.CALL_ORIGINAL end, function(ret)
+        local ptr = this
+        this = nil
+        if ptr then
+            local key = sdk.to_int64(ptr)
+            M.guarded(nil, key, function() M.opened(sdk.to_managed_object(ptr), key, os.clock()) end)
+        end
+        return ret
+    end)
+    hook("onOpenUpdate", function(args)
+        local key = next(M.sheets) ~= nil and sdk.to_int64(args[2])
+        local e = key and M.sheets[key]
+        if e then M.guarded(e, key, M.step, e, os.clock()) end
+        return sdk.PreHookResult.CALL_ORIGINAL
+    end, function(ret) return ret end)
+end
+-- my room for the others, and the end of an opening
+function M.update(now)
+    if now - M.at < M.EVERY then return end
+    M.at = now
+    if not M.hooked then M.install() end
+    if M.open_at and now - M.open_at > 2 then -- the map is closed
+        if next(M.sheets) ~= nil then
+            M.whys = {}
+            for _, w in ipairs(M.list or {}) do M.whys[tostring(w.slot)] = w.why or w.floor end
+        end
+        M.sheets, M.list, M.list_at, M.open_at = {}, nil, nil, nil
+    end
+    if not peer_present(now) or (CFG.busy and CFG.busy.busy) then return end
+    local ok, text = pcall(function()
+        local mm = M.mgr()
+        if not mm then return nil end
+        return string.format("m|%d|%d|%d|%s", tonumber(mm:get_field("_CurrentFloorId")) or 0, CFG.door.chapter(), mm:get_field("IsApplyPlayerPosLock") == true and 1 or 0,
+            (tostring(CFG.team.me or ""):gsub("|", " ")))
+    end)
+    if not ok then M.fail(text) return end
+    if text and (text ~= M.sent or now - M.sent_at >= M.BEAT_S) then
+        M.sent, M.sent_at, M.n.told = text, now, M.n.told + 1
+        net_send(M.MSG, text)
+    end
+end
+function M.receive(p)
+    local room, ch, locked, name = tostring(p):match("^m|(%d+)|(%d+)|([01])|(.*)$")
+    if not room then return end
+    M.n.heard = M.n.heard + 1
+    local slot = 2
+    if name ~= "" and next(CFG.mp.peers) ~= nil then -- 3 or 4 players: whose room is it? (by the name, as in the chat; two of one name: nobody's, a marker on the wrong floor is worse than none)
+        local n = 0
+        slot = nil
+        if name == state.remote_name then slot, n = 2, 1 end
+        for s, q in pairs(CFG.mp.peers) do if q.name == name then slot, n = "p" .. s, n + 1 end end
+        if n ~= 1 then return end
+    end
+    M.theirs[slot] = { room = tonumber(room), ch = tonumber(ch), locked = locked == "1", at = os.clock() }
+end
+function M.report()
+    local th = {}
+    for slot, t in pairs(M.theirs) do th[tostring(slot)] = t end
+    return { about = "13.59: the other player on the map screen. check = my own marker through the same sum (off_m: metres from where the game put it)", on = M.on, right = M.ok, right_once = M.proven,
+        turn_right = M.turn_ok, check = M.checked, sent = M.sent, their_rooms = th, last_opening = M.whys, own_marker_colour = M.own_color, counts = M.n, last_error = M.last_error, log = M.lines }
+end
+net_on(M.MSG, function(p) M.receive(p) end)
+end
 
 ----------------------------------------------------------------------------------------------
 -- (12.4) HEALTH BARS ABOVE THE ENEMIES' HEADS. Your 25 Nov request: "health bars above enemies heads, and an option in the exe to turn them off to make them less intrusive".
@@ -24524,6 +24788,7 @@ dbg.extra = function()
         remote_bombs = CFG.rbomb and CFG.rbomb.report() or nil, -- 13.53
         flashback_filter = CFG.flash and CFG.flash.report() or nil, -- 13.54
         slow_walk = CFG.slow and CFG.slow.report() or nil, -- 13.54
+        map_marker = CFG.mapmark and CFG.mapmark.report() or nil, -- 13.59
         spawn_triggers = CFG.spawns and CFG.spawns.report() or nil, -- 12.155
         gimmick_sync = CFG.gsync and CFG.gsync.report() or nil, -- 12.82
         dinner_chair = CFG.chair and { hooked = CFG.chair.hooked, state = CFG.chair.state, error = CFG.chair.error, n = CFG.chair.n, lines = CFG.chair.lines } or nil, -- 13.54
@@ -25918,6 +26183,7 @@ local function settings_snapshot()
         load_by_path = CFG.load and CFG.load.on, pup_on3 = CFG.pup and CFG.pup.on, pup_box_too = CFG.pup and CFG.pup.box_too, -- (10.21: pup_on2; the old pup_on key is no longer read)
         pool_follow = CFG.pool and CFG.pool.on, pool_bar = CFG.pool and CFG.pool.bar, -- (10.15) one health pool, the boss bar
         hp_bars = CFG.hpb and CFG.hpb.on, -- (12.4) the bars over the enemies' heads
+        map_marker = CFG.mapmark.on, -- (13.59)
         pool_garage = CFG.pool and CFG.pool.garage, -- (12.4) the garage Jack's health rule
         pool_bosses = CFG.pool and CFG.pool.bosses, -- (12.14) the pool also writes a boss's health (on by default)
         load_check = CFG.loadcheck and CFG.loadcheck.on, load_check_jump = CFG.loadcheck and CFG.loadcheck.chapters, -- (12.24) the story check after a save is loaded
@@ -25960,7 +26226,7 @@ local function settings_key(t)
         tostring(t.real_body), tostring(t.real_body_set), tostring(t.real_body_model), tostring(t.real_body_debug), tostring(t.real_body_hair),
         pstat.gun and (pstat.gun.text(pstat.gun.signals.gun) .. "|" .. pstat.gun.text(pstat.gun.signals.aim)) or "", tostring(t.use_gun_signals),
         tostring(t.gun_hold), tostring(t.who_choice), tostring(t.who_follow), tostring(t.load_by_path), tostring(t.pup_on3), tostring(t.pup_box_too), tostring(t.hit_by_gun2), tostring(t.hit_gun_scale), tostring(t.item_journal), tostring(t.item_scan), tostring(t.item_mode), tostring(t.item_ground), tostring(t.mia_head_parts), tostring(t.vr_layers_off), tostring(t.pool_follow), tostring(t.kill_sync), tostring(t.limb_sync), tostring(t.pool_bar), tostring(t.weapon_models), tostring(t.car_sync), tostring(t.car_ride), tostring(t.car_damage), tostring(t.car_runover), tostring(t.car_carry), tostring(t.car_seat), tostring(t.car_brain_off), tostring(t.car_seat_x), tostring(t.car_run_damage),
-        tostring(t.align_head), tostring(t.puzzle_sync), tostring(t.fade_watchdog), tostring(t.story_auto), tostring(t.hp_bars), tostring(t.pool_garage), tostring(t.pool_bosses), tostring(t.load_check), tostring(t.load_check_jump), tostring(t.story_flag_sync), tostring(t.item_use_sync), tostring(t.button_sync), tostring(t.hostline_on), tostring(t.world_sync), tostring(t.box_sync), tostring(t.box_contents), tostring(t.sound_sync), tostring(t.sound_fx), tostring(t.prop_sync), tostring(t.tape_join), tostring(CFG.door and CFG.door.never_count()), tostring(t.own_coin), tostring(t.own_bosses), tostring(t.own_old), tostring(t.enemy_aim), tostring(t.mia_walk_fix), tostring(t.gimmick_force_all), tostring(t.event_end_sync), tostring(t.scripted_interactions), tostring(t.enemy_boxes), tostring(t.solo_wall3), tostring(t.disk_slow), tostring(t.ladder_back_m), tostring(t.prop_back_m2), tostring(t.door_behind), tostring(t.car_motion) }, "|") -- (12.6: these six changed the snapshot but not this key, so a change to only one of them was not written until another setting changed; 12.4: hp_bars, pool_garage; 12.5: align_head, puzzle_sync)
+        tostring(t.align_head), tostring(t.puzzle_sync), tostring(t.fade_watchdog), tostring(t.story_auto), tostring(t.hp_bars), tostring(t.map_marker), tostring(t.pool_garage), tostring(t.pool_bosses), tostring(t.load_check), tostring(t.load_check_jump), tostring(t.story_flag_sync), tostring(t.item_use_sync), tostring(t.button_sync), tostring(t.hostline_on), tostring(t.world_sync), tostring(t.box_sync), tostring(t.box_contents), tostring(t.sound_sync), tostring(t.sound_fx), tostring(t.prop_sync), tostring(t.tape_join), tostring(CFG.door and CFG.door.never_count()), tostring(t.own_coin), tostring(t.own_bosses), tostring(t.own_old), tostring(t.enemy_aim), tostring(t.mia_walk_fix), tostring(t.gimmick_force_all), tostring(t.event_end_sync), tostring(t.scripted_interactions), tostring(t.enemy_boxes), tostring(t.solo_wall3), tostring(t.disk_slow), tostring(t.ladder_back_m), tostring(t.prop_back_m2), tostring(t.door_behind), tostring(t.car_motion) }, "|") -- (12.6: these six changed the snapshot but not this key, so a change to only one of them was not written until another setting changed; 12.4: hp_bars, pool_garage; 12.5: align_head, puzzle_sync)
 end
 
 ----------------------------------------------------------------------------------------------
@@ -26045,6 +26311,7 @@ function CFG.reset.apply(d, live)
         if CFG.pool and type(d.pool_follow) == "boolean" then CFG.pool.on = d.pool_follow end -- (10.15)
         if CFG.pool and type(d.pool_bar) == "boolean" then CFG.pool.bar = d.pool_bar end
         if CFG.hpb and type(d.hp_bars) == "boolean" then CFG.hpb.on = d.hp_bars end -- (12.4)
+        if type(d.map_marker) == "boolean" then CFG.mapmark.on = d.map_marker end -- (13.59)
         if CFG.sflags and type(d.garage_set_pieces) == "boolean" then CFG.sflags.set_pieces_live = d.garage_set_pieces end -- (12.31)
         -- (13.58) set_piece_recorder is not read any more: it was saved as on for everybody, and each of its looks stopped the game for about 0.1 s, in both games, at every crash of the garage fight
         if CFG.sflags then CFG.sflags.on = true end -- (12.65) always on (a crash marker still switches it off for one session)
@@ -55229,6 +55496,7 @@ re.on_frame(function()
     pcall(CFG.armcut.update, now) -- (13.38: the cut left hand, both ways)
     pcall(CFG.watch.update, now) -- (13.50: Ethan's watch)
     pcall(CFG.flash.update, now) -- (13.54: the filter of Eveline's visions)
+    pcall(CFG.mapmark.update, now) -- (13.59: the other player on the map screen)
     pcall(CFG.slow.update, now) -- (13.54: the slow walk of the level's scripts)
     pcall(CFG.doorbugs.update, now) -- (13.4: insects on doors)
     pcall(CFG.burn.update, now) -- (13.8: flames on enemies, nests)
@@ -55390,6 +55658,8 @@ re.on_draw_ui(function()
     end
     local changed, v = imgui.checkbox("Show other player", state.show_figure)
     if changed then state.show_figure = v end
+    local cmap, vmap = imgui.checkbox("Show the other player on the in-game map (remembered)##mapmark", CFG.mapmark.on) -- (13.59)
+    if cmap and type(vmap) == "boolean" then CFG.mapmark.on = vmap end
     do -- (9.27) the ping, three ways
         local who = state.remote_name or CFG.DEFAULT_NAME
         if imgui.button("Ping  [F9]: " .. pings.modes[pings.mode]) then pings.by_mode() end
