@@ -49,8 +49,8 @@ Risks: stuck at the title (a time limit, a text fallback and a key that always c
 
 | Stage | What | State |
 |---|---|---|
-| **R1**, same seed, items only | Launcher: add, check and remove a seed ZIP. Same-seed check between all players, a new game waits for a clear mismatch. The 14 key items a seed can move are each player's own | Built in 13.55, **not run in a game**. Done when two players finish the Guest House and the Main House on one seed with no item only one of them can reach |
-| **R2**, enemies | Swapped and extra enemies, timed groups, random events. The host must decide everything; BioRand's modules would act in each game by themselves | Not built. The launcher and the game say so when a seed uses them. A small first step is described in `BIORAND.md` |
+| **R1**, same seed, items only | Launcher: add, check and remove a seed ZIP. Same-seed check between all players, a new game waits for a clear mismatch. The 14 key items a seed can move are each player's own | Built in 13.55, reviewed in 13.60, **not run in a game**. Known hole: a save made on another seed is not noticed. Done when two players finish the Guest House and the Main House on one seed with no item only one of them can reach |
+| **R2**, enemies | Swapped and extra enemies, timed groups, random events. The host must decide everything; BioRand's modules would act in each game by themselves | Not built. The launcher and the game say so when a seed uses them. The plan, in six steps, is in `BIORAND.md` |
 
 R1 needs a BioRand profile with enemies, extra enemies and random events off (BioRand's default profile has enemies on).
 

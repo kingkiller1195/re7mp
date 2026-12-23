@@ -51,6 +51,7 @@ L.execute('FILES_["re7mp_biorand.json"] = %s PEER = true tick(31)' % rec("hand")
 ok(game(rec(seed="99"), cfg()).eval("CFG.biorand.me.state") == "unread", "a record about another seed is not believed")
 ok(game(rec(), "nil").eval("CFG.biorand.me.state") == "unread" and game(rec("installing"), "nil").eval("CFG.biorand.me.state") == "unread", "files missing or half-way: not checked")
 ok(game('{ state = "in", seed = "5", fp = "%s", files = {} }' % FP, "nil").eval("CFG.biorand.me.state") == "in", "a seed without scripts")
+ok(game(rec().replace("v = 1,", "v = 1, bad = true,"), cfg()).eval("CFG.biorand.me.state .. CFG.biorand.me.fp") == "unread", "(13.60) the launcher found an exchanged file: not checked")
 ok(game("5", '"x"').eval("CFG.biorand.me.state") == "none", "broken files")
 # two players
 def pair(theirs, role="host", me=(rec(), cfg())):

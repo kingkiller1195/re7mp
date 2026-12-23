@@ -861,6 +861,7 @@ constexpr UINT kMsgListen = WM_APP + 3;
 void do_start();
 void look_for_seed(bool again);  // (13.55) with the BioRand page below
 bool seed_job_running();
+bool seed_ready(const fs::path& game);  // (13.60)
 void update_enabled();
 
 
@@ -3619,6 +3620,7 @@ void do_start() {
         MessageBoxW(g.hwnd, L"A BioRand seed is being checked or put in: try again in a few seconds.", L"Molded Together Launcher", MB_ICONINFORMATION);
         return;
     }
+    if (!seed_ready(game)) return;  // (13.60)
     if (!keep_mod_current(game, KeepWhen::Start)) {  // (13.14) an old script with a new launcher is never started
         log_line("Not started: the mod in your RE7 folder could not be updated.");
         return;
@@ -4122,6 +4124,7 @@ struct {
     InstalledSeed now;
     std::wstring shown;  // the status text on the page
     std::string doing;   // what the worker is doing, for that text
+    bool rechecked = false;  // (13.60) seed_ready() asked for a new look once
 } g_seed;
 
 bool seed_job_running() { return g_seed.busy; }
@@ -4173,8 +4176,16 @@ void run_seed_job(std::unique_ptr<SeedJob> job, const std::string& doing, std::f
             work(*j);
         } catch (const std::exception&) {  // out of memory, or a drive that went away
             j->pack.ok = false;
-            j->pack.err = j->res.message = "Something went wrong while reading or writing the files. Nothing is left half-way: press Remove seed if one is shown.";
+            j->pack.err = j->res.message = "Something went wrong while reading or writing the files (no memory left, or the drive went away). Press Remove seed if one is shown.";
             j->res.ok = false;
+            std::vector<SeedFile>().swap(j->pack.files);
+            try {  // (13.60) what was half-way goes, and what is there now is said: "no seed" was told to the other players here, whatever was in the folder
+                SeedResult undone;
+                if (j->what == SeedJob::Install) recover_seed(j->game, seed_hooks(), undone);
+                j->res.lines.insert(j->res.lines.end(), undone.lines.begin(), undone.lines.end());
+                j->now = installed_seed(j->game, false);
+            } catch (const std::exception&) {
+            }
         }
         if (!PostMessageW(hw, kMsgSeedJob, 0, reinterpret_cast<LPARAM>(j))) delete j;
     }).detach();
@@ -4191,6 +4202,25 @@ void look_for_seed(bool again) {
         recover_seed(j.game, seed_hooks(), j.res);
         j.now = installed_seed(j.game, true);
     });
+}
+
+// (13.60) Start: is what was looked at still what is in the folder, and is it whole? A seed can be put in or taken out by hand, or by a second copy of this launcher, while this one is open, and
+// with half a seed the game runs with changed items and without the scripts that belong to them. False = do not start now (the player was told why).
+bool seed_ready(const fs::path& game) {
+    if (!g_seed.looked || g_seed.game != game) return true;
+    const InstalledSeed now = installed_seed(game, false);
+    if ((now.state != g_seed.now.state || now.seed != g_seed.now.seed || now.foreign_pak != g_seed.now.foreign_pak) && !g_seed.rechecked) {
+        g_seed.rechecked = true;  // (once: whatever the new look finds, the next press goes on)
+        look_for_seed(true);
+        MessageBoxW(g.hwnd, L"The BioRand files in your RE7 folder changed since they were looked at. They are being checked: press Start again in a few seconds.", L"BioRand 7", MB_ICONINFORMATION);
+        return false;
+    }
+    g_seed.rechecked = false;
+    if (now.state != SeedState::Broken) return true;
+    const std::wstring q = widen(now.text + "\n\nStart anyway? The game may have missing items, or not start at all.");
+    if (MessageBoxW(g.hwnd, q.c_str(), L"BioRand 7", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) == IDYES) return true;
+    show_page(3);
+    return false;
 }
 
 void on_seed_add() {
@@ -4269,11 +4299,14 @@ void seed_job_done(std::unique_ptr<SeedJob> j) {
             run_seed_job(std::move(j), "Putting the seed in...", [](SeedJob& k) {
                 const InstalledSeed old = installed_seed(k.game, false);
                 std::vector<std::string> before;
+                bool old_out = false;
                 if (old.state == SeedState::Ours || old.state == SeedState::Broken) {
                     k.res = remove_seed(k.game, seed_hooks());
                     before = k.res.lines;
+                    old_out = k.res.ok;
                 }
                 if (old.state == SeedState::None || old.state == SeedState::ByHand || k.res.ok) k.res = install_seed(k.game, k.pack, seed_hooks());
+                if (old_out && !k.res.ok) k.res.message += " The seed that was in before has been taken out already.";  // (13.60)
                 k.res.lines.insert(k.res.lines.begin(), before.begin(), before.end());
                 k.now = installed_seed(k.game, true);
             });

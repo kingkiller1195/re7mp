@@ -1254,6 +1254,8 @@ void Engine::run() {
             st.lobby_ids.clear();  // (13.24) the same order: who a row's Kick removes (0 = no Kick on that row)
             st.seed_text.clear();  // (13.55)
             st.seed_clash = false;
+            for (auto it = seeds.begin(); it != seeds.end();)  // (13.60) who left is forgotten: back with another seed, or with an older launcher, the old word would still have counted
+                it = it->first != lobby.self() && !lobby.has(it->first) ? seeds.erase(it) : std::next(it);
             for (int pass = 0; pass < 2; ++pass) {
                 for (const auto& m : lobby.members()) {
                     if ((m.id == lobby.host()) != (pass == 0)) continue;

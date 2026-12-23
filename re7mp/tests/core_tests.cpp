@@ -5349,6 +5349,12 @@ static void test_biorand_seed(const fs::path& tmp) {
     CHECK(refused(with("../re7.exe", "x"), "not safe") && refused(with("C:/x.txt", "x"), "not safe") && refused(with("reframework/data/BioRand7/../../autorun/re7mp.lua", "x"), "not safe"));
     CHECK(refused(with("reframework/autorun/re7mp.lua", "x"), "does not know") && refused(with("reframework/plugins/x.dll", "x"), "does not know"));
     CHECK(refused(with("reframework/autorun/BioRand7/deep/x.lua", "x"), "does not know") && refused(with("reframework/autorun/BioRand7/x.dll", "x"), "does not know"));
+    CHECK(refused(with("reframework/autorun/BioRand7/nul.lua", "x"), "does not know") && refused(with("reframework/data/BioRand7/Com1.json", "x"), "does not know"));  // (13.60)
+    {   // (13.60) a PAK whose list points outside the file
+        std::string far_away = fake_pak({1}, 'a');
+        far_away[16 + 8 + 4] = 1;  // the place of its file: 4 GB
+        CHECK(refused({{"re_chunk_000.pak.patch_001.pak", far_away}, good[0]}, "list of files") && refused({{"re_chunk_000.pak.patch_001.pak", fake_pak({1, 2, 3, 4}, 'a').substr(0, 60)}, good[0]}, "list of files"));
+    }
     CHECK(refused(with("REFRAMEWORK/autorun/other.lua", "x"), "does not know") && refused(with("reframework/autorun/BioRand7.lua", "x"), "same file twice"));
     CHECK(refused({{"modinfo.ini", "name=x"}, {"natives/stm/a.scn.20", "x"}, {"config.json", "{}"}}, "Fluffy") && refused({{"readme.txt", "hello"}}, "not a BioRand 7 seed"));
     CHECK(refused({{"re_chunk_000.pak.patch_001.pak", fake_pak({1}, 'a')}, {"config.json", "{\"other\":1}"}}, "settings"));
@@ -5405,8 +5411,45 @@ static void test_biorand_seed(const fs::path& tmp) {
         t[0] = 'R';  // the same length
         std::ofstream(g / "reframework" / "autorun" / "BioRand7" / "config.lua", std::ios::binary) << t;
         const SeedResult r = remove_seed(g, quiet);
-        CHECK(r.ok && has(r.message, "except for 1 file") && text_of_file(g / "reframework" / "autorun" / "BioRand7" / "config.lua") == t && !fs::exists(g / pak_patch_name(1)));
+        const fs::path mods = g / "reframework" / "autorun" / "BioRand7";
+        CHECK(r.ok && has(r.message, "except for 1 file") && text_of_file(mods / "config.lua.re7mp-old") == t && !fs::exists(mods / "config.lua") && !fs::exists(g / pak_patch_name(1)));
+        q = fresh();  // (13.60) ... and it is in nobody's way
+        CHECK(installed_seed(g, true).state == SeedState::None && install_seed(g, q, quiet).ok && installed_seed(g, true).state == SeedState::Ours);
     }
+    {   // (13.60) the same size, other contents: only the full look sees it, and the game script is told; right again: no longer
+        const fs::path g = folder();
+        SeedPack q = fresh();
+        CHECK(install_seed(g, q, quiet).ok && has(text_of_file(seed_record_path(g)), "\"bad\":false"));
+        std::string t = good[3].second;
+        t.back() = 'x';
+        std::ofstream(g / pak_patch_name(1), std::ios::binary) << t;
+        CHECK(installed_seed(g, false).state == SeedState::Ours && installed_seed(g, true).state == SeedState::Broken);
+        CHECK(installed_seed(g, false).state == SeedState::Broken && has(text_of_file(seed_record_path(g)), "\"bad\":true"));
+        std::ofstream(g / pak_patch_name(1), std::ios::binary) << good[3].second;
+        CHECK(installed_seed(g, true).state == SeedState::Ours && installed_seed(g, false).state == SeedState::Ours && note_of(installed_seed(g, false)).state == "in");
+        // an update of the game: another exe, and a patch file with something in it
+        std::ofstream(g / "re7.exe", std::ios::binary) << "MZ, a newer one";
+        CHECK(has(installed_seed(g, false).text, "was updated"));
+        std::ofstream(g / pak_patch_name(2), std::ios::binary) << "an update";
+        const InstalledSeed now = installed_seed(g, true);
+        CHECK(now.state == SeedState::Ours && now.foreign_pak == pak_patch_name(2) && note_of(now).state == "unread");
+        CHECK(remove_seed(g, quiet).ok && text_of_file(g / pak_patch_name(2)) == "an update");
+    }
+#ifdef _WIN32
+    {   // (13.60) a second launcher while the first one is writing: it undoes nothing
+        const fs::path g = folder();
+        SeedPack q = fresh();
+        SeedHooks h = quiet;
+        int asked = 0;
+        bool other_did = false;
+        SeedResult r2;
+        h.game_running = [&] {  // (asked before every file)
+            if (++asked == 4) other_did = recover_seed(g, quiet, r2) || remove_seed(g, quiet).ok;
+            return false;
+        };
+        CHECK(install_seed(g, q, h).ok && asked >= 4 && !other_did && installed_seed(g, true).state == SeedState::Ours && !fs::exists(g / "re7mp_biorand.lock"));
+    }
+#endif
     {   // a missing file is noticed
         const fs::path g = folder();
         SeedPack q = fresh();

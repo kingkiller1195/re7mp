@@ -26018,6 +26018,7 @@ function B.look()
         me.fp = type(rec.fp) == "string" and rec.fp:match("^%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x$") or ""
         if me.fp == "" then me.state = "unread" end
     end
+    if me.state == "in" and rec and rec.bad == true then me.state, me.fp = "unread", "" end -- (13.60) the launcher found a file of the seed exchanged, or another mod's patch beside it
     if #me.unsupported == 0 and rec and me.state ~= "none" and type(rec.unsupported) == "table" then
         for _, t in ipairs(rec.unsupported) do if type(t) == "string" then me.unsupported[#me.unsupported + 1] = t:sub(1, 80) end end
     end
