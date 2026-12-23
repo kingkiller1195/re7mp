@@ -115,7 +115,7 @@ end
 -- tells where it put each hand (re8vr.last_left_hand_position / last_right_hand_position), and for V.m.FIRST frames at the start, then FRAMES frames every EVERY_S, both hand joints are read at
 -- every moment in ORDER and compared with that. The moment with the smallest error is used (the one in use stays while it is within TIE_M of the best); when even that one is BAD_M off, the
 -- hands are not sent at all. Every number is in the report (hands_moment).
-V.m = { ORDER = { "PrepareRendering", "LockScene", "BeginRendering", "frame", "LateUpdateBehavior" }, best = "PrepareRendering", FIRST = 90, FRAMES = 30, EVERY_S = 10, TIE_M = 0.02, BAD_M = 0.35, MIN_READS = 10,
+V.m = { ORDER = { "PrepareRendering", "LockScene", "BeginRendering", "frame", "LateUpdateBehavior" }, best = "PrepareRendering", FIRST = 90, FRAMES = 30, EVERY_S = 10, FAR_S = 2, TIE_M = 0.02, BAD_M = 0.35, MIN_READS = 10,
     win = nil, next_at = -100, windows = 0, changed = 0, by = {}, compare = "not measured yet", low = nil, far = nil, reach = {} }
 
 -- Why the arms are not on the controllers now (REFramework's own answers), nil = they are
@@ -215,6 +215,7 @@ function V.close_window(now)
     local far = low > W.BAD_M and low or nil
     if (far ~= nil) ~= (W.far ~= nil) then V.note(far and string.format("the hand joints are %.0f cm from the controllers at every moment: the hands are not sent", far * 100) or "the hand joints are on the controllers again") end
     W.far = far
+    if far then W.next_at = now + W.FAR_S end -- (an arm stretched further than Ethan's looks the same for a moment: asked again soon)
 end
 
 -- My hands, or nil when they are old or not believable (further than HEAD_SANE_M from my head)
