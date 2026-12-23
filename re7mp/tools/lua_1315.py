@@ -46,7 +46,7 @@ CFG.jack.join = { layer = ly, key = "k", frame = 50, at = 1 } CFG.jack.join_tick
 CFG.jack.join = { layer = ly, key = "k", frame = 900, at = 1 } CFG.jack.join_tick(1) s2 = SET''')
 ok(g.f1 == 120 and g.p1 == "Animation/x.motlist" and g.f2 is None and g.c2 == -1, "a scripted move's frame is read, and may be missing")
 ok(g.s0 is None and abs(g.s1 - 56) < 0.01 and g.s2 == 295, "the body joins the move at their frame, waits for the clip, never past its end")
-L.execute('''CFG.gmot = { GUN_POSE = true, ITEM_SET = 200, GUN = { MOVE_SPEED = 0.3, AIM_MIN = 2100, KEEP_S = 4, WALK = 2020, JOG = 2021, JOG_SPEED = 2.2, MASK = 120 }, gun_exists = function() return true end }
+L.execute('''CFG.gmot = { GUN_POSE = true, ITEM_SET = 200, GUN = { MOVE_SPEED = 0.3, AIM_MIN = 2100, KEEP_S = 4, WALK = 2020, JOG = 2021, JOG_SPEED = 2.2, MASK = 120, READY_MOVE = 2002, STAND = 2001, ONE_HAND = { [30] = true, [100] = true } }, gun_exists = function() return true end }
 CFG.mbank = { on = true, act_on = true, REMOTE_TTL = 5, ACT_TTL = 5, remote = { at = 1, type = 200 }, gun_remote = { at = 1, type = 200, motion = 11, mask = 120 }, overlay_remote = function() end }
 CFG.jack.active = function() return false end state = { pose = {}, speed = 0 }''' + fn("function CFG.gmot.gun_wanted("))
 L.execute('n0 = CFG.gmot.gun_wanted({}, 1) CFG.wmesh.got = { key = "Weapon/wp1250_Candle/wp1250_Candle|x" } n1 = CFG.gmot.gun_wanted({}, 1)')

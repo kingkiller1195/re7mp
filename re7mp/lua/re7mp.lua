@@ -16451,6 +16451,7 @@ function X.chainsaw_tick(now)
     if inv:call("hasItem", "ChainSaw", false) ~= true then X.cut_at = nil X.event("the chainsaw: not in my bag any more, as it should be") return end
     X.cut_tries = (X.cut_tries or 0) + 1
     X.cut_at = now - X.CUT_WAIT_S + 5
+    CFG.aimfix.before_cut("the broken chainsaw is taken away") -- (13.59)
     pcall(tracer.crumb, "intr", "the broken chainsaw taken away")
     local ok, res = pcall(function() return inv:call("reduceItem", "ChainSaw", 1, false) end)
     pcall(tracer.crumb, "clean", "chainsaw call returned")
@@ -16479,17 +16480,51 @@ function CFG.aimfix.aim_ids() -- the numbers of PlayerDefine.UpperActionID.Melee
     if n > 0 then F.ids = out end
     return out
 end
-function CFG.aimfix.pick() -- the best weapon in the bag: the knife, another melee weapon, a gun
+function CFG.aimfix.pick(no_saw) -- the best weapon in the bag: the knife, another melee weapon, a gun (13.59: no_saw = not the chainsaw)
     local best, best_rank, best_id
     for _, it in ipairs((inventory_items()) or {}) do
         local w = it.item and it.item:call("get_weapon")
         if w ~= nil then
             local t = w:get_type_definition():get_full_name()
-            local rank = tostring(it.id):find("Knife", 1, true) and 1 or (t == "app.Weapon" or t == "app.WeaponChainSaw") and 2 or it.item:call("get_IsGun") == true and 3 or nil
+            local rank = not (no_saw and t == "app.WeaponChainSaw") and (tostring(it.id):find("Knife", 1, true) and 1 or (t == "app.Weapon" or t == "app.WeaponChainSaw") and 2 or it.item:call("get_IsGun") == true and 3) or nil
             if rank and (best == nil or rank < best_rank) then best, best_rank, best_id = w, rank, it.id end
         end
     end
     return best, best_id
+end
+-- (13.59, 23 Dec, the owner: "Discarding chainsaw for one person t posed and slowed the other") ANOTHER WEAPON GOES INTO MY HAND BEFORE THE DOOR TAKES THE CHAINSAW. The joiner's 13.57 file: the host's
+-- cut was pressed here at 842.7 and played by the stand-in (its only player part, InteractEvent_Cut_PL); my own chainsaw was in my hand. The last upper body clip is at 843.9, then none at all, not even a
+-- hand on a door, until 1057: an aim that never ended, equipWeapon refused ten times (NullReferenceException), Retry at 1107. re7.exe, Inventory.removeItem: it empties the hand
+-- (EquipManager.equipWeapon(nothing)) only when the weapon taken away is the equipped one. Alone, the player is in the sawing scene at that moment and not in the weapon's own moves; here they are.
+function CFG.aimfix.before_cut(why)
+    local F = CFG.aimfix
+    local ok, err = pcall(function()
+        local p = player_object()
+        local eq = p and p:call("getComponent(System.Type)", sdk.typeof("app.EquipManager"))
+        local held_now = eq and eq:call("get_equipWeaponRight")
+        if held_now == nil or held_now:get_type_definition():get_full_name() ~= "app.WeaponChainSaw" then return end
+        local w, id = F.pick(true)
+        if w == nil then F.n.saw_no_other = (F.n.saw_no_other or 0) + 1 F.note("the chainsaw is about to be taken out of my hand (" .. why .. ") and the bag has no other weapon") return end
+        local right = 0
+        pcall(function() right = sdk.find_type_definition("app.CharacterDefine.Hand"):get_field("Right"):get_data(nil) end)
+        pcall(tracer.crumb, "aimfix", "the chainsaw is swapped for " .. tostring(id))
+        local oke, erre = pcall(function() eq:call("equipWeapon(app.Weapon, app.CharacterDefine.Hand)", w, right) end)
+        pcall(tracer.crumb, "clean", "equipWeapon returned")
+        F.n.saw_swapped = (F.n.saw_swapped or 0) + 1
+        F.note(string.format("%s: the chainsaw in my hand is swapped for %s first (%s)", why, tostring(id), oke and "ok" or tostring(erre):sub(1, 80)))
+    end)
+    if not ok then F.n.errors, F.last_error = F.n.errors + 1, tostring(err):sub(1, 160) end
+end
+-- (13.59) what is missing on a weapon that equipWeapon refuses, for the report: the null it fell over is not known from the exe alone
+function CFG.aimfix.what_is_missing(w, eq)
+    local out = {}
+    for _, f in ipairs({ "OnEquipHandler", "UserStatus", "HitController", "WwiseContainer", "Mesh", "MotionFsm", "WeaponData", "OwnerSequenceController", "<equipOwner>k__BackingField" }) do
+        local ok, v = pcall(function() return w:get_field(f) end)
+        if not ok or v == nil then out[#out + 1] = f end
+    end
+    local oke, on = pcall(function() return w:get_field("<isEquip>k__BackingField") end)
+    local okl, n = pcall(function() return eq:get_field("ManagedWeapons"):call("get_Count") end)
+    return string.format("nothing in: %s; isEquip %s; %s managed weapons", #out > 0 and table.concat(out, ", ") or "-", oke and tostring(on) or "?", okl and tostring(n) or "?")
 end
 function CFG.aimfix.step(now)
     local F = CFG.aimfix
@@ -16514,10 +16549,20 @@ function CFG.aimfix.step(now)
     pcall(tracer.crumb, "aimfix", "equipWeapon " .. tostring(id))
     local ok, err = pcall(function() eq:call("equipWeapon(app.WeaponID, app.CharacterDefine.Hand)", w:call("get_weaponID"), right) end)
     if eq:call("get_equipWeaponRight") == nil then ok, err = pcall(function() eq:call("equipWeapon(app.Weapon, app.CharacterDefine.Hand)", w, right) end) end
-    pcall(tracer.crumb, "clean", "equipWeapon returned")
+    -- (13.59) it threw every time in the joiner's 13.57 file, with the knife drawn but the hand still empty for the game. The step it did not get to is applyEquipWeapon, which only writes the weapon and
+    -- its ids into the hand (read in re7.exe), and that is what PlayerMelee.tryAimEnd asks for. NOT TRIED in a game.
+    local short = ""
+    if eq:call("get_equipWeaponRight") == nil then
+        if not F.missing_said then F.missing_said = true F.note("why equipWeapon refuses " .. tostring(id) .. ": " .. F.what_is_missing(w, eq)) end
+        pcall(tracer.crumb, "aimfix", "applyEquipWeapon " .. tostring(id))
+        local oka, erra = pcall(function() eq:call("applyEquipWeapon", w, right) end)
+        pcall(tracer.crumb, "clean", "applyEquipWeapon returned")
+        short = oka and " the short way (applyEquipWeapon)" or ""
+        if oka then F.n.short_way = (F.n.short_way or 0) + 1 else err = erra end
+    end
     if eq:call("get_equipWeaponRight") ~= nil then
         F.gave, F.n.given = true, F.n.given + 1
-        F.note(string.format("%s for %.0f s with an empty hand (it can never end): %s put in it", act, now - F.since, tostring(id)))
+        F.note(string.format("%s for %.0f s with an empty hand (it can never end): %s put in it%s", act, now - F.since, tostring(id), short))
     else
         F.n.failed = F.n.failed + 1
         F.note(string.format("%s with an empty hand: %s could not be put in it: %s", act, tostring(id), ok and "still empty" or tostring(err):sub(1, 80)))
@@ -17027,6 +17072,7 @@ function X.apply_one(e, now)
         end
     end
     X.last_apply[e.key] = now
+    if X.is_cut(lower_names) and CFG.aimfix then CFG.aimfix.before_cut("the door is cut open for the other player") end -- (13.59)
     pcall(tracer.crumb, "intr", "successInteract on " .. e.key)
     local ok, err = pcall(function() return r.c:call("successInteract") end)
     -- (13.45, 22 Dec, measured in two linked copies of the game) A LIFT BUTTON ALSO RUNS ITS MACHINE. The game's own press goes on to FsmExecute, which starts the lift; successInteract alone only
@@ -32371,6 +32417,10 @@ function CFG.mbank.pick_act(m, acts, now)
             end)
             a.mask, a.blend = mask and math.floor(mask) or 0, blend and math.floor(blend) or 0
             M.gun_pick = a
+            -- (13.59) ONE HAND OR TWO: does my own left arm (layer 2) play the same clip? 1 = no (knife, handgun), 2 = yes (chainsaw, shotgun, grenade launcher, burner), 0 = something else has that arm. Goes
+            -- out in the event's last number, which the hold pose never used (always x0; older builds do not look at it).
+            local two = li ~= 2 and acts[2] or nil
+            a.hands = li == 2 and 0 or two == nil and 1 or two.key == a.key and 2 or 0
             local lk = a.key .. " left " .. (acts[2] and li ~= 2 and acts[2].key or "nothing") -- (13.7) what my own left arm plays under a hold pose: read only, for the debug file
             M.gun_left = M.gun_left or {}
             M.gun_left[lk] = (M.gun_left[lk] or 0) + 1
@@ -32522,7 +32572,7 @@ function CFG.mbank.update(now)
         { "gun", M.gun, "gun_sent_key", "gun_sent_at", "gun_sent", 3 } }) do
         local ev, a, kk, kt, kn, slot = sl[1], sl[2], sl[3], sl[4], sl[5], sl[6]
         local akey = a and (a.key .. "/" .. tostring(a.layer) .. "/" .. tostring(a.mask) .. "/" .. tostring(a.blend)) or "none"
-        local rep = a and slot ~= 3 and (a.rep or 0) or 0 -- (13.3)
+        local rep = a and (slot == 3 and a.hands or slot ~= 3 and a.rep) or 0 -- (13.3) (13.59: the hold pose's: one hand or two)
         if rep > 0 then akey = akey .. "/x" .. rep end
         local aarg = a and string.format("%d_%d_%d_%d_%d.%sx%d", a.layer, a.bank, a.motion, a.mask or 0, a.blend or 0, a.type and tostring(a.type) or "", rep) or "0_0_0_0_0"
         if peer_present(now) and pstat.send_event and (akey ~= M[kk] or (a and now - M[kt] >= M.SEND_EVERY)) and now - M[kt] >= M.ACT_SEND then
@@ -33286,7 +33336,13 @@ function CFG.gmot.want(rec, now)
     if not gun_a and not G.gun_skip and own_label == nil and not CFG.jack.active(now) and (label == "idle" or label == "walk" or label == "run" or label == "crouch" or label == "crouch_walk") then
         local r = M.remote
         local set = r and r.at and now - r.at <= M.REMOTE_TTL and tonumber(r.type) or 0
-        if G.MELEE_SETS[set] then
+        -- (13.59) anything that is held up (the candle, set 200; the chainsaw, set 50; the knife): the legs play with that set on, or the pose has no layer 0 it may lie over (gun_synth) and the arm
+        -- dropped with the first step. The walk clips are in every set (the bank falls back to the bare hands' list: 100/0/22 was found, and the handgun's list has no 22).
+        local hold = set > 0 and G.gun_wanted(rec, now, own_label) or nil
+        if hold then
+            gun_a = hold
+            G.n.hold_legs = (G.n.hold_legs or 0) + 1
+        elseif G.MELEE_SETS[set] then
             gun_a = { type = set, how = "their axe or knife set" }
             G.n.melee_legs = (G.n.melee_legs or 0) + 1
         end
@@ -33453,6 +33509,7 @@ CFG.gmot.ARMS_GUARD = true -- (10.14) their block is played by the arms (the sma
 -- NOT VERIFIED IN THE REAL GAME: the debug file's health.game_motion counts gun_* say what happened.
 CFG.gmot.GUN_POSE = true
 CFG.gmot.GUN = { IDX = 3, MASK = 120, WALK = 2020, JOG = 2021, JOG_SPEED = 2.2, MOVE_SPEED = 0.3, AIM_MIN = 2100, KEEP_S = 4 }
+CFG.gmot.GUN.READY_MOVE, CFG.gmot.GUN.STAND, CFG.gmot.GUN.ONE_HAND = 2002, 2001, { [30] = true, [100] = true } -- (13.59)
 CFG.gmot.gun_has = {}
 
 -- Is this clip in that weapon set on this body? (asked once per clip and set; a "no" again after MISS_RETRY s). The Motion's set is put back when the answer is no.
@@ -33497,26 +33554,33 @@ function CFG.gmot.gun_wanted(rec, now, own_label)
     end
     local P = state.pose or {}
     if (P.menu or 0) > 0.5 or ((P.guard or 0) > 0.5 and not M.gun_remote) or (P.heal or 0) > 0.5 then return nil end
-    if not candle and (P.gun or 0) <= 0.5 and (P.aim or 0) <= 0.5 and (P.shoot or 0) <= 0.5 then return nil end
     local sp = state.speed or 0
     local moving = sp >= K.MOVE_SPEED
     local g = M.gun_remote
     if g and (now - g.at > M.ACT_TTL or (g.type or 0) ~= set) then g = nil end
     if not g and M.gun_last and now - (M.gun_last_at or -100) < K.KEEP_S and (M.gun_last.type or 0) == set then g = M.gun_last end -- (13.3) no bare-handed moment after every shot or reload
+    -- (13.59, 23 Dec, the owner: "the 2 handed and one handed animations of ethan holding them like the knife chainsaw and submachine gun", "the candle in your hand doesnt hold up while you are walking") ONE
+    -- RULE: what their game holds up, this body holds up. A pose was refused here without their "gun" flag, so the knife and the chainsaw (told as hold poses of sets 30 and 50) never got one.
+    if not candle and not g and (P.gun or 0) <= 0.5 and (P.aim or 0) <= 0.5 and (P.shoot or 0) <= 0.5 then return nil end
     local id, mask, blend, how
     if g and g.motion >= K.AIM_MIN then
         id, mask, blend, how = g.motion, moving and K.MASK or g.mask, g.blend, "aim pose"
     elseif moving then
         id, mask, blend, how = CFG.run.remote(now, sp) and K.JOG or K.WALK, K.MASK, 0, "set walk" -- (13.50: the arms run when the legs do; it was a speed of its own, 2.2 m/s)
     elseif g then
-        id, mask, blend, how = g.motion, g.mask, g.blend, "hold pose"
+        -- (13.59) 2002 (ReadyMove) is a tree node, no clip of its own; they are told as moving a moment longer than the body moves: the set's standing pose
+        id, mask, blend, how = g.motion == K.READY_MOVE and K.STAND or g.motion, g.mask, g.blend, "hold pose"
     else
         return nil
     end
     if not G.gun_exists(rec, set, 0, id, now) then
         if moving and id ~= K.WALK and G.gun_exists(rec, set, 0, K.WALK, now) then id, how = K.WALK, "set walk (the first choice was not in the set)" else return nil end
     end
-    return { layer = K.IDX, bank = 0, motion = id, mask = mask or 0, blend = blend or 0, type = set, at = now, how = how }
+    -- (13.59) their left arm too? Their word when they send it. If not (an older build, or something else has that arm): the knife and the handgun are held with one hand until they are aimed, all others with
+    -- two. That is the game's own way: in both 13.57 files the left arm played along exactly as often as the sets 50, 110, 140 and 150 were held (933, 189 and 47 readings), never with 30 and 100.
+    local hands = g and (g.rep or 0) or 0
+    if hands ~= 1 and hands ~= 2 then hands = K.ONE_HAND[set] and id < K.AIM_MIN and 1 or 2 end
+    return { layer = K.IDX, bank = 0, motion = id, mask = mask or 0, blend = blend or 0, type = set, at = now, how = how, hands = hands }
 end
 
 -- The slot's wish: only while layer 0 is what the gun pose belongs over: the leg clip chosen with the gun pose in mind (CFG.gmot.want marks it), or the Idle node of their weapon set
@@ -33536,7 +33600,7 @@ CFG.gmot.GUN.MASK_LEFT = 110
 function CFG.gmot.gun_synth_left(rec, now)
     local G, M = CFG.gmot, CFG.mbank
     local w = G.gun_synth(rec, now)
-    if not w or w.mask ~= G.GUN.MASK then return nil end
+    if not w or w.mask ~= G.GUN.MASK or w.hands == 1 then return nil end -- (13.59: held with one hand: the left arm goes with the walk, as in their game)
     for _, f in ipairs({ "act_remote", "act2_remote" }) do
         local a = M[f]
         if a and now - a.at <= M.ACT_TTL and a.mask == G.GUN.MASK_LEFT then return nil end -- (a hand on a door)
@@ -34252,6 +34316,22 @@ function CFG.jack.join_tick(now)
         J.n.joined, J.n.joined_at_frame = (J.n.joined or 0) + 1, math.floor(q.frame)
     end)
 end
+-- (13.59, 23 Dec, the owner: "the tight space animation is not fully done since the legs dont move as you shift") THE SIDESTEP THROUGH A NARROW GAP IS ONE STEP. pl0000_Hands_Sideways_move / _moveB are 86
+-- frames and do not loop (their header says so, the walks' says loop); in their game a tree plays them again and again. The body played it once and stood on its last frame for the rest (joiner's
+-- file: 2048.2 to 2112.1). It starts again when it is through, runs while they move and stands still while they stand.
+CFG.jack.SIDE = { MOVE = 0.08, STEP_S = 86 / 60, n = 0, left = 0, at = -100 }
+function CFG.jack.sidestep(r, real, name, now)
+    local J, K = CFG.jack, CFG.jack.SIDE
+    local dt = now - K.at
+    K.at = now
+    local moving = (state.speed or 0) > K.MOVE
+    if dt > 1 or K.id ~= real then K.id, K.n, K.left = real, K.n + 1, K.STEP_S -- (a new gap, or the other way)
+    elseif moving then
+        K.left = K.left - dt
+        if K.left <= 0 then K.n, K.left, J.n.sidesteps = K.n + 1, K.STEP_S, (J.n.sidesteps or 0) + 1 end
+    end
+    return { key = string.format("%d/%d/0", J.BANK, real), bank = J.BANK, id = real, type = 0, speed = moving and 1.0 or 0.0, how = "scripted move", label = "scripted", name = name, step = "side" .. K.n }
+end
 function CFG.jack.want(rec, now)
     local J = CFG.jack
     if J.join then if CFG.gmot.cur and CFG.gmot.cur.key == J.join.key then J.join_tick(now) else J.join = nil end end
@@ -34290,6 +34370,7 @@ function CFG.jack.want(rec, now)
         return nil, true
     end
     J.n.played = J.n.played + 1
+    if r.path:find("NarrowArea", 1, true) and tostring(name):find("Sideways_move", 1, true) then return J.sidestep(r, real, name, now), true end -- (13.59)
     -- (13.15, 21 Dec, the owner: "some of ethans animations like with the shelf moving is slightly behind on the stand in") THE BODY JOINS THE MOVE WHERE THEY ARE IN IT. Both 19 Dec files: from "their
     -- Ethan is in a scripted move" to "their entry 0 plays" was 0.7 to 0.9 s (the start delay, the list being loaded), and the clip then began at its first frame, so all of it ran that much late.
     -- Their frame is told with the clip; the time since then is added (60 frames a second) when it starts here.
