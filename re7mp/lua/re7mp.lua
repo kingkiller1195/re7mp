@@ -23994,6 +23994,7 @@ dbg.extra = function()
         marguerite = CFG.marg and CFG.marg.report() or nil, cut_hand = CFG.armcut and CFG.armcut.report() or nil, ethan_watch = CFG.watch and CFG.watch.report() or nil, door_insects = CFG.doorbugs and CFG.doorbugs.report() or nil, burning_and_nests = CFG.burn and CFG.burn.report() or nil, enemy_tree_numbers = CFG.mtree and CFG.mtree.report() or nil, shotgun_statue = CFG.statue and CFG.statue.report() or nil, birthday_room = CFG.bday and CFG.bday.report() or nil, -- 13.4, 13.8, 13.9, 13.10
         tripwire_bombs = CFG.bombs and CFG.bombs.report() or nil, -- 12.155
         cake_fire = CFG.cakefire and CFG.cakefire.report() or nil, -- 13.54
+        phone_rings = CFG.phring and CFG.phring.report() or nil, -- 13.54
         remote_bombs = CFG.rbomb and CFG.rbomb.report() or nil, -- 13.53
         spawn_triggers = CFG.spawns and CFG.spawns.report() or nil, -- 12.155
         gimmick_sync = CFG.gsync and CFG.gsync.report() or nil, -- 12.82
@@ -36043,11 +36044,7 @@ GS.ONLY = { "objective", "lock", "open", "door", "key", "shutter", "barricade", 
 -- BOTH: the level scripts named <step>_Jack... (the joiner's probe: 200_Jack_Start_StayCornerOfPassage Move -> StateEnd fired in one game only; 50_JackEncounter, 200_JackWallBreak,
 -- 300_JackCutLeg, 300_DoorClose_JackCutLegStart). A cutscene they start is not played twice (12.93: a scene my game already runs is not forced again).
 GS.TRIGGERS = { "^%d+_[Jj]ack", "^%d+_DoorClose_Jack",
-    -- (13.38, 22 Dec report, the owner: "phone calls tend to call first on the joiner and a little later on the host") THE RING IS EACH GAME'S OWN. Chapter 3's calls ring from a level script,
-    -- Fsm_sm0113_PhoneRinging (500_sm0113_PhoneRinging_Washroom, 100_sm0113_PhoneRinging_MainHallFromLucas_FFS: PhoneTimingCheck -> AdvancedEnd (FsmStateSet: the phone rings) -> StateEnd),
-    -- which waits for its own game's area trigger (500_..._FsmAreaOut), so the phone rang when each player left that area. "phone" kept it out of the gimmick sync; these two shapes are shared
-    -- now (not their area helpers), and a told end puts mine in AdvancedEnd (GS.VIA). The answer press was already shared (host 3252.9 = joiner 3348.5). NOT TRIED in a game.
-    "^%d+_sm0113_PhoneRinging_%a+$", "^%d+_sm0113_PhoneRinging_%a+_FFS$",
+    -- (13.38's two rows for sm0113_PhoneRinging are gone, 13.54: one named an object without a machine, and the state it set, AdvancedEnd, silences the phone. The ring is CFG.phring's now.)
     -- (12.102, 11 Dec, the owner: "jacks trigger for the second player was not what you had it down as, the one you had down was him breaking through the wall ... lets try a different
     -- one") 200_JackWallBreak (CheckDiscoverFlag -> ActiveOff) is the wall break, left to each game now (GS.TRIGGER_NOT); the probes have 200_Jack_Start_StayCornerOfPassage
     -- (Move -> StateEnd, 1955.0, with 200_BGM_JackBattleStart_After1stContact 0.5 s later) as Jack's start at that point: it goes by its end state (GS.END_ONLY)
@@ -36137,8 +36134,7 @@ GS.VIA = { { "InsectBarricadeBreak", "State02" }, { "WindowBreak", "TimeLineKick
     -- script Fsm_em3000_Start_StayCornerOfPassage is Move (MovePosition) -> ActiveOn (ActivateObject: Jack is switched on) -> ThinkSet (his AI state) -> end; the last two take a frame each.
     -- The joiner's ran it all in 2.3 s and told "Move -> StateEnd"; the host's had been in Move 2.2 s and was put in StateEnd (host 3057.4), so its Jack was never switched on: asleep, not drawn,
     -- parked, and the joiner's copy hid ("the host has not listed it for 5 s", joiner 3156.5). A told end now puts mine in ActiveOn, which runs on by itself.
-    { "Jack_Start_StayCornerOfPassage", "ActiveOn" },
-    { "_sm0113_PhoneRinging_", "AdvancedEnd" } } -- (13.38) see the phone in GS.TRIGGERS
+    { "Jack_Start_StayCornerOfPassage", "ActiveOn" } } -- (13.54: the phone's row is gone, see GS.TRIGGERS)
 -- (13.50, 23 Dec, the owner: "mia and jack dont walk past at the same time in the beginning of the game") THE STATE THAT SWITCHES JACK ON. 50_JackEncounter runs State00 -> B894F94C (an
 -- ActivateObject on Em3000, one frame) -> F17B18DE (he walks) -> 59A116DC (wait) -> CDD49D1B (ActivateObject again) -> StateEnd. The look every 0.1 s sees "State00 -> F17B18DE", so mine was put in
 -- the walk itself and the state before it never ran here. Told that step, mine is put in B894F94C and runs on by itself. NOT TRIED in a game.
@@ -36224,8 +36220,9 @@ GS.RUN_ON = {
     -- (13.19, 21 Dec, the owner: "you must open a box and interact with the note in the box to trigger the phone call, this note interaction doesnt affect the other player so they have to do it
     -- seperately") The call's script waits in State00 until the note of ITS OWN game was used (sm2454_PaperDocument02A_DetailSearchFile, an app.InteractDetailSearch: "not a button type, no sync path"
     -- in the report), then in State01 for a player near the phone, and State02 lets it ring. Where one player's game is, the other's goes too.
-    { pat = "^700_sm0113_CallingPhone_PhoneMessage_200_OldHouse2F_FFS$", enter = { State01 = true, State02 = true, AdvancedEnd = true }, out_of = { State00 = true, State01 = true, State02 = true },
-        set = { State01 = "State01", State02 = "State02", AdvancedEnd = "State02" }, again = true, wait_s = 600, what = "read the note / made the phone ring",
+    -- (13.54) AdvancedEnd is not told any more: it does not ring, it silences the phone when the story has moved on (DefaultPhone), and made the other's ring late. The ring itself: CFG.phring.
+    { pat = "^700_sm0113_CallingPhone_PhoneMessage_200_OldHouse2F_FFS$", enter = { State01 = true, State02 = true }, out_of = { State00 = true, State01 = true, State02 = true },
+        set = { State01 = "State01", State02 = "State02" }, again = true, wait_s = 600, what = "read the note / made the phone ring",
         done = { State02 = true, AdvancedEnd = true, StateEnd = true, Heard = true } },
     { pat = "^%d+_GetSerumeEvent_ADE_EventObj$", from = "State00", set = "InventoryCheck", near = true, what = "takes the serum from Zoe" },
     -- (13.42, 22 Dec 03:49 report, the owner: "the oven switch in the happy birthday tape doesnt switch on for both players", "the oven stove should sync for ethans section too") THE STOVE'S KNOB.
@@ -36611,6 +36608,7 @@ function GS.forget_all()
     if GS.mia then release(GS.mia) GS.mia = nil end
     if GS.knock then release(GS.knock) GS.knock = nil end -- (12.110)
     if CFG.cakefire then pcall(CFG.cakefire.found, {}, os.clock()) end -- (13.54)
+    if CFG.phring then pcall(CFG.phring.forget) end -- (13.54)
 end
 -- the scene's machines, SCAN_BATCH a tick (findComponents once per round)
 function GS.scan_step(now)
@@ -36644,6 +36642,7 @@ function GS.scan_step(now)
             if nm == GS.MIA then S.mia = { go = go, addr = addr, fsm = f, name = nm } return end
             if nm:match("_SeKnockDoor_BathRoom$") then S.knock = { go = go, addr = addr, fsm = f, name = nm } end -- (12.110: GS.knock_tick; the knock itself is not shared)
             if CFG.cakefire and CFG.cakefire.PART[nm] then S.cake = S.cake or {} table.insert(S.cake, { addr = addr, fsm = f, name = nm, part = CFG.cakefire.PART[nm] }) end -- (13.54)
+            if CFG.phring then CFG.phring.look(S, nm, addr, f, go) end -- (13.54)
             local par = "-"
             pcall(function() par = go:call("get_Transform"):call("get_Parent"):call("get_GameObject"):call("get_Name") or "-" end)
             if not GS.wanted(nm, par) then
@@ -36698,6 +36697,7 @@ function GS.scan_step(now)
         GS.knock = S.knock
     elseif not S.knock and GS.knock then release(GS.knock) GS.knock = nil end
     if CFG.cakefire then pcall(CFG.cakefire.found, S.cake or {}, now) end -- (13.54)
+    if CFG.phring then pcall(CFG.phring.found, S.phones or {}) end -- (13.54)
     GS.sc = nil
 end
 -- my machines' steps: told to the other game (not the ones it made here, not a polling loop)
@@ -37012,12 +37012,14 @@ function GS.update(now)
     pcall(GS.tv_tick, now) -- (12.155)
     pcall(GS.flag_tick, now) -- (13.9)
     if CFG.cakefire then pcall(CFG.cakefire.tick, now) end -- (13.54)
+    if CFG.phring then pcall(CFG.phring.tick, now) end -- (13.54)
 end
 function GS.receive(payload)
     local seq, key, n, from, to, d = tostring(payload):match("^(%d+)|([^|]+)|(%d+)|([%w_]+)|([%w_]+)|?(%d*)$")
     if not seq or not GS.on then return end
     local par, nm = key:match("^([^/]+)/([^/#]+)")
     if not nm then return end
+    if CFG.phring and CFG.phring.is_phone(nm) then return CFG.phring.hear(key, tonumber(n), from, to, os.clock()) end -- (13.54) an older build leaves these alone: a phone is a prop to it
     if not GS.wanted(nm, par) then return end
     if GS.own_step(nm, to) then -- (12.147)
         GS.n.own_steps = (GS.n.own_steps or 0) + 1
@@ -37159,6 +37161,219 @@ function K.report()
     local rows = {}
     for _, r in pairs(K.m) do rows[#rows + 1] = r.name .. ": " .. tostring(r.st) end
     return { about = "13.54: the room on fire after Lucas's cake: the other game's burst flag waits until my own fire has begun", on = K.on, counts = K.n, scripts = rows, log = K.lines }
+end
+end
+
+-- (13.54, 23 Dec, the owner: "the phones dont ring at the same time") THE PHONES RING IN BOTH GAMES. READ in the level's files: a phone's own machine (sm0113_Phone01A_AnswerPhone, sm2219_Phone01B_...) rings
+-- in CallingPhone, and what puts it there is a script of each game's own that waits for its own player in an area (the guest house 900_sm0113_TelephoneCalling, the main hall, the trailer, the old house, both
+-- calls of Lucas): so each phone rang when its own player came by. Only the note of the old house was shared (13.19). The 13.38 rule never did anything for the laundry room (it named the area trigger, which
+-- has no machine; the machine is its child ..._FsmAreaOut: no such step in either file of 23 Dec, 02:03) and for Lucas's call it could do harm: "AdvancedEnd" is the state that SILENCES the phone for good.
+-- NOW ONE RULE AT THE PHONE ITSELF, whichever script made it ring: a ring that begins here by itself is told (kind 40, the phone's key, the call it belongs to), repeated every BEAT_S while it lasts, and its
+-- end too. The other game makes its phone ring once for each ring it hears. Nobody is moved and nobody is made to answer; the press that answers is shared as before.
+-- NEVER AGAIN AFTER THE CALL: it rings only while that call is open HERE: its machine (..PhoneFlow..) waits in Ck_Interact_CallPhone and its flag is off. Not open yet (I am behind): it waits, as long as theirs
+-- still rings. Over: ignored. Only the last word about a phone is kept, so a late message cannot start a ring that has ended.
+-- ring/from/step: some scripts ring once and only wait for an idle phone first; left alone, mine would ring AGAIN after the call. They are put in the step that rings, so they are done as well (what is
+-- skipped only waits: an area, a note, an idle phone). The others look at the call's flag or can ring again by themselves: there the phone is set, the very thing they do (app.fsm.FsmStateSet by name).
+-- spend: the laundry's trigger, switched off once mine has rung. A ring that was set on the phone ends with theirs; one of my own script goes on, so a call that is open here can always be answered.
+-- NOT SEEN IN THE GAME YET. Players 3 and 4 do not get it (kind 40 goes between the first two only).
+CFG.phring = { on = true, EVERY = 0.04, BEAT_S = 4, KEEP_S = 12, CHECK_S = 0.5, at = -100, m = {}, heard = {}, served = {}, lines = {}, OPEN = "Ck_Interact_CallPhone",
+    n = { mine = 0, theirs = 0, rung_here = 0, by_script = 0, rang_already = 0, refused = 0, stopped = 0, silenced = 0, failed = 0 },
+    RING = { CallingPhone = true, CK_NextNode = true }, IDLE = { DefaultPhone = true, Ck_Interact = true, ["2ndMain"] = true, CK_Flag = true, CallingPhone_Base = true, DefaultPhone_FlagRelease = true },
+    CALLS = { -- the call's machine: the object its phone hangs under, the flag that says it was heard
+        ["900_sm0113_PhoneFlow_Mes00"] = { phone = "c01_Corridor03_dynamic", flag = "c01_Main_TelephoneCall_Transition", ring = "900_sm0113_TelephoneCalling", from = { AreaTest = true, StateCheck = true }, step = "State00" },
+        ["500_sm0113_PhoneFlow_01"] = { phone = "c03_MainHouse1FWash_dynamic", flag = "c03_objective_TelephoneLaundryRoom_TalkEnd", ring = "500_sm0113_PhoneRinging_Washroom_FsmAreaOut", from = { PhoneTimingCheck = true },
+            step = "CheckState", spend = { "500_sm0113_PhoneRinging_Washroom", "500_sm0113_PhoneRinging_Washroom_FsmAreaOut" } },
+        ["100_MainHallPhone_Flow_ArriveHall"] = { phone = "c03_MainHouseHall_dynamic", flag = "c03_2_AnswerPhone_MainHall", ring = "100_MainHallPhone_Call_ArriveHall_FFS", from = { State01 = true }, step = "State02" },
+        ["125_sm0113_PhoneFlow_PhoneMessage_100_TrailerHouse"] = { phone = "c03_GardenArea1_dynamic", flag = "c03_3_Main_HangUpPhoneFromZoe" },
+        ["700_sm0113_PhoneFlow_PhoneMessage_200_OldHouse2F"] = { phone = "c03_OldHouse2FHallway02_dynamic", flag = "c03_3_AnswerPhone_OldHouse2F1st", ring = "700_sm0113_CallingPhone_PhoneMessage_200_OldHouse2F_FFS",
+            from = { State00 = true, State01 = true, State02 = true }, step = "CheckState" },
+        ["1400_sm1934_PhoneFlow_PhoneMessage_300_OldHouse2F01"] = { phone = "c03_OldHouse2FHallway02_dynamic", flag = "c03_3_AnswerPhone_OldHouse2F2nd" },
+        ["25_LucasPhoneFlow"] = { phone = "c03_GardenArea1_dynamic", flag = "c03_4_AnswerPhone_FromLucas" },
+        ["100_sm0113_PhoneFlow_MainHallFromLucas"] = { phone = "c03_MainHouseHall_dynamic", flag = "c03_4_AnswerPhone_FromLucasInHall" } } }
+do
+local K = CFG.phring
+K.SCRIPT = {}
+for _, c in pairs(K.CALLS) do if c.ring then K.SCRIPT[c.ring] = true end end
+function K.note(text)
+    K.lines[#K.lines + 1] = string.format("%.1f %s", os.clock(), text)
+    while #K.lines > 60 do table.remove(K.lines, 1) end
+    pcall(say, "phone: " .. text)
+end
+function K.is_phone(name) return tostring(name):match("^sm%d+_Phone%d+%a_AnswerPhone") ~= nil end
+function K.look(S, name, addr, fsm, go) -- one object of the level scan (GS.scan_step)
+    local kind = K.is_phone(name) and "phone" or K.CALLS[name] and "call" or K.SCRIPT[name] and "script"
+    if not kind then return end
+    local par = "-"
+    if kind == "phone" then pcall(function() par = go:call("get_Transform"):call("get_Parent"):call("get_GameObject"):call("get_Name") or "-" end) end
+    S.phones = S.phones or {}
+    table.insert(S.phones, { key = kind == "phone" and par .. "/" .. name or name, par = par, kind = kind, addr = addr, fsm = fsm })
+end
+function K.found(list) -- the round is over; kept with a reference of our own, two of the same name are left out
+    local count, keep = {}, {}
+    for _, f in ipairs(list) do count[f.key] = (count[f.key] or 0) + 1 end
+    for _, f in ipairs(list) do
+        if count[f.key] == 1 then
+            local r = K.m[f.key]
+            if r and r.addr == f.addr then K.m[f.key] = nil else pcall(function() f.fsm:add_ref() end) r = f end
+            keep[f.key] = r
+        end
+    end
+    for _, r in pairs(K.m) do pcall(function() r.fsm:release() end) end
+    K.m = keep
+end
+function K.forget() if next(K.m) then K.found({}) K.served = {} end end -- a load: the phones start over. What was heard stays: theirs may still be ringing.
+function K.tell(r, to, now)
+    CFG.gsync.seq = CFG.gsync.seq + 1
+    if not r.id then r.id = CFG.gsync.seq end
+    r.told_at = now
+    if peer_present(now) then net_send(CFG.gsync.MSG, string.format("%d|%s|%d|%s|%s|0", CFG.gsync.seq, r.key, r.id, r.call or "none", to)) end
+end
+-- is the call this ring belongs to still to be answered here: true, false, or nil (not yet)
+function K.open(par, call)
+    local flag = CFG.jackdo and CFG.jackdo.flag
+    if call ~= "none" then
+        local c, f = K.CALLS[call], K.m[call]
+        if not c or c.phone ~= par then return false, "a call that is not known here" end
+        if flag and flag(c.flag) == true then return false, "it was heard here already" end
+        if not f or not f.st then return nil, "the call has not come this far here" end
+        return f.st == K.OPEN, "the call is over here (" .. f.st .. ")"
+    end
+    for name, c in pairs(K.CALLS) do -- a ring before its call can be answered (the trailer, the first 30 s of step 100)
+        local f = c.phone == par and K.m[name]
+        if f and ((f.st and f.st ~= K.OPEN) or (flag and flag(c.flag) == true)) then return false, name .. " is over here" end
+    end
+    return true
+end
+function K.over(par) -- every call this phone has here was answered; one that cannot be read counts as still open: a call that is open is never silenced
+    local last
+    for name, c in pairs(K.CALLS) do
+        if c.phone == par and K.m[name] then
+            local st = K.m[name].st
+            if not st or st == K.OPEN then return nil end
+            last = name
+        end
+    end
+    return last
+end
+function K.started(r, now)
+    r.on, r.since = true, now
+    if r.asked then
+        r.mirror, r.asked = r.how, nil
+        K.n.rung_here = K.n.rung_here + 1
+        for _, name in ipairs(r.spend or {}) do CFG.gsync.to_spend[name] = true end
+        K.note(string.format("%s rings here with theirs, %.1f s after I heard it (%s)", r.key, now - (r.heard_at or now), r.how == "script" and "its own script" or "the phone"))
+        return
+    end
+    r.mirror, r.id, r.call = nil, nil, nil
+    local over = K.over(r.par)
+    if over then
+        CFG.gsync.put(r.fsm, "DefaultPhone")
+        r.on, r.st = false, "DefaultPhone"
+        K.n.silenced = K.n.silenced + 1
+        K.note(r.key .. " began to ring here after its call was over (" .. over .. "): silenced")
+        return
+    end
+    for name, c in pairs(K.CALLS) do if c.phone == r.par and K.m[name] and K.m[name].st == K.OPEN then r.call = name end end
+    K.n.mine = K.n.mine + 1
+    K.tell(r, "CallingPhone", now)
+    K.note(string.format("%s rings here by itself (%s): told", r.key, r.call or "no call open yet"))
+end
+function K.ended(r, st, now)
+    r.on = false
+    local stopped = K.IDLE[st] == true
+    if not r.mirror then K.tell(r, stopped and "DefaultPhone" or "CallingPhoneEnd", now) end
+    K.note(string.format("%s %s here after %.1f s (%s)", r.key, stopped and "stopped ringing" or "was picked up", now - (r.since or now), st))
+    r.mirror = nil
+end
+function K.hush(r, why) -- only a ring that was set on the phone for the other game's sake
+    if not (r and r.on and r.mirror == "phone") then return end
+    CFG.gsync.put(r.fsm, "DefaultPhone")
+    r.on, r.mirror, r.st = false, nil, "DefaultPhone"
+    K.n.stopped = K.n.stopped + 1
+    K.note(r.key .. " stops here too: " .. why)
+end
+function K.follow(r, h, now)
+    if r.on and K.served[r.key] ~= h.id then
+        K.served[r.key] = h.id
+        K.n.rang_already = K.n.rang_already + 1
+        return K.note(r.key .. ": theirs rings, mine does already")
+    end
+    if r.on or (CFG.guard and CFG.guard.why(now) == "loading") then return end
+    if K.served[r.key] == h.id then
+        if not r.asked or now - r.asked < K.CHECK_S then return end
+        if r.pushed or not K.IDLE[r.st] or K.open(r.par, h.call) ~= true then
+            r.asked = nil
+            K.n.failed = K.n.failed + 1
+            return K.note(r.key .. " did not ring here (" .. tostring(r.st) .. ")")
+        end
+        r.asked, r.pushed = now, true -- its script did not get it to ring (a ring in CallingPhone_Base waits until my player is 3 m away)
+        CFG.gsync.put(r.fsm, "CallingPhone")
+        return
+    end
+    local open, why = K.open(r.par, h.call)
+    if open == nil or (open and not K.IDLE[r.st]) then
+        why = open == nil and why or "it is in use here (" .. tostring(r.st) .. ")"
+        if h.why ~= why then h.why = why K.note(r.key .. ": theirs rings, mine waits: " .. why) end
+        return
+    end
+    K.served[r.key] = h.id
+    if not open then
+        K.n.refused = K.n.refused + 1
+        return K.note(r.key .. ": theirs rings, mine does not: " .. tostring(why))
+    end
+    local c = K.CALLS[h.call] or {}
+    local s = c.ring and K.m[c.ring]
+    r.asked, r.heard_at, r.pushed, r.how, r.spend = now, h.first, true, c.ring and "script" or "phone", c.spend
+    pcall(tracer.crumb, "phone", "rings with theirs: " .. r.key)
+    if s and s.st and c.from[s.st] then
+        r.pushed = false
+        K.n.by_script = K.n.by_script + 1
+        CFG.gsync.put(s.fsm, c.step)
+    else CFG.gsync.put(r.fsm, "CallingPhone") end
+    pcall(tracer.crumb, "clean", "phone set")
+end
+function K.hear(key, id, call, to, now)
+    local h, r = K.heard[key], K.m[key]
+    if to == "CallingPhone" then
+        if h and h.id == id then h.at = now return end
+        K.heard[key] = { id = id, call = call, first = now, at = now }
+        K.n.theirs = K.n.theirs + 1
+        return K.note(string.format("%s: theirs rings (%s)", key, call))
+    end
+    if not h or h.id ~= id then return end
+    K.heard[key] = nil
+    if r then r.asked = nil end
+    K.note(string.format("%s: theirs %s", key, to == "DefaultPhone" and "stopped" or "was picked up"))
+    if to == "DefaultPhone" then K.hush(r, "theirs stopped") end -- (picked up: mine keeps ringing for the shared press, which would find a dial tone on a silent phone)
+end
+function K.tick(now)
+    if not K.on or now - K.at < K.EVERY then return end
+    K.at = now
+    for _, r in pairs(K.m) do if r.kind ~= "phone" then r.st = CFG.gsync.state(r.fsm) end end
+    for key, h in pairs(K.heard) do
+        if now - h.at > K.KEEP_S then
+            K.heard[key] = nil
+            K.note(key .. ": nothing more heard of their ring")
+            K.hush(K.m[key], "nothing more heard of theirs")
+        end
+    end
+    for key, r in pairs(K.m) do
+        local st = r.kind == "phone" and CFG.gsync.state(r.fsm)
+        if st then
+            r.st = st
+            local ring = K.RING[st] == true
+            if ring and not r.on then K.started(r, now)
+            elseif r.on and not ring then K.ended(r, st, now)
+            elseif ring and not r.mirror and now - (r.told_at or 0) >= K.BEAT_S then K.tell(r, "CallingPhone", now) end
+            if K.heard[key] then K.follow(r, K.heard[key], now) end
+        end
+    end
+end
+function K.report()
+    local rows = {}
+    for key, r in pairs(K.m) do rows[#rows + 1] = key .. ": " .. tostring(r.st) .. (r.on and (r.mirror and " (rings with theirs)" or " (rings)") or "") end
+    table.sort(rows)
+    return { about = "13.54: a phone that starts ringing in one game rings in the other; the times are this game's clock", on = K.on, counts = K.n, here = rows, log = K.lines }
 end
 end
 
