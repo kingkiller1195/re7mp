@@ -4,11 +4,15 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 23 Dec, 23:55 | the placed remote bomb is not seen: `CFG.rbomb` in `re7mp.lua`, `tools/lua_1353.py`; the host does not see the joiner's Molded: `CFG.molded`, spawn triggers | 13.79, 13.80 |
+| nobody | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+### 23 Dec, Claude A: 13.79 (the placed remote bomb) and 13.80 (Molded with a label and no body) are pushed, NOT released, not run in a game. Nothing claimed; next free build 13.81, next alpha 50 (ask the owner)
+
+- **Next:** the owner says whether they go out as alpha 50. Then: the joiner puts a remote bomb down, the host looks; kill more than four Molded in one place. What to read is in HANDOFF_NOTES, 13.79 and 13.80.
 
 ### 23 Dec, Claude A: 13.78 (the endless black screen in Eveline's last fight) = v0.13 alpha 49, not run in a game. Nothing claimed; next free build 13.79, next alpha 50 (ask the owner)
 

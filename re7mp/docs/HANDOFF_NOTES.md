@@ -1,5 +1,15 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.80 (23 Dec, not released): Molded with a label and no body
+
+From the 23:41 files of both players (13.77) and the joiner's screenshot: two "Em4000 HP 1200/1200" and nobody there. The owner said the HOST did not see them; the files show the JOINER without them, and the host's game had all six out (heads and arms shot off there). NOT RUN IN A GAME; test: `lua_1380_molded_pool.py`.
+
+- **Cause:** the 13.59 insect fault, for Molded. A pool body is handed out only while it is asleep, and a dead one is put to sleep only through the spawn point that names it. All four copies were "its spawn point no longer names it", were killed, and stayed awake. The next two (3353a1c4639c, 865d27e1c3fa): "nothing came out in 20 s". That this pool holds exactly four is inferred. (`hasSpawanableInstance` says true all the same: it only compares the kind.)
+- **Change:** `CFG.deadhide.free_molded`: when the dead copy is hidden (6 s after its kill), its parts are put back (`recoveryAll`), it is put to sleep and back in its pool.
+- **Risk:** `recoveryAll` on an Em4000 was never called by the script before (on insects it was). A crash names the crumb "recoveryAll of a dead body".
+- **Read next:** joiner: "its body is free again", `dead_copies.molded_freed`, then "is a copy of the host's now" for a fifth and sixth Molded; `molded_copies.counts.no_body` should stay away. A Molded that comes out without a head: `recoveryAll` did not do it.
+- **Still open:** if the host really misses Molded, a host screenshot with the time is needed; nothing in these files shows it.
+
 ## 13.79 (23 Dec, not released): the placed remote bomb is not seen
 
 "the bomb still doesnt show right and is invisible on my side" (23:41 files, both on 13.77, the first run with 13.74). NOT RUN IN A GAME; test: `lua_1353.py`.
