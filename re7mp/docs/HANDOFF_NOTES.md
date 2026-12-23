@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.77 (23 Dec, not released): the ship safe's door, and doors that stay shut with their flag open
+## 13.77 (23 Dec, v0.13 alpha 48): the ship safe's door, and doors that stay shut with their flag open
 
 "the safe doesnt swing open but you can collect the items for the puzzle with the paintings". NOT RUN IN A GAME, and no report from that room; test: `lua_1377_doors.py`.
 
@@ -9,7 +9,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 - **Change:** `P.door_wrong` asks the animation. Stuck: the switch is thrown again, then the door's own `Open_Play`, then the animation is rested open (no swing). The safe is checked whoever opened it, the others when the other player opened them.
 - **Read next:** `world_sync` journal: "sm2270... its door is open (logic / animation)", "thrown again (try n)", "could not move its door"; `rethrown`, `checks_ok`.
 
-## 13.76 (23 Dec, not released): each player keeps their own crate item
+## 13.76 (23 Dec, v0.13 alpha 48): each player keeps their own crate item
 
 "crates dont have any items for me". NOT RUN IN A GAME; tests: `lua_1315.py`, `lua_1354_fuel.py`.
 
@@ -19,7 +19,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 - **Not covered:** after a restart of the game the notes are gone, so an item still lying there is first come, first served. Drawers and lockers are as before.
 - **Read next:** `crate_items_made`, `crate_items_kept`; "out of a crate: yours stays".
 
-## 13.75 (23 Dec, not released): the captain's key is one for both
+## 13.75 (23 Dec, v0.13 alpha 48): the captain's key is one for both
 
 "the captains key should be a shared item". NOT RUN IN A GAME; test: `py -3.12 tools/lua_1359_share.py`.
 

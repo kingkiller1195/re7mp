@@ -10,7 +10,7 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 23 Dec, Claude A: 13.75 (the captain's key is one for both), 13.76 (each player keeps their own crate item) and 13.77 (the ship safe's door) are pushed, NOT released, not run in a game. Nothing claimed; next free build 13.78, next alpha 48 (ask the owner)
+### 23 Dec, Claude A: 13.75 (the captain's key is one for both), 13.76 (each player keeps their own crate item) and 13.77 (the ship safe's door) = v0.13 alpha 48, not run in a game. Nothing claimed; next free build 13.78, next alpha 49 (ask the owner)
 
 - **Next:** the owner's playtest of the captain's cabin on the ship. Then crates: both players should find an item in each. What to read is in HANDOFF_NOTES, 13.75 to 13.77.
 

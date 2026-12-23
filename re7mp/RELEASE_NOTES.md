@@ -2,6 +2,15 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 48
+
+**Everyone needs this version.** Please check that your launcher shows v0.13 alpha 48. These changes pass the script checks but have not been tried in the game yet, so please send a bug report from every player if something is wrong.
+
+- **Crates:** each player keeps their own item from a broken crate. Before, the first player to pick theirs up made the other one's vanish. If the crate is empty for the player who broke it, the other player can still get something. You will both find more ammo than before.
+- **Captain's cabin key:** one key for both players. Whoever picks it up carries it, and what it opens is open for both. If the player with the key is away or dead, the other one can stand at the lock for a few seconds and it opens.
+- **Safe behind the ship's paintings:** if its door stays shut after it was opened, the game now notices and opens it after a few seconds. Why the door sometimes fails to swing is not known yet, so please report it if it still stays shut.
+- **Lockers and drawers:** the same check now works for the ones the other player opens.
+
 ## v0.13 alpha 47
 
 **Everyone needs this version.** Please check that your launcher shows v0.13 alpha 47. These changes pass the script checks but have not been tried in the game yet, so please send a bug report from every player if something is wrong.
