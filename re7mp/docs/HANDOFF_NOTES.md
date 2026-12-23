@@ -1,5 +1,21 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.67 (NOT released), 23 Dec, by Claude D and three helpers: crates that burst for both, the guest house fridge, Jack's weapons, the watch, menus that are off
+
+| Asked | Cause and change | State |
+|---|---|---|
+| Crates vanish when the other player breaks them | the copy was marked broken and hidden. Now the game's own `RigidBodyDestruct.setBreak`, in the game's own turn, the crate itself as the attacker (`P.break_now`); older news than 8 s is taken away as before | seen in two copies: host breaks, joiner's bursts (21 pieces, same item) |
+| Some crates do not break | a crate smashed within seconds of a scene or event was taken as known and never told (`held_box` counts them now) | code and report counts, not tried |
+| Prop sync | Lucas's balloons drift, counted as pushed, and used up the send budget and all follow places (39,000 sends held back in one session); they are left out. 16 props at once, not 8 | not tried with the balloons |
+| "A menu is open" | a menu whose state cannot be read counted as open: 21 of them in one copy after Continue. Off or not drawn = not open (`CFG.menu.poll`, `switched_off_not_open`) | seen in two copies; whether real sessions had it is not known |
+| Guest house fridge (sm0329) | `SetSwitch` set the flag, the door's machine never started. `P.run_swings` starts it on the stand-in | see WORKING_NOW |
+| Jack with two weapons | the deputy's scene hangs the shovel on another object; "has a parent" counted as in his hand (`W.on_body`, `W.clear_old`) | from reports and re7.exe, not tried |
+| The other player's watch | a new display at every load, the old ones kept drawing old health (`W.after_load`) | likely cause, not seen on screen |
+| Zoe's ingredients | nothing changed: one press runs the pickup in both games, so each player gets a copy (12.154). Zoe wants both in ONE bag | question to the owner |
+
+- **Read next:** `world_sync.counts` broken_for_real, break_failed, held_box, swung; `prop_sync.counts.balloon_skipped`; host `ewpn.lines` "Shovel+^,Roller-,FireAxe+@"; `ethan_watch.counts` displays (1 or 2) and kept.
+- **Risk to watch:** a crate with a bomb or insects now really breaks in the other game too.
+
 ## 13.66 (v0.13 alpha 42), 23 Dec, by Claude A (built) and Claude D (the review's fixes): the host's BioRand seed goes to the others, progress bars
 
 **Launcher only; the game script has new words and nothing else.** The host adds a seed once, the others get it with one click (docs/BIORAND.md, "The host's seed for everybody"). Bars for that, for a bug report's files on both sides, and for the launcher's own downloads. A report's file over about 24 MB arrives now: the 3 minutes count without progress.

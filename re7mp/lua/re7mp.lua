@@ -18847,6 +18847,7 @@ function P.apply_one(e, now)
             P.n[e.kind == "d" and "applied_drawer" or "applied_switch"] = P.n[e.kind == "d" and "applied_drawer" or "applied_switch"] + 1
             if e.kind == "d" then P.checks[r.key] = { want = e.want, t = now + P.CHECK_S, tries = 0 } end
             if e.kind == "d" and e.want then r.look_in, r.look_by = now + 0.5, "them" end -- (13.54)
+            if e.kind == "s" then P.swings[r.key] = { want = e.want, t = now + P.SWING_S, till = now + P.SWING_TILL_S } end -- (13.67)
             P.event(string.format("%s %s: %s here too%s", e.kind == "d" and "drawer" or "switch", r.name, e.want and "opened" or "shut", via))
         else
             P.n.refused = P.n.refused + 1
@@ -18896,6 +18897,42 @@ function P.rest_state(r)
     local fsm = pg and comp_of_type(pg, "via.fsm.Fsm")
     if fsm == nil then return "" end
     return (tostring(txt(cc(fsm, "getCurrentState(System.UInt32)", 0))):gsub("[^%w_]", ""))
+end
+
+-- (13.67, 23 Dec, the owner: "verify the fridge in the guest house works") A SWITCH THAT IS ON WHILE ITS DOOR STAYS SHUT. Measured in two linked copies: the presser's fridge (sm0329) went from
+-- interact_close_loop to interact_open and swung to 48 degrees; the other game said "opened here too", its flag was on, and the door never left interact_close_loop. A real press (re7.exe,
+-- InteractSwitch.setInteract) sets the switch AND starts the machine; SetSwitch alone only sets the flag when the switch names no machine of its own (SwitchOnFsmObj). So the machine is looked at
+-- SWING_S later: still resting the other way, the door's own movement is started, its player part on the stand-in. Measured with that: the door swings, my player is not moved.
+-- Only machines that have these four states; every other switch rests in something else and is left alone.
+P.swings, P.SWING_S, P.SWING_TILL_S = {}, 0.7, 12
+function P.run_swings(now)
+    for key, w in pairs(P.swings) do
+        local r = P.tracked[key]
+        if r == nil or now > w.till then P.swings[key] = nil
+        elseif now >= w.t then
+            local st = P.rest_state(r)
+            if st == (w.want and "interact_close" or "interact_open") then
+                w.t = now + 0.3 -- (still moving the other way: when it rests)
+            elseif st ~= (w.want and "interact_close_loop" or "interact_open_loop") then
+                P.swings[key] = nil -- (it moves or rests as wanted, or it is another kind of machine)
+            else
+                local A = CFG.anchor
+                if A == nil or not A.on or not A.ready() then w.t = now + 0.5
+                else
+                    P.swings[key] = nil
+                    pcall(A.retarget, r.c, tostring(r.name))
+                    CFG.marg.jobs[#CFG.marg.jobs + 1] = function() -- inside the game's own turn
+                        local ok, err = pcall(function()
+                            local pg = r.c:call("get_GameObject"):call("get_Transform"):call("get_Parent"):call("get_GameObject")
+                            comp_of_type(pg, "via.fsm.Fsm"):call("setCurrentState(System.String)", w.want and "interact_open" or "interact_close")
+                        end)
+                        P.n.swung = (P.n.swung or 0) + (ok and 1 or 0)
+                        P.event(string.format("switch %s: its door had not moved, %s now%s", r.name, w.want and "opened" or "shut", ok and "" or " FAILED: " .. tostring(err):sub(1, 80)))
+                    end
+                end
+            end
+        end
+    end
 end
 
 function P.run_checks(now)
@@ -19226,7 +19263,7 @@ function P.update(now)
         local ch = CFG.flow and CFG.flow.mine_ch
         if ch ~= P.my_ch then
             if P.my_ch ~= nil then -- (a chapter of its own: what was told or is waiting is from the other one)
-                P.pend, P.sent, P.sent_order, P.checks = {}, {}, {}, {}
+                P.pend, P.sent, P.sent_order, P.checks, P.swings = {}, {}, {}, {}, {}
             end
             P.my_ch = ch
         end
@@ -19263,7 +19300,7 @@ function P.update(now)
         end
         if here then
             P.apply_pending(now)
-            P.run_checks(now)
+            P.run_checks(now) P.run_swings(now)
         end
         P.watch_update(now)
         local pc = 0
