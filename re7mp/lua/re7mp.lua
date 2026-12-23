@@ -15978,7 +15978,7 @@ end
 -- the crank in 12.154. The battery being USED is shared by the item sync and goes on as before.
 -- (13.11, the owner: "the puzzles force the other player into the puzzle interface") the picture lock and the word lock in Lucas's birthday room (app.InteractPadlock): a press only opens the lock's
 -- own screen. 3510.5, 3553.3 ... "InteractPoint<sm1781_Cylinderlock01A_Gimmick pressed here too" put the other player into it. The solved lock is told instead (GS.RUN_ON).
--- (13.15) sm9233_interactsendfsm_1 to _4: the camera channels of the ship's PC, clicked by each player on their own screen
+-- (13.15) sm9233_interactsendfsm_1 to _4: the camera channels of the ship's PC, clicked by each player on their own screen (13.54: a click goes across as a number, see CFG.pc; not as a press)
 X.NO_MESSAGE = { "sm9233_interactsendfsm_1", "sm9233_interactsendfsm_2", "sm9233_interactsendfsm_3", "sm9233_interactsendfsm_4", "sm1781_cylinderlock", "sm1782_cylinderlock", "sm9102_dummyswitchboard", "noopen", "cantopen", "notopen", "interactpoint_ng", "drawerchainlock",
     -- (12.165, 18 Dec, the owner: "the ship lug wrench hatch ... the inventory forces open for the other player, same for the fuses in the elevator") the joiner's 12.163 file: the press on
     -- sm2382_Nut01A_Open (the lug wrench nut), InteractSendFsm_FuseSet (the lift's fuse slot) and sm2391_..._CodeSet (the cable box) was "shared as a button". Those presses only open
@@ -16680,6 +16680,7 @@ function X.apply_one(e, now)
         if X.is_cut(lower_names) then X.cut_at, X.cut_tries = now, 0 end -- (13.3)
         X.event(string.format("%s: pressed here too (count %d -> %s, for the other player's sake%s%s)", e.key, cnt, tostring(after), via_text, lift))
         if via_text == "" then pcall(X.reach, r, now) end -- (13.38)
+        if e.key:find("sm2482_NotePC02A_PrologueEvent", 1, true) and CFG.laptop then pcall(CFG.laptop.pressed, r.c, now) end -- (13.54)
     else
         X.n.refused = X.n.refused + 1
         X.last_error = tostring(err):sub(1, 120)
@@ -17442,6 +17443,7 @@ function P.apply_one(e, now)
     if r == nil then P.n.not_loaded = P.n.not_loaded + 1 return false end -- (not in a loaded room: looked for again, an hour at most)
     if now - r.seen_at < P.SETTLE_S then P.n.settling = P.n.settling + 1 return false end
     if e.kind == "d" and dist2d(state.local_pos, r.x, r.z) > P.APPLY_NEAR_M then P.n.too_far = P.n.too_far + 1 return false end
+    if e.kind == "d" and CFG.gsync and CFG.gsync.safe_shut(r.c) then P.n.safe_waits = (P.n.safe_waits or 0) + 1 return false end -- (13.54) the ship's safe: its paintings first
     local cur = P.read(r)
     if cur == nil then P.n.no_state = P.n.no_state + 1 return true end
     if (boxy and cur == true) or (not boxy and cur == e.want) then P.n.already = P.n.already + 1 r.state = cur return true end
@@ -20536,6 +20538,13 @@ end
 function P.art_read(r) -- its number, whether it turns or is in somebody's hands, whether a press on it has finished
     local a = r.c:get_field("ArtParamList"):call("get_Item", 0)
     return tonumber(a:get_field("RotNum")), a:get_field("IsMove") == true or r.c:get_field("_IsDetailSearch") == true, r.c:get_field("IsReturn") == true
+end
+function P.art_busy() -- (13.54) a painting turns here, or my player has one in hand
+    for _, r in pairs(P.arts) do
+        local ok, _, busy = pcall(P.art_read, r)
+        if ok and busy then return true end
+    end
+    return false
 end
 function P.arts_tick(now)
     for _, r in pairs(P.arts) do
@@ -24090,6 +24099,9 @@ dbg.extra = function()
         remote_bombs = CFG.rbomb and CFG.rbomb.report() or nil, -- 13.53
         spawn_triggers = CFG.spawns and CFG.spawns.report() or nil, -- 12.155
         gimmick_sync = CFG.gsync and CFG.gsync.report() or nil, -- 12.82
+        dinner_chair = CFG.chair and { hooked = CFG.chair.hooked, state = CFG.chair.state, error = CFG.chair.error, n = CFG.chair.n, lines = CFG.chair.lines } or nil, -- 13.54
+        mia_laptop = CFG.laptop and { n = CFG.laptop.n, lines = CFG.laptop.lines } or nil, -- 13.54
+        ship_pc = CFG.pc and CFG.pc.report() or nil, ship_pc_error = CFG.pc and CFG.pc.error or nil, -- 13.54
         enemy_targets = CFG.tgt and CFG.tgt.report() or nil, -- 10.18: who the enemies target and how far they are from each player (reads only)
         enemy_handover = CFG.own and CFG.own.report() or nil, -- 10.18: the enemy hand-over (experimental)
         disk_stalls = CFG.disk and CFG.disk.report() or nil, -- 12.36: file writes that stalled, and the slower pose pace used for them
@@ -36398,7 +36410,36 @@ GS.RUN_ON = {
     -- walk in later. keep_s: the step waits this long for the hallway to be loaded here (120 s before). Both read in the level's files, neither seen in a report.
     { pat = "^sm9435_DuctCover01A_FallwithEM$", enter = { GimmickStart = true, EndState = true }, set = "GimmickStart", in_scene = true, wait_s = 900, keep_s = 900, spend = "400_Active_MoldeadSpawn_Souko", what = "made the duct cover fall",
         done = { GimmickStart = true, EndState = true } },
+    -- (13.54, 23 Dec, the owner: "the safe on the ship doesnt sync", "Safe doesn't sync and open") THE SAFE BEHIND THE THREE TURNING PAINTINGS, the ship's reception room on 2F, now and in Mia's tape
+    -- (sm2270_FuseBox04A_Open under sm2272_PicturePuzzle01A_Puzzle; the level's own script for it is called 200_KinkoActivateItem, kinko = safe). Its machine: 98306933 waits until the three
+    -- paintings are right (RotateArtCheck) -> B8D4E41A (the lock's sound, the paintings' prompts off) -> D8777B8D (they swing open) -> 4C72E8D6 (the box and its door can be used). 13.48 shared none of
+    -- it; 13.52 shares each painting's number, so the other game solves it by itself, but only if every turn arrives and the room is loaded within 10 minutes. The solve is told as well now: when mine has not
+    -- solved it after_s later it is put in B8D4E41A, the first step of the game's own row, and runs through all of them. Not while a painting turns or is held here.
+    { pat = "^sm2272_PicturePuzzle01A_Puzzle$", enter = { newstateB8D4E41A = true, newstateD8777B8D = true, newstate4C72E8D6 = true }, set = "new state B8D4E41A", only = { newstate98306933 = true },
+        after_s = 6, wait_s = 3600, keep_s = 3600, busy = function() return CFG.puzzle and CFG.puzzle.art_busy() end, what = "solved the three paintings (the ship's safe)",
+        done = { newstateB8D4E41A = true, newstateD8777B8D = true, newstate4C72E8D6 = true } },
 }
+-- (13.54) the safe's door (an InteractDrawer, the drawer sync's) stays shut here until my own paintings have swung open and SAFE_S have passed: opened behind them it would stay out of reach
+GS.SAFE_S = 1.5
+function GS.safe_shut(c)
+    local ok, shut = pcall(function()
+        local box = c:call("get_GameObject"):call("get_Transform"):call("get_Parent")
+        if box == nil or box:call("get_GameObject"):call("get_Name") ~= "sm2270_FuseBox04A_Open" then return false end
+        local go = box:call("get_Parent"):call("get_GameObject")
+        local st = GS.state(go:call("getComponent(System.Type)", sdk.typeof("via.fsm.Fsm")))
+        if st == nil then return false end
+        local key = tostring(go:get_address())
+        if st ~= "newstate4C72E8D6" then
+            GS.safe_seen = { key = key, shut = true }
+            return true
+        end
+        local s = GS.safe_seen
+        if s == nil or s.key ~= key or not s.shut then return false end -- (it was open before anybody asked)
+        s.at = s.at or os.clock()
+        return os.clock() - s.at < GS.SAFE_S
+    end)
+    return ok and shut == true
+end
 -- (13.11) my own lock screen is shut the game's way before the lock is solved for me
 function GS.shut_padlocks()
     local scene = scene_object()
@@ -36543,6 +36584,7 @@ function GS.serve_run(key, r, list, now, u)
     end
     if u.only and not u.only[cur] then return false end -- (13.51) mine is not at the step this one follows (yet): looked at again until wait_s
     if u.after_s and now - s.at < u.after_s then return false end -- (13.51) mine first gets the time to do it by itself
+    if u.busy and u.busy() then return false end -- (13.54)
     if u.stand_in then -- (13.51) the player's part of it is the stand-in's; without a stand-in it is not done here at all
         local A, n, why = CFG.anchor, 0, "the stand-in is not ready"
         if A and A.on and A.buttons and A.ready() then
@@ -36938,6 +36980,7 @@ function GS.serve(key, list, now)
     -- came, so it is taken with my player already in place (taken at once, it found me elsewhere and went the way that skips the scene and the fight).
     -- (12.124) on the joiner only ADE_WAIT_JOINER_S: its boss is a copy of the host's, whose fight is already on (see CFG.story.ade_wait_s)
     if nm:match("_ADE_Event_Obj$") and os.clock() - (s.at or 0) < (state.role == "host" and GS.ADE_WAIT_S or GS.ADE_WAIT_JOINER_S) then GS.n.ade_waits = (GS.n.ade_waits or 0) + 1 return false end
+    if nm == "0_Event_MealScene_ADE_Event_Obj" and CFG.chair and CFG.chair.hold(s, r, cur, now) then return false end -- (13.54)
     do -- (12.90) a state that would take over my player is never set (Interact*, *Inventory*, *Pause*, *Pose*)
         local lt = s.to:lower()
         if lt:find("interact", 1, true) or lt:find("inventory", 1, true) or lt:find("pause", 1, true) or lt:find("pose", 1, true) then
@@ -37095,7 +37138,7 @@ end
 function GS.update(now)
     if not GS.on or now - GS.at < GS.EVERY then return end
     GS.at = now
-    if CFG.busy and CFG.busy.busy then GS.forget_all() GS.to_spend = {} return end
+    if CFG.busy and CFG.busy.busy then GS.forget_all() GS.to_spend = {} if CFG.chair then CFG.chair.forget() end if CFG.laptop then CFG.laptop.forget() end if CFG.pc then CFG.pc.forget() end return end
     pcall(GS.spend_tick, now) -- (13.54)
     if GS.corpse_look then pcall(GS.corpse_tick, now) end -- (13.50)
     pcall(GS.scan_step, now)
@@ -37105,12 +37148,19 @@ function GS.update(now)
     pcall(GS.tv_tick, now) -- (12.155)
     pcall(GS.flag_tick, now) -- (13.9)
     if CFG.cakefire then pcall(CFG.cakefire.tick, now) end -- (13.54)
+    if CFG.laptop then pcall(CFG.laptop.tick, now) end -- (13.54)
+    if CFG.pc then -- (13.54)
+        local ok, err = pcall(CFG.pc.tick, now)
+        if not ok then CFG.pc.error = tostring(err):sub(1, 140) CFG.pc.n.errors = (CFG.pc.n.errors or 0) + 1 end
+    end
 end
 function GS.receive(payload)
     local seq, key, n, from, to, d = tostring(payload):match("^(%d+)|([^|]+)|(%d+)|([%w_]+)|([%w_]+)|?(%d*)$")
     if not seq or not GS.on then return end
     local par, nm = key:match("^([^/]+)/([^/#]+)")
     if not nm then return end
+    if par == "c04e70_00" and CFG.pc then CFG.pc.heard(to) return end -- (13.54) the ship's PC, the same way
+    if par == "c03e00_02" and CFG.chair then CFG.chair.heard(to) return end -- (13.54) the dinner chair; an older build leaves this name alone (GS.left_out: "a cutscene actor's")
     if not GS.wanted(nm, par) then return end
     if GS.own_step(nm, to) then -- (12.147)
         GS.n.own_steps = (GS.n.own_steps or 0) + 1
@@ -37253,6 +37303,261 @@ function K.report()
     for _, r in pairs(K.m) do rows[#rows + 1] = r.name .. ": " .. tostring(r.st) end
     return { about = "13.54: the room on fire after Lucas's cake: the other game's burst flag waits until my own fire has begun", on = K.on, counts = K.n, scripts = rows, log = K.lines }
 end
+end
+
+-- (13.54, 23 Dec, the owner: "Chair after the dinner table scene should sync and get both out the chair") BOTH GET UP WHEN ONE DOES. After the dinner (c03e00_00) the scene c03e00_02 holds each player in the
+-- chair until its OWN button: app.c03e00_02.updateCurrentState (called only while this player's body is held by that scene) sees the player's machine in Loop, asks for the button's command and then puts two
+-- machines, the player's and the chair's, in MoveToEscape; that is all the press does (read in the game's code). MoveToEscape -> Escape -> End run by themselves and the scene ends. Nothing told the other game:
+-- in the 23 Dec 02:03 report the joiner got up 4 s into the scene and the host 17 s into it (13 s later). Worse, the joiner's level script (0_Event_MealScene_ADE_Event_Obj: State00 = the dinner, State01 = the chair)
+-- ended first, and the gimmick sync put the host's in StateEnd while the host still sat there. Now:
+--  * the game whose player gets up tells it ("out", over the gimmick sync's message, a name every older build leaves alone);
+--  * the other one makes the same two calls, inside the same game method, when ITS scene is in Loop: never while its dinner still plays or loads (Loop does not exist then). A told "out" is kept KEEP_S for that;
+--  * a game that sits down says "in" and is answered "out" if the other one is up already; a load forgets all of it, so after a Retry each chair starts fresh and the button always works;
+--  * the meal script: the other game's end is not set on mine while my own chair scene runs (it ends by itself after the get-up), and counts as an "out" (an older build sends only that);
+--    its State00 -> State01 is not set before my dinner has run as long as theirs. After the limits below the 13.53 way is taken, so nothing waits for ever.
+CFG.chair = { on = true, KEEP_S = 180, SIT_S = 0.8, HOLD_S = 25, UNSEEN_S = 8, seen_at = -100, state = nil, addr = nil, told_at = nil, out_at = nil, n = { got_up = 0, followed = 0, failed = 0, held = 0, errors = 0 }, lines = {} }
+do
+local C = CFG.chair
+function C.note(text)
+    C.lines[#C.lines + 1] = string.format("%.1f %s", os.clock(), text)
+    while #C.lines > 20 do table.remove(C.lines, 1) end
+    pcall(say, "dinner chair: " .. text)
+end
+function C.tell(what) net_send(CFG.gsync.MSG, "0|c03e00_02/c03e00_02_chair|0|chair|" .. what .. "|0") end
+function C.forget() C.told_at, C.out_at, C.state, C.addr, C.in_since, C.failed = nil, nil, nil, nil, nil, nil end
+function C.heard(what)
+    local now = os.clock()
+    if what == "out" then
+        if not C.told_at then C.note("the other player gets up" .. ((C.state == "Loop" and now - C.seen_at < 1) and "" or " (I am not sitting tied up here yet, or not any more)")) end
+        C.told_at = now
+    elseif what == "in" then
+        C.told_at = nil
+        if C.out_at and now - C.out_at < C.KEEP_S then C.tell("out") end
+    end
+end
+-- the game's own step: both machines, by the name the game itself uses
+function C.get_up(scene)
+    local td = scene:get_type_definition()
+    local name = td:get_field("MoveToEscape"):get_data(nil)
+    local set = sdk.find_type_definition("via.fsm.Fsm"):get_method("setCurrentStateFullName(System.String)")
+    local me, chair = scene:get_field("PlayerJackFsm"), scene:get_field("ChairJackFsm")
+    if name == nil or set == nil or me == nil or chair == nil then return false end
+    set:call(me, name)
+    set:call(chair, name)
+    return true
+end
+function C.look(scene) -- (in the game's own update, only while this player is held in the chair)
+    if not C.on or scene == nil then return end
+    local now = os.clock()
+    local fsm = scene:get_field("PlayerJackFsm")
+    local st = fsm and CFG.gsync.state(fsm) or nil
+    if not st then return end
+    st = st:gsub("^root", "")
+    local addr = tostring(scene:get_address())
+    if C.addr ~= addr or now - C.seen_at > 60 or (st == "Loop" and C.out_at and now - C.out_at > 5) then -- (sat down; a step set takes a frame or so to show, hence the 5 s)
+        C.addr, C.state, C.in_since, C.out_at, C.failed = addr, nil, now, nil, nil
+        C.note("tied to the chair (" .. st .. ")")
+        if st == "Loop" then C.tell("in") end
+    end
+    C.seen_at = now
+    if st ~= "Loop" and C.state == "Loop" and not C.out_at then
+        C.out_at = now
+        C.n.got_up = C.n.got_up + 1
+        C.note(string.format("I get up (%.1f s after sitting down): told", now - (C.in_since or now)))
+        C.tell("out")
+    end
+    C.state = st
+    if st == "Loop" and C.told_at and not C.out_at and not C.failed and now - C.told_at < C.KEEP_S and now - (C.in_since or now) >= C.SIT_S then
+        local ok, did = pcall(C.get_up, scene)
+        if ok and did then
+            C.out_at = now
+            C.tell("out") -- (a third or fourth player; it asks for no answer)
+            C.n.followed = C.n.followed + 1
+            C.note(string.format("the other player got up %.1f s ago: I get up too", now - C.told_at))
+        else
+            C.failed = true -- (not again and again: my own button still works)
+            C.n.failed = C.n.failed + 1
+            C.note("getting up with the other player failed: " .. tostring(did))
+        end
+    end
+end
+-- may their step of the meal script be set on mine? true: not yet
+function C.hold(s, r, cur, now)
+    if not C.on or s.from ~= cur then return false end
+    local since = now - (s.at or now)
+    if cur == "State00" then -- (the dinner: theirs may have started, or been skipped, before mine)
+        return since < 120 and r.since ~= nil and now - r.since < (s.d or 0) / 10 - 0.5
+    end
+    if cur ~= "State01" or not tostring(s.to):match("End$") then return false end
+    local mine = now - C.seen_at < 3 or (C.out_at ~= nil and now - C.out_at < C.HOLD_S)
+    if not C.told_at and C.state == "Loop" and mine then C.heard("out") end
+    if since > (mine and C.HOLD_S or C.UNSEEN_S) then return false end
+    if not s.chair_held then s.chair_held = true C.n.held = C.n.held + 1 C.note("their chair scene is over; mine ends by itself (" .. tostring(C.state) .. ")") end
+    return true
+end
+pcall(function()
+    local m = sdk.find_type_definition("app.c03e00_02"):get_method("updateCurrentState")
+    if not m then return end
+    sdk.hook(m, function(args)
+        local ok, err = pcall(function() C.look(sdk.to_managed_object(args[2])) end)
+        if not ok then C.n.errors = C.n.errors + 1 C.error = tostring(err) end
+    end, function(ret) return ret end)
+    C.hooked = true
+end)
+end
+
+-- (13.54, the owner: "computer cutscene with mia has no video of her speaking") 13.51 shares the laptop's press and leaves the scene to the laptop's own script, BeforeEvent_State (InteractTest: compares the
+-- button's InteractSuccessCount, which successInteract raises: proven in the engine's code) -> EventState (VideoDisp, the video, and GameEventSet, the scene). The scene is not forced any more, so the press
+-- must not fail unseen: looked at LOOK_S later, written down, and if the script still waits its own next step is set. NOT TRIED in a game.
+CFG.laptop = { on = true, LOOK_S = 2, n = { pressed = 0, started = 0 }, lines = {} }
+do
+local C, GS = CFG.laptop, CFG.gsync
+function C.note(text)
+    C.lines[#C.lines + 1] = string.format("%.1f %s", os.clock(), text)
+    while #C.lines > 12 do table.remove(C.lines, 1) end
+    pcall(say, "Mia's laptop: " .. text)
+end
+function C.pressed(c, now)
+    C.n.pressed = C.n.pressed + 1
+    local root = c:call("get_GameObject"):call("get_Transform"):call("get_Parent"):call("get_GameObject")
+    local go = GS.child(root, "Fsm_Ch4BeforeEvent")
+    local fsm = go and go:call("getComponent(System.Type)", sdk.typeof("via.fsm.Fsm"))
+    if fsm == nil then C.note("its script is not found") return end
+    fsm:add_ref()
+    C.lap = { fsm = fsm, box = GS.child(root, "movieBox_sm2482"), look_at = now + C.LOOK_S }
+end
+function C.tick(now)
+    local L = C.lap
+    if not L or now < L.look_at then return end
+    local st = GS.state(L.fsm)
+    if not L.looked then
+        L.looked, L.look_at = true, now + 8
+        C.note("2 s after their press: its script is in " .. tostring(st) .. (st == "EventState" and " (video and scene started)" or ""))
+        if st == "BeforeEvent_State" and GS.has(L.fsm, "EventState") then
+            local ok = GS.put(L.fsm, "EventState")
+            C.n.started = C.n.started + 1
+            C.note("it still waited: its next step EventState is set" .. (ok and "" or " (failed)"))
+        end
+        return
+    end
+    local drawn, playing
+    pcall(function() drawn = L.box:call("get_DrawSelf") playing = CFG.jack.s.path end)
+    C.note(string.format("10 s after: script %s, video box drawn %s, my player plays %s", tostring(st), tostring(drawn), tostring(playing):match("[^/]+$") or "nothing"))
+    pcall(function() L.fsm:release() end)
+    C.lap = nil
+end
+function C.forget() C.lap = nil end
+end
+
+-- (13.54, 23 Dec, the owner: "the computer on the ship with the cameras should change camera when one person uses it") ONE CLICK, BOTH PICTURES. (Until 13.53 each player clicked alone, see "PCChannel" in
+-- CFG.sflags.DENY_WORDS; that stays, the flags are still NOT shared.) Read in the files: the scene c04e70_00 holds the player in a machine of its own (c04e70_00_pl2000.motfsm):
+--   img0 -> wait0 -> input0 -(Decide)-> img0_Click -> img1 -> ... input3 -(Decide)-> igm3_Click -> c04e70_00_pl2000_030 (the video) -> the way out,
+-- and each ..._Click plays the click and raises that game's own flag c04_1_PCChannel01 to 04, which moves the PC's picture (sm9233 ..._Event: Pic00 .. Pic03, Movie04). 13.48 froze because the shared
+-- flags moved the picture and not the player's machine. So only HOW MANY CLICKS ARE DONE (0 to 4) goes across, and a game with fewer makes its next click itself: its player's machine is put in the
+-- ..._Click its own Decide leads to, from there flag, picture and prompt follow as for a press. One step at a time, each picture is seen SHOW_S. Both click at once: both have the same number, one step.
+--  * only while my own player is in the scene: a number that comes when I am not at the PC is dropped, nothing is kept for later. Who sits down asks ("in"), who sits there answers with the number;
+--  * no message (an older build, a disconnect), or a step the machine does not take: the prompt is still there and each player clicks alone, as before;
+--  * the net for 13.48's freeze: my PC's video is over (EndMovie / EventEnd) and my player still waits for a click: the clicks are made after STUCK_S.
+CFG.pc = { on = true, SCENE = "c04e70_00", SHOW_S = 0.6, STUCK_S = 2, TRY_S = 1, run = nil, n = { sat = 0, told = 0, heard = 0, not_here = 0, stepped = 0, not_taken = 0, freed = 0 }, lines = {},
+    CLICK = { [0] = "img0_Click", [1] = "img1_Click", [2] = "img2_Click", [3] = "igm3_Click" }, -- (igm3: the game's own spelling)
+    DONE = { img0 = 0, wait0 = 0, input0 = 0, img0_Click = 1, img1 = 1, wait1 = 1, input1 = 1, img1_Click = 2, img2 = 2, wait2 = 2, input2 = 2, img2_Click = 3, img3 = 3, wait3 = 3, input3 = 3,
+        igm3_Click = 4, c04e70_00_pl2000_030 = 4, c04e70_00_pl2000_010 = 4 } }
+do
+local C, GS = CFG.pc, CFG.gsync
+function C.note(text)
+    C.lines[#C.lines + 1] = string.format("%.1f %s", os.clock(), text)
+    while #C.lines > 30 do table.remove(C.lines, 1) end
+    pcall(say, "ship's PC: " .. text)
+end
+function C.tell(what) net_send(GS.MSG, "0|c04e70_00/c04e70_00_click|0|pc|" .. what .. "|0") end
+function C.component(name, class) -- the machine on the object of that name
+    local go = scene_object():call("findGameObject(System.String)", name)
+    return go and go:call("getComponent(System.Type)", sdk.typeof(class)) or nil
+end
+function C.seated(now) -- my own player plays the scene
+    local s = CFG.jack and CFG.jack.s
+    return s ~= nil and type(s.path) == "string" and s.path:find("/" .. C.SCENE .. "/", 1, true) ~= nil and s.t ~= nil and now - s.t < 1
+end
+function C.raw(fsm) -- the state as the game names it, and without a "root." before it
+    local ok, v = pcall(function() return fsm:call("getCurrentState(System.UInt32)", 0) end)
+    local t = ok and v ~= nil and (as_text(v) or tostring(v)) or nil
+    return t, t and t:match("([%w_]+)$") or nil
+end
+function C.step(fsm, full, st, to) -- the state my own Decide would lead to, by the name in the form the game uses
+    local name = full:sub(1, #full - #st) .. to
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function() -- (inside the game's own turn)
+        local _, cur = C.raw(fsm)
+        if C.DONE[cur or ""] ~= C.DONE[st] or cur:find("_Click$") then return end -- (I clicked myself meanwhile)
+        sdk.find_type_definition("via.fsm.Fsm"):get_method("setCurrentStateFullName(System.String)"):call(fsm, name)
+    end
+end
+function C.heard(what)
+    C.n.heard = C.n.heard + 1
+    local R = C.run
+    if not R then C.n.not_here = C.n.not_here + 1 return end
+    if what == "in" then if (R.done or 0) > 0 then C.tell("c" .. R.done) end return end
+    local k = tonumber(tostring(what):match("^c(%d)$"))
+    if k and k <= 4 and k > (R.theirs or 0) then R.theirs = k C.note(string.format("the other player has done %d click(s), I %d", k, R.done or 0)) end
+end
+function C.drop() -- (the machine is held only while I sit there)
+    local f = C.run and C.run.fsm
+    C.run = nil
+    if f then pcall(function() f:release() end) end
+end
+function C.forget() C.drop() end
+function C.tick(now)
+    if not C.on then return end
+    if not C.seated(now) then
+        if C.run then C.note(string.format("left the PC after %d click(s)", C.run.done or 0)) C.drop() end
+        return
+    end
+    local R = C.run
+    if not R then
+        R = { at = now, look = -100 }
+        C.run, C.n.sat = R, C.n.sat + 1
+        C.note("at the PC")
+        C.tell("in")
+    end
+    if not R.fsm then
+        if now - R.look < 0.5 then return end
+        R.look = now
+        R.fsm = C.component("c04e70_00_pl2000", "via.motion.MotionJackFsm")
+        if R.fsm then R.fsm:add_ref() end
+        if not R.fsm then if not R.said then R.said = true C.note("the scene's own machine is not found: each player clicks alone") end return end
+    end
+    local full, st = C.raw(R.fsm)
+    local done = C.DONE[st or ""]
+    if done == nil then return end
+    if done ~= R.done then
+        local first = R.done == nil
+        R.done, R.since, R.tries = done, now, 0
+        if done > 0 and done > (R.theirs or 0) then
+            C.n.told = C.n.told + 1
+            C.tell("c" .. done)
+            C.note(string.format("click %d of 4 done here%s: told", done, first and " already" or ""))
+        end
+    end
+    if st:find("_Click$") then R.since = now end -- (the next picture is up when this is over)
+    if done >= 4 or now - R.since < C.SHOW_S or now - (R.try_at or -100) < C.TRY_S or R.tries >= 3 then return end
+    local why = (R.theirs or 0) > done and "the other player clicked" or nil
+    if not why then
+        if now - (R.pc_at or -100) < 1 then return end
+        R.pc_at = now
+        R.pc = R.pc or C.component("sm9233_KeyboardMoniter01A_Event", "via.fsm.Fsm") or nil
+        local p = R.pc and GS.state(R.pc)
+        if p == "EndMovie" or p == "EventEnd" then
+            R.stuck = R.stuck or now
+            if now - R.stuck >= C.STUCK_S then why = "the video is over and my player still waits" C.n.freed = C.n.freed + 1 end
+        else R.stuck = nil end
+        if not why then return end
+    end
+    R.tries, R.try_at = R.tries + 1, now
+    C.n.stepped = C.n.stepped + 1
+    if R.tries == 3 then C.n.not_taken = C.n.not_taken + 1 end
+    C.note(string.format("%s: %s -> %s%s", why, st, C.CLICK[done], R.tries > 1 and string.format(" (try %d)", R.tries) or ""))
+    C.step(R.fsm, full, st, C.CLICK[done])
+end
+function C.report() return { on = C.on, run = C.run and { done = C.run.done, theirs = C.run.theirs } or nil, n = C.n, lines = C.lines } end
 end
 
 -- (12.65, 6 Dec, the owner: "I think the item box should be shared, lets do your safe Idea and the probe at the same time") THE SHARED ITEM BOX. The box's contents are app.ItemBoxData
