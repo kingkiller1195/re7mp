@@ -1,5 +1,23 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.56 (not released), 23 Dec, by Claude C: the code review of 13.54, and the level scripts' step names
+
+**NOT run in a game.** 13.54 went out as alpha 35 before its review was back. The review (one helper of Claude A, the whole diff read) and the step name audit (branch `work-states`, merged here) are both done now. 13.55 is the branch `work-next` and is not in this.
+
+| Found | What it did in 13.54 | Now |
+|---|---|---|
+| **Slow walk (`CFG.slow`): a softlock** | the table's `back = 1` is a Lua integer; a game Single gets about 0 from it (known from the anchor code), and the game keeps max(0, rate). So "PUT BACK to 1.00" stopped the player for good, until a Retry or another speed script. Traced in the code and the exe, not seen | `+ 0.0` |
+| Mia's laptop (`CFG.laptop`) | the net never ran: `GS.child` gives a `via.Transform`, not a GameObject | `get_GameObject` first |
+| Shared keys (`CFG.sharedkey`) | up to five searches of the scene a second, all game long | a key that went at once is not looked for (but the blue card is); others every 5 s after a minute; a lock that is not loaded every 5 s |
+| The grate (`spend`) | a host who came more than 90 s after the joiner had his trigger switched off although `CFG.spawns` had given up: no Molded for him | the host's trigger is spent only while the spawn is still asked for |
+| A vision without a known name (`CFG.flash`) | begun a second time after 10 minutes | once |
+| Body bags, chainsaw Jack's bubble open | the joiner's bag took his health twice | one health drop after a bag hit is left to the host |
+
+- **Step names (`work-states`):** `pakread/fsm.py` lost the first state of 1,583 of 1,589 machines. It reads them by layout now, and `tools/research/check_states.py` checks every state the script names. Corrected rows: Andre (`200_Corpse_Appear`), the cop scene (Jack is switched on again when the host's scene ends second), the backyard TV, `600_AutoSend`, `100_FlashBack01`, the old house windows, the dinner table. Reasons are in commit 4895f11. The copy of `fsm.py` outside the repository is still the old one.
+- **Found, NOT changed (forcing: the owner decides):** 57 of 173 told steps in the 23 Dec reports had passed over a state the look never saw, and the other game was put past that work. A `GS.VIA_STEP` row each would do it: `1WayOpen` (`Wait` -> set `InteractOff`: unlocks the door), `100_sm0287_LivingSecretDoorSlowOpen` (`StateEnd` -> `AdvancedEnd`: opens the secret door), `300_JackCutLeg` (`StateEnd` -> `CutLegOrder`), `200_Jack_Event_SpikeRollerEnterBathroom_AIOn_FFS` (`state02` -> `State00`: Jack and his AI on), `100_MapExObject_ShutterLock` (`StateEnd` -> `AdvancedEnd`). Seen only told: `500_BGM_StopJackBattle`, `400_Jack_BattleStart`, `900_ColliderOn_ShutterInBattle`. The state names are proven, the effect is not. `check_states.py steps` lists the rest.
+- **Lesson for the script tests:** the stand-ins took any number and any object, which hid the first two. They refuse an integer for a Single and `getComponent` on a Transform now.
+- **Read next in the report:** `slow_walk` ("PUT BACK to 1.00" and the rate after it), `mia_laptop.lines`, `shared_keys`, "switched off, it was done for the other player already", `bag_left_to_host`.
+
 ## 13.54 (v0.13 alpha 35), 23 Dec, by Claude A and nine helpers: the owner's playtest list
 
 **NOT run in a game. The code review of the whole build was still running when this was pushed: read "Unfinished" in WORKING_NOW.md first.** Each part has a script test (`tools/lua_1354_*.py`), its reasons in the comments marked 13.54 and more in its commit message. Both players were on 13.48 in the playtest, so 13.49 to 13.53 are untried too.

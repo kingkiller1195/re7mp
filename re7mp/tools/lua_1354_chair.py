@@ -102,7 +102,7 @@ two = pc(); two.execute("sit() tick(60) FLAGS, VIDEO = 4, NOW tick(60)"); ok(s(t
 L = lupa.LuaRuntime(unpack_returned_tuples=True)
 L.execute('''NOW = 100 os.clock = function() return NOW end function say() end sdk = { typeof = function() end } F = { st = "BeforeEvent_State" } function F:add_ref() end function F:release() FREED = true end
     CFG = { jack = { s = {} }, gsync = { state = function(f) return f.st end, has = function() return true end, put = function(f, n) f.st = n PUT = (PUT or 0) + 1 return true end,
-        child = function() return { call = function() return F end } end } } B = { call = function(s) return s end }''')
+        child = function() return { call = function(_, m) assert(m == "get_GameObject", "a via.Transform has no " .. m) return { call = function() return F end } end } end } } B = { call = function(s) return s end }''')
 L.execute(cut("CFG.laptop = { on", "\n-- (13.54, 23 Dec, the owner: \"the computer on the ship"))
 L.execute("CFG.laptop.pressed(B, NOW) F.st = 'EventState' NOW = 103 CFG.laptop.tick(NOW) NOW = 112 CFG.laptop.tick(NOW)"); ok(L.eval("PUT") is None and L.eval("FREED") and L.eval("CFG.laptop.lap") is None, "its script went on by itself: only written down")
 L.execute("F.st = 'BeforeEvent_State' CFG.laptop.pressed(B, NOW) NOW = 115 CFG.laptop.tick(NOW)"); ok(L.eval("F.st") == "EventState" and L.eval("PUT") == 1, "it still waits: its next step (video and scene) is set, once")

@@ -15,7 +15,7 @@ def game():
     RATE = { ExternalWalkSpeedRate = 1, ExternalJogSpeedRate = 1 }
     function set(v, j) RATE.ExternalWalkSpeedRate, RATE.ExternalJogSpeedRate = v, j or v end
     local MV = { get_field = function(_, f) return RATE[f] end, get_address = function() return ADDR end }
-    local PO = { call = function(_, m, v) assert(m == "setMoveSpeedRate") PUTS = (PUTS or 0) + 1 set(STICKY or v) end }
+    local PO = { call = function(_, m, v) assert(m == "setMoveSpeedRate") if math.type(v) ~= "float" then v = 0 end PUTS = (PUTS or 0) + 1 set(STICKY or v) end }
     function player_object() return { call = function(_, m, t) return t == "app.PlayerMovement" and MV or t == "app.PlayerOrder" and PO or nil end } end
     function object(name, parent) -- a level object; its area part and its colliders when it has them
         local o = { name = name, on = true, parent = parent }
