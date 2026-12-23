@@ -4,7 +4,8 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 23 Dec | balancing presets and exact values (`CFG.bal`, `balance_options.hpp`, the balancing page), BioRand 7 support (the BioRand page, seed check, kind 66), VR hands and controls (`addons/vr.lua`, a receiving module, kind 65); `gui_win.cpp`, docs | 13.55 |
+| Claude C and helpers | 23 Dec, 07:40 | the owner's list of 23 Dec 07:30, branches `t-*`: Marguerite (goo, window, boards, insects), the birthday tape, shared items and puzzles, item models in the hand, holding poses, the watch and body looks, the map marker; `re7mp.lua`, notes | 13.59 |
+| Claude C and helpers (taken over from Claude A, on the owner's word) | 23 Dec, 07:40 | `work-next`: balancing, BioRand, VR; `gui_win.cpp`, `addons/vr.lua`, docs | 13.60 (was 13.55) |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
