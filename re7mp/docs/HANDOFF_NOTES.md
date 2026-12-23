@@ -7,7 +7,8 @@ Updated by the senior with every release. The newest entry is first. Treat these
 - **Seen working:** the game starts in VR (OpenXR); the hands are read at 0 cm from REFramework's own place; the other game shows them within about 3 cm, at rest and moved (heights and reach of both hands, forearm, head), and puts them back; `R_Wep` hangs on `R_Hand`; left hand up + grip: a short trigger pings, held 2 s teleports (4 m) with one black moment; the grip revive (3 s) got a downed player up with full health; the mod's messages show as subtitles; no errors on either side.
 - **Changed (`addons/vr.lua`):** "Story" and "Model" chat lines (the debug callouts) no longer become subtitles.
 - **Also seen:** one player got up from the dinner chair and the other followed (`CFG.chair`, 13.54).
-- **Not tried:** guns and melee in VR, F2 with the stick, spectating, holding hands (needs two VR players), the head's turn, kneeling, walking.
+- **Weapons (Jack in the house, the VR player is the joiner):** three pistol shots, 100 health each, the same in both games; two knife swings that touched him took 100 and 50, the same in both games (the 13.36 worry about a joiner's VR melee). The pistol and the knife sit in the real hand on the other screen; the arms and sleeves look natural.
+- **Not tried:** F2 with the stick, spectating, holding hands (needs two VR players), the head's turn, kneeling, walking.
 - How it is set up: private, `XR_RUNTIME_JSON` for one process; a pretend controller counts as idle, so `VR_MotionControlsInactivityTimer` is set very high in that copy.
 
 ## 13.63 (not released), 23 Dec, by Claude A: balancing for each boss
