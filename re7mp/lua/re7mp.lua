@@ -44700,7 +44700,49 @@ function W.manager_of(root)
     return c
 end
 
--- { { name, go, drawn, attached } ... } for the weapons the manager lists, or nil
+-- (13.67, 23 Dec, the owner: "Jack sometimes has multiple weapons in his hand") A PARENT IS NOT ALWAYS HIS HAND. re7.exe, Em3000ActionController.processAttackDave (the deputy's scene before the garage
+-- fight): he lets go of the shovel (EquipManager.dropWeapon), the game hangs it on the scene's own object (Util.connectParent, the event task's ownerObj), still drawn, and then he takes the axe. "attached"
+-- was "has a parent", so the game that runs him told "FireAxe,Shovel" for the whole fight (its list: "Shovel+@,Roller-,FireAxe+@"). The copy never let go of its shovel: taking the axe put it away, and
+-- 0.5 s later it was shown again in the same hand ("showed Shovel"). So for Jack "attached" means: hanging on his own body. True / false, nil when it cannot be read.
+function W.on_body(root, par)
+    local body = W.addr_of(root.go)
+    if not body then return nil end
+    for _ = 1, 12 do
+        if par == nil then return false end
+        local okg, go = pcall(function() return par:call("get_GameObject") end)
+        if not okg or go == nil then return nil end
+        if W.addr_of(go) == body then return true end
+        local okp, up = pcall(function() return par:call("get_Parent") end)
+        if not okp then return nil end
+        par = up
+    end
+    return nil
+end
+
+-- (13.67) the game that RUNS Jack: his manager knows one weapon per hand and puts only that one away. One that this script showed while he was a copy here is not known to it and would stay beside the next
+-- one. Hidden only when a weapon the manager does know is drawn on his body as well: a single weapon always stays, and so do two in two hands.
+function W.clear_old(root, list)
+    local held = {}
+    for _, w in ipairs(list) do if w.drawn and w.attached then held[#held + 1] = w end end
+    if #held < 2 then return end
+    local mgr, known, any = W.manager_of(root), {}, false
+    for _, get in ipairs({ "get_equipWeaponRight", "get_equipWeaponLeft" }) do
+        local ok, a = pcall(function() local wp = mgr:call(get) return wp ~= nil and W.addr_of(wp:call("get_GameObject")) or nil end)
+        if not ok then return end
+        if a then known[a] = true end
+    end
+    for _, w in ipairs(held) do w.known = known[W.addr_of(w.go) or 0] == true any = any or w.known end
+    if not any then return end
+    for _, w in ipairs(held) do
+        if not w.known and pcall(function() w.go:call("set_DrawSelf", false) end) then
+            w.drawn = false
+            W.n.hidden = W.n.hidden + 1
+            W.note(string.format("%s: hid %s (an older weapon still in his hand)", root.name, w.name))
+        end
+    end
+end
+
+-- { { name, go, drawn, attached, away } ... } for the weapons the manager lists, or nil; away (13.67, Jack only): it hangs on something that is not his body
 function W.list(root)
     local mgr = W.manager_of(root)
     if not mgr then W.n.no_manager = W.n.no_manager + 1 return nil end
@@ -44709,6 +44751,7 @@ function W.list(root)
     local items = arr ~= nil and CFG.mold.items(arr) or nil
     if not items then W.n.no_weapons = W.n.no_weapons + 1 return nil end
     local out = {}
+    local jack = tostring(root.name):find(W.FAMILY2) ~= nil -- (13.67)
     for _, it in ipairs(items) do
         local a = W.addr_of(it)
         if not (a and W.dead[a]) then
@@ -44725,6 +44768,7 @@ function W.list(root)
                 local okd, dr = pcall(function() return go:call("get_DrawSelf") end)
                 local okp, par = pcall(function() return go:call("get_Transform"):call("get_Parent") end)
                 out[#out + 1] = { name = okn and tostring(nm) or "?", go = go, drawn = okd and dr == true, attached = okp and par ~= nil }
+                if jack and okp and par ~= nil and W.on_body(root, par) == false then out[#out].attached, out[#out].away = false, true end -- (13.67)
             elseif a then
                 W.dead[a] = true -- a weapon the game destroyed: never asked again (the other mod's lesson: 28 exceptions a second)
             end
@@ -44777,23 +44821,26 @@ function W.update(now)
         W.read_at = now
         for _, root in ipairs(W.roots()) do
             local name = root.name
+            if W.sent[name] and W.is_copy(name) then W.sent[name] = nil end -- (13.67) what I told while I ran him says nothing about the next time I do
             if W.fam(name) and root.go and not W.is_copy(name) then
                 local okl, list = pcall(W.list, root)
                 if okl and list then
                     W.n.reads = W.n.reads + 1
+                    if tostring(name):find(W.FAMILY2) then pcall(W.clear_old, root, list) end -- (13.67)
                     local key = W.key_of(list)
                     local sig = {}
-                    for _, w in ipairs(list) do sig[#sig + 1] = w.name .. (w.drawn and "+" or "-") .. (w.attached and "@" or "") end
+                    for _, w in ipairs(list) do sig[#sig + 1] = w.name .. (w.drawn and "+" or "-") .. (w.attached and "@" or w.away and "^" or "") end
                     local sj = table.concat(sig, ",")
                     local seen = W.seen[name]
                     if not seen or seen.sig ~= sj then
                         W.seen[name] = { sig = sj, weapons = sig, drawn_here = key, at = os.clock() }
-                        W.note(string.format("%s: the manager lists %s (+ drawn, @ attached); drawn and attached: %s", name, sj, key))
+                        W.note(string.format("%s: the manager lists %s (+ drawn, @ attached, ^ on another object); drawn and attached: %s", name, sj, key))
                     end
                     local s0 = W.sent[name]
                     -- "-" (nothing drawn and attached here) is NOT sent: a runner whose Mia shows no weapon yet (a body just handed over) would otherwise wipe the weapon the other game still shows.
                     -- Once I do send one, mine counts and the other player's old word is dropped.
-                    if key ~= "-" and peer_present(now) and CFG.own and (not s0 or s0.key ~= key or now - s0.at >= W.SEND_EVERY) then
+                    -- (13.67) Jack only: once I told a weapon and he holds none any more (the axe put away for the car), "-" is told, or the copy would keep the last one in its hand.
+                    if (key ~= "-" or (s0 and tostring(name):find(W.FAMILY2))) and peer_present(now) and CFG.own and (not s0 or s0.key ~= key or now - s0.at >= W.SEND_EVERY) then
                         W.sent[name] = { key = key, at = now }
                         net_send(CFG.own.MSG, "w|" .. name .. "|" .. key)
                         W.n.sent = W.n.sent + 1
@@ -44817,6 +44864,9 @@ function W.update(now)
                         local okl, list = pcall(W.list, root)
                         -- (12.57) a copy, the host's body of one the joiner runs, or a body whose own game shows nothing in its hand (a Jack just handed over, still empty-handed)
                         if okl and list and not (W.is_copy(name) or W.is_mine_for_host(name) or W.key_of(list) == "-") then list = nil end
+                        if okl and list and not (W.is_copy(name) or W.is_mine_for_host(name)) then -- (13.67) he runs here and has just put a weapon down in a scene: his hand is empty on purpose
+                            for _, it in ipairs(list) do if it.away then list = nil break end end
+                        end
                         if okl and list and W.in_car(name) then list = nil end -- (13.51)
                         local vision = enemy.vision_here(name) -- (13.65)
                         if vision and enemy.driven[name] and enemy.driven[name].parked_hidden then -- she is away: a saw that is not in her hand goes too
@@ -44832,7 +44882,8 @@ function W.update(now)
                                 local want_it = wanted[it.name] ~= nil
                                 if vision and want_it and it.name:lower():find("chainsaw", 1, true) then if not it.attached then pcall(W.vision_equip, name, root, it, now) end -- (13.65)
                                 elseif wanted[it.name] == true and not it.attached then pcall(W.equip, name, root, it, now) end -- (12.57) not in the hand at all: showing it would not put it there
-                                if want_it and not it.drawn then
+                                if it.away then -- (13.67) it lies in a scene, not in his hand: neither shown nor hidden (when he should hold it, W.equip above takes it)
+                                elseif want_it and not it.drawn then
                                     local ok = pcall(function() it.go:call("set_DrawSelf", true) end)
                                     if ok then W.n.shown = W.n.shown + 1 W.note(string.format("%s: showed %s (the one that runs her has it drawn)", name, it.name)) else W.n.errors = W.n.errors + 1 end
                                 elseif not want_it and it.drawn and w.key ~= nil then
