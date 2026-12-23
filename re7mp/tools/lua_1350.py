@@ -11,7 +11,7 @@ L = LuaRuntime()
 L.execute('''NOW = 100 os = { clock = function() return NOW end } LOG = {} CALLS = {}
 function say(t) LOG[#LOG + 1] = t end function note(t) LOG[#LOG + 1] = t end function said(p) for _, l in ipairs(LOG) do if l:find(p, 1, true) then return true end end return false end
 sdk = { typeof = function(n) return n end, find_type_definition = function() return { get_method = function() return { call = function(_, _, go) go.gone = true end } end } end }
-state = { role = "client", pose = {}, speed = 0, local_pos = { x = 0, z = 0 } } enemy = { remote = {} } tracer = { crumb = function() end } FLAGS = {} SENT = {}
+state = { role = "client", pose = {}, speed = 0, local_pos = { x = 0, z = 0 } } enemy = { remote = {}, in_ch4 = function() return false end } tracer = { crumb = function() end } FLAGS = {} SENT = {}
 function net_send(k, p) SENT[#SENT + 1] = p end function peer_present() return true end function as_text(v) return v end
 CFG = { marg = { jobs = {} }, miawalk = { flag = function(n) return FLAGS[n] end }, POSE_RUN = 1, clip = { get = function() end }, mold = { items = function(a) return a end } }
 function run_jobs() for _, j in ipairs(CFG.marg.jobs) do j() end CFG.marg.jobs = {} end
