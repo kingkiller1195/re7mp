@@ -14763,7 +14763,7 @@ function FG.apply(now)
                 drop = true
                 FG.n.gave_up = FG.n.gave_up + 1
                 FG.event(name .. ": held for " .. FG.PENDING_S .. " s: given up")
-            elseif not FG.garage_hold(name, now) then
+            elseif not FG.garage_hold(name, now) and not (CFG.cakefire and CFG.cakefire.hold(name, now)) then -- (13.54: the cake's fire first)
                 p.tries, p.next = p.tries + 1, now + FG.TRY_GAP
                 done = done + 1
                 FG.write_true(e, name)
@@ -23640,6 +23640,7 @@ dbg.extra = function()
         body_bags = CFG.bags and CFG.bags.report() or nil, -- 13.3
         marguerite = CFG.marg and CFG.marg.report() or nil, cut_hand = CFG.armcut and CFG.armcut.report() or nil, ethan_watch = CFG.watch and CFG.watch.report() or nil, door_insects = CFG.doorbugs and CFG.doorbugs.report() or nil, burning_and_nests = CFG.burn and CFG.burn.report() or nil, enemy_tree_numbers = CFG.mtree and CFG.mtree.report() or nil, shotgun_statue = CFG.statue and CFG.statue.report() or nil, birthday_room = CFG.bday and CFG.bday.report() or nil, -- 13.4, 13.8, 13.9, 13.10
         tripwire_bombs = CFG.bombs and CFG.bombs.report() or nil, -- 12.155
+        cake_fire = CFG.cakefire and CFG.cakefire.report() or nil, -- 13.54
         remote_bombs = CFG.rbomb and CFG.rbomb.report() or nil, -- 13.53
         spawn_triggers = CFG.spawns and CFG.spawns.report() or nil, -- 12.155
         gimmick_sync = CFG.gsync and CFG.gsync.report() or nil, -- 12.82
@@ -36219,6 +36220,7 @@ function GS.forget_all()
     GS.m, GS.sc = {}, nil
     if GS.mia then release(GS.mia) GS.mia = nil end
     if GS.knock then release(GS.knock) GS.knock = nil end -- (12.110)
+    if CFG.cakefire then pcall(CFG.cakefire.found, {}, os.clock()) end -- (13.54)
 end
 -- the scene's machines, SCAN_BATCH a tick (findComponents once per round)
 function GS.scan_step(now)
@@ -36251,6 +36253,7 @@ function GS.scan_step(now)
             S.seen_go[addr] = true
             if nm == GS.MIA then S.mia = { go = go, addr = addr, fsm = f, name = nm } return end
             if nm:match("_SeKnockDoor_BathRoom$") then S.knock = { go = go, addr = addr, fsm = f, name = nm } end -- (12.110: GS.knock_tick; the knock itself is not shared)
+            if CFG.cakefire and CFG.cakefire.PART[nm] then S.cake = S.cake or {} table.insert(S.cake, { addr = addr, fsm = f, name = nm, part = CFG.cakefire.PART[nm] }) end -- (13.54)
             local par = "-"
             pcall(function() par = go:call("get_Transform"):call("get_Parent"):call("get_GameObject"):call("get_Name") or "-" end)
             if not GS.wanted(nm, par) then
@@ -36304,6 +36307,7 @@ function GS.scan_step(now)
         pcall(function() S.knock.fsm:add_ref() end)
         GS.knock = S.knock
     elseif not S.knock and GS.knock then release(GS.knock) GS.knock = nil end
+    if CFG.cakefire then pcall(CFG.cakefire.found, S.cake or {}, now) end -- (13.54)
     GS.sc = nil
 end
 -- my machines' steps: told to the other game (not the ones it made here, not a polling loop)
@@ -36616,6 +36620,7 @@ function GS.update(now)
     pcall(GS.knock_tick, now)
     pcall(GS.tv_tick, now) -- (12.155)
     pcall(GS.flag_tick, now) -- (13.9)
+    if CFG.cakefire then pcall(CFG.cakefire.tick, now) end -- (13.54)
 end
 function GS.receive(payload)
     local seq, key, n, from, to, d = tostring(payload):match("^(%d+)|([^|]+)|(%d+)|([%w_]+)|([%w_]+)|?(%d*)$")
@@ -36658,6 +36663,110 @@ function GS.report()
 end
 end
 net_on(CFG.gsync.MSG, function(payload) pcall(CFG.gsync.receive, payload) end)
+
+-- (13.54, 23 Dec, the owner: "the fire after the cake explodes in lucas area not showing up for host too") THE ROOM ON FIRE. It is missing for whoever put the candle on the cake (the host, in every report we
+-- have of the tape). READ in the level's files (FF040_MainFlow, PlBlowOff.fsm, Cake_Yuka_Drum_Exp.fsm, Prefab sm1779_Cake01A Fsm_Explosion.fsm): the cake's machine bursts in "new state AC5B989D"; the
+-- script 500_PlBlowOff_BbmOff sees that, turns the lights to fire light, waits 6 s for the player to get up, and only THEN sets the player alight (sm1779_pl3000_Burn) and starts 500_Yuka_Exp_Proc
+-- (Execute_TimeLine: the burning floor, the scorched drum, the flames envm_chapter3_05). Its StateEnd raises FF040_Main_BurstCakeEvent, and that flag takes the story from step 500 to 600, which switches
+-- these scripts off. Both games burst the cake (item use, 12.x), but the one who watches is up to half a second ahead: its machine starts at CandleStart1, the candle player's own passes through the item
+-- screen first. MEASURED in five bursts out of four reports (12.153, 13.11 twice, 13.38 twice): each time it was the candle player's game that got the flag "for the other player's sake", 13.9 to 14.0 s
+-- after the candle, while its own 6 s ran until 13.5 to 14.5 s. So the fire was switched off a moment before it began. Ethan's own room (1070_..., c03_4_Main_PazzleRoom_BurstCakeEvent) is built the same.
+-- NOW: that flag, and the story point that follows it (sendNo 600), wait here while my own script is under way, HOLD_S at most; it raises the flag itself when it is through. NOT SEEN IN THE GAME YET.
+-- hold: only while the burst runs or is about to; a game whose cake does not burst (another room, joined later) takes the flag at once, as before.
+CFG.cakefire = { on = true, HOLD_S = 16, EVERY = 0.1, at = -100, m = {}, held = {}, lines = {}, n = { bursts = 0, floor_burned = 0, no_fire = 0, flag_held = 0, step_held = 0, gave_up = 0 },
+    PART = { ["500_PlBlowOff_BbmOff"] = "blow", ["1070_PlBlowOff_BbmOff"] = "blow", ["500_Yuka_Exp_Proc"] = "floor", ["1070_Yuka_Exp_Proc"] = "floor", sm1779_Cake01A_Explosion = "cake" },
+    FLAG = { FF040_Main_BurstCakeEvent = true, c03_4_Main_PazzleRoom_BurstCakeEvent = true },
+    -- the cake from the candle on it to the burst (GS.state takes the spaces out of the unnamed steps); NoBomb_Play: Ethan's cake when he knew the trick, it opens without a fire
+    SOON = { CandleStart1 = true, newstate3B2A837F = true, newstate6A12B3B2 = true, newstateA1920754 = true, newstateCE4E9C38 = true, newstateAC5B989D = true, NoBomb_Play = true } }
+do
+local K = CFG.cakefire
+function K.note(text)
+    K.lines[#K.lines + 1] = string.format("%.1f %s", os.clock(), text)
+    while #K.lines > 40 do table.remove(K.lines, 1) end
+    pcall(say, "cake fire: " .. text)
+end
+-- the machines the level scan (GS.scan_step) met this round; kept with a reference of our own, like its others
+function K.found(list, now)
+    local keep = {}
+    for _, f in ipairs(list) do
+        local r = K.m[f.addr]
+        if r then K.m[f.addr] = nil else
+            pcall(function() f.fsm:add_ref() end)
+            r = { fsm = f.fsm, name = f.name, part = f.part, st = CFG.gsync.state(f.fsm) }
+        end
+        keep[f.addr] = r
+    end
+    for _, r in pairs(K.m) do pcall(function() r.fsm:release() end) end
+    K.m = keep
+end
+function K.coming() -- the fire is still to come in this game: my own script is under way, or my cake is about to burst
+    for _, r in pairs(K.m) do
+        local st = CFG.gsync.state(r.fsm)
+        if r.part == "blow" and st and st ~= "State00" and st ~= "StateEnd" then return true, r.name .. " is in " .. st end
+        if r.part == "cake" and st and K.SOON[st] then return true, "the cake is in " .. st end
+    end
+    return false
+end
+function K.waiting(key, now)
+    if not K.on then return false end
+    local h = K.held[key]
+    if h and now - h.asked > 30 then K.held[key], h = nil, nil end -- (an older burst: a Retry)
+    if h then h.asked = now if h.over then return false end end
+    local yes, why = K.coming()
+    if not yes then
+        if h then h.over = true K.note(string.format("%s waited %.1f s here, my own fire is through", key, now - h.at)) end
+        return false
+    end
+    if not h then
+        K.held[key] = { at = now, asked = now }
+        K.note(string.format("%s waits: my own fire is still to come (%s)", key, tostring(why)))
+        return true, true
+    end
+    if now - h.at > K.HOLD_S then
+        h.over = true
+        K.n.gave_up = K.n.gave_up + 1
+        K.note(string.format("%s: let through after %d s, my own is still not done (%s)", key, K.HOLD_S, tostring(why)))
+        return false
+    end
+    return true
+end
+function K.hold(flag, now)
+    if not K.FLAG[flag] then return false end
+    local ok, yes, first = pcall(K.waiting, flag, now)
+    if ok and yes and first then K.n.flag_held = K.n.flag_held + 1 end
+    return ok and yes == true
+end
+function K.hold_part(part, now) -- the story steps of the tape (ff040_Main) and of Lucas's puzzle room (c03_4_Main, c03_4C_Main)
+    local p = tostring(part):lower()
+    if not (p:find("^ff040") or p:find("^c03_4")) then return false end
+    local ok, yes, first = pcall(K.waiting, "the story step of " .. p, now)
+    if ok and yes and first then K.n.step_held = K.n.step_held + 1 end
+    return ok and yes == true
+end
+function K.tick(now) -- for the report: did the cake burst here, and did the floor burn after it
+    if now - K.at < K.EVERY or next(K.m) == nil then return end
+    K.at = now
+    for _, r in pairs(K.m) do
+        local st = CFG.gsync.state(r.fsm)
+        if st and r.st and st ~= r.st then
+            K.note(string.format("%s: %s -> %s", r.name, r.st, st))
+            if r.part == "cake" and (st == "newstateAC5B989D" or (st == "BombEnd" and r.st ~= "newstateAC5B989D")) then K.n.bursts = K.n.bursts + 1 K.burst_at = now end
+            if r.part == "floor" and (st == "Execute_TimeLine" or st == "Execute_StartTimeLine") and K.burst_at then K.n.floor_burned = K.n.floor_burned + 1 K.burst_at = nil end
+        end
+        if st then r.st = st end
+    end
+    if K.burst_at and now - K.burst_at > 12 then
+        K.burst_at = nil
+        K.n.no_fire = K.n.no_fire + 1
+        K.note("12 s after the cake burst the floor's script had not been seen running here")
+    end
+end
+function K.report()
+    local rows = {}
+    for _, r in pairs(K.m) do rows[#rows + 1] = r.name .. ": " .. tostring(r.st) end
+    return { about = "13.54: the room on fire after Lucas's cake: the other game's burst flag waits until my own fire has begun", on = K.on, counts = K.n, scripts = rows, log = K.lines }
+end
+end
 
 -- (12.65, 6 Dec, the owner: "I think the item box should be shared, lets do your safe Idea and the probe at the same time") THE SHARED ITEM BOX. The box's contents are app.ItemBoxData
 -- inside the player's app.Inventory (the 5 Dec probe: <ItemBoxData>k__BackingField, its _Items list of app.ItemBoxData.ItemParam; the game's own calls addItem, removeItem, findItem,
@@ -38928,6 +39037,7 @@ function M.update(now)
     if not why and M.ran_at and M.ran_at[step.key] and now - M.ran_at[step.key] < M.STEP_GAP_S and now >= M.ran_at[step.key] then
         why = string.format("its last step ran %.0f s ago (each step gets %d s)", now - M.ran_at[step.key], M.STEP_GAP_S)
     end
+    if not why and CFG.cakefire and CFG.cakefire.hold_part(step.r and step.r.name, now) then why = "the fire of Lucas's cake is still to come here" end -- (13.54)
     if why then
         M.blocked = why
         M.held_why[why] = (M.held_why[why] or 0) + 1
