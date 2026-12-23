@@ -55383,7 +55383,7 @@ function F.install()
         local code = nm == F.START and "0" or nm == F.NORMAL and "off" or nm == F.LOOPS["1"] and "1" or nm == F.LOOPS["2"] and "2"
         if not code then return end
         local by = F.script and os.clock() - F.script_at < 0.05 and tostring(F.script):gsub("[^%w_]", ""):sub(1, 60) or "?"
-        F.q[#F.q + 1] = { code = code, key = (by:gsub("_%d$", "")) } -- (20_FB_StartEffect_2ndBattleB_1 and _2 are the same vision at two doors)
+        F.q[#F.q + 1] = { code = code, name = by, key = (by:gsub("_%d$", "")) } -- (20_FB_StartEffect_2ndBattleB_1 and _2 are the same vision at two doors)
     end)
     F.n.hooks = F.n.hooks + 1
 end
@@ -55456,7 +55456,21 @@ function F.kicked(k, now) -- my own level kicked one of the four
         if F.shown then F.rest, F.shown, F.n.own_took_over = F.shown.code, nil, F.n.own_took_over + 1 end -- (it goes on as mine; the end is my script's)
         F.note("mine begins: " .. o.key .. " (filter " .. o.code .. ")")
     elseif k.code ~= "0" and k.code ~= o.code then o.code, o.playing, o.quiet, o.told_at = k.code, nil, nil, nil end
+    if k.code ~= "off" and k.name and k.name ~= "?" then o.name = k.name end
     F.had[o.key] = now
+end
+-- (13.70, 23 Dec, the owner: "Flashback filter inconsistency") THE HOST'S FILTER WAS TAKEN OFF IN THE MIDDLE OF THE VISION. PROVEN by the 23 Dec 22:09 pair (host clock = joiner clock + 54.7 s): the host's
+-- 100_FlashBack01_StartEffect kicked the filter at 4384.7, the story step rose 50 -> 100 at 4385.1 (the vision's own beginning), and "the story went on" put the host's screen back at 4395.3, while that
+-- script still ran until 4406.7 and the joiner kept the filter. A step that rises says nothing by itself: the story ends a script by switching its object off (setUpdateSelf). So while the vision's script
+-- is still on it is left alone: a rise within START_S of the beginning is its own and forgotten, a later one waits HOLD_S at most. A script that is off or gone (the engine room): after MOVED_S, as before.
+F.START_S, F.HOLD_S = 3, 90
+function F.running(o)
+    local on = false
+    pcall(function()
+        local go = o.name and scene_object():call("findGameObject(System.String)", o.name)
+        on = go ~= nil and go:call("get_UpdateSelf") == true
+    end)
+    return on
 end
 function F.look_own(now)
     local o = F.own
@@ -55478,6 +55492,9 @@ function F.look_own(now)
             local was = o.steps[nm]
             if was and st > was and not (nm:find("^c04_3_Main") and was >= 30) then o.moved = now end
         end
+    elseif now - o.moved >= F.MOVED_S and F.running(o) and (o.moved - o.at <= F.START_S or now - o.moved < F.HOLD_S) then -- (13.70)
+        if not o.held then o.held, F.n.kept_on = true, (F.n.kept_on or 0) + 1 F.note("the story step rose, but its script is still on: mine stays (" .. o.key .. ")") end
+        if o.moved - o.at <= F.START_S then o.steps, o.moved = F.steps(), nil end
     elseif now - o.moved >= F.MOVED_S then
         F.n.own_left_on = F.n.own_left_on + 1
         F.normal({ o.code }, "mine was left on when the story went on (" .. o.key .. ")", true)
@@ -55969,11 +55986,55 @@ function W.make_display(k)
     W.disp.retry_at = W.again <= W.AGAIN_N and os.clock() + W.AGAIN_S or nil
     W.note("no display of its own (" .. (why and "" or step .. ": ") .. tostring(why or err):sub(1, 100) .. "): its screen is left off, so it does not show my health")
 end
+-- (13.70, 23 Dec, the owner, again on 13.67: "Ethan doesn't have the right watch health screen") NOT EXPLAINED YET. Both files of 23 Dec 21:30 and 22:09 have everything right that was written down: the
+-- health told (327, 991), the frame put on (601 = the last one of the line's clip in ui2050.gui, so above 60 % is full in the game too), the second picture on the screen (same size, the material's only one).
+-- What was not known: whether it STAYS. The game puts "STAGE" and the frame on again with every update (updateHp); here it was done once and only remembered. Now the display is asked at every look, and
+-- what has changed by itself is counted (drift) and put on again. W.snapshot keeps what both displays really hold while the watch is worn: the reports were made on the ship, when it was off.
+function W.recheck(d)
+    for _, path in ipairs({ "c_all/c_hp/c_stage", "c_all/c_hp_icon" }) do
+        local want, key, mark = d.set[path], path .. "#", path .. "~"
+        local el = want and d.gui:call("getObject(System.String, System.Type)", path, sdk.typeof("via.gui.Panel")) or nil
+        if el ~= nil then
+            local st, f = W.text(el:call("get_PlayState")), tonumber(el:call("get_PlayFrame"))
+            local what = st ~= want and "state " .. tostring(st) or nil
+            if d.set[key] and not what then
+                if d.set[mark] == nil then d.set[mark] = f -- (the first look after it was set: the clip ends at 601)
+                elseif f and math.abs(f - d.set[mark]) > 1 then what = string.format("frame %.0f, not %.0f", f, d.set[mark]) end
+            end
+            if what then
+                W.n.drift = (W.n.drift or 0) + 1
+                if W.n.drift <= 6 then W.note(path .. " changed by itself: " .. what .. ", put on again") end
+                d.set[path], d.set[key], d.set[mark] = nil, nil, nil
+            end
+        end
+    end
+end
+function W.snapshot(now) -- read only, every CHECK_S while it is worn; the last one is kept for the report
+    local s = { at = math.floor(now), told = W.their_hp, my_frame = W.hp }
+    local function look(g)
+        local out = {}
+        for _, path in ipairs({ "c_all/c_hp", "c_all/c_hp/c_stage", "c_all/c_hp_icon" }) do
+            pcall(function()
+                local el = g:call("getObject(System.String, System.Type)", path, sdk.typeof("via.gui.Panel"))
+                out[path] = string.format("%s %.0f play=%s @%x", tostring(W.text(el:call("get_PlayState"))), tonumber(el:call("get_PlayFrame")), tostring(el:call("get_Play")), el:get_address())
+            end)
+        end
+        return out
+    end
+    s.their_display = look(W.disp.gui)
+    pcall(function() s.my_display = look(W.gui:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("via.gui.GUI"))) end) -- (the same address in both = one display for two watches)
+    pcall(function() -- is the frame my own watch gives really my health?
+        local dc = player_object():call("getComponent(System.Type)", sdk.typeof("app.DamageController"))
+        s.my_health, s.my_full = tonumber(dc:call("get_health")), tonumber(dc:call("get_maxHealth"))
+    end)
+    W.last_look = s
+end
 function W.show() -- their states on the copy's display; what is not about health is as on my own watch
     local d, t = W.disp, W.theirs
     if not (d and d.gui and t) then return end
     if d.gui:call("get_Ready") ~= true then return end
     d.set = d.set or {}
+    W.recheck(d)
     local function set(path, st)
         if not path or not st or st == "-" or st == "" or d.set[path] == st then return end
         local el = d.gui:call("getObject(System.String, System.Type)", path, sdk.typeof("via.gui.Panel"))
@@ -55995,7 +56056,7 @@ function W.show() -- their states on the copy's display; what is not about healt
         if el ~= nil and (d.set[path .. "#"] ~= W.their_hp or el:call("get_Play") ~= false) then
             el:call("set_Play", false)
             el:call("set_PlayFrame", W.their_hp + 0.0)
-            d.set[path .. "#"] = W.their_hp
+            d.set[path .. "#"], d.set[path .. "~"] = W.their_hp, nil
             W.n.hp_set = (W.n.hp_set or 0) + 1
             W.shown = tonumber(el:call("get_PlayFrame"))
         end
@@ -56067,6 +56128,7 @@ function W.tick(now) -- the body's game phase
     local d = W.disp
     if d and d.gui and now >= (d.check_at or 0) then -- (13.59) is it still the second picture? The body's materials can be put on again
         d.check_at = now + W.CHECK_S
+        pcall(W.snapshot, now) -- (13.70)
         if W.kept_shared(k, d.slots) then
             W.n.reverted = (W.n.reverted or 0) + 1
             d.gui, d.retry_at = nil, now -- (the next look makes it again; after AGAIN_N times on one part the screen stays off)
@@ -56079,7 +56141,7 @@ end
 function W.report()
     return { about = "13.50: Ethan's watch on the other player's arm, with their health", on = W.on, mine = W.mine, theirs = W.theirs, worn = W.kid(W.NAME) ~= nil,
         display = W.disp ~= nil and W.disp.gui ~= nil, missing_panel = W.disp and W.disp.missing or nil, crash_marker = tracer.watch_suspect or nil, counts = W.n, last_error = W.last_error, log = W.lines,
-        health = { mine = W.hp, my_lowest = W.hp_low, theirs = W.their_hp, their_lowest = W.their_low, on_their_arm = W.shown }, pictures = W.pics } -- (13.59) 0 to 1000
+        health = { mine = W.hp, my_lowest = W.hp_low, theirs = W.their_hp, their_lowest = W.their_low, on_their_arm = W.shown }, pictures = W.pics, last_look = W.last_look } -- (13.59) 0 to 1000
 end
 end
 
