@@ -31803,7 +31803,7 @@ function CFG.mbank.read_overlay(m, now, tb)
                         end
                     end
                     if seen then seen.n = seen.n + 1 end
-                    if best == nil and row.name_label and M.OVERLAY[row.name_label] then
+                    if best == nil and row.name_label and M.OVERLAY[row.name_label] and not (row.bank == 0 and (row.motion == 2006 or row.motion == 2007)) then -- (13.54, 23 Dec, the owner: "picking up weapon inspection freezes feet") 2006 is named pl0000_Knife_GetWep, so looking at a new weapon counted as a melee swing and went out as the whole-body clip (both 23 Dec files: label melee, played as "their layer clip"). 13.51 sends it as an arms action (mask 120) as well, but the whole-body one still came along and could win for a moment at either end
                         best = { bank = row.bank, motion = row.motion, key = key, name = row.name, label = row.name_label, layer = li, frame = fr, type = tb }
                     end
                 end
