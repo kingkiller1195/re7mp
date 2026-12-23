@@ -10046,13 +10046,33 @@ end
 -- A copy that was driven by the host's clips (its own animation controller off) is killed when the host's dies, but it never plays its fall: the game counts it dead (no collision, no
 -- target) and it stands there. The kill paths mark it here; HIDE_S later, if the game still says it is dead, its body is no longer drawn. Nothing else is changed on it.
 CFG.deadhide = { HIDE_S = 6, list = {}, n = { marked = 0, hidden = 0, alive = 0, failed = 0 }, last = nil }
-function CFG.deadhide.mark(rec, why)
+-- (13.59, 23 Dec, the owner: "Bugs that marge spawns doesnt show for joiner") A DEAD INSECT KEPT ITS BODY. The old house has 3 bodies of each kind. Read in re7.exe: a body is free to be used again when it is
+-- asleep (EnemyGenerator.spawn looks for UpdateSelf off), and a dead one is put to sleep only through the spawn point that still names it (EnemyGenerator.doUpdate). The joiner's file: the insects whose
+-- "spawn point no longer names it" (3 at 1730.3, 2 at 2222.5) were killed here and stayed awake for good; after that every request for one more flying insect brought nothing (1905.4, 1933.4, 1935.4, 1985.5;
+-- 2230.0, 2308.3, and in her pit 2418.5 and 2422.5: one of her three was seen). Those whose point still named them were free again after 11 s. So a dead one that no point names is put to sleep here.
+-- Its collision stays on: a body that is used again would keep it off (and could not be hit).
+function CFG.deadhide.free_bug(it)
+    local D, go = CFG.deadhide, it.go
+    if not tostring(it.rec and it.rec.name):match("^[Ee]m5[45]") then return false end
+    if go:call("get_UpdateSelf") ~= true then D.n.bugs_free = (D.n.bugs_free or 0) + 1 return true end
+    local a = go:get_address()
+    for _, p in ipairs(CFG.mold.points or {}) do
+        local ok, b = pcall(function() return p.s:get_field("EnemyInstance"):get_address() end)
+        if ok and b == a then D.n.bugs_named = (D.n.bugs_named or 0) + 1 return true end -- (the game's own to clear away)
+    end
+    go:call("set_UpdateSelf", false)
+    if it.c then pcall(CFG.molded.repool, it.c) end
+    D.n.bugs_freed = (D.n.bugs_freed or 0) + 1
+    pcall(say, "dead copies: " .. tostring(it.rec.name) .. ": no spawn point names it: its body is free again")
+    return true
+end
+function CFG.deadhide.mark(rec, why, c)
     local D = CFG.deadhide
     if type(rec) ~= "table" or #D.list >= 40 then return end
     local go = rec.go
     if go == nil and rec.xf ~= nil then pcall(function() go = rec.xf:call("get_GameObject") end) end
     if go == nil then return end
-    D.list[#D.list + 1] = { rec = rec, go = go, at = os.clock(), why = why }
+    D.list[#D.list + 1] = { rec = rec, go = go, at = os.clock(), why = why, c = c }
     D.n.marked = D.n.marked + 1
 end
 function CFG.deadhide.update(now)
@@ -10076,10 +10096,11 @@ function CFG.deadhide.update(now)
             if okd and dead == true then
                 if pcall(it.go.call, it.go, "set_DrawSelf", false) then
                     D.n.hidden = D.n.hidden + 1
-                    pcall(function() -- (13.41) hidden is not gone: its collision goes too
+                    local okb, bug = pcall(D.free_bug, it) -- (13.59)
+                    if not (okb and bug == true) then pcall(function() -- (13.41) hidden is not gone: its collision goes too
                         local col = it.go:call("getComponent(System.Type)", sdk.typeof("via.physics.Colliders"))
                         if col then col:call("set_Enabled", false) D.n.colliders_off = (D.n.colliders_off or 0) + 1 end
-                    end)
+                    end) end
                     D.last = string.format("%.1f  %s: dead here but still standing (%s): hidden", now, tostring(it.rec.name), tostring(it.why))
                     pcall(say, "dead copies: " .. tostring(it.rec.name) .. ": dead here but still standing (" .. tostring(it.why) .. "): hidden") -- (12.70: in the journal too)
                 else D.n.failed = D.n.failed + 1 end
@@ -10091,7 +10112,7 @@ end
 function CFG.deadhide.report()
     local D = CFG.deadhide
     -- (12.70) the 7 Dec files had no "dead_copies" at all: only plain numbers and text are written now
-    return { marked = D.n.marked, hidden = D.n.hidden, alive = D.n.alive, failed = D.n.failed, waiting = #D.list, last = D.last, about = "12.69: a copy the game counts dead but that still stands is hidden HIDE_S after its kill" }
+    return { marked = D.n.marked, hidden = D.n.hidden, alive = D.n.alive, failed = D.n.failed, waiting = #D.list, bugs_freed = D.n.bugs_freed, bugs_free = D.n.bugs_free, bugs_named = D.n.bugs_named, last = D.last, about = "12.69: a copy the game counts dead but that still stands is hidden HIDE_S after its kill" }
 end
 
 -- (13.49, 22 Dec, the testers: "molded don't flinch") A MOLDED'S CLIP CAN BE A TREE THAT CHOOSES ONE. 40/100 is no clip: it looks at where he was hit, from which side and how hard (variables of the
@@ -10628,15 +10649,19 @@ function enemy.die_here.step(root, e, now)
     if CFG.eanim then pcall(CFG.eanim.release, root.name, "the host's died: my copy dies by itself") end
     if d then enemy.let_go(root.name, d, false) enemy.driven[root.name] = nil end
     pcall(function() root.go:call("set_UpdateSelf", true) root.go:call("set_DrawSelf", true) end)
-    pcall(tracer.crumb, "pool", "selfDie on my copy of " .. root.name)
-    local ok, how = pcall(D.kill, root)
-    pcall(tracer.crumb, "clean", "my copy's own death asked for")
-    D.n.deaths = D.n.deaths + 1
-    if not ok then D.n.errors = D.n.errors + 1 end
-    local line = string.format("%s: the host's died: my copy has its actions back and dies by the game's own death (%s)", root.name, ok and tostring(how) or ("failed: " .. tostring(how):sub(1, 100)))
-    D.lines[#D.lines + 1] = string.format("%.1f %s", now, line)
-    while #D.lines > 10 do table.remove(D.lines, 1) end
-    enemy_note(line)
+    -- (13.59, 23 Dec) INSIDE THE GAME'S OWN TURN. The joiner's framework log at her end in the greenhouse: c0000005 in EffectManager.createEffectAutoDestroy <- Em3600ActionController.breakCoreCover <-
+    -- requestDeadAction <- selfDie <- this script's frame ("failed: Invoke threw an exception", 3345.6): she did not die here. The same cause as the spawns (13.5) and Jack's eye (13.2).
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+        pcall(tracer.crumb, "pool", "selfDie on my copy of " .. root.name)
+        local ok, how = pcall(D.kill, root)
+        pcall(tracer.crumb, "clean", "my copy's own death asked for")
+        D.n.deaths = D.n.deaths + 1
+        if not ok then D.n.errors = D.n.errors + 1 end
+        local line = string.format("%s: the host's died: my copy has its actions back and dies by the game's own death (%s)", root.name, ok and tostring(how) or ("failed: " .. tostring(how):sub(1, 100)))
+        D.lines[#D.lines + 1] = string.format("%.1f %s", now, line)
+        while #D.lines > 10 do table.remove(D.lines, 1) end
+        enemy_note(line)
+    end
     return true
 end
 
@@ -17474,7 +17499,7 @@ CFG.prop = {
         -- (13.45, 22 Dec, measured in two linked copies of the game) AND THE TABLE JACK BREAKS (sm9075_BreakbleTable00A, the game's spelling): broken and passable on the host, whole and solid on the
         -- joiner. The joiner's level script cannot do it: it waits for that game's own player near the table. setBreak(object, 0) broke it there too (DIRECT; the windows keep TestBreak). Other
         -- things of this type are still each game's own (walls, floors, doors: some are broken by scripts that run in both games, so each needs a look first).
-        { kind = "m", type = "app.MotionDestruct", field = "IsBroken", only = { "window", "sm9075_breakbletable", "sm9451_rightarea", "sm9048_breakwall" } }, -- (13.50, 23 Dec, the owner: "wall doesnt break for both when jack goes through it": sm9048_BreakWallanim, the hallway wall Jack grabs through; his grab breaks it in the grabbed player's game only; 13.54: and the solid wall behind it, P.wall_open) (13.49: sm9451, the basement wall the crawler comes through: "the wall did not break on the host". A script step of the game whose player set it off breaks it (app.fsm.SetMotionDestructBreak); seen in two copies: broken at the joiner, broken at the host)
+        { kind = "m", type = "app.MotionDestruct", field = "IsBroken", only = { "window", "sm9075_breakbletable", "sm9451_rightarea", "sm9048_breakwall", "sm9199_breakoldhouseundedoor" } }, -- (13.50, 23 Dec, the owner: "wall doesnt break for both when jack goes through it": sm9048_BreakWallanim, the hallway wall Jack grabs through; his grab breaks it in the grabbed player's game only; 13.54: and the solid wall behind it, P.wall_open) (13.49: sm9451, the basement wall the crawler comes through: "the wall did not break on the host". A script step of the game whose player set it off breaks it (app.fsm.SetMotionDestructBreak); seen in two copies: broken at the joiner, broken at the host)
     },
     tracked = {}, b_places = {}, scan_at = -100, scan_idx = 0, poll_at = -100, pend = {}, pend_at = -100, checks = {}, sent = {}, sent_order = {}, sent_times = {}, resend = {}, resend_at = 0,
     was_here = false, gone_at = nil, ever_here = false, dead = false, my_ch = nil, events = {}, last_error = nil, held_why = nil, status = "has not looked yet",
@@ -17506,6 +17531,28 @@ function P.wall_open() -- true: opened now; false: it was open; nil: not here
     P.n.wall_opened = (P.n.wall_opened or 0) + 1
     return true
 end
+-- (13.59, 23 Dec, the owner: "window doesnt break when marge comes out"; the picture: the joiner sees her lean through whole boards) THE GREENHOUSE WINDOW IS TWO OBJECTS TOO. The joiner's file:
+-- "window sm9313_GhBreakableWindow: broken here too" 3020.4, "broken 4 s later (true)" 3024.4, with the boards whole on the picture. The level's file: the boards one sees are sm9313_GhBeforeWindow
+-- (drawn, awake); the one that breaks, sm9313_GhBreakableWindow, is asleep until she comes. re7.exe, her own goal (app.Em3600.Goal.OrderSneakSet.activateOwn): setActive(first, off), setActive(second,
+-- on), her break effect, then setBreak(her, 0) on the second. Only the last was done here (by TestBreak), on a sleeping object behind the boards. Now the swap comes first. Her effect is not asked for.
+P.GHW, P.GHW_BEFORE = "sm9313_ghbreakablewindow", "sm9313_GhBeforeWindow"
+function P.is_ghw(r) return r.kind == "m" and tostring(r.name):lower():find(P.GHW, 1, true) ~= nil end
+function P.ghw_swap(r) -- true: swapped now; false: it was; nil: the boards are not here
+    local before = scene_object():call("findGameObject(System.String)", P.GHW_BEFORE)
+    if before == nil then return nil end
+    local go = r.c:call("get_GameObject")
+    if before:call("get_DrawSelf") == false then return false end
+    local set = sdk.find_type_definition("app.Util"):get_method("setActive(via.GameObject, System.Boolean, System.Boolean)")
+    set:call(nil, before, false, false)
+    set:call(nil, go, true, true)
+    P.n.ghw_swapped = (P.n.ghw_swapped or 0) + 1
+    return true
+end
+-- (13.59, the owner: "the boards still dont break for marge 1 fight") THE FLOOR OVER HER PIT (sm9199_BreakOldHouseUndeDoor02A, two parts). Most likely the greenhouse boards above are what was meant. The pit's
+-- floor breaks at a mark in the scene of the push, c03e61_00 (Em3100ActionController.processMotherFloorBreak: setBreak on every part; the same handler switches the house off, and that was seen in both games,
+-- host 2365.0, joiner 2412.0, so it ran in both that time). A net and a measurement, a GUESS: it is told like the windows, and a part still whole PIT_OWN_S after the word, with my scene over, is broken here.
+P.PIT, P.PIT_FLAG, P.PIT_OVER, P.PIT_OWN_S = "sm9199_breakoldhouseundedoor", "c03_3_Main_InsectFallEventLineOn", "c03_3_Main_InsectFallBattleFinish", 25
+function P.is_pit(r) return r.kind == "m" and tostring(r.name):lower():find(P.PIT, 1, true) ~= nil end
 function P.wall_look(now) -- both games: broken, but the solid one still stands (a game or a save from before 13.54)
     if now - (P.wall_at or -100) < P.WALL_LOOK_S then return end
     P.wall_at = now
@@ -17514,6 +17561,12 @@ function P.wall_look(now) -- both games: broken, but the solid one still stands 
             CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
                 local ok, was = pcall(P.wall_open)
                 if ok and was == true then P.event("Jack's wall: broken, but the solid wall was still standing here: opened") end
+            end
+        end
+        if P.is_ghw(r) and now - r.seen_at >= P.SETTLE_S and P.read(r) == true then -- (13.59) broken, but the whole boards are still in front of it
+            CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+                local ok, was = pcall(P.ghw_swap, r)
+                if ok and was == true then P.event("the greenhouse window: broken, but its whole boards were still there: taken away") end
             end
         end
     end
@@ -18113,6 +18166,11 @@ function P.apply_one(e, now)
     if e.kind == "d" and CFG.gsync and CFG.gsync.safe_shut(r.c) then P.n.safe_waits = (P.n.safe_waits or 0) + 1 return false end -- (13.54) the ship's safe: its paintings first
     local cur = P.read(r)
     if cur == nil then P.n.no_state = P.n.no_state + 1 return true end
+    if P.is_pit(r) then -- (13.59)
+        if cur == true then P.event("the floor over her pit: " .. r.name .. " broke by itself here")
+        elseif now - e.t < P.PIT_OWN_S or not (CFG.jackdo and CFG.jackdo.flag(P.PIT_FLAG) == true) or (CFG.guard and CFG.guard.why(now)) then return false
+        elseif CFG.busy and CFG.busy.ended_at and e.t < CFG.busy.ended_at and CFG.jackdo.flag(P.PIT_OVER) ~= true then return false end -- (told before a Retry of mine)
+    end
     if (boxy and cur == true) or (not boxy and cur == e.want) then P.n.already = P.n.already + 1 r.state = cur return true end
     pcall(tracer.crumb, "world", string.format("%s %s -> %s", e.kind, r.name, tostring(e.want)))
     r.mute_until = now + P.MUTE_S
@@ -18120,12 +18178,17 @@ function P.apply_one(e, now)
         local low = tostring(r.name):lower()
         local table_ = low:find("sm9075_breakbletable", 1, true) ~= nil
         local wall = P.is_wall(r) -- (13.54)
-        local direct = table_ or wall -- (13.45) see P.TYPES (13.50: the hallway wall)
+        local ghw = P.is_ghw(r) -- (13.59)
+        local direct = table_ or wall or ghw or P.is_pit(r) -- (13.45) see P.TYPES (13.50: the hallway wall)
         if wall and P.wall_stale(e) then return false end
         CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
             if P.read(r) ~= false then return end
             r.mute_until = os.clock() + P.MUTE_S
             if table_ then pcall(P.table_change) end -- (13.50)
+            if ghw then -- (13.59)
+                local oks, was = pcall(P.ghw_swap, r)
+                P.event("the greenhouse window: the whole boards " .. (not oks and "FAILED " .. tostring(was):sub(1, 60) or was and "taken away" or was == false and "were gone already" or "not found"))
+            end
             local ok, err = pcall(function()
                 if direct then r.c:call("setBreak(via.GameObject, System.Single)", r.c:call("get_GameObject"), 0.0) else r.c:call("TestBreak()") end
             end)
@@ -29944,7 +30007,7 @@ function CFG.molded.take(name, id, p, now)
             M.note(string.format("%s: this game's body was dead (health %s): %s", name, tostring(hp), okr and ("healed to " .. math.floor(mx)) or "the heal call failed"))
         end
     end)
-    if tostring(name):match("^[Ee]m4") then pcall(function() -- (13.51) a body used before: CFG.deadhide switched its collision off when it hid it dead
+    if tostring(name):match("^[Ee]m[45]") then pcall(function() -- (13.59: the insects too) (13.51) a body used before: CFG.deadhide switched its collision off when it hid it dead
         local col = go:call("getComponent(System.Type)", sdk.typeof("via.physics.Colliders"))
         if col and col:call("get_Enabled") == false then col:call("set_Enabled", true) M.n.colliders_back = (M.n.colliders_back or 0) + 1 end
     end) end
@@ -30150,7 +30213,7 @@ function CFG.molded.finish(name, c)
         M.note(string.format("%s: would not die by hits (%s): selfDie %s", name, tostring(why):sub(1, 120), done and "worked" or ("failed " .. tostring(oks or err):sub(1, 80))))
     end
     pcall(tracer.crumb, "clean", "molded kill finished")
-    if done then M.n.killed = M.n.killed + 1 pcall(CFG.deadhide.mark, rec, "molded copy") else M.n.kill_failed = M.n.kill_failed + 1 end -- (12.69)
+    if done then M.n.killed = M.n.killed + 1 pcall(CFG.deadhide.mark, rec, "molded copy", c) else M.n.kill_failed = M.n.kill_failed + 1 end -- (12.69)
     M.note(string.format("%s: the host's Molded is dead; this game's copy %s", name, done and "was killed" or "could not be killed (3 hits)"))
 end
 
@@ -30478,6 +30541,13 @@ function CFG.molded.ask(now)
     for id, w in pairs(M.want) do
         local p = by_id[id]
         if now > w.until_t or p == nil then
+            if w.asked and p and gm then -- (13.59) no body in all that time: say whether the pool has one to give
+                CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+                    local ok, free = pcall(gm.call, gm, "hasSpawanableInstance(app.EnemySpawnInfo)", p.s)
+                    M.n.no_body = (M.n.no_body or 0) + 1
+                    if M.n.no_body <= 20 then M.note("spawn point " .. id .. ": nothing came out in " .. M.ASK_FOR .. " s (a free body in its pool: " .. (ok and tostring(free) or "not known") .. ")") end
+                end
+            end
             M.want[id], M.asked_at[id] = nil, now
         elseif gm then
             local oki, inst = pcall(function() return p.s:get_field("EnemyInstance") end)
@@ -52895,6 +52965,46 @@ function G.snd.tick(now)
         end
     end
 end
+-- (13.59, 23 Dec, the owner: "Black goo still stays even when Marg grabs lantern") THE BLACK SWARM ON THE WATER OF HER HOLE AND THE BOARDS OF THE SIDE HOLE. Read in the level's files: the swarm is
+-- sm0000_Scale_VfxShallowWaterInsect; 700_Stateset_VfxShallowWaterInsect_Full starts it (EFF_Play) and one thing stops it: 800_EffectOff_InsectHoleWater (EFF_Stop), when THAT game's own player walks into its
+-- zone at the hole while the story is at step 800. The other player's game does not stay in 800: the host's went 700 -> 900 in one go (2544.1) when the joiner had been at the hole. So for whoever comes
+-- second the swarm stays for good. The boards of the side hole (sm2064_BreakWood01A) are taken away by 800_InsectHallSideWayActiveOff, of that same step. Both are done here once the flag that ends step 800 is on.
+G.HOLE_AT = { x = 1.7, z = 80.8, NEAR_M = 30, EVERY = 2, AFTER_S = 4, TRIES = 3, flag = "c03_3_Main_ApproachingInsectHole", swarm = "sm0000_Scale_VfxShallowWaterInsect", boards = "sm2064_BreakWood01A" }
+function G.hole(now)
+    local H, p = G.HOLE_AT, state.local_pos
+    if now - (H.at or -100) < H.EVERY then return end
+    H.at = now
+    if not p or (p.x - H.x) ^ 2 + (p.z - H.z) ^ 2 > H.NEAR_M ^ 2 or CFG.jackdo.flag(H.flag) ~= true or (CFG.guard and CFG.guard.why(now)) then H.since = nil return end
+    H.since = H.since or now
+    if now - H.since < H.AFTER_S then return end
+    local scene = scene_object()
+    local go = scene:call("findGameObject(System.String)", H.swarm)
+    local fsm = go and go:call("getComponent(System.Type)", sdk.typeof("via.fsm.Fsm"))
+    if fsm then
+        local a, st = go:get_address(), CFG.gsync.state(fsm)
+        if H.addr ~= a then H.addr, H.tries = a, 0 end
+        if st ~= H.seen then H.seen = st G.note("the hole: the story is past the lantern, the black swarm on the water is in " .. tostring(st)) end
+        if (st == "EFF_Play" or st == "EFF_Play_Start") and H.tries < H.TRIES then
+            H.tries = H.tries + 1
+            G.jobs[#G.jobs + 1] = function()
+                fsm:call("setCurrentState(System.String)", "EFF_Stop")
+                G.n.swarm_stopped = (G.n.swarm_stopped or 0) + 1
+                G.note("the hole: the black swarm was still there: stopped (EFF_Stop)")
+            end
+        end
+    end
+    local wood = scene:call("findGameObject(System.String)", H.boards)
+    if wood and wood:call("get_DrawSelf") == true then
+        G.jobs[#G.jobs + 1] = function()
+            local col = wood:call("getComponent(System.Type)", sdk.typeof("via.physics.Colliders"))
+            if col then col:call("set_Enabled", false) end
+            wood:call("set_UpdateSelf", false)
+            wood:call("set_DrawSelf", false)
+            G.n.side_boards = (G.n.side_boards or 0) + 1
+            G.note("the hole: the boards of the side hole were still there: taken away")
+        end
+    end
+end
 function G.run_jobs()
     if #G.jobs == 0 then return end
     local q = G.jobs
@@ -52913,7 +53023,7 @@ function G.update(now)
     G.scenes(now)
     if now - G.at < G.EVERY then return end
     G.at = now
-    for _, f in ipairs({ G.look, G.limits, G.snd.tick }) do
+    for _, f in ipairs({ G.look, G.limits, G.snd.tick, G.hole }) do
         local ok, err = pcall(f, now)
         if not ok then G.n.errors, G.last_error = G.n.errors + 1, tostring(err):sub(1, 140) end
     end
