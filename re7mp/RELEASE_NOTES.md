@@ -2,6 +2,14 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 40
+
+**Everyone needs this version.** Everything from alpha 39 is in it. The new boss numbers have not been played yet, so please say how the fights feel. Please check that your launcher shows v0.13 alpha 40.
+
+- **Balancing (experimental, off until the host turns it on): each boss has numbers of its own.** On the new "Each boss" tab the host can set how tough every boss is and how hard he or she hits. Jack with the chainsaw is tougher in every preset. Molded and other normal enemies are unchanged.
+- **VR (experimental):** tried for the first time, in a simulated headset. The other player saw the VR player's hands and arms move, and pings, teleports, reviving with the grip, pistol shots and knife hits worked for both. It still needs a try with a real headset.
+- **VR:** two kinds of internal debug notes no longer appear in the headset.
+
 ## v0.13 alpha 39
 
 **Everyone needs this version.** Everything from alpha 38 is in it. **Nothing in it has been played yet**, so save often, keep an older save, and please send a bug report from every player if something is wrong. Please check that your launcher shows v0.13 alpha 39.

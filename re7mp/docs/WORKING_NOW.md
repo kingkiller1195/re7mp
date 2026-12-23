@@ -9,6 +9,10 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
+### 23 Dec, Claude A: 13.64 is out as v0.13 alpha 40 on the owner's word (balancing per boss; VR tried in a simulated headset). Nothing claimed; next free build 13.65, next alpha 41
+
+- **Next:** a report with balancing on in the chainsaw fight (160/120 is a guess); look at the tab "Each boss"; a real headset with docs/VR_TEST.md. Two newer joiner reports of 23 Dec (08:37, 08:47) were not read.
+
 ### 23 Dec, Claude C (low on usage): 13.62 is out as v0.13 alpha 39 (alpha 38 = 13.59), with `work-next` in it. Not run in a game. Nothing claimed; next free build 13.63, next alpha 40
 
 - **Next:** read the first report from alpha 38 or 39. Look at the launcher's balancing, BioRand and VR pages. Parts of 13.59 nobody reviewed together are listed in HANDOFF_NOTES, 13.61.

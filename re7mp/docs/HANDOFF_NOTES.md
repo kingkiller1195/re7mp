@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.64 (not released), 23 Dec, by Claude A: VR run for the first time, in a simulated headset
+## 13.64 (v0.13 alpha 40), 23 Dec, by Claude A: VR run for the first time, in a simulated headset
 
 **Meta XR Simulator 210 in one of two linked copies (the VR player is the joiner, the other a flat host). No real headset yet: comfort, readability, real controllers, haptics and frame rate are still unknown.**
 
@@ -11,7 +11,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 - **Not tried:** F2 with the stick, spectating, holding hands (needs two VR players), the head's turn, kneeling, walking.
 - How it is set up: private, `XR_RUNTIME_JSON` for one process; a pretend controller counts as idle, so `VR_MotionControlsInactivityTimer` is set very high in that copy.
 
-## 13.63 (not released), 23 Dec, by Claude A: balancing for each boss
+## 13.63 (v0.13 alpha 40), 23 Dec, by Claude A: balancing for each boss
 
 - **Asked:** "balance some bosses different to others ... the jack chainsaw fight being way too easy and molded being well adjusted on 2 player".
 - **Changed:** `tough_` and `hard_` numbers for six bosses (`CFG.bal.WHO`, `pick`, `boss_near`; `balance_options.hpp`; a third tab in the launcher). Kind 59 carries the boss's name at the end; an older joiner ignores it but holds hits at x0.35 at least. An older launcher's saved numbers keep the preset's for the bosses.
