@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.81 (23 Dec, not released): loaded into Mia's ship while the host was in the main menu
+## 13.81 (23 Dec, v0.13 alpha 50): loaded into Mia's ship while the host was in the main menu
 
 From the 18:46 files of both players (13.77). NOT RUN IN A GAME; test: `lua_1381_chapter_title.py`.
 
@@ -10,7 +10,7 @@ From the 18:46 files of both players (13.77). NOT RUN IN A GAME; test: `lua_1381
 - **Unchanged:** two players who really are in different chapters are still brought together after a load.
 - **Read next:** host at the title, joiner loads a save: "load check: chapters Chapter3 and Title are not both in the main order: left alone", and `chapter_follow.their_chapter` = 3.
 
-## 13.80 (23 Dec, not released): Molded with a label and no body
+## 13.80 (23 Dec, v0.13 alpha 50): Molded with a label and no body
 
 From the 23:41 files of both players (13.77) and the joiner's screenshot: two "Em4000 HP 1200/1200" and nobody there. The owner said the HOST did not see them; the files show the JOINER without them, and the host's game had all six out (heads and arms shot off there). NOT RUN IN A GAME; test: `lua_1380_molded_pool.py`.
 
@@ -20,7 +20,7 @@ From the 23:41 files of both players (13.77) and the joiner's screenshot: two "E
 - **Read next:** joiner: "its body is free again", `dead_copies.molded_freed`, then "is a copy of the host's now" for a fifth and sixth Molded; `molded_copies.counts.no_body` should stay away. A Molded that comes out without a head: `recoveryAll` did not do it.
 - **Still open:** if the host really misses Molded, a host screenshot with the time is needed; nothing in these files shows it.
 
-## 13.79 (23 Dec, not released): the placed remote bomb is not seen
+## 13.79 (23 Dec, v0.13 alpha 50): the placed remote bomb is not seen
 
 "the bomb still doesnt show right and is invisible on my side" (23:41 files, both on 13.77, the first run with 13.74). NOT RUN IN A GAME; test: `lua_1353.py`.
 

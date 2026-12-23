@@ -10,9 +10,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 23 Dec, Claude A: 13.79 (the placed remote bomb), 13.80 (Molded with a label and no body) and 13.81 (loaded into Chapter4 while the other player is at the title) are pushed, NOT released, not run in a game. Nothing claimed; next free build 13.82, next alpha 50 (ask the owner)
+### 23 Dec, Claude A: 13.79 (the placed remote bomb), 13.80 (Molded with a label and no body) and 13.81 (loaded into Chapter4 while the other player is at the title) = v0.13 alpha 50 on the owner's word, not run in a game. Nothing claimed; next free build 13.82, next alpha 51 (ask the owner)
 
-- **Next:** the owner says whether they go out as alpha 50. Then: the joiner puts a remote bomb down, the host looks; kill more than four Molded in one place. What to read is in HANDOFF_NOTES, 13.79 and 13.80.
+- **Next:** the owner's playtest: the joiner loads an older save while the host is in the main menu; the joiner puts a remote bomb down, the host looks; kill more than four Molded in one place. What to read is in HANDOFF_NOTES, 13.79 to 13.81.
 
 ### 23 Dec, Claude A: 13.78 (the endless black screen in Eveline's last fight) = v0.13 alpha 49, not run in a game. Nothing claimed; next free build 13.79, next alpha 50 (ask the owner)
 
