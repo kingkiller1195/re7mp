@@ -39356,7 +39356,7 @@ function GS.receive(payload)
     if not seq or not GS.on then return end
     local par, nm = key:match("^([^/]+)/([^/#]+)")
     if not nm then return end
-    if key == CFG.bday.rain.KEY then CFG.bday.rain_heard(to) return end -- (13.65) the birthday room's shower
+    if CFG.bday and CFG.bday.rain and key == CFG.bday.rain.KEY then CFG.bday.rain_heard(to) return end -- (13.65) the birthday room's shower
     if par == "c04e70_00" and CFG.pc then CFG.pc.heard(to) return end -- (13.54) the ship's PC, the same way
     if par == "c03e00_02" and CFG.chair then CFG.chair.heard(to) return end -- (13.54) the dinner chair; an older build leaves this name alone (GS.left_out: "a cutscene actor's")
     if CFG.phring and CFG.phring.is_phone(nm) then return CFG.phring.hear(key, tonumber(n), from, to, os.clock()) end -- (13.54) an older build leaves these alone: a phone is a prop to it
