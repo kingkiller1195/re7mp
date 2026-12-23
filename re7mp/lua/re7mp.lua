@@ -56131,7 +56131,7 @@ function W.show() -- their states on the copy's display; what is not about healt
     if not (d and d.gui and t) then return end
     if d.gui:call("get_Ready") ~= true then return end
     d.set = d.set or {}
-    W.recheck(d)
+    pcall(W.recheck, d) -- (a display that cannot be read back is still written below)
     local function set(path, st)
         if not path or not st or st == "-" or st == "" or d.set[path] == st then return end
         local el = d.gui:call("getObject(System.String, System.Type)", path, sdk.typeof("via.gui.Panel"))
