@@ -980,6 +980,12 @@ static void test_bridge_messages(const fs::path& tmp) {
     // A bad payload is skipped, not retried forever.
     write_text(d / "re7mp_msg_out.json", "{\"msgs\":[{\"id\":8,\"k\":1,\"p\":\"a\\u0001b\"},{\"id\":9,\"k\":1,\"p\":\"fine\"}]}");
     CHECK(b.poll_messages(v) && v.size() == 1 && v[0].payload == "fine");
+    // (13.55) the script's route lists come with the messages: "once" = a kind that is sent one time (a VR player's hands); an older script has no such list
+    CHECK(b.routes().once.empty());
+    write_text(d / "re7mp_msg_out.json", "{\"msgs\":[{\"id\":10,\"k\":65,\"p\":\"0\"}],\"routes\":{\"all\":[60,65],\"once\":[65]}}");
+    CHECK(b.poll_messages(v) && v.size() == 1 && v[0].kind == 65 && b.routes().once.count(65) == 1 && b.routes().all.count(65) == 1 && b.routes().once.count(60) == 0);
+    write_text(d / "re7mp_msg_out.json", "{\"msgs\":[{\"id\":11,\"k\":1,\"p\":\"older script\"}],\"routes\":{\"all\":[60]}}");
+    CHECK(b.poll_messages(v) && v.size() == 1 && b.routes().once.empty());
     std::vector<InMessage> in;
     InMessage m;
     m.n = 1; m.id = 10; m.kind = 1; m.payload = "he said \"hi\"";
@@ -5237,6 +5243,19 @@ static void test_lobby4_engines(const fs::path& tmp) {
     CHECK(json_str(in2, "name", n2) && n2 == "Hosty" && json_num(in2, "x", x2) && std::fabs(x2 - 10.0) < 2);  // Kai sees the host as his other player
     std::string r2;
     CHECK(json_str(in2, "role", r2) && r2 == "join");
+    {   // (13.55) kind 65, a VR player's hands: route "all" and "once". The host's reach both joiners, a joiner's only the host (nobody else has that joiner's real body)
+        const auto say65 = [&](const fs::path& dir, const char* what) {
+            write_text(dir / "re7mp_msg_out.json", std::string("{\"msgs\":[{\"id\":900001,\"k\":65,\"p\":\"") + what + "\"}],\"routes\":{\"all\":[65],\"fwd\":[],\"up\":[],\"live\":[],\"once\":[65]}}");
+        };
+        say65(ch.data_dir, "host");
+        say65(c1.data_dir, "joy");
+        say65(c2.data_dir, "kai");
+        std::this_thread::sleep_for(milliseconds(400));
+        const auto ih = inbox_payloads(ch.data_dir, 65), i1 = inbox_payloads(c1.data_dir, 65), i2 = inbox_payloads(c2.data_dir, 65);
+        CHECK(ih.size() == 1 && ih[0] == "joy");
+        CHECK(i1.size() == 1 && i1[0] == "host");
+        CHECK(i2.size() == 1 && i2[0] == "host");
+    }
     g1.join();
     g2.join();
     g3.join();
@@ -6203,6 +6222,7 @@ int main() {
     fs::create_directories(tmp);
     if (std::getenv("RE7MP_ONLY_LOBBY")) {  // (13.24) quick run of the lobby and Steam link checks only
         test_lobby4();
+        test_bridge_messages(tmp);  // (13.55) the route lists the script gives with its messages
         test_steam_transport();
         test_steam_hello();
         test_steam_engines(tmp);  // two engines over the mock Steam: the two-player link is unchanged

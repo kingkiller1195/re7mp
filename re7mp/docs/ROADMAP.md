@@ -90,6 +90,18 @@ Risks: stuck at the title (a time limit, a text fallback and a key that always c
 - **The VR player's own side (not sync).** F keys, F8 revive above all, need a controller way. Our tags and bars are placed with the flat camera, so in the headset they land wrong (how wrong is unknown). Our dead player's camera and REFramework's camera both write the camera Transform every `PlayerCamera.lateUpdate`: spectating in VR likely fights it.
 - Only `re8_vr.lua` runs in RE7 (the RE2, RE3 and RE4 scripts there quit at once). Throwing by hand is RE8 only (its RE7 hook is commented out).
 
+**Built 23 Dec (13.55; STILL NOTHING RUN WITH A HEADSET).** Read again against the installed `re8_vr.lua` and REFramework's public C++ source. Corrections to the lines above, and what exists now:
+- **"Which moment" is no longer a question for a person.** REFramework tells where it put each hand (`re8vr.last_left_hand_position`, `last_right_hand_position`). The add-on compares both hand joints with that at five moments of the frame, uses the one with the smallest error, repeats it every 10 s and writes every number (`health.vr_addon.hands_moment`). More than 35 cm off everywhere = the hands are not sent.
+- **V2 is built** (`CFG.vrhands` in `re7mp.lua`; the sender in `addons/vr.lua`): kind 65, 11 joint turns in 72 characters, about 13 to 15 a second, sent once and never again (new launcher route `once`), about 1.4 KB/s to each player who gets it. A flat player needs no box. Hips and legs stay the animation's. The chest is sent as seen from the player object, because the arms hang on it. **The head joint is NOT posed by REFramework** (it puts the animation's turn back), so the head comes from the camera's turn and the rig's rest pose.
+- **"We send the camera's turn" was out of date:** since 12.79 the body stands on the player object's own place AND turn ("root", 20 a second). Whether that object turns apart from the head in VR is measured (`hands_sent.head_from_body_deg`). Players 3 and 4 never hear "root": they get the turn from kind 65.
+- **Room-scale walking:** while a VR player's Ethan plays Idle but really moves, the stand-in now plays the walk by speed and direction (`CFG.vrhands.sliding`).
+- **Being downed never fought REFramework's camera:** the mod does not move that camera at all. Watching after a death did take the headset's own step out of the picture (its turn was always right); now the step is left in, and the sticks fly.
+- **A controller way for the keys:** left hand over the head + left grip, then left trigger: short = F9 (ping both ways), held 2 s = F4 (go to them); on the tape question yes / no; after a death the camera to them. The left grip and, outside the inventory, the left trigger do nothing in RE7 with REFramework's own bindings (read; a player's own SteamVR bindings may differ). Still keyboard only: F2 (both stuck), chat.
+- **Forced moves** of more than 1.5 m go through 0.15 s of black (the game's own fade) and a recentre. Unknown: whether that fade fills the headset or only REFramework's floating picture.
+- **Faults of 13.36 fixed:** a fast hand with a gun in it played a knife swing on the stand-in; End of Zoe's fists were never counted; hand joints could be asked during a load.
+- **Tests without a headset:** `tools/lua_1355_vr.py`; for the two-copy rig `tools/vr_fake_hands.lua` (made-up waving arms; not shipped). **With one:** `docs/VR_TEST.md`.
+- **Guesses to check first:** the gun's joint hangs under the hand (`vr_hands.rig.R_Wep_hangs_on`), no twist joints are left behind (`vr_hands.rig.others`), the rest pose of the head (`head_rest_vs_animation_deg` should be small), and the feel: blend times, smoothing (about 0.07 s), 80 degrees at most for the head.
+
 **Approaches**
 
 | | Idea | For | Against |
@@ -108,7 +120,7 @@ A contains C as its first stage, so nothing is wasted.
 - Done when: Guest House start to finish, one player in VR.
 - **Started in 13.36 (21 Dec, not run with a headset):** the VR additions live in their own file, `addons/vr.lua`, installed by the launcher's "VR support" box and taken out when it is unticked, refreshed by "Install / update mod" and the launcher's update (the owner: "a seperate lua like ethans friend"). In it: VR swings counted from `addManualRequest` on the held weapon's hit controller (the joiner's damage window, the swing sound, the stand-in's knife swing), and the revive the owner designed: hold grip with your hand on the downed player for 3 s, or hold hands (both grips) for 1 s when they are in VR too; a downed VR player sends its hands (kind 62) and a VR player next to them sees two hand marks. F8's other jobs, ping and pull still need a controller way. The owner: the name tags stay on the stand-in in VR, so the overlay may be fine as it is.
 
-**V2, you see their hands**
+**V2, you see their hands** (built in 13.55, see "Built 23 Dec" above; the plan below was made before it: turns only, no arm solving was needed)
 - New message, about 15 a second: head and two hands relative to the body (position and rotation, packed), weapon hand, "controllers in use".
 - The receiver turns the stand-in's head and spine, and solves shoulder and elbow from the hand (two bones, plain arithmetic in Lua; or the game's own hand solver if the probe shows it works on the stand-in). The gun follows the hand. Blend back to the normal animation when the controllers sleep, in cutscenes and in grabs.
 - The joint masks (13.7) and the arm layer already exist: this replaces the arms only.

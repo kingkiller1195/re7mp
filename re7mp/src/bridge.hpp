@@ -63,6 +63,7 @@ struct MessageRoutes {
     std::set<uint16_t> fwd;  // a joiner's message: the host takes it and passes it on to the other joiners
     std::set<uint16_t> up;   // a joiner's report: the host takes it, nobody else gets it
     std::set<uint16_t> live; // (13.34) passed on like fwd, but never played again to a player who joins later (deaths, retries, revives)
+    std::set<uint16_t> once; // (13.55) sent one time and never again (a VR player's hands, about 15 a second: a late one is worthless); where it goes is still up to the lists above
     bool have = false;
 };
 
@@ -186,6 +187,7 @@ public:
             fill("fwd", nr.fwd);
             fill("up", nr.up);
             fill("live", nr.live);
+            fill("once", nr.once);
             nr.have = true;
             routes_ = std::move(nr);
         }

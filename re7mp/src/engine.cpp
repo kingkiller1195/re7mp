@@ -748,6 +748,19 @@ void Engine::run() {
         std::vector<LocalMessage> lms;
         if (bridge_due && bridge.poll_messages(lms)) {
             for (auto& lm : lms) {
+                // (13.55) a "once" kind (a VR player's hands): sent and forgotten. Waiting for its answer, 15 a second would push real messages out of pending_msgs on a bad link
+                if (bridge.routes().once.count(lm.kind)) {
+                    const auto& rt = bridge.routes();
+                    send_message_packet(*net_, session, ++msg_seq, lm.kind, lm.payload);
+                    ++st.messages_sent;
+                    if (hub_with_extras() && (rt.all.count(lm.kind) || rt.fwd.count(lm.kind) || rt.live.count(lm.kind)))
+                        for (uint64_t x : steam_->extra_ids())
+                            if (lobby.has(x)) {
+                                ToOnePlayer one(*steam_, x);
+                                send_message_packet(one, session, ++msg_seq, lm.kind, lm.payload);
+                            }
+                    continue;
+                }
                 if (pending_msgs.size() >= kMaxPendingMessages) {
                     // (12.106) one line per 5 s with the count, not one line per dropped message
                     ++dropped_msgs;
