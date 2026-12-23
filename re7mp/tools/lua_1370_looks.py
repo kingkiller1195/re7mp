@@ -34,6 +34,6 @@ ok(L.eval("P.frame") == 250.0 and L.eval("W.n.drift") is None, "their health is 
 L.execute('P.frame = 900.0 W.receive("w|1|STAGE|STAGE") go(1)'); ok(L.eval("P.frame") == 250.0 and L.eval("W.n.drift") == 1, "the frame changed by itself: put on again, counted once")
 L.execute('I.st = "DEFAULT" W.receive("w|1|STAGE|STAGE") go(1)'); ok(L.eval("I.st") == "STAGE" and L.eval("I.frame") == 250.0 and L.eval("W.n.drift") == 2, "the state changed by itself: put on again, with the health")
 L.execute('W.receive("wh|700") W.receive("w|1|STAGE|STAGE") go(6)'); ok(L.eval("P.frame") == 700.0 and L.eval("W.n.drift") == 2, "their health changes: no drift")
-L.execute('N0 = W.n.states_set W.receive("wh|400") W.show() P.frame = 1000.0 go(1)'); ok(L.eval("P.frame") == 400.0 and L.eval("W.n.drift") == 3 and L.eval("W.n.states_set == N0"), "the frame slipped before the first look: put on again, the state left alone")
+L.execute('N0 = W.n.states_set W.receive("wh|400") W.show() P.frame = 1000.0 go(1)'); ok(L.eval("P.frame") == 400.0 and L.eval("W.n.drift") == 3 and L.eval("W.n.states_set == N0"), "the frame slipped before the first look: put on again, the state left alone"); L.execute('W.receive("wh|700") go(6)')
 ok(L.eval("W.last_look.told") == 700 and L.eval("W.n.errors") == 0, "the last look is kept for the report, no errors")
 print("all fine" if not bad else f"{bad} FAILED"); raise SystemExit(bad > 0)
