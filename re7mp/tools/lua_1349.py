@@ -17,7 +17,7 @@ CFG = { flow = {}, jack = { s = nil }, anchor = nil, prop = {} }
 X = { n = { applied = 0, already = 0, refused = 0, too_far = 0, no_count = 0, not_loaded = 0, other_chapter = 0 }, tracked = {}, last_apply = {}, mine_pressed = {}, GAP_S = 2, MUTE_S = 2, NEAR_APPLY_M = 50,
   NEAR_LOCK_M = 12, NEAR_PART = {}, CART = "sm1998_tramcar", FORCE_NEAR_M = 6 }
 function X.event(t) LOG[#LOG + 1] = t end function X.reach() end function X.scripted_name() return false end function X.soft_name() return false end
-function X.is_cut(a) return a:lower():find("interactsendfsm_cut", 1, true) ~= nil end
+function X.door_name() return false end function X.is_cut(a) return a:lower():find("interactsendfsm_cut", 1, true) ~= nil end
 function X.force_name(a) return false end function X.bring_name(a) return false end function X.lift_moving() return false end
 function X.count_of(c) return c.InteractSuccessCount end
 function names_of(c) return c.name:lower() end
