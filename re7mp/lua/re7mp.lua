@@ -37622,7 +37622,13 @@ CFG.story.LEVEL_ONLY, CFG.story.OWN_MOVE_S = { c03e50 = true, c03e51 = true, c03
     c03e52 = true, c03e64 = true,
     -- (13.51, 23 Dec, the owner: "the game forced me into the cutscene after going through the door but not through the hallway") the end of the ship's tape: c00e62_01 is step 800 (a sensor in the
     -- hallway), _02 and _00 are step 900. _00 played by hand at step 800 (joiner 6698.9) left the joiner waiting 30 s for the host's step, and then it played again (6732.6)
-    c00e62 = true }, 5
+    c00e62 = true,
+    -- (13.70, 23 Dec, the owner as the joiner: "Didnt pull me out of the ship flashback") EVELINE'S VISIONS. Both 13.67 files, on the joiner's clock (the host's is 54.5 s ahead): the host's own vision
+    -- (100_FlashBack01_StartEffect) started c04e76_00 at 4330.2, it was played here by hand at 4332.4, and my own vision script asked for it at 4335.2. The host's was over at 4351.7 ("event d31837e0 ended
+    -- here"); mine never was: filter, changed room and slow walk stayed until I left the game at 4432. READ in the game's code: GameEventManager.requestEvent answers null while the same scene is running, so
+    -- the script's GameEventSet has nothing to hang its end call (sendEventEnded) on, and the step after it, WaitNPCEventEnd, waits for exactly that entry. These four scenes are started by the vision
+    -- scripts alone (level files: 100_/200_FlashBack.., 10_/20_/30_FB_StartEffect..), and each of those waits that way; 10_FB_.. opens a door afterwards.
+    c04e76 = true, c04e71 = true, c04e35 = true, c04e38 = true }, 5
 -- (13.5, the owner: "The mia cutscene forced weird ... after his scene mia is still there") c03e31 (Mia behind the gate) runs _01, _02, then _00: "_00 plays first" forced its END on the host
 -- before the beginning, and the level's own _00 never came after it.
 function CFG.story.level_only(id) return CFG.story.LEVEL_ONLY[tostring(id):sub(1, 6)] == true end
@@ -39311,10 +39317,40 @@ function GS.mend_tick(now)
         end
     end
 end
+-- (13.70, 23 Dec) A VISION OF THE SHIP WHOSE SCENE IS GONE. The step waits for the end call of its own scene; when no event runs in my game any more (none at all: RunningEventControllers is empty, not only
+-- "no cutscene") that call cannot come. The joiner of 23 Dec stood like that for 70 s, the list empty. Then my script is put on the step after the wait and does its whole way out itself (filter, room,
+-- walk, colliders). Only after VISION_MIN_S in the wait (the whole scene took 21 s) and VISION_NONE_S with the list empty, so nobody is taken out of a vision that is still playing. The row in GS.RUN_ON
+-- ("is out of the slow flashback") did not help that evening: the host never told its step. Its way out is five steps of one frame, then the object is off: likely shorter than two looks (a guess).
+GS.VISION = { ["100_FlashBack01_StartEffect"] = { "newstateCC530D30", "newstateA91670A4" }, ["200_FlashBack02_StartEffect"] = { "EndEvent", "StopEffect" } }
+GS.VISION_MIN_S, GS.VISION_NONE_S = 30, 5
+function GS.vision_tick(now)
+    for key, r in pairs(GS.m) do
+        local v = GS.VISION[r.name]
+        if v then
+            local st = GS.state(r.fsm)
+            if st == v[1] then
+                if not r.vis_at then r.vis_at = now GS.note(key .. ": my vision waits for the end of its scene") end
+                local G = CFG.guard
+                local none = G.cutscene(now) == false and tostring(G.source):match("^RunningEventControllers%.Count = 0%f[%D]") ~= nil
+                r.vis_none = none and (r.vis_none or now) or nil
+                if not r.vis_done and r.vis_none and now - r.vis_none >= GS.VISION_NONE_S and now - r.vis_at >= GS.VISION_MIN_S then
+                    r.vis_done = true
+                    local ok = GS.put(r.fsm, v[2])
+                    if ok then r.forced_to, r.forced_at, r.follow_until = v[2], now, now + GS.FOLLOW_S end
+                    GS.note(string.format("%s: my vision waited %.0f s and no scene runs here any more: let out of it (%s)%s", key, now - r.vis_at, v[2], ok and "" or " (failed)"))
+                end
+            elseif r.vis_at then
+                GS.note(string.format("%s: my vision's wait is over after %.0f s, now in %s", key, now - r.vis_at, tostring(st)))
+                r.vis_at, r.vis_none, r.vis_done = nil, nil, nil
+            end
+        end
+    end
+end
 function GS.flag_tick(now)
     if now - GS.flag_at < 1 then return end
     GS.flag_at = now
     pcall(GS.mend_tick, now)
+    pcall(GS.vision_tick, now) -- (13.70)
     for key, r in pairs(GS.m) do
         local u = GS.run_on(r.name)
         if u and u.flag then
