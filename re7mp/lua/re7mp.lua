@@ -2251,6 +2251,33 @@ local function draw_tag(pos, label, color)
     if tag then draw.text(label, tag.x - #label * 3.5, tag.y - 14, color) end
 end
 
+-- (13.70, 23 Dec, the owner: "Tight space animation cause other player to disappear") A SQUEEZE IS NOT A CUTSCENE. The game runs the walk through a narrow gap as an event, so CFG.guard.cutscene says yes to
+-- it: the joiner's 13.67 file has "my Ethan is in a scripted move: NarrowArea" and "my game plays an event (a cutscene is playing)" both at 1647.4, "a cutscene just ended" at 1670.9. The other one was in the
+-- same gap from 1641.1 to 1671.5, so both said "cutscene" and the 13.38 rule below hid each from the other for those 23 s. While either Ethan's own move is one that walks him through the level (the gap, and
+-- the low beam, which is built the same way) the rule does not hold. Ladders stay under it: the fall it was made for (c01e00_01) begins on one, and no list of its own was seen for it.
+CFG.scene_hide = { WALKS = { "Props/NarrowArea/", "Props/LowCeilingArea/" }, hidden = 0, kept_shown = 0, said = 0, last = nil }
+function CFG.scene_hide.check(now)
+    local H, J = CFG.scene_hide, CFG.jack
+    local both = CFG.guard ~= nil and CFG.guard.cutscene(now) == true and has(remote_flags_now(now), CFG.POSE_SCENE)
+    local mine = J and J.mine and J.mine(now) and J.s.path or nil
+    local theirs = J and J.active and J.active(now) and J.remote.path or nil
+    local walk = false
+    for _, w in ipairs(H.WALKS) do
+        if (mine and mine:find(w, 1, true)) or (theirs and theirs:find(w, 1, true)) then walk = true end
+    end
+    local what = both and (walk and "shown" or "hidden") or nil
+    if what ~= H.last then
+        H.last = what
+        if what == "hidden" then H.hidden = H.hidden + 1 elseif what then H.kept_shown = H.kept_shown + 1 end
+        if H.said < 60 then
+            H.said = H.said + 1
+            say(string.format("other player's body: %s (my move: %s, theirs: %s)", what == "hidden" and "hidden, both games play a cutscene" or what and "stays shown, a squeeze is not a cutscene"
+                or "no longer both in a cutscene", tostring(mine and mine:match("[^/]+$")), tostring(theirs and theirs:match("[^/]+$"))))
+        end
+    end
+    return what == "hidden"
+end
+
 -- Why the other player is not being drawn right now, or nil if they should be.
 local function remote_hidden(now)
     if CFG.dw and CFG.dw.remote_dead and CFG.dw.remote_dead(now) then return "they are dead (spectating) until you save at a tape recorder" end -- (12.31)
@@ -2260,7 +2287,7 @@ local function remote_hidden(now)
     -- fall into the basement (c01e00_01) by itself, with its own Ethan in it, and the stand-in stood in the scene as a second Ethan. While my game plays a cutscene and theirs says it does
     -- too (POSE_SCENE), the stand-in is not drawn. NOT TRIED in a game.
     do
-        local okc, both = pcall(function() return CFG.guard ~= nil and CFG.guard.cutscene(now) == true and has(remote_flags_now(now), CFG.POSE_SCENE) end)
+        local okc, both = pcall(CFG.scene_hide.check, now) -- (13.70: not while one of us squeezes through a gap)
         if okc and both then return "you are both in a cutscene" end
     end
     local lp, rp = CFG.dw.eye(), state.render_pos -- (13.52: my flying camera while I spectate)
@@ -26399,6 +26426,7 @@ dbg.extra = function()
         enemy_wake = enemy.wake_report and enemy.wake_report() or nil, -- 12.52: driven bodies the game had asleep, switched on
         interaction_log = CFG.ilog and CFG.ilog.report() or nil, -- (12.50) every interaction the game counts, once per object
         interaction_lock = CFG.mlock and CFG.mlock.report() or nil, -- (12.62) no interacting while the other player is in a menu
+        scene_hide = { hidden = CFG.scene_hide.hidden, kept_shown = CFG.scene_hide.kept_shown, now = CFG.scene_hide.last }, -- (13.70)
         body_pin = CFG.ibody and CFG.ibody.report() or nil, -- (12.64) the body stays put during the other player's scripted interaction
         mia_walk = CFG.miawalk and CFG.miawalk.report() or nil, -- (12.64) whoever reaches Mia first sets off both
         npc_walk = CFG.npcwalk and CFG.npcwalk.report() or nil, -- (12.98) the walk pipeline, forced whole
