@@ -1,4 +1,4 @@
-# (13.55) balancing: the host's numbers count in every game, are put on once, and go back exactly. The real script text: py -3.12 tools/lua_1355_balance.py   (replaces lua_1323.py)
+# (13.55, 13.60) balancing: the host's numbers count in every game, are put on once, and go back exactly. The real script text: py -3.12 tools/lua_1355_balance.py   (replaces lua_1323.py)
 import pathlib, struct, sys
 from lupa import LuaRuntime
 src = (pathlib.Path(__file__).parent.parent / "lua/re7mp.lua").read_text(encoding="utf-8").replace("\r\n", "\n")
@@ -13,7 +13,8 @@ def game(role):
     L.execute('''
 AT = 0
 function obj(f, ints) AT = AT + 16 local at = AT for k, v in pairs(f) do if type(v) == "number" and not ints then f[k] = f32(v) end end
- return { f = f, get_address = function() return at end, get_field = function(_, k) return f[k] end, set_field = function(_, k, v) f[k] = (type(v) == "number" and math.type(v) == "float") and f32(v) or v end } end
+ return { f = f, get_address = function() return at end, get_field = function(_, k) return f[k] end, set_field = function(_, k, v) -- strict: an integer handed to a Single arrives as about 0 in the game, and an Int32 takes no decimals
+  if type(f[k]) ~= "number" or math.type(v) ~= math.type(f[k]) then error("wrong kind of number for " .. k .. ": " .. tostring(v)) end f[k] = math.type(v) == "float" and f32(v) or v end } end
 function set(a, d, s, sp) return obj({ AttackRate = a, DamageRate = d, StunRate = s or 1.0, AnimationSpeedRateForMove = sp or 1.0, AnimationSpeedRateForAttack = sp or 1.0, AnimationSpeedRateForDamage = sp or 1.0 }) end
 P, Q = set(1.0, 0.8), set(0.5, 2.0, 1.0, 1.2) CUR = P
 function list(t) return { call = function(_, m, k) if m == "get_Count" then return #t end return t[k + 1] end } end
@@ -26,7 +27,7 @@ json = { load_file = function() return FILE end } FILES = {} peer_present = func
 CHAT = {} chat_add = function(a, b) CHAT[#CHAT + 1] = b end say = function() end
 enemy = { remote = {} } items = { id_of = function(o) return o.id end, category_of = function(o) return o.cat end, is_fuel = function(id) return id == "BurnerBullet" end } give = { ground_drops = DROPS }
 CFG = { busy = {}, ids = { family = function(n) return n end }, pool = { BOSS = { em3000 = true } }, mp = { peers = {} }, eanim = { FPS = 30, recs = {} }, molded = { copies = {} },
- door = { get = function(o, m) return o.speed end, try = function(o, m, v) o.speed = v end }, tgt = { positions = function() return { x = 0, z = 0 } end, dist2d = function(a, x, z) return x end,
+ door = { get = function(o, m) return o.speed end, try = function(o, m, v) assert(math.type(v) == "float") o.speed = v end }, tgt = { positions = function() return { x = 0, z = 0 } end, dist2d = function(a, x, z) return x end,
  roots = function() return FAM and { { name = FAM, go = { call = function() return true end }, xf = { call = function() return { x = 5, z = 0 } end } } } or {} end } }
 os = { clock = function() return NOW end }''')
     L.execute(body); L.execute("function run(a, b, s) for t = a, b, s or 0.5 do NOW = t CFG.bal.update(t) end end"); return L
@@ -61,8 +62,8 @@ H.execute("FILE = " + (FILE % (3, "")).replace("on = true", "on = false") + " ru
 
 print("-- limits, old choices, more players")
 H = game("host"); H.execute("CUR = Q FILE = " + (FILE % (1, "")).replace("hits = 75", "hits = 1").replace("takes = 125", "takes = 999").replace("speed = 100", "speed = 500") + " run(1, 5)")
-ok(at(H, "Q", a=.35, d=3.0, v=1.25), "a broken file on Madhouse numbers: held to the file's limits and to what may be written")
-ok(abs(H.eval("CFG.bal.hit_k") - .7) < 1e-6, "the scale kept for the last blow is the one really written")
+ok(at(H, "Q", a=.35, d=2.5, v=1.25), "a broken file on Madhouse numbers: held to the file's limits and to what may be written")
+ok(abs(H.eval("CFG.bal.hit_k") - .35) < 1e-6, "the scale kept for the last blow is the whole number really written, the game's step in it")
 H = game("host"); H.execute("FILE = { on = true, enemies = 1, bosses = 2, seq = 1 } run(1, 5)"); ok(at(H, a=.75, d=1.0, s=1, v=1) and H.eval("SENT[2]") == "1", "a file of the old launcher: Hard is x0.75 and x1.25 as before, nothing else")
 H.execute('FAM = "em3000" run(6, 7)'); ok(at(H, a=.55, d=1.2) and H.eval("SENT[#SENT]") == "2", "...and Very hard for bosses")
 J = game("client"); J.execute('NOW = 1 HEAR("2") run(1, 2)'); ok(at(J, a=.55, d=1.2, s=1), "an older host's whole number: its step"); J.execute('HEAR("0") run(3, 4)'); ok(exact(J), "...and its 0: put back")
@@ -70,10 +71,21 @@ H = game("host"); H.execute("CFG.mp.peers[3] = {} CFG.mp.peers[4] = {} FILE = " 
 ok(at(H, a=.56, s=.56) and permits(H)[0][0] == 4 and H.eval("CFG.bal.now.ammo") == 167, "four players: the step again (x0.75), an attacker each, more ammunition")
 J.execute(f'NOW = 5 HEAR("{H.eval("SENT[1]")}") run(5, 6)'); ok(at(J, a=.56, s=.56), "...the same number in the joiner's game")
 
+print("-- (13.60) what goes on around it")
+H = game("host"); H.execute("FILE = " + FILE % (1, "") + " run(1, 5) SENT = {} FAM = 'em3000' run(5.5, 6) FAM = nil run(6.5, 7) FAM = 'em3000' run(7.5, 8) FAM = nil run(8.5, 12)")
+ok(at(H, a=.70) and H.eval("#SENT") == 2, "a boss that comes and goes at 30 m: told once, not at every step"); H.execute("run(12.5, 17)"); ok(at(H, a=.75), "...and 8 s after it was last near: the enemies' numbers again")
+H.execute("CHATS, SENT = #CHAT, {} HERE = false run(17.5, 19)"); ok(exact(H) and H.eval("#CHAT == CHATS and CFG.bal.report().preset") == "off", "the other game loads: put back, not a word in the chat")
+H.execute("HERE = true run(19.5, 19.5)"); ok(at(H, a=.75) and H.eval("#SENT") == 2 and H.eval("#CHAT == CHATS"), "...back: told at once")
+H.execute("BAD = 0 OLDROOTS = CFG.tgt.roots CFG.tgt.roots = function() return { { name = 'em3000', go = { call = function() return true end }, xf = { call = function() error('gone') end } } } end run(20, 30)")
+ok(H.eval("CFG.bal.n.errors") == 0 and at(H, a=.75), "a boss that is gone since the last scan stops nothing")
+H.execute("CFG.tgt.roots = function() if NOW % 2 < 0.4 then error('x') end return {} end run(31, 80)"); ok(H.eval("CFG.bal.n.errors") >= 10 and not H.eval("CFG.bal.dead"), "an error now and then does not switch it off for good")
+H.execute("CFG.tgt.roots = function() error('x') end run(81, 90)"); ok(H.eval("CFG.bal.dead") and exact(H), "ten in a row do, and everything is put back")
+
 print("-- a hit is scaled once")
 H, J = game("host"), game("client"); H.execute("FILE = " + FILE % (1, "") + " run(1, 5)"); J.execute(f'NOW = 5 HEAR("{H.eval("SENT[1]")}") run(5, 6)')
 told = 100 * J.eval("P.f.AttackRate"); ok(abs(told - 75) < 1e-6, "the joiner's hit of 100 is 75 in its own game; that number is written into the host's health")
 handed = H.eval(f"CFG.bal.unscale({told})"); ok(75 - 1e-6 <= handed * H.eval("P.f.AttackRate") < 76, "the last blow goes through the host's damage call: its scale is taken out first, 75 again")
+H.execute("P.f.AttackRate = f32(0.7) run(5.5, 6)"); handed = H.eval("CFG.bal.unscale(28)"); ok(at(H, a=.525) and 28 - 1e-6 <= handed * H.eval("P.f.AttackRate") < 29, "...also on the game's step 6 (x0.7), where 40 took off 28 in the reports")
 H.execute("CFG.bal.set(0)"); ok(H.eval("CFG.bal.unscale(40)") == 40 and H.eval("CFG.bal.stun()") == 1, "off: handed over as it is")
 a = src.index("function HIT.apply("); ap = src[a:src.index("\nfunction HIT.receive_hit", a)]
 ok(src.count("CFG.bal.unscale(dmg)") == 2 and ap.index("if exact then") < ap.index("CFG.bal.unscale(dmg)") < ap.index("local dc = e.dmg_comp"), "HIT.apply: only the joiner's exact last blow (the other place is the function itself)")
@@ -85,7 +97,8 @@ for k = 0, 40 do local t = 10 + k * 0.1 NOW = t
  enemy.remote.Em3000_1.frame, enemy.remote.Em3000_1.buf = k * 3.6, { { t = t } } enemy.remote.Em2000_1.frame, enemy.remote.Em2000_1.buf = k * 3, { { t = t } } CFG.bal.update(t) end''')
 ok(abs(J.eval("LAY.speed") - 1.2) < 1e-9 and J.eval("BUG.speed") == 1.0, "an enemy that runs 1.2 times as fast on the host does so here; one that does not (Mia) stays at 1.0")
 J.execute('enemy.remote.Em3000_1.grab = "CommonThrowL_EM:Start" NOW = 14.2 CFG.bal.update(14.2)'); ok(J.eval("LAY.speed") == 1.0, "a grab: 1.0"); J.execute('enemy.remote.Em3000_1.grab = nil NOW = 14.4 CFG.bal.update(14.4) LAY.speed = 0.3 NOW = 14.6 CFG.bal.update(14.6)')
-ok(J.eval("LAY.speed") == 0.3, "a speed somebody else set is left alone"); J.execute('LAY.speed = 1.2 HEAR("v2|off") run(15, 16, 0.1)'); ok(J.eval("LAY.speed") == 1.0 and J.eval("next(CFG.bal.sped)") is None, "switched off: 1.0 again")
+ok(J.eval("LAY.speed") == 0.3, "a speed somebody else set is left alone"); J.execute('LAY.speed = 1.2 HEAR("v2|on|100|100|100|110|0|100|100|110|Custom") run(15.1, 15.3, 0.1)'); ok(abs(J.eval("LAY.speed") - 1.1) < 1e-9, "another speed (a boss near): the one measured before is not kept")
+J.execute('HEAR("v2|off") run(15.6, 16.6, 0.1)'); ok(J.eval("LAY.speed") == 1.0 and J.eval("next(CFG.bal.sped)") is None, "switched off: 1.0 again")
 
 print("-- ammunition picked up")
 H = game("host"); H.execute('''function box(id, cat, n, most, x) AT = AT + 16 local b = { id = id, cat = cat, n = n, at = AT, here = true, x = x or 0 }

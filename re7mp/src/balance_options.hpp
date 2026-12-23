@@ -49,7 +49,7 @@ constexpr std::array<BalancePreset, 4> kBalancePresets = {{
      {90, 100, 90, 100, 0, 100, 85, 100, 95, 100, 110}},
     {"two", "Two players (recommended)", "Made for two: enemies take more shots, hit harder, are harder to stagger, and one more of them may attack at the same time. "
      "You find more ammunition, because you share it.",
-     {75, 125, 75, 100, 1, 50, 70, 125, 85, 100, 125}},
+     {75, 125, 75, 100, 1, 50, 80, 115, 90, 100, 125}},  // (13.60) bosses: were 70, 125, 85 (docs/BALANCING.md, "What two games showed")
     {"hard", "Hard", "One step up: enemies are a little faster too and do not wait between attacks. Save your ammunition.",
      {60, 150, 65, 110, 1, 0, 55, 150, 75, 105, 115}},
     {"nightmare", "Nightmare", "Close to what Madhouse does, for two. Up to three enemies attack at the same time. Expect to die.",
@@ -112,7 +112,7 @@ inline BalanceOptions balance_from_old(bool on, int enemies, int bosses) {
 }
 inline int balance_old_step(int hits) { return hits < 65 ? 2 : hits < 88 ? 1 : 0; }
 
-// ---- re7mp.ini: "balance_values=75,125,75,100,1,50,70,125,85,100,125"
+// ---- re7mp.ini: "balance_values=75,125,75,100,1,50,80,115,90,100,125"
 inline std::string balance_values_text(const BalanceValues& v) {
     std::string s;
     for (const int x : v) s += (s.empty() ? "" : ",") + std::to_string(x);

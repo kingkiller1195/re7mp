@@ -5080,6 +5080,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             KillTimer(hwnd, kTimerId);
             g.engine.stop();
             save_ini();
+            g.controls_ready = false;  // (13.60) a balancing box that loses the focus while the window goes must not save again: the tick boxes may be gone and would read as off
             PostQuitMessage(0);
             return 0;
         default: break;

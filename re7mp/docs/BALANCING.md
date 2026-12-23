@@ -1,6 +1,6 @@
 # Balancing the game for co-op
 
-Status, 23 Dec (13.55): **built, EXPERIMENTAL, off by default, never run in the game.** Launcher: Balancing... beside Start, tabs Presets and Advanced -> `re7mp_balance.json` -> `CFG.bal` in the script. Off = the game's own numbers, untouched.
+Status, 23 Dec (13.55, reviewed in 13.60): **built, EXPERIMENTAL, off by default, never run in the game.** Launcher: Balancing... beside Start, tabs Presets and Advanced -> `re7mp_balance.json` -> `CFG.bal` in the script. Off = the game's own numbers, untouched.
 
 "Read" below = read in re7.exe or in the game's own files. Everything else is marked as a guess.
 
@@ -8,7 +8,7 @@ Status, 23 Dec (13.55): **built, EXPERIMENTAL, off by default, never run in the 
 
 - The host's choice counts for everybody (kind 59). Joiners see it in the chat and in the script's menu.
 - It works while playing. Every number is kept and put back exactly: switched off, during a load, the other player gone, the host silent for 25 s, scripts reset.
-- Nothing of it goes into a save. Anything that would is not built.
+- Nothing of it is written into a save. Anything that would be is not built. One thing follows from it, though: the game's own difficulty points (`GameManager.RankPoint`, saved) rise with the damage a player does and fall with the damage a player takes (read), so harder numbers lead the game to ease off by itself.
 - Health is never changed, so a scene that starts at a certain health still comes. No damage calls.
 - The last fight (Eveline, Em89xx) always has the game's own numbers: a scripted end with little ammunition.
 - A hit is scaled once (see below).
@@ -34,9 +34,9 @@ Percent of whatever step the game is on. Bosses have their own numbers while one
 
 | | Relaxed | **Two players (recommended)** | Hard | Nightmare |
 |---|---|---|---|---|
-| Your hits: enemies / bosses | 90 / 85 | **75 / 70** | 60 / 55 | 50 / 45 |
-| Damage you take: enemies / bosses | 100 / 100 | **125 / 125** | 150 / 150 | 175 / 175 |
-| Stagger: enemies / bosses | 90 / 95 | **75 / 85** | 65 / 75 | 50 / 65 |
+| Your hits: enemies / bosses | 90 / 85 | **75 / 80** | 60 / 55 | 50 / 45 |
+| Damage you take: enemies / bosses | 100 / 100 | **125 / 115** | 150 / 150 | 175 / 175 |
+| Stagger: enemies / bosses | 90 / 95 | **75 / 90** | 65 / 75 | 50 / 65 |
 | Speed: enemies / bosses | 100 / 100 | **100 / 100** | 110 / 105 | 115 / 110 |
 | More attacking at once | 0 | **1** | 1 | 2 |
 | Pause between attacks | 100 | **50** | 0 | 0 |
@@ -45,15 +45,26 @@ Percent of whatever step the game is on. Bosses have their own numbers while one
 Why (the game's numbers are read; that they feel right for two is a guess until played):
 
 - **Two players, attacks:** 2 at once and 0.5 s is the game's own step 5: one attacker for each player. Damage taken 125 is step 5 too.
-- **Two players, hits 75:** two players deal about twice the damage. 50 would undo all of it, but the ammunition does not double: a pickup vanishes for the other player ("take" is the default), so both live off one supply. 75 = a third more shots, 125 ammunition pays for nearly all of them. Bosses 70: everybody shoots at the one target.
-- **Stagger 75:** both players fill one meter on Jack since 13.54. Bosses only 85, because chainsaw Jack must be brought down by stagger AND hurt by hits: both numbers make that fight longer.
+- **Two players, hits 75:** two players deal about twice the damage. 50 would undo all of it, but the ammunition does not double: a pickup vanishes for the other player ("take" is the default), so both live off one supply. 75 = a third more shots, 125 ammunition pays for nearly all of them. Bosses 80 (13.60, was 70): a quarter more shots, which 125 ammunition pays for exactly. Why not lower: see below.
+- **Stagger 75:** both players fill one meter on Jack since 13.54. Bosses only 90, because chainsaw Jack must be brought down by stagger AND hurt by hits: both numbers make that fight longer.
 - **Hard:** the game's step 6 (0.7 / 1.5 / 1.1, 2 at once, no pause) with the second player on top: 0.7 x 0.85 = 0.6.
 - **Nightmare:** step 8 (0.6 / 1.75 / 1.2, 3 at once, no pause) with the second player on top: 0.6 x 0.85 = 0.5. Speed 115, not 120: how the copies follow is untested. Ammunition 100, still twice what Madhouse gives.
+- **The percent come on top of the step the game is on, and that is not always 4** (13.60, next section). At step 6 the recommended preset gives hits 0.53, taken 1.9 and three attackers with no pause: about Madhouse. Hard gives 0.42 and 2.25; Nightmare 0.35 and 2.5, both held by the limits.
 - **Three and four players** (box, on by default): one player to two was x0.75; the same step again gives (n / 2) ^ -0.415 = 0.845 for three, 0.75 for four, on hits and stagger. Ammunition is divided by it, and one more enemy attacks for each player.
 
 If "both players get it" is ticked for items, ammunition is doubled already: lower it to about 75.
 
-**Limits.** The launcher and the script hold every choice to its range. What is written also stays near the game's own steps: hits not below 0.35, taken not above 3, speed 0.8 to 1.25, at most 5 at once.
+**Limits.** The launcher and the script hold every choice to its range. What is written also stays near the game's own steps: hits not below 0.35, taken not above 2.5 (13.60, was 3: a strike of 350 would take 1050, all of a player's health), speed 0.8 to 1.25, at most 5 at once.
+
+## What two games showed (reports of 23 Dec, build 13.57, two players, balancing off)
+
+- **Two good players push the game to its hardest Normal step by themselves.** The host's game took 0.70 of what it was handed, on three kinds of enemy (150 -> 105, 40 -> 28, 18 -> 13; host 1544 to 1956 s): only step 6 has 0.7. The joiner's hits of 70, 35, 18 and 27 fit 0.7 too, and are 100, 50, 30 after the fight with Mutated Marguerite, where both went down (the last part is a guess from the sizes). Each game counts its own points, so the two players can be on different steps.
+- **Mutated Marguerite (Em3600, 15000 health): 279 s; the joiner did 5300, the host 9600. Five times somebody was down** (joiner 3, host 2), all in this fight. At 70 / 125 it would have taken about 400 s with a quarter more damage taken: too much for the preset everybody is told to use, so 80 / 115 / 90 (about 350 s).
+- **Nobody went down in the 30 minutes before it**: the old house, Marguerite (Em3100, two meetings), the nests (Em5510: 11 to 84 s each) and the insects. The numbers for enemies stay.
+- A Molded (Em4000, 3000 health): half of it gone in 15 s, 600 by the joiner and 900 by the host. At 75 about 40 s for a whole one.
+- Chainsaw Jack: the log begins in the middle of the fight. No numbers.
+
+One session of one pair: enough to correct a number, not to prove one.
 
 ## What can be balanced
 
@@ -84,7 +95,7 @@ If "both players get it" is ticked for items, ammunition is doubled already: low
 | Way | Scaled |
 |---|---|
 | Normal hit (`HIT.R`, "r"): the joiner's game works the damage out, the host writes it into the health | once, by the joiner's game |
-| The last blow of such a hit: the host's `addManualDamage` -> `addDamageCore` -> `calcDamage` (read) scales again | was twice; **fixed**: `CFG.bal.unscale` takes the host's part out first |
+| The last blow of such a hit: the host's `addManualDamage` -> `addDamageCore` -> `calcDamage` (read) scales again | was twice; **fixed**: `CFG.bal.unscale` takes the host's part out first (13.60: the whole number, the game's own step in it). With balancing off it is still twice (x0.7 at step 6): the kill sync then ends the enemy a moment later |
 | Mutated Jack's eyes (`CFG.mjack`), the garage car | once: the joiner's loss is written over. The bursting blow asks for ten times what is left, enough at any setting |
 | Stagger of Jack and chainsaw Jack ("j", `CFG.jackdo`) | once, by the joiner's game; the by-hand fallback had no scale and gets the host's (`CFG.bal.stun`) |
 | An enemy's strike told to the joiner | once: a fixed number, scaled by the joiner's own `calcDamage` |
@@ -105,4 +116,4 @@ The three steps of 13.23 keep their meaning (Hard 75 / 125, Very hard 55 / 150, 
 ## For the owner to decide
 
 - Are the presets right? Start with the recommended one on Normal; the first things to feel are the shots per Molded and the ammunition left.
-- Should balancing go back to normal while a player is spectating? Now it stays.
+- Should balancing go back to normal while a player is spectating? Now it stays. Recommended (13.60): pause it once a player has been **dead and spectating** for about 10 s, all but the ammunition, and put it back when they return; **not** while a player is only down. One player alone against numbers for two mostly ends in a second death, while the downs in the reports lasted 2 to 24 s: switching at each would change a boss in the middle of a fight.

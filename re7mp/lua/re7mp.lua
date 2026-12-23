@@ -22564,12 +22564,13 @@ net_on(CFG.dsame.MSG, function(payload) pcall(CFG.dsame.hear, payload, os.clock(
 -- Health is never touched, so every scene that starts at a certain health still comes. The game's own ten steps (EnemyRankParameter00-09.user) say what is known to work: hits 2.4 to 0.5, taken 0.4 to
 -- 2.0, speed 0.8 to 1.2; what is written stays near that (FIN). Nothing of it is saved. The game's own numbers are kept one by one and put back when it is switched off, during a load, when the other player is
 -- gone, when the host is silent for GONE_S and when the scripts reset; a number that is not the one left there (loaded anew) is read afresh. The last fight (Eveline, Em89xx) always has the game's own numbers.
-CFG.bal = { MSG = 59, EVERY = 0.5, CLIP_EVERY = 0.1, READ_S = 2, AGAIN_S = 10, GONE_S = 25, BOSS_M = 30, at = -100, clip_at = -100, read_at = -100, sent_at = -100, recs = {}, turn = 0,
+CFG.bal = { MSG = 59, EVERY = 0.5, CLIP_EVERY = 0.1, READ_S = 2, AGAIN_S = 10, GONE_S = 25, BOSS_M = 30, BOSS_HOLD_S = 8, at = -100, clip_at = -100, read_at = -100, sent_at = -100, recs = {}, turn = 0,
     choice = { on = false, name = "off" },
     -- { key in the file, lowest, highest, neutral }: percent, "more" is a number of enemies. The launcher has the same limits (balance_options.hpp)
     KEYS = { { "hits", 40, 150, 100 }, { "takes", 50, 250, 100 }, { "stun", 40, 150, 100 }, { "speed", 80, 120, 100 }, { "more", 0, 4, 0 }, { "pause", 0, 200, 100 },
         { "b_hits", 40, 150, 100 }, { "b_takes", 50, 250, 100 }, { "b_stun", 40, 150, 100 }, { "b_speed", 80, 120, 100 }, { "ammo", 50, 200, 100 } },
-    FIN = { AttackRate = { 0.35, 3.0 }, DamageRate = { 0.2, 3.0 }, StunRate = { 0.3, 1.5 }, AnimationSpeedRateForMove = { 0.8, 1.25 }, AnimationSpeedRateForAttack = { 0.8, 1.25 },
+    -- (13.60) taken: 2.5 was 3.0. The two testers' games stood at the game's step 6 (hits x0.7, taken x1.5), not at 4, so the percent come on top of that; at 3.0 one strike of 350 (A.STRIKE_DMG) takes 1050, all of a player's health
+    FIN = { AttackRate = { 0.35, 3.0 }, DamageRate = { 0.2, 2.5 }, StunRate = { 0.3, 1.5 }, AnimationSpeedRateForMove = { 0.8, 1.25 }, AnimationSpeedRateForAttack = { 0.8, 1.25 },
         AnimationSpeedRateForDamage = { 0.8, 1.25 } }, MOST_AT_ONCE = 5,
     OLD = { [0] = { 100, 100 }, { 75, 125 }, { 55, 150 } }, -- the three steps of 13.23 (hits, taken): an old file, an older host
     TEAM = { [3] = 0.845, [4] = 0.75 }, -- three and four players: the step from one player to two (x0.75) again, (n / 2) ^ -0.415
@@ -22619,10 +22620,10 @@ function CFG.bal.set(v) -- v = the numbers that count now (percent); nil or 0 = 
                 if v[key] ~= 100 then B.hold(p, field, B.fin(field, v[key] / 100)) end
             end
             B.host_clip = tonumber(p:get_field("AnimationSpeedRateForAttack"))
-            for k, field in pairs({ hit_k = "AttackRate", stun_k = "StunRate" }) do -- (what was really written: the limits of FIN may have held it)
-                local r = B.recs[tostring(p:get_address()) .. field]
-                B[k] = r and r.turn == B.turn and r.own > 0 and r.left / r.own or 1
-            end
+            local r, rate = B.recs[tostring(p:get_address()) .. "StunRate"], tonumber(p:get_field("AttackRate"))
+            B.stun_k = r and r.turn == B.turn and r.own > 0 and r.left / r.own or 1 -- (what was really written: the limits of FIN may have held it)
+            -- (13.60) the WHOLE number, the game's own step in it: the host's damage call multiplies by all of it. The reports of 23 Dec, balancing off: "handed 40, health lost 28 (x0.70)", 18 -> 13, 150 -> 105
+            B.hit_k = rate and rate > 0 and rate or 1
         end
         if state.role == "host" and (v.more > 0 or v.pause ~= 100) then
             local bb = sdk.get_managed_singleton("app.AI.AIWorldBlackBoard")
@@ -22646,7 +22647,7 @@ end
 -- (13.55) A HIT IS SCALED ONCE. The joiner's hits on the host's enemies come with the damage its own game worked out (scaled there) and are written into the health as they are (HIT.apply, CFG.mjack, the garage car).
 -- One of them goes through the host's damage call and would be scaled again: the last blow. This takes the host's own scale out of it. The stagger amounts told for the Jacks are the joiner's game's too (once).
 function CFG.bal.unscale(dmg)
-    local k = CFG.bal.hit_k or 1
+    local k = CFG.bal.hit_k or 1 -- (1 while balancing is off: handed over as before)
     if k == 1 or k <= 0 then return dmg end
     CFG.bal.n.last_blows = CFG.bal.n.last_blows + 1
     return math.max(1, math.ceil(dmg / k))
@@ -22659,14 +22660,22 @@ function CFG.bal.boss_near() -- HOST: "own" = the last fight (the game's own num
     for _, r in ipairs(T.roots()) do
         local fam = r.name and CFG.ids.family(r.name)
         local last = fam and tostring(fam):match("^em89")
-        if fam and (last or CFG.pool.BOSS[fam]) and r.go:call("get_UpdateSelf") == true then
-            local p = r.xf:call("get_Position")
-            for _, q in ipairs({ lp or false, rp or false }) do
-                if q and T.dist2d(q, p.x, p.z) <= CFG.bal.BOSS_M then if last then return "own" end found = "boss" end
+        local oku, awake = false, nil
+        if fam and (last or CFG.pool.BOSS[fam]) then oku, awake = pcall(r.go.call, r.go, "get_UpdateSelf") end
+        if oku and awake == true then
+            local okp, p = pcall(r.xf.call, r.xf, "get_Position") -- (13.60: an enemy that is gone since the last scan threw here, and nothing was written or told in that pass)
+            for _, q in ipairs(okp and p and { lp or false, rp or false } or {}) do
+                if q and (T.dist2d(q, p.x, p.z) or 1e9) <= CFG.bal.BOSS_M then if last then return "own" end found = "boss" end
             end
         end
     end
     return found
+end
+-- (13.60) a boss that walks to and fro at BOSS_M changed every number, and told it, twice a second: the boss numbers stay BOSS_HOLD_S after the last time one was near
+function CFG.bal.kind(now)
+    local B, k = CFG.bal, CFG.bal.boss_near()
+    if k then B.boss_till = k == "boss" and now + B.BOSS_HOLD_S or nil return k end
+    return B.boss_till and now < B.boss_till and "boss" or nil
 end
 function CFG.bal.read(now)
     local B = CFG.bal
@@ -22775,6 +22784,7 @@ function CFG.bal.clips(now) -- JOINER, ten times a second, a handful of enemies
     local B = CFG.bal
     local S = B.now and (B.now.clip or 100) / 100 or 1
     if S == 1 then if next(B.sped) then B.clips_off() end return end
+    if B.clip_s ~= S then B.clip_s, B.known, B.known_n, B.seen = S, {}, 0, {} end -- (13.60) another speed (a boss, the game's step): what was measured for the old one is not true any more
     for name, e in pairs(enemy.remote or {}) do
         local L = e.bank and e.motion and B.layer_of(name)
         if L then
@@ -22856,7 +22866,7 @@ function CFG.bal.step(now)
     if state.role == "host" then
         B.read(now)
         name = B.choice.name
-        if here and B.choice.on then want = B.pick(B.choice, B.boss_near(), B.players()) end
+        if here and B.choice.on then want = B.pick(B.choice, B.kind(now), B.players()) end
     elseif here and B.host_at and now - B.host_at <= B.GONE_S then
         want, name = B.host_v, name or "the host's numbers"
     end
@@ -22865,9 +22875,11 @@ function CFG.bal.step(now)
         return
     end
     if want or B.now or next(B.recs) then B.set(want) end -- (never used: the game is not even asked)
-    if state.role == "host" and here then B.tell(want, now) end
+    if state.role == "host" then
+        if here then B.tell(want, now) else B.sent_at = -100 end -- (13.60) the other player is back: told at once, not after up to AGAIN_S
+    end
     local on = want and name or false
-    if on ~= (B.said or false) then
+    if on ~= (B.said or false) and (on or here) then -- (13.60) not "off" and "on" again in the chat at every load or stall of the other game
         chat_add("Balancing", on and ("on (experimental): " .. tostring(on) .. ", the host's choice") or "off: the game's own numbers")
         B.said = on
     end
@@ -22889,9 +22901,10 @@ function CFG.bal.update(now)
     if now - B.at < B.EVERY then return end
     B.at = now
     local ok, err = pcall(B.step, now)
-    if not ok then
-        B.n.errors, B.last_error = B.n.errors + 1, tostring(err):sub(1, 160)
-        if B.n.errors >= 10 then B.dead = true pcall(B.set, nil) end
+    if ok then B.in_a_row = 0
+    else
+        B.n.errors, B.last_error, B.in_a_row = B.n.errors + 1, tostring(err):sub(1, 160), (B.in_a_row or 0) + 1
+        if B.in_a_row >= 10 then B.dead = true pcall(B.set, nil) end -- (13.60) in a row: ten in a whole evening switched it off for good
     end
 end
 function CFG.bal.panel() -- a line in the script's own menu, both players
@@ -22902,7 +22915,7 @@ function CFG.bal.report()
     local B, t = CFG.bal, {}
     for _, r in pairs(B.recs) do t[#t + 1] = string.format("%s: the game's %.3f, now %.3f", r.field, r.own, r.left) end
     table.sort(t)
-    return { about = "13.55 EXPERIMENTAL: percent of the game's own numbers", preset = B.said or "off", in_use = B.text(B.now), my_choice = B.choice, from_the_host = state.role ~= "host" and B.host_v or nil,
+    return { about = "13.55 EXPERIMENTAL: percent of the game's own numbers", preset = B.now and B.said or "off", in_use = B.text(B.now), my_choice = B.choice, from_the_host = state.role ~= "host" and B.host_v or nil,
         players = B.players(), written_now = t, counts = B.n, enemies_with_another_clip_speed = next(B.sped) and B.sped_names() or nil, pickup_hook = B.hooked, left_over_from_rounding = B.carry, log = B.log,
         last = B.last, stopped = B.dead, last_error = B.last_error }
 end
