@@ -1885,7 +1885,7 @@ local function update_remote(now, dt)
         -- at the last pose carried on along the smoothed walk (state.vel) for the time since it came, at most EXTRAP_MAX_S; not in the car seat, and nothing when standing still.
         local tx, tz = r.pos.x, r.pos.z
         local v = state.vel
-        local seated = CFG.carsync and CFG.carsync.claim and CFG.carsync.opt and CFG.carsync.opt.seat
+        local seated = CFG.carsync and CFG.carsync.body_in_car and CFG.carsync.body_in_car() -- (13.54: was the whole car fight)
         if v and not seated and (state.speed or 0) > 0.3 and state.remote_changed_at then
             local ahead = math.min(math.max(0, now - state.remote_changed_at), CFG.EXTRAP_MAX_S or 0)
             tx, tz = tx + v.x * ahead, tz + v.z * ahead
@@ -10758,7 +10758,8 @@ local function enemy_update(now, dt)
         if CFG.molded and next(CFG.molded.copies) then pcall(CFG.molded.release_all, "the enemy data is off") end -- (10.15)
         return
     end
-    if now - enemy.last_read >= enemy.rate(now, enemy.READ_EVERY or 0.05) - 0.002 then enemy_read(now) end -- (12.125: 1/60 s; 12.135: 1/20 in slow disk mode)
+    -- (13.54, 23 Dec) while my car follows the runner's the file is looked at 60 times a second: 28 lines a second were sent and 18 taken in (23 Dec report). That 30 looks a second miss some is a guess; the car does up to 14 m/s
+    if now - enemy.last_read >= enemy.rate(now, CFG.carsync and CFG.carsync.puppet and 1 / 60 or enemy.READ_EVERY or 0.05) - 0.002 then enemy_read(now) end -- (12.125: 1/60 s; 12.135: 1/20 in slow disk mode)
     -- (10.12) the timeline: every enemy is where the host's was `delay` seconds ago (between two real snapshots); with no timeline (nothing sampled) the old chase
     local rt = now - enemy.tl.delay
     local a = 1 - math.exp(-12 * dt)
@@ -43593,6 +43594,8 @@ CFG.carsync = {
     LOOK_EVERY = 2, READ_EVERY = 0.25, CLAIM_EVERY = 4, CLAIM_STALE = 12, DELAY = 0.12, SEND_ALONE_EVERY = 1 / 60, FILE_EVERY = 1 / 60, -- (12.129: 15 -> 60 a second and 0.25 -> 0.12 s behind, as the enemies: "the car collision should be synced closer to the enemy sync")
     RIDE_NEAR = 8, RIDE_WAIT_S = 15, RIDE_TRIES = 2, SEATED_WAIT_S = 3, SEATED_MAX_S = 6, WRECK_SETTLE_S = 1.6, WRECK_WAIT_S = 6, MOTION_MAX = 80, -- (13.39: was 30; a hijacked ride sends about 25)
     SEAT_NEAR = 3.0, CARRY_DRIFT = 0.15, CARRY_MAX = 6, -- (13.50: hidden behind the comment above since 13.39)
+    -- (13.54, 23 Dec) the runner reads its car 10 times a second (a crash, a window or an explosion was told up to 0.25 s late); the playback of the car (S.clock, S.delay_now, S.place)
+    READ_RUN = 0.1, DELAY_MIN = 0.08, DELAY_MAX = 0.35, AHEAD_S = 0.12, EASE_S = 0.12, EASE_MAX_M = 3, DRIVE_LATE_S = 2.5, GET_IN_MAX_S = 12, HIT_EVERY = 0.2,
     RUN_COOL = 1.5, RUN_SPEED = 2.0, RUN_F = 3.0, RUN_B = 2.8, RUN_W = 1.5, QUIET_RETRY_S = 6, MIRROR_EVERY = 0.15, END_RETRY_S = 8, SAVE_EVERY = 15, TAIL_S = 3, LEFT_S = 10,
     -- (10.27) HitWall: the one state the real game showed besides the other mod's list (the actor probe read it on the car at the wall, 19 state changes into the fight). The full list is
     -- still unknown: the car journal's transitions (and the actor probe's fsm_trail) will give it.
@@ -43601,7 +43604,7 @@ CFG.carsync = {
     FIGHT = { PlayerGetInto = true, PlayerStartEngine = true, PlayerDriving = true, -- (12.147: PlayerStartEngine: the host sat in it from 1546.2 without claiming the car; the joiner's Jack did)
         WaitEnemyGetPlayerOut = true, EnemyGetInto = true, ExecEnemyCrashEvent = true, HitWall = true },
     car = nil, look_at = -100, read_at = -100, local_r = nil, last_state = nil,
-    claim = nil, seq = 0, rs = nil, puppet = nil, applied = nil, remote = nil, tle = {}, jack_tle = {}, jack_follow = nil, jack_name = "Em3000", jack_disabled = nil,
+    claim = nil, seq = 0, rs = nil, puppet = nil, applied = nil, remote = nil, tle = {}, jack_tle = {}, tk = {}, jack_follow = nil, jack_name = "Em3000", jack_disabled = nil,
     ending = nil, runover_at = -100, run_in = false, mirror_at = -100, pend_since = nil, save_at = -100, file_at = -100, file_seq = nil, alone_at = -100,
     story_n = nil, status = "off", last = "nothing yet", lines = {}, trans = {}, last_error = nil, registered = false, render_registered = false, left_since = nil,
     n = { looks = 0, found = 0, claims = 0, claims_heard = 0, ties_won = 0, ties_lost = 0, ride_fired = 0, ride_ok = 0, ride_failed = 0, bystander = 0, puppets = 0, placed = 0,
@@ -43941,8 +43944,10 @@ function S.line(now)
     local okq, q = pcall(function() return S.car.xf:call("get_Rotation") end)
     if okp and okq and p and q and type(p.x) == "number" and type(q.x) == "number" then x, y, z, qx, qy, qz, qw = p.x, p.y, p.z, q.x, q.y, q.z, q.w end
     S.n.lines_sent = S.n.lines_sent + 1
-    return string.format("#car,%.2f,%.2f,%.2f,%.3f,%.3f,%.3f,%.3f,%.1f,%d,%d,%d,%d,%s,%s", x, y, z, qx, qy, qz, qw, r.speed or 0, r.win or 0, r.fc or 0, r.rc or 0,
-        S.flags_of(r), S.state_text(r.state), (S.state_text(r.motion) ~= "" and S.state_text(r.motion) or "-"))
+    -- (13.54, 23 Dec) two more fields, read now: how far the front wheels are turned (degrees) and the engine's sound value (see S.dress). An older reader takes the first 14 and ignores them.
+    local function num(name) local ok, v = pcall(function() return S.car.comp:get_field(name) end) v = ok and tonumber(v) or 0 return v == v and v or 0 end
+    return string.format("#car,%.3f,%.3f,%.3f,%.4f,%.4f,%.4f,%.4f,%.1f,%d,%d,%d,%d,%s,%s,%.0f,%.1f", x, y, z, qx, qy, qz, qw, r.speed or 0, r.win or 0, r.fc or 0, r.rc or 0,
+        S.flags_of(r), S.state_text(r.state), (S.state_text(r.motion) ~= "" and S.state_text(r.motion) or "-"), num("SteeringAngle"), num("EngineSoundValue"))
 end
 
 -- Jack's snapshot, written by the joiner that runs the car (the host puts its own Jack onto it)
@@ -43988,7 +43993,7 @@ function S.parse_line(body)
         if v[i] == nil or v[i] ~= v[i] or v[i] > 1e7 or v[i] < -1e7 then return nil end
     end
     return { x = v[1], y = v[2], z = v[3], qx = v[4], qy = v[5], qz = v[6], qw = v[7], speed = v[8], win = math.floor(v[9]), fc = math.floor(v[10]), rc = math.floor(v[11]),
-        flags = math.floor(v[12]), state = (f[13]:gsub("[^%w_]", "")),
+        flags = math.floor(v[12]), state = (f[13]:gsub("[^%w_]", "")), steer = tonumber(f[15]), engine = tonumber(f[16]), -- (13.54: nil from an older build)
         motion = (function() local m = f[14] and (f[14]:gsub("[^%w_]", "")) or nil if m == "" or m == "-" then m = nil end return m end)() } -- (12.46) the 14th field: older builds do not send it
 end
 
@@ -44063,9 +44068,41 @@ end
 -- whether it is paused (one walk of the scene, about 0.1 s). Nothing is changed; the next build can pause it while the other player holds the claim, once the file shows what it is.
 S.TIMER_WORDS = { "getintocar", "em3000_get" }
 
+-- (13.54, 23 Dec, the owner: "make the car fight as synced as possible") THE CAR'S OWN CLOCK. The other game puts its clock first in the text ("T12.345"). When the JOINER ran the car the host threw it
+-- away (read_file passed the arrival time), so every late packet became a jump of the car; and the host's delay stayed at its first value, 0.24 s, which 10 kept positions do not cover at 60 a
+-- second: it then showed the oldest one, in steps. On the joiner the enemies' clock was used, whose offset moves with every packet; the reports have the car at up to 14 m/s, where 10 ms are
+-- 14 cm. Here: the offset is the quickest delivery seen, let up by 4 ms a second; `late` is how late packets come beyond that. nil = older than one already taken.
+function S.clock(ht, now)
+    local K = S.tk
+    if not ht then return now end
+    local dt = math.max(0, math.min(1, now - (K.at or now)))
+    if K.ht and ht <= K.ht and K.ht - ht < 2 then K.old = (K.old or 0) + 1 return nil end
+    if K.ht and (ht < K.ht or ht - K.ht > 5) then K.off, K.late, K.iv = nil, nil, nil end -- (another run of the game, or a long silence)
+    if K.off and ht - K.ht < 1 then
+        K.iv = (K.iv or 0.05) + (ht - K.ht - (K.iv or 0.05)) * 0.1
+        K.gap = math.max(K.gap or 0, ht - K.ht)
+    end
+    local o = now - ht
+    if not K.off or o < K.off then K.off = o else K.off = K.off + math.min(o - K.off, 0.004 * dt) end
+    K.late = math.max(o - K.off, (K.late or 0.03) - 0.02 * dt)
+    K.ht, K.at = ht, now
+    return ht + K.off
+end
+function S.push(e, st, x, y, z, qx, qy, qz, qw) -- a second of positions is kept, however many a second come
+    local b = e.buf
+    if not b then b = {} e.buf = b end
+    local last = b[#b]
+    if last and st <= last.t then return end
+    if last and (x - last.x) ^ 2 + (y - last.y) ^ 2 + (z - last.z) ^ 2 > 64 then b = {} e.buf = b end
+    b[#b + 1] = { t = st, x = x, y = y, z = z, qx = qx, qy = qy, qz = qz, qw = qw }
+    while #b > 2 and (b[2].t < st - 1 or #b > 80) do table.remove(b, 1) end
+end
+
 -- A state text arrived (the joiner: from enemy_read, with the host's clock mapped to mine; the host: from read_file)
 function S.on_payload(p, st, now)
     if type(p) ~= "string" or not (S.claim and S.claim.by == "peer") then return end
+    st = S.clock(tonumber(p:match("^T(%-?[%d%.]+)")), now) -- (13.54) see S.clock
+    if not st then return end
     local body = (";" .. p):match(";#car,([^;]*)")
     if body then
         local r = S.parse_line(body)
@@ -44074,7 +44111,7 @@ function S.on_payload(p, st, now)
             local old = S.remote
             S.remote = r
             r.at = now
-            pcall(enemy.tl.push, S.tle, st or now, r.x, r.y, r.z, r.qx, r.qy, r.qz, r.qw)
+            pcall(S.push, S.tle, st, r.x, r.y, r.z, r.qx, r.qy, r.qz, r.qw)
             if not old or old.state ~= r.state then S.note(string.format("the runner's car: %s -> %s", old and old.state or "?", r.state)) end
             if r.state == "EnemyCrashEvent" and (not old or old.state ~= r.state) then pcall(S.crash_here_start, now) end -- (12.129)
             if r.motion and (not old or old.motion ~= r.motion) then pcall(S.motion_follow, r.motion, now) end
@@ -44086,7 +44123,7 @@ function S.on_payload(p, st, now)
             local f = {}
             for field in jb:gmatch("[^,]+") do f[#f + 1] = tonumber(field) end
             if f[1] and f[2] and f[3] and f[7] then
-                pcall(enemy.tl.push, S.jack_tle, st or now, f[1], f[2], f[3], f[4] or 0, f[5] or 0, f[6] or 0, f[7] or 1)
+                pcall(S.push, S.jack_tle, st, f[1], f[2], f[3], f[4] or 0, f[5] or 0, f[6] or 0, f[7] or 1)
             end
         end
     end
@@ -44131,7 +44168,7 @@ end
 
 function S.start_rider(now)
     S.applied, S.remote = nil, nil
-    S.tle, S.jack_tle = {}, {}
+    S.tle, S.jack_tle, S.tk = {}, {}, {}
     S.rs = { phase = "wait", since = now, tries = 0 }
     -- (12.71, 7 Dec, the owner: "when jack hijacks the car it shouldnt force the other player in") THE HIJACK IS NOT A RIDE. The 7 Dec host file: its car went WaitPlayerGetInto -> EnemyGetInto
     -- (Jack took the empty car, nobody got in) and that was sent as "I got in first"; the joiner's game, not yet knowing the runner's state, put its player in the car at once (4777.4).
@@ -44149,6 +44186,24 @@ function S.start_rider(now)
     end
 end
 
+-- (13.54, 23 Dec) JACK'S OWN RIDE IS ALWAYS RUN BY THE HOST. Jack is the host's on foot, before and after; when the joiner's car heard of the get-in first (20 Dec, 152612: joiner and host claimed 0.1 s
+-- apart, only the tie rule gave it to the host) the host's Jack would have stood idle beside a car the joiner's Jack drives. The host's car now plays the get-in too (the state the joiner's watching car
+-- is put in, taken by the game in the 23 Dec report) and the host claims it; the joiner's claim gives way as in a tie.
+function S.host_takes(st, now)
+    if state.role ~= "host" or st ~= "EnemyGetInto" or S.fight_done or not (S.car and S.car.fsm) or S.gate_why(now) then return false end
+    local mine = S.fsm_state(S.car)
+    if mine ~= "EnemyGetInto" then
+        if mine ~= "WaitPlayerGetInto" then return false end
+        S.crumb("Jack takes the car in the other game: my car plays it too")
+        local ok = S.set_state(S.car.fsm, "EnemyGetInto")
+        S.clean()
+        if not ok then return false end
+    end
+    S.n.host_took = (S.n.host_took or 0) + 1
+    S.note("Jack took the car in the other game first: he is mine, so I run it (my car: " .. mine .. ")")
+    S.claim_me(now, "EnemyGetInto")
+    return true
+end
 function S.on_claim(rest, now)
     local st, seq = rest:match("^([%w_]*)|(%d+)$")
     if not st then return end
@@ -44167,6 +44222,7 @@ function S.on_claim(rest, now)
         S.note("both of us got in at the same moment: the host keeps the car; mine follows theirs")
         S.claim = nil
     end
+    if S.host_takes(st, now) then return end -- (13.54)
     S.claim = { by = "peer", state = st, since = now, heard = now, seq = tonumber(seq) }
     S.note(string.format("the other player got in first (their car: %s): their game runs the car and Jack", st))
     S.start_rider(now)
@@ -44187,6 +44243,7 @@ function S.receive(payload)
     local ok, err = pcall(function()
         if kind == "c" then S.on_claim(rest, now)
         elseif kind == "x" then S.on_end(rest, now)
+        elseif kind == "d" then S.on_shots(rest) -- (13.54)
         elseif kind == "k" then
             if S.claim and S.claim.by == "peer" then S.release("the other player let go (" .. tostring(rest) .. ")", true) end
         elseif kind == "g" then S.note("the other game: " .. tostring(rest):sub(1, 100)) end
@@ -44409,8 +44466,18 @@ function S.rider_tick(now)
                     if not okh then R.hijack_at = now - 999 end
                 end
             end
+            -- (13.54, 23 Dec) MY CAR IS THE PUPPET FROM THE MOMENT JACK DRIVES. HIJACK_S (8 s) was longer than his get-in: in the reported fights he drove off 6.7 to 6.9 s after it
+            -- (c03_1_JackRideCar) and my own Jack drove my own car for about 1.2 s more, then it jumped onto the runner's. IsEnemyDriving is set by DrivedByEnemy.onStart (re7.exe), so when it comes
+            -- on here my game has put him in the seat and started the engine and the lights, and nothing has moved yet. If only the runner's Jack drives, mine has DRIVE_LATE_S to sit down.
             local rs = S.remote and S.remote.state or ""
-            if now - R.hijack_at < (S.HIJACK_S or 8) and (rs == "EnemyGetInto" or rs == "") then return end
+            if rs == "EnemyGetInto" or rs == "" then
+                local okd, mine = pcall(function() return S.car.comp:get_field("IsEnemyDriving") end)
+                if not (okd and mine == true) then
+                    if S.remote and (S.remote.flags & 32) ~= 0 then R.drives_at = R.drives_at or now end
+                    if now - R.hijack_at < S.GET_IN_MAX_S and not (R.drives_at and now - R.drives_at > S.DRIVE_LATE_S) then return end
+                end
+                S.note(string.format("Jack drives (%s): my car follows from here, %.1f s after he took it", okd and mine == true and "in my car too" or "only in theirs", now - R.hijack_at))
+            end
         end
         if not S.puppet then S.make_puppet(now) end
     end
@@ -44434,17 +44501,107 @@ S.PRE_BLAST = { ExecEnemyCrashEvent = true, Final = true } -- (12.71) see the en
 -- (12.59, the owner's 4 Dec probe of the garage fight: at 12 positions a second a straight-line copy is at most 0.21 m off the real car, so the send rate is not the lag; but the runner's game
 -- had nine 100 to 212 ms frames, most during the hijack and the crash, and a stall that long empties a 0.2 s buffer) the car plays back the enemy stream's own adaptive delay (2 x the
 -- arrival interval + margin, 0.15 to 0.5 s), never under DELAY (0.25: Molded Together's floor, v0.56) and never over 0.6 s.
-function S.delay_now()
-    local d = (enemy.tl and enemy.tl.delay) or S.DELAY
-    return math.min(0.6, math.max(S.DELAY, d))
+-- (13.54, 23 Dec) from the car's own clock now (S.clock): one and a half gaps between packets plus how late they have been coming. It grows by at most a tenth of the time that passes and
+-- shrinks by a fiftieth, so a change never shows as a jump, only as a slightly slower car.
+function S.delay_now(now)
+    local K = S.tk
+    local want = math.max(S.DELAY_MIN, math.min(S.DELAY_MAX, 1.5 * (K.iv or 0.05) + (K.late or 0) + 0.01))
+    local dt = math.max(0, math.min(0.1, now - (K.delay_at or now)))
+    K.delay_at = now
+    if not K.delay then K.delay = want else K.delay = K.delay + math.max(-0.02 * dt, math.min(0.1 * dt, want - K.delay)) end
+    return K.delay
+end
+
+-- (13.54, 23 Dec) WHAT THE CAR'S BRAIN DOES EVERY FRAME AND THE PUPPET'S DOES NOT, because it is off. Read in re7.exe:
+--   * CarInGarage.lateUpdate turns the wheels: FrontWheels.update(metres this frame, SteeringAngle), RearWheels.update(metres, 0). The puppet slid on standing wheels;
+--   * CarInGarage.update writes EngineSoundValue into SpeedForEnemyDrive (Jack drives) or SpeedForPlayerDrive, which the sound files read by name for the engine (CAR_SPEED_EM3000, CAR_SPEED):
+--     on the puppet the engine stayed at whatever note it had when the brain was switched off;
+--   * CarInGarage.DrivedByEnemy.onUpdate puts Jack's body back on the seat (EnemyTrans, EnemyLocalPos, EnemyLocalRot). Nothing did that on the puppet.
+-- NOT TRIED in a game: that a wheel turned from here stays turned until it is drawn, and that Jack drifts without the last one, are guesses. Three errors in one switch that one off.
+function S.dress(now, metres)
+    local P, R, comp = S.puppet, S.remote, S.car.comp
+    P.bad = P.bad or {}
+    local function try(what, fn)
+        if (P.bad[what] or 0) >= 3 then return end
+        local ok, err = pcall(fn)
+        if ok then S.n[what] = (S.n[what] or 0) + 1 return end
+        P.bad[what] = (P.bad[what] or 0) + 1
+        if P.bad[what] == 3 then S.note(what .. " switched off for this fight: " .. tostring(err):sub(1, 80)) end
+    end
+    P.metres = (P.metres or 0) + metres
+    if now - (P.dressed or -1) < 0.005 then return end -- (two game phases call this: once a frame is enough)
+    P.dressed = now
+    try("wheels_turned", function()
+        P.front, P.rear = P.front or comp:get_field("FrontWheels"), P.rear or comp:get_field("RearWheels")
+        local m = P.metres
+        P.metres = 0
+        P.front:call("update", m, (R and R.steer or 0) + 0.0)
+        P.rear:call("update", m, 0.0)
+    end)
+    local fl = R and R.flags or 0
+    local v = R and (R.engine or math.abs(R.speed or 0)) or 0
+    local em, pl = (fl & 32) ~= 0 and v or 0, (fl & 64) ~= 0 and v or 0
+    if em ~= P.em or pl ~= P.pl then
+        P.em, P.pl = em, pl
+        try("engine_set", function() comp:set_field("SpeedForEnemyDrive", em + 0.0) comp:set_field("SpeedForPlayerDrive", pl + 0.0) end)
+    end
+    if (fl & 32) ~= 0 and P.seat ~= false then
+        try("jack_seated", function()
+            if P.seat == nil then
+                local act = comp:get_field("CurrentAction")
+                if act == nil or act:get_type_definition():get_full_name() ~= "app.CarInGarage.DrivedByEnemy" then
+                    P.seat = false
+                    S.note("Jack was not at the wheel in my car when it became the puppet: his seat is not held")
+                    return
+                end
+                P.seat = { t = act:get_field("EnemyTrans"), p = act:get_field("EnemyLocalPos"), r = act:get_field("EnemyLocalRot") }
+            end
+            P.seat.t:call("set_LocalPosition", P.seat.p)
+            P.seat.t:call("set_LocalRotation", P.seat.r)
+        end)
+    end
 end
 
 function S.place(now)
     local P, car = S.puppet, S.car
     if not (P and car and S.claim and S.claim.by == "peer") then return end
-    local x, y, z, qx, qy, qz, qw = enemy.tl.sample(S.tle, now - S.delay_now())
+    -- (13.54, 23 Dec) never carried on more than AHEAD_S past the newest position (it was 0.2 s: at 14 m/s almost 3 m through the wall, and back when the next packet came), and what is left between
+    -- where my car stands and where it should (the start, a gap in the packets) is eased away over about 0.3 s instead of in one step
+    local buf = S.tle.buf
+    local newest = buf and buf[#buf] and buf[#buf].t
+    if not newest then return end
+    local rt = now - S.delay_now(now)
+    local dry = rt > newest
+    if dry then S.n.car_dry = (S.n.car_dry or 0) + 1 end
+    local x, y, z, qx, qy, qz, qw = enemy.tl.sample(S.tle, math.min(rt, newest + S.AHEAD_S))
     if not x then return end
     local last = P.placed
+    if not last or (P.dry and not dry) then
+        local fx, fy, fz = S.local_r and S.local_r.x, S.local_r and S.local_r.y, S.local_r and S.local_r.z
+        if last then fx, fy, fz = last.x, last.y, last.z
+        else local okp, p = pcall(function() return car.xf:call("get_Position") end) if okp and p then fx, fy, fz = p.x, p.y, p.z end end
+        local d = fx and S.dist3(fx, fy, fz, x, y, z) or 0
+        if not last then S.note(string.format("the puppet starts %.2f m from the runner's car", d)) end
+        if d > 0.02 and d < S.EASE_MAX_M then
+            P.err = { x = fx - x, y = fy - y, z = fz - z, at = now }
+            S.n.car_eased = (S.n.car_eased or 0) + 1
+            S.eased_max_m = math.max(S.eased_max_m or 0, d)
+        end
+    end
+    P.dry = dry
+    if P.err then
+        local k = math.exp(-(now - P.err.at) / S.EASE_S)
+        if k < 0.02 then P.err = nil else x, y, z = x + P.err.x * k, y + P.err.y * k, z + P.err.z * k end
+    end
+    do -- the way it went since the last frame, along the way it faces
+        local m = 0
+        if last then
+            local f = S.qrot({ x = qx, y = qy, z = qz, w = qw }, { x = 0, y = 0, z = 1 })
+            m = S.dist3(x, y, z, last.x, last.y, last.z)
+            if m > 2 then m = 0 elseif (x - last.x) * f.x + (y - last.y) * f.y + (z - last.z) * f.z < 0 then m = -m end
+        end
+        S.dress(now, m)
+    end
     if last and math.abs(last.x - x) < 0.0005 and math.abs(last.y - y) < 0.0005 and math.abs(last.z - z) < 0.0005 and math.abs(last.qx - qx) < 0.0005
         and math.abs(last.qy - qy) < 0.0005 and math.abs(last.qz - qz) < 0.0005 then return end
     if not P.crumbed then P.crumbed = true S.crumb("putting the puppet car on the runner's car") end
@@ -44523,7 +44680,7 @@ function S.jack_move(now)
         S.clean()
         S.note(string.format("my %s follows the other game's now (%d AI components off)", S.jack_name, #S.jack_disabled))
     end
-    local x, y, z, qx, qy, qz, qw = enemy.tl.sample(S.jack_tle, now - S.delay_now())
+    local x, y, z, qx, qy, qz, qw = enemy.tl.sample(S.jack_tle, now - S.delay_now(now))
     if not x then return end
     local ok = pcall(function()
         local f = S.qrot({ x = qx, y = qy, z = qz, w = qw }, { x = 0, y = 0, z = 1 })
@@ -44553,6 +44710,7 @@ function S.tick_render()
     if S.puppet then
         local ok, err = pcall(S.place, now)
         if not ok then S.fail(err) end
+        pcall(S.look_shots, now) -- (13.54)
     end
     if S.jack_follow then pcall(S.jack_move, now) end
 end
@@ -44651,6 +44809,82 @@ function S.mirror(now)
     S.note(string.format("mirrored %s%s%s%s", call, arg and (" " .. arg) or "", ok and "" or (" (failed: " .. tostring(err):sub(1, 50) .. ")"), how))
 end
 
+-- (13.54, 23 Dec, the owner: "make the car fight as synced as possible") BOTH PLAYERS' SHOTS COUNT WHILE JACK DRIVES. In re7.exe CarInGarage.DrivedByEnemy.onUpdate adds every hit on him to its
+-- TotalDamage, and when that reaches getCurrentEnemyResistValue() it calls setupDamaged(): he loses the car and crashes. The puppet's brain is off, so the watching player's shots did nothing; seated he
+-- is not in the host's enemy list either, so its hit message had nobody to go to. Now the watcher adds up what its own game says each hit was worth (DamageRecords of the car's EnemyDamage) and tells
+-- it (kind 19 "d|damage"; an older build ignores it); the runner adds it to the same TotalDamage and, at the same limit and behind the game's own two conditions, makes the same call. A knife hit
+-- counts without the game's melee factor. NOT TRIED in a game.
+function S.look_shots(now)
+    local R, car = S.remote, S.car
+    if not (R and car and (R.flags & 32) ~= 0 and S.opt.damage) or (S.shot_errors or 0) >= 5 then return end
+    local ok, err = pcall(function()
+        car.jack_dc = car.jack_dc or car.comp:get_field("EnemyDamage")
+        local list = car.jack_dc and car.jack_dc:get_field("DamageRecords")
+        local n = list and tonumber(list:call("get_Count")) or 0
+        if n == 0 then return end
+        S.shot_seen = S.shot_seen or {}
+        for ad, at in pairs(S.shot_seen) do if now - at > 1 then S.shot_seen[ad] = nil end end
+        for i = 0, math.min(n, 12) - 1 do
+            local rec = list:call("get_Item", i)
+            local ad = rec and rec:get_address()
+            if ad and not S.shot_seen[ad] then
+                local info = rec:get_field("DamageInfo")
+                local dmg = info and tonumber(info:get_field("Damage")) or 0
+                local okb, by = pcall(function() return as_text(info:call("get_attackOwner"):call("get_Name")) end)
+                if dmg > 0 and not (okb and tostring(by):match("^[Ee]m%d")) then S.shots = (S.shots or 0) + dmg end
+            end
+            if ad then S.shot_seen[ad] = now end
+        end
+    end)
+    if not ok then S.shot_errors = (S.shot_errors or 0) + 1 S.fail(err) end
+end
+function S.my_shots(now)
+    if not S.shots or now - (S.shots_at or -100) < S.HIT_EVERY then return end
+    local d = math.floor(S.shots + 0.5)
+    S.shots, S.shots_at = nil, now
+    if d < 1 then return end
+    S.send("d", tostring(d))
+    S.n.shots_told = (S.n.shots_told or 0) + 1
+    S.n.shots_damage = (S.n.shots_damage or 0) + d
+end
+function S.on_shots(rest)
+    local d = tonumber(tostring(rest):match("^%d+"))
+    if not (d and S.claim and S.claim.by == "me" and S.opt.damage) then return end
+    S.theirs = (S.theirs or 0) + math.min(d, 3000)
+    S.n.shots_heard = (S.n.shots_heard or 0) + 1
+end
+function S.their_shots(now)
+    if not S.theirs or not S.car or now - (S.theirs_at or -100) < S.READ_RUN then return end
+    S.theirs_at = now
+    local comp = S.car.comp
+    local ok, err = pcall(function()
+        local act = comp:get_field("CurrentAction")
+        if act == nil or act:get_type_definition():get_full_name() ~= "app.CarInGarage.DrivedByEnemy" then S.theirs = nil return end -- (he is not at the wheel: a late one)
+        local total = tonumber(act:get_field("TotalDamage")) or 0
+        if S.theirs > 0 then
+            total = total + S.theirs
+            act:set_field("TotalDamage", total + 0.0)
+            if state.role == "host" then -- his health as for any other hit of the joiner's (HIT.apply, exact), never below 1
+                local hi = comp:get_field("EnemyDamage"):get_field("HealthInfo")
+                local h = hi and tonumber(hi:get_field("Health"))
+                if h and h > 1 then hi:set_field("Health", math.max(1, h - S.theirs) + 0.0) end
+            end
+            S.theirs = 0
+        end
+        if comp:get_field("IsEnemyUnableToResist") == true then S.theirs = nil return end -- (he has had enough already)
+        local limit = tonumber(comp:call("getCurrentEnemyResistValue"))
+        S.shots_last = { total = math.floor(total), limit = limit and math.floor(limit) }
+        if not limit or limit <= 0 or total < limit or comp:get_field("IsDamageReactionEnable") ~= true then return end -- (looked at again until he reacts or leaves the wheel)
+        S.crumb("setupDamaged: Jack at the wheel has had enough")
+        act:call("setupDamaged")
+        S.clean()
+        S.theirs = nil
+        S.n.shots_broke = (S.n.shots_broke or 0) + 1
+        S.note(string.format("Jack at the wheel has had enough (%.0f of %.0f, the other player's shots counted)", total, limit))
+    end)
+    if not ok then S.theirs = nil S.clean() S.fail(err) end
+end
+
 -- A run-over: the runner's car is driven by Jack and moves; my own player is tested against its footprint (not while I sit in it)
 function S.runover_tick(now)
     local R, car = S.remote, S.car
@@ -44708,6 +44942,7 @@ S.CRASH_JACK_S, S.OUT_FOLLOW_S = 25, 0 -- (13.39: OUT_FOLLOW_S)
 function S.crash_here_start(now)
     if S.crash_here or not (S.claim and S.claim.by == "peer") or not (S.car and S.car.fsm ~= nil) then return end
     S.crash_here = now
+    S.apart("the crash begins: the cars")
     S.undo_puppet()
     if S.rs then S.rs.phase = "crash" end
     -- (13.39) the car's animation first goes where the runner's is (Car_Trafficaccident_end: Jack's head hits the wheel), so the crash starts from the state it is made from
@@ -44724,6 +44959,11 @@ function S.crash_here_start(now)
     enemy.grab_local = { name = S.jack_name, at = now, untilt = now + S.CRASH_JACK_S, grab = "the car crash" }
     S.n.crash_here = (S.n.crash_here or 0) + 1
     S.note(string.format("the runner's car crashes: mine plays the crash too (EnemyCrashEvent: %s), my Jack does it with his own AI for %d s", ok and ("done, " .. sig) or "the game would not take it", S.CRASH_JACK_S))
+end
+function S.apart(what) -- (13.54) how far my car is from the runner's, for the report: nothing is moved
+    local R = S.remote
+    local ok, p = pcall(function() return S.car.xf:call("get_Position") end)
+    if R and R.x and ok and p and type(p.x) == "number" then S.note(string.format("%s are %.2f m apart", what, S.dist3(p.x, p.y, p.z, R.x, R.y, R.z))) end
 end
 function S.finish_rider(outcome, now)
     if S.ending then return end
@@ -44762,7 +45002,15 @@ function S.ending_tick(now)
     if E.step == 1 then -- back to a live car first, or the state would not take
         S.undo_puppet()
         E.step = 2
-        if S.crash_here then S.release("the fight is over (my game played the crash itself)", false) return end -- (12.129)
+        if S.crash_here then
+            -- (13.54) "it blew up" can come by message before the car's line shows it, and after the release nobody asks my car any more: with its own timer off (13.51) it never exploded
+            if E.outcome == "exploded" and (S.blasted or 0) < 2 then
+                S.blasted = 2
+                local okb = pcall(function() car.comp:call("requestExplosion") car.comp:call("requestSecondExplosion") end)
+                S.note("the runner's car has blown up: the rest asked of my car (" .. (okb and "done" or "refused") .. ")")
+            end
+            S.apart("the wrecks")
+            S.release("the fight is over (my game played the crash itself)", false) return end -- (12.129)
     elseif E.step == 2 then
         if wreck and car.fsm ~= nil then
             S.crumb("setting my car to AfterExplosion")
@@ -44815,11 +45063,12 @@ function S.release(why, quiet)
     S.undo_puppet()
     S.jack_release()
     if tostring(why):find("fight is over", 1, true) then S.cool_until = os.clock() + S.COOL_S S.fight_done = true end -- (12.129: no second fight until a load)
-    if S.auto_set == false and not S.blasted and S.car then pcall(function() S.car.comp:call("setEnableAutoExplosion(System.Boolean)", true) end) end -- (13.51) nobody left to set it off
+    if S.auto_set == false and (S.blasted or 0) < 2 and S.car then pcall(function() S.car.comp:call("setEnableAutoExplosion(System.Boolean)", true) end) end -- (13.51) nobody left to set it off
     S.crash_here, S.auto_set, S.blasted, S.var_off = nil, nil, nil, nil
     if S.claim and S.claim.by == "me" and not quiet then S.send("k", tostring(why):sub(1, 60)) end
     S.claim, S.rs, S.remote, S.applied, S.ending, S.pend_since, S.left_since = nil, nil, nil, nil, nil, nil, nil
     S.tle, S.jack_tle, S.run_in = {}, {}, false
+    S.shots, S.theirs = nil, nil -- (13.54)
     if had then
         S.n.released = S.n.released + 1
         S.note("everything is back as the game has it (" .. tostring(why) .. ")")
@@ -45334,6 +45583,7 @@ function S.update(now, dt)
     -- (13.32, the 20 Dec reports of two outside testers on 13.14: "two different cars moving", "Jack driving completely unsynced", 12 reports) 12.129's fight_done ("no second fight until a load") was
     -- cleared only by a load seen while WATCHING ALONE (S.watch). Connected, a load gives "loading" here, so after a Retry the host never claimed the car again: one claim per launch in every file
     -- (257.4, 175.5, 215.4 s), later fights left the joiner's own Jack driving its own car. Any load clears it now.
+    if why == "loading" then S.cool_until = -100 end -- (13.54) the 30 s after a fight are for its last claims; after a load they only held back the next fight (a quick Retry)
     if why == "loading" and S.fight_done then S.fight_done = nil S.note("a load: the next fight may be claimed again") end
     if why then
         S.status = "waiting: " .. why
@@ -45356,7 +45606,7 @@ function S.update(now, dt)
         end
         if not S.car then S.status = "waiting for the garage's car" return end
     end
-    if now - S.read_at >= S.READ_EVERY then
+    if now - S.read_at >= (C and C.by == "me" and S.READ_RUN or S.READ_EVERY) then -- (13.54: READ_RUN)
         S.read_at = now
         local r = S.read_local(S.car)
         if not r then
@@ -45394,6 +45644,7 @@ function S.update(now, dt)
             return
         end
         S.write_alone(now)
+        S.their_shots(now) -- (13.54)
     else
         S.read_file(now)
         local rr = S.remote
@@ -45402,6 +45653,7 @@ function S.update(now, dt)
         if rr and rr.state == "AfterExplosion" and not S.ending and now - (C.since or now) > 5 then S.finish_rider("exploded", now) end
         S.rider_tick(now)
         S.mirror(now)
+        S.my_shots(now) -- (13.54)
         S.runover_tick(now)
         S.ending_tick(now)
         if now - (S.render_at or -100) > 0.3 then S.tick_render() end -- (no game phase has fired lately: the frame does it)
@@ -45410,9 +45662,19 @@ function S.update(now, dt)
     S.status = S.claim and (S.claim.by == "me" and "I run the car" or ("the other player runs the car; I: " .. tostring(S.rs and S.rs.phase or "?"))) or "waiting for someone to get in"
 end
 
+function S.riding() return S.rs ~= nil and S.claim ~= nil and S.claim.by == "peer" and (S.rs.phase == "seated" or S.rs.phase == "puppet") end
+-- (13.54) is a player at the wheel, or am I seated? Then the other player's body may be in the car: only then is it not carried on between two poses (it was not for the whole fight, so it walked
+-- in steps), and only then is it moved to the other seat. The one who RUNS the car has no S.rs: there my own car says that I drive, and the passenger's body is the one to move.
+function S.body_in_car()
+    if S.claim == nil then return false end
+    if S.claim.by == "me" then return S.local_r ~= nil and (S.flags_of(S.local_r) & 64) ~= 0 end
+    return S.riding() or (S.remote ~= nil and (S.remote.flags & 64) ~= 0)
+end
 -- The friend's ghost is drawn at the other seat (called where the friend's position is read): every ghost sits on the passenger side of the car
 function S.ride_offset(target, now)
-    if not (S.opt.seat and S.claim and S.car) then return end
+    -- (13.54, 23 Dec) only while a player drives or I sit in the car, never in Jack's own drive. 13.50 gave SEAT_NEAR its value back, and with it anybody within 3 m of the car was drawn 0.7 m to the side, all through Jack's own drive
+    -- (seat_shifted 157 and 178 in the 20 Dec fights, where nobody got in).
+    if not (S.opt.seat and S.claim and S.car and (S.claim.by == "me" and S.body_in_car() or S.riding())) then return end
     local ok, p = pcall(function() return S.car.xf:call("get_Position") end)
     local okq, q = pcall(function() return S.car.xf:call("get_Rotation") end)
     if not ok or not okq or not p or not q then return end
@@ -45472,6 +45734,9 @@ function S.report()
             hits = S.local_r.hits, crashed = S.local_r.crashed, door = S.local_r.door, windows = S.local_r.win, speed = S.local_r.speed } or nil,
         claim = S.claim and { by = S.claim.by, state = S.claim.state } or nil,
         ride_phase = S.rs and S.rs.phase or nil, puppet = S.puppet ~= nil, jack_follow = S.jack_follow == true, runner_state = S.remote and S.remote.state or nil, runner = S.remote and { flags = S.remote.flags, speed = S.remote.speed, windows = S.remote.win, front = S.remote.fc, rear = S.remote.rc } or nil, options = S.opt,
+        -- (13.54) how the runner's car is played back here, and the watcher's shots at the driving Jack
+        playback = { delay_s = S.tk.delay, packets_every_s = S.tk.iv, longest_gap_s = S.tk.gap, late_s = S.tk.late, older_dropped = S.tk.old, eased_most_m = S.eased_max_m },
+        shots_at_the_driver = S.shots_last,
         run_over_last_check = S.run_last, ghost_seat_last = S.seat_last, render_phases = S.render_phases, cool_s_left = math.max(0, math.floor(S.cool_until - os.clock())),
         counts = S.n, last_error = S.last_error, last = S.last, transitions = S.trans, lines = S.lines,
         door_parts = S.door_seen } -- (12.145) the puppet door's parts when its break was mirrored (S.door_parts)
