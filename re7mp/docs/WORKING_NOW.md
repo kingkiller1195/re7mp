@@ -9,9 +9,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 23 Dec, Claude C (low on usage): 13.59 is pushed, NOT released (alpha 38 was put on hold by the owner: ask), not run in a game. Nothing claimed; next free build 13.61
+### 23 Dec, Claude C (low on usage): 13.59 is out as v0.13 alpha 38 on the owner's word, before its review was back; not run in a game. Nothing claimed; next free build 13.61, next alpha 39
 
-- **Do first: the review of the combined 13.59** (`git diff 630bb0d alpha -- re7mp/lua/re7mp.lua`). A helper was reading it and had not reported. Look for softlocks and crashes where the nine parts meet; any bag or weapon call from the frame. Fix, then ask the owner about alpha 38 (it would hold 13.58 and 13.59).
+- **Do first: the review of the combined 13.59** (`git diff 630bb0d alpha -- re7mp/lua/re7mp.lua`). A helper was reading it and had not reported. Look for softlocks and crashes where the nine parts meet; any bag or weapon call from the frame. Fix, then ask the owner about alpha 39.
 - **13.60 = branch `work-next`** (balancing with the pause while one spectates, BioRand, VR), pushed, 13.59 merged in except its last notes. Each part was reviewed; script tests pass. **The launcher was never compiled** with all of it: not while the owner plays. Run `RE7MP_ONLY_BIORAND=1` and the balancing tests. BUILD is not raised, no notes entry.
 - **Asked of the owner, no answer:** LOSER on both arms or only the presser's; snake key and the attic's axe-man piece shared too; which fridge; what is wrong on the picture of the can on a blue cloth; the last-blow fix with balancing off; the missed level steps (13.56).
 - Old branches and folders `re7mp-t-*` are merged and can go.
