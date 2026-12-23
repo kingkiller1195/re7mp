@@ -4,11 +4,16 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A and 4 helpers | 23 Dec, night | the 23 Dec 22:09 report: ship flashback, filter, watch, narrow gaps, Jack's grab on the joiner (`re7mp.lua`); Ethan's friend (`addons/friend.lua`). Branches `v-1370-*` | 13.70 |
+| nobody | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+### 23 Dec, Claude A: 13.70 (the 23 Dec 22:09 report, Ethan's friend) is pushed, NOT released, not run in a game. Nothing claimed; next free build 13.71, next alpha 46 (ask the owner)
+
+- **Next:** the owner's playtest. Not proven: house Jack's jumps around the joiner, the watch's wrong health level. What to read is in HANDOFF_NOTES, 13.70.
+- **Open, nobody on it:** a joiner report of 23 Dec 16:23 says "Flamethrower audio won't stop"; 17:12 says "Loaded me in Mia boat section randomly" (the host's file is missing).
 
 ### 23 Dec, Claude A: 13.69 (Ethan's friend can be given things again) is out as v0.13 alpha 45 on the owner's word, not run in a game. Nothing claimed; next free build 13.70, next alpha 46 (ask the owner)
 

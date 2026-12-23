@@ -1,5 +1,23 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.70 (not released), 23 Dec, by Claude A and four helpers: the 22:09 report and Ethan's friend
+
+Both files of that report are 13.67 (host clock = joiner clock + about 54.5 s). **Checked in stand-ins only, not run in the game.**
+
+| Asked | Cause and change | State |
+|---|---|---|
+| "Didnt pull me out of the ship flashback" | Eveline's scene c04e76_00 was played by hand on the joiner before their own vision script asked for it; the game refuses a scene that is running, so the script never hears its end. The four vision scenes are left to the level now (`CFG.story.LEVEL_ONLY`); `GS.vision_tick` lets a ship vision out after 30 s when no scene has run for 5 s | the refusal is read in the game's code; that it happened that evening is likely, not logged |
+| "Flashback filter inconsistency" | the vision's own story step (50 to 100) was taken for "the story went on" and the host's filter went off 11 s early. It stays while the vision's script is on (`F.running`) | proven in the logs |
+| "Ethan doesn't have the right watch health screen" (the owner: "Wrong health level") | the health told was right (1090 and 359 of 1100 = 991 and 327) and the game itself sets nothing but that frame, but with every update; we set it once. It is read back every 0.25 s and put on again (`W.recheck`) | NOT proven |
+| "Tight space animation cause other player to disappear" | the game runs a squeeze as an event; both in one counted as "both in a cutscene" and hid each from the other. `CFG.scene_hide.check` leaves squeezes and the low beam out | likely |
+| "Jack grabbing teleporting sync issue" (the owner: house Jack) | no report has such a grab. After a hold he slides back to the host's place in 0.5 s, no longer in one frame (`enemy.hold.slide`); the rest is journal | NOT proven; jumps during the hold are not touched |
+| Ethan's friend: "it should only get hurt when an enemy hits it" | an enemy within 1.6 m took health every 1.2 s. Now one hit per swing: `HitController.requestCollider` and `isNowAttacking` together, within 2 m and turned to him (`CFG.friend.fight.strikes`) | read in the game's code, not seen in the game |
+| Ethan's friend: "when you pick up a gun then ethans friend unlocks it" | he says so, and the grenade launcher and the burner count too; launcher rounds no longer fit every gun | done |
+
+- **Read next:** `gimmick_sync.lines` ("my vision waits", "let out of it"), `flashback_filter.counts.kept_on`, `ethan_watch.counts.drift` and `last_look`, `health.scene_hide`, `enemy_clips.holds`, `health.friend.fights.strikes` (`hooked`, `shapes_seen`, `last_error`).
+- **Risks:** a joiner who does not walk into a vision's trigger no longer sees Eveline's scene; the mine visions have no way out of their own; a filter can stay up to 90 s too long; Jack may skate for 0.5 s; a friend who is never hurt means the swing was not recognised (`shapes_seen` = 0).
+- `tools/lua_1349.py` fails since before this build: its stand-in has no `CFG.zoe`.
+
 ## 13.69 (v0.13 alpha 45), 23 Dec, by Claude A: Ethan's friend can be given things again
 
 The owner: "lets check the ethans friend stuff ... check what I had done and continue on". `addons/friend.lua` had not been touched since 12.157. **Checked in a stand-in (`tools/lua_1369_friend.py`), not run in the game.**
