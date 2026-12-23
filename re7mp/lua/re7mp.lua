@@ -17148,14 +17148,16 @@ end
 
 -- (13.50, 23 Dec, the owner: "jack doesnt break the table") THERE ARE TWO TABLES. The dinner table with its food and chairs (Event_table, AllBadFood, Chair_1 to 5) is one, the table that can break
 -- (sm9075_BreakbleTable) another in the same place; the level script 200_TableChange (Fsm_TableChange: TriggerTest -> AdvancedEnd) takes the first away and puts the second there when a player walks
--- in, in that player's game only. The joiner's broke since 13.45 ("broken here too"), but the dinner table still stood over it. AdvancedEnd is the step that does the swap (it has no end state).
+-- in, in that player's game only. The joiner's broke since 13.45 ("broken here too"), but the dinner table still stood over it. AdvancedEnd is the step that does the swap.
 function P.table_change()
     local go = scene_object():call("findGameObject(System.String)", "200_TableChange")
     local fsm = go and go:call("getComponent(System.Type)", sdk.typeof("via.fsm.Fsm"))
     if fsm == nil then P.event("the dinner table: its script (200_TableChange) is not here") return false end
     if fsm:call("hasState(System.String)", "AdvancedEnd") ~= true then P.event("the dinner table: its script has no swap step") return false end
     local was = CFG.gsync and CFG.gsync.state and CFG.gsync.state(fsm) or nil
-    if was == "AdvancedEnd" then return true end
+    -- (13.54, 23 Dec) AdvancedEnd is not its last step: newstate58CFCE3D (the table that breaks is put there, its colliders on) and TableHavok_Control_01 (the end) follow. A script that was through already
+    -- was run again, at the moment the table broke, and switched the whole table's colliders back on.
+    if was == "AdvancedEnd" or was == "newstate58CFCE3D" or was == "TableHavok_Control_01" then return true end
     fsm:call("setCurrentState(System.String)", "AdvancedEnd")
     P.n.table_changed = (P.n.table_changed or 0) + 1
     P.event("the dinner table is swapped for the one that breaks (200_TableChange was in " .. tostring(was) .. ")")
@@ -36516,7 +36518,8 @@ end
 -- (12.154, the owner: "the joiners gate opens on marges death so we can progress but theres a softlock on the hosts side since the gate doesnt open") A STEP SEEN TOO LATE. The greenhouse gate's
 -- script 1200_sm0392_InsectBarricadeBreak_GH goes State01 (2 s) -> CameraCheck -> State02 (it breaks the barricade) -> StateEnd (empty). The joiner's game ran all of it between two looks, so
 -- "State01 -> StateEnd" was told and the host was put straight into the empty end: its barricade never broke. For these scripts a told end is replaced by the state that does the work.
-GS.VIA = { { "InsectBarricadeBreak", "State02" }, { "WindowBreak", "TimeLineKick" },
+GS.VIA = { { "InsectBarricadeBreak", "State02" }, -- (13.54, 23 Dec: the windows' row is gone. READ in the file: TimeLineKick is the state they START in, with nothing in it and no way out; EventStart breaks the
+    -- window (TestMotionDestruct) and goes to EndEvent by itself. So a window that was a little slower here was put back to its beginning.)
     -- (13.38, 22 Dec report, the owner: "jack didnt spawn when the joiner went over the spawn point and the host stayed back and the health bar appeared for a second and disappeared") Jack's start
     -- script Fsm_em3000_Start_StayCornerOfPassage is Move (MovePosition) -> ActiveOn (ActivateObject: Jack is switched on) -> ThinkSet (his AI state) -> end; the last two take a frame each.
     -- The joiner's ran it all in 2.3 s and told "Move -> StateEnd"; the host's had been in Move 2.2 s and was put in StateEnd (host 3057.4), so its Jack was never switched on: asleep, not drawn,
@@ -36528,7 +36531,11 @@ GS.VIA = { { "InsectBarricadeBreak", "State02" }, { "WindowBreak", "TimeLineKick
 -- (13.51) read again: State00 is not only the wait, it also MOVES Jack to the start of his walk (WalkNode), so mine is put in State00 (true = even when it stands there: it has not begun while it waits, a
 -- guess), and a told end goes through CDD49D1B, the step that puts him away again (the look missed it: "59A116DC -> StateEnd", host 489.2).
 GS.VIA_STEP = { { "50_JackEncounter", "newstateF17B18DE", "State00", true }, { "50_JackEncounter", "newstateB894F94C", "State00", true },
-    { "50_JackEncounter", "StateEnd", "newstateCDD49D1B" } }
+    { "50_JackEncounter", "StateEnd", "newstateCDD49D1B" },
+    -- (13.54, 23 Dec) JACK AFTER THE COP SCENE IN THE GARAGE. 900_DaveDead_ADE_Event_Obj switches Em3000 off, plays c03e02_00 (Event), switches him ON again (ActivateOn, one frame) and gives him the fight's
+    -- AI. The 23 Dec reports: "set Event -> setChapter3Battle1Final for the other player" (3576.4): the look had missed ActivateOn, so the game whose scene ended second never switched its Jack on.
+    -- There it was the joiner's (a copy, shown anyway); the other way round it is the host's, who runs the fight. Mine is put in ActivateOn and runs on by itself. NOT TRIED in a game.
+    { "900_DaveDead_ADE_Event_Obj", "setChapter3Battle1Final", "ActivateOn" }, { "900_DaveDead_ADE_Event_Obj", "StateEnd", "ActivateOn" } }
 function GS.via_step(name, to, cur, fsm)
     for _, v in ipairs(GS.VIA_STEP) do
         if to == v[2] and (cur ~= v[3] or v[4]) and tostring(name):find(v[1], 1, true) then
@@ -36537,7 +36544,7 @@ function GS.via_step(name, to, cur, fsm)
     end
     return nil
 end
--- (13.50, 23 Dec, the owner: "andres body doesnt appear") ANDRE RISES WITH THE STAND-IN. AdvancedEnd puts Andre's own machine (Em6260: Start, EventStart, EndEvent, Finish) in EventStart, which first looks
+-- (13.50, 23 Dec, the owner: "andres body doesnt appear") ANDRE RISES WITH THE STAND-IN. (13.54: CheckState, not AdvancedEnd:) it puts Andre's own machine (Em6260: Start, EventStart, EndEvent, Finish) in EventStart, which first looks
 -- for room around MY player (AdjustSafeSpace) and, when there is none (the joiner stood by the low ceiling), goes straight to EndEvent: he never rises. Start is the step that lets him rise
 -- with the player's half (EventAction_Up_PL). When the other player set him off, that half is pointed at the stand-in and his machine is put in Start, so where I stand does not matter.
 -- true = done; "wait" = the stand-in is not ready yet; false = the old way. NOT TRIED in a game.
@@ -36575,7 +36582,7 @@ function GS.corpse_tick(now) -- (what became of it, for the debug file)
 end
 GS.END_GRACE_S, GS.TRIG_NEAR_M = 1.5, 8 -- (13.38) see the end grace and the trigger template in GS.serve
 -- (12.154, the owner: "the bug spawn trigger should be synced by the window") ALWAYS SHARED, with or without Force gimmicks: the Old House windows the bugs break through (Fsm_WindowBreak_A to D /
--- EventAction_WindowBreak: EventStart waits for a player of its own game, TimeLineKick breaks the window and brings the bug). "event" in the name kept them out. And (WithBugEvent) below.
+-- EventAction_WindowBreak: EventStart breaks the window, see GS.VIA; EventAction_WindowBreak itself has no machine). "event" in the name kept them out. And (WithBugEvent) below.
 -- (13.8, 19 Dec, the owner: "The lock for this becomes unlocked but doesnt move") THE GATE'S BAR. The iron yard gate's script (sm2054_WoodGate01A_GimmickOpen: InteractTest_Open -> InteractOff ->
 -- GimmickStart -> EndCheck -> Unlock -> InteractOn) tells the bar to move in GimmickStart and leaves it in the same moment, so a look every 0.1 s never sees that state: "InteractTest_Open ->
 -- EndCheck" was told, mine was put in EndCheck (the end of a move nobody had started) and then Unlock. Told EndCheck or Unlock, mine is put in GimmickStart and runs on by itself.
@@ -36589,7 +36596,7 @@ function GS.via_start(to, cur, fsm)
     end
     return v
 end
-GS.ALWAYS = { "^EventAction_WindowBreak", "^Fsm_WindowBreak", "^WithBugEvent" }
+GS.ALWAYS = { "^Fsm_WindowBreak", "^WithBugEvent" }
 -- (12.155, 17 Dec) ONE PLAYER'S PRESS RUNS IT FOR BOTH. A level script that waits for a press of its own player (its first state) and then does the rest itself. When the other player's has left
 -- that first state and mine is still in it, mine is put in the state that does the work, and runs on from there. Read from the game's own scripts (12.153 files of both players):
 --  * "The f to take serum from zoe doesnt sync": 300_GetSerumeEvent_ADE_EventObj (State00 -> InventoryCheck: the serum is added -> c03e51_20 -> c03e63_00). Its name ends in _ADE_EventObj and the rule
@@ -36625,7 +36632,9 @@ GS.RUN_ON = {
     -- 050_Mia_Zoe_Lucas.mov, then TV_Off. Done like sm1763: the other player is brought over, the event is started there, its player parts on the stand-in. NOT VERIFIED: the object's name.
     { pat = "^sm1468_TV02A", enter = "newstate6D3CD45A", set = "TV_Movie", near = true, tv = true, -- (13.51: 6D3CD45A never took, and it switches my own player off until the video is over; TV_Movie plays it without)
         tv_states = { newstate6D3CD45A = true, TV_Movie = true },
-        what = "watched Lucas's video on the backyard TV", done = { newstate6D3CD45A = true, TV_Movie = true, TV_Off = true, newstateF0494732 = true, TV_Off_End = true } },
+        what = "watched Lucas's video on the backyard TV", done = { newstate6D3CD45A = true, TV_Movie = true, newstateF0494732 = true, TV_Off_End = true } },
+    -- (13.54, 23 Dec: TV_Off is out of "done". READ in the file: two states have that name, the one after the video and the one the TV STARTS in (dark, until its own player comes near). So whoever had not
+    -- been at the TV yet counted as "has seen it already" and was left alone for good. NOT TRIED in a game.)
     { pat = "^sm1763_Char12A_Sit$", enter = "VideoStart", set = "VideoStart", near = true, tv = true, what = "sat down in front of Lucas's TV",
         done = { VideoStart = true, TvExplosion = true, OpenDoor = true, PlayerStand = true, StateCheck_EndEvent = true, Props_ADE = true } },
     -- (13.9, 19 Dec, the owner: "the lucas ladder in his room doesnt come down once one person activates the button and the other person cant get up the ladder even after pressing the button")
@@ -36670,12 +36679,16 @@ GS.RUN_ON = {
         done = { StartTalk = true, CK_TalkEnd = true, SetMode_TalkEnd = true, setDefalut = true, End = true } },
     { pat = "^400_Door_CodexCall$", enter = { wait = true, Codex_TalkMode = true, newstate714462CE = true }, set = "Codex_TalkMode", only = { newstate1CC7B698 = true, CK_Trg = true }, wait_s = 60, again = true, in_scene = true, what = "answered Alan's call at the door",
         done = { wait = true, Codex_TalkMode = true, newstate714462CE = true, newstateD5FEDDD7 = true, End = true } },
-    { pat = "^600_AutoSend$", enter = { wait = true, TalkEnd = true }, set = "wait", only = { newstateA59FE70 = true }, wait_s = 60, again = true, in_scene = true, what = "answered Alan's message",
-        done = { wait = true, TalkEnd = true, wait2 = true, End = true } },
+    -- (13.54, 23 Dec) two states of 600_AutoSend are called "wait": the one it STARTS in and the 5 s after the answer. Which one the game takes for that name is not known; the first would have begun the
+    -- whole message again. TalkEnd, the step after those 5 s, is there once: told when theirs gets there, so both go on together. NOT TRIED in a game.
+    { pat = "^600_AutoSend$", enter = { TalkEnd = true, wait2 = true }, set = "TalkEnd", only = { newstateA59FE70 = true }, wait_s = 60, again = true, in_scene = true, what = "answered Alan's message",
+        done = { TalkEnd = true, wait2 = true, End = true } },
     -- (13.51, 23 Dec, the owner: "the flashbacks that slow dont unslow the other player sometimes and then it catches up") THE SLOW FLASHBACKS OF THE SHIP. Each game slows its own player (PlayerAction) and lets
     -- go when ITS OWN scene of the girl is over (WaitNPCEventEnd: CC530D30 / EndEvent). A scene that began later or never here kept me slow. The release is shared: 2 s after theirs let go, mine is put on
     -- the step after the wait, if it still waits. The start stays each game's own. A guess from the files: neither report has a line about these scripts (they have one now).
-    { pat = "^100_FlashBack01_StartEffect$", out_of = { newstateCC530D30 = true }, enter = { newstateA91670A4 = true, GUI_EndState = true }, set = "newstateA91670A4", only = { newstateCC530D30 = true },
+    -- (13.54, 23 Dec: every step after the wait is told, not only the first two: they are short, and the look every 0.05 s can miss two of them)
+    { pat = "^100_FlashBack01_StartEffect$", out_of = { newstateCC530D30 = true },
+        enter = { newstateA91670A4 = true, GUI_EndState = true, newstateAB56C842 = true, newstateFC9A521F = true, StateEnd = true }, set = "newstateA91670A4", only = { newstateCC530D30 = true },
         again = true, in_scene = true, after_s = 2, wait_s = 25, what = "is out of the slow flashback",
         done = { newstateA91670A4 = true, GUI_EndState = true, newstateAB56C842 = true, newstateFC9A521F = true, StateEnd = true } },
     { pat = "^200_FlashBack02_StartEffect$", out_of = { EndEvent = true }, enter = { StopEffect = true, FlashBackEnd = true }, set = "StopEffect", only = { EndEvent = true },
@@ -37338,6 +37351,9 @@ function GS.serve(key, list, now)
     -- "CheckState -> StateEnd" (host 1560.6, the host's Ethan in em6260 at once) and the joiner's was put in the empty end (1656.3): the body never rose there (the 12.107 report again).
     -- Now a told "CheckState -> StateEnd" of a machine with AdvancedEnd puts mine in AdvancedEnd when I am with the other player (TRIG_NEAR_M), so it happens here too; when I am not,
     -- mine is left in CheckState and its own trigger does it when I walk in (the jump to the end used to take that from me as well).
+    -- (13.54, 23 Dec) NOT TRUE FOR ANDRE. READ in the level's file: in 200_Corpse_Appear it is CheckState itself that puts Em6260 in EventStart, and AdvancedEnd is EMPTY (no object, no state). So this
+    -- rule did nothing for him (the 23 Dec joiner: "mine is put in AdvancedEnd", 934.6, and no body), and 200_Gobogobo3, which waits for this script's StateEnd, did not go on either. What CheckState
+    -- does is done here directly, then mine goes to StateEnd like theirs. (The other scripts of this template have the same work in both states.) NOT TRIED in a game.
     if s.from == "CheckState" and s.to == "StateEnd" and cur == "CheckState" then
         local risen = false -- (13.50) see GS.corpse
         if nm:find("_Corpse_Appear$") then
@@ -37355,8 +37371,15 @@ function GS.serve(key, list, now)
                 return false
             end
             GS.n.trig_via = (GS.n.trig_via or 0) + 1
-            GS.note(string.format("%s: their CheckState -> StateEnd: mine is put in AdvancedEnd, the step that does the work", key))
-            s.to = "AdvancedEnd"
+            if nm:find("_Corpse_Appear$") then
+                local okA = pcall(function()
+                    scene_object():call("findGameObject(System.String)", "Em6260"):call("getComponent(System.Type)", sdk.typeof("via.fsm.Fsm")):call("setCurrentState(System.String)", "EventStart")
+                end)
+                GS.note(string.format("%s: their CheckState -> StateEnd: Andre's own machine is put in EventStart, as this script does%s", key, okA and "" or " (failed: he is not here)"))
+            else
+                GS.note(string.format("%s: their CheckState -> StateEnd: mine is put in AdvancedEnd, the step that does the work", key))
+                s.to = "AdvancedEnd"
+            end
         end
     end
     table.remove(list, 1)
