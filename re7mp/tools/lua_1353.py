@@ -18,7 +18,7 @@ def game():
         function o:add_ref() self.refs = self.refs + 1 end function o:release() self.refs = self.refs - 1 end LAST = o return o end
     sdk = { typeof = function() end, to_managed_object = function(o) return o end, hook = function(m, f) HOOK = f end, find_type_definition = function() return { get_method = function() return { call = function() return object() end } end } end }
     CFG = { snd = { TRIG = {}, paths = {}, fx = {}, blasts = {}, fx_folder = function() return {} end, part_for = function() return {} end, settle = function() end }, bombs = { MSG = 47 }, marg = { jobs = {} },
-        load = { holder = function() return {} end }, body = { give_resource = function() end, part_ready = function() return true end } }
+        load = { holder = function() return {} end }, body = { create = function() return object() end, give_resource = function() end, part_ready = function() return true end } }
     function bomb(x) local b = object() b.Rno, b.active, b.xf.p, b.xf.q = 0, true, { x = x, y = 1, z = 0 }, { x = 0, y = 0, z = 0, w = 1 }
         local c = { go = b, Rno = 0, active = true } function c:get_field(f) return self.Rno end function c:call(m) if m == "get_isActive" then return self.active end return self.go end
         function c:add_ref() end function c:release() end HOOK({ 0, c }) return c end

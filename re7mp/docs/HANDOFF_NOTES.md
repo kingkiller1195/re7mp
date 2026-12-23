@@ -1,5 +1,20 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.74 (23 Dec, not released): the mine's lift, the ship's fuse and locker, the remote bomb, Eveline's scare
+
+From the joiner's 23:00 report (both on 13.67) and two things said in chat. NOT RUN IN A GAME; test: `py -3.12 tools/lua_1374_ship.py`.
+
+| Asked | Cause and change | State |
+|---|---|---|
+| "the salt mine elevator button ... only works the first time" | `app.Elevator.openDoor(false)` does nothing while `IsMove` is on, and that flag stays on once the lift has come down (13.45). The report: the copied press ran its machine (host 7093.7) and the lift did nothing. The flag is taken off a cage that stands still, and the lift is looked at 5 s after a copied press: door opened, or lift called. The switch outside is also no longer dropped by "I pressed it myself too" | read in re7.exe; that the flag was on in that session is not in the file |
+| "taking the fuse in the ship doesnt lock the door" | The door (`sm9249`) only watches its own box's `Gimmick` (On / Off). Putting in was shared, taking out never. `CFG.twin` tells both | read in the level's files; the report ends before it |
+| "captain cabin key should sync for the locker" | The use is told once, dropped if the cabin is not loaded in time or another lock within 3 m was used just before. `CFG.twin` tells that the locker is open, kept for an hour, again when the other player returns | those gaps are read in the code; which one it was is not known |
+| "evelyn jumpscare ... should be per person" | `c04e75_00` was played by hand on the joiner. Now "own" in `SCENE_RULES`: each game's own script starts it when its player gets there | proven (both files) |
+| "remote bomb is held like a knife?" | Sets 230 and 240 have no hold pose; the game uses the item set's raised fist. Carried low now (`GUN.LOW`) until aimed | read; the look is not tried |
+| "not visible when placed on the ground" | The log says the model was shown at the right place. It is made the way the visible hand copy is (no folder) | GUESS; `R.look` writes what the game says a second later |
+
+- **Read next:** `fuse_and_locker` (new), the button lines "the lift is here" / "called" / "still counted as moving", `counts.lift_unstuck`, `lift_opened`, `lift_called`; remote bomb "a second later".
+
 ## 13.73 (23 Dec, not released): the trap room's keypad scene and spikes, the 30 s hitch
 
 From the joiner's 22:47 report (both on 13.67). NOT RUN IN A GAME; test: `py -3.12 tools/lua_1373_keypad.py`.

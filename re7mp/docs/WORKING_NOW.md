@@ -4,11 +4,15 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 23 Dec, night | `re7mp.lua`: remote bomb, salt mine lift switch, ship fuse boxes, captain's locker, Eveline's jumpscare | 13.74 |
+| nobody | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+### 23 Dec, Claude A: 13.74 (remote bomb, mine lift switch, ship fuse boxes, captain's locker, Eveline's jumpscare) is pushed with 13.72 and 13.73, all three NOT released, not run in a game. Nothing claimed; next free build 13.75, next alpha 47 (ask the owner)
+
+- **Next:** the owner's playtest of the mine and the ship. Not proven: why the placed bomb could not be seen. What to read is in HANDOFF_NOTES, 13.74.
 
 ### 23 Dec, Claude A: 13.73 (the trap room's keypad scene once and on time, spikes in both games, the debug file in slices) is pushed with 13.72, both NOT released, not run in a game. Nothing claimed; next free build 13.74, next alpha 47 (ask the owner)
 
