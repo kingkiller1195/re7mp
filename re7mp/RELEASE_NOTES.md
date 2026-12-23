@@ -2,6 +2,14 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 44
+
+**Everyone needs this version.** Please check that your launcher shows v0.13 alpha 44. These changes pass the script checks but have not been tried in the game yet, so please send a bug report from every player if something is wrong.
+
+- **Happy Birthday door keypad, right code:** when one player enters the right code, the keypad is solved for both, and a player still at it is let out.
+- **Happy Birthday door keypad, wrong code:** both players are let out of the keypad. A player who is not at the keypad is not moved.
+- **Zoe's ingredients:** only the player who finds the D-Series arm or head carries it, and both games count it as held, so Zoe should accept them whoever talks to her. The other player may see a copy in the bag for a few seconds before it goes. After a load, wait about 10 seconds before talking to her.
+
 ## v0.13 alpha 43
 
 **Everyone needs this version.** Please check that your launcher shows v0.13 alpha 43. The points marked (tried) worked in two linked copies of the game; the others have not been tried in the game yet, so please send a bug report from every player if something is wrong.

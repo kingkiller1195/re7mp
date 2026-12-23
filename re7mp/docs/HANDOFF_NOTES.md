@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.68 (NOT released), 23 Dec, by Claude D and two helpers: the trap room's door keypad, one set of Zoe's ingredients
+## 13.68 (v0.13 alpha 44), 23 Dec, by Claude D and two helpers: the trap room's door keypad, one set of Zoe's ingredients
 
 | Asked | Cause and change | State |
 |---|---|---|

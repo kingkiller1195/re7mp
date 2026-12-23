@@ -10,7 +10,7 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 23 Dec, Claude D: 13.67 = v0.13 alpha 43. 13.68 (door keypad of the trap room, one set of Zoe's ingredients) is NOT released and not run in a game. Nothing claimed; next free build 13.69, next alpha 44 (ask the owner)
+### 23 Dec, Claude D: 13.67 = v0.13 alpha 43. 13.68 (door keypad of the trap room, one set of Zoe's ingredients) = v0.13 alpha 44, not run in a game. Nothing claimed; next free build 13.69, next alpha 45 (ask the owner)
 
 - **Seen in two copies:** a crate bursts for the other player; the menu check. **Fridge:** the fault and the call that repairs it were seen (the door swings, nobody moved); the finished automatic step (`P.run_swings`) was not, the second jump did not land. **Not tried:** Jack's weapons, the watch, balloons, crates just after a scene.
 - **Next:** the owner's playtest. Open question: the local co-op plan (kept outside the repository).
