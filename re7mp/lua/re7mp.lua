@@ -2978,7 +2978,7 @@ CFG.mp.ROUTES = {
     fwd = { 3, 24, 25, 57, 27, 32, 33, 56, 23, 15, 31, 13, 52, 53, 47, 36, 41 },
     up = { 48, 9, 21, 22, 45, 46, 14 },
     live = { 4, 50, 61, 6, 29, 62, 63, 64 }, -- (13.47) 64: chat and pings with the sender's name -- (13.36) 62: the VR add-on (addons/vr.lua), a downed VR player's hands, 8 a second while they are down: to whoever may help them up
-    -- (13.38) 63: whose left hand is cut off (CFG.armcut), and (13.50) whose Ethan wears the watch and what it shows (CFG.watch)
+    -- (13.38) 63: whose left hand is cut off (CFG.armcut), and (13.50) whose Ethan wears the watch and what it shows (CFG.watch), (13.54) whose vision has its screen filter on (CFG.flash)
 }
 local function flush_messages(now)
     if netmsg.dirty and now - netmsg.last_flush >= 0.05 then
@@ -24097,6 +24097,7 @@ dbg.extra = function()
         tripwire_bombs = CFG.bombs and CFG.bombs.report() or nil, -- 12.155
         cake_fire = CFG.cakefire and CFG.cakefire.report() or nil, -- 13.54
         remote_bombs = CFG.rbomb and CFG.rbomb.report() or nil, -- 13.53
+        flashback_filter = CFG.flash and CFG.flash.report() or nil, -- 13.54
         spawn_triggers = CFG.spawns and CFG.spawns.report() or nil, -- 12.155
         gimmick_sync = CFG.gsync and CFG.gsync.report() or nil, -- 12.82
         dinner_chair = CFG.chair and { hooked = CFG.chair.hooked, state = CFG.chair.state, error = CFG.chair.error, n = CFG.chair.n, lines = CFG.chair.lines } or nil, -- 13.54
@@ -51509,9 +51510,37 @@ function G.limits(now)
     G.insects = table.concat(out, "; ")
 end
 -- (13.53, 23 Dec) SOUNDS THAT ONLY ONE GAME STOPS. Mia's fight music is the sound state BATTLE_MIA: her clips and c01e04_00 set LV1, and END is set by the PLAYER's half of the finish
--- (em2000_Battle2_Finish_PL_v1), which only the grabbed player's game (the host's) runs. Eveline's ringing (SND_FSM_BGM_EVELINE_SIGN, an endless loop) is stopped by the last steps of
--- 900_EngineRoomEvelineActive_BGM; the game that is pulled from story step 900 to 950 has that script switched off first. Both are stopped here with the game's own calls.
-G.snd = { log = {}, nums = {}, MIA = 0x14961e19, FLASH = 0x15714db8, END = 0x1f92fc44, OFF = 0x37798a64 }
+-- (em2000_Battle2_Finish_PL_v1), which only the grabbed player's game (the host's) runs. Both sounds here are stopped with the game's own calls.
+-- (13.54, 23 Dec, the owner: "Ringing continues after finding Ethan") EVELINE'S RINGING, checked against the level, sound and script files; 13.53's fix was right, its cause was not:
+--   * 900_EngineRoomEvelineActive_BGM (FSM 20670) starts it (trigger 0x9060dac3, an endless loop) and the sound state FLASHBACK, then waits (9629A6CD) until 900_EngineRoomEvelineActiveMessage of the
+--     SAME game is at its end; only then come the end sound, the stop (0xeeca66f4) and the state off. That sound script is never switched off by a story step (its EndType is None).
+--   * The MESSAGE script is (EndType Auto: off once the story is past 900). Its end also raises the flag that moves the story to 950. So the player whose message ends second gets 950 from the other game,
+--     the message script is switched off before its end, and the sound script waits for ever: the ringing never stops. It can be either player, whoever is second.
+--   * 0xeeca66f4 is the stop for exactly that loop, for all objects at once, with a 5 s fade; when nothing rings it does nothing. The ringing of Mia's scenes (c04e20_00 / c04e21_00) is started AND
+--     stopped by a mark in her animation: a scene cut short misses the stop (0x070d5c46).
+-- So: as before one stop 1.5 s after the step; and now also whenever that script is seen waiting with the story already past 900 (walked in late, or a load or Retry there), once each time. Past step 300
+-- of the next chapter nothing is stopped any more (500_FlashBackStartBGM rings on purpose). NOT TRIED in a game: that the script starts again after a load.
+G.snd = { log = {}, nums = {}, MIA = 0x14961e19, FLASH = 0x15714db8, END = 0x1f92fc44, OFF = 0x37798a64,
+    RINGER = "900_EngineRoomEvelineActive_BGM", RING_WAITS = "9629A6CD", RING_EVERY = 2, ring_look = -100, n = { ring_stops = 0, ring_late = 0, ring_dropped = 0 } }
+-- (13.54) the step the ringing's script is in, by its name in this game ("no script": not loaded here)
+function G.snd.ringer()
+    local st = "no script"
+    pcall(function()
+        local go = scene_object():call("findGameObject(System.String)", G.snd.RINGER)
+        local fsm = go and go:call("getComponent(System.Type)", sdk.typeof("via.fsm.Fsm"))
+        if fsm then st = tostring(fsm:call("getCurrentState(System.UInt32)", 0)):gsub("[^%w_]", "") end
+    end)
+    return st
+end
+function G.snd.stop_ringing(second, why)
+    local S = G.snd
+    S.n.ring_stops = S.n.ring_stops + 1
+    S.last_ring = string.format("%.1f %s; its script was at %s", os.clock(), why, S.ringer())
+    G.note("sound: Eveline's ringing: " .. S.last_ring)
+    S.stop({ "snd_bgm_STOP_EVELINE_SIGN", "snd_bgm_EVELINE_SIGN" }, 0xeeca66f4, "Eveline's ringing")
+    if second then S.stop({ "snd_bgm_EVELINE_APPEAR" }, 0x070d5c46, "the ringing of Mia's scene") end
+    S.set(S.FLASH, S.OFF, "the flashback sound is off")
+end
 function G.snd.state(group) -- the state the game has now (nil: never set)
     local td, out = sdk.find_type_definition("via.wwise.WwiseManager"), nil
     pcall(function()
@@ -51542,20 +51571,32 @@ end
 function G.snd.tick(now)
     local S = G.snd
     if S.mia_at and now >= S.mia_at then S.mia_at = nil S.set(S.MIA, S.END, "Mia is dead: her fight music ends") end
+    local ship, mine
     for _, r in pairs(CFG.flow and CFG.flow.flows or {}) do
         local n = tonumber(r.num)
         if n and (r.name == "c04_1_MainFlow" or r.name == "c04_2_MainFlow") then
+            if r.name == "c04_1_MainFlow" then ship = n else mine = n end
             local old = S.nums[r.name]
             S.nums[r.name] = n
             if old and n > old and ((r.name == "c04_1_MainFlow" and n >= 950) or (r.name == "c04_2_MainFlow" and n >= 150 and n < 300)) then S.ring_at, S.ring_2 = now + 1.5, r.name == "c04_2_MainFlow" end
         end
     end
     -- (in the mine only when no scene plays: c04e20_00 and c04e21_00 have a ringing of their own, started and stopped by Mia's clip)
+    if S.ring_at and S.ring_2 and (mine or 0) >= 300 then S.ring_at, S.n.ring_dropped = nil, S.n.ring_dropped + 1 end -- (13.54) held up by scenes until her later sounds: too late to be sure what rings
     if S.ring_at and now >= S.ring_at and not (S.ring_2 and CFG.guard and CFG.guard.why(now)) then
         S.ring_at = nil
-        S.stop({ "snd_bgm_STOP_EVELINE_SIGN", "snd_bgm_EVELINE_SIGN" }, 0xeeca66f4, "Eveline's ringing")
-        if S.ring_2 then S.stop({ "snd_bgm_EVELINE_APPEAR" }, 0x070d5c46, "the ringing of Mia's scene") end
-        S.set(S.FLASH, S.OFF, "the flashback sound is off")
+        S.stop_ringing(S.ring_2, S.ring_2 and "story step after Mia's choice" or "story past 900")
+        S.ring_told = not S.ring_2 -- (a script still waiting now has had its stop)
+    end
+    -- (13.54) the ringing's script seen waiting although the story is past 900: nothing in this game ends it any more
+    if not S.ring_at and (ship or 0) >= 950 and (mine or 0) < 300 and now - S.ring_look >= S.RING_EVERY then
+        S.ring_look = now
+        local waits = S.ringer():find(S.RING_WAITS, 1, true) ~= nil
+        if not waits then S.ring_told, S.ring_wait = nil, nil
+        elseif not S.ring_told then
+            S.ring_wait = S.ring_wait or now
+            if now - S.ring_wait >= 1.5 then S.ring_told, S.ring_wait, S.n.ring_late = true, nil, S.n.ring_late + 1 S.stop_ringing(false, "started or found ringing past 900") end
+        end
     end
 end
 function G.run_jobs()
@@ -51582,6 +51623,7 @@ function G.update(now)
     end
 end
 function G.report() return { about = "13.4: Marguerite's pit fight, her door scene and her insects", on = G.on, counts = G.n, insects = G.insects, last_error = G.last_error, log = G.lines,
+    ringing = { counts = G.snd.n, last = G.snd.last_ring, script = G.snd.ring_told and "waits, stopped" or nil }, -- (13.54)
     summons = { hooked = G.sum_hooked, calls = G.sum_calls, gave_none = G.sum_zero, bugs = G.sum_got, last = G.sum_last } } end -- (13.39)
 end
 
@@ -51717,7 +51759,231 @@ function AC.update(now)
 end
 function AC.report() return { about = "13.38: the cut left hand, both ways", on = AC.on, mine = AC.mine, theirs = AC.theirs, their_mask = AC.their_mask, tries = AC.tries,
     counts = AC.n, last_error = AC.last_error, log = AC.lines } end
-net_on(AC.MSG, function(p) pcall(AC.receive, p) if CFG.watch then pcall(CFG.watch.receive, p) end end)
+net_on(AC.MSG, function(p) pcall(AC.receive, p) if CFG.watch then pcall(CFG.watch.receive, p) end if CFG.flash then pcall(CFG.flash.receive, p) end end)
+end
+
+----------------------------------------------------------------------------------------------
+-- (13.54, 23 Dec, the owner: "Flashbacks filter should sync") THE SCREEN FILTER OF EVELINE'S VISIONS (chapter 4: the ship and the salt mine). READ from the level, script and timeline files:
+--   * the filter is a timeline on the camera, one object each with app.TimeLineKicker: vfx_clp_bh7_chapter4-1_00 = the flash it begins with (its end value stays), 4-1_01 and 4-3_01 = the lasting
+--     filter (a loop), 4-1_02 = back to normal. A level script (100_FlashBack01_StartEffect, 200_FlashBack02_StartEffect, 900_EngineRoomEvelineActiveMessage, 10_/20_/30_FB_StartEffect...) kicks them;
+--   * each script waits for the player of ITS OWN game to walk in and look; nothing told the other game. Her scene (c04e76_00, c04e71_00, c04e35_00...) IS shared, so the other player saw it plain.
+-- Now each game tells the other when its own level kicks the filter and when it is over, and the other kicks its own timelines with the game's own call. ONLY the filter and the start and end sound are
+-- shared: the slow walk (PlayerAction), the changed room and the sound state FLASHBACK (it is written into the save) stay with the player who walked in, so nothing can hold or strand the other one.
+-- Never twice: 1 s of waiting lets a script of my own go first; a vision had since the last load, my own or shown, is not shown again. Never for good, whatever happens over there: it goes when they say
+-- so, after GONE_S without a word (left, died, loading), after MAX_S, and at a load of my own (put back to normal once more after it). A filter of my own whose script the story step has switched off
+-- (the engine room, see G.snd: the second player's never got its end) is put back as well. Not shared: the one-shots 4-1_03, 4-3_03, 4-1_04 and 4-3_04, which end by themselves.
+-- NOT TRIED in a game. The report: flashback_filter (counters and log).
+----------------------------------------------------------------------------------------------
+CFG.flash = { on = true, MSG = 63, EVERY = 0.25, BEAT_S = 2, GRACE_S = 1, GONE_S = 8, MAX_S = 600, MOVED_S = 10, AGAIN_S = 5, at = -100, q = {}, theirs = {}, had = {}, num = 0, lines = {},
+    START = "vfx_clp_bh7_chapter4-1_00", NORMAL = "vfx_clp_bh7_chapter4-1_02", LOOPS = { ["1"] = "vfx_clp_bh7_chapter4-1_01", ["2"] = "vfx_clp_bh7_chapter4-3_01" },
+    n = { hooks = 0, own = 0, own_ended = 0, own_left_on = 0, told = 0, heard = 0, shown = 0, ended = 0, had_already = 0, own_took_over = 0, not_here = 0, gone = 0, too_long = 0, after_load = 0, errors = 0 } }
+do
+local F = CFG.flash
+F.id = string.format("%x", math.random(1, 0xfffff))
+function F.note(text)
+    F.lines[#F.lines + 1] = string.format("%.1f %s", os.clock(), text)
+    while #F.lines > 40 do table.remove(F.lines, 1) end
+    say("vision: " .. text)
+end
+function F.fail(err) F.mine = nil F.n.errors, F.last_error = F.n.errors + 1, tostring(err):sub(1, 140) end
+function F.part(name, tn) -- a component of an object of the level, by its name
+    local go = scene_object():call("findGameObject(System.String)", name)
+    return go and go:call("getComponent(System.Type)", sdk.typeof(tn)) or nil
+end
+function F.steps() -- the chapter's story steps
+    local t = {}
+    for _, r in pairs(CFG.flow and CFG.flow.flows or {}) do
+        local nm = tostring(r.name)
+        if nm:match("^c04_%d_MainFlow$") then t[nm] = tonumber(r.num) end
+    end
+    return t
+end
+-- the hooks only write down; F.update does the rest
+function F.install()
+    F.hooked = true
+    CFG.jackdo.hook("app.fsm.ReqTimelineKicker", "mainProc", function(args) -- which script asks: its object's name
+        F.script, F.script_at = nil, nil
+        local go = sdk.to_managed_object(args[3]):call("get_OwnerGameObject")
+        F.script, F.script_at = go:call("get_Name"), os.clock()
+    end)
+    CFG.jackdo.hook("app.TimeLineKicker", "requestKick", function(args)
+        if F.mine or #F.q >= 20 then return end
+        local nm = sdk.to_managed_object(args[2]):call("get_GameObject"):call("get_Name")
+        local code = nm == F.START and "0" or nm == F.NORMAL and "off" or nm == F.LOOPS["1"] and "1" or nm == F.LOOPS["2"] and "2"
+        if not code then return end
+        local by = F.script and os.clock() - F.script_at < 0.05 and tostring(F.script):gsub("[^%w_]", ""):sub(1, 60) or "?"
+        F.q[#F.q + 1] = { code = code, key = (by:gsub("_%d$", "")) } -- (20_FB_StartEffect_2ndBattleB_1 and _2 are the same vision at two doors)
+    end)
+    F.n.hooks = F.n.hooks + 1
+end
+function F.tell(o, on)
+    F.n.told, o.told_at = F.n.told + 1, os.clock()
+    net_send(F.MSG, on and string.format("f|1|%s|%d|%s|%s", F.id, o.n, o.code, o.key) or string.format("f|0|%s|%d", F.id, o.n))
+end
+function F.receive(p)
+    p = tostring(p)
+    local id, n, code, key = p:match("^f|1|(%x+)|(%d+)|([012])|([%w_%?]+)$")
+    local now = os.clock()
+    if not id then
+        id, n = p:match("^f|0|(%x+)|(%d+)$")
+        local e = id and F.theirs[id]
+        if e and e.n == tonumber(n) then e.on = false end
+        return
+    end
+    F.n.heard = F.n.heard + 1
+    local e = F.theirs[id]
+    if not e or e.n ~= tonumber(n) then e = { id = id, n = tonumber(n), first = now, on = true } F.theirs[id] = e end
+    e.at, e.code, e.key = now, code, key
+end
+function F.job(what, fn) -- inside the game's own turn (CFG.marg.run_jobs), as for all effects
+    local jobs = CFG.marg.jobs
+    jobs[#jobs + 1] = function()
+        F.mine = true
+        local ok, err = pcall(fn)
+        F.mine = nil
+        if not ok then F.fail(err) F.note(what .. " failed: " .. F.last_error) end
+    end
+end
+function F.sound(name)
+    local c = F.part(name, "app.WwiseSoundObjectApp")
+    if c then c:call("startPlay", nil) end
+    return c ~= nil
+end
+function F.begin(sh)
+    F.job("showing it", function()
+        local first, loop = F.part(F.START, "app.TimeLineKicker"), F.LOOPS[sh.code] and F.part(F.LOOPS[sh.code], "app.TimeLineKicker")
+        if not first and not loop then sh.missing = true return end
+        if first then first:call("requestKick") end
+        if loop then loop:call("requestKick") end
+        F.n.shown = F.n.shown + 1
+        F.note(string.format("shown here too: %s (filter %s%s)", sh.key, sh.code, F.sound("snd_ch4_lvd_se_Flash_back_Start") and "" or ", no start sound here"))
+    end)
+end
+function F.stop_loop(code) local c = F.LOOPS[code] and F.part(F.LOOPS[code], "app.TimeLineKicker") if c then c:call("requestStop") end end
+function F.normal(codes, why, sound)
+    F.job("putting it back", function()
+        for _, code in ipairs(codes) do F.stop_loop(code) end
+        local c = F.part(F.NORMAL, "app.TimeLineKicker")
+        if c then c:call("requestKick") end
+        if sound and c then F.sound("snd_ch4_lvd_se_Flash_back_End") end
+        F.note("back to normal: " .. why .. (c and "" or " (no such filter in this level)"))
+    end)
+end
+function F.own_end(why)
+    local o = F.own
+    F.own, F.n.own_ended = nil, F.n.own_ended + 1
+    F.tell(o, false)
+    F.note("mine is over: " .. o.key .. ", " .. why)
+end
+function F.kicked(k, now) -- my own level kicked one of the four
+    local o = F.own
+    if k.code == "off" then if o then F.own_end("its script put it back") end return end
+    if not o or (k.key ~= "?" and k.key ~= o.key and now - o.at > 1) then
+        F.num, F.n.own = F.num + 1, F.n.own + 1
+        o = { n = F.num, key = k.key, code = k.code, at = now, steps = F.steps() }
+        F.own = o
+        if F.shown then F.rest, F.shown, F.n.own_took_over = F.shown.code, nil, F.n.own_took_over + 1 end -- (it goes on as mine; the end is my script's)
+        F.note("mine begins: " .. o.key .. " (filter " .. o.code .. ")")
+    elseif k.code ~= "0" and k.code ~= o.code then o.code, o.playing, o.quiet, o.told_at = k.code, nil, nil, nil end
+    F.had[o.key] = now
+end
+function F.look_own(now)
+    local o = F.own
+    if not o.told_at or now - o.told_at >= F.BEAT_S then F.tell(o, true) end
+    -- app.fsm.TimeLineStop stops the loop without the kicker: seen on the timeline itself (2 = Stop, 4 = End), three looks in a row
+    if o.code ~= "0" then
+        local k = F.part(F.LOOPS[o.code], "app.TimeLineKicker")
+        local tl = k and k:get_field("_Comp")
+        local st = tl and tonumber(tl:call("get_PlayState")) or nil
+        if st and st ~= 2 and st ~= 4 then o.playing, o.quiet = true, 0
+        elseif o.playing then
+            o.quiet = o.quiet + 1
+            if o.quiet >= 3 then F.own_end("its loop has stopped") return end
+        end
+    end
+    -- the story went on: the scripts of the step it began in are switched off (EndType Auto), its end cannot come any more. The mine's third vision (step 30 and later) is ended by 50_EvelynLastEvent.
+    if not o.moved then
+        for nm, st in pairs(F.steps()) do
+            local was = o.steps[nm]
+            if was and st > was and not (nm == "c04_3_MainFlow" and was >= 30) then o.moved = now end
+        end
+    elseif now - o.moved >= F.MOVED_S then
+        F.n.own_left_on = F.n.own_left_on + 1
+        F.normal({ o.code }, "mine was left on when the story went on (" .. o.key .. ")", true)
+        F.own_end("the story went on without its end")
+    end
+end
+function F.look_theirs(now)
+    local sh, here = F.shown, peer_present(now)
+    if sh then
+        local e = F.theirs[sh.id]
+        local same = e and e.n == sh.n
+        local why = sh.missing and "missing" or not same and "they are in another one" or not e.on and "theirs is over" or (not here or now - e.at > F.GONE_S) and "nothing heard from them any more"
+            or now - sh.at > F.MAX_S and "shown for too long" or nil
+        if why == "missing" then -- (that part of the level is not loaded here: looked again later)
+            F.shown, F.had[sh.key], F.wait_until, F.n.not_here = nil, nil, now + F.AGAIN_S, F.n.not_here + 1
+        elseif why then
+            if why:find("^nothing") then F.n.gone = F.n.gone + 1 elseif why:find("^shown") then F.n.too_long = F.n.too_long + 1 end
+            F.shown, F.n.ended = nil, F.n.ended + 1
+            F.normal({ sh.code }, why, true)
+        elseif e.code ~= sh.code and e.code ~= "0" then
+            local old = sh.code
+            sh.code = e.code
+            F.job("its loop", function() F.stop_loop(old) local c = F.part(F.LOOPS[sh.code], "app.TimeLineKicker") if c then c:call("requestKick") end end)
+        end
+        return
+    end
+    if F.own or not here or now < (F.wait_until or 0) then return end
+    for _, e in pairs(F.theirs) do
+        if e.on and not e.seen and now - e.at <= F.GONE_S and now - e.first >= F.GRACE_S then
+            local had = F.had[e.key]
+            if had and (e.key ~= "?" or now - had < 120) then
+                e.seen, F.n.had_already = true, F.n.had_already + 1
+                F.note("theirs not shown, had here already: " .. e.key)
+            else
+                F.had[e.key] = now
+                F.shown = { id = e.id, n = e.n, key = e.key, code = e.code, at = now }
+                F.begin(F.shown)
+                return
+            end
+        end
+    end
+end
+function F.step(now)
+    if CFG.busy and CFG.busy.busy then -- a load, a death with Retry, another player object: the level's scripts start anew
+        if F.own then F.own_end("a load") end
+        if F.shown or F.rest then F.clean = true end
+        F.shown, F.rest, F.q, F.had, F.clean_at = nil, nil, {}, {}, nil
+        return
+    end
+    if #F.q > 0 then
+        local q = F.q
+        F.q = {}
+        for _, k in ipairs(q) do F.kicked(k, now) end
+    end
+    if now - F.at < F.EVERY then return end
+    F.at = now
+    if F.clean then
+        F.clean_at = F.clean_at or now + 3
+        if F.own or F.shown then F.clean = nil
+        elseif now >= F.clean_at then F.clean, F.n.after_load = nil, F.n.after_load + 1 F.normal({ "1", "2" }, "a load came while theirs was shown", true) end
+    end
+    if F.own then F.look_own(now) end
+    -- the loop shown before my own began: gone when mine uses another one, or is over
+    if F.rest and (not F.own or F.own.code ~= "0") then
+        local rest = F.rest
+        F.rest = nil
+        if not F.own or F.own.code ~= rest then F.job("the loop before", function() F.stop_loop(rest) end) end
+    end
+    if F.shown or next(F.theirs) then F.look_theirs(now) end
+end
+function F.update(now)
+    if not F.on or not (CFG.marg and CFG.marg.on and CFG.jackdo) then return end
+    if not F.hooked then F.install() end
+    local ok, err = pcall(F.step, now)
+    if not ok then F.fail(err) end
+end
+function F.report() return { about = "13.54: the screen filter of Eveline's visions, both ways", on = F.on, counts = F.n, mine = F.own and F.own.key, shown = F.shown and F.shown.key, last_error = F.last_error, log = F.lines } end
 end
 
 ----------------------------------------------------------------------------------------------
@@ -53985,6 +54251,7 @@ re.on_frame(function()
     pcall(CFG.marg.update, now) -- (13.4: Marguerite's pit fight and insects)
     pcall(CFG.armcut.update, now) -- (13.38: the cut left hand, both ways)
     pcall(CFG.watch.update, now) -- (13.50: Ethan's watch)
+    pcall(CFG.flash.update, now) -- (13.54: the filter of Eveline's visions)
     pcall(CFG.doorbugs.update, now) -- (13.4: insects on doors)
     pcall(CFG.burn.update, now) -- (13.8: flames on enemies, nests)
     pcall(CFG.molded.wings, now) -- (13.4)
