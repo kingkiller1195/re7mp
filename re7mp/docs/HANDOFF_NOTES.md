@@ -1,5 +1,15 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.81 (23 Dec, not released): loaded into Mia's ship while the host was in the main menu
+
+From the 18:46 files of both players (13.77). NOT RUN IN A GAME; test: `lua_1381_chapter_title.py`.
+
+- **Cause (in both logs and the code):** the other player's chapter came only with the story numbers, and the title screen has none. The host left Chapter4 for the title at 45:12; the joiner believed "Chapter4" for up to 60 s more, loaded a Chapter3 save, and the load check asked for Chapter4 at 45:36.096 ("a save was loaded and the other player is in a later chapter").
+- **Change:** each game tells its chapter by itself (kind 18, `c|<number>`, 3 = the title) when it changes and every 5 s (`CFG.chap.tell`); `CFG.story.their_chapter` believes that first. An automatic jump (the follow, both ways, and the load check) wants one heard in the last 12 s (`CFG.chap.their_now`). A refused jump looks again whether the other player is still ahead.
+- **Side effects:** everything that asks `their_chapter` now knows the title too: no teleport or forced scene towards a player at the title, and a door that waits for them counts them as away (`K.away`). BOTH players need 13.81; an older script counts `c|` as a bad message and nothing else.
+- **Unchanged:** two players who really are in different chapters are still brought together after a load.
+- **Read next:** host at the title, joiner loads a save: "load check: chapters Chapter3 and Title are not both in the main order: left alone", and `chapter_follow.their_chapter` = 3.
+
 ## 13.80 (23 Dec, not released): Molded with a label and no body
 
 From the 23:41 files of both players (13.77) and the joiner's screenshot: two "Em4000 HP 1200/1200" and nobody there. The owner said the HOST did not see them; the files show the JOINER without them, and the host's game had all six out (heads and arms shot off there). NOT RUN IN A GAME; test: `lua_1380_molded_pool.py`.

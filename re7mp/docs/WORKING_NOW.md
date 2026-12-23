@@ -4,13 +4,13 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 23 Dec, night | re7mp.lua: CFG.chap, CFG.loadcheck, CFG.flow.receive (a wrong load into Chapter4 while the other player is at the title) | 13.81 |
+| nobody | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 23 Dec, Claude A: 13.79 (the placed remote bomb) and 13.80 (Molded with a label and no body) are pushed, NOT released, not run in a game. Nothing claimed; next free build 13.81, next alpha 50 (ask the owner)
+### 23 Dec, Claude A: 13.79 (the placed remote bomb), 13.80 (Molded with a label and no body) and 13.81 (loaded into Chapter4 while the other player is at the title) are pushed, NOT released, not run in a game. Nothing claimed; next free build 13.82, next alpha 50 (ask the owner)
 
 - **Next:** the owner says whether they go out as alpha 50. Then: the joiner puts a remote bomb down, the host looks; kill more than four Molded in one place. What to read is in HANDOFF_NOTES, 13.79 and 13.80.
 
@@ -33,7 +33,7 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 ### 23 Dec, Claude A: 13.70 and 13.71 (the 22:09 and 22:26 reports, Ethan's friend) are out as v0.13 alpha 46 on the owner's word, not run in a game. 13.72 (flamethrower sound and small flame, muzzle flash, key cards) is out in v0.13 alpha 47, not run in a game, next alpha 47 (ask the owner)
 
 - **Next:** the owner's playtest. Not proven: the watch's wrong health level, Jack's jumps that are not the target switch fixed in 13.71. What to read is in HANDOFF_NOTES, 13.70 and 13.71.
-- **Open, nobody on it:** a joiner report of 23 Dec 17:12 says "Loaded me in Mia boat section randomly" (the host's file is missing).
+- **Probably done in 13.81:** a joiner report of 23 Dec 17:12 says "Loaded me in Mia boat section randomly" (the host's file is missing). Probably the fault fixed in 13.81; not provable without that file.
 
 ### 23 Dec, Claude A: 13.69 (Ethan's friend can be given things again) is out as v0.13 alpha 45 on the owner's word, not run in a game. Nothing claimed; next free build 13.70, next alpha 46 (ask the owner)
 
