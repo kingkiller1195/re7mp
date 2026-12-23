@@ -2,6 +2,18 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 43
+
+**Everyone needs this version.** Please check that your launcher shows v0.13 alpha 43. The points marked (tried) worked in two linked copies of the game; the others have not been tried in the game yet, so please send a bug report from every player if something is wrong.
+
+- **Crates (tried):** a crate the other player breaks now bursts into pieces in your game too, instead of just disappearing.
+- **Crates that stayed whole:** one broken right after a cutscene or event should now break for the other player too.
+- **The guest house fridge:** its door should open and close for both players. Before, it stayed shut for the other one.
+- **Moved objects:** Lucas's balloons no longer slow down the sync of everything else, and more objects can move at once.
+- **Jack:** he should no longer hold an old weapon together with a new one.
+- **The other player's watch:** it should show their real health after a load or retry too.
+- **Menus:** the mod no longer takes a closed menu for an open one, which could hold things back for the other player.
+
 ## v0.13 alpha 42
 
 **Everyone needs this version.** Please check that your launcher shows v0.13 alpha 42. The new parts were tested on one PC only, not yet with a real BioRand seed, over Steam or in the game, so please send a bug report if something is wrong.
