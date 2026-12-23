@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.69 (not released), 23 Dec, by Claude A: Ethan's friend can be given things again
+## 13.69 (v0.13 alpha 45), 23 Dec, by Claude A: Ethan's friend can be given things again
 
 The owner: "lets check the ethans friend stuff ... check what I had done and continue on". `addons/friend.lua` had not been touched since 12.157. **Checked in a stand-in (`tools/lua_1369_friend.py`), not run in the game.**
 

@@ -10,7 +10,7 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 23 Dec, Claude A: 13.69 (Ethan's friend can be given things again) is pushed, NOT released, not run in a game. Nothing claimed; next free build 13.70, next alpha 45 (ask the owner)
+### 23 Dec, Claude A: 13.69 (Ethan's friend can be given things again) is out as v0.13 alpha 45 on the owner's word, not run in a game. Nothing claimed; next free build 13.70, next alpha 46 (ask the owner)
 
 - **Next:** the owner tries him alone, with a launcher that carries the new `friend.lua`: does he load, does he take discarded ammo, does he shoot.
 

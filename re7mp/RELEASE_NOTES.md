@@ -2,6 +2,18 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 45
+
+**This one is about Ethan's friend, the AI helper for playing alone.** Playing with other people has not changed, but everyone in a game should still be on the same version. These changes pass the script checks but have not been tried in the game yet, so please send a bug report if something is wrong.
+
+- **You can give him things again:** discard ammo or a healing item within 3 m of him and he takes it. This had been impossible since F7 was removed. Anything else you discard lands on the ground as before.
+- **Guns:** he gets his own copy of each handgun, shotgun, machine gun or magnum you carry, and you keep yours. He still needs ammo from you. You can switch this off in his menu.
+- **Give it back:** his menu has a button that puts his ammo and other items on the ground for you, up to 30 at a time.
+- **Coins:** an antique coin you discard while he is with you should no longer be lost.
+- **Ammo:** he should no longer lose a bullet when the game does not accept a hit, such as during a cutscene or a grab.
+
+To play with him, choose Ethan's friend in the launcher and press **Ethan's friend add-on...** to install him. If you already have him, he is updated with the mod.
+
 ## v0.13 alpha 44
 
 **Everyone needs this version.** Please check that your launcher shows v0.13 alpha 44. These changes pass the script checks but have not been tried in the game yet, so please send a bug report from every player if something is wrong.
