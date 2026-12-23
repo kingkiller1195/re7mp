@@ -12,6 +12,7 @@
 
 #include "json_mini.hpp"
 #include "lobby.hpp"  // lobby_parse_u64
+#include "seed_share.hpp"  // (13.66) Sha256Stream
 #include "zip_extract.hpp"
 
 #ifdef _WIN32  // (13.60) for FolderLock, move_new and flush_file below, nothing else
@@ -256,6 +257,20 @@ bool wanted_name(const std::string& n) {
     return false;
 }
 
+// (13.66) A PAK's head and its list of files, also of one that stays on the disk; `size` is the whole file's. The three questions below only need these bytes.
+bool pak_front(const fs::path& p, std::vector<uint8_t>& d) {
+    std::ifstream f(p, std::ios::binary);
+    d.assign(16, 0);
+    if (!f.read(reinterpret_cast<char*>(d.data()), 16)) return false;
+    uint32_t n = 0;
+    std::memcpy(&n, d.data() + 8, 4);
+    std::error_code ec;
+    const uint64_t size = fs::file_size(p, ec), want = 16 + static_cast<uint64_t>(n) * 48;
+    if (ec || want > size || want > 256ull * 1024 * 1024) return true;  // (pak_whole says no)
+    d.resize(static_cast<size_t>(want));
+    f.read(reinterpret_cast<char*>(d.data() + 16), static_cast<std::streamsize>(want - 16));
+    return static_cast<bool>(f);
+}
 // Is it a PAK of the kind the game takes (0x2513052 in re7.exe: "KPKA", version 4)?
 bool is_pak(const std::vector<uint8_t>& d) { return d.size() >= 16 && std::memcmp(d.data(), "KPKA", 4) == 0 && d[4] == 4; }
 // The keys of the files in a PAK (48 bytes a file after the 16 byte head, the key first). False when the table is packed in a way this does not read.
@@ -274,17 +289,17 @@ bool pak_keys(const std::vector<uint8_t>& d, std::set<uint64_t>& out) {
 
 // (13.60) Does the list in a PAK stay inside the file? The game reads that list at its start, before anything of this mod runs, so a damaged one is refused here. (48 bytes a file: key 8, place 8,
 // stored size 8, real size 8, flags 8, check 8.) A PAK of another layout is not judged.
-bool pak_whole(const std::vector<uint8_t>& d) {
+bool pak_whole(const std::vector<uint8_t>& d, uint64_t size) {
     if (!is_pak(d)) return false;
     if (d[5] != 0 || d[6] != 0 || d[7] != 0) return true;
     uint32_t n = 0;
     std::memcpy(&n, d.data() + 8, 4);
-    if (16 + static_cast<uint64_t>(n) * 48 > d.size()) return false;
+    if (16 + static_cast<uint64_t>(n) * 48 > std::min<uint64_t>(size, d.size())) return false;
     for (uint32_t i = 0; i < n; ++i) {
         uint64_t at = 0, stored = 0;
         std::memcpy(&at, d.data() + 16 + static_cast<size_t>(i) * 48 + 8, 8);
         std::memcpy(&stored, d.data() + 16 + static_cast<size_t>(i) * 48 + 16, 8);
-        if (at > d.size() || stored > d.size() - at) return false;
+        if (at > size || stored > size - at) return false;
     }
     return true;
 }
@@ -546,6 +561,11 @@ const char kRunning[] = "Resident Evil 7 is running. Close it first: the game re
 
 // ------------------------------------------------------------------ public
 
+// (13.66; seed_share.hpp)
+Sha256Stream::Sha256Stream() : s_(std::make_shared<Sha256>()) {}
+void Sha256Stream::add(const uint8_t* p, size_t n) { static_cast<Sha256*>(s_.get())->add(p, n); }
+std::string Sha256Stream::done() { return static_cast<Sha256*>(s_.get())->done(); }
+
 std::string sha256_hex(const uint8_t* data, size_t n) {
     Sha256 s;
     s.add(data, n);
@@ -577,6 +597,53 @@ std::string pak_patch_name(int number) {
 }
 
 fs::path seed_record_path(const fs::path& game_dir) { return game_dir / "reframework" / "data" / "re7mp_biorand.json"; }
+
+// The second half of the check, the same for a ZIP and (13.66) for files that came from the host: is it a seed, what is in it, its check code.
+static SeedPack finish_seed(SeedPack out, bool fluffy, const std::string& root_config, const std::string& data_config, const std::string& groups, const std::string& log_seed) {
+    const auto fail = [&](std::string why) {
+        out.err = std::move(why);
+        out.files.clear();
+        return out;
+    };
+    uint64_t all = 0;
+    for (const auto& f : out.files) all += f.size;
+    std::vector<size_t> paks;
+    for (size_t i = 0; i < out.files.size(); ++i) {
+        if (pak_number(out.files[i].path) >= 0) paks.push_back(i);
+        if (out.files[i].path == kEntryScript) out.has_scripts = true;
+    }
+    if (paks.empty())
+        return fail(fluffy ? "This is the version for Fluffy Mod Manager. On BioRand's page take the other download, the one called \"Patch\"."
+                           : "This is not a BioRand 7 seed: it has no patch file for the game in it.");
+    mini::Value cfg;
+    const std::string& text = data_config.empty() ? root_config : data_config;
+    if (text.empty() || !mini::parse(text, cfg) || !biorand_settings(cfg)) return fail("This is not a BioRand 7 seed: BioRand's settings (config.json) are not in it.");
+    if (out.has_scripts && data_config.empty()) return fail("Part of this seed is missing (reframework/data/BioRand7/config.json). Download it again.");
+
+    out.seed = seed_number(cfg);
+    if (out.seed.empty()) out.seed = log_seed;
+    out.about = about_settings(cfg, has_groups(groups));
+    std::vector<std::string> lines;
+    for (const auto& f : out.files) lines.push_back(fingerprint_line(f.path, f.size, f.sha, data_config));
+    if (data_config.empty()) lines.push_back(fingerprint_line(kConfig, 0, "", root_config));  // a seed without scripts: its settings count as well
+    out.fingerprint = fingerprint_of(lines);
+    std::set<uint64_t> keys;
+    size_t count = 0;
+    for (size_t i : paks) {
+        std::set<uint64_t> k;
+        std::vector<uint8_t> front;
+        if (!out.files[i].from.empty()) pak_front(out.files[i].from, front);
+        if (!pak_keys(out.files[i].from.empty() ? out.files[i].data : front, k)) { out.paks_apart = false; break; }
+        count += k.size();
+        keys.insert(k.begin(), k.end());
+    }
+    if (out.paks_apart && keys.size() != count) out.paks_apart = false;
+    const auto rank = [](const SeedFile& f) { const int n = pak_number(f.path); return n < 0 ? 1000 : n; };  // the PAKs first, in the order of their numbers
+    std::stable_sort(out.files.begin(), out.files.end(), [&](const SeedFile& x, const SeedFile& y) { return rank(x) < rank(y); });
+    out.bytes = all;
+    out.ok = true;
+    return out;
+}
 
 SeedPack read_seed_zip(const std::vector<uint8_t>& zip) {
     SeedPack out;
@@ -643,47 +710,260 @@ SeedPack read_seed_zip(const std::vector<uint8_t>& zip) {
         if (!zip_read(zip, e, f.data, kMaxOneFile, err)) return fail("The ZIP is damaged (" + n + ": " + err + "). Download the seed again.");
         f.size = f.data.size();
         if (pak_number(n) >= 0 && !is_pak(f.data)) return fail(n + " in this ZIP is not a file Resident Evil 7 (the RT version) can read.");
-        if (pak_number(n) >= 0 && !pak_whole(f.data)) return fail("The ZIP is damaged (" + n + ": its list of files does not fit). Download the seed again.");
+        if (pak_number(n) >= 0 && !pak_whole(f.data, f.data.size())) return fail("The ZIP is damaged (" + n + ": its list of files does not fit). Download the seed again.");
         f.sha = sha256_hex(f.data.data(), f.data.size());
         if (n == kConfig) data_config.assign(f.data.begin(), f.data.end());
         if (n == std::string(kDataDir) + "/spawn_groups.json") groups.assign(f.data.begin(), f.data.end());
         out.files.push_back(std::move(f));
     }
 
-    std::vector<size_t> paks;
-    for (size_t i = 0; i < out.files.size(); ++i) {
-        if (pak_number(out.files[i].path) >= 0) paks.push_back(i);
-        if (out.files[i].path == kEntryScript) out.has_scripts = true;
-    }
-    if (paks.empty())
-        return fail(fluffy ? "This is the version for Fluffy Mod Manager. On BioRand's page take the other download, the one called \"Patch\"."
-                           : "This is not a BioRand 7 seed: it has no patch file for the game in it.");
-    mini::Value cfg;
-    const std::string& text = data_config.empty() ? root_config : data_config;
-    if (text.empty() || !mini::parse(text, cfg) || !biorand_settings(cfg)) return fail("This is not a BioRand 7 seed: BioRand's settings (config.json) are not in it.");
-    if (out.has_scripts && data_config.empty()) return fail("Part of this seed is missing (reframework/data/BioRand7/config.json). Download it again.");
+    return finish_seed(std::move(out), fluffy, root_config, data_config, groups, log_seed);
+}
 
-    out.seed = seed_number(cfg);
-    if (out.seed.empty()) out.seed = log_seed;
-    out.about = about_settings(cfg, has_groups(groups));
-    std::vector<std::string> lines;
-    for (const auto& f : out.files) lines.push_back(fingerprint_line(f.path, f.size, f.sha, data_config));
-    if (data_config.empty()) lines.push_back(fingerprint_line(kConfig, 0, "", root_config));  // a seed without scripts: its settings count as well
-    out.fingerprint = fingerprint_of(lines);
-    std::set<uint64_t> keys;
-    size_t count = 0;
-    for (size_t i : paks) {
-        std::set<uint64_t> k;
-        if (!pak_keys(out.files[i].data, k)) { out.paks_apart = false; break; }
-        count += k.size();
-        keys.insert(k.begin(), k.end());
+// ------------------------------------------------------------------ (13.66) offered by the host, received by the others
+
+namespace {
+// SHA-256 (the first 128 bits) of BioRand's script files as they were in its repository between 1 Oct and 5 Nov 2026 (up to da783a32a1; its "live" branch has the same ones). Only the
+// numbers are kept here, none of its text. A version made later is "not known", which is said, not refused. tools: docs/BIORAND.md, "When BioRand changes".
+struct KnownScript { const char* name; const char* sha; };
+const KnownScript kKnownScripts[] = {
+    {"BioRand7.lua", "c16f1f5c1d7ebcc184356b493b0d1768"},
+    {"BioRand7.lua", "709088daae83162a62ddc4cb3132e922"},
+    {"BioRand7.lua", "850e7239d641c18cb19672011039e899"},
+    {"BioRand7.lua", "261a758f7684b51c2482852c60395655"},
+    {"BioRand7.lua", "ae6701b07fe88ba3b91ee168ce714b92"},
+    {"BioRand7/config.lua", "839daaf847ec9ee1fde37fa41f46be5b"},
+    {"BioRand7/context.lua", "60a3ffa517e1c715a5982832c3e696e8"},
+    {"BioRand7/crafting.lua", "d2692d58260038c43499f71e2a41a750"},
+    {"BioRand7/data.lua", "5594f32b31f60c213e14e793512f4338"},
+    {"BioRand7/data.lua", "945f1c6b65366a8d0f7949e035cc5348"},
+    {"BioRand7/data.lua", "4114779268570532abbcf20b8bcadc15"},
+    {"BioRand7/em3300_explosions.lua", "2206424042d8c5f884185e18612a6a6b"},
+    {"BioRand7/em3300_explosions.lua", "1196b61cc29c24fc9fa7ac1588c2af4b"},
+    {"BioRand7/em3300_explosions.lua", "03717bd1435988b1b328381db548c58d"},
+    {"BioRand7/em8000_knee_down.lua", "ac5065757a41e78e211e79b7aa7e65ff"},
+    {"BioRand7/enemy_drops.lua", "cb745cd76cd7f784ce2866ae1d35cbb4"},
+    {"BioRand7/game.lua", "1c474082c25b6d232a8d25b863c7b531"},
+    {"BioRand7/inventory.lua", "6dc8b2a76a60a9a4c499c28c02c47027"},
+    {"BioRand7/inventory.lua", "eaac58b5c2cce75ef8f0b3ea995b71d4"},
+    {"BioRand7/inventory.lua", "9bb1bb61c5b3b8a21aaccf42d3231516"},
+    {"BioRand7/inventory_pause.lua", "4ded84de20f0c2730021b078743eb352"},
+    {"BioRand7/logger.lua", "c6e0300f3275244362c8965b9dbb7df5"},
+    {"BioRand7/madhouse_saves.lua", "8f66f05f67ce2c944bd8623a1d2ea947"},
+    {"BioRand7/mia_opening_damage.lua", "44a9bd738b582b7e0a9314772484e883"},
+    {"BioRand7/object_cache.lua", "d79f91f140a7548c1235f2b7c158aa9c"},
+    {"BioRand7/random_events.lua", "5b9b942f08262bf74007d037eb0f6668"},
+    {"BioRand7/reload_speed.lua", "9cc997517045052043c3e886bd03eb7d"},
+    {"BioRand7/rng.lua", "554c8c149d860368b52afd87a3234b7a"},
+    {"BioRand7/spawn_group_engine.lua", "d3ccaef5e25ffcf17d200f48c823f0ac"},
+    {"BioRand7/spawn_group_engine.lua", "e888f8c2d8a9059b8cc0b7ba92f02e57"},
+    {"BioRand7/spawn_group_engine.lua", "1069f72024c88aec9d45e0fe35134180"},
+    {"BioRand7/spawn_group_static.lua", "acb3bcb2faad4b6f354f8168c36ca232"},
+    {"BioRand7/spawn_groups.lua", "c1372b40dce69eaaea479cb44889ae3b"},
+    {"BioRand7/spawn_groups.lua", "7192cc2c91c295ae06fd425fb8d2a47b"},
+    {"BioRand7/static_mia.lua", "e95091ad181a8631d8f9ccb2d1f7fa4b"},
+    {"BioRand7/static_mia.lua", "2115ff1ab1c106bbe860f5fa31f80e11"},
+    {"BioRand7/ui.lua", "4700e5cf5adac7d6fbcd66558086238f"},
+};
+
+// The settings without the two that say who made the seed.
+bool nameless_settings(const std::string& raw, std::string& out) {
+    std::string lines;
+    if (!settings_text(raw, lines)) return false;
+    out = "{";
+    for (size_t at = 0; at < lines.size();) {
+        const size_t end = lines.find('\n', at);
+        out += (at ? "," : "") + lines.substr(at, end - at);
+        at = end + 1;
     }
-    if (out.paks_apart && keys.size() != count) out.paks_apart = false;
-    const auto rank = [](const SeedFile& f) { const int n = pak_number(f.path); return n < 0 ? 1000 : n; };  // the PAKs first, in the order of their numbers
-    std::stable_sort(out.files.begin(), out.files.end(), [&](const SeedFile& x, const SeedFile& y) { return rank(x) < rank(y); });
-    out.bytes = all;
-    out.ok = true;
+    out += "}";
+    mini::Value v;
+    return mini::parse(out, v);
+}
+constexpr size_t kMaxOfferFiles = 64;
+}  // namespace
+
+bool SeedOffer::has_scripts() const {
+    return std::any_of(files.begin(), files.end(), [](const SeedFile& f) { return ends(f.path, ".lua"); });
+}
+
+std::string seed_offer_text(const SeedOffer& o) {
+    std::string s = "seedoffer|1|" + o.seed + "|" + o.fingerprint + "\n";
+    for (const auto& f : o.files) s += std::to_string(f.size) + "|" + f.sha + "|" + f.path + "\n";
+    return s;
+}
+
+static uint32_t offer_id(const std::string& text) { return static_cast<uint32_t>(std::stoul(sha_text(text).substr(0, 8), nullptr, 16)) | 1u; }  // (never 0)
+
+bool parse_seed_offer(const std::string& text, SeedOffer& out, std::string& why) {
+    out = SeedOffer{};
+    why = "The host's launcher offered a seed in a way this one does not understand. Both of you need the same version of the launcher.";
+    const auto hex = [](const std::string& s, size_t n) { return s.size() == n && std::all_of(s.begin(), s.end(), [](unsigned char c) { return std::isdigit(c) != 0 || (c >= 'a' && c <= 'f'); }); };
+    if (text.size() > 12000 || !starts(text, "seedoffer|1|") || text.back() != '\n') return false;
+    std::set<std::string> seen;
+    size_t paks = 0;
+    bool first = true;
+    for (size_t at = 0; at < text.size();) {
+        const size_t end = text.find('\n', at);
+        const std::string line = text.substr(at, end - at);
+        at = end + 1;
+        if (first) {
+            first = false;
+            const size_t bar = line.find('|', 12);
+            if (bar == std::string::npos) return false;
+            out.seed = line.substr(12, bar - 12);
+            out.fingerprint = line.substr(bar + 1);
+            if (out.seed.size() > 20 || !std::all_of(out.seed.begin(), out.seed.end(), [](unsigned char c) { return std::isdigit(c) != 0; }) || !hex(out.fingerprint, 16)) return false;
+            continue;
+        }
+        const size_t a = line.find('|'), b = a == std::string::npos ? a : line.find('|', a + 1);
+        if (b == std::string::npos) return false;
+        SeedFile f;
+        if (!lobby_parse_u64(line.substr(0, a), f.size)) return false;
+        f.sha = line.substr(a + 1, b - a - 1);
+        f.path = line.substr(b + 1);
+        if (!hex(f.sha, 64)) return false;
+        if (zip_safe_name(f.path) != f.path || !wanted_name(f.path) || !seen.insert(lower(f.path)).second) {
+            why = "The offered seed has a file in it that a seed may not have, so it is not taken. (Your launcher may also be too old for this seed.)";
+            return false;
+        }
+        if (f.size == 0 || f.size > kMaxOneFile || out.bytes + f.size > kMaxAll || out.files.size() >= kMaxOfferFiles) {
+            why = "The offered seed is far bigger than a seed can be, so it is not taken.";
+            return false;
+        }
+        // a script or a settings file of many megabytes is none
+        if (pak_number(f.path) < 0 && f.size > 32ull * 1024 * 1024) return false;
+        out.bytes += f.size;
+        paks += pak_number(f.path) >= 0 ? 1 : 0;
+        out.files.push_back(std::move(f));
+    }
+    if (paks == 0) return false;
+    out.id = offer_id(text);
+    why.clear();
+    return true;
+}
+
+bool offer_of_installed(const fs::path& game_dir, SeedOffer& out, std::string& why) {
+    out = SeedOffer{};
+    Record r;
+    std::error_code ec;
+    if (!load_record(game_dir, r) || r.state != "in" || r.fingerprint.empty()) {
+        why = "only a seed that this launcher put in can be sent";
+        return false;
+    }
+    if (!fs::exists(under(game_dir, kConfig), ec) && std::none_of(r.files.begin(), r.files.end(), [](const SeedFile& f) { return ends(f.path, ".lua"); })) {
+        why = "this seed has no scripts and no settings file, and without those the others could not check it";
+        return false;
+    }
+    out.seed = r.seed;
+    out.fingerprint = r.fingerprint;
+    int pak = 0;
+    for (const auto& f : r.files) {
+        SeedFile t;
+        t.path = pak_number(f.path) >= 0 ? pak_patch_name(++pak) : f.path;  // (as BioRand numbers them: their places are the receiver's own business)
+        const fs::path p = under(game_dir, f.path);
+        const auto when = fs::last_write_time(p, ec);
+        if (ec || !sha256_file(p, t.sha, t.size) || t.sha != f.sha || t.size != f.size) {
+            why = f.path + " is not what was put in any more (or cannot be read now)";
+            return false;
+        }
+        t.from = p;
+        if (f.path == kConfig) {
+            std::string raw, clean;
+            if (!read_text(p, raw) || !nameless_settings(raw, clean)) {
+                why = "its settings could not be read";
+                return false;
+            }
+            t.data.assign(clean.begin(), clean.end());
+            t.size = t.data.size();
+            t.sha = sha_text(clean);
+            t.from.clear();
+        }
+        out.when.push_back(when);
+        out.files.push_back(std::move(t));
+    }
+    SeedOffer back;
+    const std::string text = seed_offer_text(out);
+    if (!parse_seed_offer(text, back, why)) return false;
+    out.id = back.id;
+    out.bytes = back.bytes;
+    return true;
+}
+
+std::vector<std::string> unknown_seed_scripts(const std::vector<SeedFile>& files, int& scripts) {
+    std::vector<std::string> out;
+    scripts = 0;
+    const std::string root = "reframework/autorun/";
+    for (const auto& f : files) {
+        if (!ends(f.path, ".lua")) continue;
+        ++scripts;
+        const std::string name = f.path.substr(root.size());
+        if (std::none_of(std::begin(kKnownScripts), std::end(kKnownScripts), [&](const KnownScript& k) { return name == k.name && starts(f.sha, k.sha); })) out.push_back(name);
+    }
     return out;
+}
+
+SeedPack read_seed_folder(const fs::path& dir, const SeedOffer& offer) {
+    SeedPack out;
+    const auto fail = [&](std::string why) {
+        out.err = std::move(why);
+        out.files.clear();
+        return out;
+    };
+    SeedOffer checked;  // (whoever calls: the list is judged again here)
+    std::string why, config, groups;
+    if (!parse_seed_offer(seed_offer_text(offer), checked, why)) return fail(why);
+    std::error_code ec;
+    for (size_t i = 0; i < checked.files.size(); ++i) {
+        SeedFile f = checked.files[i];
+        f.from = dir / std::to_string(i);
+        std::string sha;
+        uint64_t size = 0;
+        if (!fs::is_regular_file(f.from, ec) || !sha256_file(f.from, sha, size) || size != f.size || sha != f.sha) return fail(f.path + " did not arrive as it was sent. Nothing was installed; get the seed again.");
+        if (pak_number(f.path) >= 0) {
+            std::vector<uint8_t> front;
+            if (!pak_front(f.from, front) || !is_pak(front) || !pak_whole(front, size)) return fail(f.path + " from the host is not a file Resident Evil 7 (the RT version) can read. Nothing was installed.");
+        }
+        if (f.path == kConfig && !read_text(f.from, config)) return fail("The settings of the seed could not be read.");
+        if (f.path == std::string(kDataDir) + "/spawn_groups.json") read_text(f.from, groups);
+        out.files.push_back(std::move(f));
+    }
+    out = finish_seed(std::move(out), false, "", config, groups, "");
+    if (out.ok && (out.fingerprint != checked.fingerprint || (!checked.seed.empty() && out.seed != checked.seed))) return SeedPack{false, "What arrived is not the seed that was offered. Nothing was installed.", "", "", {}, {}};
+    return out;
+}
+
+fs::path find_seed_zip(const fs::path& dir, const std::string& not_this_seed) {
+    fs::path best;
+    fs::file_time_type best_at{};
+    std::error_code ec;
+    int looked = 0;
+    for (fs::directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end && looked < 20000; it.increment(ec), ++looked) {
+        std::string n;
+        try {
+            n = lower(it->path().filename().u8string());
+        } catch (const std::exception&) {
+            continue;
+        }
+        const std::string head = "biorand-re7-";  // BioRand's own name for the download; "-mod" is the one for Fluffy Mod Manager
+        if (!starts(n, head) || !ends(n, ".zip") || n.find("-mod") != std::string::npos) continue;
+        size_t at = head.size();
+        while (at < n.size() && std::isdigit(static_cast<unsigned char>(n[at]))) ++at;
+        if (at == head.size() || n.substr(head.size(), at - head.size()) == not_this_seed) continue;
+        std::error_code e2;
+        const auto size = it->file_size(e2);
+        const auto when = it->last_write_time(e2);
+        if (e2 || size < 1000 || size > kMaxOneFile || (!best.empty() && when <= best_at)) continue;
+        std::ifstream f(it->path(), std::ios::binary);  // the list of names is at the end of a ZIP
+        const uint64_t tail = std::min<uint64_t>(size, 128 * 1024);
+        std::string t(static_cast<size_t>(tail), '\0');
+        f.seekg(static_cast<std::streamoff>(size - tail));
+        if (!f.read(&t[0], static_cast<std::streamsize>(tail))) continue;
+        if (t.find("PK\x05\x06") == std::string::npos || t.find(kPakHead) == std::string::npos || t.find("config.json") == std::string::npos) continue;
+        best = it->path();
+        best_at = when;
+    }
+    return best;
 }
 
 PakSlots choose_pak_slots(const fs::path& game_dir, size_t count, bool paks_apart) {
@@ -886,7 +1166,14 @@ SeedResult install_seed(const fs::path& game_dir, SeedPack& pack, const SeedHook
         if (hooks.game_running && hooks.game_running()) { why = "Resident Evil 7 was started meanwhile"; break; }
         fs::create_directories(to.parent_path(), ec);
         fs::remove(part, ec);
-        if (!write_bytes(part, pack.files[i].data.data(), pack.files[i].data.size())) { why = r.files[i].path + " could not be written"; break; }
+        if (!pack.files[i].from.empty()) {  // (13.66) it lies on the disk already: a second name for the same file (no copy, never over a file that is there), so an install that is undone loses nothing
+            fs::create_hard_link(pack.files[i].from, to, ec);
+            if (!ec) continue;
+            if (fs::exists(to, ec)) { why = r.files[i].path + " appeared meanwhile"; break; }
+            fs::copy_file(pack.files[i].from, part, ec);  // (a drive that has no such links)
+            if (ec) { why = r.files[i].path + " could not be written"; break; }
+            flush_file(part);
+        } else if (!write_bytes(part, pack.files[i].data.data(), pack.files[i].data.size())) { why = r.files[i].path + " could not be written"; break; }
         if (fs::exists(to, ec)) { why = r.files[i].path + " appeared meanwhile"; break; }
         if (!move_new(part, to)) { why = r.files[i].path + " could not be put in place"; break; }
         std::vector<uint8_t>().swap(pack.files[i].data);
@@ -984,8 +1271,8 @@ std::string seed_match_text(SeedMatch m, const std::string& who, const SeedNote&
     switch (m) {
         case SeedMatch::NoSeeds: return {};
         case SeedMatch::Same: return who + " has the same BioRand seed as you (" + num(a) + ").";
-        case SeedMatch::OnlyMe: return who + " has NO BioRand seed, you have " + num(a) + ". Send them your ZIP; they add it on their BioRand page.";
-        case SeedMatch::OnlyThem: return who + " has a BioRand seed (" + num(b) + ") and you have NONE. Ask for their ZIP and add it on the BioRand page.";
+        case SeedMatch::OnlyMe: return who + " has NO BioRand seed, you have " + num(a) + ". The host adds the seed; the others get it from the host with one click.";
+        case SeedMatch::OnlyThem: return who + " has a BioRand seed (" + num(b) + ") and you have NONE. The others get it from the host with one click.";
         case SeedMatch::OtherSeed: return who + " has ANOTHER BioRand seed (" + num(b) + ", yours is " + num(a) + "). Both of you need the same ZIP.";
         case SeedMatch::OtherFiles: return who + " has the same seed number as you, but OTHER FILES (made with other settings or another BioRand version). Both of you need the same ZIP.";
         case SeedMatch::NotChecked: return "The BioRand seeds of you and " + who + " could not be compared. Make sure you both used the same ZIP.";
@@ -1032,13 +1319,18 @@ bool parse_seed_msg(const std::string& s, uint64_t& whose, SeedNote& n) {
 
 std::string seed_page_heading() { return "BioRand 7 randomizer (EXPERIMENTAL)"; }
 std::string seed_page_text() {
-    return "BioRand 7 shuffles the items of Resident Evil 7. It is the BioRand team's own project (biorand.net), not part of this mod.\r\n\r\n"
-           "1. One of you makes a seed on BioRand's site and downloads the \"Patch\" ZIP. For now, choose settings with enemies, extra enemies and random events OFF.\r\n"
-           "2. Send that same ZIP to everyone you play with. Everybody adds it here, with the game closed.\r\n"
-           "3. Start a NEW GAME. Your saves from the normal game do not fit a seed.\r\n\r\n"
-           "This has NOT been played through in co-op yet, so expect problems. Back up your saves. BioRand says it needs the game's DLC.";
+    return "BioRand 7 shuffles the items of Resident Evil 7. It is made by the BioRand team, not by us. "
+           "Playing a seed in co-op has NOT been played through yet, so expect problems and back up your saves. BioRand says it needs the game's DLC.";
 }
-std::string seed_add_button() { return "Add seed ZIP..."; }
+std::string seed_site_button() { return "1. Get a seed (opens BioRand 7)"; }
+std::string seed_site_note() {
+    return "Only the HOST does steps 1 and 2. On the site, switch OFF: random enemies, extra enemies and random events. Then take the \"Patch\" ZIP.";
+}
+std::string seed_add_button() { return "2. Add seed ZIP..."; }
+std::string seed_add_note() { return "Or drop the ZIP onto this window. RE7 has to be closed for it."; }
+std::string seed_others_note() {
+    return "3. The others get it from you: press Start, and their launchers ask them. One click there is all. Then EVERYBODY starts a NEW GAME (saves of the normal game do not fit a seed).";
+}
 std::string seed_remove_button() { return "Remove seed"; }
 
 std::string seed_confirm_text(const SeedPack& p, const InstalledSeed& now) {
@@ -1049,7 +1341,7 @@ std::string seed_confirm_text(const SeedPack& p, const InstalledSeed& now) {
         s += "\nNOT SUPPORTED IN CO-OP YET, and this seed uses it: " + join(p.about.unsupported, "; ") + ". Your two games will differ there. Better: make a seed with that switched off.\n";
     s += "\n" + std::to_string(p.files.size()) + " files (" + std::to_string(p.bytes / (1024 * 1024) + 1) + " MB) go into your RE7 folder. No file of the game or of another mod is replaced, and \"" +
          seed_remove_button() + "\" takes them out again.\n\nA seed contains scripts that run in the game: only use one from BioRand's site or from somebody you trust.\n\n"
-         "Everyone you play with needs this same ZIP, and you need a new game.";
+         "Everyone you play with needs this same seed: when you host, their launchers offer to get it from you. You all need a new game.";
     return s;
 }
 std::string seed_remove_text(const InstalledSeed& now) {

@@ -1,0 +1,664 @@
+// (13.66) The host's seed for the others (src/seed_share.hpp). Part of core_tests.cpp (it uses its mocks and the made-up seed there); no file of BioRand is used.
+#pragma once
+
+static std::string big_text(size_t n, uint32_t seed) {
+    const auto v = random_bytes(n, seed);
+    return std::string(v.begin(), v.end());
+}
+// The made-up seed with bigger PAKs.
+static std::vector<std::pair<std::string, std::string>> big_seed(const std::string& number, size_t kb) {
+    auto z = fake_seed(number, "someone real");
+    for (auto& f : z) if (f.first.find("patch_001") != std::string::npos) f.second += big_text(kb * 1024, 5 + static_cast<uint32_t>(kb));
+    return z;
+}
+static fs::path seed_game_folder(const fs::path& g) {
+    fs::remove_all(g);
+    fs::create_directories(g / "reframework" / "autorun");
+    fs::create_directories(g / "reframework" / "data");
+    std::ofstream(g / "re7.exe", std::ios::binary) << "MZ";
+    std::ofstream(g / "re_chunk_000.pak", std::ios::binary) << "the game";
+    for (int n = 2; n <= 8; ++n) std::ofstream(g / pak_patch_name(n), std::ios::binary) << "";
+    return g;
+}
+static SeedHooks seed_quiet() {
+    SeedHooks h;
+    h.game_running = [] { return false; };
+    return h;
+}
+static bool seed_put_in(const fs::path& g, const std::vector<std::pair<std::string, std::string>>& z) {
+    SeedPack p = read_seed_zip(make_stored_zip(z));
+    return p.ok && install_seed(g, p, seed_quiet()).ok;
+}
+static std::shared_ptr<const SeedOffer> seed_offer_of(const fs::path& g) {
+    auto o = std::make_shared<SeedOffer>();
+    std::string why;
+    if (!offer_of_installed(g, *o, why)) {
+        std::printf("  no offer: %s\n", why.c_str());
+        return nullptr;
+    }
+    return o;
+}
+
+// A host and one joiner, without a network: packets go straight across, or through `meddle` (false = lost). Time is ours.
+struct SeedPair {
+    SeedSender host;
+    SeedGetter get;
+    SeedClock::time_point now = SeedClock::now();
+    bool up = true, playing = false;
+    int offers = 0, data = 0;
+    std::function<bool(std::vector<uint8_t>&, bool to_host)> meddle;
+    std::deque<std::pair<bool, std::vector<uint8_t>>> air;
+    SeedSend from_host = [this](uint64_t, const std::vector<uint8_t>& p) { air.emplace_back(false, p); return true; };
+    SeedSend from_joiner = [this](uint64_t, const std::vector<uint8_t>& p) { air.emplace_back(true, p); return true; };
+    void hello() {
+        seed_wire::Packet h;
+        h.op = seed_wire::Hello;
+        air.emplace_back(true, seed_wire::encode(1, h));
+    }
+    void step(int ms = 5) {
+        now += std::chrono::milliseconds(ms);
+        host.pump(now, 1, playing, 8, [](uint64_t) { return true; }, from_host);
+        get.pump(now, 1, up, 1, from_joiner);
+        auto q = std::move(air);
+        air.clear();
+        for (auto& e : q) {
+            if (!up || (meddle && !meddle(e.second, e.first))) continue;
+            seed_wire::Packet p;
+            if (!seed_wire::decode(e.second.data(), e.second.size(), p)) continue;
+            if (p.op == seed_wire::Data) ++data;
+            if (p.op == seed_wire::Offer) ++offers;
+            if (!e.first) get.on_packet(p, 1, now, from_joiner, 1);
+            else if (p.op == seed_wire::Hello) host.hello(2, 1, from_host);
+            else host.on_packet(2, p, now);
+        }
+    }
+    void ready(int n = 4) { for (int i = 0; i < n; ++i) step(); }
+    void until_percent(int pc) { for (int i = 0; i < 20000 && get.view().percent < pc; ++i) step(); }
+    SeedDoing run(SeedDoing want, int steps = 20000) {
+        for (int i = 0; i < steps && get.view().doing != want; ++i) step();
+        return get.view().doing;
+    }
+    bool click(const fs::path& to, uint32_t run_no = 77) { return get.start(to, run_no, {}, now); }
+};
+
+static void test_seed_share(const fs::path& tmp) {
+    const auto has = [](const std::string& hay, const std::string& needle) { return hay.find(needle) != std::string::npos; };
+    const fs::path hg = seed_game_folder(tmp / "shh");
+    CHECK(seed_put_in(hg, big_seed("4711", 900)));
+    const auto offer = seed_offer_of(hg);
+    CHECK(offer && offer->files.size() == 6 && offer->seed == "4711" && offer->fingerprint == installed_seed(hg, false).fingerprint && offer->has_scripts());
+    if (!offer) return;
+    const std::string text = seed_offer_text(*offer);
+    // nobody's name: not in the list, and not in the settings that are sent
+    CHECK(!has(text, "someone"));
+    for (const auto& f : offer->files) CHECK(!has(std::string(f.data.begin(), f.data.end()), "someone") && !has(std::string(f.data.begin(), f.data.end()), "username"));
+    CHECK(has(text, "patch_001.pak") && has(text, "patch_002.pak") && !has(text, "patch_000"));
+
+    // ---- what a joiner takes as an offer: as strict as a ZIP
+    const auto refused = [&](const std::string& t, const std::string& why) {
+        SeedOffer o;
+        std::string w;
+        const bool ok = !parse_seed_offer(t, o, w) && has(w, why);
+        if (!ok) std::printf("  offer not refused as wanted: '%s' (wanted '%s')\n", w.c_str(), why.c_str());
+        return ok;
+    };
+    const std::string sha(64, 'a');
+    SeedOffer back;
+    std::string why;
+    CHECK(parse_seed_offer(text, back, why) && back.id == offer->id && back.bytes == offer->bytes && seed_offer_text(back) == text);
+    for (const char* bad : {"reframework/autorun/re7mp.lua", "../re7.exe", "re7.exe", "dinput8.dll", "C:/x.lua", "reframework/autorun/BioRand7/../re7mp.lua", "reframework/autorun/BioRand7/nul.lua", "reframework/plugins/x.dll",
+                            "reframework\\autorun\\BioRand7\\x.lua", "natives/stm/x.scn.20", "reframework/data/re7mp_biorand.json"})
+        CHECK(refused(text + "5|" + sha + "|" + bad + "\n", "may not have"));
+    CHECK(refused(text + "5|" + sha + "|REFRAMEWORK/autorun/BioRand7.lua\n", "may not have") && refused(text + "5|" + sha + "|reframework/autorun/BioRand7.lua\n", "may not have"));
+    CHECK(refused(text + "2000000000|" + sha + "|re_chunk_000.pak.patch_003.pak\n", "far bigger") && refused(text + "1000000000|" + sha + "|re_chunk_000.pak.patch_003.pak\n1000000000|" + sha + "|re_chunk_000.pak.patch_004.pak\n", "far bigger"));
+    CHECK(refused(text + "0|" + sha + "|re_chunk_000.pak.patch_003.pak\n", "far bigger") && refused(text + "40000000|" + sha + "|reframework/autorun/BioRand7/x.lua\n", "does not understand"));
+    CHECK(refused("", "understand") && refused("seedoffer|1|1|zz\n", "understand") && refused(text.substr(0, text.size() - 1), "understand") && refused("seedoffer|1|1|00112233aabbccdd\n", "understand") &&
+          refused(text + "5|short|re_chunk_000.pak.patch_003.pak\n", "understand") && refused(std::string(20000, 'x'), "understand"));
+
+    // ---- the scripts: ours are made up, so none is BioRand's
+    int scripts = 0;
+    CHECK(unknown_seed_scripts(offer->files, scripts).size() == 2 && scripts == 2 && !seed_scripts_known(*offer));
+    {
+        const std::string q = seed_get_question(*offer, "Hosty", true, false);
+        CHECK(has(q, "SCRIPTS THAT RUN IN YOUR GAME") && has(q, "trust") && has(q, "NOT ones this launcher knows") && has(q, "taken out first") && has(q, "not taken a seed from Hosty before") && has(q, "1 MB"));
+        CHECK(!has(seed_get_question(*offer, "Hosty", false, true), "before.") && has(q, "4711"));
+    }
+
+    const fs::path jg = seed_game_folder(tmp / "shj"), stage = jg / "reframework" / "data" / "re7mp_seedget";
+    {   // ---- the whole way: offer, nothing before the click, everything after it, installed, the same check code
+        SeedPair s;
+        s.host.set_offer(offer, 1, s.from_host);
+        s.ready(50);
+        CHECK(!s.get.view().offer && s.offers == 0);  // no hello, no offer
+        s.hello();
+        s.ready(200);
+        CHECK(s.get.view().offer && s.offers == 1 && s.data == 0 && !fs::exists(stage));  // offered; not a byte, not a folder without the click
+        CHECK(s.click(stage) && s.run(SeedDoing::Arrived) == SeedDoing::Arrived && s.get.view().percent == 100);
+        SeedPack p = read_seed_folder(s.get.view().folder, *s.get.view().offer);
+        CHECK(p.ok && p.fingerprint == offer->fingerprint && p.paks_apart && p.files[0].data.empty() && !p.files[0].from.empty());
+        SeedHooks h = seed_quiet();
+        h.fail_after = 3;  // an install that fails: undone, and what came is still there
+        const auto before = files_under(jg);
+        CHECK(!install_seed(jg, p, h).ok && files_under(jg) == before && read_seed_folder(s.get.view().folder, *offer).ok);
+        p = read_seed_folder(s.get.view().folder, *offer);
+        CHECK(install_seed(jg, p, seed_quiet()).ok);
+        fs::remove_all(stage);
+        const InstalledSeed in = installed_seed(jg, true);
+        CHECK(in.state == SeedState::Ours && in.fingerprint == offer->fingerprint && compare_seeds(note_of(in), note_of(installed_seed(hg, false))) == SeedMatch::Same);
+        CHECK(text_of_file(jg / pak_patch_name(1)) == text_of_file(hg / pak_patch_name(1)) && text_of_file(jg / pak_patch_name(0)) == text_of_file(hg / pak_patch_name(0)));
+        CHECK(!has(text_of_file(jg / "reframework" / "data" / "BioRand7" / "config.json"), "someone") && seed_offer_of(jg) && seed_offer_of(jg)->id == offer->id);  // it can host the same one now
+        CHECK(remove_seed(jg, seed_quiet()).ok);
+    }
+    {   // ---- a damaged piece, a lost one, and bytes nobody asked for
+        SeedPair s;
+        int n = 0;
+        s.meddle = [&](std::vector<uint8_t>& p, bool to_host) {
+            if (to_host || p[12] != seed_wire::Data) return true;
+            ++n;
+            if (n % 17 == 0) p[p.size() / 2] ^= 0x40;
+            return n % 41 != 0;
+        };
+        s.host.set_offer(offer, 1, s.from_host);
+        s.hello();
+        s.ready();
+        CHECK(s.click(stage));
+        s.ready();
+        const uint64_t have = s.get.view().have;
+        seed_wire::Packet x;  // from the host, right run, but not where we are; and one for a run that is not ours
+        const std::string junk(100, 'x');
+        x.op = seed_wire::Data;
+        x.offer = offer->id;
+        x.run = 77;
+        x.pos = have + 50000;
+        x.bytes = reinterpret_cast<const uint8_t*>(junk.data());
+        x.n = junk.size();
+        x.len = crc32(junk.data(), junk.size());
+        s.get.on_packet(x, 1, s.now, s.from_joiner, 1);
+        x.pos = have;
+        x.run = 78;
+        s.get.on_packet(x, 1, s.now, s.from_joiner, 1);
+        CHECK(s.get.view().have == have);
+        CHECK(s.run(SeedDoing::Arrived) == SeedDoing::Arrived && read_seed_folder(s.get.view().folder, *offer).ok);
+        fs::remove_all(stage);
+    }
+    {   // ---- a host that sends other contents than it offered (checksums right, SHA-256 wrong): asked for once more, then the end; nothing to install
+        SeedPair s;
+        s.meddle = [&](std::vector<uint8_t>& p, bool to_host) {
+            seed_wire::Packet d;
+            if (to_host || !seed_wire::decode(p.data(), p.size(), d) || d.op != seed_wire::Data || d.pos != 0) return true;
+            std::vector<uint8_t> b(d.bytes, d.bytes + d.n);
+            b[b.size() - 1] ^= 1;
+            d.bytes = b.data();
+            d.len = crc32(b.data(), b.size());
+            p = seed_wire::encode(1, d);
+            return true;
+        };
+        s.host.set_offer(offer, 1, s.from_host);
+        s.hello();
+        s.ready();
+        CHECK(s.click(stage) && s.run(SeedDoing::Failed) == SeedDoing::Failed && has(s.get.view().why, "did not arrive as the host offered it") && s.get.view().folder.empty());
+        fs::remove_all(stage);
+    }
+    {   // ---- a PAK that is none, with a right SHA-256: stopped by the checks of a ZIP before the install
+        auto liar = std::make_shared<SeedOffer>(*offer);
+        for (auto& f : liar->files) {
+            if (f.path.find("patch_001") == std::string::npos) continue;
+            f.data = bytes_of("MZ this is no pak at all, whatever it says");
+            f.from.clear();
+            f.size = f.data.size();
+            f.sha = sha256_hex(f.data.data(), f.data.size());
+        }
+        SeedOffer o2;
+        std::string w;
+        CHECK(parse_seed_offer(seed_offer_text(*liar), o2, w));
+        liar->id = o2.id;
+        liar->bytes = o2.bytes;
+        SeedPair s;
+        s.host.set_offer(liar, 1, s.from_host);
+        s.hello();
+        s.ready();
+        CHECK(s.click(stage) && s.run(SeedDoing::Arrived) == SeedDoing::Arrived);
+        const SeedPack p = read_seed_folder(s.get.view().folder, *s.get.view().offer);
+        CHECK(!p.ok && p.files.empty() && has(p.err, "RT version"));
+        auto wrong = std::make_shared<SeedOffer>(*offer);  // ... and other files under the check code of a real seed
+        wrong->fingerprint = "00112233aabbccdd";
+        CHECK(!read_seed_folder(s.get.view().folder, *wrong).ok);
+        fs::remove_all(stage);
+    }
+    {   // ---- no space (hook)
+        SeedPair s;
+        s.host.set_offer(offer, 1, s.from_host);
+        s.hello();
+        s.ready();
+        SeedGetHooks full;
+        full.free_space = [](const fs::path&) { return uint64_t{1024} * 1024; };
+        CHECK(!s.get.start(stage, 5, full, s.now) && s.get.view().doing == SeedDoing::Failed && has(s.get.view().why, "not enough free space"));
+        s.ready(100);
+        CHECK(s.data == 0);
+    }
+    {   // ---- cancel here, the link down, go on, the launcher closed and opened: always from where it was
+        SeedPair s;
+        s.host.set_offer(offer, 1, s.from_host);
+        s.hello();
+        s.ready();
+        CHECK(s.click(stage));
+        s.until_percent(30);
+        s.up = false;
+        for (int i = 0; i < 400; ++i) s.step(50);
+        const int at = s.get.view().percent;
+        CHECK(s.get.view().waiting && has(seed_get_text(s.get.view(), "Hosty", {}), "goes on by itself") && at >= 30 && at < 100);
+        s.up = true;
+        s.until_percent(60);
+        s.get.cancel();
+        s.ready(50);
+        const int sent = s.data;
+        s.ready(200);
+        CHECK(s.get.view().doing == SeedDoing::Cancelled && s.data == sent && s.host.view(s.now)[0].doing == SeedDoing::Cancelled && !s.host.busy());
+        SeedPair t;  // another day
+        t.host.set_offer(offer, 1, t.from_host);
+        t.hello();
+        t.ready();
+        CHECK(t.click(stage, 99) && t.run(SeedDoing::Arrived) == SeedDoing::Arrived && read_seed_folder(t.get.view().folder, *offer).ok);
+        const int rest = t.data, whole = static_cast<int>(offer->bytes / seed_wire::kPiece);
+        std::printf("  seeds: gone on with after 60%%: %d of about %d pieces were sent again\n", rest, whole);
+        CHECK(rest < whole * 45 / 100);
+    }
+    {   // ---- the host stops it; the host changes the seed in the middle
+        fs::remove_all(stage);
+        SeedPair s;
+        s.host.set_offer(offer, 1, s.from_host);
+        s.hello();
+        s.ready();
+        CHECK(s.click(stage));
+        s.until_percent(30);
+        s.host.stop_all(1, s.from_host);
+        s.ready(1000);
+        CHECK(s.get.view().doing == SeedDoing::Stopped && has(seed_get_text(s.get.view(), "Hosty", {}), "stopped by Hosty") && s.host.view(s.now)[0].doing == SeedDoing::Stopped);
+        CHECK(s.click(stage, 78));  // only a new click there starts it again
+        s.until_percent(60);
+        const fs::path hg2 = seed_game_folder(tmp / "shh2");
+        CHECK(seed_put_in(hg2, big_seed("4712", 300)));
+        const auto other = seed_offer_of(hg2);
+        CHECK(other && other->id != offer->id);
+        s.host.set_offer(other, 1, s.from_host);
+        s.ready(300);
+        CHECK(s.get.view().doing == SeedDoing::Nothing && s.get.view().offer && s.get.view().offer->seed == "4712");  // offered, not fetched
+        CHECK(s.click(stage, 79) && s.run(SeedDoing::Arrived) == SeedDoing::Arrived && read_seed_folder(s.get.view().folder, *other).ok);
+        CHECK(std::distance(fs::directory_iterator(stage), fs::directory_iterator()) == 1);  // the half of the old one is gone
+        s.host.set_offer(nullptr, 1, s.from_host);  // the host took the seed out
+        s.ready(20);
+        CHECK(!s.get.view().offer && s.get.view().doing == SeedDoing::Nothing);
+        SeedPair u;  // the host's file is written to while it is being sent
+        u.host.set_offer(other, 1, u.from_host);
+        u.hello();
+        u.ready();
+        fs::remove_all(stage);
+        CHECK(u.click(stage, 80));
+        u.until_percent(20);
+        std::ofstream(hg2 / pak_patch_name(1), std::ios::binary | std::ios::app) << "x";
+        CHECK(u.run(SeedDoing::Stopped, 3000) == SeedDoing::Stopped);
+        std::string w;
+        SeedOffer again;
+        CHECK(!offer_of_installed(hg2, again, w) && has(w, "not what was put in"));
+        fs::remove_all(stage);
+    }
+    {   // ---- somebody is in the game: the slow lane
+        SeedPair s;
+        s.playing = true;
+        s.host.set_offer(offer, 1, s.from_host);
+        s.hello();
+        s.ready();
+        CHECK(s.click(stage));
+        const auto t0 = s.now;
+        while (s.now - t0 < std::chrono::seconds(5)) s.step();
+        const double rate = static_cast<double>(s.host.bytes_sent()) / 5.0;
+        std::printf("  seeds: while somebody plays: %.0f KB/s\n", rate / 1024);
+        CHECK(rate > 50 * 1024 && rate < 68 * 1024);
+        s.get.cancel();
+        fs::remove_all(stage);
+    }
+    {   // ---- the ZIP in Downloads
+        const fs::path d = tmp / "downloads";
+        fs::create_directories(d);
+        const auto put = [&](const std::string& name, const std::vector<uint8_t>& b) { std::ofstream(d / name, std::ios::binary).write(reinterpret_cast<const char*>(b.data()), static_cast<std::streamsize>(b.size())); };
+        const auto zip = make_stored_zip(big_seed("11", 4));
+        put("holiday.zip", zip);                                      // another name: not even looked at
+        put("biorand-re7-12-mod.zip", zip);                           // Fluffy's
+        put("biorand-re7-13.zip", bytes_of(std::string(5000, 'x')));  // no ZIP
+        CHECK(find_seed_zip(d, "").empty() && find_seed_zip(tmp / "nowhere", "").empty());
+        put("biorand-re7-11.zip", zip);
+        CHECK(find_seed_zip(d, "").filename() == "biorand-re7-11.zip" && find_seed_zip(d, "11").empty());
+        put("BioRand-RE7-14 (1).zip", zip);
+        fs::last_write_time(d / "BioRand-RE7-14 (1).zip", fs::last_write_time(d / "biorand-re7-11.zip") + std::chrono::seconds(5));
+        CHECK(find_seed_zip(d, "11").filename() == "BioRand-RE7-14 (1).zip" && find_seed_zip(d, "").filename() == "BioRand-RE7-14 (1).zip");
+    }
+}
+
+// A pretend Steam line: so many bytes a second for each sender, a delay, Steam's own limit of 512 KB waiting for one player, and a cable that can be pulled.
+struct SlowLine {
+    std::atomic<double> bytes_per_s{4e6};
+    std::atomic<int> delay_ms{30};
+    std::atomic<bool> cut{false};
+    std::mutex mu;
+    std::vector<double> pose_ms;              // how long the host's positions were under way
+    std::map<uint64_t, std::set<int>> types;  // what each player was sent
+    std::atomic<uint64_t> seed_bytes{0};
+    std::atomic<int> full{0};
+};
+class SlowSteamApi : public MockSteamApi {
+public:
+    using Clock = std::chrono::steady_clock;
+    SlowSteamApi(std::shared_ptr<MockSteamHub> hub, uint64_t id, std::string name, std::shared_ptr<SlowLine> line) : MockSteamApi(std::move(hub), id, std::move(name)), line_(std::move(line)) {}
+    int send(uint64_t peer, const void* data, size_t len, bool) override {
+        const int type = peek_type(data, len);
+        {
+            std::lock_guard<std::mutex> g(line_->mu);
+            line_->types[peer].insert(type);
+        }
+        if (line_->cut) return 1;
+        const auto now = Clock::now();
+        size_t waits = 0;
+        for (const auto& m : lane_) if (m.to == peer && m.leaves > now) waits += m.data.size();
+        if (waits + len > 512 * 1024) { ++line_->full; return 25; }
+        free_ = std::max(free_, now) + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(static_cast<double>(len + 40) / line_->bytes_per_s));
+        lane_.push_back({peer, now, free_, std::vector<uint8_t>(static_cast<const uint8_t*>(data), static_cast<const uint8_t*>(data) + len), type});
+        if (type == static_cast<int>(PacketType::Seed)) line_->seed_bytes += len;
+        return 1;
+    }
+    void run_callbacks() override {
+        const auto now = Clock::now();
+        while (!lane_.empty() && lane_.front().leaves + milliseconds(line_->delay_ms) <= now) {
+            auto m = std::move(lane_.front());
+            lane_.pop_front();
+            if (line_->cut) continue;
+            if (m.type == static_cast<int>(PacketType::Position)) {
+                std::lock_guard<std::mutex> g(line_->mu);
+                line_->pose_ms.push_back(std::chrono::duration<double, std::milli>(now - m.at).count());
+            }
+            MockSteamApi::send(m.to, m.data.data(), m.data.size(), true);
+        }
+    }
+
+private:
+    struct Msg { uint64_t to; Clock::time_point at, leaves; std::vector<uint8_t> data; int type; };
+    std::shared_ptr<SlowLine> line_;
+    std::deque<Msg> lane_;
+    Clock::time_point free_{};
+};
+
+static double seed_worst(std::vector<double> v, double part) {
+    if (v.empty()) return 0;
+    std::sort(v.begin(), v.end());
+    return v[std::min(v.size() - 1, static_cast<size_t>(part * static_cast<double>(v.size())))];
+}
+static bool seed_until(const std::function<bool()>& ok, int tenths = 250) {
+    for (int i = 0; i < tenths && !ok(); ++i) std::this_thread::sleep_for(milliseconds(100));
+    return ok();
+}
+
+// A host and three joiners with launchers of this version, over the pretend line.
+static void test_seed_share_lobby(const fs::path& tmp) {
+    const uint64_t H = 76561198000000301ULL;
+    auto hub = std::make_shared<MockSteamHub>();
+    auto up = std::make_shared<SlowLine>(), down = std::make_shared<SlowLine>();  // the host's line, the joiners' lines
+    up->bytes_per_s = 6e6;
+    const fs::path hg = seed_game_folder(tmp / "lbh");
+    CHECK(seed_put_in(hg, big_seed("900", 6 * 1024)));
+    const auto offer = seed_offer_of(hg);
+    if (!offer) return;
+    const SeedNote mine = note_of(installed_seed(hg, false)), none{"none", "", ""};
+    Engine h, j[3];
+    fs::path game[3];
+    Config ch;
+    ch.data_dir = tmp / "lbhd";
+    ch.mode = Mode::Network;
+    ch.transport = Transport::SteamHost;
+    ch.lobby4 = true;
+    ch.name = "Hosty";
+    ch.steam_api = [=] { return std::make_unique<SlowSteamApi>(hub, H, "Hosty", up); };
+    const char* names[3] = {"Joy", "Kai", "Lou"};
+    {
+        std::lock_guard<std::mutex> g(hub->mu);
+        for (int i = 0; i < 3; ++i) hub->names[H + 1 + static_cast<uint64_t>(i)] = names[i];
+    }
+    h.set_seed(mine);
+    h.set_seed_offer(offer);
+    std::string err;
+    CHECK(h.start(ch, err));
+    for (int i = 0; i < 3; ++i) {
+        game[i] = seed_game_folder(tmp / ("lbj" + std::to_string(i)));
+        Config c;
+        c.data_dir = tmp / ("lbjd" + std::to_string(i));
+        c.mode = Mode::Network;
+        c.transport = Transport::SteamJoin;
+        c.peer_steam_id = H;
+        c.name = names[i];
+        const uint64_t id = H + 1 + static_cast<uint64_t>(i);
+        const std::string nm = names[i];
+        c.steam_api = [=] { return std::make_unique<SlowSteamApi>(hub, id, nm, down); };
+        j[i].set_seed(none);
+        CHECK(j[i].start(c, err));
+        std::this_thread::sleep_for(milliseconds(200));
+    }
+    const auto doing = [&](int i) { return j[i].status().seed_get.doing; };
+    const auto host_says = [&](const std::string& t) { return h.status().seed_send_text.find(t) != std::string::npos; };
+    for (int i = 0; i < 3; ++i) CHECK(seed_until([&] { return j[i].status().seed_get.offer != nullptr && j[i].status().seed_host == "Hosty"; }));
+    CHECK(host_says("Joy was asked and has not answered yet") && up->seed_bytes < 40000);  // three lists, no contents
+    const auto stage = [&](int i) { return game[i] / "reframework" / "data" / "re7mp_seedget"; };
+    j[0].seed_get(offer->id, stage(0));  // one of them
+    CHECK(seed_until([&] { return j[0].status().seed_get.percent > 5; }) && seed_until([&] { return host_says("Joy is getting it: "); }, 20));
+    const auto t0 = std::chrono::steady_clock::now();
+    const uint64_t b0 = j[0].status().seed_get.have;
+    CHECK(seed_until([&] { return doing(0) == SeedDoing::Arrived; }));
+    const double s1 = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    std::printf("  seeds: one joiner on a 6 MB/s line with 30 ms delay: %.1f MB/s\n", static_cast<double>(offer->bytes - b0) / s1 / 1e6);
+    const auto put_in = [&](int i) {  // installed as the window does it, and said to everybody
+        const SeedGetView v = j[i].status().seed_get;
+        j[i].seed_get_doing(SeedDoing::Installing);
+        SeedPack p = read_seed_folder(v.folder, *v.offer);
+        const bool ok = p.ok && install_seed(game[i], p, seed_quiet()).ok;
+        j[i].set_seed(note_of(installed_seed(game[i], false)));
+        j[i].seed_get_doing(SeedDoing::Installed);
+        return ok;
+    };
+    j[0].seed_get_doing(SeedDoing::WaitGame);
+    CHECK(seed_until([&] { return host_says("Joy has it and must close RE7"); }));
+    CHECK(put_in(0) && seed_until([&] { return host_says("Joy has your seed"); }) && seed_until([&] { return seed_get_text(j[0].status().seed_get, "Hosty", mine).find("Ready, you have the same seed") == 0; }));
+    // the two others at once; the cable is pulled in the middle; one cancels and asks again
+    j[1].seed_get(offer->id, stage(1));
+    j[2].seed_get(offer->id, stage(2));
+    CHECK(seed_until([&] { return j[1].status().seed_get.percent > 25 && j[2].status().seed_get.percent > 25; }));
+    up->cut = down->cut = true;
+    std::this_thread::sleep_for(milliseconds(7500));
+    CHECK(j[1].status().seed_get.waiting && doing(1) == SeedDoing::Getting);
+    const uint64_t had = j[2].status().seed_get.have, sent = up->seed_bytes;
+    up->cut = down->cut = false;
+    CHECK(seed_until([&] { return j[2].status().seed_get.have > had && !j[2].status().seed_get.waiting; }));
+    j[2].seed_get_doing(SeedDoing::Cancelled);
+    CHECK(seed_until([&] { return doing(2) == SeedDoing::Cancelled && (host_says("Lou cancelled it")); }));
+    j[2].seed_get(offer->id, stage(2));
+    CHECK(seed_until([&] { return doing(1) == SeedDoing::Arrived && doing(2) == SeedDoing::Arrived; }));
+    std::printf("  seeds: after the break: %.1f MB for the rest of two times %.1f MB; Steam's queue was full %d times\n", static_cast<double>(up->seed_bytes - sent) / 1e6, static_cast<double>(offer->bytes) / 1e6, up->full.load());
+    CHECK(put_in(1) && put_in(2) && seed_until([&] { return host_says("Kai has your seed") && host_says("Lou has your seed") && !h.status().seed_clash; }) && up->full == 0);
+    // the host takes the seed out: they are told, and nothing happens by itself
+    h.set_seed_offer(nullptr);
+    h.set_seed(none);
+    CHECK(seed_until([&] { return j[0].status().seed_host_none && j[2].status().seed_host_none && !j[1].status().seed_get.offer; }));
+    for (int i = 0; i < 3; ++i) CHECK(installed_seed(game[i], true).state == SeedState::Ours);
+    h.stop();
+    for (auto& e : j) e.stop();
+}
+
+// The game's own packets while a seed goes across: how late are the host's positions (written 20 times a second here) at the other end of a slow line?
+static void test_seed_share_pace(const fs::path& tmp) {
+    const uint64_t H = 76561198000000401ULL, J = H + 1;
+    auto hub = std::make_shared<MockSteamHub>();
+    auto up = std::make_shared<SlowLine>(), down = std::make_shared<SlowLine>();
+    up->bytes_per_s = 256 * 1024;  // Steam's usual limit
+    up->delay_ms = down->delay_ms = 40;
+    const fs::path hg = seed_game_folder(tmp / "pch"), jg = seed_game_folder(tmp / "pcj");
+    CHECK(seed_put_in(hg, big_seed("901", 20 * 1024)));
+    const auto offer = seed_offer_of(hg);
+    if (!offer) return;
+    Engine h, j;
+    Config a, b;
+    a.data_dir = tmp / "pchd";
+    b.data_dir = tmp / "pcjd";
+    a.mode = b.mode = Mode::Network;
+    a.transport = Transport::SteamHost;
+    b.transport = Transport::SteamJoin;
+    a.peer_steam_id = J;
+    b.peer_steam_id = H;
+    a.name = "Hosty";
+    b.name = "Joy";
+    a.steam_api = [=] { return std::make_unique<SlowSteamApi>(hub, H, "Hosty", up); };
+    b.steam_api = [=] { return std::make_unique<SlowSteamApi>(hub, J, "Joy", down); };
+    h.set_seed(note_of(installed_seed(hg, false)));
+    h.set_seed_offer(offer);
+    j.set_seed({"none", "", ""});
+    std::string err;
+    CHECK(h.start(a, err) && j.start(b, err) && seed_until([&] { return j.status().seed_get.offer != nullptr; }));
+    const auto poses = [&](int ms) {
+        {
+            std::lock_guard<std::mutex> g(up->mu);
+            up->pose_ms.clear();
+        }
+        const uint64_t b0 = j.status().seed_get.have;
+        fake_game(a.data_dir, 1.0, 1.0, ms);
+        std::lock_guard<std::mutex> g(up->mu);
+        std::printf(" %zu positions in %.0f s, late by %.0f ms (half), %.0f ms (99%%), %.0f ms (worst); seed %.0f KB/s\n", up->pose_ms.size(), ms / 1000.0, seed_worst(up->pose_ms, 0.5), seed_worst(up->pose_ms, 0.99),
+                    seed_worst(up->pose_ms, 1.0), static_cast<double>(j.status().seed_get.have - b0) / ms);
+        return std::make_pair(up->pose_ms.size(), seed_worst(up->pose_ms, 0.99));
+    };
+    std::printf("  pace, nothing sent:   ");
+    const auto before = poses(3000);
+    std::this_thread::sleep_for(milliseconds(3200));
+    j.seed_get(offer->id, jg / "reframework" / "data" / "re7mp_seedget");
+    CHECK(seed_until([&] { return j.status().seed_get.have > 1500 * 1024; }));  // nobody plays: full speed, the queue is as long as it gets
+    const uint64_t b0 = j.status().seed_get.have;
+    std::this_thread::sleep_for(milliseconds(3000));
+    std::printf("  pace, nobody plays: seed %.0f KB/s of a 256 KB/s line\n", static_cast<double>(j.status().seed_get.have - b0) / 3 / 1024);
+    std::printf("  pace, the game begins:");
+    const auto first = poses(1000);
+    std::printf("  pace, in the game:    ");
+    const auto during = poses(4000);
+    CHECK(first.second < before.second + 250);  // what was under way when the first position came
+    CHECK(during.second < before.second + 40 && during.first * 3 > before.first * 4 * 85 / 100);
+    j.seed_get_doing(SeedDoing::Cancelled);
+    h.stop();
+    j.stop();
+}
+
+// An older launcher on either side hears nothing it does not know, and the host is told in words.
+static void test_seed_share_old(const fs::path& tmp) {
+    const uint64_t H = 76561198000000501ULL, J = H + 1;
+    auto hub = std::make_shared<MockSteamHub>();
+    auto line = std::make_shared<SlowLine>();
+    const fs::path hg = seed_game_folder(tmp / "olh");
+    CHECK(seed_put_in(hg, fake_seed("902", "x")));
+    Engine h;
+    Config a;
+    a.data_dir = tmp / "olhd";
+    a.mode = Mode::Network;
+    a.transport = Transport::SteamHost;
+    a.peer_steam_id = J;
+    a.name = "Hosty";
+    a.steam_api = [=] { return std::make_unique<SlowSteamApi>(hub, H, "Hosty", line); };
+    h.set_seed(note_of(installed_seed(hg, false)));
+    h.set_seed_offer(seed_offer_of(hg));
+    std::string err;
+    CHECK(h.start(a, err));
+    MockSteamApi old(hub, J, "Joy");  // a launcher of 13.55 to 13.65, played by hand: it is there, says its lobby record and its seed, and never a hello
+    old.accept_session(H);
+    uint32_t id = 0;
+    const auto say = [&](uint16_t kind, const std::string& t) {
+        uint8_t buf[sizeof(MessageFixed) + kMaxPayloadBytes];
+        old.send(H, buf, encode_message(buf, 99, ++id, kind, t), true);
+    };
+    std::vector<SteamMessage> got;
+    bool told = false;
+    for (int i = 0; i < 350 && !told; ++i) {
+        if (i % 20 == 0) {
+            say(kMsgLobby, lobby_text(0, H, J, "Joy"));
+            say(kMsgSeed, seed_msg_text(J, {"none", "", ""}));
+        }
+        old.receive(got, 64);
+        std::this_thread::sleep_for(milliseconds(100));
+        told = h.status().seed_send_text.find("too old to get the seed from you") != std::string::npos;
+    }
+    CHECK(told);
+    {
+        std::lock_guard<std::mutex> g(line->mu);
+        CHECK(!line->types[J].empty() && line->types[J].count(static_cast<int>(PacketType::Seed)) == 0);
+    }
+    h.stop();
+    // an older host (it never says a seed): a joiner of this version sends it no hello
+    auto hub2 = std::make_shared<MockSteamHub>();
+    auto line2 = std::make_shared<SlowLine>();
+    MockSteamApi older(hub2, H, "Hosty");
+    older.accept_session(J);
+    Engine j;
+    Config b;
+    b.data_dir = tmp / "oljd";
+    b.mode = Mode::Network;
+    b.transport = Transport::SteamJoin;
+    b.peer_steam_id = H;
+    b.name = "Joy";
+    b.steam_api = [=] { return std::make_unique<SlowSteamApi>(hub2, J, "Joy", line2); };
+    j.set_seed({"none", "", ""});
+    CHECK(j.start(b, err));
+    for (int i = 0; i < 40; ++i) {
+        if (i % 20 == 0) {
+            uint8_t buf[sizeof(MessageFixed) + kMaxPayloadBytes];
+            older.send(J, buf, encode_message(buf, 98, 500 + static_cast<uint32_t>(i), kMsgLobby, lobby_text(0, H, H, "Hosty")), true);
+        }
+        older.receive(got, 64);
+        std::this_thread::sleep_for(milliseconds(100));
+    }
+    {
+        std::lock_guard<std::mutex> g(line2->mu);
+        CHECK(!line2->types[H].empty() && line2->types[H].count(static_cast<int>(PacketType::Seed)) == 0);
+    }
+    j.stop();
+}
+
+// Over TCP, two launchers on this PC.
+static void test_seed_share_tcp(const fs::path& tmp) {
+    const fs::path hg = seed_game_folder(tmp / "tch"), jg = seed_game_folder(tmp / "tcj");
+    CHECK(seed_put_in(hg, big_seed("903", 40 * 1024)));
+    const auto offer = seed_offer_of(hg);
+    if (!offer) return;
+    Engine h, j;
+    Config a, b;
+    a.data_dir = tmp / "tchd";
+    b.data_dir = tmp / "tcjd";
+    a.mode = b.mode = Mode::Network;
+    a.transport = Transport::TcpHost;
+    b.transport = Transport::TcpJoin;
+    a.listen_port = b.peer_port = 28967;
+    b.peer_host = "127.0.0.1";
+    a.name = "Hosty";
+    b.name = "Joy";
+    h.set_seed(note_of(installed_seed(hg, false)));
+    h.set_seed_offer(offer);
+    j.set_seed({"none", "", ""});
+    std::string err;
+    CHECK(h.start(a, err) && j.start(b, err) && seed_until([&] { return j.status().seed_get.offer != nullptr; }));
+    const auto t0 = std::chrono::steady_clock::now();
+    j.seed_get(offer->id, jg / "reframework" / "data" / "re7mp_seedget");
+    CHECK(seed_until([&] { return j.status().seed_get.doing == SeedDoing::Arrived; }, 600));
+    const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    std::printf("  seeds: TCP on one PC: %.0f MB in %.1f s, %.0f MB/s\n", static_cast<double>(offer->bytes) / 1e6, s, static_cast<double>(offer->bytes) / 1e6 / s);
+    CHECK(read_seed_folder(j.status().seed_get.folder, *offer).ok);
+    h.stop();
+    j.stop();
+}
+
+static void test_seed_share_all(const fs::path& tmp) {
+    test_seed_share(tmp);
+    std::thread old([&] { test_seed_share_old(tmp); });  // (it mostly waits)
+    test_seed_share_lobby(tmp);
+    test_seed_share_pace(tmp);
+    test_seed_share_tcp(tmp);
+    old.join();
+}

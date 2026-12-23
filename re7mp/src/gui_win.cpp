@@ -43,6 +43,7 @@
 #include "alpha_channel.hpp"  // (10.24) the alpha channel: where it is, what its windows say, the file the script reads
 #include "smooth_shapes.hpp"   // (12.31, 16:55) soft edges: shapes are drawn 4 times as big and averaged down
 #include "start_options.hpp"   // (12.31, 16:33) Start runs the game through Steam; the window opens in Multiplayer mode
+#include "progress_bar.hpp"  // (13.66)
 #include "future_ui.hpp"      // (10.25) the two "coming later" boxes (BioRand 7, VR) and the size of the bigger window
 #include "balance_options.hpp"  // (13.23) the balancing page (re7mp_balance.json for the script)
 #include "death_options.hpp"  // (12.31) the "When a player dies" box (re7mp_death.json for the script)
@@ -145,6 +146,20 @@ enum : int {
     IDC_BR_STATUS = 1120,    // (13.55) which seed is in, and whether the other players have the same one
     IDC_BR_ADD = 1121,       // (13.55) "Add seed ZIP..."
     IDC_BR_REMOVE = 1122,    // (13.55) "Remove seed"
+    // (13.66) 1200 to 1262 are the balancing pages'
+    IDC_BR_SITE = 1270,      // "1. Get a seed (opens BioRand 7)"
+    IDC_BR_NOTE = 1271,      // the notes beside the steps
+    IDC_BR_USE = 1272,       // "Use it": the ZIP found in Downloads
+    IDC_BR_FOUND = 1273,
+    IDC_BR_ACT = 1274,       // what is going on (a bar or a line), and its button
+    IDC_BR_ACT_BTN = 1275,
+    IDC_BR_HOST = 1276,      // 1276, 1277, 1278: the host's line or bar for each joiner
+    IDC_ROW_LBL = 1280,      // the main page's row: "Packets:", or "BioRand:" while there is something to say about a seed
+    IDC_ROW_BAR = 1281,
+    IDC_ROW_BTN = 1282,
+    IDC_UPD_BAR = 1283,
+    IDC_BUG_BAR = 1284,
+    IDC_BUG_OPEN = 1285,
     IDC_RE8_FRIEND = 1065,   // (12.31, 29 Nov) the Resident Evil 8 page: the friend's SteamID64 box, its hint, the three buttons, the status line, the Linux launch option
     IDC_RE8_FRIEND_LBL = 1066,
     IDC_RE8_HINT = 1067,
@@ -872,8 +887,10 @@ void show_friends_menu() {
 // program that runs as Spacewar (480) is what the log lines are for. Side effect: while this is on, Steam shows you as playing Spacewar.
 constexpr UINT kMsgListen = WM_APP + 3;
 void do_start();
+void set_bar(int id, const BarView& v);  // (13.66)
 void look_for_seed(bool again);  // (13.55) with the BioRand page below
 bool seed_job_running();
+void show_seed_status(const Status& st);  // (13.66)
 bool seed_ready(const fs::path& game);  // (13.60)
 void update_enabled();
 
@@ -1926,6 +1943,66 @@ void draw_owner_button(const DRAWITEMSTRUCT* d) {
         InflateRect(&fr, -3, -3);
         DrawFocusRect(d->hDC, &fr);
     }
+}
+
+// ---- (13.66) the progress bar (progress_bar.hpp): an owner-drawn label. Its text is inside the bar; a view without a bar is a plain line, so one control can be either.
+std::unordered_map<int, BarView> g_bars;
+void set_bar(int id, const BarView& v) {
+    BarView& old = g_bars[id];
+    const bool same = old == v;
+    old = v;
+    if (same && !(v.bar && v.percent < 0)) return;  // (one that moves is drawn again at every tick of the window's timer)
+    if (HWND h = GetDlgItem(g.hwnd, id)) {
+        if (!same) SetWindowTextW(h, widen(v.text).c_str());  // for screen readers
+        InvalidateRect(h, nullptr, FALSE);
+    }
+}
+void draw_bar(const DRAWITEMSTRUCT* d) {
+    const ui_theme::Palette pal = ui_theme::palette(g.dark);
+    const BarView& v = g_bars[static_cast<int>(d->CtlID)];
+    const int w = d->rcItem.right - d->rcItem.left, h = d->rcItem.bottom - d->rcItem.top;
+    if (w <= 0 || h <= 0) return;
+    HDC mem = CreateCompatibleDC(d->hDC);  // drawn beside the screen first: no flicker
+    HBITMAP bmp = CreateCompatibleBitmap(d->hDC, w, h);
+    HGDIOBJ old_bmp = SelectObject(mem, bmp);
+    RECT all{0, 0, w, h};
+    const auto fill = [&](const RECT& r, uint32_t c) {
+        HBRUSH b = CreateSolidBrush(rgb_of(c));
+        FillRect(mem, &r, b);
+        DeleteObject(b);
+    };
+    fill(all, pal.window);
+    HGDIOBJ old_font = SelectObject(mem, g.font);
+    SetBkMode(mem, TRANSPARENT);
+    const std::wstring text = widen(v.text);
+    if (!v.bar) {
+        SetTextColor(mem, rgb_of(pal.text));
+        DrawTextW(mem, text.c_str(), -1, &all, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+    } else {
+        const ui_theme::Game game = ui_theme::game_of_page(g.page);
+        fill(all, pal.border);
+        RECT in{1, 1, w - 1, h - 1};
+        fill(in, pal.panel);
+        const BarFill f = bar_fill(v.percent, w - 2, GetTickCount64());
+        const RECT full{1 + f.from, 1, 1 + f.to, h - 1};
+        fill(full, ui_theme::accent_of(pal, game));
+        RECT tr{S(6), 0, w - S(6), h};
+        for (int side = 0; side < 3; ++side) {  // the text over the filled part in the ink for that colour, left and right of it in the normal one
+            const int l = side == 0 ? 0 : side == 1 ? full.left : full.right, r = side == 0 ? full.left : side == 1 ? full.right : w;
+            if (r <= l) continue;
+            HRGN clip = CreateRectRgn(l, 0, r, h);
+            SelectClipRgn(mem, clip);
+            SetTextColor(mem, rgb_of(side == 1 ? (game == ui_theme::Game::BioRand ? pal.on_biorand : pal.on_accent) : pal.text));
+            DrawTextW(mem, text.c_str(), -1, &tr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+            DeleteObject(clip);
+        }
+        SelectClipRgn(mem, nullptr);
+    }
+    SelectObject(mem, old_font);
+    BitBlt(d->hDC, d->rcItem.left, d->rcItem.top, w, h, mem, 0, 0, SRCCOPY);
+    SelectObject(mem, old_bmp);
+    DeleteObject(bmp);
+    DeleteDC(mem);
 }
 
 // The colours of every label, text box and the log (WM_CTLCOLOR... of the main window). 0 = not ours.
@@ -4133,11 +4210,15 @@ void on_future_box(FutureFeature f) {
 constexpr UINT kMsgSeedJob = WM_APP + 40;
 
 struct SeedJob {
-    enum What { Look, Read, Install, Remove } what = Look;
+    enum What { Look, Read, Install, Remove, Shared } what = Look;  // (13.66) Shared: what came from the host is put in
     fs::path game;
     SeedPack pack;
     InstalledSeed now;
     SeedResult res;
+    // (13.66)
+    std::shared_ptr<const SeedOffer> offer;  // Shared: what came. After every job: what this PC can give to others, or nothing
+    std::string no_offer;
+    fs::path folder, found;                  // Shared: where it lies; Look: a seed ZIP in Downloads
 };
 struct {
     bool busy = false;
@@ -4147,6 +4228,11 @@ struct {
     std::wstring shown;  // the status text on the page
     std::string doing;   // what the worker is doing, for that text
     bool rechecked = false;  // (13.60) seed_ready() asked for a new look once
+    fs::path found;          // (13.66) the newest seed ZIP in Downloads
+    std::string no_offer;    // why this seed cannot be given to others
+    ULONGLONG game_looked_at = 0;
+    bool game_there = false;
+    int act = 0, row_act = 0;  // what the two buttons do now (SeedAct)
 } g_seed;
 
 bool seed_job_running() { return g_seed.busy; }
@@ -4168,34 +4254,144 @@ SeedHooks seed_hooks() {
     return h;
 }
 
+// (13.66) What there is to do or to see about seeds between the players, for the BioRand page and the row on the main page: a line or a bar, and one button.
+enum SeedAct { kActNone = 0, kActGet, kActCancel, kActTakeOut, kActStop, kActPage };
+struct SeedNow { BarView view; int act = kActNone; const wchar_t* button = L""; };
+SeedNow seed_now(const Status& st, bool one_line) {
+    SeedNow n;
+    if (g_seed.busy) {
+        n.view = bar_moving(g_seed.doing);
+        return n;
+    }
+    if (!st.running) return n;
+    if (st.i_am_host) {
+        if (st.seed_rows.empty()) return n;
+        if (st.seed_sending) { n.act = kActStop; n.button = L"Stop sending"; }
+        else if (one_line) { n.act = kActPage; n.button = L"Open BioRand page"; }
+        const Status::SeedRow* show = nullptr;  // on one line: who is getting it, else who has not got it yet
+        size_t have = 0;
+        for (const auto& r : st.seed_rows) {
+            if (r.percent >= 0 && (!show || show->percent < 0)) show = &r;
+            if (r.text.find("has your seed") != std::string::npos) ++have;
+            else if (!show) show = &r;
+        }
+        if (!one_line) n.view = bar_text(have == st.seed_rows.size() ? "Everybody has your seed. Start a new game." : std::to_string(have) + " of " + std::to_string(st.seed_rows.size()) + " have your seed:");
+        else if (!show) n.view = bar_text(st.seed_rows.size() == 1 ? st.seed_rows[0].text : "Everybody has your seed.");
+        else n.view = show->percent >= 0 ? BarView{true, show->percent, show->text} : show->moving ? bar_moving(show->text) : bar_text(show->text);
+        return n;
+    }
+    const SeedGetView& v = st.seed_get;
+    const std::string host = st.seed_host.empty() ? std::string("The host") : st.seed_host;
+    const std::string t = seed_get_text(v, host, note_of(g_seed.now));
+    if (v.doing == SeedDoing::Getting || v.doing == SeedDoing::Checking) {
+        n.view = v.doing == SeedDoing::Getting && !v.waiting ? bar_of("Getting the seed", v.have, v.total, seed_time_left(v.seconds_left)) : BarView{true, v.percent, t};
+        n.act = kActCancel;
+        n.button = L"Cancel";
+    } else if (v.doing == SeedDoing::WaitGame) {
+        n.view = bar_moving(t);
+        n.act = kActCancel;
+        n.button = L"Cancel";
+    } else if (!t.empty()) {
+        n.view = bar_text(t);
+        const SeedNote mine = note_of(g_seed.now);
+        if (v.offer && !(mine.state == "in" && mine.fingerprint == v.offer->fingerprint)) {
+            n.act = kActGet;
+            n.button = L"Get it and install";
+        }
+    } else if (st.seed_host_none) {
+        n.view = bar_text(host + " plays WITHOUT a seed now, and you have one in. Take it out?");
+        n.act = kActTakeOut;
+        n.button = L"Take the seed out";
+    }
+    return n;
+}
+void show_if(int id, bool on) {
+    HWND h = GetDlgItem(g.hwnd, id);
+    if (h && (GetWindowLongPtrW(h, GWL_STYLE) & WS_VISIBLE ? true : false) != on) ShowWindow(h, on ? SW_SHOW : SW_HIDE);
+}
+void set_text_if(int id, const std::wstring& t) {
+    HWND h = GetDlgItem(g.hwnd, id);
+    if (h && get_text(h) != t) SetWindowTextW(h, t.c_str());
+}
+
 void show_seed_status(const Status& st) {
-    std::string t = g_seed.busy ? g_seed.doing : g_seed.looked ? g_seed.now.text : std::string("Your RE7 folder is not set yet: click the gear at the top right, then Browse.");
-    if (!g_seed.busy && g_seed.looked && g_seed.now.state != SeedState::None) {
+    if (g.page == 1) {  // the row on the main page: people will not look on the other one
+        const SeedNow n = seed_now(st, true);
+        const bool on = !n.view.text.empty() && st.running;
+        g_seed.row_act = on ? n.act : kActNone;
+        set_text_if(IDC_ROW_LBL, on ? L"BioRand:" : L"Packets:");
+        show_if(IDC_ST_PKTS, !on);
+        show_if(IDC_ROW_BAR, on);
+        show_if(IDC_ROW_BTN, on && n.act != kActNone);
+        if (on) {
+            set_bar(IDC_ROW_BAR, n.view);
+            if (n.act != kActNone) set_text_if(IDC_ROW_BTN, n.button);
+        }
+    }
+    if (g.page != 3) return;
+    const SeedNow n = seed_now(st, false);
+    g_seed.act = n.act;
+    show_if(IDC_BR_ACT, !n.view.text.empty());
+    show_if(IDC_BR_ACT_BTN, n.act != kActNone);
+    set_bar(IDC_BR_ACT, n.view);
+    if (n.act != kActNone) set_text_if(IDC_BR_ACT_BTN, n.button);
+    for (int i = 0; i < 3; ++i) {
+        const bool on = !g_seed.busy && st.running && st.i_am_host && static_cast<size_t>(i) < st.seed_rows.size();
+        show_if(IDC_BR_HOST + i, on);
+        if (!on) continue;
+        const auto& r = st.seed_rows[static_cast<size_t>(i)];
+        set_bar(IDC_BR_HOST + i, r.percent >= 0 ? BarView{true, r.percent, r.text} : r.moving ? bar_moving(r.text) : bar_text(r.text));
+    }
+    show_if(IDC_BR_FOUND, !g_seed.found.empty() && !g_seed.busy);
+    show_if(IDC_BR_USE, !g_seed.found.empty() && !g_seed.busy);
+    if (!g_seed.found.empty()) set_text_if(IDC_BR_FOUND, L"Found: " + g_seed.found.filename().wstring() + L". Use it?");
+    std::string t = g_seed.looked ? g_seed.now.text : g_seed.busy ? std::string() : std::string("Your RE7 folder is not set yet: click the gear at the top right, then Browse.");
+    if (g_seed.looked && g_seed.now.state != SeedState::None) {
         std::string list;
         for (const auto& x : g_seed.now.about.shuffles) list += (list.empty() ? "" : ", ") + x;
         if (!list.empty()) t += "\nIt shuffles: " + list + ".";
         list.clear();
         for (const auto& x : g_seed.now.about.unsupported) list += (list.empty() ? "" : "; ") + x;
         if (!list.empty()) t += "\nNOT SUPPORTED IN CO-OP YET, but this seed uses it: " + list + ".";
+        if (!g_seed.no_offer.empty()) t += "\nThe others cannot get this one from you (" + g_seed.no_offer + "): they need the same ZIP.";
     }
-    if (!st.seed_text.empty()) t += "\n\n" + st.seed_text;
+    if (st.running && st.seed_rows.empty() && !st.seed_get.offer && !st.seed_text.empty()) t += "\n" + st.seed_text;
     std::wstring w = widen(t);
-    if (w == g_seed.shown) return;
+    const bool busy_changed = IsWindowEnabled(GetDlgItem(g.hwnd, IDC_BR_ADD)) == (g_seed.busy ? TRUE : FALSE);
+    if (w == g_seed.shown && !busy_changed) return;
     g_seed.shown = w;
     SetWindowTextW(GetDlgItem(g.hwnd, IDC_BR_STATUS), w.c_str());
     EnableWindow(GetDlgItem(g.hwnd, IDC_BR_ADD), !g_seed.busy);
     EnableWindow(GetDlgItem(g.hwnd, IDC_BR_REMOVE), !g_seed.busy && (g_seed.now.state == SeedState::Ours || g_seed.now.state == SeedState::Broken));
 }
 
+fs::path downloads_folder() {
+    PWSTR p = nullptr;
+    fs::path out;
+    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Downloads, 0, nullptr, &p))) out = p;
+    if (p) CoTaskMemFree(p);
+    return out;
+}
+fs::path seed_stage(const fs::path& game) { return game / "reframework" / "data" / "re7mp_seedget"; }
+
 void run_seed_job(std::unique_ptr<SeedJob> job, const std::string& doing, std::function<void(SeedJob&)> work) {
     g_seed.busy = true;
     g_seed.doing = doing;
+    const bool files_change = job->what == SeedJob::Install || job->what == SeedJob::Remove || job->what == SeedJob::Shared;
+    if (files_change) g.engine.set_seed_offer(nullptr);  // (13.66) nobody is sent files that are about to go
     show_seed_status(g.engine.status());
     const HWND hw = g.hwnd;
     SeedJob* j = job.release();
-    std::thread([j, hw, work = std::move(work)] {
+    std::thread([j, hw, files_change, work = std::move(work)] {
         try {
+            if (files_change) Sleep(150);  // (the engine reads a stretch at a time and closes the file again)
             work(*j);
+            if (j->what != SeedJob::Read) {  // (13.66) what this PC can give to the others
+                auto o = std::make_shared<SeedOffer>();
+                j->offer.reset();
+                if (j->now.state == SeedState::Ours && offer_of_installed(j->game, *o, j->no_offer)) j->offer = std::move(o);
+                j->found = find_seed_zip(downloads_folder(), j->now.seed);
+            }
         } catch (const std::exception&) {  // out of memory, or a drive that went away
             j->pack.ok = false;
             j->pack.err = j->res.message = "Something went wrong while reading or writing the files (no memory left, or the drive went away). Press Remove seed if one is shown.";
@@ -4203,7 +4399,7 @@ void run_seed_job(std::unique_ptr<SeedJob> job, const std::string& doing, std::f
             std::vector<SeedFile>().swap(j->pack.files);
             try {  // (13.60) what was half-way goes, and what is there now is said: "no seed" was told to the other players here, whatever was in the folder
                 SeedResult undone;
-                if (j->what == SeedJob::Install) recover_seed(j->game, seed_hooks(), undone);
+                if (j->what == SeedJob::Install || j->what == SeedJob::Shared) recover_seed(j->game, seed_hooks(), undone);
                 j->res.lines.insert(j->res.lines.end(), undone.lines.begin(), undone.lines.end());
                 j->now = installed_seed(j->game, false);
             } catch (const std::exception&) {
@@ -4245,18 +4441,26 @@ bool seed_ready(const fs::path& game) {
     return false;
 }
 
-void on_seed_add() {
-    fs::path game;
-    if (g_seed.busy) return;
+void read_seed_job(const fs::path& game, const fs::path& zip);
+
+// The question before a seed is put in the folder can wait for a player: not while RE7 runs.
+bool seed_may_add(fs::path& game) {
+    if (g_seed.busy) return false;
     if (!game_dir_ok(game)) {
         show_page(4);
         MessageBoxW(g.hwnd, L"Pick your RE7 folder first (Detect or Browse, on the settings page).", L"Molded Together Launcher", MB_ICONINFORMATION);
-        return;
+        return false;
     }
     if (re7_process_there()) {
         MessageBoxW(g.hwnd, L"Close Resident Evil 7 first: a seed can only be put in while the game is closed.", L"BioRand 7", MB_ICONINFORMATION);
-        return;
+        return false;
     }
+    return true;
+}
+
+void on_seed_add() {
+    fs::path game;
+    if (!seed_may_add(game)) return;
     fs::path zip;
     IFileOpenDialog* dlg = nullptr;
     const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
@@ -4274,7 +4478,29 @@ void on_seed_add() {
         log_line("BioRand: Windows could not open its file window.");
     }
     if (SUCCEEDED(com)) CoUninitialize();
-    if (zip.empty()) return;
+    if (!zip.empty()) read_seed_job(game, zip);
+}
+// (13.66) "Use it": the ZIP that was found in Downloads. And a ZIP dropped onto the window.
+void on_seed_found() {
+    fs::path game;
+    if (!g_seed.found.empty() && seed_may_add(game)) read_seed_job(game, g_seed.found);
+}
+void on_seed_drop(HDROP drop) {
+    wchar_t name[MAX_PATH * 4] = L"";
+    const UINT n = DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0);
+    const UINT got = n == 1 ? DragQueryFileW(drop, 0, name, static_cast<UINT>(sizeof(name) / sizeof(name[0]))) : 0;
+    DragFinish(drop);
+    if (g.page != 3) return;  // (only on the BioRand page: elsewhere it would be a surprise)
+    const fs::path zip(name);
+    if (got == 0 || lstrcmpiW(zip.extension().c_str(), L".zip") != 0) {
+        MessageBoxW(g.hwnd, L"Drop one ZIP here: the \"Patch\" ZIP you downloaded from BioRand.", L"BioRand 7", MB_ICONINFORMATION);
+        return;
+    }
+    fs::path game;
+    if (seed_may_add(game)) read_seed_job(game, zip);
+}
+
+void read_seed_job(const fs::path& game, const fs::path& zip) {
     auto job = std::make_unique<SeedJob>();
     job->what = SeedJob::Read;
     job->game = game;
@@ -4294,6 +4520,97 @@ void on_seed_add() {
         }
         j.pack = read_seed_zip(data);
         j.now = installed_seed(j.game, false);
+    });
+}
+
+// (13.66) The hosts a seed was taken from before (re7mp.ini, their Steam IDs): the first time, "No" is the answer that is ready. Over TCP there is no ID, so it is always the first time.
+bool seed_host_known(uint64_t id, bool remember) {
+    if (id == 0) return false;
+    wchar_t buf[2048] = L"";
+    GetPrivateProfileStringW(L"re7mp", L"seed_hosts", L"", buf, 2048, ini_path().c_str());
+    std::wstring all(buf);
+    const std::wstring me = std::to_wstring(id) + L";";
+    if (all.find(me) != std::wstring::npos) return true;
+    if (remember) {
+        if (all.size() > 1500) all.clear();
+        WritePrivateProfileStringW(L"re7mp", L"seed_hosts", (all + me).c_str(), ini_path().c_str());
+    }
+    return false;
+}
+
+void on_seed_remove();
+// (13.66) The one button beside the line about the others' seed.
+void on_seed_act(int act) {
+    const Status st = g.engine.status();
+    fs::path game;
+    if (act == kActCancel) g.engine.seed_get_doing(SeedDoing::Cancelled);
+    if (act == kActStop) g.engine.seed_send_stop();
+    if (act == kActPage) show_page(3);
+    if (act == kActTakeOut) on_seed_remove();
+    if (act != kActGet || !st.seed_get.offer || g_seed.busy) return;
+    if (!game_dir_ok(game)) {
+        show_page(4);
+        MessageBoxW(g.hwnd, L"Pick your RE7 folder first (Detect or Browse, on the settings page).", L"Molded Together Launcher", MB_ICONINFORMATION);
+        return;
+    }
+    if (g_seed.now.state == SeedState::ByHand) {
+        MessageBoxW(g.hwnd, L"A BioRand seed was put into your RE7 folder by hand or by another program. Take it out the same way first; this launcher only takes out what it put in itself.", L"BioRand 7", MB_ICONINFORMATION);
+        return;
+    }
+    const std::shared_ptr<const SeedOffer> offer = st.seed_get.offer;
+    const bool known = seed_host_known(st.host_steam_id, false);
+    const bool have = g_seed.now.state == SeedState::Ours || g_seed.now.state == SeedState::Broken;
+    const std::wstring q = widen(seed_get_question(*offer, st.seed_host, have, known));
+    const bool careful = !known || !seed_scripts_known(*offer);
+    if (MessageBoxW(g.hwnd, q.c_str(), L"BioRand 7", MB_YESNO | (careful ? MB_ICONWARNING | MB_DEFBUTTON2 : MB_ICONQUESTION)) != IDYES) return;
+    seed_host_known(st.host_steam_id, true);
+    g.engine.seed_get(offer->id, seed_stage(game));  // (only this very list: a host that changed the seed meanwhile has to be asked again)
+    log_line("BioRand: getting the seed from " + st.seed_host + ".");
+}
+
+// Our own seed that is in goes out, k.pack goes in.
+void replace_seed(SeedJob& k) {
+    const InstalledSeed old = installed_seed(k.game, false);
+    std::vector<std::string> before;
+    bool old_out = false;
+    if (old.state == SeedState::Ours || old.state == SeedState::Broken) {
+        k.res = remove_seed(k.game, seed_hooks());
+        before = k.res.lines;
+        old_out = k.res.ok;
+    }
+    if (old.state == SeedState::None || old.state == SeedState::ByHand || k.res.ok) k.res = install_seed(k.game, k.pack, seed_hooks());
+    if (old_out && !k.res.ok) k.res.message += " The seed that was in before has been taken out already.";  // (13.60)
+    k.res.lines.insert(k.res.lines.begin(), before.begin(), before.end());
+}
+
+// (13.66) What came from the host is put in as soon as RE7 is closed. Called from the window's timer.
+void seed_arrived(const Status& st) {
+    const SeedDoing d = st.seed_get.doing;
+    if (g_seed.busy || !st.running || !st.seed_get.offer || (d != SeedDoing::Arrived && d != SeedDoing::WaitGame)) return;
+    const ULONGLONG t = GetTickCount64();
+    if (d == SeedDoing::Arrived || t - g_seed.game_looked_at > 1500) {
+        g_seed.game_looked_at = t;
+        g_seed.game_there = re7_process_there();
+    }
+    if (g_seed.game_there) {
+        if (d == SeedDoing::Arrived) g.engine.seed_get_doing(SeedDoing::WaitGame);
+        return;
+    }
+    fs::path game;
+    if (!game_dir_ok(game)) return;
+    g.engine.seed_get_doing(SeedDoing::Installing);
+    auto job = std::make_unique<SeedJob>();
+    job->what = SeedJob::Shared;
+    job->game = game;
+    job->offer = st.seed_get.offer;
+    job->folder = st.seed_get.folder;
+    run_seed_job(std::move(job), "Checking the seed and putting it in...", [](SeedJob& j) {
+        j.pack = read_seed_folder(j.folder, *j.offer);  // everything a ZIP is checked for, before anything of the old one goes
+        if (!j.pack.ok) j.res.message = j.pack.err;
+        else replace_seed(j);
+        std::error_code ec;
+        if (j.res.ok || !j.pack.ok) fs::remove_all(seed_stage(j.game), ec);
+        j.now = installed_seed(j.game, true);
     });
 }
 
@@ -4319,17 +4636,7 @@ void seed_job_done(std::unique_ptr<SeedJob> j) {
         } else if (MessageBoxW(g.hwnd, widen(seed_confirm_text(j->pack, j->now)).c_str(), L"BioRand 7", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES) {
             j->what = SeedJob::Install;
             run_seed_job(std::move(j), "Putting the seed in...", [](SeedJob& k) {
-                const InstalledSeed old = installed_seed(k.game, false);
-                std::vector<std::string> before;
-                bool old_out = false;
-                if (old.state == SeedState::Ours || old.state == SeedState::Broken) {
-                    k.res = remove_seed(k.game, seed_hooks());
-                    before = k.res.lines;
-                    old_out = k.res.ok;
-                }
-                if (old.state == SeedState::None || old.state == SeedState::ByHand || k.res.ok) k.res = install_seed(k.game, k.pack, seed_hooks());
-                if (old_out && !k.res.ok) k.res.message += " The seed that was in before has been taken out already.";  // (13.60)
-                k.res.lines.insert(k.res.lines.begin(), before.begin(), before.end());
+                replace_seed(k);
                 k.now = installed_seed(k.game, true);
             });
             return;
@@ -4340,10 +4647,17 @@ void seed_job_done(std::unique_ptr<SeedJob> j) {
     g_seed.looked = true;
     g_seed.game = j->game;
     g_seed.now = j->now;
+    g_seed.found = j->found;  // (13.66)
+    g_seed.no_offer = j->now.state == SeedState::Ours && !j->offer ? j->no_offer : std::string();
     g.engine.set_seed(note_of(j->now));
+    g.engine.set_seed_offer(j->offer);
     for (const auto& l : j->res.lines) log_line(l);
     if (j->what == SeedJob::Look) {
         if (g_seed.now.state != SeedState::None) log_line("BioRand: " + g_seed.now.text + (g_seed.now.fingerprint.empty() ? "" : " Check code " + g_seed.now.fingerprint + "."));
+    } else if (j->what == SeedJob::Shared) {  // (13.66) said in the row and on the page; only a failure stops the player
+        g.engine.seed_get_doing(j->res.ok ? SeedDoing::Installed : SeedDoing::Failed, j->res.ok ? std::string() : j->res.message);
+        log_line("BioRand: " + (j->res.ok ? std::string("ready, you have the host's seed. Start a new game for it.") : j->res.message));
+        if (!j->res.ok) MessageBoxW(g.hwnd, widen(j->res.message).c_str(), L"BioRand 7", MB_OK | MB_ICONWARNING);
     } else {
         log_line("BioRand: " + j->res.message);
         MessageBoxW(g.hwnd, widen(j->res.message).c_str(), L"BioRand 7", MB_OK | (j->res.ok ? MB_ICONINFORMATION : MB_ICONWARNING));
@@ -4358,7 +4672,8 @@ void refresh_status() {
     note_met_names(st);  // (13.49) for the reports: who to take out
     for (const auto& l : g.engine.drain_log()) log_line(l);
     take_bug_notes();  // (12.118)
-    if (g.page == 3) show_seed_status(st);  // (13.55)
+    seed_arrived(st);  // (13.66)
+    show_seed_status(st);  // (13.55; 13.66: also the row on the main page)
     if (g.ui_running && !st.running) {
         set_running_ui(false);
         log_line("The networking engine stopped.");
@@ -4568,8 +4883,10 @@ void create_controls() {
     g.lobby4 = make(L"BUTTON", L"4 players (experimental)", BS_AUTOCHECKBOX | tab, 0, 504 + kExtraW, 424, 164, 20, IDC_LOBBY4);
     g.invite = make(L"BUTTON", L"Invite friends...", BS_PUSHBUTTON | tab, 0, 504 + kExtraW, 446, 164, 24, IDC_INVITE);
     EnableWindow(g.give_host, FALSE);
-    make(L"STATIC", L"Packets:", 0, 0, 12, 472, 90, 20, -1);
+    make(L"STATIC", L"Packets:", 0, 0, 12, 472, 90, 20, IDC_ROW_LBL);
     g.st_pkts = make(L"STATIC", L"-", 0, 0, 110, 472, 558 + kExtraW, 20, IDC_ST_PKTS);
+    make(L"STATIC", L"", SS_OWNERDRAW, 0, 110, 471, 386 + kExtraW, 22, IDC_ROW_BAR);  // (13.66) over it: what there is to say about the players' BioRand seed
+    make(L"BUTTON", L"", BS_PUSHBUTTON | tab, 0, 504 + kExtraW, 470, 164, 24, IDC_ROW_BTN);
     // (12.118, the owner: "the co op saves label isnt needed since people can already see when they have it on, get rid of it") made but retired
     retire(make(L"STATIC", L"Co-op saves:", 0, 0, 0, 0, 0, 0, -1));
     g.st_save = retire(make(L"STATIC", L"-", 0, 0, 0, 0, 0, 0, IDC_ST_SAVE));
@@ -4726,10 +5043,20 @@ void create_controls() {
     // THE BIORAND 7 PAGE (the red menu in the top right; 13.55: it works): what to do, "Add seed ZIP...", "Remove seed", and which seed is in (on_seed_add).
     g_page_new = 3;
     g.br_head = make(L"STATIC", widen(seed_page_heading()).c_str(), 0, 0, 12, 18, ui_layout::kClientW - 24, 32, IDC_BR_HEAD);
-    make(L"STATIC", widen(seed_page_text()).c_str(), 0, 0, 12, 62, ui_layout::kClientW - 24, 210, IDC_BR_TEXT);
-    make(L"BUTTON", widen(seed_add_button()).c_str(), BS_PUSHBUTTON | tab, 0, 12, 282, 160, 30, IDC_BR_ADD);
-    make(L"BUTTON", widen(seed_remove_button()).c_str(), BS_PUSHBUTTON | WS_DISABLED | tab, 0, 184, 282, 140, 30, IDC_BR_REMOVE);
-    make(L"STATIC", L"", SS_NOPREFIX, 0, 12, 326, ui_layout::kClientW - 24, 240, IDC_BR_STATUS);
+    make(L"STATIC", widen(seed_page_text()).c_str(), 0, 0, 12, 54, ui_layout::kClientW - 24, 36, IDC_BR_TEXT);
+    // (13.66) the page as three steps
+    make(L"BUTTON", widen(seed_site_button()).c_str(), BS_PUSHBUTTON | tab, 0, 12, 100, 230, 30, IDC_BR_SITE);
+    make(L"STATIC", widen(seed_site_note()).c_str(), 0, 0, 254, 98, ui_layout::kClientW - 266, 34, IDC_BR_NOTE);
+    make(L"BUTTON", widen(seed_add_button()).c_str(), BS_PUSHBUTTON | tab, 0, 12, 140, 230, 30, IDC_BR_ADD);
+    make(L"STATIC", widen(seed_add_note()).c_str(), 0, 0, 254, 147, ui_layout::kClientW - 266, 18, IDC_BR_NOTE);
+    make(L"STATIC", L"", SS_NOPREFIX | SS_ENDELLIPSIS, 0, 254, 177, ui_layout::kClientW - 266 - 108, 18, IDC_BR_FOUND);
+    make(L"BUTTON", L"Use it", BS_PUSHBUTTON | tab, 0, ui_layout::kClientW - 12 - 100, 172, 100, 26, IDC_BR_USE);
+    make(L"STATIC", widen(seed_others_note()).c_str(), 0, 0, 12, 204, ui_layout::kClientW - 24, 34, IDC_BR_NOTE);
+    make(L"STATIC", L"", SS_OWNERDRAW, 0, 12, 250, ui_layout::kClientW - 24 - 172, 24, IDC_BR_ACT);
+    make(L"BUTTON", L"", BS_PUSHBUTTON | tab, 0, ui_layout::kClientW - 12 - 164, 248, 164, 28, IDC_BR_ACT_BTN);
+    for (int i = 0; i < 3; ++i) make(L"STATIC", L"", SS_OWNERDRAW, 0, 12, 280 + 26 * i, ui_layout::kClientW - 24 - 172, 22, IDC_BR_HOST + i);
+    make(L"STATIC", L"", SS_NOPREFIX, 0, 12, 368, ui_layout::kClientW - 24, 120, IDC_BR_STATUS);
+    make(L"BUTTON", widen(seed_remove_button()).c_str(), BS_PUSHBUTTON | WS_DISABLED | tab, 0, 12, 496, 140, 30, IDC_BR_REMOVE);
     g_yoff = ui_layout::kTopBand;
     g_page_new = 1;
 
@@ -4744,10 +5071,11 @@ void create_controls() {
     // (12.31) what moves or stretches when the window is made bigger (the numbers above already include kExtraW, so these are the controls that reach the
     // right edge): wider ones grow, buttons at the edge move, the log grows both ways. Everything else stays where it was made.
     for (const int id : {IDC_CONN_NOTE, IDC_STEAM_ID, IDC_PEER, IDC_STORY, IDC_ST_HOOK, IDC_ST_PEER, IDC_ST_LOCAL, IDC_ST_REMOTE, IDC_ST_PKTS, IDC_ST_SAVE,
-                         IDC_UPD_ST, IDC_DEATH_MODE, IDC_DEATH_NOTE, IDC_CREDIT, IDC_STRIP_NOTE, IDC_RE8_HEAD, IDC_RE8_TEXT, IDC_RE8_HINT, IDC_RE8_STATUS, IDC_RE8_UPD, IDC_RE8_NOTE, IDC_BR_HEAD, IDC_BR_TEXT, IDC_BR_STATUS,
+                         IDC_UPD_ST, IDC_DEATH_MODE, IDC_DEATH_NOTE, IDC_CREDIT, IDC_STRIP_NOTE, IDC_RE8_HEAD, IDC_RE8_TEXT, IDC_RE8_HINT, IDC_RE8_STATUS, IDC_RE8_UPD, IDC_RE8_NOTE, IDC_BR_HEAD, IDC_BR_TEXT, IDC_BR_STATUS, IDC_BR_FOUND, IDC_BR_ACT, IDC_BR_HOST, IDC_ROW_BAR,
                          IDC_BAL_TEXT, IDC_BAL_NOTE, IDC_BAL_SUM})
         anchor_id(id, A_W);
-    for (const int id : {IDC_GIVE_HOST, IDC_LOBBY4, IDC_INVITE, IDC_STEAM_PICK, IDC_UPD_BTN, IDC_ALPHA_BTN, IDC_THEME, IDC_SETTINGS, IDC_TAB_BIORAND, IDC_RE8_CHECK, IDC_RE8_BUG, IDC_FUT_VR_LINK}) anchor_id(id, A_X);
+    for (const int id : {IDC_GIVE_HOST, IDC_LOBBY4, IDC_INVITE, IDC_STEAM_PICK, IDC_UPD_BTN, IDC_ALPHA_BTN, IDC_THEME, IDC_SETTINGS, IDC_TAB_BIORAND, IDC_RE8_CHECK, IDC_RE8_BUG, IDC_FUT_VR_LINK, IDC_BR_USE, IDC_BR_ACT_BTN, IDC_ROW_BTN}) anchor_id(id, A_X);
+    for (int i = 1; i < 3; ++i) anchor_id(IDC_BR_HOST + i, A_W);  // (13.66)
     anchor_id(IDC_LOG, A_W | A_H);
     anchor_item(header_line, A_W);
 }
@@ -4770,6 +5098,7 @@ void show_page(int page, bool refresh) {
         update_enabled();
         update_death_ui();
     }
+    show_seed_status(g.engine.status());  // (13.66) not every control of the page has something to say now
     update_vr_link();  // (12.41) the page's own controls were all shown above; the VR Reloaded button is only for a ticked VR box
     update_accent_brush();  // (12.31) the line under the tabs and the rings / ticks of the boxes take the shown tab's colour
     InvalidateRect(GetDlgItem(g.hwnd, IDC_TAB_RE7), nullptr, TRUE);
@@ -4821,6 +5150,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             load_ini();
             autofill_re8_id();  // (12.41) the Resident Evil 8 page's SteamID64 box follows your own id
             update_re8_status();
+            DragAcceptFiles(hwnd, TRUE);  // (13.66) a seed ZIP on the BioRand page
             g.controls_ready = true;  // (12.31) from here on WM_SIZE lays the window out
             apply_theme();            // (12.31) the colours (load_ini read the mode), and the title bar
             show_page(1, false);      // hides the Resident Evil 8 tab; update_enabled() runs at the end of this handler
@@ -4875,6 +5205,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case kMsgFriends:
             show_friends_menu();
             return 0;
+        case WM_DROPFILES:  // (13.66)
+            on_seed_drop(reinterpret_cast<HDROP>(wp));
+            return 0;
         case kMsgSeedJob:  // (13.55)
             seed_job_done(std::unique_ptr<SeedJob>(reinterpret_cast<SeedJob*>(lp)));
             return 0;
@@ -4911,6 +5244,10 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         }
         case WM_DRAWITEM: {
             const auto* d = reinterpret_cast<const DRAWITEMSTRUCT*>(lp);
+            if (d && d->CtlType == ODT_STATIC) {  // (13.66)
+                draw_bar(d);
+                return TRUE;
+            }
             if (d && d->CtlType == ODT_BUTTON) {
                 draw_owner_button(d);
                 return TRUE;
@@ -5119,6 +5456,10 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     break;
                 }
                 case IDC_BR_ADD: on_seed_add(); break;        // (13.55)
+                case IDC_BR_SITE: ShellExecuteW(g.hwnd, L"open", widen(kBioRandSite).c_str(), nullptr, nullptr, SW_SHOWNORMAL); break;  // (13.66)
+                case IDC_BR_USE: on_seed_found(); break;
+                case IDC_BR_ACT_BTN: on_seed_act(g_seed.act); break;
+                case IDC_ROW_BTN: on_seed_act(g_seed.row_act); break;
                 case IDC_BR_REMOVE: on_seed_remove(); break;  // (13.55)
                 case IDC_FUT_VR: on_future_box(FutureFeature::Vr); break;            // (10.25) saved only
                 case IDC_OPEN_DATA: {  // where debug.json (the file to send to the developer) lives

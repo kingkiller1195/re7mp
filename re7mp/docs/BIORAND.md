@@ -88,6 +88,21 @@ Read again as somebody who wants to break it. C++ that was changed here has **no
 
 Still true, on purpose: a seed's scripts run in the game, so a harmful ZIP could do what any REFramework script can (the question before the install says so). Deleting the whole `reframework` folder also deletes the list; the PAKs then have to be taken out by hand (`re_chunk_000.pak.patch_000.pak` and `patch_001.pak`), the page names them.
 
+## The host's seed for everybody (13.66)
+
+The host adds the seed once; everybody else's launcher asks "<host> plays with BioRand seed N. Get it from them?" and one click gets it, checks it and puts it in. `src/seed_share.*` (the transfer), `engine.cpp` section 2b, the BioRand page and the BioRand row on the main page (`show_seed_status`, `on_seed_act`, `seed_arrived` in `gui_win.cpp`). **Tested with several launchers in a pretend Steam lobby and over TCP on one PC. Never tried over real Steam, nor with a real seed.**
+
+- **What is sent:** the installed files, each only if it still matches the kept list. Not a copy of the ZIP: that would take the same space again on the host's drive, and the ZIP's logs and settings name the person who made the seed. `config.json` goes out without `username` and `tags`; the check code never counted them.
+- **How:** the receiver pulls. It asks for a stretch, the host answers with exactly that. So nothing is sent that was not asked for, and going on after a lost link (or a restarted launcher) is asking from where it was. Pieces of 8 KB with a CRC, SHA-256 of each file while it is written, one second try for a file that came wrong.
+- **The game comes first.** The seed goes out last in every pass. The receiver asks for less as soon as answers take 80 ms longer than the quickest one, which keeps Steam's and the router's queues short. While somebody is in the game the host sends 64 KB/s at most, to all together.
+- **Measured** (pretend Steam line of 256 KB/s, 40 ms, the host's position 20 times a second): 45 ms late without a transfer, 46 ms with one in the game (worst 47); the first position of a game that begins in the middle of a transfer was up to 110 ms late. With nobody in the game the line is used to 98 %. A 6 MB/s line: 4.9 MB/s. TCP on one PC: 76 MB/s. Steam is said to allow about 256 KB/s unless told otherwise (guess, not measured): 100 MB would then take about 7 minutes.
+- **Limits:** those of a ZIP (1 GB a file, 1.5 GB in all), 64 files, 32 MB for a script or settings file, the free space of the game's drive plus 64 MB.
+- **Where:** `reframework/data/re7mp_seedget/<offer>/0, 1, 2 ...`, under names no program runs. Installed by a second name for the same file (a hard link), so a failed install loses nothing; the folder is deleted afterwards.
+- **Older launchers** get nothing new: the packet type is their own "default: ignore", a joiner says hello only to a host that told its seed, and a host offers only to a joiner that said hello. After 25 s without one the host reads "their launcher is too old".
+
+**Safety.** The receiver treats everything as hostile: the offer is judged like a ZIP (only the names in `wanted_name()`, each once, sizes), then every file against it, then all checks of a ZIP again, then `install_seed()` with its undo. Only from the host of the same lobby, only after the click, only for the list that was shown (a changed seed has to be clicked again).
+**Scripts.** A seed's Lua scripts run in the receiver's game. They are the same files in every seed of one BioRand version (they are built into its program; only the PAKs and the two .json files differ), so their SHA-256 is compared with BioRand's versions of 1 Oct to 5 Nov 2026 (`kKnownScripts`). The question says "BioRand's own, unchanged" or "NOT ones this launcher knows". Unknown ones can still be taken: they may just be newer. "No" is the ready answer the first time per host, and always for unknown scripts. **What remains:** a PAK is game data and cannot be judged; and somebody who gets a player to click Yes on unknown scripts can run Lua in that game.
+
 ## What a seed may use
 
 | Setting | In co-op |
@@ -159,6 +174,7 @@ Order: 1 and 2 are worth doing first; they need no new enemy code. Rejected: cha
 
 - Another key item moves: compare `_supportedKeyItems` minus `_preservedVanillaKeyItemIds` in its `KeyItemLocationModifier.cs` with `CFG.biorand.MOVED` and `STAY` (and `tools/lua_1355_biorand.py`).
 - New files in the ZIP: the launcher refuses the seed and names the file; add it to `wanted_name()`.
+- New versions of its scripts: seeds then say "NOT ones this launcher knows". Add the SHA-256 (line ends as LF, first 32 digits) of each `_Data/reframework/autorun/**.lua` of the new commit to `kKnownScripts` in `biorand_seed.cpp`; numbers only, no text of theirs.
 - Renamed options: `about_settings()` in `biorand_seed.cpp` and `B.unsupported_in` in the script.
 
 ## Tests

@@ -444,6 +444,27 @@ void Engine::run() {
         if (old.state != n.state || old.seed != n.seed || old.fingerprint != n.fingerprint) seed_send_now = true;  // the host passes it on; a joiner answers with its own
         old = n;
     };
+    // (13.66) the host's seed goes to the others (seed_share.hpp): last in every pass, after the game's own packets
+    SeedSender seed_out;
+    SeedGetter seed_in;
+    Clock::time_point seed_hello_at{}, extra_pose_at{};
+    uint64_t seed_in_host = 0;
+    std::map<uint64_t, Clock::time_point> seed_clash_since;
+    SeedDoing seed_in_told = SeedDoing::Nothing;
+    const SeedSend seed_send = [&](uint64_t to, const std::vector<uint8_t>& p) {
+        if (!steam_ || to == lobby_peer_) return net_->send(p.data(), p.size());
+        return steam_->send_to(to, p.data(), p.size());
+    };
+    auto seed_packet = [&](uint64_t from, const void* data, size_t len) {
+        seed_wire::Packet p;
+        if (!lobby.has(from) || !seed_wire::decode(data, len, p)) return;
+        if (lobby.i_host()) {
+            if (p.op == seed_wire::Hello) seed_out.hello(from, session, seed_send);
+            else seed_out.on_packet(from, p, Clock::now());
+        } else if (from == lobby.host()) {  // only the host's
+            seed_in.on_packet(p, session, Clock::now(), seed_send, from);
+        }
+    };
     auto hub_with_extras = [&]() { return steam_ && steam_->hub() && !steam_->extra_ids().empty() && lobby.i_host(); };
     // (13.30) a message for one player 3 or 4, kept until they confirm it (as pending_msgs is for the first joiner)
     auto queue_extra = [&](uint64_t x, uint16_t kind, const std::string& payload) {
@@ -1034,6 +1055,7 @@ void Engine::run() {
                     }
                     if (peek_type(d.data(), d.size()) == static_cast<int>(PacketType::Position)) {
                         PositionPacket xpos;
+                        extra_pose_at = Clock::now();  // (13.66)
                         if (decode_position(d.data(), d.size(), xpos)) member_pose(from, xpos, true);
                         continue;
                     }
@@ -1044,6 +1066,10 @@ void Engine::run() {
                             for (auto it = q.begin(); it != q.end(); ++it)
                                 if (it->id == xa.id) { q.erase(it); break; }
                         }
+                        continue;
+                    }
+                    if (peek_type(d.data(), d.size()) == static_cast<int>(PacketType::Seed)) {  // (13.66)
+                        seed_packet(from, d.data(), d.size());
                         continue;
                     }
                     uint32_t xs = 0, xid = 0;
@@ -1103,6 +1129,7 @@ void Engine::run() {
                     extra_pending.erase(gone);  // (13.30) nothing waits for someone who left; their ids start again if they come back
                     extra_seen.erase(gone);
                     extra_heard.erase(gone);  // (13.31)
+                    seed_out.left(gone);  // (13.66)
                     extra_recent.erase(gone);
                     if (lobby.left(gone)) lobby_changed(who + " left");
                     else log("Lobby: " + who + " left.");
@@ -1282,6 +1309,33 @@ void Engine::run() {
             if (st.seed_text != seed_told) {  // (13.55) said once in the log each time it changes
                 seed_told = st.seed_text;
                 if (!seed_told.empty()) log((st.seed_clash ? "BIORAND SEEDS DO NOT MATCH: " : "BioRand: ") + seed_told);
+            }
+            {   // (13.66) for the windows: a joiner's offer, the host's list
+                st.seed_get = seed_in.view();
+                st.seed_host = lobby.i_host() ? std::string() : lobby.name_of(lobby.host());
+                const SeedNote mine = seeds[lobby.self()], hosts = !lobby.i_host() && seeds.count(lobby.host()) ? seeds[lobby.host()] : SeedNote{};
+                st.seed_host_none = !lobby.i_host() && reachable && hosts.state == "none" && (mine.state == "in" || mine.state == "unread");
+                st.seed_send_text.clear();
+                st.seed_rows.clear();
+                st.seed_sending = lobby.i_host() && seed_out.busy();
+                if (lobby.i_host() && mine.state == "in") {
+                    const auto views = seed_out.view(now);
+                    for (const auto& m : lobby.members()) {
+                        if (m.id == lobby.self()) continue;
+                        const SeedMatch sm = compare_seeds(mine, seeds.count(m.id) ? seeds[m.id] : SeedNote{});
+                        SeedSendView v;
+                        for (const auto& x : views) if (x.id == m.id) v = x;
+                        const bool here = steam_ && m.id != lobby_peer_ ? steam_->extra_connected(m.id) : reachable;
+                        if (sm == SeedMatch::Same || v.can || !here) seed_clash_since.erase(m.id);
+                        else seed_clash_since.emplace(m.id, now);
+                        if (!here) continue;
+                        const bool old = seed_clash_since.count(m.id) && now - seed_clash_since[m.id] > seconds(25);
+                        const std::string t = seed_send_text(v, sm, lobby.name_of(m.id), old);
+                        if (!t.empty()) st.seed_send_text += (st.seed_send_text.empty() ? "" : "\n") + t;
+                        const bool work = sm != SeedMatch::Same && (v.doing == SeedDoing::Checking || v.doing == SeedDoing::Arrived || v.doing == SeedDoing::Installing);
+                        if (!t.empty()) st.seed_rows.push_back({t, sm != SeedMatch::Same && v.sending ? v.percent : -1, work});
+                    }
+                }
             }
             st.host_steam_id = steam_ ? lobby.host() : 0;
             st.lobby_open = steam_ && steam_->hub() && lobby.i_host();
@@ -1849,6 +1903,66 @@ void Engine::run() {
             }
         }
 
+        // 2b. (13.66) The host's BioRand seed for the others: after everything the game wanted to send, and slowly while somebody is in the game.
+        if (!loop_mode) {
+            const auto tnow = Clock::now();
+            std::shared_ptr<const SeedOffer> offer;
+            bool fresh = false;
+            uint32_t want = 0;
+            std::filesystem::path want_dir;
+            SeedGetHooks want_hooks;
+            std::vector<std::pair<SeedDoing, std::string>> doing;
+            {
+                std::lock_guard<std::mutex> g(mu_);
+                fresh = seed_offer_new_;
+                seed_offer_new_ = false;
+                offer = seed_offer_;
+                std::swap(want, seed_get_offer_);
+                want_dir = seed_get_dir_;
+                want_hooks = seed_get_hooks_;
+                doing.swap(seed_doing_);
+            }
+            const bool up = last_any != Clock::time_point{} && tnow - last_any < seconds(6);
+            const bool playing = (st.have_local && tnow - last_local < seconds(3)) || (st.have_remote && tnow - last_remote < seconds(3)) ||
+                                 (extra_pose_at != Clock::time_point{} && tnow - extra_pose_at < seconds(3));
+            if (lobby.i_host()) {
+                if (seed_in_host != 0) { seed_in.host_gone(); seed_in_host = 0; seed_out.clear(); }  // (this PC became the host)
+                if (fresh || seed_out.view(tnow).empty()) seed_out.set_offer(offer, session, seed_send);
+                if (seed_send_stop_.exchange(false)) seed_out.stop_all(session, seed_send);
+                seed_out.pump(tnow, session, playing, 8, [&](uint64_t id) { return id != lobby_peer_ || net_->queued() < 64 * 1024; }, seed_send);
+            } else {
+                seed_out.clear();
+                seed_send_stop_ = false;
+                if (seed_in_host != lobby.host()) {
+                    if (seed_in_host != 0) seed_in.host_gone();
+                    seed_in_host = lobby.host();
+                    seed_hello_at = Clock::time_point{};
+                }
+                const SeedNote mine = seeds.count(lobby.self()) ? seeds[lobby.self()] : SeedNote{}, theirs = seeds.count(lobby.host()) ? seeds[lobby.host()] : SeedNote{};
+                if (theirs.state == "none" && seed_in.view().offer) seed_in.on_offer("");
+                // hello: only to a host that said which seed it has (so to a launcher that knows seeds), and only when it is not mine
+                if (up && theirs.state == "in" && theirs.fingerprint != mine.fingerprint && tnow - seed_hello_at > seconds(8)) {
+                    seed_hello_at = tnow;
+                    seed_wire::Packet h;
+                    h.op = seed_wire::Hello;
+                    seed_send(lobby.host(), seed_wire::encode(session, h));
+                }
+                for (const auto& d : doing) {
+                    if (d.first == SeedDoing::Cancelled) seed_in.cancel();
+                    else seed_in.set_doing(d.first, d.second);
+                }
+                const auto shown = seed_in.view().offer;
+                if (want != 0 && shown && shown->id == want) seed_in.start(want_dir, static_cast<uint32_t>(next_rng()) | 1u, want_hooks, tnow);
+                seed_in.pump(tnow, session, up, lobby.host(), seed_send);
+                const SeedDoing d = seed_in.view().doing;
+                if (d != seed_in_told) {
+                    seed_in_told = d;
+                    const std::string t = seed_get_text(seed_in.view(), lobby.name_of(lobby.host()), mine);
+                    if (d != SeedDoing::Nothing && !t.empty()) log("BioRand: " + t);
+                }
+            }
+        }
+
         // 3. Peer -> pose/name/events/messages for the Lua script.
         const int n = net_->recv(buf, kBuf, 3);
         {
@@ -2076,6 +2190,9 @@ void Engine::run() {
                     }
                     break;
                 }
+                case static_cast<int>(PacketType::Seed):  // (13.66)
+                    if (!loop_mode) seed_packet(lobby_peer_, buf, len);
+                    break;
                 case static_cast<int>(PacketType::FileBegin): {
                     uint32_t fid = 0, ftotal = 0, fcrc = 0;
                     uint16_t fslot = 0;

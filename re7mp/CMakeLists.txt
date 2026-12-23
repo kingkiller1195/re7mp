@@ -20,7 +20,8 @@ add_library(re7mp_core STATIC
   src/updater.cpp
   src/installer.cpp
   src/re8_coop.cpp
-  src/biorand_seed.cpp)
+  src/biorand_seed.cpp
+  src/seed_share.cpp)
 target_include_directories(re7mp_core PUBLIC src)
 find_package(Threads REQUIRED)
 target_link_libraries(re7mp_core PUBLIC Threads::Threads)

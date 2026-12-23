@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "biorand_seed.hpp"  // (13.55)
+#include "seed_share.hpp"  // (13.66)
 #include "steam_api.hpp"
 #include "transport.hpp"
 
@@ -101,6 +102,13 @@ struct Status {
     bool lobby_open = false;          // this exe hosts a lobby for up to 4
     std::string seed_text;            // (13.55) what to say about the players' BioRand seeds, one line a player ("" = nobody has one)
     bool seed_clash = false;          // (13.55) ... and one of them is clearly not the same as yours
+    SeedGetView seed_get;             // (13.66) a joiner: what the host offers, and how far it is
+    std::string seed_host;            // ... the host's name; "" = this PC hosts
+    bool seed_host_none = false;      // ... the host has no seed and this PC has one
+    std::string seed_send_text;       // (13.66) the host: who has it, who is getting it, who has not answered; one line a player
+    bool seed_sending = false;        // ... something is on its way
+    struct SeedRow { std::string text; int percent = -1; bool moving = false; };
+    std::vector<SeedRow> seed_rows;   // ... the same lines for the bars: percent only while it is on its way (-1: a line without a bar); moving: at work, end not known
 };
 
 class Engine {
@@ -125,6 +133,23 @@ public:
     void set_seed(const SeedNote& n) {  // (13.55) this PC's BioRand seed, told to the other launchers (works while running and before start)
         std::lock_guard<std::mutex> g(mu_);
         seed_note_ = n;
+    }
+    // (13.66) The host's seed for the others (seed_share.hpp). Null: nothing to give (any more).
+    void set_seed_offer(std::shared_ptr<const SeedOffer> o) {
+        std::lock_guard<std::mutex> g(mu_);
+        seed_offer_ = std::move(o);
+        seed_offer_new_ = true;
+    }
+    void seed_send_stop() { seed_send_stop_ = true; }
+    void seed_get(uint32_t offer, const std::filesystem::path& parent, const SeedGetHooks& hooks = {}) {  // the click (only for the offer that was shown)
+        std::lock_guard<std::mutex> g(mu_);
+        seed_get_offer_ = offer;
+        seed_get_dir_ = parent;
+        seed_get_hooks_ = hooks;
+    }
+    void seed_get_doing(SeedDoing d, const std::string& why = "") {  // Cancelled, or what the window does with it after it arrived
+        std::lock_guard<std::mutex> g(mu_);
+        seed_doing_.emplace_back(d, why);
     }
     void give_host() { give_host_req_ = true; }  // (12.116) hand the host role to the other player (only the host can)
     void kick(uint64_t id) {  // (13.24) the host removes a player (any lobby, two players too)
@@ -171,6 +196,13 @@ private:
     std::vector<std::string> log_;
     std::vector<std::string> bug_out_, bug_in_;  // (12.118, guarded by mu_)
     std::vector<BugFile> bug_files_out_, bug_files_in_;  // (12.119, guarded by mu_)
+    std::shared_ptr<const SeedOffer> seed_offer_;  // (13.66, guarded by mu_, as the next five)
+    bool seed_offer_new_ = false;
+    uint32_t seed_get_offer_ = 0;
+    std::filesystem::path seed_get_dir_;
+    SeedGetHooks seed_get_hooks_;
+    std::vector<std::pair<SeedDoing, std::string>> seed_doing_;
+    std::atomic<bool> seed_send_stop_{false};
     SeedNote seed_note_;  // (13.55, guarded by mu_) state "" = the window has not looked yet: nothing is sent
 };
 

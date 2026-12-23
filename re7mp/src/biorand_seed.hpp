@@ -34,6 +34,7 @@ struct SeedFile {
     uint64_t size = 0;
     std::string sha;
     std::vector<uint8_t> data;  // only while a ZIP is being installed
+    std::filesystem::path from;  // (13.66) or: the contents lie in this file, on the way in from the host (never in memory)
 };
 
 // What a seed's settings say, in words for players.
@@ -57,6 +58,31 @@ struct SeedPack {
 
 // Checks a ZIP held in memory and unpacks what would be installed. Never touches the disk.
 SeedPack read_seed_zip(const std::vector<uint8_t>& zip);
+
+// ---- (13.66) the host's seed for everybody else: what is offered, and what came (seed_share.hpp carries it) -----------------
+// Sent are the INSTALLED files, not a copy of the ZIP: a copy would take the same space again on the host's drive, and the ZIP's logs and settings name the person who made the seed. The one
+// installed file that can name somebody (config.json: "username", "tags") is sent without those two; the check code never counted them, so it stays the same.
+struct SeedOffer {
+    uint32_t id = 0;  // from the text below, so it stands for exactly this list
+    std::string seed, fingerprint;
+    std::vector<SeedFile> files;  // (names, sizes, SHA-256; the host's own: `from` or `data` as well, never sent)
+    uint64_t bytes = 0;
+    std::vector<std::filesystem::file_time_type> when;  // (host) a file that was written since is not sent
+    bool has_scripts() const;
+};
+// The offer for the seed this program put in. Reads every file and compares it with the list: not on the window's thread. False with a reason when it may not be sent.
+bool offer_of_installed(const std::filesystem::path& game_dir, SeedOffer& out, std::string& why);
+std::string seed_offer_text(const SeedOffer& o);
+// As strict as the check of a ZIP: the names of wanted_name(), each once, the same limits of size, at least one PAK. `why` is for the player.
+bool parse_seed_offer(const std::string& text, SeedOffer& out, std::string& why);
+// Are these BioRand's own scripts? They are the same files in every seed of one BioRand version (only the PAKs and the two .json files differ), so their SHA-256 can be compared with those of the
+// versions known here. Returns the names that are not known; `scripts` = how many there are.
+std::vector<std::string> unknown_seed_scripts(const std::vector<SeedFile>& files, int& scripts);
+// The files that came, named "0", "1" ... in `dir`: sizes, SHA-256 against the offer, then every check a ZIP gets. The PAKs stay on the disk.
+SeedPack read_seed_folder(const std::filesystem::path& dir, const SeedOffer& offer);
+
+// The newest BioRand 7 "Patch" ZIP in a folder (Downloads), or an empty path: only names like biorand-re7-123.zip are looked at, and of those only the list of names at the end of the file.
+std::filesystem::path find_seed_zip(const std::filesystem::path& dir, const std::string& not_this_seed);
 
 // Where the PAKs of a seed can go in this folder. numbers[i] is for the i-th PAK (lowest number of the ZIP first).
 struct PakSlots {
@@ -137,6 +163,11 @@ bool parse_seed_msg(const std::string& s, uint64_t& whose, SeedNote& n);
 
 std::string seed_page_heading();
 std::string seed_page_text();
+constexpr char kBioRandSite[] = "https://re7.biorand.net";  // (13.66) opened in the browser by the first button; nothing is ever fetched from it by this program
+std::string seed_site_button();
+std::string seed_site_note();
+std::string seed_add_note();
+std::string seed_others_note();
 std::string seed_add_button();
 std::string seed_remove_button();
 std::string seed_confirm_text(const SeedPack& pack, const InstalledSeed& now);  // before anything is written

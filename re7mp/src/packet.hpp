@@ -78,6 +78,7 @@ enum class PacketType : uint8_t {
     FileEnd = 9,
     State = 10,
     PeerPose = 11,
+    Seed = 13,  // (13.66) a BioRand seed from the host to a joiner who asked for it (seed_share.hpp)
     PeerState = 12,  // (13.28) 4-player lobby: one player's health and state (downed, dead), passed on by the host to everyone  // (13.26) 4-player lobby: the host passes one joiner's pose on to another joiner (sent only by a hub with 3 or 4 players)
 };
 

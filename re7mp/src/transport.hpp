@@ -23,6 +23,9 @@ public:
     // or -1 on a fatal error.
     virtual int recv(void* buf, size_t cap, int timeout_ms) = 0;
 
+    // (13.66) Bytes that were taken by send() and still wait here (TCP; Steam keeps its own queue): a seed only goes out while little does, so a game packet never waits behind it here.
+    virtual size_t queued() const { return 0; }
+
     // Connection-state messages worth showing the user (TCP: connected / lost). One per call.
     virtual bool take_status(std::string& msg) {
         (void)msg;
@@ -47,6 +50,7 @@ public:
     int recv(void* buf, size_t cap, int timeout_ms) override;
     bool take_status(std::string& msg) override;
     bool connected() const { return conn_ != kNoSock; }
+    size_t queued() const override { return out_.size(); }  // (13.66)
     // (13.24) Kick (host only): the connection is closed and its address refused until this link ends. The joiner's exe also stops by itself when it gets
     // the host's kick message; this is for an exe too old to understand it.
     void kick();

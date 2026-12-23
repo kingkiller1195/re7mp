@@ -5600,6 +5600,7 @@ static void test_seed_lobby(const fs::path& tmp) {
     j1.stop();
     j2.stop();
 }
+#include "seed_share_tests.hpp"  // (13.66)
 
 // ---- (10.25) the top of the window: the VR box and the size of the bigger window (src/future_ui.hpp). They do nothing yet:
 // the checks are on what they SAY (the warning must be there, and must not promise anything), how the ini is read, and the arithmetic of the window.
@@ -6327,10 +6328,11 @@ static void test_ui_theme() {
     CHECK(game_of_page(1) == Game::Re7 && game_of_page(2) == Game::Re8 && game_of_page(3) == Game::BioRand && game_of_page(0) == Game::Re7 && game_of_page(9) == Game::Re7);
     // (13.55) the BioRand page works: it says it is experimental, not tried, that everyone needs the same ZIP and a new game, and what to leave off
     CHECK(tab_title(Game::BioRand) == "BioRand 7" && has(seed_page_heading(), "BioRand 7") && has(seed_page_heading(), "EXPERIMENTAL"));
-    CHECK(has(seed_page_text(), "same ZIP") && has(seed_page_text(), "NEW GAME") && has(seed_page_text(), "NOT been played through") && has(seed_page_text(), "extra enemies and random events OFF"));
+    CHECK(has(seed_page_text(), "made by the BioRand team, not by us") && has(seed_page_text(), "NOT been played through") && has(seed_site_note(), "switch OFF: random enemies, extra enemies and random events") && has(seed_site_note(), "Only the HOST"));
+    CHECK(has(seed_others_note(), "One click") && has(seed_others_note(), "NEW GAME") && std::string(kBioRandSite) == "https://re7.biorand.net" && seed_site_button()[0] == '1' && seed_add_button()[0] == '2');
     {
         bool plain_b = true;
-        for (const char c : seed_page_text() + seed_page_heading() + seed_add_button() + seed_remove_button() + tab_title(Game::BioRand)) plain_b = plain_b && (c == '\r' || c == '\n' || (c >= 32 && c < 127));
+        for (const char c : seed_page_text() + seed_page_heading() + seed_site_button() + seed_site_note() + seed_add_note() + seed_others_note() + seed_add_button() + seed_remove_button() + tab_title(Game::BioRand)) plain_b = plain_b && (c == '\r' || c == '\n' || (c >= 32 && c < 127));
         CHECK(plain_b);
     }
     CHECK(credit_line() == "Made by kingkiller1195 and croissant" && app_title() == "Molded Together Launcher");
@@ -6530,6 +6532,17 @@ static void test_lobby4() {
 }
 
 int main() {
+    std::setvbuf(stdout, nullptr, _IONBF, 0);  // (13.66) a test that ends the program would take the lines before it along
+    std::set_terminate([] {  // ... and says why
+        try {
+            if (std::current_exception()) std::rethrow_exception(std::current_exception());
+        } catch (const std::exception& e) {
+            std::printf("STOPPED by an exception: %s\n", e.what());
+        } catch (...) {
+            std::printf("STOPPED by an exception\n");
+        }
+        std::abort();
+    });
     const fs::path tmp = fs::temp_directory_path() / "re7mp_test_data";
     fs::remove_all(tmp);
     fs::create_directories(tmp);
@@ -6573,9 +6586,10 @@ int main() {
         std::printf(g_failed ? "%d check(s) FAILED\n" : "installer checks passed\n", g_failed);
         return g_failed ? 1 : 0;
     }
-    if (std::getenv("RE7MP_ONLY_BIORAND")) {  // (13.55) the BioRand checks only (about 20 s: three launchers in one mock lobby)
+    if (std::getenv("RE7MP_ONLY_BIORAND")) {  // (13.55) the BioRand checks only (about a minute: launchers in mock lobbies)
         test_biorand_seed(tmp);
         test_seed_lobby(tmp);
+        test_seed_share_all(tmp);  // (13.66)
         test_ui_theme();  // the words of its page
         fs::remove_all(tmp);
         std::printf(g_failed ? "%d check(s) FAILED\n" : "BioRand checks passed\n", g_failed);
@@ -6682,6 +6696,7 @@ int main() {
     test_installer(tmp);
     test_biorand_seed(tmp);  // (13.55)
     test_seed_lobby(tmp);
+    test_seed_share_all(tmp);
     test_invite();  // 10.9
     test_steam_helpers();
     test_steam_names_and_invites();  // 12.35  // 10.10
