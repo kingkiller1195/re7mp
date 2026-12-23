@@ -1,5 +1,15 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.73 (23 Dec, not released): the trap room's keypad scene and spikes, the 30 s hitch
+
+From the joiner's 22:47 report (both on 13.67). NOT RUN IN A GAME; test: `py -3.12 tools/lua_1373_keypad.py`.
+
+- **The scene twice, PROVEN from both files:** the flag `c03_4_Main_AnsyouBangouInteract` (heard 6506.8) takes the story from 300 to 400, and step 400 starts `c03e41_00`. It was held as "not a quiet moment" until 6539.3 because the same scene had been played by hand meanwhile. It then arrived together with `LucasAppearEventEnd`: the level started the scene again and the story went 300 -> 500 (the host's went 300, 400, 500). Now the flag is in `SET_PIECES` (at once), and `LEVEL_FIRST` gives the level 3 s before the scene is played by hand.
+- **The slow drag:** the scene draws its player to the keypad from wherever they stand. `CFG.story.keypad_first` puts them there just before the flag is written. That this is the whole of the drag is NOT proven.
+- **The spikes:** `400_PanelFromDeadGimck` (step 400 only) arms the trap (`sm1733`) when the panel is in `InteractTest_AfterEvent`; the joiner's story had skipped that step. That this is why they stayed up fits everything read, but the report has no line of the trap itself. `CFG.bday.pad_trap`: spikes set off in one game are set off in the other (`trap`, on the keypad's own message; older builds ignore it), and my own first code arms them when no script did. Each game decides by itself whether its player is hit, so both can be hit now.
+- **FPS:** the debug file cost the joiner 40 ms in one frame every 30 s (15 to build, 29 to write 1.8 MB). It is made in slices now (`CFG.dbgf.begin/step`, 1.5 ms a frame); collecting the report is still one frame. The six freezes of 0.3 to 0.9 s in this report line up with a scan of the game's files that Claude ran on the same PC, not with a part of the mod.
+- **What to read next:** `birthday_room.lines` ("the spikes: ..."), `counts.spikes`; `story.recent_events` (one `c03e41_00` each); story flow `69442936` must show 300 -> 400 -> 500 in both; `perf.debug_file.most_in_one_frame_ms` and `slice_error`.
+
 ## 13.72 (not released), 23 Dec, by Claude A: the flamethrower's sound and small flame, the muzzle flash, the key cards
 
 The 16:23 and 22:40 reports (both 13.67) and two things the owner said in chat. **Checked in a stand-in only (`tools/lua_1372_flame.py`, `lua_1354_cards.py`), not run in the game.**

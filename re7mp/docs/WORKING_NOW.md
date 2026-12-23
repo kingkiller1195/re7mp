@@ -4,11 +4,15 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 23 Dec, 23:00 | re7mp.lua: keypad scene and spikes of the trap room (CFG.bday.pad, story flags/scene rules), debug file writing | 13.73 |
+| nobody | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+### 23 Dec, Claude A: 13.73 (the trap room's keypad scene once and on time, spikes in both games, the debug file in slices) is pushed with 13.72, both NOT released, not run in a game. Nothing claimed; next free build 13.74, next alpha 47 (ask the owner)
+
+- **Next:** the owner's playtest of the keypad with both players near it, then one of them far away. What to read is in HANDOFF_NOTES, 13.73.
 
 ### 23 Dec, Claude A: 13.70 and 13.71 (the 22:09 and 22:26 reports, Ethan's friend) are out as v0.13 alpha 46 on the owner's word, not run in a game. 13.72 (flamethrower sound and small flame, muzzle flash, key cards) is pushed, NOT released, not run in a game. Nothing claimed; next free build 13.73, next alpha 47 (ask the owner)
 
