@@ -1,5 +1,14 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.79 (23 Dec, not released): the placed remote bomb is not seen
+
+"the bomb still doesnt show right and is invisible on my side" (23:41 files, both on 13.77, the first run with 13.74). NOT RUN IN A GAME; test: `lua_1353.py`.
+
+- **Proven:** both games have the same two bombs at the same places, and the seeing game says "draws true, mesh ready true". So it is not the message, the place, the file or the folder: 13.74's guess was wrong.
+- **Changed (a GUESS):** the model was placed while it was not drawn, and never again; every copy that is seen moves each frame. Now it is placed again after it is switched on, its box is made new, it is shifted by 0.5 mm every frame, and it is not culled when covered.
+- **Read next:** `remote_bombs.log`, "the renderer had it at A, after placing it again at B". A far from the bomb: the guess was right. A at the bomb and still not seen: look at the material and the light, not at the place.
+- **Left:** the bomb in the hand is carried low (13.74 works), but the bare hand goes through its end.
+
 ## 13.78 (23 Dec, v0.13 alpha 49): the endless black screen in Eveline's last fight
 
 "infinite load during evelyn fight, like how the guest house transition used to work" (23:30 files, both on 13.67). NOT RUN IN A GAME; test: `lua_1370_flashback.py`.

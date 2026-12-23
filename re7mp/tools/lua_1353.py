@@ -10,9 +10,10 @@ def ok(c, what):
 # 1. a remote bomb put down in one game, seen in the other
 def game():
     L = lupa.LuaRuntime(unpack_returned_tuples=True)
-    L.execute('''SENT = {} NOW = 0 os.clock = function() return NOW end function net_send(k, t) SENT[#SENT + 1] = t end function say() end function peer_present() return true end
+    L.execute('''SENT = {} NOW = 0 state = {} os.clock = function() return NOW end function net_send(k, t) SENT[#SENT + 1] = t end function say() end function peer_present() return true end
     tracer = { crumb = function() end } Vector3f = { new = function(x, y, z) return { x = x, y = y, z = z } end } Quaternion = { new = function(w, x, y, z) return { w = w, x = x, y = y, z = z } end }
-    function object() local o = { valid = true, drawn = false, refs = 0, xf = { p = {}, call = function(s, m, v) if m == "set_Position" then s.p = v elseif m == "set_Rotation" then s.q = v elseif m == "get_Position" then return s.p else return s.q end end } }
+    PUTS = 0
+    function object() local o = { valid = true, drawn = false, refs = 0, xf = { p = {}, call = function(s, m, v) if m == "set_Position" then s.p = v PUTS = PUTS + 1 elseif m == "set_Rotation" then s.q = v elseif m == "get_Position" then return s.p else return s.q end end } }
         function o:call(m, v) if m == "get_Transform" then return self.xf elseif m == "get_Valid" then return self.valid elseif m == "destroy" then self.valid = false elseif m == "set_DrawSelf" then self.drawn = v
             elseif m == "createComponent" then return { call = function() end } end end
         function o:add_ref() self.refs = self.refs + 1 end function o:release() self.refs = self.refs - 1 end LAST = o return o end
@@ -32,6 +33,7 @@ one, two = game(), game()
 shown = lambda: two.eval("(function() local n = 0 for _ in pairs(CFG.rbomb.shown) do n = n + 1 end return n end)()")
 one.execute("B = bomb(5) tick(4)"); ok(carry(one, two) == 1, "one bomb, one message"); two.execute("tick(5)")
 ok(shown() == 1 and two.eval("LAST.drawn") and abs(two.eval("LAST.xf.p.x") - 5) < 0.01, "its model stands at the same place")
+two.execute("PUTS = 0 tick(10)"); ok(two.eval("PUTS") == 10, "(13.79) lying still it is still placed every frame"); ok(abs(two.eval("LAST.xf.p.y") - 1) < 0.001, "and does not wander")
 one.execute("B.go.xf.p = { x = 6, y = 1, z = 0 } tick(4)"); carry(one, two); two.execute("tick(40)"); ok(abs(two.eval("LAST.xf.p.x") - 6) < 0.02, "stuck to an enemy that walks: it goes along")
 one.execute("B.Rno = 1 tick(1)"); ok(carry(one, two) == 1, "the blast is told once"); ok(two.eval("CFG.snd.blasts[#CFG.snd.blasts].d.snd") == "bomb_blast", "blast shown"); two.execute("tick(4)")
 ok(shown() == 0 and not two.eval("LAST.valid"), "and the model is gone"); one.execute("tick(20)"); ok(one.eval("#SENT") == 0 and one.eval("#CFG.rbomb.mine") == 0, "nothing after it")
