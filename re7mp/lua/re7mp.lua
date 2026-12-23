@@ -37,7 +37,7 @@ local FILES = { -- the bridge files in reframework/data (one table instead of se
     STATE_IN_FILE = "re7mp_state_in.json",
     CHAR_FILE = "re7mp_char.json", -- 9.31: written by re7mp.exe ("Play as"): { character = "auto" | "ethan" | "mia" | "clancy" | "pete" | "andre", seq = n }
     ENEMYSYNC_FILE = "re7mp_enemysync.json", -- 10.19: written by re7mp.exe ("Sync enemies and the Molded"): { enemy_sync = true | false, seq = n }
-    BALANCE_FILE = "re7mp_balance.json", -- (13.23) written by re7mp.exe (the balancing page): { on = true | false, enemies = 0..2, bosses = 0..2, seq = n }
+    BALANCE_FILE = "re7mp_balance.json", -- (13.23) written by re7mp.exe (the balancing page): { on, name, hits, takes, ... in percent, seq } (13.55; before: enemies and bosses 0..2)
     DEATH_FILE = "re7mp_death.json", -- (12.31) written by re7mp.exe ("When a player dies"): { death_mode = 2..4, hold = 2, auto_revives = true | false, seq = n }
     BOSSBAR_FILE = "re7mp_bossbar.json", -- (12.176) written by re7mp.exe ("Boss health bar"): { boss_bar = true | false, seq = n }
     HEALTHBARS_FILE = "re7mp_healthbars.json", -- (12.4) written by re7mp.exe ("Health bars above enemies"): { health_bars = true | false, seq = n }
@@ -12494,6 +12494,7 @@ function HIT.apply(e, dmg, exact)
                 return true, "exact damage (HealthInfo), left at 1 while it holds on", h, 1
             end
             HIT.R.n.last_blow_by_game = (HIT.R.n.last_blow_by_game or 0) + 1
+            if CFG.bal then dmg = CFG.bal.unscale(dmg) end -- (13.55, 23 Dec) balancing: scaled by the joiner's game already, and the damage call below scales it again
         end
     end
     local dc = e.dmg_comp
@@ -13269,7 +13270,7 @@ function HIT.jack_take(U, amounts, stun, rp, keep)
     if #amounts ~= #U then amounts = {} end
     for i, u in ipairs(U) do
         local a = amounts[i] or 0
-        if stun > 0 and (math.floor(tonumber(u:get_field("partsTypes")) or 0) >> rp) & 1 == 1 then a = a + stun * CFG.jackdo.STUN_RATE end
+        if stun > 0 and (math.floor(tonumber(u:get_field("partsTypes")) or 0) >> rp) & 1 == 1 then a = a + stun * CFG.jackdo.STUN_RATE * (CFG.bal and CFG.bal.stun() or 1) end -- (13.55: the host's balancing)
         local h = tonumber(u:get_field("health")) or 0
         if a > 0 and h > 0 and u:get_field("isThisMoment") ~= true then
             h = h - math.min(a, 5000)
@@ -22386,56 +22387,120 @@ function CFG.dsame.report()
 end
 net_on(CFG.dsame.MSG, function(payload) pcall(CFG.dsame.hear, payload, os.clock()) end)
 
--- (13.23, the owner: "lets unlock the balancing settings on the exe") BALANCING, EXPERIMENTAL, OFF BY DEFAULT. Every damage sum in the game asks app.BattleRankManager.get_rankParameter for one shared
--- set of numbers. Read in re7.exe, and the other way round than the names suggest: AttackRate is what a player's hit on an enemy is multiplied by (EnemyDamageController.calcDamage), DamageRate what
--- a player takes (PlayerDamageController.calcDamage). Both games scale them by the HOST's level (kind 59), because each works out its own player's hits and hurts. Health is never touched. The
--- game's own values are kept per set and put back when the level goes to 0: switched off, the other player gone, the host silent for GONE_S, the scripts reset. A set whose numbers are not the
--- ones left there (loaded anew at the same address) is read afresh.
-CFG.bal = { MSG = 59, EVERY = 0.5, READ_S = 2, AGAIN_S = 10, GONE_S = 25, BOSS_M = 30, at = -100, read_at = -100, sent_at = -100, level = 0, recs = {}, choice = { on = false, enemies = 0, bosses = 0 },
-    STEPS = { [0] = { 1, 1 }, { 0.75, 1.25 }, { 0.55, 1.5 } }, -- { the players' hits, what the players take }
-    n = { written = 0, put_back = 0, heard = 0, errors = 0 }, last = "off" }
+-- (13.23, the owner: "lets unlock the balancing settings on the exe"; 13.55, 23 Dec: "start on the ... balancing changes now, make defaults for balancing and an advanced tab") BALANCING, EXPERIMENTAL, OFF
+-- BY DEFAULT. The host picks a preset or exact numbers in re7mp.exe (re7mp_balance.json); the host's game works out what counts now and tells everybody (kind 59). What is scaled, all read in re7.exe:
+--   * app.BattleRankManager.get_rankParameter, the one set of numbers every damage sum asks for, BOTH GAMES (each works out its own player's hits and hurts). AttackRate = what a player's hit on an enemy
+--     is multiplied by (EnemyDamageController.calcDamage, Em8100WeakController.setWeakDamage), DamageRate = what a player takes (PlayerDamageController.calcDamage), StunRate = what a hit takes off
+--     the stagger meters (EnemyResistParameter.PartsUnit.evaluate), AnimationSpeedRateForMove / ForAttack / ForDamage = how fast the enemies' clips run (EnemyActionController.doLateUpdate);
+--   * app.AI.AIWorldBlackBoard.attackPermitHolder, HOST ONLY: how many enemies may attack at the same time (Count) and the pause before the next one (Interval). Normal 1 and 1 s, Madhouse 3 to 5 and 0 s;
+--   * the number of bullets in a box when it is picked up (InteractObjectBase.insertInventry), each game its own. As the game's own Madhouse rule: ammunition only, never less than 1. Never fuel, never what
+--     a player dropped, never anything already in a bag or box; a box that did not fit gets its number back. A box still lying there is never changed: its number would go into the save.
+-- Health is never touched, so every scene that starts at a certain health still comes. The game's own ten steps (EnemyRankParameter00-09.user) say what is known to work: hits 2.4 to 0.5, taken 0.4 to
+-- 2.0, speed 0.8 to 1.2; what is written stays near that (FIN). Nothing of it is saved. The game's own numbers are kept one by one and put back when it is switched off, during a load, when the other player is
+-- gone, when the host is silent for GONE_S and when the scripts reset; a number that is not the one left there (loaded anew) is read afresh. The last fight (Eveline, Em89xx) always has the game's own numbers.
+CFG.bal = { MSG = 59, EVERY = 0.5, CLIP_EVERY = 0.1, READ_S = 2, AGAIN_S = 10, GONE_S = 25, BOSS_M = 30, at = -100, clip_at = -100, read_at = -100, sent_at = -100, recs = {}, turn = 0,
+    choice = { on = false, name = "off" },
+    -- { key in the file, lowest, highest, neutral }: percent, "more" is a number of enemies. The launcher has the same limits (balance_options.hpp)
+    KEYS = { { "hits", 40, 150, 100 }, { "takes", 50, 250, 100 }, { "stun", 40, 150, 100 }, { "speed", 80, 120, 100 }, { "more", 0, 4, 0 }, { "pause", 0, 200, 100 },
+        { "b_hits", 40, 150, 100 }, { "b_takes", 50, 250, 100 }, { "b_stun", 40, 150, 100 }, { "b_speed", 80, 120, 100 }, { "ammo", 50, 200, 100 } },
+    FIN = { AttackRate = { 0.35, 3.0 }, DamageRate = { 0.2, 3.0 }, StunRate = { 0.3, 1.5 }, AnimationSpeedRateForMove = { 0.8, 1.25 }, AnimationSpeedRateForAttack = { 0.8, 1.25 },
+        AnimationSpeedRateForDamage = { 0.8, 1.25 } }, MOST_AT_ONCE = 5,
+    OLD = { [0] = { 100, 100 }, { 75, 125 }, { 55, 150 } }, -- the three steps of 13.23 (hits, taken): an old file, an older host
+    TEAM = { [3] = 0.845, [4] = 0.75 }, -- three and four players: the step from one player to two (x0.75) again, (n / 2) ^ -0.415
+    sped = {}, seen = {}, known = {}, known_n = 0, carry = {}, refused = {}, picks = {}, log = {},
+    n = { written = 0, put_back = 0, heard = 0, errors = 0, clip_speeds = 0, pickups = 0, pickups_changed = 0, pickups_given_back = 0, last_blows = 0 }, last = "off" }
 function CFG.bal.near(a, b) return math.abs(a - b) <= 1e-4 * math.max(1, math.abs(b)) end
-function CFG.bal.put(rec, level) -- true when the set now holds this level's numbers
-    local s, p = CFG.bal.STEPS[level], rec.p
-    p:set_field("AttackRate", rec.a * s[1])
-    p:set_field("DamageRate", rec.d * s[2])
-    rec.level = level
-    local n = CFG.bal.n
-    if level == 0 then n.put_back = n.put_back + 1 else n.written = n.written + 1 end
-end
-function CFG.bal.set(level) -- the set in use gets this level, every other one its own numbers back
+function CFG.bal.note(t) local L = CFG.bal.log L[#L + 1] = string.format("%.1f %s", os.clock(), t) while #L > 16 do table.remove(L, 1) end end
+-- one number of one object: f(the game's own) is what it should be now
+function CFG.bal.hold(o, field, f)
     local B = CFG.bal
-    local mgr = sdk.get_managed_singleton("app.BattleRankManager")
-    local p = mgr and mgr:call("get_rankParameter")
-    local key = p and p:get_address()
-    for k, r in pairs(B.recs) do
-        if k ~= key or level == 0 then
-            local s = B.STEPS[r.level]
-            pcall(function() if B.near(r.p:get_field("AttackRate"), r.a * s[1]) and B.near(r.p:get_field("DamageRate"), r.d * s[2]) then B.put(r, 0) end end)
-            B.recs[k] = nil
-        end
-    end
-    if p == nil or level == 0 then return end
-    local a, d, r = p:get_field("AttackRate"), p:get_field("DamageRate"), B.recs[key]
-    local s = r and B.STEPS[r.level]
-    if not r or not (B.near(a, r.a * s[1]) and B.near(d, r.d * s[2])) then
-        if type(a) ~= "number" or type(d) ~= "number" or a <= 0 or d <= 0 then return end
-        r = { p = p, a = a, d = d, level = 0 }
-        B.recs[key] = r
-    end
-    if r.level ~= level then B.put(r, level) end
+    local key, cur = tostring(o:get_address()) .. field, tonumber(o:get_field(field))
+    if not cur then return end
+    local r = B.recs[key]
+    if not r or not B.near(cur, r.left) then r = { o = o, field = field, own = cur, left = cur } B.recs[key] = r end
+    r.turn = B.turn
+    local want = f(r.own)
+    if B.near(want, r.left) then return end
+    o:set_field(field, want)
+    r.left, B.n.written = want, B.n.written + 1
 end
-function CFG.bal.boss_near() -- a living boss within BOSS_M of one of the players (host)
+function CFG.bal.give_back(key, r)
+    local B = CFG.bal
+    B.recs[key] = nil
+    pcall(function()
+        local cur = tonumber(r.o:get_field(r.field))
+        if cur and B.near(cur, r.left) and cur ~= r.own then r.o:set_field(r.field, r.own) B.n.put_back = B.n.put_back + 1 end
+    end)
+end
+-- the game's own number times k, kept within what the game itself uses (never pushed past its own number the other way)
+function CFG.bal.fin(field, k)
+    local lim = CFG.bal.FIN[field]
+    return function(own)
+        if k == 1 or own <= 0 then return own end
+        if k < 1 then return math.max(own * k, math.min(own, lim[1])) end
+        return math.min(own * k, math.max(own, lim[2]))
+    end
+end
+function CFG.bal.set(v) -- v = the numbers that count now (percent); nil or 0 = every number is the game's own again
+    local B = CFG.bal
+    if type(v) ~= "table" then v = nil end
+    B.turn, B.now, B.hit_k, B.stun_k = B.turn + 1, v, 1, 1
+    if v then
+        local mgr = sdk.get_managed_singleton("app.BattleRankManager")
+        local p = mgr and mgr:call("get_rankParameter")
+        if p then
+            for field, key in pairs({ AttackRate = "hits", DamageRate = "takes", StunRate = "stun", AnimationSpeedRateForMove = "speed", AnimationSpeedRateForAttack = "speed", AnimationSpeedRateForDamage = "speed" }) do
+                if v[key] ~= 100 then B.hold(p, field, B.fin(field, v[key] / 100)) end
+            end
+            B.host_clip = tonumber(p:get_field("AnimationSpeedRateForAttack"))
+            for k, field in pairs({ hit_k = "AttackRate", stun_k = "StunRate" }) do -- (what was really written: the limits of FIN may have held it)
+                local r = B.recs[tostring(p:get_address()) .. field]
+                B[k] = r and r.turn == B.turn and r.own > 0 and r.left / r.own or 1
+            end
+        end
+        if state.role == "host" and (v.more > 0 or v.pause ~= 100) then
+            local bb = sdk.get_managed_singleton("app.AI.AIWorldBlackBoard")
+            for _, h in ipairs({ bb and bb:get_field("attackPermitHolder") or false, bb and bb:get_field("ExtraAttackPermitHolder") or false }) do
+                local cur = h and h:call("get_current")
+                local units = cur and cur:get_field("Units")
+                for i = 0, (units and tonumber(units:call("get_Count")) or 0) - 1 do
+                    local u = units:call("get_Item", i)
+                    if u and (tonumber(u:get_field("Group")) or 9) <= 3 then -- (groups 4 and 5 hardly change from Easy to Madhouse: left alone)
+                        B.hold(u, "Count", function(own) return own > 0 and math.max(own, math.min(own + v.more, B.MOST_AT_ONCE)) or own end)
+                        B.hold(u, "Interval", function(own) return own * v.pause / 100 end)
+                    end
+                end
+            end
+        end
+        if v.ammo ~= 100 then B.pick_install() end
+    end
+    for key, r in pairs(B.recs) do if r.turn ~= B.turn then B.give_back(key, r) end end
+    if not v then B.clips_off() end
+end
+-- (13.55) A HIT IS SCALED ONCE. The joiner's hits on the host's enemies come with the damage its own game worked out (scaled there) and are written into the health as they are (HIT.apply, CFG.mjack, the garage car).
+-- One of them goes through the host's damage call and would be scaled again: the last blow. This takes the host's own scale out of it. The stagger amounts told for the Jacks are the joiner's game's too (once).
+function CFG.bal.unscale(dmg)
+    local k = CFG.bal.hit_k or 1
+    if k == 1 or k <= 0 then return dmg end
+    CFG.bal.n.last_blows = CFG.bal.n.last_blows + 1
+    return math.max(1, math.ceil(dmg / k))
+end
+function CFG.bal.stun() return CFG.bal.stun_k or 1 end -- for a stagger worked out by hand (the joiner's game could not say it)
+function CFG.bal.boss_near() -- HOST: "own" = the last fight (the game's own numbers), "boss" = a living boss within BOSS_M of one of the players
     local T = CFG.tgt
     local lp, rp = T.positions()
+    local found
     for _, r in ipairs(T.roots()) do
         local fam = r.name and CFG.ids.family(r.name)
-        if fam and CFG.pool.BOSS[fam] and r.go:call("get_UpdateSelf") == true then
+        local last = fam and tostring(fam):match("^em89")
+        if fam and (last or CFG.pool.BOSS[fam]) and r.go:call("get_UpdateSelf") == true then
             local p = r.xf:call("get_Position")
-            for _, q in ipairs({ lp or false, rp or false }) do if q and T.dist2d(q, p.x, p.z) <= CFG.bal.BOSS_M then return true end end
+            for _, q in ipairs({ lp or false, rp or false }) do
+                if q and T.dist2d(q, p.x, p.z) <= CFG.bal.BOSS_M then if last then return "own" end found = "boss" end
+            end
         end
     end
-    return false
+    return found
 end
 function CFG.bal.read(now)
     local B = CFG.bal
@@ -22443,53 +22508,239 @@ function CFG.bal.read(now)
     B.read_at = now
     local ok, d = pcall(json.load_file, FILES.BALANCE_FILE)
     if not ok or type(d) ~= "table" or type(d.on) ~= "boolean" or d.seq == B.seq then return end
-    local function step(v) v = tonumber(v) return v and B.STEPS[math.floor(v)] and math.floor(v) or 0 end
-    B.seq, B.choice = d.seq, { on = d.on, enemies = step(d.enemies), bosses = step(d.bosses) }
+    local c = { on = d.on, team = d.team ~= false, name = "Custom" }
+    for _, k in ipairs(B.KEYS) do
+        local x = tonumber(d[k[1]])
+        c[k[1]] = x and x == x and math.floor(math.max(k[2], math.min(k[3], x)) + 0.5) or k[4]
+    end
+    if d.hits == nil then -- a file of an older launcher (13.23 to 13.54): two steps, 0 to 2
+        local function step(x) x = tonumber(x) return x and B.OLD[math.floor(x)] or B.OLD[0] end
+        c.hits, c.takes = table.unpack(step(d.enemies))
+        c.b_hits, c.b_takes = table.unpack(step(d.bosses))
+        c.team = false
+    elseif type(d.name) == "string" then c.name = d.name:gsub("[^%w %(%),%.%-]", ""):sub(1, 40) end
+    B.seq, B.choice = d.seq, c
+end
+function CFG.bal.players() -- how many play (the lobby's players 3 and 4 are in CFG.mp.peers)
+    local n = 2
+    for _ in pairs(CFG.mp and CFG.mp.peers or {}) do n = n + 1 end
+    return math.min(n, 4)
+end
+function CFG.bal.pick(c, kind, players) -- the numbers that count now, from the choice
+    local B = CFG.bal
+    if kind == "own" then return { hits = 100, takes = 100, stun = 100, speed = 100, more = 0, pause = 100, ammo = c.ammo } end
+    local b = kind == "boss" and "b_" or ""
+    local v = { hits = c[b .. "hits"], takes = c[b .. "takes"], stun = c[b .. "stun"], speed = c[b .. "speed"], more = c.more, pause = c.pause, ammo = c.ammo }
+    local t = c.team and B.TEAM[players]
+    if t then -- (three or four share the hits, one stagger meter and one supply of ammunition)
+        v.hits, v.stun, v.ammo = math.floor(v.hits * t + 0.5), math.floor(v.stun * t + 0.5), math.min(200, math.floor(v.ammo / t + 0.5))
+        v.more = math.min(4, v.more + players - 2)
+    end
+    return v
+end
+function CFG.bal.text(v)
+    if not v then return "the game's own numbers" end
+    return string.format("hits on enemies %d%%, damage taken %d%%, stagger %d%%, enemy speed %d%%, %d more attacking at once, pause between attacks %d%%, ammunition %d%%", v.hits, v.takes, v.stun, v.speed, v.more, v.pause, v.ammo)
+end
+-- kind 59. This build: "v2|on or off|hits|takes|stun|speed|more|pause|ammo|the host's clip speed|name". A build from 13.23 to 13.54 only takes a whole number (0 to 2): it gets the nearest of its three steps after it.
+function CFG.bal.tell(v, now)
+    local B = CFG.bal
+    local clip = v and v.speed ~= 100 and B.host_clip and math.floor(B.host_clip * 100 + 0.5) or 100
+    local msg = v and string.format("v2|on|%d|%d|%d|%d|%d|%d|%d|%d|%s", v.hits, v.takes, v.stun, v.speed, v.more, v.pause, v.ammo, clip, B.choice.name) or "v2|off"
+    if not v and (B.sent == nil or B.sent == msg) then return end -- (off is told once, after it was on: a joiner who hears nothing for GONE_S puts everything back by itself)
+    if msg == B.sent and now - B.sent_at < B.AGAIN_S then return end
+    B.sent, B.sent_at = msg, now
+    net_send(B.MSG, msg)
+    net_send(B.MSG, v and v.hits < 65 and "2" or v and v.hits < 88 and "1" or "0")
+end
+net_on(CFG.bal.MSG, function(payload)
+    local B, now = CFG.bal, os.clock()
+    if state.role == "host" then return end
+    local p = {}
+    for part in (tostring(payload) .. "|"):gmatch("([^|]*)|") do p[#p + 1] = part end
+    if p[1] == "v2" then
+        local v
+        if p[2] == "on" then
+            v = {}
+            for i, k in ipairs({ "hits", "takes", "stun", "speed", "more", "pause", "ammo", "clip" }) do
+                v[k] = math.tointeger(tonumber(p[i + 2]))
+                if not v[k] then return end
+            end
+            for _, k in ipairs(B.KEYS) do if v[k[1]] then v[k[1]] = math.max(k[1] == "hits" and 30 or k[1] == "stun" and 30 or k[2], math.min(k[3], v[k[1]])) end end -- (30: four players, TEAM)
+            v.clip, B.host_name = math.max(80, math.min(125, v.clip)), tostring(p[11] or ""):gsub("[^%w %(%),%.%-]", ""):sub(1, 40)
+        elseif p[2] ~= "off" then return end
+        B.v2_at, B.host_v, B.host_at = now, v, now
+    else -- an older host
+        local s = B.OLD[math.tointeger(tonumber(payload)) or -1]
+        if not s or (B.v2_at and now - B.v2_at <= B.GONE_S) then return end
+        B.host_v, B.host_at, B.host_name = s[1] ~= 100 and { hits = s[1], takes = s[2], stun = 100, speed = 100, more = 0, pause = 100, ammo = 100, clip = 100 } or nil, now, "an older host's choice"
+    end
+    B.n.heard = B.n.heard + 1
+end)
+-- (13.55) THE COPIES FOLLOW THE HOST'S CLIP SPEED. An enemy's actions read the speed on the host; a copy's do not run, its clip plays at 1.0 and is put right once a second (4 frames off a Molded, 8 off the
+-- others). With a speed set, the copy's layer gets it: 1 or the host's speed, whichever fits how the host's frame moves on (ten times a second, the host's own clock). Without one nothing is touched.
+function CFG.bal.clip_rate(e, name, S)
+    local B = CFG.bal
+    local key, last = tostring(name) .. "/" .. tostring(e.bank) .. "/" .. tostring(e.motion), e.buf and e.buf[#e.buf]
+    local t, f, st = last and last.t or e.frame_at or 0, e.frame or 0, B.seen[name]
+    if not st or st.key ~= key or f < st.last then -- a new clip, or it begins again
+        local want = B.known[key] or S
+        B.seen[name] = { key = key, f0 = f, t0 = t, last = f, want = want }
+        return want
+    end
+    st.last = f
+    if t - st.t0 >= 0.35 then
+        local r = (f - st.f0) / ((t - st.t0) * (CFG.eanim.FPS or 30))
+        if r > 0.5 and r < 1.6 then
+            st.want = math.abs(r - 1) < math.abs(r - S) and 1 or S
+            if B.known[key] == nil then B.known_n = B.known_n + 1 if B.known_n > 300 then B.known, B.known_n = {}, 1 end end
+            B.known[key] = st.want
+        end
+        st.f0, st.t0 = f, t
+    end
+    return st.want
+end
+function CFG.bal.layer_of(name)
+    local rec, c = CFG.eanim and CFG.eanim.recs and CFG.eanim.recs[name], CFG.molded and CFG.molded.copies and CFG.molded.copies[name]
+    if c and c.fast then return nil end -- (it is catching up with the host's clip: CFG.molded.play)
+    return rec and rec.layer or c and c.layer or nil
+end
+function CFG.bal.clips(now) -- JOINER, ten times a second, a handful of enemies
+    local B = CFG.bal
+    local S = B.now and (B.now.clip or 100) / 100 or 1
+    if S == 1 then if next(B.sped) then B.clips_off() end return end
+    for name, e in pairs(enemy.remote or {}) do
+        local L = e.bank and e.motion and B.layer_of(name)
+        if L then
+            local want, sp = e.grab and 1 or B.clip_rate(e, name, S), tonumber(CFG.door.get(L, "get_Speed"))
+            local mine = B.sped[name]
+            if sp and not B.near(sp, want) and (B.near(sp, 1) or mine and B.near(sp, mine.speed)) then -- (a speed somebody else set is left)
+                CFG.door.try(L, "set_Speed", want + 0.0)
+                B.sped[name] = want ~= 1 and { layer = L, speed = want } or nil
+                B.n.clip_speeds = B.n.clip_speeds + 1
+            end
+        end
+    end
+end
+function CFG.bal.clips_off()
+    local B = CFG.bal
+    for name, r in pairs(B.sped) do
+        local sp = tonumber(CFG.door.get(r.layer, "get_Speed"))
+        if sp and B.near(sp, r.speed) then CFG.door.try(r.layer, "set_Speed", 1.0) end
+        B.sped[name] = nil
+    end
+    B.seen = {}
+end
+-- (13.55) AMMUNITION PICKED UP. insertInventry is what every box, drawer and shelf goes through on the way into the bag (not crafting, the item box, the inventory being restored: they call Inventory.addItem
+-- themselves). The number is changed just before the game adds it. What the rounding leaves is kept for the next box of that kind, so 75 % of 2 + 2 is 3.
+function CFG.bal.pickup(o)
+    local B, v = CFG.bal, CFG.bal.now
+    if not v or v.ammo == 100 then return nil end
+    local item = o:call("findItemBehavior")
+    if item == nil then return nil end
+    local id = items.id_of and items.id_of(item)
+    if not id or items.category_of(item, id) ~= 2 or items.is_fuel(id) then return nil end -- (2 = ammunition, the game's own ApplyItemCategories)
+    B.n.pickups = B.n.pickups + 1
+    local addr, go = item:get_address(), item:call("get_GameObject")
+    if B.refused[addr] == id then return nil end -- it did not fit a moment ago: its own number
+    local p, name = go:call("get_Transform"):call("get_Position"), tostring(go:call("get_Name"))
+    for _, d in ipairs(give.ground_drops or {}) do -- (what a player dropped is not scaled again; read only, give.ground_check marks it afterwards)
+        if d.name == name and d.placed and d.placed[1] and (p.x - d.placed[1]) ^ 2 + (p.y - d.placed[2]) ^ 2 + (p.z - d.placed[3]) ^ 2 < 4 then return nil end
+    end
+    local num, most = tonumber(item:call("getStackNum")), tonumber(item:call("getMaxStackNum"))
+    if not num or num < 1 then return nil end
+    local was = B.carry[id] or 0
+    local all = num * v.ammo / 100 + was
+    local k = math.max(1, math.min(most and most > 0 and math.max(most, num) or num, math.floor(all + 1e-6)))
+    B.carry[id] = math.max(-1, math.min(1, all - k))
+    if k == num then return nil end
+    k = math.tointeger(k) or k
+    item:call("setStackNum", k)
+    B.n.pickups_changed = B.n.pickups_changed + 1
+    return { item = item, id = id, addr = addr, num = num, k = k, was = was }
+end
+function CFG.bal.picked(r) -- after the game's call: still lying there = it did not fit
+    local B = CFG.bal
+    if r.item:call("isDropOrSceneSet") ~= true then B.note(string.format("%s: %d instead of %d", r.id, r.k, r.num)) return end
+    if tonumber(r.item:call("getStackNum")) == r.k then r.item:call("setStackNum", r.num) B.carry[r.id] = r.was end
+    B.refused[r.addr] = r.id
+    B.n.pickups_given_back = B.n.pickups_given_back + 1
+    B.note(string.format("%s did not fit: %d again", r.id, r.num))
+end
+function CFG.bal.pick_install()
+    local B = CFG.bal
+    if B.hooked ~= nil then return end
+    local td = sdk.find_type_definition("app.InteractObjectBase")
+    local m = td and td:get_method("insertInventry")
+    B.hooked = m ~= nil
+    if not m then return end
+    sdk.hook(m, function(args)
+        local ok, r = pcall(function() return B.pickup(sdk.to_managed_object(args[2])) end)
+        if not ok then B.n.pick_errors, B.last_error = (B.n.pick_errors or 0) + 1, tostring(r):sub(1, 160) end
+        B.picks[#B.picks + 1] = ok and r or false
+    end, function(retval)
+        local r = table.remove(B.picks)
+        if r then pcall(B.picked, r) end
+        return retval
+    end)
 end
 function CFG.bal.step(now)
     local B, here = CFG.bal, peer_present(now)
-    local want = 0
+    local want, name = nil, B.host_name
     if state.role == "host" then
         B.read(now)
-        local c = B.choice
-        if here and c.on then want = c[(c.enemies ~= c.bosses and B.boss_near()) and "bosses" or "enemies"] end
-        if here and (want ~= B.sent or now - B.sent_at >= B.AGAIN_S) then
-            B.sent, B.sent_at = want, now
-            net_send(B.MSG, tostring(want))
-        end
+        name = B.choice.name
+        if here and B.choice.on then want = B.pick(B.choice, B.boss_near(), B.players()) end
     elseif here and B.host_at and now - B.host_at <= B.GONE_S then
-        want = B.host_level or 0
+        want, name = B.host_v, name or "the host's numbers"
     end
-    if CFG.busy and CFG.busy.busy then return end -- (a load: nothing is touched)
-    if want == 0 and B.level == 0 and next(B.recs) == nil then return end -- (never used: the game is not even asked)
-    B.set(want)
-    if want ~= B.level then
-        if B.level == 0 or want == 0 then chat_add("Balancing", want == 0 and "off: the game's own numbers" or "on (experimental), the host's choice") end
-        B.level = want
-        B.last = string.format("%.1f level %d", now, want)
-        say("balancing: level " .. want)
+    if CFG.busy and CFG.busy.busy then -- (a load: the game's own numbers, until it is over)
+        if next(B.recs) or next(B.sped) or B.now then B.set(nil) end
+        return
+    end
+    if want or B.now or next(B.recs) then B.set(want) end -- (never used: the game is not even asked)
+    if state.role == "host" and here then B.tell(want, now) end
+    local on = want and name or false
+    if on ~= (B.said or false) then
+        chat_add("Balancing", on and ("on (experimental): " .. tostring(on) .. ", the host's choice") or "off: the game's own numbers")
+        B.said = on
+    end
+    local text = B.text(want)
+    if text ~= B.last_text then
+        B.last_text, B.last = text, string.format("%.1f %s", now, text)
+        B.note(text)
+        say("balancing: " .. text)
     end
 end
 function CFG.bal.update(now)
     local B = CFG.bal
-    if now - B.at < B.EVERY or B.dead then return end
+    if B.dead then return end
+    if state.role ~= "host" and now - B.clip_at >= B.CLIP_EVERY then
+        B.clip_at = now
+        local ok, err = pcall(B.clips, now)
+        if not ok then B.n.clip_errors, B.last_error = (B.n.clip_errors or 0) + 1, tostring(err):sub(1, 160) end
+    end
+    if now - B.at < B.EVERY then return end
     B.at = now
     local ok, err = pcall(B.step, now)
     if not ok then
         B.n.errors, B.last_error = B.n.errors + 1, tostring(err):sub(1, 160)
-        if B.n.errors >= 10 then B.dead = true pcall(B.set, 0) end
+        if B.n.errors >= 10 then B.dead = true pcall(B.set, nil) end
     end
+end
+function CFG.bal.panel() -- a line in the script's own menu, both players
+    local B = CFG.bal
+    if B.now then imgui.text("Balancing (the host's choice, experimental): " .. tostring(B.said or "")) imgui.text("    " .. B.text(B.now)) end
 end
 function CFG.bal.report()
     local B, t = CFG.bal, {}
-    for _, r in pairs(B.recs) do t[#t + 1] = string.format("own: players' hits x%.3f, players take x%.3f; level %d", r.a, r.d, r.level) end
-    return { about = "13.23 EXPERIMENTAL: level 0 normal, 1 hard, 2 very hard", level = B.level, my_choice = B.choice, sets = t, counts = B.n, last = B.last, stopped = B.dead, last_error = B.last_error }
+    for _, r in pairs(B.recs) do t[#t + 1] = string.format("%s: the game's %.3f, now %.3f", r.field, r.own, r.left) end
+    table.sort(t)
+    return { about = "13.55 EXPERIMENTAL: percent of the game's own numbers", preset = B.said or "off", in_use = B.text(B.now), my_choice = B.choice, from_the_host = state.role ~= "host" and B.host_v or nil,
+        players = B.players(), written_now = t, counts = B.n, enemies_with_another_clip_speed = next(B.sped) and B.sped_names() or nil, pickup_hook = B.hooked, left_over_from_rounding = B.carry, log = B.log,
+        last = B.last, stopped = B.dead, last_error = B.last_error }
 end
-net_on(CFG.bal.MSG, function(payload)
-    local v = math.tointeger(tonumber(payload))
-    if state.role == "host" or not v or not CFG.bal.STEPS[v] then return end
-    CFG.bal.host_level, CFG.bal.host_at, CFG.bal.n.heard = v, os.clock(), CFG.bal.n.heard + 1
-end)
+function CFG.bal.sped_names() local t = {} for name, r in pairs(CFG.bal.sped) do t[#t + 1] = string.format("%s x%.2f", name, r.speed) end return t end
 
 -- Called for every setGamemode(value) the game makes.
 RE7.on_death_signal = function(source)
@@ -50965,7 +51216,7 @@ function J.their_hit(part, side, stun, group, text)
         amounts = {}
         local okp, rp = pcall(function() return tonumber(ac:get_field("CurrentResistParameter"):call("findResistParts", part, side)) end)
         if not okp or not rp then J.n.part_unknown = (J.n.part_unknown or 0) + 1 return end
-        for i, u in ipairs(L) do amounts[i] = (math.floor(tonumber(u:get_field("partsTypes")) or 0) >> rp) & 1 == 1 and stun * J.STUN_RATE or 0 end
+        for i, u in ipairs(L) do amounts[i] = (math.floor(tonumber(u:get_field("partsTypes")) or 0) >> rp) & 1 == 1 and stun * J.STUN_RATE * (CFG.bal and CFG.bal.stun() or 1) or 0 end
         J.n.worked_out = (J.n.worked_out or 0) + 1
     end
     J.n.their_hits = J.n.their_hits + 1
@@ -55282,6 +55533,7 @@ re.on_draw_ui(function()
         imgui.tree_pop()
     end
 
+    pcall(CFG.bal.panel) -- (13.55) what the host's balancing is, while it is on
     if imgui.tree_node("Items") then -- (10.22) one tab for the pickups and for giving and dropping (they were "Items: sync pickups" and "Items: give and drop")
         local ok, err = pcall(function()
             imgui.text("PICKUPS: what one of you picks up, the other gets too.")

@@ -4691,15 +4691,59 @@ static void test_health_bars(const fs::path& tmp) {
 }
 
 // 12.31: the "When a player dies" choices (re7mp_death.json): same behaviour as the health-bars file, with three fields
-static void test_balance_options(const fs::path& tmp) {  // (13.23)
+static void test_balance_options(const fs::path& tmp) {  // (13.23, 13.55)
     const fs::path dir = tmp / "bal";
     BalanceOptions o;
     uint64_t seq = 0, seq2 = 0;
     bool wrote = false;
-    CHECK(!o.on && !read_balance(dir, o, seq));  // off unless asked for
-    CHECK(sync_balance(dir, BalanceOptions{true, 1, 2}, &wrote) && wrote && read_balance(dir, o, seq) && o == (BalanceOptions{true, 1, 2}) && seq > 0);
-    CHECK(sync_balance(dir, BalanceOptions{true, 1, 2}, &wrote) && !wrote);
-    CHECK(sync_balance(dir, BalanceOptions{false, 9, -1}, &wrote) && wrote && read_balance(dir, o, seq2) && o == (BalanceOptions{false, 0, 0}) && seq2 > seq);
+    CHECK(!o.on && o.preset == kBalanceRecommended && !balance_is_custom(o) && !read_balance(dir, o, seq));  // off unless asked for; the recommended preset waits
+    o.on = true;
+    CHECK(sync_balance(dir, o, &wrote) && wrote);
+    BalanceOptions r;
+    CHECK(read_balance(dir, r, seq) && r == o && seq > 0);
+    CHECK(sync_balance(dir, o, &wrote) && !wrote);
+    {
+        std::ifstream f(balance_file(dir), std::ios::binary);
+        std::stringstream ss;
+        ss << f.rdbuf();
+        const std::string t = ss.str();
+        auto in = [&](const char* w) { return t.find(w) != std::string::npos; };
+        CHECK(in("\"name\":\"Two players (recommended)\"") && in("\"hits\":75") && in("\"ammo\":125") && in("\"team\":true") && in("\"enemies\":1,\"bosses\":1"));  // the last two: a script from before the presets
+    }
+    // the presets: inside the limits, each harder than the one before, and none of them "Custom"
+    for (size_t k = 0; k < kBalancePresets.size(); ++k) {
+        const BalanceOptions q = balance_with_preset(o, static_cast<int>(k));
+        CHECK(q.on && !balance_is_custom(q) && balance_name(q) == kBalancePresets[k].name && balance_clean(q) == q && balance_preset_from(kBalancePresets[k].key) == static_cast<int>(k));
+        if (k > 0) CHECK(q.v[kBalHits] < kBalancePresets[k - 1].v[kBalHits] && q.v[kBalTakes] > kBalancePresets[k - 1].v[kBalTakes] && q.v[kBalBossHits] < kBalancePresets[k - 1].v[kBalBossHits]);
+        BalanceValues v{};
+        CHECK(balance_values_from(balance_values_text(q.v), v) && v == q.v);
+        CHECK(std::string(kBalancePresets[k].note).size() < 260);  // it has to fit its place on the page
+    }
+    // a number changed by hand
+    o.v[kBalHits] = 80;
+    CHECK(balance_is_custom(o) && balance_name(o) == "Custom" && sync_balance(dir, o, &wrote) && wrote && read_balance(dir, r, seq2) && r == o && seq2 > seq);
+    CHECK(!balance_is_custom(balance_with_preset(o, o.preset)));
+    // limits
+    o.v[kBalHits] = 1; o.v[kBalMore] = 99; o.v[kBalPause] = -5; o.preset = 77;
+    const BalanceOptions q = balance_clean(o);
+    CHECK(q.v[kBalHits] == 40 && q.v[kBalMore] == 4 && q.v[kBalPause] == 0 && q.preset == kBalanceRecommended);
+    int n = -1;
+    CHECK(balance_parse(kBalHits, " 90 % ", n) && n == 90 && balance_parse(kBalHits, "9999999999", n) && n == 150 && balance_parse(kBalHits, "-3", n) && n == 40);
+    n = 7;
+    CHECK(!balance_parse(kBalHits, "", n) && !balance_parse(kBalHits, "a lot", n) && !balance_parse(kBalHits, "%", n) && !balance_parse(kBalHits, "1.5", n) && n == 7);
+    BalanceValues v{};
+    CHECK(!balance_values_from("", v) && !balance_values_from("75,125", v) && !balance_values_from("1,2,3,4,5,6,7,8,9,10,11,12", v) && !balance_values_from("75,x,75,100,1,50,70,125,85,100,125", v));
+    // what was chosen before the presets existed
+    const BalanceOptions old = balance_from_old(true, 1, 2);
+    CHECK(old.on && balance_is_custom(old) && !old.team && old.v[kBalHits] == 75 && old.v[kBalTakes] == 125 && old.v[kBalBossHits] == 55 && old.v[kBalBossTakes] == 150 && old.v[kBalStun] == 100 && old.v[kBalMore] == 0 && old.v[kBalAmmo] == 100);
+    CHECK(balance_from_old(false, 1, 1) == BalanceOptions{});  // never switched on: the recommended preset
+    CHECK(balance_from_old(true, 9, -1).v[kBalHits] == 100);
+    {
+        std::ofstream f(balance_file(dir), std::ios::binary | std::ios::trunc);
+        f << "{\"on\":true,\"enemies\":2,\"bosses\":0,\"seq\":12}\n";
+    }
+    CHECK(read_balance(dir, r, seq) && seq == 12 && r.on && r.v[kBalHits] == 55 && r.v[kBalTakes] == 150 && r.v[kBalBossHits] == 100);
+    CHECK(balance_old_step(100) == 0 && balance_old_step(75) == 1 && balance_old_step(50) == 2);
 }
 static void test_death_options(const fs::path& tmp) {
     const fs::path dir = tmp / "dw";
@@ -5993,7 +6037,7 @@ static void test_ui_theme() {
     CHECK(has(death_mode_note(3), "Experimental") && has(death_mode_note(3), "free camera") && !has(death_mode_note(4), "xperimental"));
     CHECK(!death_auto_matters(2) && death_auto_matters(3) && death_auto_matters(4));
     CHECK(std::string(death_auto_label()) == "An autosave brings a dead player back too");
-    CHECK(has(balance_text(), "WARNING: experimental") && has(balance_heading(), "EXPERIMENTAL") && kBalanceRows[0].works && kBalanceRows[1].works && !kBalanceRows[2].works && !kBalanceRows[3].works);  // (13.23)
+    CHECK(has(balance_text(), "WARNING: experimental") && has(balance_heading(), "EXPERIMENTAL") && balance_hint(75, 40, 150, "%") == "preset 75% (40 to 150)");  // (13.23, 13.55)
     // The window: it opens wider than its smallest size, stretches only as much as it was enlarged, and the log is what gives way vertically
     using ui_layout::extra_for;
     using ui_layout::client_height;
@@ -6177,6 +6221,14 @@ int main() {
         test_save_resign(tmp);
         fs::remove_all(tmp);
         std::printf(g_failed ? "%d check(s) FAILED\n" : "resign checks passed\n", g_failed);
+        return g_failed ? 1 : 0;
+    }
+    if (std::getenv("RE7MP_ONLY_BALANCE")) {  // (13.55) quick run of the balancing options and the window's words only
+        test_balance_options(tmp);
+        test_future_ui();
+        test_ui_theme();
+        fs::remove_all(tmp);
+        std::printf(g_failed ? "%d check(s) FAILED\n" : "balancing checks passed\n", g_failed);
         return g_failed ? 1 : 0;
     }
     if (std::getenv("RE7MP_ONLY_INSTALLER")) {  // (13.14) quick run of the install checks only
