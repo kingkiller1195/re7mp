@@ -1,5 +1,14 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.77 (23 Dec, not released): the ship safe's door, and doors that stay shut with their flag open
+
+"the safe doesnt swing open but you can collect the items for the puzzle with the paintings". NOT RUN IN A GAME, and no report from that room; test: `lua_1377_doors.py`.
+
+- **Proven (code and level files):** the "did it really open" check for drawers, lockers and this safe (`P.run_checks`) looked for a state name ending in `PauseStart` in the level's machine. None of the eight door machines read has one, so a stuck door was always passed as fine. That name belongs to the animation's own machine (`via.motion.MotionFsm`).
+- **Not proven:** why this door's swing gets lost in the first place.
+- **Change:** `P.door_wrong` asks the animation. Stuck: the switch is thrown again, then the door's own `Open_Play`, then the animation is rested open (no swing). The safe is checked whoever opened it, the others when the other player opened them.
+- **Read next:** `world_sync` journal: "sm2270... its door is open (logic / animation)", "thrown again (try n)", "could not move its door"; `rethrown`, `checks_ok`.
+
 ## 13.76 (23 Dec, not released): each player keeps their own crate item
 
 "crates dont have any items for me". NOT RUN IN A GAME; tests: `lua_1315.py`, `lua_1354_fuel.py`.

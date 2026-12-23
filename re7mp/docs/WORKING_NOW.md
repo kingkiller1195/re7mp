@@ -4,15 +4,15 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 23 Dec, night | `re7mp.lua`: the ship safe's door, and drawers that stay shut | 13.77 |
+| nobody | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 23 Dec, Claude A: 13.75 (the captain's key is one for both) and 13.76 (each player keeps their own crate item) are pushed, NOT released, not run in a game. Nothing claimed; next free build 13.77, next alpha 48 (ask the owner)
+### 23 Dec, Claude A: 13.75 (the captain's key is one for both), 13.76 (each player keeps their own crate item) and 13.77 (the ship safe's door) are pushed, NOT released, not run in a game. Nothing claimed; next free build 13.78, next alpha 48 (ask the owner)
 
-- **Next:** the owner's playtest of the captain's cabin on the ship. Then crates: both players should find an item in each. What to read is in HANDOFF_NOTES, 13.75 and 13.76.
+- **Next:** the owner's playtest of the captain's cabin on the ship. Then crates: both players should find an item in each. What to read is in HANDOFF_NOTES, 13.75 to 13.77.
 
 ### 23 Dec, Claude A: 13.74 (remote bomb, mine lift switch, ship fuse boxes, captain's locker, Eveline's jumpscare) is out with 13.72 and 13.73 as v0.13 alpha 47 on the owner's word, not run in a game. Nothing claimed; next free build 13.75, next alpha 48 (ask the owner)
 
