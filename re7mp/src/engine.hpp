@@ -12,6 +12,7 @@
 #include <thread>
 #include <vector>
 
+#include "biorand_seed.hpp"  // (13.55)
 #include "steam_api.hpp"
 #include "transport.hpp"
 
@@ -98,6 +99,8 @@ struct Status {
     uint64_t host_steam_id = 0;       // the host's Steam ID (0 over TCP or before anybody answered): the window shows it in the Steam ID box of a joiner
     bool kicked = false;              // the host removed this player (the link stopped)
     bool lobby_open = false;          // this exe hosts a lobby for up to 4
+    std::string seed_text;            // (13.55) what to say about the players' BioRand seeds, one line a player ("" = nobody has one)
+    bool seed_clash = false;          // (13.55) ... and one of them is clearly not the same as yours
 };
 
 class Engine {
@@ -119,6 +122,10 @@ public:
     void set_bot_mode(BotMode mode);
     void set_bot_character(const std::string& key);  // (10.5) what the friend looks like; "", "auto" or "none" = it says nothing again
     void teleport_bot_here();  // stationary bot: move it to where you are now
+    void set_seed(const SeedNote& n) {  // (13.55) this PC's BioRand seed, told to the other launchers (works while running and before start)
+        std::lock_guard<std::mutex> g(mu_);
+        seed_note_ = n;
+    }
     void give_host() { give_host_req_ = true; }  // (12.116) hand the host role to the other player (only the host can)
     void kick(uint64_t id) {  // (13.24) the host removes a player (any lobby, two players too)
         std::lock_guard<std::mutex> g(mu_);
@@ -164,6 +171,7 @@ private:
     std::vector<std::string> log_;
     std::vector<std::string> bug_out_, bug_in_;  // (12.118, guarded by mu_)
     std::vector<BugFile> bug_files_out_, bug_files_in_;  // (12.119, guarded by mu_)
+    SeedNote seed_note_;  // (13.55, guarded by mu_) state "" = the window has not looked yet: nothing is sent
 };
 
 }  // namespace re7mp

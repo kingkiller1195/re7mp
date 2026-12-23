@@ -1412,7 +1412,7 @@ local function local_flags(now)
         or (lobby.phase == "done" and now < lobby.latch_until)
     if active then f = f + FLAG_READY + lobby.difficulty * 2 end
     -- (13.28) a 4-player lobby: the host says "I see you are ready" only once players 3 and 4 are ready too, or the first joiner would count down alone
-    if has(remote_flags_now(now), FLAG_READY) and not (state.role == "host" and CFG.mp and CFG.mp.waiting_for(now)) then f = f + FLAG_SEES end
+    if has(remote_flags_now(now), FLAG_READY) and not (state.role == "host" and CFG.mp and CFG.mp.waiting_for(now)) and not (CFG.biorand and CFG.biorand.block()) then f = f + FLAG_SEES end -- (13.55: nor while the BioRand seeds clash)
     if lobby.phase == "go" or (lobby.phase == "done" and now < lobby.latch_until) then f = f + FLAG_GO end
     -- what my body is doing (block / heal) rides along in the same field
     local lp = state.local_pose
@@ -1530,7 +1530,10 @@ local function update_lobby(now)
             else
                 lobby.mismatch_diff = nil
                 local others = state.role == "host" and CFG.mp and CFG.mp.waiting_for(now) -- (13.28) players 3 and 4 not ready yet (nil in a two-player game)
-                if others then
+                local seeds = CFG.biorand and CFG.biorand.block() -- (13.55) the host: a player without my BioRand seed (nil in normal play)
+                if seeds then
+                    lobby.message = seeds
+                elseif others then
                     lobby.message = "Ready. Waiting for " .. others .. " too..."
                 elseif has(rf, FLAG_SEES) or has(rf, FLAG_GO) then
                     lobby.phase = "go"
@@ -2978,7 +2981,7 @@ CFG.mp.ROUTES = {
     all = { 60, 58, 59, 42, 43, 49, 55, 12, 9, 21, 22, 45, 46, 14, 34, 65 }, -- (13.55) 65: a VR player's hands (CFG.vrhands); the host's go to players 3 and 4 too, whose one real body is the host's
     fwd = { 3, 24, 25, 57, 27, 32, 33, 56, 23, 15, 31, 13, 52, 53, 47, 36, 41 },
     up = { 48, 9, 21, 22, 45, 46, 14 },
-    live = { 4, 50, 61, 6, 29, 62, 63, 64 }, -- (13.47) 64: chat and pings with the sender's name -- (13.36) 62: the VR add-on (addons/vr.lua), a downed VR player's hands, 8 a second while they are down: to whoever may help them up
+    live = { 4, 50, 61, 6, 29, 62, 63, 64, 66 }, -- (13.55) 66: whose game has which BioRand seed (CFG.biorand) -- (13.47) 64: chat and pings with the sender's name -- (13.36) 62: the VR add-on (addons/vr.lua), a downed VR player's hands, 8 a second while they are down: to whoever may help them up
     -- (13.38) 63: whose left hand is cut off (CFG.armcut), and (13.50) whose Ethan wears the watch and what it shows (CFG.watch), (13.54) whose vision has its screen filter on (CFG.flash)
     once = { 65 }, -- (13.55) sent one time, never again and never kept: about 15 a second, and a late one is worthless (an older re7mp.exe does not know this list and sends it like any other)
 }
@@ -3812,6 +3815,14 @@ local function on_item_added(args, which)
         items.push(rec)
         return
     end
+    if CFG.biorand and CFG.biorand.own(id) then -- (13.55) see CFG.biorand.MOVED: never so in normal play
+        rec.category = items.cat_cache[id]
+        rec.action = "not sent: with a BioRand seed this key item is each player's own"
+        items.push(rec)
+        CFG.biorand.n.kept_mine = CFG.biorand.n.kept_mine + 1
+        item_note(string.format("you picked up %s: with a BioRand seed each player has one of their own, so it stays in the other player's world", id))
+        return
+    end
     if items.is_personal(id, items.cat_cache[id]) and not (rec.script_drop and items.is_fuel(id)) then -- (12.13; 13.54: not discarded fuel) a knife or a handgun is your own: nothing is sent, so it stays in the other player's world
         rec.category = items.cat_cache[id]
         rec.action = "not sent: a knife or a handgun is each player's own (personal weapon)"
@@ -3931,6 +3942,11 @@ function remove_world_item(id, name, x, y, z)
         items.machine_later = items.machine_later or {}
         items.machine_later[#items.machine_later + 1] = { id = id, name = name, x = x, y = y, z = z, at = os.clock() + (items.MACHINE_LATER_S or 5) }
         item_note(string.format("%s took %s: its own machine runs here, the item goes in %d s", state.remote_name or CFG.DEFAULT_NAME, id, items.MACHINE_LATER_S or 5))
+        return
+    end
+    if CFG.biorand and CFG.biorand.own(id) then -- (13.55) the other player's script may be older and tell it all the same
+        CFG.biorand.n.kept_theirs = CFG.biorand.n.kept_theirs + 1
+        item_note(string.format("%s took %s: with a BioRand seed yours stays where it is", state.remote_name or CFG.DEFAULT_NAME, id))
         return
     end
     if items.is_personal(id, items.cat_cache[id]) and not (items.is_fuel(id) and items.drop_taken and items.drop_taken(name, x, y, z)) then -- (13.54: discarded fuel goes) (12.13) an older build of the other player may still announce a knife or a handgun: it stays here
@@ -16181,7 +16197,9 @@ function K.lock_tick(L, now, dt, here, away)
     else
         L.flag_since = nil
     end
-    if not why and d < K.NEAR_M and found and K.has_none(L.key) then
+    -- (13.55) not for a key that a BioRand seed may have put somewhere else: the dissection room key's flag is the morgue tray's, which then holds something else, so the door would open for
+    -- nothing; and there each player has a key of their own (CFG.biorand.MOVED), so nobody is stuck without this
+    if not why and not (CFG.biorand and CFG.biorand.own(L.key)) and d < K.NEAR_M and found and K.has_none(L.key) then
         L.stood = (L.stood or 0) + dt
         local need = away and K.took[L.key] and K.STAND_S or K.LONG_S
         if L.stood >= need then why = string.format("I stand at it without the key%s", away and ", the other player is away" or "") end
@@ -24796,6 +24814,7 @@ dbg.extra = function()
         teleport = CFG.tp and CFG.tp.report() or nil, -- 12.10: the teleport to the other player
         item_use = CFG.iuse and CFG.iuse.report() or nil, -- 12.9: items used on story gimmicks
         shared_keys = CFG.sharedkey and CFG.sharedkey.report() or nil, -- 13.54
+        biorand = CFG.biorand.report(), -- 13.55
         button_sync = CFG.intr and CFG.intr.report() or nil, -- 12.11: buttons pressed by one player and pressed for the other
         enemy_wake = enemy.wake_report and enemy.wake_report() or nil, -- 12.52: driven bodies the game had asleep, switched on
         interaction_log = CFG.ilog and CFG.ilog.report() or nil, -- (12.50) every interaction the game counts, once per object
@@ -25897,6 +25916,197 @@ function V.panel()
         imgui.text("ALPHA channel (re7mp.exe build " .. tostring(CFG.chan.exe_build or "?") .. "): expect things to break; send debug.json from both players with what you were doing.")
     end
 end
+end -- do
+
+----------------------------------------------------------------------------------------------
+-- (13.55, 23 Dec, the owner: "start on the biorand support") BIORAND 7 SEEDS, STAGE R1: the same seed on both sides, items only. docs/BIORAND.md has what a seed is, the audit of every
+-- place where this script names an item, and what comes next. NOTHING HERE HAS RUN IN A GAME.
+--   * What a seed is (read in BioRand's source, github.com/biorand/re7 at da783a32a1): patch PAKs with changed items, plus BioRand's own scripts and its settings (reframework/data/BioRand7/
+--     config.json). The PAKs are the same bytes for everyone who uses the same ZIP, so a pickup has the same name and place in both games and the item sync works as before.
+--   * re7mp.exe installs the ZIP and writes re7mp_biorand.json: the seed number and a check code over all its files (it also checks a seed that was put in by hand). Read once here at the
+--     start; the game cannot change it while it runs. Without that file the seed number in BioRand's own settings is used and the files count as "not checked".
+--   * Kind 66, "s|1|<none / in / unread>|<seed number>|<check code>|<my name in a lobby of 3 or 4>": told when the other player comes, once more when I first hear theirs, and every minute.
+--     An older script says nothing: "unknown", which never holds anything up.
+--   * A clear mismatch (a seed on one side only, two numbers, the same number with other files) holds the HOST's new game in the ready check, as players who are not ready do; "Start anyway"
+--     lets it through. A joiner only shows it: the host decides. A load or Continue is not held, it is said in the chat.
+--   * MOVED: the key items BioRand puts somewhere else (its list of keys minus the ones it leaves in place, KeyItemLocationModifier.cs). In normal play some of them are one for both players
+--     (the car battery, the lug wrench, the power cable, the dissection room key): the taker's is removed from the other world, which is safe because the lock is minutes away. On a seed the
+--     battery can lie in the Main House, hours before its socket: if its holder then leaves for good, or plays on with somebody else, the other player could never finish. So with a seed each of
+--     these stays in both worlds, one for each player. What a key opens is opened in both games as before, so the second one is only a spare. The ids BioRand leaves in place (the hatch key,
+--     the fuses, the bolt cutters, the ox statuette, the key cards, the lantern, the serum parts ...) keep their normal rules.
+----------------------------------------------------------------------------------------------
+CFG.biorand = { on = true, MSG = 66, SEND_S = 60, RETRY_S = 5, EVERY = 1, LOOK_S = 30, LOOKS = 20, UNKNOWN_S = 20, WARN_S = 300, at = -100, looks = 0, look_at = -100, sent_at = -100,
+    me = { state = "none", seed = "", fp = "" }, others = {}, said = {}, override = false, clash = nil, lines = {},
+    MOVED = { ["3crestkeya"] = true, ["3crestkeyb"] = true, battery = true, pendulumclock = true, morguekey = true, workroomkey = true, talismankey = true, crank = true,
+        silhouettepazzlepiece = true, silhouettepazzlepieceoldhouse = true, evcable = true, evopener = true, sparekey = true, ethancarkey = true },
+    CLASH = { only_me = true, only_them = true, other_seed = true, other_files = true },
+    n = { sent = 0, heard = 0, kept_mine = 0, kept_theirs = 0, held = 0 } }
+do
+local B = CFG.biorand
+-- my game runs a seed (whatever the other player has)
+function B.active() return B.on and B.me.state ~= "none" end
+-- a key item the seed may have moved: each player's own (MOVED). False in normal play.
+function B.own(id) return B.active() and type(id) == "string" and B.MOVED[(id:lower():gsub("[^%w]", ""))] == true end
+
+-- What the settings switch on that co-op cannot do yet (stage R2). The names of the options: BioRand's default-profile.json.
+function B.unsupported_in(cfg)
+    local out = {}
+    local function num(key, none) return tonumber(cfg[key]) or none end
+    if cfg["random-enemies"] == true or num("extra-enemy-amount", 0) > 0 or num("enemy-multiplier", 1) > 1 then out[#out + 1] = "swapped or extra enemies" end
+    if cfg["random-events"] == true then out[#out + 1] = "random events" end
+    if type(cfg["start-chapter"]) == "string" and cfg["start-chapter"] ~= "Normal" and cfg["start-chapter"] ~= "" then out[#out + 1] = "another starting chapter" end
+    if cfg["pause-inventory"] == true then out[#out + 1] = "the inventory that pauses the game" end
+    return out
+end
+-- Which seed is in my game folder? Only reads two small files; false = look again later (the launcher may still be checking a seed that was put in by hand).
+function B.look()
+    B.looks = B.looks + 1
+    local okr, rec = pcall(json.load_file, "re7mp_biorand.json")
+    local okc, cfg = pcall(json.load_file, "BioRand7/config.json")
+    rec = okr and type(rec) == "table" and rec or nil
+    cfg = okc and type(cfg) == "table" and cfg or nil
+    local num = cfg and tonumber(cfg["biorand-seed"])
+    local seed = num and num >= 0 and num < 1e15 and string.format("%d", math.floor(num)) or ""
+    local me = { state = "none", seed = "", fp = "", unsupported = {} }
+    if rec and rec.state == "in" and not cfg then -- a seed without scripts has no such settings file; one with scripts must have it
+        me.state, me.seed = "in", type(rec.seed) == "string" and rec.seed:match("^%d*$") or ""
+        for _, f in ipairs(type(rec.files) == "table" and rec.files or {}) do
+            if type(f) == "table" and f.p == "reframework/data/BioRand7/config.json" then me.state = "unread" end
+        end
+    elseif cfg then
+        me.state, me.seed = "unread", seed
+        if rec and (rec.state == "in" or rec.state == "hand") and (rec.seed == seed) then me.state = "in" end
+        me.unsupported = B.unsupported_in(cfg)
+    elseif rec and rec.state == "installing" then
+        me.state = "unread"
+    end
+    if me.state == "in" then
+        me.fp = type(rec.fp) == "string" and rec.fp:match("^%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x%x$") or ""
+        if me.fp == "" then me.state = "unread" end
+    end
+    if #me.unsupported == 0 and rec and me.state ~= "none" and type(rec.unsupported) == "table" then
+        for _, t in ipairs(rec.unsupported) do if type(t) == "string" then me.unsupported[#me.unsupported + 1] = t:sub(1, 80) end end
+    end
+    if me.state ~= B.me.state or me.fp ~= B.me.fp or me.seed ~= B.me.seed then B.sent_at = -100 end
+    B.me = me
+    return me.state ~= "unread"
+end
+
+-- mine against theirs (nil = nothing heard from them): the same rules as compare_seeds in the launcher's biorand_seed.cpp
+function B.match(a, b)
+    local mine, theirs = a.state ~= "none", b ~= nil and b.state ~= "none"
+    if b == nil then return mine and "unknown" or "none" end
+    if not mine and not theirs then return "none" end
+    if not theirs then return "only_me" end
+    if not mine then return "only_them" end
+    if a.seed ~= "" and b.seed ~= "" and a.seed ~= b.seed then return "other_seed" end
+    if a.fp == "" or b.fp == "" then return "not_checked" end
+    return a.fp == b.fp and "same" or "other_files"
+end
+function B.text(m, who, b)
+    local function num(n) return n and n.seed ~= "" and ("seed " .. n.seed) or "a seed" end
+    if m == "same" then return who .. " has the same BioRand seed as you (" .. num(B.me) .. ")." end
+    if m == "only_me" then return who .. " has NO BioRand seed, you have " .. num(B.me) .. ". They need your ZIP (re7mp.exe, BioRand 7 page), then a restart of their game." end
+    if m == "only_them" then return who .. " has a BioRand seed (" .. num(b) .. ") and you have NONE. Get their ZIP (re7mp.exe, BioRand 7 page), then restart your game." end
+    if m == "other_seed" then return who .. " has ANOTHER BioRand seed (" .. num(b) .. ", yours is " .. num(B.me) .. "). Both of you need the same ZIP." end
+    if m == "other_files" then return who .. " has the same BioRand seed number, but OTHER FILES. Both of you need the same ZIP." end
+    if m == "not_checked" then return "The BioRand seeds of you and " .. who .. " could not be compared. Make sure you both used the same ZIP." end
+    if m == "unknown" then return who .. "'s version of the mod does not say which BioRand seed they have. Make sure you both used the same ZIP." end
+    return nil
+end
+
+-- Who is here now: the other player, and players 3 and 4.
+function B.people(now)
+    local list = {}
+    if peer_present(now) then list[1] = state.remote_name or CFG.DEFAULT_NAME end
+    for _, p in pairs(CFG.mp and CFG.mp.peers or {}) do if type(p.name) == "string" then list[#list + 1] = p.name end end
+    return list
+end
+function B.send(now)
+    B.sent_at = now
+    B.n.sent = B.n.sent + 1
+    local name = tostring(CFG.team and CFG.team.me or ""):gsub("|", " ") -- (only known, and only needed, in a lobby of 3 or 4)
+    net_send(B.MSG, string.format("s|1|%s|%s|%s|%s", B.me.state, B.me.seed, B.me.fp, name))
+end
+net_on(B.MSG, function(payload)
+    local st, seed, fp, name = payload:match("^s|1|(%a+)|(%d*)|(%x*)|([^|]*)$")
+    if st ~= "none" and st ~= "in" and st ~= "unread" then return end
+    B.n.heard = B.n.heard + 1
+    if name == "" then name = state.remote_name or CFG.DEFAULT_NAME end
+    local first = B.others[name] == nil
+    B.others[name] = { state = st, seed = #seed <= 20 and seed or "", fp = #fp == 16 and fp or "", at = os.clock() }
+    if first and os.clock() - B.sent_at > 1 then B.send(os.clock()) end -- answered once: mine may have been lost before they were there (as the version message, 12.31j)
+    B.at = -100 -- compared at once
+end)
+
+-- Holds the host's new game (called from the ready check and the flags, every frame: only a stored answer). nil = nothing in the way.
+function B.block()
+    if not B.on or not B.clash or B.override or state.role ~= "host" or RE7.dlc_name then return nil end
+    return B.clash .. " Or: Insert, RE7 Multiplayer, Start anyway."
+end
+
+function B.update(now)
+    if not B.on or now - B.at < B.EVERY then return end
+    B.at = now
+    if B.me.state == "unread" and B.looks < B.LOOKS and now - B.look_at >= B.LOOK_S then B.look_at = now pcall(B.look) end
+    local here = B.people(now)
+    if #here == 0 then
+        B.others, B.said, B.override, B.clash, B.lines, B.seen_at, B.sent_at = {}, {}, false, nil, {}, nil, -100
+        return
+    end
+    B.seen_at = B.seen_at or now
+    for name, o in pairs(B.others) do -- (somebody who left a lobby of 3 or 4: asked again when they are back)
+        local there = false
+        for _, who in ipairs(here) do there = there or who == name end
+        if not there and now - o.at > 10 then B.others[name] = nil end
+    end
+    if now - B.sent_at >= (next(B.others) and B.SEND_S or B.RETRY_S) and (next(B.others) or now - B.seen_at < 60 or now - B.sent_at >= B.SEND_S) then B.send(now) end
+    local clash, lines = nil, {}
+    for _, who in ipairs(here) do
+        local o = B.others[who]
+        local m = B.match(B.me, o)
+        if m == "unknown" and now - B.seen_at < B.UNKNOWN_S then m = "none" end -- their first message may still be on its way
+        local text = B.text(m, who, o)
+        if text then lines[#lines + 1] = text end
+        if B.CLASH[m] and not clash then clash = text end
+        local s = B.said[who]
+        if text and (s == nil or s.m ~= m or (B.CLASH[m] and now - s.at > B.WARN_S)) then
+            B.said[who] = { m = m, at = now }
+            chat_add("BioRand", text)
+            say("biorand: " .. text)
+        elseif not text then B.said[who] = nil end
+    end
+    if clash ~= nil and B.clash == nil then B.n.held = B.n.held + 1 end
+    if clash == nil then B.override = false end
+    B.clash, B.lines = clash, lines
+    if B.me.unsupported and #B.me.unsupported > 0 and not B.said_unsupported then
+        B.said_unsupported = true
+        chat_add("BioRand", "This seed also uses what co-op does not support yet: " .. table.concat(B.me.unsupported, "; ") .. ". Your two games will differ there.")
+    end
+end
+
+function B.panel()
+    if not B.active() and #B.lines == 0 then return end
+    local function red(text) if not pcall(imgui.text_colored, text, 0xFF3030FF) then imgui.text(text) end end
+    if B.active() then
+        imgui.text("BioRand 7 (experimental): " .. (B.me.seed ~= "" and ("seed " .. B.me.seed) or "a seed") .. (B.me.state == "unread" and ", its files were not checked (start re7mp.exe)" or "") .. ". Start a new game for each seed.")
+        if #B.me.unsupported > 0 then red("Not supported in co-op yet, but in this seed: " .. table.concat(B.me.unsupported, "; ")) end
+    end
+    for _, t in ipairs(B.lines) do if t == B.clash then red(t) else imgui.text(t) end end
+    if B.clash and state.role == "host" and not B.override and imgui.button("Start anyway (the games will not match)##biorand") then
+        B.override = true
+        say("biorand: the host lets a new game start although the seeds differ")
+    end
+end
+function B.report()
+    local others, loaded = {}, nil
+    for _, o in pairs(B.others) do others[#others + 1] = { state = o.state, seed = o.seed, check_code = o.fp } end -- (no names)
+    -- are BioRand's scripts in the same Lua state as this one? The answer decides how stage R2 can keep its enemy modules idle on the joiner (docs/BIORAND.md)
+    pcall(function() loaded = package.loaded["BioRand7/context"] ~= nil end)
+    return { about = "13.55: the BioRand seed of this game and the other players' (kind 66)", on = B.on, mine = { state = B.me.state, seed = B.me.seed, check_code = B.me.fp, not_supported = B.me.unsupported }, others = others,
+        clash = B.clash ~= nil, start_anyway = B.override, looks = B.looks, counts = B.n, biorand_scripts_in_our_lua = loaded }
+end
+pcall(B.look)
 end -- do
 
 ----------------------------------------------------------------------------------------------
@@ -55780,6 +55990,7 @@ re.on_frame(function()
         say("enemy/item update error: " .. tostring(erre))
     end
     pcall(CFG.ver.update, now)
+    pcall(CFG.biorand.update, now) -- (13.55)
     PF.mark("version check")
     local okp, errp = pcall(pstat.update, now) -- on its own: an enemy error must not stop the health module, nor the reverse
     if not okp and now - (state.health_err_at or 0) > 5 then
@@ -55842,6 +56053,7 @@ re.on_draw_ui(function()
     state.ui_at = os.clock() -- (9.36: the REFramework menu is open: the debug file may be written every 2 s instead of every 15 s)
     if not imgui.tree_node("RE7 Multiplayer v" .. CFG.RELEASE) then return end
     pcall(CFG.ver.panel)
+    pcall(CFG.biorand.panel) -- (13.55: nothing is drawn in normal play)
     pcall(CFG.reset.panel) -- (9.33) reset to defaults, two clicks
     pcall(CFG.tp.panel) -- (12.10) teleport to the other player
     pcall(CFG.tp.panel2) -- (12.47)

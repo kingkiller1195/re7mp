@@ -24,6 +24,7 @@
 #include <deque>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <iterator>
 #include <memory>
 #include <mutex>
@@ -123,7 +124,7 @@ enum : int {
     IDC_PORT_LBL = 1043,     // (12.31) gone with it
     IDC_ENEMY = 1044,       // 10.19: the "Sync enemies and the Molded" box (ticked unless the ini says otherwise)
     IDC_ALPHA_BTN = 1045,   // (10.24) "Join the alpha..." / "Leave the alpha..."
-    IDC_FUT_BIORAND = 1046,  // (10.25) "BioRand 7 randomizer" in the top strip: NOT IMPLEMENTED, only saved (re7mp.ini, biorand=)
+    // (13.55) 1046 was the BioRand switch that did nothing (re7mp.ini, biorand=): its page works now, see IDC_BR_ADD
     IDC_FUT_VR = 1047,       // (10.25) "VR support" in the top strip, saved in re7mp.ini (vr=); (13.36) it installs / removes the VR add-on (addons/vr.lua, resource 106)
     IDC_HEALTHBARS = 1048,   // 12.4: the "Health bars above enemies" box (ticked unless the ini says otherwise)
     // (12.31) the "When a player dies" rows, the header (tabs and buttons), the credit line and the Resident Evil 8 tab
@@ -141,6 +142,9 @@ enum : int {
     IDC_TAB_BIORAND = 1062,  // (12.31, 16:33) the red BioRand 7 menu in the top right (an owner-drawn button that acts as the third tab)
     IDC_BR_HEAD = 1063,      // ... and its page: the heading, the text
     IDC_BR_TEXT = 1064,
+    IDC_BR_STATUS = 1120,    // (13.55) which seed is in, and whether the other players have the same one
+    IDC_BR_ADD = 1121,       // (13.55) "Add seed ZIP..."
+    IDC_BR_REMOVE = 1122,    // (13.55) "Remove seed"
     IDC_RE8_FRIEND = 1065,   // (12.31, 29 Nov) the Resident Evil 8 page: the friend's SteamID64 box, its hint, the three buttons, the status line, the Linux launch option
     IDC_RE8_FRIEND_LBL = 1066,
     IDC_RE8_HINT = 1067,
@@ -440,7 +444,7 @@ void save_ini() {
     }
     WritePrivateProfileStringW(L"re7mp", L"channel", g_alpha.on ? L"alpha" : L"stable", p.c_str());  // (10.24)
     // (10.25) the two "coming later" boxes: saved and nothing else (future_ui.hpp). Only the program reads these two lines.
-    WritePrivateProfileStringW(L"re7mp", L"biorand", IsDlgButtonChecked(g.hwnd, IDC_FUT_BIORAND) == BST_CHECKED ? L"1" : L"0", p.c_str());
+    WritePrivateProfileStringW(L"re7mp", L"biorand", nullptr, p.c_str());  // (13.55) the old switch that did nothing is taken out
     WritePrivateProfileStringW(L"re7mp", L"vr", IsDlgButtonChecked(g.hwnd, IDC_FUT_VR) == BST_CHECKED ? L"1" : L"0", p.c_str());
     // (12.31, 29 Nov) the Resident Evil 8 page: the friend's SteamID64 for croissant's installer, and the release it last installed (nothing written when empty)
     const std::wstring re8_friend = get_text(GetDlgItem(g.hwnd, IDC_RE8_FRIEND));
@@ -545,8 +549,6 @@ void load_ini() {
         g.dark = ui_theme::theme_from_ini(narrow(buf), system_prefers_dark());  // no choice saved yet: the Windows setting
     }
     // (10.25) the two "coming later" boxes start OFF; only an ini that says yes (future_flag_on) ticks one. Nothing else reads them.
-    GetPrivateProfileStringW(L"re7mp", L"biorand", L"0", buf, 1024, p.c_str());
-    CheckDlgButton(g.hwnd, IDC_FUT_BIORAND, future_flag_on(narrow(buf)) ? BST_CHECKED : BST_UNCHECKED);
     // (12.31, 29 Nov) the Resident Evil 8 page: the SteamID64 box and the release this tab last installed.
     // (12.41, 3 Dec: "the steamid64 for re8 should autofill with your current id64") The box follows YOUR id (autofill_re8_id, after the window is made) unless an id was picked or typed
     // there: re8_friend_picked=1 keeps what was saved. The old fallback to the RE7 Steam box's id (the friend's) is gone.
@@ -857,6 +859,8 @@ void show_friends_menu() {
 // program that runs as Spacewar (480) is what the log lines are for. Side effect: while this is on, Steam shows you as playing Spacewar.
 constexpr UINT kMsgListen = WM_APP + 3;
 void do_start();
+void look_for_seed(bool again);  // (13.55) with the BioRand page below
+bool seed_job_running();
 void update_enabled();
 
 
@@ -3610,6 +3614,11 @@ void do_start() {
         MessageBoxW(g.hwnd, L"Pick your RE7 folder first (Detect or Browse, on the settings page).", L"Molded Together Launcher", MB_ICONINFORMATION);
         return;
     }
+    look_for_seed(false);  // (13.55) only does something when the folder was changed since the last look
+    if (seed_job_running()) {  // (13.55) the game must not read a seed that is being written
+        MessageBoxW(g.hwnd, L"A BioRand seed is being checked or put in: try again in a few seconds.", L"Molded Together Launcher", MB_ICONINFORMATION);
+        return;
+    }
     if (!keep_mod_current(game, KeepWhen::Start)) {  // (13.14) an old script with a new launcher is never started
         log_line("Not started: the mod in your RE7 folder could not be updated.");
         return;
@@ -4087,18 +4096,204 @@ void on_vr_box(bool on) {
 }
 
 void on_future_box(FutureFeature f) {
-    const bool on = IsDlgButtonChecked(g.hwnd, f == FutureFeature::Vr ? IDC_FUT_VR : IDC_FUT_BIORAND) == BST_CHECKED;
+    const bool on = vr_box_ticked();
     save_ini();
     update_vr_link();
     log_line(future_log_line(f, on));
-    if (f == FutureFeature::Vr) {  // (13.36) the VR box does something now
-        on_vr_box(on);
+    on_vr_box(on);  // (13.36) it installs / removes the VR add-on
+}
+
+// ---------------------------------------------------------------- the BioRand 7 page (13.55)
+// biorand_seed.hpp does the work; here are the two buttons and a worker thread, so the window never waits for a big ZIP. One job at a time; "Start" waits for it.
+
+constexpr UINT kMsgSeedJob = WM_APP + 40;
+
+struct SeedJob {
+    enum What { Look, Read, Install, Remove } what = Look;
+    fs::path game;
+    SeedPack pack;
+    InstalledSeed now;
+    SeedResult res;
+};
+struct {
+    bool busy = false;
+    bool looked = false;
+    fs::path game;       // the folder `now` is about
+    InstalledSeed now;
+    std::wstring shown;  // the status text on the page
+    std::string doing;   // what the worker is doing, for that text
+} g_seed;
+
+bool seed_job_running() { return g_seed.busy; }
+
+// Is there any re7.exe? (find_running_re7 says no for a game this program may not look into; here "not sure" has to count as running.)
+bool re7_process_there() {
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE) return true;
+    PROCESSENTRY32W pe{};
+    pe.dwSize = sizeof(pe);
+    bool there = false;
+    for (BOOL ok = Process32FirstW(snap, &pe); ok && !there; ok = Process32NextW(snap, &pe)) there = lstrcmpiW(pe.szExeFile, L"re7.exe") == 0;
+    CloseHandle(snap);
+    return there;
+}
+SeedHooks seed_hooks() {
+    SeedHooks h;
+    h.game_running = re7_process_there;
+    return h;
+}
+
+void show_seed_status(const Status& st) {
+    std::string t = g_seed.busy ? g_seed.doing : g_seed.looked ? g_seed.now.text : std::string("Your RE7 folder is not set yet: click the gear at the top right, then Browse.");
+    if (!g_seed.busy && g_seed.looked && g_seed.now.state != SeedState::None) {
+        std::string list;
+        for (const auto& x : g_seed.now.about.shuffles) list += (list.empty() ? "" : ", ") + x;
+        if (!list.empty()) t += "\nIt shuffles: " + list + ".";
+        list.clear();
+        for (const auto& x : g_seed.now.about.unsupported) list += (list.empty() ? "" : "; ") + x;
+        if (!list.empty()) t += "\nNOT SUPPORTED IN CO-OP YET, but this seed uses it: " + list + ".";
+    }
+    if (!st.seed_text.empty()) t += "\n\n" + st.seed_text;
+    std::wstring w = widen(t);
+    if (w == g_seed.shown) return;
+    g_seed.shown = w;
+    SetWindowTextW(GetDlgItem(g.hwnd, IDC_BR_STATUS), w.c_str());
+    EnableWindow(GetDlgItem(g.hwnd, IDC_BR_ADD), !g_seed.busy);
+    EnableWindow(GetDlgItem(g.hwnd, IDC_BR_REMOVE), !g_seed.busy && (g_seed.now.state == SeedState::Ours || g_seed.now.state == SeedState::Broken));
+}
+
+void run_seed_job(std::unique_ptr<SeedJob> job, const std::string& doing, std::function<void(SeedJob&)> work) {
+    g_seed.busy = true;
+    g_seed.doing = doing;
+    show_seed_status(g.engine.status());
+    const HWND hw = g.hwnd;
+    SeedJob* j = job.release();
+    std::thread([j, hw, work = std::move(work)] {
+        try {
+            work(*j);
+        } catch (const std::exception&) {  // out of memory, or a drive that went away
+            j->pack.ok = false;
+            j->pack.err = j->res.message = "Something went wrong while reading or writing the files. Nothing is left half-way: press Remove seed if one is shown.";
+            j->res.ok = false;
+        }
+        if (!PostMessageW(hw, kMsgSeedJob, 0, reinterpret_cast<LPARAM>(j))) delete j;
+    }).detach();
+}
+
+// Which seed is in the folder? After the start, when the folder changed, when the page is opened. A seed that was cut off half-way is taken out again first.
+void look_for_seed(bool again) {
+    fs::path game;
+    if (g_seed.busy || !game_dir_ok(game)) return;
+    if (!again && g_seed.looked && g_seed.game == game) return;
+    auto job = std::make_unique<SeedJob>();
+    job->game = game;
+    run_seed_job(std::move(job), "Looking...", [](SeedJob& j) {
+        recover_seed(j.game, seed_hooks(), j.res);
+        j.now = installed_seed(j.game, true);
+    });
+}
+
+void on_seed_add() {
+    fs::path game;
+    if (g_seed.busy) return;
+    if (!game_dir_ok(game)) {
+        show_page(4);
+        MessageBoxW(g.hwnd, L"Pick your RE7 folder first (Detect or Browse, on the settings page).", L"Molded Together Launcher", MB_ICONINFORMATION);
         return;
     }
-    if (on) {
-        const std::wstring text = widen(future_tick_text(f)), title = widen(future_tick_title(f));
-        MessageBoxW(g.hwnd, text.c_str(), title.c_str(), MB_OK | MB_ICONWARNING);
+    if (re7_process_there()) {
+        MessageBoxW(g.hwnd, L"Close Resident Evil 7 first: a seed can only be put in while the game is closed.", L"BioRand 7", MB_ICONINFORMATION);
+        return;
     }
+    fs::path zip;
+    IFileOpenDialog* dlg = nullptr;
+    const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    if (SUCCEEDED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dlg)))) {
+        const COMDLG_FILTERSPEC types[] = {{L"BioRand seed (ZIP)", L"*.zip"}};
+        dlg->SetFileTypes(1, types);
+        dlg->SetTitle(L"Pick the seed ZIP you downloaded from BioRand (the one called \"Patch\")");
+        IShellItem* item = nullptr;
+        PWSTR path = nullptr;
+        if (SUCCEEDED(dlg->Show(g.hwnd)) && SUCCEEDED(dlg->GetResult(&item)) && SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path))) zip = path;
+        if (path) CoTaskMemFree(path);
+        if (item) item->Release();
+        dlg->Release();
+    } else {
+        log_line("BioRand: Windows could not open its file window.");
+    }
+    if (SUCCEEDED(com)) CoUninitialize();
+    if (zip.empty()) return;
+    auto job = std::make_unique<SeedJob>();
+    job->what = SeedJob::Read;
+    job->game = game;
+    run_seed_job(std::move(job), "Checking the ZIP...", [zip](SeedJob& j) {
+        std::error_code ec;
+        const auto size = fs::file_size(zip, ec);
+        if (ec || size > 1024ull * 1024 * 1024) {
+            j.pack.err = ec ? "That file could not be read." : "That file is far too big to be a seed.";
+            return;
+        }
+        std::ifstream f(zip, std::ios::binary);
+        std::vector<uint8_t> data(static_cast<size_t>(size));
+        if (!data.empty()) f.read(reinterpret_cast<char*>(data.data()), static_cast<std::streamsize>(data.size()));
+        if (!f) {
+            j.pack.err = "That file could not be read.";
+            return;
+        }
+        j.pack = read_seed_zip(data);
+        j.now = installed_seed(j.game, false);
+    });
+}
+
+void on_seed_remove() {
+    if (g_seed.busy) return;
+    const std::wstring q = widen(seed_remove_text(g_seed.now));
+    if (MessageBoxW(g.hwnd, q.c_str(), L"BioRand 7", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES) return;
+    auto job = std::make_unique<SeedJob>();
+    job->what = SeedJob::Remove;
+    job->game = g_seed.game;
+    run_seed_job(std::move(job), "Taking the seed out...", [](SeedJob& j) {
+        j.res = remove_seed(j.game, seed_hooks());
+        j.now = installed_seed(j.game, true);
+    });
+}
+
+void seed_job_done(std::unique_ptr<SeedJob> j) {
+    g_seed.busy = false;
+    if (j->what == SeedJob::Read) {
+        if (!j->pack.ok) {
+            log_line("BioRand: the ZIP was not taken: " + j->pack.err);
+            MessageBoxW(g.hwnd, widen(j->pack.err).c_str(), L"BioRand 7", MB_OK | MB_ICONWARNING);
+        } else if (MessageBoxW(g.hwnd, widen(seed_confirm_text(j->pack, j->now)).c_str(), L"BioRand 7", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES) {
+            j->what = SeedJob::Install;
+            run_seed_job(std::move(j), "Putting the seed in...", [](SeedJob& k) {
+                const InstalledSeed old = installed_seed(k.game, false);
+                std::vector<std::string> before;
+                if (old.state == SeedState::Ours || old.state == SeedState::Broken) {
+                    k.res = remove_seed(k.game, seed_hooks());
+                    before = k.res.lines;
+                }
+                if (old.state == SeedState::None || old.state == SeedState::ByHand || k.res.ok) k.res = install_seed(k.game, k.pack, seed_hooks());
+                k.res.lines.insert(k.res.lines.begin(), before.begin(), before.end());
+                k.now = installed_seed(k.game, true);
+            });
+            return;
+        }
+        show_seed_status(g.engine.status());
+        return;
+    }
+    g_seed.looked = true;
+    g_seed.game = j->game;
+    g_seed.now = j->now;
+    g.engine.set_seed(note_of(j->now));
+    for (const auto& l : j->res.lines) log_line(l);
+    if (j->what == SeedJob::Look) {
+        if (g_seed.now.state != SeedState::None) log_line("BioRand: " + g_seed.now.text + (g_seed.now.fingerprint.empty() ? "" : " Check code " + g_seed.now.fingerprint + "."));
+    } else {
+        log_line("BioRand: " + j->res.message);
+        MessageBoxW(g.hwnd, widen(j->res.message).c_str(), L"BioRand 7", MB_OK | (j->res.ok ? MB_ICONINFORMATION : MB_ICONWARNING));
+    }
+    show_seed_status(g.engine.status());
 }
 
 // ---------------------------------------------------------------- live status
@@ -4108,6 +4303,7 @@ void refresh_status() {
     note_met_names(st);  // (13.49) for the reports: who to take out
     for (const auto& l : g.engine.drain_log()) log_line(l);
     take_bug_notes();  // (12.118)
+    if (g.page == 3) show_seed_status(st);  // (13.55)
     if (g.ui_running && !st.running) {
         set_running_ui(false);
         log_line("The networking engine stopped.");
@@ -4457,11 +4653,13 @@ void create_controls() {
         g_page_new = kPageBalBoth;
         make(L"BUTTON", L"Back", BS_PUSHBUTTON | tab, 0, 12, y + 40, 100, 30, IDC_BAL_BACK);
     }
-    // THE BIORAND 7 PAGE (the red menu in the top right): a heading, a short text and the one switch (re7mp.ini, biorand=), which is saved and does nothing else.
+    // THE BIORAND 7 PAGE (the red menu in the top right; 13.55: it works): what to do, "Add seed ZIP...", "Remove seed", and which seed is in (on_seed_add).
     g_page_new = 3;
-    g.br_head = make(L"STATIC", widen(ui_theme::biorand_heading()).c_str(), 0, 0, 12, 18, ui_layout::kClientW - 24, 32, IDC_BR_HEAD);
-    make(L"STATIC", widen(ui_theme::biorand_text()).c_str(), 0, 0, 12, 62, ui_layout::kClientW - 24, 100, IDC_BR_TEXT);
-    make(L"BUTTON", widen(ui_theme::biorand_switch_label()).c_str(), BS_AUTOCHECKBOX | tab, 0, 12, 176, ui_layout::kClientW - 24, 22, IDC_FUT_BIORAND);
+    g.br_head = make(L"STATIC", widen(seed_page_heading()).c_str(), 0, 0, 12, 18, ui_layout::kClientW - 24, 32, IDC_BR_HEAD);
+    make(L"STATIC", widen(seed_page_text()).c_str(), 0, 0, 12, 62, ui_layout::kClientW - 24, 210, IDC_BR_TEXT);
+    make(L"BUTTON", widen(seed_add_button()).c_str(), BS_PUSHBUTTON | tab, 0, 12, 282, 160, 30, IDC_BR_ADD);
+    make(L"BUTTON", widen(seed_remove_button()).c_str(), BS_PUSHBUTTON | WS_DISABLED | tab, 0, 184, 282, 140, 30, IDC_BR_REMOVE);
+    make(L"STATIC", L"", SS_NOPREFIX, 0, 12, 326, ui_layout::kClientW - 24, 240, IDC_BR_STATUS);
     g_yoff = ui_layout::kTopBand;
     g_page_new = 1;
 
@@ -4476,7 +4674,7 @@ void create_controls() {
     // (12.31) what moves or stretches when the window is made bigger (the numbers above already include kExtraW, so these are the controls that reach the
     // right edge): wider ones grow, buttons at the edge move, the log grows both ways. Everything else stays where it was made.
     for (const int id : {IDC_CONN_NOTE, IDC_STEAM_ID, IDC_PEER, IDC_STORY, IDC_ST_HOOK, IDC_ST_PEER, IDC_ST_LOCAL, IDC_ST_REMOTE, IDC_ST_PKTS, IDC_ST_SAVE,
-                         IDC_UPD_ST, IDC_DEATH_MODE, IDC_DEATH_NOTE, IDC_CREDIT, IDC_STRIP_NOTE, IDC_RE8_HEAD, IDC_RE8_TEXT, IDC_RE8_HINT, IDC_RE8_STATUS, IDC_RE8_UPD, IDC_RE8_NOTE, IDC_BR_HEAD, IDC_BR_TEXT, IDC_FUT_BIORAND,
+                         IDC_UPD_ST, IDC_DEATH_MODE, IDC_DEATH_NOTE, IDC_CREDIT, IDC_STRIP_NOTE, IDC_RE8_HEAD, IDC_RE8_TEXT, IDC_RE8_HINT, IDC_RE8_STATUS, IDC_RE8_UPD, IDC_RE8_NOTE, IDC_BR_HEAD, IDC_BR_TEXT, IDC_BR_STATUS,
                          IDC_BAL_TEXT, IDC_BAL_NOTE, IDC_BAL_SUM})
         anchor_id(id, A_W);
     for (const int id : {IDC_GIVE_HOST, IDC_LOBBY4, IDC_INVITE, IDC_STEAM_PICK, IDC_UPD_BTN, IDC_ALPHA_BTN, IDC_THEME, IDC_SETTINGS, IDC_TAB_BIORAND, IDC_RE8_CHECK, IDC_RE8_BUG, IDC_FUT_VR_LINK}) anchor_id(id, A_X);
@@ -4543,6 +4741,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             // (13.14) the whole install after an update and for a new launcher however it got here; every other time the files are compared, and replaced when they are old
             fs::path game;
             if (game_dir_ok(game)) keep_mod_current(game, wcsstr(GetCommandLineW(), L"--updated") != nullptr ? KeepWhen::Updated : KeepWhen::Opened);
+            look_for_seed(false);  // (13.55) a BioRand seed in the game folder
             return 0;
         }
         case WM_CREATE: {
@@ -4578,7 +4777,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (!g_alpha.note.empty()) log_line(g_alpha.note);  // (10.24)
             if (g_alpha.on) log_line("Alpha channel: ON (" + exe_name() + ", build " + exe_build() + ", source github.com/" + g_alpha.repo + "). \"Leave the alpha...\" goes back to the normal releases.");
             {  // (10.25) a "coming later" box ticked from last time: said once, so "it did nothing" has its reason in the log
-                const std::string fut = future_startup_line(IsDlgButtonChecked(g.hwnd, IDC_FUT_BIORAND) == BST_CHECKED, IsDlgButtonChecked(g.hwnd, IDC_FUT_VR) == BST_CHECKED);
+                const std::string fut = future_startup_line(IsDlgButtonChecked(g.hwnd, IDC_FUT_VR) == BST_CHECKED);
                 if (!fut.empty()) log_line(fut);
             }
             {
@@ -4605,6 +4804,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         }
         case kMsgFriends:
             show_friends_menu();
+            return 0;
+        case kMsgSeedJob:  // (13.55)
+            seed_job_done(std::unique_ptr<SeedJob>(reinterpret_cast<SeedJob*>(lp)));
             return 0;
         case kMsgListen:  // (12.35)
             show_listen_result();
@@ -4742,7 +4944,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_BAL_TAB_PRESETS: show_page(kPageBalPresets); break;
                 case IDC_BAL_TAB_ADV: show_page(kPageBalAdvanced); break;  // (13.55)
                 case IDC_BAL_BACK: show_page(1); break;
-                case IDC_TAB_BIORAND: show_page(3); break;  // (12.31, 16:33)
+                case IDC_TAB_BIORAND: show_page(3); look_for_seed(true); break;  // (12.31, 16:33; 13.55: and which seed is in)
                 case IDC_RE8_INSTALL: do_re8_install(); break;  // (12.31, 29 Nov) the Resident Evil 8 page
                 case IDC_RE8_START: do_re8_start(); break;
                 case IDC_RE8_PAGE: open_re8_page(); break;
@@ -4814,7 +5016,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     if (MessageBoxW(g.hwnd, q.c_str(), widen(ui_theme::app_title()).c_str(), MB_YESNO | MB_ICONQUESTION) == IDYES) g.engine.give_host();
                     break;
                 }
-                case IDC_FUT_BIORAND: on_future_box(FutureFeature::BioRand); break;  // (10.25) saved only
+                case IDC_BR_ADD: on_seed_add(); break;        // (13.55)
+                case IDC_BR_REMOVE: on_seed_remove(); break;  // (13.55)
                 case IDC_FUT_VR: on_future_box(FutureFeature::Vr); break;            // (10.25) saved only
                 case IDC_OPEN_DATA: {  // where debug.json (the file to send to the developer) lives
                     fs::path game;

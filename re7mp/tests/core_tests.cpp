@@ -39,6 +39,7 @@
 #include "enemy_sync.hpp"
 #include "health_bars.hpp"
 #include "balance_options.hpp"
+#include "biorand_seed.hpp"  // (13.55)
 #include "death_options.hpp"
 #include "alpha_channel.hpp"
 #include "future_ui.hpp"
@@ -5268,33 +5269,281 @@ static void test_lobby4_engines(const fs::path& tmp) {
     CHECK(!fs::exists(tmp / "sa" / "re7mp_peers_in.json") && !fs::exists(tmp / "sb" / "re7mp_peers_in.json"));
 }
 
-// ---- (10.25) the top of the window: the two "coming later" boxes (BioRand 7, VR) and the size of the bigger window (src/future_ui.hpp). They do nothing yet:
+// ---- (13.55) BioRand seeds (src/biorand_seed.hpp) --------------------------------------------------
+// A tiny made-up seed: the names BioRand uses, with contents that are ours. Everything happens in a temporary folder.
+static std::string fake_pak(const std::vector<uint64_t>& keys, char fill, uint8_t major = 4, uint8_t flags = 0) {
+    std::string p = "KPKA";
+    p += static_cast<char>(major);
+    p += '\0';
+    p += static_cast<char>(flags);
+    p += '\0';
+    const auto u32 = [&](uint32_t v) { for (int i = 0; i < 4; ++i) p += static_cast<char>((v >> (8 * i)) & 255); };
+    u32(static_cast<uint32_t>(keys.size()));
+    u32(0);
+    for (uint64_t k : keys) {
+        u32(static_cast<uint32_t>(k));
+        u32(static_cast<uint32_t>(k >> 32));
+        p += std::string(40, '\0');
+    }
+    return p + std::string(100, fill);
+}
+static std::vector<std::pair<std::string, std::string>> fake_seed(const std::string& seed, const std::string& user, const std::string& more = "") {
+    const std::string settings = "\"random-items\":true,\"random-key-item-locations\":true,\"random-enemies\":false,\"extra-enemy-amount\":0,\"start-chapter\":\"Normal\"," + more +
+                                 "\"username\":\"" + user + "\"";
+    return {{"config.json", "{" + settings + "}"},
+            {"process.log", "----\nBioRand\nSeed = " + seed + "\n----\n"},
+            {"re_chunk_000.pak.patch_002.pak", fake_pak({7, 8}, 'b')},
+            {"re_chunk_000.pak.patch_001.pak", fake_pak({1, 2, 3}, 'a')},
+            {"reframework/autorun/BioRand7.lua", "-- a made-up script\n"},
+            {"reframework/autorun/BioRand7/config.lua", "return {}\n"},
+            {"reframework/data/BioRand7/config.json", "{" + settings + ",\"biorand-seed\":" + seed + "}"},
+            {"reframework/data/BioRand7/spawn_groups.json", "{\"version\":2,\"seed\":" + seed + ",\"groups\":[]}"}};
+}
+static std::set<std::string> files_under(const fs::path& dir) {
+    std::set<std::string> out;
+    for (const auto& e : fs::recursive_directory_iterator(dir)) out.insert(fs::relative(e.path(), dir).generic_u8string() + (e.is_directory() ? "/" : ""));
+    return out;
+}
+static void test_biorand_seed(const fs::path& tmp) {
+    const auto has = [](const std::string& hay, const std::string& needle) { return hay.find(needle) != std::string::npos; };
+    const auto u8 = [](const std::string& s) { return reinterpret_cast<const uint8_t*>(s.data()); };
+    // SHA-256: the published examples, and a length that ends on a block
+    const std::string abc = "abc", two = "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq", a64(64, 'a');
+    CHECK(sha256_hex(nullptr, 0) == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+    CHECK(sha256_hex(u8(abc), 3) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    CHECK(sha256_hex(u8(two), two.size()) == "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1");
+    CHECK(sha256_hex(u8(a64), 64) == "ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb");
+
+    // ---- the check of a ZIP
+    const auto good = fake_seed("123456", "someone");
+    SeedPack p = read_seed_zip(make_stored_zip(good));
+    CHECK(p.ok && p.seed == "123456" && p.has_scripts && p.paks_apart && p.files.size() == 6 && p.left_out.size() == 2 && p.fingerprint.size() == 16);
+    CHECK(p.files[0].path == "re_chunk_000.pak.patch_001.pak" && p.files[1].path == "re_chunk_000.pak.patch_002.pak");
+    CHECK(p.about.shuffles == std::vector<std::string>({"items", "key items"}) && p.about.unsupported.empty());
+    // the same seed made by somebody else is the same seed; other settings, another number or other contents are not
+    CHECK(read_seed_zip(make_stored_zip(fake_seed("123456", "another \\\" name"))).fingerprint == p.fingerprint);
+    CHECK(read_seed_zip(make_stored_zip(fake_seed("123456", "someone", "\"random-events\":true,"))).fingerprint != p.fingerprint);
+    CHECK(read_seed_zip(make_stored_zip(fake_seed("123457", "someone"))).fingerprint != p.fingerprint);
+    {
+        auto z = good;
+        z[2].second.back() = 'x';
+        CHECK(read_seed_zip(make_stored_zip(z)).fingerprint != p.fingerprint);
+        z = good;  // packed again inside one folder: the same
+        for (auto& f : z) f.first = "biorand-re7-123456/" + f.first;
+        const SeedPack q = read_seed_zip(make_stored_zip(z));
+        CHECK(q.ok && q.fingerprint == p.fingerprint && q.files[0].path == "re_chunk_000.pak.patch_001.pak");
+    }
+    {   // what co-op cannot do yet is named, on the settings BioRand starts with too
+        const SeedPack q = read_seed_zip(make_stored_zip(fake_seed("5", "x", "\"enemy-multiplier\":2,\"random-events\":true,\"pause-inventory\":true,")));
+        CHECK(q.ok && q.about.unsupported.size() == 3 && has(q.about.unsupported[0], "enemies") && has(seed_confirm_text(q, InstalledSeed{}), "NOT SUPPORTED IN CO-OP YET"));
+        CHECK(!has(seed_confirm_text(p, InstalledSeed{}), "NOT SUPPORTED") && has(seed_confirm_text(p, InstalledSeed{}), "123456") && !has(seed_confirm_text(p, InstalledSeed{}), "someone"));
+    }
+    const auto refused = [&](std::vector<std::pair<std::string, std::string>> z, const std::string& why) {
+        const SeedPack q = read_seed_zip(make_stored_zip(z));
+        const bool ok = !q.ok && q.files.empty() && has(q.err, why);
+        if (!ok) std::printf("  refused? '%s' (wanted '%s')\n", q.err.c_str(), why.c_str());
+        return ok;
+    };
+    const auto with = [&](const std::string& name, const std::string& data) { auto z = good; z.push_back({name, data}); return z; };
+    CHECK(!read_seed_zip(bytes_of("not a zip at all, but long enough to be looked at")).ok);
+    CHECK(refused(with("../re7.exe", "x"), "not safe") && refused(with("C:/x.txt", "x"), "not safe") && refused(with("reframework/data/BioRand7/../../autorun/re7mp.lua", "x"), "not safe"));
+    CHECK(refused(with("reframework/autorun/re7mp.lua", "x"), "does not know") && refused(with("reframework/plugins/x.dll", "x"), "does not know"));
+    CHECK(refused(with("reframework/autorun/BioRand7/deep/x.lua", "x"), "does not know") && refused(with("reframework/autorun/BioRand7/x.dll", "x"), "does not know"));
+    CHECK(refused(with("REFRAMEWORK/autorun/other.lua", "x"), "does not know") && refused(with("reframework/autorun/BioRand7.lua", "x"), "same file twice"));
+    CHECK(refused({{"modinfo.ini", "name=x"}, {"natives/stm/a.scn.20", "x"}, {"config.json", "{}"}}, "Fluffy") && refused({{"readme.txt", "hello"}}, "not a BioRand 7 seed"));
+    CHECK(refused({{"re_chunk_000.pak.patch_001.pak", fake_pak({1}, 'a')}, {"config.json", "{\"other\":1}"}}, "settings"));
+    CHECK(refused({{"re_chunk_000.pak.patch_001.pak", "not a pak, only text"}, good[0]}, "RT version") && refused({{"re_chunk_000.pak.patch_001.pak", fake_pak({1}, 'a', 2)}, good[0]}, "RT version"));
+    {   // things that are only left out: never written anywhere
+        const SeedPack q = read_seed_zip(make_stored_zip(with("dinput8.dll", "x")));
+        CHECK(q.ok && q.files.size() == 6 && std::find(q.left_out.begin(), q.left_out.end(), "dinput8.dll") != q.left_out.end());
+        CHECK(!read_seed_zip(make_stored_zip(with("re_chunk_000.pak.patch_003.pak", fake_pak({3}, 'c')))).paks_apart);  // key 3 is in 001 as well
+    }
+
+    // ---- putting it in: a folder like the game's, with Steam's empty 002 to 008 and our own script
+    int number = 0;
+    const auto folder = [&] {
+        const fs::path g = tmp / ("seed" + std::to_string(number++));
+        fs::create_directories(g / "reframework" / "autorun");
+        fs::create_directories(g / "reframework" / "data");
+        const auto put = [&](const char* name, const std::string& t) { std::ofstream(g / name, std::ios::binary) << t; };
+        put("re7.exe", "MZ");
+        put("re_chunk_000.pak", "the game");
+        put("reframework/autorun/re7mp.lua", "ours");
+        for (int n = 2; n <= 8; ++n) put(pak_patch_name(n).c_str(), "");
+        return g;
+    };
+    const auto fresh = [&] { return read_seed_zip(make_stored_zip(good)); };
+    SeedHooks quiet;
+    quiet.game_running = [] { return false; };
+    {
+        const fs::path g = folder();
+        const auto before = files_under(g);
+        CHECK(installed_seed(g, true).state == SeedState::None && !fs::exists(seed_record_path(g)));
+        SeedHooks playing;
+        playing.game_running = [] { return true; };
+        SeedPack q = fresh();
+        CHECK(!install_seed(g, q, playing).ok && files_under(g) == before);
+        const SeedResult r = install_seed(g, q, quiet);
+        CHECK(r.ok && has(r.message, "NEW GAME"));
+        CHECK(text_of_file(g / pak_patch_name(1)) == good[3].second && text_of_file(g / pak_patch_name(0)) == good[2].second);  // 001 = the seed, 000 = the shared files
+        CHECK(fs::exists(g / pak_patch_name(2)) && fs::file_size(g / pak_patch_name(2)) == 0);                              // the game's own empty 002 is untouched
+        CHECK(text_of_file(g / "reframework" / "autorun" / "BioRand7" / "config.lua") == "return {}\n" && !fs::exists(g / "process.log") && !fs::exists(g / "config.json"));
+        const InstalledSeed now = installed_seed(g, false);
+        CHECK(now.state == SeedState::Ours && now.seed == "123456" && now.fingerprint == p.fingerprint && now.files.size() == 6 && note_of(now).state == "in");
+        const std::string record = text_of_file(seed_record_path(g));
+        CHECK(has(record, "\"state\":\"in\"") && has(record, p.fingerprint) && !has(record, "someone"));  // (nobody's name in it)
+        SeedPack again = fresh();
+        CHECK(!install_seed(g, again, quiet).ok && !remove_seed(g, playing).ok && installed_seed(g, false).state == SeedState::Ours);
+        CHECK(remove_seed(g, quiet).ok && files_under(g) == before);
+        CHECK(!remove_seed(g, quiet).ok);  // nothing of ours there any more
+    }
+    {   // a file that something else changed stays, everything else goes
+        const fs::path g = folder();
+        SeedPack q = fresh();
+        CHECK(install_seed(g, q, quiet).ok);
+        std::string t = good[5].second;
+        t[0] = 'R';  // the same length
+        std::ofstream(g / "reframework" / "autorun" / "BioRand7" / "config.lua", std::ios::binary) << t;
+        const SeedResult r = remove_seed(g, quiet);
+        CHECK(r.ok && has(r.message, "except for 1 file") && text_of_file(g / "reframework" / "autorun" / "BioRand7" / "config.lua") == t && !fs::exists(g / pak_patch_name(1)));
+    }
+    {   // a missing file is noticed
+        const fs::path g = folder();
+        SeedPack q = fresh();
+        CHECK(install_seed(g, q, quiet).ok);
+        fs::remove(g / pak_patch_name(1));
+        const InstalledSeed now = installed_seed(g, false);
+        CHECK(now.state == SeedState::Broken && has(now.text, "patch_001") && note_of(now).state == "unread" && remove_seed(g, quiet).ok);
+    }
+    for (int stop = 0; stop < 6; ++stop) {  // an install that fails after any file is undone; one that is cut off is undone at the next start
+        const fs::path g = folder();
+        const auto before = files_under(g);
+        SeedHooks h = quiet;
+        h.fail_after = stop;
+        SeedPack q = fresh();
+        CHECK(!install_seed(g, q, h).ok && files_under(g) == before);
+        h.die_after_fail = true;
+        q = fresh();
+        CHECK(!install_seed(g, q, h).ok && installed_seed(g, false).state == SeedState::Broken);
+        std::ofstream(g / (pak_patch_name(0) + ".re7mp-part"), std::ios::binary) << "half";
+        SeedResult r;
+        CHECK(recover_seed(g, quiet, r) && r.ok && files_under(g) == before && !recover_seed(g, quiet, r));
+    }
+    {   // places: another mod's patch, a free row, an empty 001, PAKs that share a file
+        fs::path g = folder();
+        std::ofstream(g / pak_patch_name(1), std::ios::binary) << "another mod";
+        const auto before = files_under(g);
+        SeedPack q = fresh();
+        const SeedResult r = install_seed(g, q, quiet);
+        CHECK(!r.ok && has(r.message, "patch_001") && has(r.message, "another mod") && files_under(g) == before && text_of_file(g / pak_patch_name(1)) == "another mod");
+        CHECK(installed_seed(g, true).state == SeedState::None && !installed_seed(g, true).foreign_pak.empty());
+        g = folder();
+        CHECK(choose_pak_slots(g, 2, true).numbers == std::vector<int>({1, 0}) && choose_pak_slots(g, 1, true).numbers == std::vector<int>({1}));
+        CHECK(!choose_pak_slots(g, 2, false).ok && !choose_pak_slots(g, 3, true).ok);
+        std::ofstream(g / pak_patch_name(1), std::ios::binary) << "";
+        CHECK(choose_pak_slots(g, 1, true).numbers == std::vector<int>({0}) && !choose_pak_slots(g, 2, true).ok);
+        fs::remove(g / pak_patch_name(1));
+        fs::remove(g / pak_patch_name(2));
+        CHECK(choose_pak_slots(g, 2, false).numbers == std::vector<int>({1, 2}));  // as BioRand numbers them
+    }
+    {   // put in by hand, the way BioRand's guide says: found, the same code as the ZIP, never taken out
+        const fs::path g = folder();
+        for (const auto& f : good) {
+            fs::create_directories((g / f.first).parent_path());
+            std::ofstream(g / f.first, std::ios::binary) << f.second;
+        }
+        const InstalledSeed now = installed_seed(g, true);
+        CHECK(now.state == SeedState::ByHand && now.seed == "123456" && now.fingerprint == p.fingerprint && has(text_of_file(seed_record_path(g)), "\"state\":\"hand\""));
+        SeedPack q = fresh();
+        CHECK(!install_seed(g, q, quiet).ok && !remove_seed(g, quiet).ok && fs::exists(g / pak_patch_name(1)));
+        fs::remove_all(g / "reframework" / "autorun" / "BioRand7");
+        fs::remove(g / "reframework" / "autorun" / "BioRand7.lua");
+        fs::remove_all(g / "reframework" / "data" / "BioRand7");
+        fs::remove(g / pak_patch_name(1));
+        CHECK(installed_seed(g, true).state == SeedState::None && !fs::exists(seed_record_path(g)));  // gone again: the note as well
+    }
+    {   // a record somebody edited cannot make this delete anything else
+        const fs::path g = folder();
+        std::ofstream(seed_record_path(g), std::ios::binary) << "{\"state\":\"in\",\"dirs\":[\"..\",\"natives\"],\"files\":[{\"p\":\"reframework/autorun/re7mp.lua\",\"s\":4,\"h\":\"" << sha256_hex(u8("ours"), 4)
+                                                             << "\"},{\"p\":\"../x\",\"s\":1,\"h\":\"" << std::string(64, 'a') << "\"}]}";
+        CHECK(remove_seed(g, quiet).ok && fs::exists(g / "reframework" / "autorun" / "re7mp.lua"));
+    }
+
+    // ---- two players
+    const SeedNote none{"none", "", ""}, a{"in", "1", "00112233aabbccdd"}, b{"in", "2", "ffffffffffffffff"}, c{"in", "1", "ffffffffffffffff"}, u{"unread", "1", ""}, old{};
+    CHECK(compare_seeds(none, none) == SeedMatch::NoSeeds && compare_seeds(none, old) == SeedMatch::NoSeeds && compare_seeds(a, a) == SeedMatch::Same);
+    CHECK(compare_seeds(a, none) == SeedMatch::OnlyMe && compare_seeds(none, a) == SeedMatch::OnlyThem && compare_seeds(a, b) == SeedMatch::OtherSeed);
+    CHECK(compare_seeds(a, c) == SeedMatch::OtherFiles && compare_seeds(a, u) == SeedMatch::NotChecked && compare_seeds(u, b) == SeedMatch::OtherSeed && compare_seeds(a, old) == SeedMatch::Unknown);
+    CHECK(seeds_clash(SeedMatch::OnlyMe) && seeds_clash(SeedMatch::OnlyThem) && seeds_clash(SeedMatch::OtherSeed) && seeds_clash(SeedMatch::OtherFiles));
+    CHECK(!seeds_clash(SeedMatch::NoSeeds) && !seeds_clash(SeedMatch::Same) && !seeds_clash(SeedMatch::NotChecked) && !seeds_clash(SeedMatch::Unknown));  // never held for something unknown
+    CHECK(seed_match_text(SeedMatch::NoSeeds, "Sam", none, none).empty() && has(seed_match_text(SeedMatch::OtherSeed, "Sam", a, b), "Sam has ANOTHER BioRand seed (seed 2, yours is seed 1)"));
+    uint64_t id = 0;
+    SeedNote n;
+    CHECK(parse_seed_msg(seed_msg_text(76561198000000101ULL, a), id, n) && id == 76561198000000101ULL && n.state == "in" && n.seed == "1" && n.fingerprint == a.fingerprint);
+    CHECK(parse_seed_msg(seed_msg_text(2, none), id, n) && n.state == "none" && parse_seed_msg(seed_msg_text(2, u), id, n) && n.state == "unread" && n.fingerprint.empty());
+    for (const char* bad : {"seed|1|0|none||", "seed|1|2|maybe||", "seed|1|2|in|1|", "seed|1|2|in|x|00112233aabbccdd", "seed|1|2|in|1|0011", "seed|1|2|none", "seed|2|2|none||", "seed|1|2|in|1|zz112233aabbccdd"})
+        CHECK(!parse_seed_msg(bad, id, n));
+}
+// Three launchers in one lobby: everybody hears about everybody's seed, the joiners through the host (they never talk to each other).
+static void test_seed_lobby(const fs::path& tmp) {
+    const uint64_t H = 76561198000000201ULL, J1 = 76561198000000202ULL, J2 = 76561198000000203ULL;
+    auto hub = std::make_shared<MockSteamHub>();
+    Engine h, j1, j2;
+    Config ch, c1, c2;
+    ch.data_dir = tmp / "seedh";
+    c1.data_dir = tmp / "seedj1";
+    c2.data_dir = tmp / "seedj2";
+    ch.transport = Transport::SteamHost;
+    ch.lobby4 = true;
+    c1.transport = c2.transport = Transport::SteamJoin;
+    c1.peer_steam_id = c2.peer_steam_id = H;
+    ch.mode = c1.mode = c2.mode = Mode::Network;
+    ch.steam_api = [hub, H] { return std::make_unique<MockSteamApi>(hub, H, "Hosty"); };
+    c1.steam_api = [hub, J1] { return std::make_unique<MockSteamApi>(hub, J1, "Joy"); };
+    c2.steam_api = [hub, J2] { return std::make_unique<MockSteamApi>(hub, J2, "Kai"); };
+    ch.name = "Hosty";
+    c1.name = "Joy";
+    c2.name = "Kai";
+    {
+        std::lock_guard<std::mutex> g(hub->mu);
+        hub->names[J1] = "Joy";
+        hub->names[J2] = "Kai";
+    }
+    const SeedNote seed{"in", "77", "00112233aabbccdd"};
+    h.set_seed(seed);
+    j1.set_seed(seed);
+    j2.set_seed({"none", "", ""});
+    std::string err;
+    CHECK(h.start(ch, err) && j1.start(c1, err));
+    std::this_thread::sleep_for(milliseconds(300));
+    CHECK(j2.start(c2, err));
+    const auto line = [](const Engine& e, const std::string& part) { return e.status().seed_text.find(part) != std::string::npos; };
+    const auto until = [](const std::function<bool()>& ok) {
+        for (int i = 0; i < 250 && !ok(); ++i) std::this_thread::sleep_for(milliseconds(100));
+        return ok();
+    };
+    CHECK(until([&] { return line(h, "Joy has the same BioRand seed") && line(h, "Kai has NO BioRand seed"); }) && h.status().seed_clash);
+    CHECK(until([&] { return line(j1, "Hosty has the same") && line(j1, "Kai has NO BioRand seed"); }));
+    CHECK(until([&] { return line(j2, "Hosty has a BioRand seed (seed 77) and you have NONE") && line(j2, "Joy has a BioRand seed"); }) && j2.status().seed_clash);
+    j2.set_seed(seed);  // Kai puts it in (his launcher keeps running)
+    CHECK(until([&] { return line(h, "Kai has the same") && line(j1, "Kai has the same") && line(j2, "Joy has the same"); }) && !h.status().seed_clash);
+    std::printf("  seeds: %s\n", h.status().seed_text.c_str());
+    h.stop();
+    j1.stop();
+    j2.stop();
+}
+
+// ---- (10.25) the top of the window: the VR box and the size of the bigger window (src/future_ui.hpp). They do nothing yet:
 // the checks are on what they SAY (the warning must be there, and must not promise anything), how the ini is read, and the arithmetic of the window.
 static void test_future_ui() {
     const auto has = [](const std::string& hay, const std::string& needle) { return hay.find(needle) != std::string::npos; };
-    CHECK(std::string(future_ini_key(FutureFeature::BioRand)) == "biorand" && std::string(future_ini_key(FutureFeature::Vr)) == "vr");
-    CHECK(std::string(future_label(FutureFeature::BioRand)) == "BioRand 7 randomizer" && std::string(future_label(FutureFeature::Vr)) == "VR support");
+    CHECK(std::string(future_ini_key(FutureFeature::Vr)) == "vr" && std::string(future_label(FutureFeature::Vr)) == "VR support");  // (13.55) BioRand's box is gone
 
     // The ini: the boxes START OFF. Only an explicit yes turns one on.
     CHECK(future_flag_on("1") && future_flag_on(" 1 ") && future_flag_on("true") && future_flag_on("YES") && future_flag_on("On") && future_flag_on("\ttrue\r"));
     CHECK(!future_flag_on("") && !future_flag_on("0") && !future_flag_on("no") && !future_flag_on("off") && !future_flag_on("false") && !future_flag_on("2") &&
           !future_flag_on("11") && !future_flag_on("biorand") && !future_flag_on("truee") && !future_flag_on("   "));
 
-    // The words: every warning says it is not implemented, that ticking only saves the choice, which ini line it wrote and that nothing changed in the game;
-    // none says the feature works. Plain ASCII, short enough for a message box.
-    for (const FutureFeature f : {FutureFeature::BioRand}) {  // (13.36: VR's box works now, its own checks below)
-        const std::string t = future_tick_text(f), title = future_tick_title(f), on = future_log_line(f, true), off = future_log_line(f, false);
-        CHECK(has(t, "NOT IMPLEMENTED YET") && has(t, "only preparing") && has(t, "does nothing in the game today") && has(t, "only saves your choice"));
-        CHECK(has(t, std::string("re7mp.ini, ") + future_ini_key(f) + "=1") && has(t, "Nothing was changed in your game."));
-        CHECK(has(title, "not implemented yet") && has(on, "NOT IMPLEMENTED YET") && has(on, future_label(f)) && has(off, "unticked") && !has(off, "NOT IMPLEMENTED"));
-        CHECK(!has(t, "enabled") && !has(t, "now works") && !has(t, "is ready"));
-        bool plain = true;
-        for (const char c : t + title + on + off) plain = plain && (c == '\n' || (c >= 32 && c < 127));
-        CHECK(plain && t.size() < 1200 && !t.empty());
-    }
-    // BioRand: names its site, but does not promise a route (the website or the command line is not decided) or a result (it has not been tried with this mod).
-    const std::string bt = future_tick_text(FutureFeature::BioRand);
-    CHECK(has(bt, "re7.biorand.net") && has(bt, "SAME seed") && has(bt, "has not been tried") && !has(bt, "command line") && !has(bt, "download"));
     {   // (13.36) the VR box installs the VR add-on: the window says where it went, what it adds, how to take it out, and that no headset has tried it
         const std::string t = future_tick_text(FutureFeature::Vr), title = future_tick_title(FutureFeature::Vr);
         const std::string on = future_log_line(FutureFeature::Vr, true), off = future_log_line(FutureFeature::Vr, false);
@@ -5304,17 +5553,13 @@ static void test_future_ui() {
         for (const char c : t + title + on + off) plain = plain && (c == '\n' || (c >= 32 && c < 127));
         CHECK(plain && t.size() < 1200);
     }
-    CHECK(has(future_tick_text(FutureFeature::Vr), "VR Reloaded") && has(future_tick_text(FutureFeature::Vr), "Nexus page") && !has(future_tick_text(FutureFeature::BioRand), "VR Reloaded"));  // 12.41: the link button
+    CHECK(has(future_tick_text(FutureFeature::Vr), "VR Reloaded") && has(future_tick_text(FutureFeature::Vr), "Nexus page"));  // 12.41: the link button
     CHECK(has(future_vr_link_button(), "VR Reloaded") && std::string(kVrReloadedPage).find("nexusmods.com/residentevil7/mods/309") != std::string::npos);
-    CHECK(future_tick_text(FutureFeature::BioRand) != future_tick_text(FutureFeature::Vr) && future_tick_title(FutureFeature::BioRand) != future_tick_title(FutureFeature::Vr));
     CHECK(has(future_band_note(), "VR add-on") && future_band_note().size() < 40 && !has(future_band_note(), "NOT IMPLEMENTED") && future_band_title() == "Extras:");  // (13.36: the strip holds only the VR box now)  // 12.31: the strip is short and calm; the window that opens on a tick keeps the full warning
 
     // The line at the start (a box ticked from last time): nothing when both are off, else it names the right box(es).
-    CHECK(future_startup_line(false, false).empty());
-    CHECK(has(future_startup_line(true, false), "BioRand 7 randomizer is ticked") && !has(future_startup_line(true, false), "VR"));
-    CHECK(has(future_startup_line(false, true), "VR support is ticked") && has(future_startup_line(false, true), "VR add-on") && !has(future_startup_line(false, true), "BioRand") &&
-          !has(future_startup_line(false, true), "NOT IMPLEMENTED"));  // (13.36)
-    CHECK(has(future_startup_line(true, true), "BioRand 7 randomizer is ticked") && has(future_startup_line(true, true), "NOT IMPLEMENTED YET") && has(future_startup_line(true, true), "VR add-on"));
+    CHECK(future_startup_line(false).empty());
+    CHECK(has(future_startup_line(true), "VR support is ticked") && has(future_startup_line(true), "VR add-on") && !has(future_startup_line(true), "NOT IMPLEMENTED"));  // (13.36)
 
     // The window: wider and taller than the old 680 x 750; the log gives way on a small screen, never below its minimum, and the window fits whenever it can.
     using namespace ui_layout;
@@ -6012,12 +6257,12 @@ static void test_ui_theme() {
     CHECK(accent_of(palette(true), Game::BioRand) == palette(true).accent_biorand && accent_of(palette(false), Game::BioRand) == palette(false).accent_biorand);
     CHECK(accent_of(palette(true), Game::BioRand) != accent_of(palette(true), Game::Re7) && accent_of(palette(true), Game::BioRand) != accent_of(palette(true), Game::Re8));
     CHECK(game_of_page(1) == Game::Re7 && game_of_page(2) == Game::Re8 && game_of_page(3) == Game::BioRand && game_of_page(0) == Game::Re7 && game_of_page(9) == Game::Re7);
-    CHECK(tab_title(Game::BioRand) == "BioRand 7" && has(biorand_heading(), "BioRand 7") && has(biorand_heading(), "coming later"));
-    CHECK(has(biorand_text(), "has been built") && has(biorand_text(), "same seed") && has(biorand_text(), "saved and does nothing else"));
-    CHECK(has(biorand_switch_label(), "BioRand 7") && has(biorand_switch_label(), "nothing happens yet"));
+    // (13.55) the BioRand page works: it says it is experimental, not tried, that everyone needs the same ZIP and a new game, and what to leave off
+    CHECK(tab_title(Game::BioRand) == "BioRand 7" && has(seed_page_heading(), "BioRand 7") && has(seed_page_heading(), "EXPERIMENTAL"));
+    CHECK(has(seed_page_text(), "same ZIP") && has(seed_page_text(), "NEW GAME") && has(seed_page_text(), "NOT been played through") && has(seed_page_text(), "extra enemies and random events OFF"));
     {
         bool plain_b = true;
-        for (const char c : biorand_text() + biorand_heading() + biorand_switch_label() + tab_title(Game::BioRand)) plain_b = plain_b && (c == '\r' || c == '\n' || (c >= 32 && c < 127));
+        for (const char c : seed_page_text() + seed_page_heading() + seed_add_button() + seed_remove_button() + tab_title(Game::BioRand)) plain_b = plain_b && (c == '\r' || c == '\n' || (c >= 32 && c < 127));
         CHECK(plain_b);
     }
     CHECK(credit_line() == "Made by kingkiller1195 and croissant" && app_title() == "Molded Together Launcher");
@@ -6255,8 +6500,17 @@ int main() {
         test_installer(tmp);
         test_probe_install(tmp);  // (13.36) the add-on files (the probe, Ethan's friend, the VR add-on) are installs too
         test_future_ui();         // (13.36) and the words of the VR support box that installs one
+        test_biorand_seed(tmp);   // (13.55)
         fs::remove_all(tmp);
         std::printf(g_failed ? "%d check(s) FAILED\n" : "installer checks passed\n", g_failed);
+        return g_failed ? 1 : 0;
+    }
+    if (std::getenv("RE7MP_ONLY_BIORAND")) {  // (13.55) the BioRand checks only (about 20 s: three launchers in one mock lobby)
+        test_biorand_seed(tmp);
+        test_seed_lobby(tmp);
+        test_ui_theme();  // the words of its page
+        fs::remove_all(tmp);
+        std::printf(g_failed ? "%d check(s) FAILED\n" : "BioRand checks passed\n", g_failed);
         return g_failed ? 1 : 0;
     }
     if (std::getenv("RE7MP_ONLY_LABEL")) {  // quick run of the 12.16 label-only checks
@@ -6358,6 +6612,8 @@ int main() {
     test_reframework_nightly(tmp);  // 12.53 (4 Dec): the newest REFramework nightly instead of the stable one
     test_probe_install(tmp);  // 12.54 (4 Dec): the developer probe carried by the exe
     test_installer(tmp);
+    test_biorand_seed(tmp);  // (13.55)
+    test_seed_lobby(tmp);
     test_invite();  // 10.9
     test_steam_helpers();
     test_steam_names_and_invites();  // 12.35  // 10.10

@@ -128,15 +128,7 @@ inline std::string re8_confirm_text(const std::string& tag, const std::string& f
            "\n\nSaves are never touched.";
 }
 
-// (12.31) The BioRand 7 page (the red menu in the top right). BioRand 7 is a randomizer for Resident Evil 7; nothing for it is built into this program yet, and the page
-// says so plainly. Its one switch is the old "BioRand 7 randomizer" box of the strip (re7mp.ini, biorand=): saved, read by nobody.
-inline std::string biorand_heading() { return "BioRand 7 randomizer: coming later"; }
-inline std::string biorand_text() {
-    return "BioRand 7 is a randomizer for Resident Evil 7: it shuffles items, weapons and enemies. Nothing for it has been built into this program yet. "
-           "When it is, you and your partner will play the same seed, and this page is where you will set it up.\r\n\r\n"
-           "For now this page only keeps your choice: the switch below is saved and does nothing else.";
-}
-inline std::string biorand_switch_label() { return "Get ready for BioRand 7 (saved only: nothing happens yet)"; }
+// (13.55) The BioRand 7 page works now: its words are in biorand_seed.cpp (seed_page_heading ...).
 
 }  // namespace ui_theme
 }  // namespace re7mp
