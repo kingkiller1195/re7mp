@@ -4,12 +4,13 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude B | 23 Dec | lua/re7mp.lua: placed remote bombs shown to the other player, antique coins on the ground, two sounds that do not stop, small open problems | 13.53 (message kind 65 if one is needed) |
+| nobody | | | next free: 13.54 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest on 23 Dec, taken by 13.47; 13.49 took none; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
+- 13.53 (placed remote bombs, coins on the ground, blasts on Molded, the fat Molded's burst, the morgue's cooler and grate, unlock rewards, doubled items, a cutscene hitch, Mia's fight music, the ringing) is pushed, not released, not run in a game. Watch first: a placed bomb, a coin on the ground, the music after Mia's knife fight. Waiting for two linked copies: Mia's walk machine (see `HANDOFF_NOTES.md`). Next free message kind still 65.
 - 13.52 (spectating, the ship's paintings, the other player's body) is pushed, not released, not run in a game. Watch first: the free camera with somebody on stairs, the paintings on the ship, the other player's body after a death and retry.
 - 13.51 (the garage car and Jack's grab, his weapons and pose in the car, house Jack after a scene, level steps without a name, the ship's lift, Alan's calls, Mia's laptop, the exploding scene, lug wrench shared, quicker interactions, legs, Molded without a head) is pushed, NOT released, not run in a game. First to check: the garage car, then the ship's tape. Open: Jack freezing after a knock-down, why the host's Jack is parked mid fight.
 - 13.50 (props sync switched on again, the left hand, chainsaw, gun pose, running, wall, table, cutters, Andre, ladder, phone, walk pasts, Ethan's watch) is pushed, NOT released, not run in a game. First to check in two copies: the watch's display and Andre. Next free message kind 65.
