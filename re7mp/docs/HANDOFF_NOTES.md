@@ -1,5 +1,34 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.54 (not released), 23 Dec, by Claude A and nine helpers: the owner's playtest list
+
+**NOT run in a game. The code review of the whole build was still running when this was pushed: read "Unfinished" in WORKING_NOW.md first.** Each part has a script test (`tools/lua_1354_*.py`), its reasons in the comments marked 13.54 and more in its commit message. Both players were on 13.48 in the playtest, so 13.49 to 13.53 are untried too.
+
+| Asked | What changed | Read next in the report |
+|---|---|---|
+| Burner fuel in crates and lockers | the Burner owner's own table is rolled for a crate the partner broke; lockers: no fault found, only logged (guess: the story part that picks the drop table stayed behind) | `world_sync.burner_fuel` |
+| Garage car fight | one clock, wreck dressed alike, hits told (`setupDamaged`), body in the car | `car_sync` |
+| Cake fire | the burst flag waits for my own fire, 16 s at most (`CFG.cakefire`) | cake fire log |
+| Wire bombs slow | the blast is told at once from a hook | `bombs` |
+| Cooler, grate, hatch key, dissection room key | tray opens from its flag; grate falls once for both; both keys shared with a net at the lock (`CFG.sharedkey`) | `shared_keys` |
+| Keycards, toy houses (bedroom, Lucas's attic) | team card at the reader; one card no longer lights both readers; the houses open for both | `puzzle_sync`, `shared_keys` |
+| Body bags | the kick and swing on the stand-in, a joiner's kick can hit Jack | `bags` |
+| Boathouse Jack freezes | NOT proven; his goals follow his new target, a dead host no longer ends his fight | `mutated_jack` |
+| Jack's wall break | there are two walls; the solid one goes too; his way through is sent | world sync |
+| Dinner chair, ship safe, Mia's laptop, camera PC | `CFG.chair`, the solve of the paintings is told, a net for the laptop, clicks counted (`CFG.pc`) | `dinner_chair`, `mia_laptop`, `ship_pc` |
+| Flashback filter, ringing | `CFG.flash`; the ringing stops when its script was left behind | `flashback_filter`, `marguerite.ringing` |
+| Slow walk that stays | `CFG.slow` puts the speed back when the level's own step was skipped | `slow_walk` |
+| Phones | one rule at the phone (`CFG.phring`); the 13.38 rule never worked and is out | `phone_rings` |
+| Stagger from the joiner | Jack, Mia, Marguerite in the pit; her greenhouse form only shares its totals | `staggers.jack` |
+| "Press to start" after a restart | answered in both games after a shared restart only | `retry_together` |
+| Body late after a new game | the 150 s timer ends with the opening; 1 s after a cutscene | "the opening is over" |
+| Legs frozen while a new weapon is looked at | 2006/2007 no longer count as a melee swing | - |
+| Mine: story stood still after an F4 in a scene (likely, not proven) | F4 waits 90 s in a cutscene both are in | teleport lines |
+
+- **Riskiest, look here after a crash:** `setupDamaged` (car), `activateAttackCollider` on the host (bags), `M.follow_target` (boathouse), Mia's attic death still playing through.
+- **Tool fault:** `tools/research/pakread/fsm.py` drops the first state of every machine and prints "root". Rows built on it may name a wrong state; an audit is under way (branch work-states, not merged).
+- Message kinds: none taken. 65 (VR) and 66 (BioRand) belong to 13.55.
+
 ## 13.53 (v0.13 alpha 34), 23 Dec, by Claude B: placed remote bombs, coins on the ground, blasts on Molded, the fat Molded's burst, the morgue's cooler and grate, Mia's music, the ringing, small finds from the logs
 
 Nothing of this was run in a game. `tools/lua_1353.py` covers the bombs and the coins against a small stand-in. Reports read: 23 Dec 02:03 (both sides) and the joiner's running session, all on 13.48.
