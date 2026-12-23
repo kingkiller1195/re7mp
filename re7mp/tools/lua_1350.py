@@ -92,4 +92,13 @@ L.execute('W.receive("w|0") NOW = NOW + 1 W.tick(NOW)')
 ok(L.eval("#CFG.body.kids") == 1 and L.eval("W.n.errors") == 0, "they do not have it: it is taken off")
 L.execute('W.receive("w|1|bad text;x|y")')
 ok(L.eval("W.theirs.on") is False, "a message that is not one of ours is ignored")
+# (13.57) the owner's 13.54 file: the first try at the display threw, a later one worked, and the screen stayed off
+L.execute('''SCREEN, TRIES = true, 0 KID = { name = "pl0023", go = {}, mc = obj({ getMaterialTextureNum = function(_, m) return m == 1 and 1 or 0 end, getMaterialTextureName = function() return "_Texture2D" end,
+    setMaterialsEnable = function(_, m, on) assert(m == 1) SCREEN = on end, setMaterialTexture = true }) } CFG.body.kids[2] = KID W.disp, W.held = nil, { [W.PICTURE] = {}, [W.GUI] = {} }
+    CFG.body.create = function() TRIES = TRIES + 1 if TRIES == 1 then error("Invoke threw an exception") end return obj({ createComponent = obj({ get_RenderTarget = true }) }) end W.receive("w|1|FINE|FINE") NOW = NOW + 1 W.tick(NOW)''')
+ok(L.eval("SCREEN") is False and L.eval("W.disp.gui") is None, "the display fails: the screen is off, my health is not shown on their arm")
+L.execute('for _ = 1, 20 do NOW = NOW + 0.5 W.receive("w|1|FINE|FINE") W.tick(NOW) end')
+ok(L.eval("TRIES") == 2 and L.eval("W.disp.gui ~= nil") and L.eval("SCREEN") is True, "13.57: tried again without a load, and the screen is switched on with the display")
+L.execute('CFG.busy = { busy = true } NOW = NOW + 1 W.tick(NOW) CFG.busy = nil CFG.body.create = function() TRIES = TRIES + 1 error("no") end TRIES = 0 for _ = 1, 200 do NOW = NOW + 0.5 W.receive("w|1|FINE|FINE") W.tick(NOW) end')
+ok(L.eval("TRIES") == 6 and L.eval("SCREEN") is False, "it never works: five more tries, then left off")
 print("all good" if not bad else f"{bad} FAILED"); raise SystemExit(bad)

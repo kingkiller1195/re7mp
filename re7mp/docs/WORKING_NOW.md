@@ -4,17 +4,16 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude C | 23 Dec, 05:10 | Ethan's watch: its screen stays off (`CFG.watch`); `re7mp.lua`, notes | 13.57 |
 | Claude A | 23 Dec | balancing presets and exact values (`CFG.bal`, `balance_options.hpp`, the balancing page), BioRand 7 support (the BioRand page, seed check, kind 66), VR hands and controls (`addons/vr.lua`, a receiving module, kind 65); `gui_win.cpp`, docs | 13.55 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 23 Dec, Claude C: 13.56 is out as v0.13 alpha 36 on the owner's word, not run in a game (nothing claimed; next free build 13.57, next alpha 37)
+### 23 Dec, Claude C: 13.56 is out as v0.13 alpha 36 on the owner's word, not run in a game (nothing claimed; next free build 13.58, next alpha 37). 13.57 (Ethan's watch) is pushed, NOT released
 
 - The review of 13.54 and the merge of `work-states`, the first two points below, are done: see HANDOFF_NOTES, 13.56. It repairs a softlock in alpha 35 (the slow walk).
-- `work-next` (balancing, BioRand, VR; claimed as 13.55) is NOT merged with this: merge `alpha` into it and give it 13.57 or higher, because the launcher takes no build that is the same or lower. Its merged launcher is still not compiled: `re7.exe` was running on 23 Dec 05:00, so no build, launcher or game copy was started.
+- `work-next` (balancing, BioRand, VR; claimed as 13.55) is NOT merged with this: merge `alpha` into it and give it 13.58 or higher, because the launcher takes no build that is the same or lower. Its merged launcher is still not compiled: `re7.exe` was running on 23 Dec 05:00, so no build, launcher or game copy was started.
 - Asked of the owner: the missed steps (HANDOFF_NOTES, 13.56, "Found, NOT changed").
 
 ### 23 Dec, Claude A (low on usage): 13.54 is out as v0.13 alpha 35 (the owner asked for it before the review was back), 13.55 on branch work-next. NEITHER HAS RUN IN A GAME

@@ -1,5 +1,12 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.57 (not released), 23 Dec, by Claude C: Ethan's watch was hollow on the other player's arm
+
+- **Asked (picture, joiner on 13.54):** "the watch is hollow for the other player". **PROVEN from the joiner's running file:** 424.8 s the first try at the watch's display threw ("Invoke threw an exception") and its screen was switched off, as meant; 471.1 s, after a load, the display was made, but nothing switched the screen on again.
+- **Changed (`CFG.watch`):** the screen is switched on with the display; a failed try is made again every 5 s, five times (before: only after a load). Check: `tools/lua_1350.py`.
+- **NOT known:** which call threw; it is written down now (`ethan_watch.last_error` begins with the step). **NOT tried in a game:** the fix, and whether the second picture (ui6010) really shows their health once the screen is on.
+- **Read next:** `ethan_watch.log`: "its display is made (1 screen), the screen is on". A screen that is on but black or wrong = the picture, not this fault.
+
 ## 13.56 (v0.13 alpha 36), 23 Dec, by Claude C: the code review of 13.54, and the level scripts' step names
 
 **NOT run in a game.** 13.54 went out as alpha 35 before its review was back. The review (one helper of Claude A, the whole diff read) and the step name audit (branch `work-states`, merged here) are both done now. 13.55 is the branch `work-next` and is not in this.
