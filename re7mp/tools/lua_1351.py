@@ -15,7 +15,7 @@ function peer_present() return true end function clean(s) return tostring(s) end
 
 # 1. a locker opened by hand
 new('''P = { n = { changed = 0, told = 0, held_not_told = 0, echo_skipped = 0, rate_deferred = 0, too_long = 0 }, MSG = 1, hold_rounds = {}, sent_times = {}, tracked = {}, NEAR_M = 25, BOX_NEAR_M = 30, MINE_M = 3, SEND_PER_S = 5, MAX_PAYLOAD = 180,
-  read = function(r) return r.now end, hold = function() return WHY end, hold_light = function() return LIGHT end, remember_sent = function() end, event = note }''')
+  read = function(r) return r.now end, hold = function() return WHY end, hold_light = function() return LIGHT end, remember_sent = function() end, event = note, is_wall = function() return false end }''') # (is_wall: 13.54)
 new(cut("function P.poll(now)", "\n-- the other player's change"))
 new('box = { kind = "d", id = "g1", name = "InteractDrawer", x = 1, z = 0, state = false, now = true } P.tracked.a = box WHY = "my own cutscene just ended" P.poll(1)')
 ok(L.eval("#SENT") == 1 and L.eval("SENT[1]") == "d|g1|1|4", "a locker I open right after pouring is told at once")
