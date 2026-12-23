@@ -22,6 +22,12 @@ local CFG, chat_add, enemy, net_send, net_on, peer_present, player_object, pstat
 --     there (green while that hand grips) and reaches for them. The hands are Ethan's own hand joints (L_Hand / R_Hand) read right after REFramework has put them on the
 --     controllers (re.on_application_entry "PrepareRendering"; its hand pass runs just before PrepareRendering). A hand read further than HEAD_SANE_M from the head is taken as
 --     wrong: the grip revive then uses the head (lean over them) and hand holding waits.
+-- (13.55, 23 Dec, the owner: "look into the VR too while you still can") read again against re8_vr.lua and REFramework's public source; STILL NOTHING RUN WITH A HEADSET. New here:
+--   * MY REAL HANDS AND HEAD on my body in the other game (kind 65). When in the frame the arms are really on the controllers is measured every session, not believed (V.m, V.at).
+--   * THE LEFT HAND UP + left grip: ping, go to them, yes / no to the tape question (V.call). Sticks and headset fly the camera after a death (V.fly, V.cam_offset).
+--   * Moves this mod makes of my player go through a moment of black (V.blink).
+--   * Three faults of 13.36: a fast hand with a GUN in it played a knife swing on my body in the other game (REFramework asks the hit controller of whatever is held); End of Zoe's fists have
+--     their hit controller elsewhere (re8vr.hit_controller) and were never counted; hand joints could be asked during a load.
 local V = {
     on = true, MSG = 62,
     -- melee
@@ -37,9 +43,10 @@ local V = {
     HANDS_M = 0.3, HANDS_TTL = 0.5, SEND_S = 0.12, HEAD_SANE_M = 1.6, MARK_R = 7, MARK_GRIP_R = 10,
     ERRORS_MAX = 20, errors = 0, last_error = nil, off_why = nil,
     hooked = false, hook_tried = false, hook_why = "not tried yet (it goes in when a headset is first on)", hc_addr = nil, hc_at = -100, last_call_at = -100, swing_pending = nil, rep = 0, clip_end_at = nil,
-    hands = nil, hands_at = -100, hands_bad = false, joints = nil, joints_key = nil, joints_at = -100,
+    hands = nil, hands_at = -100, hands_bad = false, joints = nil, joints_key = nil, joints_at = -100, is_gun = false, moments_on = false,
     their = nil, sent_at = -100, told_down = false, told_me_down = false, buzz_at = -100, was_active = false,
     n = { frames = 0, swings = 0, calls = 0, hook_errors = 0, sounds = 0, clips = 0, clip_by_name = 0, clip_fallback = 0, clip_skipped = 0, ends_sent = 0,
+          clip_gun = 0, calls_opened = 0, calls_done = 0, cam_frames = 0, cam_far = 0, blinks = 0, blink_seen = 0, blink_none = 0, blink_not_clear = 0,
           grip_starts = 0, hands_starts = 0, switched_to_hands = 0, let_go = 0, finished = 0, head_used = 0, bad_hands = 0, hands_sent = 0, hands_heard = 0, bad_msgs = 0 },
     lines = {},
 }
@@ -49,7 +56,7 @@ function V.note(text)
     local line = tostring(text):sub(1, 220)
     if V.lines[#V.lines] == line then return end
     V.lines[#V.lines + 1] = line
-    while #V.lines > 20 do table.remove(V.lines, 1) end
+    while #V.lines > 40 do table.remove(V.lines, 1) end
     say("VR: " .. line)
 end
 
@@ -81,32 +88,133 @@ end
 local function dist(a, b) return math.sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 + (a.z - b.z) ^ 2) end
 
 -- ---------------------------------------------------------------- the hands (read after REFramework placed them)
-function V.read_hands()
-    if not V.active() then V.hands = nil return end
-    local now = os.clock()
+-- My player's joints: looked up again when the player changes and every 2 s; nothing is held across a load (13.55: until then a joint of the old level could be asked during one)
+function V.rig(now)
+    if CFG.busy and CFG.busy.busy then V.joints, V.joints_key = nil, nil return nil end
     local xf, key = nil, nil
     pcall(function() if re8vr ~= nil and re8vr.transform ~= nil then xf = re8vr.transform end end)
     if xf == nil then
         local go = player_object()
         if go then pcall(function() xf = go:call("get_Transform") end) end
     end
-    if xf == nil then V.hands = nil return end
+    if xf == nil then return nil end
     pcall(function() key = xf:get_address() end)
     if key ~= V.joints_key or not V.joints or now - V.joints_at > 2 then
+        local rest = key == V.joints_key and V.joints and V.joints.rest or nil
         V.joints, V.joints_key, V.joints_at = nil, key, now
         pcall(function()
             local l, r = xf:call("getJointByName", "L_Hand"), xf:call("getJointByName", "R_Hand")
-            if l and r then V.joints = { l = l, r = r } end
+            if l and r then V.joints = { l = l, r = r, rest = rest } end
         end)
     end
-    local j = V.joints
+    return V.joints, xf
+end
+
+-- (13.55) WHICH MOMENT OF THE FRAME SHOWS THE REAL HANDS. REFramework puts the arms on the controllers in its own code (update_hand_ik: after UpdateMotion, after LateUpdateBehavior and just before
+-- PrepareRendering); the game poses them again every frame. After PrepareRendering should be right by that order, but nobody has seen it with a headset. So it is measured, not believed: REFramework
+-- tells where it put each hand (re8vr.last_left_hand_position / last_right_hand_position), and for V.m.FIRST frames at the start, then FRAMES frames every EVERY_S, both hand joints are read at
+-- every moment in ORDER and compared with that. The moment with the smallest error is used (the one in use stays while it is within TIE_M of the best); when even that one is BAD_M off, the
+-- hands are not sent at all. Every number is in the report (hands_moment).
+V.m = { ORDER = { "PrepareRendering", "LockScene", "BeginRendering", "frame", "LateUpdateBehavior" }, best = "PrepareRendering", FIRST = 90, FRAMES = 30, EVERY_S = 10, TIE_M = 0.02, BAD_M = 0.35, MIN_READS = 10,
+    win = nil, next_at = -100, windows = 0, changed = 0, by = {}, compare = "not measured yet", low = nil, far = nil, reach = {} }
+
+-- Why the arms are not on the controllers now (REFramework's own answers), nil = they are
+function V.hands_why_not()
+    if re8vr == nil then return "REFramework's VR script is not there" end
+    local why = nil
+    pcall(function()
+        if re8vr.is_in_cutscene == true then why = "a cutscene, a grab or a scripted camera"
+        elseif re8vr.can_use_hands == false then why = "REFramework leaves the arms to the game now"
+        elseif re8vr.has_vehicle == true then why = "in a vehicle" end
+    end)
+    return why
+end
+
+function V.at(name)
+    local W = V.m
+    if not V.active() then if name == W.best then V.hands = nil end return end
+    if name ~= W.best and not W.win then return end
+    local now = os.clock()
+    local j, xf = V.rig(now)
     if not j then V.hands = nil return end
+    local l, r
     local ok = pcall(function()
         local a, b = j.l:call("get_Position"), j.r:call("get_Position")
-        V.hands = { l = { x = a.x, y = a.y, z = a.z }, r = { x = b.x, y = b.y, z = b.z } }
-        V.hands_at = now
+        l, r = { x = a.x, y = a.y, z = a.z }, { x = b.x, y = b.y, z = b.z }
     end)
-    if not ok then V.hands, V.joints = nil, nil end
+    if not ok then V.hands, V.joints = nil, nil return end
+    if W.win then V.measure(name, l, r) end
+    if name == W.best then
+        V.hands, V.hands_at = { l = l, r = r }, now
+        V.capture(now, j, xf)
+    end
+end
+
+function V.measure(name, l, r)
+    local tl, tr
+    pcall(function()
+        local a, b = re8vr.last_left_hand_position, re8vr.last_right_hand_position
+        if a and b and (a.x ~= 0 or a.y ~= 0 or a.z ~= 0) and (b.x ~= 0 or b.y ~= 0 or b.z ~= 0) then tl, tr = { x = a.x, y = a.y, z = a.z }, { x = b.x, y = b.y, z = b.z } end
+    end)
+    if not tl then return end
+    local d = (dist(l, tl) + dist(r, tr)) / 2
+    if d ~= d or d > 1000 then return end
+    local e = V.m.win.by[name] or { n = 0, sum = 0, worst = 0 }
+    V.m.win.by[name] = e
+    e.n, e.sum, e.worst = e.n + 1, e.sum + d, math.max(e.worst, d)
+end
+
+-- Once a frame: opens and closes the measuring windows
+function V.moments(now)
+    local W = V.m
+    if W.win then
+        if V.hands_why_not() then W.win, W.next_at = nil, now + 1 return end
+        W.win.frames = W.win.frames + 1
+        if W.win.frames >= W.win.want then V.close_window(now) end
+    elseif now >= W.next_at and not V.hands_why_not() then
+        W.win = { frames = 0, want = W.windows == 0 and W.FIRST or W.FRAMES, by = {} }
+    end
+end
+
+function V.close_window(now)
+    local W = V.m
+    local by, low = W.win.by, nil
+    W.win, W.next_at, W.windows = nil, now + W.EVERY_S, W.windows + 1
+    for _, nm in ipairs(W.ORDER) do
+        local e = by[nm]
+        if e and e.n >= W.MIN_READS then
+            e.avg = e.sum / e.n
+            local t = W.by[nm] or { windows = 0, worst = 0 }
+            W.by[nm] = t
+            t.avg, t.worst, t.windows = e.avg, math.max(t.worst, e.worst), t.windows + 1
+            if low == nil or e.avg < low then low = e.avg end
+        end
+    end
+    -- a second opinion that does not ask REFramework's arm code: how far the right controller is from the headset, and the right hand joint from the camera (the same but for a hand's length)
+    pcall(function()
+        local c, h, cam = vrmod:get_position(vrmod:get_controllers()[2]), vrmod:get_position(0), state.local_pos
+        if c and h and cam and V.hands then W.reach = { controller_from_headset_cm = math.floor(dist(c, h) * 100), hand_from_camera_cm = math.floor(dist(V.hands.r, cam) * 100) } end
+    end)
+    if low == nil then
+        if W.compare ~= "unchecked" then W.compare = "unchecked" V.note("REFramework told no hand places to compare with: the hands are read after " .. W.best .. ", unchecked") end
+        return
+    end
+    W.compare, W.low = "checked", low
+    local cur = by[W.best]
+    if not (cur and cur.avg and cur.avg <= low + W.TIE_M) then
+        for _, nm in ipairs(W.ORDER) do
+            if by[nm] and by[nm].avg and by[nm].avg <= low + W.TIE_M then
+                V.note(string.format("the hands are read at %s from now on: %.1f cm from the controllers' places there (%s: %s)", nm, by[nm].avg * 100, W.best, cur and cur.avg and string.format("%.1f cm", cur.avg * 100) or "no reads"))
+                W.best, W.changed = nm, W.changed + 1
+                break
+            end
+        end
+    elseif W.windows == 1 then
+        V.note(string.format("the hands are read at %s: %.1f cm from the controllers' places", W.best, cur.avg * 100))
+    end
+    local far = low > W.BAD_M and low or nil
+    if (far ~= nil) ~= (W.far ~= nil) then V.note(far and string.format("the hand joints are %.0f cm from the controllers at every moment: the hands are not sent", far * 100) or "the hand joints are on the controllers again") end
+    W.far = far
 end
 
 -- My hands, or nil when they are old or not believable (further than HEAD_SANE_M from my head)
@@ -121,6 +229,131 @@ function V.my_hands(now)
     end
     V.hands_bad = false
     return h
+end
+
+-- ---------------------------------------------------------------- my hands on my body in the other game (13.55; kind 65; packing, sending and the receiving side: CFG.vrhands in re7mp.lua)
+V.p = { EVERY_S = 1 / 15, SLOW_S = 0.1, STILL_S = 0.2, NECK = 0.4, HEAD_MAX = 80, REST_MAX = 90,
+    at = -100, sent_at = -100, seq = 0, last = nil, on = false, why = "nothing sent yet", whys = {}, head_n = 0, head_out = 0, head_why = nil, apart_n = 0, apart_sum = 0, apart_max = 0 }
+
+function V.stop_hands(why)
+    local P = V.p
+    if P.why ~= why then P.why = why P.whys[why] = (P.whys[why] or 0) + 1 end
+    if not P.on then return end
+    P.on = false
+    if CFG.vrhands and CFG.vrhands.send then pcall(CFG.vrhands.send, "0") end -- (lost on the way? The other game lets go by itself after half a second)
+end
+
+function V.pose_why_not(now)
+    if not peer_present(now) then return "the other player is not here" end
+    if pstat.downed then return "I am down" end
+    if CFG.dw and CFG.dw.dead then return "I am dead" end
+    local J = CFG.jack
+    if J and J.s and J.s.path ~= nil then return "a scripted move of mine" end
+    if V.m.far then return "the hand joints are not on the controllers" end
+    return V.hands_why_not()
+end
+
+-- q as a turn about its own axis: k of it, at most max degrees
+function V.part_of(q, k, max)
+    local s = q.w < 0 and -1 or 1
+    local half = math.acos(math.min(1, q.w * s))
+    if half < 1e-3 then return { x = 0, y = 0, z = 0, w = 1 } end
+    local h = math.min(half, math.rad(max) / 2) * k
+    local f = math.sin(h) / math.sin(half) * s
+    return { x = q.x * f, y = q.y * f, z = q.z * f, w = math.cos(h) }
+end
+
+-- How the neck and head stand in the body's rest pose, as seen from the player object (each joint's base rotation, up to the top); false when the game will not say
+function V.rest_pose(j, VH)
+    local function chain(jt)
+        local acc, n = nil, 0
+        while jt ~= nil and n < 40 do
+            local b = VH.read(jt, "get_BaseLocalRotation")
+            if not b then return nil end
+            acc, n = acc and VH.mul(b, acc) or b, n + 1
+            jt = jt:call("get_Parent")
+        end
+        return acc
+    end
+    local function name_of_parent(jt) local p = jt:call("get_Parent") return p, p and tostring(p:call("get_Name")) end
+    local r = { neck = chain(j.all[2]), head = chain(j.all[3]) }
+    if not (r.neck and r.head) then return false, "no rest pose from the game" end
+    local _, hp = name_of_parent(j.all[3])
+    if hp ~= "Neck" then return false, "the head hangs on " .. tostring(hp) .. ", not on Neck" end
+    local np, nn = name_of_parent(j.all[2])
+    if nn ~= "Chest" then r.under_neck = np end
+    return r
+end
+
+-- THE HEAD. REFramework poses the arms and leaves the head joint to the game's animation (it even puts it back after its arm pass), so the joint says nothing about the headset. The camera does: its
+-- Transform carries the headset's turn. The rest pose is turned the way the camera looks (a camera looks along -Z, a body faces +Z: half a turn between them), NECK of it in the neck, the rest in the
+-- head, at most HEAD_MAX degrees. The check that the rest pose means what I think: at an idle, the animation's own head is near it; more than REST_MAX off and the head is left out.
+function V.look(j, root, chest, VH)
+    if j.rest == nil then
+        local ok, r, why = pcall(V.rest_pose, j, VH)
+        j.rest = ok and r or false
+        if not j.rest then V.p.head_why = ok and why or tostring(r):sub(1, 120) V.note("the head is not sent: " .. tostring(V.p.head_why)) end
+    end
+    if not j.rest then return nil end
+    local cam = sdk.get_primary_camera():call("get_GameObject"):call("get_Transform")
+    local c = VH.read(cam, "get_Rotation")
+    if not c then return nil end
+    local L = VH.mul(c, { x = 0, y = 1, z = 0, w = 0 })
+    local apart = math.abs(math.deg(math.atan(math.sin(VH.yaw_of(L) - VH.yaw_of(root)), math.cos(VH.yaw_of(L) - VH.yaw_of(root)))))
+    local P = V.p
+    P.apart_n, P.apart_sum, P.apart_max = P.apart_n + 1, P.apart_sum + apart, math.max(P.apart_max, apart)
+    local anim = VH.read(j.all[3], "get_Rotation")
+    P.rest_off = anim and VH.angle(VH.mul(VH.inv(root), anim), j.rest.head) or nil
+    if P.rest_off and P.rest_off > P.REST_MAX then P.head_out = P.head_out + 1 return nil end
+    local D = VH.mul(L, VH.inv(root))
+    local all = V.part_of(D, 1, P.HEAD_MAX)
+    local neck = VH.mul(V.part_of(all, P.NECK, 180), VH.mul(root, j.rest.neck))
+    local head = VH.mul(all, VH.mul(root, j.rest.head))
+    local under = j.rest.under_neck and VH.read(j.rest.under_neck, "get_Rotation") or chest
+    P.head_n = P.head_n + 1
+    return VH.mul(VH.inv(under), neck), VH.mul(VH.inv(neck), head)
+end
+
+-- The turns to send, in CFG.vrhands.NAMES' order; my player object's turn; whether the head is in it. Or nil and why.
+function V.read_pose(j, xf, VH)
+    if j.all == nil then
+        local all = {}
+        for i, nm in ipairs(VH.NAMES) do
+            local ok, jt = pcall(function() return xf:call("getJointByName", nm) end)
+            if not ok or jt == nil then j.all, j.missing = false, nm break end
+            all[i] = jt
+        end
+        if j.all == nil then j.all = all end
+    end
+    if not j.all then return nil, "my body has no joint " .. tostring(j.missing) end
+    local root, chest = VH.read(xf, "get_Rotation"), VH.read(j.all[1], "get_Rotation")
+    if not (root and chest) then return nil, "the game gave no turns" end
+    local list = { VH.mul(VH.inv(root), chest) }
+    for i = 2, #VH.NAMES do
+        list[i] = VH.read(j.all[i], "get_LocalRotation")
+        if not list[i] then return nil, "the game gave no turn for " .. VH.NAMES[i] end
+    end
+    local ok, neck, head = pcall(V.look, j, root, chest, VH)
+    if ok and neck and head then list[2], list[3] = neck, head else head = nil end
+    return list, root, head ~= nil
+end
+
+-- Called at the chosen moment of every frame; sends about 15 a second, fewer when nothing moves
+function V.capture(now, j, xf)
+    local VH, P = CFG.vrhands, V.p
+    if not (VH and VH.pack and VH.send) then P.why = "this re7mp.lua is older than the add-on" return end
+    if now - P.at < ((CFG.disk and CFG.disk.slow and CFG.disk.slow(now)) and P.SLOW_S or P.EVERY_S) then return end
+    P.at = now
+    local why = V.pose_why_not(now)
+    if why then return V.stop_hands(why) end
+    local list, root, head = V.read_pose(j, xf, VH)
+    if not list then return V.stop_hands(root) end
+    local text = VH.pack(P.seq + 1, head, VH.yaw_of(root), list)
+    if not text then return V.stop_hands("a turn could not be packed") end
+    if text:sub(4) == P.last and now - P.sent_at < P.STILL_S then return end -- (4 = after the version and the running number)
+    if not P.on then V.note("my hands" .. (head and " and head" or "") .. " are shown to the other player") end
+    P.seq, P.last, P.sent_at, P.on, P.why = (P.seq + 1) % 4096, text:sub(4), now, true, nil
+    VH.send(text)
 end
 
 -- ---------------------------------------------------------------- melee
@@ -154,21 +387,29 @@ end
 function V.refresh_weapon(now)
     if now - V.hc_at < 0.5 then return end
     V.hc_at = now
-    local addr = nil
+    local addr, gun = nil, false
     if V.active() then
         pcall(function()
             local w = re8vr ~= nil and re8vr.weapon or nil
             if w == nil then return end
-            local hc = w:call("get_hitController")
+            local fists = false
+            pcall(function()
+                local td = w:get_type_definition()
+                gun, fists = td:is_a("app.WeaponGun") == true, td:is_a("app.CH9WeaponMelee") == true
+            end)
+            local hc = nil
+            if fists then hc = re8vr.hit_controller else hc = w:call("get_hitController") end -- (13.55) End of Zoe: as re8_vr.lua's melee_attack does
             if hc ~= nil then addr = hc:get_address() end
         end)
     end
-    V.hc_addr = addr
+    V.hc_addr, V.is_gun = addr, gun
+    if gun and addr then V.gun_has_hc = true end -- (for the report: do guns have a hit controller at all?)
 end
 
 -- The knife swing on my stand-in in the other game: the two layers a real swing plays (V.SWING), ended after the clip's length
 function V.swing_clip(now)
     if not peer_present(now) or not pstat.send_event then return end
+    if V.is_gun then V.n.clip_gun = V.n.clip_gun + 1 return end -- (13.55) aiming quickly is no knife swing
     local M = CFG.mbank
     -- a clip of my own is being sent (a button swing): that one shows itself
     if M and M.act_sent_key and M.act_sent_key ~= "none" and now - (M.act_sent_at or -100) < 1.0 then V.n.clip_skipped = V.n.clip_skipped + 1 return end
@@ -356,15 +597,187 @@ function V.draw(now)
     end
 end
 
+-- ---------------------------------------------------------------- the VR player's own side (13.55): the keys, spectating, forced moves
+-- THE KEYS, WITH THE LEFT HAND. Which buttons are free, read in re8_vr.lua (update_pad_device): the right grip aims, the right trigger shoots, A / B, both stick clicks, the weapon dial and the map are
+-- the game's; the left grip only steadies a gun (when that hand is at the gun) and the left trigger does nothing outside the inventory. Guarding wants both hands up in front, the healing item the right
+-- hand behind the back. So: the LEFT hand over the head with the left GRIP held asks for the mod, and nothing in the game moves with it. Then the left TRIGGER: a short pull = what F9 does (they see
+-- where I am, I see where they are); held GO_S = go to them (F4); watching after a death = the camera to them (G); with the question "join the tape?" on screen a short pull = yes, held = no.
+-- (Reviving is the grip on them, above; a healing item next to them works with REFramework's own gesture. F2, "both stuck", and the chat still need the keyboard.)
+V.call = { UP_M = 0.10, UP_S = 0.35, GO_S = 2.0, since = nil, open = false, trig = nil, used = false, wait = false, told = false }
+
+function V.headset()
+    if not V.on or vrmod == nil then return false end
+    local ok, a = pcall(function() return vrmod:is_hmd_active() end)
+    return ok and a == true
+end
+
+function V.hand_is_up()
+    local up = nil
+    pcall(function() -- the controller and the headset themselves: true whatever my Ethan does (dead, in a cutscene)
+        local c, h = vrmod:get_position(vrmod:get_controllers()[1]), vrmod:get_position(0)
+        if c and h and c.y and h.y then up = c.y - h.y > V.call.UP_M end
+    end)
+    return up == true
+end
+
+function V.question()
+    local T = CFG.tapejoin
+    local I = T and T.incoming
+    if I and I.accepted == nil then
+        local ok, quiet = pcall(T.quiet)
+        if ok and quiet then return T end
+    end
+    return nil
+end
+
+function V.call_words(long)
+    local who = tostring(state.remote_name or "the other player")
+    if V.question() then return "Left trigger: YES, join the tape", "Hold it: no" end
+    if CFG.dw and CFG.dw.dead then return "Left trigger: go to " .. who, nil end
+    return "Left trigger: show where we are", "Hold it 2 s: go to " .. who
+end
+
+function V.call_do(long, now)
+    local T = V.question()
+    local what
+    if T then what = long and "answered no" or "answered yes" pcall(T.answer, not long, now)
+    elseif CFG.dw and CFG.dw.dead then if long then return end what = "the camera went to them" pcall(CFG.dw.go_to_friend)
+    elseif long then what = "go to them (F4)" if CFG.tp and CFG.tp.go then pcall(CFG.tp.go, now, "VR") end
+    else what = "ping (F9)" if api.pings and api.pings.by_mode and state.remote then pcall(api.pings.by_mode) end end
+    V.n.calls_done = V.n.calls_done + 1
+    V.note("left hand up: " .. what)
+    V.buzz(0.2, 0.8, true)
+end
+
+function V.call_tick(now)
+    local C = V.call
+    if not C.told and peer_present(now) then
+        C.told = true
+        chat_add("VR", "Left hand over your head, hold left grip: then left trigger = show where we are, held 2 s = go to them. Grip on a downed player = help them up.")
+    end
+    local T = V.question()
+    if T and C.asked ~= T.incoming then
+        C.asked = T.incoming
+        chat_add("VR", "To answer: left hand over your head, hold left grip, then left trigger = yes, held 2 s = no.")
+        V.buzz(0.3, 0.6, true)
+    end
+    local gl = V.grips()
+    local menu, busy = CFG.menu and CFG.menu.open, CFG.busy and CFG.busy.busy
+    if not gl or busy or (menu and not V.question()) or not V.hand_is_up() then C.since, C.open, C.trig, C.used, C.wait = nil, false, nil, false, false return end
+    C.since = C.since or now
+    local t = false
+    pcall(function() t = vrmod:is_action_active(vrmod:get_action_trigger(), vrmod:get_left_joystick()) == true end)
+    if not C.open then
+        if now - C.since < C.UP_S then return end
+        C.open, C.wait = true, t -- (a trigger already pulled when the hand went up is not an answer)
+        V.n.calls_opened = V.n.calls_opened + 1
+        V.buzz(0.1, 0.5, true)
+    end
+    if C.wait then C.wait = t
+    elseif t then
+        C.trig = C.trig or now
+        if not C.used and now - C.trig >= C.GO_S then C.used = true V.call_do(true, now) end
+    elseif C.trig then
+        local short = not C.used
+        C.trig, C.used = nil, false
+        if short then V.call_do(false, now) end
+    end
+    local a, b = V.call_words()
+    pcall(function()
+        draw.text("[VR] " .. a, 24, 250, 0xFF00D7FF)
+        if b then draw.text("     " .. b .. (C.trig and not C.used and string.format("  %.1f s", math.max(0, C.GO_S - (now - C.trig))) or ""), 24, 270, 0xFF00D7FF) end
+    end)
+end
+
+-- WATCHING AFTER A DEATH. re7mp.lua's flying camera (CFG.dw) writes only the camera's place, never its turn, so the headset always turned the view. But the place it wrote took the headset's own step
+-- out again: leaning did nothing. cam_offset gives that step back: REFramework writes the camera Transform WITH the headset and its joint 0 WITHOUT it, right before, in PlayerCamera.lateUpdate
+-- (fix_player_camera). More than CAM_MAX_M between them is something else: then nothing is added, as before. Being DOWNED needs nothing: this mod does not move that camera at all.
+V.CAM_MAX_M = 1.0
+function V.cam_offset(xf)
+    if not V.headset() then return 0, 0, 0 end
+    local js = xf:call("get_Joints")
+    local p, q = xf:call("get_Position"), js[0]:call("get_Position")
+    local x, y, z = p.x - q.x, p.y - q.y, p.z - q.z
+    local d = math.sqrt(x * x + y * y + z * z)
+    if not (d <= V.CAM_MAX_M) then V.n.cam_far = V.n.cam_far + 1 return 0, 0, 0 end
+    V.n.cam_frames = V.n.cam_frames + 1
+    if d > (V.cam_step_max or 0) then V.cam_step_max = d end
+    return x, y, z
+end
+
+-- the sticks fly it: left = where you look, right stick up / down = up / down, left grip = fast (added to the keys, CFG.dw.poll_keys)
+function V.fly(K)
+    if not V.active() then return end
+    local l, r = vrmod:get_left_stick_axis(), vrmod:get_right_stick_axis()
+    K.w, K.s = K.w or l.y > 0.4, K.s or l.y < -0.4
+    K.d, K.a = K.d or l.x > 0.4, K.a or l.x < -0.4
+    K.up, K.down = K.up or r.y > 0.6, K.down or r.y < -0.6
+    K.fast = K.fast or (V.grips()) == true
+end
+
+-- FORCED MOVES GO THROUGH BLACK. Every move this mod makes of my player goes through CFG.tp.place (F4, a story pull, a shared fall ...). With a headset on, a move of more than MIN_M turns the picture black at
+-- once with the game's own fade (app.FadeControl "Fade_In_Out_Black", which the black-screen watchdog CFG.fade already finds: requestForceFadeOut, the call the game's BlackOutManager uses), the
+-- move happens in the same frame behind it, REFramework's view is centred again, and BLACK_S later it comes back (requestFadeIn). The move itself never waits for the picture. Only from a clear
+-- picture (state 0) and never while loading, so no fade of the game's is touched; asked back every RETRY_S until it is clear, and the watchdog's 25 s stand behind that.
+-- UNKNOWN: whether this fade fills the headset or only REFramework's floating picture of the menus (the test sheet asks).
+V.b = { MIN_M = 1.5, GAP_S = 2, BLACK_S = 0.15, RETRY_S = 0.5, GIVE_UP = 20, at = nil, comp = nil, last = -100, next_at = nil, tries = 0 }
+function V.blink(why)
+    local B, F, now = V.b, CFG.fade, os.clock()
+    if not V.headset() or B.at or now - B.last < B.GAP_S then return false end
+    if not F or F.disabled or (CFG.busy and CFG.busy.busy) then return false end
+    if not F.comp then local c, nm = F.find(now) if c then F.comp, F.comp_name = c, nm end end
+    if not F.comp then V.n.blink_none = V.n.blink_none + 1 return false end
+    if F.read_state() ~= 0 then V.n.blink_not_clear = V.n.blink_not_clear + 1 return false end
+    local T = api.tracer
+    if T then pcall(T.crumb, "fade", "black for a moment: " .. tostring(why)) end
+    local ok, err = pcall(function() F.comp:call("requestForceFadeOut") end)
+    if T then pcall(T.crumb, "clean", "fade call finished") end
+    if not ok then V.n.blink_none = V.n.blink_none + 1 V.note("the picture could not be made black: " .. tostring(err):sub(1, 100)) return false end
+    B.at, B.comp, B.last, B.next_at, B.tries, B.seen = now, F.comp, now, now + B.BLACK_S, 0, false
+    V.n.blinks = V.n.blinks + 1
+    pcall(function() vrmod:recenter_view() end)
+    V.note("black for a moment: " .. tostring(why))
+    return true
+end
+
+function V.blink_tick(now, at_once)
+    local B = V.b
+    if not B.at then return end
+    if CFG.busy and CFG.busy.busy then B.at, B.comp = nil, nil return end -- (a load took over: its objects go down, and its own fade is the game's business)
+    local st = nil
+    pcall(function() st = tonumber(B.comp:call("get_FadeState")) end)
+    if st and st ~= 0 then B.seen = true end
+    if now < B.next_at and not at_once then return end
+    if B.tries > 0 and (st == 0 or st == nil or B.tries >= B.GIVE_UP) then -- clear again; or the object went with a load, whose own fade is the game's business
+        if B.seen then V.n.blink_seen = V.n.blink_seen + 1 end
+        if st ~= 0 then V.note(st == nil and "the fade went away while it was black (a load)" or "the picture would not come back: left to the black-screen watchdog") end
+        B.at, B.comp = nil, nil
+        return
+    end
+    B.tries, B.next_at = B.tries + 1, now + B.RETRY_S
+    pcall(function() B.comp:call("requestFadeIn") end)
+end
+
+function V.before_move(player, x, y, z)
+    if not V.headset() then return end
+    local p = player:call("get_Transform"):call("get_Position")
+    local d = dist(p, { x = x, y = y, z = z })
+    if d > V.b.MIN_M then V.blink(string.format("my player was moved %.0f m", d)) end
+end
+
 -- ---------------------------------------------------------------- every frame
 function V.frame()
     if not V.on then return end
     local now = os.clock()
+    V.blink_tick(now)
     local act = V.active()
     if act ~= V.was_active then
         V.was_active = act
-        V.note(act and "headset and controllers on: VR swings and the VR revive are on" or "headset off: nothing VR runs")
-        if not act then V.hands, V.hc_addr = nil, nil end
+        V.note(act and "headset and controllers on: VR swings, the VR revive and my real hands are on" or "headset off or controllers asleep: nothing VR runs")
+        if not act then
+            V.hands, V.hc_addr, V.m.win = nil, nil, nil
+            V.stop_hands("the headset is off or the controllers sleep")
+        end
     end
     if not act then return end
     -- the swing hook goes in the first time a headset is on: a player who ticked the box but plays without one never has it
@@ -373,10 +786,20 @@ function V.frame()
         local okh, errh = pcall(V.install_hook)
         if not okh then V.hook_why = "the hook failed: " .. tostring(errh):sub(1, 200) V.note(V.hook_why) end
     end
+    -- (13.55) the other moments the hands may be read at (V.m): asked for the first time a headset is on, for the same reason as the hook
+    if not V.moments_on then
+        V.moments_on = true
+        for _, nm in ipairs(V.m.ORDER) do
+            if nm ~= "PrepareRendering" and nm ~= "frame" then pcall(re.on_application_entry, nm, V.guarded(function() V.at(nm) end)) end
+        end
+    end
     V.n.frames = V.n.frames + 1
+    V.moments(now)
+    V.at("frame")
     V.refresh_weapon(now)
     V.swing_tick(now)
     V.revive_tick(now)
+    V.call_tick(now)
     V.send_hands(now)
     V.draw(now)
 end
@@ -391,28 +814,47 @@ function V.guarded(fn)
             if V.errors >= V.ERRORS_MAX then
                 V.on, V.off_why = false, "switched off after " .. V.errors .. " errors, the last: " .. V.last_error
                 V.note(V.off_why)
+                pcall(V.blink_tick, os.clock(), true) -- (13.55: never left black, and their game lets go of my hands)
+                pcall(V.stop_hands, "the add-on switched itself off")
             end
         end
     end
 end
 
--- For the debug file (re7mp.lua: vr_addon)
+-- For the debug file (re7mp.lua: vr_addon). It should answer every open question of docs/ROADMAP.md, "VR", by itself.
 function V.report()
     local now = os.clock()
+    local W, P = V.m, V.p
+    local function cm(x) return x and math.floor(x * 1000 + 0.5) / 10 or nil end
+    local moments = {}
+    for _, nm in ipairs(W.ORDER) do
+        local e = W.by[nm]
+        moments[nm] = e and { off_cm_last = cm(e.avg), off_cm_worst = cm(e.worst), measured = e.windows } or "no reads"
+    end
+    local runtime = nil
+    pcall(function() runtime = vrmod:is_openxr_loaded() and "OpenXR" or (vrmod:is_openvr_loaded() and "OpenVR (SteamVR)" or "none") end)
     return {
-        about = "13.36: the VR add-on (addons/vr.lua). VR swings counted from REFramework's addManualRequest on the held weapon's hit controller; the revive by grip (3 s) or by holding "
-            .. "hands with a downed VR player (1 s); a downed VR player sends its hands (kind 62). Not run with a headset yet.",
-        on = V.on, off_why = V.off_why, headset_now = V.active(), hooked = V.hooked, hook_why = V.hook_why, weapon_hit_controller_known = V.hc_addr ~= nil,
+        about = "13.36 and 13.55: the VR add-on (addons/vr.lua). VR swings, the revive by grip (3 s) or by holding hands with a downed VR player (1 s, kind 62), my real hands and head on my body in "
+            .. "the other game (kind 65; their side is vr_hands in THEIR file), the left hand up for ping / go to them, a black moment for forced moves. Not run with a headset before this file.",
+        on = V.on, off_why = V.off_why, headset_now = V.active(), runtime = runtime, hooked = V.hooked, hook_why = V.hook_why, weapon_hit_controller_known = V.hc_addr ~= nil,
+        holding_a_gun = V.is_gun, a_gun_had_a_hit_controller = V.gun_has_hc == true,
+        hands_moment = { about = "which moment of the frame shows the hands on the controllers: the smallest off_cm wins, over " .. math.floor(W.BAD_M * 100) .. " cm at all of them = not sent",
+            used = W.best, compared = W.compare, best_off_cm = cm(W.low), too_far = W.far ~= nil, windows = W.windows, changed = W.changed, by_moment = moments, second_opinion = W.reach },
+        hands_sent = { on_now = P.on, not_because = P.why, times_not_because = P.whys, counts = CFG.vrhands and CFG.vrhands.n and { sent = CFG.vrhands.n.sent, stops = CFG.vrhands.n.sent_stop } or nil,
+            with_head = P.head_n, head_left_out = P.head_out, head_why = P.head_why, head_rest_vs_animation_deg = P.rest_off and math.floor(P.rest_off) or nil,
+            head_from_body_deg = P.apart_n > 0 and { average = math.floor(P.apart_sum / P.apart_n * 10) / 10, most = math.floor(P.apart_max) } or nil },
+        watching = { camera_frames = V.n.cam_frames, headset_step_most_cm = cm(V.cam_step_max), step_not_believed = V.n.cam_far },
+        black_moments = { made = V.n.blinks, the_game_said_black = V.n.blink_seen, no_fade_found = V.n.blink_none, not_clear_before = V.n.blink_not_clear },
         hands_now = V.hands and (now - V.hands_at < 1) and {
             left = string.format("%.2f %.2f %.2f", V.hands.l.x, V.hands.l.y, V.hands.l.z), right = string.format("%.2f %.2f %.2f", V.hands.r.x, V.hands.r.y, V.hands.r.z),
             head = state.local_pos and string.format("%.2f %.2f %.2f", state.local_pos.x, state.local_pos.y, state.local_pos.z) or nil,
             believable = not V.hands_bad } or nil,
         their_hands_age_s = V.their and math.floor((now - V.their.at) * 10) / 10 or nil,
         errors = V.errors, last_error = V.last_error, counts = V.n, lines = V.lines,
-        settings = { grip_s = V.GRIP_S, hands_s = V.HANDS_S, over_m = V.OVER_M, hands_m = V.HANDS_M, swing_gap_s = V.SWING_GAP_S },
+        settings = { grip_s = V.GRIP_S, hands_s = V.HANDS_S, over_m = V.OVER_M, hands_m = V.HANDS_M, swing_gap_s = V.SWING_GAP_S, go_s = V.call.GO_S },
     }
 end
 
-re.on_application_entry("PrepareRendering", V.guarded(V.read_hands))
+re.on_application_entry("PrepareRendering", V.guarded(function() V.at("PrepareRendering") end))
 re.on_frame(V.guarded(V.frame))
 end
