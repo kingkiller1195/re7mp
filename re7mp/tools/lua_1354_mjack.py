@@ -1,4 +1,4 @@
-# Checks of build 13.54, Mutated Jack after the fall, against a small stand-in of the game: py -3.12 tools/lua_1354_mjack.py (needs lupa). The functions are cut out of the real script.
+# Checks of build 13.54, Mutated Jack after the fall and the wall the house Jack breaks, against a small stand-in of the game: py -3.12 tools/lua_1354_mjack.py (needs lupa). The functions are cut out of the real script.
 import os, lupa.lua54 as lupa
 here = os.path.dirname(os.path.abspath(__file__))
 src = open(os.path.join(here, "..", "lua", "re7mp.lua"), "rb").read().decode("utf-8").replace("\r\n", "\n")
@@ -45,4 +45,27 @@ b = game("host"); b.execute("think.f.GoalUpdater = { get_field = function() erro
 j = game("client"); j.execute("F = 0 CFG.eanim.recs.Em8100 = { layer = { call = function(_, k) if k == 'get_MotionBankID' then return 10 elseif k == 'get_MotionID' then return 40 end return F end } } CFG.mjack.fell_at = T for _ = 1, 20 do F = F + 6 run(1) end")
 ok(j.eval("said('my copy shows 10/40')") == 1 and j.eval("said('STANDS STILL')") == 0, "the joiner: the clip shown is told once"); j.execute("run(30)"); ok(j.eval("said('STANDS STILL on 10/40')") == 1, "a copy that stands still is told once")
 i = src.index('answer("app.Em8100.Em8100ActionController", "isPLDead"'); ok("return false" in src[i:i + 120], "a dead host does not end his fight with the joiner")
+# 2. the hallway wall Jack breaks
+L = lupa.LuaRuntime(unpack_returned_tuples=True)
+def cut(x, y): k = src.index(x); return src[k:src.index(y, k)] + "\n"
+L.execute('''NOW = 100 os.clock = function() return NOW end tracer = { crumb = function() end } state = { local_pos = { x = 0, z = 0 }, render_pos = { x = 3, z = 4 } } READY = true
+function part() local o = { on = true } function o:call(k, v) if k == "get_Enabled" then return self.on end self.on = v end return o end
+COL, BODY = part(), part() SOLID = { drawn = true } function SOLID:call(k, v) if k == "getComponent(System.Type)" then return ({ ["via.physics.Colliders"] = COL, ["via.dynamics.RigidBodySet"] = BODY })[v] elseif k == "get_DrawSelf" then return self.drawn end self.drawn = v end
+sdk = { typeof = function(t) return t end } function scene_object() return { call = function(_, _, n) return n == "sm9048_BreakWall04A_Props" and READY and SOLID or nil end } end
+FLAG = false CFG = { marg = { jobs = {} }, busy = {}, sflags = { vars = { c03_1_JackBreakWall = {} }, value = function() return FLAG end } } LOG = {} BROKEN, BREAKS = false, 0
+WALL = { kind = "m", name = "sm9048_BreakWallanim", x = 0, z = 0, seen_at = 0, c = { call = function(_, k) if k:find("setBreak", 1, true) then BROKEN, BREAKS = true, BREAKS + 1 end end } }
+P = { n = { other_chapter = 0, not_loaded = 0, settling = 0, already = 0 }, SETTLE_S = 3, MUTE_S = 3, box_on = true, tracked = { WALL }, event = function(t) LOG[#LOG + 1] = t end, read = function() return BROKEN end, find = function() return READY and WALL or nil end }
+function jobs() for _, f in ipairs(CFG.marg.jobs) do f() end CFG.marg.jobs = {} end function tell(t) return P.apply_one({ kind = "m", id = "w", want = true, ch = "", t = t }, NOW) end''')
+L.execute(cut("P.WALL, P.WALL_SOLID", "\n-- (13.50, 23 Dec, the owner: \"jack doesnt break the table\")") + cut("function P.apply_one(e, now)", "\nfunction P.apply_pending")); w = L.eval
+ok(w("tell(99.8)") is True, "told: taken"); L.execute("jobs()")
+ok(w("BROKEN and BREAKS == 1 and not SOLID.drawn and not COL.on and not BODY.on"), "the wall flies apart and the solid wall is gone: not drawn, no colliders, no rigid body")
+ok(w("LOG[1]").find("0.2 s after it was told; the solid wall: opened") > 0, "and the log says so"); L.execute("tell(99.9) jobs()"); ok(w("BREAKS") == 1, "told twice: broken once")
+L.execute("LOG = {} NOW = 110 P.wall_look(NOW) jobs()"); ok(w("#LOG") == 0, "looked at again: nothing to do")
+L.execute("COL.on, SOLID.drawn = true, true NOW = 120 P.wall_look(NOW) jobs()"); ok(w("#LOG == 1 and not COL.on and not SOLID.drawn"), "a save where the solid wall still stands: opened")
+L.execute("BROKEN, SOLID.drawn, COL.on, BODY.on = false, true, true, true NOW = 130 P.wall_look(NOW) jobs()"); ok(w("SOLID.drawn and COL.on"), "not broken: the solid wall stays")
+L.execute("CFG.busy.ended_at = 125"); ok(w("tell(119)") is False and w("BREAKS") == 1, "told before a Retry: waits"); L.execute("FLAG = true"); ok(w("tell(119)") is True, "...until he has broken it in this try"); L.execute("jobs()"); ok(w("BREAKS") == 2, "then it breaks")
+L.execute("READY = false"); ok(w("tell(129)") is False, "the hallway is not loaded: kept for later")
+block = cut("    if not grab and tostring(e.name):match(\"^[Ee]m3000\") then", "    if grab and CFG.eanim then")
+sent = lambda name, own, scene: L.eval("function(name, own, sc) local e, grab, enemy = { name = name }, own, { read_scene_jack = function() return sc end } " + block + " return grab end")(name, own, scene)
+ok(sent("Em3000_n2", None, "@em3000_DestroyWall_EM:DestroyWall") == "@em3000_DestroyWall_EM:DestroyWall", "Jack coming through the wall is sent"); ok(sent("Em3000", None, "@other_EM:x") is None and sent("Em3000", "CommonKnee_EM:Knee", None) == "CommonKnee_EM:Knee", "other scenes and his own grabs as before")
 print("all fine" if not bad else f"{bad} FAILED"); raise SystemExit(bad > 0)

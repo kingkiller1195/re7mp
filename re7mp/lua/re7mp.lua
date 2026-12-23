@@ -10201,6 +10201,12 @@ local function snapshot_one(e)
         grab = nil
         enemy.n_stale_grabs = (enemy.n_stale_grabs or 0) + 1
     end
+    -- (13.54, 23 Dec, the owner: "the jack wall break should sync") JACK COMING THROUGH THE WALL. His half of it (em3000_DestroyWall_EM, a MotionJackFsm) belongs to the wall and not to him, so read_grab
+    -- left it out and the joiner was sent "bank 0": his copy had nothing to play. Sent the way chainsaw Jack's sequences are (12.153, "@name"), for this one scene. NOT TRIED in a game.
+    if not grab and tostring(e.name):match("^[Ee]m3000") then
+        local sj = enemy.read_scene_jack(e)
+        if sj and sj:find("^@em3000_DestroyWall_EM:") then grab = sj end
+    end
     if grab and CFG.eanim then CFG.eanim.n.grabs_sent = CFG.eanim.n.grabs_sent + 1 end
     if CFG.stage then pcall(CFG.stage.host_read, e) end -- (12.139) chainsaw Jack's fight stages
     if CFG.jackvis then pcall(CFG.jackvis.host_read, e) end -- (12.140) and which of his parts are shown
@@ -14397,6 +14403,7 @@ CFG.sflags = {
     -- through at once and do not wait for a quiet moment (only for a load or a menu). The rest of the chain stays held (a copied "Jack rides the car" flag would fight the car module).
     -- Not proven that the beams listen to the flag: the set-piece recorder (CFG.pieces) says what moved here and there either way. settings.json garage_set_pieces=false puts the old hold back.
     SET_PIECES = { c03_1_AccidentHitSteelFrameInGarage = true, c03_1_AccidentHitWallInGarage = true, c03_1_BreakShelfInGarage = true, c03_1_SmokeInGarage = true,
+        c03_1_JackBreakWall = true, -- (13.54) the dust and the loose pieces of the hallway wall wait for it; it came 4.3 s after the script's step (joiner 3119.5, 23 Dec)
         c03_2_Main_GetCrestInFreezerRoom = true }, -- (12.152) the second dog head: this flag starts its scene in the level, so it must not come half a minute after the scene (see S.LEVEL_FIRST)
     set_pieces_live = true, set_piece_log = {},
     status = "not started", why = nil, last_error = nil,
@@ -16595,7 +16602,7 @@ CFG.prop = {
         -- (13.45, 22 Dec, measured in two linked copies of the game) AND THE TABLE JACK BREAKS (sm9075_BreakbleTable00A, the game's spelling): broken and passable on the host, whole and solid on the
         -- joiner. The joiner's level script cannot do it: it waits for that game's own player near the table. setBreak(object, 0) broke it there too (DIRECT; the windows keep TestBreak). Other
         -- things of this type are still each game's own (walls, floors, doors: some are broken by scripts that run in both games, so each needs a look first).
-        { kind = "m", type = "app.MotionDestruct", field = "IsBroken", only = { "window", "sm9075_breakbletable", "sm9451_rightarea", "sm9048_breakwall" } }, -- (13.50, 23 Dec, the owner: "wall doesnt break for both when jack goes through it": sm9048_BreakWallanim, the hallway wall Jack grabs through; his grab breaks it in the grabbed player's game only) (13.49: sm9451, the basement wall the crawler comes through: "the wall did not break on the host". A script step of the game whose player set it off breaks it (app.fsm.SetMotionDestructBreak); seen in two copies: broken at the joiner, broken at the host)
+        { kind = "m", type = "app.MotionDestruct", field = "IsBroken", only = { "window", "sm9075_breakbletable", "sm9451_rightarea", "sm9048_breakwall" } }, -- (13.50, 23 Dec, the owner: "wall doesnt break for both when jack goes through it": sm9048_BreakWallanim, the hallway wall Jack grabs through; his grab breaks it in the grabbed player's game only; 13.54: and the solid wall behind it, P.wall_open) (13.49: sm9451, the basement wall the crawler comes through: "the wall did not break on the host". A script step of the game whose player set it off breaks it (app.fsm.SetMotionDestructBreak); seen in two copies: broken at the joiner, broken at the host)
     },
     tracked = {}, b_places = {}, scan_at = -100, scan_idx = 0, poll_at = -100, pend = {}, pend_at = -100, checks = {}, sent = {}, sent_order = {}, sent_times = {}, resend = {}, resend_at = 0,
     was_here = false, gone_at = nil, ever_here = false, dead = false, my_ch = nil, events = {}, last_error = nil, held_why = nil, status = "has not looked yet",
@@ -16606,6 +16613,50 @@ CFG.prop = {
 }
 do
 local P = CFG.prop
+
+-- (13.54, 23 Dec, the owner: "the jack wall break should sync") THERE ARE TWO WALLS. Jack breaks one wall in the main game this way: the 1st floor hallway's. sm9048_BreakWallanim is the one that flies
+-- apart; the wall one sees and bumps into until then is another object in the same place, sm9048_BreakWall04A_Props. 13.50 broke the first only. Read in the level's file: its lists of things to switch
+-- off and of delays are both empty, so setBreak leaves the solid wall standing. Read in re7.exe: Jack's own handler (Em3000ActionController.processDestroyWall, at a mark in his animation) calls setBreak
+-- and then, for "sm9048_BreakWall04A_Props", collider off, not drawn, rigid body off. That runs in the host's game only; the same three things are done here. The solid wall has the game's own save part
+-- (app.OtherObjectSave), so it stays away after a load. Never twice: setBreak and his goal both look at IsBroken first. NOT TRIED in a game.
+P.WALL, P.WALL_SOLID, P.WALL_FLAG, P.WALL_LOOK_S = "sm9048_breakwall", "sm9048_BreakWall04A_Props", "c03_1_JackBreakWall", 2
+function P.is_wall(r) return r.kind == "m" and tostring(r.name):lower():find(P.WALL, 1, true) ~= nil end
+function P.wall_open() -- true: opened now; false: it was open; nil: not here
+    local go = scene_object():call("findGameObject(System.String)", P.WALL_SOLID)
+    if go == nil then return nil end
+    local did = false
+    for _, tn in ipairs({ "via.physics.Colliders", "via.dynamics.RigidBodySet" }) do
+        local comp = go:call("getComponent(System.Type)", sdk.typeof(tn))
+        if comp and comp:call("get_Enabled") ~= false then comp:call("set_Enabled", false) did = true end
+    end
+    if go:call("get_DrawSelf") ~= false then go:call("set_DrawSelf", false) did = true end
+    if not did then return false end
+    P.n.wall_opened = (P.n.wall_opened or 0) + 1
+    return true
+end
+function P.wall_look(now) -- both games: broken, but the solid one still stands (a game or a save from before 13.54)
+    if now - (P.wall_at or -100) < P.WALL_LOOK_S then return end
+    P.wall_at = now
+    for _, r in pairs(P.tracked) do
+        if P.is_wall(r) and now - r.seen_at >= P.SETTLE_S and P.read(r) == true then
+            CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+                local ok, was = pcall(P.wall_open)
+                if ok and was == true then P.event("Jack's wall: broken, but the solid wall was still standing here: opened") end
+            end
+        end
+    end
+end
+function P.wall_stale(e) -- told before a load (Retry) of mine: only once Jack has broken it in this try (his flag is copied)
+    local ended = CFG.busy and CFG.busy.ended_at
+    if not ended or e.t >= ended then return false end
+    local v = CFG.sflags and CFG.sflags.vars and CFG.sflags.vars[P.WALL_FLAG]
+    return v ~= nil and CFG.sflags.value(v) == false
+end
+function P.wall_where(r) -- for the log: who stood where
+    local rp = state.render_pos or (state.remote and state.remote.pos)
+    local function m(q) return q and string.format("%.1f m", math.sqrt((q.x - r.x) ^ 2 + (q.z - r.z) ^ 2)) or "?" end
+    return string.format("I am %s from it, the other player %s", m(state.local_pos), m(rp))
+end
 
 -- (13.50, 23 Dec, the owner: "jack doesnt break the table") THERE ARE TWO TABLES. The dinner table with its food and chairs (Event_table, AllBadFood, Chair_1 to 5) is one, the table that can break
 -- (sm9075_BreakbleTable) another in the same place; the level script 200_TableChange (Fsm_TableChange: TriggerTest -> AdvancedEnd) takes the first away and puts the second there when a player walks
@@ -16937,6 +16988,7 @@ function P.poll(now)
                         end
                         P.event(string.format("%s %s: now %s here, told to the other player", ({ d = "drawer", s = "switch", b = "box", k = "breakable", m = "window" })[r.kind],
                             r.name .. ((r.kind == "d" or r.kind == "s") and (" of " .. tostring(select(2, pcall(P.parent_name, r.c)))) or ""), v and "open/on/broken" or "shut/off")) -- (13.53: whose drawer)
+                        if P.is_wall(r) then P.event("Jack broke the wall in my game: " .. P.wall_where(r)) end -- (13.54)
                     end
                 end
             end
@@ -16961,6 +17013,7 @@ function P.on_message(payload, now)
         end
     end
     P.pend[key] = { key = key, kind = k, id = id, want = v == "1", ch = ch, t = now, item = item ~= "" and item or nil, item_n = tonumber(item_n) or -1 }
+    if k == "m" then P.pend_at = -100 end -- (13.54) at the next frame, not up to PEND_EVERY later
     P.event(string.format("the other player: %s %s -> %s", k, id, v == "1" and "open/on/broken" or "shut/off"), true)
 end
 net_on(P.MSG, function(payload) P.on_message(payload, os.clock()) end)
@@ -17058,7 +17111,9 @@ function P.apply_one(e, now)
     if e.kind == "m" then -- (13.9) the game's own breaking (motion, shards, sound), made inside the game's turn: it makes effects
         local low = tostring(r.name):lower()
         local table_ = low:find("sm9075_breakbletable", 1, true) ~= nil
-        local direct = table_ or low:find("sm9048_breakwall", 1, true) ~= nil -- (13.45) see P.TYPES (13.50: the hallway wall)
+        local wall = P.is_wall(r) -- (13.54)
+        local direct = table_ or wall -- (13.45) see P.TYPES (13.50: the hallway wall)
+        if wall and P.wall_stale(e) then return false end
         CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
             if P.read(r) ~= false then return end
             r.mute_until = os.clock() + P.MUTE_S
@@ -17066,6 +17121,10 @@ function P.apply_one(e, now)
             local ok, err = pcall(function()
                 if direct then r.c:call("setBreak(via.GameObject, System.Single)", r.c:call("get_GameObject"), 0.0) else r.c:call("TestBreak()") end
             end)
+            if wall then
+                local okw, was = pcall(P.wall_open)
+                P.event(string.format("Jack's wall breaks here %.1f s after it was told; the solid wall: %s (%s)", os.clock() - e.t, not okw and "FAILED " .. tostring(was):sub(1, 60) or was and "opened" or was == false and "open already" or "not found", P.wall_where(r)))
+            end
             P.n.windows = (P.n.windows or 0) + 1
             P.event(string.format("window %s: broken here too%s", r.name, ok and "" or " (failed: " .. tostring(err):sub(1, 80) .. ")"))
             -- (13.40, 22 Dec 02:36 report, the owner: "the boards are still visible") the boarded windows (sm9202_BreakWindow01A_A/C/D) were "broken here too" on the joiner (530.7). TestBreak
@@ -17511,6 +17570,7 @@ function P.update(now)
         end
         if now - P.scan_at >= P.SCAN_S then P.scan(now) end
         if now - P.poll_at >= P.POLL_S then P.poll(now) end
+        P.wall_look(now) -- (13.54)
         for i = #(P.win_checks or {}), 1, -1 do -- (13.40) a window broken for the other player, looked at again
             local wc = P.win_checks[i]
             if now >= wc.at then
@@ -35645,7 +35705,7 @@ function GS.left_out(name, parent)
     if l:find("door", 1, true) and l:find("dynamic", 1, true) then return "a door (the door sync)" end
     -- (12.151) 200_Jack_TableBreak_SensorEnemyPlayer flickered AreaHit_Jack <-> FailedEnd 8 times in 0.5 s on the joiner (1931.0); each was told and set on the host 7 s later
     if name:find("_Sensor", 1, true) then return "a sensor: each game's own" end
-    if name:match("^%d+_JackWallBreak$") then return "Jack's wall break (12.102: each game's own)" end
+    if name:match("^%d+_JackWallBreak$") then return "Jack's wall break (12.102: each game's own)" end -- (13.54: no longer reached: GS.wanted asks GS.jack_follow first, which shares it since 12.146)
     for _, pat in ipairs(GS.TRIGGERS) do if name:match(pat) and not l:find("bgm", 1, true) then return nil end end -- (12.98: before the per-player words, so the knock's end is set)
     for _, w in ipairs(GS.SKIP) do if l:find(w, 1, true) then return "per player (" .. w .. ")" end end
     -- (12.91, 11 Dec, the owner: "The mia fight is completely broken since the cuscene where she throws me through the wall immediately activated her AI ... this is a softlock") THE LEVEL'S
