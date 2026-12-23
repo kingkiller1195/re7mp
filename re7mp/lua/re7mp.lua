@@ -3807,6 +3807,7 @@ local function on_item_added(args, which)
         rec.action = "not sent: a knife or a handgun is each player's own (personal weapon)"
         items.note_personal(id, true)
         items.push(rec)
+        if items.is_fuel(id) then pcall(CFG.prop.fuel_note, "I picked up fuel: " .. tostring(rec.object)) end -- (13.54) a drawer's fuel in the list with no line like this after it was never taken
         item_note(string.format("you picked up %s: a knife or a handgun is your own, so it is not shared (it stays in the other player's world)", id))
         return
     end
@@ -16918,7 +16919,7 @@ function P.poll(now)
                 if why and mine and not tostring(why):find("load", 1, true) and not P.hold_light(now) then why = nil P.n.told_early = (P.n.told_early or 0) + 1 end
                 r.state = v
                 P.n.changed = P.n.changed + 1
-                if r.kind == "d" and v == true then r.look_in = now + 0.5 end -- (13.54) what was in it, for the report
+                if r.kind == "d" and v == true then r.look_in, r.look_by = now + 0.5, "me" end -- (13.54) what was in it, for the report
                 if muted then
                     P.n.echo_skipped = P.n.echo_skipped + 1
                 elseif why and mine and not tostring(why):find("load", 1, true) then
@@ -17032,7 +17033,7 @@ end
 -- the Burner are key items, never shared, so often only one player has it. Since 13.15 a crate gives the breaker's item in both games, so with the Burner on the other side its fuel could not come:
 -- in the 23 Dec files (13.48) the joiner holds the Burner (4514.5) and the crates the host broke just before were ChemicalS and HandgunBullet for both (4186.5, 4471.9). (Fuel is in the tables from
 -- chapter 3_3 on: 15 of the 33 parts for ammo in 03_03, 15 of 55 in 03_04; none in 03_01, 03_02 and 04_01. The level files name no crate with fuel of its own.)
--- Now a game whose player has the Burner also asks its own table, once per crate, with the calls setItem makes. Fuel is made here instead of the breaker's item; any other answer is dropped and the
+-- Now each game also asks its own table, once per crate, with the calls setItem makes: the table itself gives no fuel without a Burner, so nothing is asked about it first (a wrong answer would stop this). Fuel is made here instead of the breaker's item; any other answer is dropped and the
 -- breaker's item comes as before. The breaker is told nothing new, so an older build on the other side works. A locker always asked its own game's table (InteractDrawer.SetSwitch -> setFirstItem).
 P.FUEL = "BurnerBullet"
 P.fuel = { n = {}, log = {} }
@@ -17042,20 +17043,67 @@ function P.fuel_note(text)
     while #L > 40 do table.remove(L, 1) end
 end
 function P.fuel_count(what) P.fuel.n[what] = (P.fuel.n[what] or 0) + 1 end
--- true / false: this game's player has a gun for fuel, in the game's own words; nil = could not be asked
+-- (13.54, the owner HAD the Burner when nothing gave fuel) EVERYTHING A ROLL DEPENDS ON IS WRITTEN DOWN, by the game's own calls. Read in re7.exe:
+--   * the bag: getItemId reads the static app.InventorySystem.ActivePlayerInventory, not the player object, so that bag is asked first. No bag there = every table gives nothing;
+--   * the table: GameManager.getReliefItemDataList takes the last one at or below GameFlowFsmManager.CurrentMainGameFlow (2 = c03_1 ... 6 = c03_5, 7 = c04_1 ...) and that part's step. The number goes on
+--     when a part ENDS (GameFlowEndNode > GameFlowActiveControl.eventEndProc), when one wakes up and with a load. A game that stayed behind keeps rolling 03_01 / 03_02, which have no fuel: a GUESS for
+--     the joiner, no report held the number until now. It is only read here: candles, saves and the game over screen use it too.
+function P.roll_bag()
+    local ok, v = pcall(function() return sdk.find_type_definition("app.InventorySystem"):get_field("ActivePlayerInventory"):get_data(nil) end)
+    if ok then return v, true end
+    return nil, false
+end
+function P.my_bag()
+    local ok, v = pcall(function() return player_object():call("getComponent(System.Type)", sdk.typeof("app.Inventory")) end)
+    return ok and v or nil
+end
+-- true / false: the roll sees a gun for fuel (carried or in the item box), in the game's own words; nil = could not be asked
 function P.have_burner()
-    local ok, v = pcall(function()
-        local inv = player_object():call("getComponent(System.Type)", sdk.typeof("app.Inventory"))
-        return inv:call("isExistWeaponSpecifyBullet(System.String, System.Boolean)", P.FUEL, true)
-    end)
+    local bag = P.my_bag()
+    if bag == nil then return nil end -- (no player: the title, a load)
+    bag = P.roll_bag() or bag
+    local ok, v = pcall(function() return bag:call("isExistWeaponSpecifyBullet(System.String, System.Boolean)", P.FUEL, true) end)
     if ok and type(v) == "boolean" then return v end
     return nil
 end
-function P.burner_word() local v = P.have_burner() return v == nil and "not readable" or (v and "yes" or "no") end
+-- the same with what is wrong when the roll cannot know about a Burner that is there
+function P.burner_word()
+    local v, roll, read = P.have_burner(), P.roll_bag()
+    local mine, out = P.my_bag(), nil
+    if v == false then
+        local ok, has = pcall(function() return mine:call("hasItemIncludeItemBox(System.String, System.Boolean)", "Burner", false) end)
+        if ok and has == true then P.fuel_count("burner_not_seen_by_the_game") out = "HAD, but the game does not see it" end
+    end
+    out = out or (v == nil and "not readable" or (v and "yes" or "no"))
+    if read and roll == nil then P.fuel_count("no_bag_for_the_roll") return out .. " (the roll has NO bag)" end
+    local ok, same = pcall(function() return roll:get_address() == mine:get_address() end)
+    if ok and not same then P.fuel_count("other_bag_for_the_roll") return out .. " (the roll reads ANOTHER bag)" end
+    return out
+end
+-- which table a roll takes here and now, and fuel's part in it
+function P.table_word()
+    local kind, step, name
+    pcall(function()
+        local fm = sdk.get_managed_singleton("app.GameFlowFsmManager")
+        kind = tonumber(fm:call("get_CurrentMainGameFlow"))
+        name = txt(fm:get_field("GameFlowName"):get_elements()[kind + 1])
+        step = CFG.flow.num_of(fm:call("getProgressiveNo(System.String)", name))
+    end)
+    if P.my_bag() == nil or name == nil or name == "" then return "story " .. tostring(kind) .. ": no table asked for (no player or no part of the story here)" end
+    local fuel, all, n = 0, 0, 0
+    local ok = pcall(function()
+        for _, row in ipairs(list_elements(sdk.get_managed_singleton("app.GameManager"):call("getReliefItemDataList"))) do
+            local rate = tonumber(row:call("getDropRate")) or 0
+            n, all = n + 1, all + rate
+            if items.is_fuel(txt(row:get_field("ItemID"))) then fuel = fuel + rate end
+        end
+    end)
+    local tab = not ok and "table not readable" or n == 0 and "no table" or fuel == 0 and "NO FUEL in this table" or string.format("fuel %d of %d", fuel, all)
+    return string.format("story %s %s step %s: %s", tostring(kind), tostring(name), tostring(step), tab)
+end
 -- what this game's own table gives for this box: true = fuel (its number stands ready in the game manager), else false
 function P.own_fuel(r, theirs)
     if items.is_fuel(theirs) then P.fuel_count("from_the_breaker") return false end
-    if P.have_burner() == false then P.fuel_count("no_burner_here") return false end
     local ok, gm = pcall(sdk.get_managed_singleton, "app.GameManager")
     if not ok or gm == nil then P.fuel_count("no_game_manager") return false end
     local flag, num = gfield(gm, "IsChangeDropShellStack"), gfield(gm, "ReliefStackNum")
@@ -17063,21 +17111,29 @@ function P.own_fuel(r, theirs)
     local tab = txt(gfield(r.c, "SetItemID"))
     if id == "" and tab:find("^DROP_TABLE") then id = txt(cc(gm, "coreGetSetItemID(System.String)", tab)) end
     P.fuel_count("asked")
-    P.fuel_note(string.format("box %s (%s): theirs %s, my own table says %s", r.name, tab, tostring(theirs), id == "" and "nothing" or id))
+    P.fuel_note(string.format("box %s (%s): theirs %s, my own table says %s. Burner here: %s; %s", r.name, tab, tostring(theirs), id == "" and "nothing" or id, P.burner_word(), P.table_word()))
     if items.is_fuel(id) then return true end
     if flag ~= nil then pcall(gm.set_field, gm, "IsChangeDropShellStack", flag) end -- (not used: the numbers the game had are put back)
     if num ~= nil then pcall(gm.set_field, gm, "ReliefStackNum", num) end
     return false
 end
--- what a locker or drawer held when it was opened, once each (for the report only)
+-- what a locker or drawer held when it was opened, once each (for the report only). It is rolled at its first opening, by whoever opens it, in each game from its own table (SetSwitch > setFirstItem while
+-- IsFirst is set), never when the room loads: what was opened before the Burner was made keeps what it had, as alone.
 function P.note_drawer(r)
     if r.noted then return end
     r.noted = true
-    local id, there = txt(gfield(r.c, "SetItemID")), gfield(r.c, "DrawerItem") ~= nil
+    local id, it = txt(gfield(r.c, "SetItemID")), gfield(r.c, "DrawerItem")
     if id == "" then return end
     P.fuel_count("drawers")
-    if items.is_fuel(id) then P.fuel_count(there and "drawers_with_fuel" or "drawers_fuel_not_there") end
-    P.fuel_note(string.format("drawer of %s: %s%s, Burner here: %s", tostring(select(2, pcall(P.parent_name, r.c))), id, there and "" or " (no object in it)", P.burner_word()))
+    local where = it and "" or " (no object in it)"
+    if items.is_fuel(id) then
+        P.fuel_count(it and "drawers_with_fuel" or "drawers_fuel_not_there")
+        pcall(function()
+            local a, b = it:call("get_Transform"):call("get_Position"), r.c:call("get_GameObject"):call("get_Transform"):call("get_Position")
+            where = string.format(" (%.1f m from the drawer, shown: %s)", ((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 + (a.z - b.z) ^ 2) ^ 0.5, tostring(it:call("get_DrawSelf")))
+        end)
+    end
+    P.fuel_note(string.format("drawer of %s, opened by %s: %s%s. Burner here: %s; %s", tostring(select(2, pcall(P.parent_name, r.c))), r.look_by or "me", id, where, P.burner_word(), P.table_word()))
 end
 
 -- the box's own drop: setItem() makes it as a child of the box at the world origin; it is cut loose and put where the box stood
@@ -17222,7 +17278,7 @@ function P.apply_one(e, now)
         if ok then
             P.n[e.kind == "d" and "applied_drawer" or "applied_switch"] = P.n[e.kind == "d" and "applied_drawer" or "applied_switch"] + 1
             if e.kind == "d" then P.checks[r.key] = { want = e.want, t = now + P.CHECK_S, tries = 0 } end
-            if e.kind == "d" and e.want then r.look_in = now + 0.5 end -- (13.54)
+            if e.kind == "d" and e.want then r.look_in, r.look_by = now + 0.5, "them" end -- (13.54)
             P.event(string.format("%s %s: %s here too%s", e.kind == "d" and "drawer" or "switch", r.name, e.want and "opened" or "shut", via))
         else
             P.n.refused = P.n.refused + 1
@@ -17676,7 +17732,7 @@ function P.report()
         status = P.status, crash_marker = tracer.world_suspect or nil, dead = P.dead, counts = P.n, known_by_kind = { drawers = known.d, switches = known.s, boxes = known.b, breakables = known.k },
         waiting = pend, held_because = P.held_why, held_rounds = P.hold_rounds, chapter_drops = P.chapter_drops, last_scan_by_type = { drawers = P.look.d, switches = P.look.s, boxes = P.look.b, breakables = P.look.k },
         locks_being_watched = watching, chain_after_item_use = P.chain_use_seen, last_error = P.last_error, events = P.events,
-        burner_fuel = { burner_here = P.burner_word(), counts = P.fuel.n, log = P.fuel.log } } -- (13.54)
+        burner_fuel = { burner_here = P.burner_word(), table_now = P.table_word(), counts = P.fuel.n, log = P.fuel.log } } -- (13.54)
 end
 end -- do
 
