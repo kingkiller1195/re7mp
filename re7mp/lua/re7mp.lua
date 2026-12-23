@@ -17039,7 +17039,7 @@ CFG.intr = {
         "shower" }, -- (13.42, the owner: "the shower in the happy birthday tape and ethans section should sync": sm1807_Shower01A_OutWater) (12.98, the owner: "Gate doesnt shake ... at the beginning, maybe make an interaction that uses the stand in": sm0193_IronGate01A was "not a button by its name")
     SKIP = { "save", "tape", "vhs", "itembox", "event", "cs_", "shotgun", "statue", "getinto", "getout", "ignition", "puzzle", "ladder", "hide", "crouch", "climb", "phone", "door", "tray",
         "keypick", "keylock", "chain", "record", "video", "cooler", "freezer", -- (12.31g: coolers have their own sync, CFG.tray)
-        "pinkey" }, -- (13.42, 22 Dec 03:49 report: the joiner typed the trap room code on sm2110_PinKey01A_InputNumber at 6158.5; pressed for them on the host it opened the number panel on
+        "pinkey" }, -- (13.68: the RESULT of a code goes across instead, CFG.bday.pad) (13.42, 22 Dec 03:49 report: the joiner typed the trap room code on sm2110_PinKey01A_InputNumber at 6158.5; pressed for them on the host it opened the number panel on
         -- the stand-in and the host's player was locked until the stuck guard freed it 30 s later (6188.1); the right code goes across as c03_objective_CorrectPasscordSet)
     tracked = {}, scan_at = -100, poll_at = -100, pend = {}, pend_at = -100, last_apply = {}, sent = {}, resend = {}, resend_at = 0, was_here = false, gone_at = nil, dead = false,
     events = {}, last_error = nil, held_why = nil, skipped = {}, field = nil, status = "has not looked yet",
@@ -21813,6 +21813,117 @@ function CFG.bday.wall_tick(now)
         P.note(string.format("their bomb in the wall: mine is in %s after %.1f s", st, now - w.at))
     end
 end
+-- (13.68, the owner: "Happy birthday wrong code should exit both out of keypad after entering", "correct code should sync keypad for both") THE KEYPAD AT THE TRAP ROOM'S DOOR. It is the only number lock in the
+-- game's levels (app.InteractNumberLock on sm2110, driven by the panel's machine on sm1731; in the tape the panel is only a model). READ in the game's code and level files: a code goes through successCheck.
+-- Right: ReturnSuccess on, NowState Success > SuccessWait > Close > Exit. Wrong: NowState NotSuccess > Close > Exit. Exit gives camera and controls back and tells the machine, which goes to StateCheck_Success
+-- (right: 1000_BoxEmpty_DoorOpen waits for that state and opens the door) or back to its waiting state. PROVEN in the 23 Dec 07:42 report: the joiner's right code gave the host only the story flag; the
+-- host's door script stood in State00 until the host had typed the code as well, 13 s later.
+-- The press is still never copied (13.42, "pinkey"): every InputNumber state of the machine puts THIS game's player in front of the panel. Only the RESULT goes across, over the gimmick sync's message under the
+-- panel's name, which an older build leaves alone (a prop to it). Before the last code the game refuses every code (NumberLockMode ForceError) and its machine goes on all the same: "code_forced".
+-- Whoever is at the keypad is let out through the game's own states; whoever is not only gets the panel's machine and so the door: no camera, no controls, not moved.
+CFG.bday.pad = { KEY = "c03_LeftArea1FTraproom_dynamic/sm1731_LucasTouchpanel01A_Panel", PANEL = "sm1731_LucasTouchpanel01A_Panel", LOCK = "sm2110_PinKey01A_InputNumber", DOOR = "1000_BoxEmpty_DoorOpen",
+    SOLVED = "StateCheck_Success", FLAG = "c03_objective_CorrectPasscordSet", OUT_S = 3, SETTLE_S = 0.5, PUT_S = 2, PUT_MAX = 10, FLAG_S = 5, hook_tries = 0,
+    EARLY = { AfterFFInteractTestActive = true, Interact_Panel_Push = true, StateCheck_PanelEnd = true, InputNumber_Event = true, Cancel1 = true, InteractTest_AfterEvent = true, wait = true } } -- (the first try and its trap: not over yet)
+function CFG.bday.pad_lock() -- the keypad, and its step while my player is at it (1 Init, 2 typing, 3 to 7 on the way out), else nil
+    local ok, c, st = pcall(function()
+        local go = scene_object():call("findGameObject(System.String)", CFG.bday.pad.LOCK)
+        local l = go and go:call("getComponent(System.Type)", sdk.typeof("app.InteractNumberLock")) or nil
+        return l, l and l:get_field("_IsDetailSearch") == true and tonumber(l:get_field("NowState")) or nil
+    end)
+    if ok then return c, st end
+    return nil, nil
+end
+function CFG.bday.pad_typed(l) -- the game has just checked a code of MY player
+    local W = CFG.bday.pad
+    local forced = tonumber(l:get_field("NumberLockMode")) == 1
+    W.owe, W.owe_at = forced and "code_forced" or l:get_field("ReturnSuccess") == true and "code_right" or "code_wrong", os.clock()
+end
+function CFG.bday.pad_heard(to)
+    local W, now = CFG.bday.pad, os.clock()
+    if to == "code_right" then
+        W.out = nil
+        if not W.solved then W.solved = { at = now, puts = 0 } CFG.bday.note("the keypad: the other player typed the right code") end
+    elseif (to == "code_wrong" or to == "code_forced") and not W.solved then W.out = { at = now, forced = to == "code_forced" } end
+end
+function CFG.bday.pad_leave(l, step, success, why) -- in the game's own turn, and only if my player is still typing: a code of my own that was checked meanwhile goes its own way
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+        local P = CFG.bday
+        local ok, done = pcall(function()
+            if l:get_field("_IsDetailSearch") ~= true or tonumber(l:get_field("NowState")) ~= 2 then return false end
+            l:set_field("ReturnSuccess", success)
+            l:set_field("_KeyWait", 0.0)
+            l:set_field("NowState", step)
+            return true
+        end)
+        if not ok then P.last_error = tostring(done):sub(1, 140) return end
+        if done then P.n.pad_let_out = (P.n.pad_let_out or 0) + 1 P.note("the keypad: I am let out of it, " .. why) end
+    end
+end
+function CFG.bday.pad_forget() local W = CFG.bday.pad W.owe, W.out, W.solved, W.flag_seen = nil, nil, nil, nil end
+function CFG.bday.pad_tick(now)
+    local P, W, GS = CFG.bday, CFG.bday.pad, CFG.gsync
+    if not W.hooked and W.hook_tries < 5 and now - (W.hook_at or -100) >= 5 and sdk.find_type_definition("app.InteractNumberLock") ~= nil then
+        W.hook_at, W.hook_tries = now, W.hook_tries + 1
+        W.hooked = hook_method("app.InteractNumberLock", "successCheck", function(args) W.lock = sdk.to_managed_object(args[2]) end, function()
+            local l = W.lock
+            W.lock = nil
+            if l then CFG.bday.pad_typed(l) end
+        end) ~= false
+    end
+    if W.owe then
+        if peer_present(now) then
+            GS.seq = GS.seq + 1
+            net_send(GS.MSG, string.format("%d|%s|0|code|%s|0", GS.seq, W.KEY, W.owe))
+            P.n.pad_told = (P.n.pad_told or 0) + 1
+            P.note("the keypad: " .. W.owe .. ", told")
+            W.owe = nil
+        elseif W.owe ~= "code_right" and now - W.owe_at > 1 then W.owe = nil end -- (a right code waits for the other player)
+    end
+    -- the net: their right code reached me as a story flag only (an older build, a message from before my load) and my panel still waits for the last code
+    if not W.solved and now - (W.flag_at or -100) >= W.FLAG_S then
+        W.flag_at = now
+        local st = peer_present(now) and CFG.jackdo.flag(W.FLAG) == true and GS.state(P.machine(W.PANEL)) or nil
+        if (st == "Start_PanelFinal" or st == "InputNumber_Next") and GS.state(P.machine(W.DOOR)) == "State00" then
+            if W.flag_seen then W.solved = { at = now, puts = 0 } P.note("the keypad: the code is in for the other player (story flag), mine still waits") end
+            W.flag_seen = true
+        else W.flag_seen = nil end
+    end
+    local o, s = W.out, W.solved
+    if not o and not s then return end
+    if s and now < (s.next_at or 0) then return end
+    local l, step = P.pad_lock()
+    if o then
+        if not step or step > 2 or now - o.at > W.OUT_S then W.out = nil return end -- (not at it, or on the way out already)
+        if step == 2 then
+            W.out = nil
+            P.pad_leave(l, 5, o.forced and tonumber(l:get_field("NumberLockMode")) == 1, "the other player's code was wrong")
+        end
+        return -- (step 1: the camera still goes there)
+    end
+    s.next_at = now + (now - s.at < 30 and 0.1 or 1)
+    if step then
+        s.away = nil
+        if step == 2 then
+            if tonumber(l:get_field("NumberLockMode")) == 0 then P.pad_leave(l, 3, true, "the other player's code was right") else P.pad_leave(l, 6, false, "the door is open") end
+        end
+        return
+    end
+    s.away = s.away or now
+    if now - s.away < W.SETTLE_S then return end -- (the machine hears of the way out a frame later)
+    local f = P.machine(W.PANEL)
+    local st, door = f and GS.state(f), P.machine(W.DOOR)
+    local dst = door and GS.state(door)
+    if not st or not dst then return end -- (not loaded here yet: it waits)
+    if dst ~= "State00" then W.solved = nil P.note("the keypad: solved here too, the door's script is in " .. dst) return end
+    if st == W.SOLVED or W.EARLY[st] or s.puts >= W.PUT_MAX or now - (s.put_at or -100) < W.PUT_S then return end
+    s.puts, s.put_at = s.puts + 1, now
+    P.n.pad_solved = (P.n.pad_solved or 0) + 1
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+        local _, at_it = P.pad_lock()
+        if at_it then return end -- (I have just stepped up to it: let out first)
+        P.note(string.format("the keypad: the panel goes on, %s -> %s%s", st, W.SOLVED, GS.put(f, W.SOLVED) and "" or " (failed)"))
+    end
+end
 function CFG.bday.skip_tick(now)
     local P = CFG.bday
     for i = #P.skips, 1, -1 do
@@ -21958,9 +22069,13 @@ function CFG.bday.update(now)
     local P = CFG.bday
     if not P.on or now - P.at < P.EVERY then return end
     P.at = now
-    if CFG.busy and CFG.busy.busy then P.arms, P.theirs_arms, P.skips, P.cake, P.bomb, P.wall, P.key_at = nil, {}, {}, nil, nil, nil, nil P.rain_forget() return end
+    if CFG.busy and CFG.busy.busy then P.arms, P.theirs_arms, P.skips, P.cake, P.bomb, P.wall, P.key_at = nil, {}, {}, nil, nil, nil, nil P.rain_forget()
+        if not P.pad.loading then P.pad.loading = true P.pad_forget() end -- (13.68: what is heard during the load is kept)
+        return
+    end
+    P.pad.loading = nil
     pcall(P.skip_tick, now)
-    for _, f in ipairs({ P.cake_tick, P.key_tick, P.bomb_tick, P.wall_tick, P.rain_tick }) do -- (13.59)
+    for _, f in ipairs({ P.cake_tick, P.key_tick, P.bomb_tick, P.wall_tick, P.rain_tick, P.pad_tick }) do -- (13.59)
         local ok, err = pcall(f, now)
         if not ok then P.last_error = tostring(err):sub(1, 140) end
     end
@@ -39644,6 +39759,7 @@ function GS.receive(payload)
     local par, nm = key:match("^([^/]+)/([^/#]+)")
     if not nm then return end
     if CFG.bday and CFG.bday.rain and key == CFG.bday.rain.KEY then CFG.bday.rain_heard(to) return end -- (13.65) the birthday room's shower
+    if CFG.bday and CFG.bday.pad and key == CFG.bday.pad.KEY then CFG.bday.pad_heard(to) return end -- (13.68) the keypad at the trap room's door
     if par == "c04e70_00" and CFG.pc then CFG.pc.heard(to) return end -- (13.54) the ship's PC, the same way
     if par == "c03e00_02" and CFG.chair then CFG.chair.heard(to) return end -- (13.54) the dinner chair; an older build leaves this name alone (GS.left_out: "a cutscene actor's")
     if CFG.phring and CFG.phring.is_phone(nm) then return CFG.phring.hear(key, tonumber(n), from, to, os.clock()) end -- (13.54) an older build leaves these alone: a phone is a prop to it
