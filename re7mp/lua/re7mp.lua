@@ -15800,6 +15800,29 @@ X.OWN_PRESS_NAMES = { "twist the lever", "interact_burner", "shipelevatorswitch"
 -- and the joiner's game skipped that one ("I pressed it myself too"). For these names every fresh press is played, whatever the counts; a press heard more than REPEAT_FRESH_S ago
 -- (told again after a reload, say) is dropped.
 X.REPEAT_NAMES, X.REPEAT_FRESH_S = { "sm0193_irongate01a" }, 6
+-- (13.49, 23 Dec, the owner: "whatever you did for the gate to consistently keep playing on continuous interactions, do that for any other interactable") EVERYTHING THAT CAN BE USED AGAIN. The gate's fault
+-- was everybody's: taking turns within 30 s, the second player's press was dropped ("I pressed it myself too"); after that the two counts differ and later ones were dropped as "already". 178 debug
+-- files: used more than once are the stove burner (5), the interphone (3), the fridge; the faucet, the shower, the valve and the curtain are of the same kind. No list of names: the game says it itself
+-- (InteractObjectBase.IsEnable, the component and its object on). A fresh press of a thing that can be used here now is played whatever the counts; one that cannot be used just now (its movement still
+-- runs, my own Ethan is at it) waits, REPEAT_FRESH_S at most, then the old rules decide. Both at the same moment (SAME_PRESS_S, the same count) is one use, not two: a switch would go on and off again.
+-- What happens ONCE keeps the old rules: story scenes (the 12.95 garage shutter played its scene twice), phones, and all that has a rule of its own (locks, lifts, walk-ins, the ones both must do).
+X.ONCE_NAMES, X.SAME_PRESS_S = { "shutterswitch", "phone", "piano", "guillotinedoorbutton", "totan", "sm1858", "sm1998", "tvcar", "movebarrier", "recipebox" }, 2
+function X.usable(c)
+    local go = cc(c, "get_GameObject")
+    return go ~= nil and cc(c, "get_Enabled") == true and gfield(c, "IsEnable") == true and cc(go, "get_Update") == true
+end
+-- true = play it; "wait" = not now, ask again; nil = the old rules
+function X.reusable(r, e, now, all)
+    if r.lock or r.auto or e.pick or now - (e.t or now) > X.REPEAT_FRESH_S then return nil end
+    if X.force_name(e.key) or X.bring_name(e.key) or X.lift_name(all) or X.is_cut(all) then return nil end
+    all = tostring(all):lower()
+    if all:find(X.CART, 1, true) then return nil end
+    for _, w in ipairs(X.ONCE_NAMES) do if all:find(w, 1, true) then return nil end end
+    local cnt, mp = X.count_of(r.c), X.mine_pressed and X.mine_pressed[e.key]
+    if cnt == nil or (cnt == 0 and e.n <= 1) then return nil end -- (its first use: the old rules do that)
+    if mp and math.abs((e.t or now) - mp) < X.SAME_PRESS_S and cnt == e.n then return nil end
+    return X.usable(r.c) or "wait"
+end
 function X.repeat_name(all)
     all = tostring(all):lower()
     for _, w in ipairs(X.REPEAT_NAMES) do if all:find(w, 1, true) then return true end end
@@ -16161,9 +16184,14 @@ function X.apply_one(e, now)
     -- (12.95, 11 Dec, the owner: "During the garage fight when someone activates the cutscene, the activation is still there for the other player and will break the boss fight") The host's
     -- file: the host pressed the shutter button at 2734.5 and the joiner pressed his own 3 s later; the joiner's press waited here for a quiet moment (two cutscenes) and at 2809 the host's
     -- button was PRESSED AGAIN for it (its count read 0 by then), so c03e02_00 played a second time on the host. A button I pressed myself from 30 s before their press on is done here.
-    local again = X.repeat_name(names_of(r.c) .. " " .. e.key) -- (13.37) see REPEAT_NAMES
+    local again_all = names_of(r.c) .. " " .. e.key
+    local again = X.repeat_name(again_all) -- (13.37) see REPEAT_NAMES
+    if not again then -- (13.49) see X.reusable
+        local how = X.reusable(r, e, now, again_all)
+        if how == "wait" then X.n.repeat_waits = (X.n.repeat_waits or 0) + 1 return false end
+        again = how == true
+    end
     if again and now - (e.t or now) > X.REPEAT_FRESH_S then X.n.repeat_stale = (X.n.repeat_stale or 0) + 1 return true end
-    if again then X.n.repeat_played = (X.n.repeat_played or 0) + 1 end
     if not again then
         local mp = X.mine_pressed and X.mine_pressed[e.key]
         if mp and mp >= (e.t or now) - 30 then
@@ -16180,6 +16208,7 @@ function X.apply_one(e, now)
     local S = CFG.jack and CFG.jack.s
     local sm = tostring(e.key):match("[<_/](sm%d%d%d%d)") or tostring(e.key):match("^(sm%d%d%d%d)")
     if sm and S and S.path and S.t and now - S.t < 1 and tostring(S.path):lower():find("/" .. sm .. "/", 1, true) then
+        if again then X.n.repeat_waits = (X.n.repeat_waits or 0) + 1 return false end -- (13.49: my own turn first, then theirs)
         X.n.mine_in_use = (X.n.mine_in_use or 0) + 1
         X.event(string.format("%s: my Ethan is using it right now (%s): their press is not applied here", e.key, tostring(S.path):match("[^/]+$") or sm))
         return true
@@ -16251,6 +16280,7 @@ function X.apply_one(e, now)
     if after ~= nil then r.count = after end
     if ok then
         X.n.applied = X.n.applied + 1
+        if again then X.n.repeat_played = (X.n.repeat_played or 0) + 1 end
         if X.is_cut(lower_names) then X.cut_at, X.cut_tries = now, 0 end -- (13.3)
         X.event(string.format("%s: pressed here too (count %d -> %s, for the other player's sake%s%s)", e.key, cnt, tostring(after), via_text, lift))
         if via_text == "" then pcall(X.reach, r, now) end -- (13.38)

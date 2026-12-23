@@ -1965,7 +1965,44 @@ void paint_banner(HDC dc, const RECT& client) {
     SelectObject(dc, old);
 }
 
-// The files a report carries, from this PC's game folder (each only if it is there). The note and the launcher's log go in too.
+// (13.49, 23 Dec, the owner: "careful with the info from bug reports because they will be posted on the discord") Who is taken out of a report (report_clean.hpp does it): this player (the name box, the
+// Steam name, the Windows user name), everybody met since the launcher was opened, the accounts, the typed address. `friends`: also the names of the Steam friends list (Resident Evil 8's log can have them).
+std::vector<std::string> g_met;  // names seen in the lobby, also of people who left (note_met_names)
+void note_met_names(const Status& st) {
+    const auto add = [](const std::string& n) { if (!n.empty() && std::find(g_met.begin(), g_met.end(), n) == g_met.end()) g_met.push_back(n); };
+    add(st.remote_name);
+    for (const auto& r : st.lobby_rows) {
+        const std::string n = r.substr(0, r.find('\t'));
+        if (n.size() < 6 || n.compare(n.size() - 6, 6, " (you)") != 0) add(n);
+    }
+}
+std::vector<fs::path> re8_steam_roots();
+ReportCleaner report_cleaner(bool friends) {
+    ReportCleaner c;
+    const Status st = g.engine.status();
+    c.account(st.my_account);
+    c.account(st.peer_account);
+    c.me(narrow(get_text(g.name)));
+    c.me(g.steam_name);
+    c.me(g.name_steam_last);
+    c.other(st.remote_name);
+    for (const auto& n : g_met) c.someone(n);
+    for (const auto& root : re8_steam_roots()) {
+        const SteamLocalPeople p = read_steam_local_people(root);
+        c.me(p.me.name);
+        for (const auto& a : p.accounts) c.me(a.name);
+        if (friends) for (const auto& f : p.friends) c.someone(f.name);
+    }
+    wchar_t user[256] = {};
+    DWORD n = 256;
+    if (GetUserNameW(user, &n)) c.me(narrow(user));
+    std::string peer = narrow(get_text(g.peer));
+    c.secret(peer);
+    if (const size_t colon = peer.rfind(':'); colon != std::string::npos) c.secret(peer.substr(0, colon));
+    return c;
+}
+
+// The files a report carries, from this PC's game folder (each only if it is there), without personal data. The note and the launcher's log go in too.
 std::vector<std::pair<std::string, std::string>> bug_report_files(const std::string& note_text) {
     std::vector<std::pair<std::string, std::string>> out;
     out.push_back({"note.txt", note_text});
@@ -1985,10 +2022,12 @@ std::vector<std::pair<std::string, std::string>> bug_report_files(const std::str
         for (const char* f : {"re2_framework_log.txt", "re2_framework_log.prev.txt"}) {
             std::error_code ec;
             if (!fs::exists(game / f, ec)) continue;
-            std::string body = framework_log_for_report(read_file_text(game / f));
+            std::string body = read_file_text(game / f);
             if (!body.empty()) out.push_back({f, std::move(body)});
         }
     }
+    report_cleaner(false).clean_files(out);
+    for (auto& f : out) if (f.first.rfind("re2_framework_log", 0) == 0) f.second = framework_log_for_report(f.second);  // (shortened last: a cut through a Steam ID would leave half of it)
     return out;
 }
 
@@ -1996,14 +2035,13 @@ std::vector<std::pair<std::string, std::string>> bug_report_files(const std::str
 struct PendingBug { std::string id; fs::path zip; std::vector<std::pair<std::string, std::string>> files; std::string other; int got = 0; };
 PendingBug g_bug;
 
-// Writes "bug reports\bug report <id> <name>.zip" next to the launcher and shows it in Explorer. Returns the zip's path ("" if it failed).
+// Writes "bug reports\bug report <id> host.zip" (or joiner; no name, 13.49) next to the launcher and shows it in Explorer. Returns the zip's path ("" if it failed).
 fs::path write_bug_zip(const std::string& id, const std::string& note_text, bool show = true, std::vector<std::pair<std::string, std::string>>* files_out = nullptr) {
     std::error_code ec;
     const fs::path dir = exe_dir() / L"bug reports";
     fs::create_directories(dir, ec);
-    std::string who = clean_player_name(narrow(get_text(g.name)));
-    for (auto& c : who) if (c == '\\' || c == '/' || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|') c = '_';
-    const fs::path zip = dir / widen("bug report " + id + " " + who + ".zip");
+    const Status st = g.engine.status();
+    const fs::path zip = dir / widen("bug report " + id + (!st.running ? "" : st.i_am_host ? " host" : " joiner") + ".zip");
     auto files = bug_report_files(note_text);
     if (!write_stored_zip(zip, files)) return {};
     if (files_out) *files_out = std::move(files);
@@ -2036,7 +2074,7 @@ LRESULT CALLBACK bug_dlg_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
 
 bool ask_bug_note(std::wstring& note, const wchar_t* title = L"Report a bug",
                   const wchar_t* text = L"What went wrong? Where were you and what did you do? Your debug files and this note go into a zip; the other player's launcher sends "
-                                        L"theirs, and they are added to the same zip. Send that one zip on the Discord.") {
+                                        L"theirs, and they are added to the same zip. Names, Steam IDs and addresses are taken out. Send that one zip on the Discord.") {
     static bool registered = false;
     if (!registered) {
         WNDCLASSEXW wc{};
@@ -2088,8 +2126,8 @@ bool ask_bug_note(std::wstring& note, const wchar_t* title = L"Report a bug",
 std::string bug_header(const std::string& id, const std::string& filed_by) {
     const Status st = g.engine.status();
     std::string h = "Bug report " + id + "\r\nLauncher v" + std::string(kReleaseVersion) + "\r\nFiled by: " + filed_by + "\r\nThis PC: " +
-                    clean_player_name(narrow(get_text(g.name))) + (st.running ? (st.i_am_host ? " (host)" : " (joiner)") : " (not connected)") + "\r\n";
-    if (!st.lobby_line.empty()) h += "Lobby: " + st.lobby_line + "\r\n";
+                    (st.running ? (st.i_am_host ? "host" : "joiner") : "not connected") + "\r\n";
+    if (!st.lobby_rows.empty()) h += "Players in the lobby: " + std::to_string(st.lobby_rows.size()) + "\r\n";
     return h + "\r\n";
 }
 
@@ -2111,7 +2149,7 @@ void on_bug_button() {
     // engine keeps the note until the other launcher answers.
     const Status st = g.engine.status();
     if (st.running) {
-        g.engine.send_bug_note(bug_message(id, n8, kMaxPayloadBytes));
+        g.engine.send_bug_note(bug_message(id, report_cleaner(false).clean(n8, false), kMaxPayloadBytes));
         log_line("Report a bug: asking the other player's launcher for their debug files; they are added to this zip as they arrive (a minute or so). Keep both launchers open.");
     } else {
         log_line("Report a bug: you are not connected (press Start), so this zip has only your own files. The other player can press Report a bug too.");
@@ -2126,22 +2164,22 @@ void take_bug_notes() {
         const std::string who = g.engine.status().remote_name.empty() ? std::string("the other player") : g.engine.status().remote_name;
         // (12.119) our files go to their launcher (into their zip); a copy stays here too, in case the sending fails
         std::vector<std::pair<std::string, std::string>> files;
-        const fs::path zip = write_bug_zip(id, bug_header(id, who) + "Their note (shortened): " + note + "\r\n", false, &files);
+        const fs::path zip = write_bug_zip(id, bug_header(id, "the other player") + "Their note (shortened): " + note + "\r\n", false, &files);
         g.engine.send_bug_files(id, files);
         log_line("Report a bug: " + who + " filed a report; your debug files are being sent to them (" + std::to_string(files.size()) + " files)." +
                  (zip.empty() ? std::string() : " A copy is in the \"bug reports\" folder: " + zip.filename().u8string()));
     }
-    // (12.119) the other player's files for the report filed here: added to its zip under "other player - <name>/"
+    // (12.119) the other player's files for the report filed here: added to its zip under "other player/". Cleaned here too: their launcher may be one from before 13.49, which sends everything as it is
     for (auto& f : g.engine.drain_bug_files()) {
         if (g_bug.id.empty() || f.id != g_bug.id || g_bug.zip.empty()) continue;
-        std::string who = g.engine.status().remote_name.empty() ? std::string("player") : clean_player_name(g.engine.status().remote_name);
-        for (auto& c : who) if (c == '/' || c == '\\' || c == ':') c = '_';
         std::string nm = f.name;
         for (auto& c : nm) if (c == '/' || c == '\\' || c == ':') c = '_';
-        g_bug.files.push_back({"other player - " + who + "/" + nm, std::move(f.data)});
+        std::vector<std::pair<std::string, std::string>> theirs = {{nm, std::move(f.data)}};
+        report_cleaner(false).clean_files(theirs);
+        g_bug.files.push_back({"other player/" + nm, std::move(theirs[0].second)});
         ++g_bug.got;
-        if (write_stored_zip(g_bug.zip, g_bug.files)) log_line("Report a bug: added " + who + "'s " + nm + " to " + g_bug.zip.filename().u8string() + ".");
-        else log_line("Report a bug: could not add " + who + "'s " + nm + " to the zip.");
+        if (write_stored_zip(g_bug.zip, g_bug.files)) log_line("Report a bug: added the other player's " + nm + " to " + g_bug.zip.filename().u8string() + ".");
+        else log_line("Report a bug: could not add the other player's " + nm + " to the zip.");
     }
 }
 
@@ -3068,13 +3106,13 @@ void on_re8_bug_button() {
     }
     std::wstring note;
     if (!ask_bug_note(note, L"Report a bug (Resident Evil 8)",
-                      L"What went wrong? Where were you and what did you do? This note and REFramework's log (re2_framework_log.txt) go into a zip. The other player can make one too: "
-                      L"their log shows their side.")) return;
+                      L"What went wrong? Where were you and what did you do? This note and REFramework's log (re2_framework_log.txt) go into a zip. Names, Steam IDs and addresses are "
+                      L"taken out. The other player can make one too.")) return;
     const std::string id = bug_report_id();
     const Re8Install inst = inspect_re8_install(game);
     const std::string head = "Bug report " + id + " (Resident Evil 8)\r\nLauncher v" + std::string(kReleaseVersion) + "\r\nRE8 co-op version: " +
                              (inst.version.empty() ? std::string("not found") : inst.version) + "\r\n\r\n";
-    const auto files = re8_bug_files(game, head + narrow(note) + "\r\n", why);
+    const auto files = re8_bug_files(game, head + narrow(note) + "\r\n", why, report_cleaner(true));
     std::error_code ec;
     const fs::path dir = exe_dir() / L"bug reports";
     fs::create_directories(dir, ec);
@@ -4029,6 +4067,7 @@ void on_future_box(FutureFeature f) {
 
 void refresh_status() {
     const Status st = g.engine.status();
+    note_met_names(st);  // (13.49) for the reports: who to take out
     for (const auto& l : g.engine.drain_log()) log_line(l);
     take_bug_notes();  // (12.118)
     if (g.ui_running && !st.running) {

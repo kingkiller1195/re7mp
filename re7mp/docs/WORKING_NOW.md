@@ -4,13 +4,13 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude Code (Opus) | 2026-12-23 00:45 | launcher: personal info out of both bug reports (`bug_report.hpp`, `gui_win.cpp`, `core_tests.cpp`), docs; presses on things that can be used again (`lua/re7mp.lua`) | 13.49 (not released yet) |
+| nobody | | | next free: 13.50 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest on 23 Dec, taken by 13.47; 13.49 took none; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-- 13.49 (Jack's grabs hold the first joiner, the joiner's hits stagger Molded, flying insects no longer pulled to their wall, the crawler's wall breaks for both, "Report a bug" on the launcher's Resident Evil 8 page) is on alpha, NOT released: the owner decides. Seen working in two linked copies, not in a play session. Open: the invisible Molded (not reproduced), the RE8 report with the real game. Bug rounds still to come: things that open for one player only (guest house cabinet, fridge, dissection room cooler, falling grate, metal cabinet), scenes and forcing (ask the owner first), looks.
+- 13.49 (Jack's grabs hold the first joiner, the joiner's hits stagger Molded, flying insects no longer pulled to their wall, the crawler's wall breaks for both, "Report a bug" on the launcher's Resident Evil 8 page; names, Steam IDs and addresses taken out of both bug reports; a press on anything that can be used again is played every time) is on alpha, NOT released: the owner decides. The enemy part was seen working in two linked copies, not in a play session. NOT tried yet: the repeated presses in the game, a finished report zip out of the built launcher. Open: the invisible Molded (not reproduced), the RE8 report with the real game. Bug rounds still to come: things that open for one player only (guest house cabinet, fridge, dissection room cooler, falling grate, metal cabinet), scenes and forcing (ask the owner first), looks.
 
 - 13.48 (the boathouse Jack's dive on the joiner, a dead Mutated Jack no longer shown as going for somebody, the ship's PC clicked by each player for themselves, the corrosive no longer moves the other player) is out as v0.13 alpha 32 (077f4e4). Seen working in two linked copies, not in a play session. Not tried: the corrosive on the double door in Mia's tape.
 

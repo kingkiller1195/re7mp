@@ -11,6 +11,8 @@
 #include <utility>
 #include <vector>
 
+#include "report_clean.hpp"
+
 namespace re7mp {
 
 constexpr uint16_t kMsgBug = 65003;
@@ -146,9 +148,9 @@ inline std::string framework_log_for_report(const std::string& log, size_t head 
 
 // (13.49, 22 Dec, the owner: "I want you to build a report a bug feature for re8, it only needs to collect the re2 framework log so its simpler than our one", "it should be the re2framework log
 // thats in the game folder just like re7") THE RESIDENT EVIL 8 REPORT: the note and re2_framework_log.txt from the folder with re8.exe, nothing else, and nothing is asked of the other player.
-// The Windows user name is taken out of the log as above. Empty, with `why` in plain words, when there is no log to send.
+// Names, Steam IDs and addresses are taken out by `who` (report_clean.hpp). Empty, with `why` in plain words, when there is no log to send.
 constexpr const char* kFrameworkLogName = "re2_framework_log.txt";
-inline std::vector<std::pair<std::string, std::string>> re8_bug_files(const std::filesystem::path& game_dir, const std::string& note_text, std::string& why) {
+inline std::vector<std::pair<std::string, std::string>> re8_bug_files(const std::filesystem::path& game_dir, const std::string& note_text, std::string& why, ReportCleaner who = {}) {
     why.clear();
     std::error_code ec;
     if (game_dir.empty() || !std::filesystem::exists(game_dir / "re8.exe", ec)) {
@@ -164,7 +166,10 @@ inline std::vector<std::pair<std::string, std::string>> re8_bug_files(const std:
         why = std::string("there is no ") + kFrameworkLogName + " in the Resident Evil 8 folder yet (REFramework writes it when the game starts with the mod)";
         return {};
     }
-    return {{"note.txt", note_text}, {kFrameworkLogName, framework_log_for_report(body)}};
+    std::vector<std::pair<std::string, std::string>> out = {{"note.txt", note_text}, {kFrameworkLogName, std::move(body)}};
+    who.clean_files(out);
+    out[1].second = framework_log_for_report(out[1].second);  // (shortened last: a cut through a Steam ID would leave half of it)
+    return out;
 }
 
 }  // namespace re7mp

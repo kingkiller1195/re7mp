@@ -19,6 +19,7 @@
 #include <tuple>
 
 #include "../src/bug_report.hpp"
+#include "../src/report_clean.hpp"
 #include "bot_logic.hpp"
 #include "bridge.hpp"
 #include "character.hpp"
@@ -3592,6 +3593,35 @@ static void test_installer(const fs::path& tmp) {
         const std::string big = framework_log_for_report("START" + std::string(5000, 'x') + "END", 100, 200);
         CHECK(big.size() < 400 && big.rfind("START", 0) == 0 && big.substr(big.size() - 3) == "END" && big.find("left out by the launcher") != std::string::npos);
         CHECK(framework_log_for_report("").empty());
+    }
+    {   // (13.49) personal data out of the reports: they are posted on a public Discord. Every value here is made up.
+        ReportCleaner c;
+        c.me("Quill Bo");
+        c.other("Zed\"9");
+        c.someone("Quill");
+        c.someone("Jack");  // the game's own word: stays
+        c.account(12345678);
+        c.secret("coop.example.net");
+        std::vector<std::pair<std::string, std::string>> f = {
+            {"launcher_log.txt",
+             "Steam: signed in as Quill Bo (Steam ID 76561197972611406, app id 480)\r\nSteam: friend Tova-K (76561197999999999) picked.\r\nWatching c:/steam\\userdata\\12345678\\418370\\remote\r\n"
+             "The other player's PC uses Steam account 87654321.\r\nlobby 109775241234567890 at 81.2.69.142:27015, me 127.0.0.1:7777, coop.example.net\r\nQuill and Quilling, mail a.b@example.org\r\n"
+             "Found RE7: C:\\Users\\some one\\Games, /home/someone/x\r\nSteam: Orla P (76561197999999998) asked you to join them through Steam.\r\n"},
+            {"debug.json",
+             "{\"car\": {\"from\": \"WaitPlayer\"}, \"s\": {\"from\": \"Third One\", \"partner\": \"Old Pal\"}, \"tag\": \"with Old Pal, host\", \"partner_account\": 87654321, \"id\": 76561197972611406, \"n\": 418370, \"v\": \"REFramework v1.5.9.1\", "
+             "\"p\": \"C:\\\\Users\\\\some one\\\\x\", \"line\": \"a\\nZed\\\"9 hit Jack at sm2163_CoinBox@52.2, Tova-K\"}"}};
+        c.clean_files(f);
+        const std::string all = f[0].second + f[1].second;
+        for (const char* gone : {"Quill Bo", "Zed", "Tova", "Orla", "Old Pal", "Third One", "7656119", "12345678", "87654321", "109775", "81.2", "27015", "example", "some one", "someone"}) CHECK(all.find(gone) == std::string::npos);
+        const auto has = [&](int i, const char* s) { return f[static_cast<size_t>(i)].second.find(s) != std::string::npos; };
+        CHECK(has(0, "signed in as (this player) (Steam ID (Steam ID 1), app id 480)") && has(0, "userdata\\(Steam ID 1)\\418370\\remote") && has(0, "Quilling") && has(0, "127.0.0.1:7777") && has(0, "(e-mail)"));
+        CHECK(has(0, "Users\\(name)\\Games, /home/(name)/x"));
+        CHECK(has(1, "\"partner_account\": 2") || has(1, "\"partner_account\": 3"));  // still a number, and the same one as in the log
+        CHECK(has(1, "\"from\": \"WaitPlayer\"") && has(1, "\"id\": 1,") && has(1, "\"n\": 418370") && has(1, "v1.5.9.1") && has(1, "C:\\\\Users\\\\(name)\\\\x") && has(1, "a\\n(the other player) hit Jack at sm2163_CoinBox@52.2"));
+        ReportCleaner v;  // Resident Evil 8's log
+        std::vector<std::pair<std::string, std::string>> r = {{"re2_framework_log.txt", "[CoopNet] steam self=76561197972611406 (Ana (x)) peers=steam:76561197999999999\r\nAna (x) is up\r\n"}};
+        v.clean_files(r);
+        CHECK(r[0].second == "[CoopNet] steam self=(Steam ID 1) ((name 1)) peers=steam:(Steam ID 2)\r\n(name 1) is up\r\n");
     }
     {   // (13.49) the Resident Evil 8 report: the note and re2_framework_log.txt from the folder with re8.exe, nothing else
         const fs::path g8 = tmp / "re8_bug";
