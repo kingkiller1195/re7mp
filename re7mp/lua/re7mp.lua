@@ -12246,12 +12246,14 @@ function M.opened(sheet, key, now)
     e.px, e.py = M.xy(data:get_field("PlayerIconOffset"))
     e.mx, e.my = M.xy(sheet:call("get_MapOffset"))
     M.n.sheets = M.n.sheets + 1
+    pcall(tracer.crumb, "map", "the other player's marker on the map")
     for _, w in ipairs(M.who(now)) do
         local m = M.copy(e, parent, old, w.slot)
         local s = me:call("get_Scale")
         m.c:call("set_Scale", Vector3f.new(s.x * M.SIZE, s.y * M.SIZE, s.z)) -- (a little smaller: mine shows behind it when we stand together)
         e.marks[w.slot] = m
     end
+    pcall(tracer.crumb, "clean", "map marker made")
     M.sheets[key] = e
     if me:call("get_Visible") == true then M.check(e, M.mgr()) end
 end
