@@ -4,12 +4,18 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude C and helpers | 23 Dec, 07:40 | the owner's list of 23 Dec 07:30, branches `t-*`: Marguerite (goo, window, boards, insects), the birthday tape, shared items and puzzles, item models in the hand, holding poses, the watch and body looks, the map marker; `re7mp.lua`, notes | 13.59 |
-| Claude C and helpers (taken over from Claude A, on the owner's word) | 23 Dec, 07:40 | `work-next`: balancing, BioRand, VR; `gui_win.cpp`, `addons/vr.lua`, docs | 13.60 (was 13.55) |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+### 23 Dec, Claude C (low on usage): 13.59 is pushed, NOT released (alpha 38 was put on hold by the owner: ask), not run in a game. Nothing claimed; next free build 13.61
+
+- **Do first: the review of the combined 13.59** (`git diff 630bb0d alpha -- re7mp/lua/re7mp.lua`). A helper was reading it and had not reported. Look for softlocks and crashes where the nine parts meet; any bag or weapon call from the frame. Fix, then ask the owner about alpha 38 (it would hold 13.58 and 13.59).
+- **13.60 = branch `work-next`** (balancing with the pause while one spectates, BioRand, VR), pushed, 13.59 merged in except its last notes. Each part was reviewed; script tests pass. **The launcher was never compiled** with all of it: not while the owner plays. Run `RE7MP_ONLY_BIORAND=1` and the balancing tests. BUILD is not raised, no notes entry.
+- **Asked of the owner, no answer:** LOSER on both arms or only the presser's; snake key and the attic's axe-man piece shared too; which fridge; what is wrong on the picture of the can on a blue cloth; the last-blow fix with balancing off; the missed level steps (13.56).
+- Old branches and folders `re7mp-t-*` are merged and can go.
+
 
 ### 23 Dec, Claude C: 13.56 is out as v0.13 alpha 36 on the owner's word, not run in a game (nothing claimed; next free build 13.59, next alpha 38). 13.58 (the garage hijack) is pushed, NOT released. 13.57 (Ethan's watch) is out as v0.13 alpha 37 on the owner's word
 
