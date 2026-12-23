@@ -16218,6 +16218,13 @@ function I.apply_one(e, now)
         if same then pcall(I.watch_add, c, e.key, e.state, now, false) end
         return true
     end
+    local okc, clown = pcall(CFG.bday.fit, e.key) -- (13.65) Lucas's clown
+    clown = okc and clown or nil
+    if clown == "over" then
+        I.n.already = I.n.already + 1
+        I.event(string.format("%s: the clown writes already or has written: %s is not fitted any more", e.key, e.item))
+        return true
+    end
     local lockish = CFG.prop and CFG.prop.is_lockname and CFG.prop.is_lockname(e.key)
     local lx, lz
     if lockish then
@@ -16281,6 +16288,13 @@ function I.apply_one(e, now)
         I.event(string.format("%s: their %s use is not set here: no player part could be pointed at the stand-in (it would pull my player in); tried again shortly", e.key, e.item))
         I.last_apply[e.key] = now
         return false
+    end
+    if clown == "writes" then -- (13.65) their key makes it write at once: on the stand-in, or not at all
+        if via_text == "" then
+            I.n.held_no_stand_in = (I.n.held_no_stand_in or 0) + 1
+            return false
+        end
+        pcall(CFG.bday.not_my_arm)
     end
     I.menu_block(now, fsm) -- (13.4; 13.9: this machine only)
     pcall(tracer.crumb, "iuse", string.format("setCurrentState %s on %s", state_to, e.key))
@@ -21300,7 +21314,109 @@ function CFG.bday.clown_theirs(r)
     local f = CFG.molded.find_comp(CFG.gsync.child(r.go, "Fsm_InventorySelect1_Coil"):call("get_GameObject"), "via.fsm.Fsm", "^via%.fsm%.Fsm$")
     local ok = f and CFG.gsync.put(f, "EndState")
     CFG.bday.note("the clown writes on the other player's arm: played here on the stand-in" .. (ok and "" or " (its key could not be shut)"))
-    CFG.bday.pass({ "1040_GuardTattoo", "200_GuardTattoo" }, "newstate5EB269E2", "StateEnd")
+    CFG.bday.not_my_arm() -- (13.65)
+end
+-- (13.65, 23 Dec, the owner: "Happy birthday clown no longer forces on stand in for some reason") THE KEY PUT IN LAST. What is fitted to the clown goes across as item uses (looked at every 0.5 s), the writing as a
+-- step (13.59, within 0.05 s). READ in the level's files: with finger and quill in it, a key that is FITTED starts the writing by itself (SelectSuccess -> InteractPause2 -> StateCheck_Pen ->
+-- StateSet_Interact_Written_Word). So here the step came first and began it on the stand-in, then the late item use put the key's machine from EndState back in SelectSuccess, and it was begun a second time (or the
+-- clown waved) in the middle of the first. Before 13.59 the item use alone played it. Now the step waits for the item uses, and nothing is fitted to a clown that writes already or has written.
+-- And whose arm: 200_ / 1040_PL_LoserEff wait for the clown's step Interact_Written_Word and then draw LOSER on THIS game's player; the guard scripts make this player look at the arm. Both are left out when the arm
+-- is the other player's (its writing comes with their arm's numbers, 13.42). Not seen in a report yet: the last one with this room is from 13.57.
+CFG.bday.CLOWN, CFG.bday.FITTING = "sm1685_TattooDoll_ItemSetGimmick", { SelectSuccess = true, newstate1AA0CB4 = true, newstateEBB8A243 = true, InteractPauseOff = true, InteractPause2 = true, StateCheck_Pen = true,
+    StateSet_Interact_Written_Word = true }
+function CFG.bday.clown() for _, r in pairs(CFG.gsync.m) do if r.name == CFG.bday.CLOWN then return r end end return nil end
+function CFG.bday.clown_part(r, name) -- the state of its finger's, key's or quill's own machine
+    local ok, st = pcall(function() return CFG.gsync.state(CFG.molded.find_comp(CFG.gsync.child(r.go, name):call("get_GameObject"), "via.fsm.Fsm", "^via%.fsm%.Fsm$")) end)
+    return ok and st or nil
+end
+function CFG.bday.not_my_arm()
+    local P = CFG.bday
+    P.pass({ "1040_GuardTattoo", "200_GuardTattoo" }, "newstate5EB269E2", "StateEnd")
+    for _, nm in ipairs({ "1040_PL_LoserEff", "200_PL_LoserEff" }) do
+        local f = P.machine(nm)
+        if f and CFG.gsync.state(f) == "newstate958023C1" then
+            local ok = pcall(function() f:call("get_GameObject"):call("set_UpdateSelf", false) end)
+            P.note(nm .. ": not on my arm, it is the other player's" .. (ok and "" or " (failed)"))
+        end
+    end
+end
+CFG.bday.FIT_S = 4
+function CFG.bday.clown_busy(r, s, now) -- the step of the writing waits (FIT_S at most) while something of theirs is still to be fitted, or is being fitted
+    local P = CFG.bday
+    if now - s.at > P.FIT_S then return false end
+    for _, e in ipairs(CFG.iuse and CFG.iuse.pend or {}) do if tostring(e.key):find(P.CLOWN, 1, true) then return true end end
+    for _, nm in ipairs({ "Fsm_InventorySelect1_Finger", "Fsm_InventorySelect2_Pen", "Fsm_InventorySelect1_Coil" }) do if P.FITTING[P.clown_part(r, nm) or ""] then return true end end
+    return false
+end
+-- asked by I.apply_one before an item of theirs is fitted here. "over": the clown writes or has written, nothing more is fitted; "writes": this key starts the writing at once
+function CFG.bday.fit(key)
+    local P = CFG.bday
+    if not tostring(key):find(P.CLOWN, 1, true) then return nil end
+    local r = P.clown()
+    local st = r and CFG.gsync.state(r.fsm)
+    if not st then return nil end
+    local coil = key:find("Fsm_InventorySelect1_Coil", 1, true) ~= nil
+    if st ~= "InteractTest" then
+        if coil then P.key_at, P.key_why = os.clock() + 1, "it is in the clown now" end
+        P.n.fit_too_late = (P.n.fit_too_late or 0) + 1
+        return "over"
+    end
+    return coil and P.clown_part(r, "Fsm_InventorySelect2_Pen") == "StateCheck_SetPen" and "writes" or nil
+end
+-- (13.65, 23 Dec, the owner: "Water doesn't come down when someone goes over the shower head (happy birthday)") THE SHOWER. It has no press (13.42 shared one, which does not exist). READ in the level's file, the
+-- same for the tape and for Ethan: under sm1807_Shower01A_OutWater stands Execute_Sensor, a zone that sees only this game's own player (Sensor_Player). app.SetAreaInOutFsmState puts the shower in ShowerOn when he
+-- comes in and in ShowerOff when he goes; app.ShowerAreaEvent on the same zone counts him in, and that count puts out the candle he carries (WeaponCandleAppend.onInShowerArea). The turned valve ends it: 300_ /
+-- 100_ShowerOff switch the zone off and put the shower in Stop. The other player is no body for the zone, and the shower's machine was left out as a prop, so the water never came for them.
+-- Each game now tells when its OWN player stands under it (the game's own count) and when its shower is off for good; here only the water is run (ShowerOn / ShowerOff): my count is not touched, so my own candle goes
+-- out only under my own feet, and theirs in their game (the flame in their hand here follows, 13.15). Told again every TELL_S; not heard for STALE_S = they are gone, the water stops. Their valve is off and mine
+-- still runs after VALVE_S: my own level script does its work without waiting for the valve, or a lit candle could never be carried past it here. Goes over the gimmick sync's message under the shower's name,
+-- which an older build leaves alone (a prop to it). NOT TRIED in a game.
+CFG.bday.rain = { KEY = "c03_LeftArea1FPuzzleroom1_dynamic/sm1807_Shower01A_OutWater", TELL_S = 1, OFF_TELL_S = 10, STALE_S = 4, VALVE_S = 6, PUT_S = 0.3 }
+function CFG.bday.under_shower() -- my player, by the game's own count; nil: it can not be read
+    local ok, v = pcall(function() return player_object():call("getComponent(System.Type)", sdk.typeof("app.PlayerStatus")):call("get_isInShowerArea") end)
+    if ok and type(v) == "boolean" then return v end
+    return nil
+end
+function CFG.bday.rain_heard(to)
+    local W = CFG.bday.rain
+    if to ~= "water_on" and to ~= "water_off" and to ~= "water_stop" then return end
+    local now = os.clock()
+    if to == "water_stop" then W.stop_at = W.stop_at or now else W.stop_at = nil end
+    W.theirs, W.theirs_at = to, now
+end
+function CFG.bday.rain_forget() local W = CFG.bday.rain W.told, W.theirs, W.forced, W.stop_at = nil, nil, nil, nil end
+function CFG.bday.rain_tick(now)
+    local P, W, GS = CFG.bday, CFG.bday.rain, CFG.gsync
+    local r = GS.m[W.KEY]
+    local cur = r and GS.state(r.fsm)
+    if not cur then return end
+    local inside = P.under_shower()
+    if inside == nil then inside = cur == "ShowerOn" and not W.forced end
+    local mine = cur == "Stop" and "water_stop" or inside and "water_on" or "water_off"
+    if not peer_present(now) then W.told = nil
+    elseif mine ~= (W.told or "water_off") or (mine ~= "water_off" and now - (W.told_at or -100) >= (mine == "water_on" and W.TELL_S or W.OFF_TELL_S)) then
+        if mine ~= W.told then P.note("the shower: " .. (mine == "water_on" and "I stand under it" or mine == "water_off" and "I am out of it" or "it is off for good here") .. ": told") end
+        W.told, W.told_at = mine, now
+        GS.seq = GS.seq + 1
+        net_send(GS.MSG, string.format("%d|%s|0|water|%s|0", GS.seq, W.KEY, mine))
+        P.n.rain_told = (P.n.rain_told or 0) + 1
+    end
+    if cur == "Stop" then W.forced = nil return end
+    if W.theirs == "water_on" and now - W.theirs_at < W.STALE_S then
+        if cur ~= "ShowerOn" and now - (W.put_at or -100) >= W.PUT_S then
+            W.put_at = now
+            local ok = GS.put(r.fsm, "ShowerOn")
+            if not W.forced then P.n.rain_runs = (P.n.rain_runs or 0) + 1 P.note("the shower runs here: the other player stands under it" .. (ok and "" or " (failed)")) end
+            W.forced = true
+        end
+    elseif W.forced then
+        W.forced = nil
+        if cur == "ShowerOn" and not inside then GS.put(r.fsm, "ShowerOff") P.note("the shower stops here: the other player is out of it") end
+    end
+    if W.stop_at and now - W.theirs_at < W.OFF_TELL_S * 2.5 and now - W.stop_at >= W.VALVE_S and now - (W.stop_tried or -100) >= 3 then
+        W.stop_tried = now
+        P.pass({ "300_ShowerOff", "100_ShowerOff" }, "State02", "State01")
+    end
 end
 -- the other player has the bomb, mine is gone. If nobody puts it in, the clock blows up the bomb that lies here (ExplodeTimebomb on sm2130_Timebomb_Get), and an object that is switched off would do nothing: I would be
 -- left alive in a shut room. It is switched on again, not drawn, in the last second (the game's own Wait of 1 s after the press spot went off).
@@ -21479,9 +21595,9 @@ function CFG.bday.update(now)
     local P = CFG.bday
     if not P.on or now - P.at < P.EVERY then return end
     P.at = now
-    if CFG.busy and CFG.busy.busy then P.arms, P.theirs_arms, P.skips, P.cake, P.bomb, P.wall, P.key_at = nil, {}, {}, nil, nil, nil, nil return end
+    if CFG.busy and CFG.busy.busy then P.arms, P.theirs_arms, P.skips, P.cake, P.bomb, P.wall, P.key_at = nil, {}, {}, nil, nil, nil, nil P.rain_forget() return end
     pcall(P.skip_tick, now)
-    for _, f in ipairs({ P.cake_tick, P.key_tick, P.bomb_tick, P.wall_tick }) do -- (13.59)
+    for _, f in ipairs({ P.cake_tick, P.key_tick, P.bomb_tick, P.wall_tick, P.rain_tick }) do -- (13.59)
         local ok, err = pcall(f, now)
         if not ok then P.last_error = tostring(err):sub(1, 140) end
     end
@@ -38287,7 +38403,7 @@ GS.RUN_ON = {
     -- an arm move in front of a clown that stood still. READ in the level's file: the press ends in InteractEventSet (the tape) or InteractEventSet_v1 (Ethan), 25 s with the clown, the quill and the player's
     -- part. That step is told; here the player's part is the stand-in's. Without a stand-in it is not done, and the clown can still be used here.
     { pat = "^sm1685_TattooDoll_ItemSetGimmick$", enter = { InteractEventSet = true, InteractEventSet_v1 = true }, set = { InteractEventSet = "InteractEventSet", InteractEventSet_v1 = "InteractEventSet_v1" },
-        only = { InteractTest = true }, stand_in = true, in_scene = true, wait_s = 15, before = function(r) CFG.bday.clown_theirs(r) end, what = "had the clown write on their arm",
+        only = { InteractTest = true }, stand_in = true, in_scene = true, wait_s = 15, after_s = 0.3, busy = function(r, s, now) return CFG.bday.clown_busy(r, s, now) end, before = function(r) CFG.bday.clown_theirs(r) end, what = "had the clown write on their arm",
         done = { Interact_Written_Word = true, GlobalVariable = true, InteractEventSet = true, InteractEventSet_v1 = true, StateCheck = true } },
     -- a turn of the key before the finger and the quill are both there: the clown only waves its arm. The first wave comes with the key itself (item use): then mine is on its way already.
     { pat = "^Fsm_InventorySelect1_Coil$", enter = { AirWrite = true }, set = "AirWrite", only = { InteractTest_CoilSet = true }, in_scene = true, again = true, wait_s = 3, what = "turned the clown's key",
@@ -38342,6 +38458,8 @@ GS.RUN_ON = {
     { pat = "^400_Active_MoldeadSpawn_Souko$", from = "newstateE8787EC8", set = "new state 519587A", in_scene = true, wait_s = 3600, keep_s = 3600, what = "has the scorpion key: the Molded with the duct cover can come" },
     { pat = "^400_em3300_ActiveOff_AfterScorpionKeyGet$", enter = { AdvancedEnd = true, ActiveOff = true }, set = "AdvancedEnd", in_scene = true, wait_s = 3600, keep_s = 3600,
         what = "has the scorpion key: the old woman is gone", done = { AdvancedEnd = true, ActiveOff = true } },
+    -- (13.65, 23 Dec) the birthday room's shower: only here so that its machine is known; none of its steps is told (see CFG.bday.rain)
+    { pat = "^sm1807_Shower01A_OutWater$", enter = {}, set = {}, what = "is at the shower", done = {} },
 }
 -- (13.54) the safe's door (an InteractDrawer, the drawer sync's) stays shut here until my own paintings have swung open and SAFE_S have passed: opened behind them it would stay out of reach
 GS.SAFE_S = 1.5
@@ -38528,7 +38646,7 @@ function GS.serve_run(key, r, list, now, u)
     if u.only and not u.only[cur] then return false end -- (13.51) mine is not at the step this one follows (yet): looked at again until wait_s
     if u.dwell_s and (r.st ~= cur or now - (r.since or now) < u.dwell_s) then return false end -- (13.59) mine has only just come to this step
     if u.after_s and now - s.at < u.after_s then return false end -- (13.51) mine first gets the time to do it by itself
-    if u.busy and u.busy() then return false end -- (13.54)
+    if u.busy and u.busy(r, s, now) then return false end -- (13.54) (13.65: told which)
     if u.stand_in then -- (13.51) the player's part of it is the stand-in's; without a stand-in it is not done here at all
         local A, n, why = CFG.anchor, 0, "the stand-in is not ready"
         if A and A.on and A.buttons and A.ready() then
@@ -39135,6 +39253,7 @@ function GS.receive(payload)
     if not seq or not GS.on then return end
     local par, nm = key:match("^([^/]+)/([^/#]+)")
     if not nm then return end
+    if key == CFG.bday.rain.KEY then CFG.bday.rain_heard(to) return end -- (13.65) the birthday room's shower
     if par == "c04e70_00" and CFG.pc then CFG.pc.heard(to) return end -- (13.54) the ship's PC, the same way
     if par == "c03e00_02" and CFG.chair then CFG.chair.heard(to) return end -- (13.54) the dinner chair; an older build leaves this name alone (GS.left_out: "a cutscene actor's")
     if CFG.phring and CFG.phring.is_phone(nm) then return CFG.phring.hear(key, tonumber(n), from, to, os.clock()) end -- (13.54) an older build leaves these alone: a phone is a prop to it
