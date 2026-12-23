@@ -85,23 +85,26 @@ inline std::string future_startup_line(bool biorand_on, bool vr_on) {
     return s;
 }
 
-// ---- (13.17) THE BALANCING PAGE ---------------------------------------------------------------------
+// ---- (13.17) THE BALANCING PAGES ---------------------------------------------------------------------
 // The owner: "the menu will allow customisation of the balancing for enemies, items, speed of enemies and boss fights"; (13.23) "unlock the balancing settings on the exe but put an experimental
-// warning on the co op balancing menu". Enemies and Boss fights work (balance_options.hpp, CFG.bal in the script); speed and items are not built and stay greyed. Plan: docs/BALANCING.md.
+// warning on the co op balancing menu"; (13.55) "make defaults for balancing and an advanced tab or it to modify exact values". Presets and Advanced are two tabs of the same page; the numbers, their
+// limits and the presets are in balance_options.hpp, what they do in the game is CFG.bal in the script. Why these numbers: docs/BALANCING.md.
 inline std::string balance_button() { return "Balancing..."; }
 inline std::string balance_heading() { return "Co-op balancing (EXPERIMENTAL)"; }
 inline std::string balance_text() {
-    return "WARNING: experimental and not played through yet. It may feel unfair or cause bugs: switch it off if something breaks. The host's choices count for both players, only while "
-           "both are connected, and can be changed while you play.";
+    return "WARNING: experimental and not played through yet. It may feel unfair or cause bugs: switch it off if something breaks. The host's choices count for all players, only while "
+           "you are connected, and can be changed while you play.";
 }
-inline std::string balance_switch_label() { return "Balance the game for two players (off: the game as it is)"; }
-struct BalanceRow { const char* label; bool works; const char* note; };
-constexpr BalanceRow kBalanceRows[] = {
-    {"Enemies:", true, "They take less damage from you and hit harder."},
-    {"Boss fights:", true, "The same, while a boss is near one of you."},
-    {"Enemy speed:", false, "Not built yet."},
-    {"Items:", false, "Not built yet."},
-};
+inline std::string balance_switch_label() { return "Balance the game for co-op (off: the game as it is)"; }
+inline std::string balance_tab_presets() { return "Presets"; }
+inline std::string balance_tab_advanced() { return "Advanced"; }
+inline std::string balance_team_label() { return "Harder with three and four players (enemies take even more shots, more of them attack, more ammunition)"; }
+inline std::string balance_reset_button() { return "Back to the preset's numbers"; }
+inline std::string balance_custom_note() { return "Your own numbers, from the Advanced tab. Pick a preset to go back to one."; }
+// Beside each box on the Advanced page: "preset 75% (40 to 150)"
+inline std::string balance_hint(int preset, int lo, int hi, const std::string& unit) {
+    return "preset " + std::to_string(preset) + unit + " (" + std::to_string(lo) + " to " + std::to_string(hi) + ")";
+}
 
 // ---- the size of the window ------------------------------------------------------------------------
 // All in "logical" pixels (96 per inch): gui_win.cpp scales them with the screen's DPI, like every other number in the window.

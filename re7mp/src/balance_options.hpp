@@ -1,9 +1,15 @@
 #pragma once
-// "Co-op balancing" (13.23, EXPERIMENTAL): the choices on re7mp.exe's balancing page, written to re7mp_balance.json in the game's reframework/data folder:
-//   {"on":true,"enemies":1,"bosses":2,"seq":1731310000123}
-//   on        false: the game's own numbers, whatever the others say
-//   enemies   0 Normal, 1 Hard, 2 Very hard; bosses: the same, used while a boss is near one of the players
-// The script (CFG.bal) reads it every 2 s and applies it when "seq" is new. Only the host's file counts. Same way of writing as death_options.hpp.
+// "Co-op balancing" (13.23; 13.55: presets and exact numbers; EXPERIMENTAL): the choices on re7mp.exe's balancing pages, written to re7mp_balance.json in the game's reframework/data folder:
+//   {"on":true,"v":2,"preset":"two","name":"Two players (recommended)","hits":75,"takes":125,...,"ammo":125,"team":true,"enemies":1,"bosses":1,"seq":1731310000123}
+//   on                 false: the game's own numbers, whatever the others say
+//   hits ... ammo      percent of the game's own number ("more" = how many more enemies may attack at once); see kBalanceFields. The script has the same limits (CFG.bal.KEYS)
+//   name               what the players are told in the game: the preset's name, or "Custom"
+//   enemies, bosses    the nearest of the three steps of 13.23 (0 Normal, 1 Hard, 2 Very hard): what a script from 13.23 to 13.54 reads
+// The script (CFG.bal) reads it every 2 s and applies it when "seq" is new. Only the host's file counts. Same way of writing as death_options.hpp. Why these numbers: docs/BALANCING.md.
+#include <algorithm>
+#include <array>
+#include <cctype>
+#include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -15,19 +21,116 @@
 
 namespace re7mp {
 
-constexpr const char* kBalanceSteps[] = {"Normal", "Hard", "Very hard"};
+constexpr int kBalanceCount = 11;
+using BalanceValues = std::array<int, kBalanceCount>;
+
+// One row per number. The first four (enemies) and b_... (bosses) are the two columns of the Advanced page; the others have a row of their own.
+struct BalanceField { const char* key; const char* label; const char* unit; int lo, hi, neutral; };
+enum BalanceIndex { kBalHits, kBalTakes, kBalStun, kBalSpeed, kBalMore, kBalPause, kBalBossHits, kBalBossTakes, kBalBossStun, kBalBossSpeed, kBalAmmo };
+constexpr std::array<BalanceField, kBalanceCount> kBalanceFields = {{
+    {"hits", "Damage you do to them", "%", 40, 150, 100},
+    {"takes", "Damage they do to you", "%", 50, 250, 100},
+    {"stun", "How easily they stagger", "%", 40, 150, 100},
+    {"speed", "How fast they move and attack", "%", 80, 120, 100},
+    {"more", "More enemies attacking at once", "", 0, 4, 0},
+    {"pause", "Pause between their attacks", "%", 0, 200, 100},
+    {"b_hits", "Damage you do to them", "%", 40, 150, 100},
+    {"b_takes", "Damage they do to you", "%", 50, 250, 100},
+    {"b_stun", "How easily they stagger", "%", 40, 150, 100},
+    {"b_speed", "How fast they move and attack", "%", 80, 120, 100},
+    {"ammo", "Ammunition you find", "%", 50, 200, 100},
+}};
+
+struct BalancePreset { const char* key; const char* name; const char* note; BalanceValues v; };
+constexpr int kBalanceRecommended = 1;
+constexpr std::array<BalancePreset, 4> kBalancePresets = {{
+    //                                                                                                                        hits takes stun speed more pause | bosses            | ammo
+    {"relaxed", "Relaxed", "Close to the game as it is. Enemies last a little longer, so a fight is not over before both of you have joined in.",
+     {90, 100, 90, 100, 0, 100, 85, 100, 95, 100, 110}},
+    {"two", "Two players (recommended)", "Made for two: enemies take more shots, hit harder, are harder to stagger, and one more of them may attack at the same time. "
+     "You find more ammunition, because you share it.",
+     {75, 125, 75, 100, 1, 50, 70, 125, 85, 100, 125}},
+    {"hard", "Hard", "One step up: enemies are a little faster too and do not wait between attacks. Save your ammunition.",
+     {60, 150, 65, 110, 1, 0, 55, 150, 75, 105, 115}},
+    {"nightmare", "Nightmare", "Close to what Madhouse does, for two. Up to three enemies attack at the same time. Expect to die.",
+     {50, 175, 50, 115, 2, 0, 45, 175, 65, 110, 100}},
+}};
 
 struct BalanceOptions {
     bool on = false;
-    int enemies = 1;
-    int bosses = 1;
-    bool operator==(const BalanceOptions& o) const { return on == o.on && enemies == o.enemies && bosses == o.bosses; }
+    int preset = kBalanceRecommended;  // the preset picked last: the Advanced page shows its numbers and goes back to them
+    BalanceValues v = kBalancePresets[kBalanceRecommended].v;
+    bool team = true;                  // harder with three and four players
+    bool operator==(const BalanceOptions& o) const { return on == o.on && preset == o.preset && v == o.v && team == o.team; }
 };
 
+inline int balance_clamp(int i, int x) { return std::min(kBalanceFields[i].hi, std::max(kBalanceFields[i].lo, x)); }
+
 inline BalanceOptions balance_clean(BalanceOptions o) {
-    if (o.enemies < 0 || o.enemies > 2) o.enemies = 0;
-    if (o.bosses < 0 || o.bosses > 2) o.bosses = 0;
+    if (o.preset < 0 || o.preset >= static_cast<int>(kBalancePresets.size())) o.preset = kBalanceRecommended;
+    for (int i = 0; i < kBalanceCount; ++i) o.v[i] = balance_clamp(i, o.v[i]);
     return o;
+}
+// A preset picked: all its numbers. The switch and the box for three and four players stay as they are.
+inline BalanceOptions balance_with_preset(BalanceOptions o, int preset) {
+    o.preset = preset;
+    o = balance_clean(o);
+    o.v = kBalancePresets[o.preset].v;
+    return o;
+}
+inline bool balance_is_custom(const BalanceOptions& o) { return balance_clean(o).v != kBalancePresets[balance_clean(o).preset].v; }
+inline std::string balance_name(const BalanceOptions& o) { return balance_is_custom(o) ? "Custom" : kBalancePresets[balance_clean(o).preset].name; }
+
+// What was typed into a box: a whole number, a "%" or spaces around it are fine. False: nothing usable (the box goes back to what it was). Too high or too low = the nearest allowed one.
+inline bool balance_parse(int i, const std::string& text, int& out) {
+    std::string s;
+    for (const char c : text) if (!std::isspace(static_cast<unsigned char>(c)) && c != '%') s += c;
+    if (s.empty()) return false;
+    const bool minus = s[0] == '-';
+    if (minus || s[0] == '+') s.erase(0, 1);
+    if (s.empty() || !std::all_of(s.begin(), s.end(), [](unsigned char c) { return std::isdigit(c) != 0; })) return false;
+    const int n = s.size() > 6 ? 999999 : std::stoi(s);
+    out = balance_clamp(i, minus ? -n : n);
+    return true;
+}
+
+// ---- the choices of 13.23 (three steps for enemies and for bosses), which must go on meaning what they meant
+constexpr int kBalanceOldSteps[3][2] = {{100, 100}, {75, 125}, {55, 150}};  // hits, takes
+inline BalanceOptions balance_from_old(bool on, int enemies, int bosses) {
+    BalanceOptions o;
+    o.on = on;
+    if (!on) return o;  // never used: the recommended preset waits for the switch
+    if (enemies < 0 || enemies > 2) enemies = 0;
+    if (bosses < 0 || bosses > 2) bosses = 0;
+    for (int i = 0; i < kBalanceCount; ++i) o.v[i] = kBalanceFields[i].neutral;
+    o.v[kBalHits] = kBalanceOldSteps[enemies][0];
+    o.v[kBalTakes] = kBalanceOldSteps[enemies][1];
+    o.v[kBalBossHits] = kBalanceOldSteps[bosses][0];
+    o.v[kBalBossTakes] = kBalanceOldSteps[bosses][1];
+    o.team = false;
+    return o;
+}
+inline int balance_old_step(int hits) { return hits < 65 ? 2 : hits < 88 ? 1 : 0; }
+
+// ---- re7mp.ini: "balance_values=75,125,75,100,1,50,70,125,85,100,125"
+inline std::string balance_values_text(const BalanceValues& v) {
+    std::string s;
+    for (const int x : v) s += (s.empty() ? "" : ",") + std::to_string(x);
+    return s;
+}
+inline bool balance_values_from(const std::string& text, BalanceValues& out) {  // all of them, or none
+    std::stringstream ss(text);
+    std::string part;
+    BalanceValues v{};
+    int i = 0;
+    for (; std::getline(ss, part, ','); ++i) if (i >= kBalanceCount || !balance_parse(i, part, v[i])) return false;
+    if (i != kBalanceCount) return false;
+    out = v;
+    return true;
+}
+inline int balance_preset_from(const std::string& key) {
+    for (int i = 0; i < static_cast<int>(kBalancePresets.size()); ++i) if (key == kBalancePresets[i].key) return i;
+    return -1;
 }
 
 inline std::filesystem::path balance_file(const std::filesystem::path& data_dir) { return data_dir / "re7mp_balance.json"; }
@@ -41,9 +144,19 @@ inline bool read_balance(const std::filesystem::path& data_dir, BalanceOptions& 
     if (!mini::parse(ss.str(), v) || v.type != mini::Value::Type::Obj) return false;
     const auto* on = v.get("on");
     if (!on || on->type != mini::Value::Type::Bool) return false;
-    auto num = [&](const char* key) { const auto* n = v.get(key); return n && n->type == mini::Value::Type::Num ? n->num : 0.0; };
-    o = balance_clean(BalanceOptions{on->b, static_cast<int>(num("enemies")), static_cast<int>(num("bosses"))});
-    seq = num("seq") > 0 ? static_cast<uint64_t>(num("seq")) : 0;
+    auto num = [&](const char* key, double def) { const auto* n = v.get(key); return n && n->type == mini::Value::Type::Num && std::isfinite(n->num) ? n->num : def; };
+    auto whole = [](double x) { return static_cast<int>(std::lround(std::max(-1e6, std::min(1e6, x)))); };
+    seq = num("seq", 0) > 0 ? static_cast<uint64_t>(num("seq", 0)) : 0;
+    if (!v.get("hits")) {  // the file of an older launcher
+        o = balance_from_old(on->b, whole(num("enemies", 0)), whole(num("bosses", 0)));
+        return true;
+    }
+    BalanceOptions r;
+    r.on = on->b;
+    if (const auto* p = v.get("preset"); p && p->type == mini::Value::Type::Str) r.preset = balance_preset_from(p->str);
+    if (const auto* t = v.get("team"); t && t->type == mini::Value::Type::Bool) r.team = t->b;
+    for (int i = 0; i < kBalanceCount; ++i) r.v[i] = whole(num(kBalanceFields[i].key, kBalanceFields[i].neutral));
+    o = balance_clean(r);
     return true;
 }
 
@@ -57,21 +170,31 @@ inline bool sync_balance(const std::filesystem::path& data_dir, const BalanceOpt
     if (had && have == want) return true;
     uint64_t seq = death_options_seq_now();
     if (had && seq <= old_seq) seq = old_seq + 1;
+    std::string s = std::string("{\"on\":") + (want.on ? "true" : "false") + ",\"v\":2,\"preset\":\"" + kBalancePresets[want.preset].key + "\",\"name\":\"" + balance_name(want) + "\"";
+    for (int i = 0; i < kBalanceCount; ++i) s += std::string(",\"") + kBalanceFields[i].key + "\":" + std::to_string(want.v[i]);
+    s += std::string(",\"team\":") + (want.team ? "true" : "false") + ",\"enemies\":" + std::to_string(balance_old_step(want.v[kBalHits])) + ",\"bosses\":" +
+         std::to_string(balance_old_step(want.v[kBalBossHits])) + ",\"seq\":" + std::to_string(seq) + "}\n";
     std::error_code ec;
     std::filesystem::create_directories(data_dir, ec);
     const auto tmp = data_dir / "re7mp_balance.tmp";
     {
         std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
         if (!f) return false;
-        char buf[120];
-        std::snprintf(buf, sizeof(buf), "{\"on\":%s,\"enemies\":%d,\"bosses\":%d,\"seq\":%llu}\n", want.on ? "true" : "false", want.enemies, want.bosses, static_cast<unsigned long long>(seq));
-        f << buf;
+        f << s;
         if (!f) return false;
     }
     std::filesystem::rename(tmp, balance_file(data_dir), ec);
     if (ec) return false;
     if (wrote) *wrote = true;
     return true;
+}
+
+// What a preset sets, for the page and the log, in plain words.
+inline std::string balance_summary(const BalanceValues& v) {
+    auto p = [&](int i) { return std::to_string(v[i]) + "%"; };
+    return "Enemies: you do " + p(kBalHits) + " damage, they do " + p(kBalTakes) + ", stagger " + p(kBalStun) + ", speed " + p(kBalSpeed) + ", " + std::to_string(v[kBalMore]) + " more attacking at once, pause " +
+           p(kBalPause) + ".\nBosses: you do " + p(kBalBossHits) + " damage, they do " + p(kBalBossTakes) + ", stagger " + p(kBalBossStun) + ", speed " + p(kBalBossSpeed) + ".\nAmmunition you find: " +
+           p(kBalAmmo) + ". (100% is the game as it is.)";
 }
 
 }  // namespace re7mp

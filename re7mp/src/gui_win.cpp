@@ -173,11 +173,18 @@ enum : int {
     IDC_BAL_BACK = 1095,
     IDC_BAL_TEXT = 1096,
     IDC_BAL_SWITCH = 1097,
-    IDC_BAL_ENEMIES = 1098,  // (13.23)
-    IDC_BAL_BOSSES = 1099,
+    IDC_BAL_PRESET = 1098,   // (13.23; 13.55: the presets, was the two lists of steps)
+    IDC_BAL_RESET = 1099,
     IDC_LOBBY4 = 1100,       // (13.24) "4-player lobby (experimental)" under Give host (alpha channel only)
     IDC_INVITE = 1101,       // (13.24) "Invite friends..." (the friend picker, sending Steam's invite, for the lobby)
     IDC_RE8_BUG = 1102,      // (13.49) "Report a bug..." on the Resident Evil 8 page: a zip of the note and re2_framework_log.txt
+    IDC_BAL_TAB_PRESETS = 1200,  // (13.55) the two tabs of the balancing page, and what is on them
+    IDC_BAL_TAB_ADV = 1201,
+    IDC_BAL_NOTE = 1202,
+    IDC_BAL_SUM = 1203,
+    IDC_BAL_TEAM = 1204,
+    IDC_BAL_EDIT = 1210,     // ... to 1220: the boxes, in the order of kBalanceFields
+    IDC_BAL_HINT = 1230,     // ... to 1240: the text beside each
     IDC_HEADER_LINE = 1061,  // the thin line under the tabs (a plain static painted in the border colour; the etched one left stripes when resized)
 };
 
@@ -216,6 +223,7 @@ struct App {
     HWND death_mode = nullptr, death_note = nullptr, re8_head = nullptr, br_head = nullptr;
     HWND set_head = nullptr;  // (13.15) the settings page
     HWND bal_head = nullptr;  // (13.17) the balancing page
+    BalanceOptions balance;   // (13.55) what it is set to
     int page_before = 1;
     Engine engine;
     std::string steam_name;       // (12.35) the player's Steam name (from loginusers.vdf); "" when it could not be read
@@ -368,7 +376,7 @@ int steam_app_id() {
 // (12.31) defined further down, where the rest of the new window code is
 DeathOptions death_from_ui();
 BalanceOptions balance_from_ui();
-void update_balance_ui();
+void show_balance();
 void update_death_ui();
 void show_page(int page, bool refresh = true);
 bool system_prefers_dark();
@@ -425,8 +433,9 @@ void save_ini() {
         WritePrivateProfileStringW(L"re7mp", L"death_auto", o.auto_revives ? L"1" : L"0", p.c_str());
         const BalanceOptions b = balance_from_ui();  // (13.23)
         WritePrivateProfileStringW(L"re7mp", L"balance", b.on ? L"1" : L"0", p.c_str());
-        WritePrivateProfileStringW(L"re7mp", L"balance_enemies", std::to_wstring(b.enemies).c_str(), p.c_str());
-        WritePrivateProfileStringW(L"re7mp", L"balance_bosses", std::to_wstring(b.bosses).c_str(), p.c_str());
+        WritePrivateProfileStringW(L"re7mp", L"balance_preset", widen(kBalancePresets[b.preset].key).c_str(), p.c_str());  // (13.55)
+        WritePrivateProfileStringW(L"re7mp", L"balance_values", widen(balance_values_text(b.v)).c_str(), p.c_str());
+        WritePrivateProfileStringW(L"re7mp", L"balance_team", b.team ? L"1" : L"0", p.c_str());
         WritePrivateProfileStringW(L"re7mp", L"theme", widen(ui_theme::theme_ini_value(g.dark)).c_str(), p.c_str());
     }
     WritePrivateProfileStringW(L"re7mp", L"channel", g_alpha.on ? L"alpha" : L"stable", p.c_str());  // (10.24)
@@ -512,13 +521,26 @@ void load_ini() {
         SendMessageW(g.death_mode, CB_SETCURSEL, static_cast<WPARAM>(o.death_mode - kDeathModeFirst), 0);
         CheckDlgButton(g.hwnd, IDC_DEATH_AUTO, o.auto_revives ? BST_CHECKED : BST_UNCHECKED);
         update_death_ui();
-        // (13.23) balancing starts OFF; only an ini that says 1 switches it on
-        const BalanceOptions b = balance_clean(BalanceOptions{GetPrivateProfileIntW(L"re7mp", L"balance", 0, p.c_str()) == 1, static_cast<int>(GetPrivateProfileIntW(L"re7mp", L"balance_enemies", 1, p.c_str())),
-                                                              static_cast<int>(GetPrivateProfileIntW(L"re7mp", L"balance_bosses", 1, p.c_str()))});
-        CheckDlgButton(g.hwnd, IDC_BAL_SWITCH, b.on ? BST_CHECKED : BST_UNCHECKED);
-        SendDlgItemMessageW(g.hwnd, IDC_BAL_ENEMIES, CB_SETCURSEL, static_cast<WPARAM>(b.enemies), 0);
-        SendDlgItemMessageW(g.hwnd, IDC_BAL_BOSSES, CB_SETCURSEL, static_cast<WPARAM>(b.bosses), 0);
-        update_balance_ui();
+        // (13.23) balancing starts OFF; only an ini that says 1 switches it on. (13.55) An ini from before the presets has two steps instead: they go on meaning what they did.
+        {
+            const bool on = GetPrivateProfileIntW(L"re7mp", L"balance", 0, p.c_str()) == 1;
+            GetPrivateProfileStringW(L"re7mp", L"balance_preset", L"", buf, 1024, p.c_str());
+            const int preset = balance_preset_from(narrow(buf));
+            GetPrivateProfileStringW(L"re7mp", L"balance_values", L"", buf, 1024, p.c_str());
+            BalanceValues v{};
+            if (balance_values_from(narrow(buf), v)) {
+                g.balance.on = on;
+                g.balance.preset = preset;
+                g.balance.v = v;
+                g.balance.team = GetPrivateProfileIntW(L"re7mp", L"balance_team", 1, p.c_str()) != 0;
+                g.balance = balance_clean(g.balance);
+            } else {
+                g.balance = balance_from_old(on, static_cast<int>(GetPrivateProfileIntW(L"re7mp", L"balance_enemies", 1, p.c_str())), static_cast<int>(GetPrivateProfileIntW(L"re7mp", L"balance_bosses", 1, p.c_str())));
+            }
+        }
+        CheckDlgButton(g.hwnd, IDC_BAL_SWITCH, g.balance.on ? BST_CHECKED : BST_UNCHECKED);
+        CheckDlgButton(g.hwnd, IDC_BAL_TEAM, g.balance.team ? BST_CHECKED : BST_UNCHECKED);
+        show_balance();
         GetPrivateProfileStringW(L"re7mp", L"theme", L"", buf, 1024, p.c_str());
         g.dark = ui_theme::theme_from_ini(narrow(buf), system_prefers_dark());  // no choice saved yet: the Windows setting
     }
@@ -1348,6 +1370,7 @@ struct Item {
 std::vector<Item> g_items;
 int g_log_h = ui_layout::kLogWant;  // the log's height in logical pixels (fit_log_height sets it, from the screen, before the window is made)
 int g_page_new = 1;  // the page the controls made next belong to
+constexpr int kPageBalPresets = 5, kPageBalAdvanced = 6, kPageBalBoth = 56;  // (13.55) the balancing page's two tabs, and what is shown on both
 
 void anchor_item(HWND h, unsigned a) {
     for (auto& it : g_items) {
@@ -1856,8 +1879,9 @@ void draw_owner_button(const DRAWITEMSTRUCT* d) {
         draw_gear(d, pal);
         return;
     }
-    const bool tab = d->CtlID == IDC_TAB_RE7 || d->CtlID == IDC_TAB_RE8 || d->CtlID == IDC_TAB_BIORAND;
-    const int tab_page = d->CtlID == IDC_TAB_RE8 ? 2 : d->CtlID == IDC_TAB_BIORAND ? 3 : 1;
+    const bool bal_tab = d->CtlID == IDC_BAL_TAB_PRESETS || d->CtlID == IDC_BAL_TAB_ADV;  // (13.55)
+    const bool tab = d->CtlID == IDC_TAB_RE7 || d->CtlID == IDC_TAB_RE8 || d->CtlID == IDC_TAB_BIORAND || bal_tab;
+    const int tab_page = bal_tab ? (d->CtlID == IDC_BAL_TAB_ADV ? kPageBalAdvanced : kPageBalPresets) : d->CtlID == IDC_TAB_RE8 ? 2 : d->CtlID == IDC_TAB_BIORAND ? 3 : 1;
     const ui_theme::Game game = ui_theme::game_of_page(tab_page);
     const bool shown = tab && g.page == tab_page;
     const bool red = game == ui_theme::Game::BioRand;  // the BioRand menu: red when shown, a red frame when not
@@ -1904,7 +1928,7 @@ LRESULT control_colors(UINT msg, HDC dc, HWND ctl) {
         return reinterpret_cast<LRESULT>(g.br_accent != nullptr ? g.br_accent : g.br_border);
     }
     uint32_t fg = pal.text;
-    if (id == IDC_CREDIT || id == IDC_STRIP_NOTE || id == IDC_DEATH_NOTE || id == IDC_BAL_TEXT) fg = pal.muted;
+    if (id == IDC_CREDIT || id == IDC_STRIP_NOTE || id == IDC_DEATH_NOTE || id == IDC_BAL_TEXT || id == IDC_BAL_SUM || (id >= IDC_BAL_HINT && id < IDC_BAL_HINT + kBalanceCount)) fg = pal.muted;
     if (id == IDC_LBL_PEER && g.peer != nullptr && !IsWindowEnabled(g.peer)) fg = pal.muted;  // "Allow only:" / "Host's IP:" while the box is off
     SetTextColor(dc, rgb_of(fg));
     SetBkColor(dc, rgb_of(pal.window));
@@ -2586,13 +2610,27 @@ void apply_death_options(bool quiet) {
 }
 
 // ---- (13.23) the balancing page
-BalanceOptions balance_from_ui() {
-    return balance_clean(BalanceOptions{IsDlgButtonChecked(g.hwnd, IDC_BAL_SWITCH) == BST_CHECKED, static_cast<int>(SendDlgItemMessageW(g.hwnd, IDC_BAL_ENEMIES, CB_GETCURSEL, 0, 0)),
-                                        static_cast<int>(SendDlgItemMessageW(g.hwnd, IDC_BAL_BOSSES, CB_GETCURSEL, 0, 0))});
+BalanceOptions balance_from_ui() {  // (13.55) the numbers are in g.balance; the two boxes say the rest
+    BalanceOptions o = g.balance;
+    o.on = IsDlgButtonChecked(g.hwnd, IDC_BAL_SWITCH) == BST_CHECKED;
+    o.team = IsDlgButtonChecked(g.hwnd, IDC_BAL_TEAM) == BST_CHECKED;
+    return balance_clean(o);
 }
-void update_balance_ui() {  // the choices mean something only while the switch is on
-    const BOOL on = IsDlgButtonChecked(g.hwnd, IDC_BAL_SWITCH) == BST_CHECKED;
-    for (int id : {IDC_BAL_ENEMIES, IDC_BAL_BOSSES}) EnableWindow(GetDlgItem(g.hwnd, id), on);
+void show_balance() {  // (13.55) g.balance on both tabs; the choices mean something only while the switch is on
+    const BalanceOptions o = g.balance = balance_from_ui();
+    const bool custom = balance_is_custom(o);
+    const BalancePreset& preset = kBalancePresets[o.preset];
+    SendDlgItemMessageW(g.hwnd, IDC_BAL_PRESET, CB_SETCURSEL, static_cast<WPARAM>(custom ? static_cast<int>(kBalancePresets.size()) : o.preset), 0);
+    SetDlgItemTextW(g.hwnd, IDC_BAL_NOTE, widen(custom ? balance_custom_note() : preset.note).c_str());
+    SetDlgItemTextW(g.hwnd, IDC_BAL_SUM, widen(balance_summary(o.v)).c_str());
+    for (int i = 0; i < kBalanceCount; ++i) {
+        const BalanceField& f = kBalanceFields[i];
+        SetDlgItemInt(g.hwnd, IDC_BAL_EDIT + i, static_cast<UINT>(o.v[i]), FALSE);
+        SetDlgItemTextW(g.hwnd, IDC_BAL_HINT + i, widen(balance_hint(preset.v[i], f.lo, f.hi, f.unit)).c_str());
+        EnableWindow(GetDlgItem(g.hwnd, IDC_BAL_EDIT + i), o.on);
+    }
+    for (const int id : {IDC_BAL_PRESET, IDC_BAL_TEAM}) EnableWindow(GetDlgItem(g.hwnd, id), o.on);
+    EnableWindow(GetDlgItem(g.hwnd, IDC_BAL_RESET), o.on && custom);
 }
 void apply_balance(bool quiet) {
     fs::path game;
@@ -2605,7 +2643,7 @@ void apply_balance(bool quiet) {
     if (!sync_balance(data_dir_for(game), o, &wrote)) {
         log_line("Balancing: could not write re7mp_balance.json into the game's data folder.");
     } else if (!quiet || (wrote && o.on)) {
-        log_line(o.on ? std::string("Balancing (EXPERIMENTAL): enemies ") + kBalanceSteps[o.enemies] + ", boss fights " + kBalanceSteps[o.bosses] + ". It counts when you host."
+        log_line(o.on ? "Balancing (EXPERIMENTAL): " + balance_name(o) + ". It counts when you host."
                       : std::string("Balancing: off, the game's own numbers."));
     }
 }
@@ -4378,22 +4416,46 @@ void create_controls() {
     // (12.54, 4 Dec: "mark it as a developer tool in the exe with a seperate button to the side where the testers can install it automatically"; 13.15: smaller)
     make(L"BUTTON", L"Developer probe...", BS_PUSHBUTTON | tab, 0, 120, 243, 124, 24, IDC_PROBE);
     make(L"BUTTON", L"Back", BS_PUSHBUTTON | tab, 0, 12, 288, 100, 30, IDC_SET_BACK);
-    // (13.17; 13.23: Enemies and Boss fights work) THE BALANCING PAGE (docs/BALANCING.md)
-    g_page_new = 5;
-    g.bal_head = make(L"STATIC", widen(balance_heading()).c_str(), 0, 0, 12, 18, ui_layout::kClientW - 24, 32, -1);
-    make(L"STATIC", widen(balance_text()).c_str(), 0, 0, 12, 54, ui_layout::kClientW - 24, 56, IDC_BAL_TEXT);
-    make(L"BUTTON", widen(balance_switch_label()).c_str(), BS_AUTOCHECKBOX | tab, 0, 12, 114, ui_layout::kClientW - 24, 22, IDC_BAL_SWITCH);
+    // (13.17; 13.55: two tabs) THE BALANCING PAGE (docs/BALANCING.md): the heading, the switch, the tabs and Back are on both
     {
-        int y = 150, id = IDC_BAL_ENEMIES;
-        for (const auto& r : kBalanceRows) {
-            make(L"STATIC", widen(r.label).c_str(), 0, 0, 12, y + 4, 104, 20, -1);
-            HWND c = make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_VSCROLL | WS_DISABLED | tab, 0, 120, y, 180, 120, r.works ? id++ : -1);
-            for (const char* step : kBalanceSteps) SendMessageW(c, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(widen(step).c_str()));
-            SendMessageW(c, CB_SETCURSEL, 0, 0);
-            make(L"STATIC", widen(r.note).c_str(), 0, 0, 312, y + 4, ui_layout::kClientW - 12 - 312, 20, IDC_STRIP_NOTE);
-            y += 36;
+        constexpr int kW = ui_layout::kClientW - 24, kEnemyX = 270, kBossX = 520;
+        g_page_new = kPageBalBoth;
+        g.bal_head = make(L"STATIC", widen(balance_heading()).c_str(), 0, 0, 12, 18, kW, 32, -1);
+        make(L"STATIC", widen(balance_text()).c_str(), 0, 0, 12, 54, kW, 40, IDC_BAL_TEXT);
+        make(L"BUTTON", widen(balance_switch_label()).c_str(), BS_AUTOCHECKBOX | tab, 0, 12, 100, kW, 22, IDC_BAL_SWITCH);
+        make(L"BUTTON", widen(balance_tab_presets()).c_str(), BS_OWNERDRAW | tab, 0, 12, 134, 120, 28, IDC_BAL_TAB_PRESETS);
+        make(L"BUTTON", widen(balance_tab_advanced()).c_str(), BS_OWNERDRAW | tab, 0, 138, 134, 120, 28, IDC_BAL_TAB_ADV);
+
+        g_page_new = kPageBalPresets;
+        make(L"STATIC", L"Preset:", 0, 0, 12, 184, 104, 20, -1);
+        HWND c = make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_VSCROLL | tab, 0, 120, 180, 260, 160, IDC_BAL_PRESET);
+        for (const auto& pr : kBalancePresets) SendMessageW(c, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(widen(pr.name).c_str()));
+        SendMessageW(c, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Custom"));
+        make(L"STATIC", L"", 0, 0, 120, 216, kW - 108, 56, IDC_BAL_NOTE);
+        make(L"STATIC", L"", 0, 0, 120, 280, kW - 108, 96, IDC_BAL_SUM);
+
+        g_page_new = kPageBalAdvanced;
+        make(L"STATIC", L"Enemies", 0, 0, kEnemyX, 176, 200, 20, -1);
+        make(L"STATIC", L"Boss fights", 0, 0, kBossX, 176, 200, 20, -1);
+        auto box = [&](int i, int x, int y, int w) {
+            make(L"EDIT", L"", ES_AUTOHSCROLL | ES_NUMBER | tab, WS_EX_CLIENTEDGE, x, y, 48, 24, IDC_BAL_EDIT + i);
+            make(L"STATIC", L"", 0, 0, x + 56, y + 4, w, 20, IDC_BAL_HINT + i);
+        };
+        int y = 198;
+        for (int i = 0; i < 4; ++i, y += 32) {  // damage, damage taken, stagger, speed: enemies and bosses side by side
+            make(L"STATIC", widen(kBalanceFields[i].label).c_str(), 0, 0, 12, y + 4, kEnemyX - 20, 20, -1);
+            box(i, kEnemyX, y, 180);
+            box(kBalBossHits + i, kBossX, y, 172);
         }
-        make(L"BUTTON", L"Back", BS_PUSHBUTTON | tab, 0, 12, y + 12, 100, 30, IDC_BAL_BACK);
+        for (const int i : {static_cast<int>(kBalMore), static_cast<int>(kBalPause), static_cast<int>(kBalAmmo)}) {
+            make(L"STATIC", widen(kBalanceFields[i].label).c_str(), 0, 0, 12, y + 4, kEnemyX - 20, 20, -1);
+            box(i, kEnemyX, y, 400);
+            y += 32;
+        }
+        make(L"BUTTON", widen(balance_team_label()).c_str(), BS_AUTOCHECKBOX | tab, 0, 12, y + 4, kW, 22, IDC_BAL_TEAM);
+        make(L"BUTTON", widen(balance_reset_button()).c_str(), BS_PUSHBUTTON | tab, 0, 124, y + 40, 220, 30, IDC_BAL_RESET);
+        g_page_new = kPageBalBoth;
+        make(L"BUTTON", L"Back", BS_PUSHBUTTON | tab, 0, 12, y + 40, 100, 30, IDC_BAL_BACK);
     }
     // THE BIORAND 7 PAGE (the red menu in the top right): a heading, a short text and the one switch (re7mp.ini, biorand=), which is saved and does nothing else.
     g_page_new = 3;
@@ -4414,7 +4476,8 @@ void create_controls() {
     // (12.31) what moves or stretches when the window is made bigger (the numbers above already include kExtraW, so these are the controls that reach the
     // right edge): wider ones grow, buttons at the edge move, the log grows both ways. Everything else stays where it was made.
     for (const int id : {IDC_CONN_NOTE, IDC_STEAM_ID, IDC_PEER, IDC_STORY, IDC_ST_HOOK, IDC_ST_PEER, IDC_ST_LOCAL, IDC_ST_REMOTE, IDC_ST_PKTS, IDC_ST_SAVE,
-                         IDC_UPD_ST, IDC_DEATH_MODE, IDC_DEATH_NOTE, IDC_CREDIT, IDC_STRIP_NOTE, IDC_RE8_HEAD, IDC_RE8_TEXT, IDC_RE8_HINT, IDC_RE8_STATUS, IDC_RE8_UPD, IDC_RE8_NOTE, IDC_BR_HEAD, IDC_BR_TEXT, IDC_FUT_BIORAND})
+                         IDC_UPD_ST, IDC_DEATH_MODE, IDC_DEATH_NOTE, IDC_CREDIT, IDC_STRIP_NOTE, IDC_RE8_HEAD, IDC_RE8_TEXT, IDC_RE8_HINT, IDC_RE8_STATUS, IDC_RE8_UPD, IDC_RE8_NOTE, IDC_BR_HEAD, IDC_BR_TEXT, IDC_FUT_BIORAND,
+                         IDC_BAL_TEXT, IDC_BAL_NOTE, IDC_BAL_SUM})
         anchor_id(id, A_W);
     for (const int id : {IDC_GIVE_HOST, IDC_LOBBY4, IDC_INVITE, IDC_STEAM_PICK, IDC_UPD_BTN, IDC_ALPHA_BTN, IDC_THEME, IDC_SETTINGS, IDC_TAB_BIORAND, IDC_RE8_CHECK, IDC_RE8_BUG, IDC_FUT_VR_LINK}) anchor_id(id, A_X);
     anchor_id(IDC_LOG, A_W | A_H);
@@ -4428,7 +4491,8 @@ void show_page(int page, bool refresh) {
     g.page = page;
     for (const auto& it : g_items) {
         if (it.page == 0) continue;
-        ShowWindow(it.hw, it.page == page ? SW_SHOW : SW_HIDE);
+        const bool here = it.page == page || (it.page == kPageBalBoth && (page == kPageBalPresets || page == kPageBalAdvanced));  // (13.55)
+        ShowWindow(it.hw, here ? SW_SHOW : SW_HIDE);
     }
     if (page == 2 && g_host_os != HostOs::Linux) {  // the Steam launch option is a Linux / SteamOS step: nothing of it is shown on Windows
         ShowWindow(GetDlgItem(g.hwnd, IDC_RE8_COPY), SW_HIDE);
@@ -4587,6 +4651,19 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         }
         case WM_COMMAND: {
             const int id = LOWORD(wp);
+            if (id >= IDC_BAL_EDIT && id < IDC_BAL_EDIT + kBalanceCount) {  // (13.55) a number is taken when you leave its box (also by going to the game)
+                if (HIWORD(wp) != EN_KILLFOCUS || !g.controls_ready) return 0;
+                const int i = id - IDC_BAL_EDIT;
+                int n = g.balance.v[i];
+                const bool changed = balance_parse(i, narrow(get_text(GetDlgItem(hwnd, id))), n) && n != g.balance.v[i];
+                g.balance.v[i] = n;
+                show_balance();  // (what was typed may be out of range, or nothing)
+                if (changed) {
+                    apply_balance(false);
+                    save_ini();
+                }
+                return 0;
+            }
             switch (id) {
                 case IDC_BROWSE:
                 case IDC_DETECT: {  // (13.14) the folder just picked gets this launcher's script too
@@ -4661,7 +4738,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_TAB_RE8: show_page(2); break;
                 case IDC_SETTINGS: show_page(g.page == 4 ? g.page_before : 4); break;  // (13.15)
                 case IDC_SET_BACK: show_page(g.page_before); break;
-                case IDC_BALANCE: show_page(5); break;  // (13.17)
+                case IDC_BALANCE:  // (13.17)
+                case IDC_BAL_TAB_PRESETS: show_page(kPageBalPresets); break;
+                case IDC_BAL_TAB_ADV: show_page(kPageBalAdvanced); break;  // (13.55)
                 case IDC_BAL_BACK: show_page(1); break;
                 case IDC_TAB_BIORAND: show_page(3); break;  // (12.31, 16:33)
                 case IDC_RE8_INSTALL: do_re8_install(); break;  // (12.31, 29 Nov) the Resident Evil 8 page
@@ -4702,14 +4781,23 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     }
                     break;
                 case IDC_BAL_SWITCH:  // (13.23)
-                case IDC_BAL_ENEMIES:
-                case IDC_BAL_BOSSES:
-                    if (id == IDC_BAL_SWITCH || HIWORD(wp) == CBN_SELCHANGE) {
-                        update_balance_ui();
-                        apply_balance(false);
-                        save_ini();
+                case IDC_BAL_TEAM:
+                case IDC_BAL_RESET:
+                case IDC_BAL_PRESET: {  // (13.55) a preset fills every number; "Custom" goes to where they are typed
+                    if (id == IDC_BAL_PRESET && HIWORD(wp) != CBN_SELCHANGE) break;
+                    if (id == IDC_BAL_RESET) g.balance = balance_with_preset(g.balance, g.balance.preset);
+                    bool custom = false;
+                    if (id == IDC_BAL_PRESET) {
+                        const int sel = static_cast<int>(SendDlgItemMessageW(g.hwnd, IDC_BAL_PRESET, CB_GETCURSEL, 0, 0));
+                        custom = sel == static_cast<int>(kBalancePresets.size());
+                        if (sel >= 0 && !custom) g.balance = balance_with_preset(g.balance, sel);
                     }
+                    show_balance();
+                    if (custom) { show_page(kPageBalAdvanced); break; }
+                    apply_balance(false);
+                    save_ini();
                     break;
+                }
                 case IDC_SAVE_DETECT: detect_save_dir(false); break;
                 case IDC_UPD_BTN: on_update_button(); break;
                 case IDC_ALPHA_BTN: on_alpha_button(); break;  // (10.24)
