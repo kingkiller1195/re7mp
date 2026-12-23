@@ -1,5 +1,15 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.64 (not released), 23 Dec, by Claude A: VR run for the first time, in a simulated headset
+
+**Meta XR Simulator 210 in one of two linked copies (the VR player is the joiner, the other a flat host). No real headset yet: comfort, readability, real controllers, haptics and frame rate are still unknown.**
+
+- **Seen working:** the game starts in VR (OpenXR); the hands are read at 0 cm from REFramework's own place; the other game shows them within about 3 cm, at rest and moved (heights and reach of both hands, forearm, head), and puts them back; `R_Wep` hangs on `R_Hand`; left hand up + grip: a short trigger pings, held 2 s teleports (4 m) with one black moment; the grip revive (3 s) got a downed player up with full health; the mod's messages show as subtitles; no errors on either side.
+- **Changed (`addons/vr.lua`):** "Story" and "Model" chat lines (the debug callouts) no longer become subtitles.
+- **Also seen:** one player got up from the dinner chair and the other followed (`CFG.chair`, 13.54).
+- **Not tried:** guns and melee in VR, F2 with the stick, spectating, holding hands (needs two VR players), the head's turn, kneeling, walking.
+- How it is set up: private, `XR_RUNTIME_JSON` for one process; a pretend controller counts as idle, so `VR_MotionControlsInactivityTimer` is set very high in that copy.
+
 ## 13.63 (not released), 23 Dec, by Claude A: balancing for each boss
 
 - **Asked:** "balance some bosses different to others ... the jack chainsaw fight being way too easy and molded being well adjusted on 2 player".

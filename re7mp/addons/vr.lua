@@ -777,9 +777,11 @@ function V.tell(text)
     S.q[#S.q + 1] = { text = text, at = os.clock() }
     while #S.q > S.MAX do table.remove(S.q, 1) end
 end
+-- (13.64, seen in a simulated headset, 23 Dec: "Story: not playing c03e04_00 here: my own game started it 3 s ago", one after the other in front of the player) the mod's notes to itself stay on the flat screen
+V.s.QUIET = { Story = true, Model = true }
 -- every line of the mod's chat (re7mp.lua's chat_add calls this)
 function V.heard(who, text)
-    if not V.on or not V.s.on or not V.headset() then return end
+    if not V.on or not V.s.on or not V.headset() or V.s.QUIET[who] then return end
     V.tell(who == "VR" and text or (tostring(who) .. ": " .. tostring(text)))
 end
 function V.sub_panel()
