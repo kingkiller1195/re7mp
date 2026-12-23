@@ -2974,11 +2974,12 @@ net_on(CFG.hostdiff.KIND, function(p) CFG.hostdiff.their, CFG.hostdiff.their_at 
 -- ground, 29 a pushed loose prop (up to 8 a second while someone pushes: as fwd they filled the 200 shared-world changes kept for a late player 3 or 4 and pushed the doors
 -- and items out). 34 (the host's story pull) goes to everyone: a pull always brings the others to the host (the owner, 21 Dec). See CFG.mp.TEAM_KIND.
 CFG.mp.ROUTES = {
-    all = { 60, 58, 59, 42, 43, 49, 55, 12, 9, 21, 22, 45, 46, 14, 34 },
+    all = { 60, 58, 59, 42, 43, 49, 55, 12, 9, 21, 22, 45, 46, 14, 34, 65 }, -- (13.55) 65: a VR player's hands (CFG.vrhands); the host's go to players 3 and 4 too, whose one real body is the host's
     fwd = { 3, 24, 25, 57, 27, 32, 33, 56, 23, 15, 31, 13, 52, 53, 47, 36, 41 },
     up = { 48, 9, 21, 22, 45, 46, 14 },
     live = { 4, 50, 61, 6, 29, 62, 63, 64 }, -- (13.47) 64: chat and pings with the sender's name -- (13.36) 62: the VR add-on (addons/vr.lua), a downed VR player's hands, 8 a second while they are down: to whoever may help them up
     -- (13.38) 63: whose left hand is cut off (CFG.armcut), and (13.50) whose Ethan wears the watch and what it shows (CFG.watch), (13.54) whose vision has its screen filter on (CFG.flash)
+    once = { 65 }, -- (13.55) sent one time, never again and never kept: about 15 a second, and a late one is worthless (an older re7mp.exe does not know this list and sends it like any other)
 }
 local function flush_messages(now)
     if netmsg.dirty and now - netmsg.last_flush >= 0.05 then
@@ -6296,6 +6297,10 @@ function CFG.body.apply(now)
                     if oka and type(sx) == "number" and type(sz) == "number" then ax, az = sx, sz else CFG.gmot.align.errors = CFG.gmot.align.errors + 1 end
                 end
                 local bx, bz, yaw = pos.x + ax, pos.z + az, math.atan(fwd[1], fwd[3])
+                if CFG.vrhands and CFG.vrhands.msg then -- (13.55) in VR the head turns apart from the body; used when their player object's own turn ("root", below) is not heard
+                    local okv, vy = pcall(CFG.vrhands.body_yaw, now)
+                    if okv and type(vy) == "number" then yaw = vy end
+                end
                 -- (12.73, 9 Dec, the owner: "we should stop the camera from influencing the direction of the model until the animation/interaction is done") THE FACING HOLDS DURING A SCRIPTED
                 -- MOVE. While their scripted move plays here (CFG.jack.active), the body keeps the facing it had a moment into the move (when CFG.jack's start delay has let the game turn them to
                 -- the object); their camera looking about no longer turns it. It follows the camera again when the move is over.
@@ -23245,6 +23250,7 @@ function CFG.dw.poll_keys()
     end
     K.w, K.a, K.s, K.d = down(0x57), down(0x41), down(0x53), down(0x44)
     K.up, K.down, K.fast, K.go = down(0x20), down(0x11), down(0x10), down(0x47)
+    if CFG.vr and CFG.vr.fly then pcall(CFG.vr.fly, K) end -- (13.55) the sticks, with a headset on
 end
 
 -- G: the camera goes to the other player (a place a little behind them, so you see them from behind).
@@ -23252,6 +23258,7 @@ function CFG.dw.go_to_friend()
     local C = CFG.dw.cam
     local p, f = state.render_pos, state.render_fwd
     if not (C.on and p and f) then return end
+    if CFG.vr and CFG.vr.blink then pcall(CFG.vr.blink, "to the other player, watching") end -- (13.55)
     C.x, C.y, C.z = p.x - f[1] * 2.5, p.y + 0.4 - f[2] * 2.5, p.z - f[3] * 2.5
 end
 
@@ -23304,10 +23311,18 @@ function CFG.dw.cam_tick(now, from_phase)
                 end
             end
         end
-        local moved = C.lx ~= nil and (math.abs(C.x - C.lx) + math.abs(C.y - C.ly) + math.abs(C.z - C.lz)) > 0.001
-        xf:call("set_Position", Vector3f.new(C.x, C.y, C.z))
+        local moved = C.lx ~= nil and (math.abs(C.x - (C.bx or C.lx)) + math.abs(C.y - (C.by or C.ly)) + math.abs(C.z - (C.bz or C.lz))) > 0.001
+        -- (13.55) with a headset on, C is the BASE and the headset moves the eyes around it: REFramework writes the camera with the headset in it (re8_vr.lua, fix_player_camera: the Transform with,
+        -- its joint 0 without the headset's step), so what the headset added is read back and left on. Without the add-on or a headset: 0, 0, 0, as before.
+        local hx, hy, hz = 0, 0, 0
+        if CFG.vr and CFG.vr.cam_offset then
+            local okv, a, b, c = pcall(CFG.vr.cam_offset, xf)
+            if okv and type(a) == "number" then hx, hy, hz = a, b, c end
+        end
+        xf:call("set_Position", Vector3f.new(C.x + hx, C.y + hy, C.z + hz))
         C.writes = C.writes + 1
-        C.lx, C.ly, C.lz, C.last_moved = C.x, C.y, C.z, moved
+        C.lx, C.ly, C.lz, C.last_moved = C.x + hx, C.y + hy, C.z + hz, moved
+        C.bx, C.by, C.bz = C.x, C.y, C.z -- (13.55) where the base was, for "moved" above
     end)
     if not ok then
         C.errors, C.last_error = C.errors + 1, tostring(err):sub(1, 120)
@@ -24330,6 +24345,7 @@ dbg.extra = function()
         molded_copies = CFG.molded and CFG.molded.report() or nil, -- 10.15: (opt-in) the host's Molded brought out in this game
         friend = CFG.friend and CFG.friend.report() or nil, -- 10.5: Ethan's friend: its inventory, the shared weapons and ammo, what was refused
         vr_addon = CFG.vr and CFG.vr.report and select(2, pcall(CFG.vr.report)) or nil, -- 13.36: the VR add-on (installed by the launcher's VR support box)
+        vr_hands = CFG.vrhands and select(2, pcall(CFG.vrhands.report)) or nil, -- 13.55: a VR player's real hands on their body (the receiving side)
         low_body = CFG.low and CFG.low.report() or nil, -- 10.12: crawling / lying: the floor the other body is stood on
         run_or_walk = CFG.run and CFG.run.report() or nil, -- 10.12: the run bit, the speeds and the bars
         game_motion = CFG.gmot and CFG.gmot.report() or nil, -- 10.2: the other player's body animated from the motion bank: every step and what it said
@@ -32940,6 +32956,11 @@ function CFG.gmot.want(rec, now)
         G.tree_last = string.format("%d/%d (%s)", r.bank, r.motion, tostring(r.label))
         r = nil
     end
+    -- (13.55) a VR player walking about in their room: their Ethan plays Idle while REFramework moves him along, see CFG.vrhands.sliding (false for everybody without a headset)
+    if own_label == nil and not skip_remote and r and CFG.vrhands and CFG.vrhands.msg then
+        local oks, slides = pcall(CFG.vrhands.sliding, now, r)
+        if oks and slides then r = nil end
+    end
     -- (12.31) CRAWLING / LYING: their camera is lower than 0.9 m above their floor (CFG.low, sent as "low"). The 28 Nov leg-cut report: "the crawling only shows partly and switches to the
     -- normal walking animation". Standing still they send the crawl clip itself (0/100 Hands_Crawl_Loop, 268 reads in the 28 Nov file) and it plays as their clip; moving they most likely
     -- send the locomotion tree's Move node (0/1), which is skipped above on purpose, so what was left was the walk clip chosen by their speed: a body standing upright on the floor.
@@ -35303,6 +35324,7 @@ CFG.tp = {
 -- component or method just takes the plain write), then the plain write of 12.10 as before (its error, if any, reaches the caller's pcall exactly as it did).
 function CFG.tp.place(player, x, y, z)
     local T = CFG.tp
+    if CFG.vr and CFG.vr.before_move then pcall(CFG.vr.before_move, player, x, y, z) end -- (13.55) with a headset on: black for a moment (addons/vr.lua); nothing without the add-on
     local pos = Vector3f.new(x, y, z)
     local okm, mc = pcall(function() return player:call("getComponent(System.Type)", sdk.typeof("app.MovementController")) end)
     if okm and mc then
@@ -51932,6 +51954,310 @@ net_on(AC.MSG, function(p) pcall(AC.receive, p) if CFG.watch then pcall(CFG.watc
 end
 
 ----------------------------------------------------------------------------------------------
+-- (13.55, 23 Dec, the owner: "look into the VR too while you still can") YOU SEE A VR PLAYER'S REAL HANDS (the receiving side; the VR player's own side is addons/vr.lua). A flat player needs
+-- nothing for it: no box, no add-on. Nothing below runs until the first kind 65 message arrives, so a game without a VR player is untouched.
+--   * WHAT ARRIVES: "0" = the hands are not theirs now (a cutscene, the controllers sleep ...), or 72 characters: "1", a running number (2), flags (1: bit 0 = the head is in it), the way their
+--     player object faces (2) and 11 turns of 6 characters: the chest as seen from their player object, then the neck, head and both arms as seen from the joint above (local rotations).
+--     Turns only, no places: both bodies are Ethan's rig (the same joint names, CFG.gmot.RIG_JOINTS) and the stand-in may be scaled. A turn is "smallest three", 11 bits a part: within 0.2 degrees.
+--   * HOW IT TRAVELS: about 15 a second, sent once and never again (the "once" route, src/engine.cpp): a late hand is worthless, and 15 a second waiting for an answer on a bad link would push real
+--     messages out of the 256 re7mp.exe keeps. For the same reason only the newest one waits in my outbox (32 messages). In a lobby of 3 or 4 only the host's go on to players 3 and 4 (the "all"
+--     route): the host is the one real body they have; for everyone else 3 and 4 are drawn figures without joints. An older script has no handler for 65, an older re7mp.exe sends it like any other.
+--   * WRITING: just before PrepareRendering, where CFG.anchor.mirror_tick has shown that a joint write sticks, after the stand-in's own animation and only over the chest, neck, head and arms: hips and
+--     legs stay the animation's. The chest is set as seen from the BODY, not from the joint below it, because the arms hang on it: a hip that sways in a walk would swing the hands otherwise.
+--     Everything they hold hangs on the hand joint (set_ParentJoint, W.make), so it follows; no second one is made.
+--   * GIVING WAY: the animation comes back (0.2 s) when nothing came for 0.5 s, in a cutscene or a scripted move of theirs, in a grab, while they are down, dead or crawling, and while my game loads.
+-- NOT TRIED in a game, and never with a headset. The report: vr_hands. tools/vr_fake_hands.lua sends made-up hands from a copy of the two-copy rig.
+----------------------------------------------------------------------------------------------
+CFG.vrhands = { on = true, MSG = 65, VER = "1", TTL_S = 0.5, IN_S = 0.25, OUT_S = 0.2, RATE = 14, ERRORS_MAX = 10,
+    NAMES = { "Chest", "Neck", "Head", "L_Shoulder", "L_UpperArm", "L_Forearm", "L_Hand", "R_Shoulder", "R_UpperArm", "R_Forearm", "R_Hand" },
+    ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_",
+    msg = nil, at = -100, stopped = false, w = 0, cur = nil, j = nil, go = nil, why = nil, tick_at = nil, slide = false, slide_since = nil, registered = false, errors = 0, last_error = nil, lines = {}, whys = {},
+    n = { sent = 0, sent_stop = 0, heard = 0, heard_stop = 0, bad = 0, other_version = 0, old = 0, frames = 0, not_reposed = 0, put_back = 0, slides = 0, yaw_used = 0, gap_worst = 0 } }
+do
+local VH = CFG.vrhands
+function VH.note(text)
+    if VH.lines[#VH.lines] == text then return end
+    VH.lines[#VH.lines + 1] = string.format("%.1f %s", os.clock(), text)
+    while #VH.lines > 30 do table.remove(VH.lines, 1) end
+    pcall(say, "VR hands: " .. text)
+end
+-- ---- turns (plain tables x, y, z, w; a joint's place in the world = its parent's times its own) ----
+function VH.mul(a, b)
+    return { w = a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z, x = a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+        y = a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x, z = a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w }
+end
+function VH.inv(q) return { x = -q.x, y = -q.y, z = -q.z, w = q.w } end
+function VH.norm(q) -- a turn of length 1, or nil when it is none (a zero, a NaN)
+    local x, y, z, w = tonumber(q.x), tonumber(q.y), tonumber(q.z), tonumber(q.w)
+    if not (x and y and z and w) then return nil end
+    local l = math.sqrt(x * x + y * y + z * z + w * w)
+    if not (l > 0.5 and l < 2) then return nil end
+    return { x = x / l, y = y / l, z = z / l, w = w / l }
+end
+function VH.mix(a, b, k) -- from a (k = 0) to b (k = 1), the short way round
+    local s = (a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w) < 0 and -1 or 1
+    return VH.norm({ x = a.x + (b.x * s - a.x) * k, y = a.y + (b.y * s - a.y) * k, z = a.z + (b.z * s - a.z) * k, w = a.w + (b.w * s - a.w) * k }) or b
+end
+function VH.same(a, b) -- the same turn, but for the rounding of a write and a read
+    local s = (a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w) < 0 and -1 or 1
+    return math.abs(a.x - b.x * s) + math.abs(a.y - b.y * s) + math.abs(a.z - b.z * s) + math.abs(a.w - b.w * s) < 2e-5
+end
+function VH.angle(a, b) return math.deg(2 * math.acos(math.min(1, math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w)))) end
+function VH.yaw_of(q) return math.atan(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y)) end -- (the object's +Z, as CFG.low.root_tick)
+function VH.read(obj, what) -- a turn from the game, checked; nil when it gave none
+    local ok, q = pcall(obj.call, obj, what)
+    return ok and q ~= nil and VH.norm(q) or nil
+end
+-- ---- packing ----
+function VH.put(v, n)
+    local s = ""
+    for _ = 1, n do local c = v % 64 s = s .. VH.ABC:sub(c + 1, c + 1) v = v // 64 end
+    return s
+end
+function VH.take(s, i, n)
+    local v = 0
+    for k = i + n - 1, i, -1 do
+        local c = s:sub(k, k)
+        local p = c ~= "" and VH.ABC:find(c, 1, true) or nil
+        if not p then return nil end
+        v = v * 64 + p - 1
+    end
+    return v
+end
+function VH.q_pack(q)
+    q = VH.norm(q)
+    if not q then return nil end
+    local c = { q.x, q.y, q.z, q.w }
+    local big = 1
+    for i = 2, 4 do if math.abs(c[i]) > math.abs(c[big]) then big = i end end
+    local s, v = c[big] < 0 and -1 or 1, big - 1
+    for i = 1, 4 do if i ~= big then v = v * 2048 + math.max(0, math.min(2046, math.floor(c[i] * s * 1.4142135623731 * 1023 + 0.5) + 1023)) end end
+    return VH.put(v, 6)
+end
+function VH.q_unpack(s, i)
+    local v = VH.take(s, i, 6)
+    if not v then return nil end
+    local p = {}
+    for k = 3, 1, -1 do p[k] = (v % 2048 - 1023) / 1023 / 1.4142135623731 v = v // 2048 end
+    if v > 3 then return nil end
+    local rest, c, k = 1 - p[1] * p[1] - p[2] * p[2] - p[3] * p[3], {}, 1
+    for n = 1, 4 do if n == v + 1 then c[n] = math.sqrt(math.max(0, rest)) else c[n] = p[k] k = k + 1 end end
+    return VH.norm({ x = c[1], y = c[2], z = c[3], w = c[4] })
+end
+function VH.pack(seq, head, yaw, list) -- list = the turns in VH.NAMES' order; nil when one of them is none
+    local s = VH.VER .. VH.put(seq % 4096, 2) .. VH.put(head and 1 or 0, 1) .. VH.put(math.floor((yaw or 0) / (2 * math.pi) * 4096 + 0.5) % 4096, 2)
+    for i = 1, #VH.NAMES do
+        local t = list[i] and VH.q_pack(list[i])
+        if not t then return nil end
+        s = s .. t
+    end
+    return s
+end
+function VH.unpack(s)
+    if type(s) ~= "string" or #s ~= 6 + 6 * #VH.NAMES or s:sub(1, 1) ~= VH.VER then return nil end
+    local seq, fl, yaw = VH.take(s, 2, 2), VH.take(s, 4, 1), VH.take(s, 5, 2)
+    if not (seq and fl and yaw) then return nil end
+    local m = { seq = seq, head = fl % 2 == 1, yaw = yaw / 4096 * 2 * math.pi, q = {} }
+    for i = 1, #VH.NAMES do
+        m.q[i] = VH.q_unpack(s, 7 + (i - 1) * 6)
+        if not m.q[i] then return nil end
+    end
+    return m
+end
+-- ---- sending (addons/vr.lua gives the text): only the newest waits in the outbox ----
+function VH.send(text)
+    for i = #netmsg.outbox, 1, -1 do if netmsg.outbox[i].k == VH.MSG then table.remove(netmsg.outbox, i) end end
+    net_send(VH.MSG, text)
+    local key = text == "0" and "sent_stop" or "sent"
+    VH.n[key] = VH.n[key] + 1
+end
+-- ---- receiving ----
+function VH.receive(p, now)
+    if not VH.on then return end
+    if p == "0" then
+        VH.stopped = true
+        VH.n.heard_stop = VH.n.heard_stop + 1
+        return
+    end
+    if p:sub(1, 1) ~= VH.VER then VH.n.other_version = VH.n.other_version + 1 return end
+    local m = VH.unpack(p)
+    if not m then VH.n.bad = VH.n.bad + 1 return end
+    local gap = now - VH.at
+    if VH.msg and gap < 1 then -- (they are not resent, but the route may still turn two round)
+        local d = (m.seq - VH.msg.seq) % 4096
+        if d == 0 or d >= 2048 then VH.n.old = VH.n.old + 1 return end
+        if not VH.stopped and gap > VH.n.gap_worst then VH.n.gap_worst = gap end
+    end
+    if not VH.msg then VH.note("the other player is in VR: their real hands and head are shown on their body") end
+    VH.msg, VH.at, VH.stopped = m, now, false
+    VH.n.heard = VH.n.heard + 1
+    if not VH.registered and re.on_pre_application_entry then
+        VH.registered = true
+        pcall(re.on_pre_application_entry, "PrepareRendering", function() VH.guarded_tick() end)
+    end
+end
+-- Why the animation has the arms and the head now, nil = the real hands do
+function VH.why_not(now)
+    if not VH.on then return "switched off" end
+    if not VH.msg then return "nothing heard" end
+    if VH.stopped then return "they said the hands are not theirs now" end
+    if now - VH.at > VH.TTL_S then return "nothing came for half a second" end
+    local r = pstat.remote
+    if r and (r.downed or r.dead) then return "they are down" end
+    local f = remote_flags_now(now)
+    if has(f, FLAG_NOPOSE) or has(f, CFG.POSE_SCENE) or has(f, CFG.POSE_BUSY) then return "a cutscene, a load or an interaction of theirs" end
+    if CFG.jack and CFG.jack.active and CFG.jack.active(now) then return "their scripted move" end
+    if CFG.gmot and CFG.gmot.grabbed then return "a grab" end
+    if CFG.gmot and CFG.gmot.crawl_h then return "they crawl" end
+    if CFG.anchor and CFG.anchor.mirror_active and CFG.anchor.mirror_active() then return "an interaction played on the stand-in" end
+    return nil
+end
+function VH.build(B)
+    VH.j, VH.go, VH.under_chest = {}, B.go, nil
+    local have = 0
+    for i, nm in ipairs(VH.NAMES) do
+        local ok, j = pcall(B.xf.call, B.xf, "getJointByName", nm)
+        VH.j[i] = { j = ok and j or nil }
+        if ok and j ~= nil then have = have + 1 end
+    end
+    local c = VH.j[1].j
+    if c then
+        local ok, p = pcall(c.call, c, "get_Parent")
+        local P, L, W = ok and p ~= nil and VH.read(p, "get_Rotation"), VH.read(c, "get_LocalRotation"), VH.read(c, "get_Rotation")
+        -- (parent times own = its turn in the world: read back from the game once per body. Were it not so, the chest would be turned wrong: it is left to the animation then)
+        VH.chest_check = P and L and W and math.floor(VH.angle(VH.mul(P, L), W) * 10 + 0.5) / 10 or nil
+        if VH.chest_check and VH.chest_check < 3 then VH.under_chest = p end
+    end
+    if not VH.rig then pcall(VH.look_at_rig, B) end
+    VH.note(string.format("%d of %d joints found on their body; the chest %s", have, #VH.NAMES, VH.under_chest and "is set as well" or "is left to the animation (check: " .. tostring(VH.chest_check) .. " degrees)"))
+end
+-- Two things nobody has looked up, read from the body once and only written into the report: does the gun's joint (R_Wep, W.pick_joint) hang under the hand, so that it follows; and which other arm
+-- joints the rig has (twist or helper joints would keep the animation's turn, and the sleeve would look wrung out)
+function VH.look_at_rig(B)
+    local R = { others = {} }
+    VH.rig = R
+    local mine = {}
+    for _, nm in ipairs(VH.NAMES) do mine[nm] = true end
+    for _, j in ipairs(CFG.mold and CFG.mold.items(B.xf:call("get_Joints")) or {}) do
+        local nm = j:call("get_Name")
+        if type(nm) == "string" then
+            if nm == "R_Wep" or nm == "L_Wep" then
+                local up, n = j, 0
+                while up ~= nil and n < 12 do
+                    up, n = up:call("get_Parent"), n + 1
+                    local un = up and up:call("get_Name")
+                    if un == nm:sub(1, 2) .. "Hand" then R[nm .. "_hangs_on"] = un .. (n > 1 and (", " .. n .. " joints up") or "") break end
+                    if up == nil then R[nm .. "_hangs_on"] = "NOT on the hand" end
+                end
+            elseif nm:find("^[LR]_") and not mine[nm] and #R.others < 24 and (nm:find("[Tt]wist") or nm:find("[Rr]oll") or nm:find("[Aa]rm") or nm:find("[Ww]rist") or nm:find("[Ee]lbow") or nm:find("Shoulder")) then
+                R.others[#R.others + 1] = nm
+            end
+        end
+    end
+end
+-- the animation's own turns back on joints it did not pose again since my last write (it normally does every frame)
+function VH.put_back()
+    for _, e in ipairs(VH.j or {}) do
+        if e.j and e.wrote then
+            local a = VH.read(e.j, "get_LocalRotation")
+            if a and e.base and VH.same(a, e.wrote) then
+                local b = e.base
+                if pcall(e.j.call, e.j, "set_LocalRotation", Quaternion.new(b.w, b.x, b.y, b.z)) then VH.n.put_back = VH.n.put_back + 1 end
+            end
+            e.wrote, e.base = nil, nil
+        end
+    end
+end
+function VH.tick(now)
+    local dt = math.max(0, math.min(0.1, now - (VH.tick_at or now)))
+    VH.tick_at = now
+    local B = CFG.body
+    if (CFG.busy and CFG.busy.busy) or not (B and B.go and B.xf) then -- objects may be going down with the level: nothing is held or touched
+        VH.w, VH.j, VH.go, VH.under_chest, VH.cur, VH.why = 0, nil, nil, nil, nil, "loading, or their body is not standing"
+        return
+    end
+    local why = VH.why_not(now)
+    if why ~= VH.why then
+        VH.why = why
+        if why then VH.whys[why] = (VH.whys[why] or 0) + 1 end
+    end
+    if why and VH.w <= 0 then return end
+    if VH.go ~= B.go or not VH.j then VH.build(B) end
+    VH.w = why and math.max(0, VH.w - dt / VH.OUT_S) or math.min(1, VH.w + dt / VH.IN_S)
+    if VH.w <= 0 then
+        VH.put_back()
+        VH.cur = nil
+        return
+    end
+    local m, k = VH.msg, 1 - math.exp(-VH.RATE * dt)
+    if VH.cur == nil then VH.cur = {} for i, q in ipairs(m.q) do VH.cur[i] = q end
+    else for i, q in ipairs(m.q) do VH.cur[i] = VH.mix(VH.cur[i], q, k) end end
+    local chest
+    if VH.under_chest then
+        local P, R = VH.read(VH.under_chest, "get_Rotation"), VH.read(B.xf, "get_Rotation")
+        if P and R then chest = VH.mul(VH.inv(P), VH.mul(R, VH.cur[1])) end
+    end
+    local w = VH.w * VH.w * (3 - 2 * VH.w)
+    for i, e in ipairs(VH.j) do
+        local want = VH.cur[i]
+        if i == 1 then want = chest elseif i <= 3 and not m.head then want = nil end
+        local a = e.j and want and VH.read(e.j, "get_LocalRotation")
+        if a then
+            if e.wrote and e.base and VH.same(a, e.wrote) then a = e.base VH.n.not_reposed = VH.n.not_reposed + 1 else e.base = a end
+            local q = VH.mix(a, want, w)
+            e.j:call("set_LocalRotation", Quaternion.new(q.w, q.x, q.y, q.z))
+            e.wrote = q
+        end
+    end
+    VH.n.frames = VH.n.frames + 1
+end
+function VH.guarded_tick()
+    if not VH.on then return end
+    local ok, err = pcall(VH.tick, os.clock())
+    if ok then return end
+    VH.errors, VH.last_error = VH.errors + 1, tostring(err):sub(1, 160)
+    if VH.errors >= VH.ERRORS_MAX then
+        pcall(VH.put_back)
+        VH.on, VH.w = false, 0
+        VH.note("switched off after errors: " .. VH.last_error)
+    end
+end
+-- The way their body faces, for a body that does not hear their player object's own turn ("root", kind 7, CFG.low.ROOT: players 3 and 4 never get the host's kind 7); nil = as before (the camera's)
+function VH.body_yaw(now)
+    if not VH.on or not VH.msg or VH.stopped or now - VH.at > VH.TTL_S then VH.yaw_cur = nil return nil end
+    local c, dt = VH.yaw_cur, math.max(0, math.min(0.1, now - (VH.yaw_t or now)))
+    VH.yaw_t = now
+    if c == nil then c = VH.msg.yaw else
+        local d = VH.msg.yaw - c
+        c = c + math.atan(math.sin(d), math.cos(d)) * (1 - math.exp(-VH.RATE * dt))
+    end
+    VH.yaw_cur = c
+    VH.n.yaw_used = VH.n.yaw_used + 1
+    return c
+end
+-- (13.55) ROOM-SCALE WALKING: REFramework moves their player object along with the headset (re8_vr.lua, UnlockScene) while their Ethan plays Idle (0/0), which is told as their clip, so the body slid
+-- over the floor standing. True while they really move with that clip: CFG.gmot.want then picks the walk by their speed and direction, as it does for a clip it does not have.
+function VH.sliding(now, r)
+    if not VH.msg or now - VH.at > 1 or not (r and r.bank == 0 and r.motion == 0) then VH.slide, VH.slide_since = false, nil return false end
+    local sp = state.speed or 0
+    if VH.slide then
+        if sp < 0.3 then VH.slide, VH.slide_since = false, nil end -- (0.3 = CFG.clip.choose's own bar for a walk)
+    elseif sp > 0.45 then
+        VH.slide_since = VH.slide_since or now
+        if now - VH.slide_since >= 0.25 then VH.slide = true VH.n.slides = VH.n.slides + 1 end
+    else VH.slide_since = nil end
+    return VH.slide
+end
+function VH.report()
+    local now = os.clock()
+    return { about = "13.55: a VR player's real hands, head and chest on their body (kind 65; the sending side is vr_addon, only on the VR player's PC). Not run with a headset yet.", on = VH.on,
+        shown_now = VH.w > 0, weight = math.floor(VH.w * 100) / 100, animation_because = VH.why, times_given_way = VH.whys, heard_s_ago = VH.msg and math.floor((now - VH.at) * 10) / 10 or nil,
+        head_in_it = VH.msg and VH.msg.head or nil, chest_check_deg = VH.chest_check, rig = VH.rig, counts = VH.n, errors = VH.errors, last_error = VH.last_error, log = VH.lines }
+end
+net_on(VH.MSG, function(p) VH.receive(tostring(p), os.clock()) end)
+end
+
+----------------------------------------------------------------------------------------------
 -- (13.54, 23 Dec, the owner: "Flashbacks filter should sync") THE SCREEN FILTER OF EVELINE'S VISIONS (chapter 4: the ship and the salt mine). READ from the level, script and timeline files:
 --   * the filter is a timeline on the camera, one object each with app.TimeLineKicker: vfx_clp_bh7_chapter4-1_00 = the flash it begins with (its end value stays), 4-1_01 and 4-3_01 = the lasting
 --     filter (a loop), 4-1_02 = back to normal. A level script (100_FlashBack01_StartEffect, 200_FlashBack02_StartEffect, 900_EngineRoomEvelineActiveMessage, 10_/20_/30_FB_StartEffect...) kicks them;
@@ -54212,6 +54538,7 @@ CFG.api = {
     fields_of_type = fields_of_type, find_enemy_roots = find_enemy_roots, find_health = find_health, finite = finite, flags_reason = flags_reason, give = give,
     inactive_flags = inactive_flags, inventory_items = inventory_items, inventory_object = inventory_object, item_manager = item_manager, item_of_info = item_of_info, items = items,
     list_elements = list_elements, method_signature = method_signature, mgr = mgr, net_send = net_send, net_on = net_on, peer_present = peer_present, player_object = player_object, -- (13.36: net_on, the VR add-on's kind 62)
+    pings = pings, -- (13.55) the VR add-on's controller way to F9
     pstat = pstat, read_health = read_health, read_motion = read_motion, resolve_item_id = resolve_item_id, say = say, scene_object = scene_object,
     state = state, tracer = tracer, tracer_add = tracer_add,
 }
