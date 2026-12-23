@@ -10,6 +10,7 @@ Status, 23 Dec (13.55, reviewed in 13.60): **built, EXPERIMENTAL, off by default
 - It works while playing. Every number is kept and put back exactly: switched off, during a load, the other player gone, the host silent for 25 s, scripts reset.
 - Nothing of it is written into a save. Anything that would be is not built. One thing follows from it, though: the game's own difficulty points (`GameManager.RankPoint`, saved) rise with the damage a player does and fall with the damage a player takes (read), so harder numbers lead the game to ease off by itself.
 - Health is never changed, so a scene that starts at a certain health still comes. No damage calls.
+- **Paused while one player is left** (13.60, the owner's decision): when a player has been dead and spectating for 10 s and only one is alive, every number but the ammunition is the game's own again; 2 s after somebody is back alive the chosen ones return. Being down does not count, nor does a load or a stall. Decided by the host; with three or four players only the last one alive pauses it.
 - The last fight (Eveline, Em89xx) always has the game's own numbers: a scripted end with little ammunition.
 - A hit is scaled once (see below).
 
@@ -111,9 +112,8 @@ The three steps of 13.23 keep their meaning (Hard 75 / 125, Very hard 55 / 150, 
 
 ## Read in the next report
 
-`health.balancing`: `preset` and `in_use` the same in both files; `written_now` (the game's number and ours); `counts`: `written`, `put_back`, `pickups_changed`, `last_blows`, `clip_speeds`; `log`; `enemies_with_another_clip_speed` (joiner, only with a speed set).
+`health.balancing`: `preset`, `paused` and `in_use` the same in both files; `counts.pauses`; `written_now` (the game's number and ours); `counts`: `written`, `put_back`, `pickups_changed`, `last_blows`, `clip_speeds`; `log`; `enemies_with_another_clip_speed` (joiner, only with a speed set).
 
 ## For the owner to decide
 
 - Are the presets right? Start with the recommended one on Normal; the first things to feel are the shots per Molded and the ammunition left.
-- Should balancing go back to normal while a player is spectating? Now it stays. Recommended (13.60): pause it once a player has been **dead and spectating** for about 10 s, all but the ammunition, and put it back when they return; **not** while a player is only down. One player alone against numbers for two mostly ends in a second death, while the downs in the reports lasted 2 to 24 s: switching at each would change a boss in the middle of a fight.

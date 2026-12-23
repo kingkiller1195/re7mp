@@ -81,6 +81,33 @@ ok(H.eval("CFG.bal.n.errors") == 0 and at(H, a=.75), "a boss that is gone since 
 H.execute("CFG.tgt.roots = function() if NOW % 2 < 0.4 then error('x') end return {} end run(31, 80)"); ok(H.eval("CFG.bal.n.errors") >= 10 and not H.eval("CFG.bal.dead"), "an error now and then does not switch it off for good")
 H.execute("CFG.tgt.roots = function() error('x') end run(81, 90)"); ok(H.eval("CFG.bal.dead") and exact(H), "ten in a row do, and everything is put back")
 
+print("-- (13.60) paused while one player is left")
+def fresh(role):
+    L = game(role); L.execute("THEY = false CFG.dw = { dead = false, remote_dead = function() return THEY end } CFG.team = { list = {} }"); return L
+def pair(a, b, say="", now=None): # both games run side by side, what the host says is heard
+    H.execute(say)
+    t = a
+    while t <= b:
+        k = H.eval("#SENT"); H.execute(f"NOW = {t} CFG.bal.update({t})")
+        for i in range(k + 1, H.eval("#SENT") + 1): J.execute(f'NOW = {t} HEAR("{H.eval(f"SENT[{i}]")}")')
+        J.execute(f"NOW = {t} CFG.bal.update({t})"); t += .5
+H, J = fresh("host"), fresh("client"); base = "FILE = " + (FILE % (1, "")).replace("speed = 100", "speed = 110"); pair(1, 5, base)
+ok(at(H, a=.75, v=1.1) and at(J, a=.75, v=1.1) and J.eval("CFG.bal.now.clip") == 110, "both alive (or one only down: not dead): the chosen numbers")
+C = H.eval("#CHAT"), J.eval("#CHAT")
+pair(5.5, 14, "THEY = true"); pair(14.5, 16, "THEY = false"); pair(16.5, 26, "THEY = true"); ok(at(H, a=.75) and (H.eval("#CHAT"), J.eval("#CHAT")) == C, "dead for less than 10 s, twice: nothing changes")
+pair(26.5, 28); ok(exact(H) and exact(J) and permits(H) == [(1, 1.0)] * 5, "10 s on end: the game's own numbers in both games, to the last bit")
+ok(H.eval("CFG.bal.now.ammo") == 125 and J.eval("CFG.bal.now.ammo") == 125, "...but the ammunition stays")
+ok(H.eval("CFG.bal.hit_k") == 1 and J.eval("CFG.bal.now.clip") == 100, "...the last blow and the copies' clips go by the game's own too")
+ok(H.eval("SENT[#SENT]") == "0" and H.eval("SENT[#SENT - 1]").endswith("|p"), "an older build is told its 0")
+ok((H.eval("#CHAT"), J.eval("#CHAT")) == (C[0] + 1, C[1] + 1) and H.eval("CFG.bal.report().paused") and J.eval("CFG.bal.report().paused"), "one line in each chat, and the report says so")
+pair(28.5, 30, "CFG.busy.busy = true"); pair(30.5, 31, "CFG.busy.busy = nil"); pair(31.5, 34, "HERE = false"); pair(34.5, 36, "HERE = true"); pair(36.5, 37, "THEY = false"); pair(37.5, 60, "THEY = true")
+ok(exact(H) and exact(J) and (H.eval("#CHAT"), J.eval("#CHAT")) == (C[0] + 1, C[1] + 1) and H.eval("CFG.bal.n.pauses") == 1, "a load, a stall, a mark that goes for a moment: still paused, nothing said again")
+pair(60.5, 64, "THEY = false"); ok(at(H, a=.75, v=1.1) and at(J, a=.75, v=1.1) and permits(H)[0] == (2, .5) and J.eval("CFG.bal.now.clip") == 110 and abs(H.eval("CFG.bal.hit_k") - .75) < 1e-6, "back alive: the chosen numbers again, everywhere")
+ok((H.eval("#CHAT"), J.eval("#CHAT")) == (C[0] + 2, C[1] + 2) and H.eval("CFG.bal.report().paused") is False, "...and one line")
+pair(64.5, 76, "CFG.dw.dead = true"); ok(exact(H) and exact(J), "the host dead: the same"); pair(76.5, 80, "FILE = { on = false, seq = 2 }"); ok(exact(H) and exact(J) and J.eval("CFG.bal.report().preset") == "off", "switched off while paused")
+H = fresh("host"); H.execute(base + " CFG.mp.peers[3] = {} CFG.mp.peers[4] = {} CFG.team.list[3] = { dead = true } THEY = true run(1, 20)"); ok(at(H, a=.56), "four players, two dead: two are left, not paused")
+H.execute("CFG.team.list[4] = { dead = true } run(20.5, 32)"); ok(exact(H) and H.eval("CFG.bal.now.ammo") == 167, "three dead: paused")
+
 print("-- a hit is scaled once")
 H, J = game("host"), game("client"); H.execute("FILE = " + FILE % (1, "") + " run(1, 5)"); J.execute(f'NOW = 5 HEAR("{H.eval("SENT[1]")}") run(5, 6)')
 told = 100 * J.eval("P.f.AttackRate"); ok(abs(told - 75) < 1e-6, "the joiner's hit of 100 is 75 in its own game; that number is written into the host's health")
