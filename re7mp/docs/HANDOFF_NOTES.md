@@ -1,5 +1,18 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.72 (not released), 23 Dec, by Claude A: the flamethrower's sound and small flame, the muzzle flash, the key cards
+
+The 16:23 and 22:40 reports (both 13.67) and two things the owner said in chat. **Checked in a stand-in only (`tools/lua_1372_flame.py`, `lua_1354_cards.py`), not run in the game.**
+
+| Asked | Cause and change | State |
+|---|---|---|
+| "Flamethrower audio won't stop" | The stop named the wrong object: read in re7.exe, `trigger(id, object)` files a sound under that object (their body), `stopTriggered(id, seconds)` only meets sounds of the container's own object. The report had 5 flames and 6 stops, all over, and still sound. The game's JET_OFF did end it, but was left out after they walked far away while firing, and nothing ran during a load. Loop and end now play on the sound object itself, which moves with the muzzle (`S.jet_sound`); a load stops it | read; which of the two ways it was in that session is not in the file |
+| "the flamethrower doesnt have the flame at the tip" | The game burns effect 02 (FlameOff) at the joint vfx_muzzle2 while the gun is held; only firing was told. `f\|2` says so (an older build takes it for "off"), shown by `S.pilot_tick`. Effect 03 (while firing) moved to that joint too | read; the look is not tried |
+| "sometimes when firing shotguns or submachine guns the muzzle flash doesnt come out of the guns muzzle" | The flash of the other player's gun stood 0.4 m before their body, 1.3 m up, never turned. It takes the joint vfx_muzzle of the gun in their hand now (`S.muzzle`) | the old place is certain; that every gun's model has the joint is not checked (`fx_guess` counts those without). My own gun's flash is the game's and not touched |
+| "we didnt use up the keycards yet it putt them in anyway" | Each pressed the reader of the card the OTHER one had, and the press used it (13.54). A card is put in by its holder now while they are here (`holder`); gone, dead or in another chapter: as before; three minutes at the reader open it | proven. The card staying in the bag is the game's own (`_IsReduceItemWhenSucess=False` in fsm 17441 and 22106) |
+
+- **Read next:** `weapon_sound.flame` (`sounding`, `pilot`), `counts.pilots`, `fx_muzzle` against `fx_guess`, `flame_errors`; shared_keys lines with "without LucasCardKey".
+
 ## 13.71 (v0.13 alpha 46), 23 Dec, by Claude A: house Jack in the garage, Ethan's voice at the backyard TV
 
 The 22:26 report, both files 13.67 (host clock = joiner clock + 54.4 s; the owner is the joiner). **Checked in a stand-in only (`tools/lua_1371_garage.py`), not run in the game.**

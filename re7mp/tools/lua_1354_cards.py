@@ -63,7 +63,11 @@ def reader(items="{ removed = 0, have_count = function() return HAVE, true end, 
     return L
 L = reader(); L.execute("HAVE = 1 FLAG.c03_4A_Main_LucasCardKeyGet_InLoft = true tick(3)"); ok(L.eval("press(READER_A)") == "call", "with the card in my bag the game's own item menu opens")
 L = reader(); L.execute("tick(3)"); ok(L.eval("press(READER_A)") == "call", "nobody has found the card yet: the menu opens as in the game"); L.execute("tick(100)"); ok(L.eval("READER_A.st") == "InventorySelect" and L.eval("#SENT") == 0, "and the reader stays shut")
-L = reader(); L.execute("FLAG.c03_4A_Main_LucasCardKeyGet_InLoft = true tick(3)"); ok(L.eval("press(READER_A)") == "skip", "the other player has the blue card: no empty menu"); L.execute("tick(2)")
+# 13.72: the one who has the card puts it in; without it a press opens the game's menu while the other player is here
+L = reader(); L.execute("FLAG.c03_4A_Main_LucasCardKeyGet_InLoft = true tick(3)"); ok(L.eval("press(READER_A)") == "call", "13.72: the other player has the blue card: the game's own menu, their card is not used"); L.execute("READER_A.st = 'OFF_State' tick(100)")
+ok(L.eval("READER_A.st") == "OFF_State" and L.eval("#SENT") == 0, "13.72: standing there 100 s changes nothing"); L.execute("tick(120)"); ok(L.eval("READER_A.st") == "ON_State", "13.72: three minutes at it: opened, nobody is stuck")
+# the press that uses the other's (the winding key still does; a card when its holder is away)
+L = reader(); L.execute("for _, k in ipairs(CFG.sharedkey.LOCKS) do k.holder = nil end FLAG.c03_4A_Main_LucasCardKeyGet_InLoft = true tick(3)"); ok(L.eval("press(READER_A)") == "skip", "the other player has the blue card: no empty menu"); L.execute("tick(2)")
 ok(L.eval("READER_A.st") == "ON_State" and L.eval("READER_A.puts") == 1 and L.eval("READER_B.st") == "OFF_State", "the reader takes it, the red one stays shut")
 ok(L.eval("#SENT") == 1 and L.eval("SENT[1]").startswith("25:i|SelectSuccess||LucasCardKey|sm0284_CardReader01A_OpenLockA<Door@"), "told to the other player once, as an item use"); USE = L.eval("SENT[1]")[3:]
 L.execute("tick(100)"); ok(L.eval("READER_A.puts") == 1 and L.eval("#SENT") == 1, "never twice")
