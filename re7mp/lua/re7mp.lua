@@ -10231,6 +10231,12 @@ local function snapshot_one(e)
         grab = nil
         enemy.n_stale_grabs = (enemy.n_stale_grabs or 0) + 1
     end
+    -- (13.54, 23 Dec, the owner: "the jack wall break should sync") JACK COMING THROUGH THE WALL. His half of it (em3000_DestroyWall_EM, a MotionJackFsm) belongs to the wall and not to him, so read_grab
+    -- left it out and the joiner was sent "bank 0": his copy had nothing to play. Sent the way chainsaw Jack's sequences are (12.153, "@name"), for this one scene. NOT TRIED in a game.
+    if not grab and tostring(e.name):match("^[Ee]m3000") then
+        local sj = enemy.read_scene_jack(e)
+        if sj and sj:find("^@em3000_DestroyWall_EM:") then grab = sj end
+    end
     if grab and CFG.eanim then CFG.eanim.n.grabs_sent = CFG.eanim.n.grabs_sent + 1 end
     if CFG.stage then pcall(CFG.stage.host_read, e) end -- (12.139) chainsaw Jack's fight stages
     if CFG.jackvis then pcall(CFG.jackvis.host_read, e) end -- (12.140) and which of his parts are shown
@@ -14428,6 +14434,7 @@ CFG.sflags = {
     -- through at once and do not wait for a quiet moment (only for a load or a menu). The rest of the chain stays held (a copied "Jack rides the car" flag would fight the car module).
     -- Not proven that the beams listen to the flag: the set-piece recorder (CFG.pieces) says what moved here and there either way. settings.json garage_set_pieces=false puts the old hold back.
     SET_PIECES = { c03_1_AccidentHitSteelFrameInGarage = true, c03_1_AccidentHitWallInGarage = true, c03_1_BreakShelfInGarage = true, c03_1_SmokeInGarage = true,
+        c03_1_JackBreakWall = true, -- (13.54) the dust and the loose pieces of the hallway wall wait for it; it came 4.3 s after the script's step (joiner 3119.5, 23 Dec)
         c03_2_Main_GetCrestInFreezerRoom = true }, -- (12.152) the second dog head: this flag starts its scene in the level, so it must not come half a minute after the scene (see S.LEVEL_FIRST)
     set_pieces_live = true, set_piece_log = {},
     status = "not started", why = nil, last_error = nil,
@@ -16801,7 +16808,7 @@ CFG.prop = {
         -- (13.45, 22 Dec, measured in two linked copies of the game) AND THE TABLE JACK BREAKS (sm9075_BreakbleTable00A, the game's spelling): broken and passable on the host, whole and solid on the
         -- joiner. The joiner's level script cannot do it: it waits for that game's own player near the table. setBreak(object, 0) broke it there too (DIRECT; the windows keep TestBreak). Other
         -- things of this type are still each game's own (walls, floors, doors: some are broken by scripts that run in both games, so each needs a look first).
-        { kind = "m", type = "app.MotionDestruct", field = "IsBroken", only = { "window", "sm9075_breakbletable", "sm9451_rightarea", "sm9048_breakwall" } }, -- (13.50, 23 Dec, the owner: "wall doesnt break for both when jack goes through it": sm9048_BreakWallanim, the hallway wall Jack grabs through; his grab breaks it in the grabbed player's game only) (13.49: sm9451, the basement wall the crawler comes through: "the wall did not break on the host". A script step of the game whose player set it off breaks it (app.fsm.SetMotionDestructBreak); seen in two copies: broken at the joiner, broken at the host)
+        { kind = "m", type = "app.MotionDestruct", field = "IsBroken", only = { "window", "sm9075_breakbletable", "sm9451_rightarea", "sm9048_breakwall" } }, -- (13.50, 23 Dec, the owner: "wall doesnt break for both when jack goes through it": sm9048_BreakWallanim, the hallway wall Jack grabs through; his grab breaks it in the grabbed player's game only; 13.54: and the solid wall behind it, P.wall_open) (13.49: sm9451, the basement wall the crawler comes through: "the wall did not break on the host". A script step of the game whose player set it off breaks it (app.fsm.SetMotionDestructBreak); seen in two copies: broken at the joiner, broken at the host)
     },
     tracked = {}, b_places = {}, scan_at = -100, scan_idx = 0, poll_at = -100, pend = {}, pend_at = -100, checks = {}, sent = {}, sent_order = {}, sent_times = {}, resend = {}, resend_at = 0,
     was_here = false, gone_at = nil, ever_here = false, dead = false, my_ch = nil, events = {}, last_error = nil, held_why = nil, status = "has not looked yet",
@@ -16812,6 +16819,50 @@ CFG.prop = {
 }
 do
 local P = CFG.prop
+
+-- (13.54, 23 Dec, the owner: "the jack wall break should sync") THERE ARE TWO WALLS. Jack breaks one wall in the main game this way: the 1st floor hallway's. sm9048_BreakWallanim is the one that flies
+-- apart; the wall one sees and bumps into until then is another object in the same place, sm9048_BreakWall04A_Props. 13.50 broke the first only. Read in the level's file: its lists of things to switch
+-- off and of delays are both empty, so setBreak leaves the solid wall standing. Read in re7.exe: Jack's own handler (Em3000ActionController.processDestroyWall, at a mark in his animation) calls setBreak
+-- and then, for "sm9048_BreakWall04A_Props", collider off, not drawn, rigid body off. That runs in the host's game only; the same three things are done here. The solid wall has the game's own save part
+-- (app.OtherObjectSave), so it stays away after a load. Never twice: setBreak and his goal both look at IsBroken first. NOT TRIED in a game.
+P.WALL, P.WALL_SOLID, P.WALL_FLAG, P.WALL_LOOK_S = "sm9048_breakwall", "sm9048_BreakWall04A_Props", "c03_1_JackBreakWall", 2
+function P.is_wall(r) return r.kind == "m" and tostring(r.name):lower():find(P.WALL, 1, true) ~= nil end
+function P.wall_open() -- true: opened now; false: it was open; nil: not here
+    local go = scene_object():call("findGameObject(System.String)", P.WALL_SOLID)
+    if go == nil then return nil end
+    local did = false
+    for _, tn in ipairs({ "via.physics.Colliders", "via.dynamics.RigidBodySet" }) do
+        local comp = go:call("getComponent(System.Type)", sdk.typeof(tn))
+        if comp and comp:call("get_Enabled") ~= false then comp:call("set_Enabled", false) did = true end
+    end
+    if go:call("get_DrawSelf") ~= false then go:call("set_DrawSelf", false) did = true end
+    if not did then return false end
+    P.n.wall_opened = (P.n.wall_opened or 0) + 1
+    return true
+end
+function P.wall_look(now) -- both games: broken, but the solid one still stands (a game or a save from before 13.54)
+    if now - (P.wall_at or -100) < P.WALL_LOOK_S then return end
+    P.wall_at = now
+    for _, r in pairs(P.tracked) do
+        if P.is_wall(r) and now - r.seen_at >= P.SETTLE_S and P.read(r) == true then
+            CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+                local ok, was = pcall(P.wall_open)
+                if ok and was == true then P.event("Jack's wall: broken, but the solid wall was still standing here: opened") end
+            end
+        end
+    end
+end
+function P.wall_stale(e) -- told before a load (Retry) of mine: only once Jack has broken it in this try (his flag is copied)
+    local ended = CFG.busy and CFG.busy.ended_at
+    if not ended or e.t >= ended then return false end
+    local v = CFG.sflags and CFG.sflags.vars and CFG.sflags.vars[P.WALL_FLAG]
+    return v ~= nil and CFG.sflags.value(v) == false
+end
+function P.wall_where(r) -- for the log: who stood where
+    local rp = state.render_pos or (state.remote and state.remote.pos)
+    local function m(q) return q and string.format("%.1f m", math.sqrt((q.x - r.x) ^ 2 + (q.z - r.z) ^ 2)) or "?" end
+    return string.format("I am %s from it, the other player %s", m(state.local_pos), m(rp))
+end
 
 -- (13.50, 23 Dec, the owner: "jack doesnt break the table") THERE ARE TWO TABLES. The dinner table with its food and chairs (Event_table, AllBadFood, Chair_1 to 5) is one, the table that can break
 -- (sm9075_BreakbleTable) another in the same place; the level script 200_TableChange (Fsm_TableChange: TriggerTest -> AdvancedEnd) takes the first away and puts the second there when a player walks
@@ -17150,6 +17201,7 @@ function P.poll(now)
                         end
                         P.event(string.format("%s %s: now %s here, told to the other player", ({ d = "drawer", s = "switch", b = "box", k = "breakable", m = "window" })[r.kind],
                             r.name .. ((r.kind == "d" or r.kind == "s") and (" of " .. tostring(select(2, pcall(P.parent_name, r.c)))) or ""), v and "open/on/broken" or "shut/off")) -- (13.53: whose drawer)
+                        if P.is_wall(r) then P.event("Jack broke the wall in my game: " .. P.wall_where(r)) end -- (13.54)
                     end
                 end
             end
@@ -17174,6 +17226,7 @@ function P.on_message(payload, now)
         end
     end
     P.pend[key] = { key = key, kind = k, id = id, want = v == "1", ch = ch, t = now, item = item ~= "" and item or nil, item_n = tonumber(item_n) or -1 }
+    if k == "m" then P.pend_at = -100 end -- (13.54) at the next frame, not up to PEND_EVERY later
     P.event(string.format("the other player: %s %s -> %s", k, id, v == "1" and "open/on/broken" or "shut/off"), true)
 end
 net_on(P.MSG, function(payload) P.on_message(payload, os.clock()) end)
@@ -17397,7 +17450,9 @@ function P.apply_one(e, now)
     if e.kind == "m" then -- (13.9) the game's own breaking (motion, shards, sound), made inside the game's turn: it makes effects
         local low = tostring(r.name):lower()
         local table_ = low:find("sm9075_breakbletable", 1, true) ~= nil
-        local direct = table_ or low:find("sm9048_breakwall", 1, true) ~= nil -- (13.45) see P.TYPES (13.50: the hallway wall)
+        local wall = P.is_wall(r) -- (13.54)
+        local direct = table_ or wall -- (13.45) see P.TYPES (13.50: the hallway wall)
+        if wall and P.wall_stale(e) then return false end
         CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
             if P.read(r) ~= false then return end
             r.mute_until = os.clock() + P.MUTE_S
@@ -17405,6 +17460,10 @@ function P.apply_one(e, now)
             local ok, err = pcall(function()
                 if direct then r.c:call("setBreak(via.GameObject, System.Single)", r.c:call("get_GameObject"), 0.0) else r.c:call("TestBreak()") end
             end)
+            if wall then
+                local okw, was = pcall(P.wall_open)
+                P.event(string.format("Jack's wall breaks here %.1f s after it was told; the solid wall: %s (%s)", os.clock() - e.t, not okw and "FAILED " .. tostring(was):sub(1, 60) or was and "opened" or was == false and "open already" or "not found", P.wall_where(r)))
+            end
             P.n.windows = (P.n.windows or 0) + 1
             P.event(string.format("window %s: broken here too%s", r.name, ok and "" or " (failed: " .. tostring(err):sub(1, 80) .. ")"))
             -- (13.40, 22 Dec 02:36 report, the owner: "the boards are still visible") the boarded windows (sm9202_BreakWindow01A_A/C/D) were "broken here too" on the joiner (530.7). TestBreak
@@ -17851,6 +17910,7 @@ function P.update(now)
         end
         if now - P.scan_at >= P.SCAN_S then P.scan(now) end
         if now - P.poll_at >= P.POLL_S then P.poll(now) end
+        P.wall_look(now) -- (13.54)
         for i = #(P.win_checks or {}), 1, -1 do -- (13.40) a window broken for the other player, looked at again
             local wc = P.win_checks[i]
             if now >= wc.at then
@@ -36051,7 +36111,7 @@ function GS.left_out(name, parent)
     if l:find("door", 1, true) and l:find("dynamic", 1, true) then return "a door (the door sync)" end
     -- (12.151) 200_Jack_TableBreak_SensorEnemyPlayer flickered AreaHit_Jack <-> FailedEnd 8 times in 0.5 s on the joiner (1931.0); each was told and set on the host 7 s later
     if name:find("_Sensor", 1, true) then return "a sensor: each game's own" end
-    if name:match("^%d+_JackWallBreak$") then return "Jack's wall break (12.102: each game's own)" end
+    if name:match("^%d+_JackWallBreak$") then return "Jack's wall break (12.102: each game's own)" end -- (13.54: no longer reached: GS.wanted asks GS.jack_follow first, which shares it since 12.146)
     for _, pat in ipairs(GS.TRIGGERS) do if name:match(pat) and not l:find("bgm", 1, true) then return nil end end -- (12.98: before the per-player words, so the knock's end is set)
     for _, w in ipairs(GS.SKIP) do if l:find(w, 1, true) then return "per player (" .. w .. ")" end end
     -- (12.91, 11 Dec, the owner: "The mia fight is completely broken since the cuscene where she throws me through the wall immediately activated her AI ... this is a softlock") THE LEVEL'S
@@ -40154,6 +40214,9 @@ function A.mj.install()
         if b == nil then return nil end
         return b and A.mj.angle(pk) <= 90
     end)
+    -- (13.54, 23 Dec, the owner: "Jack freezes after pulling you under") HIS BATTLE GOAL ENDS WHEN "THE PLAYER" IS DEAD. Read in the game's code: Goal.BattleBase.processOwn and Evaluator.IsPLDead ask
+    -- isPLDead, which looks at THIS game's Ethan. With the host dead and the joiner still up he had no fight goal left. While he goes for the stand-in his player is not dead.
+    answer("app.Em8100.Em8100ActionController", "isPLDead", function() return false end)
     answer("app.Em8100.Em8100ActionController", "isTargetBeam", A.mj.on_beam)
     answer("app.Em8100.Em8100ActionController", "isTargetGroundEnemyBeam", A.mj.below)
     answer("app.Em8100.Evaluator.IsInEnemyExistAreaClimbAttack", "condition", function(pk)
@@ -50485,13 +50548,127 @@ function M.fall_check(now) -- JOINER, from the script's frame
         CFG.tp.go(now, "Jack threw us down")
     else M.note(string.format("the fall: I am with the other player (%.1f m)", far)) end
 end
+-- (13.54, 23 Dec, the owner: "Jack freezes after pulling you under", "until you shoot his eye") WHAT HE DOES AFTER THE FALL.
+-- What the game does (read in re7.exe and its directive files): when Tremors is over he stands (Idle_3rd, 10/40) and Goal.BattleBaseStand is on for the rest of the fight. AttackStandDelay later (1 to 6 s by
+-- difficulty) comes the first standing blow, only when his target is within DistanceShortStand (10 m). The owner's last fight on 13.48 (the host's clip counts): the end of the dive 4.6 s, Idle_3rd 2.2 s, then
+-- his eye was shot: he was beaten before his first blow was due, so that stand was the game's own. TWO THINGS THAT CAN KEEP HIM STANDING FOR GOOD were found in the code; neither was seen in a file:
+--  * THE OLD TARGET. BattleBaseStand (and Ground, Beam, FollowBase, Turn, Combo ...) puts his target of THAT moment in an AITarget when it starts, and its distance and angle questions keep asking that object
+--    until the goal starts again. The game never changes his target, we do: gone to the joiner, he still measured to the host, or to a stand-in that is no longer where the joiner is. M.follow_target puts the new
+--    target in with the game's own setter (AITarget.set_TargetObj), only where one of the players stood: his climbing points stay.
+--  * A DEAD HOST: isPLDead, see CFG.aim.mj.
+-- No step of the fight is skipped, no attack is asked for: his own goals decide as before.
+M.WALK_S = 2 -- how often it is looked at again without a change
+function M.addr(o) local ok, a = pcall(function() return o:get_address() end) return ok and a or nil end
+function M.each_goal(up, depth, fn) -- his goals, their goals, and so on
+    if up == nil or depth > 6 then return end
+    for _, side in ipairs({ "Basic", "Interrupt" }) do
+        local arb = up:get_field(side)
+        local list = arb and arb:get_field("Goals")
+        for i = 0, math.min(list and tonumber(list:call("get_Count")) or 0, 24) - 1 do
+            local node = list:call("get_Item", i)
+            local g = node and node:get_field("Value")
+            if g then fn(g) M.each_goal(g:get_field("SubGoalUpdater"), depth + 1, fn) end
+        end
+    end
+end
+function M.follow_target(now) -- HOST, inside the game's update
+    if not M.inside or M.no_follow then return end
+    local think = M.ac:get_field("MyThink")
+    local tg = think and think:call("get_Target")
+    local a = tg and M.addr(tg)
+    if not a or (a == M.aim_a and now - (M.walk_at or -100) < M.WALK_S) then return end
+    M.known = M.known or {} -- everybody he can go for
+    local pk = CFG.aim and CFG.aim.pick and CFG.aim.pick[CFG.aim.mj and CFG.aim.mj.name or ""]
+    for _, o in ipairs({ tg, player_object() or false, CFG.body and CFG.body.go or false, CFG.aim and CFG.aim.go or false, pk and pk.tg or false }) do local k = o and M.addr(o) if k then M.known[k] = true end end
+    M.aim_a, M.walk_at = a, now
+    local function old(o) local k = o and M.addr(o) return k and k ~= a and M.known[k] end
+    local n = 0
+    local function point(at) if at and old(at:call("get_TargetObj")) then at:call("set_TargetObj", tg) n = n + 1 end end
+    local seen = 0
+    local function look(g)
+        seen = seen + 1
+        local name = g:get_type_definition():get_full_name()
+        local em = g:get_field("EvaluationMethod")
+        local list = em and em:get_field("AllEvaluators")
+        for i = 0, math.min(list and tonumber(list:call("get_Count")) or 0, 24) - 1 do
+            local e = list:call("get_Item", i)
+            local en = e and e:get_type_definition():get_full_name()
+            if en == "app.AI.CommonEvaluator.CheckRange" or en == "app.AI.CommonEvaluator.Angle" then point(e:get_field("AITarget")) end
+        end
+        if name == "app.Em8100.Goal.MoveToTarget" then point(g:call("get_aiTarget"))
+        elseif name == "app.Em8100.Goal.Turn" and old(g:get_field("_TargetObj")) then -- (it has no setter: the object is held once more, as the setter would)
+            tg:add_ref()
+            g:set_field("_TargetObj", tg)
+            n = n + 1
+        end
+    end
+    M.each_goal(think:get_field("GoalUpdater"), 1, look)
+    M.each_goal(think:get_field("RootGoalUpdater"), 1, look) -- (which of the two holds his goals was not read; the same one twice does no harm)
+    M.n.goals_seen = math.max(M.n.goals_seen or 0, seen) -- (0 in a report: his goals were not found, and none of this works)
+    if n > 0 then
+        M.n.goals_followed = (M.n.goals_followed or 0) + n
+        M.n.follows = (M.n.follows or 0) + 1
+        if M.n.follows <= 12 then M.note(string.format("%d of his questions still asked about the player he went for before: now about the one he goes for", n)) end
+    end
+end
+-- the last stage in the log, both games. HOST: how long he stands, what he waits for, his first blow. JOINER: the clip my copy really shows, and whether it stands still while the host's goes on.
+M.STAND_SAY = { 3, 6, 10, 15, 25, 40, 60 }
+function M.stand_log(now) -- HOST
+    if M.ac:call("get_IsTremorsEnd") ~= true then M.stand = nil return end
+    local S = M.stand
+    if S == nil then
+        S = { at = now, said = 0 }
+        M.stand = S
+        pcall(function() S.delay = tonumber(M.ac:get_field("MyThink"):call("get_BattleDirective"):get_field("battle"):get_field("AttackStandDelay")) end)
+        M.note(string.format("he stands up from the dive: the game lets him stand %s s before his first blow", tostring(S.delay)))
+    end
+    if S.over then return end
+    if M.ac:call("get_IsDead") == true then S.over = true M.note(string.format("beaten %.1f s after he stood up, %s", now - S.at, S.blow and "after a blow" or "before his first blow")) return end
+    if not S.blow and M.ac:call("get_IsAttack") == true then S.blow = true M.note(string.format("his first standing blow, %.1f s after he stood up", now - S.at)) end
+    local due = M.STAND_SAY[S.said + 1]
+    if S.blow or not due or now - S.at < due then return end
+    S.said = S.said + 1
+    local think = M.ac:get_field("MyThink")
+    local tg = think:call("get_Target")
+    local me, d = player_object(), nil
+    pcall(function() local p, q = M.go:call("get_Transform"):call("get_Position"), tg:call("get_Transform"):call("get_Position") d = math.sqrt((p.x - q.x) ^ 2 + (p.y - q.y) ^ 2 + (p.z - q.z) ^ 2) end)
+    M.note(string.format("still standing after %d s: goes for %s, %s m away (10 at most), delay over %s, idle %s, player dead %s, mode %s, targeting: %s", due, tg == nil and "nobody" or me and M.addr(me) == M.addr(tg) and "me" or "the other player",
+        d and string.format("%.1f", d) or "?", tostring(M.ac:call("get_IsActionStandDelayEnd")), tostring(M.ac:call("get_IsIdle")), tostring(M.ac:call("isPLDead")), tostring(think:get_field("_Mode")), tostring(CFG.aim and CFG.aim.status):sub(1, 60)))
+end
+function M.copy_log(now) -- JOINER, 25 s from the fall
+    if not M.fell_at or now - M.fell_at > 25 or not CFG.eanim then M.shown = nil return end
+    local rec, e
+    for name, r in pairs(CFG.eanim.recs or {}) do if tostring(name):match("^[Ee]m8100") then rec, e = r, enemy.remote and enemy.remote[name] end end
+    local V = M.shown or { n = 0 }
+    M.shown = V
+    if rec == nil or rec.layer == nil or V.n >= 16 then return end
+    local bank, mid, f = tonumber(rec.layer:call("get_MotionBankID")), tonumber(rec.layer:call("get_MotionID")), tonumber(rec.layer:call("get_Frame"))
+    local key = tostring(bank) .. "/" .. tostring(mid)
+    local theirs = e and string.format("%s/%s at %.0f", tostring(e.bank), tostring(e.motion), tonumber(e.frame) or -1) or "nothing"
+    if key ~= V.key then
+        V.key, V.f, V.f_at, V.still, V.n = key, f, now, nil, V.n + 1
+        M.note(string.format("%.1f s after the fall my copy shows %s (the host's: %s)", now - M.fell_at, key, theirs))
+    elseif f ~= V.f then V.f, V.f_at, V.still = f, now, nil
+    elseif not V.still and now - (V.f_at or now) >= 1 then
+        V.still, V.n = true, V.n + 1
+        M.note(string.format("%.1f s after the fall my copy STANDS STILL on %s at %.0f (the host's: %s)", now - M.fell_at, key, f or -1, theirs))
+    end
+end
 function M.host_tick(now)
     if not M.hooked and sdk.find_type_definition(M.AC) then M.install() end
     for _, k in ipairs(M.q) do net_send(M.MSG, "a|" .. k) M.n.told = M.n.told + 1 M.note("his last stage: " .. k .. " told") end
     for _, k in ipairs(M.q) do if k:match("^last") then M.pend = {} end end -- (13.12) his last eye is a new one: no old burst may hit it
     if #M.q > 0 then M.q = {} end
-    if M.find() == nil then M.pend, M.guess, M.tremors = {}, {}, nil return end
+    if M.find() == nil then M.pend, M.guess, M.tremors, M.known, M.aim_a = {}, {}, nil, nil, nil return end
     M.fall_watch() -- (13.3)
+    do -- (13.54)
+        local okt, errt = pcall(M.follow_target, now)
+        if not okt then
+            M.follow_errors = (M.follow_errors or 0) + 1
+            if M.follow_errors >= 5 then M.no_follow = tostring(errt):sub(1, 120) M.note("his goals could not be read, left alone: " .. M.no_follow) end
+        end
+        pcall(M.stand_log, now)
+    end
     if M.burn_asked and M.inside and now - M.burn_asked > M.BURN_WAIT_S then -- (13.6) see M.burn
         M.burn_asked = nil
         M.note("the joiner's boathouse burns: " .. M.burn(0))
@@ -50534,6 +50711,7 @@ function M.host_tick(now)
 end
 function M.joiner_tick(now)
     if M.find() == nil then M.base = {} return end
+    pcall(M.copy_log, now) -- (13.54)
     for i = #M.pend, 1, -1 do if now - M.pend[i].at > M.KEEP_S then table.remove(M.pend, i) M.n.gave_up = M.n.gave_up + 1 end end
     while M.pend[1] and M.inside do -- (13.2: inside, see burst_copy)
         local p = table.remove(M.pend, 1)
@@ -50602,6 +50780,7 @@ function M.step(now)
         M.go, M.ac, M.wc, M.host, M.said, M.said_found, M.no_burst = nil, nil, nil, nil, nil, nil, nil
         M.base, M.pend, M.guess, M.q, M.last, M.theirs_tell = {}, {}, {}, {}, {}, nil
         M.tremors, M.fall_at, M.fell_at, M.burn_told, M.burn_asked = nil, nil, nil, nil, nil
+        M.known, M.aim_a, M.stand, M.shown = nil, nil, nil, nil -- (13.54)
         return
     end
     if not peer_present(now) then return end
@@ -50632,7 +50811,7 @@ end
 function M.report()
     local rows = {}
     pcall(function() if M.wc then local e, n = M.eyes() for k = 0, math.min(n, 8) - 1 do rows[#rows + 1] = string.format("eye %d: %.0f%s", k, e[k].hp, e[k].lost and " burst" or "") end end end)
-    return { about = "12.155: Mutated Jack's eyes, fire and last stage, both ways", on = M.on, counts = M.n, eyes = rows, joiner_counts_itself = M.theirs_tell, in_the_games_update = M.step_at ~= nil, waiting = #M.pend, burst_off = M.no_burst, last_error = M.last_error, log = M.lines }
+    return { about = "12.155: Mutated Jack's eyes, fire and last stage, both ways", on = M.on, counts = M.n, eyes = rows, joiner_counts_itself = M.theirs_tell, in_the_games_update = M.step_at ~= nil, waiting = #M.pend, burst_off = M.no_burst, goals_left_alone = M.no_follow, last_error = M.last_error, log = M.lines }
 end
 end
 net_on(CFG.mjack.MSG, function(payload) pcall(CFG.mjack.receive, payload) end)
