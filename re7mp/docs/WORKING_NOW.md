@@ -4,7 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| nobody | | | |
+| Claude A and 4 helpers | 23 Dec, night | the 23 Dec 22:09 report: ship flashback, filter, watch, narrow gaps, Jack's grab on the joiner (`re7mp.lua`); Ethan's friend (`addons/friend.lua`). Branches `v-1370-*` | 13.70 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
