@@ -28378,14 +28378,13 @@ function CFG.molded.weightless(c, now)
         if c.mc:call("get_IsUseGravity") == true or c.mc:get_field("IsVerticalToWall") == true then
             c.mc:call("set_IsUseGravity", false)
             c.mc:set_field("IsVerticalToWall", false)
-            c.weightless = true
             M.n.weightless = (M.n.weightless or 0) + 1
         end
     end)
 end
 function CFG.molded.weight_back(c) -- it gets its AI back: on a wall or a ceiling its own hold on it comes back, in the air it stays without
-    if not (c.weightless and c.mc and c.axis) then return end
-    c.weightless = nil
+    -- (no mark on the record is asked for: the record is a new one after the link was gone for a while, while the body still has both switched off. Seen in two copies.)
+    if not (c.mc and c.axis and tostring(c.name):match("^[Ee]m5400")) then return end
     if c.axis[2] > 0.9 then return end
     pcall(function() c.mc:call("set_IsUseGravity", true) c.mc:set_field("IsVerticalToWall", true) end)
 end

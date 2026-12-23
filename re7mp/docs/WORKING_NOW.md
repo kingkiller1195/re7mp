@@ -4,12 +4,13 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude Code (Opus) | 2026-12-22 22:00 | enemies: Molded flinch and invisible Molded, the joiner's hits on insects, fat Molded vomit, the crawler's wall, Jack's grabs: `re7mp.lua`, defaults build label, docs | 13.49 |
-| Claude Code (Opus) | 2026-12-22 23:30 | launcher: a "Report a bug" button on the Resident Evil 8 page (`gui_win.cpp`, `bug_report.hpp`, `ui_layout`, their tests) | 13.49 |
+| nobody | | | next free: 13.50 |
 
-Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest on 22 Dec, taken by 13.47; grep `re7mp.lua` before you pick one).
+Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest on 23 Dec, taken by 13.47; 13.49 took none; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+- 13.49 (Jack's grabs hold the first joiner, the joiner's hits stagger Molded, flying insects no longer pulled to their wall, the crawler's wall breaks for both, "Report a bug" on the launcher's Resident Evil 8 page) is on alpha, NOT released: the owner decides. Seen working in two linked copies, not in a play session. Open: the invisible Molded (not reproduced), the RE8 report with the real game. Bug rounds still to come: things that open for one player only (guest house cabinet, fridge, dissection room cooler, falling grate, metal cabinet), scenes and forcing (ask the owner first), looks.
 
 - 13.48 (the boathouse Jack's dive on the joiner, a dead Mutated Jack no longer shown as going for somebody, the ship's PC clicked by each player for themselves, the corrosive no longer moves the other player) is out as v0.13 alpha 32 (077f4e4). Seen working in two linked copies, not in a play session. Not tried: the corrosive on the double door in Mia's tape.
 
