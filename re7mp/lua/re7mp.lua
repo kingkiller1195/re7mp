@@ -24380,6 +24380,7 @@ dbg.extra = function()
         phone_rings = CFG.phring and CFG.phring.report() or nil, -- 13.54
         remote_bombs = CFG.rbomb and CFG.rbomb.report() or nil, -- 13.53
         flashback_filter = CFG.flash and CFG.flash.report() or nil, -- 13.54
+        slow_walk = CFG.slow and CFG.slow.report() or nil, -- 13.54
         spawn_triggers = CFG.spawns and CFG.spawns.report() or nil, -- 12.155
         gimmick_sync = CFG.gsync and CFG.gsync.report() or nil, -- 12.82
         dinner_chair = CFG.chair and { hooked = CFG.chair.hooked, state = CFG.chair.state, error = CFG.chair.error, n = CFG.chair.n, lines = CFG.chair.lines } or nil, -- 13.54
@@ -52483,6 +52484,207 @@ function F.report() return { about = "13.54: the screen filter of Eveline's visi
 end
 
 ----------------------------------------------------------------------------------------------
+-- (13.54, 23 Dec, the owner: "when someone hits a positional cutscene that slows their character, it doesnt sync unslowing them") THE SLOW WALK ENDS WITH THE MOMENT IT BELONGS TO.
+-- READ from the level files and the game's code: a level script slows my player with app.fsm.PlayerAction (its Is/SetMove-, Walk- or JogSpeedRate), or a zone (app.PlayerMoveSpeedControl) does it while
+-- I am inside. Both write PlayerMovement.External...SpeedRate, and NOTHING in the game puts that back by itself: only the next script that sets it, or a new player object. The script that does it is
+-- mostly one of the same story step, and an object with EndType Auto is switched off as soon as a higher step comes (GameFlowFsmManager.executeStartGimmick, GimmickActiveControl). Alone the player
+-- brings the next step himself, after the end of the moment; together the OTHER player's step comes in the middle of mine: my script is off, its restoring state never runs, I stay slow for good.
+-- The places: the three areas before Mia's stairs in the guest house (0.5, 0.35, 0.2: only 700_PlSpeed_Default or walking out ends them), the visions on the ship (0.8, the zone 0.5, 210's 0.6 to 0.8)
+-- and in the mine (0.6). The files of 23 Dec fit (step 200 came to a game at 100, step 30 came 8 s after the joiner's own second vision began) but no file has a walking rate in it: NOT SEEN, a guess.
+-- What this does: it writes down which script set the rate, and when the table below says that this slowdown is over (its area left or switched off, its script switched off, the story past the step that
+-- ends it) and still nothing has restored the speed for WAIT_S without a scene, it calls the game's own PlayerOrder.setMoveSpeedRate with what the level's next script would set. A script that is not in
+-- the table is only reported, never touched. Nothing is sent: each game looks after its own player, so nobody is slowed for the other's sake. No level script is moved.
+-- NOT TRIED in a game. The report: slow_walk (rate, script, seconds, why it is left alone, what ended it, log).
+----------------------------------------------------------------------------------------------
+CFG.slow = { on = true, EVERY = 0.5, WAIT_S = 5, LOW = 0.89, ZONE_S = 2, LONG_S = 120, TRIES = 3, PER_SCRIPT = 5, at = -100, zone_at = -100, lines = {}, ran = {}, done = {},
+    n = { scripts = 0, zones = 0, slowed = 0, by_level = 0, put_back = 0, zone_off = 0, gave_up = 0, unknown = 0, long = 0, errors = 0 },
+    -- back = what the level's next script sets (the guest house walks at 0.9 indoors). It is meant while: I am inside one of areas; one of scripts is switched on; the story is below step till of flow.
+    -- The names are the objects': an area has no machine itself, its children FsmAreaIn... and FsmAreaOut... have it, so W.who looks at the parent as well.
+    ROWS = {
+        ["50_PlSpeed_Down"] = { back = 0.9, areas = { "50_PlSpeed_Down" } }, -- the way to the guest house, 0.75
+        ["50_PlSpeed_Down02"] = { back = 0.9, flow = "c01_Main", till = 200 }, -- 0.75; leaving it does nothing in the original either, the house door does
+        ["50_PlSpeedDown03"] = { back = 0.9, flow = "c01_Main", till = 200 }, -- running 0.65
+        ["1300_BackYeardPlSpeedContorol"] = { back = 1, areas = { "1300_BackYeardPlSpeedContorol" } }, -- 0.6
+        ["EngineRoomPlspeed"] = { back = 1, areas = { "EngineRoomPlspeed" } }, -- Mia's tape, 0.7
+        ["400_PlSpeedWaterSaface"] = { back = 1, areas = { "400_PlSpeedWaterSaface" } }, -- the mine's water, 0.7
+        ["25_PlayerSpeedWaterSurfaceIn_A"] = { back = 1, flow = "c04_1_Main", till = 100 }, -- the ship's water, 0.7: ended by walking out of it
+        ["25_PlayerSpeedWaterSurfaceIn_B"] = { back = 1, flow = "c04_1_Main", till = 100 },
+        ["50_FlashBack01End_andMessage"] = { back = 1, flow = "c04_1_Main", till = 200 }, -- 0.7, meant until the end of the vision of step 100
+        ["100_FlashBack01_StartEffect"] = { back = 1, scripts = { "100_FlashBack01_StartEffect" } }, -- 0.8
+        ["200_FlashBack02_StartEffect"] = { back = 1, scripts = { "200_FlashBack02_StartEffect", "200_FlashBack02_AfterEvent" }, zone_off = true }, -- its zone, 0.5: AfterEvent switches that off
+        ["210_PlayerSpeed_1"] = { back = 1, scripts = { "210_PlayerSpeed_1" } }, -- 0.6, 0.8, 1 by the clock
+        ["200_Eveline_500_Stairs"] = { back = 1, scripts = { "200_Eveline_500_Stairs" } }, -- 0.3
+        ["20_FB_StartEffect_2ndBattleA"] = { back = 1, flow = "c04_3_Main", till = 30 }, -- 0.6: ended by the second half of that vision, which also brings step 30
+        ["20_FB_StartEffect_2ndBattleB_1"] = { back = 1, flow = "c04_3_Main", till = 30 },
+        ["20_FB_StartEffect_2ndBattleB_2"] = { back = 1, flow = "c04_3_Main", till = 30 },
+        ["30_FB_StartEffect_3ndBattle"] = { back = 1, flow = "c04_3_Main", till = 50 }, -- 0.8: 50_EvelynLastEvent ends it as step 50 begins
+    },
+    ZONE = { back = 1, zone = true } } -- a zone that gives 1 back when I leave it, and did not (switched off with me inside)
+do
+local W = CFG.slow
+for _, nm in ipairs({ "600_PlSpeed_Down", "600_PlSpeed_Down2", "600_PlSpeed_Down3" }) do -- one inside the other, so they count as one
+    W.ROWS[nm] = { back = 0.9, areas = { "600_PlSpeed_Down", "600_PlSpeed_Down2", "600_PlSpeed_Down3" } }
+end
+function W.note(text)
+    W.lines[#W.lines + 1] = string.format("%.1f %s", os.clock(), text)
+    while #W.lines > 40 do table.remove(W.lines, 1) end
+    say("slow walk: " .. text)
+end
+function W.part(go, tn) return go:call("getComponent(System.Type)", sdk.typeof(tn)) end
+function W.find(name) return scene_object():call("findGameObject(System.String)", name) end
+function W.who(go) -- the script's object, and its parent
+    local by = { own = tostring(go:call("get_Name")), at = os.clock() }
+    pcall(function() by.parent = tostring(go:call("get_Transform"):call("get_Parent"):call("get_GameObject"):call("get_Name")) end)
+    by.name = by.parent and by.parent .. "/" .. by.own or by.own
+    return by
+end
+-- the hooks only write down who set it last; W.step does the rest
+function W.install()
+    W.hooked = true
+    CFG.jackdo.hook("app.fsm.PlayerAction", "start", function(args)
+        local a = sdk.to_managed_object(args[2])
+        if not (a:get_field("IsSetMoveSpeedRate") or a:get_field("IsSetWalkSpeedRate") or a:get_field("IsSetJogSpeedRate")) then return end
+        W.by, W.n.scripts = W.who(sdk.to_managed_object(args[3]):call("get_OwnerGameObject")), W.n.scripts + 1
+        W.ran[#W.ran + 1] = string.format("%.1f %s", W.by.at, W.by.name)
+        while #W.ran > 12 do table.remove(W.ran, 1) end
+    end)
+    local function zone(args, inside)
+        local id = sdk.to_int64(args[2])
+        W.zone_at = inside and os.clock() or -100
+        if W.by and W.by.zone == id then return end -- (every physics frame while I am in it)
+        local z = sdk.to_managed_object(args[2])
+        local by = W.who(z:call("get_GameObject"))
+        by.zone, by.rest = id, tonumber(z:get_field("MoveSpeed"))
+        W.by, W.n.zones = by, W.n.zones + 1
+    end
+    CFG.jackdo.hook("app.PlayerMoveSpeedControl", "onOverlapping", function(args) zone(args, true) end)
+    CFG.jackdo.hook("app.PlayerMoveSpeedControl", "onSeparate", function(args) zone(args, false) end)
+end
+function W.running(name) -- switched on (the story switches a script's object off with setUpdateSelf); gone with its part of the level = off
+    local go = W.find(name)
+    return go ~= nil and go:call("get_UpdateSelf") == true
+end
+function W.inside(name) -- true, false, or nil when it cannot be told
+    local go = W.find(name)
+    if not go or go:call("get_UpdateSelf") ~= true then return false end
+    local c = W.part(go, "app.TriggerActionAreaHit")
+    local kid = not c and go:call("get_Transform"):call("get_Child") or nil
+    while kid and not c do
+        c = W.part(kid:call("get_GameObject"), "app.TriggerActionAreaHit")
+        kid = kid:call("get_Next")
+    end
+    local v = c and c:get_field("_IsInArea")
+    if type(v) ~= "boolean" then return nil end
+    return v
+end
+function W.story(flow) -- the step of a part of the story (the reports have both forms: c04_3_Main, c04_1_MainFlow)
+    for _, r in pairs(CFG.flow and CFG.flow.flows or {}) do
+        if r.name == flow or r.name == flow .. "Flow" then return tonumber(r.num) end
+    end
+end
+function W.meant(row, now) -- why the slowdown still belongs here, or nil when it is over. What cannot be read counts as meant
+    for _, nm in ipairs(row.areas or {}) do
+        local v = W.inside(nm)
+        if v == nil then return "cannot tell whether I am in " .. nm end
+        if v then return "I am in " .. nm end
+    end
+    for _, nm in ipairs(row.scripts or {}) do if W.running(nm) then return nm .. " is running" end end
+    if row.till then
+        local st = W.story(row.flow)
+        if not st then return "no story step of " .. row.flow end
+        if st < row.till then return string.format("%s is at %d, it ends at %d", row.flow, st, row.till) end
+    end
+    if row.zone and now - W.zone_at < W.ZONE_S then return "I am in its zone" end
+end
+function W.over(what)
+    local s = W.cur
+    W.cur = nil
+    W.note(string.format("over after %.0f s (lowest %.2f, by %s): %s", os.clock() - s.at, s.low, s.by, what))
+end
+function W.put_back(row, by, s, go, now)
+    local po = W.part(go, "app.PlayerOrder")
+    if not po then W.note("no PlayerOrder on my player") return end
+    if row.zone_off and by.zone and now - W.zone_at < W.ZONE_S then -- its vision is over and it slows on: switched off, as the vision's own last script does (app.fsm.CollidersEnable)
+        local col = W.part(sdk.to_managed_object(by.zone):call("get_GameObject"), "via.physics.Colliders")
+        if col then col:call("set_Enabled", false) W.n.zone_off = W.n.zone_off + 1 W.note("its zone is switched off: " .. by.name) end
+    end
+    po:call("setMoveSpeedRate", row.back)
+    s.put, W.n.put_back = now, W.n.put_back + 1
+    W.done[by.name] = (W.done[by.name] or 0) + 1
+    W.note(string.format("PUT BACK to %.2f: %s was left on, nothing restored it for %d s", row.back, by.name, W.WAIT_S))
+end
+function W.step(now)
+    if CFG.busy and CFG.busy.busy then if W.cur then W.cur.free = nil end return end
+    if now - W.at < W.EVERY then return end
+    W.at = now
+    W.peer = W.peer or peer_present(now) and true or nil -- (alone the level's own order holds)
+    local go = player_object()
+    local mv = go and W.part(go, "app.PlayerMovement")
+    if not mv then return end
+    local id = mv:get_address()
+    if id ~= W.player then -- a new player object starts at 1; what a script set before it does not count any more
+        if W.cur then W.over("a new player object") end
+        if W.by and W.by.at <= (W.seen_at or 0) then W.by = nil end
+        W.player, W.done = id, {}
+    end
+    W.seen_at = now
+    local walk, jog = tonumber(mv:get_field("ExternalWalkSpeedRate")), tonumber(mv:get_field("ExternalJogSpeedRate"))
+    if not walk or not jog then return end
+    W.walk, W.jog = walk, jog
+    local s, by, low = W.cur, W.by, math.min(walk, jog)
+    if low >= W.LOW then
+        if s and s.put and now - s.put < 2 then W.over("put back by this script")
+        elseif s then W.n.by_level = W.n.by_level + 1 W.over("the level did it: " .. (by and by.name or "?")) end
+        return
+    end
+    local name = by and by.name or "?"
+    if not s then
+        s = { at = now, by = name, low = low }
+        W.cur, W.n.slowed = s, W.n.slowed + 1
+        W.note(string.format("my player is slowed to %.2f (running %.2f) by %s", walk, jog, name))
+    elseif s.by ~= name then
+        s.by, s.free = name, nil
+        W.note(string.format("now %.2f (running %.2f) by %s", walk, jog, name))
+    end
+    s.low = math.min(s.low, low)
+    local row = by and (W.ROWS[by.own] or W.ROWS[by.parent or ""]) or by and by.zone and (by.rest or 0) >= W.LOW and W.ZONE or nil
+    if not row then
+        s.why = "not a script of the table: left alone"
+        if not s.said and now - s.at > 30 then s.said, W.n.unknown = true, W.n.unknown + 1 W.note("still slowed by " .. name .. ", " .. s.why) end
+        return
+    end
+    local why = W.meant(row, now) or not W.peer and "nobody else has been here" or CFG.guard.story_why(now) or CFG.dw.state_code() ~= 0 and "I am down" or nil
+    s.why = why
+    if why then
+        s.free = nil
+        if not s.long and now - s.at > W.LONG_S then s.long, W.n.long = true, W.n.long + 1 W.note(string.format("slowed for %d s now, left alone: %s", W.LONG_S, why)) end
+        return
+    end
+    if not s.free then s.free = now return end
+    if now - s.free < W.WAIT_S or s.gave_up then return end
+    s.tries = (s.tries or 0) + 1
+    if s.tries > W.TRIES or (W.done[name] or 0) >= W.PER_SCRIPT then
+        s.gave_up, W.n.gave_up = true, W.n.gave_up + 1
+        W.note("it comes back each time, left alone: " .. name)
+        return
+    end
+    s.free = now
+    W.put_back(row, by, s, go, now)
+end
+function W.update(now)
+    if not W.on or not CFG.jackdo then return end
+    if not W.hooked then W.install() end
+    local ok, err = pcall(W.step, now)
+    if not ok then W.n.errors, W.last_error = W.n.errors + 1, tostring(err):sub(1, 140) end
+end
+function W.report()
+    local s = W.cur
+    return { about = "13.54: the walking rate the level's scripts set on my player, and what ends it", on = W.on, walk = W.walk, jog = W.jog, counts = W.n, last_error = W.last_error,
+        slowed = s and { by = s.by, for_s = math.floor(os.clock() - s.at), lowest = s.low, left_alone = s.why } or nil, last_set_by = W.by and W.by.name, scripts_that_ran = W.ran, log = W.lines }
+end
+end
+
+----------------------------------------------------------------------------------------------
 -- (13.50, 23 Dec, the owner: "Ethan should also have his codex in the main house and onwards that displays his health like in his game") ETHAN'S WATCH ON THE OTHER PLAYER'S ARM.
 -- From the game's files: the watch is a part of its own (Pl0000HandL_GenomeCodex: pl0023.mesh, joints L_Forearm to Codex_s, so it sits on the arm like the hands do). Its screen is its second
 -- material, which shows ONE picture the whole game shares (ui2050_RenderTargetTex.rtex), and the display that draws it (ui2050.gui) is my own watch's: a copy of the part alone would show MY health
@@ -54749,6 +54951,7 @@ re.on_frame(function()
     pcall(CFG.armcut.update, now) -- (13.38: the cut left hand, both ways)
     pcall(CFG.watch.update, now) -- (13.50: Ethan's watch)
     pcall(CFG.flash.update, now) -- (13.54: the filter of Eveline's visions)
+    pcall(CFG.slow.update, now) -- (13.54: the slow walk of the level's scripts)
     pcall(CFG.doorbugs.update, now) -- (13.4: insects on doors)
     pcall(CFG.burn.update, now) -- (13.8: flames on enemies, nests)
     pcall(CFG.molded.wings, now) -- (13.4)
