@@ -14338,7 +14338,7 @@ function L.hook_damage()
             R.part[name] = { part = tonumber(info:get_field("Parts")) or -1, side = tonumber(info:get_field("Side")) or -1, at = now }
             R.n.parts_read = (R.n.parts_read or 0) + 1
             if driven then L.ask_game(name, info, now) end
-            if name:match("^[Ee]m8000") then CFG.jackdo.my_hit(name, info, now) end -- (12.178)
+            if name:match("^[Ee]m8000") and not CFG.bags.host_does(by) then CFG.jackdo.my_hit(name, info, now) end -- (12.178) (13.54: a bag I kicked at him: the host's own bag hits him there)
         end)
         return sdk.PreHookResult.CALL_ORIGINAL
     end, function(v) return v end)
@@ -31539,7 +31539,8 @@ function CFG.mbank.update(now)
     if not M.on then return end
     -- (13.3) right after a shot and during a reload, melee or other arm action the arms are read FAST_S apart: at 0.25 s a quick second shot was missed
     local fast = now - (state.gun_shot_at or -100) < 1.5 or (M.act ~= nil and M.act.bank == 0) or (CFG.jack.s.path ~= nil and CFG.jack.s.clip < 0 and now - CFG.jack.s.since < 1)
-    if now - M.read_at < (fast and M.FAST_S or M.EVERY) then return end
+    local kick = now - (CFG.jack.hurry_at or -100) < 1.2 -- (13.54, 23 Dec) a body bag is being kicked: read every 0.04 s until the kick's clip is told (see CFG.jack.kick)
+    if now - M.read_at < (kick and 0.04 or fast and M.FAST_S or M.EVERY) then return end
     local dt = now - M.read_at
     M.read_at = now
     M.load()
@@ -32850,6 +32851,14 @@ CFG.jack = {
     entries = {}, -- (12.31) what each entry of their moves turned into (the last 60): {at, list, id, name, result}
 }
 
+-- (13.54, 23 Dec, the owner: "the bodybags should kick and sync on the stand in for the chainsaw jack fight") IS THIS LIST THE KICK ON A BODY BAG? Read from the game's file
+-- (sm1684_Interact_PL.motlist): one clip, pl0000_Hands_Kick, 66 frames at 60 a second, and the leg meets the bag (the track's IsKick) at frame 20 = 0.33 s. Two testers' 13.14 files: all of
+-- the kicks were heard (one's 2560.7, 2564.3, 2567.0 ... = the other's 2591.5, 2595.1, 2597.9 ...), but the clip began 0.7 to 0.9 s later (2466.8 heard, 2467.6 plays): up to 0.25 s until my move was
+-- noticed, up to 0.3 s until its clip was told, 0.3 s of START_DELAY_S. Since 13.15 the clip then begins where they are in it, so by this count the strike was over: the body never kicked.
+-- Now it is read at once (hurry_at, set by CFG.bags when the kick starts), begins without the delay, and never later than frame KICK_JOIN, so that the strike is seen even from an older build.
+CFG.jack.KICK_JOIN, CFG.jack.KICK_END = 12, 66
+function CFG.jack.kick(path) return type(path) == "string" and path:find("SetModel/sm1684/", 1, true) ~= nil end
+
 -- Is the sharing on? A session that ended inside it switches it off at the next start (tracer.jack_suspect, from the marker file).
 function CFG.jack.alive()
     local J = CFG.jack
@@ -33031,10 +33040,11 @@ function CFG.jack.sender(m, go, now, only_move) -- (12.156) only_move: not Ethan
         S.clip = clip
         local key = path .. "/" .. clip
         -- (13.50) on a ladder the same rung clip can start again: told at once (its frame fell back)
-        local again = frame ~= nil and S.last_key == key and S.last_frame ~= nil and frame + 5 < S.last_frame and path:find("/Ladder/", 1, true) ~= nil
+        local again = frame ~= nil and S.last_key == key and S.last_frame ~= nil and frame + 5 < S.last_frame and (path:find("/Ladder/", 1, true) ~= nil or J.kick(path)) -- (13.54: or a second kick)
         S.last_key, S.last_frame = key, frame
         if peer_present(now) and (key ~= S.key or again or now - S.sent_at >= J.REPEAT) then
             S.key, S.sent_at = key, now
+            if clip >= 0 and J.kick(path) then J.hurry_at = nil end -- (13.54)
             J.n.sent = J.n.sent + 1
             J.send(string.format("j|%d|%s", clip, path) .. ((frame and frame >= 0 and frame < 1e6) and string.format("|%d", math.floor(frame)) or ""), now) -- (13.15) where in the clip I am
         end
@@ -33121,7 +33131,8 @@ function CFG.jack.on_msg(payload)
             local old = J.remote
             if old == nil or old.path ~= path then J.delay_path, J.delay_at = path, now end -- (13.51) the start delay runs from when the move is heard, not from when its first clip is
             local turns = old and old.path == path and old.turns or 0
-            if old and old.path == path and old.clip == clip and old.frame and tonumber(frame) and tonumber(frame) < old.frame then turns = turns + 1 end
+            if old and old.path == path and old.clip == clip and old.frame and tonumber(frame) and tonumber(frame) < old.frame then turns = turns + 1
+            elseif old and J.kick(path) and old.path == path and old.clip == clip and old.frame and tonumber(frame) and tonumber(frame) + 10 < math.min(old.frame + (now - old.at) * 60, J.KICK_END) then turns = turns + 1 end -- (13.54) a second kick
             J.remote = { clip = math.floor(clip), path = path, at = now, frame = tonumber(frame), turns = turns }
             J.last_path = path
             return
@@ -33380,6 +33391,7 @@ function CFG.jack.want(rec, now)
     -- (12.98, 11 Dec, the owner: "when going under the wooden beam it plays the animation late since when they are moving the animation is in the middle") a move through the level
     -- (Props/LowCeilingArea, Props/NarrowArea: the joiner's file at 1548.2 and 2180.6) carries the player along, so the body is already moving with it: it starts at once, not 0.3 s late
     local moving = type(r.path) == "string" and (r.path:find("LowCeilingArea", 1, true) or r.path:find("NarrowArea", 1, true)
+        or J.kick(r.path) -- (13.54) the kick on a body bag
         or r.path:find("SetModel/sm0194/", 1, true)) -- (13.53) the crawl under the rope with the charms (sm0194_Talisman01A/GoUnder): it began 0.9 s after it was heard, the beam 0.6 s
     if not moving and now - (J.delay_at or now) < (J.START_DELAY_S or 0.3) then
         J.n.held = J.n.held + 1
@@ -33399,7 +33411,13 @@ function CFG.jack.want(rec, now)
     -- (13.50, 23 Dec, the owner: "ladder animation still doesnt play") EVERY RUNG IS A NEW STEP. The ladder's list has two entries for each step (LadderDownL, numbers 6 and 7: one hand, then the other)
     -- and both stand for the same clip here (pl0000_Hands_Ladder-Down_L), so after the first rung "the same clip is playing already" and the body slid down the rest frozen in its last frame.
     -- On a ladder each change of their number (or their clip starting again) starts it anew. The other hand's rung is shown with the same hand.
-    local step = r.path:find("/Ladder/", 1, true) and (r.clip .. "#" .. (r.turns or 0)) or nil
+    local kick = J.kick(r.path) -- (13.54)
+    local step = (kick or r.path:find("/Ladder/", 1, true)) and (r.clip .. "#" .. (r.turns or 0)) or nil
+    if kick and r.frame then
+        local f = r.frame + (now - r.at) * 60
+        if f > J.KICK_JOIN and not (CFG.gmot.cur and CFG.gmot.cur.step == step) then J.n.kick_late = (J.n.kick_late or 0) + 1 J.n.kick_late_frame = math.floor(f) end
+        return { key = string.format("%d/%d/0", J.BANK, real), bank = J.BANK, id = real, type = 0, speed = 1.0, how = "scripted move", label = "scripted", name = name, step = step, frame = math.min(f, J.KICK_JOIN) }, true
+    end
     return { key = string.format("%d/%d/0", J.BANK, real), bank = J.BANK, id = real, type = 0, speed = 1.0, how = "scripted move", label = "scripted", name = name, step = step,
         frame = r.frame and r.frame + (now - r.at) * 60 or nil }, true
 end
@@ -50216,26 +50234,61 @@ net_on(CFG.mjack.MSG, function(payload) pcall(CFG.mjack.receive, payload) end)
 -- (13.3, 19 Dec, the owner: "the body bags dont kick for the other person when someone kicks it") THE HANGING BODY BAGS of chainsaw Jack's room. A kick is the event of one bag
 -- (app.Em8000.Em8000CorpsebagInteract); what moves it is one push on its chain (ChainHelper.setChainImpulseForce), also made when it is shot. That push is watched here, told with the bag's place, and
 -- made on the same bag in the other game, from inside the game's own update. Nobody is moved, and a push that came from the other game is not told back.
-CFG.bags = { on = true, MSG = 52, SCAN_S = 5, GAP_S = 0.15, NEAR_M = 1.5, KEEP_S = 3, scan_at = -100, list = {}, q = {}, pend = {}, last = {}, lines = {},
-    n = { seen = 0, pushes = 0, told = 0, heard = 0, swung = 0, not_found = 0, failed = 0 } }
+--
+-- (13.54, 23 Dec, the owner on 13.48: "the bodybags should kick and sync on the stand in for the chainsaw jack fight") WHAT WAS WRONG, read in re7.exe:
+--   * WHO PUSHES A BAG. ChainHelper's six-value push has three callers: the kick (Em8000CorpsebagInteract, at IsKick), a shot (Em8000CorpsebagDamageController.setImpulseForce) and every body
+--     that rubs against the bag (Em8000CorpsebagChainContact.onContact). The one with an ImpulseForceParameter, the only one watched until 13.38, is called by the last alone: so no kick and
+--     no shot was ever told (the 13.14 files of two testers: 4 bags, dozens of kicks by both, not one "told"). Since 13.39 all three were told as "a kick", one per bag in GAP_S: a brush
+--     of the leg or of Jack less than 0.15 s before the kick took its place and the kick itself was dropped. That this happened in the owner's game is a guess: no file of 13.39 or later
+--     comes from this room.
+--   * THE SCAN. "method 'get_elements' is not callable" (one of the 13.14 files, and one of the 13.48 pair) emptied the list for 5 s: kicks in that time were neither told nor made. 13.53
+--     reads the list another way; an answer that cannot be read keeps the bags known already now.
+--   * JACK. A kick is four things: the chain let loose, the push, AttackController.activateAttackCollider (the swinging bag hits what it meets for a moment: Jack) and a sound. Only the first
+--     two were made in the other game, so a bag the joiner kicked at Jack never hit him in the game that runs him.
+-- NOW: a kick is told by activateAttackCollider (only the kick calls it, once, right after its push), a shot by setImpulseForce, a rub not at all (each game has its own). In the other game
+-- the bag is pushed, sounds, and in the HOST's game also hits, through the game's own call: his reaction and damage are the real ones. The host answers "h"; from then on the joiner's bag
+-- on the joiner's copy of Jack is not told as a hit of the joiner's (it would count twice). An older build reads the message as before ("|k" at its end is no number and is skipped).
+CFG.bags = { on = true, MSG = 52, SCAN_S = 5, GAP_S = 0.15, KICK_GAP_S = 0.5, NEAR_M = 1.5, KEEP_S = 1, NEAR_ROOM = 15, KICK_SOUND = 0x6fdaccbc, scan_at = -100, list = {}, q = {}, pend = {}, last = {}, lines = {},
+    LIST = "Animation/SetModel/sm1684/motlist/sm1684_Interact_PL.motlist", kick_at = -100, shot_at = -100, bad = 0,
+    n = { seen = 0, pushes = 0, told = 0, heard = 0, swung = 0, not_found = 0, failed = 0, kicks_begun = 0, kicks = 0, kicks_heard = 0, shots = 0, rubs = 0, hits_given = 0 } }
 do
 local B = CFG.bags
 B.TYPE, B.CHAIN = "app.Em8000.Em8000CorpsebagInteract", "app.Chain.ChainHelper"
 function B.note(text)
     B.lines[#B.lines + 1] = string.format("%.1f %s", os.clock(), text)
-    while #B.lines > 30 do table.remove(B.lines, 1) end
+    while #B.lines > 40 do table.remove(B.lines, 1) end
     pcall(say, "body bags: " .. text)
 end
 function B.scan(now)
     B.scan_at = now
-    B.list = {}
     local arr = scene_object():call("findComponents(System.Type)", sdk.typeof(B.TYPE))
-    for _, c in ipairs(CFG.mold.items(arr) or {}) do -- (13.53: the list has no get_elements at times: no bag was found then)
-        local ch = c:get_field("ChainHelper")
-        local p = c:call("get_GameObject"):call("get_Transform"):call("get_Position")
-        if ch ~= nil and p then B.list[#B.list + 1] = { c = c, ch = ch, addr = ch:get_address(), x = p.x, y = p.y, z = p.z } end
+    local all = CFG.mold.items(arr) -- (13.53: the list has no get_elements at times: no bag was found then)
+    if arr ~= nil and all == nil then -- (13.54) not readable this time: the bags known already stay (twice at most)
+        B.unread, B.n.unread = (B.unread or 0) + 1, (B.n.unread or 0) + 1
+        if B.unread <= 2 then return end
     end
+    B.unread = 0
+    local list = {}
+    for _, c in ipairs(all or {}) do
+        pcall(function() -- (13.54: one bag that throws no longer hides the others)
+            local ch, atk = c:get_field("ChainHelper"), c:get_field("AttackController")
+            local p = c:call("get_GameObject"):call("get_Transform"):call("get_Position")
+            local okr, r = pcall(function() return c:get_field("DefaultPosition") end) -- (13.54) where it hangs at rest: the same in both games, also while it swings
+            if okr and r and type(r.x) == "number" and math.abs(r.x) + math.abs(r.z) > 0.01 and (r.x - p.x) ^ 2 + (r.z - p.z) ^ 2 < 16 then p = r end
+            if ch ~= nil and p then list[#list + 1] = { c = c, ch = ch, atk = atk, addr = ch:get_address(), caddr = c:get_address(), aaddr = atk and atk:get_address(), x = p.x, y = p.y, z = p.z } end
+        end)
+    end
+    B.list = list
     if #B.list ~= B.n.seen then B.n.seen = #B.list B.note(#B.list .. " bag(s) here") end
+    B.ready_clip()
+end
+-- (13.54) The kick's motion list is put on the other player's body before the first kick (0.1 s otherwise, and up to 1 s after another change of its banks). It is loaded: the room holds it.
+function B.ready_clip()
+    local J, lp = CFG.jack, state.local_pos
+    if not lp or not J.alive() or J.remote ~= nil or J.last_path == B.LIST then return end
+    for _, b in ipairs(B.list) do
+        if (b.x - lp.x) ^ 2 + (b.z - lp.z) ^ 2 < B.NEAR_ROOM ^ 2 then J.last_path = B.LIST B.n.clip_ready = (B.n.clip_ready or 0) + 1 return end
+    end
 end
 function B.vec(ptr)
     local v = sdk.to_valuetype(ptr, "via.vec3")
@@ -50243,45 +50296,52 @@ function B.vec(ptr)
     if type(x) ~= "number" or x ~= x or y ~= y or z ~= z or math.abs(x) + math.abs(y) + math.abs(z) > 1e5 then return nil end
     return { x, y, z }
 end
-function B.saw(args) -- (inside the push: only written down)
-    if B.mine or #B.list == 0 then return end
-    local a = sdk.to_int64(args[2])
-    for i, b in ipairs(B.list) do
-        if b.addr == a then
-            local now = os.clock()
-            if now - (B.last[i] or -100) < B.GAP_S or #B.q >= 10 then return end
-            B.last[i] = now
-            local par = sdk.to_managed_object(args[3])
-            local okh, hit = pcall(B.vec, args[4])
-            local okd, dir = pcall(B.vec, args[5])
-            B.q[#B.q + 1] = { b = b, hit = okh and hit or nil, dir = okd and dir or nil, group = tonumber(par:get_field("MyGroupID")), force = tonumber(par:get_field("MyForceScale")), att = tonumber(par:get_field("MyAttenuationRatio")) }
-            return
-        end
+function B.of(key, a)
+    for _, b in ipairs(B.list) do if b[key] == a then return b end end
+end
+-- (all of these run inside the game's call: only written down)
+function B.begins(args) -- a kick of my player begins: 0.3 s and more before the bag is hit
+    local now = os.clock()
+    B.kick_at, CFG.jack.hurry_at = now, now
+    B.n.kicks_begun = B.n.kicks_begun + 1
+    if not B.of("caddr", sdk.to_int64(args[2])) then B.scan_at, B.n.not_known = -100, (B.n.not_known or 0) + 1 end -- (a bag not known yet, after a load: looked for before the leg meets it)
+end
+function B.saw6(args) -- the six-value push
+    if B.mine then return end
+    local now = os.clock()
+    local shot = now - B.shot_at < 0.05
+    if not shot and now - B.kick_at > 4 then B.n.rubs = B.n.rubs + 1 return end
+    local b = B.of("addr", sdk.to_int64(args[2]))
+    if not b then return end
+    if shot and (now - (B.last[b.addr] or -100) < B.GAP_S or #B.q >= 10) then return end
+    local okh, hit = pcall(B.vec, args[4])
+    local okd, dir = pcall(B.vec, args[5])
+    local par = b.c:get_field("InpulseForceParameter")
+    local e = { b = b, at = now, hit = okh and hit or nil, dir = okd and dir or nil, group = sdk.to_int64(args[3]) & 0xffffffff,
+        force = par and tonumber(par:get_field("MyForceScale")) or 1, att = par and tonumber(par:get_field("MyAttenuationRatio")) or 1 }
+    if shot then
+        B.shot_at, B.last[b.addr], B.n.shots = -100, now, B.n.shots + 1
+        B.q[#B.q + 1] = e
+    else
+        b.push = e -- (the kick's own push if B.kicked follows at once, else a rub)
     end
 end
--- (13.39, 22 Dec 01:45 report, the owner, the joiner: "body kick doesnt sync for the bodies in the basement", and "the moving animation and interaction is unsynced for these sorts of pulls")
--- THE KICK USES THE OTHER PUSH. Both are the bag (sm1684_Corpsebag: the stand-in played sm1684_Interact_PL 11 times on the joiner, the host's Ethan 10 times), and neither 22 Dec file has a
--- single "swung here: told". re7.exe: the bag's lateUpdate (Em8000CorpsebagInteract.<lateUpdate>b__23_), when the kick's track says IsKick, calls the six-value setChainImpulseForce
--- (group, hit, direction, force, attenuation, ratio) at 141fa6180 directly; the one watched above (with an ImpulseForceParameter) is a small wrapper that a shot goes through and that calls the
--- six-value one in turn. The six-value one is watched too now; the same push seen through both in one frame is told once (GAP_S). Force and attenuation are the bag's own parameter
--- (InpulseForceParameter: float values are not read from the hook's registers).
-function B.saw6(args) -- (inside the push: only written down)
-    if B.mine or #B.list == 0 then return end
-    local a = sdk.to_int64(args[2])
-    for i, b in ipairs(B.list) do
-        if b.addr == a then
-            local now = os.clock()
-            if now - (B.last[i] or -100) < B.GAP_S or #B.q >= 10 then return end
-            B.last[i] = now
-            local okh, hit = pcall(B.vec, args[4])
-            local okd, dir = pcall(B.vec, args[5])
-            local par = b.c and b.c:get_field("InpulseForceParameter")
-            B.q[#B.q + 1] = { b = b, kick = true, hit = okh and hit or nil, dir = okd and dir or nil, group = sdk.to_int64(args[3]) & 0xffffffff,
-                force = par and tonumber(par:get_field("MyForceScale")) or 1, att = par and tonumber(par:get_field("MyAttenuationRatio")) or 1 }
-            B.n.kicks = (B.n.kicks or 0) + 1
-            return
-        end
+function B.kicked(args) -- activateAttackCollider: the leg has met the bag
+    if B.mine then return end
+    local b = B.of("aaddr", sdk.to_int64(args[2]))
+    if not b then B.n.kick_unknown = (B.n.kick_unknown or 0) + 1 return end
+    local now = os.clock()
+    if now - (b.kicked_at or -100) < B.KICK_GAP_S then return end
+    b.kicked_at = now
+    B.n.kicks = B.n.kicks + 1
+    local e = b.push
+    if not e or now - e.at > 0.05 then -- (its push was not seen: away from me, with the bag's own force)
+        local par = b.c:get_field("InpulseForceParameter")
+        e = { b = b, group = par and tonumber(par:get_field("MyGroupID")) or 0, force = par and tonumber(par:get_field("MyForceScale")) or 1, att = par and tonumber(par:get_field("MyAttenuationRatio")) or 1 }
+        B.n.push_not_seen = (B.n.push_not_seen or 0) + 1
     end
+    b.push, e.kick = nil, true
+    table.insert(B.q, 1, e)
 end
 function B.tell(q)
     B.n.pushes = B.n.pushes + 1
@@ -50295,9 +50355,9 @@ function B.tell(q)
         B.n.guessed = (B.n.guessed or 0) + 1
     end
     if not dir then return end
-    net_send(B.MSG, string.format("%.2f,%.2f,%.2f|%.2f,%.2f,%.2f|%.3f,%.3f,%.3f|%d|%.3f|%.3f", b.x, b.y, b.z, hit[1], hit[2], hit[3], dir[1], dir[2], dir[3], math.floor(q.group or 0), q.force or 1, q.att or 1))
+    net_send(B.MSG, string.format("%.2f,%.2f,%.2f|%.2f,%.2f,%.2f|%.3f,%.3f,%.3f|%d|%.3f|%.3f%s", b.x, b.y, b.z, hit[1], hit[2], hit[3], dir[1], dir[2], dir[3], math.floor(q.group or 0), q.force or 1, q.att or 1, q.kick and "|k" or ""))
     B.n.told = B.n.told + 1
-    if B.n.told <= 20 then B.note(string.format("a bag at %.1f, %.1f %s here: told", b.x, b.z, q.kick and "was kicked" or "swung")) end
+    if B.n.told <= 20 then B.note(string.format("a bag at %.1f, %.1f %s here: told", b.x, b.z, q.kick and "was kicked" or "was shot")) end
 end
 function B.swing(p)
     local best, bd
@@ -50305,54 +50365,92 @@ function B.swing(p)
         local d = (b.x - p[1]) ^ 2 + (b.y - p[2]) ^ 2 + (b.z - p[3]) ^ 2
         if d <= B.NEAR_M ^ 2 and (not bd or d < bd) then best, bd = b, d end
     end
-    if not best then B.n.not_found = B.n.not_found + 1 return end
+    if not best then
+        B.n.not_found = B.n.not_found + 1
+        if B.n.not_found <= 10 then B.note(string.format("their bag at %.1f, %.1f is not here (%d known)", p[1], p[3], #B.list)) end
+        return
+    end
     pcall(tracer.crumb, "bags", "a push")
     B.mine = true
+    local hits
     local ok, err = pcall(function()
+        if best.c:call("get_Valid") == false then error("the bag is gone") end
         best.ch:call("setBlendRateDirectly(System.Single, System.Boolean)", 1.0, true)
         best.ch:call("setChainImpulseForce(System.UInt32, via.vec3, via.vec3, System.Single, System.Single, System.Single)", p[10], Vector3f.new(p[4], p[5], p[6]), Vector3f.new(p[7], p[8], p[9]), p[11], p[12], 1.0)
+        if not p.kick then return end
+        if state.role == "host" and best.atk then hits = pcall(function() best.atk:call("activateAttackCollider") end) end -- (the host's Jack is the real one)
+        pcall(function() best.c:get_field("WwiseContainerApp"):call("trigger(System.UInt32, via.vec3)", B.KICK_SOUND, Vector3f.new(best.x, best.y, best.z)) end)
     end)
     B.mine = false
     pcall(tracer.crumb, "clean", "bag push returned")
     B.n[ok and "swung" or "failed"] = B.n[ok and "swung" or "failed"] + 1
+    B.bad = ok and 0 or B.bad + 1
+    if hits then B.n.hits_given = B.n.hits_given + 1 net_send(B.MSG, "h") end
     if not ok then B.last_error = tostring(err):sub(1, 120) end
-    if B.n.swung + B.n.failed <= 20 then B.note(string.format("the bag at %.1f, %.1f swings here too%s", best.x, best.z, ok and "" or (" (it threw: " .. B.last_error .. ")"))) end
+    if B.n.swung + B.n.failed <= 20 then B.note(string.format("the bag at %.1f, %.1f swings here too%s%s", best.x, best.z, hits and " and can hit Jack" or "", ok and "" or (" (it threw: " .. B.last_error .. ")"))) end
 end
 function B.step() -- inside GameManager.doUpdate
     local now = os.clock()
     while B.pend[1] do
         local e = table.remove(B.pend, 1)
-        if now - e.at < B.KEEP_S and B.n.failed < 5 then B.swing(e.p) end
+        if now - e.at < B.KEEP_S and B.bad < 5 then B.swing(e.p) end
     end
+end
+-- (13.54) JOINER: is this hit on my copy of Jack one of a bag, which the host's own bag gives him there? by = the name of the object the hit came from
+function B.host_does(by)
+    if state.role == "host" or not B.host_hits or not tostring(by):find("[Cc]orpsebag") then return false end
+    B.n.left_to_host = (B.n.left_to_host or 0) + 1
+    return true
+end
+-- (13.54) For the next report: what the other player's body does at the moment their kick meets the bag (frame 20 of the clip is the strike)
+function B.look(p)
+    if B.n.kicks_heard > 25 then return end
+    local ok, t = pcall(function()
+        local bp, az = CFG.body.xf:call("get_Position"), CFG.body.xf:call("get_AxisZ")
+        local dx, dz = p[1] - bp.x, p[3] - bp.z
+        local d = math.sqrt(dx * dx + dz * dz)
+        local c = CFG.gmot.cur
+        local f = -1
+        pcall(function() f = tonumber(CFG.gmot.rec.m:call("getLayer", 0):call("get_Frame")) or -1 end)
+        return string.format("%.1f m from the bag, turned %.0f degrees from it, plays %s at frame %.0f", d, math.deg(math.acos(math.max(-1, math.min(1, (dx * az.x + dz * az.z) / math.max(0.01, d))))), tostring(c and (c.name or c.key)), f)
+    end)
+    B.note("they kick: their body here stands " .. (ok and t or ("? (" .. tostring(t):sub(1, 80) .. ")")))
+end
+function B.install()
+    B.hooked = true
+    CFG.jackdo.hook(B.CHAIN, "setChainImpulseForce(System.UInt32, via.vec3, via.vec3, System.Single, System.Single, System.Single)", B.saw6) -- (13.39)
+    CFG.jackdo.hook("app.Em8000.Em8000CorpsebagDamageController", "setImpulseForce", function() B.shot_at = os.clock() end) -- (13.54, and the next two)
+    CFG.jackdo.hook("app.Em8000.Em8000CorpsebagInteractAttackController", "activateAttackCollider", B.kicked)
+    CFG.jackdo.hook(B.TYPE, "setInteract", B.begins)
+    CFG.jackdo.hook("app.GameManager", "doUpdate", function() if B.pend[1] then B.step() end end)
 end
 function B.update(now)
     if not B.on then return end
-    if CFG.busy and CFG.busy.busy then B.list, B.q, B.pend, B.scan_at = {}, {}, {}, now - B.SCAN_S + 3 return end
+    if CFG.busy and CFG.busy.busy then B.list, B.q, B.pend, B.last, B.bad, B.scan_at = {}, {}, {}, {}, 0, now - B.SCAN_S + 1 return end -- (13.54: looked for 1 s after a load, it was 3; a pause after errors ends with it)
     if not peer_present(now) then B.q, B.pend = {}, {} return end
     if now - B.scan_at >= B.SCAN_S then
         local ok, err = pcall(B.scan, now)
         if not ok then B.list, B.last_error = {}, tostring(err):sub(1, 120) end
     end
-    if #B.list > 0 and not B.hooked then
-        B.hooked = true
-        CFG.jackdo.hook(B.CHAIN, "setChainImpulseForce(app.Chain.ImpulseForceParameter, via.vec3, via.vec3, System.Single)", B.saw)
-        CFG.jackdo.hook(B.CHAIN, "setChainImpulseForce(System.UInt32, via.vec3, via.vec3, System.Single, System.Single, System.Single)", B.saw6) -- (13.39) the kick's push
-        CFG.jackdo.hook("app.GameManager", "doUpdate", function() if B.pend[1] then B.step() end end)
-    end
+    if #B.list > 0 and not B.hooked then B.install() end
     local q = B.q
     if #q > 0 then B.q = {} for _, e in ipairs(q) do B.tell(e) end end
 end
 net_on(B.MSG, function(payload)
+    if payload == "h" then B.host_hits, B.n.host_hit = true, (B.n.host_hit or 0) + 1 return end -- (13.54) the host's bag can hit Jack for me
     local p = {}
     for v in tostring(payload):gmatch("[^,|]+") do p[#p + 1] = tonumber(v) end
     if #p ~= 12 then return end
     for i = 1, 12 do if p[i] ~= p[i] or math.abs(p[i]) > 1e6 then return end end
     p[10] = math.floor(p[10])
     if p[10] < 0 then return end
+    p.kick = tostring(payload):sub(-2) == "|k"
     B.n.heard = B.n.heard + 1
+    if p.kick then B.n.kicks_heard = B.n.kicks_heard + 1 B.look(p) end
     if #B.pend < 10 then B.pend[#B.pend + 1] = { p = p, at = os.clock() } end
 end)
-function B.report() return { about = "13.3: a hanging body bag kicked or shot in one game swings in the other", on = B.on, counts = B.n, last_error = B.last_error, log = B.lines } end
+function B.report() return { about = "13.3, 13.54: a hanging body bag kicked or shot in one game swings in the other; a kick of the joiner's also hits the host's Jack. counts.rubs = pushes by bodies rubbing against a bag (not told)",
+    on = B.on, counts = B.n, bags = #B.list, host_hits_for_me = B.host_hits, last_error = B.last_error, log = B.lines } end
 end
 
 ----------------------------------------------------------------------------------------------
