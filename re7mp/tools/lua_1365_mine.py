@@ -38,7 +38,7 @@ g = L.globals().X
 for k, want in ((door, (True, False, False, True)), (door.replace("_1F", "_B1F"), (True, False, False, True)), (ride, (False, True, True, True)), (ship, (False, True, True, True))):
     ok((g.door_name(k), g.bring_name(k), g.own_press_name(k.lower()), g.lift_name(k)) == want, k.split("<")[1].split("@")[0] + ": door / brings / own Ethan / runs its machine = " + str(want))
 f = cut("function X.apply_one(e, now)", "\nend\n") + "\nend"
-L.execute('''COUNT, DONE = 0, {} X.n = setmetatable({}, { __index = function() return 0 end }) X.last_apply, X.REPEAT_NAMES, X.NEAR_PART, X.MUTE_S, X.GAP_S, X.NEAR_APPLY_M, X.FORCE_NEAR_M, X.LIFT_GAP_S = {}, {}, {}, 2, 2, 50, 3, 4 X.LIFT_LOOK_S, X.lift_unstick = 5, function() end
+L.execute('''COUNT, DONE = 0, {} X.n = setmetatable({}, { __index = function() return 0 end }) X.last_apply, X.REPEAT_NAMES, X.NEAR_PART, X.MUTE_S, X.GAP_S, X.NEAR_APPLY_M, X.FORCE_NEAR_M, X.LIFT_GAP_S = {}, {}, {}, 2, 2, 50, 3, 4 X.LIFT_LOOK_S, X.lift_unstick = 5, function() end CFG.zoe = { played = function() end }
 function names_of() return "interactsendfsm" end function dist2d() return D end function no() return false end
 X.lift_moving, X.force_name, X.is_cut, X.repeat_name, X.scripted_name, X.soft_name = no, no, no, no, no, no
 X.reusable = function() end X.event = function(t) LOG[#LOG + 1] = t end X.count_of = function() return COUNT end X.reach = function() end tracer = { crumb = function() end }
