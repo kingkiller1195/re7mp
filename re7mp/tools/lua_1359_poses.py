@@ -62,7 +62,7 @@ def hand(broken=False, knife=True, held="app.WeaponChainSaw", short=True):
     MELEE = { call = function(_, m) assert(m == "get_actionID") return 7 end }
     P = { call = function(_, m, t) return t == "app.EquipManager" and EQ or t == "app.PlayerMelee" and MELEE or nil end } function player_object() return P end
     function item(id, w) return { id = id, item = { call = function(_, m) if m == "get_weapon" then return w end return false end } } end function inventory_items() return BAG end
-    CFG = { stuck = { i_am_down = function() return false end } }''')
+    CFG = { marg = { jobs = setmetatable({}, { __newindex = function(_, _, f) f() end }) }, stuck = { i_am_down = function() return false end } }''')
     L.execute(cut("CFG.aimfix = {", "function CFG.aimfix.update("))
     g = L.globals(); g.BROKEN, g.SHORT = broken, short
     L.execute("BAG = { item('ChainSaw', SAW)" + (", item('Knife', KNIFE)" if knife else "") + " }")

@@ -2,6 +2,21 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 38
+
+**Everyone needs this version.** It fixes a crash. **It is a big update that nobody has played yet**, so save often, keep an older save, and please send a bug report from every player if something is wrong. The host's report helps most. Please check that your launcher shows v0.13 alpha 38.
+
+- **Crash:** the game could crash shortly after Lucas's birthday room, when the mod took a leftover bomb out of your bag.
+- **Shared items:** the crow key, the scorpion key, both statues and the lantern are one for both players. If the holder dies, leaves or is far away, stand at the lock for a moment and it opens.
+- **The garage:** when Jack hijacks the car, the other player should see him climb out and the car burn. The car should jolt less.
+- **Marguerite:** the boards should break in both fights, the black insects on the water should go, and her insects should show for the joiner.
+- **Lucas's birthday room:** one bomb for both, the clown writes in both games, one winding key, and whoever watches the cake is no longer frozen.
+- **The spider shadow puzzle** lets both players through the gap.
+- **The other player:** steroids, bolt cutters and corrosive show in the hand; the knife is held in one hand, big weapons in two; the candle stays up while walking; the watch shows their health; the stitched hand shows.
+- **The chainsaw:** losing it at the door should no longer leave you slow and unable to aim.
+- **New: the other player on the in-game map.** It can be turned off in the settings.
+- **The green figure** is gone from the main menu.
+
 ## v0.13 alpha 37
 
 **Everyone needs this version, above all if you have alpha 35:** a fault in alpha 35 could leave a player unable to walk, which alpha 36 repaired. **This version has not been played yet**, so save often and please send a bug report from every player if something is wrong. Please check that your launcher shows v0.13 alpha 37.
