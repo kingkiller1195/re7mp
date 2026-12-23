@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.49 (on alpha, not released yet), 22-23 Dec, by Claude A: Jack's grabs hold the joiner, joiner's hits stagger Molded, flying insects, the crawler's wall, repeated presses; launcher: Report a bug for RE8, no personal info in reports
+## 13.49 (v0.13 alpha 33), 22-23 Dec, by Claude A: Jack's grabs hold the joiner, joiner's hits stagger Molded, flying insects, the crawler's wall, repeated presses; launcher: Report a bug for RE8, no personal info in reports
 
 "Seen" = seen in two linked copies on one PC, both started through the title menu, not in a play session between two PCs.
 

@@ -2,6 +2,18 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 33
+
+**Everyone needs this version.** The enemy changes were seen working in tests on one PC, but not yet in a real play session. The change to repeated button presses has not been tried in the game yet. Please send a bug report from every player if something is wrong, and check that your launcher shows v0.13 alpha 33.
+
+- **Bug reports no longer hold personal info:** player names, Steam IDs, account numbers, lobby IDs, IP addresses, e-mail addresses and Windows user names are taken out, and the file name has no player name in it. Please do not post reports made with older versions in public. A name you type into the note yourself can still be in there.
+- **Report a bug for Resident Evil 8:** the launcher's Resident Evil 8 page has its own button. It packs your note and the framework log from the game folder. Not tried with the real game yet.
+- **Using the same thing again and again** (stove, interphone, fridge, taps, shower and so on): every press should now play for both players, also when you take turns quickly. Before, some presses were lost. Please report anything that should happen only once but plays twice.
+- **Jack's grabs now work on the joiner:** he really takes hold of them, and it hurts. In the last version he could not grab a joiner at all. Players 3 and 4 are still not grabbed.
+- **Molded** now stagger in both games when the joiner's hits are strong enough.
+- **Flying insects** no longer jump about on the joiner's screen, so they should be easier to hit.
+- **The wall the crawling Molded breaks in the basement** now breaks for both players.
+
 ## v0.13 alpha 32
 
 **Everyone needs this version.** The changes below were seen working in tests on one PC, but not yet in a real play session: please send a bug report from every player if something is wrong. Please check that your launcher shows v0.13 alpha 32.
