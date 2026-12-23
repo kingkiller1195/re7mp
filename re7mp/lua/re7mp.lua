@@ -1418,7 +1418,7 @@ local function local_flags(now)
     local lp = state.local_pose
     lp.guard, lp.heal, lp.crouch, lp.gun, lp.aim, lp.shoot = false, false, false, false, false, false
     -- in the inventory or the item box: the stand-in on the other side looks down at its hands
-    lp.menu = CFG.menu and CFG.menu.in_inventory() or false
+    lp.menu = CFG.menu and CFG.menu.in_inventory() or CFG.puzcam.away -- (13.65: at a shadow puzzle too: the hands are up)
     if lp.menu then f = f + CFG.POSE_MENU end
     if state.pose_source then
         local okp, g, h, c, gn, am, sh = pcall(state.pose_source, now)
@@ -1617,6 +1617,32 @@ end
 ----------------------------------------------------------------------------------------------
 -- Local player -> engine
 ----------------------------------------------------------------------------------------------
+-- (13.65, 23 Dec, the owner: "Shadow puzzles shouldn't make player disappear now") THE PUZZLE'S CAMERA IS NOT MY EYES. Every shadow puzzle is played on a stage under the room (13.54: ..._GimmickDown), and
+-- the game puts my camera there: 18.2 m under the main hall, 17 m under the old house, 18.5 m under Lucas's attic, 13.6 m under the axe puzzle's yard (CameraPosInit in the level's files; the player object stays at
+-- the stand). My camera is told as my place, so for the other player I was under the floor. Their body stood on my player object (12.79) and stayed up until 13.52's rule "the object is far from the camera:
+-- go to the camera" pulled it down too. PROVEN in both files of 23 Dec: 4194.7 "object at (10.7, 8.0, 9.9), camera at (9.9, -10.5, 9.5)" in the attic, 4440.1 (27.4, -1.8, 19.9) / (28.8, -15.4, 20.0) at the axe.
+-- While my camera is DROP_M or more under my player object and no cutscene plays, my place is the object's with my eye height, and I face the way I did before. Looked at only after the camera jumped.
+CFG.puzcam = { DROP_M = 8, FLAT_M = 6, JUMP_M = 6, LOOK_S = 3, away = false, look_until = -1, n = 0 }
+function CFG.puzcam.place(p, quat)
+    local C, was, now = CFG.puzcam, CFG.puzcam.last, os.clock()
+    if was and (p.x - was.x) ^ 2 + (p.y - was.y) ^ 2 + (p.z - was.z) ^ 2 > C.JUMP_M ^ 2 then C.look_until = now + C.LOOK_S end
+    C.last = p
+    if not C.away and now >= C.look_until then C.quat = quat return p, quat end
+    local ok, o = pcall(function()
+        if CFG.guard and CFG.guard.cutscene(now) == true then C.look_until = now + C.LOOK_S return nil end
+        return sdk.get_managed_singleton("app.ObjectManager"):get_field("PlayerObj"):call("get_Transform"):call("get_Position")
+    end)
+    local under = ok and o ~= nil and o.y - p.y >= C.DROP_M and (o.x - p.x) ^ 2 + (o.z - p.z) ^ 2 <= C.FLAT_M ^ 2
+    if not under then C.away = false return p, quat end
+    if not C.away then
+        C.away, C.n = true, C.n + 1
+        C.eye = CFG.low and CFG.low.mine_feet or CFG.EYE_HEIGHT
+        C.told = string.format("%.0f s: me at (%.1f, %.1f, %.1f), the puzzle's camera at (%.1f, %.1f, %.1f)", now, o.x, o.y, o.z, p.x, p.y, p.z)
+        if C.n <= 10 and CFG.body and CFG.body.note then pcall(CFG.body.note, "I am at a shadow puzzle: my place stays where I stand (" .. C.told .. ")") end
+    end
+    return { x = o.x, y = o.y + C.eye, z = o.z }, C.quat or quat
+end
+
 -- The camera is the player's eyes in first-person RE7, so it stands in for the player.
 local function get_local_pose()
     local cam = sdk.get_primary_camera()
@@ -1632,7 +1658,7 @@ local function get_local_pose()
     if q then quat = { x = q.x, y = q.y, z = q.z, w = q.w } end
     local D = CFG.dw
     if D and D.dead and D.cam and D.cam.on and D.anchor then return { x = D.anchor.x, y = D.anchor.y, z = D.anchor.z }, quat end -- (12.31) dead and flying: my place is where I died
-    return { x = p.x, y = p.y, z = p.z }, quat
+    return CFG.puzcam.place({ x = p.x, y = p.y, z = p.z }, quat) -- (13.65)
 end
 
 -- (12.36, the 2 Dec files) A DISK THAT STALLS. The host's file: 33 gaps of over a second and 89 over half a second in 2,330 s, every one of them INSIDE a file call of the script (the pose file write
@@ -7369,6 +7395,7 @@ function CFG.low.report()
         feet = { on = L.FEET, mine_m = L.mine_feet, mine_crouch = L.mine_feet_c, theirs_m = L.feet_rem, theirs_crouch = L.feet_rem_c, sent = L.nf.sent, received = L.nf.received,
             frames_used = L.nf.used, crouch_mismatch_frames = L.nf.crouch_mismatch, about = "12.70: the body stands on their feet (their camera's height above their player object), see CFG.low.FEET" },
         root = { delay_s = L.root_delay, late_s = L.root_late, ran_out_frames = L.nr.ran_out, clock_back = L.nr.clock_back, far_from_camera = L.nr.far_from_camera, far_last = L.nr.far_last, -- (12.147, 13.52)
+            puzzle_camera = CFG.puzcam.n, puzzle_camera_last = CFG.puzcam.told, -- (13.65)
             on = L.ROOT, sent = L.nr.sent, received = L.nr.received, frames_used = L.nr.used_frames, bad = L.nr.bad, flipped = L.root_flip,
             about = "12.77: during a scripted move or interaction the body stands on their player object (position and facing)" } }
 end
@@ -38216,7 +38243,13 @@ GS.RUN_ON = {
     -- The 04:12 host file: his Ethan in c03e43_00 at 7292.7, the joiner only got the flag c03_objective_MonitorEventEndInBackYard (7307.7): c03e43_00 is an interact event (Interactevent_c03e43_00),
     -- not a story event. Prefab sm1468_TV02A/Event/Fsm_Event.fsm (pak 12883): TV_Pic waits for the press, newstate6D3CD45A starts the watching (InteractEventSet), TV_Movie plays
     -- 050_Mia_Zoe_Lucas.mov, then TV_Off. Done like sm1763: the other player is brought over, the event is started there, its player parts on the stand-in. NOT VERIFIED: the object's name.
-    { pat = "^sm1468_TV02A", enter = "newstate6D3CD45A", set = "TV_Movie", near = true, tv = true, -- (13.51: 6D3CD45A never took, and it switches my own player off until the video is over; TV_Movie plays it without)
+    -- (13.65, 23 Dec, the owner: "lucas TV 2 next to the d series head should be forced on the stand in when another player uses it") THE SAME TV: it stands in c03_LeftArea1FMonitorroom with the box that holds
+    -- the D-series head. "near" is gone: it fetched the other player to the TV (up to 3 times). Nobody is moved now: the stand-in shows the other player's own switching on (their scripted move, c03e43_00), and
+    -- the video starts here when it starts there: TV_Movie is told, not the press (6D3CD45A lasts as long as that move does, and its end starts the video), so both play together.
+    -- flag: when the other player has seen it to the end and mine still waits (I was far away, the room was not loaded, or it was a load ago) it is put in TV_Off_End, which only switches the picture and
+    -- both presses off (read; the game's own 150_MovieEnd_MonitorMovieInCh34BackYard sets the same state later on). A Retry takes the flag back, and the TV with it. NOT TRIED in a game.
+    { pat = "^sm1468_TV02A", enter = "TV_Movie", set = "TV_Movie", tv = true, -- (13.51: 6D3CD45A never took, and it switches my own player off until the video is over; TV_Movie plays it without)
+        flag = "c03_objective_MonitorEventEndInBackYard", wait = { TV_Off = true, TV_Pic = true }, flag_set = "TV_Off_End",
         tv_states = { newstate6D3CD45A = true, TV_Movie = true },
         what = "watched Lucas's video on the backyard TV", done = { newstate6D3CD45A = true, TV_Movie = true, newstateF0494732 = true, TV_Off_End = true } },
     -- (13.54, 23 Dec: TV_Off is out of "done". READ in the file: two states have that name, the one after the video and the one the TV STARTS in (dark, until its own player comes near). So whoever had not
