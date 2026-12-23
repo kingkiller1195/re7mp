@@ -55646,7 +55646,7 @@ function W.make_display(k)
 end
 function W.show() -- their states on the copy's display; what is not about health is as on my own watch
     local d, t = W.disp, W.theirs
-    if not (d and d.gui and t) or W.gui == nil then return end
+    if not (d and d.gui and t) then return end
     if d.gui:call("get_Ready") ~= true then return end
     d.set = d.set or {}
     local function set(path, st)
@@ -55660,6 +55660,8 @@ function W.show() -- their states on the copy's display; what is not about healt
     end
     local _, p1 = W.panel_state(W.gui, "_HpPanel")
     local _, p2 = W.panel_state(W.gui, "_HpIconPanel")
+    -- (13.67) my own watch is not found for a while after a load: their health is put on all the same, by the panels' names in ui2050.gui (nothing was set then, and the screen was on)
+    if not p1 then p1, p2 = "c_all/c_hp/c_stage", "c_all/c_hp_icon" set("c_all/c_hp", "FOCUS") end
     set(p1, t.line)
     set(p2, t.icon)
     -- (13.59) their health, as the game does it: the line and the icon stand still on the frame of the health
@@ -55678,11 +55680,28 @@ function W.show() -- their states on the copy's display; what is not about healt
         set(p, st)
     end
 end
+-- (13.67, 23 Dec, the owner: "Ethan doesn't have the right watch health screen") ONE DISPLAY, NOT ONE MORE WITH EVERY LOAD. The other player's body and its watch live through a load (both 23 Dec 08:47 files:
+-- the part made once, its display five times), and the display is made by the same call, so it lives too. Every load forgot it without taking it away: each old one went on drawing the health of
+-- that time into the same picture, over the new one. Now it is kept; only when the game did take it down a new one is made.
+function W.after_load(d, now)
+    d.loaded = nil
+    local ok, there = pcall(function() return d.go:call("get_Valid") end)
+    if not ok or there ~= true then
+        W.disp, W.n.gone = nil, (W.n.gone or 0) + 1
+        return
+    end
+    d.check_at, d.set = now, nil -- (is the screen still on its picture? and all states are put on once more)
+    W.n.kept = (W.n.kept or 0) + 1
+end
 function W.tick(now) -- the body's game phase
     if now - W.tick_at < W.TICK_S then return end
     W.tick_at = now
     local B = CFG.body
-    if CFG.busy and CFG.busy.busy then W.disp = nil return end -- (the game frees it with the scene)
+    if CFG.busy and CFG.busy.busy then -- (13.67: it was forgotten here, and never taken away)
+        if W.disp and W.disp.gui then W.disp.loaded = true else W.disp = nil end
+        return
+    end
+    if W.disp and W.disp.loaded then W.after_load(W.disp, now) end
     local k, i = W.kid(W.NAME)
     if W.disp and W.disp.of ~= k then W.drop_display() end -- (the body was made again)
     local t = W.theirs
