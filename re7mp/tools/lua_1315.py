@@ -37,7 +37,7 @@ ok(g.m1 and g.t.c.f.SetItemID == "HandgunBullet" and g.t.c.calls[1] == "setItemC
 ok(g.m2 is False and len(g.t2.c.calls) == 0, "an empty box makes nothing")
 ok(g.m3 and g.t3.c.calls[1].startswith("setItem:"), "no item told: the old way")
 L.execute(fn("function CFG.jack.join_tick(now)") + '''
-function CFG.jack.alive() return true end function CFG.jack.valid_path(p) return p:find("motlist") ~= nil end function CFG.jack.note() end
+function CFG.jack.alive() return true end function CFG.jack.valid_path(p) return p:find("motlist") ~= nil end function CFG.jack.note() end function CFG.jack.kick() return false end
 ''' + fn("function CFG.jack.on_msg(payload)") + '''
 CFG.jack.on_msg("j|5|Animation/x.motlist|120") f1 = CFG.jack.remote.frame p1 = CFG.jack.remote.path CFG.jack.on_msg("j|-1|Animation/x.motlist") f2 = CFG.jack.remote.frame c2 = CFG.jack.remote.clip
 local ef, set = 0, nil local ly = { call = function(_, m, v) if m == "get_EndFrame" then return ef end if m == "set_Frame" then SET = v end end }
