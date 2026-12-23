@@ -2,6 +2,39 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 35
+
+**Everyone needs this version. Nothing in it has been played yet**, and it changes a lot, so save often and please send a bug report from every player if something is wrong. The host's report helps most. Please check that your launcher shows v0.13 alpha 35.
+
+Shared items:
+
+- **The hatch key, the dissection room key and Lucas's blue and red keycards** are one for both players. Whoever does not hold a card can still use the reader.
+- **Burner fuel** should drop from crates for the player who has the Burner, also when the other player breaks the crate.
+
+Enemies:
+
+- **Jack, Mia and Marguerite** should stagger from a joiner's hits. Marguerite in the greenhouse only does so when the host lands the next hit.
+- **The garage car fight** should look much more alike for both players.
+- **Body bags** swing and can be kicked on both screens in the chainsaw fight.
+- **Jack in the boathouse:** two faults that could freeze him are gone.
+- **Jack breaking through the hallway wall** should show for both players.
+
+Story and puzzles:
+
+- **Phones** ring for both players at the same time.
+- **After the dinner,** both players get out of their chairs together.
+- **On the ship:** the paintings and the box behind them open for both, and the camera computer changes picture for both.
+- **The two toy houses** (the old house's bedroom and Lucas's attic) open for both players.
+- **Lucas's cake:** the fire shows for both players. Tripwire bombs go off sooner on the other screen.
+- **Eveline's flashbacks:** both players see the screen effect, nobody should stay slow afterwards, and the ringing should stop.
+- **The dissection room cooler and the falling grate** work more reliably for both.
+
+Other:
+
+- **After a shared restart** nobody has to press a key on the loading screen any more.
+- **The other player's body** appears sooner after a new game and after cutscenes, and its legs keep moving while they look at a new weapon.
+- **F4** no longer pulls you out of a cutscene you are both in, for its first 90 seconds.
+
 ## v0.13 alpha 34
 
 **Everyone needs this version. Nothing in it has been played yet**, and it changes a lot, so please send a bug report from every player if something is wrong. The host's report helps most. Please check that your launcher shows v0.13 alpha 34.

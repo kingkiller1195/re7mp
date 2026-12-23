@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.54 (not released), 23 Dec, by Claude A and nine helpers: the owner's playtest list
+## 13.54 (v0.13 alpha 35), 23 Dec, by Claude A and nine helpers: the owner's playtest list
 
 **NOT run in a game. The code review of the whole build was still running when this was pushed: read "Unfinished" in WORKING_NOW.md first.** Each part has a script test (`tools/lua_1354_*.py`), its reasons in the comments marked 13.54 and more in its commit message. Both players were on 13.48 in the playtest, so 13.49 to 13.53 are untried too.
 

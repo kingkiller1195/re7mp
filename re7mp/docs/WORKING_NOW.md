@@ -11,9 +11,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 23 Dec, Claude A (low on usage): 13.54 is on alpha, 13.55 on branch work-next. NEITHER HAS RUN IN A GAME, neither is released
+### 23 Dec, Claude A (low on usage): 13.54 is out as v0.13 alpha 35 (the owner asked for it before the review was back), 13.55 on branch work-next. NEITHER HAS RUN IN A GAME
 
-- **13.54:** a code review of the whole build (`git diff 02ad8aa..` the 13.54 commit) was started and had not reported when this was pushed. Do that review, fix what it finds, then try it in two copies, before asking the owner about alpha 35. Its list and the riskiest parts are in HANDOFF_NOTES, 13.54.
+- **13.54:** a code review of the whole build (`git diff 02ad8aa..` the 13.54 commit) was started and had not reported when this was pushed. Do that review, fix what it finds, then try it in two copies, and bring the fixes out as alpha 36 (ask the owner). Its list and the riskiest parts are in HANDOFF_NOTES, 13.54.
 - **Step names:** branch `work-states` (local worktree `re7mp-git-states`) repairs `fsm.py` and checks every machine and state named in the GS tables. Merge it if it is committed; else redo it.
 - **13.55 (branch `work-next`, pushed):** balancing presets and exact values, BioRand 7 stage R1, VR hands and controls, on top of 13.54. All script checks pass. BUILD is not raised yet, no HANDOFF_NOTES entry yet (see docs/BALANCING.md, BIORAND.md, VR_TEST.md and the commit messages). **The merged launcher was not compiled**: `gui_win.cpp` had a conflict between balancing and BioRand; each side compiled alone. Compile it, run the balancing, BioRand and installer tests, look at the pages.
 - **Asked, not answered:** should balancing go off while one player spectates (now: stays on)? Are the two toy houses the right ones (the bedroom in the old house, Lucas's attic)? Contact the BioRand authors? Which headset (one of the two players has one)?
