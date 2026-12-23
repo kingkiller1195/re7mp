@@ -1,5 +1,29 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.59 (not released), 23 Dec, by Claude C and helpers: the owner's list of 23 Dec 07:30
+
+**NOT run in a game. The review of the combined build had not reported when this was pushed: read "Unfinished" in WORKING_NOW.md.** Reports read: 06:29, 06:45 and 07:42 (one session, both on 13.57, joiner = host + 46.74 s). Details are in the comments marked 13.59 and in the commit messages; tests are `tools/lua_1359_*.py`.
+
+| Asked | Found | Read next in the report |
+|---|---|---|
+| Crash 07:42 (joiner) | PROVEN: `reduceItem` from the script's frame freed the cake bomb while a worker thread walked the bag. **Bag changes only through `items.take_out` / `CFG.marg.jobs`** | - |
+| Black goo | the swarm is stopped only in story step 800, which the host's game skipped (`G.hole`) | "the hole:" |
+| Boards, fight 1 | our sync cut the step FloorOff off (`GS.serve`, `GS.LID`, `GS.MEND`) | "the floor over the pit:" |
+| Boards, greenhouse | the whole boards are an object of their own (`P.ghw_swap`) | "the greenhouse window:" |
+| Her insects | dead bodies were never free again (`CFG.deadhide.free_bug`); her death runs in the game's turn | `dead_copies` |
+| Birthday room | one bomb, one press for the clown, one winding key, the watcher of the cake is not frozen (`CFG.bday`) | `birthday_room` |
+| Shared: crow and scorpion key, statues, lantern | `items.SHARE_NAMES`, the net in `CFG.sharedkey` | `shared_keys` |
+| Spider puzzle | the gap's player parts were the stand-in's; it opened too early | `player_anchor` |
+| Fridge (which one is a GUESS) | the resting place is told (`CFG.tray`) | `morgue_coolers.events` |
+| Steroids, cutters, corrosive | what is held is asked of the game (`W.held_kind`), tools of scripted moves (`W.MOVE_TOOLS`) | `weapon_models.things` |
+| Chainsaw: slow, T pose | the saw left an aiming hand (`CFG.aimfix.before_cut`); the T pose is a GUESS | `aim_with_empty_hand` |
+| One and two hands, candle, narrow gap | `gmot.want`, `CFG.jack.sidestep` | `game_motion.counts` |
+| Watch | the health is a frame and was never sent (`wh|`) | `ethan_watch.health`, `.pictures` |
+| Stitches, green man | the hand pl0021 (`CFG.armcut`), `CFG.body.on_title` | `cut_hand`, `body_lab` |
+| Map | a second marker of the game's own (`CFG.mapmark`, kind 73) | `map_marker` |
+
+**Riskiest:** the wall and bomb in Ethan's birthday room, `applyEquipWeapon`, the map marker's copy, Marguerite's death on the joiner, the shared-key net opening a lock early.
+
 ## 13.58 (not released), 23 Dec, by Claude C: the garage fight when Jack hijacks the car
 
 The 23 Dec 05:36 report, both files, both on 13.56 (joiner time = host time + 33.9 s). Two fights in it: the host drove and Jack hijacked the car (joiner 1016 to 1131), then Jack's own drive (1272 to 1373; crash and explosions were played on the joiner there). **Nothing of this has run in a game.**
