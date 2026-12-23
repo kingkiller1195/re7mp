@@ -3862,6 +3862,12 @@ local function on_item_added(args, which)
         items.push(rec)
         return
     end
+    if CFG.zoe.is_copy(id) then -- (13.68) the arm or the head from the other player's press
+        rec.action = "not sent: a copy from the other player's press"
+        items.push(rec)
+        item_note(string.format("the other player's press gave me %s too: not told, they carry it", id))
+        return
+    end
     if CFG.biorand and CFG.biorand.own(id) then -- (13.55) see CFG.biorand.MOVED: never so in normal play
         rec.category = items.cat_cache[id]
         rec.action = "not sent: with a BioRand seed this key item is each player's own"
@@ -3991,6 +3997,7 @@ function remove_world_item(id, name, x, y, z)
         item_note(string.format("%s took %s: its own machine runs here, the item goes in %d s", state.remote_name or CFG.DEFAULT_NAME, id, items.MACHINE_LATER_S or 5))
         return
     end
+    if CFG.zoe.wait_removal(id, name, x, y, z) then return end -- (13.68)
     if CFG.biorand and CFG.biorand.own(id) then -- (13.55) the other player's script may be older and tell it all the same
         CFG.biorand.n.kept_theirs = CFG.biorand.n.kept_theirs + 1
         item_note(string.format("%s took %s: with a BioRand seed yours stays where it is", state.remote_name or CFG.DEFAULT_NAME, id))
@@ -17012,6 +17019,156 @@ function K.report()
 end
 end
 ----------------------------------------------------------------------------------------------
+-- (13.68, 23 Dec, the owner: "the game should think both players have it when only one has it") THE D-SERIES ARM AND HEAD (SerumMaterialA, SerumMaterialB). Until now one press gave each player a copy
+-- (12.154, and the head's box the same way). Now the one who pressed carries it. Why not like the shared keys (stand at the lock, it opens): Zoe's two scripts go on to a scene, and a level machine must
+-- never be jumped. So the game's own question is answered: every script that asks for the two items asks with app.fsm.ItemTest ("have >= Num", Num = 1, read in its code and in the level files: the arm's
+-- and the head's story flags, the message after the head, Zoe's two handovers). While the pair has the item, Num is made 0 for that one test: it passes with an empty bag, and everything after it is the
+-- game's own. Its ItemReduce does nothing for an item that is not there (Inventory.reduceItem, read).
+--   * what the pair has: the item's story flag (saved, and shared by the story flags), or the other game says so ("z|arms|heads" on kind 63, older builds ignore it). The flag stays when the holder is
+--     far, dead, reloads or leaves for good: nobody is stuck.
+--   * the copy: the press still plays as before and the game puts the item in the bag; it is taken out again (items.take_out) only while the other game says it holds one AND the test above was seen
+--     to be ours to answer in this session. In any doubt the copy stays: two are better than none.
+--   * after the handover (its story flag) whatever is left is taken out of both bags. Not out of the item box: there it does no harm.
+CFG.zoe = { on = true, MSG = 63, CHAPTER = 5, EVERY = 1, KEEP_S = 5, FRESH_S = 12, HOLD_S = 200, DONE_S = 45, SETTLE_S = 3, RETAKE_S = 15, BOTH_S = 60, at = -100, sent_at = -100, GIVEN = "c03_5_Main_Give2SerumMaterialsFinished",
+    ITEMS = { SerumMaterialA = { flag = "c03_3_Main_GetEvlineArm", press = "sm1688_evelindoll" }, SerumMaterialB = { flag = "c03_objective_EvlineFace_Get", press = "recipebox_materialget" } },
+    pass = {}, seen = {}, have = {}, theirs = {}, copy = {}, lines = {}, n = { passed = 0, taken = 0, cleaned = 0, told = 0, heard = 0, errors = 0 } }
+do
+local Z = CFG.zoe
+function Z.note(text)
+    Z.lines[#Z.lines + 1] = string.format("%.1f %s", os.clock(), text)
+    while #Z.lines > 30 do table.remove(Z.lines, 1) end
+    pcall(say, "Zoe's ingredients: " .. text)
+end
+-- (in the game's own turn, before each ItemTest: only fields are read and written, the rest is worked out in Z.update)
+function Z.on_test(args)
+    local ok, err = pcall(function()
+        local t = sdk.to_managed_object(args[2])
+        local id = t and as_text(t:get_field("ItemID"))
+        if id == nil or Z.ITEMS[id] == nil then return end
+        local num = tonumber(t:get_field("Num"))
+        if tonumber(t:get_field("NumCompareType")) ~= 2 or (num ~= 1 and num ~= 0) then return end
+        local want = Z.on and Z.pass[id] and 0 or 1
+        if num ~= want then
+            t:set_field("Num", want)
+            if tonumber(t:get_field("Num")) ~= want then Z.bad = true return end
+            if want == 0 then Z.n.passed = Z.n.passed + 1 end
+        end
+        Z.seen[id] = true
+    end)
+    if not ok then Z.n.errors, Z.last_error = Z.n.errors + 1, tostring(err):sub(1, 160) end
+end
+-- the other player pressed the doll's arm or the head's box: the press is played here too, and the item it gives here is a copy
+function Z.heard_press(key, now)
+    key = tostring(key):lower()
+    for id, I in pairs(Z.ITEMS) do
+        if key:find(I.press, 1, true) and (Z.have[id] or 0) == 0 then Z.copy[id] = { t = now, key = key } end
+    end
+end
+function Z.played(key, now)
+    key = tostring(key):lower()
+    for id, I in pairs(Z.ITEMS) do if Z.copy[id] and key:find(I.press, 1, true) then Z.copy[id].played = now end end
+end
+-- it is not told as a pickup of mine: that would take the item out of the hands of the one who pressed
+function Z.is_copy(id) return Z.on and Z.copy[id] ~= nil end
+-- their pickup came: my item stays in place until my own game has played the press (its machine shows it, hands it over and waits for that)
+function Z.wait_removal(id, name, x, y, z)
+    local c = Z.on and Z.copy[id]
+    if not c or Z.removing then return false end
+    c.gone = { name = name, x = x, y = y, z = z }
+    return true
+end
+function Z.quiet(now)
+    if (CFG.sflags.not_now and CFG.sflags.not_now(now)) or (CFG.guard and CFG.guard.why and CFG.guard.why(now)) then return false end
+    local J = CFG.jack and CFG.jack.s
+    return not (J and J.path and J.t and now - J.t < 1) -- my own scripted move
+end
+function Z.take(id, why, count)
+    if Z.taking and os.clock() - Z.taking < Z.RETAKE_S then return end
+    Z.taking = os.clock()
+    items.take_out(id, 1, function(ok)
+        if ok then Z.n[count] = Z.n[count] + 1 end
+        Z.note(string.format("%s %s: %s", id, ok and "taken out of my bag" or "could not be taken out of my bag", why))
+        Z.taking = nil
+    end)
+end
+-- we both pressed: both have an item of their own press, and only the joiner's goes
+function Z.mine_stays(c)
+    for key, t in pairs(CFG.intr.mine_pressed or {}) do
+        if key:lower() == c.key and math.abs(t - c.t) < Z.BOTH_S and t > (Z.loaded_at or -1e9) then return state.role == "host" end
+    end
+    return false
+end
+function Z.copy_tick(id, c, now, here, quiet)
+    if (Z.have[id] or 0) > 0 then
+        c.had = c.had or now
+        c.gone = nil
+        if Z.mine_stays(c) then Z.copy[id] = nil Z.note(id .. ": we both pressed, mine stays") return end
+        if now - c.had > Z.HOLD_S then Z.copy[id] = nil Z.note(id .. ": mine stays (the other game never said that it holds one, or the test was not seen here)") return end
+        local T = Z.theirs
+        if here and quiet and Z.hooked and not Z.bad and Z.seen[id] and now - c.had >= Z.SETTLE_S and (T[id] or 0) > 0 and now - (T.at or -1e9) < Z.FRESH_S then
+            Z.take(id, "the other player carries the one of us both", "taken")
+        end
+    elseif c.had then Z.copy[id] = nil -- it is out
+    elseif now - (c.played or c.t) > (c.played and Z.DONE_S or Z.HOLD_S) then -- my game never gave me one: now theirs is the only one
+        Z.copy[id] = nil
+        if c.gone then
+            Z.removing = true
+            pcall(items.remove_world, id, c.gone.name, c.gone.x, c.gone.y, c.gone.z)
+            Z.removing = nil
+        end
+    end
+end
+function Z.receive(p)
+    local a, b = tostring(p):match("^z|(%d+)|(%d+)$")
+    if not a or os.clock() - (Z.loaded_at or -1e9) < Z.KEEP_S then return end -- (just loaded: this may be from before their own load; it is said again)
+    Z.n.heard = Z.n.heard + 1
+    Z.theirs = { SerumMaterialA = tonumber(a), SerumMaterialB = tonumber(b), at = os.clock() }
+end
+function Z.update(now)
+    if not Z.on then return end
+    if CFG.busy and CFG.busy.busy then -- a load: the bags and the flags are what was saved (looked at in every frame: the first test after it must not see the old answer)
+        Z.loaded_at = now
+        Z.pass, Z.have, Z.theirs, Z.copy, Z.sent, Z.given_at, Z.taking = {}, {}, {}, {}, nil, nil, nil
+        return
+    end
+    if now - Z.at < Z.EVERY then return end
+    Z.at = now
+    if CFG.door.chapter() ~= Z.CHAPTER then Z.pass = {} return end
+    if Z.hooked == nil then
+        local ok, err = pcall(function() sdk.hook(sdk.find_type_definition("app.fsm.ItemTest"):get_method("itemTestSub"), Z.on_test, function(r) return r end) end)
+        Z.hooked = ok
+        if not ok then Z.last_error = tostring(err):sub(1, 160) end
+    end
+    local flag, here = CFG.miawalk.flag, peer_present(now)
+    for id, I in pairs(Z.ITEMS) do
+        local ok, n, readable = pcall(items.have_count, id)
+        if ok and readable == true then Z.have[id] = n end
+        local pass = flag(I.flag) == true or (Z.theirs[id] or 0) > 0
+        if pass and not Z.pass[id] and (Z.have[id] or 0) == 0 then Z.note(id .. ": the other player has it or it was found, it counts for both") end
+        Z.pass[id] = pass
+    end
+    local a, b = Z.have.SerumMaterialA or 0, Z.have.SerumMaterialB or 0
+    local text = string.format("z|%d|%d", a, b)
+    if here and (text ~= (Z.sent or "z|0|0") or (a + b > 0 and now - Z.sent_at >= Z.KEEP_S)) then
+        Z.sent, Z.sent_at, Z.n.told = text, now, Z.n.told + 1
+        net_send(Z.MSG, text)
+    end
+    local quiet = Z.quiet(now)
+    for id in pairs(Z.ITEMS) do if Z.copy[id] then Z.copy_tick(id, Z.copy[id], now, here, quiet) end end
+    -- handed over: nobody keeps one (only what a flag says was found: then the tests pass without it, whatever happens)
+    if flag(Z.GIVEN) ~= true then Z.given_at = nil return end
+    Z.given_at = Z.given_at or now
+    if not quiet or not Z.hooked or Z.bad or now - Z.given_at < Z.KEEP_S then return end
+    for id, I in pairs(Z.ITEMS) do
+        if (Z.have[id] or 0) > 0 and flag(I.flag) == true then Z.take(id, "Zoe has them", "cleaned") return end
+    end
+end
+function Z.report()
+    return { about = "13.68: the D-series arm and head: one player carries it, the game's own test passes for both", on = Z.on, hooked = Z.hooked, bad = Z.bad, counts = Z.n, passes = Z.pass, test_seen = Z.seen,
+        mine = Z.have, theirs = Z.theirs, copy = Z.copy, last_error = Z.last_error, lines = Z.lines }
+end
+end
+----------------------------------------------------------------------------------------------
 -- (12.11) BUTTON PRESSES (message kind 26). The owner (26 Nov): "I think there is a different gimmick for the button press syncing". There is: a push button, a lift switch or a ship
 -- elevator panel (sm1874_ShipElevatorControlPanel01A_Push, sm1909_SaltMineLiftSwitch01A_Push_1F in the files) carries app.InteractSendFsm (or app.InteractLongPressSendFSM), NOT an
 -- ItemSelectReaction: nothing is used on it, and it has no state of its own that a copy could be set to. What the other mod (Molded Together, its notes v0.13) found, followed here:
@@ -17362,6 +17519,7 @@ function CFG.aimfix.report() local F = CFG.aimfix return { about = "13.22: an ai
 -- (12.154, the owner: "The arm interaction on the d series arm should be forced for both people") MY OWN PLAYER DOES IT TOO, WHEREVER I AM. InteractSendFsm_GetMaterial under
 -- sm1688_EvelinDoll_GetMaterial: both files show the same scripted move (sm1688) started by hand, 25 s apart. The press is not pointed at the stand-in; a player further than FORCE_NEAR_M
 -- is put where the other player stands first, and the press may wait FORCE_PEND_S for a quiet moment. Each player gets their own arm from it.
+-- (13.68: both still do it, but only the one who pressed keeps the arm: CFG.zoe)
 -- (12.155, the owner: "The snake key should force too") both take the key off the body, each with their own animation
 X.FORCE_NAMES, X.FORCE_NEAR_M, X.FORCE_PEND_S = { "sm1688_evelindoll", "sm1289_stretcher01a_itemgetgimmick", "sm9233_interactsendfsm_0", "sm2482_notepc02a_prologueevent" }, 3, 180
 -- (12.155, the owner: "elevator button after the barn fight doesnt press for both when one person presses it, it should play on the stand in like the attic stairs") the press is played on the
@@ -17718,6 +17876,7 @@ function X.on_message(payload, now)
     for _, e in ipairs(X.pend) do if e.key == key and e.n == tonumber(n) then return end end
     while #X.pend >= X.MAX_PENDING do table.remove(X.pend, 1) end
     X.pend[#X.pend + 1] = { key = key, n = tonumber(n), ch = ch, t = now }
+    pcall(CFG.zoe.heard_press, key, now) -- (13.68)
     X.pend_at = -100 -- (13.51) looked at in this frame, not up to PEND_EVERY later
     X.event(string.format("the other player pressed %s (their %s. time)", key, n), true)
 end
@@ -17899,6 +18058,7 @@ function X.apply_one(e, now)
         if again then X.n.repeat_played = (X.n.repeat_played or 0) + 1 end
         if X.is_cut(lower_names) then X.cut_at, X.cut_tries = now, 0 end -- (13.3)
         X.event(string.format("%s: pressed here too (count %d -> %s, for the other player's sake%s%s)", e.key, cnt, tostring(after), via_text, lift))
+        pcall(CFG.zoe.played, e.key, now) -- (13.68)
         if via_text == "" then pcall(X.reach, r, now) end -- (13.38)
         if e.key:find("sm2482_NotePC02A_PrologueEvent", 1, true) and CFG.laptop then pcall(CFG.laptop.pressed, r.c, now) end -- (13.54)
     else
@@ -26107,6 +26267,7 @@ dbg.extra = function()
         teleport = CFG.tp and CFG.tp.report() or nil, -- 12.10: the teleport to the other player
         item_use = CFG.iuse and CFG.iuse.report() or nil, -- 12.9: items used on story gimmicks
         shared_keys = CFG.sharedkey and CFG.sharedkey.report() or nil, -- 13.54
+        zoe_items = CFG.zoe.report(), -- 13.68
         biorand = CFG.biorand.report(), -- 13.55
         button_sync = CFG.intr and CFG.intr.report() or nil, -- 12.11: buttons pressed by one player and pressed for the other
         enemy_wake = enemy.wake_report and enemy.wake_report() or nil, -- 12.52: driven bodies the game had asleep, switched on
@@ -54727,7 +54888,7 @@ function AC.update(now)
 end
 function AC.report() return { about = "13.38: the cut left hand, both ways", on = AC.on, mine = AC.mine, theirs = AC.theirs, their_mask = AC.their_mask, tries = AC.tries, my_hand = AC.my_hand, their_hand = AC.their_hand, sewn_hand_on = AC.sewn_on, -- (13.59)
     counts = AC.n, last_error = AC.last_error, log = AC.lines } end
-net_on(AC.MSG, function(p) pcall(AC.receive, p) if CFG.watch then pcall(CFG.watch.receive, p) end if CFG.flash then pcall(CFG.flash.receive, p) end end)
+net_on(AC.MSG, function(p) pcall(AC.receive, p) if CFG.watch then pcall(CFG.watch.receive, p) end if CFG.flash then pcall(CFG.flash.receive, p) end pcall(CFG.zoe.receive, p) end) -- (13.68: zoe)
 end
 
 ----------------------------------------------------------------------------------------------
@@ -57880,6 +58041,7 @@ re.on_frame(function()
     pcall(CFG.sflags.update, now) -- (12.9: the story flags, both ways; an error in it is counted in its own report)
     pcall(CFG.iuse.update, now) -- (12.9: items used on story gimmicks)
     pcall(CFG.sharedkey.update, now) -- (13.54: the two shared keys)
+    pcall(CFG.zoe.update, now) -- (13.68)
     pcall(CFG.intr.update, now) -- (12.11: buttons pressed by the other player)
     PF.mark("puzzles, story flags, item uses, buttons")
     pcall(CFG.anchor.update, now) -- (12.33: the player anchor: the invisible stand-in body the other player's scripted interactions are played on)
