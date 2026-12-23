@@ -45,27 +45,14 @@ Risks: stuck at the title (a time limit, a text fallback and a key that always c
 
 ## Randomiser
 
-**Found.** BioRand 7 (`github.com/biorand/re7`, MIT licence, active, beta) targets the same RT version as us and needs all DLC. A seed is a ZIP: patch PAK files, plus `reframework/autorun/BioRand7.lua` with its `BioRand7/` modules and `reframework/data/BioRand7/config.json`. It randomises items, key items, drops, recipes, starting inventory, weapon stats and enemies. It wants a new game per seed.
+**Approach A was chosen (the owner, 23 Dec 2026): both players install the same BioRand 7 seed, we check that it matches and make our sync live with it.** Everything found, the audit and the next steps are in `BIORAND.md`. The other two ideas (our own randomiser in Lua; BioRand inside our launcher) are dropped: key item logic is months of work, and seeds are made on BioRand's site.
 
-**Approaches**
+| Stage | What | State |
+|---|---|---|
+| **R1**, same seed, items only | Launcher: add, check and remove a seed ZIP. Same-seed check between all players, a new game waits for a clear mismatch. The 14 key items a seed can move are each player's own | Built in 13.55, **not run in a game**. Done when two players finish the Guest House and the Main House on one seed with no item only one of them can reach |
+| **R2**, enemies | Swapped and extra enemies, timed groups, random events. The host must decide everything; BioRand's modules would act in each game by themselves | Not built. The launcher and the game say so when a seed uses them. A small first step is described in `BIORAND.md` |
 
-| | Idea | For | Against |
-|---|---|---|---|
-| **A (recommended)** | Both players install the same BioRand seed; we check it matches and make our sync live with it | Their hard work (key item logic, softlock prevention) is done; MIT | Two scripts in one game; we follow their changes |
-| B | Our own randomiser in Lua | No dependency | Key item logic is months of work, and the game's own files cannot be changed from Lua |
-| C | Ship BioRand inside our launcher | One click | It is a cloud service and the seed is generated there; ask its authors first |
-
-**R1, same seed, items only**
-- Launcher: the BioRand page gets "Add seed ZIP": check it, install it, remove it cleanly (it must never touch the game's own PAKs), say which seed is in. The page and its saved switch exist and do nothing today.
-- At connect, exchange a fingerprint of the installed seed (a hash of `config.json` and of the patch PAKs). Different or missing on one side: say so plainly and do not start.
-- Audit every place where our script **names** an item, a weapon or a place it expects one: `items.personal` (knives and handguns), the shared key items, the catch-up for a player who is behind, the shotgun statue, the damage per gun (`hit_gun_scale`, weapon stats are randomised), the birthday tape's locks. This audit is most of the work.
-- Start only with profiles that have enemies, random events and chapter shuffling off.
-- Done when: two players finish the Guest House and Main House on one seed, with no item only one of them can reach.
-
-**R2, enemies**
-- The host must decide everything. BioRand's Lua makes extra spawns, drops and random events in **each** game by itself (`spawn_groups.lua`, `enemy_drops.lua`, `random_events.lua`); two games would roll twice. Find out whether its random numbers are the same in both games for one seed (`rng.lua` says streams are tied to spawn GUIDs: promising, not tried).
-- Switch those modules off on the joiner through its config, or ask the authors for a "co-op guest" switch. A pull request to them is better than patching their files.
-- Our enemy code expects known enemies in known rooms (Marguerite's pit, chainsaw Jack's stages, Mia in the attic). Swapped bosses stay off until each has been tried.
+R1 needs a BioRand profile with enemies, extra enemies and random events off (BioRand's default profile has enemies on).
 
 **Open:** nobody has contacted the BioRand authors. Ask before the launcher downloads anything from them.
 
