@@ -17561,10 +17561,18 @@ function P.ghw_swap(r) -- true: swapped now; false: it was; nil: the boards are 
     P.n.ghw_swapped = (P.n.ghw_swapped or 0) + 1
     return true
 end
--- (13.59, the owner: "the boards still dont break for marge 1 fight") THE FLOOR OVER HER PIT (sm9199_BreakOldHouseUndeDoor02A, two parts). Most likely the greenhouse boards above are what was meant. The pit's
--- floor breaks at a mark in the scene of the push, c03e61_00 (Em3100ActionController.processMotherFloorBreak: setBreak on every part; the same handler switches the house off, and that was seen in both games,
--- host 2365.0, joiner 2412.0, so it ran in both that time). A net and a measurement, a GUESS: it is told like the windows, and a part still whole PIT_OWN_S after the word, with my scene over, is broken here.
-P.PIT, P.PIT_FLAG, P.PIT_OVER, P.PIT_OWN_S = "sm9199_breakoldhouseundedoor", "c03_3_Main_InsectFallEventLineOn", "c03_3_Main_InsectFallBattleFinish", 25
+-- (13.59) THE FLOOR OVER HER PIT, its two parts that break (sm9199_BreakOldHouseUndeDoor02A_A and _B; why the whole boards stayed over them: GS.LID). A mark in her clip of the push, c03e61_00, calls setBreak on
+-- both (Em3100ActionController.processMotherFloorBreak); they wait 324 and 563 frames in it and break. A game without the room at that mark breaks nothing. So they are told like the windows, and what is
+-- still whole when MY scene of the push is over is broken at once (TestBreak: setBreak would wait those frames again).
+P.PIT, P.PIT_OVER = "sm9199_breakoldhouseundedoor", "c03_3_Main_InsectFallBattleFinish"
+function P.pit_word() -- for the log of both games: the whole boards and the parts, as they are now
+    local out = {}
+    local whole = scene_object():call("findGameObject(System.String)", "sm9064_OldHouseUndeDoor02A")
+    out[1] = "whole boards " .. (whole == nil and "not here" or whole:call("get_DrawSelf") == true and "STILL DRAWN" or "gone")
+    for _, r in pairs(P.tracked) do if P.is_pit(r) then out[#out + 1] = tostring(r.name):sub(-2) .. (P.read(r) == true and " broken" or " WHOLE") end end
+    if #out == 1 then out[2] = "no parts here" end
+    return table.concat(out, ", ")
+end
 function P.is_pit(r) return r.kind == "m" and tostring(r.name):lower():find(P.PIT, 1, true) ~= nil end
 function P.wall_look(now) -- both games: broken, but the solid one still stands (a game or a save from before 13.54)
     if now - (P.wall_at or -100) < P.WALL_LOOK_S then return end
@@ -18181,8 +18189,7 @@ function P.apply_one(e, now)
     if cur == nil then P.n.no_state = P.n.no_state + 1 return true end
     if P.is_pit(r) then -- (13.59)
         if cur == true then P.event("the floor over her pit: " .. r.name .. " broke by itself here")
-        elseif now - e.t < P.PIT_OWN_S or not (CFG.jackdo and CFG.jackdo.flag(P.PIT_FLAG) == true) or (CFG.guard and CFG.guard.why(now)) then return false
-        elseif CFG.busy and CFG.busy.ended_at and e.t < CFG.busy.ended_at and CFG.jackdo.flag(P.PIT_OVER) ~= true then return false end -- (told before a Retry of mine)
+        elseif (CFG.guard and CFG.guard.why(now)) or not (CFG.marg.pit(now) or (CFG.jackdo and CFG.jackdo.flag(P.PIT_OVER) == true)) then return false end -- (not before my own push is over)
     end
     if (boxy and cur == true) or (not boxy and cur == e.want) then P.n.already = P.n.already + 1 r.state = cur return true end
     pcall(tracer.crumb, "world", string.format("%s %s -> %s", e.kind, r.name, tostring(e.want)))
@@ -18192,7 +18199,7 @@ function P.apply_one(e, now)
         local table_ = low:find("sm9075_breakbletable", 1, true) ~= nil
         local wall = P.is_wall(r) -- (13.54)
         local ghw = P.is_ghw(r) -- (13.59)
-        local direct = table_ or wall or ghw or P.is_pit(r) -- (13.45) see P.TYPES (13.50: the hallway wall)
+        local direct = table_ or wall or ghw -- (13.45) see P.TYPES (13.50: the hallway wall)
         if wall and P.wall_stale(e) then return false end
         CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
             if P.read(r) ~= false then return end
@@ -37498,21 +37505,39 @@ GS.FLAG_S, GS.flag_at = 8, -100
 -- (13.12, 19 Dec, the owner: "the boards are there") THE BOARDS OVER MARGUERITE'S PIT. The joiner's file: the host's step ThinkSet -> FloorOff was set here at 1267.2, the scene c03e61_00 then started the
 -- machine again and the next step was dropped ("mine stayed in ThinkSet"), so the floor stayed. Its own AdvancedEnd (what a save after the scene uses) takes the boards off; put there when the flag
 -- of the fall is on, nothing plays any more, and it is still waiting.
-GS.MEND = { { name = "500_Event_PushedIntoInsectHole_ADE_Event_Obj", from = "ThinkSet", set = "AdvancedEnd", flag = "c03_3_Main_InsectFallEventLineOn", after = 6 } }
+GS.MEND = { { name = "500_Event_PushedIntoInsectHole_ADE_Event_Obj", from = "ThinkSet", set = "AdvancedEnd", flag = "c03_3_Main_InsectFallEventLineOn", after = 6 },
+    { name = "500_Event_PushedIntoInsectHole_ADE_Event_Obj", from = "StateEnd", set = "AdvancedEnd", flag = "c03_3_Main_InsectFallEventLineOn", after = 0.5, drawn = "sm9064_OldHouseUndeDoor02A" } } -- (13.59)
+-- (13.59, 23 Dec, the owner: "the boards still dont break for marge 1 fight") THE SAME FLOOR, WHOLE AGAIN, AND THIS SCRIPT DID IT. The whole boards are an object of their own (sm9064); only the step FloorOff
+-- takes them away and shows the pair that breaks (sm9199). Read in re7.exe: its action (app.fsm.ActivateObject) tries again every frame until the object is there. The host stood at the hole, its FloorOff took
+-- 0.1 s; the joiner was 15 m away when the scene began and was still in FloorOff after 1.6 s, so the hole's room was not there yet; then the host's "FloorOff -> StateEnd" was set here (2391.6) and the
+-- whole boards were never taken away. Now FloorOff is left to finish by itself. The second row above is the net: the scene is over and the whole boards are still drawn (looked for every second until gone).
+GS.LID = { script = "500_Event_PushedIntoInsectHole_ADE_Event_Obj", whole = "sm9064_OldHouseUndeDoor02A" }
+function GS.mend_wanted(r, u)
+    if GS.state(r.fsm) ~= u.from or not (CFG.jackdo and CFG.jackdo.flag(u.flag) == true) then return false end
+    if not u.drawn then return true end
+    local go = scene_object():call("findGameObject(System.String)", u.drawn)
+    if go == nil then return false end
+    if go:call("get_DrawSelf") == true then return true end
+    r.mended[u] = true -- (it is gone: never looked for again)
+    return false
+end
 function GS.mend_tick(now)
     for key, r in pairs(GS.m) do
         for _, u in ipairs(GS.MEND) do
-            if r.name == u.name and not r.mended then
-                if GS.state(r.fsm) == u.from and CFG.jackdo and CFG.jackdo.flag(u.flag) == true and not (CFG.guard and CFG.guard.why(now)) then
-                    r.mend_since = r.mend_since or now
-                    if now - r.mend_since >= u.after then
-                        r.mended = true
-                        local ok = pcall(function() return r.fsm:call("setCurrentState(System.String)", u.set) end)
-                        if ok then r.forced_to, r.forced_at, r.follow_until = u.set, now, now + GS.FOLLOW_S end
-                        GS.note(string.format("%s: the scene is over and it still waits in %s: %s%s", key, u.from, u.set, ok and "" or " (failed)"))
+            if r.name == u.name then
+                r.mended, r.mend_since = r.mended or {}, r.mend_since or {}
+                if not r.mended[u] then
+                    if not (CFG.guard and CFG.guard.why(now)) and GS.mend_wanted(r, u) then
+                        r.mend_since[u] = r.mend_since[u] or now
+                        if now - r.mend_since[u] >= u.after then
+                            r.mended[u] = true
+                            local ok = pcall(function() return r.fsm:call("setCurrentState(System.String)", u.set) end)
+                            if ok then r.forced_to, r.forced_at, r.follow_until = u.set, now, now + GS.FOLLOW_S end
+                            GS.note(string.format("%s: the scene is over, it is in %s%s: %s%s", key, u.from, u.drawn and " and " .. u.drawn .. " is still whole here" or "", u.set, ok and "" or " (failed)"))
+                        end
+                    else
+                        r.mend_since[u] = nil
                     end
-                else
-                    r.mend_since = nil
                 end
             end
         end
@@ -38025,6 +38050,7 @@ function GS.serve(key, list, now)
         end
     end
     if #list == 0 then return false end
+    if cur == "FloorOff" and nm == "500_Event_PushedIntoInsectHole_ADE_Event_Obj" then table.remove(list, 1) GS.n.lid_left = (GS.n.lid_left or 0) + 1 return false end -- (13.59) see GS.LID
     if list[1].from ~= cur then -- (mine is at a later step's <from>: the ones before are skipped)
         for i = 2, #list do
             if list[i].from == cur then
@@ -52811,7 +52837,7 @@ function G.look(now)
     local ac, th, od = G.parts(r.go)
     local ty = th and tonumber(th:call("get_currentThinkType"))
     if not ty then return end
-    if ty ~= G.seen_type then G.seen_type = ty G.note("the pit fight: her kind here is " .. ty .. " (4 = the pit fight)") end
+    if ty ~= G.seen_type then G.seen_type = ty G.note("the pit fight: her kind here is " .. ty .. " (4 = the pit fight)") pcall(function() G.note("the floor over the pit: " .. CFG.prop.pit_word()) end) end -- (13.59)
     local dead = enemy_is_dead(r) == true
     if ty == G.HOLE or ty == G.HOLE_DEAD then return end
     if now - (G.did_at or -100) < 2 then return end

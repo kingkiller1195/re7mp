@@ -35,11 +35,12 @@ ok(e("R == true and table.concat(ORDER, ', ')") == "sm9313_GhBeforeWindow off, s
 x("BEFORE.draw = true NOW = 110 P.wall_look(NOW) jobs()"); ok(e("BEFORE.draw") is False, "broken but the whole boards still there: taken away")
 x("ORDER = {} NOW = 120 P.wall_look(NOW) jobs()"); ok(e("#ORDER") == 0, "and then left alone")
 x('O = thing("sm9202_BreakWindow01A_A", gobj("sm9202_BreakWindow01A_A", true, true)) tell("sm9202_BreakWindow01A_A", 119) jobs()'); ok(e("O.by") == "TestBreak", "the old house's windows: as before")
-x('PIT = "sm9199_BreakOldHouseUndeDoor02A_A" F = thing(PIT, gobj(PIT, true, true))')
-ok(e("tell(PIT, 100)") is False, "the pit's floor: not before Ethan was pushed in here"); x("FLAGS.c03_3_Main_InsectFallEventLineOn = true")
-ok(e("tell(PIT, 96)") is False, "my own scene of the push first"); x("CFG.guard = { why = function() return GUARD end } GUARD = 'a cutscene is playing'"); ok(e("tell(PIT, 94)") is False, "not while it plays"); x("GUARD = nil"); ok(e("tell(PIT, 94)") is True, "then it is taken"); x("jobs()"); ok(e("F.by") == "setBreak", "and broken with the game's own call")
-x("F.broken, F.by = true, nil"); ok(e("tell(PIT, 94)") is True, "broke by itself: done"); x("jobs()"); ok(e("F.by") is None, "and not broken twice")
-x("F.broken = false CFG.busy.ended_at = 119"); ok(e("tell(PIT, 90)") is False, "told before a Retry: waits"); x("FLAGS.c03_3_Main_InsectFallBattleFinish = true"); ok(e("tell(PIT, 90)") is True, "...until the fight is won here")
+x('PIT = "sm9199_BreakOldHouseUndeDoor02A_A" F = thing(PIT, gobj(PIT, true, true)) CFG.marg.pit = function() return OVER end CFG.guard = { why = function() return GUARD end }')
+ok(e("tell(PIT, 119)") is False, "the pit's floor: not before my own push"); x("OVER, GUARD = true, 'a cutscene is playing'"); ok(e("tell(PIT, 119)") is False, "not during it")
+x("GUARD = nil"); ok(e("tell(PIT, 119.9)") is True, "at once when it is over"); x("jobs()"); ok(e("F.by") == "TestBreak", "without the scene's own delay")
+x("F.broken, F.by = true, nil"); ok(e("tell(PIT, 118)") is True, "broke by itself: done"); x("jobs()"); ok(e("F.by") is None, "and not broken twice")
+x("F.broken, OVER = false, false FLAGS.c03_3_Main_InsectFallBattleFinish = true"); ok(e("tell(PIT, 110)") is True, "the fight is won already: too")
+x('gobj("sm9064_OldHouseUndeDoor02A", true, true)'); ok(e("P.pit_word()") == "whole boards STILL DRAWN, _A WHOLE", "the log line says what is whole")
 ok('"sm9199_breakoldhouseundedoor" } }' in src, "the pit's floor is on the list that is told")
 # 2. the black swarm and the side hole's boards
 L, e, x = new("G = CFG.marg G.n = {} G.note = say", '''ST = "EFF_Play" CFG.gsync = { state = function() return ST end } fsm = obj({ ["setCurrentState(System.String)"] = function(_, s) ST = s end }) COL = comp()
@@ -64,4 +65,14 @@ x('CFG.mold.points[1] = { s = { get_field = function() return nil end } } A = bu
 ok(e("A.upd == false and not A.draw and A.col.on and POOLED == 1"), "a dead insect that no spawn point names: asleep, so its body is free; its collision stays on for the next one")
 ok(e("B.upd and not B.draw"), "one its spawn point still names is left to the game"); ok(e("C.col.on and CFG.deadhide.n.bugs_free == 1"), "one that sleeps already: only hidden")
 ok(e("M.upd and not M.col.on"), "a Molded: as before")
+# 5. the whole boards over the pit
+L, e, x = new("GS = { m = {}, q = {}, n = {}, FOLLOW_S = 9, note = say, state = function(f) return f.st end, run_on = function() end, scene_door = function() end, end_only = function() end } CFG.gsync = GS CFG.guard = { why = function() return GUARD end }",
+    cut("GS.MEND = {", "\nfunction GS.flag_tick(now)"), "function GS.serve(key, list, now) local r = GS.m[key] local nm, cur = r.name, GS.state(r.fsm)\n" + cut("    if cur == \"FloorOff\" and nm ==", "    if list[1].from ~= cur then") + " return 'goes on' end",
+    '''fsm = obj({ ["setCurrentState(System.String)"] = function(s, v) s.st = v end }) R = { name = GS.LID.script, fsm = fsm } GS.m[R.name] = R function run(n) for _ = 1, n do NOW = NOW + 1 GS.mend_tick(NOW) end end FLAGS.c03_3_Main_InsectFallEventLineOn = true''')
+x("fsm.st = 'FloorOff' Q = { { from = 'FloorOff', to = 'StateEnd' } } V = GS.serve(R.name, Q, NOW)"); ok(e("V == false and #Q == 0 and fsm.st == 'FloorOff'"), "the step that takes the whole boards away is left to finish by itself")
+x("fsm.st = 'ThinkSet' Q = { { from = 'ThinkSet', to = 'FloorOff' } }"); ok(e("GS.serve(R.name, Q, NOW)") == "goes on", "the step into it is still taken")
+x("fsm.st = 'StateEnd' run(5)"); ok(e("fsm.st") == "StateEnd", "the room is not here: waits"); x("LID = gobj(GS.LID.whole, true, true) GUARD = 'scene' run(5)"); ok(e("fsm.st") == "StateEnd", "not during the scene")
+x("GUARD = nil run(2)"); ok(e("fsm.st") == "AdvancedEnd", "whole boards after the scene: the game's own end state takes them away")
+x("fsm.st = 'StateEnd' R.mended, R.mend_since = nil, nil LID.draw = false run(3) LID.draw = true run(3)"); ok(e("fsm.st") == "StateEnd", "gone already: not looked for again")
+x("fsm.st = 'ThinkSet' R.mended, R.mend_since = nil, nil run(5)"); ok(e("fsm.st") == "ThinkSet", "the older rule still waits its 6 s"); x("run(3)"); ok(e("fsm.st") == "AdvancedEnd", "and still works")
 print("FAILED:" if bad else "all good", bad or ""); raise SystemExit(bad != 0)
