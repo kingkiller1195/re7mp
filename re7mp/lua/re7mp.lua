@@ -16467,6 +16467,7 @@ function X.apply_one(e, now)
         if X.is_cut(lower_names) then X.cut_at, X.cut_tries = now, 0 end -- (13.3)
         X.event(string.format("%s: pressed here too (count %d -> %s, for the other player's sake%s%s)", e.key, cnt, tostring(after), via_text, lift))
         if via_text == "" then pcall(X.reach, r, now) end -- (13.38)
+        if e.key:find("sm2482_NotePC02A_PrologueEvent", 1, true) and CFG.laptop then pcall(CFG.laptop.pressed, r.c, now) end -- (13.54)
     else
         X.n.refused = X.n.refused + 1
         X.last_error = tostring(err):sub(1, 120)
@@ -23652,6 +23653,7 @@ dbg.extra = function()
         spawn_triggers = CFG.spawns and CFG.spawns.report() or nil, -- 12.155
         gimmick_sync = CFG.gsync and CFG.gsync.report() or nil, -- 12.82
         dinner_chair = CFG.chair and { hooked = CFG.chair.hooked, state = CFG.chair.state, error = CFG.chair.error, n = CFG.chair.n, lines = CFG.chair.lines } or nil, -- 13.54
+        mia_laptop = CFG.laptop and { n = CFG.laptop.n, lines = CFG.laptop.lines } or nil, -- 13.54
         enemy_targets = CFG.tgt and CFG.tgt.report() or nil, -- 10.18: who the enemies target and how far they are from each player (reads only)
         enemy_handover = CFG.own and CFG.own.report() or nil, -- 10.18: the enemy hand-over (experimental)
         disk_stalls = CFG.disk and CFG.disk.report() or nil, -- 12.36: file writes that stalled, and the slower pose pace used for them
@@ -36648,7 +36650,7 @@ end
 function GS.update(now)
     if not GS.on or now - GS.at < GS.EVERY then return end
     GS.at = now
-    if CFG.busy and CFG.busy.busy then GS.forget_all() if CFG.chair then CFG.chair.forget() end return end
+    if CFG.busy and CFG.busy.busy then GS.forget_all() if CFG.chair then CFG.chair.forget() end if CFG.laptop then CFG.laptop.forget() end return end
     if GS.corpse_look then pcall(GS.corpse_tick, now) end -- (13.50)
     pcall(GS.scan_step, now)
     GS.read(now)
@@ -36656,6 +36658,7 @@ function GS.update(now)
     pcall(GS.knock_tick, now)
     pcall(GS.tv_tick, now) -- (12.155)
     pcall(GS.flag_tick, now) -- (13.9)
+    if CFG.laptop then pcall(CFG.laptop.tick, now) end -- (13.54)
 end
 function GS.receive(payload)
     local seq, key, n, from, to, d = tostring(payload):match("^(%d+)|([^|]+)|(%d+)|([%w_]+)|([%w_]+)|?(%d*)$")
@@ -36799,6 +36802,49 @@ pcall(function()
     end, function(ret) return ret end)
     C.hooked = true
 end)
+end
+
+-- (13.54, the owner: "computer cutscene with mia has no video of her speaking") 13.51 shares the laptop's press and leaves the scene to the laptop's own script, BeforeEvent_State (InteractTest: compares the
+-- button's InteractSuccessCount, which successInteract raises: proven in the engine's code) -> EventState (VideoDisp, the video, and GameEventSet, the scene). The scene is not forced any more, so the press
+-- must not fail unseen: looked at LOOK_S later, written down, and if the script still waits its own next step is set. NOT TRIED in a game.
+CFG.laptop = { on = true, LOOK_S = 2, n = { pressed = 0, started = 0 }, lines = {} }
+do
+local C, GS = CFG.laptop, CFG.gsync
+function C.note(text)
+    C.lines[#C.lines + 1] = string.format("%.1f %s", os.clock(), text)
+    while #C.lines > 12 do table.remove(C.lines, 1) end
+    pcall(say, "Mia's laptop: " .. text)
+end
+function C.pressed(c, now)
+    C.n.pressed = C.n.pressed + 1
+    local root = c:call("get_GameObject"):call("get_Transform"):call("get_Parent"):call("get_GameObject")
+    local go = GS.child(root, "Fsm_Ch4BeforeEvent")
+    local fsm = go and go:call("getComponent(System.Type)", sdk.typeof("via.fsm.Fsm"))
+    if fsm == nil then C.note("its script is not found") return end
+    fsm:add_ref()
+    C.lap = { fsm = fsm, box = GS.child(root, "movieBox_sm2482"), look_at = now + C.LOOK_S }
+end
+function C.tick(now)
+    local L = C.lap
+    if not L or now < L.look_at then return end
+    local st = GS.state(L.fsm)
+    if not L.looked then
+        L.looked, L.look_at = true, now + 8
+        C.note("2 s after their press: its script is in " .. tostring(st) .. (st == "EventState" and " (video and scene started)" or ""))
+        if st == "BeforeEvent_State" and GS.has(L.fsm, "EventState") then
+            local ok = GS.put(L.fsm, "EventState")
+            C.n.started = C.n.started + 1
+            C.note("it still waited: its next step EventState is set" .. (ok and "" or " (failed)"))
+        end
+        return
+    end
+    local drawn, playing
+    pcall(function() drawn = L.box:call("get_DrawSelf") playing = CFG.jack.s.path end)
+    C.note(string.format("10 s after: script %s, video box drawn %s, my player plays %s", tostring(st), tostring(drawn), tostring(playing):match("[^/]+$") or "nothing"))
+    pcall(function() L.fsm:release() end)
+    C.lap = nil
+end
+function C.forget() C.lap = nil end
 end
 
 -- (12.65, 6 Dec, the owner: "I think the item box should be shared, lets do your safe Idea and the probe at the same time") THE SHARED ITEM BOX. The box's contents are app.ItemBoxData
