@@ -65,21 +65,3 @@ class R:
         out=[o for o in out if not o.startswith(('Group=','ChildGroup=5','GrandChildGroup=5'))]
         if brief and not out and depth: return None
         return n.replace('app.','')+'{'+', '.join(map(str,out))+'}'
-def fsm(i,b=None):
-    b=b or D[i]; H=[Q(b,0x14+8*k) for k in range(10)]
-    rs=[R(b,H[k]) for k in (0,3,4,5)]
-    so=H[7]; n=U(b,so); S=b[so+4:so+4+2*n].decode('utf-16le')
-    st=lambda o:S[o:].split('\0')[0]
-    # id -> object idx
-    p=H[9]; c=U(b,p); ids={}
-    for k in range(c): h,e,x=struct.unpack_from('<III',b,p+4+12*k); ids[h]=x
-    # state names: scan node records (nameoffset,0,id) unaligned
-    nodes={}; 
-    tr=H[1]; nst=U(b,tr); p=tr+4
-    trans=[]; allid=set()
-    raw=[U(b,q) for q in range(H[1],H[2]-3,4)]
-    for k in range(0x64,H[0]-12):
-        o,_,h=struct.unpack_from('<III',b,k)
-        if _==0 and o<n and h>0xffff and (o==0 or S[o-1]=='\0') and h not in nodes: 
-            cnt=b[k+12:k+24]; nodes[h]=(st(o),k)
-    return dict(b=b,H=H,rs=rs,ids=ids,nodes=nodes,raw=raw,S=S,st=st)
