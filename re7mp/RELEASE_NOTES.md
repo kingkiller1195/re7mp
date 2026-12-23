@@ -2,6 +2,14 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 37
+
+**Everyone needs this version, above all if you have alpha 35:** a fault in alpha 35 could leave a player unable to walk, which alpha 36 repaired. **This version has not been played yet**, so save often and please send a bug report from every player if something is wrong. Please check that your launcher shows v0.13 alpha 37.
+
+- **Ethan's watch:** the other player's watch could be hollow, with their arm showing through it. Its screen should be there now and show their health.
+
+Everything from alpha 36 is in it too.
+
 ## v0.13 alpha 36
 
 **Everyone needs this version, above all if you have alpha 35:** a fault in alpha 35 could leave a player unable to walk. **Nothing in it has been played yet**, so save often and please send a bug report from every player if something is wrong. The host's report helps most. Please check that your launcher shows v0.13 alpha 36.
