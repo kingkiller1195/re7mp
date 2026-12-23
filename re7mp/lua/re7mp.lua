@@ -50143,9 +50143,37 @@ function G.limits(now)
     G.insects = table.concat(out, "; ")
 end
 -- (13.53, 23 Dec) SOUNDS THAT ONLY ONE GAME STOPS. Mia's fight music is the sound state BATTLE_MIA: her clips and c01e04_00 set LV1, and END is set by the PLAYER's half of the finish
--- (em2000_Battle2_Finish_PL_v1), which only the grabbed player's game (the host's) runs. Eveline's ringing (SND_FSM_BGM_EVELINE_SIGN, an endless loop) is stopped by the last steps of
--- 900_EngineRoomEvelineActive_BGM; the game that is pulled from story step 900 to 950 has that script switched off first. Both are stopped here with the game's own calls.
-G.snd = { log = {}, nums = {}, MIA = 0x14961e19, FLASH = 0x15714db8, END = 0x1f92fc44, OFF = 0x37798a64 }
+-- (em2000_Battle2_Finish_PL_v1), which only the grabbed player's game (the host's) runs. Both sounds here are stopped with the game's own calls.
+-- (13.54, 23 Dec, the owner: "Ringing continues after finding Ethan") EVELINE'S RINGING, checked against the level, sound and script files; 13.53's fix was right, its cause was not:
+--   * 900_EngineRoomEvelineActive_BGM (FSM 20670) starts it (trigger 0x9060dac3, an endless loop) and the sound state FLASHBACK, then waits (9629A6CD) until 900_EngineRoomEvelineActiveMessage of the
+--     SAME game is at its end; only then come the end sound, the stop (0xeeca66f4) and the state off. That sound script is never switched off by a story step (its EndType is None).
+--   * The MESSAGE script is (EndType Auto: off once the story is past 900). Its end also raises the flag that moves the story to 950. So the player whose message ends second gets 950 from the other game,
+--     the message script is switched off before its end, and the sound script waits for ever: the ringing never stops. It can be either player, whoever is second.
+--   * 0xeeca66f4 is the stop for exactly that loop, for all objects at once, with a 5 s fade; when nothing rings it does nothing. The ringing of Mia's scenes (c04e20_00 / c04e21_00) is started AND
+--     stopped by a mark in her animation: a scene cut short misses the stop (0x070d5c46).
+-- So: as before one stop 1.5 s after the step; and now also whenever that script is seen waiting with the story already past 900 (walked in late, or a load or Retry there), once each time. Past step 300
+-- of the next chapter nothing is stopped any more (500_FlashBackStartBGM rings on purpose). NOT TRIED in a game: that the script starts again after a load.
+G.snd = { log = {}, nums = {}, MIA = 0x14961e19, FLASH = 0x15714db8, END = 0x1f92fc44, OFF = 0x37798a64,
+    RINGER = "900_EngineRoomEvelineActive_BGM", RING_WAITS = "9629A6CD", RING_EVERY = 2, ring_look = -100, n = { ring_stops = 0, ring_late = 0, ring_dropped = 0 } }
+-- (13.54) the step the ringing's script is in, by its name in this game ("no script": not loaded here)
+function G.snd.ringer()
+    local st = "no script"
+    pcall(function()
+        local go = scene_object():call("findGameObject(System.String)", G.snd.RINGER)
+        local fsm = go and go:call("getComponent(System.Type)", sdk.typeof("via.fsm.Fsm"))
+        if fsm then st = tostring(fsm:call("getCurrentState(System.UInt32)", 0)):gsub("[^%w_]", "") end
+    end)
+    return st
+end
+function G.snd.stop_ringing(second, why)
+    local S = G.snd
+    S.n.ring_stops = S.n.ring_stops + 1
+    S.last_ring = string.format("%.1f %s; its script was at %s", os.clock(), why, S.ringer())
+    G.note("sound: Eveline's ringing: " .. S.last_ring)
+    S.stop({ "snd_bgm_STOP_EVELINE_SIGN", "snd_bgm_EVELINE_SIGN" }, 0xeeca66f4, "Eveline's ringing")
+    if second then S.stop({ "snd_bgm_EVELINE_APPEAR" }, 0x070d5c46, "the ringing of Mia's scene") end
+    S.set(S.FLASH, S.OFF, "the flashback sound is off")
+end
 function G.snd.state(group) -- the state the game has now (nil: never set)
     local td, out = sdk.find_type_definition("via.wwise.WwiseManager"), nil
     pcall(function()
@@ -50176,20 +50204,32 @@ end
 function G.snd.tick(now)
     local S = G.snd
     if S.mia_at and now >= S.mia_at then S.mia_at = nil S.set(S.MIA, S.END, "Mia is dead: her fight music ends") end
+    local ship, mine
     for _, r in pairs(CFG.flow and CFG.flow.flows or {}) do
         local n = tonumber(r.num)
         if n and (r.name == "c04_1_MainFlow" or r.name == "c04_2_MainFlow") then
+            if r.name == "c04_1_MainFlow" then ship = n else mine = n end
             local old = S.nums[r.name]
             S.nums[r.name] = n
             if old and n > old and ((r.name == "c04_1_MainFlow" and n >= 950) or (r.name == "c04_2_MainFlow" and n >= 150 and n < 300)) then S.ring_at, S.ring_2 = now + 1.5, r.name == "c04_2_MainFlow" end
         end
     end
     -- (in the mine only when no scene plays: c04e20_00 and c04e21_00 have a ringing of their own, started and stopped by Mia's clip)
+    if S.ring_at and S.ring_2 and (mine or 0) >= 300 then S.ring_at, S.n.ring_dropped = nil, S.n.ring_dropped + 1 end -- (13.54) held up by scenes until her later sounds: too late to be sure what rings
     if S.ring_at and now >= S.ring_at and not (S.ring_2 and CFG.guard and CFG.guard.why(now)) then
         S.ring_at = nil
-        S.stop({ "snd_bgm_STOP_EVELINE_SIGN", "snd_bgm_EVELINE_SIGN" }, 0xeeca66f4, "Eveline's ringing")
-        if S.ring_2 then S.stop({ "snd_bgm_EVELINE_APPEAR" }, 0x070d5c46, "the ringing of Mia's scene") end
-        S.set(S.FLASH, S.OFF, "the flashback sound is off")
+        S.stop_ringing(S.ring_2, S.ring_2 and "story step after Mia's choice" or "story past 900")
+        S.ring_told = not S.ring_2 -- (a script still waiting now has had its stop)
+    end
+    -- (13.54) the ringing's script seen waiting although the story is past 900: nothing in this game ends it any more
+    if not S.ring_at and (ship or 0) >= 950 and (mine or 0) < 300 and now - S.ring_look >= S.RING_EVERY then
+        S.ring_look = now
+        local waits = S.ringer():find(S.RING_WAITS, 1, true) ~= nil
+        if not waits then S.ring_told, S.ring_wait = nil, nil
+        elseif not S.ring_told then
+            S.ring_wait = S.ring_wait or now
+            if now - S.ring_wait >= 1.5 then S.ring_told, S.ring_wait, S.n.ring_late = true, nil, S.n.ring_late + 1 S.stop_ringing(false, "started or found ringing past 900") end
+        end
     end
 end
 function G.run_jobs()
@@ -50216,6 +50256,7 @@ function G.update(now)
     end
 end
 function G.report() return { about = "13.4: Marguerite's pit fight, her door scene and her insects", on = G.on, counts = G.n, insects = G.insects, last_error = G.last_error, log = G.lines,
+    ringing = { counts = G.snd.n, last = G.snd.last_ring, script = G.snd.ring_told and "waits, stopped" or nil }, -- (13.54)
     summons = { hooked = G.sum_hooked, calls = G.sum_calls, gave_none = G.sum_zero, bugs = G.sum_got, last = G.sum_last } } end -- (13.39)
 end
 
