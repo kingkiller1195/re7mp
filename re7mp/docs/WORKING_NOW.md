@@ -4,6 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
+| Claude A and a helper | 23 Dec, 12:15 | BioRand seeds: the host's launcher sends its seed to the others (`biorand_seed.*`, `engine.*`, `packet.hpp`, the BioRand page in `gui_win.cpp`, docs/BIORAND.md) | 13.66 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
