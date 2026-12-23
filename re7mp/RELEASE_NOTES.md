@@ -2,6 +2,40 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 34
+
+**Everyone needs this version. Nothing in it has been played yet**, and it changes a lot, so please send a bug report from every player if something is wrong. The host's report helps most. Please check that your launcher shows v0.13 alpha 34.
+
+New for both players:
+
+- **Placed remote bombs** now show for the other player, with their explosion and sound.
+- **Antique coins** can be discarded onto the ground, and either player can pick them up.
+- **Ethan's watch** now shows on the other player's wrist from the main house on, with their health on it.
+- **The lug wrench** is one for both players.
+
+Enemies:
+
+- **Molded** now react when a joiner's explosion or shot tears off an arm or a leg, and the fat Molded can burst on a joiner's screen too.
+- **Jack in the garage:** the car should no longer explode in the middle of his grab, and he no longer holds his weapons while he sits in the car.
+- **Jack in the main house** should no longer stand still and then teleport after the bathroom scene, or walk away through walls on a joiner's screen.
+- **Mia's chainsaw and fight music** should stop when she is beaten. The ringing after Mia pulls Ethan out on the ship should stop too.
+
+Story and puzzles:
+
+- **On the ship:** the paintings, the lift doors, Alan's calls and Mia's laptop now work for both players. Nobody should be pulled into the exploding scene early any more.
+- **The cooler in the dissection room and the falling grate** now open and fall for both players.
+- **Movable objects** stay in the same place for both players again. This was broken since alpha 26.
+- **Joiners keep their own unlock rewards** in the item box. A save that has already lost them does not get them back.
+- **The same item for both players** should happen much less often.
+
+The other player's body:
+
+- **Spectating:** the other player no longer flickers, their name shows, and your own body should no longer fall or turn while you fly around.
+- **Animations:** running no longer flips back and forth, the gun pose no longer gets stuck, and the correct hand is cut off now. Ladders, the bolt cutters, phone calls and most interactions should look better and start sooner.
+- **After a death and retry**, a missing body should come back. We do not know the cause yet, so please report it if it still happens.
+
+Joiners should also no longer get a short stutter every 2 seconds in some cutscenes.
+
 ## v0.13 alpha 33
 
 **Everyone needs this version.** The enemy changes were seen working in tests on one PC, but not yet in a real play session. The change to repeated button presses has not been tried in the game yet. Please send a bug report from every player if something is wrong, and check that your launcher shows v0.13 alpha 33.

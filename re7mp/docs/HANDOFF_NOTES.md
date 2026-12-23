@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.53 (not released), 23 Dec, by Claude B: placed remote bombs, coins on the ground, blasts on Molded, the fat Molded's burst, the morgue's cooler and grate, Mia's music, the ringing, small finds from the logs
+## 13.53 (v0.13 alpha 34), 23 Dec, by Claude B: placed remote bombs, coins on the ground, blasts on Molded, the fat Molded's burst, the morgue's cooler and grate, Mia's music, the ringing, small finds from the logs
 
 Nothing of this was run in a game. `tools/lua_1353.py` covers the bombs and the coins against a small stand-in. Reports read: 23 Dec 02:03 (both sides) and the joiner's running session, all on 13.48.
 
@@ -20,7 +20,7 @@ Nothing of this was run in a game. `tools/lua_1353.py` covers the bombs and the 
 - **Open:** Pete in the tape (his unshared step is in the journal now), the porch swing (no code for it), two quick Molded that came back after their death (the host's report is needed), kills refused in the seconds after a cutscene, `sm1866_ShipFloorHatch01A_EventBefore` not read.
 - **Next report:** "marguerite: sound:" lines (Mia: "state was 3981dbdc" = the music had been left on; the flashback sound: "6277173e" on the host proves the guess), `remote_bombs.counts` (told / drawn / blasts), a coin's "is on the ground here too", `staggers.counts.lost_parts`, "dead but no death action of its own" on an Em4200, "morgue cooler ... like the other player's", "made the duct cover fall", no "_Got switched on", "turned up here later: removed", drawer lines with "of <furniture>".
 
-## 13.52 (23 Dec): spectating, the ship's paintings, the other player's body (pushed, NOT released, not run in a game)
+## 13.52 (23 Dec): spectating, the ship's paintings, the other player's body (v0.13 alpha 34, not run in a game)
 
 From a play session on 13.48 (one live file, the joiner's; the host's report was not there).
 
@@ -33,7 +33,7 @@ From a play session on 13.48 (one live file, the joiner's; the host's report was
 Read in the next report: `health.dead_wait.ghost` (gravity_off / gravity_on), `health.low_body.root` (`clock_back`, `far_from_camera`, `far_last`), `health.real_body.looks` (`bad`, `last`, `made_again`), "painting at" lines, `health.puzzle_sync` (arts_told, arts_set, art_errors). The HOST's file is the one that matters for the missing body.
 Checks: `tools/lua_1352.py`.
 
-## 13.51 (pushed, NOT released), 23 Dec, by Claude A: the 23 Dec 02:03 report (13.48 in both games) and the ship's tape as it was played that night
+## 13.51 (v0.13 alpha 34), 23 Dec, by Claude A: the 23 Dec 02:03 report (13.48 in both games) and the ship's tape as it was played that night
 
 **Nothing here was seen in a game yet.** The causes come from the two reports, the owner's running game (joiner, 13.48) and the game's own files; the code ran only in a made-up game (`tools/lua_1351.py`, `tools/lua_1350.py`). Check first: the garage car, then everything in FF050.
 
@@ -66,7 +66,7 @@ Stand-in and Molded:
 
 What to read in the next report: gimmick sync counts `unnamed_set`, `unnamed_left`; garage lines "my car's own explosion timer", "the runner's explosion", "Jack at the wheel"; "jack park"; "mutated jack does"; `story.force.sequence.last`, `not_first`; the gap between "their Ethan is in a scripted move" and `scripted_moves.entries[].at`; `guard_flag_only`; `auto_repeats`.
 
-## 13.50 (pushed, NOT released), 23 Dec, by Claude A: thirteen things from the 23 Dec 01:12 and 01:23 reports (both 13.48 in both games, the owner the joiner)
+## 13.50 (v0.13 alpha 34), 23 Dec, by Claude A: thirteen things from the 23 Dec 01:12 and 01:23 reports (both 13.48 in both games, the owner the joiner)
 
 **Nothing here was seen in a game yet.** The causes below come from the two reports and the game's own files; the code was only run in a made-up game (`tools/lua_1350.py`).
 
