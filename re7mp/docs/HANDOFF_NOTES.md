@@ -1,6 +1,19 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.67 (NOT released), 23 Dec, by Claude D and three helpers: crates that burst for both, the guest house fridge, Jack's weapons, the watch, menus that are off
+## 13.68 (NOT released), 23 Dec, by Claude D and two helpers: the trap room's door keypad, one set of Zoe's ingredients
+
+| Asked | Cause and change | State |
+|---|---|---|
+| "Happy birthday correct code should sync keypad for both" | the other game got only the story flag, its door script waited for its own panel. The result is sent now (`CFG.bday.pad*`, on the gimmick sync message) and the other panel and door go on without moving a player who is away | cause from a report, fix not tried |
+| "Happy birthday wrong code should exit both out of keypad after entering" | a wrong result was never sent. Now a player at the keypad is let out through the game's own exit; away = nothing happens. Right beats wrong | cause from the code, fix not tried |
+| Zoe's ingredients: "the game should think both players have it when only one has it" | the presser carries it, the other's copy is taken out again; `app.fsm.ItemTest` for the two ids passes for both (`CFG.zoe`, message 63 "z|arms|heads"). In doubt both keep a copy | not tried |
+| Build number in `defaults.json` | was left at 13.66 in alpha 43 (only `lua_defaults.py` compares it) | fixed |
+
+- The owner means only the door keypad; the tape's picture and word locks are untouched.
+- **Read next:** `zoe_items` (`test_seen` true for both ids, `copy`, `lines`).
+- **Known gap:** Zoe's ingredients with 3 or 4 players were only reasoned through.
+
+## 13.67 (v0.13 alpha 43), 23 Dec, by Claude D and three helpers: crates that burst for both, the guest house fridge, Jack's weapons, the watch, menus that are off
 
 | Asked | Cause and change | State |
 |---|---|---|
