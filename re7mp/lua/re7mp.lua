@@ -28424,18 +28424,21 @@ end
 CFG.wmesh = {
     MSG = 17, on = true, -- (on: remembered as weapon_models)
     SCAN_EVERY = 0.5, SEND_GAP = 1, KEEPALIVE = 8, KNIFE_SETTLE = 0.5, TTL = 30,
-    MAX_OBJECTS = 100, MAX_DEPTH = 2, MAX_PATH = 90, LOAD_WAIT = 10, MAKE_EVERY = 2, MAX_FAILS = 3, SAY_MAX = 40,
+    MAX_OBJECTS = 200, MAX_DEPTH = 2, MAX_PATH = 90, -- (13.59: 100 -> 200 objects: about 60 hang under a player with an empty bag, every item in the bag adds one to three; counted in walk_capped)
+    LOAD_WAIT = 10, MAKE_EVERY = 2, MAX_FAILS = 3, SAY_MAX = 40,
     SPARE_MAX = 4,            -- (13.41) copies kept hidden on the hand for a switch back (W.spare)
     MAKES_PER_MIN = 12,       -- (10.16) at most this many copies are made in a minute (the 10.15 file: 74 made and 73 destroyed in one session)
     SKIP = {}, -- (10.16) wp0060, the chainsaw, was never sent or made (the Jack crash report came in that fight). (12.108, the owner: "chainsaw didnt spawn in for host": the crash
     -- was later found to be addManualDamage during Jack's grab (12.97), so the chainsaw is shown in the other player's hand like any weapon)
     -- (13.18, the owner: "when someone heals and splashes healing over their hand, nothing is held and being splashed") the healing bottles (sm1852_AntisepticSolutionMedium_Item, sm1853_...Strong_Item) are
     -- Props/ models, so the Weapon/ rule of 10.16 left them out: "not_a_weapon_last" in the reports, drawn in the healer's hand in 561 of their lines
-    TOOLS = { "cutter", "antisepticsolution",
-        "depressant", "steroid", "key",
-        "strawdoll", "coilspring", "dollfinger" }, -- (13.42, the owner: "the straw doll in happy birthday doesnt show when the other player is lighting it", the winding key and the clown's finger) (13.41; "key": the owner: "snake key didnt show going in to the lock but the lock unlocked", a key in the hand is shown on the stand-in too)
-    -- (13.41, 22 Dec 03:10 report, the owner: "steroids arent visible on the other player while they are using it", "stabiliser doesnt show when being used by other
-        -- player": the host's file, weapon_models.not_a_weapon_last = "sm1928_Depressant_Item (Props/sm1928_Depressant/...)", 81 held items left out while pl0000_Hands_Injection played)
+    -- (13.59, 23 Dec, the owner: "Item visibility (steroids, boltcutters, corrosive)") NO LIST OF NAMES ANY MORE (W.TOOLS): the game says itself what is held. The game calls the steroids "Stimulant"
+    -- (sm1927_Stimulant_Item), so "steroid" (13.41) never matched anything. In the game's own prefabs everything that is ever held has an app.Weapon component (or a kind of it: WeaponItem, WeaponGun)
+    -- with the place in the hand (AttachParam): weapons, both healing bottles, steroids, stabiliser, time bomb, remote bomb, candle, glasses, bolt cutters. The other 80 "_Item" prefabs (keys, statues,
+    -- fuses, repair kit, corrosive, lantern) have no such component and no model at all: nothing of them is ever in the hand. What did match "key" was a thing just picked up (…_Get,
+    -- …_DetailSearchItem hang under the player for a while, still drawn, at no place in the hand).
+    PICKED_UP = { "_Get", "DetailSearch", "Bullet" }, -- (a wpNNNN name without that component that is a pickup, not a weapon: wp1011_HandgunBullet_Get)
+    REMEDIES = { "antisepticsolution", "depressant", "stimulant" }, -- used up in the hand: they come before a gun that is still drawn
     REMEDY = "antisepticsolution", -- (12.108) held tools shown in the other player's hand (W.eval)
     CUTTER_MESH = "Weapon/wp1100_chaincutter/wp1100_chaincutter", CUTTER_MDF = "Weapon/wp1100_chaincutter/wp1100", -- (13.38) the cutters a chain cut draws (see W.scan_local)
     JOINTS = { "R_Wep", "R_Hand", "R_Wrist" },
@@ -28498,14 +28501,41 @@ local function drawn(go)
     return nil
 end
 
+-- (13.59) which things were told, shown and left out, and how often: the log keeps only the first SAY_MAX lines, so nobody could say what the host held on the owner's picture of 23 Dec
+W.tallies = { told = {}, shown = {}, left_out = {} }
+function W.tally(what, name)
+    local t = W.tallies[what]
+    if t[name] == nil then
+        local k = 0
+        for _ in pairs(t) do k = k + 1 end
+        if k >= 40 then return end
+    end
+    t[name] = (t[name] or 0) + 1
+end
+
+-- (13.59) does the game hold this object in a hand? Its app.Item names its app.Weapon; a weapon made for a scene has only the component.
+function W.held_kind(go, item)
+    local w = nil
+    if item ~= nil then
+        local ok, v = pcall(function() return item:call("get_weapon") end)
+        if ok then w = v end
+    end
+    if w == nil then
+        local ok, v = pcall(function() return go:call("getComponent(System.Type)", sdk.typeof("app.Weapon")) end)
+        if ok then w = v end
+    end
+    return w ~= nil
+end
+
 -- One child of my player: the record of a weapon / item that is drawn and has a mesh and a material, or nil (and why not).
 function W.eval(go, name)
     local MP = CFG.mprobe
     local is_wp = name:match("^wp%d%d%d%d") ~= nil and not name:find("Light", 1, true)
-    local is_item = false
-    if not is_wp and not name:match("^Shadow") and not name:find("Light", 1, true) then
+    local is_item, item = false, nil
+    if not name:match("^Shadow") and not name:find("Light", 1, true) then
         local okc, c = pcall(function() return go:call("getComponent(System.Type)", sdk.typeof("app.Item")) end)
         is_item = okc and c ~= nil
+        item = is_item and c or nil
     end
     if not (is_wp or is_item) then return nil end
     if drawn(go) ~= true then return nil end
@@ -28514,15 +28544,17 @@ function W.eval(go, name)
     local mesh = MP.text((MP.try(mc, { "getMesh", "get_Mesh" })))
     local mdf = MP.text((MP.try(mc, { "get_Material", "getMaterial" })))
     if not mesh or not mdf then return nil end
-    -- (10.16) a weapon only: an app.Item that is not a wp#### object counts only when its model is a Weapon/ file (the 10.15 file sent a Props/ puzzle object, the antiseptic bottle ...)
-    -- (12.108, 12 Dec, the owner: "The boltcutters are also invisible too") the cutters in the hand are an app.Item (ChainCutter) whose model is not a Weapon/ file, so it was left out
-    -- ("not_a_weapon": 1 in the joiner's file, 8 in the host's). A held tool (W.TOOLS, by its object name or model) is shown like a weapon.
-    local tool = false
-    for _, w in ipairs(W.TOOLS or {}) do if name:lower():find(w, 1, true) or mesh:lower():find(w, 1, true) then tool = true end end
-    if not is_wp and not tool and not stem(mesh, ".mesh"):lower():match("^weapon/") then
-        W.n.not_a_weapon = W.n.not_a_weapon + 1
-        W.not_a_weapon_last = name .. " (" .. tostring(mesh) .. ")"
-        return nil
+    -- (10.16) a weapon only: the 10.15 file sent a Props/ puzzle object. (13.59) Told by the game's own component, see CFG.wmesh.PICKED_UP. A wpNNNN name without it is still shown (as before)
+    -- unless it is a pickup.
+    if not W.held_kind(go, item) then
+        local picked = not is_wp
+        for _, w in ipairs(W.PICKED_UP) do if name:find(w, 1, true) then picked = true end end
+        if picked then
+            W.n.not_a_weapon = W.n.not_a_weapon + 1
+            W.not_a_weapon_last = name .. " (" .. tostring(mesh) .. ")"
+            W.tally("left_out", name)
+            return nil
+        end
     end
     local numb = (name .. " " .. mesh):lower():match("wp%d%d%d%d")
     if numb and W.SKIP[numb] then
@@ -28531,8 +28563,8 @@ function W.eval(go, name)
         return nil
     end
     local rec = { go = go, name = name, mesh = stem(mesh, ".mesh"), mdf = stem(mdf, ".mdf2"), px = 0, py = 0, pz = 0, qw = 1, qx = 0, qy = 0, qz = 0, joint = "R_Wep" }
-    rec.remedy = name:lower():find(W.REMEDY, 1, true) ~= nil -- (13.18)
-        or name:lower():find("depressant", 1, true) ~= nil or name:lower():find("steroid", 1, true) ~= nil -- (13.41) the syringes, too, come before a gun still drawn
+    rec.remedy = false -- (13.18, 13.41: the syringes too; 13.59: the steroids by the game's name for them)
+    for _, w in ipairs(W.REMEDIES) do if name:lower():find(w, 1, true) then rec.remedy = true end end
     rec.knife = name:lower():find("knife", 1, true) ~= nil or rec.mesh:lower():find("knife", 1, true) ~= nil
     pcall(function()
         local tr = go:call("get_Transform")
@@ -28570,7 +28602,7 @@ function W.scan_local()
         local okc, child = pcall(function() return t:call("get_Child") end)
         if not okc then return end
         local guard = 0
-        while child ~= nil and guard < 80 and count < W.MAX_OBJECTS and not found() do
+        while child ~= nil and guard < 160 and count < W.MAX_OBJECTS and not found() do
             guard, count = guard + 1, count + 1
             local okg, cgo = pcall(function() return child:call("get_GameObject") end)
             if okg and cgo ~= nil then
@@ -28588,6 +28620,7 @@ function W.scan_local()
         end
     end
     walk(xf, 1)
+    if count >= W.MAX_OBJECTS then W.n.walk_capped = (W.n.walk_capped or 0) + 1 end -- (13.59)
     local rec = best or knife
     -- (12.109, the owner: "boltcutters are still invisible") the 12.108 files never saw the cutters under the cutting player. During a cut (a scripted move from the sm0316 chain), the
     -- names of everything under my player are written once per cut (weapon_models.cut_evidence), to find where the cutters' model is.
@@ -28713,6 +28746,7 @@ function W.sender(now, there)
         W.sent_text, W.sent_key, W.sent_at = text, key, now
         W.n.sent = W.n.sent + 1
         net_send(W.MSG, text)
+        if changed and rec then W.tally("told", tostring(rec.name)) end
         if changed and key ~= "-" then W.note("I hold " .. tostring(rec and rec.name) .. " (" .. key .. "), sent") end
     end
 end
@@ -28923,6 +28957,7 @@ function W.finish(c, g, now)
     pcall(function() c.go:call("set_DrawSelf", true) end)
     pcall(tracer.crumb, "clean", "weapon model: on the hand")
     W.n.parented = W.n.parented + 1
+    W.tally("shown", g.key:match("^[^|]+"))
     W.status = "on the hand: " .. g.key
     W.note(string.format("%s is on the other player's %s (grip %s)", g.key, joint, g.grip))
 end
@@ -28981,22 +29016,38 @@ end
 -- (13.50, 23 Dec, the owner: "the boltcutters appear after use and then disappear") THE CUTTERS COME WITH THE MOVE. The jail door's cut counts as a cutscene in the cutting player's game, so its look at
 -- the hand was held for the whole move (host: the move 1521.9, "I hold wp1100" 1527.1) and the cutters were shown as the cut ended. The move itself is told at once, so while the other player's
 -- scripted move is a chain cut (sm0316) their body holds the cutters, whatever was told about the hand, and as soon as it is over it does not. NOT TRIED in a game.
+-- (13.59) ONE TABLE FOR EVERY SCRIPTED MOVE WITH A TOOL, with the game's own place in the hand. Such a tool is an object of the lock (door, stove, switch) with an app.GameEventAction whose RootJointName
+-- is R_Wep or R_Hand: each frame it is put at that joint of this game's own PLAYER plus StartPosition / StartAngle. All such objects of the game's level files were listed (11 kinds); below are those
+-- a player holds. The corrosive bottle (13.51) hung at the joint itself, turned wrong by (150, 60, 90) degrees and 10 cm off: here it is as in the game. The cutters' own clip (wp1100_Interact_ChainCut)
+-- leaves their root where the joint is: 0 is right for them, only the blades do not move. pos in m, ang in degrees (turned y, x, z: checked against the guns' numbers).
 function W.their_weapon()
     local J = CFG.jack
     if not (J and J.alive and J.alive()) then return W.got, false end
-    if W.CUTTERS == nil then
-        W.CUTTERS = { mesh = W.CUTTER_MESH, mdf = W.CUTTER_MDF, key = W.CUTTER_MESH .. "|" .. W.CUTTER_MDF, px = 0, py = 0, pz = 0, qw = 1, qx = 0, qy = 0, qz = 0, joint = "R_Wep",
-            grip = "0.000 0.000 0.000 1.0000 0.0000 0.0000 0.0000 R_Wep" }
-        local b = "Props/sm2186_Solution01A/sm2186_Solution01A" -- (13.51)
-        W.BOTTLE = { mesh = b, mdf = b, key = b .. "|" .. b, px = 0, py = 0, pz = 0, qw = 1, qx = 0, qy = 0, qz = 0, joint = "R_Wep", grip = W.CUTTERS.grip }
+    if W.MOVE_TOOLS == nil then
+        local function tool(list, mesh, mdf, joint, pos, ang)
+            local a, b, c = math.rad(ang[1]) / 2, math.rad(ang[2]) / 2, math.rad(ang[3]) / 2
+            local cx, sx, cy, sy, cz, sz = math.cos(a), math.sin(a), math.cos(b), math.sin(b), math.cos(c), math.sin(c)
+            local g = { list = list, mesh = mesh, mdf = mdf, key = mesh .. "|" .. mdf, joint = joint, px = pos[1], py = pos[2], pz = pos[3],
+                qw = cy * cx * cz + sy * sx * sz, qx = cy * sx * cz + sy * cx * sz, qy = sy * cx * cz - cy * sx * sz, qz = cy * cx * sz - sy * sx * cz }
+            g.grip = string.format("%.3f %.3f %.3f %.4f %.4f %.4f %.4f %s", g.px, g.py, g.pz, g.qw, g.qx, g.qy, g.qz, joint)
+            return g
+        end
+        local bottle, doll = "Props/sm2186_Solution01A/sm2186_Solution01A", "Props/sm1816_StrawDoll/sm1816_StrawDoll"
+        W.CUTTERS = tool("sm0316", W.CUTTER_MESH, W.CUTTER_MDF, "R_Wep", { 0, 0, 0 }, { 0, 0, 0 })
+        W.MOVE_TOOLS = { W.CUTTERS,
+            tool("sm9274", bottle, bottle, "R_Wep", { -0.035, -0.055, -0.081 }, { 150, 60, 90 }), -- the corrosive: doors and lock boxes
+            tool("sm1790", doll, doll, "R_Wep", { -0.18, -0.024, 0.15 }, { 0, 54.729, 90 }), -- the straw doll over the stove (13.42 looked for it under the player)
+            tool("sm9379", "Weapon/wp0060_ChainSaw/wp0060_ChainSaw", "Weapon/wp0060_ChainSaw/wp0060", "R_Wep", { -0.245, -0.05, 0.152 }, { 0, -38.5, -90 }), -- the bar of the freezer room's door
+            tool("sm2139", "Weapon/wp1190_Knife/wp1190_Knife", "Weapon/wp1190_Knife/wp1190", "R_Hand", { -0.095, -0.034, 0.028 }, { 0, -55, -90 }), -- the tape over the garage shutter's switch
+        }
     end
+    -- (13.51, 23 Dec, the owner: "the corrosive isnt shown on the other player while using it on the door") as long as their move lasts, whatever was told about the hand
     local path = J.remote and J.remote.path
-    if type(path) == "string" and path:find("sm0316", 1, true) then return W.CUTTERS, true end
-    -- (13.51, 23 Dec, the owner: "the corrosive isnt shown on the other player while using it on the door") THE BOTTLE. The move was played on the stand-in (Interact_DissolvingAgent_sm9274, the doors and the
-    -- lock boxes alike), but the bottle (sm2186_Solution01A) is an object of the lock that the game pins to the hand (R_Wep) of whoever is the PLAYER of this game (app.GameEventAction.updateRootObject:
-    -- its RootID), so it was never in the other player's hand. Shown like the cutters: a copy in their right hand for as long as their pouring move lasts. NOT TRIED in a game: it may sit a little off.
-    if type(path) == "string" and path:find("sm9274", 1, true) then return W.BOTTLE, true end
-    if W.got and W.got.key == W.CUTTERS.key then return nil, false end
+    if type(path) == "string" then
+        for _, g in ipairs(W.MOVE_TOOLS) do if path:find(g.list, 1, true) then return g, true end end
+    end
+    -- the cutters told by the cut itself (W.scan_local, at the joint) come too late and are not shown; cutters really held have the game's own place in the hand (13.59: those were left out too)
+    if W.got and W.got.key == W.CUTTERS.key and (W.got.grip == nil or W.got.grip == W.CUTTERS.grip) then return nil, false end
     return W.got, false
 end
 
@@ -29008,6 +29059,7 @@ function W.tick(now)
         return
     end
     -- (10.16) while the game loads the copies are let go and never touched (the game frees them with the scene); during a cutscene or just after nothing new is made or changed
+    if CFG.anchor and CFG.anchor.hide_tools then pcall(CFG.anchor.hide_tools) end -- (13.59)
     local quiet = CFG.guard and CFG.guard.why(now)
     local _, cutting = W.their_weapon()
     if quiet and (W.move_ok(now, true) or (cutting and not (CFG.busy and CFG.busy.busy))) then quiet = nil W.n.move_frames = (W.n.move_frames or 0) + 1 end -- (12.79) (13.50: a cut)
@@ -29089,6 +29141,7 @@ function W.tick(now)
         W.copy, c = spare, spare
         pcall(function() c.go:call("set_DrawSelf", true) end)
         W.n.reused = (W.n.reused or 0) + 1
+        W.tally("shown", g.key:match("^[^|]+"))
         W.status = "on the hand: " .. g.key
     elseif spare then
         W.spare[g.key] = nil
@@ -29098,7 +29151,8 @@ function W.tick(now)
             W.status = "gave up on " .. g.key .. " (" .. W.fails[g.key] .. " failed tries)"
             return
         end
-        if now - W.make_at < (g.mesh:lower():find(W.REMEDY, 1, true) and 0.2 or W.MAKE_EVERY) then return end -- (13.18)
+        -- (13.18: a heal is over in 4 s) (13.59: nor do a syringe, the cutters or the bottle wait 2 s after the last weapon: only a real weapon does)
+        if now - W.make_at < ((cutting or not g.mesh:lower():find("^weapon/")) and 0.2 or W.MAKE_EVERY) then return end
         -- (10.16) at most MAKES_PER_MIN copies in a minute: a weapon that flips in and out of the hand must not make and destroy objects for ever
         local recent = {}
         for _, t in ipairs(W.make_times) do if now - t < 60 then recent[#recent + 1] = t end end
@@ -29265,7 +29319,7 @@ function W.report()
         on = W.on, crash_marker = tracer.wmesh_suspect or nil, status = W.state(), i_hold = W.local_rec, why_not = W.local_why, last_sent = W.sent_text,
         they_hold = g and { mesh = g.mesh, material = g.mdf, joint = g.joint, grip = g.grip, heard_s_ago = W.got_at and math.floor((os.clock() - W.got_at) * 10) / 10 or nil } or nil,
         copy = c and { key = c.key, parented = c.parented == true, joint = c.joint, grip = c.grip, age_s = math.floor((os.clock() - c.made_at) * 10) / 10 } or nil,
-        counts = W.n, failed_tries = W.fails, last = W.last, skipped_last = W.skipped_last, not_a_weapon_last = W.not_a_weapon_last, cut_evidence = W.cut_evidence, lines = W.lines,
+        counts = W.n, failed_tries = W.fails, last = W.last, skipped_last = W.skipped_last, not_a_weapon_last = W.not_a_weapon_last, cut_evidence = W.cut_evidence, lines = W.lines, things = W.tallies,
         heal_splash = { about = "13.18: the liquid of a heal on the other player", they_heal_now = W.splash.on, i_heal_now = W.i_heal(os.clock()), from = W.splash.from, ready = next(W.splash.parts) ~= nil, counts = W.splash.n, last_error = W.splash.last_error },
         candle_flame = { about = "13.15: the flame on the candle in their hand", they_say_lit = W.flame.on, mine_lit = W.flame.mine, burning_here = W.flame.run == true, from = W.flame.from, counts = W.flame.n, last_error = W.flame.last_error },
         ghost_clean = { about = "12.32: weapon objects (wpNNNN_..) found drawn under the friend's body and hidden (DrawSelf false); never the copy this module makes.", looks = W.ghost.looks,
@@ -43868,17 +43922,46 @@ end
 -- The object's own subtree first (their notes: the object holds InteractEventAction_Open > InteractEventAction_Open_PL, a GameEventAction with isTargetPlayer); only when that has none,
 -- its parent's (capped at MAX_PARTS, so a whole room is never pointed away from my player).
 A.NEAR_PART_M, A.NEAR_PART_DY = 2.0, 2.5
+-- (13.59) THE LOCK'S OWN TOOL IS NOT IN MY HAND. The cut or the pouring of the other player is played here on the stand-in, but the lock's cutters / bottle are pinned by their own part (RootJointName
+-- "R_Wep") to the hand of this game's PLAYER (app.GameEventAction.updateRootObject -> GameManager.getCharacter): me. So they hung in my own hand while the other player cut. Read in the game's code and
+-- level files, not seen. Their body has its own copy (CFG.wmesh, W.MOVE_TOOLS); this one is kept undrawn as long as the move plays on the stand-in. Nothing is pointed anywhere else, and the game
+-- switches the object on again the next time (setupActivate -> Util.setActive(go, isUpdate, isDraw)). Asked every frame (CFG.wmesh.tick); says once per move what it hid.
+A.HAND_JOINTS = { R_Wep = true, R_Hand = true, L_Wep = true, L_Hand = true }
+function A.hide_tools()
+    local E = A.event
+    if not (E and E.tools and E.started) then return end
+    local me = player_object()
+    for _, gea in ipairs(E.tools) do
+        -- (only what really hangs on MY player: the clown's pen is pinned the same way, to the clown)
+        local ok, go = pcall(function()
+            local root = gea:get_field("RootObjTemp")
+            return me and root and root:get_address() == me:get_address() and gea:get_field("TargetObjTemp") or nil
+        end)
+        if ok and go ~= nil and cc(go, "get_DrawSelf") == true then
+            cc(go, "set_DrawSelf", false)
+            A.n.tools_hidden = (A.n.tools_hidden or 0) + 1
+            if not E.tool_said then
+                E.tool_said = true
+                A.note(E.key .. ": the lock's own " .. tostring(cc(go, "get_Name")) .. " was in my hand: hidden (their body holds a copy)", true)
+            end
+        end
+    end
+end
 function A.retarget(c, key, near) -- (12.156) near: when the object and its parents have none, the player parts within NEAR_PART_M of it are taken
     if not A.ready() then return 0, "the stand-in is not ready" end
     local now = os.clock()
     local n, visits, route = 0, 0, "the object"
-    local seen = {}
+    local seen, tools = {}, {}
     local gea_type = sdk.typeof("app.GameEventAction")
     local function point(t, depth)
         if t == nil or visits >= A.WALK_VISITS then return end
         visits = visits + 1
         local g = cc(t, "get_GameObject")
         local gea = g and cc(g, "getComponent(System.Type)", gea_type)
+        if gea and #tools < 4 and cc(gea, "get_isTargetPlayer") ~= true then -- (13.59) a tool the game would put in MY hand
+            local okj, jn = pcall(gea.get_field, gea, "RootJointName")
+            if okj and A.HAND_JOINTS[tostring(jn)] then tools[#tools + 1] = gea end
+        end
         if gea and n < A.MAX_PARTS and cc(gea, "get_isTargetPlayer") == true then
             local okA, addr = pcall(gea.get_address, gea)
             local id = okA and tostring(addr) or tostring(gea)
@@ -43951,6 +44034,7 @@ function A.retarget(c, key, near) -- (12.156) near: when the object and its pare
         else
             A.event = { t0 = now, key = tostring(key):sub(1, 60), started = false, parts = n, route = route }
         end
+        if #tools > 0 then A.event.tools = tools end -- (13.59)
         A.note(string.format("%s: %d player part(s) pointed at the stand-in (from %s)", tostring(key):sub(1, 60), n, route))
     end
     return n
