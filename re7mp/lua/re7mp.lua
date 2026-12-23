@@ -23643,6 +23643,7 @@ dbg.extra = function()
         remote_bombs = CFG.rbomb and CFG.rbomb.report() or nil, -- 13.53
         spawn_triggers = CFG.spawns and CFG.spawns.report() or nil, -- 12.155
         gimmick_sync = CFG.gsync and CFG.gsync.report() or nil, -- 12.82
+        dinner_chair = CFG.chair and { hooked = CFG.chair.hooked, state = CFG.chair.state, error = CFG.chair.error, n = CFG.chair.n, lines = CFG.chair.lines } or nil, -- 13.54
         enemy_targets = CFG.tgt and CFG.tgt.report() or nil, -- 10.18: who the enemies target and how far they are from each player (reads only)
         enemy_handover = CFG.own and CFG.own.report() or nil, -- 10.18: the enemy hand-over (experimental)
         disk_stalls = CFG.disk and CFG.disk.report() or nil, -- 12.36: file writes that stalled, and the slower pose pace used for them
@@ -36451,6 +36452,7 @@ function GS.serve(key, list, now)
     -- came, so it is taken with my player already in place (taken at once, it found me elsewhere and went the way that skips the scene and the fight).
     -- (12.124) on the joiner only ADE_WAIT_JOINER_S: its boss is a copy of the host's, whose fight is already on (see CFG.story.ade_wait_s)
     if nm:match("_ADE_Event_Obj$") and os.clock() - (s.at or 0) < (state.role == "host" and GS.ADE_WAIT_S or GS.ADE_WAIT_JOINER_S) then GS.n.ade_waits = (GS.n.ade_waits or 0) + 1 return false end
+    if nm == "0_Event_MealScene_ADE_Event_Obj" and CFG.chair and CFG.chair.hold(s, r, cur, now) then return false end -- (13.54)
     do -- (12.90) a state that would take over my player is never set (Interact*, *Inventory*, *Pause*, *Pose*)
         local lt = s.to:lower()
         if lt:find("interact", 1, true) or lt:find("inventory", 1, true) or lt:find("pause", 1, true) or lt:find("pose", 1, true) then
@@ -36608,7 +36610,7 @@ end
 function GS.update(now)
     if not GS.on or now - GS.at < GS.EVERY then return end
     GS.at = now
-    if CFG.busy and CFG.busy.busy then GS.forget_all() return end
+    if CFG.busy and CFG.busy.busy then GS.forget_all() if CFG.chair then CFG.chair.forget() end return end
     if GS.corpse_look then pcall(GS.corpse_tick, now) end -- (13.50)
     pcall(GS.scan_step, now)
     GS.read(now)
@@ -36622,6 +36624,7 @@ function GS.receive(payload)
     if not seq or not GS.on then return end
     local par, nm = key:match("^([^/]+)/([^/#]+)")
     if not nm then return end
+    if par == "c03e00_02" and CFG.chair then CFG.chair.heard(to) return end -- (13.54) the dinner chair; an older build leaves this name alone (GS.left_out: "a cutscene actor's")
     if not GS.wanted(nm, par) then return end
     if GS.own_step(nm, to) then -- (12.147)
         GS.n.own_steps = (GS.n.own_steps or 0) + 1
@@ -36658,6 +36661,107 @@ function GS.report()
 end
 end
 net_on(CFG.gsync.MSG, function(payload) pcall(CFG.gsync.receive, payload) end)
+
+-- (13.54, 23 Dec, the owner: "Chair after the dinner table scene should sync and get both out the chair") BOTH GET UP WHEN ONE DOES. After the dinner (c03e00_00) the scene c03e00_02 holds each player in the
+-- chair until its OWN button: app.c03e00_02.updateCurrentState (called only while this player's body is held by that scene) sees the player's machine in Loop, asks for the button's command and then puts two
+-- machines, the player's and the chair's, in MoveToEscape; that is all the press does (read in the game's code). MoveToEscape -> Escape -> End run by themselves and the scene ends. Nothing told the other game:
+-- in the 23 Dec 02:03 report the joiner got up 4 s into the scene and the host 17 s into it (13 s later). Worse, the joiner's level script (0_Event_MealScene_ADE_Event_Obj: State00 = the dinner, State01 = the chair)
+-- ended first, and the gimmick sync put the host's in StateEnd while the host still sat there. Now:
+--  * the game whose player gets up tells it ("out", over the gimmick sync's message, a name every older build leaves alone);
+--  * the other one makes the same two calls, inside the same game method, when ITS scene is in Loop: never while its dinner still plays or loads (Loop does not exist then). A told "out" is kept KEEP_S for that;
+--  * a game that sits down says "in" and is answered "out" if the other one is up already; a load forgets all of it, so after a Retry each chair starts fresh and the button always works;
+--  * the meal script: the other game's end is not set on mine while my own chair scene runs (it ends by itself after the get-up), and counts as an "out" (an older build sends only that);
+--    its State00 -> State01 is not set before my dinner has run as long as theirs. After the limits below the 13.53 way is taken, so nothing waits for ever.
+CFG.chair = { on = true, KEEP_S = 180, SIT_S = 0.8, HOLD_S = 25, UNSEEN_S = 8, seen_at = -100, state = nil, addr = nil, told_at = nil, out_at = nil, n = { got_up = 0, followed = 0, failed = 0, held = 0, errors = 0 }, lines = {} }
+do
+local C = CFG.chair
+function C.note(text)
+    C.lines[#C.lines + 1] = string.format("%.1f %s", os.clock(), text)
+    while #C.lines > 20 do table.remove(C.lines, 1) end
+    pcall(say, "dinner chair: " .. text)
+end
+function C.tell(what) net_send(CFG.gsync.MSG, "0|c03e00_02/c03e00_02_chair|0|chair|" .. what .. "|0") end
+function C.forget() C.told_at, C.out_at, C.state, C.addr, C.in_since, C.failed = nil, nil, nil, nil, nil, nil end
+function C.heard(what)
+    local now = os.clock()
+    if what == "out" then
+        if not C.told_at then C.note("the other player gets up" .. ((C.state == "Loop" and now - C.seen_at < 1) and "" or " (I am not sitting tied up here yet, or not any more)")) end
+        C.told_at = now
+    elseif what == "in" then
+        C.told_at = nil
+        if C.out_at and now - C.out_at < C.KEEP_S then C.tell("out") end
+    end
+end
+-- the game's own step: both machines, by the name the game itself uses
+function C.get_up(scene)
+    local td = scene:get_type_definition()
+    local name = td:get_field("MoveToEscape"):get_data(nil)
+    local set = sdk.find_type_definition("via.fsm.Fsm"):get_method("setCurrentStateFullName(System.String)")
+    local me, chair = scene:get_field("PlayerJackFsm"), scene:get_field("ChairJackFsm")
+    if name == nil or set == nil or me == nil or chair == nil then return false end
+    set:call(me, name)
+    set:call(chair, name)
+    return true
+end
+function C.look(scene) -- (in the game's own update, only while this player is held in the chair)
+    if not C.on or scene == nil then return end
+    local now = os.clock()
+    local fsm = scene:get_field("PlayerJackFsm")
+    local st = fsm and CFG.gsync.state(fsm) or nil
+    if not st then return end
+    st = st:gsub("^root", "")
+    local addr = tostring(scene:get_address())
+    if C.addr ~= addr or now - C.seen_at > 60 or (st == "Loop" and C.out_at and now - C.out_at > 5) then -- (sat down; a step set takes a frame or so to show, hence the 5 s)
+        C.addr, C.state, C.in_since, C.out_at, C.failed = addr, nil, now, nil, nil
+        C.note("tied to the chair (" .. st .. ")")
+        if st == "Loop" then C.tell("in") end
+    end
+    C.seen_at = now
+    if st ~= "Loop" and C.state == "Loop" and not C.out_at then
+        C.out_at = now
+        C.n.got_up = C.n.got_up + 1
+        C.note(string.format("I get up (%.1f s after sitting down): told", now - (C.in_since or now)))
+        C.tell("out")
+    end
+    C.state = st
+    if st == "Loop" and C.told_at and not C.out_at and not C.failed and now - C.told_at < C.KEEP_S and now - (C.in_since or now) >= C.SIT_S then
+        local ok, did = pcall(C.get_up, scene)
+        if ok and did then
+            C.out_at = now
+            C.tell("out") -- (a third or fourth player; it asks for no answer)
+            C.n.followed = C.n.followed + 1
+            C.note(string.format("the other player got up %.1f s ago: I get up too", now - C.told_at))
+        else
+            C.failed = true -- (not again and again: my own button still works)
+            C.n.failed = C.n.failed + 1
+            C.note("getting up with the other player failed: " .. tostring(did))
+        end
+    end
+end
+-- may their step of the meal script be set on mine? true: not yet
+function C.hold(s, r, cur, now)
+    if not C.on or s.from ~= cur then return false end
+    local since = now - (s.at or now)
+    if cur == "State00" then -- (the dinner: theirs may have started, or been skipped, before mine)
+        return since < 120 and r.since ~= nil and now - r.since < (s.d or 0) / 10 - 0.5
+    end
+    if cur ~= "State01" or not tostring(s.to):match("End$") then return false end
+    local mine = now - C.seen_at < 3 or (C.out_at ~= nil and now - C.out_at < C.HOLD_S)
+    if not C.told_at and C.state == "Loop" and mine then C.heard("out") end
+    if since > (mine and C.HOLD_S or C.UNSEEN_S) then return false end
+    if not s.chair_held then s.chair_held = true C.n.held = C.n.held + 1 C.note("their chair scene is over; mine ends by itself (" .. tostring(C.state) .. ")") end
+    return true
+end
+pcall(function()
+    local m = sdk.find_type_definition("app.c03e00_02"):get_method("updateCurrentState")
+    if not m then return end
+    sdk.hook(m, function(args)
+        local ok, err = pcall(function() C.look(sdk.to_managed_object(args[2])) end)
+        if not ok then C.n.errors = C.n.errors + 1 C.error = tostring(err) end
+    end, function(ret) return ret end)
+    C.hooked = true
+end)
+end
 
 -- (12.65, 6 Dec, the owner: "I think the item box should be shared, lets do your safe Idea and the probe at the same time") THE SHARED ITEM BOX. The box's contents are app.ItemBoxData
 -- inside the player's app.Inventory (the 5 Dec probe: <ItemBoxData>k__BackingField, its _Items list of app.ItemBoxData.ItemParam; the game's own calls addItem, removeItem, findItem,
