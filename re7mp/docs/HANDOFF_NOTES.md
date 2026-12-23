@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.78 (23 Dec, not released): the endless black screen in Eveline's last fight
+## 13.78 (23 Dec, v0.13 alpha 49): the endless black screen in Eveline's last fight
 
 "infinite load during evelyn fight, like how the guest house transition used to work" (23:30 files, both on 13.67). NOT RUN IN A GAME; test: `lua_1370_flashback.py`.
 

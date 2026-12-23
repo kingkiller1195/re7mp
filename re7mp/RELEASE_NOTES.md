@@ -2,6 +2,12 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 49
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again: a game that is already running keeps the old version. Please check that your launcher shows v0.13 alpha 49. This change passes the script checks but has not been tried in the game yet, so please send a bug report from every player if something is wrong.
+
+- **Eveline's last fight:** one player could be left on a black screen for good when she blows the attic away. Each game now starts that cutscene and her last form by itself. If one game does not start it, it gets a push after about 10 seconds, or 25 if another scene is still running there.
+
 ## v0.13 alpha 48
 
 **Everyone needs this version.** Please check that your launcher shows v0.13 alpha 48. These changes pass the script checks but have not been tried in the game yet, so please send a bug report from every player if something is wrong.

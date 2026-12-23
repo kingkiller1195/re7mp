@@ -10,7 +10,7 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 23 Dec, Claude A: 13.78 (the endless black screen in Eveline's last fight) is pushed, NOT released, not run in a game. Nothing claimed; next free build 13.79, next alpha 49 (ask the owner)
+### 23 Dec, Claude A: 13.78 (the endless black screen in Eveline's last fight) = v0.13 alpha 49, not run in a game. Nothing claimed; next free build 13.79, next alpha 50 (ask the owner)
 
 - **The owner's reports of 23 Dec up to 23:30 are all from build 13.67 (alpha 43)**: both games had been running since before the later alphas. Nothing after 13.67 has been seen in a game.
 
