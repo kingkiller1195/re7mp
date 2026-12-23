@@ -17050,6 +17050,7 @@ function P.apply_one(e, now)
     if r == nil then P.n.not_loaded = P.n.not_loaded + 1 return false end -- (not in a loaded room: looked for again, an hour at most)
     if now - r.seen_at < P.SETTLE_S then P.n.settling = P.n.settling + 1 return false end
     if e.kind == "d" and dist2d(state.local_pos, r.x, r.z) > P.APPLY_NEAR_M then P.n.too_far = P.n.too_far + 1 return false end
+    if e.kind == "d" and CFG.gsync and CFG.gsync.safe_shut(r.c) then P.n.safe_waits = (P.n.safe_waits or 0) + 1 return false end -- (13.54) the ship's safe: its paintings first
     local cur = P.read(r)
     if cur == nil then P.n.no_state = P.n.no_state + 1 return true end
     if (boxy and cur == true) or (not boxy and cur == e.want) then P.n.already = P.n.already + 1 r.state = cur return true end
@@ -20123,6 +20124,13 @@ end
 function P.art_read(r) -- its number, whether it turns or is in somebody's hands, whether a press on it has finished
     local a = r.c:get_field("ArtParamList"):call("get_Item", 0)
     return tonumber(a:get_field("RotNum")), a:get_field("IsMove") == true or r.c:get_field("_IsDetailSearch") == true, r.c:get_field("IsReturn") == true
+end
+function P.art_busy() -- (13.54) a painting turns here, or my player has one in hand
+    for _, r in pairs(P.arts) do
+        local ok, _, busy = pcall(P.art_read, r)
+        if ok and busy then return true end
+    end
+    return false
 end
 function P.arts_tick(now)
     for _, r in pairs(P.arts) do
@@ -35930,7 +35938,36 @@ GS.RUN_ON = {
     -- of the player who walks in (400_MoldeadSpawn_Souko: ItemTest MorgueKey), so only the one with the key saw it; the Molded itself is shared already
     { pat = "^sm9435_DuctCover01A_FallwithEM$", enter = { GimmickStart = true, EndState = true }, set = "GimmickStart", in_scene = true, wait_s = 120, what = "made the duct cover fall",
         done = { GimmickStart = true, EndState = true } },
+    -- (13.54, 23 Dec, the owner: "the safe on the ship doesnt sync", "Safe doesn't sync and open") THE SAFE BEHIND THE THREE TURNING PAINTINGS, the ship's reception room on 2F, now and in Mia's tape
+    -- (sm2270_FuseBox04A_Open under sm2272_PicturePuzzle01A_Puzzle; the level's own script for it is called 200_KinkoActivateItem, kinko = safe). Its machine: 98306933 waits until the three
+    -- paintings are right (RotateArtCheck) -> B8D4E41A (the lock's sound, the paintings' prompts off) -> D8777B8D (they swing open) -> 4C72E8D6 (the box and its door can be used). 13.48 shared none of
+    -- it; 13.52 shares each painting's number, so the other game solves it by itself, but only if every turn arrives and the room is loaded within 10 minutes. The solve is told as well now: when mine has not
+    -- solved it after_s later it is put in B8D4E41A, the first step of the game's own row, and runs through all of them. Not while a painting turns or is held here.
+    { pat = "^sm2272_PicturePuzzle01A_Puzzle$", enter = { newstateB8D4E41A = true, newstateD8777B8D = true, newstate4C72E8D6 = true }, set = "new state B8D4E41A", only = { newstate98306933 = true },
+        after_s = 6, wait_s = 3600, keep_s = 3600, busy = function() return CFG.puzzle and CFG.puzzle.art_busy() end, what = "solved the three paintings (the ship's safe)",
+        done = { newstateB8D4E41A = true, newstateD8777B8D = true, newstate4C72E8D6 = true } },
 }
+-- (13.54) the safe's door (an InteractDrawer, the drawer sync's) stays shut here until my own paintings have swung open and SAFE_S have passed: opened behind them it would stay out of reach
+GS.SAFE_S = 1.5
+function GS.safe_shut(c)
+    local ok, shut = pcall(function()
+        local box = c:call("get_GameObject"):call("get_Transform"):call("get_Parent")
+        if box == nil or box:call("get_GameObject"):call("get_Name") ~= "sm2270_FuseBox04A_Open" then return false end
+        local go = box:call("get_Parent"):call("get_GameObject")
+        local st = GS.state(go:call("getComponent(System.Type)", sdk.typeof("via.fsm.Fsm")))
+        if st == nil then return false end
+        local key = tostring(go:get_address())
+        if st ~= "newstate4C72E8D6" then
+            GS.safe_seen = { key = key, shut = true }
+            return true
+        end
+        local s = GS.safe_seen
+        if s == nil or s.key ~= key or not s.shut then return false end -- (it was open before anybody asked)
+        s.at = s.at or os.clock()
+        return os.clock() - s.at < GS.SAFE_S
+    end)
+    return ok and shut == true
+end
 -- (13.11) my own lock screen is shut the game's way before the lock is solved for me
 function GS.shut_padlocks()
     local scene = scene_object()
@@ -36075,6 +36112,7 @@ function GS.serve_run(key, r, list, now, u)
     end
     if u.only and not u.only[cur] then return false end -- (13.51) mine is not at the step this one follows (yet): looked at again until wait_s
     if u.after_s and now - s.at < u.after_s then return false end -- (13.51) mine first gets the time to do it by itself
+    if u.busy and u.busy() then return false end -- (13.54)
     if u.stand_in then -- (13.51) the player's part of it is the stand-in's; without a stand-in it is not done here at all
         local A, n, why = CFG.anchor, 0, "the stand-in is not ready"
         if A and A.on and A.buttons and A.ready() then
@@ -36409,7 +36447,7 @@ function GS.serve(key, list, now)
     local r = GS.m[key]
     local nm = key:match("([^/#]+)#?%d*$") or key
     if not r then -- (not in my scene: kept for when it comes in)
-        local keep = (GS.end_only(nm) or GS.jack_follow(nm)) and GS.END_KEEP_S or GS.LATER_S -- (12.146: Jack's steps wait for the other player's room as long as an end did)
+        local keep = (GS.end_only(nm) or GS.jack_follow(nm)) and GS.END_KEEP_S or (GS.run_on(nm) or {}).keep_s or GS.LATER_S -- (13.54: keep_s) (12.146: Jack's steps wait for the other player's room as long as an end did)
         while #list > 0 and now - list[1].at > keep do table.remove(list, 1) GS.n.later_expired = GS.n.later_expired + 1 end
         return false
     end

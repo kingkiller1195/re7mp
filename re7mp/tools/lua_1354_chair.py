@@ -1,4 +1,4 @@
-# Checks of build 13.54 (the dinner chair) against a small stand-in of the game: py -3.12 tools/lua_1354_chair.py (needs lupa). The functions are cut out of the real script.
+# Checks of build 13.54 (the dinner chair, the ship's safe) against a small stand-in of the game: py -3.12 tools/lua_1354_chair.py (needs lupa). The functions are cut out of the real script.
 import os, lupa.lua55 as lupa
 here = os.path.dirname(os.path.abspath(__file__))
 src = open(os.path.join(here, "..", "lua", "re7mp.lua"), "rb").read().decode("utf-8").replace("\r\n", "\n")
@@ -47,4 +47,21 @@ ok(H(end(1), T({"since": 0}), "State01") is True and H(end(9), T({"since": 0}), 
 two.execute("S = { from = 'State00', to = 'State01', at = NOW, d = 1005 }")
 ok(H(two.eval("S"), T({"since": two.eval("NOW") - 60}), "State00") is True and H(two.eval("S"), T({"since": two.eval("NOW") - 100.2}), "State00") is False, "their dinner ended: mine is not cut short, and not held when even")
 two.execute("SCENE = nil HOOK({ 0, setmetatable({}, { __index = function() error('gone') end }) })"); ok(two.eval("CFG.chair.n.errors") == 1, "an error is caught and counted")
+# 2. the ship's safe: the solve of the three paintings, and its door
+L = lupa.LuaRuntime(unpack_returned_tuples=True)
+L.execute('''NOW = 100 os.clock = function() return NOW end state, tracer, sdk = {}, { crumb = function() end }, { typeof = function() end } GS = { n = {}, FOLLOW_S = 4, SCENE_WAIT_S = 60, note = function() end }
+    CFG = { gsync = GS, puzzle = { art_busy = function() return BUSY end } }
+    function GS.state(f) return f.st and (f.st:gsub("[^%w_]", "")) end function GS.put(f, n) f.st = n PUT = (PUT or 0) + 1 return true end''')
+L.execute(cut("GS.RUN_ON = {", "-- (13.11) my own lock screen") + cut("function GS.ran_out(", "-- the player's parts under the TV chair") + cut("function GS.run_on(name)", "-- (12.154, the owner: \"marguerite first"))
+L.execute('''F = { st = "new state 98306933" } R = { fsm = F, name = "sm2272_PicturePuzzle01A_Puzzle" } U = GS.run_on(R.name) LIST = { { from = "newstate98306933", to = "newstateB8D4E41A", at = NOW } }
+    function serve() return GS.serve_run("x", R, LIST, NOW, U) end
+    local go = { call = function(_, m) return m == "get_Name" and "sm2272_PicturePuzzle01A_Puzzle" or F end, get_address = function() return 7 end }
+    local pt = { call = function() return go end } local box = { call = function(_, m) return m == "get_Name" and "sm2270_FuseBox04A_Open" end }
+    local bt = { call = function(_, m) return m == "get_Parent" and pt or box end } local dt = { call = function() return bt end } local dg = { call = function() return dt end } DOOR = { call = function() return dg end }''')
+ok(L.eval("GS.told_step(U, 'newstate98306933', 'newstateB8D4E41A')") and L.eval("GS.told_step(U, 'newstate98306933', 'newstateD8777B8D')"), "the solve is told, also when its first step was too short to be seen")
+ok(L.eval("GS.safe_shut(DOOR)") is True, "the door waits while the paintings are not solved here")
+L.execute("NOW = 102 serve()"); ok(L.eval("PUT") is None, "mine gets 6 s to solve it by the shared turns"); L.execute("NOW, BUSY = 107, true serve()"); ok(L.eval("PUT") is None, "not while a painting turns or is held")
+L.execute("BUSY = false serve()"); ok(L.eval("F.st") == "new state B8D4E41A" and L.eval("#LIST") == 0, "then the game's own first step is set, once")
+L.execute("F.st = 'new state 4C72E8D6'"); ok(L.eval("GS.safe_shut(DOOR)") is True, "solved: a moment for it to swing open"); L.execute("NOW = 109"); ok(L.eval("GS.safe_shut(DOOR)") is False, "then the door opens too")
+L.execute("R.ran_on, PUT = nil, nil LIST = { { from = 'newstate98306933', to = 'newstateB8D4E41A', at = NOW - 20 } } serve()"); ok(L.eval("PUT") is None and L.eval("#LIST") == 0, "solved here already: left alone")
 print("all fine" if not bad else f"{bad} FAILED"); raise SystemExit(bad > 0)
