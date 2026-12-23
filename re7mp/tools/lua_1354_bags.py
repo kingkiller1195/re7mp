@@ -54,7 +54,7 @@ old = lambda t: sum(1 for v in t.replace("|", ",").split(",") if v.replace(".", 
 L = lupa.LuaRuntime(unpack_returned_tuples=True)
 L.execute('''NOW = 10 os.clock = function() return NOW end CFG = { gmot = {} } P = "Animation/SetModel/sm1684/motlist/sm1684_Interact_PL.motlist"
     CFG.jack = { TTL = 4, BANK = 30, START_DELAY_S = 0.3, n = setmetatable({}, { __index = function() return 0 end }), note = function() end, alive = function() return true end, valid_path = function() return true end, real = function(_, id) return id, "pl0000_Hands_Kick" end }''')
-L.execute(cut("CFG.jack.KICK_JOIN,", "\n-- Is the sharing on?")); L.execute(cut("function CFG.jack.on_msg(payload)", "\n-- The banks the other body")); L.execute(cut("function CFG.jack.want(rec, now)", "\nfunction CFG.jack.report()"))
+L.execute("CFG.jack.mirrored = function() end"); L.execute(cut("CFG.jack.KICK_JOIN,", "\n-- Is the sharing on?")); L.execute(cut("function CFG.jack.on_msg(payload)", "\n-- The banks the other body")); L.execute(cut("function CFG.jack.want(rec, now)", "\nfunction CFG.jack.report()"))
 L.execute('REC = { jack_have = { [30] = P } } function want() local w = CFG.jack.want(REC, NOW) if w then CFG.gmot.cur = w end return w and w.frame, w and w.step end')
 L.execute('CFG.jack.on_msg("j|0|" .. P .. "|6")'); f, s1 = L.eval("want()"); ok(f == 6, "it begins at once, where they are in it")
 L.execute('NOW = NOW + 1.2 CFG.jack.on_msg("j|0|" .. P .. "|66")'); f, s = L.eval("want()"); ok(s == s1, "told again in its last frame: not a new kick"); L.execute('NOW = NOW + 0.5 CFG.jack.on_msg("j|0|" .. P .. "|7")'); f, s2 = L.eval("want()"); ok(s2 != s1, "a second kick plays again")
