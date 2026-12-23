@@ -12705,6 +12705,7 @@ net_on(HIT.MSG, function(payload)
         local a, parts, side = tostring(rest):match("^([%w_]+|%d+|[%-%d%.]+|[%-%d%.]+|[%-%d%.]+)|(%-?%d+)|(%-?%d+)$")
         if a then HIT.r_parts, HIT.r_side = tonumber(parts), tonumber(side) HIT.R.n.heard = (HIT.R.n.heard or 0) + 1 HIT.receive_hit(a, os.clock(), true) end
     elseif kind == "f" then pcall(HIT.flinch_heard, rest) -- (13.49)
+    elseif kind == "j" then pcall(HIT.jack_heard, rest) -- (13.54) the joiner's hits on Jack, off his stagger totals
     elseif kind == "g" then pcall(enemy.grab_told, rest) -- (13.49) the host's Jack has hold of me
     elseif kind == "k" then pcall(function() CFG.aim.rg.went_on(rest) end) -- (13.49) ... goes on to another hold
     elseif kind == "o" then pcall(function() CFG.aim.rg.over(rest) end) end -- (13.49) ... and has let go
@@ -13122,12 +13123,178 @@ function HIT.flinch_heard(rest) -- HOST
         if not ok then F.n.errors = F.n.errors + 1 F.last_error = tostring(err):sub(1, 160) end
     end
 end
+-- (13.54, 23 Dec, the owner: "the molded can stagger from the joiner but jack doesnt") THE JOINER'S HITS STAGGER JACK (Em3000: the house and the garage on foot). The joiner's copy cannot judge for him as a
+-- Molded's does: his action controller and his command controller are switched off there (enemy.drive_off; the Molded's stay on), and his meters are only filled up again by that controller. So the HOST keeps
+-- the meters, as for chainsaw Jack since 12.178 (seen working in 13.3). Read in re7.exe and Em3000ResistParameterRank0-9.user:
+--   * every hit is taken off his "Small", "Middle" and "Large" totals (EnemyResistController.units, resistType 0 to 2: 3 + 2 + 3 of them, the same on every difficulty; head 60 to 120, legs 80 to 220 ...).
+--     An empty one = health 0, isThisMoment, autoRecoveryTimer; his own update fills it 0.05 s later to the NEXT, higher step. Those three are written here, the rest his game does by itself;
+--   * any of the three empty = requestDamageAction, which asks for action 20 (Damage) with a number for body part and side (setMidDamage: 1 to 12, while he can be hit running 13 to 22). Nothing while
+--     action 20 or 22 still runs: that is the game's own pause, so two players cannot hold him down either. The Damage action itself never reads the hit record.
+-- JOINER: the copy is asked with the real hit (applyResistParts), what went off each total is told: "j|name|part|side|stun|x|z|eight amounts" (none = worked out from the stun). An older build ignores the letter.
+-- HOST: an order (requestCommandAction), never a damage call and never a made-up hit record. NOT SEEN IN A GAME YET; left and right are from the code's angles.
+HIT.fj = { q = {}, FULL = 100000.0, EVERY = 0.08, MODES = { [1] = true, [2] = true }, -- (Em3000Think.Mode: the house, the garage. 6 to 8 are chainsaw Jack: CFG.jackdo)
+    FREE = { [0] = true, [1] = true, [4] = true, [5] = true, [6] = true, [7] = true, [8] = true, [9] = true, [10] = true, [11] = true, [12] = true, [13] = true, [14] = true, [15] = true, [16] = true, [18] = true },
+    -- (what he may be torn out of: standing, walking, turning, attacks, a door, a taunt. Not rest 2, entrance and wall 3, getting down 17, a grab 19, damage 20 / 22, death 21 / 23, the car 24, window 25, table 26)
+    n = { my_hits = 0, told = 0, heard = 0, emptied = 0, ordered = 0, taken = 0, not_taken = 0, errors = 0 }, log = {} }
+function HIT.jack_note(t) local L = HIT.fj.log L[#L + 1] = string.format("%.1f %s", os.clock(), t) while #L > 14 do table.remove(L, 1) end end
+function HIT.jack_units(ac)
+    local ctl, out = ac:get_field("enemyResistController"), {}
+    local units = ctl and ctl:get_field("units")
+    for i = 0, (units and tonumber(units:call("get_Count")) or 0) - 1 do
+        local u = units:call("get_Item", i)
+        if u and (tonumber(u:get_field("resistType")) or 9) <= 2 then
+            local list = u:get_field("parts")
+            for k = 0, math.min(tonumber(list:call("get_Count")) or 0, 8) - 1 do out[#out + 1] = list:call("get_Item", k) end
+        end
+    end
+    return out
+end
+function HIT.jack_mine(name, info, by) -- JOINER, from the addDamageCore hook (CFG.limb.hook_damage)
+    local F, d = HIT.fj, enemy.driven[name]
+    if not d or not d.go or tostring(by):find("[Cc]ar") then return end -- (the garage car is the host's)
+    local part, side, stun = tonumber(info:get_field("Parts")) or -1, tonumber(info:get_field("Side")) or -1, tonumber(info:get_field("Stun")) or 0
+    local got
+    if not F.ask_off then
+        local ok, err = pcall(function()
+            local ac = d.go:call("getComponent(System.Type)", sdk.typeof("app.Em3000.Em3000ActionController"))
+            local U = HIT.jack_units(ac)
+            if #U == 0 then return end
+            local was = {} -- (put back after it: he may become this game's own Jack later, and must not have endless totals then)
+            for i, u in ipairs(U) do was[i] = { u:get_field("health"), u:get_field("isThisMoment"), u:get_field("autoRecoveryTimer") } u:set_field("health", F.FULL) u:set_field("isThisMoment", false) end
+            local oka, aerr = pcall(ac.call, ac, "applyResistParts(app.Collision.HitController.DamageInfo)", info)
+            local t, any = {}, false
+            for i, u in ipairs(U) do
+                t[i] = math.max(0, F.FULL - (tonumber(u:get_field("health")) or F.FULL))
+                if t[i] > 0.05 then any = true else t[i] = 0 end
+                u:set_field("health", was[i][1]) u:set_field("isThisMoment", was[i][2]) u:set_field("autoRecoveryTimer", was[i][3])
+            end
+            if not oka then error(aerr, 0) end
+            if any then got = t end
+        end)
+        if not ok then F.ask_off = tostring(err):sub(1, 120) end
+    end
+    F.n.my_hits = F.n.my_hits + 1
+    local q = F.q[name]
+    if not q then q = { at = os.clock(), stun = 0 } F.q[name] = q end
+    q.part, q.side = part, side
+    if got and (not q.sum or #q.sum == #got) then
+        q.sum = q.sum or {}
+        for i, v in ipairs(got) do q.sum[i] = (q.sum[i] or 0) + v end
+    else q.stun = q.stun + math.max(0, stun) end
+end
+function HIT.jack_tell(now) -- JOINER: the pellets of one shot, or a flame's many hits, go together
+    local F = HIT.fj
+    for name, q in pairs(F.q) do
+        if now - q.at >= F.EVERY then
+            F.q[name] = nil
+            local p = player_object():call("get_Transform"):call("get_Position")
+            local t = {}
+            for i, v in ipairs(q.sum or {}) do t[i] = string.format("%.1f", v) end
+            net_send(HIT.MSG, string.format("j|%s|%d|%d|%.1f|%.2f|%.2f|%s", name, q.part, q.side, q.stun, p.x, p.z, table.concat(t, ",")))
+            F.n.told = F.n.told + 1
+            HIT.jack_note(string.format("told: %s part %d, stun %.0f, off his totals %s", name, q.part, q.stun, #t > 0 and table.concat(t, ",") or "not known"))
+        end
+    end
+end
+-- the number of the stagger (Em3000ActionController.setMidDamage): p = the part (EnemyResistParts), rel = the hitter's angle from where he faces, left is plus (MathEx.isLeftDeg / isRightDeg)
+function HIT.jack_type(p, rel, running)
+    if p == 7 or p == 8 then return running and 22 or 12 end
+    if p == 9 or p == 10 then return running and 21 or 11 end
+    local s = math.abs(rel) <= 45 and 1 or math.abs(rel) >= 135 and 2 or rel < 0 and 3 or 4 -- front, back, right, left
+    if p == 2 then
+        if running then return 12 + s end
+        return s == 1 and math.random(1, 3) or 2 + s
+    end
+    return (running and 16 or 6) + s
+end
+function HIT.jack_heard(rest) -- HOST
+    local F = HIT.fj
+    local name, part, side, stun, x, z, text = tostring(rest):match("^([Ee]m3000[%w_]*)|(%-?%d+)|(%-?%d+)|([%d%.]+)|([%-%d%.]+)|([%-%d%.]+)|([%d%.,]*)$")
+    part, side, stun, x, z = tonumber(part), tonumber(side), tonumber(stun), tonumber(x), tonumber(z)
+    if not (name and part and side and stun and x and z) or state.role ~= "host" or HIT.accept == false then return end
+    F.n.heard = F.n.heard + 1
+    local pick
+    for _, e in ipairs(enemy.roots) do if e.name == name then pick = e break end end
+    local function no(k) F.n[k] = (F.n[k] or 0) + 1 end
+    if not pick then no("no_enemy") return end
+    local go = pick.go
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function() -- inside the game's own turn
+        local ok, err = pcall(function()
+            local now = os.clock()
+            if HIT.quiet_why(now) then no("quiet") return end
+            if select(2, pcall(enemy_is_dead, pick)) == true then no("not_alive") return end
+            if enemy.read_grab(pick) then no("in_a_grab") return end -- (the game's rule too: isInvincibleForGrapple)
+            local ac = go:call("getComponent(System.Type)", sdk.typeof("app.Em3000.Em3000ActionController"))
+            local mode = tonumber(ac:get_field("MyThink"):get_field("_Mode")) or 0
+            if not F.MODES[mode] then no("mode_" .. mode) return end
+            if ac:call("get_isForbidDamageReaction") == true then no("takes_no_reaction_now") return end
+            local U, amounts = HIT.jack_units(ac), {}
+            for a in text:gmatch("[%d%.]+") do amounts[#amounts + 1] = tonumber(a) or 0 end
+            local okp, rp = pcall(function() return tonumber(ac:get_field("CurrentResistParameter"):call("findResistParts", part, side)) end)
+            rp = okp and rp or 0
+            if #amounts ~= #U then amounts = {} end
+            local emptied
+            for i, u in ipairs(U) do
+                local a = amounts[i] or 0
+                if stun > 0 and (math.floor(tonumber(u:get_field("partsTypes")) or 0) >> rp) & 1 == 1 then a = a + stun * CFG.jackdo.STUN_RATE end
+                local h = tonumber(u:get_field("health")) or 0
+                if a > 0 and h > 0 and u:get_field("isThisMoment") ~= true then
+                    h = h - math.min(a, 5000)
+                    if h <= 0 then
+                        h, emptied = 0, i
+                        local cur = u:call("currentHealthUnit")
+                        u:set_field("isThisMoment", true)
+                        u:set_field("autoRecoveryTimer", cur and tonumber(cur:get_field("autoRecoveryTime")) or 0.048)
+                    end
+                    u:set_field("health", h + 0.0)
+                end
+            end
+            if not emptied then return end
+            F.n.emptied = F.n.emptied + 1
+            local cc = ac:get_field("<myCommandActionController>k__BackingField")
+            local oka, act = pcall(function() return tonumber(cc:call("get_currentActionNo")) end) -- (between two actions there is none, and the game throws)
+            act = oka and act or 0
+            if ac:call("get_IsDamage") == true then no("staggering_already") return end
+            if not F.FREE[act] then no("not_out_of_action_" .. act) return end
+            if ac:get_field("_IsRestOrder") == true or ac:get_field("_IsFinishMove") == true or ac:get_field("_IsHitAttackToGrapple") == true then no("resting_or_finishing") return end
+            if mode == 2 and (ac:call("get_IsGetIntoCar") == true or tonumber(ac:call("get_DriveStatus")) == 3) then no("in_the_car") return end -- (on his way into it or driving)
+            if now - (pick.flinch_at or -100) < HIT.fl.AGAIN_S then no("just_ordered") return end
+            pick.flinch_at = now
+            local xf = pick.xf
+            local at, az = xf:call("get_Position"), xf:call("get_AxisZ")
+            local rel = (math.deg(math.atan(x - at.x, z - at.z) - math.atan(az.x, az.z)) + 540) % 360 - 180
+            local ty = HIT.jack_type(rp, rel, ac:get_field("_IsCanDamageRun") == true)
+            pcall(function() ac:get_field("MyOverrideActionController"):call("clearOverrideBaseAction") end) -- (what the game does just before)
+            ac:set_field("_DamageType", ty)
+            local code = ValueType.new(sdk.find_type_definition("app.ActionCode"))
+            code:set_field("No", 20)
+            code:set_field("Type", ty)
+            cc:call("requestCommandAction(app.ActionCode)", code)
+            F.n.ordered = F.n.ordered + 1
+            F.wait = { at = now, cc = cc, was = act, ty = ty }
+            HIT.jack_note(string.format("%s: total %d empty -> action 20/%d (part %d, angle %.0f, out of action %d, mode %d)", name, emptied, ty, rp, rel, act, mode))
+        end)
+        if not ok then F.n.errors = F.n.errors + 1 F.last_error = tostring(err):sub(1, 160) end
+    end
+end
+function HIT.jack_look(now) -- HOST: did he take it? (for the report)
+    local F = HIT.fj
+    local w = F.wait
+    if not w or now - w.at < 0.25 then return end
+    F.wait = nil
+    local ok, act = pcall(function() return tonumber(w.cc:call("get_currentActionNo")) end)
+    local yes = ok and act == 20
+    F.n[yes and "taken" or "not_taken"] = F.n[yes and "taken" or "not_taken"] + 1
+    if not yes then HIT.jack_note(string.format("20/%d not taken: he is in action %s (was %d)", w.ty, ok and tostring(act) or "?", w.was)) end
+end
 function HIT.update(now)
     pcall(HIT.rec_tick, now) -- (12.134)
     if state.role ~= "host" then -- (13.49)
         if not HIT.fl.tried and CFG.molded and CFG.molded.copies and next(CFG.molded.copies) then pcall(HIT.flinch_install) end
         pcall(HIT.flinch_tell)
-    end
+        local okj, jerr = pcall(HIT.jack_tell, now) -- (13.54)
+        if not okj then HIT.fj.n.errors = HIT.fj.n.errors + 1 HIT.fj.last_error = tostring(jerr):sub(1, 160) end
+    else pcall(HIT.jack_look, now) end
     if #HIT.pending > 0 then pcall(HIT.settle, now) end
     if HIT.melee_due and now >= HIT.melee_due then -- (12.48)
         HIT.melee_due = nil
@@ -13240,7 +13407,8 @@ function HIT.report()
         boss_hits_refused_at_a_locked_point = HIT.n_locked, -- (12.31j)
         melee = { about = "12.48: my melee swings (the clip pl0000_MeleeAttack) are sent as hits with a short reach; the numbers are guesses", reach_m = HIT.MELEE_RANGE_M, damage = HIT.MELEE_DAMAGE, counts = HIT.n_melee },
         last = HIT.last, host_last = HIT.host_last, host_history = HIT.history,
-        staggers = { about = "13.49: the joiner's game judges a Molded staggered or blown away -> told -> the host's Molded is given that action", counts = HIT.fl.n, last = HIT.fl.last, last_error = HIT.fl.last_error },
+        staggers = { about = "13.49: the joiner's game judges a Molded staggered or blown away -> told -> the host's Molded is given that action", counts = HIT.fl.n, last = HIT.fl.last, last_error = HIT.fl.last_error,
+            jack = { about = "13.54: what the joiner's hits take off Jack's stagger totals -> told -> the host's Jack staggers when one is empty", counts = HIT.fj.n, log = HIT.fj.log, ask_off = HIT.fj.ask_off, last_error = HIT.fj.last_error } },
         signal = HIT.signal, signal_shots = HIT.signal_hits,
         gun_hook = { on = HIT.hook.on, installed = HIT.hook.installed, not_found = HIT.hook.missing, calls = HIT.hook.counts,
             shots_used = HIT.hook.used, error = HIT.hook.error,
@@ -14375,6 +14543,7 @@ function L.hook_damage()
             R.n.parts_read = (R.n.parts_read or 0) + 1
             if driven then L.ask_game(name, info, now) end
             if name:match("^[Ee]m8000") and not CFG.bags.host_does(by) then CFG.jackdo.my_hit(name, info, now) end -- (12.178) (13.54: a bag I kicked at him: the host's own bag hits him there)
+            if driven and name:match("^[Ee]m3000") then enemy.hit.jack_mine(name, info, by) end -- (13.54)
         end)
         return sdk.PreHookResult.CALL_ORIGINAL
     end, function(v) return v end)
