@@ -89,6 +89,26 @@ R1 needs a BioRand profile with enemies, extra enemies and random events off (Bi
 - **Tests without a headset:** `tools/lua_1355_vr.py`; for the two-copy rig `tools/vr_fake_hands.lua` (made-up waving arms; not shipped). **With one:** `docs/VR_TEST.md`.
 - **Guesses to check first:** the gun's joint hangs under the hand (`vr_hands.rig.R_Wep_hangs_on`), no twist joints are left behind (`vr_hands.rig.others`), the rest pose of the head (`head_rest_vs_animation_deg` should be small), and the feel: blend times, smoothing (about 0.07 s), 80 degrees at most for the head.
 
+**Reviewed 23 Dec (13.60; STILL NOTHING RUN WITH A HEADSET).** Against `re8_vr.lua`, REFramework's source at the installed revision (`898a284`) and the game's code:
+- **Nothing the mod draws is in the headset's picture** (read, not seen). REFramework copies the game's picture to the eyes first (`on_frame_d3d12`: `on_present`) and draws ImGui after it. OpenXR gets one projection layer and no panel; SteamVR gets all of it on a 25 cm panel at the left hand, shown while it is looked at. So name tags, health bars, chat, ping marks, the downed player's hand marks, the tape and F2 questions and the bleed-out clock are on the monitor only.
+- **Words go up as the game's own subtitle now** (`V.s` in `addons/vr.lua`): every chat line, the tape question, F2's question. Not run yet, with or without a headset. It can be tried WITHOUT one: `CFG.vr.sub_start("hello", os.clock())` in a copy of the rig with the VR box ticked, `CFG.vr.sub_end()` takes it down.
+- **Still not in the headset:** name tags, health bars, ping marks, hand marks (they need a real object in the world, made inside a game method).
+- **Which VR software:** REFramework tries SteamVR (`openvr_api.dll`) first and OpenXR only when that fails; once, at the start of the game. Its log says which (`[VR]` lines in `re2_framework_log.txt`); so does `health.vr_addon.runtime`.
+- **OpenXR's bindings** put the weapon cross on the left trigger (with the left stick) as well: the left hand's call works, but leave the stick alone while the trigger is held.
+- **Every key of the mod, for a VR player.** "Left hand" = left hand over the head and left grip held:
+
+| Key | What | In VR |
+|---|---|---|
+| F2 (hold) | both stuck: last checkpoint; agree; take back | Left hand + left stick pressed in 3 s |
+| F4 | go to the other player | Left hand + left trigger held 2 s |
+| F7 | give the highlighted item | the inventory's own Discard: it drops for the other one |
+| F8 | help up | grip on them 3 s, or hold hands 1 s |
+| F9 | ping | Left hand + left trigger, short (they see the mark, the VR player does not) |
+| Y / N | join the tape? | Left hand + left trigger short / held 2 s |
+| G, WASD, Space, Ctrl, Shift | watching after a death | Left hand + left trigger = to them; left stick, right stick up / down, left grip = fast |
+| Insert, chat typing | the mod's menu | monitor and keyboard only (SteamVR: the panel at the left hand) |
+| F3, F6, F10 | test tools | not needed |
+
 **Approaches**
 
 | | Idea | For | Against |
@@ -100,12 +120,12 @@ R1 needs a BioRand profile with enemies, extra enemies and random events off (Bi
 A contains C as its first stage, so nothing is wasted.
 
 **V1, it plays (one VR player, one flat player)**
-- Everything we draw (name tag, health bars, messages, chat) must be readable in the headset, or moved. Where our overlay lands in VR is unknown: first thing to look at.
-- F keys (revive, heal, ping) need a controller way: a gesture or a held button.
+- Everything we draw (name tag, health bars, messages, chat) must be readable in the headset, or moved. (13.60: none of it is; the messages are subtitles now, the rest is open.)
+- F keys (revive, heal, ping) need a controller way: a gesture or a held button. (Built, see the table above.)
 - Teleports, forced cutscenes and the crawl when downed move the view: fade to black first, then recentre (`recenter_view`).
 - Hits: REFramework's melee goes straight to the hit controller, so the joiner's knife and axe swings may never reach our damage message. Check guns too: the shot comes from the hand, not the camera.
 - Done when: Guest House start to finish, one player in VR.
-- **Started in 13.36 (21 Dec, not run with a headset):** the VR additions live in their own file, `addons/vr.lua`, installed by the launcher's "VR support" box and taken out when it is unticked, refreshed by "Install / update mod" and the launcher's update (the owner: "a seperate lua like ethans friend"). In it: VR swings counted from `addManualRequest` on the held weapon's hit controller (the joiner's damage window, the swing sound, the stand-in's knife swing), and the revive the owner designed: hold grip with your hand on the downed player for 3 s, or hold hands (both grips) for 1 s when they are in VR too; a downed VR player sends its hands (kind 62) and a VR player next to them sees two hand marks. F8's other jobs, ping and pull still need a controller way. The owner: the name tags stay on the stand-in in VR, so the overlay may be fine as it is.
+- **Started in 13.36 (21 Dec, not run with a headset):** the VR additions live in their own file, `addons/vr.lua`, installed by the launcher's "VR support" box and taken out when it is unticked, refreshed by "Install / update mod" and the launcher's update (the owner: "a seperate lua like ethans friend"). In it: VR swings counted from `addManualRequest` on the held weapon's hit controller (the joiner's damage window, the swing sound, the stand-in's knife swing), and the revive the owner designed: hold grip with your hand on the downed player for 3 s, or hold hands (both grips) for 1 s when they are in VR too; a downed VR player sends its hands (kind 62) and a VR player next to them sees two hand marks. F8's other jobs, ping and pull still need a controller way. The owner: the name tags stay on the stand-in in VR, so the overlay may be fine as it is. (13.60: the source says they are not in the headset at all.)
 
 **V2, you see their hands** (built in 13.55, see "Built 23 Dec" above; the plan below was made before it: turns only, no arm solving was needed)
 - New message, about 15 a second: head and two hands relative to the body (position and rotation, packed), weapon hand, "controllers in use".

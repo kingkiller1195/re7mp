@@ -65,7 +65,7 @@ re8vr = { transform = ME.xf, weapon = nil, is_in_cutscene = false, can_use_hands
 vrmod = { is_hmd_active = function() return HMD end, is_using_controllers = function() return CTRL end, get_action_grip = function() return "g" end, get_action_trigger = function() return "t" end,
     get_left_joystick = function() return "L" end, get_right_joystick = function() return "R" end, is_action_active = function(self, a, s) return s == "L" and ((a == "g" and GRIP_L) or (a == "t" and TRIG_L)) or false end,
     trigger_haptic_vibration = function(self, a, b, c, d, src) BUZZ[#BUZZ + 1] = src end, recenter_view = function() RECENTERED = RECENTERED + 1 end, get_controllers = function() return { 1, 2 } end,
-    get_position = function(self, i) return i == 0 and { x = 0, y = 1.7, z = 0 } or { x = i == 1 and -0.3 or 0.3, y = (i == 1 and UP) and 1.95 or 1.2, z = 0.4 } end,
+    get_position = function(self, i) return i == 0 and { x = 0, y = 1.7, z = 0 } or { x = (i == 1 and -0.3 or 0.3) + NOW * 1e-7, y = (i == 1 and UP) and 1.95 or 1.2, z = 0.4 } end,
     get_left_stick_axis = function() return STICK or { x = 0, y = 0 } end, get_right_stick_axis = function() return { x = 0, y = 0 } end, is_openxr_loaded = function() return true end }
 draw = { text = function() end, world_to_screen = function() end }
 state = { local_pos = { x = 0, y = 1.6, z = 0 }, remote = { pos = { x = 1, y = 1.6, z = 0 } }, remote_name = "B", speed = 0 }
@@ -117,7 +117,7 @@ c0 = g.CALLS
 L.execute("for _ = 1, 100 do their_frame(0.016) end")
 ok(g.CALLS == c0 and L.execute("return CFG.vrhands.sliding(NOW, { bank = 0, motion = 0 }) == false and CFG.vrhands.body_yaw(NOW) == nil"), "no VR player: not one game call, no slide, no other facing")
 hooks = src.count("CFG.vrhands and CFG.vrhands.msg")
-ok(hooks == 2, "the two places in the body code ask CFG.vrhands only after a first message")
+ok(hooks == 4, "the four places (13.60: also kneeling and F4) ask CFG.vrhands only after a first message")
 
 # ---- the sender: which moment
 L.execute(r'''OFF = { LateUpdateBehavior = 0.30, PrepareRendering = 0.25, LockScene = 0.01, BeginRendering = 0.012, frame = 0.4 }

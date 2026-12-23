@@ -28,6 +28,13 @@ local CFG, chat_add, enemy, net_send, net_on, peer_present, player_object, pstat
 --   * Moves this mod makes of my player go through a moment of black (V.blink).
 --   * Three faults of 13.36: a fast hand with a GUN in it played a knife swing on my body in the other game (REFramework asks the hit controller of whatever is held); End of Zoe's fists have
 --     their hit controller elsewhere (re8vr.hit_controller) and were never counted; hand joints could be asked during a load.
+-- (13.60, 23 Dec, the owner: "look further into the vr") reviewed against re8_vr.lua, REFramework's public source at the installed revision (898a284) and the game's code. STILL NOT RUN WITH A HEADSET:
+--   * NOTHING THE MOD DRAWS IS SEEN IN THE HEADSET. The eyes get the game's picture BEFORE REFramework puts its own drawing on it (REFramework::on_frame_d3d12: on_present, which copies the picture
+--     to the eyes, runs first, then ImGui). With OpenXR there is no other way in (one projection layer, no panel); with SteamVR all of it is a 25 cm panel at the left hand, shown while looked at.
+--     So the chat, "they are down", the tape question, F2's question and the help for the left hand were on the monitor only. Now they are ALSO shown as a subtitle of the game's (V.s), and buzzed.
+--   * THE KEYS THAT WERE LEFT: F2 has the left hand's way too (V.call_stuck). F3, F6 and F10 are test tools, F7 (give an item) is the inventory's own Discard.
+--   * HEADSET TAKEN OFF: REFramework goes on saying "using controllers" for 30 s (its inactivity timer) while the last places stand still: the arms froze on my body in the other game (V.look_awake).
+--   * A gun's direction for the friendly fire test came from the camera: from the muzzle now (V.aim).
 local V = {
     on = true, MSG = 62,
     -- melee
@@ -46,7 +53,7 @@ local V = {
     hands = nil, hands_at = -100, hands_bad = false, joints = nil, joints_key = nil, joints_at = -100, is_gun = false, moments_on = false,
     their = nil, sent_at = -100, told_down = false, told_me_down = false, buzz_at = -100, was_active = false,
     n = { frames = 0, swings = 0, calls = 0, hook_errors = 0, sounds = 0, clips = 0, clip_by_name = 0, clip_fallback = 0, clip_skipped = 0, ends_sent = 0,
-          clip_gun = 0, calls_opened = 0, calls_done = 0, cam_frames = 0, cam_far = 0, blinks = 0, blink_seen = 0, blink_none = 0, blink_not_clear = 0,
+          clip_gun = 0, calls_opened = 0, calls_done = 0, cam_frames = 0, cam_far = 0, blinks = 0, slept = 0, stuck_asked = 0, aimed = 0, blink_seen = 0, blink_none = 0, blink_not_clear = 0,
           grip_starts = 0, hands_starts = 0, switched_to_hands = 0, let_go = 0, finished = 0, head_used = 0, bad_hands = 0, hands_sent = 0, hands_heard = 0, bad_msgs = 0 },
     lines = {},
 }
@@ -62,9 +69,26 @@ end
 
 -- Is the player in VR with controllers right now? (vrmod is REFramework's; without a headset is_hmd_active() is false and nothing below runs)
 function V.active()
-    if not V.on or vrmod == nil then return false end
+    if not V.on or vrmod == nil or V.asleep then return false end
     local ok, a = pcall(function() return vrmod:is_hmd_active() and vrmod:is_using_controllers() end)
     return ok and a == true
+end
+
+-- (13.60) A controller in a hand never gives the same place twice (it is measured anew for every picture). Both of them unchanged to the last digit for STILL_MAX_S = the headset is off, its own menu
+-- is open, or they lost their signal: REFramework notices only after its timer (MotionControlsInactivityTimer, 30 s and no less). The first new place wakes everything again.
+V.STILL_MAX_S = 2.0
+function V.look_awake(now)
+    if not V.headset() then V.asleep, V.ctrl_at = false, nil return end
+    local same = nil
+    pcall(function()
+        local c = vrmod:get_controllers()
+        local a, b = vrmod:get_position(c[1]), vrmod:get_position(c[2])
+        local o = V.ctrl_last
+        same = o ~= nil and o[1] == a.x and o[2] == a.y and o[3] == a.z and o[4] == b.x and o[5] == b.y and o[6] == b.z
+        V.ctrl_last = { a.x, a.y, a.z, b.x, b.y, b.z }
+    end)
+    if same ~= true then V.ctrl_at, V.asleep = now, false return end -- (nil: not told, then REFramework's word alone counts)
+    if not V.asleep and now - (V.ctrl_at or now) > V.STILL_MAX_S then V.asleep, V.n.slept = true, V.n.slept + 1 end
 end
 
 -- The two grip buttons (left, right)
@@ -389,7 +413,7 @@ function V.refresh_weapon(now)
     if now - V.hc_at < 0.5 then return end
     V.hc_at = now
     local addr, gun = nil, false
-    if V.active() then
+    if V.active() and not (CFG.busy and CFG.busy.busy) then -- (13.60: nor during a load, when the weapon may be going down with the level)
         pcall(function()
             local w = re8vr ~= nil and re8vr.weapon or nil
             if w == nil then return end
@@ -405,6 +429,21 @@ function V.refresh_weapon(now)
     end
     V.hc_addr, V.is_gun = addr, gun
     if gun and addr then V.gun_has_hc = true end -- (for the report: do guns have a hit controller at all?)
+end
+
+-- (13.60) Where my gun really points: REFramework's muzzle place and direction (the ones it gives the shot, re8_vr.lua on_pre_shoot). nil = no gun held on a controller: the camera, as without a headset
+function V.aim()
+    if not V.active() or not V.is_gun or V.hands_why_not() then return nil end
+    local p, d = nil, nil
+    pcall(function()
+        local a, b = re8vr.last_muzzle_pos, re8vr.last_muzzle_forward
+        local l = math.sqrt(b.x * b.x + b.y * b.y + b.z * b.z)
+        if l > 0.5 and l < 2 then p, d = { x = a.x, y = a.y, z = a.z }, { b.x / l, b.y / l, b.z / l } end
+    end)
+    local head = state.local_pos
+    if not p or (head and not (dist(p, head) < 2.5)) then return nil end
+    V.n.aimed = V.n.aimed + 1
+    return p, d
 end
 
 -- The knife swing on my stand-in in the other game: the two layers a real swing plays (V.SWING), ended after the clip's length
@@ -600,11 +639,13 @@ end
 
 -- ---------------------------------------------------------------- the VR player's own side (13.55): the keys, spectating, forced moves
 -- THE KEYS, WITH THE LEFT HAND. Which buttons are free, read in re8_vr.lua (update_pad_device): the right grip aims, the right trigger shoots, A / B, both stick clicks, the weapon dial and the map are
--- the game's; the left grip only steadies a gun (when that hand is at the gun) and the left trigger does nothing outside the inventory. Guarding wants both hands up in front, the healing item the right
+-- the game's; the left grip only steadies a gun (when that hand is at the gun) and the left trigger turns pages in the inventory and, with OpenXR, makes the left stick the weapon cross while it is held
+-- (13.60: OpenXR.hpp binds it to weapondial_start as well; so leave the stick alone meanwhile). Guarding wants both hands up in front, the healing item the right
 -- hand behind the back. So: the LEFT hand over the head with the left GRIP held asks for the mod, and nothing in the game moves with it. Then the left TRIGGER: a short pull = what F9 does (they see
 -- where I am, I see where they are); held GO_S = go to them (F4); watching after a death = the camera to them (G); with the question "join the tape?" on screen a short pull = yes, held = no.
--- (Reviving is the grip on them, above; a healing item next to them works with REFramework's own gesture. F2, "both stuck", and the chat still need the keyboard.)
-V.call = { UP_M = 0.10, UP_S = 0.35, GO_S = 2.0, since = nil, open = false, trig = nil, used = false, wait = false, told = false }
+-- (13.60) THE LEFT STICK PRESSED IN and held STUCK_S, hand up as before = F2, "both stuck: back to the last checkpoint": asks, agrees to their question, or takes mine back, as the key does.
+-- (Reviving is the grip on them, above; a healing item next to them works with REFramework's own gesture. Typing a chat message still needs the keyboard.)
+V.call = { UP_M = 0.10, UP_S = 0.35, GO_S = 2.0, STUCK_S = 3.0, stuck_since = nil, stuck_done = false, since = nil, open = false, trig = nil, used = false, wait = false, told = false }
 
 function V.headset()
     if not V.on or vrmod == nil then return false end
@@ -650,6 +691,26 @@ function V.call_do(long, now)
     V.buzz(0.2, 0.8, true)
 end
 
+function V.call_stuck(now)
+    local C, T, down = V.call, CFG.stuck, false
+    if not (T and T.press) then return end
+    pcall(function() down = vrmod:is_action_active(vrmod:get_action_joystick_click(), vrmod:get_left_joystick()) == true end)
+    if not down then C.stuck_since, C.stuck_done = nil, false return end
+    if C.stuck_done then return end
+    if not C.stuck_since then
+        C.stuck_since = now
+        V.tell(T.theirs and "Keep holding the stick in: yes, both games go back to the last checkpoint" or T.mine and "Keep holding the stick in to take your question back"
+            or "Stuck? Keep holding the stick in to ask for the last checkpoint (both games)")
+    end
+    if now - C.stuck_since < C.STUCK_S then return end
+    C.stuck_done = true
+    if not peer_present(now) then V.tell("The other player is not here: load a save from the pause menu instead.") return end
+    V.n.stuck_asked = V.n.stuck_asked + 1
+    V.note("left hand up, stick held: F2")
+    pcall(T.press, now)
+    V.buzz(0.4, 1.0, true)
+end
+
 function V.call_tick(now)
     local C = V.call
     if not C.told and peer_present(now) then
@@ -659,12 +720,15 @@ function V.call_tick(now)
     local T = V.question()
     if T and C.asked ~= T.incoming then
         C.asked = T.incoming
-        chat_add("VR", "To answer: left hand over your head, hold left grip, then left trigger = yes, held 2 s = no.")
-        V.buzz(0.3, 0.6, true)
+        chat_add("VR", string.format("%s put a tape in the video deck. Join them? Left hand over your head, hold left grip, then left trigger = yes, held 2 s = no.", tostring(T.incoming.who or "The other player")))
+        V.signal(2, now)
     end
     local gl = V.grips()
     local menu, busy = CFG.menu and CFG.menu.open, CFG.busy and CFG.busy.busy
-    if not gl or busy or (menu and not V.question()) or not V.hand_is_up() then C.since, C.open, C.trig, C.used, C.wait = nil, false, nil, false, false return end
+    if not gl or busy or (menu and not V.question()) or not V.hand_is_up() then
+        C.since, C.open, C.trig, C.used, C.wait, C.stuck_since, C.stuck_done = nil, false, nil, false, false, nil, false
+        return
+    end
     C.since = C.since or now
     local t = false
     pcall(function() t = vrmod:is_action_active(vrmod:get_action_trigger(), vrmod:get_left_joystick()) == true end)
@@ -673,7 +737,10 @@ function V.call_tick(now)
         C.open, C.wait = true, t -- (a trigger already pulled when the hand went up is not an answer)
         V.n.calls_opened = V.n.calls_opened + 1
         V.buzz(0.1, 0.5, true)
+        local w1, w2 = V.call_words()
+        V.tell(w1 .. (w2 and (". " .. w2) or ""))
     end
+    V.call_stuck(now)
     if C.wait then C.wait = t
     elseif t then
         C.trig = C.trig or now
@@ -688,6 +755,120 @@ function V.call_tick(now)
         draw.text("[VR] " .. a, 24, 250, 0xFF00D7FF)
         if b then draw.text("     " .. b .. (C.trig and not C.used and string.format("  %.1f s", math.max(0, C.GO_S - (now - C.trig))) or ""), 24, 270, 0xFF00D7FF) end
     end)
+end
+
+-- (13.60) WORDS IN THE HEADSET (why: the note at the top). The game's own subtitle panel (app.MessageLabelGUI, held by app.MessageSystem) takes any text: startDisp(handle, id, text, speaker) puts it into
+-- the panel's via.gui.Text when the text is not null, and the id is used only without one (read in re7.exe). It is asked for one of the panel's SPARE lines (getEmptyMultiSubMessageUI: the kind used
+-- when several people talk at once, and only one not in use), so a spoken line's own subtitle is not pushed off; with no spare line the ordinary one is taken while nobody speaks, and if somebody
+-- begins to meanwhile the line is theirs (V.sub_end takes only its own text down); neither = the words wait. The game's list of running messages does
+-- not know this line, so nothing but V.sub_end takes it down: endedDisp(element), what the game calls itself when a line has faded. Called from the frame like CFG.speech's drawMessage (hundreds of
+-- lines a session). NEVER RUN: whether it is readable, and where it sits, the test sheet asks. A session that ends inside a call switches it off for the next one (tracer, "vrtext").
+V.s = { on = true, SHOW_S = 6, SHORT_S = 3, WAIT_S = 20, MAX = 4, LEN = 180, ERRORS_MAX = 3, q = {}, cur = nil, last = nil, n = { asked = 0, shown = 0, ended = 0, no_line = 0, ordinary_line = 0, taken_over = 0, too_late = 0, gone = 0, errors = 0 }, last_error = nil }
+function V.tell(text)
+    local S = V.s
+    text = tostring(text):gsub("[<>]", ""):gsub("%s+", " ")
+    if #text > S.LEN then
+        local e = S.LEN
+        while e > 1 and (text:byte(e + 1) or 0) & 0xC0 == 0x80 do e = e - 1 end -- (not through the middle of a letter)
+        text = text:sub(1, e) .. "..."
+    end
+    if text == "" or (S.q[#S.q] and S.q[#S.q].text == text) then return end
+    S.n.asked = S.n.asked + 1
+    S.q[#S.q + 1] = { text = text, at = os.clock() }
+    while #S.q > S.MAX do table.remove(S.q, 1) end
+end
+-- every line of the mod's chat (re7mp.lua's chat_add calls this)
+function V.heard(who, text)
+    if not V.on or not V.s.on or not V.headset() then return end
+    V.tell(who == "VR" and text or (tostring(who) .. ": " .. tostring(text)))
+end
+function V.sub_panel()
+    local ms = sdk.get_managed_singleton("app.MessageSystem")
+    local list = ms and ms:get_field("GUIGameObjectList")
+    if not list then return nil end
+    for i = 0, math.min(15, (tonumber(list:call("get_Count")) or 0) - 1) do
+        local g = list:call("get_Item", i)
+        local label = g and g:get_field("MessageLabelComponent")
+        if label then return label end
+    end
+    return nil
+end
+function V.sub_end()
+    local S = V.s
+    local c = S.cur
+    S.cur = nil
+    if not c then return end
+    local label = V.sub_panel()
+    if not label or label:get_address() ~= c.panel then S.n.gone = S.n.gone + 1 return end -- (a load made a new panel: the line went with the old one)
+    local e = c.handle:call("get_Elem")
+    if c.ordinary and tostring(e:call("get_TextElem"):call("get_Message")) ~= c.text then S.n.taken_over = S.n.taken_over + 1 return end
+    label:call("endedDisp(app.MessageLabelGUI.Element)", e)
+    S.n.ended = S.n.ended + 1
+end
+function V.sub_start(text, now)
+    local S = V.s
+    local label = V.sub_panel()
+    local h = label and label:call("getEmptyMultiSubMessageUI")
+    local ordinary = false
+    if h == nil and label then
+        local h2 = label:call("getMessageUI")
+        if h2 ~= nil and h2:call("get_Elem"):call("get_IsUse") == false then h, ordinary, S.n.ordinary_line = h2, true, S.n.ordinary_line + 1 end
+    end
+    if h == nil then return false end
+    label:call("startDisp(app.MessageLabelGUI.Handle, System.Guid, System.String, via.GameObject)", h, ValueType.new(sdk.find_type_definition("System.Guid")), text, nil)
+    S.cur = { handle = h, panel = label:get_address(), at = now, text = text, ordinary = ordinary }
+    S.n.shown = S.n.shown + 1
+    return true
+end
+function V.sub_tick(now, all_off)
+    local S, T = V.s, api.tracer
+    if not S.cur and #S.q == 0 then return end
+    if CFG.busy and CFG.busy.busy then return end -- (nothing of the level's is touched during a load; what waits is said after it)
+    if T and T.vrtext_suspect and S.on then S.on = false V.note("words in the headset are off this time: the last session ended inside that call") end
+    while S.q[1] and now - S.q[1].at > S.WAIT_S do table.remove(S.q, 1) S.n.too_late = S.n.too_late + 1 end
+    if not S.on then S.q = {} end
+    local stop = S.cur and (all_off or not S.on or now - S.cur.at >= (#S.q > 0 and S.SHORT_S or S.SHOW_S))
+    if not stop and (S.cur or #S.q == 0 or all_off) then return end
+    if not stop and now < (S.try_at or 0) then return end
+    if T then pcall(T.crumb, "vrtext", stop and "a line of words comes down" or "a line of words goes up") end
+    local ok, r
+    if stop then ok, r = pcall(V.sub_end) else ok, r = pcall(V.sub_start, S.q[1].text, now) end
+    if T then pcall(T.crumb, "clean", "the words' call finished") end
+    if not ok then
+        S.n.errors, S.last_error = S.n.errors + 1, tostring(r):sub(1, 200)
+        table.remove(S.q, 1)
+        if S.n.errors >= S.ERRORS_MAX then S.on = false V.note("words in the headset are switched off: " .. S.last_error) end
+    elseif not stop then
+        if r then table.remove(S.q, 1) else S.n.no_line, S.try_at = S.n.no_line + 1, now + 0.5 end
+    end
+end
+
+-- (13.60) THE HANDS BUZZ when something needs an answer, so it is felt even if no words are seen: 2 short ones in both hands = a question (a tape, F2), 3 = the other player is down, again every
+-- DOWN_S while they are.
+V.g = { left = 0, at = 0, GAP_S = 0.3, DOWN_S = 8, down_at = nil, theirs = nil, toast = nil }
+function V.signal(count, now) V.g.left, V.g.at = count, now end
+function V.notice_tick(now)
+    local G = V.g
+    if G.left > 0 and now >= G.at then
+        G.left, G.at = G.left - 1, now + G.GAP_S
+        V.buzz(0.15, 0.9, true)
+        V.buzz(0.15, 0.9, false)
+    end
+    local r = pstat.remote
+    if peer_present(now) and r and r.downed and not r.dead and not pstat.downed and not pstat.reviving then
+        if not G.down_at or now - G.down_at >= G.DOWN_S then G.down_at = now V.signal(3, now) end
+    elseif not (r and r.downed) then G.down_at = nil end
+    local T = CFG.stuck
+    if T and T.theirs ~= G.theirs then
+        G.theirs = T.theirs
+        if T.theirs then
+            V.signal(2, now)
+            V.tell(tostring(state.remote_name or "The other player") .. " is stuck and wants the last checkpoint (both games reload). Yes: left hand over your head, left grip, hold the left stick in.")
+        end
+    end
+    local J = CFG.tapejoin
+    local toast = (T and T.toast and now < (T.toast_till or 0) and T.toast) or (J and J.toast and J.toast.text) or nil
+    if toast ~= G.toast then G.toast = toast if toast then V.tell(toast) end end
 end
 
 -- WATCHING AFTER A DEATH. re7mp.lua's flying camera (CFG.dw) writes only the camera's place, never its turn, so the headset always turned the view. But the place it wrote took the headset's own step
@@ -771,6 +952,8 @@ function V.frame()
     if not V.on then return end
     local now = os.clock()
     V.blink_tick(now)
+    V.look_awake(now)
+    if V.s.cur or #V.s.q > 0 then V.sub_tick(now, not V.headset()) end
     local act = V.active()
     if act ~= V.was_active then
         V.was_active = act
@@ -801,6 +984,7 @@ function V.frame()
     V.swing_tick(now)
     V.revive_tick(now)
     V.call_tick(now)
+    V.notice_tick(now)
     V.send_hands(now)
     V.draw(now)
 end
@@ -816,6 +1000,7 @@ function V.guarded(fn)
                 V.on, V.off_why = false, "switched off after " .. V.errors .. " errors, the last: " .. V.last_error
                 V.note(V.off_why)
                 pcall(V.blink_tick, os.clock(), true) -- (13.55: never left black, and their game lets go of my hands)
+                pcall(V.sub_tick, os.clock(), true) -- (13.60: no words left standing)
                 pcall(V.stop_hands, "the add-on switched itself off")
             end
         end
@@ -851,11 +1036,14 @@ function V.report()
             head = state.local_pos and string.format("%.2f %.2f %.2f", state.local_pos.x, state.local_pos.y, state.local_pos.z) or nil,
             believable = not V.hands_bad } or nil,
         their_hands_age_s = V.their and math.floor((now - V.their.at) * 10) / 10 or nil,
+        words = { about = "13.60: the mod's messages as subtitles of the game (nothing the mod draws itself is seen in a headset)", on = V.s.on, showing = V.s.cur and V.s.cur.text or nil, waiting = #V.s.q,
+            counts = V.s.n, last_error = V.s.last_error },
+        controllers_still = V.asleep == true,
         errors = V.errors, last_error = V.last_error, counts = V.n, lines = V.lines,
         settings = { grip_s = V.GRIP_S, hands_s = V.HANDS_S, over_m = V.OVER_M, hands_m = V.HANDS_M, swing_gap_s = V.SWING_GAP_S, go_s = V.call.GO_S },
     }
 end
 
-re.on_application_entry("PrepareRendering", V.guarded(function() V.at("PrepareRendering") end))
+re.on_application_entry("PrepareRendering", V.guarded(function() if V.was_active then V.at("PrepareRendering") end end)) -- (13.60: V.frame says whether a headset is on: nothing to ask here without one)
 re.on_frame(V.guarded(V.frame))
 end

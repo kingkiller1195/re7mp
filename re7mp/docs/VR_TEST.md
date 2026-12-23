@@ -1,24 +1,43 @@
-# VR test sheet (about ten minutes)
+# VR test sheet (15 minutes)
 
-Nobody has run co-op VR with a headset yet. One player wears a headset with its two controllers, the other plays on a normal screen. Both need the same build.
+Nobody has run co-op VR with a headset yet. One player wears a headset with its two controllers, the other plays on a normal screen and says what they see. Both need the same build. **If a step marked STOP fails, stop there and send the reports: everything after it depends on it.**
 
-**Before you start**
-1. VR player: in the launcher tick **VR support**, then **Install / update mod**. (The other player ticks nothing.) Start the headset's software (SteamVR or your headset's own) before the game.
-2. Start together and load a save in the house with a gun and a knife. Stay in one quiet room.
+## Before you start (3 minutes)
+1. VR player: in the launcher tick **VR support**, then **Install / update mod**. The other player ticks nothing.
+2. **Connect the headset to the PC first** (SteamVR, Virtual Desktop, Link ...), then start the game. It looks for the headset once, at the start: connected too late = restart the game.
+3. Load a save in the house together, with a gun, a knife and some health items. Stay in one quiet room. Keep the REFramework window (Insert) closed.
 
-**Do this, about a minute each. The normal player watches and says what they see.**
+## What decides everything else (4 minutes)
 
-| | VR player | Look at |
+| | VR player does | Good is |
 |---|---|---|
-| 1 | Hold both hands up, wave, point at things, look up, down and to the sides | Do your arms and head move the same way on the other screen? Straight away or late? |
-| 2 | Hold the gun and aim at three things in turn | Is the gun in your hand there, pointing the same way? Only one gun? Are the sleeves normal? |
-| 3 | Take three real steps in your room, then walk with the stick | Do your legs walk on the other screen, or does the body slide? |
-| 4 | Swing the knife three times at a crate or an enemy | Did it break / get hurt in **both** games? Did the other player hear it? |
-| 5 | Left hand over your head, hold the **left grip**: pull the left trigger once; then hold it 2 seconds | Once: both see where the other is. Held: you jump to them. **Was the picture black for a moment, in the whole headset or only on a floating screen?** |
-| 6 | Watch a cutscene or climb a ladder | Do your arms on the other screen go back to the normal animation, and to your hands afterwards? |
-| 7 | The normal player goes down: hold **grip** with your hand on them for 3 seconds | Do they get up? Do the hands buzz? |
-| 8 | Get killed and watch the other player: move the left stick, lean left and right | Do you fly? Does leaning move the view? Any shaking or sickness: say so |
+| 1 **STOP** | Look around, walk with the stick, look at your hands | The game is in the headset and Ethan's hands are on your controllers. (If not, this is REFramework's VR, not the co-op) |
+| 2 **STOP** | Look at the other player | You see their body, it moves, and the frame rate is bearable |
+| 3 | Wait 10 seconds. The other player types a chat line | **You can READ it in the headset, as a subtitle.** (Also: is anything else of the mod to be seen, a name tag, a health bar? We think not) |
+| 4 | Point, wave ONE hand, look up, down and to the sides | Your arms and head move the same way on the other screen, at once. (Both hands held up in front of you is REFramework's block) |
 
-Also tell us: where in the headset do the name tag and the mod's messages appear, and can you read them?
+## The controls (3 minutes)
+**Left hand over your head and hold the LEFT GRIP** (a short buzz, and words). Keep it there and:
 
-**Then, both players:** press **Report a bug** in the launcher before closing the game, and write which numbers did not work and which headset it was. The reports answer the rest by themselves (`health.vr_addon` in the VR player's, `health.vr_hands` in the other one's).
+| | VR player does | Good is |
+|---|---|---|
+| 5 | Pull the left trigger once | The other player sees where you are |
+| 6 | Hold the left trigger 2 seconds, from another room | You are next to them, on the floor. **Was it black for a moment, everywhere or only on a floating picture?** |
+| 7 | Press the left stick IN for 3 seconds; the other player does NOT press F2. Then the same again | They see your question; the second time takes it back |
+
+## Playing (5 minutes)
+
+| | VR player does | Good is |
+|---|---|---|
+| 8 | Hold the gun with one hand, then steady it with the left; aim at three things; reload | One gun, in your hand, pointing the same way on the other screen; the left hand is on it; the sleeves look normal |
+| 9 | Shoot an enemy, then hit one with the knife. If the VR player is the one who JOINED, this matters most | It is hurt or dead in **both** games; the other player hears it |
+| 10 | Kneel down for real, stand up, take three real steps | The body on the other screen kneels and walks; it does not float, sink or slide |
+| 11 | Open a door, pick something up, open the inventory | As usual, and seen by the other player; your real arms come back after it |
+| 12 | The other player goes down. **Three buzzes.** Hold grip with your hand on them for 3 seconds | Ticks in the hand, then they are up |
+| 13 | Take the headset off for 5 seconds and put it on again | Your arms on the other screen go back to normal, and to your hands after it |
+| 14 | Only if there is time: get killed and watch. Left stick, lean left and right | You fly, leaning moves the view, no shaking. Say so if it makes you sick |
+
+## Then, both players
+Press **Report a bug** in the launcher before you close the game. Write the numbers that did not work, which headset, how it is connected, and who hosted.
+
+*For whoever reads the reports:* VR player's `health.vr_addon`: `runtime`, `hands_moment` (is the hand joint on the controller, and at which moment), `words.counts` (`shown` with nothing seen = the panel is wrong; `no_line` = it had no line), `counts.slept`, `errors`. The other player's `health.vr_hands`: `counts`, `rig.R_Wep_hangs_on`, `chest_check_deg`. No headset found: the `[VR]` lines in the VR player's `re2_framework_log.txt`.
