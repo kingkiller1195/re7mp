@@ -790,6 +790,7 @@ end
 -- Hide the other player for a while (opening cutscene after a new game), or show them again with 0.
 local function hide_remote(seconds, why)
     state.hidden_until = os.clock() + seconds
+    state.hidden_why = tostring(why) -- (13.54)
     if seconds > 0 then say("other player hidden for " .. tostring(seconds) .. " s (" .. tostring(why) .. ")") end
 end
 
@@ -6624,6 +6625,25 @@ function CFG.real.game_ready(now)
     return nil
 end
 
+-- (13.54, 23 Dec, the owner: "Chapter player model takes a bit to load") THE NEW GAME'S TIMER ENDS WITH THE OPENING. The other player is hidden for 150 s from New Game on, for the opening scene. In the
+-- 23 Dec 02:03 report (both files) the opening's movie was over at 181 s and the picture back at 185 s, but the timer ran until 207.5 s and only then was the body made (in 1 s). So: in Chapter 1, the
+-- movie seen and over, a player there and nothing loading or playing for 1 s = the timer is done (10 s when no movie was seen). The timer of a DLC and the menu's own "hide" are left alone.
+function CFG.real.timer_tick(now)
+    local R, Mv = CFG.real, CFG.movie
+    if now >= (state.hidden_until or 0) or not tostring(state.hidden_why):find("^new game") then R.early = nil return end
+    local E = R.early or {}
+    R.early = E
+    if now - (E.at or -100) < 0.25 then return end
+    E.at = now
+    local playing = Mv ~= nil and Mv.flag == true
+    E.movie = E.movie or playing
+    if playing or CFG.door.chapter() ~= 4 or R.game_ready(now) ~= nil then E.since = nil return end
+    E.since = E.since or now
+    if now - E.since < (E.movie and 1 or 10) then return end
+    say(string.format("the opening is over: the other player is shown %d s before the timer", math.floor(state.hidden_until - now)))
+    state.hidden_until, R.early, R.try_at = 0, nil, 0
+end
+
 function CFG.real.file_body_waits(now)
     local R, B = CFG.real, CFG.body
     local packed = CFG.pack and CFG.pack.active(R.model) -- (10.1) from the full model pack: made from files, Ethan too
@@ -6631,6 +6651,11 @@ function CFG.real.file_body_waits(now)
     if not (CFG.load and CFG.load.on) then return nil end
     -- (12.32) not while the game is loading, plays an event or sits at the title screen. A model that is IN the scene is only copied (nothing is loaded), so that one is not held back.
     local gate = R.game_ready(now)
+    -- (13.54) the 4 s after a cutscene are for the story's writes; a body needs 1 s of them (the failures of 12.32 were bodies begun in a load or at the title screen)
+    if gate == "a cutscene just ended" then
+        R.scene_over_at = R.scene_over_at or now
+        if now - R.scene_over_at >= 1 then gate = nil end
+    else R.scene_over_at = nil end
     if gate then
         local okf, srcf = false, nil
         if not packed then okf, srcf = pcall(B.find_one, R.model, true) end -- (13.53: it walks the whole scene, 50 to 70 ms every 2 s through a cutscene, and with the pack its answer is not used)
@@ -6779,7 +6804,7 @@ function CFG.real.update(now)
             local wait_why = R.file_body_waits(now)
             if wait_why then
                 R.set_status("waiting", wait_why)
-                R.try_at = now + 2
+                R.try_at = now + ((CFG.pack and CFG.pack.active(R.model)) and 0.5 or 2) -- (13.54: with the model pack the scene is not walked for it)
                 return
             end
             R.pending, R.pending_at, R.tries = "make", now, R.tries + 1
@@ -54412,6 +54437,7 @@ re.on_frame(function()
     pcall(CFG.busy.update, now) -- (9.40: is the game loading? the world modules wait for it)
     pcall(CFG.fade.update, now) -- (12.6: the black-screen watchdog)
     pcall(CFG.movie.update, now) -- (12.23: the stuck full-screen-movie flag: black screen, no menus)
+    pcall(CFG.real.timer_tick, now) -- (13.54: the other player is shown when the opening is over)
     pcall(CFG.opening.update, now) -- (12.31e: the opening watch: records the movie flag's window, clears it when the story says the movie is over, hints after 60 s)
     pcall(CFG.loadcheck.update, now) -- (12.24: the story check after a save is loaded)
     pcall(CFG.jackdo.update, now) -- (12.152: chainsaw Jack's bubble, fence and burst on the joiner's copy; the house drawn again after his fight)
