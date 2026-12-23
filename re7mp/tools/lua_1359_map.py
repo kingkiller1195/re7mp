@@ -34,7 +34,7 @@ cam = { x = 10.0, y = 1.6, z = -4.0, yaw = 0.7, pitch = -0.4 }
 local xf = obj("via.Transform", {}, { get_Position = function() return cam end, get_Rotation = function() return quat(cam.yaw, cam.pitch) end })
 mgr = obj("app.MapManager", { _CurrentFloorId = 101, IsApplyPlayerPosLock = false }, { getPlayerCamera = function() return obj("via.GameObject", {}, { get_Transform = function() return xf end }) end,
     getMapCategory = function(_, r) assert(r > 0, "room 0 is my own room") local c = CATS[r // 100] return c and c[1] or 0 end, getMapLevel = function(_, r) return CATS[r // 100][2] end })
-sdk = { find_type_definition = function(t) assert(t == "app.MapSheet") return { get_method = function(_, n) return n end } end, hook = function(m, a, b) HOOK[m] = { a, b } end, PreHookResult = { CALL_ORIGINAL = 1 },
+tracer = { crumb = function() end } sdk = { find_type_definition = function(t) assert(t == "app.MapSheet") return { get_method = function(_, n) return n end } end, hook = function(m, a, b) HOOK[m] = { a, b } end, PreHookResult = { CALL_ORIGINAL = 1 },
     to_managed_object = function(o) return o end, to_int64 = function(o) return o.addr end, get_managed_singleton = function(t) assert(t == "app.MapManager") return mgr end }
 function sheet(cat, order, px, py, mx, my, tn) local cont = panel("move") local me = panel("c_player") cont:call("addChild", me)
     local s = obj(tn or "app.MapSheet", { _Player = me, _MapData = obj("app.MapSheetData", { Category = cat, Order = order, PlayerIconOffset = { x = px, y = py } }) }, { get_MapOffset = function() return { x = mx, y = my } end })
