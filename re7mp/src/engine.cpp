@@ -444,6 +444,7 @@ void Engine::run() {
         if (old.state != n.state || old.seed != n.seed || old.fingerprint != n.fingerprint) seed_send_now = true;  // the host passes it on; a joiner answers with its own
         old = n;
     };
+    BugProgress bug_get, bug_put;  // (13.66) the files of a bug report: theirs to us, ours to them
     // (13.66) the host's seed goes to the others (seed_share.hpp): last in every pass, after the game's own packets
     SeedSender seed_out;
     SeedGetter seed_in;
@@ -960,6 +961,36 @@ void Engine::run() {
         // break in the connection, and every minute (it may have been restarted without us noticing). It is a reliable message of its
         // own kind, never shown to the script; the other exe consumes it.
         // (12.118) a bug report filed here: its short message to the other player's launcher (reliable, like the lobby record)
+        auto send_bug_word = [&](const std::string& text) {  // (13.66: was the body of the loop below)
+            if (!valid_payload(text)) return;
+            PendingMessage pm;
+            pm.id = ++msg_seq;
+            pm.kind = kMsgBug;
+            pm.payload = text;
+            pm.first = pm.last = pm.born = now;
+            send_message_packet(*net_, session, pm.id, pm.kind, pm.payload);
+            pending_msgs.push_back(std::move(pm));
+        };
+        {   // (13.66) how far the files are, for the bar
+            std::vector<BugCount> counts;
+            bool asked = false;
+            {
+                std::lock_guard<std::mutex> g(mu_);
+                asked = bug_asked_;
+                bug_asked_ = false;
+                if (reachable) counts.swap(bug_counts_);
+            }
+            if (asked) bug_get.ask("", now);
+            for (const auto& c : counts) {
+                bug_put = BugProgress{};
+                bug_put.begin(c.id, c.files, c.bytes, now);
+                send_bug_word(bug_files_message(c.id, c.files, c.bytes));
+            }
+            bug_get.tick(now, reachable);
+            bug_put.tick(now, reachable);
+            st.bug_in = bug_get.view();
+            st.bug_out = bug_put.view();
+        }
         {
             // (13.8) kept until the other launcher is there: sent while the link was down, the note ran out after 3 minutes and their files never came
             std::vector<std::string> out;
@@ -968,16 +999,7 @@ void Engine::run() {
                 out.swap(bug_out_);
             }
             if (!out.empty()) log("Bug report: the other player's launcher is there and was asked for its files.");
-            for (auto& bm : out) {
-                if (!valid_payload(bm)) continue;
-                PendingMessage pm;
-                pm.id = ++msg_seq;
-                pm.kind = kMsgBug;
-                pm.payload = std::move(bm);
-                pm.first = pm.last = pm.born = now;
-                send_message_packet(*net_, session, pm.id, pm.kind, pm.payload);
-                pending_msgs.push_back(std::move(pm));
-            }
+            for (const auto& bm : out) send_bug_word(bm);
         }
         // (12.119) THE FILES OF A BUG REPORT go to the launcher that filed it, one after another, with the save transfer's packets (FileBegin / Chunk / End,
         // reliable on both links). Slot kBugSlot marks them, so a receiver never takes one for a save; the label is "bug|<report id>|<file name>". At most
@@ -1016,19 +1038,23 @@ void Engine::run() {
                 if (ok && o.begun && o.offset < o.data.size() && now >= o.next_piece) {
                     const size_t n = std::min(kFileChunkBytes, o.data.size() - o.offset);
                     const auto c = encode_file_chunk(session, o.id, static_cast<uint32_t>(o.offset), o.data.data() + o.offset, n);
-                    if (net_->send(c.data(), c.size())) { o.offset += n; o.next_piece = now + kBugPieceGap; }
+                    if (net_->send(c.data(), c.size())) { o.offset += n; o.next_piece = now + kBugPieceGap; o.started = now; bug_put.part(o.offset, now); }  // (13.66) the 3 minutes count without progress: at 133 KB/s a file over 24 MB never arrived
                     else { ok = false; o.next_piece = now + kBugRefusedWait; }
                 }
                 if (o.begun && o.offset >= o.data.size()) {
                     const auto e = make_file_end(session, o.id);
                     if (net_->send(&e, sizeof(e))) {
                         log("Bug report: sent " + o.label.substr(o.label.rfind('|') + 1) + " (" + std::to_string(o.data.size() / 1024) + " KB) to the other player's launcher.");
+                        bug_put.file_over(o.data.size(), true, now);  // (13.66)
+                        if (bug_put.view().state != BugView::Moving) send_bug_word(bug_end_message(bug_put.id(), bug_put.view().file));
                         bug_send.reset();
                     }
                 }
             }
             if (bug_send && now - bug_send->started > seconds(180)) {
                 log("Bug report: gave up sending a file to the other player (the connection was too slow or down).");
+                bug_put.file_over(bug_send->data.size(), false, now);  // (13.66)
+                if (bug_put.view().state != BugView::Moving) send_bug_word(bug_end_message(bug_put.id(), bug_put.view().file));
                 bug_send.reset();
             }
         }
@@ -2103,8 +2129,17 @@ void Engine::run() {
                                 seen_msg_order.pop_front();
                             }
                             if (m_kind == kMsgBug) {  // (12.118) exe to exe: the other player filed a bug report; the window makes ours
-                                std::lock_guard<std::mutex> g(mu_);
-                                if (bug_in_.size() < 8) bug_in_.push_back(m_payload);
+                                bool end = false;
+                                std::string bid;
+                                int bn = 0;
+                                uint64_t bb = 0;
+                                if (parse_bug_count(m_payload, end, bid, bn, bb)) {  // (13.66) how much is coming, or that it is over
+                                    if (!end) bug_get.begin(bid, bn, bb, Clock::now());
+                                    else bug_get.ended();
+                                } else {
+                                    std::lock_guard<std::mutex> g(mu_);
+                                    if (bug_in_.size() < 8) bug_in_.push_back(m_payload);
+                                }
                             } else if (m_kind == kMsgLobby) {  // (12.116) exe to exe: never handed to the script
                                 uint32_t ep = 0;
                                 uint64_t hid = 0, sid = 0;
@@ -2207,6 +2242,7 @@ void Engine::run() {
                             bug_in.crc = fcrc;
                             bug_in.label = flabel;
                             bug_in.data.reserve(ftotal);
+                            bug_get.part(0, Clock::now());  // (13.66)
                         }
                         break;
                     }
@@ -2238,8 +2274,10 @@ void Engine::run() {
                     const uint8_t* fbytes = nullptr;
                     size_t fn = 0;
                     if (bug_in.active && decode_file_chunk(buf, len, fid, foff, fbytes, fn) && fid == bug_in.id) {  // (12.119)
-                        if (foff == bug_in.data.size() && bug_in.data.size() + fn <= bug_in.total) bug_in.data.insert(bug_in.data.end(), fbytes, fbytes + fn);
-                        else { log("Bug report: a file from the other player arrived out of order; dropped."); bug_in.active = false; }
+                        if (foff == bug_in.data.size() && bug_in.data.size() + fn <= bug_in.total) {
+                            bug_in.data.insert(bug_in.data.end(), fbytes, fbytes + fn);
+                            bug_get.part(bug_in.data.size(), Clock::now());  // (13.66)
+                        } else { log("Bug report: a file from the other player arrived out of order; dropped."); bug_in.active = false; bug_get.file_over(bug_in.total, false, Clock::now()); }
                         break;
                     }
                     if (!save_sync_on || !in_file.active) break;
@@ -2260,6 +2298,7 @@ void Engine::run() {
                         bug_in = InFile{};
                         if (f.data.size() != f.total || crc32(f.data.data(), f.data.size()) != f.crc) {
                             log("Bug report: a file from the other player arrived damaged; dropped.");
+                            bug_get.file_over(f.total, false, Clock::now());  // (13.66)
                         } else {
                             const size_t b1 = f.label.find('|', 4);
                             Engine::BugFile bf;
@@ -2268,6 +2307,7 @@ void Engine::run() {
                             bf.data.assign(f.data.begin(), f.data.end());
                             std::lock_guard<std::mutex> g(mu_);
                             if (bug_files_in_.size() < 32) bug_files_in_.push_back(std::move(bf));
+                            bug_get.file_over(f.total, true, Clock::now());  // (13.66)
                         }
                         break;
                     }

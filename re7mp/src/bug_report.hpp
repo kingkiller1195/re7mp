@@ -3,6 +3,8 @@
 // reframework\data\re7mp by hand. The player who files it writes a note; their launcher tells the other player's launcher (kMsgBug, exe to exe,
 // a short message: the report's id and the start of the note), and that launcher makes its own zip with the same id, so the two can be matched.
 // The zips are "stored" (not compressed): the format is simple enough to write here without a library, and every unzip tool reads it.
+#include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <ctime>
 #include <filesystem>
@@ -11,6 +13,7 @@
 #include <utility>
 #include <vector>
 
+#include "progress_bar.hpp"  // (13.66)
 #include "report_clean.hpp"
 
 namespace re7mp {
@@ -95,6 +98,129 @@ inline bool parse_bug_message(const std::string& s, std::string& id, std::string
     for (char c : id) if (!((c >= '0' && c <= '9') || c == '-')) return false;
     note = s.substr(bar + 1);
     return true;
+}
+
+// ---- (13.66, the owner: "maybe put a progress bar for the bug report files getting sent") HOW FAR THE FILES OF A REPORT ARE, on either side. The launcher that sends them says first how many
+// there are and how big, and at the end how many went ("bugfiles|1|<id>|<files>|<bytes>", "bugend|1|<id>|<files sent>", kMsgBug as well: a launcher from before 13.66 reads neither and ignores
+// them). From such a launcher nothing says how much is coming: then files and bytes are counted, not guessed, and it is over when nothing more came for kQuietMs.
+inline std::string bug_files_message(const std::string& id, int files, uint64_t bytes) { return "bugfiles|1|" + id + "|" + std::to_string(files) + "|" + std::to_string(bytes); }
+inline std::string bug_end_message(const std::string& id, int sent) { return "bugend|1|" + id + "|" + std::to_string(sent); }
+// Reads either; `end` tells which. False = neither.
+inline bool parse_bug_count(const std::string& s, bool& end, std::string& id, int& files, uint64_t& bytes) {
+    end = s.compare(0, 9, "bugend|1|") == 0;
+    if (!end && s.compare(0, 11, "bugfiles|1|") != 0) return false;
+    std::vector<std::string> f;
+    for (size_t at = end ? 9 : 11; at <= s.size() && f.size() < 4;) {
+        const size_t bar = std::min(s.find('|', at), s.size());
+        f.push_back(s.substr(at, bar - at));
+        at = bar + 1;
+    }
+    if (f.size() != (end ? 2u : 3u) || f[0].empty() || f[0].size() > 32) return false;
+    for (char c : f[0]) if (!((c >= '0' && c <= '9') || c == '-')) return false;
+    for (size_t i = 1; i < f.size(); ++i)
+        if (f[i].empty() || f[i].size() > 12 || f[i].find_first_not_of("0123456789") != std::string::npos) return false;
+    id = f[0];
+    files = static_cast<int>(std::min(999LL, std::stoll(f[1])));
+    bytes = end ? 0 : static_cast<uint64_t>(std::stoll(f[2]));
+    return true;
+}
+
+struct BugView {
+    enum State { None, Waiting, Moving, Done, Failed } state = None;
+    uint64_t done = 0, total = 0;  // bytes; total 0 = not known
+    int file = 0, files = 0;       // finished files; files 0 = not known
+    int missing = 0;               // files that did not come (or go)
+    bool link_down = false;
+    std::string why;               // Failed
+};
+class BugProgress {
+public:
+    using Clock = std::chrono::steady_clock;
+    static constexpr int kAnswerMs = 45000, kGoneMs = 90000, kQuietMs = 10000;
+    void ask(const std::string& id, Clock::time_point now) {  // a report was filed here and the other launcher is asked
+        v_ = BugView{};
+        v_.state = BugView::Waiting;
+        id_ = id;
+        heard_ = now;
+        finished_ = part_ = 0;
+    }
+    void begin(const std::string& id, int files, uint64_t bytes, Clock::time_point now) {  // how much it is
+        if (v_.state != BugView::Waiting && v_.state != BugView::Moving) ask(id, now);
+        v_.state = BugView::Moving;
+        v_.files = files;
+        v_.total = bytes;
+        heard_ = now;
+    }
+    void part(uint64_t of_this_file, Clock::time_point now) {  // so much of the file that is under way
+        if (v_.state == BugView::None) return;
+        v_.state = BugView::Moving;
+        v_.why.clear();
+        part_ = of_this_file;
+        heard_ = now;
+    }
+    void file_over(uint64_t size, bool ok, Clock::time_point now) {
+        if (v_.state == BugView::None) return;
+        finished_ += size;
+        part_ = 0;
+        if (ok) ++v_.file; else ++v_.missing;
+        heard_ = now;
+        if (v_.files && v_.file + v_.missing >= v_.files) finish();
+    }
+    void ended() {  // the sender said so
+        if (v_.state != BugView::Moving && v_.state != BugView::Waiting) return;
+        if (v_.files) v_.missing = std::max(v_.missing, v_.files - v_.file);
+        finish();
+    }
+    void tick(Clock::time_point now, bool link_up) {
+        if (v_.state != BugView::Waiting && v_.state != BugView::Moving) return;
+        v_.link_down = !link_up;
+        const auto quiet = std::chrono::duration_cast<std::chrono::milliseconds>(now - heard_).count();
+        if (!link_up && quiet > kGoneMs) fail("the other player is gone");
+        else if (link_up && v_.state == BugView::Waiting && quiet > kAnswerMs) fail("their launcher did not answer (it may be an old one)");
+        else if (link_up && v_.state == BugView::Moving && !v_.files && part_ == 0 && v_.file > 0 && quiet > kQuietMs) finish();
+        else if (link_up && v_.state == BugView::Moving && quiet > 200000) fail("nothing more came");  // (the sender gives up after 180 s without progress)
+    }
+    void clear() { v_ = BugView{}; }
+    const std::string& id() const { return id_; }
+    BugView view() const {
+        BugView v = v_;
+        v.done = finished_ + part_;
+        if (v.total) v.done = std::min(v.done, v.total);
+        return v;
+    }
+
+private:
+    void finish() {
+        if (v_.file == 0) fail(v_.missing ? "none of the files arrived whole" : "there were no files");
+        else v_.state = BugView::Done;
+    }
+    void fail(const std::string& why) {
+        v_.state = BugView::Failed;
+        v_.why = why;
+    }
+    BugView v_;
+    std::string id_;
+    uint64_t finished_ = 0, part_ = 0;
+    Clock::time_point heard_{};
+};
+// The words for the bar. `sending`: this launcher sends its files to `who`; else it gets theirs.
+inline BarView bug_bar(const BugView& v, bool sending, const std::string& who) {
+    const std::string what = sending ? "Sending your files to " + who : "Getting " + who + "'s files";
+    switch (v.state) {
+        case BugView::None: return {};
+        case BugView::Waiting: return bar_moving(v.link_down ? "Waiting for " + who + " to be back..." : "Asking " + who + "'s launcher for their files...");
+        case BugView::Moving: {
+            if (v.link_down) return BarView{true, v.total ? static_cast<int>(v.done * 100 / v.total) : -1, what + ": the link is down, it goes on by itself"};
+            BarView b = bar_of(what, v.done, v.total);
+            if (!v.total) b.text = what + ": file " + std::to_string(v.file + 1) + ", " + bar_size(v.done) + " so far";
+            return b;
+        }
+        case BugView::Done:
+            if (sending) return bar_text("Done: your files were sent to " + who + (v.missing ? " (" + std::to_string(v.missing) + " did not go)" : "") + ".");
+            return bar_text(v.missing ? "Done, but " + std::to_string(v.missing) + " of their files did not arrive. Send the report on now." : "Done: the report is ready to send on.");
+        case BugView::Failed: return bar_text(sending ? "Your files did not reach " + who + ": " + v.why + "." : "ONLY YOUR OWN FILES: " + v.why + ".");
+    }
+    return {};
 }
 
 inline std::string bug_report_id() {

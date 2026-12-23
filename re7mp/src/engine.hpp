@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "biorand_seed.hpp"  // (13.55)
+#include "bug_report.hpp"  // (13.66) BugView
 #include "seed_share.hpp"  // (13.66)
 #include "steam_api.hpp"
 #include "transport.hpp"
@@ -107,6 +108,7 @@ struct Status {
     bool seed_host_none = false;      // ... the host has no seed and this PC has one
     std::string seed_send_text;       // (13.66) the host: who has it, who is getting it, who has not answered; one line a player
     bool seed_sending = false;        // ... something is on its way
+    BugView bug_in, bug_out;          // (13.66) the files of a bug report: theirs coming here, ours going there
     struct SeedRow { std::string text; int percent = -1; bool moving = false; };
     std::vector<SeedRow> seed_rows;   // ... the same lines for the bars: percent only while it is on its way (-1: a line without a bar); moving: at work, end not known
 };
@@ -157,13 +159,20 @@ public:
         kick_req_.push_back(id);
     }
     // (12.118) bug reports: tell the other player's launcher that a report was filed (it makes its own zip with the same id); and the ones they filed
-    void send_bug_note(const std::string& msg) { std::lock_guard<std::mutex> g(mu_); bug_out_.push_back(msg); }
+    void send_bug_note(const std::string& msg) { std::lock_guard<std::mutex> g(mu_); bug_out_.push_back(msg); bug_asked_ = true; }
     std::vector<std::string> drain_bug_notes() { std::lock_guard<std::mutex> g(mu_); std::vector<std::string> o; o.swap(bug_in_); return o; }
     // (12.119) the files of a bug report, sent to the launcher that filed it (they go into its zip); and the ones that came from the other player
     struct BugFile { std::string id, name, data; };
     void send_bug_files(const std::string& id, const std::vector<std::pair<std::string, std::string>>& files) {
         std::lock_guard<std::mutex> g(mu_);
-        for (const auto& f : files) bug_files_out_.push_back({id, f.first, f.second});
+        int n = 0;
+        uint64_t bytes = 0;
+        for (const auto& f : files) {
+            bug_files_out_.push_back({id, f.first, f.second});
+            ++n;
+            bytes += f.second.size();
+        }
+        bug_counts_.push_back({id, n, bytes});  // (13.66)
     }
     std::vector<BugFile> drain_bug_files() { std::lock_guard<std::mutex> g(mu_); std::vector<BugFile> o; o.swap(bug_files_in_); return o; }
 
@@ -195,6 +204,9 @@ private:
     Status status_;
     std::vector<std::string> log_;
     std::vector<std::string> bug_out_, bug_in_;  // (12.118, guarded by mu_)
+    struct BugCount { std::string id; int files; uint64_t bytes; };
+    std::vector<BugCount> bug_counts_;  // (13.66, guarded by mu_) reports whose files were handed over: said to the other launcher before the first of them
+    bool bug_asked_ = false;
     std::vector<BugFile> bug_files_out_, bug_files_in_;  // (12.119, guarded by mu_)
     std::shared_ptr<const SeedOffer> seed_offer_;  // (13.66, guarded by mu_, as the next five)
     bool seed_offer_new_ = false;

@@ -654,11 +654,114 @@ static void test_seed_share_tcp(const fs::path& tmp) {
     j.stop();
 }
 
+// (13.66) The bar: its words and its filled stretch.
+static void test_progress_bar() {
+    CHECK(bar_of("Downloading", 12u << 20, 29u << 20, "about 1 min").text == "Downloading: 41%, 12 of 29 MB, about 1 min left" && bar_of("Downloading", 12u << 20, 29u << 20).percent == 41);
+    CHECK(bar_of("X", 400 * 1024, 3 * 1024 * 1024 / 2).text == "X: 26%, 0.4 MB of 1.5 MB" && bar_of("X", 9, 5).percent == 100 && bar_of("X", 12u << 20, 0).percent == -1 && bar_of("X", 12u << 20, 0).text == "X: 12 MB so far" && bar_of("X", 0, 0).text == "X...");
+    CHECK(bar_fill(0, 200, 5).to == 0 && bar_fill(50, 200, 5).to == 100 && bar_fill(100, 200, 5).to == 200 && bar_fill(250, 200, 5).to == 200);
+    for (uint64_t ms = 0; ms < 5000; ms += 7) { const BarFill f = bar_fill(-1, 203, ms); CHECK(f.from >= 0 && f.to <= 203 && f.to > f.from); }
+    CHECK(seed_time_left(-1).empty() && seed_time_left(3) == "about 5 s" && seed_time_left(130) == "about 2 min" && seed_time_left(9000) == "about 3 h");
+}
+
+// (13.66) The files of a bug report: the numbers for the bar, on both sides.
+static void test_bug_progress(const fs::path& tmp) {
+    using C = BugProgress::Clock;
+    const auto has = [](const std::string& hay, const std::string& needle) { return hay.find(needle) != std::string::npos; };
+    bool end = false;
+    std::string id;
+    int n = 0;
+    uint64_t b = 0;
+    CHECK(parse_bug_count(bug_files_message("20261223-1", 7, 123456), end, id, n, b) && !end && id == "20261223-1" && n == 7 && b == 123456);
+    CHECK(parse_bug_count(bug_end_message("20261223-1", 6), end, id, n, b) && end && n == 6);
+    for (const char* bad : {"bug|1|20261223-1|note", "bugfiles|1|x|1|2", "bugfiles|1|1|1", "bugfiles|1|1|-1|2", "bugfiles|1|1|1|99999999999999999999", "bugend|1|1", ""}) CHECK(!parse_bug_count(bad, end, id, n, b));
+    std::string note;
+    CHECK(!parse_bug_message(bug_files_message("1", 1, 1), id, note) && !parse_bug_message(bug_end_message("1", 1), id, note));  // what a launcher from before 13.66 makes of them: nothing
+    const auto t0 = C::now();
+    const auto at = [&](int s) { return t0 + std::chrono::seconds(s); };
+    {   // an old launcher sends: nothing says how much; counted, and over when it is quiet
+        BugProgress p;
+        p.ask("", t0);
+        CHECK(p.view().state == BugView::Waiting && bug_bar(p.view(), false, "Sam").percent == -1);
+        p.part(0, at(1));
+        p.part(1u << 20, at(2));
+        CHECK(p.view().total == 0 && bug_bar(p.view(), false, "Sam").percent == -1 && bug_bar(p.view(), false, "Sam").text == "Getting Sam's files: file 1, 1.0 MB so far");
+        p.file_over(2u << 20, true, at(3));
+        p.tick(at(9), true);
+        CHECK(p.view().state == BugView::Moving && p.view().file == 1);
+        p.part(5, at(10));
+        p.tick(at(25), true);
+        CHECK(p.view().state == BugView::Moving);  // (in the middle of a file it is not over)
+        p.file_over(10, true, at(26));
+        p.tick(at(37), true);
+        CHECK(p.view().state == BugView::Done && has(bug_bar(p.view(), false, "Sam").text, "ready to send on"));
+    }
+    {   // nobody answers; the player leaves; comes back after all
+        BugProgress p;
+        p.ask("", t0);
+        p.tick(at(44), true);
+        CHECK(p.view().state == BugView::Waiting);
+        p.tick(at(46), true);
+        CHECK(p.view().state == BugView::Failed && has(bug_bar(p.view(), false, "Sam").text, "ONLY YOUR OWN FILES") && has(p.view().why, "did not answer"));
+        p.ask("", t0);
+        p.begin("1", 3, 1000, at(1));
+        p.part(100, at(2));
+        p.tick(at(60), false);
+        CHECK(p.view().state == BugView::Moving && has(bug_bar(p.view(), false, "Sam").text, "goes on by itself"));
+        p.tick(at(95), false);
+        CHECK(p.view().state == BugView::Failed && has(p.view().why, "is gone"));
+        p.part(100, at(200));
+        CHECK(p.view().state == BugView::Moving && p.view().why.empty());
+        p.file_over(500, true, at(201));
+        p.file_over(200, false, at(202));
+        p.ended();
+        CHECK(p.view().state == BugView::Done && p.view().file == 1 && p.view().missing == 2 && has(bug_bar(p.view(), false, "Sam").text, "2 of their files did not arrive"));
+    }
+    // two launchers; the cable is pulled in the middle
+    const uint64_t H = 76561198000000601ULL, J = H + 1;
+    auto hub = std::make_shared<MockSteamHub>();
+    auto line = std::make_shared<SlowLine>();
+    Engine h, j;
+    Config a, c;
+    a.data_dir = tmp / "bgh";
+    c.data_dir = tmp / "bgj";
+    a.mode = c.mode = Mode::Network;
+    a.transport = Transport::SteamHost;
+    c.transport = Transport::SteamJoin;
+    a.peer_steam_id = J;
+    c.peer_steam_id = H;
+    a.steam_api = [=] { return std::make_unique<SlowSteamApi>(hub, H, "Hosty", line); };
+    c.steam_api = [=] { return std::make_unique<SlowSteamApi>(hub, J, "Joy", line); };
+    std::string err;
+    CHECK(h.start(a, err) && j.start(c, err) && seed_until([&] { return h.status().can_give_host && !j.status().lobby_rows.empty(); }));
+    CHECK(h.status().bug_in.state == BugView::None && j.status().bug_out.state == BugView::None);
+    h.send_bug_note(bug_message("20261223-2", "it broke", kMaxPayloadBytes));
+    CHECK(seed_until([&] { return h.status().bug_in.state == BugView::Waiting; }));
+    bool heard = false;
+    CHECK(seed_until([&] { heard = heard || !j.drain_bug_notes().empty(); return heard; }));
+    const std::vector<std::pair<std::string, std::string>> files = {{"note.txt", "it broke"}, {"debug.json", big_text(1200 * 1024, 3)}, {"launcher_log.txt", big_text(60 * 1024, 4)}};
+    const uint64_t all = 8 + 1260 * 1024;
+    j.send_bug_files("20261223-2", files);
+    CHECK(seed_until([&] { const BugView v = h.status().bug_in; return v.state == BugView::Moving && v.files == 3 && v.total == all && v.done > 60000 && v.done < all; }));
+    CHECK(j.status().bug_out.state == BugView::Moving && j.status().bug_out.total == all && j.status().bug_out.done > 60000);
+    line->cut = true;
+    CHECK(seed_until([&] { return h.status().bug_in.link_down && j.status().bug_out.link_down; }));
+    line->cut = false;
+    CHECK(seed_until([&] { return h.status().bug_in.state == BugView::Done && j.status().bug_out.state == BugView::Done; }));
+    const BugView v = h.status().bug_in;
+    CHECK(v.done == all && v.file == 3 && v.missing == 0);
+    const auto got = h.drain_bug_files();
+    CHECK(got.size() == 3 && got[1].data == files[1].second && h.drain_bug_notes().empty() && j.drain_bug_notes().empty());  // (the two new words are not taken for a report)
+    h.stop();
+    j.stop();
+}
+
 static void test_seed_share_all(const fs::path& tmp) {
+    test_progress_bar();
     test_seed_share(tmp);
     std::thread old([&] { test_seed_share_old(tmp); });  // (it mostly waits)
     test_seed_share_lobby(tmp);
     test_seed_share_pace(tmp);
     test_seed_share_tcp(tmp);
+    test_bug_progress(tmp);
     old.join();
 }

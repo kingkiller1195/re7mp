@@ -158,8 +158,6 @@ enum : int {
     IDC_ROW_BAR = 1281,
     IDC_ROW_BTN = 1282,
     IDC_UPD_BAR = 1283,
-    IDC_BUG_BAR = 1284,
-    IDC_BUG_OPEN = 1285,
     IDC_RE8_FRIEND = 1065,   // (12.31, 29 Nov) the Resident Evil 8 page: the friend's SteamID64 box, its hint, the three buttons, the status line, the Linux launch option
     IDC_RE8_FRIEND_LBL = 1066,
     IDC_RE8_HINT = 1067,
@@ -2256,20 +2254,21 @@ void on_bug_button() {
     const std::string id = bug_report_id();
     const std::string n8 = narrow(note);
     std::vector<std::pair<std::string, std::string>> mine;
-    const fs::path zip = write_bug_zip(id, bug_header(id, "this player") + n8 + "\r\n", true, &mine);
+    const bool with_theirs = g.engine.status().running;  // (13.66) then the folder is opened when their files are in, not while the report is still half
+    const fs::path zip = write_bug_zip(id, bug_header(id, "this player") + n8 + "\r\n", !with_theirs, &mine);
     g_bug = PendingBug{id, zip, std::move(mine), std::string(), 0};
     if (zip.empty()) {
         log_line("Report a bug: could not write the zip next to the launcher.");
         return;
     }
-    log_line("Report a bug: made " + zip.filename().u8string() + " (in the \"bug reports\" folder next to the launcher). Send it on the Discord.");
+    log_line("Report a bug: made " + zip.filename().u8string() + " (in the \"bug reports\" folder next to the launcher)." + (with_theirs ? " WAIT before you send it on: the other player's files are still missing." : " Send it on the Discord."));
     // (13.8, 19 Dec, the owner: "bug report doesnt get made and takes both peoples reports even though they are both connected") this asked only while peer_active, which means the
     // other player's GAME is sending positions: with a game closed, loading or in the menu nobody was asked, and nothing was said. The launchers are linked without the games, and the
     // engine keeps the note until the other launcher answers.
     const Status st = g.engine.status();
     if (st.running) {
         g.engine.send_bug_note(bug_message(id, report_cleaner(false).clean(n8, false), kMaxPayloadBytes));
-        log_line("Report a bug: asking the other player's launcher for their debug files; they are added to this zip as they arrive (a minute or so). Keep both launchers open.");
+        log_line("Report a bug: asking the other player's launcher for their debug files; they are added to this zip as they arrive. The bar shows how far it is; keep both launchers open.");
     } else {
         log_line("Report a bug: you are not connected (press Start), so this zip has only your own files. The other player can press Report a bug too.");
     }
@@ -2300,6 +2299,37 @@ void take_bug_notes() {
         if (write_stored_zip(g_bug.zip, g_bug.files)) log_line("Report a bug: added the other player's " + nm + " to " + g_bug.zip.filename().u8string() + ".");
         else log_line("Report a bug: could not add the other player's " + nm + " to the zip.");
     }
+}
+
+// (13.66) How a report ended, once: the folder is opened when it is ready to be sent on. And what the row on the main page shows about it.
+void show_in_folder(const fs::path& file) {
+    const std::wstring arg = L"/select,\"" + file.wstring() + L"\"";
+    ShellExecuteW(g.hwnd, L"open", L"explorer.exe", arg.c_str(), nullptr, SW_SHOWNORMAL);
+}
+struct { BugView::State in = BugView::None, out = BugView::None; ULONGLONG until = 0; BarView view; bool open = false; } g_bug_row;
+void take_bug_progress(const Status& st) {
+    const std::string who = st.remote_name.empty() ? std::string("the other player") : st.remote_name;
+    if (st.bug_in.state != g_bug_row.in) {
+        g_bug_row.in = st.bug_in.state;
+        g_bug_row.until = GetTickCount64() + 90000;  // (a finished one stays a while)
+        const bool over = st.bug_in.state == BugView::Done || st.bug_in.state == BugView::Failed;
+        if (over && !g_bug.zip.empty()) {
+            if (st.bug_in.state == BugView::Done) log_line("Report a bug: done, " + std::to_string(g_bug.got) + " files of " + who + " are in " + g_bug.zip.filename().u8string() + (st.bug_in.missing ? " (" + std::to_string(st.bug_in.missing) + " did not arrive)" : "") + ". Send it on the Discord now.");
+            else log_line("Report a bug: the other player's files did not come: " + st.bug_in.why + ". The report has only your own files" + (g_bug.got ? " and " + std::to_string(g_bug.got) + " of theirs" : "") + ". The other player can press Report a bug too.");
+            show_in_folder(g_bug.zip);
+        }
+    }
+    if (st.bug_out.state != g_bug_row.out) {
+        g_bug_row.out = st.bug_out.state;
+        g_bug_row.until = GetTickCount64() + 30000;
+        if (st.bug_out.state == BugView::Done) log_line("Report a bug: your files were sent to " + who + ".");
+        if (st.bug_out.state == BugView::Failed) log_line("Report a bug: your files did not reach " + who + ": " + st.bug_out.why + ".");
+    }
+    const auto moves = [](const BugView& v) { return v.state == BugView::Waiting || v.state == BugView::Moving; };
+    const bool in = moves(st.bug_in) || (st.bug_in.state != BugView::None && !moves(st.bug_out));
+    const BugView& v = in ? st.bug_in : st.bug_out;
+    g_bug_row.open = in && !moves(v) && !g_bug.zip.empty();
+    g_bug_row.view = st.running && (moves(v) || GetTickCount64() < g_bug_row.until) ? bug_bar(v, !in, who) : BarView{};
 }
 
 void on_probe_button() {
@@ -4255,7 +4285,7 @@ SeedHooks seed_hooks() {
 }
 
 // (13.66) What there is to do or to see about seeds between the players, for the BioRand page and the row on the main page: a line or a bar, and one button.
-enum SeedAct { kActNone = 0, kActGet, kActCancel, kActTakeOut, kActStop, kActPage };
+enum SeedAct { kActNone = 0, kActGet, kActCancel, kActTakeOut, kActStop, kActPage, kActReport };
 struct SeedNow { BarView view; int act = kActNone; const wchar_t* button = L""; };
 SeedNow seed_now(const Status& st, bool one_line) {
     SeedNow n;
@@ -4316,10 +4346,16 @@ void set_text_if(int id, const std::wstring& t) {
 
 void show_seed_status(const Status& st) {
     if (g.page == 1) {  // the row on the main page: people will not look on the other one
-        const SeedNow n = seed_now(st, true);
+        SeedNow n = seed_now(st, true);
+        const bool report = !g_bug_row.view.text.empty() && (g_bug_row.view.bar || !n.view.bar);  // a report that is on its way or just ended goes first; a seed has its own page as well
+        if (report) {
+            n = SeedNow{};
+            n.view = g_bug_row.view;
+            if (g_bug_row.open) { n.act = kActReport; n.button = L"Open folder"; }
+        }
         const bool on = !n.view.text.empty() && st.running;
         g_seed.row_act = on ? n.act : kActNone;
-        set_text_if(IDC_ROW_LBL, on ? L"BioRand:" : L"Packets:");
+        set_text_if(IDC_ROW_LBL, on ? (report ? L"Report:" : L"BioRand:") : L"Packets:");
         show_if(IDC_ST_PKTS, !on);
         show_if(IDC_ROW_BAR, on);
         show_if(IDC_ROW_BTN, on && n.act != kActNone);
@@ -4546,6 +4582,7 @@ void on_seed_act(int act) {
     if (act == kActCancel) g.engine.seed_get_doing(SeedDoing::Cancelled);
     if (act == kActStop) g.engine.seed_send_stop();
     if (act == kActPage) show_page(3);
+    if (act == kActReport) show_in_folder(g_bug.zip);
     if (act == kActTakeOut) on_seed_remove();
     if (act != kActGet || !st.seed_get.offer || g_seed.busy) return;
     if (!game_dir_ok(game)) {
@@ -4672,6 +4709,7 @@ void refresh_status() {
     note_met_names(st);  // (13.49) for the reports: who to take out
     for (const auto& l : g.engine.drain_log()) log_line(l);
     take_bug_notes();  // (12.118)
+    take_bug_progress(st);  // (13.66)
     seed_arrived(st);  // (13.66)
     show_seed_status(st);  // (13.55; 13.66: also the row on the main page)
     if (g.ui_running && !st.running) {
