@@ -10323,6 +10323,69 @@ function enemy.order_grab(root, GL, now)
         if not ok then n.errors, n.last_error = n.errors + 1, tostring(err):sub(1, 160) end
     end
 end
+-- (13.70, 23 Dec, the owner as the joiner: "when he does a grab on the joiner then he teleports randomly around them") Three reports of that day were read and NONE has a grab of house Jack on the
+-- joiner in it (real_grabs and ordered_grabs all 0, Em3000 parked), so the cause is NOT proven. Read in the code: during the hold only my own game moves him; when it is over he was put on the host's
+-- Jack in ONE frame, however far apart the two had come, and a turn that is followed by a hold can do that twice. That jump is a slide now: BACK_S at most, never longer, and over BACK_M (or another
+-- floor) he is put there at once as before. The rest here only writes down what would prove it: his place against mine and the host's, and every step too big for one frame.
+enemy.hold = { BACK_S = 0.5, BACK_M = 5, BACK_DY = 1, STEP_M = 0.7, LINES = 24, lines = {}, n = { holds = 0, slid = 0, put_back = 0, steps = 0, host_steps = 0 }, FAMS = { em3000 = true, em8000 = true, em8100 = true } }
+function enemy.hold.note(text)
+    local H = enemy.hold
+    H.lines[#H.lines + 1] = string.format("%.1f %s", os.clock(), text)
+    while #H.lines > H.LINES do table.remove(H.lines, 1) end
+    enemy_note(text)
+end
+function enemy.hold.dist(a, b) return a and b and math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2) or -1 end
+function enemy.hold.watch(root, GL, e, now) -- every frame my own game has him (e: the host's, may be nil)
+    local H = enemy.hold
+    if not GL.quick or not tostring(root.name):match("^[Ee]m3000") then return end
+    local p = root.xf:call("get_Position")
+    local w, me = GL.w, enemy.hold.dist(p, state.local_pos)
+    local host = e and e.rx and enemy.hold.dist(p, { x = e.rx, z = e.rz }) or -1
+    if not w then
+        w = { me0 = me, me1 = me, h0 = host, h1 = host, big = 0, big_at = 0, steps = 0 }
+        GL.w, H.n.holds, H.back = w, H.n.holds + 1, nil
+    end
+    w.me0, w.me1, w.h0, w.h1, w.host = math.min(w.me0, me), math.max(w.me1, me), math.min(w.h0, host), math.max(w.h1, host), host
+    if w.x then
+        local s = math.sqrt((p.x - w.x) ^ 2 + (p.z - w.z) ^ 2)
+        if s > w.big then w.big, w.big_at = s, now - GL.at end
+        if s > H.STEP_M then w.steps, H.n.steps = w.steps + 1, H.n.steps + 1 end
+    end
+    w.x, w.z = p.x, p.z
+end
+function enemy.hold.ended(GL, now) -- he follows the host's from the next frame on
+    if not GL.w then return end
+    local H, w = enemy.hold, GL.w
+    H.back = { name = GL.name, at = now }
+    H.note(string.format("%s: my own game had him %.1f s (%s): %.1f to %.1f m from me, %.1f to %.1f m from the host's, biggest step in a frame %.1f m (%.1f s in), %d over %.1f m; given back %.1f m from the host's",
+        GL.name, now - GL.at, GL.mine or "no grab", w.me0, w.me1, w.h0, w.h1, w.big, w.big_at, w.steps, H.STEP_M, w.host))
+end
+function enemy.hold.slide(name, d, e, now) -- what is added to the host's place while he is brought back
+    local H = enemy.hold
+    local b = H.back
+    if not b or b.name ~= name then return 0, 0, 0 end
+    if not b.x then
+        if now - b.at > 1 then H.back = nil return 0, 0, 0 end -- (a scene or a load came between)
+        local p = d.xf:call("get_Position")
+        b.x, b.y, b.z, b.from = p.x - e.rx, p.y - e.ry, p.z - e.rz, now
+        if b.x * b.x + b.z * b.z > H.BACK_M ^ 2 or math.abs(b.y) > H.BACK_DY then H.back, H.n.put_back = nil, H.n.put_back + 1 return 0, 0, 0 end
+        H.n.slid = H.n.slid + 1
+    end
+    local k = 1 - (now - b.from) / H.BACK_S
+    if k <= 0 then H.back = nil return 0, 0, 0 end
+    return b.x * k, b.y * k, b.z * k
+end
+function enemy.hold.host_step(name, d, e, now) -- the other suspicion: the host's own Jack jumps, and mine shows it
+    local H = enemy.hold
+    if not d.hx or now - (d.moved_at or 0) > 0.1 or not H.FAMS[tostring(CFG.ids and CFG.ids.family(name) or "")] then return end
+    local s = math.sqrt((e.rx - d.hx) ^ 2 + (e.rz - d.hz) ^ 2)
+    if s <= H.STEP_M then return end
+    H.n.host_steps = H.n.host_steps + 1
+    if now - (H.said_at or -100) < 1 then return end
+    H.said_at = now
+    H.note(string.format("%s: the host's stands %.1f m further from one frame to the next, %.1f m from me%s", name, s, enemy.hold.dist({ x = e.rx, z = e.rz }, state.local_pos),
+        e.grab and (", in its grab " .. tostring(e.grab):sub(1, 40)) or ""))
+end
 function enemy.grab_text(v) return (tostring(v):gsub('[%s:,;|"\\%c]', "~")):sub(1, 60) end
 function enemy.read_grab(e)
     local out
@@ -11191,6 +11254,7 @@ local function enemy_update(now, dt)
     if GL and now >= GL.untilt then
         enemy_note(string.format("%s: my game's own grab window is over (%s)%s", GL.name, GL.mine and ("my Jack did " .. GL.mine) or "my Jack started no grab of his own",
             ": he follows the host's again"))
+        pcall(enemy.hold.ended, GL, now) -- (13.70)
         enemy.grab_local, GL = nil, nil
     end
     for _, root in ipairs(enemy.local_roots) do
@@ -11206,6 +11270,7 @@ local function enemy_update(now, dt)
                 enemy.driven[root.name] = nil
                 if CFG.eanim then pcall(CFG.eanim.release, root.name, "my own game does the host's grab") end
             end
+            pcall(enemy.hold.watch, root, GL, e, now) -- (13.70)
             if GL.quick and not GL.mine and not ev_why then pcall(enemy.order_grab, root, GL, now) end
             local function holding() -- (13.49) Jack: the game's own word. read_grab reads the clip, and right after the hand-over that is still the host's half: "begun" at once and "over" 0.4 s later
                 if not tostring(root.name):match("^[Ee]m3000") then return enemy.read_grab(root) end
@@ -11319,7 +11384,11 @@ local function enemy_update(now, dt)
                 if CFG.mtree.FAMS[tostring(CFG.ids and CFG.ids.family(root.name) or "")] then
                     local oks, a, b, c = pcall(CFG.mtree.shift, root, d, e, now) -- (13.12) see CFG.mtree.shift
                     if oks and a then sx, sy, sz = a, b, c end
+                elseif enemy.hold.back then -- (13.70) house Jack after a hold of my own game
+                    local oks, a, b, c = pcall(enemy.hold.slide, root.name, d, e, now)
+                    if oks and a then sx, sy, sz = a, b, c end
                 end
+                pcall(enemy.hold.host_step, root.name, d, e, now) -- (13.70)
                 d.xf:call("set_Position", Vector3f.new(e.rx + sx, e.ry + sy, e.rz + sz))
                 -- (12.154, the owner: "since she is crawling on walls but on the joiners she keeps going out of place") the second Marguerite's whole tilt is copied, not only the way she
                 -- faces: an upright body at the place of one that hangs on a wall or ceiling stands half inside it (the four screenshots)
@@ -57902,6 +57971,7 @@ function CFG.eanim.report()
     for name in pairs(A.banned) do banned[#banned + 1] = name end
     table.sort(banned)
     return { ordered_grabs = enemy.ordered_grabs, -- (13.49)
+        holds = { counts = enemy.hold.n, lines = enemy.hold.lines }, -- (13.70)
         on = A.on, message_kind = A.MSG, hooked_prepareToSave = A.hooked, hook_why = A.hook_why, state = A.idle_why, counts = A.n, playing = playing,
         banks_added_this_session = A.added_n, banned_this_session = banned, unresolved_banks = A.unresolved, clips = clips, clips_known_per_model = totals, clips_listed_here = "the 30 seen most often per model; the whole table (with names) is in re7mp/enemy_clips.json", banks = banks, loaded_from_file = A.loaded,
         file = FILES.path("enemy_clips"), saved = A.saved, save_error = A.save_error, last = A.last, last_error = A.last_error, events = A.events }
