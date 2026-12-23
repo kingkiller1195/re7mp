@@ -1,5 +1,14 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.75 (23 Dec, not released): the captain's key is one for both
+
+"the captains key should be a shared item". NOT RUN IN A GAME; test: `py -3.12 tools/lua_1359_share.py`.
+
+- **Change:** `CabinKey` is in `items.SHARE_NAMES`: whoever picks it up carries it, and it goes from the other player's world.
+- **Its two locks (read in the level files):** the machine gun's locker in the captain's cabin (4F, scene 26850), and the door `sm1951_ShipDoor04B_GimmickOpen` in the B2 engine room (28902). What the holder opens is open for both (`CFG.twin`, the door sync).
+- **Nobody is stuck:** both are in `CFG.sharedkey.LOCKS`. The player without the key gets the lock opened after a minute at it, or after about 5 s once the holder has left, is dead or is in another chapter. The pickup is remembered over a load (`KEEP`).
+- **Read next:** `shared_keys.lines` with CabinKey; `fuse_and_locker`.
+
 ## 13.74 (23 Dec, v0.13 alpha 47): the mine's lift, the ship's fuse and locker, the remote bomb, Eveline's scare
 
 From the joiner's 23:00 report (both on 13.67) and two things said in chat. NOT RUN IN A GAME; test: `py -3.12 tools/lua_1374_ship.py`.

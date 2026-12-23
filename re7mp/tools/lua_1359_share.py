@@ -30,7 +30,7 @@ def game():
 # 1. which items
 L = game(); L.execute("items = { personal = true }"); L.execute(cut("items.SHARE_NAMES = {", "\n-- (13.54, 23 Dec) DISCARDED FUEL IS ONE CAN"))
 S, P = L.eval("items.name_shared"), L.eval("items.is_personal")
-ok(all(S(i) and not P(i, 4) for i in ("MorgueKey", "TalismanKey", "SilhouettePazzlePiece", "SilhouettePazzlePieceOldHouse", "Lantern")), "scorpion key, crow key, eagle, spider and lantern: one for both, nobody's own")
+ok(all(S(i) and not P(i, 4) for i in ("CabinKey", "MorgueKey", "TalismanKey", "SilhouettePazzlePiece", "SilhouettePazzlePieceOldHouse", "Lantern")), "scorpion key, crow key, eagle, spider and lantern: one for both, nobody's own")
 ok(P("Lantern_C", None) and P("Lighter_Z", None) and not S("Lantern_C") and not S("MasterKey"), "the DLC's lantern and lighter stay each player's own, the snake key is as before")
 
 # 2. nobody gets stuck
@@ -45,6 +45,8 @@ def net(setup=""):
         function door(name, id, x, z) local d = push(id) local top = obj(name, x, 0, z) obj("Door", x, 0, z, top, { d }) CFG.door.doors[id] = { d = d } return d end
         HALL, PLAY = door("sm2021_FatherKeyDoor03A_ItemKeyLockBoth", "hall", 0, 0), door("sm1755_FatherKeyDoor02A_ItemKeyLockInverse", "play", 50, 0)
         CROW1, CROW2 = door("sm0390_TalismanDoor01A_Key", "crow1", 0, 100), door("sm0390_TalismanDoor01A_Key", "crow2", 0, 200)
+        B2 = door("sm1951_ShipDoor04B_GimmickOpen", "b2", 0, 700) CAB = machine("Default", " Default InventorySelect SelectSuccess DrawerOpen EndState ")
+        obj("Fsm_InventorySelect", 0, 0, 600, obj("sm1581_Locker01A_Ch4KeyLock", 0, 0, 600), { CAB, comp("app.ItemSelectReaction", {}) })
         SCALE = push("scale") local top = obj("sm2067_LanternBalanceDoor01A_Open", 0, 0, 300, nil, { SCALE }) local item = obj("Item", 0, 0, 300, top)
         REACT = machine("StateCheck_Reaction", " SelectSuccess StateCheck_Reaction ") obj("ItemReaction", 0, 0, 300, item, { REACT, comp("app.ItemSelectReaction", {}) })
         STAND = " Open Open_PauseEnd Open_PauseStart SelectSuccess SelectSuccess_End "
@@ -68,6 +70,13 @@ L = net("FILE = 'broken' HERE = false tick(150)"); ok(L.eval("HALL.locked") and 
 L = net("HAVE.MorgueKey = 1 tick(15) HAVE.MorgueKey = 0 HERE = false tick(100)"); ok(not L.eval("HALL.locked"), "I had it, the other player took it out of the box and left: it opens")
 L = net("FLAG.c03_3_Main_TalismanKeyGet = true at(0, 200) tick(80)"); ok(L.eval("CROW1.locked") and not L.eval("CROW2.locked"), "two crow doors of one name: the one I stand at")
 L.execute("SENT = {} state.render_pos = { x = 0, y = 0, z = 199 } tick(10)"); ok(L.eval("#SENT") >= 1 and L.eval("SENT[1]") == "13:unlock|crow2|5", "its unlock is told to the other player who comes to it")
+L = net("took('CabinKey') at(0, 600) tick(50)"); a = L.eval("CAB.puts"); L.execute("tick(20)")
+ok(a == 0 and L.eval("CAB.puts") == 0 and L.eval("CFG.iuse.pend[1].item") == "CabinKey", "13.75: the captain's locker, the holder is here: a minute's time, then by the item use")
+L = net("took('CabinKey') tick(3) HERE = false at(0, 600) tick(28)"); ok(L.eval("CAB.st") == "SelectSuccess" and L.eval("B2.locked"), "the holder left: the locker opens after some seconds, the B2 door does not")
+L = net("took('CabinKey') tick(3) HERE = false at(0, 700) tick(28)"); ok(not L.eval("B2.locked") and L.eval("CAB.puts") == 0, "the B2 door the same")
+L = net("took('CabinKey') at(0, 600) CAB.st = 'InventorySelect' tick(200)"); ok(L.eval("CAB.puts") == 0 and L.eval("#CFG.iuse.pend") == 0, "not while my own item menu is open at the locker")
+L = net("at(0, 600) tick(400)"); ok(L.eval("CAB.puts") == 0 and L.eval("#CFG.iuse.pend") == 0, "nobody has the key: it stays shut")
+L = net("took('CabinKey') CAB.st = 'EndState' at(0, 600) tick(200)"); ok(L.eval("CAB.puts") == 0 and L.eval("#CFG.iuse.pend") == 0, "open already: left alone")
 L = net("FLAG.c03_3_Main_GetLantern = true HERE = false at(0, 300) tick(66)"); ok(L.eval("REACT.st") == "SelectSuccess" and L.eval("SCALE.locked"), "the lantern's scale: its own machine takes it (the scale drops, then it unlocks by itself)")
 L = net("FLAG.c03_3_Main_GetLantern = true at(0, 300) tick(66)"); ok(L.eval("REACT.puts") == 0 and L.eval("CFG.iuse.pend[1].item") == "Lantern", "with the other player here: by the item use, on the stand-in")
 L = net("took('SilhouettePazzlePieceOldHouse') at(0, 500) tick(200)"); ok(L.eval("SPLAY.puts") == 0 and L.eval("SPIDER.puts") == 0, "the spider puzzle does not solve itself while the other player walks over")

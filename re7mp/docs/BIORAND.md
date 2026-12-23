@@ -133,6 +133,7 @@ BioRand knows 30 key items. **16 stay where they are** (`_preservedVanillaKeyIte
 | ... a name that is added to the lists later | Not known | **Each player's own** on a seed until it is put into `MOVED` or `STAY`; `tools/lua_1355_biorand.py` fails and names it. `items.name_shared` asks this itself, so new code that uses it is covered |
 | ... the 16 that stay | Yes, as in normal play | - |
 | `CFG.sharedkey`, dissection room key: opens the door after 60 s for a player without it | **No.** Its flag is the morgue tray's, which holds something else on a seed, so the door would open for nothing | **Fixed:** off for that key; each player has one of their own. (13.60) The same for every lock that is added to `CFG.sharedkey.LOCKS`, also for "press the reader with the other player's card" |
+| Made one for both in 13.75: **captain's key** (`CabinKey`) | Yes: like the winding key it is in neither of BioRand's key item lists | In `CFG.biorand.STAY`: one for both, as in normal play |
 | `CFG.sharedkey`, hatch key | Yes, it stays in place | - |
 | `items.is_personal`: knives, handguns, lights, chainsaw, burner fuel | Yes, by id wherever they lie | - |
 | The axe (a weapon: the first one takes it) | Yes, it stays in place | - |
