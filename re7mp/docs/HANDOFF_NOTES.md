@@ -1,5 +1,12 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.63 (not released), 23 Dec, by Claude A: balancing for each boss
+
+- **Asked:** "balance some bosses different to others ... the jack chainsaw fight being way too easy and molded being well adjusted on 2 player".
+- **Changed:** `tough_` and `hard_` numbers for six bosses (`CFG.bal.WHO`, `pick`, `boss_near`; `balance_options.hpp`; a third tab in the launcher). Kind 59 carries the boss's name at the end; an older joiner ignores it but holds hits at x0.35 at least. An older launcher's saved numbers keep the preset's for the bosses.
+- **Checked:** `tools/lua_1363_bosses.py`, `lua_1355_balance.py`; the launcher compiled, `RE7MP_ONLY_BALANCE` passed. **Not run in a game, and the new tab was not looked at.** 160/120 for chainsaw Jack is a guess.
+- **Read next:** `health.balancing`: `in_use` begins with "(chainsaw)" in that fight, in both files; `written_now`; how long the fight took.
+
 ## 13.62 (v0.13 alpha 39), 23 Dec, by Claude C and helpers: balancing, BioRand 7 (stage R1) and VR, with 13.61
 
 The branch `work-next` (13.55, reviewed as 13.60) merged. **Compiled as one launcher for the first time (MSVC, no errors); the full C++ run, the BioRand run and the installer run pass.** The launcher's new pages were not looked at. **Nothing was run in a game, with a real seed or with a headset.** Read BALANCING.md, BIORAND.md and VR_TEST.md. Balancing is off by default and pauses while one player spectates (10 s). Kinds: 59 balancing, 65 VR, 66 BioRand. Next report: `health.balancing`, `biorand`, `vr_addon`, `vr_hands`. Known gap: a save made on another seed is not noticed. The C++ test runs share one temp folder: never two at once.

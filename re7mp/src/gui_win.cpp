@@ -187,8 +187,10 @@ enum : int {
     IDC_BAL_NOTE = 1202,
     IDC_BAL_SUM = 1203,
     IDC_BAL_TEAM = 1204,
-    IDC_BAL_EDIT = 1210,     // ... to 1220: the boxes, in the order of kBalanceFields
-    IDC_BAL_HINT = 1230,     // ... to 1240: the text beside each
+    IDC_BAL_TAB_BOSS = 1205,     // (13.63) each boss
+    IDC_BAL_RESET2 = 1206,
+    IDC_BAL_EDIT = 1210,     // ... to 1232: the boxes, in the order of kBalanceFields
+    IDC_BAL_HINT = 1240,     // ... to 1262: the text beside each
     IDC_HEADER_LINE = 1061,  // the thin line under the tabs (a plain static painted in the border colour; the etched one left stripes when resized)
 };
 
@@ -531,7 +533,7 @@ void load_ini() {
             GetPrivateProfileStringW(L"re7mp", L"balance_preset", L"", buf, 1024, p.c_str());
             const int preset = balance_preset_from(narrow(buf));
             GetPrivateProfileStringW(L"re7mp", L"balance_values", L"", buf, 1024, p.c_str());
-            BalanceValues v{};
+            BalanceValues v = kBalancePresets[preset >= 0 ? preset : kBalanceRecommended].v;
             if (balance_values_from(narrow(buf), v)) {
                 g.balance.on = on;
                 g.balance.preset = preset;
@@ -1375,7 +1377,7 @@ struct Item {
 std::vector<Item> g_items;
 int g_log_h = ui_layout::kLogWant;  // the log's height in logical pixels (fit_log_height sets it, from the screen, before the window is made)
 int g_page_new = 1;  // the page the controls made next belong to
-constexpr int kPageBalPresets = 5, kPageBalAdvanced = 6, kPageBalBoth = 56;  // (13.55) the balancing page's two tabs, and what is shown on both
+constexpr int kPageBalPresets = 5, kPageBalAdvanced = 6, kPageBalBosses = 7, kPageBalBoth = 56;  // (13.55) the balancing page's two tabs, and what is shown on both
 
 void anchor_item(HWND h, unsigned a) {
     for (auto& it : g_items) {
@@ -1884,9 +1886,9 @@ void draw_owner_button(const DRAWITEMSTRUCT* d) {
         draw_gear(d, pal);
         return;
     }
-    const bool bal_tab = d->CtlID == IDC_BAL_TAB_PRESETS || d->CtlID == IDC_BAL_TAB_ADV;  // (13.55)
+    const bool bal_tab = d->CtlID == IDC_BAL_TAB_PRESETS || d->CtlID == IDC_BAL_TAB_ADV || d->CtlID == IDC_BAL_TAB_BOSS;  // (13.55)
     const bool tab = d->CtlID == IDC_TAB_RE7 || d->CtlID == IDC_TAB_RE8 || d->CtlID == IDC_TAB_BIORAND || bal_tab;
-    const int tab_page = bal_tab ? (d->CtlID == IDC_BAL_TAB_ADV ? kPageBalAdvanced : kPageBalPresets) : d->CtlID == IDC_TAB_RE8 ? 2 : d->CtlID == IDC_TAB_BIORAND ? 3 : 1;
+    const int tab_page = bal_tab ? (d->CtlID == IDC_BAL_TAB_ADV ? kPageBalAdvanced : d->CtlID == IDC_BAL_TAB_BOSS ? kPageBalBosses : kPageBalPresets) : d->CtlID == IDC_TAB_RE8 ? 2 : d->CtlID == IDC_TAB_BIORAND ? 3 : 1;
     const ui_theme::Game game = ui_theme::game_of_page(tab_page);
     const bool shown = tab && g.page == tab_page;
     const bool red = game == ui_theme::Game::BioRand;  // the BioRand menu: red when shown, a red frame when not
@@ -2635,7 +2637,7 @@ void show_balance() {  // (13.55) g.balance on both tabs; the choices mean somet
         EnableWindow(GetDlgItem(g.hwnd, IDC_BAL_EDIT + i), o.on);
     }
     for (const int id : {IDC_BAL_PRESET, IDC_BAL_TEAM}) EnableWindow(GetDlgItem(g.hwnd, id), o.on);
-    EnableWindow(GetDlgItem(g.hwnd, IDC_BAL_RESET), o.on && custom);
+    for (const int id : {IDC_BAL_RESET, IDC_BAL_RESET2}) EnableWindow(GetDlgItem(g.hwnd, id), o.on && custom);
 }
 void apply_balance(bool quiet) {
     fs::path game;
@@ -4654,6 +4656,7 @@ void create_controls() {
         make(L"BUTTON", widen(balance_switch_label()).c_str(), BS_AUTOCHECKBOX | tab, 0, 12, 100, kW, 22, IDC_BAL_SWITCH);
         make(L"BUTTON", widen(balance_tab_presets()).c_str(), BS_OWNERDRAW | tab, 0, 12, 134, 120, 28, IDC_BAL_TAB_PRESETS);
         make(L"BUTTON", widen(balance_tab_advanced()).c_str(), BS_OWNERDRAW | tab, 0, 138, 134, 120, 28, IDC_BAL_TAB_ADV);
+        make(L"BUTTON", widen(balance_tab_bosses()).c_str(), BS_OWNERDRAW | tab, 0, 264, 134, 120, 28, IDC_BAL_TAB_BOSS);
 
         g_page_new = kPageBalPresets;
         make(L"STATIC", L"Preset:", 0, 0, 12, 184, 104, 20, -1);
@@ -4683,6 +4686,17 @@ void create_controls() {
         }
         make(L"BUTTON", widen(balance_team_label()).c_str(), BS_AUTOCHECKBOX | tab, 0, 12, y + 4, kW, 22, IDC_BAL_TEAM);
         make(L"BUTTON", widen(balance_reset_button()).c_str(), BS_PUSHBUTTON | tab, 0, 124, y + 40, 220, 30, IDC_BAL_RESET);
+        g_page_new = kPageBalBosses;  // (13.63)
+        make(L"STATIC", L"How tough", 0, 0, kEnemyX, 176, 200, 20, -1);
+        make(L"STATIC", L"How hard he or she hits", 0, 0, kBossX, 176, 200, 20, -1);
+        for (int b = 0; b < kBalanceBosses; ++b) {
+            const int i = kBalEachBoss + 2 * b, by = 198 + 32 * b;
+            make(L"STATIC", widen(kBalanceFields[i].label).c_str(), 0, 0, 12, by + 4, kEnemyX - 20, 20, -1);
+            box(i, kEnemyX, by, 180);
+            box(i + 1, kBossX, by, 172);
+        }
+        make(L"STATIC", widen(balance_bosses_note()).c_str(), 0, 0, 12, 198 + 32 * kBalanceBosses + 6, kW, 40, -1);
+        make(L"BUTTON", widen(balance_reset_button()).c_str(), BS_PUSHBUTTON | tab, 0, 124, y + 40, 220, 30, IDC_BAL_RESET2);
         g_page_new = kPageBalBoth;
         make(L"BUTTON", L"Back", BS_PUSHBUTTON | tab, 0, 12, y + 40, 100, 30, IDC_BAL_BACK);
     }
@@ -4722,7 +4736,7 @@ void show_page(int page, bool refresh) {
     g.page = page;
     for (const auto& it : g_items) {
         if (it.page == 0) continue;
-        const bool here = it.page == page || (it.page == kPageBalBoth && (page == kPageBalPresets || page == kPageBalAdvanced));  // (13.55)
+        const bool here = it.page == page || (it.page == kPageBalBoth && (page == kPageBalPresets || page == kPageBalAdvanced || page == kPageBalBosses));  // (13.55)
         ShowWindow(it.hw, here ? SW_SHOW : SW_HIDE);
     }
     if (page == 2 && g_host_os != HostOs::Linux) {  // the Steam launch option is a Linux / SteamOS step: nothing of it is shown on Windows
@@ -4976,6 +4990,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_BALANCE:  // (13.17)
                 case IDC_BAL_TAB_PRESETS: show_page(kPageBalPresets); break;
                 case IDC_BAL_TAB_ADV: show_page(kPageBalAdvanced); break;  // (13.55)
+                case IDC_BAL_TAB_BOSS: show_page(kPageBalBosses); break;  // (13.63)
                 case IDC_BAL_BACK: show_page(1); break;
                 case IDC_TAB_BIORAND: show_page(3); look_for_seed(true); break;  // (12.31, 16:33; 13.55: and which seed is in)
                 case IDC_RE8_INSTALL: do_re8_install(); break;  // (12.31, 29 Nov) the Resident Evil 8 page
@@ -5018,9 +5033,10 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_BAL_SWITCH:  // (13.23)
                 case IDC_BAL_TEAM:
                 case IDC_BAL_RESET:
+                case IDC_BAL_RESET2:
                 case IDC_BAL_PRESET: {  // (13.55) a preset fills every number; "Custom" goes to where they are typed
                     if (id == IDC_BAL_PRESET && HIWORD(wp) != CBN_SELCHANGE) break;
-                    if (id == IDC_BAL_RESET) g.balance = balance_with_preset(g.balance, g.balance.preset);
+                    if (id == IDC_BAL_RESET || id == IDC_BAL_RESET2) g.balance = balance_with_preset(g.balance, g.balance.preset);
                     bool custom = false;
                     if (id == IDC_BAL_PRESET) {
                         const int sel = static_cast<int>(SendDlgItemMessageW(g.hwnd, IDC_BAL_PRESET, CB_GETCURSEL, 0, 0));

@@ -57,6 +57,10 @@ If "both players get it" is ticked for items, ammunition is doubled already: low
 
 **Limits.** The launcher and the script hold every choice to its range. What is written also stays near the game's own steps: hits not below 0.35, taken not above 2.5 (13.60, was 3: a strike of 350 would take 1050, all of a player's health), speed 0.8 to 1.25, at most 5 at once.
 
+## Each boss (13.63)
+
+The owner: Molded are right for two players, chainsaw Jack is far too easy. Every boss has two numbers of his own on top of the numbers for boss fights: how tough (50 to 250 %) and how hard he hits (50 to 200 %). Hits on him are divided by the first; his stagger only by its root, because chainsaw Jack must be hurt AND staggered. Only chainsaw Jack is changed in the presets: 130/110, **160/120**, 160/120, 150/115. That is a first guess, no fight was measured. Molded and other enemies never use these numbers. With two bosses near, the nearer one counts. Launcher: Balancing, tab "Each boss".
+
 ## What two games showed (reports of 23 Dec, build 13.57, two players, balancing off)
 
 - **Two good players push the game to its hardest Normal step by themselves.** The host's game took 0.70 of what it was handed, on three kinds of enemy (150 -> 105, 40 -> 28, 18 -> 13; host 1544 to 1956 s): only step 6 has 0.7. The joiner's hits of 70, 35, 18 and 27 fit 0.7 too, and are 100, 50, 30 after the fight with Mutated Marguerite, where both went down (the last part is a guess from the sizes). Each game counts its own points, so the two players can be on different steps.

@@ -4698,6 +4698,7 @@ static void test_health_bars(const fs::path& tmp) {
 }
 
 // 12.31: the "When a player dies" choices (re7mp_death.json): same behaviour as the health-bars file, with three fields
+static BalanceValues old_neutral() { return balance_from_old(true, 0, 0).v; }
 static void test_balance_options(const fs::path& tmp) {  // (13.23, 13.55)
     const fs::path dir = tmp / "bal";
     BalanceOptions o;
@@ -4740,6 +4741,10 @@ static void test_balance_options(const fs::path& tmp) {  // (13.23, 13.55)
     CHECK(!balance_parse(kBalHits, "", n) && !balance_parse(kBalHits, "a lot", n) && !balance_parse(kBalHits, "%", n) && !balance_parse(kBalHits, "1.5", n) && n == 7);
     BalanceValues v{};
     CHECK(!balance_values_from("", v) && !balance_values_from("75,125", v) && !balance_values_from("1,2,3,4,5,6,7,8,9,10,11,12", v) && !balance_values_from("75,x,75,100,1,50,70,125,85,100,125", v));
+    // (13.63) the numbers of each boss: an older launcher's 11 keep the preset's for the bosses, so the preset stays the preset
+    v = kBalancePresets[1].v;
+    CHECK(balance_values_from("75,125,75,100,1,50,80,115,90,100,125", v) && v == kBalancePresets[1].v && kBalanceFields[kBalanceCount - 1].hi == 200);
+    CHECK(balance_bosses_text(v) == "On top of that: Jack with the chainsaw 160% as tough, hits 120%.\n" && balance_bosses_text(old_neutral()).empty());
     // what was chosen before the presets existed
     const BalanceOptions old = balance_from_old(true, 1, 2);
     CHECK(old.on && balance_is_custom(old) && !old.team && old.v[kBalHits] == 75 && old.v[kBalTakes] == 125 && old.v[kBalBossHits] == 55 && old.v[kBalBossTakes] == 150 && old.v[kBalStun] == 100 && old.v[kBalMore] == 0 && old.v[kBalAmmo] == 100);
