@@ -10,6 +10,9 @@
 #include <map>
 #include <set>
 
+#include <map>
+#include <mutex>
+
 #include "json_mini.hpp"
 #include "lobby.hpp"  // lobby_parse_u64
 #include "seed_share.hpp"  // (13.66) Sha256Stream
@@ -590,6 +593,33 @@ bool sha256_file(const fs::path& p, std::string& hex, uint64_t& size) {
     return true;
 }
 
+// (13.66) For looking at what is in the folder: a file whose size and time are those of the last time is not read again. One look read the whole seed twice (the check, then the offer for the
+// others), and so did every click on the BioRand tab. Never used for what came from the host, nor before a file is deleted; a new start of the launcher reads everything again.
+static bool sha256_seen(const fs::path& p, std::string& hex, uint64_t& size) {
+    struct Seen { uint64_t size; fs::file_time_type when; std::string sha; };
+    static std::mutex mu;
+    static std::map<fs::path, Seen> seen;
+    std::error_code e1, e2;
+    const auto n = fs::file_size(p, e1);
+    const auto when = fs::last_write_time(p, e2);
+    if (!e1 && !e2) {
+        std::lock_guard<std::mutex> g(mu);
+        const auto it = seen.find(p);
+        if (it != seen.end() && it->second.size == n && it->second.when == when) {
+            hex = it->second.sha;
+            size = n;
+            return true;
+        }
+    }
+    if (!sha256_file(p, hex, size)) return false;
+    if (!e1 && !e2 && size == n && fs::last_write_time(p, e2) == when && !e2) {  // (not one that was written meanwhile)
+        std::lock_guard<std::mutex> g(mu);
+        if (seen.size() > 256) seen.clear();
+        seen[p] = {n, when, hex};
+    }
+    return true;
+}
+
 std::string pak_patch_name(int number) {
     char b[48];
     std::snprintf(b, sizeof(b), "%s%03d.pak", kPakHead, number);
@@ -863,7 +893,7 @@ bool offer_of_installed(const fs::path& game_dir, SeedOffer& out, std::string& w
         t.path = pak_number(f.path) >= 0 ? pak_patch_name(++pak) : f.path;  // (as BioRand numbers them: their places are the receiver's own business)
         const fs::path p = under(game_dir, f.path);
         const auto when = fs::last_write_time(p, ec);
-        if (ec || !sha256_file(p, t.sha, t.size) || t.sha != f.sha || t.size != f.size) {
+        if (ec || !sha256_seen(p, t.sha, t.size) || t.sha != f.sha || t.size != f.size) {
             why = f.path + " is not what was put in any more (or cannot be read now)";
             return false;
         }
@@ -966,16 +996,17 @@ fs::path find_seed_zip(const fs::path& dir, const std::string& not_this_seed) {
     return best;
 }
 
-PakSlots choose_pak_slots(const fs::path& game_dir, size_t count, bool paks_apart) {
+PakSlots choose_pak_slots(const fs::path& game_dir, size_t count, bool paks_apart, const std::vector<std::string>& going) {
     PakSlots s;
+    const auto there = [&](int n) { return std::find(going.begin(), going.end(), pak_patch_name(n)) != going.end() ? 0 : pak_there(game_dir, n); };
     for (int n = 0; n < 100; ++n) {
-        if (pak_there(game_dir, n) == 2) {
+        if (there(n) == 2) {
             s.why = pak_patch_name(n) + " is in the RE7 folder already: another mod, a seed that was put in by hand, or a newer version of the game. Only one can be used at a time. "
                     "If you or a mod program put it there, take it out the same way, then add the seed again. If not, leave it: it belongs to the game.";
             return s;
         }
     }
-    const auto free_at = [&](int n) { return pak_there(game_dir, n) == 0; };
+    const auto free_at = [&](int n) { return there(n) == 0; };
     bool in_a_row = count > 0;  // 001, 002 ... as the ZIP has them
     for (int n = 1; n <= static_cast<int>(count); ++n) in_a_row = in_a_row && free_at(n);
     if (in_a_row) {
@@ -1015,7 +1046,7 @@ InstalledSeed installed_seed(const fs::path& game_dir, bool deep) {
             for (const auto& f : r.files) {
                 std::string sha;
                 uint64_t size = 0;
-                if (sha256_file(under(game_dir, f.path), sha, size) && sha != f.sha) bad.push_back(f.path);  // (one that cannot be read now, the game has it open: not judged)
+                if (sha256_seen(under(game_dir, f.path), sha, size) && sha != f.sha) bad.push_back(f.path);  // (one that cannot be read now, the game has it open: not judged)
             }
         }
         for (int n = 0; n < 100 && s.foreign_pak.empty(); ++n) {
@@ -1082,7 +1113,7 @@ InstalledSeed installed_seed(const fs::path& game_dir, bool deep) {
     const auto add = [&](const std::string& rel) {
         std::string sha;
         uint64_t size = 0;
-        if (!sha256_file(under(game_dir, rel), sha, size)) readable = false;
+        if (!sha256_seen(under(game_dir, rel), sha, size)) readable = false;
         else lines.push_back(fingerprint_line(rel, size, sha, config));
     };
     for (int n : paks) add(pak_patch_name(n));
@@ -1106,6 +1137,76 @@ InstalledSeed installed_seed(const fs::path& game_dir, bool deep) {
     note.about = s.about;
     save_record(game_dir, note);  // for the game script; there is no list of files in it, so nothing is ever deleted because of it
     return s;
+}
+
+namespace {
+constexpr uint64_t kSpare = 64ull * 1024 * 1024;
+uint64_t free_on(const fs::path& game_dir, const SeedHooks& hooks) {
+    if (hooks.free_space) return hooks.free_space(game_dir);
+    std::error_code ec;
+    const auto s = fs::space(game_dir, ec);
+    return ec ? UINT64_MAX : s.available;
+}
+// (13.66) What an install really writes: a file that came from the host gets a second name (a hard link) and needs nothing. Asking for its size again refused seeds that fit.
+uint64_t space_needed(const fs::path& game_dir, const SeedPack& pack, const SeedHooks& hooks) {
+    uint64_t n = 0, linked = 0;
+    const fs::path* one = nullptr;
+    for (const auto& f : pack.files) {
+        (f.from.empty() ? n : linked) += f.size;
+        if (!f.from.empty()) one = &f.from;
+    }
+    if (one) {  // can this drive do it?
+        std::error_code ec;
+        const fs::path probe = game_dir / "reframework" / "data" / "re7mp_linktest";
+        fs::create_directories(probe.parent_path(), ec);
+        fs::remove(probe, ec);
+        bool ok = !hooks.no_links;
+        if (ok) {
+            fs::create_hard_link(*one, probe, ec);
+            ok = !ec;
+            fs::remove(probe, ec);
+        }
+        if (!ok) n += linked;
+    }
+    return n + kSpare;
+}
+std::string no_space(uint64_t need) { return "There is not enough free space on the game's drive for this seed (" + std::to_string(need / (1024 * 1024) + 1) + " MB)."; }
+}  // namespace
+
+SeedResult replace_seed(const fs::path& game_dir, SeedPack& pack, const SeedHooks& hooks) {
+    const InstalledSeed old = installed_seed(game_dir, false);
+    if (old.state != SeedState::Ours && old.state != SeedState::Broken) return install_seed(game_dir, pack, hooks);
+    SeedResult out;
+    // (13.66) the old seed was taken out first and only then was it found that the new one does not fit: the player had none
+    const auto keep = [&](const std::string& why) {
+        out.message = why + " Nothing was changed: the seed you had is still in.";
+        return out;
+    };
+    if (!pack.ok || pack.files.empty()) return keep(pack.err.empty() ? "There is no checked seed to install." : pack.err);
+    std::error_code ec;
+    std::vector<std::string> going;
+    uint64_t freed = 0;
+    size_t paks = 0;
+    for (const auto& f : old.files) {
+        going.push_back(f.path);
+        const auto n = fs::file_size(under(game_dir, f.path), ec);
+        if (!ec && n == f.size) freed += n;
+    }
+    for (const auto& f : pack.files) {
+        if (pak_number(f.path) >= 0) ++paks;
+        else if (std::find(going.begin(), going.end(), f.path) == going.end() && fs::exists(under(game_dir, f.path), ec)) return keep(f.path + " is in the RE7 folder already.");
+    }
+    const PakSlots slots = choose_pak_slots(game_dir, paks, pack.paks_apart, going);
+    if (!slots.ok) return keep(slots.why);
+    const uint64_t need = space_needed(game_dir, pack, hooks), room = free_on(game_dir, hooks);
+    if (room < need && need - room > freed) return keep(no_space(need));
+
+    const SeedResult gone = remove_seed(game_dir, hooks);
+    if (!gone.ok) return gone;
+    out = install_seed(game_dir, pack, hooks);
+    if (!out.ok) out.message += " THE SEED YOU HAD BEFORE IS OUT NOW as well: to play with it again, add it again.";
+    out.lines.insert(out.lines.begin(), gone.lines.begin(), gone.lines.end());
+    return out;
 }
 
 SeedResult install_seed(const fs::path& game_dir, SeedPack& pack, const SeedHooks& hooks) {
@@ -1151,8 +1252,8 @@ SeedResult install_seed(const fs::path& game_dir, SeedPack& pack, const SeedHook
         r.files.push_back(std::move(t));
     }
     r.dirs.assign(dirs.begin(), dirs.end());
-    const auto space = fs::space(game_dir, ec);
-    if (!ec && space.available < pack.bytes + 64ull * 1024 * 1024) return no("There is not enough free space on the game's drive for this seed (" + std::to_string(pack.bytes / (1024 * 1024) + 64) + " MB).");
+    const uint64_t need = space_needed(game_dir, pack, hooks);
+    if (free_on(game_dir, hooks) < need) return no(no_space(need));
     if (!save_record(game_dir, r)) return no("Nothing can be written into the RE7 folder (reframework\\data). Nothing was changed.");
 
     std::string why;
@@ -1167,9 +1268,12 @@ SeedResult install_seed(const fs::path& game_dir, SeedPack& pack, const SeedHook
         fs::create_directories(to.parent_path(), ec);
         fs::remove(part, ec);
         if (!pack.files[i].from.empty()) {  // (13.66) it lies on the disk already: a second name for the same file (no copy, never over a file that is there), so an install that is undone loses nothing
-            fs::create_hard_link(pack.files[i].from, to, ec);
+            flush_file(pack.files[i].from);  // (13.60's care for power cuts, for these too: the record must not say "in" about bytes that are only in memory)
+            if (hooks.no_links) ec = std::make_error_code(std::errc::operation_not_supported);
+            else fs::create_hard_link(pack.files[i].from, to, ec);
             if (!ec) continue;
             if (fs::exists(to, ec)) { why = r.files[i].path + " appeared meanwhile"; break; }
+            if (free_on(game_dir, hooks) < pack.files[i].size + kSpare) { why = "there is not enough free space on the game's drive"; break; }
             fs::copy_file(pack.files[i].from, part, ec);  // (a drive that has no such links)
             if (ec) { why = r.files[i].path + " could not be written"; break; }
             flush_file(part);

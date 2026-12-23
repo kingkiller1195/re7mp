@@ -68,7 +68,7 @@ struct SeedPair {
             if (p.op == seed_wire::Data) ++data;
             if (p.op == seed_wire::Offer) ++offers;
             if (!e.first) get.on_packet(p, 1, now, from_joiner, 1);
-            else if (p.op == seed_wire::Hello) host.hello(2, 1, from_host);
+            else if (p.op == seed_wire::Hello) host.hello(2, 1, now, from_host);
             else host.on_packet(2, p, now);
         }
     }
@@ -445,7 +445,7 @@ static void test_seed_share_lobby(const fs::path& tmp) {
     for (int i = 0; i < 3; ++i) CHECK(seed_until([&] { return j[i].status().seed_get.offer != nullptr && j[i].status().seed_host == "Hosty"; }));
     CHECK(host_says("Joy was asked and has not answered yet") && up->seed_bytes < 40000);  // three lists, no contents
     const auto stage = [&](int i) { return game[i] / "reframework" / "data" / "re7mp_seedget"; };
-    j[0].seed_get(offer->id, stage(0));  // one of them
+    j[0].seed_get(*offer, stage(0));  // one of them
     CHECK(seed_until([&] { return j[0].status().seed_get.percent > 5; }) && seed_until([&] { return host_says("Joy is getting it: "); }, 20));
     const auto t0 = std::chrono::steady_clock::now();
     const uint64_t b0 = j[0].status().seed_get.have;
@@ -465,8 +465,8 @@ static void test_seed_share_lobby(const fs::path& tmp) {
     CHECK(seed_until([&] { return host_says("Joy has it and must close RE7"); }));
     CHECK(put_in(0) && seed_until([&] { return host_says("Joy has your seed"); }) && seed_until([&] { return seed_get_text(j[0].status().seed_get, "Hosty", mine).find("Ready, you have the same seed") == 0; }));
     // the two others at once; the cable is pulled in the middle; one cancels and asks again
-    j[1].seed_get(offer->id, stage(1));
-    j[2].seed_get(offer->id, stage(2));
+    j[1].seed_get(*offer, stage(1));
+    j[2].seed_get(*offer, stage(2));
     CHECK(seed_until([&] { return j[1].status().seed_get.percent > 25 && j[2].status().seed_get.percent > 25; }));
     up->cut = down->cut = true;
     std::this_thread::sleep_for(milliseconds(7500));
@@ -476,7 +476,7 @@ static void test_seed_share_lobby(const fs::path& tmp) {
     CHECK(seed_until([&] { return j[2].status().seed_get.have > had && !j[2].status().seed_get.waiting; }));
     j[2].seed_get_doing(SeedDoing::Cancelled);
     CHECK(seed_until([&] { return doing(2) == SeedDoing::Cancelled && (host_says("Lou cancelled it")); }));
-    j[2].seed_get(offer->id, stage(2));
+    j[2].seed_get(*offer, stage(2));
     CHECK(seed_until([&] { return doing(1) == SeedDoing::Arrived && doing(2) == SeedDoing::Arrived; }));
     std::printf("  seeds: after the break: %.1f MB for the rest of two times %.1f MB; Steam's queue was full %d times\n", static_cast<double>(up->seed_bytes - sent) / 1e6, static_cast<double>(offer->bytes) / 1e6, up->full.load());
     CHECK(put_in(1) && put_in(2) && seed_until([&] { return host_says("Kai has your seed") && host_says("Lou has your seed") && !h.status().seed_clash; }) && up->full == 0);
@@ -533,7 +533,7 @@ static void test_seed_share_pace(const fs::path& tmp) {
     std::printf("  pace, nothing sent:   ");
     const auto before = poses(3000);
     std::this_thread::sleep_for(milliseconds(3200));
-    j.seed_get(offer->id, jg / "reframework" / "data" / "re7mp_seedget");
+    j.seed_get(*offer, jg / "reframework" / "data" / "re7mp_seedget");
     CHECK(seed_until([&] { return j.status().seed_get.have > 1500 * 1024; }));  // nobody plays: full speed, the queue is as long as it gets
     const uint64_t b0 = j.status().seed_get.have;
     std::this_thread::sleep_for(milliseconds(3000));
@@ -645,7 +645,7 @@ static void test_seed_share_tcp(const fs::path& tmp) {
     std::string err;
     CHECK(h.start(a, err) && j.start(b, err) && seed_until([&] { return j.status().seed_get.offer != nullptr; }));
     const auto t0 = std::chrono::steady_clock::now();
-    j.seed_get(offer->id, jg / "reframework" / "data" / "re7mp_seedget");
+    j.seed_get(*offer, jg / "reframework" / "data" / "re7mp_seedget");
     CHECK(seed_until([&] { return j.status().seed_get.doing == SeedDoing::Arrived; }, 600));
     const double s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     std::printf("  seeds: TCP on one PC: %.0f MB in %.1f s, %.0f MB/s\n", static_cast<double>(offer->bytes) / 1e6, s, static_cast<double>(offer->bytes) / 1e6 / s);
@@ -749,7 +749,7 @@ static void test_bug_progress(const fs::path& tmp) {
         CHECK(p.view().state == BugView::Waiting);
         p.tick(at(46), true);
         CHECK(p.view().state == BugView::Failed && has(bug_bar(p.view(), false, "Sam").text, "ONLY YOUR OWN FILES") && has(p.view().why, "did not answer"));
-        p.ask("", t0);
+        p.ask("1", t0);
         p.begin("1", 3, 1000, at(1));
         p.part(100, at(2));
         p.tick(at(60), false);
@@ -802,7 +802,228 @@ static void test_bug_progress(const fs::path& tmp) {
     j.stop();
 }
 
+// (13.66) What the safety review found: each of these failed before.
+static void test_seed_review(const fs::path& tmp) {
+    const auto has = [](const std::string& hay, const std::string& needle) { return hay.find(needle) != std::string::npos; };
+    const fs::path hg = seed_game_folder(tmp / "rvh"), jg = seed_game_folder(tmp / "rvj"), stage = jg / "reframework" / "data" / "re7mp_seedget";
+    CHECK(seed_put_in(hg, big_seed("4711", 900)));
+    const auto offer = seed_offer_of(hg);
+    if (!offer) return;
+    const auto closed = [] { return false; };
+    const auto arrive = [&](SeedPair& s) {
+        s.host.set_offer(offer, 1, s.from_host);
+        s.hello();
+        s.ready();
+        return s.click(stage) && s.run(SeedDoing::Arrived) == SeedDoing::Arrived;
+    };
+    {   // 1. two lists with the same short id: only the text counts. (The id is forged here; the review found a real pair in 0.43 s.)
+        auto other = std::make_shared<SeedOffer>(*offer);
+        other->files[0].sha = std::string(64, 'b');
+        other->id = offer->id;
+        SeedInstallGate g;
+        SeedGetView v;
+        v.offer = other;
+        v.doing = SeedDoing::Arrived;
+        CHECK(g.next(v, false, closed) == SeedInstallGate::Drop);  // nothing was agreed to
+        g.agree(*offer);
+        CHECK(g.next(v, false, closed) == SeedInstallGate::Drop);
+        v.offer = offer;
+        CHECK(g.next(v, false, closed) == SeedInstallGate::AskInstall);
+        v.offer = other;
+        v.doing = SeedDoing::Installing;
+        CHECK(g.next(v, false, closed) == SeedInstallGate::Nothing);
+    }
+    {   // 2, 9. once for each yes, after the engine confirmed it; not on a PC that hosts; a Cancel that came first wins
+        SeedPair s;
+        CHECK(arrive(s));
+        SeedInstallGate g;
+        g.agree(*s.get.view().offer);
+        CHECK(g.next(s.get.view(), true, closed) == SeedInstallGate::Nothing);
+        CHECK(g.next(s.get.view(), false, [] { return true; }) == SeedInstallGate::SayWait);
+        s.get.say(SeedDoing::WaitGame);
+        CHECK(g.next(s.get.view(), false, [] { return true; }) == SeedInstallGate::Nothing && g.next(s.get.view(), false, closed) == SeedInstallGate::AskInstall);
+        CHECK(g.next(s.get.view(), false, closed) == SeedInstallGate::Nothing);  // asked, not confirmed
+        s.get.say(SeedDoing::Cancelled);  // the click was a moment earlier
+        s.get.say(SeedDoing::Installing);
+        CHECK(s.get.view().doing == SeedDoing::Cancelled && g.next(s.get.view(), false, closed) == SeedInstallGate::Nothing);
+        s.get.say(SeedDoing::Installed);  // words that do not follow are dropped
+        CHECK(s.get.view().doing == SeedDoing::Cancelled);
+        CHECK(s.click(stage, 78) && s.run(SeedDoing::Arrived) == SeedDoing::Arrived);
+        g.agree(*s.get.view().offer);
+        CHECK(g.next(s.get.view(), false, closed) == SeedInstallGate::AskInstall);
+        s.get.say(SeedDoing::Installing);
+        CHECK(g.next(s.get.view(), false, closed) == SeedInstallGate::Start && g.next(s.get.view(), false, closed) == SeedInstallGate::Nothing);
+        CHECK(!s.get.host_gone() && s.get.view().doing == SeedDoing::Installing);  // begun: let finish, then nothing is left of it
+        s.get.say(SeedDoing::Installed);
+        CHECK(s.get.view().doing == SeedDoing::Nothing && !s.get.view().offer);
+    }
+    {   // 2. the host leaves while it waits for RE7 to close: over at once. What came stays, and is not sent twice
+        SeedPair s;
+        CHECK(arrive(s));
+        s.get.say(SeedDoing::WaitGame);
+        CHECK(s.get.host_gone() && s.get.view().doing == SeedDoing::Nothing && !s.get.view().offer && fs::exists(stage));
+        SeedPair t;
+        CHECK(arrive(t) && t.data == 0);
+        // 10. a list that is not taken ends the waiting, and none is looked at during an install
+        t.get.say(SeedDoing::WaitGame);
+        t.get.on_offer("nonsense");
+        CHECK(t.get.view().doing == SeedDoing::Stopped && !t.get.view().offer && !t.get.view().refused.empty());
+        SeedPair u;
+        CHECK(arrive(u));
+        u.get.say(SeedDoing::Installing);
+        u.get.on_offer("nonsense");
+        CHECK(u.get.view().doing == SeedDoing::Installing && u.get.view().offer);
+    }
+    {   // 5. hellos and tiny requests cost the host little
+        SeedPair s;
+        s.host.set_offer(offer, 1, s.from_host);
+        for (int i = 0; i < 1000; ++i) s.host.hello(2, 1, s.now, s.from_host);
+        CHECK(s.air.size() == 1);
+        s.host.hello(2, 1, s.now + std::chrono::seconds(2), s.from_host);
+        CHECK(s.air.size() == 2);
+        s.air.clear();
+        const auto get = [&](uint64_t pos, uint32_t len) {
+            seed_wire::Packet p;
+            p.op = seed_wire::Get;
+            p.offer = offer->id;
+            p.run = 5;
+            p.pos = pos;
+            p.len = len;
+            s.host.on_packet(2, p, s.now);
+        };
+        const auto all = [&] {
+            for (int i = 0; i < 400; ++i) s.host.pump(s.now, 1, false, 8, [](uint64_t) { return true; }, s.from_host);
+            const size_t n = s.air.size();
+            s.air.clear();
+            return n;
+        };
+        for (int i = 0; i < 1000; ++i) get(i % 2 ? 0 : 600000, 1);
+        CHECK(all() == 0);
+        get(offer->bytes - 1, 1);  // the end of the row may be short
+        CHECK(all() == 1);
+        for (int i = 0; i < 1000; ++i) get(0, 4096);
+        CHECK(all() == 64);
+    }
+    {   // 3. a seed that does not fit leaves the old one in; one that came from the host needs no second place
+        const fs::path g = seed_game_folder(tmp / "rvs");
+        CHECK(seed_put_in(g, big_seed("1", 100)));
+        const auto before = files_under(g);
+        SeedPair s;
+        CHECK(arrive(s));
+        const auto pack = [&] { return read_seed_folder(s.get.view().folder, *offer); };
+        SeedHooks h = seed_quiet();
+        h.free_space = [](const fs::path&) { return 64ull * 1024 * 1024 + 1000; };
+        h.no_links = true;
+        SeedPack p = pack();
+        SeedResult r = replace_seed(g, p, h);
+        CHECK(!r.ok && has(r.message, "not enough free space") && has(r.message, "still in") && files_under(g) == before && installed_seed(g, true).seed == "1");
+        h.no_links = false;
+        p = pack();
+        r = replace_seed(g, p, h);
+        CHECK(r.ok && installed_seed(g, true).seed == "4711" && installed_seed(g, true).state == SeedState::Ours);
+        // a file in the way, and an install that fails after all: said plainly
+        CHECK(remove_seed(g, seed_quiet()).ok && seed_put_in(g, big_seed("1", 100)));
+        h = seed_quiet();
+        h.fail_after = 2;
+        p = pack();
+        r = replace_seed(g, p, h);
+        CHECK(!r.ok && has(r.message, "IS OUT NOW") && installed_seed(g, true).state == SeedState::None);
+        CHECK(seed_put_in(g, big_seed("1", 100)));
+        std::ofstream(g / pak_patch_name(9), std::ios::binary) << "another mod";
+        p = pack();
+        r = replace_seed(g, p, seed_quiet());
+        CHECK(!r.ok && has(r.message, "still in") && installed_seed(g, false).seed == "1");
+        fs::remove(g / pak_patch_name(9));
+        // 13. the look remembers what it read, and still sees a file that was changed without changing its size
+        const fs::path lua = g / "reframework" / "autorun" / "BioRand7.lua";
+        CHECK(installed_seed(g, true).state == SeedState::Ours);
+        std::string t = text_of_file(lua);
+        t[0] ^= 1;
+        std::this_thread::sleep_for(milliseconds(20));
+        std::ofstream(lua, std::ios::binary) << t;
+        CHECK(installed_seed(g, true).state == SeedState::Broken);
+    }
+    {   // 11. what is left of a download: only when it is old (or asked for), and only what is ours
+        const fs::path st = tmp / "rvc" / "re7mp_seedget", d = st / "0123abcd";
+        fs::create_directories(d);
+        std::ofstream(d / "0") << "x";
+        std::ofstream(d / "offer.txt") << "x";
+        clear_seed_stage(st, std::chrono::hours(72));
+        CHECK(fs::exists(d / "0"));
+        for (const char* n : {"0", "offer.txt"}) fs::last_write_time(d / n, fs::file_time_type::clock::now() - std::chrono::hours(100));
+        clear_seed_stage(st, std::chrono::hours(72));
+        CHECK(!fs::exists(st));
+        fs::create_directories(d);
+        fs::create_directories(st / "holiday");
+        std::ofstream(d / "0") << "x";
+        std::ofstream(d / "photo.jpg") << "x";
+        std::ofstream(st / "holiday" / "0") << "x";
+        clear_seed_stage(st, std::chrono::hours(0));
+        CHECK(!fs::exists(d / "0") && fs::exists(d / "photo.jpg") && fs::exists(st / "holiday" / "0"));
+    }
+    {   // 6, 7. a bug report's words: only for ours, never again after its end; and Stop in the middle is an end
+        const auto t0 = BugProgress::Clock::now();
+        BugProgress p;
+        p.begin("1", 1, 1, t0);
+        CHECK(p.view().state == BugView::None);
+        p.ask("1", t0);
+        p.begin("2", 1, 1, t0);
+        CHECK(p.view().state == BugView::Waiting);
+        p.begin("1", 1, 10, t0);
+        CHECK(p.view().state == BugView::Moving);
+        CHECK(bug_view_now(p.view(), true, true).state == BugView::Moving && bug_view_now(p.view(), false, false).state == BugView::Failed && has(bug_view_now(p.view(), false, false).why, "stopped"));
+        CHECK(bug_view_now(BugView{}, false, true).state == BugView::Failed && bug_view_now(BugView{}, false, false).state == BugView::None);
+        p.file_over(10, true, t0);
+        CHECK(p.view().state == BugView::Done);
+        p.begin("1", 1, 10, t0);
+        p.ended();
+        CHECK(p.view().state == BugView::Done);
+    }
+}
+
+// 2. again with real engines: the joiner waits for RE7 to close, and gets the host role.
+static void test_seed_review_host(const fs::path& tmp) {
+    const uint64_t H = 76561198000000701ULL, J = H + 1;
+    auto hub = std::make_shared<MockSteamHub>();
+    auto line = std::make_shared<SlowLine>();
+    const fs::path hg = seed_game_folder(tmp / "rhh"), jg = seed_game_folder(tmp / "rhj");
+    CHECK(seed_put_in(hg, big_seed("902", 200)));
+    const auto offer = seed_offer_of(hg);
+    if (!offer) return;
+    Engine h, j;
+    Config a, c;
+    a.data_dir = tmp / "rhhd";
+    c.data_dir = tmp / "rhjd";
+    a.mode = c.mode = Mode::Network;
+    a.transport = Transport::SteamHost;
+    c.transport = Transport::SteamJoin;
+    a.peer_steam_id = J;
+    c.peer_steam_id = H;
+    a.steam_api = [=] { return std::make_unique<SlowSteamApi>(hub, H, "Hosty", line); };
+    c.steam_api = [=] { return std::make_unique<SlowSteamApi>(hub, J, "Joy", line); };
+    h.set_seed(note_of(installed_seed(hg, false)));
+    h.set_seed_offer(offer);
+    j.set_seed({"none", "", ""});
+    std::string err;
+    CHECK(h.start(a, err) && j.start(c, err) && seed_until([&] { return j.status().seed_get.offer != nullptr && h.status().can_give_host; }));
+    SeedOffer other = *offer;  // the same id, another list: the click for it starts nothing
+    other.files[0].sha = std::string(64, 'b');
+    j.seed_get(other, jg / "reframework" / "data" / "re7mp_seedget");
+    std::this_thread::sleep_for(milliseconds(500));
+    CHECK(j.status().seed_get.doing == SeedDoing::Nothing);
+    j.seed_get(*offer, jg / "reframework" / "data" / "re7mp_seedget");
+    CHECK(seed_until([&] { return j.status().seed_get.doing == SeedDoing::Arrived; }));
+    j.seed_get_doing(SeedDoing::WaitGame);
+    CHECK(seed_until([&] { return j.status().seed_get.doing == SeedDoing::WaitGame; }));
+    h.give_host();
+    CHECK(seed_until([&] { return j.status().i_am_host && j.status().seed_get.doing == SeedDoing::Nothing && !j.status().seed_get.offer; }));
+    h.stop();
+    j.stop();
+}
+
 static void test_seed_share_all(const fs::path& tmp) {
+    test_seed_review(tmp);
+    test_seed_review_host(tmp);
     test_progress_bar();
     test_download_bar(tmp);
     test_seed_share(tmp);

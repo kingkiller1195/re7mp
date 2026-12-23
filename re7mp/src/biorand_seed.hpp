@@ -90,7 +90,7 @@ struct PakSlots {
     std::vector<int> numbers;
     std::string why;
 };
-PakSlots choose_pak_slots(const std::filesystem::path& game_dir, size_t count, bool paks_apart);
+PakSlots choose_pak_slots(const std::filesystem::path& game_dir, size_t count, bool paks_apart, const std::vector<std::string>& going = {});  // (13.66) `going`: names that will be gone by then
 std::string pak_patch_name(int number);  // 1 -> "re_chunk_000.pak.patch_001.pak"
 
 enum class SeedState {
@@ -117,6 +117,8 @@ struct SeedHooks {
     std::function<bool()> game_running;  // true = refuse
     int fail_after = -1;                 // tests only: writing stops with an error after this many files
     bool die_after_fail = false;         // tests only: ... and nothing is undone, as after a power cut
+    std::function<uint64_t(const std::filesystem::path&)> free_space;  // (13.66) tests only: empty = the drive is asked
+    bool no_links = false;               // (13.66) tests only: a drive without hard links
 };
 struct SeedResult {
     bool ok = false;
@@ -125,6 +127,8 @@ struct SeedResult {
 };
 // Puts a checked ZIP in (its data is used up). Refuses while the game runs, over any existing file, with a seed in already, or without a free PAK place.
 SeedResult install_seed(const std::filesystem::path& game_dir, SeedPack& pack, const SeedHooks& hooks);
+// (13.66) Our own seed that is in goes out, `pack` goes in. Everything that can be known before (free space, the places of the PAKs, files in the way) is asked BEFORE the old one is touched.
+SeedResult replace_seed(const std::filesystem::path& game_dir, SeedPack& pack, const SeedHooks& hooks);
 // Takes out the files this program put in, each only when it is unchanged.
 SeedResult remove_seed(const std::filesystem::path& game_dir, const SeedHooks& hooks);
 // An install that was cut off (the program or the PC stopped) is undone. True when there was one; the result says how it went.

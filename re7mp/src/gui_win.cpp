@@ -889,6 +889,7 @@ void set_bar(int id, const BarView& v);  // (13.66)
 void show_if(int id, bool on);
 void look_for_seed(bool again);  // (13.55) with the BioRand page below
 bool seed_job_running();
+bool seed_job_writes();  // (13.66) ... and it is changing the game folder
 void show_seed_status(const Status& st);  // (13.66)
 bool seed_ready(const fs::path& game);  // (13.60)
 void update_enabled();
@@ -2150,7 +2151,8 @@ std::vector<std::pair<std::string, std::string>> bug_report_files(const std::str
 }
 
 // (12.119) the report this launcher filed last: its own files are kept, and the other player's are added to its zip as they arrive
-struct PendingBug { std::string id; fs::path zip; std::vector<std::pair<std::string, std::string>> files; std::string other; int got = 0; };
+struct PendingBug { std::string id; fs::path zip; std::vector<std::pair<std::string, std::string>> files; std::string other; int got = 0;
+    bool waiting = false, opened = false, said_done = false, said_failed = false; };  // (13.66) the others' files are awaited; the folder was opened; each end is said once
 PendingBug g_bug;
 
 // Writes "bug reports\bug report <id> host.zip" (or joiner; no name, 13.49) next to the launcher and shows it in Explorer. Returns the zip's path ("" if it failed).
@@ -2255,9 +2257,14 @@ void on_bug_button() {
     const std::string id = bug_report_id();
     const std::string n8 = narrow(note);
     std::vector<std::pair<std::string, std::string>> mine;
-    const bool with_theirs = g.engine.status().running;  // (13.66) then the folder is opened when their files are in, not while the report is still half
+    const bool with_theirs = g.engine.status().running && g.running_mode != Mode::Loopback;  // (Ethan's friend is nobody to ask)
+    // (13.66) then the folder is opened when their files are in, not while the report is still half
     const fs::path zip = write_bug_zip(id, bug_header(id, "this player") + n8 + "\r\n", !with_theirs, &mine);
-    g_bug = PendingBug{id, zip, std::move(mine), std::string(), 0};
+    g_bug = PendingBug{};
+    g_bug.id = id;
+    g_bug.zip = zip;
+    g_bug.files = std::move(mine);
+    g_bug.waiting = with_theirs;
     if (zip.empty()) {
         log_line("Report a bug: could not write the zip next to the launcher.");
         return;
@@ -2266,12 +2273,11 @@ void on_bug_button() {
     // (13.8, 19 Dec, the owner: "bug report doesnt get made and takes both peoples reports even though they are both connected") this asked only while peer_active, which means the
     // other player's GAME is sending positions: with a game closed, loading or in the menu nobody was asked, and nothing was said. The launchers are linked without the games, and the
     // engine keeps the note until the other launcher answers.
-    const Status st = g.engine.status();
-    if (st.running) {
+    if (with_theirs) {
         g.engine.send_bug_note(bug_message(id, report_cleaner(false).clean(n8, false), kMaxPayloadBytes));
         log_line("Report a bug: asking the other player's launcher for their debug files; they are added to this zip as they arrive. The bar shows how far it is; keep both launchers open.");
     } else {
-        log_line("Report a bug: you are not connected (press Start), so this zip has only your own files. The other player can press Report a bug too.");
+        log_line("Report a bug: you are not connected to another player, so this zip has only your own files. The other player can press Report a bug too.");
     }
 }
 
@@ -2310,25 +2316,31 @@ void show_in_folder(const fs::path& file) {
 struct { BugView::State in = BugView::None, out = BugView::None; ULONGLONG until = 0; BarView view; bool open = false; } g_bug_row;
 void take_bug_progress(const Status& st) {
     const std::string who = st.remote_name.empty() ? std::string("the other player") : st.remote_name;
-    if (st.bug_in.state != g_bug_row.in) {
-        g_bug_row.in = st.bug_in.state;
+    // (the safety review) Stop or a kick in the middle left "WAIT before you send it on" standing for ever
+    const BugView theirs = bug_view_now(st.bug_in, st.running, g_bug.waiting), ours = bug_view_now(st.bug_out, st.running, false);
+    if (theirs.state != g_bug_row.in) {
+        g_bug_row.in = theirs.state;
         g_bug_row.until = GetTickCount64() + 90000;  // (a finished one stays a while)
-        const bool over = st.bug_in.state == BugView::Done || st.bug_in.state == BugView::Failed;
-        if (over && !g_bug.zip.empty()) {
-            if (st.bug_in.state == BugView::Done) log_line("Report a bug: done, " + std::to_string(g_bug.got) + " files of " + who + " are in " + g_bug.zip.filename().u8string() + (st.bug_in.missing ? " (" + std::to_string(st.bug_in.missing) + " did not arrive)" : "") + ". Send it on the Discord now.");
-            else log_line("Report a bug: the other player's files did not come: " + st.bug_in.why + ". The report has only your own files" + (g_bug.got ? " and " + std::to_string(g_bug.got) + " of theirs" : "") + ". The other player can press Report a bug too.");
-            show_in_folder(g_bug.zip);
+        const bool done = theirs.state == BugView::Done, over = done || theirs.state == BugView::Failed;
+        bool& said = done ? g_bug.said_done : g_bug.said_failed;
+        if (over) g_bug.waiting = false;
+        if (over && !g_bug.zip.empty() && !said) {  // (each once a report, and one folder: the other launcher decides how often this changes)
+            said = true;
+            if (done) log_line("Report a bug: done, " + std::to_string(g_bug.got) + " files of " + who + " are in " + g_bug.zip.filename().u8string() + (theirs.missing ? " (" + std::to_string(theirs.missing) + " did not arrive)" : "") + ". Send it on the Discord now.");
+            else log_line("Report a bug: the other player's files did not come: " + theirs.why + ". The report has only your own files" + (g_bug.got ? " and " + std::to_string(g_bug.got) + " of theirs" : "") + ". The other player can press Report a bug too.");
+            if (!g_bug.opened) show_in_folder(g_bug.zip);
+            g_bug.opened = true;
         }
     }
-    if (st.bug_out.state != g_bug_row.out) {
-        g_bug_row.out = st.bug_out.state;
+    if (ours.state != g_bug_row.out) {
+        g_bug_row.out = ours.state;
         g_bug_row.until = GetTickCount64() + 30000;
-        if (st.bug_out.state == BugView::Done) log_line("Report a bug: your files were sent to " + who + ".");
-        if (st.bug_out.state == BugView::Failed) log_line("Report a bug: your files did not reach " + who + ": " + st.bug_out.why + ".");
+        if (ours.state == BugView::Done) log_line("Report a bug: your files were sent to " + who + ".");
+        if (ours.state == BugView::Failed) log_line("Report a bug: your files did not reach " + who + ": " + ours.why + ".");
     }
     const auto moves = [](const BugView& v) { return v.state == BugView::Waiting || v.state == BugView::Moving; };
-    const bool in = moves(st.bug_in) || (st.bug_in.state != BugView::None && !moves(st.bug_out));
-    const BugView& v = in ? st.bug_in : st.bug_out;
+    const bool in = moves(theirs) || (theirs.state != BugView::None && !moves(ours));
+    const BugView& v = in ? theirs : ours;
     g_bug_row.open = in && !moves(v) && !g_bug.zip.empty();
     g_bug_row.view = st.running && (moves(v) || GetTickCount64() < g_bug_row.until) ? bug_bar(v, !in, who) : BarView{};
 }
@@ -3988,6 +4000,7 @@ void start_update_download() {
 // On the GUI thread, once the download is ready: swap the program, start the new one, close this one.
 void apply_update() {
     if (g_installing) return;  // (13.14) an install is still writing the game folder: the timer comes back here when it is done
+    if (seed_job_writes()) return;  // (13.66) the same for a seed: the old one may be out already and the new one not in yet
     UpdatePackage pkg;
     std::string version;
     {
@@ -4291,9 +4304,12 @@ struct {
     ULONGLONG game_looked_at = 0;
     bool game_there = false;
     int act = 0, row_act = 0;  // what the two buttons do now (SeedAct)
+    bool writes = false;       // the job changes the game folder
+    SeedInstallGate gate;      // what the player said yes to, and whether it was put in
 } g_seed;
 
 bool seed_job_running() { return g_seed.busy; }
+bool seed_job_writes() { return g_seed.busy && g_seed.writes; }
 
 // Is there any re7.exe? (find_running_re7 says no for a game this program may not look into; here "not sure" has to count as running.)
 bool re7_process_there() {
@@ -4442,6 +4458,7 @@ void run_seed_job(std::unique_ptr<SeedJob> job, const std::string& doing, std::f
     g_seed.busy = true;
     g_seed.doing = doing;
     const bool files_change = job->what == SeedJob::Install || job->what == SeedJob::Remove || job->what == SeedJob::Shared;
+    g_seed.writes = files_change;
     if (files_change) g.engine.set_seed_offer(nullptr);  // (13.66) nobody is sent files that are about to go
     show_seed_status(g.engine.status());
     const HWND hw = g.hwnd;
@@ -4460,6 +4477,8 @@ void run_seed_job(std::unique_ptr<SeedJob> job, const std::string& doing, std::f
             j->pack.ok = false;
             j->pack.err = j->res.message = "Something went wrong while reading or writing the files (no memory left, or the drive went away). Press Remove seed if one is shown.";
             j->res.ok = false;
+            j->offer.reset();  // (13.66: in a Shared job this is still the HOST'S list; it was handed on as what this PC can give)
+            j->no_offer = "it could not be read";
             std::vector<SeedFile>().swap(j->pack.files);
             try {  // (13.60) what was half-way goes, and what is there now is said: "no seed" was told to the other players here, whatever was in the folder
                 SeedResult undone;
@@ -4480,7 +4499,9 @@ void look_for_seed(bool again) {
     if (!again && g_seed.looked && g_seed.game == game) return;
     auto job = std::make_unique<SeedJob>();
     job->game = game;
-    run_seed_job(std::move(job), "Looking...", [](SeedJob& j) {
+    const bool first = !g_seed.looked;  // (13.66) after the start: a download that was given up days ago can be 1.5 GB
+    run_seed_job(std::move(job), "Looking...", [first](SeedJob& j) {
+        if (first) clear_seed_stage(seed_stage(j.game), std::chrono::hours(72));
         recover_seed(j.game, seed_hooks(), j.res);
         j.now = installed_seed(j.game, true);
     });
@@ -4629,41 +4650,34 @@ void on_seed_act(int act) {
     const bool careful = !known || !seed_scripts_known(*offer);
     if (MessageBoxW(g.hwnd, q.c_str(), L"BioRand 7", MB_YESNO | (careful ? MB_ICONWARNING | MB_DEFBUTTON2 : MB_ICONQUESTION)) != IDYES) return;
     seed_host_known(st.host_steam_id, true);
-    g.engine.seed_get(offer->id, seed_stage(game));  // (only this very list: a host that changed the seed meanwhile has to be asked again)
+    g_seed.gate.agree(*offer);
+    g.engine.seed_get(*offer, seed_stage(game));  // (only this very list: a host that changed the seed meanwhile has to be asked again)
     log_line("BioRand: getting the seed from " + st.seed_host + ".");
-}
-
-// Our own seed that is in goes out, k.pack goes in.
-void replace_seed(SeedJob& k) {
-    const InstalledSeed old = installed_seed(k.game, false);
-    std::vector<std::string> before;
-    bool old_out = false;
-    if (old.state == SeedState::Ours || old.state == SeedState::Broken) {
-        k.res = remove_seed(k.game, seed_hooks());
-        before = k.res.lines;
-        old_out = k.res.ok;
-    }
-    if (old.state == SeedState::None || old.state == SeedState::ByHand || k.res.ok) k.res = install_seed(k.game, k.pack, seed_hooks());
-    if (old_out && !k.res.ok) k.res.message += " The seed that was in before has been taken out already.";  // (13.60)
-    k.res.lines.insert(k.res.lines.begin(), before.begin(), before.end());
 }
 
 // (13.66) What came from the host is put in as soon as RE7 is closed. Called from the window's timer.
 void seed_arrived(const Status& st) {
     const SeedDoing d = st.seed_get.doing;
-    if (g_seed.busy || !st.running || !st.seed_get.offer || (d != SeedDoing::Arrived && d != SeedDoing::WaitGame)) return;
-    const ULONGLONG t = GetTickCount64();
-    if (d == SeedDoing::Arrived || t - g_seed.game_looked_at > 1500) {
-        g_seed.game_looked_at = t;
-        g_seed.game_there = re7_process_there();
-    }
-    if (g_seed.game_there) {
-        if (d == SeedDoing::Arrived) g.engine.seed_get_doing(SeedDoing::WaitGame);
-        return;
-    }
     fs::path game;
-    if (!game_dir_ok(game)) return;
-    g.engine.seed_get_doing(SeedDoing::Installing);
+    if (g_seed.busy || !st.running || !st.seed_get.offer || (d != SeedDoing::Arrived && d != SeedDoing::WaitGame && d != SeedDoing::Installing) || !game_dir_ok(game)) return;
+    const auto game_there = [&] {
+        const ULONGLONG t = GetTickCount64();
+        if (d == SeedDoing::Arrived || t - g_seed.game_looked_at > 1500) {
+            g_seed.game_looked_at = t;
+            g_seed.game_there = re7_process_there();
+        }
+        return g_seed.game_there;
+    };
+    switch (g_seed.gate.next(st.seed_get, st.i_am_host, game_there)) {
+        case SeedInstallGate::SayWait: g.engine.seed_get_doing(SeedDoing::WaitGame); return;
+        case SeedInstallGate::AskInstall: g.engine.seed_get_doing(SeedDoing::Installing); return;  // (begun when the engine says so too)
+        case SeedInstallGate::Drop:
+            log_line("BioRand: what came is not the seed you said yes to, so it is not put in.");
+            g.engine.seed_get_doing(SeedDoing::Cancelled);
+            return;
+        case SeedInstallGate::Nothing: return;
+        case SeedInstallGate::Start: break;
+    }
     auto job = std::make_unique<SeedJob>();
     job->what = SeedJob::Shared;
     job->game = game;
@@ -4672,7 +4686,7 @@ void seed_arrived(const Status& st) {
     run_seed_job(std::move(job), "Checking the seed and putting it in...", [](SeedJob& j) {
         j.pack = read_seed_folder(j.folder, *j.offer);  // everything a ZIP is checked for, before anything of the old one goes
         if (!j.pack.ok) j.res.message = j.pack.err;
-        else replace_seed(j);
+        else j.res = replace_seed(j.game, j.pack, seed_hooks());
         std::error_code ec;
         if (j.res.ok || !j.pack.ok) fs::remove_all(seed_stage(j.game), ec);
         j.now = installed_seed(j.game, true);
@@ -4686,7 +4700,11 @@ void on_seed_remove() {
     auto job = std::make_unique<SeedJob>();
     job->what = SeedJob::Remove;
     job->game = g_seed.game;
-    run_seed_job(std::move(job), "Taking the seed out...", [](SeedJob& j) {
+    const Status st = g.engine.status();
+    const SeedDoing d = st.seed_get.doing;
+    const bool coming = st.running && (d == SeedDoing::Checking || d == SeedDoing::Getting || d == SeedDoing::Arrived || d == SeedDoing::WaitGame || d == SeedDoing::Installing);
+    run_seed_job(std::move(job), "Taking the seed out...", [coming](SeedJob& j) {
+        if (!coming) clear_seed_stage(seed_stage(j.game), std::chrono::hours(0));  // (13.66) nor what is left of a download that was given up
         j.res = remove_seed(j.game, seed_hooks());
         j.now = installed_seed(j.game, true);
     });
@@ -4701,7 +4719,7 @@ void seed_job_done(std::unique_ptr<SeedJob> j) {
         } else if (MessageBoxW(g.hwnd, widen(seed_confirm_text(j->pack, j->now)).c_str(), L"BioRand 7", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES) {
             j->what = SeedJob::Install;
             run_seed_job(std::move(j), "Putting the seed in...", [](SeedJob& k) {
-                replace_seed(k);
+                k.res = replace_seed(k.game, k.pack, seed_hooks());
                 k.now = installed_seed(k.game, true);
             });
             return;
@@ -5579,6 +5597,11 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             }
             if (busy) {  // closing now would leave REFramework half installed
                 MessageBoxW(hwnd, L"REFramework is still being installed. Please wait a few seconds and close again.",
+                            L"Molded Together Launcher", MB_ICONINFORMATION);
+                return 0;
+            }
+            if (seed_job_writes()) {  // (13.66) it begins by itself when RE7 closes, which is when people close this window too
+                MessageBoxW(hwnd, L"The BioRand seed is still being put in or taken out. Please wait a few seconds and close again.",
                             L"Molded Together Launcher", MB_ICONINFORMATION);
                 return 0;
             }

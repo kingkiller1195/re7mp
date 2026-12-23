@@ -114,12 +114,18 @@ void SeedSender::set_offer(std::shared_ptr<const SeedOffer> o, uint32_t session,
             send(kv.first, seed_wire::encode(session, stop));
         }
         one = One{};
-        hello(kv.first, session, send);
+        tell(kv.first, session, send);
     }
 }
 
-void SeedSender::hello(uint64_t from, uint32_t session, const SeedSend& send) {
-    to_[from];
+void SeedSender::hello(uint64_t from, uint32_t session, SeedClock::time_point now, const SeedSend& send) {
+    One& o = to_[from];
+    if (o.told != SeedClock::time_point{} && now - o.told < std::chrono::milliseconds(kHelloMs)) return;
+    o.told = now;
+    tell(from, session, send);
+}
+
+void SeedSender::tell(uint64_t from, uint32_t session, const SeedSend& send) {
     Packet p;
     p.op = seed_wire::Offer;
     std::string text;
@@ -158,7 +164,8 @@ void SeedSender::on_packet(uint64_t from, const Packet& p, SeedClock::time_point
     }
     o.heard = now;
     o.doing = SeedDoing::Getting;
-    if (p.len == 0 || p.pos >= offer_->bytes || o.asked_bytes + p.len > kMaxAsked) return;
+    if (p.len == 0 || p.pos >= offer_->bytes || o.asked_bytes + p.len > kMaxAsked || o.asked.size() >= kMaxGets) return;
+    if (p.len < kMinGet && p.pos + p.len < offer_->bytes) return;  // (each may cost a stretch read from the disk)
     const uint64_t to = std::min<uint64_t>(offer_->bytes, p.pos + p.len);
     o.asked.emplace_back(p.pos, to);
     o.asked_bytes += to - p.pos;
@@ -241,7 +248,7 @@ void SeedSender::pump(SeedClock::time_point now, uint32_t session, bool playing,
         idle = 0;
         --max_pieces;
         sent_ += d.size();
-        budget_ -= static_cast<double>(d.size());
+        budget_ -= static_cast<double>(std::max(piece, d.size()));  // (a small one costs as much: a packet, and a look at the disk)
         a.first += d.size();
         o.asked_bytes -= d.size();
         o.pos = a.first;
@@ -294,9 +301,9 @@ struct SeedGetter::Sha {
 };
 
 void SeedGetter::on_offer(const std::string& text) {
+    if (doing_ == SeedDoing::Installing) return;  // (it is told again by the next hello)
     if (text.empty()) {
         refused_.clear();
-        if (doing_ == SeedDoing::Installing) return;
         set_doing(SeedDoing::Nothing);  // (also one that is here and waits for RE7 to close: the host does not play with it any more)
         offer_.reset();
         return;
@@ -304,14 +311,13 @@ void SeedGetter::on_offer(const std::string& text) {
     SeedOffer o;
     std::string why;
     if (!parse_seed_offer(text, o, why)) {
-        if (doing_ == SeedDoing::Getting || doing_ == SeedDoing::Checking) set_doing(SeedDoing::Stopped);
+        if (doing_ == SeedDoing::Getting || doing_ == SeedDoing::Checking || doing_ == SeedDoing::Arrived || doing_ == SeedDoing::WaitGame) set_doing(SeedDoing::Stopped);
         offer_.reset();
         refused_ = why;
         return;
     }
     refused_.clear();
-    if (offer_ && offer_->id == o.id) return;
-    if (doing_ == SeedDoing::Installing) return;  // (asked for again by the next hello)
+    if (offer_ && seed_offer_text(*offer_) == text) return;  // (the text, not the id: two lists can be made to have the same one)
     out_.reset();
     old_.reset();
     waiting_.clear();
@@ -340,13 +346,78 @@ void SeedGetter::cancel() {
     if (doing_ == SeedDoing::Getting || doing_ == SeedDoing::Checking || doing_ == SeedDoing::Arrived || doing_ == SeedDoing::WaitGame) set_doing(SeedDoing::Cancelled);
 }
 
-void SeedGetter::host_gone() {
-    if (doing_ == SeedDoing::Getting || doing_ == SeedDoing::Checking) set_doing(SeedDoing::Stopped);
-    if (doing_ != SeedDoing::Arrived && doing_ != SeedDoing::WaitGame && doing_ != SeedDoing::Installing) {
-        offer_.reset();
-        doing_ = SeedDoing::Nothing;
-    }
+bool SeedGetter::host_gone() {
     refused_.clear();
+    if (doing_ == SeedDoing::Installing) {
+        orphan_ = true;
+        return false;
+    }
+    const bool waited = doing_ == SeedDoing::Getting || doing_ == SeedDoing::Checking || doing_ == SeedDoing::Arrived || doing_ == SeedDoing::WaitGame;
+    set_doing(SeedDoing::Nothing);
+    offer_.reset();
+    return waited;
+}
+
+void SeedGetter::say(SeedDoing d, const std::string& why) {
+    const bool here = doing_ == SeedDoing::Arrived || doing_ == SeedDoing::WaitGame;
+    if (d == SeedDoing::Cancelled) {
+        cancel();
+    } else if ((d == SeedDoing::WaitGame && doing_ == SeedDoing::Arrived) || (d == SeedDoing::Installing && here)) {
+        set_doing(d);
+    } else if ((d == SeedDoing::Installed || d == SeedDoing::Failed) && doing_ == SeedDoing::Installing) {
+        set_doing(d, why);
+        if (orphan_) {  // the one it came from is not the host any more: nothing of it is shown under another name
+            orphan_ = false;
+            set_doing(SeedDoing::Nothing);
+            offer_.reset();
+        }
+    }
+}
+
+SeedInstallGate::Do SeedInstallGate::next(const SeedGetView& v, bool i_am_host, const std::function<bool()>& game_there) {
+    const bool here = v.doing == SeedDoing::Arrived || v.doing == SeedDoing::WaitGame;
+    if (started_ || !v.offer || (!here && v.doing != SeedDoing::Installing)) return Nothing;
+    if (here && (i_am_host || asked_)) return Nothing;
+    if (agreed_.empty() || seed_offer_text(*v.offer) != agreed_) return here ? Drop : Nothing;
+    if (!here) {
+        if (!asked_) return Nothing;
+        started_ = true;
+        return Start;
+    }
+    if (game_there()) return v.doing == SeedDoing::Arrived ? SayWait : Nothing;
+    asked_ = true;
+    return AskInstall;
+}
+
+void clear_seed_stage(const fs::path& stage, std::chrono::hours older_than) {
+    std::error_code ec;
+    const auto real_dir = [](const fs::path& p) {  // (a link or a junction is another type)
+        std::error_code e;
+        return fs::symlink_status(p, e).type() == fs::file_type::directory;
+    };
+    const auto all_of = [](const std::string& s, const char* set) { return !s.empty() && s.find_first_not_of(set) == std::string::npos; };
+    if (!real_dir(stage)) return;
+    std::vector<fs::path> dirs;
+    for (fs::directory_iterator it(stage, ec), end; !ec && it != end; it.increment(ec)) dirs.push_back(it->path());
+    for (const auto& d : dirs) {
+        const std::string name = d.filename().u8string();
+        if (name.size() != 8 || !all_of(name, "0123456789abcdef") || !real_dir(d)) continue;
+        std::vector<fs::path> files;
+        auto newest = fs::file_time_type::min();
+        ec.clear();
+        for (fs::directory_iterator it(d, ec), end; !ec && it != end; it.increment(ec)) {
+            const std::string n = it->path().filename().u8string();
+            std::error_code e;
+            if ((n != kNote && !all_of(n, "0123456789")) || fs::symlink_status(it->path(), e).type() != fs::file_type::regular) continue;
+            files.push_back(it->path());
+            const auto when = fs::last_write_time(it->path(), e);
+            if (!e) newest = std::max(newest, when);
+        }
+        if (older_than.count() > 0 && !files.empty() && newest > fs::file_time_type::clock::now() - older_than) continue;
+        for (const auto& f : files) fs::remove(f, ec);
+        fs::remove(d, ec);  // (stays when something else is in it)
+    }
+    fs::remove(stage, ec);
 }
 
 bool SeedGetter::start(const fs::path& parent, uint32_t run, const SeedGetHooks& hooks, SeedClock::time_point now) {

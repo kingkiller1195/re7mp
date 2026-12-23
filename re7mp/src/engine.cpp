@@ -444,6 +444,7 @@ void Engine::run() {
         if (old.state != n.state || old.seed != n.seed || old.fingerprint != n.fingerprint) seed_send_now = true;  // the host passes it on; a joiner answers with its own
         old = n;
     };
+    bool bug_in_ours = false;
     BugProgress bug_get, bug_put;  // (13.66) the files of a bug report: theirs to us, ours to them
     // (13.66) the host's seed goes to the others (seed_share.hpp): last in every pass, after the game's own packets
     SeedSender seed_out;
@@ -460,7 +461,7 @@ void Engine::run() {
         seed_wire::Packet p;
         if (!lobby.has(from) || !seed_wire::decode(data, len, p)) return;
         if (lobby.i_host()) {
-            if (p.op == seed_wire::Hello) seed_out.hello(from, session, seed_send);
+            if (p.op == seed_wire::Hello) seed_out.hello(from, session, Clock::now(), seed_send);
             else seed_out.on_packet(from, p, Clock::now());
         } else if (from == lobby.host()) {  // only the host's
             seed_in.on_packet(p, session, Clock::now(), seed_send, from);
@@ -973,16 +974,15 @@ void Engine::run() {
         };
         {   // (13.66) how far the files are, for the bar
             std::vector<BugCount> counts;
-            bool asked = false;
+            std::string asked;
             {
                 std::lock_guard<std::mutex> g(mu_);
-                asked = bug_asked_;
-                bug_asked_ = false;
+                asked.swap(bug_asked_);
                 if (reachable) counts.swap(bug_counts_);
             }
-            if (asked) bug_get.ask("", now);
+            if (!asked.empty()) bug_get.ask(asked, now);
             for (const auto& c : counts) {
-                bug_put = BugProgress{};
+                bug_put.ask(c.id, now);
                 bug_put.begin(c.id, c.files, c.bytes, now);
                 send_bug_word(bug_files_message(c.id, c.files, c.bytes));
             }
@@ -1934,7 +1934,7 @@ void Engine::run() {
             const auto tnow = Clock::now();
             std::shared_ptr<const SeedOffer> offer;
             bool fresh = false;
-            uint32_t want = 0;
+            std::string want;
             std::filesystem::path want_dir;
             SeedGetHooks want_hooks;
             std::vector<std::pair<SeedDoing, std::string>> doing;
@@ -1943,7 +1943,7 @@ void Engine::run() {
                 fresh = seed_offer_new_;
                 seed_offer_new_ = false;
                 offer = seed_offer_;
-                std::swap(want, seed_get_offer_);
+                want.swap(seed_get_offer_);
                 want_dir = seed_get_dir_;
                 want_hooks = seed_get_hooks_;
                 doing.swap(seed_doing_);
@@ -1951,8 +1951,13 @@ void Engine::run() {
             const bool up = last_any != Clock::time_point{} && tnow - last_any < seconds(6);
             const bool playing = (st.have_local && tnow - last_local < seconds(3)) || (st.have_remote && tnow - last_remote < seconds(3)) ||
                                  (extra_pose_at != Clock::time_point{} && tnow - extra_pose_at < seconds(3));
+            const auto host_gone = [&] {
+                if (seed_in.host_gone()) log("BioRand: the host changed, so the seed that was coming from the last one is not put in.");
+                seed_in_told = seed_in.view().doing;
+            };
             if (lobby.i_host()) {
-                if (seed_in_host != 0) { seed_in.host_gone(); seed_in_host = 0; seed_out.clear(); }  // (this PC became the host)
+                if (seed_in_host != 0) { host_gone(); seed_in_host = 0; seed_out.clear(); }  // (this PC became the host)
+                for (const auto& d : doing) seed_in.say(d.first, d.second);  // (the end of an install that had begun before; dropped here, it was begun again and again)
                 if (fresh || seed_out.view(tnow).empty()) seed_out.set_offer(offer, session, seed_send);
                 if (seed_send_stop_.exchange(false)) seed_out.stop_all(session, seed_send);
                 seed_out.pump(tnow, session, playing, 8, [&](uint64_t id) { return id != lobby_peer_ || net_->queued() < 64 * 1024; }, seed_send);
@@ -1960,7 +1965,7 @@ void Engine::run() {
                 seed_out.clear();
                 seed_send_stop_ = false;
                 if (seed_in_host != lobby.host()) {
-                    if (seed_in_host != 0) seed_in.host_gone();
+                    if (seed_in_host != 0) host_gone();
                     seed_in_host = lobby.host();
                     seed_hello_at = Clock::time_point{};
                 }
@@ -1973,12 +1978,9 @@ void Engine::run() {
                     h.op = seed_wire::Hello;
                     seed_send(lobby.host(), seed_wire::encode(session, h));
                 }
-                for (const auto& d : doing) {
-                    if (d.first == SeedDoing::Cancelled) seed_in.cancel();
-                    else seed_in.set_doing(d.first, d.second);
-                }
+                for (const auto& d : doing) seed_in.say(d.first, d.second);
                 const auto shown = seed_in.view().offer;
-                if (want != 0 && shown && shown->id == want) seed_in.start(want_dir, static_cast<uint32_t>(next_rng()) | 1u, want_hooks, tnow);
+                if (!want.empty() && shown && seed_offer_text(*shown) == want) seed_in.start(want_dir, static_cast<uint32_t>(next_rng()) | 1u, want_hooks, tnow);
                 seed_in.pump(tnow, session, up, lobby.host(), seed_send);
                 const SeedDoing d = seed_in.view().doing;
                 if (d != seed_in_told) {
@@ -2135,7 +2137,7 @@ void Engine::run() {
                                 uint64_t bb = 0;
                                 if (parse_bug_count(m_payload, end, bid, bn, bb)) {  // (13.66) how much is coming, or that it is over
                                     if (!end) bug_get.begin(bid, bn, bb, Clock::now());
-                                    else bug_get.ended();
+                                    else if (bid == bug_get.id()) bug_get.ended();
                                 } else {
                                     std::lock_guard<std::mutex> g(mu_);
                                     if (bug_in_.size() < 8) bug_in_.push_back(m_payload);
@@ -2242,7 +2244,8 @@ void Engine::run() {
                             bug_in.crc = fcrc;
                             bug_in.label = flabel;
                             bug_in.data.reserve(ftotal);
-                            bug_get.part(0, Clock::now());  // (13.66)
+                            bug_in_ours = !bug_get.id().empty() && flabel.compare(4, bug_get.id().size() + 1, bug_get.id() + "|") == 0;
+                            if (bug_in_ours) bug_get.part(0, Clock::now());  // (13.66: only for the report that was filed here)
                         }
                         break;
                     }
@@ -2276,8 +2279,8 @@ void Engine::run() {
                     if (bug_in.active && decode_file_chunk(buf, len, fid, foff, fbytes, fn) && fid == bug_in.id) {  // (12.119)
                         if (foff == bug_in.data.size() && bug_in.data.size() + fn <= bug_in.total) {
                             bug_in.data.insert(bug_in.data.end(), fbytes, fbytes + fn);
-                            bug_get.part(bug_in.data.size(), Clock::now());  // (13.66)
-                        } else { log("Bug report: a file from the other player arrived out of order; dropped."); bug_in.active = false; bug_get.file_over(bug_in.total, false, Clock::now()); }
+                            if (bug_in_ours) bug_get.part(bug_in.data.size(), Clock::now());  // (13.66)
+                        } else { log("Bug report: a file from the other player arrived out of order; dropped."); bug_in.active = false; if (bug_in_ours) bug_get.file_over(bug_in.total, false, Clock::now()); }
                         break;
                     }
                     if (!save_sync_on || !in_file.active) break;
@@ -2298,7 +2301,7 @@ void Engine::run() {
                         bug_in = InFile{};
                         if (f.data.size() != f.total || crc32(f.data.data(), f.data.size()) != f.crc) {
                             log("Bug report: a file from the other player arrived damaged; dropped.");
-                            bug_get.file_over(f.total, false, Clock::now());  // (13.66)
+                            if (bug_in_ours) bug_get.file_over(f.total, false, Clock::now());  // (13.66)
                         } else {
                             const size_t b1 = f.label.find('|', 4);
                             Engine::BugFile bf;
@@ -2307,7 +2310,7 @@ void Engine::run() {
                             bf.data.assign(f.data.begin(), f.data.end());
                             std::lock_guard<std::mutex> g(mu_);
                             if (bug_files_in_.size() < 32) bug_files_in_.push_back(std::move(bf));
-                            bug_get.file_over(f.total, true, Clock::now());  // (13.66)
+                            if (bug_in_ours) bug_get.file_over(f.total, true, Clock::now());  // (13.66)
                         }
                         break;
                     }

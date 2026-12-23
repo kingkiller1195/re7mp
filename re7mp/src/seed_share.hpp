@@ -98,7 +98,7 @@ private:
 class SeedSender {  // the host
 public:
     void set_offer(std::shared_ptr<const SeedOffer> o, uint32_t session, const SeedSend& send);
-    void hello(uint64_t from, uint32_t session, const SeedSend& send);
+    void hello(uint64_t from, uint32_t session, SeedClock::time_point now, const SeedSend& send);  // answered once in kHelloMs a player: the list can be 12 KB, and hellos cost their sender nothing
     void on_packet(uint64_t from, const seed_wire::Packet& p, SeedClock::time_point now);
     // At most `max_pieces` pieces, taking turns; `playing`: the slow lane. `room(id)`: may this player's link take more now?
     void pump(SeedClock::time_point now, uint32_t session, bool playing, int max_pieces, const std::function<bool(uint64_t)>& room, const SeedSend& send);
@@ -111,6 +111,9 @@ public:
 
     static constexpr uint64_t kPlayingBytesPerS = 64 * 1024;
     static constexpr uint64_t kMaxAsked = 1024 * 1024;  // per joiner: more is not remembered
+    static constexpr int kHelloMs = 1500;                  // (an honest joiner says hello every 8 s, asks for 8 KB or more at a time, and has 48 requests open at most)
+    static constexpr uint32_t kMinGet = 4096;
+    static constexpr size_t kMaxGets = 64;
 
 private:
     struct One {
@@ -119,10 +122,11 @@ private:
         uint64_t asked_bytes = 0, pos = 0;
         SeedDoing doing = SeedDoing::Nothing;
         SeedSpeed speed;
-        SeedClock::time_point heard{}, wait_until{};
+        SeedClock::time_point heard{}, wait_until{}, told{};
         uint64_t block_at = UINT64_MAX;  // the stretch of a file that was read last
         std::vector<uint8_t> block;
     };
+    void tell(uint64_t to, uint32_t session, const SeedSend& send);  // the list
     bool read(One& o, uint64_t pos, size_t want, std::vector<uint8_t>& out);  // false = the file is not what was offered any more
     std::shared_ptr<const SeedOffer> offer_;
     std::map<uint64_t, One> to_;
@@ -142,10 +146,12 @@ public:
     // The click. `parent` is on the game's drive; a folder of this offer in it is gone on with, folders of other offers are deleted.
     bool start(const std::filesystem::path& parent, uint32_t run, const SeedGetHooks& hooks, SeedClock::time_point now);
     void cancel();
-    void set_doing(SeedDoing d, const std::string& why = "");  // the window's words after Arrived
+    void say(SeedDoing d, const std::string& why = "");  // the window's words after Arrived; one that does not follow from where we are is dropped (a Cancel that came first wins)
     void on_packet(const seed_wire::Packet& p, uint32_t session, SeedClock::time_point now, const SeedSend& send, uint64_t host);
     void pump(SeedClock::time_point now, uint32_t session, bool connected, uint64_t host, const SeedSend& send);
-    void host_gone();  // another host, or the link was stopped: the offer is over, what came stays on the disk
+    // Another host, or this PC hosts now: the offer is over, also one that is here and waits for RE7 to close. What came stays on the disk (asked for again, it is not sent again). Only an install
+    // that has begun is let finish. True = something was dropped that the player was waiting for.
+    bool host_gone();
     SeedGetView view() const;
     size_t window() const { return static_cast<size_t>(window_); }
 
@@ -153,6 +159,7 @@ public:
     static constexpr int kStallMs = 4000;
 
 private:
+    void set_doing(SeedDoing d, const std::string& why = "");
     void fail(const std::string& why);
     void ask(SeedClock::time_point now, uint32_t session, uint64_t host, const SeedSend& send);
     bool open_next();   // the file `file_` for writing on
@@ -161,6 +168,7 @@ private:
     std::shared_ptr<const SeedOffer> offer_;
     std::string refused_, why_;
     SeedDoing doing_ = SeedDoing::Nothing;
+    bool orphan_ = false;        // its host went while it was being put in
     std::filesystem::path dir_;
     uint32_t run_ = 0;
     size_t file_ = 0;            // the file being written
@@ -180,6 +188,21 @@ private:
     SeedDoing told_doing_ = SeedDoing::Nothing;
     SeedSpeed speed_;
 };
+
+// (13.66, the safety review) WHEN THE WINDOW MAY PUT A SEED IN: only the very list the player said yes to (its whole text: the short id in the packets can be made the same for two lists), once
+// for each yes, and only after the engine has confirmed "Installing" (so a Cancel, or a host that left, wins).
+class SeedInstallGate {
+public:
+    enum Do { Nothing, SayWait, AskInstall, Start, Drop };  // Drop: it is not what was agreed to
+    void agree(const SeedOffer& shown) { *this = SeedInstallGate{}; agreed_ = seed_offer_text(shown); }
+    Do next(const SeedGetView& v, bool i_am_host, const std::function<bool()>& game_there);
+
+private:
+    std::string agreed_;
+    bool asked_ = false, started_ = false;
+};
+// What is left of downloads that were not finished (`stage` = the folder given to start()). Only folders and files with our own names, never through a link. older_than 0: whatever its age.
+void clear_seed_stage(const std::filesystem::path& stage, std::chrono::hours older_than);
 
 // The SHA-256 of biorand_seed.cpp for bytes that come in pieces.
 class Sha256Stream {

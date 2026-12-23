@@ -143,9 +143,9 @@ public:
         seed_offer_new_ = true;
     }
     void seed_send_stop() { seed_send_stop_ = true; }
-    void seed_get(uint32_t offer, const std::filesystem::path& parent, const SeedGetHooks& hooks = {}) {  // the click (only for the offer that was shown)
+    void seed_get(const SeedOffer& shown, const std::filesystem::path& parent, const SeedGetHooks& hooks = {}) {  // the click: for the very list that was shown (its text, not its short id)
         std::lock_guard<std::mutex> g(mu_);
-        seed_get_offer_ = offer;
+        seed_get_offer_ = seed_offer_text(shown);
         seed_get_dir_ = parent;
         seed_get_hooks_ = hooks;
     }
@@ -159,7 +159,7 @@ public:
         kick_req_.push_back(id);
     }
     // (12.118) bug reports: tell the other player's launcher that a report was filed (it makes its own zip with the same id); and the ones they filed
-    void send_bug_note(const std::string& msg) { std::lock_guard<std::mutex> g(mu_); bug_out_.push_back(msg); bug_asked_ = true; }
+    void send_bug_note(const std::string& msg) { std::lock_guard<std::mutex> g(mu_); bug_out_.push_back(msg); std::string note; parse_bug_message(msg, bug_asked_, note); }
     std::vector<std::string> drain_bug_notes() { std::lock_guard<std::mutex> g(mu_); std::vector<std::string> o; o.swap(bug_in_); return o; }
     // (12.119) the files of a bug report, sent to the launcher that filed it (they go into its zip); and the ones that came from the other player
     struct BugFile { std::string id, name, data; };
@@ -206,11 +206,11 @@ private:
     std::vector<std::string> bug_out_, bug_in_;  // (12.118, guarded by mu_)
     struct BugCount { std::string id; int files; uint64_t bytes; };
     std::vector<BugCount> bug_counts_;  // (13.66, guarded by mu_) reports whose files were handed over: said to the other launcher before the first of them
-    bool bug_asked_ = false;
+    std::string bug_asked_;  // the id of a report that was filed here just now
     std::vector<BugFile> bug_files_out_, bug_files_in_;  // (12.119, guarded by mu_)
     std::shared_ptr<const SeedOffer> seed_offer_;  // (13.66, guarded by mu_, as the next five)
     bool seed_offer_new_ = false;
-    uint32_t seed_get_offer_ = 0;
+    std::string seed_get_offer_;
     std::filesystem::path seed_get_dir_;
     SeedGetHooks seed_get_hooks_;
     std::vector<std::pair<SeedDoing, std::string>> seed_doing_;

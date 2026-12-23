@@ -145,7 +145,8 @@ public:
         finished_ = part_ = 0;
     }
     void begin(const std::string& id, int files, uint64_t bytes, Clock::time_point now) {  // how much it is
-        if (v_.state != BugView::Waiting && v_.state != BugView::Moving) ask(id, now);
+        if (id_.empty() || id != id_ || v_.state == BugView::None || v_.state == BugView::Done) return;  // (only for the report that was asked for: anybody could make this window open folders)
+        if (v_.state == BugView::Failed) ask(id, now);  // they answer after all
         v_.state = BugView::Moving;
         v_.files = files;
         v_.total = bytes;
@@ -203,6 +204,13 @@ private:
     uint64_t finished_ = 0, part_ = 0;
     Clock::time_point heard_{};
 };
+// What the window goes by. When the link was stopped (Stop, a kick) the engine's last word stays "on its way" for ever: then it is over. `asked`: a report waits for the others' files.
+inline BugView bug_view_now(BugView v, bool running, bool asked) {
+    if (running || (v.state != BugView::Waiting && v.state != BugView::Moving && !(asked && v.state == BugView::None))) return v;
+    v.state = BugView::Failed;
+    v.why = "the connection was stopped before they were all across";
+    return v;
+}
 // The words for the bar. `sending`: this launcher sends its files to `who`; else it gets theirs.
 inline BarView bug_bar(const BugView& v, bool sending, const std::string& who) {
     const std::string what = sending ? "Sending your files to " + who : "Getting " + who + "'s files";
