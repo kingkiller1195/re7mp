@@ -56095,13 +56095,14 @@ function W.recheck(d)
             local st, f = W.text(el:call("get_PlayState")), tonumber(el:call("get_PlayFrame"))
             local what = st ~= want and "state " .. tostring(st) or nil
             if d.set[key] and not what then
-                if d.set[mark] == nil then d.set[mark] = f -- (the first look after it was set: the clip ends at 601)
-                elseif f and math.abs(f - d.set[mark]) > 1 then what = string.format("frame %.0f, not %.0f", f, d.set[mark]) end
+                -- (the mark is what it read back right after it was set, W.show: taken at the next look, a frame that had slipped by then would have passed for the right one)
+                if d.set[mark] and f and math.abs(f - d.set[mark]) > 1 then what = string.format("frame %.0f, not %.0f", f, d.set[mark]) end
             end
             if what then
                 W.n.drift = (W.n.drift or 0) + 1
                 if W.n.drift <= 6 then W.note(path .. " changed by itself: " .. what .. ", put on again") end
-                d.set[path], d.set[key], d.set[mark] = nil, nil, nil
+                if st ~= want then d.set[path] = nil end -- (only the frame goes on again when only the frame went: setting the state anew may be what moves it)
+                d.set[key], d.set[mark] = nil, nil
             end
         end
     end
@@ -56153,9 +56154,9 @@ function W.show() -- their states on the copy's display; what is not about healt
         if el ~= nil and (d.set[path .. "#"] ~= W.their_hp or el:call("get_Play") ~= false) then
             el:call("set_Play", false)
             el:call("set_PlayFrame", W.their_hp + 0.0)
-            d.set[path .. "#"], d.set[path .. "~"] = W.their_hp, nil
             W.n.hp_set = (W.n.hp_set or 0) + 1
             W.shown = tonumber(el:call("get_PlayFrame"))
+            d.set[path .. "#"], d.set[path .. "~"] = W.their_hp, W.shown -- (the clip ends at 601)
         end
     end
     for _, f in ipairs(W.PANELS) do
