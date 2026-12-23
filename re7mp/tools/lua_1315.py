@@ -20,6 +20,7 @@ function box(f) local b = { f = f, m = {}, calls = {} } b.call = function(o, m, 
   b.set_field = function(o, k, v) o.f[k] = v end return b end
 ''')
 L.execute(fn("function P.item_known(") + fn("function P.on_message(payload, now)\n    local k, id, v, ch, item"))
+L.execute("function P.own_fuel() return false end function P.fuel_note() end " + fn("local function place_loot(r)").replace("local function", "function", 1)) # (13.54: lua_1354_fuel.py checks these)
 L.execute("make_loot = function(...) return _ml(...) end " + fn("local function make_loot(r, e)").replace("local function make_loot", "function _ml"))
 L.execute('''r = { c = box({ IsDropItem = false }), x = 0, y = 0, z = 0 }
 a = P.item_known(r, 10) r.c.f.IsDropItem, r.c.f.SetItemID = true, "HandgunBullet" r.c.f.DropItemCompo = { f = {}, m = { getStackNum = function() return 7 end } }
