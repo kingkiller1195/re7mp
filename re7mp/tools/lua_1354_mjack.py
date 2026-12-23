@@ -31,7 +31,7 @@ function run(n) for _ = 1, n do T = T + 0.11 if GM then GM() end CFG.mjack.updat
 def game(role):
     L = lupa.LuaRuntime(unpack_returned_tuples=True); L.execute(f"ROLE = '{role}'"); L.execute(MOCK); L.execute(body); L.execute("run(3)"); return L
 h = game("host"); e = h.eval
-ok(e("SETS") is None, "nobody changed his target: nothing is touched")
+ok(e("SETS") is None and e("CFG.mjack.n.goals_seen") == 5, "nobody changed his target: his goals are found, nothing is touched")
 h.execute("AIM = THEM run(3)")
 ok(e("RANGE.f.o == THEM and MOVE.f.o == THEM and TURN.f._TargetObj == THEM"), "he goes for the joiner: his distance, his way and his turn ask about the joiner")
 ok(e("CLIMB.f.o == POINT"), "his climbing point is left alone"); ok(e("THEM.refs") == 1, "the object written without a setter is held")

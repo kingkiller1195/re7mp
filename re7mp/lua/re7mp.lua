@@ -49782,7 +49782,9 @@ function M.follow_target(now) -- HOST, inside the game's update
     local function old(o) local k = o and M.addr(o) return k and k ~= a and M.known[k] end
     local n = 0
     local function point(at) if at and old(at:call("get_TargetObj")) then at:call("set_TargetObj", tg) n = n + 1 end end
-    M.each_goal(think:get_field("GoalUpdater"), 1, function(g)
+    local seen = 0
+    local function look(g)
+        seen = seen + 1
         local name = g:get_type_definition():get_full_name()
         local em = g:get_field("EvaluationMethod")
         local list = em and em:get_field("AllEvaluators")
@@ -49797,7 +49799,10 @@ function M.follow_target(now) -- HOST, inside the game's update
             g:set_field("_TargetObj", tg)
             n = n + 1
         end
-    end)
+    end
+    M.each_goal(think:get_field("GoalUpdater"), 1, look)
+    M.each_goal(think:get_field("RootGoalUpdater"), 1, look) -- (which of the two holds his goals was not read; the same one twice does no harm)
+    M.n.goals_seen = math.max(M.n.goals_seen or 0, seen) -- (0 in a report: his goals were not found, and none of this works)
     if n > 0 then
         M.n.goals_followed = (M.n.goals_followed or 0) + n
         M.n.follows = (M.n.follows or 0) + 1
