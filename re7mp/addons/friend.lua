@@ -231,7 +231,7 @@ function CFG.friend.gave_back(id, n)
     F.save()
 end
 
--- GUNS: he gets his own copy of every handgun, shotgun, machine gun or magnum you carry, and you keep yours. A gun cannot lie on the ground (give.DROP_CATEGORIES), so one that was given away
+-- GUNS: a gun you pick up is unlocked for him (13.70, the owner: "when you pick up a gun then ethans friend unlocks it and you can give it ammo to defend you"): he gets his own, you keep yours. A gun cannot lie on the ground (give.DROP_CATEGORIES), so one that was given away
 -- could never come back, and taking a whole entry out of the bag is the call that has crashed the game. He still needs ammo from you.
 CFG.friend.guns = { on = true, EVERY = 5.0, at = -10, copied = 0 }
 function CFG.friend.guns.update(now)
@@ -243,7 +243,7 @@ function CFG.friend.guns.update(now)
         local id = e.id
         if type(id) == "string" and not F.inv[id] and F.fight.is_gun(id) and F.fight.weapon_family(id) ~= "other" and F.take(id, 1) then
             C.copied = C.copied + 1
-            F.fight.tell(string.format("I have a %s too now. Discard ammo next to me and I'll use it.", id))
+            F.fight.tell(string.format("%s unlocked for me too. Discard ammo for it next to me and I'll cover you.", id))
         end
     end
 end
@@ -785,15 +785,15 @@ end
 --   * DAMAGE: the gun's table damage (CFG.wpn.DAMAGE) x the same scale the other player's shots use (HIT.gun_scale), handed to the game's own damage call
 --     (HIT.apply) with the same correction for what the game really takes off. One shot every gap seconds, a reload after every magazine.
 --   * SELF-HEAL: below heal_below % of its own health it uses a healing item from its own inventory on itself (2.4 s), unless it is busy with you.
---   * DAMAGE TAKEN: SIMULATED. The enemies' own AI does not know the friend exists, so an enemy that gets within HURT_REACH m of it takes hurt_pct % of its
---     health off every HURT_EVERY s (less while it blocks); the hit goes to the exe as the same "ff" event a friendly-fire hit uses, and at 1 health it goes down
+--   * DAMAGE TAKEN (13.70): one hit per real swing of an enemy that is in reach of it and turned to it (FT.strikes, below); standing near it costs nothing. A hit takes hurt_pct % of its
+--     health off (less while it blocks); the hit goes to the exe as the same "ff" event a friendly-fire hit uses, and at 1 health it goes down
 --     and you get it up the usual way (F8 within 3 m, or a heal). The health lives in the exe; "hp:<n>" (exe 10.8) sets it for a heal.
 -- None of it runs unless the friend is here and acts for itself.
 ----------------------------------------------------------------------------------------------
 CFG.friend.fight = {
     on = true, heal_self = true, heal_below = 40, hurt_pct = 8,
     NEAR_YOU = 5.0, NEAR_MIN = 2.0, NEAR_MAX = 25.0, REACH = 25.0,
-    SCAN_EVERY = 0.25, HURT_REACH = 1.6, HURT_EVERY = 1.2, HURT_BLOCKED = 0.4,
+    SCAN_EVERY = 0.25, HURT_REACH = 2.2, HURT_BLOCKED = 0.4,
     -- (10.10) "ethans friend should shoot slower, 300ms delay minimum": the shortest time between two of its shots, whatever the gun (a slider, 100-2000 ms)
     MIN_GAP = 0.3, MIN_GAP_LO = 0.1, MIN_GAP_HI = 2.0,
     USE_SECS = 2.4, HEAL_COOLDOWN = 4.0, LOW_AMMO = 5, OUT_TELL_EVERY = 25, NO_GUN_TELL_EVERY = 60, NO_HEAL_TELL_EVERY = 60,
@@ -804,13 +804,15 @@ CFG.friend.fight = {
         shotgun = { gap = 1.1, mag = 6, reload = 2.4, dmg = 90 },
         machinegun = { gap = 0.14, mag = 30, reload = 2.0, dmg = 50 },
         magnum = { gap = 1.3, mag = 6, reload = 2.6, dmg = 1200 },
+        grenadelauncher = { gap = 1.6, mag = 1, reload = 2.5, dmg = 300 }, -- (13.70)
+        burner = { gap = 0.3, mag = 100, reload = 2.5, dmg = 20 },
         other = { gap = 0.8, mag = 10, reload = 2.0, dmg = 100 },
     },
     target = nil, targets_near = 0, hurters = {}, scan_at = -10, scans = 0,
     weapon = nil, mag_left = 0, next_shot_at = 0, reload_until = 0, reloading = false,
     aiming = false, drawn = false, can_shoot = false, draw_until = 0, shot_until = 0,
     healing = nil, last_heal_at = -100, verify = nil, exe_old = false,
-    hurt_at = setmetatable({}, { __mode = "k" }), dead = setmetatable({}, { __mode = "k" }), DEAD_SKIP = 8, was_down = false,
+    dead = setmetatable({}, { __mode = "k" }), DEAD_SKIP = 8, was_down = false,
     out_told_at = -100, no_gun_told_at = -100, no_heal_told_at = -100, low_told = nil,
     dirty = false, saved_at = -10, wpn_told = nil, wpn_told_at = -100,
     state = "not here", last = "nothing yet", last_tell = nil,
@@ -837,7 +839,7 @@ do
 
     function FT.key(id) return (tostring(id):lower():gsub("[^%w]", "")) end
 
-    local FAMILIES = { "shotgun", "machinegun", "magnum", "handgun" }
+    local FAMILIES = { "shotgun", "machinegun", "magnum", "handgun", "grenadelauncher", "burner" } -- (13.70: the launcher and the burner)
 
     function FT.weapon_family(id)
         local k = FT.key(id)
@@ -857,11 +859,15 @@ do
             if k:find(f, 1, true) then return f end
         end
         if k:find("shell", 1, true) then return "shotgun" end
+        if k:find("^flame") or k:find("^acid") then return "grenadelauncher" end -- (13.70) FlameBulletS is the launcher's: as "other" it fitted every gun
         return "other"
     end
 
     function FT.is_gun(id)
         if FT.ammo_family(id) then return false end
+        local key = FT.key(id)
+        if key:find("parts", 1, true) or key:find("broken", 1, true) or key:find("repair", 1, true) then return false end -- (13.70) BurnerPartsA and a broken gun are not guns
+        if FT.weapon_family(id) ~= "other" then return true end
         local kind = CFG.wpn.kind_of(id)
         if kind == "gun" then return true end
         return kind == nil and items.cat_cache[id] == 1 and not FT.key(id):find("knife", 1, true)
@@ -1157,20 +1163,80 @@ do
         FT.note(string.format("is using a %s on itself (its health %.0f%%, it gives %d%%, %.1f s)", pick.id, pct, pick.pct, FT.USE_SECS))
     end
 
-    -- The simulated damage: an enemy within reach takes health off every HURT_EVERY s.
+    -- (13.70, the owner: "it should only get hurt when an enemy hits it rather than draining health") WHEN AN ENEMY REALLY SWINGS. Before, every enemy within 1.6 m took health off every 1.2 s.
+    -- Read in re7.exe: app.Collision.HitController.update calls requestCollider(id) while an attack's sequence puts out the shape that hurts, and at no other time a blow can land; the controller
+    -- sits on the enemy or on what it holds (Jack's shovel), so the owner and everything above the object are noted. EnemyActionController.isNowAttacking is true only when the action that runs
+    -- is of an attack kind. Both must be true. The game cannot hit his body itself (it has no damage controller), so reach and direction are judged here.
+    FT.strikes = { at = {}, swings = setmetatable({}, { __mode = "k" }), hooked = nil, watching = false, seen = 0, REACH = 2.0, FRONT = 0.35, FRESH = 0.15, NEXT_S = 0.5 }
+    local K = FT.strikes
+    function K.saw(hc, now)
+        local owner = hc:get_field("AttackOwner")
+        if owner then K.at[owner:get_address()] = now end
+        local xf = hc:call("get_GameObject"):call("get_Transform")
+        for _ = 1, 12 do
+            if xf == nil then break end
+            K.at[xf:call("get_GameObject"):get_address()] = now
+            xf = xf:call("get_Parent")
+        end
+        K.seen = K.seen + 1
+    end
+    function K.hook()
+        if K.hooked ~= nil then return end
+        local td = sdk.find_type_definition("app.Collision.HitController")
+        local m = td and td:get_method("requestCollider(System.UInt32)")
+        K.hooked = m ~= nil and pcall(sdk.hook, m, function(args)
+            if K.watching then
+                local ok, err = pcall(function() K.saw(sdk.to_managed_object(args[2]), os.clock()) end)
+                if not ok then K.last_error = tostring(err):sub(1, 120) end
+            end
+        end, function(ret) return ret end) == true
+        say("friend: enemy swings are " .. (K.hooked and "watched" or "NOT readable in this game: nothing hurts him"))
+    end
+    -- Does this enemy land a blow on him now? One answer "yes" per swing (a pause of NEXT_S between two shapes is the next swing).
+    function K.lands(e, now)
+        local at = K.at[e.go:get_address()]
+        if not at or now - at > K.FRESH then return false end
+        local w = K.swings[e]
+        if not w or at - w.last > K.NEXT_S then w = { hit = false } K.swings[e] = w end
+        w.last = at
+        if w.hit then return false end
+        local ac = e.friend_ac
+        if ac == nil then
+            for _, c in ipairs(CFG.mold.items(e.go:call("get_Components"))) do
+                if c:get_type_definition():is_a("app.EnemyActionController") then ac = c break end
+            end
+            e.friend_ac = ac or false
+        end
+        if ac and ac:call("isNowAttacking") ~= true then FT.stats.not_an_attack = (FT.stats.not_an_attack or 0) + 1 return false end
+        local p, z, r = e.xf:call("get_Position"), e.xf:call("get_AxisZ"), state.remote.pos
+        local dx, dz = r.x - p.x, r.z - p.z
+        local d = math.sqrt(dx * dx + dz * dz)
+        if d > K.REACH then return false end
+        local zl = math.sqrt(z.x * z.x + z.z * z.z)
+        if d > 0.5 and zl > 0.1 and (dx * z.x + dz * z.z) / (d * zl) < K.FRONT then return false end -- (turned away from him)
+        w.hit = true
+        return true
+    end
+
     function FT.hurt_tick(now, hp, mx, down)
-        if down or FT.hurt_pct <= 0 then return end
+        K.watching = not down and FT.hurt_pct > 0
+        if not K.watching then return end
+        K.hook()
         mx = mx or 1000 -- (the exe has not reported its health yet: its health is 1000 at the start)
         for _, e in ipairs(FT.hurters) do
-            if now - (FT.hurt_at[e] or -100) >= FT.HURT_EVERY then
-                FT.hurt_at[e] = now
+            local ok, lands = pcall(K.lands, e, now)
+            if not ok then K.last_error = tostring(lands):sub(1, 120)
+            elseif lands then
                 local dmg = mx * FT.hurt_pct / 100 * (B.blocking and FT.HURT_BLOCKED or 1)
                 dmg = math.max(1, math.min(600, math.floor(dmg + 0.5)))
                 if pstat.send_event then pcall(pstat.send_event, "ff", tostring(dmg)) end
                 FT.stats.hurts, FT.stats.damage_taken = FT.stats.hurts + 1, FT.stats.damage_taken + dmg
-                FT.note(string.format("%s reached it: it takes %d damage%s", tostring(e.name), dmg, B.blocking and " (blocking)" or ""))
-                break -- one hit per tick, however many are on it
+                FT.note(string.format("%s hit it: it takes %d damage%s", tostring(e.name), dmg, B.blocking and " (blocking)" or ""))
             end
+        end
+        if now - (K.swept or 0) > 5 then -- (old notes go)
+            K.swept = now
+            for k, t in pairs(K.at) do if now - t > 2 then K.at[k] = nil end end
         end
     end
 
@@ -1182,6 +1248,7 @@ do
         if not active then
             FT.target, FT.aiming, FT.drawn, FT.can_shoot, FT.hurters = nil, false, false, false, {}
             if FT.healing then FT.healing = nil end
+            FT.strikes.watching = false
             FT.state = CFG.friend.present() and "it is not acting for itself" or "not here"
             return
         end
@@ -1227,7 +1294,7 @@ do
                     if now - FT.no_gun_told_at >= FT.NO_GUN_TELL_EVERY then
                         FT.no_gun_told_at = now
                         FT.stats.no_gun = FT.stats.no_gun + 1
-                        FT.tell("I have nothing to shoot with. I get a copy of any gun you carry; discard some ammo next to me.")
+                        FT.tell("I have nothing to shoot with. Pick up a gun and I can use one too.")
                     end
                 end
             else
@@ -1267,7 +1334,8 @@ do
             guns = gl, ammo = ammo_out, drawn = FT.drawn, aiming = FT.aiming,
             health = hp and { hp = hp, max = mx, percent = math.floor(hp / mx * 100), down = down } or nil,
             heals_itself = FT.heal_self, heals_below_percent = FT.heal_below, healing_now = FT.healing and FT.healing.id or nil, exe_older_than_10_8 = FT.exe_old,
-            enemies_hurt_it_by_percent = FT.hurt_pct, stats = FT.stats, last = FT.last, last_said = FT.last_tell, scans = FT.scans }
+            enemies_hurt_it_by_percent = FT.hurt_pct, strikes = { hooked = K.hooked, shapes_seen = K.seen, last_error = K.last_error }, -- (13.70)
+            stats = FT.stats, last = FT.last, last_said = FT.last_tell, scans = FT.scans }
     end
 end
 
@@ -1499,7 +1567,7 @@ function CFG.friend.panel()
             imgui.text("TO GIVE IT SOMETHING: discard ammo or a healing item in your inventory within 3 m of it. It keeps it, also between sessions.")
             imgui.text("A gun it carries is shot with its own kind of ammo (HandgunBullet for a handgun, ShotgunBullet for a shotgun, ...); every shot takes one round out of ITS inventory.")
             if #r.carries == 0 then imgui.text("It carries nothing yet.") end
-            local cg, vg = imgui.checkbox("It gets its own copy of every gun I carry (I keep mine)##friendguns", F.guns.on) -- (13.69)
+            local cg, vg = imgui.checkbox("A gun I pick up is unlocked for it too (I keep mine; it needs ammo from me)##friendguns", F.guns.on) -- (13.69)
             if cg and type(vg) == "boolean" then F.guns.on = vg end
             for _, e in ipairs(r.carries) do
                 imgui.text(string.format("   %s x%d", e.id, e.count))
@@ -1554,9 +1622,9 @@ function CFG.friend.panel()
             if f2 and type(g2) == "boolean" then T.heal_self = g2 end
             local oks1, cs1, vs1 = pcall(imgui.slider_float, "...when its own health is at or below (% of its maximum)##friendselfbelow", T.heal_below, 10, 80)
             if oks1 and cs1 and type(vs1) == "number" then T.heal_below = math.max(10, math.min(80, math.floor(vs1 + 0.5))) end
-            local oks2, cs2, vs2 = pcall(imgui.slider_float, "An enemy that reaches it takes this % of its health off every 1.2 s (0 = enemies never hurt it)##friendhurt", T.hurt_pct, 0, 30)
+            local oks2, cs2, vs2 = pcall(imgui.slider_float, "A hit from an enemy takes this % of its health off (0 = enemies never hurt it)##friendhurt", T.hurt_pct, 0, 30)
             if oks2 and cs2 and type(vs2) == "number" then T.hurt_pct = math.max(0, math.min(30, math.floor(vs2 + 0.5))) end
-            local okn, csn, vsn = pcall(imgui.slider_float, "It shoots enemies this close to YOU (m; the enemy's own reach to hurt it stays 1.6 m)##friendshootm", T.NEAR_YOU, T.NEAR_MIN, T.NEAR_MAX)
+            local okn, csn, vsn = pcall(imgui.slider_float, "It shoots enemies this close to YOU (m)##friendshootm", T.NEAR_YOU, T.NEAR_MIN, T.NEAR_MAX)
             if okn and csn and type(vsn) == "number" then T.NEAR_YOU = math.max(T.NEAR_MIN, math.min(T.NEAR_MAX, math.floor(vsn * 2 + 0.5) / 2)) end
             local okg, csg, vsg = pcall(imgui.slider_float, "Its shots are at least this far apart (ms; 300 = no gun fires faster than that)##friendgap", T.MIN_GAP * 1000, T.MIN_GAP_LO * 1000, T.MIN_GAP_HI * 1000)
             if okg and csg and type(vsg) == "number" then T.MIN_GAP = math.max(T.MIN_GAP_LO, math.min(T.MIN_GAP_HI, math.floor(vsg / 10 + 0.5) / 100)) end
@@ -1587,7 +1655,7 @@ function CFG.friend.panel()
             if fr.weapon then
                 imgui.text(string.format("   gun in hand: %s (%s, %d damage a shot before the scale), %d in the magazine%s", fr.weapon.id, fr.weapon.kind, fr.weapon.damage, fr.weapon.rounds_in_magazine, fr.weapon.reloading and ", reloading" or ""))
             elseif #fr.guns == 0 then
-                imgui.text("   it carries no gun: it gets a copy of the next one you carry")
+                imgui.text("   it has no gun yet: pick one up and it is unlocked for it")
             else
                 imgui.text("   it carries a gun but no ammo of its kind: discard some next to it")
             end
@@ -1604,7 +1672,7 @@ function CFG.friend.panel()
             if fr.exe_older_than_10_8 then imgui.text("The exe is older than 10.8: it could not take an exact health, so a heal may not show. Rebuild re7mp.exe.") end
             imgui.text("Last: " .. tostring(fr.last))
             if fr.last_said then imgui.text("It last said: " .. tostring(fr.last_said)) end
-            imgui.text("Enemies cannot really aim at it (the game's AI does not know it exists): the damage it takes is simulated by distance.")
+            imgui.text("It is hurt only when an enemy swings at it, in reach and turned to it. Standing near one costs nothing.")
             if imgui.button("Test: put a handgun and 30 handgun bullets into its inventory##friendarm") then
                 pcall(F.take, "HandgunM19", 1)
                 pcall(F.take, "HandgunBullet", 30)
