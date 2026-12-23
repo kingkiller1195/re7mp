@@ -15664,6 +15664,11 @@ function I.watch_tick(now)
             -- (the story flags bring it), and it is watched for up to SHADOW_WAIT_S for it.
             local shadow = tostring(key):lower():find("shadowpuzzle", 1, true) ~= nil
             local solved = not shadow or (CFG.jackdo and CFG.jackdo.flag and CFG.jackdo.flag("c03_2_Main_SolvePazzle")) == true
+            -- (13.54, 23 Dec) that flag is the MAIN HALL's puzzle, long solved when Lucas's attic is reached: the toy house there (sm9193_ShadowPuzzle03A_Up) opened here 8 s after the piece was only PLACED.
+            -- It waits for the solution told by CFG.puzzle, or for the card that lies in the house to be found. Read in this code and the level's files, not seen in a report.
+            if shadow and tostring(key):find("sm9193", 1, true) then
+                solved = (CFG.puzzle and CFG.puzzle.theirs_solved(key)) or (CFG.jackdo and CFG.jackdo.flag and CFG.jackdo.flag("c03_4A_Main_LucasCardKeyGet_InLoft") == true) or false
+            end
             if not w.mine and solved and age >= I.PUSH_AFTER_S and w.pushed < #I.PUSH_STATES and cur ~= "" and not cur:find("^Open") then
                 local stuck = cur:find("SelectSuccess", 1, true) ~= nil or cur:find("PauseStart", 1, true) ~= nil
                 if stuck then
@@ -15676,6 +15681,7 @@ function I.watch_tick(now)
                     -- motion (Gimmick_Open_PauseEnd on the wall object) as it turns the wall's colliders off; StateCheck_Open never moves the wall. A shadow puzzle that has Open_PauseEnd goes there.
                     if st == "Open" and shadow and cc(w.fsm, "hasState(System.String)", "Open_PauseEnd") == true then st = "Open_PauseEnd" end
                     w.pushed = nextn
+                    if shadow and CFG.puzzle then pcall(CFG.puzzle.theirs, key) end -- (13.54) opened for them: not told back as a puzzle that I solved
                     if st and cc(w.fsm, "hasState(System.String)", st) == true then
                         local ok, err = pcall(function() return w.fsm:call("setCurrentState(System.String)", st) end)
                         I.n.pushed = I.n.pushed + 1
@@ -15788,6 +15794,9 @@ function I.menu_block(now, fsm)
     I.menu_go = nil
     if fsm then pcall(function() I.menu_go = fsm:call("get_GameObject"):get_address() end) end
     I.menu_until = now + I.MENU_S
+    I.menu_hooks()
+end
+function I.menu_hooks() -- (13.54: also asked for by CFG.sharedkey, before anything of theirs was set here)
     if I.menu_hooked then return end
     I.menu_hooked = true
     for _, tn in ipairs({ "app.fsm.InventoryItemSelect", "app.fsm.InventoryItemSelectEx" }) do
@@ -15795,6 +15804,7 @@ function I.menu_block(now, fsm)
         local m = td and td:get_method("start")
         if m then pcall(sdk.hook, m, function(args)
             local a = tostring(sdk.to_int64(args[2]))
+            if CFG.sharedkey.pressed(args[3]) then I.menu_skipped[a] = true return sdk.PreHookResult.SKIP_ORIGINAL end -- (13.54: the card is with the other player: no menu)
             if I.menu_of_theirs(args[3]) then I.n.menu_kept_shut = (I.n.menu_kept_shut or 0) + 1 I.menu_skipped[a] = true return sdk.PreHookResult.SKIP_ORIGINAL end
             I.menu_skipped[a] = nil
             return sdk.PreHookResult.CALL_ORIGINAL
@@ -15826,7 +15836,7 @@ function I.apply_one(e, now)
     end
     -- (12.43) already past the step (SelectSuccess* / Open* / *_End): not set again, so the cut is not played a second time ("keeps forcing")
     local same = cur == e.state
-    if same or (I.is_past(cur) and not e.state:find("^Open")) then
+    if same or (I.is_past(cur) and not e.state:find("^Open")) or (cur == "ON_State" and e.key:find("CardReader", 1, true)) then -- (13.54: a card reader that is green already does not beep again)
         I.n.already = I.n.already + 1
         I.event(string.format("%s: already in %s here: not forced again", e.key, cur), true)
         if same then pcall(I.watch_add, c, e.key, e.state, now, false) end
@@ -15906,7 +15916,9 @@ function I.apply_one(e, now)
         -- (13.39, 22 Dec 01:45 report, the owner, the joiner: "when you use a key on a door the bolt moves but the key going in and unlocking it doesnt happen") A SHARED KEY DRAWS ITS KEY TOO.
         -- The joiner's file: the host's EntranceHallKey set the door's ItemReaction here (4528.5, the same states as on the host), but the key machine beside the lock ("Gimmick", 13.12) was only
         -- started for keys whose use is not shared. A key's use that is shared starts it as well; a door without one is left as it is (I.key_show says so in the journal).
-        if tostring(e.item):find("Key", 1, true) and not tostring(e.item):find("Lockpick", 1, true) and I.under_door(c) then
+        -- (13.54, 23 Dec) NOT FOR LUCAS'S CARDS: one card opened the two-card door. The "Gimmick" of sm9063_LucasHouseDoor01A_Open is no key: its GimmickOpen puts BOTH readers in ON_State (scene
+        -- c03_MainHousOutsideTerrace2F3), and the door unlocks when both are. The reader shows its own card. Read in the level's files, not seen in a report.
+        if tostring(e.item):find("Key", 1, true) and not tostring(e.item):find("Lockpick", 1, true) and not tostring(e.item):find("CardKey", 1, true) and I.under_door(c) then
             pcall(I.key_show, e.key)
         end
         -- (12.36) the cut chain's own button counts up several times in the next seconds (the game's sequence, and the hand-cut): the host's file shows it "pressed" 4 more times between 1747.9 and
@@ -15987,11 +15999,20 @@ end -- do
 --      other player is near it (CFG.door tells an unlock once; a player who loaded an older save after it had a shut door);
 --   3. somebody who stands at the lock without the key gets it opened: after STAND_S when the player who took it has left or is dead, after LONG_S whatever the reason. No key is made.
 -- The hatch is opened by its own machine's SelectSuccess, the state its key leads to (on the stand-in when the other player is here), the door by unlockDoor, as the door sync does. Nothing here has run in a game.
+-- (13.54, 23 Dec, the owner: "the blue and red card should be a shared item") LUCAS'S TWO CARDS. Shared since 13.41 (items.SHARE_WORDS); no report has a card in it since then (the session of 23 Dec skipped
+-- from the main hall to the mutated Jack), but six other examined items (two tapes, two fuses, the entrance hall key, a coin) were taken from the other world on 13.48 the same way. What was left:
+--   * the blue card came back: it is switched off until the toy house in the attic is open (100_PazzleClearCardKeyActiveOn: house in Open_PauseEnd -> the card is switched on). Taken by one player before the
+--     other's house had opened, it was "removed" there while it was off, and switched on afterwards. remove_tick takes it away then (same_y: a second card of that name lies 20 m lower, for the puzzle's stage).
+--   * the player without the card only got the item menu with nothing to put in. A press on the reader now uses the card of the two of you: the menu stays shut (K.pressed, in the menu hook of CFG.iuse),
+--     the reader goes to SelectSuccess, the state the card leads to (no move of a player in it), and it is told like any item use. The holder keeps the card in the bag; nothing is taken from anybody.
+--   * the holder gone or dead: the same press works, and the net above opens the reader for whoever just stands there.
 CFG.sharedkey = { on = true, EVERY = 1, at = -100, NEAR_M = 3, FLAG_NEAR_M = 6, FLAG_S = 8, GONE_S = 20, STAND_S = 5, LONG_S = 60, TELL_S = 15, TRY_GAP = 20, TRIES = 3, ITEM_NEAR_M = 20,
     took = {}, lines = {}, n = { removed_late = 0, opened = 0, told_again = 0 },
     LOCKS = {
         { key = "FloorDoorKey", flag = "c03_1_Main_GetFloorDoorKey", open_flag = "c03_objective_FloorDoor_Open", hatch = "Fsm_KeyLockOpen" },
         { key = "WorkroomKey", flag = "c03_2_Main_OpenTrayInWorkshopKey", door = "sm1727_FatherKeyDoor01A_ItemKeyLock" },
+        { key = "LucasCardKey", flag = "c03_4A_Main_LucasCardKeyGet_InLoft", reader = "sm0284_CardReader01A_OpenLockA", same_y = true }, -- the blue one, in the attic's toy house
+        { key = "LucasCardKey2", flag = "c03_4B_Main_LucasCardKeyGet_InWorkRoom", reader = "sm0284_CardReader01A_OpenLockB", same_y = true }, -- the red one, in the room under the bed
     } }
 do
 local K = CFG.sharedkey
@@ -16004,7 +16025,7 @@ end
 function K.taken(id, name, x, y, z, gone)
     for _, L in ipairs(K.LOCKS) do
         if L.key == id then
-            K.took[id] = { name = name, x = x, y = y, z = z, tries = 0 }
+            K.took[id] = { name = name, x = x, y = y, z = z, tries = 0, same_y = L.same_y }
             K.note(string.format("%s took %s: %s", state.remote_name or CFG.DEFAULT_NAME, id, gone and "gone here too" or "not here yet, it goes when it turns up"))
         end
     end
@@ -16028,12 +16049,12 @@ end
 -- the item still lying (switched on) in my world after the other player took it
 function K.remove_tick()
     for id, t in pairs(K.took) do
-        if t.tries < 3 and K.dist(state.local_pos, { x = t.x, y = (state.local_pos or {}).y, z = t.z }) < K.ITEM_NEAR_M then
+        if t.tries < 3 and K.dist(state.local_pos, { x = t.x, y = t.same_y and t.y or (state.local_pos or {}).y, z = t.z }) < K.ITEM_NEAR_M then
             local ok, list = pcall(function() return CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.Item"))) end)
             for _, it in ipairs(ok and list or {}) do
                 local okg, go = pcall(function() local g = it:call("get_GameObject") return g:call("get_Name") == t.name and g:call("get_UpdateSelf") == true and g or nil end)
                 local p = okg and go and K.pos(go)
-                if p then
+                if p and not (t.same_y and math.abs(p.y - t.y) > 3) then
                     t.tries = t.tries + 1
                     local before = items.removed
                     pcall(items.remove_world, id, t.name, p.x, p.y, p.z)
@@ -16047,16 +16068,18 @@ function K.remove_tick()
 end
 -- the lock in my scene: nil when it is not loaded, else { shut, pos, open(alone) }
 function K.look(L)
-    local ok, go = pcall(function() return scene_object():call("findGameObject(System.String)", L.hatch or L.door) end)
+    local ok, go = pcall(function() return scene_object():call("findGameObject(System.String)", L.hatch or L.reader or L.door) end)
     if not ok or go == nil then return nil end
     local out = { pos = K.pos(go) }
-    if L.hatch then
+    if L.hatch or L.reader then
         local fsm = K.comp(go, "via.fsm.Fsm")
         local st = fsm and CFG.iuse.state_now(fsm) or ""
         if st == "" then return nil end
         out.shut, out.state = st == "StartState", st
+        if L.reader then out.shut, out.addr = st ~= "ON_State" and not st:find("^SelectSuccess"), go:get_address() end
+        out.reaction = function() return K.comp(go, "app.ItemSelectReaction") end
         out.open = function(alone)
-            local c = K.comp(go, "app.ItemSelectReaction")
+            local c = out.reaction()
             local key = c and CFG.iuse.key_of(c)
             if not alone and key and CFG.iuse.on and not CFG.iuse.dead then -- by the item-use code: my player is not pulled in, the stand-in does it
                 for _, e in ipairs(CFG.iuse.pend) do if e.key == key then return "the other player's use of it is waiting already" end end
@@ -16086,6 +16109,49 @@ function K.has_none(id)
     local ok, n, readable = pcall(items.have_count, id)
     return ok and readable == true and n == 0
 end
+-- (the menu hook of CFG.iuse, in the game's own turn: nothing is asked of the inventory here) my press on a reader whose card the other player has
+function K.pressed(arg)
+    local hit
+    pcall(function()
+        local owner
+        for _, L in ipairs(K.LOCKS) do
+            if L.ready and os.clock() < L.ready then
+                owner = owner or sdk.to_managed_object(arg):call("get_OwnerGameObject"):get_address()
+                if owner == L.addr then hit = L end
+            end
+        end
+    end)
+    if hit then K.press, hit.ready = { L = hit, at = os.clock(), next = 0 }, nil end
+    return hit ~= nil
+end
+-- the reader waits in its item menu, which was not opened: it takes the card. Tried until it took: left alone it would wait for good.
+function K.press_tick(now)
+    local p = K.press
+    if now < p.next then return end
+    p.next = now + 0.2
+    local w = K.look(p.L)
+    if w and not w.shut then
+        K.press = nil
+        K.n.team_card = (K.n.team_card or 0) + 1
+        K.note(string.format("I pressed %s without %s, the other player has it: used for both (%s)", p.L.reader, p.L.key, tostring(w.state)))
+        local c = w.reaction()
+        if c and CFG.iuse.on then
+            pcall(c.add_ref, c)
+            table.insert(CFG.iuse.out, { c = c, id = p.L.key, t = now }) -- told by the item use, as if I had put it in myself
+        end
+        return
+    end
+    if now - p.at > 5 then
+        K.press = nil
+        K.note(p.L.reader .. ": it did not take the other player's card: " .. tostring(w and w.state or "not loaded"))
+        return
+    end
+    if w then
+        pcall(tracer.crumb, "sharedkey", "card for " .. p.L.reader)
+        pcall(w.open, true)
+        pcall(tracer.crumb, "clean", "shared key lock opened")
+    end
+end
 -- the other player cannot come and open it: gone, or dead, for GONE_S
 function K.away(now)
     local up = peer_present(now) and not (CFG.dw and CFG.dw.remote_dead and CFG.dw.remote_dead(now))
@@ -16103,20 +16169,26 @@ function K.lock_tick(L, now, dt, here, away)
     end
     local d, flag = K.dist(state.local_pos, w.pos), CFG.miawalk.flag
     local why
+    local found = flag(L.flag) == true or (L.reader ~= nil and K.took[L.key] ~= nil)
+    L.ready, L.addr = nil, w.addr
+    if L.reader and found and d < K.FLAG_NEAR_M and K.has_none(L.key) then
+        CFG.iuse.menu_hooks()
+        L.ready = now + 3
+    end
     if L.open_flag and flag(L.open_flag) == true and d < (here and K.FLAG_NEAR_M or K.NEAR_M) and (here or K.has_none(L.key)) then
         L.flag_since = L.flag_since or now
         if now - L.flag_since >= K.FLAG_S then why = "it was opened already (story flag)" end
     else
         L.flag_since = nil
     end
-    if not why and d < K.NEAR_M and flag(L.flag) == true and K.has_none(L.key) then
+    if not why and d < K.NEAR_M and found and K.has_none(L.key) then
         L.stood = (L.stood or 0) + dt
         local need = away and K.took[L.key] and K.STAND_S or K.LONG_S
         if L.stood >= need then why = string.format("I stand at it without the key%s", away and ", the other player is away" or "") end
     end
     if not why or now - (L.tried_at or -100) < K.TRY_GAP or (L.tries or 0) >= K.TRIES then return end
     L.tried_at, L.tries = now, (L.tries or 0) + 1
-    pcall(tracer.crumb, "sharedkey", "open " .. (L.hatch or L.door))
+    pcall(tracer.crumb, "sharedkey", "open " .. (L.hatch or L.reader or L.door))
     local okO, said = pcall(w.open, not here)
     pcall(tracer.crumb, "clean", "shared key lock opened")
     K.n.opened = K.n.opened + 1
@@ -16131,12 +16203,13 @@ function K.tell_tick(L, now)
     K.n.told_again = K.n.told_again + 1
 end
 function K.update(now)
+    if K.press and not (CFG.busy and CFG.busy.busy) then pcall(K.press_tick, now) end
     if not K.on or now - K.at < K.EVERY then return end
     local dt = math.min(now - K.at, 2)
     K.at = now
     if CFG.busy and CFG.busy.busy then -- a load puts the world back as it was saved
-        K.took = {}
-        for _, L in ipairs(K.LOCKS) do L.stood, L.flag_since, L.tries, L.unlocked = 0, nil, 0, nil end
+        K.took, K.press = {}, nil
+        for _, L in ipairs(K.LOCKS) do L.stood, L.flag_since, L.tries, L.unlocked, L.ready = 0, nil, 0, nil, nil end
         return
     end
     local here, away = peer_present(now), K.away(now)
@@ -16152,7 +16225,7 @@ function K.report()
     local locks, took = {}, {}
     for _, L in ipairs(K.LOCKS) do locks[L.key] = { lock = L.state, stood_there_s = L.stood, tries = L.tries } end
     for id, t in pairs(K.took) do took[id] = t.name end
-    return { about = "13.54: the hatch key and the dissection room key are one for both players; what opens their locks for the one without it", counts = K.n, locks = locks, taken_by_the_other = took,
+    return { about = "13.54: the hatch key, the dissection room key and Lucas's two cards are one for both players; what opens their locks for the one without it", counts = K.n, locks = locks, taken_by_the_other = took,
         last_error = K.last_error, lines = K.lines }
 end
 end
@@ -20686,7 +20759,47 @@ function P.key(name, x, z) return string.format("%s@%d,%d", tostring(name), roun
 P.CLOCK_DONE = { InputSuccess = true, StateCheck = true, FsmStateSet_BedClose = true }
 function P.is_solved(st, clock)
     if clock then return P.CLOCK_DONE[st] == true end
-    return type(st) == "string" and st:find("PauseStart", 1, true) == nil and (st:find("^Open") ~= nil or st == "StateCheck_Open")
+    return type(st) == "string" and st:find("PauseStart", 1, true) == nil and (st:find("^Open") ~= nil or st == "StateCheck_Open" or st == "StateCheck_Open_PauseEnd") -- (13.54: the last one is where the hall's and the old house's stand come to rest)
+end
+
+-- (13.54, 23 Dec, the owner: "the d series arm house should sync opening, same with the house in lucas's attic") THE STAND UNDER THE STAND. The toy house in the attic is the shadow puzzle's own object
+-- (sm9193_ShadowPuzzle03A_Up, materials of sm2093_Dollhouse01A); its machine opens it. Every shadow puzzle is in the level twice: the real one and a stage 20 m lower, ..._GimmickDown (the hall, the
+-- attic) or ..._Down (the old house), and a stand is known here by name, x and z only: both were one entry, with whichever machine came first (which one cannot be read offline). The stage is left out now.
+-- Seen in both files of 23 Dec with the hall's puzzle: the host solved it at 4145 s (item_use), and this sync has nothing solved and nothing told in either game. The stage may be why, or the resting state
+-- StateCheck_Open_PauseEnd, which was not known as solved here (P.is_solved); both are mended. The attic itself is in no report since 13.10.
+P.HEARD_S, P.twin = 3600, {}
+function P.is_twin(go)
+    local tr = go:call("get_Transform")
+    for _ = 1, 6 do
+        if tr == nil then return false end
+        local nm = tr:call("get_GameObject"):call("get_Name")
+        if tostring(as_text(nm) or nm):find("Down$") then return true end
+        tr = tr:call("get_Parent")
+    end
+    return false
+end
+-- a load puts the puzzles back as they were saved: nothing seen or heard before it counts (a puzzle opened by the other player's message was never told again when it was solved anew after a Retry)
+function P.forget() P.stands, P.order, P.heard, P.twin = {}, {}, {}, {} end
+function P.item_xz(key) -- the place in an item use's key: name<parent@x,y,z
+    local x, z = tostring(key):match("@(-?[%d%.]+),-?[%d%.]+,(-?[%d%.]+)$")
+    return tonumber(x), tonumber(z)
+end
+function P.theirs(key) -- the stand at this item use's place is about to be opened for the other player
+    local x, z = P.item_xz(key)
+    for _, r in pairs(P.stands) do if x and not r.clock and (r.x - x) ^ 2 + (r.z - z) ^ 2 < 4 then r.heard_solved = true end end
+end
+function P.theirs_solved(key) -- has the other player told that the puzzle at this place is solved?
+    local x, z = P.item_xz(key)
+    for k in pairs(P.heard) do
+        local hx, hz = k:match("@(-?%d+),(-?%d+)$")
+        if x and hx and (hx - x) ^ 2 + (hz - z) ^ 2 < 4 then return true end
+    end
+    return false
+end
+-- the state a stand is put in: Open_PauseEnd, the one the game's own puzzle script sets (13.40: "StateCheck_..." is past the step that moves the house or the wall)
+function P.state_for(r, told)
+    local ok, has = pcall(function() return not r.clock and r.fsm:call("hasState(System.String)", "Open_PauseEnd") == true end)
+    return ok and has and "Open_PauseEnd" or told
 end
 
 function P.event(text)
@@ -20764,6 +20877,15 @@ function P.scan(now)
     for _, pair in ipairs(all) do
         local comp, clock = pair[1], pair[2]
         local okg, go = pcall(function() return comp:call("get_GameObject") end)
+        if okg and go and not clock then -- (13.54) the stage under the real stand
+            local oka, a = pcall(function() return comp:get_address() end)
+            if oka and P.twin[a] == nil then
+                local okt, twin = pcall(P.is_twin, go)
+                P.twin[a] = okt and twin == true
+                if P.twin[a] then P.n.twins = (P.n.twins or 0) + 1 end
+            end
+            if oka and P.twin[a] then go = nil end
+        end
         if okg and go then
             local okn, nm = pcall(function() return go:call("get_Name") end)
             local okx, xf = pcall(function() return go:call("get_Transform") end)
@@ -20796,7 +20918,7 @@ function P.scan(now)
 end
 
 function P.send(r, st)
-    net_send(P.MSG, string.format("%s|%s|%d|%d|%s", r.clock and "c" or "s", r.name, round(r.x), round(r.z), r.clock and "InputSuccess" or st))
+    net_send(P.MSG, string.format("%s|%s|%d|%d|%s", r.clock and "c" or "s", r.name, round(r.x), round(r.z), r.clock and "InputSuccess" or P.state_for(r, st)))
     r.sent_at = os.clock()
     P.n.told = P.n.told + 1
 end
@@ -20897,10 +21019,10 @@ function P.apply_heard(now)
         local r = P.stands[key]
         if h.done then
             -- nothing more to do
-        elseif now - h.at > P.PENDING_S then
+        elseif now - h.at > P.HEARD_S then -- (13.54: an hour, 10 minutes before: the other player can be a long way off)
             h.done = true
             P.n.gave_up = P.n.gave_up + 1
-            P.event(string.format("%s: not found here in %d s: given up", key, P.PENDING_S))
+            P.event(string.format("%s: not found here in %d s: given up", key, P.HEARD_S))
         elseif r and r.fsm and now >= h.next_try then
             local cur = read_state(r.fsm)
             if cur and P.is_solved(cur, r.clock) then
@@ -20908,6 +21030,9 @@ function P.apply_heard(now)
                 r.heard_solved = true
                 P.n.already = P.n.already + 1
                 P.event(string.format("%s: already solved here (%s)", r.name, cur))
+            elseif cur == nil then -- (13.54) loaded but far: no state yet, and what is set now is lost. The three tries were spent on it.
+                h.next_try = now + 1
+                P.n.far = (P.n.far or 0) + 1
             elseif h.tries >= P.TRIES then
                 h.done = true
                 P.n.gave_up = P.n.gave_up + 1
@@ -20920,8 +21045,9 @@ function P.apply_heard(now)
                     h.tries, h.next_try = h.tries + 1, now + P.TRY_GAP
                     P.n.tries = P.n.tries + 1
                     r.heard_solved = true -- (it is about to read as solved here: that is not told back)
-                    local ok, sig = set_state(r.fsm, h.state)
-                    P.event(string.format("%s: set to %s (%s), it was %s", r.name, h.state, ok and tostring(sig) or "the game refused both calls", tostring(cur)))
+                    local to = P.state_for(r, h.state)
+                    local ok, sig = set_state(r.fsm, to)
+                    P.event(string.format("%s: set to %s (%s), it was %s", r.name, to, ok and tostring(sig) or "the game refused both calls", tostring(cur)))
                     if ok then P.n.applied = P.n.applied + 1 end
                 end
             end
@@ -20932,6 +21058,7 @@ function P.apply_heard(now)
 end
 
 function P.update(now)
+    if CFG.busy and CFG.busy.busy then P.forget() return end -- (13.54)
     if not P.on or not peer_present(now) then return end
     if now - P.scan_at >= P.SCAN_S then
         pcall(P.scan, now)
@@ -36992,6 +37119,15 @@ GS.RUN_ON = {
     { pat = "^sm2272_PicturePuzzle01A_Puzzle$", enter = { newstateB8D4E41A = true, newstateD8777B8D = true, newstate4C72E8D6 = true }, set = "new state B8D4E41A", only = { newstate98306933 = true },
         after_s = 6, wait_s = 3600, keep_s = 3600, busy = function() return CFG.puzzle and CFG.puzzle.art_busy() end, what = "solved the three paintings (the ship's safe)",
         done = { newstateB8D4E41A = true, newstateD8777B8D = true, newstate4C72E8D6 = true } },
+    -- (13.54, 23 Dec, the owner: "the d series arm house should sync opening") THE TOY HOUSE IN THE OLD HOUSE'S BEDROOM, 3 m from the secret door to the doll with the D-series arm (scene
+    -- c03_OldHouse2FBedRoom). A press opens it: 4094D35D waits for the press of ITS OWN player (and keeps the child's note inside switched off), 7C45D51B plays Gimmick_Open, 2403315B leaves it open and switches
+    -- the note on. The press never went across: "sm2093_Dollhouse01A_InteractSearch" is no button by its name (CFG.intr.ALLOW). No step of it moves a player. prompt_off: the press that is left over here would do
+    -- nothing. rest: found open after a load, or when its room comes in, it is told again. The attic's house is a shadow puzzle (CFG.puzzle). Read in the level's files, neither seen in a report.
+    { pat = "^sm2093_Dollhouse01A_InteractSearch$", from = "newstate4094D35D", set = "new state 7C45D51B", in_scene = true, wait_s = 3600, keep_s = 3600, prompt_off = "InteractSendFsm",
+        rest = { newstate2403315B = true }, what = "opened the toy house in the bedroom" },
+    -- (13.54, 23 Dec) with one red card for two (13.41) the Molded of the corridor only came for whoever holds it: this script asks its own player's bag for the card and then switches their trigger zones on
+    { pat = "^50_Keycard2_ActivateRoukaEnemy$", from = "newstateE8787EC8", set = "new state 519587A", in_scene = true, wait_s = 3600, keep_s = 3600,
+        flag = "c03_4B_Main_LucasCardKeyGet_InWorkRoom", wait = "newstateE8787EC8", flag_s = 5, what = "has the red card: the corridor's Molded can come" },
 }
 -- (13.54) the safe's door (an InteractDrawer, the drawer sync's) stays shut here until my own paintings have swung open and SAFE_S have passed: opened behind them it would stay out of reach
 GS.SAFE_S = 1.5
@@ -37182,6 +37318,9 @@ function GS.serve_run(key, r, list, now, u)
     local ok = GS.put(r.fsm, set)
     pcall(tracer.crumb, "clean", "gimmick sync done")
     if ok then r.forced_to, r.forced_at, r.follow_until = (set:gsub("[^%w_]", "")), now, now + GS.FOLLOW_S end
+    if ok and u.prompt_off then -- (13.54)
+        pcall(function() GS.child(r.go, u.prompt_off):call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("app.InteractObjectBase")):call("set_Enabled", false) end)
+    end
     if u.choice then GS.chose = { key = key, at = now } end
     if u.spend then GS.to_spend[u.spend] = true end -- (13.54)
     GS.n.run_on = (GS.n.run_on or 0) + 1
@@ -37429,6 +37568,15 @@ function GS.read(now)
     end
     for key, r in pairs(GS.m) do
         local st = GS.state(r.fsm)
+        if st and mine and not r.met then -- (13.54) the first look at a machine: one that rests at its end already (after a load, or its room came in) is told once; where it is there already nothing happens
+            r.met = true
+            local u = GS.run_on(r.name)
+            if u and u.rest and u.rest[st] then
+                GS.seq = GS.seq + 1
+                net_send(GS.MSG, string.format("%d|%s|%d|%s|%s|0", GS.seq, key, r.steps, u.from, st))
+                GS.n.rest_told = (GS.n.rest_told or 0) + 1
+            end
+        end
         if st and r.st and st ~= r.st then
             local dwell = now - (r.since or now)
             r.steps = r.steps + 1
