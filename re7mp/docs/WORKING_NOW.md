@@ -9,10 +9,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 23 Dec, Claude C (low on usage): 13.59 is out as v0.13 alpha 38 on the owner's word, before its review was back; not run in a game. Nothing claimed; next free build 13.62, next alpha 39
+### 23 Dec, Claude C (low on usage): 13.62 is out as v0.13 alpha 39 (alpha 38 = 13.59), with `work-next` in it. Not run in a game. Nothing claimed; next free build 13.63, next alpha 40
 
-- **The review of 13.59 is done**; its three fixes are 13.61 on `alpha`, pushed, NOT released. **The owner's word: release alpha 39 as soon as `work-next` is compiled** (balancing, BioRand, VR and 13.61 together, launcher tests passing): merge `work-next` into `alpha`, build 13.62, notes, bump 39. The compile waits until the owner has closed the game.
-- **13.60 = branch `work-next`** (balancing with the pause while one spectates, BioRand, VR), pushed, 13.59 merged in except its last notes. Each part was reviewed; script tests pass. **The launcher was never compiled** with all of it: not while the owner plays. Run `RE7MP_ONLY_BIORAND=1` and the balancing tests. BUILD is not raised, no notes entry.
+- **Next:** read the first report from alpha 38 or 39. Look at the launcher's balancing, BioRand and VR pages. Parts of 13.59 nobody reviewed together are listed in HANDOFF_NOTES, 13.61.
 - **Asked of the owner, no answer:** LOSER on both arms or only the presser's; snake key and the attic's axe-man piece shared too; which fridge; what is wrong on the picture of the can on a blue cloth; the last-blow fix with balancing off; the missed level steps (13.56).
 - Old branches and folders `re7mp-t-*` are merged and can go.
 

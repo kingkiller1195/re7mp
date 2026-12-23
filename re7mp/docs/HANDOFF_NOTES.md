@@ -1,6 +1,10 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.61 (not released), 23 Dec, by Claude C: the review of the combined 13.59
+## 13.62 (v0.13 alpha 39), 23 Dec, by Claude C and helpers: balancing, BioRand 7 (stage R1) and VR, with 13.61
+
+The branch `work-next` (13.55, reviewed as 13.60) merged. **Compiled as one launcher for the first time (MSVC, no errors); the full C++ run, the BioRand run and the installer run pass.** The launcher's new pages were not looked at. **Nothing was run in a game, with a real seed or with a headset.** Read BALANCING.md, BIORAND.md and VR_TEST.md. Balancing is off by default and pauses while one player spectates (10 s). Kinds: 59 balancing, 65 VR, 66 BioRand. Next report: `health.balancing`, `biorand`, `vr_addon`, `vr_hands`. Known gap: a save made on another seed is not noticed. The C++ test runs share one temp folder: never two at once.
+
+## 13.61 (v0.13 alpha 39), 23 Dec, by Claude C: the review of the combined 13.59
 
 No certain softlock was found. Fixed: (1) weapon changes from the script's frame (`aimfix.before_cut` at the chainsaw door, `aimfix.give`) now run in the game's own turn, the door's press behind them; (2) alone at a scorpion door or the spider puzzle with nothing known of the item: opens after 180 s; (3) a piece the other player placed no longer stops the net for good (600 s). Not run in a game. **Not reviewed:** item box calls, tool hiding at the chainsaw door, the map marker, the title screen, sewn hand and watch, mixed builds, frame rate.
 

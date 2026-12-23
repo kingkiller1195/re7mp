@@ -2,6 +2,15 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 39
+
+**Everyone needs this version.** Everything from alpha 38 is in it. **Nothing in it has been played yet**, so save often, keep an older save, and please send a bug report from every player if something is wrong. Please check that your launcher shows v0.13 alpha 39.
+
+- **Fixes for alpha 38:** a possible crash when the other player cuts the chainsaw door while you hold a chainsaw, and two rare ways to get stuck at a shared lock or a shadow puzzle.
+- **New, experimental: balancing** (off until the host turns it on). Presets and exact values for harder enemies and bosses. It pauses while only one player is alive.
+- **New, experimental: BioRand 7 seeds.** The launcher can add and remove a seed ZIP and checks that everybody has the same one. Make the seed with random enemies, extra enemies and random events OFF. Use a new game, and keep your old saves apart from it.
+- **New, experimental: VR.** The other players see your real hands and head, and the mod's messages show as subtitles in the headset. Tick the VR box first and connect the headset before you start the game. Never tried with a headset yet.
+
 ## v0.13 alpha 38
 
 **Everyone needs this version.** It fixes a crash. **It is a big update that nobody has played yet**, so save often, keep an older save, and please send a bug report from every player if something is wrong. The host's report helps most. Please check that your launcher shows v0.13 alpha 38.
