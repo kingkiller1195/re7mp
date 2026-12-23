@@ -1,5 +1,13 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.78 (23 Dec, not released): the endless black screen in Eveline's last fight
+
+"infinite load during evelyn fight, like how the guest house transition used to work" (23:30 files, both on 13.67). NOT RUN IN A GAME; test: `lua_1370_flashback.py`.
+
+- **Cause:** the host's level started `c04e81_00` (she blows the attic away); it was played by hand on the joiner (9195.4), went black at 9205.3 and never ended. The level's script `100_LastBossAtticBattleStart` waits for the end of the fight, asks for that scene, waits for the end of ITS request, then starts `c04e65_00`. The hand-played copy leaves its request empty: the same fault as c03e50 and Eveline's visions. (That the joiner's script really asked is read from the files, the report does not show it.)
+- **Change:** `c04e81` and `c04e65` are in `CFG.story.LEVEL_ONLY`. Net: theirs began and mine has not after 10 s (25 s while a scene runs here): the script is put in its own step `WaitFadeOut` (`CFG.story.attic_tick`).
+- **Read next:** "only the level may start this one", "c04e81_00: theirs began ... my level's script was in ...", and `c04e81_00` with `own: true` in `story.force.sequence.seen` of both.
+
 ## 13.77 (23 Dec, v0.13 alpha 48): the ship safe's door, and doors that stay shut with their flag open
 
 "the safe doesnt swing open but you can collect the items for the puzzle with the paintings". NOT RUN IN A GAME, and no report from that room; test: `lua_1377_doors.py`.

@@ -4,11 +4,15 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 23 Dec, night | `re7mp.lua`: the endless black screen in Eveline's last fight | 13.78 |
+| nobody | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+### 23 Dec, Claude A: 13.78 (the endless black screen in Eveline's last fight) is pushed, NOT released, not run in a game. Nothing claimed; next free build 13.79, next alpha 49 (ask the owner)
+
+- **The owner's reports of 23 Dec up to 23:30 are all from build 13.67 (alpha 43)**: both games had been running since before the later alphas. Nothing after 13.67 has been seen in a game.
 
 ### 23 Dec, Claude A: 13.75 (the captain's key is one for both), 13.76 (each player keeps their own crate item) and 13.77 (the ship safe's door) = v0.13 alpha 48, not run in a game. Nothing claimed; next free build 13.78, next alpha 49 (ask the owner)
 
