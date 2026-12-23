@@ -22565,7 +22565,7 @@ net_on(CFG.dsame.MSG, function(payload) pcall(CFG.dsame.hear, payload, os.clock(
 -- Health is never touched, so every scene that starts at a certain health still comes. The game's own ten steps (EnemyRankParameter00-09.user) say what is known to work: hits 2.4 to 0.5, taken 0.4 to
 -- 2.0, speed 0.8 to 1.2; what is written stays near that (FIN). Nothing of it is saved. The game's own numbers are kept one by one and put back when it is switched off, during a load, when the other player is
 -- gone, when the host is silent for GONE_S and when the scripts reset; a number that is not the one left there (loaded anew) is read afresh. The last fight (Eveline, Em89xx) always has the game's own numbers.
-CFG.bal = { MSG = 59, EVERY = 0.5, CLIP_EVERY = 0.1, READ_S = 2, AGAIN_S = 10, GONE_S = 25, BOSS_M = 30, BOSS_HOLD_S = 8, at = -100, clip_at = -100, read_at = -100, sent_at = -100, recs = {}, turn = 0,
+CFG.bal = { MSG = 59, EVERY = 0.5, CLIP_EVERY = 0.1, READ_S = 2, AGAIN_S = 10, GONE_S = 25, BOSS_M = 30, BOSS_HOLD_S = 8, ALONE_S = 10, BACK_S = 2, at = -100, clip_at = -100, read_at = -100, sent_at = -100, recs = {}, turn = 0,
     choice = { on = false, name = "off" },
     -- { key in the file, lowest, highest, neutral }: percent, "more" is a number of enemies. The launcher has the same limits (balance_options.hpp)
     KEYS = { { "hits", 40, 150, 100 }, { "takes", 50, 250, 100 }, { "stun", 40, 150, 100 }, { "speed", 80, 120, 100 }, { "more", 0, 4, 0 }, { "pause", 0, 200, 100 },
@@ -22576,7 +22576,7 @@ CFG.bal = { MSG = 59, EVERY = 0.5, CLIP_EVERY = 0.1, READ_S = 2, AGAIN_S = 10, G
     OLD = { [0] = { 100, 100 }, { 75, 125 }, { 55, 150 } }, -- the three steps of 13.23 (hits, taken): an old file, an older host
     TEAM = { [3] = 0.845, [4] = 0.75 }, -- three and four players: the step from one player to two (x0.75) again, (n / 2) ^ -0.415
     sped = {}, seen = {}, known = {}, known_n = 0, carry = {}, refused = {}, picks = {}, log = {},
-    n = { written = 0, put_back = 0, heard = 0, errors = 0, clip_speeds = 0, pickups = 0, pickups_changed = 0, pickups_given_back = 0, last_blows = 0 }, last = "off" }
+    n = { written = 0, put_back = 0, heard = 0, errors = 0, clip_speeds = 0, pickups = 0, pickups_changed = 0, pickups_given_back = 0, last_blows = 0, pauses = 0 }, last = "off" }
 function CFG.bal.near(a, b) return math.abs(a - b) <= 1e-4 * math.max(1, math.abs(b)) end
 function CFG.bal.note(t) local L = CFG.bal.log L[#L + 1] = string.format("%.1f %s", os.clock(), t) while #L > 16 do table.remove(L, 1) end end
 -- one number of one object: f(the game's own) is what it should be now
@@ -22714,15 +22714,37 @@ function CFG.bal.pick(c, kind, players) -- the numbers that count now, from the 
     end
     return v
 end
+-- (13.60, the owner: "yes pause balancing") HOST: numbers made for two are not for one. Dead and spectating counts; only down (somebody can still help them up) does not. With three or four: when one player is left.
+function CFG.bal.alone(now)
+    local D = CFG.dw
+    if not D then return false end
+    local dead = (D.dead and 1 or 0) + (D.remote_dead(now) and 1 or 0)
+    for slot in pairs(CFG.mp and CFG.mp.peers or {}) do -- (players 3 and 4; the first joiner says it with the health message, remote_dead)
+        local e = CFG.team and CFG.team.list[slot]
+        if e and e.dead then dead = dead + 1 end
+    end
+    return dead > 0 and CFG.bal.players() - dead <= 1
+end
+-- true = paused: alone for ALONE_S on end; and until nobody is alone any more for BACK_S (a mark that goes for a moment does not switch it to and fro)
+function CFG.bal.pause(now)
+    local B = CFG.bal
+    if B.alone(now) == (B.paused == true) then B.turn_at = nil return B.paused end
+    B.turn_at = B.turn_at or now
+    if now - B.turn_at >= (B.paused and B.BACK_S or B.ALONE_S) then
+        B.paused, B.turn_at = not B.paused or nil, nil
+        if B.paused then B.n.pauses = B.n.pauses + 1 end
+    end
+    return B.paused
+end
 function CFG.bal.text(v)
     if not v then return "the game's own numbers" end
     return string.format("hits on enemies %d%%, damage taken %d%%, stagger %d%%, enemy speed %d%%, %d more attacking at once, pause between attacks %d%%, ammunition %d%%", v.hits, v.takes, v.stun, v.speed, v.more, v.pause, v.ammo)
 end
--- kind 59. This build: "v2|on or off|hits|takes|stun|speed|more|pause|ammo|the host's clip speed|name". A build from 13.23 to 13.54 only takes a whole number (0 to 2): it gets the nearest of its three steps after it.
+-- kind 59. This build: "v2|on or off|hits|takes|stun|speed|more|pause|ammo|the host's clip speed|name", and "|p" after it while it is paused (13.60). A build from 13.23 to 13.54 only takes a whole number (0 to 2): it gets the nearest of its three steps after it.
 function CFG.bal.tell(v, now)
     local B = CFG.bal
     local clip = v and v.speed ~= 100 and B.host_clip and math.floor(B.host_clip * 100 + 0.5) or 100
-    local msg = v and string.format("v2|on|%d|%d|%d|%d|%d|%d|%d|%d|%s", v.hits, v.takes, v.stun, v.speed, v.more, v.pause, v.ammo, clip, B.choice.name) or "v2|off"
+    local msg = v and string.format("v2|on|%d|%d|%d|%d|%d|%d|%d|%d|%s", v.hits, v.takes, v.stun, v.speed, v.more, v.pause, v.ammo, clip, B.choice.name .. (B.paused and "|p" or "")) or "v2|off"
     if not v and (B.sent == nil or B.sent == msg) then return end -- (off is told once, after it was on: a joiner who hears nothing for GONE_S puts everything back by itself)
     if msg == B.sent and now - B.sent_at < B.AGAIN_S then return end
     B.sent, B.sent_at = msg, now
@@ -22745,11 +22767,12 @@ net_on(CFG.bal.MSG, function(payload)
             for _, k in ipairs(B.KEYS) do if v[k[1]] then v[k[1]] = math.max(k[1] == "hits" and 30 or k[1] == "stun" and 30 or k[2], math.min(k[3], v[k[1]])) end end -- (30: four players, TEAM)
             v.clip, B.host_name = math.max(80, math.min(125, v.clip)), tostring(p[11] or ""):gsub("[^%w %(%),%.%-]", ""):sub(1, 40)
         elseif p[2] ~= "off" then return end
-        B.v2_at, B.host_v, B.host_at = now, v, now
+        B.v2_at, B.host_v, B.host_at, B.host_paused = now, v, now, v ~= nil and p[12] == "p"
     else -- an older host
         local s = B.OLD[math.tointeger(tonumber(payload)) or -1]
         if not s or (B.v2_at and now - B.v2_at <= B.GONE_S) then return end
         B.host_v, B.host_at, B.host_name = s[1] ~= 100 and { hits = s[1], takes = s[2], stun = 100, speed = 100, more = 0, pause = 100, ammo = 100, clip = 100 } or nil, now, "an older host's choice"
+        B.host_paused = false
     end
     B.n.heard = B.n.heard + 1
 end)
@@ -22867,7 +22890,13 @@ function CFG.bal.step(now)
     if state.role == "host" then
         B.read(now)
         name = B.choice.name
-        if here and B.choice.on then want = B.pick(B.choice, B.kind(now), B.players()) end
+        local busy = CFG.busy and CFG.busy.busy
+        if not B.choice.on then B.paused, B.turn_at = nil, nil
+        elseif busy or not here then B.turn_at = nil -- (a load or a stall decides nothing: paused stays paused, and the seconds start again)
+        else
+            want = B.pick(B.choice, B.kind(now), B.players())
+            if B.pause(now) then want = { hits = 100, takes = 100, stun = 100, speed = 100, more = 0, pause = 100, ammo = want.ammo } end
+        end
     elseif here and B.host_at and now - B.host_at <= B.GONE_S then
         want, name = B.host_v, name or "the host's numbers"
     end
@@ -22883,6 +22912,12 @@ function CFG.bal.step(now)
     if on ~= (B.said or false) and (on or here) then -- (13.60) not "off" and "on" again in the chat at every load or stall of the other game
         chat_add("Balancing", on and ("on (experimental): " .. tostring(on) .. ", the host's choice") or "off: the game's own numbers")
         B.said = on
+    end
+    local paused = (state.role == "host" and B.paused or state.role ~= "host" and B.host_paused) or false
+    if here and not on then B.said_paused = false
+    elseif on and paused ~= (B.said_paused or false) then
+        B.said_paused = paused
+        chat_add("Balancing", paused and "paused while only one player is alive: the game's own numbers (ammunition stays)" or "back on: the chosen numbers")
     end
     local text = B.text(want)
     if text ~= B.last_text then
@@ -22910,13 +22945,13 @@ function CFG.bal.update(now)
 end
 function CFG.bal.panel() -- a line in the script's own menu, both players
     local B = CFG.bal
-    if B.now then imgui.text("Balancing (the host's choice, experimental): " .. tostring(B.said or "")) imgui.text("    " .. B.text(B.now)) end
+    if B.now then imgui.text("Balancing (the host's choice, experimental): " .. tostring(B.said or "") .. (B.said_paused and ", paused" or "")) imgui.text("    " .. B.text(B.now)) end
 end
 function CFG.bal.report()
     local B, t = CFG.bal, {}
     for _, r in pairs(B.recs) do t[#t + 1] = string.format("%s: the game's %.3f, now %.3f", r.field, r.own, r.left) end
     table.sort(t)
-    return { about = "13.55 EXPERIMENTAL: percent of the game's own numbers", preset = B.now and B.said or "off", in_use = B.text(B.now), my_choice = B.choice, from_the_host = state.role ~= "host" and B.host_v or nil,
+    return { about = "13.55 EXPERIMENTAL: percent of the game's own numbers", preset = B.now and B.said or "off", paused = B.now ~= nil and B.said_paused == true, alone_or_back_for_s = B.turn_at and math.floor(os.clock() - B.turn_at) or nil, in_use = B.text(B.now), my_choice = B.choice, from_the_host = state.role ~= "host" and B.host_v or nil,
         players = B.players(), written_now = t, counts = B.n, enemies_with_another_clip_speed = next(B.sped) and B.sped_names() or nil, pickup_hook = B.hooked, left_over_from_rounding = B.carry, log = B.log,
         last = B.last, stopped = B.dead, last_error = B.last_error }
 end
