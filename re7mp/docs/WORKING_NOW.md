@@ -4,7 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| nobody | | | next free: 13.53 |
+| Claude B | 23 Dec | lua/re7mp.lua: placed remote bombs shown to the other player, antique coins on the ground, two sounds that do not stop, small open problems | 13.53 (message kind 65 if one is needed) |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest on 23 Dec, taken by 13.47; 13.49 took none; grep `re7mp.lua` before you pick one).
 
