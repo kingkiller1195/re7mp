@@ -1,5 +1,9 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.61 (not released), 23 Dec, by Claude C: the review of the combined 13.59
+
+No certain softlock was found. Fixed: (1) weapon changes from the script's frame (`aimfix.before_cut` at the chainsaw door, `aimfix.give`) now run in the game's own turn, the door's press behind them; (2) alone at a scorpion door or the spider puzzle with nothing known of the item: opens after 180 s; (3) a piece the other player placed no longer stops the net for good (600 s). Not run in a game. **Not reviewed:** item box calls, tool hiding at the chainsaw door, the map marker, the title screen, sewn hand and watch, mixed builds, frame rate.
+
 ## 13.59 (v0.13 alpha 38), 23 Dec, by Claude C and helpers: the owner's list of 23 Dec 07:30
 
 **NOT run in a game. The review of the combined build had not reported when this was pushed: read "Unfinished" in WORKING_NOW.md.** Reports read: 06:29, 06:45 and 07:42 (one session, both on 13.57, joiner = host + 46.74 s). Details are in the comments marked 13.59 and in the commit messages; tests are `tools/lua_1359_*.py`.

@@ -24,7 +24,7 @@ L = LuaRuntime(); L.execute('''HOOKS = {} sdk = { PreHookResult = { CALL_ORIGINA
 local function obj(a) return { get_address = function() return a end } end
 ME, THEM, PILLAR = obj(1), obj(2), obj(3) TARGET, REASON, GRAB = ME, 0, nil
 think = { call = function(_, m) if m == "get_Target" then return TARGET end return REASON end }
-CFG = { tgt = { think_of = function() return think end }, stage = { host_last = {} }, jackdo = { core_open = false } } enemy = { read_grab = function() return GRAB end }
+CFG = { marg = { jobs = setmetatable({}, { __newindex = function(_, _, f) f() end }) }, tgt = { think_of = function() return think end }, stage = { host_last = {} }, jackdo = { core_open = false } } enemy = { read_grab = function() return GRAB end }
 A = { pick = {}, forced = {}, note = function(t) NOTE = t end, target_go = function() return THEM end } player_object = function() return ME end R = { name = "Em8000" } PK = { who = "me", addr = 7 } A.pick.Em8000 = PK''')
 L.execute(cut("A.cj = {", "-- an enemy that went for the stand-in is given back")); why = lambda t: L.eval(f"A.cj.why_me(R, PK, {t})")
 ok(why(100) is None and L.eval("A.cj.ready"), "on his feet, nothing going on: he may go for the joiner")
@@ -47,7 +47,7 @@ local function item(id, w, gun) return { id = id, item = { call = function(_, m)
 BAG = { item("RemedyM", wep("app.WeaponItem", 9), false), item("Handgun_G17", wep("app.WeaponGun", 5), true), item("Knife", wep("app.Weapon", 2), false) } inventory_items = function() return BAG end
 local eq = { call = function(_, m, a) if m == "get_equipWeaponRight" then return HAND end CALLS = CALLS + 1 if IDS_OK or m:find("app.Weapon,") then HAND = a end end }
 P = { call = function(_, _, t) return t == "app.EquipManager" and eq or { call = function() return ACT end } end } player_object = function() return P end
-DOWN, CFG, tracer, say = false, { stuck = { i_am_down = function() return DOWN end } }, { crumb = function() end }, function() end''')
+DOWN, CFG, tracer, say = false, { marg = { jobs = setmetatable({}, { __newindex = function(_, _, f) f() end }) }, stuck = { i_am_down = function() return DOWN end } }, { crumb = function() end }, function() end''')
 L.execute(cut("CFG.aimfix = {", "-- (12.154, the owner: \"The arm interaction")); L.execute("function run(a, b) for t = a, b, 0.5 do CFG.aimfix.update(t) end end")
 L.execute("ACT = 30 run(1, 10)"); ok(L.eval("CALLS") == 0, "an empty hand that is not aiming is left alone")
 L.execute("ACT = 41 run(11, 11.5)"); ok(L.eval("CALLS") == 0, "not at once"); L.execute("run(12, 13)"); ok(L.eval("HAND") == 2 and L.eval("CALLS") == 1, "stuck in the aim: the knife is put in the hand, once")
