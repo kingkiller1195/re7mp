@@ -35468,6 +35468,20 @@ function CFG.tp.say_result(text)
     say("teleport" .. (CFG.tp.cur_via and (" (" .. tostring(CFG.tp.cur_via) .. ")") or "") .. ": " .. text)
 end
 
+-- (13.54, 23 Dec) NOT OUT OF A CUTSCENE BOTH ARE IN. The owner's log of the mine: the scene c04e38_00 began in both games at 10253.7, a second F4 press overruled the guard and moved them 4 m at 10256.0, and
+-- the story then stood still for 40 s until a Retry ("the retry fixed it"); after it the same scene led on in 31 s. That F4 broke the scene is likely, not proven. There is nothing to gain by going to somebody
+-- in the same scene, so F4 waits for the first SAME_SCENE_S of it; after that it can be overruled as before (a scene that really hangs is a softlock too). Returns how long it still waits, or nil.
+CFG.tp.SAME_SCENE_S = 90
+function CFG.tp.same_scene(now)
+    local T, J = CFG.tp, CFG.jack
+    local mine, r = J and J.s and J.s.path, J and J.remote
+    if type(mine) ~= "string" or not mine:find("/Ingame/", 1, true) or now - (J.s.t or -100) > 2 then T.scene_path = nil return nil end
+    if T.scene_path ~= mine then T.scene_path, T.scene_at = mine, now end
+    if not r or r.path ~= mine or now - (r.at or -100) > 10 then return nil end
+    local left = T.SAME_SCENE_S - (now - T.scene_at)
+    return left > 0 and math.ceil(left) or nil
+end
+
 -- The press. via is "button" or "F4".
 function CFG.tp.go(now, via)
     local T, S = CFG.tp, CFG.story
@@ -35481,6 +35495,12 @@ function CFG.tp.go(now, via)
     end
     local why, can_force = T.why_not(now)
     local forced = false
+    local okw, wait = pcall(T.same_scene, now) -- (13.54)
+    if why and can_force and okw and wait then
+        T.n_refused = T.n_refused + 1
+        T.refusals.same_scene = (T.refusals.same_scene or 0) + 1
+        return T.say_result(string.format("not moved: you are both in this cutscene (if it hangs, this works again in %d s)", wait))
+    end
     if why then
         if can_force and T.arm and now - T.arm.at <= T.FORCE_S and T.arm.why == why then
             forced = true -- the second press within FORCE_S seconds: the player means it
@@ -35568,6 +35588,7 @@ end
 function CFG.tp.update(now)
     local T = CFG.tp
     if T.arm and now - T.arm.at > T.FORCE_S then T.arm = nil end
+    pcall(T.same_scene, now) -- (13.54: when my scene began)
     local okk, down = pcall(function() return reframework:is_key_down(T.hotkey) end)
     down = okk and down == true
     if down and not T.key_was_down then
