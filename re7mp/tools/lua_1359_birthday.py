@@ -20,15 +20,15 @@ BASE = '''NOW = 100 os.clock = function() return NOW end NOTES, NAMED, SENT, FLA
     function f:call(m, n) if m:find("^hasState") then return steps[n] ~= nil elseif m == "setCurrentState(System.String)" then if steps[n] ~= nil then f.at = n f.been[#f.been + 1] = n end elseif m:find("^getCurrentState") then return f.at elseif m == "get_GameObject" then return f.go else error("Fsm has no " .. m) end end
     function f:step() local n = steps[f.at] if n then f.at = n f.been[#f.been + 1] = n end end function f:run() while steps[f.at] do f:step() end return table.concat(f.been, ">") end return f end
   function scene_object() return { call = function(_, m, n) assert(m == "findGameObject(System.String)") return NAMED[n] end } end
-  INV = { call = function(_, m, id, n, b) if m == "reduceItem" then assert(id == "SpringCoil" and n == 1 and b == false) HAVE = HAVE - 1 return true end error(m) end }
+  INV = { call = function(_, m, id, n, b) if m == "hasItem" then return HAVE > 0 elseif m == "reduceItem" then assert(TURN, "taken out of the bag from the frame") assert(id == "SpringCoil" and n == 1 and b == false) HAVE = HAVE - 1 return true end error(m) end }
   LOCKED, PLAYING = false, false PO = { call = function(_, m, v, l) if m == "get_isPlayerNoneOperatable" then return LOCKED elseif m:find("^switch") then assert(v == true and l == 0) if m:find("Player") == 7 then LOCKED = false end else error(m) end end }
   PLAYER = O("Pl0000", { ["app.Inventory"] = INV, ["app.PlayerOrder"] = PO, ["app.GameEventActionController"] = { call = function(_, m) assert(m == "get_isPlay") return PLAYING end } }) function player_object() return PLAYER end
-  items = { have_count = function(id) assert(id == "SpringCoil") return HAVE, true end }
+  items = { have_count = function(id) assert(id == "SpringCoil") return HAVE, true end } function turn() TURN = true local q = CFG.marg.jobs CFG.marg.jobs = {} for _, f in ipairs(q) do f() end TURN = false end
   GS = { n = {}, m = {}, their_from = {}, FOLLOW_S = 5, SCENE_WAIT_S = 60, SCENE_NEAR_M = 3, LATER_S = 120, END_KEEP_S = 900, FLAG_S = 8, flag_at = -100, to_spend = {}, note = function(t) NOTES[#NOTES + 1] = t end, mend_tick = function() end, tv_tick = function() end }
-  CFG = { gsync = GS, guard = { why = function() return nil end }, jackdo = { flag = function(n) return FLAG[n] end }, molded = { find_comp = function(go, ty) assert(go.comps, "not a GameObject") return go.comps[ty] end }, busy = {},
+  CFG = { gsync = GS, marg = { jobs = {} }, guard = { why = function() return nil end }, jackdo = { flag = function(n) return FLAG[n] end }, molded = { find_comp = function(go, ty) assert(go.comps, "not a GameObject") return go.comps[ty] end }, busy = {},
     anchor = { on = true, buttons = true, ready = function() return STANDIN ~= false end, retarget = function(c, key) assert(c:call("get_GameObject")) POINTED = POINTED + 1 CFG.anchor.event = { key = key } return 2 end } }'''
 def game():
-    L = lupa.LuaRuntime(unpack_returned_tuples=True); new = L.execute; new(BASE)
+    L = lupa.LuaRuntime(unpack_returned_tuples=True); new = L.execute; new(BASE); new(cut("function items.take_out(", "\nitems.add_copy"))
     new(cut("GS.RUN_ON = {", "\n-- (13.54) the safe's door")); new(cut("function GS.flag_tick(", "\n-- the player's parts under the TV chair")); new(cut("function GS.run_on(name)", "\n-- (13.54) a trigger of mine"))
     new("function GS.scene_door() return false end"); new(cut("function GS.full(", "\n-- (13.51) WHICH UNNAMED")); new(cut("function GS.child(go, name)", "\nlocal function release(r)")); new(cut("function GS.serve(key, list, now)", "\nfunction GS.apply(now)"))
     new(cut("CFG.bday = { on = true", "\nfunction CFG.statue.update(now)")); new("CFG.bday.arm_tick = function() end")
@@ -36,7 +36,7 @@ def game():
       function told(name, from, to) local u = GS.run_on(name) return u ~= nil and GS.told_step(u, from, to) end
       function hear(name, from, to) assert(told(name, from, to), "the other game would not tell this") Q[name] = Q[name] or {} table.insert(Q[name], { from = from, to = to, at = NOW }) end
       function tick(s) for _ = 1, math.floor(s * 20 + 0.5) do NOW = NOW + 0.05 for _, r in pairs(GS.m) do if r.st ~= r.fsm.at then r.st, r.since = r.fsm.at, NOW end end
-        for k, l in pairs(Q) do if #l > 0 then GS.serve(k, l, NOW) end end GS.flag_tick(NOW) CFG.bday.update(NOW) assert(not CFG.bday.last_error, CFG.bday.last_error) end end''')
+        for k, l in pairs(Q) do if #l > 0 then GS.serve(k, l, NOW) end end GS.flag_tick(NOW) CFG.bday.update(NOW) turn() assert(not CFG.bday.last_error, CFG.bday.last_error) end end''')
     return L
 
 # 1. the winding key

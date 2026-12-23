@@ -9014,6 +9014,20 @@ end
 -- Returns true plus how, or false plus why. A stack only counts as grown when the inventory really holds more of it than before (checked in
 -- bump_existing_stack: the stack is read back).
 local add_to_inventory
+-- (13.59, 23 Dec 07:42, the joiner's game crashed) NOTHING IS TAKEN OUT OF A BAG FROM THE SCRIPT'S FRAME ANY MORE. PROVEN by the joiner's framework log: 07:42:38.552 "the cake bomb left in my bag is taken away"
+-- (Inventory.reduceItem from the frame), 38.560 c0000005 on a worker thread in app.fsm.ItemTest.itemTestSub -> Inventory.getTotalStackNum -> Item.getItemDataId: a level script was going through the bag
+-- while the item was freed. The game itself takes items out in its own update, so this waits for GameManager.doUpdate (the queue of CFG.marg). done(ok, answer) comes after it, never in the same frame; a
+-- load drops what waits (then done is not called: whoever asks looks again later).
+function items.take_out(id, n, done)
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+        local inv = player_object():call("getComponent(System.Type)", sdk.typeof("app.Inventory"))
+        if inv == nil or inv:call("hasItem", id, false) ~= true then return end
+        pcall(tracer.crumb, "intr", "taken out of the bag: " .. id)
+        local ok, r = pcall(function() return inv:call("reduceItem", id, n, false) end)
+        pcall(tracer.crumb, "clean", "bag call returned")
+        if done then done(ok and r ~= false, r) end
+    end
+end
 items.add_copy = function(id, n) return add_to_inventory(id, n) end -- (12.71) the hatch key's copy (items.COPY_NAMES), read before add_to_inventory is defined
 function add_to_inventory(id, n)
     local player, inv = player_object(), inventory_object()
@@ -9221,7 +9235,7 @@ net_on(GIVE_ACK_MSG, function(payload)
     for i, o in ipairs(give.out) do
         if o.kind == kind and o.id == id and o.n == n then
             table.remove(give.out, i)
-            if res == "ok" and kind == "g" then
+            if res == "ok" and kind == "g" then CFG.marg.jobs[#CFG.marg.jobs + 1] = function() -- (13.59) in the game's own turn, see items.take_out
                 -- they have it: now it leaves my inventory (the health module must not take this reduceItem for "you used a healing item")
                 local inv = inventory_object()
                 local okr, resr = false, nil
@@ -9261,7 +9275,7 @@ net_on(GIVE_ACK_MSG, function(payload)
                     give.failed = give.failed + 1
                     give_note(string.format("%s has %s x%d (%s) but the game would not take it out of your inventory: you both have it now", who, id, n, how))
                 end
-            elseif kind == "c" and res ~= "ok" then -- (13.40) the coin I discarded for them: their game could not take it, so it comes back to me
+            end elseif kind == "c" and res ~= "ok" then -- (13.40) the coin I discarded for them: their game could not take it, so it comes back to me
                 items.suppress_until, items.suppress_why, items.suppress_at = os.clock() + 2, "give", nil
                 local okb, back = pcall(add_to_inventory, id, n)
                 give_note(string.format("%s could not take the %s x%d you discarded (%s): %s", who, id, n, how, (okb and back) and "it is back in your inventory" or "it could not be put back"))
@@ -16773,10 +16787,9 @@ function X.chainsaw_tick(now)
     if inv:call("hasItem", "ChainSaw", false) ~= true then X.cut_at = nil X.event("the chainsaw: not in my bag any more, as it should be") return end
     X.cut_tries = (X.cut_tries or 0) + 1
     X.cut_at = now - X.CUT_WAIT_S + 5
-    pcall(tracer.crumb, "intr", "the broken chainsaw taken away")
-    local ok, res = pcall(function() return inv:call("reduceItem", "ChainSaw", 1, false) end)
-    pcall(tracer.crumb, "clean", "chainsaw call returned")
-    X.event("the chainsaw broke on the door for the other player: taken out of my bag too" .. ((ok and res ~= false) and "" or (" (failed: " .. tostring(res):sub(1, 60) .. ")")))
+    items.take_out("ChainSaw", 1, function(ok, res) -- (13.59) in the game's own turn
+        X.event("the chainsaw broke on the door for the other player: taken out of my bag too" .. (ok and "" or (" (failed: " .. tostring(res):sub(1, 60) .. ")")))
+    end)
 end
 -- (13.22, "once the joiner triggers the cutscene of sawing through the door lock, the host can only walk slowly and can't do anything except move, until they reload a save") AN AIM WITH NOTHING IN
 -- THE HAND NEVER ENDS. The host's 13.14 file: chainsaw in hand, the joiner cuts the door (pressed here for them, 2876.0), pl0000_Handgun_Aim_Start at 2880.1 and not one upper body clip after it
@@ -21012,10 +21025,10 @@ function CFG.bday.key_tick(now)
     P.key_at = nil
     local n, readable = items.have_count("SpringCoil")
     if readable ~= true or (tonumber(n) or 0) < 1 then return end
-    local inv = player_object():call("getComponent(System.Type)", sdk.typeof("app.Inventory"))
-    local ok, r = pcall(function() return inv:call("reduceItem", "SpringCoil", 1, false) end)
-    P.n.keys_taken_back = (P.n.keys_taken_back or 0) + 1
-    P.note("a winding key in my bag is taken out again, " .. tostring(P.key_why) .. ((ok and r ~= false) and "" or (" (failed: " .. tostring(r):sub(1, 60) .. ")")))
+    items.take_out("SpringCoil", 1, function(ok, r)
+        P.n.keys_taken_back = (P.n.keys_taken_back or 0) + 1
+        P.note("a winding key in my bag is taken out again, " .. tostring(P.key_why) .. (ok and "" or (" (failed: " .. tostring(r):sub(1, 60) .. ")")))
+    end)
 end
 -- the clown writes on the other player's arm: its key, finger and quill can not be pressed here meanwhile (the key machine's own end), and my player does not get the "look at the writing" guard of an arm without any
 function CFG.bday.clown_theirs(r)
@@ -54435,8 +54448,9 @@ function B.cake(now)
     local inv = player_object():call("getComponent(System.Type)", sdk.typeof("app.Inventory"))
     if inv == nil or inv:call("hasItem", "Timebomb", false) ~= true then return end
     B.cake_tries = (B.cake_tries or 0) + 1
-    local ok, r = pcall(function() return inv:call("reduceItem", "Timebomb", 1, false) end)
-    B.note("the cake bomb left in my bag is taken away, the wall is open already" .. ((ok and r ~= false) and "" or (" (failed: " .. tostring(r):sub(1, 60) .. ")")))
+    items.take_out("Timebomb", 1, function(ok, r) -- (13.59) from the frame this crashed the joiner's game
+        B.note("the cake bomb left in my bag is taken away, the wall is open already" .. (ok and "" or (" (failed: " .. tostring(r):sub(1, 60) .. ")")))
+    end)
 end
 function B.report()
     local rows = {}
