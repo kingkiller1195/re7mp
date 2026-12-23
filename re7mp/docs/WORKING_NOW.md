@@ -10,6 +10,16 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
+### Handover, 23 Dec (Claude B stops here, low on usage; nothing half done, nothing claimed)
+
+- **State:** 13.53 is pushed. The last release is 13.49 = v0.13 alpha 33. 13.50 to 13.53 are not released and have not run in a game. The next alpha number is 34: ask the owner first.
+- **The owner is in a playtest; both players are on 13.48.** Start no game copy, launcher or build until the owner says it is over. What they report from it may be fixed already: check 13.49 to 13.53 first.
+- **When the playtest is over:** try 13.50 to 13.53 in two linked copies: Ethan's watch, Andre, the garage car, the ship's tape, the free camera, the ship's paintings, a placed bomb, a coin on the ground, a blast on Molded, the music after Mia's knife fight. Then Mia's walk machine (13.53 entry, "Proven, NOT changed"): change it only together with that try. Then ask about alpha 34.
+- **Wanted from this playtest: the HOST's debug file**, for the ringing after Mia pulls Ethan out, the joiner's body missing for the host after a death and retry (`health.real_body.looks` exists from 13.52 on only), and two quick Molded that died and came back (about 7712 to 7915 on the joiner's clock).
+- **The owner decided: wait for the log** on Jack vanishing in the middle of a fight. Change nothing until a report from 13.53 or later shows whether "jack park: the game's own house director takes him away" stands at the moment he goes. If it does, ask the owner whether he may still vanish while the joiner is near; if not, look for what else removes him.
+- **Asked, no answer yet:** in which fight Jack froze after a knock-down, and for whom. Which fridge and which guest house cabinet did not open.
+- **Bug rounds still to come:** scenes and forcing (propose first, the owner decides), looks. The map marker, the duplication glitches and the title screen lobby are plans in `ROADMAP.md` only: no code until the owner says so.
+
 - 13.53 (placed remote bombs, coins on the ground, blasts on Molded, the fat Molded's burst, the morgue's cooler and grate, unlock rewards, doubled items, a cutscene hitch, Mia's fight music, the ringing) is pushed, not released, not run in a game. Watch first: a placed bomb, a coin on the ground, the music after Mia's knife fight. Waiting for two linked copies: Mia's walk machine (see `HANDOFF_NOTES.md`). Next free message kind still 65.
 - 13.52 (spectating, the ship's paintings, the other player's body) is pushed, not released, not run in a game. Watch first: the free camera with somebody on stairs, the paintings on the ship, the other player's body after a death and retry.
 - 13.51 (the garage car and Jack's grab, his weapons and pose in the car, house Jack after a scene, level steps without a name, the ship's lift, Alan's calls, Mia's laptop, the exploding scene, lug wrench shared, quicker interactions, legs, Molded without a head) is pushed, NOT released, not run in a game. First to check: the garage car, then the ship's tape. Open: Jack freezing after a knock-down, why the host's Jack is parked mid fight.
