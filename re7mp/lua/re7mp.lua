@@ -10637,11 +10637,14 @@ enemy.GRAPPLE_NO = 19
 enemy.GRAB_KINDS = { CommonHeadButt = 1, CommonKnee = 2, CommonShovelLift = 3, CommonThrowR = 4, CommonThrowL = 5, CommonFinishNeck = 7, CommonMount = 8, CommonTurn = 0,
     -- (13.86) app.Em3600.Action.Grapple.Type, by the action's number (enemy.grab_word): Marguerite in the greenhouse
     MargThrowF = 0, MargMount = 1, MargMountFourLeg = 2, MargCell = 3, MargChoke = 4, MargDrop = 5, MargFloor = 6, MargFloorB = 7, MargWindow = 8,
-    MoldBite = 0, MoldMount = 1, MoldSlash = 2, QuickThrust = 0, FatMount = 0 }
+    MoldBite = 0, MoldMount = 1, MoldSlash = 2, QuickThrust = 0, FatMount = 0,
+    FinishMove = 1 } -- (13.94: app.Em3002.Action.Grapple.Type, Jack in Daughters)
 -- (13.86, 24 Dec, the owner: "when she grabs and drags the second player up it doesn't grab properly") WHO CAN REALLY GRAB A JOINER. 13.49 built it for house Jack only. Seen in two copies: greenhouse
 -- Marguerite's choke on the stand-in played in both games while the joiner stood free beside it with all their health, and the host's Marguerite stayed in its loop for good (minutes).
 enemy.GRABBERS = {
     em3000 = { grapple = "app.Em3000Grapple", ac = "app.Em3000.Em3000ActionController" },
+    -- (13.94) JACK IN DAUGHTERS. Seen in two copies: he held the joiner's stand-in for good (FinishMove_EM, FamilyGrapple_Loop_EM) while the joiner stood free with his copy in their face.
+    em3002 = { grapple = "app.Em3002Grapple", ac = "app.Em3002.Em3002ActionController", no = 12, words = { [0] = "CommonTurn", "FinishMove" } },
     -- (13.86, the owner: "sometimes when enemies go to attack the joiner they just stand there and don't do anything for a second") THE MOLDED'S BITE is a try (4 or 5; 10 the blade's; 4 the fat one's
     -- mount) that becomes a hold only when it touches the host's own player: at a joiner it snapped at nothing and stood. reach = try action -> kind of hold.
     em4000 = { grapple = "app.Em4000Grapple", ac = "app.Em4000ActionController", no = 16, words = { [0] = "MoldBite", "MoldMount", "MoldSlash" }, reach = { [4] = 1, [5] = 1, [10] = 2 }, at = { [4] = 2.3, [5] = 0.6, [10] = 2.75 }, m = 1.9 }, -- (24 Dec, timed at the host: the bite (4) mounts after 2.58 s from 1.6-1.9 m; the blade (10) holds at its hit)
@@ -24864,6 +24867,14 @@ local function apply_remote_death(who, kind)
         if (executed or bled) and not pstat.downed and os.clock() < death.suppress_until then
             death.last = who .. (bled and " bled out" or (kind == "exec" and " was executed" or " died")) .. " (you are already dying)."
             chat_add("Death", death.last)
+            return
+        end
+        -- (13.94) Daughters: Jack caught them: the game's own scene and game over here too, see CFG.daughters.caught
+        if executed and CFG.daughters and CFG.daughters.caught(os.clock()) then
+            death.exec_received, death.exec_last = death.exec_received + 1, who .. " was caught: it is over for both of you."
+            death.last = death.exec_last
+            chat_add("Death", death.last)
+            death.suppress_until, pstat.no_hold_until = os.clock() + 40, os.clock() + 40
             return
         end
         if pstat.downed or executed or bled then
@@ -41295,6 +41306,25 @@ GS.RUN_ON = {
     -- go when ITS OWN scene of the girl is over (WaitNPCEventEnd: CC530D30 / EndEvent). A scene that began later or never here kept me slow. The release is shared: 2 s after theirs let go, mine is put on
     -- the step after the wait, if it still waits. The start stays each game's own. A guess from the files: neither report has a line about these scripts (they have one now).
     -- (13.54, 23 Dec: every step after the wait is told, not only the first two: they are short, and the look every 0.05 s can miss two of them)
+    -- (13.94, 24 Dec) DAUGHTERS, READ IN THE LEVEL'S FILES (Banned Footage Vol. 2) AND PLAYED IN TWO COPIES. Its big scenes hang on one script each, which waits for its own player to walk in, use or open something.
+    -- The story sync alone played the scene for the other one, but their script stayed at its start (Lucas: it began the scene a second time) or began it late. Now the script itself goes on in both games, once
+    -- the other player stands near. Lucas on the floor; Marguerite in the bathroom (first her retching behind the door, then the scene); Jack; Marguerite and the key (the way without being seen; seen by her is
+    -- each game's own); the trailer; the car in the garage.
+    { pat = "^350_LucasEvent$", enter = { EventStart2 = true }, set = "EventStart2", only = { TriggerInTest = true }, near = true, wait_s = 60, what = "found Lucas",
+        done = { EventStart2 = true, FlagTest = true, ZoeVoice = true, End = true } },
+    { pat = "^400_MegTransform$", enter = { newstate326AEF0D = true, newstate91FEFF69 = true }, set = "newstate326AEF0D", only = { TriggerInTest = true }, near = true, wait_s = 60, what = "is with Marguerite", again = true,
+        done = { newstate326AEF0D = true, newstate91FEFF69 = true, FsmStateSet2 = true, newstate7873B2EC = true, newstate2628427B = true, End = true },
+        start = { enter = { FsmStateSet1 = true, EventStart = true, TriggerInTest = true }, only = { StateCheck = true }, set = "FsmStateSet1", again = true, wait_s = 60, what = "hears Marguerite",
+            done = { FsmStateSet1 = true, TriggerInTest = true, ZoeVoice = true, newstate326AEF0D = true, newstate91FEFF69 = true, FsmStateSet2 = true, newstate7873B2EC = true, newstate2628427B = true, End = true } } },
+    { pat = "^600_JackTransform$", enter = { EventStart = true }, set = "EventStart", only = { TriggerIntTest = true }, near = true, wait_s = 60, what = "is with Jack", done = { EventStart = true, End = true } },
+    { pat = "^700_MegGivesKey_Clone$", enter = { newstateC799673B = true, newstate4E3E8230 = true }, set = "newstateC799673B", only = { DoorInteract = true }, near = true, wait_s = 60, what = "is at Marguerite's door",
+        done = { newstateC799673B = true, newstate4E3E8230 = true, ActiveOFF = true, EventStart = true, newstateFBC56E80 = true, ZoeVoice = true, End = true, Hakken = true, Dead = true } },
+    { pat = "^700_TrueEndingEvent$", enter = { EventStart1 = true, Stanby = true }, set = "EventStart1", only = { IntaractTest = true }, near = true, wait_s = 120, what = "ends it in the trailer", again = true,
+        done = { EventStart1 = true, Stanby = true, ActivateOn = true, SetThinkState = true, newstate275ABA31 = true, EventStart2 = true, FadeOut = true, SetBool = true, End = true },
+        start = { enter = { EvlineLoop = true }, only = { Interact = true }, set = "EvlineLoop", near = true, again = true, wait_s = 60, what = "looks at Mia",
+            done = { EvlineLoop = true, LightDown = true, EvlineVoice = true, newstate43A0A910 = true, newstateFD927BDF = true, IntaractTest = true, EventStart1 = true, End = true } } },
+    { pat = "^850_BadEndingEvent$", enter = { newstateA26522F9 = true, State01 = true, EventStart = true }, set = "newstateA26522F9", only = { State00 = true }, near = true, wait_s = 120, what = "takes the car",
+        done = { newstateA26522F9 = true, State01 = true, EventStart = true, SetBool = true, End = true } },
     -- (13.93, 24 Dec, the owner: "Flashbacks should sync (play at same time for both players) in the wrecked ship section") THEIR BEGINNING TOO (start = a second rule for the same script). Each game waited for its own
     -- player to walk in and look; the other one only got the picture filter (CFG.flash). READ in the level's files: everything of a flashback hangs on this one script: the changed rooms, the sounds and the
     -- things that come back (100_FlashBack2OldChange / ..NowChange / ..StartSound / ..StopSound, 200_FlashBack3NowChange, 200_FlashBack02_AfterEvent) wait for its steps, and it asks for Eveline's scene, slows
@@ -44046,7 +44076,9 @@ function CFG.story.seq_decide(id)
             if r.own and i > own_top then own_top, own_name = i, n end
         end
     end
-    if own_name then
+    -- (13.94) Banned Footage counts another way: c07e42_50, c07e49_10, c07e49_20 are scenes of their own, later in the story, not parts of ..._00. Seen in Daughters: the joiner began c07e42_50, the host had
+    -- played c07e42_00 a minute before, "plays it when I get there", and came 15 s late.
+    if own_name and not (idx and idx >= 10 and tostring(id):find("^c07")) then
         if not (idx and own_top > idx) then
             S.seq_n.own_sequence = S.seq_n.own_sequence + 1
             return nil, "my own game is in this scene's sequence (" .. own_name .. ") and plays it when I get there"
@@ -52704,6 +52736,61 @@ function CFG.busy.update(now)
     end
 end
 
+-- (13.94, 24 Dec, the owner, watching the test: "one of them doesnt have a lighter") DAUGHTERS: ZOE'S LIGHTER IS EACH PLAYER'S OWN, AND ONE GOT NONE. The kids' room script (300_KidsRoom2) ends with ItemChange: the
+-- unlit lighter out, the lit one into the hand. Whoever is through first ends step 300 for both, and the level shuts that script down in the other game before it gets there. Past that step (LIGHT_FROM to
+-- LIGHT_TO), with my script not at its end, no lighter in my bag and a quiet moment, my game picks up the same lighter the script would have given me (seen in two copies: it is in the hand at once).
+CFG.daughters = { CHAPTER = 32, LIGHT_FROM = 350, LIGHT_TO = 600, at = -100, tries = 0, n = { lighters = 0 } }
+function CFG.daughters.step()
+    for _, f in pairs(CFG.flow and CFG.flow.flows or {}) do if tostring(f.name):find("^c07_4_Main") then return tonumber(f.num) end end
+    return nil
+end
+-- (13.94, 24 Dec, the owner: "the drag cutscene should play for both rather than giving straight game over for this and let the game handle the game over from there") JACK CATCHES ONE OF YOU. The level's own
+-- script does it all (620_GameOverEventStart: fade, the lighter out, the scene c07e48_00, then the game over); its first step (FlagTest) waits for its own Zoe to be caught. Mine is put on the step after
+-- that when the other one is caught. No such script here, or no game over of my own CAUGHT_S later: killed at once, as before.
+CFG.daughters.CAUGHT_S = 45
+function CFG.daughters.caught(now)
+    local D, f = CFG.daughters, nil
+    if CFG.story.my_chapter() ~= D.CHAPTER or CFG.busy.busy then return false end
+    pcall(function() f = scene_object():call("findGameObject(System.String)", "620_GameOverEventStart"):call("getComponent(System.Type)", sdk.typeof("via.fsm.Fsm")) end)
+    local st = f and CFG.gsync.state(f)
+    if not st then return false end
+    if st == "FlagTest" and not CFG.gsync.put(f, "FadeOut") then return false end -- (another step: my own Zoe is being caught already)
+    D.caught_at, D.n.caught = now, (D.n.caught or 0) + 1
+    say("Daughters: the other player was caught: the scene plays here too")
+    return true
+end
+function CFG.daughters.tick(now)
+    local D = CFG.daughters
+    if D.caught_at then
+        if CFG.busy.busy or (CFG.menu and CFG.menu.open and now - D.caught_at > 5) then D.caught_at = nil -- (the game over screen, or the load after it)
+        elseif now - D.caught_at > D.CAUGHT_S then
+            D.caught_at = nil
+            say("Daughters: no game over came after the scene: ended here")
+            pcall(RE7.kill_local_player)
+        end
+    end
+    if now - D.at < 1 then return end
+    D.at = now
+    if CFG.story.my_chapter() ~= D.CHAPTER then D.since, D.tries = nil, 0 return end
+    local st = D.step()
+    if not st or st < D.LIGHT_FROM or st > D.LIGHT_TO or CFG.busy.busy or (CFG.guard and CFG.guard.why(now)) then D.since = nil return end
+    D.since = D.since or now
+    if now - D.since < 4 or D.tries >= 5 or now - (D.tried_at or -100) < 10 then return end
+    local n, readable = items.have_count("Lighter_Z")
+    if readable ~= true or (tonumber(n) or 0) > 0 then return end
+    local scene, pick = scene_object(), nil
+    for _, c in ipairs(CFG.mold.items(scene:call("findComponents(System.Type)", sdk.typeof("app.InteractWeapon"))) or {}) do
+        local up = c:call("get_GameObject"):call("get_Transform"):call("get_Parent")
+        if up and up:call("get_GameObject"):call("get_Name") == "wp2180_Lighter01A_Z_Get" then pick = c end
+    end
+    if not pick then return end
+    D.tries, D.tried_at, D.n.lighters = D.tries + 1, now, D.n.lighters + 1
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+        local ok, err = pcall(function() pick:call("setInteract(via.GameObject)", player_object()) end)
+        say("Daughters: the lighter was not handed to me in the kids' room: taken now" .. (ok and "" or (" (failed: " .. tostring(err):sub(1, 80) .. ")")))
+    end
+    if (tonumber((items.have_count("Lighter_Z_NoEquip"))) or 0) > 0 then items.take_out("Lighter_Z_NoEquip", 1, function() end) end
+end
 -- (13.94, 24 Dec, the owner: "the dlc doesnt wait on the other person either so we should tackle that too") WHOEVER IS LOADED FIRST WAITS FOR THE OTHER ONE. The ready check only made both games START together.
 -- Seen in two copies with Daughters: the first one's film began 23 s before the other's. Each game tells whether it is loading (kind 76: loading 1/0, chapter; at a change and every 2 s). When my load ends and
 -- theirs, for the same chapter, is still going on, or has not begun yet after a start for both, my game stands still like for their pause menu (CFG.pnote.freeze_tick) until they are in: MAX_S at the most, not
@@ -61105,7 +61192,7 @@ re.on_frame(function()
     pcall(CFG.pick.near_step, now) -- (9.31: the objects near a pickup)
     update_lobby(now)
     PF.mark("pickup+lobby")
-    pcall(CFG.busy.update, now) pcall(CFG.together.tick, now) -- (13.94) (9.40: is the game loading? the world modules wait for it)
+    pcall(CFG.busy.update, now) pcall(CFG.together.tick, now) pcall(CFG.daughters.tick, now) -- (13.94) (9.40: is the game loading? the world modules wait for it)
     pcall(CFG.fade.update, now) -- (12.6: the black-screen watchdog)
     pcall(CFG.movie.update, now) -- (12.23: the stuck full-screen-movie flag: black screen, no menus)
     pcall(CFG.real.timer_tick, now) -- (13.54: the other player is shown when the opening is over)
