@@ -39907,6 +39907,7 @@ function CFG.story.follow(id, px, py, pz, test, who)
         S.note(string.format("%s: played for both, nobody is moved (the owner's rule for this scene)", id))
         return
     end
+    if CFG.tp and CFG.tp.seated and CFG.tp.seated() then return end -- (13.94) "21": nobody is moved
     if not S.teleport and rule ~= "move" then return end
     local now = os.clock()
     local function skip(why)
@@ -40129,6 +40130,7 @@ CFG.tp = {
 -- component or method just takes the plain write), then the plain write of 12.10 as before (its error, if any, reaches the caller's pcall exactly as it did).
 function CFG.tp.place(player, x, y, z)
     local T = CFG.tp
+    if T.seated and T.seated() then T.n_seated = (T.n_seated or 0) + 1 return end -- (13.94)
     if CFG.vr and CFG.vr.before_move then pcall(CFG.vr.before_move, player, x, y, z) end -- (13.55) with a headset on: black for a moment (addons/vr.lua); nothing without the add-on
     local pos = Vector3f.new(x, y, z)
     local okm, mc = pcall(function() return player:call("getComponent(System.Type)", sdk.typeof("app.MovementController")) end)
@@ -40163,8 +40165,13 @@ function CFG.tp.target(now)
 end
 
 -- Why it should not happen now. Returns the reason and whether a second press may overrule it, or nil.
+-- (13.94, 24 Dec, the owner: "I wouldnt teleport them during the 21 dlc since they dont need to be moved about during this one") episodes where nobody is ever put at the other player's place: 30 = "21", both sit at
+-- their table. Asked by the scene follow, by "get together" after a story difference, by F4, and once more by tp.place itself.
+CFG.tp.SEATED = { [30] = true }
+function CFG.tp.seated() return CFG.tp.SEATED[tonumber(CFG.story.my_chapter()) or -1] == true end
 function CFG.tp.why_not(now)
     local T, S = CFG.tp, CFG.story
+    if T.seated() then return "nobody is moved in 21" end
     if pstat and pstat.downed then return "you are down" end
     if CFG.busy and CFG.busy.busy then return "the game is loading here" end
     if CFG.busy and CFG.busy.ended_at and now - CFG.busy.ended_at < T.AFTER_LOAD_S then return "a load ended a moment ago" end
@@ -54013,7 +54020,7 @@ CFG.loadcheck.AUTO_MAX_M, CFG.loadcheck.AUTO_MAX_DY = 60, 12 -- (12.164)
 CFG.loadcheck.n.tp_moved, CFG.loadcheck.n.tp_waited_out, CFG.loadcheck.n.tp_not_me, CFG.loadcheck.n.tp_near = 0, 0, 0, 0
 function CFG.loadcheck.want_teleport(now, behind_parts, ahead_parts)
     local L = CFG.loadcheck
-    if not CFG.tp then return end
+    if not CFG.tp or CFG.tp.seated() then return end -- (13.94) (not in "21")
     local was_behind = behind_parts > 0 or (L.jumped_at and now - L.jumped_at < 600)
     local me = was_behind or (behind_parts == 0 and ahead_parts == 0 and state.role ~= "host")
     if not me then L.n.tp_not_me = L.n.tp_not_me + 1 return end

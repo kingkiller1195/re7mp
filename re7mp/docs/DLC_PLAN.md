@@ -34,11 +34,23 @@ Read from the two paks, nothing run. The files have the same format as the main 
 - **The check of the room:** each game asks its own things (`BedRoomMonitoringGimick.isMotherCheckOK`). `resetGimickAndInventory` takes the items of that game's player only. Best place: `checkGimickNG`, the joiner takes the host's answer.
 - **Never set** (they move my own player): `FSM_PlayerBedAction`, `SetBedIn`, `BedOut`, `ArmLock`, `SetBedOut`.
 - **Questions** `Question_01` to `_04`: `QuestionSelect` -> `Answer01`..`04`. The other game's choice menu (`BedRoomQuestionBehavior.ChoiceHandle`) would stay open: how to close it is not known.
-- **The owner decided (24 Dec):** (1) "Both must lie down": whoever is not in the bed when she comes is caught, as in the normal game (rule `300_Mother_CentralPoint`, 13.94, NOT run yet); (2) a failed check hits BOTH: items, health, and the room put back in both games; (3) the one in the bed answers her. With both in the bed that is taken as: whoever lay down first (say so if it was meant otherwise). Not built yet: (2) for a check that fails in one game only, and (3).
+- **The owner decided (24 Dec):** (1) "Both must lie down": whoever is not in the bed when she comes is caught, as in the normal game (rule `300_Mother_CentralPoint`, 13.94, NOT run yet); (2) a failed check hits BOTH: items, health, and the room put back in both games; (3) the one in the bed answers her. With both in the bed that is taken as: whoever lay down first (say so if it was meant otherwise). Built and seen in two copies (13.94, `CFG.bedroom`, kind 80): the joiner's bottle rack out of place was found in the host's game too; the first answer closes the other one's menu; who stood in the room was caught, the one in the bed was not, game over in both. Not seen: the punishment scene of a failed check, the items taken in both.
 
-## 21, a short look
+## 21: what a sync needs (24 Dec, read and looked at in two copies; NOTHING built)
 
-`Fsm_CardGameMaster` (round 1), `_Round2`, `_Round3`; the cards, bets and results sit in `app.CardGameMaster`, which has one player and one dealer: no second seat. Sensible: the second player watches the host's table (cards, bets and results sent), the torture scenes play for both; taking turns by round is possible. Two games that are not linked deal different cards.
+**The owner has his own plans for 21: it is the last episode to be done. Do not design it without him.** His rule: nobody is teleported in 21 (`CFG.tp.SEATED`, 13.94).
+
+- **Chapter 30**, `c07_2_MainFlow` (100 at the first table). Both games start in step (same scenes `c07e25_00` / `_01`, same story step), both sit at their own table at the same place (53.8, -0.6, 33.9).
+- **Each game shuffles its own deck.** Round 1 in A: player 6 and 3, the other man 8 and 4; in B: 3 and 10 against 7 and 9.
+- **The table:** three `app.CardGameMaster` under `CardGameManager`, only the drawn one is in use (`CardGameManager.NowMaster`). Bet types: finger, electric, saw.
+  - Cards: `PlayerCardList`, `BankerCardList`, `StockCardList`; a card is `Number` (1 to 11), `Pos` (0 stock, 1 banker, 2 player), `Face` (0 down, 1 up). The order of the stock is the order they are drawn in.
+  - Dealing: `startLayout(pl1, pl2, bk1, bk2)` calls `shuffle(...)` (the four numbers can be given). Best place to give both games one deck: after `shuffle`, write the host's order. Not tried.
+  - Drawing: `CardGameManager.takeCard` -> `CardGameMaster.takeCard(PosType)` (also from the level's `CardGameTakeCard`). Standing: `setPlayerNoTakeCard`, `setBankerNoTakeCard`. The other man decides in `thinkBankerTakeCardPhase` (`BankerThinkResult`).
+  - Round: `Round`, `setRoundStart`, `takeCardPhaseStart`, `openCard`, `setResult` (`PlayerResult`: none, win, lose, draw), `setTorture`, `setRoundEnd`. Turn machine: `CardGameTurnStart` (state `PL_Draw` = the player's turn).
+  - Trump cards: `useItemPre` / `useItemMain(PosType, ItemType)`, `Status.UseItemList`, hands in `CardGameManager.PlayerHandItemList` / `BankerHandItemList`, target other than 21 = `burstNum`.
+- **Bets and harm:** `CardGameManager.playerBet`, `bankerBet`, `playerLife`, `bankerLife`, `playerFingerCutNum`, `bankerFingerCutNum`, `playerElectricDamageLv`, `bankerElectricDamageLv`; the saw: `sawGauge`, `sawMachine`; `killCount`; `isLatestResultPlayerWin`.
+- **A fault seen today:** the talk between the turns (`c07e25_73`, `c07e25_91`) is started in the other game by hand, 12 to 37 s off, because the two tables are not at the same point. In Bedroom scenes started like that had nobody in them (13.94, `SCENE_RULES` "own"); most likely the same cure here, whatever the plan is.
+- **Not known:** whether one table's win moves the other game's `c07_2_MainFlow` on (it is a story counter, so the story sync most likely carries it); Survival and Survival+.
 
 ## What we already have
 
