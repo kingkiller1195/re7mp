@@ -60235,6 +60235,96 @@ net_on(CFG.traps.MSG, function(payload)
     T.want[#T.want + 1] = { kind = tonumber(k), x = tonumber(x), y = tonumber(y), z = tonumber(z), at = os.clock() }
 end)
 
+-- (13.94, 24 Dec, the owner: "I also want the scrap to be shared too") NIGHTMARE: ONE COUNT OF SCRAP FOR BOTH. Read in re7.exe (app.PlayerJunkPartsManager): what the level gives or takes (the start, a wave's
+-- bonus, the reward) runs in both games alike and is left alone; what a PLAYER does (a trap, the workbench, a grinder emptied) runs in theirs only and is told (kind 79: d|more or less), and the other count goes
+-- the same way. A grinder one of you empties is empty in the other game too (c|place). Every SYNC_S the host tells its count, and the joiner's takes it when it has differed for DRIFT_S.
+CFG.scrap = { on = true, MSG = 79, CHAPTER = 31, SYNC_S = 2, DRIFT_S = 4, out = {}, jobs = {}, at = -100, sent_at = -100, n = { told = 0, heard = 0, emptied = 0, set = 0, errors = 0 } }
+function CFG.scrap.man() return sdk.get_managed_singleton("app.PlayerJunkPartsManager") end
+function CFG.scrap.count() local m = CFG.scrap.man() return m and tonumber(m:get_field("_CurrentJunkPartsCount")) end
+function CFG.scrap.live() return CFG.scrap.on and CFG.story.my_chapter() == CFG.scrap.CHAPTER and not CFG.busy.busy end
+function CFG.scrap.install()
+    local S = CFG.scrap
+    S.hooked = true
+    local go_on = sdk.PreHookResult.CALL_ORIGINAL
+    local function hook(t, name, pre, post)
+        local td = sdk.find_type_definition(t)
+        local m = td and td:get_method(name)
+        if not (m and pcall(sdk.hook, m, function(a) pcall(pre, a) return go_on end, function(r) if post then pcall(post) end return r end)) then S.hooked = false S.missing = t .. "." .. name end
+    end
+    for _, t in ipairs({ "app.fsm.ReduceJunkParts", "app.fsm.MultiplyJunkParts" }) do hook(t, "start", function() S.level = true end, function() S.level = nil end) end
+    hook("app.PlayerJunkPartsManager", "subJunkParts", function() S.was = S.count() end, function()
+        local now_n, was = S.count(), S.was
+        S.was = nil
+        if was and now_n and now_n < was and not S.level and not S.theirs and S.live() then S.out[#S.out + 1] = string.format("d|%d", now_n - was) end
+    end)
+    hook("app.Crusher", "collectJunkParts", function(a) S.crusher, S.before = sdk.to_managed_object(a[2]), S.count() end, function()
+        local n, b, c = S.count(), S.before, S.crusher
+        S.before, S.crusher = nil, nil
+        if not (n and b and c and S.live()) then return end
+        local p = c:call("get_GameObject"):call("get_Transform"):call("get_Position")
+        S.out[#S.out + 1] = string.format("c|%d|%.1f|%.1f|%.1f", n - b, p.x, p.y, p.z)
+    end)
+end
+function CFG.scrap.change(by) -- inside the game's own turn
+    local S, m = CFG.scrap, CFG.scrap.man()
+    if not m or by == 0 then return end
+    S.theirs = true
+    local ok, err = pcall(function() if by > 0 then m:call("addJunkParts", by) else m:call("subJunkParts", math.min(-by, S.count() or 0)) end end)
+    S.theirs = nil
+    if not ok then S.n.errors, S.last_error = S.n.errors + 1, tostring(err):sub(1, 120) end
+end
+function CFG.scrap.empty(x, y, z)
+    for _, c in ipairs(CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.Crusher"))) or {}) do
+        local p = c:call("get_GameObject"):call("get_Transform"):call("get_Position")
+        if (p.x - x) ^ 2 + (p.y - y) ^ 2 + (p.z - z) ^ 2 < 1 then
+            c:set_field("CurrentProductionQuantity", 0)
+            c:call("updateJunkParts")
+            CFG.scrap.n.emptied = CFG.scrap.n.emptied + 1
+            return
+        end
+    end
+end
+function CFG.scrap.tick(now)
+    local S = CFG.scrap
+    if now - S.at < 0.1 then return end
+    S.at = now
+    if not S.live() then S.out, S.off_at = {}, nil return end
+    if S.hooked == nil then S.install() end
+    if not peer_present(now) then S.out = {} return end
+    while #S.out > 0 do
+        net_send(S.MSG, table.remove(S.out, 1))
+        S.n.told, S.busy_at = S.n.told + 1, now
+    end
+    if state.role == "host" and now - S.sent_at >= S.SYNC_S then
+        S.sent_at = now
+        local n = S.count()
+        if n then net_send(S.MSG, "t|" .. n) end
+    end
+end
+net_on(CFG.scrap.MSG, function(payload)
+    local S, now, p = CFG.scrap, os.clock(), tostring(payload)
+    if not S.live() then return end
+    local by = tonumber(p:match("^d|(%-?%d+)$"))
+    local q, x, y, z = p:match("^c|(%-?%d+)|([%-%d%.]+)|([%-%d%.]+)|([%-%d%.]+)$")
+    if by or q then
+        S.n.heard, S.busy_at = S.n.heard + 1, now
+        CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+            S.change(by or tonumber(q))
+            if q then pcall(S.empty, tonumber(x), tonumber(y), tonumber(z)) end
+        end
+        return
+    end
+    local total, mine = tonumber(p:match("^t|(%d+)$")), S.count()
+    if not (total and mine) or state.role == "host" then return end
+    if total == mine or now - (S.busy_at or -100) < 1.5 then S.off_at = nil return end
+    S.off_at = S.off_at or now
+    if now - S.off_at >= S.DRIFT_S then
+        S.off_at, S.n.set = nil, S.n.set + 1
+        CFG.marg.jobs[#CFG.marg.jobs + 1] = function() S.change(total - (S.count() or total)) end
+        say(string.format("scrap: mine was %d, the host has %d: taken over", mine, total))
+    end
+end)
+
 -- (13.94, 24 Dec, the owner: "the timer and tone shading shift also dont sync") A WAVE OF NIGHTMARE ENDS IN BOTH GAMES. READ in the level's files: the clock, the light back to day, the wave's message, the scrap
 -- bonus and the clean-up are all in one script per wave (250_ / 350_ / 450_ / 550_Fsm_FadeInOut), and it stands under an object that is off until the last Molded of the rush are dead in THIS game
 -- (250_EnemyCheck_Activate ...). MEASURED: the joiner's ran, set the story flag in its middle, the flag took the host to the next step, and the host's script was gone before it began (clock 12:00 against 1:00, the
@@ -60322,20 +60412,21 @@ function CFG.waves.bury(now)
         pcall(function()
             local g = p.inst
             if g == nil or p.s:get_field("IsAlive") ~= true then return end
-            local fam = tostring(g:call("get_Name")):match("^[Ee]m4%d%d%d")
+            local fam = tostring(g:call("get_Name")):match("^[Ee]m4%d%d%d") or tostring(g:call("get_Name")):match("^[Ee]m3001") -- (the roller Jack the same way: seen, at 0 he walked on; his own death action ended him)
             if not fam then return end
-            local dc = g:call("getComponent(System.Type)", sdk.typeof("app." .. fam .. "DamageController"))
+            local jack = fam:match("3001$") and "Em3001." or ""
+            local dc = g:call("getComponent(System.Type)", sdk.typeof("app." .. jack .. fam .. "DamageController"))
             if (tonumber(dc:get_field("HealthInfo"):get_field("Health")) or 1) > 0 then return end
             local z = W.zero[p.id] or { at = now }
             seen[p.id] = z
-            if now - z.at >= W.DEAD_END_S and not z.ended then
+            if now - z.at >= W.DEAD_END_S + (jack ~= "" and 8 or 0) and not z.ended then
                 z.ended = true
                 W.n.buried = (W.n.buried or 0) + 1
                 CFG.marg.jobs[#CFG.marg.jobs + 1] = function() pcall(function() sdk.get_managed_singleton("app.EnemyGeneratorManager"):call("requestKill", p.s) end) end
                 say("nightmare: a Molded with no health left was still up: ended")
             elseif now - z.at >= W.DEAD_ASK_S and not z.asked then
                 z.asked = true
-                CFG.marg.jobs[#CFG.marg.jobs + 1] = function() pcall(function() g:call("getComponent(System.Type)", sdk.typeof("app." .. fam .. "ActionController")):call("requestDeadAction") end) end
+                CFG.marg.jobs[#CFG.marg.jobs + 1] = function() pcall(function() g:call("getComponent(System.Type)", sdk.typeof("app." .. jack .. fam .. "ActionController")):call("requestDeadAction") end) end
             end
         end)
     end
@@ -61595,7 +61686,7 @@ re.on_frame(function()
     pcall(CFG.pick.near_step, now) -- (9.31: the objects near a pickup)
     update_lobby(now)
     PF.mark("pickup+lobby")
-    pcall(CFG.busy.update, now) pcall(CFG.together.tick, now) pcall(CFG.daughters.tick, now) pcall(CFG.traps.tick, now) pcall(CFG.waves.tick, now) -- (13.94) (9.40: is the game loading? the world modules wait for it)
+    pcall(CFG.busy.update, now) pcall(CFG.together.tick, now) pcall(CFG.daughters.tick, now) pcall(CFG.traps.tick, now) pcall(CFG.waves.tick, now) pcall(CFG.scrap.tick, now) -- (13.94) (9.40: is the game loading? the world modules wait for it)
     pcall(CFG.fade.update, now) -- (12.6: the black-screen watchdog)
     pcall(CFG.movie.update, now) -- (12.23: the stuck full-screen-movie flag: black screen, no menus)
     pcall(CFG.real.timer_tick, now) -- (13.54: the other player is shown when the opening is over)

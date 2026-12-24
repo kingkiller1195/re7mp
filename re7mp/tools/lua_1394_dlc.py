@@ -33,7 +33,7 @@ L.execute("L = { SYNC_PARTS = { 0, 1, 2, 3, 4 }, recs = { a = 1 }, pending = { a
 ok(E("L.not_grown(31) and L.not_grown(30) and not L.not_grown(7) and not L.not_grown(0)"), "a Molded that is only growing (all parts 'lost') is not told; one that really lost three is")
 ok(E("(function() L.fresh_body('a') return L.recs.a == nil and L.pending.a == nil end)()"), "a new one out of the same wall starts whole")
 L.execute("CFG.traps = nil sdk = { hook = function() end } scene_object = function() return SC end CFG.mold = { items = function(x) return x end } CFG.marg = { jobs = {} } tracer = { crumb = function() end }")
-L.execute(cut("CFG.traps = { on = true", '\n-- (13.94, 24 Dec, the owner: "the timer and tone'))
+L.execute(cut("CFG.traps = { on = true", '\n-- (13.94, 24 Dec, the owner: "I also want the scrap'))
 L.execute("""T = CFG.traps T.hooked = true CH = 31
 function U(k, x, z) local u = { k = k, has = false, built = 0 } function u:call(m) if m == "get_TrapID" then return self.k elseif m == "get_hasTrapInstance" then return self.has elseif m == "requestCraft" then FORCED = T.force self.has, self.built = true, self.built + 1 return true
   elseif m == "getInteract" then return { call = function() return { call = function(_, w, v) BTN = v end } end } end return { call = function() return { call = function() return { x = x, y = 0, z = z } end } end } end function u:release() end return u end
@@ -52,4 +52,11 @@ ok(E('(function() state.role = "join" c2.on = false W.tick(2001.5) c2.on = true 
 ok(E('(function() c2.on = false W.tick(2002) SENT = {} NOW = 2003 HEAR("w|250") W.tick(2003) W.tick(2004) return c2.on == true and #SENT == 0 end)()'), "theirs are dead: my wave ends too, and it is not told back")
 ok(E('(function() f2.f.st = "Timer" W.tick(2010) local a = W.holding(2011) f2.f.st = "ChangeForceResurrection" W.tick(2030) return a and not W.holding(2031) end)()'), "while the clock is on the screen their story waits, then it goes on")
 ok(E('(function() f2.f.st = "WaveAnnounce" W.tick(2040) return W.holding(2041) and not W.holding(2101) end)()'), "a script that hangs holds a minute at the most")
+L.execute(cut("CFG.scrap = { on = true", "\n-- (13.94, 24 Dec, the owner: \"the timer and tone"))
+L.execute("""S = CFG.scrap S.hooked = true MAN = { n = 1000 } function MAN:get_field() return self.n end function MAN:call(m, v) if m == "addJunkParts" then self.n = self.n + v else self.n = self.n - v end end sdk.get_managed_singleton = function() return MAN end
+CFG.busy.busy = false CH = 31 HERE = true SENT = {}""")
+ok(E('(function() state.role = "join" NOW = 3000 HEAR("d|-100") run() return MAN.n == 900 end)()'), "scrap: they paid 100, my count goes down too")
+ok(E('(function() MAN.n = 50 HEAR("d|-100") run() return MAN.n == 0 end)()'), "never below nothing")
+ok(E('(function() NOW = 3010 HEAR("t|700") run() local a = MAN.n NOW = 3015 HEAR("t|700") run() return a == 0 and MAN.n == 700 end)()'), "a count that differs from the host's for a while takes the host's")
+ok(E('(function() state.role = "host" S.out = { "d|-100" } SENT = {} S.tick(3100) return SENT[1] == "d|-100" and SENT[2] == "t|700" end)()'), "what I pay is told, and the host's count")
 print("all fine" if not bad else f"{bad} FAILED"); raise SystemExit(bad)

@@ -8,9 +8,18 @@ Started the way a player does it (title, Extra Content, Banned Footage), never b
 - **Daughters.** The news film is each game's own (`0_OpeningStart`). Zoe's lighter: whoever finished the kids' room first shut the script down in the other game before it handed the lighter over (`CFG.daughters`). The big scenes start from the level's own script in both (`GS.RUN_ON`, 13.94 rows), and the story sync gives that script 5 s before it forces the scene by name (`S.BY_SCRIPT`): forced in the same moment, the script hung. Jack (Em3002) can really grab the joiner (`enemy.GRABBERS`). Caught: the level's own drag scene and game over in both (`CFG.daughters.caught`). Played from the start to step 620 with both players at every step together; steps 640 to 800 by hand.
 - **Follow-moves** wait until the other player's place stands still for 0.4 s.
 - **Nightmare.** Traps built by one stand in both (`CFG.traps`, kind 77), scrap is paid by the builder only, a trap's hits count once (the host's). Oil cans and gas: written, NOT tried. The end of a wave (clock, light, scrap bonus) runs in both, the host decides (`CFG.waves`, kind 78). The Molded come from the host alone (`S.night_block`). A Molded that is only growing out of the wall reads as "all parts lost": no longer told (it left a living one as a trunk).
+- **Nightmare's Jacks** (Em3001 roller, Em8001 scissors) come out of spawn points: they are named by their point (`Em3001_0396c7336aa2`), driven like any boss, and taken out of "MoldedPool" first (a place set on a pooled body is taken and does nothing). `CFG.waves.free_jack`: a grab left the host's Jack in the bed by the wall, where he only taunted: put back where the grab began. `CFG.waves.bury`: an enemy brought to 0 by the joiner's hit stood on: its own death action is asked for. Seen: the roller Jack followed within 0.4 m, grabbed each player, died in both. NOT seen: the scissors Jacks (wave 5), two Jacks at once.
+- **Scrap is one count for both** (`CFG.scrap`, kind 79).
 - **DLC step names** with spaces or Japanese in them can be set now (`GS.ODD`).
 - **Bedroom, 21:** read only, see `DLC_PLAN.md`.
 - Test: `py -3.12 tools/lua_1394_dlc.py`.
+
+### If you take over from here (24 Dec, afternoon)
+
+What the owner asked for last, in this order: (1) Nightmare: shared scrap, the neuro pads (gas traps), the tripwire: "didnt go off" while Molded walked about; the code for it exists already (`CFG.bombs`, kind 47), it was never seen going off in Nightmare; (2) the grenade launcher's rounds should be seen flying out of the gun, not only the burst; (3) main game: Marguerite's spider door scene plays twice; the doll house in the old house does not open for the other player; Marguerite freezes going down the tunnel for the joiner; Mia's VHS: Marguerite spots you behind debris; Jack's leg cut: more animations, the missing leg, the first aid visible, and he sometimes falls into an idle taunt; (4) playtest all of that in two copies; (5) Bedroom and 21.
+
+- **His rules:** start the DLCs through the menu, not by chapter jumps. For the main game continue a save and go to the place; no jump to chapter 3 (the dinner scene). Not many long tests. Ask before publishing (alpha 57 is not asked for yet).
+- **Private rig** (`private-tests/twin`, never committed): `dlcmenu.sh N` (0 Nightmare, 1 Bedroom, 2 "21", 3 Daughters; `STOP=1` stops at the shelf), `dlcpick.sh GAP [resume]`, `play74.sh` (Daughters from the start to step 620), `nstart.sh` (Nightmare to step 100), `nplay2.sh` (to wave 2's Jacks), `both.sh` (one picture of both), `dstate.sh` / `nstate.sh`.
 
 ## 13.93 (24 Dec, v0.13 alpha 56), by Claude A: the owner's eight bugs (steroids, reload, power cable, ship flashbacks, Zoe's parts, birthday tape, winding key, shelf)
 
