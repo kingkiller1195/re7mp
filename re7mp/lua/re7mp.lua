@@ -10653,6 +10653,7 @@ enemy.GRAPPLE_NO = 19
 enemy.GRAB_KINDS = { CommonHeadButt = 1, CommonKnee = 2, CommonShovelLift = 3, CommonThrowR = 4, CommonThrowL = 5, CommonFinishNeck = 7, CommonMount = 8, CommonTurn = 0,
     -- (13.86) app.Em3600.Action.Grapple.Type, by the action's number (enemy.grab_word): Marguerite in the greenhouse
     MargThrowF = 0, MargMount = 1, MargMountFourLeg = 2, MargCell = 3, MargChoke = 4, MargDrop = 5, MargFloor = 6, MargFloorB = 7, MargWindow = 8,
+    SawCut = 1, SawCutBack = 2, -- (13.95) app.Em8001.Action.Grapple.Type
     MoldBite = 0, MoldMount = 1, MoldSlash = 2, QuickThrust = 0, FatMount = 0,
     FinishMove = 1 } -- (13.94: app.Em3002.Action.Grapple.Type, Jack in Daughters)
 -- (13.86, 24 Dec, the owner: "when she grabs and drags the second player up it doesn't grab properly") WHO CAN REALLY GRAB A JOINER. 13.49 built it for house Jack only. Seen in two copies: greenhouse
@@ -10662,6 +10663,8 @@ enemy.GRABBERS = {
     -- (13.94) JACK IN DAUGHTERS. Seen in two copies: he held the joiner's stand-in for good (FinishMove_EM, FamilyGrapple_Loop_EM) while the joiner stood free with his copy in their face.
     em3001 = { grapple = "app.Em3001Grapple", ac = "app.Em3001.Em3001ActionController", no = 16, words = { [0] = "CommonTurn", "CommonHeadButt", "CommonKnee", "CommonThrowR", "CommonThrowL" },
         kinds = { CommonTurn = 0, CommonHeadButt = 1, CommonKnee = 2, CommonThrowR = 3, CommonThrowL = 4 } }, -- (Nightmare's Jack: the same holds as in the house, other numbers)
+    -- (13.95, the numbers read in a running game, the hold NOT SEEN) Nightmare's scissors Jack: his saw, from the front and from behind. His third hold (the shotgun guard) belongs to the one with the shotgun.
+    em8001 = { grapple = "app.Em8001.Em8001Grapple", ac = "app.Em8001.Em8001ActionController", no = 13, words = { [1] = "SawCut", "SawCutBack" }, kinds = { SawCut = 1, SawCutBack = 2 } },
     em3002 = { grapple = "app.Em3002Grapple", ac = "app.Em3002.Em3002ActionController", no = 12, words = { [0] = "CommonTurn", "FinishMove" } },
     -- (13.86, the owner: "sometimes when enemies go to attack the joiner they just stand there and don't do anything for a second") THE MOLDED'S BITE is a try (4 or 5; 10 the blade's; 4 the fat one's
     -- mount) that becomes a hold only when it touches the host's own player: at a joiner it snapped at nothing and stood. reach = try action -> kind of hold.
@@ -52331,66 +52334,50 @@ function S.save(why)
 end
 
 -- The frame calls this: an error inside is written in the journal and the log (once per kind) instead of vanishing in the frame loop's pcall
--- (13.95, NOT TRIED, 24 Dec, the owner: "jack froze and also didnt go for the joiner") THE BURNING WALK THAT GETS NOWHERE. Seen: out of the car (state Final) he walks up to the player of the game that runs him for
--- his last hold (Chapter3Battle1FinalClimax), which sets the explosions off and ends the fight with him on the floor. That hold is the level's and works on that game's own player only. With that player where no way
--- leads he walked on the spot, the car blew up by its own timer 10 s later, and he was left walking there for good. So: STUCK_S on one spot, out of reach, and he is put NEAR me, on a place I have walked over
--- (in front of me if there is none): the hold and the end are his own from there. Twice at most, only before the explosion, and only in the game that runs him.
-S.last = { STUCK_S = 2.5, SPOT_M = 0.25, REACH_M = 2.2, NEAR_M = 1.6, FAR_M = 3.0, trail = {}, trail_at = -100, n = 0, errors = 0 }
-function S.last.place(x, y, z) -- where to put him: my newest step that is neither under my feet nor out of his reach
-    local L = S.last
-    for i = #L.trail, 1, -1 do
-        local t = L.trail[i]
-        local d = math.sqrt((t.x - x) ^ 2 + (t.z - z) ^ 2)
-        if d >= L.NEAR_M and d <= L.FAR_M and math.abs(t.y - y) < 0.4 then return t.x, t.y, t.z end
-    end
-    if state.local_quat then
-        local fx, _, fz = forward_of(state.local_quat)
-        local n = math.sqrt(fx * fx + fz * fz)
-        if n > 0.01 then return x + fx / n * L.NEAR_M, y, z + fz / n * L.NEAR_M end
-    end
-    return x + L.NEAR_M, y, z
+-- (13.95, 24 Dec, the owner: "jack froze and also didnt go for the joiner", "jack is still standing") BURNING JACK'S LAST HOLD ALWAYS COMES. Out of the car (state Final) he walks up to the player of the game that
+-- runs him for his last hold (Chapter3Battle1FinalClimax), which sets the explosions off, leaves him on the floor and drops his handgun. The car has a timer of 10 s of its own: with that player further away than he
+-- walks in that time (seen: 8 s of walking, still 8 m), it blew up first and he stood there for good. So: no hold ASK_S after he got out, and the game that runs him orders that very hold on its own player;
+-- missed that too (a menu, down), it is asked for after the explosion. SEEN in two copies, ordered 80 s after the explosion through a wall: the whole hold, he lies there, the G17 beside him.
+S.burn = { ASK_S = 8, AGAIN_S = 4, GIVE_UP_S = 60, tries = 0, errors = 0 }
+function S.burn.kind()
+    local B = S.burn
+    if not B.type then B.type = tonumber(sdk.find_type_definition("app.Em3000.Action.Grapple.Type"):get_field("Chapter3Battle1FinalClimax"):get_data(nil)) end
+    return B.type
 end
-function S.last.tick(now)
-    local L = S.last
-    if not (S.claim and S.claim.by == "me" and S.car and S.car.comp) then L.trail, L.since, L.n = {}, nil, 0 return end
-    if now - L.trail_at < 0.2 then return end
-    if now - L.trail_at > 1 then L.since = nil end -- (a pause is no standing still)
-    L.trail_at = now
-    local x, y, z = S.player_pos()
-    if not x then return end
-    local e = L.trail[#L.trail]
-    if not e or (e.x - x) ^ 2 + (e.z - z) ^ 2 > 0.16 then
-        L.trail[#L.trail + 1] = { x = x, y = y, z = z }
-        if #L.trail > 30 then table.remove(L.trail, 1) end
-    end
-    if S.fsm_state(S.car) ~= "Final" or L.n >= 2 then L.since = nil return end
-    local jack = S.car.comp:get_field("Enemy")
-    if not jack then return end
-    local node = jack:call("getComponent(System.Type)", sdk.typeof("via.motion.Motion")):call("getLayer", 0):call("get_HighestWeightMotionNode")
-    local p = jack:call("get_Transform"):call("get_Position")
-    local walking = tostring(node and node:call("get_MotionName")):find("BurningWalk", 1, true) ~= nil
-    local out = math.sqrt((p.x - x) ^ 2 + (p.z - z) ^ 2) > L.REACH_M or math.abs(p.y - y) > 1.5
-    if not walking or not out or not L.since or (p.x - L.x) ^ 2 + (p.z - L.z) ^ 2 > L.SPOT_M ^ 2 then
-        L.since, L.x, L.z = walking and out and now or nil, p.x, p.z
-        return
-    end
-    if now - L.since < L.STUCK_S or (CFG.guard and CFG.guard.why(now)) then return end
-    L.since, L.n = nil, L.n + 1
-    local tx, ty, tz = L.place(x, y, z)
-    S.note(string.format("burning Jack walks on the spot %.1f m from me: put at %.1f %.1f %.1f, where I have walked", math.sqrt((p.x - x) ^ 2 + (p.z - z) ^ 2), tx, ty, tz))
+function S.burn.tick(now)
+    local B = S.burn
+    if now - (B.look_at or -100) < 0.2 then return end
+    B.look_at = now
+    local comp = S.car and S.car.comp
+    local st = comp and S.fsm_state(S.car)
+    if st == "Final" and S.claim and S.claim.by == "me" then
+        if not B.at then B.at, B.asked, B.tries, B.done = now, nil, 0, nil end
+    elseif st ~= "AfterExplosion" then B.at = nil end
+    if not B.at or B.done then return end
+    if now - B.at > B.GIVE_UP_S then B.done = "given up" return end
+    local jack = comp:get_field("Enemy")
+    if not jack or not tostring(jack:call("get_Name")):match("^[Ee]m3000") then return end
+    if jack:call("getComponent(System.Type)", sdk.typeof("app.Em3000Grapple")):call("get_isGrapple") == true then B.done = B.asked and "ordered" or "by himself" return end
+    if now - B.at < B.ASK_S or B.tries >= 3 or now - (B.asked or -100) < B.AGAIN_S then return end
+    if pstat.downed or (CFG.dw and CFG.dw.dead) or CFG.busy and CFG.busy.busy or CFG.menu and CFG.menu.open then return end
+    B.asked, B.tries = now, B.tries + 1
+    S.note(string.format("burning Jack has hold of nobody %.0f s after he got out: his last hold is ordered (%d)", now - B.at, B.tries))
     CFG.marg.jobs[#CFG.marg.jobs + 1] = function() -- inside the game's own turn
         local ok, err = pcall(function()
-            local xf, pos = jack:call("get_Transform"), Vector3f.new(tx, ty + 0.02, tz)
-            local mc = jack:call("getComponent(System.Type)", sdk.typeof("app.MovementController"))
-            if mc then mc:call("warp(via.vec3, via.Quaternion)", pos, xf:call("get_Rotation")) end
-            xf:call("set_Position", pos)
+            local cc = jack:call("getComponent(System.Type)", sdk.typeof("app.Em3000.Em3000ActionController")):get_field("<myCommandActionController>k__BackingField")
+            local cur = cc:call("get_currentAction")
+            if cur then cur:set_field("IsActionEnd", true) end
+            local code = ValueType.new(sdk.find_type_definition("app.ActionCode"))
+            code:set_field("No", enemy.GRAPPLE_NO)
+            code:set_field("Type", B.kind())
+            cc:call("requestCommandAction(app.ActionCode, via.GameObject)", code, player_object())
         end)
-        if not ok then L.errors, L.last_error = L.errors + 1, tostring(err):sub(1, 100) end
+        if not ok then B.errors, B.last_error = B.errors + 1, tostring(err):sub(1, 120) S.note("his last hold could not be ordered: " .. B.last_error) end
     end
 end
 
 function S.frame(now, dt)
-    pcall(S.last.tick, now) -- (13.95)
+    pcall(S.burn.tick, now) -- (13.95)
     local ok, err = pcall(S.update, now, dt)
     if ok then return end
     S.n.errors = S.n.errors + 1

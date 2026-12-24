@@ -38,14 +38,16 @@ ok(E('A.rg.body({ slot = 3 }) == OBJ3 and A.rg.body({}) == BODY'), "... at their
 ok(E('(function() SENT = {} A.rg.tell("Em3000", "CommonKnee_EM:Knee", { slot = 3 }) A.rg.tell("Em3000", "CommonKnee_EM:Knee", {}) return SENT[1] == "G|Bo b|Em3000|5.00|0.00|CommonKnee_EM:Knee" and SENT[2] == "g|Em3000|1.00|1.00|CommonKnee_EM:Knee" end)()'), "... told by name; the first joiner's as before")
 ok(E('(function() A.rg.SLOTS = false local r = not A.rg.takes("Em3000", { slot = 3 }, "CommonKnee_EM:Knee") and A.rg.takes("Em3000", {}, "CommonKnee_EM:Knee") A.rg.SLOTS = true return r end)()'), "the switch: off = as before 13.95")
 # burning Jack
-L.execute("""ME = { 0, 0, 0 } JP = { x = 6, y = 0, z = 0 } CLIP = "em3000_Hands_BurningWalk_Loop" ST = "Final" WARP = nil forward_of = function() return 0, 0, 1 end state.local_quat = {} Vector3f = { new = function(x, y, z) return { x = x, y = y, z = z } end }
-sdk.typeof = function(t) return t end
-JACK = { call = function(_, m, t) if m == "get_Transform" then return { call = function(_, w, v) if w == "set_Position" then WARP = v JP = v return end return w == "get_Position" and JP or {} end } end
-  if t == "app.MovementController" then return { call = function() end } end return { call = function() return { call = function() return { call = function() return CLIP end } end } end } end }
-S = { claim = { by = "me" }, car = { comp = { get_field = function() return JACK end } }, fsm_state = function() return ST end, note = function() end, player_pos = function() return ME[1], ME[2], ME[3], {} end }""")
-L.execute(cut("S.last = { STUCK_S", "\nfunction S.frame(now, dt)") + "function run(a, b) for t = a, b, 0.2 do S.last.tick(t) end for _, j in ipairs(CFG.marg.jobs) do j() end CFG.marg.jobs = {} end")
-ok(E('(function() ST = "Exec" ME = { -2, 0, 0 } S.last.tick(299) ME = { 0, 0, 0 } ST = "Final" run(300, 302) return WARP == nil end)()'), "burning Jack stands 2 s: left alone")
-ok(E('(function() run(302.2, 303.4) return WARP ~= nil and math.abs(WARP.x + 2) < 0.01 end)()'), "2.5 s on one spot, out of reach: put where I have walked")
-ok(E('(function() WARP, JP = nil, { x = 6, y = 0, z = 0 } for i = 0, 40 do JP = { x = 6 - i * 0.1, y = 0, z = 0 } S.last.tick(310 + i * 0.2) end return WARP == nil and #CFG.marg.jobs == 0 end)()'), "he walks: left alone")
-ok(E('(function() JP, ST = { x = 6, y = 0, z = 0 }, "AfterExplosion" run(330, 340) ST = "Final" S.claim.by = "peer" run(341, 350) return WARP == nil end)()'), "not after the explosion, not in the game that only watches")
+L.execute("""HELD, ST, ORD, pstat, CFG.dw = false, "Exec", 0, {}, {} enemy.GRAPPLE_NO = 19 ValueType = { new = function() return { set_field = function(s, k, v) s[k] = v end } end } player_object = function() return "me" end
+sdk.typeof = function(t) return t end sdk.find_type_definition = function() return { get_field = function() return { get_data = function() return 12 end } end } end
+CC = { call = function(_, m, c, who) if m == "get_currentAction" then return nil end ORD = ORD + 1 LAST = c.No .. "/" .. c.Type .. "/" .. who end }
+JACK = { call = function(_, m, t) if m == "get_Name" then return "Em3000" end if t == "app.Em3000Grapple" then return { call = function() return HELD end } end return { get_field = function() return CC end } end }
+S = { claim = { by = "me" }, car = { comp = { get_field = function() return JACK end } }, fsm_state = function() return ST end, note = function() end }""")
+L.execute(cut("S.burn = { ASK_S", "\nfunction S.frame(now, dt)") + "function run(a, b) for t = a, b, 0.25 do S.burn.tick(t) for _, j in ipairs(CFG.marg.jobs) do j() end CFG.marg.jobs = {} end end")
+ok(E('(function() run(290, 300) ST = "Final" run(300, 307.5) return ORD == 0 end)()'), "burning Jack: 7.5 s to walk up by himself")
+ok(E('(function() run(307.75, 309) return ORD == 1 and LAST == "19/12/me" end)()'), "8 s and he holds nobody: his last hold is ordered on me, once")
+ok(E('(function() HELD = true run(309, 320) HELD = false run(320, 340) return ORD == 1 end)()'), "he has me: nothing more, also when it is over")
+ok(E('(function() ST = "Exec" run(400, 401) ST = "Final" pstat.downed = true run(401, 412) ST = "AfterExplosion" S.claim = nil pstat.downed = false run(412, 413) return ORD == 2 end)()'), "I was down: after the explosion")
+ok(E('(function() run(413, 480) return ORD == 4 end)()'), "three times at most")
+ok(E('(function() ST = "Exec" run(500, 501) ST, S.claim = "Final", { by = "peer" } run(501, 520) return ORD == 4 end)()'), "not in the game that only watches")
 print("all fine" if not bad else f"{bad} FAILED"); raise SystemExit(bad)
