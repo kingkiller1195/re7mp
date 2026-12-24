@@ -1,5 +1,12 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.87 (not released), 24 Dec, by Claude A: turning the stove on (Lucas's birthday room, tape and Ethan's)
+
+- **The owner: turning it on did not sync, using things on it did.** Cause proven: `sm1790_StoveBurner01A_OnOff` has two machines and the first one found is its animation's (`Gimmick_Open_PauseStart`), so up to 13.83 no press was ever seen (the 23 Dec files, build 13.67: no stove line at all, the candle's are there). 13.84 (alpha 52) takes the level's own machine.
+- **New:** the press was told once and could be lost (room not in, loaded again, a scene). Fields in `GS.RUN_ON`: `retell_s` (that it is lit is told every 5 s, nothing happens where it is lit already), `not_yet` (waits while mine is being set up), `in_scene`. The second stove row was never reached: removed.
+- **Seen in two copies (Ethan's section):** the joiner's press lights the host's; the host's stove put back to unlit is lit again in a few seconds. The host's press was seen on 13.86. **Not seen:** the tape itself (no save there; same object name and place in the owner's tape log), the flame head-on.
+- Read in a report: gimmick sync lines "turned the stove on", counter `retold`.
+
 ## 13.86 (24 Dec, v0.13 alpha 53): the car fight, Eveline's last battle, Marguerite in the greenhouse, the Molded's holds, nests, crates, 4 players
 
 The owner: "make sure that Jack car fight goes down as natively as possible for both people", "the eveline final boss fight where she is completely unsynced and her health that shows is inaccurate". Both tried in two linked copies.

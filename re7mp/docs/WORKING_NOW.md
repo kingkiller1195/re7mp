@@ -10,6 +10,10 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
+### 24 Dec, Claude A: 13.87 (turning the stove on) is pushed, not released. Nothing claimed; next free build 13.88, next alpha 54 (ask the owner)
+
+- **Next:** the owner's playtest of the stove in the birthday tape. Details: HANDOFF_NOTES, 13.87.
+
 ### 24 Dec, Claude A: 13.86 (car fight, Eveline's last battle, Marguerite in the greenhouse, Molded holds, nests, crates, 4 players) = v0.13 alpha 53 on the owner's word, tried in two copies. Nothing claimed; next free build 13.87, next alpha 54 (ask the owner)
 
 - **Coded, never seen:** the joiner shooting Marguerite off the wall while she makes a nest; the blade arm's hold, crawlers and the fat Molded on the joiner; the flamethrower's fire with the real weapon. Highest message kind in use: 74.

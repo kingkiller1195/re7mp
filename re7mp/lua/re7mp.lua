@@ -40322,7 +40322,11 @@ GS.RUN_ON = {
     -- (13.42, 22 Dec 03:49 report, the owner: "the oven switch in the happy birthday tape doesnt switch on for both players", "the oven stove should sync for ethans section too") THE STOVE'S KNOB.
     -- Prefab sm1790_StoveBurner01A/OnOff/FSM_Gimmick.fsm (pak entry 33029): newstateA0E40440 waits for the press (InteractTest), Burner_On turns the knob on the stove itself, then the tape check and
     -- the flame (Start_Timeline_On..., Burner_Loop). A prop's machine is otherwise never set (12.90); this one plays nothing on a player after its first state. NOT VERIFIED: its object's name.
-    { pat = "^sm1790_StoveBurner01A_OnOff$", from = "newstateA0E40440", set = "Burner_On", again = true, what = "turned the stove on" },
+    -- (13.87, 24 Dec, the owner: "turning on the stove didn't sync for both happy birthday and Ethan section ... when you light things on it it is synced") PROVEN: the stove has two machines, and the first one
+    -- found was its animation's (Gimmick_Open_PauseStart), so no press was ever seen here up to 13.83 (the 23 Dec files: not one line about it, while the candle's came across). 13.84 takes the right one. The
+    -- press was still told ONCE: lost when the other game's room was not in yet, was loaded again, or its stove was not ready. It only ever goes on, never off, so "it is lit" is told again every retell_s.
+    { pat = "^sm1790_StoveBurner01A_OnOff$", from = "newstateA0E40440", set = "Burner_On", again = true, in_scene = true, not_yet = { Default = true },
+        rest = { Burner_Loop = true, EndState = true }, retell_s = 5, what = "turned the stove on" },
     { pat = "^%d+_FinishItemSelectReaction_", from = "State00", set = "SelectSuccess", in_scene = true, what = "injects the serum" },
     { pat = "^%d+_MiaChoice$", from = "newstate21FFFD93", set = "PLControl", in_scene = true, choice = true, what = "chose Mia" },
     { pat = "^%d+_ZoiChoice$", from = "newstate21FFFD93", set = "PLControl", in_scene = true, choice = true, what = "chose Zoe" },
@@ -40365,10 +40369,6 @@ GS.RUN_ON = {
         unless = "c03_4_Main_PazzleRoom_CandleSetCake", wait = "newstate958023C1", flag_s = 2, done = { AdvancedEnd = true } },
     { pat = "^1030_DollRoomInteractON$", enter = {}, set = "AdvancedEnd", in_scene = true, what = "can use the things in the room", flag = "c03_4_Main_PazzleRoom_CandleOn",
         unless = "c03_4_Main_PazzleRoom_CandleSetCake", wait = "newstateE7AAF5CA", flag_s = 2, done = { StateEnd = true, AdvancedEnd = true } },
-    -- (13.12, 19 Dec, the owner: "the oven isnt synced") THE STOVE. Its knob is not an on/off switch: a press starts the stove's own script (Burner_On, some clicks, Start_Timeline_On, Burner_Loop = lit),
-    -- and a press during the clicks does nothing. The presses were copied one by one, a second apart, so one game's stove could be lit and the other's not. Now "it is lit" is told (every time: again).
-    { pat = "^sm1790_StoveBurner", enter = { Start_Timeline_On = true, Burner_Loop = true }, set = "Start_Timeline_On", in_scene = true, again = true, what = "lit the stove",
-        done = { Start_Timeline_On = true, Burner_Loop = true } },
     -- (the owner: "dont solve when the other player solves it, it also opens for them but the lock itself persists") the two locks: Open sets the box / the door, then takes the lock away. Only
     -- "in its screen" (State01) was copied, the solved step never ("not set here: it would take over my player"). My own lock screen is shut first, if I am in it.
     { pat = "^%d+_SignLock$", enter = { Open = true, InteractOnOff = true }, set = "Open", in_scene = true, padlock = true, what = "solved the picture lock", done = { Open = true, InteractOnOff = true } },
@@ -40657,6 +40657,7 @@ function GS.serve_run(key, r, list, now, u)
     local s, cur = list[#list], GS.state(r.fsm)
     local function drop() for _ = 1, #list do table.remove(list, 1) end end
     if u.again then r.ran_on = nil end -- (13.12) the stove: lit as often as they light it
+    if u.not_yet and u.not_yet[cur] and now - s.at <= GS.SCENE_WAIT_S then return false end -- (13.87) mine is only being set up
     if r.ran_on or GS.ran_out(u, cur) or now - s.at > (u.wait_s or GS.SCENE_WAIT_S) then
         if not r.ran_on and not u.again then GS.note(string.format("%s: the other player %s; mine is in %s already: left alone", key, u.what, tostring(cur))) end
         r.ran_on = true
@@ -40985,11 +40986,20 @@ function GS.read(now)
         if st and mine and not r.met then -- (13.54) the first look at a machine: one that rests at its end already (after a load, or its room came in) is told once; where it is there already nothing happens
             r.met = true
             local u = GS.run_on(r.name)
-            if u and u.rest and u.rest[st] then
+            if u and u.rest and u.rest[st] and not u.retell_s then
                 GS.seq = GS.seq + 1
                 net_send(GS.MSG, string.format("%d|%s|%d|%s|%s|0", GS.seq, key, r.steps, u.from, st))
                 GS.n.rest_told = (GS.n.rest_told or 0) + 1
             end
+        end
+        if st and mine and now - (r.retold or -100) >= 5 then -- (13.87) the stove: that it is lit is told again and again; where it is lit already nothing happens
+            local u = GS.run_on(r.name)
+            if u and u.retell_s and u.rest[st] and now - (r.retold or -100) >= u.retell_s and not (CFG.guard and CFG.guard.why(now) == "loading") then
+                GS.seq = GS.seq + 1
+                net_send(GS.MSG, string.format("%d|%s|%d|%s|%s|0", GS.seq, key, r.steps, u.from, u.set))
+                GS.n.retold = (GS.n.retold or 0) + 1
+            end
+            r.retold = now
         end
         if st and r.st and st ~= r.st then
             local dwell = now - (r.since or now)
