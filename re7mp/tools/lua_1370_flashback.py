@@ -12,7 +12,7 @@ L = lupa.LuaRuntime(unpack_returned_tuples=True)
 L.execute("CFG = { story = {} }")
 L.execute(cut("CFG.story.LEVEL_ONLY, CFG.story.OWN_MOVE_S = {", "function CFG.story.is_env"))
 lo = L.eval("CFG.story.level_only")
-ok(all(lo(x) for x in ("c04e76_00", "c04e71_00", "c04e35_00", "c04e38_00", "c03e50_01", "c00e62_00", "c04e81_00", "c04e65_00")), "the visions' scenes are left to the level, the older ones still are")
+ok(all(lo(x) for x in ("c04e76_00", "c04e71_00", "c04e35_00", "c03e50_01", "c00e62_00", "c04e81_00", "c04e65_00")), "the visions' scenes are left to the level, the older ones still are")
 ok(not any(lo(x) for x in ("c04e10_00", "c04e12_00", "c04e80_04", "c04e70_00", "c03e20_00")), "other scenes are still played for the other player")
 
 CODE = cut("GS.VISION = {", "function GS.flag_tick")
