@@ -5641,6 +5641,12 @@ function CFG.body.ready()
 end
 
 -- 9.32: is this part's mesh loaded? (A part with no readable MeshReady counts as ready: the scene's own parts always were.)
+-- (13.94, 24 Dec, the owner, watching: "the leg isnt on the ground and neither is the bottle") A MODEL MADE HERE STAYS WHERE IT WAS MADE. Measured: the object was at its place, "drawn", and the renderer had its box
+-- at 0, 0, 0 for good (get_WorldAABB); none of the mesh's own switches changed that. With a via.motion.Motion on the object (every body has one) the picture follows it. The same for the bombs nobody saw (13.74, 13.79).
+function CFG.body.follows(go, mc)
+    pcall(function() if go:call("getComponent(System.Type)", sdk.typeof("via.motion.Motion")) == nil then go:call("createComponent", sdk.typeof("via.motion.Motion")) end end)
+    pcall(function() mc:call("set_DrawDefault", true) mc:call("set_StaticMesh", false) mc:call("set_OcclusionCulling", false) end)
+end
 function CFG.body.part_ready(mc)
     local mr = CFG.mprobe.try(mc, { "get_MeshReady" })
     return mr ~= false
@@ -22311,6 +22317,7 @@ function S.fly_make(m, key)
     if not m.mc then m.dead = "no mesh component" return end
     B.give_resource(m.mc, { "setMesh", "set_Mesh" }, mh, { "getMesh", "get_Mesh" }, true)
     B.give_resource(m.mc, { "setMaterial", "set_Material" }, th, { "get_Material", "getMaterial" }, true)
+    B.follows(go, m.mc)
     m.xf, m.go = go:call("get_Transform"), go
     m.smoke = S.fx_part(F[3], "re7mp_round_smoke_" .. key, S.fx_folder())
     if m.smoke then m.smoke.fx:call("set_Action", 2) end
@@ -29009,7 +29016,7 @@ CFG.biorand = { on = true, MSG = 66, SEND_S = 60, RETRY_S = 5, EVERY = 1, LOOK_S
         serumcomplete = true, candlelighted = true, masterkey = true, serummateriala = true, serummaterialb = true, serumtypee = true, brokenshotgun = true, brokenshotgundb = true, candle = true,
         balloonbomb = true, springcoil = true, skinnydoll = true, screwfinger = true, quill = true, valve = true, cabinkey = true, repairkit = true, toyshotgun = true, dummyaxe = true },
     -- no keys: nothing is locked by them, so it does not matter where a seed puts them (the first one takes it, as in normal play)
-    STAY_WORDS = { "footage", "videotape", "vhs", "coin", "steroid", "stabili", "stimulant", "depressant", "treasuremap" }, -- (13.93: the game's own names for the steroids and the stabiliser)
+    STAY_WORDS = { "footage", "videotape", "vhs", "coin", "steroid", "stabili", "stimulant", "depressant", "treasuremap", "handcutoff" }, -- (13.93: the game's own names for the steroids and the stabiliser)
     CLASH = { only_me = true, only_them = true, other_seed = true, other_files = true },
     n = { sent = 0, heard = 0, kept_mine = 0, kept_theirs = 0, held = 0 } }
 do
@@ -58661,6 +58668,7 @@ function LC.make(kind) -- inside GameManager.doUpdate
     c.mc = go:call("createComponent", sdk.typeof("via.render.Mesh"))
     B.give_resource(c.mc, { "setMesh", "set_Mesh" }, mh, { "getMesh", "get_Mesh" }, true)
     B.give_resource(c.mc, { "setMaterial", "set_Material" }, th, { "get_Material", "getMaterial" }, true)
+    B.follows(go, c.mc)
     LC.n.made = LC.n.made + 1
     LC.note(kind .. ": made")
 end
@@ -60151,6 +60159,7 @@ function R.make(rec)
     if rec.mc == nil then rec.dead = "no mesh component" return end
     B.give_resource(rec.mc, { "setMesh", "set_Mesh" }, mh, { "getMesh", "get_Mesh" }, true)
     B.give_resource(rec.mc, { "setMaterial", "set_Material" }, th, { "get_Material", "getMaterial" }, true)
+    if B.follows then B.follows(go, rec.mc) end -- (13.94)
     R.n.made = R.n.made + 1
 end
 function R.job(rec, f)
