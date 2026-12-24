@@ -8,7 +8,7 @@ def ok(c, what):
     global bad; bad += not c; print("ok   " if c else "FAIL ", what)
 # 1. the host's game over
 def death(role, kind, wipe="true", downed="false", mode=4):
-    L = LuaRuntime(); L.execute(f'''KILLED = 0 state = {{ role = "{role}" }} pstat = {{ downed = {downed}, bleed = {{ on = true }} }} chat_add = function() end say = chat_add
+    L = LuaRuntime(); L.execute(f'''KILLED = 0 CFG = {{}} state = {{ role = "{role}" }} pstat = {{ downed = {downed}, bleed = {{ on = true }} }} chat_add = function() end say = chat_add
 RE7 = {{ kill_local_player = function() KILLED = KILLED + 1 return true end }}
 death = {{ mode = {mode}, exec_wipe = {wipe}, received = 0, exec_skipped = 0, exec_received = 0, suppress_until = -1 }}''')
     L.execute(cut("local function apply_remote_death(", "\nnet_on(DEATH_MSG").replace("local function", "function", 1)); L.execute(f'apply_remote_death("P", "{kind}")'); return L.eval("KILLED")

@@ -10095,6 +10095,10 @@ function CFG.mold.add(scene, out, old, now)
                     end
                     if rec then
                         rec.spawn, rec.family = p.id, base
+                        -- (13.94, 24 Dec, the owner: "the 2 jacks arent synced") NIGHTMARE'S JACKS (Em3001 with the roller, Em8001 with the scissors, two at a time) come out of spawn points as the Molded do, and
+                        -- a body with one was left to the copy code, which takes Molded and insects only: nobody drove them, the joiner's ran on his own AI. They are bosses like any other; their
+                        -- point's id tells the two apart, and it is the same in both games.
+                        if base:match("^[Ee]m3001$") or base:match("^[Ee]m8001$") then rec.spawn, rec.point, rec.name = nil, p.id, base .. "_" .. p.id end
                         -- (12.154, the owner: "the bugs that fly in the old house should follow the same logic as the molded") the insects (Em5400, Em5510, Em5511, Em5520...) too: both files
                         -- say "Em5400 is out (spawn point 30029043c3f1)", but only an Em4### got its point's id in its name, so the joiner never took one as a copy (molded_copies: none)
                         if base:match("^[Ee][Mm][45]%d%d%d$") then rec.name = base .. "_" .. p.id end
@@ -10644,6 +10648,8 @@ enemy.GRAB_KINDS = { CommonHeadButt = 1, CommonKnee = 2, CommonShovelLift = 3, C
 enemy.GRABBERS = {
     em3000 = { grapple = "app.Em3000Grapple", ac = "app.Em3000.Em3000ActionController" },
     -- (13.94) JACK IN DAUGHTERS. Seen in two copies: he held the joiner's stand-in for good (FinishMove_EM, FamilyGrapple_Loop_EM) while the joiner stood free with his copy in their face.
+    em3001 = { grapple = "app.Em3001Grapple", ac = "app.Em3001.Em3001ActionController", no = 16, words = { [0] = "CommonTurn", "CommonHeadButt", "CommonKnee", "CommonThrowR", "CommonThrowL" },
+        kinds = { CommonTurn = 0, CommonHeadButt = 1, CommonKnee = 2, CommonThrowR = 3, CommonThrowL = 4 } }, -- (Nightmare's Jack: the same holds as in the house, other numbers)
     em3002 = { grapple = "app.Em3002Grapple", ac = "app.Em3002.Em3002ActionController", no = 12, words = { [0] = "CommonTurn", "FinishMove" } },
     -- (13.86, the owner: "sometimes when enemies go to attack the joiner they just stand there and don't do anything for a second") THE MOLDED'S BITE is a try (4 or 5; 10 the blade's; 4 the fat one's
     -- mount) that becomes a hold only when it touches the host's own player: at a joiner it snapped at nothing and stood. reach = try action -> kind of hold.
@@ -10721,7 +10727,7 @@ function enemy.grab_told(rest)
     enemy_note(string.format("%s: the host's grab %s is on me: my game's own does it", name, grab))
 end
 function enemy.order_grab(root, GL, now)
-    local kind = enemy.GRAB_KINDS[tostring(GL.grab):match("^(%a+)_EM") or ""]
+    local kind = ((enemy.grabber(root.name) or {}).kinds or enemy.GRAB_KINDS)[tostring(GL.grab):match("^(%a+)_EM") or ""]
     if not kind or not enemy.grabber(root.name) or now - (GL.ordered_at or -100) < 0.1 or (CFG.dw and CFG.dw.dead) then return end
     GL.ordered_at = now
     local go, n = root.go, enemy.ordered_grabs
@@ -12434,7 +12440,7 @@ CFG.pool = {
     garage = true, GARAGE_LO = 800, GARAGE_HI = 1100, GARAGE_TOL = 1,
     BOSS_END_HP = 1, -- (12.21) a boss whose host health is at or below this is left to each game (Jack 0, Mia 1)
     BOSS = { em2000 = true, em2100 = true, em3000 = true, em3100 = true, em3200 = true, em3300 = true, em3600 = true, em6000 = true,
-        em8000 = true, em8100 = true, em8500 = true, em8900 = true, em8940 = true },
+        em8000 = true, em8100 = true, em8500 = true, em8900 = true, em8940 = true, em3001 = true, em8001 = true }, -- (13.94: the last two are Nightmare's Jacks)
     -- (12.11) JACK IN THE BOATHOUSE (Em8100, and Em8000): "his health is judged differently because of the eyes" (the owner, 26 Nov). In the host's file the main health of Em8100 fell from 30000 to
     -- 6980 and the fight ended there (the story went 500 -> 600) with the boss still above 20%: what ends it is the eyes, not the number the pool copies. So the pool writes nothing into these.
     EYES = { em8000 = true, em8100 = true },
@@ -13785,6 +13791,15 @@ function HIT.apply(e, dmg, exact)
     local eyes = false
     do
         local famx = CFG.ids and CFG.ids.family(e.name)
+        -- (13.94) Nightmare's scissors Jack is chainsaw Jack's kin (app.Em8001.Em8001DamageDecider): no made-up damage call on him either. Off his health, never below 1: the last blow is the host's.
+        if famx == "em8001" then
+            local hi = e.dmg_comp and e.dmg_comp:get_field("HealthInfo")
+            local h = hi and tonumber(hi:get_field("Health"))
+            if not h or h <= 1 then return false, h and "scissors Jack at his end: the last blow is the host's" or "its health could not be read", h, h end
+            local nh = math.max(1, h - dmg)
+            hi:set_field("Health", nh)
+            return true, "scissors Jack: taken off his health", h, nh
+        end
         if famx and CFG.pool and CFG.pool.EYES and CFG.pool.EYES[famx] then
             HIT.R.n.eyes_boss = (HIT.R.n.eyes_boss or 0) + 1
             if CFG.jackvis then pcall(CFG.jackvis.joiner_hit, e.name, HIT.r_parts, HIT.r_side) end
@@ -46254,7 +46269,7 @@ end
 -- path names Attack or Grapple) while within STRIKE_M of the other player, the joiner is told ("strike": the enemy and the damage) STRIKE_DELAY_S later if it is still that close, at most once
 -- per STRIKE_GAP_S; the joiner's game hands that damage to its own player (PlayerDamageController.addManualDamage, as the car's run-over does). Damage by family, a guess: STRIKE_DMG.
 A.STRIKE_EVERY, A.STRIKE_M, A.STRIKE_DELAY_S, A.STRIKE_GAP_S, A.GRAB_BLOCK_S = 0.1, 2.0, 0.35, 1.2, 12
-A.STRIKE_DMG = { em4000 = 250, em4100 = 120, em4200 = 300, em3000 = 350, em3100 = 300, em2000 = 250, em3300 = 300, em3500 = 250, em3600 = 250, em8000 = 350, default = 200 }
+A.STRIKE_DMG = { em4000 = 250, em4100 = 120, em4200 = 300, em3000 = 350, em3001 = 350, em8001 = 350, em3100 = 300, em2000 = 250, em3300 = 300, em3500 = 250, em3600 = 250, em8000 = 350, default = 200 }
 A.strikes = { sent = 0, heard = 0, applied = 0, failed = 0, last = "none yet" }
 function A.is_attack_clip(name, bank)
     if not bank or bank == 0 or not CFG.eanim then return false end
