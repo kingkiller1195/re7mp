@@ -10561,6 +10561,15 @@ function CFG.deadhide.mark(rec, why, c)
     D.list[#D.list + 1] = { rec = rec, go = go, at = os.clock(), why = why, c = c }
     D.n.marked = D.n.marked + 1
 end
+-- (13.97, 25 Dec, the owner: "Ragdoll sync for joiner") A MOLDED THAT FELL IS LEFT LYING. Since 13.41 / 13.86 the joiner's Molded play their own death (the 24 Dec 22:21 file: fell_own 2, fall_asked 1), but this rule was
+-- made for copies that stayed standing, and took every one away 6 s after the kill all the same ("dead here but still standing" for each Em4000 of that session), while the host's lies there until the game itself
+-- clears it. One whose death action runs has FELL_S now; with a new one waiting for a body (CFG.molded.want) it goes after HIDE_S as before, the pool is small (13.80). NOT RUN in a game.
+CFG.deadhide.FELL_S = 20
+function CFG.deadhide.falling(name, go) -- the crawler and the ordinary one: does its own death action run?
+    local fam = tostring(name):match("^[Ee]m(4[01]00)")
+    local ok, v = pcall(function() return fam ~= nil and go:call("get_Valid") == true and CFG.molded.find_comp(go, "app.Em" .. fam .. "Status", "Em" .. fam .. "Status$"):call("get_IsDeadAction") end)
+    return ok and v == true
+end
 function CFG.deadhide.update(now)
     local D = CFG.deadhide
     if #D.list == 0 then return end
@@ -10574,12 +10583,14 @@ function CFG.deadhide.update(now)
         if not it.fall_checked and now - it.at >= 0.5 and tostring(it.rec and it.rec.name):match("^[Ee]m4[012]00") then
             it.fall_checked = true
             local go, nm = it.go, tostring(it.rec.name)
-            CFG.marg.jobs[#CFG.marg.jobs + 1] = function() pcall(CFG.molded.fall, nm, go) end
+            CFG.marg.jobs[#CFG.marg.jobs + 1] = function() it.fell = D.falling(nm, go) pcall(CFG.molded.fall, nm, go) end
         end
-        if now - it.at < D.HIDE_S then keep[#keep + 1] = it
+        if now - it.at >= D.HIDE_S and it.fell == false then it.fell = D.falling(tostring(it.rec and it.rec.name), it.go) or nil end -- (one whose death was asked for)
+        if now - it.at < D.HIDE_S or it.fell and now - it.at < D.FELL_S and next(CFG.molded.want) == nil then keep[#keep + 1] = it
         else
             local okd, dead = pcall(enemy_is_dead, it.rec)
             if okd and dead == true then
+                if it.fell then D.n.fell = (D.n.fell or 0) + 1 end
                 if pcall(it.go.call, it.go, "set_DrawSelf", false) then
                     D.n.hidden = D.n.hidden + 1
                     local okb, bug = pcall(D.free_bug, it) -- (13.59)
@@ -10599,7 +10610,7 @@ end
 function CFG.deadhide.report()
     local D = CFG.deadhide
     -- (12.70) the 7 Dec files had no "dead_copies" at all: only plain numbers and text are written now
-    return { marked = D.n.marked, hidden = D.n.hidden, alive = D.n.alive, failed = D.n.failed, waiting = #D.list, bugs_freed = D.n.bugs_freed, bugs_free = D.n.bugs_free, bugs_named = D.n.bugs_named, molded_freed = D.n.molded_freed, molded_named = D.n.molded_named, last = D.last, about = "12.69: a copy the game counts dead but that still stands is hidden HIDE_S after its kill" }
+    return { marked = D.n.marked, hidden = D.n.hidden, alive = D.n.alive, failed = D.n.failed, waiting = #D.list, left_lying = D.n.fell, bugs_freed = D.n.bugs_freed, bugs_free = D.n.bugs_free, bugs_named = D.n.bugs_named, molded_freed = D.n.molded_freed, molded_named = D.n.molded_named, last = D.last, about = "12.69: a copy the game counts dead but that still stands is hidden HIDE_S after its kill" }
 end
 
 -- (13.49, 22 Dec, the testers: "molded don't flinch") A MOLDED'S CLIP CAN BE A TREE THAT CHOOSES ONE. 40/100 is no clip: it looks at where he was hit, from which side and how hard (variables of the
@@ -10663,6 +10674,7 @@ enemy.GRAB_KINDS = { CommonHeadButt = 1, CommonKnee = 2, CommonShovelLift = 3, C
     MargThrowF = 0, MargMount = 1, MargMountFourLeg = 2, MargCell = 3, MargChoke = 4, MargDrop = 5, MargFloor = 6, MargFloorB = 7, MargWindow = 8,
     SawCut = 1, SawCutBack = 2, -- (13.95) app.Em8001.Action.Grapple.Type
     MoldBite = 0, MoldMount = 1, MoldSlash = 2, QuickThrust = 0, FatMount = 0,
+    FallDownGrapple = 1, -- (13.97) app.Em3100.Action.Grapple.Type: Marguerite in the old house, see GRABBERS
     FinishMove = 1 } -- (13.94: app.Em3002.Action.Grapple.Type, Jack in Daughters)
 -- (13.86, 24 Dec, the owner: "when she grabs and drags the second player up it doesn't grab properly") WHO CAN REALLY GRAB A JOINER. 13.49 built it for house Jack only. Seen in two copies: greenhouse
 -- Marguerite's choke on the stand-in played in both games while the joiner stood free beside it with all their health, and the host's Marguerite stayed in its loop for good (minutes).
@@ -10679,6 +10691,11 @@ enemy.GRABBERS = {
     em4000 = { grapple = "app.Em4000Grapple", ac = "app.Em4000ActionController", no = 16, words = { [0] = "MoldBite", "MoldMount", "MoldSlash" }, reach = { [4] = 1, [5] = 1, [10] = 2 }, at = { [4] = 2.3, [5] = 0.6, [10] = 2.75 }, m = 1.9 }, -- (24 Dec, timed at the host: the bite (4) mounts after 2.58 s from 1.6-1.9 m; the blade (10) holds at its hit)
     em4100 = { grapple = "app.Em4100Grapple", ac = "app.Em4100ActionController", no = 23, words = { [0] = "QuickThrust" } },
     em4200 = { grapple = "app.Em4200Grapple", ac = "app.Em4200ActionController", no = 5, words = { [0] = "FatMount" }, reach = { [4] = 0 }, at = { [4] = 0.8 }, m = 2.2 },
+    -- (13.97, 25 Dec, the owner: "Marge window grab doesn't grab the joiner") MARGUERITE IN THE OLD HOUSE. At her last bit of health she throws whoever she is after to the ground and is gone (FallDownGrapple).
+    -- PROVEN by the 24 Dec 22:21 report (13.95): the joiner had shot her down to 1 of 1500, she took hold of the stand-in 1.4 m away (host 3052.3) and stood at frame 160 of 280 for 85 s with nobody in it;
+    -- the joiner stood free ("I play Handgun_Aim_Loop" all the while) and she was gone in front of them after 2.5 s. Action 23, kind 1, read in re7.exe. Her other hold (0) is the tape's, that is CFG.aim.ff's.
+    -- most = her clip is 4.7 s; leaves = she is gone after it, in the normal game too (CFG.marg.gone). NOT RUN in a game.
+    em3100 = { grapple = "app.Em3100Grapple", ac = "app.Em3100ActionController", no = 23, words = { "FallDownGrapple" }, kinds = { FallDownGrapple = 1 }, most = 8, leaves = true },
     em3600 = { grapple = "app.Em3600Grapple", ac = "app.Em3600ActionController", words = { [0] = "MargThrowF", "MargMount", "MargMountFourLeg", "MargCell", "MargChoke", "MargDrop", "MargFloor", "MargFloorB", "MargWindow" } },
 }
 -- (13.86) A HOLD THAT LEAVES ME UNDER THE MAP (seen once in the test: a pull through the ceiling where there is no hole, then 85 m down for good): until 12 s after a grab, more than BELOW_M under the
@@ -10799,7 +10816,7 @@ function enemy.grab_run(root, GL, now, ev_why)
         end
         if okg and g then
             GL.last_in = now
-            if now - GL.at < (enemy.grabber(root.name) and enemy.grabber(root.name).words and 40 or 25) then GL.untilt = math.max(GL.untilt, now + 1) -- (13.86: Marguerite's whole drag is 25 s)
+            if now - GL.at < (enemy.grabber(root.name) and (enemy.grabber(root.name).most or enemy.grabber(root.name).words and 40) or 25) then GL.untilt = math.max(GL.untilt, now + 1) -- (13.86: Marguerite's whole drag is 25 s)
             elseif not GL.ended then -- still on: it has nobody to let go of any more
                 GL.ended = true
                 CFG.marg.jobs[#CFG.marg.jobs + 1] = function() pcall(function() enemy.grab_part(root.go, root.name):call("endGrapple") end) end
@@ -10808,6 +10825,7 @@ function enemy.grab_run(root, GL, now, ev_why)
         GL.last_in = GL.last_in or now
         if GL.over then
             pcall(enemy.hold.tell, root, GL, now, true) -- (13.94) his last place
+            if (enemy.grabber(root.name) or {}).leaves then CFG.marg.left_at, GL.leaves = now, true end -- (13.97)
             net_send(enemy.hit.MSG, "o|" .. root.name)
         end
     end
@@ -11840,6 +11858,9 @@ local function enemy_update(now, dt)
         enemy_note(string.format("%s: my game's own grab window is over (%s)%s", GL.name, GL.mine and ("my Jack did " .. GL.mine) or "my Jack started no grab of his own",
             ": he follows the host's again"))
         pcall(enemy.hold.ended, GL, now) -- (13.70)
+        for _, r in ipairs(GL.leaves and enemy.local_roots or {}) do -- (13.97) the host's is put away by its level, so nothing took mine back: she would walk about here on her own
+            if r.name == GL.name and not r.spawn and not enemy.driven[r.name] then start_driving(r.name, r) end
+        end
         enemy.grab_local, GL = nil, nil
     end
     for _, root in ipairs(enemy.local_roots) do
@@ -14397,6 +14418,18 @@ function HIT.rec_read(name, dc, d, now)
     R.recent[#R.recent + 1] = string.format("%.1f %s: %.0f damage in %d record(s), part %d", now, name, sum, cnt, part)
     while #R.recent > 10 do table.remove(R.recent, 1) end
 end
+-- (13.97, 25 Dec, the owner: "Spiders and flames don't sync fully") WHAT I SET ON FIRE BURNS ON AFTER MY FLAME STOPS, and that part was thrown away. The joiner's 24 Dec 22:21 file (13.95): 199 health drops
+-- counted as not_after_attack, every one on a nest or a swarm (Em5510 40, Em5511 89, Em5520 70), the kinds that burn; Em5520_05411be742c0 "died here while the host's is alive (579 of health)" of 800.
+-- The host's body is lit for the look only (CFG.burn.light switches its burning damage off), so nobody took it off there. A fire that does damage here is one I lit: the other game's is lit here without.
+function HIT.my_fire(name, d, now)
+    local R = HIT.R
+    local ok, on = pcall(function() return CFG.burn.ac(d.go):get_field("slipWorks"):call("get_Item", 0):call("get_isActive") end) -- (0 = fire)
+    R.fire = R.fire or {}
+    if ok and on == true then R.fire[name] = now end
+    if not (R.fire[name] and now - R.fire[name] <= 0.3) then return false end -- (the last bite and the end of the fire come together)
+    R.n.by_fire = (R.n.by_fire or 0) + 1
+    return true
+end
 -- (12.136) my copy's health: a drop since the last read that the health pool did not make is a hit of mine (unless the hit list already sent it this tick)
 function HIT.hp_read(name, dc, d, now, by_list)
     local R = HIT.R
@@ -14414,7 +14447,9 @@ function HIT.hp_read(name, dc, d, now, by_list)
     -- (12.178) the two Jacks: a hit record of mine is proof enough (a running chainsaw cuts without a new swing)
     -- (13.20) and every other enemy. Two testers' report on 13.14: three Molded died on the joiner's side with 2721, 2825 and 842 left on the host's, 46 health drops counted as not_after_attack
     local rec = R.part and R.part[name]
-    if not (HIT.my_attack_at and now - HIT.my_attack_at <= R.ATTACK_WIN_S) and not (rec and now - rec.at <= 0.6) then
+    local burns = false
+    if tostring(name):match("^[Ee]m[45]") and not (HIT.my_attack_at and now - HIT.my_attack_at <= R.ATTACK_WIN_S) and not (rec and now - rec.at <= 0.6) then burns = HIT.my_fire(name, d, now) end
+    if not burns and not (HIT.my_attack_at and now - HIT.my_attack_at <= R.ATTACK_WIN_S) and not (rec and now - rec.at <= 0.6) then
         R.n.not_after_attack = (R.n.not_after_attack or 0) + 1
         local fk = "not_after_attack_" .. tostring(name):sub(1, 6) -- (13.40) by kind: are the flying bugs' drops among them? (the owner: "I cant do damage to the flying bugs")
         R.n[fk] = (R.n[fk] or 0) + 1
@@ -21307,6 +21342,15 @@ local function player_parts()
     return { p = p, gea = obj(gea), po = obj(po), mo = obj(mo) }
 end
 
+-- (13.97, 25 Dec, the owner: "Stands up too early during Lucas TV") LUCAS'S VIDEO IS LONGER THAN THE GUARD. PROVEN by the host's 23 Dec 22:47 file (13.67, the guard is the same since 12.31g): sat down at 6339.0,
+-- the video from 6342.8, "the player was left in a scene's part for 120 s: ended it" at 6463.9, and the game's own fright (the end of the video) only at 6468.7. In the chair he waits for the video, on purpose.
+U.TV_S, U.TV_STEPS = 240, { StartEvent = true, VideoStart = true, TvExplosion = true, OpenDoor = true, PlayerStand = true }
+function U.at_the_tv()
+    for _, r in pairs(CFG.gsync and CFG.gsync.m or {}) do
+        if tostring(r.name):match("^sm1763_Char12A_Sit") and U.TV_STEPS[r.st] and not r.tv then return true end -- (r.tv: the other player sits, not me)
+    end
+    return false
+end
 function U.update(now)
     if not U.on or tracer.unstick_suspect then return end
     if now - U.at < U.EVERY_S then return end
@@ -21334,7 +21378,7 @@ function U.update(now)
             U.part_since = nil
         else
             U.part_since = U.part_since or now
-            if now - U.part_since >= U.PART_S then
+            if now - U.part_since >= (U.at_the_tv() and U.TV_S or U.PART_S) then
                 U.part_since = nil
                 pcall(tracer.crumb, "unstick", "endCompleteAction(false)")
                 local okc = pcall(function() return pp.gea:call("endCompleteAction(System.Boolean)", false) end)
@@ -23242,6 +23286,7 @@ function CFG.bday.theirs(key, state_to, fsm, now) -- their item use was just don
         P.drop_cake()
         pcall(function() fsm:add_ref() end)
         P.cake = { fsm = fsm, at = now }
+        if tostring(state_to):find("CandleStart", 1, true) then P.bring = { at = now } end -- (13.97) see CFG.bday.bring_tick
     elseif key:find("Fsm_InventorySelect1_Coil", 1, true) then P.key_at, P.key_why = now + 1, "it is in the clown now" end -- (13.59: they used the one I carry)
     if key:find("BalloonSetGimmick", 1, true) then
         pcall(function() fsm:add_ref() end)
@@ -23285,6 +23330,24 @@ function CFG.bday.cake_tick(now)
     P.n.cake_freed = (P.n.cake_freed or 0) + 1
     P.note(string.format("the cake's step locked my player for the other player's candle: free again %.1f s after it", now - c.at))
     P.drop_cake()
+end
+-- (13.97, 25 Dec, the owner: "Happy birthday teleport to player that put candle on cake") WHOEVER IS ELSEWHERE IS BROUGHT TO THE CAKE. READ in the level's files: when the cake burns, 1070_WallOn puts the
+-- secret door's wall back (sm1801, object and collision on), so one who was still in the other rooms was shut out of the end of it. Never out of a scene or a menu (CFG.tp.why_not says when); given up after BRING_S. NOT RUN in a game.
+CFG.bday.BRING_S, CFG.bday.BRING_M = 20, 3
+function CFG.bday.bring_tick(now)
+    local P, b = CFG.bday, CFG.bday.bring
+    if not b then return end
+    if now - b.at > P.BRING_S then P.bring = nil return end
+    if now - b.at < 0.5 or now - (b.tried or -100) < 1 then return end
+    b.tried = now
+    local a, q = state.local_pos, state.render_pos or (state.remote and state.remote.pos)
+    if not (a and q and tonumber(q.x)) then return end
+    if (a.x - q.x) ^ 2 + (a.z - q.z) ^ 2 <= P.BRING_M ^ 2 then P.bring = nil return end
+    if CFG.tp.why_not(now) then return end -- (asked here: a second call of CFG.tp.go within some seconds overrules it)
+    P.bring = nil
+    P.n.brought = (P.n.brought or 0) + 1
+    P.note("the candle is on the cake: brought to the other player")
+    CFG.tp.go(now, "the candle is on the cake")
 end
 -- a level script of the room by its name: its machine, or nil
 function CFG.bday.machine(name)
@@ -23790,13 +23853,13 @@ function CFG.bday.update(now)
     local P = CFG.bday
     if not P.on or now - P.at < P.EVERY then return end
     P.at = now
-    if CFG.busy and CFG.busy.busy then P.arms, P.theirs_arms, P.skips, P.cake, P.bomb, P.wall, P.key_at = nil, {}, {}, nil, nil, nil, nil P.rain_forget()
+    if CFG.busy and CFG.busy.busy then P.arms, P.theirs_arms, P.skips, P.cake, P.bomb, P.wall, P.key_at, P.bring = nil, {}, {}, nil, nil, nil, nil, nil P.rain_forget()
         if not P.pad.loading then P.pad.loading = true P.pad_forget() end -- (13.68: what is heard during the load is kept)
         return
     end
     P.pad.loading = nil
     pcall(P.skip_tick, now)
-    for _, f in ipairs({ P.cake_tick, P.key_tick, P.bomb_tick, P.wall_tick, P.rain_tick, P.pad_tick, P.pad_trap }) do -- (13.59)
+    for _, f in ipairs({ P.cake_tick, P.key_tick, P.bomb_tick, P.wall_tick, P.rain_tick, P.pad_tick, P.pad_trap, P.bring_tick }) do -- (13.59)
         local ok, err = pcall(f, now)
         if not ok then P.last_error = tostring(err):sub(1, 140) end
     end
@@ -32438,7 +32501,12 @@ function W.their_weapon()
     -- (13.51, 23 Dec, the owner: "the corrosive isnt shown on the other player while using it on the door") as long as their move lasts, whatever was told about the hand
     local path = J.remote and J.remote.path
     if type(path) == "string" then
-        for _, g in ipairs(W.MOVE_TOOLS) do if path:find(g.list, 1, true) then return g, true end end
+        for _, g in ipairs(W.MOVE_TOOLS) do
+            if path:find(g.list, 1, true) then
+                if g.list == "sm1790" and CFG.anchor and CFG.anchor.pinned then return nil, true end -- (13.97) the real doll is in the stand-in's hand
+                return g, true
+            end
+        end
     end
     -- the cutters told by the cut itself (W.scan_local, at the joint) come too late and are not shown; cutters really held have the game's own place in the hand (13.59: those were left out too)
     if W.got and W.got.key == W.CUTTERS.key and (W.got.grip == nil or W.got.grip == W.CUTTERS.grip) then return nil, false end
@@ -41579,6 +41647,15 @@ GS.RUN_ON = {
     -- the playroom door tied with the rope (the rope is one for both; theirs is used, mine has none)
     { pat = "^Fsm_InteractRope$", enter = { DoorLocked = true }, set = "DoorLocked", rest = { DoorLocked = true }, from = "InteractTest_AfterEvent", in_scene = true, wait_s = 120, what = "tied the playroom door",
         done = { DoorLocked = true, DoorOpened = true, AfterEscapeEnd_NonRope = true, AfterEscapeEnd_Rope = true } },
+    -- (13.97, 25 Dec, the owner: "Wall doesn't break when crawler jumps out of it") THE CRAWLER'S WALL IN THE BASEMENT (Lucas's part). READ in the level's files: 40_EmGen4100_Bossbeyamae00 (Moldeads, chapter 3_4) lets
+    -- the crawler out, waits 0.3 s and then does the wall: the whole one (sm9451_RightAreaCrashWall01), a shelf, boxes and rubble away, the breaking one on, setBreak, its collision. It waits for ITS OWN game's
+    -- player, and was on no list here ("boss" in its name). So the other game got the crawler as a copy and at most the breaking (13.49, the object may still be switched off there), behind the whole wall.
+    -- Only the wall step is done here: the crawler comes from the host as before. Its machine does not run at all before its own trigger (app.TriggerInAction starts it with setExecute, read in re7.exe), so it is
+    -- started here first; my own trigger later finds it at its end. NOT RUN in a game.
+    { pat = "^40_EmGen4100_Bossbeyamae00$", enter = { newstate351F5F5C = true }, set = "newstate351F5F5C", only = { newstate2F5975BB = true, newstate2CC932C5 = true }, in_scene = true, wait_s = 600, keep_s = 600,
+        what = "had the crawler come through the wall", done = { newstate351F5F5C = true },
+        busy = function() return scene_object():call("findGameObject(System.String)", "sm9451_RightArea_BreakableWall") == nil end, -- (that hallway is not loaded here yet)
+        before = function(r) r.fsm:call("setExecute(System.Boolean)", true) end },
     -- (13.94, the owner: "the timer and tone shading shift also dont sync") NIGHTMARE: the last rush of a wave begins after a wait of each game's own (140 to 200 s) and turns the light to night
     { pat = "^Fsm_EnemyRushControl$", enter = { Activate1 = true, StopReqpawn = true, BossEvent = true, SetStateSound = true, EnemyIsAllSuspendOrKill = true }, set = "Activate1", only = { State00 = true }, in_scene = true, wait_s = 30, what = "has the last rush",
         done = { Activate1 = true, StopReqpawn = true, BossEvent = true, SetStateSound = true, EnemyIsAllSuspendOrKill = true, Activate2 = true, StateEnd = true } },
@@ -48989,7 +49066,33 @@ A.NEAR_PART_M, A.NEAR_PART_DY = 2.0, 2.5
 -- level files, not seen. Their body has its own copy (CFG.wmesh, W.MOVE_TOOLS); this one is kept undrawn as long as the move plays on the stand-in. Nothing is pointed anywhere else, and the game
 -- switches the object on again the next time (setupActivate -> Util.setActive(go, isUpdate, isDraw)). Asked every frame (CFG.wmesh.tick); says once per move what it hid.
 A.HAND_JOINTS = { R_Wep = true, R_Hand = true, L_Wep = true, L_Hand = true }
+-- (13.97, 25 Dec, the owner: "Happy birthday straw doll isn't on fire when it's lit") THE DOLL OVER THE STOVE IS THE REAL ONE, IN THE STAND-IN'S HAND. The host's 23 Dec 22:09 file: "the lock's own sm1816_StrawDoll_BurnerBom was in my
+-- hand: hidden (their body holds a copy)" 2882.7, and the stove's machine 2 s later in 3642BE1C, the step that lights it. READ in the level's files: that step starts the fire, the burning of its skin and its
+-- sound on THAT object, so the copy in their hand stayed whole. Read in re7.exe: updateRootObject keeps the root object it has (RootObjTemp) and only looks for the player when it has none, so the part
+-- is given the stand-in and its joint before it starts; both are emptied after the move and the game finds them again by itself. No copy meanwhile (CFG.wmesh). NOT RUN in a game.
+A.PIN, A.pinned = { ["_sm1816$"] = true }, nil
+function A.pin(gea, joint, name, now)
+    for pat in pairs(A.PIN) do
+        if tostring(name):find(pat) then
+            local j = A.xf and cc(A.xf, "getJointByName", tostring(joint))
+            if j == nil then return false end
+            local ok = pcall(function() gea:set_field("RootObjTemp", A.go) gea:set_field("RootJoint", j) end)
+            if not ok then pcall(function() gea:set_field("RootObjTemp", nil) gea:set_field("RootJoint", nil) end) return false end
+            A.pinned = { gea = gea, at = now }
+            A.n.tools_pinned = (A.n.tools_pinned or 0) + 1
+            return true
+        end
+    end
+    return false
+end
+function A.unpin(now)
+    local p = A.pinned
+    if not p or (A.event ~= nil or now - p.at < 1) and A.go ~= nil then return end
+    A.pinned = nil
+    pcall(function() p.gea:set_field("RootObjTemp", nil) p.gea:set_field("RootJoint", nil) end)
+end
 function A.hide_tools()
+    A.unpin(os.clock())
     local E = A.event
     if not (E and E.tools and E.started) then return end
     local me = player_object()
@@ -49022,7 +49125,7 @@ function A.retarget(c, key, near) -- (12.156) near: when the object and its pare
         local gea = g and cc(g, "getComponent(System.Type)", gea_type)
         if gea and #tools < 4 and cc(gea, "get_isTargetPlayer") ~= true then -- (13.59) a tool the game would put in MY hand
             local okj, jn = pcall(gea.get_field, gea, "RootJointName")
-            if okj and A.HAND_JOINTS[tostring(jn)] then tools[#tools + 1] = gea end
+            if okj and A.HAND_JOINTS[tostring(jn)] then tools[#tools + 1] = gea pcall(A.pin, gea, jn, cc(g, "get_Name"), now) end
         end
         if gea and n < A.MAX_PARTS and cc(gea, "get_isTargetPlayer") == true then
             local okA, addr = pcall(gea.get_address, gea)
@@ -57961,6 +58064,7 @@ G.BETWEEN_S = 3
 -- (13.8, "Marge was frozen and I can go through her here") after c03e66 she is gone into the side hole: my game puts her away at its end (1418.1), the copy was woken, shown and left standing there
 -- for 6 s (until the host had not listed her for 5 s). She is not woken now, and hidden at once.
 function G.gone(name, now)
+    if G.left_at and now - G.left_at < 20 and tostring(name):match("^[Ee]m3100") then return true end -- (13.97) she threw me down and left (enemy.GRABBERS)
     return tostring(name):match("^[Ee]m3600") ~= nil and G.mine ~= nil and G.mine:match("^c03e66") ~= nil and G.mine_at ~= nil and now - G.mine_at < 20
 end
 -- JOINER: is Em3600 my own game's now? (c03e65 / c03e66 play on her alone, no player part)
@@ -60644,9 +60748,42 @@ function S.serve(id, w, now)
     end
     return false
 end
+-- HOST (13.97, 25 Dec, the owner: "Bugs that Marge spawns don't show for joiner") ITS OWN ZONES SEND AN INSECT TO SLEEP WHILE THE JOINER STANDS BY IT. The 24 Dec 22:21 files (13.95, joiner = host + 126.5 s):
+-- three insects (a34ab90ab3d3, 3e8623511a7b, bb5af10b66cc) that went for the joiner 10 m away (host 2814.4) were all "no longer sent" in one moment (joiner 2946.1) and back 9 s later, when the host came
+-- near; then the same again. enemy.point_holds rightly refuses to wake them: a suspended point has no body. That it was the game's own suspend is READ in re7.exe (app.fsm.EnemyGenerate, Operation 3) and not in
+-- the files, so nothing is asked unless the spawn point itself says so: no body, spawned, alive, suspendType set. Then the game's own resume, as for the joiner's trigger (S.serve). TIMES per KEEP_S, no more.
+S.near = { M = 10, UP_M = 3, EVERY = 0.5, FRESH_S = 15, KEEP_S = 60, TIMES = 2, at = -100, seen = {}, n = { asleep_near = 0, resumed = 0 } }
+function S.near.look(now)
+    local N, q = S.near, state.remote and state.remote.pos
+    if now - N.at < N.EVERY then return end
+    N.at = now
+    if not (q and tonumber(q.x) and tonumber(q.z)) or CFG.molded.apart() then return end
+    for _, p in ipairs(CFG.mold.points or {}) do
+        pcall(function()
+            local o = N.seen[p.id]
+            local inst = p.s:get_field("EnemyInstance")
+            if inst ~= nil then
+                if o == nil and not CFG.molded.is_bug(inst:call("get_Name")) then N.seen[p.id] = false end
+                if N.seen[p.id] == false then return end
+                local x = inst:call("get_Transform"):call("get_Position")
+                N.seen[p.id] = { x = x.x, y = x.y, z = x.z, at = now, asked = o and o.asked or {} }
+            elseif o and now - o.at <= N.FRESH_S and not S.want[p.id] and (o.x - q.x) ^ 2 + (o.z - q.z) ^ 2 <= N.M ^ 2 and math.abs(o.y - (tonumber(q.y) or o.y)) <= N.UP_M then
+                local kind = tonumber(p.s:get_field("suspendType")) or 0
+                if not (p.s:get_field("IsSpawned") == true and p.s:get_field("IsAlive") == true and kind ~= 0) then return end
+                N.n.asleep_near = N.n.asleep_near + 1
+                for i = #o.asked, 1, -1 do if now - o.asked[i] > N.KEEP_S then table.remove(o.asked, i) end end
+                if #o.asked >= N.TIMES then return end
+                o.asked[#o.asked + 1], N.n.resumed = now, N.n.resumed + 1
+                S.want[p.id] = { at = now, ask_at = -100 }
+                S.note(string.format("spawn point %s: my game put its insect to sleep (kind %d) %.0f m from the other player: brought back", p.id, kind, math.sqrt((o.x - q.x) ^ 2 + (o.z - q.z) ^ 2)))
+            end
+        end)
+    end
+end
 function S.update(now)
     if not S.on or now - S.at < S.EVERY then return end
     S.at = now
+    if (CFG.busy and CFG.busy.busy) or not peer_present(now) then S.near.seen = {} elseif state.role == "host" then pcall(S.near.look, now) end -- (13.97)
     if S.hooked == nil and state.role == "join" then S.install() end
     if (CFG.busy and CFG.busy.busy) or not peer_present(now) then S.q, S.want, S.later = {}, {}, {} return end
     if state.role == "join" then pcall(S.tell_later) end
@@ -60662,7 +60799,7 @@ function S.update(now)
     end
 end
 function S.report()
-    return { about = "12.155: a Molded the joiner's trigger brings out comes out in the host's game too", on = S.on, hooked = S.hooked, counts = S.n, last_error = S.last_error, log = S.lines }
+    return { about = "12.155: a Molded the joiner's trigger brings out comes out in the host's game too", on = S.on, hooked = S.hooked, counts = S.n, near = S.near.n, last_error = S.last_error, log = S.lines }
 end
 end
 net_on(CFG.spawns.MSG, function(payload) pcall(CFG.spawns.receive, payload) end)

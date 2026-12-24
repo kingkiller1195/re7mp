@@ -176,7 +176,7 @@ def collect(S): # what has to be true: dicts of table, line, pat (Lua pattern) o
     _,_,l,k=S.value('CFG.cakefire')
     for n,part in k['PART'].items(): add('CFG.cakefire.PART',l+1,name=n,need={'blow':['State00','StateEnd'],'cake':list(k['SOON'])+['BombEnd']}.get(part,[]))
     _,_,l,k=S.value('CFG.sharedkey')
-    for x in k['LOCKS']: add('CFG.sharedkey.LOCKS',S.where('"'+(x.get('hatch') or x.get('reader') or x['door'])+'"'),name=x.get('hatch') or x.get('reader') or x['door'],**(dict(need=['StartState'],waits=['StartState'],sets=['SelectSuccess']) if x.get('hatch') else dict(object_only=True)))
+    for x in [x for x in k['LOCKS'] if x.get('hatch') or x.get('reader') or x.get('door')]: add('CFG.sharedkey.LOCKS',S.where('"'+(x.get('hatch') or x.get('reader') or x['door'])+'"'),name=x.get('hatch') or x.get('reader') or x['door'],**(dict(need=['StartState'],waits=['StartState'],sets=['SelectSuccess']) if x.get('hatch') else dict(object_only=True)))
     _,_,l,k=S.value('CFG.pc')
     add('CFG.pc.CLICK/DONE',l,name='c04e70_00_pl2000',need=list(k['DONE']),sets=list(k['CLICK'].values()),motion=True)
     _,_,l,k=S.value('CFG.flash')
