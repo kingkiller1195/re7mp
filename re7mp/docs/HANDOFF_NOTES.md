@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.96 (24 Dec, not released), by Claude A: greenhouse Marguerite gone for the joiner
+## 13.96 (24 Dec, v0.13 alpha 59), by Claude A: greenhouse Marguerite gone for the joiner
 
 The owner, joiner, 24 Dec 22:21, both on 13.95: "marge just disappeared halfway through the fight". Clocks: host = joiner - 126.5 s.
 

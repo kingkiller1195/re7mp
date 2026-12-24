@@ -10,7 +10,7 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 24 Dec, Claude A: 13.96 (greenhouse Marguerite gone for the joiner) is pushed, not released, not run in a game. Next free build 13.97, next alpha 59 (ask the owner)
+### 24 Dec, Claude A: 13.96 (greenhouse Marguerite gone for the joiner) = v0.13 alpha 59 on the owner's word, not run in a game. Next free build 13.97, next alpha 60 (ask the owner)
 
 - **Next:** the greenhouse fight with the joiner being mounted by her; what to read is in HANDOFF_NOTES, 13.96.
 

@@ -2,6 +2,16 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 59
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 59. This change has not been tried in the game yet, so please send a bug report from every player if something is wrong.
+
+**Main game**
+
+- **Marguerite in the greenhouse:** she should no longer disappear for the joining player halfway through the fight. She was still there, but after one of her grabs failed to start, her body was drawn several metres away from where she really was. The game now notices this and puts her back. She may still flicker for a moment after such a grab.
+
+Please send `debug.json` (Open data folder) with any bug report.
+
 ## v0.13 alpha 58
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 58. These changes were tried in linked copies of the game on one PC, mostly by starting each scene by hand, not yet in a normal online session, so please send a bug report from every player if something is wrong.
