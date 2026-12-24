@@ -4,7 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| | | | |
+| Claude A | 24 Dec | the owner's list: steroids seen in the hand, reload speed on the other player, power cable, ship flashbacks, serum parts, birthday tape, winding key, moving shelf: `re7mp.lua` | 13.93 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
