@@ -33583,7 +33583,8 @@ function CFG.molded.scan(now)
         if gone then
             if not e.alive or e.inactive then M.dead_ids[id] = true
             elseif gone == true then M.dead_ids[id] = now
-            elseif now - gone >= 3 then M.dead_ids[id] = nil M.n.back_again = (M.n.back_again or 0) + 1 M.note(name .. ": killed before, out again on the host: brought out here too") end
+            elseif now - gone >= (CFG.story.my_chapter() == 31 and 0.5 or 3) then M.dead_ids[id] = nil -- (13.94: Nightmare's walls let them out all the time)
+                 M.n.back_again = (M.n.back_again or 0) + 1 M.note(name .. ": killed before, out again on the host: brought out here too") end
         end
         if id and e.alive and not e.inactive and e.rx and M.copies[name] == nil and not M.dead_ids[id] and now - (M.refused[id] or -1000) >= M.REFUSE_FOR then
             local p = by_id[id]
@@ -59934,6 +59935,7 @@ function S.install()
     end
     if not m then S.note("the action was not found") return end
     local function seen(args)
+        if S.night_block(args[2], true) then return sdk.PreHookResult.SKIP_ORIGINAL end -- (13.94)
         pcall(function()
             if state.role ~= "join" or #S.q >= 20 then return end
             local a = sdk.to_managed_object(args[2])
@@ -59944,7 +59946,30 @@ function S.install()
         return sdk.PreHookResult.CALL_ORIGINAL
     end
     S.hooked = pcall(sdk.hook, m, seen, function(r) return r end)
-    if m2 then S.hooked_nightmare = pcall(sdk.hook, m2, seen, function(r) return r end) end
+    if m2 then
+        S.hooked_nightmare = pcall(sdk.hook, m2, seen, function(r) return r end)
+        local up = sdk.find_type_definition("app.fsm.Nightmare.NightmareEnemyGenerate"):get_method("update")
+        if up then pcall(sdk.hook, up, function(args) return S.night_block(args[2]) and sdk.PreHookResult.SKIP_ORIGINAL or sdk.PreHookResult.CALL_ORIGINAL end, function(r) return r end) end
+    end
+end
+-- (13.94, 24 Dec, the owner, watching it: "the molded are unscynced") NIGHTMARE'S MOLDED COME FROM THE HOST ALONE. The same places in the walls let one out again and again, and each game did it by its own clock and
+-- told the other as well. Seen in one moment: the joiner had one with full health on its own AI where the host's was dead, and the host had one the joiner had not. In the joiner's game that action now neither starts
+-- nor ends, so the script stands in that step for good (no wave of its own, no "all dead" of its own): what the host lets out comes here as copies (CFG.molded). The two Jacks of a wave are no copies: each game
+-- lets out its own, and the joiner's follow the host's.
+S.blocked = {}
+function S.night_block(ptr, starting)
+    if state.role ~= "join" or not S.on or CFG.story.my_chapter() ~= 31 then return false end
+    local a = sdk.to_int64(ptr)
+    if starting then
+        S.blocked[a] = nil
+        if not peer_present(os.clock()) then return false end
+        local ok, tag = pcall(function() return tostring(sdk.to_managed_object(ptr):get_field("SpawnInfoTagName")) end)
+        if ok and tag:find("Jack", 1, true) then return false end
+        S.blocked[a] = true
+        S.n.night = (S.n.night or 0) + 1
+        return true
+    end
+    return S.blocked[a] == true
 end
 -- JOINER: true once the action needs no more looking at
 function S.look(e, now)
@@ -60242,6 +60267,10 @@ function CFG.waves.tick(now)
                     say(string.format("nightmare: the wave is over for the other player: its end (%d) runs here too", n))
                 end
                 W.want[n] = nil
+            elseif on and W.was[n] == false and state.role == "join" and peer_present(now) then -- (the host's Molded decide when a wave is over)
+                go:call("set_UpdateSelf", false)
+                go:call("set_DrawSelf", false)
+                on, W.n.held_back = false, (W.n.held_back or 0) + 1
             elseif on and W.was[n] == false and peer_present(now) then
                 net_send(W.MSG, "w|" .. n)
                 W.n.told = W.n.told + 1

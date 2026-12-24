@@ -48,6 +48,7 @@ L.execute(cut("CFG.waves = { MSG = 78", "\n-- (12.161, 17 Dec"))
 L.execute("""W = CFG.waves function O(n, on, st) local o = { on = on, f = { st = st } } function o:call(m, v) if m == "get_UpdateSelf" then return self.on elseif m == "set_UpdateSelf" then self.on = v elseif m:find("^getComp") then return self.f end end OBJ[n] = o return o end
 c2, f2 = O("250_EnemyCheck_Activate", false), O("250_Fsm_FadeInOut", true) W.tick(2000)""")
 ok(E('(function() c2.on = true W.tick(2001) return SENT[#SENT] == "w|250" end)()'), "Nightmare: the last Molded of my wave are dead: the wave's end is told")
+ok(E('(function() state.role = "join" c2.on = false W.tick(2001.5) c2.on = true SENT = {} W.tick(2001.7) return c2.on == false and #SENT == 0 end)()'), "the joiner's own count of dead Molded ends no wave")
 ok(E('(function() c2.on = false W.tick(2002) SENT = {} NOW = 2003 HEAR("w|250") W.tick(2003) W.tick(2004) return c2.on == true and #SENT == 0 end)()'), "theirs are dead: my wave ends too, and it is not told back")
 ok(E('(function() f2.f.st = "Timer" W.tick(2010) local a = W.holding(2011) f2.f.st = "ChangeForceResurrection" W.tick(2030) return a and not W.holding(2031) end)()'), "while the clock is on the screen their story waits, then it goes on")
 ok(E('(function() f2.f.st = "WaveAnnounce" W.tick(2040) return W.holding(2041) and not W.holding(2101) end)()'), "a script that hangs holds a minute at the most")
