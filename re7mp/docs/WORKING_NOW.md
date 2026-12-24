@@ -10,7 +10,7 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 24 Dec, Claude A: 13.82 (texts shown to both, sound and Steam overlay in a pause) and 13.83 (the insect cabinet), NOT released: ask the owner about alpha 51. Next free build 13.84
+### 24 Dec, Claude A: 13.82 (texts shown to both, sound and Steam overlay in a pause) and 13.83 (the insect cabinet) = v0.13 alpha 51 on the owner's word, playtested in two copies. Next free build 13.84, next alpha 52 (ask the owner)
 
 - Details and what was not tried: HANDOFF_NOTES, 13.82. Test from saves, not chapter jumps: the owner finds jumps break things for either player.
 

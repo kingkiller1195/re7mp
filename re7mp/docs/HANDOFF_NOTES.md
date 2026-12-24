@@ -1,11 +1,12 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.83 (24 Dec, NOT released): the insect cabinet opens for both
+## 13.83 (24 Dec, v0.13 alpha 51): the insect cabinet opens for both
 
 "Metal cabinet opening should sync". SEEN BROKEN AND SEEN FIXED in two linked copies, both ways (the joiner opens one, the host the next). Test: `lua_1383_cabinet.py`.
 
 - **Cause:** the five insect cabinets (`sm1668_InsectLocker01A`, old house and greenhouse) never use the drawer switch the world sync reads: `NowDrawerOpen` stayed false in every frame of a real opening, so nothing was told. Their own machine does it.
 - **Change:** `P.cab_read` / `P.cab_apply` read that machine and put it in `Gimmick_Open_start`. While the insects are still on it in the other game it waits. The player there is not moved.
+- **Playtest before the release (two copies, 13.83):** the locked garden gate tried 3 times by the joiner: 3 texts there, 0 at the host. The ship switch pressed 3 times: never told. A real pause menu at the host: the joiner frozen and muted, both back afterwards.
 - **Read next:** `world_sync` journal "insect cabinet: opened here too"; count `cabinets`.
 
 **Seen working in the same two copies (no change made), so no longer "not run in a game":**
@@ -19,7 +20,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 
 **Still open, looked at:** "When getting hurt during crank it should cancel the stand-in's crank". The crank's machine (`sm2059_CrankShaft01A_PlayTurn`) has steps for it, `DamageCancel` and `DamageCancelSE`, and nothing in the mod tells them. Not changed: the crank could not be used in the test copy, so what the other game does meanwhile was not seen.
 
-## 13.82 (24 Dec, NOT released): texts for one player only, the pause's sound, the Steam overlay
+## 13.82 (24 Dec, v0.13 alpha 51): texts for one player only, the pause's sound, the Steam overlay
 
 From the owner's bug list, tried in two linked copies of the game (saves loaded through the game's own Continue, no chapter jump). Test: `lua_1382_texts.py`.
 

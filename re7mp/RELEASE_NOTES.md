@@ -2,6 +2,15 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 51
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 51. These changes were tried in two linked copies of the game on one PC, not yet in a normal online session, so please send a bug report from every player if something is wrong.
+
+- **Metal cabinets with insects** (old house and greenhouse): when one player opens one, it now opens for the other player too.
+- **"It's locked from the other side":** only the player who tries the door sees the text now. The same goes for "You better check the rest of this floor first" on the ship and a few other texts.
+- **Pause:** when the other player pauses, your game's sound should now stop too, not only the picture. The mute was seen switching on and off, but nobody has listened to it yet.
+- **Steam overlay:** opening it with Shift+Tab now counts as a pause for both players.
+
 ## v0.13 alpha 50
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 50. These changes pass the script checks but have not been tried in the game yet, so please send a bug report from every player if something is wrong.
