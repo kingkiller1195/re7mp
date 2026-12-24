@@ -4,6 +4,7 @@
 #include <cfgmgr32.h>
 #include <hidsdi.h>
 
+#include <cwchar>
 #include <map>
 #include <mutex>
 #include <string>
@@ -36,9 +37,9 @@ uint16_t real_xbox_pid(const std::wstring& path) {  // \\?\HID#VID_045E&PID_02FF
     for (int up = 0; up < 5 && CM_Get_Parent(&node, node, 0) == CR_SUCCESS; ++up) {
         wchar_t t[MAX_DEVICE_ID_LEN]{};
         if (CM_Get_Device_IDW(node, t, MAX_DEVICE_ID_LEN, 0) != CR_SUCCESS) break;
-        unsigned v = 0, p = 0;
-        const wchar_t* at = wcsstr(t, L"VID_");
-        if (at && swscanf_s(at, L"VID_%4x&PID_%4x", &v, &p) == 2 && v == 0x045E && p != 0x02FF) return static_cast<uint16_t>(p);
+        const wchar_t* at = std::wcsstr(t, L"VID_045E&PID_");
+        const unsigned long p = at ? std::wcstoul(at + 13, nullptr, 16) : 0;
+        if (p != 0 && p < 0xFFFF && p != 0x02FF) return static_cast<uint16_t>(p);
     }
     return 0x02FF;
 }

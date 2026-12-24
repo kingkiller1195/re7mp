@@ -2,6 +2,25 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 55
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 55. These changes were tried in two linked copies of the game on one PC, mostly by starting each scene by hand, not yet in a normal online session, so please send a bug report from every player if something is wrong.
+
+- **Local co-op (experimental, 2 players):** play together on one PC. Pick **Local / split screen** next to Steam invites, choose what each player holds, and press Start.
+  - Each player has their own half of the screen and their own saves. The first start asks which of your saves both players begin with. Your own saves and settings are not changed.
+  - Two controllers, or keyboard and mouse for one player and a controller for the other. The lists show your controllers by name. If the game says "press a button on your controller", do that once, so it knows whose is whose.
+  - Vertical split, horizontal split, or a screen each. You can switch while playing. The picture is stretched a little to fill each part.
+  - It runs RE7 twice, so it needs a strong PC: 32 GB of memory is best, 16 GB is tight. The first start makes two folders beside your RE7 folder, about 250 MB each.
+  - Keep one of the two games in front: with another window in front, the controllers do nothing.
+  - Tried with made-up Xbox and PS4 controllers only, not with real ones, and only for a few minutes. A screen each was not tried. Tell us which controllers you use and whether they work.
+- **Marguerite in the greenhouse:** she now walks towards the player she is after. Before, she could face the joining player and walk to the host.
+- **Andre in the basement:** his body should rise properly for both players, also when only one of you is there. Not yet seen in a normal run.
+- **Lucas's trip-wire bombs:** a change that should make them match better between both games. Not tried in the game.
+
+Thanks to **Croissant** for probing the RE Engine with us and sharing what he found.
+
+Please send `debug.json` (Open data folder) with any bug report.
+
 ## v0.13 alpha 54
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 54. These changes were tried in two linked copies of the game on one PC, mostly by starting each scene by hand, not yet in a normal online session, so please send a bug report from every player if something is wrong.

@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.92 (not released), 24 Dec, by Claude A: local co-op: real controller names, keyboard and mouse beside a controller, vertical / horizontal split
+## 13.92 (24 Dec, v0.13 alpha 55), by Claude A: local co-op: real controller names, keyboard and mouse beside a controller, vertical / horizontal split
 
 - **The owner: "should list the actual controllers connected like Xbox or ps4 or series x controller".** `src/local_pads_win.cpp` reads them with raw input (model from vendor and product number; a wired Xbox One / Series pad says 02FF, so its USB parent is asked), `src/local_pads.*` names them and is tested. Settings keep `local_p1/p2` = `keyboard` or `054C:09CC#1`, no longer a number.
 - **Steam gives RE7 the pads in an order of its own and shows a PS4 pad as an Xbox one** (a PS4 pad plugged in second was RE7's device 16, the first). So the number in Windows says nothing. The copy's script counts presses per device (`re7mp_local_pads.json`), the launcher per real pad, `PadMatcher` pairs them: one press is enough, the last one left is paired by itself, a single pad at once. Until then the game shows "Player 2: press a button on your PS4 controller". If the launcher cannot read a pad: by the order, after three presses.
@@ -11,7 +11,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 - **Seen on the owner's PC:** other programs' windows (Opera, Discord) stood 1280 pixels too far left on the second screen, probably from a copy that went full screen before 13.91's `keep_window`; with it the screen setup did not change in a whole run.
 - **In the next report:** `local_coop` has `keyboard`, `pad_name`, `presses` ("16:3;17:0") too.
 
-## 13.91 (not released), 24 Dec, by Claude A: local co-op, "Local / split screen" next to Steam invites (experimental, alpha channel only, 2 players)
+## 13.91 (24 Dec, v0.13 alpha 55), by Claude A: local co-op, "Local / split screen" next to Steam invites (experimental, alpha channel only, 2 players)
 
 **What it does.** Start brings a copy of the game for each player up to date (folders "RE7 Molded Together - player N" beside the RE7 folder; the .pak files, re7.exe and natives are hard links, about 250 MB is copied), links the two copies on this PC (port 27816, 127.0.0.1 only), starts them without Steam's own start, and gives each the full height of half the screen. The real RE7 folder, its settings and its saves are only read. Both players run from a copy, player 1 too.
 
@@ -26,7 +26,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 - **In the next report:** `local_coop` (player, pad, pad_found, picture_filled, window_kept, errors) and the launcher's "Local co-op:" lines.
 - Tests: `RE7MP_ONLY_LOCAL=1 re7mp_tests`, `tools/lua_1391_local.py`.
 
-## 13.90 (not released), 24 Dec, by Claude A: Marguerite's feet, Andre's body in the basement, Lucas's bombs
+## 13.90 (24 Dec, v0.13 alpha 55), by Claude A: Marguerite's feet, Andre's body in the basement, Lucas's bombs
 
 - **The owner: "Marge would say it's targeting the joiner and she would face the joiner but be walking the direction of the host".** Seen in two linked copies by making the players change ends (33 of 51 looks while walking led to the wrong player). Her walking goals (`BattleNormal`, `DefaultMoveToTarget`, the wall ones) copy the target into an `AITarget` of their own once, when they begin. New `A.way`: whenever `MoveToTarget.processOwn` runs for an `app.Em3600` goal, its `AITarget` is made the one she is on and the way is asked for again; places she walks to that are no player (holes, ladders) are left alone. After: 0 of 42. Report: aim notes "Marguerite's walk still led to". Not looked at: Marguerite in the old house (Em3100), Jack and others with goals of this kind.
 - **The owner: "andres dead body in the basement".** The room (`c01_B1c`) of the player who is not there is loaded but switched off, or not loaded: his machine does not run, the order froze or was only queued, "rises" was written and this game's own trigger was used up. `GS.corpse` now waits `CORPSE_ROOM_S` (20 s) for the room, then leaves this game's trigger whole. Seen: room off = waits, switched on = he rises, off for 21 s = left. His body floating in the other player's game was seen in a picture. **Not seen:** a normal walk through the basement (rooms, trigger and touch box were switched on by hand after a chapter jump).
