@@ -10940,7 +10940,7 @@ local function snapshot_one(e)
     -- from 1872.5 to 2191.6 ("grab CommonTurn_EM over" only then): the frozen Jack. A grab needs someone in his hands, so it goes in the snapshot only while a player or the stand-in is
     -- within GRAB_REACH_M of him; otherwise his clips go as usual.
     if tostring(e.name):match("^[Ee]m8000") then grab = enemy.jack_grab(e, grab, p) -- (12.153)
-    elseif grab and not enemy.grab_in_reach(p) then
+    elseif grab and not tostring(grab):find("^Chapter3Battle1CutLeg") and not enemy.grab_in_reach(p) then -- (13.94: in the leg scene the victim crawls away: dropped at 3 m, the joiner's Jack played another clip)
         grab = nil
         enemy.n_stale_grabs = (enemy.n_stale_grabs or 0) + 1
     end
@@ -27842,7 +27842,7 @@ dbg.extra = function()
         mutated_jack = CFG.mjack and CFG.mjack.report() or nil, -- 12.155
         gun_parts = CFG.gpart and CFG.gpart.report() or nil, -- 13.3
         body_bags = CFG.bags and CFG.bags.report() or nil, -- 13.3
-        marguerite = CFG.marg and CFG.marg.report() or nil, cut_hand = CFG.armcut and CFG.armcut.report() or nil, ethan_watch = CFG.watch and CFG.watch.report() or nil, door_insects = CFG.doorbugs and CFG.doorbugs.report() or nil, spare_nests = { counts = CFG.spare.n, log = CFG.spare.lines, last_error = CFG.spare.last_error }, burning_and_nests = CFG.burn and CFG.burn.report() or nil, enemy_tree_numbers = CFG.mtree and CFG.mtree.report() or nil, shotgun_statue = CFG.statue and CFG.statue.report() or nil, birthday_room = CFG.bday and CFG.bday.report() or nil, -- 13.4, 13.8, 13.9, 13.10
+        marguerite = CFG.marg and CFG.marg.report() or nil, cut_hand = CFG.armcut and CFG.armcut.report() or nil, leg_scene = CFG.legcut and CFG.legcut.report() or nil, ethan_watch = CFG.watch and CFG.watch.report() or nil, door_insects = CFG.doorbugs and CFG.doorbugs.report() or nil, spare_nests = { counts = CFG.spare.n, log = CFG.spare.lines, last_error = CFG.spare.last_error }, burning_and_nests = CFG.burn and CFG.burn.report() or nil, enemy_tree_numbers = CFG.mtree and CFG.mtree.report() or nil, shotgun_statue = CFG.statue and CFG.statue.report() or nil, birthday_room = CFG.bday and CFG.bday.report() or nil, -- 13.4, 13.8, 13.9, 13.10
         tripwire_bombs = CFG.bombs and CFG.bombs.report() or nil, -- 12.155
         cake_fire = CFG.cakefire and CFG.cakefire.report() or nil, -- 13.54
         phone_rings = CFG.phring and CFG.phring.report() or nil, -- 13.54
@@ -31888,7 +31888,7 @@ function W.eval(go, name)
 end
 
 -- (13.18) am I pouring a healing bottle over my hand now? (clips 2790 and 2791 of my arms, pl0000_Hands_Recovery)
-W.HEAL_CLIPS = { [2790] = true, [2791] = true }
+W.HEAL_CLIPS = { [2790] = true, [2791] = true, [1000] = true, [1001] = true } -- (13.94: the last two: the first aid on the leg)
 function W.i_heal(now)
     local M = CFG.mbank
     if not M then return false end
@@ -41277,6 +41277,7 @@ GS.VIA = { { "InsectBarricadeBreak", "State02" }, -- (13.54, 23 Dec: the windows
 -- guess), and a told end goes through CDD49D1B, the step that puts him away again (the look missed it: "59A116DC -> StateEnd", host 489.2).
 GS.VIA_STEP = { { "50_JackEncounter", "newstateF17B18DE", "State00", true }, { "50_JackEncounter", "newstateB894F94C", "State00", true },
     { "50_JackEncounter", "StateEnd", "newstateCDD49D1B" },
+    { "300_JackCutLeg", "StateEnd", "CutLegOrder" }, -- (13.94: set off by the joiner, the host was told only the end, his Jack never got the order and stood there)
     -- (13.54, 23 Dec) JACK AFTER THE COP SCENE IN THE GARAGE. 900_DaveDead_ADE_Event_Obj switches Em3000 off, plays c03e02_00 (Event), switches him ON again (ActivateOn, one frame) and gives him the fight's
     -- AI. The 23 Dec reports: "set Event -> setChapter3Battle1Final for the other player" (3576.4): the look had missed ActivateOn, so the game whose scene ended second never switched its Jack on.
     -- There it was the joiner's (a copy, shown anyway); the other way round it is the host's, who runs the fight. Mine is put in ActivateOn and runs on by itself. NOT TRIED in a game.
@@ -47164,6 +47165,13 @@ function A.jack_keep(name)
     -- (12.151, the owner: "the leg breaking scene played different (wrong) animations for the joiner at points") the host's file: in the middle of the leg scene (1309-1363) he was given to the
     -- stand-in (1332.5) and started the scene's next part, CutLegRemedy, on it; taken back 0.1 s later. The scene is his and the host's until it is over.
     if W.flag("c03_1_JackCutLegStart") == true and W.flag("c03_1_JackCutLegEnd") ~= true then return "the leg scene" end
+    if W.flag("c03_1_JackCutLegEnd") ~= true then -- (13.94) ordered, not begun yet (the flag comes with his hold): given to the stand-in in between he only taunted
+        local ok, on = pcall(function()
+            local ac = scene_object():call("findGameObject(System.String)", "Em3000"):call("getComponent(System.Type)", sdk.typeof("app.Em3000.Em3000ActionController"))
+            return ac:call("get_IsCutLeg") == true or ac:call("get_IsCutLegOrder") == true
+        end)
+        if ok and on then return "the leg scene is ordered" end
+    end
     if W.flag("c03_1_Main_GoDownUnderFloor") == true and W.flag("c03_1_JackRestMessageEnd") ~= true and state.remote and A.is_under(state.remote.pos) then return "the other player is under the floor" end
     return nil
 end
@@ -58203,7 +58211,7 @@ function AC.update(now)
 end
 function AC.report() return { about = "13.38: the cut left hand, both ways", on = AC.on, mine = AC.mine, theirs = AC.theirs, their_mask = AC.their_mask, tries = AC.tries, my_hand = AC.my_hand, their_hand = AC.their_hand, sewn_hand_on = AC.sewn_on, -- (13.59)
     counts = AC.n, last_error = AC.last_error, log = AC.lines } end
-net_on(AC.MSG, function(p) pcall(AC.receive, p) if CFG.watch then pcall(CFG.watch.receive, p) end if CFG.flash then pcall(CFG.flash.receive, p) end pcall(CFG.zoe.receive, p) end) -- (13.68: zoe)
+net_on(AC.MSG, function(p) pcall(AC.receive, p) if CFG.legcut then pcall(CFG.legcut.receive, p) end if CFG.watch then pcall(CFG.watch.receive, p) end if CFG.flash then pcall(CFG.flash.receive, p) end pcall(CFG.zoe.receive, p) end) -- (13.68: zoe)
 end
 
 ----------------------------------------------------------------------------------------------
@@ -58540,6 +58548,173 @@ function VH.report()
         head_in_it = VH.msg and VH.msg.head or nil, chest_check_deg = VH.chest_check, rig = VH.rig, counts = VH.n, errors = VH.errors, last_error = VH.last_error, log = VH.lines }
 end
 net_on(VH.MSG, function(p) VH.receive(tostring(p), os.clock()) end)
+end
+
+-- (13.94, 24 Dec, the owner: "Jack cutting off leg needs more animations, missing leg, and first aid should be visible") JACK'S LEG SCENE, WHAT THE WATCHER SEES: the cut leg, the leg on the floor, the bottle.
+CFG.legcut = { on = true, MSG = 63, HZ = 0.1, KEEP_S = 5, TTL_S = 1.5, at = -100, sent_at = -100, mine = nil, theirs = nil, heard_at = -100, orig = {}, props = {}, lines = {},
+    n = { sent = 0, heard = 0, masks = 0, made = 0, failed = 0, errors = 0 },
+    MESH = { leg = { "Props/sm2241_EthanLeg/sm2241_EthanLeg", "R_Shin" }, bottle = { "Props/sm1853_AntisepticSolutionStrong/sm1853_AntisepticSolutionStrong", "root" } } }
+do
+local LC = CFG.legcut
+function LC.note(t)
+    LC.lines[#LC.lines + 1] = string.format("%.1f %s", os.clock(), t)
+    while #LC.lines > 30 do table.remove(LC.lines, 1) end
+    pcall(say, "leg scene: " .. t)
+end
+function LC.turn(q, v) local M = CFG.vrhands local r = M.mul(M.mul(q, { x = v.x, y = v.y, z = v.z, w = 0 }), M.inv(q)) return { x = r.x, y = r.y, z = r.z } end
+function LC.pose(o) local p, q = o:call("get_Position"), o:call("get_Rotation") return { x = p.x, y = p.y, z = p.z }, { x = q.x, y = q.y, z = q.z, w = q.w } end
+function LC.mesh_on(xf, depth) -- the object that owns the mesh: this one or one below it
+    local go = xf:call("get_GameObject")
+    if go:call("getComponent(System.Type)", sdk.typeof("via.render.Mesh")) then return go, xf end
+    local c = depth > 0 and xf:call("get_Child") or nil
+    while c do
+        local g, x = LC.mesh_on(c, depth - 1)
+        if g then return g, x end
+        c = c:call("get_Next")
+    end
+end
+function LC.read(kind, root) -- "kind|joint of Jack or -|x|y|z|qw|qx|qy|qz", or nil when it is not to be seen
+    if root == nil then return nil end
+    local go, xf = LC.mesh_on(root:call("get_Transform"), 2)
+    if go == nil or go:call("get_Draw") ~= true or go:call("get_Update") ~= true then return nil end
+    local p, q = LC.pose(xf:call("getJointByName(System.String)", LC.MESH[kind][2]) or xf)
+    local pj, par = "-", root:call("get_Transform"):call("get_Parent")
+    local pn = par and tostring(par:call("get_GameObject"):call("get_Name")) or ""
+    if pn:match("^[Ee]m3000") then -- in Jack's hand: told as seen from that joint, so it stays in the copy's hand
+        local jn = tostring(root:call("get_Transform"):call("get_ParentJoint") or "")
+        local j = jn ~= "" and par:call("getJointByName(System.String)", jn) or nil
+        if j then
+            local jp, jq = LC.pose(j)
+            local iq = CFG.vrhands.inv(jq)
+            p, q, pj = LC.turn(iq, { x = p.x - jp.x, y = p.y - jp.y, z = p.z - jp.z }), CFG.vrhands.mul(iq, q), pn .. "/" .. jn
+        end
+    end
+    return string.format("%s|%s|%.3f|%.3f|%.3f|%.4f|%.4f|%.4f|%.4f", kind, pj, p.x, p.y, p.z, q.w, q.x, q.y, q.z)
+end
+function LC.tell(now)
+    local go = player_object()
+    if go == nil or not peer_present(now) then return end
+    local mc = go:call("getComponent(System.Type)", sdk.typeof("app.PlayerMeshController"))
+    local dc = go:call("getComponent(System.Type)", sdk.typeof("app.PlayerDamageController"))
+    if mc == nil or dc == nil then return end
+    local st = tonumber(mc:get_field("LegState")) or 0
+    if st ~= LC.mine then LC.note("my leg state is " .. st .. " (0 whole, 1 cut, 2 put back)") end
+    local out = { "l", tostring(st) }
+    local scene = CFG.miawalk.flag("c03_1_JackCutLegStart") == true and CFG.miawalk.flag("c03_1_Main_GoDownUnderFloor") ~= true
+    if st == 1 or st == 2 and now - (LC.cured_at or now) < 30 then out[#out + 1] = LC.read("leg", dc:get_field("LegCut")) end
+    if st ~= 2 then LC.cured_at = nil elseif not LC.cured_at then LC.cured_at = now end
+    if st == 1 and scene then
+        local ok, b = pcall(function() return LC.read("bottle", scene_object():call("findGameObject(System.String)", "sm1853_CutLegRemedy")) end)
+        if not (ok and b) then ok, b = pcall(function() return LC.read("bottle", scene_object():call("findGameObject(System.String)", "sm1853_AntisepticSolutionStrong_Get")) end) end
+        if ok and b then out[#out + 1] = b end
+    end
+    local text = table.concat(out, "|")
+    if (LC.mine ~= nil and text ~= LC.sent) or now - LC.sent_at >= (#out > 2 and 0.5 or LC.KEEP_S) then
+        LC.sent, LC.sent_at, LC.n.sent = text, now, LC.n.sent + 1
+        net_send(LC.MSG, text)
+    end
+    LC.mine = st
+end
+function LC.receive(p)
+    local st, rest = tostring(p):match("^l|(%d)|?(.*)$")
+    if not st then return end
+    LC.n.heard, LC.heard_at = LC.n.heard + 1, os.clock()
+    if tonumber(st) ~= LC.theirs then LC.note("the other player's leg state is " .. st) end
+    LC.theirs = tonumber(st)
+    local got = {}
+    for kind, pj, x, y, z, w, a, b, c in rest:gmatch("(%a+)|([^|]+)|([%d%.%-]+)|([%d%.%-]+)|([%d%.%-]+)|([%d%.%-]+)|([%d%.%-]+)|([%d%.%-]+)|([%d%.%-]+)") do
+        if LC.MESH[kind] and tonumber(c) then
+            got[kind] = { pj = pj, p = { x = tonumber(x), y = tonumber(y), z = tonumber(z) }, q = { w = tonumber(w), x = tonumber(a), y = tonumber(b), z = tonumber(c) } }
+        end
+    end
+    LC.got = got
+end
+-- The game's own rule (PlayerMeshController.updatePl0000Parts, read in re7.exe): part 3 whole, 4 cut or put back, 5 put back, 6 cut. The pack's pl0001 has the same part numbers (its legs are in it).
+function LC.masks()
+    local B, MP = CFG.body, CFG.mprobe
+    local st = LC.theirs
+    if not (B and B.go) or st == nil then return end
+    if LC.body ~= B.go then LC.body, LC.orig, LC.shown = B.go, {}, nil end
+    if (LC.shown or 0) == st then return end
+    local list, set = { B.mc or false }, 0
+    for _, k in ipairs(B.kids or {}) do list[#list + 1] = k.mc or false end
+    local want = { [3] = st == 0, [4] = st ~= 0, [5] = st == 2, [6] = st == 1 }
+    for _, mc in ipairs(list) do
+        local name = mc and tostring(MP.text(MP.try(mc, { "getMesh", "get_Mesh" })) or ""):lower() or ""
+        if (name:find("pl0001.mesh", 1, true) or name:find("pl0002.mesh", 1, true)) and (tonumber(mc:call("getPartsEnableCount")) or 0) > 6 then
+            for i = 3, 6 do mc:call("setPartsEnable", i, want[i]) end
+            set = set + 1
+        end
+    end
+    if set == 0 then return end
+    LC.shown, LC.n.masks = st, LC.n.masks + 1
+    LC.note(string.format("the stand-in's legs show state %d (%d mesh(es))", st, set))
+end
+function LC.make(kind) -- inside GameManager.doUpdate
+    local B, L, path = CFG.body, CFG.load, LC.MESH[kind][1]
+    local c = LC.props[kind]
+    local mh, th = L.holder("mesh", path .. ".mesh"), L.holder("material", path .. ".mdf2")
+    local go = mh and th and B.create("re7mp_" .. kind)
+    if not go then c.bad = true LC.n.failed = LC.n.failed + 1 LC.note(kind .. ": its files did not load") return end
+    c.go, c.xf = go, go:call("get_Transform")
+    go:call("set_DrawSelf", false)
+    c.mc = go:call("createComponent", sdk.typeof("via.render.Mesh"))
+    B.give_resource(c.mc, { "setMesh", "set_Mesh" }, mh, { "getMesh", "get_Mesh" }, true)
+    B.give_resource(c.mc, { "setMaterial", "set_Material" }, th, { "get_Material", "getMaterial" }, true)
+    LC.n.made = LC.n.made + 1
+    LC.note(kind .. ": made")
+end
+function LC.place(kind, g, now)
+    local c, V = LC.props[kind], CFG.vrhands
+    if g == nil then
+        if c and c.go and c.drawn then c.drawn = false c.go:call("set_DrawSelf", false) end
+        return
+    end
+    if c == nil then
+        LC.props[kind] = {}
+        CFG.marg.jobs[#CFG.marg.jobs + 1] = function() LC.make(kind) end
+        return
+    end
+    if c.bad or not c.mc or not CFG.body.part_ready(c.mc) then return end
+    if c.rest == nil then -- where the told joint sits in the object, once (nothing animates the copy)
+        local j = c.xf:call("getJointByName(System.String)", LC.MESH[kind][2])
+        local op, oq = LC.pose(c.xf)
+        local jp, jq = LC.pose(j or c.xf)
+        local iq = V.inv(oq)
+        c.rest = { p = LC.turn(iq, { x = jp.x - op.x, y = jp.y - op.y, z = jp.z - op.z }), q = V.mul(iq, jq) }
+    end
+    local p, q = g.p, g.q
+    if g.pj ~= "-" then
+        local en, jn = g.pj:match("^(.-)/(.+)$")
+        if c.en ~= en then c.en, c.exf = en, scene_object():call("findGameObject(System.String)", en):call("get_Transform") end
+        local jp, jq = LC.pose(c.exf:call("getJointByName(System.String)", jn))
+        local t = LC.turn(jq, p)
+        p, q = { x = jp.x + t.x, y = jp.y + t.y, z = jp.z + t.z }, V.mul(jq, q)
+    else c.en, c.exf = nil, nil end
+    local r = V.mul(q, V.inv(c.rest.q))
+    local t = LC.turn(r, c.rest.p)
+    c.xf:call("set_Rotation", Quaternion.new(r.w, r.x, r.y, r.z))
+    c.xf:call("set_Position", Vector3f.new(p.x - t.x, p.y - t.y, p.z - t.z))
+    if not c.drawn then c.drawn = true c.go:call("set_DrawSelf", true) end
+end
+function LC.fail(e) LC.n.errors, LC.last_error = LC.n.errors + 1, tostring(e):sub(1, 160) end
+function LC.update(now) -- every frame
+    if not LC.on then return end
+    if CFG.busy and CFG.busy.busy then LC.props, LC.got, LC.shown = {}, nil, nil return end -- (a load takes the objects with the scene)
+    if now - LC.at >= LC.HZ then
+        LC.at = now
+        local ok, e = pcall(LC.tell, now)
+        if not ok then LC.fail(e) end
+        ok, e = pcall(LC.masks)
+        if not ok then LC.fail(e) end
+    end
+    local fresh = LC.got and now - LC.heard_at < LC.TTL_S
+    for kind in pairs(LC.MESH) do
+        local ok, e = pcall(LC.place, kind, fresh and LC.got[kind] or nil, now)
+        if not ok then LC.fail(e) if LC.props[kind] then LC.props[kind].en = nil end end
+    end
+end
+function LC.report() return { about = "13.94: Jack's leg scene", mine = LC.mine, theirs = LC.theirs, shown = LC.shown, counts = LC.n, last_error = LC.last_error, log = LC.lines } end
 end
 
 ----------------------------------------------------------------------------------------------
@@ -61911,7 +62086,7 @@ re.on_frame(function()
     pcall(CFG.mjack.update, now) -- (12.155: Mutated Jack's eyes and last stage, both ways)
     pcall(CFG.bags.update, now) -- (13.3: the hanging body bags)
     pcall(CFG.marg.update, now) -- (13.4: Marguerite's pit fight and insects)
-    pcall(CFG.armcut.update, now) -- (13.38: the cut left hand, both ways)
+    pcall(CFG.armcut.update, now) pcall(CFG.legcut.update, now) -- (13.94: the leg) (13.38: the cut left hand, both ways)
     pcall(CFG.watch.update, now) -- (13.50: Ethan's watch)
     pcall(CFG.flash.update, now) -- (13.54: the filter of Eveline's visions)
     pcall(CFG.mapmark.update, now) -- (13.59: the other player on the map screen)
