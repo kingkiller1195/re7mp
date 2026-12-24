@@ -34,7 +34,7 @@ Read from the two paks, nothing run. The files have the same format as the main 
 - **The check of the room:** each game asks its own things (`BedRoomMonitoringGimick.isMotherCheckOK`). `resetGimickAndInventory` takes the items of that game's player only. Best place: `checkGimickNG`, the joiner takes the host's answer.
 - **Never set** (they move my own player): `FSM_PlayerBedAction`, `SetBedIn`, `BedOut`, `ArmLock`, `SetBedOut`.
 - **Questions** `Question_01` to `_04`: `QuestionSelect` -> `Answer01`..`04`. The other game's choice menu (`BedRoomQuestionBehavior.ChoiceHandle`) would stay open: how to close it is not known.
-- **For the owner to decide:** (1) she comes and one of you is not in the bed: hidden and safe, or caught? (2) after a failed check, do both lose their items and health? (3) who answers her: whoever is first, or only the one in the bed?
+- **The owner decided (24 Dec):** (1) "Both must lie down": whoever is not in the bed when she comes is caught, as in the normal game (rule `300_Mother_CentralPoint`, 13.94, NOT run yet); (2) a failed check hits BOTH: items, health, and the room put back in both games; (3) the one in the bed answers her. With both in the bed that is taken as: whoever lay down first (say so if it was meant otherwise). Not built yet: (2) for a check that fails in one game only, and (3).
 
 ## 21, a short look
 

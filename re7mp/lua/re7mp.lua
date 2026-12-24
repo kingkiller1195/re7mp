@@ -11852,6 +11852,8 @@ local function enemy_update(now, dt)
             end
             if not enemy.driven[root.name] then start_driving(root.name, root) end
             local d = enemy.driven[root.name]
+            -- (13.94) Nightmare's Jacks hang in "MoldedPool": seen, a place set on him was taken (his local position) and he stayed 20 m away. Out of it first, as the Molded copies are
+            if root.point and d and not d.pool then pcall(CFG.molded.unpool, d) end
             local ok, err = pcall(function()
                 local sx, sy, sz = 0, 0, 0
                 if CFG.mtree.FAMS[tostring(CFG.ids and CFG.ids.family(root.name) or "")] then
@@ -11946,6 +11948,7 @@ local function enemy_update(now, dt)
                     -- (13.51, the owner: "walk off infinitely, he disappears for the host") house Jack listed as PARKED is put away at once: for 5 s he walked on here on his own controller with nobody moving him
                 if not in_scene and now - dg.lost_since >= (((e and e.inactive and (tostring(root.name):match("^[Ee]m3000") or enemy.vision_here(root.name))) or (CFG.marg and CFG.marg.gone(root.name, now))) and 0.5 or enemy.GIVE_BACK_S) and not dg.parked_hidden and dg.go then
                         dg.parked_hidden = true
+                        if dg.pool then pcall(CFG.molded.repool, dg) end -- (13.94)
                         pcall(function() dg.go:call("set_UpdateSelf", false) end)
                         pcall(function() dg.go:call("set_DrawSelf", false) end)
                         enemy.parked_hidden_n = (enemy.parked_hidden_n or 0) + 1
@@ -41359,6 +41362,9 @@ GS.RUN_ON = {
     { pat = "^Fsm_EnemyBossRushControl$", enter = { Activate1 = true, StopReqpawn = true, BossEvent = true, SetStateSound = true, EnemyIsAllSuspendOrKill = true }, set = "Activate1", only = { State00 = true }, in_scene = true, wait_s = 30, what = "has the last rush",
         done = { Activate1 = true, StopReqpawn = true, BossEvent = true, SetStateSound = true, EnemyIsAllSuspendOrKill = true, Activate2 = true, StateEnd = true } },
     -- BEDROOM (read in the level's files, NOT run yet): what brings Marguerite back is started by the player who solved something; the visit itself by her timer, which is each game's own
+    -- (the owner, 24 Dec: "Both must lie down") she comes in both games at once, and each game looks whether ITS player lies in the bed (PL_BedIn, not shared any more): who does not is caught
+    { pat = "^300_Mother_CentralPoint$", enter = { TimerReset = true, ForceInteractMoveFsmControlStop = true, InventryCancel = true, PlSafetyCheck = true, InventoryOpenOff = true, Check1 = true, CommonEvent = true, ForkEvent = true, KnifeEvent = true, DeadEvent = true }, set = "TimerReset", only = { TimeOver = true }, again = true, wait_s = 30, what = "has Marguerite coming",
+        done = { TimerReset = true, ForceInteractMoveFsmControlStop = true, InventryCancel = true, PlSafetyCheck = true, InventoryOpenOff = true, Check1 = true, CommonEvent = true, ForkEvent = true, KnifeEvent = true, DeadEvent = true, LastEnd = true } },
     { pat = "^300_Common_ComeBack$", enter = { ForkEnentActiveOFF = true, newstate3B73DF59 = true, StateEnd = true, End = true }, set = "ForkEnentActiveOFF", only = { State00 = true }, after_s = 1, wait_s = 60, what = "started her clock",
         done = { ForkEnentActiveOFF = true, newstate3B73DF59 = true, StateEnd = true, End = true, AdvancedEnd = true } },
     { pat = "^300_Fork_ComeBack$", enter = { newstate135B3D2 = true, StateEnd = true, End = true }, set = "newstate135B3D2", only = { State00 = true }, after_s = 1, wait_s = 60, what = "started her clock",
@@ -60258,12 +60264,91 @@ function CFG.waves.holding(now)
     local W = CFG.waves
     return W.run ~= nil and now - W.run_at < W.HOLD_S and CFG.story.my_chapter() == W.CHAPTER
 end
+-- (13.94) HOST: NOBODY WALKS ON WITH NO HEALTH. Seen in two copies: "could not be killed for the joiner (3 hits)": a Molded of Nightmare brought to 0 by a hit that is no shot of the game's own (the other player's)
+-- stood there alive, and the wave waited for it for good. After DEAD_ASK_S its own death action is asked for, after DEAD_END_S the game's generator ends it.
+-- (13.94, 24 Dec, the owner: "he just stands there doing growls and hitting the floor and laughing", "I think hes inside the wall") HOST: A JACK LEFT IN THE FURNITURE BY HIS OWN GRAB. Seen: his grab on the
+-- joiner's stand-in carried him 2 m into the bed by the wall; from there he finds no way, and all he does is rest (action 2) for good. Put back on the place where that grab began he attacked 2 s later. So: where
+-- a grab begins is kept, and after it REST_S of nothing but resting on one spot puts him back there.
+CFG.waves.JACKS = { { "app.Em3001Think", "app.Em3001Grapple", "app.Em3001.Em3001ActionController" }, { "app.Em8001.Em8001Think", "app.Em8001.Em8001Grapple", "app.Em8001.Em8001ActionController" } }
+CFG.waves.REST_S, CFG.waves.REST_NO, CFG.waves.jack, CFG.waves.jack_at = 6, 2, {}, -100
+function CFG.waves.free_jack(now)
+    local W = CFG.waves
+    if state.role ~= "host" or now - W.jack_at < 0.25 then return end
+    W.jack_at = now
+    local seen = {}
+    for _, r in ipairs(enemy.roots or {}) do
+        local t = r.point and W.JACKS[tostring(r.name):match("^[Ee]m3001") and 1 or 2]
+        if t then pcall(function()
+            local j = W.jack[r.name] or {}
+            seen[r.name] = j
+            local p = r.xf:call("get_Position")
+            local held = r.go:call("getComponent(System.Type)", sdk.typeof(t[2])):call("get_isGrapple") == true
+            local walked = j.x ~= nil and (p.x - j.x) ^ 2 + (p.z - j.z) ^ 2 or 99
+            if held then
+                if not j.held then j.from = { x = j.x or p.x, y = j.y or p.y, z = j.z or p.z } end
+                j.held, j.rest = true, nil
+            else
+                j.held = false
+                local no
+                pcall(function() no = tonumber(r.go:call("getComponent(System.Type)", sdk.typeof(t[3])):get_field("<myCommandActionController>k__BackingField"):call("get_currentActionNo")) end)
+                if no ~= nil and no ~= W.REST_NO or walked > 0.25 then j.rest = nil else j.rest = j.rest or now end
+                if no ~= nil and no ~= W.REST_NO and walked > 0.01 then j.steps = (j.steps or 0) + 1 if j.steps > 12 then j.from = nil end else j.steps = 0 end -- (he walks: the grab left him well)
+                if j.from and j.rest and now - j.rest > W.REST_S and not (CFG.guard and CFG.guard.why(now)) then
+                    local f = j.from
+                    j.from, j.rest = nil, nil
+                    W.n.jack_freed = (W.n.jack_freed or 0) + 1
+                    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+                        pcall(function()
+                            r.xf:call("set_Position", Vector3f.new(f.x, f.y + 0.05, f.z))
+                            local cc = r.go:call("getComponent(System.Type)", sdk.typeof("via.physics.CharacterController"))
+                            if cc then cc:call("warp") end
+                        end)
+                    end
+                    say(string.format("nightmare: %s could only rest after his grab: put back where it began (%.1f, %.1f)", r.name, f.x, f.z))
+                end
+            end
+            j.x, j.y, j.z = p.x, p.y, p.z
+        end) end
+    end
+    W.jack = seen
+end
+CFG.waves.DEAD_ASK_S, CFG.waves.DEAD_END_S, CFG.waves.zero, CFG.waves.zero_at = 0.8, 2.5, {}, -100
+function CFG.waves.bury(now)
+    local W = CFG.waves
+    if state.role ~= "host" or now - W.zero_at < 0.4 then return end
+    W.zero_at = now
+    local seen = {}
+    for _, p in ipairs(CFG.mold.read_points(scene_object(), now)) do
+        pcall(function()
+            local g = p.inst
+            if g == nil or p.s:get_field("IsAlive") ~= true then return end
+            local fam = tostring(g:call("get_Name")):match("^[Ee]m4%d%d%d")
+            if not fam then return end
+            local dc = g:call("getComponent(System.Type)", sdk.typeof("app." .. fam .. "DamageController"))
+            if (tonumber(dc:get_field("HealthInfo"):get_field("Health")) or 1) > 0 then return end
+            local z = W.zero[p.id] or { at = now }
+            seen[p.id] = z
+            if now - z.at >= W.DEAD_END_S and not z.ended then
+                z.ended = true
+                W.n.buried = (W.n.buried or 0) + 1
+                CFG.marg.jobs[#CFG.marg.jobs + 1] = function() pcall(function() sdk.get_managed_singleton("app.EnemyGeneratorManager"):call("requestKill", p.s) end) end
+                say("nightmare: a Molded with no health left was still up: ended")
+            elseif now - z.at >= W.DEAD_ASK_S and not z.asked then
+                z.asked = true
+                CFG.marg.jobs[#CFG.marg.jobs + 1] = function() pcall(function() g:call("getComponent(System.Type)", sdk.typeof("app." .. fam .. "ActionController")):call("requestDeadAction") end) end
+            end
+        end)
+    end
+    W.zero = seen
+end
 function CFG.waves.tick(now)
     local W = CFG.waves
     if now - W.at < 0.1 then return end
     W.at = now
     if CFG.story.my_chapter() ~= W.CHAPTER or CFG.busy.busy then W.was, W.want, W.obj, W.fsm, W.run = {}, {}, nil, nil, nil return end
     W.look(now)
+    W.bury(now)
+    pcall(W.free_jack, now)
     if not W.obj or now - (W.find_at or -100) > 5 then
         W.obj, W.find_at = {}, now
         for _, n in ipairs(W.LIST) do W.obj[n] = scene_object():call("findGameObject(System.String)", n .. "_EnemyCheck_Activate") end
