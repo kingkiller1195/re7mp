@@ -89,4 +89,11 @@ nxt = '{ CheckState = false, ["new state F8EBF7C3"] = false, ["new state D9DAD1B
 ok(L.eval(f'hear("400_WalkIntoNextRoom", M("new state F8EBF7C3", {nxt}), "newstateF8EBF7C3", "newstateD9DAD1B5")') == "new state D9DAD1B5>State00>AdvancedEnd", "the doll: the wait, the noise and the flag here too")
 mia = '{ ["new state 6E9CB5A5"] = false, ["new state 64EF69DF"] = "new state 5826AA6", ["new state 5826AA6"] = "CheckState", CheckState = "StateEnd", StateEnd = false }'
 ok(L.eval(f'hear("MiaShadow_TriggerInAction_MiaON_FsmStateSet", M("new state 6E9CB5A5", {mia}), "newstate6E9CB5A5", "newstate64EF69DF")').endswith("CheckState>StateEnd"), "Mia crosses outside in both games")
+# the garage car: whoever stands outside is not made the driver
+new(cut("GS.OWN_STEPS = {", "\n-- (12.154, the owner: \"the joiners gate"))
+ok(L.eval('GS.own_step("900_Fsm_GarageBattle", "EnableInteractInCar") and GS.own_step("900_Fsm_GarageBattle", "WaitPlayerInCar") and not GS.own_step("900_Fsm_GarageBattle", "EnemyGetInto")'), "the driver's steps stay in the driver's game, Jack's ride goes over")
+new('CAR = M("WaitPlayerGetInto", { WaitPlayerGetInto = false, PlayerGetInto = false }) PRESSED = 0 OFF = 0 KID = { call = function(_, m, v) if m == "successInteract" then PRESSED = PRESSED + 1 elseif v == false then OFF = OFF + 1 end end } '
+    'CFG.anchor = { on = true, ready = function() return true end } S = { car = { fsm = CAR, kids = { GetInto = KID, Out = KID } }, rs = { tries = 0 }, n = { ride_fired = 0 }, point_scene = function() return 1 end, crumb = function() end, clean = function() end, note = function() end, send = function() end } '
+    + cut("function S.fire_get_in_stand_in(now)", "\n-- (12.128, 13 Dec"))
+ok(L.eval('S.fire_get_in_stand_in(1) and CAR.at == "PlayerGetInto" and PRESSED == 0 and OFF == 2'), "the stand-in gets in by the car's own step: no press of mine is counted")
 print("all fine" if not bad else f"{bad} FAILED"); raise SystemExit(bad)

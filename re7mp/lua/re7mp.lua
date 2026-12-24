@@ -41785,7 +41785,11 @@ end
 -- joiner's car as well (its view was the driver's), a race, so only now and then. Get-in, engine, being pulled out, the wait for the hits, the hijack and its crash are the driver's; the other game's car
 -- plays what belongs to it through the car sync (S.hijack_step). Jack's own ride (EnemyGetInto, EnemyCrash) and End are still copied.
 GS.OWN_STEPS = { ["900_Fsm_GarageBattle"] = { Prepare = true, PlayerGetInto = true, PlayerStartEngine = true, PlayerDriving = true, EnemyGetPlayerOut = true, EnemyGetPlayerOutAfterStartEngine = true,
-    WaitHitEnemy = true, WaitHijack = true, SignHijack = true, EnemyHijack = true, PreparePlayerAndEnemyCrash = true, ReverseForCrash = true, MoveToCrashPos = true, PlayerAndEnemyCrash = true } }
+    WaitHitEnemy = true, WaitHijack = true, SignHijack = true, EnemyHijack = true, PreparePlayerAndEnemyCrash = true, ReverseForCrash = true, MoveToCrashPos = true, PlayerAndEnemyCrash = true,
+    -- (13.97, 24 Dec, the owner: "When one player gets into the car it makes the other player sit where they are until the explosion") FOUR WERE MISSING, PROVEN in the 24 Dec host report (13.95): the host drove and
+    -- told "CheckPlayerGetInto -> EnableInteractInCar" (1579.7: PlayerGetInto itself lasts an instant) and "-> WaitPlayerInCar"; the joiner's own Ethan was in the car's list from 1583.6 to 1615.9, and the joiner's
+    -- script told the DRIVER's steps back ("WaitHitEnemy -> WaitHijack", 1602.7). READ: EnableInteractInCar is a SystemSet for the player of its own game, WaitPlayerInCar goes on to the engine by itself.
+    EnableInteractInCar = true, WaitPlayerInCar = true, DispNeedKey = true, PlayerGetOut = true, PlayerGetIntoCancel = true, CheckGetIntoAfterStartEngine = true, RestartPlayerDriving = true } }
 function GS.own_step(name, to)
     local u = GS.OWN_STEPS[tostring(name)]
     return u ~= nil and u[tostring(to)] == true
@@ -51858,7 +51862,15 @@ function S.fire_get_in_stand_in(now)
     if not (type(parts) == "number" and parts > 0) then return false end
     for _, nm in ipairs({ "PlayerStartEngine", "EnemyGetPlayerOut" }) do S.point_scene(nm, "car_getinto") end
     S.crumb("firing Interact_GetInto for the stand-in")
-    local ok, err = pcall(function() return car.kids.GetInto:call("successInteract") end)
+    -- (13.97) THE CAR IS TOLD, NOT THE BUTTON. successInteract counts as MY press: my own 900_Fsm_GarageBattle (CheckPlayerGetKey / CheckPlayerGetInto: InteractTest on that button) then took my player for the
+    -- driver as well (see GS.OWN_STEPS). What that script does with a press is FsmStateSet(the car, "PlayerGetInto"): the same is done here, and the script stays where it waits. The buttons are off until
+    -- the car is given back. Without that state on the car's machine: the press, as before. NOT TRIED in a game.
+    local ok, err = pcall(function()
+        if car.fsm ~= nil and car.fsm:call("hasState(System.String)", "PlayerGetInto") == true then
+            car.fsm:call("setCurrentState(System.String)", "PlayerGetInto")
+            for _, comp in pairs(car.kids) do pcall(function() comp:call("set_Enabled", false) end) end
+        else return car.kids.GetInto:call("successInteract") end
+    end)
     S.clean()
     R.fired_at, R.tries = now, R.tries + 1
     S.n.ride_fired = S.n.ride_fired + 1
