@@ -1,5 +1,16 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.84 (24 Dec, not released): lists longer than 400, phones, the crow key, the crank
+
+From the owner's bug list, tried in two linked copies. Test: `lua_1384_crank.py`.
+
+- **A LIST STOPPED AT 400 WITHOUT A WORD (`CFG.mold.items`). The big one.** About 50 places read a list from the game through it. When the array has no `get_elements` it goes item by item, and that way ended at 400. Seen in the main hall: 640 state machines in the scene, exactly 400 looked at; which ones are left out depends on the order. Watched by the gimmick sync there: 12 before, 69 after. Now `ITEMS_MAX` = 5000, counts in `CFG.mold.items_n` (slow, most, cut).
+  - **Watch for:** many more gimmicks are shared from now on than in any build before. Checked: yard and main house standing still, and one player alone through six rooms: one message, nothing moved by itself. Not checked: the rest of the game. A gimmick that suddenly plays for both where it should not: look here first (`GS.left_out`).
+- **"Phone calls should start ringing at same time". SEEN BROKEN AND FIXED** in the main hall: the other phone rings 0.1 s later. Two causes: the 400 above (the call's script was not on the list), and every phone has two machines, the level's and the animation's (`via.motion.MotionFsm`, also found by a search for `via.fsm.Fsm`); the animation's was the one watched and never says `CallingPhone`. The scan now looks at the level's own machines first. The ring was started by hand (`CallingPhone` set on one phone); a call set off by the story, the answering and walking away from a call are NOT tested.
+- **"Crow key (still there)". SEEN BROKEN AND FIXED.** Taken by the host while it was still switched off in the joiner's game, it was "gone here too", and lay there for good once it was switched on. Now looked for again (`later = true`), also the lantern, the spider statue and the captain's key; only the crow key was tried, and it was switched on by hand.
+- **"When getting hurt during crank it should cancel the stand-in's crank". SEEN WORKING BOTH WAYS** (solves 13.83's "still open"): `I.crank_look` tells it when my crank falls out of `SelectSuccess` before its end, `I.crank_cancel` puts the other one in the game's own `DamageCancel` 0.1 s later; bridge back in both, no item menu, can be turned again. The let-go was that step set by hand, not real damage.
+- **Not mine, left alone:** each start of a copy writes 5 caught exceptions to the log while the stand-in's watch screen is made (`getMaterialTextureNum`, "Ethan's watch: no display of its own"). Same number before this build.
+
 ## 13.83 (24 Dec, v0.13 alpha 51): the insect cabinet opens for both
 
 "Metal cabinet opening should sync". SEEN BROKEN AND SEEN FIXED in two linked copies, both ways (the joiner opens one, the host the next). Test: `lua_1383_cabinet.py`.
