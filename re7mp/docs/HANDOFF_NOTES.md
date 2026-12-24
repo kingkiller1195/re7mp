@@ -1,5 +1,21 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.93 (24 Dec, not released yet), by Claude A: the owner's eight bugs (steroids, reload, power cable, ship flashbacks, Zoe's parts, birthday tape, winding key, shelf)
+
+All run in two linked copies on the owner's PC; no real session yet.
+
+- **Reload speed.** Stabilisers make the game reload faster (`PlayerMotionController.ReloadSpeedRate`); only the gun's parts followed. The rate goes out in the tens of the act's `rep`. Mine 1.40, the stand-in 1.01 before, 1.41 after. Players 3 and 4 (`CFG.crew`) have it too: NOT run.
+- **Power cable.** The cable you see is a part of the cabinet (`sm2381_..._GetCode`), hidden by the cabinet's own script. That step is shared now. Seen.
+- **Ship flashbacks.** `GS.RUN_ON` rows can have `start = {...}`: a second rule for the script's beginning. Flashbacks 100_ and 200_ ran in both games in the same second to their ends, nobody stuck. The view check was passed by hand in the test, always on the host. The salt mine's visions are not touched.
+- **Zoe and the two parts.** 13.68's "one has them, both have them" works (first time tried). But the other player's script waited for its own player to look at her. Now it starts with theirs: with an empty bag on both sides and only the host at Zoe, both had the scene in the same second.
+- **Birthday tape.** Who said yes waited up to 60 s for a "quiet moment" and then gave up, while the other was in the tape already. Now 5 s at most (`tapejoin.QUIET_S`), and the tape's own player waits for the other game's load, 8 s at most (`TOGETHER_S`). Both loaded together. The 5 s wait itself is only checked in `lua_1393_list.py`. All tapes that ask have this.
+- **Winding key.** Init -> Rot (it turns out) -> pickup -> getCoilSpring; only the last step was told. Rot starts with theirs and is held 6 pictures before its end (`bday.rot_tick`), because the next step gives a second key. Seen in the script steps, not in a picture; the bags were not counted.
+- **Garage shelf (sm2326).** The body copied the stand-in's joints but stood at the other player's streamed place: up to 0.2 m beside the shelf. `anchor.body_place` puts it on the stand-in while it copies: within 0.01 m. This is for EVERY move played on the stand-in (phones, van door, pots ...): look at those in the next report.
+- **Steroids.** Shown in the other player's hand since 13.59; here the host's status said "on the hand" for a steroid the joiner held and then used. The hand itself was not in the picture. The game's names (stimulant, depressant) are in the word lists for sharing and BioRand now.
+- **Test copies:** continue a save (`load.py 3`) and go to the place. A jump to chapter 3 starts the dinner scene every time.
+- 11 older `tools/lua_13xx` tests fail the same way on 13.92 (their stand-ins for the game are out of date).
+- Test: `py -3.12 tools/lua_1393_list.py`.
+
 ## 13.92 (24 Dec, v0.13 alpha 55), by Claude A: local co-op: real controller names, keyboard and mouse beside a controller, vertical / horizontal split
 
 - **The owner: "should list the actual controllers connected like Xbox or ps4 or series x controller".** `src/local_pads_win.cpp` reads them with raw input (model from vendor and product number; a wired Xbox One / Series pad says 02FF, so its USB parent is asked), `src/local_pads.*` names them and is tested. Settings keep `local_p1/p2` = `keyboard` or `054C:09CC#1`, no longer a number.

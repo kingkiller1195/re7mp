@@ -1,7 +1,6 @@
 # The DLC: what is different, and what to do once it is installed
 
-Written 24 Dec 2026 (build 13.88) from the engine dump and the game's code only. **Nothing here was run**: the DLC is not installed on the owner's PC, and its rooms and level scripts are not in the
-base game's files. What is a guess says so. The older list of hooks that Not a Hero and End of Zoe skip is in `ROADMAP.md`, "DLC".
+Written 24 Dec 2026 (build 13.88) from the engine dump and the game's code only. **Nothing here was run**; when it was written the DLC was not installed. What is a guess says so. The older list of hooks that Not a Hero and End of Zoe skip is in `ROADMAP.md`, "DLC".
 
 ## In short
 
@@ -15,6 +14,18 @@ base game's files. What is a guess says so. The older list of hooks that Not a H
 | 21 (30), Ethan Must Die, Jack's 55th | - | later | 21 is one player at a table |
 
 **Order:** Daughters, Nightmare, Bedroom, Not a Hero, End of Zoe. (Daughters is now first: it is the closest to what already works, so it shows quickest what the main game's sync does in a DLC.)
+
+## First look at the real files (24 Dec, both Banned Footage volumes are installed on the owner's PC now)
+
+Read from the two paks, nothing run. The files have the same format as the main game's, so the same reader works.
+
+| Pak | Episodes | Level scripts |
+|---|---|---|
+| 529930 | Bedroom (`Chapter7_1`), Nightmare (`Chapter7_3`) | 154, 42 |
+| 530610 | 21 (`Chapter7_2`), Daughters (`Chapter7_4`) | 107, 70 |
+
+**Daughters is built like the main house:** one story counter (`c07_4_Main`, 0 to 850), named flags (`c07_4_Main_GetRope`, `_UseRope`, `_GetClothes`, `_EnterMainHole`, `_LucasEvent` ...), scenes `c07e40` to `c07e48`, and separate scripts for Jack (`Em3002_Controll_*`) and Marguerite (`Em3102_Controll_*`).
+**First to check in the game:** `GetKeyItem1`, `GetKeyItem2`, `MegGivesKey_Clone` (keys), `KidsRoom*` (clothes), `JackEnterPlayRoom` / `JackKnockDoor` (the hiding part), `StairsBlock`, `GarageEvent`, `EndSetUp` (which ending). The test copies do not have the DLC files yet (`twin.py provision`).
 
 ## What we already have
 

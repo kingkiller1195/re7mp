@@ -45,7 +45,7 @@
 - [ ] Button doesn’t move garage door for both  
 - [ ] Jack ladder cutscene doesn’t always force  
 - [ ] Dissection room cooler is not synced  
-- [ ] Moving shelf is misaligned  
+- [x] Moving shelf is misaligned  
 - [ ] Grate that falls is not synced (if only one player grabs the key)  
 - [ ] Dissection room key teleport  
 - [ ] One person can’t grab doghead on shelf  

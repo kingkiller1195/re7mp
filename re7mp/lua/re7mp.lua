@@ -193,7 +193,7 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.13",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "13.92",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    BUILD = "13.93",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
     ALPHA = "55",               -- (v0.13 alpha 54 released, so this is v0.13 alpha 55) (v0.13 alpha 53 released, so this is v0.13 alpha 54) (v0.13 alpha 52 released, so this is v0.13 alpha 53) (v0.13 alpha 51 released, so this is v0.13 alpha 52) (v0.13 alpha 50 released, so this is v0.13 alpha 51) (v0.13 alpha 49 released, so this is v0.13 alpha 50) (v0.13 alpha 48 released, so this is v0.13 alpha 49) (v0.13 alpha 47 released, so this is v0.13 alpha 48) (v0.13 alpha 46 released, so this is v0.13 alpha 47) (v0.13 alpha 45 released, so this is v0.13 alpha 46) (v0.13 alpha 44 released, so this is v0.13 alpha 45) (v0.13 alpha 43 released, so this is v0.13 alpha 44) (v0.13 alpha 42 released, so this is v0.13 alpha 43) (v0.13 alpha 41 released, so this is v0.13 alpha 42) (v0.13 alpha 40 released, so this is v0.13 alpha 41) (v0.13 alpha 39 released, so this is v0.13 alpha 40) (v0.13 alpha 38 released, so this is v0.13 alpha 39) (v0.13 alpha 37 released, so this is v0.13 alpha 38) (v0.13 alpha 36 released, so this is v0.13 alpha 37) (v0.13 alpha 35 released, so this is v0.13 alpha 36) (v0.13 alpha 34 released, so this is v0.13 alpha 35) (v0.13 alpha 33 released, so this is v0.13 alpha 34) (v0.13 alpha 32 released, so this is v0.13 alpha 33) (v0.13 alpha 31 released, so this is v0.13 alpha 32) (v0.13 alpha 30 released, so this is v0.13 alpha 31) (v0.13 alpha 29 released, so this is v0.13 alpha 30) (v0.13 alpha 28 released, so this is v0.13 alpha 29) (v0.13 alpha 27 released, so this is v0.13 alpha 28) (v0.13 alpha 26 released, so this is v0.13 alpha 27) (v0.13 alpha 25 released, so this is v0.13 alpha 26) (v0.13 alpha 24 released, so this is v0.13 alpha 25) (v0.13 alpha 23 released, so this is v0.13 alpha 24) (v0.13 alpha 22 released, so this is v0.13 alpha 23) (v0.13 alpha 21 released, so this is v0.13 alpha 22) (v0.13 alpha 20 released, so this is v0.13 alpha 21) (v0.13 alpha 19 released, so this is v0.13 alpha 20) (v0.13 alpha 18 released, so this is v0.13 alpha 19) (v0.13 alpha 17 released, so this is v0.13 alpha 18) (v0.13 alpha 16 released, so this is v0.13 alpha 17) (v0.13 alpha 15 released, so this is v0.13 alpha 16) (v0.13 alpha 14 released, so this is v0.13 alpha 15) (v0.13 alpha 13 released, so this is v0.13 alpha 14) (v0.13 alpha 12 released, so this is v0.13 alpha 13) (v0.13 alpha 11 released, so this is v0.13 alpha 12) (v0.13 alpha 10 released, so this is v0.13 alpha 11) (v0.13 alpha 9 released, so this is v0.13 alpha 10) (v0.13 alpha 8 released, so this is v0.13 alpha 9) (v0.13 alpha 7 released, so this is v0.13 alpha 8) (v0.13 alpha 6 released, so this is v0.13 alpha 7) (v0.13 alpha 5 released, so this is v0.13 alpha 6) (v0.13 alpha 4 released, so this is v0.13 alpha 5) (v0.13 alpha 3 released, so this is v0.13 alpha 4) (v0.13 alpha 2 released, so this is v0.13 alpha 3) (v0.13 alpha 1 released, so this is v0.13 alpha 2) (v0.12 released, so this is v0.13 alpha 1) (v0.12 alpha 127 released, so this is v0.12) (alpha 126 released, so this is alpha 127) (alpha 125 released, so this is alpha 126) (alpha 124 released, so this is alpha 125) (alpha 123 released, so this is alpha 124) (alpha 122 released, so this is alpha 123) (alpha 121 released, so this is alpha 122) (alpha 120 released, so this is alpha 121) (alpha 119 released, so this is alpha 120) (alpha 118 released, so this is alpha 119) (alpha 117 released, so this is alpha 118) (alpha 116 released, so this is alpha 117) (alpha 115 released, so this is alpha 116) (alpha 114 released, so this is alpha 115) (alpha 113 released, so this is alpha 114) (alpha 112 released, so this is alpha 113) (alpha 111 released, so this is alpha 112) (alpha 110 released, so this is alpha 111) (alpha 109 released, so this is alpha 110) (alpha 108 released, so this is alpha 109) (alpha 107 released, so this is alpha 108) (alpha 106 released, so this is alpha 107) (alpha 105 released, so this is alpha 106) (alpha 104 released, so this is alpha 105) (alpha 103 released, so this is alpha 104) (alpha 102 released, so this is alpha 103) (alpha 101 released, so this is alpha 102) (alpha 100 released, so this is alpha 101) (alpha 99 released, so this is alpha 100) (alpha 98 released, so this is alpha 99) (alpha 97 released, so this is alpha 98) (alpha 96 released, so this is alpha 97) (alpha 95 released, so this is alpha 96) (alpha 94 released, so this is alpha 95) (alpha 93 released, so this is alpha 94) (alpha 92 released, so this is alpha 93) (alpha 91 released, so this is alpha 92) (alpha 90 released, so this is alpha 91) (alpha 89 released, so this is alpha 90) (alpha 88 released, so this is alpha 89) (alpha 87 released, so this is alpha 88) (alpha 86 released, so this is alpha 87) (alpha 85 released, so this is alpha 86) (alpha 84 released, so this is alpha 85) (alpha 83 released, so this is alpha 84) (alpha 82 released, so this is alpha 83) (alpha 81 released, so this is alpha 82) (alpha 80 released, so this is alpha 81) (alpha 79 released, so this is alpha 80) (alpha 78 released, so this is alpha 79) (alpha 77 released, so this is alpha 78) (alpha 76 released, so this is alpha 77) (alpha 75 released, so this is alpha 76) (alpha 74 released, so this is alpha 75) (alpha 73 released, so this is alpha 74) (alpha 72 released, so this is alpha 73) (alpha 71 released, so this is alpha 72) (alpha 70 released, so this is alpha 71) (alpha 69 released, so this is alpha 70) (alpha 68 released, so this is alpha 69) (alpha 67 released, so this is alpha 68) (alpha 66 released, so this is alpha 67) (alpha 65 released, so this is alpha 66) (alpha 64 released, so this is alpha 65) (alpha 63 released, so this is alpha 64) (alpha 62 released, so this is alpha 63) (alpha 61 released, so this is alpha 62) (alpha 60 released, so this is alpha 61) (alpha 59 released, so this is alpha 60) (alpha 58 released, so this is alpha 59) (alpha 57 released, so this is alpha 58) (alpha 56 released, so this is alpha 57) (alpha 55 released, so this is alpha 56) (alpha 54 released, so this is alpha 55) (alpha 53 released, so this is alpha 54) (alpha 52 released, so this is alpha 53) (alpha 51 released, so this is alpha 52) (alpha 50 released, so this is alpha 51) (alpha 49 released, so this is alpha 50) (alpha 48 released, so this is alpha 49) (alpha 47 released, so this is alpha 48) (alpha 46 released, so this is alpha 47) (alpha 45 released, so this is alpha 46) (alpha 44 released, so this is alpha 45) (alpha 43 released, so this is alpha 44) (alpha 42 released, so this is alpha 43) (alpha 41 released, so this is alpha 42) (alpha 40 released, so this is alpha 41) (alpha 39 released, so this is alpha 40) (alpha 38 released, so this is alpha 39) (alpha 37 released, so this is alpha 38) (alpha 36 released, so this is alpha 37) (alpha 35 released, so this is alpha 36) (alpha 34 released, so this is alpha 35) (alpha 33 released, so this is alpha 34) (alpha 32 released, so this is alpha 33) (alpha 31 released, so this is alpha 32) (alpha 30 released, so this is alpha 31) (alpha 29 released, so this is alpha 30) (alpha 28 released, so this is alpha 29) (alpha 27 released, so this is alpha 28) (alpha 26 released, so this is alpha 27) (alpha 25 released, so this is alpha 26) (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
     -- BUILD history, newest first: (12.71, 7 Dec: Jack's hijack is watched from outside, the rider gets out before the blast, a wrecked car lets the garage flags through, the hatch key is everyone's, a scripted move starts 0.3 s late, a downed player crawls, motion lists kept as found) (12.70, 7 Dec, the main-game two-player night: the body stands on their feet (Croissant's way), Jack stays with the host, the cop scenes move at the last one, the wall-throw box on by default, a boss copy waits 0.5 s after my event, flags read 120 a frame) (12.69, 7 Dec, the 6 Dec two-player DLC night: a DLC is not a tape (its cutscenes are shared and forced), Nightmare's start is held, the quick-select wheel locks nothing, the body pin is off, hand-overs stand longer, the flags go at the 12.58 pace, Daughters' death scene is the death, dead copies that still stand are hidden) (12.68, 6 Dec: launcher only, SteamOS + Proton said "Steam does not seem to be running": the signed-in account now also comes from SteamUser + loginusers.vdf) (12.67, 6 Dec: an answer flag (Question / Answer / _Type) goes on at once in the other game, Marguerite's reply c07e10_80 played for both; the enemy models experiment off for everyone who updates (pup_on3); the motion lists and motion banks ship in defaults.json; probe: choices) (12.66, 6 Dec: the other player's pause menu / item box at the top centre (kind 38); the movies told between the games (kind 39, the skip waits for the probe); probe: movies, Daughters findings) (12.65, 6 Dec: the shared item box (the difference of a box visit is applied in the other game with the game's own calls); fifteen sync features and the tapes always on, their ticks gone; the car probe, the model collection and the Enemy animations button moved to the developer probe) (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
@@ -4007,7 +4007,7 @@ items.COPY_NAMES = {}
 -- the same item), the steroids and the stabilisers, and the dog heads. They are taken out of the other player's world when one of you picks them up, like a herb: the other player does not
 -- need the item, because what it does (a door, a fuse box, a fight) is shared by the story sync. Matched by words in the id because most of these ids have not been seen yet (the debug
 -- file's item ring lists every id that was picked up: send it and a wrong word is easy to fix). The 12.31g key-item NOTICE is off by default now ("skip key-item notifications").
-items.SHARE_WORDS = { "fuse", "cutter", "footage", "videotape", "vhs", "coin", "steroid", "stabili", "doghead", "statue",
+items.SHARE_WORDS = { "fuse", "cutter", "footage", "videotape", "vhs", "coin", "steroid", "stabili", "stimulant", "depressant", "doghead", "statue",
     "serummaterial", -- (13.44, the owner: "if one player has the d series ingredients then it should act as if both players have the d series ingredients": SerumMaterialA/B were "key item, so it is
     -- not shared"; one for both now, and Zoe's handover is already done in the other game too (300_GetSerumeEvent, GS.RUN_ON: "you picked up SerumComplete" on the joiner at 7754.5)
     "battery", -- (13.42, the owner: "the car battery should be shared between players since we know the trigger for it is working": Battery, used on sm9102_DummySwitchboard01A_Explosion for both)
@@ -6741,6 +6741,10 @@ function CFG.body.apply(now)
                 elseif not hidden and CFG.ibody then -- (12.64) during their scripted interaction the body stays where it stood, see CFG.ibody
                     local okp, x2, y2, z2, w2 = pcall(CFG.ibody.place, now, bx, by, bz, yaw)
                     if okp and type(x2) == "number" then bx, by, bz, yaw = x2, y2, z2, w2 end
+                end
+                if not hidden and CFG.anchor and CFG.anchor.body_place then -- (13.93) on the stand-in while its move is copied
+                    local oks, x3, z3, w3 = pcall(CFG.anchor.body_place, now, bx, by, bz, yaw + CFG.MODEL_YAW_OFFSET)
+                    if oks and type(x3) == "number" then bx, bz, yaw = x3, z3, w3 - CFG.MODEL_YAW_OFFSET end
                 end
                 B.xf:call("set_Position", Vector3f.new(bx, hidden and -10000 or by, bz))
                 B.xf:call("set_EulerAngle", Vector3f.new(0, yaw + CFG.MODEL_YAW_OFFSET, 0))
@@ -23075,7 +23079,27 @@ function CFG.bday.key_theirs()
     P.pass({ "1040_Oil_More", "200_Oil_More" }, "newstateD148C5E6", "newstateEC58F1BD")
     P.key_at, P.key_why = os.clock() + 3, "it is the other player's"
 end
+-- (13.93) the key that the other player turns out of the barrel: its motion plays here and stops shortly before its end, where the game's next step would hand me one. Alone again: it goes on, the key is mine
+CFG.bday.ROT_HOLD_FRAMES = 6
+function CFG.bday.rot_tick(now)
+    local P = CFG.bday
+    local R = P.rot
+    if not R then return end
+    local ok, over = pcall(function()
+        local layer = R.r.go:call("getComponent(System.Type)", sdk.typeof("via.motion.Motion")):call("getLayer", 0)
+        if CFG.gsync.state(R.r.fsm) ~= "Rot" and now - R.at > 0.5 or not peer_present(now) then layer:call("set_Speed", 1.0) return true end
+        local f, e = layer:call("get_Frame"), layer:call("get_EndFrame")
+        if not R.held and now - R.at > 0.3 and e > P.ROT_HOLD_FRAMES and f >= e - P.ROT_HOLD_FRAMES then
+            layer:call("set_Speed", 0.0)
+            R.held = true
+            P.note(string.format("the winding key is out (picture %.0f of %.0f): it waits for the other player to take it", f, e))
+        end
+        return false
+    end)
+    if not ok or over then P.rot = nil end
+end
 function CFG.bday.key_tick(now)
+    pcall(CFG.bday.rot_tick, now)
     local P = CFG.bday
     if not P.key_at or now < P.key_at then return end
     P.key_at = nil
@@ -28824,7 +28848,7 @@ CFG.biorand = { on = true, MSG = 66, SEND_S = 60, RETRY_S = 5, EVERY = 1, LOOK_S
         serumcomplete = true, candlelighted = true, masterkey = true, serummateriala = true, serummaterialb = true, serumtypee = true, brokenshotgun = true, brokenshotgundb = true, candle = true,
         balloonbomb = true, springcoil = true, skinnydoll = true, screwfinger = true, quill = true, valve = true, cabinkey = true, repairkit = true, toyshotgun = true, dummyaxe = true },
     -- no keys: nothing is locked by them, so it does not matter where a seed puts them (the first one takes it, as in normal play)
-    STAY_WORDS = { "footage", "videotape", "vhs", "coin", "steroid", "stabili", "treasuremap" },
+    STAY_WORDS = { "footage", "videotape", "vhs", "coin", "steroid", "stabili", "stimulant", "depressant", "treasuremap" }, -- (13.93: the game's own names for the steroids and the stabiliser)
     CLASH = { only_me = true, only_them = true, other_seed = true, other_files = true },
     n = { sent = 0, heard = 0, kept_mine = 0, kept_theirs = 0, held = 0 } }
 do
@@ -36127,6 +36151,7 @@ function CFG.mbank.update(now)
         local ev, a, kk, kt, kn, slot = sl[1], sl[2], sl[3], sl[4], sl[5], sl[6]
         local akey = a and (a.key .. "/" .. tostring(a.layer) .. "/" .. tostring(a.mask) .. "/" .. tostring(a.blend)) or "none"
         local rep = a and (slot == 3 and a.hands or slot ~= 3 and a.rep) or 0 -- (13.3) (13.59: the hold pose's: one hand or two)
+        if a and slot ~= 3 then rep = rep + 10 * M.reload_code(a.name) end -- (13.93) how fast my reload runs, in the tens of the same number
         if rep > 0 then akey = akey .. "/x" .. rep end
         local aarg = a and string.format("%d_%d_%d_%d_%d.%sx%d", a.layer, a.bank, a.motion, a.mask or 0, a.blend or 0, a.type and tostring(a.type) or "", rep) or "0_0_0_0_0"
         if peer_present(now) and pstat.send_event and (akey ~= M[kk] or (a and now - M[kt] >= M.SEND_EVERY)) and now - M[kt] >= M.ACT_SEND then
@@ -36148,6 +36173,18 @@ function CFG.mbank.update(now)
     M.save(now)
     M.last = M.cur and string.format("%s%s -> %s%s", M.cur.key, M.cur.name and (" " .. M.cur.name) or "", M.cur.label or "(no label yet)",
         M.ov and string.format("; %s on layer %d: %s", M.ov.key, M.ov.layer, M.ov.label) or "") or "I am not playing Ethan, or his animation can't be read"
+end
+
+-- (13.93, 24 Dec, the owner: "Bullets move too fast for the animations (reloading for the guns moved faster than the player reloading them)") EACH STABILISER MAKES THE GAME RELOAD FASTER
+-- (app.PlayerMotionController.ReloadSpeedRate, 1.4 with three of them). The gun's parts are sent as they are, so they went at that speed; the other body's arms played the same clip at 1.0. Measured in
+-- two copies: my clip 2500 ran at 1.40, the stand-in's at 1.01. The layer's own Speed says 1.0 all the time (the rate is inside the game's tree), so it is read from that field and goes out with the clip, in
+-- twentieths, times ten, on top of the start count ("x280" = 1.40, first start). An older build only compares that number: it plays the clip at 1.0 as before.
+function CFG.mbank.reload_code(name)
+    if not (name and tostring(name):find("Reload", 1, true)) then return 0 end
+    local ok, v = pcall(function() return tonumber(player_object():call("getComponent(System.Type)", sdk.typeof("app.PlayerMotionController")):get_field("ReloadSpeedRate")) end)
+    if not ok or not v or v ~= v or v < 0.25 or v > 4 or math.abs(v - 1) < 0.03 then return 0 end
+    CFG.mbank.reload_rate = v
+    return math.floor(v * 20 + 0.5)
 end
 
 -- The other player's "mot" event: "<bank>_<clip>_<label>".
@@ -36182,7 +36219,9 @@ function CFG.mbank.on_remote_act(arg, now, slot)
         M[field] = nil
         return
     end
-    M[field] = { layer = tonumber(l), bank = tonumber(b), motion = tonumber(m), mask = tonumber(mask), blend = tonumber(blend), type = tonumber(tb), rep = tonumber(rep) or 0, at = now }
+    rep = math.floor(tonumber(rep) or 0)
+    local speed = slot ~= 3 and rep >= 10 and math.min(4, math.max(0.25, (rep // 10) / 20)) or nil -- (13.93) a reload made faster by stabilisers
+    M[field] = { layer = tonumber(l), bank = tonumber(b), motion = tonumber(m), mask = tonumber(mask), blend = tonumber(blend), type = tonumber(tb), rep = slot ~= 3 and rep % 10 or rep, speed = speed, at = now }
 end
 
 -- (10.10) lines about the small actions (the last 20, also in the log): what was sent, received and played.
@@ -37301,7 +37340,7 @@ function CFG.gmot.act_slot(rec, now, S)
     pcall(function() layer:call("set_Resource", nil) end)
     local ok, err = G.change(layer, a.bank, a.motion, again and 2 or G.BLEND)
     if again then pcall(function() layer:call("set_Frame", 0.0) end) end
-    pcall(function() layer:call("set_Speed", 1.0) end)
+    pcall(function() layer:call("set_Speed", a.speed or 1.0) end) -- (13.93: 1.0 but for a reload with stabilisers)
     pcall(function() layer:call("set_BlendRate", 1.0) end)
     pcall(function() rec.m:call("set_Enabled", true) end)
     pcall(tracer.crumb, "clean", S.what .. " played")
@@ -38545,7 +38584,7 @@ function C.id(name) -- a name as four hex digits
 end
 -- SENDER ------------------------------------------------------------------------------------
 local function act_text(a)
-    return a and a.bank == 0 and string.format("%d_%d_%d_%d_%d", a.layer or 1, a.motion or 0, a.mask or 0, a.blend or 0, a.rep or 0) or "-"
+    return a and a.bank == 0 and string.format("%d_%d_%d_%d_%d", a.layer or 1, a.motion or 0, a.mask or 0, a.blend or 0, (a.rep or 0) + (a ~= CFG.mbank.gun and 10 * CFG.mbank.reload_code(a.name) or 0)) or "-" -- (13.93: how fast my reload runs, as in "act")
 end
 function C.tell(now)
     if CFG.team.me == nil then return end
@@ -38594,7 +38633,8 @@ end
 local function act_of(t, now)
     local l, m, k, b, r = tostring(t):match("^(%d+)_(%d+)_(%d+)_(%d+)_(%d+)$")
     if not l then return nil end
-    return { layer = tonumber(l), bank = 0, motion = tonumber(m), mask = tonumber(k), blend = tonumber(b), rep = tonumber(r), at = now }
+    return { layer = tonumber(l), bank = 0, motion = tonumber(m), mask = tonumber(k), blend = tonumber(b), rep = tonumber(r), at = now,
+        speed = tonumber(r) >= 10 and math.min(4, math.max(0.25, (tonumber(r) // 10) / 20)) or nil } -- (13.93)
 end
 function C.hear(p, now)
     local kind, id, rest = tostring(p):match("^(%a)|(%x%x%x%x)|(.+)$")
@@ -38901,7 +38941,7 @@ function C.upper(b, idx, a, now) -- one of the layers 1 to 4: the clip with the 
     pcall(function() layer:call("set_BlendMode", a.blend or 0) end)
     pcall(function() layer:call("set_Resource", nil) end)
     local ok = G.change(layer, 0, a.motion, G.BLEND)
-    pcall(function() layer:call("set_Speed", 1.0) end)
+    pcall(function() layer:call("set_Speed", a.speed or 1.0) end) -- (13.93: a reload with stabilisers)
     pcall(function() layer:call("set_BlendRate", ok and 1.0 or 0.0) end)
     if ok then b.up[idx] = { key = key, layer = layer, check = now + 0.2 } C.n.acts = C.n.acts + 1 else b.bad[b.type .. ":" .. key] = true end
 end
@@ -41169,6 +41209,14 @@ GS.RUN_ON = {
     { pat = "^700_sm0113_CallingPhone_PhoneMessage_200_OldHouse2F_FFS$", enter = { State01 = true, State02 = true }, out_of = { State00 = true, State01 = true, State02 = true },
         set = { State01 = "State01", State02 = "State02" }, again = true, wait_s = 600, what = "read the note / made the phone ring",
         done = { State02 = true, AdvancedEnd = true, StateEnd = true, Heard = true } },
+    -- (13.93, 24 Dec, the owner: "the game should register both as having the serum ingredients when only one player has it so the zoe cutscene plays for both") THE SCENE ITSELF. Seen in two copies: with an empty
+    -- bag the game's own test passes since 13.68 (CFG.zoe) and the scene (c03e51_00) began for the one who walked up to her; the other one was brought to her and then nothing: ITS script waits for its own
+    -- player to come near and look at her (HitCheck, CameraCheck). Now that script is put on the step after the test here too and starts the level's own scene. In both of the level's ways to it: the one that
+    -- asks once when the step begins (FFS), and the one that asks each time a player comes back.
+    { pat = "^200_ZoeRescuedEvent2ndTime$", enter = { ZoeMessage = true, ControlFree = true, Success = true, ItemReduce = true, SuccessEnd = true }, set = "ZoeMessage", near = true, wait_s = 30,
+        what = "gives Zoe the two parts", done = { ZoeMessage = true, ControlFree = true, Success = true, ItemReduce = true, SuccessEnd = true } },
+    { pat = "^200_ZoeRescuedEventStart_ItemSelect_FFS$", enter = { Success = true, itemReduce = true, SuccessEnd = true }, set = "Success", near = true, wait_s = 30, spend = "200_ZoeRescuedEvent2ndTime",
+        what = "gives Zoe the two parts", done = { Success = true, itemReduce = true, SuccessEnd = true } },
     { pat = "^%d+_GetSerumeEvent_ADE_EventObj$", from = "State00", set = "InventoryCheck", near = true, what = "takes the serum from Zoe" },
     -- (13.42, 22 Dec 03:49 report, the owner: "the oven switch in the happy birthday tape doesnt switch on for both players", "the oven stove should sync for ethans section too") THE STOVE'S KNOB.
     -- Prefab sm1790_StoveBurner01A/OnOff/FSM_Gimmick.fsm (pak entry 33029): newstateA0E40440 waits for the press (InteractTest), Burner_On turns the knob on the stove itself, then the tape check and
@@ -41244,14 +41292,41 @@ GS.RUN_ON = {
     -- go when ITS OWN scene of the girl is over (WaitNPCEventEnd: CC530D30 / EndEvent). A scene that began later or never here kept me slow. The release is shared: 2 s after theirs let go, mine is put on
     -- the step after the wait, if it still waits. The start stays each game's own. A guess from the files: neither report has a line about these scripts (they have one now).
     -- (13.54, 23 Dec: every step after the wait is told, not only the first two: they are short, and the look every 0.05 s can miss two of them)
+    -- (13.93, 24 Dec, the owner: "Flashbacks should sync (play at same time for both players) in the wrecked ship section") THEIR BEGINNING TOO (start = a second rule for the same script). Each game waited for its own
+    -- player to walk in and look; the other one only got the picture filter (CFG.flash). READ in the level's files: everything of a flashback hangs on this one script: the changed rooms, the sounds and the
+    -- things that come back (100_FlashBack2OldChange / ..NowChange / ..StartSound / ..StopSound, 200_FlashBack3NowChange, 200_FlashBack02_AfterEvent) wait for its steps, and it asks for Eveline's scene, slows
+    -- the player and lets go by itself. So mine is put on its first step and runs all of it here, with its own scene to wait for (what went wrong in 13.70 was a scene played by hand, never this script).
     { pat = "^100_FlashBack01_StartEffect$", out_of = { newstateCC530D30 = true },
+        start = { enter = { FlashBackStart = true, GUI_State = true, FlashBack = true, newstateCC530D30 = true }, set = "FlashBackStart", only = { StartState = true, Start01 = true }, again = true, wait_s = 20,
+            what = "is in the flashback", done = { FlashBackStart = true, GUI_State = true, FlashBack = true, newstateCC530D30 = true, newstateA91670A4 = true, GUI_EndState = true, newstateAB56C842 = true,
+                newstateFC9A521F = true, StateEnd = true } },
         enter = { newstateA91670A4 = true, GUI_EndState = true, newstateAB56C842 = true, newstateFC9A521F = true, StateEnd = true }, set = "newstateA91670A4", only = { newstateCC530D30 = true },
         again = true, in_scene = true, after_s = 2, wait_s = 25, what = "is out of the slow flashback",
         done = { newstateA91670A4 = true, GUI_EndState = true, newstateAB56C842 = true, newstateFC9A521F = true, StateEnd = true } },
     { pat = "^200_FlashBack02_StartEffect$", out_of = { EndEvent = true }, enter = { StopEffect = true, FlashBackEnd = true }, set = "StopEffect", only = { EndEvent = true },
+        start = { enter = { StartSet = true, GUI_State = true, Second = true, EndEvent = true }, set = "StartSet", only = { Start = true }, again = true, wait_s = 20, what = "is in the flashback",
+            done = { StartSet = true, GUI_State = true, Second = true, EndEvent = true, StopEffect = true, FlashBackEnd = true, StateEnd = true } },
         again = true, in_scene = true, after_s = 2, wait_s = 25, what = "is out of the slow flashback", done = { StopEffect = true, FlashBackEnd = true, StateEnd = true } },
+    -- (13.93) the third flashback's room, sound and music wait for a player at a trigger of their own, not for the script above
+    { pat = "^200_FlashBack3OldChange$", enter = { AdvancedEnd = true, StateEnd = true }, set = "AdvancedEnd", only = { newstate958023C1 = true }, wait_s = 20, what = "is in the changed room",
+        done = { AdvancedEnd = true, StateEnd = true } },
+    { pat = "^200_FlashBack3StartSound$", enter = { newstate9987CE74 = true, StateEnd = true }, set = "newstate9987CE74", only = { FlashBackStart = true }, wait_s = 20, what = "hears the flashback",
+        done = { newstate9987CE74 = true, StateEnd = true, AdvancedEnd = true } },
+    { pat = "^200_FlashBackStartBGM$", enter = { newstate86AF2578 = true, newstate661D5598 = true }, set = "newstate86AF2578", only = { newstate2E29A9E7 = true }, wait_s = 20, what = "hears the flashback's music",
+        done = { newstate86AF2578 = true, newstate661D5598 = true, newstateF05BAF6B = true, StateEnd = true, AdvancedEnd = true } },
+    -- (13.93, 24 Dec, the owner: "Power cable should disappear sync when grabbed by one player") THE CABLE YOU SEE IS A PART OF THE CABINET, not the item: the cabinet's own script hides it (GetCode: PartsEnable)
+    -- and puts its lamp out when ITS player takes the item. Seen in two copies: the item was gone in both, the taker's cabinet in EndState and the other's still in Code_Interact_ON, cable and all.
+    { pat = "^sm2381_MedicalEquipmentShelf01A_GetCode$", from = "Code_Interact_ON", enter = { GetCode = true, EndState = true }, set = "GetCode", only = { Code_Interact_ON = true }, rest = { EndState = true },
+        in_scene = true, wait_s = 900, keep_s = 900, busy = function() return CFG.biorand ~= nil and CFG.biorand.own("EvCable") == true end, what = "took the power cable", done = { GetCode = true, EndState = true } },
+    { pat = "^Fsm_GetEnd$", from = "InteractTest", enter = { EndState = true }, set = "EndState", only = { InteractTest = true }, rest = { EndState = true },
+        in_scene = true, wait_s = 900, keep_s = 900, busy = function() return CFG.biorand ~= nil and CFG.biorand.own("EvCable") == true end, what = "took the power cable", done = { EndState = true } },
     -- (the owner: "winding key in the barrel isnt synced") its last state hides the key and lets the oil run
-    { pat = "^sm1810_CoilSpring_DetailSearchItem$", enter = { getCoilSpring = true }, set = "getCoilSpring", in_scene = true, what = "took the winding key out of the barrel", before = function() CFG.bday.key_theirs() end,
+    { pat = "^sm1810_CoilSpring_DetailSearchItem$", enter = { getCoilSpring = true }, set = "getCoilSpring", in_scene = true, what = "took the winding key out of the barrel", before = function() CFG.bday.key_theirs() end, again = true,
+        -- (13.93, 24 Dec, the owner: "Winding key animation doesn't play when it comes out") READ in the key's own file (sm1810_CoilSpring_Proc.fsm): Init -> Rot (the key turns and comes up: its motion, nothing
+        -- else) -> an unnamed step that hands it to the player -> getCoilSpring. Only the last step went across, so here the key was gone without having moved. Its turning starts with theirs now and is held on
+        -- its last picture (CFG.bday.rot_tick) until they have it: the step after it would give a second key to my player.
+        start = { enter = { Rot = true }, only = { Init = true }, set = "Rot", in_scene = true, wait_s = 5, what = "turns the winding key out of the barrel", done = { Rot = true, getCoilSpring = true },
+            before = function(r) CFG.bday.rot = { r = r, at = os.clock() } end },
         done = { getCoilSpring = true } }, -- (13.59: before)
     -- (13.59, 23 Dec, the owner: "the happy birthday clown doesnt play properly") THE CLOWN WROTE IN ONE GAME ONLY. What is fitted to it (key, finger, quill) goes across as item uses; the press on the key
     -- afterwards did not. The 22 Dec 04:12 report: the joiner was written on at 5631.7 and the host at 5662.1, each by a press of their own, and in Ethan's room only the host was (6576.5). The other player saw
@@ -41452,7 +41527,7 @@ function GS.ran_out(u, st) -- mine is past the point where the other player's pr
     if u.enter then return u.done[st] == true end
     return st ~= u.from
 end
-function GS.told_step(u, from, to) if u.out_of and not u.out_of[from] then return false end if type(u.enter) == "table" then return u.enter[to] == true end if u.enter then return to == u.enter end return from == u.from end
+function GS.told_step(u, from, to) if u.start and u.start.enter[to] and u.start.only[from] then return true end if u.out_of and not u.out_of[from] then return false end if type(u.enter) == "table" then return u.enter[to] == true end if u.enter then return to == u.enter end return from == u.from end
 -- the player's parts under the TV chair stay on the stand-in while the video that the other player started runs here
 function GS.tv_tick(now)
     for _, r in pairs(GS.m) do
@@ -41507,6 +41582,7 @@ end
 function GS.serve_run(key, r, list, now, u)
     local s, cur = list[#list], GS.state(r.fsm)
     local function drop() for _ = 1, #list do table.remove(list, 1) end end
+    if u.start and u.start.enter[s.to] then u = u.start end -- (13.93) the script's beginning has a rule of its own
     if u.again then r.ran_on = nil end -- (13.12) the stove: lit as often as they light it
     if u.not_yet and u.not_yet[cur] and now - s.at <= GS.SCENE_WAIT_S then return false end -- (13.87) mine is only being set up
     if r.ran_on or GS.ran_out(u, cur) or now - s.at > (u.wait_s or GS.SCENE_WAIT_S) then
@@ -48616,6 +48692,26 @@ function A.mirror_active()
     return E ~= nil and E.last_mirror ~= nil and os.clock() - E.last_mirror < 0.5
 end
 
+-- (13.93, 24 Dec, the owner: "Moving shelf animation is misaligned") THE BODY STANDS WHERE THE STAND-IN STANDS. The shelf here moves with the stand-in, and the body copies the stand-in's joints, but it was put at
+-- the other player's own place, which comes a little later. Measured in two copies while the garage shelf was pushed: the hands up to 0.2 m beside the shelf's edge, and moving while they should hold. Now the
+-- body is on the stand-in's place and facing while its joints are copied, eased in and out; not when the stand-in is somewhere else (NEAR_BODY_M: it comes from its parking place first).
+A.NEAR_BODY_M, A.BODY_EASE_S, A.body_w, A.body_t = 1.2, 0.25, 0, nil
+function A.body_place(now, x, y, z, yaw)
+    local dt = math.max(0, math.min(0.1, now - (A.body_t or now)))
+    A.body_t = now
+    local p, f
+    if A.xf ~= nil and A.phase == "ready" and A.mirror_active() then p, f = A.xf:call("get_Position"), A.xf:call("get_AxisZ") end
+    if p and math.abs(p.y - y) < 0.35 and (p.x - x) ^ 2 + (p.z - z) ^ 2 < A.NEAR_BODY_M ^ 2 then
+        A.body_w = math.min(1, A.body_w + dt / A.BODY_EASE_S)
+        local turn = math.atan(f.x, f.z) - yaw
+        A.body_off = { x = p.x - x, z = p.z - z, yaw = math.atan(math.sin(turn), math.cos(turn)) }
+        A.n.body_on_stand_in = (A.n.body_on_stand_in or 0) + 1
+    else A.body_w = math.max(0, A.body_w - dt / A.BODY_EASE_S) end
+    local o, w = A.body_off, A.body_w
+    if not o or w <= 0 then A.body_off = nil return nil end
+    return x + o.x * w, z + o.z * w, yaw + o.yaw * w
+end
+
 -- (13.59) every frame while a move runs on it: an interaction turns its body on (16 times in the owner's 23 Dec file), and A.keep looks only every 0.25 s: a torso without a head stood there that long
 function A.hide_tick()
     if A.event == nil or A.go == nil or A.phase ~= "ready" or (CFG.busy and CFG.busy.busy) then return end
@@ -53778,7 +53874,8 @@ function CFG.tapejoin.on_message(payload, now)
         -- (12.31i) a no (or no answer in time) is a no for BOTH players: my game has started the tape by itself, so it is taken back: once I am in the tape's chapter and the game
         -- allows a jump, I go back to the chapter I was in. If I never got into the tape (it did not start), nothing is done. Checked every tick in update (T.deny).
         if T.hold and item and T.hold.item == item then -- (12.98) the held tape load: let it go on a yes, keep it from loading on a no
-            if b == "yes" or b == "joined" then pcall(T.release_hold, "they said yes", now)
+            if b == "yes" then T.hold.yes_at = now -- (13.93)
+            elseif b == "joined" or b == "there" then pcall(T.release_hold, "their game loads it too", now)
             elseif b == "no" or b == "late" or b == "failed" or b == "off" or b == "busy" then pcall(T.deny_hold, b, now) end
         end
         if T.hold_denied and item and T.hold_denied == item then -- (the tape never loaded here: nothing to take back)
@@ -53797,6 +53894,10 @@ net_on(CFG.tapejoin.MSG, function(payload) pcall(CFG.tapejoin.on_message, payloa
 -- this script's chapter jumps use) is held when it is for the tape I have just offered and nobody has answered: on a yes it is made then (both games load together), on a no (or no answer
 -- in ASK_S, or "off"/"busy") it is never made, and for DENY_DECK_S neither game shows the video deck's prompt. My own jumps (CFG.chap.jump) are never held. Whether the deck loads through
 -- this call is not proven: health.tape_join.hold says whether it was ever seen (seen_tape_calls); if it was not, the 12.31i take-back still runs as before. "tape_hold": false switches it off.
+-- (13.93, 24 Dec, the owner: "Happy birthday tape should sync (like the guest house one)") A YES THAT CAME TO NOTHING. Seen in two copies with FoundFootage040: B said yes, A's game loaded the tape in the same
+-- second, and B's waited for a quiet moment (its guard saw a cutscene) for as long as WAIT_S and then gave up: A alone in the tape. Who said yes waits QUIET_S for one at the most now, as with the
+-- panel's button; and my own tape waits until their game has asked for the load ("joined"), TOGETHER_S at the most, so that both go in at the same time.
+CFG.tapejoin.QUIET_S, CFG.tapejoin.TOGETHER_S = 5, 8
 CFG.tapejoin.HOLD_ON, CFG.tapejoin.DENY_DECK_S = true, 180
 function CFG.tapejoin.key_text(v)
     if type(v) == "string" then return v end
@@ -53949,7 +54050,9 @@ function CFG.tapejoin.update(now)
     end
     if now - T.tick_at < T.TICK_S then return end
     T.tick_at = now
-    if T.hold and now - T.hold.at > T.ASK_S + 5 then pcall(T.deny_hold, "nothing", now) end -- (12.98)
+    if T.hold and T.hold.yes_at then -- (13.93)
+        if now - T.hold.yes_at > T.TOGETHER_S then pcall(T.release_hold, "they said yes", now) end
+    elseif T.hold and now - T.hold.at > T.ASK_S + 5 then pcall(T.deny_hold, "nothing", now) end -- (12.98)
     -- (12.98, 11 Dec, the owner: "The models should reload a few seconds after tape plays (mark 2)") the joiner's file: in FF000 the other player's body was made at 765.8, while the tape's
     -- opening scene was just over, and Mark 2 (772.4) is about how it looked. Once in a tape chapter, the body is made again RELOAD_AFTER_S after the first quiet moment (once per tape).
     do
@@ -54016,9 +54119,10 @@ function CFG.tapejoin.update(now)
         return
     end
     if O.retry_at and now < O.retry_at then return end
-    local why = CFG.chap.blockers(now, false)
+    local no_more = not O.forced and now - O.accepted_at > T.QUIET_S -- (13.93) I said yes: that is enough waiting for a quiet moment
+    local why = CFG.chap.blockers(now, no_more)
     if why then O.waiting = why return end
-    local ok, err = CFG.chap.go(O.chapter, string.format("joining %s's tape (I said yes)", O.who), now, false)
+    local ok, err = CFG.chap.go(O.chapter, string.format("joining %s's tape (I said yes)", O.who), now, no_more)
     if ok then
         T.n.jumped = T.n.jumped + 1
         T.watched[O.item] = true
