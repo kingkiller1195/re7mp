@@ -11832,13 +11832,13 @@ local function enemy_update(now, dt)
             pcall(enemy.own_run_step, root, e, now)
             e = nil
         end
-        if not root.spawn and state.role ~= "host" and CFG.marg and CFG.marg.event_own(root.name, e, now) then
+        if not root.spawn and state.role ~= "host" and CFG.marg and (CFG.marg.event_own(root.name, e, now) or (CFG.bedroom and CFG.bedroom.own(root, now, e))) then
             local dx = enemy.driven[root.name]
             if dx then
                 enemy.let_go(root.name, dx, false)
                 enemy.driven[root.name] = nil
-                if CFG.eanim then pcall(CFG.eanim.release, root.name, "her tunnel scene plays here") end
-                enemy_note(root.name .. ": her tunnel scene plays here (" .. tostring(CFG.marg.ev) .. "): my game has her")
+                if CFG.eanim then pcall(CFG.eanim.release, root.name, "her scene plays here") end
+                enemy_note(root.name .. ": her scene plays here (" .. tostring(CFG.bedroom and CFG.bedroom.scene or CFG.marg.ev) .. "): my game has her")
             end
             e = nil
         end
@@ -60634,6 +60634,136 @@ net_on(CFG.traps.MSG, function(payload)
     T.want[#T.want + 1] = { kind = tonumber(k), x = tonumber(x), y = tonumber(y), z = tonumber(z), at = os.clock() }
 end)
 
+-- (13.94, 24 Dec) BEDROOM: MARGUERITE FINDS THE SAME FAULTS IN BOTH GAMES (the owner's choice: a failed check hits both players). Read in re7.exe: her look (BedRoomManager.checkGimickNG) goes through nine things
+-- (BedRoomMonitoringGimick). Each game tells which of its things are out of place (kind 80, by their order in the room); the other one's count as out of
+-- place too. The straps (MotherCheckArmLock) are about one's own player: not told.
+CFG.bedroom = { on = true, MSG = 80, CHAPTER = 29, EVERY = 0.5, AGAIN_S = 2, FRESH_S = 6, at = -100, sent_at = -100, theirs = {}, n = { told = 0, heard = 0, forced = 0, errors = 0 } }
+function CFG.bedroom.things()
+    local m = sdk.get_managed_singleton("app.BedRoom.BedRoomManager")
+    local l, out = m and m:get_field("MonitoringGimickList"), {}
+    for i = 0, (l and tonumber(l:call("get_Count")) or 0) - 1 do
+        local g = l:call("get_Item", i)
+        local p = g:call("get_GameObject"):call("get_Transform"):call("get_Position")
+        out[#out + 1] = { g = g, name = tostring(g:get_field("Name")), k = string.format("%s@%d,%d,%d", tostring(g:get_field("Name")), math.floor(p.x * 5 + 0.5), math.floor(p.y * 5 + 0.5), math.floor(p.z * 5 + 0.5)) }
+    end
+    table.sort(out, function(a, b) return a.k < b.k end)
+    return out
+end
+-- (tried: IsForceNG does not count in her look; it counts the things whose isMotherCheckOK is false in that moment, and each thing works that out anew every frame. So theirs are written in just before the look)
+function CFG.bedroom.install()
+    local B = CFG.bedroom
+    B.hooked = true
+    local td = sdk.find_type_definition("app.BedRoom.BedRoomManager")
+    for _, name in ipairs({ "checkGimickNG", "getHightPriorityNgGimick" }) do
+        local m = td and td:get_method(name)
+        if not (m and pcall(sdk.hook, m, function()
+            pcall(function()
+                local now = os.clock()
+                if not B.on or CFG.story.my_chapter() ~= B.CHAPTER or not B.heard_at or now - B.heard_at > B.FRESH_S or next(B.theirs) == nil then return end
+                B.looked_at = now
+                for i, t in ipairs(B.things()) do
+                    if B.theirs[i] and not t.name:find("ArmLock", 1, true) and t.g:call("get_isMotherCheckOK") == true then
+                        t.g:call("set_isMotherCheckOK", false)
+                        B.n.forced = B.n.forced + 1
+                    end
+                end
+            end)
+            return sdk.PreHookResult.CALL_ORIGINAL
+        end, function(r) return r end)) then B.hooked = false end
+    end
+end
+function CFG.bedroom.look(now)
+    local B, bad = CFG.bedroom, {}
+    if B.hooked == nil then B.install() end
+    if now - (B.looked_at or -100) < 0.3 then return end
+    for i, t in ipairs(B.things()) do
+        if not t.name:find("ArmLock", 1, true) and t.g:call("get_isMotherCheckOK") == false then bad[#bad + 1] = i end
+    end
+    local text = "n|" .. table.concat(bad, ";")
+    if peer_present(now) and (text ~= B.said or now - B.sent_at >= B.AGAIN_S) then
+        if text ~= B.said then say("bedroom: out of place here: " .. (#bad > 0 and table.concat(bad, ", ") or "nothing")) end
+        B.said, B.sent_at, B.n.told = text, now, B.n.told + 1
+        net_send(B.MSG, text)
+    end
+end
+-- JOINER (13.94, 24 Dec, the owner: "whats up with marges animations? she seems to be off on the joiners side"): her scenes play in both games by themselves (the same story step), and my copy was put onto the
+-- host's and given the host's clips on top of it. While one of HER scenes runs here, my game has her. The list: the scenes with a part for em3100 in the level files (c07e19_xx are the player's alone).
+-- c07e10_10 goes on after she has left: once she was put away in a scene, that scene does not count any more.
+CFG.bedroom.HERS = {}
+for id in ("10_10 10_60 10_70 10_80 10_90 11_10 11_20 11_50 11_60 11_70 11_80 11_81 11_87 11_90 11_91 12_10 12_20 12_60 12_91 14_00 14_01 15_00 16_00 16_50 17_00 17_01 17_90"):gmatch("%S+") do CFG.bedroom.HERS["c07e" .. id] = true end
+CFG.bedroom.left = {}
+function CFG.bedroom.own(root, now, e)
+    local B = CFG.bedroom
+    if not B.on or not tostring(root.name):match("^[Ee]m3101") or CFG.story.my_chapter() ~= B.CHAPTER then B.scene = nil return false end
+    local run = CFG.story.running_here or {}
+    for id in pairs(B.left) do if not run[id] then B.left[id] = nil end end
+    local ok, there = pcall(function() return root.go:call("get_UpdateSelf") == true end)
+    local found
+    for id in pairs(run) do
+        if B.HERS[id] and not B.left[id] then
+            if ok and there then found = id B.seen = id elseif B.seen == id then B.left[id], B.left_at = true, now end
+        end
+    end
+    if found then B.scene, B.scene_at = found, now return true end
+    if B.scene and now - B.scene_at < 1 then return true end
+    -- she has left here and the host's is still on her way out (the games are a second or more apart): mine is not woken again for that
+    if B.left_at then
+        if e and e.alive and not e.inactive and now - B.left_at < 10 then return true end
+        B.left_at = nil
+    end
+    B.scene = nil
+    return false
+end
+-- her questions: one answer for both (kind 80, "a|name|0..2"). Result is 3 until one is chosen; the game's own way to choose: notifyDecide on the menu, then requestClose. Whoever is in the bed is asked; when both are, the first answer counts.
+function CFG.bedroom.questions(now)
+    local B = CFG.bedroom
+    B.answers, B.answered = B.answers or {}, B.answered or {}
+    for _, q in ipairs(CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.BedRoom.BedRoomQuestionBehavior"))) or {}) do
+        local h = q:get_field("ChoiceHandle")
+        local name = h and tostring(q:call("get_GameObject"):call("get_Name"))
+        local r = h and tonumber(h:call("get_Result"))
+        if r == 3 then
+            B.answered[name] = nil
+            local a = B.answers[name]
+            if a and now - a.at < 30 then
+                B.answers[name], B.answered[name] = nil, a.r
+                CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+                    h:call("get_Proc"):call("notifyDecide", a.r)
+                    h:call("get_MenuHandle"):call("requestClose")
+                end
+                say("bedroom: " .. name .. " was answered by the other player: " .. a.r)
+            end
+        elseif r and r >= 0 and r < 3 and B.answered[name] == nil then
+            B.answered[name], B.answers[name] = r, nil
+            say("bedroom: I answered " .. name .. ": " .. r)
+            if peer_present(now) then net_send(B.MSG, "a|" .. name .. "|" .. r) end
+        end
+    end
+end
+function CFG.bedroom.tick(now)
+    local B = CFG.bedroom
+    if not B.on or now - B.at < B.EVERY then return end
+    B.at = now
+    if CFG.story.my_chapter() ~= B.CHAPTER or CFG.busy.busy then B.theirs, B.said, B.heard_at, B.answers, B.answered = {}, nil, nil, nil, nil return end
+    for _, f in ipairs({ B.look, B.questions }) do
+        local ok, err = pcall(f, now)
+        if not ok then B.n.errors, B.last_error = B.n.errors + 1, tostring(err):sub(1, 120) end
+    end
+end
+net_on(CFG.bedroom.MSG, function(payload)
+    local who, r = tostring(payload):match("^a|([%w_]+)|([012])$")
+    if who then
+        CFG.bedroom.answers = CFG.bedroom.answers or {}
+        CFG.bedroom.answers[who] = { r = tonumber(r), at = os.clock() }
+        return
+    end
+    local list = tostring(payload):match("^n|([%d;]*)$")
+    if not list then return end
+    local B = CFG.bedroom
+    B.theirs, B.heard_at, B.n.heard = {}, os.clock(), B.n.heard + 1
+    for i in list:gmatch("%d+") do B.theirs[tonumber(i)] = true end
+end)
+
 -- (13.94, 24 Dec, the owner: "I also want the scrap to be shared too") NIGHTMARE: ONE COUNT OF SCRAP FOR BOTH. Read in re7.exe (app.PlayerJunkPartsManager): what the level gives or takes (the start, a wave's
 -- bonus, the reward) runs in both games alike and is left alone; what a PLAYER does (a trap, the workbench, a grinder emptied) runs in theirs only and is told (kind 79: d|more or less), and the other count goes
 -- the same way. A grinder one of you empties is empty in the other game too (c|place). Every SYNC_S the host tells its count, and the joiner's takes it when it has differed for DRIFT_S.
@@ -62085,7 +62215,7 @@ re.on_frame(function()
     pcall(CFG.pick.near_step, now) -- (9.31: the objects near a pickup)
     update_lobby(now)
     PF.mark("pickup+lobby")
-    pcall(CFG.busy.update, now) pcall(CFG.together.tick, now) pcall(CFG.daughters.tick, now) pcall(CFG.traps.tick, now) pcall(CFG.waves.tick, now) pcall(CFG.scrap.tick, now) -- (13.94) (9.40: is the game loading? the world modules wait for it)
+    pcall(CFG.busy.update, now) pcall(CFG.together.tick, now) pcall(CFG.daughters.tick, now) pcall(CFG.traps.tick, now) pcall(CFG.waves.tick, now) pcall(CFG.scrap.tick, now) pcall(CFG.bedroom.tick, now) -- (13.94) (9.40: is the game loading? the world modules wait for it)
     pcall(CFG.fade.update, now) -- (12.6: the black-screen watchdog)
     pcall(CFG.movie.update, now) -- (12.23: the stuck full-screen-movie flag: black screen, no menus)
     pcall(CFG.real.timer_tick, now) -- (13.54: the other player is shown when the opening is over)

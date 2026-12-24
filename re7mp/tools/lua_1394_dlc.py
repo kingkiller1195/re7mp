@@ -33,7 +33,7 @@ L.execute("L = { SYNC_PARTS = { 0, 1, 2, 3, 4 }, recs = { a = 1 }, pending = { a
 ok(E("L.not_grown(31) and L.not_grown(30) and not L.not_grown(7) and not L.not_grown(0)"), "a Molded that is only growing (all parts 'lost') is not told; one that really lost three is")
 ok(E("(function() L.fresh_body('a') return L.recs.a == nil and L.pending.a == nil end)()"), "a new one out of the same wall starts whole")
 L.execute("CFG.traps = nil sdk = { hook = function() end } scene_object = function() return SC end CFG.mold = { items = function(x) return x end } CFG.marg = { jobs = {} } tracer = { crumb = function() end }")
-L.execute(cut("CFG.traps = { on = true", '\n-- (13.94, 24 Dec, the owner: "I also want the scrap'))
+L.execute(cut("CFG.traps = { on = true", '\n-- (13.94, 24 Dec) BEDROOM: MARGUERITE'))
 L.execute("""T = CFG.traps T.hooked = true CH = 31
 function U(k, x, z) local u = { k = k, has = false, built = 0 } function u:call(m) if m == "get_TrapID" then return self.k elseif m == "get_hasTrapInstance" then return self.has elseif m == "requestCraft" then FORCED = T.force self.has, self.built = true, self.built + 1 return true
   elseif m == "getInteract" then return { call = function() return { call = function(_, w, v) BTN = v end } end } end return { call = function() return { call = function() return { x = x, y = 0, z = z } end } end } end function u:release() end return u end
