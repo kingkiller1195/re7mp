@@ -4,11 +4,15 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 24 Dec, 00:40 | the owner's bug list: presses that only show a text (`CFG.intr`), door texts, sound in the other player's pause (`CFG.pnote`), what the test copies show. `re7mp.lua` | 13.82 |
+| nobody | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+### 24 Dec, Claude A: 13.82 (texts shown to both, sound and Steam overlay in a pause), NOT released: ask the owner about alpha 51. Next free build 13.83
+
+- Details and what was not tried: HANDOFF_NOTES, 13.82. Test from saves, not chapter jumps: the owner finds jumps break things for either player.
 
 ### 23 Dec, Claude A: 13.79 (the placed remote bomb), 13.80 (Molded with a label and no body) and 13.81 (loaded into Chapter4 while the other player is at the title) = v0.13 alpha 50 on the owner's word, not run in a game. Nothing claimed; next free build 13.82, next alpha 51 (ask the owner)
 

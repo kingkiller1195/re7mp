@@ -1,5 +1,17 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.82 (24 Dec, NOT released): texts for one player only, the pause's sound, the Steam overlay
+
+From the owner's bug list, tried in two linked copies of the game (saves loaded through the game's own Continue, no chapter jump). Test: `lua_1382_texts.py`.
+
+- **"It's locked from the other side" on both screens. SEEN AND FIXED IN THE GAME.** The gimmick sync set the lock's step `Message` (or `CheckDoor_Lock`, which runs into it) in the other game, and that step is the text. Now not set (`GS.TEXT_STEPS`, only machines named lock / door / gate / InteractTxt). Garden gate, four tries: 4 texts for the one who tries, 0 for the other; before, every time. Opening the gate still unlocks it for both.
+- **"You better check the rest of this floor first":** the text of the switch in the ship's corridor of the past, shared as a button ("switch" in its name). That press and three more that only show a text (mine lift without power, opened recipe box, Lucas's sign) plus the ship lift's flashback panel are each player's own now (`X.NO_MESSAGE`). Read in the level files, NOT tried on the ship.
+- **The other player's pause:** the freeze now mutes voices, music and effects (`CFG.pnote.sound`) and gives back what was on. The switches were seen going on and off; NOT HEARD: the copies made no sound at all on the test PC. It is a mute: a line being said goes on unheard.
+- **Shift+Tab:** the Steam overlay stops its own game; now that is told like the pause menu. Seen told and cleared. On one PC the overlay opens in both copies, so one game freezing for the other's overlay was only seen with a made-up pause.
+- **Remote bomb (13.79):** a told bomb is visible in front of the other copy. **Wrong load (13.81):** a copy that loaded a save while the other sat at the title stayed in its save.
+- **All loads:** 12 saves from Guest House to salt mine, both copies linked: no crash, no new kind of error.
+- **Read next:** `gimmick sync: ... the text they read (...) is not shown here`; `gimmick_sync` counts `texts_left`.
+
 ## 13.81 (23 Dec, v0.13 alpha 50): loaded into Mia's ship while the host was in the main menu
 
 From the 18:46 files of both players (13.77). NOT RUN IN A GAME; test: `lua_1381_chapter_title.py`.
