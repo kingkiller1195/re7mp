@@ -16933,6 +16933,7 @@ function I.private(c, item, sets, key)
     -- (12.154, the owner: "when using the lantern on the door for one person doesnt unlock it for the other like the dog head door") the host's file: "used Lantern on ItemReaction ... not shared
     -- (a door key (the unlock is shared))". It is no key: the lantern goes on the door's scale, and the machine's SelectSuccess drops the scale and then unlocks the door by itself.
     if item == "Lantern" then return nil end
+    if k:find("pullnail", 1, true) then return nil end -- (13.94) Daughters: the nails of the playroom's window, pulled out with the fork (on "DoorPlayRope", but no door's key)
     -- (12.155, 17 Dec, the owner: "the keycards are not synced via key item use like the dog heads") the host's file: "used LucasCardKey2 on sm0284_CardReader01A_OpenLockB<Door: not shared (a door
     -- key (the unlock is shared))". The reader is its own machine (SelectSuccess_02 -> ON_State) that the door waits for; the door sync does not carry it.
     if item:find("CardKey", 1, true) or k:find("cardreader", 1, true) then return nil end
@@ -25815,6 +25816,7 @@ RE7.on_death_signal = function(source)
             death.sent = death.sent + 1
             death.exec_sent = death.exec_sent + 1
             death.last = "You were executed (" .. exec_why .. "): told the other player, who goes game over with you (team wipe)."
+            if CFG.daughters and CFG.story.my_chapter() == CFG.daughters.CHAPTER then death.last = "You were caught: it is over for both of you." end -- (13.94)
             death.exec_last = death.last
         else
             net_send(DEATH_MSG, CFG.mp.death_text("died"))
@@ -41310,6 +41312,7 @@ GS.RUN_ON = {
     -- The story sync alone played the scene for the other one, but their script stayed at its start (Lucas: it began the scene a second time) or began it late. Now the script itself goes on in both games, once
     -- the other player stands near. Lucas on the floor; Marguerite in the bathroom (first her retching behind the door, then the scene); Jack; Marguerite and the key (the way without being seen; seen by her is
     -- each game's own); the trailer; the car in the garage.
+    { pat = "^200_KidsRoom1$", enter = { EventStart = true }, set = "EventStart", only = { TriggerInTest = true }, near = true, wait_s = 60, what = "is in the kids' room", done = { EventStart = true, ActivateOn = true, End = true } },
     { pat = "^350_LucasEvent$", enter = { EventStart2 = true }, set = "EventStart2", only = { TriggerInTest = true }, near = true, wait_s = 60, what = "found Lucas",
         done = { EventStart2 = true, FlagTest = true, ZoeVoice = true, End = true } },
     { pat = "^400_MegTransform$", enter = { newstate326AEF0D = true, newstate91FEFF69 = true }, set = "newstate326AEF0D", only = { TriggerInTest = true }, near = true, wait_s = 60, what = "is with Marguerite", again = true,
@@ -41317,6 +41320,9 @@ GS.RUN_ON = {
         start = { enter = { FsmStateSet1 = true, EventStart = true, TriggerInTest = true }, only = { StateCheck = true }, set = "FsmStateSet1", again = true, wait_s = 60, what = "hears Marguerite",
             done = { FsmStateSet1 = true, TriggerInTest = true, ZoeVoice = true, newstate326AEF0D = true, newstate91FEFF69 = true, FsmStateSet2 = true, newstate7873B2EC = true, newstate2628427B = true, End = true } } },
     { pat = "^600_JackTransform$", enter = { EventStart = true }, set = "EventStart", only = { TriggerIntTest = true }, near = true, wait_s = 60, what = "is with Jack", done = { EventStart = true, End = true } },
+    -- the playroom door tied with the rope (the rope is one for both; theirs is used, mine has none)
+    { pat = "^Fsm_InteractRope$", enter = { DoorLocked = true }, set = "DoorLocked", rest = { DoorLocked = true }, from = "InteractTest_AfterEvent", in_scene = true, wait_s = 120, what = "tied the playroom door",
+        done = { DoorLocked = true, DoorOpened = true, AfterEscapeEnd_NonRope = true, AfterEscapeEnd_Rope = true } },
     { pat = "^700_MegGivesKey_Clone$", enter = { newstateC799673B = true, newstate4E3E8230 = true }, set = "newstateC799673B", only = { DoorInteract = true }, near = true, wait_s = 60, what = "is at Marguerite's door",
         done = { newstateC799673B = true, newstate4E3E8230 = true, ActiveOFF = true, EventStart = true, newstateFBC56E80 = true, ZoeVoice = true, End = true, Hakken = true, Dead = true } },
     { pat = "^700_TrueEndingEvent$", enter = { EventStart1 = true, Stanby = true }, set = "EventStart1", only = { IntaractTest = true }, near = true, wait_s = 120, what = "ends it in the trailer", again = true,
@@ -41636,6 +41642,9 @@ function GS.serve_run(key, r, list, now, u)
     if g == "loading" or (g and not u.in_scene) then return false end
     if u.near then
         local lp, rp = state.local_pos, state.render_pos or (state.remote and state.remote.pos)
+        -- (13.94) not while they are being moved themselves: seen in two copies, a player put half way along the other one's jump through the house, and the scene never began there
+        if rp and (not s.rp or (rp.x - s.rp.x) ^ 2 + ((rp.y or 0) - s.rp.y) ^ 2 + (rp.z - s.rp.z) ^ 2 > 1) then s.rp = { x = rp.x, y = rp.y or 0, z = rp.z, at = now } end
+        if s.rp and now - s.rp.at < 0.4 then return false end
         if lp and rp and (lp.x - rp.x) ^ 2 + (lp.z - rp.z) ^ 2 > GS.SCENE_NEAR_M ^ 2 and (s.tries or 0) < 3 then
             if now - (s.tp_at or -100) >= 1.5 then s.tp_at, s.tries = now, (s.tries or 0) + 1 pcall(CFG.tp.go, now, "both do this") end
             return false
@@ -43812,6 +43821,16 @@ function CFG.story.on_load(now)
     end
 end
 
+CFG.story.BY_SCRIPT_S, CFG.story.by_script_at = 5, {}
+CFG.story.BY_SCRIPT = { c07e42_00 = "200_KidsRoom1", c07e42_10 = "200_KidsRoom1", c07e49_00 = "350_LucasEvent", c07e43_00 = "400_MegTransform", c07e43_01 = "400_MegTransform", c07e44_00 = "600_JackTransform",
+    c07e45_00 = "700_MegGivesKey_Clone", c07e46_00 = "850_BadEndingEvent" }
+function CFG.story.script_waits(name) -- is my own script still at the step its rule goes on from?
+    local u = CFG.gsync.run_on(name)
+    for _, r in pairs(u and CFG.gsync.on and CFG.gsync.m or {}) do
+        if r.name == name then return (u.only and u.only[r.st] or u.start and u.start.only[r.st]) == true end
+    end
+    return false
+end
 -- The other player started cutscene `id` (standing at px, py, pz; the game's transform for it was at ex, ey, ez).
 function CFG.story.force_request(id, px, py, pz, ex, ey, ez, who)
     local S = CFG.story
@@ -43829,6 +43848,15 @@ function CFG.story.force_request(id, px, py, pz, ex, ey, ez, who)
     if S.running_here and S.running_here[id] then return skip("my game is playing it right now (started by the level here)") end -- (12.93)
     local ran = S.ran_here and S.ran_here[id]
     if ran and now - ran < S.FORCE_REPEAT_S then return skip(string.format("my game played it %.0f s ago (started by the level here)", now - ran)) end -- (12.93)
+    -- (13.94) A SCENE THE LEVEL'S SCRIPT STARTS HERE TOO (GS.RUN_ON). Seen in Daughters: Marguerite's scene was forced here by name in the same moment my own script came to it; the script then waited in that step
+    -- for good, and with it the story (step 800 came 31 s after theirs). It gets BY_SCRIPT_S to start it; only then it is forced as before.
+    local script = S.BY_SCRIPT[id]
+    if script and now - (S.by_script_at[id] or -100) > 30 and S.script_waits(script) then
+        S.by_script_at[id] = now
+        S.force_retry = { id = id, args = { id, px, py, pz, ex, ey, ez, who }, untilt = now + S.BY_SCRIPT_S + 6, next = now + S.BY_SCRIPT_S }
+        S.note(string.format("%s: my own %s starts it here (%d s for that)", id, script, S.BY_SCRIPT_S))
+        return
+    end
     local why = S.force_blockers(now, id)
     -- (12.98, 11 Dec, the owner: "Took too long to do a cutscene, the picture of ethan and mia") the joiner's file: c01e01_10 came 1.3 s after its own c01e01_01 started and was
     -- dropped ("not a quiet moment here (an event just started)"); the joiner's own game played it 15 s later. A scene refused only because an event has JUST started or ended
@@ -59867,10 +59895,14 @@ function S.note(text)
 end
 function S.install()
     S.hooked = false
-    local td = sdk.find_type_definition("app.fsm.EnemyGenerate")
-    local m = td and td:get_method("start")
+    local m, m2 -- (13.94) m2: Nightmare (Banned Footage) brings its waves out with an action of its own, with the same fields
+    for _, t in ipairs({ "app.fsm.EnemyGenerate", "app.fsm.Nightmare.NightmareEnemyGenerate" }) do
+        local td = sdk.find_type_definition(t)
+        local x = td and td:get_method("start")
+        if m then m2 = x else m = x end
+    end
     if not m then S.note("the action was not found") return end
-    S.hooked = pcall(sdk.hook, m, function(args)
+    local function seen(args)
         pcall(function()
             if state.role ~= "join" or #S.q >= 20 then return end
             local a = sdk.to_managed_object(args[2])
@@ -59879,7 +59911,9 @@ function S.install()
             S.q[#S.q + 1] = { a = a, at = os.clock() }
         end)
         return sdk.PreHookResult.CALL_ORIGINAL
-    end, function(r) return r end)
+    end
+    S.hooked = pcall(sdk.hook, m, seen, function(r) return r end)
+    if m2 then S.hooked_nightmare = pcall(sdk.hook, m2, seen, function(r) return r end) end
 end
 -- JOINER: true once the action needs no more looking at
 function S.look(e, now)
@@ -59980,6 +60014,81 @@ function S.report()
 end
 end
 net_on(CFG.spawns.MSG, function(payload) pcall(CFG.spawns.receive, payload) end)
+
+-- (13.94, 24 Dec) NIGHTMARE (Banned Footage): A TRAP BUILT BY ONE STANDS IN BOTH GAMES. Read in re7.exe: the button's handler (NightmareTrapUnitInteract.successInteractHandler) asks the trap's place for the trap
+-- (requestCraft -> isCraftAble, which looks at the scrap) and then takes the scrap itself. So when a place built one here, its spot is told (kind 77: t|kind|x|y|z), and the other game's same place is asked with
+-- that look answered "yes": the trap stands there too and nobody else's scrap is touched. The button of a place that is taken goes away, as it does for the one who built it.
+CFG.traps = { on = true, MSG = 77, CHAPTER = 31, KEEP_S = 60, out = {}, want = {}, at = -100, n = { built = 0, told = 0, heard = 0, copied = 0, had = 0, not_found = 0, refused = 0, errors = 0 } }
+function CFG.traps.install()
+    local T = CFG.traps
+    T.hooked = false
+    local td = sdk.find_type_definition("app.Nightmare.NightmareTrapUnitBase")
+    local m, able = td and td:get_method("requestCraft"), td and td:get_method("isCraftAble")
+    if not (m and able) then return end
+    local unit
+    T.hooked = pcall(sdk.hook, m, function(args) unit = sdk.to_managed_object(args[2]) return sdk.PreHookResult.CALL_ORIGINAL end, function(r)
+        if unit and not T.force and (sdk.to_int64(r) & 1) == 1 and #T.out < 20 then pcall(unit.add_ref, unit) T.out[#T.out + 1] = unit end
+        unit = nil
+        return r
+    end) and pcall(sdk.hook, able, function() return sdk.PreHookResult.CALL_ORIGINAL end, function(r) if T.force then return sdk.to_ptr(0) end return r end)
+end
+function CFG.traps.place(u) return u:call("get_GameObject"):call("get_Transform"):call("get_Position") end
+function CFG.traps.serve(w)
+    local T, best, bd = CFG.traps, nil, 0.5
+    for _, u in ipairs(CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.Nightmare.NightmareTrapUnitBase"))) or {}) do
+        if tonumber(u:call("get_TrapID")) == w.kind then
+            local p = T.place(u)
+            local d = math.sqrt((p.x - w.x) ^ 2 + (p.y - w.y) ^ 2 + (p.z - w.z) ^ 2)
+            if d < bd then best, bd = u, d end
+        end
+    end
+    if not best then return false end
+    if best:call("get_hasTrapInstance") == true then T.n.had = T.n.had + 1 return true end
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function() -- (made inside the game's own turn)
+        T.force = true
+        local ok, made = pcall(best.call, best, "requestCraft")
+        T.force = false
+        if ok and made == true then
+            T.n.copied = T.n.copied + 1
+            pcall(function() local g = best:call("getInteract"):call("get_GameObject") g:call("set_UpdateSelf", false) g:call("set_DrawSelf", false) end)
+        elseif ok then T.n.refused = T.n.refused + 1 else T.n.errors, T.last_error = T.n.errors + 1, tostring(made):sub(1, 120) end
+        say(string.format("traps: the other player built one (kind %d) at %.1f, %.1f: %s", w.kind, w.x, w.z, ok and made == true and "it stands here too" or "not built here"))
+    end
+    return true
+end
+function CFG.traps.tick(now)
+    local T = CFG.traps
+    if now - T.at < 0.2 then return end
+    T.at = now
+    if CFG.story.my_chapter() ~= T.CHAPTER then T.out, T.want = {}, {} return end
+    if T.hooked == nil then T.install() end
+    while #T.out > 0 do
+        local u = table.remove(T.out, 1)
+        pcall(function()
+            local p = T.place(u)
+            T.n.built = T.n.built + 1
+            if T.on and peer_present(now) then net_send(T.MSG, string.format("t|%d|%.2f|%.2f|%.2f", tonumber(u:call("get_TrapID")) or 0, p.x, p.y, p.z)) T.n.told = T.n.told + 1 end
+        end)
+        pcall(u.release, u)
+    end
+    if CFG.busy.busy then return end
+    for i = #T.want, 1, -1 do
+        local w = T.want[i]
+        local ok, done = pcall(T.serve, w)
+        if not ok then T.n.errors, T.last_error = T.n.errors + 1, tostring(done):sub(1, 120) end
+        if done or now - w.at > T.KEEP_S then
+            if not done then T.n.not_found = T.n.not_found + 1 end
+            table.remove(T.want, i)
+        end
+    end
+end
+net_on(CFG.traps.MSG, function(payload)
+    local T = CFG.traps
+    local k, x, y, z = tostring(payload):match("^t|(%d+)|([%-%d%.]+)|([%-%d%.]+)|([%-%d%.]+)$")
+    if not k or #T.want >= 20 then return end
+    T.n.heard = T.n.heard + 1
+    T.want[#T.want + 1] = { kind = tonumber(k), x = tonumber(x), y = tonumber(y), z = tonumber(z), at = os.clock() }
+end)
 
 -- (12.161, 17 Dec, the owner: "sync up what the enemies say ... the clips will play motion wise but dont always contain the sound ... mia throwing up stairs ... when enemies like jack taunt you")
 -- WHAT THE ENEMIES SAY. Read in re7.exe (tools/callq.py who app.MessageSystem drawMessage): every spoken line of Jack, Mia, Marguerite, Lucas and the rest is ONE call,
@@ -61192,7 +61301,7 @@ re.on_frame(function()
     pcall(CFG.pick.near_step, now) -- (9.31: the objects near a pickup)
     update_lobby(now)
     PF.mark("pickup+lobby")
-    pcall(CFG.busy.update, now) pcall(CFG.together.tick, now) pcall(CFG.daughters.tick, now) -- (13.94) (9.40: is the game loading? the world modules wait for it)
+    pcall(CFG.busy.update, now) pcall(CFG.together.tick, now) pcall(CFG.daughters.tick, now) pcall(CFG.traps.tick, now) -- (13.94) (9.40: is the game loading? the world modules wait for it)
     pcall(CFG.fade.update, now) -- (12.6: the black-screen watchdog)
     pcall(CFG.movie.update, now) -- (12.23: the stuck full-screen-movie flag: black screen, no menus)
     pcall(CFG.real.timer_tick, now) -- (13.54: the other player is shown when the opening is over)

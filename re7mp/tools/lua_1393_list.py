@@ -24,7 +24,7 @@ new(cut("function GS.ran_out(", "\n-- the player's parts under the TV chair")); 
 new(cut("function GS.full(", "\n-- (13.51) WHICH UNNAMED")); new(cut("GS.UNNAMED_OK = {", "\nfunction GS.child(")); new(cut("function GS.state(fsm)", "\nlocal function release(r)")); new(cut("function GS.serve(key, list, now)", "\nfunction GS.apply(now)"))
 new('''CORPSE = false function GS.corpse() return CORPSE end
   function told(name, from, to) local u = GS.run_on(name) return u ~= nil and GS.told_step(u, from, to) end
-  function hear(name, fsm, from, to, stayed) GS.m[name] = { fsm = fsm, name = name, since = NOW - stayed } local l = { { from = from, to = to, d = stayed * 10, at = NOW } } NOW = NOW + 3 GS.serve(name, l, NOW) return fsm:run() end''')
+  function hear(name, fsm, from, to, stayed) GS.m[name] = { fsm = fsm, name = name, since = NOW - stayed } local l = { { from = from, to = to, d = stayed * 10, at = NOW } } NOW = NOW + 3 GS.serve(name, l, NOW) NOW = NOW + 0.5 if #l > 0 then GS.serve(name, l, NOW) end return fsm:run() end''')
 
 new("CFG.bday = { key_theirs = function() KEY = (KEY or 0) + 1 end, n = {}, note = function() end }")
 key = "sm1810_CoilSpring_DetailSearchItem"
