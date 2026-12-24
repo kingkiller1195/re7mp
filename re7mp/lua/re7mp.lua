@@ -16242,7 +16242,8 @@ CFG.sflags = {
     APPLY_GAP = 0.4, APPLY_MAX = 3, TRIES = 3, TRY_GAP = 1, PENDING_S = 600, AFTER_CUTSCENE_S = 8, FORCE_HOLD_S = 30, QUIET_AFTER_LOAD_S = 6, EVENTS_MAX = 40, ERRORS_MAX = 8, GARAGE_LO = 800, GARAGE_HI = 1100, -- (12.61) 10 every 0.05 s, and copied flags wait 4 s after my cutscene (was 8; the quiet check's own 4 s is the floor; the STORY STEPS keep 8 s, Molded Together's dinner-chair lesson) (12.59) was 3 every 0.4 s: a load's 95 to 124 flags (the owner's probe, 4 Dec) took 15 s to switch on; now about 4 s
     DENY_SETS = { Weather_Flag = true, UI_Flag = true, Tutorial_Flag = true, TutorialCheck_Flag = true, Combine_Flag = true,
         RewardUnlocked_Flag = true, StoreEpisodeSale_Flag = true, UnLockAchievement_Flag = true, NarrativeSound_Flag = true }, -- (12.20) the profile's own flags: unlocked difficulties, DLC, achievements, narration sounds
-    DENY_WORDS = { "LastBoss", "Failed", "Dead", "Wait_", "_Trg", "Loop", "Random", "_Unlocked", "DlcEpisode", "_SaleNever", "GameOver", "BadEnd", "KnockDoor",
+    DENY_WORDS = { "PL_BedIn", "RestraintBeltReturn", "MotherAttackOK", "MotherComingSoon", -- (13.94) Bedroom: whether I lie in the bed is about me alone: shared, she took the one who stood in the room for lying in it
+        "LastBoss", "Failed", "Dead", "Wait_", "_Trg", "Loop", "Random", "_Unlocked", "DlcEpisode", "_SaleNever", "GameOver", "BadEnd", "KnockDoor",
         "PCChannel" }, -- (12.26) GameOver / BadEnd: see below; (12.113) the guest-house knock is each player's own
     -- (13.48, 22 Dec, the testers: "the monitor forced but froze controls") THE SHIP'S PC IS CLICKED BY EACH PLAYER. Its four cameras are the flags c04_1_PCChannel01 to 04, raised by each click of the scene
     -- c04e70_00. Shared, they turned the other player's pictures while that player's own scene still waited for its first click. Seen in two running games: the joiner's last picture and video had played
@@ -41336,6 +41337,22 @@ GS.RUN_ON = {
     -- the playroom door tied with the rope (the rope is one for both; theirs is used, mine has none)
     { pat = "^Fsm_InteractRope$", enter = { DoorLocked = true }, set = "DoorLocked", rest = { DoorLocked = true }, from = "InteractTest_AfterEvent", in_scene = true, wait_s = 120, what = "tied the playroom door",
         done = { DoorLocked = true, DoorOpened = true, AfterEscapeEnd_NonRope = true, AfterEscapeEnd_Rope = true } },
+    -- (13.94, the owner: "the timer and tone shading shift also dont sync") NIGHTMARE: the last rush of a wave begins after a wait of each game's own (140 to 200 s) and turns the light to night
+    { pat = "^Fsm_EnemyRushControl$", enter = { Activate1 = true, StopReqpawn = true, BossEvent = true, SetStateSound = true, EnemyIsAllSuspendOrKill = true }, set = "Activate1", only = { State00 = true }, in_scene = true, wait_s = 30, what = "has the last rush",
+        done = { Activate1 = true, StopReqpawn = true, BossEvent = true, SetStateSound = true, EnemyIsAllSuspendOrKill = true, Activate2 = true, StateEnd = true } },
+    { pat = "^Fsm_EnemyBossRushControl$", enter = { Activate1 = true, StopReqpawn = true, BossEvent = true, SetStateSound = true, EnemyIsAllSuspendOrKill = true }, set = "Activate1", only = { State00 = true }, in_scene = true, wait_s = 30, what = "has the last rush",
+        done = { Activate1 = true, StopReqpawn = true, BossEvent = true, SetStateSound = true, EnemyIsAllSuspendOrKill = true, Activate2 = true, StateEnd = true } },
+    -- BEDROOM (read in the level's files, NOT run yet): what brings Marguerite back is started by the player who solved something; the visit itself by her timer, which is each game's own
+    { pat = "^300_Common_ComeBack$", enter = { ForkEnentActiveOFF = true, newstate3B73DF59 = true, StateEnd = true, End = true }, set = "ForkEnentActiveOFF", only = { State00 = true }, after_s = 1, wait_s = 60, what = "started her clock",
+        done = { ForkEnentActiveOFF = true, newstate3B73DF59 = true, StateEnd = true, End = true, AdvancedEnd = true } },
+    { pat = "^300_Fork_ComeBack$", enter = { newstate135B3D2 = true, StateEnd = true, End = true }, set = "newstate135B3D2", only = { State00 = true }, after_s = 1, wait_s = 60, what = "started her clock",
+        done = { newstate135B3D2 = true, StateEnd = true, End = true, AdvancedEnd = true, Timerend = true } },
+    { pat = "^300_Question_ComeBack$", enter = { newstateFC76DA63 = true, StateEnd = true, End = true }, set = "newstateFC76DA63", only = { State00 = true }, after_s = 1, wait_s = 60, what = "started her clock",
+        done = { newstateFC76DA63 = true, StateEnd = true, End = true } },
+    { pat = "^300_NextLastEvent_FsmSetState$", enter = { newstate377BF10F = true, State01 = true, StateEnd = true }, set = "newstate377BF10F", only = { State00 = true }, wait_s = 120, what = "took the snake key",
+        done = { newstate377BF10F = true, State01 = true, StateEnd = true, AdvancedEnd = true } },
+    { pat = "^300_Mother_Appear_Last$", enter = { DoorClose = true, newstate8E767841 = true, EmThink = true, LastEventInteractOff = true, newstate25508BD3 = true, LoopTimer37 = true }, set = "DoorClose", only = { Interact = true }, near = true,
+        wait_s = 60, what = "is in the last fight", done = { DoorClose = true, newstate8E767841 = true, EmThink = true, LastEventInteractOff = true, newstate25508BD3 = true, LoopTimer37 = true, newstateC845CDAB = true, newstateE322CDDA = true } },
     { pat = "^700_MegGivesKey_Clone$", enter = { newstateC799673B = true, newstate4E3E8230 = true }, set = "newstateC799673B", only = { DoorInteract = true }, near = true, wait_s = 60, what = "is at Marguerite's door",
         done = { newstateC799673B = true, newstate4E3E8230 = true, ActiveOFF = true, EventStart = true, newstateFBC56E80 = true, ZoeVoice = true, End = true, Hakken = true, Dead = true } },
     { pat = "^700_TrueEndingEvent$", enter = { EventStart1 = true, Stanby = true }, set = "EventStart1", only = { IntaractTest = true }, near = true, wait_s = 120, what = "ends it in the trailer", again = true,
@@ -53314,6 +53331,7 @@ function CFG.opening.hold_why(now)
         CFG.opening.n_held = CFG.opening.n_held + 1
         return "the title screen is showing here (the other player's story waits until my game has started)"
     end
+    if CFG.waves and CFG.waves.holding(now) then return "a wave of Nightmare ends here (its clock is on the screen; the other player's story waits)" end -- (13.94)
     local Mv = CFG.movie
     if not Mv or not Mv.flag_at or now - Mv.flag_at > 3 then return nil end
     if Mv.flag == true then
@@ -60171,6 +60189,72 @@ net_on(CFG.traps.MSG, function(payload)
     T.want[#T.want + 1] = { kind = tonumber(k), x = tonumber(x), y = tonumber(y), z = tonumber(z), at = os.clock() }
 end)
 
+-- (13.94, 24 Dec, the owner: "the timer and tone shading shift also dont sync") A WAVE OF NIGHTMARE ENDS IN BOTH GAMES. READ in the level's files: the clock, the light back to day, the wave's message, the scrap
+-- bonus and the clean-up are all in one script per wave (250_ / 350_ / 450_ / 550_Fsm_FadeInOut), and it stands under an object that is off until the last Molded of the rush are dead in THIS game
+-- (250_EnemyCheck_Activate ...). MEASURED: the joiner's ran, set the story flag in its middle, the flag took the host to the next step, and the host's script was gone before it began (clock 12:00 against 1:00, the
+-- night's colours against the day's). So the moment that object comes on in one game is told (kind 78), and it is switched on in the other. If only the flag comes, the wave's script is started for that.
+CFG.waves = { MSG = 78, CHAPTER = 31, KEEP_S = 60, LIST = { 250, 350, 450, 550 }, at = -100, was = {}, want = {}, n = { told = 0, started = 0 } }
+-- ... AND NOTHING OF THEIRS CUTS IT SHORT. Seen (the owner: "ones clock is still going and the other is black screen with the clock"): pushed to the next step in the middle of that script, one game counted on for
+-- good and the other stayed on the black "5 Hours Until Dawn". While it runs here (its last step is ChangeForceResurrection), the other player's story waits: CFG.opening.hold_why. HOLD_S at the most.
+CFG.waves.HOLD_S, CFG.waves.SCRIPTS = 60, { 200, 250, 350, 450, 550 }
+function CFG.waves.look(now)
+    local W = CFG.waves
+    if now - (W.look_at or -100) < 0.25 then return end
+    W.look_at = now
+    if not W.fsm or now - (W.fsm_at or -100) > 5 then
+        W.fsm, W.fsm_at = {}, now
+        for _, n in ipairs(W.SCRIPTS) do
+            pcall(function() W.fsm[n] = scene_object():call("findGameObject(System.String)", n .. "_Fsm_FadeInOut"):call("getComponent(System.Type)", sdk.typeof("via.fsm.Fsm")) end)
+        end
+    end
+    local run
+    for n, f in pairs(W.fsm) do
+        local st = CFG.gsync.state(f)
+        if st and st ~= "ChangeForceResurrection" then run = n end
+    end
+    if run ~= W.run then W.run, W.run_at = run, now end
+end
+function CFG.waves.holding(now)
+    local W = CFG.waves
+    return W.run ~= nil and now - W.run_at < W.HOLD_S and CFG.story.my_chapter() == W.CHAPTER
+end
+function CFG.waves.tick(now)
+    local W = CFG.waves
+    if now - W.at < 0.1 then return end
+    W.at = now
+    if CFG.story.my_chapter() ~= W.CHAPTER or CFG.busy.busy then W.was, W.want, W.obj, W.fsm, W.run = {}, {}, nil, nil, nil return end
+    W.look(now)
+    if not W.obj or now - (W.find_at or -100) > 5 then
+        W.obj, W.find_at = {}, now
+        for _, n in ipairs(W.LIST) do W.obj[n] = scene_object():call("findGameObject(System.String)", n .. "_EnemyCheck_Activate") end
+    end
+    for _, n in ipairs(W.LIST) do
+        pcall(function()
+            if W.want[n] and now - W.want[n] > W.KEEP_S then W.want[n] = nil end
+            local go = W.obj[n]
+            if not go then return end
+            local on = go:call("get_UpdateSelf") == true
+            if W.want[n] then
+                if not on then
+                    go:call("set_UpdateSelf", true)
+                    go:call("set_DrawSelf", true)
+                    on, W.n.started = true, W.n.started + 1
+                    say(string.format("nightmare: the wave is over for the other player: its end (%d) runs here too", n))
+                end
+                W.want[n] = nil
+            elseif on and W.was[n] == false and peer_present(now) then
+                net_send(W.MSG, "w|" .. n)
+                W.n.told = W.n.told + 1
+            end
+            W.was[n] = on
+        end)
+    end
+end
+net_on(CFG.waves.MSG, function(p)
+    local n = tonumber(tostring(p):match("^w|(%d+)$"))
+    if n and n >= 250 and n <= 550 and n % 100 == 50 then CFG.waves.want[n] = os.clock() end
+end)
+
 -- (12.161, 17 Dec, the owner: "sync up what the enemies say ... the clips will play motion wise but dont always contain the sound ... mia throwing up stairs ... when enemies like jack taunt you")
 -- WHAT THE ENEMIES SAY. Read in re7.exe (tools/callq.py who app.MessageSystem drawMessage): every spoken line of Jack, Mia, Marguerite, Lucas and the rest is ONE call,
 -- app.MessageSystem.drawMessage(line id, who speaks, preset): it plays the voice on the speaker's own sound part, moves the face and shows the subtitle. The lines are asked for by the enemy's
@@ -61382,7 +61466,7 @@ re.on_frame(function()
     pcall(CFG.pick.near_step, now) -- (9.31: the objects near a pickup)
     update_lobby(now)
     PF.mark("pickup+lobby")
-    pcall(CFG.busy.update, now) pcall(CFG.together.tick, now) pcall(CFG.daughters.tick, now) pcall(CFG.traps.tick, now) -- (13.94) (9.40: is the game loading? the world modules wait for it)
+    pcall(CFG.busy.update, now) pcall(CFG.together.tick, now) pcall(CFG.daughters.tick, now) pcall(CFG.traps.tick, now) pcall(CFG.waves.tick, now) -- (13.94) (9.40: is the game loading? the world modules wait for it)
     pcall(CFG.fade.update, now) -- (12.6: the black-screen watchdog)
     pcall(CFG.movie.update, now) -- (12.23: the stuck full-screen-movie flag: black screen, no menus)
     pcall(CFG.real.timer_tick, now) -- (13.54: the other player is shown when the opening is over)

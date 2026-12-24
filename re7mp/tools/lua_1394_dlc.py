@@ -33,7 +33,7 @@ L.execute("L = { SYNC_PARTS = { 0, 1, 2, 3, 4 }, recs = { a = 1 }, pending = { a
 ok(E("L.not_grown(31) and L.not_grown(30) and not L.not_grown(7) and not L.not_grown(0)"), "a Molded that is only growing (all parts 'lost') is not told; one that really lost three is")
 ok(E("(function() L.fresh_body('a') return L.recs.a == nil and L.pending.a == nil end)()"), "a new one out of the same wall starts whole")
 L.execute("CFG.traps = nil sdk = { hook = function() end } scene_object = function() return SC end CFG.mold = { items = function(x) return x end } CFG.marg = { jobs = {} } tracer = { crumb = function() end }")
-L.execute(cut("CFG.traps = { on = true", "\n-- (12.161, 17 Dec"))
+L.execute(cut("CFG.traps = { on = true", '\n-- (13.94, 24 Dec, the owner: "the timer and tone'))
 L.execute("""T = CFG.traps T.hooked = true CH = 31
 function U(k, x, z) local u = { k = k, has = false, built = 0 } function u:call(m) if m == "get_TrapID" then return self.k elseif m == "get_hasTrapInstance" then return self.has elseif m == "requestCraft" then FORCED = T.force self.has, self.built = true, self.built + 1 return true
   elseif m == "getInteract" then return { call = function() return { call = function(_, w, v) BTN = v end } end } end return { call = function() return { call = function() return { x = x, y = 0, z = z } end } end } end function u:release() end return u end
@@ -43,4 +43,12 @@ ok(E('(function() T.out = { a } T.tick(1000) return SENT[#SENT] == "t|4|1.00|0.0
 ok(E('(function() HEAR("t|4|9.00|0.00|9.00") T.tick(1001) run() return c.built == 1 and FORCED == true and T.force == false and BTN == false and b.built == 0 end)()'), "theirs is built at the same place here, without a look at my scrap, and its button goes")
 ok(E('(function() HEAR("t|4|9.00|0.00|9.00") T.tick(1002) run() return c.built == 1 end)()'), "one that stands already is not built twice")
 ok(E("T.hit_by('sm9999_Turret') and not T.hit_by('wp1000_Handgun') and not T.hit_by('Pl3100')"), "a trap's hits are the host's own trap's; a gun's are mine")
+L.execute("CFG.gsync = { state = function(f) return f.st end } SENT = {} OBJ = {} SC = { call = function(_, _, n) return OBJ[n] end } HERE = true")
+L.execute(cut("CFG.waves = { MSG = 78", "\n-- (12.161, 17 Dec"))
+L.execute("""W = CFG.waves function O(n, on, st) local o = { on = on, f = { st = st } } function o:call(m, v) if m == "get_UpdateSelf" then return self.on elseif m == "set_UpdateSelf" then self.on = v elseif m:find("^getComp") then return self.f end end OBJ[n] = o return o end
+c2, f2 = O("250_EnemyCheck_Activate", false), O("250_Fsm_FadeInOut", true) W.tick(2000)""")
+ok(E('(function() c2.on = true W.tick(2001) return SENT[#SENT] == "w|250" end)()'), "Nightmare: the last Molded of my wave are dead: the wave's end is told")
+ok(E('(function() c2.on = false W.tick(2002) SENT = {} NOW = 2003 HEAR("w|250") W.tick(2003) W.tick(2004) return c2.on == true and #SENT == 0 end)()'), "theirs are dead: my wave ends too, and it is not told back")
+ok(E('(function() f2.f.st = "Timer" W.tick(2010) local a = W.holding(2011) f2.f.st = "ChangeForceResurrection" W.tick(2030) return a and not W.holding(2031) end)()'), "while the clock is on the screen their story waits, then it goes on")
+ok(E('(function() f2.f.st = "WaveAnnounce" W.tick(2040) return W.holding(2041) and not W.holding(2101) end)()'), "a script that hangs holds a minute at the most")
 print("all fine" if not bad else f"{bad} FAILED"); raise SystemExit(bad)
