@@ -193,7 +193,7 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.13",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "13.85",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    BUILD = "13.86",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
     ALPHA = "52",               -- (v0.13 alpha 51 released, so this is v0.13 alpha 52) (v0.13 alpha 50 released, so this is v0.13 alpha 51) (v0.13 alpha 49 released, so this is v0.13 alpha 50) (v0.13 alpha 48 released, so this is v0.13 alpha 49) (v0.13 alpha 47 released, so this is v0.13 alpha 48) (v0.13 alpha 46 released, so this is v0.13 alpha 47) (v0.13 alpha 45 released, so this is v0.13 alpha 46) (v0.13 alpha 44 released, so this is v0.13 alpha 45) (v0.13 alpha 43 released, so this is v0.13 alpha 44) (v0.13 alpha 42 released, so this is v0.13 alpha 43) (v0.13 alpha 41 released, so this is v0.13 alpha 42) (v0.13 alpha 40 released, so this is v0.13 alpha 41) (v0.13 alpha 39 released, so this is v0.13 alpha 40) (v0.13 alpha 38 released, so this is v0.13 alpha 39) (v0.13 alpha 37 released, so this is v0.13 alpha 38) (v0.13 alpha 36 released, so this is v0.13 alpha 37) (v0.13 alpha 35 released, so this is v0.13 alpha 36) (v0.13 alpha 34 released, so this is v0.13 alpha 35) (v0.13 alpha 33 released, so this is v0.13 alpha 34) (v0.13 alpha 32 released, so this is v0.13 alpha 33) (v0.13 alpha 31 released, so this is v0.13 alpha 32) (v0.13 alpha 30 released, so this is v0.13 alpha 31) (v0.13 alpha 29 released, so this is v0.13 alpha 30) (v0.13 alpha 28 released, so this is v0.13 alpha 29) (v0.13 alpha 27 released, so this is v0.13 alpha 28) (v0.13 alpha 26 released, so this is v0.13 alpha 27) (v0.13 alpha 25 released, so this is v0.13 alpha 26) (v0.13 alpha 24 released, so this is v0.13 alpha 25) (v0.13 alpha 23 released, so this is v0.13 alpha 24) (v0.13 alpha 22 released, so this is v0.13 alpha 23) (v0.13 alpha 21 released, so this is v0.13 alpha 22) (v0.13 alpha 20 released, so this is v0.13 alpha 21) (v0.13 alpha 19 released, so this is v0.13 alpha 20) (v0.13 alpha 18 released, so this is v0.13 alpha 19) (v0.13 alpha 17 released, so this is v0.13 alpha 18) (v0.13 alpha 16 released, so this is v0.13 alpha 17) (v0.13 alpha 15 released, so this is v0.13 alpha 16) (v0.13 alpha 14 released, so this is v0.13 alpha 15) (v0.13 alpha 13 released, so this is v0.13 alpha 14) (v0.13 alpha 12 released, so this is v0.13 alpha 13) (v0.13 alpha 11 released, so this is v0.13 alpha 12) (v0.13 alpha 10 released, so this is v0.13 alpha 11) (v0.13 alpha 9 released, so this is v0.13 alpha 10) (v0.13 alpha 8 released, so this is v0.13 alpha 9) (v0.13 alpha 7 released, so this is v0.13 alpha 8) (v0.13 alpha 6 released, so this is v0.13 alpha 7) (v0.13 alpha 5 released, so this is v0.13 alpha 6) (v0.13 alpha 4 released, so this is v0.13 alpha 5) (v0.13 alpha 3 released, so this is v0.13 alpha 4) (v0.13 alpha 2 released, so this is v0.13 alpha 3) (v0.13 alpha 1 released, so this is v0.13 alpha 2) (v0.12 released, so this is v0.13 alpha 1) (v0.12 alpha 127 released, so this is v0.12) (alpha 126 released, so this is alpha 127) (alpha 125 released, so this is alpha 126) (alpha 124 released, so this is alpha 125) (alpha 123 released, so this is alpha 124) (alpha 122 released, so this is alpha 123) (alpha 121 released, so this is alpha 122) (alpha 120 released, so this is alpha 121) (alpha 119 released, so this is alpha 120) (alpha 118 released, so this is alpha 119) (alpha 117 released, so this is alpha 118) (alpha 116 released, so this is alpha 117) (alpha 115 released, so this is alpha 116) (alpha 114 released, so this is alpha 115) (alpha 113 released, so this is alpha 114) (alpha 112 released, so this is alpha 113) (alpha 111 released, so this is alpha 112) (alpha 110 released, so this is alpha 111) (alpha 109 released, so this is alpha 110) (alpha 108 released, so this is alpha 109) (alpha 107 released, so this is alpha 108) (alpha 106 released, so this is alpha 107) (alpha 105 released, so this is alpha 106) (alpha 104 released, so this is alpha 105) (alpha 103 released, so this is alpha 104) (alpha 102 released, so this is alpha 103) (alpha 101 released, so this is alpha 102) (alpha 100 released, so this is alpha 101) (alpha 99 released, so this is alpha 100) (alpha 98 released, so this is alpha 99) (alpha 97 released, so this is alpha 98) (alpha 96 released, so this is alpha 97) (alpha 95 released, so this is alpha 96) (alpha 94 released, so this is alpha 95) (alpha 93 released, so this is alpha 94) (alpha 92 released, so this is alpha 93) (alpha 91 released, so this is alpha 92) (alpha 90 released, so this is alpha 91) (alpha 89 released, so this is alpha 90) (alpha 88 released, so this is alpha 89) (alpha 87 released, so this is alpha 88) (alpha 86 released, so this is alpha 87) (alpha 85 released, so this is alpha 86) (alpha 84 released, so this is alpha 85) (alpha 83 released, so this is alpha 84) (alpha 82 released, so this is alpha 83) (alpha 81 released, so this is alpha 82) (alpha 80 released, so this is alpha 81) (alpha 79 released, so this is alpha 80) (alpha 78 released, so this is alpha 79) (alpha 77 released, so this is alpha 78) (alpha 76 released, so this is alpha 77) (alpha 75 released, so this is alpha 76) (alpha 74 released, so this is alpha 75) (alpha 73 released, so this is alpha 74) (alpha 72 released, so this is alpha 73) (alpha 71 released, so this is alpha 72) (alpha 70 released, so this is alpha 71) (alpha 69 released, so this is alpha 70) (alpha 68 released, so this is alpha 69) (alpha 67 released, so this is alpha 68) (alpha 66 released, so this is alpha 67) (alpha 65 released, so this is alpha 66) (alpha 64 released, so this is alpha 65) (alpha 63 released, so this is alpha 64) (alpha 62 released, so this is alpha 63) (alpha 61 released, so this is alpha 62) (alpha 60 released, so this is alpha 61) (alpha 59 released, so this is alpha 60) (alpha 58 released, so this is alpha 59) (alpha 57 released, so this is alpha 58) (alpha 56 released, so this is alpha 57) (alpha 55 released, so this is alpha 56) (alpha 54 released, so this is alpha 55) (alpha 53 released, so this is alpha 54) (alpha 52 released, so this is alpha 53) (alpha 51 released, so this is alpha 52) (alpha 50 released, so this is alpha 51) (alpha 49 released, so this is alpha 50) (alpha 48 released, so this is alpha 49) (alpha 47 released, so this is alpha 48) (alpha 46 released, so this is alpha 47) (alpha 45 released, so this is alpha 46) (alpha 44 released, so this is alpha 45) (alpha 43 released, so this is alpha 44) (alpha 42 released, so this is alpha 43) (alpha 41 released, so this is alpha 42) (alpha 40 released, so this is alpha 41) (alpha 39 released, so this is alpha 40) (alpha 38 released, so this is alpha 39) (alpha 37 released, so this is alpha 38) (alpha 36 released, so this is alpha 37) (alpha 35 released, so this is alpha 36) (alpha 34 released, so this is alpha 35) (alpha 33 released, so this is alpha 34) (alpha 32 released, so this is alpha 33) (alpha 31 released, so this is alpha 32) (alpha 30 released, so this is alpha 31) (alpha 29 released, so this is alpha 30) (alpha 28 released, so this is alpha 29) (alpha 27 released, so this is alpha 28) (alpha 26 released, so this is alpha 27) (alpha 25 released, so this is alpha 26) (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
     -- BUILD history, newest first: (12.71, 7 Dec: Jack's hijack is watched from outside, the rider gets out before the blast, a wrecked car lets the garage flags through, the hatch key is everyone's, a scripted move starts 0.3 s late, a downed player crawls, motion lists kept as found) (12.70, 7 Dec, the main-game two-player night: the body stands on their feet (Croissant's way), Jack stays with the host, the cop scenes move at the last one, the wall-throw box on by default, a boss copy waits 0.5 s after my event, flags read 120 a frame) (12.69, 7 Dec, the 6 Dec two-player DLC night: a DLC is not a tape (its cutscenes are shared and forced), Nightmare's start is held, the quick-select wheel locks nothing, the body pin is off, hand-overs stand longer, the flags go at the 12.58 pace, Daughters' death scene is the death, dead copies that still stand are hidden) (12.68, 6 Dec: launcher only, SteamOS + Proton said "Steam does not seem to be running": the signed-in account now also comes from SteamUser + loginusers.vdf) (12.67, 6 Dec: an answer flag (Question / Answer / _Type) goes on at once in the other game, Marguerite's reply c07e10_80 played for both; the enemy models experiment off for everyone who updates (pup_on3); the motion lists and motion banks ship in defaults.json; probe: choices) (12.66, 6 Dec: the other player's pause menu / item box at the top centre (kind 38); the movies told between the games (kind 39, the skip waits for the probe); probe: movies, Daughters findings) (12.65, 6 Dec: the shared item box (the difference of a box visit is applied in the other game with the game's own calls); fifteen sync features and the tapes always on, their ticks gone; the car probe, the model collection and the Enemy animations button moved to the developer probe) (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
@@ -39557,7 +39557,11 @@ end
 -- (12.147, the owner: "when the second player gets in the car, it forces the other jack in and messes it up") THE STEP OF THE PLAYER WHO GOT IN IS NOT COPIED. Both 12.146 files: the host got in
 -- at 1546.0; the joiner's 900_Fsm_GarageBattle was set CheckPlayerGetInto -> Prepare for it (2768.9), found no player in the joiner's car, and sent Jack into it in the same tick
 -- (EnemyGetInto). The joiner then claimed the car for its Jack and the host, who was driving, gave it up. Each game takes this step when its own player is in; the car sync does the rest.
-GS.OWN_STEPS = { ["900_Fsm_GarageBattle"] = { Prepare = true } }
+-- (13.86, 24 Dec) ALL THE STEPS OF THE PLAYER IN THE CAR. Seen in two copies: "900_Fsm_GarageBattle: set CheckPlayerGetKey -> PlayerGetInto for the other player" put the joiner's own player in the
+-- joiner's car as well (its view was the driver's), a race, so only now and then. Get-in, engine, being pulled out, the wait for the hits, the hijack and its crash are the driver's; the other game's car
+-- plays what belongs to it through the car sync (S.hijack_step). Jack's own ride (EnemyGetInto, EnemyCrash) and End are still copied.
+GS.OWN_STEPS = { ["900_Fsm_GarageBattle"] = { Prepare = true, PlayerGetInto = true, PlayerStartEngine = true, PlayerDriving = true, EnemyGetPlayerOut = true, EnemyGetPlayerOutAfterStartEngine = true,
+    WaitHitEnemy = true, WaitHijack = true, SignHijack = true, EnemyHijack = true, PreparePlayerAndEnemyCrash = true, ReverseForCrash = true, MoveToCrashPos = true, PlayerAndEnemyCrash = true } }
 function GS.own_step(name, to)
     local u = GS.OWN_STEPS[tostring(name)]
     return u ~= nil and u[tostring(to)] == true
@@ -49012,7 +49016,8 @@ function S.on_payload(p, st, now)
             pcall(S.push, S.tle, st, r.x, r.y, r.z, r.qx, r.qy, r.qz, r.qw)
             if not old or old.state ~= r.state then S.note(string.format("the runner's car: %s -> %s", old and old.state or "?", r.state)) end
             if r.state == "EnemyCrashEvent" and (not old or old.state ~= r.state) then pcall(S.crash_here_start, now) end -- (12.129)
-            if r.state == "EnemyGetOutAfterHijack" and (not old or old.state ~= r.state) then pcall(S.hijack_out_start, now) end -- (13.58)
+            if not old or old.state ~= r.state then local okh, eh = pcall(S.hijack_step, r.state, now) if not okh then S.note("the hijack: script error: " .. tostring(eh):sub(1, 100)) end end -- (13.86)
+            if (r.state == "EnemyGetOutAfterHijack" or r.state == "WaitEnemyGetOut" and S.hijack_in) and (not old or old.state ~= r.state) then pcall(S.hijack_out_start, now) end -- (13.58, 13.86)
             if r.motion and (not old or old.motion ~= r.motion) then pcall(S.motion_follow, r.motion, now) end
         end
     end
@@ -49023,6 +49028,7 @@ function S.on_payload(p, st, now)
             for field in jb:gmatch("[^,]+") do f[#f + 1] = tonumber(field) end
             if f[1] and f[2] and f[3] and f[7] then
                 pcall(S.push, S.jack_tle, st, f[1], f[2], f[3], f[4] or 0, f[5] or 0, f[6] or 0, f[7] or 1)
+                if f[10] and f[11] and f[12] then S.jack_clip = { bank = math.floor(f[10]), mid = math.floor(f[11]), frame = f[12], at = now } end -- (13.86) see S.jack_play
             end
         end
     end
@@ -49246,8 +49252,10 @@ S.STAND_IN_MAX_S = 14
 function S.fire_get_in_stand_in(now)
     local car, R, A = S.car, S.rs, CFG.anchor
     if not (A and A.on and A.ready and A.ready() and car and car.kids and car.kids.GetInto) then return false end
-    local okr, parts = pcall(A.retarget, car.kids.GetInto, "car_getinto")
-    if not (okr and type(parts) == "number" and parts > 0) then return false end
+    -- (13.86) the player's half of the get-in is not under Interact_GetInto but in the car's own scenes, and never was found (S.point_scene): all the scenes my car can come to by itself are pointed
+    local parts = S.point_scene("PlayerGetInto", "car_getinto")
+    if not (type(parts) == "number" and parts > 0) then return false end
+    for _, nm in ipairs({ "PlayerStartEngine", "EnemyGetPlayerOut" }) do S.point_scene(nm, "car_getinto") end
     S.crumb("firing Interact_GetInto for the stand-in")
     local ok, err = pcall(function() return car.kids.GetInto:call("successInteract") end)
     S.clean()
@@ -49594,11 +49602,29 @@ function S.jack_move(now)
         root.xf:call("set_EulerAngle", Vector3f.new(0, math.atan(f.x, f.z), 0))
     end)
     if ok then S.n.jack_moved = S.n.jack_moved + 1 else S.fail("could not move " .. S.jack_name) end
+    pcall(S.jack_play, root, now)
+end
+-- (13.86, 24 Dec, the owner: "jack is not doing the exact same thing for both people") HIS CLIP TOO. While the joiner drives, the joiner's game runs Jack and the host's Jack was put on its position and
+-- nothing else: seen in two copies, he slid about in the pose he had when the joiner got in (15 s), and stood in the climb-out's last pose for the 8 s until the explosion while the joiner's walked
+-- about burning. The joiner's line always carried his clip (bank, number, frame): it is played here, not while a scene of the car plays him, and never bank 0 (a scene's own).
+S.JACK_CLIP_OFF = 12 -- (frames his own clip may be away from theirs before it is set again)
+function S.jack_play(root, now)
+    local c = S.jack_clip
+    if not c or c.bank == 0 or now - c.at > 0.5 or now < (S.jack_play_at or 0) then return end
+    if (S.hijack_in or S.crash_here) and not S.jack_is_out then return end
+    local bank, mid, frame = read_motion(root)
+    if bank == c.bank and mid == c.mid and math.abs((frame or 0) - c.frame) <= S.JACK_CLIP_OFF then return end
+    local okl, layer = pcall(function() return root.go:call("getComponent(System.Type)", sdk.typeof("via.motion.Motion")):call("getLayer", 0) end)
+    if not okl or layer == nil then return end
+    S.jack_play_at = now + 0.1
+    if CFG.eanim.play(layer, c.bank, c.mid, c.frame) then S.n.jack_clips = (S.n.jack_clips or 0) + 1
+    else S.n.jack_clips_failed = (S.n.jack_clips_failed or 0) + 1 end
 end
 
 function S.jack_release()
     local list = S.jack_disabled
     S.jack_follow, S.jack_disabled = nil, nil
+    S.jack_clip, S.jack_is_out = nil, nil -- (13.86)
     for _, comp in ipairs(list or {}) do pcall(function() comp:call("set_Enabled", true) end) end
 end
 
@@ -49864,8 +49890,9 @@ function S.end_fight(now, outcome)
     S.send("x", outcome)
     S.n.ends = S.n.ends + 1
     S.note("the fight is over for me (" .. outcome .. "): the other game is told")
-    S.claim.ended_at = now
+    S.claim.ended_at, S.claim.outcome = now, outcome
 end
+S.LEFT_COOL_S = 5 -- (13.86) see S.release
 
 -- The rider's side of the end: the car goes to AfterExplosion and breakAll(), the body gets out
 -- (12.129, 13 Dec, the owner: "Jack didnt sync state wise with the car sync, the car didnt go on fire this time and jack didnt get out, then when the event finished for [the host] it handed
@@ -49915,7 +49942,11 @@ function S.hijack_out_start(now)
     for _, comp in ipairs(kids) do pcall(function() comp:call("set_Enabled", false) end) end
     S.kids_off = kids
     S.crumb("setting my car to EnemyGetOutAfterHijack")
-    local oks, sig = S.set_state(car.fsm, "EnemyGetOutAfterHijack")
+    -- (13.86, seen in two copies) FROM THE STEP BEFORE. The runner's car changes its action from CrashOnHijack to EnemyGetOutAfterHijack (the fire and the explosions) in WaitEnemyGetOut, 8 s before Jack
+    -- climbs out; mine was put straight in the step after it, kept CrashOnHijack, never burned and had to be set to the wreck by hand. When mine played the beams it now goes on from there by itself.
+    local to = S.hijack_in and S.remote and S.remote.state == "WaitEnemyGetOut" and "WaitEnemyGetOut" or "EnemyGetOutAfterHijack"
+    local oks, sig = true, "my car was there already"
+    if S.fsm_state(car) ~= to then oks, sig = S.set_state(car.fsm, to) end
     S.clean()
     S.crash_here, S.hijack_out = now, true
     if S.rs then S.rs.phase = "crash" end
@@ -49925,11 +49956,75 @@ function S.hijack_out_start(now)
         local oka, same = pcall(function() return d.go:get_address() == jack:get_address() end)
         if oka and same then name = nm end
     end
-    if oks and name then enemy.grab_local = { name = name, at = now, untilt = now + S.HIJACK_JACK_S, grab = "the car crash" } end
+    name = name or S.hijack_name -- (13.86: his own AI has had him since the hijack, so he is not in the list)
+    if oks and name then enemy.grab_local = { name = name, at = now, untilt = now + S.HIJACK_JACK_S + (to == "WaitEnemyGetOut" and 10 or 0), grab = "the car crash" } end
     S.n.hijack_out = (S.n.hijack_out or 0) + 1
-    S.note(string.format("Jack climbs out after the hijack: my car plays it too, with the fire (EnemyGetOutAfterHijack: %s; my Jack is %s)", oks and ("done, " .. sig) or "the game would not take it", tostring(name)))
+    S.note(string.format("Jack climbs out after the hijack: my car plays it too, with the fire (%s: %s; my Jack is %s)", to, oks and ("done, " .. sig) or "the game would not take it", tostring(name)))
+end
+-- (13.86, 24 Dec, the owner: "when one person gets in the car and runs him down, he doesn't appear on the car and get in so it doesn't look like jack has taken it over and then when em3000 comes back
+-- into the scene he has no animations for him hitting the beams before getting out") THE HIJACK IS PLAYED IN THE WATCHER'S CAR TOO. The car's own script (fsm 4726) plays one scene per step: EnemyHit
+-- (he goes under), SoundFromRoof, EnemyHijack (from the roof to the wheel), PlayerAndEnemyCrash (the beams). The watcher's car was a paused puppet all through them and his Jack was hidden (13.58).
+-- Now each of these steps is set in my car when the runner's car reaches it, with the driver's half pointed at the stand-in (never my own player: without a stand-in nothing is played and Jack stays
+-- hidden as before). The car's brain stays OFF, so HijackedByEnemy does not steer my car: S.place keeps it on the runner's.
+-- (13.86) One scene of the car (its child InteractAction_<name>), the driver's half pointed at the stand-in. Found by name: the car has some 90 children and the stand-in's own walk stops at 40, before
+-- the first scene, so "0 player parts" was its answer for every one of them. Gives how many parts were pointed and how many the scene has (-1 and 1: no such scene).
+function S.point_scene(name, key)
+    local A = CFG.anchor
+    local ok, parts, need = pcall(function()
+        local ch, k = S.car.xf:call("get_Child"), 0
+        while ch ~= nil and k < 400 do
+            if tostring(ch:call("get_GameObject"):call("get_Name")) == "InteractAction_" .. name then
+                local want, c2, k2 = 0, ch:call("get_Child"), 0
+                while c2 ~= nil and k2 < 40 do
+                    local ge = c2:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("app.GameEventAction"))
+                    if ge ~= nil and ge:call("get_isTargetPlayer") == true then want = want + 1 end
+                    c2, k2 = c2:call("get_Next"), k2 + 1
+                end
+                local got = 0
+                if want > 0 then got = A.retarget(ch, key) end
+                return tonumber(got) or 0, want
+            end
+            ch, k = ch:call("get_Next"), k + 1
+        end
+        return -1, 1
+    end)
+    if not ok then S.note("the car's scene " .. name .. ": " .. tostring(parts):sub(1, 90)) return -1, 1 end
+    return parts, need
+end
+S.HIJACK_STEPS = { EnemyHit = 1, SignOfEnemyHijack = 2, SoundFromRoof = 3, EnemyHijack = 4, PlayerAndEnemyCrash = 5, WaitEnemyGetOut = 6 }
+S.HIJACK_PLAY = { EnemyHit = true, EnemyHijack = true, PlayerAndEnemyCrash = true }
+S.HIJACK_IN_S = 90
+function S.hijack_step(st, now)
+    local car, A = S.car, CFG.anchor
+    if not S.HIJACK_STEPS[st] or S.crash_here or S.ending or not (S.claim and S.claim.by == "peer") or not (car and car.fsm ~= nil) then return end
+    if not S.HIJACK_PLAY[st] then return end
+    local okj, jack = pcall(function() return car.comp:get_field("Enemy") end)
+    if not okj or jack == nil then S.note("the hijack: my car has no Jack, it is not played here") return end
+    if not (A and A.on and A.ready and A.ready()) then S.note("the hijack: no stand-in for the driver's half, " .. st .. " is not played here") return end
+    local parts, need = S.point_scene(st, "car_hijack")
+    if parts < need then
+        S.note(string.format("the hijack: the driver's half could not be pointed at the stand-in (%d of %d): %s is not played here", parts, need, st))
+        return
+    end
+    if not S.puppet then S.make_puppet(now) end
+    local name -- (my copy of him goes by another name than the car's: found by its object)
+    for nm, d in pairs(enemy.driven) do
+        local oka, same = pcall(function() return d.go:get_address() == jack:get_address() end)
+        if oka and same then name = nm end
+    end
+    name = name or S.hijack_name or S.jack_name
+    S.hijack_name = name
+    enemy.grab_local = { name = name, at = now, untilt = now + S.HIJACK_IN_S, grab = "the car crash" }
+    if S.puppet.paused then pcall(function() car.fsm:call("set_Paused", false) end) S.puppet.paused = nil end
+    S.crumb("setting my car to " .. st)
+    local ok = S.fsm_state(car) == st or S.set_state(car.fsm, st)
+    S.clean()
+    S.hijack_in = ok and now or S.hijack_in
+    S.n.hijack_steps = (S.n.hijack_steps or 0) + 1
+    S.note(string.format("the hijack: my car plays %s too (%s, %d player part(s) on the stand-in, my Jack is %s)", st, ok and "done" or "the game would not take it", parts, tostring(name)))
 end
 function S.jack_gone() -- the runner's Jack is under the car, on its roof or at its wheel: the host does not list him
+    if S.hijack_in then return false end -- (13.86: my own Jack plays it)
     local R = S.claim and S.claim.by == "peer" and S.remote
     return R and (R.state == "EnemyHit" or R.state == "SoundFromRoof" or R.state == "EnemyHijack") or false
 end
@@ -50040,10 +50135,21 @@ function S.release(why, quiet)
     local had = S.claim ~= nil or S.puppet ~= nil or S.jack_follow ~= nil
     S.undo_puppet()
     S.jack_release()
-    if tostring(why):find("fight is over", 1, true) then S.cool_until = os.clock() + S.COOL_S S.fight_done = true end -- (12.129: no second fight until a load)
+    -- (13.86, 24 Dec) "left" (the car stood still for LEFT_S) IS NOT THE END OF THE FIGHT. Seen in two copies: Jack pulled the driver out, nobody touched the car for 10 s, the claim ended as "left"
+    -- and 12.129's fight_done then kept the car unshared until the next load: a moment later each game's Jack took his own car and drove his own way (no claim in either game, other clips at the same
+    -- second). Only a wreck ends it for good; after "left" the claim may come again once the last claims of the old one are through (LEFT_COOL_S, longer than TAIL_S).
+    if tostring(why):find("fight is over", 1, true) then
+        local out = S.claim and S.claim.outcome or S.ending and S.ending.outcome
+        if out == "left" and not S.crash_here and not (S.story_n and S.story_n >= S.HI) then
+            S.cool_until = os.clock() + S.LEFT_COOL_S
+            S.n.left_only = (S.n.left_only or 0) + 1
+        else S.cool_until = os.clock() + S.COOL_S S.fight_done = true end -- (12.129: no second fight until a load)
+    end
     if S.auto_set == false and (S.blasted or 0) < 2 and S.car then pcall(function() S.car.comp:call("setEnableAutoExplosion(System.Boolean)", true) end) end -- (13.51) nobody left to set it off
     for _, comp in ipairs(S.kids_off or {}) do pcall(function() comp:call("set_Enabled", true) end) end -- (13.58)
     S.kids_off, S.hijack_out = nil, nil
+    if S.hijack_in and not S.crash_here and enemy.grab_local and enemy.grab_local.name == S.hijack_name then enemy.grab_local.untilt = os.clock() end -- (13.86: he follows the host's again)
+    S.hijack_in, S.hijack_name = nil, nil
     S.crash_here, S.auto_set, S.blasted, S.var_off = nil, nil, nil, nil
     if S.claim and S.claim.by == "me" and not quiet then S.send("k", tostring(why):sub(1, 60)) end
     S.claim, S.rs, S.remote, S.applied, S.ending, S.pend_since, S.left_since = nil, nil, nil, nil, nil, nil, nil
@@ -50216,6 +50322,7 @@ function S.flags_read(now)
                 -- (13.39, the owner: "jack splits off between the 2 games when he steps out of the car") the joiner's Jack had his own AI for the whole CRASH_JACK_S (25 s): he got out at 4217.4,
                 -- 0.2 s after the host's, and then went his own way for 13 s more. Once he is out here, he follows the host's again after OUT_FOLLOW_S.
                 if nm == "c03_1_JackGetOutOfCar" and val == true and S.crash_here then
+                    S.jack_is_out = true -- (13.86)
                     local GL = enemy.grab_local
                     if GL and GL.grab == "the car crash" and GL.untilt > now + S.OUT_FOLLOW_S then
                         GL.untilt = now + S.OUT_FOLLOW_S
