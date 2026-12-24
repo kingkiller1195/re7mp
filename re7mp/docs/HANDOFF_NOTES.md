@@ -14,9 +14,16 @@ Started the way a player does it (title, Extra Content, Banned Footage), never b
 - **Bedroom, 21:** read only, see `DLC_PLAN.md`.
 - Test: `py -3.12 tools/lua_1394_dlc.py`.
 
-### If you take over from here (24 Dec, afternoon)
+### If you take over from here (24 Dec, evening)
 
-What the owner asked for last, in this order: (1) Nightmare: shared scrap, the neuro pads (gas traps), the tripwire: "didnt go off" while Molded walked about; the code for it exists already (`CFG.bombs`, kind 47), it was never seen going off in Nightmare; (2) the grenade launcher's rounds should be seen flying out of the gun, not only the burst; (3) main game: Marguerite's spider door scene plays twice; the doll house in the old house does not open for the other player; Marguerite freezes going down the tunnel for the joiner; Mia's VHS: Marguerite spots you behind debris; Jack's leg cut: more animations, the missing leg, the first aid visible, and he sometimes falls into an idle taunt; (4) playtest all of that in two copies; (5) Bedroom and 21.
+**Done and seen in two copies:**
+- Nightmare: shared scrap (grinders too), neuro pads go off in both, the tripwire (it stayed rolled up and never watched: `CFG.traps.wires`).
+- Grenade launcher: the round is seen flying (`S.FLY`, a model only: no damage, no second blast).
+- **Models made by the script stood at 0, 0, 0 for the renderer** although their object was in place (`get_WorldAABB`): they need a `via.motion.Motion` on the object: `CFG.body.follows`. Used for the cut leg, the first aid bottle, the rounds and the other player's bombs. The bombs (13.74, 13.79) were NOT looked at again.
+- Jack's leg scene for the one who watches (`CFG.legcut`): cut leg on the body, the leg and the bottle on the floor, no wrong clip when the victim crawls away. NOT seen: the healing part (state 2) and the leg being put back; the joiner as the victim does not exist (the order goes to the host's Jack).
+- Marguerite's spider door: one scene (`GS.door_played`); her tunnel: she leaves, no frozen body (`G.event_own`); the doll house opens in both.
+
+**Not seen yet:** Mia's tape (Marguerite's eyes: `A.eye.blocked`, the game's own cast; only tried by itself), Ethan's hand as a shared item (`handcutoff`), the scissors Jacks of wave 5, Bedroom (rules written, never run) and 21.
 
 - **His rules:** start the DLCs through the menu, not by chapter jumps. For the main game continue a save and go to the place; no jump to chapter 3 (the dinner scene). Not many long tests. Ask before publishing (alpha 57 is not asked for yet).
 - **Private rig** (`private-tests/twin`, never committed): `dlcmenu.sh N` (0 Nightmare, 1 Bedroom, 2 "21", 3 Daughters; `STOP=1` stops at the shelf), `dlcpick.sh GAP [resume]`, `play74.sh` (Daughters from the start to step 620), `nstart.sh` (Nightmare to step 100), `nplay2.sh` (to wave 2's Jacks), `both.sh` (one picture of both), `dstate.sh` / `nstate.sh`.
