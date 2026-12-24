@@ -1,5 +1,17 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.94 (24 Dec, in work, not released), by Claude A: Banned Footage: Daughters and Nightmare in two copies
+
+Started the way a player does it (title, Extra Content, Banned Footage), never by a chapter jump.
+
+- **Whoever is loaded first waits (`CFG.together`, kind 76), for every load of both.** The ready check only made both START together: Daughters' film began 23 s apart. Now my game stands still like for their pause until they are in (60 s at the most). Seen: Daughters (Play and Resume), Nightmare.
+- **Daughters.** The news film is each game's own (`0_OpeningStart`). Zoe's lighter: whoever finished the kids' room first shut the script down in the other game before it handed the lighter over (`CFG.daughters`). The big scenes start from the level's own script in both (`GS.RUN_ON`, 13.94 rows), and the story sync gives that script 5 s before it forces the scene by name (`S.BY_SCRIPT`): forced in the same moment, the script hung. Jack (Em3002) can really grab the joiner (`enemy.GRABBERS`). Caught: the level's own drag scene and game over in both (`CFG.daughters.caught`). Played from the start to step 620 with both players at every step together; steps 640 to 800 by hand.
+- **Follow-moves** wait until the other player's place stands still for 0.4 s.
+- **Nightmare.** Traps built by one stand in both (`CFG.traps`, kind 77), scrap is paid by the builder only, a trap's hits count once (the host's). Oil cans and gas: written, NOT tried. The end of a wave (clock, light, scrap bonus) runs in both, the host decides (`CFG.waves`, kind 78). The Molded come from the host alone (`S.night_block`). A Molded that is only growing out of the wall reads as "all parts lost": no longer told (it left a living one as a trunk).
+- **DLC step names** with spaces or Japanese in them can be set now (`GS.ODD`).
+- **Bedroom, 21:** read only, see `DLC_PLAN.md`.
+- Test: `py -3.12 tools/lua_1394_dlc.py`.
+
 ## 13.93 (24 Dec, v0.13 alpha 56), by Claude A: the owner's eight bugs (steroids, reload, power cable, ship flashbacks, Zoe's parts, birthday tape, winding key, shelf)
 
 All run in two linked copies on the owner's PC; no real session yet.

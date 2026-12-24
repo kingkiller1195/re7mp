@@ -27,6 +27,19 @@ Read from the two paks, nothing run. The files have the same format as the main 
 **Daughters is built like the main house:** one story counter (`c07_4_Main`, 0 to 850), named flags (`c07_4_Main_GetRope`, `_UseRope`, `_GetClothes`, `_EnterMainHole`, `_LucasEvent` ...), scenes `c07e40` to `c07e48`, and separate scripts for Jack (`Em3002_Controll_*`) and Marguerite (`Em3102_Controll_*`).
 **First to check in the game:** `GetKeyItem1`, `GetKeyItem2`, `MegGivesKey_Clone` (keys), `KidsRoom*` (clothes), `JackEnterPlayRoom` / `JackKnockDoor` (the hiding part), `StairsBlock`, `GarageEvent`, `EndSetUp` (which ending). The test copies do not have the DLC files yet (`twin.py provision`).
 
+## Bedroom, read in the level's files (24 Dec, nothing run)
+
+- **Who lies in the bed is about one player.** `PL_BedIn` (and `RestraintBeltReturn`, `MotherAttackOK`, `MotherComingSoon`) went through the flag sync: with A in the bed, B's game took B for lying in it. Not shared any more (13.94).
+- **Marguerite's visits** are picked by `300_Mother_CentralPoint` when that game's own timer is over (`TimeOver`; `BedRoomManager`), or when a player solved something (`300_Common_ComeBack` the clock, `300_Fork_ComeBack` the plate, `300_Question_ComeBack` the bottle rack: shared since 13.94). It asks `PL_BedIn`: not in the bed = `DeadEvent`.
+- **The check of the room:** each game asks its own things (`BedRoomMonitoringGimick.isMotherCheckOK`). `resetGimickAndInventory` takes the items of that game's player only. Best place: `checkGimickNG`, the joiner takes the host's answer.
+- **Never set** (they move my own player): `FSM_PlayerBedAction`, `SetBedIn`, `BedOut`, `ArmLock`, `SetBedOut`.
+- **Questions** `Question_01` to `_04`: `QuestionSelect` -> `Answer01`..`04`. The other game's choice menu (`BedRoomQuestionBehavior.ChoiceHandle`) would stay open: how to close it is not known.
+- **For the owner to decide:** (1) she comes and one of you is not in the bed: hidden and safe, or caught? (2) after a failed check, do both lose their items and health? (3) who answers her: whoever is first, or only the one in the bed?
+
+## 21, a short look
+
+`Fsm_CardGameMaster` (round 1), `_Round2`, `_Round3`; the cards, bets and results sit in `app.CardGameMaster`, which has one player and one dealer: no second seat. Sensible: the second player watches the host's table (cards, bets and results sent), the torture scenes play for both; taking turns by round is possible. Two games that are not linked deal different cards.
+
 ## What we already have
 
 - The start of an episode waits for both players, and the Banned Footage menu is not taken for a start (12.54, 12.55).
