@@ -31,6 +31,7 @@
 #include "save_sync.hpp"
 #include "coop_folder.hpp"
 #include "local_coop.hpp"
+#include "local_link.hpp"
 #include "local_pads.hpp"
 #include "steam_api.hpp"
 #include "player_name.hpp"
@@ -1987,10 +1988,24 @@ static void test_local_coop(const fs::path& tmp) {  // (13.91)
     v = local_rects(LocalLayout::Screens, {hd, right}, 2);
     CHECK(v[0] == hd && v[1] == right);
     CHECK(local_rects(LocalLayout::Screens, {hd}, 2)[1] == (LocalRect{960, 0, 960, 1080}));  // one screen only
+    v = local_rects(LocalLayout::SideBySide, {hd}, 3);  // (13.95) player 1 has the bigger window
+    CHECK(v.size() == 3 && v[0] == (LocalRect{0, 0, 960, 1080}) && v[1] == (LocalRect{960, 0, 960, 540}) && v[2] == (LocalRect{960, 540, 960, 540}));
+    v = local_rects(LocalLayout::TopBottom, {hd}, 3);
+    CHECK(v[0] == (LocalRect{0, 0, 1920, 540}) && v[1] == (LocalRect{0, 540, 960, 540}) && v[2] == (LocalRect{960, 540, 960, 540}));
     v = local_rects(LocalLayout::SideBySide, {hd}, 4);
-    CHECK(v.size() == 4 && v[3] == (LocalRect{960, 540, 960, 540}));
-    v = local_rects(LocalLayout::Screens, {hd, right}, 3);
-    CHECK(v[0].w == 960 && v[2].x == 960 && v[1] == right);
+    CHECK(v.size() == 4 && v[0] == (LocalRect{0, 0, 1280, 1080}) && v[1] == (LocalRect{1280, 0, 640, 360}) && v[3] == (LocalRect{1280, 720, 640, 360}));
+    v = local_rects(LocalLayout::TopBottom, {hd}, 4);
+    CHECK(v[0] == (LocalRect{0, 0, 1920, 720}) && v[1] == (LocalRect{0, 720, 640, 360}) && v[3] == (LocalRect{1280, 720, 640, 360}));
+    for (const auto lay : {LocalLayout::SideBySide, LocalLayout::TopBottom})  // nothing of the screen is wasted, also on an odd one
+        for (int n = 1; n <= kLocalMax; ++n) {
+            long long area = 0;
+            for (const auto& r : local_rects(lay, {{0, 0, 2563, 1441}}, n)) area += static_cast<long long>(r.w) * r.h;
+            CHECK(area == 2563LL * 1441);
+        }
+    v = local_rects(LocalLayout::Screens, {hd, right}, 3);  // player 1 alone, 2 and 3 share the other screen
+    CHECK(v.size() == 3 && v[0] == hd && v[1] == (LocalRect{1920, 0, 1280, 1440}) && v[2] == (LocalRect{3200, 0, 1280, 1440}));
+    v = local_rects(LocalLayout::Screens, {hd, right, {4480, 0, 1000, 1000}}, 4);
+    CHECK(v.size() == 4 && v[1].x == 1920 && v[2] == (LocalRect{4480, 0, 1000, 1000}) && v[3].x == 3200);
     test_local_pads();
     // the two files between the launcher and the script
     const fs::path d = tmp / "lc" / "data";
@@ -5354,6 +5369,44 @@ static void test_steam_engines(const fs::path& tmp) {
     CHECK(!c.start(bad, err) && err.find("Steam ID") != std::string::npos);
 }
 
+// (13.95) LOCAL CO-OP FOR 3 AND 4: four engines over the link in memory (local_link.hpp), no Steam and no socket. Everybody hears of everybody, in the order they came.
+static void test_local_link(const fs::path& tmp) {
+    auto hub = std::make_shared<LocalLinkHub>();
+    Engine e[kLocalMax + 1];
+    std::string err;
+    std::vector<std::thread> games;
+    for (int p = 1; p <= kLocalMax; ++p) {
+        Config c;
+        c.data_dir = tmp / ("ll" + std::to_string(p));
+        c.mode = Mode::Network;
+        c.transport = p == 1 ? Transport::SteamHost : Transport::SteamJoin;
+        c.lobby4 = p == 1;
+        c.peer_steam_id = p == 1 ? 0 : local_link_id(1);
+        c.name = p == 1 ? "Ana" : "Player " + std::to_string(p);
+        c.steam_api = [hub, p, n = c.name] { return std::make_unique<LocalLink>(hub, p, n); };
+        CHECK(e[p].start(c, err));
+        for (int i = 0; p > 1 && i < 60 && e[1].status().lobby_rows.size() < static_cast<size_t>(p); ++i) std::this_thread::sleep_for(milliseconds(50));
+        CHECK(p == 1 || e[1].status().lobby_rows.size() == static_cast<size_t>(p));
+        games.emplace_back([dir = c.data_dir, p] { fake_game(dir, 100.0 * p, 10.0, 5000); });
+    }
+    std::this_thread::sleep_for(milliseconds(2500));
+    for (int p = 1; p <= kLocalMax; ++p) {
+        const Status st = e[p].status();
+        const std::string others = read_text(tmp / ("ll" + std::to_string(p)) / "re7mp_peers_in.json");
+        CHECK(st.peer_active && st.i_am_host == (p == 1) && st.lobby_rows.size() == static_cast<size_t>(kLocalMax));
+        CHECK(st.remote_name == (p == 1 ? "Player 2" : "Ana"));
+        for (int q = 2; q <= kLocalMax; ++q)
+            CHECK((others.find("\"slot\":" + std::to_string(q) + ",\"name\":\"Player " + std::to_string(q) + "\"") != std::string::npos) == (q != p && !(p == 1 && q == 2)));
+    }
+    e[4].stop();  // one leaves, the rest go on
+    std::this_thread::sleep_for(milliseconds(500));
+    CHECK(e[1].status().peer_active && e[3].status().peer_active);
+    for (auto& t : games) t.join();
+    for (int p = 3; p >= 1; --p) e[p].stop();
+    CHECK(hub->boxes.empty());
+    CHECK(is_local_link_id(local_link_id(4)) && !is_local_link_id(76561198000000101ULL));
+}
+
 // ---- (13.26) 4-player lobby step 2: three engines over the mock Steam. The host (switch on, no friend named) opens a lobby, two friends
 // join; every exe writes the players beyond its re7mp_in.json one into re7mp_peers_in.json, with the right slot, name and place.
 static void test_lobby4_engines(const fs::path& tmp) {
@@ -6729,6 +6782,7 @@ int main() {
     if (std::getenv("RE7MP_ONLY_LOCAL")) {  // (13.91) quick run of the local co-op checks only
         test_local_coop(tmp);
         test_local_saves(tmp);
+        test_local_link(tmp);
         fs::remove_all(tmp);
         std::printf(g_failed ? "%d check(s) FAILED\n" : "local co-op checks passed\n", g_failed);
         return g_failed ? 1 : 0;
@@ -6833,6 +6887,7 @@ int main() {
     test_coop_folder(tmp);
     test_local_coop(tmp);
     test_local_saves(tmp);
+    test_local_link(tmp);
     test_coop_session(tmp);
     test_save_transfer(tmp);
     test_save_label(tmp);

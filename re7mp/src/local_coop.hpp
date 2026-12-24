@@ -3,7 +3,7 @@
 // LOCAL CO-OP: one copy of RE7 per player on one PC, linked to each other over 127.0.0.1. This is the part without windows and processes, so it is tested (test_local_coop).
 //   * A player's copy is a folder beside the real one. The big files are hard links (no second 25 GB), the rest is copied when it changed. The real folder is only ever READ.
 //   * Nothing is written or deleted in a folder that does not carry our own marker file, and no file is written THROUGH a link (that would change the real game).
-//   * Folders, layouts and controllers count up to kLocalMax players. Only two are linked today (one TCP connection): kLocalPlayers.
+//   * Up to kLocalMax players. Two are linked over TCP on this PC, three and four through local_link.hpp (13.95).
 #include <cstdint>
 #include <filesystem>
 #include <map>
@@ -13,7 +13,6 @@
 namespace re7mp {
 
 constexpr int kLocalMax = 4;
-constexpr int kLocalPlayers = 2;
 constexpr uint16_t kLocalPort = 27816;  // not the online one, so both can never meet
 
 struct LocalRect {

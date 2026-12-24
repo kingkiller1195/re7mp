@@ -58,7 +58,8 @@
 #include "player_name.hpp"   // (12.35) the name box holds the Steam name until the player types their own
 #include "save_sync.hpp"
 #include "local_pads.hpp"  // (13.92) who holds what
-#include "local_coop.hpp"  // (13.91) two local players: their copies of the game
+#include "local_coop.hpp"  // (13.91) the local players: their copies of the game
+#include "local_link.hpp"  // (13.95) three and four of them
 #include "local_games_win.hpp"
 #include "local_pads_win.hpp"
 #include "coop_folder.hpp"  // (12.158) co-op saves in their own folder
@@ -117,6 +118,11 @@ enum : int {
     IDC_LOC_P2_LBL = 1112,
     IDC_LOC_P2 = 1113,
     IDC_LOC_LAYOUT = 1114,
+    IDC_LOC_COUNT = 1115,  // (13.95) 2, 3 or 4 players, and the row of players 3 and 4
+    IDC_LOC_P3_LBL = 1116,
+    IDC_LOC_P3 = 1117,
+    IDC_LOC_P4_LBL = 1118,
+    IDC_LOC_P4 = 1119,
     IDC_BOT_TELE = 1023,
     IDC_OPEN_DATA = 1024,
     IDC_SAVEDIR = 1025,
@@ -259,11 +265,12 @@ struct App {
     BalanceOptions balance;   // (13.55) what it is set to
     int page_before = 1;
     Engine engine;
-    Engine engine2;              // (13.91) local co-op: player 2's link (player 1's is `engine`, the host)
+    Engine local_engines[kLocalMax - 1];  // (13.91) local co-op: the links of players 2 to 4 (player 1's is `engine`, the host)
+    int local_n = 2;             // (13.95) ... how many play in the running session
     bool local_on = false;       // ... the running session is a local one
     fs::path local_game;         // ... made from this folder
     int64_t local_since = 0;
-    struct { bool started = false, ready = false, gone = false; int placed = 0; } local_p[kLocalPlayers + 1];
+    struct { bool started = false, ready = false, gone = false; int placed = 0; } local_p[kLocalMax + 1];
     bool local_fronted = false;  // ... a game was put in front once
     int local_away = 0;          // ... seconds without a game in front
     std::string steam_name;       // (12.35) the player's Steam name (from loginusers.vdf); "" when it could not be read
@@ -352,7 +359,12 @@ bool steam_selected() { return IsDlgButtonChecked(g.hwnd, IDC_TR_STEAM) == BST_C
 // (13.91) "Local / split screen": on the alpha channel only, like the 4-player lobby
 bool local_selected();
 // (13.92) what each local player holds: kKeyboardId or a controller's id (local_pads.hpp), "" = nothing yet. The lists show it; a controller that is unplugged stays chosen.
-std::string g_local_want[2];
+std::string g_local_want[kLocalMax];
+constexpr int kLocLists[kLocalMax] = {IDC_LOC_P1, IDC_LOC_P2, IDC_LOC_P3, IDC_LOC_P4};
+// (13.95) How many play: what is picked, or the running session's number
+int local_count() { return g.local_on ? g.local_n : std::clamp(static_cast<int>(SendMessageW(GetDlgItem(g.hwnd, IDC_LOC_COUNT), CB_GETCURSEL, 0, 0)) + 2, 2, kLocalMax); }
+Engine& local_engine(int player) { return player <= 1 ? g.engine : g.local_engines[player - 2]; }
+void place_local_rows(bool more);
 std::vector<std::string> g_local_items;  // the ids behind the lines of both lists
 void fill_local_lists(bool again);
 int local_layout_index() { return std::max(0, static_cast<int>(SendMessageW(GetDlgItem(g.hwnd, IDC_LOC_LAYOUT), CB_GETCURSEL, 0, 0))); }
@@ -466,8 +478,8 @@ void save_ini() {
     WritePrivateProfileStringW(L"re7mp", L"transport", steam_selected() ? L"steam" : local_selected() ? L"local" : (tr == Transport::TcpJoin ? L"tcp-join" : L"tcp-host"), p.c_str());
     WritePrivateProfileStringW(L"re7mp", L"steam_peer", get_text(g.steam_id).c_str(), p.c_str());  // (10.10)
     if (GetDlgItem(g.hwnd, IDC_LOC_LAYOUT)) {  // (13.91)
-        WritePrivateProfileStringW(L"re7mp", L"local_p1", widen(g_local_want[0]).c_str(), p.c_str());
-        WritePrivateProfileStringW(L"re7mp", L"local_p2", widen(g_local_want[1]).c_str(), p.c_str());
+        for (int i = 0; i < kLocalMax; ++i) WritePrivateProfileStringW(L"re7mp", (L"local_p" + std::to_wstring(i + 1)).c_str(), widen(g_local_want[i]).c_str(), p.c_str());
+        WritePrivateProfileStringW(L"re7mp", L"local_players", std::to_wstring(local_count()).c_str(), p.c_str());
         WritePrivateProfileStringW(L"re7mp", L"local_layout", std::to_wstring(local_layout_index()).c_str(), p.c_str());
     }
     WritePrivateProfileStringW(L"re7mp", L"steam_app_id", std::to_wstring(steam_app_id()).c_str(), p.c_str());  // (10.13) written so it can be found and changed
@@ -550,8 +562,9 @@ void load_ini() {
             const int v = static_cast<int>(static_cast<INT>(GetPrivateProfileIntW(L"re7mp", key, otherwise, p.c_str())));
             return v < lo || v > hi ? otherwise : v;
         };
-        for (int i = 0; i < 2; ++i) {
-            GetPrivateProfileStringW(L"re7mp", i == 0 ? L"local_p1" : L"local_p2", i == 0 ? L"keyboard" : L"", buf, 1024, p.c_str());
+        SendMessageW(GetDlgItem(g.hwnd, IDC_LOC_COUNT), CB_SETCURSEL, static_cast<WPARAM>(num(L"local_players", 2, 2, kLocalMax) - 2), 0);
+        for (int i = 0; i < kLocalMax; ++i) {
+            GetPrivateProfileStringW(L"re7mp", (L"local_p" + std::to_wstring(i + 1)).c_str(), i == 0 ? L"keyboard" : L"", buf, 1024, p.c_str());
             const std::string v = narrow(buf);
             g_local_want[i] = v == kKeyboardId || v.find(':') == 4 ? v : "";
         }
@@ -3158,8 +3171,13 @@ void update_enabled() {
         const bool on_re7 = g.page == 1;  // (12.31) on the Resident Evil 8 tab none of this is shown
         const bool local = local_selected();  // (13.91)
         show_if(IDC_TR_LOCAL, g_alpha.on && on_re7);
-        for (const int id : {IDC_LOC_P1_LBL, IDC_LOC_P1, IDC_LOC_P2_LBL, IDC_LOC_P2, IDC_LOC_LAYOUT}) show_if(id, local && on_re7);
-        for (const int id : {IDC_LOC_P1, IDC_LOC_P2, IDC_LOC_LAYOUT}) EnableWindow(GetDlgItem(g.hwnd, id), net);  // (also while the games run)
+        const int seats = local && on_re7 ? local_count() : 0;  // (13.95)
+        for (const int id : {IDC_LOC_P1_LBL, IDC_LOC_P1, IDC_LOC_P2_LBL, IDC_LOC_P2, IDC_LOC_COUNT, IDC_LOC_LAYOUT}) show_if(id, seats > 0);
+        for (const int id : {IDC_LOC_P3_LBL, IDC_LOC_P3}) show_if(id, seats > 2);
+        for (const int id : {IDC_LOC_P4_LBL, IDC_LOC_P4}) show_if(id, seats > 3);
+        for (const int id : {IDC_LOC_P1, IDC_LOC_P2, IDC_LOC_P3, IDC_LOC_P4, IDC_LOC_LAYOUT}) EnableWindow(GetDlgItem(g.hwnd, id), net);  // (also while the games run)
+        EnableWindow(GetDlgItem(g.hwnd, IDC_LOC_COUNT), net && idle);
+        if (on_re7) place_local_rows(seats > 2);
         const int tcp_show = (steam || local || !on_re7) ? SW_HIDE : SW_SHOW, steam_show = (steam && on_re7) ? SW_SHOW : SW_HIDE;
         ShowWindow(g.lbl_peer, tcp_show);
         ShowWindow(g.peer, tcp_show);
@@ -3169,7 +3187,7 @@ void update_enabled() {
         EnableWindow(g.steam_id, idle && net);
         EnableWindow(g.steam_pick, idle && net);
         if (g.lobby4) {  // (13.24) the 4-player lobby: offered on the alpha channel only; Invite while it is on over Steam (running or not)
-            ShowWindow(g.lobby4, (g_alpha.on && on_re7) ? SW_SHOW : SW_HIDE);
+            ShowWindow(g.lobby4, (g_alpha.on && on_re7 && !local) ? SW_SHOW : SW_HIDE);  // (13.95: local co-op has a list for it)
             EnableWindow(g.lobby4, idle);
             ShowWindow(g.invite, (lobby4_on() && steam && on_re7) ? SW_SHOW : SW_HIDE);
         }
@@ -3898,32 +3916,37 @@ void do_re8_start() {
 // (13.92) Both lists: the keyboard and the controllers that are connected, by model. Player 2 (or whoever has nothing) gets the first one nobody has.
 void fill_local_lists(bool again) {
     const auto pads = seen_pads();
-    for (int i = 1; i >= 0; --i)
-        if (g_local_want[i].empty())
-            for (const auto& p : pads) if (p.id != g_local_want[1 - i]) { g_local_want[i] = p.id; break; }
+    const int n = local_count();
+    const auto taken = [&](const std::string& id) { return std::find(g_local_want, g_local_want + n, id) != g_local_want + n; };
+    for (int i = 1; i <= n; ++i) {
+        std::string& w = g_local_want[i % n];  // (player 1 last: they begin on the keyboard)
+        if (w.empty()) for (const auto& p : pads) if (!taken(p.id)) { w = p.id; break; }
+    }
     std::vector<std::string> ids{kKeyboardId};
     std::vector<std::wstring> lines{L"Keyboard and mouse"};
     for (const auto& p : pads) {
         ids.push_back(p.id);
         lines.push_back(widen(p.name));
     }
-    for (const auto& w : g_local_want)
-        if (std::find(ids.begin(), ids.end(), w) == ids.end()) {
+    for (int i = 0; i < n; ++i)
+        if (const auto& w = g_local_want[i]; std::find(ids.begin(), ids.end(), w) == ids.end()) {
             ids.push_back(w);
             lines.push_back(w.empty() ? L"Connect a controller" : widen(pad_name_of_id(w)) + L" (not connected)");
         }
     static std::vector<std::wstring> shown;
-    static std::string sel[2];
-    if (!again && ids == g_local_items && lines == shown && sel[0] == g_local_want[0] && sel[1] == g_local_want[1]) return;
-    HWND box[2] = {GetDlgItem(g.hwnd, IDC_LOC_P1), GetDlgItem(g.hwnd, IDC_LOC_P2)};
-    for (HWND b : box) if (!b || SendMessageW(b, CB_GETDROPPEDSTATE, 0, 0)) return;  // somebody is choosing: next time
+    static std::vector<std::string> sel;
+    const std::vector<std::string> want(g_local_want, g_local_want + n);
+    if (!again && ids == g_local_items && lines == shown && sel == want) return;
+    for (int i = 0; i < n; ++i)
+        if (HWND b = GetDlgItem(g.hwnd, kLocLists[i]); !b || SendMessageW(b, CB_GETDROPPEDSTATE, 0, 0)) return;  // somebody is choosing: next time
     g_local_items = ids;
     shown = lines;
-    for (int i = 0; i < 2; ++i) {
-        SendMessageW(box[i], CB_RESETCONTENT, 0, 0);
-        for (const auto& t : lines) SendMessageW(box[i], CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(t.c_str()));
-        sel[i] = g_local_want[i];
-        SendMessageW(box[i], CB_SETCURSEL, static_cast<WPARAM>(std::find(ids.begin(), ids.end(), sel[i]) - ids.begin()), 0);
+    sel = want;
+    for (int i = 0; i < n; ++i) {
+        HWND box = GetDlgItem(g.hwnd, kLocLists[i]);
+        SendMessageW(box, CB_RESETCONTENT, 0, 0);
+        for (const auto& t : lines) SendMessageW(box, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(t.c_str()));
+        SendMessageW(box, CB_SETCURSEL, static_cast<WPARAM>(std::find(ids.begin(), ids.end(), want[static_cast<size_t>(i)]) - ids.begin()), 0);
     }
 }
 
@@ -3941,17 +3964,17 @@ void show_local_pads(bool again) {
 
 // Which of RE7's devices each player's controller is (PadMatcher), told to the copies when it changes and every 5 s
 void write_local_flags(bool only_changes = false) {
-    static PadMatcher match[kLocalPlayers + 1];
+    static PadMatcher match[kLocalMax + 1];
     static int64_t since = 0;
-    static int told[kLocalPlayers + 1];
+    static int told[kLocalMax + 1];
     if (since != g.local_since) {
         since = g.local_since;
-        for (int p = 1; p <= kLocalPlayers; ++p) match[p] = {}, told[p] = -2;
+        for (int p = 1; p <= kLocalMax; ++p) match[p] = {}, told[p] = -2;
     }
     const auto pads = seen_pads();
     std::map<std::string, uint32_t> real;
     for (const auto& p : pads) real[p.id] = p.presses;
-    for (int p = 1; p <= kLocalPlayers; ++p) {
+    for (int p = 1; p <= local_count(); ++p) {
         const fs::path dir = data_dir_for(local_copy_dir(g.local_game, p));
         if (const auto seen = local_game_pads(dir, p, since)) match[p].tick(static_cast<int64_t>(GetTickCount64()), real, *seen);
         const std::string& want = g_local_want[p - 1];
@@ -3960,7 +3983,7 @@ void write_local_flags(bool only_changes = false) {
         std::string name = keys ? "" : pad_name_of_id(want);
         for (const auto& s : pads) if (s.id == want) name = s.name;
         if (only_changes && dev == told[p]) continue;
-        if (write_local_flag(dir, p, kLocalPlayers, keys, dev, name, static_cast<int64_t>(std::time(nullptr))) && dev != told[p]) {
+        if (write_local_flag(dir, p, local_count(), keys, dev, name, static_cast<int64_t>(std::time(nullptr))) && dev != told[p]) {
             if (dev >= 0) log_line("Local co-op: player " + std::to_string(p) + "'s " + name + " is found in their game.");
             told[p] = dev;
         }
@@ -3968,13 +3991,18 @@ void write_local_flags(bool only_changes = false) {
 }
 
 void on_local_choice(int id) {
-    if (id != IDC_LOC_LAYOUT) {  // two players never hold the same thing: the other one gets what this one had
-        const int me = id == IDC_LOC_P1 ? 0 : 1;
+    if (id == IDC_LOC_COUNT) {
+        for (int i = local_count(); i < kLocalMax; ++i) g_local_want[i].clear();  // (who does not play holds nothing)
+        for (int i = 0; i < local_count(); ++i) for (int k = 0; k < i; ++k) if (g_local_want[i] == g_local_want[k]) g_local_want[i].clear();
+        fill_local_lists(true);
+        update_enabled();
+    } else if (id != IDC_LOC_LAYOUT) {  // two players never hold the same thing: the other one gets what this one had
+        const int me = static_cast<int>(std::find(kLocLists, kLocLists + kLocalMax, id) - kLocLists);
         const int at = static_cast<int>(SendMessageW(GetDlgItem(g.hwnd, id), CB_GETCURSEL, 0, 0));
         if (at >= 0 && at < static_cast<int>(g_local_items.size())) {
             const std::string had = g_local_want[me];
             g_local_want[me] = g_local_items[static_cast<size_t>(at)];
-            if (g_local_want[1 - me] == g_local_want[me]) g_local_want[1 - me] = had == g_local_want[me] ? "" : had;
+            for (int o = 0; o < local_count(); ++o) if (o != me && g_local_want[o] == g_local_want[me]) g_local_want[o] = had == g_local_want[me] ? "" : had;
         }
         fill_local_lists(true);
         g.local_fronted = false;  // the keyboard player's game comes in front
@@ -3988,17 +4016,23 @@ void on_local_choice(int id) {
 bool local_saves_ready() {
     const fs::path sp(get_text(g.savedir));
     if (coop_dir_for(sp).empty()) return true;  // no save folder known: RE7 makes the players' folders itself, and they begin a new game
-    fs::path dirs[kLocalPlayers + 1];
+    fs::path dirs[kLocalMax + 1];
+    const int n = local_count();
     bool all = true;
-    for (int p = 1; p <= kLocalPlayers; ++p) {
+    for (int p = 1; p <= n; ++p) {
         dirs[p] = coop_dir_for(sp).parent_path() / local_save_name(p);
         all = all && coop_dir_ready(dirs[p]);
     }
     if (!all) {
-        const fs::path co = coop_dir_for(sp), from = coop_dir_ready(co) && !save_rows(co).empty() ? co : sp;
+        // (13.95) somebody new joins players who have local saves already: they get what player 1 has, or they could not go on from there together
+        const bool joins = coop_dir_ready(dirs[1]) && !save_rows(dirs[1]).empty();
+        const fs::path co = coop_dir_for(sp), from = joins ? dirs[1] : coop_dir_ready(co) && !save_rows(co).empty() ? co : sp;
         const auto rows = save_rows(from);
         std::vector<std::string> ticked;
-        if (!rows.empty()) {
+        if (joins) {
+            for (const auto& row : rows) ticked.push_back(row.file);
+            log_line("Local co-op: the new player begins with a copy of player 1's local saves.");
+        } else if (!rows.empty()) {
             CoopManifest notes(coop_notes_file(data_dir_for(fs::path(get_text(g.gamedir))), co));
             notes.load();
             auto lines = save_lines(from, rows, notes);
@@ -4009,7 +4043,7 @@ bool local_saves_ready() {
                 return false;
             for (size_t i = 0; i < rows.size(); ++i) if (lines[i].ticked) ticked.push_back(rows[i].file);
         }
-        for (int p = 1; p <= kLocalPlayers; ++p) {
+        for (int p = 1; p <= n; ++p) {
             if (coop_dir_ready(dirs[p])) continue;
             const CopyOutcome r = prepare_saves_dir(from, dirs[p], ticked);
             if (!r.ok) {
@@ -4020,7 +4054,7 @@ bool local_saves_ready() {
         }
         log_line("Local co-op: each player has their own saves now (" + std::to_string(ticked.size()) + " copied). Your own saves were not changed.");
     }
-    for (int p = 1; p <= kLocalPlayers; ++p) if (!list_saves_in_steam(dirs[p])) return false;
+    for (int p = 1; p <= n; ++p) if (!list_saves_in_steam(dirs[p])) return false;
     return true;
 }
 
@@ -4028,12 +4062,13 @@ void do_local_start(const fs::path& game) {
     const wchar_t* title = L"Local / split screen";
     const auto say = [&](const std::wstring& t) { MessageBoxW(g.hwnd, t.c_str(), title, MB_ICONINFORMATION); };
     if (is_local_copy(game)) return say(L"The RE7 folder on the settings page is a local player's copy. Press Detect there to go back to the real one.");
-    const std::string twice = local_pads_problem({g_local_want[0], g_local_want[1]});
+    const int players = local_count();
+    const std::string twice = local_pads_problem({g_local_want, g_local_want + players});
     if (!twice.empty()) return say(widen(twice));
     if (my_steam_id() == 0) return say(L"Steam does not seem to be running (or nobody is signed in). Start Steam, then press Start again.");
-    bool runs[kLocalPlayers + 1] = {};
+    bool runs[kLocalMax + 1] = {};
     bool all = true, any = false;
-    for (int p = 1; p <= kLocalPlayers; ++p) {
+    for (int p = 1; p <= players; ++p) {
         runs[p] = local_game_pid(local_copy_dir(game, p)) != 0;
         all = all && runs[p];
         any = any || runs[p];
@@ -4042,17 +4077,16 @@ void do_local_start(const fs::path& game) {
     if (GetPrivateProfileIntW(L"re7mp", L"local_told", 0, ini_path().c_str()) == 0) {
         if (MessageBoxW(g.hwnd,
                         L"Local co-op is EXPERIMENTAL.\n\n"
-                        L"It runs Resident Evil 7 twice on this PC, once for each player, and links the two games. Both games need a lot of memory: 32 GB is best, 16 GB is tight.\n\n"
-                        L"The first start makes two folders beside your RE7 folder (about 250 MB each; the big files are shared). Your normal game, its settings and its saves are not changed: "
-                        L"each local player has saves of their own.\n\n"
-                        L"Two players for now.\n\nGo on?",
+                        L"It runs Resident Evil 7 once for each player on this PC, and links the games. That needs a lot of memory: for two players 32 GB is best and 16 GB is tight. Three or four players need a very strong PC.\n\n"
+                        L"The first start makes a folder for each player beside your RE7 folder (about 250 MB each; the big files are shared). Your normal game, its settings and its saves are not changed: "
+                        L"each local player has saves of their own.\n\nGo on?",
                         title, MB_YESNO | MB_ICONINFORMATION) != IDYES) return;
         WritePrivateProfileStringW(L"re7mp", L"local_told", L"1", ini_path().c_str());
     }
     const double gb = free_memory_gb();
-    if (!any && gb < 12.0) {
+    if (!any && gb < 6.0 * players) {
         wchar_t t[400];
-        swprintf_s(t, L"Only %.1f GB of memory is free. Two games need about 12 GB, even with low settings, and one of them may close by itself.\n\nClose other programs first, or start anyway?", gb);
+        swprintf_s(t, L"Only %.1f GB of memory is free. %d games need about %d GB, even with low settings, and one of them may close by itself.\n\nClose other programs first, or start anyway?", gb, players, 6 * players);
         if (MessageBoxW(g.hwnd, t, title, MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES) return;
     }
     if (!any && !local_saves_ready()) {
@@ -4070,10 +4104,10 @@ void do_local_start(const fs::path& game) {
     if (!all) {
         log_line("Local co-op: getting each player's copy of the game ready...");
         g_installing = true;
-        LocalPrepared r[kLocalPlayers + 1];
+        LocalPrepared r[kLocalMax + 1];
         std::atomic<bool> done{false};
         std::thread t([&] {
-            for (int p = 1; p <= kLocalPlayers; ++p) {
+            for (int p = 1; p <= players; ++p) {
                 if (runs[p]) r[p].ok = true;  // (its files are in use)
                 else r[p] = prepare_local_copy(game, p);
                 if (!r[p].ok) break;
@@ -4086,7 +4120,7 @@ void do_local_start(const fs::path& game) {
         }
         t.join();
         g_installing = false;
-        for (int p = 1; p <= kLocalPlayers; ++p) {
+        for (int p = 1; p <= players; ++p) {
             if (!r[p].ok) {
                 log_line("Local co-op: player " + std::to_string(p) + "'s copy is not ready: " + r[p].why + ".");
                 return say(L"Player " + std::to_wstring(p) + L"'s copy of the game could not be made ready:\n\n" + widen(r[p].why) + L".");
@@ -4097,29 +4131,41 @@ void do_local_start(const fs::path& game) {
     }
     g.local_game = game;
     g.local_since = static_cast<int64_t>(std::time(nullptr));
+    g.local_n = players;
     write_local_flags();  // before the games start: their scripts read it as they load
     std::string err;
-    for (int p = 1; p <= kLocalPlayers; ++p) {
+    const auto stop_links = [&] { for (int p = players; p >= 1; --p) local_engine(p).stop(); };
+    const auto hub = std::make_shared<LocalLinkHub>();  // (13.95) three and four are linked in here, as a lobby (local_link.hpp)
+    for (int p = 1; p <= players; ++p) {
         Config c;
         c.data_dir = data_dir_for(local_copy_dir(game, p));
         c.mode = Mode::Network;
-        c.transport = p == 1 ? Transport::TcpHost : Transport::TcpJoin;
-        c.listen_port = c.peer_port = kLocalPort;
-        c.peer_host = "127.0.0.1";  // the host listens on this PC only
-        c.name = p == 1 ? narrow(get_text(g.name)) : "Player 2";
-        if (!(p == 1 ? g.engine : g.engine2).start(c, err)) {
-            g.engine.stop();
-            g.engine2.stop();
+        c.name = p == 1 ? narrow(get_text(g.name)) : "Player " + std::to_string(p);
+        if (players == 2) {
+            c.transport = p == 1 ? Transport::TcpHost : Transport::TcpJoin;
+            c.listen_port = c.peer_port = kLocalPort;
+            c.peer_host = "127.0.0.1";  // the host listens on this PC only
+        } else {
+            c.transport = p == 1 ? Transport::SteamHost : Transport::SteamJoin;
+            c.lobby4 = p == 1;
+            c.peer_steam_id = p == 1 ? 0 : local_link_id(1);
+            c.steam_api = [hub, p, name = c.name] { return std::make_unique<LocalLink>(hub, p, name); };
+        }
+        if (!local_engine(p).start(c, err)) {
+            stop_links();
             return say(L"Could not start: " + widen(err));
         }
+        for (int i = 0; players > 2 && p > 1 && i < 100 && g.engine.status().lobby_rows.size() < static_cast<size_t>(p); ++i) {  // one after the other: the order they come in is their number
+            pump_messages();
+            Sleep(20);
+        }
     }
-    for (int p = 1; p <= kLocalPlayers; ++p) {
+    for (int p = 1; p <= players; ++p) {
         g.local_p[p] = {};
         g.local_p[p].ready = runs[p];
         if (!runs[p] && !start_local_game(local_copy_dir(game, p), err)) {
             log_line("Local co-op: player " + std::to_string(p) + "'s game did not start: " + err);
-            g.engine.stop();
-            g.engine2.stop();
+            stop_links();
             for (int q = 1; q < p; ++q) if (!runs[q]) close_local_game(local_copy_dir(game, q));
             return say(L"Player " + std::to_wstring(p) + L"'s game did not start: " + widen(err));
         }
@@ -4134,6 +4180,13 @@ void do_local_start(const fs::path& game) {
     set_running_ui(true);
 }
 
+// (13.95) What the links say. Three and four players use the lobby's own link, which speaks of Steam: nothing of theirs goes over Steam, so those lines are left out.
+bool local_line_ok(const std::string& l) { return !g.local_on || g.local_n == 2 || l.find("Steam") == std::string::npos; }
+void drain_local_logs() {
+    for (int p = 2; p <= kLocalMax; ++p)
+        for (const auto& l : local_engine(p).drain_log()) if (local_line_ok(l)) log_line("Player " + std::to_string(p) + ": " + l);
+}
+
 // five times a second, from refresh_status
 void local_tick() {
     static ULONGLONG pads_at = 0, slow_at = 0, flag_at = 0;
@@ -4143,22 +4196,23 @@ void local_tick() {
         show_local_pads(false);
     }
     if (!g.local_on) return;
-    for (const auto& l : g.engine2.drain_log()) log_line("Player 2: " + l);
+    drain_local_logs();
     write_local_flags(true);
     if (now - slow_at < 1000) return;
     slow_at = now;
     if (now - flag_at >= 5000) {
         flag_at = now;
         write_local_flags();
-        for (int p = 1; p <= kLocalPlayers; ++p) refresh_local_options(g.local_game, p);
+        for (int p = 1; p <= g.local_n; ++p) refresh_local_options(g.local_game, p);
     }
     const auto layout = static_cast<LocalLayout>(local_layout_index());
-    const auto rects = local_rects(layout, screen_rects(true), kLocalPlayers);
+    const auto rects = local_rects(layout, screen_rects(true), g.local_n);
     int running = 0, placed = 0;
     const DWORD front = front_pid();
-    const int keys = g_local_want[0] == kKeyboardId ? 1 : g_local_want[1] == kKeyboardId ? 2 : 0;  // who has the keyboard and mouse (0 = nobody)
+    int keys = 0;  // who has the keyboard and mouse (0 = nobody)
+    for (int p = 1; p <= g.local_n; ++p) if (g_local_want[p - 1] == kKeyboardId) keys = p;
     bool game_in_front = false;
-    for (int p = 1; p <= kLocalPlayers; ++p) {
+    for (int p = 1; p <= g.local_n; ++p) {
         auto& me = g.local_p[p];
         if (!me.started || me.gone) continue;
         const fs::path dir = local_copy_dir(g.local_game, p);
@@ -4188,11 +4242,11 @@ void local_tick() {
     }
     // Steam hands controllers to RE7 only while a window of RE7 is in front (24 Dec: with another window in front neither game saw a button; with either game in front both did).
     // So one is put there when all are in place: the keyboard player's, who needs it, else player 1's. After that the players' own clicks decide.
-    for (int p = 1; p <= kLocalPlayers; ++p) placed += g.local_p[p].placed > 0 && !g.local_p[p].gone ? 1 : 0;
+    for (int p = 1; p <= g.local_n; ++p) placed += g.local_p[p].placed > 0 && !g.local_p[p].gone ? 1 : 0;
     if (running == 0 || placed < running) return;
     if (!g.local_fronted) {
         g.local_fronted = true;
-        front_local_game(local_game_pid(local_copy_dir(g.local_game, keys == 2 ? 2 : 1)));
+        front_local_game(local_game_pid(local_copy_dir(g.local_game, keys > 0 ? keys : 1)));
         return;
     }
     if (keys != 0 && game_in_front) {  // (13.92) the keyboard only reaches the game in front: the other one does not stay there
@@ -4200,18 +4254,19 @@ void local_tick() {
         if (theirs != 0 && theirs != front) front_local_game(theirs);
     }
     g.local_away = game_in_front ? 0 : g.local_away + 1;
-    if (g.local_away == 5) log_line("Local co-op: no game is in front, so the controllers do nothing. Click one of the two games (either one works for both players).");
+    if (g.local_away == 5) log_line("Local co-op: no game is in front, so the controllers do nothing. Click one of the games (any of them works for all players).");
 }
 
 void stop_local() {
     if (!g.local_on) return;
     g.local_on = false;
-    g.engine2.stop();
-    for (const auto& l : g.engine2.drain_log()) log_line("Player 2: " + l);
+    const int players = g.local_n;
+    for (int p = kLocalMax; p >= 2; --p) local_engine(p).stop();
+    drain_local_logs();
     bool open = false;
-    for (int p = 1; p <= kLocalPlayers; ++p) open = open || local_game_pid(local_copy_dir(g.local_game, p)) != 0;
-    if (open && MessageBoxW(g.hwnd, L"The link between the two games has stopped.\n\nClose both games too? Anything since the last save is lost.", L"Local / split screen", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES)
-        for (int p = 1; p <= kLocalPlayers; ++p) close_local_game(local_copy_dir(g.local_game, p));
+    for (int p = 1; p <= players; ++p) open = open || local_game_pid(local_copy_dir(g.local_game, p)) != 0;
+    if (open && MessageBoxW(g.hwnd, L"The link between the games has stopped.\n\nClose the games too? Anything since the last save is lost.", L"Local / split screen", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES)
+        for (int p = 1; p <= players; ++p) close_local_game(local_copy_dir(g.local_game, p));
 }
 
 void do_start() {
@@ -4329,7 +4384,7 @@ void do_start() {
 void do_stop() {
     g.engine.stop();
     stop_local();  // (13.91)
-    for (const auto& l : g.engine.drain_log()) log_line(l);
+    for (const auto& l : g.engine.drain_log()) if (local_line_ok(l)) log_line(l);
     set_running_ui(false);
     log_line("Stopped.");
 }
@@ -5223,7 +5278,7 @@ void seed_job_done(std::unique_ptr<SeedJob> j) {
 void refresh_status() {
     const Status st = g.engine.status();
     note_met_names(st);  // (13.49) for the reports: who to take out
-    for (const auto& l : g.engine.drain_log()) log_line(l);
+    for (const auto& l : g.engine.drain_log()) if (local_line_ok(l)) log_line(l);
     local_tick();  // (13.91)
     take_bug_notes();  // (12.118)
     take_bug_progress(st);  // (13.66)
@@ -5270,6 +5325,7 @@ void refresh_status() {
             g.shown[3] = all;
             g.row_ids = st.running ? st.lobby_ids : std::vector<uint64_t>{};
             g_lobby_who = st.running ? st.lobby_who : std::vector<uint64_t>{};  // (13.88)
+            for (auto& id : g_lobby_who) if (is_local_link_id(id)) id = 0;  // (13.95) made up: no picture to ask Steam for
             SendMessageW(g.st_remote, LB_RESETCONTENT, 0, 0);
             for (const auto& r : st.lobby_rows) if (st.running) SendMessageW(g.st_remote, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(widen(r).c_str()));
             if (!st.running) SendMessageW(g.st_remote, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Not connected"));
@@ -5277,7 +5333,7 @@ void refresh_status() {
     }
     lobby_pics_tick();  // (13.88)
     // (13.24, the owner: "make the friend ID fill with just the hosts when people have joined and should change when the host is passed")
-    if (st.running && st.host_steam_id != 0 && st.host_steam_id != g.shown_host) {
+    if (st.running && st.host_steam_id != 0 && !is_local_link_id(st.host_steam_id) && st.host_steam_id != g.shown_host) {
         g.shown_host = st.host_steam_id;
         if (st.host_steam_id != my_steam_id()) SetWindowTextW(g.steam_id, widen(std::to_string(st.host_steam_id)).c_str());
     }
@@ -5336,6 +5392,22 @@ BOOL CALLBACK set_font_proc(HWND child, LPARAM) {
     return TRUE;
 }
 
+// (13.95) Players 3 and 4 need a row: the name moves down into the row of the co-op saves, which say nothing about local players (each has a save folder of their own).
+HWND g_name_row[3] = {}, g_saves_lbl = nullptr;
+void place_local_rows(bool more) {
+    static bool now = false;
+    for (HWND h : {g_saves_lbl, GetDlgItem(g.hwnd, IDC_SAVE_SHARE), GetDlgItem(g.hwnd, IDC_COOP_SAVES)}) ShowWindow(h, more ? SW_HIDE : SW_SHOW);
+    if (more == now) return;
+    now = more;
+    for (auto& it : g_items)
+        for (HWND h : g_name_row)
+            if (it.hw == h) {  // (relayout leaves controls without an anchor where they are)
+                it.y += more ? 34 : -34;
+                SetWindowPos(h, nullptr, S(it.x), S(it.y), 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+            }
+    InvalidateRect(g.hwnd, nullptr, TRUE);
+}
+
 void create_controls() {
     using ui_layout::kExtraW;  // (10.25) the controls that used to reach the right edge (x + w = 668) are this much wider; each one says so below
     const DWORD tab = WS_TABSTOP;
@@ -5368,19 +5440,24 @@ void create_controls() {
     // (13.91) Local / split screen uses the same row: what each player holds, and where the two pictures go
     make(L"STATIC", L"Player 1:", 0, 0, 12, 118, 80, 20, IDC_LOC_P1_LBL);
     make(L"STATIC", L"Player 2:", 0, 0, 280, 118, 60, 20, IDC_LOC_P2_LBL);
-    for (const int id : {IDC_LOC_P1, IDC_LOC_P2}) {
-        HWND c = make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | tab, 0, id == IDC_LOC_P1 ? 96 : 342, 114, 172, 200, id);
+    make(L"STATIC", L"Player 3:", 0, 0, 12, 152, 80, 20, IDC_LOC_P3_LBL);  // (13.95) one row further down; place_local_rows makes room for it
+    make(L"STATIC", L"Player 4:", 0, 0, 280, 152, 60, 20, IDC_LOC_P4_LBL);
+    for (int i = 0; i < kLocalMax; ++i) {
+        HWND c = make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | tab, 0, i % 2 == 0 ? 96 : 342, i < 2 ? 114 : 148, 172, 200, kLocLists[i]);
         SendMessageW(c, CB_SETDROPPEDWIDTH, 290, 0);  // "Xbox Series X|S controller 2 (not connected)"
     }
-    HWND lay = make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | tab, 0, 526, 114, 142 + kExtraW, 200, IDC_LOC_LAYOUT);
+    HWND many = make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | tab, 0, 526, 114, 100, 200, IDC_LOC_COUNT);
+    for (const wchar_t* t : {L"2 players", L"3 players", L"4 players"}) SendMessageW(many, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(t));
+    SendMessageW(many, CB_SETCURSEL, 0, 0);
+    HWND lay = make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | tab, 0, 634, 114, 34 + kExtraW, 200, IDC_LOC_LAYOUT);
     for (const wchar_t* t : {L"Vertical split", L"Horizontal split", L"A screen each"}) SendMessageW(lay, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(t));
 
-    make(L"STATIC", L"Your name:", 0, 0, 12, 152, 80, 20, -1);
-    g.name = make(L"EDIT", L"Player", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 96, 148, 200, 24, IDC_NAME);
+    g_name_row[0] = make(L"STATIC", L"Your name:", 0, 0, 12, 152, 80, 20, -1);
+    g_name_row[1] = g.name = make(L"EDIT", L"Player", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 96, 148, 200, 24, IDC_NAME);
     SendMessageW(g.name, EM_SETLIMITTEXT, 24, 0);
-    make(L"STATIC", L"(shown above you on the other player's screen)", 0, 0, 304, 152, 364 + kExtraW, 20, -1);
+    g_name_row[2] = make(L"STATIC", L"(shown above you on the other player's screen)", 0, 0, 304, 152, 364 + kExtraW, 20, -1);
 
-    make(L"STATIC", L"Co-op saves:", 0, 0, 12, 190, 84, 20, -1);  // (13.15) the folder itself is on the settings page
+    g_saves_lbl = make(L"STATIC", L"Co-op saves:", 0, 0, 12, 190, 84, 20, -1);  // (13.15) the folder itself is on the settings page
     // (12.158) "Keep co-op saves separate": RE7 saves into win64_save_coop while Start is on, so co-op never writes over a single-player save. The copy of the single-player
     // folder at Start (12.156) is made with the box on or off.
     // (12.16) "Share saves" is now "Label co-op saves": a save made while connected is marked as a save with the other player; no file is sent.
@@ -5863,6 +5940,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_TR_STEAM: update_enabled(); if (steam_selected()) start_steam_listening(); break;  // (12.35)
                 case IDC_LOC_P1:
                 case IDC_LOC_P2:
+                case IDC_LOC_P3:
+                case IDC_LOC_P4:
+                case IDC_LOC_COUNT:
                 case IDC_LOC_LAYOUT:
                     if (HIWORD(wp) == CBN_SELCHANGE) on_local_choice(LOWORD(wp));
                     break;
@@ -6104,7 +6184,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (g.br_border) DeleteObject(g.br_border);
             KillTimer(hwnd, kTimerId);
             g.engine.stop();
-            g.engine2.stop();  // (13.91)
+            for (auto& e : g.local_engines) e.stop();  // (13.91)
             save_ini();
             g.controls_ready = false;  // (13.60) a balancing box that loses the focus while the window goes must not save again: the tick boxes may be gone and would read as off
             PostQuitMessage(0);

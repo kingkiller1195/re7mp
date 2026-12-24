@@ -250,24 +250,37 @@ std::string set_ini_keys(const std::string& text, const std::map<std::string, st
     return out;
 }
 
+// (13.95, the owner, 24 Dec: "the host/player one has the bigger window with vertical/horizontal so the space doesnt get wasted") Three: player 1 has half, 2 and 3 a quarter each. Four: player 1 has two
+// thirds and the others share the last third, on a 16:9 screen exactly 16:9 each. The last one in a row or column takes the odd pixels.
 std::vector<LocalRect> local_rects(LocalLayout layout, const std::vector<LocalRect>& screens, int players) {
     std::vector<LocalRect> out;
     if (screens.empty() || players < 1) return out;
-    const auto split = [&](const LocalRect& s, int n, int i, bool top) {
-        if (n <= 1) return s;
-        const int cols = n == 2 ? (top ? 1 : 2) : 2, rows = n == 2 ? (top ? 2 : 1) : 2;
-        const int cw = s.w / cols, ch = s.h / rows;
-        return LocalRect{s.x + (i % cols) * cw, s.y + (i / cols) * ch, cw, ch};
-    };
-    if (layout == LocalLayout::Screens && screens.size() > 1) {  // more players than screens: the later ones share, side by side
-        const int n = static_cast<int>(screens.size());
-        for (int p = 0; p < players; ++p) {
-            const int s = p % n, on = (players - s + n - 1) / n;
-            out.push_back(split(screens[static_cast<size_t>(s)], on, p / n, false));
+    const auto row = [&out](const LocalRect& s, int n, bool down) {  // n equal ones, below or beside each other
+        for (int i = 0; i < n; ++i) {
+            const int a = (down ? s.h : s.w) * i / n, b = (down ? s.h : s.w) * (i + 1) / n;
+            out.push_back(down ? LocalRect{s.x, s.y + a, s.w, b - a} : LocalRect{s.x + a, s.y, b - a, s.h});
         }
+    };
+    const auto share = [&](const LocalRect& s, int n, bool top) {
+        if (n <= 2) return row(s, n, top);
+        const int all = top ? s.h : s.w, big = n == 3 ? all / 2 : all * 2 / 3;
+        out.push_back(top ? LocalRect{s.x, s.y, s.w, big} : LocalRect{s.x, s.y, big, s.h});
+        row(top ? LocalRect{s.x, s.y + big, s.w, s.h - big} : LocalRect{s.x + big, s.y, s.w - big, s.h}, n - 1, !top);
+    };
+    if (layout == LocalLayout::Screens && screens.size() > 1) {  // player 1 keeps a screen alone; the others have one each while there are enough, then they share, side by side
+        out.push_back(screens[0]);
+        const int others = players - 1, n = static_cast<int>(screens.size()) - 1;
+        std::vector<LocalRect> put(static_cast<size_t>(others > 0 ? others : 0));
+        for (int s = 0; s < n && s < others; ++s) {
+            out.resize(1);
+            row(screens[static_cast<size_t>(s) + 1], (others - s + n - 1) / n, false);
+            for (size_t k = 1; k < out.size(); ++k) put[static_cast<size_t>(s) + (k - 1) * static_cast<size_t>(n)] = out[k];
+        }
+        out.resize(1);
+        out.insert(out.end(), put.begin(), put.end());
         return out;
     }
-    for (int p = 0; p < players; ++p) out.push_back(split(screens[0], players, p, layout == LocalLayout::TopBottom));
+    share(screens[0], players, layout == LocalLayout::TopBottom);
     return out;
 }
 
