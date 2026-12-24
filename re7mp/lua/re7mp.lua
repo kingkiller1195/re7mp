@@ -11237,7 +11237,8 @@ enemy.wake = function(name, rec, go, now, kind)
             G.was = over == true
         end
     end
-    if now and CFG.guard and CFG.guard.why(now) then return false end
+    local held = now and CFG.guard and CFG.guard.why(now)
+    if held and not (kind == "copy" and CFG.bedroom and CFG.bedroom.may_wake(name, held, now)) then return false end
     local ok, up = pcall(function() return go:call("get_UpdateSelf") end)
     if not ok or up ~= false then return false end
     if kind == "copy" and tostring(name):match("^[Ee]m3000") and enemy.garage_over.at and (now or os.clock()) - enemy.garage_over.at < enemy.garage_over.QUIET_S then
@@ -41563,6 +41564,9 @@ GS.RUN_ON = {
     -- BEDROOM (read in the level's files, NOT run yet): what brings Marguerite back is started by the player who solved something; the visit itself by her timer, which is each game's own
     -- (the owner, 24 Dec: "Both must lie down") she comes in both games at once, and each game looks whether ITS player lies in the bed (PL_BedIn, not shared any more): who does not is caught
     { pat = "^300_Mother_CentralPoint$", enter = { TimerReset = true, ForceInteractMoveFsmControlStop = true, InventryCancel = true, PlSafetyCheck = true, InventoryOpenOff = true, Check1 = true, CommonEvent = true, ForkEvent = true, KnifeEvent = true, DeadEvent = true }, set = "TimerReset", only = { TimeOver = true }, again = true, wait_s = 30, what = "has Marguerite coming",
+        -- (13.95, 24 Dec, the owner: "marge has a consistent issue where she is invisible for the joiner") Strapped to the bed (the start, and after every punishment) the game says a cutscene is playing. Seen in two
+        -- copies: her visit was held back in the joiner's game for that, 30 s, and dropped without a word; the door stood open, the host was looked at, nobody was there. Only a load holds it now (her own machine rests in TimeOver).
+        in_scene = true,
         done = { TimerReset = true, ForceInteractMoveFsmControlStop = true, InventryCancel = true, PlSafetyCheck = true, InventoryOpenOff = true, Check1 = true, CommonEvent = true, ForkEvent = true, KnifeEvent = true, DeadEvent = true, LastEnd = true } },
     { pat = "^300_Common_ComeBack$", enter = { ForkEnentActiveOFF = true, newstate3B73DF59 = true, StateEnd = true, End = true }, set = "ForkEnentActiveOFF", only = { State00 = true }, after_s = 1, wait_s = 60, what = "started her clock",
         done = { ForkEnentActiveOFF = true, newstate3B73DF59 = true, StateEnd = true, End = true, AdvancedEnd = true } },
@@ -60925,6 +60929,15 @@ for id in pairs(CFG.bedroom.HERS) do CFG.story.SCENE_RULES[id] = "own" end
 for i = 0, 14 do CFG.story.SCENE_RULES[string.format("c07e19_%02d", i)] = "own" end
 for _, id in ipairs({ "c07e10_00", "c07e15_01", "c07e12_80", "c07e12_90" }) do CFG.story.SCENE_RULES[id] = "own" end
 CFG.bedroom.left = {}
+-- (13.95) ... and her body stayed switched off beside it: moved with the host's all 45 s of the visit, never woken, for the same "cutscene". The host's is up and mine is still off WAKE_S later: it is woken then.
+CFG.bedroom.WAKE_S = 3
+function CFG.bedroom.may_wake(name, held, now)
+    local B = CFG.bedroom
+    if held == "loading" or not tostring(name):match("^[Ee]m3101") or CFG.story.my_chapter() ~= B.CHAPTER then return false end
+    if now - (B.off_seen or -100) > 2 then B.off_since = now end -- (asked every moment while she is off and the host's is up: a gap is a new visit)
+    B.off_seen = now
+    return now - B.off_since >= B.WAKE_S
+end
 function CFG.bedroom.own(root, now, e)
     local B = CFG.bedroom
     if not B.on or not tostring(root.name):match("^[Ee]m3101") or CFG.story.my_chapter() ~= B.CHAPTER then B.scene = nil return false end
