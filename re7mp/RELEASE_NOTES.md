@@ -2,6 +2,36 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 57
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 57. These changes were tried in two linked copies of the game on one PC, mostly by starting each scene by hand, not yet in a normal online session, so please send a bug report from every player if something is wrong.
+
+**Main game**
+
+- **Jack's grabs in the main house:** after he throws the joining player, he stays where he threw them from. Before, he was pulled along and then jumped to another place.
+- **Jack walking:** for the joining player he no longer freezes and slides for a second or two when he starts to walk.
+- **Jack's car in the garage:** it no longer shakes. The mod was treating the car as a loose object that the joining player had pushed. For the joining player, Jack's hands now turn with the wheel, and his axe is put away while he drives.
+- **Jack cutting off the leg:** the other player now sees the missing leg, and the leg and the first aid bottle on the floor. The healing part was not seen in our test.
+- **Marguerite:** the spider door scene plays once, and she no longer stands frozen for the joining player when she leaves through the tunnel. In Mia's tape she should no longer see you through cover. That last one was not tried in the game.
+- **Doll house:** when one player opens it, it opens for both.
+- **Grenade launcher:** you now see the other player's rounds fly.
+- **Severed hand in the guest house:** it should now be a shared item. Not tried in the game.
+
+**Banned Footage (experimental)**
+
+Start an episode from Extra Content, both players the same one. Whoever loads first waits for the other.
+
+- **Daughters:** the big scenes stay together, both players get the lighter, and Jack can grab either of you. When he catches one player, both see the scene. The endings were not all tried.
+- **Nightmare:** scrap is shared. Traps, waves, the clock, the Molded and Jack match in both games. The later waves were not tried.
+- **Bedroom:** Marguerite comes to both players at once, so both must lie in bed. Her first question is answered once for both, and anything one player leaves out of place counts for both. Only the first part was tried.
+- **21:** it starts for both, but each player has their own table for now.
+
+**Known:** at the end of the garage fight, burning Jack only goes for the host. If the host is out of his reach until the car explodes, he can be left standing there. The story still goes on.
+
+Thanks to **Croissant** for probing the RE Engine with us and sharing what he found.
+
+Please send `debug.json` (Open data folder) with any bug report.
+
 ## v0.13 alpha 56
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 56. These changes were tried in two linked copies of the game on one PC, mostly by starting each scene by hand, not yet in a normal online session, so please send a bug report from every player if something is wrong.

@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.94 (24 Dec, in work, not released), by Claude A: Banned Footage: Daughters and Nightmare in two copies
+## 13.94 (24 Dec, v0.13 alpha 57), by Claude A: Banned Footage, Jack's throw, the owner's list
 
 Started the way a player does it (title, Extra Content, Banned Footage), never by a chapter jump.
 
@@ -11,7 +11,13 @@ Started the way a player does it (title, Extra Content, Banned Footage), never b
 - **Nightmare's Jacks** (Em3001 roller, Em8001 scissors) come out of spawn points: they are named by their point (`Em3001_0396c7336aa2`), driven like any boss, and taken out of "MoldedPool" first (a place set on a pooled body is taken and does nothing). `CFG.waves.free_jack`: a grab left the host's Jack in the bed by the wall, where he only taunted: put back where the grab began. `CFG.waves.bury`: an enemy brought to 0 by the joiner's hit stood on: its own death action is asked for. Seen: the roller Jack followed within 0.4 m, grabbed each player, died in both. NOT seen: the scissors Jacks (wave 5), two Jacks at once.
 - **Scrap is one count for both** (`CFG.scrap`, kind 79).
 - **DLC step names** with spaces or Japanese in them can be set now (`GS.ODD`).
-- **Bedroom, 21:** read only, see `DLC_PLAN.md`.
+- **Jack's throw** (the owner: "he teleports after a grab and throw"), PROVEN: the host's Jack held the stand-in, which flies with the real joiner, and was pulled along (4.6 m); at the end the joiner's Jack was brought to him. While the joiner's game does the hold, their Jack tells his place ("p" in HIT.MSG, 20 a second) and the host's stands there (`enemy.hold.tell`, `their_place`, `host_place`). After it the two stood 0.2 m apart.
+- **Bedroom** (`CFG.bedroom`, kind 80): one answer for both; her look finds the other player's faults; her scenes are started by each game's own level only (`SCENE_RULES` "own": started by hand they have nobody in them, she stood frozen and the scene never ended) and my game has her while one runs (`CFG.bedroom.own`). Both in bed: a whole visit in step. One out of bed: caught, game over in both. NOT seen: the punishment for a failed check, later questions, the clock, the end.
+- **21:** nobody is moved (`CFG.tp.SEATED`); what a sync needs is in `DLC_PLAN.md`. The owner has his own plans: last, and not without him.
+- **Jack at the wheel, the watcher's side:** his steering states travel with the car (17th field of `#car`, `S.hands`), and his weapon is hidden while he is in the car (`W.car_hands`: he is not in the list of bodies there, so nothing took it off).
+- **The garage fight from start to fire, link never cut:** every car state in the same second in both, his last grab on the host, dead on the floor in both. OPEN: his last grab (Chapter3Battle1FinalClimax) is the level's and only works on the host's own player; with the host out of his reach for the 10 s before the explosion he is left walking on the spot (story step 1000 came all the same). To build: that grab on the joiner, or his own end when the fight ended without it.
+- **Jack froze as he set off** (joiner only), PROVEN: 20/150, 151, 161 and 100 are trees of slow walk, walk and run; the copy played the walk, over at frame 125, and slid 1.3 to 2 s in its last frame. The clip that weighs 0.75 or more is sent instead (`enemy.leaf`, for the Molded since 13.49 at 0.99).
+- **Jack's car shook: our prop sync, PROVEN.** A hook on `Transform.set_Position` with the caller written down: in 6 s the game set the car 553 times and the pushed-props sync (`P.follow_tick`) 379 times. The car and its door (`sm9104_EthanCar_Garage`, `sm9353_EthanCarDoor`) were on its list of loose objects; a joiner near the moving car counted as pushing it, and the host's car was glided back to the joiner's later copy. Off that list now (`P.n.car_skipped`). The way to find such a thing again: hook the setter, look at `debug.traceback`.
 - Test: `py -3.12 tools/lua_1394_dlc.py`.
 
 ### If you take over from here (24 Dec, evening)
@@ -23,7 +29,7 @@ Started the way a player does it (title, Extra Content, Banned Footage), never b
 - Jack's leg scene for the one who watches (`CFG.legcut`): cut leg on the body, the leg and the bottle on the floor, no wrong clip when the victim crawls away. NOT seen: the healing part (state 2) and the leg being put back; the joiner as the victim does not exist (the order goes to the host's Jack).
 - Marguerite's spider door: one scene (`GS.door_played`); her tunnel: she leaves, no frozen body (`G.event_own`); the doll house opens in both.
 
-**Not seen yet:** Mia's tape (Marguerite's eyes: `A.eye.blocked`, the game's own cast; only tried by itself), Ethan's hand as a shared item (`handcutoff`), the scissors Jacks of wave 5, Bedroom (rules written, never run) and 21.
+**Not seen yet:** Mia's tape (Marguerite's eyes: `A.eye.blocked`, the game's own cast; only tried by itself), Ethan's hand as a shared item (`handcutoff`), the scissors Jacks of wave 5, the later parts of Bedroom.
 
 - **His rules:** start the DLCs through the menu, not by chapter jumps. For the main game continue a save and go to the place; no jump to chapter 3 (the dinner scene). Not many long tests. Ask before publishing (alpha 57 is not asked for yet).
 - **Private rig** (`private-tests/twin`, never committed): `dlcmenu.sh N` (0 Nightmare, 1 Bedroom, 2 "21", 3 Daughters; `STOP=1` stops at the shelf), `dlcpick.sh GAP [resume]`, `play74.sh` (Daughters from the start to step 620), `nstart.sh` (Nightmare to step 100), `nplay2.sh` (to wave 2's Jacks), `both.sh` (one picture of both), `dstate.sh` / `nstate.sh`.
