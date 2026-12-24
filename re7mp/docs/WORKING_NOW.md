@@ -4,13 +4,13 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 24 Dec, 01:00 | the owner's bug list: the insect cabinet (world sync, drawers) and what else the two copies show: lua/re7mp.lua | 13.83 |
+| nobody | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 24 Dec, Claude A: 13.82 (texts shown to both, sound and Steam overlay in a pause), NOT released: ask the owner about alpha 51. Next free build 13.83
+### 24 Dec, Claude A: 13.82 (texts shown to both, sound and Steam overlay in a pause) and 13.83 (the insect cabinet), NOT released: ask the owner about alpha 51. Next free build 13.84
 
 - Details and what was not tried: HANDOFF_NOTES, 13.82. Test from saves, not chapter jumps: the owner finds jumps break things for either player.
 

@@ -1,5 +1,24 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.83 (24 Dec, NOT released): the insect cabinet opens for both
+
+"Metal cabinet opening should sync". SEEN BROKEN AND SEEN FIXED in two linked copies, both ways (the joiner opens one, the host the next). Test: `lua_1383_cabinet.py`.
+
+- **Cause:** the five insect cabinets (`sm1668_InsectLocker01A`, old house and greenhouse) never use the drawer switch the world sync reads: `NowDrawerOpen` stayed false in every frame of a real opening, so nothing was told. Their own machine does it.
+- **Change:** `P.cab_read` / `P.cab_apply` read that machine and put it in `Gimmick_Open_start`. While the insects are still on it in the other game it waits. The player there is not moved.
+- **Read next:** `world_sync` journal "insect cabinet: opened here too"; count `cabinets`.
+
+**Seen working in the same two copies (no change made), so no longer "not run in a game":**
+- 13.79, 13.74 remote bomb: a real one (made with the game's own `createBomb`, not placed by hand) is visible in the other game, its blast is shown there and the model goes away.
+- 13.76: a smashed crate gives each player an item; one taking theirs leaves the other's.
+- 13.75: the captain's key, picked up by one, is gone from the other's world. The locker itself was NOT tried (its machine is off in that save).
+- 13.74: the ship's fuse box, fuse in and out, reaches the other game (box and the door's lock).
+- 13.77, 13.54: the paintings solved by one, the safe opened by one: solved and swung open in both. The door did not get stuck, so the repair itself was not needed.
+- Insects on a cabinet, burned off by the joiner, are gone at the host's.
+- "3 second stand in load time delay": after a load the picture and the end of the loading flag come together. A body that stays the same model is there at once; one that changes (Mia to Ethan) starts about 0.3 s after the flag and takes 1 s. Nothing changed.
+
+**Still open, looked at:** "When getting hurt during crank it should cancel the stand-in's crank". The crank's machine (`sm2059_CrankShaft01A_PlayTurn`) has steps for it, `DamageCancel` and `DamageCancelSE`, and nothing in the mod tells them. Not changed: the crank could not be used in the test copy, so what the other game does meanwhile was not seen.
+
 ## 13.82 (24 Dec, NOT released): texts for one player only, the pause's sound, the Steam overlay
 
 From the owner's bug list, tried in two linked copies of the game (saves loaded through the game's own Continue, no chapter jump). Test: `lua_1382_texts.py`.
