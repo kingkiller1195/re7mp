@@ -140,7 +140,8 @@ std::unique_ptr<TcpTransport> TcpTransport::create(Role role, uint16_t local_por
 #endif
         sockaddr_in local{};
         local.sin_family = AF_INET;
-        local.sin_addr.s_addr = htonl(INADDR_ANY);
+        // (13.91) only this PC may join (local co-op): nothing is opened to the network, and Windows' firewall asks nothing
+        local.sin_addr.s_addr = htonl(peer_host == "127.0.0.1" ? INADDR_LOOPBACK : INADDR_ANY);
         local.sin_port = htons(local_port);
         if (bind(raw(s), reinterpret_cast<sockaddr*>(&local), sizeof(local)) != 0 || listen(raw(s), 1) != 0) {
             err = "could not listen on TCP port " + std::to_string(local_port) + ", error " +

@@ -4,11 +4,15 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 24 Dec | local co-op: `src/` (new `local_coop`), `re7mp.lua` (pad, save folder); then the bug list | 13.91 |
+| | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+### 24 Dec, Claude A: 13.91 (local co-op, 2 players) and 13.90 are pushed, not released. Next free build 13.92, next alpha 55 (ask the owner)
+
+- **Next:** the owner's try with two real controllers; then players 3 and 4 (the link must take more than one joiner on 127.0.0.1), mod keys on a controller, the rest of the bug list. What was not tried: HANDOFF_NOTES, 13.91.
 
 ### 24 Dec, Claude A: 13.89 (code door and spikes, ladder hands, moves / grabs / own characters for players 3 and 4) = v0.13 alpha 54, with 13.87 and 13.88. Next free build 13.90, next alpha 55 (ask the owner)
 

@@ -89,9 +89,13 @@ std::vector<SaveRow> save_rows(const fs::path& dir) {
 }
 
 CopyOutcome prepare_coop_dir(const fs::path& save_dir, const std::vector<std::string>& ticked) {
-    CopyOutcome r;
     const fs::path co = coop_dir_for(save_dir);
-    if (co.empty()) { r.why = "this is not a Steam save folder of RE7"; return r; }
+    if (co.empty()) { CopyOutcome r; r.why = "this is not a Steam save folder of RE7"; return r; }
+    return prepare_saves_dir(save_dir, co, ticked);
+}
+
+CopyOutcome prepare_saves_dir(const fs::path& save_dir, const fs::path& co, const std::vector<std::string>& ticked) {
+    CopyOutcome r;
     std::error_code ec;
     fs::create_directories(co, ec);
     if (!fs::is_directory(co, ec)) { r.why = "the folder for the co-op saves could not be made"; return r; }

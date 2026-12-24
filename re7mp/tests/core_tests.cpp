@@ -30,6 +30,7 @@
 #include "save_resign.hpp"
 #include "save_sync.hpp"
 #include "coop_folder.hpp"
+#include "local_coop.hpp"
 #include "steam_api.hpp"
 #include "player_name.hpp"
 #include "steam_transport.hpp"
@@ -1876,6 +1877,89 @@ static std::map<std::string, std::string> folder_now(const fs::path& d) {
     std::error_code ec;
     for (const auto& f : fs::directory_iterator(d, ec)) m[f.path().filename().string()] = read_text(f.path());
     return m;
+}
+static void test_local_coop(const fs::path& tmp) {  // (13.91)
+    const fs::path lib = tmp / "lc" / "common", game = lib / "RE7", two = local_copy_dir(game, 2);
+    CHECK(two.parent_path() == lib && two != local_copy_dir(game, 1) && local_copy_dir(fs::path(game.string() + "/"), 2) == two);
+    CHECK(!prepare_local_copy(game, 2).ok && !fs::exists(two));
+    write_text(game / "re7.exe", "exe");
+    write_text(game / "re_chunk_000.pak", "big");
+    write_text(game / "re_chunk_000.pak.patch_009.pak", "seed");
+    write_text(game / "dinput8.dll", "refw");
+    write_text(game / "openvr_api.dll", "vr");
+    write_text(game / "re7_config.ini", "[RenderConfig]\r\nWindowMode=Borderless\r\nTextureQuality=HIGHEST\r\nVSync=true\r\n");
+    write_text(game / "natives" / "stm" / "a.tex", "tex");
+    write_text(game / "reframework" / "autorun" / "re7mp.lua", "one");
+    write_text(game / "reframework" / "autorun" / "other.lua", "x");
+    write_text(game / "reframework" / "data" / "re7mp_death.json", "1");
+    write_text(game / "reframework" / "data" / "re7mp_out.json", "live");
+    write_text(game / "reframework" / "data" / "re7mp" / "settings.json", "mine");
+    fs::create_directories(two);
+    write_text(two / "holiday.txt", "somebody's");
+    auto r = prepare_local_copy(game, 2);  // a folder of that name that is not ours is never touched
+    CHECK(!r.ok && !fs::exists(two / "re7.exe") && fs::exists(two / "holiday.txt") && !is_local_copy(two));
+    fs::remove_all(two);
+    r = prepare_local_copy(game, 2);
+    CHECK(r.ok && r.made && is_local_copy(two) && !is_local_copy(game));
+    CHECK(fs::equivalent(two / "re7.exe", game / "re7.exe") && fs::equivalent(two / "re_chunk_000.pak", game / "re_chunk_000.pak") && fs::equivalent(two / "natives" / "stm" / "a.tex", game / "natives" / "stm" / "a.tex"));
+    CHECK(!fs::equivalent(two / "dinput8.dll", game / "dinput8.dll") && !fs::exists(two / "openvr_api.dll") && read_text(two / "steam_appid.txt") == "418370");
+    CHECK(!fs::exists(two / "reframework" / "data" / "re7mp_out.json") && read_text(two / "reframework" / "data" / "re7mp" / "settings.json") == "mine");
+    std::string ini = read_text(two / "re7_config.ini");
+    CHECK(ini.find("WindowMode=Normal\r\n") != std::string::npos && ini.find("TextureQuality=LOW") != std::string::npos && ini.find("VSync=false") != std::string::npos);
+    CHECK(read_text(game / "re7_config.ini").find("WindowMode=Borderless") != std::string::npos);
+    CHECK(read_text(two / "re2_fw_config.txt") == "REFrameworkConfig_MenuOpen=false\nREFrameworkConfig_RememberMenuState=true\n" && !fs::exists(game / "re2_fw_config.txt"));
+    r = prepare_local_copy(game, 2);
+    CHECK(r.ok && !r.made && r.linked == 0 && r.copied == 0 && r.removed == 0);  // nothing changed: nothing is done
+    // a mod update, a seed that was taken out, an addon that is gone; the copy's own settings stay
+    write_text(game / "reframework" / "autorun" / "re7mp.lua", "two!");
+    fs::remove(game / "re_chunk_000.pak.patch_009.pak");
+    fs::remove(game / "reframework" / "autorun" / "other.lua");
+    write_text(two / "re7_config.ini", "WindowMode=Borderless\nTextureQuality=HIGH\n");
+    write_text(two / "reframework" / "data" / "re7mp" / "settings.json", "theirs");
+    r = prepare_local_copy(game, 2);
+    CHECK(r.ok && read_text(two / "reframework" / "autorun" / "re7mp.lua") == "two!" && !fs::exists(two / "re_chunk_000.pak.patch_009.pak") && !fs::exists(two / "reframework" / "autorun" / "other.lua"));
+    CHECK(read_text(two / "re7_config.ini") == "WindowMode=Normal\nTextureQuality=HIGH\n" && read_text(two / "reframework" / "data" / "re7mp" / "settings.json") == "theirs");
+    // a new re7.exe in the real folder (a game update writes a new file): linked again, the old one is not written through
+    fs::remove(game / "re7.exe");
+    write_text(game / "re7.exe", "exe two");
+    r = prepare_local_copy(game, 2);
+    CHECK(r.ok && r.linked == 1 && fs::equivalent(two / "re7.exe", game / "re7.exe"));
+    write_text(game / "reframework" / "data" / "re7mp_death.json", "22");
+    refresh_local_options(game, 2);
+    CHECK(read_text(two / "reframework" / "data" / "re7mp_death.json") == "22");
+    fs::remove_all(two);
+    CHECK(read_text(game / "re_chunk_000.pak") == "big" && read_text(game / "re7.exe") == "exe two");  // the copy can be thrown away
+    // the windows
+    const LocalRect hd{0, 0, 1920, 1080}, right{1920, 0, 2560, 1440};
+    auto v = local_rects(LocalLayout::SideBySide, {hd}, 2);
+    CHECK(v.size() == 2 && v[0] == (LocalRect{0, 0, 960, 1080}) && v[1] == (LocalRect{960, 0, 960, 1080}));
+    v = local_rects(LocalLayout::TopBottom, {hd}, 2);
+    CHECK(v[0] == (LocalRect{0, 0, 1920, 540}) && v[1] == (LocalRect{0, 540, 1920, 540}));
+    v = local_rects(LocalLayout::Screens, {hd, right}, 2);
+    CHECK(v[0] == hd && v[1] == right);
+    CHECK(local_rects(LocalLayout::Screens, {hd}, 2)[1] == (LocalRect{960, 0, 960, 1080}));  // one screen only
+    v = local_rects(LocalLayout::SideBySide, {hd}, 4);
+    CHECK(v.size() == 4 && v[3] == (LocalRect{960, 540, 960, 540}));
+    v = local_rects(LocalLayout::Screens, {hd, right}, 3);
+    CHECK(v[0].w == 960 && v[2].x == 960 && v[1] == right);
+    CHECK(local_pads_problem({kPadKeyboard, 0}).empty() && !local_pads_problem({1, 1}).empty() && !local_pads_problem({kPadKeyboard, kPadKeyboard}).empty());
+    // the two files between the launcher and the script
+    const fs::path d = tmp / "lc" / "data";
+    CHECK(write_local_flag(d, 2, 2, -1, 1000) && read_text(d / "re7mp_local.json") == "{\"player\":2,\"players\":2,\"pad\":-1,\"save\":\"win64_save_local2\",\"time\":1000}\n");
+    CHECK(local_ready(d, 2, 0).empty());
+    write_text(d / "re7mp_local_ready.json", "{\n    \"build\": \"13.91\",\n    \"player\": 2,\n    \"save\": \"ok\",\n    \"time\": 1005\n}");
+    CHECK(local_ready(d, 2, 1000) == "ok" && local_ready(d, 2, 1006).empty() && local_ready(d, 1, 1000).empty());
+}
+static void test_local_saves(const fs::path& tmp) {  // (13.91) both local players begin with copies of the ticked saves
+    const fs::path remote = tmp / "ls" / "userdata" / "111" / "418370" / "remote", co = remote / "win64_save_coop", one = remote / local_save_name(1);
+    write_text(co / "data000.bin", "auto");
+    write_text(co / "data00-1.bin", "options");
+    write_text(co / "data003Slot.bin", "three");
+    write_text(co / "data004Slot.bin", "four");
+    write_text(one / "data00-1.bin", "theirs");
+    CHECK(!coop_dir_ready(one) && prepare_saves_dir(co, one, {"data003Slot.bin"}).ok && coop_dir_ready(one));
+    CHECK(read_text(one / "data003Slot.bin") == "three" && !fs::exists(one / "data004Slot.bin") && !fs::exists(one / "data000.bin") && read_text(one / "data00-1.bin") == "theirs");
+    CHECK(saves_steam_misses(one).size() == 2 && read_text(co / "data003Slot.bin") == "three" && !fs::exists(remote / "win64_save_local2"));
 }
 static void test_coop_folder(const fs::path& tmp) {
     const fs::path remote = tmp / "cf" / "userdata" / "111" / "418370" / "remote", sp = remote / "win64_save";
@@ -6590,6 +6674,13 @@ int main() {
         std::printf(g_failed ? "%d check(s) FAILED\n" : "balancing checks passed\n", g_failed);
         return g_failed ? 1 : 0;
     }
+    if (std::getenv("RE7MP_ONLY_LOCAL")) {  // (13.91) quick run of the local co-op checks only
+        test_local_coop(tmp);
+        test_local_saves(tmp);
+        fs::remove_all(tmp);
+        std::printf(g_failed ? "%d check(s) FAILED\n" : "local co-op checks passed\n", g_failed);
+        return g_failed ? 1 : 0;
+    }
     if (std::getenv("RE7MP_ONLY_INSTALLER")) {  // (13.14) quick run of the install checks only
         test_installer(tmp);
         test_probe_install(tmp);  // (13.36) the add-on files (the probe, Ethan's friend, the VR add-on) are installs too
@@ -6688,6 +6779,8 @@ int main() {
     test_save_sync_units(tmp);
     test_save_backup(tmp);
     test_coop_folder(tmp);
+    test_local_coop(tmp);
+    test_local_saves(tmp);
     test_coop_session(tmp);
     test_save_transfer(tmp);
     test_save_label(tmp);

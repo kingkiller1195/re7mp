@@ -1,0 +1,59 @@
+#pragma once
+// (13.91, the owner: "start on the local co op ... a toggle next to steam that says Local/split screen", "will start at 2 player and eventually support 4")
+// LOCAL CO-OP: one copy of RE7 per player on one PC, linked to each other over 127.0.0.1. This is the part without windows and processes, so it is tested (test_local_coop).
+//   * A player's copy is a folder beside the real one. The big files are hard links (no second 25 GB), the rest is copied when it changed. The real folder is only ever READ.
+//   * Nothing is written or deleted in a folder that does not carry our own marker file, and no file is written THROUGH a link (that would change the real game).
+//   * Folders, layouts and controllers count up to kLocalMax players. Only two are linked today (one TCP connection): kLocalPlayers.
+#include <cstdint>
+#include <filesystem>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace re7mp {
+
+constexpr int kLocalMax = 4;
+constexpr int kLocalPlayers = 2;
+constexpr uint16_t kLocalPort = 27816;  // not the online one, so both can never meet
+constexpr int kPadKeyboard = -1;        // keyboard and mouse: this copy listens to no controller
+
+struct LocalRect {
+    int x = 0, y = 0, w = 0, h = 0;
+    bool operator==(const LocalRect& o) const { return x == o.x && y == o.y && w == o.w && h == o.h; }
+};
+enum class LocalLayout { SideBySide, TopBottom, Screens };
+
+std::filesystem::path local_copy_dir(const std::filesystem::path& game, int player);
+// The save folder of a local player, as the script sets it ("win64_save_local2"): never the single-player one or the online co-op one.
+std::string local_save_name(int player);
+
+struct LocalPrepared {
+    bool ok = false;
+    std::string why;  // in words, when !ok
+    int linked = 0, copied = 0, removed = 0;
+    bool made = false;  // the folder was new
+};
+// Makes the copy, or brings it up to date with the real folder (a game or mod update, a BioRand seed).
+LocalPrepared prepare_local_copy(const std::filesystem::path& game, int player);
+
+// The launcher's own choices (on death, health bars, balancing ...), copied again while the games run: a tick made during a session counts for both players.
+void refresh_local_options(const std::filesystem::path& game, int player);
+bool is_local_copy(const std::filesystem::path& dir);  // it carries our marker
+
+// key=value lines of an ini text; keys that are not there are left out (RE7 writes them itself).
+std::string set_ini_keys(const std::string& text, const std::map<std::string, std::string>& values);
+
+// Where each player's picture goes: its whole share of the screen, no bars (the owner, 24 Dec: "see the full resolution of the screen and fit the copies side by side there, even if
+// it will be a little bit stretched, it's just how split screen works"). `screens`: the main one first.
+std::vector<LocalRect> local_rects(LocalLayout layout, const std::vector<LocalRect>& screens, int players);
+
+// "" when it is fine: every player has something of their own to play with.
+std::string local_pads_problem(const std::vector<int>& pads);
+
+// re7mp_local_ready.json, written by the copy's script: "" = not there (yet) or older than `since`, else its word on the saves ("ok", "unsafe").
+std::string local_ready(const std::filesystem::path& data_dir, int player, int64_t since);
+
+// re7mp_local.json for the script: who this copy is, which controller, which save folder. An old time means the launcher is gone.
+bool write_local_flag(const std::filesystem::path& data_dir, int player, int players, int pad, int64_t unix_seconds);
+
+}  // namespace re7mp

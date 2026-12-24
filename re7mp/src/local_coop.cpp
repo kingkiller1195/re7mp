@@ -1,0 +1,308 @@
+#include "local_coop.hpp"
+
+#include <algorithm>
+#include <cctype>
+#include <cstdlib>
+#include <fstream>
+#include <iterator>
+#include <set>
+#include <sstream>
+
+namespace re7mp {
+namespace fs = std::filesystem;
+namespace {
+
+const char* const kMarker = "molded_together_player_copy.txt";
+const char* const kOptions[] = {"re7mp_death.json", "re7mp_healthbars.json", "re7mp_bossbar.json", "re7mp_char.json", "re7mp_story.json", "re7mp_enemysync.json", "re7mp_balance.json", "re7mp_channel.json"};
+
+std::string lower(std::string s) {
+    for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return s;
+}
+bool starts(const std::string& s, const char* p) { return s.rfind(p, 0) == 0; }
+
+enum class How { Skip, Link, Copy, CopyOnce };
+How how_top(const fs::path& f) {
+    const std::string n = lower(f.filename().u8string()), e = lower(f.extension().u8string());
+    if (e == ".pak" || n == "re7.exe") return How::Link;
+    if (e == ".md" || e == ".cmd" || e == ".ps1" || e == ".bat" || e == ".dmp" || e == ".bak" || e == ".log" || e == ".hpp") return How::Skip;
+    if (starts(n, "re2_framework_log") || starts(n, "reframework_") || n == "il2cpp_dump.json" || n == "steam_appid.txt") return How::Skip;
+    if (n == "openvr_api.dll" || n == "openxr_loader.dll" || starts(n, "delete_openvr")) return How::Skip;  // no VR in local co-op
+    if (n == "re7_config.ini" || e == ".ini" || e == ".cache2" || n == "re2_fw_config.txt") return How::CopyOnce;  // the copy's own from then on
+    return How::Copy;
+}
+
+struct Work {
+    LocalPrepared& r;
+    bool fail(const std::string& what, const fs::path& f, const std::error_code& ec) {
+        r.why = what + " " + f.filename().u8string() + (ec ? " (" + ec.message() + ")" : std::string());
+        return false;
+    }
+    bool link(const fs::path& from, const fs::path& to) {
+        std::error_code ec;
+        if (fs::exists(to, ec) && fs::equivalent(from, to, ec) && !ec) return true;
+        ec.clear();
+        fs::remove(to, ec);
+        if (ec) return fail("could not replace", to, ec);
+        fs::create_hard_link(from, to, ec);
+        if (ec) return fail("could not link", from, ec);
+        ++r.linked;
+        return true;
+    }
+    bool copy(const fs::path& from, const fs::path& to, bool once) {
+        std::error_code ec, e2;
+        const bool there = fs::exists(to, ec);
+        const bool linked = there && fs::equivalent(from, to, ec);  // (never written through)
+        if (there && once && !linked) return true;
+        const auto when = fs::last_write_time(from, ec);
+        if (there && !linked && fs::file_size(from, ec) == fs::file_size(to, e2) && fs::last_write_time(to, e2) == when) return true;
+        ec.clear();
+        fs::remove(to, ec);
+        if (ec) return fail("could not replace", to, ec);
+        fs::copy_file(from, to, ec);
+        if (ec) return fail("could not copy", from, ec);
+        fs::last_write_time(to, when, e2);
+        ++r.copied;
+        return true;
+    }
+    // everything under `from`, and nothing else: what is gone there goes here too
+    bool mirror(const fs::path& from, const fs::path& to, bool links, const std::set<std::string>& skip = {}) {
+        std::error_code ec;
+        if (!fs::is_directory(from, ec)) {
+            ec.clear();
+            fs::remove_all(to, ec);
+            return true;
+        }
+        fs::create_directories(to, ec);
+        if (ec) return fail("could not make the folder", to, ec);
+        std::set<std::string> want;
+        for (const auto& e : fs::directory_iterator(from, ec)) {
+            const std::string n = lower(e.path().filename().u8string());
+            if (skip.count(n)) continue;
+            want.insert(n);
+            const fs::path t = to / e.path().filename();
+            if (e.is_directory()) {
+                if (!mirror(e.path(), t, links, skip)) return false;
+            } else if (e.is_regular_file()) {
+                if (!(links ? link(e.path(), t) : copy(e.path(), t, false))) return false;
+            }
+        }
+        if (ec) return fail("could not read the folder", from, ec);
+        std::vector<fs::path> gone;
+        for (const auto& e : fs::directory_iterator(to, ec))
+            if (!want.count(lower(e.path().filename().u8string()))) gone.push_back(e.path());
+        for (const auto& p : gone) {
+            fs::remove_all(p, ec);
+            if (!ec) ++r.removed;
+        }
+        return true;
+    }
+};
+
+std::string read_whole(const fs::path& p) {
+    std::ifstream in(p, std::ios::binary);
+    return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+}
+
+bool write_text(const fs::path& p, const std::string& t) {
+    std::ofstream f(p, std::ios::binary | std::ios::trunc);
+    f << t;
+    f.close();
+    return static_cast<bool>(f);
+}
+
+}  // namespace
+
+fs::path local_copy_dir(const fs::path& game, int player) {
+    fs::path g = game;
+    if (g.filename().empty()) g = g.parent_path();
+    return g.parent_path() / ("RE7 Molded Together - player " + std::to_string(player));
+}
+
+std::string local_save_name(int player) { return "win64_save_local" + std::to_string(player); }
+
+LocalPrepared prepare_local_copy(const fs::path& game, int player) {
+    LocalPrepared r;
+    std::error_code ec;
+    if (player < 1 || player > kLocalMax) { r.why = "there is no player " + std::to_string(player); return r; }
+    if (!fs::is_regular_file(game / "re7.exe", ec)) { r.why = "re7.exe is not in the RE7 folder"; return r; }
+    const fs::path dir = local_copy_dir(game, player);
+    if (fs::exists(dir, ec)) {
+        if (!fs::is_regular_file(dir / kMarker, ec)) {
+            r.why = "the folder \"" + dir.filename().u8string() + "\" was not made by this launcher, so it is left alone. Move or rename it";
+            return r;
+        }
+    } else {
+        fs::create_directories(dir, ec);
+        if (ec) { r.why = "could not make the folder " + dir.u8string() + " (" + ec.message() + ")"; return r; }
+        if (!write_text(dir / kMarker, "Made by the Molded Together Launcher for local co-op (player " + std::to_string(player) +
+                                           ").\r\nThe big files are shared with the real game's folder. This whole folder can be deleted: the real game stays as it is.\r\n")) {
+            r.why = "could not write into " + dir.u8string();
+            return r;
+        }
+        r.made = true;
+    }
+    Work w{r};
+    std::set<std::string> paks;
+    for (const auto& e : fs::directory_iterator(game, ec)) {
+        if (!e.is_regular_file()) continue;
+        const How how = how_top(e.path());
+        const fs::path to = dir / e.path().filename();
+        if (how == How::Skip) continue;
+        if (how == How::Link) {
+            paks.insert(lower(e.path().filename().u8string()));
+            if (!w.link(e.path(), to)) {
+                r.why += ". Local co-op needs the RE7 folder on a normal Windows drive (NTFS)";
+                return r;
+            }
+        } else if (!w.copy(e.path(), to, how == How::CopyOnce)) return r;
+    }
+    if (ec) { r.why = "could not read the RE7 folder (" + ec.message() + ")"; return r; }
+    {  // a .pak that is gone from the real folder (a BioRand seed that was taken out)
+        std::vector<fs::path> gone;
+        for (const auto& e : fs::directory_iterator(dir, ec))
+            if (lower(e.path().extension().u8string()) == ".pak" && !paks.count(lower(e.path().filename().u8string()))) gone.push_back(e.path());
+        for (const auto& p : gone) if (fs::remove(p, ec)) ++r.removed;
+    }
+    if (!w.mirror(game / "natives", dir / "natives", true)) return r;
+    if (!w.mirror(game / "D3D12", dir / "D3D12", false)) return r;
+    const fs::path rf = game / "reframework", rt = dir / "reframework";
+    if (!w.mirror(rf / "autorun", rt / "autorun", false, {"re7mp_probe.lua", "re7mp_vr.lua"})) return r;
+    if (!w.mirror(rf / "plugins", rt / "plugins", false)) return r;
+    if (!w.mirror(rf / "fonts", rt / "fonts", false)) return r;
+    const fs::path df = rf / "data", dt = rt / "data";
+    fs::create_directories(dt / "re7mp", ec);
+    for (const char* n : kOptions)
+        if (fs::is_regular_file(df / n, ec) && !w.copy(df / n, dt / n, false)) return r;
+    for (const auto& e : fs::directory_iterator(df / "re7mp", ec)) {
+        const std::string n = lower(e.path().filename().u8string());
+        const bool ours = n == "defaults.json" || n == "models.json" || n == "model_status.json" || n == "motion_banks.json" || n == "motlists.json" || n == "enemy_clips.json" ||
+                          n == "modpack.json" || starts(n, "rest_");
+        if (!e.is_regular_file() || (!ours && n != "settings.json")) continue;
+        if (!w.copy(e.path(), dt / "re7mp" / e.path().filename(), n == "settings.json")) return r;
+    }
+    if (!write_text(dir / "steam_appid.txt", "418370")) { r.why = "could not write steam_appid.txt"; return r; }
+    // the copy's own graphics settings: a plain window that can be put anywhere; low textures only the first time, so a player can raise them
+    std::ifstream in(dir / "re7_config.ini", std::ios::binary);
+    if (in) {
+        std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        in.close();
+        std::map<std::string, std::string> v = {{"NormalWindowResolution", "(1280.000000,720.000000)"}, {"WindowMode", "Normal"}, {"FullScreenMode", "false"}, {"VSync", "false"}, {"FramerateSetting", "FIX60"}};
+        if (r.made) {
+            for (const char* k : {"TextureQuality", "MeshQuality", "ShadowQuality", "TransparentBufferQuality"}) v[k] = "LOW";
+            v["ShadowCacheEnable"] = "false";
+            v["StreamingVRAMSizeLow"] = "262144000";
+            v["RayTracingQuality"] = v["RayTracingAOSetting"] = "OFF";
+        }
+        const std::string now = set_ini_keys(text, v);
+        if (now != text && !write_text(dir / "re7_config.ini", now)) { r.why = "could not write the copy's re7_config.ini"; return r; }
+    }
+    {  // REFramework opens its menu at every start unless it "remembers": it would lie over both games and take their input. Insert still opens it.
+        const fs::path cfg = dir / "re2_fw_config.txt";
+        std::string text = read_whole(cfg);
+        const std::map<std::string, std::string> v = {{"REFrameworkConfig_RememberMenuState", "true"}, {"REFrameworkConfig_MenuOpen", "false"}};
+        std::string now = set_ini_keys(text, v);
+        for (const auto& kv : v)
+            if (now.find(kv.first + "=") == std::string::npos) now += (now.empty() || now.back() == '\n' ? "" : "\n") + kv.first + "=" + kv.second + "\n";
+        if (now != text && !write_text(cfg, now)) { r.why = "could not write the copy's re2_fw_config.txt"; return r; }
+    }
+    r.ok = true;
+    return r;
+}
+
+void refresh_local_options(const fs::path& game, int player) {
+    const fs::path dir = local_copy_dir(game, player);
+    if (!is_local_copy(dir)) return;
+    std::error_code ec;
+    LocalPrepared r;
+    Work w{r};
+    for (const char* n : kOptions) {
+        const fs::path from = game / "reframework" / "data" / n;
+        if (fs::is_regular_file(from, ec)) w.copy(from, dir / "reframework" / "data" / n, false);  // (a file the script reads right now is tried again next time)
+    }
+}
+
+bool is_local_copy(const fs::path& dir) {
+    std::error_code ec;
+    return fs::is_regular_file(dir / kMarker, ec);
+}
+
+std::string set_ini_keys(const std::string& text, const std::map<std::string, std::string>& values) {
+    std::string out;
+    size_t at = 0;
+    while (at < text.size()) {
+        size_t end = text.find('\n', at);
+        const bool nl = end != std::string::npos;
+        if (!nl) end = text.size();
+        std::string line = text.substr(at, end - at);
+        const bool cr = !line.empty() && line.back() == '\r';
+        if (cr) line.pop_back();
+        const size_t eq = line.find('=');
+        if (eq != std::string::npos) {
+            const auto it = values.find(line.substr(0, eq));
+            if (it != values.end()) line = it->first + "=" + it->second;
+        }
+        out += line;
+        if (cr) out += '\r';
+        if (nl) out += '\n';
+        at = end + 1;
+    }
+    return out;
+}
+
+std::vector<LocalRect> local_rects(LocalLayout layout, const std::vector<LocalRect>& screens, int players) {
+    std::vector<LocalRect> out;
+    if (screens.empty() || players < 1) return out;
+    const auto split = [&](const LocalRect& s, int n, int i, bool top) {
+        if (n <= 1) return s;
+        const int cols = n == 2 ? (top ? 1 : 2) : 2, rows = n == 2 ? (top ? 2 : 1) : 2;
+        const int cw = s.w / cols, ch = s.h / rows;
+        return LocalRect{s.x + (i % cols) * cw, s.y + (i / cols) * ch, cw, ch};
+    };
+    if (layout == LocalLayout::Screens && screens.size() > 1) {  // more players than screens: the later ones share, side by side
+        const int n = static_cast<int>(screens.size());
+        for (int p = 0; p < players; ++p) {
+            const int s = p % n, on = (players - s + n - 1) / n;
+            out.push_back(split(screens[static_cast<size_t>(s)], on, p / n, false));
+        }
+        return out;
+    }
+    for (int p = 0; p < players; ++p) out.push_back(split(screens[0], players, p, layout == LocalLayout::TopBottom));
+    return out;
+}
+
+std::string local_pads_problem(const std::vector<int>& pads) {
+    for (size_t a = 0; a < pads.size(); ++a)
+        for (size_t b = a + 1; b < pads.size(); ++b)
+            if (pads[a] == pads[b])
+                return "Player " + std::to_string(a + 1) + " and player " + std::to_string(b + 1) + " both have " +
+                       (pads[a] == kPadKeyboard ? std::string("the keyboard and mouse") : "controller " + std::to_string(pads[a] + 1)) + ". Give each player their own.";
+    return {};
+}
+
+std::string local_ready(const fs::path& data_dir, int player, int64_t since) {
+    std::ifstream in(data_dir / "re7mp_local_ready.json", std::ios::binary);
+    const std::string t((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    const auto after = [&](const std::string& key) -> std::string {  // the value behind "key":, without quotes
+        size_t at = t.find("\"" + key + "\"");
+        if (at == std::string::npos || (at = t.find(':', at)) == std::string::npos) return {};
+        at = t.find_first_not_of(" \t\r\n\"", at + 1);
+        if (at == std::string::npos) return {};
+        return t.substr(at, t.find_first_of("\",}\r\n ", at) - at);
+    };
+    if (std::atoll(after("time").c_str()) < since || std::atoi(after("player").c_str()) != player) return {};
+    return after("save");
+}
+
+bool write_local_flag(const fs::path& data_dir, int player, int players, int pad, int64_t unix_seconds) {
+    std::error_code ec;
+    fs::create_directories(data_dir, ec);
+    const fs::path tmp = data_dir / "re7mp_local.tmp";
+    std::ostringstream o;
+    o << "{\"player\":" << player << ",\"players\":" << players << ",\"pad\":" << pad << ",\"save\":\"" << local_save_name(player) << "\",\"time\":" << unix_seconds << "}\n";
+    if (!write_text(tmp, o.str())) return false;
+    fs::rename(tmp, data_dir / "re7mp_local.json", ec);  // fails while the script reads it; the next one is 2 s away
+    return !ec;
+}
+
+}  // namespace re7mp

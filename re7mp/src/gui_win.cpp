@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <atomic>
 #include <cstdlib>
 #include <cstring>
 #include <cwchar>
@@ -56,6 +57,8 @@
 #include "bug_report.hpp"  // (12.118) the "Report a bug..." zips
 #include "player_name.hpp"   // (12.35) the name box holds the Steam name until the player types their own
 #include "save_sync.hpp"
+#include "local_coop.hpp"  // (13.91) two local players: their copies of the game
+#include "local_games_win.hpp"
 #include "coop_folder.hpp"  // (12.158) co-op saves in their own folder
 #include "json_mini.hpp"
 #include "steam_dyn.hpp"
@@ -106,6 +109,12 @@ enum : int {
     IDC_TR_HOST = 1019,  // IDC_TR_HOST, IDC_TR_JOIN must stay consecutive (radio group); 1018 was the UDP radio, removed in 9.7
     IDC_TR_JOIN = 1020,
     IDC_TR_STEAM = 1021,  // (10.10) "Steam invites": the third of the group (HOST, JOIN, STEAM are consecutive)
+    IDC_TR_LOCAL = 1022,  // (13.91) "Local / split screen": the fourth of the group
+    IDC_LOC_P1_LBL = 1110,  // (13.91) its row: who plays with what, and where the pictures go
+    IDC_LOC_P1 = 1111,
+    IDC_LOC_P2_LBL = 1112,
+    IDC_LOC_P2 = 1113,
+    IDC_LOC_LAYOUT = 1114,
     IDC_BOT_TELE = 1023,
     IDC_OPEN_DATA = 1024,
     IDC_SAVEDIR = 1025,
@@ -248,6 +257,13 @@ struct App {
     BalanceOptions balance;   // (13.55) what it is set to
     int page_before = 1;
     Engine engine;
+    Engine engine2;              // (13.91) local co-op: player 2's link (player 1's is `engine`, the host)
+    bool local_on = false;       // ... the running session is a local one
+    fs::path local_game;         // ... made from this folder
+    int64_t local_since = 0;
+    struct { bool started = false, ready = false, gone = false; int placed = 0; } local_p[kLocalPlayers + 1];
+    bool local_fronted = false;  // ... a game was put in front once
+    int local_away = 0;          // ... seconds without a game in front
     std::string steam_name;       // (12.35) the player's Steam name (from loginusers.vdf); "" when it could not be read
     std::string name_steam_last;  // (12.35) the Steam name last put in the name box (re7mp.ini: name_steam)
     bool ui_running = false;
@@ -331,6 +347,11 @@ bool network_mode_selected() { return IsDlgButtonChecked(g.hwnd, IDC_MODE_NET) =
 
 bool steam_selected() { return IsDlgButtonChecked(g.hwnd, IDC_TR_STEAM) == BST_CHECKED; }
 
+// (13.91) "Local / split screen": on the alpha channel only, like the 4-player lobby
+bool local_selected();
+int local_pad(int player) { return static_cast<int>(SendMessageW(GetDlgItem(g.hwnd, player == 1 ? IDC_LOC_P1 : IDC_LOC_P2), CB_GETCURSEL, 0, 0)) - 1; }  // -1 = keyboard and mouse
+int local_layout_index() { return std::max(0, static_cast<int>(SendMessageW(GetDlgItem(g.hwnd, IDC_LOC_LAYOUT), CB_GETCURSEL, 0, 0))); }
+
 // The TCP choice. (Steam is told apart by steam_selected(): which of the two Steam roles it is follows from the two Steam IDs, see do_start.)
 Transport selected_transport() {
     if (IsDlgButtonChecked(g.hwnd, IDC_TR_HOST) == BST_CHECKED) return Transport::TcpHost;
@@ -361,6 +382,7 @@ void fill_playas(bool for_friend) {
     SetWindowTextW(g.playas_note, for_friend ? L"(what Ethan's friend looks like; you stay as the game has you)" : L"(the other player sees you as this)");
 }
 
+void show_local_pads(bool again);  // (13.91) further down, with the rest of local co-op
 void show_playas_for_mode(bool first_time) {
     if (g.playas == nullptr || g.playas_label == nullptr || g.playas_note == nullptr) return;
     const bool for_friend = !network_mode_selected();
@@ -387,6 +409,7 @@ struct AlphaSetting {
     std::string note;
 };
 AlphaSetting g_alpha;
+bool local_selected() { return g_alpha.on && IsDlgButtonChecked(g.hwnd, IDC_TR_LOCAL) == BST_CHECKED; }
 
 // (10.13) The Steam app id the link runs as (re7mp.ini, steam_app_id): 480 (Spacewar) unless the file says otherwise. 418370 would make the exe look like a
 // second copy of the game itself to Steam.
@@ -435,8 +458,13 @@ void save_ini() {
     WritePrivateProfileStringW(L"re7mp", L"check_updates",
                                IsDlgButtonChecked(g.hwnd, IDC_UPD_AUTO) == BST_CHECKED ? L"1" : L"0", p.c_str());
     const Transport tr = selected_transport();
-    WritePrivateProfileStringW(L"re7mp", L"transport", steam_selected() ? L"steam" : (tr == Transport::TcpJoin ? L"tcp-join" : L"tcp-host"), p.c_str());
+    WritePrivateProfileStringW(L"re7mp", L"transport", steam_selected() ? L"steam" : local_selected() ? L"local" : (tr == Transport::TcpJoin ? L"tcp-join" : L"tcp-host"), p.c_str());
     WritePrivateProfileStringW(L"re7mp", L"steam_peer", get_text(g.steam_id).c_str(), p.c_str());  // (10.10)
+    if (GetDlgItem(g.hwnd, IDC_LOC_LAYOUT)) {  // (13.91)
+        WritePrivateProfileStringW(L"re7mp", L"local_p1", std::to_wstring(local_pad(1)).c_str(), p.c_str());
+        WritePrivateProfileStringW(L"re7mp", L"local_p2", std::to_wstring(local_pad(2)).c_str(), p.c_str());
+        WritePrivateProfileStringW(L"re7mp", L"local_layout", std::to_wstring(local_layout_index()).c_str(), p.c_str());
+    }
     WritePrivateProfileStringW(L"re7mp", L"steam_app_id", std::to_wstring(steam_app_id()).c_str(), p.c_str());  // (10.13) written so it can be found and changed
     WritePrivateProfileStringW(L"re7mp", L"bot", nullptr, p.c_str());  // (10.26) the old "bot=" line (follow / stationary / beside) is not used any more: take it out
     WritePrivateProfileStringW(L"re7mp", L"play_as", widen(g.playas_friend ? g.play_as_own : selected_character()).c_str(), p.c_str());
@@ -510,8 +538,17 @@ void load_ini() {
     CheckDlgButton(g.hwnd, IDC_MODE_NET, play_mode_is_network(narrow(buf)) ? BST_CHECKED : BST_UNCHECKED);  // (12.118) one switch
     GetPrivateProfileStringW(L"re7mp", L"transport", L"tcp-host", buf, 1024, p.c_str());
     // an old re7mp.ini may still say "udp": that choice is gone, so it becomes "Host"
-    CheckRadioButton(g.hwnd, IDC_TR_HOST, IDC_TR_STEAM,
-                     lstrcmpiW(buf, L"steam") == 0 ? IDC_TR_STEAM : (lstrcmpiW(buf, L"tcp-join") == 0 ? IDC_TR_JOIN : IDC_TR_HOST));  // 10.10: "steam" is new
+    CheckRadioButton(g.hwnd, IDC_TR_HOST, IDC_TR_LOCAL,
+                     lstrcmpiW(buf, L"steam") == 0 ? IDC_TR_STEAM : lstrcmpiW(buf, L"local") == 0 ? IDC_TR_LOCAL : (lstrcmpiW(buf, L"tcp-join") == 0 ? IDC_TR_JOIN : IDC_TR_HOST));  // 10.10: "steam" is new
+    {   // (13.91) player 1 on the keyboard and player 2 on the first controller, unless they chose
+        const auto num = [&](const wchar_t* key, int otherwise, int lo, int hi) {
+            const int v = static_cast<int>(static_cast<INT>(GetPrivateProfileIntW(L"re7mp", key, otherwise, p.c_str())));
+            return v < lo || v > hi ? otherwise : v;
+        };
+        SendMessageW(GetDlgItem(g.hwnd, IDC_LOC_P1), CB_SETCURSEL, static_cast<WPARAM>(num(L"local_p1", -1, -1, 3) + 1), 0);
+        SendMessageW(GetDlgItem(g.hwnd, IDC_LOC_P2), CB_SETCURSEL, static_cast<WPARAM>(num(L"local_p2", 0, -1, 3) + 1), 0);
+        SendMessageW(GetDlgItem(g.hwnd, IDC_LOC_LAYOUT), CB_SETCURSEL, static_cast<WPARAM>(num(L"local_layout", 0, 0, 2)), 0);
+    }
     GetPrivateProfileStringW(L"re7mp", L"steam_peer", L"", buf, 1024, p.c_str());
     SetWindowTextW(g.steam_id, buf);
     // (10.26) an old ini's "bot=" (follow / stationary / beside / orbit) is ignored: the friend always starts out following you
@@ -605,6 +642,7 @@ void load_ini() {
         g_alpha.on = false;
         if (g_alpha.note.empty()) g_alpha.note = "re7mp.ini says channel=alpha but this build has no alpha linked: staying on the normal releases.";
     }
+    if (!g_alpha.on && IsDlgButtonChecked(g.hwnd, IDC_TR_LOCAL) == BST_CHECKED) CheckRadioButton(g.hwnd, IDC_TR_HOST, IDC_TR_LOCAL, IDC_TR_HOST);  // (13.91) this is read after the connection
 }
 
 // ---------------------------------------------------------------- finding the game
@@ -709,7 +747,7 @@ void fix_save_dir_for_active_account() {
 }
 
 bool detect_game(bool quiet) {
-    if (auto p = find_running_re7()) {
+    if (auto p = find_running_re7(); p && !is_local_copy(*p)) {  // (13.91: a local player's copy is not the game's folder)
         SetWindowTextW(g.gamedir, p->wstring().c_str());
         log_line("Found RE7 (it is running): " + p->u8string());
         return true;
@@ -1307,7 +1345,7 @@ void invite_friend_through_steam(const SteamFriendInfo& f) {
     }
     log_line("Steam: invite sent to " + f.name + ". It is in their Steam chat; when they accept, their launcher fills in your ID (it must be open on the Resident Evil 7 page).");
     CheckDlgButton(g.hwnd, IDC_MODE_NET, BST_CHECKED);
-    CheckRadioButton(g.hwnd, IDC_TR_HOST, IDC_TR_STEAM, IDC_TR_STEAM);
+    CheckRadioButton(g.hwnd, IDC_TR_HOST, IDC_TR_LOCAL, IDC_TR_STEAM);
     update_enabled();
     save_ini();
     if (!g.ui_running && MessageBoxW(g.hwnd, (L"Invite sent to " + widen(f.name) + L".\n\nPress Start now, so you are waiting for them when they accept?").c_str(),
@@ -1371,7 +1409,7 @@ void on_steam_join(uint64_t friend_id, const std::string& connect) {
     const std::string who = inv.name.empty() ? std::string("your friend") : inv.name;
     log_line("Steam: " + who + " (" + std::to_string(inv.steam_id) + ") asked you to join them through Steam.");
     CheckDlgButton(g.hwnd, IDC_MODE_NET, BST_CHECKED);  // (12.118) one switch
-    CheckRadioButton(g.hwnd, IDC_TR_HOST, IDC_TR_STEAM, IDC_TR_STEAM);
+    CheckRadioButton(g.hwnd, IDC_TR_HOST, IDC_TR_LOCAL, IDC_TR_STEAM);
     SetWindowTextW(g.steam_id, widen(std::to_string(inv.steam_id)).c_str());
     update_enabled();
     save_ini();
@@ -3094,6 +3132,7 @@ void update_enabled() {
     EnableWindow(GetDlgItem(g.hwnd, IDC_TR_HOST), idle);
     EnableWindow(GetDlgItem(g.hwnd, IDC_TR_JOIN), idle);
     EnableWindow(GetDlgItem(g.hwnd, IDC_TR_STEAM), idle);
+    EnableWindow(GetDlgItem(g.hwnd, IDC_TR_LOCAL), idle);  // (13.91)
     EnableWindow(GetDlgItem(g.hwnd, IDC_INSTALL), idle);
     EnableWindow(g.savedir, idle);
     EnableWindow(GetDlgItem(g.hwnd, IDC_SAVE_DETECT), idle);
@@ -3108,7 +3147,11 @@ void update_enabled() {
     {   // (10.10) the same row holds the Steam controls when "Steam invites" is the connection
         const bool steam = steam_selected();
         const bool on_re7 = g.page == 1;  // (12.31) on the Resident Evil 8 tab none of this is shown
-        const int tcp_show = (steam || !on_re7) ? SW_HIDE : SW_SHOW, steam_show = (steam && on_re7) ? SW_SHOW : SW_HIDE;
+        const bool local = local_selected();  // (13.91)
+        show_if(IDC_TR_LOCAL, g_alpha.on && on_re7);
+        for (const int id : {IDC_LOC_P1_LBL, IDC_LOC_P1, IDC_LOC_P2_LBL, IDC_LOC_P2, IDC_LOC_LAYOUT}) show_if(id, local && on_re7);
+        for (const int id : {IDC_LOC_P1, IDC_LOC_P2, IDC_LOC_LAYOUT}) EnableWindow(GetDlgItem(g.hwnd, id), net);  // (also while the games run)
+        const int tcp_show = (steam || local || !on_re7) ? SW_HIDE : SW_SHOW, steam_show = (steam && on_re7) ? SW_SHOW : SW_HIDE;
         ShowWindow(g.lbl_peer, tcp_show);
         ShowWindow(g.peer, tcp_show);
         ShowWindow(g.steam_lbl, steam_show);
@@ -3124,6 +3167,8 @@ void update_enabled() {
         if (steam) {
             const uint64_t me = my_steam_id();
             SetWindowTextW(g.conn_note, me ? (L"your Steam ID: " + widen(std::to_string(me))).c_str() : L"Steam is not running / not signed in");
+        } else if (local) {
+            show_local_pads(true);
         } else {
             SetWindowTextW(g.conn_note, L"(e.g. a Radmin VPN address)");
         }
@@ -3837,6 +3882,274 @@ void do_re8_start() {
     }
 }
 
+// ---------------------------------------------------------------- (13.91) local co-op: "Local / split screen"
+// Start brings a copy of the game for each player up to date (local_coop.hpp), links them on this PC and starts them; local_tick() then waits for each copy's script, puts its window in
+// its place, keeps it there, and closes a copy whose saves are not apart. The player's normal RE7 folder, settings and saves are only read.
+
+std::vector<int> local_pads() { return {local_pad(1), local_pad(2)}; }
+
+// Right of the radios: which controllers are there, and which one somebody is pressing right now (so nobody has to guess which is "Controller 2")
+void show_local_pads(bool again) {
+    static std::wstring shown;
+    const auto pads = look_at_pads();
+    std::wstring t, pressed;
+    for (int i = 0; i < 4; ++i) {
+        if (pads[static_cast<size_t>(i)].there) t += (t.empty() ? L"" : L", ") + std::to_wstring(i + 1);
+        if (pads[static_cast<size_t>(i)].pressed) pressed = L"Controller " + std::to_wstring(i + 1) + L" is being pressed";
+    }
+    t = !pressed.empty() ? pressed : t.empty() ? L"no controller found" : L"controllers found: " + t;
+    if (!again && t == shown) return;
+    shown = t;
+    SetWindowTextW(g.conn_note, t.c_str());
+}
+
+void write_local_flags() {
+    const auto pads = local_pads();
+    for (int p = 1; p <= kLocalPlayers; ++p)
+        write_local_flag(data_dir_for(local_copy_dir(g.local_game, p)), p, kLocalPlayers, pads[static_cast<size_t>(p - 1)], static_cast<int64_t>(std::time(nullptr)));
+}
+
+void on_local_choice(int id) {
+    if (id != IDC_LOC_LAYOUT) {  // two players never hold the same thing: the other one gets what this one had
+        static int had[2] = {-2, -2};
+        const int me = id == IDC_LOC_P1 ? 1 : 2, now = local_pad(me), other = local_pad(3 - me);
+        if (now == other) {
+            int give = had[me - 1] >= -1 && had[me - 1] != now ? had[me - 1] : (now == 0 ? 1 : 0);
+            SendMessageW(GetDlgItem(g.hwnd, me == 1 ? IDC_LOC_P2 : IDC_LOC_P1), CB_SETCURSEL, static_cast<WPARAM>(give + 1), 0);
+        }
+        had[0] = local_pad(1);
+        had[1] = local_pad(2);
+    }
+    save_ini();
+    if (g.local_on) write_local_flags();
+}
+
+// The first time: which of your saves both local players begin with (from the co-op saves if there are any, else the single-player ones). Copied for each; the originals are only read.
+// false = cancelled.
+bool local_saves_ready() {
+    const fs::path sp(get_text(g.savedir));
+    if (coop_dir_for(sp).empty()) return true;  // no save folder known: RE7 makes the players' folders itself, and they begin a new game
+    fs::path dirs[kLocalPlayers + 1];
+    bool all = true;
+    for (int p = 1; p <= kLocalPlayers; ++p) {
+        dirs[p] = coop_dir_for(sp).parent_path() / local_save_name(p);
+        all = all && coop_dir_ready(dirs[p]);
+    }
+    if (!all) {
+        const fs::path co = coop_dir_for(sp), from = coop_dir_ready(co) && !save_rows(co).empty() ? co : sp;
+        const auto rows = save_rows(from);
+        std::vector<std::string> ticked;
+        if (!rows.empty()) {
+            CoopManifest notes(coop_notes_file(data_dir_for(fs::path(get_text(g.gamedir))), co));
+            notes.load();
+            auto lines = save_lines(from, rows, notes);
+            for (auto& l : lines) l.ticked = false;
+            if (save_window(L"Local co-op has its own saves for each player.\n\nTick the saves both players begin with: each gets a copy, and your own saves stay as they are. "
+                            L"Tick nothing to begin a new game. This is asked once.",
+                            lines, true, L"Continue", L"Cancel") != 1)
+                return false;
+            for (size_t i = 0; i < rows.size(); ++i) if (lines[i].ticked) ticked.push_back(rows[i].file);
+        }
+        for (int p = 1; p <= kLocalPlayers; ++p) {
+            if (coop_dir_ready(dirs[p])) continue;
+            const CopyOutcome r = prepare_saves_dir(from, dirs[p], ticked);
+            if (!r.ok) {
+                log_line("Local co-op: player " + std::to_string(p) + "'s saves could not be set up: " + r.why + ".");
+                MessageBoxW(g.hwnd, (L"The saves for local co-op could not be set up: " + widen(r.why) + L".\n\nYour own saves were not changed.").c_str(), L"Local / split screen", MB_ICONWARNING);
+                return false;
+            }
+        }
+        log_line("Local co-op: each player has their own saves now (" + std::to_string(ticked.size()) + " copied). Your own saves were not changed.");
+    }
+    for (int p = 1; p <= kLocalPlayers; ++p) if (!list_saves_in_steam(dirs[p])) return false;
+    return true;
+}
+
+void do_local_start(const fs::path& game) {
+    const wchar_t* title = L"Local / split screen";
+    const auto say = [&](const std::wstring& t) { MessageBoxW(g.hwnd, t.c_str(), title, MB_ICONINFORMATION); };
+    if (is_local_copy(game)) return say(L"The RE7 folder on the settings page is a local player's copy. Press Detect there to go back to the real one.");
+    const std::string twice = local_pads_problem(local_pads());
+    if (!twice.empty()) return say(widen(twice));
+    if (my_steam_id() == 0) return say(L"Steam does not seem to be running (or nobody is signed in). Start Steam, then press Start again.");
+    bool runs[kLocalPlayers + 1] = {};
+    bool all = true, any = false;
+    for (int p = 1; p <= kLocalPlayers; ++p) {
+        runs[p] = local_game_pid(local_copy_dir(game, p)) != 0;
+        all = all && runs[p];
+        any = any || runs[p];
+    }
+    if (!any && find_running_re7()) return say(L"Resident Evil 7 is open. Close it first: local co-op starts one game for each player.");
+    if (GetPrivateProfileIntW(L"re7mp", L"local_told", 0, ini_path().c_str()) == 0) {
+        if (MessageBoxW(g.hwnd,
+                        L"Local co-op is EXPERIMENTAL.\n\n"
+                        L"It runs Resident Evil 7 twice on this PC, once for each player, and links the two games. Both games need a lot of memory: 32 GB is best, 16 GB is tight.\n\n"
+                        L"The first start makes two folders beside your RE7 folder (about 250 MB each; the big files are shared). Your normal game, its settings and its saves are not changed: "
+                        L"each local player has saves of their own.\n\n"
+                        L"Two players for now.\n\nGo on?",
+                        title, MB_YESNO | MB_ICONINFORMATION) != IDYES) return;
+        WritePrivateProfileStringW(L"re7mp", L"local_told", L"1", ini_path().c_str());
+    }
+    const double gb = free_memory_gb();
+    if (!any && gb < 12.0) {
+        wchar_t t[400];
+        swprintf_s(t, L"Only %.1f GB of memory is free. Two games need about 12 GB, even with low settings, and one of them may close by itself.\n\nClose other programs first, or start anyway?", gb);
+        if (MessageBoxW(g.hwnd, t, title, MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES) return;
+    }
+    if (!any && !local_saves_ready()) {
+        log_line("Not started.");
+        return;
+    }
+    apply_character(true);
+    apply_story_sync(true);
+    apply_enemy_sync(true);
+    apply_health_bars(true);
+    apply_boss_bar(true);
+    apply_death_options(true);
+    apply_balance(true);
+    apply_channel(true);
+    if (!all) {
+        log_line("Local co-op: getting each player's copy of the game ready...");
+        g_installing = true;
+        LocalPrepared r[kLocalPlayers + 1];
+        std::atomic<bool> done{false};
+        std::thread t([&] {
+            for (int p = 1; p <= kLocalPlayers; ++p) {
+                if (runs[p]) r[p].ok = true;  // (its files are in use)
+                else r[p] = prepare_local_copy(game, p);
+                if (!r[p].ok) break;
+            }
+            done = true;
+        });
+        while (!done) {
+            pump_messages();
+            Sleep(20);
+        }
+        t.join();
+        g_installing = false;
+        for (int p = 1; p <= kLocalPlayers; ++p) {
+            if (!r[p].ok) {
+                log_line("Local co-op: player " + std::to_string(p) + "'s copy is not ready: " + r[p].why + ".");
+                return say(L"Player " + std::to_wstring(p) + L"'s copy of the game could not be made ready:\n\n" + widen(r[p].why) + L".");
+            }
+            log_line("Local co-op: player " + std::to_string(p) + "'s copy is ready (" + std::to_string(r[p].linked) + " shared, " + std::to_string(r[p].copied) + " copied, " +
+                     std::to_string(r[p].removed) + " removed).");
+        }
+    }
+    g.local_game = game;
+    g.local_since = static_cast<int64_t>(std::time(nullptr));
+    write_local_flags();  // before the games start: their scripts read it as they load
+    std::string err;
+    for (int p = 1; p <= kLocalPlayers; ++p) {
+        Config c;
+        c.data_dir = data_dir_for(local_copy_dir(game, p));
+        c.mode = Mode::Network;
+        c.transport = p == 1 ? Transport::TcpHost : Transport::TcpJoin;
+        c.listen_port = c.peer_port = kLocalPort;
+        c.peer_host = "127.0.0.1";  // the host listens on this PC only
+        c.name = p == 1 ? narrow(get_text(g.name)) : "Player 2";
+        if (!(p == 1 ? g.engine : g.engine2).start(c, err)) {
+            g.engine.stop();
+            g.engine2.stop();
+            return say(L"Could not start: " + widen(err));
+        }
+    }
+    for (int p = 1; p <= kLocalPlayers; ++p) {
+        g.local_p[p] = {};
+        g.local_p[p].ready = runs[p];
+        if (!runs[p] && !start_local_game(local_copy_dir(game, p), err)) {
+            log_line("Local co-op: player " + std::to_string(p) + "'s game did not start: " + err);
+            g.engine.stop();
+            g.engine2.stop();
+            for (int q = 1; q < p; ++q) if (!runs[q]) close_local_game(local_copy_dir(game, q));
+            return say(L"Player " + std::to_wstring(p) + L"'s game did not start: " + widen(err));
+        }
+        g.local_p[p].started = true;
+        log_line("Local co-op: player " + std::to_string(p) + (runs[p] ? "'s game is open already." : "'s game is starting."));
+    }
+    g.local_on = true;
+    g.local_fronted = false;
+    g.local_away = 0;
+    g.running_mode = Mode::Network;
+    save_ini();
+    set_running_ui(true);
+}
+
+// five times a second, from refresh_status
+void local_tick() {
+    static ULONGLONG pads_at = 0, slow_at = 0, flag_at = 0;
+    const ULONGLONG now = GetTickCount64();
+    if (now - pads_at >= 400 && g.page == 1 && local_selected()) {
+        pads_at = now;
+        show_local_pads(false);
+    }
+    if (!g.local_on) return;
+    for (const auto& l : g.engine2.drain_log()) log_line("Player 2: " + l);
+    if (now - slow_at < 1000) return;
+    slow_at = now;
+    if (now - flag_at >= 5000) {
+        flag_at = now;
+        write_local_flags();
+        for (int p = 1; p <= kLocalPlayers; ++p) refresh_local_options(g.local_game, p);
+    }
+    const auto layout = static_cast<LocalLayout>(local_layout_index());
+    const auto rects = local_rects(layout, screen_rects(true), kLocalPlayers);
+    int running = 0, placed = 0;
+    const DWORD front = front_pid();
+    bool game_in_front = false;
+    for (int p = 1; p <= kLocalPlayers; ++p) {
+        auto& me = g.local_p[p];
+        if (!me.started || me.gone) continue;
+        const fs::path dir = local_copy_dir(g.local_game, p);
+        const DWORD pid = local_game_pid(dir);
+        if (pid == 0) {
+            if (now / 1000 > 0 && static_cast<int64_t>(std::time(nullptr)) - g.local_since > 5) {
+                me.gone = true;
+                log_line("Local co-op: player " + std::to_string(p) + "'s game was closed.");
+            }
+            continue;
+        }
+        ++running;
+        if (!me.ready) {  // its window is left alone until its script runs: touching it earlier has frozen the game
+            const std::string word = local_ready(data_dir_for(dir), p, g.local_since);
+            if (word.empty()) continue;
+            if (word != "ok") {
+                log_line("Local co-op: player " + std::to_string(p) + "'s game did not take its own save folder (" + word + "): it is closed, so no other save is written over. Press Stop, then Start again.");
+                close_local_game(dir);
+                me.gone = true;
+                continue;
+            }
+            me.ready = true;
+            log_line("Local co-op: player " + std::to_string(p) + "'s game is ready, with its own saves.");
+        }
+        if (static_cast<size_t>(p) <= rects.size() && place_local_game(pid, rects[static_cast<size_t>(p - 1)])) ++me.placed;
+        if (pid == front) game_in_front = true;
+    }
+    // Steam hands controllers to RE7 only while a window of RE7 is in front (24 Dec: with another window in front neither game saw a button; with either game in front both did).
+    // So one is put there when all are in place: the keyboard player's, who needs it, else player 1's. After that the players' own clicks decide.
+    for (int p = 1; p <= kLocalPlayers; ++p) placed += g.local_p[p].placed > 0 && !g.local_p[p].gone ? 1 : 0;
+    if (running == 0 || placed < running) return;
+    if (!g.local_fronted) {
+        g.local_fronted = true;
+        const int who = local_pad(2) == kPadKeyboard ? 2 : 1;
+        front_local_game(local_game_pid(local_copy_dir(g.local_game, who)));
+        return;
+    }
+    g.local_away = game_in_front ? 0 : g.local_away + 1;
+    if (g.local_away == 5) log_line("Local co-op: no game is in front, so the controllers do nothing. Click one of the two games (either one works for both players).");
+}
+
+void stop_local() {
+    if (!g.local_on) return;
+    g.local_on = false;
+    g.engine2.stop();
+    for (const auto& l : g.engine2.drain_log()) log_line("Player 2: " + l);
+    bool open = false;
+    for (int p = 1; p <= kLocalPlayers; ++p) open = open || local_game_pid(local_copy_dir(g.local_game, p)) != 0;
+    if (open && MessageBoxW(g.hwnd, L"The link between the two games has stopped.\n\nClose both games too? Anything since the last save is lost.", L"Local / split screen", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES)
+        for (int p = 1; p <= kLocalPlayers; ++p) close_local_game(local_copy_dir(g.local_game, p));
+}
+
 void do_start() {
     g.kicked_told = false;  // (13.24)
     g.shown_host = 0;
@@ -3859,6 +4172,10 @@ void do_start() {
     }
     if (!network_mode_selected() && !offer_friend(game)) {  // (12.157) that mode is nothing without its add-on
         log_line("Not started: Ethan's friend is not installed.");
+        return;
+    }
+    if (network_mode_selected() && local_selected()) {  // (13.91)
+        do_local_start(game);
         return;
     }
     const long port = kFixedPort;  // (12.31) the host listens on 27015 and a joiner connects to it (an "ip:port" typed by hand still wins on the joining side)
@@ -3947,6 +4264,7 @@ void do_start() {
 
 void do_stop() {
     g.engine.stop();
+    stop_local();  // (13.91)
     for (const auto& l : g.engine.drain_log()) log_line(l);
     set_running_ui(false);
     log_line("Stopped.");
@@ -4132,6 +4450,7 @@ void set_button_text(int slot, HWND h, const std::wstring& text) {
 // (10.24) Joins or leaves the alpha channel: remembers it (re7mp.ini), tells the script (re7mp_channel.json) and the log. Nothing is downloaded here.
 void set_alpha(bool on) {
     g_alpha.on = on;
+    if (!on && IsDlgButtonChecked(g.hwnd, IDC_TR_LOCAL) == BST_CHECKED) CheckRadioButton(g.hwnd, IDC_TR_HOST, IDC_TR_LOCAL, IDC_TR_HOST);  // (13.91) the switch goes with the alpha
     {
         std::lock_guard<std::mutex> lk(upd.mu);
         if (upd.phase != Updates::Phase::Checking && upd.phase != Updates::Phase::Downloading && upd.phase != Updates::Phase::Ready) {
@@ -4841,6 +5160,7 @@ void refresh_status() {
     const Status st = g.engine.status();
     note_met_names(st);  // (13.49) for the reports: who to take out
     for (const auto& l : g.engine.drain_log()) log_line(l);
+    local_tick();  // (13.91)
     take_bug_notes();  // (12.118)
     take_bug_progress(st);  // (13.66)
     seed_arrived(st);  // (13.66)
@@ -4968,10 +5288,11 @@ void create_controls() {
     make(L"BUTTON", L"Multiplayer", BS_AUTOCHECKBOX | WS_GROUP | tab, 0, 96, 50, 320, 22, IDC_MODE_NET);
 
     make(L"STATIC", L"Connection:", 0, 0, 12, 84, 80, 20, -1);
-    make(L"BUTTON", L"Host", BS_AUTORADIOBUTTON | WS_GROUP | tab, 0, 96, 82, 100, 22, IDC_TR_HOST);  // (12.31) was "TCP: I host"
-    make(L"BUTTON", L"Join", BS_AUTORADIOBUTTON, 0, 202, 82, 100, 22, IDC_TR_JOIN);  // (12.31) was "TCP: I join"
-    make(L"BUTTON", L"Steam invites", BS_AUTORADIOBUTTON, 0, 308, 82, 112, 22, IDC_TR_STEAM);  // 10.10
-    g.conn_note = make(L"STATIC", L"(e.g. a Radmin VPN address)", 0, 0, 426, 86, 242 + kExtraW, 20, IDC_CONN_NOTE);
+    make(L"BUTTON", L"Host", BS_AUTORADIOBUTTON | WS_GROUP | tab, 0, 96, 82, 58, 22, IDC_TR_HOST);  // (12.31) was "TCP: I host"
+    make(L"BUTTON", L"Join", BS_AUTORADIOBUTTON, 0, 158, 82, 54, 22, IDC_TR_JOIN);  // (12.31) was "TCP: I join"
+    make(L"BUTTON", L"Steam invites", BS_AUTORADIOBUTTON, 0, 216, 82, 108, 22, IDC_TR_STEAM);  // 10.10
+    make(L"BUTTON", L"Local / split screen", BS_AUTORADIOBUTTON, 0, 328, 82, 144, 22, IDC_TR_LOCAL);  // (13.91, the owner: "a toggle next to steam that says Local/split screen")
+    g.conn_note = make(L"STATIC", L"(e.g. a Radmin VPN address)", 0, 0, 476, 86, 192 + kExtraW, 20, IDC_CONN_NOTE);
 
     // 10.10: Steam invites uses this row instead of the IP address (update_enabled shows one set and hides the other)
     g.steam_lbl = make(L"STATIC", L"Friend's ID:", 0, 0, 12, 118, 84, 20, IDC_STEAM_LBL);
@@ -4980,6 +5301,15 @@ void create_controls() {
     // (12.31) no Port box: the connection always uses 27015, so this row is just the IP address (its label and hint change with Host / Join, update_enabled)
     g.lbl_peer = make(L"STATIC", L"Host's IP:", 0, 0, 12, 118, 84, 20, IDC_LBL_PEER);
     g.peer = make(L"EDIT", L"", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 96, 114, 572 + kExtraW, 24, IDC_PEER);
+    // (13.91) Local / split screen uses the same row: what each player holds, and where the two pictures go
+    make(L"STATIC", L"Player 1:", 0, 0, 12, 118, 80, 20, IDC_LOC_P1_LBL);
+    make(L"STATIC", L"Player 2:", 0, 0, 280, 118, 60, 20, IDC_LOC_P2_LBL);
+    for (const int id : {IDC_LOC_P1, IDC_LOC_P2}) {
+        HWND c = make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | tab, 0, id == IDC_LOC_P1 ? 96 : 342, 114, 172, 200, id);
+        for (const wchar_t* t : {L"Keyboard and mouse", L"Controller 1", L"Controller 2", L"Controller 3", L"Controller 4"}) SendMessageW(c, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(t));
+    }
+    HWND lay = make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | tab, 0, 526, 114, 142 + kExtraW, 200, IDC_LOC_LAYOUT);
+    for (const wchar_t* t : {L"Side by side on one screen", L"Above each other on one screen", L"Each player on their own screen"}) SendMessageW(lay, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(t));
 
     make(L"STATIC", L"Your name:", 0, 0, 12, 152, 80, 20, -1);
     g.name = make(L"EDIT", L"Player", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 96, 148, 200, 24, IDC_NAME);
@@ -5246,7 +5576,7 @@ void create_controls() {
 
     // (12.31) what moves or stretches when the window is made bigger (the numbers above already include kExtraW, so these are the controls that reach the
     // right edge): wider ones grow, buttons at the edge move, the log grows both ways. Everything else stays where it was made.
-    for (const int id : {IDC_CONN_NOTE, IDC_STEAM_ID, IDC_PEER, IDC_STORY, IDC_ST_HOOK, IDC_ST_PEER, IDC_ST_LOCAL, IDC_ST_REMOTE, IDC_ST_PKTS, IDC_ST_SAVE,
+    for (const int id : {IDC_CONN_NOTE, IDC_STEAM_ID, IDC_PEER, IDC_LOC_LAYOUT, IDC_STORY, IDC_ST_HOOK, IDC_ST_PEER, IDC_ST_LOCAL, IDC_ST_REMOTE, IDC_ST_PKTS, IDC_ST_SAVE,
                          IDC_UPD_ST, IDC_DEATH_MODE, IDC_DEATH_NOTE, IDC_CREDIT, IDC_STRIP_NOTE, IDC_RE8_HEAD, IDC_RE8_TEXT, IDC_RE8_HINT, IDC_RE8_STATUS, IDC_RE8_UPD, IDC_RE8_NOTE, IDC_BR_HEAD, IDC_BR_TEXT, IDC_BR_STATUS, IDC_BR_FOUND, IDC_BR_ACT, IDC_BR_HOST, IDC_ROW_BAR, IDC_UPD_BAR,
                          IDC_BAL_TEXT, IDC_BAL_NOTE, IDC_BAL_SUM})
         anchor_id(id, A_W);
@@ -5465,7 +5795,13 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_MODE_NET:
                 case IDC_TR_HOST:
                 case IDC_TR_JOIN:
+                case IDC_TR_LOCAL:
                 case IDC_TR_STEAM: update_enabled(); if (steam_selected()) start_steam_listening(); break;  // (12.35)
+                case IDC_LOC_P1:
+                case IDC_LOC_P2:
+                case IDC_LOC_LAYOUT:
+                    if (HIWORD(wp) == CBN_SELCHANGE) on_local_choice(LOWORD(wp));
+                    break;
                 case IDC_STEAM_PICK: start_friends_fetch(); break;
                 case IDC_ST_REMOTE:  // (13.24) Kick
                     if (HIWORD(wp) == LBN_SELCHANGE) lobby_row_clicked();
@@ -5704,6 +6040,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (g.br_border) DeleteObject(g.br_border);
             KillTimer(hwnd, kTimerId);
             g.engine.stop();
+            g.engine2.stop();  // (13.91)
             save_ini();
             g.controls_ready = false;  // (13.60) a balancing box that loses the focus while the window goes must not save again: the tick boxes may be gone and would read as off
             PostQuitMessage(0);
