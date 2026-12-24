@@ -2,6 +2,23 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 56
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 56. These changes were tried in two linked copies of the game on one PC, mostly by starting each scene by hand, not yet in a normal online session, so please send a bug report from every player if something is wrong.
+
+- **Zoe and the serum:** when one player has the two parts, both count as having them, and handing them over plays the scene for both, also when only one of you walks up to her.
+- **Wrecked ship flashbacks:** they now start for both players at the same time.
+- **Happy Birthday tape, and every other tape that asks:** after a yes, both games load it together. Before, the player who said yes could be left outside.
+- **Winding key:** when it turns out of the barrel, it now moves in both games.
+- **Power cable on the ship:** it disappears from the cabinet for both when one of you takes it.
+- **Reloading:** with stabilisers, the other player's arms now move as fast as their gun does.
+- **Moving shelf in the garage:** the other player's hands stay on the shelf while they push it. The same change is used for the other shared animations (phones, the van door and so on), so tell us if a body stands oddly in one of them.
+- **Steroids and stabilisers:** their names are corrected in the lists of shared items. The syringe should show in the other player's hand when they use it.
+
+Thanks to **Croissant** for probing the RE Engine with us and sharing what he found.
+
+Please send `debug.json` (Open data folder) with any bug report.
+
 ## v0.13 alpha 55
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 55. These changes were tried in two linked copies of the game on one PC, mostly by starting each scene by hand, not yet in a normal online session, so please send a bug report from every player if something is wrong.

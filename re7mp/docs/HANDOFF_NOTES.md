@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.93 (24 Dec, not released yet), by Claude A: the owner's eight bugs (steroids, reload, power cable, ship flashbacks, Zoe's parts, birthday tape, winding key, shelf)
+## 13.93 (24 Dec, v0.13 alpha 56), by Claude A: the owner's eight bugs (steroids, reload, power cable, ship flashbacks, Zoe's parts, birthday tape, winding key, shelf)
 
 All run in two linked copies on the owner's PC; no real session yet.
 
