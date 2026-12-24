@@ -193,7 +193,7 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.13",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "13.88",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    BUILD = "13.89",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
     ALPHA = "53",               -- (v0.13 alpha 52 released, so this is v0.13 alpha 53) (v0.13 alpha 51 released, so this is v0.13 alpha 52) (v0.13 alpha 50 released, so this is v0.13 alpha 51) (v0.13 alpha 49 released, so this is v0.13 alpha 50) (v0.13 alpha 48 released, so this is v0.13 alpha 49) (v0.13 alpha 47 released, so this is v0.13 alpha 48) (v0.13 alpha 46 released, so this is v0.13 alpha 47) (v0.13 alpha 45 released, so this is v0.13 alpha 46) (v0.13 alpha 44 released, so this is v0.13 alpha 45) (v0.13 alpha 43 released, so this is v0.13 alpha 44) (v0.13 alpha 42 released, so this is v0.13 alpha 43) (v0.13 alpha 41 released, so this is v0.13 alpha 42) (v0.13 alpha 40 released, so this is v0.13 alpha 41) (v0.13 alpha 39 released, so this is v0.13 alpha 40) (v0.13 alpha 38 released, so this is v0.13 alpha 39) (v0.13 alpha 37 released, so this is v0.13 alpha 38) (v0.13 alpha 36 released, so this is v0.13 alpha 37) (v0.13 alpha 35 released, so this is v0.13 alpha 36) (v0.13 alpha 34 released, so this is v0.13 alpha 35) (v0.13 alpha 33 released, so this is v0.13 alpha 34) (v0.13 alpha 32 released, so this is v0.13 alpha 33) (v0.13 alpha 31 released, so this is v0.13 alpha 32) (v0.13 alpha 30 released, so this is v0.13 alpha 31) (v0.13 alpha 29 released, so this is v0.13 alpha 30) (v0.13 alpha 28 released, so this is v0.13 alpha 29) (v0.13 alpha 27 released, so this is v0.13 alpha 28) (v0.13 alpha 26 released, so this is v0.13 alpha 27) (v0.13 alpha 25 released, so this is v0.13 alpha 26) (v0.13 alpha 24 released, so this is v0.13 alpha 25) (v0.13 alpha 23 released, so this is v0.13 alpha 24) (v0.13 alpha 22 released, so this is v0.13 alpha 23) (v0.13 alpha 21 released, so this is v0.13 alpha 22) (v0.13 alpha 20 released, so this is v0.13 alpha 21) (v0.13 alpha 19 released, so this is v0.13 alpha 20) (v0.13 alpha 18 released, so this is v0.13 alpha 19) (v0.13 alpha 17 released, so this is v0.13 alpha 18) (v0.13 alpha 16 released, so this is v0.13 alpha 17) (v0.13 alpha 15 released, so this is v0.13 alpha 16) (v0.13 alpha 14 released, so this is v0.13 alpha 15) (v0.13 alpha 13 released, so this is v0.13 alpha 14) (v0.13 alpha 12 released, so this is v0.13 alpha 13) (v0.13 alpha 11 released, so this is v0.13 alpha 12) (v0.13 alpha 10 released, so this is v0.13 alpha 11) (v0.13 alpha 9 released, so this is v0.13 alpha 10) (v0.13 alpha 8 released, so this is v0.13 alpha 9) (v0.13 alpha 7 released, so this is v0.13 alpha 8) (v0.13 alpha 6 released, so this is v0.13 alpha 7) (v0.13 alpha 5 released, so this is v0.13 alpha 6) (v0.13 alpha 4 released, so this is v0.13 alpha 5) (v0.13 alpha 3 released, so this is v0.13 alpha 4) (v0.13 alpha 2 released, so this is v0.13 alpha 3) (v0.13 alpha 1 released, so this is v0.13 alpha 2) (v0.12 released, so this is v0.13 alpha 1) (v0.12 alpha 127 released, so this is v0.12) (alpha 126 released, so this is alpha 127) (alpha 125 released, so this is alpha 126) (alpha 124 released, so this is alpha 125) (alpha 123 released, so this is alpha 124) (alpha 122 released, so this is alpha 123) (alpha 121 released, so this is alpha 122) (alpha 120 released, so this is alpha 121) (alpha 119 released, so this is alpha 120) (alpha 118 released, so this is alpha 119) (alpha 117 released, so this is alpha 118) (alpha 116 released, so this is alpha 117) (alpha 115 released, so this is alpha 116) (alpha 114 released, so this is alpha 115) (alpha 113 released, so this is alpha 114) (alpha 112 released, so this is alpha 113) (alpha 111 released, so this is alpha 112) (alpha 110 released, so this is alpha 111) (alpha 109 released, so this is alpha 110) (alpha 108 released, so this is alpha 109) (alpha 107 released, so this is alpha 108) (alpha 106 released, so this is alpha 107) (alpha 105 released, so this is alpha 106) (alpha 104 released, so this is alpha 105) (alpha 103 released, so this is alpha 104) (alpha 102 released, so this is alpha 103) (alpha 101 released, so this is alpha 102) (alpha 100 released, so this is alpha 101) (alpha 99 released, so this is alpha 100) (alpha 98 released, so this is alpha 99) (alpha 97 released, so this is alpha 98) (alpha 96 released, so this is alpha 97) (alpha 95 released, so this is alpha 96) (alpha 94 released, so this is alpha 95) (alpha 93 released, so this is alpha 94) (alpha 92 released, so this is alpha 93) (alpha 91 released, so this is alpha 92) (alpha 90 released, so this is alpha 91) (alpha 89 released, so this is alpha 90) (alpha 88 released, so this is alpha 89) (alpha 87 released, so this is alpha 88) (alpha 86 released, so this is alpha 87) (alpha 85 released, so this is alpha 86) (alpha 84 released, so this is alpha 85) (alpha 83 released, so this is alpha 84) (alpha 82 released, so this is alpha 83) (alpha 81 released, so this is alpha 82) (alpha 80 released, so this is alpha 81) (alpha 79 released, so this is alpha 80) (alpha 78 released, so this is alpha 79) (alpha 77 released, so this is alpha 78) (alpha 76 released, so this is alpha 77) (alpha 75 released, so this is alpha 76) (alpha 74 released, so this is alpha 75) (alpha 73 released, so this is alpha 74) (alpha 72 released, so this is alpha 73) (alpha 71 released, so this is alpha 72) (alpha 70 released, so this is alpha 71) (alpha 69 released, so this is alpha 70) (alpha 68 released, so this is alpha 69) (alpha 67 released, so this is alpha 68) (alpha 66 released, so this is alpha 67) (alpha 65 released, so this is alpha 66) (alpha 64 released, so this is alpha 65) (alpha 63 released, so this is alpha 64) (alpha 62 released, so this is alpha 63) (alpha 61 released, so this is alpha 62) (alpha 60 released, so this is alpha 61) (alpha 59 released, so this is alpha 60) (alpha 58 released, so this is alpha 59) (alpha 57 released, so this is alpha 58) (alpha 56 released, so this is alpha 57) (alpha 55 released, so this is alpha 56) (alpha 54 released, so this is alpha 55) (alpha 53 released, so this is alpha 54) (alpha 52 released, so this is alpha 53) (alpha 51 released, so this is alpha 52) (alpha 50 released, so this is alpha 51) (alpha 49 released, so this is alpha 50) (alpha 48 released, so this is alpha 49) (alpha 47 released, so this is alpha 48) (alpha 46 released, so this is alpha 47) (alpha 45 released, so this is alpha 46) (alpha 44 released, so this is alpha 45) (alpha 43 released, so this is alpha 44) (alpha 42 released, so this is alpha 43) (alpha 41 released, so this is alpha 42) (alpha 40 released, so this is alpha 41) (alpha 39 released, so this is alpha 40) (alpha 38 released, so this is alpha 39) (alpha 37 released, so this is alpha 38) (alpha 36 released, so this is alpha 37) (alpha 35 released, so this is alpha 36) (alpha 34 released, so this is alpha 35) (alpha 33 released, so this is alpha 34) (alpha 32 released, so this is alpha 33) (alpha 31 released, so this is alpha 32) (alpha 30 released, so this is alpha 31) (alpha 29 released, so this is alpha 30) (alpha 28 released, so this is alpha 29) (alpha 27 released, so this is alpha 28) (alpha 26 released, so this is alpha 27) (alpha 25 released, so this is alpha 26) (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
     -- BUILD history, newest first: (12.71, 7 Dec: Jack's hijack is watched from outside, the rider gets out before the blast, a wrecked car lets the garage flags through, the hatch key is everyone's, a scripted move starts 0.3 s late, a downed player crawls, motion lists kept as found) (12.70, 7 Dec, the main-game two-player night: the body stands on their feet (Croissant's way), Jack stays with the host, the cop scenes move at the last one, the wall-throw box on by default, a boss copy waits 0.5 s after my event, flags read 120 a frame) (12.69, 7 Dec, the 6 Dec two-player DLC night: a DLC is not a tape (its cutscenes are shared and forced), Nightmare's start is held, the quick-select wheel locks nothing, the body pin is off, hand-overs stand longer, the flags go at the 12.58 pace, Daughters' death scene is the death, dead copies that still stand are hidden) (12.68, 6 Dec: launcher only, SteamOS + Proton said "Steam does not seem to be running": the signed-in account now also comes from SteamUser + loginusers.vdf) (12.67, 6 Dec: an answer flag (Question / Answer / _Type) goes on at once in the other game, Marguerite's reply c07e10_80 played for both; the enemy models experiment off for everyone who updates (pup_on3); the motion lists and motion banks ship in defaults.json; probe: choices) (12.66, 6 Dec: the other player's pause menu / item box at the top centre (kind 38); the movies told between the games (kind 39, the skip waits for the probe); probe: movies, Daughters findings) (12.65, 6 Dec: the shared item box (the difference of a box visit is applied in the other game with the game's own calls); fifteen sync features and the tapes always on, their ticks gone; the car probe, the model collection and the Enemy animations button moved to the developer probe) (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
@@ -7388,6 +7388,7 @@ function CFG.low.root_tick(now)
     local fx, fz = 2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y) -- (the object's +Z, the way a character faces)
     L.root_sent_at = now
     L.nr.sent = L.nr.sent + 1
+    L.root_mine = { x = p.x, y = p.y, z = p.z, yaw = math.atan(fx, fz), at = now } -- (13.89, for CFG.crew)
     pcall(L.send, "root", string.format("%.3f_%.3f_%.3f_%.4f_%.3f", p.x, p.y, p.z, math.atan(fx, fz), now % 100000)) -- (12.90: my clock last, for the other game's smoothing) -- (12.79: "_", not ",": the event parser takes only [%w_%.%-] in an argument, so every 12.77 "root" was dropped)
 end
 function CFG.low.on_remote_root(arg, now)
@@ -32574,9 +32575,16 @@ function CFG.molded.set_on(v)
 end
 
 -- A component of the object by the game's class (is_a on the base class), else by a Lua pattern on its class name.
+-- (13.89, 24 Dec, the owner: "look at the Lucas code door ... make sure it syncs and kicks the other player out once they guess a code and the wooden spikes come down") THE CLASS ITSELF BEFORE ITS CHILDREN.
+-- PROVEN in the game: the keypad's panel (sm1731) and the spikes (sm1733) have two machines each, a via.motion.MotionFsm (which is a via.fsm.Fsm too) and, after it, the via.fsm.Fsm with the states of
+-- the puzzle. The first was taken: the panel had no state and the spikes always "Interact_PaneTrap_Dead_PoseStart", so nothing of 13.68 and 13.73 that looks at them ever worked.
 function CFG.molded.find_comp(go, base, pat)
     local okc, comps = pcall(function() return go:call("get_Components") end)
     if not okc or comps == nil then return nil end
+    for _, c in ipairs(CFG.mold.items(comps) or {}) do
+        local oke, same = pcall(function() return c:get_type_definition():get_full_name() == base end)
+        if oke and same then return c end
+    end
     for _, c in ipairs(CFG.mold.items(comps) or {}) do
         local okt, td = pcall(function() return c:get_type_definition() end)
         if okt and td then
@@ -35829,6 +35837,7 @@ function CFG.mbank.update(now)
     if not M.on then return end
     -- (13.3) right after a shot and during a reload, melee or other arm action the arms are read FAST_S apart: at 0.25 s a quick second shot was missed
     local fast = now - (state.gun_shot_at or -100) < 1.5 or (M.act ~= nil and M.act.bank == 0) or (CFG.jack.s.path ~= nil and CFG.jack.s.clip < 0 and now - CFG.jack.s.since < 1)
+        or (CFG.jack.s.path ~= nil and CFG.jack.s.path:find("/Ladder/", 1, true) ~= nil) -- (13.89) a rung is short: at 0.25 s one was missed now and then and the same hand went twice
     local kick = now - (CFG.jack.hurry_at or -100) < 1.2 -- (13.54, 23 Dec) a body bag is being kicked: read every 0.04 s until the kick's clip is told (see CFG.jack.kick)
     if now - M.read_at < (kick and 0.04 or fast and M.FAST_S or M.EVERY) then return end
     local dt = now - M.read_at
@@ -37371,6 +37380,7 @@ function CFG.jack.sender(m, go, now, only_move) -- (12.156) only_move: not Ethan
         local key = path .. "/" .. clip
         -- (13.50) on a ladder the same rung clip can start again: told at once (its frame fell back)
         local again = frame ~= nil and S.last_key == key and S.last_frame ~= nil and frame + 5 < S.last_frame and (path:find("/Ladder/", 1, true) ~= nil or J.kick(path)) -- (13.54: or a second kick)
+        if again then S.turns = (S.turns or 0) + 1 end -- (13.89, for CFG.crew)
         S.last_key, S.last_frame = key, frame
         if peer_present(now) and (key ~= S.key or again or now - S.sent_at >= J.REPEAT) then
             S.key, S.sent_at = key, now
@@ -37508,6 +37518,40 @@ function CFG.jack.bank_ready(rec, bank)
     return rec ~= nil and rec.jack_have ~= nil and rec.jack_have[bank] ~= nil
 end
 
+-- Puts one motion list on a body's Motion as a dynamic bank: ok, the error, the step it stopped at.
+function CFG.jack.put_bank(m, id, b)
+    local J = CFG.jack
+    local step = "start"
+    local ok, err = pcall(function()
+        local hd = J.res[b.path]
+        if hd == nil then
+            step = "resource"
+            local r = sdk.create_resource("via.motion.MotionListResource", b.path)
+            if r == nil then error("no resource made") end
+            r:add_ref()
+            step = "holder"
+            hd = r:create_holder("via.motion.MotionListResourceHolder")
+            if hd == nil then error("no holder made") end
+            hd:add_ref()
+            J.res[b.path] = hd
+        end
+        step = "bank object"
+        local db = sdk.create_instance("via.motion.DynamicMotionBank")
+        if db == nil then error("no bank object") end
+        db:add_ref()
+        db:call(".ctor")
+        step = "set the bank up"
+        db:call("set_MotionList", hd)
+        db:call("set_OverwriteBankID", b.ow == 1)
+        db:call("set_BankID", id)
+        step = "add it to the body"
+        local n = tonumber(m:call("getDynamicMotionBankCount") or 0) or 0
+        m:call("setDynamicMotionBankCount", n + 1)
+        m:call("setDynamicMotionBank", n, db)
+    end)
+    return ok, err, step
+end
+
 -- Makes the body's dynamic banks the wanted ones. The other mod found that a list swapped into a slot that is already there is not taken up (the bank went inactive), so a change
 -- resets the count to what the body started with and adds them all again, then setupMotionBank (without it an added bank stays inactive). The layers keep playing through it.
 function CFG.jack.apply(rec, now)
@@ -37537,34 +37581,7 @@ function CFG.jack.apply(rec, now)
     rec.jack_have, rec.jack_map = {}, nil
     for _, id in ipairs(ids) do
         local b = want[id]
-        local step = "start"
-        local ok, err = pcall(function()
-            local hd = J.res[b.path]
-            if hd == nil then
-                step = "resource"
-                local r = sdk.create_resource("via.motion.MotionListResource", b.path)
-                if r == nil then error("no resource made") end
-                r:add_ref()
-                step = "holder"
-                hd = r:create_holder("via.motion.MotionListResourceHolder")
-                if hd == nil then error("no holder made") end
-                hd:add_ref()
-                J.res[b.path] = hd
-            end
-            step = "bank object"
-            local db = sdk.create_instance("via.motion.DynamicMotionBank")
-            if db == nil then error("no bank object") end
-            db:add_ref()
-            db:call(".ctor")
-            step = "set the bank up"
-            db:call("set_MotionList", hd)
-            db:call("set_OverwriteBankID", b.ow == 1)
-            db:call("set_BankID", id)
-            step = "add it to the body"
-            local n = tonumber(m:call("getDynamicMotionBankCount") or 0) or 0
-            m:call("setDynamicMotionBankCount", n + 1)
-            m:call("setDynamicMotionBank", n, db)
-        end)
+        local ok, err, step = J.put_bank(m, id, b)
         if ok then
             rec.jack_have[id] = b.path
             J.n.added = J.n.added + 1
@@ -37606,11 +37623,11 @@ function CFG.jack.real(rec, id)
     if rec.jack_map == nil or rec.jack_map.sig ~= rec.jack_sig then rec.jack_map = { sig = rec.jack_sig, ids = {} } end
     local c = rec.jack_map.ids[id]
     if c ~= nil then
-        if c.retry_at == nil then return c.id, c.name end
+        if c.retry_at == nil then return c.id, c.name, c.mirror end
         if os.clock() < c.retry_at then return nil end -- (12.89) not on the body a moment ago: asked again shortly
     end
     local has = G.has_clip(rec, J.BANK, id)
-    local found, fname, res, ename
+    local found, fname, res, ename, flip
     if has == nil then
         found = id -- (cannot be asked: played as it is)
         res = "played as it is (the bank cannot be asked)"
@@ -37619,6 +37636,10 @@ function CFG.jack.real(rec, id)
         pcall(tracer.crumb, "jack", "name of their scripted clip " .. id)
         local name
         pcall(function() name = tostring(as_text(G.info:call("get_MotionName")) or G.info:call("get_MotionName")) end)
+        -- (13.89, 24 Dec, the owner: "it doesn't alternate hands and feet while climbing them on the second player") THE OTHER HAND'S RUNG IS THE SAME CLIP, MIRRORED. Read in Ladder.motlist: of each
+        -- pair of entries (4 and 5 up, 6 and 7 down, 8 to 11 the ends) the second has the mirror mark in the list. The clip played in its place is a plain one, so the mark has to be taken along.
+        -- MEASURED in the game: MotionInfo.get_SymmetryMirror says it for a plain clip (entry 3) and not for these (trees), so it is told by the pair: the entry before has the same name.
+        -- With the layer's MirrorSymmetry on, the right hand at 1.44 m and the left at 1.18 m change places, and the feet too.
         local own, why_own = false, nil
         if name then own, why_own = J.own_clip(name, rec.jack_have and rec.jack_have[J.BANK]) end
         ename = name
@@ -37642,6 +37663,9 @@ function CFG.jack.real(rec, id)
                     pcall(function() id2 = tonumber(G.info:call("get_MotionID")) end)
                     if n2 and id2 and n2:lower():match("^pl%d") and J.norm(n2) == want then
                         found, fname = math.floor(id2), n2
+                        if id > 0 and tostring(rec.jack_have and rec.jack_have[J.BANK]):find("/Ladder/", 1, true) and G.has_clip(rec, J.BANK, id - 1) == true then
+                            pcall(function() flip = tostring(as_text(G.info:call("get_MotionName")) or G.info:call("get_MotionName")) == name or nil end)
+                        end
                         res = string.format("plays as clip %d (%s)", found, n2)
                         J.n.mapped = J.n.mapped + 1
                         J.note(string.format("their entry %d (%s) plays as clip %d (%s)", id, name, found, n2), J.n.mapped <= 12)
@@ -37672,14 +37696,16 @@ function CFG.jack.real(rec, id)
         while #J.entries > 60 do table.remove(J.entries, 1) end
     end
     if found == nil then J.n.unmappable = J.n.unmappable + 1 end
-    rec.jack_map.ids[id] = { id = found, name = fname }
+    -- (flip: only for a clip played in the entry's place: an entry played as it is brings its own mark)
+    if flip then J.n.flipped = (J.n.flipped or 0) + 1 end
+    rec.jack_map.ids[id] = { id = found, name = fname, mirror = flip }
     -- (12.89, the host's 11 Dec file: "sm0097.motlist entry 1: not played: no entry 1 in the list on the body" 0.7 s after the list was added, the fridge) a list just added may not be
     -- read yet: "no entry" is asked again every 0.4 s, 8 times
     if has == false then
         local tries = (c and c.tries or 0) + 1
         if tries < 8 then rec.jack_map.ids[id] = { retry_at = os.clock() + 0.4, tries = tries } end
     end
-    return found, fname
+    return found, fname, flip
 end
 
 -- (CFG.gmot.want, first) The clip of their scripted move: (the pair to play, true) while it can be played here, (nil, true) while it is going on and cannot ("held": their layer-0 pair is a
@@ -37752,7 +37778,7 @@ function CFG.jack.want(rec, now)
         J.n.held_start = (J.n.held_start or 0) + 1
         return nil, true
     end
-    local real, name = J.real(rec, r.clip)
+    local real, name, flip = J.real(rec, r.clip)
     if real == nil then
         J.n.held = J.n.held + 1
         J.n.held_unplayable = J.n.held_unplayable + 1
@@ -37765,10 +37791,10 @@ function CFG.jack.want(rec, now)
     -- Their frame is told with the clip; the time since then is added (60 frames a second) when it starts here.
     -- (13.50, 23 Dec, the owner: "ladder animation still doesnt play") EVERY RUNG IS A NEW STEP. The ladder's list has two entries for each step (LadderDownL, numbers 6 and 7: one hand, then the other)
     -- and both stand for the same clip here (pl0000_Hands_Ladder-Down_L), so after the first rung "the same clip is playing already" and the body slid down the rest frozen in its last frame.
-    -- On a ladder each change of their number (or their clip starting again) starts it anew. The other hand's rung is shown with the same hand.
+    -- On a ladder each change of their number (or their clip starting again) starts it anew. (13.89: the other hand's rung is mirrored, see CFG.jack.real)
     local kick = J.kick(r.path) -- (13.54)
     local step = (kick or r.path:find("/Ladder/", 1, true)) and (r.clip .. "#" .. (r.turns or 0)) or nil
-    local mirror = J.mirrored(r) -- (13.65)
+    local mirror = J.mirrored(r) or flip -- (13.65, 13.89)
     if kick and r.frame then
         local f = r.frame + (now - r.at) * 60
         if f > J.KICK_JOIN and not (CFG.gmot.cur and CFG.gmot.cur.step == step) then J.n.kick_late = (J.n.kick_late or 0) + 1 J.n.kick_late_frame = math.floor(f) end
@@ -38308,9 +38334,11 @@ end
 --   3, 4     how they hold their weapon (as CFG.gmot.gun_wanted: the set's own walk while they move)
 -- and the weapon in the hand is a copy made from its files, as CFG.wmesh does for the other player. Message 75 goes to everyone ("live"); who sent it is a number made from their name (net_on
 -- does not say who). Only in a lobby of 3 or 4 (someone in the peers file): a two-player game makes, sends and reads nothing. When a body cannot be made the blue figure stays.
--- NOT here yet: scripted moves (ladders, the van door: they stand), enemy holds on them, their own character (all wear the body the other player wears).
+-- (13.89, 24 Dec, the owner: "add ladders, grabs and own characters for players 3 and 4") A SCRIPTED MOVE OF THEIRS (a ladder, the van door, a kick ... and an enemy's hold, which the game plays on its
+-- player in the same way: CFG.jack.from_layer) is told as "m" with its motion list and clip, and "r" is where their player object stands in it, 10 times a second: the body stands there and not under
+-- their camera. "c" is their character: a body of its own is made when it is another one than the other player's (the model pack's files, or that model in the scene); else a copy as before.
 ----------------------------------------------------------------------------------------------
-CFG.crew = { on = true, MSG = 75, EVERY = 0.1, GAP = 0.15, KEEP_S = 2.5, TTL = 7, WKEEP_S = 8, LOAD_S = 20, MAX_FAILS = 3, RETRY_S = 30, UP_MAX = 2.2,
+CFG.crew = { on = true, MSG = 75, ROOT_S = 0.1, ROOT_TTL = 0.8, CHAR_WAIT_S = 4, PART_S = 10, EVERY = 0.1, GAP = 0.15, KEEP_S = 2.5, TTL = 7, WKEEP_S = 8, LOAD_S = 20, MAX_FAILS = 3, RETRY_S = 30, UP_MAX = 2.2,
     b = {}, said = {}, sent = {}, trash = {}, lines = {}, tick_at = -100, make_at = -100,
     n = { made = 0, ready = 0, removed = 0, forgotten = 0, plays = 0, acts = 0, unbound = 0, sent = 0, heard = 0, weapons = 0, fails = 0, errors = 0 } }
 do
@@ -38342,6 +38370,28 @@ function C.tell(now)
         C.n.sent = C.n.sent + 1
         net_send(C.MSG, text)
     end
+    local mine = CFG.who and CFG.who.mine() or "ethan"
+    if mine ~= S.char or now - (S.cat or -100) >= 10 then
+        S.char, S.cat = mine, now
+        net_send(C.MSG, "c|" .. id .. "|" .. mine)
+    end
+    local J = CFG.jack.s
+    local mv = CFG.jack.on and J.path and string.format("%d|%d|%s", J.clip or -1, J.turns or 0, J.path) or nil
+    if mv then
+        if mv ~= S.mv or now - S.mat >= CFG.jack.REPEAT then
+            S.mv, S.mat = mv, now
+            net_send(C.MSG, string.format("m|%s|%d|%s", id, math.floor(math.max(0, math.min(J.last_frame or 0, 99999))), mv))
+            C.n.moves_sent = (C.n.moves_sent or 0) + 1
+        end
+        local r = CFG.low.root_mine
+        if r and now - r.at < 0.3 and now - (S.rat or -100) >= C.ROOT_S then
+            S.rat = now
+            net_send(C.MSG, string.format("r|%s|%.2f|%.2f|%.2f|%.2f", id, r.x, r.y, r.z, r.yaw))
+        end
+    elseif S.mv then
+        S.mv = nil
+        net_send(C.MSG, "m|" .. id .. "|-")
+    end
     local w = CFG.wmesh and CFG.wmesh.sent_text
     w = type(w) == "string" and w:match("^w|(.+)$") or "-"
     if (w ~= S.w and now - (S.wat or -100) >= 0.5) or (now - (S.wat or -100) >= C.WKEEP_S and (w ~= "-" or S.w ~= "-")) then
@@ -38368,6 +38418,21 @@ function C.hear(p, now)
         h = tonumber(h) / 100
         e.at, e.h, e.set = now, h > 0.1 and h <= C.UP_MAX and h or nil, tonumber(set)
         e.act, e.act2, e.gun = act_of(a, now), act_of(b, now), act_of(g, now)
+    elseif kind == "c" then
+        if CFG.who.entry(rest) then e.char = rest end
+    elseif kind == "m" then
+        if rest == "-" then e.mv, e.rt, e.nback = nil, nil, nil return end
+        local fr, clip, turns, path = rest:match("^(%d+)|(%-?%d+)|(%d+)|(%S+)$")
+        clip = tonumber(clip)
+        if not clip or clip < -1 or clip >= 65535 or not CFG.jack.valid_path(path) then return end
+        local o = e.mv
+        if not o or o.path ~= path then C.note(string.format("%s is in a scripted move: %s", id, path:match("[^/]+$"))) end
+        e.mv = { clip = clip, turns = tonumber(turns), path = path, frame = tonumber(fr), at = now, t0 = o and o.path == path and o.t0 or now }
+        if path:find("NarrowArea", 1, true) and (clip == 0 or clip == 1) then e.nback = clip == 1 end
+    elseif kind == "r" then
+        local x, y, z, w = rest:match("^(%-?[%d.]+)|(%-?[%d.]+)|(%-?[%d.]+)|(%-?[%d.]+)$")
+        x, y, z, w = tonumber(x), tonumber(y), tonumber(z), tonumber(w)
+        if x and y and z and w then e.rt = { x = x, y = y, z = z, yaw = w, at = now } end
     elseif kind == "w" then
         if rest == "-" then e.w = nil return end
         local W, num = CFG.wmesh, "([%-%d%.]+)"
@@ -38414,9 +38479,10 @@ function C.fail(slot, why)
     C.remove(slot, "it failed")
 end
 -- a copy of one mesh object of the other player's body
-local function copy_mesh(name, from)
+local function copy_mesh(name, from, part) -- (13.89) or of a part of another model (as CFG.body.find gives them)
     local B, MP = CFG.body, CFG.mprobe
-    local mesh, mat = MP.try(from, { "getMesh", "get_Mesh" }), MP.try(from, { "get_Material", "getMaterial" })
+    local mesh, mat
+    if part then mesh, mat = part.holder, part.material else mesh, mat = MP.try(from, { "getMesh", "get_Mesh" }), MP.try(from, { "get_Material", "getMaterial" }) end
     if mesh == nil then return nil, "the other body's mesh cannot be read" end
     local go, why = B.create(name)
     if not go then return nil, why end
@@ -38430,6 +38496,7 @@ local function copy_mesh(name, from)
 end
 function C.layers(r) -- the layers that are switched off on the other body (a head's second skin, the VR hands) are off here too
     local MP = CFG.mprobe
+    if not r.from then return end
     local num = MP.try(r.from, { "get_MaterialNum" })
     num = tonumber(num) or 0
     for i = 0, math.min(num, 32) - 1 do
@@ -38447,15 +38514,56 @@ function C.source() -- the other player's body, when it is whole and moving; els
     if not (G.src and G.rec and G.rec.stage == "ready" and next(G.clips)) then return nil, "the game's clips are not ready" end
     return true
 end
+-- (13.89) THEIR OWN CHARACTER. nil: the other player's body will do (the same character, or not told: an older build)
+function C.char(slot)
+    local p = CFG.mp.peers[slot]
+    local e = p and C.said[C.id(p.name or "")]
+    local key = e and e.char
+    if not key or key == CFG.who.key_of_model(CFG.real.built_model) then return nil end
+    return key
+end
+function C.model_of(key) -- the parts of that character's model: from the model pack, else copied from the scene; nil and why
+    local B, W = CFG.body, CFG.who
+    for _, m in ipairs(W.entry(key).models) do
+        if key ~= "mia" or CFG.pack.active(m) then -- (the game's own Mia has no head or hair in one piece: B.DONORS)
+            local was, load = B.model_src, B.allow_load
+            B.model_src, B.allow_load = m, true
+            local ok, src = pcall(B.find)
+            B.model_src, B.allow_load = was, load
+            if ok and src and src.root and src.root.holder ~= nil then return src, m end
+        end
+    end
+    return nil, W.entry(key).label .. " has no model here"
+end
+-- the layers of a body made from files: the same rules as the other body's (no second pair of hands for VR drawn over the first)
+function C.own_layers(b)
+    local B, MP, kids = CFG.body, CFG.mprobe, CFG.body.kids
+    for _, r in ipairs({ b.main, table.unpack(b.kids) }) do
+        for i = 0, math.min(tonumber((MP.try(r.mc, { "get_MaterialNum" }))) or 0, 32) - 1 do
+            local n = MP.try(r.mc, { "getMaterialName" }, i)
+            n = n ~= nil and (as_text(n) or tostring(n)) or nil
+            B.kids = b.kids -- (the rule asks whether the body has hand parts)
+            local ok, want = pcall(B.face_wanted, n or "?")
+            B.kids = kids
+            if ok and type(want) == "boolean" then pcall(function() r.mc:call("setMaterialsEnable", i, want) end) end
+        end
+    end
+end
 function C.make(slot, now)
     local B, G = CFG.body, CFG.gmot
+    local key = C.char(slot)
+    local src, model = nil, nil
+    if key then
+        src, model = C.model_of(key)
+        C.note(string.format("P%s is %s: %s", slot, key, src and "a body of " .. model or model .. ", they get the other player's body"))
+    end
     pcall(tracer.crumb, "crew", "make the body of player " .. slot)
-    local b = { slot = slot, kids = {}, scene = B.scene_key(), model = CFG.real.built_model, of = B.go, stage = "parts", next = now + 0.3, t0 = now, up = {}, bad = {}, type = 0 }
-    local r, why = copy_mesh("re7mp_crew_p" .. slot, B.mc)
+    local b = { slot = slot, kids = {}, scene = B.scene_key(), model = CFG.real.built_model, char = key, own = src and model or nil, src_kids = src and src.kids or nil, stage = "parts", next = now + 0.3, t0 = now, up = {}, bad = {}, type = 0 }
+    local r, why = copy_mesh("re7mp_crew_p" .. slot, not src and B.mc or nil, src and src.root)
     if not r then pcall(tracer.crumb, "clean", "crew make failed") C.b[slot] = b C.fail(slot, why) return end
     b.go, b.xf, b.mc, b.main, b.src = r.go, r.xf, r.mc, r, G.src
     pcall(function() b.xf:call("set_Position", Vector3f.new(0, -10000, 0)) end)
-    pcall(function() b.xf:call("set_LocalScale", Vector3f.new(B.scale_shown or 1, B.scale_shown or 1, B.scale_shown or 1)) end)
+    if not src then pcall(function() b.xf:call("set_LocalScale", Vector3f.new(B.scale_shown or 1, B.scale_shown or 1, B.scale_shown or 1)) end) end
     pcall(tracer.crumb, "clean", "crew body made")
     C.b[slot] = b
     C.n.made = C.n.made + 1
@@ -38470,15 +38578,25 @@ function C.setup(b, now) -- one step a turn, as CFG.gmot.STAGES
         local hip
         pcall(function() hip = b.xf:call("getJointByName", "Hip") end)
         if B.part_ready(b.mc) and hip ~= nil then -- (parts only ever go on a body that has its joints: 9.32)
-            for i, k in ipairs(B.kids) do
-                local r = copy_mesh("re7mp_crew_p" .. b.slot .. "_" .. i, k.mc)
-                if r then b.kids[#b.kids + 1] = r end
+            for i, k in ipairs(b.src_kids or B.kids) do
+                local r = copy_mesh("re7mp_crew_p" .. b.slot .. "_" .. i, not b.own and k.mc or nil, b.own and k)
+                if r then r.name = k.name b.kids[#b.kids + 1] = r end
             end
-            b.stage = "join"
+            b.stage, b.join_at = "join", now
         end
     elseif b.stage == "join" then
         local all = true
-        for _, k in ipairs(b.kids) do if not B.part_ready(k.mc) then all = false end end
+        for i = #b.kids, 1, -1 do
+            local k = b.kids[i]
+            if not B.part_ready(k.mc) then
+                if now - b.join_at < C.PART_S then all = false
+                else -- (13.89) one part of a model that will not load does not cost the whole body
+                    table.remove(b.kids, i)
+                    C.trash[#C.trash + 1] = { go = k.go, mc = k.mc, scene = b.scene }
+                    C.note(string.format("P%s: without %s, it did not load", b.slot, tostring(k.name)))
+                end
+            end
+        end
         if all then
             for _, k in ipairs(b.kids) do
                 pcall(function() k.xf:call("set_Parent", b.xf) end)
@@ -38487,6 +38605,15 @@ function C.setup(b, now) -- one step a turn, as CFG.gmot.STAGES
                 C.layers(k)
             end
             C.layers(b.main)
+            if b.own then
+                C.own_layers(b)
+                pcall(function() -- as tall as my own player, as the other body (CFG.body.match_height)
+                    local me = CFG.clip.sources().body
+                    local he, hm = B.height_of(me.xf), B.height_of(b.xf)
+                    local v = he and hm and he.h / hm.h or 1
+                    if v > 0.85 and v < 1.15 then b.xf:call("set_LocalScale", Vector3f.new(v, v, v)) b.scale = v end
+                end)
+            end
             b.stage = "motion"
         end
     elseif b.stage == "motion" then
@@ -38588,17 +38715,58 @@ function C.upper(b, idx, a, now) -- one of the layers 1 to 4: the clip with the 
     pcall(function() layer:call("set_BlendRate", ok and 1.0 or 0.0) end)
     if ok then b.up[idx] = { key = key, layer = layer, check = now + 0.2 } C.n.acts = C.n.acts + 1 else b.bad[b.type .. ":" .. key] = true end
 end
+-- (13.89) the clip of their scripted move, or nil: { id, step, speed, mirror, frame }
+function C.scripted(b, e, p, now)
+    local J, r = CFG.jack, e.mv
+    if not r or not J.alive() or now - r.at > J.TTL then return nil end
+    if b.jack_sig ~= r.path then -- their list goes on this body as bank 30 (as CFG.jack.apply)
+        if now - (b.jack_at or -100) < J.REBUILD_GAP then return nil end
+        b.jack_at, b.jack_sig, b.jack_have, b.jack_map = now, r.path, {}, nil
+        if b.dyn_base == nil then b.dyn_base = CFG.gmot.num(b.m, "getDynamicMotionBankCount") or 0 end
+        pcall(tracer.crumb, "crew", "add the list " .. r.path)
+        pcall(function() b.m:call("setDynamicMotionBankCount", b.dyn_base) end)
+        local ok, err, step = J.put_bank(b.m, J.BANK, { path = r.path, ow = 1 })
+        if ok then b.jack_have[J.BANK] = r.path else C.note(string.format("P%s: %s was not taken (%s: %s)", b.slot, r.path, tostring(step), tostring(err):sub(1, 80))) end
+        pcall(function() b.m:call("setupMotionBank") end)
+        pcall(tracer.crumb, "clean", "crew list added")
+        C.arms_off(b)
+        b.key = nil
+        return nil
+    end
+    if r.clip < 0 or not b.jack_have[J.BANK] then return nil end
+    local id, name, flip = J.real(b, r.clip)
+    if not id then return nil end
+    local w = { id = id, name = name, speed = 1, frame = r.frame + (now - r.at) * 60 }
+    if r.path:find("NarrowArea", 1, true) then
+        w.mirror = e.nback and r.clip >= 2 or nil
+        if tostring(name):find("Sideways_move", 1, true) then -- one step, again and again while they move (CFG.jack.sidestep)
+            w.speed, w.frame = (p.speed or 0) > J.SIDE.MOVE and 1 or 0, nil
+            if w.speed == 1 then b.side = (b.side or 0) + (now - (b.side_at or now)) end
+            b.side_at = now
+            w.step = "side" .. math.floor((b.side or 0) / J.SIDE.STEP_S)
+        end
+    elseif r.path:find("/Ladder/", 1, true) or J.kick(r.path) then w.step = r.clip .. "#" .. r.turns end
+    w.mirror = w.mirror or flip
+    return w
+end
+function C.arms_off(b)
+    for i in pairs(b.up) do pcall(function() b.up[i].layer:call("set_BlendRate", 0.0) end) end
+    b.up = {}
+end
 local NONE = {}
 function C.animate(b, p, now)
     local G = CFG.gmot
     local e = C.said[C.id(p.name or "")]
     if not e or not e.at or now - e.at > C.TTL then e = NONE end
     local clip, speed, label = C.legs(b, p, now)
+    local mv = C.scripted(b, e, p, now)
+    if mv then clip, speed, label = { bank = CFG.jack.BANK, id = mv.id }, mv.speed, "scripted: " .. tostring(mv.name or mv.id) end
     b.label = label
     if not clip then return end
     -- the weapon set whose clips are on this body: theirs; for an arm action that is not in it, the item set (healing), as CFG.gmot.pair_ok
     local set = e.set or 0
-    if e.act then
+    if mv then set = 0
+    elseif e.act then
         local k = set .. ":" .. e.act.motion
         if b.item_for == k then set = G.ITEM_SET
         elseif b.asked ~= k and b.type == set then
@@ -38609,22 +38777,35 @@ function C.animate(b, p, now)
     if b.type ~= set or b.type_at == nil then
         pcall(function() b.m:call("set_TargetBankType", set) end)
         b.type, b.type_at, b.key = set, now, nil
-        for i in pairs(b.up) do pcall(function() b.up[i].layer:call("set_BlendRate", 0.0) end) end
-        b.up = {}
+        C.arms_off(b)
     end
-    local key = clip.bank .. "/" .. clip.id
+    local key = clip.bank .. "/" .. clip.id .. (mv and "/" .. tostring(mv.step) .. (mv.mirror and "m" or "") or "")
     local layer = G.build_layer(b)
     if not layer then C.fail(b.slot, "layer 0 is gone") return end
     if key ~= b.key then
         pcall(tracer.crumb, "crew", "clip " .. key .. " set " .. set)
         pcall(function() layer:call("set_Resource", nil) end)
+        if b.flipped then b.flipped = nil pcall(function() layer:call("set_MirrorSymmetry", false) end) end
         local ok = G.change(layer, clip.bank, clip.id, G.BLEND)
+        if mv and mv.mirror then b.flipped = true pcall(function() layer:call("set_MirrorSymmetry", true) end) C.n.mirrored = (C.n.mirrored or 0) + 1 end
+        b.join = mv and mv.frame and mv.frame > 6 and { frame = mv.frame, at = now } or nil
+        if mv then C.n.moves = (C.n.moves or 0) + 1 end
         pcall(function() b.m:call("set_Enabled", true) end)
         pcall(tracer.crumb, "clean", "crew clip")
         if not ok then C.fail(b.slot, "a clip was refused") return end
         b.key, b.speed, C.n.plays = key, nil, C.n.plays + 1
     end
     if b.speed == nil or math.abs(b.speed - speed) > 0.08 then b.speed = speed pcall(function() layer:call("set_Speed", speed) end) end
+    if b.join then -- (their move is joined where they are in it: CFG.jack.join_tick)
+        local last = G.num(layer, "get_EndFrame") or 0
+        if last > 10 then pcall(function() layer:call("set_Frame", math.min(b.join.frame + (now - b.join.at) * 60, last - 5) + 0.0) end) end
+        if last > 10 or now - b.join.at > 0.5 then b.join = nil end
+    end
+    if mv then
+        if next(b.up) then C.arms_off(b) end
+        C.weapon(b, e.w, now)
+        return
+    end
     local right, left = C.hold(b, e, now)
     C.upper(b, 1, e.act, now)
     C.upper(b, 2, e.act2, now)
@@ -38679,10 +38860,24 @@ function C.stand(b, p, now) -- every frame: on their feet, under their eyes
     b.hidden = gone and true or false
     local r = p.render
     if gone then b.xf:call("set_Position", Vector3f.new(0, -10000, 0)) return end
+    local lift = b.own and (CFG.body.LIFT[CFG.ids.family(b.own) or ""] or 0) or CFG.body.model_lift()
+    local rt = e and e.mv and e.rt
+    if rt and now - rt.at <= C.ROOT_TTL then -- (13.89) in a scripted move or a hold: on their player object
+        local c = b.rc
+        if not c or (c.x - rt.x) ^ 2 + (c.y - rt.y) ^ 2 + (c.z - rt.z) ^ 2 > 9 then c = { x = rt.x, y = rt.y, z = rt.z, yaw = rt.yaw } end
+        local k = 1 - math.exp(-12 * math.max(0, math.min(0.1, now - (b.rc_at or now))))
+        c.x, c.y, c.z = c.x + (rt.x - c.x) * k, c.y + (rt.y - c.y) * k, c.z + (rt.z - c.z) * k
+        c.yaw = c.yaw + math.atan(math.sin(rt.yaw - c.yaw), math.cos(rt.yaw - c.yaw)) * k
+        b.rc, b.rc_at, b.yaw = c, now, c.yaw
+        b.xf:call("set_Position", Vector3f.new(c.x, c.y + lift, c.z))
+        b.xf:call("set_EulerAngle", Vector3f.new(0, c.yaw + CFG.MODEL_YAW_OFFSET, 0))
+        return
+    end
+    b.rc = nil
     local low = has(p.flags, CFG.POSE_CROUCH)
     local h = e and e.h or (CFG.EYE_HEIGHT - (low and CFG.CROUCH_DROP or 0))
     b.h = b.h and b.h + (h - b.h) * 0.25 or h
-    b.xf:call("set_Position", Vector3f.new(r.x, r.y - b.h + CFG.body.model_lift(), r.z))
+    b.xf:call("set_Position", Vector3f.new(r.x, r.y - b.h + lift, r.z))
     if p.fwd and (p.fwd[1] ^ 2 + p.fwd[3] ^ 2) > 0.02 then b.yaw = math.atan(p.fwd[1], p.fwd[3]) end
     b.xf:call("set_EulerAngle", Vector3f.new(0, (b.yaw or 0) + CFG.MODEL_YAW_OFFSET, 0))
 end
@@ -38701,7 +38896,8 @@ function C.tick(now)
     local on = C.on and CFG.mp.on and state.show_body and not tracer.crew_suspect
     for slot, b in pairs(C.b) do
         if not on or not CFG.mp.peers[slot] then C.remove(slot, on and "they left" or "switched off")
-        elseif b.model ~= CFG.real.built_model and CFG.body.go ~= nil then C.remove(slot, "another model was chosen") end
+        elseif b.own == nil and b.model ~= CFG.real.built_model and CFG.body.go ~= nil then C.remove(slot, "another model was chosen")
+        elseif CFG.body.go ~= nil and C.char(slot) ~= b.char then C.remove(slot, "they are " .. tostring(C.char(slot) or "as the other player")) end
     end
     if not on then return end
     for slot, b in pairs(C.b) do pcall(C.stand, b, CFG.mp.peers[slot], now) end
@@ -38719,6 +38915,10 @@ function C.tick(now)
             end
         elseif p.target and now - C.make_at >= 1 and not (f and (f.n >= C.MAX_FAILS or now - f.at < C.RETRY_S)) then
             local ok, why = C.source()
+            local e = C.said[C.id(p.name or "")]
+            C.first = C.first or {}
+            C.first[slot] = C.first[slot] or now
+            if ok and not (e and e.char) and now - C.first[slot] < C.CHAR_WAIT_S then ok, why = nil, "their character is not told yet" end
             C.why = why
             if ok and not (CFG.guard and CFG.guard.why(now)) then C.make_at = now C.make(slot, now) end
         end
@@ -38730,7 +38930,7 @@ end
 function C.report()
     local l = {}
     for slot, b in pairs(C.b) do
-        l["p" .. slot] = { stage = b.stage, does = b.label, clip = b.key, set = b.type, hidden = b.hidden, parts = #b.kids, weapon = b.weapon and (b.weapon.key .. (b.weapon.on and " in the hand" or " loading")) or nil,
+        l["p" .. slot] = { stage = b.stage, character = b.char, model = b.own, scale = b.scale, on_object = b.rc ~= nil, mirrored = b.flipped, does = b.label, clip = b.key, set = b.type, hidden = b.hidden, parts = #b.kids, weapon = b.weapon and (b.weapon.key .. (b.weapon.on and " in the hand" or " loading")) or nil,
             layers = (function() local t = {} for i, u in pairs(b.up) do t["l" .. i] = u.key end return t end)() }
     end
     return { about = "13.88: real bodies for players 3 and 4", on = C.on, crash_marker = tracer.crew_suspect or nil, waits_for = C.why, bodies = l, failed = C.failed, counts = C.n, last_error = C.last_error, lines = C.lines }

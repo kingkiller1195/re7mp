@@ -4,13 +4,17 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 24 Dec | `re7mp.lua`: ladder clips (CFG.jack), CFG.crew (scripted moves, grabs, own characters), the trap room keypad (CFG.bday.pad) | 13.89 |
+| nobody | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 24 Dec, Claude A: 13.88 (bodies for players 3 and 4, Steam picture and hours in the lobby list, DLC plan) is pushed, not released. Nothing claimed; next free build 13.89. Alpha 54 is ON HOLD on the owner's word
+### 24 Dec, Claude A: 13.89 (code door and spikes, ladder hands, moves / grabs / own characters for players 3 and 4) is pushed, not released. Nothing claimed; next free build 13.90. Alpha 54 is ON HOLD on the owner's word
+
+- **Next:** the code door in a normal run (Lucas's scene, then the spikes, then the door opening); a lobby of 3 or 4.
+
+### 24 Dec, Claude A: 13.88 (bodies for players 3 and 4, Steam picture and hours in the lobby list, DLC plan) is pushed, not released (it goes out with 13.89)
 
 - **Next:** a lobby of 3 or 4 real players (bodies, pictures, hours); all of them need this launcher and script. The DLC once it is installed: docs/DLC_PLAN.md. Highest message kind in use: 75 (exe to exe: 65007).
 

@@ -1,5 +1,25 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.89 (not released), 24 Dec, by Claude A: the keypad and spikes really work, ladder hands, moves / grabs / own characters for players 3 and 4
+
+**Lucas's code door (the owner: "make sure it syncs and kicks the other player out once they guess a code and the wooden spikes come down")**
+
+- **Why 13.68 and 13.73 did little: `CFG.molded.find_comp` gave the wrong machine.** The panel (sm1731) and the spikes (sm1733) have two: a `via.motion.MotionFsm` (which is a `via.fsm.Fsm` too) and the real `via.fsm.Fsm`. The first was taken, so the panel had no state and the spikes were always "Interact_PaneTrap_Dead_PoseStart". The exact class comes first now. **`getComponent(typeof via.fsm.Fsm)` has the same trap**: for an object that also moves, check the type.
+- **Seen in two linked copies, typed on the real keypad:** wrong first code: the other player is let out after 0.4 s and the spikes fall in both games about 2 s later; the other player 4 m away: the spikes fall there too; right code (1408): let out, both panels in StateCheck_Success; wrong code at the last stage: let out. Whoever stays under the spikes dies, in their own game (the game's rule); stepping back saves them.
+- **Not seen:** the room was loaded by hand from an earlier save, so its level scripts were not there: Lucas's scene (c03e41_00) before the spikes, and the door itself (`1000_BoxEmpty_DoorOpen`) opening.
+
+**Ladder (the owner: "it doesn't alternate hands and feet")**
+
+- The list has each rung twice, the second one marked as mirrored; the clip played in its place is a plain one. The mark is taken along (`CFG.jack.real`: the ladder entry before has the same name), and the layer's MirrorSymmetry is set. `MotionInfo.get_SymmetryMirror` is true only for plain clips, not for these trees. On a ladder the clip is read every 0.08 s (was 0.25), so no rung is missed.
+- **Seen:** hands and feet change places on every rung (1.44 / 1.18 m), for the partner's body and player 3's. The rungs were fed by hand, not climbed by a second person.
+
+**Players 3 and 4 (`CFG.crew`, message 75)**
+
+- New parts: `m|id|frame|clip|turns|list` or `m|id|-` (a scripted move; an enemy's hold is one too), `r|id|x|y|z|yaw` (their player object, 10 a second in a move), `c|id|character`. An older build ignores them.
+- The move's list goes on their body as bank 30 (`CFG.jack.put_bank`, shared with the partner's body); arms and gun pose are off during it.
+- Their own character: from the model pack, else copied from the scene; if there is no model, the partner's body as before. Mia only with the pack.
+- **Seen:** player 3 climbing, player 4 as Mia, both back to walking after; an enemy hold's clip plays on player 4 (read, the picture did not show it); the messages over a real link between two copies. **Not seen:** real players 3 and 4, a real enemy holding one of them, the other characters.
+
 ## 13.88 (not released), 24 Dec, by Claude A: bodies for players 3 and 4, Steam picture and hours in the lobby, the DLC plan
 
 **Bodies for players 3 and 4 (`CFG.crew`, message kind 75)**
