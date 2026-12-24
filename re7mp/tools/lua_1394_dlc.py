@@ -9,6 +9,7 @@ def ok(c, what):
     global bad; bad += not c; print("ok   " if c else "FAIL ", what)
 L.execute('''NOW = 0 os.clock = function() return NOW end state = { remote_name = "Bo" } HERE = true peer_present = function() return HERE end say = function() end set_message = function(t) SHOWN = t end
 SENT = {} net_send = function(_, t) SENT[#SENT + 1] = t end net_on = function(_, f) HEAR = f end CH = 32 CFG = { DEFAULT_NAME = "they", busy = { busy = false }, story = { my_chapter = function() return CH end }, menu = {} }''')
+L.execute('CFG.mp = { lobby4 = function() return false end, sign = function() return "" end, peers = {} }') # (13.95)
 L.execute(cut("CFG.together = { on = true", "\nfunction CFG.busy.report()"))
 L.execute('''T = CFG.together
 function at(t, busy) NOW = t CFG.busy.busy = busy T.tick(t) return T.why(t) ~= nil end

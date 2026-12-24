@@ -1,5 +1,26 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.95 (24 Dec, in work, NOT released), by Claude A: local co-op for 3 and 4, and fixes written without a game
+
+**Local co-op for 3 and 4 players**
+- Three and four are linked inside the launcher (`src/local_link.hpp`: an `ISteamApi` that hands messages over in memory, made-up ids, nothing reaches Steam); the lobby code runs on it unchanged. Two players keep the TCP link.
+- Player 1 has the bigger window (the owner's wish): 3 = half and two quarters, 4 = two thirds and three small 16:9 ones (`local_rects`). A screen each: player 1 alone, the others share the rest.
+- With 3 or 4 the games start one after the other, 60 fps at the most each. The `dlc` folder comes along as links (it was missing: no Extra Content). A new player gets a copy of player 1's local saves.
+- **Memory, measured:** 6.6 GB reserved a copy at the title, 8.1 GB in a save, on the lowest settings (render scale 0.5 and `Capability=DirectX11` changed nothing). What runs out is memory + page file. On the owner's PC (32 GB, page file up to 30 GB, other programs 37 GB of it): two in a save fine, three at the edge, four not. `AppXSvc` held 12 GB there: after a restart four may fit.
+- **Seen:** 3 games start, link, 60 fps to the main menu; one press finds both of two equal pads, each moves its own player; vertical to horizontal while running; Stop closes all; 2 players in a save at about 90 fps. Tests: `RE7MP_ONLY_LOCAL=1` (four engines over the link).
+- **NOT built or tried since:** the last C++ edits (`free_memory_gb` counts what the page file can still grow, `page_file_growth_gb`, its test). **NOT seen:** 3 players in a save, 4 games at all.
+- **Clean up:** the owner's `win64_save_local1/2/3` hold test saves; move them away and he is asked on his first start.
+
+**Written without a game (24 Dec, the owner: "write the theoretical fixes but dont use my pc yet"). Checked with stand-ins only: `tools/lua_1395_four.py`.**
+- **Players 3 and 4, Banned Footage:** kinds 76 to 80 were on no route, so they heard nothing of it. Now `live` (76, 77, 79, 80) and `all` (78, 18). Load waiting and Bedroom's faults kept ONE other player: by name now (`CFG.mp.sign`). 18: the host's story steps reach them; theirs are not taken by the host.
+- **Players 3 and 4 are held for real** (`A.rg.SLOTS`, false = as before): the hold goes to `re7mp_target3` / `4` and is told by name (`G|who|...` in HIT.MSG). First thing to look at with three games: does the host's Jack come out of it (`grab_study`).
+- **Burning Jack who gets nowhere** (`S.last` in the car code): 2.5 s on one spot before the explosion, and he is put 1.6 to 3 m from the player of the game that runs him. The guess: his own last hold follows. After the explosion nothing is done.
+- **Bedroom, a failed check:** the game whose look failed says so (`f|1`) and the other's look fails on that visit too.
+- **Nightmare's scissors Jack (Em8001) at 0 health** is asked to die like the roller Jack, later (`slow`). Class names from the pattern of Em3001, not looked up. Still missing: Em8001 in `enemy.GRABBERS` (his action number for a hold is not known: `dumpq.py show`), so he cannot hold a joiner.
+- **Still between the host and the first joiner:** giving items (5, 6, 10), the F2 vote (44), pause, menu and film holds (35, 38, 39), the car (19), tapes (30).
+
+**Try first, when the PC is free:** build, `RE7MP_ONLY_LOCAL=1`; the garage with the host behind the wall (`private-tests/twin/jfull.sh`); Bedroom with one thing out of place; then 3 local games in a save after a restart of the PC.
+
 ## 13.94 (24 Dec, v0.13 alpha 57), by Claude A: Banned Footage, Jack's throw, the owner's list
 
 Started the way a player does it (title, Extra Content, Banned Footage), never by a chapter jump.

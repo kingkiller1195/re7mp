@@ -3301,10 +3301,12 @@ net_on(CFG.hostdiff.KIND, function(p) CFG.hostdiff.their, CFG.hostdiff.their_at 
 -- ground, 29 a pushed loose prop (up to 8 a second while someone pushes: as fwd they filled the 200 shared-world changes kept for a late player 3 or 4 and pushed the doors
 -- and items out). 34 (the host's story pull) goes to everyone: a pull always brings the others to the host (the owner, 21 Dec). See CFG.mp.TEAM_KIND.
 CFG.mp.ROUTES = {
-    all = { 60, 58, 59, 42, 43, 49, 55, 12, 9, 21, 22, 45, 46, 14, 34, 65 }, -- (13.55) 65: a VR player's hands (CFG.vrhands); the host's go to players 3 and 4 too, whose one real body is the host's
+    all = { 60, 58, 59, 42, 43, 49, 55, 12, 9, 21, 22, 45, 46, 14, 34, 65, 18, 78 }, -- (13.55) 65: a VR player's hands (CFG.vrhands); the host's go to players 3 and 4 too, whose one real body is the host's
     fwd = { 3, 24, 25, 57, 27, 32, 33, 56, 23, 15, 31, 13, 52, 53, 47, 36, 41 },
     up = { 48, 9, 21, 22, 45, 46, 14 },
-    live = { 4, 50, 61, 6, 29, 62, 63, 64, 66, 73, 74, 26, 37, 40, 54, 75 }, -- (13.88) 75: what the arms, the feet and the weapon of a player do, for the bodies of players 3 and 4 (CFG.crew) -- (13.55) 66: whose game has which BioRand seed (CFG.biorand) -- (13.47) 64: chat and pings with the sender's name -- (13.36) 62: the VR add-on (addons/vr.lua), a downed VR player's hands, 8 a second while they are down: to whoever may help them up
+    live = { 4, 50, 61, 6, 29, 62, 63, 64, 66, 73, 74, 26, 37, 40, 54, 75, 76, 77, 79, 80 }, -- (13.88) 75: what the arms, the feet and the weapon of a player do, for the bodies of players 3 and 4 (CFG.crew) -- (13.55) 66: whose game has which BioRand seed (CFG.biorand) -- (13.47) 64: chat and pings with the sender's name -- (13.36) 62: the VR add-on (addons/vr.lua), a downed VR player's hands, 8 a second while they are down: to whoever may help them up
+    -- (13.95, NOT TRIED with three games) Banned Footage came after this list, so players 3 and 4 heard none of it: 76 who still loads, 77 traps, 79 scrap ("+/-", and the host's count), 80 Bedroom; 78 the end of a
+    -- wave, which only the host tells. 18: the host's story steps now reach players 3 and 4, whose story follows the host's; theirs are not taken by the host (it keeps ONE other player's numbers), their flags are.
     -- (13.59) 73: which room of the map a player is in (CFG.mapmark)
     -- (13.86) 74: what Eveline's face and tentacles have lost in this game (CFG.evbody)
     -- (13.86, the owner: "work some more on 4 player lobby support") 26 presses, 37 the item box, 40 the steps of puzzles and props, 54 burned nests: until now between the host and the first joiner only,
@@ -10706,7 +10708,7 @@ end
 -- WHO IS HELD is the host's word now ("g": the enemy, the place of the body he holds, the grab), not a guess from the distance: with both players beside him the joiner was never held (12.130), and with a
 -- grab that really starts the wrong one would have been. The first joiner only (hears_partner): players 3 and 4 are not grabbed (A.ng). "o" goes back when it is over, or did not begin.
 enemy.ordered_grabs = { told = 0, refused = 0, ordered = 0, began = 0, not_started_yet = 0, errors = 0 }
-function enemy.grab_told(rest)
+function enemy.grab_told(rest, named) -- named (13.95): it was told to me by name (players 3 and 4)
     local name, x, z, grab = tostring(rest):match("^([%w_]+)|([%-%d%.]+)|([%-%d%.]+)|([%w_:]+)$")
     if not name or state.role == "host" then return end
     local now, n, why = os.clock(), enemy.ordered_grabs, nil
@@ -10716,7 +10718,7 @@ function enemy.grab_told(rest)
     local mc = CFG.molded.copies[name] -- (13.86) the Molded copies are a list of their own: every hold of theirs was answered "no copy of him here"
     if mc and not mc.dead_here then root = mc end
     x, z = tonumber(x), tonumber(z)
-    if not CFG.mp.hears_partner(now) then return end
+    if not named and not CFG.mp.hears_partner(now) then return end
     if not (lp and root) then why = "no copy of him here"
     elseif (lp.x - x) ^ 2 + (lp.z - z) ^ 2 > 2.5 ^ 2 then why = "I am not where he grabs"
     elseif (CFG.dw and CFG.dw.dead) or (CFG.pstat or {}).downed == true then why = "I am down"
@@ -14147,6 +14149,9 @@ net_on(HIT.MSG, function(payload)
     elseif kind == "j" then pcall(HIT.jack_heard, rest) -- (13.54) the joiner's hits on Jack, off his stagger totals
     elseif kind == "m" then pcall(CFG.scars.heard, rest) -- (13.65) wounds their hits left on an enemy
     elseif kind == "g" then pcall(enemy.grab_told, rest) -- (13.49) the host's Jack has hold of me
+    elseif kind == "G" then -- (13.95) ... of player 3 or 4, by name
+        local who, what = tostring(rest):match("^([^|]*)|(.+)$")
+        if who and CFG.team.me and who == CFG.mp.word(CFG.team.me) then pcall(enemy.grab_told, what, true) end
     elseif kind == "k" then pcall(function() CFG.aim.rg.went_on(rest) end) -- (13.49) ... goes on to another hold
     elseif kind == "p" then pcall(enemy.hold.their_place, rest) -- (13.94) where the joiner's Jack stands while he holds them
     elseif kind == "o" then pcall(function() CFG.aim.rg.over(rest) end) end -- (13.49) ... and has let go
@@ -27439,6 +27444,9 @@ end)
 CFG.mp.TEAM_KIND = 61
 CFG.mp.TEAM_EVENTS = { heal = true, use = true, revive = true, reviving = true, saved = true }
 function CFG.mp.lobby4() return next(CFG.mp.peers) ~= nil and next(CFG.team.list) ~= nil end
+-- (13.95) a player's name as it is written into a message, and mine at the end of one ("" with two players: nothing changes there)
+function CFG.mp.word(name) return (tostring(name or ""):gsub("[|%c]", " "):sub(1, 40)) end
+function CFG.mp.sign() return CFG.mp.lobby4() and CFG.team.me and "|" .. CFG.mp.word(CFG.team.me) or "" end
 function CFG.mp.others_up()
     for _, e in pairs(CFG.team.list) do if not e.down and not e.dead then return true end end
     return false
@@ -46717,7 +46725,7 @@ function A.ng.install()
             if G.on and next(G.acs) ~= nil then
                 local ok, err = pcall(function()
                     local pk = G.acs[sdk.to_int64(args[2])]
-                    if pk and pk.who == "them" and (pk.slot or not A.rg.on or os.clock() < (pk.no_grab_until or 0)) and pk.addr and A.forced[pk.addr] then yes = sdk.to_managed_object(args[3]):call("ToString") == "NoGrapple" end
+                    if pk and pk.who == "them" and (not A.rg.may(pk) or not A.rg.on or os.clock() < (pk.no_grab_until or 0)) and pk.addr and A.forced[pk.addr] then yes = sdk.to_managed_object(args[3]):call("ToString") == "NoGrapple" end
                 end)
                 if not ok then G.n.errors, G.last_error = G.n.errors + 1, tostring(err):sub(1, 120) end
             end
@@ -46733,18 +46741,27 @@ end
 -- hold is ordered here when the reach gets to the joiner's body, and every grab he does there is told to the joiner, whose own Jack does the same with their own player (enemy.grab_told). Seen: knee
 -- on both screens, joiner held, 940 -> 740. He is let go here when the joiner's is over (the stand-in's ran 2.6 s longer), and he is not sent back to me after it (GRAB_BLOCK_S was for grabs that stuck).
 A.rg = { on = true, HOLD_MOST_S = 32, REST_S = 12, REACH_S = 0.55, REACH_M = 1.9, KINDS = { 2, 1, 4, 5 }, n = { reaches = 0, holds_ordered = 0, missed = 0, told = 0, let_go = 0, errors = 0 } }
+-- (13.95, NOT TRIED: written without a game) PLAYERS 3 AND 4 ARE HELD FOR REAL TOO. Everything above went by the first joiner: the hold was ordered on their body and told to "the other player". Now the hold goes to
+-- the object of the one he is after (re7mp_target3 / 4; its grabs end like the body's: A.body_end goes by the name), and is told by name (G|who|...): only that game does it with its own player. Its answers (o, k, p)
+-- come back on the same kind as the first joiner's. A.rg.SLOTS = false: as before, no grabs on players 3 and 4.
+A.rg.SLOTS = true
+function A.rg.may(pk) return pk.slot == nil or A.rg.SLOTS and CFG.mp.peers[pk.slot] ~= nil and A.mp.obj[pk.slot] ~= nil end
+function A.rg.body(pk) if pk.slot then local o = A.mp.obj[pk.slot] return o and o.go end return A.target_go() end
+function A.rg.eyes(pk, rp) if pk.slot then local p = CFG.mp.peers[pk.slot] return p and p.target end return rp end
 function A.rg.takes(name, pk, g) -- a grab the joiner's own game can do
-    return A.rg.on and not pk.slot and enemy.grabber(name) ~= nil and enemy.GRAB_KINDS[tostring(g):match("^(%a+)_EM") or ""] ~= nil
+    return A.rg.on and A.rg.may(pk) and enemy.grabber(name) ~= nil and enemy.GRAB_KINDS[tostring(g):match("^(%a+)_EM") or ""] ~= nil
 end
-function A.rg.tell(name, g)
+function A.rg.tell(name, g, pk)
     local _, rp = CFG.tgt.positions()
+    local to = "g"
+    if pk and pk.slot then rp, to = A.rg.eyes(pk), "G|" .. CFG.mp.word(CFG.mp.peers[pk.slot] and CFG.mp.peers[pk.slot].name) end -- (13.95)
     if not rp then return end
-    net_send(enemy.hit.MSG, string.format("g|%s|%.2f|%.2f|%s", name, rp.x, rp.z, (tostring(g):gsub("[^%w_:]", ""):sub(1, 40))))
+    net_send(enemy.hit.MSG, string.format("%s|%s|%.2f|%.2f|%s", to, name, rp.x, rp.z, (tostring(g):gsub("[^%w_:]", ""):sub(1, 40))))
     A.rg.n.told = A.rg.n.told + 1
 end
 function A.rg.reach(r, pk, now, d) -- he goes for the joiner and holds nobody
     local R = A.rg
-    if not R.on or pk.slot or not tostring(r.name):match("^[Ee]m3000") then return end
+    if not R.on or not R.may(pk) or not tostring(r.name):match("^[Ee]m3000") then return end
     local ac = r.go:call("getComponent(System.Type)", sdk.typeof("app.Em3000.Em3000ActionController"))
     local cc = ac and ac:get_field("<myCommandActionController>k__BackingField")
     if not cc then return end
@@ -46761,7 +46778,7 @@ function A.rg.reach(r, pk, now, d) -- he goes for the joiner and holds nobody
             local code = ValueType.new(sdk.find_type_definition("app.ActionCode"))
             code:set_field("No", enemy.GRAPPLE_NO)
             code:set_field("Type", kind)
-            cc:call("requestCommandAction(app.ActionCode, via.GameObject)", code, A.target_go())
+            cc:call("requestCommandAction(app.ActionCode, via.GameObject)", code, A.rg.body(pk))
         end)
         if ok then R.n.holds_ordered = R.n.holds_ordered + 1 else R.n.errors, R.last_error = R.n.errors + 1, tostring(err):sub(1, 120) end
     end
@@ -46785,7 +46802,7 @@ function A.rg.fill_install()
                     if os.clock() > f.till then A.rg.fill[a] = nil return end
                     local q = sdk.to_managed_object(args[3])
                     if q:get_field("<targetObj>k__BackingField") == nil then
-                        q:call("set_targetObj(via.GameObject)", f.me and player_object() or A.target_go()) -- (set_field did nothing here)
+                        q:call("set_targetObj(via.GameObject)", f.me and player_object() or f.go or A.target_go()) -- (set_field did nothing here)
                         A.rg.n.filled = (A.rg.n.filled or 0) + 1
                     end
                 end)
@@ -46796,7 +46813,7 @@ function A.rg.fill_install()
 end
 function A.rg.marg_reach(r, pk, now, d, dy)
     local R, G = A.rg, A.rg.MARG
-    if not R.on or pk.slot then return end
+    if not R.on or not R.may(pk) then return end
     local cc = enemy.grab_cc(r.go, r.name)
     local oka, no, ty = pcall(function() return tonumber(cc:call("get_currentActionNo")), tonumber(cc:call("get_currentActionType")) end)
     if not oka then return end
@@ -46819,9 +46836,9 @@ function A.rg.marg_reach(r, pk, now, d, dy)
             code:set_field("No", B.no or enemy.GRAPPLE_NO)
             code:set_field("Type", ty)
             if B.reach then
-                A.rg.fill[enemy.grab_part(r.go, r.name):get_address()] = { till = os.clock() + 20 }
+                A.rg.fill[enemy.grab_part(r.go, r.name):get_address()] = { till = os.clock() + 20, go = A.rg.body(pk) }
             end
-            cc:call("requestCommandAction(app.ActionCode, via.GameObject)", code, A.target_go())
+            cc:call("requestCommandAction(app.ActionCode, via.GameObject)", code, A.rg.body(pk))
         end)
         if ok then R.n.holds_ordered = R.n.holds_ordered + 1 else R.n.errors, R.last_error = R.n.errors + 1, tostring(err):sub(1, 120) end
     end
@@ -46831,7 +46848,7 @@ function A.rg.went_on(rest) -- the joiner's Jack went from the turn to a hold: m
     kind = tonumber(kind)
     if not tostring(name):match("^[Ee]m3000") then return end -- (Marguerite's holds do not go over into another)
     local pk = state.role == "host" and name and A.pick[name]
-    if not (pk and pk.who == "them" and not pk.slot and pk.root and kind) or kind < 1 or kind > 8 or kind == 6 then return end
+    if not (pk and pk.who == "them" and A.rg.may(pk) and pk.root and kind) or kind < 1 or kind > 8 or kind == 6 then return end
     pk.show = { kind = kind, till = os.clock() + 1.2 }
 end
 function A.rg.show_tick(r, pk, now) -- until he is in it (one order while his turn was still ending was lost)
@@ -47001,7 +47018,7 @@ function A.strike_tick(now)
                     A.grab_watch[name] = { root = r, since = now, tries = 0, g = g, real = true }
                     pk.no_grab_until = now + A.rg.REST_S -- he turned the joiner round every 3 s: then a while of ordinary attacks (the A.ng answer), no new grab
                     pcall(A.grab_study_start, name, r, pk.think, g, now)
-                    if now >= (pk.shown_until or 0) then pcall(A.rg.tell, name, g) end
+                    if now >= (pk.shown_until or 0) then pcall(A.rg.tell, name, g, pk) end
                 end
                 pk = nil
             elseif okg and g then
@@ -47021,14 +47038,14 @@ function A.strike_tick(now)
         if pk and pk.who == "them" and r and r.go and A.rg.on and tostring(name):match("^[Ee]m3000") then -- (13.49)
             local okr, er = pcall(function()
                 local p = r.xf:call("get_Position")
-                A.rg.reach(r, pk, now, CFG.tgt.dist2d(rp, p.x, p.z) or 99)
+                A.rg.reach(r, pk, now, CFG.tgt.dist2d(A.rg.eyes(pk, rp), p.x, p.z) or 99)
             end)
             if not okr then A.rg.n.errors, A.rg.last_error = A.rg.n.errors + 1, tostring(er):sub(1, 120) end
         end
         if pk and pk.who == "them" and r and r.go and A.rg.on and (tostring(name):match("^[Ee]m3600") or (enemy.grabber(name) or {}).reach) then -- (13.86)
             local okr, er = pcall(function()
                 local p = r.xf:call("get_Position")
-                A.rg.marg_reach(r, pk, now, CFG.tgt.dist2d(rp, p.x, p.z) or 99, p.y - A.target_go():call("get_Transform"):call("get_Position").y) -- (the feet: rp is the camera, 1.6 m up)
+                A.rg.marg_reach(r, pk, now, CFG.tgt.dist2d(A.rg.eyes(pk, rp), p.x, p.z) or 99, p.y - A.rg.body(pk):call("get_Transform"):call("get_Position").y) -- (the feet: rp is the camera, 1.6 m up)
             end)
             if not okr then A.rg.n.errors, A.rg.last_error = A.rg.n.errors + 1, tostring(er):sub(1, 120) end
         end
@@ -47624,7 +47641,8 @@ function A.update(now)
                 end
                 local c = T.think_of(r)
                 if c then
-                    if want == "them" and pk.who == "them" and pk.slot ~= who.slot then -- (13.47) from one of the others to another
+                    if want == "them" and pk.who == "them" and pk.slot ~= who.slot and not (A.grab_watch and A.grab_watch[r.name]) then -- (13.95: not in the middle of a hold)
+                        -- (13.47) from one of the others to another
                         A.note(string.format("%s now goes for %s (me %.1f m, them %.1f m)", r.name, who.name, dm, dt))
                         A.mp.count(who)
                         A.mp.n.switched, pk.slot, pk.at, pk.turned = A.mp.n.switched + 1, who.slot, now, true
@@ -47671,7 +47689,7 @@ function A.update(now)
                             pk.tg, A.mj.name = tg, r.name
                             if not A.mj.hooked then A.mj.install() end
                         end
-                        if pk.slot or not A.rg.on then pcall(A.hold_turn, r, pk, now) end -- (12.147; 13.49: the turn is real on the first joiner)
+                        if not A.rg.may(pk) or not A.rg.on then pcall(A.hold_turn, r, pk, now) end -- (12.147; 13.49: the turn is real on the first joiner)
                         pcall(A.ng.mark, r, pk) -- (13.47)
                         if A.body_end.hooked == nil then pcall(A.body_end.install) end -- (13.45)
                         them = them + 1
@@ -52313,7 +52331,66 @@ function S.save(why)
 end
 
 -- The frame calls this: an error inside is written in the journal and the log (once per kind) instead of vanishing in the frame loop's pcall
+-- (13.95, NOT TRIED, 24 Dec, the owner: "jack froze and also didnt go for the joiner") THE BURNING WALK THAT GETS NOWHERE. Seen: out of the car (state Final) he walks up to the player of the game that runs him for
+-- his last hold (Chapter3Battle1FinalClimax), which sets the explosions off and ends the fight with him on the floor. That hold is the level's and works on that game's own player only. With that player where no way
+-- leads he walked on the spot, the car blew up by its own timer 10 s later, and he was left walking there for good. So: STUCK_S on one spot, out of reach, and he is put NEAR me, on a place I have walked over
+-- (in front of me if there is none): the hold and the end are his own from there. Twice at most, only before the explosion, and only in the game that runs him.
+S.last = { STUCK_S = 2.5, SPOT_M = 0.25, REACH_M = 2.2, NEAR_M = 1.6, FAR_M = 3.0, trail = {}, trail_at = -100, n = 0, errors = 0 }
+function S.last.place(x, y, z) -- where to put him: my newest step that is neither under my feet nor out of his reach
+    local L = S.last
+    for i = #L.trail, 1, -1 do
+        local t = L.trail[i]
+        local d = math.sqrt((t.x - x) ^ 2 + (t.z - z) ^ 2)
+        if d >= L.NEAR_M and d <= L.FAR_M and math.abs(t.y - y) < 0.4 then return t.x, t.y, t.z end
+    end
+    if state.local_quat then
+        local fx, _, fz = forward_of(state.local_quat)
+        local n = math.sqrt(fx * fx + fz * fz)
+        if n > 0.01 then return x + fx / n * L.NEAR_M, y, z + fz / n * L.NEAR_M end
+    end
+    return x + L.NEAR_M, y, z
+end
+function S.last.tick(now)
+    local L = S.last
+    if not (S.claim and S.claim.by == "me" and S.car and S.car.comp) then L.trail, L.since, L.n = {}, nil, 0 return end
+    if now - L.trail_at < 0.2 then return end
+    if now - L.trail_at > 1 then L.since = nil end -- (a pause is no standing still)
+    L.trail_at = now
+    local x, y, z = S.player_pos()
+    if not x then return end
+    local e = L.trail[#L.trail]
+    if not e or (e.x - x) ^ 2 + (e.z - z) ^ 2 > 0.16 then
+        L.trail[#L.trail + 1] = { x = x, y = y, z = z }
+        if #L.trail > 30 then table.remove(L.trail, 1) end
+    end
+    if S.fsm_state(S.car) ~= "Final" or L.n >= 2 then L.since = nil return end
+    local jack = S.car.comp:get_field("Enemy")
+    if not jack then return end
+    local node = jack:call("getComponent(System.Type)", sdk.typeof("via.motion.Motion")):call("getLayer", 0):call("get_HighestWeightMotionNode")
+    local p = jack:call("get_Transform"):call("get_Position")
+    local walking = tostring(node and node:call("get_MotionName")):find("BurningWalk", 1, true) ~= nil
+    local out = math.sqrt((p.x - x) ^ 2 + (p.z - z) ^ 2) > L.REACH_M or math.abs(p.y - y) > 1.5
+    if not walking or not out or not L.since or (p.x - L.x) ^ 2 + (p.z - L.z) ^ 2 > L.SPOT_M ^ 2 then
+        L.since, L.x, L.z = walking and out and now or nil, p.x, p.z
+        return
+    end
+    if now - L.since < L.STUCK_S or (CFG.guard and CFG.guard.why(now)) then return end
+    L.since, L.n = nil, L.n + 1
+    local tx, ty, tz = L.place(x, y, z)
+    S.note(string.format("burning Jack walks on the spot %.1f m from me: put at %.1f %.1f %.1f, where I have walked", math.sqrt((p.x - x) ^ 2 + (p.z - z) ^ 2), tx, ty, tz))
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function() -- inside the game's own turn
+        local ok, err = pcall(function()
+            local xf, pos = jack:call("get_Transform"), Vector3f.new(tx, ty + 0.02, tz)
+            local mc = jack:call("getComponent(System.Type)", sdk.typeof("app.MovementController"))
+            if mc then mc:call("warp(via.vec3, via.Quaternion)", pos, xf:call("get_Rotation")) end
+            xf:call("set_Position", pos)
+        end)
+        if not ok then L.errors, L.last_error = L.errors + 1, tostring(err):sub(1, 100) end
+    end
+end
+
 function S.frame(now, dt)
+    pcall(S.last.tick, now) -- (13.95)
     local ok, err = pcall(S.update, now, dt)
     if ok then return end
     S.n.errors = S.n.errors + 1
@@ -53163,12 +53240,24 @@ end
 -- when they are gone or say nothing (an older version), not on the title or in a DLC menu, and my own menu ends it.
 CFG.together = { on = true, MSG = 76, MAX_S = 60, MIN_LOAD_S = 3, BOTH_S = 120, HEARD_S = 15, NOT_IN = { [3] = true, [28] = true, [33] = true, [36] = true }, sent_at = -100, n = { waits = 0, longest_s = 0, let_go = 0 } }
 net_on(CFG.together.MSG, function(p)
-    local b, ch = tostring(p):match("^([01])|(%d+)$")
+    local b, ch, who = tostring(p):match("^([01])|(%d+)|?(.*)$")
     if not b then return end
     local T, now = CFG.together, os.clock()
+    if who ~= "" then T.all = T.all or {} T.all[who] = { at = now, ch = tonumber(ch), busy = b == "1" } end -- (13.95) three or four: each by name
     T.their_at, T.their_ch = now, tonumber(ch)
     T.their_busy = b == "1"
 end)
+-- (13.95, NOT TRIED) in a lobby of 3 or 4: the first of the others who is not in yet (name, there = loading the same or not begun, heard = says something at all)
+function CFG.together.last_one(now)
+    local T, heard = CFG.together, false
+    for who, e in pairs(T.all or {}) do
+        if now - e.at < T.HEARD_S then
+            heard = true
+            if e.busy and e.ch == T.wait_ch or T.wait_both ~= nil and e.ch ~= T.wait_ch then return who, true, true end
+        end
+    end
+    return nil, false, heard
+end
 function CFG.together.tick(now)
     local T, busy = CFG.together, CFG.busy.busy
     local ch = CFG.story.my_chapter() or 0
@@ -53178,7 +53267,7 @@ function CFG.together.tick(now)
     end
     if (busy ~= T.told or now - T.sent_at >= 2) and peer_present(now) then
         T.told, T.sent_at = busy, now
-        net_send(T.MSG, (busy and "1|" or "0|") .. ch)
+        net_send(T.MSG, (busy and "1|" or "0|") .. ch .. CFG.mp.sign())
     end
     if T.was and not busy then
         local both = T.both_at and now - T.both_at < T.BOTH_S
@@ -53193,6 +53282,10 @@ function CFG.together.why(now) -- why my game stands still, or nil
     local who = state.remote_name or CFG.DEFAULT_NAME
     local here = peer_present(now) and T.their_at and now - T.their_at < T.HEARD_S
     local there = T.their_busy and T.their_ch == T.wait_ch or T.wait_both ~= nil and T.their_ch ~= T.wait_ch -- (loading the same, or after a start for both still where they were: the episode can be loaded before the start)
+    if CFG.mp.lobby4() and next(T.all or {}) then -- (13.95)
+        local w, still, heard = T.last_one(now)
+        who, here, there = w or "everyone", peer_present(now) and heard, still
+    end
     local over = not here and "they are not here" or not there and "they are in" or now - T.wait_at > T.MAX_S and "waited long enough" or CFG.busy.busy and "my game loads again"
         or CFG.menu and CFG.menu.open and "my own menu is open" or nil
     if over then
@@ -60668,7 +60761,9 @@ end
 -- game's own switch), and once stretched its script enters "Wait". Then it went off by itself, in the other game too (CFG.bombs).
 CFG.traps.CLEAR_M, CFG.traps.wire, CFG.traps.wire_at = 0.9, {}, -100
 function CFG.traps.clear(h, z, len) -- nobody in the line that runs from h along z
-    for _, q in ipairs({ state.local_pos or false, state.render_pos or (state.remote and state.remote.pos) or false }) do
+    local who = { state.local_pos or false, state.render_pos or (state.remote and state.remote.pos) or false }
+    for _, p in pairs(CFG.mp.peers) do who[#who + 1] = p.target or false end -- (13.95) players 3 and 4
+    for _, q in ipairs(who) do
         if q and type(q.x) == "number" and type(q.z) == "number" then
             local t = math.max(0, math.min(len, (q.x - h.x) * z.x + (q.z - h.z) * z.z))
             if (q.x - h.x - z.x * t) ^ 2 + (q.z - h.z - z.z * t) ^ 2 < CFG.traps.CLEAR_M ^ 2 then return false end
@@ -60752,7 +60847,7 @@ end)
 -- (13.94, 24 Dec) BEDROOM: MARGUERITE FINDS THE SAME FAULTS IN BOTH GAMES (the owner's choice: a failed check hits both players). Read in re7.exe: her look (BedRoomManager.checkGimickNG) goes through nine things
 -- (BedRoomMonitoringGimick). Each game tells which of its things are out of place (kind 80, by their order in the room); the other one's count as out of
 -- place too. The straps (MotherCheckArmLock) are about one's own player: not told.
-CFG.bedroom = { on = true, MSG = 80, CHAPTER = 29, EVERY = 0.5, AGAIN_S = 2, FRESH_S = 6, at = -100, sent_at = -100, theirs = {}, n = { told = 0, heard = 0, forced = 0, errors = 0 } }
+CFG.bedroom = { on = true, MSG = 80, CHAPTER = 29, EVERY = 0.5, AGAIN_S = 2, FRESH_S = 6, at = -100, sent_at = -100, by = {}, n = { told = 0, heard = 0, forced = 0, errors = 0 } }
 function CFG.bedroom.things()
     local m = sdk.get_managed_singleton("app.BedRoom.BedRoomManager")
     local l, out = m and m:get_field("MonitoringGimickList"), {}
@@ -60774,18 +60869,49 @@ function CFG.bedroom.install()
         if not (m and pcall(sdk.hook, m, function()
             pcall(function()
                 local now = os.clock()
-                if not B.on or CFG.story.my_chapter() ~= B.CHAPTER or not B.heard_at or now - B.heard_at > B.FRESH_S or next(B.theirs) == nil then return end
+                if not B.on or CFG.story.my_chapter() ~= B.CHAPTER then return end
+                local theirs = B.faults(now)
+                local failed = B.failed_at and now - B.failed_at < B.FAILED_S
+                if next(theirs) == nil and not failed then return end
                 B.looked_at = now
-                for i, t in ipairs(B.things()) do
-                    if B.theirs[i] and not t.name:find("ArmLock", 1, true) and t.g:call("get_isMotherCheckOK") == true then
+                local things = B.things()
+                if failed then -- (13.95) she found something in the other game on this very visit: here too, also when nothing is out of place any more
+                    local any = false
+                    for i, t in ipairs(things) do any = any or theirs[i] or not t.name:find("ArmLock", 1, true) and t.g:call("get_isMotherCheckOK") == false end
+                    if not any then for i, t in ipairs(things) do if not t.name:find("ArmLock", 1, true) then theirs[i] = true break end end end
+                end
+                for i, t in ipairs(things) do
+                    if theirs[i] and not t.name:find("ArmLock", 1, true) and t.g:call("get_isMotherCheckOK") == true then
                         t.g:call("set_isMotherCheckOK", false)
                         B.n.forced = B.n.forced + 1
                     end
                 end
             end)
             return sdk.PreHookResult.CALL_ORIGINAL
-        end, function(r) return r end)) then B.hooked = false end
+        end, function(r)
+            if name == "checkGimickNG" then pcall(function() if (sdk.to_int64(r) & 1) == 1 then B.found_at = os.clock() end end) end -- (told from the frame: CFG.bedroom.tell_failed)
+            return r
+        end)) then B.hooked = false end
     end
+end
+-- (13.95, NOT TRIED: no failed check was seen in two games yet) A FAILED CHECK IS ONE FOR EVERYBODY. The faults are shared, but the two looks are up to 2 s apart, and somebody can put a thing back in between: then
+-- one was punished and lost their items and the other was not, a dead end (the key item in one game only). So the game whose look failed says so (f), and the other's look on that visit fails as well.
+CFG.bedroom.FAILED_S = 8
+function CFG.bedroom.faults(now) -- what is out of place in the other games, by the order in the room; three or four players: everybody's together
+    local B, out = CFG.bedroom, {}
+    for _, e in pairs(B.by or {}) do if now - e.at <= B.FRESH_S then for i in pairs(e.list) do out[i] = true end end end
+    return out
+end
+function CFG.bedroom.tell_failed(now)
+    local B = CFG.bedroom
+    if not B.found_at then return end
+    local mine = not (B.failed_at and now - B.failed_at < B.FAILED_S)
+    if mine and now - (B.failed_told or -100) > B.FAILED_S and peer_present(now) then
+        B.failed_told = now
+        net_send(B.MSG, "f|1")
+        say("bedroom: she found something out of place here: the other game is told")
+    end
+    B.found_at = nil
 end
 function CFG.bedroom.look(now)
     local B, bad = CFG.bedroom, {}
@@ -60798,7 +60924,7 @@ function CFG.bedroom.look(now)
     if peer_present(now) and (text ~= B.said or now - B.sent_at >= B.AGAIN_S) then
         if text ~= B.said then say("bedroom: out of place here: " .. (#bad > 0 and table.concat(bad, ", ") or "nothing")) end
         B.said, B.sent_at, B.n.told = text, now, B.n.told + 1
-        net_send(B.MSG, text)
+        net_send(B.MSG, text .. CFG.mp.sign())
     end
 end
 -- JOINER (13.94, 24 Dec, the owner: "whats up with marges animations? she seems to be off on the joiners side"): her scenes play in both games by themselves (the same story step), and my copy was put onto the
@@ -60864,8 +60990,8 @@ function CFG.bedroom.tick(now)
     local B = CFG.bedroom
     if not B.on or now - B.at < B.EVERY then return end
     B.at = now
-    if CFG.story.my_chapter() ~= B.CHAPTER or CFG.busy.busy then B.theirs, B.said, B.heard_at, B.answers, B.answered = {}, nil, nil, nil, nil return end
-    for _, f in ipairs({ B.look, B.questions }) do
+    if CFG.story.my_chapter() ~= B.CHAPTER or CFG.busy.busy then B.by, B.said, B.heard_at, B.answers, B.answered, B.found_at, B.failed_at = {}, nil, nil, nil, nil, nil, nil return end
+    for _, f in ipairs({ B.look, B.questions, B.tell_failed }) do
         local ok, err = pcall(f, now)
         if not ok then B.n.errors, B.last_error = B.n.errors + 1, tostring(err):sub(1, 120) end
     end
@@ -60877,11 +61003,15 @@ net_on(CFG.bedroom.MSG, function(payload)
         CFG.bedroom.answers[who] = { r = tonumber(r), at = os.clock() }
         return
     end
-    local list = tostring(payload):match("^n|([%d;]*)$")
-    if not list then return end
     local B = CFG.bedroom
-    B.theirs, B.heard_at, B.n.heard = {}, os.clock(), B.n.heard + 1
-    for i in list:gmatch("%d+") do B.theirs[tonumber(i)] = true end
+    if tostring(payload) == "f|1" then B.failed_at = os.clock() return end
+    local list, name = tostring(payload):match("^n|([%d;]*)|?(.*)$")
+    if not list then return end
+    B.heard_at, B.n.heard = os.clock(), B.n.heard + 1
+    local e = { at = B.heard_at, list = {} }
+    for i in list:gmatch("%d+") do e.list[tonumber(i)] = true end
+    B.by = B.by or {}
+    B.by[name] = e
 end)
 
 -- (13.94, 24 Dec, the owner: "I also want the scrap to be shared too") NIGHTMARE: ONE COUNT OF SCRAP FOR BOTH. Read in re7.exe (app.PlayerJunkPartsManager): what the level gives or takes (the start, a wave's
@@ -61061,19 +61191,20 @@ function CFG.waves.bury(now)
         pcall(function()
             local g = p.inst
             if g == nil or p.s:get_field("IsAlive") ~= true then return end
-            local fam = tostring(g:call("get_Name")):match("^[Ee]m4%d%d%d") or tostring(g:call("get_Name")):match("^[Ee]m3001") -- (the roller Jack the same way: seen, at 0 he walked on; his own death action ended him)
+            local fam = tostring(g:call("get_Name")):match("^[Ee]m4%d%d%d") or tostring(g:call("get_Name")):match("^[Ee]m3001") or tostring(g:call("get_Name")):match("^[Ee]m8001") -- (13.95, NOT TRIED: 8001, the scissors Jack of the last wave, the same way; he gets longer, see slow) (the roller Jack the same way: seen, at 0 he walked on; his own death action ended him)
             if not fam then return end
-            local jack = fam:match("3001$") and "Em3001." or ""
+            local jack = fam:match("3001$") and "Em3001." or fam:match("8001$") and "Em8001." or ""
+            local slow = fam:match("8001$") and 12 or 0 -- (his death may be a scene of its own: the generator only ends him when nothing came of it for long)
             local dc = g:call("getComponent(System.Type)", sdk.typeof("app." .. jack .. fam .. "DamageController"))
             if (tonumber(dc:get_field("HealthInfo"):get_field("Health")) or 1) > 0 then return end
             local z = W.zero[p.id] or { at = now }
             seen[p.id] = z
-            if now - z.at >= W.DEAD_END_S + (jack ~= "" and 8 or 0) and not z.ended then
+            if now - z.at >= W.DEAD_END_S + (jack ~= "" and 8 or 0) + slow and not z.ended then
                 z.ended = true
                 W.n.buried = (W.n.buried or 0) + 1
                 CFG.marg.jobs[#CFG.marg.jobs + 1] = function() pcall(function() sdk.get_managed_singleton("app.EnemyGeneratorManager"):call("requestKill", p.s) end) end
                 say("nightmare: a Molded with no health left was still up: ended")
-            elseif now - z.at >= W.DEAD_ASK_S and not z.asked then
+            elseif now - z.at >= W.DEAD_ASK_S + slow / 3 and not z.asked then
                 z.asked = true
                 CFG.marg.jobs[#CFG.marg.jobs + 1] = function() pcall(function() g:call("getComponent(System.Type)", sdk.typeof("app." .. jack .. fam .. "ActionController")):call("requestDeadAction") end) end
             end
