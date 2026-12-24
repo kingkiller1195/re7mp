@@ -2,6 +2,33 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 58
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 58. These changes were tried in linked copies of the game on one PC, mostly by starting each scene by hand, not yet in a normal online session, so please send a bug report from every player if something is wrong.
+
+**Local / split screen for 3 and 4 players (experimental)**
+
+- Pick 2, 3 or 4 players in the launcher, and a controller for each. One player can use keyboard and mouse.
+- Player 1 has the bigger window: half the screen with 3 players, two thirds with 4. It works for the vertical and the horizontal split.
+- **It needs a lot of memory: about 8 GB for each game.** The launcher warns you when your PC may not have enough. We tried 3 games up to the main menu, but not 3 together in a save, and not 4 at all.
+- The DLC now works in local co-op too. Before, Extra Content was missing.
+
+**Main game**
+
+- **Burning Jack at the end of the garage fight:** he always does his last grab now. Before, he could be left standing there if the host was too far away.
+- **The other player's body** appears a few seconds after loading. Before, it could take up to two minutes when a scene was playing.
+- **Lobbies of 3 or 4:** enemies can now really grab players 3 and 4. Tried with Jack and player 3.
+
+**Banned Footage (experimental)**
+
+- **Bedroom:** Marguerite should no longer be invisible for the joining player. If one player leaves something out of place, both are punished.
+- **Nightmare:** the Jack with the scissors in the last wave should now die properly and be able to grab the joining player. Not tried in the game.
+- **Lobbies of 3 or 4:** traps, scrap, waves and the room check now reach players 3 and 4. Not tried in the game.
+
+Thanks to **Croissant** for probing the RE Engine with us and sharing what he found.
+
+Please send `debug.json` (Open data folder) with any bug report.
+
 ## v0.13 alpha 57
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 57. These changes were tried in two linked copies of the game on one PC, mostly by starting each scene by hand, not yet in a normal online session, so please send a bug report from every player if something is wrong.

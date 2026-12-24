@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.95 (24 Dec, in work, NOT released), by Claude A: local co-op for 3 and 4, and fixes written without a game
+## 13.95 (24 Dec, v0.13 alpha 58), by Claude A: local co-op for 3 and 4, and fixes written without a game
 
 **Local co-op for 3 and 4 players**
 - Three and four are linked inside the launcher (`src/local_link.hpp`: an `ISteamApi` that hands messages over in memory, made-up ids, nothing reaches Steam); the lobby code runs on it unchanged. Two players keep the TCP link.
