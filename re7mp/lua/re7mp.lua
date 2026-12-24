@@ -11805,7 +11805,7 @@ local function enemy_update(now, dt)
             -- (12.113, the owner: "The dinner scene didnt load for me") the joiner's 12.112 file and probe: the dinner's controller (c03e00_00) started, its Jack was given his AI back
             -- (1738.5), then this check found him "over 2 m from the host's in an event just started" and took him again with 8 components off (1739.3): the dinner ended after 2.0 s
             -- (probe: "event ends: c03e00_00_Controller (ran 2.0 s)"). A scene that has just started owns its actors: the check runs only in the "just ended" window now.
-            if not solo_why and ev_why == "a cutscene just ended" and e and e.alive and not e.inactive and e.rx then
+            if not solo_why and ev_why == "a cutscene just ended" and e and e.alive and not e.inactive and e.rx and not (CFG.bedroom and CFG.bedroom.own(root, now, e)) then
                 local okp, p = pcall(function() return root.xf:call("get_Position") end)
                 -- (13.51, 23 Dec, the owner: "after the bathroom cutscene he just stands there for the joiner and teleports to the host jack positions") HOUSE JACK stays on the host's as soon as my scene is
                 -- over: put back at 2 m and let go again a frame later, he stood and jumped for 4 s (joiner 4054.9-4058.2). A scene that follows takes him back ("an event just started" comes first).
@@ -39812,7 +39812,6 @@ end
 CFG.story.SCENE_RULES = { c03e01_00 = "move", c03e01_01 = "env", c03e01_02 = "env", c03e01_03 = "env", c03e21_01 = "env", c03e21_02 = "env",
     c00e62_01 = "own", -- (13.51) the ship's tape: Alan's piece in the last hallway, each player's own sensor starts it: nobody is moved or shown the end for it
     c04e75_00 = "own", -- (13.74, 23 Dec, the owner: "evelyn jumpscare after the ship monitor should be per person"): 21841 looks where the player of ITS OWN game stands; the joiner's was played by hand on the host's
-    c07e10_80 = "play", -- (12.67) Bedroom: Marguerite's reply to the first answer, played for both where they lie
     -- (13.43, 22 Dec, the owner: "when someone enters a password for the lucas door it should kick the other player out too", then "kick the player out should not force them to the keypad")
     -- the trap room code: the 03:49 joiner file played c03e41_00, _01 and _02 at the host's place (story.recent_events, 54.05,-0.60,22.19), moved there for _00. Played for both now, nobody moved.
     c03e41_00 = "play", c03e41_01 = "play", c03e41_02 = "play",
@@ -60691,6 +60690,11 @@ end
 -- c07e10_10 goes on after she has left: once she was put away in a scene, that scene does not count any more.
 CFG.bedroom.HERS = {}
 for id in ("10_10 10_60 10_70 10_80 10_90 11_10 11_20 11_50 11_60 11_70 11_80 11_81 11_87 11_90 11_91 12_10 12_20 12_60 12_91 14_00 14_01 15_00 16_00 16_50 17_00 17_01 17_90"):gmatch("%S+") do CFG.bedroom.HERS["c07e" .. id] = true end
+-- (the owner, 24 Dec: "joiner marge was frozen") c07e11_91 was started in the joiner's game by hand for the host's: a scene started that way has nobody in it (the level's own step ties her body to it). She stood on
+-- the last frame of the scene before and c07e11_91 never ended there. The level of each game starts every Bedroom scene itself (300_Mother_CentralPoint and the answers are shared), so none is played by hand.
+for id in pairs(CFG.bedroom.HERS) do CFG.story.SCENE_RULES[id] = "own" end
+for i = 0, 14 do CFG.story.SCENE_RULES[string.format("c07e19_%02d", i)] = "own" end
+for _, id in ipairs({ "c07e10_00", "c07e15_01", "c07e12_80", "c07e12_90" }) do CFG.story.SCENE_RULES[id] = "own" end
 CFG.bedroom.left = {}
 function CFG.bedroom.own(root, now, e)
     local B = CFG.bedroom
