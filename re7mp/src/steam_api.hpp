@@ -233,6 +233,41 @@ inline uint32_t registry_vdf_active_number(const std::string& vdf, const std::st
 inline uint32_t parse_registry_vdf_active_user(const std::string& vdf) { return registry_vdf_active_number(vdf, "activeuser"); }
 inline uint32_t parse_registry_vdf_active_pid(const std::string& vdf) { return registry_vdf_active_number(vdf, "pid"); }
 
+// (13.88) The minutes this account has played `app`, from Steam's own userdata\\<account>\\config\\localconfig.vdf ("<app>" { ... "Playtime" "<minutes>" ... }); -1 = not in the file.
+// The app's number is in that file several times (tickets, settings): only a block that has "Playtime" itself counts. Nothing else of the file is kept.
+inline int parse_app_playtime(const std::string& vdf, int app) {
+    const std::string head = "\"" + std::to_string(app) + "\"";
+    for (size_t at = vdf.find(head); at != std::string::npos; at = vdf.find(head, at + 1)) {
+        size_t i = at + head.size();
+        while (i < vdf.size() && (vdf[i] == ' ' || vdf[i] == '\t' || vdf[i] == '\r' || vdf[i] == '\n')) ++i;
+        if (i >= vdf.size() || vdf[i] != '{') continue;
+        int depth = 0;
+        bool is_key = true;
+        std::string key;
+        for (; i < vdf.size(); ++i) {
+            const char c = vdf[i];
+            if (c == '{') { ++depth; is_key = true; }
+            else if (c == '}') { is_key = true; if (--depth == 0) break; }
+            else if (c == '"') {
+                std::string word;
+                for (++i; i < vdf.size() && vdf[i] != '"'; ++i) {
+                    if (vdf[i] == '\\' && i + 1 < vdf.size()) ++i;
+                    word += vdf[i];
+                }
+                if (is_key) {
+                    key = word;
+                    for (auto& ch : key) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+                } else if (depth == 1 && key == "playtime") {
+                    if (word.empty() || word.size() > 8 || word.find_first_not_of("0123456789") != std::string::npos) return -1;
+                    return std::stoi(word);
+                }
+                is_key = !is_key;
+            }
+        }
+    }
+    return -1;
+}
+
 inline uint64_t parse_loginusers_most_recent(const std::string& vdf) {
     // (12.72, 7 Dec SteamOS log: "registry.vdf has no ActiveUser, no SteamUser; Steam started this program") newer Steam writes "mostrecent" in lower case: case is ignored now,
     // and when no entry is marked, the first account is taken (Steam is known to be running when this is asked).

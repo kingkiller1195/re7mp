@@ -290,6 +290,25 @@ Core& core() {
     return *c;
 }
 
+// (12.120, a function of its own since 13.88) the caller holds c.mu
+bool read_avatar(Core& c, uint64_t id, SteamFriendInfo& f) {
+    if (!(c.friends && c.f_avatar && c.sutils && c.f_img_size && c.f_img_rgba)) return false;
+    const int img = c.f_avatar(c.friends, id);
+    uint32_t w = 0, h = 0;
+    if (img > 0 && c.f_img_size(c.sutils, img, &w, &h) && w > 0 && h > 0 && w <= 256 && h <= 256) {
+        f.avatar_rgba.resize(static_cast<size_t>(w) * h * 4);
+        if (c.f_img_rgba(c.sutils, img, f.avatar_rgba.data(), static_cast<int>(f.avatar_rgba.size()))) {
+            f.avatar_w = static_cast<int>(w);
+            f.avatar_h = static_cast<int>(h);
+            return true;
+        }
+        f.avatar_rgba.clear();
+    } else if (img <= 0 && c.f_reqinfo) {
+        c.f_reqinfo(c.friends, id, false);  // false = the avatar too
+    }
+    return false;
+}
+
 class SteamDyn : public ISteamApi {
 public:
     SteamDyn(std::vector<std::filesystem::path> dirs, int app_id) : dirs_(std::move(dirs)), app_id_(app_id) {}
@@ -352,21 +371,7 @@ public:
             f.state = c.f_fstate ? c.f_fstate(c.friends, id) : 0;
             f.online = f.state != 0;
             // (12.120) the avatar: 0 = none, -1 = Steam is still loading it (asked for below; the picker reads the list again a moment later)
-            if (c.f_avatar && c.sutils && c.f_img_size && c.f_img_rgba) {
-                const int img = c.f_avatar(c.friends, id);
-                uint32_t w = 0, h = 0;
-                if (img > 0 && c.f_img_size(c.sutils, img, &w, &h) && w > 0 && h > 0 && w <= 256 && h <= 256) {
-                    f.avatar_rgba.resize(static_cast<size_t>(w) * h * 4);
-                    if (c.f_img_rgba(c.sutils, img, f.avatar_rgba.data(), static_cast<int>(f.avatar_rgba.size()))) {
-                        f.avatar_w = static_cast<int>(w);
-                        f.avatar_h = static_cast<int>(h);
-                    } else {
-                        f.avatar_rgba.clear();
-                    }
-                } else if (img <= 0 && c.f_reqinfo) {
-                    c.f_reqinfo(c.friends, id, false);  // false = the avatar too
-                }
-            }
+            read_avatar(c, id, f);
             if (f.online && c.f_fgame) {
                 std::memset(info, 0, sizeof(info));
                 if (c.f_fgame(c.friends, id, info)) {
@@ -510,6 +515,14 @@ std::vector<SteamFriendInfo> steam_friends_once(const std::vector<std::filesyste
     }
     if (list.empty()) err = "Steam lists no friends for this account (or it has not loaded them yet: try again in a few seconds)";
     return list;
+}
+
+bool steam_avatar_now(uint64_t id, SteamFriendInfo& out) {  // (13.88)
+    Core& c = core();
+    std::unique_lock<std::mutex> g(c.mu, std::try_to_lock);  // (the window asks: it never waits for the link's own calls)
+    if (!g.owns_lock() || !c.ready || id == 0) return false;
+    out.id = id;
+    return read_avatar(c, id, out);
 }
 
 // (12.120) Sends Steam's game invite to a friend with this program's own Steam connection (started for the call, or the one already open).

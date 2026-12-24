@@ -432,6 +432,9 @@ void Engine::run() {
     // (13.55) BioRand seeds, launcher to launcher (biorand_seed.hpp): everybody tells the host its own, the host tells everybody all of them. Sent when something changed
     // and every 20 s (a message to player 3 or 4 is not sent again when it is lost). An older launcher has no use for it and drops it.
     std::map<uint64_t, SeedNote> seeds;
+    std::map<uint64_t, int> minutes;  // (13.88) each player's time on RE7, as their own exe says it
+    Clock::time_point hours_sent_at{};
+    bool hours_send_now = true;
     bool seed_send_now = false;
     Clock::time_point seed_sent_at{};
     std::string seed_told;  // what was last said in the log
@@ -443,6 +446,14 @@ void Engine::run() {
         SeedNote& old = seeds[whose];
         if (old.state != n.state || old.seed != n.seed || old.fingerprint != n.fingerprint) seed_send_now = true;  // the host passes it on; a joiner answers with its own
         old = n;
+    };
+    auto hours_heard = [&](uint64_t from, const std::string& payload) {  // (13.88) the seeds' rules: only the host speaks for others
+        uint64_t whose = 0;
+        int m = 0;
+        if (!parse_hours(payload, whose, m) || whose == lobby.self() || !lobby.has(whose) || (whose != from && from != lobby.host())) return;
+        const auto old = minutes.find(whose);
+        if (old == minutes.end()) hours_send_now = true;  // somebody new: they get ours (and the host passes theirs on)
+        minutes[whose] = m;
     };
     bool bug_in_ours = false;
     BugProgress bug_get, bug_put;  // (13.66) the files of a bug report: theirs to us, ours to them
@@ -1118,6 +1129,8 @@ void Engine::run() {
                         if (v2_peers.insert(from).second) roster_send_now = seed_send_now = true;
                     } else if (xk == kMsgSeed) {  // (13.55)
                         seed_heard(from, xp);
+                    } else if (xk == kMsgHours) {  // (13.88)
+                        hours_heard(from, xp);
                     } else if (lobby.i_host() && lobby.has(from) && xk < 65000) {
                         // (13.30) step 4a: a script message from player 3 or 4. Taken once (they send it again until confirmed); a report ("up") goes to the
                         // host's script only, a world change ("fwd") to the host's script and on to the other joiners; anything else stays dropped
@@ -1288,6 +1301,23 @@ void Engine::run() {
                                 if (kv.first != id && kv.first != lobby.self() && lobby.has(kv.first) && !kv.second.state.empty()) send_one(id, kMsgSeed, seed_msg_text(kv.first, kv.second));
                     }
                 }
+                {   // (13.88) the hours: on news, else once a minute
+                    int mine_m = -1;
+                    {
+                        std::lock_guard<std::mutex> g(mu_);
+                        mine_m = my_minutes_;
+                    }
+                    if (mine_m >= 0) minutes[lobby.self()] = mine_m;
+                    if (hours_send_now || now - hours_sent_at >= seconds(60)) {
+                        hours_send_now = false;
+                        hours_sent_at = now;
+                        std::vector<uint64_t> to{lobby_peer_};
+                        if (steam_) for (uint64_t x : steam_->extra_ids()) to.push_back(x);
+                        for (uint64_t id : to)
+                            for (const auto& kv : minutes)
+                                if (kv.first != id && (kv.first == lobby.self() || (lobby.i_host() && lobby.has(kv.first)))) send_one(id, kMsgHours, hours_text(kv.first, kv.second));
+                    }
+                }
                 if (!lobby.i_host()) send_one(lobby_peer_, kMsgRoster, kRosterHello);  // (13.24) "this exe takes rosters and kicks" (an older host's script drops it)
             }
             if (!st.remote_name.empty()) lobby.set_name(lobby_peer_, st.remote_name);  // (13.27) not blanked while the new one's name is on its way
@@ -1304,6 +1334,8 @@ void Engine::run() {
             st.lobby_line = line;
             // (12.117) the launcher lists the players one per row (the host first)
             st.lobby_rows.clear();
+            st.lobby_who.clear();
+            for (auto it = minutes.begin(); it != minutes.end();) it = it->first != lobby.self() && !lobby.has(it->first) ? minutes.erase(it) : std::next(it);  // (13.88)
             st.lobby_ids.clear();  // (13.24) the same order: who a row's Kick removes (0 = no Kick on that row)
             st.seed_text.clear();  // (13.55)
             st.seed_clash = false;
@@ -1313,7 +1345,8 @@ void Engine::run() {
                 for (const auto& m : lobby.members()) {
                     if ((m.id == lobby.host()) != (pass == 0)) continue;
                     // (13.24) a lobby's other players (not the primary) are reachable when their own link is up
-                    const bool here = (steam_ && m.id != lobby_peer_ && m.id != lobby.self()) ? steam_->extra_connected(m.id) : reachable;
+                    // (13.88) only the host has a link of its own to each of them: a joiner takes the others from the host's list (they read "Not connected" there until now)
+                    const bool here = (steam_ && lobby.i_host() && m.id != lobby_peer_ && m.id != lobby.self()) ? steam_->extra_connected(m.id) : reachable;
                     const bool them_host = m.id == lobby.host() && m.id != lobby.self();
                     std::string row = (m.id == lobby.self() ? lobby.name_of(m.id) + " (you)" : lobby.name_of(m.id));
                     if (m.id == lobby.host()) row += them_host && !here ? "\tHost (not connected)" : "\tHost";
@@ -1328,7 +1361,9 @@ void Engine::run() {
                         if (!text.empty()) st.seed_text += (st.seed_text.empty() ? "" : "\n") + text;
                         if (seeds_clash(sm)) st.seed_clash = true;
                     }
+                    if (const auto h = minutes.find(m.id); h != minutes.end()) row += "\t" + hours_shown(h->second);  // (13.88) the third column
                     st.lobby_rows.push_back(row);
+                    st.lobby_who.push_back(steam_ ? m.id : 0);
                     st.lobby_ids.push_back((lobby.i_host() && m.id != lobby.self()) ? m.id : 0);
                 }
             }
@@ -1369,6 +1404,7 @@ void Engine::run() {
             st.i_am_host = true;
             st.lobby_line = "You (host), Ethan's friend";
             st.lobby_rows = {"You\tHost", "Ethan's friend (test bot)\tJoined"};
+            st.lobby_who = {0, 0};
         }
         if (my_account != 0 && save_sync_on) {
             if (!reachable) {
@@ -2164,6 +2200,8 @@ void Engine::run() {
                                 }
                             } else if (m_kind == kMsgSeed) {  // (13.55) exe to exe
                                 seed_heard(lobby_peer_, m_payload);
+                            } else if (m_kind == kMsgHours) {  // (13.88) exe to exe
+                                hours_heard(lobby_peer_, m_payload);
                             } else if (m_kind == kMsgKick) {  // (13.24) exe to exe: the host removed someone (only the one named stops)
                                 uint64_t kid = 0;
                                 if (parse_kick(m_payload, kid) && kid == lobby.self() && !lobby.i_host()) {

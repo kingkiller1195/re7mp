@@ -85,6 +85,26 @@ inline bool parse_kick(const std::string& s, uint64_t& id) {
     return lobby_parse_u64(s.substr(hn), id) && id != 0;
 }
 
+// (13.88, the owner: "show how many hours they have on re7") kMsgHours, exe to exe: "hours|1|<id of the player>|<minutes>". Every exe reads its own player's minutes from Steam's files on that PC
+// (parse_app_playtime) and tells the others in the lobby, the host passes the joiners' on; Steam itself does not tell one player another's hours. An older exe never sends one: nothing is shown.
+constexpr uint16_t kMsgHours = 65007;
+inline std::string hours_text(uint64_t id, int minutes) { return "hours|1|" + std::to_string(id) + "|" + std::to_string(minutes); }
+inline bool parse_hours(const std::string& s, uint64_t& id, int& minutes) {
+    static const char kHead[] = "hours|1|";
+    const size_t hn = sizeof(kHead) - 1;
+    if (s.size() <= hn || s.size() > 60 || s.compare(0, hn, kHead) != 0) return false;
+    const size_t bar = s.find('|', hn);
+    uint64_t m = 0;
+    if (bar == std::string::npos || !lobby_parse_u64(s.substr(hn, bar - hn), id) || id == 0 || !lobby_parse_u64(s.substr(bar + 1), m) || m > 10000000) return false;
+    minutes = static_cast<int>(m);
+    return true;
+}
+// for the lobby row: "313 h on RE7"; "" = not known
+inline std::string hours_shown(int minutes) {
+    if (minutes < 0) return std::string();
+    return (minutes < 60 ? std::string("under 1") : std::to_string(minutes / 60)) + " h on RE7";
+}
+
 // The next host, at random among the joiners (not the host itself). 0 when there is nobody to pass it to.
 inline uint64_t pick_next_host(const std::vector<uint64_t>& joiners, std::mt19937_64& rng) {
     if (joiners.empty()) return 0;

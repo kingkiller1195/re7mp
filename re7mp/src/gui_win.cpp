@@ -781,6 +781,19 @@ std::vector<fs::path> steam_dll_dirs() {
 // The Steam ID of the account signed in to Steam right now (0 when Steam is not running).
 uint64_t my_steam_id() { return steam64_from_account(steam_active_user()); }
 
+// (13.88) The minutes this player has on RE7, from Steam's own file for the account signed in now (the newest number Steam wrote; -1 = not known). Only that number leaves the file.
+int my_re7_minutes() {
+    const uint32_t account = steam_active_user();
+    if (account == 0) return -1;
+    for (const fs::path& steam : re8_steam_roots()) {
+        std::ifstream f(steam / L"userdata" / std::to_wstring(account) / L"config" / L"localconfig.vdf", std::ios::binary);
+        if (!f) continue;
+        const std::string vdf((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+        if (const int m = parse_app_playtime(vdf, kSteamAppIdRe7); m >= 0) return m;
+    }
+    return -1;
+}
+
 // (12.35) The Steam name for the "Your name" box: the PersonaName (what friends see) of the account signed in now, or failing that the one signed in last, from Steam's
 // own config\loginusers.vdf. Never the login name. "" when Steam is not installed or the file has no such account.
 std::string steam_persona_now() {
@@ -949,6 +962,57 @@ void fp_fill() {
 // ---- (13.24) the lobby rows: name, state, and a Kick box the host can click (two players too) --------------------------------------------------------
 RECT lobby_kick_rect(const RECT& item) { return RECT{item.right - S(46), item.top + S(1), item.right - S(4), item.bottom - S(1)}; }
 
+// (13.88, the owner: "make the launcher show the steam pfp of the person that has joined in the lobby section of the exe to the left of their name") Each player's Steam picture, by Steam ID.
+// Steam loads it when it is first asked for, so the timer asks once a second until it is here (every 30 s after a minute without one). Until then, and over TCP: their first letter.
+struct LobbyPic { SteamFriendInfo f; int tries = 0; ULONGLONG at = 0; };
+std::map<uint64_t, LobbyPic> g_lobby_pics;
+std::vector<uint64_t> g_lobby_who;  // whose picture each row shows (0 = none)
+
+void lobby_pics_tick() {
+    for (const uint64_t id : g_lobby_who) {
+        if (account_from_steam64(id) == 0) continue;
+        LobbyPic& p = g_lobby_pics[id];
+        const ULONGLONG now = GetTickCount64();
+        if (!p.f.avatar_rgba.empty() || (p.at != 0 && now - p.at < (p.tries < 60 ? 1000u : 30000u))) continue;
+        p.at = now;
+        ++p.tries;
+        if (steam_avatar_now(id, p.f)) InvalidateRect(g.st_remote, nullptr, FALSE);
+    }
+}
+
+void draw_avatar(HDC dc, const RECT& ar, const SteamFriendInfo* f, const std::wstring& name) {
+    const int w = ar.right - ar.left, h = ar.bottom - ar.top;
+    if (f && !f->avatar_rgba.empty() && f->avatar_w > 0 && f->avatar_h > 0) {
+        std::vector<uint8_t> bgra(f->avatar_rgba.size());
+        for (size_t i = 0; i + 3 < bgra.size(); i += 4) {
+            bgra[i] = f->avatar_rgba[i + 2];
+            bgra[i + 1] = f->avatar_rgba[i + 1];
+            bgra[i + 2] = f->avatar_rgba[i];
+            bgra[i + 3] = 255;
+        }
+        BITMAPINFO bi{};
+        bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
+        bi.bmiHeader.biWidth = f->avatar_w;
+        bi.bmiHeader.biHeight = -f->avatar_h;  // top-down
+        bi.bmiHeader.biPlanes = 1;
+        bi.bmiHeader.biBitCount = 32;
+        bi.bmiHeader.biCompression = BI_RGB;
+        SetStretchBltMode(dc, HALFTONE);
+        SetBrushOrgEx(dc, 0, 0, nullptr);
+        StretchDIBits(dc, ar.left, ar.top, w, h, 0, 0, f->avatar_w, f->avatar_h, bgra.data(), &bi, DIB_RGB_COLORS, SRCCOPY);
+        return;
+    }
+    HBRUSH gb = CreateSolidBrush(RGB(90, 96, 92));  // no picture (yet): the first letter on a grey square
+    FillRect(dc, &ar, gb);
+    DeleteObject(gb);
+    const wchar_t first[2] = {name.empty() ? L'?' : static_cast<wchar_t>(towupper(name[0])), 0};
+    SetBkMode(dc, TRANSPARENT);
+    SetTextColor(dc, RGB(240, 240, 240));
+    RECT tr = ar;
+    DrawTextW(dc, first, 1, &tr, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+}
+
+// (13.88) a row is "<name>\t<state>[\t<hours>]": the picture, the name, the state, and the hours on the right (before Kick)
 void lobby_row_draw(const DRAWITEMSTRUCT* d) {
     const auto pal = ui_theme::palette(g.dark);
     HBRUSH b = CreateSolidBrush(rgb_of(pal.edit_bg));
@@ -961,19 +1025,41 @@ void lobby_row_draw(const DRAWITEMSTRUCT* d) {
     SendMessageW(d->hwndItem, LB_GETTEXT, d->itemID, reinterpret_cast<LPARAM>(text));
     const std::wstring row(text);
     const size_t tab = row.find(L'\t');
-    const std::wstring name = row.substr(0, tab), state = tab == std::wstring::npos ? std::wstring() : row.substr(tab + 1);
+    const std::wstring name = row.substr(0, tab);
+    std::wstring state = tab == std::wstring::npos ? std::wstring() : row.substr(tab + 1), hours;
+    if (const size_t t2 = state.find(L'\t'); t2 != std::wstring::npos) {
+        hours = state.substr(t2 + 1);
+        state.resize(t2);
+    }
     HGDIOBJ of = SelectObject(d->hDC, reinterpret_cast<HFONT>(SendMessageW(d->hwndItem, WM_GETFONT, 0, 0)));
+    int left = S(4);
+    if (d->itemID < g_lobby_who.size()) {  // (a player's row, not "Not connected")
+        const int av = (d->rcItem.bottom - d->rcItem.top) - S(2);
+        const RECT ar{d->rcItem.left + S(3), d->rcItem.top + S(1), d->rcItem.left + S(3) + av, d->rcItem.top + S(1) + av};
+        const auto p = g_lobby_pics.find(g_lobby_who[d->itemID]);
+        draw_avatar(d->hDC, ar, p == g_lobby_pics.end() ? nullptr : &p->second.f, name);
+        left = S(3) + av + S(6);
+    }
     SetBkMode(d->hDC, TRANSPARENT);
     SetTextColor(d->hDC, rgb_of(pal.edit_text));
     const bool kick = d->itemID < g.row_ids.size() && g.row_ids[d->itemID] != 0;
     const RECT kr = lobby_kick_rect(d->rcItem);
     RECT nr = d->rcItem;
-    nr.left += S(4);
-    nr.right = nr.left + S(170);
+    nr.left += left;
+    nr.right = d->rcItem.left + S(186);
     DrawTextW(d->hDC, name.c_str(), -1, &nr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
     RECT sr = d->rcItem;
-    sr.left += S(180);
+    sr.left += S(192);
     sr.right = kick ? kr.left - S(4) : sr.right - S(4);
+    if (!hours.empty()) {  // (13.88)
+        SIZE hs{};
+        GetTextExtentPoint32W(d->hDC, hours.c_str(), static_cast<int>(hours.size()), &hs);
+        RECT hr = sr;
+        hr.right -= S(4);
+        hr.left = hr.right - hs.cx;
+        DrawTextW(d->hDC, hours.c_str(), -1, &hr, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+        sr.right = hr.left - S(8);
+    }
     DrawTextW(d->hDC, state.c_str(), -1, &sr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
     if (kick) {
         HBRUSH kb = CreateSolidBrush(RGB(160, 48, 48));
@@ -3847,6 +3933,7 @@ void do_start() {
     }
 
     std::string err;
+    g.engine.set_hours(my_re7_minutes());  // (13.88)
     if (!g.engine.start(cfg, err)) {
         const std::wstring msg = L"Could not start: " + widen(err);
         MessageBoxW(g.hwnd, msg.c_str(), L"Molded Together Launcher", MB_ICONERROR);
@@ -4792,16 +4879,19 @@ void refresh_status() {
     {
         std::wstring all;
         for (const auto& r : st.lobby_rows) all += widen(r) + L"\n";
+        for (uint64_t id : st.lobby_who) all += widen(std::to_string(id)) + L";";  // (13.88)
         for (uint64_t id : st.lobby_ids) all += widen(std::to_string(id)) + L",";  // (13.24) a row that gains or loses its Kick is drawn again
         if (!st.running) all.clear();
         if (all != g.shown[3]) {
             g.shown[3] = all;
             g.row_ids = st.running ? st.lobby_ids : std::vector<uint64_t>{};
+            g_lobby_who = st.running ? st.lobby_who : std::vector<uint64_t>{};  // (13.88)
             SendMessageW(g.st_remote, LB_RESETCONTENT, 0, 0);
             for (const auto& r : st.lobby_rows) if (st.running) SendMessageW(g.st_remote, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(widen(r).c_str()));
             if (!st.running) SendMessageW(g.st_remote, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Not connected"));
         }
     }
+    lobby_pics_tick();  // (13.88)
     // (13.24, the owner: "make the friend ID fill with just the hosts when people have joined and should change when the host is passed")
     if (st.running && st.host_steam_id != 0 && st.host_steam_id != g.shown_host) {
         g.shown_host = st.host_steam_id;
@@ -4954,8 +5044,8 @@ void create_controls() {
     // rows are one list of the players, one per row, the host first, with the button beside it. st_local stays as a hidden control (nothing shows positions now).
     make(L"STATIC", L"Lobby:", 0, 0, 12, 396, 90, 20, -1);
     // (13.24) drawn by lobby_row_draw: the name, the state, and a Kick box on the rows the host may remove (a click on it asks first)
-    g.st_remote = make(L"LISTBOX", L"", LBS_NOINTEGRALHEIGHT | LBS_NOTIFY | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS | WS_VSCROLL, WS_EX_CLIENTEDGE, 110, 394, 388 + kExtraW, 70, IDC_ST_REMOTE);
-    SendMessageW(g.st_remote, LB_SETITEMHEIGHT, 0, S(16));
+    g.st_remote = make(L"LISTBOX", L"", LBS_NOINTEGRALHEIGHT | LBS_NOTIFY | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS | WS_VSCROLL, WS_EX_CLIENTEDGE, 110, 394, 388 + kExtraW, 70 + ui_layout::kLobbyGrow, IDC_ST_REMOTE);
+    SendMessageW(g.st_remote, LB_SETITEMHEIGHT, 0, S(23));  // (13.88) 16 before: the Steam pictures
     {
         int stops[1] = { 150 };
         SendMessageW(g.st_remote, LB_SETTABSTOPS, 1, reinterpret_cast<LPARAM>(stops));
@@ -4967,6 +5057,7 @@ void create_controls() {
     g.lobby4 = make(L"BUTTON", L"4 players (experimental)", BS_AUTOCHECKBOX | tab, 0, 504 + kExtraW, 424, 164, 20, IDC_LOBBY4);
     g.invite = make(L"BUTTON", L"Invite friends...", BS_PUSHBUTTON | tab, 0, 504 + kExtraW, 446, 164, 24, IDC_INVITE);
     EnableWindow(g.give_host, FALSE);
+    g_yoff += ui_layout::kLobbyGrow;  // (13.88) everything under the lobby list, down to the log
     make(L"STATIC", L"Packets:", 0, 0, 12, 472, 90, 20, IDC_ROW_LBL);
     g.st_pkts = make(L"STATIC", L"-", 0, 0, 110, 472, 558 + kExtraW, 20, IDC_ST_PKTS);
     make(L"STATIC", L"", SS_OWNERDRAW, 0, 110, 471, 386 + kExtraW, 22, IDC_ROW_BAR);  // (13.66) over it: what there is to say about the players' BioRand seed

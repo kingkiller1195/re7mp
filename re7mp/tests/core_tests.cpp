@@ -5636,10 +5636,10 @@ static void test_future_ui() {
 
     // The window: wider and taller than the old 680 x 750; the log gives way on a small screen, never below its minimum, and the window fits whenever it can.
     using namespace ui_layout;
-    CHECK(kClientW == 760 && kOldClientW == 680 && kExtraW == 80 && kTopBand == 130 && kLogTop == 680 && kDefaultClientW == 900);  // 12.31: header + strip, death rows, credit line
-    CHECK(client_height(kLogWant) == 982 && client_height(kLogMin) == 892);  // (12.118) +50: the banner
+    CHECK(kClientW == 760 && kOldClientW == 680 && kExtraW == 80 && kTopBand == 130 && kLogTop == 706 && kDefaultClientW == 900);  // 12.31: header + strip, death rows, credit line
+    CHECK(client_height(kLogWant) == 1008 && client_height(kLogMin) == 918);  // (13.88) +26: the pictures in the lobby list;  // (12.118) +50: the banner
     CHECK(fit_log_height(0) == kLogWant && fit_log_height(-5) == kLogWant && fit_log_height(5000) == kLogWant);
-    CHECK(fit_log_height(982) == kLogWant && fit_log_height(981) == kLogWant - 1 && fit_log_height(900) == 78 && fit_log_height(892) == kLogMin &&  // (12.118) +50 here too
+    CHECK(fit_log_height(1008) == kLogWant && fit_log_height(1007) == kLogWant - 1 && fit_log_height(926) == 78 && fit_log_height(918) == kLogMin &&  // (12.118) +50 here too
           fit_log_height(300) == kLogMin && fit_log_height(1) == kLogMin);
     bool steady = true, fits = true;
     int prev = 0;
@@ -6409,6 +6409,15 @@ static void test_lobby4() {
     CHECK(parse_roster("roster|1|1|" + hs + "||" + hs + "~h", back) && back.next == 0);       // an empty next host
     uint64_t k = 0;
     CHECK(parse_kick(kick_text(A), k) && k == A);
+    {   // (13.88) the hours on RE7: the message, the words, and Steam's file (the app's number is in it several times)
+        uint64_t hid = 0;
+        int hm = 0;
+        CHECK(parse_hours(hours_text(A, 18838), hid, hm) && hid == A && hm == 18838);
+        CHECK(!parse_hours("hours|1|0|5", hid, hm) && !parse_hours("hours|1|5", hid, hm) && !parse_hours("hours|1|5|-1", hid, hm) && !parse_hours("hours|1|5|99999999999", hid, hm));
+        CHECK(hours_shown(18838) == "313 h on RE7" && hours_shown(59) == "under 1 h on RE7" && hours_shown(-1).empty());
+        const std::string vdf = "\"x\"\n{\n\t\"418370\"\t\t\"5000}{\"\n\t\"418370\"\n\t{\n\t\t\"minutes\"\t\"30\"\n\t}\n\t\"418370\"\n\t{\n\t\t\"cloud\"\n\t\t{\n\t\t\t\"Playtime\"\t\"7\"\n\t\t}\n\t\t\"Playtime2wks\"\t\"9\"\n\t\t\"Playtime\"\t\t\"18838\"\n\t}\n}";
+        CHECK(parse_app_playtime(vdf, 418370) == 18838 && parse_app_playtime(vdf, 41837) == -1 && parse_app_playtime("\"418370\" { \"Playtime", 418370) == -1 && parse_app_playtime("", 418370) == -1);
+    }
     CHECK(!parse_kick("kick|1|0", k) && !parse_kick("kick|1|x", k) && !parse_kick("kick|2|5", k));
     std::mt19937_64 rng(7);
     CHECK(pick_next_host({}, rng) == 0);

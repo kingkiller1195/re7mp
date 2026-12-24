@@ -4,13 +4,17 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 24 Dec | bodies for players 3 and 4 (`re7mp.lua` CFG.mp), Steam picture and RE7 hours in the launcher lobby (`src/`), DLC plan (docs) | 13.88 |
+| nobody | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 24 Dec, Claude A: 13.87 (turning the stove on) is pushed, not released. Nothing claimed; next free build 13.88, next alpha 54 (ask the owner)
+### 24 Dec, Claude A: 13.88 (bodies for players 3 and 4, Steam picture and hours in the lobby list, DLC plan) is pushed, not released. Nothing claimed; next free build 13.89. Alpha 54 is ON HOLD on the owner's word
+
+- **Next:** a lobby of 3 or 4 real players (bodies, pictures, hours); all of them need this launcher and script. The DLC once it is installed: docs/DLC_PLAN.md. Highest message kind in use: 75 (exe to exe: 65007).
+
+### 24 Dec, Claude A: 13.87 (turning the stove on) is pushed, not released (it goes out with 13.88)
 
 - **Next:** the owner's playtest of the stove in the birthday tape. Details: HANDOFF_NOTES, 13.87.
 

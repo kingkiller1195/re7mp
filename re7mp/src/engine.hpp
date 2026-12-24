@@ -97,6 +97,7 @@ struct Status {
     bool can_give_host = false;  // I host and the other player's exe can take the role
     std::string give_to;         // their name, for the button
     // (13.24) the lobby for up to 4, and Kick (for everyone)
+    std::vector<uint64_t> lobby_who;  // (13.88) the same order as lobby_rows: each player's Steam ID, for their picture; 0 over TCP
     std::vector<uint64_t> lobby_ids;  // the same order as lobby_rows; 0 = not kickable (you, the host, or this exe is not the host)
     uint64_t host_steam_id = 0;       // the host's Steam ID (0 over TCP or before anybody answered): the window shows it in the Steam ID box of a joiner
     bool kicked = false;              // the host removed this player (the link stopped)
@@ -135,6 +136,10 @@ public:
     void set_seed(const SeedNote& n) {  // (13.55) this PC's BioRand seed, told to the other launchers (works while running and before start)
         std::lock_guard<std::mutex> g(mu_);
         seed_note_ = n;
+    }
+    void set_hours(int minutes) {  // (13.88) this player's minutes on RE7 (-1 = not known: nothing is told), for the lobby rows of everyone
+        std::lock_guard<std::mutex> g(mu_);
+        my_minutes_ = minutes;
     }
     // (13.66) The host's seed for the others (seed_share.hpp). Null: nothing to give (any more).
     void set_seed_offer(std::shared_ptr<const SeedOffer> o) {
@@ -215,6 +220,7 @@ private:
     SeedGetHooks seed_get_hooks_;
     std::vector<std::pair<SeedDoing, std::string>> seed_doing_;
     std::atomic<bool> seed_send_stop_{false};
+    int my_minutes_ = -1;  // (13.88, guarded by mu_)
     SeedNote seed_note_;  // (13.55, guarded by mu_) state "" = the window has not looked yet: nothing is sent
 };
 

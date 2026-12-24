@@ -1,5 +1,26 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.88 (not released), 24 Dec, by Claude A: bodies for players 3 and 4, Steam picture and hours in the lobby, the DLC plan
+
+**Bodies for players 3 and 4 (`CFG.crew`, message kind 75)**
+
+- **The owner: "sort a body system for the 4 player lobby".** They were flat blue figures. Now each gets a body copied from the one the other player has already (mesh, head, hands: nothing is loaded by path), with its own animation from the game's clips: stand, walk and run each way, crouch, crawl when downed, arm actions, gun pose, and their weapon in the hand.
+- **Kind 75**, sent only when somebody is in the peers file: `s|<4 hex of the name>|eye height cm|weapon set|act|act2|gun`, and `w|<hex>|<the weapon text of kind 17>`. In `ROUTES.live`. Two players with the same name would share one hex (not handled).
+- When a body cannot be made (3 tries) the blue figure stays. A crash inside it turns it off for the next start (`crew_suspect`).
+- **Seen in one copy with two made-up players:** both bodies up in 0.9 s, walking, crouching, holding and aiming the handgun; the pose the same as the normal partner's beside them; gone when they leave, back when they return; alive after a chapter jump. The second copy, a two-player game, made and sent nothing.
+- **Not seen:** real players 3 and 4, shots, reloads, healing, downed crawl, other weapons than the handgun. **Not in it:** ladders and other scripted moves, enemy grabs, their own character (all wear the body of the first partner), VR hands.
+- Read in a report: `crew_bodies` (stage, what each does, clip, layers, weapon, `failed`, `waits_for`).
+
+**Launcher: the lobby list**
+
+- Steam picture left of the name (`steam_avatar_now`, any player, friend or not), the first letter until it is there and over a direct IP link. Hours on RE7 on the right.
+- **Hours:** Steam does not tell one player another's. Each launcher reads its own player's from Steam's file on that PC (`parse_app_playtime`) and tells the others in the lobby (`kMsgHours`, 65007, exe to exe). An older launcher sends none: nothing is shown. The number is Steam's last written one.
+- **Fixed on the way:** joiners in a 4-player lobby read each other as "Not connected" (only the host has a link to each).
+- The list is 26 higher, so the window is too. **Seen:** the window with made-up rows and pictures; the hours in the lobby simulator (115 of 115). **Not seen:** a real Steam picture in this list (the friend picker uses the same calls).
+- `core_tests.cpp:1341` (direct IP: the joiner reconnects within 2.2 s after the host restarts) fails on the owner's PC, also without this change. Not looked into.
+
+**DLC:** `docs/DLC_PLAN.md`, from files only. Most important: Nightmare and Not a Hero spawn enemies through actions of their own, which our hook does not see.
+
 ## 13.87 (not released), 24 Dec, by Claude A: turning the stove on (Lucas's birthday room, tape and Ethan's)
 
 - **The owner: turning it on did not sync, using things on it did.** Cause proven: `sm1790_StoveBurner01A_OnOff` has two machines and the first one found is its animation's (`Gimmick_Open_PauseStart`), so up to 13.83 no press was ever seen (the 23 Dec files, build 13.67: no stove line at all, the candle's are there). 13.84 (alpha 52) takes the level's own machine.

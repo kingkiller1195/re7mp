@@ -140,6 +140,8 @@ A contains C as its first stage, so nothing is wasted.
 
 ## DLC
 
+**The plan per episode, the rules each one needs and the checklist for the day the DLC is installed: [DLC_PLAN.md](DLC_PLAN.md)** (24 Dec, from the files only).
+
 **Found.**
 
 | DLC | Chapter in the code | State |
