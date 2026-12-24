@@ -3123,9 +3123,12 @@ CFG.mp.ROUTES = {
     all = { 60, 58, 59, 42, 43, 49, 55, 12, 9, 21, 22, 45, 46, 14, 34, 65 }, -- (13.55) 65: a VR player's hands (CFG.vrhands); the host's go to players 3 and 4 too, whose one real body is the host's
     fwd = { 3, 24, 25, 57, 27, 32, 33, 56, 23, 15, 31, 13, 52, 53, 47, 36, 41 },
     up = { 48, 9, 21, 22, 45, 46, 14 },
-    live = { 4, 50, 61, 6, 29, 62, 63, 64, 66, 73, 74 }, -- (13.55) 66: whose game has which BioRand seed (CFG.biorand) -- (13.47) 64: chat and pings with the sender's name -- (13.36) 62: the VR add-on (addons/vr.lua), a downed VR player's hands, 8 a second while they are down: to whoever may help them up
+    live = { 4, 50, 61, 6, 29, 62, 63, 64, 66, 73, 74, 26, 37, 40, 54 }, -- (13.55) 66: whose game has which BioRand seed (CFG.biorand) -- (13.47) 64: chat and pings with the sender's name -- (13.36) 62: the VR add-on (addons/vr.lua), a downed VR player's hands, 8 a second while they are down: to whoever may help them up
     -- (13.59) 73: which room of the map a player is in (CFG.mapmark)
     -- (13.86) 74: what Eveline's face and tentacles have lost in this game (CFG.evbody)
+    -- (13.86, the owner: "work some more on 4 player lobby support") 26 presses, 37 the item box, 40 the steps of puzzles and props, 54 burned nests: until now between the host and the first joiner only,
+    -- so for players 3 and 4 no button, lever, puzzle or box change of anybody happened. Read again: each is matched by the name and place of the thing, or is a plain "+1 / -1", never by who sent it, and
+    -- what is applied is not told back. Live, not fwd: an old press is never pressed again for a player who comes later. The move that goes with a press is shown on the one stand-in, as before.
     -- (13.38) 63: whose left hand is cut off (CFG.armcut), and (13.50) whose Ethan wears the watch and what it shows (CFG.watch), (13.54) whose vision has its screen filter on (CFG.flash)
     once = { 65 }, -- (13.55) sent one time, never again and never kept: about 15 a second, and a late one is worthless (an older re7mp.exe does not know this list and sends it like any other)
 }
@@ -19014,6 +19017,7 @@ CFG.prop = {
         -- things of this type are still each game's own (walls, floors, doors: some are broken by scripts that run in both games, so each needs a look first).
         { kind = "m", type = "app.MotionDestruct", field = "IsBroken", only = { "window", "sm9075_breakbletable", "sm9451_rightarea", "sm9048_breakwall", "sm9199_breakoldhouseundedoor" } }, -- (13.50, 23 Dec, the owner: "wall doesnt break for both when jack goes through it": sm9048_BreakWallanim, the hallway wall Jack grabs through; his grab breaks it in the grabbed player's game only; 13.54: and the solid wall behind it, P.wall_open) (13.49: sm9451, the basement wall the crawler comes through: "the wall did not break on the host". A script step of the game whose player set it off breaks it (app.fsm.SetMotionDestructBreak); seen in two copies: broken at the joiner, broken at the host)
     },
+    old_told = {}, old_at = -100, -- (13.86) see P.tell_old
     tracked = {}, b_places = {}, scan_at = -100, scan_idx = 0, poll_at = -100, pend = {}, pend_at = -100, checks = {}, sent = {}, sent_order = {}, sent_times = {}, resend = {}, resend_at = 0,
     was_here = false, gone_at = nil, ever_here = false, dead = false, my_ch = nil, events = {}, last_error = nil, held_why = nil, status = "has not looked yet",
     watch = {}, recent = {}, no_type = {}, look = {}, hold_rounds = {}, chapter_drops = {},
@@ -19763,7 +19767,6 @@ end
 --     now told back ("g|<id>|1|<chapter>|<item>|<n>") and the breaker's crate gives it too.
 --   * BROKEN IN ONE SAVE ONLY: a crate that was broken before the two games met was never told, so it stood whole for one player and was gone for the other. Told once per meeting ("o|<id>|1|<chapter>"),
 --     two a second; the other game takes its own away and puts its item on the floor, so nobody loses anything. Boxes only: walls and shelves of the level can be broken by the story.
-P.old_told, P.old_at = {}, -100
 function P.crate_back(id, item, n)
     local r = P.tracked["b:" .. id]
     if not (r and r.item == "-" and P.loot and tostring(item) ~= "" and item ~= "-") then return end
@@ -42179,7 +42182,8 @@ function X.update(now)
                 for id, n in pairs(X.before) do if after[id] == nil then parts[#parts + 1] = string.format("%s:%+d", id, -n) end end
                 if #parts > 0 and peer_present(now) then
                     table.sort(parts)
-                    net_send(X.MSG, "b|" .. table.concat(parts, ";"))
+                    -- (13.86) with a number of its own: re7mp.exe takes the same words twice within 2 s for an echo when it passes them on to players 3 and 4 (two players each putting one herb in)
+                    net_send(X.MSG, "b|" .. table.concat(parts, ";") .. string.format(";u%d", math.floor(now * 1000) % 1000000))
                     X.n.told = X.n.told + 1
                     X.note("my box changed: " .. table.concat(parts, ", ") .. " (told the other player)")
                 end
@@ -42317,7 +42321,7 @@ function X.receive(payload)
         local d = tonumber(dd)
         if id and d and d ~= 0 and #X.pending < 200 then X.pending[#X.pending + 1] = { id = id, d = d, gun = gun ~= "" and gun or nil, at = os.clock() } end
     end
-    X.note(string.format("%s's box changed: %s (applied here when your box is shut)", state.remote_name or "the other player", body:gsub(";", ", ")))
+    X.note(string.format("%s's box changed: %s (applied here when your box is shut)", state.remote_name or "the other player", (body:gsub(";u%d+$", ""):gsub(";", ", "))))
 end
 net_on(X.MSG, function(payload) pcall(X.receive, payload) end)
 function X.report()
@@ -56903,8 +56907,29 @@ function VH.send(text)
     local key = text == "0" and "sent_stop" or "sent"
     VH.n[key] = VH.n[key] + 1
 end
+-- (13.86, 24 Dec, the owner: "the other player should be able to see the vr players vrik") IN VR WITHOUT THE "VR SUPPORT" BOX: the hands are sent by the add-on that box puts in, so without it the
+-- other player sees an ordinary Ethan and nobody knew why (chat lines are not seen in a headset). This game notices the headset itself and says it to both, once: kind 65, "n".
+VH.MISSING_S, VH.look_at = 10, 0
+function VH.look_missing(now)
+    if VH.said_missing or CFG.vr or now < VH.look_at then return end
+    VH.look_at = now + 5
+    local ok, on = pcall(function() return vrmod ~= nil and vrmod:is_hmd_active() == true end)
+    if not (ok and on) then VH.missing_since = nil return end
+    VH.missing_since = VH.missing_since or now
+    if now - VH.missing_since < VH.MISSING_S or not peer_present(now) then return end
+    VH.said_missing = true
+    VH.note("a headset is on, but the VR add-on is not installed: the other player cannot see the real hands")
+    chat_add("VR", "Tick 'VR support' in the launcher and start the game again: then the others see your real hands and head.")
+    VH.send("n")
+end
 -- ---- receiving ----
 function VH.receive(p, now)
+    if p == "n" then
+        if VH.told_missing then return end
+        VH.told_missing = true
+        chat_add("VR", (state.remote_name or CFG.DEFAULT_NAME) .. " is in VR without 'VR support' ticked in their launcher, so you cannot see their real hands. They tick it and start the game again.")
+        return
+    end
     if not VH.on then return end
     if p == "0" then
         VH.stopped = true
@@ -57093,7 +57118,7 @@ function VH.ducking(now)
 end
 function VH.report()
     local now = os.clock()
-    return { about = "13.55: a VR player's real hands, head and chest on their body (kind 65; the sending side is vr_addon, only on the VR player's PC). Not run with a headset yet.", on = VH.on,
+    return { about = "13.55: a VR player's real hands, head and chest on their body (kind 65; the sending side is vr_addon, only on the VR player's PC). Seen in two copies with made-up hands (13.86); not run with a headset yet.", on = VH.on,
         shown_now = VH.w > 0, weight = math.floor(VH.w * 100) / 100, animation_because = VH.why, times_given_way = VH.whys, heard_s_ago = VH.msg and math.floor((now - VH.at) * 10) / 10 or nil,
         head_in_it = VH.msg and VH.msg.head or nil, chest_check_deg = VH.chest_check, rig = VH.rig, counts = VH.n, errors = VH.errors, last_error = VH.last_error, log = VH.lines }
 end
@@ -60019,6 +60044,7 @@ re.on_frame(function()
     pcall(CFG.doorbugs.update, now) -- (13.4: insects on doors)
     pcall(CFG.burn.update, now) -- (13.8: flames on enemies, nests)
     pcall(CFG.spare.update, now) -- (13.86: one more body for each kind of nest)
+    pcall(CFG.vrhands.look_missing, now) -- (13.86)
     pcall(CFG.molded.wings, now) -- (13.4)
     pcall(CFG.bombs.update, now) -- (12.155: the tripwire bombs)
     pcall(CFG.rbomb.update, now) -- (13.53: the remote bombs somebody puts down)

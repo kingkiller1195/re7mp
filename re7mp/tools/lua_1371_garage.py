@@ -21,7 +21,7 @@ ok(ev('choose("me", "them", nil)') == "them" and ev('choose("me", "them", "x", "
 ex('A.grab_watch = { Em3000 = { real = true } }'); ok(ev('choose("them", "me", "CommonKnee_EM:Knee")') == "them", "a hold on the joiner stays on the joiner")
 
 # 2. the end of a hold that stands on its last frame
-ex(cut("enemy.GRAB_KINDS = {", "\n") + '''\nENDED = 0 sdk = { typeof = function(t) return t end } A.GRAB_END, A.GRAB_END_S, A.GRAB_END_GAP_S, A.strikes, A.note = true, 1.5, 3, {}, function() end
+ex(cut("enemy.GRAB_KINDS = {", " }\n") + " }" + '''\nENDED = 0 sdk = { typeof = function(t) return t end } A.GRAB_END, A.GRAB_END_S, A.GRAB_END_GAP_S, A.strikes, A.note = true, 1.5, 3, {}, function() end
 A.grab_study = { cur = { Em3000 = { layer = obj(1, { get_Frame = 780, get_EndFrame = 780 }) } } } GO = obj(2, { getComponent = obj(3, { endGrapple = function() ENDED = ENDED + 1 end }) })\n'''
    + cut("function A.grab_end(name, w, now)", "\n-- (13.45, 22 Dec, measured"))
 ex('w = { g = "Chapter3Battle1FinalClimax_EM:Climax", root = { go = GO } } for i = 0, 10 do A.grab_end("Em3000", w, i) end'); ok(ev("ENDED") == 0, "after the explosion he is left lying: the hold is the level's")

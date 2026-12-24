@@ -1,6 +1,6 @@
 # VR test sheet (15 minutes)
 
-Nobody has run co-op VR with a headset yet. One player wears a headset with its two controllers, the other plays on a normal screen and says what they see. Both need the same build. **If a step marked STOP fails, stop there and send the reports: everything after it depends on it.**
+Nobody has run co-op VR with a headset yet (the body with moving hands was seen in two copies with made-up hands, 13.86). One player wears a headset with its two controllers, the other plays on a normal screen and says what they see. Both need the same build. **If a step marked STOP fails, stop there and send the reports: everything after it depends on it.**
 
 ## Before you start (3 minutes)
 1. VR player: in the launcher tick **VR support**, then **Install / update mod**. The other player ticks nothing.

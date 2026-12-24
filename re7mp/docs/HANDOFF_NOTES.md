@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.86 (24 Dec): the car fight in both games, Eveline's last battle
+## 13.86 (24 Dec, v0.13 alpha 53): the car fight, Eveline's last battle, Marguerite in the greenhouse, the Molded's holds, nests, crates, 4 players
 
 The owner: "make sure that Jack car fight goes down as natively as possible for both people", "the eveline final boss fight where she is completely unsynced and her health that shows is inaccurate". Both tried in two linked copies.
 
@@ -23,6 +23,39 @@ The owner: "make sure that Jack car fight goes down as natively as possible for 
 - **The watch on the ship's Mia:** the other player's body was always made of the flashback's Mia (Pl2000), whose left hand part is the watch. `CFG.who.which_mia` takes the one my own game plays; seen on the ship: Pl2100, no watch part. Not looked at: the flashback itself.
 - **Balancing:** speeds up in every preset, Marguerite in the old house 150 % (docs/BALANCING.md). Not played.
 - **The hits in these tests were the game's own damage calls, not shots fired by hand.**
+
+**Marguerite in the greenhouse (`enemy.GRABBERS`, `enemy.grab_net`, `A.rg.marg_reach`, `HIT.marg_off`)**, tried from the save before that fight, not on the tape
+
+- **Her holds on the joiner are the real ones**, played on the joiner's own player by the joiner's own copy of her. **Seen, ordered by hand:** choke, drag, pull to the ceiling. The mount and the throw were seen on the host only. Her reach becomes a hold when it lands; seen once by itself, on the host.
+- **NOT SEEN: "the joiner shooting her while she makes a nest doesn't push her off the wall".** Coded (the joiner's hits count towards the host's own knock-down), but in 5 minutes she never climbed a wall. Read first: `marg_off` in the joiner's and host's report.
+
+**Enemies that stand still in front of the joiner: the Molded's holds**
+
+- **Cause:** a hold needs somebody of the host's own game to take hold of. At the joiner he reached, got nobody, and stood there.
+- **Now (`A.rg.fill`, a hook on `EnemyGrappleBase.requestGrapple`; `CFG.molded.grab_step`):** the hold is played on the joiner's own player. **Seen:** the bite, with the prompt, the same health loss as the host gets (1100, 788, 647, 577), kicked off, both games carry on.
+- **One request with an empty target breaks that Molded's holds for good**, so the hook must be in before the first one: `CFG.spare.update` installs it as soon as there is a player.
+- **Not tried:** the blade arm's hold, the close bite, crawlers, the fat one.
+
+**Nests, insects, fire**
+
+- **"Bug nests disappear or don't show for both" (`CFG.spare`):** the old house has fewer bodies than places, so with two players apart one nest took the other's body. One more body for each kind (Em5511, Em5510, Em5520, Em5400), made by the game's own pool, one at a time after 20 quiet seconds. **Seen:** two nests at once, in both games, same health; all four bodies arrive in both. The spiders and flying insects themselves were not watched in play. Never add to the pool's list from Lua: both games hung for good.
+- **A destroyed nest stays gone in both (`CFG.burn`)**, whoever broke it. Seen.
+- **Fire on wood (`CFG.snd`, `j|`):** the jet's own particles make it where they land, and the other game's jet came from the copied hand, which does not tilt with the aim. The muzzle's place and direction are sent now. **Seen:** a jet from made-up aims comes out in the right direction and height. Not seen with the real flamethrower in a player's hand.
+
+**Crates, stove, fridge**
+
+- **A crate that was empty for the breaker** now gives them what the other game's table gave (`P.crate_back`, kind 27 `g|`). **A crate broken before the two met** is taken away for the other, its item left on the floor (`P.tell_old`, `o|`). Both seen, and the ordinary case.
+- **Stove in Lucas's puzzle room:** no change, seen working (host presses, the joiner's lights at the same step). The object's name, "not verified" since 13.42, is right. The other direction was not tried after the story switched it on.
+- **Fridge:** no change; both changes of the 23 Dec session arrived. If it still differs, a report right after it is needed.
+
+**VR**
+
+- **The other player's real hands were seen for the first time**, with made-up hands (`tools/vr_fake_hands.lua`): head and both arms move, sleeves and gun joint right, given back at the end. Never with a headset.
+- **A headset without the launcher's "VR support" box sends no hands, and nobody knew why.** Both players are told now (`VH.look_missing`, kind 65 `n`). Seen with a pretended headset.
+
+**Lobby of 3 or 4:** presses (26), the item box (37), puzzle steps (40) and burned nests (54) go to everyone, on the `live` route. Checked in the lobby simulator (new scenario `relay_presses`, 103 of 103), not with three games. Still between the host and the first joiner: flow (18), F2 (44), menu and cutscene holds (35, 38, 39), weapon and moves of the body (16, 17, 28, 51). Players 3 and 4 still have no real body.
+
+**Tests:** 1316, 1319, 1325, 1326, 1328, 1349, 1351, 1354_mjack, 1359_looks and 1359_marg fail as they did on 13.85: they cut out pieces of the script that need newer parts.
 
 ## 13.85 (24 Dec, v0.13 alpha 52): what the longer list lets in
 

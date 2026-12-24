@@ -4,11 +4,16 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 24 Dec, 02:45 | the car fight (CFG.carsync) and Eveline's last form (enemy.own_run, health): lua/re7mp.lua | 13.86 |
+| nobody | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+### 24 Dec, Claude A: 13.86 (car fight, Eveline's last battle, Marguerite in the greenhouse, Molded holds, nests, crates, 4 players) = v0.13 alpha 53 on the owner's word, tried in two copies. Nothing claimed; next free build 13.87, next alpha 54 (ask the owner)
+
+- **Coded, never seen:** the joiner shooting Marguerite off the wall while she makes a nest; the blade arm's hold, crawlers and the fat Molded on the joiner; the flamethrower's fire with the real weapon. Highest message kind in use: 74.
+- **Next:** real bodies for players 3 and 4; VR with a real headset (docs/VR_TEST.md); the rest of the owner's bug list.
 
 ### 24 Dec, Claude A: 13.82 (texts shown to both, sound and Steam overlay in a pause) and 13.83 (the insect cabinet) = v0.13 alpha 51 on the owner's word, playtested in two copies. Then 13.84 (lists longer than 400, phones, crow key, crank) and 13.85 (save points and closing doors left to each game) = v0.13 alpha 52 on the owner's word. Next free build 13.86, next alpha 53 (ask the owner)
 

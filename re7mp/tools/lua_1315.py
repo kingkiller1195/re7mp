@@ -9,7 +9,7 @@ L = LuaRuntime(unpack_returned_tuples=True); bad = 0
 def ok(c, what):
     global bad; bad += not c; print("ok   " if c else "FAIL ", what)
 L.execute('''
-CFG = { jack = { n = {}, paths_seen = {}, s = {}, banks = {} }, gmot = {}, mbank = {}, wmesh = {} } P = { n = {}, pend = {}, MAX_PENDING = 9, ITEM_WAIT_S = 1 }
+CFG = { jack = { n = {}, paths_seen = {}, s = {}, banks = {} }, gmot = {}, mbank = {}, wmesh = {} } P = { n = {}, pend = {}, old_told = {}, MAX_PENDING = 9, ITEM_WAIT_S = 1 }
 state = {} sdk = { create_managed_string = function(t) return t end } Vector3f = { new = function(...) return {...} end }
 setmetatable(P.n, { __index = function() return 0 end }) setmetatable(CFG.jack.n, getmetatable(P.n))
 function P.event(t) P.last = t end

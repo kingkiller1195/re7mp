@@ -2,6 +2,22 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 53
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 53. These changes were tried in two linked copies of the game on one PC, mostly by starting each scene by hand, not yet in a normal online session, so please send a bug report from every player if something is wrong.
+
+- **Jack's car fight:** when one player drives, the other now sees Jack climb on the roof, get into the car, hit the beams and get out before the fire.
+- **Eveline's last battle:** she loses the same health in both games, whoever shoots, and her health bar shows what counts. When she holds a player by the leg, shoot the tentacle that is holding them. Damage from both players adds up.
+- **Marguerite in the greenhouse:** her grabs now really take hold of the joining player: the choke, the drag and the pull to the ceiling. Shots from the joining player should also knock her off the wall while she makes a nest, but we have not seen that one happen yet.
+- **Molded** should no longer walk up to the joining player and just stand there: their bite takes hold now, with the button prompt. The bite is tried, the blade arm, crawlers and the fat ones are not.
+- **Bug nests** in the old house should show for both players, with the same health, and stay gone once destroyed. Spiders and flying insects got the same change, but were not watched in play.
+- **Flamethrower:** the other player's flames now go where they aim, so the same side of a door or cabinet should burn for both. Not tried with the real weapon yet.
+- **Crates:** if a crate is empty for the player who broke it but not for the other, both get the item. Crates broken before you joined are gone for you too, with their item on the floor.
+- **Balancing:** enemies are faster in every preset, and Marguerite has more health in the pit fight.
+- **Mia's watch:** no longer shown on the ship.
+- **VR:** if someone plays in VR without "VR support" ticked in the launcher, both players are now told, because their real hands cannot be seen without it. Still never tried with a real headset.
+- **Lobbies of 3 or 4 (test):** buttons, levers, puzzles, the item box and burned nests are now shared with players 3 and 4 too. Tried in a simulator only.
+
 ## v0.13 alpha 52
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 52. These changes were tried in two linked copies of the game on one PC, not yet in a normal online session, so please send a bug report from every player if something is wrong.
