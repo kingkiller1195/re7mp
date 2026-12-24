@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cwchar>
+#include <string>
 
 namespace re7mp {
 namespace fs = std::filesystem;
@@ -139,7 +140,23 @@ std::vector<LocalRect> screen_rects(bool whole) {
 double free_memory_gb() {
     MEMORYSTATUSEX m{};
     m.dwLength = sizeof(m);
-    return GlobalMemoryStatusEx(&m) ? static_cast<double>((std::min)(m.ullAvailPhys, m.ullAvailPageFile)) / 1073741824.0 : 0.0;
+    if (!GlobalMemoryStatusEx(&m)) return 0.0;
+    const double gb = 1073741824.0;
+    double room = static_cast<double>(m.ullAvailPageFile) / gb;
+    wchar_t files[512] = {};  // "?:\\pagefile.sys" or "C:\\pagefile.sys 0 0": Windows chooses the size
+    DWORD size = sizeof(files);
+    if (RegGetValueW(HKEY_LOCAL_MACHINE, L"SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management", L"PagingFiles", RRF_RT_REG_MULTI_SZ, nullptr, files, &size) == ERROR_SUCCESS) {
+        const std::wstring f = files;
+        wchar_t win[MAX_PATH] = {};
+        GetWindowsDirectoryW(win, MAX_PATH);
+        const std::wstring drive = f.empty() || f[0] == L'?' ? std::wstring(win, 3) : f.substr(0, 3);
+        ULARGE_INTEGER mine{}, all{}, left{};
+        const bool windows_chooses = (!f.empty() && f[0] == L'?') || (f.size() > 4 && f.compare(f.size() - 4, 4, L" 0 0") == 0);
+        if (windows_chooses && GetDiskFreeSpaceExW(drive.c_str(), &mine, &all, &left))
+            room += page_file_growth_gb(static_cast<double>(m.ullTotalPhys) / gb, static_cast<double>(m.ullTotalPageFile - (std::min)(m.ullTotalPageFile, m.ullTotalPhys)) / gb,
+                                        static_cast<double>(all.QuadPart) / gb, static_cast<double>(left.QuadPart) / gb);
+    }
+    return room;
 }
 
 }  // namespace re7mp

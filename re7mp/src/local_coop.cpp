@@ -113,6 +113,11 @@ bool write_text(const fs::path& p, const std::string& t) {
 
 }  // namespace
 
+double page_file_growth_gb(double ram, double page_file, double drive, double drive_free) {
+    const double most = (std::min)(3.0 * ram, drive / 8.0);
+    return (std::max)(0.0, (std::min)(most - page_file, drive_free - 4.0));  // (the drive is not filled to the brim)
+}
+
 fs::path local_copy_dir(const fs::path& game, int player) {
     fs::path g = game;
     if (g.filename().empty()) g = g.parent_path();
@@ -165,6 +170,7 @@ LocalPrepared prepare_local_copy(const fs::path& game, int player) {
         for (const auto& p : gone) if (fs::remove(p, ec)) ++r.removed;
     }
     if (!w.mirror(game / "natives", dir / "natives", true)) return r;
+    if (!w.mirror(game / "dlc", dir / "dlc", true)) return r;  // (13.95) Banned Footage and the others: without it the copies had no Extra Content
     if (!w.mirror(game / "D3D12", dir / "D3D12", false)) return r;
     const fs::path rf = game / "reframework", rt = dir / "reframework";
     if (!w.mirror(rf / "autorun", rt / "autorun", false, {"re7mp_probe.lua", "re7mp_vr.lua"})) return r;

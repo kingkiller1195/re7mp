@@ -1979,6 +1979,13 @@ static void test_local_coop(const fs::path& tmp) {  // (13.91)
     CHECK(read_text(two / "reframework" / "data" / "re7mp_death.json") == "22");
     fs::remove_all(two);
     CHECK(read_text(game / "re_chunk_000.pak") == "big" && read_text(game / "re7.exe") == "exe two");  // the copy can be thrown away
+    fs::create_directories(game / "dlc");  // (13.95) the DLC comes along, as links
+    { std::ofstream(game / "dlc" / "re_dlc_stm_1.pak") << "tape"; }
+    CHECK(prepare_local_copy(game, 2).ok && fs::equivalent(game / "dlc" / "re_dlc_stm_1.pak", local_copy_dir(game, 2) / "dlc" / "re_dlc_stm_1.pak"));
+    fs::remove_all(game / "dlc");
+    CHECK(prepare_local_copy(game, 2).ok && !fs::exists(local_copy_dir(game, 2) / "dlc"));
+    // (13.95) the owner's PC: 31.9 GB, a page file of 13.6, a 238 GB drive: it grows to 29.8. A nearly full drive, and one that is as large as it gets
+    CHECK(std::abs(page_file_growth_gb(31.9, 13.6, 238.0, 42.0) - 16.15) < 0.01 && page_file_growth_gb(31.9, 13.6, 238.0, 6.0) == 2.0 && page_file_growth_gb(8.0, 24.0, 900.0, 300.0) == 0.0);
     // the windows
     const LocalRect hd{0, 0, 1920, 1080}, right{1920, 0, 2560, 1440};
     auto v = local_rects(LocalLayout::SideBySide, {hd}, 2);

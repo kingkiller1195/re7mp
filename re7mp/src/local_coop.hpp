@@ -15,6 +15,11 @@ namespace re7mp {
 constexpr int kLocalMax = 4;
 constexpr uint16_t kLocalPort = 27816;  // not the online one, so both can never meet
 
+// (13.95) MEASURED, 24 Dec: a copy on the lowest settings has about 6.6 GB reserved at the title and 8.1 GB in a save, but uses only some 2 GB of real memory. So what runs out first is what Windows can promise
+// (memory + page file), not the memory itself. A page file Windows manages grows up to three times the memory or an eighth of its drive, whichever is less.
+constexpr double kLocalGameGb = 8.2;
+double page_file_growth_gb(double ram, double page_file, double drive, double drive_free);
+
 struct LocalRect {
     int x = 0, y = 0, w = 0, h = 0;
     bool operator==(const LocalRect& o) const { return x == o.x && y == o.y && w == o.w && h == o.h; }

@@ -270,7 +270,7 @@ struct App {
     bool local_on = false;       // ... the running session is a local one
     fs::path local_game;         // ... made from this folder
     int64_t local_since = 0;
-    struct { bool started = false, ready = false, gone = false; int placed = 0; } local_p[kLocalMax + 1];
+    struct { bool started = false, ready = false, gone = false, waits = false; int placed = 0; int64_t at = 0; } local_p[kLocalMax + 1];  // (13.95) waits: its game starts when the one before it is ready
     bool local_fronted = false;  // ... a game was put in front once
     int local_away = 0;          // ... seconds without a game in front
     std::string steam_name;       // (12.35) the player's Steam name (from loginusers.vdf); "" when it could not be read
@@ -4037,7 +4037,7 @@ bool local_saves_ready() {
             notes.load();
             auto lines = save_lines(from, rows, notes);
             for (auto& l : lines) l.ticked = false;
-            if (save_window(L"Local co-op has its own saves for each player.\n\nTick the saves both players begin with: each gets a copy, and your own saves stay as they are. "
+            if (save_window(L"Local co-op has its own saves for each player.\n\nTick the saves everyone begins with: each gets a copy, and your own saves stay as they are. "
                             L"Tick nothing to begin a new game. This is asked once.",
                             lines, true, L"Continue", L"Cancel") != 1)
                 return false;
@@ -4084,9 +4084,9 @@ void do_local_start(const fs::path& game) {
         WritePrivateProfileStringW(L"re7mp", L"local_told", L"1", ini_path().c_str());
     }
     const double gb = free_memory_gb();
-    if (!any && gb < 6.0 * players) {
+    if (!any && gb < kLocalGameGb * players) {
         wchar_t t[400];
-        swprintf_s(t, L"Only %.1f GB of memory is free. %d games need about %d GB, even with low settings, and one of them may close by itself.\n\nClose other programs first, or start anyway?", gb, players, 6 * players);
+        swprintf_s(t, L"This PC has room for about %.0f GB more (memory and page file). %d games need about %d GB, even with low settings, and one of them may close by itself.\n\nClose other programs or restart the PC first, or start anyway?", gb, players, static_cast<int>(kLocalGameGb * players + 0.5));
         if (MessageBoxW(g.hwnd, t, title, MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES) return;
     }
     if (!any && !local_saves_ready()) {
@@ -4163,6 +4163,11 @@ void do_local_start(const fs::path& game) {
     for (int p = 1; p <= players; ++p) {
         g.local_p[p] = {};
         g.local_p[p].ready = runs[p];
+        g.local_p[p].at = g.local_since;
+        if (!runs[p] && players > 2 && p > 1) {  // (13.95) three games loading at once left Windows 0.2 GB for a moment: one after the other
+            g.local_p[p].waits = true;
+            continue;
+        }
         if (!runs[p] && !start_local_game(local_copy_dir(game, p), err)) {
             log_line("Local co-op: player " + std::to_string(p) + "'s game did not start: " + err);
             stop_links();
@@ -4212,13 +4217,27 @@ void local_tick() {
     int keys = 0;  // who has the keyboard and mouse (0 = nobody)
     for (int p = 1; p <= g.local_n; ++p) if (g_local_want[p - 1] == kKeyboardId) keys = p;
     bool game_in_front = false;
+    for (int p = 2; p <= g.local_n; ++p) {  // (13.95)
+        auto& me = g.local_p[p];
+        if (!me.waits) continue;
+        const auto& before = g.local_p[p - 1];
+        const int64_t t = static_cast<int64_t>(std::time(nullptr));
+        if (!before.ready && !before.gone && t - before.at < 40) break;
+        me.waits = false;
+        me.started = true;
+        me.at = t;
+        std::string err;
+        me.gone = !start_local_game(local_copy_dir(g.local_game, p), err);
+        log_line("Local co-op: player " + std::to_string(p) + (me.gone ? "'s game did not start: " + err : "'s game is starting."));
+        break;
+    }
     for (int p = 1; p <= g.local_n; ++p) {
         auto& me = g.local_p[p];
         if (!me.started || me.gone) continue;
         const fs::path dir = local_copy_dir(g.local_game, p);
         const DWORD pid = local_game_pid(dir);
         if (pid == 0) {
-            if (now / 1000 > 0 && static_cast<int64_t>(std::time(nullptr)) - g.local_since > 5) {
+            if (static_cast<int64_t>(std::time(nullptr)) - me.at > 5) {
                 me.gone = true;
                 log_line("Local co-op: player " + std::to_string(p) + "'s game was closed.");
             }
