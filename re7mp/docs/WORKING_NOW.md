@@ -10,6 +10,14 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
+### 24 Dec, Claude A: 13.97 IN WORK (the open lines of the owner's bug list, Not a Hero, End of Zoe, VR Reloaded). NOT released: the owner wants to read the changes before alpha 60. Claude 2 can go on from here
+
+- **The task, in the owner's words:** fix the lines of the bug list that are NOT highlighted (orange = done, waits for a playtest: leave alone), look through End of Zoe and Not a Hero, check in the game that balancing works, read the VR Reloaded mod and support it (its author's permission is still awaited: read only, copy nothing, bake nothing in), then WAIT for the owner's yes before publishing.
+- **State:** `w-ship`, `w-old`, `w-house` are merged into `alpha`, BUILD is 13.97. All script checks and `tools/lua_1397_*.py` pass.
+- **Seen in two copies:** balancing (taken 140 -> 175, hits 130 -> 97.5, a boss 85 -> 68 and 34 with toughness 200, off = the game's own again); Not a Hero: start waits for both, Chris's body, movement and gun pose, a Molded in both games, hits of both, dead in both.
+- **Not seen yet:** everything from the three branches; balancing's own table for Not a Hero; End of Zoe.
+- **Next:** (1) Not a Hero balancing again, (2) End of Zoe from the menu, (3) the rig tests listed in HANDOFF_NOTES 13.97, (4) VR Reloaded notes, (5) release notes for alpha 60, then ask the owner.
+
 ### 24 Dec, Claude A: 13.96 (greenhouse Marguerite gone for the joiner) = v0.13 alpha 59 on the owner's word, not run in a game. Next free build 13.97, next alpha 60 (ask the owner)
 
 - **Next:** the greenhouse fight with the joiner being mounted by her; what to read is in HANDOFF_NOTES, 13.96.
