@@ -2,6 +2,20 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 54
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 54. These changes were tried in two linked copies of the game on one PC, mostly by starting each scene by hand, not yet in a normal online session, so please send a bug report from every player if something is wrong.
+
+- **Lucas's code door:** when one player enters a code, the other is let out of the keypad too, and the wooden spikes come down in both games. The right code counts for both. Step back from the spikes: whoever stays under them dies. Not yet seen in a normal run, with Lucas's scene before it and the door opening after it.
+- **Stove:** turning it on in the birthday room should now light it for both players, also when one of you comes into the room later. Tried in Ethan's part, not in the tape.
+- **Ladders:** the other player now climbs hand over hand instead of using the same hand every time.
+- **Lobbies of 3 or 4 (test):** players 3 and 4 have real bodies instead of blue figures. They walk, crouch, hold their weapon, climb ladders, and wear their own character. Tried with made-up players only, so tell us how it looks with real ones.
+- **Launcher lobby:** shows each player's Steam picture and their hours on RE7. Your launcher reads your own hours from Steam on your PC and shows them to the people in your lobby. In a lobby of 3 or 4, joiners no longer see each other as "Not connected".
+
+Thanks to **Croissant** for probing the RE Engine with us and sharing what he found.
+
+Please send `debug.json` (Open data folder) with any bug report.
+
 ## v0.13 alpha 53
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 53. These changes were tried in two linked copies of the game on one PC, mostly by starting each scene by hand, not yet in a normal online session, so please send a bug report from every player if something is wrong.

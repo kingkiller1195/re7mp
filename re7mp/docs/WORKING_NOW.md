@@ -10,7 +10,7 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 24 Dec, Claude A: 13.89 (code door and spikes, ladder hands, moves / grabs / own characters for players 3 and 4) is pushed, not released. Nothing claimed; next free build 13.90. Alpha 54 is ON HOLD on the owner's word
+### 24 Dec, Claude A: 13.89 (code door and spikes, ladder hands, moves / grabs / own characters for players 3 and 4) = v0.13 alpha 54, with 13.87 and 13.88. Next free build 13.90, next alpha 55 (ask the owner)
 
 - **Next:** the code door in a normal run (Lucas's scene, then the spikes, then the door opening); a lobby of 3 or 4.
 

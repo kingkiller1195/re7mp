@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.89 (not released), 24 Dec, by Claude A: the keypad and spikes really work, ladder hands, moves / grabs / own characters for players 3 and 4
+## 13.89 (24 Dec, v0.13 alpha 54), by Claude A: the keypad and spikes really work, ladder hands, moves / grabs / own characters for players 3 and 4
 
 **Lucas's code door (the owner: "make sure it syncs and kicks the other player out once they guess a code and the wooden spikes come down")**
 
@@ -20,7 +20,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 - Their own character: from the model pack, else copied from the scene; if there is no model, the partner's body as before. Mia only with the pack.
 - **Seen:** player 3 climbing, player 4 as Mia, both back to walking after; an enemy hold's clip plays on player 4 (read, the picture did not show it); the messages over a real link between two copies. **Not seen:** real players 3 and 4, a real enemy holding one of them, the other characters.
 
-## 13.88 (not released), 24 Dec, by Claude A: bodies for players 3 and 4, Steam picture and hours in the lobby, the DLC plan
+## 13.88 (24 Dec, v0.13 alpha 54), by Claude A: bodies for players 3 and 4, Steam picture and hours in the lobby, the DLC plan
 
 **Bodies for players 3 and 4 (`CFG.crew`, message kind 75)**
 
@@ -41,7 +41,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 
 **DLC:** `docs/DLC_PLAN.md`, from files only. Most important: Nightmare and Not a Hero spawn enemies through actions of their own, which our hook does not see.
 
-## 13.87 (not released), 24 Dec, by Claude A: turning the stove on (Lucas's birthday room, tape and Ethan's)
+## 13.87 (24 Dec, v0.13 alpha 54), by Claude A: turning the stove on (Lucas's birthday room, tape and Ethan's)
 
 - **The owner: turning it on did not sync, using things on it did.** Cause proven: `sm1790_StoveBurner01A_OnOff` has two machines and the first one found is its animation's (`Gimmick_Open_PauseStart`), so up to 13.83 no press was ever seen (the 23 Dec files, build 13.67: no stove line at all, the candle's are there). 13.84 (alpha 52) takes the level's own machine.
 - **New:** the press was told once and could be lost (room not in, loaded again, a scene). Fields in `GS.RUN_ON`: `retell_s` (that it is lit is told every 5 s, nothing happens where it is lit already), `not_yet` (waits while mine is being set up), `in_scene`. The second stove row was never reached: removed.
