@@ -4,11 +4,15 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 24 Dec, 22:40 | Greenhouse Marguerite gone for the joiner (`CFG.mtree`, `re7mp.lua`) | 13.96 |
+| | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+### 24 Dec, Claude A: 13.96 (greenhouse Marguerite gone for the joiner) is pushed, not released, not run in a game. Next free build 13.97, next alpha 59 (ask the owner)
+
+- **Next:** the greenhouse fight with the joiner being mounted by her; what to read is in HANDOFF_NOTES, 13.96.
 
 ### 24 Dec, Claude A: 13.92 (controller names, keyboard beside a controller, split choice), 13.91 (local co-op, 2 players) and 13.90 = v0.13 alpha 55 on the owner's word. Next free build 13.93, next alpha 56 (ask the owner)
 

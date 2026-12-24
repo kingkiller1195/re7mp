@@ -1,5 +1,15 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.96 (24 Dec, not released), by Claude A: greenhouse Marguerite gone for the joiner
+
+The owner, joiner, 24 Dec 22:21, both on 13.95: "marge just disappeared halfway through the fight". Clocks: host = joiner - 126.5 s.
+
+- **Found in the files:** the host's Marguerite lived on (7835 of health, attacking to the end). The joiner's copy was on her place and awake, but its hips stood 3 to 10 m beside it. All 104 far readings (one each 0.5 s) fit after 3733: at 3732.4 her mount (`MargMount`) was handed to the joiner's own game, ordered, never began, and she was taken back at 3733.6. The joiner's last hit on her: 3722.
+- **The repair of 13.12 (`mtree.shift`) could not see it:** her clip's hips agreed with the host's, and her root was never pulled away.
+- **Changed:** `CFG.mtree.beside` / `unbeside`: where her hips are in the world against where her own root and joints say; more than 2 m for 0.3 s: she is put that much to the other side, every frame, until it is gone. A body that does not come along is given up for 5 s. Test: `tools/lua_1396_beside.py` (stand-ins).
+- **NOT proven:** what the hand-over leaves behind that moves the body, and why the mount did not begin (the choke, drag and ceiling pull did in 13.86). The mount on the joiner is still ordered. **Not run in a game.**
+- **Read next:** `health.enemy_tree_numbers.beside` (times, frames, gave_up, worst_m) and its log: "her body stands N m beside its own place ...: holds, IsReservedToGrapple, ..., root motion, hangs on". "hips N m from the host's place (M m beside her own)": M near 0 with N large = this repair looks at the wrong thing. `enemy_clips.ordered_grabs` (told / began).
+
 ## 13.95 (24 Dec, v0.13 alpha 58), by Claude A: local co-op for 3 and 4, and fixes written without a game
 
 **Local co-op for 3 and 4 players**
