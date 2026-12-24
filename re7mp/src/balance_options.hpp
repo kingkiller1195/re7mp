@@ -62,14 +62,14 @@ constexpr int kBalanceRecommended = 1;
 constexpr std::array<BalancePreset, 4> kBalancePresets = {{
     //                                                                                                                        hits takes stun speed more pause | bosses            | ammo
     {"relaxed", "Relaxed", "Close to the game as it is. Enemies last a little longer, so a fight is not over before both of you have joined in.",
-     {90, 100, 90, 100, 0, 100, 85, 100, 95, 100, 130, 100, 100, 100, 100, 100, 100, 100, 100, 130, 110, 100, 100}},
-    {"two", "Two players (recommended)", "Made for two: enemies take more shots, hit harder, are harder to stagger, and one more of them may attack at the same time. "
+     {90, 100, 90, 103, 0, 100, 85, 100, 95, 100, 130, 100, 100, 100, 100, 120, 100, 100, 100, 130, 110, 100, 100}},
+    {"two", "Two players (recommended)", "Made for two: enemies take more shots, hit harder, are a little faster, harder to stagger, and one more of them may attack at once. "
      "You find more ammunition, healing and crafting items, because you share them.",
-     {75, 125, 75, 100, 1, 50, 80, 115, 90, 100, 160, 100, 100, 100, 100, 100, 100, 100, 100, 160, 120, 100, 100}},  // (13.60) bosses: were 70, 125, 85 (docs/BALANCING.md, "What two games showed")
+     {75, 125, 75, 108, 1, 50, 80, 115, 90, 105, 160, 100, 100, 100, 100, 150, 100, 100, 100, 160, 120, 100, 100}},  // (13.60) bosses: were 70, 125, 85 (docs/BALANCING.md, "What two games showed")
     {"hard", "Hard", "One step up: enemies are a little faster too and do not wait between attacks. Save your ammunition.",
-     {60, 150, 65, 110, 1, 0, 55, 150, 75, 105, 140, 100, 100, 100, 100, 100, 100, 100, 100, 160, 120, 100, 100}},
+     {60, 150, 65, 115, 1, 0, 55, 150, 75, 110, 140, 100, 100, 100, 100, 150, 100, 100, 100, 160, 120, 100, 100}},
     {"nightmare", "Nightmare", "Close to what Madhouse does, for two. Up to three enemies attack at the same time. Expect to die.",
-     {50, 175, 50, 115, 2, 0, 45, 175, 65, 110, 115, 100, 100, 100, 100, 100, 100, 100, 100, 150, 115, 100, 100}},
+     {50, 175, 50, 120, 2, 0, 45, 175, 65, 115, 115, 100, 100, 100, 100, 140, 100, 100, 100, 150, 115, 100, 100}},
 }};
 
 struct BalanceOptions {
@@ -173,10 +173,21 @@ inline int balance_old_step(int hits) { return hits < 65 ? 2 : hits < 88 ? 1 : 0
 // (13.65) Numbers saved by an older launcher that were just the preset's of that time (only the supplies differ: 110, 125, 115, 100 before) become the preset's of today, not "Custom".
 inline BalanceValues balance_refresh(int preset, BalanceValues v) {
     constexpr int kOldAmmo[] = {110, 125, 115, 100};
-    if (preset < 0 || preset >= static_cast<int>(kBalancePresets.size()) || v[kBalAmmo] != kOldAmmo[preset]) return v;
-    v[kBalAmmo] = kBalancePresets[preset].v[kBalAmmo];
-    if (v == kBalancePresets[preset].v) return v;
-    v[kBalAmmo] = kOldAmmo[preset];
+    // (13.86) and the speeds (enemies, bosses) and Marguerite's toughness, 100 for all, from before that build
+    constexpr int kOldSpeed[] = {100, 100, 110, 115}, kOldBossSpeed[] = {100, 100, 105, 110};
+    constexpr int kMarg = kBalEachBoss + 4;
+    if (preset < 0 || preset >= static_cast<int>(kBalancePresets.size())) return v;
+    const BalanceValues& today = kBalancePresets[preset].v;
+    BalanceValues then = today;
+    then[kBalSpeed] = kOldSpeed[preset];
+    then[kBalBossSpeed] = kOldBossSpeed[preset];
+    for (const int marg : {100, today[kMarg]}) {  // (an 11-number line has no numbers for each boss: they are today's)
+        then[kMarg] = marg;
+        for (const int ammo : {kOldAmmo[preset], today[kBalAmmo]}) {
+            then[kBalAmmo] = ammo;
+            if (v == then) return today;
+        }
+    }
     return v;
 }
 

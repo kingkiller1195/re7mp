@@ -38,7 +38,8 @@ Percent of whatever step the game is on. Bosses have their own numbers while one
 | Your hits: enemies / bosses | 90 / 85 | **75 / 80** | 60 / 55 | 50 / 45 |
 | Damage you take: enemies / bosses | 100 / 100 | **125 / 115** | 150 / 150 | 175 / 175 |
 | Stagger: enemies / bosses | 90 / 95 | **75 / 90** | 65 / 75 | 50 / 65 |
-| Speed: enemies / bosses | 100 / 100 | **100 / 100** | 110 / 105 | 115 / 110 |
+| Speed: enemies / bosses (13.86) | 103 / 100 | **108 / 105** | 115 / 110 | 120 / 115 |
+| Marguerite in the old house and the pit, toughness (13.86) | 120 | **150** | 150 | 140 |
 | More attacking at once | 0 | **1** | 1 | 2 |
 | Pause between attacks | 100 | **50** | 0 | 0 |
 | Supplies found (ammunition, healing, crafting) | 130 | **160** | 140 | 115 |
@@ -52,6 +53,8 @@ Why (the game's numbers are read; that they feel right for two is a guess until 
 - **Nightmare:** step 8 (0.6 / 1.75 / 1.2, 3 at once, no pause) with the second player on top: 0.6 x 0.85 = 0.5. Speed 115, not 120: how the copies follow is untested. Ammunition 100, still twice what Madhouse gives.
 - **The percent come on top of the step the game is on, and that is not always 4** (13.60, next section). At step 6 the recommended preset gives hits 0.53, taken 1.9 and three attackers with no pause: about Madhouse. Hard gives 0.42 and 2.25; Nightmare 0.35 and 2.5, both held by the limits.
 - **Three and four players** (box, on by default): one player to two was x0.75; the same step again gives (n / 2) ^ -0.415 = 0.845 for three, 0.75 for four, on hits and stagger. Ammunition is divided by it, and one more enemy attacks for each player.
+
+(13.86) The owner: "she needs more health on the pit fight", "the balancing should add more enemy speed to the mix". Her health itself stays the game's (scenes start at a health); 150 = she takes one and a half times the shots. Saved settings that were just an older preset become today's (`balance_refresh`).
 
 (13.65) The owner did not feel 125 % of ammunition: in a session of 28 minutes seven boxes were changed, mostly by one bullet. Hence 160 and all supplies.
 

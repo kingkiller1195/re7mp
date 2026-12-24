@@ -3123,8 +3123,9 @@ CFG.mp.ROUTES = {
     all = { 60, 58, 59, 42, 43, 49, 55, 12, 9, 21, 22, 45, 46, 14, 34, 65 }, -- (13.55) 65: a VR player's hands (CFG.vrhands); the host's go to players 3 and 4 too, whose one real body is the host's
     fwd = { 3, 24, 25, 57, 27, 32, 33, 56, 23, 15, 31, 13, 52, 53, 47, 36, 41 },
     up = { 48, 9, 21, 22, 45, 46, 14 },
-    live = { 4, 50, 61, 6, 29, 62, 63, 64, 66, 73 }, -- (13.55) 66: whose game has which BioRand seed (CFG.biorand) -- (13.47) 64: chat and pings with the sender's name -- (13.36) 62: the VR add-on (addons/vr.lua), a downed VR player's hands, 8 a second while they are down: to whoever may help them up
+    live = { 4, 50, 61, 6, 29, 62, 63, 64, 66, 73, 74 }, -- (13.55) 66: whose game has which BioRand seed (CFG.biorand) -- (13.47) 64: chat and pings with the sender's name -- (13.36) 62: the VR add-on (addons/vr.lua), a downed VR player's hands, 8 a second while they are down: to whoever may help them up
     -- (13.59) 73: which room of the map a player is in (CFG.mapmark)
+    -- (13.86) 74: what Eveline's face and tentacles have lost in this game (CFG.evbody)
     -- (13.38) 63: whose left hand is cut off (CFG.armcut), and (13.50) whose Ethan wears the watch and what it shows (CFG.watch), (13.54) whose vision has its screen filter on (CFG.flash)
     once = { 65 }, -- (13.55) sent one time, never again and never kept: about 15 a second, and a late one is worthless (an older re7mp.exe does not know this list and sends it like any other)
 }
@@ -11023,7 +11024,8 @@ end
 -- point; my game's own phase change sets the next phase's health itself. My hits still go to the host (applied there since 12.170) and hit my own Eveline as well. Host side: the host's
 -- Em8940/Em8910 always go for the host (enemy aim), so the stand-in is never grabbed or hit by them.
 ----------------------------------------------------------------------------------------------
-enemy.OWN_RUN = { em8940 = "Eveline's last fight", em8910 = "Eveline's tentacles" }
+-- (13.86, 24 Dec, the owner: "the eveline final boss fight where she is completely unsynced and her health that shows is inaccurate") AND HER WALL IN THE ATTIC (Em8900): see CFG.evbody.
+enemy.OWN_RUN = { em8940 = "Eveline's last fight", em8910 = "Eveline's tentacles", em8900 = "Eveline's wall in the attic" }
 enemy.OWN_RUN_EVERY, enemy.OWN_RUN_GAP_S = 0.5, 2
 enemy.own_run_rec = {}
 -- (12.174, the owner: "the hosts animations are still playing and following my evelyn so it is still not my own") THE CHAPTER TEST NEVER PASSED. CFG.flow.mine_ch is the game's chapter
@@ -11049,6 +11051,8 @@ function enemy.own_run_step(root, e, now)
         enemy_note(string.format("%s: %s: my game runs its own (AI, phases, grabs); only its health follows the host's downwards", root.name, tostring(why)))
     end
     if not (e and e.alive and not e.inactive) then return end
+    if enemy.base(root.name):lower() == "em8900" then CFG.evbody.wall_step(root, e, now) return end -- (13.86: its own number never moves; what counts is the face's)
+    if CFG.evbody.on then return end -- (13.86) the tentacles' and the giant's: CFG.evbody shares what counts. (Lowering a tentacle here would be told back to the host as a hit of mine.)
     local host_hp = e.hp
     if type(host_hp) ~= "number" or host_hp < 0 then return end
     local r = enemy.own_run_rec[root.name]
@@ -11145,7 +11149,10 @@ function A.event(text)
     pcall(say, "end-state AI: " .. text)
 end
 
-function A.rule_of(name) return A.RULES[enemy.base(name):lower()] end
+function A.rule_of(name)
+    if enemy.own_run(name) then return nil end -- (13.86) each game runs its own: her wall's brain must stay on to the end
+    return A.RULES[enemy.base(name):lower()]
+end
 
 -- the health at or under which the fight is in its end state (nil when the rule needs a maximum the host did not send)
 function A.mark(rule, max)
@@ -11720,8 +11727,10 @@ local function draw_enemies(now)
             if tag then
                 local who = CFG.ids and CFG.ids.label(name)
                 local shown = enemy.base(name) -- (10.15: "Em4000", not the whole wire name of one Molded of several)
-                local label = e.hp and e.hp >= 0 and string.format("%s  HP %d", shown, e.hp) or shown
-                if e.hp and e.hp >= 0 and e.max then label = string.format("%s  HP %d/%d", shown, e.hp, e.max) end -- (10.15)
+                local thp, tmax = e.hp, e.max
+                if shown:lower() == "em8900" then thp, tmax = CFG.evbody.face_health() elseif shown:lower() == "em8940" then thp, tmax = CFG.evbody.giant_health() end -- (13.86)
+                local label = thp and thp >= 0 and string.format("%s  HP %d", shown, thp) or shown
+                if thp and thp >= 0 and tmax then label = string.format("%s  HP %d/%d", shown, thp, tmax) end -- (10.15)
                 if e.inactive then label = label .. "  (" .. e.inactive .. ")" end
                 if who then label = label .. "  - " .. who end -- (9.31: what the id is)
                 draw.text(label, tag.x - #label * 3.5, tag.y - 14, e.inactive and 0xFFB0B0B0 or 0xFF4040FF)
@@ -12154,7 +12163,7 @@ CFG.pool = {
     garage = true, GARAGE_LO = 800, GARAGE_HI = 1100, GARAGE_TOL = 1,
     BOSS_END_HP = 1, -- (12.21) a boss whose host health is at or below this is left to each game (Jack 0, Mia 1)
     BOSS = { em2000 = true, em2100 = true, em3000 = true, em3100 = true, em3200 = true, em3300 = true, em3600 = true, em6000 = true,
-        em8000 = true, em8100 = true, em8500 = true, em8900 = true },
+        em8000 = true, em8100 = true, em8500 = true, em8900 = true, em8940 = true },
     -- (12.11) JACK IN THE BOATHOUSE (Em8100, and Em8000): "his health is judged differently because of the eyes" (the owner, 26 Nov). In the host's file the main health of Em8100 fell from 30000 to
     -- 6980 and the fight ended there (the story went 500 -> 600) with the boss still above 20%: what ends it is the eyes, not the number the pool copies. So the pool writes nothing into these.
     EYES = { em8000 = true, em8100 = true },
@@ -12483,10 +12492,12 @@ function P.rows(now)
     local lp = state.local_pos
     local function add(name, hp, max, x, z)
         local fam = CFG.ids and CFG.ids.family(name)
+        if fam == "em8900" then hp, max = CFG.evbody.face_health() end -- (13.86: the face's health, not the wall's)
+        if fam == "em8940" then hp, max = CFG.evbody.giant_health() end -- (13.86: only the hold's damage is a real number)
         if type(hp) ~= "number" or hp < 0 or not (fam and P.BOSS[fam]) then return end -- (12.7) the named bosses only (Jack...), not any enemy with 2000 health
         local d2 = (lp and x and z) and ((x - lp.x) ^ 2 + (z - lp.z) ^ 2) or math.huge -- (12.7) a position that is not known is not "near"
         if d2 == math.huge then return end
-        if d2 > P.BAR_RANGE ^ 2 then return end
+        if d2 > (fam == "em8940" and 60 or P.BAR_RANGE) ^ 2 then return end -- (13.86: the giant is a big one)
         rows[#rows + 1] = { name = name, hp = hp, max = max, d2 = d2 }
     end
     if state.role == "host" and not enemy.test_ghosts then
@@ -12551,6 +12562,325 @@ function P.report()
 end
 
 end -- do
+
+----------------------------------------------------------------------------------------------
+-- (13.86, 24 Dec) EVELINE'S WALL, HER FACE AND HER TENTACLES (attic, c04_3_Main 100, kind 74). Seen in two copies of the game for the first time. The wall is Em8900; under it hang the face (Em8950,
+-- 6000 health) and up to six tentacles (Em8910, 1000 each), and the wall's brain (app.Em8900Think: Face, MoveTentacle.., AttackTentacle..) gives all of them their orders. The mod knew only Em8900: the
+-- joiner's had its brain off, so its face stood on the last picture of the cutscene and its tentacles did nothing, and the bar showed the wall's own 1000, which no shot changes. The face was hurt
+-- 6000 -> 4400 on the host and stayed at 6000 on the joiner. So, as the owner chose for the form after it (12.172): each game runs its own, and what has to be the same is shared:
+--   * WHERE THE WALL IS: the joiner's goes gently to the host's (wall_step), not while it holds my player;
+--   * EVERY BODY'S DAMAGE, both ways: each game counts what its own bodies lost (a share of their maximum: the difficulties may differ) and tells the running total; the other game takes the part it has
+--     not had yet with the game's own damage call, so its Eveline flinches, loses the tentacle and dies by her own rules. Healing (a tentacle grows back) is not told: each brain does its own;
+--   * THE BAR shows the face.
+-- THE GIANT AFTER IT (Em8940, scene c04e65_00): its 10000 health decides nothing (Em8940DamageController.get_isEnableDie is a constant), like chainsaw Jack's. What counts, read in re7.exe:
+--   * while she holds the player up (IsHangingUp): HangingUpDamage, the damage to the tentacle that holds the leg (part 13, the fifth of her arms 9 to 13), up to the directive's StartDropPlayerDamage (600). That is ONE ROUND: HangingUpFaceDamageCount goes up,
+--     the damage starts at 0 again, and she lets go after HangUpEndDamageCount (2) rounds, so 1200 in all (seen in a copy: 650 became round 1 and 0). Not reached: the player dies;
+--   * after that only the Albert: a hit on an arm (playTentacleDead, layers 6 to 10) and on the face (AlbertDamageCount, told to the level's script as uFaceDamageCount).
+-- Each game counted its own player's shots only, so one could be free while the other was still held. Now the hold's damage, the arms and the face hits count in both games. The bar shows the
+-- hold's damage while it counts and nothing after it (there is no number then).
+-- "run" is a number made for each wall: after a Retry the other game's old totals are not taken from the new wall.
+----------------------------------------------------------------------------------------------
+CFG.evbody = { on = true, MSG = 74, LOOK_S = 1, READ_S = 0.1, BEAT_S = 2, at = -100, sent_at = -100, look_at = -100, wall = nil, run = nil, bodies = {}, seen = {}, lines = {}, arms = {},
+    KEYS = { "MoveTentacleLL", "MoveTentacleLU", "MoveTentacleRL", "MoveTentacleRU", "AttackTentacleL", "AttackTentacleR" }, EASE_S = 0.5, NEAR_M = 6, OLD_S = 30,
+    n = { told = 0, heard = 0, taken = 0, failed = 0, moved = 0, runs = 0, errors = 0 } }
+do
+local V = CFG.evbody
+V.SHORT, V.LONG = { Face = "F" }, { F = "Face" } -- (a message holds 180 characters)
+for _, k in ipairs(V.KEYS) do
+    local sh = k:sub(1, 1) .. k:match("Tentacle(%a+)$")
+    V.SHORT[k], V.LONG[sh] = sh, k
+end
+function V.note(text)
+    V.lines[#V.lines + 1] = string.format("%.1f %s", os.clock(), text)
+    while #V.lines > 40 do table.remove(V.lines, 1) end
+    pcall(say, "Eveline: " .. text)
+end
+function V.dc_of(go, cls) return go ~= nil and go:call("getComponent(System.Type)", sdk.typeof(cls)) or nil end
+-- the wall that is awake here (nil: none), looked for once a second
+function V.find()
+    local scene = scene_object()
+    local arr = scene and scene:call("findComponents(System.Type)", sdk.typeof("app.Em8900Think"))
+    for _, th in ipairs(arr and CFG.mold.items(arr) or {}) do
+        local go = th:call("get_GameObject")
+        if go ~= nil and go:call("get_UpdateSelf") == true then return th, go end
+    end
+end
+function V.read(b)
+    local v = tonumber(b.dc:call("get_health"))
+    return v and v == v and v or nil
+end
+function V.add(key, go, cls)
+    local dc = V.dc_of(go, cls)
+    if dc == nil then return end
+    local b = V.bodies[key]
+    if b and b.addr == dc:get_address() then return end
+    b = { dc = dc, go = go, addr = dc:get_address(), lost = b and b.lost or 0 }
+    local hi = dc:get_field("HealthInfo")
+    b.max = hi and tonumber(hi:get_field("MaxHealth")) or 0
+    b.hp = V.read(b)
+    if b.max > 0 and b.hp then V.bodies[key] = b end
+end
+-- what the bar shows for the giant: what is left of the hold's damage; nothing when there is no hold
+function V.giant_health()
+    local G = V.giant
+    if not (G and G.hang) then return nil end
+    return math.max(0, G.need - G.dmg), G.need
+end
+function V.face_health()
+    local f = V.wall and V.bodies.Face
+    if not f then return nil end
+    return f.hp, f.max
+end
+-- THE GIANT --------------------------------------------------------------------------------------
+function V.giant_hook()
+    if V.arm_hooked ~= nil then return end
+    local td = sdk.find_type_definition("app.Em8940ActionController")
+    local m = td and td:get_method("playTentacleDead")
+    if not m then V.arm_hooked = false return end
+    V.arm_hooked = pcall(sdk.hook, m, function(args)
+        pcall(function()
+            if V.on and not V.arm_theirs then
+                local layer = sdk.to_int64(args[3]) & 0xff
+                if layer >= 6 and layer <= 10 then V.arms[layer] = true end
+            end
+        end)
+        return sdk.PreHookResult.CALL_ORIGINAL
+    end, function(v) return v end)
+end
+function V.giant_find()
+    local scene = scene_object()
+    local arr = scene and scene:call("findComponents(System.Type)", sdk.typeof("app.Em8940ActionController"))
+    for _, c in ipairs(arr and CFG.mold.items(arr) or {}) do
+        local go = c:call("get_GameObject")
+        if go ~= nil and go:call("get_UpdateSelf") == true then return c, go end
+    end
+end
+-- how far the hold is: whole rounds and what is in this one (more than a round holds is lost, as in the game)
+function V.hold_progress(G)
+    local rounds = tonumber(G.ac:get_field("HangingUpFaceDamageCount")) or 0
+    local dmg = tonumber(G.ac:get_field("HangingUpDamage")) or 0
+    return math.min(rounds * G.round + math.min(dmg, G.round), math.max(G.need, G.round)), dmg
+end
+function V.giant_step(now)
+    if now - (V.giant_look or -100) >= V.LOOK_S then
+        V.giant_look = now
+        local c, go = V.giant_find()
+        if c == nil then
+            if V.giant then V.giant = nil V.note("the giant is gone here") end
+            return
+        end
+        if not V.giant or V.giant.addr ~= c:get_address() then
+            V.giant = { ac = c, addr = c:get_address(), hang = false, hold = 0, dmg = 0, mine = 0, round = 600, need = 1200, face = tonumber(c:get_field("AlbertDamageCount")) or 0, face_mine = 0 }
+            V.arms, V.gt = {}, nil
+            V.giant_hook()
+            V.note("the giant is here")
+        end
+    end
+    local G = V.giant
+    if not G then return end
+    local ac, changed = G.ac, false
+    local hang = ac:get_field("IsHangingUp") == true
+    local dmg, in_round = V.hold_progress(G)
+    if hang and not G.hang then
+        pcall(function()
+            local hp = ac:get_field("MyThink"):get_field("CurrentBattleDirective"):get_field("hangUpParam")
+            local n, c = tonumber(hp:get_field("StartDropPlayerDamage")), tonumber(hp:get_field("HangUpEndDamageCount"))
+            if n and n > 0 then G.round = n end
+            G.need = G.round * math.max(1, c or 2)
+        end)
+        dmg, in_round = V.hold_progress(G)
+        G.hold, G.dmg, G.mine, G.had = G.hold + 1, dmg, 0, 0
+        V.note(string.format("the giant holds my player (hold %d, %d damage to the tentacle to get free)", G.hold, G.need))
+    elseif not hang and G.hang then
+        V.note(string.format("the giant's hold %d is over (%.0f damage, %.0f of it mine)", G.hold, G.dmg, G.mine))
+    end
+    if (hang or G.hang) and dmg > G.dmg + 0.01 then G.mine, G.dmg, changed = G.mine + dmg - G.dmg, dmg, true end -- (G.hang: the last blow ends the hold at once)
+    G.hang = hang
+    local face = tonumber(ac:get_field("AlbertDamageCount")) or 0
+    if face > G.face then G.face_mine, changed = G.face_mine + face - G.face, true end
+    G.face = face
+    local mask = 0
+    for l in pairs(V.arms) do mask = mask | (1 << (l - 6)) end
+    if mask ~= (G.mask or 0) then G.mask, changed = mask, true end
+    if (G.mine > 0 or G.face_mine > 0 or mask > 0) and (changed or now - (G.sent_at or -100) >= V.BEAT_S) and peer_present(now) then
+        G.sent_at = now
+        V.n.told = V.n.told + 1
+        net_send(V.MSG, string.format("G|%d|%.1f|%d|%d", G.hold, G.mine, G.face_mine, mask))
+    end
+    -- theirs
+    local T = V.gt
+    if not T or now - T.at > 20 then return end
+    if hang and T.hold == G.hold and T.dmg > (G.had or 0) + 0.5 and in_round < G.round then -- (a full round: the game has not counted it yet)
+        local add = math.min(T.dmg - (G.had or 0), G.round - in_round) -- (never over the round's end: the rest goes into the next one)
+        G.had = (G.had or 0) + add
+        CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+            if ac:get_field("IsHangingUp") ~= true then return end
+            local ok, err = pcall(function()
+                ac:call("applyHangingUpDamage", add + 0.0, 0xD) -- (13: the tentacle that holds the player)
+                G.dmg = V.hold_progress(G)
+            end)
+            V.n[ok and "taken" or "failed"] = V.n[ok and "taken" or "failed"] + 1
+            V.note(string.format("the hold: the other player's %.0f damage counts here too (%.0f of %.0f)%s", add, G.dmg, G.need, ok and "" or " REFUSED: " .. tostring(err):sub(1, 80)))
+        end
+    end
+    if hang then return end
+    if T.face > (T.face_had or 0) then
+        local add = T.face - (T.face_had or 0)
+        T.face_had = T.face
+        CFG.marg.jobs[#CFG.marg.jobs + 1] = function() V.giant_face(G, add) end
+    end
+    for l = 6, 10 do
+        if T.mask & (1 << (l - 6)) ~= 0 and not V.arms[l] then
+            V.arms[l] = true
+            CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+                V.arm_theirs = true
+                local ok, err = pcall(ac.call, ac, "playTentacleDead", l, true)
+                V.arm_theirs = false
+                V.note("the other player shot one of the giant's arms off (layer " .. l .. ")" .. (ok and "" or " REFUSED: " .. tostring(err):sub(1, 80)))
+            end
+        end
+    end
+end
+-- one Albert hit of theirs on her face: the same things her own faceDoDamage does
+function V.giant_face(G, add)
+    local ok, err = pcall(function()
+        local v = sdk.find_type_definition("app.Em8940Hash.GlobalVar")
+        local gm = sdk.get_managed_singleton("app.GameManager")
+        for _ = 1, add do
+            local n = (tonumber(G.ac:get_field("AlbertDamageCount")) or 0) + 1
+            G.ac:set_field("AlbertDamageCount", n)
+            G.face = n
+            gm:call("setFsmGlobalIntValue", v:get_field("uFaceDamageCount"):get_data(nil), n)
+            if n == 1 and tonumber(G.ac:get_field("ApproachStep")) == 3 then gm:call("setFsmGlobalBoolValue", v:get_field("bToApproach3"):get_data(nil), true) end
+        end
+    end)
+    V.n[ok and "taken" or "failed"] = V.n[ok and "taken" or "failed"] + 1
+    V.note("the other player's Albert hit on her face counts here too (" .. tostring(G.face) .. ")" .. (ok and "" or " REFUSED: " .. tostring(err):sub(1, 80)))
+end
+
+function V.update(now)
+    if not V.on or now - V.at < V.READ_S then return end
+    V.at = now
+    if CFG.busy and CFG.busy.busy or not enemy.in_ch4() then V.giant = nil else V.giant_step(now) end
+    if CFG.busy and CFG.busy.busy then V.wall, V.bodies = nil, {} return end
+    if not enemy.in_ch4() then V.wall = nil return end
+    if now - V.look_at >= V.LOOK_S then
+        V.look_at = now
+        local th, go = V.find()
+        if th == nil then
+            if V.wall then V.wall, V.bodies = nil, {} V.note("the wall is gone here") end
+            return
+        end
+        local addr = th:get_address()
+        if not V.wall or V.wall.addr ~= addr then
+            V.wall, V.bodies = { th = th, go = go, addr = addr }, {}
+            V.run = math.floor(now * 1000) % 100000000
+            V.n.runs = V.n.runs + 1
+            for _, T in pairs(V.seen) do -- a new wall owes nothing for an earlier try
+                if now - T.first_at > V.OLD_S then for key, v in pairs(T.lost) do T.had[key] = v end end
+            end
+            V.note("the wall is here (run " .. V.run .. ")")
+        end
+        local face = th:get_field("Face")
+        if face ~= nil then V.add("Face", face:get_field("faceObject"), "app.Em8950DamageController") end
+        for _, k in ipairs(V.KEYS) do
+            local t = th:get_field(k)
+            if t ~= nil then V.add(k, t:get_field("tentacleObject"), "app.Em8910DamageController") end
+        end
+    end
+    if not V.wall then return end
+    local out, changed = {}, false
+    for key, b in pairs(V.bodies) do
+        local hp = V.read(b)
+        if hp then
+            if hp < b.hp - 0.01 then b.lost, changed = b.lost + (b.hp - hp) / b.max, true end
+            b.hp = hp
+        end
+        if b.lost > 0 then out[#out + 1] = string.format("%s=%.4f", V.SHORT[key] or key, b.lost) end
+    end
+    if #out > 0 and (changed or now - V.sent_at >= V.BEAT_S) and peer_present(now) then
+        V.sent_at = now
+        V.n.told = V.n.told + 1
+        net_send(V.MSG, V.run .. "|" .. table.concat(out, "|"))
+    end
+    V.take(now)
+end
+-- the other game's totals: what I have not had yet is taken off mine
+function V.take(now)
+    for _, T in pairs(V.seen) do -- (one for each player and try)
+        for key, total in pairs(now - T.at < 20 and T.lost or {}) do
+            local b, had = V.bodies[key], T.had[key] or 0
+            if b and b.hp and total > had + 0.0005 then
+                T.had[key] = total
+                local amount = (total - had) * b.max
+                if b.hp > 0.5 then
+                    CFG.marg.jobs[#CFG.marg.jobs + 1] = function() V.hurt(b, amount, key) end -- (in the game's own turn)
+                end
+            end
+        end
+    end
+end
+function V.hurt(b, amount, key)
+    local ok, err = pcall(function()
+        local before = V.read(b)
+        local info = b.dc:call("newFakeDamageInfo", amount + 0.0, player_object(), b.go)
+        b.dc:call("addManualDamage", info)
+        local after = V.read(b)
+        if before and after then b.hp = b.hp - math.max(0, before - after) end -- (theirs, not mine: not told back)
+        V.n.taken = V.n.taken + 1
+        if V.n.taken <= 6 or V.n.taken % 25 == 0 then V.note(string.format("%s: the other player's damage taken off mine: %.0f (%.0f -> %.0f)", key, amount, before or -1, after or -1)) end
+    end)
+    if not ok then
+        V.n.failed = V.n.failed + 1
+        if V.n.failed <= 3 then V.note(key .. ": the damage was refused: " .. tostring(err):sub(1, 90)) end
+    end
+end
+net_on(V.MSG, function(p)
+    local h, d, f, m = tostring(p):match("^G|(%d+)|([%d%.]+)|(%d+)|(%d+)$")
+    if h then -- the giant
+        V.n.heard = V.n.heard + 1
+        local had = V.gt and V.gt.face_had or 0
+        f = tonumber(f)
+        V.gt = { hold = tonumber(h), dmg = tonumber(d) or 0, face = f, mask = tonumber(m), at = os.clock(), face_had = f >= had and had or 0 }
+        return
+    end
+    local run, rest = tostring(p):match("^(%d+)|(.+)$")
+    if not run then return end
+    V.n.heard = V.n.heard + 1
+    local T = V.seen[run]
+    if not T then
+        T = { run = run, had = {}, lost = {}, first_at = os.clock() }
+        V.seen[run] = T
+    end
+    V.theirs, T.at = T, os.clock()
+    for sh, v in rest:gmatch("(%a+)=([%d%.]+)") do
+        local key = V.LONG[sh]
+        if key then T.lost[key] = math.max(T.lost[key] or 0, tonumber(v) or 0) end
+    end
+end)
+-- JOINER, every frame: my wall goes to where the host's is
+function V.wall_step(root, e, now)
+    local last = V.step_at or now
+    V.step_at = now
+    local W = V.wall
+    if not W or not e.x then return end
+    if W.th:call("get_isFaceGrapple") == true then return end
+    local p = root.xf:call("get_Position")
+    local dx, dy, dz = e.x - p.x, e.y - p.y, e.z - p.z
+    local d = math.sqrt(dx * dx + dy * dy + dz * dz)
+    V.off_m = d
+    if d < 0.03 or d > V.NEAR_M then return end
+    local k = 1 - math.exp(-math.max(0, math.min(0.1, now - last)) / V.EASE_S)
+    root.xf:call("set_Position", Vector3f.new(p.x + dx * k, p.y + dy * k, p.z + dz * k))
+    V.n.moved = V.n.moved + 1
+end
+function V.report()
+    local bodies = {}
+    for key, b in pairs(V.bodies) do bodies[key] = { hp = b.hp, max = b.max, lost_here = math.floor(b.lost * 1000) / 1000 } end
+    return { about = "13.86: Eveline's wall in the attic: each game runs its own; the face's and the tentacles' damage is shared both ways, the joiner's wall stands where the host's does.",
+        on = V.on, wall = V.wall ~= nil, run = V.run, their_run = V.theirs and V.theirs.run or nil, wall_off_m = V.off_m, giant = V.giant and { hold = V.giant.hold, held = V.giant.hang, damage = V.giant.dmg, mine = V.giant.mine, need = V.giant.need, face_hits = V.giant.face, arms = V.giant.mask } or nil, bodies = bodies, counts = V.n, lines = V.lines }
+end
+end
 
 ----------------------------------------------------------------------------------------------
 -- (13.59, 23 Dec, the owner: "Show the other player on the in game map") THE OTHER PLAYER ON THE MAP SCREEN. READ from the game's code:
@@ -12864,6 +13194,8 @@ function H.rows(now)
     local lp = state.local_pos
     if not lp or type(lp.x) ~= "number" or type(lp.z) ~= "number" then return rows end
     local function add(name, hp, max, x, y, z)
+        if tostring(name):match("^[Ee]m8900") then hp, max = CFG.evbody.face_health() end -- (13.86)
+        if tostring(name):match("^[Ee]m8940") then return end -- (13.86: 10000 that means nothing; the bar at the top has the hold)
         if type(hp) ~= "number" or hp <= 0 or type(x) ~= "number" or type(y) ~= "number" or type(z) ~= "number" then return end
         local d2 = (x - lp.x) ^ 2 + (z - lp.z) ^ 2
         if d2 > H.RANGE ^ 2 then return end
@@ -26965,6 +27297,7 @@ dbg.extra = function()
         flashback_filter = CFG.flash and CFG.flash.report() or nil, -- 13.54
         slow_walk = CFG.slow and CFG.slow.report() or nil, -- 13.54
         map_marker = CFG.mapmark and CFG.mapmark.report() or nil, -- 13.59
+        eveline_wall = CFG.evbody and CFG.evbody.report() or nil, -- 13.86
         spawn_triggers = CFG.spawns and CFG.spawns.report() or nil, -- 12.155
         gimmick_sync = CFG.gsync and CFG.gsync.report() or nil, -- 12.82
         fuse_and_locker = CFG.twin and CFG.twin.report() or nil, -- (13.74)
@@ -29181,7 +29514,7 @@ CFG.ids = {
         em8000 = "Jack Baker (chainsaw fight, legs dismembered)",
         em8100 = "Jack Baker (Mutated)",
         em8500 = "Jack Baker (Mutated, calcified arm dismembered)",
-        em8900 = "Eveline (final boss)",
+        em8900 = "Eveline (final boss)", em8940 = "Eveline (shoot the tentacle holding you)",
         em9200 = "Pete Walken",
         em9600 = "Shipworker",
         em9700 = "Molded Shipworker",
@@ -30115,8 +30448,25 @@ function CFG.who.show_as(key, cand)
     end
 end
 
+-- (13.86, the owner: "the watch shouldnt show for mia in the ship section but should show for the flashback mia") TWO MIAS, ONE KEY. The ship's Mia is Pl2100 (no watch: get_hasGenomeCodex false),
+-- the flashback's is Pl2000, whose left hand part pl2023 IS the watch; the body was always made of the first in the list, Pl2000. Now of the one my own game plays (both players are in the same
+-- part of the story). Only with the model pack: the ship's Mia has no body of parts of the game's own files here.
+function CFG.who.which_mia()
+    local W, R = CFG.who, CFG.real
+    local mine = tostring(mgr.player_name or ""):match("^Pl2[01]00")
+    if not mine or mine == W.mia_now or not (CFG.pack and CFG.pack.active and CFG.pack.active("Pl2100")) then return end
+    W.mia_now = mine
+    local m = W.entry("mia").models
+    if m[1] == mine then return end
+    m[1], m[2] = mine, mine == "Pl2100" and "Pl2000" or "Pl2100"
+    if W.applied == "mia" and R.model ~= mine then
+        W.unavailable = nil
+        W.show_as("mia", 1)
+    end
+end
 function CFG.who.update(now)
     local W, R = CFG.who, CFG.real
+    pcall(CFG.who.which_mia)
     -- Keep mgr.player_name current. The object in hand is asked for its name every time (cheap: a renamed one is noticed at once); the
     -- scene is walked again (10.11: only when the object is not where the camera is) every RESCAN_EVERY s (player_object limits that to once in 3 s itself), because when the game swaps the player
     -- object for another one the old one may stay in the scene, and player_object only walks it once a minute for a single player.
@@ -59290,6 +59640,7 @@ re.on_frame(function()
     pcall(CFG.watch.update, now) -- (13.50: Ethan's watch)
     pcall(CFG.flash.update, now) -- (13.54: the filter of Eveline's visions)
     pcall(CFG.mapmark.update, now) -- (13.59: the other player on the map screen)
+    do local okv, ev = pcall(CFG.evbody.update, now) if not okv then local V = CFG.evbody V.n.errors = V.n.errors + 1 if V.n.errors <= 3 then V.note("script error: " .. tostring(ev):sub(1, 120)) end end end -- (13.86)
     pcall(CFG.slow.update, now) -- (13.54: the slow walk of the level's scripts)
     pcall(CFG.doorbugs.update, now) -- (13.4: insects on doors)
     pcall(CFG.burn.update, now) -- (13.8: flames on enemies, nests)

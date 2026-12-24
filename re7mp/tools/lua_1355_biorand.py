@@ -103,6 +103,6 @@ ok(held(L) and "Sam has NO" in L.eval("CFG.biorand.block()"), "their word came b
 L.execute("state.remote_name = 'Ben' tick(1)"); ok(not held(L), "somebody else in their place: what Sam said does not count for Ben")
 # the places in the script that ask it
 n = len(re.findall(r"if CFG\.biorand and CFG\.biorand\.own\(id\) then", src))
-ok(n == 3 and "local found = not (CFG.biorand and CFG.biorand.own(L.key)) and K.found(L, away)" in src and "if not (CFG.biorand and CFG.biorand.own(id)) then pcall(CFG.sharedkey.taken" in src and "not (CFG.biorand and CFG.biorand.block()) then f = f + FLAG_SEES" in src and "64, 66, 73 }" in src, "the item sync (both ways), the shared key net, the ready flag and the route ask it")
+ok(n == 3 and "local found = not (CFG.biorand and CFG.biorand.own(L.key)) and K.found(L, away)" in src and "if not (CFG.biorand and CFG.biorand.own(id)) then pcall(CFG.sharedkey.taken" in src and "not (CFG.biorand and CFG.biorand.block()) then f = f + FLAG_SEES" in src and "64, 66, 73, 74 }" in src, "the item sync (both ways), the shared key net, the ready flag and the route ask it")
 rep = L.eval("CFG.biorand.report()"); ok(rep["mine"]["check_code"] == FP and "Sam" not in str(L.eval("(function() local r = CFG.biorand.report() local s = '' for k, v in pairs(r) do s = s .. tostring(k) .. tostring(v) end return s end)()")), "the report has the check code and no names")
 print("all fine" if not bad else f"{bad} FAILED"); raise SystemExit(bad > 0)

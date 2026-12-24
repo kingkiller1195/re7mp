@@ -1,5 +1,29 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.86 (24 Dec): the car fight in both games, Eveline's last battle
+
+The owner: "make sure that Jack car fight goes down as natively as possible for both people", "the eveline final boss fight where she is completely unsynced and her health that shows is inaccurate". Both tried in two linked copies.
+
+**The garage car (`CFG.carsync`)**
+
+- **The hijack plays in the watcher's car too** (`S.hijack_step`): Jack on the roof, in the car, the beams, his climb out, then the fire and both explosions (`S.hijack_out_start` begins at `WaitEnemyGetOut`, where the game starts the fire). Before, the watcher's Jack was only moved about.
+- **The stand-in's way into the car had never worked** (`S.point_scene`): the walk that looks for the scene's parts stops at 40 siblings, the car has about 90. Found by name now.
+- **A second ride was not shared**: a car standing still 10 s (Jack had pulled the driver out) ended the sharing for good. Now 5 s.
+- **The driver's steps stay in the driver's game** (`GS.OWN_STEPS`): copied, they sat the other player down in the car.
+- **While the joiner drives, the host's Jack plays the joiner's clips** (`S.jack_play`).
+- **Seen:** joiner drives, host watches: every step up to the wreck. Host drives, joiner watches: seen before the last three changes, not after. The car's steps were set by hand on the car's machine, not by real driving. **Not seen:** the falling grate.
+
+**Eveline (`CFG.evbody`, kind 74)**
+
+- **Cause:** the wall in the attic (Em8900) commands a face (Em8950, 6000) and tentacles (Em8910, 1000 each). The mod knew only the wall: the joiner's had no brain, so its face and tentacles stood still, and the bar showed the wall's own 1000, which no shot changes. The face was hurt 6000 -> 4400 on the host and stayed 6000 on the joiner.
+- **Now:** each game runs its own wall (`enemy.OWN_RUN`), the joiner's stands where the host's does, and what each body loses is taken off in the other game too, both ways. **Seen:** same numbers on both sides, the wall 3 cm apart while it moves, killed by either player: both games start the next scene in the same second.
+- **The giant (Em8940):** its 10000 decides nothing. What counts while she holds the player: 600 damage to the tentacle that holds the leg (part 13; the owner knew, "her face" was my wrong guess) is one round, two rounds and she lets go (`HangUpEndDamageCount`). Shared, and shown in the bar only while it counts.
+- **Seen:** joiner 750 + host 450 (as counted) made the 1200, neither alone; both games let go in the same moment. In a run with nobody shooting both players died together.
+- **By the game's code only, never seen:** the Albert's hits on her arms and face after the hold, shared both ways.
+- **The watch on the ship's Mia:** the other player's body was always made of the flashback's Mia (Pl2000), whose left hand part is the watch. `CFG.who.which_mia` takes the one my own game plays; seen on the ship: Pl2100, no watch part. Not looked at: the flashback itself.
+- **Balancing:** speeds up in every preset, Marguerite in the old house 150 % (docs/BALANCING.md). Not played.
+- **The hits in these tests were the game's own damage calls, not shots fired by hand.**
+
 ## 13.85 (24 Dec, v0.13 alpha 52): what the longer list lets in
 
 The owner: test more first, then release. Test: `lua_1385_own.py`.

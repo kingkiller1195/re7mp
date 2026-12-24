@@ -4744,9 +4744,13 @@ static void test_balance_options(const fs::path& tmp) {  // (13.23, 13.55)
     // (13.63) the numbers of each boss: an older launcher's 11 keep the preset's for the bosses, so the preset stays the preset
     v = kBalancePresets[1].v;
     CHECK(balance_values_from("75,125,75,100,1,50,80,115,90,100,125", v) && balance_refresh(1, v) == kBalancePresets[1].v && balance_refresh(0, v) == v && balance_refresh(-1, v) == v && kBalanceFields[kBalanceCount - 1].hi == 200);
+    v = kBalancePresets[2].v;  // (13.86) saved before the speeds and Marguerite changed: still the preset
+    v[kBalSpeed] = 110; v[kBalBossSpeed] = 105; v[kBalEachBoss + 4] = 100;
+    CHECK(balance_refresh(2, v) == kBalancePresets[2].v && balance_refresh(1, v) == v);
+    v = kBalancePresets[1].v;
     v[kBalHits] = 74;
     CHECK(balance_refresh(1, v) == v);  // a number of your own: all of them stay
-    CHECK(balance_bosses_text(v) == "On top of that: Jack with the chainsaw 160% as tough, hits 120%.\n" && balance_bosses_text(old_neutral()).empty());
+    CHECK(balance_bosses_text(v) == "On top of that: Marguerite (old house) 150% as tough, hits 100%; Jack with the chainsaw 160% as tough, hits 120%.\n" && balance_bosses_text(old_neutral()).empty());
     // (13.65) presets of your own
     BalanceOptions w = balance_with_preset(o, 1);
     w.on = true;
