@@ -29,4 +29,18 @@ L.execute("GS = {}" + cut("GS.ODD = ", "\nfunction GS.has("))
 L.execute('''function M(...) local t = {} for _, n in ipairs({ ... }) do t[n] = true end return { call = function(_, m, n) return t[n] == true end } end''')
 ok(E('GS.full(M("Player ActiveON"), "PlayerActiveON") == "Player ActiveON" and GS.full(M("PlayerActiveON", "Player ActiveON"), "PlayerActiveON") == "PlayerActiveON"'), "a step with a space in its name is found; the plain one is preferred")
 ok(E('GS.full(M("x"), "Nothing") == "Nothing" and GS.full(M("new state 3C6CF065"), "newstate3c6cf065") == "new state 3C6CF065"'), "other names as before")
+L.execute("L = { SYNC_PARTS = { 0, 1, 2, 3, 4 }, recs = { a = 1 }, pending = { a = 1 } }" + cut("function L.fresh_body(", "-- One body, every SCAN_EVERY"))
+ok(E("L.not_grown(31) and L.not_grown(30) and not L.not_grown(7) and not L.not_grown(0)"), "a Molded that is only growing (all parts 'lost') is not told; one that really lost three is")
+ok(E("(function() L.fresh_body('a') return L.recs.a == nil and L.pending.a == nil end)()"), "a new one out of the same wall starts whole")
+L.execute("CFG.traps = nil sdk = { hook = function() end } scene_object = function() return SC end CFG.mold = { items = function(x) return x end } CFG.marg = { jobs = {} } tracer = { crumb = function() end }")
+L.execute(cut("CFG.traps = { on = true", "\n-- (12.161, 17 Dec"))
+L.execute("""T = CFG.traps T.hooked = true CH = 31
+function U(k, x, z) local u = { k = k, has = false, built = 0 } function u:call(m) if m == "get_TrapID" then return self.k elseif m == "get_hasTrapInstance" then return self.has elseif m == "requestCraft" then FORCED = T.force self.has, self.built = true, self.built + 1 return true
+  elseif m == "getInteract" then return { call = function() return { call = function(_, w, v) BTN = v end } end } end return { call = function() return { call = function() return { x = x, y = 0, z = z } end } end } end function u:release() end return u end
+a, b, c = U(4, 1, 1), U(2, 1, 1), U(4, 9, 9) sdk.typeof = function(t) return t end SC = { call = function() return { a, b, c } end } CFG.busy.busy = false HERE = true
+function run() for _, j in ipairs(CFG.marg.jobs) do j() end CFG.marg.jobs = {} end""")
+ok(E('(function() T.out = { a } T.tick(1000) return SENT[#SENT] == "t|4|1.00|0.00|1.00" end)()'), "Nightmare: a trap I built is told with its kind and place")
+ok(E('(function() HEAR("t|4|9.00|0.00|9.00") T.tick(1001) run() return c.built == 1 and FORCED == true and T.force == false and BTN == false and b.built == 0 end)()'), "theirs is built at the same place here, without a look at my scrap, and its button goes")
+ok(E('(function() HEAR("t|4|9.00|0.00|9.00") T.tick(1002) run() return c.built == 1 end)()'), "one that stands already is not built twice")
+ok(E("T.hit_by('sm9999_Turret') and not T.hit_by('wp1000_Handgun') and not T.hit_by('Pl3100')"), "a trap's hits are the host's own trap's; a gun's are mine")
 print("all fine" if not bad else f"{bad} FAILED"); raise SystemExit(bad)

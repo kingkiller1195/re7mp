@@ -15895,6 +15895,12 @@ function L.apply_step(r, ctl, part, now)
     end
 end
 
+function L.fresh_body(name) L.recs[name], L.pending[name] = nil, nil end
+function L.not_grown(mask)
+    local n = 0
+    for _, p in ipairs(L.SYNC_PARTS) do n = n + ((mask >> p) & 1) end
+    return n >= 4
+end
 -- One body, every SCAN_EVERY: read, send what is new, remove what the other side lost.
 function L.look(cand, now)
     local name, rec = cand.name, cand.rec
@@ -15962,6 +15968,9 @@ function L.look(cand, now)
         L.pending[name] = nil
     end
     -- 2. what was lost here, to the other side (not the bits it told me about: no echo)
+    -- (13.94, 24 Dec, the owner, watching Nightmare: "one of the molded was alive but had no limbs") while a Molded grows out of the wall again (the same body, out of the pool) the game counts its head and all four
+    -- limbs as lost for a moment. Seen: told by the host 6 s after it came out, and the joiner's living one was left a trunk. Nothing alive loses four parts, the head among them, in one look.
+    if mask ~= nil and not r.dead_at and L.not_grown(mask & L.SYNC_MASK & ~r.heard & ~r.sent) then L.n.not_grown = (L.n.not_grown or 0) + 1 return end
     if mask ~= nil then
         local mine = mask & L.SYNC_MASK & ~r.heard
         local fresh = mine & ~r.sent
@@ -16035,6 +16044,7 @@ function L.on_message(rest, now)
     L.recent[#L.recent + 1] = now
     L.n.heard = L.n.heard + 1
     local r = L.recs[name]
+    if L.not_grown(mask & ~(r and r.heard or 0)) then L.n.not_grown = (L.n.not_grown or 0) + 1 return end -- (13.94) (from an older version)
     if r then r.heard = r.heard | mask end
     local pend = L.pending[name]
     if pend then pend.mask = pend.mask | mask else L.pending[name] = { mask = mask, at = now } end
@@ -16183,6 +16193,7 @@ function L.hook_damage()
             if info == nil then return end
             local oka, by = pcall(function() return info:call("get_attackOwner"):call("get_Name") end)
             if oka and tostring(by):match("^[Ee]m%d") then return end
+            if CFG.traps and CFG.traps.hit_by(by) then return end -- (13.94) a trap in Nightmare: the host's own does it there
             local now = os.clock()
             R.part = R.part or {}
             R.part[name] = { part = tonumber(info:get_field("Parts")) or -1, side = tonumber(info:get_field("Side")) or -1, at = now }
@@ -33125,6 +33136,7 @@ function CFG.molded.take(name, id, p, now)
     end
     M.copies[name], M.kept[name] = c, nil
     M.want[id] = nil
+    if CFG.limb.fresh_body and (c.pool or c.woke) then CFG.limb.fresh_body(name) end -- (13.94) whole again: what the last one of this spawn point lost is not taken off this one
     M.n.taken = M.n.taken + 1
     M.note(string.format("%s: this game's body of spawn point %s is a copy of the host's now%s%s", name, id, c.pool and " (out of its pool)" or "", c.woke and " (woken)" or ""))
 end
@@ -41315,7 +41327,8 @@ GS.RUN_ON = {
     { pat = "^200_KidsRoom1$", enter = { EventStart = true }, set = "EventStart", only = { TriggerInTest = true }, near = true, wait_s = 60, what = "is in the kids' room", done = { EventStart = true, ActivateOn = true, End = true } },
     { pat = "^350_LucasEvent$", enter = { EventStart2 = true }, set = "EventStart2", only = { TriggerInTest = true }, near = true, wait_s = 60, what = "found Lucas",
         done = { EventStart2 = true, FlagTest = true, ZoeVoice = true, End = true } },
-    { pat = "^400_MegTransform$", enter = { newstate326AEF0D = true, newstate91FEFF69 = true }, set = "newstate326AEF0D", only = { TriggerInTest = true }, near = true, wait_s = 60, what = "is with Marguerite", again = true,
+    { pat = "^400_MegTransform$", enter = { newstate326AEF0D = true, newstate91FEFF69 = true, EventStart = true }, -- (EventStart: a second step of that name; the two before it last a frame)
+         set = "newstate326AEF0D", only = { TriggerInTest = true }, near = true, wait_s = 60, what = "is with Marguerite", again = true,
         done = { newstate326AEF0D = true, newstate91FEFF69 = true, FsmStateSet2 = true, newstate7873B2EC = true, newstate2628427B = true, End = true },
         start = { enter = { FsmStateSet1 = true, EventStart = true, TriggerInTest = true }, only = { StateCheck = true }, set = "FsmStateSet1", again = true, wait_s = 60, what = "hears Marguerite",
             done = { FsmStateSet1 = true, TriggerInTest = true, ZoeVoice = true, newstate326AEF0D = true, newstate91FEFF69 = true, FsmStateSet2 = true, newstate7873B2EC = true, newstate2628427B = true, End = true } } },
@@ -41621,7 +41634,7 @@ end
 function GS.serve_run(key, r, list, now, u)
     local s, cur = list[#list], GS.state(r.fsm)
     local function drop() for _ = 1, #list do table.remove(list, 1) end end
-    if u.start and u.start.enter[s.to] then u = u.start end -- (13.93) the script's beginning has a rule of its own
+    if u.start and u.start.enter[s.to] and (s.from == nil or u.start.only[s.from]) then u = u.start end -- (13.93) the script's beginning has a rule of its own
     if u.again then r.ran_on = nil end -- (13.12) the stove: lit as often as they light it
     if u.not_yet and u.not_yet[cur] and now - s.at <= GS.SCENE_WAIT_S then return false end -- (13.87) mine is only being set up
     if r.ran_on or GS.ran_out(u, cur) or now - s.at > (u.wait_s or GS.SCENE_WAIT_S) then
@@ -60032,6 +60045,18 @@ function CFG.traps.install()
         return r
     end) and pcall(sdk.hook, able, function() return sdk.PreHookResult.CALL_ORIGINAL end, function(r) if T.force then return sdk.to_ptr(0) end return r end)
 end
+-- Seen: a turret built by one stood in both games, and the joiner's shots at its copy went to the host as the joiner's own hits: every trap did its damage twice. (Props are sm...; a player's weapons are not.)
+function CFG.traps.hit_by(owner)
+    local T = CFG.traps
+    if CFG.story.my_chapter() ~= T.CHAPTER then return false end
+    local n = tostring(owner):lower()
+    if n:match("^sm%d") or n:find("turret", 1, true) or n:find("trap", 1, true) or n:find("oilcan", 1, true) then
+        T.n.trap_hits, T.last_owner = (T.n.trap_hits or 0) + 1, tostring(owner)
+        return true
+    end
+    T.last_other = tostring(owner)
+    return false
+end
 function CFG.traps.place(u) return u:call("get_GameObject"):call("get_Transform"):call("get_Position") end
 function CFG.traps.serve(w)
     local T, best, bd = CFG.traps, nil, 0.5
@@ -60056,11 +60081,62 @@ function CFG.traps.serve(w)
     end
     return true
 end
+-- (13.94) AN OIL CAN OR A GAS TRAP THAT GOES OFF IN ONE GAME GOES OFF IN THE OTHER (the wire is CFG.bombs' already). Read in re7.exe: the can (app.Oilcan) sets its script to ExplosionOn, asks its hit shapes 10, 15
+-- and 16 (the blast) and then IsExplosion; the gas (app.GasBomb) takes requestExplosion while it is ready (BombRno 0) and can go off UsedNum times. Told: x|kind|how many blasts so far|place. NOT TRIED yet.
+CFG.traps.units, CFG.traps.seen, CFG.traps.boom, CFG.traps.scan_at, CFG.traps.blast_at = {}, {}, {}, -100, -100
+function CFG.traps.part(u)
+    local k, g = tonumber(u:call("get_TrapID")), u:get_field("TrapInstance")
+    if not g or (k ~= 1 and k ~= 3) then return nil end
+    return k, g:call("getComponent(System.Type)", sdk.typeof(k == 1 and "app.Oilcan" or "app.GasBomb"))
+end
+function CFG.traps.blasts_of(k, c)
+    if k == 1 then local s = CFG.gsync.state(c:get_field("Fsm")) return s and s ~= "ExplosionOff" and 1 or 0 end
+    return (tonumber(c:get_field("UsedNum")) or 0) + (tonumber(c:get_field("BombRno")) == 1 and 1 or 0)
+end
+function CFG.traps.blow(k, c)
+    if k == 3 then c:call("requestExplosion") return end
+    CFG.gsync.put(c:get_field("Fsm"), "ExplosionOn")
+    local h = c:get_field("HitController")
+    for _, i in ipairs({ 10, 15, 16 }) do h:call("addManualRequest", i) end
+    c:set_field("IsExplosion", true)
+end
+function CFG.traps.blasts(now)
+    local T = CFG.traps
+    if now - T.blast_at < 0.1 then return end
+    T.blast_at = now
+    if now - T.scan_at > 2 then T.scan_at = now T.units = CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.Nightmare.NightmareTrapUnitBase"))) or {} end
+    for i = #T.boom, 1, -1 do if now - T.boom[i].at > 10 then table.remove(T.boom, i) end end
+    for _, u in ipairs(T.units) do
+        local ok, err = pcall(function()
+            local k, c = T.part(u)
+            if not c then return end
+            local a, n, p = c:get_address(), T.blasts_of(k, c), T.place(u)
+            for i = #T.boom, 1, -1 do
+                local w = T.boom[i]
+                if w.kind == k and (w.x - p.x) ^ 2 + (w.y - p.y) ^ 2 + (w.z - p.z) ^ 2 < 0.25 then
+                    if n >= w.n then table.remove(T.boom, i)
+                    elseif not w.asked and (k == 1 or tonumber(c:get_field("BombRno")) == 0) then
+                        w.asked = true
+                        T.n.blown = (T.n.blown or 0) + 1
+                        CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+                            local okb, eb = pcall(T.blow, k, c)
+                            say(string.format("traps: the other player's %s went off: %s", k == 1 and "oil can" or "gas trap", okb and "here too" or tostring(eb):sub(1, 100)))
+                        end
+                    end
+                end
+            end
+            if n > (T.seen[a] or 0) and peer_present(now) then net_send(T.MSG, string.format("x|%d|%d|%.2f|%.2f|%.2f", k, n, p.x, p.y, p.z)) T.n.blasts = (T.n.blasts or 0) + 1 end
+            T.seen[a] = n
+        end)
+        if not ok then T.n.errors, T.last_error = T.n.errors + 1, "blast: " .. tostring(err):sub(1, 110) end
+    end
+end
 function CFG.traps.tick(now)
     local T = CFG.traps
+    if CFG.story.my_chapter() == T.CHAPTER and not CFG.busy.busy and T.hooked then T.blasts(now) end
     if now - T.at < 0.2 then return end
     T.at = now
-    if CFG.story.my_chapter() ~= T.CHAPTER then T.out, T.want = {}, {} return end
+    if CFG.story.my_chapter() ~= T.CHAPTER then T.out, T.want, T.units, T.seen, T.boom, T.scan_at = {}, {}, {}, {}, {}, -100 return end
     if T.hooked == nil then T.install() end
     while #T.out > 0 do
         local u = table.remove(T.out, 1)
@@ -60071,7 +60147,7 @@ function CFG.traps.tick(now)
         end)
         pcall(u.release, u)
     end
-    if CFG.busy.busy then return end
+    if CFG.busy.busy then T.units, T.seen, T.boom, T.scan_at = {}, {}, {}, -100 return end
     for i = #T.want, 1, -1 do
         local w = T.want[i]
         local ok, done = pcall(T.serve, w)
@@ -60084,6 +60160,11 @@ function CFG.traps.tick(now)
 end
 net_on(CFG.traps.MSG, function(payload)
     local T = CFG.traps
+    local bk, bn, bx, by, bz = tostring(payload):match("^x|([13])|(%d+)|([%-%d%.]+)|([%-%d%.]+)|([%-%d%.]+)$")
+    if bk then
+        if #T.boom < 20 then T.boom[#T.boom + 1] = { kind = tonumber(bk), n = tonumber(bn), x = tonumber(bx), y = tonumber(by), z = tonumber(bz), at = os.clock() } end
+        return
+    end
     local k, x, y, z = tostring(payload):match("^t|(%d+)|([%-%d%.]+)|([%-%d%.]+)|([%-%d%.]+)$")
     if not k or #T.want >= 20 then return end
     T.n.heard = T.n.heard + 1
