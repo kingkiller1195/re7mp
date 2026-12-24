@@ -1,5 +1,12 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.90 (not released), 24 Dec, by Claude A: Marguerite's feet, Andre's body in the basement, Lucas's bombs
+
+- **The owner: "Marge would say it's targeting the joiner and she would face the joiner but be walking the direction of the host".** Seen in two linked copies by making the players change ends (33 of 51 looks while walking led to the wrong player). Her walking goals (`BattleNormal`, `DefaultMoveToTarget`, the wall ones) copy the target into an `AITarget` of their own once, when they begin. New `A.way`: whenever `MoveToTarget.processOwn` runs for an `app.Em3600` goal, its `AITarget` is made the one she is on and the way is asked for again; places she walks to that are no player (holes, ladders) are left alone. After: 0 of 42. Report: aim notes "Marguerite's walk still led to". Not looked at: Marguerite in the old house (Em3100), Jack and others with goals of this kind.
+- **The owner: "andres dead body in the basement".** The room (`c01_B1c`) of the player who is not there is loaded but switched off, or not loaded: his machine does not run, the order froze or was only queued, "rises" was written and this game's own trigger was used up. `GS.corpse` now waits `CORPSE_ROOM_S` (20 s) for the room, then leaves this game's trigger whole. Seen: room off = waits, switched on = he rises, off for 21 s = left. His body floating in the other player's game was seen in a picture. **Not seen:** a normal walk through the basement (rooms, trigger and touch box were switched on by hand after a chapter jump).
+- **`CFG.molded.machine_with(go, step)`**: the state machine of an object that has that step (an object can have two, 13.89). Used for Andre and for Lucas's trip-wire bombs (`CFG.bombs`). The bombs were not tried in the game.
+- `tools/lua_1354_states.py` follows this; new `tools/lua_1390_walk.py`.
+
 ## 13.89 (24 Dec, v0.13 alpha 54), by Claude A: the keypad and spikes really work, ladder hands, moves / grabs / own characters for players 3 and 4
 
 **Lucas's code door (the owner: "make sure it syncs and kicks the other player out once they guess a code and the wooden spikes come down")**

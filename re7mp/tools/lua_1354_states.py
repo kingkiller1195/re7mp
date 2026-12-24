@@ -8,7 +8,7 @@ bad = 0
 def ok(c, what):
     global bad; bad += not c; print("ok   " if c else "FAIL ", what)
 new = L.execute
-new('''NOW = 100 os.clock = function() return NOW end CFG = { guard = { why = function() return nil end }, tp = { go = function() end } } NOTES = {} tracer = { crumb = function() end } sdk = { typeof = function(t) return t end }
+new('''NOW = 100 os.clock = function() return NOW end CFG = { molded = { machine_with = function() return ANDRE end }, guard = { why = function() return nil end }, tp = { go = function() end } } NOTES = {} tracer = { crumb = function() end } sdk = { typeof = function(t) return t end }
   state = { role = "host", local_pos = { x = 0, y = 0, z = 0 }, render_pos = { x = 1, y = 0, z = 1 } } function as_text(v) return v end
   -- steps: name > what follows by itself; the first is where it starts. DONE: the states it has been in.
   function M(at, steps) local f = { at = at, steps = steps, been = {} }
@@ -43,6 +43,8 @@ new('ANDRE = M("Finish", { EventStart = "Start", Start = false, Finish = false }
 ok(L.eval('hear("200_Corpse_Appear", corpse(), "CheckState", "StateEnd", 49)') == "StateEnd" and L.eval("ANDRE:run()") == "EventStart>Start", "Andre, no stand-in: his own machine is started, and the script is over")
 new('ANDRE = M("Start", { EventStart = "Start", Start = false }) CORPSE = true')
 ok(L.eval('hear("200_Corpse_Appear", corpse(), "CheckState", "StateEnd", 49)') == "StateEnd" and L.eval("ANDRE:run()") == "", "he rose with the stand-in already: not started twice")
+new('CORPSE = "leave"')
+ok(L.eval('hear("200_Corpse_Appear", corpse(), "CheckState", "StateEnd", 49)') == "" and L.eval("ANDRE:run()") == "", "(13.90) his room is switched off here: my own trigger is left whole")
 new('CORPSE = false state.render_pos = { x = 30, y = 0, z = 0 }')
 ok(L.eval('hear("200_Corpse_Appear", corpse(), "CheckState", "StateEnd", 49)') == "" and L.eval("ANDRE:run()") == "", "I am far away: left to my own trigger")
 new('P = { n = {}, event = function() end }' + cut("function P.table_change()", "\nlocal function cc"))
