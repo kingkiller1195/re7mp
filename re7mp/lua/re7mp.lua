@@ -2524,6 +2524,10 @@ function CFG.scene_hide.check(now)
     local mine = J and J.mine and J.mine(now) and J.s.path or nil
     local theirs = J and J.active and J.active(now) and J.remote.path or nil
     local walk = false
+    -- (13.97, 24 Dec, the owner: "Ladder animations for the top part") NOR IS A LADDER. PROVEN in the 24 Dec report (13.95): "hidden, both games play a cutscene (my move: Ladder.motlist, theirs: Ladder.motlist)"
+    -- at 3189.5 for 3.4 s and at 3364.3 for 2.3 s: whoever climbs behind the other one saw nobody. Only the ladder that breaks on the guest house's way into the cellar (story step below 200) keeps the rule it was made for.
+    local step = CFG.solo and CFG.solo.c01_step and CFG.solo.c01_step()
+    if not (step and step < 200) and ((mine and mine:find("Props/Ladder/", 1, true)) or (theirs and theirs:find("Props/Ladder/", 1, true))) then walk = true end
     for _, w in ipairs(H.WALKS) do
         if (mine and mine:find(w, 1, true)) or (theirs and theirs:find(w, 1, true)) then walk = true end
     end
@@ -2533,7 +2537,7 @@ function CFG.scene_hide.check(now)
         if what == "hidden" then H.hidden = H.hidden + 1 elseif what then H.kept_shown = H.kept_shown + 1 end
         if H.said < 60 then
             H.said = H.said + 1
-            say(string.format("other player's body: %s (my move: %s, theirs: %s)", what == "hidden" and "hidden, both games play a cutscene" or what and "stays shown, a squeeze is not a cutscene"
+            say(string.format("other player's body: %s (my move: %s, theirs: %s)", what == "hidden" and "hidden, both games play a cutscene" or what and "stays shown, a squeeze or a ladder is not a cutscene"
                 or "no longer both in a cutscene", tostring(mine and mine:match("[^/]+$")), tostring(theirs and theirs:match("[^/]+$"))))
         end
     end
@@ -6826,6 +6830,7 @@ function CFG.body.tick(phase)
     pcall(CFG.perf.lap, "phase: enemy models")
     if CFG.armcut then pcall(CFG.armcut.tick, os.clock()) end -- (13.59) the sewn left hand
     if CFG.watch then pcall(CFG.watch.tick, os.clock()) end -- (13.50) Ethan's watch on their arm
+    if CFG.house then pcall(CFG.house.pictures, os.clock()) end -- (13.97) my blood and water off their body
     if CFG.wmesh then pcall(CFG.wmesh.tick, os.clock()) pcall(CFG.gpart.apply, os.clock()) end -- (10.15: the other player's weapon on their body)
     pcall(CFG.perf.lap, "phase: weapon mesh")
     -- (9.36: the game-phase work is timed on its own; the "UI frame" choice runs inside the frame callback, which times it as "body frame")
@@ -11016,12 +11021,21 @@ local function snapshot_one(e)
     -- left it out and the joiner was sent "bank 0": his copy had nothing to play. Sent the way chainsaw Jack's sequences are (12.153, "@name"), for this one scene. NOT TRIED in a game.
     if not grab and tostring(e.name):match("^[Ee]m3000") then
         local sj = enemy.read_scene_jack(e)
-        if sj and sj:find("^@em3000_DestroyWall_EM:") then grab = sj end
+        -- (13.97, 24 Dec, the owner: "Jack's breaking table animation should play", "Cop doesn't get kicked for the joiner") HIS OTHER PIECES OF THE SCENE. PROVEN in the 24 Dec host report (13.95): "his body is
+        -- moved by the scene's em3000_DestroyTable_EM:DestroyTable" (1070.0) and "...em3000_AttackDave_EM:AttackDaveEM" (1563.0): both were "bank 0" to the joiner. All of them are called em3000_<what>_EM.
+        if sj and sj:find("^@em3000_%w+_EM:") then grab = sj end
         -- (13.58, 23 Dec 05:36 report, both on 13.56, the owner: "when he did the beam crash ... he did this and froze") THE GARAGE'S MOVES TOO: InteractAction_EnemyHit / _PlayerAndEnemyCrash /
         -- _EnemyGetOutAfterHijack / _ExplosionBack_em3000 (the host's jack_does log). The joiner was sent bank 0 and his copy stood in its last pose. The wall's move, sent this way, DID play on the
         -- copy in the same session (566.4 to 570.7). Not _EmGetInto: there the joiner's own car seats him.
         if sj and sj:find("^@InteractAction_%w+_em3000:") and not sj:find("^@InteractAction_EmGetInto") then grab = sj end
     end
+    -- (13.97, 24 Dec, the owner: "The Mia chainsaw door animation doesn't play and she just stands idle while the chainsaw floats") MIA THROUGH A DOOR OR A WALL, AND THROUGH THE ATTIC'S WINDOW. READ in the level's
+    -- file (c01_3F): her half of each belongs to the door (em2000_WallBreak_Front_EM / _Back_EM, em2000_Battle4_Appear_EM), as Jack's wall did, so the joiner was told "bank 0" and her copy stood there.
+    if not grab and tostring(e.name):match("^[Ee]m2000") then
+        local sj = enemy.read_scene_jack(e)
+        if sj and (sj:find("^@em2000_WallBreak_%a+_EM:") or sj:find("^@em2000_Battle4_Appear_EM:")) then grab = sj end
+    end
+    if grab and CFG.house then pcall(CFG.house.hold, e.name, grab, p.x, p.z) end -- (13.97)
     if grab and CFG.eanim then CFG.eanim.n.grabs_sent = CFG.eanim.n.grabs_sent + 1 end
     if CFG.stage then pcall(CFG.stage.host_read, e) end -- (12.139) chainsaw Jack's fight stages
     if CFG.jackvis then pcall(CFG.jackvis.host_read, e) end -- (12.140) and which of his parts are shown
@@ -17588,7 +17602,8 @@ function I.apply_one(e, now)
                 pcall(CFG.prop.models_hand_cut, models, e.key)
                 I.n.cupboard_hand_cut = (I.n.cupboard_hand_cut or 0) + 1
                 I.last_apply[e.key] = now
-                I.event(string.format("%s: their %s use: the cupboard's chain hidden here, no cut played (it would pull my player in)", e.key, e.item))
+                local okf, free = pcall(CFG.house.cabinet, c) -- (13.97) its drawer, which the lock's machine had switched off
+                I.event(string.format("%s: their %s use: the cupboard's chain hidden here, no cut played (it would pull my player in); its drawer: %s", e.key, e.item, okf and free or "FAILED " .. tostring(free):sub(1, 60)))
                 if A and A.give_back then pcall(A.give_back, e.key) end
                 return true
             end
@@ -18763,6 +18778,7 @@ end
 -- (13.50, 23 Dec, the owner: "mia and jack dont walk past at the same time in the beginning of the game") Mia crossing outside the guest house is a walk-in too (MiaShadow_InteractAutoSendFsm_MiaON):
 -- it was "each game's own", so each player saw her when he got there himself. NOT TRIED in a game.
 X.AUTO_NAMES, X.FAR_POLL_M = { "em5200crow", "200_interactautosendfsm_mes10", "miashadow_interactautosendfsm" }, 30
+X.AUTO_RUN = { "200_interactautosendfsm_mes10", "miashadow_interactautosendfsm" } -- (13.97) see FsmExecute in X.apply_one
 function X.auto_name(all)
     for _, w in ipairs(X.AUTO_NAMES) do if all:find(w, 1, true) then return true end end
     return false
@@ -19182,6 +19198,20 @@ function X.apply_one(e, now)
         if door then X.lift_look = { c = r.c, key = e.key, at = now + X.LIFT_LOOK_S, tries = 0 } end -- (13.74)
         lift = okf and ", its machine started" or (", its machine refused: " .. tostring(errf):sub(1, 60))
     end
+    -- (13.97, 24 Dec, the owner: "Jack/Mia walking past aren't synced") A WALK-IN STARTS ITS MACHINE TOO. READ in re7.exe: InteractAutoSendFsm.lateUpdate calls successInteract AND FsmExecute. The crows' machine
+    -- already runs and waits for the count, so the count was enough for them; Mia crossing outside (13.50) and her line at the jail door (13.38) sit at the FIRST step of a machine that nobody had started:
+    -- "pressed here too", and nothing happened. NOT TRIED in a game.
+    if ok and r.auto then
+        local all_auto = lower_names .. " " .. e.key:lower()
+        for _, w in ipairs(X.AUTO_RUN) do
+            if all_auto:find(w, 1, true) then
+                local okf, errf = pcall(function() r.c:call("FsmExecute()") end)
+                X.n.auto_run = (X.n.auto_run or 0) + 1
+                lift = okf and ", its machine started" or (", its machine refused: " .. tostring(errf):sub(1, 60))
+                break
+            end
+        end
+    end
     pcall(tracer.crumb, "clean", "button press applied")
     r.mute_until = now + X.MUTE_S
     local after = X.count_of(r.c)
@@ -19324,7 +19354,8 @@ CFG.prop = {
         -- (13.45, 22 Dec, measured in two linked copies of the game) AND THE TABLE JACK BREAKS (sm9075_BreakbleTable00A, the game's spelling): broken and passable on the host, whole and solid on the
         -- joiner. The joiner's level script cannot do it: it waits for that game's own player near the table. setBreak(object, 0) broke it there too (DIRECT; the windows keep TestBreak). Other
         -- things of this type are still each game's own (walls, floors, doors: some are broken by scripts that run in both games, so each needs a look first).
-        { kind = "m", type = "app.MotionDestruct", field = "IsBroken", only = { "window", "sm9075_breakbletable", "sm9451_rightarea", "sm9048_breakwall", "sm9199_breakoldhouseundedoor" } }, -- (13.50, 23 Dec, the owner: "wall doesnt break for both when jack goes through it": sm9048_BreakWallanim, the hallway wall Jack grabs through; his grab breaks it in the grabbed player's game only; 13.54: and the solid wall behind it, P.wall_open) (13.49: sm9451, the basement wall the crawler comes through: "the wall did not break on the host". A script step of the game whose player set it off breaks it (app.fsm.SetMotionDestructBreak); seen in two copies: broken at the joiner, broken at the host)
+        { kind = "m", type = "app.MotionDestruct", field = "IsBroken", only = { "window", "sm9075_breakbletable", "sm9451_rightarea", "sm9048_breakwall", "sm9199_breakoldhouseundedoor",
+            "sm9051_breakablewall", "sm9052_breakablewall", "sm9053_breakabledoor", "sm9054_breakblewooddoor", "sm9055_breakblewooddoor" } }, -- (13.97: Mia's chainsaw in the attic, see CFG.house.ATTIC) -- (13.50, 23 Dec, the owner: "wall doesnt break for both when jack goes through it": sm9048_BreakWallanim, the hallway wall Jack grabs through; his grab breaks it in the grabbed player's game only; 13.54: and the solid wall behind it, P.wall_open) (13.49: sm9451, the basement wall the crawler comes through: "the wall did not break on the host". A script step of the game whose player set it off breaks it (app.fsm.SetMotionDestructBreak); seen in two copies: broken at the joiner, broken at the host)
     },
     old_told = {}, old_at = -100, -- (13.86) see P.tell_old
     tracked = {}, b_places = {}, scan_at = -100, scan_idx = 0, poll_at = -100, pend = {}, pend_at = -100, checks = {}, sent = {}, sent_order = {}, sent_times = {}, resend = {}, resend_at = 0,
@@ -20139,6 +20170,12 @@ function P.apply_one(e, now)
         CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
             if P.read(r) ~= false then return end
             r.mute_until = os.clock() + P.MUTE_S
+            if CFG.house.attic_part(r.name) then -- (13.97)
+                CFG.house.break_attic(r, P.read)
+                P.win_checks = P.win_checks or {}
+                P.win_checks[#P.win_checks + 1] = { r = r, at = os.clock() + 4 }
+                return
+            end
             if table_ then pcall(P.table_change) end -- (13.50)
             if ghw then -- (13.59)
                 local oks, was = pcall(P.ghw_swap, r)
@@ -27926,7 +27963,7 @@ dbg.extra = function()
         mutated_jack = CFG.mjack and CFG.mjack.report() or nil, -- 12.155
         gun_parts = CFG.gpart and CFG.gpart.report() or nil, -- 13.3
         body_bags = CFG.bags and CFG.bags.report() or nil, -- 13.3
-        marguerite = CFG.marg and CFG.marg.report() or nil, cut_hand = CFG.armcut and CFG.armcut.report() or nil, leg_scene = CFG.legcut and CFG.legcut.report() or nil, ethan_watch = CFG.watch and CFG.watch.report() or nil, door_insects = CFG.doorbugs and CFG.doorbugs.report() or nil, spare_nests = { counts = CFG.spare.n, log = CFG.spare.lines, last_error = CFG.spare.last_error }, burning_and_nests = CFG.burn and CFG.burn.report() or nil, enemy_tree_numbers = CFG.mtree and CFG.mtree.report() or nil, shotgun_statue = CFG.statue and CFG.statue.report() or nil, birthday_room = CFG.bday and CFG.bday.report() or nil, -- 13.4, 13.8, 13.9, 13.10
+        marguerite = CFG.marg and CFG.marg.report() or nil, cut_hand = CFG.armcut and CFG.armcut.report() or nil, guest_and_main_house = CFG.house and CFG.house.report() or nil, leg_scene = CFG.legcut and CFG.legcut.report() or nil, ethan_watch = CFG.watch and CFG.watch.report() or nil, door_insects = CFG.doorbugs and CFG.doorbugs.report() or nil, spare_nests = { counts = CFG.spare.n, log = CFG.spare.lines, last_error = CFG.spare.last_error }, burning_and_nests = CFG.burn and CFG.burn.report() or nil, enemy_tree_numbers = CFG.mtree and CFG.mtree.report() or nil, shotgun_statue = CFG.statue and CFG.statue.report() or nil, birthday_room = CFG.bday and CFG.bday.report() or nil, -- 13.4, 13.8, 13.9, 13.10
         tripwire_bombs = CFG.bombs and CFG.bombs.report() or nil, -- 12.155
         cake_fire = CFG.cakefire and CFG.cakefire.report() or nil, -- 13.54
         phone_rings = CFG.phring and CFG.phring.report() or nil, -- 13.54
@@ -32850,6 +32887,8 @@ function P.sender(now)
     if CFG.guard and CFG.guard.why(now) == "loading" then P.src, P.last, W.local_go, W.scan_at = nil, nil, nil, -100 return end
     local go, rec = W.local_go, W.local_rec
     local wp = rec and rec.mesh:lower():match("^weapon/.-(wp%d%d%d%d)")
+    local cutters = P.cut_go(now) -- (13.97)
+    if cutters then go, wp = cutters, "wp1100" end
     if not go or not wp or not peer_present(now) or (CFG.busy and CFG.busy.busy) then P.src, P.last = nil, nil return end
     local ok, st = pcall(P.read, go)
     if not ok then
@@ -32861,9 +32900,33 @@ function P.sender(now)
         return
     end
     P.run = 0
+    if cutters then st.grip = nil end -- (13.97)
     if P.same(st, P.last) and now - P.sent_at < P.KEEP_S then return end
     P.last, P.sent_at = st, now
     for _, m in ipairs(P.encode(wp, st)) do net_send(P.MSG, m) P.n.sent = P.n.sent + 1 end
+end
+-- (13.97, 24 Dec, the owner: "Bolt cutters don't stretch out") THE CUTTERS OF A CUT. 13.59 knew: "only the blades do not move". READ in the level's files: during a cut the cutters are the lock's own object
+-- (ChainCutter under sm0316_CutChain01A_ChainCut), moved by a clip of its own (sm0316_wp1100.motfsm); it never hangs under my player, so there was no weapon to read. It is found through the move itself: the
+-- object my layer 0 is led by is Interact_Cutter_PL, two levels under the chain. How it sits in the hand is not sent (their body has that already, W.CUTTERS), only its joints.
+function P.cut_go(now)
+    local J = CFG.jack
+    if not (J and J.mine and J.mine(now) and type(J.s.path) == "string" and J.s.path:find("sm0316", 1, true)) then P.cut = nil return nil end
+    if P.cut and P.cut.path == J.s.path and (P.cut.go or now - P.cut.at < 0.3) then return P.cut.go end
+    P.cut = { path = J.s.path, at = now }
+    pcall(function()
+        local t = player_object():call("getComponent(System.Type)", sdk.typeof("via.motion.Motion")):call("getLayer", 0):call("get_JackFrom"):call("get_Transform")
+        for _ = 1, 3 do
+            t = t:call("get_Parent")
+            if t == nil then return end
+            if tostring(t:call("get_GameObject"):call("get_Name")):find("sm0316", 1, true) then
+                local c = CFG.gsync.child(t:call("get_GameObject"), "ChainCutter")
+                P.cut.go = c and c:call("get_GameObject") or nil
+                P.n.cutters = (P.n.cutters or 0) + 1
+                return
+            end
+        end
+    end)
+    return P.cut.go
 end
 -- RECEIVER
 function P.on_msg(payload)
@@ -40839,6 +40902,7 @@ function N.is_walk(st) return type(st) == "string" and st:find("Walk", 1, true) 
 function N.pete_leg(from, to)
     from, to = tostring(from), tostring(to)
     if from == "DoorWaitLoop" then return to == "DoorBreakWalk" end
+    if CFG.house and CFG.house.pete_covers(to) then return false end -- (13.97) the level script's own step does this walk, for Andre too
     return from:match("^c01f01_%d+_em9200_000$") ~= nil and to:match("Walk$") ~= nil
 end
 -- (12.100, 11 Dec, the owner: "the first positional mia cutscene works but the others will put her in the wall ... Shes playing the wrong animations at the right spaces") both 12.98 files:
@@ -41133,6 +41197,7 @@ end
 function N.receive(payload)
     local nm, from, to, lf, lt, ix = tostring(payload):match("^([%w]+)|([%w_]+)|([%w_]+)|([%w_]*)|([%w_]*)|?([%-%d]*)$")
     if not nm or not N.on then return end
+    if nm == "Em9200L" then CFG.house.pete_heard(to) return end -- (13.97) the step of Pete's level script
     N.n.heard = N.n.heard + 1
     N.pend[nm] = N.pend[nm] or {}
     local q = N.pend[nm]
@@ -41152,6 +41217,366 @@ function N.report()
 end
 end
 net_on(CFG.npcwalk.MSG, function(payload) pcall(CFG.npcwalk.receive, payload) end)
+----------------------------------------------------------------------------------------------
+-- (13.97, 24 Dec) THE OWNER'S OPEN LINES FOR THE GUEST HOUSE AND THE MAIN HOUSE. Small pieces that belong to no other part; each says where its cause was read. NOTHING HERE HAS RUN IN A GAME.
+----------------------------------------------------------------------------------------------
+CFG.house = { at = -100, pic_at = -100, lines = {}, n = {}, due = {}, rooted = {} }
+do
+local H = CFG.house
+function H.bump(k) H.n[k] = (H.n[k] or 0) + 1 end
+function H.note(text)
+    H.lines[#H.lines + 1] = string.format("%.1f %s", os.clock(), text)
+    while #H.lines > 40 do table.remove(H.lines, 1) end
+    pcall(say, "house: " .. text)
+end
+function H.job(what, fn) -- inside the game's own turn, as every call that starts something
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+        local ok, err = pcall(fn)
+        if not ok then H.bump("errors") H.last_error = what .. ": " .. tostring(err):sub(1, 140) H.note("failed: " .. H.last_error) end
+    end
+end
+
+-- PETE AND ANDRE IN THE TAPE ("Pete positions"). READ in the level's file (300_KitchenAndLiving): one script walks BOTH of them (KitchenWalk for Em9200 and Em6200, Andre put in the cellar, TableWalk,
+-- CorridorWalk), and each step waits until ITS OWN player is near Pete (3 to 4 m). Told until now was Pete's own animation only: the script here stayed where it was, played the same walk a second time from
+-- the next spot when my player came near, and Andre never went along. The same fault was proven for Mia (12.125: "her level step is taken with the leg"). Its steps have Japanese names, which GS can not
+-- tell, so it had no way across. Now the number of the step goes over; mine is put on the next one while it stands in one of its waits ("new state ..."), so every walk, flag and collider is the script's own.
+H.PETE = { on = true, GO = "300_KitchenAndLiving", FIND_S = 3, GAP_S = 1, k = 0, theirs = 0, told = 0, LEG = { KitchenWalk = 1, TableWalk = 4, CorridorWalk = 5 },
+    STEPS = { "キッチンでの移動", "アンドレだけ地下に消える", "アンドレがいなくなった後のピート", "キッチン出口からリビングまで", "暖炉まで" } }
+function H.pete_look(now)
+    local P = H.PETE
+    if not P.on or (CFG.busy and CFG.busy.busy) or CFG.story.my_chapter() ~= 7 then P.fsm, P.st, P.k, P.theirs, P.told = nil, nil, 0, 0, 0 return nil end
+    if P.fsm == nil then
+        if now < (P.next or 0) then return nil end
+        P.next = now + P.FIND_S
+        pcall(function() local go = scene_object():call("findGameObject(System.String)", P.GO) P.fsm = go and CFG.molded.machine_with(go, P.STEPS[1]) or nil end)
+        if P.fsm == nil then return nil end
+    end
+    local ok, v = pcall(function() return P.fsm:call("getCurrentState(System.UInt32)", 0) end)
+    if not ok then P.fsm = nil return nil end
+    local st = v ~= nil and (as_text(v) or tostring(v)) or ""
+    P.st = st
+    for i, s in ipairs(P.STEPS) do
+        if st == s and i > P.k then
+            P.k = i
+            if i > P.theirs and i > P.told and peer_present(now) then
+                P.told = i
+                net_send(CFG.npcwalk.MSG, "Em9200L|step|K" .. i .. "||") -- (an older build has nobody of that name and leaves it alone)
+                H.note("Pete's script here: step " .. i .. ", told")
+            end
+        end
+    end
+    return st
+end
+function H.pete_covers(to) -- a walk the script's own step starts: not told by itself any more (when the script can not be read here, it still is)
+    local i = H.PETE.LEG[tostring(to)]
+    if not i or not H.PETE.on then return false end
+    pcall(H.pete_look, os.clock())
+    return H.PETE.k >= i
+end
+function H.pete_heard(word)
+    local i = tonumber(tostring(word):match("^K(%d)$"))
+    if i and i <= #H.PETE.STEPS and i > H.PETE.theirs then H.PETE.theirs = i end
+end
+function H.pete(now)
+    local P = H.PETE
+    local st = H.pete_look(now)
+    if not st or P.theirs <= P.k or not st:find("^new state ") or now - (P.put_at or -100) < P.GAP_S then return end
+    local i = P.k + 1
+    if i == 2 then i = 3 end -- (Andre's way into the cellar follows the first walk by itself)
+    if P.theirs < i then return end
+    local okh, has_it = pcall(function() return P.fsm:call("hasState(System.String)", P.STEPS[i]) end)
+    if not okh or has_it ~= true then P.on = false H.note("Pete's script does not know step " .. i .. " by its name: left alone, his walks are told as before") return end
+    P.put_at = now
+    local ok = pcall(function() P.fsm:call("setCurrentState(System.String)", P.STEPS[i]) end)
+    H.bump("pete_steps")
+    H.note(string.format("Pete's script: theirs is at step %d, mine waited after step %d: put on step %d%s", P.theirs, P.k, i, ok and "" or " (refused)"))
+    P.k = i -- (a step can be over before the next look)
+end
+
+-- THE KNOCKING THAT GOES ON ("Knocking and scraping sound issue"). READ in the level's files: my own knock is started by 600_SeKnockDoor_* and stopped by one thing only, 600_sm0001_StopSeKnockDoor, when
+-- my own player walks into its place (each game's own since 12.113). When the story is moved on by the other player I never walk there, and the loop has nothing left that ends it. So once the story passes
+-- step 600 its stop is played here as well: the same sound call on the same door (the level's own name for it). With nothing knocking it does nothing. NOT PROVEN that this is all of the complaint.
+H.KNOCK = { BOX = "c01Corridor03_ObjCon", DOOR = "UpstairsDoor_c01_Corridor03", STOP = 1923275494 } -- (SND_DF_SM0001_LVD_DOOR_KNOCK_STOP)
+function H.knock_stop()
+    local om = sdk.get_managed_singleton("app.ObjectManager")
+    local go = om and om:call("findObjectInContainer(System.String, System.String)", H.KNOCK.BOX, H.KNOCK.DOOR)
+    local c = go and go:call("getComponent(System.Type)", sdk.typeof("app.WwiseContainerApp"))
+    if c then c:call("trigger(System.UInt32)", H.KNOCK.STOP) end
+    H.note("the knocking: the story is past it, its stop is played" .. (c and "" or " (its door is not here)"))
+end
+
+-- BROUGHT TO MIA. "Teleport in attic after ladder if downstairs" (step 1300 of the guest house begins as the first one climbs; the ladder is shut during the fight), "Force Mia cutscene stairs for both",
+-- "Force Mia axe kill": those two are holds of Mia's (Chapter1Battle1_ThrowStairs, Chapter1Battle1_Finish), not story scenes, so no scene was ever told. Whoever is far off is put with the other player and
+-- sees it there, with the stand-in in it. NOT DONE: the hold played on both players themselves.
+H.BRING = { FAR_M = 6, DY = 1.8, ATTIC_Y = 8.0, ATTIC_WAIT_S = 3, ATTIC_TILL_S = 15, HOLD_TILL_S = 4, AGAIN_S = 45, HOLDS = { "Chapter1Battle1_ThrowStairs", "Chapter1Battle1_Finish" }, held = {} }
+function H.apart(a, b) return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2), math.abs((a.y or 0) - (b.y or 0)) end
+function H.hold(name, tag, x, z) -- (both games: the host reads her hold, the joiner is sent it)
+    if not tostring(name):match("^[Ee]m2000") then return end
+    local B, word = H.BRING, nil
+    for _, w in ipairs(B.HOLDS) do if tostring(tag):find(w, 1, true) == 1 then word = w end end
+    if not word then return end
+    local now = os.clock()
+    local last = B.held[word]
+    B.held[word] = now
+    if last and now - last < B.AGAIN_S then return end
+    local me, they = state.local_pos, state.render_pos or (state.remote and state.remote.pos)
+    if not (me and they and x and z) then return end
+    local dt = math.sqrt((they.x - x) ^ 2 + (they.z - z) ^ 2)
+    local d, dy = H.apart(me, they)
+    if dt < 4 and (d > B.FAR_M or dy > B.DY) then B.due = { from = now, till = now + B.HOLD_TILL_S, why = "Mia has hold of them" } end
+end
+function H.bring(now)
+    local B = H.BRING
+    local D = B.due
+    if not D or now < D.from then return end
+    if now > D.till or not peer_present(now) then B.due = nil return end
+    local me, they = state.local_pos, state.render_pos or (state.remote and state.remote.pos)
+    if not (me and they) then return end
+    local d, dy = H.apart(me, they)
+    if D.attic and not ((they.y or 0) > B.ATTIC_Y and (they.y or 0) - (me.y or 0) > B.DY) then return end -- (they are not up there yet, or I am too)
+    if not D.attic and d <= B.FAR_M and dy <= B.DY then B.due = nil return end
+    local J = CFG.jack
+    if J and J.mine and J.mine(now) then return end -- (I am on the ladder myself)
+    if CFG.tp.why_not(now) then return end
+    B.due = nil
+    H.bump("brought")
+    H.note(string.format("%s: %.0f m away (%.1f m in height): put with the other player", D.why, d, dy))
+    CFG.tp.go(now, D.why)
+end
+function H.story(now) -- the guest house's own step, for the two above
+    local step = CFG.solo.c01_step()
+    local was = H.step
+    H.step = step
+    if not (step and was) or step <= was then return end
+    if was < 700 and step >= 700 then H.due[#H.due + 1] = { at = now + 1.5, what = "the knock's stop", fn = H.knock_stop } end
+    if was < 1300 and step >= 1300 and step < 1400 then
+        H.BRING.due = { from = now + H.BRING.ATTIC_WAIT_S, till = now + H.BRING.ATTIC_TILL_S, why = "Mia's last fight is in the attic", attic = true }
+    end
+end
+
+-- MIA'S CHAINSAW THROUGH THE ATTIC'S DOORS AND WALLS. READ: a mark in her animation (Em2000ActionController.processWallBreak) swaps the ordinary door for the one that flies apart and calls its setBreak; that
+-- runs in the host's game only, and the joiner's copy of her has no actions. So the three doors and two walls are told like the windows (CFG.prop), and the swap is made here first: the breaking door is switched
+-- off in the level's file (its two switches are 0), beside the ordinary one under "..._BreakableDoor00A_Combined".
+H.ATTIC = { "sm9051_breakablewall", "sm9052_breakablewall", "sm9053_breakabledoor", "sm9054_breakblewooddoor", "sm9055_breakblewooddoor" }
+H.DOOR = "sm0001_WoodDoor01A_DynamicRigidBody"
+function H.attic_part(name)
+    local l = tostring(name):lower()
+    for _, w in ipairs(H.ATTIC) do if l:find(w, 1, true) == 1 then return true end end
+    return false
+end
+function H.swap_door(c) -- true: swapped; false: it is a wall, or was swapped already
+    local t = c:call("get_GameObject"):call("get_Transform")
+    for _ = 1, 3 do
+        local par = t:call("get_Parent")
+        if par == nil then return false end
+        if tostring(par:call("get_GameObject"):call("get_Name")):find("_Combined$") then
+            local set = sdk.find_type_definition("app.Util"):get_method("setActive(via.GameObject, System.Boolean, System.Boolean)")
+            local door, ch = nil, par:call("get_Child")
+            for _ = 1, 20 do
+                if ch == nil then break end
+                local g = ch:call("get_GameObject")
+                if g:call("get_Name") == H.DOOR then door = g end
+                ch = ch:call("get_Next")
+            end
+            if door == nil or door:call("get_DrawSelf") == false then return false end
+            set:call(nil, door, false, false)
+            set:call(nil, t:call("get_GameObject"), true, true)
+            return true
+        end
+        t = par
+    end
+    return false
+end
+function H.break_attic(r, read) -- (in the game's own turn) a door that was only just switched on gets a moment to wake up before it breaks
+    local swapped = H.swap_door(r.c)
+    H.due[#H.due + 1] = { at = os.clock() + (swapped and 0.25 or 0), what = "the attic's " .. tostring(r.name), fn = function()
+        if read(r) == true then return end
+        r.c:call("setBreak(via.GameObject, System.Single)", r.c:call("get_GameObject"), 0.0)
+        H.bump("attic_breaks")
+        H.note(tostring(r.name) .. ": Mia broke it in the other game, broken here too" .. (swapped and " (the ordinary door taken away first)" or ""))
+    end }
+end
+
+-- THE COP'S BODY KICKED ASIDE ("Cop doesn't get kicked for the joiner"). SEEN in the 24 Dec host report (13.95): Jack's body is moved by the scene's "em3000_AttackDave_EM:AttackDaveEM" as the garage fight begins;
+-- READ in c03_Soft_1: that event has two halves, his and the cop's (em3000_AttackDave_PL on Em6100). Jack's half goes over now like the wall's (enemy snapshot), and the cop's half is played with it here.
+H.COP = { EM = "@em3000_AttackDave_EM", PL = "em3000_AttackDave_PL", BODY = "Em6100" }
+function H.cop(gname, gstate, frame)
+    if gname ~= H.COP.EM then return end
+    local st = (tostring(gstate):gsub("DaveEM", "DavePL"))
+    if H.cop_last == st and os.clock() - (H.cop_at or -100) < 30 then return end
+    H.cop_last, H.cop_at = st, os.clock()
+    H.job("the cop's half", function()
+        local sc = scene_object()
+        local body, half = sc:call("findGameObject(System.String)", H.COP.BODY), sc:call("findGameObject(System.String)", H.COP.PL)
+        local mm = body and body:call("getComponent(System.Type)", sdk.typeof("app.MotionManager"))
+        local f = half and half:call("getComponent(System.Type)", sdk.typeof("via.motion.MotionJackFsm"))
+        if not (mm and f) then H.note("the cop's body is not here (" .. (body and "its animation" or "no body") .. "): not kicked") return end
+        f:call(CFG.eanim.SET_STATE, st, 0, frame + 0.0, 0.0, 2, 0)
+        local ts = sdk.create_instance("app.MotionManager.TaskSetting", true)
+        ts:add_ref()
+        pcall(ts.call, ts, ".ctor")
+        ts:set_field("Owner", half)
+        ts:call("setJackFsm", f, false)
+        local mp = sdk.create_instance("app.MotionManager.MotionParam", true)
+        pcall(mp.call, mp, ".ctor")
+        mp:set_field("StartFrame", frame + 0.0)
+        mp:set_field("InterpFrame", 8.0)
+        mp:set_field("InterpMode", 2)
+        mp:set_field("InterpCurve", 0)
+        ts:call("setJackMotionParam", mp)
+        ts:set_field("LayerDelegateMoveFlag", 1)
+        ts:set_field("LayerFSMMoveFlag", -1)
+        mm:call("setExternalTask", ts)
+        H.cop_task = ts
+        H.bump("cop_kicked")
+        H.note("the cop's body is kicked here too (" .. st .. ")")
+    end)
+end
+
+-- ANDRE RISES IN FRONT OF WHOEVER SET HIM OFF ("Andre's body spawns on my player, not the other"). READ in the level's file: both halves of his event (EventAction_Up_Em6260 and _Up_PL) stand on a root, and that
+-- root is the character "Pl0000", 1.1 m in front of it: in my game that is ME, also when the player's half is the stand-in's. READ in re7.exe: GameEventAction.updateRootObject keeps the root it has found
+-- (RootObjTemp) and asks no more. So the halves that hang on my player are hung on the stand-in, which is first put where the other player's body is, facing the same way; given back with the parts.
+function H.reroot(go)
+    local A, me, n, seen = CFG.anchor, player_object(), 0, 0
+    if not (A and A.go and A.xf and me) then return 0 end
+    local B, my_addr = CFG.body, me:get_address()
+    if B.xf and B.put then
+        pcall(function()
+            local f = B.xf:call("get_AxisZ")
+            A.xf:call("set_Position", Vector3f.new(B.put[1], B.put[2] - B.model_lift(), B.put[3]))
+            A.xf:call("set_EulerAngle", Vector3f.new(0, math.atan(f.x, f.z), 0))
+        end)
+    end
+    local function walk(t, depth)
+        local ch = t:call("get_Child")
+        while ch ~= nil and seen < 80 do
+            seen = seen + 1
+            local gea = ch:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("app.GameEventAction"))
+            if gea then
+                local okr, root = pcall(function() return gea:call("get_rootObject") end)
+                if okr and root ~= nil and root:get_address() == my_addr and pcall(function() gea:set_field("RootObjTemp", A.go) end) then
+                    n = n + 1
+                    H.rooted[#H.rooted + 1] = gea
+                end
+            end
+            if depth < 4 then walk(ch, depth + 1) end
+            ch = ch:call("get_Next")
+        end
+    end
+    pcall(function() walk(go:call("get_Transform"), 1) end)
+    H.n.rerooted = (H.n.rerooted or 0) + n
+    return n
+end
+function H.unroot()
+    for i = #H.rooted, 1, -1 do pcall(function() H.rooted[i]:set_field("RootObjTemp", nil) end) H.rooted[i] = nil end
+end
+
+-- MY BLOOD AND WATER ON THEIR CLOTHES ("Clothes shouldn't get wet same time"). PROVEN from the files: blood, dirt and water are painted into one picture for each part of Ethan (pl0000_RecordSys_rtt.rtex, the
+-- hands' pl0010_/pl0020_Hand_RecordSys_rtt.rtex), and the material files the other player's body wears name the very same pictures. Their body's slot gets the empty picture the game itself puts there for
+-- characters without such a thing (null_black_MSK4.tex: 16 of the game's own materials). So their body stays clean and dry; what is on THEIR clothes is not told.
+H.PIC = { SLOT = "RecordSys_rtt", EMPTY = "VFX/VFX_RecordSystem/VFX_RecordTexture/BaseTexture/null_black_MSK4.tex", TRIES = 6, done = {} }
+function H.pictures(now) -- (in the body's game phase, once a second)
+    if now - H.pic_at < 1 then return end
+    H.pic_at = now
+    local B, Q, W = CFG.body, H.PIC, CFG.watch
+    if not (B and B.mc and W and W.holder) or (CFG.busy and CFG.busy.busy) then Q.done = {} return end
+    local list = { { mc = B.mc, name = "body" } }
+    for _, k in ipairs(B.kids or {}) do if k.mc and not k.waiting then list[#list + 1] = k end end
+    local still = {}
+    for _, k in ipairs(list) do
+        local a = tostring(k.mc:get_address())
+        local d = Q.done[a] or { tries = 0 }
+        still[a] = d
+        if not d.ok and d.tries < Q.TRIES then
+            local okr, ready = pcall(function() return k.mc:call("get_MaterialReady") end)
+            if not (okr and ready == false) then
+                d.tries = d.tries + 1
+                local ok, err = pcall(function()
+                    local mats, found = tonumber(k.mc:call("get_MaterialNum")) or 0, 0
+                    for m = 0, math.min(mats, 12) - 1 do
+                        for i = 0, math.min(tonumber(k.mc:call("getMaterialTextureNum", m)) or 0, 40) - 1 do
+                            if W.text(k.mc:call("getMaterialTextureName", m, i)) == Q.SLOT then
+                                Q.pic = Q.pic or W.holder("via.render.TextureResource", Q.EMPTY)
+                                if Q.pic == nil then error("the empty picture did not load") end
+                                k.mc:call("setMaterialTexture", m, i, Q.pic)
+                                found = found + 1
+                            end
+                        end
+                    end
+                    if mats > 0 then d.ok = true end
+                    if found > 0 then H.n.pictures = (H.n.pictures or 0) + found H.note(tostring(k.name) .. ": " .. found .. " picture(s) of my own blood and water taken off their body") end
+                end)
+                if not ok then H.bump("picture_errors") H.last_error = "pictures: " .. tostring(err):sub(1, 140) end
+            end
+        end
+    end
+    Q.done = still
+end
+
+-- THE GARAGE'S SHUTTER ("The button being forced doesn't open the shutter"). READ in 800_ShutterOpen_Out: InteractTest -> CloseCheck -> SwitchOn (my switch goes to SwitchON) -> SwitchOnCheck (waits for MY switch)
+-- -> OpenShutter (the shutter is told GimmickOpen) -> OpenEndCheck. The look tells "InteractTest -> SwitchOnCheck" and "SwitchOnCheck -> OpenEndCheck" (24 Dec host report, twice): copied, both steps that DO something
+-- were jumped over, and the press that came a moment later found the script no longer waiting for it. So none of its steps is set here any more: the press does it all. When theirs is open and mine is still shut
+-- WAIT_S later, the shutter itself is told to open, which is what OpenShutter does. Never later than LATE_S: the fight shuts it again.
+H.SHUT = { NAME = "800_ShutterOpen_Out", DOOR = "sm9011_Shutter01D_Open", WAIT_S = 3, LATE_S = 9, SHUT = { StartState = true, StartState_End = true, GimmickClose_End = true } }
+function H.shutter(key, r, list, now)
+    local S, opened = H.SHUT, nil
+    for i = #list, 1, -1 do
+        local e = list[i]
+        if now - e.at > S.LATE_S or e.to ~= "OpenEndCheck" then table.remove(list, i) else opened = opened or e end
+    end
+    if not opened or now - opened.at < S.WAIT_S then return false end
+    for _ = 1, #list do table.remove(list, 1) end
+    if CFG.guard and CFG.guard.cutscene and CFG.guard.cutscene(now) == true then return false end
+    H.job("the shutter", function()
+        local go = scene_object():call("findGameObject(System.String)", S.DOOR)
+        local fsm = go and CFG.molded.machine_with(go, "GimmickOpen")
+        local st = fsm and CFG.gsync.state(fsm) or "not here"
+        if not S.SHUT[st] then H.note("the garage shutter: theirs is open, mine is in " .. tostring(st) .. ": left alone") return end
+        fsm:call("setCurrentState(System.String)", "GimmickOpen")
+        H.bump("shutter_opened")
+        H.note(string.format("the garage shutter: theirs is open for %d s and mine was still shut (%s; its script in %s): opened", S.WAIT_S, st, tostring(CFG.gsync.state(r.fsm))))
+    end)
+    return false
+end
+
+-- THE FUSE CABINET ("Fuse cabinet should unlock for both"). READ in the level's file (Fsm_ChainLock beside the cut's own machine): its first step switches the drawer OFF (InteractDrawer) and only its End, after my
+-- own cutters, switches it on. The other player's cut hides the chain here (12.109) and leaves that machine at its first step: a cabinet without a chain that can not be opened. It is put in End now: two
+-- objects switched, no move of a player in it.
+function H.cabinet(c)
+    local t = c:call("get_GameObject"):call("get_Transform")
+    for _ = 1, 3 do
+        if t == nil then return "not found" end
+        if tostring(t:call("get_GameObject"):call("get_Name")):find("DrawerChainLock$") then
+            local at = CFG.gsync.child(t:call("get_GameObject"), "Fsm_ChainLock")
+            local fsm = at and CFG.molded.machine_with(at:call("get_GameObject"), "OpenInventory")
+            local st = fsm and CFG.gsync.state(fsm)
+            if not st then return "its lock is not here" end
+            if st == "End" then return "free already" end
+            if not CFG.gsync.put(fsm, "End") then return "refused" end
+            H.bump("cabinets")
+            return "free (its lock was in " .. st .. ")"
+        end
+        t = t:call("get_Parent")
+    end
+    return "not found"
+end
+
+function H.update(now)
+    if CFG.busy and CFG.busy.busy then H.step, H.due, H.BRING.due, H.BRING.held, H.rooted, H.cop_task = nil, {}, nil, {}, {}, nil end
+    if now - (H.pete_at or -100) >= 0.1 then H.pete_at = now H.pete(now) end
+    for i = #H.due, 1, -1 do
+        if now >= H.due[i].at then local d = table.remove(H.due, i) H.job(d.what, d.fn) end
+    end
+    if now - H.at < 0.25 then return end
+    H.at = now
+    H.story(now)
+    H.bring(now)
+end
+function H.report()
+    return { about = "13.97: the open lines of the guest house and the main house", counts = H.n, lines = H.lines, last_error = H.last_error, guest_house_step = H.step,
+        pete = { on = H.PETE.on, mine = H.PETE.k, theirs = H.PETE.theirs, state = H.PETE.st } }
+end
+end
 -- (12.82, 10 Dec, the owner: "the gimmick is forcing but not in the right way, check the log on the probe for the right mia force pipeline", "Sort the hatch and gimmick sync", "The button to
 -- open the shutter ... should be forced") THE LEVEL'S OWN STATE MACHINES, STEP FOR STEP. The joiner's 10 Dec probe: Mia's walk is driven by the level machine 300_WalkToNarrow
 -- (PosCheck_EventEndPos_Loop10 -> newstate46851B8 when the player is near: Mia_WalkCancelable goes false and her motion machine goes Loop10 -> Walk11; newstateDF08D564 is the wait
@@ -41426,6 +41851,8 @@ function GS.corpse(key, s, now)
     end
     local n, why = A.retarget(fsm, "Em6260_Andre", true)
     if n == 0 then GS.note(key .. ": no player part of Andre's could be pointed at the stand-in (" .. tostring(why or "none found") .. "): the old way") return false end
+    local okr, hung = pcall(function() return CFG.house.reroot(scene_object():call("findGameObject(System.String)", "Em6260")) end) -- (13.97) where the OTHER player stands, not in front of me
+    GS.note(string.format("%s: %s of Andre's halves stand by the other player now, not by me", key, okr and tostring(hung) or "none"))
     pcall(tracer.crumb, "gsync", "Andre rises with the stand-in")
     local ok = pcall(function() fsm:call("setCurrentState(System.String)", "Start") end)
     pcall(tracer.crumb, "clean", "gimmick sync done")
@@ -41473,6 +41900,21 @@ GS.ALWAYS = { "^Fsm_WindowBreak", "^WithBugEvent" }
 -- enter: told when that state is reached, done when mine has none of the states in <done>.
 -- in_scene: it is pressed while a scene is running, so it does not wait for a quiet moment. near: the other player is brought over first.
 GS.RUN_ON = {
+    -- (13.97, 24 Dec, the owner: "Jack/Mia walking past aren't synced") MIA CROSSING OUTSIDE HAS TWO WAYS TO BEGIN: the walk-in shared since 13.50 and this trigger, each switching the other off. READ in the
+    -- level's file: 6E9CB5A5 -> 64EF69DF (she is put at the start) -> 5826AA6 (switched on) -> CheckState (she walks) -> StateEnd.
+    { pat = "^MiaShadow_TriggerInAction_MiaON", enter = { newstate64EF69DF = true, newstate5826AA6 = true, CheckState = true, StateEnd = true }, set = "newstate64EF69DF", only = { newstate6E9CB5A5 = true },
+        wait_s = 30, what = "saw Mia cross outside", done = { newstate64EF69DF = true, newstate5826AA6 = true, CheckState = true, StateEnd = true } },
+    -- (13.97, the owner: "Mia couch cutscene inconsistent (sometimes 'the cutscene is busy' so it doesn't play for both)") READ: c01e01_10 is started by this script when ITS OWN player is at the couch and looks
+    -- (AreaCheck -> State00 -> EventStart -> ActiveOff). The other game only had the story sync's forced play, and that refused: "my own game is in this scene's sequence (c01e01_00) and plays it when I get
+    -- there" whenever its own level had started the scene before, as it does since both start together; played only when that one had been forced. Now the script itself is put on EventStart, once my Ethan is out
+    -- of any scripted move; the forced play is the fallback 5 s later (CFG.story.BY_SCRIPT). Nobody is moved.
+    { pat = "^400_Event_MiaSittingTalkInSafeRoom$", enter = { EventStart = true }, set = "EventStart", only = { AreaCheck = true, State00 = true }, in_scene = true, wait_s = 45,
+        busy = function(r, s, now) return CFG.jack.mine(now) and true or false end, what = "sat down with Mia", done = { EventStart = true, ActiveOff = true, StateEnd = true } },
+    -- (13.97, the owner: "Doll audio sync (needs refining)") THE NOISE IN THE NEXT ROOM. READ: after Mia's talk this script waits for the girl's doll to be looked at (or its own player to walk on), waits a
+    -- moment, plays the noise with the line, and then raises c01_Main_WalkIntonextRoom. Only that flag came across: it moved the story from 400 to 500, which ended this script before its noise. Its wait is told now.
+    { pat = "^400_WalkIntoNextRoom$", enter = { newstateD9DAD1B5 = true, State00 = true, newstate322863D8 = true }, set = { newstateD9DAD1B5 = "newstateD9DAD1B5", State00 = "State00", newstate322863D8 = "State00" },
+        only = { newstateF8EBF7C3 = true, CheckState = true }, in_scene = true, wait_s = 15, what = "set off the noise in the next room",
+        done = { newstateD9DAD1B5 = true, State00 = true, newstate322863D8 = true, newstateE325ADA1 = true, newstate24DD96D1 = true, AdvancedEnd = true } },
     -- (13.19, 21 Dec, the owner: "you must open a box and interact with the note in the box to trigger the phone call, this note interaction doesnt affect the other player so they have to do it
     -- seperately") The call's script waits in State00 until the note of ITS OWN game was used (sm2454_PaperDocument02A_DetailSearchFile, an app.InteractDetailSearch: "not a button type, no sync path"
     -- in the report), then in State01 for a player near the phone, and State02 lets it ring. Where one player's game is, the other's goes too.
@@ -42198,6 +42640,7 @@ function GS.scan_step(now)
             local x, z = 0, 0
             pcall(function() local p = go:call("get_Transform"):call("get_Position") x, z = p.x, p.z end)
             local base = tostring(par) .. "/" .. nm
+            if GS.run_on(nm) then base = (base:gsub("[^%w_%-/#%.]", "")) end -- (13.97) "1050_MiaShadow[ign]": a name with a bracket was read here and never told
             S.found[base] = S.found[base] or {}
             table.insert(S.found[base], { go = go, addr = addr, fsm = f, name = nm, x = math.floor(x * 10 + 0.5), z = math.floor(z * 10 + 0.5) })
             S.count = S.count + 1
@@ -42354,6 +42797,7 @@ function GS.branch_follow(key, r, from, st, now)
     -- (12.155) Jack's last grab (…_JackGrabLoopStart_…) is one straight line: LoopEventStart (the scene c03e64_01) -> EventInteractOn. The host's passed the first between two looks, so the joiner's was
     -- pulled out of it ("mine put on theirs", 8352.6) before its scene had started.
     if tostring(r.name):find("JackGrabLoopStart", 1, true) or GS.scene_door(r.name) then return false end
+    if r.name == "800_ShutterOpen_Out" then return false end -- (13.97) one straight line too: its steps are the press's own, see CFG.house.shutter
     if not t or t.used or t.to == st or st:match("End$") or os.clock() - t.at > GS.BRANCH_S then return false end
     if not GS.may(r.name, t.to) then return false end -- (13.51) a step mine ran through between two looks is not another way out
     t.used = true -- (once per heard step: a machine that keeps falling back is not pushed round in a loop)
@@ -42375,6 +42819,7 @@ function GS.serve(key, list, now)
     local cur = GS.state(r.fsm)
     if not cur then return false end
     if GS.scene_door(nm) then return GS.serve_scene(key, r, list, now) end -- (12.154)
+    if nm == "800_ShutterOpen_Out" then return CFG.house.shutter(key, r, list, now) end -- (13.97)
     local ron = GS.run_on(nm)
     if ron then return GS.serve_run(key, r, list, now, ron) end -- (12.155)
     if GS.end_only(nm) then -- (12.101) a one-shot script: put mine at the end the other game reached, from wherever it is
@@ -44122,7 +44567,7 @@ end
 
 CFG.story.BY_SCRIPT_S, CFG.story.by_script_at = 5, {}
 CFG.story.BY_SCRIPT = { c07e42_00 = "200_KidsRoom1", c07e42_10 = "200_KidsRoom1", c07e49_00 = "350_LucasEvent", c07e43_00 = "400_MegTransform", c07e43_01 = "400_MegTransform", c07e44_00 = "600_JackTransform",
-    c07e45_00 = "700_MegGivesKey_Clone", c07e46_00 = "850_BadEndingEvent" }
+    c07e45_00 = "700_MegGivesKey_Clone", c07e46_00 = "850_BadEndingEvent", c01e01_10 = "400_Event_MiaSittingTalkInSafeRoom" } -- (13.97: the last one)
 function CFG.story.script_waits(name) -- is my own script still at the step its rule goes on from?
     local u = CFG.gsync.run_on(name)
     for _, r in pairs(u and CFG.gsync.on and CFG.gsync.m or {}) do
@@ -44405,7 +44850,7 @@ function CFG.story.seq_decide(id)
     end
     -- (13.94) Banned Footage counts another way: c07e42_50, c07e49_10, c07e49_20 are scenes of their own, later in the story, not parts of ..._00. Seen in Daughters: the joiner began c07e42_50, the host had
     -- played c07e42_00 a minute before, "plays it when I get there", and came 15 s late.
-    if own_name and not (idx and idx >= 10 and tostring(id):find("^c07")) then
+    if own_name and not (idx and idx >= 10 and (tostring(id):find("^c07") or id == "c01e01_10")) then -- (13.97: Mia on the couch, a scene of its own: see its row in GS.RUN_ON)
         if not (idx and own_top > idx) then
             S.seq_n.own_sequence = S.seq_n.own_sequence + 1
             return nil, "my own game is in this scene's sequence (" .. own_name .. ") and plays it when I get there"
@@ -48728,6 +49173,7 @@ end
 
 -- the parts pointed at the stand-in go back to my player
 function A.give_back_all(why)
+    if CFG.house then pcall(CFG.house.unroot) end -- (13.97)
     for i = #A.retargeted, 1, -1 do
         local r = A.retargeted[i]
         pcall(function()
@@ -56339,6 +56785,10 @@ function CFG.eanim.grab_follow(rec, name, d, tag, frame, now)
     local gname, gstate = tag:match("^([^:]+):(.+)$")
     if not gname then return end
     gstate = (gstate:gsub("~", " "))
+    if CFG.house then -- (13.97) the cop's half of Jack's kick; whoever is far away while Mia holds the other player
+        pcall(CFG.house.cop, gname, gstate, frame)
+        pcall(function() local q = d.go:call("get_Transform"):call("get_Position") CFG.house.hold(name, tag, q.x, q.z) end)
+    end
     local g = rec.grab
     if g and g.name == gname then
         if g.state ~= gstate then
@@ -62612,6 +63062,7 @@ re.on_frame(function()
     pcall(CFG.aim.update, now) -- (12.76: the host's enemies going for the stand-in)
     pcall(CFG.aim.share, now) -- (12.84: who they go for, to the joiner's screen)
     pcall(CFG.gsync.update, now) -- (12.82: the level's state machines, step for step)
+    do local okh, eh = pcall(CFG.house.update, now) if not okh then CFG.house.last_error = tostring(eh):sub(1, 160) end end -- (13.97: guest house and main house)
     pcall(CFG.own.update, now, dt) -- (10.18: the enemy hand-over: off unless the box is ticked)
     pcall(CFG.own.silence_tick, now) -- (12.141 Fix 2) read-only silence watchdog. CFG.own and not O here: the local O from line 38300 is out of scope down here, so O would read as a global nil and pcall would swallow it. Its OWN call site on purpose: O.update returns early when the hand-over box is off, and the box is off by default, so a watchdog inside it would be silent in exactly the state we need to observe.
     pcall(CFG.esync.update, now) -- (10.19: re7mp.exe's "Sync enemies and the Molded" box)

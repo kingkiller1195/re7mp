@@ -24,7 +24,8 @@ scene = "Animation/Ingame/c03/c03e60_00/motlist/c03e60_00_pl0000.motlist"
 hid = "you are both in a cutscene"
 ok(why(scene, scene, True, True) == hid, "both in a real cutscene: hidden")
 ok(why(None, None, True, True) == hid, "both in a cutscene without a move heard: hidden")
-ok(why(lad, lad, True, True) == hid, "the ladder (the 13.38 fall starts on one): hidden as before")
+L.execute("CFG.solo = { c01_step = function() return 100 end }"); ok(why(lad, lad, True, True) == hid, "the ladder that breaks (the 13.38 fall starts on one): hidden as before")
+L.execute("CFG.solo = nil"); ok(why(lad, lad, True, True) is None, "any other ladder (13.97): seen")
 ok(why(gap, gap, True, True) is None, "both in the gap: shown")
 ok(why(gap, None, True, True) is None and why(None, gap, True, True) is None, "only one side's move known yet: shown")
 ok(why(beam, beam, True, True) is None, "both under the beam: shown")
