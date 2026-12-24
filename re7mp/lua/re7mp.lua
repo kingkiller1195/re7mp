@@ -19498,6 +19498,10 @@ end
 function P.on_message(payload, now)
     local k, id, v, ch, item, item_n = tostring(payload):match("^(%a)|([^|]+)|([01])|([^|]*)|?([%w_%-]*)|?(%-?%d*)$")
     if k == "l" and v == "1" then CFG.intr.on_lock_open(id, ch, now) return end -- (13.46) a picked lock that is open there
+    if k == "g" and v == "1" then P.crate_back(id, item, tonumber(item_n) or -1) return end -- (13.86)
+    local old = k == "o"
+    if old then k = "b" end -- (13.86) a box that was broken there before we played together
+    if k == "b" then P.old_told[id] = true end
     if not k or not (k == "d" or k == "s" or k == "b" or k == "k" or k == "m") then P.n.bad_message = P.n.bad_message + 1 return end
     P.n.heard = P.n.heard + 1
     local key = k .. ":" .. id
@@ -19510,7 +19514,8 @@ function P.on_message(payload, now)
             if oldest then P.pend[oldest] = nil end
         end
     end
-    P.pend[key] = { key = key, kind = k, id = id, want = v == "1", ch = ch, t = now, item = item ~= "" and item or nil, item_n = tonumber(item_n) or -1 }
+    if old and P.pend[key] then return end
+    P.pend[key] = { key = key, kind = k, id = id, want = v == "1", ch = ch, t = old and now - 60 or now, item = item ~= "" and item or nil, item_n = tonumber(item_n) or -1 }
     if k == "m" then P.pend_at = -100 end -- (13.54) at the next frame, not up to PEND_EVERY later
     P.event(string.format("the other player: %s %s -> %s", k, id, v == "1" and "open/on/broken" or "shut/off"), true)
 end
@@ -19753,6 +19758,35 @@ function P.is_press(name)
     return false
 end
 
+-- (13.86, 24 Dec, the owner: "if you can get crates to sync perfectly that would be beautiful") TWO HOLES LEFT, both from the 23 Dec report:
+--   * EMPTY FOR ONE, AMMO FOR THE OTHER (740.8, sm9133: "theirs -, my own table says HandgunBullet"): each game's table had been asked, the breaker's gave nothing. What the second game's table gives is
+--     now told back ("g|<id>|1|<chapter>|<item>|<n>") and the breaker's crate gives it too.
+--   * BROKEN IN ONE SAVE ONLY: a crate that was broken before the two games met was never told, so it stood whole for one player and was gone for the other. Told once per meeting ("o|<id>|1|<chapter>"),
+--     two a second; the other game takes its own away and puts its item on the floor, so nobody loses anything. Boxes only: walls and shelves of the level can be broken by the story.
+P.old_told, P.old_at = {}, -100
+function P.crate_back(id, item, n)
+    local r = P.tracked["b:" .. id]
+    if not (r and r.item == "-" and P.loot and tostring(item) ~= "" and item ~= "-") then return end
+    r.item, r.item_n = item, n
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+        local ok, made = pcall(make_loot, r, { item = item, item_n = n })
+        P.n.crate_backs = (P.n.crate_backs or 0) + 1
+        P.event(string.format("box %s: nothing for me, %s x%s for them: %s here too", r.name, item, tostring(n), ok and made and "made" or "could not be made"))
+    end
+end
+function P.tell_old(now) -- (called while the other player is here)
+    if now - P.old_at < 0.5 or P.hold(now) then return end
+    P.old_at = now
+    local ch = CFG.flow and CFG.flow.mine_ch
+    for key, r in pairs(P.tracked) do
+        if r.kind == "b" and r.state == true and not r.fallback and not P.old_told[r.id] and not P.sent[key] and not P.pend[key] and now - r.seen_at > P.SETTLE_S and P.read(r) == true then
+            P.old_told[r.id] = true
+            net_send(P.MSG, string.format("o|%s|1|%s", clean(r.id), clean(ch == nil and "" or ch)))
+            P.n.old_boxes = (P.n.old_boxes or 0) + 1
+            return
+        end
+    end
+end
 -- true = this one is finished (set, or hopeless); false = try again later
 function P.apply_one(e, now)
     local mine = CFG.flow and CFG.flow.mine_ch
@@ -19819,6 +19853,13 @@ function P.apply_one(e, now)
     if boxy then
         local made, own, own_n = false, nil, nil
         if P.loot and r.kind == "b" then made, own, own_n = make_loot(r, e) end
+        if made and e.item == "-" then -- (13.86) theirs was empty, mine was not
+            pcall(function()
+                local id = txt(gfield(r.c, "SetItemID"))
+                local n = math.floor(tonumber(cc(gfield(r.c, "DropItemCompo"), "getStackNum")) or -1)
+                if id:match("^[%w_]+$") and not id:find("^DROP_TABLE") then net_send(P.MSG, string.format("g|%s|1|%s|%s|%d", clean(r.id), clean(e.ch), id, n)) end
+            end)
+        end
         P.n[r.kind == "b" and "applied_box" or "applied_break"] = P.n[r.kind == "b" and "applied_box" or "applied_break"] + 1
         local extra = made and ", its contents made for me: " .. tostring(own or e.item or "picked here") .. " x" .. tostring(own_n or e.item_n) or ""
         if now - e.t <= P.BREAK_FRESH_S then -- (13.67)
@@ -20357,6 +20398,7 @@ function P.update(now)
             P.resend_at = now + P.ARRIVE_DELAY
         end
         if not here and P.was_here then P.gone_at = now end
+        if here and not P.was_here then P.old_told = {} end -- (13.86) a new meeting
         P.was_here = here
         if here and #P.resend > 0 and now >= P.resend_at then
             net_send(P.MSG, table.remove(P.resend, 1))
@@ -20364,6 +20406,7 @@ function P.update(now)
             P.n.resent = P.n.resent + 1
         end
         if here then
+            P.tell_old(now) -- (13.86)
             P.apply_pending(now)
             P.run_checks(now) P.run_swings(now)
         end
@@ -21360,6 +21403,7 @@ function S.on_message(payload, now)
         S.n.fx_got = S.n.fx_got + 1
         return
     end
+    if t == "j|" then S.jet_aim_heard(payload, now) return end -- (13.86)
     if t == "f|" then S.jet.on, S.jet.at, S.pilot.on = payload == "f|1", now, payload == "f|2" return end -- (12.154) their flamethrower's jet (13.72: f|2 = the small flame)
     if t == "b|" then -- (12.154) their grenade round went off
         local ty, x, y, z = payload:match("^b|(%d+)|(%-?[%d%.]+)|(%-?[%d%.]+)|(%-?[%d%.]+)$")
@@ -21739,9 +21783,43 @@ function S.jet_sender(now, here, key, go)
         send_event(on == "pilot" and "f|2" or on and "f|1" or "f|0", now)
         S.n.jet_told = (S.n.jet_told or 0) + 1
     end
+    if here and on == true and now - (J.aim_told or -100) >= 0.1 then pcall(S.jet_aim_send, now, go) end -- (13.86)
+end
+-- (13.86, 24 Dec, the owner: "if the left side of the cabinets or doors are burning then it should show that for the other player too") WHERE THE NOZZLE REALLY POINTS. The fire on the wood is made by the
+-- jet's own effect, where its flames land (no call of the game's makes it: a flame bullet, type 19, asked for no effect at all). The other game's jet came out of the gun in the hand of their body, which
+-- does not tilt as the player aims, so it burned another place or none. Sent ten times a second while it burns: the muzzle from the player's feet, and its rotation ("j|"; an older build ignores it).
+function S.jet_aim_send(now, go)
+    local J = S.jet
+    local tr, pl = cc(go, "get_Transform"), player_object()
+    local j = tr and cc(tr, "getJointByName", "vfx_muzzle")
+    local p, q = j and cc(j, "get_Position"), j and cc(j, "get_Rotation")
+    local f = pl and cc(pl, "get_Transform")
+    f = f and cc(f, "get_Position")
+    if not (p and q and f) then return end
+    J.aim_told = now
+    send_event(string.format("j|%.2f|%.2f|%.2f|%.3f|%.3f|%.3f|%.3f", p.x - f.x, p.y - f.y, p.z - f.z, q.x, q.y, q.z, q.w), now)
+end
+function S.jet_aim_heard(payload, now)
+    local v = {}
+    for t in payload:sub(3):gmatch("[^|]+") do v[#v + 1] = tonumber(t) end
+    if #v ~= 7 or v[1] ^ 2 + v[2] ^ 2 + v[3] ^ 2 > 9 then return end
+    for i = 1, 7 do if v[i] ~= v[i] or math.abs(v[i]) > 4 then return end end
+    S.jet.aim = { at = now, v = v }
+    S.n.jet_aims = (S.n.jet_aims or 0) + 1
 end
 -- where the jet comes out: the muzzle joint of the gun model in their hand, else their hand with the way their body looks
 function S.jet_place()
+    local A = S.jet.aim
+    if A and os.clock() - A.at < 0.6 then -- (13.86) as they really aim it
+        local b = CFG.body and CFG.body.go
+        local bt = b and cc(b, "get_Transform")
+        local bp = bt and cc(bt, "get_Position")
+        if bp then
+            local v = A.v
+            S.jet.from = "where they aim it"
+            return Vector3f.new(bp.x + v[1], bp.y + v[2], bp.z + v[3]), Quaternion.new(v[7], v[4], v[5], v[6])
+        end
+    end
     local c = CFG.wmesh and CFG.wmesh.copy
     if c and c.parented and c.xf and tostring(c.key):find("wp1000", 1, true) then
         local j = cc(c.xf, "getJointByName", "vfx_muzzle")
@@ -32579,7 +32657,7 @@ end
 -- object of its own: the game has ONE body of Em5511 and three of Em5510 for the whole old house and hangs them where the player is. The host's 23 Dec log: 03:32:18 Em5511 on one place, 03:34:06 the same
 -- body on another, 7 m from both players: the first nest was gone in both games. Alone nobody sees that; two players stand in two rooms. The game keeps every enemy as a small scene of its own
 -- (LoadEnemyScene/Em5511); it is switched on once and its body given to the pool by app.EnemyPool.pickupInstanceAndInfo. SEEN: two Em5511 hanging at once, 18 m apart.
-CFG.spare = { on = true, AFTER_S = 20, EVERY = 3, at = -100, KINDS = { "Em5511", "Em5510" }, st = {}, lines = {}, n = { added = 0, dropped = 0, errors = 0 } }
+CFG.spare = { on = true, AFTER_S = 20, EVERY = 3, at = -100, KINDS = { "Em5511", "Em5510", "Em5520", "Em5400" }, st = {}, lines = {}, n = { added = 0, dropped = 0, errors = 0 } }
 function CFG.spare.note(t) local S = CFG.spare S.lines[#S.lines + 1] = string.format("%.1f %s", os.clock(), t) while #S.lines > 16 do table.remove(S.lines, 1) end end
 function CFG.spare.folder(kind)
     local sc = scene_object()
@@ -32604,8 +32682,9 @@ function CFG.spare.pool(kind) -- the pool that has bodies of this kind: pool, it
         end
     end
 end
-function CFG.spare.body(folder)
-    for _, c in ipairs(CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.Em5510ActionController"))) or {}) do
+function CFG.spare.body(folder, kind)
+    local ac = kind:match("^Em551") and "app.Em5510ActionController" or "app." .. kind .. "ActionController"
+    for _, c in ipairs(CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof(ac))) or {}) do
         local g = c:call("get_GameObject")
         local f = g and g:call("get_Folder")
         if f and f:get_address() == folder:get_address() then return g end
@@ -32632,7 +32711,7 @@ function CFG.spare.step(kind) -- inside the game's own turn
         f:call("activate")
         return
     end
-    local g = S.body(f)
+    local g = S.body(f, kind)
     if not g then
         if os.clock() - w.at > 30 then w.done = true S.note(kind .. ": its scene brought no body") end
         return
@@ -32646,7 +32725,7 @@ function CFG.spare.step(kind) -- inside the game's own turn
     pool:call("pickupInstanceAndInfo(via.GameObject)", root)
     S.n.added = S.n.added + 1
     S.note(string.format("%s: one more body in the pool (%d now)", kind, tonumber(list:call("get_Count")) or -1))
-    say("nests: one more " .. kind .. " for the old house")
+    say("nests and insects: one more " .. kind .. " for the old house")
 end
 function CFG.spare.update(now)
     local S = CFG.spare
