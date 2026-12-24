@@ -25794,12 +25794,23 @@ function CFG.bal.set(v) -- v = the numbers that count now (percent); nil or 0 = 
     if v then
         local mgr = sdk.get_managed_singleton("app.BattleRankManager")
         local p = mgr and mgr:call("get_rankParameter")
-        if p then
+        -- (13.97, 24 Dec, SEEN in two copies) NOT A HERO ASKS A TABLE OF ITS OWN: with 75 % on, a hit of 100 still took 100 there. CH8EnemyDamageController and CH8PlayerDamageController ask
+        -- app.CH8BattleRankManager (read in re7.exe); the stagger and the enemies' speed ask the main one, so both are held. End of Zoe asks the main one for everything.
+        local p8
+        if CFG.story.my_chapter() == 35 then
+            local ok8, x = pcall(function() local m8 = sdk.get_managed_singleton("app.CH8BattleRankManager") return m8 and m8:call("get_rankParameter") end)
+            p8 = ok8 and x or nil
+        end
+        for _, o in ipairs({ p or false, p8 or false }) do
+            if o then
             for field, key in pairs({ AttackRate = "hits", DamageRate = "takes", StunRate = "stun", AnimationSpeedRateForMove = "speed", AnimationSpeedRateForAttack = "speed", AnimationSpeedRateForDamage = "speed" }) do
-                if v[key] ~= 100 then B.hold(p, field, B.fin(field, v[key] / 100, v.who and B.BOSS_FLOOR)) end
+                if v[key] ~= 100 then B.hold(o, field, B.fin(field, v[key] / 100, v.who and B.BOSS_FLOOR)) end
             end
+            end
+        end
+        if p then
             B.host_clip = tonumber(p:get_field("AnimationSpeedRateForAttack"))
-            local r, rate = B.recs[tostring(p:get_address()) .. "StunRate"], tonumber(p:get_field("AttackRate"))
+            local r, rate = B.recs[tostring(p:get_address()) .. "StunRate"], tonumber((p8 or p):get_field("AttackRate"))
             B.stun_k = r and r.turn == B.turn and r.own > 0 and r.left / r.own or 1 -- (what was really written: the limits of FIN may have held it)
             -- (13.60) the WHOLE number, the game's own step in it: the host's damage call multiplies by all of it. The reports of 23 Dec, balancing off: "handed 40, health lost 28 (x0.70)", 18 -> 13, 150 -> 105
             B.hit_k = rate and rate > 0 and rate or 1
