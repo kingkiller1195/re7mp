@@ -10,7 +10,7 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 24 Dec, Claude A: 13.91 (local co-op, 2 players) and 13.90 are pushed, not released. Next free build 13.92, next alpha 55 (ask the owner)
+### 24 Dec, Claude A: 13.92 (controller names, keyboard beside a controller, split choice), 13.91 (local co-op, 2 players) and 13.90 are pushed, not released. Next free build 13.93, next alpha 55 (ask the owner)
 
 - **Next:** the owner's try with two real controllers; then players 3 and 4 (the link must take more than one joiner on 127.0.0.1), mod keys on a controller, the rest of the bug list. What was not tried: HANDOFF_NOTES, 13.91.
 

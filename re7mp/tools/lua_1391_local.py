@@ -10,7 +10,7 @@ def run(file, listed=0):
     L.execute('''CFG = { BUILD = "t" } FILE = ''' + file + ''' OUT = {} FRAMES = {} HOOKS = 0 PATH = "./win64_save" LISTED = ''' + str(listed) + ''' NOW = 10 os.clock = function() return NOW end
       json = { load_file = function(n) return n == "re7mp_local.json" and FILE or nil end, dump_file = function(n, t) OUT[n] = t end }
       re = { on_frame = function(f) FRAMES[#FRAMES + 1] = f end }
-      local function dev(i) return { idx = i, call = function(s) return i end, get_address = function() return i end } end
+      local function dev(i) return { idx = i, b = 0, call = function(s, m) return m == "get_Button" and s.b or i end, get_address = function() return i end } end
       VIEW = { t = 2, call = function(s, m, v) if m == "get_DisplayType" then return s.t end s.t = v end } DEVS = { dev(16), dev(17) } NULL = dev(-1)
       local M = { get_name = function() return "update" end, get_num_params = function() return 0 end }
       local function R(n) return { get_name = function() return n end, is_static = function() return false end, r = n } end
@@ -22,16 +22,20 @@ def run(file, listed=0):
       PAD = { d = DEVS[1], get_field = function(s) return s.d end, set_field = function(s, n, v) s.d = v end }
       function push() HOOK({ 0, PAD }) return PAD.d.idx end function frame(dt) NOW = NOW + dt for _, f in ipairs(FRAMES) do f() end end\n''' + part)
     return L.globals()
-F = '{ player = 2, players = 2, pad = %s, save = "%s", time = os.time() - %d }'
-g = run(F % (1, "win64_save_local2", 3))
+F = '{ player = 2, players = 2, keyboard = false, pad_name = "PS4 controller", pad = %s, save = "%s", time = os.time() - %d }'
+g = run(F % (17, "win64_save_local2", 3))
 ok(g.PATH == "./win64_save_local2" and g.OUT["re7mp_local_ready.json"].save == "ok", "player 2: own save folder, and the launcher is told")
-ok(g.HOOKS == 1 and g.push() == 17, "player 2 reads the second controller")
+ok(g.HOOKS == 1 and g.push() == 17, "player 2 reads the device the launcher named")
+ok(g.OUT["re7mp_local_pads.json"].pads == "16:0;17:0", "the launcher gets the list of devices")
+g.DEVS[1].b = 0x20; g.frame(1); g.push(); g.frame(1); g.push(); g.DEVS[2].b = 0x120000; g.frame(1); g.push()
+ok(g.OUT["re7mp_local_pads.json"].pads == "16:1;17:0", "one press held for a while is one press; a stick is none")
 g.frame(1); ok(g.VIEW.t == 0, "the picture fills the whole window")
 ok(g.ask("set_FullScreenMode", 1) == 0 and g.ask("set_HDRMode", 1) == 0 and g.ask("set_WindowMode", 1) == 0 and g.RH["get_HDRMode"] is None, "the saved options ask for full screen and HDR: it stays a plain window")
 ok(g.FPS == 120, "600 frames a second: 120")
-g.FILE.pad = 0; g.frame(3); ok(g.push() == 16, "the launcher gives them the other one while the game runs")
-g.FILE.pad = -1; g.frame(3); ok(g.push() == -1, "keyboard and mouse: no controller at all")
-g.FILE.pad = 1; g.frame(3); g.DEVS[2] = None; g.frame(3); ok(g.push() == -1, "their controller is gone: the empty one, never the other player's")
+g.FILE.pad = 16; g.frame(3); ok(g.push() == 16, "the launcher gives them the other one while the game runs")
+g.FILE.pad = -1; g.FILE.keyboard = True; g.frame(3); ok(g.push() == -1, "keyboard and mouse: no controller at all")
+g.FILE.keyboard = False; g.frame(3); ok(g.push() == -1, "a controller that is not found yet: none")
+g.FILE.pad = 17; g.frame(3); g.DEVS[2] = None; g.frame(3); ok(g.push() == -1, "their controller is gone: the empty one, never the other player's")
 g = run("nil"); g.frame(1); ok(g.VIEW.t == 2 and g.HOOKS == 0 and g.PATH == "./win64_save" and g.OUT["re7mp_local_ready.json"] is None, "no file: nothing is touched")
 g = run(F % (1, "win64_save_local2", 500)); ok(g.HOOKS == 0 and g.PATH == "./win64_save", "an old file: nothing is touched")
 g = run(F % (1, "win64_save", 3)); ok(g.HOOKS == 0 and g.PATH == "./win64_save", "a folder that is not a local one is refused")

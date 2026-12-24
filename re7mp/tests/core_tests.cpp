@@ -31,6 +31,7 @@
 #include "save_sync.hpp"
 #include "coop_folder.hpp"
 #include "local_coop.hpp"
+#include "local_pads.hpp"
 #include "steam_api.hpp"
 #include "player_name.hpp"
 #include "steam_transport.hpp"
@@ -1878,6 +1879,54 @@ static std::map<std::string, std::string> folder_now(const fs::path& d) {
     for (const auto& f : fs::directory_iterator(d, ec)) m[f.path().filename().string()] = read_text(f.path());
     return m;
 }
+static void test_local_pads() {  // (13.92) real controllers by name, and which of RE7's devices each one is
+    std::vector<PadSeen> v(4);
+    v[0].vid = 0x045E; v[0].pid = 0x0B12; v[0].path = "c";
+    v[1].vid = 0x054C; v[1].pid = 0x09CC; v[1].path = "b";
+    v[2].vid = 0x045E; v[2].pid = 0x0B12; v[2].path = "a";
+    v[3].vid = 0x1234; v[3].pid = 1; v[3].path = "d"; v[3].product = "Some \"Pad\" ";
+    name_pads(v);
+    CHECK(v[0].name == "Xbox Series X|S controller 1" && v[0].id == "045E:0B12#1" && v[2].name == "Xbox Series X|S controller 2" && v[2].id == "045E:0B12#2");
+    CHECK(v[1].name == "PS4 controller" && v[3].name == "Some Pad" && pad_name_of_id("054C:0CE6#1") == "PS5 controller");
+    CHECK(local_pads_problem({kKeyboardId, "054C:09CC#1"}).empty() && !local_pads_problem({"045E:028E#1", "045E:028E#1"}).empty() && !local_pads_problem({kKeyboardId, ""}).empty());
+    uint8_t r[78] = {0x11};
+    r[7] = 0x08;  // the cross at rest
+    CHECK(sony_long_report_pressed(0x054C, r, sizeof r) == false && !sony_long_report_pressed(0x045E, r, sizeof r));
+    r[7] = 0x28;
+    CHECK(sony_long_report_pressed(0x054C, r, sizeof r) == true);
+    using R = std::map<std::string, uint32_t>;
+    using G = std::map<int, uint32_t>;
+    PadMatcher one;  // one controller: known at once
+    one.tick(0, R{{"a", 0}}, G{{16, 0}});
+    CHECK(one.device("a") == 16);
+    PadMatcher m;  // two, and Steam has turned them round
+    m.tick(0, R{{"a", 5}, {"b", 0}}, G{{16, 0}, {17, 0}});
+    m.tick(1000, R{{"a", 5}, {"b", 0}}, G{{16, 0}, {17, 0}});
+    CHECK(m.device("a") == -1 && m.device("b") == -1);
+    m.tick(1200, R{{"a", 6}, {"b", 0}}, G{{16, 0}, {17, 0}});
+    m.tick(1400, R{{"a", 6}, {"b", 0}}, G{{16, 0}, {17, 1}});
+    CHECK(m.device("a") == -1);
+    m.tick(1900, R{{"a", 6}, {"b", 0}}, G{{16, 0}, {17, 1}});
+    CHECK(m.device("a") == 17 && m.device("b") == 16);  // the other one is what is left
+    m.tick(3000, R{{"a", 6}}, G{{17, 1}});               // b is unplugged
+    CHECK(m.device("a") == 17 && m.device("b") == -1);
+    m.tick(4000, R{{"a", 6}, {"b", 0}}, G{{16, 0}, {17, 1}});
+    CHECK(m.device("b") == 16);
+    m.tick(5000, R{{"a", 7}, {"b", 0}}, G{{16, 1}, {17, 1}});  // they changed places meanwhile
+    m.tick(5500, R{{"a", 7}, {"b", 0}}, G{{16, 1}, {17, 1}});
+    CHECK(m.device("a") == 16 && m.device("b") == 17);
+    PadMatcher both;  // both at the same time: once is not enough, 2 and 3 times is
+    both.tick(0, R{{"a", 0}, {"b", 0}}, G{{16, 0}, {17, 0}});
+    both.tick(500, R{{"a", 1}, {"b", 1}}, G{{16, 1}, {17, 1}});
+    both.tick(1000, R{{"a", 1}, {"b", 1}}, G{{16, 1}, {17, 1}});
+    CHECK(both.device("a") == -1);
+    both.tick(1500, R{{"a", 3}, {"b", 4}}, G{{16, 4}, {17, 3}});
+    both.tick(2000, R{{"a", 3}, {"b", 4}}, G{{16, 4}, {17, 3}});
+    CHECK(both.device("a") == 17 && both.device("b") == 16);
+    PadMatcher blind;  // the launcher cannot read them: by the order, after three presses
+    for (uint32_t i = 0; i <= 3; ++i) for (int k = 0; k < 2; ++k) blind.tick(i * 1000 + k * 500, R{{"a", 0}, {"b", 0}}, G{{16, i}, {17, 0}});
+    CHECK(blind.device("a") == 16 && blind.device("b") == 17);
+}
 static void test_local_coop(const fs::path& tmp) {  // (13.91)
     const fs::path lib = tmp / "lc" / "common", game = lib / "RE7", two = local_copy_dir(game, 2);
     CHECK(two.parent_path() == lib && two != local_copy_dir(game, 1) && local_copy_dir(fs::path(game.string() + "/"), 2) == two);
@@ -1942,13 +1991,16 @@ static void test_local_coop(const fs::path& tmp) {  // (13.91)
     CHECK(v.size() == 4 && v[3] == (LocalRect{960, 540, 960, 540}));
     v = local_rects(LocalLayout::Screens, {hd, right}, 3);
     CHECK(v[0].w == 960 && v[2].x == 960 && v[1] == right);
-    CHECK(local_pads_problem({kPadKeyboard, 0}).empty() && !local_pads_problem({1, 1}).empty() && !local_pads_problem({kPadKeyboard, kPadKeyboard}).empty());
+    test_local_pads();
     // the two files between the launcher and the script
     const fs::path d = tmp / "lc" / "data";
-    CHECK(write_local_flag(d, 2, 2, -1, 1000) && read_text(d / "re7mp_local.json") == "{\"player\":2,\"players\":2,\"pad\":-1,\"save\":\"win64_save_local2\",\"time\":1000}\n");
+    CHECK(write_local_flag(d, 2, 2, false, 17, "PS4 controller", 1000) && read_text(d / "re7mp_local.json") == "{\"player\":2,\"players\":2,\"keyboard\":false,\"pad\":17,\"pad_name\":\"PS4 controller\",\"save\":\"win64_save_local2\",\"time\":1000}\n");
     CHECK(local_ready(d, 2, 0).empty());
     write_text(d / "re7mp_local_ready.json", "{\n    \"build\": \"13.91\",\n    \"player\": 2,\n    \"save\": \"ok\",\n    \"time\": 1005\n}");
     CHECK(local_ready(d, 2, 1000) == "ok" && local_ready(d, 2, 1006).empty() && local_ready(d, 1, 1000).empty());
+    CHECK(!local_game_pads(d, 2, 0));
+    write_text(d / "re7mp_local_pads.json", "{\n    \"pads\": \"16:3;17:0\",\n    \"player\": 2,\n    \"time\": 1005\n}");
+    CHECK(local_game_pads(d, 2, 1000) == (std::map<int, uint32_t>{{16, 3}, {17, 0}}) && !local_game_pads(d, 2, 1006));
 }
 static void test_local_saves(const fs::path& tmp) {  // (13.91) both local players begin with copies of the ticked saves
     const fs::path remote = tmp / "ls" / "userdata" / "111" / "418370" / "remote", co = remote / "win64_save_coop", one = remote / local_save_name(1);

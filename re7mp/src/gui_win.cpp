@@ -57,8 +57,10 @@
 #include "bug_report.hpp"  // (12.118) the "Report a bug..." zips
 #include "player_name.hpp"   // (12.35) the name box holds the Steam name until the player types their own
 #include "save_sync.hpp"
+#include "local_pads.hpp"  // (13.92) who holds what
 #include "local_coop.hpp"  // (13.91) two local players: their copies of the game
 #include "local_games_win.hpp"
+#include "local_pads_win.hpp"
 #include "coop_folder.hpp"  // (12.158) co-op saves in their own folder
 #include "json_mini.hpp"
 #include "steam_dyn.hpp"
@@ -349,7 +351,10 @@ bool steam_selected() { return IsDlgButtonChecked(g.hwnd, IDC_TR_STEAM) == BST_C
 
 // (13.91) "Local / split screen": on the alpha channel only, like the 4-player lobby
 bool local_selected();
-int local_pad(int player) { return static_cast<int>(SendMessageW(GetDlgItem(g.hwnd, player == 1 ? IDC_LOC_P1 : IDC_LOC_P2), CB_GETCURSEL, 0, 0)) - 1; }  // -1 = keyboard and mouse
+// (13.92) what each local player holds: kKeyboardId or a controller's id (local_pads.hpp), "" = nothing yet. The lists show it; a controller that is unplugged stays chosen.
+std::string g_local_want[2];
+std::vector<std::string> g_local_items;  // the ids behind the lines of both lists
+void fill_local_lists(bool again);
 int local_layout_index() { return std::max(0, static_cast<int>(SendMessageW(GetDlgItem(g.hwnd, IDC_LOC_LAYOUT), CB_GETCURSEL, 0, 0))); }
 
 // The TCP choice. (Steam is told apart by steam_selected(): which of the two Steam roles it is follows from the two Steam IDs, see do_start.)
@@ -461,8 +466,8 @@ void save_ini() {
     WritePrivateProfileStringW(L"re7mp", L"transport", steam_selected() ? L"steam" : local_selected() ? L"local" : (tr == Transport::TcpJoin ? L"tcp-join" : L"tcp-host"), p.c_str());
     WritePrivateProfileStringW(L"re7mp", L"steam_peer", get_text(g.steam_id).c_str(), p.c_str());  // (10.10)
     if (GetDlgItem(g.hwnd, IDC_LOC_LAYOUT)) {  // (13.91)
-        WritePrivateProfileStringW(L"re7mp", L"local_p1", std::to_wstring(local_pad(1)).c_str(), p.c_str());
-        WritePrivateProfileStringW(L"re7mp", L"local_p2", std::to_wstring(local_pad(2)).c_str(), p.c_str());
+        WritePrivateProfileStringW(L"re7mp", L"local_p1", widen(g_local_want[0]).c_str(), p.c_str());
+        WritePrivateProfileStringW(L"re7mp", L"local_p2", widen(g_local_want[1]).c_str(), p.c_str());
         WritePrivateProfileStringW(L"re7mp", L"local_layout", std::to_wstring(local_layout_index()).c_str(), p.c_str());
     }
     WritePrivateProfileStringW(L"re7mp", L"steam_app_id", std::to_wstring(steam_app_id()).c_str(), p.c_str());  // (10.13) written so it can be found and changed
@@ -540,13 +545,17 @@ void load_ini() {
     // an old re7mp.ini may still say "udp": that choice is gone, so it becomes "Host"
     CheckRadioButton(g.hwnd, IDC_TR_HOST, IDC_TR_LOCAL,
                      lstrcmpiW(buf, L"steam") == 0 ? IDC_TR_STEAM : lstrcmpiW(buf, L"local") == 0 ? IDC_TR_LOCAL : (lstrcmpiW(buf, L"tcp-join") == 0 ? IDC_TR_JOIN : IDC_TR_HOST));  // 10.10: "steam" is new
-    {   // (13.91) player 1 on the keyboard and player 2 on the first controller, unless they chose
+    {   // (13.91) player 1 on the keyboard and player 2 on the first controller that is found, unless they chose
         const auto num = [&](const wchar_t* key, int otherwise, int lo, int hi) {
             const int v = static_cast<int>(static_cast<INT>(GetPrivateProfileIntW(L"re7mp", key, otherwise, p.c_str())));
             return v < lo || v > hi ? otherwise : v;
         };
-        SendMessageW(GetDlgItem(g.hwnd, IDC_LOC_P1), CB_SETCURSEL, static_cast<WPARAM>(num(L"local_p1", -1, -1, 3) + 1), 0);
-        SendMessageW(GetDlgItem(g.hwnd, IDC_LOC_P2), CB_SETCURSEL, static_cast<WPARAM>(num(L"local_p2", 0, -1, 3) + 1), 0);
+        for (int i = 0; i < 2; ++i) {
+            GetPrivateProfileStringW(L"re7mp", i == 0 ? L"local_p1" : L"local_p2", i == 0 ? L"keyboard" : L"", buf, 1024, p.c_str());
+            const std::string v = narrow(buf);
+            g_local_want[i] = v == kKeyboardId || v.find(':') == 4 ? v : "";
+        }
+        fill_local_lists(true);
         SendMessageW(GetDlgItem(g.hwnd, IDC_LOC_LAYOUT), CB_SETCURSEL, static_cast<WPARAM>(num(L"local_layout", 0, 0, 2)), 0);
     }
     GetPrivateProfileStringW(L"re7mp", L"steam_peer", L"", buf, 1024, p.c_str());
@@ -3886,39 +3895,89 @@ void do_re8_start() {
 // Start brings a copy of the game for each player up to date (local_coop.hpp), links them on this PC and starts them; local_tick() then waits for each copy's script, puts its window in
 // its place, keeps it there, and closes a copy whose saves are not apart. The player's normal RE7 folder, settings and saves are only read.
 
-std::vector<int> local_pads() { return {local_pad(1), local_pad(2)}; }
+// (13.92) Both lists: the keyboard and the controllers that are connected, by model. Player 2 (or whoever has nothing) gets the first one nobody has.
+void fill_local_lists(bool again) {
+    const auto pads = seen_pads();
+    for (int i = 1; i >= 0; --i)
+        if (g_local_want[i].empty())
+            for (const auto& p : pads) if (p.id != g_local_want[1 - i]) { g_local_want[i] = p.id; break; }
+    std::vector<std::string> ids{kKeyboardId};
+    std::vector<std::wstring> lines{L"Keyboard and mouse"};
+    for (const auto& p : pads) {
+        ids.push_back(p.id);
+        lines.push_back(widen(p.name));
+    }
+    for (const auto& w : g_local_want)
+        if (std::find(ids.begin(), ids.end(), w) == ids.end()) {
+            ids.push_back(w);
+            lines.push_back(w.empty() ? L"Connect a controller" : widen(pad_name_of_id(w)) + L" (not connected)");
+        }
+    static std::vector<std::wstring> shown;
+    static std::string sel[2];
+    if (!again && ids == g_local_items && lines == shown && sel[0] == g_local_want[0] && sel[1] == g_local_want[1]) return;
+    HWND box[2] = {GetDlgItem(g.hwnd, IDC_LOC_P1), GetDlgItem(g.hwnd, IDC_LOC_P2)};
+    for (HWND b : box) if (!b || SendMessageW(b, CB_GETDROPPEDSTATE, 0, 0)) return;  // somebody is choosing: next time
+    g_local_items = ids;
+    shown = lines;
+    for (int i = 0; i < 2; ++i) {
+        SendMessageW(box[i], CB_RESETCONTENT, 0, 0);
+        for (const auto& t : lines) SendMessageW(box[i], CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(t.c_str()));
+        sel[i] = g_local_want[i];
+        SendMessageW(box[i], CB_SETCURSEL, static_cast<WPARAM>(std::find(ids.begin(), ids.end(), sel[i]) - ids.begin()), 0);
+    }
+}
 
-// Right of the radios: which controllers are there, and which one somebody is pressing right now (so nobody has to guess which is "Controller 2")
+// Right of the radios: how many controllers there are, and which one somebody is pressing right now (to tell two of the same model apart)
 void show_local_pads(bool again) {
     static std::wstring shown;
-    const auto pads = look_at_pads();
-    std::wstring t, pressed;
-    for (int i = 0; i < 4; ++i) {
-        if (pads[static_cast<size_t>(i)].there) t += (t.empty() ? L"" : L", ") + std::to_wstring(i + 1);
-        if (pads[static_cast<size_t>(i)].pressed) pressed = L"Controller " + std::to_wstring(i + 1) + L" is being pressed";
-    }
-    t = !pressed.empty() ? pressed : t.empty() ? L"no controller found" : L"controllers found: " + t;
+    fill_local_lists(false);
+    const auto pads = seen_pads();
+    std::wstring t = pads.empty() ? L"no controller found" : pads.size() == 1 ? L"1 controller found" : std::to_wstring(pads.size()) + L" controllers found";
+    for (const auto& p : pads) if (p.pressed) t = L"pressed: " + widen(p.name);
     if (!again && t == shown) return;
     shown = t;
     SetWindowTextW(g.conn_note, t.c_str());
 }
 
-void write_local_flags() {
-    const auto pads = local_pads();
-    for (int p = 1; p <= kLocalPlayers; ++p)
-        write_local_flag(data_dir_for(local_copy_dir(g.local_game, p)), p, kLocalPlayers, pads[static_cast<size_t>(p - 1)], static_cast<int64_t>(std::time(nullptr)));
+// Which of RE7's devices each player's controller is (PadMatcher), told to the copies when it changes and every 5 s
+void write_local_flags(bool only_changes = false) {
+    static PadMatcher match[kLocalPlayers + 1];
+    static int64_t since = 0;
+    static int told[kLocalPlayers + 1];
+    if (since != g.local_since) {
+        since = g.local_since;
+        for (int p = 1; p <= kLocalPlayers; ++p) match[p] = {}, told[p] = -2;
+    }
+    const auto pads = seen_pads();
+    std::map<std::string, uint32_t> real;
+    for (const auto& p : pads) real[p.id] = p.presses;
+    for (int p = 1; p <= kLocalPlayers; ++p) {
+        const fs::path dir = data_dir_for(local_copy_dir(g.local_game, p));
+        if (const auto seen = local_game_pads(dir, p, since)) match[p].tick(static_cast<int64_t>(GetTickCount64()), real, *seen);
+        const std::string& want = g_local_want[p - 1];
+        const bool keys = want == kKeyboardId;
+        const int dev = keys ? -1 : match[p].device(want);
+        std::string name = keys ? "" : pad_name_of_id(want);
+        for (const auto& s : pads) if (s.id == want) name = s.name;
+        if (only_changes && dev == told[p]) continue;
+        if (write_local_flag(dir, p, kLocalPlayers, keys, dev, name, static_cast<int64_t>(std::time(nullptr))) && dev != told[p]) {
+            if (dev >= 0) log_line("Local co-op: player " + std::to_string(p) + "'s " + name + " is found in their game.");
+            told[p] = dev;
+        }
+    }
 }
 
 void on_local_choice(int id) {
     if (id != IDC_LOC_LAYOUT) {  // two players never hold the same thing: the other one gets what this one had
-        static int had[2] = {-2, -2};
-        const int me = id == IDC_LOC_P1 ? 1 : 2, now = local_pad(me), other = local_pad(3 - me);
-        if (now == other) {
-            int give = had[me - 1] >= -1 && had[me - 1] != now ? had[me - 1] : (now == 0 ? 1 : 0);
-            SendMessageW(GetDlgItem(g.hwnd, me == 1 ? IDC_LOC_P2 : IDC_LOC_P1), CB_SETCURSEL, static_cast<WPARAM>(give + 1), 0);
+        const int me = id == IDC_LOC_P1 ? 0 : 1;
+        const int at = static_cast<int>(SendMessageW(GetDlgItem(g.hwnd, id), CB_GETCURSEL, 0, 0));
+        if (at >= 0 && at < static_cast<int>(g_local_items.size())) {
+            const std::string had = g_local_want[me];
+            g_local_want[me] = g_local_items[static_cast<size_t>(at)];
+            if (g_local_want[1 - me] == g_local_want[me]) g_local_want[1 - me] = had == g_local_want[me] ? "" : had;
         }
-        had[0] = local_pad(1);
-        had[1] = local_pad(2);
+        fill_local_lists(true);
+        g.local_fronted = false;  // the keyboard player's game comes in front
     }
     save_ini();
     if (g.local_on) write_local_flags();
@@ -3969,7 +4028,7 @@ void do_local_start(const fs::path& game) {
     const wchar_t* title = L"Local / split screen";
     const auto say = [&](const std::wstring& t) { MessageBoxW(g.hwnd, t.c_str(), title, MB_ICONINFORMATION); };
     if (is_local_copy(game)) return say(L"The RE7 folder on the settings page is a local player's copy. Press Detect there to go back to the real one.");
-    const std::string twice = local_pads_problem(local_pads());
+    const std::string twice = local_pads_problem({g_local_want[0], g_local_want[1]});
     if (!twice.empty()) return say(widen(twice));
     if (my_steam_id() == 0) return say(L"Steam does not seem to be running (or nobody is signed in). Start Steam, then press Start again.");
     bool runs[kLocalPlayers + 1] = {};
@@ -4085,6 +4144,7 @@ void local_tick() {
     }
     if (!g.local_on) return;
     for (const auto& l : g.engine2.drain_log()) log_line("Player 2: " + l);
+    write_local_flags(true);
     if (now - slow_at < 1000) return;
     slow_at = now;
     if (now - flag_at >= 5000) {
@@ -4096,6 +4156,7 @@ void local_tick() {
     const auto rects = local_rects(layout, screen_rects(true), kLocalPlayers);
     int running = 0, placed = 0;
     const DWORD front = front_pid();
+    const int keys = g_local_want[0] == kKeyboardId ? 1 : g_local_want[1] == kKeyboardId ? 2 : 0;  // who has the keyboard and mouse (0 = nobody)
     bool game_in_front = false;
     for (int p = 1; p <= kLocalPlayers; ++p) {
         auto& me = g.local_p[p];
@@ -4122,7 +4183,7 @@ void local_tick() {
             me.ready = true;
             log_line("Local co-op: player " + std::to_string(p) + "'s game is ready, with its own saves.");
         }
-        if (static_cast<size_t>(p) <= rects.size() && place_local_game(pid, rects[static_cast<size_t>(p - 1)])) ++me.placed;
+        if (static_cast<size_t>(p) <= rects.size() && place_local_game(pid, rects[static_cast<size_t>(p - 1)], keys != 0 && keys != p)) ++me.placed;
         if (pid == front) game_in_front = true;
     }
     // Steam hands controllers to RE7 only while a window of RE7 is in front (24 Dec: with another window in front neither game saw a button; with either game in front both did).
@@ -4131,9 +4192,12 @@ void local_tick() {
     if (running == 0 || placed < running) return;
     if (!g.local_fronted) {
         g.local_fronted = true;
-        const int who = local_pad(2) == kPadKeyboard ? 2 : 1;
-        front_local_game(local_game_pid(local_copy_dir(g.local_game, who)));
+        front_local_game(local_game_pid(local_copy_dir(g.local_game, keys == 2 ? 2 : 1)));
         return;
+    }
+    if (keys != 0 && game_in_front) {  // (13.92) the keyboard only reaches the game in front: the other one does not stay there
+        const DWORD theirs = local_game_pid(local_copy_dir(g.local_game, keys));
+        if (theirs != 0 && theirs != front) front_local_game(theirs);
     }
     g.local_away = game_in_front ? 0 : g.local_away + 1;
     if (g.local_away == 5) log_line("Local co-op: no game is in front, so the controllers do nothing. Click one of the two games (either one works for both players).");
@@ -5306,10 +5370,10 @@ void create_controls() {
     make(L"STATIC", L"Player 2:", 0, 0, 280, 118, 60, 20, IDC_LOC_P2_LBL);
     for (const int id : {IDC_LOC_P1, IDC_LOC_P2}) {
         HWND c = make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | tab, 0, id == IDC_LOC_P1 ? 96 : 342, 114, 172, 200, id);
-        for (const wchar_t* t : {L"Keyboard and mouse", L"Controller 1", L"Controller 2", L"Controller 3", L"Controller 4"}) SendMessageW(c, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(t));
+        SendMessageW(c, CB_SETDROPPEDWIDTH, 290, 0);  // "Xbox Series X|S controller 2 (not connected)"
     }
     HWND lay = make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | tab, 0, 526, 114, 142 + kExtraW, 200, IDC_LOC_LAYOUT);
-    for (const wchar_t* t : {L"Side by side on one screen", L"Above each other on one screen", L"Each player on their own screen"}) SendMessageW(lay, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(t));
+    for (const wchar_t* t : {L"Vertical split", L"Horizontal split", L"A screen each"}) SendMessageW(lay, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(t));
 
     make(L"STATIC", L"Your name:", 0, 0, 12, 152, 80, 20, -1);
     g.name = make(L"EDIT", L"Player", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 96, 148, 200, 24, IDC_NAME);

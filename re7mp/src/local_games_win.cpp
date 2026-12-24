@@ -40,9 +40,6 @@ std::wstring game_environment() {
     return out;
 }
 
-struct XPad { WORD buttons; BYTE lt, rt; SHORT lx, ly, rx, ry; };
-struct XState { DWORD packet; XPad pad; };
-
 }  // namespace
 
 DWORD local_game_pid(const fs::path& dir) {
@@ -80,9 +77,12 @@ bool start_local_game(const fs::path& dir, std::string& err) {
     return true;
 }
 
-bool place_local_game(DWORD pid, const LocalRect& r) {
+bool place_local_game(DWORD pid, const LocalRect& r, bool passive) {
     HWND h = window_of(pid);
     if (!h || IsHungAppWindow(h) || IsIconic(h)) return false;  // (a player who minimised it meant to)
+    // (13.92) the keyboard and mouse go to the game in front, the controllers to both: a controller player's window never comes in front of the keyboard player's by a click
+    const LONG_PTR ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
+    if (((ex & WS_EX_NOACTIVATE) != 0) != passive) SetWindowLongPtrW(h, GWL_EXSTYLE, passive ? ex | WS_EX_NOACTIVATE : ex & ~static_cast<LONG_PTR>(WS_EX_NOACTIVATE));
     const LONG_PTR frame = WS_CAPTION | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX;
     const LONG_PTR style = GetWindowLongPtrW(h, GWL_STYLE);
     RECT now{};
@@ -94,7 +94,14 @@ bool place_local_game(DWORD pid, const LocalRect& r) {
 }
 
 void front_local_game(DWORD pid) {
-    if (HWND h = window_of(pid)) SetForegroundWindow(h);
+    HWND h = window_of(pid);
+    if (!h) return;
+    // Windows only lets the program that got the last key change the window in front (13.92: refused while the other game was there), so Alt is tapped first. RE7 has nothing on Alt.
+    if (!SetForegroundWindow(h) || front_pid() != pid) {
+        keybd_event(VK_MENU, 0, 0, 0);
+        SetForegroundWindow(h);
+        keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, 0);
+    }
 }
 
 DWORD front_pid() {
@@ -133,23 +140,6 @@ double free_memory_gb() {
     MEMORYSTATUSEX m{};
     m.dwLength = sizeof(m);
     return GlobalMemoryStatusEx(&m) ? static_cast<double>((std::min)(m.ullAvailPhys, m.ullAvailPageFile)) / 1073741824.0 : 0.0;
-}
-
-std::vector<PadSeen> look_at_pads() {
-    using Get = DWORD(WINAPI*)(DWORD, XState*);
-    static const Get get = [] {
-        for (const wchar_t* n : {L"xinput1_4.dll", L"xinput9_1_0.dll"})
-            if (HMODULE m = LoadLibraryExW(n, nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32))
-                if (auto f = reinterpret_cast<Get>(reinterpret_cast<void*>(GetProcAddress(m, "XInputGetState")))) return f;
-        return static_cast<Get>(nullptr);
-    }();
-    std::vector<PadSeen> v(4);
-    for (DWORD i = 0; get && i < 4; ++i) {
-        XState s{};
-        v[i].there = get(i, &s) == ERROR_SUCCESS;
-        v[i].pressed = v[i].there && (s.pad.buttons != 0 || s.pad.lt > 60 || s.pad.rt > 60);
-    }
-    return v;
 }
 
 }  // namespace re7mp

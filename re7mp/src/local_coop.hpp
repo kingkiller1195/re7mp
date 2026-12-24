@@ -15,7 +15,6 @@ namespace re7mp {
 constexpr int kLocalMax = 4;
 constexpr int kLocalPlayers = 2;
 constexpr uint16_t kLocalPort = 27816;  // not the online one, so both can never meet
-constexpr int kPadKeyboard = -1;        // keyboard and mouse: this copy listens to no controller
 
 struct LocalRect {
     int x = 0, y = 0, w = 0, h = 0;
@@ -47,13 +46,13 @@ std::string set_ini_keys(const std::string& text, const std::map<std::string, st
 // it will be a little bit stretched, it's just how split screen works"). `screens`: the main one first.
 std::vector<LocalRect> local_rects(LocalLayout layout, const std::vector<LocalRect>& screens, int players);
 
-// "" when it is fine: every player has something of their own to play with.
-std::string local_pads_problem(const std::vector<int>& pads);
-
 // re7mp_local_ready.json, written by the copy's script: "" = not there (yet) or older than `since`, else its word on the saves ("ok", "unsafe").
 std::string local_ready(const std::filesystem::path& data_dir, int player, int64_t since);
 
-// re7mp_local.json for the script: who this copy is, which controller, which save folder. An old time means the launcher is gone.
-bool write_local_flag(const std::filesystem::path& data_dir, int player, int players, int pad, int64_t unix_seconds);
+// One word of a small json file a copy's script wrote; "" when the file is another player's, older than `since` or not there.
+std::string local_word(const std::filesystem::path& file, const std::string& key, int player, int64_t since);
+
+// re7mp_local.json for the script: who this copy is, what its player holds (keyboard, or RE7's device number, -1 = not known yet, and its name), which save folder. An old time means the launcher is gone.
+bool write_local_flag(const std::filesystem::path& data_dir, int player, int players, bool keyboard, int pad, const std::string& pad_name, int64_t unix_seconds);
 
 }  // namespace re7mp

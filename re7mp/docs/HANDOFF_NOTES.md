@@ -1,5 +1,16 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.92 (not released), 24 Dec, by Claude A: local co-op: real controller names, keyboard and mouse beside a controller, vertical / horizontal split
+
+- **The owner: "should list the actual controllers connected like Xbox or ps4 or series x controller".** `src/local_pads_win.cpp` reads them with raw input (model from vendor and product number; a wired Xbox One / Series pad says 02FF, so its USB parent is asked), `src/local_pads.*` names them and is tested. Settings keep `local_p1/p2` = `keyboard` or `054C:09CC#1`, no longer a number.
+- **Steam gives RE7 the pads in an order of its own and shows a PS4 pad as an Xbox one** (a PS4 pad plugged in second was RE7's device 16, the first). So the number in Windows says nothing. The copy's script counts presses per device (`re7mp_local_pads.json`), the launcher per real pad, `PadMatcher` pairs them: one press is enough, the last one left is paired by itself, a single pad at once. Until then the game shows "Player 2: press a button on your PS4 controller". If the launcher cannot read a pad: by the order, after three presses.
+- **The owner: "one person with keyboard and mouse while one supports controller".** Measured: the keyboard and mouse only reach the game in front, controllers reach both. So the launcher keeps the keyboard player's game in front, and the other window is WS_EX_NOACTIVATE (a click on it does not take the keyboard). Windows refused SetForegroundWindow from the launcher while the other game was in front: Alt is tapped first (`front_local_game`), it is back within a second. Hooking `app.Keyboard.getDevice` / `app.Mouse.getDevice` does nothing (never called).
+- **The owner: "option for horizontal and vertical split, with vertical being default".** Same list as before, renamed: Vertical split, Horizontal split, A screen each. Can be changed while the games run.
+- **Seen in the game** (virtual Xbox 360 and PS4 pads): S and the mouse move only player 1, the PS4 pad only player 2, both at once, the Xbox pad nobody holds does nothing; button prompts are F / mouse on one half and A / B on the other; vertical to horizontal while playing.
+- **NOT tried:** any real controller (above all PS4 / PS5 over Bluetooth: `sony_long_report_pressed` is from the known report layout; and Xbox One / Series: the name through the USB parent), Steam Input turned off, a pad unplugged while playing, two pads of the same model, a screen each.
+- **Seen on the owner's PC:** other programs' windows (Opera, Discord) stood 1280 pixels too far left on the second screen, probably from a copy that went full screen before 13.91's `keep_window`; with it the screen setup did not change in a whole run.
+- **In the next report:** `local_coop` has `keyboard`, `pad_name`, `presses` ("16:3;17:0") too.
+
 ## 13.91 (not released), 24 Dec, by Claude A: local co-op, "Local / split screen" next to Steam invites (experimental, alpha channel only, 2 players)
 
 **What it does.** Start brings a copy of the game for each player up to date (folders "RE7 Molded Together - player N" beside the RE7 folder; the .pak files, re7.exe and natives are hard links, about 250 MB is copied), links the two copies on this PC (port 27816, 127.0.0.1 only), starts them without Steam's own start, and gives each the full height of half the screen. The real RE7 folder, its settings and its saves are only read. Both players run from a copy, player 1 too.
@@ -11,7 +22,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 - **Saves.** Each player has `win64_save_localN`. The first start asks which saves both begin with (copied from the co-op saves, else the single-player ones). A copy whose script says its folder is not its own is closed at once.
 - **Seen in one run of the real launcher:** Start, both ready in 5 s, saves picked and loaded in both, about 118 fps each at 1280x1440 on the owner's PC, Stop closes only the two copies.
 - **NOT tried:** real controllers and two real people; keyboard and mouse for one player; above each other and one screen each; PlayStation pads without Steam Input (only XInput pads are listed); a PC with 16 GB; saving in both and going on later; both games' sound together; the mod's own keys (F5, F8 ...) with a controller; a long session.
-- **Known:** the core test at `sh.peer_active && sj.peer_active` (test_tcp_network, after the host comes back) fails here, with and without this change.
+- **Known:** the core test at `sh.peer_active && sj.peer_active` (test_tcp_network, after the host comes back) fails now and then here, with and without this change (a later full run passed).
 - **In the next report:** `local_coop` (player, pad, pad_found, picture_filled, window_kept, errors) and the launcher's "Local co-op:" lines.
 - Tests: `RE7MP_ONLY_LOCAL=1 re7mp_tests`, `tools/lua_1391_local.py`.
 
