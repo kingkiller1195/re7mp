@@ -60883,7 +60883,7 @@ function CFG.eanim.step(name, d, e, now)
     -- (12.136) only the grabs every enemy does on a player (their banks are Common..., the turn and the throws); the 12.134 joiner file took Jack's own leg-cut sequence
     -- (Chapter3Battle1CutLeg_EM: CutLegRemedy, CutLegRemedyEnd) twice and ran him on his own AI: "Jack is ... unsynced and going for me seperately"
     if e.grab and not rec.grab_off and A.LOCAL_GRAB and tostring(e.grab):match("^Common") and not (enemy.grab_local and enemy.grab_local.name == name) and not tostring(name):match("^[Ee]m8000")
-        and not tostring(name):match("^[Ee]m3000") -- (13.49: his are told by the host, enemy.grab_told)
+        and not tostring(name):match("^[Ee]m300[012]") -- (13.94: and the Jacks of Banned Footage: seen, he threw the host and the joiner 2.8 m away with him) (13.49: his are told by the host, enemy.grab_told)
         and not (rec.lg_tried == tostring(e.grab) and now < (rec.lg_until or 0)) then -- (13.32; 13.49: grab_seen) the same grab is not handed over again after my Jack started none
         local okp, p = pcall(function() return d.xf:call("get_Position") end)
         local lp = state.local_pos
