@@ -11472,9 +11472,12 @@ function enemy.vision_step(root, e, now)
     if not enemy.vision_here(root.name) or root.go == nil or (CFG.busy and CFG.busy.busy) then V.own = nil return false end
     local addr, up = root.go:get_address(), root.go:call("get_UpdateSelf")
     if V.own then
-        if V.own == addr and up == true then return true end
+        -- (13.97) the script that brings her runs in both games now (GS.RUN_ON, 40_P0_MiaBorn ...): a moment later the host has her out too, and then she is the host's as always, one Mia for both
+        -- (only in the first 3 s: later the host's is another vision of hers, and mine is kept, as before)
+        local theirs = e ~= nil and e.alive and not e.inactive and now - (V.own_at or -100) < 3
+        if V.own == addr and up == true and not theirs then return true end
         V.own, V.n.own_over = nil, V.n.own_over + 1
-        enemy_note(root.name .. ": my game took her out of its vision again")
+        enemy_note(root.name .. (theirs and ": the host has her out in the vision too: she is the host's from here" or ": my game took her out of its vision again"))
     end
     local d = enemy.driven[root.name]
     if e and e.alive and not e.inactive then
@@ -11487,7 +11490,7 @@ function enemy.vision_step(root, e, now)
         enemy.let_go(root.name, d, false)
         enemy.driven[root.name] = nil
         if CFG.eanim then pcall(CFG.eanim.release, root.name, "my game brought her out in its own vision") end
-        V.own, V.n.own = addr, V.n.own + 1
+        V.own, V.own_at, V.n.own = addr, now, V.n.own + 1
         enemy_note(string.format("%s: my game brought her out in its own vision, the host's is away: my game runs her until it takes her away (%d times)", root.name, V.n.own))
         return true
     end
@@ -16366,6 +16369,10 @@ CFG.sflags = {
     SET_PIECES = { c03_1_AccidentHitSteelFrameInGarage = true, c03_1_AccidentHitWallInGarage = true, c03_1_BreakShelfInGarage = true, c03_1_SmokeInGarage = true,
         c03_1_JackBreakWall = true, -- (13.54) the dust and the loose pieces of the hallway wall wait for it; it came 4.3 s after the script's step (joiner 3119.5, 23 Dec)
         c03_4_Main_AnsyouBangouInteract = true, -- (13.73) the trap room's keypad was used: this flag starts step 400, which plays the scene and arms the spikes (see CFG.story.keypad_first)
+        -- (13.97, 24 Dec, the owner: "Finding Ethan doesn't force correctly", "Tighten the delay of teleport and force cutscenes") Mia reaches Ethan at the end of the ship: the flag starts the way over to the next part.
+        -- PROVEN in the 23 Dec 23:30 pair: on at the host at 8455.1 (8400.6 here), switched on here at 8403.2 (an event had just started), so the joiner went black 3 s after the host and the two scenes after it
+        -- (c04e25_00, c04e20_00) ran 2.8 and 2.5 s apart; and the next part's step 100 was copied in the middle of this game's own fade, before it had made its player Ethan (Fsm_EventFadeOut).
+        c04_1_Main_HelpOutEthanStart = true,
         c03_2_Main_GetCrestInFreezerRoom = true }, -- (12.152) the second dog head: this flag starts its scene in the level, so it must not come half a minute after the scene (see S.LEVEL_FIRST)
     set_pieces_live = true, set_piece_log = {},
     status = "not started", why = nil, last_error = nil,
@@ -18610,6 +18617,54 @@ X.BRING_NAMES = { "sm1719_guillotinedoorbutton",
 --   * sm1874_ShipElevatorControlPanel01A_Push INSIDE the cage (under sm1891_SaltMineLift01A_UpDown): THE RIDE. As before the other player is brought and presses it too: nobody is left behind or
 --     shut out, also when the door did not open for him. NOT TRIED in a game: that the switch's own move ends when the stand-in does it.
 X.DOOR_NAMES = { "saltmineliftswitch" }
+-- (13.97, 24 Dec, the owner: "Elevator should teleport when pressing floor button") THE HEIGHT COUNTS. PROVEN in the 23 Dec 23:30 pair: the host pressed B2F in the ship's lift at 8239.0 (joiner's clock); the joiner
+-- stood 2.3 m from the panel on the map but 2.7 m ABOVE it (29.4 against 26.7), counted as "at the button", was not brought, his lift went down without him and he came after by F4 8 s later (22 m). A
+-- player in the cage has his feet up to LIFT_LOW_M under the panel and never above it.
+X.LIFT_LOW_M, X.LIFT_HIGH_M = 2.6, 0.5
+function X.not_there(key, lp) -- a press both do: is my player away from the button?
+    local fx, fy, fz = tostring(key):match("@([%-%d%.]+),([%-%d%.]+),([%-%d%.]+)$")
+    if not fx then return false end
+    if (lp.x - tonumber(fx)) ^ 2 + (lp.z - tonumber(fz)) ^ 2 > X.FORCE_NEAR_M ^ 2 then return true end
+    if not (X.lift_name(key) and X.bring_name(key)) then return false end
+    local me = player_object()
+    local _, y = nil, nil
+    if me then _, y = give.player_pose(me) end
+    if not y then return false end
+    local up = y - tonumber(fy)
+    return up > X.LIFT_HIGH_M or up < -X.LIFT_LOW_M
+end
+-- (13.97, 24 Dec, the owner: "Elevator door should stay open for both players when one player is inside", the salt mine) READ in re7.exe (app.Elevator.doUpdate / doLateUpdate): an open lift shuts by itself after
+-- CloseInterval; while somebody stands in its InsideCheckArea the CloseTimer is put back every frame, and somebody at the door opens it. "Somebody" is only who is in THAT game's own physics: the other player
+-- inside kept the door open in their game, and here it shut in front of me with them behind it. So while the other player stands in the cage the timer is put back here too, and a door that is shut there is opened with
+-- the game's own openDoor (it does nothing on a moving or broken lift). Only an open or shut lift that stands still; the press and the ride are as before.
+X.CAGE_EVERY_S, X.CAGE_LIST_S, X.CAGE_R_M, X.CAGE_H_M, X.CAGE_OPEN_S = 0.25, 5, 1.7, 2.6, 6
+function X.cage_tick(now)
+    if now < (X.cage_at or 0) then return end
+    X.cage_at = now + X.CAGE_EVERY_S
+    local rp = state.render_pos or (state.remote and state.remote.pos)
+    if not rp or CFG.story.my_chapter() ~= 6 then X.cages = nil return end
+    if not X.cages or now - X.cages.at > X.CAGE_LIST_S then
+        X.cages = { at = now, list = CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.Elevator"))) or {} }
+    end
+    for _, el in ipairs(X.cages.list) do
+        local area = el:get_field("InsideCheckArea")
+        if area ~= nil and el:call("get_IsMove") ~= true then
+            local p = area:call("get_GameObject"):call("get_Transform"):call("get_Position")
+            if (p.x - rp.x) ^ 2 + (p.z - rp.z) ^ 2 < X.CAGE_R_M ^ 2 and math.abs(p.y - (rp.y or p.y)) < X.CAGE_H_M then
+                local t = el:get_field("CloseTimer")
+                if t ~= nil then t:call("reset") X.n.lift_door_held = (X.n.lift_door_held or 0) + 1 end
+                if now >= (X.cage_open_at or 0) and el:call("get_IsLock") ~= true and el:call("get_IsSecurityLock") ~= true and el:call("checkClose") == true then
+                    X.cage_open_at = now + X.CAGE_OPEN_S
+                    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+                        local ok, r = pcall(function() return el:call("openDoor(System.Boolean)", false) end)
+                        X.n.lift_door_opened = (X.n.lift_door_opened or 0) + 1
+                        X.event("the other player is in the lift and its door is shut here: " .. (ok and r == true and "opened" or "the game did not open it"))
+                    end
+                end
+            end
+        end
+    end
+end
 function X.door_name(all)
     all = tostring(all):lower()
     for _, w in ipairs(X.DOOR_NAMES) do if all:find(w, 1, true) then return true end end
@@ -19024,9 +19079,8 @@ function X.apply_one(e, now)
     local lp = state.local_pos
     local forced = X.force_name(e.key)
     if (forced or X.bring_name(e.key)) and (X.mine_pressed or {})[e.key] == nil and (e.moves or 0) < 3 and now >= (e.move_at or 0) then -- (12.154) not near it (or its room is not loaded here): to the other player first
-        local fx, fz = e.key:match("@([%-%d%.]+),[%-%d%.]+,([%-%d%.]+)$")
         local cnt0 = r and X.count_of(r.c)
-        if fx and dist2d(lp, tonumber(fx), tonumber(fz)) > X.FORCE_NEAR_M and not (cnt0 and cnt0 >= e.n) then
+        if X.not_there(e.key, lp) and not (cnt0 and cnt0 >= e.n) then -- (13.97) with the height
             e.moves, e.move_at = (e.moves or 0) + 1, now + 2
             X.n.force_moves = (X.n.force_moves or 0) + 1
             X.event(string.format("%s: the other player started it and both do it: my player is taken there", e.key))
@@ -19246,6 +19300,7 @@ function X.update(now)
         if now - X.poll_at >= X.POLL_S then X.poll(now) end
         X.lock_watch(now) -- (12.147)
         pcall(X.lift_look_tick, now) -- (13.74)
+        if here then pcall(X.cage_tick, now) end -- (13.97)
         X.open_lock_tick(now) -- (13.46)
         if X.RESEND_ON_ARRIVAL and here and not X.was_here and (X.gone_at == nil or now - X.gone_at >= X.GONE_S) and #X.sent > 0 then -- (12.20: off; an old press told again to a player who came back, maybe from an earlier save, was pressed in a room nobody had touched)
             X.resend = {}
@@ -19745,6 +19800,10 @@ function P.poll(now)
                 local mine = (r.kind == "d" or r.kind == "s") and (r.mine_held or dist2d(lp, r.x, r.z) <= P.MINE_M)
                 local why = why
                 if why and mine and not tostring(why):find("load", 1, true) and not P.hold_light(now) then why = nil P.n.told_early = (P.n.told_early or 0) + 1 end
+                -- (13.97, 24 Dec, the owner: "Item boxes' breaking effect sometimes doesn't sync") A CRATE GOES ACROSS AT ONCE TOO. READ here: the long hold lasts 8 s after a cutscene of mine and 30 s after a scene
+                -- played for the other one, on both sides (told late, set late), and news older than BREAK_FRESH_S (8 s) takes the crate away without its burst. Now only a load, a menu or a scene that
+                -- really plays holds a crate, as for the drawers (12.154, 13.51); before (13.67) it was told when the hold was over.
+                if why and v == true and (r.kind == "b" or r.kind == "k") and not tostring(why):find("load", 1, true) and not P.hold_light(now) then why = nil P.n.box_told_early = (P.n.box_told_early or 0) + 1 end
                 r.state = v
                 P.n.changed = P.n.changed + 1
                 if r.kind == "d" and v == true then r.look_in, r.look_by = now + 0.5, "me" end -- (13.54) what was in it, for the report
@@ -19760,13 +19819,6 @@ function P.poll(now)
                     r.state = was
                     r.mine_held = true -- (13.51)
                     P.n.held_mine = (P.n.held_mine or 0) + 1
-                elseif why and v == true and (r.kind == "b" or r.kind == "k") and not tostring(why):find("load", 1, true) and not P.hold_light(now) then
-                    -- (13.67, 23 Dec, the owner: "some crates not breaking") A CRATE SMASHED IN A SHORT HOLD IS TOLD LATER, NOT LOST: the drawers' fault of 13.40. For 8 s after a cutscene, and
-                    -- while an event has just begun, "not now" took the change as known and nothing was ever told (held_not_told 7 and 14 in the 23 Dec files). A load, or a scene that really
-                    -- plays, still drops it: that is the game's own change.
-                    r.state = was
-                    r.mine_held = true
-                    P.n.held_box = (P.n.held_box or 0) + 1
                 elseif why and not (r.kind == "m" and why ~= "loading" and why ~= "a load just ended") then -- (13.9: a window is told during her grab too)
                     P.n.held_not_told = P.n.held_not_told + 1 -- (a load, a scene or a menu: the game's own change, not the player's)
                 elseif (r.kind == "b" or r.kind == "k" or r.kind == "m") and v ~= true then
@@ -20255,7 +20307,7 @@ function P.apply_pending(now)
         -- (12.154, the owner: "the crate with the dead baby should open for both when one person interacts with it like the bathtub") the crate is a drawer (InteractDrawer under
         -- sm1793_KeyPickBox02A_NoLock). The host heard it at 2296.4, its "my own cutscene just ended" wait was on (the crank) and it was open by hand first: drawers go on under the lighter hold too.
         for key, e in pairs(P.pend) do
-            if e.kind == "s" or e.kind == "d" or e.kind == "m" then
+            if e.kind == "s" or e.kind == "d" or e.kind == "m" or ((e.kind == "b" or e.kind == "k") and not tostring(why):find("load", 1, true)) then -- (13.97: crates, see P.poll)
                 local drop = now - e.t > P.PENDING_S
                 if not drop then drop = P.apply_one(e, now) end
                 if drop then P.pend[key] = nil end
@@ -23031,7 +23083,12 @@ function P.check_moves(now)
                     local me = pl and pos_of(pl) or state.local_pos
                     local near = me ~= nil and type(me.x) == "number" and dist3(p.x, p.y, p.z, me.x, me.y, me.z) < P.NEAR_ME_M
                     local mine = s.mine_until ~= nil and now < s.mine_until
-                    if c.tries < P.REPLACE_MAX and not near and not mine and not P.write_stopped
+                    -- (13.97, 24 Dec, the owner: "General prop movement sync") A PROP THROWN UP IS NOT PUT BACK. PROVEN in the 24 Dec 22:21 pair (13.95): tyres in the garage, let go where the other player's lay, were
+                    -- 2.3 to 3.6 m up in the air a second later (something else stands in that place here and pushes them out), and put back they were thrown out again (1.36, then 3.63 m). It falls and lies
+                    -- where this game lets it lie.
+                    local thrown = p.y - c.want.y > (P.THROWN_M or 0.6)
+                    if thrown then P.n.thrown = (P.n.thrown or 0) + 1 end
+                    if c.tries < P.REPLACE_MAX and not thrown and not near and not mine and not P.write_stopped
                         and P.follow_to(s, { x = c.want.x, y = c.want.y, z = c.want.z, qw = c.want.q.w, qx = c.want.q.x, qy = c.want.q.y, qz = c.want.q.z }, now) then
                         local f = P.following[s.key]
                         f.tries, f.heard_at = c.tries + 1, now - P.SETTLE_S + P.REPLACE_HOLD_S
@@ -23039,7 +23096,7 @@ function P.check_moves(now)
                         P.log_some("drift", what .. ": put back")
                     else
                         P.n.drifted = P.n.drifted + 1
-                        P.log_some("drift", what .. (near and ": I am at it, left there" or mine and ": I am pushing it" or ": left there"))
+                        P.log_some("drift", what .. (thrown and ": thrown out of that place, left alone" or near and ": I am at it, left there" or mine and ": I am pushing it" or ": left there"))
                     end
                 end
             end
@@ -39734,6 +39791,7 @@ function CFG.story.set_watch(id, on)
 end
 
 -- A cutscene started here: tell the other player.
+CFG.story.again = {}
 function CFG.story.handle_local(e, now)
     local S = CFG.story
     if type(e.id) == "string" and S.DEATH_SCENES[e.id] and RE7.on_death_signal then -- (12.69) see DEATH_SCENES
@@ -39766,6 +39824,14 @@ function CFG.story.handle_local(e, now)
     if last and now - last < 5 then
         S.repeats = S.repeats + 1
         return
+    end
+    -- (13.97, 24 Dec, the owner: "Cutscene animation repeats when you get close enough") WHICH ONES: a scene my level starts here although it has played here already since the last load, for the other player or by
+    -- itself, is written down with the place where I stand. Only a measurement; the ones known from the files are in GS.RUN_ON (Eveline on the ship, the visions). health.story.played_again.
+    local was = math.max(last or 0, fa or 0)
+    if was > 0 and #S.again < 40 and not (CFG.busy and CFG.busy.ended_at and CFG.busy.ended_at > was) then
+        local lp = state.local_pos
+        S.again[#S.again + 1] = string.format("%.1f %s again, %.0f s after %s%s", now, e.id, now - was, (fa or 0) > (last or 0) and "it was played here for the other player" or "my own level played it",
+            lp and string.format(", I am at %.1f, %.1f, %.1f", lp.x, lp.y or 0, lp.z) or "")
     end
     S.recent[e.id] = now
     S.replay_guard = nil -- (12.171) my own game started a scene of its own: its steps are its own again
@@ -39950,7 +40016,9 @@ CFG.story.LEVEL_ONLY, CFG.story.OWN_MOVE_S = { c03e50 = true, c03e51 = true, c03
     -- here"); mine never was: filter, changed room and slow walk stayed until I left the game at 4432. READ in the game's code: GameEventManager.requestEvent answers null while the same scene is running, so
     -- the script's GameEventSet has nothing to hang its end call (sendEventEnded) on, and the step after it, WaitNPCEventEnd, waits for exactly that entry. These four scenes are started by the vision
     -- scripts alone (level files: 100_/200_FlashBack.., 10_/20_/30_FB_StartEffect..), and each of those waits that way; 10_FB_.. opens a door afterwards.
-    c04e76 = true, c04e71 = true, c04e35 = true, c04e38 = true,
+    -- (13.97, 24 Dec) c04e38 is out again: in the 23:30 pair the story step rose 0.5 s after it began at the host (9086.6 -> 9087.1), which switches the script that asks for it off in the other game: without the play
+    -- by hand (which went well there, 9033.4 to 9063) the joiner would not see it at all. The script goes first now (GS.RUN_ON, BY_SCRIPT), by hand is what is left when it did not.
+    c04e76 = true, c04e71 = true, c04e35 = true,
     -- (13.78, 23 Dec, the owner: "infinite load during evelyn fight, like how the guest house transition used to work") EVELINE BLOWS THE ATTIC AWAY (c04e81_00), THEN HER LAST FORM (c04e65_00). The 23:30
     -- files (13.67): the host's own level started c04e81_00, it was played by hand on the joiner (9195.4), went black at 9205.3 and never ended. READ in the level: 100_LastBossAtticBattleStart waits for the
     -- end of the fight, asks for c04e81_00, waits until THAT request has ended, and then starts c04e65_00. With the scene running already its request gets nothing back (as in the visions above).
@@ -40059,7 +40127,7 @@ function CFG.story.follow(id, px, py, pz, test, who)
     -- (12.31k, 1 Dec: "cutscene teleports and sync is a little slow to interact with the cutscene") The 30 Nov framework log: c03e20_00 started at 22.26 s, the move was made at once (4 m) and the
     -- cutscene played here at 23.77 s: the whole delay was this fixed 1.5 s check ("did the move hold, did I fall through an unloaded floor?"). A short move stays inside the area that is loaded
     -- around me already, so it is looked at after SHORT_SETTLE_S (0.5 s); a move of more than SHORT_SETTLE_M still waits the 1.5 s (a fall of 4 m takes about 0.9 s and the floor over there may not be loaded).
-    local settle_s = (d <= S.SHORT_SETTLE_M) and S.SHORT_SETTLE_S or 1.5
+    local settle_s = (d <= S.SHORT_SETTLE_M) and S.SHORT_SETTLE_S or 1.1 -- (13.97: was 1.5; a fall of the 4 m that count as "fell" takes 0.9 s)
     S.settle = { at = now + settle_s, wait = settle_s, from = { x = fx, y = fy, z = fz }, target = { x = px, y = py + 0.05, z = pz }, id = id }
     -- (12.6) a long warp lands before the floor there is loaded: for HOLD_S seconds a fall of more than 1 m below the target puts me back at it (the other mod's WARP_HOLD_S)
     if d > S.HOLD_FROM_M then S.hold = { until_t = now + S.HOLD_S, x = px, y = py + 0.05, z = pz, id = id, fixes = 0, at = now, next = now + 0.1, from = { x = fx, y = fy, z = fz } } S.n_holds = (S.n_holds or 0) + 1 end
@@ -41624,6 +41692,60 @@ GS.RUN_ON = {
         start = { enter = { StartSet = true, GUI_State = true, Second = true, EndEvent = true }, set = "StartSet", only = { Start = true }, again = true, wait_s = 20, what = "is in the flashback",
             done = { StartSet = true, GUI_State = true, Second = true, EndEvent = true, StopEffect = true, FlashBackEnd = true, StateEnd = true } },
         again = true, in_scene = true, after_s = 2, wait_s = 25, what = "is out of the slow flashback", done = { StopEffect = true, FlashBackEnd = true, StateEnd = true } },
+    -- (13.97, 24 Dec, the owner's list for the mine: "Flashback filter inconsistency", "Eveline quotes positional sync", "Mia chainsaw memory only shows for one"; general: "Cutscene animation repeats when you get
+    -- close enough") THE VISIONS OF THE GUEST HOUSE AFTER THE MINE (c04_3_Main, scene 22335) AND EVELINE'S TWO TALKS ON THE SHIP (28139). READ in the level's files: each of these scripts waits for ITS OWN player at a
+    -- trigger and then does everything itself: the vision, Eveline or Mia, what they say, the changed rooms, the triggers of the next part. The other player got the scene alone, played by hand, or nothing;
+    -- and when he reached the trigger later, his own script asked for the scene again. SEEN in the 23 Dec 23:30 pair: the third vision ran in the host's game only, and the joiner's script for c04e82_00 brought
+    -- the rest of that part (Mia, the living room) to the joiner alone. As with the ship's flashbacks (13.93) the script itself now begins in both. Nobody is moved by these rows. NOT RUN in a game.
+    -- The first vision ends with theirs: at the end their flag FB1PlayEnd brings step 20 here, which switches this script off, and what it had not done yet (a door, the filter's end) would be lost.
+    { pat = "^10_FB_StartEffect_UgSafeRoom$", out_of = { newstateCC530D30 = true },
+        start = { enter = { newstateD1E6362D = true, FlashBackStart = true, GUI_State = true, FlashBack = true, newstateCC530D30 = true }, set = "newstateD1E6362D", only = { Trigger = true }, again = true, wait_s = 20,
+            what = "is in the vision", done = { newstateD1E6362D = true, FlashBackStart = true, GUI_State = true, FlashBack = true, newstateCC530D30 = true, newstateA91670A4 = true, newstateFC9A521F = true,
+                GUIEndState = true, StateEnd = true } },
+        enter = { newstateA91670A4 = true, newstateFC9A521F = true, GUIEndState = true, StateEnd = true }, set = "newstateA91670A4", only = { newstateCC530D30 = true }, again = true, in_scene = true,
+        after_s = 0.1, wait_s = 25, what = "is out of the vision", done = { newstateA91670A4 = true, newstateFC9A521F = true, GUIEndState = true, StateEnd = true } },
+    { pat = "^20_FB_StartEffect_2ndBattleA$", enter = { newstateF9D43811 = true, newstate71C9A29F = true, FlashBackStart = true, GUIState = true, FlashBack = true, newstate69036376 = true, newstateCC530D30 = true },
+        set = "newstateF9D43811", only = { Start = true }, wait_s = 20, what = "is in the second vision", done = { newstateF9D43811 = true, newstate71C9A29F = true, FlashBackStart = true, GUIState = true,
+            FlashBack = true, newstate69036376 = true, newstateCC530D30 = true, newstate4AEAD083 = true, newstate181E37DD = true, newstate83707B32 = true, newstate66667629 = true, StateEnd = true, AdvancedEnd = true } },
+    -- the third: it begins at one trigger and asks for Eveline's scene (c04e38_00) at a second one. In the report the story step rose 0.5 s after the scene began and switches this script off, so it goes at once.
+    { pat = "^30_FB_StartEffect_3ndBattle$", enter = { newstateCAEE52E4 = true, EventEnd = true }, set = "newstateCAEE52E4", again = true, in_scene = true, wait_s = 10, what = "is at Eveline in the third vision",
+        only = { Trigger = true, FlashBackStart = true, GUI_State = true, FlashBack = true, Light = true, newstate395B98A31 = true, newstate4A832D12 = true, newstateBA21C5622 = true, newstate22CD1390 = true },
+        done = { newstateCAEE52E4 = true, EventEnd = true, StateEnd = true, AdvancedEnd = true },
+        start = { enter = { FlashBackStart = true, GUI_State = true, FlashBack = true, Light = true, newstate395B98A31 = true, newstate4A832D12 = true, newstateBA21C5622 = true, newstate22CD1390 = true },
+            only = { Trigger = true }, set = "FlashBackStart", again = true, wait_s = 20, what = "is in the third vision",
+            done = { FlashBackStart = true, GUI_State = true, FlashBack = true, Light = true, newstate395B98A31 = true, newstate4A832D12 = true, newstateBA21C5622 = true, newstate22CD1390 = true,
+                newstateCAEE52E4 = true, EventEnd = true, StateEnd = true, AdvancedEnd = true } } },
+    -- Mia with the chainsaw: in the hall (15 s, then she is gone), on the stairs' floor, and the fight that follows. The host's Mia is the one that counts (enemy.vision_step); now she is always out there.
+    { pat = "^40_P0_MiaBorn$", enter = { MiaBorn = true, newstate4BFDE7F111 = true, MiaHide = true }, set = "MiaBorn", only = { Trigger = true }, wait_s = 30, what = "sees Mia in the vision",
+        done = { MiaBorn = true, newstate4BFDE7F111 = true, MiaHide = true, MiaCheck = true, newstate8C1434FB = true, StateEnd = true } },
+    { pat = "^40_P0_EvelynBorn$", enter = { EvelynBorn = true, newstate4BFDE7F111 = true, newstate7776B0D2 = true, newstateC2E7545A = true, StateEnd = true }, set = "EvelynBorn", only = { Trigger = true }, wait_s = 30,
+        what = "sees Eveline in the vision", done = { EvelynBorn = true, newstate4BFDE7F111 = true, newstate7776B0D2 = true, newstateC2E7545A = true, StateEnd = true } },
+    { pat = "^40_P1_EvelynBorn_NextScenario$", enter = { newstate27F1DC61 = true, MiaBorn = true }, set = "newstate27F1DC61", again = true, in_scene = true, wait_s = 30, what = "is with Eveline in the living room",
+        only = { newstate86F319BA = true, EvelynBorn = true, newstateA0FA3001 = true, newstate4BFDE7F11 = true, newstate3240C4F9 = true },
+        done = { newstate27F1DC61 = true, MiaBorn = true, newstate4BFDE7F111 = true, newstate9DA12220 = true, newstate58575D26 = true, newstate48551462 = true, newstate3CFD3536 = true, newstateCF849EEA = true,
+            newstate52983E0C = true, newstateED88B05F = true, newstateB19563D1 = true, newstate8E0515F1 = true, newstate5395637B1 = true, IsNotGrapple = true, newstate8C1434FB = true, StateEnd = true, AdvancedEnd = true },
+        start = { enter = { EvelynBorn = true, newstateA0FA3001 = true, newstate4BFDE7F11 = true, newstate3240C4F9 = true }, only = { newstate86F319BA = true }, set = "EvelynBorn", again = true, wait_s = 30,
+            what = "sees Eveline in the living room", done = { EvelynBorn = true, newstateA0FA3001 = true, newstate4BFDE7F11 = true, newstate3240C4F9 = true, newstate27F1DC61 = true, MiaBorn = true,
+                newstate4BFDE7F111 = true, newstate9DA12220 = true, newstate5395637B1 = true, StateEnd = true, AdvancedEnd = true } } },
+    { pat = "^40_P2_MiaBattle$", enter = { Think = true, newstateF29B6688 = true, newstate5395637B1 = true }, set = "Think", only = { newstateB807F1F = true }, wait_s = 30, what = "is attacked by Mia in the vision",
+        done = { Think = true, newstateF29B6688 = true, newstate5395637B1 = true, newstate8C1434FB = true, StateEnd = true } },
+    { pat = "^40_P3_MiaBorn_Battle1$", from = "Trigger", set = "newstate903C4C1C", wait_s = 30, what = "is attacked by Mia upstairs in the vision" },
+    { pat = "^40_P4_EvelynBorn_Earthquake_OFF$", from = "newstate86F319BA", set = "EvelynBorn", wait_s = 30, what = "sees Eveline upstairs in the vision" },
+    { pat = "^40_LivingSetON_MiaVoice3_Mes$", from = "TriggerCheck", set = "newstate4010E6DC", wait_s = 30, what = "hears Mia (the living room changes)" },
+    { pat = "^40_MiaVoice[12]_Mes$", from = "TriggerCheck", set = "Wait", wait_s = 15, what = "hears Mia" },
+    -- the ship: Eveline runs past the stairs of the first floor and talks (then c04e72_00), and points at the tape in the monitor room (c04e73_00, _01)
+    { pat = "^200_Eveline_Stairs_LeftRun$", enter = { newstateBE682D3B = true, newstate6AF68222 = true, newstateF266F934 = true }, set = "newstateBE682D3B", again = true, wait_s = 20, what = "hears Eveline at the stairs",
+        only = { Check_EventLine_A = true, Activate_Eveline = true, Check_EventLine_B = true }, done = { newstateBE682D3B = true, newstate6AF68222 = true, newstateF266F934 = true, newstate5E9F9158 = true, EndEvent = true, AdvancedEnd = true },
+        start = { enter = { Activate_Eveline = true, Check_EventLine_B = true }, only = { Check_EventLine_A = true }, set = "Activate_Eveline", again = true, wait_s = 20, what = "sees Eveline at the stairs",
+            done = { Activate_Eveline = true, Check_EventLine_B = true, newstateBE682D3B = true, newstate6AF68222 = true, newstateF266F934 = true, newstate5E9F9158 = true, EndEvent = true, AdvancedEnd = true } } },
+    { pat = "^210_Eveline_VideoTapeYubisashi$", enter = { newstateE1075CF5 = true }, set = "newstateE1075CF5", only = { newstate5A6B9657 = true, newstateFB40C506 = true }, again = true, wait_s = 20,
+        what = "is at Eveline in the monitor room", done = { newstateE1075CF5 = true, StateEnd = true },
+        start = { enter = { newstateBE121889 = true, newstateFB40C506 = true }, only = { newstate5A6B9657 = true }, set = "newstateBE121889", again = true, wait_s = 20, what = "sees Eveline in the monitor room",
+            done = { newstateBE121889 = true, newstateFB40C506 = true, newstateE1075CF5 = true, StateEnd = true } } },
+    -- (13.97, 24 Dec, the owner: "One person getting the inventory upgrade should get it for both people") THE BACKPACK (sm1857_InventoryExpansionItem). READ in its own file (Fsm_Get): InteractTest waits for its own
+    -- player, 614E8F2E makes that player's bag one step bigger (app.fsm.SetInventoryExtend), StateCheck takes the backpack away. The press was never shared ("not a button by its name" in the 24 Dec report). Now mine
+    -- is put in the same step: my bag grows and my backpack is gone too, so nobody gets it twice. rest: found taken after a load, or when its room comes in, it is told again. NOT RUN in a game.
+    { pat = "^sm1857_InventoryExpansionItem_Get$", from = "InteractTest", set = "newstate614E8F2E", rest = { StateCheck = true }, in_scene = true, wait_s = 3600, keep_s = 3600, what = "took the backpack: my bag is bigger too" },
     -- (13.93) the third flashback's room, sound and music wait for a player at a trigger of their own, not for the script above
     { pat = "^200_FlashBack3OldChange$", enter = { AdvancedEnd = true, StateEnd = true }, set = "AdvancedEnd", only = { newstate958023C1 = true }, wait_s = 20, what = "is in the changed room",
         done = { AdvancedEnd = true, StateEnd = true } },
@@ -43981,7 +44103,7 @@ function CFG.story.report()
         seen_in_game = S.seen, sent = S.sent, received = S.received, ignored_while_off = S.ignored, repeats = S.repeats, never_shared = S.n_denied, -- (12.31i)
         rate_limited = S.rate_limited, bad_id = S.bad_id, moved = S.moved, put_back = S.put_back,
         id_read_from_argument = S.static and 2 or 3, method_is_static = S.static, other_slot_used = S.slot_fallbacks, rejected_ids = S.rejected,
-        not_moved = S.skip_total, not_moved_because = S.skipped, last_settle = S.last_settle, recent_events = ev, force = S.force_report(),
+        not_moved = S.skip_total, not_moved_because = S.skipped, last_settle = S.last_settle, recent_events = ev, played_again = S.again, force = S.force_report(),
         force_guard = { holds_back = S.n_force_guard or 0, dropped_on_load = S.n_dropped_on_load or 0 },
         move_guards = { about = "12.6: the move to the other player's cutscene place waits for a quiet moment, stays in its chapter and its 200 m, and a long warp is held at the target for 6 s", loading = S.n_guard_loading or 0, after_a_load = S.n_guard_settle or 0, not_quiet = S.n_guard_quiet or 0,
             other_chapter = S.n_guard_chapter or 0, holds_started = S.n_holds or 0, hold_fixes = S.n_hold_fixes or 0, last_hold = S.last_hold, my_chapter_now = S.my_chapter(), their_chapter_now = S.their_chapter(os.clock()),
@@ -44122,7 +44244,9 @@ end
 
 CFG.story.BY_SCRIPT_S, CFG.story.by_script_at = 5, {}
 CFG.story.BY_SCRIPT = { c07e42_00 = "200_KidsRoom1", c07e42_10 = "200_KidsRoom1", c07e49_00 = "350_LucasEvent", c07e43_00 = "400_MegTransform", c07e43_01 = "400_MegTransform", c07e44_00 = "600_JackTransform",
-    c07e45_00 = "700_MegGivesKey_Clone", c07e46_00 = "850_BadEndingEvent" }
+    c07e45_00 = "700_MegGivesKey_Clone", c07e46_00 = "850_BadEndingEvent",
+    c04e36_00 = "20_FB_StartEffect_2ndBattleA", c04e38_00 = "30_FB_StartEffect_3ndBattle", c04e82_00 = "40_P1_EvelynBorn_NextScenario", -- (13.97) see GS.RUN_ON
+    c04e72_00 = "200_Eveline_Stairs_LeftRun", c04e73_00 = "210_Eveline_VideoTapeYubisashi", c04e73_01 = "210_Eveline_VideoTapeYubisashi" }
 function CFG.story.script_waits(name) -- is my own script still at the step its rule goes on from?
     local u = CFG.gsync.run_on(name)
     for _, r in pairs(u and CFG.gsync.on and CFG.gsync.m or {}) do
@@ -44225,7 +44349,10 @@ function CFG.story.force_after_settle(now)
     end
     if res == "still there" then
         -- (12.101) I now stand in the scene's own trigger: my game gets LEVEL_WAIT_S to start it by itself; only if it does not is it played for me
-        S.force_wait = { pf = pf, untilt = now + (S.LEVEL_FIRST and S.LEVEL_FIRST[pf.id] or S.LEVEL_WAIT_S or 0.6) } -- (12.109, the owner: "cutscenes still sometimes take a second to force": the 12.108 host file played c01e04_00 2.0 s after the move; 1.5 -> 0.6 s)
+        -- (13.97, 24 Dec, the owner: "Tighten the delay of teleport and force cutscenes between players") the level's time counts from the move: I have stood in its trigger since then. Measured in the 23 Dec pairs:
+        -- a scene the level starts itself comes within 0.1 s of the move (c03e22_00, c01e00_01), one played by hand came 1.1 s after theirs (c03e21_00: 0.5 s look, then 0.6 s more).
+        local since = S.last_move and S.last_move.id == pf.id and S.last_move.at or now
+        S.force_wait = { pf = pf, untilt = math.max(now, (S.LEVEL_FIRST and S.LEVEL_FIRST[pf.id]) and now + S.LEVEL_FIRST[pf.id] or since + (S.LEVEL_WAIT_S or 0.6)) } -- (12.109, the owner: "cutscenes still sometimes take a second to force": the 12.108 host file played c01e04_00 2.0 s after the move; 1.5 -> 0.6 s)
         return
     end
     return S.force_skip(string.format("the move to %s's place did not hold (%s)", pf.who, tostring(res)), pf.id)
@@ -59086,6 +59213,16 @@ function F.running(o)
     end)
     return on
 end
+-- (13.97) the mine's second vision has two scripts: the first ends after a moment (step 30 comes with it) and the corridor goes on with the filter; the scripts of the corridor take it off (4-1_02). Only when the first
+-- one really went to its end: cut off by the other player's step, nothing takes the filter off, and it is put back after MOVED_S as before.
+F.HALF_S = 120
+function F.second_half(o)
+    if not tostring(o.key):find("^20_FB") then return false end
+    for _, r in pairs(CFG.gsync and CFG.gsync.m or {}) do
+        if r.name == "20_FB_StartEffect_2ndBattleA" then return r.st == "StateEnd" or r.st == "newstate66667629" or r.st == "newstate83707B32" end
+    end
+    return false
+end
 function F.look_own(now)
     local o = F.own
     if not o.told_at or now - o.told_at >= F.BEAT_S then F.tell(o, true) end
@@ -59094,7 +59231,10 @@ function F.look_own(now)
         local k = F.part(F.LOOPS[o.code], "app.TimeLineKicker")
         local tl = k and k:get_field("_Comp")
         local st = tl and tonumber(tl:call("get_PlayState")) or nil
-        if st and st ~= 2 and st ~= 4 then o.playing, o.quiet = true, 0
+        -- (13.97, 24 Dec, the owner: "Flashback filter inconsistency", the mine) THE SECOND FILTER IS NOT A LOOP. READ in the level's file (22335, via.timeline.Timeline): 4-1_01 loops, 4-3_01 runs once (80 frames) and
+        -- keeps its last picture until its script stops it. PROVEN in the 23 Dec 23:30 pair: all seven visions of the mine were called over 2.0 to 2.2 s after they began, in both games, while they went on (the
+        -- first one 11 s), so the other player's screen went back to normal after 1 s. So its End (4) is not the end, only Stop (2) is.
+        if st and st ~= 2 and (st ~= 4 or o.code == "2") then o.playing, o.quiet = true, 0
         elseif o.playing then
             o.quiet = o.quiet + 1
             if o.quiet >= 3 then F.own_end("its loop has stopped") return end
@@ -59106,6 +59246,7 @@ function F.look_own(now)
             local was = o.steps[nm]
             if was and st > was and not (nm:find("^c04_3_Main") and was >= 30) then o.moved = now end
         end
+    elseif now - o.moved < F.HALF_S and F.second_half(o) then return -- (13.97)
     elseif now - o.moved >= F.MOVED_S and F.running(o) and (o.moved - o.at <= F.START_S or now - o.moved < F.HOLD_S) then -- (13.70)
         if not o.held then o.held, F.n.kept_on = true, (F.n.kept_on or 0) + 1 F.note("the story step rose, but its script is still on: mine stays (" .. o.key .. ")") end
         if o.moved - o.at <= F.START_S then o.steps, o.moved = F.steps(), nil end
@@ -59199,9 +59340,11 @@ end
 -- What this does: it writes down which script set the rate, and when the table below says that this slowdown is over (its area left or switched off, its script switched off, the story past the step that
 -- ends it) and still nothing has restored the speed for WAIT_S without a scene, it calls the game's own PlayerOrder.setMoveSpeedRate with what the level's next script would set. A script that is not in
 -- the table is only reported, never touched. Nothing is sent: each game looks after its own player, so nobody is slowed for the other's sake. No level script is moved.
--- NOT TRIED in a game. The report: slow_walk (rate, script, seconds, why it is left alone, what ended it, log).
+-- (13.97, 24 Dec, the owner: "Slow moving cutscene issue stuck") SEEN working in the 23 Dec 23:30 pair: the mine's second vision, ended by the joiner's step 30, left the host at 0.33; put back 5 s later. WAIT_S is 3 now
+-- (was 5): nothing of the level came in those 5 s, and mostly it no longer happens there, the vision begins in both games (GS.RUN_ON).
+-- The report: slow_walk (rate, script, seconds, why it is left alone, what ended it, log).
 ----------------------------------------------------------------------------------------------
-CFG.slow = { on = true, EVERY = 0.5, WAIT_S = 5, LOW = 0.89, ZONE_S = 2, LONG_S = 120, TRIES = 3, PER_SCRIPT = 5, at = -100, zone_at = -100, lines = {}, ran = {}, done = {},
+CFG.slow = { on = true, EVERY = 0.5, WAIT_S = 3, LOW = 0.89, ZONE_S = 2, LONG_S = 120, TRIES = 3, PER_SCRIPT = 5, at = -100, zone_at = -100, lines = {}, ran = {}, done = {},
     n = { scripts = 0, zones = 0, slowed = 0, by_level = 0, put_back = 0, zone_off = 0, gave_up = 0, unknown = 0, long = 0, errors = 0 },
     -- back = what the level's next script sets (the guest house walks at 0.9 indoors). It is meant while: I am inside one of areas; one of scripts is switched on; the story is below step till of flow.
     -- The names are the objects': an area has no machine itself, its children FsmAreaIn... and FsmAreaOut... have it, so W.who looks at the parent as well.

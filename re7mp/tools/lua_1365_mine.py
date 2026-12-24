@@ -21,7 +21,7 @@ ok(E("R == false and go.dr == true"), "the host has her out: the copy, awake but
 L.execute("mia(true, false) enemy.vision_step(root, AWAY, 0)"); ok(E("go.dr == false and enemy.driven.Em2000 ~= nil"), "the host's is away: not drawn")
 L.execute("mia(false, false) enemy.vision_step(root, HERE, 0)"); ok(E("go.dr == false"), "asleep: left to enemy.wake")
 L.execute("mia(true, false) enemy.driven.Em2000.parked_hidden = true R = enemy.vision_step(root, AWAY, 0)"); ok(E("R == true and enemy.driven.Em2000 == nil and go.dr == false"), "my game woke the one I had put away: my game runs her")
-ok(E("enemy.vision_step(root, HERE, 0)"), "and keeps her when the host's comes out"); L.execute("go.up = false"); ok(not E("enemy.vision_step(root, AWAY, 0)") and E("enemy.vision.own == nil"), "until my game takes her away")
+ok(E("enemy.vision_step(root, HERE, 10)"), "and keeps her when the host's comes out later"); L.execute("go.up = false"); ok(not E("enemy.vision_step(root, AWAY, 0)") and E("enemy.vision.own == nil"), "until my game takes her away")
 for how, what in (("STEP = 5", "before the visions"), ("STEP = 100", "Eveline's last fight"), ("STEP = nil", "no such story here"), ("STEP = 40 CFG.flow.mine_ch = 1", "the guest house")):
     L.execute(how + " mia(true, false) R = enemy.vision_step(root, HERE, 0)"); ok(E("R == false and go.dr == false"), what + ": nothing is touched")
 L.execute("CFG.flow.mine_ch, STEP = 6, 40 W = { n = { equipped = 0, equip_failed = 0 }, note = function() end, manager_of = function() return {} end, weapon_id = function() return 29 end, right_hand = function() return 0 end,"
@@ -44,8 +44,8 @@ X.lift_moving, X.force_name, X.is_cut, X.repeat_name, X.scripted_name, X.soft_na
 X.reusable = function() end X.event = function(t) LOG[#LOG + 1] = t end X.count_of = function() return COUNT end X.reach = function() end tracer = { crumb = function() end }
 C = { call = function(_, m) DONE[#DONE + 1] = m if m == "successInteract" then COUNT = COUNT + 1 end end }
 CFG.tp = { go = function() MOVED = true end } READY, PARTS = true, 2
-CFG.anchor = { on = true, buttons = true, n = {}, ready = function() return READY end, retarget = function() POINTED = true return PARTS, "none" end } state.local_pos = {}''')
-L.execute(f)
+CFG.anchor = { on = true, buttons = true, n = {}, ready = function() return READY end, retarget = function() POINTED = true return PARTS, "none" end } state.local_pos = { x = 0, z = 0 } player_object = function() return nil end''')
+L.execute(f); L.execute("X.not_there = function() return D > 3 end") # (13.97: lua_1397_ship.py has the place itself)
 def press(key, d=20, setup=""):
     L.execute("COUNT, DONE, MOVED, POINTED, READY, PARTS, D, X.last_apply, X.lift_at = 0, {}, false, false, true, 2, %d, {}, nil %s" % (d, setup))
     L.globals().X.tracked = L.table_from({key: L.table_from({"c": L.globals().C, "x": 0, "z": 0})})
