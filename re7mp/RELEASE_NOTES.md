@@ -2,6 +2,15 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 52
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 52. These changes were tried in two linked copies of the game on one PC, not yet in a normal online session, so please send a bug report from every player if something is wrong.
+
+- **More of the world is shared:** in big areas such as the main house, the mod only looked at part of the doors, locks and story objects. It looks at all of them now, so more things should happen for both players. Please report anything that now happens for both of you but should not. The guest house, main house, testing area, ship and mine were checked for a few minutes each, not played through.
+- **Phones** should ring for both players at the same time, and answering one plays the call for both. Tried with the phone in the main hall.
+- **Crow key:** it should no longer stay lying there for the other player after one of you took it. The lantern, the spider statue and the captain's key got the same change, but were not tried.
+- **Crank in the old house:** if the player turning it lets go or gets hurt halfway, it stops for the other player too. Tried by letting go, not yet with real damage.
+
 ## v0.13 alpha 51
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 51. These changes were tried in two linked copies of the game on one PC, not yet in a normal online session, so please send a bug report from every player if something is wrong.

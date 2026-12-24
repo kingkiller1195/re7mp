@@ -1,6 +1,15 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.84 (24 Dec, not released): lists longer than 400, phones, the crow key, the crank
+## 13.85 (24 Dec, v0.13 alpha 52): what the longer list lets in
+
+The owner: test more first, then release. Test: `lua_1385_own.py`.
+
+- **All watched names read** in saves 2, 3, 8, 9, 11 and 13 (guest house, main house twice, testing area, ship, mine; 36 to 82 machines each), grouped by the rule that lets each in. The event, battle and Jack scripts come from rules made for earlier reports. Unnamed steps are only set from `GS.UNNAMED_OK`, as before.
+- **Left to each game now (`GS.OWN`, `GS.own`):** save points (`*AutoSave*`) and three ship doors that shut behind whoever walked in (`25_EntranceDoorClose`, `300_VideoRoomLock`, `200_ValveDoorClosed`). By the level's files; no harm from them was seen.
+- **Seen in two linked copies:** one player (main house also both) going round buttons and doors near the save: a handful of messages, nearly all "already there"; set: `1000_WaitSurprise_SE`, and one step in the testing area that was not looked at. No script errors. Frame time with the limit at 5000 and at 400: 13.6 and 13.8 ms, worst 41 and 38 ms.
+- **Not covered:** real play through these areas, the yard and old house beyond 13.84's look, chapter 0, the tapes.
+
+## 13.84 (24 Dec, v0.13 alpha 52): lists longer than 400, phones, the crow key, the crank
 
 From the owner's bug list, tried in two linked copies. Test: `lua_1384_crank.py`.
 
