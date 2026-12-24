@@ -4012,6 +4012,7 @@ items.SHARE_WORDS = { "fuse", "cutter", "footage", "videotape", "vhs", "coin", "
     "serummaterial", -- (13.44, the owner: "if one player has the d series ingredients then it should act as if both players have the d series ingredients": SerumMaterialA/B were "key item, so it is
     -- not shared"; one for both now, and Zoe's handover is already done in the other game too (300_GetSerumeEvent, GS.RUN_ON: "you picked up SerumComplete" on the joiner at 7754.5)
     "battery", -- (13.42, the owner: "the car battery should be shared between players since we know the trigger for it is working": Battery, used on sm9102_DummySwitchboard01A_Explosion for both)
+    "handcutoff", -- (13.94, 24 Dec, the owner: "ethans hand in the guest house should also be a shared item": sm1649_EthanLHand, item HandCutOff)
     "lucascardkey", "toyshotgun", "dummyaxe", -- (13.41, 22 Dec 03:10 report, the owner: "the cards are not shared", "the toy axe and model shotgun should be shared": LucasCardKey (host 3981.2),
     -- LucasCardKey2, ToyShotgun and DummyAxe (joiner 4283.8, 4010.0, 4010.5) were each "key item, so it is not shared"; the card readers are already pressed for both (item use))
     "evopener", -- (13.51, 23 Dec, the owner: "lug wrench should be a shared item": EvOpener was "key item, so it is not shared" (joiner 7068.9). Its one use, the nut of the lift's ceiling hatch
@@ -11823,6 +11824,16 @@ local function enemy_update(now, dt)
         end
         if not root.spawn and state.role ~= "host" and enemy.own_run(root.name) then -- (12.172) Eveline's last fight: my game runs its own
             pcall(enemy.own_run_step, root, e, now)
+            e = nil
+        end
+        if not root.spawn and state.role ~= "host" and CFG.marg and CFG.marg.event_own(root.name, e, now) then
+            local dx = enemy.driven[root.name]
+            if dx then
+                enemy.let_go(root.name, dx, false)
+                enemy.driven[root.name] = nil
+                if CFG.eanim then pcall(CFG.eanim.release, root.name, "her tunnel scene plays here") end
+                enemy_note(root.name .. ": her tunnel scene plays here (" .. tostring(CFG.marg.ev) .. "): my game has her")
+            end
             e = nil
         end
         if not root.spawn and state.role ~= "host" then -- (13.65) Mia in the mine's visions
@@ -21632,10 +21643,12 @@ function S.on_message(payload, now)
     end
     if t == "j|" then S.jet_aim_heard(payload, now) return end -- (13.86)
     if t == "f|" then S.jet.on, S.jet.at, S.pilot.on = payload == "f|1", now, payload == "f|2" return end -- (12.154) their flamethrower's jet (13.72: f|2 = the small flame)
+    if t == "g|" then S.fly_heard(payload, now) return end -- (13.94) their grenade round left the gun
     if t == "b|" then -- (12.154) their grenade round went off
         local ty, x, y, z = payload:match("^b|(%d+)|(%-?[%d%.]+)|(%-?[%d%.]+)|(%-?[%d%.]+)$")
         local d = S.ROUNDS[tonumber(ty or "")]
         x, y, z = tonumber(x), tonumber(y), tonumber(z)
+        if d then S.FLY.now[d.key] = nil end -- (13.94) it landed
         if d and x and y and z and #S.blasts < 6 then S.blasts[#S.blasts + 1] = { d = d, x = x, y = y, z = z, t = now } else S.n.bad_message = S.n.bad_message + 1 end
         return
     end
@@ -22222,6 +22235,7 @@ function S.round_sender(now, here)
         local done = now - r.t > 12
         if rno == 1 then
             r.flew = true
+            if here and not r.told then r.told = true pcall(S.fly_tell, r, now) end -- (13.94)
             local go = cc(r.o, "get_GameObject")
             local tr = go and cc(go, "get_Transform")
             r.p = tr and cc(tr, "get_Position") or r.p
@@ -22262,6 +22276,107 @@ function S.blast_tick(now, quiet)
     end
 end
 
+-- (13.94, 24 Dec, the owner: "the grenade launcher bullets getting fired out of the gun not just the flame and neuro effects")
+-- THE ROUND ITSELF (a model only: no app.Grenade, no collision, no damage). The game's own flight (app.Grenade.doUpdate): place = ShotPosition + ShotVelocity * t - 2.45 * t^2 (up), hidden for the first
+-- 0.03 s, 5 s at most, model's +Z along the flight. SENDER tells place and velocity once, "g|type|x|y|z|vx|vy|vz"; the blast's "b|" ends it.
+S.FLY = { HIDE_S = 0.03, MAX_S = 5, BLEND_S = 0.25, FALL = 2.45, models = {}, now = {},
+    wp1111 = { "Weapon/wp1111_FlameBullet/wp1111_FlameBullet.mesh", "Weapon/wp1111_FlameBullet/wp1111.mdf2", "VFX/VFX_Resource/VFX_EffectEditor/EFD_Core/EFD_Smoke/vfx_efd_capcom_smoke_01_000_2000.efx" },
+    wp1112 = { "Weapon/wp1112_AcidBullet/wp1112_AcidBullet.mesh", "Weapon/wp1112_AcidBullet/wp1112.mdf2", "VFX/VFX_Resource/VFX_EffectEditor/EFD_Core/EFD_Smoke/vfx_efd_capcom_smoke_01_000_2001.efx" } }
+function S.fly_tell(r, now)
+    local ty, p, v = tonumber(cc(r.o, "get_bulletType")) or 0, gfield(r.o, "ShotPosition"), gfield(r.o, "ShotVelocity")
+    if not (S.ROUNDS[ty] and p and v) then return end
+    send_event(string.format("g|%d|%.2f|%.2f|%.2f|%.2f|%.2f|%.2f", ty, p.x, p.y, p.z, v.x, v.y, v.z), now)
+    S.n.rounds_told = (S.n.rounds_told or 0) + 1
+end
+function S.fly_heard(payload, now)
+    local v = {}
+    for t in payload:sub(3):gmatch("[^|]+") do v[#v + 1] = tonumber(t) end
+    local d = S.ROUNDS[v[1] or 0]
+    if #v ~= 7 or not d then S.n.bad_message = S.n.bad_message + 1 return end
+    local f = { x = v[2], y = v[3], z = v[4], vx = v[5], vy = v[6], vz = v[7], t = now, dx = 0, dy = 0, dz = 0 }
+    local m = S.muzzle("wp1110", "vfx_muzzle") -- it leaves the gun seen here and is on the true path after BLEND_S
+    if m and (m.x - f.x) ^ 2 + (m.y - f.y) ^ 2 + (m.z - f.z) ^ 2 < 9 then f.dx, f.dy, f.dz = m.x - f.x, m.y - f.y, m.z - f.z end
+    S.FLY.now[d.key] = f
+    S.n.rounds_heard = (S.n.rounds_heard or 0) + 1
+end
+function S.fly_make(m, key)
+    local L, B, F = CFG.load, CFG.body, S.FLY[key]
+    if L.on == false or tracer.loader_suspect then m.dead = "loading model files is off" return end
+    local mh, th = L.holder("mesh", F[1]), L.holder("material", F[2])
+    local go = mh and th and B.create("re7mp_round_" .. key)
+    if not go then m.dead = "no file or no object" return end
+    go:add_ref()
+    go:call("set_DrawSelf", false)
+    m.mc = go:call("createComponent", sdk.typeof("via.render.Mesh"))
+    if not m.mc then m.dead = "no mesh component" return end
+    B.give_resource(m.mc, { "setMesh", "set_Mesh" }, mh, { "getMesh", "get_Mesh" }, true)
+    B.give_resource(m.mc, { "setMaterial", "set_Material" }, th, { "get_Material", "getMaterial" }, true)
+    m.xf, m.go = go:call("get_Transform"), go
+    m.smoke = S.fx_part(F[3], "re7mp_round_smoke_" .. key, S.fx_folder())
+    if m.smoke then m.smoke.fx:call("set_Action", 2) end
+end
+function S.fly_job(m, key, f)
+    if m.busy then return end
+    m.busy = true
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+        m.busy = nil
+        local did = S.crumb("fx", key, true)
+        local ok, err = pcall(f, m, key)
+        S.clean(did)
+        if not ok then m.dead, S.last_error = "an error", tostring(err):sub(1, 160) end
+    end
+end
+function S.fly_tick(now, here)
+    local F, c = S.FLY, CFG.wmesh and CFG.wmesh.copy
+    local held = here and c and c.parented and tostring(c.key):lower():find("wp1110", 1, true) -- made while they hold the launcher, so the first round is not late
+    if not (held or next(F.now) or next(F.models)) then return end
+    local quiet = not here or (CFG.guard and CFG.guard.why and CFG.guard.why(now))
+    for _, key in ipairs({ "wp1111", "wp1112" }) do
+        local f, m = F.now[key], F.models[key]
+        if f and (quiet or now - f.t > F.MAX_S) then F.now[key], f = nil, nil end
+        if m and m.go and not m.busy and (cc(m.go, "get_Valid") ~= true or (m.smoke and cc(m.smoke.go, "get_Valid") ~= true)) then -- gone with a load
+            local go = m.go
+            if cc(go, "get_Valid") == true then CFG.marg.jobs[#CFG.marg.jobs + 1] = function() go:call("destroy", go) end end
+            F.models[key], m = nil, nil
+        end
+        if not m then
+            if (f or held) and not quiet then m = {} F.models[key] = m S.fly_job(m, key, S.fly_make) end
+        elseif m.go and not m.dead then
+            if f then
+                local t = now - f.t
+                local k = math.max(0, 1 - t / F.BLEND_S)
+                local pos = Vector3f.new(f.x + f.vx * t + f.dx * k, f.y + f.vy * t - F.FALL * t * t + f.dy * k, f.z + f.vz * t + f.dz * k)
+                local vx, vy, vz = f.vx, f.vy - 2 * F.FALL * t, f.vz
+                local l = math.max(0.001, math.sqrt(vx * vx + vy * vy + vz * vz))
+                local w, qx, qy = 1 + vz / l, -vy / l, vx / l -- turns +Z onto the flight
+                local n = math.sqrt(w * w + qx * qx + qy * qy)
+                if n < 0.001 then w, qx, qy, n = 0, 0, 1, 1 end
+                local rot = Quaternion.new(w / n, qx / n, qy / n, 0)
+                for _, xf in ipairs({ m.xf, m.smoke and cc(m.smoke.go, "get_Transform") or nil }) do
+                    pcall(xf.call, xf, "set_Position", pos)
+                    pcall(xf.call, xf, "set_Rotation", rot)
+                end
+                if m.shown ~= f and t >= F.HIDE_S and not m.busy and CFG.body.part_ready(m.mc) then
+                    S.fly_job(m, key, function()
+                        m.shown = f
+                        if F.now[key] ~= f then return end
+                        m.mc:call("set_DrawDefault", true)
+                        pcall(function() m.mc:call("set_StaticMesh", false) m.mc:call("set_OcclusionCulling", false) end)
+                        m.go:call("set_DrawSelf", true)
+                        if m.smoke then m.smoke.fx:call("set_Action", 1) end
+                        S.n.rounds_shown = (S.n.rounds_shown or 0) + 1
+                    end)
+                end
+            elseif m.shown and not m.busy then
+                S.fly_job(m, key, function()
+                    m.shown = nil
+                    m.go:call("set_DrawSelf", false)
+                    if m.smoke then m.smoke.fx:call("set_Action", 3) end -- (Finish: the trail fades)
+                end)
+            end
+        end
+    end
+end
 function S.receiver(now)
     S.fx_restart()
     if S.jet.on or S.jet.state or S.jet.heard or #S.blasts > 0 or S.pilot.on or S.pilot.lit then -- (13.39: heard) (13.72: pilot)
@@ -22309,6 +22424,8 @@ function S.update(now)
         S.was_here = here
         S.sender(now, here)
         if not here and S.pilot.lit then S.pilot.on = false pcall(S.pilot_tick, now, "gone") end -- (13.72)
+        local okF, eF = pcall(S.fly_tick, now, here) -- (13.94)
+        if not okF then S.n.flame_errors = (S.n.flame_errors or 0) + 1 S.last_error = tostring(eF):sub(1, 160) end
         if here then S.receiver(now) elseif S.jet.state or S.jet.heard then pcall(S.jet_tick, now, "gone") end
         local parts = 0
         for _ in pairs(S.parts) do parts = parts + 1 end
@@ -41468,7 +41585,7 @@ GS.RUN_ON = {
     -- the note on. The press never went across: "sm2093_Dollhouse01A_InteractSearch" is no button by its name (CFG.intr.ALLOW). No step of it moves a player. prompt_off: the press that is left over here would do
     -- nothing. rest: found open after a load, or when its room comes in, it is told again. The attic's house is a shadow puzzle (CFG.puzzle). Read in the level's files, neither seen in a report.
     { pat = "^sm2093_Dollhouse01A_InteractSearch$", from = "newstate4094D35D", set = "new state 7C45D51B", in_scene = true, wait_s = 3600, keep_s = 3600, prompt_off = "InteractSendFsm",
-        rest = { newstate2403315B = true }, what = "opened the toy house in the bedroom" },
+        rest = { newstate2403315B = true }, retell_s = 20, what = "opened the toy house in the bedroom" },
     -- (13.54, 23 Dec) with one red card for two (13.41) the Molded of the corridor only came for whoever holds it: this script asks its own player's bag for the card and then switches their trigger zones on
     { pat = "^50_Keycard2_ActivateRoukaEnemy$", from = "newstateE8787EC8", set = "new state 519587A", in_scene = true, wait_s = 3600, keep_s = 3600,
         flag = "c03_4B_Main_LucasCardKeyGet_InWorkRoom", wait = "newstateE8787EC8", flag_s = 5, what = "has the red card: the corridor's Molded can come" },
@@ -41763,8 +41880,27 @@ end
 -- her stand there. The game that opens the door tells it; the other player is brought to the door and that game's own door is put in ThinkState (her state is set), which goes on to the scene.
 GS.SCENE_WAIT_S, GS.SCENE_NEAR_M = 60, 3
 function GS.scene_door(name) return tostring(name):match("^WithBugEvent") ~= nil end
+GS.DOOR_ARMS = { "300_Sottoji_DoorFsmStateSetA", "300_Sottoji_DoorFsmStateSetB" }
+function GS.door_played(r, now)
+    r.scene_done, GS.door_scene_at = true, GS.door_scene_at or now
+    for _, n in ipairs(GS.DOOR_ARMS) do GS.to_spend[n] = true end
+    GS.spend_at = -100
+    pcall(GS.spend_tick, now)
+end
+function GS.door_again(key, r, now)
+    if not GS.scene_door(r.name) or not GS.door_scene_at then return end
+    if r.st ~= "EventDoor" or r.rest_st == "EventDoor" then if r.st then r.rest_st = r.st end return end
+    local rests = r.rest_st == "BugDoor" or r.rest_st == "NormalDoor"
+    if not rests and CFG.guard and CFG.guard.why(now) then return end
+    local to = rests and r.rest_st or (r.rest_st == "EventStart" and "Revive" or "NormalDoor")
+    local ok = GS.put(r.fsm, to)
+    GS.n.door_again = (GS.n.door_again or 0) + 1
+    GS.note(string.format("%s: armed again after her scene (was %s): put in %s%s", key, tostring(r.rest_st), to, ok and "" or " (failed)"))
+    r.rest_st = to
+end
 function GS.serve_scene(key, r, list, now)
     local s = list[#list]
+    if GS.door_scene_at then r.scene_done = true end
     if r.scene_done or now - s.at > GS.SCENE_WAIT_S then
         for _ = 1, #list do table.remove(list, 1) end
         if not r.scene_done then GS.note(key .. ": their door scene came too long ago: not played here") end
@@ -41779,7 +41915,7 @@ function GS.serve_scene(key, r, list, now)
     end
     if s.tp_at and now - s.tp_at < 0.6 then return false end -- (the move has to hold first)
     for _ = 1, #list do table.remove(list, 1) end
-    r.scene_done = true
+    GS.door_played(r, now)
     pcall(tracer.crumb, "gsync", "door scene on " .. key)
     local ok = pcall(function() return r.fsm:call("setCurrentState(System.String)", "ThinkState") end)
     pcall(tracer.crumb, "clean", "gimmick sync done")
@@ -41897,7 +42033,7 @@ end
 local function release(r) if r and r.fsm then pcall(function() r.fsm:release() end) end end
 function GS.forget_all()
     for _, r in pairs(GS.m) do release(r) end
-    GS.m, GS.sc = {}, nil
+    GS.m, GS.sc, GS.door_scene_at = {}, nil, nil
     if GS.mia then release(GS.mia) GS.mia = nil end
     if GS.knock then release(GS.knock) GS.knock = nil end -- (12.110)
     if CFG.cakefire then pcall(CFG.cakefire.found, {}, os.clock()) end -- (13.54)
@@ -41970,6 +42106,7 @@ function GS.scan_step(now)
         if tie then amb = amb + 1 else
             for k, it in ipairs(list) do
                 local key = #list > 1 and (base .. "#" .. k) or base
+                if GS.scene_door(it.name) then key = base .. "#" .. math.abs(it.x) end
                 local r = GS.m[key]
                 if r and r.addr == it.addr then GS.m[key] = nil
                 else
@@ -42031,7 +42168,7 @@ function GS.read(now)
             local u = GS.run_on(r.name)
             if u and u.retell_s and u.rest[st] and now - (r.retold or -100) >= u.retell_s and not (CFG.guard and CFG.guard.why(now) == "loading") then
                 GS.seq = GS.seq + 1
-                net_send(GS.MSG, string.format("%d|%s|%d|%s|%s|0", GS.seq, key, r.steps, u.from, u.set))
+                net_send(GS.MSG, string.format("%d|%s|%d|%s|%s|0", GS.seq, key, r.steps, u.from, (u.set:gsub("[^%w_]", "")))) -- (13.94: the receiver takes no spaces)
                 GS.n.retold = (GS.n.retold or 0) + 1
             end
             r.retold = now
@@ -42046,7 +42183,7 @@ function GS.read(now)
             elseif r.follow_until and now < r.follow_until then
                 r.follow_until = math.min(now + GS.FOLLOW_S, (r.forced_at or now) + GS.FOLLOW_MAX_S) -- (my machine running on after their step: theirs did the same)
                 GS.n.echo_kept = GS.n.echo_kept + 1
-            elseif GS.scene_door(r.name) and (r.scene_done or not (st == "ThinkState" or st == "EventStart")) then
+            elseif GS.scene_door(r.name) and (r.scene_done or GS.door_scene_at or not (st == "ThinkState" or st == "EventStart")) then
                 GS.n.scene_door_kept = (GS.n.scene_door_kept or 0) + 1 -- (12.154: only the start of her scene is told, once)
             elseif GS.run_on(r.name) and ((r.ran_on and not GS.run_on(r.name).again) or not GS.told_step(GS.run_on(r.name), r.st, st)) then
                 GS.n.run_on_kept = (GS.n.run_on_kept or 0) + 1 -- (12.155: only the press itself is told, once)
@@ -42076,7 +42213,7 @@ function GS.read(now)
                     GS.n.loop_kept = GS.n.loop_kept + 1
                 else
                     GS.seq = GS.seq + 1
-                    if GS.scene_door(r.name) then r.scene_done = true end -- (12.154)
+                    if GS.scene_door(r.name) then GS.door_played(r, now) end -- (12.154)
                     local ron = GS.run_on(r.name) -- (12.155)
                     if ron then
                         r.ran_on = true
@@ -42092,6 +42229,7 @@ function GS.read(now)
             end
         elseif st and not r.st then r.since = now end
         if st then r.st = st end
+        if GS.door_scene_at then pcall(GS.door_again, key, r, now) end
     end
 end
 -- one machine's line: at most one step set
@@ -42106,7 +42244,7 @@ function GS.branch_follow(key, r, from, st, now)
     local t = GS.their_from[key] and GS.their_from[key][from]
     -- (12.155) Jack's last grab (…_JackGrabLoopStart_…) is one straight line: LoopEventStart (the scene c03e64_01) -> EventInteractOn. The host's passed the first between two looks, so the joiner's was
     -- pulled out of it ("mine put on theirs", 8352.6) before its scene had started.
-    if tostring(r.name):find("JackGrabLoopStart", 1, true) then return false end
+    if tostring(r.name):find("JackGrabLoopStart", 1, true) or GS.scene_door(r.name) then return false end
     if not t or t.used or t.to == st or st:match("End$") or os.clock() - t.at > GS.BRANCH_S then return false end
     if not GS.may(r.name, t.to) then return false end -- (13.51) a step mine ran through between two looks is not another way out
     t.used = true -- (once per heard step: a machine that keeps falling back is not pushed round in a loop)
@@ -46068,13 +46206,27 @@ function A.window_once(r, c, now)
 end
 -- can the enemy r at p notice a player whose eyes are at q? speed: how fast that player moves (nil = not known)
 -- low: (13.20) that player crouches, against Marguerite: solid cover between them hides them also within FEEL_M, unless they run
+A.eye = { n = { blocked = 0, clear = 0, errors = 0 } }
+-- true = blocked, false = clear, nil = cannot tell
+function A.eye.blocked(o, q)
+    local ok, hit = pcall(function()
+        A.eye.filter = A.eye.filter or sdk.find_type_definition("app.Collision.CollisionSystem.Filter"):get_field("EffectCheckVision"):get_data(nil)
+        local cs = sdk.get_managed_singleton("app.Collision.CollisionSystem")
+        return cs:call("castRay(via.vec3, via.vec3, via.physics.FilterInfo, System.Boolean)", Vector3f.new(o.x, o.y, o.z), Vector3f.new(q.x, q.y, q.z), A.eye.filter, true)
+    end)
+    if not ok or type(hit) ~= "boolean" then A.eye.n.errors, A.eye.err = A.eye.n.errors + 1, tostring(hit):sub(1, 120) return nil end
+    local k = hit and "blocked" or "clear"
+    A.eye.n[k] = A.eye.n[k] + 1
+    return hit
+end
 function A.notices(r, p, q, speed, low)
     if not p or not q then return false end
     local dx, dz = q.x - p.x, q.z - p.z
     local d = math.sqrt(dx * dx + dz * dz)
     if math.abs(q.y - CFG.EYE_HEIGHT - p.y) > 2.2 then return false end -- (another floor)
     if d <= A.FEEL_M then
-        if low and (speed or 0) < A.RUN_MPS and enemy.hit.wall_between({ x = p.x, y = p.y + 1.6, z = p.z }, q.x, q.y, q.z) == true then
+        local o = { x = p.x, y = p.y + 1.6, z = p.z }
+        if low and (speed or 0) < A.RUN_MPS and (enemy.hit.wall_between(o, q.x, q.y, q.z) == true or A.eye.blocked(o, q) == true) then
             A.n.behind_cover = (A.n.behind_cover or 0) + 1
             return false
         end
@@ -46088,6 +46240,10 @@ function A.notices(r, p, q, speed, low)
     local fl = math.sqrt(f[1] * f[1] + f[3] * f[3])
     if fl < 1e-3 or (f[1] * dx + f[3] * dz) / (fl * d) < 0.5 then return false end -- (60 degrees to each side)
     local wall = enemy.hit.wall_between({ x = p.x, y = p.y + 1.6, z = p.z }, q.x, q.y, q.z)
+    if wall ~= true and CFG.ids.family(r.name) == "em3100" then
+        local b = A.eye.blocked({ x = p.x, y = p.y + 1.6, z = p.z }, q)
+        if b ~= nil then wall = b end
+    end
     if wall == true or (wall == nil and d > 5) then return false end
     return true, "seen"
 end
@@ -47180,7 +47336,7 @@ function F.tick(now)
     local ok, err = pcall(F.joiner_tick, now)
     if not ok then F.n.errors, F.last_error, F.rest_until, F.cur = F.n.errors + 1, tostring(err):sub(1, 160), now + 5, nil end
 end
-function F.report() return { about = "13.13: Marguerite on Mia's tape: her death grab and her chase on the joiner, and the hiding places", n = F.n, i_am_hidden = F.hidden, they_are_hidden = F.hid_until and os.clock() < F.hid_until or false, last_error = F.last_error, lines = F.lines } end
+function F.report() return { about = "13.13: Marguerite on Mia's tape: her death grab and her chase on the joiner, and the hiding places", n = F.n, i_am_hidden = F.hidden, they_are_hidden = F.hid_until and os.clock() < F.hid_until or false, last_error = F.last_error, lines = F.lines, eye = A.eye.n, eye_error = A.eye.err } end
 end -- do (A.ff)
 function A.update(now)
     pcall(A.ff.tick, now) -- (13.13)
@@ -57552,6 +57708,9 @@ end
 function G.scenes(now)
     local mine, theirs = G.my_scene(now), G.their_scene(now)
     if mine then G.mine, G.mine_at = mine, now end
+    for id in pairs(CFG.story and CFG.story.running_here or {}) do
+        if id:match("^c03e6[56]_") then G.ev, G.ev_at, G.mine, G.mine_at = id, now, id, now end
+    end
     if mine == "c03e61_00" then G.pushed_at = now end
     if mine or theirs then G.scene_at = now end
 end
@@ -57566,6 +57725,16 @@ G.BETWEEN_S = 3
 -- for 6 s (until the host had not listed her for 5 s). She is not woken now, and hidden at once.
 function G.gone(name, now)
     return tostring(name):match("^[Ee]m3600") ~= nil and G.mine ~= nil and G.mine:match("^c03e66") ~= nil and G.mine_at ~= nil and now - G.mine_at < 20
+end
+-- JOINER: is Em3600 my own game's now? (c03e65 / c03e66 play on her alone, no player part)
+function G.event_own(name, e, now)
+    if not G.ev or not tostring(name):match("^[Ee]m3600") then return false end
+    local st = CFG.slow and CFG.slow.story and CFG.slow.story("c03_3_Main")
+    if st and st >= 1000 then G.ev = nil return false end
+    if now - G.ev_at < (G.ev:match("^c03e65") and G.BETWEEN_S or 1) then return true end
+    if G.ev:match("^c03e66") and e and e.alive and not e.inactive then return true end -- (the host's is still in the tunnel: mine has left)
+    G.ev = nil
+    return false
 end
 function G.wait_for_them(now)
     if G.mine == "c03e65_00" and G.mine_at and now - G.mine_at < G.BETWEEN_S then return true end
@@ -57830,7 +57999,7 @@ end
 function G.update(now)
     if not G.on then return end
     if not G.hooked then G.hooked = true CFG.jackdo.hook("app.GameManager", "doUpdate", G.run_jobs) end -- (calls that start actions and effects are made inside the game's own turn, see 13.2)
-    if CFG.busy and CFG.busy.busy then G.jobs, G.pushed_at, G.line_at, G.scene_at, G.mine, G.seen_type = {}, nil, nil, nil, nil, nil return end
+    if CFG.busy and CFG.busy.busy then G.jobs, G.pushed_at, G.line_at, G.scene_at, G.mine, G.seen_type, G.ev = {}, nil, nil, nil, nil, nil, nil return end
     G.scenes(now)
     if now - G.at < G.EVERY then return end
     G.at = now
@@ -60195,9 +60364,55 @@ function CFG.traps.blasts(now)
         if not ok then T.n.errors, T.last_error = T.n.errors + 1, "blast: " .. tostring(err):sub(1, 110) end
     end
 end
+-- (13.94, 24 Dec, the owner: "the tripwire didnt go off") Seen in two copies: a wire built in Nightmare stays rolled up (0.01 m), its game's own look says somebody stands in it (distance 0, nobody within 5 m), and its
+-- watching (app.WireTrap.processWait) is never called: its script shows "Wait" without having entered it. So, in each game: with no player within CLEAR_M of the line it is told to stretch (startExpand, the
+-- game's own switch), and once stretched its script enters "Wait". Then it went off by itself, in the other game too (CFG.bombs).
+CFG.traps.CLEAR_M, CFG.traps.wire, CFG.traps.wire_at = 0.9, {}, -100
+function CFG.traps.clear(h, z, len) -- nobody in the line that runs from h along z
+    for _, q in ipairs({ state.local_pos or false, state.render_pos or (state.remote and state.remote.pos) or false }) do
+        if q and type(q.x) == "number" and type(q.z) == "number" then
+            local t = math.max(0, math.min(len, (q.x - h.x) * z.x + (q.z - h.z) * z.z))
+            if (q.x - h.x - z.x * t) ^ 2 + (q.z - h.z - z.z * t) ^ 2 < CFG.traps.CLEAR_M ^ 2 then return false end
+        end
+    end
+    return true
+end
+function CFG.traps.wires(now)
+    local T = CFG.traps
+    if now - T.wire_at < 0.25 then return end
+    T.wire_at = now
+    for _, u in ipairs(T.units) do
+        pcall(function()
+            local g = tonumber(u:call("get_TrapID")) == 2 and u:get_field("TrapInstance")
+            if not g then return end
+            local a = g:get_address()
+            local w = T.wire[a]
+            if not w then
+                local ctl = u:get_field("WireTrapController")
+                w = { at = now, up = ctl and ctl:get_field("WireTrapUpdater"), fsm = g:call("getComponent(System.Type)", sdk.typeof("via.fsm.Fsm")) }
+                T.wire[a] = w
+            end
+            if w.armed or not w.up or now - w.at < 1 then return end
+            local st = tonumber(w.up:get_field("state"))
+            if st == 1 and not w.asked then
+                local tr = w.up:call("get_GameObject"):call("get_Transform")
+                if T.clear(tr:call("get_Position"), tr:call("get_AxisZ"), tonumber(w.up:get_field("targetLength")) or 1.5) then
+                    w.asked = true
+                    w.up:set_field("startExpand", true)
+                end
+            elseif st == 3 then
+                w.armed = true
+                if CFG.gsync.state(w.fsm) == "Wait" then
+                    CFG.marg.jobs[#CFG.marg.jobs + 1] = function() pcall(CFG.gsync.put, w.fsm, "Wait") end
+                    T.n.wires = (T.n.wires or 0) + 1
+                end
+            end
+        end)
+    end
+end
 function CFG.traps.tick(now)
     local T = CFG.traps
-    if CFG.story.my_chapter() == T.CHAPTER and not CFG.busy.busy and T.hooked then T.blasts(now) end
+    if CFG.story.my_chapter() == T.CHAPTER and not CFG.busy.busy and T.hooked then T.blasts(now) T.wires(now) end
     if now - T.at < 0.2 then return end
     T.at = now
     if CFG.story.my_chapter() ~= T.CHAPTER then T.out, T.want, T.units, T.seen, T.boom, T.scan_at = {}, {}, {}, {}, {}, -100 return end
@@ -60211,7 +60426,7 @@ function CFG.traps.tick(now)
         end)
         pcall(u.release, u)
     end
-    if CFG.busy.busy then T.units, T.seen, T.boom, T.scan_at = {}, {}, {}, -100 return end
+    if CFG.busy.busy then T.units, T.seen, T.boom, T.wire, T.scan_at = {}, {}, {}, {}, -100 return end
     for i = #T.want, 1, -1 do
         local w = T.want[i]
         local ok, done = pcall(T.serve, w)

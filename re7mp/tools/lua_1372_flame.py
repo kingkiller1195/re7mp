@@ -20,7 +20,7 @@ function container(go) return { call = function(_, k, id, a, b)
 function playing() local n = 0 for _, c in pairs(LOOPS) do n = n + c end return n end
 function folder_of_player() return FOLDER end function fx_part(_, n) return { go = object(n), fx = { call = function() end } } end
 S = { on = true, fxparts = {}, n = { fx_played = 0 }, parts = {}, paths = { wp1000 = {} }, blasts = {}, todo = {}, files_sent = {}, TRIG = { jet_on = 1, jet_off = 2 }, crumb = function() end, clean = function() end, event = function() end,
-  settle = function() end, blast_tick = function() end, sender = function() end, fx_restart = function() end } ON, OFF = 1, 2
+  settle = function() end, fly_tick = function() end, blast_tick = function() end, sender = function() end, fx_restart = function() end } ON, OFF = 1, 2
 function S.gain() return FAR < 12 and 1 or (12 / FAR) ^ 1.3 end function S.quieter() return FAR >= 12 and { vol = 1 } or nil end
 function S.part_for() local p = S.parts.wp1000 if not p or p.folder ~= FOLDER then local go = object("snd") p = { go = go, c = container(go), folder = FOLDER, ready = true } S.parts.wp1000 = p end return p end''')
 ex(cut("local function trigger_at(c, id, pos)", "\n-- a weapon of mine").replace("local function", "function", 1))

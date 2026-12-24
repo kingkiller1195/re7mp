@@ -55,7 +55,7 @@ ok(not g.c and not g.e and g.h3 == 1700, "Jack in a grab, and a made-up hit, are
 
 # --- Marguerite
 L = LuaRuntime(); L.execute(BASE + "A = { FEEL_M = 1.8, RUN_MPS = 2.8, HEAR_M = 6, SEE_M = 12, n = {} } CFG = { EYE_HEIGHT = 1.6 } enemy = { hit = { wall_between = function() return WALL end } } P = { x = 0, y = 0, z = 0 } Q = { x = 1.5, y = 1, z = 0 }")
-L.execute(fn("function A.notices(")); n = L.eval("function(w, s, low) WALL = w return (A.notices({}, P, Q, s, low)) end")
+L.execute("A.eye = { blocked = function() return nil end } CFG.ids = CFG.ids or { family = function() end }"); L.execute(fn("function A.notices(")); n = L.eval("function(w, s, low) WALL = w return (A.notices({}, P, Q, s, low)) end")
 ok(n(True, 0, True) is False, "crouched behind cover 1.5 m from her: not noticed")
 ok(n(False, 0, True) and n(None, 0, True) and n(True, 0, False) and n(True, 4, True), "in the open, cover not known, standing, or running: noticed as before")
 sys.exit(bad)
