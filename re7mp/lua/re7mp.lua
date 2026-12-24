@@ -10441,7 +10441,56 @@ end
 -- his entrance. Now he is told what to do: the game's own order "action Grapple (19), this kind, on my player", repeated until he has begun. Seen: em3000_Hands_0_Grab_Knee, three hits,
 -- 940 -> 540, he let go by himself 2.7 s later. The kinds are app.Em3000.Action.Grapple.Type; the ones of his fights (NeckSlash, CutLeg, Climax ...) are the level's and are not ordered.
 enemy.GRAPPLE_NO = 19
-enemy.GRAB_KINDS = { CommonHeadButt = 1, CommonKnee = 2, CommonShovelLift = 3, CommonThrowR = 4, CommonThrowL = 5, CommonFinishNeck = 7, CommonMount = 8, CommonTurn = 0 }
+enemy.GRAB_KINDS = { CommonHeadButt = 1, CommonKnee = 2, CommonShovelLift = 3, CommonThrowR = 4, CommonThrowL = 5, CommonFinishNeck = 7, CommonMount = 8, CommonTurn = 0,
+    -- (13.86) app.Em3600.Action.Grapple.Type, by the action's number (enemy.grab_word): Marguerite in the greenhouse
+    MargThrowF = 0, MargMount = 1, MargMountFourLeg = 2, MargCell = 3, MargChoke = 4, MargDrop = 5, MargFloor = 6, MargFloorB = 7, MargWindow = 8,
+    MoldBite = 0, MoldMount = 1, MoldSlash = 2, QuickThrust = 0, FatMount = 0 }
+-- (13.86, 24 Dec, the owner: "when she grabs and drags the second player up it doesn't grab properly") WHO CAN REALLY GRAB A JOINER. 13.49 built it for house Jack only. Seen in two copies: greenhouse
+-- Marguerite's choke on the stand-in played in both games while the joiner stood free beside it with all their health, and the host's Marguerite stayed in its loop for good (minutes).
+enemy.GRABBERS = {
+    em3000 = { grapple = "app.Em3000Grapple", ac = "app.Em3000.Em3000ActionController" },
+    -- (13.86, the owner: "sometimes when enemies go to attack the joiner they just stand there and don't do anything for a second") THE MOLDED'S BITE is a try (4 or 5; 10 the blade's; 4 the fat one's
+    -- mount) that becomes a hold only when it touches the host's own player: at a joiner it snapped at nothing and stood. reach = try action -> kind of hold.
+    em4000 = { grapple = "app.Em4000Grapple", ac = "app.Em4000ActionController", no = 16, words = { [0] = "MoldBite", "MoldMount", "MoldSlash" }, reach = { [4] = 0, [5] = 0, [10] = 2 }, at = { [4] = 0.7, [5] = 0.5, [10] = 0.7 }, m = 1.6 },
+    em4100 = { grapple = "app.Em4100Grapple", ac = "app.Em4100ActionController", no = 23, words = { [0] = "QuickThrust" } },
+    em4200 = { grapple = "app.Em4200Grapple", ac = "app.Em4200ActionController", no = 5, words = { [0] = "FatMount" }, reach = { [4] = 0 }, at = { [4] = 0.8 }, m = 2.2 },
+    em3600 = { grapple = "app.Em3600Grapple", ac = "app.Em3600ActionController", words = { [0] = "MargThrowF", "MargMount", "MargMountFourLeg", "MargCell", "MargChoke", "MargDrop", "MargFloor", "MargFloorB", "MargWindow" } },
+}
+-- (13.86) A HOLD THAT LEAVES ME UNDER THE MAP (seen once in the test: a pull through the ceiling where there is no hole, then 85 m down for good): until 12 s after a grab, more than BELOW_M under the
+-- place where it took me puts me back there.
+enemy.grab_net = { BELOW_M = 15, AFTER_S = 45, n = 0 }
+function enemy.grab_net.start(now)
+    local pl = player_object()
+    local x, y, z = give.player_pose(pl)
+    if x then enemy.grab_net.cur = { x = x, y = y, z = z, till = now + enemy.grab_net.AFTER_S, next = now + 2 } end
+end
+function enemy.grab_net.tick(now)
+    local C = enemy.grab_net.cur
+    if not C or now < C.next then return end
+    C.next = now + 0.5
+    if now > C.till then enemy.grab_net.cur = nil return end
+    local pl = player_object()
+    local x, y = give.player_pose(pl)
+    if not y or y > C.y - enemy.grab_net.BELOW_M then return end
+    if CFG.guard and CFG.guard.why(now) then return end
+    enemy.grab_net.cur, enemy.grab_net.n = nil, enemy.grab_net.n + 1
+    pcall(CFG.tp.place, pl, C.x, C.y + 0.1, C.z)
+    say(string.format("the grab left me %.0f m under the place where it took me: put back there", C.y - y))
+end
+function enemy.grabber(name) return enemy.GRABBERS[tostring(name):sub(1, 6):lower()] end
+function enemy.grab_part(go, name) return go:call("getComponent(System.Type)", sdk.typeof(enemy.grabber(name).grapple)) end
+function enemy.grab_cc(go, name) return go:call("getComponent(System.Type)", sdk.typeof(enemy.grabber(name).ac)):get_field("<myCommandActionController>k__BackingField") end
+-- the hold she is in, as a word of GRAB_KINDS; g (what her layer says) for Jack
+function enemy.grab_word(r, g)
+    local G = enemy.grabber(r.name)
+    if not (G and G.words) then return g end
+    local ok, w = pcall(function()
+        if enemy.grab_part(r.go, r.name):call("get_isGrapple") ~= true then return nil end
+        local cc = enemy.grab_cc(r.go, r.name)
+        return tonumber(cc:call("get_currentActionNo")) == (G.no or enemy.GRAPPLE_NO) and G.words[tonumber(cc:call("get_currentActionType"))] or nil
+    end)
+    return ok and w and w .. "_EM" or nil
+end
 -- WHO IS HELD is the host's word now ("g": the enemy, the place of the body he holds, the grab), not a guess from the distance: with both players beside him the joiner was never held (12.130), and with a
 -- grab that really starts the wrong one would have been. The first joiner only (hears_partner): players 3 and 4 are not grabbed (A.ng). "o" goes back when it is over, or did not begin.
 enemy.ordered_grabs = { told = 0, refused = 0, ordered = 0, began = 0, not_started_yet = 0, errors = 0 }
@@ -10468,21 +10517,21 @@ function enemy.grab_told(rest)
         return
     end
     enemy.grab_local = { name = name, at = now, untilt = now + CFG.eanim.LOCAL_GRAB_S, grab = grab, quick = true }
+    pcall(enemy.grab_net.start, now) -- (13.86)
     local rec = CFG.eanim.recs and CFG.eanim.recs[name]
     if rec and rec.grab then pcall(CFG.eanim.grab_stop, rec, name, "my own game does this grab") end
     enemy_note(string.format("%s: the host's grab %s is on me: my game's own does it", name, grab))
 end
 function enemy.order_grab(root, GL, now)
     local kind = enemy.GRAB_KINDS[tostring(GL.grab):match("^(%a+)_EM") or ""]
-    if not kind or not tostring(root.name):match("^[Ee]m3000") or now - (GL.ordered_at or -100) < 0.1 or (CFG.dw and CFG.dw.dead) then return end
+    if not kind or not enemy.grabber(root.name) or now - (GL.ordered_at or -100) < 0.1 or (CFG.dw and CFG.dw.dead) then return end
     GL.ordered_at = now
     local go, n = root.go, enemy.ordered_grabs
     CFG.marg.jobs[#CFG.marg.jobs + 1] = function() -- inside the game's own turn
         if GL.mine then return end
         local ok, err = pcall(function()
-            local gr = go:call("getComponent(System.Type)", sdk.typeof("app.Em3000Grapple"))
-            if gr:call("get_isGrapple") == true then return end
-            local cc = go:call("getComponent(System.Type)", sdk.typeof("app.Em3000.Em3000ActionController")):get_field("<myCommandActionController>k__BackingField")
+            if enemy.grab_part(go, root.name):call("get_isGrapple") == true then return end
+            local cc = enemy.grab_cc(go, root.name)
             if (tonumber(cc:get_field("ActionList"):call("get_Count")) or 0) == 0 then n.not_started_yet = n.not_started_yet + 1 return end
             -- his entrance (action 25) stands frozen halfway from an earlier hand-over and lets nothing follow it: 24 orders refused in a row. Marked as ended (CommandAction.IsActionEnd) he took the next one
             -- 0.02 s later. The same for anything else that refused three orders.
@@ -10490,7 +10539,7 @@ function enemy.order_grab(root, GL, now)
             GL.tries = (GL.tries or 0) + 1
             if at and (tonumber(cc:call("get_currentActionNo")) == 25 or GL.tries > 3) then at:set_field("IsActionEnd", true) n.ended_first = (n.ended_first or 0) + 1 end
             local code = ValueType.new(sdk.find_type_definition("app.ActionCode"))
-            code:set_field("No", enemy.GRAPPLE_NO)
+            code:set_field("No", enemy.grabber(root.name).no or enemy.GRAPPLE_NO)
             code:set_field("Type", kind)
             cc:call("requestCommandAction(app.ActionCode, via.GameObject)", code, player_object())
             n.ordered = n.ordered + 1
@@ -10502,7 +10551,7 @@ end
 -- joiner in it (real_grabs and ordered_grabs all 0, Em3000 parked), so the cause is NOT proven. Read in the code: during the hold only my own game moves him; when it is over he was put on the host's
 -- Jack in ONE frame, however far apart the two had come, and a turn that is followed by a hold can do that twice. That jump is a slide now: BACK_S at most, never longer, and over BACK_M (or another
 -- floor) he is put there at once as before. The rest here only writes down what would prove it: his place against mine and the host's, and every step too big for one frame.
-enemy.hold = { BACK_S = 0.5, BACK_M = 5, BACK_DY = 1, STEP_M = 0.7, LINES = 24, lines = {}, n = { holds = 0, slid = 0, put_back = 0, steps = 0, host_steps = 0 }, FAMS = { em3000 = true, em8000 = true, em8100 = true } }
+enemy.hold = { BACK_S = 0.5, BACK_M = 5, BACK_DY = 1, STEP_M = 0.7, LINES = 24, lines = {}, n = { holds = 0, slid = 0, put_back = 0, steps = 0, host_steps = 0 }, FAMS = { em3000 = true, em3600 = true, em8000 = true, em8100 = true } }
 function enemy.hold.note(text)
     local H = enemy.hold
     H.lines[#H.lines + 1] = string.format("%.1f %s", os.clock(), text)
@@ -11319,6 +11368,20 @@ local function enemy_update(now, dt)
     do
         if CFG.busy and CFG.busy.busy then enemy.pair_of = {} end -- (12.113) a load starts the pairs again, as the numbering does
         local fams = {}
+        -- (13.86, seen in two copies: greenhouse Marguerite lay twice in the joiner's game, once in the host's; "Em3600" and "Em3600_n1" never met, and she stayed asleep and unseen here for the whole
+        -- fight) ALSO WHEN ONLY ONE OF THE TWO GAMES HAS THE FAMILY TWICE: my single body takes part under its plain name, and so does the host's.
+        local numbered = {}
+        for name, e in pairs(enemy.remote) do
+            local fam = type(name) == "string" and e.alive and not e.inactive and name:match("^(.-)_n%d+$")
+            if fam and not enemy.remote[fam] then numbered[fam] = true end
+        end
+        for _, root in ipairs(enemy.local_roots or {}) do
+            if not root.spawn and numbered[root.name] and not tostring(root.name):match("^[Ee]m[45]") then
+                fams[root.name] = fams[root.name] or { mine = {}, theirs = {} }
+                root.family = root.name
+                table.insert(fams[root.name].mine, root)
+            end
+        end
         for _, root in ipairs(enemy.local_roots or {}) do
             local fam = root.family
             if fam and not root.spawn and type(root.name) == "string" and root.name:match("_n%d+$") then
@@ -11328,7 +11391,7 @@ local function enemy_update(now, dt)
         end
         if next(fams) then
             for name, e in pairs(enemy.remote) do
-                local fam = type(name) == "string" and name:match("^(.-)_n%d+$")
+                local fam = type(name) == "string" and (name:match("^(.-)_n%d+$") or (fams[name] and name))
                 if fam and fams[fam] and e.alive and not e.inactive and e.rx and e.rz then table.insert(fams[fam].theirs, { name = name, e = e }) end
             end
             for fam, g in pairs(fams) do
@@ -11446,6 +11509,7 @@ local function enemy_update(now, dt)
     -- (12.32) THE WALL-THROW WINDOW (CFG.solo): from Mia's wall throw until the axe fight begins EVERY enemy of this game is left to its own AI (not only the bosses), whatever the quiet check says
     local solo_why = CFG.solo and CFG.solo.active(now) and CFG.solo.WHY or nil
     if solo_why then CFG.solo.n.driver_held_frames = CFG.solo.n.driver_held_frames + 1 end
+    if enemy.grab_net.cur then pcall(enemy.grab_net.tick, now) end
     local GL = enemy.grab_local -- (12.126) the host's grab, done by my own game (CFG.eanim.step)
     if GL and now >= GL.untilt then
         enemy_note(string.format("%s: my game's own grab window is over (%s)%s", GL.name, GL.mine and ("my Jack did " .. GL.mine) or "my Jack started no grab of his own",
@@ -11469,18 +11533,18 @@ local function enemy_update(now, dt)
             pcall(enemy.hold.watch, root, GL, e, now) -- (13.70)
             if GL.quick and not GL.mine and not ev_why then pcall(enemy.order_grab, root, GL, now) end
             local function holding() -- (13.49) Jack: the game's own word. read_grab reads the clip, and right after the hand-over that is still the host's half: "begun" at once and "over" 0.4 s later
-                if not tostring(root.name):match("^[Ee]m3000") then return enemy.read_grab(root) end
-                return root.go:call("getComponent(System.Type)", sdk.typeof("app.Em3000Grapple")):call("get_isGrapple") == true and GL.grab or nil
+                if not enemy.grabber(root.name) then return enemy.read_grab(root) end
+                return enemy.grab_part(root.go, root.name):call("get_isGrapple") == true and GL.grab or nil
             end
             if GL.quick and GL.mine and not GL.over then -- (13.49) his grab is over: the host is told, and half a second later he follows the host's again (he ran on his own AI for the rest of the 8 s)
                 local okg, g = pcall(holding)
                 -- after the turn my Jack goes on by himself, as he does alone: he reaches (15) and holds me (19/1 to 5). He is left to finish that, and the host's Jack is told which hold it is ("k")
                 local oka, no, ty = pcall(function()
-                    local cc = root.go:call("getComponent(System.Type)", sdk.typeof("app.Em3000.Em3000ActionController")):get_field("<myCommandActionController>k__BackingField")
+                    local cc = enemy.grab_cc(root.go, root.name)
                     return tonumber(cc:call("get_currentActionNo")), tonumber(cc:call("get_currentActionType"))
-                end)
-                if oka and no == 15 then g = g or true end
-                if okg and g and oka and no == enemy.GRAPPLE_NO then
+                end) -- (nothing for the others: they have no entry in enemy.GRABBERS)
+                if oka and no == 15 and enemy.base(root.name):lower() == "em3000" then g = g or true end
+                if okg and g and oka and no == ((enemy.grabber(root.name) or {}).no or enemy.GRAPPLE_NO) then
                     if GL.kind and GL.kind ~= ty then
                         net_send(enemy.hit.MSG, "k|" .. root.name .. "|" .. tostring(ty))
                         enemy.ordered_grabs.went_on = (enemy.ordered_grabs.went_on or 0) + 1
@@ -11489,7 +11553,11 @@ local function enemy_update(now, dt)
                 end
                 if okg and g then
                     GL.last_in = now
-                    if now - GL.at < 25 then GL.untilt = math.max(GL.untilt, now + 1) end -- (the one that pins me down runs until I am free: longer than LOCAL_GRAB_S)
+                    if now - GL.at < (enemy.grabber(root.name) and enemy.grabber(root.name).words and 40 or 25) then GL.untilt = math.max(GL.untilt, now + 1) -- (13.86: Marguerite's whole drag is 25 s)
+                    elseif not GL.ended then -- still on: it has nobody to let go of any more
+                        GL.ended = true
+                        CFG.marg.jobs[#CFG.marg.jobs + 1] = function() pcall(function() enemy.grab_part(root.go, root.name):call("endGrapple") end) end
+                    end -- (the one that pins me down runs until I am free: longer than LOCAL_GRAB_S)
                 elseif now - (GL.last_in or now) > 0.1 then GL.over, GL.untilt = true, now + 0.5 end
                 GL.last_in = GL.last_in or now
                 if GL.over then net_send(enemy.hit.MSG, "o|" .. root.name) end
@@ -14249,7 +14317,7 @@ HIT.fj.FAM = {
     em3100 = { ac = "app.Em3100ActionController", st = "app.Em3100Status", th = "app.Em3100Think", mode = function(th) return th:call("get_currentThinkType") end,
         modes = { [4] = { no = 21, flinch = 18, free = { [0] = true, [1] = true, [2] = true, [3] = true, [16] = true, [17] = true, [18] = true } } } }, -- (not the door, a grab, her insects 26, death)
     em3600 = { ac = "app.Em3600ActionController", st = "app.Em3600Status", th = "app.Em3600Think", mode = function(th) return th:get_field("CurrentMode") end,
-        modes = { [0] = { share = true }, [1] = { share = true }, [5] = { share = true } } }, -- (normal, on a wall, the last part; not hiding, laying, escaping, staggered, dead)
+        modes = { [0] = { share = true }, [1] = { share = true, off = 2 }, [3] = { share = true, off = 1 }, [5] = { share = true } } }, -- (normal, on a wall, laying a nest (13.86), the last part; not hiding, escaping, staggered, dead)
 }
 function HIT.jack_note(t) local L = HIT.fj.log L[#L + 1] = string.format("%.1f %s", os.clock(), t) while #L > 18 do table.remove(L, 1) end end
 function HIT.jack_units(ac)
@@ -14364,6 +14432,31 @@ function HIT.jack_order(cc, no, ty, was, now)
     HIT.fj.n.ordered = HIT.fj.n.ordered + 1
     HIT.fj.wait = { at = now, cc = cc, was = was, no = no, ty = ty }
 end
+-- (13.86, 24 Dec, the owner: "when marge makes a nest in the greenhouse the joiner shooting her doesn't push her off the wall") OFF THE WALL. Her totals went down by the joiner's hits only while she was in
+-- her normal or wall mode, never while laying (mode 3), and an empty one waited for the host's next hit. What the game does with an empty total when she is off the ground (requestDamageAction, read in
+-- re7.exe) needs no hit at all: the fall is chosen (choiceFallDamage), four legs, mode 6 (Damage), her path is dropped (NavigationHelper), and the fall is left in damageActionCode for the goal to do.
+function HIT.marg_off(pick, ac, th, st, U, mode, now, no)
+    local mv = pick.go:call("getComponent(System.Type)", sdk.typeof("app.MovementController"))
+    if st:call("get_IsGroundStay") == true or (mv and mv:call("get_IsGround") == true) then return false end
+    local cc = ac:get_field("<myCommandActionController>k__BackingField")
+    local oka, act = pcall(function() return tonumber(cc:call("get_currentActionNo")) end)
+    if not oka or act == 16 or act == 17 or act == 19 or act == 27 or act == 28 or act == 36 then return false end -- (falling, dying, holding somebody, stepping on or off a wall)
+    if now - (pick.flinch_at or -100) < HIT.fl.AGAIN_S then return false end
+    pick.flinch_at = now
+    local code = ac:call("choiceFallDamage")
+    if code == nil then return false end
+    th:call("set_currentLegState", 1)
+    th:call("set_currentMode", 6)
+    ac:call("set_damageActionCode", code)
+    pcall(function() th:get_field("NavigationHelper"):set_field("State", 1) end)
+    for _, u in ipairs(U) do
+        local cur = u:call("currentHealthUnit")
+        u:set_field("health", (cur and tonumber(cur:get_field("healthMax")) or 900) + 0.0)
+    end
+    no("shot_off_the_wall")
+    HIT.jack_note(string.format("%s: the joiner's hits emptied her total: off the wall (mode %d, out of action %d)", pick.name, mode, act))
+    return true
+end
 -- Mia and Marguerite (HIT.fj.FAM), inside the game's own turn; no = counts a reason
 function HIT.fam_react(fam, pick, ac, part, side, stun, x, z, text, now, no)
     local D = HIT.fj.FAM[fam]
@@ -14382,6 +14475,7 @@ function HIT.fam_react(fam, pick, ac, part, side, stun, x, z, text, now, no)
     local okp, rp = pcall(function() return tonumber(ac:get_field("CurrentResistParameter"):call("findResistParts", part, side)) end)
     rp = okp and rp or 0
     local emptied = not M.every and HIT.jack_take(U, amounts, stun, rp, true) or nil
+    if emptied and M.off == emptied and HIT.marg_off(pick, ac, th, st, U, mode, now, no) then return end -- (13.86)
     if M.share then no(emptied and "ready_for_the_hosts_hit" or "taken_off_her_totals") return end
     if emptied then HIT.fj.n.emptied = HIT.fj.n.emptied + 1 end
     if not (emptied or M.every or M.flinch) then return end
@@ -27289,7 +27383,7 @@ dbg.extra = function()
         mutated_jack = CFG.mjack and CFG.mjack.report() or nil, -- 12.155
         gun_parts = CFG.gpart and CFG.gpart.report() or nil, -- 13.3
         body_bags = CFG.bags and CFG.bags.report() or nil, -- 13.3
-        marguerite = CFG.marg and CFG.marg.report() or nil, cut_hand = CFG.armcut and CFG.armcut.report() or nil, ethan_watch = CFG.watch and CFG.watch.report() or nil, door_insects = CFG.doorbugs and CFG.doorbugs.report() or nil, burning_and_nests = CFG.burn and CFG.burn.report() or nil, enemy_tree_numbers = CFG.mtree and CFG.mtree.report() or nil, shotgun_statue = CFG.statue and CFG.statue.report() or nil, birthday_room = CFG.bday and CFG.bday.report() or nil, -- 13.4, 13.8, 13.9, 13.10
+        marguerite = CFG.marg and CFG.marg.report() or nil, cut_hand = CFG.armcut and CFG.armcut.report() or nil, ethan_watch = CFG.watch and CFG.watch.report() or nil, door_insects = CFG.doorbugs and CFG.doorbugs.report() or nil, spare_nests = { counts = CFG.spare.n, log = CFG.spare.lines, last_error = CFG.spare.last_error }, burning_and_nests = CFG.burn and CFG.burn.report() or nil, enemy_tree_numbers = CFG.mtree and CFG.mtree.report() or nil, shotgun_statue = CFG.statue and CFG.statue.report() or nil, birthday_room = CFG.bday and CFG.bday.report() or nil, -- 13.4, 13.8, 13.9, 13.10
         tripwire_bombs = CFG.bombs and CFG.bombs.report() or nil, -- 12.155
         cake_fire = CFG.cakefire and CFG.cakefire.report() or nil, -- 13.54
         phone_rings = CFG.phring and CFG.phring.report() or nil, -- 13.54
@@ -32474,6 +32568,99 @@ function CFG.molded.brain(c, on)
     c.brain_off = not on
 end
 
+-- (13.86, 24 Dec, the owner: "the bugs nests are still inconsistent with syncing and sometimes disappear or don't show for both players") ONE MORE BODY FOR EACH KIND OF NEST. A nest on a wall is not an
+-- object of its own: the game has ONE body of Em5511 and three of Em5510 for the whole old house and hangs them where the player is. The host's 23 Dec log: 03:32:18 Em5511 on one place, 03:34:06 the same
+-- body on another, 7 m from both players: the first nest was gone in both games. Alone nobody sees that; two players stand in two rooms. The game keeps every enemy as a small scene of its own
+-- (LoadEnemyScene/Em5511); it is switched on once and its body given to the pool by app.EnemyPool.pickupInstanceAndInfo. SEEN: two Em5511 hanging at once, 18 m apart.
+CFG.spare = { on = true, AFTER_S = 20, EVERY = 3, at = -100, KINDS = { "Em5511", "Em5510" }, st = {}, lines = {}, n = { added = 0, dropped = 0, errors = 0 } }
+function CFG.spare.note(t) local S = CFG.spare S.lines[#S.lines + 1] = string.format("%.1f %s", os.clock(), t) while #S.lines > 16 do table.remove(S.lines, 1) end end
+function CFG.spare.folder(kind)
+    local sc = scene_object()
+    local found
+    local function walk(f, d)
+        while f and not found do
+            if tostring(f:call("get_Path")):find("LoadEnemyScene/" .. kind .. "$") then found = f return end
+            if d < 4 then local ok, ch = pcall(function() return f:call("get_Child") end) if ok and ch then walk(ch, d + 1) end end
+            f = f:call("get_Next")
+        end
+    end
+    walk(sc:call("get_FirstFolder"), 0)
+    return found
+end
+function CFG.spare.pool(kind) -- the pool that has bodies of this kind: pool, its list, the object they hang under
+    for _, c in ipairs(CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.EnemyPool"))) or {}) do
+        local l = c:get_field("Instancies")
+        for i = 0, (l and tonumber(l:call("get_Count")) or 0) - 1 do
+            local u = l:call("get_Item", i)
+            local g = u and u:get_field("instanceObject")
+            if g and g:call("get_Name") == kind and u:get_field("poolObject") then return c, l, u:get_field("poolObject") end
+        end
+    end
+end
+function CFG.spare.body(folder)
+    for _, c in ipairs(CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.Em5510ActionController"))) or {}) do
+        local g = c:call("get_GameObject")
+        local f = g and g:call("get_Folder")
+        if f and f:get_address() == folder:get_address() then return g end
+    end
+end
+function CFG.spare.step(kind) -- inside the game's own turn
+    local S = CFG.spare
+    local w = S.st[kind]
+    local pool, list = S.pool(kind)
+    if w and (not pool or pool:get_address() ~= w.pool) then -- the old house is gone (or is a new one): the spare goes too
+        S.st[kind] = nil
+        S.n.dropped = S.n.dropped + 1
+        local f = S.folder(kind)
+        if f and w.mine and f:call("get_Active") == true then f:call("deactivate") end
+        S.note(kind .. ": its pool is gone, the spare body put away")
+        return
+    end
+    if not pool or (w and w.done) then return end
+    local f = S.folder(kind)
+    if not f then return end
+    if not w then
+        if f:call("get_Active") == true then S.st[kind] = { pool = pool:get_address(), done = true } S.note(kind .. ": the game uses that scene itself: left alone") return end
+        S.st[kind] = { pool = pool:get_address(), mine = true, at = os.clock() }
+        f:call("activate")
+        return
+    end
+    local g = S.body(f)
+    if not g then
+        if os.clock() - w.at > 30 then w.done = true S.note(kind .. ": its scene brought no body") end
+        return
+    end
+    w.done = true
+    -- (adding to the pool's list from here hung the game for good; its own call, given an object with the body under it, does all of it: asleep, the list, the nest's five insect points)
+    local root = sdk.find_type_definition("via.GameObject"):get_method("create(System.String)"):call(nil, "re7mp_nests")
+    pcall(root.add_ref, root)
+    w.root = root
+    g:call("get_Transform"):call("set_Parent", root:call("get_Transform"))
+    pool:call("pickupInstanceAndInfo(via.GameObject)", root)
+    S.n.added = S.n.added + 1
+    S.note(string.format("%s: one more body in the pool (%d now)", kind, tonumber(list:call("get_Count")) or -1))
+    say("nests: one more " .. kind .. " for the old house")
+end
+function CFG.spare.update(now)
+    local S = CFG.spare
+    if not S.on or now - S.at < S.EVERY then return end
+    S.at = now
+    if not (state.remote and state.remote.pos and state.local_pos) or (CFG.busy and CFG.busy.busy) or (CFG.guard and CFG.guard.why(now)) then S.quiet = nil return end
+    S.quiet = S.quiet or now -- (both test games hung for good when two scenes were asked for at once, 5 s after a load: one at a time, and only in a game that has been quiet for AFTER_S)
+    if now - S.quiet < S.AFTER_S then return end
+    S.turn = (S.turn or 0) % #S.KINDS + 1
+    local kind = S.KINDS[S.turn]
+    for k, w in pairs(S.st) do if k ~= kind and not w.done then return end end
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+        do
+            local ok, err = pcall(S.step, kind)
+            if not ok then
+                S.n.errors, S.last_error = S.n.errors + 1, tostring(err):sub(1, 160)
+                if S.n.errors > 5 then S.on = false end
+            end
+        end
+    end
+end
 -- (13.12, 19 Dec, the owner: "the insects are just flickering like crazy on the wall since I went to the old house while the host was in the trailer", "some nests still invisible for joiner and host,
 -- inconsistent nests all around") TOO FEW BODIES, RUN BY A GAME THAT WAS NOT THERE. Level scene 5711 (BugPool) has for the whole old house 3 bodies of Em5400, 3 of Em5520, 3 of Em5510 and ONE of
 -- Em5511, and the game only takes a body whose updating is off. (1) The host, 73-79 m away (255-330 s), ran the joiner's three insects in a house it had not loaded: no wall there to sit on, and the
@@ -44899,6 +45086,12 @@ function A.grab_unstick(now)
             A.grab_watch[name] = nil
         elseif not A.GRAB_UNSTICK then
             pcall(A.grab_study_tick, name, w, now)
+            -- (13.86) Marguerite's holds are loops that end when the held player gets free: a stand-in never does. The joiner's word ("o") ends it; without one, HOLD_MOST_S does.
+            if not w.let_go and now - w.since > A.rg.HOLD_MOST_S and enemy.grabber(name) and enemy.grabber(name).words then
+                A.note(string.format("%s: still holding the stand-in after %d s and no word from their game: let go", name, A.rg.HOLD_MOST_S))
+                w.real = true
+                A.rg.over(name)
+            end
             if now - w.since > 20 and not w.long_noted then
                 w.long_noted = true
                 A.strikes.grabs_over_20s = (A.strikes.grabs_over_20s or 0) + 1
@@ -45087,9 +45280,9 @@ end
 -- AttackToGrapple, em3000_Hands_Common_Grab), 0.6 s later the hold (19/1 to 5). At a joiner the turn came, but the reach touches nobody, so the hold never did, and the joiner felt neither. Now the
 -- hold is ordered here when the reach gets to the joiner's body, and every grab he does there is told to the joiner, whose own Jack does the same with their own player (enemy.grab_told). Seen: knee
 -- on both screens, joiner held, 940 -> 740. He is let go here when the joiner's is over (the stand-in's ran 2.6 s longer), and he is not sent back to me after it (GRAB_BLOCK_S was for grabs that stuck).
-A.rg = { on = true, REST_S = 12, REACH_S = 0.55, REACH_M = 1.9, KINDS = { 2, 1, 4, 5 }, n = { reaches = 0, holds_ordered = 0, missed = 0, told = 0, let_go = 0, errors = 0 } }
+A.rg = { on = true, HOLD_MOST_S = 32, REST_S = 12, REACH_S = 0.55, REACH_M = 1.9, KINDS = { 2, 1, 4, 5 }, n = { reaches = 0, holds_ordered = 0, missed = 0, told = 0, let_go = 0, errors = 0 } }
 function A.rg.takes(name, pk, g) -- a grab the joiner's own game can do
-    return A.rg.on and not pk.slot and tostring(name):match("^[Ee]m3000") ~= nil and enemy.GRAB_KINDS[tostring(g):match("^(%a+)_EM") or ""] ~= nil
+    return A.rg.on and not pk.slot and enemy.grabber(name) ~= nil and enemy.GRAB_KINDS[tostring(g):match("^(%a+)_EM") or ""] ~= nil
 end
 function A.rg.tell(name, g)
     local _, rp = CFG.tgt.positions()
@@ -45121,9 +45314,41 @@ function A.rg.reach(r, pk, now, d) -- he goes for the joiner and holds nobody
         if ok then R.n.holds_ordered = R.n.holds_ordered + 1 else R.n.errors, R.last_error = R.n.errors + 1, tostring(err):sub(1, 120) end
     end
 end
+-- (13.86) GREENHOUSE MARGUERITE'S REACH (action 18, app.Em3600.Action.GrappleAttack) is told apart by its number, the same one her hold (19) has. At the stand-in it touches nobody, so nothing came of
+-- it. Timed at the host's own player: the drop from above holds after 1.0 s, the mount after 1.45 s. Whoever is out of reach by then is missed, as alone.
+A.rg.MARG = { AT = { [1] = 1.45, [5] = 1.0 }, AT_ELSE = 1.2, M = 1.9, UP_M = 1.6, UP = { [3] = 4.5, [5] = 4.5 } }
+function A.rg.marg_reach(r, pk, now, d, dy)
+    local R, G = A.rg, A.rg.MARG
+    if not R.on or pk.slot then return end
+    local cc = enemy.grab_cc(r.go, r.name)
+    local oka, no, ty = pcall(function() return tonumber(cc:call("get_currentActionNo")), tonumber(cc:call("get_currentActionType")) end)
+    if not oka then return end
+    local B = enemy.grabber(r.name)
+    if B.reach then
+        if no ~= pk.reach_no then pk.reach_no, pk.reach_at, pk.reach_done = no, nil, nil end
+        ty = B.reach[no]
+        if ty == nil then pk.reach_at, pk.reach_done = nil, nil return end
+    elseif no ~= 18 or not ty or ty < 0 or ty > 8 then pk.reach_at, pk.reach_done = nil, nil return end
+    if not pk.reach_at then pk.reach_at, R.n.reaches = now, R.n.reaches + 1 end
+    if pk.reach_done or now - pk.reach_at < (B.reach and B.at[no] or G.AT[ty] or G.AT_ELSE) then return end
+    pk.reach_done = true
+    if d > (B.m or G.M) or math.abs(dy) > (not B.reach and G.UP[ty] or G.UP_M) or (CFG.guard and CFG.guard.why(now)) then R.n.missed, R.last_miss = R.n.missed + 1, string.format("%.1f reach %d: %.2f m, %.2f up", now, ty, d, dy) return end
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+        local ok, err = pcall(function()
+            local at = cc:call("get_currentAction")
+            if at then at:set_field("IsActionEnd", true) end
+            local code = ValueType.new(sdk.find_type_definition("app.ActionCode"))
+            code:set_field("No", B.no or enemy.GRAPPLE_NO)
+            code:set_field("Type", ty)
+            cc:call("requestCommandAction(app.ActionCode, via.GameObject)", code, A.target_go())
+        end)
+        if ok then R.n.holds_ordered = R.n.holds_ordered + 1 else R.n.errors, R.last_error = R.n.errors + 1, tostring(err):sub(1, 120) end
+    end
+end
 function A.rg.went_on(rest) -- the joiner's Jack went from the turn to a hold: mine does it too, on the stand-in, so the host sees it
     local name, kind = tostring(rest):match("^([%w_]+)|(%d+)$")
     kind = tonumber(kind)
+    if not tostring(name):match("^[Ee]m3000") then return end -- (Marguerite's holds do not go over into another)
     local pk = state.role == "host" and name and A.pick[name]
     if not (pk and pk.who == "them" and not pk.slot and pk.root and kind) or kind < 1 or kind > 8 or kind == 6 then return end
     pk.show = { kind = kind, till = os.clock() + 1.2 }
@@ -45159,7 +45384,7 @@ function A.rg.over(name)
     w.let_go = true
     CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
         local ok, err = pcall(function()
-            local g = w.root.go:call("getComponent(System.Type)", sdk.typeof("app.Em3000Grapple"))
+            local g = enemy.grab_part(w.root.go, name)
             if g:call("get_isGrapple") == true then g:call("endGrapple") A.rg.n.let_go = A.rg.n.let_go + 1 end
         end)
         if not ok then A.rg.n.errors, A.rg.last_error = A.rg.n.errors + 1, "let go: " .. tostring(err):sub(1, 120) end
@@ -45288,6 +45513,7 @@ function A.strike_tick(now)
         if pk.show and pk.who == "them" and r and r.go then pcall(A.rg.show_tick, r, pk, now) end -- (13.49)
         if pk.who == "them" and r and r.go and enemy.read_grab then
             local okg, g = pcall(enemy.read_grab, r)
+            if okg and enemy.grabber(name) then g = enemy.grab_word(r, g) or g end -- (13.86)
             if okg and g and A.rg.takes(name, pk, g) then -- (13.49) a real grab on the joiner: he keeps his target
                 A.grab_watch = A.grab_watch or {}
                 if not A.grab_watch[name] then
@@ -45315,6 +45541,13 @@ function A.strike_tick(now)
             local okr, er = pcall(function()
                 local p = r.xf:call("get_Position")
                 A.rg.reach(r, pk, now, CFG.tgt.dist2d(rp, p.x, p.z) or 99)
+            end)
+            if not okr then A.rg.n.errors, A.rg.last_error = A.rg.n.errors + 1, tostring(er):sub(1, 120) end
+        end
+        if pk and pk.who == "them" and r and r.go and A.rg.on and (tostring(name):match("^[Ee]m3600") or (enemy.grabber(name) or {}).reach) then -- (13.86)
+            local okr, er = pcall(function()
+                local p = r.xf:call("get_Position")
+                A.rg.marg_reach(r, pk, now, CFG.tgt.dist2d(rp, p.x, p.z) or 99, p.y - A.target_go():call("get_Transform"):call("get_Position").y) -- (the feet: rp is the camera, 1.6 m up)
             end)
             if not okr then A.rg.n.errors, A.rg.last_error = A.rg.n.errors + 1, tostring(er):sub(1, 120) end
         end
@@ -57776,7 +58009,7 @@ function B.step(now)
             local dr = r.rec or { name = name, go = r.go, xf = r.xf, family = "Em5510" }
             if enemy_is_dead(dr) then
                 if B.seen_alive[id] and not B.dead[id] then
-                    B.dead[id] = true
+                    B.dead[id] = now
                     B.n.nests_told = B.n.nests_told + 1
                     if here then B.send("x", id) end
                 end
@@ -57804,16 +58037,19 @@ function B.step(now)
             B.job(function() B.light(name, go) end)
         end
     end
-    if next(B.theirs) then -- a nest of mine the other player has destroyed already (13.12: either way round)
+    if next(B.theirs) or next(B.dead) then -- a nest of mine the other player has destroyed already (13.12: either way round)
         for _, p in ipairs(CFG.mold.points) do
-            if B.theirs[p.id] then
+            -- (13.86, "the bugs nests are still inconsistent") DESTROYED STAYS DESTROYED, not only the first time: the joiner's 23 Dec log has Em5510_dd419b3e7d68 destroyed at 36:30 and out again with all of
+            -- its 2800 health at 37:42, when its place was looked at again. Taken down as often as it comes back (AGAIN_MOST), whoever broke it; a load starts the lists again as before.
+            local k = B.killed[p.id]
+            if B.theirs[p.id] or (B.dead[p.id] and type(B.dead[p.id]) == "number" and now - B.dead[p.id] > 8) then
                 CFG.molded.dead_ids[p.id] = true
                 local go = p.inst
-                if go and not B.killed[p.id] then
+                if go and (not k or (now - k.at > 4 and k.n < 6)) then
                     local name = "Em5510_" .. p.id
                     local rec = { name = name, go = go, xf = go:call("get_Transform"), family = "Em5510" }
                     local okd, dead = pcall(enemy_is_dead, rec)
-                    B.killed[p.id] = true
+                    B.killed[p.id] = { at = now, n = (k and k.n or 0) + ((okd and not dead) and 1 or 0) }
                     if okd and not dead then
                         B.job(function()
                             local c = { name = name, id = p.id, go = go, xf = rec.xf, rec = rec }
@@ -57822,7 +58058,7 @@ function B.step(now)
                             CFG.molded.finish(name, c)
                             B.nest_gone(name, go)
                             B.n.nests_killed = B.n.nests_killed + 1
-                            B.note(name .. ": came out here, but the other player destroyed it already: gone")
+                            B.note(name .. ": came out here, but it was destroyed already: gone")
                         end)
                     end
                 end
@@ -59644,6 +59880,7 @@ re.on_frame(function()
     pcall(CFG.slow.update, now) -- (13.54: the slow walk of the level's scripts)
     pcall(CFG.doorbugs.update, now) -- (13.4: insects on doors)
     pcall(CFG.burn.update, now) -- (13.8: flames on enemies, nests)
+    pcall(CFG.spare.update, now) -- (13.86: one more body for each kind of nest)
     pcall(CFG.molded.wings, now) -- (13.4)
     pcall(CFG.bombs.update, now) -- (12.155: the tripwire bombs)
     pcall(CFG.rbomb.update, now) -- (13.53: the remote bombs somebody puts down)
