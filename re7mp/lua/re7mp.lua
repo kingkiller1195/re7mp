@@ -10287,7 +10287,9 @@ find_health = function(e)
         local dmg_comp
         for _, c in ipairs(comps:get_elements()) do
             local full = c:get_type_definition():get_full_name()
-            if full:find("^app%.Em%d+Status$") or full == "app.EnemyStatus" then
+            -- (13.97, 24 Dec, SEEN in two copies) NOT A HERO'S ENEMIES WERE NEVER SHOWN TO THE JOINER. They carry app.CH8Em4000Status (End of Zoe: app.CH9Em5700Status), not app.Em4000Status, so none was found, every
+            -- snapshot said "a placeholder, not something you can fight" (flags 5), and the joiner took no copy: a Molded beside the host, nothing in the joiner's game. All these name patterns take CH8 and CH9 now.
+            if full:find("^app%.[CH89]*Em%d+Status$") or full == "app.EnemyStatus" then
                 e.status = e.status or c
                 local fname, sc = best_health_field(c, false)
                 if fname and (not best_sc or sc < best_sc) then e.hp_comp, e.hp_field, best_sc = c, fname, sc end
@@ -10301,7 +10303,7 @@ find_health = function(e)
                 dmg_comp = dmg_comp or c
                 e.dmg_comp = e.dmg_comp or c -- the joiner's hits are applied through it
             end
-            if full:find("DamageController$") or full:find("^app%.Em%d+Status$") then
+            if full:find("DamageController$") or full:find("^app%.[CH89]*Em%d+Status$") then
                 for _, hv in ipairs(fields_of_type(c, "app.HealthInfo")) do
                     local fname, sc = best_health_field(hv[2], true)
                     if fname and (not best_sc or sc < best_sc) then
@@ -10541,7 +10543,7 @@ function CFG.deadhide.free_molded(it)
             if ok and b == a then D.n.molded_named = (D.n.molded_named or 0) + 1 return end
         end
         for _, k in pairs(CFG.molded.copies) do if k.addr == a then return end end
-        local ac = CFG.molded.find_comp(go, "app.EnemyActionController", "^app%.Em%d+ActionController$")
+        local ac = CFG.molded.find_comp(go, "app.EnemyActionController", "^app%.[CH89]*Em%d+ActionController$")
         pcall(tracer.crumb, "molded", "recoveryAll of a dead body")
         local okr = ac ~= nil and pcall(ac.call, ac, "recoveryAll")
         pcall(tracer.crumb, "clean", "molded body recovered")
@@ -11162,7 +11164,7 @@ end
 local start_driving
 do
 local DRIVE_OFF = {
-    "^app%.Em%d+Think$", "^app%.Em%d+Order$", "^app%.Em%d+%.Em%d+ActionController$", "^app%.MovementController$",
+    "^app%.[CH89]*Em%d+Think$", "^app%.[CH89]*Em%d+Order$", "^app%.[CH89]*Em%d+%.Em%d+ActionController$", "^app%.MovementController$",
     "^via%.physics%.CharacterController$", "^app%.CommandActionController$", "^app%.Command%.CommandUpdater$",
     "^app%.Command%.CommandRequester$",
 }
@@ -15494,7 +15496,7 @@ CFG.limb = {
         "app.AI.MoldedCommonBoard", "app.AI.MoldedCommonBoard.LostPartsUnit", "app.Em4000.Action.LostParts", "app.Em4000LostPartsUserData", "app.Em4000LostPartsUserData.Unit",
         "app.Em4100LostPartsUserData", "app.Em4200LostPartsUserData", "app.CH9MoldedActionController", "app.CH9MoldedActionController.LostPartsWork",
     },
-    PATS = { "^app%.Em4[012]00ActionController$", "^app%.MoldedActionController$", "^app%.CH%dMoldedActionController$", "EnemyLostPartsController$" },
+    PATS = { "^app%.[CH89]*Em4[0-6]%d0ActionController$", "^app%.MoldedActionController$", "^app%.CH%dMoldedActionController$", "EnemyLostPartsController$" },
     recs = {},               -- body name -> { addr, ctls, ctls_at, mask, sent, sent_at, heard, apply = { [part] = state }, ... }
     pending = {},            -- body name -> { mask, at }: what the other side said is lost, not yet (all) done here
     how = {},                -- controller type name -> what was found in its definition
@@ -25250,6 +25252,9 @@ end
 -- (requestRestart has no jump for the story). A Continue is not told: the death before it was.
 function CFG.retry.hook_story()
     local R = CFG.retry
+    -- (13.97) End of Zoe's pause menu has this step again as its own and never calls the main one (read in re7.exe); it loads through the same loadFileAutoRequest. Not a Hero has a menu and a save manager of its own
+    -- (CH8PauseMenu.CH8updateStepRestart, CH8SaveManager): not shared yet. NOT run.
+    if sdk.find_type_definition("app.CH9PauseMenu") then pcall(hook_method, "app.CH9PauseMenu", "updateStepRestart", function() R.in_menu = true end, function() R.in_menu = false end) end
     return hook_method("app.PauseMenu", "updateStepRestart", function() R.in_menu = true end, function() R.in_menu = false end)
         and hook_method("app.SaveDataManager", "loadFileAutoRequest", function()
             if R.in_menu then R.in_menu = false R.on_call("the pause menu's Retry", "save") end
@@ -28722,6 +28727,14 @@ function H.lock_install_hooks()
             if ok then K.installed[#K.installed + 1] = name
             else K.missing[#K.missing + 1] = name end
         end
+        -- (13.97) Joe's (End of Zoe) updateActionTrack does not call the main game's (read in re7.exe): his needs its own, or a downed Joe walks on. NOT run
+        local td9 = sdk.find_type_definition("app.CH9PlayerSequenceManager")
+        if td9 then
+            H.lock_hook("app.CH9PlayerSequenceManager", td9, "updateActionTrack", nil, function(retval)
+                if L.want and K.on and not H.lock_hot("hook:ch9") then pcall(H.lock_close, "hook:ch9") end
+                return retval
+            end)
+        end
         if not td_seq then K.error = "app.PlayerSequenceManager type not found"
         elseif #K.installed == 0 then K.error = "no update method found on app.PlayerSequenceManager (see the method list)" end
         say("weapon lock: gates closed after " .. (#K.installed > 0 and table.concat(K.installed, ", ") or "nothing") .. " of the sequence manager")
@@ -28736,10 +28749,15 @@ function H.lock_install_hooks()
         elseif skip == nil then
             G.error = "this REFramework can't skip a call"
         else
-            for _, name in ipairs(L.GUN_TRY) do
-                local tag = "gun:" .. name
+            -- (13.97) Chris's tryAimStart does not call the main game's (read in re7.exe; his tryAttack and shoot do): hooked as well, or a downed Chris still aims. NOT run
+            local rows, td8 = {}, sdk.find_type_definition("app.CH8PlayerGun")
+            for _, name in ipairs(L.GUN_TRY) do rows[#rows + 1] = { "app.PlayerGun", td, name } end
+            if td8 then rows[#rows + 1] = { "app.CH8PlayerGun", td8, "tryAimStart" } end
+            for _, row in ipairs(rows) do
+                local name = row[3]
+                local tag = "gun:" .. (row[2] == td and "" or "ch8 ") .. name
                 local skipped_now = false
-                local ok = H.lock_hook("app.PlayerGun", td, name, function(args)
+                local ok = H.lock_hook(row[1], row[2], name, function(args)
                     skipped_now = false
                     if L.want and G.on and not H.lock_hot(tag) then
                         skipped_now = true
@@ -33121,7 +33139,7 @@ function CFG.molded.brain(c, on)
         if c.cac == nil then c.cac = M.find_comp(c.go, "app.CommandActionController", "CommandActionController$") or false end
         if c.cac then pcall(c.cac.call, c.cac, "set_Enabled", on) end
     end
-    if c.order == nil then c.order = M.find_comp(c.go, "app.EnemyOrder", "^app%.Em%d+Order$") or false end
+    if c.order == nil then c.order = M.find_comp(c.go, "app.EnemyOrder", "^app%.[CH89]*Em%d+Order$") or false end
     if c.order then
         if M.owner == nil then
             local oko, ms = pcall(function() return sdk.create_managed_string("re7mp") end)
@@ -33514,7 +33532,7 @@ function CFG.molded.finish(name, c)
     -- (Em4000DamageController.get_isEnableDie) a deadly hit leaves 1 health. The copy then stood on without its head, its own AI back on. selfDie is the game's own death that asks none of these.
     if not done and tostring(name):match("^[Ee]m4") then
         local oks, err = pcall(function()
-            local ac = M.find_comp(c.go, "app.EnemyActionController", "^app%.Em%d+ActionController$")
+            local ac = M.find_comp(c.go, "app.EnemyActionController", "^app%.[CH89]*Em%d+ActionController$")
             why = tostring(why) .. ", reactions forbidden " .. tostring(ac:call("get_isForbidDamageReaction")) .. ", health " .. tostring(read_health(rec))
             ac:call("selfDie", sdk.find_type_definition("app.EnemyActionController.SelfDieReasonType"):get_field("Force"):get_data(nil))
         end)
@@ -36023,18 +36041,24 @@ function CFG.mbank.name_of(m, bank, motion)
     return name and name:sub(1, 80) or nil
 end
 
+-- (13.97, 24 Dec, SEEN in two copies of Not a Hero) CHRIS STOOD WITH HIS ARMS DOWN AND NO GUN UP. He was refused below, so his "mot" message (what the legs play, and which weapon set) never went out, and the
+-- gun pose, which did arrive, is only played on top of that one (CFG.gmot.gun_synth). His clips are a bank of his own (CH8/Animation/Player/pl1000/pl1000.motbank) with Ethan's numbers in it: the other body, which
+-- is Chris too, plays them from that bank (CFG.gmot.capture). With it: right hand 0.89 -> 1.45 m, both arms on the pistol. Joe and Zoe by the same rule once their bank carries their name: NOT seen.
+CFG.mbank.OWN_BANK = { chris = "pl1000.motbank", joe = "pl9000.motbank", zoe = "pl3400.motbank" }
+
 -- Ethan's own Motion component, only while I play him.
 function CFG.mbank.motion_of_player()
     local go = mgr and mgr.player
     if go == nil then return nil end
     local okw, who = pcall(CFG.who.playing)
     -- (13.51) Mia and the tape's Clancy play from Ethan's own bank and joint map (23 Dec report): their clips and weapon set are read and sent like his
-    if not okw or not (who == "ethan" or who == "mia" or who == "clancy") then return nil end
+    local own = okw and CFG.mbank.OWN_BANK[who]
+    if not okw or not (who == "ethan" or who == "mia" or who == "clancy" or own) then return nil end
     local ok, m = pcall(function() return go:call("getComponent(System.Type)", sdk.typeof("via.motion.Motion")) end)
     if not ok or m == nil then return nil end
     if who ~= "ethan" then
         local okb, p = pcall(function() return tostring(m:call("get_MotionBankAsset"):call("get_ResourcePath")) end)
-        if not okb or not p:lower():find("pl0000/pl0000.motbank", 1, true) then return nil end
+        if not okb or not p:lower():find(own or "pl0000/pl0000.motbank", 1, true) then return nil end
     end
     return m, go
 end
@@ -36091,6 +36115,7 @@ end
 function CFG.mbank.save(now)
     local M = CFG.mbank
     if not M.dirty or now - M.save_at < M.SAVE_EVERY then return end
+    if CFG.mbank.OWN_BANK[CFG.who.playing() or ""] then return end -- (13.97) what is counted while I play Chris or Joe is not written into the list of Ethan's clips
     M.save_at, M.dirty = now, false
     local rows = {}
     for _, r in pairs(M.ids) do rows[#rows + 1] = r end
@@ -36667,6 +36692,9 @@ function CFG.gmot.capture(now)
     G.src_at = now
     local m, go = CFG.mbank.motion_of_player()
     local who = "ethan"
+    local dlc = CFG.who.playing()
+    dlc = CFG.mbank.OWN_BANK[dlc or ""] and dlc or nil -- (13.97) a DLC character with a bank of their own: both players are that one, so the other body takes that bank, not Ethan's from before
+    if m and dlc then who = dlc end
     if not m then
         go = mgr and mgr.player
         if go == nil then G.src_why = "my player is not found yet" return G.src ~= nil end
@@ -36676,7 +36704,7 @@ function CFG.gmot.capture(now)
     end
     local okad, addr = pcall(function() return go:get_address() end)
     addr = okad and addr or nil
-    if G.src and G.src.who == "ethan" and who ~= "ethan" and G.kept_for ~= who then -- (13.38) see below
+    if G.src and G.src.who == "ethan" and who ~= "ethan" and not dlc and G.kept_for ~= who then -- (13.38) see below
         G.kept_for = who
         local kb, kj
         pcall(function() kb = m:call("get_MotionBankAsset"):call("get_ResourcePath") end)
@@ -36687,7 +36715,7 @@ function CFG.gmot.capture(now)
         -- fix (his own clips, or Ethan's on a body with other proportions), and no file says: this line does.
         G.note(string.format("my player is %s now: its Motion has bank asset %s and joint map %s; Ethan's are kept for the stand-in", tostring(who), tostring(kb), tostring(kj)), true)
     end
-    if G.src and ((addr ~= nil and G.src.addr == addr) or (addr == nil and G.src.go == go) or (G.src.who == "ethan" and who ~= "ethan")) then return true end
+    if G.src and ((addr ~= nil and G.src.addr == addr) or (addr == nil and G.src.go == go) or (G.src.who == "ethan" and who ~= "ethan" and not (dlc and m))) then return true end
     pcall(tracer.crumb, "gmot", "read my player's bank asset and joint map")
     local ba, jm
     pcall(function() ba = m:call("get_MotionBankAsset") end)
@@ -45857,7 +45885,7 @@ function T.think_of(root)
     local key = root.addr
     local c = key and T.comps[key]
     if c ~= nil then return c or nil end
-    c = CFG.molded.find_comp(root.go, "app.EnemyThinkBase", "^app%.Em%d+Think$") or false
+    c = CFG.molded.find_comp(root.go, "app.EnemyThinkBase", "^app%.[CH89]*Em%d+Think$") or false
     if key then T.comps[key] = c end
     return c or nil
 end
@@ -50154,7 +50182,7 @@ end
 -- every entry handed back to requestThinkOn as the very object (the other mod: a string or a new instance does not empty it). Only at a quiet moment. Returns how many calls went through, or 0 and why not.
 function O.clear_think_off(name, root, now)
     if O.not_live(now) then return 0, "not a quiet moment" end
-    local order = CFG.molded and CFG.molded.find_comp(root.go, "app.EnemyOrder", "^app%.Em%d+Order$")
+    local order = CFG.molded and CFG.molded.find_comp(root.go, "app.EnemyOrder", "^app%.[CH89]*Em%d+Order$")
     if not order then return 0, "no order component" end
     local cleared = 0
     O.crumb("clearing the think-off entries of " .. name)
@@ -50200,8 +50228,8 @@ function O.probe(name, root)
         local motion = CFG.eanim and CFG.eanim.motion_of(go)
         P.motion_on = on_of(motion)
         P.motion_fsm_on = on_of(CFG.molded.find_comp(go, "via.motion.MotionFsm", "MotionFsm$"))
-        local think = CFG.molded.find_comp(go, "app.EnemyThinkBase", "^app%.Em%d+Think$")
-        local order = CFG.molded.find_comp(go, "app.EnemyOrder", "^app%.Em%d+Order$")
+        local think = CFG.molded.find_comp(go, "app.EnemyThinkBase", "^app%.[CH89]*Em%d+Think$")
+        local order = CFG.molded.find_comp(go, "app.EnemyOrder", "^app%.[CH89]*Em%d+Order$")
         P.think_on, P.order_on = on_of(think), on_of(order)
         for _, who in ipairs({ order, think }) do
             if who ~= nil and P.is_think_off == nil then
@@ -50265,7 +50293,7 @@ function O.kick_brain(root)
     if ok1 and fsm ~= nil then pcall(fsm.call, fsm, "set_Enabled", true) end
     local owner = O.owner_string()
     if owner ~= nil and CFG.molded then
-        local order = CFG.molded.find_comp(root.go, "app.EnemyOrder", "^app%.Em%d+Order$")
+        local order = CFG.molded.find_comp(root.go, "app.EnemyOrder", "^app%.[CH89]*Em%d+Order$")
         if order then pcall(order.call, order, "requestThinkOn", owner) end
     end
     return fsm
@@ -60529,6 +60557,12 @@ function S.install()
         local x = td and td:get_method("start")
         if m then m2 = x else m = x end
     end
+    -- (13.97) Not a Hero's level scripts bring its enemies out with an action of their own (the same fields; read in the dump): what the joiner walks into is told to the host here too. NOT run
+    for _, t in ipairs({ "app.fsm.CH8EnemyGenerate", "app.fsm.CH8EnemyGenerateCrossPosition" }) do
+        local td = sdk.find_type_definition(t)
+        local x = td and td:get_method("start")
+        if x then S.ch8 = S.ch8 or {} S.ch8[#S.ch8 + 1] = x end
+    end
     if not m then S.note("the action was not found") return end
     local function seen(args)
         if S.night_block(args[2], true) then return sdk.PreHookResult.SKIP_ORIGINAL end -- (13.94)
@@ -60542,6 +60576,7 @@ function S.install()
         return sdk.PreHookResult.CALL_ORIGINAL
     end
     S.hooked = pcall(sdk.hook, m, seen, function(r) return r end)
+    for _, x in ipairs(S.ch8 or {}) do if pcall(sdk.hook, x, seen, function(r) return r end) then S.hooked_ch8 = (S.hooked_ch8 or 0) + 1 end end
     if m2 then
         S.hooked_nightmare = pcall(sdk.hook, m2, seen, function(r) return r end)
         local up = sdk.find_type_definition("app.fsm.Nightmare.NightmareEnemyGenerate"):get_method("update")
