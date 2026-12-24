@@ -29,6 +29,14 @@ ok(E('(function() HEAR("n||Ann") return n(102) == "5" and n(107) == "" end)()'),
 ok(E('(function() NOW = 110 HEAR("n|4") return n(111) == "4" end)()'), "with two players, no name, as before")
 ok(E('(function() SENT = {} B.found_at = 120 B.tell_failed(120) B.found_at = 121 B.tell_failed(121) return #SENT == 1 and SENT[1] == "f|1" end)()'), "a failed look is told, once a visit")
 ok(E('(function() NOW = 200 HEAR("f|1") SENT = {} B.found_at = 201 B.tell_failed(201) return B.failed_at == 200 and #SENT == 0 end)()'), "one that failed because theirs did is not told back")
+# whose Marguerite she is on the joiner's side
+L.execute("""CH = 29 CFG.story.running_here = {} UP = false R = { name = "Em3101", go = { call = function() return UP end } } HIS = { alive = true } function own(t, e) return B.own(R, t, e) end
+W = CFG.bedroom.may_wake""")
+ok(E('own(1000, nil) and own(1001, { alive = true, inactive = true })'), "she is away: my game has her")
+ok(E('(function() UP = true return own(1010, HIS) and own(1020, HIS) end)()'), "she is up in both, no scene yet: still mine (no hand-over before her scene)")
+ok(E('(function() UP = false return own(1030, HIS) and own(1032, HIS) and not W("Em3101", "a cutscene is playing", 1032) end)()'), "his is up, mine is off: she gets 3 s")
+ok(E('(function() local a = own(1033.1, HIS) UP = true return a == false and own(1034, HIS) == false and W("Em3101", "a cutscene is playing", 1034) and not W("Em3101", "loading", 1034) end)()'), "then mine follows his, and is woken, until ...")
+ok(E('(function() return own(1040, { alive = true, inactive = true }) and own(1041, HIS) and not W("Em3101", "x", 1041) end)()'), "... his has gone")
 # holds
 L.execute("""enemy = { hit = { MSG = 9 }, GRAB_KINDS = { CommonKnee = 2 }, grabber = function() return {} end } BODY = {} OBJ3 = {}
 A = { mp = { obj = { [3] = { go = OBJ3 } } }, target_go = function() return BODY end } CFG.aim = A CFG.tgt = { positions = function() return nil, { x = 1, y = 1.6, z = 1 } end }""")

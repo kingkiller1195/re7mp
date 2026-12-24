@@ -7085,6 +7085,7 @@ function CFG.real.timer_tick(now)
     state.hidden_until, R.early, R.try_at = 0, nil, 0
 end
 
+CFG.real.LOADED_S = 3 -- (13.95)
 function CFG.real.file_body_waits(now)
     local R, B = CFG.real, CFG.body
     local packed = CFG.pack and CFG.pack.active(R.model) -- (10.1) from the full model pack: made from files, Ethan too
@@ -7097,6 +7098,13 @@ function CFG.real.file_body_waits(now)
         R.scene_over_at = R.scene_over_at or now
         if now - R.scene_over_at >= 1 then gate = nil end
     else R.scene_over_at = nil end
+    -- (13.95, 24 Dec, the owner: "the player model also doesnt load in very quick either") A SCENE DOES NOT HOLD THE BODY ANY MORE. Measured in two copies: Bedroom loaded at 20:20:36, the body begun at 20:22:37 and up
+    -- 1 s later; in between the game said "an event" or "a cutscene is playing" without a break (the film, tied to the bed). What broke bodies in 12.32 was a load and the title screen: those hold it as before, and
+    -- LOADED_S after a load.
+    if gate == "an event just started" or gate == "a cutscene is playing" then
+        local ended = CFG.busy and CFG.busy.ended_at
+        if not ended or now - ended >= R.LOADED_S then gate, R.n_in_scene = nil, (R.n_in_scene or 0) + 1 end
+    end
     if gate then
         local okf, srcf = false, nil
         if not packed then okf, srcf = pcall(B.find_one, R.model, true) end -- (13.53: it walks the whole scene, 50 to 70 ms every 2 s through a cutscene, and with the pack its answer is not used)
@@ -35598,7 +35606,7 @@ end
 -- the every-5-seconds check leaves the other player's body alone, so the two never rebuild it twice. Everything is in the debug file (health.model_settle).
 ----------------------------------------------------------------------------------------------
 CFG.settle = {
-    on = true, FIRST = 3, AGAIN = 1, MAX_REBUILDS = 2, WAIT_LOAD = 14, UP_WAIT = 35, -- (10.4: the first look 4 s -> 3 s, the looks after a rebuild 2 s -> 1 s)
+    on = true, FIRST = 3, QUICK_S = 0.5, AGAIN = 1, MAX_REBUILDS = 2, WAIT_LOAD = 14, UP_WAIT = 35, -- (10.4: the first look 4 s -> 3 s, the looks after a rebuild 2 s -> 1 s)
     BODY_WAIT = 5, -- (10.13) the MAIN body's own materials are waited for this long, not WAIT_LOAD: the 17 Nov file shows Mia's body without materials for 12+ s with no verdict at all
     -- (WAIT_LOAD: longer than the body module's own 10 s for a part, so it takes a part away first)
     stage = "idle",           -- idle | up (waiting for the body to be up) | clock (counting to the next look)
@@ -35697,6 +35705,7 @@ function CFG.settle.update(now)
             S.mat_moved = false -- (10.8) a body's slow first look does not count against the next body's pack files
             CFG.load.strikes = {}
             S.stage, S.look_at, S.load_wait_from = "clock", now + S.FIRST, nil
+            S.quick_at = now + S.QUICK_S -- (13.95)
             S.note(string.format("a body (%s) is up; looking at it in %d s", tostring(R.model), S.FIRST))
         end
         return
@@ -35717,6 +35726,20 @@ function CFG.settle.update(now)
     if S.stage ~= "clock" then return end
     if R.stage ~= "running" or not B.go then return end
     if S.model ~= R.model then S.stage = "idle" return end -- (it was switched again: that body's own start will count)
+    -- (13.95, 24 Dec, the owner: "the player model also doesnt load in very quick either") Seen in both copies: the first body of a character is put together a moment before its material file is loaded and never takes
+    -- it up (MaterialReady false, 0 materials: nothing to be seen), and it was made again only 8 s later; that second one was whole at once, the file being there by then. So it is asked QUICK_S after it is up, and
+    -- made again right away. Once, and not counted: the looks below go on as before.
+    if S.quick_at and now >= S.quick_at then
+        S.quick_at = nil
+        local okq, ready = pcall(function() return B.go:call("getComponent(System.Type)", sdk.typeof("via.render.Mesh")):call("get_MaterialReady") end)
+        if okq and ready == false then
+            S.quick = (S.quick or 0) + 1
+            S.stage, S.rebuilding, S.up_from = "up", true, now
+            S.note(string.format("the body (%s) came up before its materials were loaded: made again at once", tostring(R.model)))
+            pcall(R.retry)
+            return
+        end
+    end
     if now < S.look_at then return end
     pcall(tracer.crumb, "verify", "model settle")
     local waited_s = S.load_wait_from ~= nil and now - S.load_wait_from or 0
@@ -60933,10 +60956,7 @@ CFG.bedroom.left = {}
 CFG.bedroom.WAKE_S = 3
 function CFG.bedroom.may_wake(name, held, now)
     local B = CFG.bedroom
-    if held == "loading" or not tostring(name):match("^[Ee]m3101") or CFG.story.my_chapter() ~= B.CHAPTER then return false end
-    if now - (B.off_seen or -100) > 2 then B.off_since = now end -- (asked every moment while she is off and the host's is up: a gap is a new visit)
-    B.off_seen = now
-    return now - B.off_since >= B.WAKE_S
+    return held ~= "loading" and B.backup == true and tostring(name):match("^[Ee]m3101") ~= nil and CFG.story.my_chapter() == B.CHAPTER -- (see the end of CFG.bedroom.own)
 end
 function CFG.bedroom.own(root, now, e)
     local B = CFG.bedroom
@@ -60958,6 +60978,17 @@ function CFG.bedroom.own(root, now, e)
         B.left_at = nil
     end
     B.scene = nil
+    -- (13.95, 24 Dec, the owner: "marge is still invisible when she first comes through the door") NO HAND-OVER BEFORE A SCENE ANY MORE. Until her scene began she was driven with the host's clips; the scene then put its
+    -- own clip on her, and now and then the clip follower took that for a fault ("its clip was changed under it (0/0 instead of 10/1000): played again") 0.1 s before she was let go: the scene ran without her. All she
+    -- does in this episode are scenes of each game's own level, so she is my game's from the start. The host's only counts when his is up and mine has been off for WAKE_S (her visit did not start here), until his is gone.
+    local his = e and e.alive and not e.inactive
+    if not his then B.missing, B.backup = nil, nil return true end
+    if B.backup then return false end
+    if ok and there then B.missing = nil return true end
+    B.missing = B.missing or now
+    if now - B.missing < B.WAKE_S then return true end
+    B.backup, B.n.backup = true, (B.n.backup or 0) + 1
+    say("bedroom: she is up in the host's game and not here: mine follows the host's this time")
     return false
 end
 -- her questions: one answer for both (kind 80, "a|name|0..2"). Result is 3 until one is chosen; the game's own way to choose: notifyDecide on the menu, then requestClose. Whoever is in the bed is asked; when both are, the first answer counts.
