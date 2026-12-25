@@ -2,6 +2,30 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 65
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 65. These changes were tried with two to four linked copies of the game on one PC, not yet in a normal online session. If something arrives late or not at all when you play online, please send a bug report.
+
+**Performance, for everyone**
+
+- **The mod costs less than half of what it did per frame.** Slower processors gain the most, online too. In a test with two games on one PC, both ran about a quarter faster.
+
+**Local / split screen**
+
+- **New: a frame limit for all players** (30, 40, 60 or 120). It starts at 60. With 3 or 4 players it never goes above 60.
+- **New: Light mode**, a little softer picture for about a fifth less work for the graphics card. Off by default. Both can be changed while you play.
+- **4 players each get an equal quarter of the screen.** With 3 players, player 1 has one half and the others share the other half, as before.
+- Four games need a strong PC: 32 GB of memory with other programs closed.
+
+**3 and 4 players**
+
+- Fixed: when you stood very close to players 3 or 4, you looked through the inside of their bodies. They are hidden up close now, like the first other player.
+
+**Main game**
+
+- Fixed: a nest that burned down could come back for the joiner with 1 health. A destroyed nest now stays destroyed for both.
+- **Fixed: the fall from the breaking ladder is shown on the other player.** Until now they slid down standing up.
+
 ## v0.13 alpha 64
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 64.

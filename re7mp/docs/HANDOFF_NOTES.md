@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.996 (25 Dec, pushed, NOT released), by Claude 2: the script costs less than half (the owner: 60 fps is the standard)
+## 13.996 (25 Dec, v0.13 alpha 65), by Claude 2: the script costs less than half (the owner: 60 fps is the standard)
 
 - **Measured, quiet play in the old house, same place before and after:** two copies 5.8 -> 2.4 ms of script a frame, no limit 92 / 101 -> 119 / 127 fps. Limit 60, Light mode: four games 46 to 51 -> 55 to 58, three 54 to 57 -> 57 to 58. The rest is spread over many parts below 0.6 ms.
 - **Bridge files stay open for writing** (`FILES.put`, over the short `FILES.bwrite`): opening took 2.73 ms, writing 0.03. Written over in one piece, filled up with blanks, opened anew every 10 s. `Bridge::read_changed` reads again when the file changed while it was read. Windows shows the new time stamp of an open file at once (200 of 200).
@@ -11,7 +11,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 - **NOT tried:** a fight with four games, long sessions, two PCs. **Look at first if something is late or missing online:** `write_opens` against `writes` in the debug file, and `CFG.low.nr` (`rested`).
 - **Rig:** `twin/fprof.lua` (every module timed on its own, run it three times), `twin/whosends.py SECONDS`, `twin/wrec.lua` + `walkcmp.py` (the shown body against the real walk).
 
-## 13.995 (25 Dec, pushed, NOT released), by Claude 2: four on one PC: equal quarters, bodies hidden when close
+## 13.995 (25 Dec, in v0.13 alpha 65), by Claude 2: four on one PC: equal quarters, bodies hidden when close
 
 - **Four games in a loaded save, for the first time** (started by the launcher, the owner's PC: 32 GB, 6 cores). Reserved 50.7 GB at most; the page file grew by about 13 GB. Frame limit and Light mode reach all of them, with 3 and with 4, also while playing; 120 is held at 60 with 3 or 4.
 - **Four players: a quarter of the screen each** (the owner: "4 players must be equally divided amongst the screen"), 1 and 2 above, 3 and 4 below, vertical or horizontal split. Three as before (player 1 half). "A screen each" with a second screen is unchanged: player 1 has one alone. SEEN: 1280x720 each on 2560x1440.
@@ -20,7 +20,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 - **Where the script's time goes** (four games, standing still; `CFG.perf.marks` over 8 s, some parts counted twice): host about 9 ms a frame, joiners about 6, of 16.7. Largest that look avoidable: "flush messages" 1.25 ms in every game (`flush_messages` writes a 3 KB file up to 20 times a second, about 3 ms each time, in quiet play too: find who sends all the time), "phase: weapon mesh" 1.0 ms on the host against 0.08 elsewhere, "world modules" 0.8 to 1.0, "menu" 0.4. NOT changed: the message file is what online co-op runs on too.
 - **Rig:** `private-tests/local`: `four.py OUT` (all four windows in one picture), `pf.lua` (run twice: cost per part), `load3.py SLOT PLAYERS`.
 
-## 13.994 (25 Dec, pushed, NOT released), by Claude 2: splitscreen frame limit and Light mode
+## 13.994 (25 Dec, in v0.13 alpha 65), by Claude 2: splitscreen frame limit and Light mode
 
 - **Launcher, Local / split screen page:** "Frame limit" (30, 40, 60, 120; starts at 60) and "Light mode", on the row of the name (`IDC_LOC_FPS`, `IDC_LOC_LIGHT`; ini `local_fps`, `local_light`). Sent in `re7mp_local.json` as `fps` and `light`; without them the script keeps its old rule.
 - **Script (`CFG.localcoop`):** `calm` keeps the chosen limit (never below 20; 3 and 4 players at most 60), `lighten` sets the game's upscaler to Performance and puts the earlier value back. That value is kept in `re7mp_light.json`, in case RE7 writes the changed one into its own settings. Both looked at once a second.
@@ -30,7 +30,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 - **Launcher tests on Windows:** one check fails now and then here (4 runs of 5 on 25 Dec, passed on 13.996), `core_tests.cpp:1344` (TCP: the joiner after the host went and came back), also in the version before this change (3 runs). Not looked into.
 - Design and numbers: `docs/superpowers/specs/2026-12-25-splitscreen-light-design.md`. Plan for the non-RT game: `docs/NON_RT_PLAN.md`.
 
-## 13.993 (25 Dec, pushed, NOT released), by Claude 2: burnt nests, the fall from the breaking ladder; guest house and Andre checked
+## 13.993 (25 Dec, in v0.13 alpha 65), by Claude 2: burnt nests, the fall from the breaking ladder; guest house and Andre checked
 
 All in two running copies.
 - **A burnt nest stayed at the joiner with 1 health (SEEN 2 of 2, fixed, SEEN fixed for a fire of the joiner and for both at once).** The copy was killed when the host's died, but its own fire (slip damage) wrote the old health back 2 ms later (`setHealth`). `CFG.molded.put_out` before the kill; `CFG.deadhide.update` looks for 2 s and kills again (`came_back` in the debug file: 1 in the test). Molded end by the same function, so their "stuck on 1 hp" may be this too: NOT shown.
