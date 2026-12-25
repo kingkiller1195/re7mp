@@ -280,29 +280,59 @@ inline std::string framework_log_for_report(const std::string& log, size_t head 
     return out;
 }
 
-// (13.49, 22 Dec, the owner: "I want you to build a report a bug feature for re8, it only needs to collect the re2 framework log so its simpler than our one", "it should be the re2framework log
-// thats in the game folder just like re7") THE RESIDENT EVIL 8 REPORT: the note and re2_framework_log.txt from the folder with re8.exe, nothing else, and nothing is asked of the other player.
-// Names, Steam IDs and addresses are taken out by `who` (report_clean.hpp). Empty, with `why` in plain words, when there is no log to send.
+// (13.49, 22 Dec, the owner: "I want you to build a report a bug feature for re8 ...") THE RESIDENT EVIL 8 REPORT, from the folder with re8.exe; nothing is asked of the other player.
+// (13.98, 25 Dec, the owner gave the text a player reads and what goes in: kRe8ReportNotice) the note, re2_framework_log.txt, reframework\data\coopnet_status.txt and, after a crash, reframework_crash.dmp.
+// The files go in AS THEY ARE, with names, Steam IDs and the folder path in them: the notice says so before anything is made, and the zip stays on this computer until the player sends it.
+// The note's end lists each file with its time, or that it was not there. Empty, with `why` in plain words, when there is no log to send.
 constexpr const char* kFrameworkLogName = "re2_framework_log.txt";
-inline std::vector<std::pair<std::string, std::string>> re8_bug_files(const std::filesystem::path& game_dir, const std::string& note_text, std::string& why, ReportCleaner who = {}) {
+constexpr const char* kCoopNetStatusName = "coopnet_status.txt";
+constexpr const char* kCrashDumpName = "reframework_crash.dmp";
+constexpr const char* kRe8ReportNotice =
+    "If the game crashes, please send reframework_crash.dmp from the game folder before you start it again.\r\n\r\n"
+    "Back up your saves first, as with every test build. Send re2_framework_log.txt and reframework\\data\\coopnet_status.txt with any report. They show the players' Steam names and "
+    "SteamIDs, and your game folder's full path (which can include your Windows user name).\r\n\r\n"
+    "This report puts these files into one zip for you.";
+constexpr uintmax_t kRe8FileMax = 64u << 20;  // a bigger file is named in the note, not put in
+inline std::vector<std::pair<std::string, std::string>> re8_bug_files(const std::filesystem::path& game_dir, const std::string& note_text, std::string& why) {
     why.clear();
     std::error_code ec;
     if (game_dir.empty() || !std::filesystem::exists(game_dir / "re8.exe", ec)) {
         why = "the Resident Evil 8 folder is not known (the folder with re8.exe)";
         return {};
     }
-    std::string body;
-    {
-        std::ifstream f(game_dir / kFrameworkLogName, std::ios::binary);
-        if (f) body.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+    std::vector<std::pair<std::string, std::string>> out = {{"note.txt", ""}};
+    std::string list = "\r\nFiles in this report:\r\n";
+    const std::pair<const char*, std::filesystem::path> want[] = {{kFrameworkLogName, game_dir / kFrameworkLogName},
+                                                                  {kCoopNetStatusName, game_dir / "reframework" / "data" / kCoopNetStatusName},
+                                                                  {kCrashDumpName, game_dir / kCrashDumpName}};
+    for (const auto& [name, path] : want) {
+        std::error_code e1;
+        const uintmax_t size = std::filesystem::file_size(path, e1);
+        if (e1 || size == 0) {
+            if (name == kFrameworkLogName) {
+                why = std::string("there is no ") + kFrameworkLogName + " in the Resident Evil 8 folder yet (REFramework writes it when the game starts with the mod)";
+                return {};
+            }
+            list += std::string("  ") + name + (name == kCrashDumpName ? ": none (no crash was written down)\r\n" : ": not there\r\n");
+            continue;
+        }
+        if (size > kRe8FileMax) {
+            list += std::string("  ") + name + ": too big for this report (" + std::to_string(size >> 20) + " MB), please send it by itself\r\n";
+            continue;
+        }
+        std::string body;
+        {
+            std::ifstream f(path, std::ios::binary);
+            if (f) body.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+        }
+        std::error_code e2;
+        const auto age = std::filesystem::file_time_type::clock::now() - std::filesystem::last_write_time(path, e2);
+        const long long min = e2 ? -1 : std::chrono::duration_cast<std::chrono::minutes>(age).count();
+        list += std::string("  ") + name + ": " + std::to_string(body.size() / 1024) + " KB" +
+                (min < 0 ? std::string() : min < 120 ? ", written " + std::to_string(min) + " minutes ago" : ", written " + std::to_string(min / 60) + " hours ago") + "\r\n";
+        out.emplace_back(name, std::move(body));
     }
-    if (body.empty()) {
-        why = std::string("there is no ") + kFrameworkLogName + " in the Resident Evil 8 folder yet (REFramework writes it when the game starts with the mod)";
-        return {};
-    }
-    std::vector<std::pair<std::string, std::string>> out = {{"note.txt", note_text}, {kFrameworkLogName, std::move(body)}};
-    who.clean_files(out);
-    out[1].second = framework_log_for_report(out[1].second);  // (shortened last: a cut through a Steam ID would leave half of it)
+    out[0].second = note_text + list;
     return out;
 }
 

@@ -3805,7 +3805,7 @@ static void test_installer(const fs::path& tmp) {
         v.clean_files(r);
         CHECK(r[0].second == "[CoopNet] steam self=(Steam ID 1) ((name 1)) peers=steam:(Steam ID 2)\r\n(name 1) is up\r\n");
     }
-    {   // (13.49) the Resident Evil 8 report: the note and re2_framework_log.txt from the folder with re8.exe, nothing else
+    {   // (13.49, 13.98) the Resident Evil 8 report: the note, the log, coopnet_status.txt and the crash dump, as they are
         const fs::path g8 = tmp / "re8_bug";
         fs::create_directories(g8);
         std::string why;
@@ -3816,8 +3816,16 @@ static void test_installer(const fs::path& tmp) {
         std::ofstream(g8 / "re2_framework_log.txt", std::ios::binary) << "[info] at C:\\Users\\some one\\x\r\n[CoopNet] up\r\n";
         std::ofstream(g8 / "other.txt") << "not this one";
         const auto fl = re8_bug_files(g8, "it broke", why);
-        CHECK(fl.size() == 2 && why.empty() && fl[0].first == "note.txt" && fl[0].second == "it broke" && fl[1].first == "re2_framework_log.txt" &&
-              fl[1].second == "[info] at C:\\Users\\(name)\\x\r\n[CoopNet] up\r\n");
+        CHECK(fl.size() == 2 && why.empty() && fl[0].first == "note.txt" && fl[0].second.rfind("it broke", 0) == 0 && fl[1].first == "re2_framework_log.txt" &&
+              fl[1].second == "[info] at C:\\Users\\some one\\x\r\n[CoopNet] up\r\n");
+        CHECK(fl[0].second.find("coopnet_status.txt: not there") != std::string::npos && fl[0].second.find("reframework_crash.dmp: none") != std::string::npos);
+        fs::create_directories(g8 / "reframework" / "data");
+        std::ofstream(g8 / "reframework" / "data" / "coopnet_status.txt", std::ios::binary) << "peer Ana 76561197999999999\r\n";
+        const std::string dump("MDMP\0\x1a\r\n\xff", 9);
+        std::ofstream(g8 / "reframework_crash.dmp", std::ios::binary).write(dump.data(), static_cast<std::streamsize>(dump.size()));
+        const auto f4 = re8_bug_files(g8, "it broke", why);
+        CHECK(f4.size() == 4 && f4[2].first == "coopnet_status.txt" && f4[2].second == "peer Ana 76561197999999999\r\n" && f4[3].first == "reframework_crash.dmp" && f4[3].second == dump);
+        CHECK(f4[0].second.find("reframework_crash.dmp: 0 KB, written 0 minutes ago") != std::string::npos);
     }
     // (13.14) Is the mod in the folder this program's? (what the window asks when it opens, when a folder is picked and on Start)
     {

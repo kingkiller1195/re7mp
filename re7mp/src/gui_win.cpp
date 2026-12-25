@@ -211,7 +211,7 @@ enum : int {
     IDC_BAL_RESET = 1099,
     IDC_LOBBY4 = 1100,       // (13.24) "4-player lobby (experimental)" under Give host (alpha channel only)
     IDC_INVITE = 1101,       // (13.24) "Invite friends..." (the friend picker, sending Steam's invite, for the lobby)
-    IDC_RE8_BUG = 1102,      // (13.49) "Report a bug..." on the Resident Evil 8 page: a zip of the note and re2_framework_log.txt
+    IDC_RE8_BUG = 1102,      // (13.49) "Report a bug..." on the Resident Evil 8 page: a zip of the note, re2_framework_log.txt, coopnet_status.txt and the crash dump
     IDC_BAL_TAB_PRESETS = 1200,  // (13.55) the two tabs of the balancing page, and what is on them
     IDC_BAL_TAB_ADV = 1201,
     IDC_BAL_NOTE = 1202,
@@ -2340,7 +2340,8 @@ LRESULT CALLBACK bug_dlg_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
 
 bool ask_bug_note(std::wstring& note, const wchar_t* title = L"Report a bug",
                   const wchar_t* text = L"What went wrong? Where were you and what did you do? Your debug files and this note go into a zip; the other player's launcher sends "
-                                        L"theirs, and they are added to the same zip. Names, Steam IDs and addresses are taken out. Send that one zip on the Discord.") {
+                                        L"theirs, and they are added to the same zip. Names, Steam IDs and addresses are taken out. Send that one zip on the Discord.",
+                  int text_h = 54) {  // (13.98) a longer text: a higher window
     static bool registered = false;
     if (!registered) {
         WNDCLASSEXW wc{};
@@ -2356,7 +2357,8 @@ bool ask_bug_note(std::wstring& note, const wchar_t* title = L"Report a bug",
     BugDlg d;
     RECT pr{};
     GetWindowRect(g.hwnd, &pr);
-    const int W = S(480), H = S(300);
+    const int more = text_h - 54;
+    const int W = S(480), H = S(300 + more);
     HWND h = CreateWindowExW(WS_EX_DLGMODALFRAME, L"Re7mpBugNote", title, WS_POPUP | WS_CAPTION | WS_SYSMENU, pr.left + (pr.right - pr.left - W) / 2,
                              pr.top + S(120), W, H, g.hwnd, nullptr, g.inst, nullptr);
     if (!h) return false;
@@ -2366,10 +2368,10 @@ bool ask_bug_note(std::wstring& note, const wchar_t* title = L"Report a bug",
         SendMessageW(c, WM_SETFONT, reinterpret_cast<WPARAM>(g.font), TRUE);
         return c;
     };
-    child(L"STATIC", text, 0, 0, 12, 10, 450, 54, -1);
-    d.edit = child(L"EDIT", L"", ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN | WS_VSCROLL | WS_TABSTOP, WS_EX_CLIENTEDGE, 12, 68, 450, 140, 100);
-    child(L"BUTTON", L"Make the report", BS_DEFPUSHBUTTON | WS_TABSTOP, 0, 236, 220, 130, 30, IDOK);
-    child(L"BUTTON", L"Cancel", BS_PUSHBUTTON | WS_TABSTOP, 0, 372, 220, 90, 30, IDCANCEL);
+    child(L"STATIC", text, SS_NOPREFIX, 0, 12, 10, 450, text_h, -1);
+    d.edit = child(L"EDIT", L"", ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN | WS_VSCROLL | WS_TABSTOP, WS_EX_CLIENTEDGE, 12, 68 + more, 450, 140, 100);
+    child(L"BUTTON", L"Make the report", BS_DEFPUSHBUTTON | WS_TABSTOP, 0, 236, 220 + more, 130, 30, IDOK);
+    child(L"BUTTON", L"Cancel", BS_PUSHBUTTON | WS_TABSTOP, 0, 372, 220 + more, 90, 30, IDCANCEL);
     EnableWindow(g.hwnd, FALSE);
     ShowWindow(h, SW_SHOW);
     SetFocus(d.edit);
@@ -3453,13 +3455,12 @@ void on_re8_bug_button() {
     }
     std::wstring note;
     if (!ask_bug_note(note, L"Report a bug (Resident Evil 8)",
-                      L"What went wrong? Where were you and what did you do? This note and REFramework's log (re2_framework_log.txt) go into a zip. Names, Steam IDs and addresses are "
-                      L"taken out. The other player can make one too.")) return;
+                      widen(std::string(kRe8ReportNotice) + "\r\n\r\nWhat went wrong? Where were you and what did you do?").c_str(), 178)) return;
     const std::string id = bug_report_id();
     const Re8Install inst = inspect_re8_install(game);
     const std::string head = "Bug report " + id + " (Resident Evil 8)\r\nLauncher v" + std::string(kReleaseVersion) + "\r\nRE8 co-op version: " +
                              (inst.version.empty() ? std::string("not found") : inst.version) + "\r\n\r\n";
-    const auto files = re8_bug_files(game, head + narrow(note) + "\r\n", why, report_cleaner(true));
+    const auto files = re8_bug_files(game, head + narrow(note) + "\r\n", why);
     std::error_code ec;
     const fs::path dir = exe_dir() / L"bug reports";
     fs::create_directories(dir, ec);

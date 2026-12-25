@@ -4021,7 +4021,6 @@ items.SHARE_NAMES_NOTE = "one for both players: taken from the other world when 
 -- picks up their own hatch key again until the hatch itself is synced (the probe's automatic state machine watch is to show how it opens); no copy is given.
 -- (13.54) SHARED AGAIN, still without a copy: the hatch is synced since 12.136, and the files of 23 Dec show it: the host used the key, the joiner, who had none, got SelectSuccess > DoorOpen > EndState.
 items.COPY_NAMES = { ethancarkey = true } -- (13.98)
-items.copy_due, items.copy_at, items.COPY_EVERY_S, items.COPY_FOR_S = {}, -100, 3, 600
 -- (12.31i, 30 Nov night, the owner's notes) "share these story items, they no longer need using because of story sync": the fuse in the guest house, the bolt cutters (the id seen in the
 -- debug files is ChainCutter), all the tapes (FoundFootage000/030/040/050 ...), the ox statue in the garage, the antique coins (id Coin; a coin dropped by an enemy or the world counts as
 -- the same item), the steroids and the stabilisers, and the dog heads. They are taken out of the other player's world when one of you picks them up, like a herb: the other player does not
@@ -4409,6 +4408,14 @@ function remove_world_item(id, name, x, y, z)
         return
     end
     if lcat ~= nil and items.WEAPONS[lcat] then items.weapons_taken = items.weapons_taken + 1 end
+    if items.COPY_NAMES[tostring(id):lower():gsub("[^%w]", "")] and lying ~= nil then -- (13.98)
+        local n, readable = items.have_count(id)
+        if not (readable == true and (tonumber(n) or 0) > 0) then
+            local ok, why = items.take_mine(best, lying, id)
+            if not ok then item_note(string.format("%s took %s: yours stays lying there, take it yourself (%s)", state.remote_name or CFG.DEFAULT_NAME, id, tostring(why))) end
+            return
+        end
+    end
     items.suppress_until = os.clock() + 1
     items.suppress_why, items.suppress_at = "removed", { x, y, z } -- (13.40)
     local removed, how = pcall(function()
@@ -4423,20 +4430,6 @@ function remove_world_item(id, name, x, y, z)
     if removed then
         items.removed = items.removed + 1
         item_note(string.format("%s took %s: removed it here (%s)", state.remote_name or CFG.DEFAULT_NAME, id, how))
-        local lid = tostring(id):lower():gsub("[^%w]", "")
-        if items.COPY_NAMES[lid] and items.add_copy then -- (12.71) see COPY_NAMES
-            local have = 0
-            pcall(function() have = (items.have_count and items.have_count(id)) or 0 end) -- (give is declared further down: items.have_count is set next to give.total_of)
-            if have > 0 then
-                item_note(string.format("%s took %s: you have one already", state.remote_name or CFG.DEFAULT_NAME, id))
-            else
-                local okc, added, why = pcall(items.add_copy, id, 1)
-                items.copies = (items.copies or 0) + 1
-                item_note(string.format("%s took %s: a %s of your own is in your inventory (%s)", state.remote_name or CFG.DEFAULT_NAME, id, id,
-                    (okc and added) and "added" or ("could not add it: " .. tostring(okc and why or added))))
-                items.copy_due[id] = os.clock() -- (13.98) looked at again: a full bag gets it as soon as there is room
-            end
-        end
     else
         items.missed = items.missed + 1
         item_note(string.format("%s took %s: found it but could not remove it", state.remote_name or CFG.DEFAULT_NAME, id))
@@ -9471,23 +9464,37 @@ function items.take_out(id, n, done)
         if done then done(ok and r ~= false, r) end
     end
 end
--- (13.98) a copy that is not in the bag yet is given again until it is (COPY_FOR_S at most)
-function items.copy_tick(now)
-    if next(items.copy_due) == nil or now - items.copy_at < items.COPY_EVERY_S then return end
-    items.copy_at = now
-    if CFG.busy and CFG.busy.busy then return end
-    for id, at in pairs(items.copy_due) do
-        local n, readable = items.have_count(id)
-        if readable == true and (tonumber(n) or 0) > 0 or now - at > items.COPY_FOR_S then items.copy_due[id] = nil
-        elseif readable == true and now - at >= items.COPY_EVERY_S then
-            local ok, added = pcall(items.add_copy, id, 1)
-            if ok and added then item_note("there is room now: your own " .. id .. " is in your inventory") end
+-- (13.98) MY OWN ONE GOES INTO MY BAG BY THE GAME'S OWN PICK-UP. SEEN in two copies: add_to_inventory can only make a stack bigger that is in the bag already, so the joiner's key was taken out of the world and never came
+-- ("no EthanCarKey in the inventory to add it to"). READ in re7.exe: every pick-up ends in InteractObjectBase.insertInventry(player): the map mark, the sound, Inventory.addItem with the lying item. That is
+-- called here on the item that lies in my world. true = it is being done; false = it can not (no press on it, no room): it stays where it is and I can take it myself.
+function items.take_mine(go, item, id)
+    local press
+    local function look(t, depth)
+        while t ~= nil and not press do
+            for _, x in ipairs(CFG.mold.items(t:call("get_GameObject"):call("get_Components"))) do
+                if not press and x:get_type_definition():is_a("app.InteractObjectBase") then press = x end
+            end
+            if depth < 3 then look(t:call("get_Child"), depth + 1) end
+            t = depth > 0 and t:call("get_Next") or nil
         end
     end
+    local ok, room = pcall(function()
+        look(go:call("get_Transform"), 0)
+        return player_object():call("getComponent(System.Type)", sdk.typeof("app.Inventory")):call("isCanAddItem(app.Item)", item)
+    end)
+    if not ok or not press or room ~= true then return false, not press and "nothing to pick it up by" or (ok and "no room in your inventory" or tostring(room):sub(1, 80)) end
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+        items.suppress_until, items.suppress_why, items.suppress_at = os.clock() + 1, "removed", nil -- (mine is not told back as a find of my own)
+        pcall(tracer.crumb, "items", "my own " .. id .. " into my bag")
+        local done, err = pcall(function() return press:call("insertInventry(via.GameObject)", player_object()) end)
+        pcall(tracer.crumb, "clean", "bag call returned")
+        items.copies = (items.copies or 0) + 1
+        item_note(string.format("%s took %s: your own one is %s", state.remote_name or CFG.DEFAULT_NAME, id, done and "in your inventory too" or ("still lying there (" .. tostring(err):sub(1, 80) .. ")")))
+    end
+    return true
 end
 -- (13.98) its use is over (the garage fight): a key nobody needed any more is taken out of my bag
 function items.copy_over(id)
-    items.copy_due[id] = nil
     local n, readable = items.have_count(id)
     if readable ~= true or (tonumber(n) or 0) < 1 then return end
     items.take_out(id, 1, function(ok) item_note(id .. ": the fight is over, the spare one is " .. (ok and "taken out of your inventory" or "still in your inventory (it could not be taken out)")) end)
@@ -42080,7 +42087,11 @@ GS.OWN_STEPS = { ["900_Fsm_GarageBattle"] = { Prepare = true, PlayerGetInto = tr
     -- (13.97, 24 Dec, the owner: "When one player gets into the car it makes the other player sit where they are until the explosion") FOUR WERE MISSING, PROVEN in the 24 Dec host report (13.95): the host drove and
     -- told "CheckPlayerGetInto -> EnableInteractInCar" (1579.7: PlayerGetInto itself lasts an instant) and "-> WaitPlayerInCar"; the joiner's own Ethan was in the car's list from 1583.6 to 1615.9, and the joiner's
     -- script told the DRIVER's steps back ("WaitHitEnemy -> WaitHijack", 1602.7). READ: EnableInteractInCar is a SystemSet for the player of its own game, WaitPlayerInCar goes on to the engine by itself.
-    EnableInteractInCar = true, WaitPlayerInCar = true, DispNeedKey = true, PlayerGetOut = true, PlayerGetIntoCancel = true, CheckGetIntoAfterStartEngine = true, RestartPlayerDriving = true } }
+    EnableInteractInCar = true, WaitPlayerInCar = true, DispNeedKey = true, PlayerGetOut = true, PlayerGetIntoCancel = true, CheckGetIntoAfterStartEngine = true, RestartPlayerDriving = true,
+    -- (13.98, 25 Dec) TWO STEPS WITH ONE NAME. SEEN in two copies: the host took the key, his "CheckPlayerGetKey -> CheckPlayerGetInto" was copied, and when the joiner opened the car's door the engine ran at once
+    -- (CheckPlayerGetInto -> WaitHitEnemy, no key in the bag), with Ethan standing beside the car and his hands on a wheel that was not there. READ: the script has two CheckPlayerGetInto; a step is set by its
+    -- name, and that finds the first, which has no way to PlayerGetInto. With a key of his own (items.COPY_NAMES) each player's script comes to the right one by itself.
+    CheckPlayerGetInto = true, PrepareCheckPlayerGetInto = true, PrepareCheckGetInto = true } }
 function GS.own_step(name, to)
     local u = GS.OWN_STEPS[tostring(name)]
     return u ~= nil and u[tostring(to)] == true
@@ -63697,7 +63708,6 @@ re.on_frame(function()
     pcall(CFG.sflags.update, now) -- (12.9: the story flags, both ways; an error in it is counted in its own report)
     pcall(CFG.iuse.update, now) -- (12.9: items used on story gimmicks)
     pcall(CFG.sharedkey.update, now) -- (13.54: the two shared keys)
-    pcall(items.copy_tick, now) -- (13.98: my own car key)
     pcall(CFG.zoe.update, now) -- (13.68)
     pcall(CFG.intr.update, now) -- (12.11: buttons pressed by the other player)
     PF.mark("puzzles, story flags, item uses, buttons")
