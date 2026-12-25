@@ -26,7 +26,7 @@ The owner stopped Claude A here so that Claude 2 goes on. All of it is on `alpha
 - **VR Reloaded and the launcher:** "Install / update mod" asked to replace its `dinput8.dll` without saying that this breaks VR Reloaded. It is recognised now (`vr_reloaded_installed`: re7_vr_holster.lua and re7_vr_reload.lua) and left alone, nothing asked. All ten `re8vr` names our `addons/vr.lua` reads are in its `re8_vr.lua` as well. The two have NOT run together. The launcher compiles (Visual Studio), installer checks pass.
 
 - **Garage, from save 3 (seen):** the host presses the shutter's switch with the joiner 11.6 m off: the press is shared, the joiner is brought, both shutters open within a second (the "open it anyway" step was not needed: "left alone"). Jack kicks the cop's body in the joiner's game too (`CFG.house.cop`: `AttackDavePL`), no crash. My own blood and water come off the other's clothes (`CFG.house.pictures`: 6 pictures). NOT looked at: the car, driver and watcher.
-- **To look at:** right after that scene (c03e02_10) the joiner's Jack was "over 2 m from the host's in a cutscene just ended: put back on it" 400 times in 8 s, every frame while `@em3000_AttackDave_EM` ran: he may jitter for the joiner. Not judged by eye, not changed.
+- **No fault:** the joiner's "Em3000: over 2 m from the host's ... put back on it (400 times)" after a scene is a count of frames in which house Jack simply stays on the host's (13.51), at any distance. The line says so now, with the real distance.
 - Not a Hero's Retry: `CH8PauseMenu.CH8updateStepRestart` ends in the same `loadFileAutoRequest` as the others (re7.exe, +038d): hooked now, and **seen**: host's pause menu, Retry, Yes: both at the checkpoint within 5 s.
 - **Balancing in Not a Hero (seen):** the joiner's hit of 100 on an Em4000 takes 75 in both games, a hit of 100 on Chris 125. NOT seen: a spawn the joiner's own trigger sets off there (hooks in, `hooked_ch8` 2; no trigger ran where I stood), a downed Chris.
 
@@ -64,9 +64,17 @@ The owner stopped Claude A here so that Claude 2 goes on. All of it is on `alpha
 
 **After a crash look first at:** `CFG.house.cop`, `break_attic`, `reroot`, `pictures`, `CFG.anchor.pin`, Marguerite's ordered throw, the car's get-in, then the 13.97 rows of `GS.RUN_ON`. Noted, not checked: scripts with `app.TriggerInAction` do not run until their trigger fires, so older rows on such scripts may do nothing (`before` with `setExecute`); `600_3F_FatGenerate` (ship) is probably unshared too.
 
-### Questions for the owner
+### The owner's answers, 25 Dec, and what was built
 
-1. Breaking ladder: may it drop both? 2. Mia's stairs and axe: is being brought there enough, or must she hold both? 3. One dissection key for both: right? 4. Lucas's TVs: ask the other player "sit down too?" instead of fetching them? 5. LOSER: both arms or only the presser's? 6. Cutscene skip: (a) films only, when both press (recommended), (b) both hold a key and the scene runs fast, (c) jump to the end (advised against: softlocks).
+1. **Breaking ladder:** the ladder stays as it is, but the fall has to be seen on the other player. The fall has a list of its own (`SetModel/sm0089/motlist/sm0089_PL.motlist`, clip 1, 312 frames), and the "both in a cutscene" rule hid the body. Shown now, except when both fall in one spot (`CFG.scene_hide.check`). SEEN: that list, told by hand, plays on the joiner's body. Not seen: the real fall (the rig could not climb).
+2. **Mia at the beginning (stairs, axe):** leave alone, the owner comes back to it themself.
+3. **Dissection room:** one key for both is right.
+4. **Lucas's TV (`CFG.tvask`):** whoever sits goes on at once; the other is asked, Y / N, 15 s. Y: brought there and the chair is pressed for them. N or nothing: the TV runs on the other player's body, nobody is moved. The backyard TV fetches nobody since 13.65: unchanged.
+5. **LOSER:** on the arm of the one it wrote on (13.42). New: the other one's clown is ready again afterwards (`CFG.bday.clown_again`), so they can turn the key and get their own; then it writes on them in the first one's game too.
+6. **Films (`CFG.vsync`):** Y in both games. The film goes to its last moment and its sound is stopped, so the level action (`app.fsm.VideoDisp`) ends by itself. Mia's laptop video is a picture inside a played scene and is not offered. Played cutscenes: not touched.
+
+Check outside the game: `tools/lua_1397_owner.py`.
+
 
 ## 13.96 (24 Dec, v0.13 alpha 59), by Claude A: greenhouse Marguerite gone for the joiner
 

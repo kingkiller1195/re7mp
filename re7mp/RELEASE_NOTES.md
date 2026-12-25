@@ -19,18 +19,24 @@ One short section per release, newest first, written for players. The heading is
 
 - Checked in the game: damage, enemy health, stagger and speed follow your settings, and "off" gives the game's own numbers. It now works in Not a Hero too.
 
+**Skipping films**
+
+- **The big films can be skipped when both players press Y.** One yes is not enough: the other player sees that you want to skip. Only full-screen films, such as the drive at the start. Scenes played by the characters can not be skipped yet.
+
 **Guest house and main house (only the garage shutter and the cop were tried)**
 
 - Mia on the couch, the doll's noise, Mia walking past, and Pete and Andre in the tape should start for both players.
 - The garage shutter, the attic doors and window, the table Jack breaks and the kick at the cop should happen in both games.
 - In the garage, the player who only watches is no longer treated as the driver.
-- Fuse cabinet: the drawer should open for both. Two players on one ladder should see each other. Your wet or bloody clothes no longer show on the other player.
+- Fuse cabinet: the drawer should open for both. Two players on one ladder should see each other, and you should see your friend fall when the ladder breaks. Your wet or bloody clothes no longer show on the other player.
 
 **Old house and testing area (not tried yet)**
 
 - Marguerite's throw should work on the joining player. Nests keep burning after the flame stops, for both players.
 - The other player is brought to the birthday cake. The game no longer pulls you out of Lucas's TV chair too early.
 - The crawler's wall should break for both.
+- **Lucas's TV asks you now.** When one player sits down, the other can join with Y or stay free with N. Nobody is pulled to the chair any more, and nobody's video waits.
+- **LOSER:** only the player who used the clown gets the mark. The other one can use the clown afterwards and get their own.
 
 **Ship and mine (not tried yet)**
 

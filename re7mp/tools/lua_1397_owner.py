@@ -20,17 +20,19 @@ function video(result) local h = { r = result } function h:call(m, v) if m == "g
 L.execute(cut("CFG.vsync = { MSG = 39", "function CFG.vsync.report()"))
 L.execute(cut("CFG.tvask = {", "\nCFG.tapejoin = {"))
 L.execute('''V = CFG.vsync function film(on, t) NOW = t PLAYING = on V.at = -100 V.update(t) end
-function disp(c) SEEK, QUIET = nil, nil local m = { call = function(_, n, x) if n == "get_DurationTime" then return 45000 end SEEK = x end } local w = { call = function(_, n) QUIET = n end }
+function disp(c) SEEK, QUIET, STOP = nil, nil, nil local m = { call = function(_, n, x) if n == "get_DurationTime" then return 45000 elseif n == "stop" then STOP = true else SEEK = x end end } local w = { call = function(_, n) QUIET = n end }
   local a = { IsPlaying = true, MovieCompo = m, WwiseCompo = w, VideoControl = c } function a:get_field(n) return self[n] end return a end
 function y(t) NOW = t V.key(t) KEY[1] = true V.key(t) KEY = {} V.key(t) end''')
 L.execute('film(true, 1) V.receive("v|on") D = disp() V.draw(3)'); ok("both must say yes" in E("TEXT"), "a film for both: the question is on the screen")
-L.execute('y(4) V.before_film({ nil, D }) V.draw(4)'); ok(E("SEEK == nil and SENT[#SENT] == 'v|skip'") and "Waiting for Bo" in E("TEXT"), "my yes alone: the film goes on, the other player is told")
-L.execute('V.receive("v|skip") V.before_film({ nil, D })'); ok(E("SEEK == 44850 and QUIET == 'stopAll'"), "both said yes: to its last moment, its sound stopped")
-L.execute('film(false, 6) film(true, 7) D = disp() V.before_film({ nil, D })'); ok(E("SEEK == nil and V.my_vote == nil"), "the next film starts without votes")
-L.execute('V.receive("v|skip") V.draw(9)'); ok("Bo wants to skip" in E("TEXT") and E("SEEK == nil"), "their yes alone: I am asked, my film goes on")
+L.execute('y(4) V.before_film({ nil, D }) V.draw(4)'); ok(E("STOP == nil and SENT[#SENT] == 'v|skip'") and "Waiting for Bo" in E("TEXT"), "my yes alone: the film goes on, the other player is told")
+L.execute('V.receive("v|skip") V.before_film({ nil, D })'); ok(E("STOP and SEEK == nil and QUIET == 'stopAll'"), "both said yes: film and sound stopped")
+L.execute('NOW = 5 V.before_film({ nil, D })'); ok(E("SEEK == nil"), "a second later: nothing more")
+L.execute('NOW = 6.5 V.before_film({ nil, D })'); ok(E("SEEK == 44850000"), "still running after 2 s: put at its last moment, in microseconds")
+L.execute('film(false, 7) film(true, 8) D = disp() V.before_film({ nil, D })'); ok(E("STOP == nil and V.my_vote == nil"), "the next film starts without votes")
+L.execute('V.receive("v|skip") V.draw(9.8)'); ok("Bo wants to skip" in E("TEXT") and E("STOP == nil"), "their yes alone: I am asked, my film goes on")
 L.execute('film(false, 10) film(true, 11) C, H = video(0) V.before_update({ nil, C })'); ok(E("H.r == 1 and V.my_vote ~= nil"), "a yes in the game's own box is a vote")
-L.execute('V.receive("v|skip") V.before_film({ nil, disp(C) })'); ok(E("C.IsMovieCancel and SEEK == nil"), "a film with the game's own skip uses that")
-L.execute('film(false, 20) V.receive("v|off|3") film(true, 21) D = disp() y(23) V.before_film({ nil, D })'); ok(E("SEEK ~= nil"), "nobody else has a film: my yes is enough")
+L.execute('V.receive("v|skip") V.before_film({ nil, disp(C) })'); ok(E("C.IsMovieCancel and STOP == nil"), "a film with the game's own skip uses that")
+L.execute('film(false, 20) V.receive("v|off|3") film(true, 21) D = disp() y(23) V.before_film({ nil, D })'); ok(E("STOP"), "nobody else has a film: my yes is enough")
 L.execute('film(false, 30) KEY[1] = true film(true, 31) V.key(31) V.key(32)'); ok(E("V.my_vote == nil"), "Y held since before the film is no answer")
 L.execute('KEY = {}')
 L.execute('''T = CFG.tvask IB = { call = function(_, m) if m == "get_Enabled" then return true end PRESSED = m end }

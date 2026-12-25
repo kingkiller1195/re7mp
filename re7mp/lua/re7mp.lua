@@ -11935,7 +11935,7 @@ local function enemy_update(now, dt)
                 if okp and p and (tostring(root.name):match("^[Ee]m3000") or ((p.x - e.rx) ^ 2 + (p.z - e.rz) ^ 2) > (enemy.APART_M or 2) ^ 2) then
                     apart = true
                     enemy.n_apart = (enemy.n_apart or 0) + 1
-                    if enemy.n_apart == 1 or enemy.n_apart % 50 == 0 then enemy_note(string.format("%s: my copy is over %.0f m from the host's in %s: put back on it (%d times)", root.name, enemy.APART_M or 2, tostring(ev_why), enemy.n_apart)) end
+                    if enemy.n_apart == 1 or enemy.n_apart % 50 == 0 then enemy_note(string.format("%s: stays on the host's after a scene (%s, he is %.1f m from it; %d frames)", root.name, tostring(ev_why), math.sqrt((p.x - e.rx) ^ 2 + (p.z - e.rz) ^ 2), enemy.n_apart)) end
                 end
             end
             if not apart and (solo_why or (famx and CFG.pool.BOSS[famx])) then
@@ -44711,10 +44711,11 @@ function CFG.vsync.update(now)
 end
 -- (13.97, 25 Dec, the owner: "cutscene skipping for films only is a start") A FILM IS SKIPPED WHEN BOTH SAY YES (Y, or the game's own "Skip?" box where a film has one). READ in re7.exe: a full-screen film of the
 -- story is played by the level action app.fsm.VideoDisp, which waits until the film is over and then lets the story go on; its sound is a trigger of its own on the action's sound object (WwiseCompo). So the film is
--- put at its last moment and that sound is stopped: the game finds the film finished by itself, no step is jumped over. A film with an app.VideoControl (IsCutinCancel) has the game's own skip: IsMovieCancel.
+-- stopped (Movie.stop, what the game's own skip does) and its sound with it: the action finds the film finished by itself, no step is jumped over. Still running STOP_S later: put at its last moment (Movie.seek takes
+-- microseconds; the lengths are told in milliseconds: the first try gave it those and nothing happened). A film with an app.VideoControl (IsCutinCancel) has the game's own skip: IsMovieCancel.
 -- SEEN in two copies: the drive at the start (45 s) has no box and no control, both games tell each other that they watch it (kind 39). Mia's laptop video before it is not full-screen but a picture inside a played
 -- scene (skipped it only stands still): not offered. Cutscenes played by the game's figures are not touched. The other one has no film (any more): my yes counts at once.
-CFG.vsync.LEFT_MS, CFG.vsync.ASK_AFTER = 150, 1.5
+CFG.vsync.LEFT_MS, CFG.vsync.ASK_AFTER, CFG.vsync.STOP_S = 150, 1.5, 2
 function CFG.vsync.vote()
     local V = CFG.vsync
     if not V.mine or V.my_vote then return end
@@ -44735,17 +44736,23 @@ end
 -- app.fsm.VideoDisp.update, before the game's own: the film that runs, ended once both want it
 function CFG.vsync.before_film(args)
     local V = CFG.vsync
-    if not V.on or not V.mine or V.go or not V.agreed(os.clock()) then return end
+    local now = os.clock()
+    if not V.on or not V.mine or V.go == "done" or (V.go and now - V.go < V.STOP_S) or not V.agreed(now) then return end
     local a = sdk.to_managed_object(args[2])
     if a == nil or a:get_field("IsPlaying") ~= true then return end
     local m, c = a:get_field("MovieCompo"), a:get_field("VideoControl")
     if m == nil then return end
-    V.go = true
+    if V.go then
+        V.go = "done"
+        local len = tonumber(m:call("get_DurationTime")) or 0
+        if len > V.LEFT_MS then m:call("seek", (len - V.LEFT_MS) * 1000) end
+        V.note("the film still ran after the stop: put at its last moment")
+        return
+    end
+    V.go = now
     if c ~= nil then c:set_field("IsMovieCancel", true)
     else
-        local len = tonumber(m:call("get_DurationTime")) or 0
-        if len <= V.LEFT_MS then V.note("the film does not say how long it is: not skipped") return end
-        m:call("seek", len - V.LEFT_MS)
+        m:call("stop")
         local w = a:get_field("WwiseCompo")
         if w ~= nil then w:call("stopAll") end
     end
