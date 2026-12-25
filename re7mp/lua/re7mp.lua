@@ -62187,8 +62187,46 @@ function CFG.lucasgas.install()
     end
 end
 pcall(CFG.lucasgas.install)
+-- (14.01, 25 Dec) THE ENDING IS FOR BOTH. SEEN in Not a Hero: the joiner reached the last step (c08_MainFlow 900), their game went straight into the load and the last film, and the number was gone before it
+-- was ever read: the host was left standing in the last room for good. So: my story part was at LASTS' step <from> or later, it is gone with a load, no game over and no Retry, and a film runs: the other
+-- game is told ("e|chapter", three times) and runs the last step itself.
+CFG.ending = { LASTS = { [35] = { flow = "c08_MainFlow", from = 800, last = 900 } }, n = { told = 0, done = 0 } }
+function CFG.ending.tick(now)
+    local E, ch = CFG.ending, CFG.story.my_chapter()
+    local L = ch and E.LASTS[ch]
+    if E.say_left and now >= E.say_at then
+        net_send(CFG.lucasgas.MSG, "e|" .. E.say_ch)
+        E.say_left, E.say_at = E.say_left > 1 and E.say_left - 1 or nil, now + 3
+    end
+    if L then
+        local num
+        for _, f in pairs(CFG.flow and CFG.flow.flows or {}) do if tostring(f.name) == L.flow then num = tonumber(f.num) end end
+        if num then E.near_at = num >= L.from and not CFG.busy.busy and now or (num >= L.from and E.near_at or nil) if num < L.from then E.told_at = nil end
+        elseif E.near_at and now - E.near_at < 25 and not E.told_at and CFG.movie and CFG.movie.flag == true
+            and not CFG.retry.over_at and now - (CFG.retry.shared_at or -100) > 40 and peer_present(now) then
+            E.told_at, E.say_left, E.say_at, E.say_ch = now, 3, now, ch
+            E.n.told = E.n.told + 1
+            say("the ending has begun here: the other player is told")
+        end
+    end
+    local w = E.want
+    if w then
+        if now - w.at > 60 or not L or w.ch ~= ch then E.want = nil return end
+        if CFG.busy.busy or (CFG.guard and CFG.guard.why(now) and now - w.at < 20) then return end
+        for _, f in pairs(CFG.flow and CFG.flow.flows or {}) do if tostring(f.name) == L.flow and (tonumber(f.num) or 0) >= L.last then E.want = nil return end end
+        E.want = nil
+        E.n.done = E.n.done + 1
+        say("the ending has begun for the other player: my last step is taken too")
+        CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+            for _, c in ipairs(CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.GameFlowActiveControl"))) or {}) do
+                if tostring(c:call("get_GameObject"):call("get_Name")) == L.flow then pcall(function() c:call("sendNo", L.last) end) end
+            end
+        end
+    end
+end
 function CFG.lucasgas.tick()
     local G = CFG.lucasgas
+    pcall(CFG.ending.tick, os.clock())
     if not G.tell then return end
     net_send(G.MSG, G.tell)
     G.n.told = G.n.told + 1
@@ -62196,6 +62234,12 @@ function CFG.lucasgas.tick()
     G.tell = nil
 end
 net_on(CFG.lucasgas.MSG, function(p)
+    local ech = tonumber(tostring(p):match("^e|(%d+)$"))
+    if ech then
+        local E = CFG.ending
+        if CFG.story.my_chapter() == ech and not E.told_at and not E.want and os.clock() - (E.heard_at or -100) > 30 then E.want, E.heard_at = { ch = ech, at = os.clock() }, os.clock() end
+        return
+    end
     if state.role == "host" or CFG.story.my_chapter() ~= 35 then return end
     CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
         for _, c in ipairs(CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.CH8Em4500ActionController"))) or {}) do
