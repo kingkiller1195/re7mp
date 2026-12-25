@@ -10,7 +10,12 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 25 Dec, Claude 2: 13.98 = v0.13 alpha 61 on the owner's word. START HERE
+### 25 Dec, Claude 2: 13.99 = v0.13 alpha 62 released; 14.00 pushed, not released. START HERE
+
+- Alpha 62: Ethan Must Die, Jack's 55th Birthday, Versus line. Seen in two copies.
+- 14.00 waits for a look at "Try again" and at the scissors Jack (HANDOFF_NOTES 14.00). In-game testing stopped: the PC was out of memory, restart it first.
+
+### 25 Dec, Claude 2: 13.98 = v0.13 alpha 61 on the owner's word
 
 - What was tried and what was not: the last points of HANDOFF_NOTES, 13.98. Waiting: VR Reloaded's author (permission), a headset session.
 

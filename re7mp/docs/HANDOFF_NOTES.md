@@ -1,5 +1,14 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 14.00 (25 Dec, pushed, NOT released, not run in a game), by Claude 2: Try again in the tapes, enemy names of Not a Hero
+
+- **"Try again" after dying in Nightmare was a softlock (SEEN on 13.99).** The game's restart calls `newGameRequest_Chapter7` itself; the mod held it as a new episode and made it again 3 s later, with the tape loaded: flags wiped, both stood in the opening scene, wave 5's scripts ran on. The call passes now while a shared restart runs. NOT seen after the change.
+- **Not a Hero:** `Em4000Blade` is known by name, `Em4400`, `Em4450`, `Em4460`, `Em4600` are no bosses, `Em4400` has a fall. Read in its level files, NOT run.
+- **Nightmare on 13.99, SEEN:** waves 1 to 5 in step in both, wave 2's Jack dies in both, an oil can and a gas trap built and set off by the joiner go off in both, the scissors Jack executes the host and both get the same results page.
+- **OPEN, scissors Jack (`Em8001`):** the joiner's stood up to 2 m off the host's once he fought. With him called out on the host alone the joiner had none. The log never says the joiner took him over (that line is capped, so this is no proof). Next: `requestSpawn` in both, then read the joiner's record of him.
+- **NOT reached:** Bedroom, 21, Daughters, Not a Hero, End of Zoe on this build; the main game's rest (13.97's list below).
+- **Rig:** the `py` launcher very likely made Windows' AppXSvc grow (27 GB, 117,000 handles) until both copies died; `private-tests/bin` calls Python directly. The service still holds the memory until a PC restart. Copy A then quit with code 53 and the installed game started 7 s later: find out why before the next start. `GameFlowActiveControl.sendNo(600)` on the host jumps to a wave (`twin/sendno.lua`), the joiner follows. Level files of Not a Hero and End of Zoe are extracted (`tools/pakread/dlc/v3`, `v4`).
+
 ## 13.99 (25 Dec, v0.13 alpha 62), by Claude 2: Ethan Must Die, Jack's 55th Birthday, a Versus line on the title's recorder
 
 - **Ethan Must Die (`CFG.imd`, chapter 34, message 81). Played from start to "ETHAN SURVIVED" in two linked copies, both ending with the same time.**
