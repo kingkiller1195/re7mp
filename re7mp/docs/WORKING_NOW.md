@@ -10,9 +10,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 25 Dec, Claude 2: 13.999 pushed, NOT released. START HERE
+### 25 Dec, Claude 2: 13.999 = v0.13 alpha 67 released. START HERE
 
-- Cut-off hand, a character whose files are missing, the downed player's two lines; Ethan's friend, crank and shadow puzzle seen working: HANDOFF_NOTES, 13.999. Next free: 13.9991, alpha 67 (ask), message kind 85.
+- Cut-off hand, a character whose files are missing, the downed player's two lines; Ethan's friend, crank and shadow puzzle seen working: HANDOFF_NOTES, 13.999, released as v0.13 alpha 67. Next free: 13.9991, alpha 68 (ask), message kind 85.
 
 ### 25 Dec, Claude 2: 13.998 = v0.13 alpha 66 released (with 13.997)
 

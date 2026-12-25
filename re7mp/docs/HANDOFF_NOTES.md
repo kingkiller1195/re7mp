@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.999 (25 Dec, pushed, NOT released), by Claude 2: the untried parts of alpha 66 and some older fixes, tried
+## 13.999 (25 Dec, v0.13 alpha 67), by Claude 2: the untried parts of alpha 66 and some older fixes, tried
 
 - **Fixed: the cut-off hand grew back.** With one of the four new characters the whole hand was drawn while Ethan's was cut off. Now Ethan is back for that time, as for the hurt leg (`CFG.myself.want`, `CFG.armcut.read_mine`). SEEN with the state set by hand, not in the story.
 - **Fixed: one missing character blocked all of them.** Without End of Zoe the infected Zoe's files never load; after 5 tries no character worked for the session. Now only that one is given up after 2 tries, said on screen, tried again when chosen anew (`S.bad`, `BAD_MAX`). SEEN with a file name that does not exist: no crash, Ethan in both games, Jack works afterwards.

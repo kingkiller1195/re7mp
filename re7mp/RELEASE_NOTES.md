@@ -2,6 +2,19 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 67
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 67. These changes were tried in two linked copies of the game on one PC, not yet in a normal online session.
+
+**Playing as Jack, Marguerite, infected Zoe or Grandma Eveline**
+
+- Fixed: a hand you had lost in the story grew back when you played as one of them. You now see Ethan's own arm while the hand is gone. We have not seen this in the story scene itself yet.
+- **Fixed: picking infected Zoe without the End of Zoe DLC blocked all four characters until you restarted the game.** Now only she is skipped, and a message on screen tells you why.
+
+**Going down**
+
+- Fixed: two red lines were printed on top of each other while you were down. The text now also says that the other player has to hold F8 next to you.
+
 ## v0.13 alpha 66
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 66. These changes were tried in two linked copies of the game on one PC, not yet in a normal online session.
