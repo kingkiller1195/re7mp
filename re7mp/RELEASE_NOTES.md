@@ -2,6 +2,17 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 64
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 64.
+
+**Main menu**
+
+- **Fixed: the tape recorder said New Game on every line when the game started, and New Game was really selected.** Continue is selected again, as it should be.
+- Fixed: Versus Mode went blank when you moved the tape.
+
+Everything else is the same as in alpha 63.
+
 ## v0.13 alpha 63
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 63. These changes were tried in two linked copies of the game on one PC, not yet in a normal online session.

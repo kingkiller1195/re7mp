@@ -12,7 +12,7 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ### 25 Dec, Claude 2: 13.991 = v0.13 alpha 63 released. START HERE
 
-- All DLCs looked through in two copies. What was seen and what not: HANDOFF_NOTES, 13.991 (a v0.13 build must start with 13: release_alpha.py stops otherwise; "14.01" in comments is this one). Highest message kind in use: 83. 13.992 (the Versus line) is pushed, not released. Next free build 13.993, next alpha 64 (ask the owner).
+- All DLCs looked through in two copies. What was seen and what not: HANDOFF_NOTES, 13.991 (a v0.13 build must start with 13: release_alpha.py stops otherwise; "14.01" in comments is this one). Highest message kind in use: 83. 13.992 (the Versus line) = v0.13 alpha 64. Next free build 13.993, next alpha 65 (ask the owner).
 - **Next:** the owner's playtest; then the list "NOT tried" there.
 
 ### 25 Dec, Claude 2: 13.98 = v0.13 alpha 61 on the owner's word
