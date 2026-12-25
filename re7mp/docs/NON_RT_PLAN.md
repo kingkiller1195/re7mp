@@ -27,7 +27,7 @@ Capcom kept the older DirectX 11 game as a Steam beta branch, `dx11_non-rt` (gam
 Every later fix would need a test on both versions. Differences belong in one small table in the script, not spread over it.
 
 ## Suggested place in the order
-After splitscreen Light mode and the main-game playtest. Step 1 can be done at any time, it changes nothing in the mod.
+**Last of all** (the owner, 25 Dec: no disk space for the second game at the moment). Do not start, not even step 1, and do not download anything until the owner brings it up.
 
 ## Needed from the owner
 The old version is a download of the game through their Steam account. Switching the branch changes the installed game, so it needs their OK and a separate folder.
