@@ -61771,7 +61771,8 @@ end
 -- Seen: a turret built by one stood in both games, and the joiner's shots at its copy went to the host as the joiner's own hits: every trap did its damage twice. (Props are sm...; a player's weapons are not.)
 function CFG.traps.hit_by(owner)
     local T = CFG.traps
-    if CFG.story.my_chapter() ~= T.CHAPTER then return false end
+    local ch = CFG.story.my_chapter()
+    if ch ~= T.CHAPTER and ch ~= 34 then return false end -- (13.99) Ethan Must Die too: the host's own trap does the damage
     local n = tostring(owner):lower()
     if n:match("^sm%d") or n:find("turret", 1, true) or n:find("trap", 1, true) or n:find("oilcan", 1, true) then
         T.n.trap_hits, T.last_owner = (T.n.trap_hits or 0) + 1, tostring(owner)
@@ -62360,12 +62361,166 @@ function I.apply()
         end
         pcall(tracer.crumb, "clean", "box spots done")
         I.n.changed, I.n.failed = I.n.changed + n, I.n.failed + bad
-        I.done = W.seed
+        I.done, I.kinds = W.seed, W.draw
         I.note(string.format("the host's draw: %d of %d spots changed%s", n, #L, bad > 0 and (", " .. bad .. " failed: " .. tostring(I.last_error)) or ""))
         if peer_present(os.clock()) then net_send(I.MSG, "k|" .. W.seed) end
     end
 end
+-- WHAT IS OPEN. SEEN: a box one of them broke stayed whole in the other game (the crates' own sync, CFG.prop, does not know these). Each game tells which spots it has opened, at every change and every
+-- OPEN_S, and opens what the other one has open: wood by the game's own setBreak, a bomb by its script (ExplosionOn: it hurts whoever stands there), the chest by its own setOpen.
+I.OPEN_S = 10
+function I.parts(e, k) -- the thing that opens, and whether it is open
+    local g = e.c:get_field("ItemBoxObject")
+    local kind = I.kinds and I.kinds:sub(k, k) or "."
+    if kind == "." then return nil, false, kind end
+    if g == nil then return nil, true, kind end
+    if kind:find("[abc]") then
+        local o = g:call("getComponent(System.Type)", sdk.typeof("app.Oilcan"))
+        local st = o and CFG.gsync.state(o:get_field("Fsm"))
+        return o, o == nil or o:get_field("IsExplosion") == true or (st ~= nil and st ~= "ExplosionOff"), kind
+    elseif kind == "4" then
+        if not e.chest then
+            local t = g:call("get_Transform"):call("get_Child")
+            while t ~= nil do
+                local x = t:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("app.InteractOpenIMD"))
+                if x ~= nil then e.chest = x break end
+                t = t:call("get_Next")
+            end
+        end
+        return e.chest, e.chest ~= nil and (e.chest:get_field("IsInteract") == true or e.chest:get_field("IsDropItem") == true), kind
+    end
+    local w = g:call("getComponent(System.Type)", sdk.typeof("app.Havok.RigidBodyDestruct"))
+    return w, w == nil or w:call("get_IsBreak") == true, kind
+end
+function I.open(x, kind)
+    if kind:find("[abc]") then CFG.traps.blow(1, x) return end
+    if kind == "4" then -- (SEEN: the chest's script does not run before somebody opens it, and setOpen alone did nothing)
+        local f = x:call("get_GameObject"):call("get_Transform"):call("get_Parent"):call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("via.fsm.Fsm"))
+        if f ~= nil then f:call("setExecute(System.Boolean)", true) end
+        x:call("setOpen")
+        x:set_field("IsInteract", true)
+        return
+    end
+    local go = x:call("get_GameObject")
+    local at, zero = go:call("get_Transform"):call("get_Position"), Vector3f.new(0, 0, 0)
+    x:call("setBreak(via.vec3, via.vec3, via.vec3, via.GameObject, System.UInt32)", zero, Vector3f.new(at.x, at.y, at.z), zero, go, 0)
+end
+function I.look_open(now)
+    if state.role == "join" and not (I.want and I.done == I.want.seed) then return end
+    if not I.kinds then I.kinds = I.draw(I.L) end
+    local bits, th = {}, I.theirs and I.theirs.seed == I.seed() and I.theirs.bits or nil
+    for k, e in ipairs(I.L) do
+        local ok, x, open, kind = pcall(I.parts, e, k)
+        if not ok then open = false x = nil end
+        if x and not open and th and th:sub(k, k) == "1" and now - (e.asked or -100) > 3 then
+            e.asked = now
+            I.n.opened = (I.n.opened or 0) + 1
+            CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+                pcall(tracer.crumb, "imd", "box opened " .. k)
+                local okc, err = pcall(I.open, x, kind)
+                pcall(tracer.crumb, "clean", "box opened")
+                I.note(string.format("spot %d (%s): opened by the other player: here too%s", k, kind, okc and "" or ", failed: " .. tostring(err):sub(1, 90)))
+            end
+        end
+        bits[k] = open and "1" or "0"
+    end
+    bits = table.concat(bits)
+    if bits:find("1") and peer_present(now) and (bits ~= I.bits or now - (I.bits_at or -100) >= I.OPEN_S) then
+        I.bits_at = now
+        net_send(I.MSG, "o|" .. tostring(I.seed()) .. "|" .. bits)
+    end
+    I.bits = bits
+end
+-- THE TRAPS. SEEN: the gas trap one of them walked into was gone there and still armed in the other game. Told once each: t|seed|kind|x|y|z (1 gas, 2 wire bomb, 3 turret), and the other game sets the same one off:
+-- the gas and the wire by their own switches. A turret looks for a real player with rays of its own and does not know the other one's body (SEEN: named to it, it stayed quiet), so for TURRET_S its look is answered
+-- "seen": it fires along its corridor until it is empty, as the other one does.
+I.TURRET_S, I.firing = 9, {}
+function I.turret_hook()
+    if I.turret_hooked ~= nil then return end
+    I.turret_hooked = false
+    local m = sdk.find_type_definition("app.Gunturret"):get_method("updateTarget")
+    I.turret_hooked = m ~= nil and pcall(sdk.hook, m, function(args) -- (its look is left out while the flag stands: set after the look it flickered between two steps, SEEN)
+        if not next(I.firing) then return sdk.PreHookResult.CALL_ORIGINAL end
+        local a = sdk.to_int64(args[2])
+        local f = I.firing[a]
+        if not f then return sdk.PreHookResult.CALL_ORIGINAL end
+        if os.clock() >= f.till then I.firing[a] = nil return sdk.PreHookResult.CALL_ORIGINAL end
+        pcall(f.c.set_field, f.c, "IsTargetDetected", true)
+        return sdk.PreHookResult.SKIP_ORIGINAL
+    end, function(ret) return ret end)
+end
+function I.trap_spent(kind, x)
+    if kind == 1 then return (tonumber(x:get_field("BombRno")) or 0) ~= 0 or (tonumber(x:get_field("UsedNum")) or 0) > 0 end
+    if kind == 2 then
+        local st = CFG.gsync.state(x:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("via.fsm.Fsm")))
+        return st ~= nil and st ~= "Wait"
+    end
+    return (tonumber(x:get_field("GunturretRno")) or 0) ~= 0
+end
+function I.trap_off(kind, x)
+    if kind == 1 then x:call("requestExplosion")
+    elseif kind == 2 then CFG.gsync.put(x:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("via.fsm.Fsm")), "Explosion")
+    else I.turret_hook() I.firing[x:get_address()] = { c = x, till = os.clock() + I.TURRET_S } end
+end
+function I.look_traps(now)
+    if now - (I.trap_at or -100) < I.TRAP_S then return end
+    I.trap_at = now
+    if not I.trap or now - (I.trap_scan or -100) > 5 then
+        I.trap_scan, I.trap = now, I.trap or {}
+        for kind, t in ipairs(I.TRAPS) do
+            for _, x in ipairs(CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof(t))) or {}) do
+                local q = x:call("get_GameObject"):call("get_Transform"):call("get_Position")
+                local key = string.format("%d|%.1f|%.1f|%.1f", kind, q.x, q.y, q.z)
+                if not I.trap[key] then I.trap[key] = { kind = kind, c = x, x = q.x, y = q.y, z = q.z } end
+            end
+        end
+    end
+    -- (the rooms are there only for who is near: a trap that goes off while my game has not got its room is remembered, and once the room is there it is put away without a blast. A turret can fire again, so it
+    -- is told each time it starts, and nothing of it is remembered.)
+    for i = #(I.trap_want or {}), 1, -1 do local w = I.trap_want[i] if w.kind == 3 and (w.used or now - w.at > I.TRAP_WANT_S) then table.remove(I.trap_want, i) end end
+    for key, e in pairs(I.trap) do
+        local ok, spent = pcall(I.trap_spent, e.kind, e.c)
+        if not ok then I.trap[key] = nil -- (its room is gone: looked for again)
+        elseif e.kind == 3 and e.spent then
+            if not spent and now > (e.quiet or 0) then e.spent = nil end
+        elseif not e.spent then
+            local mine = true
+            for _, w in ipairs(I.trap_want or {}) do
+                if w.kind == e.kind and (w.x - e.x) ^ 2 + (w.y - e.y) ^ 2 + (w.z - e.z) ^ 2 < 0.25 then
+                    mine = false
+                    if not spent and not e.asked and now - w.at > I.TRAP_WANT_S then
+                        spent = true
+                        I.n.traps_away = (I.n.traps_away or 0) + 1
+                        I.note(string.format("trap %d at %.1f, %.1f, %.1f was used up by the other player: put away", e.kind, e.x, e.y, e.z))
+                        CFG.marg.jobs[#CFG.marg.jobs + 1] = function() pcall(function() local g = e.c:call("get_GameObject") g:call("set_UpdateSelf", false) g:call("set_DrawSelf", false) end) end
+                    elseif not spent and (e.kind == 3 or not e.asked) then
+                        e.asked, w.used = now, true
+                        if e.kind == 3 then spent, e.quiet = true, now + I.TURRET_S + 1 end
+                        I.n.traps = (I.n.traps or 0) + 1
+                        I.note(string.format("trap %d at %.1f, %.1f, %.1f went off at the other player: here too", e.kind, e.x, e.y, e.z))
+                        CFG.marg.jobs[#CFG.marg.jobs + 1] = function() pcall(tracer.crumb, "imd", "trap " .. e.kind) local okt, err = pcall(I.trap_off, e.kind, e.c) pcall(tracer.crumb, "clean", "trap") if not okt then I.last_error = tostring(err) end end
+                    end
+                end
+            end
+            if spent then
+                e.spent = true
+                if mine and peer_present(now) then
+                    I.n.traps_told = (I.n.traps_told or 0) + 1
+                    net_send(I.MSG, string.format("t|%s|%d|%.2f|%.2f|%.2f", tostring(I.seed()), e.kind, e.x, e.y, e.z))
+                end
+            end
+        end
+    end
+end
 function I.receive(text)
+    local ts, tk, tx, ty, tz = tostring(text):match("^t|(%d+)|([123])|(%-?[%d%.]+)|(%-?[%d%.]+)|(%-?[%d%.]+)$")
+    if ts then
+        I.trap_want = I.trap_want or {}
+        if tonumber(ts) == I.seed() and #I.trap_want < 30 then I.trap_want[#I.trap_want + 1] = { kind = tonumber(tk), x = tonumber(tx), y = tonumber(ty), z = tonumber(tz), at = os.clock() } end
+        return
+    end
+    local os_, bits = tostring(text):match("^o|(%d+)|([01]+)$")
+    if os_ then I.theirs = { seed = tonumber(os_), bits = bits } return end
     local seed, draw = tostring(text):match("^b|(%d+)|([%d%.abc]+)$")
     if seed and state.role == "join" then
         I.n.heard = I.n.heard + 1
@@ -62410,7 +62565,7 @@ function I.tick(now)
     if not I.on or now - I.at < I.EVERY then return end
     I.at = now
     if CFG.busy and CFG.busy.busy or CFG.story.my_chapter() ~= I.CHAPTER then
-        if I.L then I.L, I.mine, I.done, I.still, I.noted = nil, nil, nil, nil, {} end -- (a new start is a new draw)
+        if I.L then I.L, I.mine, I.done, I.still, I.noted, I.kinds, I.bits, I.theirs, I.trap, I.trap_want = nil, nil, nil, nil, {}, nil, nil, nil, nil, nil end -- (a new start is a new draw)
         return
     end
     I.install()
@@ -62433,17 +62588,19 @@ function I.tick(now)
         if #I.want.draw == #I.L then I.busy_with = I.want.seed I.apply() I.busy_with = nil
         elseif I.said ~= I.want.seed then I.said = I.want.seed I.note(string.format("the host has %d box spots, I have %d: left alone", #I.want.draw, #I.L)) end
     end
+    pcall(I.look_open, now)
+    pcall(I.look_traps, now)
     for k, e in ipairs(I.L) do -- what fell out of a box is each player's own
         if not I.noted[k] then pcall(function()
             local g = e.c:get_field("ItemBoxObject")
-            local d = g and g:call("getComponent(System.Type)", sdk.typeof("app.ItemDropIMD"))
+            local d = g and g:call("getComponent(System.Type)", sdk.typeof("app.ItemDropIMD")) or e.chest
             local it = d and d:get_field("DropItem")
             local id = it and it:call("getComponent(System.Type)", sdk.typeof("app.Item"))
             if id then I.noted[k] = true items.crate_note(tostring(id:get_field("ItemDataID")), it) I.note("spot " .. k .. ": " .. tostring(id:get_field("ItemDataID"))) end
         end) end
     end
 end
-function I.report() return { counts = I.n, lines = I.lines, hooked = I.hooked, spots = I.L and #I.L, my_draw = I.L and I.draw(I.L), host_draw = I.want and I.want.draw, seed = I.seed(), last_error = I.last_error } end
+function I.report() return { counts = I.n, lines = I.lines, hooked = I.hooked, spots = I.L and #I.L, my_draw = I.L and I.draw(I.L), open = I.bits, their_open = I.theirs and I.theirs.bits, host_draw = I.want and I.want.draw, seed = I.seed(), last_error = I.last_error } end
 net_on(I.MSG, function(text) pcall(I.receive, text) end)
 end
 -- (13.94, 24 Dec, the owner: "the timer and tone shading shift also dont sync") A WAVE OF NIGHTMARE ENDS IN BOTH GAMES. READ in the level's files: the clock, the light back to day, the wave's message, the scrap
