@@ -16607,6 +16607,65 @@ function FG.scan_some(now)
     end
 end
 
+-- (14.01, 25 Dec) THE FLAGS OF NOT A HERO AND END OF ZOE WERE NEVER SHARED. SEEN: the joiner walked into the boss room, c08_Main_BossRoomEnter was on in that game only and no boss came for the host.
+-- These two keep their sets in a second hub (GlobalUserData.get_DynamicVariablesHub: 93 sets in the first one, none of theirs), put there with the episode and made anew with it. Only what is
+-- about the level is taken, name by name (true) or by pattern; what is about the player stays their own: air, the bomb on the arm and its clock, sounds, messages, the light where I stand, tips, rewards.
+FG.DLC_SETS = {
+    c08_Main_Flag = { "OPEventEnd", "EnterElevator", "First_CenterLucasEventEnd", "LucasLandComplete", "EscapeShieldMachine", "LaboSwitchOn", "BossRoomEnter", "BossDefeated", "EnterLastRoom" },
+    c08_Gimmick_Flag = { "ShutterOpen", "InfraredSensorOff", "Rescue%d", "Rescue%dLeave", "Rescue2Access", "StoreRoomPowerOn", "InfraredTrapDispOff", "UnlockPrison", "Clear%w+", "EnableLucusDoor",
+        "ShieldMachineMoveEnd", "CallElevatorHallEnemy", "FallToilet", "Boss_BattleStart", "Boss_SecondFormation", "LucusEventEnd", "ReachMine01", "LucusFileA_Interacted", "ElevatorHallVoiceEnd",
+        "ShieldMachine_Escaped", "ShieldMachine_CountDown_%w+", "ShieldMachine_BattleStart", "ShieldMachineLever", "Labo_PowerOn", "Toilet_Removed", "TramPuzzle_Goal", "RoomExplosion", "ElevatorHall_PowerOff",
+        "StoreRoom_ElevatorOn", "TrainRoom_ShutterOpen", "InfraredTrap_OilcanEvent_%d+", "Crank_FirstLiftUp", "%w+Elevator_Opened", "Mine01_MoniterOn", "SaltMineRoomGasStart", "MineRoomGasExecute" },
+    c08_Objective_Flag = { ".+" },
+    c09_1_Main_Flag = { "GetMedicine", "ReturnHome", "ArrivedAtHut", "Escaped" },
+    c09_2_Main_Flag = { "%w+EventEnd", "Arrival%w+", "MedicineGetEnd", "SteamshipBossBattleEnd" },
+    c09_3_Main_Flag = { "Arrival%w+", "CoffinEventEnd" },
+    c09_4_Main_Flag = { "%w+EventEnd", "Arrival%w+", "LastBattleEnd" },
+    c09_1_Flag = { "RottenJHouse", "Surprise", "BrokenWall" },
+    c09_2_Flag = { "LookInfoComplete", "ArrivalsCampingGroundEnd", "IsSteamShipBossBattle", "BreakFloorStart", "IsBrokenFloor" },
+    c09_3_Flag = { "BOAT_LIGHT_STOP" },
+    c09_Objective_Flag = { ".+" },
+}
+FG.dyn = { at = -100, count = -1, dirty = true, n = 0 }
+function FG.dlc_wanted(set_name, name)
+    if not FG.allowed_name(name) then return false end
+    local pre = prefix_of(set_name)
+    local short = name:sub(1, #pre) == pre and name:sub(#pre + 1) or name
+    for _, pat in ipairs(FG.DLC_SETS[set_name]) do if short:find("^" .. pat .. "$") then return true end end
+    return false
+end
+function FG.take_dynamic(now) -- (after a load, or when an episode's sets came or went)
+    local D = FG.dyn
+    if now < D.at then return end
+    D.at = now + 2
+    local m = sdk.find_type_definition("via.userdata.GlobalUserData"):get_method("get_DynamicVariablesHub")
+    local hub = m and m:call(nil)
+    local count = hub and tonumber(hub:call("getUserVariablesCount")) or 0
+    if count == D.count and not D.dirty then return end
+    D.count, D.dirty = count, false
+    if D.n > 0 then -- the old objects are dead: a flag kept from them would never change again
+        local keep = {}
+        for _, nm in ipairs(FG.order) do if FG.vars[nm] and FG.vars[nm].dyn then FG.vars[nm] = nil else keep[#keep + 1] = nm end end
+        FG.order, FG.cursor, D.n = keep, 1, 0
+    end
+    for i = 0, count - 1 do
+        local set = hub:call("getUserVariables", i)
+        local sn = set and as_text(set:call("get_Name"))
+        if type(sn) == "string" and FG.DLC_SETS[sn] then
+            for j = 0, (tonumber(set:call("getVariableCount")) or 0) - 1 do
+                local v = set:call("getVariable", j)
+                local nm = v and as_text(v:call("get_Name"))
+                if type(nm) == "string" and not FG.vars[nm] and tonumber(v:call("get_TypeKind")) == 2 and FG.dlc_wanted(sn, nm) then -- (2 = a yes/no; the counters are 7)
+                    FG.vars[nm] = { v = v, set = sn, name = nm, val = nil, recheck = 0, dyn = true }
+                    FG.order[#FG.order + 1] = nm
+                    D.n = D.n + 1
+                end
+            end
+        end
+    end
+    if D.n > 0 then FG.event(string.format("%d flags of this episode are read", D.n)) end
+end
+
 function FG.value(e)
     local ok, v = pcall(function() return e.v:call("get_Bool") end)
     if ok and type(v) == "boolean" then return v end
@@ -17000,8 +17059,8 @@ function FG.update(now)
     if FG.dead then return end
     local ok, err = pcall(function()
         if not (CFG.busy and CFG.busy.busy) then -- (the hub is left alone while the game loads)
-            if not FG.done then FG.scan_some(now) else FG.read_some(now) end
-        end
+            if not FG.done then FG.scan_some(now) else FG.take_dynamic(now) FG.read_some(now) end
+        else FG.dyn.dirty, FG.dyn.at = true, now + 0.5 end -- (14.01)
         local here = peer_present(now)
         if here and not FG.was_here and (FG.gone_at == nil or now - FG.gone_at >= FG.GONE_S) then FG.want_catch = true end
         -- (12.74, 9 Dec, the owner: "Flag catchup sometimes doesnt work") A LOAD ASKS FOR THE OTHER PLAYER'S FLAGS. A catch-up was only sent when the other player arrived: the 7 Dec files have
@@ -41069,7 +41128,7 @@ pcall(CFG.mlock.install)
 -- sync's became_true: not copied from the other player, not part of a load), "p|<flag>" goes to the other game (message kind 34), which moves its player to mine with the teleport of
 -- 12.10 (CFG.tp.go: the controller warp, the floor hold, the check that it stuck) as soon as it is a quiet moment there (CFG.tp.why_not: no load, no cutscene, no menu, same chapter,
 -- not down), for up to WAIT_S seconds; within the teleport's MIN_M of me it does nothing. Off with settings "pull_on_flags": false.
-CFG.pull = { MSG = 34, on = true, WAIT_S = 20, TRY_EVERY = 0.5, FLAGS = { c01_Main_BackdoorLock = true },
+CFG.pull = { MSG = 34, on = true, WAIT_S = 20, TRY_EVERY = 0.5, FLAGS = { c01_Main_BackdoorLock = true, c08_Main_BossRoomEnter = true },
     want = nil, try_at = -100, n = { sent = 0, heard = 0, moved = 0, gave_up = 0, not_ours = 0 }, last = nil }
 function CFG.pull.send(name, now)
     local P = CFG.pull
