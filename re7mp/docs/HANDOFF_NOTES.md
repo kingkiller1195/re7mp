@@ -1,5 +1,10 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.992 (25 Dec, pushed, NOT released), by Claude 2: the Versus line on the recorder
+
+- **The owner: "versus disappears when moving the tape", "it also says new game when you load up but when you move it fixes it". Both SEEN, fixed, SEEN fixed.** `set_ItemMax(8)` puts the list back to row 0 with NEW GAME in every slot and moves the choice from Continue to New Game: the choice is put back now. A scroll writes the row's message id over our words while `get_Message` still answers them. `CFG.versus.slots` runs just before the recorder is drawn and goes by each slot's `ListIndex` (the way described in the co-op playbook for coop-re7): ours gets its words, every other slot its own row's id.
+- Tried on the title: a full round down, back up fast, Options and back, OK by a real key. (`press.sh Decide` does not reach the hook on `isSatisfy`: use `keyb.sh 13 28` for that line.)
+
 ## 13.991 (called 14.01 and 14.00 in the comments and commits; 25 Dec, v0.13 alpha 63), by Claude 2: every DLC looked through in two copies, Marguerite's runaway body
 
 - **Ethan Must Die is always shared fate** (the owner: "one person being downed should always kill both since this is meant to be super hard mode"). `death.now()` is the rule that counts right now: 2 in chapter 34, else the host's choice (`death.mode`). Every check of the rule asks it; the settings keep `death.mode`.
