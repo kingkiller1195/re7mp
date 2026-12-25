@@ -41,9 +41,11 @@ ok(E('(function() B.bring = { at = 10 } B.bring_tick(10.2) local early = MOVED W
 ok(E('(function() state.local_pos.x = 1 B.bring = { at = 20 } B.bring_tick(21) local near = B.bring == nil and MOVED == 1 WHY = "x" state.local_pos.x = 20 B.bring = { at = 30 } B.bring_tick(51) return near and B.bring == nil and MOVED == 1 end)()'), "not when I stand there already; given up after a while")
 # a fallen Molded
 L.execute("tracer = {} enemy_is_dead = function() return true end CFG.deadhide = { HIDE_S = 6, list = {}, n = { hidden = 0, failed = 0, alive = 0 }, free_bug = function() return true end, free_molded = function() end } CFG.molded.fall = function() end FALLS = true CFG.molded.find_comp = function() return O{ get_IsDeadAction = function() return FALLS end } end "
-    + cut("CFG.deadhide.FELL_S = 20", "\nfunction CFG.deadhide.report()"))
+    + cut("function CFG.mold.molded(name)", "\nfunction CFG.mold.items(arr)") + "\n" + cut("CFG.deadhide.FELL_S = 20", "\nfunction CFG.deadhide.report()"))
 L.execute('''D = CFG.deadhide function die(t, name) D.list = { { rec = { name = name or "Em4000_a" }, go = O{ get_Valid = true, set_DrawSelf = function(s, v) DRAWN = v end }, at = t } } DRAWN = true end
 function run(t) D.update(t) for _, j in ipairs(CFG.marg.jobs) do j() end CFG.marg.jobs = {} end''')
+ok(E("CFG.mold.falls('Em7800_2f8b7fe5ad44') == '7800' and CFG.mold.FALLS['7800'] == false and CFG.mold.FALLS['7700'] == 0 and CFG.mold.falls('Em6400') == nil"), "End of Zoe's Molded are asked for their fall, the swamp man is not")
+ok(E("CFG.mold.molded('Em7700Blade') and CFG.mold.small('Em5400_a') and not CFG.mold.molded('Em5400_a') and not CFG.mold.small('Em3000') and not CFG.mold.small('Em6400CH92Battle')"), "who is a Molded, who comes from a spawn point, who is neither")
 ok(E("(function() die(0) run(1) run(7) local a = DRAWN run(19) local b = DRAWN run(21) return a and b and DRAWN == false end)()"), "a Molded that fell lies there 20 s, not 6")
 ok(E("(function() die(0) run(1) CFG.molded.want.x = 1 run(7) CFG.molded.want.x = nil return DRAWN == false end)()"), "a new one waits for a body: gone after 6 s as before")
 ok(E("(function() FALLS = false die(0) run(1) run(7) local a = DRAWN FALLS = true die(0, 'Em5400_a') run(1) run(7) return a == false and DRAWN == false end)()"), "one that still stands, and an insect: after 6 s as before")

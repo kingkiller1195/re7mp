@@ -12603,7 +12603,9 @@ end
 -- files: Em4000_f9a11611fbe0 "health 3000.0"). So their health was never raised, was written only when the boss box was ticked, and a Molded killed by the joiner was never passed on:
 -- "kill sync: Em4000_57f1b57b48f2 died here, but it is a boss: nothing is asked of the host" (1888.1 s and 1949.4 s of the second file). The Molded families are ordinary enemies
 -- whatever their health; the BOSS list and the 2000 rule stay for everything else.
-P.NOT_BOSS = { em4000 = true, em4100 = true, em4200 = true, em5400 = true, em5510 = true, em5511 = true, em5520 = true, em5552 = true }
+P.NOT_BOSS = { em4000 = true, em4100 = true, em4200 = true, em5400 = true, em5510 = true, em5511 = true, em5520 = true, em5552 = true,
+    -- (13.97, seen in two copies) End of Zoe's Molded have 2000 to 6000 and come by the dozen: "Em7700_efbcfd08e63e died here, but it is a boss: nothing is asked of the host" (it lived on at the host)
+    em7500 = true, em7700 = true, em7800 = true, em7900 = true, em4090 = true }
 function P.is_boss(name, max)
     local fam = CFG.ids and CFG.ids.family(name)
     if fam and P.BOSS[fam] then return true end

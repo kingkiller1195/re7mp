@@ -2,6 +2,47 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 60
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 60. The DLC changes were tried in two linked copies of the game on one PC. **The main game changes have not been tried in the game yet**, so please send a bug report from every player if something is wrong.
+
+**Not a Hero and End of Zoe (experimental)**
+
+- Both players can play them together, and each sees the other's Chris or Joe.
+- **Enemies are now the same for both players.** Before, the joining player's Molded were separate, or missing for the host. Hits from both players count, and an enemy that dies is dead for both.
+- An enemy that comes out because the joining player walked in now comes out for the host too.
+- Chris walks and holds his gun properly for the other player.
+- **End of Zoe:** pausing and Retry are shared. Going down and bleeding out work as in the main game.
+- Retry in Not a Hero is not shared yet. Bosses in both episodes have not been tried.
+
+**Balancing**
+
+- Checked in the game: damage, enemy health, stagger and speed follow your settings, and "off" gives the game's own numbers. It should now work in Not a Hero too.
+
+**Guest house and main house (not tried yet)**
+
+- Mia on the couch, the doll's noise, Mia walking past, and Pete and Andre in the tape should start for both players.
+- The garage shutter, the attic doors and window, the table Jack breaks and the kick at the cop should happen in both games.
+- In the garage, the player who only watches is no longer treated as the driver.
+- Fuse cabinet: the drawer should open for both. Two players on one ladder should see each other. Your wet or bloody clothes no longer show on the other player.
+
+**Old house and testing area (not tried yet)**
+
+- Marguerite's throw should work on the joining player. Nests keep burning after the flame stops, for both players.
+- The other player is brought to the birthday cake. The game no longer pulls you out of Lucas's TV chair too early.
+- The crawler's wall should break for both.
+
+**Ship and mine (not tried yet)**
+
+- Visions should start for both players. Lifts wait for the other player. A backpack makes both bags bigger.
+- Crates should break at once for the other player, and waits before shared scenes are shorter.
+
+**Launcher**
+
+- If you have the VR Reloaded mod installed, "Install / update mod" now leaves its files alone. Playing co-op with that mod has not been tried.
+
+Please send `debug.json` (Open data folder) with any bug report.
+
 ## v0.13 alpha 59
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 59. This change has not been tried in the game yet, so please send a bug report from every player if something is wrong.
