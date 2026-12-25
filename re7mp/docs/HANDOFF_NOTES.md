@@ -1,5 +1,15 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.98 (25 Dec, IN WORK, not released), by Claude 2: the garage car's key for both, Resident Evil 8's bug report, more of the untested fixes tried
+
+- **The car key (the owner: "Make the car key a shared item too").** One pick-up, a key for both. Each needs their own: WaitPlayerInCar asks the bag of the one in the seat, PlayerStartEngine takes the key out of it. `items.COPY_NAMES` / `items.take_mine`: the other game runs the game's own pick-up (`InteractObjectBase.insertInventry`) on its own lying key; no room = it stays lying there. A key left over is taken out when the fight is over (`items.copy_over`). A BioRand seed: each player's own, as before. SEEN: host picks up, the joiner has one 0.04 s later, gets in, starts the engine, drives; the host stays free. Seen by hand only: the left-over key taken out.
+- **Two steps with one name (found on the way, older than this).** Fsm_GarageBattle has two `CheckPlayerGetInto`. The host's was copied by name and found the wrong one: the joiner's car started without a key and without getting in, Ethan stood beside it with his hands on the wheel. Now each player's own step (`GS.OWN_STEPS`). Look for other scripts with doubled state names when a copied step does something odd.
+- **A player drives, the other watches:** SEEN both ways round, the watcher is not moved and gets none of the driver's steps.
+- **Resident Evil 8, "Report a bug" (the owner gave the text):** the note, the whole re2_framework_log.txt, reframework\data\coopnet_status.txt and reframework_crash.dmp go in AS THEY ARE (names and Steam IDs stay in); the window says so before anything is made (`kRe8ReportNotice`), the note lists every file with its age. Resident Evil 7's report still takes names out.
+
+- **Tried in two copies (from save 5, rooms loaded by hand):** the burning straw doll is the real one, in the other body's hand, in both games at the same spot to 1 cm (`CFG.anchor.pin`); the candle on the cake brings the other player over 10 m within a second and both cakes run in step (`CFG.bday.bring_tick`); the crawler's wall goes in both games (`40_EmGen4100_Bossbeyamae00`).
+- **Rig:** `use.lua` uses an item on a lock as the item menu does (`app.ItemSelectReaction.tryUseItem`): what README_PLAYTEST calls "not possible yet".
+
 ## 13.97 (24 and 25 Dec, v0.13 alpha 60), by Claude A, three helpers and Claude 2: the open lines of the owner's bug list, Not a Hero, End of Zoe, balancing checked in the game
 
 The owner stopped Claude A here so that Claude 2 goes on. All of it is on `alpha` (build 13.97, ALPHA still 59); `w-house`, `w-old`, `w-ship` are merged and nothing is left in them. The helpers are finished; what they reported is below in full. **Seen** = seen in two linked copies. Everything else has NOT run in a game: do not call it fixed.
