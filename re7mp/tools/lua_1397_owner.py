@@ -35,13 +35,13 @@ L.execute('V.receive("v|skip") V.before_film({ nil, disp(C) })'); ok(E("C.IsMovi
 L.execute('film(false, 20) V.receive("v|off|3") film(true, 21) D = disp() y(23) V.before_film({ nil, D })'); ok(E("STOP"), "nobody else has a film: my yes is enough")
 L.execute('film(false, 30) KEY[1] = true film(true, 31) V.key(31) V.key(32)'); ok(E("V.my_vote == nil"), "Y held since before the film is no answer")
 L.execute('KEY = {}')
-L.execute('''T = CFG.tvask IB = { call = function(_, m) if m == "get_Enabled" then return true end PRESSED = m end }
+L.execute('''T = CFG.tvask CFG.gsync = { FOLLOW_S = 2, put = function(_, st) PUT = st return true end } IB = { call = function(_, m) if m == "get_Enabled" then return true end PRESSED = m end }
 R = { st = "Wait", go = { call = function(_, m) if m == "getComponent(System.Type)" then return IB end return { call = function(_, n) return n == "get_Position" and { x = CX or 1, y = 0, z = 0 } or nil end } end } }
 function step(t) NOW = t return T.step("tv", R, S, t) end  function run() for _, f in ipairs(CFG.marg.jobs) do f() end CFG.marg.jobs = {} end S = { at = 0 }''')
 ok(E("step(100)") == "wait" and E("step(114)") == "wait" and E("step(116)") is None, "no answer in 15 s: it runs here on the other player's body")
-L.execute('step(200) T.update(200) KEY[2] = true T.update(201)'); ok(E("step(201)") is None and E("PRESSED") is None, "N: the same at once, nobody is moved")
+L.execute('step(200) T.update(200) KEY[2] = true T.update(201)'); ok(E("step(201)") is None and E("PUT") is None, "N: the same at once, nobody is moved")
 L.execute('KEY = {} CX = 9 step(300) T.update(300) KEY[1] = true T.update(301) TP = 0'); ok(E("step(301)") == "wait" and E("TP") == 1, "Y from far away: brought to the chair first")
-L.execute('CX = 1 step(303) run()'); ok("setInteract" in str(E("PRESSED")), "there: the chair is pressed for me")
+L.execute('CX = 1 step(303) run()'); ok(E("PUT") == "StartEvent", "there: I sit down in my own game")
 L.execute('R.st = "StartEvent"'); ok(E("step(304)") == "sat" and E("T.q == nil"), "I sit: nothing more is done to my TV")
 L.execute('KEY = {} R.st = "Wait" step(400) T.update(400) KEY[1] = true T.update(401) step(401)'); ok(E("step(414)") is None, "a chair that does not take the press: it runs here anyway")
 print("ALL OK" if not bad else f"{bad} WRONG"); raise SystemExit(bad)

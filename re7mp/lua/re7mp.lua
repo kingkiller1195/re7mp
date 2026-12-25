@@ -44679,7 +44679,7 @@ end
 -- (12.66, the owner: "we should also find a way to skip both game movies for both players, if one person skips it does it for the other too") THE MOVIES, TOLD. The full-screen movies
 -- (the opening, the DLC openings: 32 s, 39 s, 38 s in the 6 Dec file) run while MenuManager.get_IsPlayInGameFullScreenMovie is true. Each game tells the other when its movie starts and
 -- ends, message kind 39 ("v|on" / "v|off|<seconds>"). When the other player's movie ends while mine still plays, that is written down with both times: the moment a skip would be
--- copied. NO SKIP CALL IS KNOWN YET (the other mod's notes: cutscenes have no skip method; a movie is not an event). The developer probe's "movies" section lists every movie
+-- copied. (The skip was found in 13.97, see below.) At the time: no skip call is known yet (the other mod's notes: cutscenes have no skip method; a movie is not an event). The developer probe's "movies" section lists every movie
 -- object and watches every method named like skip / stop / end on the game's movie and menu types, so one skip in a probe run shows which call it is; then this copies it.
 CFG.vsync = { MSG = 39, on = true, EVERY = 0.25, at = -100, mine = false, mine_at = nil, other = false, other_at = nil,
     n = { told_on = 0, told_off = 0, heard_on = 0, heard_off = 0, theirs_ended_first = 0 }, last = "nothing yet", log = {}, LOG_MAX = 20 }
@@ -44798,7 +44798,7 @@ function CFG.vsync.receive(payload)
         V.other, V.n.heard_off = false, V.n.heard_off + 1
         if V.mine and V.mine_at then
             V.n.theirs_ended_first = V.n.theirs_ended_first + 1
-            V.note(string.format("%s's movie ended after %s s while mine has played %.0f s (skipping mine too needs the skip call; the developer probe finds it)",
+            V.note(string.format("%s's movie ended after %s s while mine has played %.0f s",
                 state.remote_name or "the other player", secs ~= "" and secs or "?", os.clock() - V.mine_at))
         end
     end
@@ -44806,7 +44806,7 @@ end
 net_on(CFG.vsync.MSG, function(payload) pcall(CFG.vsync.receive, payload) end)
 function CFG.vsync.report()
     local V = CFG.vsync
-    return { about = "12.66: each game tells the other when its full-screen movie starts and ends (kind 39); the skip itself waits for the probe to find the game's skip call",
+    return { about = "12.66: each game tells the other when its full-screen movie starts and ends (kind 39). 13.97: both say yes (Y) = skipped; seen in two copies",
         on = V.on, mine_playing = V.mine, theirs_playing = V.other, counts = V.n, last = V.last, log = V.log }
 end
 
@@ -55317,30 +55317,19 @@ end
 -- the start, and where it returns the player afterwards, is not known (the other mod does the same jump, its notes say it works).
 ----------------------------------------------------------------------------------------------
 -- (13.97, 25 Dec, the owner: "yes at the Lucas TV ask the player like a tape but don't stop the cutscene for either player just ask if they also want to sit") LUCAS'S CHAIR IS A QUESTION. Until now the other
--- player was fetched to it. Whoever sits down goes on at once and waits for nobody. The other one is asked (Y / N, ASK_S). Yes: brought to the chair, and the chair is pressed for them, so they sit in it themselves
--- and see their own video from its start. No, or no answer: the TV runs here with the other player's body in the chair, and nobody is moved. If the chair does not take the press, it is the same as a no.
--- step answers: "wait" = not yet, "sat" = my own player sits, nil = run it here on the stand-in. NOT RUN in a game.
+-- player was fetched to it. Whoever sits down goes on at once and waits for nobody. The other one is asked (Y / N, ASK_S). Yes: brought to the chair, and their own chair's machine is started, so they sit in it themselves
+-- and see their own video from its start. No, or no answer: the TV runs here with the other player's body in the chair, and nobody is moved. If the chair does not take it, it is the same as a no.
+-- step answers: "wait" = not yet, "sat" = my own player sits, nil = run it here on the stand-in. SEEN in two copies: asked, Y, sat down, own video, the first one's went on.
 CFG.tvask = { ASK_S = 15, SIT_S = 12, keys = {}, q = nil, n = { asked = 0, yes = 0, no = 0, late = 0, sat = 0, not_sat = 0 }, last = "not asked yet" }
-function CFG.tvask.chair(r) -- the chair's own press: the switched-on interaction under it
-    local found
-    local function walk(t, depth)
-        while t ~= nil and not found do
-            local ib = t:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("app.InteractObjectBase"))
-            if ib ~= nil and ib:call("get_Enabled") == true then found = ib return end
-            if depth < 4 then walk(t:call("get_Child"), depth + 1) end
-            t = t:call("get_Next")
-        end
-    end
-    pcall(function()
-        local ib = r.go:call("getComponent(System.Type)", sdk.typeof("app.InteractObjectBase"))
-        if ib ~= nil and ib:call("get_Enabled") == true then found = ib return end
-        walk(r.go:call("get_Transform"):call("get_Child"), 0)
-    end)
-    return found
+-- READ in the level's file (sm1763 Sit/Fsm_Event) and seen in the game: the chair has no press of its own; its machine's first step, StartEvent, is the sitting down with my player, then VideoStart
+function CFG.tvask.sit(r)
+    local now = os.clock()
+    r.forced_to, r.forced_at, r.follow_until = "StartEvent", now, now + CFG.gsync.FOLLOW_S -- (my steps after it are not told: the other one had them first)
+    return CFG.gsync.put(r.fsm, "StartEvent")
 end
 function CFG.tvask.step(key, r, s, now)
     local T, q = CFG.tvask, CFG.tvask.q
-    if r.st == "StartEvent" then T.q = nil T.last = "I sat down by myself" return "sat" end
+    if r.st == "StartEvent" then T.last = q and q.answer and "I said yes and sit too" or "I sat down by myself" T.q = nil return "sat" end
     if not q or q.key ~= key then
         T.q, T.keys = { key = key, at = now, who = state.remote_name or CFG.DEFAULT_NAME }, {}
         T.n.asked = T.n.asked + 1
@@ -55354,7 +55343,7 @@ function CFG.tvask.step(key, r, s, now)
     if q.answer == false then T.q = nil T.last = "stays standing: the TV runs here on the other player's body" return nil end
     q.yes_at = q.yes_at or now
     if now - q.yes_at > T.SIT_S then
-        T.q, T.n.not_sat, T.last = nil, T.n.not_sat + 1, "the chair did not take my press: the TV runs here on the other player's body"
+        T.q, T.n.not_sat, T.last = nil, T.n.not_sat + 1, "the chair did not take me: the TV runs here on the other player's body"
         return nil
     end
     local a, c = state.local_pos, nil
@@ -55366,9 +55355,9 @@ function CFG.tvask.step(key, r, s, now)
     if q.tp_at and now - q.tp_at < 0.8 or now - (q.press_at or -100) < 3 then return "wait" end
     q.press_at = now
     CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
-        local ib = T.chair(r)
-        T.last = ib and "pressed the chair for me" or "no switched-on press found on the chair"
-        if ib then ib:call("setInteract(via.GameObject)", player_object()) T.n.sat = T.n.sat + 1 end
+        local ok = T.sit(r)
+        T.last = ok and "I sit down too" or "the chair's machine did not take it"
+        if ok then T.n.sat = T.n.sat + 1 end
     end
     return "wait"
 end
