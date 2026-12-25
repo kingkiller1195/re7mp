@@ -25422,9 +25422,11 @@ end
 -- (requestRestart has no jump for the story). A Continue is not told: the death before it was.
 function CFG.retry.hook_story()
     local R = CFG.retry
-    -- (13.97) End of Zoe's pause menu has this step again as its own and never calls the main one (read in re7.exe); it loads through the same loadFileAutoRequest. Not a Hero has a menu and a save manager of its own
-    -- (CH8PauseMenu.CH8updateStepRestart, CH8SaveManager): not shared yet. NOT run.
-    if sdk.find_type_definition("app.CH9PauseMenu") then pcall(hook_method, "app.CH9PauseMenu", "updateStepRestart", function() R.in_menu = true end, function() R.in_menu = false end) end
+    -- (13.97) End of Zoe's pause menu has this step again as its own and never calls the main one (read in re7.exe); it loads through the same loadFileAutoRequest. Seen working in two copies on 25 Dec. Not a Hero's
+    -- menu has a step under another name (CH8updateStepRestart), which ends in that same loadFileAutoRequest (read in re7.exe, +038d).
+    for _, m in ipairs({ { "app.CH9PauseMenu", "updateStepRestart" }, { "app.CH8PauseMenu", "CH8updateStepRestart" } }) do
+        if sdk.find_type_definition(m[1]) then pcall(hook_method, m[1], m[2], function() R.in_menu = true end, function() R.in_menu = false end) end
+    end
     return hook_method("app.PauseMenu", "updateStepRestart", function() R.in_menu = true end, function() R.in_menu = false end)
         and hook_method("app.SaveDataManager", "loadFileAutoRequest", function()
             if R.in_menu then R.in_menu = false R.on_call("the pause menu's Retry", "save") end
