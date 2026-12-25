@@ -10494,7 +10494,10 @@ local function inactive_flags(e, motion, p)
     local parked = motion == 4294967295
     if e.status then
         local ok, started = pcall(function() return e.status:get_field("<isStarted>k__BackingField") end)
-        if ok and started == false then parked = true end
+        if ok and started == false then
+            -- (14.01, SEEN in Not a Hero) the small exploding ones (Em4460) are up, drawn and go for somebody with this mark still off, and the joiner never got one: for them only the body itself counts
+            parked = not (tostring(e.name):match("^[Ee]m4460") and select(2, pcall(function() return e.go:call("get_Update") == true and e.go:call("get_Draw") == true end)) == true)
+        end
     end
     if e.spawn and not parked then -- (10.15) a Molded the game has put to sleep (no player near its zone): its object does not update, it is not there to fight
         local oku, up = pcall(function() return e.go:call("get_Update") end)
