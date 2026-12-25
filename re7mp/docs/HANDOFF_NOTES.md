@@ -1,5 +1,58 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.97 (24 Dec, IN WORK, not released), by Claude A and three helpers: the open lines of the owner's bug list, Not a Hero, End of Zoe, balancing checked in the game
+
+The owner stopped Claude A here so that Claude 2 goes on. All of it is on `alpha` (build 13.97, ALPHA still 59); `w-house`, `w-old`, `w-ship` are merged and nothing is left in them. The helpers are finished; what they reported is below in full. **Seen** = seen in two linked copies. Everything else has NOT run in a game: do not call it fixed.
+
+### Seen in two copies
+
+- **Balancing works.** The game's own damage call, the owner's "Two players" file: a player loses 140 -> 175 of a hit of 200 (125 %), a hit of 100 on a Molded does 130 -> 97.5 (75 %), greenhouse Marguerite 85 -> 68 (80 %) and 34 with toughness 200; the joiner's hit comes off once; stagger, speed, attackers at once (host) as set; switched off = the game's own numbers exactly. Not tried: supplies picked up, pausing while one is dead, a whole fight.
+- **Not a Hero** (title > Extra Content, chapter 35): the first one in waits (9 s) for the other; each sees the other's Chris. Found and changed:
+  - Its enemies were NEVER shown to the joiner: they carry `app.CH8Em4000Status`, the script looked for `app.Em####Status`, so every one was sent as "a placeholder" (flags 5). All such patterns are `[CH89]*Em` now. Seen after: the Molded in both games within about 0.1 m, both players' hits count, dead in both. End of Zoe has the same names (`CH9Em`).
+  - Chris stood with his arms down: only Ethan, Mia and Clancy were read (`CFG.mbank.OWN_BANK`, `motion_of_player`, `CFG.gmot.capture`). Seen after: walks in his own clips, gun up.
+  - Balancing did nothing to damage there: it asks `app.CH8BattleRankManager` (`CFG.bal.set`). NOT seen after the change.
+  - What the joiner sets off is told to the host (`CH8EnemyGenerate` in `CFG.spawns.install`). NOT seen.
+- **The table in ROADMAP "which hooks the DLC skips" is too dark** (read in re7.exe): `CH8PlayerGun.shoot` / `tryAttack`, both `doDie` and `CH9PlayerGun.tryAttack` call the main game's, so our hooks run. Really left out: `CH8PlayerGun.tryAimStart`, `CH9PlayerSequenceManager.updateActionTrack`, `CH9PauseMenu.updateStepRestart`: hooked now, NOT run. Not a Hero's own Retry (`CH8PauseMenu.CH8updateStepRestart`, `CH8SaveManager`) is not shared.
+- **End of Zoe** (chapter 37): started with New Game; both stood in it as Joe (Pl9000) at the same place (-20.8, -4.1, 204.0) with the other's body made. Stopped there: no enemy, fist, Retry or carrying looked at.
+
+### VR Reloaded 1.0.3 (read only, from the owner's download; its author's permission is awaited: copy nothing, ship nothing)
+
+- It REPLACES `dinput8.dll`, `re8_vr.lua`, `utility/RE7.lua`, `utility/RE8.lua` and `openxr_loader.dll`, and adds 18 `re7_*.lua` scripts and 4 plugins. So our launcher's install / update can overwrite its files and the other way round: look at that first (`installer.hpp`), then at whether `addons/vr.lua` still finds what it needs in their `re8_vr.lua`. **Neither was looked at yet.**
+- It drives reloads, holsters and grabbing by hand itself (35 hooks; it blocks `PlayerGun.tryReload`), and shares its state in globals such as `_G.__vr_block_left_hand_ik`, `__vr_ammo_in_left_hand`, `__vr_pump_active`, `__vr_slide_hand_world_pos`. A first idea, not checked: read those, never write them.
+
+### The bug list, line by line (highlighted lines were left alone)
+
+**Guest house.** Gate button: 13.49, code read. Walk-pasts: Mia changed (`X.AUTO_RUN`, a walk-in also needs `FsmExecute`), Jack 13.51. Fridge: 13.59 / 13.67, code read. Pete in the tape: changed (`CFG.house.pete*`). Ladder top: the other body was hidden as "both in a cutscene" with both on a ladder, changed (`CFG.scene_hide.check`). Broken ladder for both: OPEN, owner decides. Clothes wet together: both bodies share one picture, changed (`CFG.house.pictures`). Andre on my player: changed (`CFG.house.reroot`). Bolt cutters: changed (`P.cut_go`). Mia on the couch, doll sound: changed (rows `400_Event_MiaSittingTalkInSafeRoom`, `400_WalkIntoNextRoom`). Knocking: changed, cause likely (`CFG.house.knock_stop`). Mia on the stairs / axe: PARTLY, a player more than 6 m off is brought there (`CFG.house.hold`), not held by her. Fuse cabinet: changed (`CFG.house.cabinet`). Attic after the ladder: changed (`CFG.house.story`). Door cut by the chainsaw: changed (`CFG.house.break_attic`). Mia idle, saw floating: changed (`snapshot_one` sends `em2000_WallBreak_*`).
+
+**Main house.** Jack's table: changed (`@em3000_*_EM` sent). Leg put back: OPEN, needs the WATCHER's report. Hatch: worked in the 13.95 report. Sitting until the explosion: changed (`GS.OWN_STEPS`, the car's step instead of the button). Shutter: changed (`CFG.house.shutter`). Car scene: the rows above. Strange Molded: OPEN, no evidence. Molded late at the grate: OPEN. Dissection room: works as built (one key for both). Dog head: 12.148, code read. Cop not kicked: changed (`CFG.house.cop`).
+
+**Old house.** Spiders and flames: changed (`HIT.my_fire`, burning after the flame stops). Tunnel freeze: 13.94. Phone force: 13.54, fine in the 13.95 report. Spider door: 13.94, fine in the 13.95 report. Her insects for the joiner: changed (`CFG.spawns.near`). Window grab: changed for `FallDownGrapple` in the old house (`enemy.GRABBERS.em3100`); that this is the owner's grab is a guess.
+
+**Testing area.** Crawler's wall: changed (row `40_EmGen4100_Bossbeyamae00`). Stands up too early: changed (`CFG.unstick.at_the_tv`). Winding key: 13.93. Straw doll: changed (`CFG.anchor.pin`). Tap: the water valve arrives in the files, else unclear. Candle teleport: changed (`CFG.bday.bring_tick`). LOSER option and "option to sit" (both TVs): OPEN, questions below.
+
+**Ship.** Exploding guy: 13.51, code read. Lift button: changed (`X.not_there` counts the height). Finding Ethan: changed (`SET_PIECES`).
+**Mine.** Lift door: changed (`X.cage_tick`). Flashback filter: changed (`F.look_own`). Eveline's words: mostly changed (rows), OPEN: `40_EvelynVoice1_Mes`, `900_EVDownEveline_Message`, `200_Eveline_500_Stairs`. Mia's chainsaw memory: changed (rows `40_P0_MiaBorn` ..., `enemy.vision_step`).
+
+**General.** Teleport / force delay: shorter (`force_after_settle`). Inventory upgrade: changed (row `sm1857_InventoryExpansionItem_Get`). Watch: right in the 13.95 report. Animation repeats when near: changed for the known ones, the rest is listed in `story.played_again`. Shadow puzzles: 13.65, code read. Bomb hold: 13.74, OPEN (hand through its end). Model slow: 13.95. Slow walk stuck: put back after 3 s. Crates: changed (`P.poll`). Phones: worked in the 13.95 report. Props: tyres flew up, changed (`P.check_moves`). Ragdolls: changed (`CFG.deadhide.falling`). Player animation, enemy overhaul: nothing concrete found. Cutscene skip: not built, owner decides.
+
+**Banned Footage.** Daughters' rope: 13.94, not seen. Bedroom's visit, catch, one failed check: 13.94 / 13.95. Bedroom's end: OPEN, in the last part she runs on her own AI in each game while `CFG.bedroom.own` keeps the joiner's its own: run it first.
+
+### To try in two copies, from saves, best first
+
+1. Not a Hero: balancing again; the joiner walks into a spawn; a downed Chris cannot aim. End of Zoe: an enemy in both, fists, a downed Joe, Retry.
+2. Garage: joiner more than 10 m from the switch, host presses it (shutter opens for the joiner); the cop is kicked; host drives, joiner stays free; then swapped.
+3. Attic fight: host climbs, joiner stays down (brought up after about 3 s); Mia saws through a door.
+4. Guest house after the mine (`c04_3_Main` step 40): one walks into the hall, the other stays behind; then swapped. Mine lift: one stands in it, the other outside for 20 s. A backpack: count both bags.
+5. Ship lift: joiner one floor above the cage, host in it presses B2F.
+6. Old house Marguerite: joiner shoots her down to 1 health within 1.5 m, host 5 m off. Hallway `c03_RightAreaB1FHallway4`: the crawler. Lucas's TV: 130 s in the chair. Birthday: doll on the stove, candle on the cake.
+7. Fuse cabinet cut by the joiner, opened by the host. Basement: Andre rises in front of the one who walks in; couch, doll. Dinner: Jack breaks the table. Tape: one by Pete, one behind.
+
+**After a crash look first at:** `CFG.house.cop`, `break_attic`, `reroot`, `pictures`, `CFG.anchor.pin`, Marguerite's ordered throw, the car's get-in, then the 13.97 rows of `GS.RUN_ON`. Noted, not checked: scripts with `app.TriggerInAction` do not run until their trigger fires, so older rows on such scripts may do nothing (`before` with `setExecute`); `600_3F_FatGenerate` (ship) is probably unshared too.
+
+### Questions for the owner
+
+1. Breaking ladder: may it drop both? 2. Mia's stairs and axe: is being brought there enough, or must she hold both? 3. One dissection key for both: right? 4. Lucas's TVs: ask the other player "sit down too?" instead of fetching them? 5. LOSER: both arms or only the presser's? 6. Cutscene skip: (a) films only, when both press (recommended), (b) both hold a key and the scene runs fast, (c) jump to the end (advised against: softlocks).
+
 ## 13.96 (24 Dec, v0.13 alpha 59), by Claude A: greenhouse Marguerite gone for the joiner
 
 The owner, joiner, 24 Dec 22:21, both on 13.95: "marge just disappeared halfway through the fight". Clocks: host = joiner - 126.5 s.

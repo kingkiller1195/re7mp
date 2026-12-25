@@ -4,19 +4,19 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 24 Dec, 23:30 | The open (not highlighted) lines of the owner's bug list, Not a Hero and End of Zoe, VR; `re7mp.lua`, docs, tools; branches `w-house`, `w-old`, `w-ship` are merged here | 13.97 |
+| Claude 2 (handed over by Claude A, who has stopped) | 24 Dec | Everything of 13.97 below: `re7mp.lua`, docs, tools, launcher | 13.97 (alpha 60 only on the owner's yes) |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 24 Dec, Claude A: 13.97 IN WORK (the open lines of the owner's bug list, Not a Hero, End of Zoe, VR Reloaded). NOT released: the owner wants to read the changes before alpha 60. Claude 2 can go on from here
+### 24 Dec, Claude A -> Claude 2: 13.97 IN WORK, stopped here on the owner's word. START HERE
 
-- **The task, in the owner's words:** fix the lines of the bug list that are NOT highlighted (orange = done, waits for a playtest: leave alone), look through End of Zoe and Not a Hero, check in the game that balancing works, read the VR Reloaded mod and support it (its author's permission is still awaited: read only, copy nothing, bake nothing in), then WAIT for the owner's yes before publishing.
-- **State:** `w-ship`, `w-old`, `w-house` are merged into `alpha`, BUILD is 13.97. All script checks and `tools/lua_1397_*.py` pass.
-- **Seen in two copies:** balancing (taken 140 -> 175, hits 130 -> 97.5, a boss 85 -> 68 and 34 with toughness 200, off = the game's own again); Not a Hero: start waits for both, Chris's body, movement and gun pose, a Molded in both games, hits of both, dead in both.
-- **Not seen yet:** everything from the three branches; balancing's own table for Not a Hero; End of Zoe.
-- **Next:** (1) Not a Hero balancing again, (2) End of Zoe from the menu, (3) the rig tests listed in HANDOFF_NOTES 13.97, (4) VR Reloaded notes, (5) release notes for alpha 60, then ask the owner.
+- **The task, in the owner's words:** fix the lines of the bug list that are NOT highlighted (orange = done, waits for a playtest: leave alone), look through End of Zoe and Not a Hero, check in the game that balancing works, read the VR Reloaded mod and support it (its author's permission is still awaited), and WAIT for the owner's permission before publishing: they want to read through the changes first. They also asked: can the highlighting be seen? Yes: export the Google Doc as HTML, the orange is `background-color:#ff9900`.
+- **State:** all code is on `alpha`, build 13.97, ALPHA 59, nothing released. The three helpers' branches are merged, the helpers are finished, nothing is uncommitted. Script checks and `tools/lua_1397_house.py`, `_old.py`, `_ship.py` passed on the merged script.
+- **Read next:** HANDOFF_NOTES, 13.97: what was seen, every line of the bug list with its state, the tests to do in order, where to look after a crash, the questions for the owner.
+- **Where it stopped:** End of Zoe had just been started in two copies (both in, bodies made); the reading of how our `addons/vr.lua` and the launcher get on with VR Reloaded had just begun. The copies are closed.
+- **Left to do:** (1) the test list in HANDOFF_NOTES, 13.97; (2) VR Reloaded beside our launcher and add-on; (3) the section for v0.13 alpha 60 in RELEASE_NOTES.md; (4) show the owner the changes and ask for the yes; only then `release_alpha.py bump 60`.
 
 ### 24 Dec, Claude A: 13.96 (greenhouse Marguerite gone for the joiner) = v0.13 alpha 59 on the owner's word, not run in a game. Next free build 13.97, next alpha 60 (ask the owner)
 
