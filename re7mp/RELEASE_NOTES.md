@@ -4,7 +4,7 @@ One short section per release, newest first, written for players. The heading is
 
 ## v0.13 alpha 60
 
-**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 60. The DLC changes were tried in two linked copies of the game on one PC. **The main game changes have not been tried in the game yet**, so please send a bug report from every player if something is wrong.
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 60. The DLC changes were tried in two linked copies of the game on one PC. **Most of the main game changes have not been tried in the game yet**, so please send a bug report from every player if something is wrong.
 
 **Not a Hero and End of Zoe (experimental)**
 
@@ -12,14 +12,14 @@ One short section per release, newest first, written for players. The heading is
 - **Enemies are now the same for both players.** Before, the joining player's Molded were separate, or missing for the host. Hits from both players count, and an enemy that dies is dead for both.
 - An enemy that comes out because the joining player walked in now comes out for the host too.
 - Chris walks and holds his gun properly for the other player.
-- **End of Zoe:** pausing and Retry are shared. Going down and bleeding out work as in the main game.
-- Retry in Not a Hero is not shared yet. Bosses in both episodes have not been tried.
+- Pausing and Retry are shared in both episodes. In End of Zoe, going down and bleeding out work as in the main game.
+- Bosses in both episodes have not been tried.
 
 **Balancing**
 
-- Checked in the game: damage, enemy health, stagger and speed follow your settings, and "off" gives the game's own numbers. It should now work in Not a Hero too.
+- Checked in the game: damage, enemy health, stagger and speed follow your settings, and "off" gives the game's own numbers. It now works in Not a Hero too.
 
-**Guest house and main house (not tried yet)**
+**Guest house and main house (only the garage shutter and the cop were tried)**
 
 - Mia on the couch, the doll's noise, Mia walking past, and Pete and Andre in the tape should start for both players.
 - The garage shutter, the attic doors and window, the table Jack breaks and the kick at the cop should happen in both games.

@@ -27,7 +27,8 @@ The owner stopped Claude A here so that Claude 2 goes on. All of it is on `alpha
 
 - **Garage, from save 3 (seen):** the host presses the shutter's switch with the joiner 11.6 m off: the press is shared, the joiner is brought, both shutters open within a second (the "open it anyway" step was not needed: "left alone"). Jack kicks the cop's body in the joiner's game too (`CFG.house.cop`: `AttackDavePL`), no crash. My own blood and water come off the other's clothes (`CFG.house.pictures`: 6 pictures). NOT looked at: the car, driver and watcher.
 - **To look at:** right after that scene (c03e02_10) the joiner's Jack was "over 2 m from the host's in a cutscene just ended: put back on it" 400 times in 8 s, every frame while `@em3000_AttackDave_EM` ran: he may jitter for the joiner. Not judged by eye, not changed.
-- Not a Hero's Retry: `CH8PauseMenu.CH8updateStepRestart` ends in the same `loadFileAutoRequest` as the others (re7.exe, +038d): hooked now.
+- Not a Hero's Retry: `CH8PauseMenu.CH8updateStepRestart` ends in the same `loadFileAutoRequest` as the others (re7.exe, +038d): hooked now, and **seen**: host's pause menu, Retry, Yes: both at the checkpoint within 5 s.
+- **Balancing in Not a Hero (seen):** the joiner's hit of 100 on an Em4000 takes 75 in both games, a hit of 100 on Chris 125. NOT seen: a spawn the joiner's own trigger sets off there (hooks in, `hooked_ch8` 2; no trigger ran where I stood), a downed Chris.
 
 ### VR Reloaded 1.0.3 (read only, from the owner's download; its author's permission is awaited: copy nothing, ship nothing)
 
