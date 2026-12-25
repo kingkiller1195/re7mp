@@ -3682,6 +3682,23 @@ static void test_installer(const fs::path& tmp) {
     for (const auto& l : rep.lines) said_wont_run = said_wont_run || l.find("will not run until") != std::string::npos;
     CHECK(said_wont_run);
 
+    // (13.97) VR Reloaded's own REFramework: nothing asked, nothing downloaded, its files untouched, the script goes in. Without its scripts the same dll is asked about.
+    const fs::path gv = tmp / "inst_vrr";
+    fs::create_directories(gv / "reframework" / "autorun");
+    write_text(gv / "re7.exe", "pretend game");
+    write_text(gv / "dinput8.dll", "their dll");
+    write_text(gv / "reframework" / "autorun" / "re8_vr.lua", "their script");
+    int vr_asked = 0;
+    InstallOptions vo = yes;
+    vo.ask = [&](const std::string&, const std::string&) { ++vr_asked; return false; };
+    http.asked.clear();
+    CHECK(!vr_reloaded_installed(gv) && install_mod(http, gv, test_mod_files("9.45"), vo).ok && vr_asked == 1);
+    write_text(gv / "reframework" / "autorun" / "re7_vr_holster.lua", "x");
+    write_text(gv / "reframework" / "autorun" / "re7_vr_reload.lua", "x");
+    rep = install_mod(http, gv, test_mod_files("9.46"), vo);
+    CHECK(vr_reloaded_installed(gv) && rep.ok && rep.refw_ready && vr_asked == 1 && http.asked.empty());
+    CHECK(fs::file_size(gv / "dinput8.dll") == 9 && fs::file_size(gv / "reframework" / "autorun" / "re8_vr.lua") == 12 && !fs::exists(gv / "dinput8.dll.bak"));
+
     // No question to ask (the window's start-up, or no callback): the check is reported and nothing is downloaded.
     InstallOptions quiet;
     quiet.install_models = false;

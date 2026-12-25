@@ -84,6 +84,8 @@ RefwCheck check_reframework(const std::filesystem::path& game_dir, const std::st
 constexpr const char* kModelsName = "Third Person Full Model Placeholders";
 constexpr const char* kModelsPage = "https://www.nexusmods.com/residentevil7/mods/86?tab=files";
 // (12.41) VR Reloaded (Andyalpa): its files may not be shipped, so the launcher only links to its page (the button next to the VR support box).
+// (13.97) Is it in this folder? It brings a dinput8.dll and a re8_vr.lua of its own that belong together: "Install / update mod" leaves them alone. Told by the names of two of its scripts.
+bool vr_reloaded_installed(const std::filesystem::path& game_dir);
 constexpr const char* kVrReloadedPage = "https://www.nexusmods.com/residentevil7/mods/309";
 constexpr const char* kModelsProbe = "natives/stm/coop/character/player/pl2000/pl2001/pl2001.mesh.220128762";
 

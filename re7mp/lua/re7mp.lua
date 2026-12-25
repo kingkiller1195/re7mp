@@ -10023,6 +10023,16 @@ end
 -- The elements of a managed array: get_elements, else get_Count / get_Item (about one array in 50 has no get_elements, and every one on the title screen).
 -- (13.84, 24 Dec) that second way stopped at 400 without a word. Seen in the main hall: 640 state machines in the scene, exactly 400 looked at, and the hall's phone call was among the rest. Now ITEMS_MAX.
 CFG.mold.ITEMS_MAX, CFG.mold.items_n = 5000, { slow = 0, most = 0, cut = 0 }
+-- (13.97, seen in two copies in End of Zoe) ITS ENEMIES CARRY OTHER NUMBERS: Em7500, Em7700 (and Em7700Blade), Em7800, Em7900 come out of spawn points like the main game's Molded (all but
+-- Em7500 have app.CH9MoldedActionController above their own), but every test here asked for Em4### / Em5###. The joiner walked into two of them: "seen 2, other 2, told 0", awake in the joiner's
+-- game, not there at all in the host's. The swamp man (Em6400) is one boss with a name of its own and goes the bosses' way.
+-- molded: Molded of any of the three games. small: those and the insects = everything that comes out of a spawn point and is shown to the joiner as a copy.
+function CFG.mold.molded(name) name = tostring(name) return name:match("^[Ee][Mm]4%d%d%d") ~= nil or name:match("^[Ee][Mm]7[5789]%d%d") ~= nil end
+function CFG.mold.small(name) return CFG.mold.molded(name) or tostring(name):match("^[Ee][Mm]5%d%d%d") ~= nil end
+-- (13.97) the Molded whose death action a copy is asked for, and how: 0 = requestDeadAction(Int32) with type 0, false = requestDeadAction() (read from the running game). End of Zoe's four were
+-- not in it: the joiner's Em7800 was hidden standing up.
+CFG.mold.FALLS = { ["4000"] = 0, ["4100"] = false, ["4200"] = 0, ["7500"] = false, ["7700"] = 0, ["7800"] = false, ["7900"] = 0 }
+function CFG.mold.falls(name) local n = tostring(name):match("^[Ee][Mm](%d%d%d%d)") if n and CFG.mold.FALLS[n] ~= nil then return n end end
 function CFG.mold.items(arr)
     if arr == nil then return nil end
     local ok, list = pcall(function() return arr:get_elements() end)
@@ -10093,7 +10103,7 @@ function CFG.mold.add(scene, out, old, now)
             -- (12.169, 18 Dec, the owner: "the 2 big molded at the end of the mine arent synced at all and are invisible") A BODY NAMED Em4200_Big / Em4200_Small. The joiner's 12.166 file:
             -- "Em4200_Big came out ... (spawn point 22f26d49ef8f)", and nothing after: only a bare Em#### was taken here, so these two never got their point's id in their name and the
             -- joiner never took them as copies. A name with a word after the family is taken too, under its family (Em4200).
-            local fam0 = type(base) == "string" and (base:match("^([Ee][Mm]%d%d%d%d)$") or base:match("^([Ee][Mm]%d%d%d%d)_%a+$")) or nil
+            local fam0 = type(base) == "string" and (base:match("^([Ee][Mm]%d%d%d%d)$") or base:match("^([Ee][Mm]%d%d%d%d)_%a+$") or base:match("^([Ee][Mm]77%d%d)Blade$")) or nil
             if fam0 and fam0 ~= base then base = fam0 end
             if okn and oka and type(base) == "string" and type(addr) == "number" and base:match("^[Ee][Mm]%d%d%d%d$") then
                 local rec = by_addr[addr]
@@ -10124,7 +10134,7 @@ function CFG.mold.add(scene, out, old, now)
                         if base:match("^[Ee]m3001$") or base:match("^[Ee]m8001$") then rec.spawn, rec.point, rec.name = nil, p.id, base .. "_" .. p.id end
                         -- (12.154, the owner: "the bugs that fly in the old house should follow the same logic as the molded") the insects (Em5400, Em5510, Em5511, Em5520...) too: both files
                         -- say "Em5400 is out (spawn point 30029043c3f1)", but only an Em4### got its point's id in its name, so the joiner never took one as a copy (molded_copies: none)
-                        if base:match("^[Ee][Mm][45]%d%d%d$") then rec.name = base .. "_" .. p.id end
+                        if M.small(base) then rec.name = base .. "_" .. p.id end
                         if not M.seen[rec.name] then
                             M.seen[rec.name] = now
                             M.last = string.format("%s is out (spawn point %s)", rec.name, p.id)
@@ -10159,7 +10169,7 @@ function CFG.mold.rename_duplicates(out)
     local fresh = {}
     for _, r in ipairs(out) do
         local fam = r.family or r.name
-        if not r.spawn and type(r.addr) == "number" and (fam:match("^[Ee][Mm][45]%d%d%d$") or (count[r.name] or 0) > 1) then
+        if not r.spawn and type(r.addr) == "number" and (M.small(fam) or (count[r.name] or 0) > 1) then
             local o = M.order[fam]
             if not o then o = { n = 0, by_addr = {} } M.order[fam] = o end
             if not o.by_addr[r.addr] then fresh[#fresh + 1] = { r = r, o = o } end
@@ -10539,7 +10549,7 @@ end
 -- game's own recoveryAll: a body handed out again without its head would be told to the host as a head lost here. Its collision is off while it lies there (M.take puts it back on).
 function CFG.deadhide.free_molded(it)
     local D, go, c = CFG.deadhide, it.go, it.c
-    if not (c and c.pool) or not tostring(it.rec and it.rec.name):match("^[Ee]m4") then return end
+    if not (c and c.pool) or not CFG.mold.molded(it.rec and it.rec.name) then return end
     CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
         if go:call("get_Valid") ~= true or go:call("get_UpdateSelf") ~= true then return end
         local a = go:get_address()
@@ -10573,7 +10583,8 @@ end
 -- clears it. One whose death action runs has FELL_S now; with a new one waiting for a body (CFG.molded.want) it goes after HIDE_S as before, the pool is small (13.80). NOT RUN in a game.
 CFG.deadhide.FELL_S = 20
 function CFG.deadhide.falling(name, go) -- the crawler and the ordinary one: does its own death action run?
-    local fam = tostring(name):match("^[Ee]m(4[01]00)")
+    local fam = CFG.mold.falls(name)
+    if fam == "4200" then fam = nil end -- (it bursts)
     local ok, v = pcall(function() return fam ~= nil and go:call("get_Valid") == true and CFG.molded.find_comp(go, "app.Em" .. fam .. "Status", "Em" .. fam .. "Status$"):call("get_IsDeadAction") end)
     return ok and v == true
 end
@@ -10587,7 +10598,7 @@ function CFG.deadhide.update(now)
         -- off did an idle animation and went invisible but I sill hear him and he has collision") A KILLED MOLDED COPY IS ASKED FOR ITS FALL. The joiner's file: all 19 Molded copies
         -- killed (14 Em4000, 5 Em4100) were "dead here but still standing" 6 s later; not one fell. Half a second after the kill, one whose status says no death action runs
         -- (EmXXXXStatus.get_IsDeadAction) gets the action controller's own requestDeadAction (Em4000: type 0), inside the game's turn. NOT VERIFIED in a game.
-        if not it.fall_checked and now - it.at >= 0.5 and tostring(it.rec and it.rec.name):match("^[Ee]m4[012]00") then
+        if not it.fall_checked and now - it.at >= 0.5 and CFG.mold.falls(it.rec and it.rec.name) then
             it.fall_checked = true
             local go, nm = it.go, tostring(it.rec.name)
             CFG.marg.jobs[#CFG.marg.jobs + 1] = function() it.fell = D.falling(nm, go) pcall(CFG.molded.fall, nm, go) end
@@ -11738,7 +11749,7 @@ local function enemy_update(now, dt)
             if fam and not enemy.remote[fam] then numbered[fam] = true end
         end
         for _, root in ipairs(enemy.local_roots or {}) do
-            if not root.spawn and numbered[root.name] and not tostring(root.name):match("^[Ee]m[45]") then
+            if not root.spawn and numbered[root.name] and not CFG.mold.small(root.name) then
                 fams[root.name] = fams[root.name] or { mine = {}, theirs = {} }
                 root.family = root.name
                 table.insert(fams[root.name].mine, root)
@@ -14467,7 +14478,7 @@ function HIT.hp_read(name, dc, d, now, by_list)
     -- (13.20) and every other enemy. Two testers' report on 13.14: three Molded died on the joiner's side with 2721, 2825 and 842 left on the host's, 46 health drops counted as not_after_attack
     local rec = R.part and R.part[name]
     local burns = false
-    if tostring(name):match("^[Ee]m[45]") and not (HIT.my_attack_at and now - HIT.my_attack_at <= R.ATTACK_WIN_S) and not (rec and now - rec.at <= 0.6) then burns = HIT.my_fire(name, d, now) end
+    if CFG.mold.small(name) and not (HIT.my_attack_at and now - HIT.my_attack_at <= R.ATTACK_WIN_S) and not (rec and now - rec.at <= 0.6) then burns = HIT.my_fire(name, d, now) end
     if not burns and not (HIT.my_attack_at and now - HIT.my_attack_at <= R.ATTACK_WIN_S) and not (rec and now - rec.at <= 0.6) then
         R.n.not_after_attack = (R.n.not_after_attack or 0) + 1
         local fk = "not_after_attack_" .. tostring(name):sub(1, 6) -- (13.40) by kind: are the flying bugs' drops among them? (the owner: "I cant do damage to the flying bugs")
@@ -33534,7 +33545,7 @@ function CFG.molded.take(name, id, p, now)
             M.note(string.format("%s: this game's body was dead (health %s): %s", name, tostring(hp), okr and ("healed to " .. math.floor(mx)) or "the heal call failed"))
         end
     end)
-    if tostring(name):match("^[Ee]m[45]") then pcall(function() -- (13.59: the insects too) (13.51) a body used before: CFG.deadhide switched its collision off when it hid it dead
+    if CFG.mold.small(name) then pcall(function() -- (13.59: the insects too) (13.51) a body used before: CFG.deadhide switched its collision off when it hid it dead
         local col = go:call("getComponent(System.Type)", sdk.typeof("via.physics.Colliders"))
         if col and col:call("get_Enabled") == false then col:call("set_Enabled", true) M.n.colliders_back = (M.n.colliders_back or 0) + 1 end
     end) end
@@ -33696,7 +33707,7 @@ end
 -- (13.41) a killed Molded copy (Em4000 / Em4100) that plays no death: its own death action is asked for (CFG.deadhide.update, half a second after the kill, in the game's turn)
 function CFG.molded.fall(name, go)
     local M = CFG.molded
-    local fam = tostring(name):match("^[Ee]m(4[012]00)") -- (13.53: the fat one too; it bursts in its death action, which a copy never began)
+    local fam = CFG.mold.falls(name) -- (13.53: the fat one too; it bursts in its death action, which a copy never began)
     if not fam or go == nil or go:call("get_Valid") ~= true then return end
     local st = M.find_comp(go, "app.Em" .. fam .. "Status", "Em" .. fam .. "Status$")
     if st then
@@ -33706,7 +33717,7 @@ function CFG.molded.fall(name, go)
     local ac = M.find_comp(go, "app.Em" .. fam .. "ActionController", "Em" .. fam .. "ActionController$")
     if not ac then M.n.fall_no_controller = (M.n.fall_no_controller or 0) + 1 return end
     local ok, err
-    if fam ~= "4100" then ok, err = pcall(ac.call, ac, "requestDeadAction(System.Int32)", 0) else ok, err = pcall(ac.call, ac, "requestDeadAction") end
+    if CFG.mold.FALLS[fam] then ok, err = pcall(ac.call, ac, "requestDeadAction(System.Int32)", 0) else ok, err = pcall(ac.call, ac, "requestDeadAction") end
     M.n[ok and "fall_asked" or "fall_failed"] = (M.n[ok and "fall_asked" or "fall_failed"] or 0) + 1
     M.note(string.format("%s: dead but no death action of its own: %s", name, ok and "asked for it (requestDeadAction)" or ("requestDeadAction failed: " .. tostring(err):sub(1, 80))))
 end
@@ -33729,7 +33740,7 @@ function CFG.molded.finish(name, c)
     end
     -- (13.51, the owner: "molded dont always fall down when their head is blown off") THE GAME REFUSED THE DEATH: while a clip forbids reactions, a grab forbids it or its think state is Mimicry
     -- (Em4000DamageController.get_isEnableDie) a deadly hit leaves 1 health. The copy then stood on without its head, its own AI back on. selfDie is the game's own death that asks none of these.
-    if not done and tostring(name):match("^[Ee]m4") then
+    if not done and CFG.mold.molded(name) then
         local oks, err = pcall(function()
             local ac = M.find_comp(c.go, "app.EnemyActionController", "^app%.[CH89]*Em%d+ActionController$")
             why = tostring(why) .. ", reactions forbidden " .. tostring(ac:call("get_isForbidDamageReaction")) .. ", health " .. tostring(read_health(rec))
@@ -33923,7 +33934,7 @@ function CFG.molded.hold_clip(c, now)
     local M, D = CFG.molded, CFG.door
     if not c.bank or not c.layer or now - (c.hold_at or -100) < 0.1 or now - (c.fixed_at or 0) < 0.1 then return end
     c.hold_at = now
-    if c.kind == nil then c.kind = tostring(c.name):match("^[Ee]m5400") and "bug" or tostring(c.name):match("^[Ee]m4") and "molded" or false end
+    if c.kind == nil then c.kind = tostring(c.name):match("^[Ee]m5400") and "bug" or CFG.mold.molded(c.name) and "molded" or false end
     if not c.kind then return end
     local lm, lb = tonumber(D.get(c.layer, "get_MotionID")), tonumber(D.get(c.layer, "get_MotionBankID"))
     if not lm or not lb or (lm == c.mid and lb == c.bank) then return end
@@ -34013,9 +34024,9 @@ function CFG.molded.scan(now)
     local n, used = 0, {}
     for _, c in pairs(M.copies) do n = n + 1 if c.addr then used[c.addr] = true end end
     for name, e in pairs(enemy.remote) do
-        local id = name:match("^[Ee][Mm][45]%d%d%d_(%x%x%x%x%x%x%x%x%x%x%x%x)$") -- (12.154: the insects too)
+        local id = CFG.mold.small(name) and name:match("^[Ee][Mm]%d%d%d%d_(%x%x%x%x%x%x%x%x%x%x%x%x)$") -- (12.154: the insects too)
         -- (13.51) THE SAME SPAWN POINT CAN BRING ITS MOLDED OUT AGAIN WITH NO LOAD (the ship's crawlers, killed at 5251, were back at 5308): alive on the host for 3 s = no longer kept away here
-        local gone = id and tostring(name):match("^[Ee]m4") and M.dead_ids[id]
+        local gone = id and CFG.mold.molded(name) and M.dead_ids[id]
         if gone then
             if not e.alive or e.inactive then M.dead_ids[id] = true
             elseif gone == true then M.dead_ids[id] = now
@@ -34176,7 +34187,7 @@ function CFG.molded.update(now, dt)
                 M.finish(name, c)
                 CFG.burn.nest_gone(name, c.go) -- (13.8)
             end
-        elseif c and (e == nil or ((e.inactive or not e.rx) and (e.alive or not tostring(name):match("^[Ee]m4")))) then
+        elseif c and (e == nil or ((e.inactive or not e.rx) and (e.alive or not CFG.mold.molded(name)))) then
             -- (13.51) not for a Molded that is DEAD on the host: its death empties the clip layer (Em4100.Action.Dead.request), which reads as "parked", so the copy was hidden at the
             -- moment of the headshot instead of falling (both crawlers, 5258.7 and 5261.2). It goes on to the next branch and dies here too.
             M.release(name, "the host no longer sends it")
@@ -50026,7 +50037,7 @@ local function key_of(text) return (tostring(text):gsub("[%d%.]+", "#")) end
 -- eligible() without the counters (for the log): an ordinary scene enemy with a name of its own in both games
 -- (12.11) a Molded body found by its spawn point: wire name "Em4000_<12 hex>"
 function O.molded_name(root)
-    return root.spawn ~= nil and tostring(root.name):match("^[Ee][Mm]4%d%d%d_%x+$") ~= nil
+    return root.spawn ~= nil and CFG.mold.molded(root.name) and tostring(root.name):match("^[Ee][Mm]%d%d%d%d_%x+$") ~= nil
 end
 
 -- (12.25) may this boss change hands? true, or false and why. Not a boss: true. Off by the box (own_bosses), in its last point (the pool's BOSS_END_HP: Jack 0, Mia 1) or in an end
@@ -60647,7 +60658,7 @@ function B.nest_id(name) return tostring(name):match("^[Ee]m551%d_(%x+)$") end
 function B.bodies()
     local out = {}
     if state.role == "host" then
-        for _, r in ipairs(enemy.roots or {}) do if r.go and tostring(r.name):match("^[Ee]m[45]") then out[r.name] = r end end
+        for _, r in ipairs(enemy.roots or {}) do if r.go and CFG.mold.small(r.name) then out[r.name] = r end end
     else
         for _, r in ipairs(enemy.local_roots or {}) do if r.go and r.spawn and B.nest_id(r.name) then out[r.name] = r end end -- (13.12) the nests my own game runs while we are apart
         for name, c in pairs(CFG.molded.copies) do out[name] = c end
@@ -61333,7 +61344,7 @@ function S.look(e, now)
             e.told = true
             local alias, eid = tostring(s:get_field("UnitAlias")), CFG.mold.id_of(s:get_field("MyGUID"))
             local dead = s:get_field("IsSpawned") == true and s:get_field("IsAlive") ~= true
-            if not dead and eid and alias:match("^[Ee][Mm][45]%d%d%d") then
+            if not dead and eid and CFG.mold.small(alias) then
                 net_send(S.MSG, "g|" .. eid)
                 S.n.told, S.n.told_no_body = S.n.told + 1, (S.n.told_no_body or 0) + 1
                 S.note(alias .. " did not come out here when I walked in (spawn point " .. eid .. "): the host is told")
@@ -61347,7 +61358,7 @@ function S.look(e, now)
     end
     local id, name = CFG.mold.id_of(s:get_field("MyGUID")), tostring(inst:call("get_Name"))
     S.n.seen = S.n.seen + 1
-    if not id or not name:match("^[Ee][Mm][45]%d%d%d") then S.n.other = S.n.other + 1 return true end
+    if not id or not CFG.mold.small(name) then S.n.other = S.n.other + 1 return true end
     if CFG.molded.is_bug(name) and CFG.molded.apart() then S.later[id] = s S.n.mine = (S.n.mine or 0) + 1 return true end -- (13.12) my own game's while we are apart; told when we meet
     if e.told then return true end -- (13.15)
     if CFG.molded.copies[name:sub(1, 6) .. "_" .. id] == nil then -- (else it is the host's already)

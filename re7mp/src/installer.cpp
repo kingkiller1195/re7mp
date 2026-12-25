@@ -63,6 +63,12 @@ std::string build_note(const std::string& label) { return label.empty() ? std::s
 
 // ------------------------------------------------------------------ REFramework
 
+bool vr_reloaded_installed(const fs::path& game_dir) {
+    std::error_code ec;
+    const fs::path scripts = game_dir / "reframework" / "autorun";
+    return fs::exists(scripts / "re7_vr_holster.lua", ec) && fs::exists(scripts / "re7_vr_reload.lua", ec);
+}
+
 RefwCheck check_reframework(const fs::path& game_dir, const std::string& wanted) {
     RefwCheck c;
     c.wanted = wanted.empty() ? std::string(kReframeworkTag) : wanted;
@@ -478,6 +484,10 @@ InstallReport install_mod(HttpClient& http, const fs::path& game_dir, const ModF
     say(c.text);
     if (c.verdict == RefwVerdict::Correct) {
         rep.refw_ready = true;
+    } else if (c.verdict == RefwVerdict::Unknown && vr_reloaded_installed(game_dir)) {
+        // (13.97) VR Reloaded comes with a REFramework of its own; replacing it (and re8_vr.lua with it) would break that mod, and the question below did not say so
+        rep.refw_ready = true;
+        say("VR Reloaded is in this folder: the REFramework that came with it is kept, because replacing it would break VR Reloaded. To go back to the tested version, remove VR Reloaded and press this button again.");
     } else if (opt.prompt_refw && opt.ask) {
         std::string title = "REFramework " + c.wanted, question;
         if (c.verdict == RefwVerdict::Missing) {
