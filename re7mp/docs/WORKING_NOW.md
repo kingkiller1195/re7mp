@@ -4,7 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| nobody | | | next free build 13.98, next alpha 61 (ask the owner) |
+| Claude 2 | 25 Dec | the car key shared, the rest of the main game's untested fixes: `re7mp.lua`, docs, tools | 13.98 (alpha 61 only on the owner's yes) |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
