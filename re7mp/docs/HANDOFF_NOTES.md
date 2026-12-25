@@ -1,5 +1,13 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.9991 (25 Dec, pushed, NOT released), by Claude 2: the newest RE8 release notes on the RE8 page; the 21 merge prepared
+
+- **New (launcher only, the owner's wish): the notes of the newest RE8 co-op release fill the empty space of the Resident Evil 8 page.** They come with the update check that was already made (`g_re8_check.notes`), no second request. `plain_release_notes` (`re8_coop.cpp`, tested) takes GitHub's markup out and joins hard-wrapped lines. With "Check for updates when this opens" off nothing is fetched and the box says to press Check now.
+- **SEEN** with the real v0.6.5 notes: Windows and dark, the Linux page and light, and the box before any check. NOT seen: a failed check, a screen with scaling, a real Linux machine.
+- **Trap:** the log starts one folder row (36) higher than `kLogTop` says since 13.15; the box covered the credit line at first.
+- **21:** `docs/MERGE_21.md`: what to ask the modder who may merge a 21 mode, where it plugs in, what of ours gets in its way. Nothing built. Message kinds 85 to 89 are kept for it.
+- The script itself is unchanged but for the build number. Launcher tests: all but the known `core_tests.cpp:1344`.
+
 ## 13.999 (25 Dec, v0.13 alpha 67), by Claude 2: the untried parts of alpha 66 and some older fixes, tried
 
 - **Fixed: the cut-off hand grew back.** With one of the four new characters the whole hand was drawn while Ethan's was cut off. Now Ethan is back for that time, as for the hurt leg (`CFG.myself.want`, `CFG.armcut.read_mine`). SEEN with the state set by hand, not in the story.

@@ -123,6 +123,78 @@ bool fetch_re8_release(HttpClient& http, ReleaseInfo& out, std::string& err) {
     return false;
 }
 
+// (13.9991) One line of GitHub's markup as plain words: **bold**, `code` and [words](link) keep only their words.
+static std::string plain_line(const std::string& s) {
+    std::string out;
+    for (size_t i = 0; i < s.size(); ++i) {
+        if (s.compare(i, 2, "**") == 0) {
+            ++i;
+            continue;
+        }
+        if (s[i] == '`') continue;
+        if (s[i] == '[') {
+            const size_t mid = s.find("](", i + 1);
+            const size_t end = mid == std::string::npos ? std::string::npos : s.find(')', mid + 2);
+            if (end != std::string::npos && s.find('[', i + 1) > mid) {
+                out += plain_line(s.substr(i + 1, mid - i - 1));
+                i = end;
+                continue;
+            }
+        }
+        out += s[i];
+    }
+    return out;
+}
+
+std::string plain_release_notes(const std::string& markdown) {
+    std::string joined;           // bold text and links can run over a line's end, so the lines are joined before the markup is taken out
+    std::vector<std::string> lines;
+    bool open = false;            // the last line can go on in the next one
+    size_t at = 0;
+    while (at < markdown.size()) {
+        size_t nl = markdown.find('\n', at);
+        if (nl == std::string::npos) nl = markdown.size();
+        std::string l = markdown.substr(at, nl - at);
+        at = nl + 1;
+        while (!l.empty() && std::isspace(static_cast<unsigned char>(l.back()))) l.pop_back();
+        size_t lead = 0;
+        while (lead < l.size() && (l[lead] == ' ' || l[lead] == '\t')) ++lead;
+        l.erase(0, lead);
+        if (l.empty()) {
+            if (!lines.empty() && !lines.back().empty()) lines.emplace_back();
+            open = false;
+            continue;
+        }
+        const size_t hashes = l.find_first_not_of('#');
+        if (hashes != std::string::npos && hashes > 0 && hashes <= 6 && l[hashes] == ' ') {
+            lines.push_back(l.substr(hashes + 1));
+            open = false;
+        } else if (l.size() > 2 && (l[0] == '-' || l[0] == '*') && l[1] == ' ') {
+            lines.push_back(std::string(lead >= 2 ? "    " : "") + "\xE2\x80\xA2 " + l.substr(2));
+            open = true;
+        } else if (open) {
+            lines.back() += " " + l;
+        } else {
+            lines.push_back(l);
+            open = true;
+        }
+    }
+    while (!lines.empty() && lines.back().empty()) lines.pop_back();
+    for (const auto& l : lines) joined += (joined.empty() ? "" : "\r\n") + plain_line(l);
+    return joined;
+}
+
+std::string re8_news_title(const std::string& tag) { return tag.empty() ? std::string("What's new:") : "What's new in " + tag + ":"; }
+
+std::string re8_news_text(const std::string& tag, const std::string& notes, const std::string& error, bool checking) {
+    const std::string plain = plain_release_notes(notes);
+    if (!plain.empty()) return plain;  // an earlier answer stays while a new look runs or fails
+    if (checking) return "Reading the newest release notes from GitHub...";
+    if (!error.empty()) return "The release notes could not be read from GitHub. Press Check now to try again.";
+    if (tag.empty()) return "Press Check now to read the newest release notes from GitHub.";
+    return "This release has no notes.";
+}
+
 bool re8_url_ok(const std::string& url) {
     static const std::string prefix = "https://github.com/xxcroissantxx/re8-coop/releases/download/";  // compared in lower case
     return url_is_github(url) && lower_of(url).compare(0, prefix.size(), prefix) == 0;

@@ -127,6 +127,13 @@ Re8Compare compare_re8_versions(const std::string& installed, const std::string&
 std::string describe_re8_install(const std::string& folder_text, const Re8Install& inst, const std::string& last_tag);
 // "Updates:" row. `installed_version` is what the folder says ("" = not installed or not readable), `newest_tag` what GitHub says ("" = not asked yet), `error` the
 // reason the last look failed ("" = it did not); `checking`: a look is running now.
+// (13.9991, the owner: "the re8 section of the mod should have the latest release notes in the empty space") GitHub's release notes as plain text for a text box:
+// no #, ** or `, a link keeps its words, "- " becomes a bullet, and lines that were only broken to fit an editor are joined again. Lines end in \r\n.
+std::string plain_release_notes(const std::string& markdown);
+// The line above the box: "What's new in v0.6.5:", or "What's new:" while no release is known.
+std::string re8_news_title(const std::string& tag);
+// What the box says: the notes; without them why there are none (still looking, GitHub could not be read, not looked yet, a release without notes).
+std::string re8_news_text(const std::string& tag, const std::string& notes, const std::string& error, bool checking);
 std::string describe_re8_update(const std::string& installed_version, const std::string& newest_tag, const std::string& error, bool checking);
 
 // ---- finding the game on Linux / SteamOS better, and saying what was looked at (12.32, 2 Dec) -------------------------------------------------------

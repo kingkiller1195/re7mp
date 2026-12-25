@@ -215,6 +215,8 @@ enum : int {
     IDC_LOC_FPS_LBL = 1103,  // (13.994) splitscreen: the frame limit of every copy, and Light mode
     IDC_LOC_FPS = 1104,
     IDC_LOC_LIGHT = 1105,
+    IDC_RE8_NEWS_LBL = 1290, // (13.9991) the newest release's notes in the empty space of the Resident Evil 8 page: the line above, and the box
+    IDC_RE8_NEWS = 1291,
     IDC_RE8_BUG = 1102,      // (13.49) "Report a bug..." on the Resident Evil 8 page: a zip of the note, re2_framework_log.txt, coopnet_status.txt and the crash dump
     IDC_BAL_TAB_PRESETS = 1200,  // (13.55) the two tabs of the balancing page, and what is on them
     IDC_BAL_TAB_ADV = 1201,
@@ -301,7 +303,7 @@ bool g_re8_busy = false;
 struct Re8Check {
     std::mutex mu;
     enum class Phase { Idle, Checking, Done, Failed } phase = Phase::Idle;
-    std::string tag, error;
+    std::string tag, error, notes;  // (13.9991) notes: the release's own text, for the box on the page
     bool news = false;
 };
 Re8Check g_re8_check;
@@ -3316,11 +3318,12 @@ void update_re8_status() {
     Re8Install inst;
     if (!dir.empty()) inst = inspect_re8_install(fs::path(dir));
     SetWindowTextW(GetDlgItem(g.hwnd, IDC_RE8_STATUS), widen(describe_re8_install(narrow(dir), inst, g_re8_installed)).c_str());
-    std::string tag, err;
+    std::string tag, err, notes;
     bool checking = false;
     {
         std::lock_guard<std::mutex> lk(g_re8_check.mu);
         tag = g_re8_check.tag;
+        notes = g_re8_check.notes;
         err = g_re8_check.error;
         checking = g_re8_check.phase == Re8Check::Phase::Checking;
     }
@@ -3328,6 +3331,14 @@ void update_re8_status() {
     const std::string have = inst.installed() ? (inst.version.empty() ? g_re8_installed : inst.version) : std::string();
     SetWindowTextW(GetDlgItem(g.hwnd, IDC_RE8_UPD), widen(describe_re8_update(have, tag, err, checking)).c_str());
     EnableWindow(GetDlgItem(g.hwnd, IDC_RE8_CHECK), !checking && !g_re8_busy);
+    // (13.9991) the notes; only written when they changed, so the place somebody scrolled to stays
+    const auto put = [](int id, const std::string& text) {
+        const HWND c = GetDlgItem(g.hwnd, id);
+        const std::wstring w = widen(text);
+        if (c != nullptr && get_text(c) != w) SetWindowTextW(c, w.c_str());
+    };
+    put(IDC_RE8_NEWS_LBL, re8_news_title(tag));
+    put(IDC_RE8_NEWS, re8_news_text(tag, notes, err, checking));
 }
 
 void set_re8_buttons(bool enabled) {
@@ -3611,6 +3622,7 @@ void start_re8_check() {
         std::lock_guard<std::mutex> lk(g_re8_check.mu);
         if (ok) {
             g_re8_check.tag = rel.tag.empty() ? rel.title : rel.tag;
+            g_re8_check.notes = rel.notes;
             g_re8_check.error.clear();
             g_re8_check.phase = Re8Check::Phase::Done;
         } else {  // the tag of an earlier look stays: it was true then
@@ -3861,6 +3873,7 @@ void do_re8_install() {
     {   // what was just read is the same answer the Updates row looks for: show it there too (the row compares it with the folder's own version)
         std::lock_guard<std::mutex> lk(g_re8_check.mu);
         g_re8_check.tag = rel.tag.empty() ? rel.title : rel.tag;
+        g_re8_check.notes = rel.notes;
         g_re8_check.error.clear();
         g_re8_check.phase = Re8Check::Phase::Done;
     }
@@ -5658,6 +5671,12 @@ void create_controls() {
     make(L"BUTTON", L"Report a bug...", BS_PUSHBUTTON | tab, 0, ui_layout::kClientW - 12 - 180, 380, 180, 28, IDC_RE8_BUG);  // (13.49)
     make(L"BUTTON", widen(ui_theme::re8_copy_button()).c_str(), BS_PUSHBUTTON | tab, 0, 12, 424, 200, 28, IDC_RE8_COPY);  // Linux / SteamOS only (show_page hides it on Windows)
     make(L"STATIC", widen(ui_theme::re8_launch_note()).c_str(), 0, 0, 12, 458, ui_layout::kClientW - 24, 52, IDC_RE8_NOTE);
+    {   // (13.9991) the newest release's notes fill what is left above the credit line (on Linux / SteamOS the launch option above takes a part of it)
+        const int top = lx ? 516 : 420;
+        const int bottom = ui_layout::kTopBand + ui_layout::kLogTop - ui_layout::kCreditH - kFolderRow - 8 - g_yoff;  // (the log starts a folder row higher since 13.15)
+        make(L"STATIC", L"", SS_NOPREFIX, 0, 12, top, ui_layout::kClientW - 24, 20, IDC_RE8_NEWS_LBL);
+        make(L"EDIT", L"", ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL | tab, WS_EX_CLIENTEDGE, 12, top + 22, ui_layout::kClientW - 24, bottom - top - 22, IDC_RE8_NEWS);
+    }
     g_yoff += kFolderRow;
     // (13.15) THE SETTINGS PAGE (the gear): what most players set once or never.
     g_page_new = 4;
@@ -5788,7 +5807,7 @@ void create_controls() {
     // (12.31) what moves or stretches when the window is made bigger (the numbers above already include kExtraW, so these are the controls that reach the
     // right edge): wider ones grow, buttons at the edge move, the log grows both ways. Everything else stays where it was made.
     for (const int id : {IDC_CONN_NOTE, IDC_STEAM_ID, IDC_PEER, IDC_LOC_LAYOUT, IDC_STORY, IDC_ST_HOOK, IDC_ST_PEER, IDC_ST_LOCAL, IDC_ST_REMOTE, IDC_ST_PKTS, IDC_ST_SAVE,
-                         IDC_UPD_ST, IDC_DEATH_MODE, IDC_DEATH_NOTE, IDC_CREDIT, IDC_STRIP_NOTE, IDC_RE8_HEAD, IDC_RE8_TEXT, IDC_RE8_HINT, IDC_RE8_STATUS, IDC_RE8_UPD, IDC_RE8_NOTE, IDC_BR_HEAD, IDC_BR_TEXT, IDC_BR_STATUS, IDC_BR_FOUND, IDC_BR_ACT, IDC_BR_HOST, IDC_ROW_BAR, IDC_UPD_BAR,
+                         IDC_UPD_ST, IDC_DEATH_MODE, IDC_DEATH_NOTE, IDC_CREDIT, IDC_STRIP_NOTE, IDC_RE8_HEAD, IDC_RE8_TEXT, IDC_RE8_HINT, IDC_RE8_STATUS, IDC_RE8_UPD, IDC_RE8_NOTE, IDC_RE8_NEWS_LBL, IDC_RE8_NEWS, IDC_BR_HEAD, IDC_BR_TEXT, IDC_BR_STATUS, IDC_BR_FOUND, IDC_BR_ACT, IDC_BR_HOST, IDC_ROW_BAR, IDC_UPD_BAR,
                          IDC_BAL_TEXT, IDC_BAL_NOTE, IDC_BAL_SUM})
         anchor_id(id, A_W);
     for (const int id : {IDC_GIVE_HOST, IDC_LOBBY4, IDC_INVITE, IDC_STEAM_PICK, IDC_UPD_BTN, IDC_ALPHA_BTN, IDC_THEME, IDC_SETTINGS, IDC_TAB_BIORAND, IDC_RE8_CHECK, IDC_RE8_BUG, IDC_FUT_VR_LINK, IDC_BR_USE, IDC_BR_ACT_BTN, IDC_ROW_BTN}) anchor_id(id, A_X);

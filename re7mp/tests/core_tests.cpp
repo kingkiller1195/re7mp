@@ -6050,6 +6050,14 @@ static void test_re8_coop(const fs::path& tmp) {
         CHECK(!fetch_re8_release(http, rel, err));
     }
 
+    // (13.9991) the release notes as plain text for the page's box
+    CHECK(plain_release_notes("# Title\r\n\r\n**Small.** One line that\r\ngoes on.\r\n\r\n**Fixed**\r\n- A `file` that is\r\n  long. See [its\r\n  notes](https://x.y/z).\r\n- Two\r\n\r\n\r\nEnd\r\n") ==
+          "Title\r\n\r\nSmall. One line that goes on.\r\n\r\nFixed\r\n\xE2\x80\xA2 A file that is long. See its notes.\r\n\xE2\x80\xA2 Two\r\n\r\nEnd");
+    CHECK(plain_release_notes("") == "" && plain_release_notes("\n\n") == "" && plain_release_notes("a [b] c (d) #5 [e](") == "a [b] c (d) #5 [e](");
+    CHECK(re8_news_title("") == "What's new:" && re8_news_title("v0.6.5") == "What's new in v0.6.5:");
+    CHECK(re8_news_text("v1", "**Hi**", "offline", true) == "Hi");  // an earlier answer stays
+    CHECK(has(re8_news_text("", "", "", true), "Reading") && has(re8_news_text("", "", "x", false), "could not be read") && has(re8_news_text("", "", "", false), "Press Check now") &&
+          has(re8_news_text("v1", "", "", false), "has no notes"));
     // only RE8-coop's own release files are downloaded
     CHECK(re8_url_ok(base + "village-coop-v0.3.zip") && re8_url_ok("https://github.com/xxcroissantxx/re8-coop/releases/download/v1/a.zip"));
     CHECK(!re8_url_ok("https://github.com/kingkiller1195/re7mp/releases/download/v1/re7mp.exe") && !re8_url_ok("https://evil.example/xXCroissantXx/RE8-coop/releases/download/v0.3/a.zip") &&

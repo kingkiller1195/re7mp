@@ -38,6 +38,8 @@ Read from the two paks, nothing run. The files have the same format as the main 
 
 ## 21: what a sync needs (24 Dec, read and looked at in two copies; NOTHING built)
 
+(25 Dec) Somebody may merge a 21 mode of their own: `MERGE_21.md`.
+
 **The owner has his own plans for 21: it is the last episode to be done. Do not design it without him.** His rule: nobody is teleported in 21 (`CFG.tp.SEATED`, 13.94).
 
 - **Chapter 30**, `c07_2_MainFlow` (100 at the first table). Both games start in step (same scenes `c07e25_00` / `_01`, same story step), both sit at their own table at the same place (53.8, -0.6, 33.9).

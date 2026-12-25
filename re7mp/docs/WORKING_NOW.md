@@ -10,7 +10,11 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 25 Dec, Claude 2: 13.999 = v0.13 alpha 67 released. START HERE
+### 25 Dec, Claude 2: 13.9991 pushed, NOT released. START HERE
+
+- RE8 release notes on the launcher's RE8 page: HANDOFF_NOTES, 13.9991. Somebody may merge a 21 mode: read `docs/MERGE_21.md` before touching 21. Next free: 13.9992, alpha 68 (ask), message kind 90 (85 to 89 are kept for 21).
+
+### 25 Dec, Claude 2: 13.999 = v0.13 alpha 67 released
 
 - Cut-off hand, a character whose files are missing, the downed player's two lines; Ethan's friend, crank and shadow puzzle seen working: HANDOFF_NOTES, 13.999, released as v0.13 alpha 67. Next free: 13.9991, alpha 68 (ask), message kind 85.
 
