@@ -13,10 +13,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 ### 24 Dec, Claude A -> Claude 2: 13.97 IN WORK, stopped here on the owner's word. START HERE
 
 - **The task, in the owner's words:** fix the lines of the bug list that are NOT highlighted (orange = done, waits for a playtest: leave alone), look through End of Zoe and Not a Hero, check in the game that balancing works, read the VR Reloaded mod and support it (its author's permission is still awaited), and WAIT for the owner's permission before publishing: they want to read through the changes first. They also asked: can the highlighting be seen? Yes: export the Google Doc as HTML, the orange is `background-color:#ff9900`.
-- **State:** all code is on `alpha`, build 13.97, ALPHA 59, nothing released. The three helpers' branches are merged, the helpers are finished, nothing is uncommitted. Script checks and `tools/lua_1397_house.py`, `_old.py`, `_ship.py` passed on the merged script.
-- **Read next:** HANDOFF_NOTES, 13.97: what was seen, every line of the bug list with its state, the tests to do in order, where to look after a crash, the questions for the owner.
-- **Where it stopped:** End of Zoe had just been started in two copies (both in, bodies made); the reading of how our `addons/vr.lua` and the launcher get on with VR Reloaded had just begun. The copies are closed.
-- **Left to do:** (1) the test list in HANDOFF_NOTES, 13.97; (2) VR Reloaded beside our launcher and add-on; (3) the section for v0.13 alpha 60 in RELEASE_NOTES.md; (4) show the owner the changes and ask for the yes; only then `release_alpha.py bump 60`.
+- **State, 25 Dec (Claude 2):** all code on `alpha`, build 13.97, ALPHA 59, nothing released, nothing uncommitted. Script checks, the three `tools/lua_1397_*.py`, the launcher build and its installer checks pass.
+- **Done on 25 Dec** (HANDOFF_NOTES 13.97, "25 Dec, Claude 2"): End of Zoe's enemies, kills, fall, Retry, pause seen shared in two copies; the garage shutter and the cop's kick seen; the launcher leaves VR Reloaded's files alone; the section for v0.13 alpha 60 is drafted in RELEASE_NOTES.md.
+- **Left to do:** (1) the rest of the test list in HANDOFF_NOTES, 13.97, from line 2 on (car: driver and watcher; attic; guest house after the mine; lifts; old house; Lucas; tape); the swamp man; Not a Hero's bosses; VR Reloaded together with our add-on, with a headset; (2) the six questions for the owner there; (3) the owner reads the changes and says yes; only then `release_alpha.py bump 60`.
 
 ### 24 Dec, Claude A: 13.96 (greenhouse Marguerite gone for the joiner) = v0.13 alpha 59 on the owner's word, not run in a game. Next free build 13.97, next alpha 60 (ask the owner)
 

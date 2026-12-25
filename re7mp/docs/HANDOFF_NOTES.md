@@ -25,6 +25,10 @@ The owner stopped Claude A here so that Claude 2 goes on. All of it is on `alpha
 - Both players loaded on one spot: the other's body is hidden (nearer than 0.4 m to the camera). Not a fault.
 - **VR Reloaded and the launcher:** "Install / update mod" asked to replace its `dinput8.dll` without saying that this breaks VR Reloaded. It is recognised now (`vr_reloaded_installed`: re7_vr_holster.lua and re7_vr_reload.lua) and left alone, nothing asked. All ten `re8vr` names our `addons/vr.lua` reads are in its `re8_vr.lua` as well. The two have NOT run together. The launcher compiles (Visual Studio), installer checks pass.
 
+- **Garage, from save 3 (seen):** the host presses the shutter's switch with the joiner 11.6 m off: the press is shared, the joiner is brought, both shutters open within a second (the "open it anyway" step was not needed: "left alone"). Jack kicks the cop's body in the joiner's game too (`CFG.house.cop`: `AttackDavePL`), no crash. My own blood and water come off the other's clothes (`CFG.house.pictures`: 6 pictures). NOT looked at: the car, driver and watcher.
+- **To look at:** right after that scene (c03e02_10) the joiner's Jack was "over 2 m from the host's in a cutscene just ended: put back on it" 400 times in 8 s, every frame while `@em3000_AttackDave_EM` ran: he may jitter for the joiner. Not judged by eye, not changed.
+- Not a Hero's Retry: `CH8PauseMenu.CH8updateStepRestart` ends in the same `loadFileAutoRequest` as the others (re7.exe, +038d): hooked now.
+
 ### VR Reloaded 1.0.3 (read only, from the owner's download; its author's permission is awaited: copy nothing, ship nothing)
 
 - It REPLACES `dinput8.dll`, `re8_vr.lua`, `utility/RE7.lua`, `utility/RE8.lua` and `openxr_loader.dll`, and adds 18 `re7_*.lua` scripts and 4 plugins. So our launcher's install / update can overwrite its files and the other way round: look at that first (`installer.hpp`), then at whether `addons/vr.lua` still finds what it needs in their `re8_vr.lua`. **Neither was looked at yet.**
