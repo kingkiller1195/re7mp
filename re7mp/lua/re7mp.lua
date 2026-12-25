@@ -16610,10 +16610,11 @@ end
 -- (14.01, 25 Dec) THE FLAGS OF NOT A HERO AND END OF ZOE WERE NEVER SHARED. SEEN: the joiner walked into the boss room, c08_Main_BossRoomEnter was on in that game only and no boss came for the host.
 -- These two keep their sets in a second hub (GlobalUserData.get_DynamicVariablesHub: 93 sets in the first one, none of theirs), put there with the episode and made anew with it. Only what is
 -- about the level is taken, name by name (true) or by pattern; what is about the player stays their own: air, the bomb on the arm and its clock, sounds, messages, the light where I stand, tips, rewards.
+-- NOT in the list: "a battle is on" (Boss_BattleStart, IsSteamShipBossBattle). SEEN: one player's save kept it over a Retry, and it was handed to the other. Each game raises it with its own step.
 FG.DLC_SETS = {
     c08_Main_Flag = { "OPEventEnd", "EnterElevator", "First_CenterLucasEventEnd", "LucasLandComplete", "EscapeShieldMachine", "LaboSwitchOn", "BossRoomEnter", "BossDefeated", "EnterLastRoom" },
     c08_Gimmick_Flag = { "ShutterOpen", "InfraredSensorOff", "Rescue%d", "Rescue%dLeave", "Rescue2Access", "StoreRoomPowerOn", "InfraredTrapDispOff", "UnlockPrison", "Clear%w+", "EnableLucusDoor",
-        "ShieldMachineMoveEnd", "CallElevatorHallEnemy", "FallToilet", "Boss_BattleStart", "Boss_SecondFormation", "LucusEventEnd", "ReachMine01", "LucusFileA_Interacted", "ElevatorHallVoiceEnd",
+        "ShieldMachineMoveEnd", "CallElevatorHallEnemy", "FallToilet", "Boss_SecondFormation", "LucusEventEnd", "ReachMine01", "LucusFileA_Interacted", "ElevatorHallVoiceEnd",
         "ShieldMachine_Escaped", "ShieldMachine_CountDown_%w+", "ShieldMachine_BattleStart", "ShieldMachineLever", "Labo_PowerOn", "Toilet_Removed", "TramPuzzle_Goal", "RoomExplosion", "ElevatorHall_PowerOff",
         "StoreRoom_ElevatorOn", "TrainRoom_ShutterOpen", "InfraredTrap_OilcanEvent_%d+", "Crank_FirstLiftUp", "%w+Elevator_Opened", "Mine01_MoniterOn", "SaltMineRoomGasStart", "MineRoomGasExecute" },
     c08_Objective_Flag = { ".+" },
@@ -16622,7 +16623,7 @@ FG.DLC_SETS = {
     c09_3_Main_Flag = { "Arrival%w+", "CoffinEventEnd" },
     c09_4_Main_Flag = { "%w+EventEnd", "Arrival%w+", "LastBattleEnd" },
     c09_1_Flag = { "RottenJHouse", "Surprise", "BrokenWall" },
-    c09_2_Flag = { "LookInfoComplete", "ArrivalsCampingGroundEnd", "IsSteamShipBossBattle", "BreakFloorStart", "IsBrokenFloor" },
+    c09_2_Flag = { "LookInfoComplete", "ArrivalsCampingGroundEnd", "BreakFloorStart", "IsBrokenFloor" },
     c09_3_Flag = { "BOAT_LIGHT_STOP" },
     c09_Objective_Flag = { ".+" },
 }
@@ -42410,6 +42411,19 @@ GS.ALWAYS = { "^Fsm_WindowBreak", "^WithBugEvent" }
 -- enter: told when that state is reached, done when mine has none of the states in <done>.
 -- in_scene: it is pressed while a scene is running, so it does not wait for a quiet moment. near: the other player is brought over first.
 GS.RUN_ON = {
+    -- (14.01, 25 Dec) THE SCENES OF END OF ZOE AND NOT A HERO ARE STARTED BY SCRIPTS THAT WAIT FOR THEIR OWN PLAYER AND DO MORE THAN THE SCENE. SEEN: the joiner took the cure on the ship; the scene was played
+    -- by hand for the host, but the script behind it (bring the swamp man in -> the scene -> let him fight) had not run there: he stood still in the host's game and fought in the joiner's. READ in the level
+    -- files: each row puts mine on the first step after the wait. (c08e20_00 / _01 have wait and scene in one step: there the scene is played by hand, and the script is only closed.)
+    { pat = "^600_InteractTest_MedicineGenerator$", enter = { newstate95C6A005 = true, newstate445F9B96 = true, newstate1D5F3EE1 = true, newstateDCDE7892 = true, newstate3F455705 = true }, set = "newstate95C6A005", only = { newstate4BA4182D = true }, in_scene = true, near = true, wait_s = 30, what = "took the cure on the ship", done = { newstate95C6A005 = true, newstate445F9B96 = true, newstate1D5F3EE1 = true, newstateDCDE7892 = true, newstate3F455705 = true, StateEnd = true } },
+    { pat = "^200_BetEvent$", enter = { newstate8A39D2E4 = true, AdvancedEnd = true }, set = "newstate8A39D2E4", only = { newstateFA9D0C19 = true }, in_scene = true, near = true, wait_s = 30, what = "came to the camp", done = { newstate8A39D2E4 = true, AdvancedEnd = true, StateEnd = true } },
+    { pat = "^800_Trigger_Em6800UseMedicineEvent$", enter = { newstate71438AA8 = true, newstate95791CDF = true, AdvancedEnd = true }, set = "newstate71438AA8", only = { newstateB53BC5E8 = true }, in_scene = true, near = true, wait_s = 30, what = "gave Zoe the cure", done = { newstate71438AA8 = true, newstate95791CDF = true, AdvancedEnd = true, StateEnd = true } },
+    { pat = "^900_TriggerInAction_ChaseEvent$", enter = { SceneChangePreload = true, newstateB6180AF = true, SetSectionNo = true, SceneChange = true, newstate84144177 = true }, set = "SceneChangePreload", only = { newstate56C7852C = true, newstate4BA96336 = true, newstateC8ADD669 = true }, in_scene = true, near = true, wait_s = 30, what = "went after the swamp man", done = { SceneChangePreload = true, newstateB6180AF = true, SetSectionNo = true, SceneChange = true, newstate84144177 = true, StateEnd = true } },
+    { pat = "^400_TriggerHit_CoffinEvent$", enter = { SystemSet = true, c09_4_Preload = true, c09e33_01 = true, c09e34_00 = true, newstate9E5604E8 = true, Scene = true }, set = "SystemSet", only = { CheckStart = true }, in_scene = true, near = true, wait_s = 30, what = "was taken in the church", done = { SystemSet = true, c09_4_Preload = true, c09e33_01 = true, c09e34_00 = true, newstate9E5604E8 = true, Scene = true, StateEnd = true } },
+    { pat = "^300_TriggerInAction_SterilizationTunnel$", enter = { StateEnd = true }, set = "StateEnd", only = { newstate6ACD4C66 = true }, in_scene = true, near = true, wait_s = 30, what = "reached the tunnel", done = { StateEnd = true } },
+    { pat = "^600_WaitEmBattleEnd$", enter = { newstate5017040 = true, newstateB58EAC5F = true }, set = "newstate5017040", only = { newstate78364021 = true }, in_scene = true, near = true, wait_s = 30, what = "won the last fight", done = { newstate5017040 = true, newstateB58EAC5F = true, StateEnd = true } },
+    { pat = "^700_Em6800UseMedicineEvent$", enter = { EventSet = true }, set = "EventSet", only = { newstate73ECDF22 = true }, in_scene = true, near = true, wait_s = 30, what = "cured Zoe", done = { EventSet = true, StateEnd = true } },
+    { pat = "^300_ReleaseBomb_Proc$", enter = { start_Event = true }, set = "start_Event", only = { ck_Interact = true }, in_scene = true, near = true, wait_s = 30, what = "took the bomb off", done = { start_Event = true, End = true } },
+    { pat = "^100_Kick_c08e20_0[01]$", enter = { StateEnd = true }, set = "StateEnd", only = { state00 = true }, in_scene = true, wait_s = 30, what = "met the soldier in the mine", done = { StateEnd = true } },
     -- (14.01, 25 Dec) NOT A HERO: LUCAS CHANGES (c08e60_00, c08e60_01). SEEN: the joiner's level started the scene, the host's was played by hand and stood still, nobody in it. READ in the level's file:
     -- Default -> ck_SafeArea (its own player at the spot) -> Kick_Event (the scene) -> End. The script itself runs in both now, with the player brought there.
     { pat = "^KickPreBattleEvent$", enter = { Kick_Event = true }, set = "Kick_Event", only = { Default = true, ck_SafeArea = true, newstate2E658449 = true, newstateCE4FD513 = true }, in_scene = true, near = true,
@@ -45236,7 +45250,8 @@ function CFG.story.on_load(now)
 end
 
 CFG.story.BY_SCRIPT_S, CFG.story.by_script_at = 5, {}
-CFG.story.BY_SCRIPT = { c08e60_00 = "KickPreBattleEvent", c08e60_01 = "KickPreBattleEvent", c07e42_00 = "200_KidsRoom1", c07e42_10 = "200_KidsRoom1", c07e49_00 = "350_LucasEvent", c07e43_00 = "400_MegTransform", c07e43_01 = "400_MegTransform", c07e44_00 = "600_JackTransform",
+CFG.story.BY_SCRIPT = { c09e20_00 = "600_InteractTest_MedicineGenerator", c09e22_00 = "200_BetEvent", c09e25_00 = "800_Trigger_Em6800UseMedicineEvent", c09e26_00 = "900_TriggerInAction_ChaseEvent", c09e33_01 = "400_TriggerHit_CoffinEvent", c09e34_00 = "400_TriggerHit_CoffinEvent", c09e37_00 = "300_TriggerInAction_SterilizationTunnel", c09e42_00 = "600_WaitEmBattleEnd", c09e43_00 = "700_Em6800UseMedicineEvent", c08e50_00 = "300_ReleaseBomb_Proc",
+    c08e60_00 = "KickPreBattleEvent", c08e60_01 = "KickPreBattleEvent", c07e42_00 = "200_KidsRoom1", c07e42_10 = "200_KidsRoom1", c07e49_00 = "350_LucasEvent", c07e43_00 = "400_MegTransform", c07e43_01 = "400_MegTransform", c07e44_00 = "600_JackTransform",
     c07e45_00 = "700_MegGivesKey_Clone", c07e46_00 = "850_BadEndingEvent",
     c04e36_00 = "20_FB_StartEffect_2ndBattleA", c04e38_00 = "30_FB_StartEffect_3ndBattle", c04e82_00 = "40_P1_EvelynBorn_NextScenario", -- (13.97) see GS.RUN_ON
     c04e72_00 = "200_Eveline_Stairs_LeftRun", c04e73_00 = "210_Eveline_VideoTapeYubisashi", c04e73_01 = "210_Eveline_VideoTapeYubisashi",
