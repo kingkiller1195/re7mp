@@ -70,6 +70,19 @@ On the Presets tab: change numbers on the other two tabs, type a name, Save. Up 
 
 The owner: Molded are right for two players, chainsaw Jack is far too easy. Every boss has two numbers of his own on top of the numbers for boss fights: how tough (50 to 250 %) and how hard he hits (50 to 200 %). Hits on him are divided by the first; his stagger only by its root, because chainsaw Jack must be hurt AND staggered. Only chainsaw Jack is changed in the presets: 130/110, **160/120**, 160/120, 150/115. That is a first guess, no fight was measured. Molded and other enemies never use these numbers. With two bosses near, the nearer one counts. Launcher: Balancing, tab "Each boss".
 
+## Supplies and players apart (13.998)
+
+| Option (key in `re7mp_balance.json`) | Range, neutral | How |
+|---|---|---|
+| Ammunition, healing, crafting (`ammo`, `heal`, `craft`) | 50-200 %, 100 | at the pickup, each game its own; an older file has one number for all three |
+| Each kind of ammunition (`t_hand`, `t_shot`, `t_magnum`, `t_mg`, `t_gren`) | 50-200 %, 100 | on top of `ammo`; told with kind 84 |
+| Pause between the Molded's grabs (`grab`) | 25-400 %, 100 | host only: `GrappleIntervalTime` of the Molded's board (7 s on the step tried) |
+| Friendly fire (`ff`) | 0-200 %, 0 = off | the shooter works out the damage; never below 1 health |
+| Bleed-out, revive time, health after it (`bleed_s`, `rev_s`, `rev_hp`) | 40 s, 3 s, 30 % | at these three numbers every player's own from the in-game menu counts |
+| Both players get every item (`both`) | off | wins over each player's own item setting while balancing is on |
+
+**Chainsaw Jack's open core** uses a damage sum of its own that knows no multiplier (`Em8010Core.calcDamage`): scaled by `CFG.bal.core_install` since 13.998. Up to 13.997 his "tougher" was only felt in the stagger.
+
 ## What two games showed (reports of 23 Dec, build 13.57, two players, balancing off)
 
 - **Two good players push the game to its hardest Normal step by themselves.** The host's game took 0.70 of what it was handed, on three kinds of enemy (150 -> 105, 40 -> 28, 18 -> 13; host 1544 to 1956 s): only step 6 has 0.7. The joiner's hits of 70, 35, 18 and 27 fit 0.7 too, and are 100, 50, 30 after the fight with Mutated Marguerite, where both went down (the last part is a guess from the sizes). Each game counts its own points, so the two players can be on different steps.

@@ -85,6 +85,8 @@ inline std::string balance_switch_label() { return "Balance the game for co-op (
 inline std::string balance_tab_presets() { return "Presets"; }
 inline std::string balance_tab_advanced() { return "Advanced"; }
 inline std::string balance_tab_bosses() { return "Each boss"; }  // (13.63)
+inline std::string balance_tab_supplies() { return "Supplies, players"; }  // (13.998)
+inline std::string balance_both_label() { return "Both players get every item (weapons and keys as always)"; }
 inline std::string balance_bosses_note() { return "On top of the numbers for boss fights. 200% as tough: he takes twice as many shots, and staggers less easily. Molded and other enemies are not touched."; }
 inline std::string balance_team_label() { return "Harder with three and four players (enemies take even more shots, more of them attack, more supplies)"; }
 inline std::string balance_reset_button() { return "Back to the preset's numbers"; }

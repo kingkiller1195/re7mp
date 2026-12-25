@@ -1,5 +1,15 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.998 (25 Dec, pushed, NOT released), by Claude 2: six more balancing options, and chainsaw Jack's toughness counts for the chainsaw
+
+- **Chainsaw Jack: "tougher" never counted where he dies** (the owner: "I also dont think jacks chainsaw fight health is increasing"). Read in re7.exe: with the core open his hits go to `app.Em8010.Em8010Core.calcDamage`, which gives back the plain damage: no AttackRate, no difficulty step. Only his stagger (on his feet) was scaled. `CFG.bal.core_install` scales the hit on its way in, in both games, by our part alone (`core_k`). SEEN in two copies with him awake and the core set open, a hit of 100: before / off 100, chainsaw 160 % with bosses 80 % = 50, 250 % = 32, the same on host and joiner. His health NUMBER does not change: hits take less of it. NOT tried: a whole fight, real chainsaw swings.
+- **So the presets' 160 % for him is felt for the first time** and was only ever a guess: his core takes about twice the hits at "Two players". Ask how it feels before changing it.
+- **Six options** (tab "Supplies, players"): ammunition / healing / crafting apart, each kind of ammunition on top, bleed-out and revive numbers, "both players get every item", friendly fire strength, the Molded's pause between grabs. Table and traps: BALANCING.md. New message kind 84 (supplies); next free 85.
+- **SEEN in two copies:** supplies as set in both games; grabs 7 -> 21 s and back; "both": the item stays for the other player; friendly fire 40 % took 40, 100 % took 100, 0 % nothing; a down with 90 s, up again after 5 s with 60 % health; the player's own numbers come back when it is off.
+- **Friendly fire never takes the last point of health** (since 9.31): it cannot put anybody down by itself. Left so.
+- **Launcher checks:** all but the known unsteady one (`core_tests.cpp:1344`, reconnecting over TCP).
+- **Rig:** `saw2.lua` (wakes chainsaw Jack in front of me after the folder "Em8000" was activated), `saw7.lua` (core open, a hit of 100 through the game's own sums, `T.sum`).
+
 ## 13.997 (25 Dec, pushed, NOT released), by Claude 2: Jack, Marguerite, infected Zoe and Grandma Eveline to play as, my own hands too, the ammo line
 
 All seen in two running copies, all from the game's own files.

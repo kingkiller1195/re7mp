@@ -193,7 +193,7 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.13",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "13.997",           -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    BUILD = "13.998",           -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
     ALPHA = "65",               -- (v0.13 alpha 64 released, so this is v0.13 alpha 65) (v0.13 alpha 63 released, so this is v0.13 alpha 64) (v0.13 alpha 62 released, so this is v0.13 alpha 63) (v0.13 alpha 61 released, so this is v0.13 alpha 62) (v0.13 alpha 60 released, so this is v0.13 alpha 61) (v0.13 alpha 59 released, so this is v0.13 alpha 60) (v0.13 alpha 58 released, so this is v0.13 alpha 59) (v0.13 alpha 57 released, so this is v0.13 alpha 58) (v0.13 alpha 56 released, so this is v0.13 alpha 57) (v0.13 alpha 55 released, so this is v0.13 alpha 56) (v0.13 alpha 54 released, so this is v0.13 alpha 55) (v0.13 alpha 53 released, so this is v0.13 alpha 54) (v0.13 alpha 52 released, so this is v0.13 alpha 53) (v0.13 alpha 51 released, so this is v0.13 alpha 52) (v0.13 alpha 50 released, so this is v0.13 alpha 51) (v0.13 alpha 49 released, so this is v0.13 alpha 50) (v0.13 alpha 48 released, so this is v0.13 alpha 49) (v0.13 alpha 47 released, so this is v0.13 alpha 48) (v0.13 alpha 46 released, so this is v0.13 alpha 47) (v0.13 alpha 45 released, so this is v0.13 alpha 46) (v0.13 alpha 44 released, so this is v0.13 alpha 45) (v0.13 alpha 43 released, so this is v0.13 alpha 44) (v0.13 alpha 42 released, so this is v0.13 alpha 43) (v0.13 alpha 41 released, so this is v0.13 alpha 42) (v0.13 alpha 40 released, so this is v0.13 alpha 41) (v0.13 alpha 39 released, so this is v0.13 alpha 40) (v0.13 alpha 38 released, so this is v0.13 alpha 39) (v0.13 alpha 37 released, so this is v0.13 alpha 38) (v0.13 alpha 36 released, so this is v0.13 alpha 37) (v0.13 alpha 35 released, so this is v0.13 alpha 36) (v0.13 alpha 34 released, so this is v0.13 alpha 35) (v0.13 alpha 33 released, so this is v0.13 alpha 34) (v0.13 alpha 32 released, so this is v0.13 alpha 33) (v0.13 alpha 31 released, so this is v0.13 alpha 32) (v0.13 alpha 30 released, so this is v0.13 alpha 31) (v0.13 alpha 29 released, so this is v0.13 alpha 30) (v0.13 alpha 28 released, so this is v0.13 alpha 29) (v0.13 alpha 27 released, so this is v0.13 alpha 28) (v0.13 alpha 26 released, so this is v0.13 alpha 27) (v0.13 alpha 25 released, so this is v0.13 alpha 26) (v0.13 alpha 24 released, so this is v0.13 alpha 25) (v0.13 alpha 23 released, so this is v0.13 alpha 24) (v0.13 alpha 22 released, so this is v0.13 alpha 23) (v0.13 alpha 21 released, so this is v0.13 alpha 22) (v0.13 alpha 20 released, so this is v0.13 alpha 21) (v0.13 alpha 19 released, so this is v0.13 alpha 20) (v0.13 alpha 18 released, so this is v0.13 alpha 19) (v0.13 alpha 17 released, so this is v0.13 alpha 18) (v0.13 alpha 16 released, so this is v0.13 alpha 17) (v0.13 alpha 15 released, so this is v0.13 alpha 16) (v0.13 alpha 14 released, so this is v0.13 alpha 15) (v0.13 alpha 13 released, so this is v0.13 alpha 14) (v0.13 alpha 12 released, so this is v0.13 alpha 13) (v0.13 alpha 11 released, so this is v0.13 alpha 12) (v0.13 alpha 10 released, so this is v0.13 alpha 11) (v0.13 alpha 9 released, so this is v0.13 alpha 10) (v0.13 alpha 8 released, so this is v0.13 alpha 9) (v0.13 alpha 7 released, so this is v0.13 alpha 8) (v0.13 alpha 6 released, so this is v0.13 alpha 7) (v0.13 alpha 5 released, so this is v0.13 alpha 6) (v0.13 alpha 4 released, so this is v0.13 alpha 5) (v0.13 alpha 3 released, so this is v0.13 alpha 4) (v0.13 alpha 2 released, so this is v0.13 alpha 3) (v0.13 alpha 1 released, so this is v0.13 alpha 2) (v0.12 released, so this is v0.13 alpha 1) (v0.12 alpha 127 released, so this is v0.12) (alpha 126 released, so this is alpha 127) (alpha 125 released, so this is alpha 126) (alpha 124 released, so this is alpha 125) (alpha 123 released, so this is alpha 124) (alpha 122 released, so this is alpha 123) (alpha 121 released, so this is alpha 122) (alpha 120 released, so this is alpha 121) (alpha 119 released, so this is alpha 120) (alpha 118 released, so this is alpha 119) (alpha 117 released, so this is alpha 118) (alpha 116 released, so this is alpha 117) (alpha 115 released, so this is alpha 116) (alpha 114 released, so this is alpha 115) (alpha 113 released, so this is alpha 114) (alpha 112 released, so this is alpha 113) (alpha 111 released, so this is alpha 112) (alpha 110 released, so this is alpha 111) (alpha 109 released, so this is alpha 110) (alpha 108 released, so this is alpha 109) (alpha 107 released, so this is alpha 108) (alpha 106 released, so this is alpha 107) (alpha 105 released, so this is alpha 106) (alpha 104 released, so this is alpha 105) (alpha 103 released, so this is alpha 104) (alpha 102 released, so this is alpha 103) (alpha 101 released, so this is alpha 102) (alpha 100 released, so this is alpha 101) (alpha 99 released, so this is alpha 100) (alpha 98 released, so this is alpha 99) (alpha 97 released, so this is alpha 98) (alpha 96 released, so this is alpha 97) (alpha 95 released, so this is alpha 96) (alpha 94 released, so this is alpha 95) (alpha 93 released, so this is alpha 94) (alpha 92 released, so this is alpha 93) (alpha 91 released, so this is alpha 92) (alpha 90 released, so this is alpha 91) (alpha 89 released, so this is alpha 90) (alpha 88 released, so this is alpha 89) (alpha 87 released, so this is alpha 88) (alpha 86 released, so this is alpha 87) (alpha 85 released, so this is alpha 86) (alpha 84 released, so this is alpha 85) (alpha 83 released, so this is alpha 84) (alpha 82 released, so this is alpha 83) (alpha 81 released, so this is alpha 82) (alpha 80 released, so this is alpha 81) (alpha 79 released, so this is alpha 80) (alpha 78 released, so this is alpha 79) (alpha 77 released, so this is alpha 78) (alpha 76 released, so this is alpha 77) (alpha 75 released, so this is alpha 76) (alpha 74 released, so this is alpha 75) (alpha 73 released, so this is alpha 74) (alpha 72 released, so this is alpha 73) (alpha 71 released, so this is alpha 72) (alpha 70 released, so this is alpha 71) (alpha 69 released, so this is alpha 70) (alpha 68 released, so this is alpha 69) (alpha 67 released, so this is alpha 68) (alpha 66 released, so this is alpha 67) (alpha 65 released, so this is alpha 66) (alpha 64 released, so this is alpha 65) (alpha 63 released, so this is alpha 64) (alpha 62 released, so this is alpha 63) (alpha 61 released, so this is alpha 62) (alpha 60 released, so this is alpha 61) (alpha 59 released, so this is alpha 60) (alpha 58 released, so this is alpha 59) (alpha 57 released, so this is alpha 58) (alpha 56 released, so this is alpha 57) (alpha 55 released, so this is alpha 56) (alpha 54 released, so this is alpha 55) (alpha 53 released, so this is alpha 54) (alpha 52 released, so this is alpha 53) (alpha 51 released, so this is alpha 52) (alpha 50 released, so this is alpha 51) (alpha 49 released, so this is alpha 50) (alpha 48 released, so this is alpha 49) (alpha 47 released, so this is alpha 48) (alpha 46 released, so this is alpha 47) (alpha 45 released, so this is alpha 46) (alpha 44 released, so this is alpha 45) (alpha 43 released, so this is alpha 44) (alpha 42 released, so this is alpha 43) (alpha 41 released, so this is alpha 42) (alpha 40 released, so this is alpha 41) (alpha 39 released, so this is alpha 40) (alpha 38 released, so this is alpha 39) (alpha 37 released, so this is alpha 38) (alpha 36 released, so this is alpha 37) (alpha 35 released, so this is alpha 36) (alpha 34 released, so this is alpha 35) (alpha 33 released, so this is alpha 34) (alpha 32 released, so this is alpha 33) (alpha 31 released, so this is alpha 32) (alpha 30 released, so this is alpha 31) (alpha 29 released, so this is alpha 30) (alpha 28 released, so this is alpha 29) (alpha 27 released, so this is alpha 28) (alpha 26 released, so this is alpha 27) (alpha 25 released, so this is alpha 26) (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
     -- BUILD history, newest first: (12.71, 7 Dec: Jack's hijack is watched from outside, the rider gets out before the blast, a wrecked car lets the garage flags through, the hatch key is everyone's, a scripted move starts 0.3 s late, a downed player crawls, motion lists kept as found) (12.70, 7 Dec, the main-game two-player night: the body stands on their feet (Croissant's way), Jack stays with the host, the cop scenes move at the last one, the wall-throw box on by default, a boss copy waits 0.5 s after my event, flags read 120 a frame) (12.69, 7 Dec, the 6 Dec two-player DLC night: a DLC is not a tape (its cutscenes are shared and forced), Nightmare's start is held, the quick-select wheel locks nothing, the body pin is off, hand-overs stand longer, the flags go at the 12.58 pace, Daughters' death scene is the death, dead copies that still stand are hidden) (12.68, 6 Dec: launcher only, SteamOS + Proton said "Steam does not seem to be running": the signed-in account now also comes from SteamUser + loginusers.vdf) (12.67, 6 Dec: an answer flag (Question / Answer / _Type) goes on at once in the other game, Marguerite's reply c07e10_80 played for both; the enemy models experiment off for everyone who updates (pup_on3); the motion lists and motion banks ship in defaults.json; probe: choices) (12.66, 6 Dec: the other player's pause menu / item box at the top centre (kind 38); the movies told between the games (kind 39, the skip waits for the probe); probe: movies, Daughters findings) (12.65, 6 Dec: the shared item box (the difference of a box visit is applied in the other game with the game's own calls); fifteen sync features and the tapes always on, their ticks gone; the car probe, the model collection and the Enemy animations button moved to the developer probe) (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
@@ -3410,7 +3410,7 @@ net_on(CFG.hostdiff.KIND, function(p) CFG.hostdiff.their, CFG.hostdiff.their_at 
 -- ground, 29 a pushed loose prop (up to 8 a second while someone pushes: as fwd they filled the 200 shared-world changes kept for a late player 3 or 4 and pushed the doors
 -- and items out). 34 (the host's story pull) goes to everyone: a pull always brings the others to the host (the owner, 21 Dec). See CFG.mp.TEAM_KIND.
 CFG.mp.ROUTES = {
-    all = { 60, 58, 59, 42, 43, 49, 55, 12, 9, 21, 22, 45, 46, 14, 34, 65, 18, 78 }, -- (13.55) 65: a VR player's hands (CFG.vrhands); the host's go to players 3 and 4 too, whose one real body is the host's
+    all = { 60, 58, 59, 42, 43, 49, 55, 12, 9, 21, 22, 45, 46, 14, 34, 65, 18, 78, 84 }, -- (13.998) 84: supplies, each kind apart (CFG.bal.SUP) (13.55) 65: a VR player's hands (CFG.vrhands); the host's go to players 3 and 4 too, whose one real body is the host's
     fwd = { 3, 24, 25, 57, 27, 32, 33, 56, 23, 15, 31, 13, 52, 53, 47, 36, 41 },
     up = { 48, 9, 21, 22, 45, 46, 14 },
     live = { 4, 50, 61, 6, 29, 62, 63, 64, 66, 73, 74, 26, 37, 40, 54, 75, 76, 77, 79, 80, 83 }, -- (13.88) 75: what the arms, the feet and the weapon of a player do, for the bodies of players 3 and 4 (CFG.crew) -- (13.55) 66: whose game has which BioRand seed (CFG.biorand) -- (13.47) 64: chat and pings with the sender's name -- (13.36) 62: the VR add-on (addons/vr.lua), a downed VR player's hands, 8 a second while they are down: to whoever may help them up
@@ -4502,7 +4502,7 @@ function remove_world_item(id, name, x, y, z)
         item_note(string.format("%s took %s (%s): it stays here, it is not shared", state.remote_name or CFG.DEFAULT_NAME, id, lcat ~= nil and items.category_name(lcat) or tostring(lwhy or "category unknown")))
         return
     end
-    if items.mode == "both" and not (lcat ~= nil and items.WEAPONS[lcat]) and not items.name_shared(id) then
+    if (items.mode == "both" or CFG.bal.both) and not (lcat ~= nil and items.WEAPONS[lcat]) and not items.name_shared(id) then
         items.kept = items.kept + 1
         item_note(string.format("%s took %s: it stays here too, so you can take it as well (both players get it)", state.remote_name or CFG.DEFAULT_NAME, id))
         return
@@ -4549,7 +4549,7 @@ net_on(ITEM_MSG, function(payload)
     if not (id and name and x and y and z) then return end
     items.received = items.received + 1
     if not items.enabled then return end
-    if items.mode == "both" and not items.safe_only then
+    if (items.mode == "both" or CFG.bal.both) and not items.safe_only then
         -- (9.32) both players get the item: it stays on my screen, and I pick it up myself with the game's own pickup
         items.kept = items.kept + 1
         item_note(string.format("%s took %s: it stays here too, so you can take it as well (both players get it)", state.remote_name or CFG.DEFAULT_NAME, id))
@@ -15179,11 +15179,11 @@ function HIT.update(now)
         return
     end
     -- a shot the game itself reported (the hook only notes the time; the ray test runs here, in the frame)
-    if HIT.hook.on and not HIT.hook.tried and ((HIT.on and receiving_enemies()) or CFG.ff.on) then HIT.install_hook() end
+    if HIT.hook.on and not HIT.hook.tried and ((HIT.on and receiving_enemies()) or CFG.ff.active()) then HIT.install_hook() end
     local pend = HIT.hook.pending
     if pend then
         HIT.hook.pending = nil
-        if CFG.ff.on then pcall(CFG.ff.fire, now) end -- (9.31: friendly fire, either role)
+        if CFG.ff.active() then pcall(CFG.ff.fire, now) end -- (9.31: friendly fire, either role)
         if HIT.on and receiving_enemies() and not (state.role == "host" and not enemy.test_ghosts) then
             HIT.hook.used = HIT.hook.used + 1
             HIT.fire(now, "the gun's shoot call")
@@ -26111,6 +26111,8 @@ CFG.dsame = { MSG = 58, AGAIN_S = 10, GONE_S = 20, at = -100, sent_at = -100, se
         { "revive_pct", 5, 100, function() return pstat.revive_pct end, function(v) pstat.revive_pct = v end },
         { "revive_hold", 1, 10, function() return pstat.revive_hold end, function(v) pstat.revive_hold = v end },
         { "revive_m", 1, 10, function() return pstat.revive_radius end, function(v) pstat.revive_radius = v end },
+        { "both", "b", 0, function() return CFG.bal.both == true end, function(v) CFG.bal.both = v end }, -- (13.998: from the host's balancing page; an older joiner stops reading here)
+        { "ff", 0, 200, function() return CFG.bal.ff or 0 end, function(v) CFG.bal.ff = v end },
     } }
 function CFG.dsame.text() -- what the host sends
     local t = {}
@@ -26139,6 +26141,7 @@ function CFG.dsame.hear(payload, now)
 end
 function CFG.dsame.own_of(name, v) -- what is saved as this player's own choice
     local D = CFG.dsame
+    if CFG.bal.rule_own[name] ~= nil and v == CFG.bal.rule_set[name] then return CFG.bal.rule_own[name] end -- (13.998)
     if D.own == nil or D.own[name] == nil or v ~= D.shown[name] then return v end
     return D.own[name]
 end
@@ -26215,7 +26218,11 @@ CFG.bal = { MSG = 59, EVERY = 0.5, CLIP_EVERY = 0.1, READ_S = 2, AGAIN_S = 10, G
     KEYS = { { "hits", 40, 150, 100 }, { "takes", 50, 250, 100 }, { "stun", 40, 150, 100 }, { "speed", 80, 120, 100 }, { "more", 0, 4, 0 }, { "pause", 0, 200, 100 },
         { "b_hits", 40, 150, 100 }, { "b_takes", 50, 250, 100 }, { "b_stun", 40, 150, 100 }, { "b_speed", 80, 120, 100 }, { "ammo", 50, 200, 100 },
         -- (13.63, the owner: "balance some bosses different to others ... the jack chainsaw fight being way too easy and molded being well adjusted") for each boss, on top of the boss numbers: tough_, hard_
-        { "tough_mia", 50, 250, 100 }, { "hard_mia", 50, 200, 100 }, { "tough_jack", 50, 250, 100 }, { "hard_jack", 50, 200, 100 }, { "tough_marg", 50, 250, 100 }, { "hard_marg", 50, 200, 100 }, { "tough_greenhouse", 50, 250, 100 }, { "hard_greenhouse", 50, 200, 100 }, { "tough_chainsaw", 50, 250, 100 }, { "hard_chainsaw", 50, 200, 100 }, { "tough_mutated", 50, 250, 100 }, { "hard_mutated", 50, 200, 100 } },
+        { "tough_mia", 50, 250, 100 }, { "hard_mia", 50, 200, 100 }, { "tough_jack", 50, 250, 100 }, { "hard_jack", 50, 200, 100 }, { "tough_marg", 50, 250, 100 }, { "hard_marg", 50, 200, 100 }, { "tough_greenhouse", 50, 250, 100 }, { "hard_greenhouse", 50, 200, 100 }, { "tough_chainsaw", 50, 250, 100 }, { "hard_chainsaw", 50, 200, 100 }, { "tough_mutated", 50, 250, 100 }, { "hard_mutated", 50, 200, 100 },
+        -- (13.998, 25 Dec, the owner: "What about more balancing options in the advanced tab?") supplies apart (heal, craft; ammo is ammunition alone now), each kind of ammunition on top of "ammo", the pause between
+        -- the Molded's grabs, friendly fire (0 = off), and the bleed-out and revive numbers (at 40, 3 and 30 the player's own from the in-game menu stay)
+        { "heal", 50, 200, 100 }, { "craft", 50, 200, 100 }, { "t_hand", 50, 200, 100 }, { "t_shot", 50, 200, 100 }, { "t_magnum", 50, 200, 100 }, { "t_mg", 50, 200, 100 }, { "t_gren", 50, 200, 100 },
+        { "grab", 25, 400, 100 }, { "ff", 0, 200, 0 }, { "bleed_s", 10, 120, 40 }, { "rev_s", 1, 10, 3 }, { "rev_hp", 5, 100, 30 } },
     -- whose numbers: Mia (guest house), Jack (house, garage), Marguerite (old house), Mutated Marguerite (greenhouse), Jack with the chainsaw (morgue), Mutated Jack (boathouse)
     WHO = { em2000 = "mia", em2100 = "mia", em3000 = "jack", em3200 = "jack", em3300 = "jack", em3100 = "marg", em3600 = "greenhouse", em8000 = "chainsaw", em8100 = "mutated" },
     BOSS_FLOOR = 0.2, -- a boss's own numbers may bring a hit lower than FIN does (x0.7 of the game's step x0.5 = 0.35 already)
@@ -26263,7 +26270,7 @@ end
 function CFG.bal.set(v) -- v = the numbers that count now (percent); nil or 0 = every number is the game's own again
     local B = CFG.bal
     if type(v) ~= "table" then v = nil end
-    B.turn, B.now, B.hit_k, B.stun_k = B.turn + 1, v, 1, 1
+    B.turn, B.now, B.hit_k, B.stun_k, B.core_k = B.turn + 1, v, 1, 1, 1
     if v then
         local mgr = sdk.get_managed_singleton("app.BattleRankManager")
         local p = mgr and mgr:call("get_rankParameter")
@@ -26287,6 +26294,8 @@ function CFG.bal.set(v) -- v = the numbers that count now (percent); nil or 0 = 
             B.stun_k = r and r.turn == B.turn and r.own > 0 and r.left / r.own or 1 -- (what was really written: the limits of FIN may have held it)
             -- (13.60) the WHOLE number, the game's own step in it: the host's damage call multiplies by all of it. The reports of 23 Dec, balancing off: "handed 40, health lost 28 (x0.70)", 18 -> 13, 150 -> 105
             B.hit_k = rate and rate > 0 and rate or 1
+            local a = B.recs[tostring(p:get_address()) .. "AttackRate"]
+            B.core_k = a and a.turn == B.turn and a.own > 0 and a.left / a.own or 1 -- (13.998: OUR part of it alone; the game never uses its own step on the open core)
         end
         if state.role == "host" and (v.more > 0 or v.pause ~= 100) then
             local bb = sdk.get_managed_singleton("app.AI.AIWorldBlackBoard")
@@ -26302,7 +26311,20 @@ function CFG.bal.set(v) -- v = the numbers that count now (percent); nil or 0 = 
                 end
             end
         end
-        if v.ammo ~= 100 then B.pick_install() end
+        if B.scales(v) then B.pick_install() end
+        if (B.core_k or 1) ~= 1 then B.core_install() end -- (13.998: chainsaw Jack's open core)
+        -- (13.998) the pause between two grabs of the Molded (a number of the difficulty: 7 s on the step tried); the host runs them
+        if v.grab and v.grab ~= 100 and state.role == "host" then
+            local okg, errg = pcall(function()
+                local bb = sdk.get_managed_singleton("app.AI.AIWorldBlackBoard")
+                for _, f in ipairs({ "moldedCommonBoard", "ch8MoldedCommonBoard" }) do
+                    local board = bb and bb:get_type_definition():get_field(f) and bb:get_field(f)
+                    local rp = board and board:call("get_currentRankParameter")
+                    if rp then B.hold(rp, "GrappleIntervalTime", function(own) return own * v.grab / 100 end) end
+                end
+            end)
+            if not okg then B.last_error = "grabs: " .. tostring(errg):sub(1, 120) end
+        end
     end
     for key, r in pairs(B.recs) do if r.turn ~= B.turn then B.give_back(key, r) end end
     if not v then B.clips_off() end
@@ -26352,11 +26374,12 @@ function CFG.bal.read(now)
     B.read_at = now
     local ok, d = pcall(json.load_file, FILES.BALANCE_FILE)
     if not ok or type(d) ~= "table" or type(d.on) ~= "boolean" or d.seq == B.seq then return end
-    local c = { on = d.on, team = d.team ~= false, name = "Custom" }
+    local c = { on = d.on, team = d.team ~= false, both = d.both == true, name = "Custom" }
     for _, k in ipairs(B.KEYS) do
         local x = tonumber(d[k[1]])
         c[k[1]] = x and x == x and math.floor(math.max(k[2], math.min(k[3], x)) + 0.5) or k[4]
     end
+    if d.heal == nil then c.heal, c.craft = c.ammo, c.ammo end -- (13.998: an older launcher, one number for all three)
     if d.hits == nil then -- a file of an older launcher (13.23 to 13.54): two steps, 0 to 2
         local function step(x) x = tonumber(x) return x and B.OLD[math.floor(x)] or B.OLD[0] end
         c.hits, c.takes = table.unpack(step(d.enemies))
@@ -26372,9 +26395,9 @@ function CFG.bal.players() -- how many play (the lobby's players 3 and 4 are in 
 end
 function CFG.bal.pick(c, kind, players, who) -- the numbers that count now, from the choice
     local B = CFG.bal
-    if kind == "own" then return { hits = 100, takes = 100, stun = 100, speed = 100, more = 0, pause = 100, ammo = c.ammo } end
+    if kind == "own" then return { hits = 100, takes = 100, stun = 100, speed = 100, more = 0, pause = 100, ammo = c.ammo } end -- (also no other pause between grabs)
     local b = kind == "boss" and "b_" or ""
-    local v = { hits = c[b .. "hits"], takes = c[b .. "takes"], stun = c[b .. "stun"], speed = c[b .. "speed"], more = c.more, pause = c.pause, ammo = c.ammo }
+    local v = { hits = c[b .. "hits"], takes = c[b .. "takes"], stun = c[b .. "stun"], speed = c[b .. "speed"], more = c.more, pause = c.pause, ammo = c.ammo, grab = c.grab }
     if kind == "boss" and who then -- (13.63) tougher: hits by the whole of it, the stagger by its root (chainsaw Jack must be hurt AND brought down by stagger: both in full would count twice)
         local tough, hard = (c["tough_" .. who] or 100) / 100, (c["hard_" .. who] or 100) / 100
         v.who = (tough ~= 1 or hard ~= 1) and who or nil
@@ -26413,7 +26436,17 @@ function CFG.bal.pause(now)
 end
 function CFG.bal.text(v)
     if not v then return "the game's own numbers" end
-    return (v.who and "(" .. v.who .. ") " or "") .. string.format("hits on enemies %d%%, damage taken %d%%, stagger %d%%, enemy speed %d%%, %d more attacking at once, pause between attacks %d%%, supplies found %d%%", v.hits, v.takes, v.stun, v.speed, v.more, v.pause, v.ammo)
+    return (v.who and "(" .. v.who .. ") " or "") .. string.format("hits on enemies %d%%, damage taken %d%%, stagger %d%%, enemy speed %d%%, %d more attacking at once, pause between attacks %d%%, supplies found %d%%", v.hits, v.takes, v.stun, v.speed, v.more, v.pause, v.ammo) .. CFG.bal.text_more(v)
+end
+function CFG.bal.text_more(v) -- (13.998) only what is not the game's own
+    local B, t = CFG.bal, {}
+    local s = B.sup or {}
+    if s.heal and s.heal ~= v.ammo then t[#t + 1] = "healing " .. s.heal .. "%" end
+    if s.craft and s.craft ~= v.ammo then t[#t + 1] = "crafting " .. s.craft .. "%" end
+    if (v.grab or 100) ~= 100 then t[#t + 1] = "pause between Molded grabs " .. v.grab .. "%" end
+    if B.both then t[#t + 1] = "both players get every item" end
+    if B.ff > 0 then t[#t + 1] = "friendly fire " .. B.ff .. "%" end
+    return #t > 0 and ", " .. table.concat(t, ", ") or ""
 end
 -- kind 59. This build: "v2|on or off|hits|takes|stun|speed|more|pause|ammo|the host's clip speed|name", and "|p" after it while it is paused (13.60). A build from 13.23 to 13.54 only takes a whole number (0 to 2): it gets the nearest of its three steps after it.
 function CFG.bal.tell(v, now)
@@ -26514,6 +26547,12 @@ end
 CFG.bal.NAMES = { HandgunBullet = "Handgun ammo", HandgunBulletL = "Enhanced handgun ammo", ShotgunBullet = "Shotgun shells", MagnumBullet = "Magnum ammo", MachineGunBullet = "Machine gun ammo", FlameBulletS = "Flame rounds",
     AcidBulletS = "Neuro rounds", Herb = "Herb", RemedyM = "First aid med", RemedyL = "Strong first aid med", ChemicalS = "Chem fluid", ChemicalM = "Strong chem fluid", Gunpowder = "Gunpowder", GunPowder = "Gunpowder" }
 CFG.bal.SHOW_S, CFG.bal.shown = 4, {}
+function CFG.bal.wants_supplies() -- HOST: does the choice change any supply?
+    local c = CFG.bal.choice
+    if (c.ammo or 100) ~= 100 then return true end
+    for _, key in ipairs(CFG.bal.SUP) do if (c[key] or 100) ~= 100 then return true end end
+    return false
+end
 function CFG.bal.show(text)
     local B = CFG.bal
     B.shown[#B.shown + 1] = { text = text, till = os.clock() + B.SHOW_S }
@@ -26531,13 +26570,93 @@ function CFG.bal.draw(now)
         draw.text(s.text, x, y, 0xFFB0E8B0)
     end
 end
+-- (13.998) SUPPLIES, EACH KIND APART (kind 84, from the host: "heal|craft|hand|shot|magnum|mg|gren", all percent, worked out for three and four players already). Each game scales what its own player picks up.
+-- Without it (an older host) healing and crafting go with "ammo", as before.
+CFG.bal.SUP_MSG, CFG.bal.SUP = 84, { "heal", "craft", "t_hand", "t_shot", "t_magnum", "t_mg", "t_gren" }
+CFG.bal.AMMO_KINDS = { { "machinegun", "t_mg" }, { "magnum", "t_magnum" }, { "shotgun", "t_shot" }, { "handgun", "t_hand" }, { "flame", "t_gren" }, { "acid", "t_gren" }, { "grenade", "t_gren" } }
+function CFG.bal.supplies(c, v) -- HOST: from the choice; v.ammo has the share for three and four in it
+    local k = c.ammo > 0 and v.ammo / c.ammo or 1
+    local s = {}
+    for i, key in ipairs(CFG.bal.SUP) do
+        s[key] = c[key] or 100
+        if i <= 2 then s[key] = math.min(200, math.floor(s[key] * k + 0.5)) end
+    end
+    return s
+end
+function CFG.bal.tell_supplies(now)
+    local B, t = CFG.bal, {}
+    if not B.sup or state.role ~= "host" then B.sup_sent = nil return end
+    for i, key in ipairs(B.SUP) do t[i] = string.format("%d", B.sup[key]) end
+    local msg = table.concat(t, "|")
+    if msg == B.sup_sent and now - (B.sup_at or -100) < B.AGAIN_S then return end
+    B.sup_sent, B.sup_at = msg, now
+    net_send(B.SUP_MSG, msg)
+end
+net_on(CFG.bal.SUP_MSG, function(payload)
+    local B, s, i = CFG.bal, {}, 0
+    if state.role == "host" then return end
+    for part in tostring(payload):gmatch("[^|]+") do
+        i = i + 1
+        local n = math.tointeger(tonumber(part))
+        if not B.SUP[i] then break end
+        if not n or n < 25 or n > 400 then return end
+        s[B.SUP[i]] = n
+    end
+    if i >= #B.SUP then B.sup = s end
+end)
+-- percent for one item: its category (2 = ammunition, 3 = healing, 7 = crafting) and, for ammunition, its kind
+function CFG.bal.rate(v, cat, id)
+    local s = CFG.bal.sup or {}
+    if cat == 3 then return s.heal or v.ammo end
+    if cat == 7 then return s.craft or v.ammo end
+    local l = tostring(id):lower()
+    for _, k in ipairs(CFG.bal.AMMO_KINDS) do
+        if l:find(k[1], 1, true) then return math.max(25, math.min(400, math.floor(v.ammo * (s[k[2]] or 100) / 100 + 0.5))) end
+    end
+    return v.ammo
+end
+function CFG.bal.scales(v) -- does any supply differ from the game's own?
+    if not v then return false end
+    if v.ammo ~= 100 then return true end
+    for _, key in ipairs(CFG.bal.SUP) do if CFG.bal.sup and CFG.bal.sup[key] ~= 100 then return true end end
+    return false
+end
+-- (13.998) THE RULES: bleed-out and revive numbers, "both players get every item", friendly fire. They count on the host's side here and reach everybody with the host's on-death settings (CFG.dsame). A player's own
+-- numbers are kept aside, are what is saved (CFG.dsame.own_of) and come back when balancing is off or this player no longer hosts.
+CFG.bal.RULES = {
+    { "bleed_s", "bleed_s", 40, function() return pstat.bleed.SECS end, function(x) pstat.bleed.SECS = x end },
+    { "rev_s", "revive_hold", 3, function() return pstat.revive_hold end, function(x) pstat.revive_hold = x end },
+    { "rev_hp", "revive_pct", 30, function() return pstat.revive_pct end, function(x) pstat.revive_pct = x end },
+}
+CFG.bal.rule_own, CFG.bal.rule_set, CFG.bal.both, CFG.bal.ff = {}, {}, false, 0
+function CFG.bal.rules()
+    local B = CFG.bal
+    if state.role ~= "host" then -- (the host's are heard through CFG.dsame, which keeps mine by itself)
+        if next(B.rule_own) and not (CFG.dsame.own) then for _, k in ipairs(B.RULES) do if B.rule_own[k[2]] ~= nil then k[5](B.rule_own[k[2]]) end end B.rule_own, B.rule_set = {}, {} end
+        return
+    end
+    local c = B.choice.on and B.choice or nil
+    B.both, B.ff = c ~= nil and c.both == true, c and c.ff or 0
+    for _, k in ipairs(B.RULES) do
+        local want, name = c and c[k[1]], k[2]
+        if want and want ~= k[3] then
+            local cur = k[4]()
+            if B.rule_own[name] == nil or cur ~= B.rule_set[name] then B.rule_own[name] = cur end -- (changed in the in-game menu meanwhile: that is this player's own)
+            if cur ~= want then k[5](want) end
+            B.rule_set[name] = want
+        elseif B.rule_own[name] ~= nil then
+            if k[4]() == B.rule_set[name] then k[5](B.rule_own[name]) end
+            B.rule_own[name], B.rule_set[name] = nil, nil
+        end
+    end
+end
 function CFG.bal.pickup(o)
     local B, v = CFG.bal, CFG.bal.now
-    if not v and state.role == "host" and B.choice.on and (B.choice.ammo or 100) ~= 100 and not B.alone_said and not peer_present(os.clock()) then
+    if not v and state.role == "host" and B.choice.on and B.wants_supplies() and not B.alone_said and not peer_present(os.clock()) then
         B.alone_said = true
         B.show("Balancing is on, but it only works while another player is connected")
     end
-    if not v or v.ammo == 100 then return nil end
+    if not B.scales(v) then return nil end
     local item = o:call("findItemBehavior")
     if item == nil then return nil end
     local id = items.id_of and items.id_of(item)
@@ -26554,26 +26673,58 @@ function CFG.bal.pickup(o)
     end
     local num, most = tonumber(item:call("getStackNum")), tonumber(item:call("getMaxStackNum"))
     if not num or num < 1 then return nil end
-    local was = B.carry[id] or 0
-    local all = num * v.ammo / 100 + was
+    local was, rate = B.carry[id] or 0, B.rate(v, cat, id)
+    if rate == 100 then return nil end
+    local all = num * rate / 100 + was
     local k = math.max(1, math.min(most and most > 0 and math.max(most, num) or num, math.floor(all + 1e-6)))
     B.carry[id] = math.max(-1, math.min(1, all - k))
     if k == num then return nil end
     k = math.tointeger(k) or k
     item:call("setStackNum", k)
     B.n.pickups_changed = B.n.pickups_changed + 1
-    return { item = item, id = id, addr = addr, num = num, k = k, was = was }
+    return { item = item, id = id, addr = addr, num = num, k = k, was = was, rate = rate }
 end
 function CFG.bal.picked(r) -- after the game's call: still lying there = it did not fit
     local B = CFG.bal
     if r.item:call("isDropOrSceneSet") ~= true then B.note(string.format("%s: %d instead of %d", r.id, r.k, r.num))
-        B.show(string.format("%s: %d instead of %d (supplies %d%%)", B.NAMES[r.id] or tostring(r.id), r.k, r.num, B.now and B.now.ammo or 100))
+        B.show(string.format("%s: %d instead of %d (supplies %d%%)", B.NAMES[r.id] or tostring(r.id), r.k, r.num, r.rate or 100))
         return
     end
     if tonumber(r.item:call("getStackNum")) == r.k then r.item:call("setStackNum", r.num) B.carry[r.id] = r.was end
     B.refused[r.addr] = r.id
     B.n.pickups_given_back = B.n.pickups_given_back + 1
     B.note(string.format("%s did not fit: %d again", r.id, r.num))
+end
+-- (13.998, 25 Dec, the owner: "I also dont think jacks chainsaw fight health is increasing") CHAINSAW JACK'S OPEN CORE KNEW NOTHING OF THE HOST'S NUMBERS. Read in re7.exe: Em3000DamageController.calcDamage
+-- hands a hit to app.Em8010.Em8010Core.calcDamage while he kneels with the core open, the only time he can die, and that one gives back DamageInfo.Damage as it is: no AttackRate, no difficulty. So "tougher" only
+-- counted for hits that cannot kill him. The hit goes in scaled and gets its own number back afterwards. Both games: each works out its own player's hits, the joiner's arrive scaled and are only taken off.
+function CFG.bal.core_install()
+    local B = CFG.bal
+    if B.core_hooked ~= nil then return end
+    local td = sdk.find_type_definition("app.Em8010.Em8010Core")
+    local m = td and td:get_method("calcDamage")
+    B.core_hooked = m ~= nil
+    if not m then return end
+    local open = {}
+    sdk.hook(m, function(args)
+        local mine = false
+        local ok, err = pcall(function()
+            local k = B.core_k or 1
+            local info = k ~= 1 and k > 0 and sdk.to_managed_object(args[3])
+            local own = info and tonumber(info:get_field("Damage"))
+            if not own or own <= 0 then return end
+            mine = { info = info, own = own }
+            info:set_field("Damage", math.max(1, own * k))
+            B.n.core_hits, B.core_last = (B.n.core_hits or 0) + 1, string.format("%.1f -> %.1f", own, math.max(1, own * k))
+        end)
+        if not ok then B.last_error = "core: " .. tostring(err):sub(1, 120) end
+        open[#open + 1] = mine
+        return sdk.PreHookResult.CALL_ORIGINAL
+    end, function(retval)
+        local r = table.remove(open)
+        if r then pcall(r.info.set_field, r.info, "Damage", r.own) end
+        return retval
+    end)
 end
 function CFG.bal.pick_install()
     local B = CFG.bal
@@ -26597,6 +26748,7 @@ function CFG.bal.step(now)
     local want, name = nil, B.host_name
     if state.role == "host" then
         B.read(now)
+        B.sup = nil
         name = B.choice.name
         local busy = CFG.busy and CFG.busy.busy
         if not B.choice.on then B.paused, B.turn_at = nil, nil
@@ -26604,19 +26756,21 @@ function CFG.bal.step(now)
         else
             local kind, who = B.kind(now)
             want = B.pick(B.choice, kind, B.players(), who)
+            B.sup = B.supplies(B.choice, want)
             if B.pause(now) then want = { hits = 100, takes = 100, stun = 100, speed = 100, more = 0, pause = 100, ammo = want.ammo } end
         end
     elseif here and B.host_at and now - B.host_at <= B.GONE_S then
         want, name = B.host_v, name or "the host's numbers"
-    end
+    else B.sup = nil end
+    pcall(B.rules)
     if CFG.busy and CFG.busy.busy then -- (a load: the game's own numbers, until it is over)
         if next(B.recs) or next(B.sped) or B.now then B.set(nil) end
         return
     end
-    if state.role == "host" and B.choice.on and B.hooked == nil and (B.choice.ammo or 100) ~= 100 then B.pick_install() end -- (13.997: also alone, to say why nothing changes)
+    if state.role == "host" and B.choice.on and B.hooked == nil and B.wants_supplies() then B.pick_install() end -- (13.997: also alone, to say why nothing changes)
     if want or B.now or next(B.recs) then B.set(want) end -- (never used: the game is not even asked)
     if state.role == "host" then
-        if here then B.tell(want, now) else B.sent_at = -100 end -- (13.60) the other player is back: told at once, not after up to AGAIN_S
+        if here then B.tell(want, now) pcall(B.tell_supplies, now) else B.sent_at, B.sup_sent = -100, nil end -- (13.60) the other player is back: told at once, not after up to AGAIN_S
     end
     local on = want and name or false
     if on ~= (B.said or false) and (on or here) then -- (13.60) not "off" and "on" again in the chat at every load or stall of the other game
@@ -26662,7 +26816,7 @@ function CFG.bal.report()
     for _, r in pairs(B.recs) do t[#t + 1] = string.format("%s: the game's %.3f, now %.3f", r.field, r.own, r.left) end
     table.sort(t)
     return { about = "13.55 EXPERIMENTAL: percent of the game's own numbers", preset = B.now and B.said or "off", paused = B.now ~= nil and B.said_paused == true, alone_or_back_for_s = B.turn_at and math.floor(os.clock() - B.turn_at) or nil, in_use = B.text(B.now), my_choice = B.choice, from_the_host = state.role ~= "host" and B.host_v or nil,
-        players = B.players(), written_now = t, counts = B.n, enemies_with_another_clip_speed = next(B.sped) and B.sped_names() or nil, pickup_hook = B.hooked, left_over_from_rounding = B.carry, log = B.log,
+        players = B.players(), written_now = t, counts = B.n, enemies_with_another_clip_speed = next(B.sped) and B.sped_names() or nil, pickup_hook = B.hooked, chainsaw_jacks_core = { hook = B.core_hooked, times = B.core_k, last_hit = B.core_last }, left_over_from_rounding = B.carry, log = B.log,
         last = B.last, stopped = B.dead, last_error = B.last_error }
 end
 function CFG.bal.sped_names() local t = {} for name, r in pairs(CFG.bal.sped) do t[#t + 1] = string.format("%s x%.2f", name, r.speed) end return t end
@@ -34788,16 +34942,17 @@ function CFG.ff.aim(o, d, maxd)
     return tmin, { x = cx, y = cy, z = cz }
 end
 
+function CFG.ff.active() return CFG.ff.on or (CFG.bal.ff or 0) > 0 end -- (13.998: my own switch, or the host's balancing page)
 function CFG.ff.damage()
     local F = CFG.ff
     local held = CFG.wpn.held
     local base = held and held.damage or F.DEFAULT_DAMAGE
-    return math.max(1, math.min(F.MAX, math.floor(base * F.scale + 0.5)))
+    return math.max(1, math.min(F.MAX, math.floor(base * ((CFG.bal.ff or 0) > 0 and CFG.bal.ff / 100 or F.scale) + 0.5)))
 end
 
 function CFG.ff.fire(now)
     local F = CFG.ff
-    if not F.on or not peer_present(now) then return end
+    if not F.active() or not peer_present(now) then return end
     if now - F.fire_at < F.COOLDOWN then return end
     F.fire_at = now
     F.shots = F.shots + 1
@@ -34825,7 +34980,7 @@ function CFG.ff.receive(arg, now)
     local dmg = tonumber(arg)
     if not dmg or dmg < 1 or dmg > F.MAX then F.refused = F.refused + 1 return end
     F.received = F.received + 1
-    if not F.on then F.last = "the other player's shot hit me, but friendly fire is off here" return end
+    if not F.active() then F.last = "the other player's shot hit me, but friendly fire is off here" return end
     local ok, a, b = pcall(pstat.apply_damage, dmg)
     if ok and a then
         F.applied = F.applied + 1
@@ -34840,7 +34995,7 @@ function CFG.ff.report()
     local F = CFG.ff
     local r = pstat.remote
     local now = os.clock()
-    return { on = F.on, scale = F.scale, shots_tested = F.shots, missed = F.misses, behind_a_wall = F.walled, sent = F.sent, received = F.received,
+    return { on = F.on, by_the_host = CFG.bal.ff, scale = F.scale, shots_tested = F.shots, missed = F.misses, behind_a_wall = F.walled, sent = F.sent, received = F.received,
         applied = F.applied, refused = F.refused, last = F.last,
         -- (9.33) what the other player (or Ethan's friend, which takes the hit itself since 9.33) says its health is now
         their_health = r and r.hp and { hp = r.hp, max = r.max, downed = r.downed, reported_s_ago = r.at and (math.floor((now - r.at) * 10 + 0.5) / 10) or nil } or nil }

@@ -10,9 +10,13 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 25 Dec, Claude 2: 13.997 pushed, NOT released (13.996 = alpha 65 is). START HERE
+### 25 Dec, Claude 2: 13.998 pushed, NOT released (13.996 = alpha 65 is). START HERE
 
-- Four new characters, my own hands as them, the ammo line: HANDOFF_NOTES, 13.997. More balancing options wait for the owner. Next free: 13.998, alpha 66 (ask).
+- Six more balancing options; chainsaw Jack's toughness now counts for the chainsaw: HANDOFF_NOTES, 13.998. Next free: 13.999, alpha 66 (ask), message kind 85.
+
+### 25 Dec, Claude 2: 13.997 pushed, NOT released
+
+- Four new characters, my own hands as them, the ammo line: HANDOFF_NOTES, 13.997. 
 
 ### 25 Dec, Claude 2: 13.996 = v0.13 alpha 65 released
 

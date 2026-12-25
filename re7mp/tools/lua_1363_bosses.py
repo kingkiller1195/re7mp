@@ -12,7 +12,7 @@ def game(role):
     P = { AttackRate = 0.7, DamageRate = 1.5, StunRate = 1.0, AnimationSpeedRateForMove = 1.0, AnimationSpeedRateForAttack = 1.0, AnimationSpeedRateForDamage = 1.0 }
     PAR = { get_address = function() return 1 end, get_field = function(_, f) return P[f] end, set_field = function(_, f, v) assert(math.type(v) == "float", f) P[f] = v end }
     sdk = { get_managed_singleton = function(n) if n == "app.BattleRankManager" then return { call = function() return PAR end } end end, find_type_definition = function() end }
-    json = { load_file = function() return FILE end } FILES = { BALANCE_FILE = "x" } function net_send(k, t) SENT[#SENT + 1] = t end function net_on(_, f) HEAR = f end
+    json = { load_file = function() return FILE end } FILES = { BALANCE_FILE = "x" } function net_send(k, t) if k ~= 84 then SENT[#SENT + 1] = t end end function net_on(k, f) if k ~= 84 then HEAR = f end end
     function peer_present() return true end function chat_add() end function say() end
     CFG = { eanim = { recs = {} }, ids = { family = function(n) return n end }, pool = { BOSS = { em2000 = true, em3000 = true, em8000 = true } }, tgt = { positions = function() return { x = 0, z = 0 } end, dist2d = function(_, x) return x end,
         roots = function() local t = {} for n, x in pairs(FOES) do t[#t + 1] = { name = n, go = { call = function() return true end }, xf = { call = function() return { x = x, z = 0 } end } } end return t end } }''')

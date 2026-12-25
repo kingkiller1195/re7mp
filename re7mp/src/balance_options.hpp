@@ -24,12 +24,14 @@ namespace re7mp {
 
 constexpr int kBalanceOldCount = 11;  // 13.55 to 13.62: without the numbers of each boss
 constexpr int kBalanceBosses = 6;
-constexpr int kBalanceCount = kBalanceOldCount + 2 * kBalanceBosses;
+constexpr int kBalanceBossCount = kBalanceOldCount + 2 * kBalanceBosses;  // 13.63 to 13.997: without the last twelve
+constexpr int kBalanceCount = kBalanceBossCount + 12;
 using BalanceValues = std::array<int, kBalanceCount>;
 
 // One row per number. The first four (enemies) and b_... (bosses) are the two columns of the Advanced page; the others have a row of their own.
 struct BalanceField { const char* key; const char* label; const char* unit; int lo, hi, neutral; };
-enum BalanceIndex { kBalHits, kBalTakes, kBalStun, kBalSpeed, kBalMore, kBalPause, kBalBossHits, kBalBossTakes, kBalBossStun, kBalBossSpeed, kBalAmmo, kBalEachBoss };  // kBalEachBoss: how tough, how hard he hits; then the next boss (13.63)
+enum BalanceIndex { kBalHits, kBalTakes, kBalStun, kBalSpeed, kBalMore, kBalPause, kBalBossHits, kBalBossTakes, kBalBossStun, kBalBossSpeed, kBalAmmo, kBalEachBoss,
+    kBalHeal = kBalEachBoss + 2 * kBalanceBosses, kBalCraft, kBalHandgun, kBalShotgun, kBalMagnum, kBalMachineGun, kBalGrenades, kBalGrab, kBalFriendly, kBalBleed, kBalReviveTime, kBalReviveHealth };  // kBalEachBoss: how tough, how hard he hits; then the next boss (13.63)
 constexpr std::array<BalanceField, kBalanceCount> kBalanceFields = {{
     {"hits", "Damage you do to them", "%", 40, 150, 100},
     {"takes", "Damage they do to you", "%", 50, 250, 100},
@@ -41,7 +43,7 @@ constexpr std::array<BalanceField, kBalanceCount> kBalanceFields = {{
     {"b_takes", "Damage they do to you", "%", 50, 250, 100},
     {"b_stun", "How easily they stagger", "%", 40, 150, 100},
     {"b_speed", "How fast they move and attack", "%", 80, 120, 100},
-    {"ammo", "Ammo, healing, crafting found", "%", 50, 200, 100},
+    {"ammo", "Ammunition found", "%", 50, 200, 100},  // (13.998: healing and crafting have their own now, further down)
     // (13.63) each boss, on top of the b_ numbers: 160 = he takes 1.6 times the shots; he staggers less by the root of it. CFG.bal.WHO in the script says who is who.
     {"tough_mia", "Mia", "%", 50, 250, 100},
     {"hard_mia", "Mia", "%", 50, 200, 100},
@@ -55,6 +57,19 @@ constexpr std::array<BalanceField, kBalanceCount> kBalanceFields = {{
     {"hard_chainsaw", "Jack with the chainsaw", "%", 50, 200, 100},
     {"tough_mutated", "Jack in the boathouse", "%", 50, 250, 100},
     {"hard_mutated", "Jack in the boathouse", "%", 50, 200, 100},
+    // (13.998) the tab "Supplies, players". The order is the saved order: new ones only at the end
+    {"heal", "Healing items found", "%", 50, 200, 100},
+    {"craft", "Crafting items found", "%", 50, 200, 100},
+    {"t_hand", "    of it, for the handgun", "%", 50, 200, 100},
+    {"t_shot", "    for the shotgun", "%", 50, 200, 100},
+    {"t_magnum", "    for the magnum", "%", 50, 200, 100},
+    {"t_mg", "    for the machine gun", "%", 50, 200, 100},
+    {"t_gren", "    grenade rounds", "%", 50, 200, 100},
+    {"grab", "Pause between Molded grabs", "%", 25, 400, 100},
+    {"ff", "Friendly fire (0 = off)", "%", 0, 200, 0},
+    {"bleed_s", "Bleed-out time", " s", 10, 120, 40},
+    {"rev_s", "Time to revive", " s", 1, 10, 3},
+    {"rev_hp", "Health after a revive", "%", 5, 100, 30},
 }};
 
 struct BalancePreset { const char* key; const char* name; const char* note; BalanceValues v; };
@@ -62,14 +77,14 @@ constexpr int kBalanceRecommended = 1;
 constexpr std::array<BalancePreset, 4> kBalancePresets = {{
     //                                                                                                                        hits takes stun speed more pause | bosses            | ammo
     {"relaxed", "Relaxed", "Close to the game as it is. Enemies last a little longer, so a fight is not over before both of you have joined in.",
-     {90, 100, 90, 103, 0, 100, 85, 100, 95, 100, 130, 100, 100, 100, 100, 120, 100, 100, 100, 130, 110, 100, 100}},
+     {90, 100, 90, 103, 0, 100, 85, 100, 95, 100, 130, 100, 100, 100, 100, 120, 100, 100, 100, 130, 110, 100, 100, 130, 130, 100, 100, 100, 100, 100, 100, 0, 40, 3, 30}},
     {"two", "Two players (recommended)", "Made for two: enemies take more shots, hit harder, are a little faster, harder to stagger, and one more of them may attack at once. "
      "You find more ammunition, healing and crafting items, because you share them.",
-     {75, 125, 75, 108, 1, 50, 80, 115, 90, 105, 160, 100, 100, 100, 100, 150, 100, 100, 100, 160, 120, 100, 100}},  // (13.60) bosses: were 70, 125, 85 (docs/BALANCING.md, "What two games showed")
+     {75, 125, 75, 108, 1, 50, 80, 115, 90, 105, 160, 100, 100, 100, 100, 150, 100, 100, 100, 160, 120, 100, 100, 160, 160, 100, 100, 100, 100, 100, 100, 0, 40, 3, 30}},  // (13.60) bosses: were 70, 125, 85 (docs/BALANCING.md, "What two games showed")
     {"hard", "Hard", "One step up: enemies are a little faster too and do not wait between attacks. Save your ammunition.",
-     {60, 150, 65, 115, 1, 0, 55, 150, 75, 110, 140, 100, 100, 100, 100, 150, 100, 100, 100, 160, 120, 100, 100}},
+     {60, 150, 65, 115, 1, 0, 55, 150, 75, 110, 140, 100, 100, 100, 100, 150, 100, 100, 100, 160, 120, 100, 100, 140, 140, 100, 100, 100, 100, 100, 100, 0, 40, 3, 30}},
     {"nightmare", "Nightmare", "Close to what Madhouse does, for two. Up to three enemies attack at the same time. Expect to die.",
-     {50, 175, 50, 120, 2, 0, 45, 175, 65, 115, 115, 100, 100, 100, 100, 140, 100, 100, 100, 150, 115, 100, 100}},
+     {50, 175, 50, 120, 2, 0, 45, 175, 65, 115, 115, 100, 100, 100, 100, 140, 100, 100, 100, 150, 115, 100, 100, 115, 115, 100, 100, 100, 100, 100, 100, 0, 40, 3, 30}},
 }};
 
 struct BalanceOptions {
@@ -77,7 +92,8 @@ struct BalanceOptions {
     int preset = kBalanceRecommended;  // the preset picked last: the Advanced page shows its numbers and goes back to them
     BalanceValues v = kBalancePresets[kBalanceRecommended].v;
     bool team = true;                  // harder with three and four players
-    bool operator==(const BalanceOptions& o) const { return on == o.on && preset == o.preset && v == o.v && team == o.team; }
+    bool both = false;                 // (13.998) both players get every item: like team, not part of a preset
+    bool operator==(const BalanceOptions& o) const { return on == o.on && preset == o.preset && v == o.v && team == o.team && both == o.both; }
 };
 
 inline int balance_clamp(int i, int x) { return std::min(kBalanceFields[i].hi, std::max(kBalanceFields[i].lo, x)); }
@@ -184,7 +200,7 @@ inline BalanceValues balance_refresh(int preset, BalanceValues v) {
     for (const int marg : {100, today[kMarg]}) {  // (an 11-number line has no numbers for each boss: they are today's)
         then[kMarg] = marg;
         for (const int ammo : {kOldAmmo[preset], today[kBalAmmo]}) {
-            then[kBalAmmo] = ammo;
+            then[kBalAmmo] = then[kBalHeal] = then[kBalCraft] = ammo;  // (13.998: one number for all three before)
             if (v == then) return today;
         }
     }
@@ -204,7 +220,8 @@ inline bool balance_values_from(const std::string& text, BalanceValues& out) {
     BalanceValues v = out;
     int i = 0;
     for (; std::getline(ss, part, ','); ++i) if (i >= kBalanceCount || !balance_parse(i, part, v[i])) return false;
-    if (i != kBalanceCount && i != kBalanceOldCount) return false;
+    if (i != kBalanceCount && i != kBalanceBossCount && i != kBalanceOldCount) return false;
+    if (i != kBalanceCount) v[kBalHeal] = v[kBalCraft] = v[kBalAmmo];  // (13.998) an older launcher: "ammo" was all three; the rest stays the preset's
     out = v;
     return true;
 }
@@ -248,8 +265,10 @@ inline bool read_balance(const std::filesystem::path& data_dir, BalanceOptions& 
     r.on = on->b;
     if (const auto* p = v.get("preset"); p && p->type == mini::Value::Type::Str) r.preset = balance_preset_from(p->str);
     if (const auto* t = v.get("team"); t && t->type == mini::Value::Type::Bool) r.team = t->b;
+    if (const auto* t = v.get("both"); t && t->type == mini::Value::Type::Bool) r.both = t->b;
     const int known = r.preset >= 0 && r.preset < static_cast<int>(kBalancePresets.size()) ? r.preset : kBalanceRecommended;
     for (int i = 0; i < kBalanceCount; ++i) r.v[i] = whole(num(kBalanceFields[i].key, i < kBalEachBoss ? kBalanceFields[i].neutral : kBalancePresets[known].v[i]));
+    if (!v.get("heal")) r.v[kBalHeal] = r.v[kBalCraft] = r.v[kBalAmmo];  // (13.998)
     o = balance_clean(r);
     return true;
 }
@@ -271,7 +290,7 @@ inline bool sync_balance(const std::filesystem::path& data_dir, const BalanceOpt
     if (had && seq <= old_seq) seq = old_seq + 1;
     std::string s = std::string("{\"on\":") + (want.on ? "true" : "false") + ",\"v\":2,\"preset\":\"" + kBalancePresets[want.preset].key + "\",\"name\":\"" + balance_name(want) + "\"";
     for (int i = 0; i < kBalanceCount; ++i) s += std::string(",\"") + kBalanceFields[i].key + "\":" + std::to_string(want.v[i]);
-    s += std::string(",\"team\":") + (want.team ? "true" : "false") + ",\"enemies\":" + std::to_string(balance_old_step(want.v[kBalHits])) + ",\"bosses\":" +
+    s += std::string(",\"team\":") + (want.team ? "true" : "false") + ",\"both\":" + (want.both ? "true" : "false") + ",\"enemies\":" + std::to_string(balance_old_step(want.v[kBalHits])) + ",\"bosses\":" +
          std::to_string(balance_old_step(want.v[kBalBossHits])) + ",\"seq\":" + std::to_string(seq) + "}\n";
     std::error_code ec;
     std::filesystem::create_directories(data_dir, ec);
@@ -299,12 +318,29 @@ inline std::string balance_bosses_text(const BalanceValues& v) {
     return s.empty() ? s : s + ".\n";
 }
 
+// (13.998) The tab "Supplies, players" in one line: only what is not the game's own (or, for the supplies, not the same as the ammunition).
+inline std::string balance_more_text(const BalanceValues& v) {
+    std::string s;
+    const auto add = [&s](const std::string& t) { s += (s.empty() ? "" : ", ") + t; };
+    for (const int i : {kBalHandgun, kBalShotgun, kBalMagnum, kBalMachineGun, kBalGrenades}) {
+        if (v[i] == 100) continue;
+        const char* const what[] = {"handgun", "shotgun", "magnum", "machine gun", "grenade"};
+        add(std::string(what[i - kBalHandgun]) + " rounds " + std::to_string(v[i]) + "% of that");
+    }
+    if (v[kBalGrab] != 100) add("pause between Molded grabs " + std::to_string(v[kBalGrab]) + "%");
+    if (v[kBalFriendly] > 0) add("friendly fire " + std::to_string(v[kBalFriendly]) + "%");
+    if (v[kBalBleed] != 40) add("bleed-out " + std::to_string(v[kBalBleed]) + " s");
+    if (v[kBalReviveTime] != 3) add("revive in " + std::to_string(v[kBalReviveTime]) + " s");
+    if (v[kBalReviveHealth] != 30) add("revived with " + std::to_string(v[kBalReviveHealth]) + "% health");
+    return s.empty() ? s : " Also: " + s + ".";
+}
+
 // What a preset sets, for the page and the log, in plain words.
 inline std::string balance_summary(const BalanceValues& v) {
     auto p = [&](int i) { return std::to_string(v[i]) + "%"; };
     return "Enemies: you do " + p(kBalHits) + " damage, they do " + p(kBalTakes) + ", stagger " + p(kBalStun) + ", speed " + p(kBalSpeed) + ", " + std::to_string(v[kBalMore]) + " more attacking at once, pause " +
-           p(kBalPause) + ".\nBosses: you do " + p(kBalBossHits) + " damage, they do " + p(kBalBossTakes) + ", stagger " + p(kBalBossStun) + ", speed " + p(kBalBossSpeed) + ".\n" + balance_bosses_text(v) + "Ammunition, healing and crafting items you find: " +
-           p(kBalAmmo) + ". (100% is the game as it is.)";
+           p(kBalPause) + ".\nBosses: you do " + p(kBalBossHits) + " damage, they do " + p(kBalBossTakes) + ", stagger " + p(kBalBossStun) + ", speed " + p(kBalBossSpeed) + ".\n" + balance_bosses_text(v) + "You find: ammunition " + p(kBalAmmo) + ", healing " + p(kBalHeal) + ", crafting items " + p(kBalCraft) + "." +
+           balance_more_text(v) + " (100% is the game as it is.)";
 }
 
 }  // namespace re7mp

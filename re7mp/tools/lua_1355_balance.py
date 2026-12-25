@@ -22,8 +22,8 @@ U = {} for g = 0, 4 do U[g + 1] = obj({ Group = g, Count = 1, Interval = 1.0 }, 
 PERMIT = { get_field = function(_, k) if k == "Units" then return list(U) end end }
 BB = { get_field = function(_, k) if k == "attackPermitHolder" then return { call = function() return PERMIT end } end end }
 sdk = { get_managed_singleton = function(n) ASKED = ASKED + 1 if n == "app.AI.AIWorldBlackBoard" then return BB end return { call = function() return CUR end } end, to_managed_object = function(o) return o end,
- find_type_definition = function() return { get_method = function() return "insertInventry" end } end, hook = function(m, a, b) HOOK = { a, b } end }
-json = { load_file = function() return FILE end } FILES = {} peer_present = function() return HERE end net_send = function(k, t) SENT[#SENT + 1] = t end net_on = function(k, f) HEAR = f end
+ find_type_definition = function() return { get_method = function(_, m) return m end } end, PreHookResult = {}, hook = function(m, a, b) if m == "calcDamage" then CORE = { a, b } else HOOK = { a, b } end end }
+json = { load_file = function() return FILE end } FILES = {} peer_present = function() return HERE end net_send = function(k, t) if k == 84 then SUP = t return end SENT[#SENT + 1] = t end net_on = function(k, f) if k == 84 then HEAR84 = f else HEAR = f end end
 CHAT = {} chat_add = function(a, b) CHAT[#CHAT + 1] = b end say = function() end
 enemy = { remote = {} } items = { id_of = function(o) return o.id end, category_of = function(o) return o.cat end, is_fuel = function(id) return id == "BurnerBullet" end } give = { ground_drops = DROPS }
 CFG = { busy = {}, ids = { family = function(n) return n end }, pool = { BOSS = { em3000 = true } }, mp = { peers = {} }, eanim = { FPS = 30, recs = {} }, molded = { copies = {} },
@@ -145,5 +145,23 @@ H.execute("FILE = " + (FILE % (5, "")).replace("ammo = 125", "ammo = 160") + " r
 ok([H.eval('take(box("Herb", 3, 1, 5))') for _ in range(5)] == [1, 2, 1, 2, 2] and [H.eval('take(box("Gunpowder", 7, 1, 10))') for _ in range(5)] == [1, 2, 1, 2, 2], "(13.65) healing and crafting items at 160 %: eight for five")
 ok([H.eval('take(box("Scrap", 7, 1, 1))') for _ in range(3)] == [1, 1, 1], "what does not stack stays one")
 H.execute("FILE = { on = false, seq = 6 } run(16.5, 20)"); ok(H.eval('take(box("HandgunBullet", 2, 10))') == 10, "off again: as it lies there")
+# (13.998) each kind of supply apart, the rules, and the older file
+H.execute("SUP = nil FILE = " + (FILE % (30, "")).replace("ammo = 125", "ammo = 200, heal = 100, craft = 150, t_hand = 50, t_shot = 150, t_magnum = 100, t_mg = 100, t_gren = 100") + " run(21, 24)")
+ok(H.eval("SUP") == "100|150|50|150|100|100|100", "supplies: told to everybody, each kind apart")
+ok(H.eval('take(box("HandgunBullet", 2, 10))') == 10 and H.eval('take(box("ShotgunBullet", 2, 4))') == 12 and H.eval('take(box("MagnumBullet", 2, 3))') == 6, "200 %, of that half for the handgun, one and a half for the shotgun")
+ok(H.eval('take(box("RemedyM", 3, 2, 5))') == 2 and H.eval('take(box("ChemicalS", 7, 2, 10))') == 3, "healing 100 %, crafting 150 %")
+J2 = game("client"); J2.execute(f'NOW = 1 HEAR("v2|on|75|125|75|100|1|50|200|100|x") HEAR84("{H.eval("SUP")}") run(1, 3) x = {{ id = "RemedyM", cat = 3 }}')
+ok(J2.eval('CFG.bal.rate(CFG.bal.now, 3, "RemedyM")') == 100 and J2.eval('CFG.bal.rate(CFG.bal.now, 2, "ShotgunBullet")') == 300, "the joiner's game has the same numbers")
+J2.execute('HEAR84("1|2") HEAR84("9999|1|1|1|1|1|1")'); ok(J2.eval("CFG.bal.sup.heal") == 100, "nonsense is not taken")
+J3 = game("client"); J3.execute('NOW = 1 HEAR("v2|on|75|125|75|100|1|50|160|100|x") run(1, 3)'); ok(J3.eval('CFG.bal.rate(CFG.bal.now, 3, "Herb")') == 160, "an older host: healing goes with the ammunition")
+H.execute("FILE = " + (FILE % (31, "")) + " run(25, 28)"); ok(H.eval("CFG.bal.choice.heal") == 125 and H.eval("SUP") == "125|125|100|100|100|100|100", "an older launcher's file: one number for all three")
+H.execute("pstat = { bleed = { SECS = 50 }, revive_hold = 3, revive_pct = 30 } FILE = " + (FILE % (32, ", both = true, ff = 40, bleed_s = 90, rev_s = 3, rev_hp = 60")) + " run(29, 32)")
+ok(H.eval("pstat.bleed.SECS") == 90 and H.eval("pstat.revive_pct") == 60 and H.eval("pstat.revive_hold") == 3 and H.eval("CFG.bal.both") is True and H.eval("CFG.bal.ff") == 40 and H.eval("CFG.bal.rule_own.bleed_s") == 50, "the rules: set, my own kept aside")
+# (13.998) chainsaw Jack's open core gives back the hit's own number: scaled on the way in, its own again afterwards, in both games
+for L, n in ((H, "host"), (J2, "joiner")):
+    L.execute('INFO = obj({ Damage = 100.0 }) CFG.bal.core_k = 0.5 CFG.bal.core_install() CORE[1]({ 0, 0, INFO }) SAW = INFO.f.Damage RET = CORE[2](7)')
+    ok(L.eval("SAW") == 50 and L.eval("INFO.f.Damage") == 100 and L.eval("RET") == 7, f"a hit on the open core counts half at 50 %, and keeps its own number ({n})")
+    L.execute('CFG.bal.core_k = 1 CORE[1]({ 0, 0, INFO }) SAW = INFO.f.Damage CORE[2](7)'); ok(L.eval("SAW") == 100, "balancing off: untouched")
+H.execute("FILE = { on = false, seq = 33 } run(33, 36)"); ok(H.eval("pstat.bleed.SECS") == 50 and H.eval("pstat.revive_pct") == 30 and H.eval("CFG.bal.both") is False and H.eval("CFG.bal.ff") == 0, "switched off: my own again")
 for L, n in ((H, "host"), (J, "joiner")): ok(L.eval("CFG.bal.n.errors") == 0 and L.eval("CFG.bal.n.pick_errors") is None and L.eval("CFG.bal.n.clip_errors") is None and L.eval("CFG.bal.report().in_use") is not None, f"no errors ({n}), and the report can be made")
 sys.exit(1 if bad else 0)
