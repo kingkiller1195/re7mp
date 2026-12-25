@@ -2,6 +2,28 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 62
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 62. These changes were tried in two linked copies of the game on one PC, not yet in a normal online session.
+
+**Ethan Must Die is playable together now**
+
+- You can see each other. Before, the mod did not recognise the player in this mode at all.
+- **The random boxes are the same for both of you**: same boxes, same colours, same traps, same contents. Each of you can take your own item out of a box.
+- A box one of you breaks is broken for both. So are the exploding boxes, the legendary chests, gas traps, wire bombs and turrets.
+- Molded, their health and Marguerite are shared, either of you can move the level on, and Retry starts it again for both, with new boxes that match again.
+
+**Jack's 55th Birthday is playable together now**
+
+- When one of you picks a stage, the other goes there too, even if you have not unlocked it yet.
+- The party starts for both when one of you crosses the line. You share the clock, the time bonuses, Jack's appetite, the Molded and the locked doors.
+- The food is shared: what one of you picks up is gone for the other, and every meal counts for both.
+- Retry restarts the round for both.
+
+**Main menu**
+
+- The tape recorder has a new line, **Versus Mode**. It only says "under construction" for now: the mode is not ready yet.
+
 ## v0.13 alpha 61
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 61. These changes were tried in two linked copies of the game on one PC, not yet in a normal online session.
