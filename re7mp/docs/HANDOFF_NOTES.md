@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.97 (24 Dec, IN WORK, not released), by Claude A and three helpers: the open lines of the owner's bug list, Not a Hero, End of Zoe, balancing checked in the game
+## 13.97 (24 and 25 Dec, v0.13 alpha 60), by Claude A, three helpers and Claude 2: the open lines of the owner's bug list, Not a Hero, End of Zoe, balancing checked in the game
 
 The owner stopped Claude A here so that Claude 2 goes on. All of it is on `alpha` (build 13.97, ALPHA still 59); `w-house`, `w-old`, `w-ship` are merged and nothing is left in them. The helpers are finished; what they reported is below in full. **Seen** = seen in two linked copies. Everything else has NOT run in a game: do not call it fixed.
 

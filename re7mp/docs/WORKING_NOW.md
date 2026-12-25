@@ -4,18 +4,18 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude 2 (handed over by Claude A, who has stopped) | 24 Dec | Everything of 13.97 below: `re7mp.lua`, docs, tools, launcher | 13.97 (alpha 60 only on the owner's yes) |
+| nobody | | | next free build 13.98, next alpha 61 (ask the owner) |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 24 Dec, Claude A -> Claude 2: 13.97 IN WORK, stopped here on the owner's word. START HERE
+### 25 Dec, Claude 2: 13.97 = v0.13 alpha 60 on the owner's word. START HERE for what is left
 
 - **The task, in the owner's words:** fix the lines of the bug list that are NOT highlighted (orange = done, waits for a playtest: leave alone), look through End of Zoe and Not a Hero, check in the game that balancing works, read the VR Reloaded mod and support it (its author's permission is still awaited), and WAIT for the owner's permission before publishing: they want to read through the changes first. They also asked: can the highlighting be seen? Yes: export the Google Doc as HTML, the orange is `background-color:#ff9900`.
-- **State, 25 Dec (Claude 2):** all code on `alpha`, build 13.97, ALPHA 59, nothing released, nothing uncommitted. Script checks, the three `tools/lua_1397_*.py`, the launcher build and its installer checks pass.
+- **State, 25 Dec (Claude 2):** all code on `alpha`, build 13.97, released as v0.13 alpha 60, nothing uncommitted. Script checks, the three `tools/lua_1397_*.py`, the launcher build and its installer checks pass.
 - **Done on 25 Dec** (HANDOFF_NOTES 13.97, "25 Dec, Claude 2"): End of Zoe's enemies, kills, fall, Retry, pause seen shared in two copies; the garage shutter and the cop's kick seen; the launcher leaves VR Reloaded's files alone; the section for v0.13 alpha 60 is drafted in RELEASE_NOTES.md.
-- **Left to do:** (1) of the test list in HANDOFF_NOTES, 13.97: a player driving the garage car, the guest house after the mine, the old house (Marguerite's throw, nests, crawler), birthday doll and candle, fuse cabinet, tape; NOT Mia's opening (attic, stairs, axe): the owner comes back to it; the swamp man; Not a Hero's bosses; VR Reloaded together with our add-on, with a headset; (2) answered by the owner on 25 Dec, built and seen (HANDOFF_NOTES, 'The owner's answers'); (3) the owner reads the changes and says yes; only then `release_alpha.py bump 60`.
+- **Left to do:** (1) of the test list in HANDOFF_NOTES, 13.97: a player driving the garage car, the guest house after the mine, the old house (Marguerite's throw, nests, crawler), birthday doll and candle, fuse cabinet, tape; NOT Mia's opening (attic, stairs, axe): the owner comes back to it; the swamp man; Not a Hero's bosses; VR Reloaded together with our add-on, with a headset; (2) answered by the owner on 25 Dec, built and seen (HANDOFF_NOTES, 'The owner's answers').
 
 ### 24 Dec, Claude A: 13.96 (greenhouse Marguerite gone for the joiner) = v0.13 alpha 59 on the owner's word, not run in a game. Next free build 13.97, next alpha 60 (ask the owner)
 
