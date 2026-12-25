@@ -193,7 +193,7 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.13",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "14.00",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    BUILD = "14.01",            -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
     ALPHA = "62",               -- (v0.13 alpha 61 released, so this is v0.13 alpha 62) (v0.13 alpha 60 released, so this is v0.13 alpha 61) (v0.13 alpha 59 released, so this is v0.13 alpha 60) (v0.13 alpha 58 released, so this is v0.13 alpha 59) (v0.13 alpha 57 released, so this is v0.13 alpha 58) (v0.13 alpha 56 released, so this is v0.13 alpha 57) (v0.13 alpha 55 released, so this is v0.13 alpha 56) (v0.13 alpha 54 released, so this is v0.13 alpha 55) (v0.13 alpha 53 released, so this is v0.13 alpha 54) (v0.13 alpha 52 released, so this is v0.13 alpha 53) (v0.13 alpha 51 released, so this is v0.13 alpha 52) (v0.13 alpha 50 released, so this is v0.13 alpha 51) (v0.13 alpha 49 released, so this is v0.13 alpha 50) (v0.13 alpha 48 released, so this is v0.13 alpha 49) (v0.13 alpha 47 released, so this is v0.13 alpha 48) (v0.13 alpha 46 released, so this is v0.13 alpha 47) (v0.13 alpha 45 released, so this is v0.13 alpha 46) (v0.13 alpha 44 released, so this is v0.13 alpha 45) (v0.13 alpha 43 released, so this is v0.13 alpha 44) (v0.13 alpha 42 released, so this is v0.13 alpha 43) (v0.13 alpha 41 released, so this is v0.13 alpha 42) (v0.13 alpha 40 released, so this is v0.13 alpha 41) (v0.13 alpha 39 released, so this is v0.13 alpha 40) (v0.13 alpha 38 released, so this is v0.13 alpha 39) (v0.13 alpha 37 released, so this is v0.13 alpha 38) (v0.13 alpha 36 released, so this is v0.13 alpha 37) (v0.13 alpha 35 released, so this is v0.13 alpha 36) (v0.13 alpha 34 released, so this is v0.13 alpha 35) (v0.13 alpha 33 released, so this is v0.13 alpha 34) (v0.13 alpha 32 released, so this is v0.13 alpha 33) (v0.13 alpha 31 released, so this is v0.13 alpha 32) (v0.13 alpha 30 released, so this is v0.13 alpha 31) (v0.13 alpha 29 released, so this is v0.13 alpha 30) (v0.13 alpha 28 released, so this is v0.13 alpha 29) (v0.13 alpha 27 released, so this is v0.13 alpha 28) (v0.13 alpha 26 released, so this is v0.13 alpha 27) (v0.13 alpha 25 released, so this is v0.13 alpha 26) (v0.13 alpha 24 released, so this is v0.13 alpha 25) (v0.13 alpha 23 released, so this is v0.13 alpha 24) (v0.13 alpha 22 released, so this is v0.13 alpha 23) (v0.13 alpha 21 released, so this is v0.13 alpha 22) (v0.13 alpha 20 released, so this is v0.13 alpha 21) (v0.13 alpha 19 released, so this is v0.13 alpha 20) (v0.13 alpha 18 released, so this is v0.13 alpha 19) (v0.13 alpha 17 released, so this is v0.13 alpha 18) (v0.13 alpha 16 released, so this is v0.13 alpha 17) (v0.13 alpha 15 released, so this is v0.13 alpha 16) (v0.13 alpha 14 released, so this is v0.13 alpha 15) (v0.13 alpha 13 released, so this is v0.13 alpha 14) (v0.13 alpha 12 released, so this is v0.13 alpha 13) (v0.13 alpha 11 released, so this is v0.13 alpha 12) (v0.13 alpha 10 released, so this is v0.13 alpha 11) (v0.13 alpha 9 released, so this is v0.13 alpha 10) (v0.13 alpha 8 released, so this is v0.13 alpha 9) (v0.13 alpha 7 released, so this is v0.13 alpha 8) (v0.13 alpha 6 released, so this is v0.13 alpha 7) (v0.13 alpha 5 released, so this is v0.13 alpha 6) (v0.13 alpha 4 released, so this is v0.13 alpha 5) (v0.13 alpha 3 released, so this is v0.13 alpha 4) (v0.13 alpha 2 released, so this is v0.13 alpha 3) (v0.13 alpha 1 released, so this is v0.13 alpha 2) (v0.12 released, so this is v0.13 alpha 1) (v0.12 alpha 127 released, so this is v0.12) (alpha 126 released, so this is alpha 127) (alpha 125 released, so this is alpha 126) (alpha 124 released, so this is alpha 125) (alpha 123 released, so this is alpha 124) (alpha 122 released, so this is alpha 123) (alpha 121 released, so this is alpha 122) (alpha 120 released, so this is alpha 121) (alpha 119 released, so this is alpha 120) (alpha 118 released, so this is alpha 119) (alpha 117 released, so this is alpha 118) (alpha 116 released, so this is alpha 117) (alpha 115 released, so this is alpha 116) (alpha 114 released, so this is alpha 115) (alpha 113 released, so this is alpha 114) (alpha 112 released, so this is alpha 113) (alpha 111 released, so this is alpha 112) (alpha 110 released, so this is alpha 111) (alpha 109 released, so this is alpha 110) (alpha 108 released, so this is alpha 109) (alpha 107 released, so this is alpha 108) (alpha 106 released, so this is alpha 107) (alpha 105 released, so this is alpha 106) (alpha 104 released, so this is alpha 105) (alpha 103 released, so this is alpha 104) (alpha 102 released, so this is alpha 103) (alpha 101 released, so this is alpha 102) (alpha 100 released, so this is alpha 101) (alpha 99 released, so this is alpha 100) (alpha 98 released, so this is alpha 99) (alpha 97 released, so this is alpha 98) (alpha 96 released, so this is alpha 97) (alpha 95 released, so this is alpha 96) (alpha 94 released, so this is alpha 95) (alpha 93 released, so this is alpha 94) (alpha 92 released, so this is alpha 93) (alpha 91 released, so this is alpha 92) (alpha 90 released, so this is alpha 91) (alpha 89 released, so this is alpha 90) (alpha 88 released, so this is alpha 89) (alpha 87 released, so this is alpha 88) (alpha 86 released, so this is alpha 87) (alpha 85 released, so this is alpha 86) (alpha 84 released, so this is alpha 85) (alpha 83 released, so this is alpha 84) (alpha 82 released, so this is alpha 83) (alpha 81 released, so this is alpha 82) (alpha 80 released, so this is alpha 81) (alpha 79 released, so this is alpha 80) (alpha 78 released, so this is alpha 79) (alpha 77 released, so this is alpha 78) (alpha 76 released, so this is alpha 77) (alpha 75 released, so this is alpha 76) (alpha 74 released, so this is alpha 75) (alpha 73 released, so this is alpha 74) (alpha 72 released, so this is alpha 73) (alpha 71 released, so this is alpha 72) (alpha 70 released, so this is alpha 71) (alpha 69 released, so this is alpha 70) (alpha 68 released, so this is alpha 69) (alpha 67 released, so this is alpha 68) (alpha 66 released, so this is alpha 67) (alpha 65 released, so this is alpha 66) (alpha 64 released, so this is alpha 65) (alpha 63 released, so this is alpha 64) (alpha 62 released, so this is alpha 63) (alpha 61 released, so this is alpha 62) (alpha 60 released, so this is alpha 61) (alpha 59 released, so this is alpha 60) (alpha 58 released, so this is alpha 59) (alpha 57 released, so this is alpha 58) (alpha 56 released, so this is alpha 57) (alpha 55 released, so this is alpha 56) (alpha 54 released, so this is alpha 55) (alpha 53 released, so this is alpha 54) (alpha 52 released, so this is alpha 53) (alpha 51 released, so this is alpha 52) (alpha 50 released, so this is alpha 51) (alpha 49 released, so this is alpha 50) (alpha 48 released, so this is alpha 49) (alpha 47 released, so this is alpha 48) (alpha 46 released, so this is alpha 47) (alpha 45 released, so this is alpha 46) (alpha 44 released, so this is alpha 45) (alpha 43 released, so this is alpha 44) (alpha 42 released, so this is alpha 43) (alpha 41 released, so this is alpha 42) (alpha 40 released, so this is alpha 41) (alpha 39 released, so this is alpha 40) (alpha 38 released, so this is alpha 39) (alpha 37 released, so this is alpha 38) (alpha 36 released, so this is alpha 37) (alpha 35 released, so this is alpha 36) (alpha 34 released, so this is alpha 35) (alpha 33 released, so this is alpha 34) (alpha 32 released, so this is alpha 33) (alpha 31 released, so this is alpha 32) (alpha 30 released, so this is alpha 31) (alpha 29 released, so this is alpha 30) (alpha 28 released, so this is alpha 29) (alpha 27 released, so this is alpha 28) (alpha 26 released, so this is alpha 27) (alpha 25 released, so this is alpha 26) (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
     -- BUILD history, newest first: (12.71, 7 Dec: Jack's hijack is watched from outside, the rider gets out before the blast, a wrecked car lets the garage flags through, the hatch key is everyone's, a scripted move starts 0.3 s late, a downed player crawls, motion lists kept as found) (12.70, 7 Dec, the main-game two-player night: the body stands on their feet (Croissant's way), Jack stays with the host, the cop scenes move at the last one, the wall-throw box on by default, a boss copy waits 0.5 s after my event, flags read 120 a frame) (12.69, 7 Dec, the 6 Dec two-player DLC night: a DLC is not a tape (its cutscenes are shared and forced), Nightmare's start is held, the quick-select wheel locks nothing, the body pin is off, hand-overs stand longer, the flags go at the 12.58 pace, Daughters' death scene is the death, dead copies that still stand are hidden) (12.68, 6 Dec: launcher only, SteamOS + Proton said "Steam does not seem to be running": the signed-in account now also comes from SteamUser + loginusers.vdf) (12.67, 6 Dec: an answer flag (Question / Answer / _Type) goes on at once in the other game, Marguerite's reply c07e10_80 played for both; the enemy models experiment off for everyone who updates (pup_on3); the motion lists and motion banks ship in defaults.json; probe: choices) (12.66, 6 Dec: the other player's pause menu / item box at the top centre (kind 38); the movies told between the games (kind 39, the skip waits for the probe); probe: movies, Daughters findings) (12.65, 6 Dec: the shared item box (the difference of a box visit is applied in the other game with the game's own calls); fifteen sync features and the tapes always on, their ticks gone; the car probe, the model collection and the Enemy animations button moved to the developer probe) (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
@@ -9862,6 +9862,7 @@ end
 function give.inventory_note(now)
     if not give.hint or not give.ground or not give.drop_on_discard then return end
     if not (CFG.menu and CFG.menu.in_inventory()) or not peer_present(now) then return end
+    if type(CFG.menu.which) == "string" and CFG.menu.which:find("CraftBench", 1, true) then return end -- (14.01: nothing is discarded at the workbench)
     local sz = { x = 1920, y = 1080 }
     pcall(function() local d = imgui.get_display_size() if d and d.x and d.x > 100 then sz = d end end)
     local x, y = math.floor(sz.x * 0.5 - 330), 24 -- (10.3: at the top of the screen, in the middle; it was at the bottom)
@@ -25347,6 +25348,17 @@ local DEATH_MODES = {
 -- game goes game over too (a team wipe), instead of leaving one player alone at the checkpoint of the other. Switch: exec_wipe.
 local death = { mode = 4, suppress_until = 0, last = "No deaths yet.", sent = 0, received = 0,
     exec_wipe = true, exec_sent = 0, exec_received = 0, exec_last = "No execution deaths yet.", exec_skipped = 0 }
+-- (14.01, the owner, 25 Dec: "Ethan must die, one person being downed should always kill both since this is meant to be super hard mode") WHICH RULE COUNTS RIGHT NOW: in Ethan Must Die
+-- always shared fate (2: nobody is held at 1 health, nobody bleeds out or is helped up, one death ends it for all), whatever the host chose; anywhere else the choice (death.mode).
+function death.now()
+    local now = os.clock()
+    if now >= (death.now_until or 0) then
+        death.now_until = now + 0.5
+        local ok, ch = pcall(function() return CFG.imd and CFG.story.my_chapter() == CFG.imd.CHAPTER end)
+        death.hard = ok and ch == true
+    end
+    return death.hard and 2 or death.mode
+end
 
 -- Was the game over that just came an execution (a scripted kill) and not a hit that took the health to 0? A hit that would kill is held
 -- at 1 (then you are down and there is no game over), so a game over that comes while you are not down and your health is above 1 is a
@@ -25373,9 +25385,9 @@ local function apply_remote_death(who, kind)
         kind, from_host = k, from == "h"
         if not from_host then who = "A teammate" end
     end
-    if death.mode == 4 or death.mode == 3 then -- downed mode (and, 12.31, the dead-and-spectating mode): the other player really died, which only matters if I am down or dead too (team wipe)
+    if death.now() == 4 or death.now() == 3 then -- downed mode (and, 12.31, the dead-and-spectating mode): the other player really died, which only matters if I am down or dead too (team wipe)
         local executed = kind == "exec" and death.exec_wipe
-        local bled = kind == "bleed" and death.mode == 4 and pstat.bleed.on -- (12.34) they bled out: game over for both, down or not
+        local bled = kind == "bleed" and death.now() == 4 and pstat.bleed.on -- (12.34) they bled out: game over for both, down or not
         -- (13.22, "if the host dies [chainsaw Jack], the joiner doesn't restart with the host") THE HOST'S GAME OVER IS EVERYBODY'S, however it came about. "died" (health at 1 or less, no finishing
         -- move seen) left a joiner who was up where they were, while the host's game loaded: his enemies and level started over, the joiner's did not, and scenes the host saw again (Jack's
         -- kick, c03e22_00) did not come for the joiner, whose story stood past them. Same box as the executions.
@@ -25417,7 +25429,7 @@ local function apply_remote_death(who, kind)
         end
         return
     end
-    if death.mode ~= 2 then
+    if death.now() ~= 2 then
         death.last = who .. " died (shared fate is off, nothing happens)."
         chat_add("Death", death.last)
         return
@@ -25698,6 +25710,57 @@ function CFG.retry.do_restart(now)
     end
     R.fallback(now, "the restart call failed (" .. tostring(err):sub(1, 60) .. ")")
 end
+-- (14.01, 25 Dec) A TAPE'S "TRY AGAIN?" IS ANSWERED, NOT JUMPED OVER. SEEN in Nightmare with 14.00: the host said Yes and played on; the joiner's level started again BEHIND their own "Try again?",
+-- which stayed up, and with it closed by hand the blurred picture of the death stayed. The game's own Yes puts all of that away (Cp7GameEndControl.gotoRetry). So while my results are up
+-- (app.Cp7GameEndControl running after a game over) the other player's Yes becomes a Yes in my own box as soon as it is there: its handle's Result = Select1 and the box closed, which is what
+-- the results wait for (SEEN working; CutinProc2Choice.notifyDecide answers nothing).
+CFG.retry.TAPE_S = 120
+function CFG.retry.tape_over() -- my results after a game over are up
+    local on = false
+    pcall(function()
+        for _, c in ipairs(CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.Cp7GameEndControl"))) or {}) do
+            if c:call("get_GameObject"):call("get_UpdateSelf") == true and c:get_field("IsGameOver") == true and c:call("get_IsEnd") ~= true then on = true end
+        end
+    end)
+    return on
+end
+function CFG.retry.tape_box() -- the open "Try again?": its handle, or nil
+    local proc
+    pcall(function()
+        if not CFG.retry.tape_over() then return end -- (Nightmare's results ask by themselves: app.Cp7GameOverChoice never opens there, SEEN)
+        for _, c in ipairs(CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.CutinMenu"))) or {}) do
+            local h = c:get_field("_Handle")
+            if h ~= nil and h:get_type_definition():get_full_name() == "app.cutin.CutinHandle2Choice" and tonumber(h:call("get_Result")) == 2 then
+                local m = h:call("get_MenuHandle")
+                if m ~= nil and m:call("isClose") ~= true then proc = h end
+            end
+        end
+    end)
+    return proc
+end
+function CFG.retry.tape_tick(now)
+    local R = CFG.retry
+    if not R.tape_at then return end
+    if now - R.tape_at > R.TAPE_S or (CFG.busy and CFG.busy.busy) then R.tape_at = nil return end
+    if now < (R.tape_next or 0) then
+        if R.tape_wait then pcall(draw.text, "The other player tries again: press OK, then you start again with them", 24, 120, 0xFF00D7FF) end
+        return
+    end
+    R.tape_next = now + 0.4
+    local proc = R.tape_box()
+    R.tape_wait = proc == nil
+    if proc == nil then
+        if not R.tape_over() then R.tape_at, R.tape_wait = nil, nil end -- (I said No, or it is over by itself)
+        return
+    end
+    R.shared_at, R.expect_until, R.tape_next = now, now + 15, now + 2
+    death.suppress_until = now + 30
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+        local ok, err = pcall(function() proc:call("set_Result", 0) proc:call("get_MenuHandle"):call("requestClose") end)
+        R.n.tape = (R.n.tape or 0) + 1
+        R.note("the other player tries again: Yes in my own box" .. (ok and "" or (", refused: " .. tostring(err):sub(1, 80))))
+    end
+end
 function CFG.retry.on_message(payload, now)
     local R = CFG.retry
     if (payload ~= "go" and payload ~= "save" and payload ~= "cont") or not R.on then return end
@@ -25720,6 +25783,7 @@ function CFG.retry.on_message(payload, now)
         R.note("the other player retried while my game was loading: my restart follows when the load is over")
         return
     end
+    if payload == "go" and R.tape_over() then R.thaw() R.tape_at, R.tape_next = now, 0 R.note("the other player tries again: my results are still up, my own box follows") return end -- (14.01)
     if payload == "save" then R.story(now) else R.do_restart(now) end
 end
 net_on(CFG.retry.MSG, function(payload) pcall(CFG.retry.on_message, tostring(payload), os.clock()) end)
@@ -25729,6 +25793,7 @@ function CFG.retry.update(now)
     if R.over_at and (busy or now - R.over_at > 300) then R.over_at = nil end -- (13.20)
     pcall(R.cont_tick, now) -- (13.39)
     pcall(R.prompt_tick, now) -- (13.54)
+    pcall(R.tape_tick, now) -- (14.01)
     if R.pending_at then
         if now - R.pending_at > R.PEND_S then R.pending_at = nil
         elseif not busy then
@@ -26346,7 +26411,7 @@ RE7.on_death_signal = function(source)
     if now < death.suppress_until then return end
     say("death signal: " .. tostring(source))
     death.suppress_until = now + 30 -- the game-over screen can set the mode more than once
-    if (death.mode == 4 or death.mode == 3) and now - state.remote_changed_at < CFG.STALE_AFTER then
+    if (death.now() == 4 or death.now() == 3) and now - state.remote_changed_at < CFG.STALE_AFTER then
         local exec, exec_why = death.looks_like_execution(now)
         if exec and death.exec_wipe then
             net_send(DEATH_MSG, CFG.mp.death_text("exec"))
@@ -26365,12 +26430,12 @@ RE7.on_death_signal = function(source)
             death.last = death.last .. " NOTE: I held your health at 1 " .. pstat.clamped
                 .. " time(s) and the game still ended: holding the health up is not enough, see button 8."
         end
-    elseif death.mode == 2 and now - state.remote_changed_at < CFG.STALE_AFTER then
+    elseif death.now() == 2 and now - state.remote_changed_at < CFG.STALE_AFTER then
         net_send(DEATH_MSG, CFG.mp.death_text("died"))
         death.sent = death.sent + 1
         death.last = "You died: told the other player (shared fate)."
     else
-        death.last = "You died (nothing sent: " .. (death.mode == 2 and "nobody is connected" or "shared fate is off") .. ")."
+        death.last = "You died (nothing sent: " .. (death.now() == 2 and "nobody is connected" or "shared fate is off") .. ")."
     end
     chat_add("Death", death.last)
     say(death.last)
@@ -26693,7 +26758,7 @@ end
 -- are down already (then it is a wipe and the game ends as it normally would).
 function H.clamp_active(now)
     now = now or os.clock()
-    if (death.mode ~= 4 and death.mode ~= 3) or not peer_present(now) then return false end -- (12.31: mode 3, the dead player who spectates, holds the health the same way)
+    if (death.now() ~= 4 and death.now() ~= 3) or not peer_present(now) then return false end -- (12.31: mode 3, the dead player who spectates, holds the health the same way)
     if now < (pstat.no_hold_until or 0) then return false end -- we are killing the player on purpose (team wipe): don't undo it
     if CFG.mp.lobby4() then return CFG.mp.others_up() end -- (13.34) 3 or 4 players: held while anyone else is up; with everyone else down or dead it is a team wipe
     local r = pstat.remote
@@ -26786,7 +26851,7 @@ end
 
 -- Ethan's friend (the AI) never saves, so with it this mode would never end: it counts as "Downed and revive" then.
 function CFG.dw.wanted()
-    if death.mode ~= 3 then return false end
+    if death.now() ~= 3 then return false end
     local ok, bot = pcall(CFG.friend.present)
     return not (ok and bot == true)
 end
@@ -27879,11 +27944,11 @@ function pstat.bleed_tick(now)
     local who = H.who_is_there()
     -- the other player's seconds (their game says them every 2 s)
     local r = pstat.remote
-    if B.on and death.mode == 4 and r and r.downed and r.bleed_left and now - (r.bleed_at or -100) < 6 and peer_present(now) then
+    if B.on and death.now() == 4 and r and r.downed and r.bleed_left and now - (r.bleed_at or -100) < 6 and peer_present(now) then
         local left = math.max(0, r.bleed_left - (now - r.bleed_at))
         pcall(draw.text, string.format("%s bleeds out in %.0f s: get to them and hold F8", who, left), 24, 190, 0xFF3030FF)
     end
-    if not (B.on and pstat.downed and death.mode == 4) or CFG.dw.dead then -- (13.16: or bled out already, and spectating)
+    if not (B.on and pstat.downed and death.now() == 4) or CFG.dw.dead then -- (13.16: or bled out already, and spectating)
         if B.left ~= nil then
             if not pstat.downed and not CFG.dw.dead then
                 B.n.ended_with_time_left = B.n.ended_with_time_left + 1
@@ -40240,6 +40305,13 @@ function CFG.story.receive(payload, test)
     local who = state.remote_name or CFG.DEFAULT_NAME
     S.event("them", id, px, py, pz, ex, ey, ez)
     S.note(string.format("%s started the cutscene %s at (%.1f, %.1f, %.1f)", who, id, px, py, pz))
+    -- (14.01) (0, 0, 0) IS NO PLACE: a player object that is not put down yet stands there. SEEN after "Try again" in Nightmare: the joiner's opening scene started while their game still loaded, and
+    -- the host was "moved 32 m" to (0, 0, 0), out of the basement and into the fog. A scene that starts then belongs to that game's own load: nothing is moved or played here.
+    if not test and math.abs(px) < 0.05 and math.abs(py) < 0.05 and math.abs(pz) < 0.05 then
+        S.n_no_place = (S.n_no_place or 0) + 1
+        S.note(id .. ": their player is not put down yet (0, 0, 0): part of their own load, nobody is moved")
+        return
+    end
     -- (12.36, 2 Dec files) THE WALL-THROW WINDOW ALSO OPENS HERE. 12.32 opened it only from the story hook (the game's own requestEvent), which the other player's scene never passes when this
     -- game plays it through the event manager ("played c01e04_00 here ... a handle"): the host's solo_window said opened 0 while the joiner's said opened 1, so the host's hand-over stayed live,
     -- offered Mia 0.4 s before the scene and switched 8 of her AI components off at 1558.5 s with the scene still running (the owner: "the AI turnoff breaks the cutscene completely, it depends
@@ -40896,7 +40968,7 @@ end
 -- "<the other player> opened QuickEquipMenu: interacting is held here" ten times in four minutes), so it is neither told nor obeyed. FREE names a menu that never holds the other game.
 CFG.mlock.FREE = { quickequipmenu = true }
 -- (12.73, 9 Dec, the owner: "Tutorial gui should still let you interact since its not a real menu") an information panel (a tutorial or the objective) holds nobody either.
-CFG.mlock.FREE_WORDS = { "tutorial", "objective", "title", -- (13.94: "Wait: <the other player> is in the TitleExtraContentGUI" on the title screen, on the way to Banned Footage)
+CFG.mlock.FREE_WORDS = { "resultback", "tutorial", "objective", "title", -- (13.94: "Wait: <the other player> is in the TitleExtraContentGUI" on the title screen, on the way to Banned Footage)
     "videocamera" } -- (12.106, 12 Dec, the owner: "the videotape gui shouldnt stop someone from interacting": the host's file: "<the joiner> opened VideoCameraUI: interacting is held here" at 247.6 and never freed: it is the tape's camcorder screen, open the whole tape)
 function CFG.mlock.free_menu(name)
     if type(name) ~= "string" then return false end
@@ -44473,12 +44545,18 @@ end -- do
 -- "only for item box and menu pauses"). Off with settings.json "pause_note": false.
 CFG.pnote = { MSG = 38, on = true, EVERY = 0.25, at = -100, SEND_EVERY = 2, EXPIRE_S = 6, mine = "-", sent = nil, sent_at = -100, other = nil, other_at = nil,
     n = { sent = 0, heard = 0, shown_frames = 0 }, last = "nothing yet" }
+CFG.pnote.WORDS = { box = "item box", bench = "workbench" } -- (14.01)
 function CFG.pnote.read()
     local mm = sdk.get_managed_singleton("app.MenuManager")
     if mm == nil then return "-" end
     local function ask(m) local ok, v = pcall(function() return mm:call(m) end) return ok and v == true end
     if ask("isOpenItemBoxMenu") then return "box" end
     if ask("isOpenPauseMenu") then return "pause" end
+    -- (14.01, the owner, 25 Dec: "make sure the workshop menu works since it can freeze one person's game if using it, knocking everything out of sync") NIGHTMARE'S WORKBENCH. SEEN in two copies: the
+    -- game of the player at it stands still (GameManager.get_IsPause) while the other one's waves and clock ran on. It pauses both now, as the owner had asked on 9 Dec ("just the workbench and the
+    -- pause menu", see THE OTHER PLAYER'S PAUSE below): isOpenPauseMenu does not know this menu.
+    local M = CFG.menu
+    if M and M.open and type(M.which) == "string" and M.which:find("CraftBench", 1, true) then return "bench" end
     -- (13.82, 24 Dec, the owner's list: "shift tab steam menu pause") THE STEAM OVERLAY PAUSES TOO. The game stops itself while the overlay is open (GameManager.PauseRequestType.NativeUiOverlaid), but
     -- only the pause menu was told, so the other game ran on. Told as "pause" (an older script understands it), and only when my game really stands still for it.
     local oko, over = pcall(function()
@@ -44591,7 +44669,7 @@ function CFG.pnote.freeze_tick(now)
     local L = CFG.mlock
     local lock_pause = L and L.other and tostring(L.other):find("PauseMenu", 1, true) and L.other_at and now - L.other_at < 6 and peer_present(now)
     if P.FREEZE and P.on and ((P.other ~= "box" and P.other_paused(now)) or lock_pause) then
-        want, why = true, string.format("%s has the %s open", state.remote_name or "the other player", P.other == "box" and "item box" or "pause menu")
+        want, why = true, string.format("%s has the %s open", state.remote_name or "the other player", P.WORDS[P.other] or "pause menu")
         if P.mine ~= "-" or (CFG.menu and CFG.menu.open) then want, why = false, "my own menu is open" end
         if CFG.busy and CFG.busy.busy then want, why = false, "my game is loading" end
         if P.frozen and P.frozen_at and now - P.frozen_at > P.FREEZE_MAX_S then want, why = false, "frozen for " .. P.FREEZE_MAX_S .. " s: let go" P.nf.capped = P.nf.capped + 1 end
@@ -44677,7 +44755,7 @@ function CFG.pnote.update(now)
     end
     if P.other_paused(now) then
         local who = state.remote_name or "The other player"
-        local text = P.other == "box" and (who .. " is at the item box") or (who .. " has paused the game")
+        local text = P.other == "box" and (who .. " is at the item box") or P.other == "bench" and (who .. " is at the workbench: both games wait") or (who .. " has paused the game")
         local sz = { x = 1920, y = 1080 }
         pcall(function() local d = imgui.get_display_size() if d and d.x and d.x > 100 then sz = d end end)
         local x = math.max(10, sz.x / 2 - #text * 4.5)
@@ -44695,12 +44773,12 @@ function CFG.pnote.receive(payload)
     P.n.heard = P.n.heard + 1
     local was = P.other
     if which == "-" then P.other, P.other_at, P.other_at_first = nil, nil, nil
-    elseif which == "pause" or which == "box" then
+    elseif which == "pause" or P.WORDS[which] then
         if P.other == nil then P.other_at_first = os.clock() end -- (12.73) one pause = one freeze (the cap holds for that pause only)
         P.other, P.other_at = which, os.clock()
     end
     if was ~= P.other then
-        P.last = P.other and string.format("%s opened the %s", state.remote_name or "the other player", P.other == "box" and "item box" or "pause menu") or "the other player closed it"
+        P.last = P.other and string.format("%s opened the %s", state.remote_name or "the other player", P.WORDS[P.other] or "pause menu") or "the other player closed it"
     end
 end
 net_on(CFG.pnote.MSG, function(payload) pcall(CFG.pnote.receive, payload) end)
@@ -48324,7 +48402,7 @@ end
 function F.force(now)
     F.n.forced = F.n.forced + 1
     death.suppress_until, pstat.no_hold_until = now + 30, now + 20
-    if death.exec_wipe and (death.mode == 4 or death.mode == 3) then
+    if death.exec_wipe and (death.now() == 4 or death.now() == 3) then
         net_send(DEATH_MSG, CFG.mp.death_text("exec"))
         death.sent, death.exec_sent = death.sent + 1, death.exec_sent + 1
     end
@@ -64503,6 +64581,7 @@ re.on_draw_ui(function()
             if CFG.dsame.own then imgui.text("The HOST's settings are used now. What you change here is kept as your own, for when you host.") end -- (13.21)
             local c, idx = imgui.combo("When a player dies", death.mode - 1, { DEATH_MODES[2], DEATH_MODES[3], DEATH_MODES[4] }) -- (13.17: no "Independent")
             if c then death.mode = idx + 1 end
+            if death.now() ~= death.mode then imgui.text("Ethan Must Die: always shared fate. One player dies, both die.") end
             if death.mode == 3 then pcall(CFG.dw.panel) end -- (12.31)
             if death.mode == 4 then
                 imgui.text("While the other player is connected, a hit that would kill you leaves you at 1 health,")

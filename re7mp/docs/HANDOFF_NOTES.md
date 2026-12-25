@@ -1,5 +1,14 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 14.01 (25 Dec, in work), by Claude 2: Ethan Must Die ends for both, Try again answered in both
+
+- **Ethan Must Die is always shared fate** (the owner: "one person being downed should always kill both since this is meant to be super hard mode"). `death.now()` is the rule that counts right now: 2 in chapter 34, else the host's choice (`death.mode`). Every check of the rule asks it; the settings keep `death.mode`.
+- **"Try again" (SEEN on 14.00):** the host's Yes works, but the joiner's level started again BEHIND their own "Try again?", which stayed, with the blurred death picture under it. `requestRestart` alone does not end the results (`Cp7GameEndControl`). While they are up the other player's Yes is now a Yes in my own box (`CFG.retry.tape_*`).
+- **The host was thrown out of the level (SEEN):** the joiner's opening scene started while their game loaded, told from (0, 0, 0), and the host was "moved 32 m" there. A scene told from (0, 0, 0) moves and plays nothing now (`CFG.story.receive`).
+- **Nightmare's workbench (the owner: "it can freeze one person's game"; SEEN):** the player at it had `GameManager.get_IsPause` on, the other game ran on. The pause note has a new word, "bench": both games wait.
+- A results page (`Cp7ResultBack`) no longer counts as a menu that holds the other player.
+- **Rig:** code 53 is Steam's "start me through Steam". It came at a start with next to no memory left to promise; `twin.py` now looks at that number too. AppXSvc had let go of its 27 GB by itself in the morning, no restart was needed.
+
 ## 14.00 (25 Dec, pushed, NOT released, not run in a game), by Claude 2: Try again in the tapes, enemy names of Not a Hero
 
 - **"Try again" after dying in Nightmare was a softlock (SEEN on 13.99).** The game's restart calls `newGameRequest_Chapter7` itself; the mod held it as a new episode and made it again 3 s later, with the tape loaded: flags wiped, both stood in the opening scene, wave 5's scripts ran on. The call passes now while a shared restart runs. NOT seen after the change.
