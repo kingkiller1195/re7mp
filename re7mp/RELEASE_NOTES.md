@@ -2,6 +2,24 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 66
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 66. These changes were tried in two linked copies of the game on one PC, not yet in a normal online session.
+
+**Characters**
+
+- **New: play as Jack, Marguerite, infected Zoe or Grandma Eveline.** Infected Zoe comes from the End of Zoe files; without that DLC you may be shown as Ethan instead.
+- **As one of these four you see your own body and hands as that character too.** You can switch this off in the in-game menu under "Who I am". It has not been tried in VR yet.
+- Fixed: the other player's character could be shown without a gun in their hand.
+
+**Balancing (still experimental, off by default)**
+
+- **Fixed: Jack in the chainsaw fight ignored how tough you made him.** Chainsaw hits on his open core always did full damage. With the "Two players" preset he now takes about twice as many hits there. We have not played the whole fight with it yet, so please tell us if it is too much.
+- **New tab "Supplies, players":** ammo, healing and crafting items each have their own number, and so does each kind of ammo.
+- The host can also set the bleed-out time, the revive time and the health after a revive, how much friendly fire hurts, and the pause between grabs by the Molded.
+- **New: "both players get every item"** as a rule from the host for both players.
+- When supplies are changed, a line on screen says what you got, for example "16 instead of 10".
+
 ## v0.13 alpha 65
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 65. These changes were tried with two to four linked copies of the game on one PC, not yet in a normal online session. If something arrives late or not at all when you play online, please send a bug report.
