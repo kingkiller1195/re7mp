@@ -23534,7 +23534,8 @@ end
 -- (13.97, 25 Dec, the owner: "loser should show on the arm of the one who pressed it but the one without a mark on the arm can then activate the clown them self and get a loser mark") THE CLOWN IS READY AGAIN FOR
 -- WHOEVER HAS NO MARK. It still writes on the other player's body here first. Then, if it has not written on ME, it goes back to "the key is in it, turn it" (READ in the level's files: InteractTest, and
 -- InteractTest_CoilSet of the key; a turn there looks at finger and quill, which are both in, and starts the writing). Its last step switches parts of it off without a name in the file that says which, so what was
--- on is written down while it stands ready, and exactly that is put back. The player part goes back to me, and so do the scripts that draw LOSER on my arm. NOT RUN in a game.
+-- on is written down while it stands ready, and exactly that is put back. The player part goes back to me, and so do the scripts that draw LOSER on my arm. SEEN in two copies, each
+-- player written on by a turn of their own; the word itself not (the room was loaded without its level scripts).
 CFG.bday.WRITING = { Interact_Written_Word = true, GlobalVariable = true, InteractEventSet = true, InteractEventSet_v1 = true }
 CFG.bday.BACK_S = 1.5
 function CFG.bday.clown_look(r) -- every part under it, and whether it is on
@@ -23585,6 +23586,8 @@ function CFG.bday.clown_tick(now)
     elseif st == "InteractTest" and not P.clown_for and now - (P.clown_snap_at or -100) >= 1 then
         P.clown_snap_at, P.clown_snap = now, P.clown_look(r)
     end
+    -- (seen: the host was written on first; when the joiner turned theirs, the host's clown stood still: my own press had marked it as done for good)
+    if P.marked and st == "StateCheck" and not P.clown_for then r.ran_on = nil end
     local F = P.clown_for
     if not F then return end
     if st == "StateCheck" then F.over = F.over or now elseif P.WRITING[st] then F.seen = true end
