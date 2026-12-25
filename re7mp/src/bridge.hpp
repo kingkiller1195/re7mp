@@ -369,6 +369,8 @@ private:
         std::stringstream ss;
         ss << f.rdbuf();
         text = ss.str();
+        // (13.996) the script writes over the old text without emptying the file first: written again while it was read here = perhaps half of each, so it is read again at the next poll
+        if (std::filesystem::last_write_time(w.path, ec) != mtime || ec) return false;
         w.seen_mtime = mtime;
         w.seen_size = size;
         return true;

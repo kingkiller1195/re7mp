@@ -1,5 +1,16 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.996 (25 Dec, pushed, NOT released), by Claude 2: the script costs less than half (the owner: 60 fps is the standard)
+
+- **Measured, quiet play in the old house, same place before and after:** two copies 5.8 -> 2.4 ms of script a frame, no limit 92 / 101 -> 119 / 127 fps. Limit 60, Light mode: four games 46 to 51 -> 55 to 58, three 54 to 57 -> 57 to 58. The rest is spread over many parts below 0.6 ms.
+- **Bridge files stay open for writing** (`FILES.put`, over the short `FILES.bwrite`): opening took 2.73 ms, writing 0.03. Written over in one piece, filled up with blanks, opened anew every 10 s. `Bridge::read_changed` reads again when the file changed while it was read. Windows shows the new time stamp of an open file at once (200 of 200).
+- **"root" (where the body stands) is told 3 times a second while standing still**, not 20: it was 21 of 25 messages a second. Full rate from the first movement and 0.4 s after the last (`ROOT_REST_S`, `ROOT_REST_GAP`). SEEN with a really walking host (stop and go three times): the shown body 0.2 cm off his path on average, 5.5 cm at worst, 0.17 s late.
+- **`gpart.apply`** read the names of all joints of the body on every frame (0.75 ms): once for each body now.
+- **Story flags and the round over all menus go by time, not by frame:** a pass over the 668 flags takes 0.2 s (0.09 at 60 fps before), all menus 0.45 s; the real menus are asked 20 times a second as before (inventory noticed in 0.01 s).
+- **SEEN still working:** a flag in under 0.5 s, a nest burnt by the joiner (789 / 790), gun in hand, inventory, bodies of all four in place through the real launcher.
+- **NOT tried:** a fight with four games, long sessions, two PCs. **Look at first if something is late or missing online:** `write_opens` against `writes` in the debug file, and `CFG.low.nr` (`rested`).
+- **Rig:** `twin/fprof.lua` (every module timed on its own, run it three times), `twin/whosends.py SECONDS`, `twin/wrec.lua` + `walkcmp.py` (the shown body against the real walk).
+
 ## 13.995 (25 Dec, pushed, NOT released), by Claude 2: four on one PC: equal quarters, bodies hidden when close
 
 - **Four games in a loaded save, for the first time** (started by the launcher, the owner's PC: 32 GB, 6 cores). Reserved 50.7 GB at most; the page file grew by about 13 GB. Frame limit and Light mode reach all of them, with 3 and with 4, also while playing; 120 is held at 60 with 3 or 4.
@@ -16,7 +27,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 - **SEEN, games started by the real launcher:** 60, 30, 120, 40 reached both games within 5 s, real frame rate the same; Light mode on and off while playing; both held after Stop, Start and a loaded save; 1280x1440 each without a frame; the normal game's `re7_config.ini` unchanged. Light mode saved 18 % of the graphics work there (17 to 19), 25 % in the first measurement.
 - **NOT tried:** two real players, other graphics cards. (3 and 4 games: 13.995.)
 - **Rig:** `private-tests/local`: `tick1.py ID` (a real click on a box), `lim.lua`, `gp.ps1`, `shut.ps1`. A first Start there writes `re7mp_ready.txt` into the splitscreen save folders: take it out afterwards.
-- **Launcher tests on Windows:** one check fails every time here, `core_tests.cpp:1344` (TCP: the joiner after the host went and came back), also in the version before this change (3 runs). Not looked into.
+- **Launcher tests on Windows:** one check fails now and then here (4 runs of 5 on 25 Dec, passed on 13.996), `core_tests.cpp:1344` (TCP: the joiner after the host went and came back), also in the version before this change (3 runs). Not looked into.
 - Design and numbers: `docs/superpowers/specs/2026-12-25-splitscreen-light-design.md`. Plan for the non-RT game: `docs/NON_RT_PLAN.md`.
 
 ## 13.993 (25 Dec, pushed, NOT released), by Claude 2: burnt nests, the fall from the breaking ladder; guest house and Andre checked

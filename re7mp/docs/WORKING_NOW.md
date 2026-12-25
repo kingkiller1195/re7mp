@@ -10,11 +10,11 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 25 Dec, Claude 2: 13.995 pushed, NOT released (13.992 = alpha 64 is). START HERE
+### 25 Dec, Claude 2: 13.996 pushed, NOT released (13.992 = alpha 64 is). START HERE
 
-- Tried with 3 and 4 games: equal quarters for four, bodies too close are hidden for all. Next idea: make the script cheaper, four games reach 46 to 51 of 60 fps (HANDOFF_NOTES, 13.995).
+- The script costs less than half; four games on one PC reach 55 to 58 of 60 fps (HANDOFF_NOTES, 13.996). Equal quarters and hidden bodies for four: 13.995.
 
-- Splitscreen frame limit and Light mode built and tried: HANDOFF_NOTES, 13.994. Next free: 13.996, alpha 65 (ask the owner). Non-RT version: only a plan (`docs/NON_RT_PLAN.md`).
+- Splitscreen frame limit and Light mode built and tried: HANDOFF_NOTES, 13.994. Next free: 13.997, alpha 65 (ask the owner). Non-RT version: only a plan (`docs/NON_RT_PLAN.md`).
 
 - Burnt nests and the breaking ladder's fall fixed, guest house and Andre checked: HANDOFF_NOTES, 13.993. 
 
