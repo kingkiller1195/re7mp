@@ -3323,7 +3323,7 @@ CFG.mp.ROUTES = {
     all = { 60, 58, 59, 42, 43, 49, 55, 12, 9, 21, 22, 45, 46, 14, 34, 65, 18, 78 }, -- (13.55) 65: a VR player's hands (CFG.vrhands); the host's go to players 3 and 4 too, whose one real body is the host's
     fwd = { 3, 24, 25, 57, 27, 32, 33, 56, 23, 15, 31, 13, 52, 53, 47, 36, 41 },
     up = { 48, 9, 21, 22, 45, 46, 14 },
-    live = { 4, 50, 61, 6, 29, 62, 63, 64, 66, 73, 74, 26, 37, 40, 54, 75, 76, 77, 79, 80 }, -- (13.88) 75: what the arms, the feet and the weapon of a player do, for the bodies of players 3 and 4 (CFG.crew) -- (13.55) 66: whose game has which BioRand seed (CFG.biorand) -- (13.47) 64: chat and pings with the sender's name -- (13.36) 62: the VR add-on (addons/vr.lua), a downed VR player's hands, 8 a second while they are down: to whoever may help them up
+    live = { 4, 50, 61, 6, 29, 62, 63, 64, 66, 73, 74, 26, 37, 40, 54, 75, 76, 77, 79, 80, 83 }, -- (13.88) 75: what the arms, the feet and the weapon of a player do, for the bodies of players 3 and 4 (CFG.crew) -- (13.55) 66: whose game has which BioRand seed (CFG.biorand) -- (13.47) 64: chat and pings with the sender's name -- (13.36) 62: the VR add-on (addons/vr.lua), a downed VR player's hands, 8 a second while they are down: to whoever may help them up
     -- (13.95, NOT TRIED with three games) Banned Footage came after this list, so players 3 and 4 heard none of it: 76 who still loads, 77 traps, 79 scrap ("+/-", and the host's count), 80 Bedroom; 78 the end of a
     -- wave, which only the host tells. 18: the host's story steps now reach players 3 and 4, whose story follows the host's; theirs are not taken by the host (it keeps ONE other player's numbers), their flags are.
     -- (13.59) 73: which room of the map a player is in (CFG.mapmark)
@@ -42410,6 +42410,10 @@ GS.ALWAYS = { "^Fsm_WindowBreak", "^WithBugEvent" }
 -- enter: told when that state is reached, done when mine has none of the states in <done>.
 -- in_scene: it is pressed while a scene is running, so it does not wait for a quiet moment. near: the other player is brought over first.
 GS.RUN_ON = {
+    -- (14.01, 25 Dec) NOT A HERO: LUCAS CHANGES (c08e60_00, c08e60_01). SEEN: the joiner's level started the scene, the host's was played by hand and stood still, nobody in it. READ in the level's file:
+    -- Default -> ck_SafeArea (its own player at the spot) -> Kick_Event (the scene) -> End. The script itself runs in both now, with the player brought there.
+    { pat = "^KickPreBattleEvent$", enter = { Kick_Event = true }, set = "Kick_Event", only = { Default = true, ck_SafeArea = true, newstate2E658449 = true, newstateCE4FD513 = true }, in_scene = true, near = true,
+        wait_s = 30, what = "met Lucas in the last room", done = { Kick_Event = true, End = true } },
     -- (13.97, 24 Dec, the owner: "Jack/Mia walking past aren't synced") MIA CROSSING OUTSIDE HAS TWO WAYS TO BEGIN: the walk-in shared since 13.50 and this trigger, each switching the other off. READ in the
     -- level's file: 6E9CB5A5 -> 64EF69DF (she is put at the start) -> 5826AA6 (switched on) -> CheckState (she walks) -> StateEnd.
     { pat = "^MiaShadow_TriggerInAction_MiaON", enter = { newstate64EF69DF = true, newstate5826AA6 = true, CheckState = true, StateEnd = true }, set = "newstate64EF69DF", only = { newstate6E9CB5A5 = true },
@@ -45232,7 +45236,7 @@ function CFG.story.on_load(now)
 end
 
 CFG.story.BY_SCRIPT_S, CFG.story.by_script_at = 5, {}
-CFG.story.BY_SCRIPT = { c07e42_00 = "200_KidsRoom1", c07e42_10 = "200_KidsRoom1", c07e49_00 = "350_LucasEvent", c07e43_00 = "400_MegTransform", c07e43_01 = "400_MegTransform", c07e44_00 = "600_JackTransform",
+CFG.story.BY_SCRIPT = { c08e60_00 = "KickPreBattleEvent", c08e60_01 = "KickPreBattleEvent", c07e42_00 = "200_KidsRoom1", c07e42_10 = "200_KidsRoom1", c07e49_00 = "350_LucasEvent", c07e43_00 = "400_MegTransform", c07e43_01 = "400_MegTransform", c07e44_00 = "600_JackTransform",
     c07e45_00 = "700_MegGivesKey_Clone", c07e46_00 = "850_BadEndingEvent",
     c04e36_00 = "20_FB_StartEffect_2ndBattleA", c04e38_00 = "30_FB_StartEffect_3ndBattle", c04e82_00 = "40_P1_EvelynBorn_NextScenario", -- (13.97) see GS.RUN_ON
     c04e72_00 = "200_Eveline_Stairs_LeftRun", c04e73_00 = "210_Eveline_VideoTapeYubisashi", c04e73_01 = "210_Eveline_VideoTapeYubisashi",
@@ -62170,6 +62174,40 @@ net_on(CFG.traps.MSG, function(payload)
     T.want[#T.want + 1] = { kind = tonumber(k), x = tonumber(x), y = tonumber(y), z = tonumber(z), at = os.clock() }
 end)
 
+-- (14.01, 25 Dec) NOT A HERO'S LAST FIGHT: THE GAS IS IN BOTH GAMES. SEEN: Lucas's second form fills the room (CH8Em4500ActionController.startContamination: level 10, the air runs out); the joiner's Lucas is
+-- a copy with his actions off, so only the host was in it. The host's call is told (kind 83, 1 / 0) and made on the joiner's Lucas, in the game's own turn.
+CFG.lucasgas = { MSG = 83, n = { told = 0, done = 0 } }
+function CFG.lucasgas.install()
+    local td = sdk.find_type_definition("app.CH8Em4500ActionController")
+    for name, on in pairs({ startContamination = "1", endContamination = "0" }) do
+        local m = td and td:get_method(name)
+        if m then pcall(sdk.hook, m, function()
+            if state.role == "host" and peer_present() then CFG.lucasgas.tell = on end -- (sent from the frame)
+        end, function(r) return r end) end
+    end
+end
+pcall(CFG.lucasgas.install)
+function CFG.lucasgas.tick()
+    local G = CFG.lucasgas
+    if not G.tell then return end
+    net_send(G.MSG, G.tell)
+    G.n.told = G.n.told + 1
+    say("last fight: the gas " .. (G.tell == "1" and "starts" or "ends") .. ": the other player is told")
+    G.tell = nil
+end
+net_on(CFG.lucasgas.MSG, function(p)
+    if state.role == "host" or CFG.story.my_chapter() ~= 35 then return end
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+        for _, c in ipairs(CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.CH8Em4500ActionController"))) or {}) do
+            if c:call("get_GameObject"):call("get_Update") == true then
+                local ok, err = pcall(function() c:call(p == "1" and "startContamination" or "endContamination") end)
+                CFG.lucasgas.n.done = CFG.lucasgas.n.done + 1
+                say("last fight: the gas " .. (p == "1" and "starts" or "ends") .. " here too" .. (ok and "" or (", refused: " .. tostring(err):sub(1, 80))))
+            end
+        end
+    end
+end)
+
 -- (13.94, 24 Dec) BEDROOM: MARGUERITE FINDS THE SAME FAULTS IN BOTH GAMES (the owner's choice: a failed check hits both players). Read in re7.exe: her look (BedRoomManager.checkGimickNG) goes through nine things
 -- (BedRoomMonitoringGimick). Each game tells which of its things are out of place (kind 80, by their order in the room); the other one's count as out of
 -- place too. The straps (MotherCheckArmLock) are about one's own player: not told.
@@ -64425,7 +64463,7 @@ re.on_frame(function()
     pcall(CFG.pick.near_step, now) -- (9.31: the objects near a pickup)
     update_lobby(now)
     PF.mark("pickup+lobby")
-    pcall(CFG.busy.update, now) pcall(CFG.together.tick, now) pcall(CFG.daughters.tick, now) pcall(CFG.imd.tick, now) pcall(CFG.versus.tick, now) pcall(CFG.party.tick, now) pcall(CFG.traps.tick, now) pcall(CFG.waves.tick, now) pcall(CFG.scrap.tick, now) pcall(CFG.bedroom.tick, now) -- (13.94) (9.40: is the game loading? the world modules wait for it)
+    pcall(CFG.busy.update, now) pcall(CFG.together.tick, now) pcall(CFG.daughters.tick, now) pcall(CFG.imd.tick, now) pcall(CFG.lucasgas.tick) pcall(CFG.versus.tick, now) pcall(CFG.party.tick, now) pcall(CFG.traps.tick, now) pcall(CFG.waves.tick, now) pcall(CFG.scrap.tick, now) pcall(CFG.bedroom.tick, now) -- (13.94) (9.40: is the game loading? the world modules wait for it)
     pcall(CFG.fade.update, now) -- (12.6: the black-screen watchdog)
     pcall(CFG.movie.update, now) -- (12.23: the stuck full-screen-movie flag: black screen, no menus)
     pcall(CFG.real.timer_tick, now) -- (13.54: the other player is shown when the opening is over)
