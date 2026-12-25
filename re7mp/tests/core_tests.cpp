@@ -532,7 +532,7 @@ static void test_bot_logic_units() {
         CHECK(bot_character_command("char:chris", ck) == 1 && ck == "chris" && bot_character_command("char:zoe", ck) == 1 && ck == "zoe" && bot_character_command("char:joe", ck) == 1 && ck == "joe");  // 10.5
         CHECK(bot_character_command("char:none", ck) == 2 && ck.empty());
         CHECK(bot_character_command("char:", ck) == 0 && ck.empty());
-        CHECK(bot_character_command("char:jack", ck) == 0 && ck.empty());
+        CHECK(bot_character_command("char:batman", ck) == 0 && ck.empty());
         CHECK(bot_character_command("char:Clancy", ck) == 0);
         CHECK(bot_character_command("down", ck) == 0 && bot_character_command("up", ck) == 0 && bot_character_command("", ck) == 0);
         CHECK(bot_character_command("char:clancy|x", ck) == 0 && bot_character_command("xchar:clancy", ck) == 0);
@@ -749,11 +749,11 @@ static void test_bot_character(const fs::path& tmp) {
     health = inbox_payloads(dir, 7);
     CHECK(count_with_prefix(health, "e|char|mia|") == 1 && count_with_prefix(health, "e|char|clancy|") == 1);
     // a key that is none of the three is ignored: the bot is still Mia
-    sent.push_back({4, 11, "char:jack"});
+    sent.push_back({4, 11, "char:batman"});
     write_msgs(dir, sent);
     std::this_thread::sleep_for(milliseconds(500));
     health = inbox_payloads(dir, 7);
-    CHECK(!any_with_prefix(health, "e|char|jack|") && count_with_prefix(health, "e|char|mia|") == 1);
+    CHECK(!any_with_prefix(health, "e|char|batman|") && count_with_prefix(health, "e|char|mia|") == 1);
     // a character command does not make it go down (it is not a down / up command)
     CHECK(!any_with_prefix(health, "e|down||") && !any_with_prefix(health, "h|1|1000|1"));
     g.join();
@@ -780,10 +780,10 @@ static void test_friend_look(const fs::path& tmp) {
     std::this_thread::sleep_for(milliseconds(900));
     auto health = inbox_payloads(dir, 7);
     CHECK(count_with_prefix(health, "e|char|zoe|") == 1);  // it says it at once, nobody had to ask through the script
-    e.set_bot_character("jack");  // not a known look: nothing changes
+    e.set_bot_character("batman");  // not a known look: nothing changes
     std::this_thread::sleep_for(milliseconds(500));
     health = inbox_payloads(dir, 7);
-    CHECK(!any_with_prefix(health, "e|char|jack|") && count_with_prefix(health, "e|char|zoe|") == 1);
+    CHECK(!any_with_prefix(health, "e|char|batman|") && count_with_prefix(health, "e|char|zoe|") == 1);
     e.set_bot_character("chris");  // picked while it runs: said at once
     std::this_thread::sleep_for(milliseconds(700));
     health = inbox_payloads(dir, 7);
