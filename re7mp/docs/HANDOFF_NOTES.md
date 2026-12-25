@@ -7,6 +7,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 - **The host was thrown out of the level (SEEN):** the joiner's opening scene started while their game loaded, told from (0, 0, 0), and the host was "moved 32 m" there. A scene told from (0, 0, 0) moves and plays nothing now (`CFG.story.receive`).
 - **Nightmare's workbench (the owner: "it can freeze one person's game"; SEEN):** the player at it had `GameManager.get_IsPause` on, the other game ran on. The pause note has a new word, "bench": both games wait.
 - A results page (`Cp7ResultBack`) no longer counts as a menu that holds the other player.
+- **Scissors Jack (`Em8001`) followed nobody (SEEN, fixed, SEEN fixed):** his status part is `app.Em8001.Em8001Status` (the only enemy with that long name), so the host sent him as "no Status component" and the joiner never drove him. Now same moves and places in both, hits of both count, he dies in both.
 - **Rig:** code 53 is Steam's "start me through Steam". It came at a start with next to no memory left to promise; `twin.py` now looks at that number too. AppXSvc had let go of its 27 GB by itself in the morning, no restart was needed.
 
 ## 14.00 (25 Dec, pushed, NOT released, not run in a game), by Claude 2: Try again in the tapes, enemy names of Not a Hero

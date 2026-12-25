@@ -10356,7 +10356,9 @@ find_health = function(e)
             local full = c:get_type_definition():get_full_name()
             -- (13.97, 24 Dec, SEEN in two copies) NOT A HERO'S ENEMIES WERE NEVER SHOWN TO THE JOINER. They carry app.CH8Em4000Status (End of Zoe: app.CH9Em5700Status), not app.Em4000Status, so none was found, every
             -- snapshot said "a placeholder, not something you can fight" (flags 5), and the joiner took no copy: a Molded beside the host, nothing in the joiner's game. All these name patterns take CH8 and CH9 now.
-            if full:find("^app%.[CH89]*Em%d+Status$") or full == "app.EnemyStatus" then
+            -- (14.01, SEEN in two copies) NIGHTMARE'S SCISSORS JACK HAS app.Em8001.Em8001Status, the only enemy with its family in front of the name: "no Status component", so the joiner took him for
+            -- parked, never drove him, and he fought there by himself.
+            if full:find("^app%.[CH89]*Em%d+Status$") or full == "app.EnemyStatus" or full == "app.Em8001.Em8001Status" then
                 e.status = e.status or c
                 local fname, sc = best_health_field(c, false)
                 if fname and (not best_sc or sc < best_sc) then e.hp_comp, e.hp_field, best_sc = c, fname, sc end
