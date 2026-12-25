@@ -74,7 +74,11 @@ ok(L.eval("#SET") == 0, "their clothes: not before the material is there"); new(
 new('has = function() return true end remote_flags_now = function() end CFG.POSE_SCENE = 1 CFG.guard.cutscene = function() return true end CFG.jack.active = function() return THEIRS ~= nil end ' + cut("CFG.scene_hide = {", "\n-- Why the other player is not being drawn"))
 def hide(mine, theirs, step): new(f'MOVE = {"true" if mine else "false"} CFG.jack.s = {{ path = "{mine}" }} THEIRS = {repr(theirs) if theirs else "nil"} CFG.jack.remote = {{ path = THEIRS }} STEP = {step}'); return L.eval("CFG.scene_hide.check(NOW)")
 lad = "Animation/Props/Ladder/motlist/Ladder.motlist"
-ok(not hide(lad, lad, 1200) and not hide("", lad, "nil") and hide(lad, lad, 100) and hide("Animation/Ingame/c03/a", "Animation/Ingame/c03/a", "nil"), "both on a ladder: seen; the one that breaks and a real scene: hidden")
+ok(not hide(lad, lad, 1200) and not hide("", lad, "nil") and not hide(lad, lad, 100) and hide("Animation/Ingame/c03/a", "Animation/Ingame/c03/a", "nil"), "both on a ladder: seen; a real scene: hidden")
+fall = "Animation/SetModel/sm0089/motlist/sm0089_PL.motlist" # (25 Dec, the owner: the fall from the breaking ladder is to be seen on the other player)
+new("state.local_pos, state.render_pos = { x = 0, y = 0, z = 0 }, { x = 3, y = 0, z = 0 }")
+ok(not hide(lad, fall, 100) and not hide(fall, fall, 100), "the ladder breaks under them: seen")
+new("state.render_pos = { x = 0.3, y = 0, z = 0 }"); ok(hide(fall, fall, 100), "we both fall in one spot: hidden, no second Ethan in my own fall")
 
 # the rows in GS.RUN_ON
 new('CFG.guard.cutscene = function() return false end CFG.bday = { n = {} } GS = { n = {}, m = {}, their_from = {}, FOLLOW_S = 5, SCENE_WAIT_S = 60, SCENE_NEAR_M = 3, note = function() end, state = function(f) return (f.at:gsub("[^%w_]", "")) end } CFG.gsync = GS setmetatable(GS.n, { __index = function() return 0 end })')

@@ -2517,7 +2517,7 @@ end
 -- it: the joiner's 13.67 file has "my Ethan is in a scripted move: NarrowArea" and "my game plays an event (a cutscene is playing)" both at 1647.4, "a cutscene just ended" at 1670.9. The other one was in the
 -- same gap from 1641.1 to 1671.5, so both said "cutscene" and the 13.38 rule below hid each from the other for those 23 s. While either Ethan's own move is one that walks him through the level (the gap, and
 -- the low beam, which is built the same way) the rule does not hold. Ladders stay under it: the fall it was made for (c01e00_01) begins on one, and no list of its own was seen for it.
-CFG.scene_hide = { WALKS = { "Props/NarrowArea/", "Props/LowCeilingArea/" }, hidden = 0, kept_shown = 0, said = 0, last = nil }
+CFG.scene_hide = { FALL_M = 1, WALKS = { "Props/NarrowArea/", "Props/LowCeilingArea/" }, hidden = 0, kept_shown = 0, said = 0, last = nil }
 function CFG.scene_hide.check(now)
     local H, J = CFG.scene_hide, CFG.jack
     local both = CFG.guard ~= nil and CFG.guard.cutscene(now) == true and has(remote_flags_now(now), CFG.POSE_SCENE)
@@ -2526,8 +2526,16 @@ function CFG.scene_hide.check(now)
     local walk = false
     -- (13.97, 24 Dec, the owner: "Ladder animations for the top part") NOR IS A LADDER. PROVEN in the 24 Dec report (13.95): "hidden, both games play a cutscene (my move: Ladder.motlist, theirs: Ladder.motlist)"
     -- at 3189.5 for 3.4 s and at 3364.3 for 2.3 s: whoever climbs behind the other one saw nobody. Only the ladder that breaks on the guest house's way into the cellar (story step below 200) keeps the rule it was made for.
-    local step = CFG.solo and CFG.solo.c01_step and CFG.solo.c01_step()
-    if not (step and step < 200) and ((mine and mine:find("Props/Ladder/", 1, true)) or (theirs and theirs:find("Props/Ladder/", 1, true))) then walk = true end
+    -- (13.97, 25 Dec, the owner: "leave the breaking ladder it's just the animations don't play on the other person when they fall from the ladder") THAT LADDER HAS A LIST OF ITS OWN. READ in the level's files:
+    -- sm0089_B1Ladder01A_Fall gives the player Animation/SetModel/sm0089/motlist/sm0089_PL.motlist, which no line here knew, and the ladder before it was left out on purpose. The body is shown on both now. Only
+    -- two of us falling in one spot (nearer than FALL_M) still hides it: that was the second Ethan standing in my own fall (13.38). NOT RUN in a game.
+    local function ladder(q) return q ~= nil and (q:find("Props/Ladder/", 1, true) ~= nil or q:find("SetModel/sm0089/", 1, true) ~= nil) end
+    if ladder(mine) or ladder(theirs) then
+        local a, q = state.local_pos, state.render_pos
+        local one_spot = mine and theirs and mine:find("SetModel/sm0089/", 1, true) and theirs:find("SetModel/sm0089/", 1, true) and a and q
+            and (a.x - q.x) ^ 2 + (a.y - q.y) ^ 2 + (a.z - q.z) ^ 2 < H.FALL_M ^ 2
+        if not one_spot then walk = true end
+    end
     for _, w in ipairs(H.WALKS) do
         if (mine and mine:find(w, 1, true)) or (theirs and theirs:find(w, 1, true)) then walk = true end
     end
@@ -23521,6 +23529,69 @@ function CFG.bday.clown_theirs(r)
     local ok = f and CFG.gsync.put(f, "EndState")
     CFG.bday.note("the clown writes on the other player's arm: played here on the stand-in" .. (ok and "" or " (its key could not be shut)"))
     CFG.bday.not_my_arm() -- (13.65)
+    CFG.bday.clown_for = { at = os.clock() } -- (13.97)
+end
+-- (13.97, 25 Dec, the owner: "loser should show on the arm of the one who pressed it but the one without a mark on the arm can then activate the clown them self and get a loser mark") THE CLOWN IS READY AGAIN FOR
+-- WHOEVER HAS NO MARK. It still writes on the other player's body here first. Then, if it has not written on ME, it goes back to "the key is in it, turn it" (READ in the level's files: InteractTest, and
+-- InteractTest_CoilSet of the key; a turn there looks at finger and quill, which are both in, and starts the writing). Its last step switches parts of it off without a name in the file that says which, so what was
+-- on is written down while it stands ready, and exactly that is put back. The player part goes back to me, and so do the scripts that draw LOSER on my arm. NOT RUN in a game.
+CFG.bday.WRITING = { Interact_Written_Word = true, GlobalVariable = true, InteractEventSet = true, InteractEventSet_v1 = true }
+CFG.bday.BACK_S = 1.5
+function CFG.bday.clown_look(r) -- every part under it, and whether it is on
+    local list, IB = {}, sdk.typeof("app.InteractObjectBase")
+    local function walk(t, depth)
+        while t ~= nil and #list < 120 do
+            local g = t:call("get_GameObject")
+            local ib = g:call("getComponent(System.Type)", IB)
+            list[#list + 1] = { g = g, up = g:call("get_UpdateSelf"), dr = g:call("get_DrawSelf"), ib = ib, en = ib and ib:call("get_Enabled") }
+            if depth < 5 then walk(t:call("get_Child"), depth + 1) end
+            t = t:call("get_Next")
+        end
+    end
+    walk(r.go:call("get_Transform"):call("get_Child"), 0)
+    return list
+end
+function CFG.bday.clown_parts_back()
+    for _, e in ipairs(CFG.bday.clown_snap or {}) do pcall(function()
+        if e.g:call("get_UpdateSelf") ~= e.up then e.g:call("set_UpdateSelf", e.up) end
+        if e.g:call("get_DrawSelf") ~= e.dr then e.g:call("set_DrawSelf", e.dr) end
+        if e.ib and e.ib:call("get_Enabled") ~= e.en then e.ib:call("set_Enabled", e.en) end
+    end) end
+end
+function CFG.bday.clown_again(r)
+    local P, GS, A = CFG.bday, CFG.gsync, CFG.anchor
+    P.clown_parts_back()
+    for i = #(A and A.retargeted or {}), 1, -1 do
+        local x = A.retargeted[i]
+        if tostring(x.key):find(P.CLOWN, 1, true) then
+            pcall(function() x.gea:set_field("SetTargetObj", nil) x.gea:set_field("TargetObjTemp", nil) end)
+            table.remove(A.retargeted, i)
+        end
+    end
+    for _, nm in ipairs({ "1040_PL_LoserEff", "200_PL_LoserEff" }) do pcall(function() local g = scene_object():call("findGameObject(System.String)", nm) if g then g:call("set_UpdateSelf", true) end end) end
+    local coil = CFG.molded.find_comp(GS.child(r.go, "Fsm_InventorySelect1_Coil"):call("get_GameObject"), "via.fsm.Fsm", "^via%.fsm%.Fsm$")
+    r.forced_to, r.forced_at, r.ran_on, r.follow_until = "InteractTest", os.clock(), nil, nil
+    local a, b = GS.put(r.fsm, "InteractTest"), coil and GS.put(coil, "InteractTest_CoilSet")
+    P.n.clown_again = (P.n.clown_again or 0) + 1
+    P.note("the clown has not written on me yet: its key can be turned again" .. ((a and b) and "" or " (failed)"))
+end
+function CFG.bday.clown_tick(now)
+    local P = CFG.bday
+    local r = P.clown()
+    local st = r and CFG.gsync.state(r.fsm)
+    if not st then return end
+    if P.WRITING[st] and not P.clown_for then
+        if not P.marked then P.marked = true P.note("the clown writes on my own arm") end
+    elseif st == "InteractTest" and not P.clown_for and now - (P.clown_snap_at or -100) >= 1 then
+        P.clown_snap_at, P.clown_snap = now, P.clown_look(r)
+    end
+    local F = P.clown_for
+    if not F then return end
+    if st == "StateCheck" then F.over = F.over or now elseif P.WRITING[st] then F.seen = true end
+    if now - F.at > 90 then P.clown_for = nil return end
+    if not (F.seen and F.over and now - F.over >= P.BACK_S) then return end
+    P.clown_for = nil
+    if not P.marked and P.clown_snap then CFG.marg.jobs[#CFG.marg.jobs + 1] = function() P.clown_again(r) end end
 end
 -- (13.65, 23 Dec, the owner: "Happy birthday clown no longer forces on stand in for some reason") THE KEY PUT IN LAST. What is fitted to the clown goes across as item uses (looked at every 0.5 s), the writing as a
 -- step (13.59, within 0.05 s). READ in the level's files: with finger and quill in it, a key that is FITTED starts the writing by itself (SelectSuccess -> InteractPause2 -> StateCheck_Pen ->
@@ -23962,13 +24033,13 @@ function CFG.bday.update(now)
     local P = CFG.bday
     if not P.on or now - P.at < P.EVERY then return end
     P.at = now
-    if CFG.busy and CFG.busy.busy then P.arms, P.theirs_arms, P.skips, P.cake, P.bomb, P.wall, P.key_at, P.bring = nil, {}, {}, nil, nil, nil, nil, nil P.rain_forget()
+    if CFG.busy and CFG.busy.busy then P.arms, P.theirs_arms, P.skips, P.cake, P.bomb, P.wall, P.key_at, P.bring = nil, {}, {}, nil, nil, nil, nil, nil P.rain_forget() P.marked, P.clown_for, P.clown_snap, P.clown_snap_at = nil, nil, nil, nil
         if not P.pad.loading then P.pad.loading = true P.pad_forget() end -- (13.68: what is heard during the load is kept)
         return
     end
     P.pad.loading = nil
     pcall(P.skip_tick, now)
-    for _, f in ipairs({ P.cake_tick, P.key_tick, P.bomb_tick, P.wall_tick, P.rain_tick, P.pad_tick, P.pad_trap, P.bring_tick }) do -- (13.59)
+    for _, f in ipairs({ P.clown_tick, P.cake_tick, P.key_tick, P.bomb_tick, P.wall_tick, P.rain_tick, P.pad_tick, P.pad_trap, P.bring_tick }) do -- (13.59)
         local ok, err = pcall(f, now)
         if not ok then P.last_error = tostring(err):sub(1, 140) end
     end
@@ -28182,6 +28253,7 @@ dbg.extra = function()
         crew_bodies = CFG.crew and CFG.crew.report() or nil, -- 13.88
         aim_with_empty_hand = CFG.aimfix.report(), -- 13.22
         retry_together = CFG.retry and CFG.retry.report() or nil, -- 12.166
+        lucas_tv = CFG.tvask and CFG.tvask.report() or nil, -- (13.97)
         tape_join = CFG.tapejoin and CFG.tapejoin.report() or nil, -- 12.25: asking the other player to join a tape
         dlc_starts = { methods = RE7.dlc_methods, held_now = RE7.dlc_name, getters_read = RE7.dlc_getters, calls = RE7.dlc_calls }, -- (12.31i) the GameManager.newGameRequest_* methods found and what is done with each
         event_ends = CFG.evend and CFG.evend.report() or nil, -- 12.26: the game's event and fight ends copied to the other player
@@ -42151,7 +42223,7 @@ GS.RUN_ON = {
         what = "watched Lucas's video on the backyard TV", done = { newstate6D3CD45A = true, TV_Movie = true, newstateF0494732 = true, TV_Off_End = true } },
     -- (13.54, 23 Dec: TV_Off is out of "done". READ in the file: two states have that name, the one after the video and the one the TV STARTS in (dark, until its own player comes near). So whoever had not
     -- been at the TV yet counted as "has seen it already" and was left alone for good. NOT TRIED in a game.)
-    { pat = "^sm1763_Char12A_Sit$", enter = "VideoStart", set = "VideoStart", near = true, tv = true, what = "sat down in front of Lucas's TV",
+    { pat = "^sm1763_Char12A_Sit$", enter = "VideoStart", set = "VideoStart", ask = true, tv = true, what = "sat down in front of Lucas's TV", -- (13.97: asked, not fetched; see CFG.tvask)
         done = { VideoStart = true, TvExplosion = true, OpenDoor = true, PlayerStand = true, StateCheck_EndEvent = true, Props_ADE = true } },
     -- (13.9, 19 Dec, the owner: "the lucas ladder in his room doesnt come down once one person activates the button and the other person cant get up the ladder even after pressing the button")
     -- The button on the trophy lamp swings with the lamp, so its place is never the same in both games and the press found no button here. Only the story flag LadderTakeDown came across, and that flag
@@ -42349,8 +42421,9 @@ GS.RUN_ON = {
     -- an arm move in front of a clown that stood still. READ in the level's file: the press ends in InteractEventSet (the tape) or InteractEventSet_v1 (Ethan), 25 s with the clown, the quill and the player's
     -- part. That step is told; here the player's part is the stand-in's. Without a stand-in it is not done, and the clown can still be used here.
     { pat = "^sm1685_TattooDoll_ItemSetGimmick$", enter = { InteractEventSet = true, InteractEventSet_v1 = true }, set = { InteractEventSet = "InteractEventSet", InteractEventSet_v1 = "InteractEventSet_v1" },
-        only = { InteractTest = true }, stand_in = true, in_scene = true, wait_s = 15, after_s = 0.3, busy = function(r, s, now) return CFG.bday.clown_busy(r, s, now) end, before = function(r) CFG.bday.clown_theirs(r) end, what = "had the clown write on their arm",
-        done = { Interact_Written_Word = true, GlobalVariable = true, InteractEventSet = true, InteractEventSet_v1 = true, StateCheck = true } },
+        only = { InteractTest = true, StateCheck = true }, stand_in = true, in_scene = true, wait_s = 15, after_s = 0.3, busy = function(r, s, now) return CFG.bday.clown_busy(r, s, now) end, -- (13.97: StateCheck: it has written on me, now on them)
+        before = function(r) if CFG.gsync.state(r.fsm) == "StateCheck" then CFG.bday.clown_parts_back() end CFG.bday.clown_theirs(r) end, what = "had the clown write on their arm",
+        done = { Interact_Written_Word = true, GlobalVariable = true, InteractEventSet = true, InteractEventSet_v1 = true } },
     -- a turn of the key before the finger and the quill are both there: the clown only waves its arm. The first wave comes with the key itself (item use): then mine is on its way already.
     { pat = "^Fsm_InventorySelect1_Coil$", enter = { AirWrite = true }, set = "AirWrite", only = { InteractTest_CoilSet = true }, in_scene = true, again = true, wait_s = 3, what = "turned the clown's key",
         done = { SelectSuccess = true, InteractPause2 = true, StateCheck_Pen = true, AirWrite = true, StateSet_Interact_Written_Word = true, EndState = true } },
@@ -42617,6 +42690,11 @@ function GS.serve_run(key, r, list, now, u)
     end
     local g = CFG.guard and CFG.guard.why(now)
     if g == "loading" or (g and not u.in_scene) then return false end
+    if u.ask then -- (13.97)
+        local a = CFG.tvask.step(key, r, s, now)
+        if a == "wait" then return false end
+        if a == "sat" then r.ran_on = true drop() return true end
+    end
     if u.near then
         local lp, rp = state.local_pos, state.render_pos or (state.remote and state.remote.pos)
         -- (13.94) not while they are being moved themselves: seen in two copies, a player put half way along the other one's jump through the house, and the scene never began there
@@ -44621,6 +44699,7 @@ function CFG.vsync.update(now)
     local ok, v = pcall(function() return mm:call("get_IsPlayInGameFullScreenMovie") end)
     if not ok or type(v) ~= "boolean" or v == V.mine then return end
     V.mine = v
+    V.my_vote, V.their_vote, V.go, V.vc = nil, nil, nil, nil -- (13.97) a vote is for the film that runs
     if v then
         V.mine_at = now
         if peer_present(now) then net_send(V.MSG, "v|on") V.n.told_on = V.n.told_on + 1 end
@@ -44630,11 +44709,53 @@ function CFG.vsync.update(now)
         if peer_present(now) then net_send(V.MSG, string.format("v|off|%.0f", secs)) V.n.told_off = V.n.told_off + 1 end
     end
 end
+-- (13.97, 25 Dec, the owner: "cutscene skipping for films only is a start") A FILM IS SKIPPED WHEN BOTH SAY YES. READ in re7.exe: the films (the opening, the endings) run on app.VideoControl. Any button opens the
+-- game's own "Skip? Yes / No" (CutinHandle, Result 0 = yes, 1 = no); its update turns a yes into IsMovieCancel, and with that it stops picture and sound and marks the film as skipped, so the story goes on as
+-- after a skip alone. Just before that update my yes becomes a vote and a no while the other player has a film too; when both have voted, IsMovieCancel is set in both games. The other one has no film (any more):
+-- the yes counts at once. Only films the game itself lets one skip (IsCutinCancel). Cutscenes played by the game's figures are not touched. NOT RUN in a game.
+function CFG.vsync.before_update(args)
+    local V = CFG.vsync
+    if not V.on or not V.mine then return end
+    local c = sdk.to_managed_object(args[2])
+    if c == nil or c:get_field("IsCutinCancel") ~= true then return end
+    local now = os.clock()
+    V.can = now
+    local h = c:get_field("CutinHandle")
+    if h ~= nil and not V.go and V.other and peer_present(now) and tonumber(h:call("get_Result")) == 0 and CFG.vsync.closed(h) then
+        h:call("set_Result", 1)
+        if not V.my_vote then
+            V.my_vote = now
+            net_send(V.MSG, "v|skip")
+            V.note("I want to skip this film: the other player is asked")
+        end
+    end
+    if V.my_vote and (V.their_vote or not V.other or not peer_present(now)) and not V.go then
+        V.go = true
+        c:set_field("IsMovieCancel", true)
+        V.n.skipped = (V.n.skipped or 0) + 1
+        V.note("the film is skipped" .. (V.their_vote and ": both said yes" or ": the other player has no film any more"))
+    end
+end
+function CFG.vsync.closed(h)
+    local ok, v = pcall(function() return h:get_field("<MenuHandle>k__BackingField"):call("isClosed") end)
+    return ok and v == true
+end
+if sdk.find_type_definition("app.VideoControl") then pcall(hook_method, "app.VideoControl", "update", function(args) CFG.vsync.before_update(args) end, function() end) end
+function CFG.vsync.draw(now)
+    local V = CFG.vsync
+    if not V.mine or V.go then return end
+    local who = state.remote_name or CFG.DEFAULT_NAME
+    if V.my_vote then CFG.tapejoin.mid_text("You want to skip this film. Waiting for " .. who .. " to choose Yes too.", 44)
+    elseif V.their_vote then CFG.tapejoin.mid_text(who .. " wants to skip this film. Press a button and choose Yes to skip it for both.", 44) end
+end
 function CFG.vsync.receive(payload)
     local V = CFG.vsync
     local what, secs = tostring(payload):match("^v|(%a+)|?(%d*)$")
     if what == "on" then
         V.other, V.other_at, V.n.heard_on = true, os.clock(), V.n.heard_on + 1
+        V.their_vote = nil
+    elseif what == "skip" then -- (13.97)
+        if V.mine then V.their_vote = os.clock() V.note("the other player wants to skip this film") end
     elseif what == "off" then
         V.other, V.n.heard_off = false, V.n.heard_off + 1
         if V.mine and V.mine_at then
@@ -55157,6 +55278,90 @@ end
 -- Setting (remembered): tape_join (default on; off = no offers sent, none shown). Nothing here has run in the real game: whether the game plays a tape started by a chapter jump from
 -- the start, and where it returns the player afterwards, is not known (the other mod does the same jump, its notes say it works).
 ----------------------------------------------------------------------------------------------
+-- (13.97, 25 Dec, the owner: "yes at the Lucas TV ask the player like a tape but don't stop the cutscene for either player just ask if they also want to sit") LUCAS'S CHAIR IS A QUESTION. Until now the other
+-- player was fetched to it. Whoever sits down goes on at once and waits for nobody. The other one is asked (Y / N, ASK_S). Yes: brought to the chair, and the chair is pressed for them, so they sit in it themselves
+-- and see their own video from its start. No, or no answer: the TV runs here with the other player's body in the chair, and nobody is moved. If the chair does not take the press, it is the same as a no.
+-- step answers: "wait" = not yet, "sat" = my own player sits, nil = run it here on the stand-in. NOT RUN in a game.
+CFG.tvask = { ASK_S = 15, SIT_S = 12, keys = {}, q = nil, n = { asked = 0, yes = 0, no = 0, late = 0, sat = 0, not_sat = 0 }, last = "not asked yet" }
+function CFG.tvask.chair(r) -- the chair's own press: the switched-on interaction under it
+    local found
+    local function walk(t, depth)
+        while t ~= nil and not found do
+            local ib = t:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("app.InteractObjectBase"))
+            if ib ~= nil and ib:call("get_Enabled") == true then found = ib return end
+            if depth < 4 then walk(t:call("get_Child"), depth + 1) end
+            t = t:call("get_Next")
+        end
+    end
+    pcall(function()
+        local ib = r.go:call("getComponent(System.Type)", sdk.typeof("app.InteractObjectBase"))
+        if ib ~= nil and ib:call("get_Enabled") == true then found = ib return end
+        walk(r.go:call("get_Transform"):call("get_Child"), 0)
+    end)
+    return found
+end
+function CFG.tvask.step(key, r, s, now)
+    local T, q = CFG.tvask, CFG.tvask.q
+    if r.st == "StartEvent" then T.q = nil T.last = "I sat down by myself" return "sat" end
+    if not q or q.key ~= key then
+        T.q, T.keys = { key = key, at = now, who = state.remote_name or CFG.DEFAULT_NAME }, {}
+        T.n.asked = T.n.asked + 1
+        s.at = now -- (the 60 s of serve_run count from the question)
+        return "wait"
+    end
+    if q.answer == nil then
+        if now - q.at < T.ASK_S then return "wait" end
+        T.n.late, q.answer = T.n.late + 1, false
+    end
+    if q.answer == false then T.q = nil T.last = "stays standing: the TV runs here on the other player's body" return nil end
+    q.yes_at = q.yes_at or now
+    if now - q.yes_at > T.SIT_S then
+        T.q, T.n.not_sat, T.last = nil, T.n.not_sat + 1, "the chair did not take my press: the TV runs here on the other player's body"
+        return nil
+    end
+    local a, c = state.local_pos, nil
+    pcall(function() c = r.go:call("get_Transform"):call("get_Position") end)
+    if a and c and (a.x - c.x) ^ 2 + (a.z - c.z) ^ 2 > 9 then
+        if now - (q.tp_at or -100) >= 1.5 then q.tp_at = now pcall(CFG.tp.go, now, "you sit down too") end
+        return "wait"
+    end
+    if q.tp_at and now - q.tp_at < 0.8 or now - (q.press_at or -100) < 3 then return "wait" end
+    q.press_at = now
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+        local ib = T.chair(r)
+        T.last = ib and "pressed the chair for me" or "no switched-on press found on the chair"
+        if ib then ib:call("setInteract(via.GameObject)", player_object()) T.n.sat = T.n.sat + 1 end
+    end
+    return "wait"
+end
+function CFG.tvask.update(now)
+    local T, q = CFG.tvask, CFG.tvask.q
+    if not q then return end
+    if CFG.busy and CFG.busy.busy then T.q = nil return end
+    if q.answer ~= nil then return end
+    local okd, drawing = pcall(function() return reframework:is_drawing_ui() end)
+    if okd and drawing == true or not CFG.tapejoin.quiet() then return end
+    for _, k in ipairs({ { CFG.tapejoin.KEY_YES, true }, { CFG.tapejoin.KEY_NO, false } }) do
+        local okk, down = pcall(function() return reframework:is_key_down(k[1]) end)
+        down = okk and down == true
+        if down and T.keys[k[1]] == false then T.answer(k[2]) end
+        T.keys[k[1]] = down
+    end
+end
+function CFG.tvask.answer(yes)
+    local T = CFG.tvask
+    if not T.q or T.q.answer ~= nil then return end
+    T.q.answer = yes
+    T.n[yes and "yes" or "no"] = T.n[yes and "yes" or "no"] + 1
+    pcall(say, "Lucas's TV: I said " .. (yes and "yes: I sit down too" or "no"))
+end
+function CFG.tvask.draw(now)
+    local T, q = CFG.tvask, CFG.tvask.q
+    if q and q.answer == nil then
+        pcall(CFG.tapejoin.mid_text, string.format("%s sat down in front of the TV. Sit down too?   Y = yes   N = no   (%d s)", q.who, math.max(0, math.ceil(T.ASK_S - (now - q.at)))), 44)
+    end
+end
+function CFG.tvask.report() return { counts = CFG.tvask.n, last = CFG.tvask.last, asking = CFG.tvask.q ~= nil } end
 CFG.tapejoin = { on = true, MSG = 30, ASK_S = 30, WAIT_S = 60, DENY_S = 90, TICK_S = 0.5, TOAST_S = 8, RETRY_S = 5, HISTORY = 12, KEY_YES = 0x59, KEY_NO = 0x4E,
     ITEMS = { FoundFootage000 = 7, FoundFootage030 = 10, FoundFootage040 = 11, FoundFootage050 = 12 },
     -- (12.156, the owner: "The tape that plays the flashback for mia should be forced no matter what") FF050 is the story itself, not an extra: nobody is asked, also with the tape box off
@@ -63408,6 +63613,7 @@ re.on_frame(function()
     pcall(CFG.bal.update, now) -- (13.23)
     pcall(CFG.retry.update, now) -- (12.166: a retry restarts both games)
     pcall(CFG.tapejoin.update, now) -- (12.25: the tape question: Y yes, N no)
+    pcall(CFG.tvask.update, now) -- (13.97: the same question at Lucas's TV)
     pcall(CFG.evend.update, now) -- (12.26: event and fight ends told to / made for the other player)
     pcall(CFG.chap.update, now) -- (12.6: the joiner follows the host to a later chapter, when ticked)
     pcall(CFG.flow.update, now) -- (10.18: the story-point probe: reads only)
@@ -63508,6 +63714,8 @@ re.on_frame(function()
     pcall(draw_hud, now)
     pcall(CFG.clip.draw, now)
     pcall(CFG.tapejoin.draw, now) -- (12.25)
+    pcall(CFG.tvask.draw, now) -- (13.97)
+    pcall(CFG.vsync.draw, now) -- (13.97)
     pcall(CFG.stuck.draw, now) -- (12.148)
     pcall(pstat.draw, now)
     pcall(CFG.dw.frame, now) -- (12.31) the free camera when no game phase came
