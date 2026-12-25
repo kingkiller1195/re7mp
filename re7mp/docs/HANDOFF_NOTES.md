@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.98 (25 Dec, IN WORK, not released), by Claude 2: the garage car's key for both, Resident Evil 8's bug report, more of the untested fixes tried
+## 13.98 (25 Dec, v0.13 alpha 61), by Claude 2: the garage car's key for both, Resident Evil 8's bug report, more of the untested fixes tried
 
 - **The car key (the owner: "Make the car key a shared item too").** One pick-up, a key for both. Each needs their own: WaitPlayerInCar asks the bag of the one in the seat, PlayerStartEngine takes the key out of it. `items.COPY_NAMES` / `items.take_mine`: the other game runs the game's own pick-up (`InteractObjectBase.insertInventry`) on its own lying key; no room = it stays lying there. A key left over is taken out when the fight is over (`items.copy_over`). A BioRand seed: each player's own, as before. SEEN: host picks up, the joiner has one 0.04 s later, gets in, starts the engine, drives; the host stays free. Seen by hand only: the left-over key taken out.
 - **Two steps with one name (found on the way, older than this).** Fsm_GarageBattle has two `CheckPlayerGetInto`. The host's was copied by name and found the wrong one: the joiner's car started without a key and without getting in, Ethan stood beside it with his hands on the wheel. Now each player's own step (`GS.OWN_STEPS`). Look for other scripts with doubled state names when a copied step does something odd.
@@ -9,6 +9,13 @@ Updated by the senior with every release. The newest entry is first. Treat these
 
 - **Tried in two copies (from save 5, rooms loaded by hand):** the burning straw doll is the real one, in the other body's hand, in both games at the same spot to 1 cm (`CFG.anchor.pin`); the candle on the cake brings the other player over 10 m within a second and both cakes run in step (`CFG.bday.bring_tick`); the crawler's wall goes in both games (`40_EmGen4100_Bossbeyamae00`).
 - **Rig:** `use.lua` uses an item on a lock as the item menu does (`app.ItemSelectReaction.tryUseItem`): what README_PLAYTEST calls "not possible yet".
+
+- **Fuse cabinet (BROKEN in 13.97, repaired, seen):** the joiner cut the chain, the host's log said "its drawer: free", but InteractDrawer was still off. It is switched on directly now (`CFG.house.cabinet`), the host opens it, the other game follows.
+- **VR Reloaded 1.0.3, read against `addons/vr.lua` (nothing of it copied; its author's permission is still awaited; NOT run together):** it picks things up with the game's own calls (startInteract, never insertInventry), so item sharing should hold; its holster zones are at the body, none over the head, so the left hand's keys (hand up + grip) are free; it blocks PlayerGun.tryReload and reloads by hand, so the other player sees no reload clip (looks only, open); both hook HitController.addManualRequest for blows as before. ONE CLASH, changed: a magazine, slide or item in a hand is held with the grip, which could begin a revive or the left hand's keys: `V.hand_full` reads its globals (`__vr_ammo_in_left_hand` ...), never writes them.
+- `tools/lua_1355_vr.py` compared the route lists word for word; it asks for kind 65 only now.
+
+- **Pete in the tape (seen):** the host's Pete takes the kitchen walk, the joiner's follows with the joiner more than 20 m away outside (`CFG.house.pete`). `GS.state` can not read his script's Japanese step names (nil); H.pete reads them itself. Joining the tape by the question works.
+- **NOT tried of 13.97:** Marguerite's throw on the joiner at 1 health, burning nests, the guest house after the mine (visions), Andre's walk, a real fall from the breaking ladder, the DLC bosses, anything with a headset. Mia's opening is the owner's.
 
 ## 13.97 (24 and 25 Dec, v0.13 alpha 60), by Claude A, three helpers and Claude 2: the open lines of the owner's bug list, Not a Hero, End of Zoe, balancing checked in the game
 

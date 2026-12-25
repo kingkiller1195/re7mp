@@ -2,6 +2,31 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 61
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 61. These changes were tried in two linked copies of the game on one PC, not yet in a normal online session.
+
+**Garage**
+
+- **The car key is shared now.** When one of you picks it up, both of you have one, so either player can drive. A key nobody used is removed when the fight is over.
+- **Fixed:** when one player had picked up the key, the other could start the car while standing next to it. They now get in properly first.
+
+**Guest house**
+
+- **Fuse cabinet:** after one player cuts the chain, the other can really open the drawer now. The fix in alpha 60 did not work.
+
+**VR**
+
+- If you play with the VR Reloaded mod: holding a magazine or an item no longer counts as our revive grip. Playing co-op with that mod has still not been tried.
+
+**Launcher**
+
+- **Resident Evil 8, "Report a bug":** the report now holds the full REFramework log, `coopnet_status.txt` and the crash file, if there is one. These files show Steam names, Steam IDs and your game folder's path. The window tells you this before the report is made. The Resident Evil 7 report still takes names out.
+
+Also tried and working from alpha 60: the burning straw doll and the birthday cake in Lucas's room, the wall the crawler breaks through, and Pete's walk through the kitchen in the tape.
+
+Please send `debug.json` (Open data folder) with any bug report.
+
 ## v0.13 alpha 60
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 60. The DLC changes were tried in two linked copies of the game on one PC. **Some of the main game changes have not been tried in the game yet; they are marked below**, so please send a bug report from every player if something is wrong.
