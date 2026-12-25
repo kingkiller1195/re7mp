@@ -27,6 +27,9 @@ The owner stopped Claude A here so that Claude 2 goes on. All of it is on `alpha
 
 - **Garage, from save 3 (seen):** the host presses the shutter's switch with the joiner 11.6 m off: the press is shared, the joiner is brought, both shutters open within a second (the "open it anyway" step was not needed: "left alone"). Jack kicks the cop's body in the joiner's game too (`CFG.house.cop`: `AttackDavePL`), no crash. My own blood and water come off the other's clothes (`CFG.house.pictures`: 6 pictures). The whole fight then (`jfull.sh`): Jack takes the car, the joiner's game says at once 'I watch from outside' and follows; crash, Final and explosion in the same second in both, the wrecks 0.00 m apart, both get up. NOT looked at: a PLAYER driving while the other one watches.
 - **No fault:** the joiner's "Em3000: over 2 m from the host's ... put back on it (400 times)" after a scene is a count of frames in which house Jack simply stays on the host's (13.51), at any distance. The line says so now, with the real distance.
+- **Ship lift (seen):** host in the cage (24.2), joiner one floor above (29.4), B2F pressed: the joiner is in the cage 0.3 s later (`X.not_there`). The ride itself not (no fuse at that point).
+- **Backpack (seen):** the host takes it, the joiner far away: free slots 15 -> 19 in both.
+- **Mine lift (seen):** host in the cage, joiner outside: the door stays open there for the 20 s watched; nobody inside: it shuts by itself after 5 to 10 s in both.
 - Not a Hero's Retry: `CH8PauseMenu.CH8updateStepRestart` ends in the same `loadFileAutoRequest` as the others (re7.exe, +038d): hooked now, and **seen**: host's pause menu, Retry, Yes: both at the checkpoint within 5 s.
 - **Balancing in Not a Hero (seen):** the joiner's hit of 100 on an Em4000 takes 75 in both games, a hit of 100 on Chris 125. NOT seen: a spawn the joiner's own trigger sets off there (hooks in, `hooked_ch8` 2; no trigger ran where I stood), a downed Chris.
 

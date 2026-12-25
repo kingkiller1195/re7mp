@@ -4,7 +4,7 @@ One short section per release, newest first, written for players. The heading is
 
 ## v0.13 alpha 60
 
-**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 60. The DLC changes were tried in two linked copies of the game on one PC. **Most of the main game changes have not been tried in the game yet**, so please send a bug report from every player if something is wrong.
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 60. The DLC changes were tried in two linked copies of the game on one PC. **Some of the main game changes have not been tried in the game yet; they are marked below**, so please send a bug report from every player if something is wrong.
 
 **Not a Hero and End of Zoe (experimental)**
 
@@ -23,14 +23,14 @@ One short section per release, newest first, written for players. The heading is
 
 - **The big films can be skipped when both players press Y.** One yes is not enough: the other player sees that you want to skip. Only full-screen films, such as the drive at the start. Scenes played by the characters can not be skipped yet.
 
-**Guest house and main house (only the garage shutter and the cop were tried)**
+**Guest house and main house (tried: the whole garage fight; the rest not yet)**
 
 - Mia on the couch, the doll's noise, Mia walking past, and Pete and Andre in the tape should start for both players.
 - The garage shutter, the attic doors and window, the table Jack breaks and the kick at the cop should happen in both games.
 - In the garage, the player who only watches is no longer treated as the driver.
 - Fuse cabinet: the drawer should open for both. Two players on one ladder should see each other, and you should see your friend fall when the ladder breaks. Your wet or bloody clothes no longer show on the other player.
 
-**Old house and testing area (not tried yet)**
+**Old house and testing area (tried: Lucas's TV and the clown; the rest not yet)**
 
 - Marguerite's throw should work on the joining player. Nests keep burning after the flame stops, for both players.
 - The other player is brought to the birthday cake. The game no longer pulls you out of Lucas's TV chair too early.
@@ -38,9 +38,9 @@ One short section per release, newest first, written for players. The heading is
 - **Lucas's TV asks you now.** When one player sits down, the other can join with Y or stay free with N. Nobody is pulled to the chair any more, and nobody's video waits.
 - **LOSER:** only the player who used the clown gets the mark. The other one can use the clown afterwards and get their own.
 
-**Ship and mine (not tried yet)**
+**Ship and mine (tried: both lifts and the backpack; the rest not yet)**
 
-- Visions should start for both players. Lifts wait for the other player. A backpack makes both bags bigger.
+- Visions should start for both players. The ship's lift takes the other player along even from another floor, and the mine lift stays open while one of you is inside. One backpack makes both bags bigger.
 - Crates should break at once for the other player, and waits before shared scenes are shorter.
 
 **Launcher**
