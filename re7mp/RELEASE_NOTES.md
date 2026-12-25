@@ -2,6 +2,43 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 63
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 63. These changes were tried in two linked copies of the game on one PC, not yet in a normal online session.
+
+**Ethan Must Die**
+
+- **One death ends it for both of you, always.** Nobody goes down or gets revived in this mode, whatever the host has set.
+- Fixed: a player could be left walking around with no health.
+
+**Nightmare**
+
+- **Try Again works.** When one of you says yes, both start again.
+- **The workbench pauses both games**, so the waves no longer run on for one of you.
+- The Jack with the scissors is the same one in both games now.
+
+**Bedroom, Daughters and 21**
+
+- Daughters: fixed a Retry that led straight back into being caught, over and over.
+- If you pick different tapes, both of you see where the other one is, and a death in one tape no longer ends the other.
+
+**Not a Hero**
+
+- **Doors, switches, lifts, rescues and objectives are shared.** Most of them were not before.
+- The small exploding enemies show up for both of you.
+- The last fight is shared: the scene before it, the boss, the gas, his death and the ending.
+
+**End of Zoe**
+
+- **The swamp man is one enemy for both of you**, with one health bar, on the ship and in the last fight.
+- The big scenes and what follows them now happen for both: the cure on the ship, the chase, the church, the last fight and the ending.
+
+**Main game**
+
+- **Marguerite in the greenhouse:** after throwing the player who joined, she could lose her legs, stand beside her real place or vanish from the map for them. Fixed.
+
+**Please try and tell us:** the grapple that ends the swamp man's fight on the ship, done by the player who joined, and Marguerite's last visit in Bedroom. We could not play those two ourselves.
+
 ## v0.13 alpha 62
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 62. These changes were tried in two linked copies of the game on one PC, not yet in a normal online session.

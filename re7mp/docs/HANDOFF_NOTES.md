@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 14.01 (25 Dec, in work), by Claude 2: Ethan Must Die ends for both, Try again answered in both
+## 13.991 (called 14.01 and 14.00 in the comments and commits; 25 Dec, v0.13 alpha 63), by Claude 2: every DLC looked through in two copies, Marguerite's runaway body
 
 - **Ethan Must Die is always shared fate** (the owner: "one person being downed should always kill both since this is meant to be super hard mode"). `death.now()` is the rule that counts right now: 2 in chapter 34, else the host's choice (`death.mode`). Every check of the rule asks it; the settings keep `death.mode`.
 - **"Try again" (SEEN on 14.00):** the host's Yes works, but the joiner's level started again BEHIND their own "Try again?", which stayed, with the blurred death picture under it. `requestRestart` alone does not end the results (`Cp7GameEndControl`). While they are up the other player's Yes is now a Yes in my own box (`CFG.retry.tape_*`).
@@ -8,6 +8,16 @@ Updated by the senior with every release. The newest entry is first. Treat these
 - **Nightmare's workbench (the owner: "it can freeze one person's game"; SEEN):** the player at it had `GameManager.get_IsPause` on, the other game ran on. The pause note has a new word, "bench": both games wait.
 - A results page (`Cp7ResultBack`) no longer counts as a menu that holds the other player.
 - **Scissors Jack (`Em8001`) followed nobody (SEEN, fixed, SEEN fixed):** his status part is `app.Em8001.Em8001Status` (the only enemy with that long name), so the host sent him as "no Status component" and the joiner never drove him. Now same moves and places in both, hits of both count, he dies in both.
+- **0 health and not dead (SEEN):** `addManualDamage` (the host's enemies' blows on the joiner) takes the health but starts no death. `pstat.zero_tick` ends the game after 1 s when nobody is held at 1.
+- **Two episodes (SEEN):** `CFG.episodes`: deaths and Retry count only in the same one; a line says where the other is.
+- **Daughters (SEEN):** a save made while being caught kept `c07_4_GameOverEvent`; every load ran into the scene. Switched off while loading (`CFG.daughters.clear_caught`).
+- **The flags of Not a Hero and End of Zoe live in a second hub** (`GlobalUserData.get_DynamicVariablesHub`), never read before. `FG.DLC_SETS` names what is shared (145 and 54 flags); read anew after each load (`FG.take_dynamic`). "A battle is on" flags are left out: one was kept in a save and handed on. `c08_Main_BossRoomEnter` brings the other player in.
+- **Not a Hero:** `Em4460` never sets `isStarted` (shown by body now); Lucas's scene by `KickPreBattleEvent` in both; his gas = kind 83 `1`/`0`; the ending = kind 83 `e|chapter` (`CFG.ending`; the step itself got through when it was tried, so the message path is NOT seen).
+- **End of Zoe:** `Em6400CH92Battle` / `CH94Battle` are roots now. Scene scripts: rows in `GS.RUN_ON` (cure, camp, Zoe's cure, chase, coffin, tunnel, last fight, its end, ending) and `BY_SCRIPT`. SEEN: cure, Zoe's cure, chase, coffin, last fight, its end, ending. NOT seen: `200_BetEvent`, the tunnel; Not a Hero's `300_ReleaseBomb_Proc`, `100_Kick_c08e20_0x`.
+- **The swamp man never dies by health** (`get_isEnableDie` is a constant false): a grapple ends him. Whether the joiner can do it is NOT known.
+- **Marguerite's runaway body (SEEN, fixed, SEEN fixed):** after her throw on the joiner `app.Humanoid` kept her feet and hips at the old spot; `mtree.shift` then moved her further each frame without a limit (4500 m). Limit in `shift`, the part is off when it pulls more than 1 m (`mtree.feet`). Most likely the cause of 13.96 too. Four throws after it: 0.5 m at the most.
+- **NOT tried:** Bedroom's last visit (`300_Mother_Appear_Last`), burning nests, guest house after the mine, Andre's walk, a real fall from the breaking ladder, `21` beyond its start (the owner's).
+- **Rig, new:** `dst.sh`, `dno.sh A|B FLOW NO`, `nahgo.sh 1|2`, `nk.sh KIND NTH WHO`, `setf.lua`, `b64.sh`, `zcure.sh`, `tools/pakread/dlc/{evs,fid,uvar}.py`, `chain.sh`. A part jumped to with `sendNo` no longer moves on by itself.
 - **Rig:** code 53 is Steam's "start me through Steam". It came at a start with next to no memory left to promise; `twin.py` now looks at that number too. AppXSvc had let go of its 27 GB by itself in the morning, no restart was needed.
 
 ## 14.00 (25 Dec, pushed, NOT released, not run in a game), by Claude 2: Try again in the tapes, enemy names of Not a Hero

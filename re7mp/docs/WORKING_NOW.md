@@ -4,16 +4,16 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude 2 | 25 Dec, night | the untested rest of the main game, then every DLC: `re7mp.lua`, docs, tools | 13.99 and on (the owner gave leave to release, 25 Dec) |
+| - | - | nothing claimed | - |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 25 Dec, Claude 2: 13.99 = v0.13 alpha 62 released; 14.00 pushed, not released. START HERE
+### 25 Dec, Claude 2: 13.991 = v0.13 alpha 63 released. START HERE
 
-- Alpha 62: Ethan Must Die, Jack's 55th Birthday, Versus line. Seen in two copies.
-- 14.00 waits for a look at "Try again" and at the scissors Jack (HANDOFF_NOTES 14.00). In-game testing stopped: the PC was out of memory, restart it first.
+- All DLCs looked through in two copies. What was seen and what not: HANDOFF_NOTES, 13.991 (a v0.13 build must start with 13: release_alpha.py stops otherwise; "14.01" in comments is this one). Highest message kind in use: 83. Next free build 13.992, next alpha 64 (ask the owner).
+- **Next:** the owner's playtest; then the list "NOT tried" there.
 
 ### 25 Dec, Claude 2: 13.98 = v0.13 alpha 61 on the owner's word
 
