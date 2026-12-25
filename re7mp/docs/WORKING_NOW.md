@@ -10,7 +10,11 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 25 Dec, Claude 2: 13.991 = v0.13 alpha 63 released. START HERE
+### 25 Dec, Claude 2: 13.993 pushed, NOT released (13.992 = alpha 64 is). START HERE
+
+- Burnt nests and the breaking ladder's fall fixed, guest house and Andre checked: HANDOFF_NOTES, 13.993. Next free: 13.994, alpha 65 (ask the owner). Splitscreen: waits for the owner's choice.
+
+### 25 Dec, Claude 2: 13.991 = v0.13 alpha 63 released
 
 - All DLCs looked through in two copies. What was seen and what not: HANDOFF_NOTES, 13.991 (a v0.13 build must start with 13: release_alpha.py stops otherwise; "14.01" in comments is this one). Highest message kind in use: 83. 13.992 (the Versus line) = v0.13 alpha 64. Next free build 13.993, next alpha 65 (ask the owner).
 - **Next:** the owner's playtest; then the list "NOT tried" there.
