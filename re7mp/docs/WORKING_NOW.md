@@ -10,7 +10,11 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 25 Dec, Claude 2: 13.996 = v0.13 alpha 65 released. START HERE
+### 25 Dec, Claude 2: 13.997 pushed, NOT released (13.996 = alpha 65 is). START HERE
+
+- Four new characters, my own hands as them, the ammo line: HANDOFF_NOTES, 13.997. More balancing options wait for the owner. Next free: 13.998, alpha 66 (ask).
+
+### 25 Dec, Claude 2: 13.996 = v0.13 alpha 65 released
 
 - The script costs less than half; four games on one PC reach 55 to 58 of 60 fps (HANDOFF_NOTES, 13.996). Equal quarters and hidden bodies for four: 13.995.
 

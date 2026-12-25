@@ -191,7 +191,7 @@ inline int bot_command(const std::string& payload) {
 // (Engine::set_bot_character); the script's panel can still ask through kind 11, "char:<key>" ("char:none" takes it back: it says nothing again).
 // The keys are the script's own (CFG.who.LIST).
 inline bool bot_character_ok(const std::string& k) {
-    return k == "ethan" || k == "mia" || k == "clancy" || k == "pete" || k == "andre" || k == "chris" || k == "zoe" || k == "joe";
+    return k == "ethan" || k == "mia" || k == "clancy" || k == "pete" || k == "andre" || k == "chris" || k == "zoe" || k == "joe" || k == "jack" || k == "marguerite" || k == "zoe_infected" || k == "eveline";
 }
 // Returns 1 and the key (set it), 2 (take it back), or 0 (not a character command, or a key that is none of the known ones).
 inline int bot_character_command(const std::string& payload, std::string& key) {

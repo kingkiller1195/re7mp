@@ -4505,7 +4505,7 @@ static void test_character(const fs::path& tmp) {
     fs::remove_all(dir);
     // the list: the keys the script knows (lua/re7mp.lua CFG.who.LIST + "auto"), in the order of the window's drop-down
     const auto& list = character_choices();
-    CHECK(list.size() == 9);
+    CHECK(list.size() == 13 && std::string(list[9].key) == "jack" && std::string(list[10].key) == "marguerite" && std::string(list[11].key) == "zoe_infected" && std::string(list[12].key) == "eveline");  // 13.997
     CHECK(std::string(list[0].key) == "auto" && std::string(list[1].key) == "ethan" && std::string(list[2].key) == "mia" &&
           std::string(list[3].key) == "clancy" && std::string(list[4].key) == "pete" && std::string(list[5].key) == "andre");  // 9.37: Pete, Andre
     CHECK(std::string(list[6].key) == "chris" && std::string(list[7].key) == "zoe" && std::string(list[8].key) == "joe");  // 10.5: the pack's Chris, Zoe and Joe

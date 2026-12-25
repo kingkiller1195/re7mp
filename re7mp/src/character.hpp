@@ -33,6 +33,10 @@ inline const std::vector<CharacterChoice>& character_choices() {
         {"chris", "Chris Redfield (Not a Hero)"},  // 10.5: the full models in the pack (the script wears them as a body; the pack must be installed)
         {"zoe", "Zoe Baker (Daughters)"},
         {"joe", "Joe Baker (End of Zoe)"},
+        {"jack", "Jack Baker"},  // 13.997: from the game's own files; these four also change your own hands and body
+        {"marguerite", "Marguerite Baker"},
+        {"zoe_infected", "Zoe (infected)"},
+        {"eveline", "Grandma Eveline"},
     };
     return v;
 }

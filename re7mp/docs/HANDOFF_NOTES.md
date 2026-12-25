@@ -1,5 +1,16 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.997 (25 Dec, pushed, NOT released), by Claude 2: Jack, Marguerite, infected Zoe and Grandma Eveline to play as, my own hands too, the ammo line
+
+All seen in two running copies, all from the game's own files.
+- **Four new characters** (`CFG.who.LIST`, `files = true`: never copied from the enemy in the scene; `CFG.load.KNOWN`, `MDF_OWN`; launcher `character.hpp`, `bot_logic.hpp`). Infected Zoe is `CH9/.../em6800`, head `em6850`: End of Zoe's files; NOT tried on a PC without that DLC (the script falls back to Ethan when a body does not load).
+- **Hair** (the owner: "The hair looks strange"): the cloth hair has a helper material "lambert1", switched off (`CFG.body.no_helpers`).
+- **No gun in the hand** (the owner) was a bug for every character: the three tries were used up in one moment while the body was still loading and had no joints, then never again. Waited for now (`body_wait`).
+- **My own body as that character** (the owner's idea): `CFG.myself`. Ethan stays, only his skin is off (`via.render.Mesh.set_Enabled`); a body without a head hangs on his joints (156 of 156 fit). `IgnoreDepth` puts it in the first-person layer, else gun and watch lie over the hands (the owner saw it when blocking). Made twice the first time (files, textures). SEEN: blocking, looking down, a chapter load and the car opening in both games, back to Ethan for a cutscene (forced by hand) and with "Automatic". Built, NOT seen: spectating, a headset, a hurt leg, the cut hand, tapes, healing, ladders, a long session. Only these four; Mia, Clancy, Chris, Zoe, Joe, Pete and Andre still change only what the other player sees. Switch: in-game menu, "Who I am" (`re7mp_myself.json`); `my_own_body` in the debug file.
+- **The ammo multiplier works** (the owner was not sure): 160 % gave 6 for 4 shells, 16 for 10 bullets, 3 for 2 grenades, 1 then 2 for single bullets, in both games. Said on screen now ("Handgun ammo: 16 instead of 10 (supplies 160%)"). It does nothing while nobody is connected; that is said once at a pickup. A full small stack (5 grenades, 5 herbs) cannot grow; burner fuel is left out on purpose.
+- **More balancing options:** proposed, not built, the owner picks. Cheap and safe: ammo / healing / crafting apart, each kind of ammo apart, bleed-out and revive numbers in the launcher, "both get it" as a host rule, friendly fire strength, pause between Molded grabs. Traps when adding: `balance_values_from` must also accept today's 23 values or everybody's presets are lost; only 7 control ids are free; kind 59 is cut at 180 bytes.
+- **Rig:** `addch.lua`, `dropn.lua` + `pickdn.lua` (a box with N in it, taken), `cnt2.lua`, `mewatch.lua`, `mlook.ps1` (turns the view), `vst.py`.
+
 ## 13.996 (25 Dec, v0.13 alpha 65), by Claude 2: the script costs less than half (the owner: 60 fps is the standard)
 
 - **Measured, quiet play in the old house, same place before and after:** two copies 5.8 -> 2.4 ms of script a frame, no limit 92 / 101 -> 119 / 127 fps. Limit 60, Light mode: four games 46 to 51 -> 55 to 58, three 54 to 57 -> 57 to 58. The rest is spread over many parts below 0.6 ms.
