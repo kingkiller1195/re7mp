@@ -1,6 +1,6 @@
 # Splitscreen: frame limit and Light mode
 
-25 Dec 2026. The owner picked "limit plus Light mode, each setting measured first". **Waits for the owner's OK. Nothing is built.**
+25 Dec 2026. The owner picked "limit plus Light mode, each setting measured first". **Approved by the owner the same day, built in 13.994.**
 
 ## Why
 Splitscreen runs one whole copy of RE7 per player. It should run well on weaker PCs without looking bad.

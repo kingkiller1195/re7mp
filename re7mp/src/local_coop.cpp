@@ -306,12 +306,14 @@ std::string local_word(const fs::path& file, const std::string& word, int player
 
 std::string local_ready(const fs::path& data_dir, int player, int64_t since) { return local_word(data_dir / "re7mp_local_ready.json", "save", player, since); }
 
-bool write_local_flag(const fs::path& data_dir, int player, int players, bool keyboard, int pad, const std::string& pad_name, int64_t unix_seconds) {
+bool write_local_flag(const fs::path& data_dir, int player, int players, bool keyboard, int pad, const std::string& pad_name, int64_t unix_seconds, int fps, bool light) {
     std::error_code ec;
     fs::create_directories(data_dir, ec);
     const fs::path tmp = data_dir / "re7mp_local.tmp";
     std::ostringstream o;
-    o << "{\"player\":" << player << ",\"players\":" << players << ",\"keyboard\":" << (keyboard ? "true" : "false") << ",\"pad\":" << pad << ",\"pad_name\":\"" << pad_name << "\"" << ",\"save\":\"" << local_save_name(player) << "\",\"time\":" << unix_seconds << "}\n";
+    o << "{\"player\":" << player << ",\"players\":" << players << ",\"keyboard\":" << (keyboard ? "true" : "false") << ",\"pad\":" << pad << ",\"pad_name\":\"" << pad_name << "\"" << ",\"save\":\"" << local_save_name(player) << "\"";
+    if (fps > 0) o << ",\"fps\":" << fps << ",\"light\":" << (light ? "true" : "false");  // (13.994)
+    o << ",\"time\":" << unix_seconds << "}\n";
     if (!write_text(tmp, o.str())) return false;
     fs::rename(tmp, data_dir / "re7mp_local.json", ec);  // fails while the script reads it; the next one is 2 s away
     return !ec;

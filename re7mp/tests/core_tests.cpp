@@ -2017,6 +2017,7 @@ static void test_local_coop(const fs::path& tmp) {  // (13.91)
     // the two files between the launcher and the script
     const fs::path d = tmp / "lc" / "data";
     CHECK(write_local_flag(d, 2, 2, false, 17, "PS4 controller", 1000) && read_text(d / "re7mp_local.json") == "{\"player\":2,\"players\":2,\"keyboard\":false,\"pad\":17,\"pad_name\":\"PS4 controller\",\"save\":\"win64_save_local2\",\"time\":1000}\n");
+    CHECK(write_local_flag(d, 1, 2, true, -1, "", 1000, 30, true) && read_text(d / "re7mp_local.json") == "{\"player\":1,\"players\":2,\"keyboard\":true,\"pad\":-1,\"pad_name\":\"\",\"save\":\"win64_save_local1\",\"fps\":30,\"light\":true,\"time\":1000}\n");  // (13.994)
     CHECK(local_ready(d, 2, 0).empty());
     write_text(d / "re7mp_local_ready.json", "{\n    \"build\": \"13.91\",\n    \"player\": 2,\n    \"save\": \"ok\",\n    \"time\": 1005\n}");
     CHECK(local_ready(d, 2, 1000) == "ok" && local_ready(d, 2, 1006).empty() && local_ready(d, 1, 1000).empty());

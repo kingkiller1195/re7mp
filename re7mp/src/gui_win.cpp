@@ -211,6 +211,10 @@ enum : int {
     IDC_BAL_RESET = 1099,
     IDC_LOBBY4 = 1100,       // (13.24) "4-player lobby (experimental)" under Give host (alpha channel only)
     IDC_INVITE = 1101,       // (13.24) "Invite friends..." (the friend picker, sending Steam's invite, for the lobby)
+    IDC_NAME_NOTE = 1106,
+    IDC_LOC_FPS_LBL = 1103,  // (13.994) splitscreen: the frame limit of every copy, and Light mode
+    IDC_LOC_FPS = 1104,
+    IDC_LOC_LIGHT = 1105,
     IDC_RE8_BUG = 1102,      // (13.49) "Report a bug..." on the Resident Evil 8 page: a zip of the note, re2_framework_log.txt, coopnet_status.txt and the crash dump
     IDC_BAL_TAB_PRESETS = 1200,  // (13.55) the two tabs of the balancing page, and what is on them
     IDC_BAL_TAB_ADV = 1201,
@@ -369,6 +373,13 @@ std::vector<std::string> g_local_items;  // the ids behind the lines of both lis
 void fill_local_lists(bool again);
 int local_layout_index() { return std::max(0, static_cast<int>(SendMessageW(GetDlgItem(g.hwnd, IDC_LOC_LAYOUT), CB_GETCURSEL, 0, 0))); }
 
+// (13.994) The frame limit and Light mode, the same for every player
+int local_fps_index() {
+    const LRESULT i = SendMessageW(GetDlgItem(g.hwnd, IDC_LOC_FPS), CB_GETCURSEL, 0, 0);
+    return i >= 0 && i < static_cast<LRESULT>(std::size(kLocalFps)) ? static_cast<int>(i) : kLocalFpsFirst;
+}
+bool local_light() { return IsDlgButtonChecked(g.hwnd, IDC_LOC_LIGHT) == BST_CHECKED; }
+
 // The TCP choice. (Steam is told apart by steam_selected(): which of the two Steam roles it is follows from the two Steam IDs, see do_start.)
 Transport selected_transport() {
     if (IsDlgButtonChecked(g.hwnd, IDC_TR_HOST) == BST_CHECKED) return Transport::TcpHost;
@@ -481,6 +492,8 @@ void save_ini() {
         for (int i = 0; i < kLocalMax; ++i) WritePrivateProfileStringW(L"re7mp", (L"local_p" + std::to_wstring(i + 1)).c_str(), widen(g_local_want[i]).c_str(), p.c_str());
         WritePrivateProfileStringW(L"re7mp", L"local_players", std::to_wstring(local_count()).c_str(), p.c_str());
         WritePrivateProfileStringW(L"re7mp", L"local_layout", std::to_wstring(local_layout_index()).c_str(), p.c_str());
+        WritePrivateProfileStringW(L"re7mp", L"local_fps", std::to_wstring(kLocalFps[local_fps_index()]).c_str(), p.c_str());  // (13.994)
+        WritePrivateProfileStringW(L"re7mp", L"local_light", local_light() ? L"1" : L"0", p.c_str());
     }
     WritePrivateProfileStringW(L"re7mp", L"steam_app_id", std::to_wstring(steam_app_id()).c_str(), p.c_str());  // (10.13) written so it can be found and changed
     WritePrivateProfileStringW(L"re7mp", L"bot", nullptr, p.c_str());  // (10.26) the old "bot=" line (follow / stationary / beside) is not used any more: take it out
@@ -570,6 +583,9 @@ void load_ini() {
         }
         fill_local_lists(true);
         SendMessageW(GetDlgItem(g.hwnd, IDC_LOC_LAYOUT), CB_SETCURSEL, static_cast<WPARAM>(num(L"local_layout", 0, 0, 2)), 0);
+        const auto fps = std::find(std::begin(kLocalFps), std::end(kLocalFps), num(L"local_fps", kLocalFps[kLocalFpsFirst], 1, 999));  // (13.994)
+        SendMessageW(GetDlgItem(g.hwnd, IDC_LOC_FPS), CB_SETCURSEL, static_cast<WPARAM>(fps == std::end(kLocalFps) ? kLocalFpsFirst : fps - std::begin(kLocalFps)), 0);
+        CheckDlgButton(g.hwnd, IDC_LOC_LIGHT, num(L"local_light", 0, 0, 1) == 1 ? BST_CHECKED : BST_UNCHECKED);
     }
     GetPrivateProfileStringW(L"re7mp", L"steam_peer", L"", buf, 1024, p.c_str());
     SetWindowTextW(g.steam_id, buf);
@@ -3174,10 +3190,11 @@ void update_enabled() {
         const bool local = local_selected();  // (13.91)
         show_if(IDC_TR_LOCAL, g_alpha.on && on_re7);
         const int seats = local && on_re7 ? local_count() : 0;  // (13.95)
-        for (const int id : {IDC_LOC_P1_LBL, IDC_LOC_P1, IDC_LOC_P2_LBL, IDC_LOC_P2, IDC_LOC_COUNT, IDC_LOC_LAYOUT}) show_if(id, seats > 0);
+        for (const int id : {IDC_LOC_P1_LBL, IDC_LOC_P1, IDC_LOC_P2_LBL, IDC_LOC_P2, IDC_LOC_COUNT, IDC_LOC_LAYOUT, IDC_LOC_FPS_LBL, IDC_LOC_FPS, IDC_LOC_LIGHT}) show_if(id, seats > 0);
+        show_if(IDC_NAME_NOTE, on_re7 && seats == 0);  // (13.994) the frame limit and Light mode stand there
         for (const int id : {IDC_LOC_P3_LBL, IDC_LOC_P3}) show_if(id, seats > 2);
         for (const int id : {IDC_LOC_P4_LBL, IDC_LOC_P4}) show_if(id, seats > 3);
-        for (const int id : {IDC_LOC_P1, IDC_LOC_P2, IDC_LOC_P3, IDC_LOC_P4, IDC_LOC_LAYOUT}) EnableWindow(GetDlgItem(g.hwnd, id), net);  // (also while the games run)
+        for (const int id : {IDC_LOC_P1, IDC_LOC_P2, IDC_LOC_P3, IDC_LOC_P4, IDC_LOC_LAYOUT, IDC_LOC_FPS, IDC_LOC_LIGHT}) EnableWindow(GetDlgItem(g.hwnd, id), net);  // (also while the games run)
         EnableWindow(GetDlgItem(g.hwnd, IDC_LOC_COUNT), net && idle);
         if (on_re7) place_local_rows(seats > 2);
         const int tcp_show = (steam || local || !on_re7) ? SW_HIDE : SW_SHOW, steam_show = (steam && on_re7) ? SW_SHOW : SW_HIDE;
@@ -3984,7 +4001,7 @@ void write_local_flags(bool only_changes = false) {
         std::string name = keys ? "" : pad_name_of_id(want);
         for (const auto& s : pads) if (s.id == want) name = s.name;
         if (only_changes && dev == told[p]) continue;
-        if (write_local_flag(dir, p, local_count(), keys, dev, name, static_cast<int64_t>(std::time(nullptr))) && dev != told[p]) {
+        if (write_local_flag(dir, p, local_count(), keys, dev, name, static_cast<int64_t>(std::time(nullptr)), kLocalFps[local_fps_index()], local_light()) && dev != told[p]) {
             if (dev >= 0) log_line("Local co-op: player " + std::to_string(p) + "'s " + name + " is found in their game.");
             told[p] = dev;
         }
@@ -3997,7 +4014,7 @@ void on_local_choice(int id) {
         for (int i = 0; i < local_count(); ++i) for (int k = 0; k < i; ++k) if (g_local_want[i] == g_local_want[k]) g_local_want[i].clear();
         fill_local_lists(true);
         update_enabled();
-    } else if (id != IDC_LOC_LAYOUT) {  // two players never hold the same thing: the other one gets what this one had
+    } else if (id != IDC_LOC_LAYOUT && id != IDC_LOC_FPS && id != IDC_LOC_LIGHT) {  // two players never hold the same thing: the other one gets what this one had
         const int me = static_cast<int>(std::find(kLocLists, kLocLists + kLocalMax, id) - kLocLists);
         const int at = static_cast<int>(SendMessageW(GetDlgItem(g.hwnd, id), CB_GETCURSEL, 0, 0));
         if (at >= 0 && at < static_cast<int>(g_local_items.size())) {
@@ -5413,7 +5430,7 @@ BOOL CALLBACK set_font_proc(HWND child, LPARAM) {
 }
 
 // (13.95) Players 3 and 4 need a row: the name moves down into the row of the co-op saves, which say nothing about local players (each has a save folder of their own).
-HWND g_name_row[3] = {}, g_saves_lbl = nullptr;
+HWND g_name_row[6] = {}, g_saves_lbl = nullptr;
 void place_local_rows(bool more) {
     static bool now = false;
     for (HWND h : {g_saves_lbl, GetDlgItem(g.hwnd, IDC_SAVE_SHARE), GetDlgItem(g.hwnd, IDC_COOP_SAVES)}) ShowWindow(h, more ? SW_HIDE : SW_SHOW);
@@ -5475,7 +5492,13 @@ void create_controls() {
     g_name_row[0] = make(L"STATIC", L"Your name:", 0, 0, 12, 152, 80, 20, -1);
     g_name_row[1] = g.name = make(L"EDIT", L"Player", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 96, 148, 200, 24, IDC_NAME);
     SendMessageW(g.name, EM_SETLIMITTEXT, 24, 0);
-    g_name_row[2] = make(L"STATIC", L"(shown above you on the other player's screen)", 0, 0, 304, 152, 364 + kExtraW, 20, -1);
+    g_name_row[2] = make(L"STATIC", L"(shown above you on the other player's screen)", 0, 0, 304, 152, 364 + kExtraW, 20, IDC_NAME_NOTE);
+    // (13.994) in local co-op this end of the row holds the frame limit of every copy and Light mode
+    g_name_row[3] = make(L"STATIC", L"Frame limit:", 0, 0, 312, 152, 76, 20, IDC_LOC_FPS_LBL);
+    g_name_row[4] = make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | tab, 0, 390, 148, 76, 200, IDC_LOC_FPS);
+    for (const int f : kLocalFps) SendMessageW(g_name_row[4], CB_ADDSTRING, 0, reinterpret_cast<LPARAM>((std::to_wstring(f) + L" FPS").c_str()));
+    SendMessageW(g_name_row[4], CB_SETCURSEL, kLocalFpsFirst, 0);
+    g_name_row[5] = make(L"BUTTON", L"Light mode (easier on the graphics card)", BS_AUTOCHECKBOX | tab, 0, 480, 150, 188 + kExtraW, 22, IDC_LOC_LIGHT);
 
     g_saves_lbl = make(L"STATIC", L"Co-op saves:", 0, 0, 12, 190, 84, 20, -1);  // (13.15) the folder itself is on the settings page
     // (12.158) "Keep co-op saves separate": RE7 saves into win64_save_coop while Start is on, so co-op never writes over a single-player save. The copy of the single-player
@@ -5964,8 +5987,10 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_LOC_P4:
                 case IDC_LOC_COUNT:
                 case IDC_LOC_LAYOUT:
+                case IDC_LOC_FPS:
                     if (HIWORD(wp) == CBN_SELCHANGE) on_local_choice(LOWORD(wp));
                     break;
+                case IDC_LOC_LIGHT: on_local_choice(LOWORD(wp)); break;  // (13.994)
                 case IDC_STEAM_PICK: start_friends_fetch(); break;
                 case IDC_ST_REMOTE:  // (13.24) Kick
                     if (HIWORD(wp) == LBN_SELCHANGE) lobby_row_clicked();

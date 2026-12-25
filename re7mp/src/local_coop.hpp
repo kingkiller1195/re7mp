@@ -57,6 +57,10 @@ std::string local_ready(const std::filesystem::path& data_dir, int player, int64
 std::string local_word(const std::filesystem::path& file, const std::string& key, int player, int64_t since);
 
 // re7mp_local.json for the script: who this copy is, what its player holds (keyboard, or RE7's device number, -1 = not known yet, and its name), which save folder. An old time means the launcher is gone.
-bool write_local_flag(const std::filesystem::path& data_dir, int player, int players, bool keyboard, int pad, const std::string& pad_name, int64_t unix_seconds);
+bool write_local_flag(const std::filesystem::path& data_dir, int player, int players, bool keyboard, int pad, const std::string& pad_name, int64_t unix_seconds, int fps = 0, bool light = false);
+// (13.994) fps: the frame limit of every copy, light: Light mode (the script does both, also while the game runs). fps 0 = neither is said.
+// The limit behind each line of the launcher's list.
+constexpr int kLocalFps[] = {30, 40, 60, 120};
+constexpr int kLocalFpsFirst = 2;  // 60
 
 }  // namespace re7mp

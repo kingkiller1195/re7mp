@@ -1,5 +1,15 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.994 (25 Dec, pushed, NOT released), by Claude 2: splitscreen frame limit and Light mode
+
+- **Launcher, Local / split screen page:** "Frame limit" (30, 40, 60, 120; starts at 60) and "Light mode", on the row of the name (`IDC_LOC_FPS`, `IDC_LOC_LIGHT`; ini `local_fps`, `local_light`). Sent in `re7mp_local.json` as `fps` and `light`; without them the script keeps its old rule.
+- **Script (`CFG.localcoop`):** `calm` keeps the chosen limit (never below 20; 3 and 4 players at most 60), `lighten` sets the game's upscaler to Performance and puts the earlier value back. That value is kept in `re7mp_light.json`, in case RE7 writes the changed one into its own settings. Both looked at once a second.
+- **SEEN, games started by the real launcher:** 60, 30, 120, 40 reached both games within 5 s, real frame rate the same; Light mode on and off while playing; both held after Stop, Start and a loaded save; 1280x1440 each without a frame; the normal game's `re7_config.ini` unchanged. Light mode saved 18 % of the graphics work there (17 to 19), 25 % in the first measurement.
+- **NOT tried:** 3 and 4 players with these options (only the page), two real players, other graphics cards.
+- **Rig:** `private-tests/local`: `tick1.py ID` (a real click on a box), `lim.lua`, `gp.ps1`, `shut.ps1`. A first Start there writes `re7mp_ready.txt` into the splitscreen save folders: take it out afterwards.
+- **Launcher tests on Windows:** one check fails every time here, `core_tests.cpp:1344` (TCP: the joiner after the host went and came back), also in the version before this change (3 runs). Not looked into.
+- Design and numbers: `docs/superpowers/specs/2026-12-25-splitscreen-light-design.md`. Plan for the non-RT game: `docs/NON_RT_PLAN.md`.
+
 ## 13.993 (25 Dec, pushed, NOT released), by Claude 2: burnt nests, the fall from the breaking ladder; guest house and Andre checked
 
 All in two running copies.
