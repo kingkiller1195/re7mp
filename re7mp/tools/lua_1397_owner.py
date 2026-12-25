@@ -19,15 +19,20 @@ function video(result) local h = { r = result } function h:call(m, v) if m == "g
   local c = { IsCutinCancel = true, CutinHandle = h, IsMovieCancel = false } function c:get_field(n) return self[n] end function c:set_field(n, v) self[n] = v end return c, h end''')
 L.execute(cut("CFG.vsync = { MSG = 39", "function CFG.vsync.report()"))
 L.execute(cut("CFG.tvask = {", "\nCFG.tapejoin = {"))
-L.execute('V = CFG.vsync function film(on, t) NOW = t PLAYING = on V.at = -100 V.update(t) end')
-L.execute('film(true, 1) V.receive("v|on") C, H = video(0) NOW = 2 V.before_update({ nil, C })')
-ok(E("C.IsMovieCancel == false and H.r == 1 and SENT[#SENT] == 'v|skip'"), "my yes alone: the film goes on, the other player is told")
-L.execute('V.draw(2)'); ok("Waiting for Bo" in E("TEXT"), "I read that I wait for them")
-L.execute('V.receive("v|skip") V.before_update({ nil, C })'); ok(E("C.IsMovieCancel"), "both said yes: skipped by the game's own switch")
-L.execute('film(false, 5) film(true, 6) C, H = video(1) V.before_update({ nil, C })'); ok(E("not C.IsMovieCancel and V.my_vote == nil"), "a no is no vote, and the next film starts without votes")
-L.execute('V.receive("v|skip") V.draw(6)'); ok("wants to skip" in E("TEXT") and E("not C.IsMovieCancel"), "their yes alone: I am asked, my film goes on")
-L.execute('film(false, 8) V.receive("v|off|3") film(true, 9) C, H = video(0) V.before_update({ nil, C })'); ok(E("H.r == 0 and not C.IsMovieCancel"), "nobody else has a film: the game's own skip is left alone")
-L.execute('film(false, 20) film(true, 21) V.receive("v|on") C, H = video(0) V.before_update({ nil, C }) V.receive("v|off|2") V.before_update({ nil, C })'); ok(E("C.IsMovieCancel"), "I voted, their film ended: mine is skipped")
+L.execute('''V = CFG.vsync function film(on, t) NOW = t PLAYING = on V.at = -100 V.update(t) end
+function disp(c) SEEK, QUIET = nil, nil local m = { call = function(_, n, x) if n == "get_DurationTime" then return 45000 end SEEK = x end } local w = { call = function(_, n) QUIET = n end }
+  local a = { IsPlaying = true, MovieCompo = m, WwiseCompo = w, VideoControl = c } function a:get_field(n) return self[n] end return a end
+function y(t) NOW = t V.key(t) KEY[1] = true V.key(t) KEY = {} V.key(t) end''')
+L.execute('film(true, 1) V.receive("v|on") D = disp() V.draw(3)'); ok("both must say yes" in E("TEXT"), "a film for both: the question is on the screen")
+L.execute('y(4) V.before_film({ nil, D }) V.draw(4)'); ok(E("SEEK == nil and SENT[#SENT] == 'v|skip'") and "Waiting for Bo" in E("TEXT"), "my yes alone: the film goes on, the other player is told")
+L.execute('V.receive("v|skip") V.before_film({ nil, D })'); ok(E("SEEK == 44850 and QUIET == 'stopAll'"), "both said yes: to its last moment, its sound stopped")
+L.execute('film(false, 6) film(true, 7) D = disp() V.before_film({ nil, D })'); ok(E("SEEK == nil and V.my_vote == nil"), "the next film starts without votes")
+L.execute('V.receive("v|skip") V.draw(9)'); ok("Bo wants to skip" in E("TEXT") and E("SEEK == nil"), "their yes alone: I am asked, my film goes on")
+L.execute('film(false, 10) film(true, 11) C, H = video(0) V.before_update({ nil, C })'); ok(E("H.r == 1 and V.my_vote ~= nil"), "a yes in the game's own box is a vote")
+L.execute('V.receive("v|skip") V.before_film({ nil, disp(C) })'); ok(E("C.IsMovieCancel and SEEK == nil"), "a film with the game's own skip uses that")
+L.execute('film(false, 20) V.receive("v|off|3") film(true, 21) D = disp() y(23) V.before_film({ nil, D })'); ok(E("SEEK ~= nil"), "nobody else has a film: my yes is enough")
+L.execute('film(false, 30) KEY[1] = true film(true, 31) V.key(31) V.key(32)'); ok(E("V.my_vote == nil"), "Y held since before the film is no answer")
+L.execute('KEY = {}')
 L.execute('''T = CFG.tvask IB = { call = function(_, m) if m == "get_Enabled" then return true end PRESSED = m end }
 R = { st = "Wait", go = { call = function(_, m) if m == "getComponent(System.Type)" then return IB end return { call = function(_, n) return n == "get_Position" and { x = CX or 1, y = 0, z = 0 } or nil end } end } }
 function step(t) NOW = t return T.step("tv", R, S, t) end  function run() for _, f in ipairs(CFG.marg.jobs) do f() end CFG.marg.jobs = {} end S = { at = 0 }''')

@@ -44709,44 +44709,75 @@ function CFG.vsync.update(now)
         if peer_present(now) then net_send(V.MSG, string.format("v|off|%.0f", secs)) V.n.told_off = V.n.told_off + 1 end
     end
 end
--- (13.97, 25 Dec, the owner: "cutscene skipping for films only is a start") A FILM IS SKIPPED WHEN BOTH SAY YES. READ in re7.exe: the films (the opening, the endings) run on app.VideoControl. Any button opens the
--- game's own "Skip? Yes / No" (CutinHandle, Result 0 = yes, 1 = no); its update turns a yes into IsMovieCancel, and with that it stops picture and sound and marks the film as skipped, so the story goes on as
--- after a skip alone. Just before that update my yes becomes a vote and a no while the other player has a film too; when both have voted, IsMovieCancel is set in both games. The other one has no film (any more):
--- the yes counts at once. Only films the game itself lets one skip (IsCutinCancel). Cutscenes played by the game's figures are not touched. NOT RUN in a game.
+-- (13.97, 25 Dec, the owner: "cutscene skipping for films only is a start") A FILM IS SKIPPED WHEN BOTH SAY YES (Y, or the game's own "Skip?" box where a film has one). READ in re7.exe: a full-screen film of the
+-- story is played by the level action app.fsm.VideoDisp, which waits until the film is over and then lets the story go on; its sound is a trigger of its own on the action's sound object (WwiseCompo). So the film is
+-- put at its last moment and that sound is stopped: the game finds the film finished by itself, no step is jumped over. A film with an app.VideoControl (IsCutinCancel) has the game's own skip: IsMovieCancel.
+-- SEEN in two copies: the drive at the start (45 s) has no box and no control, both games tell each other that they watch it (kind 39). Mia's laptop video before it is not full-screen but a picture inside a played
+-- scene (skipped it only stands still): not offered. Cutscenes played by the game's figures are not touched. The other one has no film (any more): my yes counts at once.
+CFG.vsync.LEFT_MS, CFG.vsync.ASK_AFTER = 150, 1.5
+function CFG.vsync.vote()
+    local V = CFG.vsync
+    if not V.mine or V.my_vote then return end
+    V.my_vote = os.clock()
+    if peer_present(V.my_vote) then net_send(V.MSG, "v|skip") end
+    V.note("I want to skip this film")
+end
+function CFG.vsync.agreed(now) local V = CFG.vsync return V.my_vote ~= nil and (V.their_vote ~= nil or not V.other or not peer_present(now)) end
+-- app.VideoControl.update, before the game's own: a yes in its box is a vote, and the box reads "no" until both want it (Result 0 = yes, 1 = no)
 function CFG.vsync.before_update(args)
     local V = CFG.vsync
-    if not V.on or not V.mine then return end
+    if not V.on or not V.mine or V.go then return end
     local c = sdk.to_managed_object(args[2])
     if c == nil or c:get_field("IsCutinCancel") ~= true then return end
-    local now = os.clock()
-    V.can = now
     local h = c:get_field("CutinHandle")
-    if h ~= nil and not V.go and V.other and peer_present(now) and tonumber(h:call("get_Result")) == 0 and CFG.vsync.closed(h) then
-        h:call("set_Result", 1)
-        if not V.my_vote then
-            V.my_vote = now
-            net_send(V.MSG, "v|skip")
-            V.note("I want to skip this film: the other player is asked")
-        end
+    if h ~= nil and V.other and peer_present(os.clock()) and tonumber(h:call("get_Result")) == 0 and V.closed(h) then h:call("set_Result", 1) V.vote() end
+end
+-- app.fsm.VideoDisp.update, before the game's own: the film that runs, ended once both want it
+function CFG.vsync.before_film(args)
+    local V = CFG.vsync
+    if not V.on or not V.mine or V.go or not V.agreed(os.clock()) then return end
+    local a = sdk.to_managed_object(args[2])
+    if a == nil or a:get_field("IsPlaying") ~= true then return end
+    local m, c = a:get_field("MovieCompo"), a:get_field("VideoControl")
+    if m == nil then return end
+    V.go = true
+    if c ~= nil then c:set_field("IsMovieCancel", true)
+    else
+        local len = tonumber(m:call("get_DurationTime")) or 0
+        if len <= V.LEFT_MS then V.note("the film does not say how long it is: not skipped") return end
+        m:call("seek", len - V.LEFT_MS)
+        local w = a:get_field("WwiseCompo")
+        if w ~= nil then w:call("stopAll") end
     end
-    if V.my_vote and (V.their_vote or not V.other or not peer_present(now)) and not V.go then
-        V.go = true
-        c:set_field("IsMovieCancel", true)
-        V.n.skipped = (V.n.skipped or 0) + 1
-        V.note("the film is skipped" .. (V.their_vote and ": both said yes" or ": the other player has no film any more"))
-    end
+    V.n.skipped = (V.n.skipped or 0) + 1
+    V.note("the film is skipped" .. (V.their_vote and ": both said yes" or ": the other player has no film"))
+end
+function CFG.vsync.key(now)
+    local V = CFG.vsync
+    if not V.on or not V.mine or V.my_vote then V.key_down = nil return end
+    local okd, drawing = pcall(function() return reframework:is_drawing_ui() end)
+    if okd and drawing == true then return end
+    local okk, down = pcall(function() return reframework:is_key_down(CFG.tapejoin.KEY_YES) end)
+    down = okk and down == true
+    if down and V.key_down == false then V.vote() end -- (held since before the film: no answer)
+    V.key_down = down
 end
 function CFG.vsync.closed(h)
     local ok, v = pcall(function() return h:get_field("<MenuHandle>k__BackingField"):call("isClosed") end)
     return ok and v == true
 end
 if sdk.find_type_definition("app.VideoControl") then pcall(hook_method, "app.VideoControl", "update", function(args) CFG.vsync.before_update(args) end, function() end) end
+for _, t in ipairs({ "app.fsm.VideoDisp", "app.fsm.CH8VideoDisp" }) do
+    if sdk.find_type_definition(t) then pcall(hook_method, t, "update", function(args) CFG.vsync.before_film(args) end, function() end) end
+end
 function CFG.vsync.draw(now)
     local V = CFG.vsync
-    if not V.mine or V.go then return end
-    local who = state.remote_name or CFG.DEFAULT_NAME
-    if V.my_vote then CFG.tapejoin.mid_text("You want to skip this film. Waiting for " .. who .. " to choose Yes too.", 44)
-    elseif V.their_vote then CFG.tapejoin.mid_text(who .. " wants to skip this film. Press a button and choose Yes to skip it for both.", 44) end
+    if not V.on or not V.mine or V.go or now - (V.mine_at or now) < V.ASK_AFTER then return end
+    local who, two = state.remote_name or CFG.DEFAULT_NAME, V.other and peer_present(now)
+    local text = V.my_vote and ("You want to skip this film. Waiting for " .. who .. " (1 of 2)")
+        or V.their_vote and (who .. " wants to skip this film. Skip it?   Y = yes   (1 of 2)")
+        or ("Skip this film?   Y = yes" .. (two and "   (both must say yes)" or ""))
+    CFG.tapejoin.mid_text(text, 44)
 end
 function CFG.vsync.receive(payload)
     local V = CFG.vsync
@@ -63614,6 +63645,7 @@ re.on_frame(function()
     pcall(CFG.retry.update, now) -- (12.166: a retry restarts both games)
     pcall(CFG.tapejoin.update, now) -- (12.25: the tape question: Y yes, N no)
     pcall(CFG.tvask.update, now) -- (13.97: the same question at Lucas's TV)
+    pcall(CFG.vsync.key, now) -- (13.97: Y skips a film)
     pcall(CFG.evend.update, now) -- (12.26: event and fight ends told to / made for the other player)
     pcall(CFG.chap.update, now) -- (12.6: the joiner follows the host to a later chapter, when ticked)
     pcall(CFG.flow.update, now) -- (10.18: the story-point probe: reads only)
