@@ -27941,6 +27941,25 @@ end)
 pstat.bleed = { on = true, SECS = 40, SECS_MIN = 10, SECS_MAX = 120, left = nil, last_at = nil, paused_until = 0, told_at = -10, TELL_S = 2, PAUSE_S = 2.5, done_at = -100,
     last = "Nobody has been down yet.", n = { started = 0, bled_out = 0, ended_with_time_left = 0, paused_by_helper = 0, told = 0 } }
 
+-- (14.01, 25 Dec) AT 0 HEALTH AND NOT DEAD. SEEN in Ethan Must Die: a deadly hit by addManualDamage (the call that hands the joiner a blow of the host's enemies) took the joiner to 0 and the game
+-- did not end, so they walked on for good and the other player heard nothing. Never noticed before: while someone is up, a deadly hit is held at 1 and "down" follows. When nobody is held (shared
+-- fate, Ethan Must Die, the other player down already) and the health stays at 0 for ZERO_S without a game over, the game is ended here and told like any death.
+pstat.ZERO_S = 1.0
+function pstat.zero_tick(now)
+    local hp = pstat.alive_seen and pstat.hp
+    if not hp or hp > 0.5 or pstat.downed or not peer_present(now) or H.clamp_active(now) or CFG.retry.over_at or now < death.suppress_until or (CFG.busy and CFG.busy.busy) then
+        pstat.zero_at = nil
+        return
+    end
+    pstat.zero_at = pstat.zero_at or now
+    if now - pstat.zero_at < pstat.ZERO_S then return end
+    pstat.zero_at = nil
+    pstat.n_zero = (pstat.n_zero or 0) + 1
+    local ok, err = RE7.kill_local_player()
+    H.note("your health was 0 and the game did not end by itself: " .. (ok and "ended" or tostring(err)))
+    if ok then RE7.on_death_signal("health at 0") end
+end
+
 function pstat.bleed_tick(now)
     local B = pstat.bleed
     local who = H.who_is_there()
@@ -28035,6 +28054,7 @@ function pstat.update(now)
     if down and not pstat.key_was_down then pstat.revive_other() end
     pstat.key_was_down = down
     pstat.revive_tick(now)
+    pcall(pstat.zero_tick, now) -- (14.01)
     pcall(pstat.bleed_tick, now) -- (12.34) the bleed-out timer of a downed player
     pcall(CFG.dw.tick, now) -- (12.31) the dead player's keys and the way back
     local oka, erra = pcall(CFG.friend.ai.tick, now) -- (10.6) what Ethan's friend does for you (only while it is the friend)
@@ -40970,7 +40990,7 @@ end
 -- "<the other player> opened QuickEquipMenu: interacting is held here" ten times in four minutes), so it is neither told nor obeyed. FREE names a menu that never holds the other game.
 CFG.mlock.FREE = { quickequipmenu = true }
 -- (12.73, 9 Dec, the owner: "Tutorial gui should still let you interact since its not a real menu") an information panel (a tutorial or the objective) holds nobody either.
-CFG.mlock.FREE_WORDS = { "resultback", "tutorial", "objective", "title", -- (13.94: "Wait: <the other player> is in the TitleExtraContentGUI" on the title screen, on the way to Banned Footage)
+CFG.mlock.FREE_WORDS = { "resultback", "gameoverscreen", "tutorial", "objective", "title", -- (13.94: "Wait: <the other player> is in the TitleExtraContentGUI" on the title screen, on the way to Banned Footage)
     "videocamera" } -- (12.106, 12 Dec, the owner: "the videotape gui shouldnt stop someone from interacting": the host's file: "<the joiner> opened VideoCameraUI: interacting is held here" at 247.6 and never freed: it is the tape's camcorder screen, open the whole tape)
 function CFG.mlock.free_menu(name)
     if type(name) ~= "string" then return false end
