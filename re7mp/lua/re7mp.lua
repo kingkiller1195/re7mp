@@ -54307,8 +54307,32 @@ function CFG.daughters.caught(now)
     say("Daughters: the other player was caught: the scene plays here too")
     return true
 end
+-- (14.01, 25 Dec) A SAVE MADE WHILE JACK HAS YOU. SEEN: one player's step made the other's game save itself in the middle of being caught. The save kept the level's flag for it
+-- (c07_4_GameOverEvent), 620_GameOverEventStart ran at the end of every load, and Retry led straight back into the drag scene, for good. The flag is there about 7 s before the level's scripts start:
+-- while my game loads it is switched off. (Being caught raises it again, as always.)
+function CFG.daughters.clear_caught(now)
+    local D = CFG.daughters
+    if not CFG.busy.busy then D.caught_flag = nil return end
+    if CFG.story.my_chapter() ~= D.CHAPTER or now - (D.clear_at or -100) < 0.05 then return end
+    D.clear_at = now
+    if not D.caught_flag then
+        if now - (D.find_at or -100) < 0.5 then return end
+        D.find_at = now
+        local hub = CFG.carsync.flag_hub()
+        for i = 0, (hub and hub:call("getUserVariablesCount") or 0) - 1 do
+            local set = hub:call("getUserVariables", i)
+            if set ~= nil and as_text(set:call("get_Name")) == "c07_4_Flag" then D.caught_flag = set:call("findVariable(System.String)", "c07_4_GameOverEvent") break end
+        end
+    end
+    if D.caught_flag and D.caught_flag:call("get_Bool") == true then
+        D.caught_flag:call("set_Bool", false)
+        D.n.cleared = (D.n.cleared or 0) + 1
+        say("Daughters: the save was made while being caught: the flag is off, the level starts as it should")
+    end
+end
 function CFG.daughters.tick(now)
     local D = CFG.daughters
+    pcall(D.clear_caught, now) -- (14.01)
     if D.caught_at then
         if CFG.busy.busy or (CFG.menu and CFG.menu.open and now - D.caught_at > 5) then D.caught_at = nil -- (the game over screen, or the load after it)
         elseif now - D.caught_at > D.CAUGHT_S then
