@@ -99,7 +99,17 @@ function V.grips()
         l = vrmod:is_action_active(g, vrmod:get_left_joystick()) == true
         r = vrmod:is_action_active(g, vrmod:get_right_joystick()) == true
     end)
+    if l and V.hand_full(true) then l = false end
+    if r and V.hand_full(false) then r = false end
     return l, r
+end
+-- (13.98, 25 Dec, the owner: "what went on with your review of the vr reloaded mod?") VR RELOADED, IF THE PLAYER HAS IT, uses the same grips: a magazine, a slide or an item held in a hand is held with the grip, and
+-- that must not begin a revive or open the left hand's keys here. It says so in globals of its own; they are only READ, nil without it. Not run with that mod or a headset.
+V.FULL_L = { "__vr_ammo_in_left_hand", "__vr_left_hand_pose_slide_active", "__vr_grab_hand_pose_lh_active", "__vr_inspect_hand_pose_lh_active" }
+V.FULL_R = { "__vr_grab_hand_pose_rh_active", "__vr_inspect_hand_pose_rh_active" }
+function V.hand_full(left)
+    for _, k in ipairs(left and V.FULL_L or V.FULL_R) do if rawget(_G, k) == true then V.n.hand_full = (V.n.hand_full or 0) + 1 return true end end
+    return false
 end
 
 function V.buzz(seconds, strength, left)

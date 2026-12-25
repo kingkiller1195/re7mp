@@ -41849,10 +41849,15 @@ function H.cabinet(c)
             local fsm = at and CFG.molded.machine_with(at:call("get_GameObject"), "OpenInventory")
             local st = fsm and CFG.gsync.state(fsm)
             if not st then return "its lock is not here" end
-            if st == "End" then return "free already" end
-            if not CFG.gsync.put(fsm, "End") then return "refused" end
+            local put = st == "End" or CFG.gsync.put(fsm, "End")
+            -- (13.98) SEEN in two copies: put in End, and the drawer was still off ("its drawer: free" in the log, InteractDrawer not switched on): the other player could not open it. It is switched on here itself.
+            local d = CFG.gsync.child(t:call("get_GameObject"), "InteractDrawer")
+            local dg = d and d:call("get_GameObject")
+            if not dg then return put and "its lock is open, no drawer found" or "refused" end
+            if dg:call("get_UpdateSelf") ~= true then dg:call("set_UpdateSelf", true) end
+            if dg:call("get_DrawSelf") ~= true then dg:call("set_DrawSelf", true) end
             H.bump("cabinets")
-            return "free (its lock was in " .. st .. ")"
+            return dg:call("get_UpdateSelf") == true and "free (its lock was in " .. st .. ")" or "still off"
         end
         t = t:call("get_Parent")
     end

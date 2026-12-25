@@ -188,7 +188,9 @@ L.execute(keep % 20 + "CFG.busy.busy = true c = CALLS " + keep % 5 + "quiet = CA
 ok(g.quiet and VH.w == 0, "while my game loads no joint is touched")
 L.execute("handlers = { [16] = function() end } local f = handlers[65] older = f == nil")
 ok(g.older and "local handler = netmsg.handlers[m.k]\n        if handler then" in src, "an older script has no handler for 65 and passes over it")
-ok("    all = { 60, 58, 59, 42, 43, 49, 55, 12, 9, 21, 22, 45, 46, 14, 34, 65 }" in src and "    once = { 65 }" in src, "routes: the host's hands go to everyone, sent once")
+import re
+kinds = lambda name: [int(x) for x in re.search(r"^    " + name + r" = \{([^}]*)\}", src, re.M).group(1).replace(" ", "").split(",") if x.isdigit()]
+ok(65 in kinds("all") and 65 in kinds("once"), "routes: the host's hands go to everyone, sent once") # (13.98: the lists grow, only 65 is asked for)
 
 # ---- room-scale walking
 L.execute(keep % 2 + "state.speed = 0.8 a = CFG.vrhands.sliding(NOW, { bank = 0, motion = 0 }) " + keep % 20 + "b = CFG.vrhands.sliding(NOW, { bank = 0, motion = 0 }) c = CFG.vrhands.sliding(NOW, { bank = 0, motion = 1 }) d = CFG.vrhands.sliding(NOW, { bank = 0, motion = 0 }) "

@@ -56,8 +56,9 @@ new('SH.at = "StartState_End" L0 = { { from = "SwitchOnCheck", to = "OpenEndChec
 
 # the cabinet
 new(cut("function GS.child(go, name)", "\nfunction GS.state(fsm)"))
-new('LOCK = M("Default", { Default = false, OpenInventory = false, End = false }) IR = O("ItemReaction") CAB = O("sm0250_ChainLocker01A_DrawerChainLock", nil, { O("InteractDrawer"), IR, O("Fsm_ChainLock", LOCK) }) C = { call = function() return IR end }')
-ok("Default" in L.eval(f"{H}.cabinet(C)") and L.eval("LOCK.at") == "End", "the fuse cabinet: its lock is put at its end, which frees the drawer"); ok(L.eval(f"{H}.cabinet(C)") == "free already", "once")
+new('DR = O("InteractDrawer") do local old = DR.call DON, DDR = false, false function DR:call(n, v) if n == "get_UpdateSelf" then return DON elseif n == "set_UpdateSelf" then DON = v elseif n == "get_DrawSelf" then return DDR elseif n == "set_DrawSelf" then DDR = v else return old(self, n, v) end end end LOCK = M("Default", { Default = false, OpenInventory = false, End = false }) IR = O("ItemReaction") CAB = O("sm0250_ChainLocker01A_DrawerChainLock", nil, { DR, IR, O("Fsm_ChainLock", LOCK) }) C = { call = function() return IR end }')
+ok("Default" in L.eval(f"{H}.cabinet(C)") and L.eval("LOCK.at") == "End" and L.eval("DON and DDR"), "the fuse cabinet: its lock is put at its end, and the drawer is really switched on (13.98: it was not)")
+L.execute("DON = false"); ok("free" in L.eval(f"{H}.cabinet(C)") and L.eval("DON"), "its lock at the end already, the drawer still off: switched on")
 
 # the attic's doors
 new('DOOR = O("sm0001_WoodDoor01A_DynamicRigidBody") IN = O("sm9054_breakbleWooddoor01A") OUT = O("sm9054_breakbleWooddoor01A", nil, { IN }) OUT.up, OUT.drawn = false, false O("sm9054_BreakableDoor00A_Combined", nil, { OUT, DOOR }) '
