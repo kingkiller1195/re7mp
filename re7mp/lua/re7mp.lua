@@ -10275,7 +10275,8 @@ local function find_enemy_roots(prev_list)
         local go = xf:call("get_GameObject")
         if go then
             local name = go:call("get_Name")
-            if type(name) == "string" and name:match("^[Ee][Mm]%d%d%d%d$") then
+            -- (14.01, SEEN) End of Zoe's swamp man is "Em6400CH92Battle" on the ship and "Em6400CH94Battle" at the end: not taken for an enemy, so each game fought its own
+            if type(name) == "string" and (name:match("^[Ee][Mm]%d%d%d%d$") or name:match("^Em6400CH9%dBattle$")) then
                 local rec = { name = name, go = go, xf = xf }
                 local oka, addr = pcall(go.get_address, go)
                 if oka and type(addr) == "number" then
@@ -12632,7 +12633,7 @@ CFG.pool = {
     garage = true, GARAGE_LO = 800, GARAGE_HI = 1100, GARAGE_TOL = 1,
     BOSS_END_HP = 1, -- (12.21) a boss whose host health is at or below this is left to each game (Jack 0, Mia 1)
     BOSS = { em2000 = true, em2100 = true, em3000 = true, em3100 = true, em3200 = true, em3300 = true, em3600 = true, em6000 = true,
-        em8000 = true, em8100 = true, em8500 = true, em8900 = true, em8940 = true, em3001 = true, em8001 = true }, -- (13.94: the last two are Nightmare's Jacks)
+        em8000 = true, em8100 = true, em8500 = true, em8900 = true, em8940 = true, em3001 = true, em8001 = true, em6400 = true }, -- (13.94: the last two are Nightmare's Jacks)
     -- (12.11) JACK IN THE BOATHOUSE (Em8100, and Em8000): "his health is judged differently because of the eyes" (the owner, 26 Nov). In the host's file the main health of Em8100 fell from 30000 to
     -- 6980 and the fight ended there (the story went 500 -> 600) with the boss still above 20%: what ends it is the eyes, not the number the pool copies. So the pool writes nothing into these.
     EYES = { em8000 = true, em8100 = true },
