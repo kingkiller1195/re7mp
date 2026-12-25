@@ -1999,10 +1999,8 @@ static void test_local_coop(const fs::path& tmp) {  // (13.91)
     CHECK(v.size() == 3 && v[0] == (LocalRect{0, 0, 960, 1080}) && v[1] == (LocalRect{960, 0, 960, 540}) && v[2] == (LocalRect{960, 540, 960, 540}));
     v = local_rects(LocalLayout::TopBottom, {hd}, 3);
     CHECK(v[0] == (LocalRect{0, 0, 1920, 540}) && v[1] == (LocalRect{0, 540, 960, 540}) && v[2] == (LocalRect{960, 540, 960, 540}));
-    v = local_rects(LocalLayout::SideBySide, {hd}, 4);
-    CHECK(v.size() == 4 && v[0] == (LocalRect{0, 0, 1280, 1080}) && v[1] == (LocalRect{1280, 0, 640, 360}) && v[3] == (LocalRect{1280, 720, 640, 360}));
-    v = local_rects(LocalLayout::TopBottom, {hd}, 4);
-    CHECK(v[0] == (LocalRect{0, 0, 1920, 720}) && v[1] == (LocalRect{0, 720, 640, 360}) && v[3] == (LocalRect{1280, 720, 640, 360}));
+    for (const auto lay : {LocalLayout::SideBySide, LocalLayout::TopBottom, LocalLayout::Screens})  // (13.995) four: a quarter each
+        CHECK(local_rects(lay, {hd}, 4) == (std::vector<LocalRect>{{0, 0, 960, 540}, {960, 0, 960, 540}, {0, 540, 960, 540}, {960, 540, 960, 540}}));
     for (const auto lay : {LocalLayout::SideBySide, LocalLayout::TopBottom})  // nothing of the screen is wasted, also on an odd one
         for (int n = 1; n <= kLocalMax; ++n) {
             long long area = 0;

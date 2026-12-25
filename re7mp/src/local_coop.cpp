@@ -256,8 +256,8 @@ std::string set_ini_keys(const std::string& text, const std::map<std::string, st
     return out;
 }
 
-// (13.95, the owner, 24 Dec: "the host/player one has the bigger window with vertical/horizontal so the space doesnt get wasted") Three: player 1 has half, 2 and 3 a quarter each. Four: player 1 has two
-// thirds and the others share the last third, on a 16:9 screen exactly 16:9 each. The last one in a row or column takes the odd pixels.
+// (13.95, the owner, 24 Dec: "the host/player one has the bigger window with vertical/horizontal so the space doesnt get wasted") Three: player 1 has half, 2 and 3 a quarter each.
+// (13.995, the owner, 25 Dec: "4 players must be equally divided amongst the screen") Four: a quarter each, 1 and 2 above, 3 and 4 below, whichever way the split is set. The last one in a row or column takes the odd pixels.
 std::vector<LocalRect> local_rects(LocalLayout layout, const std::vector<LocalRect>& screens, int players) {
     std::vector<LocalRect> out;
     if (screens.empty() || players < 1) return out;
@@ -269,7 +269,11 @@ std::vector<LocalRect> local_rects(LocalLayout layout, const std::vector<LocalRe
     };
     const auto share = [&](const LocalRect& s, int n, bool top) {
         if (n <= 2) return row(s, n, top);
-        const int all = top ? s.h : s.w, big = n == 3 ? all / 2 : all * 2 / 3;
+        const int big = (top ? s.h : s.w) / 2;
+        if (n == 4) {
+            row(LocalRect{s.x, s.y, s.w, s.h / 2}, 2, false);
+            return row(LocalRect{s.x, s.y + s.h / 2, s.w, s.h - s.h / 2}, 2, false);
+        }
         out.push_back(top ? LocalRect{s.x, s.y, s.w, big} : LocalRect{s.x, s.y, big, s.h});
         row(top ? LocalRect{s.x, s.y + big, s.w, s.h - big} : LocalRect{s.x + big, s.y, s.w - big, s.h}, n - 1, !top);
     };

@@ -1,11 +1,20 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.995 (25 Dec, pushed, NOT released), by Claude 2: four on one PC: equal quarters, bodies hidden when close
+
+- **Four games in a loaded save, for the first time** (started by the launcher, the owner's PC: 32 GB, 6 cores). Reserved 50.7 GB at most; the page file grew by about 13 GB. Frame limit and Light mode reach all of them, with 3 and with 4, also while playing; 120 is held at 60 with 3 or 4.
+- **Four players: a quarter of the screen each** (the owner: "4 players must be equally divided amongst the screen"), 1 and 2 above, 3 and 4 below, vertical or horizontal split. Three as before (player 1 half). "A screen each" with a second screen is unchanged: player 1 has one alone. SEEN: 1280x720 each on 2560x1440.
+- **A body that is too close is hidden for players 3 and 4 too** (the owner: "is the proximity hide working for 4 players??"; it was NOT: only the first other player's body had the rule, `CFG.mp.frame` used `close` for the stick figure alone). SEEN wrong and SEEN fixed in four games, and all back when apart. `p.close` keeps it hidden for 6 cm more, against flicker.
+- **60 fps is what the owner wants** ("30 fps is not great", "60 is usually the standard"). At the limit of 60 with Light mode: 2 games 58 to 60, 3 games 54 to 57, 4 games 46 to 51. The processor is the limit, not the graphics card.
+- **Where the script's time goes** (four games, standing still; `CFG.perf.marks` over 8 s, some parts counted twice): host about 9 ms a frame, joiners about 6, of 16.7. Largest that look avoidable: "flush messages" 1.25 ms in every game (`flush_messages` writes a 3 KB file up to 20 times a second, about 3 ms each time, in quiet play too: find who sends all the time), "phase: weapon mesh" 1.0 ms on the host against 0.08 elsewhere, "world modules" 0.8 to 1.0, "menu" 0.4. NOT changed: the message file is what online co-op runs on too.
+- **Rig:** `private-tests/local`: `four.py OUT` (all four windows in one picture), `pf.lua` (run twice: cost per part), `load3.py SLOT PLAYERS`.
+
 ## 13.994 (25 Dec, pushed, NOT released), by Claude 2: splitscreen frame limit and Light mode
 
 - **Launcher, Local / split screen page:** "Frame limit" (30, 40, 60, 120; starts at 60) and "Light mode", on the row of the name (`IDC_LOC_FPS`, `IDC_LOC_LIGHT`; ini `local_fps`, `local_light`). Sent in `re7mp_local.json` as `fps` and `light`; without them the script keeps its old rule.
 - **Script (`CFG.localcoop`):** `calm` keeps the chosen limit (never below 20; 3 and 4 players at most 60), `lighten` sets the game's upscaler to Performance and puts the earlier value back. That value is kept in `re7mp_light.json`, in case RE7 writes the changed one into its own settings. Both looked at once a second.
 - **SEEN, games started by the real launcher:** 60, 30, 120, 40 reached both games within 5 s, real frame rate the same; Light mode on and off while playing; both held after Stop, Start and a loaded save; 1280x1440 each without a frame; the normal game's `re7_config.ini` unchanged. Light mode saved 18 % of the graphics work there (17 to 19), 25 % in the first measurement.
-- **NOT tried:** 3 and 4 players with these options (only the page), two real players, other graphics cards.
+- **NOT tried:** two real players, other graphics cards. (3 and 4 games: 13.995.)
 - **Rig:** `private-tests/local`: `tick1.py ID` (a real click on a box), `lim.lua`, `gp.ps1`, `shut.ps1`. A first Start there writes `re7mp_ready.txt` into the splitscreen save folders: take it out afterwards.
 - **Launcher tests on Windows:** one check fails every time here, `core_tests.cpp:1344` (TCP: the joiner after the host went and came back), also in the version before this change (3 runs). Not looked into.
 - Design and numbers: `docs/superpowers/specs/2026-12-25-splitscreen-light-design.md`. Plan for the non-RT game: `docs/NON_RT_PLAN.md`.
