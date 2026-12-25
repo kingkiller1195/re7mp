@@ -25378,8 +25378,31 @@ function death.looks_like_execution(now)
     return false, pstat.hp == nil and "your health can't be read" or "health was 1 or less: a death by damage"
 end
 
+-- (14.01, 25 Dec) TWO PLAYERS IN TWO EPISODES. SEEN: a slip in the tape menu put one into "21" and the other into Daughters; Jack caught the one, the other was killed at the card table. A death counts
+-- only in the same episode, and both read where the other one is. The main game's chapters follow each other (12.150) and are left out; Jack's 55th (20 to 28) has its own (CFG.party).
+CFG.episodes = { [29] = "Bedroom", [30] = "21", [31] = "Nightmare", [32] = "Daughters", [34] = "Ethan Must Die", [35] = "Not a Hero", [37] = "End of Zoe", at = -100 }
+function CFG.episodes.other(now) -- the other player's episode when it is not mine, else nil
+    local mine, theirs = CFG.story.my_chapter(), CFG.story.their_chapter(now)
+    if CFG.mp.lobby4() or not mine or not theirs or mine == theirs then return nil end
+    return CFG.episodes[mine] and CFG.episodes[theirs]
+end
+function CFG.episodes.tick(now)
+    local E = CFG.episodes
+    if now - E.at >= 1 then
+        E.at = now
+        local ok, o = pcall(E.other, now)
+        local busy = not ok or not o or not peer_present(now) or (CFG.busy and CFG.busy.busy)
+        E.since = not busy and (E.since or now) or nil
+        E.name = not busy and o or nil
+    end
+    if E.name and now - E.since > 6 then
+        pcall(draw.text, string.format("%s is in another episode: %s. Go back to the menu and pick the same one.", state.remote_name or "The other player", E.name), 24, 140, 0xFF00D7FF)
+    end
+end
 local function apply_remote_death(who, kind)
     death.received = death.received + 1
+    local okep, ep = pcall(CFG.episodes.other, os.clock())
+    if okep and ep then death.last = who .. " died in another episode (" .. ep .. "): nothing happens here." chat_add("Death", death.last) return end -- (14.01)
     -- (13.34) with 3 or 4 players a death reaches everyone and says who sent it: "|h" the host, "|j" a joiner. From two players it is the other one (the host, for a joiner).
     local from_host = state.role ~= "host"
     local k, from = tostring(kind):match("^(%a+)|([hj])$")
@@ -25766,6 +25789,8 @@ end
 function CFG.retry.on_message(payload, now)
     local R = CFG.retry
     if (payload ~= "go" and payload ~= "save" and payload ~= "cont") or not R.on then return end
+    local okep, ep = pcall(CFG.episodes.other, now)
+    if okep and ep then R.note("the other player started again in another episode (" .. ep .. ")") return end -- (14.01)
     R.n.heard = R.n.heard + 1
     -- (13.99) Jack's 55th Birthday starts a round again by a call of its own, which CFG.party tells. SEEN: with this restart on top the joiner stayed on the loading picture for good
     local okp, party = pcall(CFG.party.playing)
@@ -25796,6 +25821,7 @@ function CFG.retry.update(now)
     pcall(R.cont_tick, now) -- (13.39)
     pcall(R.prompt_tick, now) -- (13.54)
     pcall(R.tape_tick, now) -- (14.01)
+    pcall(CFG.episodes.tick, now) -- (14.01)
     if R.pending_at then
         if now - R.pending_at > R.PEND_S then R.pending_at = nil
         elseif not busy then
