@@ -1,5 +1,16 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.999 (25 Dec, pushed, NOT released), by Claude 2: the untried parts of alpha 66 and some older fixes, tried
+
+- **Fixed: the cut-off hand grew back.** With one of the four new characters the whole hand was drawn while Ethan's was cut off. Now Ethan is back for that time, as for the hurt leg (`CFG.myself.want`, `CFG.armcut.read_mine`). SEEN with the state set by hand, not in the story.
+- **Fixed: one missing character blocked all of them.** Without End of Zoe the infected Zoe's files never load; after 5 tries no character worked for the session. Now only that one is given up after 2 tries, said on screen, tried again when chosen anew (`S.bad`, `BAD_MAX`). SEEN with a file name that does not exist: no crash, Ethan in both games, Jack works afterwards.
+- **Fixed: the two red lines of a downed player lay over each other;** the second one names F8 now. The new place itself was not looked at.
+- **SEEN, no change (own body as the four characters):** healing (all four), a down, bleeding out, spectating (nothing left hanging), F8 revive, a shared Retry (back after 0.5 to 2 s), ladder (same picture as Ethan), crank, seven quits to the title and back in each copy. Still not seen: tapes, a headset.
+- **SEEN for the first time: Ethan's friend (13.69, 13.70)** in one copy with `re7mp_cli --loopback`: he loads, follows, copies the gun, takes ammunition and medicine, shot a Molded dead (15 hits, 1 reload), heals at 40 % and below, helps up in 5 s with Molded around, gives things back, is hurt once per swing (32 while blocking, 80 otherwise).
+- **SEEN: crank let go by a real Molded hit** (13.84): the joiner's crank stops with it and can be used again. **Shadow puzzle (13.65), the axe in the yard:** the camera 14 m under the ground, the body stays at the board for the other player.
+- **A crash that is the rig's:** `giveid.lua` (an item made by script, then `Inventory.addItem`) crashes the copy at the next quit to the title, again on the first repeat. The mod has not done that since 9.33.
+- **Rig:** `solo.py SLOT [CHARACTER]` (one copy with Ethan's friend), `qloop.py` (quit and continue, many times), `film.sh OUT N CMD`, `lad2.sh`, `limb.lua`, `healkey.lua`, `frs.lua` / `frh.lua` / `frq.lua`, `prw.lua`, `mturn.ps1` (turns the view sideways).
+
 ## 13.998 (25 Dec, v0.13 alpha 66), by Claude 2: six more balancing options, and chainsaw Jack's toughness counts for the chainsaw
 
 - **Chainsaw Jack: "tougher" never counted where he dies** (the owner: "I also dont think jacks chainsaw fight health is increasing"). Read in re7.exe: with the core open his hits go to `app.Em8010.Em8010Core.calcDamage`, which gives back the plain damage: no AttackRate, no difficulty step. Only his stagger (on his feet) was scaled. `CFG.bal.core_install` scales the hit on its way in, in both games, by our part alone (`core_k`). SEEN in two copies with him awake and the core set open, a hit of 100: before / off 100, chainsaw 160 % with bosses 80 % = 50, 250 % = 32, the same on host and joiner. His health NUMBER does not change: hits take less of it. NOT tried: a whole fight, real chainsaw swings.

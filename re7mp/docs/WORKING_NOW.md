@@ -10,7 +10,11 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 25 Dec, Claude 2: 13.998 = v0.13 alpha 66 released (with 13.997). START HERE
+### 25 Dec, Claude 2: 13.999 pushed, NOT released. START HERE
+
+- Cut-off hand, a character whose files are missing, the downed player's two lines; Ethan's friend, crank and shadow puzzle seen working: HANDOFF_NOTES, 13.999. Next free: 13.9991, alpha 67 (ask), message kind 85.
+
+### 25 Dec, Claude 2: 13.998 = v0.13 alpha 66 released (with 13.997)
 
 - Six more balancing options; chainsaw Jack's toughness now counts for the chainsaw: HANDOFF_NOTES, 13.998. The chainsaw fight waits for the owner's playtest. Next free: 13.999, alpha 67 (ask), message kind 85.
 
