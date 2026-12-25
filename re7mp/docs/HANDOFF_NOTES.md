@@ -1,5 +1,18 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.99 (25 Dec, v0.13 alpha 62), by Claude 2: Ethan Must Die, Jack's 55th Birthday, a Versus line on the title's recorder
+
+- **Ethan Must Die (`CFG.imd`, chapter 34, message 81). Played from start to "ETHAN SURVIVED" in two linked copies, both ending with the same time.**
+  - The player is `Pl0000_IMD` and was never recognised: no body, no health, nothing. Now in `is_player_name`, `CFG.who.of_object`, `CFG.who.in_dlc`. Its Molded are `Em4200_EMD_BIG` and so on.
+  - The 57 box spots were drawn by each game for itself (38 against 39 used, other kinds). The host's draw is sent (`b|seed|one sign a spot`), the joiner's differing boxes are thrown away and made again; what is in a box comes from the seed and the spot (`getDropItemInstance`, `getRandF`), so both find the same. What falls out is each player's own (`items.crate_note`).
+  - Shared: broken boxes, bombs that look like boxes, the legendary chest, gas traps, wire bombs, turrets. A trap used up while the other game has not loaded that room is put away there later, without a blast.
+  - Seen by itself, with no work: level scripts 0 to 600, enemies, their health and kills, the greenhouse key, Marguerite, both dying, Retry (a new draw, the same for both).
+  - Known: the fat Molded on the hall's balcony can not be killed before it wakes (the game's own rule, the host's own hits neither).
+- **Jack's 55th Birthday (`CFG.party`, chapters 20 to 29, message 82).** The player is `Pl2000_Birthday`, the Molded `Em4000Extra`: neither was known.
+  - The other player's menu follows into the same stage (its own OK, asked for it; a stage not won yet is open while following), the party starts for both when one crosses the line, gates let Molded out for both, a time bonus stops both clocks, the joiner's clock is moved to the host's when it is off by more than 0.7 s (`LimitTime`).
+  - Food is there once (`items.name_shared`: food + digits). A meal needs nothing: the item use sync repeats it. Told a second time it counted twice, so `DeliverPoint` and `Em3090` are in `GS.SKIP_NAMES`.
+- **Versus mode (`CFG.versus`):** an entry with step 0 in the title list's own `_StepParam`; the game does nothing for step 0. Its words are written on the recorder, OK shows UNDER CONSTRUCTION for 3 s. Seen.
+
 ## 13.98 (25 Dec, v0.13 alpha 61), by Claude 2: the garage car's key for both, Resident Evil 8's bug report, more of the untested fixes tried
 
 - **The car key (the owner: "Make the car key a shared item too").** One pick-up, a key for both. Each needs their own: WaitPlayerInCar asks the bag of the one in the seat, PlayerStartEngine takes the key out of it. `items.COPY_NAMES` / `items.take_mine`: the other game runs the game's own pick-up (`InteractObjectBase.insertInventry`) on its own lying key; no room = it stays lying there. A key left over is taken out when the fight is over (`items.copy_over`). A BioRand seed: each player's own, as before. SEEN: host picks up, the joiner has one 0.04 s later, gets in, starts the engine, drives; the host stays free. Seen by hand only: the left-over key taken out.

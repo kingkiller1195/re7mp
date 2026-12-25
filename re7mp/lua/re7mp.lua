@@ -3902,6 +3902,7 @@ local function is_player_name(n)
     if type(n) ~= "string" then return false end
     -- (13.99, 25 Dec) "Pl0000_IMD": Ethan Must Die (chapter 34). SEEN in two copies: no player found there at all, so no body, no health, nothing of the other player in the whole mode
     return n:match("^Pl%d%d%d%d$") ~= nil or n:match("^Pl%d%d%d%d_Chapter[%d_]+$") ~= nil or n:match("^Pl%d%d%d%d_IMD$") ~= nil
+        or n:match("^Pl%d%d%d%d_Birthday$") ~= nil -- (13.99) Jack's 55th Birthday: the same there
 end
 
 local ITEM_MSG = 3
@@ -4046,6 +4047,7 @@ function items.name_shared(id)
     if items.SHARE_EXCEPT[l] then return false end
     if CFG.biorand and CFG.biorand.own(id) then return false end -- (13.60) on a BioRand seed; never so in normal play
     if items.SHARE_NAMES[l] == true then return true end
+    if l:find("^food%d+$") then return true end -- (13.99) Jack's 55th Birthday: he is fed by both, so the food is there once
     for _, w in ipairs(items.SHARE_WORDS) do
         if l:find(w, 1, true) then return true end
     end
@@ -10145,7 +10147,7 @@ function CFG.mold.add(scene, out, old, now)
             -- (12.169, 18 Dec, the owner: "the 2 big molded at the end of the mine arent synced at all and are invisible") A BODY NAMED Em4200_Big / Em4200_Small. The joiner's 12.166 file:
             -- "Em4200_Big came out ... (spawn point 22f26d49ef8f)", and nothing after: only a bare Em#### was taken here, so these two never got their point's id in their name and the
             -- joiner never took them as copies. A name with a word after the family is taken too, under its family (Em4200).
-            local fam0 = type(base) == "string" and (base:match("^([Ee][Mm]%d%d%d%d)$") or base:match("^([Ee][Mm]%d%d%d%d)_%a+$") or base:match("^([Ee][Mm]77%d%d)Blade$") or base:match("^([Ee][Mm]%d%d%d%d)_EMD_%a+$")) or nil -- (13.99: Em4200_EMD_BIG)
+            local fam0 = type(base) == "string" and (base:match("^([Ee][Mm]%d%d%d%d)$") or base:match("^([Ee][Mm]%d%d%d%d)_%a+$") or base:match("^([Ee][Mm]77%d%d)Blade$") or base:match("^([Ee][Mm]%d%d%d%d)_EMD_%a+$") or base:match("^([Ee][Mm]%d%d%d%d)Extra$")) or nil -- (13.99: Em4200_EMD_BIG)
             if fam0 and fam0 ~= base then base = fam0 end
             if okn and oka and type(base) == "string" and type(addr) == "number" and base:match("^[Ee][Mm]%d%d%d%d$") then
                 local rec = by_addr[addr]
@@ -25692,6 +25694,9 @@ function CFG.retry.on_message(payload, now)
     local R = CFG.retry
     if (payload ~= "go" and payload ~= "save" and payload ~= "cont") or not R.on then return end
     R.n.heard = R.n.heard + 1
+    -- (13.99) Jack's 55th Birthday starts a round again by a call of its own, which CFG.party tells. SEEN: with this restart on top the joiner stayed on the loading picture for good
+    local okp, party = pcall(CFG.party.playing)
+    if okp and party then R.thaw() R.note("the other player starts the party again (CFG.party)") return end
     if payload == "cont" then -- (13.39) see cont_tick
         if R.cont_told_at and now - R.cont_told_at < 10 then R.n.echo = R.n.echo + 1 R.note("the other player pressed Continue as I did") return end
         R.shared_at = now
@@ -28292,6 +28297,7 @@ dbg.extra = function()
         retry_together = CFG.retry and CFG.retry.report() or nil, -- 12.166
         lucas_tv = CFG.tvask and CFG.tvask.report() or nil, -- (13.97)
         ethan_must_die = CFG.imd and CFG.imd.report() or nil, -- (13.99)
+        birthday_party = CFG.party and CFG.party.report() or nil, -- (13.99)
         tape_join = CFG.tapejoin and CFG.tapejoin.report() or nil, -- 12.25: asking the other player to join a tape
         dlc_starts = { methods = RE7.dlc_methods, held_now = RE7.dlc_name, getters_read = RE7.dlc_getters, calls = RE7.dlc_calls }, -- (12.31i) the GameManager.newGameRequest_* methods found and what is done with each
         event_ends = CFG.evend and CFG.evend.report() or nil, -- 12.26: the game's event and fight ends copied to the other player
@@ -31282,7 +31288,7 @@ function CFG.who.of_object(name)
     if type(name) ~= "string" then return nil end
     for _, c in ipairs(CFG.who.LIST) do
         for _, n in ipairs(c.player) do
-            if name == n or name:match("^" .. n .. "_Chapter[%d_]+$") or name == n .. "_IMD" then return c.key end
+            if name == n or name:match("^" .. n .. "_Chapter[%d_]+$") or name == n .. "_IMD" or name == n .. "_Birthday" then return c.key end
         end
     end
     return nil
@@ -31300,7 +31306,7 @@ end
 function CFG.who.in_dlc()
     local n = mgr.player_name
     if type(n) ~= "string" then return nil end
-    if n:find("_Chapter7", 1, true) or n:find("_IMD", 1, true) then return true end -- (13.99)
+    if n:find("_Chapter7", 1, true) or n:find("_IMD", 1, true) or n:find("_Birthday", 1, true) then return true end -- (13.99)
     local p = CFG.who.playing()
     return p == "zoe" or p == "chris" or p == "joe"
 end
@@ -41932,7 +41938,8 @@ CFG.gsync = { MSG = 40, on = true, EVERY = 0.05, SCAN_S = 4, SCAN_BATCH = 120, M
     -- first and was set there at 2407.0, skipping what the press itself does (the switch, the shutter going up), and the press, played on the stand-in 4 s later (2411.2, "count 0 -> 1"),
     -- found the machine already at its end: no shutter, and the host's own presses (2423-2424) did nothing either. The button sync's press alone now runs it, as the game does.
     -- (13.11) what one player sees through the glasses, and the balloons hidden while a lock's screen is open, are each game's own
-    SKIP_NAMES = { ["0_OpeningStart"] = true, -- (13.94) Daughters: the news film and the start of the first scene. Seen: the first to load told "film over" 16 s into the other's 39 s, whose scene then never came
+    SKIP_NAMES = { ["DeliverPoint"] = true, ["Em3090"] = true, -- (13.99) Jack's 55th Birthday: his table and he himself: a meal is repeated by the item use sync, once
+        ["0_OpeningStart"] = true, -- (13.94) Daughters: the news film and the start of the first scene. Seen: the first to load told "film over" 16 s into the other's 39 s, whose scene then never came
         ["200_TvHint_SE"] = true, ["200_TvHint_GlassesCheck"] = true, ["200_WordLockAfter_BalloonOff"] = true,
         ["1040_TvHint_SE"] = true, ["1040_TvHint_GlassesCheck"] = true, ["1040_WordLockAfter_BalloonOff"] = true, -- (13.12) the same three in Ethan's own birthday room
         -- (13.12, 19 Dec, the owner: "my game froze when the host triggered to inject jack to kill him") JACK'S LAST GRAB RUNS BY ITSELF IN EACH GAME. The joiner's file: the host's step
@@ -62220,6 +62227,163 @@ net_on(CFG.scrap.MSG, function(payload)
     end
 end)
 
+-- (13.99, 25 Dec, the owner: "don't forget ... jacks 55th birthday") JACK'S 55TH BIRTHDAY, ONE PARTY FOR BOTH. SEEN in two copies: the host picked a stage and the joiner stayed in the menu; the player (Pl2000_Birthday)
+-- was not known, so there was no body. READ in re7.exe: the menu's OK ends in BirthdayTransitionController.requestStageJump; the red line calls BirthdayGameMaster.notifyGameStart; Jack's meals need
+-- nothing here: food used on his table is repeated by the item use sync (told twice it counted twice, SEEN); the clock is BirthdayTimer (its bonus for kills goes to whoever killed); a Molded is let out or put away by a gate that only knows its own player
+-- (BirthdayMoldGenerator.requestResume / requestSuspend). So these are told, and the host's clock is the one that counts.
+-- s|menu line   g (the line is crossed)   b|seconds won   t|ms left   r|x|y|z and p|x|y|z (a gate lets out / puts away)   a (once more)   q (back to the menu)
+CFG.party = { on = true, MSG = 82, WANT_S = 90, CLOCK_S = 2, CLOCK_OFF_MS = 700, at = -100, out = {}, theirs = {}, mine = {}, lines = {}, n = { stage = 0, followed = 0, started = 0, clock = 0, gates = 0, again = 0, failed = 0 } }
+do
+local P = CFG.party
+function P.note(text)
+    P.lines[#P.lines + 1] = string.format("%.1f %s", os.clock(), text)
+    while #P.lines > 40 do table.remove(P.lines, 1) end
+    pcall(say, "birthday party: " .. text)
+end
+function P.master() return sdk.get_managed_singleton("app.BirthdayGameMaster") end
+function P.playing() -- the mode is on in my game (the master is there from its menu on)
+    local ch = CFG.story.my_chapter()
+    if not ch or ch < 20 or ch > 29 then return false end
+    local m = P.master()
+    return m ~= nil and m:call("get_PlayBirthday") == true
+end
+function P.menu()
+    for _, c in ipairs(CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.BirthdaySelect"))) or {}) do
+        if c:call("get_GameObject"):call("get_Update") == true then return c end
+    end
+end
+function P.send(text) if peer_present(os.clock()) then net_send(P.MSG, text) end end
+function P.key(g) local q = g:call("get_GameObject"):call("get_Transform"):call("get_Position") return string.format("%.1f|%.1f|%.1f", q.x, q.y, q.z), q end
+function P.install()
+    local function hook(t, m, pre, post)
+        local td = sdk.find_type_definition(t)
+        local x = td and td:get_method(m)
+        if x and pcall(sdk.hook, x, pre or function() end, post or function(r) return r end) then P.hooked = (P.hooked or 0) + 1 else P.missing = (P.missing or "") .. " " .. m end
+    end
+    hook("app.BirthdayTransitionController", "requestStageJump", function()
+        pcall(function()
+            local me = P.menu()
+            local i = me and me:get_field("_ScrollList"):call("get_Element"):call("get_SelectedIndex")
+            P.theirs, P.mine, P.gate, P.begun = {}, {}, nil, nil
+            if not i or P.following then P.following = nil return end
+            P.n.stage = P.n.stage + 1
+            P.send("s|" .. i)
+        end)
+    end)
+    hook("app.BirthdayGameMaster", "notifyGameStart", nil, function(r) P.begun = true if not P.force then P.out[#P.out + 1] = "g" end return r end)
+    -- (the bonus for a kill goes to the one whose shot it was, by its weapon. SEEN: it stops the clock for that many seconds, so both games run it)
+    hook("app.BirthdayTimer", "addBonusTime", function(args)
+        if P.force then return end
+        pcall(function() local v = sdk.to_float(args[3]) if v > 0 and v < 600 then P.hold = os.clock() + 3 P.out[#P.out + 1] = string.format("b|%.3f", v) end end)
+    end)
+    hook("app.BirthdayTransitionController", "requestBirthdayRestart", function() P.theirs, P.mine, P.begun = {}, {}, nil if not P.force then P.out[#P.out + 1] = "a" end end)
+    hook("app.BirthdayTransitionController", "requestBirthdayQuit", function() if not P.force then P.out[#P.out + 1] = "q" end end)
+    hook("app.BirthdayMoldGenerator", "requestResume", function(args)
+        if P.force then return end
+        pcall(function() local k = P.key(sdk.to_managed_object(args[2])) if not P.mine[k] then P.mine[k] = true P.out[#P.out + 1] = "r|" .. k end end)
+    end)
+    hook("app.BirthdayMoldGenerator", "requestSuspend", function(args)
+        if P.force then return end
+        local skip = false
+        pcall(function() local k = P.key(sdk.to_managed_object(args[2])) P.mine[k] = nil P.out[#P.out + 1] = "p|" .. k skip = P.theirs[k] == true and peer_present(os.clock()) end)
+        if skip then P.n.kept = (P.n.kept or 0) + 1 return sdk.PreHookResult.SKIP_ORIGINAL end -- (the other one is still in there)
+    end)
+    -- OK in the menu, asked for the follower; and a stage the follower has not won yet is open while it follows
+    hook("app.UICommand", "isSatisfy", function(args) P.asked = P.press and os.clock() < P.press and (sdk.to_int64(args[3]) & 0xFFFFFFFF) == CFG.versus.ok_id end, function(r)
+        if P.asked then P.asked = nil return sdk.to_ptr(1) end
+        return r
+    end)
+    hook("app.BirthdayGameData", "ckGetStage", nil, function(r) if P.press and os.clock() < P.press + 2 then return sdk.to_ptr(1) end return r end)
+end
+function P.job(what, f)
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+        P.force = true
+        local ok, err = pcall(f)
+        P.force = nil
+        if not ok then P.n.failed, P.last_error = P.n.failed + 1, what .. ": " .. tostring(err):sub(1, 140) end
+        P.note(what .. (ok and "" or ": failed"))
+    end
+end
+function P.generator(k)
+    if not P.gate then
+        P.gate = {}
+        for _, g in ipairs(CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.BirthdayMoldGenerator"))) or {}) do
+            local key = P.key(g)
+            P.gate[key] = P.gate[key] or {}
+            table.insert(P.gate[key], g)
+        end
+    end
+    return P.gate[k]
+end
+function P.clock() -- ms left, and the timer
+    local t = P.master():call("get_TimerService")
+    return t and tonumber(t:get_field("CurrentTimeleft")), t
+end
+function P.tick(now)
+    if not P.on or now - P.at < 0.2 then return end
+    P.at = now
+    if not P.playing() then P.out, P.want = {}, nil return end
+    for _, x in ipairs(P.out) do P.send(x) end
+    P.out = {}
+    if P.want then -- the stage the other one went into
+        if now > P.want.till then P.note("the other player's stage: my menu did not come up in time") P.want = nil
+        else
+            local me = P.menu()
+            if me and not (P.press and now < P.press + 3) then
+                local l = me:get_field("_ScrollList"):call("get_Element")
+                if l:call("get_SelectedIndex") ~= P.want.line then l:call("set_SelectedIndex", P.want.line)
+                else
+                    P.following, P.press = true, now + 0.6
+                    P.tries = (P.tries or 0) + 1
+                    P.note("the other player went into stage " .. P.want.line .. ": following")
+                end
+            elseif not me and P.press then P.want, P.press, P.tries = nil, nil, nil P.n.followed = P.n.followed + 1 end
+        end
+    end
+    if P.begun and state.role ~= "join" and now - (P.clock_at or -100) >= P.CLOCK_S then
+        P.clock_at = now
+        local ms = P.clock()
+        if ms then P.send("t|" .. math.floor(ms)) end
+    end
+end
+function P.receive(text)
+    text = tostring(text)
+    if not P.on or not P.playing() then return end
+    local k, rest = text:sub(1, 1), text:sub(3)
+    if k == "s" then P.want = { line = tonumber(rest) or 0, till = os.clock() + P.WANT_S } P.press = nil
+    elseif k == "g" then
+        if not P.begun then P.n.started = P.n.started + 1 P.job("the other player crossed the line: the party starts here too", function() P.master():call("notifyGameStart") end) end
+    elseif k == "b" and P.begun then
+        local v = tonumber(rest)
+        if v then P.n.bonus = (P.n.bonus or 0) + 1 P.hold = os.clock() + 3 P.job("the other player won " .. rest .. " s", function() local _, t = P.clock() t:call("addBonusTime", v) end) end
+    elseif k == "t" and P.begun and state.role == "join" and os.clock() > (P.hold or 0) then
+        local want, have, t = tonumber(rest), P.clock()
+        if want and have then
+            P.off = want - have
+            if math.abs(P.off) > P.CLOCK_OFF_MS then P.n.clock = P.n.clock + 1 P.set_clock(t, P.off) end
+        end
+    elseif k == "r" or k == "p" then
+        local g = P.generator(rest)
+        P.theirs[rest] = k == "r" or nil
+        if g and (k == "r" or not P.mine[rest]) then
+            P.n.gates = P.n.gates + 1
+            for _, x in ipairs(g) do P.job((k == "r" and "their gate lets Molded out: " or "their gate puts Molded away: ") .. rest, function() x:call(k == "r" and "requestResume" or "requestSuspend", nil) end) end
+        end
+    elseif k == "a" or k == "q" then
+        P.n.again = P.n.again + 1
+        P.theirs, P.mine, P.begun = {}, {}, nil
+        P.job(k == "a" and "the other player starts the stage again: here too" or "the other player left the stage: here too", function() P.master():call("get_TransitionService"):call(k == "a" and "requestBirthdayRestart" or "requestBirthdayQuit") end)
+    end
+end
+function P.set_clock(t, off) -- (time left = LimitTime less the stopwatch: the limit is moved)
+    local l = t:get_field("LimitTime")
+    local ms = tonumber(l:call("get_TotalMilliseconds"))
+    t:set_field("LimitTime", sdk.find_type_definition("System.TimeSpan"):get_method("FromMilliseconds"):call(nil, ms + off))
+end
+function P.report() return { on = P.on, hooked = P.hooked, missing = P.missing, begun = P.begun, counts = P.n, clock_off_ms = P.off, last_error = P.last_error, lines = P.lines } end
+end
+pcall(CFG.party.install)
+net_on(CFG.party.MSG, function(text) pcall(CFG.party.receive, text) end)
 -- (13.99, 25 Dec, the owner: "you should add a menu spot in the main menu tape recorder that has the versus mode placeholder and if someone presses it, it says under construction") VERSUS MODE, A PLACE FOR IT.
 -- READ in re7.exe: the title's list (app.TitleSubMenu) takes its lines from _StepParam (step, message ids), and updateStepMain does nothing at all on OK when a line's step is 0. So one more entry with step 0
 -- stands behind "Extra Content" and can not start or break anything. Its words are written on the recorder's own display; on OK they are "UNDER CONSTRUCTION" for SAY_S.
@@ -64041,7 +64205,7 @@ re.on_frame(function()
     pcall(CFG.pick.near_step, now) -- (9.31: the objects near a pickup)
     update_lobby(now)
     PF.mark("pickup+lobby")
-    pcall(CFG.busy.update, now) pcall(CFG.together.tick, now) pcall(CFG.daughters.tick, now) pcall(CFG.imd.tick, now) pcall(CFG.versus.tick, now) pcall(CFG.traps.tick, now) pcall(CFG.waves.tick, now) pcall(CFG.scrap.tick, now) pcall(CFG.bedroom.tick, now) -- (13.94) (9.40: is the game loading? the world modules wait for it)
+    pcall(CFG.busy.update, now) pcall(CFG.together.tick, now) pcall(CFG.daughters.tick, now) pcall(CFG.imd.tick, now) pcall(CFG.versus.tick, now) pcall(CFG.party.tick, now) pcall(CFG.traps.tick, now) pcall(CFG.waves.tick, now) pcall(CFG.scrap.tick, now) pcall(CFG.bedroom.tick, now) -- (13.94) (9.40: is the game loading? the world modules wait for it)
     pcall(CFG.fade.update, now) -- (12.6: the black-screen watchdog)
     pcall(CFG.movie.update, now) -- (12.23: the stuck full-screen-movie flag: black screen, no menus)
     pcall(CFG.real.timer_tick, now) -- (13.54: the other player is shown when the opening is over)
