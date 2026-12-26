@@ -1350,10 +1350,10 @@ void show_friend_picker(const std::vector<SteamFriendInfo>& list) {
         return c;
     };
     child(L"STATIC", L"Pick the friend to play with. \"Invite through Steam\" sends them a game invite in their Steam chat; when they accept, their launcher "
-                     L"fills in your ID and asks them to join.", 0, 0, 12, 10, 410, 36, -1);
-    g_fp.search = child(L"EDIT", L"", ES_AUTOHSCROLL | WS_TABSTOP, WS_EX_CLIENTEDGE, 12, 52, 410, 24, 201);
+                     L"fills in your ID and asks them to join.", 0, 0, 12, 10, 410, 54, -1);  // (13.9997: three lines; at 36 the third was cut off)
+    g_fp.search = child(L"EDIT", L"", ES_AUTOHSCROLL | WS_TABSTOP, WS_EX_CLIENTEDGE, 12, 68, 410, 24, 201);
     SendMessageW(g_fp.search, EM_SETCUEBANNER, TRUE, reinterpret_cast<LPARAM>(L"Search your friends"));
-    g_fp.list = child(L"LISTBOX", L"", LBS_OWNERDRAWFIXED | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP, WS_EX_CLIENTEDGE, 12, 84, 410, 390, 202);
+    g_fp.list = child(L"LISTBOX", L"", LBS_OWNERDRAWFIXED | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT | WS_VSCROLL | WS_TABSTOP, WS_EX_CLIENTEDGE, 12, 100, 410, 374, 202);
     g_fp.invite = child(L"BUTTON", L"Invite through Steam", BS_DEFPUSHBUTTON | WS_TABSTOP, 0, 12, 484, 160, 30, 203);
     g_fp.use = child(L"BUTTON", L"Use this friend", BS_PUSHBUTTON | WS_TABSTOP, 0, 180, 484, 140, 30, 204);
     child(L"BUTTON", L"Close", BS_PUSHBUTTON | WS_TABSTOP, 0, 328, 484, 94, 30, 205);

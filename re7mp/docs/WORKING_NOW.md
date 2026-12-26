@@ -4,13 +4,17 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 26 Dec | the held player's body against Mia's animation, the ladder twitch (`re7mp.lua`), the friend picker's text (`gui_win.cpp`) | 13.9997 |
+| - | - | nothing claimed | - |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 26 Dec, Claude A: 13.9996 = v0.13 alpha 71 released. START HERE
+### 26 Dec, Claude A: 13.9997 pushed, NOT released. START HERE
+
+- Held body in step with the enemy, ladder twitch, friend picker text: HANDOFF_NOTES, 13.9997. Not run in a game. **Next:** the owner's playtest of Mia's holds and a ladder; both players need it. Next free: 13.9998, alpha 72 (ask), message kind 91.
+
+### 26 Dec, Claude A: 13.9996 = v0.13 alpha 71 released
 
 - Up to 4 players over an IP address (Radmin VPN), Mia 125/125 for two: HANDOFF_NOTES, 13.9996. **Next:** a real Radmin session with 3 or 4 PCs, all on this build. Next free: 13.9997, alpha 72 (ask), message kind 91.
 

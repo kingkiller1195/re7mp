@@ -1,5 +1,16 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.9997 (26 Dec, pushed, NOT released, not run in a game), by Claude A: Ethan's body in step with an enemy's hold, the ladder twitch, the friend picker's text
+
+Evidence: the owner's pictures and log of 26 Dec (03:04, 13.9994, the owner was the joiner), and the game's motion lists.
+
+- **Held body behind Mia.** In the log her half of a hold began at 18.63, the body heard of it at 18.85 and moved at 19.23 (up to 0.3 s before the clip is told, 0.3 s of `START_DELAY_S`), then ran at speed 1 beside a boss at 1.05. READ in the files: `.._Finish_PL` and `.._Finish_EM` have the same numbers and lengths. Now: told at once (`S.fresh`, read every 0.08 s), no start delay, and the body follows the frame of the enemy beside it (`CFG.jack.holder_frame`, `pace`). For every enemy whose hold is a list under `Animation/Enemy/`.
+- **The knife catch never played** ("KnifeCatch_Loop_Tree ... not played"): a tree of three loops. Its middle one, `.._Loop_PL`, plays now (number 10 -> 11).
+- **Ladder twitch.** READ in `Ladder.motlist` (Up_L, Down_L, 30 frames): the clip lifts the hip 0.17 m until frame 10, the game moves the object 0.3 m from frame 12 to 22. The place is shown `root_delay` late (0.21 s in the log), the clip was not. The climber tells rung, frame and clock now (event "lad", 12 a second on a ladder); the body shows the frame of the moment whose place it stands on (`CFG.jack.lad_now`). With an older script on the other side: the old way.
+- **Friend picker:** its text needs three lines, the box held two.
+- **Only simulated** (`tools/lua_1399_step.py`, the real functions, the game's curve, 60 to 180 ms on the way): the hip fell back by 18.5 cm on a rung before, 3.2 cm now, 4.0 cm in the climber's own game; a hold at 1.05 stays within 1 frame. **NOT tried:** the running game, two copies, players 3 and 4 (`CFG.crew` draws them its own way: unchanged).
+- **Read next** (`motion_banks.scripted_moves.counts`): `hold_followed` against `hold_alone`, `pace_jumps`, `pace_worst`, `lad_sent`, `lad_got`.
+
 ## 13.9996 (26 Dec, v0.13 alpha 71, the owner's word), by Claude A: up to 4 players over an IP address (Radmin VPN); Mia 125/125 for two
 
 - **Host / Join is a lobby for up to 4 now.** Before, one `TcpTransport` held one joiner, and only Steam and local co-op had the lobby. New `src/ip_link.*`: an `ISteamApi` over TCP (as `local_link.hpp` is one in memory), so the lobby, Kick, Give host and players 3 and 4 are the same code as over Steam (`Config::ip_lobby`). Joiners type the host's IP; the host's "Allow only" box stays optional and takes several addresses (commas). The launcher shows the host's own Radmin address beside Host / Join. No "4 players" box to tick for it.
