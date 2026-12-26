@@ -2,6 +2,27 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 68
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 68. These changes were tried in two linked copies of the game on one PC, not yet in a normal online session.
+
+**New: speedrun mode**
+
+- The host opens the in-game menu (Insert), ticks "Speedrun mode" under "Speedrun", and you start a new game. A clock with eight splits appears in the top left, the same for everyone.
+- **The clock starts when you have both stepped out of the car.** A split counts when the first of you finishes a part, and the clock stops when the first of you gets the ending movie. It pauses while anybody loads.
+- Your best times are kept on each PC, for each difficulty and number of players. Later runs show in green or red how far ahead or behind you are.
+- Balancing, extra supplies and being pulled to the other player are off during a run. Teleporting with F4 makes the run not valid; it warns you first. If a door locks one of you out, F4 is free for 60 seconds.
+- **We have not played a whole run yet**, and it has not been tried with 3 or 4 players. Please tell us if a split comes at the wrong moment.
+
+**Marguerite**
+
+- **Fixed: on Mia's tape she kept walking circles around you instead of grabbing.** This happened when the other player stood in her way.
+- **Fixed: she noticed the player who joined at once, and from too far away.** Both players are now judged by the same sight, so she needs a moment to see you, loses you when you slip behind a wall, and this changes with the difficulty. This counts for Mia's tape and the old house.
+
+**Launcher**
+
+- The Resident Evil 8 page now shows what is new in the latest Resident Evil 8 co-op release.
+
 ## v0.13 alpha 67
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 67. These changes were tried in two linked copies of the game on one PC, not yet in a normal online session.
