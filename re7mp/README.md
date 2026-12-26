@@ -13,12 +13,12 @@ each other, and the host's enemies shown on the joiner's screen).
 
 **Licence:** MIT, see `LICENSE`. Code taken from other projects keeps its own notice in `THIRD_PARTY_NOTICES.md`.
 
-**Both players must run the same version.** This one is **v0.13 alpha 70** (wire protocol v6), so an older
+**Both players must run the same version.** This one is **v0.13 alpha 71** (wire protocol v6), so an older
 `re7mp.exe` on either side is ignored: both of you need the new exe, and the same script.
 
 ## Releases and the version check
 
-- **Release number** (what you publish on GitHub): this tree is **v0.13 alpha 70**. `tools/release_alpha.py bump` changes it everywhere (`bump 0` = the stable release, `bump 1 --release 0.13` = the first alpha after it). It changes only when you say so.
+- **Release number** (what you publish on GitHub): this tree is **v0.13 alpha 71**. `tools/release_alpha.py bump` changes it everywhere (`bump 0` = the stable release, `bump 1 --release 0.13` = the first alpha after it). It changes only when you say so.
   It lives in two places that must agree: `src/version.hpp` (`kReleaseVersion`, used by the exe) and `RELEASE = "0.12"` near the top of `lua/re7mp.lua`; `ALPHA = "2"` says which alpha of it this is (`"0"` = a normal release).
   A test fails if the first two differ, so you can't ship half a bump. The order is v0.11 stable, v0.12 alpha 1, 2, 3 ..., v0.12 stable, v0.13 alpha 1 ...
 - **Build label** (`12.30`, `BUILD` in the script; the first number follows the release from 12.1: 12.x is release 0.12) is my internal change counter between releases. Ignore it unless you are reporting a bug.
@@ -98,15 +98,15 @@ Two new rows at the bottom of the window, **Updates** and **REFramework**.
    Both modes are on / off **switches** (12.31): green with the knob on the right is on, red with the knob on the left is off; only one of the two can be on.
 4. Pick the **connection**:
    - **Host / Join** (called "TCP: I host" / "TCP: I join" before 12.31; the only direct choice since 9.7): reliable and ordered.
-     **The port is always 27015** (12.31: the Port box is gone, so nobody has to type it). One player hosts (the "Allow only" box is optional and, if filled in, only that IP may connect),
-     the other joins by typing **only the host's IP address**. (An `ip:port` typed by hand is still accepted when joining, for a host that forwards another port to 27015, but a host always listens on 27015.)
+     **The port is always 27015** (12.31: the Port box is gone, so nobody has to type it). One player hosts (the "Allow only" box is optional: empty lets anyone join; filled in, only those IPs may connect, separated by commas),
+     and up to 3 others join (13.9996; everybody needs that version) by typing **only the host's IP address**. (An `ip:port` typed by hand is still accepted when joining, for a host that forwards another port to 27015, but a host always listens on 27015.)
      The joiner retries every second and reconnects by itself if the link drops.
      Position updates arrive a little later when the network is lossy (TCP waits to resend), which is the trade-off for never losing data.
      **Recommended: Radmin VPN** (free, Windows, no router settings; tested with this mod). Both players install it and join the same Radmin network
      (one creates it, the other joins with its name and password); each then has a Radmin address of the form 26.x.x.x. The host picks *Host*, the joiner picks
      *Join* and types the host's Radmin address (for example `26.12.34.56`). If Windows asks whether `re7mp.exe` may use the network, allow it.
      Tailscale or ZeroTier work the same way (join the host's VPN address); with neither, the host has to forward TCP port 27015 on the router.
-     **Connects, then drops one second later ("TCP: connected to the host", then "TCP connection lost (read failed)")?** The host's *Other player* box is filled in with an address that is not the one the
+     **Connects, then drops one second later ("TCP: connected to the host", then "TCP connection lost (read failed)")?** The host's *Allow only* box is filled in with an address that is not the one the
      joiner connects from, and the host turns the connection away. Clear that box (it is optional) or type the address in the joiner's log after "the host sees you as". Since 10.19a the host's log also says
      "TCP: turned away a connection from ...", and a drop shows the OS error number.
 5. **Co-op saves are always kept apart** (13.9994: the tick box is gone): RE7 uses a set of saves of its own while Start is on, so co-op never writes over a single-player save. The first time, a window asks which of your saves to copy into it. **Co-op saves...** shows them and copies more. Check the **Save folder** (it is detected from Steam; start RE7 once if it is empty).

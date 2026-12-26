@@ -51,6 +51,8 @@ struct Config {
     std::string name = "Player";  // shown above you on the other player's screen
     Transport transport = Transport::TcpHost;
     uint64_t peer_steam_id = 0;                                       // (10.10) Steam transports: the other player's SteamID64
+    bool ip_lobby = false;  // (13.9996) TcpHost / TcpJoin as a lobby for up to 4 (ip_link.hpp): the launcher's Host and Join. false: the link for two (local co-op, the friend, tests)
+    std::vector<std::string> ip_allow;  // (13.9996) ip_lobby's host: only these addresses may join; empty = anyone
     bool lobby4 = false;  // (13.24) "4-player lobby (experimental)": a Steam host with no friend entered opens a lobby (the hub) for up to 3 friends
     std::function<std::unique_ptr<ISteamApi>()> steam_api;            // (10.10) makes the Steam interface (the exe: the game's own steam_api64.dll; the tests: a mock)
     BotMode bot_mode = BotMode::Follow;  // loopback mode only

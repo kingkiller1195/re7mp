@@ -2,6 +2,7 @@
 #include "lobby.hpp"
 #include "bug_report.hpp"
 #include "player_name.hpp"
+#include "ip_link.hpp"  // (13.9996)
 #include "steam_transport.hpp"
 
 #include <algorithm>
@@ -218,6 +219,27 @@ bool Engine::start(const Config& cfg, std::string& err) {
             lobby_peer_ = a->peer_id();
             steam_ = a.get();  // (13.24)
             net_ = std::move(a);
+        } else if (cfg_.ip_lobby) {  // (13.9996) Radmin VPN and the like: the host takes in whoever has its address, up to 3 joiners
+            const bool host = cfg_.transport == Transport::TcpHost;
+            if (!host && cfg_.peer_host.empty()) {
+                err = "enter the host's address (ip:port)";
+                return false;
+            }
+            IpLink::Options o;
+            o.host = host;
+            o.address = cfg_.peer_host;
+            o.port = host ? cfg_.listen_port : cfg_.peer_port;
+            o.id = host ? kIpLinkHost : ip_link_player_id(cfg_.data_dir);
+            o.name = clean_player_name(cfg_.name);
+            o.max_joiners = kMaxPlayers - 1;
+            o.allow = cfg_.ip_allow;
+            auto a = host ? SteamTransport::create_hub(std::make_unique<IpLink>(o), kMaxPlayers - 1, err)
+                          : SteamTransport::create(std::make_unique<IpLink>(o), kIpLinkHost, err);
+            if (!a) return false;
+            lobby_self_ = a->self_id();
+            lobby_peer_ = a->peer_id();
+            steam_ = a.get();
+            net_ = std::move(a);
         } else if (cfg_.transport == Transport::TcpHost) {
             auto a = TcpTransport::create(TcpTransport::Role::Host, cfg_.listen_port, cfg_.peer_host, cfg_.peer_port, err);
             if (!a) return false;
@@ -235,7 +257,8 @@ bool Engine::start(const Config& cfg, std::string& err) {
         }
     }
 
-    if (cfg_.mode == Mode::Loopback || cfg_.transport == Transport::TcpHost) { lobby_self_ = 1; lobby_peer_ = 2; }  // (12.116) over TCP: 1 listens, 2 connects
+    if (steam_) {}  // (their own ids, set above)
+    else if (cfg_.mode == Mode::Loopback || cfg_.transport == Transport::TcpHost) { lobby_self_ = 1; lobby_peer_ = 2; }  // (12.116) over TCP: 1 listens, 2 connects
     else if (cfg_.transport == Transport::TcpJoin) { lobby_self_ = 2; lobby_peer_ = 1; }
     FileBridge(cfg_.data_dir).clear_stale();
     {
@@ -382,7 +405,8 @@ void Engine::run() {
     Lobby lobby;
     lobby.reset(lobby_self_, lobby_peer_);
     const std::filesystem::path lobby_file = cfg_.data_dir / "re7mp_lobby.txt";  // "<partner id> <epoch> <host id>": the last choice with this partner
-    {
+    const bool ip_lobby = steam_ && cfg_.ip_lobby;  // (13.9996)
+    if (!ip_lobby) {  // (over an IP address every host has the same id: "the last choice with this partner" would be somebody else's)
         std::ifstream lf(lobby_file);
         unsigned long long pid = 0, hid = 0;
         unsigned long ep = 0;
@@ -390,7 +414,7 @@ void Engine::run() {
     }
     if (steam_ && steam_->hub()) lobby.start_as_hub();  // (13.24) the one who opens a lobby hosts it
     auto save_lobby = [&]() {
-        if (lobby_peer_ == 0) return;  // (13.24) a lobby nobody has reached yet has no partner to remember
+        if (lobby_peer_ == 0 || ip_lobby) return;  // (13.24) a lobby nobody has reached yet has no partner to remember
         std::ofstream lf(lobby_file, std::ios::trunc);
         if (lf) lf << lobby_peer_ << " " << lobby.epoch() << " " << lobby.host() << "\n";
     };
@@ -726,7 +750,7 @@ void Engine::run() {
         log(std::string("Started: over Steam's relay to Steam ID ") + std::to_string(cfg_.peer_steam_id) + " (" +
             (cfg_.transport == Transport::SteamHost ? "you host" : "they host") + "); waiting for the other player.");
     } else if (cfg_.transport == Transport::TcpHost) {
-        log("Started: hosting on TCP " + std::to_string(cfg_.listen_port) + ", waiting for the other player.");
+        log("Started: hosting on TCP " + std::to_string(cfg_.listen_port) + (ip_lobby ? "; up to 3 players can join with this PC's IP address." : ", waiting for the other player."));
     } else {
         log("Started: connecting over TCP to " + cfg_.peer_host + ":" + std::to_string(cfg_.peer_port));
     }
@@ -1363,7 +1387,7 @@ void Engine::run() {
                     }
                     if (const auto h = minutes.find(m.id); h != minutes.end()) row += "\t" + hours_shown(h->second);  // (13.88) the third column
                     st.lobby_rows.push_back(row);
-                    st.lobby_who.push_back(steam_ ? m.id : 0);
+                    st.lobby_who.push_back(steam_ && !ip_lobby ? m.id : 0);
                     st.lobby_ids.push_back((lobby.i_host() && m.id != lobby.self()) ? m.id : 0);
                 }
             }
@@ -1398,7 +1422,7 @@ void Engine::run() {
                     }
                 }
             }
-            st.host_steam_id = steam_ ? lobby.host() : 0;
+            st.host_steam_id = steam_ && !ip_lobby ? lobby.host() : 0;
             st.lobby_open = steam_ && steam_->hub() && lobby.i_host();
         } else {
             st.i_am_host = true;

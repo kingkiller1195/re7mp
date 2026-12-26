@@ -59,6 +59,7 @@
 #include "save_sync.hpp"
 #include "local_pads.hpp"  // (13.92) who holds what
 #include "local_coop.hpp"  // (13.91) the local players: their copies of the game
+#include "ip_link.hpp"  // (13.9996)
 #include "local_link.hpp"  // (13.95) three and four of them
 #include "local_games_win.hpp"
 #include "local_pads_win.hpp"
@@ -537,6 +538,7 @@ void save_ini() {
         WritePrivateProfileStringW(L"re7mp", L"balance_on", b.on ? L"1" : L"0", p.c_str());
         WritePrivateProfileStringW(L"re7mp", L"balance_preset", widen(kBalancePresets[b.preset].key).c_str(), p.c_str());  // (13.55)
         WritePrivateProfileStringW(L"re7mp", L"balance_values", widen(balance_values_text(b.v)).c_str(), p.c_str());
+        WritePrivateProfileStringW(L"re7mp", L"balance_rev", std::to_wstring(kBalanceRev).c_str(), p.c_str());  // (13.9996)
         WritePrivateProfileStringW(L"balance_presets", nullptr, nullptr, p.c_str());  // (13.65) presets of your own: the section is written anew
         for (size_t i = 0; i < balance_saved().size(); ++i) WritePrivateProfileStringW(L"balance_presets", (L"p" + std::to_wstring(i)).c_str(), widen(balance_saved_text(balance_saved()[i])).c_str(), p.c_str());
         WritePrivateProfileStringW(L"re7mp", L"balance_team", b.team ? L"1" : L"0", p.c_str());
@@ -656,7 +658,7 @@ void load_ini() {
             if (balance_values_from(narrow(buf), v)) {
                 g.balance.on = on;
                 g.balance.preset = preset;
-                g.balance.v = balance_refresh(preset, v);
+                g.balance.v = balance_refresh(preset, v, GetPrivateProfileIntW(L"re7mp", L"balance_rev", 1, p.c_str()) < kBalanceRev);
                 g.balance.team = GetPrivateProfileIntW(L"re7mp", L"balance_team", 1, p.c_str()) != 0;
                 g.balance = balance_clean(g.balance);
             } else {
@@ -3236,9 +3238,11 @@ void update_enabled() {
     EnableWindow(g.peer, idle && net);
     // (12.31) the port is always 27015, so this row is only an IP address: the host may name the one address it accepts (empty = anyone), the joiner the host's.
     // The label is not disabled (a disabled label is drawn embossed, which looked blurred in dark mode): control_colors greys it while the box is off.
-    SetWindowTextW(g.lbl_peer, tr == Transport::TcpHost ? L"Allow only:" : L"Host's IP:");
+    // (13.9996) up to 3 joiners: the host's box stays optional and may name several addresses.
+    const bool ip_host = tr == Transport::TcpHost;
+    SetWindowTextW(g.lbl_peer, ip_host ? L"Allow only:" : L"Host's IP:");
     SendMessageW(g.peer, EM_SETCUEBANNER, FALSE,
-                 reinterpret_cast<LPARAM>(tr == Transport::TcpHost ? L"an IP address, or empty: anyone can join" : L"for example 203.0.113.5"));
+                 reinterpret_cast<LPARAM>(ip_host ? L"empty: anyone can join (or IP addresses, with commas)" : L"for example 26.12.34.56"));
     InvalidateRect(g.lbl_peer, nullptr, TRUE);
     {   // (10.10) the same row holds the Steam controls when "Steam invites" is the connection
         const bool steam = steam_selected();
@@ -3263,7 +3267,7 @@ void update_enabled() {
         EnableWindow(g.steam_id, idle && net);
         EnableWindow(g.steam_pick, idle && net);
         if (g.lobby4) {  // (13.24) the 4-player lobby: offered on the alpha channel only; Invite while it is on over Steam (running or not)
-            ShowWindow(g.lobby4, (g_alpha.on && on_re7 && !local) ? SW_SHOW : SW_HIDE);  // (13.95: local co-op has a list for it)
+            ShowWindow(g.lobby4, (g_alpha.on && on_re7 && steam) ? SW_SHOW : SW_HIDE);  // (13.9996: over an IP address it is always up to 4; 13.95: local co-op has a list for it)
             EnableWindow(g.lobby4, idle);
             ShowWindow(g.invite, (lobby4_on() && steam && on_re7) ? SW_SHOW : SW_HIDE);
         }
@@ -3273,7 +3277,18 @@ void update_enabled() {
         } else if (local) {
             show_local_pads(true);
         } else {
-            SetWindowTextW(g.conn_note, L"(e.g. a Radmin VPN address)");
+            std::wstring note = L"(e.g. a Radmin VPN address)";
+            if (ip_host) {  // (13.9996) what the others have to type; looked up again every 5 s at most (Radmin VPN may be turned on later)
+                static ULONGLONG at = 0;
+                static std::wstring mine;
+                if (at == 0 || GetTickCount64() - at > 5000) {
+                    const auto ips = my_ipv4_addresses();
+                    mine = !ips.empty() && ips.front().rfind("26.", 0) == 0 ? L"your Radmin IP: " + widen(ips.front()) : L"(up to 3 players can join)";
+                    at = GetTickCount64();
+                }
+                note = mine;
+            }
+            SetWindowTextW(g.conn_note, note.c_str());
         }
     }
     // Ethan's friend can be moved to you while it runs.
@@ -4453,9 +4468,23 @@ void do_start() {
         save_ini();
     } else if (cfg.mode == Mode::Network) {
         const std::wstring peer_text = get_text(g.peer);
-        const bool peer_optional = cfg.transport == Transport::TcpHost;  // a host may accept anyone
-        if (!(peer_optional && peer_text.empty()) && !parse_peer(peer_text, cfg)) {
-            MessageBoxW(g.hwnd, L"Enter the host's IP address, for example 203.0.113.5 (the connection always uses port 27015).",
+        cfg.ip_lobby = true;  // (13.9996) up to 4
+        bool ok = true;
+        if (cfg.transport == Transport::TcpHost) {  // the optional "Allow only" list: empty = anyone may join
+            for (size_t b = 0; b < peer_text.size() && ok;) {
+                const size_t e = std::min(peer_text.find_first_of(L" ,;\t", b), peer_text.size());
+                if (e > b) {
+                    Config one;
+                    ok = parse_peer(peer_text.substr(b, e - b), one);
+                    if (ok) cfg.ip_allow.push_back(one.peer_host);
+                }
+                b = e + 1;
+            }
+        } else {
+            ok = parse_peer(peer_text, cfg);
+        }
+        if (!ok) {
+            MessageBoxW(g.hwnd, L"Enter the host's IP address, for example 26.12.34.56 (the connection always uses port 27015).",
                         L"Molded Together Launcher", MB_ICONINFORMATION);
             return;
         }

@@ -164,6 +164,7 @@ void SteamTransport::tell_stuck(Clock::time_point now) {
 void SteamTransport::pump() {
     const auto now = now_();
     api_->run_callbacks();
+    for (std::string line; api_->take_note(line);) status_.push_back(line);  // (13.9996)
 
     std::vector<SteamMessage> msgs;
     api_->receive(msgs, 64);
@@ -434,6 +435,7 @@ void SteamTransport::hub_upkeep(Clock::time_point now) {
 void SteamTransport::ban(uint64_t id) {
     if (id == 0 || id == self_) return;
     if (!is_banned(id)) banned_.push_back(id);
+    api_->block(id);  // (13.9996)
     for (size_t i = 0; i < extras_.size(); ++i) {
         if (extras_[i].id != id) continue;
         api_->close_session(id);

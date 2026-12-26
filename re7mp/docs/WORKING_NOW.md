@@ -4,13 +4,17 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 26 Dec | 4 players over an IP address (Radmin VPN): launcher only (new `src/ip_link.*`, `engine.cpp`, `steam_transport.cpp`, `gui_win.cpp`) and the build labels | 13.9996 |
+| - | - | nothing claimed | - |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 26 Dec, Claude A: 13.9995 = v0.13 alpha 70 released. START HERE
+### 26 Dec, Claude A: 13.9996 = v0.13 alpha 71 released. START HERE
+
+- Up to 4 players over an IP address (Radmin VPN), Mia 125/125 for two: HANDOFF_NOTES, 13.9996. **Next:** a real Radmin session with 3 or 4 PCs, all on this build. Next free: 13.9997, alpha 72 (ask), message kind 91.
+
+### 26 Dec, Claude A: 13.9995 = v0.13 alpha 70 released
 
 - Seven fixes for the guest house, tried in two copies: HANDOFF_NOTES, 13.9995. **Next:** the owner's playtest, above all Mia's wall throw to its end. Next free: 13.9996, alpha 71 (ask), message kind 91.
 

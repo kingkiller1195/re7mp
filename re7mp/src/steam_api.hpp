@@ -134,6 +134,15 @@ public:
         (void)connect;
         return false;
     }
+
+    // (13.9996) The lobby over an IP address (ip_link.hpp) stands here too. It writes its own log lines (take_note); the transport's talk of Steam and Steam IDs is left out.
+    virtual bool ip_link() const { return false; }
+    virtual bool take_note(std::string& line) {
+        (void)line;
+        return false;
+    }
+    virtual void block(uint64_t peer) { (void)peer; }  // Kick: this player's connection is closed and refused from now on
+    virtual size_t queued() const { return 0; }        // bytes taken by send() that still wait here (ITransport::queued)
 };
 
 // A Steam ID as people write it: the 17-digit SteamID64, a profile address (steamcommunity.com/profiles/<id>), an invite line (re7mp1;s=...), or the

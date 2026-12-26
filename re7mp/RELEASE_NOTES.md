@@ -2,6 +2,22 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 71
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 71. Over an IP address (Radmin VPN), older versions cannot connect to this one.
+
+**Up to 4 players over Radmin VPN (experimental)**
+
+- **New: up to 3 players can join one host by IP address.** The host picks "Host" and presses Start. Everybody else picks "Join", types the host's IP address and presses Start. Nothing else has to be turned on.
+- **The host does not have to type anything.** "Allow only" is optional: leave it empty and anyone with your IP address can join. To let in only certain players, type their IP addresses with commas between them.
+- **The launcher shows the host's Radmin address** next to Host and Join, so you can send it to your friends.
+- Kick and Give host work here too. The player who hosted first has to keep their launcher running, because everybody is connected through their PC.
+- We tested the connection with four launchers on one PC, not yet over real Radmin VPN or in the game. If somebody cannot join, please send the lines that begin with "IP:" from the launcher's log.
+
+**Balancing**
+
+- **Mia is 25% harder with the "Two players" preset**: she takes 25% more hits to bring down and hits 25% harder. If you changed the numbers yourself, yours stay as they are.
+
 ## v0.13 alpha 70
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 70. These changes were tried in two linked copies of the game on one PC, not yet in a normal online session.

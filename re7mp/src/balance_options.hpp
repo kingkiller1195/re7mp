@@ -80,7 +80,7 @@ constexpr std::array<BalancePreset, 4> kBalancePresets = {{
      {90, 100, 90, 103, 0, 100, 85, 100, 95, 100, 130, 100, 100, 100, 100, 120, 100, 100, 100, 130, 110, 100, 100, 130, 130, 100, 100, 100, 100, 100, 100, 0, 40, 3, 30}},
     {"two", "Two players (recommended)", "Made for two: enemies take more shots, hit harder, are a little faster, harder to stagger, and one more of them may attack at once. "
      "You find more ammunition, healing and crafting items, because you share them.",
-     {75, 125, 75, 108, 1, 50, 80, 115, 90, 105, 160, 100, 100, 100, 100, 150, 100, 100, 100, 160, 120, 100, 100, 160, 160, 100, 100, 100, 100, 100, 100, 0, 40, 3, 30}},  // (13.60) bosses: were 70, 125, 85 (docs/BALANCING.md, "What two games showed")
+     {75, 125, 75, 108, 1, 50, 80, 115, 90, 105, 160, 125, 125, 100, 100, 150, 100, 100, 100, 160, 120, 100, 100, 160, 160, 100, 100, 100, 100, 100, 100, 0, 40, 3, 30}},  // (13.60) bosses: were 70, 125, 85 (docs/BALANCING.md, "What two games showed"); (13.9996, the owner) Mia 125/125, was 100/100
     {"hard", "Hard", "One step up: enemies are a little faster too and do not wait between attacks. Save your ammunition.",
      {60, 150, 65, 115, 1, 0, 55, 150, 75, 110, 140, 100, 100, 100, 100, 150, 100, 100, 100, 160, 120, 100, 100, 140, 140, 100, 100, 100, 100, 100, 100, 0, 40, 3, 30}},
     {"nightmare", "Nightmare", "Close to what Madhouse does, for two. Up to three enemies attack at the same time. Expect to die.",
@@ -187,7 +187,16 @@ inline BalanceOptions balance_from_old(bool on, int enemies, int bosses) {
 inline int balance_old_step(int hits) { return hits < 65 ? 2 : hits < 88 ? 1 : 0; }
 
 // (13.65) Numbers saved by an older launcher that were just the preset's of that time (only the supplies differ: 110, 125, 115, 100 before) become the preset's of today, not "Custom".
-inline BalanceValues balance_refresh(int preset, BalanceValues v) {
+// (13.9996) before_mia: saved by a launcher that had Mia at 100/100 for two players (re7mp.ini: no balance_rev=2 yet). Asked once only, so a Mia set back to 100 by hand stays.
+constexpr int kBalanceRev = 2;
+inline BalanceValues balance_refresh(int preset, BalanceValues v, bool before_mia = false) {
+    if (before_mia && preset == kBalanceRecommended && v[kBalEachBoss] == 100 && v[kBalEachBoss + 1] == 100) {
+        const BalanceValues& two = kBalancePresets[preset].v;
+        BalanceValues w = v;
+        w[kBalEachBoss] = two[kBalEachBoss];
+        w[kBalEachBoss + 1] = two[kBalEachBoss + 1];
+        return balance_refresh(preset, w) == two ? two : v;  // (other numbers of your own: all of them stay)
+    }
     constexpr int kOldAmmo[] = {110, 125, 115, 100};
     // (13.86) and the speeds (enemies, bosses) and Marguerite's toughness, 100 for all, from before that build
     constexpr int kOldSpeed[] = {100, 100, 110, 115}, kOldBossSpeed[] = {100, 100, 105, 110};

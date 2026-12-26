@@ -12,6 +12,7 @@ add_library(re7mp_core STATIC
   src/engine.cpp
   src/tcp_transport.cpp
   src/steam_transport.cpp
+  src/ip_link.cpp
   src/game_locator.cpp
   src/save_sync.cpp
   src/coop_folder.cpp

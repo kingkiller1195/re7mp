@@ -20,6 +20,7 @@ void on_signal(int) { g_run = false; }
 int main(int argc, char** argv) {
     re7mp::Config cfg;
     cfg.mode = re7mp::Mode::Network;
+    cfg.ip_lobby = true;  // (13.9996) the same link as the launcher's Host and Join
     for (int i = 1; i < argc; ++i) {
         const std::string a = argv[i];
         const bool has_next = i + 1 < argc;
@@ -56,6 +57,7 @@ int main(int argc, char** argv) {
             return 2;
         }
     }
+    if (cfg.transport == re7mp::Transport::TcpHost && !cfg.peer_host.empty()) cfg.ip_allow = {cfg.peer_host};  // (13.9996)
     if (cfg.data_dir.empty()) {
         std::fprintf(stderr, "--data-dir is required\n");
         return 2;

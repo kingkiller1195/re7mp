@@ -1,5 +1,15 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.9996 (26 Dec, v0.13 alpha 71, the owner's word), by Claude A: up to 4 players over an IP address (Radmin VPN); Mia 125/125 for two
+
+- **Host / Join is a lobby for up to 4 now.** Before, one `TcpTransport` held one joiner, and only Steam and local co-op had the lobby. New `src/ip_link.*`: an `ISteamApi` over TCP (as `local_link.hpp` is one in memory), so the lobby, Kick, Give host and players 3 and 4 are the same code as over Steam (`Config::ip_lobby`). Joiners type the host's IP; the host's "Allow only" box stays optional and takes several addresses (commas). The launcher shows the host's own Radmin address beside Host / Join. No "4 players" box to tick for it.
+- **Everything goes through the host's PC**, joiner to joiner too. So Give host works, but if the first host's launcher or PC goes away, the others lose each other until it is back (over Steam they do not).
+- **NOT compatible with older launchers over an IP address**: everybody needs this one. Both sides say so in the log. Steam is not affected.
+- **SEEN** in `RE7MP_ONLY_IP=1 re7mp_tests` (real sockets, one PC, pretend games): four joined, the fifth told "full", a restarted joiner got the same place back, Kick, Give host, an old launcher turned away with the reason, the allow list. The private lobby simulator passes too.
+- **NOT tried:** Radmin VPN itself, two PCs, RE7 running, the launcher window by eye.
+- **Mia (all her fights) for "Two players": 125 % as tough, hits 125 %**, was 100/100 (the owner). Whoever had exactly that preset gets it once (`balance_rev=2` in re7mp.ini); own numbers stay. Not played.
+- **Read next:** the launcher log's lines that begin with "IP:"; `re7mp_peers_in.json` on each PC.
+
 ## 13.9995 (26 Dec, v0.13 alpha 70, the owner's word), by Claude A: seven fixes from the owner's list; tried in two linked copies, no play session yet
 
 Evidence: the owner's last session (26 Dec 03:04, 13.9994, the owner was the joiner), the bug report zips, the level files, re7.exe, then two linked copies.

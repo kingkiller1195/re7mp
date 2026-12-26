@@ -31,6 +31,7 @@
 #include "save_sync.hpp"
 #include "coop_folder.hpp"
 #include "local_coop.hpp"
+#include "ip_link.hpp"
 #include "local_link.hpp"
 #include "local_pads.hpp"
 #include "steam_api.hpp"
@@ -4929,7 +4930,9 @@ static void test_balance_options(const fs::path& tmp) {  // (13.23, 13.55)
     CHECK(balance_values_from("75,125,75,100,1,50,80,115,90,100,125", v) && balance_refresh(1, v) == kBalancePresets[1].v && balance_refresh(0, v) == v && balance_refresh(-1, v) == v && kBalanceFields[kBalanceBossCount - 1].hi == 200);
     // (13.998) the 23 numbers of 13.63 to 13.997: "ammo" was all three supplies; a preset stays that preset, and one of your own keeps its numbers
     v = kBalancePresets[1].v;
-    CHECK(balance_values_from("75,125,75,108,1,50,80,115,90,105,160,100,100,100,100,150,100,100,100,160,120,100,100", v) && v == kBalancePresets[1].v && balance_refresh(1, v) == v);
+    CHECK(balance_values_from("75,125,75,108,1,50,80,115,90,105,160,100,100,100,100,150,100,100,100,160,120,100,100", v) && balance_refresh(1, v, true) == kBalancePresets[1].v && balance_refresh(1, v) == v);  // (13.9996: Mia was 100/100; changed once only)
+    v[kBalHits] = 74;
+    CHECK(balance_refresh(1, v, true) == v && kBalancePresets[1].v[kBalEachBoss] == 125 && kBalancePresets[1].v[kBalEachBoss + 1] == 125);
     v = kBalancePresets[1].v;
     CHECK(balance_values_from("71,125,75,108,1,50,80,115,90,105,90,100,100,100,100,150,100,100,100,160,120,100,100", v) && v[kBalHits] == 71 && v[kBalAmmo] == 90 && v[kBalHeal] == 90 && v[kBalCraft] == 90 && v[kBalShotgun] == 100 && v[kBalGrab] == 100 && v[kBalFriendly] == 0 && v[kBalBleed] == 40);
     {
@@ -4948,7 +4951,7 @@ static void test_balance_options(const fs::path& tmp) {  // (13.23, 13.55)
     v = kBalancePresets[1].v;
     v[kBalHits] = 74;
     CHECK(balance_refresh(1, v) == v);  // a number of your own: all of them stay
-    CHECK(balance_bosses_text(v) == "On top of that: Marguerite (old house) 150% as tough, hits 100%; Jack with the chainsaw 160% as tough, hits 120%.\n" && balance_bosses_text(old_neutral()).empty());
+    CHECK(balance_bosses_text(v) == "On top of that: Mia 125% as tough, hits 125%; Marguerite (old house) 150% as tough, hits 100%; Jack with the chainsaw 160% as tough, hits 120%.\n" && balance_bosses_text(old_neutral()).empty());
     // (13.65) presets of your own
     BalanceOptions w = balance_with_preset(o, 1);
     w.on = true;
@@ -5456,6 +5459,95 @@ static void test_local_link(const fs::path& tmp) {
 
 // ---- (13.26) 4-player lobby step 2: three engines over the mock Steam. The host (switch on, no friend named) opens a lobby, two friends
 // join; every exe writes the players beyond its re7mp_in.json one into re7mp_peers_in.json, with the right slot, name and place.
+// (13.9996) THE LOBBY OVER AN IP ADDRESS: real sockets on 127.0.0.1, the host names nobody. Four players, a fifth turned away, a joiner who restarts, a kick.
+static void test_ip_lobby(const fs::path& tmp) {
+    constexpr uint16_t kPort = 28991;
+    Engine e[6];
+    std::string err;
+    auto conf = [&](int p) {
+        Config c;
+        c.data_dir = tmp / ("ip" + std::to_string(p));
+        c.mode = Mode::Network;
+        c.ip_lobby = true;
+        c.transport = p == 1 ? Transport::TcpHost : Transport::TcpJoin;
+        c.peer_host = "127.0.0.1";
+        c.listen_port = c.peer_port = kPort;
+        c.name = "Player " + std::to_string(p);
+        return c;
+    };
+    auto wait = [](const std::function<bool()>& ok, int ms) {
+        for (; ms > 0 && !ok(); ms -= 50) std::this_thread::sleep_for(milliseconds(50));
+        return ok();
+    };
+    auto rows = [&](int p, size_t n) { return wait([&] { return e[p].status().lobby_rows.size() == n; }, 8000); };
+    CHECK(e[2].start(conf(2), err));  // the joiner may come first
+    CHECK(e[1].start(conf(1), err));
+    CHECK(rows(1, 2));
+    for (int p = 3; p <= 4; ++p) {
+        CHECK(e[p].start(conf(p), err));
+        CHECK(rows(1, static_cast<size_t>(p)));
+    }
+    std::vector<std::thread> games;
+    for (int p = 1; p <= 4; ++p) games.emplace_back([dir = conf(p).data_dir, p] { fake_game(dir, 100.0 * p, 10.0, 4000); });
+    std::this_thread::sleep_for(milliseconds(2500));
+    for (int p = 1; p <= 4; ++p) {
+        const Status st = e[p].status();
+        const std::string others = read_text(tmp / ("ip" + std::to_string(p)) / "re7mp_peers_in.json");
+        CHECK(st.peer_active && st.i_am_host == (p == 1) && st.lobby_rows.size() == 4 && st.host_steam_id == 0);
+        CHECK(st.remote_name == (p == 1 ? "Player 2" : "Player 1"));
+        for (int q = 3; q <= 4; ++q) CHECK((others.find("\"name\":\"Player " + std::to_string(q) + "\"") != std::string::npos) == (q != p));
+    }
+    for (auto& t : games) t.join();
+    CHECK(e[5].start(conf(5), err));  // full
+    bool told = false;
+    CHECK(wait([&] { for (const auto& l : e[5].drain_log()) told = told || l.find("full (4 players)") != std::string::npos; return told; }, 5000));
+    CHECK(e[1].status().lobby_rows.size() == 4);
+    e[5].stop();
+    e[2].stop();  // the first joiner restarts the launcher: the same player again, not a new one
+    CHECK(e[2].start(conf(2), err));
+    CHECK(rows(2, 4));  // (not peer_active: no game runs any more, so there is not a packet every 3 s)
+    CHECK(e[1].status().lobby_rows.size() == 4 && e[1].status().remote_name == "Player 2");
+    // Kick player 3
+    const uint64_t third = e[1].status().lobby_ids.size() > 2 ? e[1].status().lobby_ids[2] : 0;
+    CHECK(third != 0);
+    e[1].kick(third);
+    CHECK(rows(1, 3));
+    CHECK(wait([&] { return e[3].status().kicked; }, 3000));
+    // Give host to player 2: player 4 has no link to them, player 1's PC passes everything on
+    CHECK(wait([&] { return e[1].status().can_give_host; }, 8000));
+    e[1].give_host();
+    CHECK(wait([&] { return e[2].status().i_am_host && !e[1].status().i_am_host && e[4].status().remote_name == "Player 2"; }, 15000));
+    for (int p : {1, 2, 4}) { const Status st = e[p].status(); std::printf("  ip lobby after Give host: %d host=%d active=%d partner=%s rows=%zu\n", p, st.i_am_host, st.peer_active, st.remote_name.c_str(), st.lobby_rows.size()); if (g_failed) for (const auto& l : e[p].drain_log()) std::printf("    %d| %s\n", p, l.c_str()); }
+    CHECK(rows(2, 3) && rows(4, 3));
+    for (int p = 4; p >= 1; --p) e[p].stop();
+    // the id: kept, and the lowest is the host's
+    CHECK(ip_link_player_id(tmp / "ip2") == ip_link_player_id(tmp / "ip2") && ip_link_player_id(tmp / "ip2") != ip_link_player_id(tmp / "ip3") && is_ip_joiner_id(ip_link_player_id(tmp / "ip2")));
+    // an old launcher at a new host: told apart, nobody added
+    CHECK(e[1].start(conf(1), err));
+    {
+        auto old = TcpTransport::create(TcpTransport::Role::Join, 0, "127.0.0.1", kPort, err);
+        CHECK(old != nullptr);
+        uint8_t b[64];
+        bool said = false;
+        for (int i = 0; i < 100 && !said; ++i) {
+            old->recv(b, sizeof(b), 20);
+            old->send("hello", 5);
+            for (const auto& l : e[1].drain_log()) said = said || l.find("everybody needs this one") != std::string::npos;
+        }
+        CHECK(said && e[1].status().lobby_rows.size() == 1);
+    }
+    e[1].stop();
+    for (const bool named : {false, true}) {  // "Allow only": an address that is not in the list is turned away, one of several in it gets in
+        Config c = conf(1);
+        c.ip_allow = {"192.0.2.7"};
+        if (named) c.ip_allow.push_back("127.0.0.1");
+        CHECK(e[1].start(c, err) && e[2].start(conf(2), err));
+        CHECK(wait([&] { return e[2].status().peer_active || e[1].status().lobby_rows.size() == 2; }, 2500) == named);
+        e[2].stop();
+        e[1].stop();
+    }
+}
+
 static void test_lobby4_engines(const fs::path& tmp) {
     const uint64_t H = 76561198000000101ULL, J1 = 76561198000000102ULL, J2 = 76561198000000103ULL;
     auto hub = std::make_shared<MockSteamHub>();
@@ -6820,6 +6912,12 @@ int main() {
         std::printf(g_failed ? "%d check(s) FAILED\n" : "tcp checks passed\n", g_failed);
         return g_failed ? 1 : 0;
     }
+    if (std::getenv("RE7MP_ONLY_IP")) {  // (13.9996) quick run of the lobby over an IP address only
+        test_ip_lobby(tmp);
+        fs::remove_all(tmp);
+        std::printf(g_failed ? "%d check(s) FAILED\n" : "ip lobby checks passed\n", g_failed);
+        return g_failed ? 1 : 0;
+    }
     if (std::getenv("RE7MP_ONLY_RESIGN")) {  // quick run of the re-signing unit checks only (used for mutation testing)
         test_save_resign(tmp);
         fs::remove_all(tmp);
@@ -6971,6 +7069,7 @@ int main() {
     test_steam_transport();
     test_steam_hello();
     test_steam_engines(tmp);
+    test_ip_lobby(tmp);  // (13.9996)
     test_lobby4_engines(tmp);
     test_model_pack(tmp);
     test_update_package(tmp);

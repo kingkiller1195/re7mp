@@ -32,6 +32,7 @@ public:
     bool send(const void* data, size_t len) override;
     int recv(void* buf, size_t cap, int timeout_ms) override;
     bool take_status(std::string& msg) override;
+    size_t queued() const override { return api_ ? api_->queued() : 0; }  // (13.9996)
 
     bool connected() const { return connected_; }
     uint64_t peer_id() const { return peer_; }
@@ -83,7 +84,9 @@ public:
 private:
     SteamTransport() = default;
     void pump();
-    void say(const std::string& s) { status_.push_back(s); }
+    void say(const std::string& s) {
+        if (!api_ || !api_->ip_link()) status_.push_back(s);  // (13.9996: over an IP address the link says it itself, see pump)
+    }
     bool raw_send(const void* data, size_t len);  // the send + its one-line complaint when Steam refuses
     void send_hello(Clock::time_point now);
     void poll_session(Clock::time_point now);

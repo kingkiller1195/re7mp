@@ -40,6 +40,7 @@ Percent of whatever step the game is on. Bosses have their own numbers while one
 | Stagger: enemies / bosses | 90 / 95 | **75 / 90** | 65 / 75 | 50 / 65 |
 | Speed: enemies / bosses (13.86) | 103 / 100 | **108 / 105** | 115 / 110 | 120 / 115 |
 | Marguerite in the old house and the pit, toughness (13.86) | 120 | **150** | 150 | 140 |
+| Mia, toughness / her hits (13.9996, the owner) | 100 / 100 | **125 / 125** | 100 / 100 | 100 / 100 |
 | More attacking at once | 0 | **1** | 1 | 2 |
 | Pause between attacks | 100 | **50** | 0 | 0 |
 | Supplies found (ammunition, healing, crafting) | 130 | **160** | 140 | 115 |
