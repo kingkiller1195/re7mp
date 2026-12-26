@@ -1,21 +1,51 @@
-# Roadmap: polish, randomiser, VR, DLC
+# Roadmap
 
-Written 21 Dec 2026. **Status: proposal, the order is not agreed with the owner yet.** Nothing below is built unless it says so. Each stage is small enough to be its own alpha. "Proven" = read in the code, the game's type dump or the other project's own files; "guess" = still to be tried.
+Written 21 Dec 2026, rewritten 26 Dec 2026 (build 13.9996, v0.13 alpha 71). **The owner agreed to this order on 26 Dec.** Each step is small enough to be one or a few alphas. A step does not start while a known softlock is open.
 
-## Proposed order
+**The main game comes first (the owner, 26 Dec: "dlcs are for after the main game is fully polished and ready to go").** Until v0.13 stable is out, no DLC work at all: no new building, no DLC bug rounds, no asking for DLC playtests. What is built stays in.
 
-| Step | What | Why here |
+## The order
+
+| Step | What | State | Done when |
+|---|---|---|---|
+| **1** | **The main game fully polished, then v0.13 stable** | **NOW.** Waits for playtests | One whole main-game run with two players and one with 3 or 4, on alpha 71 or later; what stops or spoils a run is fixed; the owner's bug list for the main game is done; the owner says it is ready |
+| 2 | The DLCs: playtests and fixes | **Parked until step 1 is done.** Built, looked through in two linked copies | Two players finish each DLC (list below) |
+| 3 | VR | Built, never run with a headset | A session with `VR_TEST.md`; the Guest House start to finish with one player in VR |
+| 4 | BioRand seeds that change enemies (R2) | Not built; six steps in `BIORAND.md` | First: two players finish a run on one items-only seed (R1) |
+| 5 | Lobby screen on the game's title | Planned. **The owner: do not start yet** | Steps below |
+| 6 | Non-RT version of RE7 | Only a plan, `NON_RT_PLAN.md` | Its step 1 (compare the game's types) says whether it is a port or a second mod |
+
+Outside the order: **21** (waits for the owner and the other modder, `MERGE_21.md`), a **versus mode** and more special modes (ideas only).
+
+## Step 1: open in the main game before v0.13 stable
+
+- **Play first (v0.13 alpha 70 and 71):** 3 or 4 players over Radmin VPN; Mia at 125/125; her wall throw set off by the joiner, to the very end; stair throw, stairs button, fridge, bolt cutters; chainsaw Jack's toughness.
+- **Known open:** Jack's last grab in the garage when the host is out of his reach; the "GUI_menu" wait message in the title menu; some of Eveline's lines in the mine (HANDOFF_NOTES, "Mine"); players 3 and 4 are left out of Mia's stair throw.
+- The owner's bug list and the newest entries of `HANDOFF_NOTES.md` hold the rest.
+
+## Step 2 (parked until v0.13 stable is out): what the DLC playtests should look at first
+
+- Bedroom's last visit; scissors Jack in Nightmare (stood in different places in the two games); the joiner's finishing grapple on the swamp man; Not a Hero and End of Zoe from start to end with two people.
+- Seen in two linked copies on 24 and 25 Dec: HANDOFF_NOTES, 13.97, 13.99 and 13.991.
+
+## Done
+
+"Seen" = in the owner's play or in two linked copies on one PC. "Waits" = nobody has played it for real yet.
+
+| What | Since | State |
 |---|---|---|
-| 0 | Play-test alpha 9, fix what stops a run | Builds 13.3 to 13.14 were mostly never run in the game; new features on top would hide where a bug comes from |
-| 1 | Main-game polish, then v0.13 stable | The owner's stated priority; everything below reuses it |
-| 2 | Randomiser R1 (same seed, items only) | Small, uses what is already synced |
-| 3 | Banned Footage DLC | Already played by two people once (6 Dec); known list of faults |
-| 4 | VR V1 and V2 | Needs somebody with a headset; V1 is small |
-| 5 | Randomiser R2 (enemies) | Leans on the enemy sync, the most fragile part |
-| 6 | Not a Hero, then End of Zoe | The largest: they are nearly separate games |
-| 7 | VR V3, our own randomiser options, extra modes | Nice to have |
-
-Stable releases after 1, 3 and 6. A step does not start while a known softlock is open.
+| Main game start to finish in co-op | 19 Dec | Played by the owner |
+| Balancing, with numbers for each boss and own presets | 13.55 to 13.998 | Damage seen; the feel of each fight waits |
+| Lobby for up to 4 over Steam | 13.24 to 13.89 | Built; a lobby of 3 or 4 real players waits |
+| Up to 4 over an IP address (Radmin VPN) | 13.9996 | Connection tested on one PC; waits |
+| Local co-op, split screen, 2 to 4 players | 13.91 to 13.996 | Four games seen on one PC; real controllers wait |
+| BioRand R1: one items-only seed for all, sent by the host | 13.55, 13.66 | Built; waits |
+| VR add-on: melee, hands, controller calls | 13.36 to 13.64 | Tried in a simulated headset only; waits |
+| Banned Footage, Ethan Must Die, Jack's 55th Birthday | 13.94 to 13.991 | Seen, except what step 2 lists |
+| Not a Hero, End of Zoe | 13.97 to 13.991 | Main fights and scenes seen; a whole run waits |
+| Play as the Bakers and others | 13.997 | Seen |
+| Speedrun mode | 13.9993 | Built, mostly simulated; a whole run waits |
+| The other player on the map | 13.59 | Built; not seen in a game |
 
 ---
 
@@ -23,7 +53,7 @@ Balancing for two players has its own plan: `BALANCING.md`.
 
 ## Low priority, not started (the owner, 22 Dec 2026: "dont start work on this yet")
 
-- ~~The other player's position on the map~~: asked for on 23 Dec and built in 13.59 (`CFG.mapmark`: a second marker of the game's own, on the floor they are on). NOT seen in a game yet: `health.map_marker` in the report. Left out: End of Zoe's map, floors you have not been to yourself.
+- The other player's position on the map: built in 13.59 (`CFG.mapmark`), see "Done". Read `health.map_marker` in the report. Left out: End of Zoe's map, floors you have not been to yourself.
 - **Duplicated items** (reported by a player; may be left as it is, friends play together). Two ways, as reported: (1) both pick up the same item at the same moment: each gets one. (2) both open the item box at the same time: "you can duplicate any and all items (like the magnum, shotgun etc.)". Not reproduced or looked at yet.
 
 ## Lobby screen on the game's title (planned, NOT started; the owner, 23 Dec 2026: "dont implement yet")
@@ -43,7 +73,7 @@ A lobby drawn in the game (the players standing together, ready marks, start) in
 
 Risks: stuck at the title (a time limit, a text fallback and a key that always closes it), the scene left over in play, the camera held, bodies made at a wrong moment, slow PCs. Before using contributed files: the author confirms the licence.
 
-## Randomiser
+## Randomiser (R1 built; R2 is step 4)
 
 **Approach A was chosen (the owner, 23 Dec 2026): both players install the same BioRand 7 seed, we check that it matches and make our sync live with it.** Everything found, the audit and the next steps are in `BIORAND.md`. The other two ideas (our own randomiser in Lua; BioRand inside our launcher) are dropped: key item logic is months of work, and seeds are made on BioRand's site.
 
@@ -58,7 +88,7 @@ R1 needs a BioRand profile with enemies, extra enemies and random events off (Bi
 
 ---
 
-## VR
+## VR (step 3)
 
 **Found.** REFramework's own VR support is already installed by our launcher (the whole `RE7.zip`), including `re8_vr.lua`, which covers RE7: hands on the controllers (`update_hand_ik`), the body (`update_body_ik`), gestures, melee swings, crosshair, haptics. Any script can read `vrmod:is_hmd_active()`, `get_controllers()`, `get_position()`, `get_rotation()`. Our script already notes the headset state in the debug file. A VR body probe was built (12.44, 12.57); **no VR session with this mod is recorded.** VR Reloaded (Nexus 309) does not allow its files to be reused, so it stays a link.
 
@@ -138,7 +168,9 @@ A contains C as its first stage, so nothing is wasted.
 
 ---
 
-## DLC
+## DLC (step 2, parked until the main game is finished)
+
+**The research below is from 21 Dec, before the DLC was installed. What was built and seen since is in `DLC_PLAN.md` and HANDOFF_NOTES (13.94 to 13.991). HANDOFF_NOTES also corrects the table of skipped hooks: it is too dark.**
 
 **The plan per episode, the rules each one needs and the checklist for the day the DLC is installed: [DLC_PLAN.md](DLC_PLAN.md)** (24 Dec, from the files only).
 
@@ -146,10 +178,10 @@ A contains C as its first stage, so nothing is wasted.
 
 | DLC | Chapter in the code | State |
 |---|---|---|
-| Banned Footage: Nightmare, Bedroom, Daughters, 21, Ethan Must Die | 28 to 33 | Menu or start is told apart; the start waits for both; the first three were played by two on 6 Dec, with faults |
-| Jack's 55th Birthday | 20, 21 | Start seen by the probe, never synced |
-| Not a Hero (Chris) | 35 | Body and name known; nothing else |
-| End of Zoe (Joe) | 37 | Body known, hands borrowed from Ethan; nothing else |
+| Banned Footage: Nightmare, Bedroom, Daughters, 21, Ethan Must Die | 28 to 33 | Built and seen in two copies, except Bedroom's last visit; 21 only starts |
+| Jack's 55th Birthday | 20, 21 | Seen start to end in two copies (13.99) |
+| Not a Hero (Chris) | 35 | Built, main parts seen in two copies; whole run waits |
+| End of Zoe (Joe) | 37 | Built, enemies, scenes and Retry seen in two copies; whole run waits |
 
 Not a Hero and End of Zoe have **their own** managers: enemy generator, pool and spawn info (`app.CH8EnemyGenerator`...), item drops, player equipment, save, missions, VR. Our hooks sit on the main game's versions. BioRand's notes come to the same conclusion ("small games embedded inside RE7"); their `docs/DLCIntegrationEvidence.MD` is worth reading first.
 
@@ -185,10 +217,11 @@ Since 6 Dec the host runs every enemy, so first replay all of them once and writ
 
 ## Decisions that belong to the owner
 
-1. The order above. It keeps "polish, then DLC" but puts the small randomiser stage before the DLC.
-2. Who tests VR, and with which headset. With nobody, VR moves to the end.
+1. The order: **settled on 26 Dec**, see the top.
+2. Who tests VR, and when (a headset is available since 23 Dec).
 3. Whether to contact the BioRand authors, and who does it.
-4. "21" in co-op: watch, or leave out.
+4. What 21 becomes, together with the other modder.
+5. When the lobby screen on the title may start.
 
 When a step is picked: write its design in `docs/superpowers/specs/`, get the owner's yes, then build.
 
