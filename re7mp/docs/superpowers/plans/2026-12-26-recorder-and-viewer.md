@@ -92,7 +92,7 @@ public:
 };
 ```
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```
 60 poses in one second                       -> 10 or 11 pose lines
@@ -108,9 +108,9 @@ quotes, backslashes, bad UTF-8 in a payload  -> every line is still valid JSON
 start() again                                -> times begin at 0, the old records are gone
 ```
 
-- [ ] **Step 2: Run** `RE7MP_ONLY_REC=1 re7mp_tests`. Expected: doesn't compile, no such class.
-- [ ] **Step 3: Implement.** Finished lines in a `std::deque<std::string>` with their times and a running byte count. Use the escaping `bridge.hpp` already has. The class is used from the engine's thread and read from the window's, so it has its own mutex, held only while adding a line or copying.
-- [ ] **Step 4: Run again.** Expected: all pass. **Step 5: Commit** `recorder: keeps the last ten minutes`.
+- [x] **Step 2: Run** `RE7MP_ONLY_REC=1 re7mp_tests`. Expected: doesn't compile, no such class.
+- [x] **Step 3: Implement.** Finished lines in a `std::deque<std::string>` with their times and a running byte count. Use the escaping `bridge.hpp` already has. The class is used from the engine's thread and read from the window's, so it has its own mutex, held only while adding a line or copying.
+- [x] **Step 4: Run again.** Expected: all pass. **Step 5: Commit** `recorder: keeps the last ten minutes`.
 
 ### Task 2: Feed it, and put it in bug reports
 
@@ -120,7 +120,7 @@ start() again                                -> times begin at 0, the old record
 - Consumes: `Recorder`.
 - Produces: `std::string Engine::recording_text() const`.
 
-- [ ] **Step 1: Seven places in `engine.cpp`.** Record next to the call that is already there:
+- [x] **Step 1: Seven places in `engine.cpp`.** Record next to the call that is already there:
 
 | Next to | Record |
 |---|---|
@@ -132,9 +132,9 @@ start() again                                -> times begin at 0, the old record
 | `bridge.poll_team`, `bridge.publish_team`, and kind 7 for the partner | health and state |
 | where the link is found lost or back, and `lobby_changed` | `link`, `slot` |
 
-- [ ] **Step 2: Bug reports.** In `bug_report_files`, add `{"recording.jsonl", g.engine.recording_text()}` **before** `report_cleaner(false).clean_files(out)`, so it is cleaned like the rest. Both players' reports go through this function, so the other player's arrives as `other player/recording.jsonl` by itself.
-- [ ] **Step 3: Keep it after a crash.** When the game's own pose has been silent for 10 seconds, or the launcher stops the session, write the cleaned text to `recordings\last.jsonl` next to the launcher, on another thread. Keep the one before as `last.prev.jsonl`. A report filed after Stop or a restart of the launcher uses `last.jsonl` if it is less than an hour old.
-- [ ] **Step 4: Write the failing tests:** two engines in one program, as the `RE7MP_ONLY_TCP` run does.
+- [x] **Step 2: Bug reports.** In `bug_report_files`, add `{"recording.jsonl", g.engine.recording_text()}` **before** `report_cleaner(false).clean_files(out)`, so it is cleaned like the rest. Both players' reports go through this function, so the other player's arrives as `other player/recording.jsonl` by itself.
+- [x] **Step 3: Keep it after a crash.** When the game's own pose has been silent for 10 seconds, or the launcher stops the session, write the cleaned text to `recordings\last.jsonl` next to the launcher, on another thread. Keep the one before as `last.prev.jsonl`. A report filed after Stop or a restart of the launcher uses `last.jsonl` if it is less than an hour old.
+- [x] **Step 4: Write the failing tests:** two engines in one program, as the `RE7MP_ONLY_TCP` run does.
 
 ```
 both exchange poses, a snapshot, a message   -> each recording has them as in / out
@@ -145,7 +145,7 @@ a payload that ends in "|Bob"                -> "Bob" is gone from the cleaned t
 an old launcher on the other side            -> the session works, one recording is there
 ```
 
-- [ ] **Step 5: Run** `RE7MP_ONLY_REC=1`, `RE7MP_ONLY_TCP=1`. Expected: all pass. **Commit** `recorder: in every bug report, and kept after a crash`.
+- [x] **Step 5: Run** `RE7MP_ONLY_REC=1`, `RE7MP_ONLY_TCP=1`. Expected: all pass. **Commit** `recorder: in every bug report, and kept after a crash`.
 
 ### Task 3: What this game sees, and the mark key
 
@@ -167,7 +167,7 @@ Without this, a recording only shows what was *sent*. A sync bug is the differen
 - Enemies: `enemy.roots` for the host, `enemy.local_roots` for a joiner. The 8 nearest within 40 m. Read health and clip the way `snapshot_one` does. The host can reuse `last_x`, `last_hp` and `last_flags` from the snapshot it has just made.
 - The mark: key **Delete** (`0x2E`, free in 13.9997) sends message kind **91** (next free on 26 Dec; check and claim it) with an empty payload, and shows "Marked. Use Report a bug when you have a moment." for 3 seconds. Add 91 to `all` and `live` in `CFG.mp.ROUTES`, so every player's recording gets it. The recorder writes `mark` for kind 91 in either direction.
 
-- [ ] **Step 1: Write the failing tests** (`tools/lua_see.py`, in the style of `tools/lua_1393_speedrun.py`):
+- [x] **Step 1: Write the failing tests** (`tools/lua_see.py`, in the style of `tools/lua_1393_speedrun.py`):
 
 ```
 one second of frames                      -> 4 writes
@@ -179,9 +179,9 @@ the REFramework menu open, Delete pressed -> no mark
 Delete held for a second                  -> one mark
 ```
 
-- [ ] **Step 2: Implement, run the checks** (`lua_see.py`, `lua_defaults.py`, `find_lost_locals.py`, `RE7MP_ONLY_REC=1`).
-- [ ] **Step 3: Cost.** Add `PF.mark("recording: what I see")`. The owner's next debug file shows it. Over 0.1 ms a frame: go down to 2 a second, then to 5 enemies.
-- [ ] **Step 4: Commit** `recorder: what each game shows, and a key to mark a bug`.
+- [x] **Step 2: Implement, run the checks** (`lua_see.py`, `lua_defaults.py`, `find_lost_locals.py`, `RE7MP_ONLY_REC=1`).
+- [x] **Step 3: Cost.** Add `PF.mark("recording: what I see")`. The owner's next debug file shows it. Over 0.1 ms a frame: go down to 2 a second, then to 5 enemies.
+- [x] **Step 4: Commit** `recorder: what each game shows, and a key to mark a bug`.
 
 **Hand over a build here.** The owner plays one normal session with a playtester, presses Delete once, files a report and sends the zip. Part B needs that real file.
 

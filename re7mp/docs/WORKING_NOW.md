@@ -4,13 +4,17 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 26 Dec, evening | Black box recorder, part A of `docs/superpowers/plans/2026-12-26-recorder-and-viewer.md` (Tasks 1 to 3): `src/recorder.hpp`, `src/engine.*`, `src/bridge.hpp`, `src/gui_win.cpp`, `lua/re7mp.lua` (`CFG.see`), tests | 13.9998, message kind 91, key Delete |
+| - | - | nothing claimed | - |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 26 Dec, Claude A: 13.9997 = v0.13 alpha 72 released. START HERE
+### 26 Dec, Claude A: 13.9998 pushed, NOT released. START HERE
+
+- The black box recorder, part A of the recorder plan (Tasks 1 to 3): HANDOFF_NOTES, 13.9998. **Next:** the owner plays one session with a playtester (both on this build), presses Delete once, files a report and sends the zip. Only then part B (Task 4), which needs that file. Next free: 13.9999, alpha 73 (ask), message kind 92.
+
+### 26 Dec, Claude A: 13.9997 = v0.13 alpha 72 released
 
 - Held body in step with the enemy, ladder twitch, friend picker text: HANDOFF_NOTES, 13.9997. Not run in a game. **Next:** the owner's playtest of Mia's holds and a ladder; both players need it. Next free: 13.9998, alpha 73 (ask), message kind 91.
 

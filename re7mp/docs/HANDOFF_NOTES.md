@@ -1,5 +1,18 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.9998 (26 Dec, pushed, NOT released, not run in a game), by Claude A: the black box recorder (plan part A, Tasks 1 to 3)
+
+Plan: `docs/superpowers/plans/2026-12-26-recorder-and-viewer.md`. No bug is fixed here; it is a tool to find them.
+
+- **The launcher keeps the last 10 minutes in memory** (`src/recorder.hpp`, at most 4 MB): everybody's place 10 times a second, enemy snapshots 5 a second, messages, health, the link. It goes into every report as `recording.jsonl` (the other player's as `other player/recording.jsonl`), cleaned like the rest. No change to what is sent between launchers: an older one on the other side only means their recording is missing.
+- **After a crash:** `recordings\last.jsonl` beside the launcher, written when the game was silent for 10 s (also a long load), at Stop and when the launcher closes. A launcher opened again puts it in the report if it is under an hour old. Began the session under 10 minutes ago: the one before it goes along as `recording.prev.jsonl`.
+- **What this game shows** (`CFG.see` in the script, 4 a second, `re7mp_see_out.json`): chapter, load / cutscene, my place, where the other bodies stand, the 8 nearest enemies. Bodies are at their FEET, "me" and the poses are EYES: compare x and z, or allow 1.6 m.
+- **Delete marks a bug** (kind 91, to everybody). The launcher puts the player's number on it.
+- **Not as the plan says:** kind 64 (the lobby's chat, "c|name|words") is blanked too, not only kind 1. A joiner's number comes from the host's roster (its own list begins with itself), so player 3 is "2" for up to 5 s, then a "slot" line follows. "Parked" is not recorded: asking for it wakes enemies on the host.
+- **SEEN:** `RE7MP_ONLY_REC` and `RE7MP_ONLY_LOBBY` (real engines, pretend games: 2 over TCP, 3 over a mock Steam), `tools/lua_see.py`. `RE7MP_ONLY_TCP` fails now and then at "The host goes away and comes back", also on 13.9997 (1 of 6 runs): the pretend game ends 0.8 s after the host is back and the joiner tries once a second.
+- **NOT tried:** the game, the launcher's window, a real report between two PCs, a real crash, the size and the time of a real report.
+- **Read next:** `recording: what I see` in the debug file's frame times (the limit is 0.1 ms a frame; over it: `CFG.see.EVERY` 0.5, then `MAX` 5); both `recording.jsonl`; the mark. Then part B, Task 4, with that real zip. Message kind 91 is taken; next free 92.
+
 ## 13.9997 (26 Dec, v0.13 alpha 72, the owner's word, not run in a game), by Claude A: Ethan's body in step with an enemy's hold, the ladder twitch, the friend picker's text
 
 Evidence: the owner's pictures and log of 26 Dec (03:04, 13.9994, the owner was the joiner), and the game's motion lists.
