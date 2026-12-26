@@ -20537,7 +20537,9 @@ function P.apply_one(e, now)
         if cur == true then P.event("the floor over her pit: " .. r.name .. " broke by itself here")
         elseif (CFG.guard and CFG.guard.why(now)) or not (CFG.marg.pit(now) or (CFG.jackdo and CFG.jackdo.flag(P.PIT_OVER) == true)) then return false end -- (not before my own push is over)
     end
-    if ((boxy and cur == true) or (not boxy and cur == e.want)) and not (e.kind == "s" and P.is_press(r.name)) then P.n.already = P.n.already + 1 r.state = cur return true end
+    if ((boxy and cur == true) or (not boxy and cur == e.want)) and not (e.kind == "s" and P.is_press(r.name)) then
+        if e.kind == "s" and P.swing_logic(r) then P.swings[r.key] = { want = e.want, t = now, till = now + P.SWING_TILL_S } end -- (13.9995) the flag says so: does the door?
+        P.n.already = P.n.already + 1 r.state = cur return true end
     if P.is_cab(r) then return P.cab_apply(r, e.want) end -- (13.83)
     pcall(tracer.crumb, "world", string.format("%s %s -> %s", e.kind, r.name, tostring(e.want)))
     r.mute_until = now + P.MUTE_S
@@ -20644,7 +20646,12 @@ function P.apply_one(e, now)
                 if okr and type(parts) == "number" and parts > 0 then via = string.format(", played on the stand-in body: %d player part(s) pointed at it", parts) end
             end
         end
-        local ok, err = pcall(function() return r.c:call("SetSwitch(System.Boolean)", e.want) end)
+        local _, waits = nil, nil
+        if e.kind == "s" then _, waits = P.swing_logic(r) end
+        local ok, err
+        if e.want and waits == "InteractTest_Open1st" then -- (13.9995) the fridge's first opening
+            ok, err = pcall(function() r.c:call("successInteract") r.c:set_field("NowSwitchOn", true) end)
+        else ok, err = pcall(function() return r.c:call("SetSwitch(System.Boolean)", e.want) end) end
         if ok then
             P.n[e.kind == "d" and "applied_drawer" or "applied_switch"] = P.n[e.kind == "d" and "applied_drawer" or "applied_switch"] + 1
             if e.kind == "d" then P.checks[r.key] = { want = e.want, t = now + P.CHECK_S, tries = 0 } end
@@ -20740,7 +20747,7 @@ end
 P.swings, P.SWING_S, P.SWING_TILL_S = {}, 0.7, 12
 -- (13.9995, 26 Dec, the owner: "Fridge door sync") THE STEP BELOW NEVER RAN. It read the state with P.rest_state, which wants a via.fsm.Fsm on the parent; the fridge has none there (level file: only its
 -- animation's machine, via.motion.MotionFsm, has the four interact_ states), so the state was always "" and the swing was dropped without a line. The 23 Dec 21:30 reports: six fridge changes "opened / shut
--- here too", never "its door had not moved". The try of 13.67 that worked had used the MotionFsm. NOT RUN in a game since.
+-- here too", never "its door had not moved". The try of 13.67 that worked had used the MotionFsm. SEEN in two copies: the other game's door swings to 48 degrees now, opened from either side.
 function P.swing_machine(r)
     local mf, st
     pcall(function()
@@ -20748,6 +20755,21 @@ function P.swing_machine(r)
         st = mf and tostring(txt(cc(mf, "getCurrentState(System.UInt32)", 0))):gsub("[^%w_]", "")
     end)
     return mf, st or ""
+end
+-- The fridge has a logic of its own beside the door (Fsm_OpenClose: InteractTest_Open1st -> the bottle falls -> InteractTest_Close -> InteractTest_Open2nd). SEEN: with only the door moved it went on waiting for the
+-- other press, the two games got out of step after one swap and a "shut" was dropped as done already. So door and logic are set together, and the first opening is one real press (P.apply_one).
+function P.swing_logic(r) -- its machine and the state it waits in; nil for everything else
+    if r.logic == nil then
+        r.logic = false
+        pcall(function()
+            local c = CFG.gsync.child(r.c:call("get_GameObject"):call("get_Transform"):call("get_Parent"):call("get_GameObject"), "Fsm_OpenClose")
+            local f = c and comp_of_type(c:call("get_GameObject"), "via.fsm.Fsm")
+            if f and CFG.gsync.has(f, "InteractTest_Close") and CFG.gsync.has(f, "InteractTest_Open2nd") then r.logic = f end
+        end)
+    end
+    if not r.logic then return nil end
+    local ok, st = pcall(function() return tostring(r.logic:call("getCurrentState(System.UInt32)", 0)) end)
+    return r.logic, ok and st or ""
 end
 function P.run_swings(now)
     for key, w in pairs(P.swings) do
@@ -20772,6 +20794,8 @@ function P.run_swings(now)
                         local ok, err = pcall(function()
                             local mf = P.swing_machine(r)
                             mf:call("setCurrentState(System.String)", w.want and "interact_open" or "interact_close")
+                            local logic = P.swing_logic(r)
+                            if logic then logic:call("setCurrentState(System.String)", w.want and "InteractTest_Close" or "InteractTest_Open2nd") end
                         end)
                         P.n.swung = (P.n.swung or 0) + (ok and 1 or 0)
                         P.event(string.format("switch %s: its door had not moved, %s now%s", r.name, w.want and "opened" or "shut", ok and "" or " FAILED: " .. tostring(err):sub(1, 80)))
@@ -64978,20 +65002,22 @@ function CFG.eanim.step(name, d, e, now)
         rec.ff_at = rec.ff_at or now
         if now - rec.ff_at < 0.6 then return end
     elseif not e.grab then rec.ff_at = nil end
-    -- (13.9995, 26 Dec, the owner: "Mia twitches with the stabbing motion when shes on the floor for too long") A CLIP THAT RESTS ON ITS LAST FRAME IS HELD. The knife fight ends with her lying on the last frame
-    -- of 3/20 (1680 frames, it begins with the stabbing). While nobody is within 3 m the grab is not told and the copy plays 3/20 as a plain clip: the owner's 26 Dec file (joiner) has those gaps at 1323-1332,
-    -- 1831-1842 and more, with 22 drift corrections in the session. The frame aimed at was the host's plus the time since, so past the end, and the plain clip most likely began again (a guess: its wrap
-    -- was not read, the line below says it): a second of stabbing, pulled back, and again. Now a frame that has stood still for 0.3 s there is held here at speed 0. Only this Mia. NOT RUN in a game.
+    -- (13.9995, 26 Dec, the owner: "Mia twitches with the stabbing motion when shes on the floor for too long") SHE LIES THERE: HER HOLD IS NOT BEGUN AGAIN. The knife fight ends with her resting on the last
+    -- frame of 3/20 (1680), and the host stays in that hold (Finish, FinishSuccess), which is told only while somebody is within 3 m. SEEN in two copies: each time a player came near, the joiner's copy began
+    -- the hold anew, played 3/31 from its first frame for a second and fell back on the floor; the owner's 26 Dec file has it six times in 20 s. Now she stays down, held on that frame. (The clip does not
+    -- wrap by itself: wrap 0, a frame past the end reads 1680.)
     local hk = bank .. "/" .. mid .. "/" .. tostring(e.frame)
     if rec.hk ~= hk then rec.hk, rec.hk_at = hk, e.frame_at or now end
     local held = enemy.base(name) == "Em2000" and e.frame ~= nil and (e.frame_at or 0) - rec.hk_at >= 0.3
-    if rec.still and (not held or e.grab or rec.bank ~= bank or rec.mid ~= mid) then
+    local grab = e.grab
+    if grab and not rec.grab and enemy.base(name) == "Em2000" and tostring(grab):find("Battle1_Finish_EM:FinishSuccess", 1, true) and (held or (e.frame or 0) >= 1600) then grab = nil A.n.left_lying = (A.n.left_lying or 0) + 1 end
+    if rec.still and (not held or grab or rec.bank ~= bank or rec.mid ~= mid) then
         CFG.door.try(rec.layer, "set_Speed", 1.0)
         rec.still = nil
     end
-    if e.grab and not rec.grab_off then
+    if grab and not rec.grab_off then
         local gframe = held and math.max(0, e.frame - 1) or (e.frame or 0) + math.max(0, now - (e.frame_at or now)) * A.FPS
-        A.grab_follow(rec, name, d, e.grab, gframe, now)
+        A.grab_follow(rec, name, d, grab, gframe, now)
         if rec.grab then return end
     elseif rec.grab then
         A.grab_stop(rec, name, "the host's enemy is out of it")
