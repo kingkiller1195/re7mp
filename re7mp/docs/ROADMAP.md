@@ -191,3 +191,10 @@ Since 6 Dec the host runs every enemy, so first replay all of them once and writ
 4. "21" in co-op: watch, or leave out.
 
 When a step is picked: write its design in `docs/superpowers/specs/`, get the owner's yes, then build.
+
+## Special modes: speedrun (the owner, 26 Dec; NOTHING BUILT, a short plan goes to the owner first)
+
+- **The owner's words:** "a speedrun mode where theres a splitter in the top left with a timer, marking parts that you both pass with a time and stopping once you get the ending movie". "Some special modes", so speedrun is the first of several.
+- **What is there already:** both players' story numbers (`CFG.flow`, kind 40), a movie told between the games (kind 39), loads known on both sides (`CFG.busy`).
+- **To be settled with the owner:** which parts are splits, whether loads count, when the clock starts, whether best times are kept, and what a Retry does to the clock. The 21 merge keeps message kinds 85 to 89; use 90 or later.
+- **Cheat guards (the owner, 26 Dec: "we have to disable the f4 teleport and some other cheat guards though"):** no F4 in a run. To put to the owner as a list, each allowed or not: the story pull to the other player, balancing presets and extra supplies, Ethan's friend, item box sharing, revives, the test keys (F3, F6, F10). SUGGESTED, not decided: F4 is also the way out of a softlock, so it could still work and mark the run as not valid.

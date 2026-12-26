@@ -1,5 +1,16 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.9992 (26 Dec, pushed, NOT released), by Claude 2: Marguerite's stealth, and why she circled the other player
+
+- **The owner: "marge is doing ringarounds of the other player when one person gets caught". Cause PROVEN (counted in two copies), fixed, SEEN fixed.** On Mia's tape her last question before the grab, `app.Em3100.Evaluator.IsRayCheckTarget`, throws a sphere at her target in which BODIES count (`IsPressCheck`). With the other player in the line it said no 1571 of 1572 times, 2.2 m from both, for over 80 s; the 13.13 rescue only looks within 1.6 m. `A.ff.ray`: a "no" is asked again with the game's sight ray, which only walls stop. After: she grabs as soon as she arrives, and both get the game over (host caught, joiner caught, both side by side).
+- **"She always goes for me": the joiner was judged by our guesses, the host by her own senses. Fixed, SEEN level.** Her numbers are in `app.AI.AIVisionSensor._CurrentParam`, one set for each place and difficulty: tape 7 / 8 / 9 m, old house 10 / 12 / 15 m, 120 to 180 degrees, 2 / 1.6 or 1.5 / 1 s in sight before it counts. Ours: 12 m, 120 degrees, no time at all. `A.sense` reads the set she uses at that moment. Seven situations in the old house, host and joiner: the same answer in each, 1.4 to 2.0 s; behind her back neither is seen; a player who slips behind a wall is given up after 4.0 s (host) and 4.4 s (joiner; 10.2 s when `TargetLifeSec` was taken for it).
+- **Hiding places of the tape, SEEN with a control:** crouching in the ring of boxes (joiner) or the indoor place (host) with a clear line, 2 to 3 m in front of her: ignored for 8 s. Standing up there: noticed, caught.
+- **Old house:** no circling; she stops 3 m off and sends her insects (that grab is not used there).
+- NOT seen: easy and hard, an online session, players 3 and 4, a whole walk through either place without the rig. House Jack still goes by the old guesses (`A.SEE_M`): his numbers can be read the same way.
+- Asking `calcSensibleTimeSec` from Lua throws. `tools/lua_1320.py` stops at a missing `CFG.episodes` in its stand-in world, not at this change.
+- **Rig:** `oldh.sh` (old house with her patrol), `parity.py A|B 0,1,..` (the situations), `loset.py`, `mrec.lua`, `mput.lua`, `mretry.sh`, `mclear.lua` (clear lines: check them first, a wall made my first hiding tests worthless), `msens.lua`.
+- **Speedrun mode (the owner, 26 Dec):** noted in `ROADMAP.md`, "Special modes". Plan first, nothing built.
+
 ## 13.9991 (25 Dec, pushed, NOT released), by Claude 2: the newest RE8 release notes on the RE8 page; the 21 merge prepared
 
 - **New (launcher only, the owner's wish): the notes of the newest RE8 co-op release fill the empty space of the Resident Evil 8 page.** They come with the update check that was already made (`g_re8_check.notes`), no second request. `plain_release_notes` (`re8_coop.cpp`, tested) takes GitHub's markup out and joins hard-wrapped lines. With "Check for updates when this opens" off nothing is fetched and the box says to press Check now.
