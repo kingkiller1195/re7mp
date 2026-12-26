@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.9994 (26 Dec, pushed, NOT released), by Claude 2: the launcher tidied up
+## 13.9994 (26 Dec, v0.13 alpha 69; released without a game test, the owner's word), by Claude 2: the launcher tidied up
 
 All asked for by the owner in one message. Launcher only, except one small reader in the script.
 

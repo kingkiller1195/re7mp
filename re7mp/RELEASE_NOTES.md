@@ -2,6 +2,23 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 69
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 69. We looked through the new launcher window, but have not played a game started from it yet.
+
+**Balancing is now on by default**
+
+- **It switches on for everyone once, also if you had turned it off.** Older launchers did not save whether you had chosen that yourself. Turn it off again on the main page if you want the game's own numbers. The host's choice counts for all players.
+- Balancing is still experimental. It can make enemies and bosses tougher and changes how many supplies you find. Tell us if something feels unfair.
+
+**A tidier launcher**
+
+- **New: ticks for co-op balancing and speedrun mode on the main page.** The "Balancing..." button is next to them. Speedrun mode is off by default, and only the host's tick counts. The launcher's tick is used each time the game starts, so set it there rather than in the in-game menu.
+- **The log is hidden by default.** "Show log" at the bottom left opens it. While it is hidden, its newest line is shown next to the button.
+- **Co-op saves are now always kept apart from your single-player saves**, so that tick box is gone. If you had it off, use "Co-op saves..." to copy over the saves you want to play in co-op.
+- "Your name" is only shown for Host and Join. With Steam invites, the others now always see your Steam name.
+- The Ethan's friend buttons moved up, which makes the window shorter.
+
 ## v0.13 alpha 68
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 68. These changes were tried in two linked copies of the game on one PC, not yet in a normal online session.
