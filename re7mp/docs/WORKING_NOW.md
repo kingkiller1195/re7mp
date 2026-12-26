@@ -4,17 +4,17 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 26 Dec | `re7mp.lua`: attic stairs button, Mia (wall break, stairs throw for both, twitch on the floor), bolt cutters, fridge door | 13.9995 |
+| - | - | nothing claimed | - |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 26 Dec, Claude A: 13.9995 pushed, NOT released, not run in a game
+### 26 Dec, Claude A: 13.9995 pushed, NOT released. START HERE
 
-- Six fixes: HANDOFF_NOTES, 13.9995. Unfinished: Mia's stair throw for both (design there; try the order alone in two copies first). Next free: 13.9996, alpha 70 (ask), message kind 91.
+- Seven fixes for the guest house, tried in two copies: HANDOFF_NOTES, 13.9995. **Next:** the owner's playtest, above all Mia's wall throw to its end; then alpha 70 (ask). Next free: 13.9996, message kind 91.
 
-### 26 Dec, Claude 2: 13.9994 = v0.13 alpha 69 released. START HERE
+### 26 Dec, Claude 2: 13.9994 = v0.13 alpha 69 released
 
 - The launcher tidied up, balancing on by default: HANDOFF_NOTES, 13.9994. Next free: 13.9995, alpha 70 (ask), message kind 91 (85 to 89 are kept for 21).
 
