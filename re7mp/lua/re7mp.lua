@@ -10888,6 +10888,7 @@ enemy.GRAB_KINDS = { CommonHeadButt = 1, CommonKnee = 2, CommonShovelLift = 3, C
     MargThrowF = 0, MargMount = 1, MargMountFourLeg = 2, MargCell = 3, MargChoke = 4, MargDrop = 5, MargFloor = 6, MargFloorB = 7, MargWindow = 8,
     SawCut = 1, SawCutBack = 2, -- (13.95) app.Em8001.Action.Grapple.Type
     MoldBite = 0, MoldMount = 1, MoldSlash = 2, QuickThrust = 0, FatMount = 0,
+    ThrowStairs = 0, -- (13.9995) app.Em2000's action 3, type 0: Mia throws you up the basement stairs, see H.THROW
     FallDownGrapple = 1, -- (13.97) app.Em3100.Action.Grapple.Type: Marguerite in the old house, see GRABBERS
     FinishMove = 1 } -- (13.94: app.Em3002.Action.Grapple.Type, Jack in Daughters)
 -- (13.86, 24 Dec, the owner: "when she grabs and drags the second player up it doesn't grab properly") WHO CAN REALLY GRAB A JOINER. 13.49 built it for house Jack only. Seen in two copies: greenhouse
@@ -10909,6 +10910,9 @@ enemy.GRABBERS = {
     -- PROVEN by the 24 Dec 22:21 report (13.95): the joiner had shot her down to 1 of 1500, she took hold of the stand-in 1.4 m away (host 3052.3) and stood at frame 160 of 280 for 85 s with nobody in it;
     -- the joiner stood free ("I play Handgun_Aim_Loop" all the while) and she was gone in front of them after 2.5 s. Action 23, kind 1, read in re7.exe. Her other hold (0) is the tape's, that is CFG.aim.ff's.
     -- most = her clip is 4.7 s; leaves = she is gone after it, in the normal game too (CFG.marg.gone). NOT RUN in a game.
+    -- (13.9995) MIA'S STAIR THROW, SEEN in two copies: ordered, she held the player at once and let go 7.5 s later, on the host and on the joiner's copy. start = how long she may take to begin; keep = her other
+    -- holds (the mount lasted 219 s in the owner's 26 Dec file) are not ended by HOLD_MOST_S.
+    em2000 = { grapple = "app.Em2000Grapple", ac = "app.Em2000.Em2000ActionController", no = 3, words = { [0] = "ThrowStairs" }, kinds = { ThrowStairs = 0 }, most = 30, start = 3, keep = true },
     em3100 = { grapple = "app.Em3100Grapple", ac = "app.Em3100ActionController", no = 23, words = { "FallDownGrapple" }, kinds = { FallDownGrapple = 1 }, most = 8, leaves = true },
     em3600 = { grapple = "app.Em3600Grapple", ac = "app.Em3600ActionController", words = { [0] = "MargThrowF", "MargMount", "MargMountFourLeg", "MargCell", "MargChoke", "MargDrop", "MargFloor", "MargFloorB", "MargWindow" } },
 }
@@ -11040,7 +11044,7 @@ function enemy.grab_run(root, GL, now, ev_why)
         if GL.over then
             pcall(enemy.hold.tell, root, GL, now, true) -- (13.94) his last place
             if (enemy.grabber(root.name) or {}).leaves then CFG.marg.left_at, GL.leaves = now, true end -- (13.97)
-            net_send(enemy.hit.MSG, "o|" .. root.name)
+            if not GL.both then net_send(enemy.hit.MSG, "o|" .. root.name) end -- (13.9995: the host's Mia has her own player, she is not told to let go)
         end
     end
     if not GL.mine then
@@ -11054,9 +11058,9 @@ function enemy.grab_run(root, GL, now, ev_why)
     end
     -- (13.32, the 20 Dec reports: "two separate Jack AI", "Jack frozen AI", "walks into me without attacking") my own Jack started the grab 2 times in 31 (both within 0.1 s); the other 29 he
     -- ran on his own AI for the whole 8 s beside the host's. With no grab of his own after LOCAL_GRAB_START_S he follows the host's again at once.
-    if GL.quick and not GL.mine and now - GL.at > ((CFG.eanim and CFG.eanim.LOCAL_GRAB_START_S) or 1.2) then
+    if GL.quick and not GL.mine and now - GL.at > ((enemy.grabber(root.name) or {}).start or (CFG.eanim and CFG.eanim.LOCAL_GRAB_START_S) or 1.2) then
         GL.untilt = now
-        net_send(enemy.hit.MSG, "o|" .. root.name) -- (13.49)
+        if not GL.both then net_send(enemy.hit.MSG, "o|" .. root.name) end -- (13.49)
         enemy.n_local_grab_gave_up = (enemy.n_local_grab_gave_up or 0) + 1
     end
 end
@@ -11097,7 +11101,7 @@ enemy.hold.TELL_S, enemy.hold.KEEP_S, enemy.hold.at = 0.05, 0.4, {}
 enemy.hold.n.told, enemy.hold.n.heard, enemy.hold.n.placed = 0, 0, 0
 function enemy.hold.tell(root, GL, now, last)
     local H = enemy.hold
-    if state.role == "host" or not GL.quick or not GL.mine or GL.over and not last or not enemy.grabber(root.name) then return end
+    if state.role == "host" or GL.both or not GL.quick or not GL.mine or GL.over and not last or not enemy.grabber(root.name) then return end
     if not last and now - (GL.place_at or -100) < H.TELL_S then return end
     GL.place_at = now
     local p, q = root.xf:call("get_Position"), root.xf:call("get_Rotation")
@@ -14425,6 +14429,7 @@ net_on(HIT.MSG, function(payload)
     elseif kind == "G" then -- (13.95) ... of player 3 or 4, by name
         local who, what = tostring(rest):match("^([^|]*)|(.+)$")
         if who and CFG.team.me and who == CFG.mp.word(CFG.team.me) then pcall(enemy.grab_told, what, true) end
+    elseif kind == "t" or kind == "b" then pcall(CFG.house.throw_heard, kind, rest) -- (13.9995) Mia's stair throw for both
     elseif kind == "k" then pcall(function() CFG.aim.rg.went_on(rest) end) -- (13.49) ... goes on to another hold
     elseif kind == "p" then pcall(enemy.hold.their_place, rest) -- (13.94) where the joiner's Jack stands while he holds them
     elseif kind == "o" then pcall(function() CFG.aim.rg.over(rest) end) end -- (13.49) ... and has let go
@@ -42277,10 +42282,87 @@ end
 -- BROUGHT TO MIA. "Teleport in attic after ladder if downstairs" (step 1300 of the guest house begins as the first one climbs; the ladder is shut during the fight), "Force Mia cutscene stairs for both",
 -- "Force Mia axe kill": those two are holds of Mia's (Chapter1Battle1_ThrowStairs, Chapter1Battle1_Finish), not story scenes, so no scene was ever told. Whoever is far off is put with the other player and
 -- sees it there, with the stand-in in it. NOT DONE: the hold played on both players themselves.
-H.BRING = { FAR_M = 6, DY = 1.8, ATTIC_Y = 8.0, ATTIC_WAIT_S = 3, ATTIC_TILL_S = 15, HOLD_TILL_S = 4, AGAIN_S = 45, HOLDS = { "Chapter1Battle1_ThrowStairs", "Chapter1Battle1_Finish" }, held = {} }
+H.BRING = { FAR_M = 6, DY = 1.8, ATTIC_Y = 8.0, ATTIC_WAIT_S = 3, ATTIC_TILL_S = 15, HOLD_TILL_S = 4, AGAIN_S = 45, HOLDS = { "Chapter1Battle1_Finish" }, held = {} }
+-- (13.9995, 26 Dec, the owner: "Force Mia cutscene stairs for both") MIA'S STAIR THROW, FOR BOTH. It is a hold of hers (Em2000 action 3), no story scene; 13.97 only put the far player beside the other one. Now
+-- each game has its own Mia throw its own player: "t" = the host tells it, with the place where it begins; "b" = the joiner stands in the game's own throw zone (Em2000GrappleZone, it answers in both games)
+-- beside her, and asks for it: her brain is the host's and never sees the stand-in there. SEEN in two copies: the order takes on both sides. Nobody waits for the other: one who cannot stays free.
+H.THROW = { AGAIN_S = 45, NEAR_M = 3, HOST_M = 5, TRY_S = 3, at = -100, asked = -100, look_at = 0 }
+function H.throw_feet() return give.player_pose(player_object()) end
+function H.throw_here(x, y, z) -- both games: my own Mia throws my own player
+    local now, T = os.clock(), H.THROW
+    local go = scene_object():call("findGameObject(System.String)", "Em2000")
+    local why = go == nil and "no Mia here" or CFG.dw and CFG.dw.dead and "I am dead" or (CFG.pstat or {}).downed == true and "I am down" or CFG.busy and CFG.busy.busy and "loading"
+        or enemy.grab_local and "another grab is on" or CFG.guard and CFG.guard.why(now) or nil
+    if why then H.note("Mia's stair throw: not here (" .. tostring(why) .. ")") return false end
+    local mx, my, mz = H.throw_feet()
+    if not mx then return false end
+    if (mx - x) ^ 2 + (mz - z) ^ 2 > 1 or math.abs(my - y) > 0.7 then CFG.tp.place(player_object(), x, y + 0.05, z) end
+    local GL = { name = "Em2000", at = now, untilt = now + 8, grab = "ThrowStairs_EM", quick = true, both = true, ordered_at = now + 0.15 } -- (ordered_at: the place counts first)
+    if state.role == "host" then
+        CFG.aim.grab_block = CFG.aim.grab_block or {}
+        CFG.aim.grab_block.Em2000 = now + 12 -- (she stays on me)
+        T.host = { root = { name = "Em2000", go = go }, GL = GL, till = now + T.TRY_S }
+    else enemy.grab_local = GL end
+    H.bump("stair_throws")
+    H.note("Mia's stair throw: ordered here too")
+    return true
+end
+function H.throw_tell(x, y, z)
+    H.THROW.at = os.clock()
+    net_send(enemy.hit.MSG, string.format("t|%.2f|%.2f|%.2f", x, y, z))
+end
+function H.throw_heard(kind, rest)
+    local now, T = os.clock(), H.THROW
+    local x, y, z = tostring(rest):match("^([%-%d%.]+)|([%-%d%.]+)|([%-%d%.]+)$")
+    x, y, z = tonumber(x), tonumber(y), tonumber(z)
+    if not (x and y and z) or not CFG.mp.hears_partner(now) then return end
+    if kind == "t" then if state.role ~= "host" then T.asked = now H.throw_here(x, y, z) end return end
+    if state.role ~= "host" or now - T.at < T.AGAIN_S or CFG.solo.c01_step() ~= 600 then return end
+    local go = scene_object():call("findGameObject(System.String)", "Em2000")
+    local p = go and go:call("get_Transform"):call("get_Position")
+    if not p or (p.x - x) ^ 2 + (p.y - y) ^ 2 + (p.z - z) ^ 2 > T.HOST_M ^ 2 or enemy.grab_part(go, "Em2000"):call("get_isGrapple") == true then
+        H.note("Mia's stair throw: the joiner asked, but she is " .. (p and "busy or not there" or "not here")) return end
+    H.note("Mia's stair throw: the joiner stands on the stairs: for both")
+    H.throw_tell(x, y, z)
+    H.throw_here(x, y, z)
+end
+function H.throw_tick(now)
+    local T = H.THROW
+    if now - T.look_at < 0.1 then return end
+    T.look_at = now
+    local h = T.host
+    if h then -- (HOST: ordered until she has me, TRY_S at most)
+        if now > h.till then T.host = nil H.note("Mia's stair throw: she did not begin it here")
+        elseif enemy.grab_part(h.root.go, "Em2000"):call("get_isGrapple") == true then T.host = nil H.note("Mia's stair throw: she has me")
+        else enemy.order_grab(h.root, h.GL, now) end
+        return
+    end
+    if state.role == "host" or now - T.asked < T.AGAIN_S or enemy.grab_local or not peer_present(now) or CFG.solo.c01_step() ~= 600 or CFG.guard.why(now) or (CFG.pstat or {}).downed == true then return end
+    local x, y, z = H.throw_feet()
+    local go = x and scene_object():call("findGameObject(System.String)", "Em2000")
+    if not go or not enemy.driven.Em2000 then return end
+    local p = go:call("get_Transform"):call("get_Position")
+    if (p.x - x) ^ 2 + (p.y - y) ^ 2 + (p.z - z) ^ 2 > T.NEAR_M ^ 2 then return end
+    local zone = go:call("getComponent(System.Type)", sdk.typeof("app.Em2000Think")):call("get_myGrappleZone")
+    local group = zone and zone:call("getActiveZone", player_object())
+    local point = group and group:get_field("GrapplePoint") -- (three groups: two are "ThrowTarget", her throw in the axe fight)
+    if not point or not tostring(point:call("get_GameObject"):call("get_Name")):find("ThrowStairs", 1, true) then return end
+    T.asked = now
+    H.note("Mia's stair throw: I stand on the stairs beside her: the host is asked")
+    net_send(enemy.hit.MSG, string.format("b|%.2f|%.2f|%.2f", x, y, z))
+end
 function H.apart(a, b) return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2), math.abs((a.y or 0) - (b.y or 0)) end
 function H.hold(name, tag, x, z) -- (both games: the host reads her hold, the joiner is sent it)
     if not tostring(name):match("^[Ee]m2000") then return end
+    if state.role == "host" and tostring(tag):find("Chapter1Battle1_ThrowStairs", 1, true) == 1 then -- (13.9995) she has me (or the stand-in: then the joiner is told by A.rg.tell)
+        local T, now = H.THROW, os.clock()
+        local mx, my, mz = H.throw_feet()
+        if mx and now - T.at >= T.AGAIN_S and not (CFG.aim.grab_watch or {})[name] and (mx - x) ^ 2 + (mz - z) ^ 2 < 2.5 ^ 2 then
+            H.note("Mia's stair throw: she has me: the joiner is told")
+            H.throw_tell(mx, my, mz)
+        end
+        return
+    end
     local B, word = H.BRING, nil
     for _, w in ipairs(B.HOLDS) do if tostring(tag):find(w, 1, true) == 1 then word = w end end
     if not word then return end
@@ -42536,7 +42618,8 @@ function H.cabinet(c)
 end
 
 function H.update(now)
-    if CFG.busy and CFG.busy.busy then H.step, H.due, H.BRING.due, H.BRING.held, H.rooted, H.cop_task = nil, {}, nil, {}, {}, nil end
+    if CFG.busy and CFG.busy.busy then H.step, H.due, H.BRING.due, H.BRING.held, H.rooted, H.cop_task = nil, {}, nil, {}, {}, nil H.THROW.host, H.THROW.at, H.THROW.asked = nil, -100, -100 end
+    H.throw_tick(now) -- (13.9995)
     if now - (H.pete_at or -100) >= 0.1 then H.pete_at = now H.pete(now) end
     for i = #H.due, 1, -1 do
         if now >= H.due[i].at then local d = table.remove(H.due, i) H.job(d.what, d.fn) end
@@ -48546,7 +48629,7 @@ function A.grab_unstick(now)
         elseif not A.GRAB_UNSTICK then
             pcall(A.grab_study_tick, name, w, now)
             -- (13.86) Marguerite's holds are loops that end when the held player gets free: a stand-in never does. The joiner's word ("o") ends it; without one, HOLD_MOST_S does.
-            if not w.let_go and now - w.since > A.rg.HOLD_MOST_S and enemy.grabber(name) and enemy.grabber(name).words then
+            if not w.let_go and now - w.since > A.rg.HOLD_MOST_S and enemy.grabber(name) and enemy.grabber(name).words and not enemy.grabber(name).keep then
                 A.note(string.format("%s: still holding the stand-in after %d s and no word from their game: let go", name, A.rg.HOLD_MOST_S))
                 w.real = true
                 A.rg.over(name)
