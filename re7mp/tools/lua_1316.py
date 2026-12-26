@@ -9,13 +9,13 @@ L = LuaRuntime(unpack_returned_tuples=True); bad = 0
 def ok(c, what):
     global bad; bad += not c; print("ok   " if c else "FAIL ", what)
 L.execute('''
-clock = 100 os.clock = function() return clock end
-CFG = { mp = { lobby4 = function() return false end, death_text = function(k) return k end }, dw = { ghost = nil, dead = false, n_died = 0, n_stopped = 0 }, busy = { busy = false }, tp = { AFTER_LOAD_S = 2 }, friend = { present = function() return BOT end } }
+state = { remote_flags = 32 } FLAG_NOPOSE = 32 function has(f, b) return math.floor(f / b) % 2 == 1 end clock = 100 os.clock = function() return clock end
+CFG = { real = {}, mp = { lobby4 = function() return false end, death_text = function(k) return k end }, dw = { ghost = nil, dead = false, n_died = 0, n_stopped = 0 }, busy = { busy = false }, tp = { AFTER_LOAD_S = 2 }, friend = { present = function() return BOT end } }
 pstat = { bleed = { SECS = 40, n = { bled_out = 0 } }, remote = {} } death = { suppress_until = 0, sent = 0 } DEATH_MSG = 4 H = {} SENT = {} KILLED = 0
 RE7 = { kill_local_player = function() KILLED = KILLED + 1 return true end }
 function net_send(k, t) SENT[#SENT + 1] = k .. ":" .. t end function say() end function chat_add() end PRESENT = true function peer_present() return PRESENT end
 function H.who_is_there() return "Bob" end function H.note() end function H.send_event(k) SENT[#SENT + 1] = "e:" .. k end function H.send_state() end
-function CFG.dw.note() end function CFG.dw.cam_begin() end function CFG.dw.cam_end() end function CFG.dw.lock() end function CFG.dw.fill() FILLED = true end
+function CFG.dw.press() end function CFG.dw.float() end function CFG.dw.note() end function CFG.dw.cam_begin() end function CFG.dw.cam_end() end function CFG.dw.lock() end function CFG.dw.fill() FILLED = true end
 ids = 0
 function go(name, mesh, drawn, kids)
   ids = ids + 1 local o = { id = ids, name = name, drawn = drawn, kids = kids or {} }

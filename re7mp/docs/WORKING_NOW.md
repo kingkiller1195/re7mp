@@ -4,7 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| - | - | nothing claimed | - |
+| Claude A | 26 Dec, evening | Black box recorder, part A of `docs/superpowers/plans/2026-12-26-recorder-and-viewer.md` (Tasks 1 to 3): `src/recorder.hpp`, `src/engine.*`, `src/bridge.hpp`, `src/gui_win.cpp`, `lua/re7mp.lua` (`CFG.see`), tests | 13.9998, message kind 91, key Delete |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
