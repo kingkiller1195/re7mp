@@ -192,7 +192,7 @@ Since 6 Dec the host runs every enemy, so first replay all of them once and writ
 
 When a step is picked: write its design in `docs/superpowers/specs/`, get the owner's yes, then build.
 
-## Special modes: speedrun (the owner, 26 Dec; NOTHING BUILT, a short plan goes to the owner first)
+## Special modes: speedrun (the owner, 26 Dec; BUILT in 13.9993, see HANDOFF_NOTES; other special modes: nothing yet)
 
 - **The owner's words:** "a speedrun mode where theres a splitter in the top left with a timer, marking parts that you both pass with a time and stopping once you get the ending movie". "Some special modes", so speedrun is the first of several.
 - **What is there already:** both players' story numbers (`CFG.flow`, kind 40), a movie told between the games (kind 39), loads known on both sides (`CFG.busy`).

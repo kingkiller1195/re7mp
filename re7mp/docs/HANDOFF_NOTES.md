@@ -1,5 +1,17 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.9993 (26 Dec, pushed, NOT released), by Claude 2: speedrun mode
+
+- **New (`CFG.srun`, message kind 90; the owner approved the plan, then changed one point).** The host ticks "Speedrun" in the in-game menu; the next new game is timed, top left, the same in all games. The host's game keeps the clock.
+  - **Start:** all players on their feet beside the car: chapter 2 was passed (no save stands there) and `c01_MainFlow` is 50 (25 = still in the car). **End:** chapter 17 (`EndingMovie`). Eight splits, read from each part's own end number (seen in nine saves).
+  - **The owner:** "the splits should trigger when one person gets there so that one game falling behind wont punish them because of the mod quirks". So the FIRST one there makes the split, the ending too.
+  - The clock stands while anybody loads. Retry changes nothing. A crash does not end a run: it goes on when both load their save, and the time the game was closed counts (`re7mp/speedrun.json`, which also has the best run for each number of players, difficulty and BioRand or not).
+  - **Off during a run:** balancing with supplies and rules (`R.balancing`, comes back after it), the story pull and the guest house door's move (`R.shut_out`), F3 and F10. **F4** asks for a second press; only a teleport that really happened makes the run not valid. After a door shut one player out it is free for 60 s: without the pull they would have no other way in.
+  - Not valid too: a save loaded from the title that is further on than the run.
+- **SEEN in two copies:** start in both at the same moment; clock standing during loads; two splits; the joiner alone making a split and the ending, with the film starting; best time saved on both; balancing off and on again; F4's warning, and a refused teleport costing nothing; a run going on after a restart (by accident, in a new game: fixed).
+- **Only simulated** (`tools/lua_1393_speedrun.py`, 33 checks): a teleport that happens, the save from further on, the free F4, the crash with its closed time. **NOT tried:** a whole run, an online session, three or four players.
+- The moves to a cutscene that plays for both are still made during a run: without them the scenes break.
+
 ## 13.9992 (26 Dec, pushed, NOT released), by Claude 2: Marguerite's stealth, and why she circled the other player
 
 - **The owner: "marge is doing ringarounds of the other player when one person gets caught". Cause PROVEN (counted in two copies), fixed, SEEN fixed.** On Mia's tape her last question before the grab, `app.Em3100.Evaluator.IsRayCheckTarget`, throws a sphere at her target in which BODIES count (`IsPressCheck`). With the other player in the line it said no 1571 of 1572 times, 2.2 m from both, for over 80 s; the 13.13 rescue only looks within 1.6 m. `A.ff.ray`: a "no" is asked again with the game's sight ray, which only walls stop. After: she grabs as soon as she arrives, and both get the game over (host caught, joiner caught, both side by side).

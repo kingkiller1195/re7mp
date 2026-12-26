@@ -10,9 +10,13 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 26 Dec, Claude 2: 13.9992 pushed, NOT released. START HERE
+### 26 Dec, Claude 2: 13.9993 pushed, NOT released. START HERE
 
-- Marguerite's stealth and her circling: HANDOFF_NOTES, 13.9992. The owner waits for a short plan for a speedrun mode (`ROADMAP.md`, "Special modes"). Next free: 13.9993, alpha 68 (ask), message kind 90.
+- Speedrun mode built: HANDOFF_NOTES, 13.9993. Next free: 13.9994, alpha 68 (ask), message kind 91 (85 to 89 are kept for 21).
+
+### 26 Dec, Claude 2: 13.9992 pushed, NOT released
+
+- Marguerite's stealth and her circling: HANDOFF_NOTES, 13.9992.
 
 ### 25 Dec, Claude 2: 13.9991 pushed, NOT released
 
