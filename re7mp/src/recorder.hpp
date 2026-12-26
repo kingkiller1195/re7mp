@@ -15,6 +15,9 @@
 #include <cstdint>
 #include <cstdio>
 #include <deque>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <map>
 #include <mutex>
 #include <string>
@@ -184,5 +187,30 @@ private:
     Clock::time_point en_due_[2]{};
     std::map<uint16_t, Kind> kinds_;
 };
+
+constexpr uint16_t kMsgMark = 91;  // the script's "that was a bug" key (CFG.see): recorded as a mark, with the number of the player who pressed it
+
+// A copy on disk, for a report that is made after the launcher itself was closed: last.jsonl, and the session before it as last.prev.jsonl. `text` is cleaned already.
+// same_session: this session has written its copy before, so only that one is replaced. False if it could not be written.
+inline bool keep_recording(const std::filesystem::path& dir, const std::string& text, bool same_session) {
+    std::error_code ec;
+    std::filesystem::create_directories(dir, ec);
+    {
+        std::ofstream f(dir / "last.tmp", std::ios::binary | std::ios::trunc);
+        if (!f || !f.write(text.data(), static_cast<std::streamsize>(text.size())) || !f.flush()) return false;
+    }
+    if (!same_session && std::filesystem::exists(dir / "last.jsonl", ec)) std::filesystem::rename(dir / "last.jsonl", dir / "last.prev.jsonl", ec);
+    std::filesystem::rename(dir / "last.tmp", dir / "last.jsonl", ec);
+    return !ec;
+}
+// That copy, "" when there is none or it is over an hour old (another evening's session says nothing about this bug).
+inline std::string kept_recording(const std::filesystem::path& dir, bool prev) {
+    std::error_code ec;
+    const std::filesystem::path p = dir / (prev ? "last.prev.jsonl" : "last.jsonl");
+    const auto when = std::filesystem::last_write_time(p, ec);
+    if (ec || std::filesystem::file_time_type::clock::now() - when > std::chrono::hours(1)) return {};
+    std::ifstream f(p, std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+}
 
 }  // namespace re7mp

@@ -2340,6 +2340,59 @@ ReportCleaner report_cleaner(bool friends) {
     return c;
 }
 
+// (13.9998) THE BLACK BOX ON DISK. The engine keeps the last 10 minutes in memory (recorder.hpp). A copy, cleaned like a report, goes to recordings\last.jsonl when the game has been silent for 10 s
+// (a crash, but also a long load), when the engine stops, and when the launcher is closed: so the minutes before a crash are there after the launcher was opened again.
+struct RecKeep {
+    std::thread writer;
+    ULONGLONG started = 0, quiet = 0;
+    bool running = false, news = false, written = false;  // news: the game has said something since the last copy; written: this session has a copy
+} g_rec;
+fs::path recordings_dir() { return exe_dir() / L"recordings"; }
+bool has_records(const std::string& t) { const size_t nl = t.find('\n'); return nl != std::string::npos && nl + 1 < t.size(); }  // more than its first line
+void recording_wait() { if (g_rec.writer.joinable()) g_rec.writer.join(); }
+void keep_recording_now() {
+    g_rec.news = false;
+    std::string text = g.engine.recording_text();
+    if (!has_records(text)) return;
+    recording_wait();
+    const bool again = g_rec.written;
+    g_rec.written = true;
+    // the names are read from the window here; the cleaning and the writing are done beside it
+    g_rec.writer = std::thread([c = report_cleaner(false), text = std::move(text), dir = recordings_dir(), again]() mutable {
+        try {
+            std::vector<std::pair<std::string, std::string>> f = {{"recording.jsonl", std::move(text)}};
+            c.clean_files(f);
+            keep_recording(dir, f[0].second, again);
+        } catch (...) {  // (no memory, an odd path: no copy, and the launcher goes on)
+        }
+    });
+}
+void recording_tick(const Status& st) {
+    const ULONGLONG now = GetTickCount64();
+    if (st.running && !g_rec.running) {  // a new session
+        g_rec.started = now;
+        g_rec.quiet = 0;
+        g_rec.news = g_rec.written = false;
+    }
+    if (!st.running && g_rec.running && (g_rec.news || !g_rec.written)) keep_recording_now();
+    g_rec.running = st.running;
+    if (!st.running) return;
+    if (st.game_hooked) { g_rec.news = true; g_rec.quiet = 0; }
+    else if (g_rec.news && !g_rec.quiet) g_rec.quiet = now;
+    else if (g_rec.news && now - g_rec.quiet >= 8500) keep_recording_now();  // (game_hooked itself waits 1.5 s)
+}
+// What a report gets: this session's recording, or the copy on disk when the launcher was opened again. Began this session less than 10 minutes ago: the one before it too (RE7 crashed, and both
+// were started again before anybody pressed the button), as the framework's log.
+void add_recordings(std::vector<std::pair<std::string, std::string>>& out) {
+    recording_wait();
+    std::string now_text = g.engine.recording_text();
+    const bool have = has_records(now_text);
+    if (have) out.push_back({"recording.jsonl", std::move(now_text)});
+    if (have && GetTickCount64() - g_rec.started > 10 * 60 * 1000) return;
+    std::string before = kept_recording(recordings_dir(), have && g_rec.written);
+    if (!before.empty()) out.push_back({have ? "recording.prev.jsonl" : "recording.jsonl", std::move(before)});
+}
+
 // The files a report carries, from this PC's game folder (each only if it is there), without personal data. The note and the launcher's log go in too.
 std::vector<std::pair<std::string, std::string>> bug_report_files(const std::string& note_text) {
     std::vector<std::pair<std::string, std::string>> out;
@@ -2364,6 +2417,7 @@ std::vector<std::pair<std::string, std::string>> bug_report_files(const std::str
             if (!body.empty()) out.push_back({f, std::move(body)});
         }
     }
+    add_recordings(out);  // (13.9998)
     report_cleaner(false).clean_files(out);
     for (auto& f : out) if (f.first.rfind("re2_framework_log", 0) == 0) f.second = framework_log_for_report(f.second);  // (shortened last: a cut through a Steam ID would leave half of it)
     return out;
@@ -4243,6 +4297,7 @@ void do_local_start(const fs::path& game) {
         c.data_dir = data_dir_for(local_copy_dir(game, p));
         c.mode = Mode::Network;
         c.name = p == 1 ? narrow(get_text(g.name)) : "Player " + std::to_string(p);
+        c.build = exe_build();  // (13.9998)
         if (players == 2) {
             c.transport = p == 1 ? Transport::TcpHost : Transport::TcpJoin;
             c.listen_port = c.peer_port = kLocalPort;
@@ -4433,6 +4488,7 @@ void do_start() {
     cfg.mode = network_mode_selected() ? Mode::Network : Mode::Loopback;
     if (g.steam_name.empty()) g.steam_name = steam_persona_now();
     cfg.name = my_name();
+    cfg.build = exe_build();  // (13.9998)
     cfg.transport = selected_transport();
     cfg.bot_mode = BotMode::Follow;  // (10.26) it starts out following you; the script's F5 key switches follow / stay in the game
     cfg.bot_character = friend_look_key();  // 10.5: what Ethan's friend looks like
@@ -5417,6 +5473,7 @@ void refresh_status() {
     note_met_names(st);  // (13.49) for the reports: who to take out
     for (const auto& l : g.engine.drain_log()) if (local_line_ok(l)) log_line(l);
     local_tick();  // (13.91)
+    recording_tick(st);  // (13.9998)
     take_bug_notes();  // (12.118)
     take_bug_progress(st);  // (13.66)
     seed_arrived(st);  // (13.66)
@@ -6359,6 +6416,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             KillTimer(hwnd, kTimerId);
             g.engine.stop();
             for (auto& e : g.local_engines) e.stop();  // (13.91)
+            if (g_rec.running && (g_rec.news || !g_rec.written)) keep_recording_now();  // (13.9998)
+            recording_wait();
             save_ini();
             g.controls_ready = false;  // (13.60) a balancing box that loses the focus while the window goes must not save again: the tick boxes may be gone and would read as off
             PostQuitMessage(0);

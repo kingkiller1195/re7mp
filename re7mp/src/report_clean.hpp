@@ -58,7 +58,10 @@ public:
     // All files of one report: (name, content) pairs.
     void clean_files(std::vector<std::pair<std::string, std::string>>& files) {
         for (const auto& f : files) learn(f.second);
-        for (auto& f : files) f.second = clean(f.second, f.first.size() > 5 && f.first.compare(f.first.size() - 5, 5, ".json") == 0);
+        for (auto& f : files) {
+            const auto ends = [&](const std::string& e) { return f.first.size() > e.size() && f.first.compare(f.first.size() - e.size(), e.size(), e) == 0; };
+            f.second = clean(f.second, ends(".json") || ends(".jsonl"));  // (13.9998: a recording is one JSON value a line)
+        }
     }
 
 private:

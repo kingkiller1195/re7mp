@@ -5549,6 +5549,29 @@ static void test_ip_lobby(const fs::path& tmp) {
     }
 }
 
+// (13.9998) reading a recording (recorder.hpp)
+static std::vector<std::string> rec_lines(const std::string& text) {
+    std::vector<std::string> out;
+    std::istringstream ss(text);
+    for (std::string l; std::getline(ss, l);) out.push_back(l);
+    return out;
+}
+static int rec_count(const std::string& text, const std::string& needle) {
+    int n = 0;
+    for (const auto& l : rec_lines(text)) n += l.find(needle) != std::string::npos;
+    return n;
+}
+static bool rec_all_json(const std::string& text) {
+    for (const auto& l : rec_lines(text)) {
+        mini::Value v;
+        if (!mini::parse(l, v) || !valid_utf8(l)) return false;
+    }
+    return true;
+}
+static double rec_time(const std::string& line) {  // -1: not a record
+    return line.size() > 1 && line[0] == '[' ? std::atof(line.c_str() + 1) : -1;
+}
+
 static void test_lobby4_engines(const fs::path& tmp) {
     const uint64_t H = 76561198000000101ULL, J1 = 76561198000000102ULL, J2 = 76561198000000103ULL;
     auto hub = std::make_shared<MockSteamHub>();
@@ -5579,9 +5602,9 @@ static void test_lobby4_engines(const fs::path& tmp) {
     CHECK(j1.start(c1, err));
     std::this_thread::sleep_for(milliseconds(300));  // Joy first: she is the primary (slot 2), Kai slot 3
     CHECK(j2.start(c2, err));
-    std::thread g1([&] { fake_game(ch.data_dir, 10.0, 10.0, 4000); });
-    std::thread g2([&] { fake_game(c1.data_dir, -50.0, 70.0, 4000); });
-    std::thread g3([&] { fake_game(c2.data_dir, 200.0, -30.0, 4000); });
+    std::thread g1([&] { fake_game(ch.data_dir, 10.0, 10.0, 4600); });
+    std::thread g2([&] { fake_game(c1.data_dir, -50.0, 70.0, 4600); });
+    std::thread g3([&] { fake_game(c2.data_dir, 200.0, -30.0, 4600); });
     std::this_thread::sleep_for(milliseconds(3500));
     const std::string ph = read_text(ch.data_dir / "re7mp_peers_in.json"), p1 = read_text(c1.data_dir / "re7mp_peers_in.json"),
                       p2 = read_text(c2.data_dir / "re7mp_peers_in.json");
@@ -5614,6 +5637,16 @@ static void test_lobby4_engines(const fs::path& tmp) {
         CHECK(ih.size() == 1 && ih[0] == "joy");
         CHECK(i1.size() == 1 && i1[0] == "host");
         CHECK(i2.size() == 1 && i2[0] == "host");
+        // (13.9998) the recorder: all three players in every recording, and a mark carries the number of the one who pressed (the host passes Kai's on)
+        write_text(c2.data_dir / "re7mp_msg_out.json", "{\"msgs\":[{\"id\":900002,\"k\":91,\"p\":\"\"}],\"routes\":{\"all\":[91],\"fwd\":[],\"up\":[],\"live\":[91],\"once\":[]}}");
+        write_text(ch.data_dir / "re7mp_msg_out.json", "{\"msgs\":[],\"routes\":{\"all\":[91],\"fwd\":[],\"up\":[],\"live\":[91],\"once\":[]}}");
+        std::this_thread::sleep_for(milliseconds(500));
+        for (const auto* e : {&h, &j1, &j2}) {
+            const std::string t = e->recording_text();
+            CHECK(rec_count(t, "\"pose\",1,") > 3 && rec_count(t, "\"pose\",2,") > 3 && rec_count(t, "\"pose\",3,") > 3 && rec_count(t, "\"pose\",4,") == 0);
+            CHECK(rec_count(t, "\"mark\",3]") == 1 && rec_count(t, "\"mark\"") == 1);
+            CHECK(rec_count(t, "\"players\":3") == 1 && rec_all_json(t));
+        }
     }
     g1.join();
     g2.join();
@@ -6882,28 +6915,6 @@ static void test_lobby4() {
 }
 
 // ---- (13.9998) the black box recorder (recorder.hpp) -------------------------------------------
-static std::vector<std::string> rec_lines(const std::string& text) {
-    std::vector<std::string> out;
-    std::istringstream ss(text);
-    for (std::string l; std::getline(ss, l);) out.push_back(l);
-    return out;
-}
-static int rec_count(const std::string& text, const std::string& needle) {
-    int n = 0;
-    for (const auto& l : rec_lines(text)) n += l.find(needle) != std::string::npos;
-    return n;
-}
-static bool rec_all_json(const std::string& text) {
-    for (const auto& l : rec_lines(text)) {
-        mini::Value v;
-        if (!mini::parse(l, v) || !valid_utf8(l)) return false;
-    }
-    return true;
-}
-static double rec_time(const std::string& line) {  // -1: not a record
-    return line.size() > 1 && line[0] == '[' ? std::atof(line.c_str() + 1) : -1;
-}
-
 static void test_recorder() {
     const Recorder::Clock::time_point t0 = Recorder::Clock::now();
     const auto at = [&](double ms) { return t0 + std::chrono::microseconds(static_cast<long long>(ms * 1000)); };
@@ -6991,6 +7002,85 @@ static void test_recorder() {
     }
 }
 
+// The recorder fed by two engines over TCP, the text cleaned as a bug report is, and the copy kept on disk.
+static void test_recorder_engines(const fs::path& tmp) {
+    Engine host, join;
+    Config ch, cj;
+    ch.data_dir = tmp / "rec_host";
+    cj.data_dir = tmp / "rec_join";
+    ch.mode = cj.mode = Mode::Network;
+    ch.transport = Transport::TcpHost;
+    cj.transport = Transport::TcpJoin;
+    ch.listen_port = cj.peer_port = 28947;
+    cj.peer_host = "127.0.0.1";
+    ch.name = "Alice";
+    cj.name = "Bob";
+    ch.build = cj.build = "13.9998";
+    std::string err;
+    CHECK(host.start(ch, err) && join.start(cj, err));
+    std::thread g1([&] { fake_game(ch.data_dir, 10.0, 10.0, 12500); });
+    std::thread g2([&] { fake_game(cj.data_dir, -50.0, 70.0, 12500); });
+    std::this_thread::sleep_for(milliseconds(1800));
+    write_state(ch.data_dir, 1, "T1.0;Em3000,1.20,0.00,3.00,0,0,0,1,900,1,3,12,4.0");
+    write_msgs(ch.data_dir, {{1, 27, "l|door"}, {2, 7, "h|85|100|1"}, {3, 91, ""}});
+    write_msgs(cj.data_dir, {{1, 27, "x|1|Bob"}, {2, 1, "a secret word"}});
+    write_text(cj.data_dir / "re7mp_see_out.json", "{\"seq\":1,\"s\":\"{\\\"ch\\\":5}\"}");
+    std::this_thread::sleep_for(milliseconds(900));
+    std::string th = host.recording_text(), tj = join.recording_text();
+    CHECK(rec_all_json(th) && rec_all_json(tj));
+    CHECK(rec_lines(th)[0].find("\"build\":\"13.9998\",\"mode\":\"box\",\"slot\":1,") != std::string::npos && rec_lines(tj)[0].find("\"slot\":2,") != std::string::npos);
+    for (const auto* t : {&th, &tj}) CHECK(rec_count(*t, "\"pose\",1,1") > 3 && rec_count(*t, "\"pose\",2,-4") + rec_count(*t, "\"pose\",2,-5") > 3 && rec_count(*t, "\"pose\",3,") == 0);
+    CHECK(rec_count(th, "\"en\",\"out\",\"T1.0;Em3000,") == 1 && rec_count(tj, "\"en\",\"in\",\"T1.0;Em3000,") == 1);
+    CHECK(rec_count(th, "\"msg\",\"out\",27,\"l|door\"") == 1 && rec_count(tj, "\"msg\",\"in\",27,\"l|door\"") == 1);  // sent again until confirmed, recorded once
+    CHECK(rec_count(tj, "\"msg\",\"out\",27,\"x|1|Bob\"") == 1 && rec_count(th, "\"msg\",\"in\",27,\"x|1|Bob\"") == 1);
+    CHECK(rec_count(th, "\"team\",1,85,100,1,0]") == 1 && rec_count(tj, "\"team\",1,85,100,1,0]") == 1);
+    CHECK(rec_count(th, "\"mark\",1]") == 1 && rec_count(tj, "\"mark\",1]") == 1);
+    CHECK(rec_count(tj, "\"see\",{\"ch\":5}]") == 1 && rec_count(th, "\"see\"") == 0);
+    CHECK(rec_count(th, "secret") == 0 && rec_count(tj, "secret") == 0 && rec_count(th, "\"msg\",\"in\",1,\"(chat 13)\"") == 1);
+    for (auto* t : {&th, &tj}) {  // as a bug report does it
+        ReportCleaner c;
+        c.me("Alice");
+        c.other("Bob");
+        std::vector<std::pair<std::string, std::string>> f = {{"recording.jsonl", *t}};
+        c.clean_files(f);
+        CHECK(f[0].second.find("Alice") == std::string::npos && f[0].second.find("Bob") == std::string::npos && f[0].second.find("x|1|(") != std::string::npos);
+        CHECK(rec_all_json(f[0].second));
+    }
+    // the link drops (nothing for 6 s) and comes back
+    join.stop();
+    CHECK(!join.recording_text().empty());  // still there after Stop
+    std::this_thread::sleep_for(milliseconds(6600));
+    CHECK(join.start(cj, err));
+    std::this_thread::sleep_for(milliseconds(1800));
+    th = host.recording_text();
+    const size_t down = th.find("\"link\",0]");
+    CHECK(down != std::string::npos && th.find("\"link\",1]", down) != std::string::npos);
+    CHECK(rec_count(join.recording_text(), "l|door") == 0);  // a new start is a new recording
+    g1.join();
+    g2.join();
+    host.stop();
+    join.stop();
+}
+
+static void test_recorder_files(const fs::path& tmp) {
+    {   // a .jsonl stays JSON: an account number outside quotes becomes a small number
+        ReportCleaner c;
+        c.account(12345678);
+        std::vector<std::pair<std::string, std::string>> f = {{"recording.jsonl", "[12345678,\"mark\",1]\n[5,\"msg\",\"in\",30,\"12345678\"]\n"}};
+        c.clean_files(f);
+        CHECK(rec_all_json(f[0].second) && f[0].second.find("12345678") == std::string::npos);
+    }
+    const fs::path d = tmp / "recordings";
+    CHECK(kept_recording(d, false).empty());
+    CHECK(keep_recording(d, "one\n", false) && kept_recording(d, false) == "one\n" && kept_recording(d, true).empty());
+    CHECK(keep_recording(d, "one, later\n", true) && kept_recording(d, false) == "one, later\n" && kept_recording(d, true).empty());  // the same session: written over
+    CHECK(keep_recording(d, "two\n", false) && kept_recording(d, false) == "two\n" && kept_recording(d, true) == "one, later\n");
+    fs::last_write_time(d / "last.jsonl", fs::file_time_type::clock::now() - std::chrono::minutes(61));
+    CHECK(kept_recording(d, false).empty());  // over an hour old
+    write_text(tmp / "a_file", "x");
+    CHECK(!keep_recording(tmp / "a_file", "three\n", false));  // no such folder can be made: false, no exception
+}
+
 int main() {
     std::setvbuf(stdout, nullptr, _IONBF, 0);  // (13.66) a test that ends the program would take the lines before it along
     std::set_terminate([] {  // ... and says why
@@ -7019,6 +7109,8 @@ int main() {
     }
     if (std::getenv("RE7MP_ONLY_REC")) {  // (13.9998) quick run of the black box recorder only
         test_recorder();
+        test_recorder_files(tmp);
+        test_recorder_engines(tmp);
         fs::remove_all(tmp);
         std::printf(g_failed ? "%d check(s) FAILED\n" : "recorder checks passed\n", g_failed);
         return g_failed ? 1 : 0;
@@ -7194,6 +7286,8 @@ int main() {
     test_stable_and_next_alpha();  // 12.177
     test_future_ui();  // (10.25)
     test_recorder();  // (13.9998)
+    test_recorder_files(tmp);
+    test_recorder_engines(tmp);
     fs::remove_all(tmp);
     std::printf(g_failed ? "%d check(s) FAILED\n" : "all checks passed\n", g_failed);
     return g_failed ? 1 : 0;

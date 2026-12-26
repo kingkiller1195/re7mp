@@ -14,6 +14,7 @@
 
 #include "biorand_seed.hpp"  // (13.55)
 #include "bug_report.hpp"  // (13.66) BugView
+#include "recorder.hpp"  // (13.9998)
 #include "seed_share.hpp"  // (13.66)
 #include "steam_api.hpp"
 #include "transport.hpp"
@@ -68,6 +69,7 @@ struct Config {
     // with the other player's name. Empty: one shared folder, as before 12.158. `save_dir` stays the single-player folder: it is copied at the start and never written.
     std::filesystem::path coop_dir;
     int save_stable_ms = 2500;       // a save must sit untouched this long before it is sent
+    std::string build;               // (13.9998) the script's build this launcher carries, for the first line of a recording
 };
 
 struct Status {
@@ -183,6 +185,9 @@ public:
     }
     std::vector<BugFile> drain_bug_files() { std::lock_guard<std::mutex> g(mu_); std::vector<BugFile> o; o.swap(bug_files_in_); return o; }
 
+    // (13.9998) the black box (recorder.hpp): the last 10 minutes of this session, also after Stop and until the next start. As it is: whoever writes it to a file cleans it first (ReportCleaner)
+    std::string recording_text() const { return rec_.box_text(); }
+
     Status status() const;
     std::vector<std::string> drain_log();  // returns and clears pending log lines
 
@@ -223,6 +228,7 @@ private:
     std::vector<std::pair<SeedDoing, std::string>> seed_doing_;
     std::atomic<bool> seed_send_stop_{false};
     int my_minutes_ = -1;  // (13.88, guarded by mu_)
+    Recorder rec_;  // (13.9998) has its own lock
     SeedNote seed_note_;  // (13.55, guarded by mu_) state "" = the window has not looked yet: nothing is sent
 };
 

@@ -99,7 +99,8 @@ public:
           evt_out_{dir_ / "re7mp_evt_out.json"},
           msg_out_{dir_ / "re7mp_msg_out.json"},
           state_out_{dir_ / "re7mp_state_out.json"},
-          team_out_{dir_ / "re7mp_team_out.json"} {}
+          team_out_{dir_ / "re7mp_team_out.json"},
+          see_out_{dir_ / "re7mp_see_out.json"} {}
 
     // Deletes leftovers from a previous run so stale positions/events aren't replayed.
     void clear_stale() {
@@ -108,7 +109,7 @@ public:
                               "re7mp_in.tmp", "re7mp_evt_in.tmp", "re7mp_msg_out.json", "re7mp_msg_in.json",
                               "re7mp_msg_in.tmp", "re7mp_state_out.json", "re7mp_state_in.json",
                               "re7mp_state_in.tmp", "re7mp_peers_in.json", "re7mp_peers_in.tmp", "re7mp_team_out.json",
-                              "re7mp_team_in.json", "re7mp_team_in.tmp"}) {
+                              "re7mp_team_in.json", "re7mp_team_in.tmp", "re7mp_see_out.json"}) {
             std::filesystem::remove(dir_ / f, ec);
         }
     }
@@ -243,6 +244,23 @@ public:
         out.max = static_cast<float>(std::clamp(mx, 0.0, 100000.0));
         out.down = dn != 0;
         out.dead = dd != 0;
+        return true;
+    }
+
+    // (13.9998) re7mp_see_out.json {seq, s}: what this game shows (CFG.see), 4 times a second, for the recorder only. s is a JSON object as text; Recorder::see checks it.
+    bool poll_see(std::string& json_object) {
+        std::string text;
+        if (!read_changed(see_out_, text)) return false;
+        mini::Value root;
+        if (!mini::parse(text, root) || root.type != mini::Value::Type::Obj) return false;  // half-written: retry
+        accept(see_out_);
+        const mini::Value* seq = root.get("seq");
+        const mini::Value* s = root.get("s");
+        if (!seq || seq->type != mini::Value::Type::Num || !s || s->type != mini::Value::Type::Str || s->str.empty()) return false;
+        if (have_see_seq_ && seq->num == last_see_seq_) return false;
+        have_see_seq_ = true;
+        last_see_seq_ = seq->num;
+        json_object = s->str;
         return true;
     }
 
@@ -425,7 +443,9 @@ public:
 private:
     MessageRoutes routes_;
     std::filesystem::path dir_;
-    Watch pose_out_, evt_out_, msg_out_, state_out_, team_out_;
+    Watch pose_out_, evt_out_, msg_out_, state_out_, team_out_, see_out_;
+    double last_see_seq_ = 0;  // (13.9998)
+    bool have_see_seq_ = false;
     uint64_t last_team_seq_ = 0;
     bool have_team_seq_ = false;
     bool have_pose_seq_ = false, have_evt_id_ = false, have_state_seq_ = false;

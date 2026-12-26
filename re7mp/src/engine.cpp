@@ -555,6 +555,26 @@ void Engine::run() {
         }
         return 0;
     };
+    // (13.9998) the black box (recorder.hpp). Players are numbers: the host 1, the joiners 2 to 4.
+    int joined_as = 2;  // a joiner's own list begins with itself, so its place is read from the host's roster (the order slot_of counts in)
+    auto my_slot = [&]() -> int { return (loop_mode || lobby.i_host()) ? 1 : joined_as; };
+    auto their_slot = [&]() -> int { return (loop_mode || lobby.i_host()) ? std::max(2, slot_of(lobby_peer_)) : std::max(1, slot_of(lobby_peer_)); };  // the one in re7mp_in.json
+    Clock::time_point rec_team_at{}, rec_look{};
+    int rec_slot = my_slot();
+    bool rec_link = false;
+    rec_.start(cfg_.build, rec_slot, 2, Clock::now());
+    auto rec_message = [&](RecDir d, int slot, uint16_t kind, const std::string& payload) {
+        const auto at = Clock::now();
+        if (kind == kMsgMark) {
+            rec_.mark(payload.size() == 1 && payload[0] >= '1' && payload[0] <= '4' ? payload[0] - '0' : slot, at);
+            return;
+        }
+        float hp = 0, mx = 0;
+        int state = 0;
+        // kind 7 "h|health|max|0 up, 1 down, 2 dead"; with 3 or 4 players the team file says it for everybody
+        if (kind == 7 && at - rec_team_at > seconds(5) && std::sscanf(payload.c_str(), "h|%f|%f|%d", &hp, &mx, &state) == 3) rec_.team(slot, hp, mx, state == 1, state == 2, at);
+        rec_.message(d, kind, payload, bridge.routes().once.count(kind) > 0, at);
+    };
     auto to_extras = [&](const void* data, size_t len) {  // the hub's own packets to players 3 and 4
         if (!hub_with_extras()) return;
         for (uint64_t x : steam_->extra_ids())
@@ -575,6 +595,7 @@ void Engine::run() {
             p.pose.flags = pos.flags;
             p.at = Clock::now();
             peers_dirty = true;
+            rec_.pose(slot, pos, p.at);  // (13.9998)
         }
         const auto pp = make_peer_pose(session, from, static_cast<uint8_t>(slot), nm, pos);
         for (const auto& m : lobby.members()) {
@@ -606,6 +627,8 @@ void Engine::run() {
         m.dead = t.dead != 0;
         m.at = Clock::now();
         team_dirty = true;
+        rec_team_at = m.at;  // (13.9998)
+        rec_.team(slot, m.hp, m.max, m.down, m.dead, m.at);
     };
     auto team_heard = [&](uint64_t from, const PeerStatePacket& t) {  // a PeerState arrived from `from`
         if (lobby.i_host()) {
@@ -777,6 +800,7 @@ void Engine::run() {
                 make_position(session, ++send_seq, lp.x, lp.y, lp.z, lp.qx, lp.qy, lp.qz, lp.qw, lp.flags);
             if (net_->send(&pkt, sizeof(pkt))) ++st.sent;
             to_extras(&pkt, sizeof(pkt));  // (13.26)
+            rec_.pose(my_slot(), pkt, now);  // (13.9998)
             if ((lp.flags ^ local_flags) & (kFlagReady | kFlagGo | kFlagDiffMask)) {
                 if ((lp.flags & kFlagGo) && !(local_flags & kFlagGo)) {
                     log("Both players are ready: going.");
@@ -821,6 +845,8 @@ void Engine::run() {
         std::vector<LocalMessage> lms;
         if (bridge_due && bridge.poll_messages(lms)) {
             for (auto& lm : lms) {
+                if (lm.kind == kMsgMark) lm.payload = std::to_string(my_slot());  // (13.9998) only the launcher knows which place this player has
+                rec_message(RecDir::Out, my_slot(), lm.kind, lm.payload);
                 // (13.55) a "once" kind (a VR player's hands): sent and forgotten. Waiting for its answer, 15 a second would push real messages out of pending_msgs on a bad link
                 if (bridge.routes().once.count(lm.kind)) {
                     const auto& rt = bridge.routes();
@@ -866,6 +892,10 @@ void Engine::run() {
         // a save being copied, the other game loading) were reported as "never confirmed" although nobody could have confirmed them yet.
         // They now wait for the link, with a 3-minute hard limit.
         const bool link_up = last_any != Clock::time_point{} && now - last_any < seconds(6);
+        if (link_up != rec_link) {  // (13.9998)
+            rec_link = link_up;
+            rec_.link(link_up, now);
+        }
         int resent_this_pass = 0;
         for (auto it = pending_msgs.begin(); it != pending_msgs.end();) {
             if (!link_up && now - it->born <= seconds(180)) {
@@ -934,6 +964,8 @@ void Engine::run() {
             const auto pp = make_peer_state(session, lobby.self(), lobby.i_host() ? 1 : 0, my_name, lt.hp, lt.max, lt.down, lt.dead);
             net_->send(&pp, sizeof(pp));
             if (lobby.i_host()) to_extras(&pp, sizeof(pp));
+            rec_team_at = now;  // (13.9998)
+            rec_.team(my_slot(), lt.hp, lt.max, lt.down, lt.dead, now);
         }
         if (bridge_due && (team_dirty || (team_live && now - team_written >= seconds(1)))) {
             std::vector<FileBridge::TeamOut> out;
@@ -989,6 +1021,14 @@ void Engine::run() {
             const auto sp = encode_state(session, ++state_seq, lst.payload);
             if (!sp.empty() && net_->send(sp.data(), sp.size())) ++st.states_sent;
             if (!sp.empty()) to_extras(sp.data(), sp.size());  // (13.26) their enemy copies follow the host's enemies too
+            rec_.enemies(RecDir::Out, lst.payload, now);  // (13.9998)
+        }
+        if (now - rec_look >= milliseconds(100)) {  // (13.9998) what this game shows (4 times a second), and whether my place in the lobby changed
+            rec_look = now;
+            std::string seen;
+            if (bridge.poll_see(seen)) rec_.see(seen, now);
+            if (const int s = my_slot(); s != rec_slot) rec_.slot(rec_slot = s, now);
+            rec_.players(static_cast<int>(lobby.size()));
         }
 
         // 1e. Co-op saves: notice a finished save, send it in pieces, and pump a transfer already under way.
@@ -1174,6 +1214,7 @@ void Engine::run() {
                         im.id = xid;
                         im.kind = xk;
                         im.payload = xp;
+                        rec_message(RecDir::In, slot_of(from), xk, xp);  // (13.9998)
                         inbox.push_back(std::move(im));
                         if (inbox.size() > kInboxSize) inbox.pop_front();
                         inbox_dirty = true;
@@ -2117,6 +2158,7 @@ void Engine::run() {
                             }
                             remote_flags = pos.flags;
                             bridge.publish_remote(rp, st.received, st.remote_name, "tcp", role_name);
+                            rec_.pose(their_slot(), pos, last_remote);  // (13.9998)
                             member_pose(lobby_peer_, pos, false);  // (13.26) the first joiner's pose to players 3 and 4
                         }
                     }
@@ -2138,6 +2180,11 @@ void Engine::run() {
                         p.pose.flags = pp.flags;
                         p.at = Clock::now();
                         peers_dirty = true;
+                        PositionPacket rec_pos{};  // (13.9998)
+                        rec_pos.x = pp.x; rec_pos.y = pp.y; rec_pos.z = pp.z;
+                        rec_pos.qx = pp.qx; rec_pos.qy = pp.qy; rec_pos.qz = pp.qz; rec_pos.qw = pp.qw;
+                        rec_pos.flags = pp.flags;
+                        rec_.pose(pp.slot, rec_pos, p.at);
                     }
                     break;
                 }
@@ -2220,6 +2267,11 @@ void Engine::run() {
                                 } else if (!lobby.i_host() && parse_roster(m_payload, r) && r.host == lobby_peer_) {
                                     std::vector<std::pair<uint64_t, std::string>> mm;
                                     for (const auto& e : r.members) mm.emplace_back(e.id, e.name);
+                                    int place = 1;  // (13.9998)
+                                    for (const auto& e : r.members) {
+                                        if (e.id != r.host) ++place;
+                                        if (e.id == lobby.self() && e.id != r.host) joined_as = place;
+                                    }
                                     if (lobby.adopt(r.epoch, r.host, r.next, mm)) lobby_changed("the host's lobby says so");
                                 }
                             } else if (m_kind == kMsgSeed) {  // (13.55) exe to exe
@@ -2250,6 +2302,7 @@ void Engine::run() {
                             im.id = m_id;
                             im.kind = m_kind;
                             im.payload = m_payload;
+                            rec_message(RecDir::In, their_slot(), m_kind, m_payload);  // (13.9998)
                             inbox.push_back(std::move(im));
                             if (inbox.size() > kInboxSize) inbox.pop_front();
                             inbox_dirty = true;
@@ -2285,6 +2338,7 @@ void Engine::run() {
                             remote_state_seq = s_seq;
                             ++st.states_received;
                             bridge.publish_state(s_seq, st.states_received, s_payload);
+                            rec_.enemies(RecDir::In, s_payload, Clock::now());  // (13.9998)
                         }
                     }
                     break;
