@@ -1,5 +1,17 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.9994 (26 Dec, pushed, NOT released), by Claude 2: the launcher tidied up
+
+All asked for by the owner in one message. Launcher only, except one small reader in the script.
+
+- **Log:** hidden unless `show_log=1`; "Show log" / "Hide log" at the bottom left makes the window taller / shorter (`set_log_shown`). While hidden, the newest line stands beside the button, so a problem is still seen.
+- **Co-op saves:** the "Keep co-op saves separate" box is gone, always on; `separate_saves` is taken out of the ini, so a player who had it off gets separate saves too. The "Co-op saves..." button stays.
+- **Your name:** beside the IP address, only for Host and Join. Over Steam the Steam name is used (`my_name`), also when a name of their own was typed before; the box counts only when Steam's name cannot be read.
+- **Balancing:** the switch is on the main page too, with its button beside it. **ON by default for everybody:** new key `balance_on`, because every older launcher wrote `balance=0` for players who never touched it. Somebody who switched it off on purpose has to do that once more.
+- **Speedrun mode:** a box on the main page, off by default (`re7mp_speedrun.json`, read by `H.update_speedrun` like the boss bar's). The launcher's box counts each time RE7 starts; the box in the F2 menu changes it until then. Only the host's counts.
+- **Room:** the Ethan's friend row stands where the IP address was (that mode has no use for it), so its empty row is gone; `kLogUp`.
+- **SEEN:** the window in Host, Join, Steam, local with 2 and 4 players and Ethan's friend mode, log shown and hidden, both balancing switches together, the speedrun file written. **NOT tried:** a session started with it, the script reading the file in the running game, light mode of the window, a small or scaled screen.
+
 ## 13.9993 (26 Dec, v0.13 alpha 68), by Claude 2: speedrun mode
 
 - **New (`CFG.srun`, message kind 90; the owner approved the plan, then changed one point).** The host ticks "Speedrun" in the in-game menu; the next new game is timed, top left, the same in all games. The host's game keeps the clock.

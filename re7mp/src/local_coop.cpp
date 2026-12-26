@@ -13,7 +13,7 @@ namespace fs = std::filesystem;
 namespace {
 
 const char* const kMarker = "molded_together_player_copy.txt";
-const char* const kOptions[] = {"re7mp_death.json", "re7mp_healthbars.json", "re7mp_bossbar.json", "re7mp_char.json", "re7mp_story.json", "re7mp_enemysync.json", "re7mp_balance.json", "re7mp_channel.json"};
+const char* const kOptions[] = {"re7mp_death.json", "re7mp_healthbars.json", "re7mp_bossbar.json", "re7mp_speedrun.json", "re7mp_char.json", "re7mp_story.json", "re7mp_enemysync.json", "re7mp_balance.json", "re7mp_channel.json"};
 
 std::string lower(std::string s) {
     for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));

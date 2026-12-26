@@ -10,9 +10,13 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 26 Dec, Claude 2: 13.9993 = v0.13 alpha 68 released (with 13.9991 and 13.9992). START HERE
+### 26 Dec, Claude 2: 13.9994 pushed, NOT released. START HERE
 
-- Speedrun mode built: HANDOFF_NOTES, 13.9993. Next free: 13.9994, alpha 69 (ask), message kind 91 (85 to 89 are kept for 21).
+- The launcher tidied up, balancing on by default: HANDOFF_NOTES, 13.9994. Next free: 13.9995, alpha 69 (ask), message kind 91 (85 to 89 are kept for 21).
+
+### 26 Dec, Claude 2: 13.9993 = v0.13 alpha 68 released (with 13.9991 and 13.9992)
+
+- Speedrun mode built: HANDOFF_NOTES, 13.9993.
 
 ### 26 Dec, Claude 2: 13.9992, in alpha 68
 

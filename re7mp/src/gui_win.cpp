@@ -127,7 +127,13 @@ enum : int {
     IDC_OPEN_DATA = 1024,
     IDC_SAVEDIR = 1025,
     IDC_SAVE_DETECT = 1026,
-    IDC_SAVE_SHARE = 1027,
+    // 1027 was "Keep co-op saves separate", always on since 13.9994
+    IDC_LOG_BTN = 1125,      // (13.9994) "Show log" / "Hide log" beside the credit line, and the newest line of the log while it is hidden
+    IDC_LOG_LAST = 1126,
+    IDC_BAL_MAIN = 1127,     // ... the balancing page's switch once more, on the main page
+    IDC_SPEEDRUN = 1128,     // ... "Speedrun mode"
+    IDC_SAVES_LBL = 1129,
+    IDC_SAVES_NOTE = 1130,
     IDC_ST_SAVE = 1028,
     IDC_UPD_ST = 1029,
     IDC_UPD_BTN = 1030,
@@ -212,7 +218,7 @@ enum : int {
     IDC_LOBBY4 = 1100,       // (13.24) "4-player lobby (experimental)" under Give host (alpha channel only)
     IDC_INVITE = 1101,       // (13.24) "Invite friends..." (the friend picker, sending Steam's invite, for the lobby)
     IDC_NAME_NOTE = 1106,
-    IDC_LOC_FPS_LBL = 1103,  // (13.994) splitscreen: the frame limit of every copy, and Light mode
+    // 1103 was the frame limit's label. (13.994) splitscreen: the frame limit of every copy, and Light mode
     IDC_LOC_FPS = 1104,
     IDC_LOC_LIGHT = 1105,
     IDC_RE8_NEWS_LBL = 1290, // (13.9991) the newest release's notes in the empty space of the Resident Evil 8 page: the line above, and the box
@@ -282,6 +288,8 @@ struct App {
     struct { bool started = false, ready = false, gone = false, waits = false; int placed = 0; int64_t at = 0; } local_p[kLocalMax + 1];  // (13.95) waits: its game starts when the one before it is ready
     bool local_fronted = false;  // ... a game was put in front once
     int local_away = 0;          // ... seconds without a game in front
+    bool log_shown = false;       // (13.9994) the log under the credit line (re7mp.ini: show_log)
+    HWND log_last = nullptr;
     std::string steam_name;       // (12.35) the player's Steam name (from loginusers.vdf); "" when it could not be read
     std::string name_steam_last;  // (12.35) the Steam name last put in the name box (re7mp.ini: name_steam)
     bool ui_running = false;
@@ -341,6 +349,7 @@ fs::path exe_dir() {
 }
 
 void log_line(const std::string& s) {
+    if (g.log_last) SetWindowTextW(g.log_last, widen(s).c_str());  // (13.9994) so a problem is still seen while the log is hidden
     std::wstring w = widen(s) + L"\r\n";
     int len = GetWindowTextLengthW(g.log);
     if (len > 60000) {
@@ -365,6 +374,12 @@ bool network_mode_selected() { return IsDlgButtonChecked(g.hwnd, IDC_MODE_NET) =
 
 bool steam_selected() { return IsDlgButtonChecked(g.hwnd, IDC_TR_STEAM) == BST_CHECKED; }
 
+// (13.9994) The name the others see: over Steam your Steam name (there is no box for it then), otherwise what the box says. The box too when Steam's name could not be read.
+std::string my_name() {
+    const std::string steam = clean_player_name(g.steam_name);
+    return IsDlgButtonChecked(g.hwnd, IDC_MODE_NET) == BST_CHECKED && steam_selected() && !steam.empty() ? steam : narrow(get_text(g.name));
+}
+
 // (13.91) "Local / split screen": on the alpha channel only, like the 4-player lobby
 bool local_selected();
 // (13.92) what each local player holds: kKeyboardId or a controller's id (local_pads.hpp), "" = nothing yet. The lists show it; a controller that is unplugged stays chosen.
@@ -373,7 +388,6 @@ constexpr int kLocLists[kLocalMax] = {IDC_LOC_P1, IDC_LOC_P2, IDC_LOC_P3, IDC_LO
 // (13.95) How many play: what is picked, or the running session's number
 int local_count() { return g.local_on ? g.local_n : std::clamp(static_cast<int>(SendMessageW(GetDlgItem(g.hwnd, IDC_LOC_COUNT), CB_GETCURSEL, 0, 0)) + 2, 2, kLocalMax); }
 Engine& local_engine(int player) { return player <= 1 ? g.engine : g.local_engines[player - 2]; }
-void place_local_rows(bool more);
 std::vector<std::string> g_local_items;  // the ids behind the lines of both lists
 void fill_local_lists(bool again);
 int local_layout_index() { return std::max(0, static_cast<int>(SendMessageW(GetDlgItem(g.hwnd, IDC_LOC_LAYOUT), CB_GETCURSEL, 0, 0))); }
@@ -486,8 +500,9 @@ void save_ini() {
         WritePrivateProfileStringW(L"re7mp", L"name_steam", widen(last).c_str(), p.c_str());
     }
     WritePrivateProfileStringW(L"re7mp", L"save_dir", get_text(g.savedir).c_str(), p.c_str());
-    WritePrivateProfileStringW(L"re7mp", L"separate_saves",  // (12.158) a new key: the old share_saves_on was about copies and labels
-                               IsDlgButtonChecked(g.hwnd, IDC_SAVE_SHARE) == BST_CHECKED ? L"1" : L"0", p.c_str());
+    WritePrivateProfileStringW(L"re7mp", L"separate_saves", nullptr, p.c_str());  // (13.9994) always on: the old key is taken out
+    WritePrivateProfileStringW(L"re7mp", L"show_log", g.log_shown ? L"1" : L"0", p.c_str());
+    WritePrivateProfileStringW(L"re7mp", L"speedrun", IsDlgButtonChecked(g.hwnd, IDC_SPEEDRUN) == BST_CHECKED ? L"1" : L"0", p.c_str());
     WritePrivateProfileStringW(L"re7mp", L"check_updates",
                                IsDlgButtonChecked(g.hwnd, IDC_UPD_AUTO) == BST_CHECKED ? L"1" : L"0", p.c_str());
     const Transport tr = selected_transport();
@@ -517,7 +532,9 @@ void save_ini() {
         WritePrivateProfileStringW(L"re7mp", L"death_hold", std::to_wstring(o.hold).c_str(), p.c_str());
         WritePrivateProfileStringW(L"re7mp", L"death_auto", o.auto_revives ? L"1" : L"0", p.c_str());
         const BalanceOptions b = balance_from_ui();  // (13.23)
-        WritePrivateProfileStringW(L"re7mp", L"balance", b.on ? L"1" : L"0", p.c_str());
+        // (13.9994) balancing starts ON. The key is new: every earlier exe wrote "balance=0" for a player who never touched it, which would have kept it off.
+        WritePrivateProfileStringW(L"re7mp", L"balance", nullptr, p.c_str());
+        WritePrivateProfileStringW(L"re7mp", L"balance_on", b.on ? L"1" : L"0", p.c_str());
         WritePrivateProfileStringW(L"re7mp", L"balance_preset", widen(kBalancePresets[b.preset].key).c_str(), p.c_str());  // (13.55)
         WritePrivateProfileStringW(L"re7mp", L"balance_values", widen(balance_values_text(b.v)).c_str(), p.c_str());
         WritePrivateProfileStringW(L"balance_presets", nullptr, nullptr, p.c_str());  // (13.65) presets of your own: the section is written anew
@@ -564,10 +581,7 @@ void load_ini() {
     }
     GetPrivateProfileStringW(L"re7mp", L"save_dir", L"", buf, 1024, p.c_str());
     SetWindowTextW(g.savedir, buf);
-    // Save sharing is ON unless it was switched off (9.22). The key is new, so an old ini that only says "0" because that used to be the
-    // default does not keep it off. WM_CREATE switches it off again when no Steam save folder can be found.
-    GetPrivateProfileStringW(L"re7mp", L"separate_saves", L"1", buf, 1024, p.c_str());
-    CheckDlgButton(g.hwnd, IDC_SAVE_SHARE, lstrcmpiW(buf, L"0") == 0 ? BST_UNCHECKED : BST_CHECKED);
+    CheckDlgButton(g.hwnd, IDC_SPEEDRUN, GetPrivateProfileIntW(L"re7mp", L"speedrun", 0, p.c_str()) == 1 ? BST_CHECKED : BST_UNCHECKED);  // (13.9994)
     GetPrivateProfileStringW(L"re7mp", L"check_updates", L"1", buf, 1024, p.c_str());
     CheckDlgButton(g.hwnd, IDC_UPD_AUTO, lstrcmpiW(buf, L"0") == 0 ? BST_UNCHECKED : BST_CHECKED);
     GetPrivateProfileStringW(L"re7mp", L"play_mode", L"network", buf, 1024, p.c_str());  // (12.31, 16:33) Multiplayer unless the ini says friend (start_options.hpp)
@@ -626,9 +640,9 @@ void load_ini() {
         SendMessageW(g.death_mode, CB_SETCURSEL, static_cast<WPARAM>(o.death_mode - kDeathModeFirst), 0);
         CheckDlgButton(g.hwnd, IDC_DEATH_AUTO, o.auto_revives ? BST_CHECKED : BST_UNCHECKED);
         update_death_ui();
-        // (13.23) balancing starts OFF; only an ini that says 1 switches it on. (13.55) An ini from before the presets has two steps instead: they go on meaning what they did.
+        // (13.23) balancing starts ON since 13.9994 (the owner: "with the default being that it is turned on"); only balance_on=0 switches it off. (13.55) An ini from before the presets has two steps instead: they go on meaning what they did.
         {
-            const bool on = GetPrivateProfileIntW(L"re7mp", L"balance", 0, p.c_str()) == 1;
+            const bool on = GetPrivateProfileIntW(L"re7mp", L"balance_on", 1, p.c_str()) != 0;
             balance_saved().clear();  // (13.65)
             for (size_t i = 0; i < kBalanceSavedMax; ++i) {
                 GetPrivateProfileStringW(L"balance_presets", (L"p" + std::to_wstring(i)).c_str(), L"", buf, 1024, p.c_str());
@@ -1380,7 +1394,7 @@ void invite_friend_through_steam(const SteamFriendInfo& f) {
     Invite inv;
     inv.steam_id = me;
     inv.protocol = static_cast<int>(kProtocolVersion);
-    inv.name = narrow(get_text(g.name));
+    inv.name = my_name();
     const std::string line = make_invite(inv);
     std::string err;
     if (!steam_invite_once(steam_dll_dirs(), steam_app_id(), f.id, line, err)) {
@@ -1546,7 +1560,7 @@ void apply_enemy_sync(bool quiet) {
 void apply_bar_switch(bool quiet, int box, const char* label, const BarSwitch& which) {
     fs::path game;
     if (!game_dir_ok(game)) {
-        if (!quiet) log_line("Pick your RE7 folder first; the health bar boxes are written when you press Start.");
+        if (!quiet) log_line("Pick your RE7 folder first; this box is written when you press Start.");
         return;
     }
     const bool on = IsDlgButtonChecked(g.hwnd, box) == BST_CHECKED;
@@ -1560,6 +1574,7 @@ void apply_bar_switch(bool quiet, int box, const char* label, const BarSwitch& w
 }
 void apply_health_bars(bool quiet) { apply_bar_switch(quiet, IDC_HEALTHBARS, "Health bars above enemies", kHealthBars); }
 void apply_boss_bar(bool quiet) { apply_bar_switch(quiet, IDC_BOSSBAR, "Boss health bar", kBossBar); }
+void apply_speedrun(bool quiet) { apply_bar_switch(quiet, IDC_SPEEDRUN, "Speedrun mode (the host's tick counts)", kSpeedrun); }  // (13.9994)
 
 // ---------------------------------------------------------------- (12.31) the window: layout registry, pages, theme, death rows
 // The window can be resized and made full screen. Every control is made at a place in the laid-out size (ui_layout::kClientW wide) and remembered in
@@ -1574,6 +1589,8 @@ struct Item {
 };
 std::vector<Item> g_items;
 int g_log_h = ui_layout::kLogWant;  // the log's height in logical pixels (fit_log_height sets it, from the screen, before the window is made)
+constexpr int kFolderRow = 36;     // (13.15) the row that went to the settings page: the log starts this much higher and is this much taller
+constexpr int kLogUp = kFolderRow + 34;  // (13.9994) and the Ethan's friend row, which took the place of the IP address row in its mode
 int g_page_new = 1;  // the page the controls made next belong to
 constexpr int kPageBalPresets = 5, kPageBalAdvanced = 6, kPageBalBosses = 7, kPageBalSupplies = 8, kPageBalBoth = 56;  // (13.55) the balancing page's two tabs, and what is shown on both
 
@@ -1601,6 +1618,36 @@ void relayout() {
         SetWindowPos(it.hw, nullptr, S(x), S(it.y), S(w), S(h), SWP_NOZORDER | SWP_NOACTIVATE);
     }
     RedrawWindow(g.hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+}
+
+// (13.9994) THE LOG, shown or hidden. Hidden, the window is as much shorter; the newest line stands beside the button.
+int log_room() { return g_log_h + kLogUp; }
+void show_log_controls() {
+    ShowWindow(g.log, g.log_shown ? SW_SHOW : SW_HIDE);
+    ShowWindow(g.log_last, g.log_shown ? SW_HIDE : SW_SHOW);
+    SetDlgItemTextW(g.hwnd, IDC_LOG_BTN, g.log_shown ? L"Hide log" : L"Show log");
+}
+void set_log_shown(bool on) {
+    if (on == g.log_shown) return;
+    static int taken = 0;  // how much shorter hiding it made the window, in pixels
+    RECT log{}, r{};
+    GetWindowRect(g.log, &log);
+    GetWindowRect(g.hwnd, &r);
+    g.log_shown = on;
+    show_log_controls();
+    if (!g.fullscreen && !IsZoomed(g.hwnd)) {
+        if (!on) taken = log.bottom - log.top;
+        int h = r.bottom - r.top + (on ? (taken > 0 ? taken : S(log_room())) : -taken), y = r.top;
+        MONITORINFO mi{};
+        mi.cbSize = sizeof(mi);
+        if (on && GetMonitorInfoW(MonitorFromWindow(g.hwnd, MONITOR_DEFAULTTONEAREST), &mi)) {  // it stays above the task bar
+            h = std::min(h, static_cast<int>(mi.rcWork.bottom - mi.rcWork.top));
+            y = std::max(static_cast<int>(mi.rcWork.top), std::min(y, static_cast<int>(mi.rcWork.bottom) - h));
+        }
+        SetWindowPos(g.hwnd, nullptr, r.left, y, r.right - r.left, h, SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+    relayout();
+    if (on) SendMessageW(g.log, WM_VSCROLL, SB_BOTTOM, 0);
 }
 
 COLORREF rgb_of(uint32_t c) { return RGB((c >> 16) & 255u, (c >> 8) & 255u, c & 255u); }
@@ -2193,7 +2240,7 @@ LRESULT control_colors(UINT msg, HDC dc, HWND ctl) {
         return reinterpret_cast<LRESULT>(g.br_accent != nullptr ? g.br_accent : g.br_border);
     }
     uint32_t fg = pal.text;
-    if (id == IDC_CREDIT || id == IDC_STRIP_NOTE || id == IDC_DEATH_NOTE || id == IDC_BAL_TEXT || id == IDC_BAL_SUM || (id >= IDC_BAL_HINT && id < IDC_BAL_HINT + kBalanceCount)) fg = pal.muted;
+    if (id == IDC_CREDIT || id == IDC_LOG_LAST || id == IDC_SAVES_NOTE || id == IDC_STRIP_NOTE || id == IDC_DEATH_NOTE || id == IDC_BAL_TEXT || id == IDC_BAL_SUM || (id >= IDC_BAL_HINT && id < IDC_BAL_HINT + kBalanceCount)) fg = pal.muted;
     if (id == IDC_LBL_PEER && g.peer != nullptr && !IsWindowEnabled(g.peer)) fg = pal.muted;  // "Allow only:" / "Host's IP:" while the box is off
     SetTextColor(dc, rgb_of(fg));
     SetBkColor(dc, rgb_of(pal.window));
@@ -2929,6 +2976,7 @@ BalanceOptions balance_from_ui() {  // (13.55) the numbers are in g.balance; the
 }
 void show_balance() {  // (13.55) g.balance on both tabs; the choices mean something only while the switch is on
     const BalanceOptions o = g.balance = balance_from_ui();
+    CheckDlgButton(g.hwnd, IDC_BAL_MAIN, o.on ? BST_CHECKED : BST_UNCHECKED);  // (13.9994)
     const bool custom = balance_is_custom(o);
     const BalancePreset& preset = kBalancePresets[o.preset];
     const int mine = custom ? balance_saved_find(o.v) : -1;  // (13.65) the list: the built-in ones, your own, "Custom"
@@ -3178,35 +3226,35 @@ void update_enabled() {
     EnableWindow(GetDlgItem(g.hwnd, IDC_DETECT), idle);
     EnableWindow(GetDlgItem(g.hwnd, IDC_MODE_LOOP), idle);
     EnableWindow(GetDlgItem(g.hwnd, IDC_MODE_NET), idle);
-    EnableWindow(GetDlgItem(g.hwnd, IDC_TR_HOST), idle);
-    EnableWindow(GetDlgItem(g.hwnd, IDC_TR_JOIN), idle);
-    EnableWindow(GetDlgItem(g.hwnd, IDC_TR_STEAM), idle);
-    EnableWindow(GetDlgItem(g.hwnd, IDC_TR_LOCAL), idle);  // (13.91)
+    EnableWindow(GetDlgItem(g.hwnd, IDC_TR_HOST), idle && net);
+    EnableWindow(GetDlgItem(g.hwnd, IDC_TR_JOIN), idle && net);
+    EnableWindow(GetDlgItem(g.hwnd, IDC_TR_STEAM), idle && net);
+    EnableWindow(GetDlgItem(g.hwnd, IDC_TR_LOCAL), idle && net);  // (13.91)
     EnableWindow(GetDlgItem(g.hwnd, IDC_INSTALL), idle);
     EnableWindow(g.savedir, idle);
     EnableWindow(GetDlgItem(g.hwnd, IDC_SAVE_DETECT), idle);
-    EnableWindow(GetDlgItem(g.hwnd, IDC_SAVE_SHARE), idle);
     EnableWindow(g.peer, idle && net);
     // (12.31) the port is always 27015, so this row is only an IP address: the host may name the one address it accepts (empty = anyone), the joiner the host's.
     // The label is not disabled (a disabled label is drawn embossed, which looked blurred in dark mode): control_colors greys it while the box is off.
     SetWindowTextW(g.lbl_peer, tr == Transport::TcpHost ? L"Allow only:" : L"Host's IP:");
     SendMessageW(g.peer, EM_SETCUEBANNER, FALSE,
-                 reinterpret_cast<LPARAM>(tr == Transport::TcpHost ? L"optional: only accept this IP address (empty lets anyone join)" : L"the host's IP address, for example 203.0.113.5"));
+                 reinterpret_cast<LPARAM>(tr == Transport::TcpHost ? L"an IP address, or empty: anyone can join" : L"for example 203.0.113.5"));
     InvalidateRect(g.lbl_peer, nullptr, TRUE);
     {   // (10.10) the same row holds the Steam controls when "Steam invites" is the connection
         const bool steam = steam_selected();
         const bool on_re7 = g.page == 1;  // (12.31) on the Resident Evil 8 tab none of this is shown
         const bool local = local_selected();  // (13.91)
         show_if(IDC_TR_LOCAL, g_alpha.on && on_re7);
-        const int seats = local && on_re7 ? local_count() : 0;  // (13.95)
-        for (const int id : {IDC_LOC_P1_LBL, IDC_LOC_P1, IDC_LOC_P2_LBL, IDC_LOC_P2, IDC_LOC_COUNT, IDC_LOC_LAYOUT, IDC_LOC_FPS_LBL, IDC_LOC_FPS, IDC_LOC_LIGHT}) show_if(id, seats > 0);
-        show_if(IDC_NAME_NOTE, on_re7 && seats == 0);  // (13.994) the frame limit and Light mode stand there
+        const int seats = local && on_re7 && net ? local_count() : 0;  // (13.95)
+        for (const int id : {IDC_LOC_P1_LBL, IDC_LOC_P1, IDC_LOC_P2_LBL, IDC_LOC_P2, IDC_LOC_COUNT, IDC_LOC_LAYOUT, IDC_LOC_FPS, IDC_LOC_LIGHT}) show_if(id, seats > 0);
+        for (const int id : {IDC_NAME_NOTE, IDC_NAME}) show_if(id, on_re7 && net && !steam && !local);  // (13.9994) over Steam it is your Steam name (my_name)
+        for (const int id : {IDC_SAVES_LBL, IDC_COOP_SAVES}) show_if(id, on_re7 && seats < 3);  // (13.95) players 3 and 4 have this row
+        show_if(IDC_SAVES_NOTE, on_re7 && seats == 0);
         for (const int id : {IDC_LOC_P3_LBL, IDC_LOC_P3}) show_if(id, seats > 2);
         for (const int id : {IDC_LOC_P4_LBL, IDC_LOC_P4}) show_if(id, seats > 3);
         for (const int id : {IDC_LOC_P1, IDC_LOC_P2, IDC_LOC_P3, IDC_LOC_P4, IDC_LOC_LAYOUT, IDC_LOC_FPS, IDC_LOC_LIGHT}) EnableWindow(GetDlgItem(g.hwnd, id), net);  // (also while the games run)
         EnableWindow(GetDlgItem(g.hwnd, IDC_LOC_COUNT), net && idle);
-        if (on_re7) place_local_rows(seats > 2);
-        const int tcp_show = (steam || local || !on_re7) ? SW_HIDE : SW_SHOW, steam_show = (steam && on_re7) ? SW_SHOW : SW_HIDE;
+        const int tcp_show = (steam || local || !on_re7 || !net) ? SW_HIDE : SW_SHOW, steam_show = (steam && on_re7 && net) ? SW_SHOW : SW_HIDE;
         ShowWindow(g.lbl_peer, tcp_show);
         ShowWindow(g.peer, tcp_show);
         ShowWindow(g.steam_lbl, steam_show);
@@ -4136,6 +4184,7 @@ void do_local_start(const fs::path& game) {
     apply_enemy_sync(true);
     apply_health_bars(true);
     apply_boss_bar(true);
+    apply_speedrun(true);
     apply_death_options(true);
     apply_balance(true);
     apply_channel(true);
@@ -4367,7 +4416,8 @@ void do_start() {
     cfg.data_dir = data_dir_for(game);
     cfg.listen_port = static_cast<uint16_t>(port);
     cfg.mode = network_mode_selected() ? Mode::Network : Mode::Loopback;
-    cfg.name = narrow(get_text(g.name));
+    if (g.steam_name.empty()) g.steam_name = steam_persona_now();
+    cfg.name = my_name();
     cfg.transport = selected_transport();
     cfg.bot_mode = BotMode::Follow;  // (10.26) it starts out following you; the script's F5 key switches follow / stay in the game
     cfg.bot_character = friend_look_key();  // 10.5: what Ethan's friend looks like
@@ -4415,12 +4465,13 @@ void do_start() {
     apply_story_sync(true); // 9.33: ...and whether story sync is on
     apply_enemy_sync(true); // 10.19: ...and whether enemy and Molded sync is on
     apply_health_bars(true); // 12.4: ...and whether the health bars above enemies are on
+    apply_speedrun(true);   // (13.9994)
     apply_boss_bar(true);   // 12.176: ...and the boss bar at the top of the screen
     apply_death_options(true); // (12.31) ...and what happens when a player dies
     apply_balance(true);    // (13.23) ...and the balancing
     apply_channel(true);    // (10.24) ...and which channel and build this exe is (the script says it in its panel and the debug file)
 
-    if (IsDlgButtonChecked(g.hwnd, IDC_SAVE_SHARE) == BST_CHECKED && !choose_coop_folder(game, cfg)) {  // (12.158)
+    if (!choose_coop_folder(game, cfg)) {  // (12.158; 13.9994: always)
         log_line("Not started.");
         return;
     }
@@ -5449,29 +5500,12 @@ BOOL CALLBACK set_font_proc(HWND child, LPARAM) {
     return TRUE;
 }
 
-// (13.95) Players 3 and 4 need a row: the name moves down into the row of the co-op saves, which say nothing about local players (each has a save folder of their own).
-HWND g_name_row[6] = {}, g_saves_lbl = nullptr;
-void place_local_rows(bool more) {
-    static bool now = false;
-    for (HWND h : {g_saves_lbl, GetDlgItem(g.hwnd, IDC_SAVE_SHARE), GetDlgItem(g.hwnd, IDC_COOP_SAVES)}) ShowWindow(h, more ? SW_HIDE : SW_SHOW);
-    if (more == now) return;
-    now = more;
-    for (auto& it : g_items)
-        for (HWND h : g_name_row)
-            if (it.hw == h) {  // (relayout leaves controls without an anchor where they are)
-                it.y += more ? 34 : -34;
-                SetWindowPos(h, nullptr, S(it.x), S(it.y), 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
-            }
-    InvalidateRect(g.hwnd, nullptr, TRUE);
-}
-
 void create_controls() {
     using ui_layout::kExtraW;  // (10.25) the controls that used to reach the right edge (x + w = 668) are this much wider; each one says so below
     const DWORD tab = WS_TABSTOP;
     g_yoff = ui_layout::kTopBand;  // (10.25) the old layout starts under the strip at the top (the strip is made at the end of this function)
     // (13.15, 21 Dec, the owner: "the save folder and the re7 folder setting in the exe should be put in the very top right in the exe in its own submenu") the folder rows are on the
     // settings page now (the gear, page 4, made further down); everything below them moved up by the row they left.
-    constexpr int kFolderRow = 36;
     g_yoff -= kFolderRow;
 
     make(L"STATIC", L"Mode:", 0, 0, 12, 52, 80, 20, -1);
@@ -5493,11 +5527,11 @@ void create_controls() {
     g.steam_pick = make(L"BUTTON", L"Invite a friend...", BS_PUSHBUTTON | tab, 0, 544 + kExtraW, 113, 124, 26, IDC_STEAM_PICK);
     // (12.31) no Port box: the connection always uses 27015, so this row is just the IP address (its label and hint change with Host / Join, update_enabled)
     g.lbl_peer = make(L"STATIC", L"Host's IP:", 0, 0, 12, 118, 84, 20, IDC_LBL_PEER);
-    g.peer = make(L"EDIT", L"", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 96, 114, 572 + kExtraW, 24, IDC_PEER);
+    g.peer = make(L"EDIT", L"", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 96, 114, 330, 24, IDC_PEER);
     // (13.91) Local / split screen uses the same row: what each player holds, and where the two pictures go
     make(L"STATIC", L"Player 1:", 0, 0, 12, 118, 80, 20, IDC_LOC_P1_LBL);
     make(L"STATIC", L"Player 2:", 0, 0, 280, 118, 60, 20, IDC_LOC_P2_LBL);
-    make(L"STATIC", L"Player 3:", 0, 0, 12, 152, 80, 20, IDC_LOC_P3_LBL);  // (13.95) one row further down; place_local_rows makes room for it
+    make(L"STATIC", L"Player 3:", 0, 0, 12, 152, 80, 20, IDC_LOC_P3_LBL);  // (13.95) one row further down, in place of the co-op saves (update_enabled)
     make(L"STATIC", L"Player 4:", 0, 0, 280, 152, 60, 20, IDC_LOC_P4_LBL);
     for (int i = 0; i < kLocalMax; ++i) {
         HWND c = make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | tab, 0, i % 2 == 0 ? 96 : 342, i < 2 ? 114 : 148, 172, 200, kLocLists[i]);
@@ -5509,23 +5543,26 @@ void create_controls() {
     HWND lay = make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | tab, 0, 634, 114, 34 + kExtraW, 200, IDC_LOC_LAYOUT);
     for (const wchar_t* t : {L"Vertical split", L"Horizontal split", L"A screen each"}) SendMessageW(lay, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(t));
 
-    g_name_row[0] = make(L"STATIC", L"Your name:", 0, 0, 12, 152, 80, 20, -1);
-    g_name_row[1] = g.name = make(L"EDIT", L"Player", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 96, 148, 200, 24, IDC_NAME);
+    // (13.9994, the owner: "the your name section shouldnt be there if you have selected steam invites ... but should pop up when you click host or join") beside the IP address
+    make(L"STATIC", L"Your name:", 0, 0, 440, 118, 78, 20, IDC_NAME_NOTE);
+    g.name = make(L"EDIT", L"Player", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE, 520, 114, 148 + kExtraW, 24, IDC_NAME);
     SendMessageW(g.name, EM_SETLIMITTEXT, 24, 0);
-    g_name_row[2] = make(L"STATIC", L"(shown above you on the other player's screen)", 0, 0, 304, 152, 364 + kExtraW, 20, IDC_NAME_NOTE);
-    // (13.994) in local co-op this end of the row holds the frame limit of every copy and Light mode
-    g_name_row[3] = make(L"STATIC", L"Frame limit:", 0, 0, 312, 152, 76, 20, IDC_LOC_FPS_LBL);
-    g_name_row[4] = make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | tab, 0, 390, 148, 76, 200, IDC_LOC_FPS);
-    for (const int f : kLocalFps) SendMessageW(g_name_row[4], CB_ADDSTRING, 0, reinterpret_cast<LPARAM>((std::to_wstring(f) + L" FPS").c_str()));
-    SendMessageW(g_name_row[4], CB_SETCURSEL, kLocalFpsFirst, 0);
-    g_name_row[5] = make(L"BUTTON", L"Light mode (easier on the graphics card)", BS_AUTOCHECKBOX | tab, 0, 480, 150, 188 + kExtraW, 22, IDC_LOC_LIGHT);
+    // (13.994) in local co-op the right end of the next row holds the frame limit of every copy and Light mode
+    HWND fps = make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | tab, 0, 526, 148, 100, 200, IDC_LOC_FPS);
+    for (const int f : kLocalFps) SendMessageW(fps, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>((L"Max " + std::to_wstring(f) + L" FPS").c_str()));
+    SendMessageW(fps, CB_SETCURSEL, kLocalFpsFirst, 0);
+    make(L"BUTTON", L"Light mode", BS_AUTOCHECKBOX | tab, 0, 634, 150, 34 + kExtraW, 22, IDC_LOC_LIGHT);
 
-    g_saves_lbl = make(L"STATIC", L"Co-op saves:", 0, 0, 12, 190, 84, 20, -1);  // (13.15) the folder itself is on the settings page
-    // (12.158) "Keep co-op saves separate": RE7 saves into win64_save_coop while Start is on, so co-op never writes over a single-player save. The copy of the single-player
-    // folder at Start (12.156) is made with the box on or off.
-    // (12.16) "Share saves" is now "Label co-op saves": a save made while connected is marked as a save with the other player; no file is sent.
-    make(L"BUTTON", L"Keep co-op saves separate", BS_AUTOCHECKBOX | tab, 0, 96, 188, 300, 22, IDC_SAVE_SHARE);
-    make(L"BUTTON", L"Co-op saves...", BS_PUSHBUTTON | tab, 0, 424, 185, 128, 26, IDC_COOP_SAVES);
+    // (12.158) RE7 saves into win64_save_coop while Start is on, so co-op never writes over a single-player save. (13.9994, the owner: "co op saves seperate tick box can be kept
+    // permanently on since we know it works but keep the co op saves button") always on: the box is gone.
+    make(L"STATIC", L"Co-op saves:", 0, 0, 12, 152, 84, 20, IDC_SAVES_LBL);  // (13.15) the folder itself is on the settings page
+    make(L"BUTTON", L"Co-op saves...", BS_PUSHBUTTON | tab, 0, 96, 147, 128, 26, IDC_COOP_SAVES);
+    make(L"STATIC", L"Kept apart from your single-player saves. Copy the ones you want here.", 0, 0, 234, 152, 434 + kExtraW, 20, IDC_SAVES_NOTE);
+    // (13.9994, the owner: "We should have the balancing tick on the main page ... underneath the co op saves and the balancing button next to it", "a tick box for the speedrun mode")
+    make(L"STATIC", L"Gameplay:", 0, 0, 12, 184, 84, 20, -1);
+    make(L"BUTTON", L"Co-op balancing (experimental)", BS_AUTOCHECKBOX | tab, 0, 96, 182, 216, 22, IDC_BAL_MAIN);
+    make(L"BUTTON", widen(balance_button()).c_str(), BS_PUSHBUTTON | tab, 0, 316, 180, 100, 26, IDC_BALANCE);  // (13.17) the balancing page
+    make(L"BUTTON", L"Speedrun mode (times your next new game)", BS_AUTOCHECKBOX | tab, 0, 424, 182, 244 + kExtraW, 22, IDC_SPEEDRUN);
 
     // 9.33: story sync (EXPERIMENTAL): one box for story sync, FORCE and both moves; written to re7mp_story.json for the script. Starts off.
     retire(make(L"BUTTON", L"Sync story events", BS_AUTOCHECKBOX, 0, 0, 0, 0, 0, IDC_STORY));  // (12.118) always on: hidden
@@ -5540,10 +5577,11 @@ void create_controls() {
     // (10.26) The follows / stays put / beside you radios are gone: that choice is the F5 key in the game now (the script shows "F5 ..." in a corner of the
     // screen and tells this program). What stays here is the button, moved up next to the label, and a one-line note where the radios were.
     // (12.118, the owner: "When the ethans friend is ticked then show the ethans friend label and ethans friend move to me, when multiplayer is ticked then get rid of it")
-    make(L"STATIC", L"Ethan's friend:", 0, 0, 12, 252, 84, 20, IDC_FRIEND_LBL);
-    make(L"BUTTON", L"Move friend to me", BS_PUSHBUTTON | tab, 0, 96, 248, 136, 26, IDC_BOT_TELE);
-    make(L"BUTTON", L"Ethan's friend add-on...", BS_PUSHBUTTON | tab, 0, 240, 248, 170, 26, IDC_FRIEND_ADDON);  // (12.157)
-    make(L"STATIC", L"In the game, F5: follow you / stay put.", 0, 0, 420, 252, 248 + kExtraW, 20, IDC_FRIEND_NOTE);
+    make(L"STATIC", L"Ethan's friend:", 0, 0, 12, 118, 84, 20, IDC_FRIEND_LBL);
+    make(L"BUTTON", L"Move friend to me", BS_PUSHBUTTON | tab, 0, 96, 113, 136, 26, IDC_BOT_TELE);  // (13.9994) in the IP address row, which this mode does not use
+    make(L"BUTTON", L"Ethan's friend add-on...", BS_PUSHBUTTON | tab, 0, 240, 113, 170, 26, IDC_FRIEND_ADDON);  // (12.157)
+    make(L"STATIC", L"In the game, F5: follow you / stay put.", 0, 0, 420, 118, 248 + kExtraW, 20, IDC_FRIEND_NOTE);
+    g_yoff -= kLogUp - kFolderRow;
 
     // 9.31: which character this player is shown as to the other player (re7mp_char.json, read by the script). Unbuilt/untested in the real
     // game: the window code cannot be compiled where this was written; the file writing it uses (character.hpp) is tested.
@@ -5565,7 +5603,6 @@ void create_controls() {
 
     g.start = make(L"BUTTON", L"Start", BS_DEFPUSHBUTTON | tab, 0, 12, 322, 120, 32, IDC_START);
     make(L"BUTTON", L"Install / update mod", BS_PUSHBUTTON | tab, 0, 140, 322, 150, 32, IDC_INSTALL);
-    make(L"BUTTON", widen(balance_button()).c_str(), BS_PUSHBUTTON | tab, 0, 298, 322, 130, 32, IDC_BALANCE);  // (13.17) the balancing page
 
     make(L"STATIC", L"Game hook:", 0, 0, 12, 370, 90, 20, -1);
     g.st_hook = make(L"STATIC", L"Not running", 0, 0, 110, 370, 558 + kExtraW, 20, IDC_ST_HOOK);
@@ -5614,10 +5651,14 @@ void create_controls() {
     make(L"BUTTON", L"Join the Discord", BS_PUSHBUTTON | tab, 0, 298, 556, 180, 26, IDC_DISCORD);
 
     g_page_new = 0;  // (12.31) the credit line and the log are shown on every tab
-    make(L"STATIC", widen(ui_theme::credit_line()).c_str(), SS_RIGHT, 0, 12, 588, 656 + kExtraW, ui_layout::kCreditH - 2, IDC_CREDIT);  // right, just above the log
+    make(L"STATIC", widen(ui_theme::credit_line()).c_str(), SS_RIGHT, 0, 408 + kExtraW, 588, 260, ui_layout::kCreditH - 2, IDC_CREDIT);  // right, just above the log
+    // (13.9994, the owner: "The exe should have a show/hide log setting or the log at the bottom since it clutters quite a lot") hidden unless re7mp.ini says show_log=1
+    make(L"BUTTON", L"Show log", BS_PUSHBUTTON | tab, 0, 12, 583, 84, 23, IDC_LOG_BTN);
+    g.log_last = make(L"STATIC", L"", SS_NOPREFIX | SS_ENDELLIPSIS, 0, 104, 588, 296 + kExtraW, ui_layout::kCreditH - 2, IDC_LOG_LAST);
     g.log = make(L"EDIT", L"", ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL, WS_EX_CLIENTEDGE, 12, 588 + ui_layout::kCreditH, 656 + kExtraW,
-                 g_log_h + kFolderRow, IDC_LOG);  // (10.25) wider, and taller unless the screen is small (fit_log_height); (12.31) it grows with the window
+                 g_log_h + kLogUp, IDC_LOG);  // (10.25) wider, and taller unless the screen is small (fit_log_height); (12.31) it grows with the window
     SendMessageW(g.log, EM_SETLIMITTEXT, 200000, 0);
+    show_log_controls();
 
     // (12.31) THE HEADER (y = 0 to kHeaderH, shown on every tab): the two tabs on the left, Full screen and Dark mode on the right, a divider under them.
     // Made after the old controls, so Tab still starts in them. The tabs are owner-drawn buttons (draw_owner_button): the shown one is in its game's colour.
@@ -5673,7 +5714,7 @@ void create_controls() {
     make(L"STATIC", widen(ui_theme::re8_launch_note()).c_str(), 0, 0, 12, 458, ui_layout::kClientW - 24, 52, IDC_RE8_NOTE);
     {   // (13.9991) the newest release's notes fill what is left above the credit line (on Linux / SteamOS the launch option above takes a part of it)
         const int top = lx ? 516 : 420;
-        const int bottom = ui_layout::kTopBand + ui_layout::kLogTop - ui_layout::kCreditH - kFolderRow - 8 - g_yoff;  // (the log starts a folder row higher since 13.15)
+        const int bottom = ui_layout::kTopBand + ui_layout::kLogTop - ui_layout::kCreditH - kLogUp - 8 - g_yoff;  // (the log starts a folder row higher since 13.15)
         make(L"STATIC", L"", SS_NOPREFIX, 0, 12, top, ui_layout::kClientW - 24, 20, IDC_RE8_NEWS_LBL);
         make(L"EDIT", L"", ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL | tab, WS_EX_CLIENTEDGE, 12, top + 22, ui_layout::kClientW - 24, bottom - top - 22, IDC_RE8_NEWS);
     }
@@ -5806,11 +5847,11 @@ void create_controls() {
 
     // (12.31) what moves or stretches when the window is made bigger (the numbers above already include kExtraW, so these are the controls that reach the
     // right edge): wider ones grow, buttons at the edge move, the log grows both ways. Everything else stays where it was made.
-    for (const int id : {IDC_CONN_NOTE, IDC_STEAM_ID, IDC_PEER, IDC_LOC_LAYOUT, IDC_STORY, IDC_ST_HOOK, IDC_ST_PEER, IDC_ST_LOCAL, IDC_ST_REMOTE, IDC_ST_PKTS, IDC_ST_SAVE,
-                         IDC_UPD_ST, IDC_DEATH_MODE, IDC_DEATH_NOTE, IDC_CREDIT, IDC_STRIP_NOTE, IDC_RE8_HEAD, IDC_RE8_TEXT, IDC_RE8_HINT, IDC_RE8_STATUS, IDC_RE8_UPD, IDC_RE8_NOTE, IDC_RE8_NEWS_LBL, IDC_RE8_NEWS, IDC_BR_HEAD, IDC_BR_TEXT, IDC_BR_STATUS, IDC_BR_FOUND, IDC_BR_ACT, IDC_BR_HOST, IDC_ROW_BAR, IDC_UPD_BAR,
+    for (const int id : {IDC_CONN_NOTE, IDC_STEAM_ID, IDC_NAME, IDC_LOG_LAST, IDC_SAVES_NOTE, IDC_LOC_LAYOUT, IDC_STORY, IDC_ST_HOOK, IDC_ST_PEER, IDC_ST_LOCAL, IDC_ST_REMOTE, IDC_ST_PKTS, IDC_ST_SAVE,
+                         IDC_UPD_ST, IDC_DEATH_MODE, IDC_DEATH_NOTE, IDC_STRIP_NOTE, IDC_RE8_HEAD, IDC_RE8_TEXT, IDC_RE8_HINT, IDC_RE8_STATUS, IDC_RE8_UPD, IDC_RE8_NOTE, IDC_RE8_NEWS_LBL, IDC_RE8_NEWS, IDC_BR_HEAD, IDC_BR_TEXT, IDC_BR_STATUS, IDC_BR_FOUND, IDC_BR_ACT, IDC_BR_HOST, IDC_ROW_BAR, IDC_UPD_BAR,
                          IDC_BAL_TEXT, IDC_BAL_NOTE, IDC_BAL_SUM})
         anchor_id(id, A_W);
-    for (const int id : {IDC_GIVE_HOST, IDC_LOBBY4, IDC_INVITE, IDC_STEAM_PICK, IDC_UPD_BTN, IDC_ALPHA_BTN, IDC_THEME, IDC_SETTINGS, IDC_TAB_BIORAND, IDC_RE8_CHECK, IDC_RE8_BUG, IDC_FUT_VR_LINK, IDC_BR_USE, IDC_BR_ACT_BTN, IDC_ROW_BTN}) anchor_id(id, A_X);
+    for (const int id : {IDC_CREDIT, IDC_GIVE_HOST, IDC_LOBBY4, IDC_INVITE, IDC_STEAM_PICK, IDC_UPD_BTN, IDC_ALPHA_BTN, IDC_THEME, IDC_SETTINGS, IDC_TAB_BIORAND, IDC_RE8_CHECK, IDC_RE8_BUG, IDC_FUT_VR_LINK, IDC_BR_USE, IDC_BR_ACT_BTN, IDC_ROW_BTN}) anchor_id(id, A_X);
     for (int i = 1; i < 3; ++i) anchor_id(IDC_BR_HOST + i, A_W);  // (13.66)
     anchor_id(IDC_LOG, A_W | A_H);
     anchor_item(header_line, A_W);
@@ -5956,7 +5997,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             return 0;
         case WM_GETMINMAXINFO: {  // (12.31) not smaller than the laid-out size (with the log at its shortest)
             auto* mm = reinterpret_cast<MINMAXINFO*>(lp);
-            RECT r{0, 0, S(ui_layout::kClientW), S(ui_layout::client_height(ui_layout::kLogMin))};
+            RECT r{0, 0, S(ui_layout::kClientW), S(ui_layout::client_height(g.log_shown ? ui_layout::kLogMin : -kLogUp))};
             AdjustWindowRectEx(&r, static_cast<DWORD>(GetWindowLongPtrW(hwnd, GWL_STYLE)), FALSE, 0);
             mm->ptMinTrackSize.x = r.right - r.left;
             mm->ptMinTrackSize.y = r.bottom - r.top;
@@ -6088,6 +6129,14 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     apply_boss_bar(false);
                     save_ini();
                     break;
+                case IDC_SPEEDRUN:  // (13.9994)
+                    apply_speedrun(false);
+                    save_ini();
+                    break;
+                case IDC_LOG_BTN:
+                    set_log_shown(!g.log_shown);
+                    save_ini();
+                    break;
                 case IDC_NAME:
                     if (HIWORD(wp) == EN_CHANGE && g.ui_running) g.engine.set_name(narrow(get_text(g.name)));
                     break;
@@ -6139,6 +6188,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                         save_ini();
                     }
                     break;
+                case IDC_BAL_MAIN:  // (13.9994) the same switch, on the main page
                 case IDC_BAL_SWITCH:  // (13.23)
                 case IDC_BAL_TEAM:
                 case IDC_BAL_RESET:
@@ -6147,6 +6197,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_BAL_BOTH:
                 case IDC_BAL_PRESET: {  // (13.55) a preset fills every number; "Custom" goes to where they are typed
                     if (id == IDC_BAL_PRESET && HIWORD(wp) != CBN_SELCHANGE) break;
+                    if (id == IDC_BAL_MAIN) CheckDlgButton(g.hwnd, IDC_BAL_SWITCH, IsDlgButtonChecked(g.hwnd, IDC_BAL_MAIN));
                     if (id == IDC_BAL_RESET || id == IDC_BAL_RESET2 || id == IDC_BAL_RESET3) g.balance = balance_with_preset(g.balance, g.balance.preset);
                     bool custom = false;
                     if (id == IDC_BAL_PRESET) {
@@ -6350,7 +6401,8 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int show) {
         const int avail_px = (work.bottom - work.top) - (frame.bottom - frame.top);
         g_log_h = ui_layout::fit_log_height(MulDiv(avail_px, 96, g.dpi));
     }
-    RECT r{0, 0, S(ui_layout::kDefaultClientW), S(ui_layout::client_height(g_log_h))};  // (12.31) it opens wider than the laid-out size
+    g.log_shown = GetPrivateProfileIntW(L"re7mp", L"show_log", 0, ini_path().c_str()) == 1;  // (13.9994)
+    RECT r{0, 0, S(ui_layout::kDefaultClientW), S(ui_layout::client_height(g.log_shown ? g_log_h : -kLogUp))};  // (12.31) it opens wider than the laid-out size
     AdjustWindowRectEx(&r, style, FALSE, 0);
     const std::wstring title = L"Molded Together Launcher v" + widen(kReleaseVersion);
     HWND hwnd = CreateWindowExW(0, L"RE7MPWindow", title.c_str(), style, CW_USEDEFAULT, CW_USEDEFAULT,

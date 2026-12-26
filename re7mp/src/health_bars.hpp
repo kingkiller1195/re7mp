@@ -28,6 +28,7 @@ struct BarSwitch {
 };
 inline constexpr BarSwitch kHealthBars{"re7mp_healthbars", "health_bars"};
 inline constexpr BarSwitch kBossBar{"re7mp_bossbar", "boss_bar"};  // 12.176
+inline constexpr BarSwitch kSpeedrun{"re7mp_speedrun", "speedrun"};  // 13.9994
 
 inline std::filesystem::path health_bars_file(const std::filesystem::path& data_dir, const BarSwitch& w = kHealthBars) {
     return data_dir / (std::string(w.stem) + ".json");

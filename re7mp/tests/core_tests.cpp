@@ -4870,6 +4870,7 @@ static void test_health_bars(const fs::path& tmp) {
     CHECK(sync_health_bars(dir, false, &wrote, kBossBar) && wrote);
     CHECK(read_health_bars(dir, on, seq, kBossBar) && !on);
     CHECK(read_health_bars(dir, on, seq) && on);
+    CHECK(sync_health_bars(dir, true, &wrote, kSpeedrun) && wrote && read_health_bars(dir, on, seq, kSpeedrun) && on && fs::exists(dir / "re7mp_speedrun.json"));  // 13.9994
     CHECK(write_health_bars(dir, true, 5, kBossBar));
     {
         std::ifstream f(dir / "re7mp_bossbar.json", std::ios::binary);

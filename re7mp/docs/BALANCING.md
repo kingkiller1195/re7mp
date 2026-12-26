@@ -1,6 +1,6 @@
 # Balancing the game for co-op
 
-Status, 23 Dec (13.55, reviewed in 13.60): **built, EXPERIMENTAL, off by default, never run in the game.** Launcher: Balancing... beside Start, tabs Presets and Advanced -> `re7mp_balance.json` -> `CFG.bal` in the script. Off = the game's own numbers, untouched.
+Status, 23 Dec (13.55, reviewed in 13.60): **built, EXPERIMENTAL, on by default since 13.9994 (the owner's word; off before).** Launcher: Balancing... beside Start, tabs Presets and Advanced -> `re7mp_balance.json` -> `CFG.bal` in the script. Off = the game's own numbers, untouched.
 
 "Read" below = read in re7.exe or in the game's own files. Everything else is marked as a guess.
 

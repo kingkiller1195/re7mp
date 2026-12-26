@@ -91,7 +91,7 @@ Two new rows at the bottom of the window, **Updates** and **REFramework**.
 ## Use
 
 1. Run `re7mp.exe`. It finds your RE7 folder itself (a running RE7, then your Steam libraries); otherwise use Browse.
-2. Type **your name**. It's sent to the other player and shown above their view of you; you can change it while running.
+2. For Host and Join, type **your name** (over Steam your Steam name is used, 13.9994). It's sent to the other player and shown above their view of you; you can change it while running.
 3. Pick a mode:
    - **Ethan's friend (play alone)**: a fake player appears next to you. Needs no network.
    - **Multiplayer** (called "Network (real peer)" before 12.31): play with a real player; pick Host, Join or Steam invites below. **It is the mode the window opens in** (12.31; the choice is kept as `play_mode=` in `re7mp.ini`, and a player who was on Ethan's friend only because that used to be the default is moved to Multiplayer once).
@@ -109,7 +109,7 @@ Two new rows at the bottom of the window, **Updates** and **REFramework**.
      **Connects, then drops one second later ("TCP: connected to the host", then "TCP connection lost (read failed)")?** The host's *Other player* box is filled in with an address that is not the one the
      joiner connects from, and the host turns the connection away. Clear that box (it is optional) or type the address in the joiner's log after "the host sees you as". Since 10.19a the host's log also says
      "TCP: turned away a connection from ...", and a drop shows the OS error number.
-5. **Keep co-op saves separate** is ticked by default: RE7 then uses a set of saves of its own while Start is on, so co-op never writes over a single-player save. The first time, a window asks which of your saves to copy into it. **Co-op saves...** shows them and copies more. Check the **Save folder** (it is detected from Steam; start RE7 once if it is empty).
+5. **Co-op saves are always kept apart** (13.9994: the tick box is gone): RE7 uses a set of saves of its own while Start is on, so co-op never writes over a single-player save. The first time, a window asks which of your saves to copy into it. **Co-op saves...** shows them and copies more. Check the **Save folder** (it is detected from Steam; start RE7 once if it is empty).
    `...\userdata\<your id>\418370\remote\win64_save`). See "Co-op saves" below.
 6. Click **Start** (it installs/updates the Lua script). **Since 12.31 Start also runs Resident Evil 7 through Steam** (Steam's own address `steam://rungameid/418370`, so your Steam launch options are kept; nothing happens to the game if it is already running; put `launch_game=0` under `[re7mp]` in `re7mp.ini` to start it yourself again). Then load a save. Press Insert for the "RE7 Multiplayer" panel.
 
