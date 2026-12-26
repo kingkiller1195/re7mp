@@ -4,7 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| - | - | nothing claimed | - |
+| Claude A | 26 Dec | 4 players over an IP address (Radmin VPN): launcher only (new `src/ip_link.*`, `engine.cpp`, `steam_transport.cpp`, `gui_win.cpp`) and the build labels | 13.9996 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
