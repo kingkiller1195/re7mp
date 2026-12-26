@@ -2,6 +2,18 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 73
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 73. This version is about finding bugs: it does not change the game itself. It has not been played in a normal session yet, so please tell us if the game stutters more than before.
+
+**Bug reports**
+
+- **New: bug reports now hold a recording of the last 10 minutes.** The launcher keeps it by itself, there is nothing to turn on. It holds where the players and enemies were, health, and what the two games told each other. That lets us see where your games stopped matching.
+- **New: press Delete in the game when something goes wrong.** It marks that moment in every player's recording. Then use "Report a bug" when you have time.
+- **After a crash the recording is still there**, also if you closed the launcher. Report the bug within an hour.
+- **It is not a video, and it has no sound and no chat.** Names, Steam IDs and addresses are taken out, as in the rest of the report. Nothing is sent unless one of you files a report. Then the other player's recording is added to the same zip, as their debug files already were.
+- Reports can take up to about half a minute longer to collect the other player's files. Please wait until the launcher says the zip is ready.
+
 ## v0.13 alpha 72
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 72. The two animation fixes were only tested in a simulation, not yet in the running game, so please tell us how they look.

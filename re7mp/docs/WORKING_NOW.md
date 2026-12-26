@@ -10,9 +10,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 26 Dec, Claude A: 13.9998 pushed, NOT released. START HERE
+### 26 Dec, Claude A: 13.9998 = v0.13 alpha 73 released. START HERE
 
-- The black box recorder, part A of the recorder plan (Tasks 1 to 3): HANDOFF_NOTES, 13.9998. **Next:** the owner plays one session with a playtester (both on this build), presses Delete once, files a report and sends the zip. Only then part B (Task 4), which needs that file. Next free: 13.9999, alpha 73 (ask), message kind 92.
+- The black box recorder, part A of the recorder plan (Tasks 1 to 3): HANDOFF_NOTES, 13.9998. **Next:** the owner plays one session with a playtester (both on this build), presses Delete once, files a report and sends the zip. Only then part B (Task 4), which needs that file. Next free: 13.9999, alpha 74 (ask), message kind 92.
 
 ### 26 Dec, Claude A: 13.9997 = v0.13 alpha 72 released
 

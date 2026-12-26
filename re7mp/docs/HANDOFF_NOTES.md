@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.9998 (26 Dec, pushed, NOT released, not run in a game), by Claude A: the black box recorder (plan part A, Tasks 1 to 3)
+## 13.9998 (26 Dec, v0.13 alpha 73, the owner's word, not run in a game), by Claude A: the black box recorder (plan part A, Tasks 1 to 3)
 
 Plan: `docs/superpowers/plans/2026-12-26-recorder-and-viewer.md`. No bug is fixed here; it is a tool to find them.
 
