@@ -26,6 +26,7 @@
 #include "engine.hpp"
 #include "game_locator.hpp"
 #include "json_mini.hpp"
+#include "recorder.hpp"  // (13.9998)
 #include "packet.hpp"
 #include "save_resign.hpp"
 #include "save_sync.hpp"
@@ -6880,6 +6881,116 @@ static void test_lobby4() {
     CHECK(p1->recv(buf, sizeof(buf), 0) == 0);
 }
 
+// ---- (13.9998) the black box recorder (recorder.hpp) -------------------------------------------
+static std::vector<std::string> rec_lines(const std::string& text) {
+    std::vector<std::string> out;
+    std::istringstream ss(text);
+    for (std::string l; std::getline(ss, l);) out.push_back(l);
+    return out;
+}
+static int rec_count(const std::string& text, const std::string& needle) {
+    int n = 0;
+    for (const auto& l : rec_lines(text)) n += l.find(needle) != std::string::npos;
+    return n;
+}
+static bool rec_all_json(const std::string& text) {
+    for (const auto& l : rec_lines(text)) {
+        mini::Value v;
+        if (!mini::parse(l, v) || !valid_utf8(l)) return false;
+    }
+    return true;
+}
+static double rec_time(const std::string& line) {  // -1: not a record
+    return line.size() > 1 && line[0] == '[' ? std::atof(line.c_str() + 1) : -1;
+}
+
+static void test_recorder() {
+    const Recorder::Clock::time_point t0 = Recorder::Clock::now();
+    const auto at = [&](double ms) { return t0 + std::chrono::microseconds(static_cast<long long>(ms * 1000)); };
+    PositionPacket p{};
+    p.x = -3.21f; p.y = 0.02f; p.z = 7.95f; p.qy = 0.71f; p.qw = 0.71f; p.flags = 1024;
+    {   // rates: 60 poses and 30 snapshots in one second
+        Recorder r;
+        r.start("13.9998", 1, 2, t0);
+        for (int i = 0; i < 60; ++i) r.pose(1, p, at(i * 1000.0 / 60));
+        for (int i = 0; i < 60; ++i) r.pose(2, p, at(i * 1000.0 / 60));  // each player has their own rate
+        for (int i = 0; i < 30; ++i) r.enemies(RecDir::Out, "T512.300;Em3000,1.20,0", at(i * 1000.0 / 30));
+        const std::string t = r.box_text();
+        const int n1 = rec_count(t, "\"pose\",1,"), n2 = rec_count(t, "\"pose\",2,"), e = rec_count(t, "\"en\",\"out\",\"T512.300;Em3000,1.20,0\"]");
+        CHECK(n1 >= 10 && n1 <= 11 && n2 >= 10 && n2 <= 11);
+        CHECK(e >= 5 && e <= 6);
+        CHECK(t.find("{\"re7mp_rec\":1,\"build\":\"13.9998\",\"mode\":\"box\",\"slot\":1,\"players\":2,") == 0);
+        CHECK(t.find("[0,\"pose\",1,-3.21,0.02,7.95,0,0.71,0,0.71,1024]\n") != std::string::npos);
+        CHECK(rec_all_json(t) && t.size() == r.box_bytes());
+    }
+    {   // messages: once, the limit, chat, launcher kinds
+        Recorder r;
+        r.start("b", 1, 2, t0);
+        r.message(RecDir::Out, 65, "hands", true, at(1));
+        for (int i = 0; i < 40; ++i) r.message(RecDir::In, 27, "l|" + std::to_string(i), false, at(100 + i * 10));
+        CHECK(rec_count(r.box_text(), "\"skip\",\"msg\",27,20]") == 1);  // said even if nothing comes after it
+        r.message(RecDir::In, 27, "l|later", false, at(1300));
+        r.message(RecDir::Out, 1, "hello there", false, at(1400));
+        r.message(RecDir::Out, 64, "c|Alice|hello there", false, at(1500));  // the lobby's chat: name and words
+        r.message(RecDir::In, 65001, "76561", false, at(1600));
+        const std::string t = r.box_text();
+        CHECK(rec_count(t, "hands") == 0);
+        CHECK(rec_count(t, "\"msg\",\"in\",27,") == 21 && rec_count(t, "\"skip\",\"msg\",27,20]") == 1);
+        CHECK(rec_count(t, "\"msg\",\"out\",1,\"(chat 11)\"]") == 1 && rec_count(t, "\"msg\",\"out\",64,\"(chat 19)\"]") == 1);
+        CHECK(rec_count(t, "hello") == 0 && rec_count(t, "Alice") == 0);
+        CHECK(rec_count(t, "65001") == 0);
+        CHECK(rec_all_json(t));
+    }
+    {   // ten minutes, then start() again
+        Recorder r;
+        r.start("b", 2, 2, t0);
+        for (int s = 0; s <= 660; ++s) r.mark(1, at(s * 1000.0));
+        auto l = rec_lines(r.box_text());
+        CHECK(l.size() > 2 && l[0].find("re7mp_rec") != std::string::npos && rec_time(l[1]) >= 60000 && rec_time(l.back()) == 660000);
+        r.start("b", 2, 2, at(700000));
+        r.mark(1, at(700005));
+        l = rec_lines(r.box_text());
+        CHECK(l.size() == 2 && l[1] == "[5,\"mark\",1]");
+    }
+    {   // very busy: 4 MB, whole seconds go, a mark with its second
+        Recorder r;
+        r.start("b", 1, 2, t0);
+        r.mark(1, at(500));
+        const std::string big(3000, 'x');
+        for (int i = 0; i < 600 * 5; ++i) r.enemies(RecDir::In, big, at(i * 200.0 + 1));
+        const std::string t = r.box_text();
+        CHECK(r.box_bytes() <= 4000000 && r.box_bytes() > 3900000 && t.size() == r.box_bytes());
+        CHECK(rec_count(t, "\"mark\"") == 0);
+        const auto l = rec_lines(t);
+        CHECK(rec_time(l[1]) >= 1000 && static_cast<long long>(rec_time(l[1])) % 1000 == 1);  // a second is there whole or not at all
+    }
+    {   // odd texts, odd numbers
+        Recorder r;
+        r.start("b", 1, 2, t0);
+        r.message(RecDir::In, 30, "a \"quote\" and \\ slash", false, at(1));
+        r.message(RecDir::In, 30, std::string("bad \xff\xfe utf \x01 8"), false, at(2));
+        r.enemies(RecDir::In, std::string("cut \xe2\x82"), at(3));
+        PositionPacket q = p;
+        q.x = std::nanf("");
+        q.y = INFINITY;
+        r.pose(1, q, at(4));
+        r.team(2, std::nanf(""), 100, true, false, at(5));
+        r.see("{\"ch\":5,\"e\":[]}", at(6));
+        r.see("{\"ch\":5", at(7));       // cut off: left out
+        r.see("[1,2]", at(8));           // not an object: left out
+        r.see("{\"a\":\n1}", at(9));     // would break the line in two: left out
+        r.link(false, at(10));
+        r.link(true, at(11));
+        r.slot(2, at(12));
+        const std::string t = r.box_text();
+        CHECK(rec_all_json(t));
+        CHECK(rec_count(t, "\"a \\\"quote\\\" and \\\\ slash\"") == 1);
+        CHECK(rec_count(t, "\"see\"") == 1 && rec_count(t, "[6,\"see\",{\"ch\":5,\"e\":[]}]") == 1);
+        CHECK(rec_count(t, "[10,\"link\",0]") == 1 && rec_count(t, "[11,\"link\",1]") == 1 && rec_count(t, "[12,\"slot\",2]") == 1);
+        CHECK(rec_lines(t).size() == 1 + 3 + 1 + 1 + 1 + 3);
+    }
+}
+
 int main() {
     std::setvbuf(stdout, nullptr, _IONBF, 0);  // (13.66) a test that ends the program would take the lines before it along
     std::set_terminate([] {  // ... and says why
@@ -6904,6 +7015,12 @@ int main() {
         test_lobby4_engines(tmp);  // (13.26) three engines: players 3 and 4 seen
         fs::remove_all(tmp);
         std::printf(g_failed ? "%d check(s) FAILED\n" : "lobby checks passed\n", g_failed);
+        return g_failed ? 1 : 0;
+    }
+    if (std::getenv("RE7MP_ONLY_REC")) {  // (13.9998) quick run of the black box recorder only
+        test_recorder();
+        fs::remove_all(tmp);
+        std::printf(g_failed ? "%d check(s) FAILED\n" : "recorder checks passed\n", g_failed);
         return g_failed ? 1 : 0;
     }
     if (std::getenv("RE7MP_ONLY_TCP")) {  // (13.24) quick run of the two-engine TCP checks only
@@ -7076,6 +7193,7 @@ int main() {
     test_alpha_channel(tmp);
     test_stable_and_next_alpha();  // 12.177
     test_future_ui();  // (10.25)
+    test_recorder();  // (13.9998)
     fs::remove_all(tmp);
     std::printf(g_failed ? "%d check(s) FAILED\n" : "all checks passed\n", g_failed);
     return g_failed ? 1 : 0;
