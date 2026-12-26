@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.9995 (26 Dec, Claude A): seven fixes from the owner's list, pushed, NOT released; tried in two linked copies, no play session yet
+## 13.9995 (26 Dec, v0.13 alpha 70, the owner's word), by Claude A: seven fixes from the owner's list; tried in two linked copies, no play session yet
 
 Evidence: the owner's last session (26 Dec 03:04, 13.9994, the owner was the joiner), the bug report zips, the level files, re7.exe, then two linked copies.
 

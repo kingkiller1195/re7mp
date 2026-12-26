@@ -2,6 +2,26 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 70
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 70. These changes were tried in two linked copies of the game on one PC, not yet in a normal online session.
+
+**Mia in the guest house**
+
+- **New: Mia's throw up the basement stairs now happens to both players**, whoever sets it off. If one of you is further away, you are brought to the stairs first. This is for two players; players 3 and 4 are not thrown yet.
+- **Mia throwing you through the wall: when the player who joined sets it off, the scene should now start for the host too, and the wall breaks for both.** We saw it start and saw the wall break, but could not watch the scene to its end. Please tell us if it hangs or if the wall is still whole for somebody.
+- **Fixed: Mia repeated her stabbing move while lying on the floor** after the knife fight, each time somebody walked up to her. The player who joined saw this.
+
+**Buttons and doors**
+
+- **Fixed: the attic stairs button did not work for the other player if somebody had pressed it before the fuse was in.** Once the power is on, one press now counts for both of you.
+- **Fixed: the guest house fridge now opens and shuts for both players.** The bottle that falls out only comes with the first opening.
+
+**The other player's body**
+
+- **Fixed: somebody who blocked while crouching and standing still was shown standing up.** Please tell us if you still see it, also while healing or aiming.
+- The bolt cutters now move in time with the other player's hands and snap shut at full speed.
+
 ## v0.13 alpha 69
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 69. We looked through the new launcher window, but have not played a game started from it yet.

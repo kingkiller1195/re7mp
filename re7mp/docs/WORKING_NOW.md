@@ -10,9 +10,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 26 Dec, Claude A: 13.9995 pushed, NOT released. START HERE
+### 26 Dec, Claude A: 13.9995 = v0.13 alpha 70 released. START HERE
 
-- Seven fixes for the guest house, tried in two copies: HANDOFF_NOTES, 13.9995. **Next:** the owner's playtest, above all Mia's wall throw to its end; then alpha 70 (ask). Next free: 13.9996, message kind 91.
+- Seven fixes for the guest house, tried in two copies: HANDOFF_NOTES, 13.9995. **Next:** the owner's playtest, above all Mia's wall throw to its end. Next free: 13.9996, alpha 71 (ask), message kind 91.
 
 ### 26 Dec, Claude 2: 13.9994 = v0.13 alpha 69 released
 
