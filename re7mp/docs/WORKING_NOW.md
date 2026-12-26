@@ -10,9 +10,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 26 Dec, Claude A: 13.9997 pushed, NOT released. START HERE
+### 26 Dec, Claude A: 13.9997 = v0.13 alpha 72 released. START HERE
 
-- Held body in step with the enemy, ladder twitch, friend picker text: HANDOFF_NOTES, 13.9997. Not run in a game. **Next:** the owner's playtest of Mia's holds and a ladder; both players need it. Next free: 13.9998, alpha 72 (ask), message kind 91.
+- Held body in step with the enemy, ladder twitch, friend picker text: HANDOFF_NOTES, 13.9997. Not run in a game. **Next:** the owner's playtest of Mia's holds and a ladder; both players need it. Next free: 13.9998, alpha 73 (ask), message kind 91.
 
 ### 26 Dec, Claude A: 13.9996 = v0.13 alpha 71 released
 

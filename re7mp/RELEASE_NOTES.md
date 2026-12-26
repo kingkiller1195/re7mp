@@ -2,6 +2,21 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 72
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 72. The two animation fixes were only tested in a simulation, not yet in the running game, so please tell us how they look.
+
+**The other player's body**
+
+- **Fixed: Ethan moved later and slower than Mia when she grabbed him.** The other player's body now starts as soon as your game hears about the grab, and follows her animation. This also covers other enemies whose grabs work the same way.
+- **Fixed: Ethan stood still while Mia pushed the knife at him.** That part of the scene is now shown on the other player's body.
+- **Fixed: the other player twitched on every rung of a ladder**, going up and down. Both players need this version for this.
+- With 3 or 4 players, the bodies of players 3 and 4 may still lag or twitch in these moments.
+
+**Launcher**
+
+- **Fixed: the text at the top of "Invite a Steam friend" was cut off.**
+
 ## v0.13 alpha 71
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 71. Over an IP address (Radmin VPN), older versions cannot connect to this one.

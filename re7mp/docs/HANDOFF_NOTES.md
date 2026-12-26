@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.9997 (26 Dec, pushed, NOT released, not run in a game), by Claude A: Ethan's body in step with an enemy's hold, the ladder twitch, the friend picker's text
+## 13.9997 (26 Dec, v0.13 alpha 72, the owner's word, not run in a game), by Claude A: Ethan's body in step with an enemy's hold, the ladder twitch, the friend picker's text
 
 Evidence: the owner's pictures and log of 26 Dec (03:04, 13.9994, the owner was the joiner), and the game's motion lists.
 
