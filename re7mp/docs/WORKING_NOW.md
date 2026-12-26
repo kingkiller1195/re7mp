@@ -10,6 +10,10 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
+### 26 Dec, Claude A: 13.9995 pushed, NOT released, not run in a game
+
+- Six fixes: HANDOFF_NOTES, 13.9995. Unfinished: Mia's stair throw for both (design there; try the order alone in two copies first). Next free: 13.9996, alpha 70 (ask), message kind 91.
+
 ### 26 Dec, Claude 2: 13.9994 = v0.13 alpha 69 released. START HERE
 
 - The launcher tidied up, balancing on by default: HANDOFF_NOTES, 13.9994. Next free: 13.9995, alpha 70 (ask), message kind 91 (85 to 89 are kept for 21).

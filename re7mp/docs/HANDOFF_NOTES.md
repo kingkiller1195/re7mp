@@ -1,5 +1,17 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.9995 (26 Dec, Claude A): six fixes from the owner's list, pushed, NOT released, NOTHING RUN IN A GAME
+
+Evidence: the owner's last session (26 Dec 03:04, 13.9994, the owner was the joiner), the bug report zips, the level files, re7.exe. Causes found by read-only subagents, edits by one writer.
+
+- **Attic stairs button.** PROVEN: every press turns the flag over (`InteractSwitch.setInteract` = successInteract, SetSwitch(not NowSwitchOn), FsmExecute). Tried before the fuse was in = "on"; the press with power = "off", which was equal to the other game's flag and dropped without a line. Now each message is one press (`P.is_press`) and the flag is written. Read next: `switch sm307_StairsSwitchInteract: pressed here too (... theirs is off now, its machine here: ...)`.
+- **Fridge.** PROVEN in code: `P.run_swings` read `via.fsm.Fsm`; the four `interact_` states are in the parent's `via.motion.MotionFsm`. Now `P.swing_machine`. Read next: `its door had not moved, opened now`, or `left alone`. Open: the receiver's own next press after that; the falling bottle.
+- **Block while crouched.** Read in code, the owner's own moment was not logged: `low_block` in `CFG.gmot.want` keeps the legs crouched. Read next: `they block while crouched`, `counts.low_block`. The same may hold for healing or aiming while crouched and still (a guess, untouched).
+- **Mia's wall throw set off by the joiner.** The skipped step is PROVEN (joiner's log: `B1F2F05C -> StateCheck: told`, host in the axe fight 1.3 s later): row in `GS.VIA_STEP`, and `GS.branch_follow` leaves this script alone. NOT proven: why the wall stood whole. Read next, both files: `Mia's wall, 3 s after the throw began: ...`.
+- **Bolt cutters.** The blades are read off the body's own clip (`P.cut_play`, table `P.CUT`) instead of 12 messages a second. Read next: `gun_parts`, `counts.cut_frames`, `cutters_opened_deg` about 53.
+- **Mia's stabbing twitch on the floor.** Likely, not proven: the copy's plain clip 3/20 ran past its last frame while nobody was within 3 m. A frame that rests on the host is held (`held` in `CFG.eanim.step`, Em2000 only). Read next: `the host's rests on frame ... (wrap ...)`.
+- **Not built: Mia's stair throw for both** (`Chapter1Battle1_ThrowStairs`). It is a hold of hers (Em2000 action 3), not a story scene; `H.BRING` only teleports the far player. Design: both games order the hold on their own player, as `enemy.order_grab` does for Jack. The main unknown: does action 3 start on command? Try that alone in two copies first.
+
 ## 13.9994 (26 Dec, v0.13 alpha 69; released without a game test, the owner's word), by Claude 2: the launcher tidied up
 
 All asked for by the owner in one message. Launcher only, except one small reader in the script.
