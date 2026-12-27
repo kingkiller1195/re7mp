@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 27 Dec, Claude A: 13.101, a Retry forgets the scenes that were played. Pushed with 13.100, NOT released, tried in two copies
+## 27 Dec, Claude A: 13.101, a Retry forgets the scenes that were played. = v0.13 alpha 83 with 13.100 on the owner's word, tried in two copies, no play session yet
 
 **Reproduced on 13.100:** the cop's talk, Retry, the host at the cop again 54 s after the first time: the joiner was neither moved nor given the talk. Two causes, both SEEN:
 
@@ -15,7 +15,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 - **Left alone:** quitting to the title in front of a sensor still tells the other game that last start.
 - **In the next report:** story lines "forgotten: ..." and "started by the level that is being taken down". Rig: `copretry.sh`, `copretryB.sh`.
 
-## 27 Dec, Claude A: 13.100, the brought player's delay at the cop, the waiting line's menu name. Pushed, NOT released, tried in two copies
+## 27 Dec, Claude A: 13.100, the brought player's delay at the cop, the waiting line's menu name. = v0.13 alpha 83 with 13.101, tried in two copies
 
 **The number:** the owner wants 13.100, then 13.101 and so on. `compare_builds` read 100 as older than 999994: the builds 13.991 to 13.999994 now come between 13.99 and 13.100 (`run_of_nines`). A launcher of alpha 82 or older still takes a hand-placed 13.100 for older and overwrites it.
 

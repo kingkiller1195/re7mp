@@ -2,6 +2,24 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 83
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 83. We tried it in two linked copies of the game on one PC, not yet in a normal online session.
+
+**Scenes and Retry**
+
+- **Fixed: after a Retry, a scene could play for only one of you.** If you came back to a scene within a minute, the other player could be left out: not brought to it, and not shown it. Quitting to the title and pressing Continue now starts fresh in the same way.
+- **The cop at the window now talks to both of you at nearly the same time.** The player who is brought to him was about 3 seconds behind; now it is less than one.
+- **The cop scene itself**, which got people stuck in alpha 80, now worked every time in our tests: host first, joiner first, both together after a Retry, and skipped with Y by both.
+
+**Small things**
+
+- **The waiting message uses plain words**, for example "is in the pause menu" instead of the game's internal name.
+- The red and orange warnings about other mods, new in alpha 82, have now been seen working in the game.
+- Script build numbers now go on as 13.100, 13.101 and so on. 13.101 is newer than 13.999994.
+
+**Not tried yet:** dying and pressing Continue at one of these scenes, Retry in the DLCs, and 3 or 4 players. Please send a bug report if somebody misses a scene.
+
 ## v0.13 alpha 82
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 82. The new warning passed our tests on files, but we have not seen it in the game yet.

@@ -10,12 +10,12 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 27 Dec, Claude A: 13.101 pushed with 13.100, NOT released (a Retry forgets the played scenes). START HERE
+### 27 Dec, Claude A: 13.101 = v0.13 alpha 83 released, with 13.100 (a Retry forgets the played scenes). START HERE
 
 - HANDOFF_NOTES, first two entries. **Next:** Jack after the crawlspace and the clone; then the bug list (rest of General, chapter 5 on).
-- Next free: 13.102, alpha 83 (ask), message kind 96.
+- Next free: 13.102, alpha 84 (ask), message kind 96.
 
-### 27 Dec, Claude A: 13.100 pushed, NOT released (cop talk delay, menu name, build order)
+### 27 Dec, Claude A: 13.100 (in alpha 83: cop talk delay, menu name, build order)
 
 - HANDOFF_NOTES, first entry. **Next:** the scene memory that lives through a Retry; then Jack after the crawlspace and the clone; then the bug list (rest of General, chapter 5 on).
 
