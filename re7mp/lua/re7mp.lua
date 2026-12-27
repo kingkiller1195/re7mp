@@ -11603,6 +11603,75 @@ function enemy.die_here.kill(root)
     ac:call("selfDie", f:get_data(nil))
     return "selfDie"
 end
+-- (13.9999, 27 Dec, the owner: "Marge freezes when dead") DOES HER DEATH ACTION BEGIN? The joiner's file: selfDie on greenhouse Marguerite "worked" (7480.4), but the lantern that her death action drops
+-- at its end (app.Em3600.Action.Dead -> DropMyItem) never came to be in the joiner's game: the host picked theirs up at 7516.1, "I can't find it near" here, and the flags of her end came from the host.
+-- So here she stood. Read in re7.exe: in the old house requestDeadAction orders the action itself (Em3100); in the greenhouse it only writes mode 7 into her thoughts and her AI has to start the action
+-- (Goal.Dead). On a copy that AI was off for the whole fight. WHAT IT WAITS FOR IS NOT KNOWN: the state is written down. After ORDER_S without her action (17) it is ordered here, the way her holds are
+-- (enemy.order_grab: what will not end is marked as ended). Not for the pit in the old house: that death is a timeline, no action. NOT RUN in a game.
+enemy.die_here.DEAD_NO, enemy.die_here.ORDER_S, enemy.die_here.GIVE_UP_S = { em3600 = 17 }, 1, 8
+function enemy.die_here.note(now, line)
+    local D = enemy.die_here
+    D.lines[#D.lines + 1] = string.format("%.1f %s", now, line)
+    while #D.lines > 10 do table.remove(D.lines, 1) end
+    enemy_note(line)
+end
+function enemy.die_here.state(root)
+    local out = {}
+    pcall(function() out[#out + 1] = "updating " .. tostring(root.go:call("get_UpdateSelf")) end)
+    pcall(function()
+        for _, c in ipairs(CFG.mold.items(root.go:call("get_Components")) or {}) do
+            local tn = c:get_type_definition():get_full_name()
+            if tn:find("Think$") then
+                pcall(function() out[#out + 1] = "mode " .. tostring(c:get_field("CurrentMode")) .. ", think off " .. tostring(c:call("get_isThinkOff")) end)
+            end
+            if tn:find("^app%.") or tn:find("MotionFsm") or tn:find("CharacterController") then
+                local ok, on = pcall(c.call, c, "get_Enabled")
+                if ok and on == false then out[#out + 1] = tn .. " is off" end
+            end
+        end
+    end)
+    return table.concat(out, ", ")
+end
+function enemy.die_here.after(root, r, now)
+    local D = enemy.die_here
+    if r.seen == r.died or now < (r.look_at or 0) then return end
+    r.look_at = now + 0.25
+    local fam, gone = CFG.ids.family(root.name), now - r.died
+    if gone < 0.3 or not D.DEAD_NO[fam] then return end
+    local cc = enemy.grab_cc(root.go, root.name)
+    local ok, no = pcall(function() return tonumber(cc:call("get_currentActionNo")) end)
+    no = ok and no or nil -- (between two actions there is none, and the game throws)
+    if no == D.DEAD_NO[fam] then
+        r.seen, D.n.began = r.died, (D.n.began or 0) + 1
+        D.note(now, string.format("%s: her death action runs here (%.1f s after it was asked for, ordered %d times)", root.name, gone, r.orders or 0))
+        r.orders = nil
+        return
+    end
+    if gone < D.ORDER_S then return end
+    if gone > D.GIVE_UP_S then
+        r.seen, D.n.never = r.died, (D.n.never or 0) + 1
+        D.note(now, string.format("%s: her death action (%s) was not seen in %d s, ordered %d times; action %s; %s", root.name, tostring(D.DEAD_NO[fam]), D.GIVE_UP_S, r.orders or 0, tostring(no), D.state(root)))
+        r.orders = nil
+        return
+    end
+    if not r.orders then D.note(now, string.format("%s: her death action has not begun: ordered here; action %s; %s", root.name, tostring(no), D.state(root))) end
+    r.orders = (r.orders or 0) + 1
+    local tries = r.orders
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function() -- inside the game's own turn
+        pcall(function()
+            if (tonumber(cc:get_field("ActionList"):call("get_Count")) or 0) == 0 then return end
+            local okn, cur = pcall(function() return tonumber(cc:call("get_currentActionNo")) end)
+            if okn and cur == D.DEAD_NO[fam] then return end -- (begun in between: not a second time)
+            local at = cc:call("get_currentAction")
+            if at and tries > 2 then at:set_field("IsActionEnd", true) end
+            local code = ValueType.new(sdk.find_type_definition("app.ActionCode"))
+            code:set_field("No", D.DEAD_NO[fam])
+            code:set_field("Type", 0)
+            cc:call("requestCommandAction(app.ActionCode)", code)
+            D.n.ordered = (D.n.ordered or 0) + 1
+        end)
+    end
+end
 -- true = nothing else may touch this body now
 function enemy.die_here.step(root, e, now)
     local D = enemy.die_here
@@ -11611,7 +11680,7 @@ function enemy.die_here.step(root, e, now)
     if not r then r = {} D.m[root.name] = r end
     local alive = e and e.alive and not e.inactive
     if r.died then
-        if now - r.died < (alive and D.RETAKE_S or D.HOLD_S) then return true end
+        if now - r.died < (alive and D.RETAKE_S or D.HOLD_S) then pcall(D.after, root, r, now) return true end
         r.died, r.alive_at = nil, nil
     end
     if alive then r.alive_at = now return false end
@@ -14319,11 +14388,12 @@ function HIT.receive_hit(rest, now, exact)
             return refuse(string.format("its health is locked at %.0f (the last two hits did nothing): not hit for %.0f s more", lk.hp or -1, lk.until_ - now))
         end
     end
+    local on_it = 0 -- (13.9999: 10 a second for each enemy, not for all of them together; see HIT.R.give)
     for i = #HIT.recent, 1, -1 do
-        if now - HIT.recent[i] > 1 then table.remove(HIT.recent, i) end
+        if now - HIT.recent[i].at > 1 then table.remove(HIT.recent, i) elseif HIT.recent[i].name == name then on_it = on_it + 1 end
     end
-    if #HIT.recent >= 10 then return refuse("more than 10 hits a second") end
-    HIT.recent[#HIT.recent + 1] = now
+    if on_it >= 10 or #HIT.recent >= 40 then HIT.too_many = (HIT.too_many or 0) + 1 return refuse("more than 10 hits a second") end
+    HIT.recent[#HIT.recent + 1] = { at = now, name = name }
     dmg = clampn(tonumber(dmg) or 1, 1, HIT.MAX)
     if #enemy.roots == 0 then
         local okr, roots = pcall(find_enemy_roots)
@@ -14624,6 +14694,31 @@ HIT.EYES_THROUGH = false -- (12.153: no longer read by HIT.apply, see there) (12
 HIT.FLOOR_FAMS = { em2000 = true, em2100 = true } -- (12.137) the 15 % floor (HIT.apply) is for Mia's fights, whose death clip froze after a joiner's killing blow (12.106)
 HIT.R = { on = true, EVERY = 0.05, HOLD_S = 0.35, MAX_PER_TICK = 8, at = 0, last = {}, tail = {}, dc = {}, dcgo = {}, sent_at = {}, q = {}, hp = {}, hpmax = {}, wrote = {}, ATTACK_WIN_S = 1.5,
     n = { records = 0, not_mine = 0, zero = 0, sent = 0, guesses_dropped = 0, guesses_sent = 0, no_dc = 0, errors = 0 }, recent = {} }
+-- (13.9999, 27 Dec, the owner: "Spiders and flames don't sync fully") A FLAME HITS FASTER THAN THE HOST TOOK HITS. PROVEN by the pair of 27 Dec: the joiner sent 17 a second at greenhouse Marguerite (7479.8 to
+-- 7480.3: 15 and 3 in turn, the jet and the burning), the host took 10 of all enemies together in a second and refused the rest: 413 of 1091. Now what one enemy loses within BATCH_S goes in one message:
+-- a single shot still goes at once, the killing one too, and nothing is lost. The host counts its 10 for each enemy (40 for all).
+HIT.R.BATCH_S, HIT.R.bag = 0.15, {}
+function HIT.R.give(name, dmg, x, y, z, part, side, now, last)
+    local R = HIT.R
+    local b = R.bag[name]
+    if b == nil then b = { sum = 0, went = -100 } R.bag[name] = b end
+    b.sum, b.x, b.y, b.z = b.sum + dmg, x, y, z
+    if part >= 0 then b.part, b.side = part, side end
+    if b.n then R.n.batched = (R.n.batched or 0) + 1 end
+    b.n = (b.n or 0) + 1
+    if last or now - b.went >= R.BATCH_S then R.go(name, b, now) end
+end
+function HIT.R.go(name, b, now)
+    local R = HIT.R
+    net_send(HIT.MSG, string.format("r|%s|%d|%.2f|%.2f|%.2f|%d|%d", name, math.max(1, math.floor(b.sum + 0.5)), b.x, b.y, b.z, b.part or -1, b.side or -1))
+    R.n.sent = R.n.sent + 1
+    b.sum, b.n, b.part, b.side, b.went = 0, nil, nil, nil, now
+end
+function HIT.R.flush(now)
+    for name, b in pairs(HIT.R.bag) do
+        if b.n and now - b.went >= HIT.R.BATCH_S then HIT.R.go(name, b, now) elseif not b.n and now - b.went > 10 then HIT.R.bag[name] = nil end
+    end
+end
 function HIT.rec_read(name, dc, d, now)
     local R = HIT.R
     local list = dc:get_field("DamageRecordHistory")
@@ -14671,8 +14766,7 @@ function HIT.rec_read(name, dc, d, now)
     if sum <= 0 then return end
     local x, y, z = 0, 0, 0
     pcall(function() local p = d.xf:call("get_Position") x, y, z = p.x, p.y, p.z end)
-    net_send(HIT.MSG, string.format("r|%s|%d|%.2f|%.2f|%.2f|%d|%d", name, math.max(1, math.floor(sum + 0.5)), x, y, z, part, side))
-    R.n.sent = R.n.sent + 1
+    R.give(name, sum, x, y, z, part, side, now, enemy_is_dead({ dmg_comp = dc, go = d.go, name = name }) == true)
     R.sent_at[name] = now
     R.recent[#R.recent + 1] = string.format("%.1f %s: %.0f damage in %d record(s), part %d", now, name, sum, cnt, part)
     while #R.recent > 10 do table.remove(R.recent, 1) end
@@ -14707,11 +14801,19 @@ function HIT.hp_read(name, dc, d, now, by_list)
     -- (13.20) and every other enemy. Two testers' report on 13.14: three Molded died on the joiner's side with 2721, 2825 and 842 left on the host's, 46 health drops counted as not_after_attack
     local rec = R.part and R.part[name]
     local burns = false
-    if CFG.mold.small(name) and not (HIT.my_attack_at and now - HIT.my_attack_at <= R.ATTACK_WIN_S) and not (rec and now - rec.at <= 0.6) then burns = HIT.my_fire(name, d, now) end
+    -- (13.9999) Marguerite burns too (both of hers, IsFireSlip): 95 drops of Em3600 were thrown away in the 27 Dec file. Nobody lights her copy for the other's fire, so a fire that bites here is mine.
+    if (CFG.mold.small(name) or tostring(name):match("^[Ee]m3[16]00")) and not (HIT.my_attack_at and now - HIT.my_attack_at <= R.ATTACK_WIN_S) and not (rec and now - rec.at <= 0.6) then burns = HIT.my_fire(name, d, now) end
     if not burns and not (HIT.my_attack_at and now - HIT.my_attack_at <= R.ATTACK_WIN_S) and not (rec and now - rec.at <= 0.6) then
         R.n.not_after_attack = (R.n.not_after_attack or 0) + 1
         local fk = "not_after_attack_" .. tostring(name):sub(1, 6) -- (13.40) by kind: are the flying bugs' drops among them? (the owner: "I cant do damage to the flying bugs")
         R.n[fk] = (R.n[fk] or 0) + 1
+        -- (13.9999) 106 drops of the swarms were left out as well: whose? A copy lit for the other's fire may lose health of its own there (then leaving them out is right)
+        pcall(function()
+            local lit = CFG.burn.shown[name] ~= nil and "lit for them" or (CFG.burn.ac(d.go):call("get_isSlippingFire") == true and "burns" or "no fire")
+            R.left_out = R.left_out or {}
+            local k = fk:sub(-6) .. ", " .. lit
+            R.left_out[k] = (R.left_out[k] or 0) + 1
+        end)
         return
     end
     local bag = CFG.bags and CFG.bags.hp_skip -- (13.56) one drop right after a bag hit chainsaw Jack here: the host's own bag takes it off him there, it would count twice while his bubble is open
@@ -14724,9 +14826,8 @@ function HIT.hp_read(name, dc, d, now, by_list)
     pcall(function() local p = d.xf:call("get_Position") x, y, z = p.x, p.y, p.z end)
     local pt = R.part and R.part[name] -- (12.152) the part my hit landed on, read from the hit itself (it was always -1: DamageRecordHistory is an array of lists, so rec_read never saw one)
     if pt and now - pt.at > 0.5 then pt = nil end
-    net_send(HIT.MSG, string.format("r|%s|%d|%.2f|%.2f|%.2f|%d|%d", name, math.max(1, math.floor(dmg + 0.5)), x, y, z, pt and math.floor(pt.part) or -1, pt and math.floor(pt.side) or -1))
+    R.give(name, dmg, x, y, z, pt and math.floor(pt.part) or -1, pt and math.floor(pt.side) or -1, now, h <= 0)
     R.n.by_health = (R.n.by_health or 0) + 1
-    R.n.sent = R.n.sent + 1
     R.sent_at[name] = now
     if h <= 0 and CFG.kill then CFG.kill.scan_at = -100 end -- (13.19) dead here: looked at at once
     R.recent[#R.recent + 1] = string.format("%.1f %s: %.0f damage (its health %.0f -> %.0f)", now, name, dmg, prev, h)
@@ -14746,6 +14847,7 @@ function HIT.rec_tick(now)
     end
     if state.role == "host" or now - R.at < R.EVERY then return end
     R.at = now
+    pcall(R.flush, now) -- (13.9999)
     -- (12.164, 18 Dec, the owner: "I am not able to do damage to the molded in the hosts game") THE MOLDED COPIES ARE READ TOO. They are not in enemy.driven (CFG.molded.copies
     -- drives them), so no hit of the joiner's on a Molded was ever sent: the host's health only fell when the joiner's copy died and the kill sync killed the host's.
     local all = {}
@@ -15267,7 +15369,7 @@ function HIT.report()
     local by_gun = {}
     for id, g in pairs(HIT.gun_sent) do by_gun[#by_gun + 1] = { gun = id, shots = g.shots, damage_sent = g.damage } end
     table.sort(by_gun, function(a, b) return a.gun < b.gun end)
-    return { scars = CFG.scars.report(), records = { eyes_through = HIT.EYES_THROUGH, eyes_off_why = HIT.eyes_off_why, on = HIT.R.on, n = HIT.R.n, last = HIT.R.lastrec, sent = HIT.R.recent, last_error = HIT.R.last_error }, joiner_hits_on = HIT.on, host_accepts = HIT.accept, damage_per_hit = HIT.damage,
+    return { scars = CFG.scars.report(), records = { eyes_through = HIT.EYES_THROUGH, eyes_off_why = HIT.eyes_off_why, on = HIT.R.on, n = HIT.R.n, last = HIT.R.lastrec, sent = HIT.R.recent, last_error = HIT.R.last_error, left_out = HIT.R.left_out }, over_the_limit = HIT.too_many, joiner_hits_on = HIT.on, host_accepts = HIT.accept, damage_per_hit = HIT.damage,
         by_gun = { on = HIT.by_gun, scale = HIT.gun_scale, sent_by_gun = by_gun, flat_number_shots = HIT.flat_shots, by_gun_on_but_no_known_gun_shots = HIT.unknown_gun_shots, last_gun = HIT.last_gun,
             note = "10.21: with 'by gun' on, a shot sends (table damage of the gun in hand) x scale; a gun not in the table (or none known) sends the flat damage_per_hit. The host divides by what it measured the enemy really loses per point handed (effective_ratio, ratio_by_enemy)." },
         effective_ratio = HIT.ratio and math.floor(HIT.ratio * 1000 + 0.5) / 1000 or nil, ratio_measured = HIT.measured, ratio_last = HIT.ratio_last,
@@ -34008,6 +34110,9 @@ end
 ----------------------------------------------------------------------------------------------
 CFG.molded = {
     on = false,
+    -- (13.9999, 27 Dec, the owner: "Bugs that marge spawns doesnt show for joiner") MAX WAS 8, for nests, insects, swarms and Molded together. PROVEN by the recording: the host lists 10 living insects from 7600
+    -- to 7784, the joiner has exactly 8 bodies on them, and two flying ones (fc77c7971f3b, 6db9f3c3460c), at a nest 1 m from the players, are never there. With the nests taking the places first, hers
+    -- come last. The host lists CFG.mold.MAX (14) at most, so insects have MAX_BUGS places and Molded keep MAX of their own (CFG.molded.scan). And one that is new is asked for at once, not at the next turn of 2 s (hers came 2.6 s late at 6406.8).
     MAX = 8, MAX_BUGS = 16, ASK_EVERY = 2, ASK_FOR = 20, REASK_AFTER = 30, SCAN_EVERY = 1, VIS_EVERY = 1, CRUMB_EVERY = 2, WARP_FAILS = 5, REFUSE_FOR = 60, PLAY_RETRY = 1, WARP_HOLD = 0.25, KEY_EVERY = 0.25,
     copies = {},      -- wire name -> the copy: { name, id, go, xf, addr, s, pool, woke, brain_off, mc, mesh, motion, layer, bank, mid, rec }
     want = {},        -- spawn id -> { since, until_t, asked, reset }: a Molded the host has out that this game has not brought out yet
@@ -34887,6 +34992,7 @@ function CFG.molded.scan(now)
                     end
                 elseif M.want[id] == nil and now - (M.asked_at[id] or -100) >= M.REASK_AFTER then
                     M.want[id] = { since = now, until_t = now + M.ASK_FOR }
+                    M.fresh = true -- (13.9999)
                 end
             end
         end
@@ -34913,6 +35019,8 @@ function CFG.molded.ask(now)
     for _, p in ipairs(CFG.mold.points) do by_id[p.id] = p end
     for id, w in pairs(M.want) do
         local p = by_id[id]
+        if w.turn and now - w.turn < M.ASK_EVERY - 0.1 and now <= w.until_t and p ~= nil then goto next_want end -- (13.9999: a turn made early for a new one is not a turn for the others)
+        w.turn = now
         if now > w.until_t or p == nil then
             if w.asked and p and gm then -- (13.59) no body in all that time: say whether the pool has one to give
                 CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
@@ -34945,6 +35053,7 @@ function CFG.molded.ask(now)
                 M.n.asked = M.n.asked + 1
             end
         end
+        ::next_want::
     end
 end
 
@@ -34997,8 +35106,9 @@ function CFG.molded.update(now, dt)
         local ok, err = pcall(M.scan, now)
         if not ok then M.n.errors, M.last_error = M.n.errors + 1, tostring(err):sub(1, 100) end
     end
-    if now - M.ask_at >= M.ASK_EVERY then
-        M.ask_at = now
+    if now - M.ask_at >= M.ASK_EVERY or M.fresh then
+        if M.fresh then M.scan_at = math.min(M.scan_at, now - M.SCAN_EVERY + 0.4) else M.ask_at = now end -- (13.9999: the body comes a moment later, and is taken then)
+        M.fresh = nil
         local ok, err = pcall(M.ask, now)
         if not ok then M.n.errors, M.last_error = M.n.errors + 1, tostring(err):sub(1, 100) end
     end
@@ -43831,6 +43941,7 @@ function GS.scene_door(name) return tostring(name):match("^WithBugEvent") ~= nil
 GS.DOOR_ARMS = { "300_Sottoji_DoorFsmStateSetA", "300_Sottoji_DoorFsmStateSetB" }
 function GS.door_played(r, now)
     r.scene_done, GS.door_scene_at = true, GS.door_scene_at or now
+    if CFG.marg then CFG.marg.door_look = now + 1.5 end -- (13.9999) both files say how she stands in the scene
     for _, n in ipairs(GS.DOOR_ARMS) do GS.to_spend[n] = true end
     GS.spend_at = -100
     pcall(GS.spend_tick, now)
@@ -43864,6 +43975,7 @@ function GS.serve_scene(key, r, list, now)
     if s.tp_at and now - s.tp_at < 0.6 then return false end -- (the move has to hold first)
     for _ = 1, #list do table.remove(list, 1) end
     GS.door_played(r, now)
+    if CFG.marg then pcall(CFG.marg.door_scene, now) end -- (13.9999)
     pcall(tracer.crumb, "gsync", "door scene on " .. key)
     local ok = pcall(function() return r.fsm:call("setCurrentState(System.String)", "ThinkState") end)
     pcall(tracer.crumb, "clean", "gimmick sync done")
@@ -48705,10 +48817,118 @@ function A.way.install()
         end
     end
 end
+-- (13.9999, 27 Dec, the owner: "Marge window grab grabs the joiner when the host triggers her, the joiner should trigger it too") WHO SPRINGS HER AMBUSH IS WHO SHE GRABS. Read in re7.exe: her goals that wait
+-- in a hole (OrderSneakSet: the greenhouse window; SneakWaitAndAttack: the others) make an AITarget of the GAME'S OWN PLAYER once, when they begin, and the range and angle that spring the grab
+-- (Evaluator.InRangeXZ, Angle, both on that one AITarget) are measured to it; the grab itself goes to her target. So only the host could spring it, and with the joiner as her target since 7182.4 (host's file,
+-- 11.1 m against 11.8 m, never looked at again) the host's step at 7251 threw the joiner. Now, while she waits in a hole (Mode.Sneak = 2): her target is the player nearer to the hole, and that
+-- AITarget is made the same one. The place and the grab are the game's own. NOT RUN in a game.
+-- (13.9999, 27 Dec, the owner: "The small bugs freeze sometimes and don't go after anyone") AN INSECT'S APPETITE KNEW ONE PLAYER. Read in re7.exe: Em5400 and Em5520 have a MoveDesire of 0 to 100
+-- (Goal.Base.updateMoveDesire, every frame): it rises while the GAME'S OWN PLAYER stands within MoveDesireAddRadius of them and falls otherwise. Only when it is full does a sitting one take off
+-- (Goal.MenaceGround, GroundWait) and a swarm fight (isBattle, which its strikes ask for too). Beside the joiner alone it went to 0: "Em5400 goes for <the joiner>" in the host's file, and it sat there.
+-- Now one of the others within that distance counts as the host does: what the game just took away and its own rate are added after its turn. The rates and the distance are the game's. HOST only.
+-- Not while the host is in reach (the game does it then). NOT RUN in a game.
+A.desire = { LOOK_S = 0.25, FULL = 100, by = {}, n = { looked = 0, fed = 0, full = 0, errors = 0 },
+    KINDS = { Em5400 = { "MyCommonParam", "MoveDesireAddRadius" }, Em5520 = { "MyMoveParam", "MoveDesireRadius" } } }
+function A.desire.look(d, now) -- is one of the others near it, and the host not?
+    d.looked, A.desire.n.looked = now, A.desire.n.looked + 1
+    d.near = false
+    local W = A.desire
+    if not W.others or now - (W.others_at or -100) > 1.5 or not d.r then return end
+    local p = d.xf:call("get_Position")
+    local function within(q) return q ~= nil and (q.x - p.x) ^ 2 + ((q.y or p.y) - p.y) ^ 2 + (q.z - p.z) ^ 2 < d.r ^ 2 end
+    if within(state.local_pos) and not pstat.downed then return end
+    for _, o in ipairs(W.others) do if not o.down and within(o.pos) then d.near = true return end end
+end
+function A.desire.after(goal, kind, now)
+    local W = A.desire
+    local th = goal:call("get_Context")
+    if th == nil then return end
+    local a = th:get_address()
+    local d = W.by[a]
+    if d and now - d.at > 1 then d = nil end -- (it slept, or there was a load: another body can have this address)
+    if not d then
+        local par = th:call("get_CurrentDirective"):get_field(W.KINDS[kind][1])
+        d = { want = th:get_field("MoveDesire"), xf = th:call("get_GameObject"):call("get_Transform"), add = par:get_field("MoveDesireAdd"), sub = par:get_field("MoveDesireSub"), r = par:get_field(W.KINDS[kind][2]), at = now, looked = -100 }
+        W.by[a] = d
+    end
+    local dt = math.min(now - d.at, 0.1)
+    d.at = now
+    if now - d.looked >= W.LOOK_S then W.look(d, now) end
+    if not d.near then d.v, d.full = nil, nil return end
+    -- (kept here as well: the game's own turn has just taken its share off the number)
+    local v = d.want:get_field("_Value")
+    if d.v and v < d.v - 20 then d.v = nil end -- (the game began it anew)
+    d.v = math.min(W.FULL, math.max(d.v or 0, v) + d.add * dt)
+    d.want:set_field("_Value", d.v)
+    W.n.fed = W.n.fed + 1
+    if d.v >= W.FULL then
+        if not d.full then d.full, W.n.full = true, W.n.full + 1 end
+        if kind == "Em5520" and th:call("get_isBattle") ~= true then th:call("set_isBattle", true) end
+    else d.full = nil end
+end
+function A.desire.install()
+    if A.desire.hooked ~= nil then return end
+    A.desire.hooked = 0
+    for kind in pairs(A.desire.KINDS) do
+        local t = sdk.find_type_definition("app." .. kind .. ".Goal.Base")
+        local m = t and t:get_method("updateMoveDesire")
+        local cur
+        if m and pcall(sdk.hook, m, function(args) cur = state.role == "host" and A.desire.others and sdk.to_managed_object(args[2]) or nil end, function(ret)
+            local g = cur
+            cur = nil
+            if g then
+                local ok, err = pcall(A.desire.after, g, kind, os.clock())
+                if not ok then A.desire.n.errors, A.desire.last_error = A.desire.n.errors + 1, tostring(err):sub(1, 120) end
+            end
+            return ret
+        end) then A.desire.hooked = A.desire.hooked + 1 end
+    end
+end
+A.amb = { MODE = 2, MARGIN_M = 0.7, n = { turned = 0, to_them = 0, to_me = 0, errors = 0 } }
+function A.amb.waits(th) return th ~= nil and tonumber(th:get_field("CurrentMode")) == A.amb.MODE end
+-- the pick: her target while she waits (nil: she does not)
+function A.amb.want(r, who, dm, dt)
+    if (CFG.ids and CFG.ids.family(r.name)) ~= "em3600" then return nil end
+    local ok, waits = pcall(function() return A.amb.waits(CFG.tgt.think_of(r)) end)
+    if not ok or not waits then return nil end
+    if who == "me" and dt + A.amb.MARGIN_M < dm then return "them" end
+    if who == "them" and dm + A.amb.MARGIN_M < dt then return "me" end
+    return who
+end
+function A.amb.look(ev)
+    local th = ev:get_field("MyThink")
+    if not A.amb.waits(th) then return end
+    local at = ev:get_field("Target")
+    local cur = at and at:call("get_TargetObj")
+    local a = th:get_address()
+    local want = A.forced[a] and (A.mp.goal[a] or A.target_go()) or player_object()
+    if cur == nil or want == nil or cur:get_address() == want:get_address() then return end
+    local ca, known = cur:get_address(), false -- (only from one player to another, as A.way.look)
+    for _, g in pairs({ player_object() or false, A.go or false, CFG.body and CFG.body.go or false }) do if g and g:get_address() == ca then known = true end end
+    for _, o in pairs(A.mp.obj) do if o.go:get_address() == ca then known = true end end
+    if not known then return end
+    at:call("set_TargetObj", want)
+    local k = A.forced[a] and "to_them" or "to_me"
+    A.amb.n.turned, A.amb.n[k] = A.amb.n.turned + 1, A.amb.n[k] + 1
+    if A.amb.n.turned <= 12 then A.note("Marguerite's ambush waits for " .. (k == "to_them" and "the other player" or "the host") .. " now (they are nearer to the hole)") end
+end
+function A.amb.install()
+    if A.amb.hooked ~= nil then return end
+    A.amb.hooked = false
+    local t = sdk.find_type_definition("app.Em3600.Evaluator.InRangeXZ")
+    local m = t and t:get_method("condition")
+    if not m then A.note("her ambush range was not found: only the host springs it") return end
+    A.amb.hooked = pcall(sdk.hook, m, function(args)
+        if state.role ~= "host" then return end
+        local ok, err = pcall(function() A.amb.look(sdk.to_managed_object(args[2])) end)
+        if not ok then A.amb.n.errors, A.amb.last_error = A.amb.n.errors + 1, tostring(err):sub(1, 120) end
+    end, function(ret) return ret end)
+end
 function A.window_once(r, c, now)
     local W = A.window
     if (CFG.ids and CFG.ids.family(r.name)) ~= "em3600" then return end
     A.way.install()
+    A.amb.install() -- (13.9999)
     if W.addr ~= r.addr then W.addr, W.at = r.addr, nil end -- (another body: a reload)
     if not W.at then
         local g = enemy.read_grab(r)
@@ -50134,6 +50354,8 @@ function A.update(now)
         A.rp_last = { x = rp.x, z = rp.z, t = now }
     end
     local others = A.mp.others(now, rp) -- (13.47)
+    A.desire.others, A.desire.others_at = others, now -- (13.9999)
+    pcall(A.desire.install)
     local seen, them = {}, 0
     for _, r in ipairs(T.roots()) do
         -- (12.138, 13 Dec, the owner: "jack just stopped doing the punch, softlocking you in the attic") A DEAD BOSS IS LEFT ALONE. The host's 12.137 probe: chainsaw Mia played her
@@ -50287,6 +50509,10 @@ function A.update(now)
                     elseif yes and want == "me" and pk.who == "me" and not (A.grab_block and now < (A.grab_block[r.name] or 0)) and T.target_of(r, player_object()) == "none" then
                         want = "them" -- (nobody on her mind yet, and the joiner is the one she notices)
                     end
+                end
+                do -- (13.9999) in her hole Marguerite waits for the nearer one, whoever she was after before
+                    local aw = A.amb.want(r, pk.who, dm, dt)
+                    if aw then want, pk.coin_until, pk.near_since = aw, nil, nil end
                 end
                 -- (12.125, 13 Dec, the owner: "when a player is down and an enemy is going for them, it should immediately switch to going for the other player no matter what") A PLAYER WHO
                 -- IS DOWN (or dead, waiting for the tape recorder) IS NEVER THE ONE IT GOES FOR while the other is up: over every rule above, the coin and the finish included.
@@ -50447,7 +50673,9 @@ function A.report()
         chainsaw_jack = { on = A.cj.on, ready = A.cj.ready, counts = A.cj.n, last_kept_because = A.cj.last_why, last_error = A.cj.last_error }, -- (13.22)
         under_floor_log = A.ud.log, boss_death_log = A.bd.log, boss_death = A.bd and A.bd.last or nil, -- (12.109)
         grab_study = (function() local ok, g = pcall(A.grab_study_report) return ok and g or tostring(g) end)(), -- (12.125)
-        attack_study = A.att and A.att.recs or nil, marguerite_on_the_tape = A.ff.report() } -- (12.133; 13.13)
+        attack_study = A.att and A.att.recs or nil, marguerite_on_the_tape = A.ff.report(), -- (12.133; 13.13)
+        insects_desire = { hooked = A.desire.hooked, counts = A.desire.n, last_error = A.desire.last_error }, -- (13.9999)
+        greenhouse_ambush = { hooked = A.amb.hooked, counts = A.amb.n, last_error = A.amb.last_error, window_seen_at = A.window.at, window_refused = A.window.refused } } -- (13.9999)
 end
 end -- do
 
@@ -60867,6 +61095,7 @@ function G.scenes(now)
         if id:match("^c03e6[56]_") then G.ev, G.ev_at, G.mine, G.mine_at = id, now, id, now end
     end
     if mine == "c03e61_00" then G.pushed_at = now end
+    if G.door_look then pcall(G.door_looked, now) end -- (13.9999)
     if mine or theirs then G.scene_at = now end
 end
 -- true while a scene is played by either player, and a moment after it: she is not sent after the other player then (both files: "notices <the other player> (close, 1.1 m)" in the middle of her
@@ -60882,8 +61111,59 @@ function G.gone(name, now)
     if G.left_at and now - G.left_at < 20 and tostring(name):match("^[Ee]m3100") then return true end -- (13.97) she threw me down and left (enemy.GRABBERS)
     return tostring(name):match("^[Ee]m3600") ~= nil and G.mine ~= nil and G.mine:match("^c03e66") ~= nil and G.mine_at ~= nil and now - G.mine_at < 20
 end
+-- (13.9999, 27 Dec, the owner: "Marge is invisible for spider door cutscene") SHE BELONGS TO THE SCENE FROM THE FIRST FRAME. The joiner's file: the host lists her at 6355.6 (its door has just called her), my
+-- copy is taken over with 7 parts off, among them app.CommandActionController, which plays a scene's move on an enemy; 0.1 s later my door is put into the same scene, and only at 6355.9 "my game plays an
+-- event" gave the parts back. The scene (c03e60_00_em3100) started on a body that could not take it. So she is let go before my door is set, and not taken again until the scene is seen running (the
+-- general rule holds her from there). LIKELY, not proven: door_look writes down whether she is drawn, awake, in which action and how far off, in both files, and draws her if she is not.
+G.DOOR_S = 3
+function G.door_scene(now)
+    G.door_at = now
+    for name, d in pairs(enemy.driven) do
+        if tostring(name):match("^[Ee]m3100") then
+            if d.parked_hidden and d.go then -- (put away by the sync: out of sight, perhaps 30 m down)
+                pcall(function()
+                    if d.sunk then d.xf:call("set_Position", d.sunk) end
+                    d.go:call("set_UpdateSelf", true)
+                    d.go:call("set_DrawSelf", true)
+                end)
+            end
+            enemy.let_go(name, d, false)
+            enemy.driven[name] = nil
+            if CFG.eanim then pcall(CFG.eanim.release, name, "her door scene begins here") end
+            G.note("my copy is the scene's before the door plays it")
+            break
+        end
+    end
+end
+function G.door_looked(now)
+    if not G.door_look or now < G.door_look then return end
+    G.door_look = nil
+    local r = G.root()
+    if not r then G.note("her door scene: no body of hers here") return end
+    local up, dr = r.go:call("get_UpdateSelf"), r.go:call("get_DrawSelf")
+    local act, far = "-", "-"
+    pcall(function() act = tostring(enemy.grab_cc(r.go, r.name):call("get_currentActionNo")) end)
+    pcall(function()
+        local p, me = r.go:call("get_Transform"):call("get_Position"), state.local_pos
+        far = string.format("%.1f", math.sqrt((p.x - me.x) ^ 2 + (p.y - me.y) ^ 2 + (p.z - me.z) ^ 2))
+    end)
+    local off = {}
+    for _, c in ipairs(CFG.mold.items(r.go:call("get_Components")) or {}) do
+        pcall(function()
+            local tn = c:get_type_definition():get_full_name()
+            if (tn:find("^app%.") or tn:find("MotionFsm") or tn:find("render%.Mesh$")) and c:call("get_Enabled") == false then off[#off + 1] = tn end
+        end)
+    end
+    G.note(string.format("her door scene, 1.5 s in (my scene: %s): drawn %s, awake %s, action %s, %s m from me, moved by the sync: %s, parts off: %s", tostring(G.my_scene(now)), tostring(dr), tostring(up), act, far,
+        tostring(enemy.driven[r.name] ~= nil), #off > 0 and table.concat(off, " ") or "none"))
+    if G.my_scene(now) == "c03e60_00" then
+        if up == false then r.go:call("set_UpdateSelf", true) end
+        if dr == false then r.go:call("set_DrawSelf", true) end
+    end
+end
 -- JOINER: is Em3600 my own game's now? (c03e65 / c03e66 play on her alone, no player part)
 function G.event_own(name, e, now)
+    if G.door_at and now - G.door_at < G.DOOR_S and tostring(name):match("^[Ee]m3100") then return true end -- (13.9999)
     if not G.ev or not tostring(name):match("^[Ee]m3600") then return false end
     local st = CFG.slow and CFG.slow.story and CFG.slow.story("c03_3_Main")
     if st and st >= 1000 then G.ev = nil return false end
@@ -61165,6 +61445,7 @@ function G.update(now)
     end
 end
 function G.report() return { about = "13.4: Marguerite's pit fight, her door scene and her insects", on = G.on, counts = G.n, insects = G.insects, last_error = G.last_error, log = G.lines,
+    own_death = { counts = enemy.die_here.n, log = enemy.die_here.lines }, -- (13.9999)
     ringing = { counts = G.snd.n, last = G.snd.last_ring, script = G.snd.ring_told and "waits, stopped" or nil }, -- (13.54)
     summons = { hooked = G.sum_hooked, calls = G.sum_calls, gave_none = G.sum_zero, bugs = G.sum_got, last = G.sum_last } } end -- (13.39)
 end
@@ -63995,7 +64276,7 @@ end
 -- three insects (a34ab90ab3d3, 3e8623511a7b, bb5af10b66cc) that went for the joiner 10 m away (host 2814.4) were all "no longer sent" in one moment (joiner 2946.1) and back 9 s later, when the host came
 -- near; then the same again. enemy.point_holds rightly refuses to wake them: a suspended point has no body. That it was the game's own suspend is READ in re7.exe (app.fsm.EnemyGenerate, Operation 3) and not in
 -- the files, so nothing is asked unless the spawn point itself says so: no body, spawned, alive, suspendType set. Then the game's own resume, as for the joiner's trigger (S.serve). TIMES per KEEP_S, no more.
-S.near = { M = 10, UP_M = 3, EVERY = 0.5, FRESH_S = 15, KEEP_S = 60, TIMES = 2, at = -100, seen = {}, n = { asleep_near = 0, resumed = 0 } }
+S.near = { M = 10, UP_M = 3, EVERY = 0.5, FRESH_S = 15, KEEP_S = 60, TIMES = 4, at = -100, seen = {}, n = { asleep_near = 0, resumed = 0 } } -- (13.9999: TIMES was 2; the host's 27 Dec file: brought back 54 times, and found asleep beside the joiner 59 more times with both turns of that minute used up)
 function S.near.look(now)
     local N, q = S.near, state.remote and state.remote.pos
     if now - N.at < N.EVERY then return end
