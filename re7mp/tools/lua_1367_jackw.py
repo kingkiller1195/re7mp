@@ -15,7 +15,7 @@ BASE = '''NOW = 100 os.clock = function() return NOW end SENT, ADDR = {}, 0 func
   JACK, SCENE, JOINT = O("em3000"), O("AttackDave"), O("joint") JOINT.t.up = JACK.t
   SHOVEL, ROLLER, AXE = O("Shovel"), O("Roller"), O("FireAxe") RIGHT, LEFT = nil, nil
   MGR = { get_field = function(_, n) if n == "ManagedWeapons" then return { SHOVEL, ROLLER, AXE } end end, call = function(_, m) if m == "get_equipWeaponRight" then return RIGHT elseif m == "get_equipWeaponLeft" then return LEFT else error(m) end end }
-  enemy = { driven = {}, roots = { { name = "Em3000_n1", go = JACK } }, vision_here = function() return false end }
+  state = { role = "host" } enemy = { driven = {}, roots = { { name = "Em3000_n1", go = JACK } }, vision_here = function() return false end }
   CFG = { own = { MSG = 1, peer = {}, mine = {} }, marg = { jobs = {} }, molded = { find_comp = function() return MGR end }, mold = { items = function(a) return a end } }
   function hold(w) w.t.up, w.drawn = JOINT.t, true end
   function seen() local r = {} for _, w in ipairs({ SHOVEL, ROLLER, AXE }) do if w.drawn then r[#r + 1] = w.name end end return table.concat(r, ",") end

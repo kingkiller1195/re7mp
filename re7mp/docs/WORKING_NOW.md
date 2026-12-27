@@ -16,7 +16,7 @@ The owner's words: go through the bug list (Google Doc "RE7 Chapters") up to the
 
 | Folder (branch) | Lines of the list | Kind | State |
 |---|---|---|---|
-| `re7mp-x-mia` (`x-mia`) | stairs scene for both, axe kill for both, axe in the neck, door cut by the chainsaw, idle Mia with a floating saw, saw and wood chip behind her hand | 92 | in work |
+| `re7mp-x-mia` (`x-mia`) | stairs scene for both, axe kill for both, axe in the neck, door cut by the chainsaw, idle Mia with a floating saw, saw and wood chip behind her hand | 92 | **merged into alpha** (27 Dec); kind 92 not used; riskiest: the axe kill (`H.kill_step`) |
 | `re7mp-x-guest` (`x-guest`) | gate button, fridge, tape ladder delay, breaking ladder, wet clothes, bolt cutters, knocking, angled ladder | 93 | in work |
 | `re7mp-x-garage` (`x-garage`) | sitting until the explosion, leg cut-off (2 lines), shutter, players in the car scene, the cop's kick | 94 | **merged into alpha** (27 Dec); question to the owner: what exactly is wrong with the bodies in the car scene |
 | `re7mp-x-jack` (`x-jack`) | table scene late, choppy missing leg, dog head shelf, shovel in hand, scissors without damage, scissors Jack's body | 95 | **merged into alpha** (27 Dec); new call `finishDead` on the joiner: look there first after a crash about 12 s after his burst |

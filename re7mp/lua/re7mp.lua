@@ -10987,6 +10987,7 @@ end
 function enemy.order_grab(root, GL, now)
     local kind = ((enemy.grabber(root.name) or {}).kinds or enemy.GRAB_KINDS)[tostring(GL.grab):match("^(%a+)_EM") or ""]
     if GL.leg then kind = CFG.legv.kind() end -- (13.9999) the leg scene
+    if GL.no then kind = 0 end -- (13.9999) another action of hers than the one in GRABBERS, see CFG.house.THROW.KINDS
     if not kind or not enemy.grabber(root.name) or now - (GL.ordered_at or -100) < 0.1 or (CFG.dw and CFG.dw.dead) then return end
     GL.ordered_at = now
     local go, n = root.go, enemy.ordered_grabs
@@ -11003,7 +11004,7 @@ function enemy.order_grab(root, GL, now)
             if at and (tonumber(cc:call("get_currentActionNo")) == 25 or GL.tries > 3) then at:set_field("IsActionEnd", true) n.ended_first = (n.ended_first or 0) + 1 end
             local code = ValueType.new(sdk.find_type_definition("app.ActionCode"))
             if enemy.grabber(root.name).reach and CFG.aim.rg.fill then CFG.aim.rg.fill[enemy.grab_part(go, root.name):get_address()] = { till = os.clock() + 5, me = true } end -- (13.86: see A.rg.fill_install)
-            code:set_field("No", enemy.grabber(root.name).no or enemy.GRAPPLE_NO)
+            code:set_field("No", GL.no or enemy.grabber(root.name).no or enemy.GRAPPLE_NO)
             code:set_field("Type", kind)
             cc:call("requestCommandAction(app.ActionCode, via.GameObject)", code, player_object())
             n.ordered = n.ordered + 1
@@ -14514,6 +14515,7 @@ net_on(HIT.MSG, function(payload)
         local who, what = tostring(rest):match("^([^|]*)|(.+)$")
         if who and CFG.team.me and who == CFG.mp.word(CFG.team.me) then pcall(enemy.grab_told, what, true) end
     elseif kind == "t" or kind == "b" then pcall(CFG.house.throw_heard, kind, rest) -- (13.9995) Mia's stair throw for both
+    elseif kind == "n" then pcall(CFG.house.neck_heard, rest) -- (13.9999) where the axe hangs in Mia's neck
     elseif kind == "k" then pcall(function() CFG.aim.rg.went_on(rest) end) -- (13.49) ... goes on to another hold
     elseif kind == "p" then pcall(enemy.hold.their_place, rest) -- (13.94) where the joiner's Jack stands while he holds them
     elseif kind == "o" then pcall(function() CFG.aim.rg.over(rest) end) end -- (13.49) ... and has let go
@@ -42589,31 +42591,208 @@ end
 
 -- BROUGHT TO MIA. "Teleport in attic after ladder if downstairs" (step 1300 of the guest house begins as the first one climbs; the ladder is shut during the fight), "Force Mia cutscene stairs for both",
 -- "Force Mia axe kill": those two are holds of Mia's (Chapter1Battle1_ThrowStairs, Chapter1Battle1_Finish), not story scenes, so no scene was ever told. Whoever is far off is put with the other player and
--- sees it there, with the stand-in in it. NOT DONE: the hold played on both players themselves.
+-- sees it there, with the stand-in in it. (13.9999: Chapter1Battle1_Finish is the knife at the end of the first fight, not the axe; the axe is in THROW.KINDS.)
 H.BRING = { FAR_M = 6, DY = 1.8, ATTIC_Y = 8.0, ATTIC_WAIT_S = 3, ATTIC_TILL_S = 15, HOLD_TILL_S = 4, AGAIN_S = 45, HOLDS = { "Chapter1Battle1_Finish" }, held = {} }
 -- (13.9995, 26 Dec, the owner: "Force Mia cutscene stairs for both") MIA'S STAIR THROW, FOR BOTH. It is a hold of hers (Em2000 action 3), no story scene; 13.97 only put the far player beside the other one. Now
 -- each game has its own Mia throw its own player: "t" = the host tells it, with the place where it begins; "b" = the joiner stands in the game's own throw zone (Em2000GrappleZone, it answers in both games)
 -- beside her, and asks for it: her brain is the host's and never sees the stand-in there. SEEN in two copies: the order takes on both sides. Nobody waits for the other: one who cannot stays free.
 H.THROW = { AGAIN_S = 45, NEAR_M = 3, HOST_M = 5, TRY_S = 3, at = -100, asked = -100, look_at = 0 }
+-- (13.9999, 27 Dec, the owner: "Force Mia cutscene stairs for both (2nd part)", "Force Mia axe kill for both after boss") TWO MORE OF HER HOLDS, TOLD THE SAME WAY ("t" with a letter behind the place).
+--   M = the second part: after the fall she sits on him and stabs until he kicks her off (Chapter1Battle1_Mount, action 5 of app.Em2000, read in re7.exe). SEEN in the 26 Dec log: throw 03:24:49, this 03:25:01,
+--       and only the one she holds had it: 13.9995 shared the throw alone. The other player presses the buttons in their own game; after 30 s she lets go by herself (grab_run's "most").
+--   A = the axe in her neck: the end of the second fight is the hold Chapter1Battle2_KnifeRush (action 12), state RushFinishAxe. 13.97 brought the far player to "Chapter1Battle1_Finish" instead, which is the
+--       KNIFE at the end of the first fight. READ (Em2000Grapple.setFinishFlag, processKnifeRush2ndLoop): she gets there only at 1 point of health or less, with the axe (WeaponID 1) in the player's right hand,
+--       and after three well-timed presses. So for the second player: ordered, health put to 1, and the game's own setFinishFlag called until she is in it, without the presses. No axe in the hand: they are
+--       brought there and see the other one do it. Not in it KILL_S after she took hold: she lets go, so nobody is stabbed for it. As in the game alone, the axe stays in her and leaves the bag.
+-- NEITHER WAS RUN IN A GAME.
+H.THROW.KINDS = { S = { tag = "Chapter1Battle1_ThrowStairs", grab = "ThrowStairs_EM", what = "stair throw", again = 45 },
+    M = { tag = "Chapter1Battle1_Mount_EM:", grab = "Mount_EM", no = 5, what = "second part (on the floor)", again = 8 },
+    A = { tag = "Chapter1Battle2_KnifeRush_EM:RushFinishAxe", grab = "AxeKill_EM", no = 12, what = "end by the axe", again = 45 } }
+H.THROW.KILL_S, H.THROW.WAIT_S, H.THROW.AXE_ID = 6, 5, 1
+function H.throw_kind(tag)
+    for k, K in pairs(H.THROW.KINDS) do if tostring(tag):find(K.tag, 1, true) == 1 then return k, K end end
+end
+function H.axe_in_hand()
+    local ok, id = pcall(function() return player_object():call("getComponent(System.Type)", sdk.typeof("app.EquipManager")):call("get_equipWeaponIdRight") end)
+    return ok and tonumber(id) == H.THROW.AXE_ID
+end
+function H.kill_step(now) -- (joiner) my own Mia has my player: led to the axe
+    local T = H.THROW
+    local K = T.kill
+    if not K then return end
+    if enemy.grab_local ~= K.GL then
+        H.note("the axe kill: " .. (K.done and "done here too" or "she did not take hold of me"))
+        T.kill = nil
+        return
+    end
+    if not K.GL.mine then return end
+    K.mine_at = K.mine_at or now
+    local g = enemy.read_grab({ go = K.go })
+    if g and g:find(":RushFinish", 1, true) then
+        if not K.done then K.done = true H.bump("axe_kills") H.NECK.seen, H.NECK.own = now, true H.note("the axe kill: she is in it (" .. g .. ", " .. string.format("%.1f s after she took hold)", now - K.mine_at)) end
+        return
+    end
+    if K.done then return end
+    if now - K.mine_at > T.KILL_S then
+        H.note("the axe kill: not reached in " .. T.KILL_S .. " s (" .. tostring(g) .. "): she lets go of me")
+        H.job("the axe kill's end", function() enemy.grab_part(K.go, "Em2000"):call("endGrapple") end)
+        K.GL.over, K.GL.untilt, T.kill = true, now + 0.5, nil
+        return
+    end
+    if now - (K.push_at or -100) < 0.1 then return end
+    K.push_at = now
+    H.job("the axe kill", function()
+        if not K.GL.mine or K.done then return end
+        local dc = K.go:call("getComponent(System.Type)", sdk.typeof("app.Em2000.Em2000DamageController"))
+        local hi = dc:call("getHealthInfo")
+        if (tonumber(hi:call("get_health")) or 0) > 1 then hi:call("set_health", 1.0) end
+        enemy.grab_part(K.go, "Em2000"):call("setFinishFlag(app.EquipManager)", player_object():call("getComponent(System.Type)", sdk.typeof("app.EquipManager")))
+    end)
+end
 function H.throw_feet() return give.player_pose(player_object()) end
-function H.throw_here(x, y, z) -- both games: my own Mia throws my own player
+function H.throw_here(x, y, z, k) -- both games: my own Mia throws my own player (k: 13.9999, one of THROW.KINDS)
     local now, T = os.clock(), H.THROW
+    k = k or "S"
+    local K = T.KINDS[k]
     local go = scene_object():call("findGameObject(System.String)", "Em2000")
     local why = go == nil and "no Mia here" or CFG.dw and CFG.dw.dead and "I am dead" or (CFG.pstat or {}).downed == true and "I am down" or CFG.busy and CFG.busy.busy and "loading"
         or enemy.grab_local and "another grab is on" or CFG.guard and CFG.guard.why(now) or nil
-    if why then H.note("Mia's stair throw: not here (" .. tostring(why) .. ")") return false end
+    if not why and k == "A" and not H.axe_in_hand() then why = "the axe is not in my hand" end
+    if why then
+        if T.said ~= k .. why then T.said = k .. why H.note("Mia's " .. K.what .. ": not here (" .. tostring(why) .. ")") end
+        return false, why
+    end
+    T.said = nil
     local mx, my, mz = H.throw_feet()
     if not mx then return false end
     if (mx - x) ^ 2 + (mz - z) ^ 2 > 1 or math.abs(my - y) > 0.7 then CFG.tp.place(player_object(), x, y + 0.05, z) end
-    local GL = { name = "Em2000", at = now, untilt = now + 8, grab = "ThrowStairs_EM", quick = true, both = true, ordered_at = now + 0.15 } -- (ordered_at: the place counts first)
+    local GL = { name = "Em2000", at = now, untilt = now + 8, grab = K.grab, no = K.no, quick = true, both = true, ordered_at = now + 0.15 } -- (ordered_at: the place counts first)
+    if k == "A" then GL.leaves = true T.kill = { GL = GL, go = go } end -- (leaves: she is taken over again at the end, never left to her own AI while the host's is dead)
     if state.role == "host" then
         CFG.aim.grab_block = CFG.aim.grab_block or {}
         CFG.aim.grab_block.Em2000 = now + 12 -- (she stays on me)
         T.host = { root = { name = "Em2000", go = go }, GL = GL, till = now + T.TRY_S }
     else enemy.grab_local = GL end
-    H.bump("stair_throws")
-    H.note("Mia's stair throw: ordered here too")
+    H.bump(k == "S" and "stair_throws" or k == "M" and "floor_holds" or "axe_kills_ordered")
+    H.note("Mia's " .. K.what .. ": ordered here too")
     return true
+end
+-- (13.9999, 27 Dec, the owner: "Axe that goes into Mia's neck disappears") THE AXE IN HER NECK. READ in re7.exe (Em2000Grapple.processKnifeRush2ndFinish): the game takes the axe out of the player's hand and bag and
+-- hangs THAT object on one of Mia's joints (Util.connectParent, then a fixed place and turn). The other game has no such object: there the axe only left the stand-in's hand, and nothing was in her neck. So
+-- the host reads where its axe hangs (joint, place, turn: the joint's name is not readable offline) and tells it ("n"); the joiner hangs a copy of the model on its own Mia, unless its own axe is in her (the
+-- kill above). Whether the axe also goes on the HOST is open: it is looked at for WATCH_S and written down when it is let go, hidden or gone. NOT RUN in a game.
+H.NECK = { LOOK_S = 0.25, FIND_S = 20, WATCH_S = 90, LOAD_S = 10, MESH = "Weapon/wp0040_axe/wp0040_axe.mesh", MDF = "Weapon/wp0040_axe/wp0040.mdf2", at = -100, seen = -1000, sent = 0 }
+function H.neck_find(go) -- the axe among her direct children
+    local ch = go:call("get_Transform"):call("get_Child")
+    for _ = 1, 60 do
+        if ch == nil then return nil end
+        local g = ch:call("get_GameObject")
+        local nm = tostring(g:call("get_Name")):lower()
+        if nm:find("axe", 1, true) and not nm:find("effect", 1, true) then return g, ch end
+        ch = ch:call("get_Next")
+    end
+end
+function H.neck_tick(now)
+    local N = H.NECK
+    if now - N.at < N.LOOK_S then return end
+    N.at = now
+    H.neck_show(now)
+    if now - N.seen > N.WATCH_S then N.go, N.last, N.sig, N.own, N.sent = nil, nil, nil, nil, 0 return end
+    local mia = scene_object():call("findGameObject(System.String)", "Em2000")
+    local g, xf = nil, nil
+    if mia then g, xf = H.neck_find(mia) end
+    if g == nil then
+        if N.go and N.last ~= "gone" then
+            N.last = "gone"
+            local ok, what = pcall(function()
+                local par = N.go:call("get_Transform"):call("get_Parent")
+                return string.format("it hangs on %s, drawn %s, updating %s", par and tostring(par:call("get_GameObject"):call("get_Name")) or "nothing", tostring(N.go:call("get_DrawSelf")), tostring(N.go:call("get_UpdateSelf")))
+            end)
+            H.note(string.format("the axe is not on Mia any more, %.1f s after her end began (%s): %s", now - N.seen, mia and "she is here" or "no Mia here", ok and what or "the object is gone"))
+        end
+        return
+    end
+    N.go = g
+    local p, q = xf:call("get_LocalPosition"), xf:call("get_LocalRotation")
+    local look = string.format("drawn %s (with her: %s)", tostring(g:call("get_DrawSelf")), tostring(g:call("get_Draw")))
+    if N.last ~= look then N.last = look H.note(string.format("the axe is on Mia's %s, %s, %.1f s after her end began", tostring(xf:call("get_ParentJoint")), look, now - N.seen)) end
+    if state.role ~= "host" or N.sent >= 4 then return end
+    local sig = string.format("%s|%.4f|%.4f|%.4f|%.4f|%.4f|%.4f|%.4f", tostring(xf:call("get_ParentJoint")):gsub("|", ""), p.x, p.y, p.z, q.w, q.x, q.y, q.z)
+    if sig == N.was and sig ~= N.sig then -- (the same twice: it is at rest)
+        N.sig, N.sent = sig, N.sent + 1
+        net_send(enemy.hit.MSG, "n|" .. sig)
+    end
+    N.was = sig
+end
+function H.neck_heard(rest) -- (joiner)
+    local joint, nums = tostring(rest):match("^([%w_%-]+)|(.+)$")
+    local v = {}
+    for n in tostring(nums):gmatch("[^|]+") do v[#v + 1] = tonumber(n) end
+    if state.role == "host" or not joint or #v ~= 7 or not CFG.mp.hears_partner(os.clock()) then return end
+    H.NECK.want = { joint = joint, p = Vector3f.new(v[1], v[2], v[3]), q = Quaternion.new(v[4], v[5], v[6], v[7]), at = os.clock() }
+end
+function H.neck_drop(why, touch)
+    local N = H.NECK
+    local c = N.copy
+    N.copy, N.want = nil, nil
+    if not c then return end
+    H.note("the axe in Mia's neck is taken away here (" .. why .. ")")
+    if not touch or not c.go then return end
+    H.job("the axe taken away", function()
+        -- (13.9999, found while merging) she may be gone, and the copy with her: set_Parent on a destroyed body, or away from one, freezes the game for good (see CFG.molded.is_there)
+        local okx, xf = pcall(function() return c.go:call("get_Transform") end)
+        if not okx or xf == nil or not CFG.molded.is_there(xf) then return end
+        c.go:call("set_DrawSelf", false)
+        local okp, par = pcall(function() return xf:call("get_Parent") end)
+        if not okp or par ~= nil and not CFG.molded.is_there(par) then return end
+        if par ~= nil then xf:call("set_Parent", nil) end
+        if CFG.body.part_ready(c.mc) then sdk.find_type_definition("via.GameObject"):get_method("destroy(via.GameObject)"):call(nil, c.go) end
+    end)
+end
+function H.neck_show(now) -- (joiner) the copy: made, waited for, hung on her
+    local N = H.NECK
+    local w, c = N.want, N.copy
+    if not w then return end
+    if CFG.busy and CFG.busy.busy then return H.neck_drop("a load", false) end -- (the game frees it with her)
+    local e = enemy.remote and enemy.remote.Em2000
+    local mia = scene_object():call("findGameObject(System.String)", "Em2000")
+    if N.own or enemy.grab_local then if not c then N.want = nil end return end -- (my own axe is, or goes, in her)
+    if not mia or c and c.mia ~= mia:get_address() or now - w.at > 5 and e and e.alive and not e.inactive then return H.neck_drop(mia and "she is up again, or another body" or "she is gone", mia ~= nil) end
+    if not c then
+        c = { mia = mia:get_address(), at = now }
+        N.copy = c
+        H.job("the axe in her neck", function()
+            local B, L = CFG.body, CFG.load
+            if L.on == false or tracer.loader_suspect then error("loading model files is off") end
+            local mh, th = L.holder("mesh", N.MESH), L.holder("material", N.MDF)
+            if not mh or not th then error("the axe's files did not load") end
+            c.go = B.create("re7mp_axe")
+            c.go:call("set_DrawSelf", false)
+            c.mc = c.go:call("createComponent", sdk.typeof("via.render.Mesh"))
+            if not B.give_resource(c.mc, { "setMesh", "set_Mesh" }, mh, { "getMesh", "get_Mesh" }, true) or not B.give_resource(c.mc, { "setMaterial", "set_Material" }, th, { "get_Material", "getMaterial" }, true) then error("the model was not taken") end
+            c.made = true
+        end)
+        return
+    end
+    if not c.made or c.put == w then return end
+    if not CFG.body.part_ready(c.mc) then
+        if now - c.at > N.LOAD_S then H.neck_drop("its model did not load", true) end
+        return
+    end
+    c.put = w
+    H.job("the axe hung in her neck", function()
+        local xf = c.go:call("get_Transform")
+        local on = mia:call("get_Transform")
+        if not (CFG.molded.is_there(xf) and CFG.molded.is_there(on)) then return end
+        xf:call("set_Parent", on)
+        xf:call("set_SameJointsConstraint", false)
+        xf:call("set_ParentJoint", w.joint)
+        xf:call("set_LocalPosition", w.p)
+        xf:call("set_LocalRotation", w.q)
+        c.go:call("set_DrawSelf", true)
+        H.bump("neck_axes")
+        H.note("the axe is in Mia's neck here too (" .. w.joint .. ")")
+    end)
 end
 function H.throw_tell(x, y, z)
     H.THROW.at = os.clock()
@@ -42621,9 +42800,13 @@ function H.throw_tell(x, y, z)
 end
 function H.throw_heard(kind, rest)
     local now, T = os.clock(), H.THROW
-    local x, y, z = tostring(rest):match("^([%-%d%.]+)|([%-%d%.]+)|([%-%d%.]+)$")
+    local x, y, z, k = tostring(rest):match("^([%-%d%.]+)|([%-%d%.]+)|([%-%d%.]+)|?(%u?)$")
     x, y, z = tonumber(x), tonumber(y), tonumber(z)
     if not (x and y and z) or not CFG.mp.hears_partner(now) then return end
+    if kind == "t" and T.KINDS[k] and k ~= "S" then -- (13.9999) she may still have hold of me from the part before: tried for WAIT_S
+        if state.role ~= "host" then T.pend = { x = x, y = y, z = z, k = k, till = now + T.WAIT_S, next = now } end
+        return
+    end
     if kind == "t" then if state.role ~= "host" then T.asked = now H.throw_here(x, y, z) end return end
     if state.role ~= "host" or now - T.at < T.AGAIN_S or CFG.solo.c01_step() ~= 600 then return end
     local go = scene_object():call("findGameObject(System.String)", "Em2000")
@@ -42638,6 +42821,17 @@ function H.throw_tick(now)
     local T = H.THROW
     if now - T.look_at < 0.1 then return end
     T.look_at = now
+    H.kill_step(now)
+    local P = T.pend -- (13.9999)
+    if P and now >= P.next then
+        P.next = now + 0.25
+        local did, why = H.throw_here(P.x, P.y, P.z, P.k)
+        if did then T.pend = nil
+        elseif now > P.till or why == "I am dead" or why == "I am down" or why == "the axe is not in my hand" then
+            T.pend = nil
+            if P.k == "A" and why ~= "I am dead" then H.BRING.due = { from = now, till = now + H.BRING.HOLD_TILL_S, why = "Mia's end by the axe" } end
+        end
+    end
     local h = T.host
     if h then -- (HOST: ordered until she has me, TRY_S at most)
         if now > h.till then T.host = nil H.note("Mia's stair throw: she did not begin it here")
@@ -42662,7 +42856,22 @@ end
 function H.apart(a, b) return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2), math.abs((a.y or 0) - (b.y or 0)) end
 function H.hold(name, tag, x, z) -- (both games: the host reads her hold, the joiner is sent it)
     if not tostring(name):match("^[Ee]m2000") then return end
-    if state.role == "host" and tostring(tag):find("Chapter1Battle1_ThrowStairs", 1, true) == 1 then -- (13.9995) she has me (or the stand-in: then the joiner is told by A.rg.tell)
+    local tk, TK = H.throw_kind(tag)
+    if tk == "A" then H.NECK.seen = os.clock() end -- (13.9999)
+    if state.role == "host" and tk and tk ~= "S" then -- (13.9999) as below; a hold is new when it was not seen for 3 s
+        local T, now = H.THROW, os.clock()
+        T.held, T.told = T.held or {}, T.told or {}
+        local new = now - (T.held[tk] or -100) > 3
+        T.held[tk] = now
+        local mx, my, mz = H.throw_feet()
+        if new and now - (T.told[tk] or -100) >= TK.again and mx and not (CFG.aim.grab_watch or {})[name] and (mx - x) ^ 2 + (mz - z) ^ 2 < 2.5 ^ 2 then
+            T.told[tk] = now
+            H.note("Mia's " .. TK.what .. ": she has me: the joiner is told")
+            net_send(enemy.hit.MSG, string.format("t|%.2f|%.2f|%.2f|%s", mx, my, mz, tk))
+        end
+        return
+    end
+    if state.role == "host" and tk == "S" then -- (13.9995) she has me (or the stand-in: then the joiner is told by A.rg.tell)
         local T, now = H.THROW, os.clock()
         local mx, my, mz = H.throw_feet()
         if mx and now - T.at >= T.AGAIN_S and not (CFG.aim.grab_watch or {})[name] and (mx - x) ^ 2 + (mz - z) ^ 2 < 2.5 ^ 2 then
@@ -42746,11 +42955,74 @@ function H.swap_door(c) -- true: swapped; false: it is a wall, or was swapped al
     end
     return false
 end
+-- (13.9999, 27 Dec, the owner: "The door cut down by Mia chainsaw doesn't break for the other person", "The mia chainsaw door animation doesnt play and she just stands there idle while the chainsaw floats")
+-- THE DOOR HAS A FUSE. READ in the level's file: MotionDestruct.DelayFrames of sm9055 is 298, 298. setBreak only starts a clock (IsWaitTimer); 298 frames later the door flies apart and IsBroken comes on. She
+-- calls it as she begins to saw. PROVEN in the 26 Dec 03:42 log: her WallBreakStart at 31.4, the host's "broken" at 36.7 (5.3 s later), then setBreak started the same clock AGAIN here, and 4 s later the door was
+-- "still whole" and was only switched to its broken look, without the clip. Two changes: a message that says it broke starts the clock at its end; and the clock starts here together with her sawing (wall_half).
+-- HER HALF: the wall's and the door's objects all have the same names (em2000_WallBreak_Front_EM / _Back_EM, five times in c01_3F), and three of the five hang under a door that is switched off until it is
+-- swapped, where nothing moves. The first one of that name was taken, wherever it was. Now it is the one of the door she stands at, swapped first (she plays it a moment later).
+H.WALL = { NEAR_M = 4, WAKE_S = 0.1, AGAIN_S = 12 }
+function H.fuse(c) -- how long the clock runs, in frames
+    local ok, v = pcall(function()
+        local l = c:get_field("DelayFrames")
+        return (tonumber(l:call("get_Count")) or 0) > 0 and tonumber(l:call("get_Item", 0)) or 0
+    end)
+    return ok and v or 0
+end
+function H.wall_at(x, y, z)
+    local best, bd = nil, H.WALL.NEAR_M ^ 2
+    for _, r in pairs(CFG.prop.tracked) do
+        if r.kind == "m" and H.attic_part(r.name) and math.abs((r.y or y) - y) < 2.5 then
+            local dd = (r.x - x) ^ 2 + (r.z - z) ^ 2
+            if dd < bd then best, bd = r, dd end
+        end
+    end
+    return best, math.sqrt(bd)
+end
+function H.wall_half(gname, go, frame, now) -- (joiner) her half of it, or nil; true as the second word: not yet
+    local W = H.WALL
+    local w = W.cur
+    if not w or w.gname ~= gname or now - w.last > 3 then
+        local p = go:call("get_Transform"):call("get_Position")
+        local r, m = H.wall_at(p.x, p.y, p.z)
+        if not r then
+            if now - (W.none_at or -100) > W.AGAIN_S then W.none_at = now H.note("Mia saws, but no door or wall is known near her here: " .. gname) end
+            return nil
+        end
+        w = { gname = gname, r = r, last = now, from = now, frame = frame }
+        W.cur = w
+        H.bump("wall_halves")
+        H.note(string.format("Mia saws through %s here too (%.1f m from her, frame %.0f, its clock %.0f frames)", tostring(r.name), m, frame, H.fuse(r.c)))
+        H.job("the swap of " .. tostring(r.name), function()
+            local swapped = CFG.prop.read(r) ~= true and H.swap_door(r.c)
+            w.ready = os.clock() + (swapped and W.WAKE_S or 0)
+        end)
+    end
+    w.last = now
+    if not w.ready then return nil, now - w.from < 1 end
+    if now < w.ready then return nil, true end
+    if not w.lit then
+        w.lit = true
+        H.job("the clock of " .. tostring(w.r.name), function()
+            if CFG.prop.read(w.r) == true or w.r.c:get_field("IsWaitTimer") == true then return end
+            w.r.c:call("setBreak(via.GameObject, System.Single)", w.r.c:call("get_GameObject"), math.max(0, w.frame + (os.clock() - w.from) * CFG.eanim.FPS) + 0.0)
+        end)
+    end
+    if w.half == nil then
+        local t = CFG.gsync.child(w.r.c:call("get_GameObject"), (gname:sub(2)))
+        local g = t and t:call("get_GameObject")
+        local f = g and g:call("getComponent(System.Type)", sdk.typeof("via.motion.MotionJackFsm"))
+        w.half = f and { go = g, f = f } or false
+        if not w.half then H.note("her half " .. gname .. " is not on " .. tostring(w.r.name)) end
+    end
+    return w.half or nil
+end
 function H.break_attic(r, read) -- (in the game's own turn) a door that was only just switched on gets a moment to wake up before it breaks
     local swapped = H.swap_door(r.c)
     H.due[#H.due + 1] = { at = os.clock() + (swapped and 0.25 or 0), what = "the attic's " .. tostring(r.name), fn = function()
         if read(r) == true then return end
-        r.c:call("setBreak(via.GameObject, System.Single)", r.c:call("get_GameObject"), 0.0)
+        if r.c:get_field("IsWaitTimer") == true then H.note(tostring(r.name) .. ": it broke in the other game; its clock runs here already") return end -- (13.9999)
+        r.c:call("setBreak(via.GameObject, System.Single)", r.c:call("get_GameObject"), H.fuse(r.c) + 0.0) -- (13.9999: the clock at its end; it was 0)
         H.bump("attic_breaks")
         H.note(tostring(r.name) .. ": Mia broke it in the other game, broken here too" .. (swapped and " (the ordinary door taken away first)" or ""))
     end }
@@ -42928,8 +43200,12 @@ function H.cabinet(c)
 end
 
 function H.update(now)
-    if CFG.busy and CFG.busy.busy then H.step, H.due, H.BRING.due, H.BRING.held, H.rooted, H.cop_task = nil, {}, nil, {}, {}, nil H.THROW.host, H.THROW.at, H.THROW.asked = nil, -100, -100 end
+    if CFG.busy and CFG.busy.busy then H.step, H.due, H.BRING.due, H.BRING.held, H.rooted, H.cop_task = nil, {}, nil, {}, {}, nil H.THROW.host, H.THROW.at, H.THROW.asked = nil, -100, -100 H.THROW.pend, H.THROW.kill, H.NECK.seen, H.NECK.go = nil, nil, -1000, nil end
     H.throw_tick(now) -- (13.9995)
+    if H.NECK.want or now - H.NECK.seen < H.NECK.WATCH_S + 1 then
+        local okn, en = pcall(H.neck_tick, now) -- (13.9999)
+        if not okn then H.NECK.want = nil H.bump("neck_errors") H.last_error = "the axe in her neck: " .. tostring(en):sub(1, 140) end
+    end
     if now - (H.pete_at or -100) >= 0.1 then H.pete_at = now H.pete(now) end
     for i = #H.due, 1, -1 do
         if now >= H.due[i].at then local d = table.remove(H.due, i) H.job(d.what, d.fn) end
@@ -50975,6 +51251,72 @@ function W.addr_of(o)
     return ok and a or nil
 end
 
+-- (13.9999, 27 Dec, the owner: "Mia chainsaw and wood chip not in her hands, slightly behind") THE COPY'S WEAPON IS HELD WHERE THE GAME ITSELF PUTS IT. MEASURED in the 27 Dec report (13.9998, the attic, 12
+-- readings on each side, saw_samples): the host's saw is 0.27 m from her R_Wep joint every time, the joiner's 0.14 to 0.70 m, mostly off along the way she faces. READ: the weapon's own place in the hand
+-- (Weapon.findEquipParam: JointName, Position, Angle in degrees) is R_Wep and 0.278 m for the saw, so the host's is right. EquipManager.equipWeapon writes it ONCE and returns at once when it thinks the weapon
+-- is in the hand already. Why it is off on the copy is NOT known: grip.first says which joint and place it had. While she is a copy it is written again on every frame, just before the picture is drawn.
+W.GRIP = { SCAN_S = 0.5, at = -100, first = {}, n = { held = 0, joint_wrong = 0, place_wrong = 0, errors = 0 } }
+function W.grip_quat(x, y, z) -- degrees, turned as the game does (Y, X, Z): checked against the saw's grip in Ethan's hand (0, -38.5, -90 -> 0.6676 0.2331 -0.2331 -0.6676)
+    local function h(d) local r = math.rad(d) / 2 return math.cos(r), math.sin(r) end
+    local cx, sx = h(x) local cy, sy = h(y) local cz, sz = h(z)
+    local qw, qx, qy, qz = cy * cx, cy * sx, sy * cx, -sy * sx
+    return qw * cz - qz * sz, qx * cz + qy * sz, qy * cz - qx * sz, qw * sz + qz * cz
+end
+function W.grip_scan(now)
+    local G = W.GRIP
+    if now - G.at < G.SCAN_S then return end
+    G.at = now
+    local old, new = W.grips or {}, {}
+    for name, d in pairs(enemy.driven or {}) do
+        if tostring(name):find(W.FAMILY) and d.go and not d.parked_hidden then
+            local mgr = W.manager_of({ go = d.go })
+            for _, it in ipairs(mgr and W.list({ name = name, go = d.go }) or {}) do
+                local key = it.drawn and it.attached and it.comp and W.addr_of(it.go)
+                if key and old[key] then new[key] = old[key]
+                elseif key then
+                    local ok, err = pcall(function()
+                        local owner = mgr:call("get_GameObject")
+                        local P = it.comp:call("findEquipParam(via.GameObject)", owner)
+                        local joint, pos, ang = P and tostring(P:get_field("JointName") or ""), P and P:get_field("Position"), P and P:get_field("Angle")
+                        if not (P and joint ~= "" and pos and ang) then return end
+                        local xf = it.go:call("get_Transform")
+                        local par = xf:call("get_Parent")
+                        if W.addr_of(par) ~= W.addr_of(owner:call("get_Transform")) then return end
+                        local had, lp = tostring(xf:call("get_ParentJoint")), xf:call("get_LocalPosition")
+                        local off = math.sqrt((lp.x - pos.x) ^ 2 + (lp.y - pos.y) ^ 2 + (lp.z - pos.z) ^ 2)
+                        if off > 0.02 then G.n.place_wrong = G.n.place_wrong + 1 end
+                        local w, x, y, z = W.grip_quat(ang.x, ang.y, ang.z)
+                        new[key] = { xf = xf, par = W.addr_of(par), joint = joint, pos = Vector3f.new(pos.x, pos.y, pos.z), q = Quaternion.new(w, x, y, z) }
+                        G.n.held = G.n.held + 1
+                        if #G.first < 12 then
+                            G.first[#G.first + 1] = string.format("%.1f %s: %s hung on %s, %.2f m from its place on %s", now, name, it.name, had, off, joint)
+                            W.note(name .. ": " .. it.name .. " is kept in the game's own place in her hand (it hung on " .. had .. string.format(", %.2f m off)", off))
+                        end
+                    end)
+                    if not ok then G.n.errors, G.last_error = G.n.errors + 1, tostring(err):sub(1, 140) end
+                end
+            end
+        end
+    end
+    W.grips = next(new) and new or nil
+end
+function W.grip_tick() -- just before the picture is drawn (CFG.anchor's phase callback)
+    if (CFG.busy and CFG.busy.busy) then W.grips = nil return end
+    local G = W.GRIP
+    for key, g in pairs(W.grips) do
+        local ok, err = pcall(function()
+            local par = g.xf:call("get_Parent")
+            if par == nil or W.addr_of(par) ~= g.par then W.grips[key] = nil return end -- (she let go of it)
+            if g.xf:call("get_ParentJoint") ~= g.joint then G.n.joint_wrong = G.n.joint_wrong + 1 g.xf:call("set_ParentJoint", g.joint) end
+            g.xf:call("set_LocalPosition", g.pos)
+            g.xf:call("set_LocalRotation", g.q)
+        end)
+        if not ok then W.grips[key] = nil G.n.errors, G.last_error = G.n.errors + 1, tostring(err):sub(1, 140) end
+        if not W.grips then return end
+    end
+    if next(W.grips) == nil then W.grips = nil end
+end
+
 -- the manager component of an enemy, remembered by the object's address
 function W.manager_of(root)
     local key = W.addr_of(root.go)
@@ -51053,6 +51395,7 @@ function W.list(root)
                 local okd, dr = pcall(function() return go:call("get_DrawSelf") end)
                 local okp, par = pcall(function() return go:call("get_Transform"):call("get_Parent") end)
                 out[#out + 1] = { name = okn and tostring(nm) or "?", go = go, drawn = okd and dr == true, attached = okp and par ~= nil }
+                if W.addr_of(go) ~= a then out[#out].comp = it end -- (13.9999) the weapon itself, see W.grip_scan
                 if jack and okp and par ~= nil and W.on_body(root, par) == false then out[#out].attached, out[#out].away = false, true end -- (13.67)
             elseif a then
                 W.dead[a] = true -- a weapon the game destroyed: never asked again (the other mod's lesson: 28 exceptions a second)
@@ -51122,6 +51465,7 @@ end
 function W.update(now)
     if not W.on then return end
     pcall(W.car_hands, now)
+    if state.role ~= "host" then pcall(W.grip_scan, now) end -- (13.9999)
     -- send: the game that runs Mia tells which weapon is drawn
     if now - W.read_at >= W.READ_EVERY then
         W.read_at = now
@@ -51233,6 +51577,7 @@ function W.saw_sample(root, it, now)
         local par = st:call("get_Parent")
         local pg = par and par:call("get_GameObject")
         s.parent = pg and tostring(pg:call("get_Name")) or "none"
+        s.joint = tostring(st:call("get_ParentJoint")) -- (13.9999)
         local j = rt:call("getJointByName", "R_Wep")
         local jp = j and j:call("get_Position")
         if jp then s.from_r_wep_m = math.floor(math.sqrt((sp.x - jp.x) ^ 2 + (sp.y - jp.y) ^ 2 + (sp.z - jp.z) ^ 2) * 100) / 100 end
@@ -51335,7 +51680,8 @@ function W.report()
     for name, w in pairs(W.want) do want[name] = { drawn_there = w.key, s_ago = math.floor((os.clock() - w.at) * 10) / 10 } end
     local eq = W.eq and { id_type = W.eq.id_type, hand_type = W.eq.hand_type } or (W.eq == false and "no equipWeapon(WeaponID, hand) on the manager" or "not looked for yet")
     return { equip = eq, equip_search_error = W.eq_err, equip_tries = W.equipped, about = "12.48: Mia's weapon follows the one who runs her (12.57: Jack's too, and a weapon that is not in the hand is equipped). The runner sends the names of the managed weapons that are drawn and attached; a copy (or a Mia handed to this game) shows those and hides the others (set_DrawSelf only; nothing is attached). NOT TRIED in the game: 'seen' says what the manager lists.",
-        on = W.on, counts = W.n, seen = W.seen, told_by_the_other_player = want, last = W.last, lines = W.lines, saw_samples = W.saw and W.saw.samples } -- (13.38)
+        on = W.on, counts = W.n, seen = W.seen, told_by_the_other_player = want, last = W.last, lines = W.lines, saw_samples = W.saw and W.saw.samples, -- (13.38)
+        grip = { counts = W.GRIP.n, first = W.GRIP.first, last_error = W.GRIP.last_error } } -- (13.9999)
 end
 end -- do
 
@@ -51855,7 +52201,7 @@ function A.register()
     if A.registered then return end
     A.registered = true
     if not re.on_pre_application_entry then A.phases = "none (this REFramework has no phase callback: no animation copy)" return end
-    local ok = pcall(re.on_pre_application_entry, "PrepareRendering", function() if next(enemy.hold.at) then pcall(enemy.hold.host_place, os.clock()) end pcall(CFG.anchor.hide_tick) pcall(CFG.anchor.mirror_tick) end)
+    local ok = pcall(re.on_pre_application_entry, "PrepareRendering", function() if next(enemy.hold.at) then pcall(enemy.hold.host_place, os.clock()) end pcall(CFG.anchor.hide_tick) pcall(CFG.anchor.mirror_tick) if CFG.ewpn and CFG.ewpn.grips then pcall(CFG.ewpn.grip_tick) end end) -- (13.9999: Mia's weapon)
     A.phases = ok and "PrepareRendering" or "could not register for PrepareRendering"
 end
 
@@ -59421,7 +59767,13 @@ function CFG.eanim.grab_follow(rec, name, d, tag, frame, now)
         return
     end
     if g then A.grab_stop(rec, name, "another grab") end
-    local half = A.grab_half(rec, d.go, gname)
+    local half, wait
+    if CFG.house and gname:find("^@em2000_WallBreak_") then -- (13.9999) five doors and walls have a half of that name: the one she stands at (CFG.house.wall_half)
+        local okw, a, b = pcall(CFG.house.wall_half, gname, d.go, frame, now)
+        if okw then half, wait = a, b end
+        if wait then return end
+    end
+    half = half or A.grab_half(rec, d.go, gname)
     if not half then
         A.n.grab_missing = A.n.grab_missing + 1
         if not rec.grab_missing_noted then
