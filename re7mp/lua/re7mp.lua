@@ -35312,6 +35312,14 @@ function CFG.molded.spawn_later(info, resume)
 end
 
 -- Every 2 s: ask the spawn points of the wanted ids (the other mod's spawn_requests).
+-- (13.99998, 27 Dec, the owner: "general molded can be inconsistent") SOONER, AND NOT GIVEN UP. Measured in Nightmare with two copies: 28 of 29 of the host's came out here too, but after 1.4, 3.4 or 7.4 s, and one not at all in 20 s.
+-- Two brakes of ours: asked again only every 2 s; and once the game had marked the place as used without a body being there, it was dropped for REASK_AFTER (30 s). Now every ASK_FAST in the first ASK_FAST_FOR seconds, and a
+-- mark without a body is taken off again, up to RESETS times.
+CFG.molded.ASK_FAST, CFG.molded.ASK_FAST_FOR, CFG.molded.RESETS, CFG.molded.RESET_GAP = 0.5, 6, 8, 1.2
+function CFG.molded.ask_gap(now) -- how soon the next round of asking is due
+    for _, w in pairs(CFG.molded.want) do if now - (w.since or 0) < CFG.molded.ASK_FAST_FOR then return CFG.molded.ASK_FAST end end
+    return CFG.molded.ASK_EVERY
+end
 function CFG.molded.ask(now)
     local M = CFG.molded
     if next(M.want) == nil then return end
@@ -35320,7 +35328,7 @@ function CFG.molded.ask(now)
     for _, p in ipairs(CFG.mold.points) do by_id[p.id] = p end
     for id, w in pairs(M.want) do
         local p = by_id[id]
-        if w.turn and now - w.turn < M.ASK_EVERY - 0.1 and now <= w.until_t and p ~= nil then goto next_want end -- (13.9999: a turn made early for a new one is not a turn for the others)
+        if w.turn and now - w.turn < (now - w.since < M.ASK_FAST_FOR and M.ASK_FAST or M.ASK_EVERY) - 0.1 and now <= w.until_t and p ~= nil then goto next_want end -- (13.9999: a turn made early for a new one is not a turn for the others)
         w.turn = now
         if now > w.until_t or p == nil then
             if w.asked and p and gm then -- (13.59) no body in all that time: say whether the pool has one to give
@@ -35335,14 +35343,15 @@ function CFG.molded.ask(now)
             local oki, inst = pcall(function() return p.s:get_field("EnemyInstance") end)
             local oks, spawned = pcall(function() return p.s:get_field("IsSpawned") end)
             inst, spawned = oki and inst or nil, oks and spawned == true
-            if spawned and inst == nil and not w.reset then
-                w.reset, w.asked = true, true
+            if spawned and inst == nil and (w.resets or 0) < M.RESETS and now - (w.reset or -100) >= M.RESET_GAP then
+                w.reset, w.asked, w.resets = now, true, (w.resets or 0) + 1
                 pcall(tracer.crumb, "molded", "IsSpawned = false and requestSpawn " .. id)
                 pcall(p.s.set_field, p.s, "IsSpawned", false)
                 M.spawn_later(p.s)
                 pcall(tracer.crumb, "clean", "molded spawn asked")
                 M.n.asked, M.n.resets = M.n.asked + 1, M.n.resets + 1
-                M.note("spawn point " .. id .. ": marked spawned with no body here, asked again")
+                if w.resets == 1 then M.note("spawn point " .. id .. ": marked spawned with no body here, asked again") end
+            elseif spawned and inst == nil and (w.resets or 0) < M.RESETS then -- (just asked: its body has a moment)
             elseif spawned or inst ~= nil then
                 M.want[id], M.asked_at[id] = nil, now -- out already (the next scan takes it), or it was and is gone by the game's own doing
             else
@@ -35539,7 +35548,7 @@ function CFG.molded.update(now, dt)
         local ok, err = pcall(M.scan, now)
         if not ok then M.n.errors, M.last_error = M.n.errors + 1, tostring(err):sub(1, 100) end
     end
-    if now - M.ask_at >= M.ASK_EVERY or M.fresh then
+    if now - M.ask_at >= M.ask_gap(now) or M.fresh then
         if M.fresh then M.scan_at = math.min(M.scan_at, now - M.SCAN_EVERY + 0.4) else M.ask_at = now end -- (13.9999: the body comes a moment later, and is taken then)
         M.fresh = nil
         local ok, err = pcall(M.ask, now)

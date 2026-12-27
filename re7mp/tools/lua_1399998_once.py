@@ -25,4 +25,13 @@ ok('F = { tag = "Chapter1Battle1_Finish_EM", grab = "Finish_EM", no = 8, kind = 
 L = lupa.LuaRuntime(unpack_returned_tuples=True); L.execute(BASE + '''Vector3f = { new = function(x) return x end } J = { L_Hand = { s = 1 } } J.L_Hand.call = function(j, _, v) j.s = v end X = { call = function(_, _, n) return J[n] end } CFG.body = { go = 1, xf = X, kids = {} } AC = { note = function() end }''' + cut("function AC.shrink(", "\nif re.on_pre_application_entry then"))
 L.execute("AC.joints() a = J.L_Hand.s AC.stump = true AC.joints() b = J.L_Hand.s AC.stump = nil AC.joints() c = J.L_Hand.s J.L_Hand.s = 5 AC.joints() d = J.L_Hand.s")
 ok((L.eval("a"), L.eval("b"), L.eval("c"), L.eval("d")) == (1, 0.001, 1, 5), "the hand goes, comes back once, and is not touched otherwise")
+# a Molded asked out again and again
+L = lupa.LuaRuntime(unpack_returned_tuples=True)
+L.execute("""OUT, SP = nil, true G = 0 tracer = { crumb = function() end } sdk = { get_managed_singleton = function() return {} end }
+P = { get_field = function(_, f) if f == 'EnemyInstance' then return OUT end return SP end, set_field = function(_, f, v) SP = v end }
+CFG = { deadhide = { rescue = function() end }, marg = { jobs = {} }, mold = { points = { { id = 'a', s = P } } }, molded = { ASK_EVERY = 2, ASK_FOR = 20, want = {}, asked_at = {}, n = { asked = 0, resets = 0 }, note = function() end, spawn_later = function() G = G + 1 SP = true end } } M = CFG.molded""")
+i = src.index("CFG.molded.ASK_FAST, CFG.molded.ASK_FAST_FOR"); L.execute(src[i:src.index("\nend\n", src.index("function CFG.molded.ask(now)")) + 5])
+L.execute("M.want.a = { since = 0, until_t = 20 } for i = 0, 12 do M.ask(i * 0.5) end"); ok(4 <= L.eval("G") <= 6 and L.eval("M.want.a ~= nil"), "marked as used but no body: asked again about every 1.2 s, not dropped for 30 s")
+L.execute("OUT = 1 M.ask(7) a = M.want.a"); ok(L.eval("a") is None, "its body is there: done")
+ok(L.eval("M.ask_gap(8)") == 2, "nobody waits: every 2 s as before")
 print("all fine" if not bad else f"{bad} FAILED"); raise SystemExit(bad > 0)
