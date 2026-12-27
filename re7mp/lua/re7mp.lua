@@ -10986,6 +10986,7 @@ function enemy.grab_told(rest, named) -- named (13.95): it was told to me by nam
 end
 function enemy.order_grab(root, GL, now)
     local kind = ((enemy.grabber(root.name) or {}).kinds or enemy.GRAB_KINDS)[tostring(GL.grab):match("^(%a+)_EM") or ""]
+    if GL.leg then kind = CFG.legv.kind() end -- (13.9999) the leg scene
     if not kind or not enemy.grabber(root.name) or now - (GL.ordered_at or -100) < 0.1 or (CFG.dw and CFG.dw.dead) then return end
     GL.ordered_at = now
     local go, n = root.go, enemy.ordered_grabs
@@ -11014,6 +11015,7 @@ end
 function enemy.grab_run(root, GL, now, ev_why)
     if GL.quick and not GL.mine and not ev_why then pcall(enemy.order_grab, root, GL, now) end
     local function holding() -- (13.49) Jack: the game's own word. read_grab reads the clip, and right after the hand-over that is still the host's half: "begun" at once and "over" 0.4 s later
+        if GL.leg then return CFG.legv.holding(root) end -- (13.9999)
         if not enemy.grabber(root.name) then return enemy.read_grab(root) end
         return enemy.grab_part(root.go, root.name):call("get_isGrapple") == true and GL.grab or nil
     end
@@ -11026,7 +11028,7 @@ function enemy.grab_run(root, GL, now, ev_why)
         end) -- (nothing for the others: they have no entry in enemy.GRABBERS)
         if oka and no == 15 and enemy.base(root.name):lower() == "em3000" then g = g or true end
         if okg and g and oka and no == ((enemy.grabber(root.name) or {}).no or enemy.GRAPPLE_NO) then
-            if GL.kind and GL.kind ~= ty then
+            if GL.kind and GL.kind ~= ty and not GL.leg then
                 net_send(enemy.hit.MSG, "k|" .. root.name .. "|" .. tostring(ty))
                 enemy.ordered_grabs.went_on = (enemy.ordered_grabs.went_on or 0) + 1
             end
@@ -11034,7 +11036,7 @@ function enemy.grab_run(root, GL, now, ev_why)
         end
         if okg and g then
             GL.last_in = now
-            if now - GL.at < (enemy.grabber(root.name) and (enemy.grabber(root.name).most or enemy.grabber(root.name).words and 40) or 25) then GL.untilt = math.max(GL.untilt, now + 1) -- (13.86: Marguerite's whole drag is 25 s)
+            if now - GL.at < (GL.leg and CFG.legv.HELD_S or enemy.grabber(root.name) and (enemy.grabber(root.name).most or enemy.grabber(root.name).words and 40) or 25) then GL.untilt = math.max(GL.untilt, now + 1) -- (13.86: Marguerite's whole drag is 25 s)
             elseif not GL.ended then -- still on: it has nobody to let go of any more
                 GL.ended = true
                 CFG.marg.jobs[#CFG.marg.jobs + 1] = function() pcall(function() enemy.grab_part(root.go, root.name):call("endGrapple") end) end
@@ -11044,7 +11046,8 @@ function enemy.grab_run(root, GL, now, ev_why)
         if GL.over then
             pcall(enemy.hold.tell, root, GL, now, true) -- (13.94) his last place
             if (enemy.grabber(root.name) or {}).leaves then CFG.marg.left_at, GL.leaves = now, true end -- (13.97)
-            if not GL.both then net_send(enemy.hit.MSG, "o|" .. root.name) end -- (13.9995: the host's Mia has her own player, she is not told to let go)
+            if GL.leg then CFG.legv.done(root.name, true)
+            elseif not GL.both then net_send(enemy.hit.MSG, "o|" .. root.name) end -- (13.9995: the host's Mia has her own player, she is not told to let go)
         end
     end
     if not GL.mine then
@@ -11058,11 +11061,13 @@ function enemy.grab_run(root, GL, now, ev_why)
     end
     -- (13.32, the 20 Dec reports: "two separate Jack AI", "Jack frozen AI", "walks into me without attacking") my own Jack started the grab 2 times in 31 (both within 0.1 s); the other 29 he
     -- ran on his own AI for the whole 8 s beside the host's. With no grab of his own after LOCAL_GRAB_START_S he follows the host's again at once.
-    if GL.quick and not GL.mine and now - GL.at > ((enemy.grabber(root.name) or {}).start or (CFG.eanim and CFG.eanim.LOCAL_GRAB_START_S) or 1.2) then
+    if GL.quick and not GL.mine and now - GL.at > (GL.leg and CFG.legv.START_S or (enemy.grabber(root.name) or {}).start or (CFG.eanim and CFG.eanim.LOCAL_GRAB_START_S) or 1.2) then
         GL.untilt = now
-        if not GL.both then net_send(enemy.hit.MSG, "o|" .. root.name) end -- (13.49)
+        if GL.leg then CFG.legv.done(root.name, false)
+        elseif not GL.both then net_send(enemy.hit.MSG, "o|" .. root.name) end -- (13.49)
         enemy.n_local_grab_gave_up = (enemy.n_local_grab_gave_up or 0) + 1
     end
+    if GL.leg then pcall(CFG.legv.tell, root, GL, now) end -- (13.9999) his half of it, for the host's screen
 end
 -- (13.70, 23 Dec, the owner as the joiner: "when he does a grab on the joiner then he teleports randomly around them") Three reports of that day were read and NONE has a grab of house Jack on the
 -- joiner in it (real_grabs and ordered_grabs all 0, Em3000 parked), so the cause is NOT proven. Read in the code: during the hold only my own game moves him; when it is over he was put on the host's
@@ -25630,6 +25635,9 @@ end
 -- at 1 (then you are down and there is no game over), so a game over that comes while you are not down and your health is above 1 is a
 -- scripted kill. (10.23: a game over that followed a grab call used to count too, but only while the execution test's log was ticked; that log is gone.)
 function death.looks_like_execution(now)
+    -- (13.9999, 27 Dec, the owner: "when the joiner dies from this it should count as an execution") the leg is off and Jack's scene is on: his kill, whatever the health says
+    local okl, leg = pcall(function() return CFG.legv.deadly() end)
+    if okl and leg then return true, "Jack's leg scene" end
     -- (12.74, 9 Dec, the owner: "When jack kills me with an insta kill from behind during the chainsaw fight it doesnt insta kill for [the other player]") A GAME OVER WHILE DOWN IS A FINISHING MOVE. The
     -- 7 Dec joiner file: down at 3901.0 (health held at 1), then the game ended at 3906.9 anyway (setGameOverFlag; "I held your health at 1 ... and the game still ended"): an enemy's kill that
     -- no hold stops. It was sent as an ordinary death, which only takes a partner who is down too. A game over while I am down (or in the second my down state was cleared for it), and not my
@@ -27236,6 +27244,7 @@ end
 function H.clamp_active(now)
     now = now or os.clock()
     if (death.now() ~= 4 and death.now() ~= 3) or not peer_present(now) then return false end -- (12.31: mode 3, the dead player who spectates, holds the health the same way)
+    if CFG.legcut.mine == 1 and CFG.legv.deadly() then return false end -- (13.9999) dying in Jack's leg scene is an execution: not held at 1 health
     if now < (pstat.no_hold_until or 0) then return false end -- we are killing the player on purpose (team wipe): don't undo it
     if CFG.mp.lobby4() then return CFG.mp.others_up() end -- (13.34) 3 or 4 players: held while anyone else is up; with everyone else down or dead it is a team wipe
     local r = pstat.remote
@@ -44127,6 +44136,11 @@ function GS.serve(key, list, now)
     if not cur then return false end
     if GS.scene_door(nm) then return GS.serve_scene(key, r, list, now) end -- (12.154)
     if nm == "800_ShutterOpen_Out" then return CFG.house.shutter(key, r, list, now) end -- (13.97)
+    if nm == "300_JackCutLeg" and CFG.legv then -- (13.9999) the joiner set the leg scene off: it is theirs
+        local okl, took = pcall(CFG.legv.heard, key, r, list, now)
+        if okl and took ~= nil then return took end
+        if not okl then CFG.legv.last_error = tostring(took):sub(1, 160) end
+    end
     local ron = GS.run_on(nm)
     if ron then return GS.serve_run(key, r, list, now, ron) end -- (12.155)
     if GS.end_only(nm) then -- (12.101) a one-shot script: put mine at the end the other game reached, from wherever it is
@@ -49325,6 +49339,7 @@ function A.strike_tick(now)
     pcall(A.ff.host_tick, now, rp) -- (13.13)
     for name, pk in pairs(A.pick) do
         local r = pk.root
+        if CFG.legv and CFG.legv.holds(name) then r = nil end -- (13.9999) he only shows what the joiner's own Jack does: that is no hold of his
         -- (12.96, the owner: "jack just froze after trying to turn my camera around"; the joiner's file: "the host's grab CommonTurn_EM (Turn) played here too" at 590.9 and over only at
         -- 636.2 when the host's Jack was parked) A GRAB NEEDS THE HOST'S OWN PLAYER: an enemy that starts one of its grabs (its layer jacked to one of its own grab halves) while going for
         -- the stand-in has nobody real to grab and stays in it. It is given back to me at once and kept on me for GRAB_BLOCK_S.
@@ -49341,6 +49356,7 @@ function A.strike_tick(now)
                     if now >= (pk.shown_until or 0) then pcall(A.rg.tell, name, g, pk) end
                 end
                 pk = nil
+            elseif okg and g and CFG.legv and CFG.legv.is(g) and CFG.legv.caught(name, r, now) then pk = nil -- (13.9999) the leg scene: the joiner's own Jack does it, he does not turn to the host
             elseif okg and g then
                 A.grab_block = A.grab_block or {}
                 A.grab_block[name] = now + A.GRAB_BLOCK_S
@@ -49985,6 +50001,7 @@ function A.update(now)
                     if want ~= "me" then A.n.jack_kept = (A.n.jack_kept or 0) + 1 end
                     want, pk.coin_until, pk.near_since = "me", nil, nil
                 end
+                if CFG.legv and CFG.legv.on_name(r.name) and not who.slot then want, pk.coin_until, pk.near_since = "them", nil, nil end -- (13.9999) the leg scene is the joiner's
                 local jack = A.cj.is(r.name)
                 if jack then -- (13.22) see A.cj
                     local okj, why = pcall(A.cj.why_me, r, pk, now)
@@ -61416,7 +61433,247 @@ function LC.update(now) -- every frame
         if not ok then LC.fail(e) if LC.props[kind] then LC.props[kind].en = nil end end
     end
 end
-function LC.report() return { about = "13.94: Jack's leg scene", mine = LC.mine, theirs = LC.theirs, shown = LC.shown, counts = LC.n, last_error = LC.last_error, log = LC.lines } end
+function LC.report() return { about = "13.94: Jack's leg scene", mine = LC.mine, theirs = LC.theirs, shown = LC.shown, counts = LC.n, last_error = LC.last_error, log = LC.lines, victim = CFG.legv and CFG.legv.report() or nil } end
+end
+
+-- (13.9999, 27 Dec, the owner: "When the joiner gets the leg cutoff scene, jack should stay on them, the correct animations should play for host too", "Jack stops the leg cutoff for joiner to get the host",
+-- "the bottle didn't get put down") THE LEG SCENE BELONGS TO WHOEVER SET IT OFF. PROVEN by the 24 Dec 22:21 pair (13.95): the joiner put the key in the hatch, the host was told (300_JackCutLeg, host 1105.9) and his
+-- Jack got the order. The order is for the player of his own game, and jack_keep holds him on the host: no scene for the joiner; the next time the host set it off and lost the leg. A leg hold that did land on the
+-- joiner's stand-in was taken away 0.1 s later ("only the host's player can be grabbed") and he went for the host: that is "stops ... to get the host".
+-- READ in re7.exe: the whole scene is ONE hold (app.Em3000Grapple, kind Chapter3Battle1CutLeg: the cut, the bottle put down, the wait, the healing), and it goes on by the bag of the one he holds (processCutLegLoop:
+-- Inventory.getTotalStackNum) and their leg (processCutLegRecoveryLoop). The stand-in has neither, so the host's Jack can not do it there, and the joiner's own Jack must do all of it.
+-- How it goes now (two players): the joiner sets it off -> the host's Jack walks to the joiner instead (no order) -> beside them the joiner is told ("v") -> the joiner's own Jack does the hold on the joiner's own
+-- player (enemy.order_grab, as his other holds since 13.49) -> the host's Jack is only a picture of him meanwhile: his AI off, his place (enemy.hold), his half of the hold and his clips from the joiner ("c").
+-- THE WAYS OUT, so that he never stands there for good: nobody reached in GO_S, the joiner down / dead / gone under the floor / disconnected, a load, no word for SILENT_S, the hold over ("o"), HELD_S. Each gives
+-- him his AI back and the ordinary fight goes on; the scene is not forced on the host. NOT RUN in a game.
+CFG.legv = { on = true, MSG = 94, TAG = "Chapter3Battle1CutLeg_EM", GO_S = 25, NEAR_M = 2.2, ANSWER_S = 4.5, SILENT_S = 2.5, HELD_S = 240, START_S = 3.5, PLACE_M = 8, at = -100, over_at = -100, lines = {}, n = {} }
+do
+local LV = CFG.legv
+function LV.bump(k) LV.n[k] = (LV.n[k] or 0) + 1 end
+function LV.note(t)
+    LV.lines[#LV.lines + 1] = string.format("%.1f %s", os.clock(), t)
+    while #LV.lines > 30 do table.remove(LV.lines, 1) end
+    pcall(say, "leg scene: " .. t)
+end
+function LV.kind() -- the number of this hold, by its name
+    if LV.kind_no == nil then
+        local ok, v = pcall(function() return tonumber(sdk.find_type_definition("app.Em3000.Action.Grapple.Type"):get_field("Chapter3Battle1CutLeg"):get_data(nil)) end)
+        LV.kind_no = ok and v or false
+    end
+    return LV.kind_no or nil
+end
+function LV.is(g) return tostring(g or ""):find("^Chapter3Battle1CutLeg") ~= nil end
+function LV.flag(name) return CFG.miawalk.flag(name) == true end
+function LV.off_place(p) -- metres from the scene's own spot by the hatch (it is played there), or nil
+    local ok, q = pcall(function() return scene_object():call("findGameObject(System.String)", "CutLegPos"):call("get_Transform"):call("get_Position") end)
+    return ok and q and p and CFG.tgt.dist2d(p, q.x, q.z) or nil
+end
+function LV.deadly() -- my leg is off and the scene is on: a death now is Jack's (death.looks_like_execution, clamp_active)
+    return CFG.legcut.mine == 1 and LV.flag("c03_1_JackCutLegStart") and not LV.flag("c03_1_Main_GoDownUnderFloor")
+end
+----- the host
+function LV.on_name(name) return LV.st ~= nil and LV.name == name end -- he goes for the joiner, whatever the other rules say
+function LV.holds(name) return LV.st == "held" and LV.name == name end -- he is only a picture of theirs
+function LV.why_not(now) -- the joiner can not be the one (nil = can)
+    local r = pstat.remote
+    if not LV.on or state.role ~= "host" then return "off" end
+    if CFG.mp.lobby4() then return "3 or 4 players" end
+    if not peer_present(now) then return "the other player is not here" end
+    if CFG.busy and CFG.busy.busy then return "a load" end
+    if r and r.downed and now - r.at < 10 or CFG.dw.remote_dead(now) then return "the other player is down" end
+    if LV.flag("c03_1_Main_GoDownUnderFloor") then return "somebody is under the floor" end
+    return nil
+end
+function LV.root()
+    for _, r in ipairs(enemy.roots or {}) do if r.name == LV.name and not r.spawn then return r end end
+end
+function LV.jack() -- the Jack of the house who is awake, nearest to the joiner
+    local _, rp = CFG.tgt.positions()
+    local best, bd
+    for _, r in ipairs(CFG.tgt.roots()) do
+        if tostring(r.name):match("^[Ee]m3000") and r.go then
+            local ok, d = pcall(function()
+                if r.go:call("get_Update") ~= true or r.go:call("get_Draw") ~= true then return nil end
+                local p = r.go:call("get_Transform"):call("get_Position")
+                return CFG.tgt.dist2d(rp, p.x, p.z)
+            end)
+            if ok and d and (not bd or d < bd) then best, bd = r, d end
+        end
+    end
+    return best, bd
+end
+function LV.begin(name, now, how)
+    LV.st, LV.name, LV.since, LV.next_ask, LV.asked = "go", name, now, now, 0
+    LV.bump("begun")
+    LV.note(string.format("%s: %s: he goes for them, not for me", name, how))
+end
+function LV.heard(key, r, list, now) -- the joiner's 300_JackCutLeg took a step (GS.serve). false = dealt with; nil = the old way
+    local s = list[1]
+    local cur = CFG.gsync.state(r.fsm)
+    if not s or state.role ~= "host" or not cur or cur:match("End$") or not (tostring(s.to):match("End$") or s.to == "CutLegOrder") then return nil end
+    local why = LV.why_not(now) or not LV.kind() and "the hold has no number" or LV.st and "it is on already" or (LV.flag("c03_1_JackCutLegStart") and "it was played")
+    local j, d
+    if not why then
+        j, d = LV.jack()
+        if not j then why = "no Jack is awake here" end
+    end
+    if why then LV.note("the other player set it off, the old way: " .. tostring(why)) return nil end
+    for _ = 1, #list do table.remove(list, 1) end
+    CFG.gsync.put(r.fsm, "StateEnd") -- (its order would send him after me)
+    r.forced_to, r.forced_at, r.follow_until = "StateEnd", now, now + (CFG.gsync.FOLLOW_S or 0)
+    LV.begin(j.name, now, string.format("the other player set the scene off, he is %.1f m from them", d))
+    return false
+end
+function LV.caught(name, r, now) -- his leg hold began on the stand-in: it is theirs to play. true = dealt with
+    if LV.st == nil then
+        if LV.why_not(now) or not LV.kind() then return false end
+        LV.begin(name, now, "his leg hold took their stand-in")
+    end
+    if LV.name ~= name then return false end
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function() pcall(function()
+        local g = enemy.grab_part(r.go, name)
+        if g:call("get_isGrapple") == true then g:call("endGrapple") end
+    end) end
+    return true
+end
+function LV.take(now) -- my Jack becomes the picture of theirs
+    local root = LV.root()
+    if not root then return false end
+    LV.st, LV.held_at, LV.last, LV.root_held = "held", now, now, root
+    if CFG.aim.grab_watch then CFG.aim.grab_watch[LV.name] = nil end
+    pcall(tracer.crumb, "own", "the leg scene: my Jack's AI off")
+    LV.off = enemy.drive_off(root)
+    pcall(tracer.crumb, "clean", "the leg scene")
+    LV.bump("held")
+    LV.note(string.format("%s: their own Jack has them; mine shows it (%d parts of his AI off)", LV.name, #LV.off))
+    return true
+end
+function LV.finish(why, now, loaded)
+    local held, name = LV.st == "held", LV.name
+    if held and not loaded then
+        pcall(CFG.eanim.release, name, "the leg scene is over")
+        for _, comp in ipairs(LV.off or {}) do pcall(function() comp:call("set_Enabled", true) end) end
+        enemy.hold.at[name] = nil
+    elseif held then CFG.eanim.recs[name] = nil end -- (the load took his body with it)
+    LV.st, LV.off, LV.e, LV.root_held = nil, nil, nil, nil
+    LV.bump(held and "ended" or "not_played")
+    LV.note(string.format("%s: %s%s", tostring(name), why, held and ": he is mine again" or ": no leg scene, he fights on"))
+end
+function LV.host_tick(now)
+    if LV.st == nil then return end
+    if CFG.busy and CFG.busy.busy then LV.finish("a load", now, true) return end
+    if state.role ~= "host" or not peer_present(now) then LV.finish("the other player is gone", now) return end
+    if LV.st == "held" then
+        local root = LV.root()
+        if not root or root.go ~= LV.root_held.go and root.go:get_address() ~= LV.root_held.go:get_address() then LV.finish("he is not here any more", now, true) return end
+        if now - LV.last > LV.SILENT_S then LV.finish("no word from their game", now) return end
+        if now - LV.held_at > LV.HELD_S then LV.finish("it lasted too long", now) return end
+        if LV.e and now - (LV.drawn_at or -100) >= 0.05 then
+            LV.drawn_at = now
+            local ok, err = pcall(CFG.eanim.step, LV.name, { go = root.go, xf = root.xf }, LV.e, now)
+            if not ok then LV.bump("clip_errors") LV.last_error = tostring(err):sub(1, 160) end
+        end
+        return
+    end
+    local why = LV.why_not(now)
+    if why then LV.finish(why, now) return end
+    if now - LV.since > LV.GO_S then LV.finish(string.format("not begun in %d s (asked %d times, last: %s)", LV.GO_S, LV.asked, tostring(LV.refused or "he never got to them")), now) return end
+    local pk = CFG.aim.pick and CFG.aim.pick[LV.name]
+    if pk then pk.no_grab_until = now + 1 end -- (no other hold on the way)
+    if LV.st == "asked" then
+        if now - LV.asked_at > LV.ANSWER_S then LV.st, LV.refused = "go", "no answer" end
+        return
+    end
+    if now < LV.next_ask or now - LV.at < 0.1 then return end
+    LV.at = now
+    local root = LV.root()
+    local _, rp = CFG.tgt.positions()
+    if not (root and rp) or CFG.aim.grab_watch and CFG.aim.grab_watch[LV.name] then return end
+    local p = root.xf:call("get_Position")
+    if (CFG.tgt.dist2d(rp, p.x, p.z) or 99) > LV.NEAR_M then return end
+    LV.st, LV.asked_at, LV.asked = "asked", now, LV.asked + 1
+    net_send(LV.MSG, "v|" .. LV.name)
+end
+----- the joiner
+function LV.victim(name, now) -- "v": he is beside me
+    if state.role == "host" then return end
+    local why, root
+    for _, r in ipairs(enemy.local_roots or {}) do if r.name == name and not r.spawn then root = r end end
+    local me = state.local_pos
+    if not LV.kind() then why = "no such hold"
+    elseif not (root and me) then why = "no copy of him here"
+    elseif (CFG.dw and CFG.dw.dead) or pstat.downed == true then why = "I am down"
+    elseif (CFG.legcut.mine or 0) ~= 0 then why = "my leg was off already"
+    elseif enemy.grab_local then why = "another hold is on"
+    elseif CFG.guard and CFG.guard.why(now) then why = "a cutscene or a load"
+    elseif (LV.off_place(me) or 0) > LV.PLACE_M then why = "I am not at the hatch"
+    else
+        local p = root.xf:call("get_Position")
+        if (CFG.tgt.dist2d(me, p.x, p.z) or 99) > LV.NEAR_M + 1.8 then why = "he is not beside me here" end
+    end
+    if why then LV.bump("refused") LV.note("not now: " .. why) net_send(LV.MSG, "n|" .. name .. "|" .. why) return end
+    enemy.grab_local = { name = name, at = now, untilt = now + 8, grab = LV.TAG, quick = true, leg = true }
+    pcall(enemy.grab_net.start, now)
+    local rec = CFG.eanim.recs and CFG.eanim.recs[name]
+    if rec and rec.grab then pcall(CFG.eanim.grab_stop, rec, name, "my own game does the leg scene") end
+    LV.bump("mine")
+    LV.note(name .. ": the leg scene is mine: my own Jack does it")
+end
+function LV.holding(root) -- is my own Jack in it (enemy.grab_run)
+    if enemy.grab_part(root.go, root.name):call("get_isGrapple") == true then return LV.TAG end
+    local g = enemy.read_grab(root)
+    return LV.is(g) and g or nil
+end
+function LV.tell(root, GL, now) -- every frame my own Jack is mine (enemy.grab_run)
+    if not GL.mine or GL.over then return end
+    if not GL.told_begun then GL.told_begun, GL.begun_at = true, now net_send(LV.MSG, "b|" .. root.name) end
+    -- the scene's own flag comes with his order in the normal game: the bottle, the door and jack_keep go by it
+    if not GL.flagged and now - GL.begun_at > 1.5 then GL.flagged = true LV.need_flag("c03_1_JackCutLegStart") end
+    if now - (GL.clip_at or -100) < 0.1 then return end
+    GL.clip_at = now
+    local bank, mid, frame = read_motion(root)
+    local g = enemy.read_grab(root)
+    if frame ~= frame then frame = 0 end
+    net_send(LV.MSG, string.format("c|%s|%s|%d|%d|%.1f", root.name, LV.is(g) and g or "-", math.floor(bank or 0), math.floor(mid or 0), frame or 0))
+end
+function LV.need_flag(name)
+    if LV.flag(name) then return end
+    local e = CFG.sflags and CFG.sflags.vars and CFG.sflags.vars[name]
+    LV.note(name .. " did not come by itself: switched on (" .. (e and CFG.sflags.write_true(e, name) and "ok" or "failed") .. ")")
+end
+function LV.done(name, began) -- it is over, or never began (enemy.grab_run)
+    net_send(LV.MSG, (began and "o|" or "n|") .. name .. (began and "|over" or "|my Jack did not begin"))
+    LV.bump(began and "played" or "not_begun")
+    LV.note(name .. (began and ": the leg scene is over, he follows the host's again" or ": my own Jack did not begin it"))
+    if began then LV.end_flag_at = os.clock() + 3 end
+end
+function LV.receive(p)
+    local now, k, name, rest = os.clock(), tostring(p):match("^(%a)|([%w_]+)|?(.*)$")
+    if not k then return end
+    if k == "v" then LV.victim(name, now) return end
+    if state.role ~= "host" then return end
+    if k == "n" and LV.st == "asked" and LV.name == name then
+        LV.st, LV.next_ask, LV.refused = "go", now + 1, rest
+    elseif k == "o" and LV.st and LV.name == name then LV.over_at = now LV.finish("the hold is over in their game", now)
+    elseif k == "b" or k == "c" then
+        -- (after a gap in the connection he is taken again: their Jack still has them)
+        if LV.st ~= "held" and (LV.st or now - LV.over_at > 1) and not LV.why_not(now) then LV.name = name if not LV.take(now) then LV.st = nil return end end
+        if LV.st ~= "held" or LV.name ~= name then return end
+        LV.last = now
+        local g, b, m, f = rest:match("^([^|]+)|(%-?%d+)|(%d+)|(%-?[%d%.]+)$")
+        if g then LV.e = { grab = g ~= "-" and g or nil, bank = tonumber(b), motion = tonumber(m), frame = tonumber(f), frame_at = now, alive = true } end
+    end
+end
+function LV.update(now)
+    if state.role == "host" then LV.host_tick(now) return end
+    if LV.st then LV.st, LV.off = nil, nil end
+    if LV.end_flag_at and now > LV.end_flag_at then -- without it Jack would count as "in the leg scene" for good (CFG.aim.jack_keep)
+        LV.end_flag_at = nil
+        if CFG.legcut.mine == 2 then LV.need_flag("c03_1_JackCutLegEnd") end
+    end
+end
+function LV.report() return { about = "13.9999: the leg scene for the joiner", state = LV.st, kind = LV.kind_no, counts = LV.n, last_refusal = LV.refused, last_error = LV.last_error, log = LV.lines } end
+net_on(LV.MSG, function(p) local ok, e = pcall(LV.receive, p) if not ok then LV.last_error = tostring(e):sub(1, 160) end end)
 end
 
 ----------------------------------------------------------------------------------------------
@@ -65541,6 +65798,7 @@ function CFG.eanim.update(now)
     local why = A.idle_reason(now)
     A.idle_why = why or "playing"
     if why then
+        if why == "this game is the host" and CFG.legv and CFG.legv.st == "held" then return end -- (13.9999) my Jack shows the joiner's leg scene
         if next(A.recs) then A.release_all(why) end
         return
     end
@@ -65977,6 +66235,7 @@ re.on_frame(function()
     pcall(CFG.aim.update, now) -- (12.76: the host's enemies going for the stand-in)
     pcall(CFG.aim.share, now) -- (12.84: who they go for, to the joiner's screen)
     pcall(CFG.gsync.update, now) -- (12.82: the level's state machines, step for step)
+    do local okv, ev = pcall(CFG.legv.update, now) if not okv then CFG.legv.last_error = tostring(ev):sub(1, 160) end end -- (13.9999: whose leg scene it is)
     do local okh, eh = pcall(CFG.house.update, now) if not okh then CFG.house.last_error = tostring(eh):sub(1, 160) end end -- (13.97: guest house and main house)
     pcall(CFG.own.update, now, dt) -- (10.18: the enemy hand-over: off unless the box is ticked)
     pcall(CFG.own.silence_tick, now) -- (12.141 Fix 2) read-only silence watchdog. CFG.own and not O here: the local O from line 38300 is out of scope down here, so O would read as a global nil and pcall would swallow it. Its OWN call site on purpose: O.update returns early when the hand-over box is off, and the box is off by default, so a watchdog inside it would be silent in exactly the state we need to observe.
