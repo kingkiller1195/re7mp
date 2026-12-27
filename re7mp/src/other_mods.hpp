@@ -48,6 +48,12 @@ inline std::string json_text(const std::string& s) {  // file names: quotes and 
     }
     return o;
 }
+// (13.102, 27 Dec, seen in a real folder) REFramework's own scripts for other games: they come with it and stop in their first lines when the game is not theirs.
+inline bool reframework_script(const std::string& name) {
+    for (const char* n : {"re2_sharpness_removal.lua", "re2_smooth_movement.lua", "re2_vr_crosshair.lua", "re2_vr_grenade.lua", "re2_vr_melee.lua", "re4_vr_crosshair.lua", "re8_vr.lua"})
+        if (name == n) return true;
+    return false;
+}
 // The files directly in a folder. A folder that is not there is an empty one.
 inline std::vector<std::filesystem::path> files_in(const std::filesystem::path& dir) {
     std::vector<std::filesystem::path> out;
@@ -70,7 +76,7 @@ inline OtherMods find_other_mods(const std::filesystem::path& game) {
     for (const auto& p : files_in(autorun)) {
         const std::string name = low(p.filename().u8string()), rel = "reframework/autorun/" + p.filename().u8string();
         if (!ends(name, ".lua")) continue;  // "x.lua.off" is not run
-        if (name == "re7mp.lua" || name == "re7mp_probe.lua" || name == "re7mp_vr.lua" || name == "biorand7.lua" || name == "re8_vr.lua") continue;
+        if (name == "re7mp.lua" || name == "re7mp_probe.lua" || name == "re7mp_vr.lua" || name == "biorand7.lua" || reframework_script(name)) continue;
         if (vr_reloaded && starts(name, "re7_")) continue;
         (coop_script(name) || our_script_inside(p) ? r.breaks : r.maybe).push_back(rel);
     }

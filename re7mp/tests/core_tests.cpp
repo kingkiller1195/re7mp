@@ -7090,6 +7090,7 @@ static void test_other_mods(const fs::path& tmp) {  // (13.999994)
     CHECK(find_other_mods(game).none());  // no folder at all
     // a normal install, with BioRand and REFramework.NET: silent
     for (const char* n : {"re7mp.lua", "re7mp_probe.lua", "BioRand7.lua", "re8_vr.lua"}) write_text(run / n, "re7mp_body");
+    for (const char* n : {"re2_sharpness_removal.lua", "re2_smooth_movement.lua", "re2_vr_crosshair.lua", "re2_vr_grenade.lua", "re2_vr_melee.lua", "re4_vr_crosshair.lua"}) write_text(run / n, "--");  // (13.102) REFramework's
     write_text(run / "re7mp" / "vr.lua", "x");
     write_text(run / "coop_old.lua.off", "x");
     write_text(plug / "REFramework.NET.dll", "x");

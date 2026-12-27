@@ -16739,7 +16739,7 @@ do
             env.files["re7mp/lastcall.json"] = { stage = "clean", call = "the forced event call returned", session = 1, time = os.time() - 40, clock = 5 }
         end })
         local fn = fdbg(en)
-        check(fn.previous_session_ended_while_playing == "c01e04_00" and fn.on_the_not_played_list.c01e04_00:find("within 90 s", 1, true), "(9.32 force) a session that ended within 90 s of a played cutscene blames it, even though the last breadcrumb said 'clean'")
+        check(fn.previous_session_ended_while_playing == "c01e04_00" and fn.on_the_not_played_list.c01e04_00:find("within 20 s", 1, true), "(9.32 force) a session that ended within 20 s of a played cutscene blames it, even though the last breadcrumb said 'clean'")
     end
     do -- a state file that is garbage
         local en = fworld("join", { prep = function(env) env.files["re7mp/forcestate.json"] = { session = 1, forcing = "../../etc/passwd" } end })

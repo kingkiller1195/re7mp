@@ -22,4 +22,5 @@ L = new(); L.execute("R.shared_at, R.pending_at, B.busy, B.shut_started = 10, 10
 L.execute("R.pending_at, B.busy, B.shut_started = nil, true, 13 S.forget_tick(14.1)"); ok(L.eval("left()") == 0, "but in its own load")
 L = new(); L.execute("R.shared_at, B.busy, B.shut_started = 10, true, 10.1 S.forget_tick(10.3) B.busy, B.ended_at = false, 10.6 S.forget_tick(10.6)"); ok(L.eval("left()") == 0, "a load shorter than a second")
 L = new(); L.execute("TITLE = true S.forget_tick(1)"); ok(L.eval("left()") == 0, "the title screen"); L.execute("fill() S.forget_tick(2)"); ok(L.eval("left()") == 5, "once for each visit")
+L = new(); L.execute("CLEARED = nil S.force_clear = function(w) CLEARED = w S.standing = nil end S.standing = 'c03e01_00' TITLE = true S.forget_tick(1)"); ok(L.eval("CLEARED") == "the title screen", "(13.102) the title takes the crash mark of a scene away")
 print("all fine" if not bad else f"{bad} failed"); raise SystemExit(bad and 1 or 0)

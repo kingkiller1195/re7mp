@@ -1,5 +1,19 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 27 Dec, Claude A: 13.102, the four findings below fixed. Pushed, NOT released, tried in two copies
+
+| Bug | Cause | Changed | Seen |
+|---|---|---|---|
+| **A scene refused for a whole session** | RE7 closed within 90 s of a scene played for the other player counted as a crash | `FORCE_VERIFY_S` 90 -> 20; the title screen and a Retry take the mark away (`forget_played`) | closed 28 s after the talk, came back: given again. Title within seconds: mark gone. Closed within seconds: still refused next time, as meant |
+| **Mia's hair before her own eyes** | PROVEN: she has two bodies, and for Pl2100 her hair (`pl2120`) was put on my own body; for Pl2000 it was left out | `pl2120` in `S.HEADS` | made to happen by choosing that body, then gone. (Corrects yesterday's note: not the dinner, but the body the game's Mia has there) |
+| **Downed lines over each other** | both countdowns at y 190, "YOU ARE DOWN" 214, revive 220 | rows 190, 214, 238; no revive line while I am down myself; nothing over the death screen | both down, death screen |
+| **False alarm about other mods** | REFramework's `re2_*` / `re4_*` scripts, which stop in their first lines in RE7 (READ) | `reframework_script` in `other_mods.hpp` | `RE7MP_ONLY_MODS` only, not in the launcher's window |
+
+- Checks: the three script checks, `lua_13101_retry.py` (title takes the mark away), `lua_13999993_fixes.py`, `lua_other_mods.py`; launcher built, mods and installer tests. `lua_smoke.lua` was changed for the 20 s but not run.
+- **Cost:** a crash 20 to 90 s into such a scene no longer keeps it away in the next session.
+- **NOT tried:** one player down and the other helping (their rows did not change), a real connection, 3 or 4 players.
+- Rig: `talkA.sh`, `pieces.lua`.
+
 ## 27 Dec, Claude A: the untested parts of alphas 81 to 83 tried in two copies. No code changed
 
 | Tried | Seen |
