@@ -6,7 +6,7 @@ MOCK = r'''
 T=100 sent={} calls={} os.clock=function() return T end say=function() end net_send=function(k,t) calls[#calls+1]="net "..k.." "..t end
 peer_present=function() return true end DEATH_MSG=4 death={now=function() return 4 end,mode=4,exec_wipe=true,suppress_until=0,sent=0,exec_sent=0} pstat={}
 RE7={kill_local_player=function() calls[#calls+1]="game over" return true end}
-sdk={typeof=function(n) return n end} me={} player_object=function() return me end
+sdk={typeof=function(n) return n end,find_type_definition=function() return {get_method=function() return 1 end} end,hook=function() end} scene_object=function() return nil end me={} player_object=function() return me end
 px,frame,hid,tape=1,0,false,true
 pos={call=function(_,k) return {x=px,y=0,z=0} end}
 layer={call=function(_,k) return frame end} motion={call=function() return layer end} go={call=function() return motion end}
