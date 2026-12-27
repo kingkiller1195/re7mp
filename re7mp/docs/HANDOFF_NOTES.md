@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 27 Dec, Claude A: 13.99999, bug list chapter 4 (Lucas's testing area), Lucas's two TVs. Tried in two copies, no play session yet
+## 27 Dec, Claude A: 13.99999, bug list chapter 4 (Lucas's testing area), Lucas's two TVs. = v0.13 alpha 79 on the owner's word. Tried in two copies, no play session yet
 
 Read: the 27 Dec 02:40 pair (13.99991, the birthday puzzle from both sides; joiner's clock = host - 49 s) and the level's files. SEEN = seen in two linked copies. Tests: `tools/lua_1399993_lucas.py`, `tools/lua_1397_owner.py`.
 

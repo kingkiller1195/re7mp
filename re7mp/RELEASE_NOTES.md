@@ -2,6 +2,29 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 79
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 79. This version is about Lucas's part of the game. We tried it in two linked copies of the game on one PC, not yet in a normal online session.
+
+**Lucas's TVs**
+
+- **The video no longer waits for anybody.** When one of you starts it, it keeps playing, whether the other player answers yes, no or nothing.
+- **Say yes (Y) and you join in the middle of the video**, at the same moment as the other player. At the first TV you sit down too. The screen can stay dark for up to 5 seconds before you see the picture.
+- **New: the second TV asks as well**, and at both TVs the question reaches you in another room.
+- **Please listen to the sound.** Our test copies have no sound, so tell us if the voices do not match the picture for the player who joins.
+
+**Birthday puzzle and the testing area**
+
+- **Fixed: a player got extra item slots for no reason.** The game has several backpacks, and the mod mixed them up.
+- **Fixed: the burning straw doll was invisible** in the other player's hand.
+- **Fixed: only the player who read the note on the burnt body could use the keypad.** Now one of you reading it is enough.
+- **The winding key disappears at once** when the other player takes it.
+- **The snake key:** the other player is now brought to the body more reliably, also shortly after a loading screen.
+
+**Known, not fixed**
+
+- The endless loading screen at the end of Daughters. If it happens to you, please use "Report a bug" while the game is still stuck, with both launchers open.
+
 ## v0.13 alpha 78
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 78. Most of this was tried in two linked copies of the game on one PC, but **not in a real session yet**. Press Delete when something goes wrong, then use "Report a bug".

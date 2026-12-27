@@ -10,11 +10,11 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 27 Dec, Claude A: 13.99999 pushed, NOT released (chapter 4, Lucas's TVs). START HERE
+### 27 Dec, Claude A: 13.99999 = v0.13 alpha 79 released (chapter 4, Lucas's TVs). START HERE
 
 - HANDOFF_NOTES, 13.99999. **Next:** the owner's playtest of Lucas's part (above all: are the TV's words in step for the one who joins); then the bug list, chapter 5 (ship) on, and Daughters (its endless loading screen needs a report from both players).
 - **Asked of the owner:** what "Happy birthday fix for inventory items?" means; is an item in a crate one for each or shared.
-- Next free: 13.999991, alpha 79 (ask), message kind 96.
+- Next free: 13.999991, alpha 80 (ask), message kind 96.
 
 ### 27 Dec, Claude A: 13.99998 = v0.13 alpha 78 released, tried in two copies, no play session yet
 
