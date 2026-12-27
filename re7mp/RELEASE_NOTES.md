@@ -2,6 +2,23 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 80
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 80. We tried it in two linked copies of the game on one PC, not yet in a normal online session.
+
+**Nine new characters under "Play as"**
+
+- **Lucas Baker, Alan Droney, Deputy Anderson and Jack from the chainsaw fight.**
+- **A man with a red beret, a worker with a gas mask, two of the ship's crew (orange and filthy), and an Umbrella soldier.** The soldier needs the Not a Hero DLC.
+- The other player sees you as them, and your own hands and body change too.
+- Both players need this version to see them. Jack has his voice; the others have no voice sounds.
+- Not tried yet: cutscenes, ladders and crouching as them, VR, and 3 or 4 players. Please tell us if something looks wrong.
+
+**Items and enemies**
+
+- **Fixed: a dropped item could land under a table**, so you only saw it after backing up. It now lands where you can see it, for example on top of the table.
+- **A dead Molded now falls in the same place in both games** and disappears at about the same time. Before, its body could lie a metre away and stay much longer for the player who joined.
+
 ## v0.13 alpha 79
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 79. This version is about Lucas's part of the game. We tried it in two linked copies of the game on one PC, not yet in a normal online session.

@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 27 Dec, Claude A: 13.999992, nine more characters to play as. Pushed, NOT released
+## 27 Dec, Claude A: 13.999992, nine more characters to play as. = v0.13 alpha 80 on the owner's word, no play session yet
 
 The owner: "Add all nine". `CFG.who.LIST` (files = true), `CFG.load.KNOWN`, `src/character.hpp`, `bot_logic.hpp`; the launcher's list is longer (22 entries, the box opens 420 high).
 
@@ -24,7 +24,7 @@ The owner: "Add all nine". `CFG.who.LIST` (files = true), `CFG.load.KNOWN`, `src
 - Launcher built; checks: Ethan's friend with the list of characters (`RE7MP_ONLY_BOT`, `test_character` is in it now), installer.
 - **Rig:** `nine.sh KEY...`, `pair.sh`, `face.sh`, `closeup.sh`, `owncam.sh` (my own body from outside), `launchview/chars.ps1`.
 
-## 27 Dec, Claude A: 13.999991, the General section of the bug list checked in two copies. Pushed, NOT released
+## 27 Dec, Claude A: 13.999991, the General section of the bug list checked in two copies. = v0.13 alpha 80 on the owner's word, no play session yet
 
 Test: `tools/lua_13999991_general.py`. No play session yet.
 

@@ -10,10 +10,10 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 27 Dec, Claude A: 13.999992 pushed, NOT released (nine more characters; goes out with 13.999991). START HERE
+### 27 Dec, Claude A: 13.999992 = v0.13 alpha 80 released (nine more characters, with 13.999991). START HERE
 
-- HANDOFF_NOTES, 13.999992 and 13.999991. **Next:** the owner's word on alpha 80 (both builds); their playtest; then the rest of General (list in 13.999991) and chapter 5 (ship) on.
-- Next free: 13.999993, alpha 80 (ask), message kind 96.
+- HANDOFF_NOTES, 13.999992 and 13.999991. **Next:** the owner's playtest; then the rest of General (list in 13.999991) and chapter 5 (ship) on.
+- Next free: 13.999993, alpha 81 (ask), message kind 96.
 
 ### 27 Dec, Claude A: 13.999991 pushed, NOT released (General section checked in two copies)
 
