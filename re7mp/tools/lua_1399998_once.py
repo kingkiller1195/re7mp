@@ -32,6 +32,6 @@ P = { get_field = function(_, f) if f == 'EnemyInstance' then return OUT end ret
 CFG = { deadhide = { rescue = function() end }, marg = { jobs = {} }, mold = { points = { { id = 'a', s = P } } }, molded = { ASK_EVERY = 2, ASK_FOR = 20, want = {}, asked_at = {}, n = { asked = 0, resets = 0 }, note = function() end, spawn_later = function() G = G + 1 SP = true end } } M = CFG.molded""")
 i = src.index("CFG.molded.ASK_FAST, CFG.molded.ASK_FAST_FOR"); L.execute(src[i:src.index("\nend\n", src.index("function CFG.molded.ask(now)")) + 5])
 L.execute("M.want.a = { since = 0, until_t = 20 } for i = 0, 12 do M.ask(i * 0.5) end"); ok(4 <= L.eval("G") <= 6 and L.eval("M.want.a ~= nil"), "marked as used but no body: asked again about every 1.2 s, not dropped for 30 s")
-L.execute("OUT = 1 M.ask(7) a = M.want.a"); ok(L.eval("a") is None, "its body is there: done")
+L.execute("OUT = 1 M.ask(8.1) a = M.want.a"); ok(L.eval("a") is None, "its body is there: done")
 ok(L.eval("M.ask_gap(8)") == 2, "nobody waits: every 2 s as before")
 print("all fine" if not bad else f"{bad} FAILED"); raise SystemExit(bad > 0)

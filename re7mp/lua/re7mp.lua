@@ -35345,6 +35345,8 @@ function CFG.molded.ask(now)
             inst, spawned = oki and inst or nil, oks and spawned == true
             if spawned and inst == nil and (w.resets or 0) < M.RESETS and now - (w.reset or -100) >= M.RESET_GAP then
                 w.reset, w.asked, w.resets = now, true, (w.resets or 0) + 1
+                -- (SEEN: 4 of 32 in the second wave got nothing for 20 s. The pool has 4 bodies; the one that had died at this place was never put back into it, and only the other branch asked for that)
+                if w.resets >= 2 then pcall(CFG.deadhide.rescue, id, now) end
                 pcall(tracer.crumb, "molded", "IsSpawned = false and requestSpawn " .. id)
                 pcall(p.s.set_field, p.s, "IsSpawned", false)
                 M.spawn_later(p.s)
