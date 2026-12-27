@@ -34056,11 +34056,20 @@ function CFG.molded.unpool(c)
     end
 end
 
+-- (13.9999, 27 Dec, the owner: "Game crashed on lucas trailer phone call") set_Parent ON A BODY THE GAME HAS DESTROYED FREEZES THE GAME FOR GOOD. The joiner's files: the level took the old house down
+-- (8057.5) while its insects were still copies, Em5520_79768d4b86ee could not be moved 5 times and was put back in its pool, and that set_Parent was the one access violation of the evening
+-- (re7.exe+24142fb); nothing of the mod or the game ran after that frame. Read in re7.exe: set_Parent holds the scene's transform lock (EnterCriticalSection at +2415e5f) and unlinks the body from a parent
+-- that is nil by then; the framework swallows the fault, so the lock is never given back and the next thread that needs it waits for ever. pcall does not help: ask first, for the body and for its pool.
+function CFG.molded.is_there(xf)
+    local ok, v = pcall(function() return xf:call("get_GameObject"):call("get_Valid") end)
+    return ok and v == true
+end
 function CFG.molded.repool(c)
     local M = CFG.molded
     local par = c.pool
     if not par then return end
     c.pool = nil
+    if not (M.is_there(c.xf) and M.is_there(par)) then M.n.repool_gone = (M.n.repool_gone or 0) + 1 return end -- (13.9999)
     local okp, now_par = pcall(function() return c.xf:call("get_Parent") end)
     if okp and now_par == nil and pcall(c.xf.call, c.xf, "set_Parent", par) then M.n.repooled = M.n.repooled + 1 end
 end
@@ -34353,6 +34362,12 @@ function CFG.molded.release(name, why)
     local c = M.copies[name]
     M.copies[name] = nil
     if c == nil then return end
+    if not M.is_there(c.xf) then -- (13.9999) taken down with its level: nothing is called on it any more (see repool)
+        M.kept[name] = nil
+        M.n.released, M.n.gone = M.n.released + 1, (M.n.gone or 0) + 1
+        M.note(string.format("%s: forgotten, the game has destroyed its body (%s)", name, why))
+        return
+    end
     pcall(M.weight_back, c) -- (13.49)
     pcall(tracer.crumb, "molded", "letting go of " .. name)
     -- (12.137, 13 Dec, the owner: "the cooler molded from the basement is not syncing") A MOLDED THE HOST STOPPED LISTING IS PARKED, NOT GIVEN ITS AI. The joiner's 12.134 file:
