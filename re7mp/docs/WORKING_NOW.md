@@ -20,7 +20,7 @@ The owner's words: go through the bug list (Google Doc "RE7 Chapters") up to the
 | `re7mp-x-guest` (`x-guest`) | gate button, fridge, tape ladder delay, breaking ladder, wet clothes, bolt cutters, knocking, angled ladder | 93 | in work |
 | `re7mp-x-garage` (`x-garage`) | sitting until the explosion, leg cut-off (2 lines), shutter, players in the car scene, the cop's kick | 94 | **merged into alpha** (27 Dec); question to the owner: what exactly is wrong with the bodies in the car scene |
 | `re7mp-x-jack` (`x-jack`) | table scene late, choppy missing leg, dog head shelf, shovel in hand, scissors without damage, scissors Jack's body | 95 | in work |
-| `re7mp-x-tape` (`x-tape`) | Marguerite on Mia's tape: spawns, seen behind debris, little hatch, noticing and teleporting | 96 | finished on its branch, one last check (an entrance running twice), then merge |
+| `re7mp-x-tape` (`x-tape`) | Marguerite on Mia's tape: spawns, seen behind debris, little hatch, noticing and teleporting | 96 | **merged into alpha** (27 Dec) |
 | `re7mp-x-marg` (`x-marg`) | spiders and flames, spider door scene, her bugs for the joiner, window grab, bugs freezing, freezing when dead | 97 | in work |
 | `re7mp-x-eve` (`x-eve`) | Molded round Eveline's room, piano / ball / dolls / teddy / Eveline, crash at Lucas's phone call | 98 | **merged into alpha** (27 Dec); left: run `check_states.py` once RE7 is closed |
 
