@@ -1,5 +1,20 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 27 Dec, Claude A: 13.99991, the Nightmare section of the owner's bug list. NOT run in a game, NOT released
+
+Read: the 27 Dec 01:24 report (both games 13.9998, both recordings; the joiner's clock + 8229.7 = the host's). Test: `tools/lua_1399991_nightmare.py`.
+
+- **"One gets grabbed, the other is forced into the grab" (PROVEN in the logs):** 7 times the host's own player was mounted by a Molded that was going for the joiner, and the joiner was told to be held as well. The host now asks the game whom the hold has (`EnemyGrappleBase.TargetObj`, `A.rg.whom`); if it is the host, the joiner is not told.
+- **"... and gets stuck" (PROVEN once, 1513 to 1539):** the host opened the workbench during a hold, the joiner's copy was "parked" with the joiner in its hands. A copy that holds me is not parked (`CFG.molded.holds_me`).
+- **Scrap (PROVEN):** a grinder emptied by its button never went across: the game does it in `app.Crusher.update`, the mod watched `collectJunkParts`. Only the 4 to 6 s correction worked, and it took the joiner's own scrap away. Now told at once (`addJunkParts`, then `updateJunkParts` with an empty pile); the correction comes after 1 to 2 s.
+- **Into the first compactor (PROVEN, 4 of 4):** it was the move to the other player after a load. None in Nightmare any more; elsewhere it waits while the other player is in a scripted move.
+- **Two Molded without collision (LIKELY):** the two the oil can killed came out again only healed. They get the game's own `recoveryAll` now, which switches the hit layers on again.
+- **Not on the list, PROVEN:** in the second wave the host had four Molded, the joiner none for over 2 minutes: dead bodies did not go back to the pool. Their pool is remembered (`M.pool_of`), and one still named by an old spawn point is given up when another needs a body (`CFG.deadhide.rescue`).
+- **An oil can counted twice:** the joiner's trap hits went across as their own. Left to the host's trap.
+- **The start message:** "a new game on Normal" while the host had picked a DLC: the word "dlc" came about 10 s late. Until it is there the text names both ways. An episode picked 5 s (was 15) after the DLC menu opened is held for both.
+
+**Read in the next report:** `health.nightmare` (scrap `mine` / `heard` / `emptied` / `set`: `set` should be small; `trap_owner`), `enemy_aim.real_grabs.counts.held_me`, `molded_copies.counts.molded_reset`, `dead_copies.molded_freed` / `rescued`, and that "nothing came out in 20 s" is gone. "Jack sync" (orange) was not touched.
+
 ## 13.9999 (27 Dec, v0.13 alpha 74, the owner's word, NOT run in a game), by Claude A: the owner's bug list, chapters 1 to 3 (all 39 lines before Lucas's section)
 
 Evidence: `bug report 20261227-005500 joiner.zip` (both on 13.9998, guest house attic to Lucas's phone call; joiner's clock = host + 55.9 s), the older logs, the level files, re7.exe. Everything below was only checked outside the game (`tools/lua_1399b_*.py`, stand-ins). "Proven" is about the cause, never about the fix. Longer notes per area: `C:\Mods\re7mpresources\out\findings\*.md` on the owner's PC.
