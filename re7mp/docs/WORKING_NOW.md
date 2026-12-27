@@ -10,7 +10,12 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 27 Dec, Claude A: 13.101 = v0.13 alpha 83 released, with 13.100 (a Retry forgets the played scenes). START HERE
+### 27 Dec, Claude A: alphas 81 to 83 tried further in two copies, four findings. START HERE
+
+- HANDOFF_NOTES, first entry. **Next:** finding 1 (a scene refused for a whole session), then 2 to 4; then the bug list (rest of General, chapter 5 on).
+- Next free: 13.102, alpha 84 (ask), message kind 96.
+
+### 27 Dec, Claude A: 13.101 = v0.13 alpha 83 released, with 13.100 (a Retry forgets the played scenes)
 
 - HANDOFF_NOTES, first two entries. **Next:** Jack after the crawlspace and the clone; then the bug list (rest of General, chapter 5 on).
 - Next free: 13.102, alpha 84 (ask), message kind 96.

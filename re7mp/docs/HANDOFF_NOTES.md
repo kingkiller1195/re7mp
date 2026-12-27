@@ -1,5 +1,26 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 27 Dec, Claude A: the untested parts of alphas 81 to 83 tried in two copies. No code changed
+
+| Tried | Seen |
+|---|---|
+| Both die near the cop, Retry on the death screen, the talk again (twice) | the joiner gets it 0.7 s after the host |
+| Second body (13.999993), as Lucas and Mia: two reloads, and the body let go while the player lives on (forced by a call) | hanging = pieces each time; `lived_through_a_load` 1, the old one taken down |
+| Jack at the hatch: dinner, chase, steps 200, 300 and 400 set by hand, the hatch's own trigger | he gives up 2 s after step 400 and is switched off and hidden in the host's game; gone in both |
+| The statue, forced (drawn while switched off) | hidden, hidden again, drawn when woken |
+| "Co-op saves" warning (state set to "failed") | 30 s in play; its start is under the speedrun box in a small window |
+| Launcher, other mods | the log line, on a real folder. `RE7MP_ONLY_MODS` passes. **The question at Start: NOT seen** |
+
+**Found, not changed:**
+
+1. **A softlock can repeat (first to fix).** `forcestate` / `FORCE_VERIFY_S`: RE7 closed within 90 s of a scene played for the other player = that scene is refused for the whole next session. SEEN after the rig closed a copy 81 s after the talk: the joiner was moved and not given it. A player who is stuck and closes the game does the same. Going back to the title, or a Retry, should clear the mark; closing is not yet told from a crash.
+2. **False alarm:** `other_mods.hpp` names scripts that seem to come with REFramework itself (`re2_sharpness_removal`, `re2_smooth_movement`, `re2_vr_*`, `re4_vr_crosshair`) as "may cause trouble". SEEN in one install; probably everybody's.
+3. **Mia's own hair** hung across her view after the dinner's chair, for minutes; not later. It is the hair piece (`re7mp_me2`); its joints read full size (0.11 to 0.2 m from the camera) also when nothing is seen, so why it showed is NOT known.
+4. The "you are down" and "revive" lines are printed over each other, and stay over the death screen.
+
+- **NOT tried:** a real connection, 3 or 4 players, a headset, Retry in the DLCs, croissant's real mod.
+- Rig: `copdeath.sh`, `mybody.lua`, `jrec.lua`, `jq.lua`, `hair.lua`, `hair1.lua`.
+
 ## 27 Dec, Claude A: 13.101, a Retry forgets the scenes that were played. = v0.13 alpha 83 with 13.100 on the owner's word, tried in two copies, no play session yet
 
 **Reproduced on 13.100:** the cop's talk, Retry, the host at the cop again 54 s after the first time: the joiner was neither moved nor given the talk. Two causes, both SEEN:
