@@ -10,10 +10,10 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 27 Dec, Claude A: 13.99996 pushed, NOT released, not run in a game. START HERE
+### 27 Dec, Claude A: 13.99996 = v0.13 alpha 77 released, not run in a game. START HERE
 
-- The birthday fire (proven), scene skip by both, voices of the chosen character, Molded that vanish for a moment: HANDOFF_NOTES, 13.99996. **Next:** the owner's word on a release, then a playtest: does the skip end scenes cleanly, are the voices heard (menu, "Hear").
-- Next free: 13.99997, alpha 77 (ask), message kind 96.
+- The birthday fire (proven), scene skip by both, voices of the chosen character, Molded that vanish for a moment: HANDOFF_NOTES, 13.99996. **Next:** the owner's playtest: does the skip end scenes cleanly, are the voices heard (menu, "Hear").
+- Next free: 13.99997, alpha 78 (ask), message kind 96.
 
 ### 27 Dec, Claude A: 13.99995 = v0.13 alpha 76 released (with 13.99992 to 13.99994).
 

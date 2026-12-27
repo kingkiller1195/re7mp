@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 27 Dec, Claude A: 13.99996, the birthday fire, scene skip by both, voices, Molded that vanish. Pushed, NOT released, NOT run in a game
+## 27 Dec, Claude A: 13.99996, the birthday fire, scene skip by both, voices, Molded that vanish. = v0.13 alpha 77 on the owner's word, NOT run in a game
 
 Read: the 27 Dec 02:40 pair (build 13.99991) and the 01:24 joiner file. Test: `tools/lua_1399996_voices.py`.
 

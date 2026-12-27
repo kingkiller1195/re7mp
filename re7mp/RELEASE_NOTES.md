@@ -2,6 +2,15 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 77
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 77. **None of this has been played yet**, so every line below still needs your test. Press Delete when something goes wrong, then use "Report a bug".
+
+- **The birthday room no longer always burns for the joiner.** After a load or a Retry, the joiner's game was told that the oil barrel was still open, so the cake set the room on fire every time. Other things that were wrong for the joiner after a Retry may be gone too.
+- **Skip a cutscene together.** When you are both in the same scene, press **Y**. Once both have pressed it, the scene runs very fast and without sound in both games, so nothing of the story is left out. Scenes in which you have to press something can't be skipped, and it is not there yet in the DLCs or with 3 or 4 players. If something is in the wrong place after a skip, please tell us which scene it was.
+- **The characters have voices.** The other player hears the character you have chosen when you are hurt, heal or kill an enemy. In the RE7 Multiplayer menu there are "Hear" buttons to try the sounds. Zoe and Clancy need Banned Footage, Chris needs Not a Hero and Joe needs End of Zoe. Grandma Eveline, Pete and Andre have no voice sounds in the game. Tell us which ones stay silent.
+- **Molded no longer vanish for a moment** in front of the joiner. Molded that are gone for longer are not fixed yet.
+
 ## v0.13 alpha 76
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 76. **None of this has been played yet**, so every line below still needs your test. Press Delete when something goes wrong, then use "Report a bug".
