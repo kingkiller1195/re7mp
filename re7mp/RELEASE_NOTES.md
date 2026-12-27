@@ -2,6 +2,19 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 82
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 82. The new warning passed our tests on files, but we have not seen it in the game yet.
+
+**New: a warning about other mods**
+
+- **Only use one co-op mod at a time.** Croissant's Resident Evil 7 co-op mod and this one cannot run together: you can get stuck in scenes, enemies can freeze and extra bodies can show up. Two of our testers had both installed.
+- **The launcher now looks for it.** If another co-op mod, or a second copy of this one, is in your RE7 folder, Start names the files and asks before it goes on. RE7 shows a red message as it starts, and again when you begin to play.
+- **What to do:** close RE7, take the named files out of the RE7 folder and start again. Both players should check. Nothing is removed for you.
+- **Other mods that may cause trouble** (scripts, plugins, and files that replace levels, enemies or animations) are named in the launcher's log and in a short orange message. You can still play with them. If something goes wrong, try without them first.
+- It cannot see mods packed inside a .pak file, or trainers that are programs of their own.
+- Bug reports now say which other mods were found.
+
 ## v0.13 alpha 81
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 81. These fixes come from a playtest report. **We have not tried them in the game yet**, so please send a bug report if one of them still happens.

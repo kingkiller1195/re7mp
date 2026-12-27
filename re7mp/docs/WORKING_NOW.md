@@ -10,10 +10,10 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 27 Dec, Claude (cloud session): 13.999994 on branch `claude/nifty-lamport-ogj8g7`, NOT on `alpha`, NOT released. START HERE
+### 27 Dec, Claude (cloud session): 13.999994 = v0.13 alpha 82 released. START HERE
 
-- HANDOFF_NOTES, 13.999994: a warning about other mods; the testers had croissant's mod installed too. **Next:** the owner's word for alpha 82; a clean playtest of the cop scene.
-- Next free: 13.999995, alpha 82 (ask), message kind 96.
+- HANDOFF_NOTES, 13.999994: a warning about other mods; the testers had croissant's mod installed too. **Next:** see the warning once on a real PC; a clean playtest of the cop scene (ours alone).
+- Next free: 13.999995, alpha 83 (ask), message kind 96.
 
 ### 27 Dec, Claude (cloud session): 13.999993 = v0.13 alpha 81 released
 

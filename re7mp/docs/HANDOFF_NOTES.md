@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 27 Dec, Claude (cloud session): 13.999994, a warning about other mods in the RE7 folder. NOT released, not seen in the game
+## 27 Dec, Claude (cloud session): 13.999994, a warning about other mods in the RE7 folder. = v0.13 alpha 82 on the owner's word, not seen in the game
 
 **The testers of the 21:26 report had croissant's RE7 co-op mod installed together with ours** (the owner, after alpha 81 was out). That report, and what 13.999993 concluded from it, must be read again with that in mind:
 
