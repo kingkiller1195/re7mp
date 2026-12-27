@@ -45,4 +45,27 @@ L.execute("for _ = 1, 2 do LOAD = true go(2) LOAD = false go() end"); ok(L.eval(
 L.execute("LOAD = true go(1) NOBODY = true LOAD = false go()"); ok(L.eval("drawn()") == 0 and L.eval("SKIN.on") is True, "back to Ethan during a load: none left, his skin is back")
 L.execute('NOBODY = false go() LOAD = true go(1) S.old[1].all[1].go.valid = false PL = object("Pl0000_new") SKIN = object("skin2") PL.comp = { get_field = function(_, f) return f == "UpperBodyMesh" and SKIN or nil end } LOAD = false go()')
 ok(L.eval("drawn()") == 1 and L.eval("S.n.old_gone") == 1, "a new player object that took the old body along: not touched, one new body")
+# --- Jack, switched off and drawn again
+L = lupa.LuaRuntime(unpack_returned_tuples=True)
+L.execute(OBJ + """T, N, REST = 100, 400, true os = { clock = function() return T end } state = { role = "host", local_pos = { y = -1 }, remote = { pos = { y = -1 } } } say = function() end tracer = nil
+J = object("Em3000_n2") ROOT = { name = "Em3000_n2", go = J } enemy = {}
+CFG = { busy = {}, guard = {}, miawalk = { flag = function(f) if f == "c03_1_JackRestMessageEnd" then return REST end return true end }, carsync = { story_number = function() return N end }, tgt = { roots = function() return { ROOT } end } }
+A = { release = function() end }""")
+L.execute(cut("A.UNDER_Y, A.UNDER_S", "A.jstuck = {"))
+L.execute("function run(s) for _ = 1, s * 20 do T = T + 0.05 A.under_tick(T) end end")
+L.execute("run(3)"); ok(L.eval("J.draw") is True and L.eval("J.up") is True, "awake and drawn: left alone")
+L.execute("J.up = false run(1)"); ok(L.eval("J.draw") is True, "switched off for a second: not touched yet")
+L.execute("run(2)"); ok(L.eval("J.draw") is False, "a statue: hidden")
+L.execute("J.draw = true T = T + 0.05 A.under_tick(T)"); ok(L.eval("J.draw") is False and L.eval("A.st.n.again") == 1, "drawn again by the game: hidden again in the next frame")
+L.execute("N = 500 J.draw = true run(1)"); ok(L.eval("J.draw") is False, "also at step 500")
+L.execute("J.up = true run(1)"); ok(L.eval("J.draw") is True and L.eval("next(A.st.hid)") is None, "the game wakes him: drawn again and let go")
+L.execute("J.up = false CFG.busy.ended_at = T run(6)"); ok(L.eval("J.draw") is True, "the first seconds after a Retry: not touched")
+# --- his "parked" mark
+L = lupa.LuaRuntime(unpack_returned_tuples=True)
+L.execute(OBJ + "state = { role = 'host' } say = function() end enemy = { vision_here = function() return false end } CFG = { jackdo = { park_hook = true }, tgt = { target_of = function() end } }")
+L.execute(cut("local function inactive_flags(e, motion, p)", "local function flags_reason").replace("local function inactive_flags", "function inactive_flags"))
+L.execute("function flags(name, motion, started, up, draw) local g = object(name) g.up, g.draw = up, draw return inactive_flags({ name = name, go = g, status = { get_field = function() return started end, call = function() end } }, motion, { x = 5, y = 0, z = 5 }) end")
+ok(L.eval("flags('Em3000', 100, false, true, true)") == 0, "Jack up, drawn and moving with isStarted off: not parked")
+ok(L.eval("flags('Em3000', 4294967295, false, true, true)") == 2 and L.eval("flags('Em3000', 0, false, false, true)") == 2 and L.eval("flags('Em3000', 120, true, false, false)") == 2, "no clip, asleep, or asleep and hidden: parked")
+ok(L.eval("flags('Em3100', 100, false, true, true)") == 2 and L.eval("flags('Em4460', 100, false, true, true)") == 0, "Marguerite and the small exploding ones: as before")
 print("all fine" if not bad else f"{bad} FAILED"); raise SystemExit(bad > 0)

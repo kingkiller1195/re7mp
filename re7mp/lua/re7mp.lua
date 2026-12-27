@@ -10762,7 +10762,8 @@ local function inactive_flags(e, motion, p)
         local ok, started = pcall(function() return e.status:get_field("<isStarted>k__BackingField") end)
         if ok and started == false then
             -- (14.01, SEEN in Not a Hero) the small exploding ones (Em4460) are up, drawn and go for somebody with this mark still off, and the joiner never got one: for them only the body itself counts
-            parked = not (tostring(e.name):match("^[Ee]m4460") and select(2, pcall(function() return e.go:call("get_Update") == true and e.go:call("get_Draw") == true end)) == true)
+            -- (13.999993, the 27 Dec 21:26 report) and the house Jack: after a shared Retry he walked about, drawn, for 70 s (host 502.9 to 573) and was told as "parked" all that time, so the joiner's copy did not follow him
+            parked = not ((tostring(e.name):match("^[Ee]m4460") or tostring(e.name):match("^[Ee]m3000") and motion ~= 4294967295) and select(2, pcall(function() return e.go:call("get_Update") == true and e.go:call("get_Draw") == true end)) == true)
         end
     end
     if e.spawn and not parked then -- (10.15) a Molded the game has put to sleep (no player near its zone): its object does not update, it is not there to fight
@@ -51537,14 +51538,61 @@ function A.ud_note(text)
     while #U.log > 10 do table.remove(U.log, 1) end
     pcall(say, "enemy aim: " .. text)
 end
+-- (13.999993, the 27 Dec 21:26 report: "Jack froze in the crawlspace part") SWITCHED OFF, AND DRAWN AGAIN. SEEN: the level switched him off at 365.1 (updating and drawing), and at 365.8 he was drawn again with his updating
+-- still off; we switched him off at 369.2, and at 369.8 the same: a statue at one spot for two minutes. WHO draws him is NOT known: no call of ours does it on the host. So a Jack who does not update is kept undrawn
+-- (looked at every frame once we have hidden him), and the moment the game wakes him he is drawn again: he is never left invisible and walking. From step 400 to 700, after he has given up.
+A.st = { WAIT_S = 1.5, LOAD_S = 8, seen = {}, hid = {}, n = { hidden = 0, again = 0, woken = 0 } }
+function A.statue_forget() if next(A.st.seen) or next(A.st.hid) then A.st.seen, A.st.hid = {}, {} end end
+function A.statue_keep() -- every frame, only for a Jack hidden here
+    local S = A.st
+    if next(S.hid) == nil then return end
+    if (CFG.busy and CFG.busy.busy) or state.role ~= "host" then A.statue_forget() return end
+    if CFG.guard and CFG.guard.cutscene and CFG.guard.cutscene(os.clock()) == true then return end
+    for a, h in pairs(S.hid) do
+        local ok = pcall(function()
+            local up, dr = h.go:call("get_UpdateSelf"), h.go:call("get_DrawSelf")
+            if up == true then
+                if dr == false then h.go:call("set_DrawSelf", true) end
+                S.hid[a], S.n.woken = nil, S.n.woken + 1
+                A.ud_note(h.name .. ": the game woke him: drawn again")
+            elseif dr == true then
+                h.go:call("set_DrawSelf", false)
+                h.n, S.n.again = h.n + 1, S.n.again + 1
+                if h.n <= 3 then A.ud_note(string.format("%s: drawn again by the game %.1f s after he was hidden, still not updating: hidden again (%d)", h.name, os.clock() - h.at, h.n)) end
+                h.at = os.clock()
+            end
+        end)
+        if not ok then S.hid[a] = nil end
+    end
+end
+function A.statue_look(now) -- twice a second: does one stand there drawn, but switched off?
+    local S = A.st
+    if CFG.busy and CFG.busy.ended_at and now - CFG.busy.ended_at < S.LOAD_S then S.seen = {} return end -- (a Retry puts him there for a few seconds before he wakes)
+    if CFG.guard and CFG.guard.cutscene and CFG.guard.cutscene(now) == true then S.seen = {} return end
+    local seen = {}
+    for _, r in ipairs(CFG.tgt.roots()) do
+        if tostring(r.name):match("^[Ee]m3000") and r.go then pcall(function()
+            if r.go:call("get_UpdateSelf") ~= false or r.go:call("get_DrawSelf") ~= true then return end
+            local a = r.go:get_address()
+            seen[a] = S.seen[a] or now
+            if now - seen[a] < S.WAIT_S or S.hid[a] then return end
+            A.release(r.name, nil)
+            r.go:call("set_DrawSelf", false)
+            S.hid[a], S.n.hidden = { go = r.go, name = r.name, at = now, n = 0 }, S.n.hidden + 1
+            A.ud_note(r.name .. ": switched off by the game but still drawn: hidden, until the game wakes him")
+        end) end
+    end
+    S.seen = seen
+end
 function A.under_tick(now)
+    pcall(A.statue_keep)
     local U, W = A.ud, CFG.miawalk
     if not W or now - (U.at or -100) < 0.5 then return end
     U.at = now
-    if (CFG.busy and CFG.busy.busy) or W.flag("c03_1_Main_GoDownUnderFloor") ~= true then U.since, U.set_at, U.parked = nil, nil, nil return end
+    if (CFG.busy and CFG.busy.busy) or W.flag("c03_1_Main_GoDownUnderFloor") ~= true then U.since, U.set_at, U.parked = nil, nil, nil A.statue_forget() return end
     local okn, n = pcall(function() return CFG.carsync.story_number() end)
     n = okn and tonumber(n) or nil
-    if not n or n < 400 or n >= 700 then return end
+    if not n or n < 400 or n >= 700 then A.statue_forget() return end
     local both = A.is_under(state.local_pos) and state.remote ~= nil and A.is_under(state.remote.pos)
     if W.flag("c03_1_JackRestMessageEnd") ~= true then
         U.since = both and (U.since or now) or nil
@@ -51557,6 +51605,7 @@ function A.under_tick(now)
         if ok then U.set_at = now end
         return
     end
+    pcall(A.statue_look, now) -- (13.999993)
     if U.set_at and not U.parked and now - U.set_at >= A.UNDER_PARK_S then
         U.parked = true
         if n >= 500 or not both then return end
@@ -51566,10 +51615,52 @@ function A.under_tick(now)
                 if okd and dr == true then
                     A.release(r.name, nil)
                     local ok = pcall(function() r.go:call("set_UpdateSelf", false) r.go:call("set_DrawSelf", false) end)
+                    if ok then pcall(function() A.st.hid[r.go:get_address()] = { go = r.go, name = r.name, at = now, n = 0 } end) end -- (13.999993) and kept so
                     A.ud_note(r.name .. ": still there " .. A.UNDER_PARK_S .. " s after that: switched off here (" .. (ok and "ok" or "failed") .. ")")
                 end
             end
         end
+    end
+end
+-- (13.999993, the same report) JACK IN ONE CLIP, ONLY WRITTEN DOWN: after the second Retry he played 10/17 ("look back") at one spot for a minute with both players within 2 m, awake and with a target. Why is not known. Host: the
+-- same clip and place for LONG_S with somebody within NEAR_M: his target, his think component's own true/false marks and numbers, and which parts are off. health.enemy_aim.jack_stuck.
+A.jstuck = { LONG_S = 10, NEAR_M = 3, at = -100, by = {}, log = {} }
+function A.jstuck_tick(now)
+    local J = A.jstuck
+    if now - J.at < 0.5 then return end
+    J.at = now
+    if (CFG.busy and CFG.busy.busy) or CFG.guard and CFG.guard.why(now) then J.by = {} return end
+    for _, r in ipairs(CFG.tgt.roots()) do
+        if tostring(r.name):match("^[Ee]m3000") and r.go then pcall(function()
+            local p, l = r.go:call("get_Transform"):call("get_Position"), r.go:call("getComponent(System.Type)", sdk.typeof("via.motion.Motion")):call("getLayer", 0)
+            local clip, s = tostring(l:call("get_MotionBankID")) .. "/" .. tostring(l:call("get_MotionID")), J.by[r.name]
+            if not s or s.clip ~= clip or (p.x - s.x) ^ 2 + (p.z - s.z) ^ 2 > 0.25 then J.by[r.name] = { clip = clip, x = p.x, z = p.z, since = now } return end
+            local near = nil
+            for _, q in ipairs({ state.local_pos or {}, state.remote and state.remote.pos or {} }) do
+                if type(q.x) == "number" and type(q.z) == "number" then local d = math.sqrt((q.x - p.x) ^ 2 + (q.z - p.z) ^ 2) if not near or d < near then near = d end end
+            end
+            if s.told or now - s.since < J.LONG_S or not near or near > J.NEAR_M then return end
+            s.told = true
+            local t, marks, off = CFG.tgt.think_of(r), {}, {}
+            pcall(function()
+                local td = t:get_type_definition()
+                for _ = 1, 3 do
+                    if not td or not td:get_full_name():find("^app%.") then break end
+                    for _, f in ipairs(td:get_fields()) do
+                        local ok, v = pcall(function() return not f:is_static() and t:get_field(f:get_name()) end)
+                        if ok and #marks < 60 and (v == true or type(v) == "number" and v ~= 0) then marks[#marks + 1] = f:get_name() .. "=" .. tostring(v) end
+                    end
+                    td = td:get_parent_type()
+                end
+            end)
+            for _, c in ipairs(CFG.mold.items(r.go:call("get_Components")) or {}) do
+                pcall(function() if c:call("get_Enabled") == false then off[#off + 1] = c:get_type_definition():get_full_name() end end)
+            end
+            J.log[#J.log + 1] = string.format("%.1f %s: clip %s at %.1f, %.1f for %.0f s, a player %.1f m away, target %s | think: %s | off: %s", now, r.name, clip, p.x, p.z, now - s.since, near, tostring(CFG.tgt.target_of(r, player_object())),
+                t and table.concat(marks, " ") or "no think component", #off > 0 and table.concat(off, " ") or "none")
+            while #J.log > 6 do table.remove(J.log, 1) end
+            pcall(say, "enemy aim: " .. J.log[#J.log]:sub(1, 200))
+        end) end
     end
 end
 -- why Jack must not be given to the stand-in now, or nil
@@ -51928,7 +52019,7 @@ function F.report() return { her_own_senses = { n = A.sense.n, last_error = A.se
 end -- do (A.ff)
 function A.update(now)
     pcall(A.ff.tick, now) -- (13.13)
-    if state.role == "host" then pcall(A.under_tick, now) end -- (12.151)
+    if state.role == "host" then pcall(A.under_tick, now) pcall(A.jstuck_tick, now) end -- (12.151; 13.999993)
     pcall(A.strike_due, now) -- (12.124) the joiner's held strikes
     if A.active(now) then pcall(A.strike_tick, now) pcall(A.boss_death_tick, now) end
     if not A.active(now) then
@@ -52275,7 +52366,7 @@ function A.report()
     return { about = "12.76: the host's enemies can go for the other player's stand-in object (setTarget + updateTarget skipped); guesswork", on = A.on, status = A.status,
         object = A.go ~= nil, players_3_4 = A.mp.n, real_grabs = { on = A.rg.on, counts = A.rg.n, last_error = A.rg.last_error }, no_grab = { hooked = A.ng.hooked, counts = A.ng.n, last_error = A.ng.last_error }, aiming_at = A.using, picks = picks, hooked = A.hooked, n = A.n, last_error = A.last_error, lines = A.lines, strikes = A.strikes, mutated_jack = { counts = A.mj.n, last_error = A.mj.last_error },
         chainsaw_jack = { on = A.cj.on, ready = A.cj.ready, counts = A.cj.n, last_kept_because = A.cj.last_why, last_error = A.cj.last_error }, -- (13.22)
-        under_floor_log = A.ud.log, boss_death_log = A.bd.log, boss_death = A.bd and A.bd.last or nil, -- (12.109)
+        under_floor_log = A.ud.log, jack_statue = A.st.n, jack_stuck = A.jstuck.log, boss_death_log = A.bd.log, boss_death = A.bd and A.bd.last or nil, -- (12.109)
         grab_study = (function() local ok, g = pcall(A.grab_study_report) return ok and g or tostring(g) end)(), -- (12.125)
         attack_study = A.att and A.att.recs or nil, marguerite_on_the_tape = A.ff.report(), -- (12.133; 13.13)
         insects_desire = { hooked = A.desire.hooked, counts = A.desire.n, last_error = A.desire.last_error }, -- (13.9999)
