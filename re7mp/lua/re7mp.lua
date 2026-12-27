@@ -33968,7 +33968,7 @@ end
 ----------------------------------------------------------------------------------------------
 CFG.molded = {
     on = false,
-    MAX = 8, ASK_EVERY = 2, ASK_FOR = 20, REASK_AFTER = 30, SCAN_EVERY = 1, VIS_EVERY = 1, CRUMB_EVERY = 2, WARP_FAILS = 5, REFUSE_FOR = 60, PLAY_RETRY = 1, WARP_HOLD = 0.25, KEY_EVERY = 0.25,
+    MAX = 8, MAX_BUGS = 16, ASK_EVERY = 2, ASK_FOR = 20, REASK_AFTER = 30, SCAN_EVERY = 1, VIS_EVERY = 1, CRUMB_EVERY = 2, WARP_FAILS = 5, REFUSE_FOR = 60, PLAY_RETRY = 1, WARP_HOLD = 0.25, KEY_EVERY = 0.25,
     copies = {},      -- wire name -> the copy: { name, id, go, xf, addr, s, pool, woke, brain_off, mc, mesh, motion, layer, bank, mid, rec }
     want = {},        -- spawn id -> { since, until_t, asked, reset }: a Molded the host has out that this game has not brought out yet
     asked_at = {},    -- spawn id -> when it was last given up on (not asked again for REASK_AFTER seconds)
@@ -34056,11 +34056,20 @@ function CFG.molded.unpool(c)
     end
 end
 
+-- (13.9999, 27 Dec, the owner: "Game crashed on lucas trailer phone call") set_Parent ON A BODY THE GAME HAS DESTROYED FREEZES THE GAME FOR GOOD. The joiner's files: the level took the old house down
+-- (8057.5) while its insects were still copies, Em5520_79768d4b86ee could not be moved 5 times and was put back in its pool, and that set_Parent was the one access violation of the evening
+-- (re7.exe+24142fb); nothing of the mod or the game ran after that frame. Read in re7.exe: set_Parent holds the scene's transform lock (EnterCriticalSection at +2415e5f) and unlinks the body from a parent
+-- that is nil by then; the framework swallows the fault, so the lock is never given back and the next thread that needs it waits for ever. pcall does not help: ask first, for the body and for its pool.
+function CFG.molded.is_there(xf)
+    local ok, v = pcall(function() return xf:call("get_GameObject"):call("get_Valid") end)
+    return ok and v == true
+end
 function CFG.molded.repool(c)
     local M = CFG.molded
     local par = c.pool
     if not par then return end
     c.pool = nil
+    if not (M.is_there(c.xf) and M.is_there(par)) then M.n.repool_gone = (M.n.repool_gone or 0) + 1 return end -- (13.9999)
     local okp, now_par = pcall(function() return c.xf:call("get_Parent") end)
     if okp and now_par == nil and pcall(c.xf.call, c.xf, "set_Parent", par) then M.n.repooled = M.n.repooled + 1 end
 end
@@ -34353,6 +34362,12 @@ function CFG.molded.release(name, why)
     local c = M.copies[name]
     M.copies[name] = nil
     if c == nil then return end
+    if not M.is_there(c.xf) then -- (13.9999) taken down with its level: nothing is called on it any more (see repool)
+        M.kept[name] = nil
+        M.n.released, M.n.gone = M.n.released + 1, (M.n.gone or 0) + 1
+        M.note(string.format("%s: forgotten, the game has destroyed its body (%s)", name, why))
+        return
+    end
     pcall(M.weight_back, c) -- (13.49)
     pcall(tracer.crumb, "molded", "letting go of " .. name)
     -- (12.137, 13 Dec, the owner: "the cooler molded from the basement is not syncing") A MOLDED THE HOST STOPPED LISTING IS PARKED, NOT GIVEN ITS AI. The joiner's 12.134 file:
@@ -34790,8 +34805,11 @@ function CFG.molded.scan(now)
     if not scene then return end
     local by_id = {}
     for _, p in ipairs(CFG.mold.read_points(scene, now)) do by_id[p.id] = p end
-    local n, used = 0, {}
-    for _, c in pairs(M.copies) do n = n + 1 if c.addr then used[c.addr] = true end end
+    -- (13.9999, 27 Dec, the owner: "Molded in evelyn room section is completely unsynced") THE EIGHT PLACES WERE TAKEN BY INSECTS. The insects count since 12.154 and the old house's live on for good: the joiner's
+    -- file has exactly 8 copies from 7666.2 on, all insects and nests, and none was made after that. So the three Molded of the child's room (8f3b1828c825, 4d95c5a84052, 10d302db2697) were never taken:
+    -- each player fought their own (at the marked moment 73 health in the joiner's game, 2496 in the host's, 3 m apart). Molded and insects have places of their own now.
+    local n, used = { [true] = 0, [false] = 0 }, {}
+    for k, c in pairs(M.copies) do n[M.is_bug(k)] = n[M.is_bug(k)] + 1 if c.addr then used[c.addr] = true end end
     for name, e in pairs(enemy.remote) do
         local id = CFG.mold.small(name) and name:match("^[Ee][Mm]%d%d%d%d_(%x%x%x%x%x%x%x%x%x%x%x%x)$") -- (12.154: the insects too)
         -- (13.51) THE SAME SPAWN POINT CAN BRING ITS MOLDED OUT AGAIN WITH NO LOAD (the ship's crawlers, killed at 5251, were back at 5308): alive on the host for 3 s = no longer kept away here
@@ -34816,10 +34834,16 @@ function CFG.molded.scan(now)
                     end
                 end
                 if p.inst ~= nil then
-                    if n < M.MAX then
+                    local bug = M.is_bug(name)
+                    if n[bug] < (bug and M.MAX_BUGS or M.MAX) then
                         M.take(name, id, p, now)
-                        n = n + 1
+                        n[bug] = n[bug] + 1
                         if M.copies[name] and M.copies[name].addr then used[M.copies[name].addr] = true end
+                    elseif not (M.full and M.full[name]) then -- (13.9999) said once for each: this one runs on its own here
+                        M.full = M.full or {}
+                        M.full[name] = true
+                        M.n.no_place = (M.n.no_place or 0) + 1
+                        if M.n.no_place <= 10 then M.note(string.format("%s: NOT a copy, all %d places are taken: it runs on its own here", name, n[bug])) end
                     end
                 elseif M.want[id] == nil and now - (M.asked_at[id] or -100) >= M.REASK_AFTER then
                     M.want[id] = { since = now, until_t = now + M.ASK_FOR }
@@ -43433,6 +43457,29 @@ GS.RUN_ON = {
     { pat = "^400_Active_MoldeadSpawn_Souko$", from = "newstateE8787EC8", set = "new state 519587A", in_scene = true, wait_s = 3600, keep_s = 3600, what = "has the scorpion key: the Molded with the duct cover can come" },
     { pat = "^400_em3300_ActiveOff_AfterScorpionKeyGet$", enter = { AdvancedEnd = true, ActiveOff = true }, set = "AdvancedEnd", in_scene = true, wait_s = 3600, keep_s = 3600,
         what = "has the scorpion key: the old woman is gone", done = { AdvancedEnd = true, ActiveOff = true } },
+    -- (13.9999, 27 Dec, the owner: "Piano, ball, falling dolls, teddy, eveline") THE HAUNTING OF THE CHILD'S ROOMS, OLD HOUSE 2F. READ in the level's files (scene 12384): each of these scripts waits for ITS OWN
+    -- player (a trigger, or where that player looks), and all were on no list here ("bgm", "handlight", a prop, or "not a state of the level"). So each player had each scare alone, at another time. The first to set one
+    -- off starts it in both games now, from its first working step. Most do not run at all before their trigger (app.TriggerInAction), so they are started first, as for the crawler's wall (GS.wake); my own
+    -- trigger later finds them at their end. Only while I am with the other player (GS.beside): further off mine is left for my own walk-in. The doors that open a crack there cannot be told (one step only).
+    { pat = "^1200_BGM_PianoSoundFromMotherRoom$", enter = { StateEnd = true }, set = "newstate7CAC35A7", only = { newstate7CAC35A7 = true }, in_scene = true, wait_s = 120, what = "set off the piano",
+        before = function(r) GS.wake(r) end, done = { StateEnd = true } },
+    { pat = "^1200_BGMStop_PianoSoundFromMotherRoom$", enter = { StateEnd = true }, set = "newstate7CAC35A7", only = { newstate7CAC35A7 = true }, in_scene = true, wait_s = 120, what = "made the piano stop",
+        before = function(r) GS.wake(r) end, done = { StateEnd = true } },
+    { pat = "^1300_HandLightOff_Voice$", enter = { Start = true, PLControlOn = true, Wait1 = true, State02 = true }, set = "BlinkOn", only = { BlinkOn = true }, in_scene = true, wait_s = 20,
+        busy = function() return not GS.beside() end, what = "had the light go out and heard her voice", before = function(r) GS.wake(r) end,
+        done = { Start = true, PLControlOn = true, Wait1 = true, State02 = true, Wait2 = true, PLContorolOff = true, TimeLinePlay = true, StateEnd = true } },
+    { pat = "^1300_Fsm_BALL ?ON$", enter = { balls = true, newstateCBC79D14 = true }, set = "newstateAC7E0110", only = { newstateAC7E0110 = true }, in_scene = true, wait_s = 60,
+        busy = function() return not GS.beside() end, what = "set the ball rolling", before = function(r) GS.wake(r) end, done = { balls = true, newstateCBC79D14 = true } },
+    { pat = "^1300_SE_WindowHit_ChildRoom$", enter = { StateEnd = true }, set = "State00", only = { State00 = true }, in_scene = true, wait_s = 60,
+        busy = function() return not GS.beside() end, what = "heard the knock on the window", before = function(r) GS.wake(r) end, done = { StateEnd = true } },
+    { pat = "^1300_DollDown_OldHouse2FMoldRoom$", enter = { ActiveOn_00 = true, StateSet_00 = true, Wait = true, ActiveOn_01 = true, StateSet_01 = true, StateEnd = true }, set = "ActiveOn_00", only = { State00 = true },
+        in_scene = true, wait_s = 60, busy = function() return not GS.beside() end, what = "made the dolls fall",
+        done = { ActiveOn_00 = true, StateSet_00 = true, Wait = true, ActiveOn_01 = true, StateSet_01 = true, StateEnd = true } },
+    { pat = "^1400_Eveline_Foot_FFS$", enter = { JogLeft = true, Wait = true, EndEvent = true }, set = "JogLeft", only = { TriggerOrCameraCheck = true }, in_scene = true, wait_s = 10,
+        busy = function() return not GS.beside() end, what = "saw Eveline run past", done = { JogLeft = true, Wait = true, EndEvent = true, StateEnd = true } },
+    -- the teddy bear: looked at, it is torn and sheds the mold. No step of it moves a player; its last step takes the prompt off
+    { pat = "^sm1402_CushionDoll01A_DetailSearch$", enter = { OBJ_Change_Wait = true, OBJ_Change_After = true, EFF_Start = true, EndState = true }, set = "OBJ_Change_Wait", only = { InteractTest = true }, in_scene = true,
+        wait_s = 3600, keep_s = 3600, what = "looked at the teddy bear", done = { OBJ_Change_Wait = true, OBJ_Change_After = true, EFF_Start = true, EndState = true } },
     -- (13.65, 23 Dec) the birthday room's shower: only here so that its machine is known; none of its steps is told (see CFG.bday.rain)
     { pat = "^sm1807_Shower01A_OutWater$", enter = {}, set = {}, what = "is at the shower", done = {} },
 }
@@ -43620,6 +43667,13 @@ function GS.tv_tick(now)
         end
     end
 end
+-- (13.9999) for the rows of the child's rooms in GS.RUN_ON
+GS.BESIDE_M = 20
+function GS.beside()
+    local a, b = state.local_pos, state.render_pos or (state.remote and state.remote.pos)
+    return a ~= nil and b ~= nil and (a.x - b.x) ^ 2 + (a.z - b.z) ^ 2 <= GS.BESIDE_M ^ 2 and math.abs((a.y or 0) - (b.y or 0)) < 5
+end
+function GS.wake(r) r.fsm:call("setExecute(System.Boolean)", true) end -- (a machine behind an app.TriggerInAction stands still until its trigger does this)
 function GS.run_on(name)
     for _, u in ipairs(GS.RUN_ON) do if tostring(name):match(u.pat) then return u end end
     return nil
