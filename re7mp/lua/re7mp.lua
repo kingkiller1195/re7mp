@@ -6890,6 +6890,7 @@ function CFG.body.apply(now)
                 end
                 B.xf:call("set_Position", Vector3f.new(bx, hidden and -10000 or by, bz))
                 B.xf:call("set_EulerAngle", Vector3f.new(0, yaw + CFG.MODEL_YAW_OFFSET, 0))
+                if not hidden then pcall(CFG.low.lean_put, B.xf, yaw + CFG.MODEL_YAW_OFFSET, now) end -- (13.9999) on a leaning ladder
                 B.put = not hidden and { bx, by, bz } or nil -- (13.52: for CFG.real.look)
             end)
             if not ok then B.follow, B.follow_lost = false, true B.errors = B.errors + 1 B.note("Follow stopped: " .. tostring(err):sub(1, 100), true) end
@@ -7716,6 +7717,7 @@ function CFG.low.root_tick(now)
     local xf = pl and pl:call("get_Transform")
     local p, q = xf and xf:call("get_Position"), xf and xf:call("get_Rotation")
     if not p or not q then return end
+    pcall(L.lean_tell, q, now) -- (13.9999)
     local fx, fz = 2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y) -- (the object's +Z, the way a character faces)
     L.root_sent_at = now
     local yaw = math.atan(fx, fz)
@@ -7736,6 +7738,44 @@ function CFG.low.root_tick(now)
     L.root_told = { x = still and t.x or p.x, y = still and t.y or p.y, z = still and t.z or p.z, yaw = still and t.yaw or yaw, at = now }
     L.nr.sent = L.nr.sent + 1
     pcall(L.send, "root", string.format("%.3f_%.3f_%.3f_%.4f_%.3f", p.x, p.y, p.z, yaw, now % 100000)) -- (12.90: my clock last, for the other game's smoothing) -- (12.79: "_", not ",": the event parser takes only [%w_%.%-] in an argument, so every 12.77 "root" was dropped)
+end
+-- (13.9999, the owner: "Ladder at an angle is a bit weird") THE BODY LEANS WITH A LEANING LADDER. READ in the level's files: of all ladders one is marked as leaning (app.Ladder.IsSlanting), the guest house's to the
+-- attic (sm0311_3fLadder01A_Slanting), turned 20 degrees over; the climber is set on markers that hang on it. Told until now were a place and a facing, so the body here climbed it bolt upright, hands and feet
+-- off the rungs. While my own move is a ladder's, the way my player object's own "up" points goes along (event "lean", x and z of it, 10 a second), and the body is tilted by the same: nothing is worked out from
+-- the ladder, so where the game keeps its climber upright, nothing is told. An older script ignores it. LIKELY, not seen: that the object itself is tilted (health: low_body.lean tells).
+CFG.low.LEAN_MIN, CFG.low.LEAN_TTL, CFG.low.lean = 0.05, 0.6, { at = -100, told = 0, heard = 0, most = 0, shown = 0, x = 0, z = 0 }
+function CFG.low.lean_tell(q, now)
+    local L, J = CFG.low, CFG.jack
+    local E = L.lean
+    if not (J and J.s and type(J.s.path) == "string" and J.s.path:find("/Ladder/", 1, true)) or now - E.at < 0.1 then return end
+    local x, z = 2 * (q.x * q.y - q.w * q.z), 2 * (q.y * q.z + q.w * q.x)
+    local by = math.sqrt(x * x + z * z)
+    E.most = math.max(E.most, math.deg(math.asin(math.min(1, by))))
+    if by < L.LEAN_MIN or by > 0.7 then return end -- (upright, or lying: no ladder)
+    E.at, E.told = now, E.told + 1
+    pcall(L.send, "lean", string.format("%.3f_%.3f", x, z))
+end
+function CFG.low.on_remote_lean(arg, now)
+    local x, z = tostring(arg):match("^(%-?[%d.]+)_(%-?[%d.]+)$")
+    x, z = tonumber(x), tonumber(z)
+    if not (x and z) or x * x + z * z > 0.5 then return end
+    local E = CFG.low.lean
+    E.want, E.got, E.heard = { x, z }, now, E.heard + 1
+end
+function CFG.low.lean_put(xf, yaw, now) -- after the body was turned upright to its facing (yaw): tilted from there, eased in and out
+    local L = CFG.low
+    local E = L.lean
+    local on = E.want and now - E.got < L.LEAN_TTL
+    if not on and E.x == 0 and E.z == 0 then return end
+    local k = 1 - math.exp(-8 * math.max(0, math.min(0.1, now - (E.t or now))))
+    E.t = now
+    E.x, E.z = E.x + ((on and E.want[1] or 0) - E.x) * k, E.z + ((on and E.want[2] or 0) - E.z) * k
+    if not on and E.x * E.x + E.z * E.z < 1e-5 then E.x, E.z, E.t = 0, 0, nil return end
+    local c = math.sqrt(math.max(0, (1 + math.sqrt(1 - E.x * E.x - E.z * E.z)) / 2)) -- the shortest turn that takes "up" to where theirs points
+    local ax, az = E.z / (2 * c), -E.x / (2 * c)
+    local w, y = math.cos(yaw / 2), math.sin(yaw / 2) -- (the facing as a turn about "up"; the tilt goes over it)
+    xf:call("set_Rotation", Quaternion.new(c * w, ax * w - az * y, c * y, az * w + ax * y))
+    E.shown = E.shown + 1
 end
 function CFG.low.on_remote_root(arg, now)
     local L = CFG.low
@@ -7903,6 +7943,7 @@ function CFG.low.report()
     local L = CFG.low
     return { on = L.on, my_height_m = L.mine_h, sent = L.sent, received = L.received, their_height_m = L.remote_h, applied_frames = L.applied, reads = L.reads,
         failures = L.failures, last_error = L.last_error, about = "10.12: a camera lower than 0.9 m above the floor (crawling, lying) is sent as 'low' and the other player's body is stood on that floor",
+        lean = { told = L.lean.told, heard = L.lean.heard, frames = L.lean.shown, my_most_deg = L.lean.most, about = "13.9999: a leaning ladder (guest house attic): my own player object's tilt, and the body tilted by theirs" },
         feet = { on = L.FEET, mine_m = L.mine_feet, mine_crouch = L.mine_feet_c, theirs_m = L.feet_rem, theirs_crouch = L.feet_rem_c, sent = L.nf.sent, received = L.nf.received,
             frames_used = L.nf.used, crouch_mismatch_frames = L.nf.crouch_mismatch, about = "12.70: the body stands on their feet (their camera's height above their player object), see CFG.low.FEET" },
         root = { delay_s = L.root_delay, late_s = L.root_late, ran_out_frames = L.nr.ran_out, clock_back = L.nr.clock_back, far_from_camera = L.nr.far_from_camera, far_last = L.nr.far_last, -- (12.147, 13.52)
@@ -28287,6 +28328,8 @@ net_on(H.PH_MSG, function(payload)
         pcall(CFG.low.on_remote, arg, now) -- (10.12: how high their camera is above their floor while they crawl or lie down)
     elseif kind == "lad" then -- (13.9997)
         pcall(CFG.jack.lad_heard, arg, os.clock())
+    elseif kind == "lean" then -- (13.9999)
+        pcall(CFG.low.on_remote_lean, arg, now)
     elseif kind == "feet" then
         pcall(CFG.low.on_remote_feet, arg, now) -- (12.70: how high their camera is above their feet, always)
     elseif kind == "aim" then
@@ -39406,7 +39449,41 @@ function CFG.jack.lad_now(now)
     end
     return false
 end
+-- (13.9999, the owner: "Derelict House Footage ladder delay") NO CAUSE FOUND, SO IT IS MEASURED. In the 26 Dec files every ladder clip came onto the body in the same 0.1 s as its list, but the files keep no
+-- ladder of the tape. For each of their ladder moves: how long after it was heard the body first showed it, what held it meanwhile, how far behind their places the body is drawn, and Pete's step in the tape. The
+-- first and the last LADW.KEEP are kept (scripted_moves.ladders); my own climbs too, with the time the game took from my press to the first rung ("mine").
+CFG.jack.LADW = { KEEP = 12, first = {}, last = {}, mine_at = nil }
+function CFG.jack.ladder_note(rec)
+    local W = CFG.jack.LADW
+    rec.chapter, rec.pete, rec.place_delay_s = CFG.flow and CFG.flow.mine_ch, CFG.house and CFG.house.PETE.st, CFG.low.root_delay
+    if #W.first < W.KEEP then W.first[#W.first + 1] = rec return end
+    W.last[#W.last + 1] = rec
+    while #W.last > W.KEEP do table.remove(W.last, 1) end
+end
+function CFG.jack.ladder_watch(shown, now)
+    local J, W = CFG.jack, CFG.jack.LADW
+    local S, r = J.s, J.remote
+    local on = S.path and S.path:find("/Ladder/", 1, true) ~= nil
+    if on and not W.mine then W.mine = { who = "mine", at = math.floor(now * 10) / 10 } end
+    if W.mine and not W.mine.first_clip_s and on and S.clip and S.clip >= 0 then W.mine.first_clip_s = now - (S.since or now) end
+    if W.mine and not on then W.mine.lasted_s = now - W.mine.at J.ladder_note(W.mine) W.mine = nil end
+    local up = r and type(r.path) == "string" and r.path:find("/Ladder/", 1, true) ~= nil
+    if up and not W.theirs then W.theirs = { who = "theirs", at = math.floor(now * 10) / 10, t0 = now, no_clip = J.n.held_no_clip, no_list = J.n.held_no_list, unplayable = J.n.held_unplayable, held = J.n.held } end
+    local w = W.theirs
+    if not w then return end
+    if up and shown and not w.shown_after_s then
+        w.shown_after_s, w.first_clip = now - w.t0, r.clip
+        for _, k in ipairs({ "no_clip", "no_list", "unplayable" }) do w[k] = (J.n["held_" .. k] or 0) - (w[k] or 0) end
+        w.held = J.n.held - w.held
+    end
+    if not up then w.lasted_s, w.t0 = now - w.t0, nil J.ladder_note(w) W.theirs = nil end
+end
 function CFG.jack.want(rec, now)
+    local w, busy = CFG.jack.want_now(rec, now)
+    pcall(CFG.jack.ladder_watch, w ~= nil, now)
+    return w, busy
+end
+function CFG.jack.want_now(rec, now)
     local J = CFG.jack
     if J.join then if CFG.gmot.cur and CFG.gmot.cur.key == J.join.key then J.join_tick(now) else J.join = nil end end
     local r = J.alive() and J.remote or nil
@@ -39432,6 +39509,7 @@ function CFG.jack.want(rec, now)
     local moving = type(r.path) == "string" and (r.path:find("LowCeilingArea", 1, true) or r.path:find("NarrowArea", 1, true)
         or r.path:find("Animation/Enemy/", 1, true) or r.path:find("/Ladder/", 1, true) -- (13.9997) an enemy's hold and a ladder: they go by a clock of their own, below
         or J.kick(r.path) -- (13.54) the kick on a body bag
+        or r.path:find("SetModel/sm0089/", 1, true) -- (13.9999) the fall from the breaking ladder: it goes on from a rung, the body hangs there already (13.993 saw it stand for 0.5 to 1 s between the two)
         or r.path:find("SetModel/sm0194/", 1, true)) -- (13.53) the crawl under the rope with the charms (sm0194_Talisman01A/GoUnder): it began 0.9 s after it was heard, the beam 0.6 s
     if not moving and now - (J.delay_at or now) < (J.START_DELAY_S or 0.3) then
         J.n.held = J.n.held + 1
@@ -39490,6 +39568,7 @@ function CFG.jack.report()
         ladder_back = { metres = J.BACK_M, prop_metres = J.PROP_BACK_M, prop_frames = J.back.prop_frames, now_m = J.back.amt, biggest_m = J.back.max, frames = J.back.frames, about = "12.37: how far the friend's body was stood back while their scripted move was a Ladder one" },
         mine = { path = J.s.path, bank = J.s.bank, clip = J.s.clip }, theirs = J.remote, their_last_list = J.last_path, their_banks = J.banks,
         on_the_body = rec and rec.jack_have or nil, lists_seen_from_me = J.paths_seen, bank_changes = J.rebuilds, lines = J.lines, hip = J.hip and J.hip.moves, -- (13.38)
+        ladders = { first = J.LADW.first, last = J.LADW.last }, -- (13.9999)
         entries = J.entries, entries_about = "12.31: what each clip number of their scripted moves turned into on this body (the last 60), and counts.held_* say why a move was held (nothing played from it): no clip told yet, the list not on the body yet, or the entry could not be played" }
 end
 
@@ -42493,7 +42572,7 @@ function H.knocking(now)
     local function tell(word)
         if K["said_" .. word] then return end
         K["said_" .. word] = true
-        if K.want[word] then H.note("the knocking: mine has " .. (word == "on" and "begun" or "ended") .. " too") -- (theirs was first)
+        if K.want[word] or K.want.off then H.note("the knocking: mine has " .. (word == "on" and "begun" or "ended") .. " too") -- (theirs was first)
         elseif peer_present(now) then net_send(CFG.npcwalk.MSG, "KnockL|step|" .. word .. "||") H.note("the knocking: " .. word .. " here, told") end
     end
     if begun or ended then tell("on") end
