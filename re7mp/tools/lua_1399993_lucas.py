@@ -1,4 +1,4 @@
-# 13.99993: Lucas's TV waits for the answer, his cards, the held player's clip, the quick-select wheel. py -3.12 tools/lua_1399993_lucas.py (needs lupa). Functions are cut out of the real script.
+# 13.99993 / 13.99999: Lucas's TV asks and waits for nobody, his cards, the held player's clip, the quick-select wheel. py -3.12 tools/lua_1399993_lucas.py (needs lupa). Functions are cut out of the real script.
 import os, lupa.lua55 as lupa
 here = os.path.dirname(os.path.abspath(__file__))
 src = open(os.path.join(here, "..", "lua", "re7mp.lua"), "rb").read().decode("utf-8").replace("\r\n", "\n")
@@ -12,17 +12,21 @@ def new(extra=""):
 CFG = { DEFAULT_NAME = "x", marg = { jobs = {} }, tp = { go = function() end }, busy = {}, tapejoin = { quiet = function() return true end, mid_text = function() end } } reframework = { is_drawing_ui = function() return false end, is_key_down = function() return false end }
 function run() local q = CFG.marg.jobs CFG.marg.jobs = {} for _, f in ipairs(q) do f() end end ''' + extra)
     return L
-# the TV
+# the TV (13.99999: nobody waits; who joins comes in where the other one's video is)
 def tv():
-    L = new(); L.execute('CFG.gsync = { FOLLOW_S = 4, put = function(f, s) f.st = s R.st = s return true end } R = { st = "Wait", fsm = {}, go = { call = function(s, m) return m == "get_Position" and { x = 0, z = 0 } or s end } } S = { to = "StartEvent", at = 100 } function st() return CFG.tvask.step("k", R, S, T0) end')
+    L = new(); L.execute('''CFG.gsync = { FOLLOW_S = 4, their_from = {}, put = function(f, s) R.st = s return true end, state = function() return R.st end } sdk = { find_type_definition = function() return nil end }
+R = { st = "Wait", name = "sm1763_Char12A_Sit", fsm = {} } R.go = { call = function(s, m) if m == "get_Position" then return { x = 0, z = 0 } elseif m == "get_Child" then return nil end return s end }
+CFG.gsync.m = { k = R } S = { to = "StartEvent", at = 100 } function st() return CFG.tvask.step("k", R, S, T0) end function film() S = { to = "VideoStart", at = T0 } CFG.gsync.their_from.k = { StartEvent = { to = "VideoStart", at = T0 } } end
+M = { st = 7, ms = 0, log = {} } function M:call(m, v) if m == "get_InternalState" then return self.st elseif m == "get_ElapsedTime" then return self.ms elseif m == "get_DurationTime" then return 126000 elseif m == "seek" then self.log[#self.log + 1] = v / 1e6 self.st = 4 self.ready = T0 + 1.2 end end
+A = { get_field = function(_, n) if n == "MovieCompo" then return M elseif n == "IsPlaying" then return M.st == 7 end end }''')
     L.execute(cut("CFG.tvask = {", "\nCFG.tapejoin = {")); return L
-L = tv(); L.execute("a = st()"); ok(L.eval("a") == "wait" and L.eval("CFG.tvask.holds()") is True, "they sit down: I am asked, their video waits")
-L.execute("CFG.tvask.answer(true) T0 = T0 + 1 a = st() run() b = st()"); ok(L.eval("a") == "wait" and L.eval("b") == "sat" and L.eval("CFG.tvask.holds()") is False, "yes: I sit, their video is let go")
-L = tv(); L.execute("st() CFG.tvask.answer(false) T0 = T0 + 1 a = st()"); ok(L.eval("a") == "wait" and L.eval("CFG.tvask.holds()") is False, "no: let go at once, mine does not run ahead of theirs")
-L.execute("T0 = T0 + 1 b = st() S = { to = 'VideoStart', at = T0 } c = st()"); ok(L.eval("b") == "wait" and L.eval("c") is None, "their video starts: mine runs on the stand-in, not asked again")
-L = tv(); L.execute("st() T0 = T0 + 16 a = st() T0 = T0 + 11 b = st()"); ok(L.eval("a") == "wait" and L.eval("b") is None and L.eval("CFG.tvask.holds()") is False, "no answer, and their start is never heard: it goes on after 10 s")
-L = tv(); L.execute("st() T0 = T0 + 40 CFG.tvask.update(T0)"); ok(L.eval("CFG.tvask.holds()") is False, "nobody asks for it any more: their game is let go")
-L = tv(); L.execute("S.to = 'VideoStart' a = st()"); ok(L.eval("a") == "wait" and L.eval("CFG.tvask.holds()") is False, "an older script on the other side: asked, nothing is held")
+L = tv(); L.execute("a = st()"); ok(L.eval("a") == "wait" and L.eval("CFG.tvask.q ~= nil") is True, "they sit down: I am asked")
+L.execute("T0 = T0 + 4 film() a = st()"); ok(L.eval("a") is None and L.eval("CFG.tvask.q ~= nil") is True, "their video starts: mine starts too, unanswered, and the question stays")
+L.execute("CFG.tvask.answer(true) R.st = 'VideoStart' T0 = T0 + 1 CFG.tvask.update(T0) run()"); ok(L.eval("R.st") == "StartEvent" and L.eval("CFG.tvask.q == nil") is True, "yes in the middle of it: I sit down")
+L = tv(); L.execute("st() CFG.tvask.answer(false) CFG.tvask.update(T0) film() a = st()"); ok(L.eval("a") is None and L.eval("CFG.tvask.q == nil") is True, "no: mine runs with theirs, not asked again")
+L = tv(); L.execute("st() T0 = T0 + 16 CFG.tvask.update(T0)"); ok(L.eval("CFG.tvask.n.late") == 1 and L.eval("CFG.tvask.q == nil") is True, "no answer: the same as no")
+L = tv(); L.execute("film() T0 = T0 + 10 st() M.st = 5 w = {} for i = 1, 60 do if M.st == 4 and T0 >= M.ready then M.st = 5 end w[i] = CFG.tvask.film(A) if not w[i] then break end T0 = T0 + 0.1 end")
+ok(L.eval("#M.log") == 2 and abs(L.eval("M.log[2] - (T0 - 100)")) < 0.15, "10 s late, a slow film: sought again with the time it took, and played when theirs is there (%.2f s off)" % L.eval("M.log[2] - (T0 - 100)"))
 # told twice: sitting down, and the video
 L = new(); L.execute("GS = {}"); L.execute(cut("function GS.told_step(", "\n-- the player's parts under the TV chair"))
 i = src.index('    { pat = "^sm1763_Char12A_Sit$"'); L.execute("U = ({" + src[i:src.index("\n    -- (13.9, 19 Dec, the owner: \"the lucas ladder", i)] + "})[1]")

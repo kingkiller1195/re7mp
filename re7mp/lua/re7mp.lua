@@ -44543,7 +44543,7 @@ GS.RUN_ON = {
     { pat = "^900_PassCoadMemoCheck$", from = "State00", enter = { State01 = true, StateEnd = true, AdvancedEnd = true }, set = "AdvancedEnd", only = { State00 = true }, rest = { StateEnd = true, AdvancedEnd = true },
         in_scene = true, wait_s = 3600, keep_s = 3600, what = "read the note with the code", done = { State01 = true, StateEnd = true, AdvancedEnd = true },
         busy = function() return scene_object():call("findGameObject(System.String)", CFG.bday.pad.PANEL) == nil end }, -- (the panel's room is not loaded here yet; the panel itself is not one of GS.m: SEEN)
-    -- (13.99999, 27 Dec, the owner: "Option to sit Lucas TV #2") asked as at the first one: told from the switching on, the video waits for the answer; Y brings the other one to it (CFG.tvask)
+    -- (13.99999, 27 Dec, the owner: "Option to sit Lucas TV #2") asked as at the first one: told from the switching on; nobody waits, Y brings the other one to it (CFG.tvask)
     { pat = "^sm1468_TV02A", enter = { newstate6D3CD45A = true, TV_Movie = true }, also = { TV_Movie = true }, ask = true, set = "TV_Movie", tv = true, -- (13.51: 6D3CD45A never took, and it switches my own player off until the video is over; TV_Movie plays it without)
         flag = "c03_objective_MonitorEventEndInBackYard", wait = { TV_Off = true, TV_Pic = true }, flag_set = "TV_Off_End",
         tv_states = { newstate6D3CD45A = true, TV_Movie = true },
@@ -44551,7 +44551,7 @@ GS.RUN_ON = {
     -- (13.54, 23 Dec: TV_Off is out of "done". READ in the file: two states have that name, the one after the video and the one the TV STARTS in (dark, until its own player comes near). So whoever had not
     -- been at the TV yet counted as "has seen it already" and was left alone for good. NOT TRIED in a game.)
     -- (13.99993, 27 Dec, the owner: "the lucas tv should wait for both players to choose whether to sit down to start playing") told from StartEvent on, the sitting down (3.9 s in the 23 Dec files), and once more at
-    -- VideoStart (also); in between the other one is asked and this game stands still (CFG.tvask, CFG.pnote "tv").
+    -- VideoStart (also); the other one is asked meanwhile. (13.99999: nothing stands still for the answer any more, see CFG.tvask)
     { pat = "^sm1763_Char12A_Sit$", enter = { StartEvent = true, VideoStart = true }, also = { VideoStart = true }, set = "VideoStart", ask = true, tv = true, what = "sat down in front of Lucas's TV", -- (13.97: asked, not fetched; see CFG.tvask)
         done = { VideoStart = true, TvExplosion = true, OpenDoor = true, PlayerStand = true, StateCheck_EndEvent = true, Props_ADE = true } },
     -- (13.9, 19 Dec, the owner: "the lucas ladder in his room doesnt come down once one person activates the button and the other person cant get up the ladder even after pressing the button")
@@ -46890,7 +46890,6 @@ function CFG.pnote.read()
     -- pause menu", see THE OTHER PLAYER'S PAUSE below): isOpenPauseMenu does not know this menu.
     local M = CFG.menu
     if M and M.open and type(M.which) == "string" and M.which:find("CraftBench", 1, true) then return "bench" end
-    if CFG.tvask and CFG.tvask.holds() then return "tv" end -- (13.99993) I am asked whether I sit down too: their video waits
     -- (13.82, 24 Dec, the owner's list: "shift tab steam menu pause") THE STEAM OVERLAY PAUSES TOO. The game stops itself while the overlay is open (GameManager.PauseRequestType.NativeUiOverlaid), but
     -- only the pause menu was told, so the other game ran on. Told as "pause" (an older script understands it), and only when my game really stands still for it.
     local oko, over = pcall(function()
@@ -47090,7 +47089,7 @@ function CFG.pnote.update(now)
     end
     if P.other_paused(now) then
         local who = state.remote_name or "The other player"
-        local text = P.other == "box" and (who .. " is at the item box") or P.other == "bench" and (who .. " is at the workbench: both games wait") or P.other == "tv" and ("The video waits: " .. who .. " chooses whether to watch too") or (who .. " has paused the game")
+        local text = P.other == "box" and (who .. " is at the item box") or P.other == "bench" and (who .. " is at the workbench: both games wait") or (who .. " has paused the game")
         local sz = { x = 1920, y = 1080 }
         pcall(function() local d = imgui.get_display_size() if d and d.x and d.x > 100 then sz = d end end)
         local x = math.max(10, sz.x / 2 - #text * 4.5)
@@ -59012,87 +59011,156 @@ function CFG.tvask.sit(r)
     r.forced_to, r.forced_at, r.follow_until = "StartEvent", now, now + CFG.gsync.FOLLOW_S -- (my steps after it are not told: the other one had them first)
     return CFG.gsync.put(r.fsm, "StartEvent")
 end
--- (13.99993, 27 Dec, the owner: "the lucas tv should wait for both players to choose whether to sit down to start playing"; this takes the place of the 25 Dec "don't stop the cutscene for either player") THE VIDEO WAITS
--- FOR THE ANSWER. The first one's sitting down is told now, before their video. While I am asked, and until I sit, my pause note says "tv", which stops their game as the workbench does (ASK_S + SIT_S at most, 27 s).
--- Yes: both sit and both videos start within a moment. No, or no answer: theirs goes on, and mine is started for the stand-in when theirs starts (GAP_S later at the latest). With an older script on the other side,
--- which tells VideoStart only, it is as before. NOT RUN in a game.
-CFG.tvask.GAP_S = 10
-CFG.tvask.EARLY = { StartEvent = true, newstate6D3CD45A = true } -- the first TV's sitting down, the second one's switching on (13.99999): the video comes after it
-function CFG.tvask.holds() local q = CFG.tvask.q return q ~= nil and q.hold == true end
+-- (13.99999, 27 Dec, the owner: "the tv doesnt stop for either, joining in on the tv or pressing no, should not wait on the other person and the other person must join in mid cutscene otherwise they are not in
+-- step with one another, same with the first tv"; this takes the place of 13.99993, where the video waited for the answer.) NOBODY WAITS. The video starts here the moment it starts there, on the other player's body,
+-- and the question stands over it. N or no answer: that is all. Y: my player is taken there (first TV: sits down too, which starts my own video anew), and picture and sound are put where theirs are
+-- (T.film: via.movie.Movie.seek in microseconds, WwiseContainer.seekTrigger in milliseconds). A room that slept, or a video that started late for another reason, is put in step the same way.
+CFG.tvask.EARLY = { StartEvent = true, newstate6D3CD45A = true } -- the first TV's sitting down, the second one's switching on: the video comes after it
+CFG.tvask.FILM = { VideoStart = true, TV_Movie = true }
+CFG.tvask.OFF_S = 0.35
+function CFG.tvask.began(key) -- when their video began, by my clock (nil: not yet)
+    local at
+    for _, t in pairs(CFG.gsync.their_from[key] or {}) do if CFG.tvask.FILM[t.to] and (not at or t.at > at) then at = t.at end end
+    return at and os.clock() - at < 150 and at or nil
+end
+function CFG.tvask.ask(key, name, now)
+    local T = CFG.tvask
+    if T.q and T.q.key == key then return T.q end
+    if T.past and T.past.key == key and now - T.past.at < 150 then return nil end
+    T.q, T.keys = { key = key, at = now, who = state.remote_name or CFG.DEFAULT_NAME, second = tostring(name):find("^sm1468") ~= nil }, {}
+    T.n.asked = T.n.asked + 1
+    return T.q
+end
+function CFG.tvask.close(now, text) local T = CFG.tvask if T.q then T.past = { key = T.q.key, at = now } end T.q, T.last = nil, text end
+-- GS.serve_run asks: "sat" = my own player started it, "wait" = their video has not begun, nil = run it here now, on the stand-in
 function CFG.tvask.step(key, r, s, now)
     local T = CFG.tvask
-    local a = T.step1(key, r, s, now)
-    if a ~= nil or not T.EARLY[s.to] then
-        if a ~= "wait" then T.past = nil end
-        return a
-    end
-    T.past = T.past or { key = key, at = now } -- not sitting: their video has not begun yet
-    if now - T.past.at > T.GAP_S then T.past = nil return nil end
-    return "wait"
+    if T.EARLY[r.st] then T.close(now, "I sat down by myself") return "sat" end
+    T.ask(key, r.name, now)
+    if not T.FILM[s.to] then return "wait" end
+    -- (SEEN: put in its place first and the sitting down after it, 4 s, left the film 4 s behind) I said yes to the chair before it runs here: it starts when I sit
+    if T.q and T.q.answer == true and not T.q.second then return "wait" end
+    T.sync = { key = key, from = T.began(key) or s.at, till = now + 20 }
+    return nil
 end
-function CFG.tvask.step1(key, r, s, now)
-    local T, q = CFG.tvask, CFG.tvask.q
-    if T.EARLY[r.st] then T.last = q and q.answer and "I said yes and sit too" or "I sat down by myself" T.q = nil return "sat" end
-    if not q and T.past and T.past.key == key and now - T.past.at < 60 then return nil end
-    if q and q.key == key then q.hold = T.EARLY[s.to] == true end
-    if not q or q.key ~= key then
-        T.q, T.keys = { key = key, at = now, who = state.remote_name or CFG.DEFAULT_NAME, hold = T.EARLY[s.to] == true, second = tostring(r.name):find("^sm1468") ~= nil }, {}
-        T.n.asked = T.n.asked + 1
-        s.at = now -- (the 60 s of serve_run count from the question)
-        return "wait"
+-- (SEEN in two copies) the room of the one who is elsewhere sleeps: its TV has no state and nothing is served. Asked without the TV; it starts, in step, when the room wakes
+function CFG.tvask.far(key, name, s, now) if now - s.at < 3 then CFG.tvask.ask(key, name, now) end end
+-- app.fsm.VideoDisp.update: the film that starts here is put where theirs is
+function CFG.tvask.name_id(name) -- the number of a sound's name, as the sound system makes it (FNV-1 of the small letters)
+    local h = 2166136261
+    for i = 1, #name do h = ((h * 16777619) & 0xFFFFFFFF) ~ name:lower():byte(i) end
+    return h
+end
+-- READ in re7.exe (Movie.seek): it is taken in ONE state only, Buffered (5), after the film is loaded and before it plays; a running film takes nothing but 0 (SEEN: five tries, nothing moved). So the film's own
+-- update is held for the moment: seek, wait until it is buffered again at the new place, then the game goes on and plays it from there.
+CFG.tvask.LEAD_S, CFG.tvask.HOLD_S, CFG.tvask.BUFFERED, CFG.tvask.PLAYING = 0.4, 8, 5, 7
+function CFG.tvask.film(a) -- before the game's own update; true = not yet
+    local T, now = CFG.tvask, os.clock()
+    local y = T.sync
+    if not y or a == nil then return false end
+    if now > y.till then T.sync = nil return false end
+    local m = a:get_field("MovieCompo")
+    if m == nil then return false end
+    local st = tonumber(m:call("get_InternalState"))
+    if y.held and now - y.held > T.HOLD_S then T.sync, T.last_error = nil, "the film was not buffered again" return false end
+    local want = now - y.from
+    if not y.put then
+        if st ~= T.BUFFERED then
+            if st == T.PLAYING and a:get_field("IsPlaying") == true and (tonumber(m:call("get_ElapsedTime")) or 0) > 1500 then T.sync, T.n.in_step = nil, (T.n.in_step or 0) + 1 end -- (it ran already)
+            return false
+        end
+        if want < T.OFF_S then T.sync, T.n.in_step = nil, (T.n.in_step or 0) + 1 return false end
+        local len = (tonumber(m:call("get_DurationTime")) or 0) / 1000
+        y.last = len > 1 and len - 0.3 or want
+        y.put, y.held, y.asked, y.passes = math.max(0, math.min(want + T.LEAD_S, y.last)), now, now, 1
+        m:call("seek", math.floor(y.put * 1000000))
+        return true
     end
-    if q.answer == nil then
-        if now - q.at < T.ASK_S then return "wait" end
-        T.n.late, q.answer = T.n.late + 1, false
+    if not y.again then
+        if st ~= T.BUFFERED and st ~= T.PLAYING then y.left5 = true return true end
+        if st == T.BUFFERED and not y.left5 and now - y.asked < 1 then return true end -- (the order is taken at its next turn)
+        -- (SEEN: Lucas's long film needs over a second for it, the short one 0.4) loaded too late for that place: once more, with the time it took; loaded early: held until theirs is there
+        if st == T.BUFFERED and want - y.put > 0.15 and y.passes < 3 and y.put < y.last then
+            y.put, y.left5, y.passes = math.min(want + (now - y.asked) + 0.3, y.last), nil, y.passes + 1
+            y.asked = now
+            m:call("seek", math.floor(y.put * 1000000))
+            return true
+        end
+        if st == T.BUFFERED and want < y.put - 0.03 and y.put < y.last then return true end
+        y.again = now -- buffered at the new place: the game plays it now
+        return false
     end
-    if q.answer == false then T.q = nil T.last = "stays standing: the TV runs here on the other player's body" return nil end
+    if st == T.PLAYING and a:get_field("IsPlaying") == true and now - y.again > 0.3 then
+        local at = (tonumber(m:call("get_ElapsedTime")) or 0) / 1000
+        y.off = at - want
+        local w = a:get_field("WwiseCompo")
+        local id = tostring(a:get_field("TriggerId") or "")
+        if w ~= nil and id ~= "" and id ~= "nil" then
+            local ok, err = pcall(function() w:call("seekTrigger(System.UInt32, System.Int32)", T.name_id(id), math.floor(at * 1000)) end)
+            if not ok then T.n.sound_errors, T.last_error = (T.n.sound_errors or 0) + 1, tostring(err):sub(1, 140) end
+        end
+        T.n.put_in_step, T.sync = (T.n.put_in_step or 0) + 1, nil
+        T.off = y.off
+        pcall(say, string.format("Lucas's TV: my video began in the middle, at %.1f s; it is %.1f s from theirs (sound %s)", at, y.off, id))
+    end
+    return false
+end
+if sdk.find_type_definition("app.fsm.VideoDisp") then
+    local m = sdk.find_type_definition("app.fsm.VideoDisp"):get_method("update")
+    if m then pcall(sdk.hook, m, function(args)
+        if not CFG.tvask.sync then return end
+        local ok, wait = pcall(function() return CFG.tvask.film(sdk.to_managed_object(args[2])) end)
+        if not ok then CFG.tvask.last_error, CFG.tvask.sync = tostring(wait):sub(1, 140), nil return end
+        if wait then return sdk.PreHookResult.SKIP_ORIGINAL end
+    end, function(ret) return ret end) end
+end
+-- the chair is mine now: its player parts go back from the stand-in to my player (GS.tv_tick had them), its press is on again
+function CFG.tvask.mine_again(r)
+    r.tv = nil
+    for k, ib in pairs(r.tv_off or {}) do pcall(function() ib:call("set_Enabled", true) end) r.tv_off[k] = nil end
+    local function walk(t, depth)
+        while t ~= nil do
+            pcall(function()
+                local gea = t:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("app.GameEventAction"))
+                if gea ~= nil and gea:call("get_isTargetPlayer") == true then gea:set_field("SetTargetObj", nil) gea:set_field("TargetObjTemp", nil) end
+            end)
+            if depth < 4 then walk(t:call("get_Child"), depth + 1) end
+            t = t:call("get_Next")
+        end
+    end
+    walk(r.go:call("get_Transform"):call("get_Child"), 0)
+end
+function CFG.tvask.join(q, now) -- Y: there, and into the chair
+    local T, r = CFG.tvask, CFG.gsync.m[q.key]
     q.yes_at = q.yes_at or now
-    if now - q.yes_at > T.SIT_S then
-        T.q, T.n.not_sat, T.last = nil, T.n.not_sat + 1, "the chair did not take me: the TV runs here on the other player's body"
-        return nil
-    end
+    if now - q.yes_at > T.SIT_S then T.n.not_sat = T.n.not_sat + 1 T.close(now, "could not be taken to the TV") return end
+    if T.EARLY[r and r.st or ""] then T.close(now, "I sit too") return end
     local a, c = state.local_pos, nil
-    pcall(function() c = r.go:call("get_Transform"):call("get_Position") end)
-    if a and c and (a.x - c.x) ^ 2 + (a.z - c.z) ^ 2 > 9 then
-        if now - (q.tp_at or -100) >= 1.5 then q.tp_at = now pcall(CFG.tp.go, now, "you sit down too") end
-        return "wait"
-    end
-    if q.tp_at and now - q.tp_at < 0.8 or now - (q.press_at or -100) < 3 then return "wait" end
-    if q.second then T.q, T.n.sat, T.last = nil, T.n.sat + 1, "I watch the second TV too" return nil end -- (13.99999) no chair there: beside it is enough
-    q.press_at = now
-    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
-        local ok = T.sit(r)
-        T.last = ok and "I sit down too" or "the chair's machine did not take it"
-        if ok then T.n.sat = T.n.sat + 1 end
-    end
-    return "wait"
-end
--- (13.99999, SEEN in two copies) THE ROOM OF THE ONE WHO IS ELSEWHERE SLEEPS, so its TV had no state, nothing was served, and just the player who could be asked was not. Asked here without the TV; Y takes them there,
--- the room wakes, and step1 above goes on with the same question. N: nothing more is asked about this one, and the message waits for the room as before.
-function CFG.tvask.far(key, name, s, now)
-    local T, q = CFG.tvask, CFG.tvask.q
-    if T.past and T.past.key == key and now - T.past.at < 60 then return end
-    if not q or q.key ~= key then
-        if now - s.at > 3 or (s.to and not T.EARLY[s.to] and not tostring(s.to):find("Movie", 1, true) and s.to ~= "VideoStart") then return end -- (old news: their video is over or nearly)
-        T.q, T.keys = { key = key, at = now, who = state.remote_name or CFG.DEFAULT_NAME, hold = T.EARLY[s.to] == true, second = tostring(name):find("^sm1468") ~= nil }, {}
-        T.n.asked = T.n.asked + 1
+    if r then pcall(function() c = r.go:call("get_Transform"):call("get_Position") end) end
+    if not (a and c) or (a.x - c.x) ^ 2 + (a.z - c.z) ^ 2 > 9 then
+        if now - (q.tp_at or -100) >= 1.5 then q.tp_at = now pcall(CFG.tp.go, now, "you watch too") end
         return
     end
-    q.hold = q.hold and T.EARLY[s.to] == true
-    if q.answer == nil and now - q.at >= T.ASK_S then T.n.late, q.answer = T.n.late + 1, false end
-    if q.answer == false then T.q, T.past, T.last = nil, { key = key, at = now }, "stays where they are" return end
-    if q.answer ~= true then return end
-    s.at = now -- (kept until the room is awake)
-    q.yes_at = q.yes_at or now
-    if now - q.yes_at > T.SIT_S then T.q, T.past, T.n.not_sat, T.last = nil, { key = key, at = now }, T.n.not_sat + 1, "the TV's room did not come in" return end
-    if now - (q.tp_at or -100) >= 2 then q.tp_at = now pcall(CFG.tp.go, now, "you watch too") end
+    if q.tp_at and now - q.tp_at < 0.8 then return end
+    if q.second then T.n.sat = T.n.sat + 1 T.close(now, "I watch the second TV too") return end -- (no chair there: beside it is enough)
+    if not CFG.gsync.state(r.fsm) or now - (q.press_at or -100) < 3 or T.sync then return end -- (T.sync: the film is being put in its place right now)
+    q.press_at = now
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+        T.mine_again(r)
+        local ok = T.sit(r)
+        r.ran_on = true
+        T.sync = { key = q.key, from = T.began(q.key) or now, till = os.clock() + 25 } -- (SEEN: a film that runs already goes on through the sitting down)
+        if ok then T.n.sat = T.n.sat + 1 end
+        T.close(os.clock(), ok and "I sit down too, in the middle of it" or "the chair's machine did not take it")
+    end
 end
 function CFG.tvask.update(now)
     local T, q = CFG.tvask, CFG.tvask.q
-    if CFG.busy and CFG.busy.busy then T.q, T.past = nil, nil return end
+    if CFG.busy and CFG.busy.busy then T.q, T.past, T.sync = nil, nil, nil return end
     if not q then return end
-    if now - q.at > T.ASK_S + T.SIT_S + 5 then T.q = nil return end -- (13.99993) nobody asks for it any more (the room is gone): their game is let go
-    if q.answer ~= nil then return end
+    if q.answer == false then T.close(now, "stays where they are: the TV runs here on the other player's body") return end
+    if q.answer == true then T.join(q, now) return end
+    if now - q.at > T.ASK_S then T.n.late = T.n.late + 1 T.close(now, "no answer: the TV runs here on the other player's body") return end
     local okd, drawing = pcall(function() return reframework:is_drawing_ui() end)
     if okd and drawing == true or not CFG.tapejoin.quiet() then return end
     for _, k in ipairs({ { CFG.tapejoin.KEY_YES, true }, { CFG.tapejoin.KEY_NO, false } }) do
@@ -59115,7 +59183,7 @@ function CFG.tvask.draw(now)
         pcall(CFG.tapejoin.mid_text, string.format(q.second and "%s switches Lucas's TV on. Go and watch too?   Y = yes   N = no   (%d s)" or "%s sits down in front of the TV. Sit down too?   Y = yes   N = no   (%d s)", q.who, math.max(0, math.ceil(T.ASK_S - (now - q.at)))), 44)
     end
 end
-function CFG.tvask.report() return { counts = CFG.tvask.n, last = CFG.tvask.last, asking = CFG.tvask.q ~= nil } end
+function CFG.tvask.report() return { counts = CFG.tvask.n, last = CFG.tvask.last, asking = CFG.tvask.q ~= nil, last_error = CFG.tvask.last_error, video_off_s = CFG.tvask.off } end
 CFG.tapejoin = { on = true, MSG = 30, ASK_S = 30, WAIT_S = 60, DENY_S = 90, TICK_S = 0.5, TOAST_S = 8, RETRY_S = 5, HISTORY = 12, KEY_YES = 0x59, KEY_NO = 0x4E,
     ITEMS = { FoundFootage000 = 7, FoundFootage030 = 10, FoundFootage040 = 11, FoundFootage050 = 12 },
     -- (12.156, the owner: "The tape that plays the flashback for mia should be forced no matter what") FF050 is the story itself, not an extra: nobody is asked, also with the tape box off
