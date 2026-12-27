@@ -9,12 +9,13 @@ One short section per release, newest first, written for players. The heading is
 **Molded**
 
 - **Molded no longer vanish for the joiner when the host walks away.** The joiner's own game takes them over, they keep attacking, and the host gets them back with the same health.
-- **Molded come out for the joiner faster and more reliably**, most of all in Nightmare.
+- **Molded come out for the joiner faster** (after 1.4 seconds at most in our tests; before, some took 7).
+- **Nightmare: from the second wave on, Molded often did not come out for the joiner at all.** Fixed.
 
 **Guest house**
 
 - **Mia's whole hallway scene plays for both:** the throw up the stairs, the hold on the floor, and the knife.
-- **Mia no longer throws the joiner again and again.** The same is changed for the throw through the wall; that one still needs your test.
+- **Mia no longer throws the joiner again and again,** neither up the stairs nor through the wall.
 - **Clothes get wet** in the water now.
 
 **Characters**
@@ -31,6 +32,10 @@ One short section per release, newest first, written for players. The heading is
 **Cutscenes**
 
 - The "Skip this scene?" text no longer lies on a boss's health bar.
+
+**Still to be tested by you**
+
+- The fight with chainsaw Jack (his scissors and his burst), killing Mia with the axe, the sawn door, and whether the characters' voices can be heard.
 
 ## v0.13 alpha 77
 

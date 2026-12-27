@@ -4,13 +4,18 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 27 Dec, morning | Molded run by the joiner's game where the host has no room loaded, then bug list chapters 1 to 3 (`re7mp.lua`) | 13.99998 |
+| (nobody) | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 27 Dec, Claude A: 13.99997 pushed, NOT released (alpha 77 tested in two copies). START HERE
+### 27 Dec, Claude A: 13.99998 = v0.13 alpha 78 released, tried in two copies, no play session yet. START HERE
+
+- HANDOFF_NOTES, 13.99998, with the list of what was NOT seen. **Next:** bug list chapter 4 on. **Open question for the owner:** is an item in a crate one for each or shared.
+- Next free: 13.99999, alpha 79 (ask), message kind 96.
+
+### 27 Dec, Claude A: 13.99997 pushed, NOT released (alpha 77 tested in two copies).
 
 - HANDOFF_NOTES, 13.99997. **Next:** Molded in rooms the host has unloaded: the joiner's game should run them (as its insects). The voices still need a listener.
 - Next free: 13.99998, alpha 78 (ask), message kind 96.

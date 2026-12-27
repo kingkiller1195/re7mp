@@ -7,7 +7,7 @@ bad = 0
 def ok(c, what):
     global bad; bad += not c; print("ok   " if c else "FAIL ", what)
 L = lupa.LuaRuntime(unpack_returned_tuples=True)
-L.execute('''tracer = { crumb = function() end } enemy = { remote = {} } function scene_object() return {} end
+L.execute('''hook_method = function() end tracer = { crumb = function() end } enemy = { remote = {} } function scene_object() return {} end
 CFG = { story = { my_chapter = function() return 5 end }, mold = { points = {}, small = function(n) return n:match("^Em[45]") end, molded = function(n) return n:match("^Em4") end, read_points = function() return CFG.mold.points end },
   molded = { MAX = 8, MAX_BUGS = 16, copies = {}, dead_ids = {}, mine = {}, refused = {}, want = {}, asked_at = {}, kept = {}, REFUSE_FOR = 60, REASK_AFTER = 30, ASK_FOR = 20, n = { released = 0, repooled = 0 }, lines = {},
     note = function(t) CFG.molded.lines[#CFG.molded.lines + 1] = t end, take = function(name, id, p) CFG.molded.copies[name] = { addr = p.inst.a, xf = {} } end, weight_back = function() end } }

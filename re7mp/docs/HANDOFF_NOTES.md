@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 27 Dec, Claude A: 13.99998, Molded, Mia's hallway, every character as own body, drawers; the night with two copies
+## 27 Dec, Claude A: 13.99998, Molded, Mia's hallway, every character as own body, drawers; the night with two copies. = v0.13 alpha 78 on the owner's word, no play session yet
 
 The owner's words of that morning: fix the Molded fully, chapters 1 to 3 of the list, the hand of every character, own body for every character, heights, Nightmare, the whole hallway scene, "the mia wall throw keeps happening for the joiner", locked drawers. All below was SEEN in two linked copies unless it says otherwise. Tests: `tools/lua_1399998_mine.py`, `tools/lua_1399998_once.py`.
 
@@ -13,7 +13,14 @@ The owner's words of that morning: fix the Molded fully, chapters 1 to 3 of the 
 - **Cut hand:** the hand's joint is made nothing (`AC.joints`, `S.joints`).
 - **Drawers:** behind a lock stands a second piece of furniture, switched off until then; an "open" that came too early only turned the mark over (`drawer_off`). The opener's lock no longer springs back.
 - **Wet clothes** never worked: `getMaterialFloat` exists twice and the script gets the one with a single number.
-- **NOT seen:** the end by the axe (Mia takes that order only in the attic fight), the sawn door.
+- **Nightmare, Molded that never came out for the joiner (from wave 2 on):** `EnemyPool.doStart` makes the pool's list of bodies ONCE, from what hangs under it then. Our copies are taken out from under it, so a new wave's pool did not know them (host 11 bodies, joiner 4; 11 times "nothing came out in 20 s"). Now every loose one is hung back before `doStart` (`CFG.molded.pool_starts / pool_started`, `loose`). SEEN: 35 of 35 came, 1.4 s at most. **Never add to that list by hand: it froze the game.** Also: asked every 0.5 s at first, and a "used" mark without a body is taken off again up to 8 times (`ASK_FAST`, `RESETS`).
+- **Nightmare otherwise, SEEN:** steps, waves, scrap, light, Jack (place, health, clip) equal; Jack hunts and grabs the joiner while the host stays free.
+- **Mia's wall throw, SEEN:** started by the host's own script: once in each game (43 s). The starter put back to waiting by hand in either game: let go within 0.1 s, no second throw. (`St.ran_here` is renewed every 5 s WHILE a scene runs: not a sign of a new start.)
+- **Leg scene for the joiner, SEEN** (story flags set back by hand, `CFG.legv.begin`): he walks past the host to the joiner, cuts, puts the bottle down, same clips in both; nobody pressed anything, so it ended in game over for both, as it should. The healing was not played.
+- **Greenhouse Marguerite, SEEN:** place, clip and frame equal; she dies in both with the same clip and is gone at the same moment. She can jog on the spot against furniture when her target does not move at all; one step freed her.
+- **Marguerite's tape, SEEN:** the joiner alone springs her third entrance, she comes in both games and walks the same way; the jumps of the crawl are off.
+- **NOT seen:** the end by the axe (Mia takes that order only in the attic fight), the sawn door, chainsaw Jack's scissors and burst (woken outside his arena he does nothing), the window grab, a trap built in Nightmare, the crash at the phone call, whether voices are heard.
+- **Rig:** advance the story in ONE copy only (`setProgressiveNo` twice with the same number switches the step's objects off again: six of them, once in A, once in B). FF030 is Marguerite's tape (`tape030.sh`), FF040 the birthday. `wall.sh`, `nmj.sh`, `delay2.py`.
 
 ## 27 Dec, Claude A: 13.99997, the two-copy test of alpha 77. Pushed, NOT released
 
