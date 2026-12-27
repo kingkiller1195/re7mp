@@ -50554,8 +50554,10 @@ function A.sense.of(r)
     if not (r and r.name and CFG.ids and CFG.ids.family(r.name) == "em3100") then return nil end
     local now, c = os.clock(), A.sense.by[r.name]
     if c and now - c.at < 1 then return c.set or nil end
+    local think = CFG.tgt.think_of(r)
+    if not think then A.sense.n.no_think = (A.sense.n.no_think or 0) + 1 A.sense.by[r.name] = { at = now, set = false } return nil end -- (13.999993, the 27 Dec host file: "attempt to index a nil value" here, 4 times)
     local ok, s = pcall(function()
-        local v = CFG.tgt.think_of(r):call("get_visionSensor")
+        local v = think:call("get_visionSensor")
         local pa = v:get_field("_CurrentParam")
         local ab = pa:get_field("AbsoluteDetectionParam")
         local o = { sensor = v, name = tostring(pa:get_field("Name")), dist = pa:get_field("SensibleDistance"), time = pa:get_field("SensibleTimeSec"), unsee = pa:get_field("UnSensibleTimeSec"),
