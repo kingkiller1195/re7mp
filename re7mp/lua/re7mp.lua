@@ -33968,7 +33968,7 @@ end
 ----------------------------------------------------------------------------------------------
 CFG.molded = {
     on = false,
-    MAX = 8, ASK_EVERY = 2, ASK_FOR = 20, REASK_AFTER = 30, SCAN_EVERY = 1, VIS_EVERY = 1, CRUMB_EVERY = 2, WARP_FAILS = 5, REFUSE_FOR = 60, PLAY_RETRY = 1, WARP_HOLD = 0.25, KEY_EVERY = 0.25,
+    MAX = 8, MAX_BUGS = 16, ASK_EVERY = 2, ASK_FOR = 20, REASK_AFTER = 30, SCAN_EVERY = 1, VIS_EVERY = 1, CRUMB_EVERY = 2, WARP_FAILS = 5, REFUSE_FOR = 60, PLAY_RETRY = 1, WARP_HOLD = 0.25, KEY_EVERY = 0.25,
     copies = {},      -- wire name -> the copy: { name, id, go, xf, addr, s, pool, woke, brain_off, mc, mesh, motion, layer, bank, mid, rec }
     want = {},        -- spawn id -> { since, until_t, asked, reset }: a Molded the host has out that this game has not brought out yet
     asked_at = {},    -- spawn id -> when it was last given up on (not asked again for REASK_AFTER seconds)
@@ -34805,8 +34805,11 @@ function CFG.molded.scan(now)
     if not scene then return end
     local by_id = {}
     for _, p in ipairs(CFG.mold.read_points(scene, now)) do by_id[p.id] = p end
-    local n, used = 0, {}
-    for _, c in pairs(M.copies) do n = n + 1 if c.addr then used[c.addr] = true end end
+    -- (13.9999, 27 Dec, the owner: "Molded in evelyn room section is completely unsynced") THE EIGHT PLACES WERE TAKEN BY INSECTS. The insects count since 12.154 and the old house's live on for good: the joiner's
+    -- file has exactly 8 copies from 7666.2 on, all insects and nests, and none was made after that. So the three Molded of the child's room (8f3b1828c825, 4d95c5a84052, 10d302db2697) were never taken:
+    -- each player fought their own (at the marked moment 73 health in the joiner's game, 2496 in the host's, 3 m apart). Molded and insects have places of their own now.
+    local n, used = { [true] = 0, [false] = 0 }, {}
+    for k, c in pairs(M.copies) do n[M.is_bug(k)] = n[M.is_bug(k)] + 1 if c.addr then used[c.addr] = true end end
     for name, e in pairs(enemy.remote) do
         local id = CFG.mold.small(name) and name:match("^[Ee][Mm]%d%d%d%d_(%x%x%x%x%x%x%x%x%x%x%x%x)$") -- (12.154: the insects too)
         -- (13.51) THE SAME SPAWN POINT CAN BRING ITS MOLDED OUT AGAIN WITH NO LOAD (the ship's crawlers, killed at 5251, were back at 5308): alive on the host for 3 s = no longer kept away here
@@ -34831,10 +34834,16 @@ function CFG.molded.scan(now)
                     end
                 end
                 if p.inst ~= nil then
-                    if n < M.MAX then
+                    local bug = M.is_bug(name)
+                    if n[bug] < (bug and M.MAX_BUGS or M.MAX) then
                         M.take(name, id, p, now)
-                        n = n + 1
+                        n[bug] = n[bug] + 1
                         if M.copies[name] and M.copies[name].addr then used[M.copies[name].addr] = true end
+                    elseif not (M.full and M.full[name]) then -- (13.9999) said once for each: this one runs on its own here
+                        M.full = M.full or {}
+                        M.full[name] = true
+                        M.n.no_place = (M.n.no_place or 0) + 1
+                        if M.n.no_place <= 10 then M.note(string.format("%s: NOT a copy, all %d places are taken: it runs on its own here", name, n[bug])) end
                     end
                 elseif M.want[id] == nil and now - (M.asked_at[id] or -100) >= M.REASK_AFTER then
                     M.want[id] = { since = now, until_t = now + M.ASK_FOR }
