@@ -13,10 +13,12 @@ hooks={} sdk={typeof=function(n) return n end,to_int64=function(x) return x end,
  hook=function(m,a,b) hooks[m]={a,b} end,find_type_definition=function(t) return {get_method=function(_,n) return t.."."..n end,get_field=function() return {get_data=function() return 1 end} end} end}
 wall=false cs={call=function() return wall end} Vector3f={new=function(x,y,z) return {x=x,y=y,z=z} end}
 rotate=function(_,v) return v end
-function obj(n,on,k) local o={k=k or 0,on=on,col=true} o.fsm={call=function(_,f,v) calls[#calls+1]=n.." "..tostring(v) end}
+function obj(n,on,k) local o={k=k or 0,on=on,col=true,armed=(k or 0)==0}
+ o.walk=function() if o.armed then o.armed=false o.k=o.k+1 calls[#calls+1]='own' end end -- (as onOverlapping)
+ o.fsm={call=function(_,f,v) calls[#calls+1]=n.." "..tostring(v) end}
  o.get_address=function() return n end
  o.call=function(_,f,t) if f=="get_UpdateSelf" then return o.on elseif f=="set_UpdateSelf" then o.on=t
-  elseif t=="app.TriggerInAction" then return {get_field=function() return o.k end} elseif t=="via.fsm.Fsm" then return o.fsm
+  elseif t=="app.TriggerInAction" then return {get_field=function(_,f) if f=="_IsOnColliderSet" then return o.armed end return o.k end,set_field=function(_,f,v) o.armed=v end} elseif t=="via.fsm.Fsm" then return o.fsm
   elseif t=="via.physics.Colliders" then return {call=function(_,_,v) o.col=v end} end end
  objs[n]=o return o end
 head={call=function() return {x=0,y=1.5,z=0} end}
@@ -51,6 +53,13 @@ g = game(); g.execute(RUN + "o=obj('200_Fsm_MargaretAppear2nd',true) run(1) o.k=
 g = game(); g.execute(RUN + "o=obj('200_Fsm_MargaretAppear2nd',true,1) run(2)"); check("one that was over at the load is no news", L(g, "sent") == [])
 g = game(); g.execute(RUN + "o=obj('200_Fsm_MargaretAppear2nd',true) run(1) A.ff.on_spawn('2',T) run(1) o.k=1 run(1) A.ff.on_spawn('2',T) run(1)")
 check("theirs starts mine once, and mine is then no news", L(g, "calls") == ["200_Fsm_MargaretAppear2nd true"] and L(g, "sent") == [], (L(g, "calls"), L(g, "sent")))
+g = game(); g.execute(RUN + "o=obj('200_Fsm_MargaretAppear2nd',true) run(1) A.ff.on_spawn('2',T) run(1) o.walk() run(1)")
+check("my own walking in later does not run it again", L(g, "calls") == ["200_Fsm_MargaretAppear2nd true"] and L(g, "sent") == [], L(g, "calls"))
+g = game(); g.execute(RUN + "o=obj('200_Fsm_MargaretAppear2nd',true) run(1) o.walk() A.ff.on_spawn('2',T) run(1)")
+check("both at once: told, theirs dropped, run once", L(g, "calls") == ["own"] and L(g, "sent") == ["ffspawn 2"], (L(g, "calls"), L(g, "sent")))
+g = game(); g.execute(RUN + "o=obj('200_Fsm_MargaretAppear2nd',true) run(1) A.ff.on_spawn('2',T) run(1) CFG.busy.busy=true run(1) CFG.busy.busy=false o=obj('200_Fsm_MargaretAppear2nd',true) run(1) o.walk() run(1)")
+check("after a Retry my trigger works again", L(g, "calls") == ["200_Fsm_MargaretAppear2nd true", "own"] and L(g, "sent") == ["ffspawn 2"], (L(g, "calls"), L(g, "sent")))
+g = game(); g.execute(RUN + "o=obj('200_Fsm_MargaretAppear2nd',true) o.armed=false run(1) A.ff.on_spawn('2',T) run(1)"); check("spent in the save: not run", L(g, "calls") == [])
 g = game(); g.execute(RUN + "o=obj('230_Fsm_MargaretAppear',false) run(1) A.ff.on_spawn('3',T) run(25) o.on=true run(2)"); check("switched off here: left after a while, not started later", L(g, "calls") == [])
 g = game(); g.execute(RUN + "o=obj('Fsm_MargueriteMoveCatch',true) run(1)"); check("the crawl's jump is off", g.eval("o.on") is False and g.eval("o.col") is False)
 g = game(); g.execute("tape=false " + RUN + "o=obj('Fsm_MargueriteMoveCatch',true) run(1)"); check("not outside the tape", g.eval("o.on") is True)

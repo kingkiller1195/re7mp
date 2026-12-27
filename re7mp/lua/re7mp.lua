@@ -49768,10 +49768,17 @@ function F.script_tick(now)
                 F.note(name .. ": I walked into it: told, she comes in both games")
             end
             st.k = k
+            -- ONCE PER GAME. My own trigger has not fired when theirs started the script, and would call setExecute again when I walk in: she might be put back at the entrance. READ in re7.exe:
+            -- TriggerInAction.onOverlapping does nothing while _IsOnColliderSet is false, and clears it itself when it fires; setExecute(true) raises a "changed" mark also on a script that runs already
+            -- (what the engine makes of that could not be read, so it is not relied on). So the trigger is put in the state it has after firing, as long as this level stands. A Retry or load brings
+            -- a fresh or saved trigger, and F.sp is emptied. Both walk in at once: each game's own count is up, theirs is dropped. A trigger already spent in the save (count 0 again) is not run either.
+            local armed = tr:get_field("_IsOnColliderSet") ~= false
+            if st.theirs and armed then tr:set_field("_IsOnColliderSet", false) F.n.spawns_disarmed = (F.n.spawns_disarmed or 0) + 1 end
             if F.want[i] then
-                if k > 0 or st.theirs then F.want[i] = nil
+                if k > 0 or st.theirs or not armed then F.want[i] = nil
                 elseif go:call("get_UpdateSelf") == true then
                     F.want[i], st.theirs = nil, true
+                    tr:set_field("_IsOnColliderSet", false) -- (before the script starts)
                     local ok, err = pcall(function() go:call("getComponent(System.Type)", sdk.typeof("via.fsm.Fsm")):call("setExecute(System.Boolean)", true) end)
                     F.n.spawns_run = (F.n.spawns_run or 0) + 1
                     F.note(name .. ": the other player walked into it: started here too" .. (ok and "" or " (failed: " .. tostring(err):sub(1, 80) .. ")"))
