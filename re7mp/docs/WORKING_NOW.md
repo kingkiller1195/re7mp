@@ -4,13 +4,18 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 27 Dec, 14:00 | nine more characters for "Play as": `re7mp.lua`, `defaults.json`, `src/character.hpp` and tests, notes | 13.999992 |
+| (nobody) | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 27 Dec, Claude A: 13.999991 pushed, NOT released (General section checked in two copies). START HERE
+### 27 Dec, Claude A: 13.999992 pushed, NOT released (nine more characters; goes out with 13.999991). START HERE
+
+- HANDOFF_NOTES, 13.999992 and 13.999991. **Next:** the owner's word on alpha 80 (both builds); their playtest; then the rest of General (list in 13.999991) and chapter 5 (ship) on.
+- Next free: 13.999993, alpha 80 (ask), message kind 96.
+
+### 27 Dec, Claude A: 13.999991 pushed, NOT released (General section checked in two copies)
 
 - HANDOFF_NOTES, 13.999991, with what was NOT looked at and the list of characters that could be added. **Next:** the owner's word on the characters and on alpha 80; their playtest of alpha 79; then the bug list, chapter 5 (ship) on.
 - Next free: 13.999992, alpha 80 (ask), message kind 96.

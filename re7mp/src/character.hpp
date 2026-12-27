@@ -37,6 +37,15 @@ inline const std::vector<CharacterChoice>& character_choices() {
         {"marguerite", "Marguerite Baker"},
         {"zoe_infected", "Zoe (infected)"},
         {"eveline", "Grandma Eveline"},
+        {"lucas", "Lucas Baker"},  // 13.999992: nine more from the game's own files
+        {"alan", "Alan Droney"},
+        {"deputy", "Deputy Anderson"},
+        {"jack_saw", "Jack Baker (chainsaw fight)"},
+        {"beret", "Man with a red beret"},
+        {"worker", "Worker with a gas mask"},
+        {"crew", "Ship's crew (orange)"},
+        {"crew_dirty", "Ship's crew (filthy)"},
+        {"soldier", "Umbrella soldier (Not a Hero)"},
     };
     return v;
 }

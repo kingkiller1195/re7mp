@@ -5672,7 +5672,7 @@ void create_controls() {
     // 9.31: which character this player is shown as to the other player (re7mp_char.json, read by the script). Unbuilt/untested in the real
     // game: the window code cannot be compiled where this was written; the file writing it uses (character.hpp) is tested.
     g.playas_label = make(L"STATIC", L"Play as:", 0, 0, 12, 290, 80, 20, -1);
-    g.playas = make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_VSCROLL | tab, 0, 96, 286, 250, 160, IDC_PLAYAS);
+    g.playas = make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_VSCROLL | tab, 0, 96, 286, 250, 420, IDC_PLAYAS);
     for (const auto& c : character_choices()) SendMessageW(g.playas, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(widen(c.label).c_str()));
     SendMessageW(g.playas, CB_SETCURSEL, 0, 0);
     g.playas_note = make(L"STATIC", L"(the other player sees you as this)", 0, 0, 354, 282, 314 + kExtraW, 36, -1);  // 10.5: both texts change with the mode (show_playas_for_mode)

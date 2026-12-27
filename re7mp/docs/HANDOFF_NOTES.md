@@ -1,5 +1,29 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 27 Dec, Claude A: 13.999992, nine more characters to play as. Pushed, NOT released
+
+The owner: "Add all nine". `CFG.who.LIST` (files = true), `CFG.load.KNOWN`, `src/character.hpp`, `bot_logic.hpp`; the launcher's list is longer (22 entries, the box opens 420 high).
+
+| Key | Who | Files |
+|---|---|---|
+| `lucas` | Lucas Baker | em3200, head em3250 |
+| `alan` | Alan Droney (he plays the ship's scenes of Mia's tape, ff050) | em6010, em6050 |
+| `deputy` | Deputy Anderson | em6100, em6150 |
+| `jack_saw` | Jack of the chainsaw fight; Jack's voice | em8000, em8050 |
+| `beret` | a bearded man with a red beret, used by no scene found | em6500, em6550 |
+| `worker` | hard hat, gas mask, grey clothes (c00e62) | em9600, em9650, em9610, em9620 |
+| `crew` | the ship's crew, orange | em9900, em9950 |
+| `crew_dirty` | the same, filthy (the ship's dead) | em9700, em9750 |
+| `soldier` | rescued Umbrella soldier, **Not a Hero's file**: without that DLC the script says so and Ethan stays (the rule of 13.999) | em7300, em7350 |
+
+- **SEEN in two copies, all nine:** on the other player (face, front, back), as my own body and hands, height within 6 cm of Ethan, the watch on the arm; ten quick changes in a row, then the title and Continue, no error.
+- **Lucas:** his hood stood round my own picture like a tunnel. It is a material of his body (`em3210_body`), off on my own body only (`CFG.myself.no_hood`). The strings of the hoodie are joints that only his enemy moves: they stood out sideways, now they hang (`CFG.myself.hang`, before each picture, only while somebody is Lucas).
+- **Corrected from yesterday's list:** em9600, em9700 and em9900 are workers with gas masks, not a helicopter crewman or soldiers.
+- **No voice** for the others: Alan and the deputy only have the lines of their scenes, no hurt or healing sounds.
+- **NOT tried:** a PC without Not a Hero, cutscenes, ladders, crouching and swimming as them, a cut hand, spectating, a headset, 3 or 4 players. Both players need the new launcher AND script: an older one does not know the names and shows whoever was shown before.
+- Launcher built; checks: Ethan's friend with the list of characters (`RE7MP_ONLY_BOT`, `test_character` is in it now), installer.
+- **Rig:** `nine.sh KEY...`, `pair.sh`, `face.sh`, `closeup.sh`, `owncam.sh` (my own body from outside), `launchview/chars.ps1`.
+
 ## 27 Dec, Claude A: 13.999991, the General section of the bug list checked in two copies. Pushed, NOT released
 
 Test: `tools/lua_13999991_general.py`. No play session yet.
