@@ -42340,6 +42340,7 @@ end
 function N.receive(payload)
     local nm, from, to, lf, lt, ix = tostring(payload):match("^([%w]+)|([%w_]+)|([%w_]+)|([%w_]*)|([%w_]*)|?([%-%d]*)$")
     if not nm or not N.on then return end
+    if nm == "KnockL" then CFG.house.kn_heard(to) return end -- (13.9999) an older build has nobody of that name and leaves it alone
     if nm == "Em9200L" then CFG.house.pete_heard(to) return end -- (13.97) the step of Pete's level script
     N.n.heard = N.n.heard + 1
     N.pend[nm] = N.pend[nm] or {}
@@ -42446,6 +42447,82 @@ function H.knock_stop()
     local c = go and go:call("getComponent(System.Type)", sdk.typeof("app.WwiseContainerApp"))
     if c then c:call("trigger(System.UInt32)", H.KNOCK.STOP) end
     H.note("the knocking: the story is past it, its stop is played" .. (c and "" or " (its door is not here)"))
+end
+
+-- THE KNOCKING STARTS AND ENDS IN BOTH GAMES (13.9999, the owner: "Knocking and scraping sound not synced"). Since 12.113 each game waited for its own player, on the owner's word, because copying the steps had made
+-- it knock for ever. READ in the level's files (scene of c01_Main 500 / 600): the knock is started by one of three scripts (the bathroom, the corridor, the exit), which plays it on the door upstairs and switches the
+-- other two off; 600_sm0001_StopSeKnockDoor stops it when its player walks on and plays the scraping (snd_ch1_se_room_gets_messed_up) and the knife that falls. The corridor's and the stop's scripts do not run at all
+-- until their place is entered (setExecute, as the crawler's in GS.RUN_ON): the old copies set a state in a script that stood still, or jumped to its end past the sound. Now the word goes across that it began or
+-- ended, and the same script is set going here, once, as if I had walked there: no state is set, nothing is skipped, and what waits for it (objective, flashlight) follows by itself. The end is never run before the
+-- start. Only when all of it was seen waiting here first; not possible within LATE_S: my own player sets it off as before. NOT TRIED in a game.
+H.KN = { NAMES = { "600_SeKnockDoor_BathRoom", "600_SeKnockDoor_CorridorArea", "600_SeKnockDoor_ExitArea" }, RUN = 2, STOP = "600_sm0001_StopSeKnockDoor", FROM = 400, TILL = 700, EVERY = 0.5, LATE_S = 60, GAP_S = 1.5, at = -100, want = {} }
+function H.kn_look() -- has it begun, has it ended in my game, and the two scripts
+    local K, found, begun = H.KN, 0, false
+    local function one(name)
+        local go = scene_object():call("findGameObject(System.String)", name)
+        local fsm = go and CFG.molded.machine_with(go, "StateEnd")
+        return go, fsm, fsm and tostring(CFG.gsync.state(fsm)) or ""
+    end
+    local run
+    for i, name in ipairs(K.NAMES) do
+        local go, fsm, st = one(name)
+        if fsm then
+            found = found + 1
+            if st == "StateEnd" or st == "state02" or go:call("get_UpdateSelf") ~= true then begun = true end
+            if i == K.RUN then run = { go = go, fsm = fsm } end
+        end
+    end
+    local go, fsm, st = one(K.STOP)
+    if found < #K.NAMES or not fsm then return nil end
+    return begun, st == "StateEnd", run, { go = go, fsm = fsm }
+end
+function H.kn_heard(word)
+    local K = H.KN
+    if word == "on" or word == "off" then K.want[word] = os.clock() H.note("the knocking: theirs has " .. (word == "on" and "begun" or "ended")) end
+end
+function H.knocking(now)
+    local K = H.KN
+    if now - K.at < K.EVERY then return end
+    K.at = now
+    if not (H.step and H.step >= K.FROM and H.step < K.TILL) then K.idle, K.said_on, K.said_off, K.run_at = nil, nil, nil, nil return end
+    local ok, begun, ended, start, stop = pcall(H.kn_look)
+    if not ok then H.bump("knock_errors") H.last_error = "knocking: " .. tostring(begun):sub(1, 140) return end
+    if begun == nil then return end
+    if not begun and not ended then K.idle = true end
+    if not K.idle then return end
+    local function tell(word)
+        if K["said_" .. word] then return end
+        K["said_" .. word] = true
+        if K.want[word] then H.note("the knocking: mine has " .. (word == "on" and "begun" or "ended") .. " too") -- (theirs was first)
+        elseif peer_present(now) then net_send(CFG.npcwalk.MSG, "KnockL|step|" .. word .. "||") H.note("the knocking: " .. word .. " here, told") end
+    end
+    if begun or ended then tell("on") end
+    if ended then tell("off") end
+    local function run(s, what)
+        K.run_at = now
+        H.job("the knocking", function()
+            if s.go:call("get_Update") ~= true then return end
+            s.fsm:call("setExecute(System.Boolean)", true)
+            K.ran = true
+            H.bump("knock_runs")
+            H.note("the knocking: " .. what .. " here for the other player")
+        end)
+    end
+    if K.run_at and now - K.run_at < K.GAP_S then return end
+    if ended and K.ran then -- over: the places I never entered are switched off, or walking in later would set the knock going again with nothing left to stop it (what waits for them has seen them end by now)
+        K.over_at = K.over_at or now
+        if now - K.over_at >= 3 then
+            K.ran, K.over_at = nil, nil
+            H.job("the knocking's places", function()
+                for _, s in ipairs({ start, stop }) do s.go:call("set_UpdateSelf", false) s.go:call("set_DrawSelf", false) end
+            end)
+        end
+        return
+    end
+    local fresh = function(at) return at and now - at < K.LATE_S end
+    if not begun and not ended then
+        if (fresh(K.want.on) or fresh(K.want.off)) and start.go:call("get_Update") == true then run(start, "started") end
+    elseif not ended and fresh(K.want.off) and stop.go:call("get_Update") == true then run(stop, "ended, with its scraping,") end
 end
 
 -- BROUGHT TO MIA. "Teleport in attic after ladder if downstairs" (step 1300 of the guest house begins as the first one climbs; the ladder is shut during the fight), "Force Mia cutscene stairs for both",
@@ -42912,7 +42989,7 @@ function H.cabinet(c)
 end
 
 function H.update(now)
-    if CFG.busy and CFG.busy.busy then H.step, H.due, H.BRING.due, H.BRING.held, H.rooted, H.cop_task = nil, {}, nil, {}, {}, nil H.THROW.host, H.THROW.at, H.THROW.asked = nil, -100, -100 end
+    if CFG.busy and CFG.busy.busy then H.KN.idle, H.KN.want, H.KN.said_on, H.KN.said_off, H.KN.ran, H.KN.over_at = nil, {}, nil, nil, nil, nil H.step, H.due, H.BRING.due, H.BRING.held, H.rooted, H.cop_task = nil, {}, nil, {}, {}, nil H.THROW.host, H.THROW.at, H.THROW.asked = nil, -100, -100 end
     H.throw_tick(now) -- (13.9995)
     if now - (H.pete_at or -100) >= 0.1 then H.pete_at = now H.pete(now) end
     for i = #H.due, 1, -1 do
@@ -42922,6 +42999,7 @@ function H.update(now)
     H.at = now
     H.story(now)
     H.bring(now)
+    pcall(H.knocking, now) -- (13.9999)
 end
 function H.report()
     return { about = "13.97: the open lines of the guest house and the main house", counts = H.n, lines = H.lines, last_error = H.last_error, guest_house_step = H.step,
