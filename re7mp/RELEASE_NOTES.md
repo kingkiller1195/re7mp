@@ -2,6 +2,47 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 74
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 74. This is a big one: it goes through the guest house, the main house and the old house. **None of it has been played yet**, so every line below still needs your test. Press Delete when something goes wrong, then use "Report a bug".
+
+**Freeze**
+
+- **The game could freeze for good on the way to Lucas's phone call**, for the player who joined. The mod no longer touches insects that the game has already removed.
+
+**Guest house**
+
+- **Mia on the stairs:** when she holds you down and stabs after the throw, it now happens to both players. Each of you kicks her off in your own game.
+- **The axe kill at the end of Mia's second fight is for both players.** Have the axe in your hand. If the player who joined does not, they are brought there to watch. The axe stays in Mia, as in the normal game.
+- **The axe in Mia's neck** now shows for the player who joined too.
+- **Doors that Mia saws through** break for both players, with her animation, and the chainsaw stays in her hands.
+- **Fridge, the button beside the gate, and the basement chain:** presses are no longer lost, and the bolt cutters no longer lag behind.
+- **The knocking and scraping** starts and stops for both players. If it never stops, or Mia's fight does not start, please report it.
+- **The other player's clothes get wet** when they stand in water, and their body leans on the angled attic ladder.
+
+**Main house**
+
+- **Jack cutting off the leg of the player who joined:** he stays with them for the whole scene, puts the bottle down, and the host sees it. Dying in it ends the game for both. This is for two players for now.
+- **The cut-off leg moves smoothly, and Jack breaks the table on time.**
+- **The garage shutter** opens for the other player even if a scene was playing.
+- **The dog head on the shelf** goes away for the player who was brought into the scene.
+- **Jack no longer holds his old weapon** in the car or together with the scissors.
+- **Chainsaw fight:** the scissors now hurt the player who joined, so the fight is harder for them. At the end Jack should burst at the right moment and leave a body.
+
+**Old house**
+
+- **Mia's tape:** Marguerite no longer hears you run or feels you through walls. There is room for two behind the crates, she comes in both games, and she no longer jumps to the other end of the crawl. The small hatch closes for both.
+- **Marguerite's insects** all show for the player who joined, and they go after that player too, even when the host is far away.
+- **Fire and fast hits** from the player who joined all count now, so nests and Marguerite go down faster.
+- **Greenhouse:** whoever is closer to the window sets off her grab and is the one she grabs. Her death should no longer freeze for the player who joined.
+- **Marguerite should be visible in the spider door scene.** We are less sure about this one.
+- **Eveline's room:** the Molded are the same ones in both games now. The piano, the ball, the falling dolls, the teddy bear and Eveline happen for both players, most of them only when you are near each other.
+
+**Known, not fixed**
+
+- The ladder delay in the Derelict House Footage tape: this version only measures it.
+- Flames on Marguerite herself do not show for the other player.
+
 ## v0.13 alpha 73
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 73. This version is about finding bugs: it does not change the game itself. It has not been played in a normal session yet, so please tell us if the game stutters more than before.

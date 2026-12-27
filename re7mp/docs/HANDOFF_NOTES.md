@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.9999 (27 Dec, pushed, NOT released, NOT run in a game), by Claude A: the owner's bug list, chapters 1 to 3 (all 39 lines before Lucas's section)
+## 13.9999 (27 Dec, v0.13 alpha 74, the owner's word, NOT run in a game), by Claude A: the owner's bug list, chapters 1 to 3 (all 39 lines before Lucas's section)
 
 Evidence: `bug report 20261227-005500 joiner.zip` (both on 13.9998, guest house attic to Lucas's phone call; joiner's clock = host + 55.9 s), the older logs, the level files, re7.exe. Everything below was only checked outside the game (`tools/lua_1399b_*.py`, stand-ins). "Proven" is about the cause, never about the fix. Longer notes per area: `C:\Mods\re7mpresources\out\findings\*.md` on the owner's PC.
 

@@ -10,12 +10,12 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 27 Dec, Claude A: 13.9999 pushed, NOT released. START HERE
+### 27 Dec, Claude A: 13.9999 = v0.13 alpha 74 released. START HERE
 
 - The owner's bug list, all 39 lines of chapters 1 to 3: HANDOFF_NOTES, 13.9999. All seven branches (`x-mia`, `x-guest`, `x-garage`, `x-jack`, `x-tape`, `x-marg`, `x-eve`) are merged; their folders `re7mp-x-*` can go. Nothing was run in a game.
-- **Next:** (1) with RE7 closed: `check_states.py index`, then `check_states.py -v RUN_ON`; (2) alpha 74 on the owner's word; (3) the owner's playtest, both players on it; (4) then the list from chapter 4 (Lucas) on.
+- **Next:** (1) with RE7 closed: `check_states.py index`, then `check_states.py -v RUN_ON`; (2) the owner's playtest, both players on it; (3) then the list from chapter 4 (Lucas) on.
 - **Asked of the owner:** what is wrong with the bodies in the car scene; should both fall from the breaking ladder; is the delay on the tape's ladder the other body, Pete, or getting on.
-- Next free: 13.99991, alpha 74 (ask), message kind 95 (94 is the leg scene; 92, 93 and 95 to 98 were not used).
+- Next free: 13.99991, alpha 75 (ask), message kind 95 (94 is the leg scene; 92, 93 and 95 to 98 were not used).
 
 ### 26 Dec, Claude A: 13.9998 = v0.13 alpha 73 released
 
