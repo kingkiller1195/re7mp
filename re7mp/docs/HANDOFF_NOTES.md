@@ -1,5 +1,25 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 27 Dec, Claude (cloud session): 13.999993, the alpha 80 report of 21:26 (cop softlock, frozen Jack, clone). NOT released, not tried in the game
+
+Report: `bug_report_20261227-212636_joiner.zip` (both on 13.999992; joiner's clock = host's + 11.2 s). The game's files and the two-copy rig were not reachable, so **no level script was read**. Test: `tools/lua_13999993_fixes.py`.
+
+| Bug | Found | Changed |
+|---|---|---|
+| **Cop never talks (softlock)** | PROVEN: in both tries each game got the other's lead-up piece by hand (`_02` on the joiner, `_01` on the host) and `c03e01_00` came in neither, with both players 1 to 2 m from him for up to 17 s. New: the joiner's level asked for `_02` itself after it had been played by hand (`echoes_not_told_back` 2); the host's never asked for `_01` after it. LIKELY: their scripts wait on their own request (as 13.70) | `c03e01_01/_02/_03` = "own" again (`CFG.story.LEAD_UP`: still no "event just started"); `c03e01_00` stays "move", my own level gets 2 s first (`LEVEL_FIRST`) |
+| **Jack a statue after the crawlspace** | SEEN: switched off by the level (365.1) and by us (369.2), drawn again 0.6 s later each time, still not updating. By no call of ours: the game, by what is NOT known | `A.statue_look` / `statue_keep`: kept undrawn while he does not update, drawn the moment the game wakes him; steps 400 to 700, not in a scene or 8 s after a load |
+| **Jack "parked" while walking** | PROVEN by elimination: drawn, moving, valid clip, so only `isStarted` = false was left. The joiner's copy did not follow for 70 s | `inactive_flags`: Em3000 up, drawn and in a clip is not parked |
+| **Jack a minute in clip 10/17** | not known | only written down: `enemy_aim.jack_stuck` |
+| **Clone** | LIKELY: `CFG.myself` forgot its body at every load, also when the player object lived through it; it stayed on him, drawn, head back | `S.old` / `S.settle`: taken down after the load, Ethan's skin back first |
+| Lua error in `A.sense.of` | no think component | asked first |
+| Co-op saves "failed" for both | the warning ran out during RE7's logos | `CFG.savedir`: again for 30 s once you play, and while a save list is open |
+
+- **Cost of the cop's change:** he can come to the window at different times for the two players again (the reason for 12.152).
+- **Left alone:** `c03e21_01/_02` (before the first dog head) are still "env", the same kind of rule; no report of a stall there. Mia's wall (bug 4): needs `bug report 20261227-210124`.
+- **NOT tried:** everything above in the game; the cop scene first by the host and then by the joiner; after a shared Retry.
+- **In the next report:** `gimmick_sync.cop_scripts` (each `600_Event_Dave...` script's step and when), `story.recent_events` (is there a `c03e01_00`?), `enemy_aim.jack_statue` / `under_floor_log` / `jack_stuck`, `my_own_body.on_my_player` (`hanging` more than `pieces` = a clone), `my_own_body.counts.lived_through_a_load`.
+- **With the game's files at hand:** read what the `600_Event_Dave...` scripts wait for, and what step 500 does with Jack.
+
 ## 27 Dec, Claude A: 13.999992, nine more characters to play as. = v0.13 alpha 80 on the owner's word, no play session yet
 
 The owner: "Add all nine". `CFG.who.LIST` (files = true), `CFG.load.KNOWN`, `src/character.hpp`, `bot_logic.hpp`; the launcher's list is longer (22 entries, the box opens 420 high).
