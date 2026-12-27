@@ -35427,6 +35427,7 @@ function CFG.molded.give_me(name, c, e, now) -- true: my own game runs it from n
     local M = CFG.molded
     if M.mine[name] or M.is_bug(name) or not tostring(name):match("^[Ee]m4%d%d%d_") or c.dead_here or c.dying or state.role ~= "join" or (CFG.dw and CFG.dw.dead) then return false end
     if e and not e.alive then return false end
+    if CFG.story.my_chapter() == 31 then return false end -- (SEEN in Nightmare: three the host's game had taken away stood here for good, stuck in their walls. That level is loaded as a whole: the host can run them all)
     local gone = e == nil or e.inactive or not e.rx
     local fell = not gone and M.falls(c, e, now)
     if not (gone and c.lost_at and now - c.lost_at >= M.MINE_AFTER_S or fell) then return false end
@@ -65884,6 +65885,18 @@ end
 -- "e" (nobody runs it any more) is kept for OVER_S: one that fell out of a room of mine (suspendType 2) is brought back by no zone of the level, so I bring it out myself once I am there.
 S.mine, S.MINE_TTL, S.OVER_S = {}, 5, 600
 function S.mine_receive(payload, now)
+    local gone = tostring(payload):match("^x|(%x+)$")
+    if gone then -- (JOINER) the host's is dead: mine dies its own death
+        local M = CFG.molded
+        for name, m in pairs(M.mine) do
+            if m.c.id == gone and state.role == "join" then
+                M.mine[name] = nil
+                M.note(name .. ": the host's is dead already: mine too")
+                CFG.marg.jobs[#CFG.marg.jobs + 1] = function() M.finish(name, m.c) end
+            end
+        end
+        return true
+    end
     local k, id, rest = tostring(payload):match("^([mde])|(%x+)(.*)$")
     if not k then return false end
     if state.role ~= "host" or not S.on then return true end
@@ -65934,7 +65947,9 @@ function S.mine_tick(now)
         if w.over and (now - w.over > S.OVER_S or p and (w.sets or p.s:get_field("EnemyInstance") ~= nil and not w.ask or p.s:get_field("IsAlive") ~= true or not w.ask and tonumber(p.s:get_field("suspendType")) ~= 2)) then S.mine[id] = nil
         elseif p then
             local inst = p.s:get_field("EnemyInstance")
-            if w.dead then S.mine_kill(id, w, p, inst, now)
+            if not w.dead and p.s:get_field("IsAlive") ~= true and p.s:get_field("IsSpawned") == true then -- dead in my game already: theirs goes too
+                if now - (w.no_at or -100) >= 1 then w.no_at = now net_send(S.MSG, "x|" .. id) S.n.theirs_dead = (S.n.theirs_dead or 0) + 1 end
+            elseif w.dead then S.mine_kill(id, w, p, inst, now)
             elseif me and w.x and (me.x - w.x) ^ 2 + (me.z - w.z) ^ 2 <= CFG.molded.BACK_M ^ 2 then
                 if inst == nil then
                     if not S.want[id] and now - (w.ask or -100) > 3 then w.ask = now S.want[id] = { at = now, ask_at = -100 } S.note("spawn point " .. id .. ": I am back at the joiner's Molded: mine is brought out") end

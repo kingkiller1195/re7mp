@@ -1,5 +1,20 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 27 Dec, Claude A: 13.99998, Molded, Mia's hallway, every character as own body, drawers; the night with two copies
+
+The owner's words of that morning: fix the Molded fully, chapters 1 to 3 of the list, the hand of every character, own body for every character, heights, Nightmare, the whole hallway scene, "the mia wall throw keeps happening for the joiner", locked drawers. All below was SEEN in two linked copies unless it says otherwise. Tests: `tools/lua_1399998_mine.py`, `tools/lua_1399998_once.py`.
+
+- **Molded the host cannot run (`CFG.molded.give_me`, `CFG.spawns.mine_*`):** the joiner's game takes the body over on its floor, tells place and health once a second (kind 48: m, d, e), the host takes it back within 14 m. Killed there = dead here.
+- **Mia's hallway, all three parts for both:** throw, hold on the floor, knife (`H.THROW.KINDS.F`: action 8 with type 1; type 0 is the throw). **Why the throw came again:** (1) an order left in her list when her controller was switched off, carried out at the next hold (`enemy.clear_orders`, for every enemy); (2) her mind starts the fight anew the moment her parts come on: action 2, the crawl, which beside the stairs becomes the throw (`H.mind_start`, `H.no_crawl`); (3) the joiner asked for it again every 45 s (`H.THROW.done`). **The wall throw (c01e04_00)** has the same kind of fault in the code: its starter went on waiting after the story sync had played the scene (`GS.wall_once`). READ and tested by script only, not seen.
+- **Knocking and scraping:** right as they were, walked by the host alone: begin, stop and scraping in both.
+- **Own body for all (`CFG.myself`):** heads and hair never (HEADS), Head and Neck joints made nothing, `set_IgnoreDepth` only where it was seen to work: with Zoe it crashed the renderer (re7.exe+2ed98a3). A piece that is still loading is never destroyed (that crashed it with Mia).
+- **The other player wore MY own model** (headless): `find_one` copied re7mp_me from my player. **Heads missing** on Andre, Marguerite, Eveline since alpha 76: the watch counted as "parts are already added".
+- **Heights:** fixed sizes, nothing is compared any more (`CFG.body.TALL`).
+- **Cut hand:** the hand's joint is made nothing (`AC.joints`, `S.joints`).
+- **Drawers:** behind a lock stands a second piece of furniture, switched off until then; an "open" that came too early only turned the mark over (`drawer_off`). The opener's lock no longer springs back.
+- **Wet clothes** never worked: `getMaterialFloat` exists twice and the script gets the one with a single number.
+- **NOT seen:** the end by the axe (Mia takes that order only in the attic fight), the sawn door.
+
 ## 27 Dec, Claude A: 13.99997, the two-copy test of alpha 77. Pushed, NOT released
 
 Two linked copies with 13.99996, then 13.99997. Tests: `tools/lua_1399996_voices.py`, `tools/lua_1399997_near.py`.

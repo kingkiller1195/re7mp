@@ -10,7 +10,7 @@ def joiner():
     L = lupa.LuaRuntime(unpack_returned_tuples=True)
     L.execute('''state = { role = "join", local_pos = { x = 0, y = 0, z = 3 }, remote = { pos = { x = 0, y = 0, z = 50 } } } sent = {} function net_send(k, t) sent[#sent + 1] = t end HP, DEAD, UP = 700, false, true
 function read_health() return HP end function enemy_is_dead() return DEAD end enemy = { remote = {}, base = function(n) return n end } PUT = {}
-CFG = { spawns = { MSG = 48 }, pnote = { other_paused = function() return false end }, molded = { copies = {}, kept = {}, dead_ids = {}, n = {}, scan_at = 0, SCAN_EVERY = 1, note = function(t) NOTE = t end, is_bug = function() return false end,
+CFG = { story = { my_chapter = function() return CH or 5 end }, spawns = { MSG = 48 }, pnote = { other_paused = function() return false end }, molded = { copies = {}, kept = {}, dead_ids = {}, n = {}, scan_at = 0, SCAN_EVERY = 1, note = function(t) NOTE = t end, is_bug = function() return false end,
  brain = function(c, on) c.on = on end, warp = function(c, e) PUT = e end, visible = function() end, repool = function() end, is_there = function() return true end, holds_me = function() return false end } }
 Vector3f = { new = function(x, y, z) return { x = x, y = y, z = z } end } M = CFG.molded N = "Em4000_7adbf49c7151" POS = { x = 0, y = 0, z = 0 }
 c = { id = "7adbf49c7151", xf = { call = function() return POS end }, go = { call = function(_, m) return UP end } } M.copies[N] = c''')
@@ -27,7 +27,7 @@ L = joiner(); L.execute(f"a = M.give_me(N, c, {E_(-2.9)}, 10) b = M.give_me(N, c
 ok(L.eval("a") is False and L.eval("b") is False and L.eval("d") is True and abs(L.eval("PUT.ry") + 2.8) < 0.001, "it drops through the floor on the host: mine is put back up, at the height of before the fall, and runs")
 L.execute("c.s = { get_field = function() return 2 end } M.unpool = function() end UP = false M.mine_tick(12) a = M.mine[N] and M.mine[N].again for i = 1, 5 do M.mine_tick(12 + i / 2) end"); ok(L.eval("a") == 1 and L.eval("M.mine[N]") is None, "it falls here too: put back up to 3 times, then left")
 L = joiner(); L.execute("R = false for i = 0, 40 do R = R or M.give_me(N, c, { alive = true, rx = 0, ry = -i * 0.12, rz = 0, qw = 1 }, 10 + i * 0.1) end"); ok(L.eval("R") is False, "down a stair (1.2 m a second): not a fall")
-for what, do in (("the host is close by", "state.remote.pos.z = 6"), ("I am far away myself", "state.local_pos.z = 40"), ("a pause", "CFG.pnote.frozen = true"), ("it is dead", "c.dead_here = true"), ("I am dead and only watch", "CFG.dw = { dead = true }")):
+for what, do in (("the host is close by", "state.remote.pos.z = 6"), ("I am far away myself", "state.local_pos.z = 40"), ("a pause", "CFG.pnote.frozen = true"), ("it is dead", "c.dead_here = true"), ("in Nightmare", "CH = 31"), ("I am dead and only watch", "CFG.dw = { dead = true }")):
     L = joiner(); L.execute(do + " c.lost_at = 10 a = M.give_me(N, c, nil, 12)"); ok(L.eval("a") is False, "not when " + what)
 # the host
 L = lupa.LuaRuntime(unpack_returned_tuples=True)
@@ -40,6 +40,7 @@ L.execute(cut("S.mine, S.MINE_TTL", "\nfunction S.receive(payload)"))
 L.execute("a = S.mine_receive('g|7adb', 1) S.mine_receive('m|7adb|1.00|-2.90|2.00|340', 1) S.mine_tick(1.5)"); ok(L.eval("a") is False and L.eval("next(S.want)") is None, "host far away: only kept in mind")
 L.execute("state.local_pos.z = 8 S.mine_tick(2)"); ok(L.eval("S.want['7adb'] ~= nil"), "back beside it: mine is brought out")
 L.execute("P.EnemyInstance = BODY S.mine_tick(2.5) jobs()"); ok(L.eval("OUT") and abs(L.eval("WARP.y") + 2.85) < 0.001 and L.eval("HEALTH") == 340, "and stands where theirs was, with its health")
+L.execute("P.IsSpawned, P.IsAlive = true, false sent = {} net_send = function(_, m) sent[#sent + 1] = m end S.MSG = 48 S.mine_tick(2.8) S.mine_tick(3) P.IsAlive = true"); ok(L.eval("#sent") == 1 and L.eval("sent[1]") == "x|7adb", "it is dead in my game: the joiner is told, once a second")
 L.execute("S.mine_receive('d|7adb', 3) enemy.roots = { { spawn = '7adb' } } S.mine_tick(3) S.mine_tick(4.1)"); ok(L.eval("HK") is True and L.eval("S.mine['7adb']") is None, "killed by the joiner: mine dies")
 L.execute("P.IsAlive, P.EnemyInstance = true, nil S.mine_receive('d|7adb', 5) S.mine_tick(5) for _, f in ipairs(CFG.marg.jobs) do f() end S.mine_tick(6.1)"); ok(L.eval("KILLED") is True and L.eval("S.mine['7adb']") is None, "also when it has no body here")
 L.execute("S.mine_receive('m|7adb|1|1|1|5', 7) S.mine_tick(13)"); ok(L.eval("S.mine['7adb']") is None, "no word for 5 s, and it did not fall: forgotten")
