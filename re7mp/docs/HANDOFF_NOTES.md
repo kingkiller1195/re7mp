@@ -1,5 +1,26 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 27 Dec, Claude A: 13.999991, the General section of the bug list checked in two copies. Pushed, NOT released
+
+Test: `tools/lua_13999991_general.py`. No play session yet.
+
+**SEEN right, nothing changed:**
+- The watch: worn by Jack and Lucas's model, and it shows the OTHER player's health (B at 250 of 1100: 232 of 1000 on their arm, my own 1000).
+- "It's locked from the other side" and "You unlocked it": only for the one at the door; the door is open for both (`GS.free_door`). The garden's bar door has no text at all in the game.
+- Locked doors: an unlock kept for a room that was not loaded is forgotten on the title screen; after Continue the same doors are locked in both games as in the save.
+- The quick-equip wheel, really open: not counted as a menu, nothing is held back.
+- The remote bomb in the hand: fingers round it, from three sides.
+
+**Changed:**
+- **Dropped items (SEEN):** in front of a table the herb lay under it (nothing free at 1.5 m, so 0.8 m ahead on the floor, inside the furniture). `give.drop_spot` takes a place the player's eyes can see: on what stands there, on the floor, or a little to the side.
+- **Ragdolls (MEASURED):** a Molded's fall is the host's own clip, 2 frames apart (13.99995 works; 3510 on the layer is a tree, 3503 the clip in it). New: the copy slides to the host's place while it falls (0.8 to 1.3 m apart before, 0.06 to 0.1 m after, `CFG.molded.fall_place`), and goes when its fall has played out (`CFG.deadhide.fall_over`): 0.9 s after the host's, it was 11 to 15 s.
+
+**NOT looked at this time:** scenes that repeat when near, scenes played from afar, shadow puzzle's opening, slow walk stuck, Molded holds seen by the other player, props, Mia's watch (ship, tape), "you better check the rest of the floor", the sound of the voices. Crate items wait for the owner's answer.
+
+**More characters (the owner asked, 27 Dec; only looked at, NOT built).** Whole bodies whose skeleton fits Ethan's clips (156 or 157 of 158 joints): Lucas `em3200`, a bearded man in a leather jacket `em6000` (Alan, a guess), the deputy `em6100`, a man in uniform with a cap `em6500`, a helicopter crewman `em9600`, a masked soldier `em9700`, a man in red overalls `em9900`, an armoured soldier `em7300` (perhaps Not a Hero's file only), chainsaw Jack `em8000`. Files: body `emNN00`, head `emNN50` (`em6000`: body `em6010`; `em9600` has `em9610` and `em9620` too). Molded (`em4000`, `em4400`, `em7700`) have 31 of the joints: no fingers. **Not young Eveline (`em3500`): a child, stretched to a grown-up's height, part of her dress missing.** To build: `CFG.who.LIST` (files = true), `CFG.load.KNOWN`, `character.hpp`, heights (`CFG.body.TALL`), own hands (`S.HEADS`).
+
+**Rig:** `cands.sh`, `look.sh A NAME [DIST] [SIDE]` (looks at the other body), `fallrun.sh` (once per load), `wtest.sh`, `msgrec.lua` (every text on the screen), `locks.lua`, `setk.lua` (a machine of the gimmick sync by its key). `nohurt.lua` cannot be switched off again: no health tests after it. `nkill.lua` is right now (`requestDeadAction(System.Int32)`).
+
 ## 27 Dec, Claude A: 13.99999, bug list chapter 4 (Lucas's testing area), Lucas's two TVs. = v0.13 alpha 79 on the owner's word. Tried in two copies, no play session yet
 
 Read: the 27 Dec 02:40 pair (13.99991, the birthday puzzle from both sides; joiner's clock = host - 49 s) and the level's files. SEEN = seen in two linked copies. Tests: `tools/lua_1399993_lucas.py`, `tools/lua_1397_owner.py`.

@@ -4,13 +4,18 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 27 Dec, 12:30 | checking the General section of the bug list in two copies: `re7mp.lua`, `defaults.json`, notes. Message kind 96 | 13.999991 |
+| (nobody) | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 27 Dec, Claude A: 13.99999 = v0.13 alpha 79 released (chapter 4, Lucas's TVs). START HERE
+### 27 Dec, Claude A: 13.999991 pushed, NOT released (General section checked in two copies). START HERE
+
+- HANDOFF_NOTES, 13.999991, with what was NOT looked at and the list of characters that could be added. **Next:** the owner's word on the characters and on alpha 80; their playtest of alpha 79; then the bug list, chapter 5 (ship) on.
+- Next free: 13.999992, alpha 80 (ask), message kind 96.
+
+### 27 Dec, Claude A: 13.99999 = v0.13 alpha 79 released (chapter 4, Lucas's TVs)
 
 - HANDOFF_NOTES, 13.99999. **Next:** the owner's playtest of Lucas's part (above all: are the TV's words in step for the one who joins); then the bug list, chapter 5 (ship) on, and Daughters (its endless loading screen needs a report from both players).
 - **Asked of the owner:** what "Happy birthday fix for inventory items?" means; is an item in a crate one for each or shared.
