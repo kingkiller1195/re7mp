@@ -1,0 +1,39 @@
+"""13.9999: greenhouse Marguerite, run outside the game: her death action ordered when it does not begin, her ambush for the nearer player.   py -3.12 tools/lua_1399b_marg.py"""
+import lupa
+src = open("lua/re7mp.lua", encoding="utf-8").read().replace("\r\n", "\n")
+def cut(a, b):
+    i = src.index(a); return src[i:src.index(b, i)]
+bad = 0
+def ok(v, t):
+    global bad
+    print("ok   " if v else "WRONG", t); bad += 0 if v else 1
+L = lupa.LuaRuntime(unpack_returned_tuples=True); E = L.eval
+L.execute('''NOTES = {} enemy_note = function(t) NOTES[#NOTES + 1] = t end
+ValueType = { new = function() local c = {} function c:set_field(k, v) self[k] = v end return c end }  sdk = { find_type_definition = function() end }
+CFG = { marg = { jobs = {} }, mold = { items = function(x) return x end }, ids = { family = function(n) return n:sub(1, 6):lower() end } }
+ACT, ENDED = 5, 0
+CC = { get_field = function(_, k) return { call = function() return 30 end } end, call = function(_, m, code) if m == "get_currentActionNo" then if ACT == nil then error("none") end return ACT
+  elseif m == "get_currentAction" then return { set_field = function() ENDED = ENDED + 1 end } else ORDER = code.No .. "/" .. code.Type if ENDED > 0 then ACT = code.No end end end }
+enemy = { grab_cc = function() return CC end, die_here = { lines = {}, n = {} } }
+ROOT = { name = "Em3600", go = { call = function(_, m) if m == "get_Components" then return {} end return true end } }
+function run() for _, f in ipairs(CFG.marg.jobs) do f() end CFG.marg.jobs = {} end''')
+L.execute(cut("enemy.die_here.DEAD_NO", "-- true = nothing else may touch this body now"))
+L.execute('D = enemy.die_here R = { died = 100 } function go(a, b) for i = a, b do D.after(ROOT, R, 100 + i / 10) run() end end go(0, 9)'); ok(E("ORDER == nil and #NOTES == 0"), "the first second is the game's own")
+L.execute('go(10, 14)'); ok(E("ORDER == '17/0' and ENDED == 0"), "then the death action is ordered")
+L.execute('go(15, 30)'); ok(E("ENDED == 1 and ACT == 17 and D.n.began == 1"), "what will not end is ended, then it runs, and nothing more is ordered")
+L.execute('ACT, ORDER, R = 17, nil, { died = 100 } go(0, 90)'); ok(E("ORDER == nil and D.n.began == 2"), "begun by itself: never ordered")
+L.execute('ACT, ORDER, R = nil, nil, { died = 100 } CC.call = function() error("x") end go(0, 90)'); ok(E("D.n.never == 1 and #NOTES >= 4"), "never begun: given up with a line")
+L.execute('ORDER, R = nil, { died = 100 } ROOT.name = "Em3100" go(0, 90)'); ok(E("ORDER == nil and D.n.never == 1"), "the old house's is left alone")
+L.execute('''local function obj(a) return { get_address = function() return a end } end  ME, STAND, HOLE = obj(1), obj(2), obj(3)  player_object = function() return ME end
+A = { forced = {}, mp = { goal = {}, obj = {} }, target_go = function() return STAND end, note = function() end, go = STAND }  state = { role = "host" }
+MODE = 2 TH = { get_field = function() return MODE end, get_address = function() return 9 end }  CFG.tgt = { think_of = function() return TH end }
+AT = { t = ME, call = function(self, m, v) if m == "get_TargetObj" then return self.t end self.t = v end }  EV = { get_field = function(_, k) return k == "MyThink" and TH or AT end }''')
+L.execute(cut("A.amb = { MODE", "function A.amb.install()"))
+L.execute('G = { name = "Em3600" }')
+ok(E("A.amb.want(G, 'them', 3, 11) == 'me' and A.amb.want(G, 'me', 11, 3) == 'them' and A.amb.want(G, 'them', 3, 3.5) == 'them'"), "in her hole: the nearer one, no flicker")
+ok(E("A.amb.want({ name = 'Em3100' }, 'them', 3, 11) == nil"), "only the greenhouse's")
+L.execute('A.forced[9] = true A.amb.look(EV)'); ok(E("AT.t == STAND"), "she waits for the joiner: the range is measured to the joiner")
+L.execute('A.forced[9] = nil A.amb.look(EV)'); ok(E("AT.t == ME"), "and back to the host")
+L.execute('AT.t = HOLE A.amb.look(EV)'); ok(E("AT.t == HOLE"), "a place of hers is left alone")
+L.execute('AT.t, MODE = STAND, 0 A.amb.look(EV)'); ok(E("AT.t == STAND and A.amb.want(G, 'them', 3, 11) == nil"), "out of the hole: nothing of this")
+print("all fine" if not bad else f"{bad} wrong"); raise SystemExit(1 if bad else 0)

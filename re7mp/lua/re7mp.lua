@@ -48619,10 +48619,56 @@ function A.way.install()
         end
     end
 end
+-- (13.9999, 27 Dec, the owner: "Marge window grab grabs the joiner when the host triggers her, the joiner should trigger it too") WHO SPRINGS HER AMBUSH IS WHO SHE GRABS. Read in re7.exe: her goals that wait
+-- in a hole (OrderSneakSet: the greenhouse window; SneakWaitAndAttack: the others) make an AITarget of the GAME'S OWN PLAYER once, when they begin, and the range and angle that spring the grab
+-- (Evaluator.InRangeXZ, Angle, both on that one AITarget) are measured to it; the grab itself goes to her target. So only the host could spring it, and with the joiner as her target since 7182.4 (host's file,
+-- 11.1 m against 11.8 m, never looked at again) the host's step at 7251 threw the joiner. Now, while she waits in a hole (Mode.Sneak = 2): her target is the player nearer to the hole, and that
+-- AITarget is made the same one. The place and the grab are the game's own. NOT RUN in a game.
+A.amb = { MODE = 2, MARGIN_M = 0.7, n = { turned = 0, to_them = 0, to_me = 0, errors = 0 } }
+function A.amb.waits(th) return th ~= nil and tonumber(th:get_field("CurrentMode")) == A.amb.MODE end
+-- the pick: her target while she waits (nil: she does not)
+function A.amb.want(r, who, dm, dt)
+    if (CFG.ids and CFG.ids.family(r.name)) ~= "em3600" then return nil end
+    local ok, waits = pcall(function() return A.amb.waits(CFG.tgt.think_of(r)) end)
+    if not ok or not waits then return nil end
+    if who == "me" and dt + A.amb.MARGIN_M < dm then return "them" end
+    if who == "them" and dm + A.amb.MARGIN_M < dt then return "me" end
+    return who
+end
+function A.amb.look(ev)
+    local th = ev:get_field("MyThink")
+    if not A.amb.waits(th) then return end
+    local at = ev:get_field("Target")
+    local cur = at and at:call("get_TargetObj")
+    local a = th:get_address()
+    local want = A.forced[a] and (A.mp.goal[a] or A.target_go()) or player_object()
+    if cur == nil or want == nil or cur:get_address() == want:get_address() then return end
+    local ca, known = cur:get_address(), false -- (only from one player to another, as A.way.look)
+    for _, g in pairs({ player_object() or false, A.go or false, CFG.body and CFG.body.go or false }) do if g and g:get_address() == ca then known = true end end
+    for _, o in pairs(A.mp.obj) do if o.go:get_address() == ca then known = true end end
+    if not known then return end
+    at:call("set_TargetObj", want)
+    local k = A.forced[a] and "to_them" or "to_me"
+    A.amb.n.turned, A.amb.n[k] = A.amb.n.turned + 1, A.amb.n[k] + 1
+    if A.amb.n.turned <= 12 then A.note("Marguerite's ambush waits for " .. (k == "to_them" and "the other player" or "the host") .. " now (they are nearer to the hole)") end
+end
+function A.amb.install()
+    if A.amb.hooked ~= nil then return end
+    A.amb.hooked = false
+    local t = sdk.find_type_definition("app.Em3600.Evaluator.InRangeXZ")
+    local m = t and t:get_method("condition")
+    if not m then A.note("her ambush range was not found: only the host springs it") return end
+    A.amb.hooked = pcall(sdk.hook, m, function(args)
+        if state.role ~= "host" then return end
+        local ok, err = pcall(function() A.amb.look(sdk.to_managed_object(args[2])) end)
+        if not ok then A.amb.n.errors, A.amb.last_error = A.amb.n.errors + 1, tostring(err):sub(1, 120) end
+    end, function(ret) return ret end)
+end
 function A.window_once(r, c, now)
     local W = A.window
     if (CFG.ids and CFG.ids.family(r.name)) ~= "em3600" then return end
     A.way.install()
+    A.amb.install() -- (13.9999)
     if W.addr ~= r.addr then W.addr, W.at = r.addr, nil end -- (another body: a reload)
     if not W.at then
         local g = enemy.read_grab(r)
@@ -50035,6 +50081,10 @@ function A.update(now)
                         want = "them" -- (nobody on her mind yet, and the joiner is the one she notices)
                     end
                 end
+                do -- (13.9999) in her hole Marguerite waits for the nearer one, whoever she was after before
+                    local aw = A.amb.want(r, pk.who, dm, dt)
+                    if aw then want, pk.coin_until, pk.near_since = aw, nil, nil end
+                end
                 -- (12.125, 13 Dec, the owner: "when a player is down and an enemy is going for them, it should immediately switch to going for the other player no matter what") A PLAYER WHO
                 -- IS DOWN (or dead, waiting for the tape recorder) IS NEVER THE ONE IT GOES FOR while the other is up: over every rule above, the coin and the finish included.
                 do
@@ -50193,7 +50243,8 @@ function A.report()
         chainsaw_jack = { on = A.cj.on, ready = A.cj.ready, counts = A.cj.n, last_kept_because = A.cj.last_why, last_error = A.cj.last_error }, -- (13.22)
         under_floor_log = A.ud.log, boss_death_log = A.bd.log, boss_death = A.bd and A.bd.last or nil, -- (12.109)
         grab_study = (function() local ok, g = pcall(A.grab_study_report) return ok and g or tostring(g) end)(), -- (12.125)
-        attack_study = A.att and A.att.recs or nil, marguerite_on_the_tape = A.ff.report() } -- (12.133; 13.13)
+        attack_study = A.att and A.att.recs or nil, marguerite_on_the_tape = A.ff.report(), -- (12.133; 13.13)
+        greenhouse_ambush = { hooked = A.amb.hooked, counts = A.amb.n, last_error = A.amb.last_error, window_seen_at = A.window.at, window_refused = A.window.refused } } -- (13.9999)
 end
 end -- do
 
