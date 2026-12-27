@@ -6498,7 +6498,8 @@ end
 function CFG.body.add_parts()
     local B = CFG.body
     if not B.go or not B.xf then B.note("Parts: make the body first") return end
-    if #B.kids > 0 then B.note("Parts: they are already added") return end
+    -- (13.99998, SEEN: Andre, Marguerite and Eveline without a head) THE WATCH IS NOT THEIR BODY. Since 13.99994 every character wears it, and it was often on before the head and the hair came: "already added", and they never did.
+    for _, k in ipairs(B.kids) do if k.name ~= "pl0023" and k.name ~= "pl0021" then B.note("Parts: they are already added") return end end
     -- 9.32: never onto a body that is not ready (no mesh loaded, no joints)
     local okr, ready, why = pcall(B.ready)
     if not okr or not ready then
@@ -19740,6 +19741,9 @@ function X.apply_one(e, now)
     if e.pick then -- (13.46) a lock that is open in the other game: see X.lock_open_tell
         local okl, _, won = pcall(CFG.prop.lock_state, r.c)
         if okl and won then return true end
+        -- (13.99998, SEEN: the opener's lock sprang back and opened a second time, 3 s lost) "it is open" is told back by the other game while mine, opened by me, is still between two steps: it is on its way
+        local own = X.open_locks[e.key]
+        if own and own.told and now - own.told < 10 then return true end
         if dist2d(lp, r.x, r.z) > X.NEAR_LOCK_M then X.n.too_far = X.n.too_far + 1 return false end -- (12.20: a lock never changes somewhere I am not)
         local J, sm = CFG.jack and CFG.jack.s, tostring(e.key):match("[<_/](sm%d%d%d%d)")
         if sm and J and J.path and J.t and now - J.t < 1 and tostring(J.path):lower():find("/" .. sm .. "/", 1, true) then return false end -- (my Ethan is at it right now)
