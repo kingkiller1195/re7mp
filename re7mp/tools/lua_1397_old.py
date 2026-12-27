@@ -29,7 +29,7 @@ L.execute('''function P(id, name, x) return { id = id, s = O{ EnemyInstance = O{
 a, b, c = P("a", "Em5400", 5), P("b", "Em5400", 30), P("c", "Em4000", 5) CFG.mold.points = { a, b, c } state.remote = { pos = { x = 0, y = 1.6, z = 0 } } S.near.look(100)
 function off(p, k) p.s.EnemyInstance = nil p.s.suspendType = k end off(a, 1) off(b, 1) off(c, 1) S.near.look(101)''')
 ok(E("S.want.a ~= nil and S.want.b == nil and S.want.c == nil"), "brought back: the insect 5 m from the joiner; not one 30 m away, not a Molded")
-ok(E('(function() for i = 1, 5 do S.want.a = nil a.s.EnemyInstance = O{ get_Name = "Em5400", get_Transform = O{ get_Position = { x = 5, y = 0, z = 0 } } } S.near.look(101 + i * 2) off(a, 1) S.near.look(102 + i * 2) end return S.near.n.resumed == 2 and S.want.a == nil end)()'), "twice a minute at the most")
+ok(E('(function() for i = 1, 5 do S.want.a = nil a.s.EnemyInstance = O{ get_Name = "Em5400", get_Transform = O{ get_Position = { x = 5, y = 0, z = 0 } } } S.near.look(101 + i * 2) off(a, 1) S.near.look(102 + i * 2) end return S.near.n.resumed == 4 and S.want.a == nil end)()'), "four times a minute at the most (13.9999: was twice)")
 ok(E('(function() a.s.EnemyInstance = O{ get_Name = "Em5400", get_Transform = O{ get_Position = { x = 5, y = 0, z = 0 } } } S.near.look(300) off(a, 0) a.s.IsAlive = false S.near.look(301) return S.want.a == nil end)()'), "a dead one stays dead")
 # Lucas's video and the guard
 L.execute("U = {} " + cut("U.TV_S, U.TV_STEPS", "\nfunction U.update(now)"))

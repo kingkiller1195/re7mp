@@ -14374,11 +14374,12 @@ function HIT.receive_hit(rest, now, exact)
             return refuse(string.format("its health is locked at %.0f (the last two hits did nothing): not hit for %.0f s more", lk.hp or -1, lk.until_ - now))
         end
     end
+    local on_it = 0 -- (13.9999: 10 a second for each enemy, not for all of them together; see HIT.R.give)
     for i = #HIT.recent, 1, -1 do
-        if now - HIT.recent[i] > 1 then table.remove(HIT.recent, i) end
+        if now - HIT.recent[i].at > 1 then table.remove(HIT.recent, i) elseif HIT.recent[i].name == name then on_it = on_it + 1 end
     end
-    if #HIT.recent >= 10 then return refuse("more than 10 hits a second") end
-    HIT.recent[#HIT.recent + 1] = now
+    if on_it >= 10 or #HIT.recent >= 40 then HIT.too_many = (HIT.too_many or 0) + 1 return refuse("more than 10 hits a second") end
+    HIT.recent[#HIT.recent + 1] = { at = now, name = name }
     dmg = clampn(tonumber(dmg) or 1, 1, HIT.MAX)
     if #enemy.roots == 0 then
         local okr, roots = pcall(find_enemy_roots)
@@ -14679,6 +14680,31 @@ HIT.EYES_THROUGH = false -- (12.153: no longer read by HIT.apply, see there) (12
 HIT.FLOOR_FAMS = { em2000 = true, em2100 = true } -- (12.137) the 15 % floor (HIT.apply) is for Mia's fights, whose death clip froze after a joiner's killing blow (12.106)
 HIT.R = { on = true, EVERY = 0.05, HOLD_S = 0.35, MAX_PER_TICK = 8, at = 0, last = {}, tail = {}, dc = {}, dcgo = {}, sent_at = {}, q = {}, hp = {}, hpmax = {}, wrote = {}, ATTACK_WIN_S = 1.5,
     n = { records = 0, not_mine = 0, zero = 0, sent = 0, guesses_dropped = 0, guesses_sent = 0, no_dc = 0, errors = 0 }, recent = {} }
+-- (13.9999, 27 Dec, the owner: "Spiders and flames don't sync fully") A FLAME HITS FASTER THAN THE HOST TOOK HITS. PROVEN by the pair of 27 Dec: the joiner sent 17 a second at greenhouse Marguerite (7479.8 to
+-- 7480.3: 15 and 3 in turn, the jet and the burning), the host took 10 of all enemies together in a second and refused the rest: 413 of 1091. Now what one enemy loses within BATCH_S goes in one message:
+-- a single shot still goes at once, the killing one too, and nothing is lost. The host counts its 10 for each enemy (40 for all).
+HIT.R.BATCH_S, HIT.R.bag = 0.15, {}
+function HIT.R.give(name, dmg, x, y, z, part, side, now, last)
+    local R = HIT.R
+    local b = R.bag[name]
+    if b == nil then b = { sum = 0, went = -100 } R.bag[name] = b end
+    b.sum, b.x, b.y, b.z = b.sum + dmg, x, y, z
+    if part >= 0 then b.part, b.side = part, side end
+    if b.n then R.n.batched = (R.n.batched or 0) + 1 end
+    b.n = (b.n or 0) + 1
+    if last or now - b.went >= R.BATCH_S then R.go(name, b, now) end
+end
+function HIT.R.go(name, b, now)
+    local R = HIT.R
+    net_send(HIT.MSG, string.format("r|%s|%d|%.2f|%.2f|%.2f|%d|%d", name, math.max(1, math.floor(b.sum + 0.5)), b.x, b.y, b.z, b.part or -1, b.side or -1))
+    R.n.sent = R.n.sent + 1
+    b.sum, b.n, b.part, b.side, b.went = 0, nil, nil, nil, now
+end
+function HIT.R.flush(now)
+    for name, b in pairs(HIT.R.bag) do
+        if b.n and now - b.went >= HIT.R.BATCH_S then HIT.R.go(name, b, now) elseif not b.n and now - b.went > 10 then HIT.R.bag[name] = nil end
+    end
+end
 function HIT.rec_read(name, dc, d, now)
     local R = HIT.R
     local list = dc:get_field("DamageRecordHistory")
@@ -14726,8 +14752,7 @@ function HIT.rec_read(name, dc, d, now)
     if sum <= 0 then return end
     local x, y, z = 0, 0, 0
     pcall(function() local p = d.xf:call("get_Position") x, y, z = p.x, p.y, p.z end)
-    net_send(HIT.MSG, string.format("r|%s|%d|%.2f|%.2f|%.2f|%d|%d", name, math.max(1, math.floor(sum + 0.5)), x, y, z, part, side))
-    R.n.sent = R.n.sent + 1
+    R.give(name, sum, x, y, z, part, side, now, enemy_is_dead({ dmg_comp = dc, go = d.go, name = name }) == true)
     R.sent_at[name] = now
     R.recent[#R.recent + 1] = string.format("%.1f %s: %.0f damage in %d record(s), part %d", now, name, sum, cnt, part)
     while #R.recent > 10 do table.remove(R.recent, 1) end
@@ -14762,11 +14787,19 @@ function HIT.hp_read(name, dc, d, now, by_list)
     -- (13.20) and every other enemy. Two testers' report on 13.14: three Molded died on the joiner's side with 2721, 2825 and 842 left on the host's, 46 health drops counted as not_after_attack
     local rec = R.part and R.part[name]
     local burns = false
-    if CFG.mold.small(name) and not (HIT.my_attack_at and now - HIT.my_attack_at <= R.ATTACK_WIN_S) and not (rec and now - rec.at <= 0.6) then burns = HIT.my_fire(name, d, now) end
+    -- (13.9999) Marguerite burns too (both of hers, IsFireSlip): 95 drops of Em3600 were thrown away in the 27 Dec file. Nobody lights her copy for the other's fire, so a fire that bites here is mine.
+    if (CFG.mold.small(name) or tostring(name):match("^[Ee]m3[16]00")) and not (HIT.my_attack_at and now - HIT.my_attack_at <= R.ATTACK_WIN_S) and not (rec and now - rec.at <= 0.6) then burns = HIT.my_fire(name, d, now) end
     if not burns and not (HIT.my_attack_at and now - HIT.my_attack_at <= R.ATTACK_WIN_S) and not (rec and now - rec.at <= 0.6) then
         R.n.not_after_attack = (R.n.not_after_attack or 0) + 1
         local fk = "not_after_attack_" .. tostring(name):sub(1, 6) -- (13.40) by kind: are the flying bugs' drops among them? (the owner: "I cant do damage to the flying bugs")
         R.n[fk] = (R.n[fk] or 0) + 1
+        -- (13.9999) 106 drops of the swarms were left out as well: whose? A copy lit for the other's fire may lose health of its own there (then leaving them out is right)
+        pcall(function()
+            local lit = CFG.burn.shown[name] ~= nil and "lit for them" or (CFG.burn.ac(d.go):call("get_isSlippingFire") == true and "burns" or "no fire")
+            R.left_out = R.left_out or {}
+            local k = fk:sub(-6) .. ", " .. lit
+            R.left_out[k] = (R.left_out[k] or 0) + 1
+        end)
         return
     end
     local bag = CFG.bags and CFG.bags.hp_skip -- (13.56) one drop right after a bag hit chainsaw Jack here: the host's own bag takes it off him there, it would count twice while his bubble is open
@@ -14779,9 +14812,8 @@ function HIT.hp_read(name, dc, d, now, by_list)
     pcall(function() local p = d.xf:call("get_Position") x, y, z = p.x, p.y, p.z end)
     local pt = R.part and R.part[name] -- (12.152) the part my hit landed on, read from the hit itself (it was always -1: DamageRecordHistory is an array of lists, so rec_read never saw one)
     if pt and now - pt.at > 0.5 then pt = nil end
-    net_send(HIT.MSG, string.format("r|%s|%d|%.2f|%.2f|%.2f|%d|%d", name, math.max(1, math.floor(dmg + 0.5)), x, y, z, pt and math.floor(pt.part) or -1, pt and math.floor(pt.side) or -1))
+    R.give(name, dmg, x, y, z, pt and math.floor(pt.part) or -1, pt and math.floor(pt.side) or -1, now, h <= 0)
     R.n.by_health = (R.n.by_health or 0) + 1
-    R.n.sent = R.n.sent + 1
     R.sent_at[name] = now
     if h <= 0 and CFG.kill then CFG.kill.scan_at = -100 end -- (13.19) dead here: looked at at once
     R.recent[#R.recent + 1] = string.format("%.1f %s: %.0f damage (its health %.0f -> %.0f)", now, name, dmg, prev, h)
@@ -14801,6 +14833,7 @@ function HIT.rec_tick(now)
     end
     if state.role == "host" or now - R.at < R.EVERY then return end
     R.at = now
+    pcall(R.flush, now) -- (13.9999)
     -- (12.164, 18 Dec, the owner: "I am not able to do damage to the molded in the hosts game") THE MOLDED COPIES ARE READ TOO. They are not in enemy.driven (CFG.molded.copies
     -- drives them), so no hit of the joiner's on a Molded was ever sent: the host's health only fell when the joiner's copy died and the kill sync killed the host's.
     local all = {}
@@ -15322,7 +15355,7 @@ function HIT.report()
     local by_gun = {}
     for id, g in pairs(HIT.gun_sent) do by_gun[#by_gun + 1] = { gun = id, shots = g.shots, damage_sent = g.damage } end
     table.sort(by_gun, function(a, b) return a.gun < b.gun end)
-    return { scars = CFG.scars.report(), records = { eyes_through = HIT.EYES_THROUGH, eyes_off_why = HIT.eyes_off_why, on = HIT.R.on, n = HIT.R.n, last = HIT.R.lastrec, sent = HIT.R.recent, last_error = HIT.R.last_error }, joiner_hits_on = HIT.on, host_accepts = HIT.accept, damage_per_hit = HIT.damage,
+    return { scars = CFG.scars.report(), records = { eyes_through = HIT.EYES_THROUGH, eyes_off_why = HIT.eyes_off_why, on = HIT.R.on, n = HIT.R.n, last = HIT.R.lastrec, sent = HIT.R.recent, last_error = HIT.R.last_error, left_out = HIT.R.left_out }, over_the_limit = HIT.too_many, joiner_hits_on = HIT.on, host_accepts = HIT.accept, damage_per_hit = HIT.damage,
         by_gun = { on = HIT.by_gun, scale = HIT.gun_scale, sent_by_gun = by_gun, flat_number_shots = HIT.flat_shots, by_gun_on_but_no_known_gun_shots = HIT.unknown_gun_shots, last_gun = HIT.last_gun,
             note = "10.21: with 'by gun' on, a shot sends (table damage of the gun in hand) x scale; a gun not in the table (or none known) sends the flat damage_per_hit. The host divides by what it measured the enemy really loses per point handed (effective_ratio, ratio_by_enemy)." },
         effective_ratio = HIT.ratio and math.floor(HIT.ratio * 1000 + 0.5) / 1000 or nil, ratio_measured = HIT.measured, ratio_last = HIT.ratio_last,
