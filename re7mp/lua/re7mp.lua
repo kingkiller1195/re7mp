@@ -194,7 +194,7 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.13",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "13.9998",           -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    BUILD = "13.9999",           -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
     ALPHA = "73",               -- (v0.13 alpha 72 released, so this is v0.13 alpha 73) (v0.13 alpha 71 released, so this is v0.13 alpha 72) (v0.13 alpha 70 released, so this is v0.13 alpha 71) (v0.13 alpha 69 released, so this is v0.13 alpha 70) (v0.13 alpha 68 released, so this is v0.13 alpha 69) (v0.13 alpha 67 released, so this is v0.13 alpha 68) (v0.13 alpha 66 released, so this is v0.13 alpha 67) (v0.13 alpha 65 released, so this is v0.13 alpha 66) (v0.13 alpha 64 released, so this is v0.13 alpha 65) (v0.13 alpha 63 released, so this is v0.13 alpha 64) (v0.13 alpha 62 released, so this is v0.13 alpha 63) (v0.13 alpha 61 released, so this is v0.13 alpha 62) (v0.13 alpha 60 released, so this is v0.13 alpha 61) (v0.13 alpha 59 released, so this is v0.13 alpha 60) (v0.13 alpha 58 released, so this is v0.13 alpha 59) (v0.13 alpha 57 released, so this is v0.13 alpha 58) (v0.13 alpha 56 released, so this is v0.13 alpha 57) (v0.13 alpha 55 released, so this is v0.13 alpha 56) (v0.13 alpha 54 released, so this is v0.13 alpha 55) (v0.13 alpha 53 released, so this is v0.13 alpha 54) (v0.13 alpha 52 released, so this is v0.13 alpha 53) (v0.13 alpha 51 released, so this is v0.13 alpha 52) (v0.13 alpha 50 released, so this is v0.13 alpha 51) (v0.13 alpha 49 released, so this is v0.13 alpha 50) (v0.13 alpha 48 released, so this is v0.13 alpha 49) (v0.13 alpha 47 released, so this is v0.13 alpha 48) (v0.13 alpha 46 released, so this is v0.13 alpha 47) (v0.13 alpha 45 released, so this is v0.13 alpha 46) (v0.13 alpha 44 released, so this is v0.13 alpha 45) (v0.13 alpha 43 released, so this is v0.13 alpha 44) (v0.13 alpha 42 released, so this is v0.13 alpha 43) (v0.13 alpha 41 released, so this is v0.13 alpha 42) (v0.13 alpha 40 released, so this is v0.13 alpha 41) (v0.13 alpha 39 released, so this is v0.13 alpha 40) (v0.13 alpha 38 released, so this is v0.13 alpha 39) (v0.13 alpha 37 released, so this is v0.13 alpha 38) (v0.13 alpha 36 released, so this is v0.13 alpha 37) (v0.13 alpha 35 released, so this is v0.13 alpha 36) (v0.13 alpha 34 released, so this is v0.13 alpha 35) (v0.13 alpha 33 released, so this is v0.13 alpha 34) (v0.13 alpha 32 released, so this is v0.13 alpha 33) (v0.13 alpha 31 released, so this is v0.13 alpha 32) (v0.13 alpha 30 released, so this is v0.13 alpha 31) (v0.13 alpha 29 released, so this is v0.13 alpha 30) (v0.13 alpha 28 released, so this is v0.13 alpha 29) (v0.13 alpha 27 released, so this is v0.13 alpha 28) (v0.13 alpha 26 released, so this is v0.13 alpha 27) (v0.13 alpha 25 released, so this is v0.13 alpha 26) (v0.13 alpha 24 released, so this is v0.13 alpha 25) (v0.13 alpha 23 released, so this is v0.13 alpha 24) (v0.13 alpha 22 released, so this is v0.13 alpha 23) (v0.13 alpha 21 released, so this is v0.13 alpha 22) (v0.13 alpha 20 released, so this is v0.13 alpha 21) (v0.13 alpha 19 released, so this is v0.13 alpha 20) (v0.13 alpha 18 released, so this is v0.13 alpha 19) (v0.13 alpha 17 released, so this is v0.13 alpha 18) (v0.13 alpha 16 released, so this is v0.13 alpha 17) (v0.13 alpha 15 released, so this is v0.13 alpha 16) (v0.13 alpha 14 released, so this is v0.13 alpha 15) (v0.13 alpha 13 released, so this is v0.13 alpha 14) (v0.13 alpha 12 released, so this is v0.13 alpha 13) (v0.13 alpha 11 released, so this is v0.13 alpha 12) (v0.13 alpha 10 released, so this is v0.13 alpha 11) (v0.13 alpha 9 released, so this is v0.13 alpha 10) (v0.13 alpha 8 released, so this is v0.13 alpha 9) (v0.13 alpha 7 released, so this is v0.13 alpha 8) (v0.13 alpha 6 released, so this is v0.13 alpha 7) (v0.13 alpha 5 released, so this is v0.13 alpha 6) (v0.13 alpha 4 released, so this is v0.13 alpha 5) (v0.13 alpha 3 released, so this is v0.13 alpha 4) (v0.13 alpha 2 released, so this is v0.13 alpha 3) (v0.13 alpha 1 released, so this is v0.13 alpha 2) (v0.12 released, so this is v0.13 alpha 1) (v0.12 alpha 127 released, so this is v0.12) (alpha 126 released, so this is alpha 127) (alpha 125 released, so this is alpha 126) (alpha 124 released, so this is alpha 125) (alpha 123 released, so this is alpha 124) (alpha 122 released, so this is alpha 123) (alpha 121 released, so this is alpha 122) (alpha 120 released, so this is alpha 121) (alpha 119 released, so this is alpha 120) (alpha 118 released, so this is alpha 119) (alpha 117 released, so this is alpha 118) (alpha 116 released, so this is alpha 117) (alpha 115 released, so this is alpha 116) (alpha 114 released, so this is alpha 115) (alpha 113 released, so this is alpha 114) (alpha 112 released, so this is alpha 113) (alpha 111 released, so this is alpha 112) (alpha 110 released, so this is alpha 111) (alpha 109 released, so this is alpha 110) (alpha 108 released, so this is alpha 109) (alpha 107 released, so this is alpha 108) (alpha 106 released, so this is alpha 107) (alpha 105 released, so this is alpha 106) (alpha 104 released, so this is alpha 105) (alpha 103 released, so this is alpha 104) (alpha 102 released, so this is alpha 103) (alpha 101 released, so this is alpha 102) (alpha 100 released, so this is alpha 101) (alpha 99 released, so this is alpha 100) (alpha 98 released, so this is alpha 99) (alpha 97 released, so this is alpha 98) (alpha 96 released, so this is alpha 97) (alpha 95 released, so this is alpha 96) (alpha 94 released, so this is alpha 95) (alpha 93 released, so this is alpha 94) (alpha 92 released, so this is alpha 93) (alpha 91 released, so this is alpha 92) (alpha 90 released, so this is alpha 91) (alpha 89 released, so this is alpha 90) (alpha 88 released, so this is alpha 89) (alpha 87 released, so this is alpha 88) (alpha 86 released, so this is alpha 87) (alpha 85 released, so this is alpha 86) (alpha 84 released, so this is alpha 85) (alpha 83 released, so this is alpha 84) (alpha 82 released, so this is alpha 83) (alpha 81 released, so this is alpha 82) (alpha 80 released, so this is alpha 81) (alpha 79 released, so this is alpha 80) (alpha 78 released, so this is alpha 79) (alpha 77 released, so this is alpha 78) (alpha 76 released, so this is alpha 77) (alpha 75 released, so this is alpha 76) (alpha 74 released, so this is alpha 75) (alpha 73 released, so this is alpha 74) (alpha 72 released, so this is alpha 73) (alpha 71 released, so this is alpha 72) (alpha 70 released, so this is alpha 71) (alpha 69 released, so this is alpha 70) (alpha 68 released, so this is alpha 69) (alpha 67 released, so this is alpha 68) (alpha 66 released, so this is alpha 67) (alpha 65 released, so this is alpha 66) (alpha 64 released, so this is alpha 65) (alpha 63 released, so this is alpha 64) (alpha 62 released, so this is alpha 63) (alpha 61 released, so this is alpha 62) (alpha 60 released, so this is alpha 61) (alpha 59 released, so this is alpha 60) (alpha 58 released, so this is alpha 59) (alpha 57 released, so this is alpha 58) (alpha 56 released, so this is alpha 57) (alpha 55 released, so this is alpha 56) (alpha 54 released, so this is alpha 55) (alpha 53 released, so this is alpha 54) (alpha 52 released, so this is alpha 53) (alpha 51 released, so this is alpha 52) (alpha 50 released, so this is alpha 51) (alpha 49 released, so this is alpha 50) (alpha 48 released, so this is alpha 49) (alpha 47 released, so this is alpha 48) (alpha 46 released, so this is alpha 47) (alpha 45 released, so this is alpha 46) (alpha 44 released, so this is alpha 45) (alpha 43 released, so this is alpha 44) (alpha 42 released, so this is alpha 43) (alpha 41 released, so this is alpha 42) (alpha 40 released, so this is alpha 41) (alpha 39 released, so this is alpha 40) (alpha 38 released, so this is alpha 39) (alpha 37 released, so this is alpha 38) (alpha 36 released, so this is alpha 37) (alpha 35 released, so this is alpha 36) (alpha 34 released, so this is alpha 35) (alpha 33 released, so this is alpha 34) (alpha 32 released, so this is alpha 33) (alpha 31 released, so this is alpha 32) (alpha 30 released, so this is alpha 31) (alpha 29 released, so this is alpha 30) (alpha 28 released, so this is alpha 29) (alpha 27 released, so this is alpha 28) (alpha 26 released, so this is alpha 27) (alpha 25 released, so this is alpha 26) (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
     -- BUILD history, newest first: (12.71, 7 Dec: Jack's hijack is watched from outside, the rider gets out before the blast, a wrecked car lets the garage flags through, the hatch key is everyone's, a scripted move starts 0.3 s late, a downed player crawls, motion lists kept as found) (12.70, 7 Dec, the main-game two-player night: the body stands on their feet (Croissant's way), Jack stays with the host, the cop scenes move at the last one, the wall-throw box on by default, a boss copy waits 0.5 s after my event, flags read 120 a frame) (12.69, 7 Dec, the 6 Dec two-player DLC night: a DLC is not a tape (its cutscenes are shared and forced), Nightmare's start is held, the quick-select wheel locks nothing, the body pin is off, hand-overs stand longer, the flags go at the 12.58 pace, Daughters' death scene is the death, dead copies that still stand are hidden) (12.68, 6 Dec: launcher only, SteamOS + Proton said "Steam does not seem to be running": the signed-in account now also comes from SteamUser + loginusers.vdf) (12.67, 6 Dec: an answer flag (Question / Answer / _Type) goes on at once in the other game, Marguerite's reply c07e10_80 played for both; the enemy models experiment off for everyone who updates (pup_on3); the motion lists and motion banks ship in defaults.json; probe: choices) (12.66, 6 Dec: the other player's pause menu / item box at the top centre (kind 38); the movies told between the games (kind 39, the skip waits for the probe); probe: movies, Daughters findings) (12.65, 6 Dec: the shared item box (the difference of a box visit is applied in the other game with the game's own calls); fifteen sync features and the tapes always on, their ticks gone; the car probe, the model collection and the Enemy animations button moved to the developer probe) (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
@@ -6890,6 +6890,7 @@ function CFG.body.apply(now)
                 end
                 B.xf:call("set_Position", Vector3f.new(bx, hidden and -10000 or by, bz))
                 B.xf:call("set_EulerAngle", Vector3f.new(0, yaw + CFG.MODEL_YAW_OFFSET, 0))
+                if not hidden then pcall(CFG.low.lean_put, B.xf, yaw + CFG.MODEL_YAW_OFFSET, now) end -- (13.9999) on a leaning ladder
                 B.put = not hidden and { bx, by, bz } or nil -- (13.52: for CFG.real.look)
             end)
             if not ok then B.follow, B.follow_lost = false, true B.errors = B.errors + 1 B.note("Follow stopped: " .. tostring(err):sub(1, 100), true) end
@@ -6959,6 +6960,7 @@ function CFG.body.tick(phase)
     if CFG.armcut then pcall(CFG.armcut.tick, os.clock()) end -- (13.59) the sewn left hand
     if CFG.watch then pcall(CFG.watch.tick, os.clock()) end -- (13.50) Ethan's watch on their arm
     if CFG.house then pcall(CFG.house.pictures, os.clock()) end -- (13.97) my blood and water off their body
+    if CFG.house then pcall(CFG.house.wet, os.clock()) end -- (13.9999) their own water on it
     if CFG.wmesh then pcall(CFG.wmesh.tick, os.clock()) pcall(CFG.gpart.apply, os.clock()) end -- (10.15: the other player's weapon on their body)
     pcall(CFG.perf.lap, "phase: weapon mesh")
     -- (9.36: the game-phase work is timed on its own; the "UI frame" choice runs inside the frame callback, which times it as "body frame")
@@ -7715,6 +7717,7 @@ function CFG.low.root_tick(now)
     local xf = pl and pl:call("get_Transform")
     local p, q = xf and xf:call("get_Position"), xf and xf:call("get_Rotation")
     if not p or not q then return end
+    pcall(L.lean_tell, q, now) -- (13.9999)
     local fx, fz = 2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y) -- (the object's +Z, the way a character faces)
     L.root_sent_at = now
     local yaw = math.atan(fx, fz)
@@ -7735,6 +7738,44 @@ function CFG.low.root_tick(now)
     L.root_told = { x = still and t.x or p.x, y = still and t.y or p.y, z = still and t.z or p.z, yaw = still and t.yaw or yaw, at = now }
     L.nr.sent = L.nr.sent + 1
     pcall(L.send, "root", string.format("%.3f_%.3f_%.3f_%.4f_%.3f", p.x, p.y, p.z, yaw, now % 100000)) -- (12.90: my clock last, for the other game's smoothing) -- (12.79: "_", not ",": the event parser takes only [%w_%.%-] in an argument, so every 12.77 "root" was dropped)
+end
+-- (13.9999, the owner: "Ladder at an angle is a bit weird") THE BODY LEANS WITH A LEANING LADDER. READ in the level's files: of all ladders one is marked as leaning (app.Ladder.IsSlanting), the guest house's to the
+-- attic (sm0311_3fLadder01A_Slanting), turned 20 degrees over; the climber is set on markers that hang on it. Told until now were a place and a facing, so the body here climbed it bolt upright, hands and feet
+-- off the rungs. While my own move is a ladder's, the way my player object's own "up" points goes along (event "lean", x and z of it, 10 a second), and the body is tilted by the same: nothing is worked out from
+-- the ladder, so where the game keeps its climber upright, nothing is told. An older script ignores it. LIKELY, not seen: that the object itself is tilted (health: low_body.lean tells).
+CFG.low.LEAN_MIN, CFG.low.LEAN_TTL, CFG.low.lean = 0.05, 0.6, { at = -100, told = 0, heard = 0, most = 0, shown = 0, x = 0, z = 0 }
+function CFG.low.lean_tell(q, now)
+    local L, J = CFG.low, CFG.jack
+    local E = L.lean
+    if not (J and J.s and type(J.s.path) == "string" and J.s.path:find("/Ladder/", 1, true)) or now - E.at < 0.1 then return end
+    local x, z = 2 * (q.x * q.y - q.w * q.z), 2 * (q.y * q.z + q.w * q.x)
+    local by = math.sqrt(x * x + z * z)
+    E.most = math.max(E.most, math.deg(math.asin(math.min(1, by))))
+    if by < L.LEAN_MIN or by > 0.7 then return end -- (upright, or lying: no ladder)
+    E.at, E.told = now, E.told + 1
+    pcall(L.send, "lean", string.format("%.3f_%.3f", x, z))
+end
+function CFG.low.on_remote_lean(arg, now)
+    local x, z = tostring(arg):match("^(%-?[%d.]+)_(%-?[%d.]+)$")
+    x, z = tonumber(x), tonumber(z)
+    if not (x and z) or x * x + z * z > 0.5 then return end
+    local E = CFG.low.lean
+    E.want, E.got, E.heard = { x, z }, now, E.heard + 1
+end
+function CFG.low.lean_put(xf, yaw, now) -- after the body was turned upright to its facing (yaw): tilted from there, eased in and out
+    local L = CFG.low
+    local E = L.lean
+    local on = E.want and now - E.got < L.LEAN_TTL
+    if not on and E.x == 0 and E.z == 0 then return end
+    local k = 1 - math.exp(-8 * math.max(0, math.min(0.1, now - (E.t or now))))
+    E.t = now
+    E.x, E.z = E.x + ((on and E.want[1] or 0) - E.x) * k, E.z + ((on and E.want[2] or 0) - E.z) * k
+    if not on and E.x * E.x + E.z * E.z < 1e-5 then E.x, E.z, E.t = 0, 0, nil return end
+    local c = math.sqrt(math.max(0, (1 + math.sqrt(1 - E.x * E.x - E.z * E.z)) / 2)) -- the shortest turn that takes "up" to where theirs points
+    local ax, az = E.z / (2 * c), -E.x / (2 * c)
+    local w, y = math.cos(yaw / 2), math.sin(yaw / 2) -- (the facing as a turn about "up"; the tilt goes over it)
+    xf:call("set_Rotation", Quaternion.new(c * w, ax * w - az * y, c * y, az * w + ax * y))
+    E.shown = E.shown + 1
 end
 function CFG.low.on_remote_root(arg, now)
     local L = CFG.low
@@ -7902,6 +7943,7 @@ function CFG.low.report()
     local L = CFG.low
     return { on = L.on, my_height_m = L.mine_h, sent = L.sent, received = L.received, their_height_m = L.remote_h, applied_frames = L.applied, reads = L.reads,
         failures = L.failures, last_error = L.last_error, about = "10.12: a camera lower than 0.9 m above the floor (crawling, lying) is sent as 'low' and the other player's body is stood on that floor",
+        lean = { told = L.lean.told, heard = L.lean.heard, frames = L.lean.shown, my_most_deg = L.lean.most, about = "13.9999: a leaning ladder (guest house attic): my own player object's tilt, and the body tilted by theirs" },
         feet = { on = L.FEET, mine_m = L.mine_feet, mine_crouch = L.mine_feet_c, theirs_m = L.feet_rem, theirs_crouch = L.feet_rem_c, sent = L.nf.sent, received = L.nf.received,
             frames_used = L.nf.used, crouch_mismatch_frames = L.nf.crouch_mismatch, about = "12.70: the body stands on their feet (their camera's height above their player object), see CFG.low.FEET" },
         root = { delay_s = L.root_delay, late_s = L.root_late, ran_out_frames = L.nr.ran_out, clock_back = L.nr.clock_back, far_from_camera = L.nr.far_from_camera, far_last = L.nr.far_last, -- (12.147, 13.52)
@@ -17861,6 +17903,7 @@ function I.on_message(payload, now)
     while #I.pend >= I.MAX_PENDING do table.remove(I.pend, 1) end
     I.pend[#I.pend + 1] = { key = key, state = state, ch = ch, item = item, t = now }
     I.menu_block(now)
+    I.pend_at = -100 -- (13.9999) looked at at once, not up to PEND_EVERY later, as the buttons since 13.51: the basement's chain falls sooner
     I.event(string.format("the other player used %s on %s (state %s)", item, key, state), true)
 end
 net_on(I.MSG, function(payload) I.on_message(payload, os.clock()) end)
@@ -19142,7 +19185,11 @@ X.OWN_PRESS_NAMES = { "twist the lever", "interact_burner", "shipelevatorswitch"
 -- the 13.36 files, the iron gate at the start: the host shook it twice (both played on the joiner), the joiner shook it (count 3, "already" on the host), the host shook it 10 s later
 -- and the joiner's game skipped that one ("I pressed it myself too"). For these names every fresh press is played, whatever the counts; a press heard more than REPEAT_FRESH_S ago
 -- (told again after a reload, say) is dropped.
-X.REPEAT_NAMES, X.REPEAT_FRESH_S = { "sm0193_irongate01a" }, 6
+-- (13.9999, the owner: "Button doesn't push at gate (inconsistent)") THE INTERPHONE'S BUTTON BESIDE THE GATE (sm0272_Interphone01A_PushLighting, 1.6 m from it) too. The 26 Dec 22:45 session, both files: each of
+-- the two Ethans pushed it, the count ended at 2 in both games, and the host's stand-in never played a push (its list of moves has the gate, no interphone); both_pressed 3 and 2, repeat_waits and "already" 0.
+-- Only one rule fits: X.reusable takes two presses within SAME_PRESS_S (2 s) with the same count for one, and both games drop the other's. Right for a switch (on and off again); this button only rings and lights.
+-- LIKELY, the lines of the press itself were gone from the files. And while my own Ethan is still at it, theirs waits for its turn instead of getting too old (REPEAT_TURN_S).
+X.REPEAT_NAMES, X.REPEAT_FRESH_S, X.REPEAT_TURN_S = { "sm0193_irongate01a", "sm0272_interphone01a" }, 6, 15
 -- (13.49, 23 Dec, the owner: "whatever you did for the gate to consistently keep playing on continuous interactions, do that for any other interactable") EVERYTHING THAT CAN BE USED AGAIN. The gate's fault
 -- was everybody's: taking turns within 30 s, the second player's press was dropped ("I pressed it myself too"); after that the two counts differ and later ones were dropped as "already". 178 debug
 -- files: used more than once are the stove burner (5), the interphone (3), the fridge; the faucet, the shower, the valve and the curtain are of the same kind. No list of names: the game says it itself
@@ -19616,7 +19663,11 @@ function X.apply_one(e, now)
     local S = CFG.jack and CFG.jack.s
     local sm = tostring(e.key):match("[<_/](sm%d%d%d%d)") or tostring(e.key):match("^(sm%d%d%d%d)")
     if sm and S and S.path and S.t and now - S.t < 1 and tostring(S.path):lower():find("/" .. sm .. "/", 1, true) then
-        if again then X.n.repeat_waits = (X.n.repeat_waits or 0) + 1 return false end -- (13.49: my own turn first, then theirs)
+        if again then -- (13.49: my own turn first, then theirs)
+            X.n.repeat_waits = (X.n.repeat_waits or 0) + 1
+            if X.repeat_name(again_all) then e.came = e.came or e.t or now if now - e.came < X.REPEAT_TURN_S then e.t = now end end -- (13.9999)
+            return false
+        end
         X.n.mine_in_use = (X.n.mine_in_use or 0) + 1
         X.event(string.format("%s: my Ethan is using it right now (%s): their press is not applied here", e.key, tostring(S.path):match("[^/]+$") or sm))
         return true
@@ -20270,6 +20321,8 @@ function P.poll(now)
             if v ~= nil and v ~= r.state then
                 local was = r.state
                 local muted = r.mute_until and now < r.mute_until
+                local swing = r.kind == "s" and P.swing_logic(r) ~= nil -- (13.9999) the guest house fridge: see P.run_swings
+                if swing then muted = false end
                 -- (13.51, 23 Dec, the owner: "the corrosive lockers dont open at the same time when someone opens it") THE LOCKER'S DOOR WAS TOLD LATE, OR NEVER. The running game's file: the corrosive
                 -- melted the lock (sm1885) in both games at the same moment (6338.7, 6366.0), and the door behind it is an ordinary InteractDrawer. The other player opened the second one and took
                 -- what was in it (6370.8), and no "open" ever came. Pouring is a scripted move, and for some seconds after one ("my own cutscene just ended") nothing was told; and a change that
@@ -20308,6 +20361,7 @@ function P.poll(now)
                     r.state = was -- (13.15) just broken: looked at again until the game has chosen what was in it
                 else
                     r.mine_held = nil -- (13.51)
+                    if swing then P.swings[key] = { want = v, t = now + P.SWING_MINE_S, till = now + P.SWING_MINE_S + P.SWING_TILL_S, mine = true } end -- (13.9999)
                     sent_now = sent_now + 1
                     local mch = CFG.flow and CFG.flow.mine_ch
                     local text = string.format("%s|%s|%d|%s", r.kind, clean(r.id), v and 1 or 0, clean(mch == nil and "" or mch))
@@ -20777,15 +20831,15 @@ function P.apply_one(e, now)
         -- button type" in the host's file): SetSwitch played its open/close on MY player. Its player part is now pointed at the stand-in first, as for the buttons; a switch waits while
         -- the stand-in is not ready (a plain switch has no player part and is set as before).
         local A, via = CFG.anchor, ""
-        if A ~= nil and A.on and A.buttons then
+        local _, waits
+        if e.kind == "s" then _, waits = P.swing_logic(r) end
+        if A ~= nil and A.on and A.buttons and (waits == nil or waits == "InteractTest_Open1st") then -- (13.9999: the fridge's later swings play no player part, see P.run_swings)
             if not A.ready() and e.kind == "s" then P.n.wait_stand_in = (P.n.wait_stand_in or 0) + 1 return false end
             if A.ready() then
                 local okr, parts = pcall(A.retarget, r.c, tostring(r.name))
                 if okr and type(parts) == "number" and parts > 0 then via = string.format(", played on the stand-in body: %d player part(s) pointed at it", parts) end
             end
         end
-        local _, waits = nil, nil
-        if e.kind == "s" then _, waits = P.swing_logic(r) end
         local ok, err
         if e.want and waits == "InteractTest_Open1st" then -- (13.9995) the fridge's first opening
             ok, err = pcall(function() r.c:call("successInteract") r.c:set_field("NowSwitchOn", true) end)
@@ -20909,6 +20963,22 @@ function P.swing_logic(r) -- its machine and the state it waits in; nil for ever
     local ok, st = pcall(function() return tostring(r.logic:call("getCurrentState(System.UInt32)", 0)) end)
     return r.logic, ok and st or ""
 end
+-- (13.9999, 26 Dec 22:45 session on 13.9998, the owner: "Fridge door doesn't consistently works (works the first time)") THE NEXT PRESS OF ONE'S OWN WENT TO THE OTHER PLAYER'S STAND-IN. The step below pointed
+-- the fridge's player part at the stand-in for its swing, but a swing plays no player part, so it stayed pointed: the host's file says six times "2 player part(s) pointed" and then "the game did not play it on the
+-- stand-in within 6 s: given back". Whoever pressed within those 6 s had their own opening played on the stand-in, where it did not start: flag on, told to the other game (which opened), own door shut. PROVEN by
+-- the counts: the joiner pressed at a shut door three times and their Ethan played the opening once; the host's four presses at a shut door gave four openings. That these two presses fell in the 6 s is LIKELY
+-- (the host's times fit: a shut at 424.8, a press at 427.3), not proven. Now the later swings point nothing at the stand-in. Two more holes, both from the code: a press of my own within MUTE_S (3 s) of
+-- theirs was taken for an echo and never told (this flag changes by a press only), and a door that already moved as wanted left the logic behind. And my own press is looked at too, SWING_MINE_S later: a door
+-- that still rests the other way is moved as the flag says ("my own press").
+P.SWING_MINE_S = 5
+function P.swing_logic_put(r, want) -- the logic waits for the press that fits the door; nothing while it plays an opening
+    local logic, st = P.swing_logic(r)
+    if not logic then return "" end
+    local to = want and "InteractTest_Close" or "InteractTest_Open2nd"
+    if st == to or not st:find("^InteractTest_") or (not want and st == "InteractTest_Open1st") then return "" end
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function() pcall(function() logic:call("setCurrentState(System.String)", to) end) end
+    return ", its logic was in " .. st .. ", put in " .. to
+end
 function P.run_swings(now)
     for key, w in pairs(P.swings) do
         local r = P.tracked[key]
@@ -20918,16 +20988,22 @@ function P.run_swings(now)
             if st == (w.want and "interact_close" or "interact_open") then
                 w.t = now + 0.3 -- (still moving the other way: when it rests)
             elseif st ~= (w.want and "interact_close_loop" or "interact_open_loop") then
-                P.swings[key] = nil -- (it moves or rests as wanted, or it is another kind of machine)
-                if st:find("^interact_") or tostring(P.parent_name(r.c)):find("Refrigerator", 1, true) then
-                    P.event(string.format("switch %s: its door is in '%s', wanted %s: left alone", r.name, st, w.want and "open" or "shut"))
+                if w.mine or (st == (w.want and "interact_open" or "interact_close") and P.swing_logic(r)) then -- (13.9999)
+                    if w.mine or st:find("_loop$") then P.swings[key] = nil else w.t = now + 0.3 end -- (my own press went well; theirs: looked at once more when the door rests)
+                else
+                    P.swings[key] = nil -- (it moves or rests as wanted, or it is another kind of machine)
+                    if st:find("^interact_") or tostring(P.parent_name(r.c)):find("Refrigerator", 1, true) then
+                        P.event(string.format("switch %s: its door is in '%s', wanted %s: left alone%s", r.name, st, w.want and "open" or "shut", st:find("_loop$") and P.swing_logic_put(r, w.want) or ""))
+                    end
                 end
             else
                 local A = CFG.anchor
-                if A == nil or not A.on or not A.ready() then w.t = now + 0.5
+                local fridge = P.swing_logic(r) ~= nil -- (13.9999) no player part in it: nothing to point, no stand-in needed
+                if not fridge and (A == nil or not A.on or not A.ready()) then w.t = now + 0.5
                 else
                     P.swings[key] = nil
-                    pcall(A.retarget, r.c, tostring(r.name))
+                    if not fridge then pcall(A.retarget, r.c, tostring(r.name)) end
+                    if w.mine then P.n.swung_mine = (P.n.swung_mine or 0) + 1 end
                     CFG.marg.jobs[#CFG.marg.jobs + 1] = function() -- inside the game's own turn
                         local ok, err = pcall(function()
                             local mf = P.swing_machine(r)
@@ -20936,7 +21012,7 @@ function P.run_swings(now)
                             if logic then logic:call("setCurrentState(System.String)", w.want and "InteractTest_Close" or "InteractTest_Open2nd") end
                         end)
                         P.n.swung = (P.n.swung or 0) + (ok and 1 or 0)
-                        P.event(string.format("switch %s: its door had not moved, %s now%s", r.name, w.want and "opened" or "shut", ok and "" or " FAILED: " .. tostring(err):sub(1, 80)))
+                        P.event(string.format("switch %s%s: its door had not moved, %s now%s", r.name, w.mine and ", my own press" or "", w.want and "opened" or "shut", ok and "" or " FAILED: " .. tostring(err):sub(1, 80)))
                     end
                 end
             end
@@ -28394,6 +28470,8 @@ net_on(H.PH_MSG, function(payload)
         pcall(CFG.low.on_remote, arg, now) -- (10.12: how high their camera is above their floor while they crawl or lie down)
     elseif kind == "lad" then -- (13.9997)
         pcall(CFG.jack.lad_heard, arg, os.clock())
+    elseif kind == "lean" then -- (13.9999)
+        pcall(CFG.low.on_remote_lean, arg, now)
     elseif kind == "feet" then
         pcall(CFG.low.on_remote_feet, arg, now) -- (12.70: how high their camera is above their feet, always)
     elseif kind == "aim" then
@@ -39547,7 +39625,41 @@ function CFG.jack.lad_now(now)
     end
     return false
 end
+-- (13.9999, the owner: "Derelict House Footage ladder delay") NO CAUSE FOUND, SO IT IS MEASURED. In the 26 Dec files every ladder clip came onto the body in the same 0.1 s as its list, but the files keep no
+-- ladder of the tape. For each of their ladder moves: how long after it was heard the body first showed it, what held it meanwhile, how far behind their places the body is drawn, and Pete's step in the tape. The
+-- first and the last LADW.KEEP are kept (scripted_moves.ladders); my own climbs too, with the time the game took from my press to the first rung ("mine").
+CFG.jack.LADW = { KEEP = 12, first = {}, last = {}, mine_at = nil }
+function CFG.jack.ladder_note(rec)
+    local W = CFG.jack.LADW
+    rec.chapter, rec.pete, rec.place_delay_s = CFG.flow and CFG.flow.mine_ch, CFG.house and CFG.house.PETE.st, CFG.low.root_delay
+    if #W.first < W.KEEP then W.first[#W.first + 1] = rec return end
+    W.last[#W.last + 1] = rec
+    while #W.last > W.KEEP do table.remove(W.last, 1) end
+end
+function CFG.jack.ladder_watch(shown, now)
+    local J, W = CFG.jack, CFG.jack.LADW
+    local S, r = J.s, J.remote
+    local on = S.path and S.path:find("/Ladder/", 1, true) ~= nil
+    if on and not W.mine then W.mine = { who = "mine", at = math.floor(now * 10) / 10 } end
+    if W.mine and not W.mine.first_clip_s and on and S.clip and S.clip >= 0 then W.mine.first_clip_s = now - (S.since or now) end
+    if W.mine and not on then W.mine.lasted_s = now - W.mine.at J.ladder_note(W.mine) W.mine = nil end
+    local up = r and type(r.path) == "string" and r.path:find("/Ladder/", 1, true) ~= nil
+    if up and not W.theirs then W.theirs = { who = "theirs", at = math.floor(now * 10) / 10, t0 = now, no_clip = J.n.held_no_clip, no_list = J.n.held_no_list, unplayable = J.n.held_unplayable, held = J.n.held } end
+    local w = W.theirs
+    if not w then return end
+    if up and shown and not w.shown_after_s then
+        w.shown_after_s, w.first_clip = now - w.t0, r.clip
+        for _, k in ipairs({ "no_clip", "no_list", "unplayable" }) do w[k] = (J.n["held_" .. k] or 0) - (w[k] or 0) end
+        w.held = J.n.held - w.held
+    end
+    if not up then w.lasted_s, w.t0 = now - w.t0, nil J.ladder_note(w) W.theirs = nil end
+end
 function CFG.jack.want(rec, now)
+    local w, busy = CFG.jack.want_now(rec, now)
+    pcall(CFG.jack.ladder_watch, w ~= nil, now)
+    return w, busy
+end
+function CFG.jack.want_now(rec, now)
     local J = CFG.jack
     if J.join then if CFG.gmot.cur and CFG.gmot.cur.key == J.join.key then J.join_tick(now) else J.join = nil end end
     local r = J.alive() and J.remote or nil
@@ -39573,6 +39685,7 @@ function CFG.jack.want(rec, now)
     local moving = type(r.path) == "string" and (r.path:find("LowCeilingArea", 1, true) or r.path:find("NarrowArea", 1, true)
         or r.path:find("Animation/Enemy/", 1, true) or r.path:find("/Ladder/", 1, true) -- (13.9997) an enemy's hold and a ladder: they go by a clock of their own, below
         or J.kick(r.path) -- (13.54) the kick on a body bag
+        or r.path:find("SetModel/sm0089/", 1, true) -- (13.9999) the fall from the breaking ladder: it goes on from a rung, the body hangs there already (13.993 saw it stand for 0.5 to 1 s between the two)
         or r.path:find("SetModel/sm0194/", 1, true)) -- (13.53) the crawl under the rope with the charms (sm0194_Talisman01A/GoUnder): it began 0.9 s after it was heard, the beam 0.6 s
     if not moving and now - (J.delay_at or now) < (J.START_DELAY_S or 0.3) then
         J.n.held = J.n.held + 1
@@ -39631,6 +39744,7 @@ function CFG.jack.report()
         ladder_back = { metres = J.BACK_M, prop_metres = J.PROP_BACK_M, prop_frames = J.back.prop_frames, now_m = J.back.amt, biggest_m = J.back.max, frames = J.back.frames, about = "12.37: how far the friend's body was stood back while their scripted move was a Ladder one" },
         mine = { path = J.s.path, bank = J.s.bank, clip = J.s.clip }, theirs = J.remote, their_last_list = J.last_path, their_banks = J.banks,
         on_the_body = rec and rec.jack_have or nil, lists_seen_from_me = J.paths_seen, bank_changes = J.rebuilds, lines = J.lines, hip = J.hip and J.hip.moves, -- (13.38)
+        ladders = { first = J.LADW.first, last = J.LADW.last }, -- (13.9999)
         entries = J.entries, entries_about = "12.31: what each clip number of their scripted moves turned into on this body (the last 60), and counts.held_* say why a move was held (nothing played from it): no clip told yet, the list not on the body yet, or the entry could not be played" }
 end
 
@@ -42481,6 +42595,7 @@ end
 function N.receive(payload)
     local nm, from, to, lf, lt, ix = tostring(payload):match("^([%w]+)|([%w_]+)|([%w_]+)|([%w_]*)|([%w_]*)|?([%-%d]*)$")
     if not nm or not N.on then return end
+    if nm == "KnockL" then CFG.house.kn_heard(to) return end -- (13.9999) an older build has nobody of that name and leaves it alone
     if nm == "Em9200L" then CFG.house.pete_heard(to) return end -- (13.97) the step of Pete's level script
     N.n.heard = N.n.heard + 1
     N.pend[nm] = N.pend[nm] or {}
@@ -42587,6 +42702,82 @@ function H.knock_stop()
     local c = go and go:call("getComponent(System.Type)", sdk.typeof("app.WwiseContainerApp"))
     if c then c:call("trigger(System.UInt32)", H.KNOCK.STOP) end
     H.note("the knocking: the story is past it, its stop is played" .. (c and "" or " (its door is not here)"))
+end
+
+-- THE KNOCKING STARTS AND ENDS IN BOTH GAMES (13.9999, the owner: "Knocking and scraping sound not synced"). Since 12.113 each game waited for its own player, on the owner's word, because copying the steps had made
+-- it knock for ever. READ in the level's files (scene of c01_Main 500 / 600): the knock is started by one of three scripts (the bathroom, the corridor, the exit), which plays it on the door upstairs and switches the
+-- other two off; 600_sm0001_StopSeKnockDoor stops it when its player walks on and plays the scraping (snd_ch1_se_room_gets_messed_up) and the knife that falls. The corridor's and the stop's scripts do not run at all
+-- until their place is entered (setExecute, as the crawler's in GS.RUN_ON): the old copies set a state in a script that stood still, or jumped to its end past the sound. Now the word goes across that it began or
+-- ended, and the same script is set going here, once, as if I had walked there: no state is set, nothing is skipped, and what waits for it (objective, flashlight) follows by itself. The end is never run before the
+-- start. Only when all of it was seen waiting here first; not possible within LATE_S: my own player sets it off as before. NOT TRIED in a game.
+H.KN = { NAMES = { "600_SeKnockDoor_BathRoom", "600_SeKnockDoor_CorridorArea", "600_SeKnockDoor_ExitArea" }, RUN = 2, STOP = "600_sm0001_StopSeKnockDoor", FROM = 400, TILL = 700, EVERY = 0.5, LATE_S = 60, GAP_S = 1.5, at = -100, want = {} }
+function H.kn_look() -- has it begun, has it ended in my game, and the two scripts
+    local K, found, begun = H.KN, 0, false
+    local function one(name)
+        local go = scene_object():call("findGameObject(System.String)", name)
+        local fsm = go and CFG.molded.machine_with(go, "StateEnd")
+        return go, fsm, fsm and tostring(CFG.gsync.state(fsm)) or ""
+    end
+    local run
+    for i, name in ipairs(K.NAMES) do
+        local go, fsm, st = one(name)
+        if fsm then
+            found = found + 1
+            if st == "StateEnd" or st == "state02" or go:call("get_UpdateSelf") ~= true then begun = true end
+            if i == K.RUN then run = { go = go, fsm = fsm } end
+        end
+    end
+    local go, fsm, st = one(K.STOP)
+    if found < #K.NAMES or not fsm then return nil end
+    return begun, st == "StateEnd", run, { go = go, fsm = fsm }
+end
+function H.kn_heard(word)
+    local K = H.KN
+    if word == "on" or word == "off" then K.want[word] = os.clock() H.note("the knocking: theirs has " .. (word == "on" and "begun" or "ended")) end
+end
+function H.knocking(now)
+    local K = H.KN
+    if now - K.at < K.EVERY then return end
+    K.at = now
+    if not (H.step and H.step >= K.FROM and H.step < K.TILL) then K.idle, K.said_on, K.said_off, K.run_at = nil, nil, nil, nil return end
+    local ok, begun, ended, start, stop = pcall(H.kn_look)
+    if not ok then H.bump("knock_errors") H.last_error = "knocking: " .. tostring(begun):sub(1, 140) return end
+    if begun == nil then return end
+    if not begun and not ended then K.idle = true end
+    if not K.idle then return end
+    local function tell(word)
+        if K["said_" .. word] then return end
+        K["said_" .. word] = true
+        if K.want[word] or K.want.off then H.note("the knocking: mine has " .. (word == "on" and "begun" or "ended") .. " too") -- (theirs was first)
+        elseif peer_present(now) then net_send(CFG.npcwalk.MSG, "KnockL|step|" .. word .. "||") H.note("the knocking: " .. word .. " here, told") end
+    end
+    if begun or ended then tell("on") end
+    if ended then tell("off") end
+    local function run(s, what)
+        K.run_at = now
+        H.job("the knocking", function()
+            if s.go:call("get_Update") ~= true then return end
+            s.fsm:call("setExecute(System.Boolean)", true)
+            K.ran = true
+            H.bump("knock_runs")
+            H.note("the knocking: " .. what .. " here for the other player")
+        end)
+    end
+    if K.run_at and now - K.run_at < K.GAP_S then return end
+    if ended and K.ran then -- over: the places I never entered are switched off, or walking in later would set the knock going again with nothing left to stop it (what waits for them has seen them end by now)
+        K.over_at = K.over_at or now
+        if now - K.over_at >= 3 then
+            K.ran, K.over_at = nil, nil
+            H.job("the knocking's places", function()
+                for _, s in ipairs({ start, stop }) do s.go:call("set_UpdateSelf", false) s.go:call("set_DrawSelf", false) end
+            end)
+        end
+        return
+    end
+    local fresh = function(at) return at and now - at < K.LATE_S end
+    if not begun and not ended then
+        if (fresh(K.want.on) or fresh(K.want.off)) and start.go:call("get_Update") == true then run(start, "started") end
+    elseif not ended and fresh(K.want.off) and stop.go:call("get_Update") == true then run(stop, "ended, with its scraping,") end
 end
 
 -- BROUGHT TO MIA. "Teleport in attic after ladder if downstairs" (step 1300 of the guest house begins as the first one climbs; the ladder is shut during the fight), "Force Mia cutscene stairs for both",
@@ -43144,6 +43335,131 @@ function H.pictures(now) -- (in the body's game phase, once a second)
     Q.done = still
 end
 
+-- WET CLOTHES, EACH PLAYER THEIR OWN (13.9999, the owner: "Clothes don't get wet at all, they should get wet per player when they get in the water"). Cause, PROVEN from this script: 13.97 (H.pictures, above) put
+-- the game's empty picture on their body, because the picture on it was MINE (my water, my blood). Since then nothing tells their body about their own water, so it is always dry. READ in re7.exe and the level
+-- files: the water is painted by app.WaterArea (requestStamp: type Water, the blue channel), on the real player only; the guest house's flooded cellar has one (c01_B1), the old house, the mine and the ship too.
+-- A painter of their own would need a drawing surface of their own; instead the look of wet cloth is made with two numbers of the body's own material: Roughness (Ethan's is 1 in his .mdf2, lower shines) and BaseColor
+-- (darker). Both belong to each body, so mine is not touched. Whether they are in the water is read here, from their body's place and the same app.WaterArea boxes: no message, and never my own water.
+-- Not like the game: the whole suit gets wet, not only up to the waterline. NOT SEEN in the game: the two strengths (SHINE, DARK) are a guess.
+H.WET = { at = -100, find_at = -100, level = 0, sent = 0, areas = {}, parts = {}, FIND_S = 5, DEEP_M = 0.3, FULL_M = 1, DRY_S = 120, SHINE = 0.4, DARK = 0.55, STEP = 0.04 }
+function H.water_depth(a, p) -- how deep a body whose feet are at p stands in this water; nil: not in it
+    local top = p.y + 1.6
+    if a.h - p.y < H.WET.DEEP_M then return nil end
+    local d = { p.x - a.o.x, math.min(a.h - 0.05, top) - a.o.y, p.z - a.o.z } -- the spot just under the surface (or the head, when it is under water)
+    for _, x in ipairs(a.axes) do
+        if math.abs(d[1] * x[1] + d[2] * x[2] + d[3] * x[3]) > x[4] + 0.2 then return nil end
+    end
+    return a.h - p.y
+end
+function H.water_areas()
+    local out = {}
+    for _, c in ipairs(CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.WaterArea"))) or {}) do
+        local ok, err = pcall(function()
+            local box = c:get_field("BoxShape")
+            if not box then return end -- (not started yet)
+            local e, m, tf = box:call("get_Extent"), box:call("get_Coord"), c:call("get_GameObject"):call("get_Transform")
+            local w = tf:call("get_WorldMatrix") * m -- (the box is kept in its object's own space: doStart adds the object's height to it)
+            local a = { h = tonumber(c:get_field("Height")), o = { x = w[3].x, y = w[3].y, z = w[3].z }, axes = {}, c = c, name = tostring(c:call("get_GameObject"):call("get_Name")) }
+            for i, half in ipairs({ e.x, e.y, e.z }) do a.axes[i] = { w[i - 1].x, w[i - 1].y, w[i - 1].z, half } end
+            if a.h then out[#out + 1] = a end
+        end)
+        if not ok then H.bump("wet_errors") H.last_error = "a water's box: " .. tostring(err):sub(1, 140) end
+    end
+    return out
+end
+function H.wet_color() -- (two methods of that name differ only in what they return, as in CFG.bday.getter: the one that gives four numbers)
+    if H.WET.get == nil then
+        for _, m in ipairs(sdk.find_type_definition("via.render.Mesh"):get_methods() or {}) do
+            if m:get_name() == "getMaterialFloat" and m:get_return_type():get_full_name() == "via.Float4" then H.WET.get = m end
+        end
+    end
+    return H.WET.get
+end
+function H.wet_parts(list) -- the cloth parts of their body: number of the material, of its Roughness and of its BaseColor, and the colour it was made with
+    local W, still = H.WET, {}
+    for _, k in ipairs(list) do
+        local a = tostring(k.mc:get_address())
+        local r = W.parts[a] or { mc = k.mc, tries = 0, at = 0 }
+        still[a] = r
+        if not r.vars and r.tries < 6 then
+            r.tries = r.tries + 1
+            local ok, err = pcall(function()
+                if k.mc:call("get_MaterialReady") == false then return end
+                local vars = {}
+                for m = 0, math.min(tonumber(k.mc:call("get_MaterialNum")) or 0, 12) - 1 do
+                    for v = 0, math.min(tonumber(k.mc:call("getMaterialVariableNum", m)) or 0, 200) - 1 do
+                        local nm = tostring(as_text(k.mc:call("getMaterialVariableName", m, v)) or "")
+                        if nm == "Roughness" then vars[#vars + 1] = { m = m, v = v, was = tonumber(CFG.bday.getter():call(k.mc, m, v)) } end
+                        if nm == "BaseColor" then
+                            local c = H.wet_color():call(k.mc, m, v)
+                            vars[#vars + 1] = { m = m, v = v, was = { c.x, c.y, c.z, c.w }, color = true }
+                        end
+                    end
+                end
+                if #vars > 0 then r.vars = vars end
+            end)
+            if not ok then H.bump("wet_errors") H.last_error = "wet, a material: " .. tostring(err):sub(1, 140) end
+        end
+    end
+    W.parts = still
+end
+function H.wet(now) -- (in the body's game phase, twice a second)
+    local W, B = H.WET, CFG.body
+    if now - W.at < 0.5 then return end
+    local dt = math.min(now - W.at, 1)
+    W.at = now
+    if not (B and B.mc and B.go) or (CFG.busy and CFG.busy.busy) then W.areas, W.parts, W.level = {}, {}, 0 return end
+    if now - W.find_at >= W.FIND_S then
+        W.find_at = now
+        local ok, l = pcall(H.water_areas)
+        W.areas = ok and l or {}
+        if not ok then H.bump("wet_errors") H.last_error = "water: " .. tostring(l):sub(1, 140) end
+    end
+    local depth, name
+    if #W.areas > 0 then
+        pcall(function()
+            local p = B.go:call("get_Transform"):call("get_Position")
+            for _, a in ipairs(W.areas) do
+                local d = H.water_depth(a, p)
+                if d and d > (depth or 0) then depth, name = d, a.name end
+            end
+        end)
+    end
+    if depth then
+        if not W.inside then H.bump("their_water") H.note(string.format("they are in the water (%s, %.1f m deep): their clothes get wet", tostring(name), depth)) end
+        W.level = math.max(W.level, math.min(1, 0.4 + 0.6 * depth / W.FULL_M))
+    else
+        W.level = math.max(0, W.level - dt / W.DRY_S)
+    end
+    W.inside = depth ~= nil
+    if W.level <= 0 and not next(W.parts) then return end -- (dry since the start: nothing is touched)
+    local list = { { mc = B.mc } }
+    for _, k in ipairs(B.kids or {}) do
+        if k.mc and not k.waiting and not tostring(k.name):match("pl%d%d[12]%d$") then list[#list + 1] = k end -- (not the hands and the head: ..10, ..20, ..21, ..23)
+    end
+    H.wet_parts(list)
+    local dry = true
+    for _, r in pairs(W.parts) do
+        local want = W.level
+        if r.vars and (math.abs(want - r.at) >= W.STEP or (want == 0 and r.at ~= 0)) then
+            local ok, err = pcall(function()
+                for _, v in ipairs(r.vars) do
+                    if v.color then
+                        local s = 1 - (1 - W.DARK) * want
+                        r.mc:call("setMaterialFloat(System.UInt32, System.UInt32, via.Float4)", v.m, v.v, Vector4f.new(v.was[1] * s, v.was[2] * s, v.was[3] * s, v.was[4]))
+                    else
+                        r.mc:call("setMaterialFloat(System.UInt32, System.UInt32, System.Single)", v.m, v.v, (v.was or 1) * (1 - (1 - W.SHINE) * want))
+                    end
+                end
+            end)
+            r.at = want -- (failed or not: not tried again at the same strength)
+            if ok then H.bump("wet_set") else H.bump("wet_errors") H.last_error = "wet: " .. tostring(err):sub(1, 140) end
+        end
+        if r.at ~= 0 then dry = false end
+    end
+    if dry and W.level <= 0 then W.parts = {} end
+end
+
 -- THE GARAGE'S SHUTTER ("The button being forced doesn't open the shutter"). READ in 800_ShutterOpen_Out: InteractTest -> CloseCheck -> SwitchOn (my switch goes to SwitchON) -> SwitchOnCheck (waits for MY switch)
 -- -> OpenShutter (the shutter is told GimmickOpen) -> OpenEndCheck. The look tells "InteractTest -> SwitchOnCheck" and "SwitchOnCheck -> OpenEndCheck" (24 Dec host report, twice): copied, both steps that DO something
 -- were jumped over, and the press that came a moment later found the script no longer waiting for it. So none of its steps is set here any more: the press does it all. When theirs is open and mine is still shut
@@ -43200,7 +43516,7 @@ function H.cabinet(c)
 end
 
 function H.update(now)
-    if CFG.busy and CFG.busy.busy then H.step, H.due, H.BRING.due, H.BRING.held, H.rooted, H.cop_task = nil, {}, nil, {}, {}, nil H.THROW.host, H.THROW.at, H.THROW.asked = nil, -100, -100 H.THROW.pend, H.THROW.kill, H.NECK.seen, H.NECK.go = nil, nil, -1000, nil end
+    if CFG.busy and CFG.busy.busy then H.KN.idle, H.KN.want, H.KN.said_on, H.KN.said_off, H.KN.ran, H.KN.over_at = nil, {}, nil, nil, nil, nil H.step, H.due, H.BRING.due, H.BRING.held, H.rooted, H.cop_task = nil, {}, nil, {}, {}, nil H.THROW.host, H.THROW.at, H.THROW.asked = nil, -100, -100 H.THROW.pend, H.THROW.kill, H.NECK.seen, H.NECK.go = nil, nil, -1000, nil end
     H.throw_tick(now) -- (13.9995)
     if H.NECK.want or now - H.NECK.seen < H.NECK.WATCH_S + 1 then
         local okn, en = pcall(H.neck_tick, now) -- (13.9999)
@@ -43214,9 +43530,11 @@ function H.update(now)
     H.at = now
     H.story(now)
     H.bring(now)
+    pcall(H.knocking, now) -- (13.9999)
 end
 function H.report()
     return { about = "13.97: the open lines of the guest house and the main house", counts = H.n, lines = H.lines, last_error = H.last_error, guest_house_step = H.step,
+        their_clothes = { wet = H.WET.level, in_water = H.WET.inside, waters_here = #H.WET.areas },
         pete = { on = H.PETE.on, mine = H.PETE.k, theirs = H.PETE.theirs, state = H.PETE.st } }
 end
 end
@@ -52417,8 +52735,21 @@ function A.hide_tick()
     end
 end
 
+-- (13.9999, the owner: "Bolt cutters still a little delayed in basement (fuse cupboard is fine)") THEIR OWN CUT, NOT THE STAND-IN'S COPY OF IT. READ in this script: at the fuse cupboard nothing plays on the
+-- stand-in (I.apply_one skips the cut), so the body plays the clip told by the other player and the blades go by its frame (P.cut_play). At the jail door the cut is set on the stand-in as well, later by the
+-- item message's way (looked at twice a second), and its joints were copied over the body unless it was more than LATE_S (1.2 s) late: the hands behind, the blades by the other clip. The stand-in still plays
+-- it unseen (it cuts the chain in this game); while their own chain cut is on the body, the body is left alone.
+function A.own_cut()
+    local J, c = CFG.jack, CFG.gmot and CFG.gmot.cur
+    local path = J and J.remote and J.remote.path
+    return type(path) == "string" and path:find("sm0316", 1, true) ~= nil and c ~= nil and c.bank == J.BANK
+end
 function A.mirror_tick()
     local E = A.event
+    if E and E.started and not E.mirror_off and A.own_cut() then
+        E.mirror_off, A.n.own_cuts = true, (A.n.own_cuts or 0) + 1
+        A.note(E.key .. ": their own cut is on the body, the stand-in's is not copied over it")
+    end
     if not (E and E.started and A.mirror_on and A.phase == "ready" and not E.mirror_off) or E.ending or E.theirs_over then return end -- (13.10: they are done: their own moves show again)
     local B = CFG.body
     if not (B.go and B.xf and A.xf) then return end

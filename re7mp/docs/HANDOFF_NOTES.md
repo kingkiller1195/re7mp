@@ -1,5 +1,42 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.9999 (27 Dec, pushed, NOT released, NOT run in a game), by Claude A: the owner's bug list, chapters 1 to 3 (all 39 lines before Lucas's section)
+
+Evidence: `bug report 20261227-005500 joiner.zip` (both on 13.9998, guest house attic to Lucas's phone call; joiner's clock = host + 55.9 s), the older logs, the level files, re7.exe. Everything below was only checked outside the game (`tools/lua_1399b_*.py`, stand-ins). "Proven" is about the cause, never about the fix. Longer notes per area: `C:\Mods\re7mpresources\out\findings\*.md` on the owner's PC.
+
+**A freeze to remember:** `set_Parent` on a body the game has destroyed (or with a destroyed parent) freezes the game for good; `pcall` does not help, the engine's lock is never given back. Ask `CFG.molded.is_there(xf)` first.
+
+**Old house, Eveline's room, phone**
+- *Crash at the phone call*: the JOINER froze at 8057.8 (their clock), not from the phone: insects of the old house were put back into their pool after the level had destroyed them. `CFG.molded.repool / release` ask first now.
+- *Molded round Eveline's room*: proven, 8 places for copies, all taken by insects and nests. Molded keep `MAX` 8, insects have `MAX_BUGS` 16. The same cause as *her bugs do not show for the joiner*.
+- *Piano, ball, dolls, teddy, Eveline*: each script waits for its own player. Eight rows in `GS.RUN_ON`; most only within 20 m (`GS.beside`). If somebody gets stuck where the light goes out, take out `^1300_HandLightOff_Voice$` first. Not covered: rocking chair, doors that open a crack, flashlight blink.
+
+**Marguerite on the tape**
+- She never hears footsteps (levels 1 to 3, she hears 5) and never feels through walls: both were our inventions, removed for her everywhere. The host is only handed to her when her own sensor has him. Hiding places are 0.8 m wider (`F.by_cover`, our number).
+- *Teleports*: the level's own jump to the end of the crawl is switched off for two players (`F.JUMPS`); the joiner's copy follows the host's from the start after a Retry. Which of the two the owner saw is not proven.
+- *Spawns*: `ffspawn`, whoever walks in first starts the entrance in both, once per game. *Hatch*: rows `300_YukaFuta_Close`, `300_Box_Close`, done when one's own player is down there.
+
+**Marguerite otherwise**
+- *Flames, spiders*: the host took 10 hits a second for all enemies together; now per enemy, and hits are put together (`HIT.R.give`). OPEN: flames on Marguerite herself are not shown to the other player.
+- *Spider door*: she is let go before the scene (`CFG.marg.door_scene`); likely, not proven. *Window grab*: the nearer player springs it and is grabbed (`A.amb`). *Bugs freeze*: their appetite only knew the host (`A.desire`). *Freezes when dead*: her death action is ordered (`enemy.die_here.after`), greenhouse only.
+
+**Jack**
+- *Leg scene for the joiner* (`CFG.legv`, message kind 94): the joiner's own Jack does the whole hold, the host's shows it; a death in it is an execution. Two players only. *Shutter*: waits for a scene's end instead of being dropped. *Bodies in the car scene*: one drawn 0.8 m to the side, fixed; the owner was asked what else is wrong. *Sitting until the explosion*, *cop's kick*: worked in this report's log, unchanged; the watcher is measured now (`garage_car.the_one_who_watches`).
+- *Table*: looked at every 0.03 s (`P.quick`). *Cut leg*: glides (`LC.ease`). *Dog head shelf*: `CFG.story.clear_shelf`. *Weapon in his hand*: `W.car_hands`, `J.hands`. *Scissors*: `J.scissors_hurt`. *His body*: the burst at the right moment, and `finishDead` for what stays behind (`J.leave_body`).
+
+**Mia**
+- *Stairs, 2nd part*: read as the hold on the floor (Mount). *Axe kill*: 13.97 had the knife's name; now `Chapter1Battle2_KnifeRush` for both (`H.kill_step`). *Axe in her neck*: a copy for the joiner (`H.NECK`); why it goes for the host is only logged. *Sawn door*: it has a fuse of 298 frames, started twice; *idle Mia, floating saw*: five doors share one name (`H.wall_half`). *Saw behind the hand*: written every frame (`W.grip_tick`).
+
+**Guest house**
+- *Gate button* = the interphone beside it (`X.REPEAT_NAMES`), likely. *Fridge*: own presses went to the stand-in (`P.run_swings`). *Bolt cutters*: `A.own_cut`. *Wet clothes*: from the water they stand in (`H.wet`), the strengths are a guess. *Knocking*: start and end told (`H.knocking`); the RISKIEST here, 12.109 to 12.113 failed at it. *Angled ladder*: the body leans (event "lean").
+- *Ladder delay in the tape*: LOGGING ONLY (`scripted_moves.ladders`). *Breaking ladder*: the 0.3 s wait is gone; whether both should fall is the owner's to say.
+
+**After a crash or softlock look first at:** `finishDead` (12 s after chainsaw Jack bursts), `H.kill_step` and `H.neck_show` (axe kill), `H.knocking` (endless knocking, Mia's fight not starting: take its line out of `H.update`), `CFG.legv` (leg scene), the light-out row.
+
+**NOT done:** any run in a game or in two copies (the owner was playing); `check_states.py` for the ten new `GS.RUN_ON` rows (it needs its index built from the installed game, with RE7 closed; the names were read by hand); the frame time of it all; players 3 and 4 in the leg scene, axe, stairs, wet clothes, leaning.
+
+**Read next, both files:** `leg_scene.victim`, `guest_and_main_house.lines`, `ewpn.grip`, `jack_does.log`, `enemy_aim.marguerite_on_the_tape / insects_desire / greenhouse_ambush`, `marguerite.log / own_death`, `molded_copies` (`gone`, `no_place`), `enemy_hits.records.left_out`, `scripted_moves.ladders`, `perf`.
+
 ## 13.9998 (26 Dec, v0.13 alpha 73, the owner's word, not run in a game), by Claude A: the black box recorder (plan part A, Tasks 1 to 3)
 
 Plan: `docs/superpowers/plans/2026-12-26-recorder-and-viewer.md`. No bug is fixed here; it is a tool to find them.

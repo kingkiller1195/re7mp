@@ -4,29 +4,20 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 27 Dec, 01:00 | the owner's bug list, chapters 1 to 3 (all 39 lines before Lucas's section): `re7mp.lua`, `defaults.json`, notes. Message kinds 92 to 98 | 13.9999 |
+| - | - | nothing claimed | - |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 27 Dec, Claude A: the bug list up to Lucas's section, IN WORK. START HERE
+### 27 Dec, Claude A: 13.9999 pushed, NOT released. START HERE
 
-The owner's words: go through the bug list (Google Doc "RE7 Chapters") up to the Lucas section, with the report `bug report 20261227-005500 joiner.zip` (both players on 13.9998, main house to the phone call). None of these lines is orange, so all are open. Seven helpers work at the same time, each in a folder of its own beside this repository, on a branch of its own. They commit there and write what they found in `FINDINGS.md` in the root of their folder (never merged). Claude A merges the branches into `alpha` one after the other, raises the build once (13.9999), runs the checks, writes HANDOFF_NOTES and pushes. **NOT released: alpha 74 needs the owner's word.**
+- The owner's bug list, all 39 lines of chapters 1 to 3: HANDOFF_NOTES, 13.9999. All seven branches (`x-mia`, `x-guest`, `x-garage`, `x-jack`, `x-tape`, `x-marg`, `x-eve`) are merged; their folders `re7mp-x-*` can go. Nothing was run in a game.
+- **Next:** (1) with RE7 closed: `check_states.py index`, then `check_states.py -v RUN_ON`; (2) alpha 74 on the owner's word; (3) the owner's playtest, both players on it; (4) then the list from chapter 4 (Lucas) on.
+- **Asked of the owner:** what is wrong with the bodies in the car scene; should both fall from the breaking ladder; is the delay on the tape's ladder the other body, Pete, or getting on.
+- Next free: 13.99991, alpha 74 (ask), message kind 95 (94 is the leg scene; 92, 93 and 95 to 98 were not used).
 
-| Folder (branch) | Lines of the list | Kind | State |
-|---|---|---|---|
-| `re7mp-x-mia` (`x-mia`) | stairs scene for both, axe kill for both, axe in the neck, door cut by the chainsaw, idle Mia with a floating saw, saw and wood chip behind her hand | 92 | **merged into alpha** (27 Dec); kind 92 not used; riskiest: the axe kill (`H.kill_step`) |
-| `re7mp-x-guest` (`x-guest`) | gate button, fridge, tape ladder delay, breaking ladder, wet clothes, bolt cutters, knocking, angled ladder | 93 | in work |
-| `re7mp-x-garage` (`x-garage`) | sitting until the explosion, leg cut-off (2 lines), shutter, players in the car scene, the cop's kick | 94 | **merged into alpha** (27 Dec); question to the owner: what exactly is wrong with the bodies in the car scene |
-| `re7mp-x-jack` (`x-jack`) | table scene late, choppy missing leg, dog head shelf, shovel in hand, scissors without damage, scissors Jack's body | 95 | **merged into alpha** (27 Dec); new call `finishDead` on the joiner: look there first after a crash about 12 s after his burst |
-| `re7mp-x-tape` (`x-tape`) | Marguerite on Mia's tape: spawns, seen behind debris, little hatch, noticing and teleporting | 96 | **merged into alpha** (27 Dec) |
-| `re7mp-x-marg` (`x-marg`) | spiders and flames, spider door scene, her bugs for the joiner, window grab, bugs freezing, freezing when dead | 97 | **merged into alpha** (27 Dec) |
-| `re7mp-x-eve` (`x-eve`) | Molded round Eveline's room, piano / ball / dolls / teddy / Eveline, crash at Lucas's phone call | 98 | **merged into alpha** (27 Dec); left: run `check_states.py` once RE7 is closed |
-
-**To take over:** for each folder `git log origin/alpha..x-NAME` and its `FINDINGS.md`; merge what is finished (`git merge x-NAME` on `alpha`), then "Every change" in `CLAUDE.md`.
-
-### 26 Dec, Claude A: 13.9998 = v0.13 alpha 73 released. START HERE
+### 26 Dec, Claude A: 13.9998 = v0.13 alpha 73 released
 
 - The black box recorder, part A of the recorder plan (Tasks 1 to 3): HANDOFF_NOTES, 13.9998. **Next:** the owner plays one session with a playtester (both on this build), presses Delete once, files a report and sends the zip. Only then part B (Task 4), which needs that file. Next free: 13.9999, alpha 74 (ask), message kind 92.
 
