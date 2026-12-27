@@ -19025,7 +19025,11 @@ X.OWN_PRESS_NAMES = { "twist the lever", "interact_burner", "shipelevatorswitch"
 -- the 13.36 files, the iron gate at the start: the host shook it twice (both played on the joiner), the joiner shook it (count 3, "already" on the host), the host shook it 10 s later
 -- and the joiner's game skipped that one ("I pressed it myself too"). For these names every fresh press is played, whatever the counts; a press heard more than REPEAT_FRESH_S ago
 -- (told again after a reload, say) is dropped.
-X.REPEAT_NAMES, X.REPEAT_FRESH_S = { "sm0193_irongate01a" }, 6
+-- (13.9999, the owner: "Button doesn't push at gate (inconsistent)") THE INTERPHONE'S BUTTON BESIDE THE GATE (sm0272_Interphone01A_PushLighting, 1.6 m from it) too. The 26 Dec 22:45 session, both files: each of
+-- the two Ethans pushed it, the count ended at 2 in both games, and the host's stand-in never played a push (its list of moves has the gate, no interphone); both_pressed 3 and 2, repeat_waits and "already" 0.
+-- Only one rule fits: X.reusable takes two presses within SAME_PRESS_S (2 s) with the same count for one, and both games drop the other's. Right for a switch (on and off again); this button only rings and lights.
+-- LIKELY, the lines of the press itself were gone from the files. And while my own Ethan is still at it, theirs waits for its turn instead of getting too old (REPEAT_TURN_S).
+X.REPEAT_NAMES, X.REPEAT_FRESH_S, X.REPEAT_TURN_S = { "sm0193_irongate01a", "sm0272_interphone01a" }, 6, 15
 -- (13.49, 23 Dec, the owner: "whatever you did for the gate to consistently keep playing on continuous interactions, do that for any other interactable") EVERYTHING THAT CAN BE USED AGAIN. The gate's fault
 -- was everybody's: taking turns within 30 s, the second player's press was dropped ("I pressed it myself too"); after that the two counts differ and later ones were dropped as "already". 178 debug
 -- files: used more than once are the stove burner (5), the interphone (3), the fridge; the faucet, the shower, the valve and the curtain are of the same kind. No list of names: the game says it itself
@@ -19499,7 +19503,11 @@ function X.apply_one(e, now)
     local S = CFG.jack and CFG.jack.s
     local sm = tostring(e.key):match("[<_/](sm%d%d%d%d)") or tostring(e.key):match("^(sm%d%d%d%d)")
     if sm and S and S.path and S.t and now - S.t < 1 and tostring(S.path):lower():find("/" .. sm .. "/", 1, true) then
-        if again then X.n.repeat_waits = (X.n.repeat_waits or 0) + 1 return false end -- (13.49: my own turn first, then theirs)
+        if again then -- (13.49: my own turn first, then theirs)
+            X.n.repeat_waits = (X.n.repeat_waits or 0) + 1
+            if X.repeat_name(again_all) then e.came = e.came or e.t or now if now - e.came < X.REPEAT_TURN_S then e.t = now end end -- (13.9999)
+            return false
+        end
         X.n.mine_in_use = (X.n.mine_in_use or 0) + 1
         X.event(string.format("%s: my Ethan is using it right now (%s): their press is not applied here", e.key, tostring(S.path):match("[^/]+$") or sm))
         return true
