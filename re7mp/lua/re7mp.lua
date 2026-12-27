@@ -34037,7 +34037,10 @@ end
 ----------------------------------------------------------------------------------------------
 CFG.molded = {
     on = false,
-    MAX = 8, ASK_EVERY = 2, ASK_FOR = 20, REASK_AFTER = 30, SCAN_EVERY = 1, VIS_EVERY = 1, CRUMB_EVERY = 2, WARP_FAILS = 5, REFUSE_FOR = 60, PLAY_RETRY = 1, WARP_HOLD = 0.25, KEY_EVERY = 0.25,
+    -- (13.9999, 27 Dec, the owner: "Bugs that marge spawns doesnt show for joiner") MAX WAS 8, for nests, insects, swarms and Molded together. PROVEN by the recording: the host lists 10 living insects from 7600
+    -- to 7784, the joiner has exactly 8 bodies on them, and two flying ones (fc77c7971f3b, 6db9f3c3460c), at a nest 1 m from the players, are never there. With the nests taking the places first, hers
+    -- come last. 14 = CFG.mold.MAX, the most the host can list. And one that is new is asked for at once, not at the next turn of 2 s (hers came 2.6 s late at 6406.8).
+    MAX = 14, ASK_EVERY = 2, ASK_FOR = 20, REASK_AFTER = 30, SCAN_EVERY = 1, VIS_EVERY = 1, CRUMB_EVERY = 2, WARP_FAILS = 5, REFUSE_FOR = 60, PLAY_RETRY = 1, WARP_HOLD = 0.25, KEY_EVERY = 0.25,
     copies = {},      -- wire name -> the copy: { name, id, go, xf, addr, s, pool, woke, brain_off, mc, mesh, motion, layer, bank, mid, rec }
     want = {},        -- spawn id -> { since, until_t, asked, reset }: a Molded the host has out that this game has not brought out yet
     asked_at = {},    -- spawn id -> when it was last given up on (not asked again for REASK_AFTER seconds)
@@ -34892,6 +34895,7 @@ function CFG.molded.scan(now)
                     end
                 elseif M.want[id] == nil and now - (M.asked_at[id] or -100) >= M.REASK_AFTER then
                     M.want[id] = { since = now, until_t = now + M.ASK_FOR }
+                    M.fresh = true -- (13.9999)
                 end
             end
         end
@@ -34918,6 +34922,8 @@ function CFG.molded.ask(now)
     for _, p in ipairs(CFG.mold.points) do by_id[p.id] = p end
     for id, w in pairs(M.want) do
         local p = by_id[id]
+        if w.turn and now - w.turn < M.ASK_EVERY - 0.1 and now <= w.until_t and p ~= nil then goto next_want end -- (13.9999: a turn made early for a new one is not a turn for the others)
+        w.turn = now
         if now > w.until_t or p == nil then
             if w.asked and p and gm then -- (13.59) no body in all that time: say whether the pool has one to give
                 CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
@@ -34950,6 +34956,7 @@ function CFG.molded.ask(now)
                 M.n.asked = M.n.asked + 1
             end
         end
+        ::next_want::
     end
 end
 
@@ -35002,8 +35009,9 @@ function CFG.molded.update(now, dt)
         local ok, err = pcall(M.scan, now)
         if not ok then M.n.errors, M.last_error = M.n.errors + 1, tostring(err):sub(1, 100) end
     end
-    if now - M.ask_at >= M.ASK_EVERY then
-        M.ask_at = now
+    if now - M.ask_at >= M.ASK_EVERY or M.fresh then
+        if M.fresh then M.scan_at = math.min(M.scan_at, now - M.SCAN_EVERY + 0.4) else M.ask_at = now end -- (13.9999: the body comes a moment later, and is taken then)
+        M.fresh = nil
         local ok, err = pcall(M.ask, now)
         if not ok then M.n.errors, M.last_error = M.n.errors + 1, tostring(err):sub(1, 100) end
     end
@@ -63522,7 +63530,7 @@ end
 -- three insects (a34ab90ab3d3, 3e8623511a7b, bb5af10b66cc) that went for the joiner 10 m away (host 2814.4) were all "no longer sent" in one moment (joiner 2946.1) and back 9 s later, when the host came
 -- near; then the same again. enemy.point_holds rightly refuses to wake them: a suspended point has no body. That it was the game's own suspend is READ in re7.exe (app.fsm.EnemyGenerate, Operation 3) and not in
 -- the files, so nothing is asked unless the spawn point itself says so: no body, spawned, alive, suspendType set. Then the game's own resume, as for the joiner's trigger (S.serve). TIMES per KEEP_S, no more.
-S.near = { M = 10, UP_M = 3, EVERY = 0.5, FRESH_S = 15, KEEP_S = 60, TIMES = 2, at = -100, seen = {}, n = { asleep_near = 0, resumed = 0 } }
+S.near = { M = 10, UP_M = 3, EVERY = 0.5, FRESH_S = 15, KEEP_S = 60, TIMES = 4, at = -100, seen = {}, n = { asleep_near = 0, resumed = 0 } } -- (13.9999: TIMES was 2; the host's 27 Dec file: brought back 54 times, and found asleep beside the joiner 59 more times with both turns of that minute used up)
 function S.near.look(now)
     local N, q = S.near, state.remote and state.remote.pos
     if now - N.at < N.EVERY then return end
