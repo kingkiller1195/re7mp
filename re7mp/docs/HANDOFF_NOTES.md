@@ -1,5 +1,20 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 27 Dec, Claude A: 13.101, a Retry forgets the scenes that were played. Pushed with 13.100, NOT released, tried in two copies
+
+**Reproduced on 13.100:** the cop's talk, Retry, the host at the cop again 54 s after the first time: the joiner was neither moved nor given the talk. Two causes, both SEEN:
+
+1. `recent`, `forced`, `followed`, `ran_here` (and `by_script_at`, READ) lived through the load.
+2. The old level, while it is taken down, starts a scene once more for a player who stands in its sensor: the host 0.2 s after the Retry, the joiner 0.2 s into the load. It was noted as played and told to the other game.
+
+**Changed (`CFG.story.old_level`, `forget_played`, `forget_tick`):** starts of the old level are neither noted nor told (up to 3 s after the Retry and in the first second of its load); then everything is forgotten, once for each restart both games make (`CFG.retry.shared_at`), not while an old scene still runs. The title screen forgets too. A story load keeps the memory: a scene that ends in a load could be played twice.
+
+- **SEEN:** the same 54 s: host led and retried, joiner led and retried: moved, the talk 0.6 to 0.8 s later, both free after a skip. Quit to the title: 3 and 1 scenes remembered, then 0. `CFG.opening.title_now` is false there (IsTitleDisp is only set at the start of RE7), so `CFG.body.on_title` is asked.
+- Test: `tools/lua_13101_retry.py`; the three script checks.
+- **NOT tried:** a death with Continue (same mark, `shared_at`), Retry in the DLCs, 3 or 4 players, a slow disk.
+- **Left alone:** quitting to the title in front of a sensor still tells the other game that last start.
+- **In the next report:** story lines "forgotten: ..." and "started by the level that is being taken down". Rig: `copretry.sh`, `copretryB.sh`.
+
 ## 27 Dec, Claude A: 13.100, the brought player's delay at the cop, the waiting line's menu name. Pushed, NOT released, tried in two copies
 
 **The number:** the owner wants 13.100, then 13.101 and so on. `compare_builds` read 100 as older than 999994: the builds 13.991 to 13.999994 now come between 13.99 and 13.100 (`run_of_nines`). A launcher of alpha 82 or older still takes a hand-placed 13.100 for older and overwrites it.

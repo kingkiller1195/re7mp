@@ -4,16 +4,20 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 27 Dec, 22:35 | re7mp.lua: played scenes remembered through a Retry | 13.101 |
+| (nobody) | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 27 Dec, Claude A: 13.100 pushed, NOT released (cop talk delay, menu name, build order). START HERE
+### 27 Dec, Claude A: 13.101 pushed with 13.100, NOT released (a Retry forgets the played scenes). START HERE
+
+- HANDOFF_NOTES, first two entries. **Next:** Jack after the crawlspace and the clone; then the bug list (rest of General, chapter 5 on).
+- Next free: 13.102, alpha 83 (ask), message kind 96.
+
+### 27 Dec, Claude A: 13.100 pushed, NOT released (cop talk delay, menu name, build order)
 
 - HANDOFF_NOTES, first entry. **Next:** the scene memory that lives through a Retry; then Jack after the crawlspace and the clone; then the bug list (rest of General, chapter 5 on).
-- Next free: 13.101, alpha 83 (ask), message kind 96.
 
 ### 27 Dec, Claude A: alpha 82 tried in two copies (cop scene, other-mods warning): all passed
 
