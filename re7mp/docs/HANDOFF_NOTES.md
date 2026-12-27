@@ -1,5 +1,23 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 27 Dec, Claude A: v0.13 alpha 82 (13.999994) tried in two copies: the cop scene and the other-mods warning. No code changed
+
+Only our mod in both copies, from save 3 (step 500), through Continue. No play session yet.
+
+**The cop's scripts, READ in the level (scene 31933):** a chain of script STATES, not of cutscenes. Far (sensor, `_02`) -> Near waits for Far = `StateEnd` (sensor, `_01`) -> DaveMeet waits for Near = `StateEnd`, then for the player within 2 m with the cop in the picture (`_00`) -> `600_Main_DaveMeetEventEnd` waits for DaveMeet = `StateEnd` and sets `c03_1_Main_PolicegiveKnife`. DaveMeet's own sensor is thin, right at the glass (it started at z = -2.4, not at -1.5). So `_01/_02/_03 = "own"` fits the level: **keep it, do not go back to "env"**. That a piece played by hand blocks the chain is LIKELY, not tried.
+
+| Tried | Result |
+|---|---|
+| Host first, joiner in the laundry room | `_02`, `_01` for the host only; `_00` brought the joiner 16 m and played there. Both free, knife flag in both |
+| Joiner first | the same the other way round |
+| Both trigger their own pieces, host's Retry, then both walk in together (the alpha 80 pattern) | step 600 -> 500 in both, scripts reset; `_00` started by each level itself, 0.3 s apart; both free, flag in both |
+| Skip with Y by both, in `_00` | ended within 0.1 s of each other, knife in the hand |
+| Other mods: `coop_dummy.lua` / an unknown script on the list | red line at the start and in play / orange line at the start |
+
+- **Found, not changed:** (1) the player who is brought to `_00` runs about 3 s behind (1.1 s for the move to hold + 2 s `LEVEL_FIRST`). Their own level can only start it when their Near script is at `StateEnd`: without that the 2 s are for nothing. (2) The waiting line shows a raw name: "TwinA is in the PauseMenuGUI".
+- **NOT tried:** the launcher's half of the warning (its log, the question at Start); frozen Jack after the crawlspace, the clone (both players were Ethan) and the co-op saves warning of 13.999993; croissant's real mod.
+- **Rig:** `copload.sh`, `copwalk.sh A|B far|near|glass`, `coprec.lua`, `crout.sh`.
+
 ## 27 Dec, Claude (cloud session): 13.999994, a warning about other mods in the RE7 folder. = v0.13 alpha 82 on the owner's word, not seen in the game
 
 **The testers of the 21:26 report had croissant's RE7 co-op mod installed together with ours** (the owner, after alpha 81 was out). That report, and what 13.999993 concluded from it, must be read again with that in mind:

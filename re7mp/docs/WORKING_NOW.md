@@ -10,7 +10,12 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 27 Dec, Claude (cloud session): 13.999994 = v0.13 alpha 82 released. START HERE
+### 27 Dec, Claude A: alpha 82 tried in two copies (cop scene, other-mods warning): all passed. START HERE
+
+- HANDOFF_NOTES, first entry, with what was NOT tried. **Next:** the 3 s the brought player runs behind in the cop's talk; then Jack after the crawlspace and the clone; then the bug list (rest of General, chapter 5 on).
+- Next free: 13.999995, alpha 83 (ask), message kind 96.
+
+### 27 Dec, Claude (cloud session): 13.999994 = v0.13 alpha 82 released
 
 - HANDOFF_NOTES, 13.999994: a warning about other mods; the testers had croissant's mod installed too. **Next:** see the warning once on a real PC; a clean playtest of the cop scene (ours alone).
 - Next free: 13.999995, alpha 83 (ask), message kind 96.
