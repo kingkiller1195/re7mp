@@ -65494,10 +65494,46 @@ function S.skin(player, draw) -- draw: my Ethan's own skin
         end
     end
 end
-function S.drop(gone) -- gone: the scene took the objects
+-- (13.999993, the 27 Dec 21:26 report of alpha 80: "a clone follows me") A LOAD DOES NOT ALWAYS TAKE THE BODY. "gone" is said for every load, also one the player object lives through (a shared Retry, or only a flag of
+-- the GameManager), and what was forgotten then stayed on the player, drawn, with its head back (S.joints only shrinks the present body's), while a new one was made beside it. SEEN: 6 bodies made for the host's Mia in
+-- one session; LIKELY that this is the clone. Now what is let go is kept in S.old with its player, and S.settle looks at it when the load is over (as W.orphans, 12.142).
+S.old = {}
+function S.settle(player, addr)
+    local olds = S.old
+    S.old = {}
+    for _, o in ipairs(olds) do
+        local same = addr ~= nil and o.player == addr
+        if same then for _, m in pairs(o.off) do pcall(m.call, m, "set_Enabled", true) end end -- Ethan's own skin back first (S.skin hides it again when the new body is on)
+        for _, k in ipairs(o.all) do
+            local ok, there = pcall(k.go.call, k.go, "get_Valid")
+            if ok and there == true then
+                S.leave(k) -- (never destroyed: it may still be loading, 13.99998)
+                S.n.old_taken_down = (S.n.old_taken_down or 0) + 1
+            else S.n.old_gone = (S.n.old_gone or 0) + 1 end
+        end
+        S.n[same and "lived_through_a_load" or "new_player"] = (S.n[same and "lived_through_a_load" or "new_player"] or 0) + 1
+    end
+end
+-- how many bodies of ours hang on my player (for the report: more than "pieces" is a clone)
+function S.on_player(player)
+    local n, drawn = 0, 0
+    local c = player:call("get_Transform"):call("get_Child")
+    for _ = 1, 400 do
+        if c == nil then break end
+        local go = c:call("get_GameObject")
+        if tostring(go:call("get_Name")):find("^re7mp_me%d*$") then n = n + 1 if go:call("get_DrawSelf") == true then drawn = drawn + 1 end end
+        c = c:call("get_Next")
+    end
+    return { hanging = n, drawn = drawn }
+end
+function S.drop(gone) -- gone: the scene took the objects (or not: S.settle)
     local b = S.b
     S.b = nil
-    if gone then S.off = {} return end
+    if gone then
+        if b or next(S.off) then S.old[#S.old + 1] = { player = S.player, all = b and b.all or {}, off = S.off } end -- (13.999993)
+        S.off = {}
+        return
+    end
     pcall(S.skin, nil, true)
     for _, k in ipairs(b and b.all or {}) do S.away(k) end
 end
@@ -65507,6 +65543,9 @@ function S.away(k)
         pcall(function() sdk.find_type_definition("via.GameObject"):get_method("destroy(via.GameObject)"):call(nil, k.go) end)
         return
     end
+    S.leave(k)
+end
+function S.leave(k) -- let go of the player, not drawn, under the level
     pcall(function() k.xf:call("set_SameJointsConstraint", false) k.xf:call("set_Parent", nil) k.xf:call("set_Position", Vector3f.new(0, -10000, 0)) end)
     pcall(k.go.call, k.go, "set_DrawSelf", false)
     S.n.left = (S.n.left or 0) + 1
@@ -65610,6 +65649,12 @@ function S.step(now)
     local addr = player and player:get_address()
     if S.player and addr ~= S.player then S.drop(true) end -- (a new player object: the old one took its children along)
     S.player = addr
+    if #S.old > 0 then S.settle(player, addr) end -- (13.999993) no load any more: before a new body is made
+    if player and now - (S.count_at or -100) >= 5 then
+        S.count_at = now
+        local ok, c = pcall(S.on_player, player)
+        S.count = ok and c or nil
+    end
     local b = S.b
     if not path then
         if b and b.on then b.on = nil for _, k in ipairs(b.all) do k.go:call("set_DrawSelf", false) end S.n.back = S.n.back + 1 end
@@ -65668,7 +65713,8 @@ function S.tick(now)
     pcall(S.drop)
     if S.n.errors >= S.ERRORS_MAX then S.dead = true say("my own body stays Ethan's: " .. S.last_error) end
 end
-function S.report() return { about = "13.997: my own body as the character I play as", on = S.on, why = S.why, shown = S.b ~= nil and S.b.on == true, pieces = S.b and #S.b.all or 0, part_left_out = S.last_part, hand_cut = S.cut, stopped = S.dead, last_error = S.last_error, counts = S.n } end
+function S.report() return { about = "13.997: my own body as the character I play as", on = S.on, why = S.why, shown = S.b ~= nil and S.b.on == true, pieces = S.b and #S.b.all or 0, part_left_out = S.last_part, hand_cut = S.cut, stopped = S.dead, last_error = S.last_error, counts = S.n,
+    on_my_player = S.count, waiting_for_the_load = #S.old } end -- (13.999993)
 if re.on_script_reset then re.on_script_reset(function() pcall(S.drop) end) end
 end
 
