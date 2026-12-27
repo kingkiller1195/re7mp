@@ -1,5 +1,16 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 27 Dec, Claude A: 13.99997, the two-copy test of alpha 77. Pushed, NOT released
+
+Two linked copies with 13.99996, then 13.99997. Tests: `tools/lua_1399996_voices.py`, `tools/lua_1399997_near.py`.
+
+- **Birthday fire: SEEN fixed.** The host's list went out with `OlicanInteract` on and the flag was switched off at once. With the old `take_batch` the joiner's game switched it on, with the new one it stayed off.
+- **Scene skip: SEEN working** in the dinner (c03e00_00): real Y presses, nothing at 1 of 2, 8 times as fast after the second, 1 for the last frames, both in the chair (c03e00_02, not offered) within a second of each other, sound and story right after it. Only this one scene was tried. New: the text stands under a boss's bar, and a joiner whose host is through first runs the rest on fast.
+- **Voices: all 36 sounds load and exist, hurt and healing go both ways** (Mia and Jack), healing is played for oneself too. NOT KNOWN whether they are heard: the test copies are silent altogether (no sound at all reaches Windows, not even the room's). A kill was not tried.
+- **Molded that vanish: cause SEEN,** see the comment at `S.near.MOLD_M`. The host walks away and its game puts the Molded away. Asked for by a zone (suspendType 1): brought back now while the joiner is within 20 m and the host more than 15 m off (bringing back was seen live; this last form of the rule only in the script test). Fallen out of a room the host has unloaded (suspendType 2): NOT solved. **Next step for it:** the joiner's own game runs such a Molded, as it does its insects (`CFG.molded.to_mine`), and the host takes over again when it is back.
+
+**Read in the next report:** `spawns.near` (molded, resumed, fell): `fell` says how often the unsolved kind happens in a real session.
+
 ## 27 Dec, Claude A: 13.99996, the birthday fire, scene skip by both, voices, Molded that vanish. = v0.13 alpha 77 on the owner's word, NOT run in a game
 
 Read: the 27 Dec 02:40 pair (build 13.99991) and the 01:24 joiner file. Test: `tools/lua_1399996_voices.py`.

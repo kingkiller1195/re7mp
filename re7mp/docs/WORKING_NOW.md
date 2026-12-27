@@ -4,13 +4,18 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 27 Dec, night | two-copy test of 13.99996, small fixes of the scene skip and Molded (`re7mp.lua`) | 13.99997 |
+| - | - | nothing claimed | - |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 27 Dec, Claude A: 13.99996 = v0.13 alpha 77 released, not run in a game. START HERE
+### 27 Dec, Claude A: 13.99997 pushed, NOT released (alpha 77 tested in two copies). START HERE
+
+- HANDOFF_NOTES, 13.99997. **Next:** Molded in rooms the host has unloaded: the joiner's game should run them (as its insects). The voices still need a listener.
+- Next free: 13.99998, alpha 78 (ask), message kind 96.
+
+### 27 Dec, Claude A: 13.99996 = v0.13 alpha 77 released, not run in a game.
 
 - The birthday fire (proven), scene skip by both, voices of the chosen character, Molded that vanish for a moment: HANDOFF_NOTES, 13.99996. **Next:** the owner's playtest: does the skip end scenes cleanly, are the voices heard (menu, "Hear").
 - Next free: 13.99997, alpha 78 (ask), message kind 96.

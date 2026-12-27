@@ -43,6 +43,7 @@ L.execute("go(2)"); ok(L.eval("MUTE[#MUTE]") is False, "and the sound comes back
 both = "go(3) press() HANDLER[39]('c|c03e10_00') go(0.3) "
 for what, do in (("their scene is over", "THEIRS = nil go(0.1)"), ("they pause", "PAUSE = true go(0.1)"), ("a load", "CFG.busy.busy = true go(0.1)"), ("too long", "go(46)"), ("the scene is over", "MINE = 'x' go(0.1)")):
     L = skip(); L.execute(both + "S1 = SPEED[#SPEED] " + do); ok(L.eval("S1") == 8 and L.eval("SPEED[#SPEED]") == 1 and L.eval("CFG.cutskip.fast") is None, "ends at speed 1: " + what)
+L = skip(); L.execute(both + "state.role = 'join' THEIRS = nil go(1) S1 = SPEED[#SPEED] MINE = 'x' go(0.1)"); ok(L.eval("S1") == 8 and L.eval("SPEED[#SPEED]") == 1, "the host is through first: the joiner's rest runs on fast, then speed 1") # (13.99997)
 def never(what, L): L.execute(both); ok(L.eval("#SPEED") == 0 and L.eval("TEXT") is None, "not offered: " + what)
 never("they are not in the scene", skip(theirs=None))
 never("the ship's computer (it waits for presses)", skip(*[SC.replace("c03e10_00", "c04e70_00")] * 2))
