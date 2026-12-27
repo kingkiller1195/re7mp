@@ -5634,8 +5634,18 @@ function CFG.body.find_one(want, no_load)
         end
         return out
     end
+    -- (13.99998, SEEN in two copies: the other player stood there as MY OWN headless Clancy) the body I wear as a character (CFG.myself: re7mp_me, re7mp_me1 ...) hangs on my player too and was copied for them; and
+    -- Ethan's own parts, which it hides, did not count because they are switched off. Neither any more.
+    local hidden = CFG.myself and CFG.myself.off or {}
+    for _, p in ipairs({ obj, table.unpack(parts) }) do
+        if p.enabled == false and p.mc ~= nil then
+            local oka, a = pcall(function() return p.mc:get_address() end)
+            if oka and hidden[a] then p.enabled = true end
+        end
+    end
     local function usable(p)
         local nl = p.name:lower()
+        if nl:find("^re7mp_") then return false end
         -- 9.30: never a weapon ("no gun models for the other player, empty hand"). Ethan's weapons are not in the same mesh folder as his
         -- body, so they were never copied; this makes it a rule instead of a coincidence of the folder names.
         local is_weapon = nl:find("^wp%d") or nl:find("weapon", 1, true) or nl:find("handgun", 1, true) or (p.mesh or ""):lower():find("/weapon", 1, true)
@@ -6604,6 +6614,12 @@ function CFG.body.height_of(xf)
 end
 
 -- 9.28: set the scale so the copy is as tall as Ethan (he must be in the scene and standing). 9.29: returns true when the size was set.
+-- (13.99998, 27 Dec, the owner: "the daughters Zoe is taller than infected Zoe so we need to check some heights") EVERY CHARACTER THEIR OWN, FIXED HEIGHT. They were made as tall as Ethan by comparing two heads at one moment, and both
+-- sway in their standing clip: seen in one round the infected Zoe 1.650 m and the one of Daughters 1.586 m, Marguerite 1.604 m once and 1.654 m the next time. Now nothing is compared. The game's own models keep their own size: Head
+-- joint at size 1 Jack 1.66 m, Pete 1.57, the infected Zoe, Marguerite and Eveline 1.56, Mia (em2000) 1.55, Ethan and Andre 1.60. The model pack puts its people on Ethan's skeleton (1.60): its Zoe and Mia are made as tall as the
+-- game's own.
+CFG.body.TALL = { Pl3400 = 0.972, Pl2000 = 0.97, Pl2100 = 0.97 }
+function CFG.body.tall(model) return CFG.body.TALL[tostring(model)] or 1 end
 function CFG.body.match_height()
     local B = CFG.body
     if not (B.go and B.xf) then B.note("Height: make the body first") return false end
@@ -7418,6 +7434,7 @@ function CFG.real.update(now)
         do
             local okw, me = pcall(CFG.who.playing)
             if okw and me ~= nil and me ~= "ethan" then B.scale, R.sized = 1.0, true end
+            B.scale, R.sized = B.tall(R.built_model or R.model), true -- (13.99998: always)
         end
         if R.sized then
             R.stage = "go"
@@ -20822,6 +20839,12 @@ function P.apply_one(e, now)
     if now - r.seen_at < P.SETTLE_S then P.n.settling = P.n.settling + 1 return false end
     if e.kind == "d" and dist2d(state.local_pos, r.x, r.z) > P.APPLY_NEAR_M then P.n.too_far = P.n.too_far + 1 return false end
     if e.kind == "d" and CFG.gsync and CFG.gsync.safe_shut(r.c) then P.n.safe_waits = (P.n.safe_waits or 0) + 1 return false end -- (13.54) the ship's safe: its paintings first
+    -- (13.99998, 27 Dec, the owner: "Sometimes drawers, particularly locked ones when unlocked won't open for the other when someone opens it") A DRAWER THAT IS STILL SWITCHED OFF WAITS. Locked furniture keeps its drawer's object off
+    -- until its lock has opened; SetSwitch then only turns the mark over: nothing moves, and from then on it counts as open already. It is opened once it is on (its lock is told apart, see CFG.intr's open locks).
+    if e.kind == "d" and e.want then
+        local okg, up = pcall(function() return r.go:call("get_Update") end)
+        if okg and up == false then P.n.drawer_off = (P.n.drawer_off or 0) + 1 return false end
+    end
     local cur = P.read(r)
     if cur == nil then P.n.no_state = P.n.no_state + 1 return true end
     if P.is_pit(r) then -- (13.59)
@@ -40915,12 +40938,8 @@ function C.setup(b, now) -- one step a turn, as CFG.gmot.STAGES
             C.layers(b.main)
             if b.own then
                 C.own_layers(b)
-                pcall(function() -- as tall as my own player, as the other body (CFG.body.match_height)
-                    local me = CFG.clip.sources().body
-                    local he, hm = B.height_of(me.xf), B.height_of(b.xf)
-                    local v = he and hm and he.h / hm.h or 1
-                    if v > 0.85 and v < 1.15 then b.xf:call("set_LocalScale", Vector3f.new(v, v, v)) b.scale = v end
-                end)
+                local v = B.tall(b.own) -- (13.99998)
+                if v ~= 1 then pcall(function() b.xf:call("set_LocalScale", Vector3f.new(v, v, v)) b.scale = v end) end
             end
             b.stage = "motion"
         end
@@ -65118,6 +65137,10 @@ function S.set_on(v)
     S.on = v == true
     pcall(json.dump_file, S.FILE, { on = S.on })
 end
+-- heads and hair are never put on my own body (SEEN: Pete's face hung in front of the camera; both games crashed in the renderer at the same place, re7.exe+2ed98a3, with Andre's). Mia's hair has the same file name as her left hand:
+-- the hand is the game's own file. (All ...02 are heads: read from their material names. pl2023 is Mia's Codex with a second left hand.)
+S.HEADS = { pl1002 = true, pl3402 = true, pl9002 = true, pl2023 = true, pl0002 = true, pl2002 = true, pl2102 = true, pl3002 = true, pl3102 = true, em2050 = true, em9250 = true, em6250 = true }
+S.MIA_HAND = "Character/Player/pl2000/pl2000/pl2020.mesh"
 -- the body file of the character, or nil and why; the third: my objects may be gone (never touch them)
 function S.want(now, player)
     if S.dead then return nil, "stopped after errors: " .. tostring(S.last_error) end
@@ -65137,7 +65160,8 @@ function S.want(now, player)
     if mc and mc:get_field("IsRArmCut") == true then return nil, "my hand is cut off" end
     S.cut = CFG.armcut.read_mine() == true
     local e = c.files and CFG.load.KNOWN[CFG.ids.family(c.models[1]) or ""] or not c.files and CFG.load.entry(c.models[1]) or nil
-    S.headless, S.more = not c.files, not c.files and e and e.parts or {}
+    S.headless, S.more = not c.files, {}
+    for _, q in ipairs(not c.files and e and e.parts or {}) do if not S.HEADS[tostring(q):match("([^/]+)%.mesh$") or ""] and not q:find("/pl2000/pl2000/pl2020", 1, true) or q == S.MIA_HAND then S.more[#S.more + 1] = q end end
     if S.chosen ~= CFG.who.choice then S.chosen, S.bad = CFG.who.choice, {} end -- (chosen anew: tried anew)
     if e and (S.bad[e.body] or 0) >= S.BAD_MAX then return nil, "the files are not in this game" end
     return e and e.body, "shown"
@@ -65191,13 +65215,25 @@ function S.piece(b, path, name) -- one mesh of it, parked under the level
     if not a or not m then error("the mesh or its material was not taken") end
     -- (the owner: "gun displays over zoes hand best way to see it is to block") drawn as Ethan's own skin is: IgnoreDepth puts it in the first-person layer with the gun and the watch, which lay over the hands without
     -- it; no shadow of its own (his separate shadow meshes stay on)
-    for f, v in pairs({ set_IgnoreDepth = true, set_DrawShadowCast = false, set_DrawRaytracing = false }) do pcall(k.mc.call, k.mc, f, v) end
+    -- (13.99998, PROVEN: Zoe with it crashed the renderer 3 times, re7.exe+2ed98a3, a null read; without it she stands) that layer only for what it was seen to work with: the characters made from the game's files (Jack,
+    -- Marguerite, the infected Zoe, Eveline) and the game's own player hands. Not the model pack's meshes, nor Pete and Andre.
+    local front = not S.headless or path:find("^Character/Player/") ~= nil
+    for f, v in pairs({ set_IgnoreDepth = front, set_DrawShadowCast = false, set_DrawRaytracing = false }) do pcall(k.mc.call, k.mc, f, v) end
+    if S.headless then k.go:call("set_DrawSelf", false) end -- (not drawn before all of it is there)
     return k
+end
+function S.no_extras(k) -- the hand parts carry a second pair of hands for VR, and shadow helpers
+    pcall(function()
+        for i = 0, math.min(tonumber(k.mc:call("get_MaterialNum")) or 0, 16) - 1 do
+            local n = tostring(as_text(k.mc:call("getMaterialName", i)) or "")
+            if n:find("_VR", 1, true) or n:find("^lambert") or n:find("[Ss]hadow") then k.mc:call("setMaterialsEnable", i, false) end
+        end
+    end)
 end
 function S.joints() -- every frame, before it is drawn
     local b = S.b
     if not (b and b.on) or CFG.busy and CFG.busy.busy then return end
-    if S.headless then for _, k in ipairs(b.all) do pcall(CFG.armcut.shrink, k.xf, "Head", 0.001) end end
+    if S.headless then for _, k in ipairs(b.all) do pcall(CFG.armcut.shrink, k.xf, "Head", 0.001) pcall(CFG.armcut.shrink, k.xf, "Neck", 0.001) end end -- (the neck: Chris's collar and mask hang on it)
     if S.cut or b.cut then
         for _, k in ipairs(b.all) do pcall(CFG.armcut.shrink, k.xf, "L_Hand", S.cut and 0.001 or 1) end
         b.cut = S.cut or nil
@@ -65263,6 +65299,7 @@ function S.step(now)
             k.xf:call("set_LocalPosition", Vector3f.new(0, 0, 0))
             k.xf:call("set_LocalRotation", Quaternion.new(1, 0, 0, 0))
             k.xf:call("set_SameJointsConstraint", true)
+            if S.headless then S.no_extras(k) end
         end
         b.joined = true
         return -- (its joints follow from the next frame on; shown at the next look)
