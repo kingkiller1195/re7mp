@@ -419,6 +419,13 @@ int compare_builds(const std::string& a, const std::string& b) {
         for (; k < s.size() && digit(s[k]); ++k) v = std::min(v * 10 + (s[k] - '0'), 100000000L);
         return v;
     };
+    // (13.100, 27 Dec, the owner: "name the next script name as 13.100 and so on") The builds after 13.99 were 13.991, 13.9991 ... 13.999994: a digit more each time. They all come between 13.99 and
+    // 13.100, so they are read as 13.99 and then their own number. Without this 13.100 counts as older than 13.999994 and is never put in.
+    const auto run_of_nines = [](const std::string& s) {
+        return s.size() > 5 && s.compare(0, 5, "13.99") == 0 && std::isdigit(static_cast<unsigned char>(s[5])) ? "13.99." + s.substr(3) : s;
+    };
+    const std::string na = run_of_nines(a), nb = run_of_nines(b);
+    if (na != a || nb != b) return compare_builds(na, nb);
     for (;;) {
         const long x = number(a, i), y = number(b, j);
         if (x != y) return x < y ? -1 : 1;

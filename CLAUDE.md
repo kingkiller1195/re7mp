@@ -29,7 +29,7 @@ python tools/find_lost_settings.py  no settings hidden behind a comment
 Questions about the game's own code: `tools/research/README.md`.
 
 ## Every change
-1. Raise `BUILD` in `lua/re7mp.lua` **and** `"build"` in `data/re7mp/defaults.json` (same value; v0.13 builds are 13.x). The launcher overwrites a hand-placed script whose build is the same or lower.
+1. Raise `BUILD` in `lua/re7mp.lua` **and** `"build"` in `data/re7mp/defaults.json` (same value; v0.13 builds are 13.x: 13.999994 was followed by 13.100, then 13.101 and so on). The launcher overwrites a hand-placed script whose build is the same or lower.
 2. Comment the change with why and the evidence. No new top-level `local` (Lua's limit of 200 is reached). Every game call in `pcall`.
 3. Add an entry at the top of `docs/HANDOFF_NOTES.md`: what was found, what changed, what was NOT tried, what to read in the next report.
 4. Commit, `git push origin alpha`. Pushing alone releases nothing.

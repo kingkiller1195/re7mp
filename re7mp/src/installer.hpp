@@ -169,6 +169,7 @@ struct ModFilesCheck {
 ModFilesCheck check_mod_files(const std::filesystem::path& game_dir, const ModFiles& files);
 
 // "13.8" < "13.13" < "13.13b" < "13.14": -1, 0 or 1. A label that does not start with a number counts as the oldest.
+// (13.100) "13.99" < "13.991" < "13.9991" < "13.999994" < "13.100" < "13.101".
 int compare_builds(const std::string& a, const std::string& b);
 
 // ---- updating the program -------------------------------------------------------------------------

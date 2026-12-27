@@ -1,5 +1,19 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 27 Dec, Claude A: 13.100, the brought player's delay at the cop, the waiting line's menu name. Pushed, NOT released, tried in two copies
+
+**The number:** the owner wants 13.100, then 13.101 and so on. `compare_builds` read 100 as older than 999994: the builds 13.991 to 13.999994 now come between 13.99 and 13.100 (`run_of_nines`). A launcher of alpha 82 or older still takes a hand-placed 13.100 for older and overwrites it.
+
+| Changed | Seen (both logs, one clock) |
+|---|---|
+| The brought player's cop talk: no `LEVEL_FIRST` wait while my own Near script is not at `StateEnd` (`CFG.story.level_first`); the far move is looked at after 0.5 s for this scene (`QUICK_LOOK`), sinking more than 0.5 m = the old look at 1.1 s | host first 0.7 s, joiner first 0.8 s (3.1 s before); joiner already past the cop: their own level starts it, 0.3 s. One start each, flag in both, both free after a natural end and after a skip. The sinking fallback by calling the function |
+| "Wait: X is in the PauseMenuGUI" -> plain words (`CFG.mlock.where`); an unknown menu = "in a menu" | the pause menu on both sides; the other names only by calling the function |
+
+- Checks: the three script checks, `lua_13999993_fixes.py`, `lua_other_mods.py`, launcher built, installer test (with the new order).
+- **Found, not changed:** `S.recent` / `S.forced` live through a load ("not playing c03e01_00 here: my own game started it 54 s ago", after a trip to the title). A Retry within `FORCE_REPEAT_S` (60 s) of a scene could refuse it to the brought player when their own level does not start it. READ in the code and the line seen; no softlock seen. Not simply cleared in `on_load`: a scene that ends in a chapter change could then be played twice.
+- **NOT tried:** 3 or 4 players, a slow disk, a real connection.
+- Rig: `coptime.sh`.
+
 ## 27 Dec, Claude A: v0.13 alpha 82 (13.999994) tried in two copies: the cop scene and the other-mods warning. No code changed
 
 Only our mod in both copies, from save 3 (step 500), through Continue. No play session yet.

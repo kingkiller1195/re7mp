@@ -3832,6 +3832,8 @@ static void test_installer(const fs::path& tmp) {
     // (13.14) Is the mod in the folder this program's? (what the window asks when it opens, when a folder is picked and on Start)
     {
         CHECK(compare_builds("13.8", "13.13") < 0 && compare_builds("13.13", "13.13") == 0 && compare_builds("12.178", "13.1") < 0);
+        CHECK(compare_builds("13.100", "13.999994") > 0 && compare_builds("13.999994", "13.100") < 0 && compare_builds("13.101", "13.100") > 0 && compare_builds("13.99", "13.991") < 0);  // (13.100)
+        CHECK(compare_builds("13.998", "13.9991") < 0 && compare_builds("13.999993", "13.999994") < 0 && compare_builds("13.99", "13.100") < 0 && compare_builds("13.98", "13.991") < 0 && compare_builds("14.1", "13.999994") > 0);
         CHECK(compare_builds("12.31g", "12.31") > 0 && compare_builds("12.31g", "12.32") < 0 && compare_builds("", "13.1") < 0 && compare_builds("13", "13.1") < 0);
         const fs::path g7 = tmp / "inst_g";
         fs::create_directories(g7);
