@@ -1,5 +1,20 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 27 Dec, Claude A: 13.99993, first part of the bug list's General section, Lucas's TV and his two cards. NOT run in a game, NOT released
+
+Read: the 27 Dec 00:55 pair (main and old house) and the 01:47 joiner (Daughters to the bad ending), all 13.9998; the 23 Dec files for the cards and the TV. Test: `tools/lua_1399993_lucas.py`.
+
+- **Lucas's TV waits for both (the owner, 27 Dec; replaces "don't stop the cutscene" of 25 Dec).** Told from the sitting down on (`StartEvent`, 3.9 s before the video). While the other one is asked, and until they sit, their pause note says "tv" and the first game stands still (27 s at most). Both must have this build. If the room is not loaded for the other one they cannot be asked, and it runs as before.
+- **Lucas's cards:** a reader took a card only from its holder as long as they were in the game, however far off. Over 8 m away a press uses their card. A card that is in for one is put in for the other whenever the reader is loaded (`K.card_in`, `L.put`).
+- **"Molded grabs don't have cutscenes that you can see":** in every hold the clips 340, 350, 360, 370 were "not a character's clip: not played". The clip that runs in them is told now (`CFG.jack.leaf`). That they are trees is a guess from their names.
+- **"Cutscenes not playing because I have the quickequipmenu open":** the wheel counted as an open menu everywhere; not any more (`CFG.menu.wheel`).
+- **"Every door that requires a key is unlocked":** unlocks kept for rooms that were not loaded lived over the title screen into the next playthrough; forgotten there now. NOT proven to be the cause.
+- **13.99992's rope is confirmed by the 01:47 file:** "you picked up ItemRope: key item, so it is not shared", then DoorLocked told from `Fsm_InteractRope`.
+- **Looked at, no fault in these files:** the slow walk (every one was ended by the level; Zoe walks at 0.75 in Daughters by design), the watch (300 on their arm, 300 theirs).
+- **Not done yet:** Mia's watch on the ship and in her tape, watch on other models, scenes that repeat when near (`played_again` holds c03e21_01 / 02), shadow puzzle's opening, bomb in the hand, ragdolls, enemy overhaul, props, "you unlocked it" (the game shows it from its interact manager; which door?), cutscene skip, far positional scenes, voice lines, dropped items unseen until you step back. **For the owner:** should a crate's item be one for both, or one each?
+
+**Read in the next report:** `lucas_tv`, `pause_note`, shared key lines "is in already: the reader takes it here too", `scripted_moves` count `leaf` and whether 340 to 370 are still refused, `doors.counts.forgot_unlocks`.
+
 ## 27 Dec, Claude A: 13.99992, Daughters: the rope on the playroom door (the only line of that section). NOT run in a game, NOT released
 
 READ in the level's files (Chapter7_4: `Fsm_InteractRope`, `Fsm_ChangeInteract`, `sm9510_DoorPlayRope01_SetSwing`); no report shows the scene. Test: `tools/lua_1399992_rope.py`.
