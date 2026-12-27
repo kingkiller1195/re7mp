@@ -2,6 +2,33 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 76
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 76. **None of this has been played yet**, so every line below still needs your test. Press Delete when something goes wrong, then use "Report a bug".
+
+**Lucas**
+
+- **Lucas's TV waits for both of you.** When one sits down, the other is asked, and the video only starts after the answer (27 seconds at most). If both sit, both videos start together.
+- **His key cards work from afar.** If the player with the other card is far from the door, you can press the reader and it uses their card. A card that is in for one of you is in for both.
+
+**Daughters**
+
+- **The rope on the playroom door** is the same for both: the door closes and is tied in both games, both ropes are used up, and after the escape both of you see the same door. The rope also shakes for both.
+
+**Everywhere**
+
+- **"You unlocked it"** only shows for the player who unlocked the door.
+- **Cutscenes no longer wait for the quick-equip menu**, and a second scene soon after the first can bring the other player along too.
+- **Small scenes that started again whenever somebody walked past** play once for the other player.
+- **Killed Molded fall the same way for both.** If a body disappears too early or never goes away, please report it.
+- **You can see the other player being held by a Molded** for the whole grab.
+- **Dropped items** land a little further in front of you, so you can see them.
+- **The shadow puzzles' walls** open at the same moment for both.
+- **The other player's watch** shows on other characters too, not only on Ethan. Tell us if it sits badly on somebody's arm.
+- **The bomb** is held in a closed hand.
+- **The wood chip in Mia's hand** should stay in her hand.
+- **Doors that need a key** should no longer be open from an earlier playthrough when the game was left running. We are less sure that this was the cause.
+
 ## v0.13 alpha 75
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 75. This one is about **Nightmare** (Banned Footage). **It has not been played yet**, so every line below still needs your test. Press Delete when something goes wrong, then use "Report a bug".

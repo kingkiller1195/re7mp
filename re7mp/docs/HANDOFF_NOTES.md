@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 27 Dec, Claude A: 13.99995, third part of the General section: bodies, the bomb in the hand, props. NOT run in a game, NOT released
+## 27 Dec, Claude A: 13.99995, third part of the General section: bodies, the bomb in the hand, props. = v0.13 alpha 76 on the owner's word, NOT run in a game
 
 Read: the 27 Dec 00:55 pair and 01:24 recording. Test: `tools/lua_1399995_bodies.py`.
 
@@ -13,7 +13,7 @@ Read: the 27 Dec 00:55 pair and 01:24 recording. Test: `tools/lua_1399995_bodies
 
 **Read in the next report:** `molded_copies.counts.same_fall`, `dead_copies`, `game_motion` counts `fing_played` / `fing_missing`, `prop_sync.counts.hangs` and `no_match`.
 
-## 27 Dec, Claude A: 13.99994, second part of the General section. NOT run in a game, NOT released
+## 27 Dec, Claude A: 13.99994, second part of the General section. = v0.13 alpha 76 on the owner's word, NOT run in a game
 
 Read: the 27 Dec 00:55 pair and the level's files. Test: `tools/lua_1399994_general.py`.
 
@@ -28,7 +28,7 @@ Read: the 27 Dec 00:55 pair and the level's files. Test: `tools/lua_1399994_gene
 
 **Read in the next report:** `story.lead_up_not_again`, `story.moved_again`, `gimmick_sync.counts.one_way_freed` and "unlocked this door from its side", `ethan_watch.log` ("has the left arm's joints"), "drop: ... placed ... now", puzzle lines "the other player solved it" against "set to".
 
-## 27 Dec, Claude A: 13.99993, first part of the bug list's General section, Lucas's TV and his two cards. NOT run in a game, NOT released
+## 27 Dec, Claude A: 13.99993, first part of the bug list's General section, Lucas's TV and his two cards. = v0.13 alpha 76 on the owner's word, NOT run in a game
 
 Read: the 27 Dec 00:55 pair (main and old house) and the 01:47 joiner (Daughters to the bad ending), all 13.9998; the 23 Dec files for the cards and the TV. Test: `tools/lua_1399993_lucas.py`.
 
@@ -43,7 +43,7 @@ Read: the 27 Dec 00:55 pair (main and old house) and the 01:47 joiner (Daughters
 
 **Read in the next report:** `lucas_tv`, `pause_note`, shared key lines "is in already: the reader takes it here too", `scripted_moves` count `leaf` and whether 340 to 370 are still refused, `doors.counts.forgot_unlocks`.
 
-## 27 Dec, Claude A: 13.99992, Daughters: the rope on the playroom door (the only line of that section). NOT run in a game, NOT released
+## 27 Dec, Claude A: 13.99992, Daughters: the rope on the playroom door (the only line of that section). = v0.13 alpha 76 on the owner's word, NOT run in a game
 
 READ in the level's files (Chapter7_4: `Fsm_InteractRope`, `Fsm_ChangeInteract`, `sm9510_DoorPlayRope01_SetSwing`); no report shows the scene. Test: `tools/lua_1399992_rope.py`.
 
