@@ -12077,6 +12077,15 @@ local function enemy_update(now, dt)
             enemy.n_fall_kept = (enemy.n_fall_kept or 0) + 1
         end
     end
+    -- (13.9999, 27 Dec, the owner: "[Marge] teleported in front of us") ON MIA'S TAPE HER COPY IS THE HOST'S FROM THE START. The joiner's file: after every Retry his copy had its own AI for 7 to 18 s ("a load
+    -- just ended", then "a cutscene just ended"; 5011.3 to 5030.5, 5085.3 to 5098.5, 5457.8 to 5471.6), walked and looked for herself, and was then put onto the host's in one step. No scene
+    -- of the tape begins with her after a load; the ones that have her (an event that starts or plays) still get her.
+    local tape_marg = false
+    if (ev_why == nil or ev_why == "a load just ended" or ev_why == "a cutscene just ended") and state.role ~= "host" and CFG.aim and CFG.aim.ff
+        and not (CFG.busy and CFG.busy.busy) then
+        local okt, t = pcall(CFG.aim.ff.tape)
+        tape_marg = okt and t == true
+    end
     if ev_why then enemy.event_seen_at = now
     elseif enemy.event_seen_at and now - enemy.event_seen_at < (enemy.EVENT_TAIL_S or 0.5) then ev_why = "a cutscene just ended" end
     -- (12.32) THE WALL-THROW WINDOW (CFG.solo): from Mia's wall throw until the axe fight begins EVERY enemy of this game is left to its own AI (not only the bosses), whatever the quiet check says
@@ -12111,7 +12120,7 @@ local function enemy_update(now, dt)
             enemy.grab_run(root, GL, now, ev_why)
             e = nil
         end
-        if (ev_why or solo_why) and not root.spawn and CFG.pool and CFG.pool.BOSS then
+        if (ev_why or solo_why) and not root.spawn and CFG.pool and CFG.pool.BOSS and not (tape_marg and not solo_why and tostring(root.name):match("^[Ee]m3100")) then
             local famx = CFG.ids and CFG.ids.family(root.name)
             -- (12.84, 10 Dec, the owner: "If a joiners enemy gets 2 metres away from the hosts enemy it teleports them, when jack breaks down the wall in the dinner scene it causes them
             -- to be apart") outside a cutscene that is actually playing (an event starting or just ended, a scripted move), a boss copy more than APART_M from the host's enemy is NOT
@@ -28260,6 +28269,8 @@ net_on(H.PH_MSG, function(payload)
         pcall(CFG.aim.on_strike, arg, now) -- (12.96: the host's enemy hit me through the stand-in)
     elseif kind == "ffgrab" then
         pcall(CFG.aim.ff.on, arg, now) -- (13.13: the host's Marguerite has me, on Mia's tape)
+    elseif kind == "ffspawn" then
+        pcall(CFG.aim.ff.on_spawn, arg, now) -- (13.9999: they walked into one of her entrances on Mia's tape)
     elseif kind == "ffhide" then
         pcall(CFG.aim.ff.on_hide, arg, now) -- (13.13: the joiner is in one of the tape's hiding places, or out of it)
     elseif kind == "root" then
@@ -43104,6 +43115,16 @@ GS.ALWAYS = { "^Fsm_WindowBreak", "^WithBugEvent" }
 -- enter: told when that state is reached, done when mine has none of the states in <done>.
 -- in_scene: it is pressed while a scene is running, so it does not wait for a quiet moment. near: the other player is brought over first.
 GS.RUN_ON = {
+    -- (13.9999, 27 Dec, the owner: "Little hatch doesn't close in Mia tape for both") THE LID OVER THE HOLE AT THE END OF MIA'S TAPE, and the box under the floor. READ in the level's file: 300_YukaFuta_Close (a box
+    -- 4 m on from the ladder) shuts sm1659_UnderFloorLid01A when its own game's player crawls through; the name has none of the words the gimmick sync goes by, so it was never told, and one who came down
+    -- another way (pulled over, F4) kept an open lid. Told now; done here as soon as MY player is down there too (never before: the lid would shut out the one still above). AdvancedEnd does the
+    -- same as the start. The script does not run before its own trigger, so it is started first.
+    { pat = "^300_YukaFuta_Close$", enter = { StateEnd = true, AdvancedEnd = true }, set = "AdvancedEnd", only = { CheckState = true }, in_scene = true, wait_s = 900, keep_s = 900, what = "shut the lid over the hole",
+        done = { StateEnd = true, AdvancedEnd = true }, busy = function() local q = state.local_pos return not (q and q.y < -3.0 and q.x > 0.5) end,
+        before = function(r) r.fsm:call("setExecute(System.Boolean)", true) end },
+    { pat = "^300_Box_Close$", enter = { newstate98A5CC8C = true, StateEnd = true, AdvancedEnd = true }, set = "AdvancedEnd", only = { CheckState = true }, in_scene = true, wait_s = 900, keep_s = 900, what = "had the box shut the way",
+        done = { newstate98A5CC8C = true, StateEnd = true, AdvancedEnd = true }, busy = function() local q = state.local_pos return not (q and q.y < -3.0 and q.z > 86.0) end,
+        before = function(r) r.fsm:call("setExecute(System.Boolean)", true) end },
     -- (14.01, 25 Dec) THE SCENES OF END OF ZOE AND NOT A HERO ARE STARTED BY SCRIPTS THAT WAIT FOR THEIR OWN PLAYER AND DO MORE THAN THE SCENE. SEEN: the joiner took the cure on the ship; the scene was played
     -- by hand for the host, but the script behind it (bring the swamp man in -> the scene -> let him fight) had not run there: he stood still in the host's game and fought in the joiner's. READ in the level
     -- files: each row puts mine on the first step after the wait. (c08e20_00 / _01 have wait and scene in one step: there the scene is played by hand, and the script is only closed.)
@@ -48617,21 +48638,43 @@ function A.sense.long_enough(s, pk, now)
     A.sense.n.waited = A.sense.n.waited + 1
     return false
 end
+-- (13.9999, 27 Dec, the owner: "Marge keeps noticing us for no reason") HAS SHE REALLY SENSED THE HOST? true / false, nil = cannot be told. Her own sensor keeps a node for him with the seconds in sight
+-- counted; the hiding places are asked as her own updateTarget does.
+function A.sense.knows_me(r)
+    local ok, v = pcall(function()
+        local me, t = player_object(), CFG.tgt.think_of(r)
+        local n = t:call("get_visionSensor"):call("findNode(via.GameObject)", me)
+        return n ~= nil and n:get_field("IsSensed") == true and t:call("IsTargetVisionThrough", me) ~= true
+    end)
+    if not ok then A.sense.n.errors, A.sense.last_error = A.sense.n.errors + 1, tostring(v):sub(1, 120) return nil end
+    return v
+end
+-- where her eyes are: her own sight ray starts at her Head joint (AIVisionSensor._SearchHeadJoint in the level's file), not at a fixed height
+function A.eye.from(r, p)
+    local ok, h = pcall(function() return r.xf:call("getJointByName", "Head"):call("get_Position") end)
+    if ok and h ~= nil and math.abs(h.x - p.x) < 1.5 and math.abs(h.z - p.z) < 1.5 and h.y > p.y + 0.5 and h.y < p.y + 2.5 then return { x = h.x, y = h.y, z = h.z } end
+    return { x = p.x, y = p.y + 1.6, z = p.z }
+end
+-- (13.9999) SHE NEVER HEARD ANYBODY RUN: WE MADE THAT UP. 7 of the 15 times she "noticed" the joiner on the tape in the 27 Dec report were our "heard" (running within 6 m, through walls). READ in the game's
+-- files: her AIHearingSensor (scene 14014 on the tape, 12327 in the old house) hears noise of level 0 to 4 from 0 m away and only level 5 from 7 m; every footstep of a player's sound list
+-- (snd_eventlist_pl2000_mtf, _pl0000_mtf) is level 1, 2 or 3. So running is nothing to her. And "close" (AbsoluteDetectionParam, 2 m) asks her sight ray like everything else she sees
+-- (AIVisionSensor.checkInsight calls checkRay for it too); ours asked no wall for a player who stood, so she felt the joiner through walls, doors and crates.
 function A.notices(r, p, q, speed, low)
     local own = A.sense and A.sense.of(r)
+    local her = CFG.ids ~= nil and CFG.ids.family(r.name) == "em3100"
     if not p or not q then return false end
     local dx, dz = q.x - p.x, q.z - p.z
     local d = math.sqrt(dx * dx + dz * dz)
     if math.abs(q.y - CFG.EYE_HEIGHT - p.y) > 2.2 then return false end -- (another floor)
     if d <= (own and own.feel or A.FEEL_M) then
-        local o = { x = p.x, y = p.y + 1.6, z = p.z }
-        if low and (speed or 0) < A.RUN_MPS and (enemy.hit.wall_between(o, q.x, q.y, q.z) == true or A.eye.blocked(o, q) == true) then
+        local o = her and A.eye.from(r, p) or { x = p.x, y = p.y + 1.6, z = p.z }
+        if (her or low and (speed or 0) < A.RUN_MPS) and (enemy.hit.wall_between(o, q.x, q.y, q.z) == true or A.eye.blocked(o, q) == true) then
             A.n.behind_cover = (A.n.behind_cover or 0) + 1
             return false
         end
         return true, "close"
     end
-    if speed and speed >= A.RUN_MPS and d <= A.HEAR_M then return true, "heard" end
+    if not her and speed and speed >= A.RUN_MPS and d <= A.HEAR_M then return true, "heard" end
     if d > (own and own.dist or A.SEE_M) then return false end
     local okq, rot = pcall(function() return r.xf:call("get_Rotation") end)
     if not okq or not rot then return false end
@@ -48640,7 +48683,7 @@ function A.notices(r, p, q, speed, low)
     if fl < 1e-3 or (f[1] * dx + f[3] * dz) / (fl * d) < (own and own.cos or 0.5) then return false end -- (60 degrees to each side; Marguerite: her own)
     local wall = enemy.hit.wall_between({ x = p.x, y = p.y + 1.6, z = p.z }, q.x, q.y, q.z)
     if wall ~= true and CFG.ids.family(r.name) == "em3100" then
-        local b = A.eye.blocked({ x = p.x, y = p.y + 1.6, z = p.z }, q)
+        local b = A.eye.blocked(A.eye.from(r, p), q)
         if b ~= nil then wall = b end
     end
     if wall == true or (wall == nil and d > 5) then return false end
@@ -48783,7 +48826,10 @@ function A.give_back(c, r, name)
     if A.cj.is(name) and A.cj.target(r) == "other" then return end -- (13.22) the game gave him a place to go: left alone
     if A.stealthy(name) then
         local okp, p = pcall(function() return r.xf:call("get_Position") end)
-        if not (okp and p and A.notices(r, p, state.local_pos)) then
+        -- (13.9999) on the tape the host is only given to her when her own sensor has him: our guess gave her a host in a hiding place, and one she had only just come to see
+        local knows = nil
+        if A.ff.hers(name) and A.ff.tape() then knows = A.sense.knows_me(r) end
+        if knows == false or knows == nil and not (okp and p and A.notices(r, p, state.local_pos)) then
             A.n.let_go = (A.n.let_go or 0) + 1
             if not pcall(function() c:call("setTarget", nil, 0) end) then pcall(function() c:set_field("_Target", nil) end) end
             return
@@ -49597,7 +49643,7 @@ do
 local F = A.ff
 function F.note(text)
     F.lines[#F.lines + 1] = string.format("%.1f %s", os.clock(), text)
-    while #F.lines > 30 do table.remove(F.lines, 1) end
+    while #F.lines > 60 do table.remove(F.lines, 1) end -- (13.9999: 30 before)
     pcall(say, "marguerite (tape): " .. text)
 end
 function F.tape()
@@ -49652,6 +49698,116 @@ function F.host_tick(now, rp)
 end
 function F.theirs_hidden(name, now) return F.hers(name) and F.hid_until ~= nil and now < F.hid_until end
 function F.on_hide(arg, now) F.hid_until = arg == "1" and now + F.HIDE_FRESH_S or nil end
+-- (13.9999, the owner: "Mia VHS Marge spots you behind debris") ROOM FOR TWO BEHIND THE CRATES. READ in the level's file (scene 14014, Em3100VisionThroughZone): her blind spots are three strips along the
+-- crates, 1.1 x 0.2, 1.8 x 0.2 and 0.5 x 0.4 m: room for the one player the game knows. In three reports the joiner was caught crouching 0.4 to 0.6 m beside the second one (-23.0, 95.5; -23.2, 95.3;
+-- -23.4, 95.3). A player who crouches within SPOT_M of a strip counts as in it now, the host (his game's own question, F.spot_install) and the joiner (who tells) alike.
+-- { x, z, the strip's direction, half its length, half its width }; the floor there is at y -3.0
+F.SPOT_M = 0.8
+F.SPOTS = { { -21.37, 96.10, 1, 0, 0.54, 0.08 }, { -22.51, 95.27, 0.659, 0.752, 0.88, 0.12 }, { -29.23, 86.74, 1, 0, 0.26, 0.22 } }
+function F.by_cover(q) -- (q = the place of a player's eyes)
+    if not q or not q.y or q.y < -3.1 or q.y > -1.3 then return false end
+    for _, s in ipairs(F.SPOTS) do
+        local dx, dz = q.x - s[1], q.z - s[2]
+        local a = math.max(math.abs(dx * s[3] + dz * s[4]) - s[5], 0)
+        local b = math.max(math.abs(dz * s[3] - dx * s[4]) - s[6], 0)
+        if a * a + b * b <= F.SPOT_M * F.SPOT_M then return true end
+    end
+    return false
+end
+function F.i_crouch() return state.local_pose ~= nil and state.local_pose.crouch == true end
+function F.spot_install()
+    F.spot_hooked = true
+    local td = sdk.find_type_definition("app.Em3100Think")
+    local m = td and td:get_method("IsTargetVisionThrough")
+    local mine
+    local ok = m and pcall(sdk.hook, m, function(args)
+        mine = false
+        pcall(function() local me = player_object() mine = me ~= nil and sdk.to_int64(args[3]) == me:get_address() end)
+    end, function(ret)
+        if not mine or (sdk.to_int64(ret) & 1) == 1 then return ret end
+        local oka, yes = pcall(function() return F.i_crouch() and peer_present(os.clock()) and F.tape() and F.by_cover(state.local_pos) end)
+        if not (oka and yes) then return ret end
+        F.n.beside_spot = (F.n.beside_spot or 0) + 1
+        return sdk.to_ptr(1)
+    end)
+    if not ok then F.n.errors, F.last_error = F.n.errors + 1, "her hiding places could not be watched" end
+end
+-- (13.9999) HER ENTRANCES AND THE LEVEL'S OWN JUMPS, both games ------------------------------------------------
+-- "Marge tape synced spawns": READ in the level's file (scene 8366): each entrance of hers is a script on a box in the room (app.TriggerInAction) that waits for ITS OWN game's player, puts her at its start
+-- and sends her on her walk. The names are on the gimmick sync's "never" list, so nothing went across: in the 27 Dec report the joiner walked into the second one first, his copy was put back to sleep
+-- (4993.0), and she only came when the host had walked in as well (4995.3); one who goes ahead alone meets nobody, and the other's later step puts her down in front of him. The first of the two
+-- starts it in both games now, the way the trigger itself does it (setExecute on the script: the whole of it runs, from its start).
+-- "teleported in front of us": once she has seen somebody, the crawl between the shadow puzzle and the hall is watched (Fsm_MargueriteMoveCatch), and whoever comes out of it finds her put 2 m from that end
+-- (Fsm_MargueriteSet_Puzzleside: -17.9, 94.5; _BugHallside: -5.9, 90.4). Made for one player who runs from her; with two she vanished from beside one and stood before the other. Off while two play:
+-- she walks round.
+F.SPAWNS = { "100_Fsm_MargaretAppear1st", "200_Fsm_MargaretAppear2nd", "230_Fsm_MargaretAppear", "Fsm_MargaretAppear3rd" }
+F.JUMPS = { "Fsm_MargueriteMoveCatch", "Fsm_MargueriteSet_Puzzleside", "Fsm_MargueriteSet_BugHallside" }
+F.SPAWN_WAIT_S, F.JUMP_M = 20, 3
+F.sp, F.want, F.jump_off, F.script_at = {}, {}, {}, -100
+function F.on_spawn(arg, now)
+    local i = tonumber(arg)
+    if i and F.SPAWNS[i] then F.want[i] = now end
+end
+function F.script_tick(now)
+    if now - F.script_at < 0.25 then return end
+    F.script_at = now
+    if (CFG.busy and CFG.busy.busy) or not F.tape() then F.sp, F.want, F.jump_off, F.seen_p = {}, {}, {}, nil return end
+    local scene = scene_object()
+    if not scene then return end
+    local function find(name) return scene:call("findGameObject(System.String)", name) end
+    for i, name in ipairs(F.SPAWNS) do
+        local go = find(name)
+        local tr = go and go:call("getComponent(System.Type)", sdk.typeof("app.TriggerInAction"))
+        if tr then
+            local a, k = go:get_address(), tonumber(tr:get_field("TriggerInSuccessCount")) or 0
+            local st = F.sp[i]
+            if not st or st.a ~= a then st = { a = a, k = k } F.sp[i] = st end -- (as it is after a load: not news)
+            if k > 0 and st.k == 0 and not st.theirs then
+                F.n.spawns_told = (F.n.spawns_told or 0) + 1
+                pcall(CFG.hsend, "ffspawn", tostring(i))
+                F.note(name .. ": I walked into it: told, she comes in both games")
+            end
+            st.k = k
+            if F.want[i] then
+                if k > 0 or st.theirs then F.want[i] = nil
+                elseif go:call("get_UpdateSelf") == true then
+                    F.want[i], st.theirs = nil, true
+                    local ok, err = pcall(function() go:call("getComponent(System.Type)", sdk.typeof("via.fsm.Fsm")):call("setExecute(System.Boolean)", true) end)
+                    F.n.spawns_run = (F.n.spawns_run or 0) + 1
+                    F.note(name .. ": the other player walked into it: started here too" .. (ok and "" or " (failed: " .. tostring(err):sub(1, 80) .. ")"))
+                end
+            end
+        end
+        if F.want[i] and now - F.want[i] > F.SPAWN_WAIT_S then
+            F.want[i] = nil
+            F.note(name .. ": the other player walked into it: " .. (go and "switched off here" or "not in this game") .. ", left")
+        end
+    end
+    for _, name in ipairs(F.JUMPS) do
+        local go = find(name)
+        if go and go:call("get_UpdateSelf") == true then
+            go:call("set_UpdateSelf", false)
+            local col = go:call("getComponent(System.Type)", sdk.typeof("via.physics.Colliders"))
+            if col then col:call("set_Enabled", false) end
+            F.n.jumps_off = (F.n.jumps_off or 0) + 1
+            if not F.jump_off[name] then F.jump_off[name] = true F.note(name .. ": switched off: she does not jump to the end of the crawl while two play") end
+        end
+    end
+end
+-- where she jumps, for the next report: moved more than JUMP_M between two looks (0.1 s), by whom is read from what stands around it in the log
+function F.jump_look(now)
+    local r = not (CFG.busy and CFG.busy.busy) and F.root(nil)
+    if not r then F.seen_p = nil return end
+    if r.go:call("get_UpdateSelf") ~= true then F.seen_p = nil return end
+    local p, was = r.xf:call("get_Position"), F.seen_p
+    F.seen_p = { x = p.x, y = p.y, z = p.z, at = now }
+    if not was or now - was.at > 0.5 or (p.x - was.x) ^ 2 + (p.z - was.z) ^ 2 < F.JUMP_M ^ 2 then return end
+    F.n.jumps_seen = (F.n.jumps_seen or 0) + 1
+    if F.n.jumps_seen > 40 then return end
+    local me, them = state.local_pos, state.remote and state.remote.pos
+    F.note(string.format("%s jumped %.1f m, from %.1f %.1f to %.1f %.1f: %.1f m from me, %.1f m from them%s", state.role == "host" and "she" or "my copy of her", math.sqrt((p.x - was.x) ^ 2 + (p.z - was.z) ^ 2),
+        was.x, was.z, p.x, p.z, me and CFG.tgt.dist2d(me, p.x, p.z) or -1, them and CFG.tgt.dist2d(them, p.x, p.z) or -1, state.role ~= "host" and (enemy.driven and enemy.driven[r.name] and ", following the host's" or ", on her own") or ""))
+end
 -- JOINER -------------------------------------------------------------------------------------
 function F.root(name)
     for _, r in ipairs(enemy.local_roots or {}) do
@@ -49729,6 +49885,7 @@ function F.joiner_tick(now)
                 return z ~= nil and z:call("findPlayerExist", me) ~= nil
             end)
             if okz and inz then hid = true F.n.zone_only = (F.n.zone_only or 0) + 1 end
+            if not hid and F.by_cover(state.local_pos) then hid = true F.n.beside_spot = (F.n.beside_spot or 0) + 1 end -- (13.9999)
         end
     end
     if hid ~= (F.hidden == true) or (hid and now - (F.hide_sent or -100) >= 1.5) then
@@ -49748,6 +49905,12 @@ function F.tick(now)
         if death.suppress_until > now + 2 then death.suppress_until = now + 2 end
     end
     if not F.ray.hooked and peer_present(now) then F.ray.install() end -- (13.9992)
+    if peer_present(now) then -- (13.9999)
+        if not F.spot_hooked and F.tape() then F.spot_install() end
+        local oks, errs = pcall(F.script_tick, now)
+        if oks and F.tape() then oks, errs = pcall(F.jump_look, now) end
+        if not oks then F.n.errors, F.last_error = F.n.errors + 1, tostring(errs):sub(1, 160) end
+    end
     if state.role == "host" or not peer_present(now) then F.cur = nil return end
     local ok, err = pcall(F.joiner_tick, now)
     if not ok then F.n.errors, F.last_error, F.rest_until, F.cur = F.n.errors + 1, tostring(err):sub(1, 160), now + 5, nil end
@@ -49941,8 +50104,8 @@ function A.update(now)
                     local low = her and who.low -- (13.20)
                     local yes, how = A.notices(r, p, rp, who.speed, low)
                     if yes and not who.slot and A.ff.theirs_hidden(r.name, now) then -- (13.13) in one of the tape's hiding places: only running is heard
-                        yes, how = (who.speed or 0) >= A.RUN_MPS and dt <= A.HEAR_M, "heard"
-                        if not yes then A.ff.n.hidden_kept = A.ff.n.hidden_kept + 1 end
+                        yes, how = false, "hidden" -- (13.9999: she does not hear running, see A.notices)
+                        A.ff.n.hidden_kept = A.ff.n.hidden_kept + 1
                     end
                     local own = A.sense.of(r) -- (13.9992) her own numbers
                     local lose = own and own.lose or A.LOSE_S
@@ -49954,6 +50117,22 @@ function A.update(now)
                         end
                         if now - (pk.noticed_at or -100) > lose then A.note(string.format("%s notices %s (%s, %.1f m)", r.name, who.name, how, dt)) end
                         pk.noticed_at = now
+                    end
+                    if her then -- (13.9999) when she goes for the host by herself: told too, only the joiner's times were in the reports (reason 1: seen, 2: heard)
+                        local on_me = T.target_of(r, player_object()) == "me"
+                        if on_me and not pk.her_me then
+                            local c0, lp0 = T.think_of(r), state.local_pos
+                            local okr, why = pcall(function() return c0:call("get_lastReasonForChangeTarget") end)
+                            A.ff.note(string.format("%s goes for me, the host: reason %s, %.1f m, %s, at %.1f %.1f %.1f, sensed %s", r.name, okr and tostring(why) or "?", dm, A.ff.i_crouch() and "crouching" or "standing",
+                                lp0 and lp0.x or 0, lp0 and lp0.y or 0, lp0 and lp0.z or 0, tostring(A.sense.knows_me(r))))
+                        end
+                        pk.her_me = on_me
+                    end
+                    -- (13.9999) on the tape the coin and the distances hand her the host only when she has really sensed him: else a host who hid well was hunted because the joiner had been seen
+                    if her and want == "me" and pk.who == "them" and now - (pk.noticed_at or -100) <= lose and A.ff.tape() and not (A.grab_block and now < (A.grab_block[r.name] or 0))
+                        and A.sense.knows_me(r) == false then
+                        want, pk.coin_until, pk.near_since = "them", nil, nil
+                        A.ff.n.host_not_sensed = (A.ff.n.host_not_sensed or 0) + 1
                     end
                     if want == "them" and now - (pk.noticed_at or -100) > lose then
                         if pk.who == "them" then A.note(r.name .. ": has lost sight of " .. who.name) end
