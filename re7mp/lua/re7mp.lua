@@ -6959,6 +6959,7 @@ function CFG.body.tick(phase)
     if CFG.armcut then pcall(CFG.armcut.tick, os.clock()) end -- (13.59) the sewn left hand
     if CFG.watch then pcall(CFG.watch.tick, os.clock()) end -- (13.50) Ethan's watch on their arm
     if CFG.house then pcall(CFG.house.pictures, os.clock()) end -- (13.97) my blood and water off their body
+    if CFG.house then pcall(CFG.house.wet, os.clock()) end -- (13.9999) their own water on it
     if CFG.wmesh then pcall(CFG.wmesh.tick, os.clock()) pcall(CFG.gpart.apply, os.clock()) end -- (10.15: the other player's weapon on their body)
     pcall(CFG.perf.lap, "phase: weapon mesh")
     -- (9.36: the game-phase work is timed on its own; the "UI frame" choice runs inside the frame callback, which times it as "body frame")
@@ -42698,6 +42699,131 @@ function H.pictures(now) -- (in the body's game phase, once a second)
     Q.done = still
 end
 
+-- WET CLOTHES, EACH PLAYER THEIR OWN (13.9999, the owner: "Clothes don't get wet at all, they should get wet per player when they get in the water"). Cause, PROVEN from this script: 13.97 (H.pictures, above) put
+-- the game's empty picture on their body, because the picture on it was MINE (my water, my blood). Since then nothing tells their body about their own water, so it is always dry. READ in re7.exe and the level
+-- files: the water is painted by app.WaterArea (requestStamp: type Water, the blue channel), on the real player only; the guest house's flooded cellar has one (c01_B1), the old house, the mine and the ship too.
+-- A painter of their own would need a drawing surface of their own; instead the look of wet cloth is made with two numbers of the body's own material: Roughness (Ethan's is 1 in his .mdf2, lower shines) and BaseColor
+-- (darker). Both belong to each body, so mine is not touched. Whether they are in the water is read here, from their body's place and the same app.WaterArea boxes: no message, and never my own water.
+-- Not like the game: the whole suit gets wet, not only up to the waterline. NOT SEEN in the game: the two strengths (SHINE, DARK) are a guess.
+H.WET = { at = -100, find_at = -100, level = 0, sent = 0, areas = {}, parts = {}, FIND_S = 5, DEEP_M = 0.3, FULL_M = 1, DRY_S = 120, SHINE = 0.4, DARK = 0.55, STEP = 0.04 }
+function H.water_depth(a, p) -- how deep a body whose feet are at p stands in this water; nil: not in it
+    local top = p.y + 1.6
+    if a.h - p.y < H.WET.DEEP_M then return nil end
+    local d = { p.x - a.o.x, math.min(a.h - 0.05, top) - a.o.y, p.z - a.o.z } -- the spot just under the surface (or the head, when it is under water)
+    for _, x in ipairs(a.axes) do
+        if math.abs(d[1] * x[1] + d[2] * x[2] + d[3] * x[3]) > x[4] + 0.2 then return nil end
+    end
+    return a.h - p.y
+end
+function H.water_areas()
+    local out = {}
+    for _, c in ipairs(CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.WaterArea"))) or {}) do
+        local ok, err = pcall(function()
+            local box = c:get_field("BoxShape")
+            if not box then return end -- (not started yet)
+            local e, m, tf = box:call("get_Extent"), box:call("get_Coord"), c:call("get_GameObject"):call("get_Transform")
+            local w = tf:call("get_WorldMatrix") * m -- (the box is kept in its object's own space: doStart adds the object's height to it)
+            local a = { h = tonumber(c:get_field("Height")), o = { x = w[3].x, y = w[3].y, z = w[3].z }, axes = {}, c = c, name = tostring(c:call("get_GameObject"):call("get_Name")) }
+            for i, half in ipairs({ e.x, e.y, e.z }) do a.axes[i] = { w[i - 1].x, w[i - 1].y, w[i - 1].z, half } end
+            if a.h then out[#out + 1] = a end
+        end)
+        if not ok then H.bump("wet_errors") H.last_error = "a water's box: " .. tostring(err):sub(1, 140) end
+    end
+    return out
+end
+function H.wet_color() -- (two methods of that name differ only in what they return, as in CFG.bday.getter: the one that gives four numbers)
+    if H.WET.get == nil then
+        for _, m in ipairs(sdk.find_type_definition("via.render.Mesh"):get_methods() or {}) do
+            if m:get_name() == "getMaterialFloat" and m:get_return_type():get_full_name() == "via.Float4" then H.WET.get = m end
+        end
+    end
+    return H.WET.get
+end
+function H.wet_parts(list) -- the cloth parts of their body: number of the material, of its Roughness and of its BaseColor, and the colour it was made with
+    local W, still = H.WET, {}
+    for _, k in ipairs(list) do
+        local a = tostring(k.mc:get_address())
+        local r = W.parts[a] or { mc = k.mc, tries = 0, at = 0 }
+        still[a] = r
+        if not r.vars and r.tries < 6 then
+            r.tries = r.tries + 1
+            local ok, err = pcall(function()
+                if k.mc:call("get_MaterialReady") == false then return end
+                local vars = {}
+                for m = 0, math.min(tonumber(k.mc:call("get_MaterialNum")) or 0, 12) - 1 do
+                    for v = 0, math.min(tonumber(k.mc:call("getMaterialVariableNum", m)) or 0, 200) - 1 do
+                        local nm = tostring(as_text(k.mc:call("getMaterialVariableName", m, v)) or "")
+                        if nm == "Roughness" then vars[#vars + 1] = { m = m, v = v, was = tonumber(CFG.bday.getter():call(k.mc, m, v)) } end
+                        if nm == "BaseColor" then
+                            local c = H.wet_color():call(k.mc, m, v)
+                            vars[#vars + 1] = { m = m, v = v, was = { c.x, c.y, c.z, c.w }, color = true }
+                        end
+                    end
+                end
+                if #vars > 0 then r.vars = vars end
+            end)
+            if not ok then H.bump("wet_errors") H.last_error = "wet, a material: " .. tostring(err):sub(1, 140) end
+        end
+    end
+    W.parts = still
+end
+function H.wet(now) -- (in the body's game phase, twice a second)
+    local W, B = H.WET, CFG.body
+    if now - W.at < 0.5 then return end
+    local dt = math.min(now - W.at, 1)
+    W.at = now
+    if not (B and B.mc and B.go) or (CFG.busy and CFG.busy.busy) then W.areas, W.parts, W.level = {}, {}, 0 return end
+    if now - W.find_at >= W.FIND_S then
+        W.find_at = now
+        local ok, l = pcall(H.water_areas)
+        W.areas = ok and l or {}
+        if not ok then H.bump("wet_errors") H.last_error = "water: " .. tostring(l):sub(1, 140) end
+    end
+    local depth, name
+    if #W.areas > 0 then
+        pcall(function()
+            local p = B.go:call("get_Transform"):call("get_Position")
+            for _, a in ipairs(W.areas) do
+                local d = H.water_depth(a, p)
+                if d and d > (depth or 0) then depth, name = d, a.name end
+            end
+        end)
+    end
+    if depth then
+        if not W.inside then H.bump("their_water") H.note(string.format("they are in the water (%s, %.1f m deep): their clothes get wet", tostring(name), depth)) end
+        W.level = math.max(W.level, math.min(1, 0.4 + 0.6 * depth / W.FULL_M))
+    else
+        W.level = math.max(0, W.level - dt / W.DRY_S)
+    end
+    W.inside = depth ~= nil
+    if W.level <= 0 and not next(W.parts) then return end -- (dry since the start: nothing is touched)
+    local list = { { mc = B.mc } }
+    for _, k in ipairs(B.kids or {}) do
+        if k.mc and not k.waiting and not tostring(k.name):match("pl%d%d[12]%d$") then list[#list + 1] = k end -- (not the hands and the head: ..10, ..20, ..21, ..23)
+    end
+    H.wet_parts(list)
+    local dry = true
+    for _, r in pairs(W.parts) do
+        local want = W.level
+        if r.vars and (math.abs(want - r.at) >= W.STEP or (want == 0 and r.at ~= 0)) then
+            local ok, err = pcall(function()
+                for _, v in ipairs(r.vars) do
+                    if v.color then
+                        local s = 1 - (1 - W.DARK) * want
+                        r.mc:call("setMaterialFloat(System.UInt32, System.UInt32, via.Float4)", v.m, v.v, Vector4f.new(v.was[1] * s, v.was[2] * s, v.was[3] * s, v.was[4]))
+                    else
+                        r.mc:call("setMaterialFloat(System.UInt32, System.UInt32, System.Single)", v.m, v.v, (v.was or 1) * (1 - (1 - W.SHINE) * want))
+                    end
+                end
+            end)
+            r.at = want -- (failed or not: not tried again at the same strength)
+            if ok then H.bump("wet_set") else H.bump("wet_errors") H.last_error = "wet: " .. tostring(err):sub(1, 140) end
+        end
+        if r.at ~= 0 then dry = false end
+    end
+    if dry and W.level <= 0 then W.parts = {} end
+end
+
 -- THE GARAGE'S SHUTTER ("The button being forced doesn't open the shutter"). READ in 800_ShutterOpen_Out: InteractTest -> CloseCheck -> SwitchOn (my switch goes to SwitchON) -> SwitchOnCheck (waits for MY switch)
 -- -> OpenShutter (the shutter is told GimmickOpen) -> OpenEndCheck. The look tells "InteractTest -> SwitchOnCheck" and "SwitchOnCheck -> OpenEndCheck" (24 Dec host report, twice): copied, both steps that DO something
 -- were jumped over, and the press that came a moment later found the script no longer waiting for it. So none of its steps is set here any more: the press does it all. When theirs is open and mine is still shut
@@ -42765,6 +42891,7 @@ function H.update(now)
 end
 function H.report()
     return { about = "13.97: the open lines of the guest house and the main house", counts = H.n, lines = H.lines, last_error = H.last_error, guest_house_step = H.step,
+        their_clothes = { wet = H.WET.level, in_water = H.WET.inside, waters_here = #H.WET.areas },
         pete = { on = H.PETE.on, mine = H.PETE.k, theirs = H.PETE.theirs, state = H.PETE.st } }
 end
 end
