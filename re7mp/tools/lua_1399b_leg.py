@@ -37,6 +37,7 @@ CFG = { mp = { lobby4 = function() return false end }, dw = { remote_dead = func
 L.execute(src[a:b]); L.execute(grab)
 L.execute("""
 LV = CFG.legv
+enemy.clear_orders = function() end -- (13.99998)
 local n = 0
 function ok(c, what) n = n + 1 if not c then error("FAILED: " .. what) end end
 local function run(s, f) for _ = 1, s * 20 do clock = clock + 0.05 if f then f() end LV.update(clock) end end

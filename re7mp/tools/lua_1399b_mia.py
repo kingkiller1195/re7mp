@@ -18,7 +18,7 @@ CFG = { marg = { jobs = {} }, eanim = { FPS = 60 }, aim = {}, mp = { hears_partn
 CFG.house = { lines = {}, n = {}, due = {}, rooted = {} } H = CFG.house
 H.bump = function(k) H.n[k] = (H.n[k] or 0) + 1 end H.note = function(t) NOTES[#NOTES + 1] = t end H.job = function(w, f) CFG.marg.jobs[#CFG.marg.jobs + 1] = f end
 function run() local j = CFG.marg.jobs CFG.marg.jobs = {} for _, f in ipairs(j) do f() end end
-enemy = { hit = { MSG = 1 }, driven = {}, grab_part = function(go) return go.grapple end, read_grab = function(e) return e.go.tag end, order_grab = function() end }
+enemy = { clear_orders = function() end,  hit = { MSG = 1 }, driven = {}, grab_part = function(go) return go.grapple end, read_grab = function(e) return e.go.tag end, order_grab = function() end }
 function obj(t) t.call = function(self, m, ...) local f = self[m] if type(f) == "function" then return f(self, ...) end return f end t.get_field = function(self, n) return self[n] end return t end''')
 L.execute("W = {} " + cut("function W.grip_quat", "function W.grip_scan"))
 q = E("{W.grip_quat(0, -38.5, -90)}"); q = [round(q[i], 4) for i in range(1, 5)]
@@ -37,7 +37,8 @@ ok(abs(E("LIT.f") - 24) < 0.5, f"its clock starts where her clip is ({E('LIT.f')
 L.execute('player_object = function() return PL end PL = obj({}) EQ = obj({ get_equipWeaponIdRight = 1 }) PL["getComponent(System.Type)"] = function() return EQ end give = { player_pose = function() return 0, 0, 0 end } scene_object = function() return SC end')
 L.execute('''HP = obj({ get_health = function(s) return s.v end, set_health = function(s, v) s.v = v end, v = 310 }) SC = obj({}) EM = obj({ tag = nil }) SC["findGameObject(System.String)"] = function() return EM end
 EM["getComponent(System.Type)"] = function() return obj({ getHealthInfo = HP }) end EM.grapple = obj({ endGrapple = function() ENDED = true end, get_isGrapple = true }) EM.grapple["setFinishFlag(app.EquipManager)"] = function(s, e) FLAG = e == EQ and HP.v == 1 end''')
-L.execute(cut("H.BRING = {", "-- (13.9999, 27 Dec, the owner: \"Axe that goes") + "H.NECK = { seen = -1000 } " + cut("function H.throw_tell", "function H.apart") + cut("function H.hold(name", "    local B, word = H.BRING, nil") + " end")
+STUB = " H.mind_tick = function() end H.mind_start = function() end H.throw_done = H.throw_done or function() end H.throw_over = H.throw_over or function() end "
+L.execute(cut("H.BRING = {", "-- (13.9999, 27 Dec, the owner: \"Axe that goes") + "H.NECK = { seen = -1000 } " + cut("function H.throw_tell", "function H.apart") + cut("function H.hold(name", "    local B, word = H.BRING, nil") + " end") ; L.execute(STUB)
 L.execute('state.role = "host" H.hold("Em2000", "Chapter1Battle1_Mount_EM:Mount_Start", 0, 0) H.hold("Em2000", "Chapter1Battle1_Mount_EM:MountLoop", 0, 0)')
 ok(E("#SENT == 1 and SENT[1] == 't|0.00|0.00|0.00|M'"), "the second part is told once"); L.execute('NOW = 150 H.hold("Em2000", "Chapter1Battle2_KnifeRush_EM:RushStart", 0, 0) n1 = #SENT H.hold("Em2000", "Chapter1Battle2_KnifeRush_EM:RushFinishAxe", 0, 0)')
 ok(E("n1 == 1 and SENT[2] == 't|0.00|0.00|0.00|A'"), "her knife rush is not told, its end by the axe is")

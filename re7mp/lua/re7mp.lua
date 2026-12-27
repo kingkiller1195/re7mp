@@ -11081,7 +11081,7 @@ function enemy.order_grab(root, GL, now)
     GL.ordered_at = now
     local go, n = root.go, enemy.ordered_grabs
     CFG.marg.jobs[#CFG.marg.jobs + 1] = function() -- inside the game's own turn
-        if GL.mine then return end
+        if GL.mine or GL.over or os.clock() > (GL.untilt or 1e9) then return end -- (13.99998: not after it was given up)
         local ok, err = pcall(function()
             if enemy.grab_part(go, root.name):call("get_isGrapple") == true then return end
             local cc = enemy.grab_cc(go, root.name)
@@ -11090,7 +11090,7 @@ function enemy.order_grab(root, GL, now)
             -- 0.02 s later. The same for anything else that refused three orders.
             local at = cc:call("get_currentAction")
             GL.tries = (GL.tries or 0) + 1
-            if at and (tonumber(cc:call("get_currentActionNo")) == 25 or GL.tries > 3) then at:set_field("IsActionEnd", true) n.ended_first = (n.ended_first or 0) + 1 end
+            if at and (tonumber(cc:call("get_currentActionNo")) == 25 or GL.tries > 3 or GL.no and tonumber(cc:call("get_currentActionNo")) ~= GL.no) then at:set_field("IsActionEnd", true) n.ended_first = (n.ended_first or 0) + 1 end
             local code = ValueType.new(sdk.find_type_definition("app.ActionCode"))
             if enemy.grabber(root.name).reach and CFG.aim.rg.fill then CFG.aim.rg.fill[enemy.grab_part(go, root.name):get_address()] = { till = os.clock() + 5, me = true } end -- (13.86: see A.rg.fill_install)
             code:set_field("No", GL.no or enemy.grabber(root.name).no or enemy.GRAPPLE_NO)
@@ -11101,8 +11101,21 @@ function enemy.order_grab(root, GL, now)
         if not ok then n.errors, n.last_error = n.errors + 1, tostring(err):sub(1, 160) end
     end
 end
+-- (13.99998, 27 Dec, the owner: "the mia wall throw keeps happening for the joiner") AN ORDER THAT WAS LEFT LYING. PROVEN in two copies: a hold is ordered every 0.1 s until it begins; the last order went into her list
+-- (CommandActionController.RequestList: [3/0] = the throw) in the very frame her controller was switched off again, stayed there, and was carried out the moment it was switched on for the next hold: thrown up the stairs
+-- instead of the knife scene. The list is emptied before a hold is ordered and when one is over.
+function enemy.clear_orders(go, name)
+    if not (go and enemy.grabber(name)) then return end
+    pcall(function()
+        local l = enemy.grab_cc(go, name):get_field("RequestList")
+        local n = l and tonumber(l:call("get_Count")) or 0
+        if n > 0 then l:call("Clear") enemy.ordered_grabs.left_lying = (enemy.ordered_grabs.left_lying or 0) + n end
+    end)
+end
 -- one frame of a hold my own game does (Jack, Marguerite: enemy_update; the Molded copies: CFG.molded.grab_step)
 function enemy.grab_run(root, GL, now, ev_why)
+    if GL.quick and not GL.cleared then GL.cleared = true enemy.clear_orders(root.go, root.name) end
+    if (GL.over or not GL.mine and now >= GL.untilt - 0.05) and not GL.cleared_end then GL.cleared_end = true enemy.clear_orders(root.go, root.name) end
     if GL.quick and not GL.mine and not ev_why then pcall(enemy.order_grab, root, GL, now) end
     local function holding() -- (13.49) Jack: the game's own word. read_grab reads the clip, and right after the hand-over that is still the host's half: "begun" at once and "over" 0.4 s later
         if GL.leg then return CFG.legv.holding(root) end -- (13.9999)
@@ -11153,6 +11166,7 @@ function enemy.grab_run(root, GL, now, ev_why)
     -- ran on his own AI for the whole 8 s beside the host's. With no grab of his own after LOCAL_GRAB_START_S he follows the host's again at once.
     if GL.quick and not GL.mine and now - GL.at > (GL.leg and CFG.legv.START_S or (enemy.grabber(root.name) or {}).start or (CFG.eanim and CFG.eanim.LOCAL_GRAB_START_S) or 1.2) then
         GL.untilt = now
+        enemy.clear_orders(root.go, root.name) -- (13.99998)
         if GL.leg then CFG.legv.done(root.name, false)
         elseif not GL.both then net_send(enemy.hit.MSG, "o|" .. root.name) end -- (13.49)
         enemy.n_local_grab_gave_up = (enemy.n_local_grab_gave_up or 0) + 1
@@ -43230,11 +43244,14 @@ function H.throw_here(x, y, z, k) -- both games: my own Mia throws my own player
         return false, why
     end
     T.said = nil
+    enemy.clear_orders(go, "Em2000") -- (13.99998: before her controller is switched on for it)
+    if state.role ~= "host" and k ~= "A" then H.mind_start(go, k) end
     local mx, my, mz = H.throw_feet()
     if not mx then return false end
     if (mx - x) ^ 2 + (mz - z) ^ 2 > 1 or math.abs(my - y) > 0.7 then CFG.tp.place(player_object(), x, y + 0.05, z) end
     local GL = { name = "Em2000", at = now, untilt = now + 8, grab = K.grab, no = K.no, kind = K.kind, quick = true, both = true, ordered_at = now + 0.15 } -- (ordered_at: the place counts first)
     if k == "A" then GL.leaves = true T.kill = { GL = GL, go = go } end -- (leaves: she is taken over again at the end, never left to her own AI while the host's is dead)
+    if T.mind then T.mind.GL = GL end
     if state.role == "host" then
         CFG.aim.grab_block = CFG.aim.grab_block or {}
         CFG.aim.grab_block.Em2000 = now + 12 -- (she stays on me)
@@ -43378,6 +43395,51 @@ function H.throw_done()
         end)
     end
 end
+-- (13.99998) HER MIND STAYS OFF DURING THESE HOLDS (joiner). SEEN frame by frame: the moment her parts are switched on, her mind (app.Em2000Think) begins the first fight anew with action 2, the crawl; in it she takes no other
+-- order for 1.3 s, and beside the stairs the crawl itself turns into the throw. With her mind off the hold on the floor and the knife scene came one after the other, at the stairs, with no throw between. What she did last is
+-- set to her idle (action 4) first, while she is still switched off. Her mind is switched on again when the copy takes over (it switches her parts off itself and must find it on).
+-- And one request of her mind is always there already when her parts come on (watched: applyRequestAction Chapter1Battle1Crawl in the same frame, with no request before it). For the knife scene it is refused, with the throw
+-- it turns into. Not for the hold on the floor: that one follows the throw by itself, through that very crawl, and came 2 s late with it refused.
+function H.no_crawl()
+    if H.THROW.crawl_hook ~= nil then return end
+    local td = sdk.find_type_definition("app.CommandActionController")
+    local m, skip = td and td:get_method("applyRequestAction"), false
+    H.THROW.crawl_hook = m ~= nil and pcall(sdk.hook, m, function(args)
+        skip = false
+        local M = H.THROW.mind
+        if not (M and M.k == "F") then return sdk.PreHookResult.CALL_ORIGINAL end
+        local ok, n = pcall(function() return sdk.to_managed_object(args[3]):get_type_definition():get_full_name() end)
+        if ok and (n == "app.Em2000.Action.Chapter1Battle1Crawl" or n == "app.Em2000.Action.Chapter1Battle1ThrowStairs") then
+            skip = true
+            H.bump("crawls_refused")
+            return sdk.PreHookResult.SKIP_ORIGINAL
+        end
+        return sdk.PreHookResult.CALL_ORIGINAL
+    end, function(ret) if skip then skip = false return sdk.to_ptr(0) end return ret end)
+end
+function H.mind_start(go, k)
+    if k == "F" then H.no_crawl() end
+    pcall(function()
+        local cc = enemy.grab_cc(go, "Em2000")
+        local no = tonumber(cc:call("get_currentActionNo"))
+        if no ~= 2 and no ~= 3 then return end
+        for _, a in ipairs(CFG.mold.items(cc:get_field("ActionList")) or {}) do
+            if a:get_type_definition():get_full_name() == "app.Em2000.Action.Chapter1Battle1Idle" then cc:set_field("CurrentAction", a) H.bump("mia_put_to_idle") return end
+        end
+    end)
+    local ok, think = pcall(function() return go:call("getComponent(System.Type)", sdk.typeof("app.Em2000Think")) end)
+    if ok and think then H.THROW.mind = { think = think, at = os.clock(), k = k } end
+end
+function H.mind_tick(now) -- every frame
+    local T = H.THROW
+    local m = T.mind
+    if not m then return end
+    if CFG.busy and CFG.busy.busy then T.mind = nil return end -- (the level takes her)
+    local on = not (m.GL and enemy.grab_local == m.GL and now - m.at < 60)
+    if on and not m.GL and now - m.at < 0.5 then return end
+    pcall(function() if m.think:call("get_Enabled") ~= on then m.think:call("set_Enabled", on) end end)
+    if on then T.mind = nil end
+end
 function H.throw_tell(x, y, z)
     H.throw_done()
     H.THROW.at = os.clock()
@@ -43405,6 +43467,7 @@ function H.throw_heard(kind, rest)
 end
 function H.throw_tick(now)
     local T = H.THROW
+    H.mind_tick(now) -- (13.99998)
     if now - T.look_at < 0.1 then return end
     T.look_at = now
     H.kill_step(now)
