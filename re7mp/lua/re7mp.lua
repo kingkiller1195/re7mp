@@ -20233,6 +20233,25 @@ function P.poll(now)
     end
 end
 
+-- (13.9999, 27 Dec, the owner: "Jack's breaking table animation plays late") THE BREAK CAME UP TO A SECOND AFTER HIS BLOW. READ here: the host looked at its things 4 times a second, the joiner set what it
+-- had heard twice a second, and only then was the dinner table swapped for the one that breaks. Now the table and the wall Jack goes through are looked at QUICK_S apart (two or three things, listed anew
+-- every QUICK_LIST_S), what is heard about them is done at once (P.on_message), and the swap is made when his move begins (CFG.eanim.grab_follow).
+P.QUICK_S, P.QUICK_LIST_S = 0.03, 2
+function P.quick(now)
+    if now - (P.quick_at or -100) < P.QUICK_S then return false end
+    P.quick_at = now
+    if now - (P.quick_list_at or -100) >= P.QUICK_LIST_S then
+        P.quick_list_at, P.quick_list = now, {}
+        for _, r in pairs(P.tracked) do
+            if r.kind == "m" and r.state == false and (P.is_wall(r) or tostring(r.name):lower():find("sm9075_breakbletable", 1, true)) then P.quick_list[#P.quick_list + 1] = r end
+        end
+    end
+    for _, r in ipairs(P.quick_list or {}) do
+        if r.state == false and P.read(r) == true then return true end
+    end
+    return false
+end
+
 -- the other player's change
 function P.on_message(payload, now)
     local k, id, v, ch, item, item_n = tostring(payload):match("^(%a)|([^|]+)|([01])|([^|]*)|?([%w_%-]*)|?(%-?%d*)$")
@@ -20255,6 +20274,7 @@ function P.on_message(payload, now)
     end
     if old and P.pend[key] then return end
     P.pend[key] = { key = key, kind = k, id = id, want = v == "1", ch = ch, t = old and now - 60 or now, item = item ~= "" and item or nil, item_n = tonumber(item_n) or -1 }
+    if k == "m" then P.pend_at = -100 end -- (13.9999) broken at the next look, not up to PEND_EVERY later: see P.quick
     if k == "m" then P.pend_at = -100 end -- (13.54) at the next frame, not up to PEND_EVERY later
     P.event(string.format("the other player: %s %s -> %s", k, id, v == "1" and "open/on/broken" or "shut/off"), true)
 end
@@ -21158,7 +21178,7 @@ function P.update(now)
             P.my_ch = ch
         end
         if now - P.scan_at >= P.SCAN_S then P.scan(now) end
-        if now - P.poll_at >= P.POLL_S then P.poll(now) end
+        if now - P.poll_at >= P.POLL_S or P.quick(now) then P.poll(now) end
         P.wall_look(now) -- (13.54)
         for i = #(P.win_checks or {}), 1, -1 do -- (13.40) a window broken for the other player, looked at again
             local wc = P.win_checks[i]
@@ -46329,6 +46349,7 @@ function CFG.story.report()
             other_chapter = S.n_guard_chapter or 0, holds_started = S.n_holds or 0, hold_fixes = S.n_hold_fixes or 0, last_hold = S.last_hold, my_chapter_now = S.my_chapter(), their_chapter_now = S.their_chapter(os.clock()),
             settle_s = S.SETTLE_S, max_m = S.MAX_M, hold_s = S.HOLD_S },
         markers = S.mark_report and S.mark_report() or nil,
+        shelf = S.shelf_last, -- (13.9999)
         scene_rules = { rules = S.SCENE_RULES, moved_by_rule = S.n_rule_move or 0, played_without_move = S.n_rule_play or 0 } } -- (12.64)
 end
 
@@ -46628,8 +46649,53 @@ end
 -- The call itself. (12.3) First route: app.GameEventManager.requestEvent(name, nil, false) on the game's event manager. It answers an app.GameEventManager.Handle (the
 -- other mod's report); the transform is nil there, so the cutscene is placed by the game's own setup, not at an object of ours. When the manager or that method is not reachable the
 -- old route stays: static app.GameManager.requestEvent(name, transform, null, null). Returns the game's answer; raises when it could not be called.
+-- (13.9999, 27 Dec, the owner: "Dog head shelf cutscene when forced, doesn't get rid of it for the forced") THE HEAD ON THE SHELF AND ITS PRESS STAY FOR WHOEVER ONLY GOT THE SCENE. READ in the level's file
+-- (c03_2): the press object under 500_Event_JackDaveCrestEventStart_AIOff_FFS starts c03e21_00; it and the head (sm2011_TripleCrest01C_DetailSearchItem) are switched off by
+-- 500_ActiveOff_Crest_Interact_PassDaveMoldeadEvent, when a player of ITS OWN game walks on towards the morgue. The 27 Dec joiner had the scene played by hand (3948.4), pressed nothing, and so stood in front
+-- of a head that could still be taken. Now the same two things are switched off as soon as the scene played by hand is over; not before, because the head is one of the scene's own actors. The scripts are
+-- not touched. The head Jack hangs up in the morgue has the same name: it hangs on an "..._ItemPos" and is left alone.
+CFG.story.SHELF = { c03e21_00 = { script = "500_Event_JackDaveCrestEventStart_AIOff_FFS", press = "500_Event_JackDaveCrestEventStart_InteractSendFsm", item = "sm2011_TripleCrest01C_DetailSearchItem" } }
+function CFG.story.clear_shelf(id)
+    local S = CFG.story
+    local u, scene, off = S.SHELF[id], scene_object(), {}
+    local function switch_off(go, what) go:call("set_UpdateSelf", false) go:call("set_DrawSelf", false) off[#off + 1] = what end
+    pcall(function() -- (two objects have the press's name: the one under the scene's own script)
+        local c = scene:call("findGameObject(System.String)", u.script):call("get_Transform"):call("get_Child")
+        while c do
+            local go = c:call("get_GameObject")
+            if tostring(go:call("get_Name")) == u.press then switch_off(go, "the press") end
+            c = c:call("get_Next")
+        end
+    end)
+    pcall(function()
+        for _, c in ipairs(CFG.mold.items(scene:call("findComponents(System.Type)", sdk.typeof("app.InteractDetailSearch"))) or {}) do
+            pcall(function()
+                local tr = c:call("get_GameObject"):call("get_Transform"):call("get_Parent")
+                local go = tr and tr:call("get_GameObject")
+                if go == nil or tostring(go:call("get_Name")) ~= u.item then return end
+                local up = tr:call("get_Parent")
+                if up and tostring(up:call("get_GameObject"):call("get_Name")):find("ItemPos", 1, true) then return end
+                switch_off(go, "the head")
+            end)
+        end
+    end)
+    S.shelf_last = string.format("%.1f the shelf after %s, played here for the other player: switched off: %s", os.clock(), id, #off > 0 and table.concat(off, ", ") or "nothing found")
+    say("story: " .. S.shelf_last)
+end
+function CFG.story.shelf_tick(now)
+    local S = CFG.story
+    local d = S.shelf_due
+    if not d or now - (d.look or -100) < 0.5 then return end
+    d.look = now
+    if CFG.busy and CFG.busy.busy then S.shelf_due = nil return end
+    local playing = CFG.guard and CFG.guard.cutscene(now) == true
+    if playing then d.seen = true
+    elseif d.seen then S.shelf_due = nil S.clear_shelf(d.id)
+    elseif now - d.at > 20 then S.shelf_due = nil end -- (it never began here: the head stays, my own press can still start it)
+end
 function CFG.story.call_request(id, xf)
     local S = CFG.story
+    if S.SHELF[id] then S.shelf_due = { id = id, at = os.clock() } end -- (13.9999)
     S.calling = true -- (9.39) the hook tells this call from the game's own (what the game passes as end callbacks is counted for its own calls only)
     local em, emm, why = S.em_route()
     if em and emm then
@@ -50798,7 +50864,11 @@ end
 
 -- (13.51, 23 Dec, the owner: "he was still holding his weapons in the car") Getting in, my game's own Jack puts the shovel away once; 0.2 s later it was shown again here ("showed Shovel"), and
 -- in the seat he is not in either game's list of bodies, so nothing took it off. While he is in the car his weapons are left to my game.
-W.CAR = { EnemyGetInto = true, EnemyCrashEvent = true, ExecEnemyCrashEvent = true }
+-- (13.9999, 27 Dec, the owner: "Jacks shovel is still in hand when ... he takes the car over for the person driving") THE HIJACK HAS STATES OF ITS OWN. The 27 Dec report: the host drove, Jack came from the
+-- roof to the wheel (EnemyHijack 3017.9, PlayerAndEnemyCrash 3041.9, WaitEnemyGetOut 3068.6) and the axe stayed drawn on him until 3042.2 in the driver's game and in the watcher's; the three states above
+-- never came, so neither rule looked. (Read in re7.exe: the game itself takes his weapon away with an order of its own, Em3000Order.requestThinkOrder; it came late or not at all there.)
+W.CAR = { EnemyGetInto = true, EnemyCrashEvent = true, ExecEnemyCrashEvent = true, EnemyHijack = true, PlayerAndEnemyCrash = true, WaitEnemyGetOut = true }
+W.CAR_MINE = { EnemyHijack = true, PlayerAndEnemyCrash = true, WaitEnemyGetOut = true } -- (13.9999) also in the game that runs him: at the wheel he holds nothing
 function W.in_car(name)
     local S = CFG.carsync
     if not (S and S.claim and tostring(name):find(W.FAMILY2)) then return false end
@@ -50811,7 +50881,8 @@ function W.car_hands(now)
     if now - (W.car_at or -100) < 0.25 then return end
     W.car_at = now
     local S = CFG.carsync
-    if not (S and S.puppet and S.claim and S.claim.by == "peer" and S.car and S.car.comp and S.jack_name and W.in_car(S.jack_name)) then return end
+    if not (S and S.claim and S.car and S.car.comp and S.jack_name and W.in_car(S.jack_name)) then return end
+    if not (S.puppet and S.claim.by == "peer") and not (S.claim.by == "me" and W.CAR_MINE[S.local_r and S.local_r.state or ""]) then return end
     local go = S.car.comp:get_field("Enemy")
     for _, it in ipairs(go and W.list({ name = S.jack_name, go = go }) or {}) do
         if it.drawn and not it.away and pcall(function() it.go:call("set_DrawSelf", false) end) then
@@ -59060,8 +59131,9 @@ function CFG.eanim.grab_half(rec, go, gname)
     if gname:sub(1, 1) == "@" then -- (12.153) an object of the scene, see enemy.read_scene_jack
         local sc = CFG.door.get(scene_object(), "findGameObject(System.String)", (gname:sub(2):gsub("~", " ")))
         local f = sc and CFG.door.get(sc, "getComponent(System.Type)", sdk.typeof("via.motion.MotionJackFsm"))
-        rec.halves[gname] = f and { go = sc, f = f } or false
-        return rec.halves[gname] or nil
+        -- (13.9999) "not there" is not remembered: an object of the level can come in a moment later (its room still loading), and his whole move was then left out for good on this body
+        rec.halves[gname] = f and { go = sc, f = f } or nil
+        return rec.halves[gname]
     end
     local tr = CFG.door.get(go, "get_Transform")
     local c = tr and CFG.door.get(tr, "get_Child")
@@ -59097,6 +59169,10 @@ function CFG.eanim.grab_follow(rec, name, d, tag, frame, now)
     local gname, gstate = tag:match("^([^:]+):(.+)$")
     if not gname then return end
     gstate = (gstate:gsub("~", " "))
+    if gname == "@em3000_DestroyTable_EM" and not rec.table_swap then -- (13.9999) the table that breaks is put there as his move begins, not when it breaks (P.quick)
+        rec.table_swap = true
+        CFG.marg.jobs[#CFG.marg.jobs + 1] = function() CFG.prop.table_change() end
+    end
     if CFG.house then -- (13.97) the cop's half of Jack's kick; whoever is far away while Mia holds the other player
         pcall(CFG.house.cop, gname, gstate, frame)
         pcall(function() local q = d.go:call("get_Transform"):call("get_Position") CFG.house.hold(name, tag, q.x, q.z) end)
@@ -59489,6 +59565,71 @@ function J.get_core(ac)
     J.core = c
     return c
 end
+-- (13.9999) the burst of flesh, once
+function J.splash(ac)
+    if J.splashed then return end
+    J.splashed = true
+    local okS, errS = pcall(function() ac:call("deadSplashEm", true) end)
+    J.note("the splash: " .. (okS and "done on my copy" or ("threw: " .. tostring(errS):sub(1, 60))))
+end
+-- (13.9999) HOST: his mesh goes from whole (part 3) to torn (part 2) inside deadSplashEm: that is the moment of the burst. (The hook on that call did not hold: 12.154.)
+function J.splash_tick(now)
+    if J.mode ~= 3 or J.host_e == nil or now - (J.splash_at or -100) < 0.05 then return end
+    J.splash_at = now
+    if J.splash_go ~= J.host_e.go then J.splash_go, J.whole = J.host_e.go, nil end
+    local m = J.host_e.go:call("getComponent(System.Type)", sdk.typeof("via.render.Mesh"))
+    local torn, whole = m:call("getPartsEnable", 2), m:call("getPartsEnable", 3)
+    if whole == true and torn == false then J.whole = true
+    elseif J.whole and whole == false and torn == true then
+        J.whole = nil
+        J.q[#J.q + 1] = "splash|1"
+    end
+end
+-- (13.9999) JOINER: with his hands or the scissors he holds nothing else (his manager's list: Shovel, Roller, FireAxe, Scissors)
+function J.hands(now)
+    if not (J.armed == 2 or J.armed == 3) or J.go == nil or J.armed_go ~= J.go or now - (J.hands_at or -100) < 0.5 then return end
+    J.hands_at = now
+    for _, it in ipairs(CFG.ewpn.list({ name = "Em8000", go = J.go }) or {}) do
+        if it.drawn and not it.name:find("[Ss]cissor") and J.under_him(it.go) and pcall(function() it.go:call("set_DrawSelf", false) end) then
+            J.n.hands_emptied = (J.n.hands_emptied or 0) + 1
+            if J.n.hands_emptied <= 10 then J.note(string.format("%s taken out of his hand (weapon %d)", it.name, J.armed)) end
+        end
+    end
+end
+-- (13.9999) JOINER: HIS SCISSORS HURT ONLY WHILE HIS OWN CODE SAYS SO. READ in re7.exe: WpScissorsAttackController.updateAttackColliderEnable takes the scissors out of the hit test (addRequestSkipId) unless
+-- MyIsActiveAttackCollider is on. That flag starts off and is set by his action controller in every frame (lateUpdateProcess_Em > setAttackColliderEnable), which is switched off on a copy. It only looks
+-- once he has scissors (get_IsValid: MyWpScissors), so they hurt while the link was missing and stopped when it was made. Now the flag is set here while he holds them, until he bursts.
+-- Which swing hurts is the clip's own doing, as before. Counted: my health going down while he holds them (hurt_me_with_scissors).
+function J.scissors_hurt(now)
+    if J.armed ~= 3 or J.armed_go ~= J.go or J.ws == nil or J.splashed or J.torn_go or J.burst_go then return end
+    if CFG.own_hurt_at and CFG.own_hurt_at ~= J.hurt_seen then
+        if J.hurt_seen ~= nil then
+            J.n.hurt_me_with_scissors = (J.n.hurt_me_with_scissors or 0) + 1
+            if J.n.hurt_me_with_scissors <= 8 then J.note("I was hurt while he holds the scissors") end
+        end
+        J.hurt_seen = CFG.own_hurt_at
+    elseif J.hurt_seen == nil then J.hurt_seen = -1 end
+    if now - (J.hits_on_at or -100) < 0.2 then return end
+    local first = J.hits_on_at == nil
+    J.hits_on_at = now
+    local c = J.ws:get_field("AttackController")
+    if c == nil then if first then J.note("his scissors have no attack part here: they cannot hurt me") end return end
+    local was = c:call("get_IsActiveAttackCollider")
+    c:call("setAttackColliderEnable", true)
+    if first then J.note(string.format("his scissors can hurt me: %s (was %s, linked to him %s)", tostring(c:call("get_IsActiveAttackCollider")), tostring(was), tostring(c:call("get_IsValid")))) end
+end
+-- (13.9999) JOINER: WHAT HE LEAVES BEHIND. READ in re7.exe: when his legs have come to rest, Em8000DeadEnd calls finishDead(true, true), which makes the prefab Em8000DeadBody in his place (it takes over his pose and
+-- brings its own effect, epvc_em8000DeadBody) and switches him off. The 27 Dec host: legs 4401.0 to 4413.6. The joiner's copy was only hidden then: nothing lay there. The same call is made on my copy.
+function J.leave_body()
+    local ac = J.copy()
+    if ac == nil then return end
+    pcall(tracer.crumb, "jackdo", "finishDead")
+    local ok, res = pcall(function() return ac:call("finishDead", true, true) end)
+    pcall(tracer.crumb, "clean", "finishDead returned")
+    local there
+    pcall(function() there = ac:call("get_isFinishedDead") end)
+    J.note(string.format("what he leaves behind: %s (finished %s)", ok and ("asked for, the game says " .. tostring(res)) or ("threw: " .. tostring(res):sub(1, 60)), tostring(there)))
+end
 -- one of his doings on my copy: true = done, nil = not yet possible, false + why = failed
 function J.run(kind, value)
     local ac = J.copy()
@@ -59498,12 +59639,14 @@ function J.run(kind, value)
         if core == nil then return nil end
         -- (12.154, the owner: "the explosion doesnt show jack exploding for joiner") order 4 (the bubble gone) is given by deadBomb, the burst itself: his body is taken away, the weapon falls
         -- and the blast goes off. Only the order was copied, so the joiner's Jack stood there. The whole call is made here; it gives the order too.
+        if value == 4 then J.splash(ac) end -- (13.9999) the host's word for it can come a moment after this one
         local burst = value == 4 and pcall(function() ac:call("deadBomb") end)
         if value == 4 then J.note("the burst (deadBomb): " .. (burst and "done on my copy" or "it threw: only the bubble goes")) end
         -- (13.3, 19 Dec, the owner: "he explodes and he just disappears") HIS LEGS STAY, as on the host. deadBomb takes the head and weapon away and deadSplashEm swaps his body's mesh (part 2, the torn
         -- one, on; part 3, the whole one, off); the host's torn body stands and falls for 12.7 s before it is hidden (1781.4 to 1794.1). 12.163 hid all of him here at the burst because the whole
         -- body was still drawn. Now the torn part is made sure of, and he is only hidden here when the mesh cannot be switched; the host's own "hidden" ends it.
         if value == 4 then
+            pcall(function() ac:call("get_deadBodyPrefab"):call("set_Standby", true) end) -- (13.9999) what he leaves behind (J.leave_body, 12 s later) is loaded now
             local torn = pcall(function()
                 local m = J.go:call("getComponent(System.Type)", sdk.typeof("via.render.Mesh"))
                 if tonumber(m:call("getPartsEnableCount")) < 4 then error("fewer than 4 parts") end
@@ -59526,12 +59669,19 @@ function J.run(kind, value)
             -- A throw is let go now and the link is made here; their own clips come from the host (J.scissors).
             local okE, errE = pcall(function() ac:call("equipWeapon_Scissor") end)
             if not okE then J.note("equipWeapon_Scissor threw after putting them in his hand (no fight settings on a copy): " .. tostring(errE):sub(1, 60)) end
-            if ac:get_field("MyWpScissors") == nil then
-                pcall(function()
-                    local ws = ac:call("get_EquipWeapon"):call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("app.WpScissors"))
-                    if ws ~= nil then ac:call("set_WpScissors", ws) end
-                end)
+            -- (13.9999, 27 Dec, the owner: "Jacks shovel is still in hand when he grabs the scissors", "Jacks scissors stops doing damage to the joiner") WHEN THE CALL THROWS, "his weapon" (get_EquipWeapon)
+            -- IS STILL THE AXE. The 27 Dec joiner, first fight: "threw after putting them in his hand", then "NOT there after the call", 150 clips of the scissors with nowhere to go. The link was looked for
+            -- on get_EquipWeapon (no scissors there), and the line further down drew that object, the axe hidden 13 s before. Now they are found by what hangs on him, and what else he holds is put away (J.hands).
+            local ws = ac:get_field("MyWpScissors")
+            for _, p in ipairs(props) do
+                if ws == nil and J.under_him(p.go) then pcall(function() ws = p.go:call("getComponent(System.Type)", sdk.typeof("app.WpScissors")) end) end
             end
+            if ws == nil then pcall(function() ws = ac:call("get_EquipWeapon"):call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("app.WpScissors")) end) end
+            if ws ~= nil and ac:get_field("MyWpScissors") == nil then
+                pcall(function() ac:call("set_WpScissors", ws) end)
+                if ac:get_field("MyWpScissors") == nil then pcall(function() ac:set_field("MyWpScissors", ws) end) end
+            end
+            J.ws, J.hits_on_at, J.hands_at = ws, nil, nil
             J.ws_layer = nil
             -- (12.163, 18 Dec, the owner: "chainsaw jacks scissors are invisible but they disappear on the body") THE PAIR IN HIS HAND WAS HIDDEN TOO. The props were listed before the call,
             -- and the call moves the room's "Scissors" object into his hand: the joiner's file hid "Scissors" and "wp2100_Scissors_Event" right after "in his hands" (4961.4). A prop that is
@@ -59540,7 +59690,7 @@ function J.run(kind, value)
                 if J.under_him(p.go) then J.note("left drawn (it is in his hand now): " .. p.name)
                 elseif pcall(function() p.go:call("set_DrawSelf", false) end) then J.note("the pair in the room is hidden: " .. p.name) end
             end
-            pcall(function() ac:call("get_EquipWeapon"):call("get_GameObject"):call("set_DrawSelf", true) end)
+            if ws ~= nil then pcall(function() ws:call("get_GameObject"):call("set_DrawSelf", true) end) end -- (13.9999: was get_EquipWeapon, which can be the axe)
             -- (12.163, the owner: "the chainsaw I still cannot grab") THE CHAINSAW'S PICKUP BELONGS TO HIM. Its interaction (ChainsawInteract, an app.InteractWeapon on his action controller)
             -- is switched on by his own late update (lateUpdateProcess_Em8000_PlayerChainsaw > activatePlayerChainsawInteract), which a copy does not run: the joiner saw a red "F". The host
             -- took the chainsaw 1.4 s after his scissors came (4753.2 > 4754.6), so the same call is made on my copy now, with the interaction itself switched on as a fallback.
@@ -59551,18 +59701,16 @@ function J.run(kind, value)
             J.note(string.format("the chainsaw's pickup: found %s, switched on %s, its interaction %s", tostring(okT), tostring(okA), ci == nil and "not there" or (okC and "on" or "refused")))
             J.note("his scissors: " .. (ac:get_field("MyWpScissors") ~= nil and "in his hands" or "NOT there after the call"))
         end
+        if value == 1 then CFG.jackvis.applied = {} end -- (13.9999) the axe again: what the host shows of him is put on once more over what J.hands took away
         J.armed_go, J.armed = J.go, value
     elseif kind == "splash" then
         if J.splashed then return true, "same" end
-        J.splashed = true
-        ac:call("deadSplashEm", value == 1)
+        J.splash(ac)
     elseif kind == "parts" then
-        -- (12.154) the burst of flesh (deadSplashEm(true)) is called right before this one in both places the game has them; its own hook did not hold on the host (3 of 4)
-        if not J.splashed then
-            J.splashed = true
-            local okS, errS = pcall(function() ac:call("deadSplashEm", true) end)
-            J.note("the splash: " .. (okS and "done on my copy" or ("threw: " .. tostring(errS):sub(1, 60))))
-        end
+        -- (13.9999, 27 Dec, the owner: "Jack scissors body doesnt have effects and he just disappears after walking off with just his legs") THE BURST OF FLESH CAME 11 S TOO EARLY. 12.154 made it here: right for
+        -- the finish with the saw (Em3000Grapple.processEm8000CuttingFinal calls both in a row), wrong when his core is shot. READ in re7.exe: Em8000Dead calls deadPartsActivate as his death begins, and
+        -- deadSplashEm at a mark of the clip (Em8000Track.IsDeadSplash), when he bursts. The 27 Dec host: parts at 4389.7, his mesh torn and the burst at 4401.0; the joiner had both at the first
+        -- moment and nothing at the burst. Now the host tells it when his body really tears (J.splash_tick), and the burst itself makes it if that word is not here yet.
         ac:call("deadPartsActivate")
     elseif kind == "fence" then
         local o = sdk.create_instance(J.FENCE)
@@ -59909,7 +60057,7 @@ function J.update(now)
         if not J.hooked and sdk.find_type_definition(J.AC) then J.install() end
         if CFG.busy and CFG.busy.busy then J.core_open = false end -- (a reload: closed)
         if CFG.busy and CFG.busy.busy then J.host_ac, J.mode = nil, nil end -- (12.154)
-        if peer_present(now) then pcall(J.mode_tick, now) pcall(J.scissors, now) end
+        if peer_present(now) then pcall(J.mode_tick, now) pcall(J.scissors, now) pcall(J.splash_tick, now) end
         for _, msg in ipairs(J.q) do
             if peer_present(now) then net_send(J.MSG, msg) J.n.told = J.n.told + 1 end
             J.note("he did " .. msg .. ": told")
@@ -59918,10 +60066,10 @@ function J.update(now)
         return
     end
     pcall(J.copy) -- (keeps the last body he had here)
-    if CFG.busy and CFG.busy.busy then J.splashed, J.scis, J.ws_layer, J.burst_go = nil, nil, nil, nil J.torn_go = nil end -- (12.154: the fight again after a reload)
+    if CFG.busy and CFG.busy.busy then J.splashed, J.scis, J.ws_layer, J.burst_go = nil, nil, nil, nil J.torn_go = nil J.ws, J.pend_job = nil, nil end -- (12.154: the fight again after a reload)
     if J.torn_go and J.torn_go == J.go then -- (13.3) the host's is hidden now: so is mine, and it stays so (12.163)
         for nm, t in pairs(CFG.jackvis.theirs) do
-            if tostring(nm):lower():find("em8000", 1, true) and t["."] and t["."].draw == 0 then J.burst_go, J.burst_at, J.torn_go = J.go, now, nil J.note("the host's torn body is gone: mine too") end
+            if tostring(nm):lower():find("em8000", 1, true) and t["."] and t["."].draw == 0 then J.burst_go, J.burst_at, J.torn_go = J.go, now, nil J.note("the host's torn body is gone: mine too") CFG.marg.jobs[#CFG.marg.jobs + 1] = J.leave_body end
         end
     end
     -- (12.163, the owner: "jacks death ... explodes but doesnt explode on the joiners screen completely") HIS BODY STAYS GONE AFTER THE BURST. The joiner's file: deadBomb on my copy at 5120.6,
@@ -59931,11 +60079,19 @@ function J.update(now)
         pcall(function() if J.burst_go:call("get_DrawSelf") ~= false then J.burst_go:call("set_DrawSelf", false) J.n.burst_hidden = (J.n.burst_hidden or 0) + 1 end end)
     end
     pcall(J.scissors, now)
+    pcall(J.hands, now) pcall(J.scissors_hurt, now) -- (13.9999)
     local cc = J.core_check
     if cc and now >= cc.at then
         J.core_check = nil
         pcall(function() J.note(string.format("the bubble 1 s after order %d: state %s, shown %s", cc.order, tostring(J.core:get_field("State")), tostring(J.core:get_field("IsVisible")))) end)
     end
+    -- (13.9999) INSIDE THE GAME'S OWN TURN: his bubble, splash and burst make effects, and an effect asked for from the script's own frame loses its objects at once (13.2: nothing to see, and a crash once)
+    if #J.pend > 0 and (J.pend_job == nil or now - J.pend_job > 2) then
+        J.pend_job = now
+        CFG.marg.jobs[#CFG.marg.jobs + 1] = function() J.pend_job = nil J.run_pend(os.clock()) end
+    end
+end
+function J.run_pend(now)
     while #J.pend > 0 do -- (in the host's order: the first one that cannot be done yet holds the rest, KEEP_S at most)
         local p = J.pend[1]
         if J.bad[p.kind] then table.remove(J.pend, 1)
@@ -61657,6 +61813,32 @@ function LC.make(kind) -- inside GameManager.doUpdate
     LC.n.made = LC.n.made + 1
     LC.note(kind .. ": made")
 end
+-- (13.9999, 27 Dec, the owner: "Ethan's missing leg is choppy") IT JUMPED FROM ONE WORD TO THE NEXT. READ here: the place is told 10 times a second at most (HZ) and was put on the object as it came, so
+-- it stood still for six frames and then jumped (the 27 Dec report: 1639 words sent, 1748 heard). Now it glides from where it is shown to the newest place in the time between two words, EASE_MOST_S at
+-- most. Seen from Jack's hand it glides in the hand. Another holder, a gap in the words or a jump of over EASE_JUMP_M: put there at once, as before.
+LC.EASE_LEAST_S, LC.EASE_MOST_S, LC.EASE_GAP_S, LC.EASE_JUMP_M = 0.05, 0.15, 1.0, 1.0
+function LC.ease(c, g, now)
+    local s = c.ease
+    local far = s and (s.p.x - g.p.x) ^ 2 + (s.p.y - g.p.y) ^ 2 + (s.p.z - g.p.z) ^ 2 > LC.EASE_JUMP_M ^ 2
+    if s == nil or s.pj ~= g.pj or now - s.shown > LC.EASE_GAP_S or far then
+        c.ease = { pj = g.pj, p = g.p, q = g.q, g = g, at = now, shown = now, fp = g.p, fq = g.q, dur = LC.EASE_LEAST_S }
+        return g.p, g.q
+    end
+    if s.g ~= g then
+        s.fp, s.fq, s.dur = s.p, s.q, math.max(LC.EASE_LEAST_S, math.min(LC.EASE_MOST_S, now - s.at))
+        s.g, s.at = g, now
+    end
+    local k = math.min(1, (now - s.at) / s.dur)
+    local a, b = s.fq, g.q
+    local d = a.w * b.w + a.x * b.x + a.y * b.y + a.z * b.z < 0 and -1 or 1 -- (the short way round)
+    local q = { w = a.w + (d * b.w - a.w) * k, x = a.x + (d * b.x - a.x) * k, y = a.y + (d * b.y - a.y) * k, z = a.z + (d * b.z - a.z) * k }
+    local len = math.sqrt(q.w ^ 2 + q.x ^ 2 + q.y ^ 2 + q.z ^ 2)
+    if len < 1e-6 then q, len = g.q, 1 end
+    s.q = { w = q.w / len, x = q.x / len, y = q.y / len, z = q.z / len }
+    s.p = { x = s.fp.x + (g.p.x - s.fp.x) * k, y = s.fp.y + (g.p.y - s.fp.y) * k, z = s.fp.z + (g.p.z - s.fp.z) * k }
+    s.shown = now
+    return s.p, s.q
+end
 function LC.place(kind, g, now)
     local c, V = LC.props[kind], CFG.vrhands
     if g == nil then
@@ -61676,7 +61858,7 @@ function LC.place(kind, g, now)
         local iq = V.inv(oq)
         c.rest = { p = LC.turn(iq, { x = jp.x - op.x, y = jp.y - op.y, z = jp.z - op.z }), q = V.mul(iq, jq) }
     end
-    local p, q = g.p, g.q
+    local p, q = LC.ease(c, g, now)
     if g.pj ~= "-" then
         local en, jn = g.pj:match("^(.-)/(.+)$")
         if c.en ~= en then c.en, c.exf = en, scene_object():call("findGameObject(System.String)", en):call("get_Transform") end
@@ -66472,6 +66654,7 @@ re.on_frame(function()
     pcall(CFG.real.timer_tick, now) -- (13.54: the other player is shown when the opening is over)
     pcall(CFG.opening.update, now) -- (12.31e: the opening watch: records the movie flag's window, clears it when the story says the movie is over, hints after 60 s)
     pcall(CFG.loadcheck.update, now) -- (12.24: the story check after a save is loaded)
+    pcall(CFG.story.shelf_tick, now) -- (13.9999)
     pcall(CFG.jackdo.update, now) -- (12.152: chainsaw Jack's bubble, fence and burst on the joiner's copy; the house drawn again after his fight)
     pcall(CFG.mjack.update, now) -- (12.155: Mutated Jack's eyes and last stage, both ways)
     pcall(CFG.bags.update, now) -- (13.3: the hanging body bags)
