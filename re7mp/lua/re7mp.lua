@@ -17744,6 +17744,7 @@ function I.on_message(payload, now)
     while #I.pend >= I.MAX_PENDING do table.remove(I.pend, 1) end
     I.pend[#I.pend + 1] = { key = key, state = state, ch = ch, item = item, t = now }
     I.menu_block(now)
+    I.pend_at = -100 -- (13.9999) looked at at once, not up to PEND_EVERY later, as the buttons since 13.51: the basement's chain falls sooner
     I.event(string.format("the other player used %s on %s (state %s)", item, key, state), true)
 end
 net_on(I.MSG, function(payload) I.on_message(payload, os.clock()) end)
@@ -51673,8 +51674,21 @@ function A.hide_tick()
     end
 end
 
+-- (13.9999, the owner: "Bolt cutters still a little delayed in basement (fuse cupboard is fine)") THEIR OWN CUT, NOT THE STAND-IN'S COPY OF IT. READ in this script: at the fuse cupboard nothing plays on the
+-- stand-in (I.apply_one skips the cut), so the body plays the clip told by the other player and the blades go by its frame (P.cut_play). At the jail door the cut is set on the stand-in as well, later by the
+-- item message's way (looked at twice a second), and its joints were copied over the body unless it was more than LATE_S (1.2 s) late: the hands behind, the blades by the other clip. The stand-in still plays
+-- it unseen (it cuts the chain in this game); while their own chain cut is on the body, the body is left alone.
+function A.own_cut()
+    local J, c = CFG.jack, CFG.gmot and CFG.gmot.cur
+    local path = J and J.remote and J.remote.path
+    return type(path) == "string" and path:find("sm0316", 1, true) ~= nil and c ~= nil and c.bank == J.BANK
+end
 function A.mirror_tick()
     local E = A.event
+    if E and E.started and not E.mirror_off and A.own_cut() then
+        E.mirror_off, A.n.own_cuts = true, (A.n.own_cuts or 0) + 1
+        A.note(E.key .. ": their own cut is on the body, the stand-in's is not copied over it")
+    end
     if not (E and E.started and A.mirror_on and A.phase == "ready" and not E.mirror_off) or E.ending or E.theirs_over then return end -- (13.10: they are done: their own moves show again)
     local B = CFG.body
     if not (B.go and B.xf and A.xf) then return end
