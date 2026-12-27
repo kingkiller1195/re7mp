@@ -42572,11 +42572,74 @@ function H.swap_door(c) -- true: swapped; false: it is a wall, or was swapped al
     end
     return false
 end
+-- (13.9999, 27 Dec, the owner: "The door cut down by Mia chainsaw doesn't break for the other person", "The mia chainsaw door animation doesnt play and she just stands there idle while the chainsaw floats")
+-- THE DOOR HAS A FUSE. READ in the level's file: MotionDestruct.DelayFrames of sm9055 is 298, 298. setBreak only starts a clock (IsWaitTimer); 298 frames later the door flies apart and IsBroken comes on. She
+-- calls it as she begins to saw. PROVEN in the 26 Dec 03:42 log: her WallBreakStart at 31.4, the host's "broken" at 36.7 (5.3 s later), then setBreak started the same clock AGAIN here, and 4 s later the door was
+-- "still whole" and was only switched to its broken look, without the clip. Two changes: a message that says it broke starts the clock at its end; and the clock starts here together with her sawing (wall_half).
+-- HER HALF: the wall's and the door's objects all have the same names (em2000_WallBreak_Front_EM / _Back_EM, five times in c01_3F), and three of the five hang under a door that is switched off until it is
+-- swapped, where nothing moves. The first one of that name was taken, wherever it was. Now it is the one of the door she stands at, swapped first (she plays it a moment later).
+H.WALL = { NEAR_M = 4, WAKE_S = 0.1, AGAIN_S = 12 }
+function H.fuse(c) -- how long the clock runs, in frames
+    local ok, v = pcall(function()
+        local l = c:get_field("DelayFrames")
+        return (tonumber(l:call("get_Count")) or 0) > 0 and tonumber(l:call("get_Item", 0)) or 0
+    end)
+    return ok and v or 0
+end
+function H.wall_at(x, y, z)
+    local best, bd = nil, H.WALL.NEAR_M ^ 2
+    for _, r in pairs(CFG.prop.tracked) do
+        if r.kind == "m" and H.attic_part(r.name) and math.abs((r.y or y) - y) < 2.5 then
+            local dd = (r.x - x) ^ 2 + (r.z - z) ^ 2
+            if dd < bd then best, bd = r, dd end
+        end
+    end
+    return best, math.sqrt(bd)
+end
+function H.wall_half(gname, go, frame, now) -- (joiner) her half of it, or nil; true as the second word: not yet
+    local W = H.WALL
+    local w = W.cur
+    if not w or w.gname ~= gname or now - w.last > 3 then
+        local p = go:call("get_Transform"):call("get_Position")
+        local r, m = H.wall_at(p.x, p.y, p.z)
+        if not r then
+            if now - (W.none_at or -100) > W.AGAIN_S then W.none_at = now H.note("Mia saws, but no door or wall is known near her here: " .. gname) end
+            return nil
+        end
+        w = { gname = gname, r = r, last = now, from = now, frame = frame }
+        W.cur = w
+        H.bump("wall_halves")
+        H.note(string.format("Mia saws through %s here too (%.1f m from her, frame %.0f, its clock %.0f frames)", tostring(r.name), m, frame, H.fuse(r.c)))
+        H.job("the swap of " .. tostring(r.name), function()
+            local swapped = CFG.prop.read(r) ~= true and H.swap_door(r.c)
+            w.ready = os.clock() + (swapped and W.WAKE_S or 0)
+        end)
+    end
+    w.last = now
+    if not w.ready then return nil, now - w.from < 1 end
+    if now < w.ready then return nil, true end
+    if not w.lit then
+        w.lit = true
+        H.job("the clock of " .. tostring(w.r.name), function()
+            if CFG.prop.read(w.r) == true or w.r.c:get_field("IsWaitTimer") == true then return end
+            w.r.c:call("setBreak(via.GameObject, System.Single)", w.r.c:call("get_GameObject"), math.max(0, w.frame + (os.clock() - w.from) * CFG.eanim.FPS) + 0.0)
+        end)
+    end
+    if w.half == nil then
+        local t = CFG.gsync.child(w.r.c:call("get_GameObject"), (gname:sub(2)))
+        local g = t and t:call("get_GameObject")
+        local f = g and g:call("getComponent(System.Type)", sdk.typeof("via.motion.MotionJackFsm"))
+        w.half = f and { go = g, f = f } or false
+        if not w.half then H.note("her half " .. gname .. " is not on " .. tostring(w.r.name)) end
+    end
+    return w.half or nil
+end
 function H.break_attic(r, read) -- (in the game's own turn) a door that was only just switched on gets a moment to wake up before it breaks
     local swapped = H.swap_door(r.c)
     H.due[#H.due + 1] = { at = os.clock() + (swapped and 0.25 or 0), what = "the attic's " .. tostring(r.name), fn = function()
         if read(r) == true then return end
-        r.c:call("setBreak(via.GameObject, System.Single)", r.c:call("get_GameObject"), 0.0)
+        if r.c:get_field("IsWaitTimer") == true then H.note(tostring(r.name) .. ": it broke in the other game; its clock runs here already") return end -- (13.9999)
+        r.c:call("setBreak(via.GameObject, System.Single)", r.c:call("get_GameObject"), H.fuse(r.c) + 0.0) -- (13.9999: the clock at its end; it was 0)
         H.bump("attic_breaks")
         H.note(tostring(r.name) .. ": Mia broke it in the other game, broken here too" .. (swapped and " (the ordinary door taken away first)" or ""))
     end }
@@ -50422,6 +50485,72 @@ function W.addr_of(o)
     return ok and a or nil
 end
 
+-- (13.9999, 27 Dec, the owner: "Mia chainsaw and wood chip not in her hands, slightly behind") THE COPY'S WEAPON IS HELD WHERE THE GAME ITSELF PUTS IT. MEASURED in the 27 Dec report (13.9998, the attic, 12
+-- readings on each side, saw_samples): the host's saw is 0.27 m from her R_Wep joint every time, the joiner's 0.14 to 0.70 m, mostly off along the way she faces. READ: the weapon's own place in the hand
+-- (Weapon.findEquipParam: JointName, Position, Angle in degrees) is R_Wep and 0.278 m for the saw, so the host's is right. EquipManager.equipWeapon writes it ONCE and returns at once when it thinks the weapon
+-- is in the hand already. Why it is off on the copy is NOT known: grip.first says which joint and place it had. While she is a copy it is written again on every frame, just before the picture is drawn.
+W.GRIP = { SCAN_S = 0.5, at = -100, first = {}, n = { held = 0, joint_wrong = 0, place_wrong = 0, errors = 0 } }
+function W.grip_quat(x, y, z) -- degrees, turned as the game does (Y, X, Z): checked against the saw's grip in Ethan's hand (0, -38.5, -90 -> 0.6676 0.2331 -0.2331 -0.6676)
+    local function h(d) local r = math.rad(d) / 2 return math.cos(r), math.sin(r) end
+    local cx, sx = h(x) local cy, sy = h(y) local cz, sz = h(z)
+    local qw, qx, qy, qz = cy * cx, cy * sx, sy * cx, -sy * sx
+    return qw * cz - qz * sz, qx * cz + qy * sz, qy * cz - qx * sz, qw * sz + qz * cz
+end
+function W.grip_scan(now)
+    local G = W.GRIP
+    if now - G.at < G.SCAN_S then return end
+    G.at = now
+    local old, new = W.grips or {}, {}
+    for name, d in pairs(enemy.driven or {}) do
+        if tostring(name):find(W.FAMILY) and d.go and not d.parked_hidden then
+            local mgr = W.manager_of({ go = d.go })
+            for _, it in ipairs(mgr and W.list({ name = name, go = d.go }) or {}) do
+                local key = it.drawn and it.attached and it.comp and W.addr_of(it.go)
+                if key and old[key] then new[key] = old[key]
+                elseif key then
+                    local ok, err = pcall(function()
+                        local owner = mgr:call("get_GameObject")
+                        local P = it.comp:call("findEquipParam(via.GameObject)", owner)
+                        local joint, pos, ang = P and tostring(P:get_field("JointName") or ""), P and P:get_field("Position"), P and P:get_field("Angle")
+                        if not (P and joint ~= "" and pos and ang) then return end
+                        local xf = it.go:call("get_Transform")
+                        local par = xf:call("get_Parent")
+                        if W.addr_of(par) ~= W.addr_of(owner:call("get_Transform")) then return end
+                        local had, lp = tostring(xf:call("get_ParentJoint")), xf:call("get_LocalPosition")
+                        local off = math.sqrt((lp.x - pos.x) ^ 2 + (lp.y - pos.y) ^ 2 + (lp.z - pos.z) ^ 2)
+                        if off > 0.02 then G.n.place_wrong = G.n.place_wrong + 1 end
+                        local w, x, y, z = W.grip_quat(ang.x, ang.y, ang.z)
+                        new[key] = { xf = xf, par = W.addr_of(par), joint = joint, pos = Vector3f.new(pos.x, pos.y, pos.z), q = Quaternion.new(w, x, y, z) }
+                        G.n.held = G.n.held + 1
+                        if #G.first < 12 then
+                            G.first[#G.first + 1] = string.format("%.1f %s: %s hung on %s, %.2f m from its place on %s", now, name, it.name, had, off, joint)
+                            W.note(name .. ": " .. it.name .. " is kept in the game's own place in her hand (it hung on " .. had .. string.format(", %.2f m off)", off))
+                        end
+                    end)
+                    if not ok then G.n.errors, G.last_error = G.n.errors + 1, tostring(err):sub(1, 140) end
+                end
+            end
+        end
+    end
+    W.grips = next(new) and new or nil
+end
+function W.grip_tick() -- just before the picture is drawn (CFG.anchor's phase callback)
+    if (CFG.busy and CFG.busy.busy) then W.grips = nil return end
+    local G = W.GRIP
+    for key, g in pairs(W.grips) do
+        local ok, err = pcall(function()
+            local par = g.xf:call("get_Parent")
+            if par == nil or W.addr_of(par) ~= g.par then W.grips[key] = nil return end -- (she let go of it)
+            if g.xf:call("get_ParentJoint") ~= g.joint then G.n.joint_wrong = G.n.joint_wrong + 1 g.xf:call("set_ParentJoint", g.joint) end
+            g.xf:call("set_LocalPosition", g.pos)
+            g.xf:call("set_LocalRotation", g.q)
+        end)
+        if not ok then W.grips[key] = nil G.n.errors, G.last_error = G.n.errors + 1, tostring(err):sub(1, 140) end
+        if not W.grips then return end
+    end
+    if next(W.grips) == nil then W.grips = nil end
+end
+
 -- the manager component of an enemy, remembered by the object's address
 function W.manager_of(root)
     local key = W.addr_of(root.go)
@@ -50500,6 +50629,7 @@ function W.list(root)
                 local okd, dr = pcall(function() return go:call("get_DrawSelf") end)
                 local okp, par = pcall(function() return go:call("get_Transform"):call("get_Parent") end)
                 out[#out + 1] = { name = okn and tostring(nm) or "?", go = go, drawn = okd and dr == true, attached = okp and par ~= nil }
+                if W.addr_of(go) ~= a then out[#out].comp = it end -- (13.9999) the weapon itself, see W.grip_scan
                 if jack and okp and par ~= nil and W.on_body(root, par) == false then out[#out].attached, out[#out].away = false, true end -- (13.67)
             elseif a then
                 W.dead[a] = true -- a weapon the game destroyed: never asked again (the other mod's lesson: 28 exceptions a second)
@@ -50564,6 +50694,7 @@ end
 function W.update(now)
     if not W.on then return end
     pcall(W.car_hands, now)
+    if state.role ~= "host" then pcall(W.grip_scan, now) end -- (13.9999)
     -- send: the game that runs Mia tells which weapon is drawn
     if now - W.read_at >= W.READ_EVERY then
         W.read_at = now
@@ -50675,6 +50806,7 @@ function W.saw_sample(root, it, now)
         local par = st:call("get_Parent")
         local pg = par and par:call("get_GameObject")
         s.parent = pg and tostring(pg:call("get_Name")) or "none"
+        s.joint = tostring(st:call("get_ParentJoint")) -- (13.9999)
         local j = rt:call("getJointByName", "R_Wep")
         local jp = j and j:call("get_Position")
         if jp then s.from_r_wep_m = math.floor(math.sqrt((sp.x - jp.x) ^ 2 + (sp.y - jp.y) ^ 2 + (sp.z - jp.z) ^ 2) * 100) / 100 end
@@ -50777,7 +50909,8 @@ function W.report()
     for name, w in pairs(W.want) do want[name] = { drawn_there = w.key, s_ago = math.floor((os.clock() - w.at) * 10) / 10 } end
     local eq = W.eq and { id_type = W.eq.id_type, hand_type = W.eq.hand_type } or (W.eq == false and "no equipWeapon(WeaponID, hand) on the manager" or "not looked for yet")
     return { equip = eq, equip_search_error = W.eq_err, equip_tries = W.equipped, about = "12.48: Mia's weapon follows the one who runs her (12.57: Jack's too, and a weapon that is not in the hand is equipped). The runner sends the names of the managed weapons that are drawn and attached; a copy (or a Mia handed to this game) shows those and hides the others (set_DrawSelf only; nothing is attached). NOT TRIED in the game: 'seen' says what the manager lists.",
-        on = W.on, counts = W.n, seen = W.seen, told_by_the_other_player = want, last = W.last, lines = W.lines, saw_samples = W.saw and W.saw.samples } -- (13.38)
+        on = W.on, counts = W.n, seen = W.seen, told_by_the_other_player = want, last = W.last, lines = W.lines, saw_samples = W.saw and W.saw.samples, -- (13.38)
+        grip = { counts = W.GRIP.n, first = W.GRIP.first, last_error = W.GRIP.last_error } } -- (13.9999)
 end
 end -- do
 
@@ -51297,7 +51430,7 @@ function A.register()
     if A.registered then return end
     A.registered = true
     if not re.on_pre_application_entry then A.phases = "none (this REFramework has no phase callback: no animation copy)" return end
-    local ok = pcall(re.on_pre_application_entry, "PrepareRendering", function() if next(enemy.hold.at) then pcall(enemy.hold.host_place, os.clock()) end pcall(CFG.anchor.hide_tick) pcall(CFG.anchor.mirror_tick) end)
+    local ok = pcall(re.on_pre_application_entry, "PrepareRendering", function() if next(enemy.hold.at) then pcall(enemy.hold.host_place, os.clock()) end pcall(CFG.anchor.hide_tick) pcall(CFG.anchor.mirror_tick) if CFG.ewpn and CFG.ewpn.grips then pcall(CFG.ewpn.grip_tick) end end) -- (13.9999: Mia's weapon)
     A.phases = ok and "PrepareRendering" or "could not register for PrepareRendering"
 end
 
@@ -58826,7 +58959,13 @@ function CFG.eanim.grab_follow(rec, name, d, tag, frame, now)
         return
     end
     if g then A.grab_stop(rec, name, "another grab") end
-    local half = A.grab_half(rec, d.go, gname)
+    local half, wait
+    if CFG.house and gname:find("^@em2000_WallBreak_") then -- (13.9999) five doors and walls have a half of that name: the one she stands at (CFG.house.wall_half)
+        local okw, a, b = pcall(CFG.house.wall_half, gname, d.go, frame, now)
+        if okw then half, wait = a, b end
+        if wait then return end
+    end
+    half = half or A.grab_half(rec, d.go, gname)
     if not half then
         A.n.grab_missing = A.n.grab_missing + 1
         if not rec.grab_missing_noted then
