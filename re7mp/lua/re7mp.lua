@@ -48624,6 +48624,68 @@ end
 -- (Evaluator.InRangeXZ, Angle, both on that one AITarget) are measured to it; the grab itself goes to her target. So only the host could spring it, and with the joiner as her target since 7182.4 (host's file,
 -- 11.1 m against 11.8 m, never looked at again) the host's step at 7251 threw the joiner. Now, while she waits in a hole (Mode.Sneak = 2): her target is the player nearer to the hole, and that
 -- AITarget is made the same one. The place and the grab are the game's own. NOT RUN in a game.
+-- (13.9999, 27 Dec, the owner: "The small bugs freeze sometimes and don't go after anyone") AN INSECT'S APPETITE KNEW ONE PLAYER. Read in re7.exe: Em5400 and Em5520 have a MoveDesire of 0 to 100
+-- (Goal.Base.updateMoveDesire, every frame): it rises while the GAME'S OWN PLAYER stands within MoveDesireAddRadius of them and falls otherwise. Only when it is full does a sitting one take off
+-- (Goal.MenaceGround, GroundWait) and a swarm fight (isBattle, which its strikes ask for too). Beside the joiner alone it went to 0: "Em5400 goes for <the joiner>" in the host's file, and it sat there.
+-- Now one of the others within that distance counts as the host does: what the game just took away and its own rate are added after its turn. The rates and the distance are the game's. HOST only.
+-- Not while the host is in reach (the game does it then). NOT RUN in a game.
+A.desire = { LOOK_S = 0.25, FULL = 100, by = {}, n = { looked = 0, fed = 0, full = 0, errors = 0 },
+    KINDS = { Em5400 = { "MyCommonParam", "MoveDesireAddRadius" }, Em5520 = { "MyMoveParam", "MoveDesireRadius" } } }
+function A.desire.look(d, now) -- is one of the others near it, and the host not?
+    d.looked, A.desire.n.looked = now, A.desire.n.looked + 1
+    d.near = false
+    local W = A.desire
+    if not W.others or now - (W.others_at or -100) > 1.5 or not d.r then return end
+    local p = d.xf:call("get_Position")
+    local function within(q) return q ~= nil and (q.x - p.x) ^ 2 + ((q.y or p.y) - p.y) ^ 2 + (q.z - p.z) ^ 2 < d.r ^ 2 end
+    if within(state.local_pos) and not pstat.downed then return end
+    for _, o in ipairs(W.others) do if not o.down and within(o.pos) then d.near = true return end end
+end
+function A.desire.after(goal, kind, now)
+    local W = A.desire
+    local th = goal:call("get_Context")
+    if th == nil then return end
+    local a = th:get_address()
+    local d = W.by[a]
+    if d and now - d.at > 1 then d = nil end -- (it slept, or there was a load: another body can have this address)
+    if not d then
+        local par = th:call("get_CurrentDirective"):get_field(W.KINDS[kind][1])
+        d = { want = th:get_field("MoveDesire"), xf = th:call("get_GameObject"):call("get_Transform"), add = par:get_field("MoveDesireAdd"), sub = par:get_field("MoveDesireSub"), r = par:get_field(W.KINDS[kind][2]), at = now, looked = -100 }
+        W.by[a] = d
+    end
+    local dt = math.min(now - d.at, 0.1)
+    d.at = now
+    if now - d.looked >= W.LOOK_S then W.look(d, now) end
+    if not d.near then d.v, d.full = nil, nil return end
+    -- (kept here as well: the game's own turn has just taken its share off the number)
+    local v = d.want:get_field("_Value")
+    if d.v and v < d.v - 20 then d.v = nil end -- (the game began it anew)
+    d.v = math.min(W.FULL, math.max(d.v or 0, v) + d.add * dt)
+    d.want:set_field("_Value", d.v)
+    W.n.fed = W.n.fed + 1
+    if d.v >= W.FULL then
+        if not d.full then d.full, W.n.full = true, W.n.full + 1 end
+        if kind == "Em5520" and th:call("get_isBattle") ~= true then th:call("set_isBattle", true) end
+    else d.full = nil end
+end
+function A.desire.install()
+    if A.desire.hooked ~= nil then return end
+    A.desire.hooked = 0
+    for kind in pairs(A.desire.KINDS) do
+        local t = sdk.find_type_definition("app." .. kind .. ".Goal.Base")
+        local m = t and t:get_method("updateMoveDesire")
+        local cur
+        if m and pcall(sdk.hook, m, function(args) cur = state.role == "host" and A.desire.others and sdk.to_managed_object(args[2]) or nil end, function(ret)
+            local g = cur
+            cur = nil
+            if g then
+                local ok, err = pcall(A.desire.after, g, kind, os.clock())
+                if not ok then A.desire.n.errors, A.desire.last_error = A.desire.n.errors + 1, tostring(err):sub(1, 120) end
+            end
+            return ret
+        end) then A.desire.hooked = A.desire.hooked + 1 end
+    end
+end
 A.amb = { MODE = 2, MARGIN_M = 0.7, n = { turned = 0, to_them = 0, to_me = 0, errors = 0 } }
 function A.amb.waits(th) return th ~= nil and tonumber(th:get_field("CurrentMode")) == A.amb.MODE end
 -- the pick: her target while she waits (nil: she does not)
@@ -49943,6 +50005,8 @@ function A.update(now)
         A.rp_last = { x = rp.x, z = rp.z, t = now }
     end
     local others = A.mp.others(now, rp) -- (13.47)
+    A.desire.others, A.desire.others_at = others, now -- (13.9999)
+    pcall(A.desire.install)
     local seen, them = {}, 0
     for _, r in ipairs(T.roots()) do
         -- (12.138, 13 Dec, the owner: "jack just stopped doing the punch, softlocking you in the attic") A DEAD BOSS IS LEFT ALONE. The host's 12.137 probe: chainsaw Mia played her
@@ -50244,6 +50308,7 @@ function A.report()
         under_floor_log = A.ud.log, boss_death_log = A.bd.log, boss_death = A.bd and A.bd.last or nil, -- (12.109)
         grab_study = (function() local ok, g = pcall(A.grab_study_report) return ok and g or tostring(g) end)(), -- (12.125)
         attack_study = A.att and A.att.recs or nil, marguerite_on_the_tape = A.ff.report(), -- (12.133; 13.13)
+        insects_desire = { hooked = A.desire.hooked, counts = A.desire.n, last_error = A.desire.last_error }, -- (13.9999)
         greenhouse_ambush = { hooked = A.amb.hooked, counts = A.amb.n, last_error = A.amb.last_error, window_seen_at = A.window.at, window_refused = A.window.refused } } -- (13.9999)
 end
 end -- do

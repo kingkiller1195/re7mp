@@ -36,4 +36,18 @@ L.execute('A.forced[9] = true A.amb.look(EV)'); ok(E("AT.t == STAND"), "she wait
 L.execute('A.forced[9] = nil A.amb.look(EV)'); ok(E("AT.t == ME"), "and back to the host")
 L.execute('AT.t = HOLE A.amb.look(EV)'); ok(E("AT.t == HOLE"), "a place of hers is left alone")
 L.execute('AT.t, MODE = STAND, 0 A.amb.look(EV)'); ok(E("AT.t == STAND and A.amb.want(G, 'them', 3, 11) == nil"), "out of the hole: nothing of this")
+L.execute('''pstat = {} GOT = 0 state.local_pos = { x = 100, y = 0, z = 0 }
+VAL, BATTLE = 0, false  WANT = { get_field = function() return VAL end, set_field = function(_, _, v) VAL = v end }
+PAR = { MoveDesireAdd = 50, MoveDesireSub = 10, MoveDesireAddRadius = 5, MoveDesireRadius = 5 } PAR.get_field = function(_, k) return PAR[k] end
+XF = { call = function() return { x = 0, y = 0, z = 0 } end }
+TH2 = { get_address = function() return 5 end, get_field = function() return WANT end, call = function(_, m) if m == "get_CurrentDirective" then return { get_field = function() return PAR end } elseif m == "get_isBattle" then return BATTLE
+  elseif m == "set_isBattle" then BATTLE = true else return { call = function() return XF end } end end }
+GOAL = { call = function() return TH2 end }''')
+L.execute(cut("A.desire = { LOOK_S", "function A.desire.install()"))
+L.execute('A.desire.others = { { pos = { x = 3, y = 0, z = 0 } } } function turns(a, b, kind) for i = a, b do A.desire.others_at = i / 60 VAL = math.max(0, VAL - 10 / 60) A.desire.after(GOAL, kind, i / 60) end end')
+L.execute('turns(1, 60, "Em5400")'); ok(45 < E("VAL") < 51, "beside the joiner alone it rises as beside the host")
+L.execute('turns(61, 125, "Em5520")'); ok(E("VAL == 100 and BATTLE and A.desire.n.full == 1"), "full: it goes, a swarm fights")
+L.execute('VAL = 0 turns(126, 127, "Em5400")'); ok(E("VAL") < 3, "begun anew by the game: from nothing again")
+L.execute('state.local_pos.x = 1 VAL = 30 turns(150, 170, "Em5400")'); ok(E("VAL") < 30, "the host in reach: the game's own turn only")
+L.execute('state.local_pos.x = 100 A.desire.others[1].pos.x = 40 VAL = 30 turns(200, 260, "Em5400")'); ok(E("VAL") < 30, "nobody in reach: it calms down")
 print("all fine" if not bad else f"{bad} wrong"); raise SystemExit(1 if bad else 0)
