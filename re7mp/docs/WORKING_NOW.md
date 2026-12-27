@@ -4,13 +4,18 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 27 Dec, night | the owner's bug list, Daughters: the rope on the playroom door (`re7mp.lua`) | 13.99992 |
+| - | - | nothing claimed | - |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 27 Dec, Claude A: 13.99991 = v0.13 alpha 75 released. START HERE
+### 27 Dec, Claude A: 13.99992 pushed, NOT released. START HERE
+
+- Daughters' rope: HANDOFF_NOTES, 13.99992. **Next:** the owner's playtest: one ties the playroom door, the other still carrying a rope; then once with nobody tying it. Then the bug list from chapter 4 on.
+- Next free: 13.99993, alpha 76 (ask), message kind 95.
+
+### 27 Dec, Claude A: 13.99991 = v0.13 alpha 75 released
 
 - The Nightmare section of the bug list: HANDOFF_NOTES, 13.99991. **Next:** the owner's playtest of Nightmare, both on this build: waves 1 and 2, both players beside one Molded, both emptying grinders, an oil can. Then the list from chapter 4 on.
 - Next free: 13.99992, alpha 76 (ask), message kind 95.

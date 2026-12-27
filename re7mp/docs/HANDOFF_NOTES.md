@@ -1,5 +1,16 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 27 Dec, Claude A: 13.99992, Daughters: the rope on the playroom door (the only line of that section). NOT run in a game, NOT released
+
+READ in the level's files (Chapter7_4: `Fsm_InteractRope`, `Fsm_ChangeInteract`, `sm9510_DoorPlayRope01_SetSwing`); no report shows the scene. Test: `tools/lua_1399992_rope.py`.
+
+- **The rope is not one for both:** `ItemRope` is a key item, each picks up their own (13.94's row said otherwise).
+- **After the escape each game asked its own bag "was the door tied?"** (`ItemTest ItemRope`: a rope left = never tied). The one who tied it and the one who still carried a rope got two different doors. Now both ropes are used up when one ties it; if nobody tied it and one player never took a rope, the one who still has it decides for both.
+- **The other game's door goes its own way when it is tied** (from `CheckDoorAngle`: closes, sound, rope, locked), not straight into `DoorLocked` with the door open. Not there after 6 s (an enemy in the room): tied by hand (`CFG.rope.tick`).
+- **The rope shakes in both games** when somebody pulls at the tied door.
+
+**Read in the next report:** the gimmick sync's lines with `Fsm_InteractRope`, `Fsm_ChangeInteract`, `SetSwing`, "tied by hand".
+
 ## 27 Dec, Claude A: 13.99991, the Nightmare section of the owner's bug list. = v0.13 alpha 75 on the owner's word, NOT run in a game
 
 Read: the 27 Dec 01:24 report (both games 13.9998, both recordings; the joiner's clock + 8229.7 = the host's). Test: `tools/lua_1399991_nightmare.py`.
