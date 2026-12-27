@@ -2,6 +2,25 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 75
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 75. This one is about **Nightmare** (Banned Footage). **It has not been played yet**, so every line below still needs your test. Press Delete when something goes wrong, then use "Report a bug".
+
+**Nightmare**
+
+- **A grab holds one player.** When a Molded that was going for the player who joined grabbed the host instead, both were held. Now only the one it has is held.
+- **No more being stuck in a grab** when the other player opens the workbench in the middle of it.
+- **Scrap is shared at once.** Emptying a grinder now counts for both players right away, and the player who joined no longer loses scrap they collected.
+- **You are no longer moved into the first grinder** after a start or a retry. F4 still takes you to the other player.
+- **Wave 2 has its Molded for the player who joined too.** They could be missing completely while the host was fighting them.
+- **Molded that were killed and come out again** should be solid and take hits, also after an oil can blew them up. We are less sure about this one.
+- **An oil can does its damage once**, not twice, when the player who joined sets it off.
+
+**Starting a DLC together**
+
+- **The message on the joining player's screen** no longer says "a new game on Normal" when the host has picked a DLC.
+- **Picking an episode quickly** after opening the menu now waits for the other player as well.
+
 ## v0.13 alpha 74
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 74. This is a big one: it goes through the guest house, the main house and the old house. **None of it has been played yet**, so every line below still needs your test. Press Delete when something goes wrong, then use "Report a bug".

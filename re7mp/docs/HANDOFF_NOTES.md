@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 27 Dec, Claude A: 13.99991, the Nightmare section of the owner's bug list. NOT run in a game, NOT released
+## 27 Dec, Claude A: 13.99991, the Nightmare section of the owner's bug list. = v0.13 alpha 75 on the owner's word, NOT run in a game
 
 Read: the 27 Dec 01:24 report (both games 13.9998, both recordings; the joiner's clock + 8229.7 = the host's). Test: `tools/lua_1399991_nightmare.py`.
 

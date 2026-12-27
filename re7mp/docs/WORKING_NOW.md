@@ -10,10 +10,10 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 27 Dec, Claude A: 13.99991 pushed, NOT released. START HERE
+### 27 Dec, Claude A: 13.99991 = v0.13 alpha 75 released. START HERE
 
 - The Nightmare section of the bug list: HANDOFF_NOTES, 13.99991. **Next:** the owner's playtest of Nightmare, both on this build: waves 1 and 2, both players beside one Molded, both emptying grinders, an oil can. Then the list from chapter 4 on.
-- Next free: 13.99992, alpha 75 (ask), message kind 95.
+- Next free: 13.99992, alpha 76 (ask), message kind 95.
 
 ### 27 Dec, Claude A: 13.9999 = v0.13 alpha 74 released
 
