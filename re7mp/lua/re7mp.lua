@@ -42710,17 +42710,19 @@ end
 -- THE GARAGE'S SHUTTER ("The button being forced doesn't open the shutter"). READ in 800_ShutterOpen_Out: InteractTest -> CloseCheck -> SwitchOn (my switch goes to SwitchON) -> SwitchOnCheck (waits for MY switch)
 -- -> OpenShutter (the shutter is told GimmickOpen) -> OpenEndCheck. The look tells "InteractTest -> SwitchOnCheck" and "SwitchOnCheck -> OpenEndCheck" (24 Dec host report, twice): copied, both steps that DO something
 -- were jumped over, and the press that came a moment later found the script no longer waiting for it. So none of its steps is set here any more: the press does it all. When theirs is open and mine is still shut
--- WAIT_S later, the shutter itself is told to open, which is what OpenShutter does. Never later than LATE_S: the fight shuts it again.
-H.SHUT = { NAME = "800_ShutterOpen_Out", DOOR = "sm9011_Shutter01D_Open", WAIT_S = 3, LATE_S = 9, SHUT = { StartState = true, StartState_End = true, GimmickClose_End = true } }
+-- WAIT_S later, the shutter itself is told to open, which is what OpenShutter does. Never later than LATE_S (13.9999: SCENE_S while the cop scene, which begins the fight, has not come): the fight shuts it again.
+H.SHUT = { NAME = "800_ShutterOpen_Out", DOOR = "sm9011_Shutter01D_Open", WAIT_S = 3, LATE_S = 9, SCENE_S = 40, SHUT = { StartState = true, StartState_End = true, GimmickClose_End = true } }
 function H.shutter(key, r, list, now)
     local S, opened = H.SHUT, nil
     for i = #list, 1, -1 do
         local e = list[i]
-        if now - e.at > S.LATE_S or e.to ~= "OpenEndCheck" then table.remove(list, i) else opened = opened or e end
+        if now - e.at > S.LATE_S and not (now - e.at < S.SCENE_S and CFG.miawalk.flag("c03_1_DaveDefectHead") == false) or e.to ~= "OpenEndCheck" then table.remove(list, i) else opened = opened or e end
     end
     if not opened or now - opened.at < S.WAIT_S then return false end
-    for _ = 1, #list do table.remove(list, 1) end
+    -- (13.9999, 27 Dec, the owner's list again: "The button being forced doesn't open the shutter") NOT WHILE A SCENE PLAYS, BUT NOT FORGOTTEN EITHER: the press IS a scene (c03e02_10), and theirs was struck off the
+    -- list before this look at my own scene, so a shutter still shut because my press was late was never opened. It waits for the end of the scene now. (The 27 Dec pair: theirs open, mine opened by the press.)
     if CFG.guard and CFG.guard.cutscene and CFG.guard.cutscene(now) == true then return false end
+    for _ = 1, #list do table.remove(list, 1) end
     H.job("the shutter", function()
         local go = scene_object():call("findGameObject(System.String)", S.DOOR)
         local fsm = go and CFG.molded.machine_with(go, "GimmickOpen")
@@ -53839,9 +53841,38 @@ function S.fire_get_in(now)
     end
 end
 
+-- (13.9999, 27 Dec, the owner: "When one player gets into the car it makes the other player sit where they are until the explosion", "Players in car cutscene needs collision sync work") WHAT THE WATCHER CAN DO,
+-- MEASURED. The 27 Dec pair (13.9998, the host drove) says "my player is left alone" from the get-in to the explosion, but nothing in it says whether he could walk. Per step of the runner's car: seconds, metres my
+-- player went, the longest he stood still, seconds in a scripted move, seconds inside the car's own body (the watcher's car has no collision: S.make_puppet). Reads only.
+S.watcher = {}
+function S.watcher_look(r, now)
+    local W, st = S.watcher, S.remote and S.remote.state or "?"
+    local dt = now - (S.watch_at or now)
+    if S.watch_at and dt < 0.25 then return end
+    S.watch_at = now
+    local x, y, z = S.player_pos()
+    if not x then S.watch_p = nil return end
+    local w = W[st]
+    if not w then w = { s = 0, went_m = 0, stood_s = 0, scripted_s = 0, in_the_car_s = 0 } W[st] = w end
+    local o = S.watch_p
+    S.watch_p = { x = x, z = z }
+    if not o or dt > 2 then S.stood = 0 return end
+    local d = math.sqrt((x - o.x) ^ 2 + (z - o.z) ^ 2)
+    S.stood = d < 0.02 and (S.stood or 0) + dt or 0
+    w.s, w.went_m, w.stood_s = w.s + dt, w.went_m + d, math.max(w.stood_s, S.stood)
+    if CFG.jack.mine(now) then w.scripted_s = w.scripted_s + dt end
+    local rel = S.qrot(S.qinv(S.quat_of(r)), { x = x - r.x, y = y - r.y, z = z - r.z })
+    if math.abs(rel.x) < 0.9 and rel.z > -S.RUN_B and rel.z < S.RUN_F and math.abs(rel.y) < 2 then w.in_the_car_s = w.in_the_car_s + dt end
+end
+function S.watcher_report()
+    local out = {}
+    for st, w in pairs(S.watcher) do out[st] = string.format("%.0f s, went %.1f m, stood still %.0f s at most, %.0f s in a scripted move, %.0f s inside the car", w.s, w.went_m, w.stood_s, w.scripted_s, w.in_the_car_s) end
+    return next(out) and out or nil
+end
 function S.rider_tick(now)
     local R, r, car = S.rs, S.local_r, S.car
     if not (R and car and r) then return end
+    pcall(S.watcher_look, r, now)
     local st = r.state or ""
     if R.phase == "wait" then
         if st ~= "WaitPlayerGetInto" and st ~= "" then
@@ -55382,6 +55413,9 @@ end
 function S.ride_offset(target, now)
     -- (13.54, 23 Dec) only while a player drives or I sit in the car, never in Jack's own drive. 13.50 gave SEAT_NEAR its value back, and with it anybody within 3 m of the car was drawn 0.7 m to the side, all through Jack's own drive
     -- (seat_shifted 157 and 178 in the 20 Dec fights, where nobody got in).
+    -- (13.9999, 27 Dec) and only when somebody can be a passenger at all: since 12.128 nobody is put in the car beside the driver. PROVEN by the 27 Dec host file: he drove, the joiner watched from outside
+    -- ("my player is left alone") and their body was still drawn 0.8 m to the side whenever they stood within 3 m of the car (seat_shifted 51, ghost_seat_last 0.8).
+    if not S.RIDE_MY_PLAYER then return end
     if not (S.opt.seat and S.claim and S.car and (S.claim.by == "me" and S.body_in_car() or S.riding())) then return end
     local ok, p = pcall(function() return S.car.xf:call("get_Position") end)
     local okq, q = pcall(function() return S.car.xf:call("get_Rotation") end)
@@ -55445,7 +55479,7 @@ function S.report()
         -- (13.54) how the runner's car is played back here, and the watcher's shots at the driving Jack
         playback = { delay_s = S.tk.delay, packets_every_s = S.tk.iv, longest_gap_s = S.tk.gap, late_s = S.tk.late, older_dropped = S.tk.old, eased_most_m = S.eased_max_m, pushed_most_m = S.pushed_max_m },
         shots_at_the_driver = S.shots_last,
-        run_over_last_check = S.run_last, ghost_seat_last = S.seat_last, render_phases = S.render_phases, cool_s_left = math.max(0, math.floor(S.cool_until - os.clock())),
+        run_over_last_check = S.run_last, the_one_who_watches = S.watcher_report(), ghost_seat_last = S.seat_last, render_phases = S.render_phases, cool_s_left = math.max(0, math.floor(S.cool_until - os.clock())),
         counts = S.n, last_error = S.last_error, last = S.last, transitions = S.trans, lines = S.lines,
         door_parts = S.door_seen } -- (12.145) the puppet door's parts when its break was mirrored (S.door_parts)
 end
