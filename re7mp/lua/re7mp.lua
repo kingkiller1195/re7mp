@@ -11598,6 +11598,75 @@ function enemy.die_here.kill(root)
     ac:call("selfDie", f:get_data(nil))
     return "selfDie"
 end
+-- (13.9999, 27 Dec, the owner: "Marge freezes when dead") DOES HER DEATH ACTION BEGIN? The joiner's file: selfDie on greenhouse Marguerite "worked" (7480.4), but the lantern that her death action drops
+-- at its end (app.Em3600.Action.Dead -> DropMyItem) never came to be in the joiner's game: the host picked theirs up at 7516.1, "I can't find it near" here, and the flags of her end came from the host.
+-- So here she stood. Read in re7.exe: in the old house requestDeadAction orders the action itself (Em3100); in the greenhouse it only writes mode 7 into her thoughts and her AI has to start the action
+-- (Goal.Dead). On a copy that AI was off for the whole fight. WHAT IT WAITS FOR IS NOT KNOWN: the state is written down. After ORDER_S without her action (17) it is ordered here, the way her holds are
+-- (enemy.order_grab: what will not end is marked as ended). Not for the pit in the old house: that death is a timeline, no action. NOT RUN in a game.
+enemy.die_here.DEAD_NO, enemy.die_here.ORDER_S, enemy.die_here.GIVE_UP_S = { em3600 = 17 }, 1, 8
+function enemy.die_here.note(now, line)
+    local D = enemy.die_here
+    D.lines[#D.lines + 1] = string.format("%.1f %s", now, line)
+    while #D.lines > 10 do table.remove(D.lines, 1) end
+    enemy_note(line)
+end
+function enemy.die_here.state(root)
+    local out = {}
+    pcall(function() out[#out + 1] = "updating " .. tostring(root.go:call("get_UpdateSelf")) end)
+    pcall(function()
+        for _, c in ipairs(CFG.mold.items(root.go:call("get_Components")) or {}) do
+            local tn = c:get_type_definition():get_full_name()
+            if tn:find("Think$") then
+                pcall(function() out[#out + 1] = "mode " .. tostring(c:get_field("CurrentMode")) .. ", think off " .. tostring(c:call("get_isThinkOff")) end)
+            end
+            if tn:find("^app%.") or tn:find("MotionFsm") or tn:find("CharacterController") then
+                local ok, on = pcall(c.call, c, "get_Enabled")
+                if ok and on == false then out[#out + 1] = tn .. " is off" end
+            end
+        end
+    end)
+    return table.concat(out, ", ")
+end
+function enemy.die_here.after(root, r, now)
+    local D = enemy.die_here
+    if r.seen == r.died or now < (r.look_at or 0) then return end
+    r.look_at = now + 0.25
+    local fam, gone = CFG.ids.family(root.name), now - r.died
+    if gone < 0.3 or not D.DEAD_NO[fam] then return end
+    local cc = enemy.grab_cc(root.go, root.name)
+    local ok, no = pcall(function() return tonumber(cc:call("get_currentActionNo")) end)
+    no = ok and no or nil -- (between two actions there is none, and the game throws)
+    if no == D.DEAD_NO[fam] then
+        r.seen, D.n.began = r.died, (D.n.began or 0) + 1
+        D.note(now, string.format("%s: her death action runs here (%.1f s after it was asked for, ordered %d times)", root.name, gone, r.orders or 0))
+        r.orders = nil
+        return
+    end
+    if gone < D.ORDER_S then return end
+    if gone > D.GIVE_UP_S then
+        r.seen, D.n.never = r.died, (D.n.never or 0) + 1
+        D.note(now, string.format("%s: her death action (%s) was not seen in %d s, ordered %d times; action %s; %s", root.name, tostring(D.DEAD_NO[fam]), D.GIVE_UP_S, r.orders or 0, tostring(no), D.state(root)))
+        r.orders = nil
+        return
+    end
+    if not r.orders then D.note(now, string.format("%s: her death action has not begun: ordered here; action %s; %s", root.name, tostring(no), D.state(root))) end
+    r.orders = (r.orders or 0) + 1
+    local tries = r.orders
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function() -- inside the game's own turn
+        pcall(function()
+            if (tonumber(cc:get_field("ActionList"):call("get_Count")) or 0) == 0 then return end
+            local okn, cur = pcall(function() return tonumber(cc:call("get_currentActionNo")) end)
+            if okn and cur == D.DEAD_NO[fam] then return end -- (begun in between: not a second time)
+            local at = cc:call("get_currentAction")
+            if at and tries > 2 then at:set_field("IsActionEnd", true) end
+            local code = ValueType.new(sdk.find_type_definition("app.ActionCode"))
+            code:set_field("No", D.DEAD_NO[fam])
+            code:set_field("Type", 0)
+            cc:call("requestCommandAction(app.ActionCode)", code)
+            D.n.ordered = (D.n.ordered or 0) + 1
+        end)
+    end
+end
 -- true = nothing else may touch this body now
 function enemy.die_here.step(root, e, now)
     local D = enemy.die_here
@@ -11606,7 +11675,7 @@ function enemy.die_here.step(root, e, now)
     if not r then r = {} D.m[root.name] = r end
     local alive = e and e.alive and not e.inactive
     if r.died then
-        if now - r.died < (alive and D.RETAKE_S or D.HOLD_S) then return true end
+        if now - r.died < (alive and D.RETAKE_S or D.HOLD_S) then pcall(D.after, root, r, now) return true end
         r.died, r.alive_at = nil, nil
     end
     if alive then r.alive_at = now return false end
@@ -60718,6 +60787,7 @@ function G.update(now)
     end
 end
 function G.report() return { about = "13.4: Marguerite's pit fight, her door scene and her insects", on = G.on, counts = G.n, insects = G.insects, last_error = G.last_error, log = G.lines,
+    own_death = { counts = enemy.die_here.n, log = enemy.die_here.lines }, -- (13.9999)
     ringing = { counts = G.snd.n, last = G.snd.last_ring, script = G.snd.ring_told and "waits, stopped" or nil }, -- (13.54)
     summons = { hooked = G.sum_hooked, calls = G.sum_calls, gave_none = G.sum_zero, bugs = G.sum_got, last = G.sum_last } } end -- (13.39)
 end
