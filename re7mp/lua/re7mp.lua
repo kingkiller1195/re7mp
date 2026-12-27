@@ -523,6 +523,17 @@ function V.draw(text, color)
     draw.text(text, w / 2 - #text * 3.5, 17, color)
 end
 
+-- (13.999993, the 27 Dec 21:26 report: "failed" for BOTH players, and they played on) THE WARNING CAME WHILE NOBODY LOOKED: 60 s from the script's start, which is RE7's logos and title. It is shown again for PLAY_S once there
+-- is a player to play, and always while a save list is open.
+V.PLAY_S = 30
+function V.playing(t)
+    if not V.play_until and t - (V.play_at or -100) >= 1 then
+        V.play_at = t
+        local ok, p = pcall(function() return sdk.get_managed_singleton("app.ObjectManager"):get_field("PlayerObj") end)
+        if ok and p ~= nil then V.play_until = t + V.PLAY_S end
+    end
+    return V.play_until ~= nil and t < V.play_until
+end
 function V.frame()
     if V.state == "waiting" then
         V.step()
@@ -531,7 +542,7 @@ function V.frame()
     if V.state == "failed" and V.warn_until and os.clock() < V.warn_until then
         V.draw("Co-op saves are not separate in this session: close RE7 and press Start in the launcher again", 0xFF00A5FF)
     end
-    if V.state ~= "coop" then return end
+    if V.state ~= "coop" and V.state ~= "failed" then return end
     local t = os.clock()
     if t - V.menu_at >= 0.25 then
         V.menu_at = t
@@ -556,6 +567,10 @@ function V.frame()
         elseif not oko then
             V.seen = "SaveMenu: " .. tostring(menu_open)
         end
+    end
+    if V.state == "failed" then -- (13.999993) see V.playing
+        if V.menu or V.playing(t) then V.draw("THESE ARE YOUR SINGLE-PLAYER SAVES: saving can write over them. Close RE7 and press Start in the launcher", 0xFF3030FF) end
+        return
     end
     if V.menu then V.draw("CO-OP SAVES", 0xFF00FFFF) end
 end
