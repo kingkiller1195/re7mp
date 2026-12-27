@@ -2,6 +2,36 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 78
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 78. Most of this was tried in two linked copies of the game on one PC, but **not in a real session yet**. Press Delete when something goes wrong, then use "Report a bug".
+
+**Molded**
+
+- **Molded no longer vanish for the joiner when the host walks away.** The joiner's own game takes them over, they keep attacking, and the host gets them back with the same health.
+- **Molded come out for the joiner faster and more reliably**, most of all in Nightmare.
+
+**Guest house**
+
+- **Mia's whole hallway scene plays for both:** the throw up the stairs, the hold on the floor, and the knife.
+- **Mia no longer throws the joiner again and again.** The same is changed for the throw through the wall; that one still needs your test.
+- **Clothes get wet** in the water now.
+
+**Characters**
+
+- **Every character replaces your own body too:** Mia, Clancy, Chris, Zoe, Joe, Pete and Andre, not only Jack, Marguerite, the infected Zoe and Eveline.
+- **Mia can cut the hand off every character,** and it shows for both of you.
+- **Heights:** every character has their own height, and both Zoes are equally tall.
+- **Missing heads are back** (Marguerite, Eveline and Andre could stand there without one), and the other player no longer wears your own model.
+
+**Drawers**
+
+- **Locked drawers and closets open for both** when one of you has unlocked them, and a lock no longer springs back.
+
+**Cutscenes**
+
+- The "Skip this scene?" text no longer lies on a boss's health bar.
+
 ## v0.13 alpha 77
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 77. **None of this has been played yet**, so every line below still needs your test. Press Delete when something goes wrong, then use "Report a bug".

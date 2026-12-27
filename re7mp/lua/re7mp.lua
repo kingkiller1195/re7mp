@@ -34442,7 +34442,7 @@ function CFG.molded.unpool(c)
     if not okn or type(pn) ~= "string" or not pn:find("Pool", 1, true) then return end
     if pcall(c.xf.call, c.xf, "set_Parent", nil) then
         c.pool = par
-        if c.addr then M.pool_of[c.addr] = par end
+        if c.addr then M.pool_of[c.addr] = par M.loose[c.addr] = { xf = c.xf, par = par } end
         M.n.unpooled = M.n.unpooled + 1
     end
 end
@@ -34455,6 +34455,39 @@ function CFG.molded.is_there(xf)
     local ok, v = pcall(function() return xf:call("get_GameObject"):call("get_Valid") end)
     return ok and v == true
 end
+-- (13.99998, 27 Dec) A BODY THAT HANGS LOOSE WHEN A NEW POOL STARTS IS LOST TO THE GAME. SEEN in Nightmare with two copies: from the second wave on nothing came out for the joiner (11 times "nothing came out in
+-- 20 s"); the host's EnemyPool.Instancies had 11 bodies, the joiner's 4. Read in re7.exe: the list is made once, in EnemyPool.doStart, from what hangs under the pool then (pickupInstanceAndInfo ->
+-- findChildren), and our copies are taken out from under it. So every loose one is hung back before doStart; one still in use as a copy is taken out again after it.
+-- (Never add to that list by hand: tried in the joiner's game, it froze.)
+CFG.molded.loose = {} -- body address -> { xf, par }; kept over a change of level: the outer pool's bodies stay
+function CFG.molded.pool_starts()
+    local M, n = CFG.molded, 0
+    M.lent = {}
+    for a, l in pairs(M.loose) do
+        if not (M.is_there(l.xf) and M.is_there(l.par)) then
+            M.loose[a] = nil
+        else
+            local okp, now_par = pcall(l.xf.call, l.xf, "get_Parent")
+            if okp and now_par == nil then
+                if pcall(l.xf.call, l.xf, "set_Parent", l.par) then n = n + 1 M.lent[a] = l end
+            else
+                M.loose[a] = nil
+            end
+        end
+    end
+    if n > 0 then M.n.hung_back = (M.n.hung_back or 0) + n M.note(n .. " loose body(ies) hung back before a pool starts") end
+end
+function CFG.molded.pool_started()
+    local M = CFG.molded
+    for a, l in pairs(M.lent or {}) do
+        local used = nil
+        for _, c in pairs(M.copies) do if c.addr == a then used = c end end
+        if used and M.is_there(l.xf) and pcall(l.xf.call, l.xf, "set_Parent", nil) then used.pool = l.par else M.loose[a] = nil end
+    end
+    M.lent = nil
+end
+hook_method("app.EnemyPool", "doStart", function() pcall(CFG.molded.pool_starts) end, function(retval) pcall(CFG.molded.pool_started) return retval end)
+
 function CFG.molded.repool(c)
     local M = CFG.molded
     local par = c.pool

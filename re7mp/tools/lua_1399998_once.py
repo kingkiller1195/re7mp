@@ -34,4 +34,13 @@ i = src.index("CFG.molded.ASK_FAST, CFG.molded.ASK_FAST_FOR"); L.execute(src[i:s
 L.execute("M.want.a = { since = 0, until_t = 20 } for i = 0, 12 do M.ask(i * 0.5) end"); ok(4 <= L.eval("G") <= 6 and L.eval("M.want.a ~= nil"), "marked as used but no body: asked again about every 1.2 s, not dropped for 30 s")
 L.execute("OUT = 1 M.ask(8.1) a = M.want.a"); ok(L.eval("a") is None, "its body is there: done")
 ok(L.eval("M.ask_gap(8)") == 2, "nobody waits: every 2 s as before")
+# loose bodies when a pool starts
+L = lupa.LuaRuntime(unpack_returned_tuples=True)
+L.execute("""function X(p) return { p = p, call = function(s, m, v) if m == 'get_Parent' then return s.p end s.p = v end } end
+hook_method = function() end PAR = X() A, B, C, D = X(), X(), X(), X() D.gone = true
+CFG = { molded = { n = {}, note = function() end, copies = { b = { addr = 2 } }, is_there = function(x) return not x.gone end } } M = CFG.molded""")
+i = src.index("CFG.molded.loose = {}"); L.execute(src[i:src.index("\nfunction CFG.molded.repool(c)", i)])
+L.execute("M.loose = { { xf = A, par = PAR }, { xf = B, par = PAR }, { xf = D, par = PAR } } M.pool_starts() a1, b1, d1 = A.p == PAR, B.p == PAR, D.p == nil M.pool_started()")
+ok(L.eval("a1 and b1"), "loose bodies hang under the pool when it starts"); ok(L.eval("d1 and M.loose[3] == nil"), "one the game destroyed is not touched")
+ok(L.eval("A.p == PAR and B.p == nil and M.copies.b.pool == PAR"), "one in use is taken out again, the other stays")
 print("all fine" if not bad else f"{bad} FAILED"); raise SystemExit(bad > 0)
