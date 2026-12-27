@@ -43457,6 +43457,29 @@ GS.RUN_ON = {
     { pat = "^400_Active_MoldeadSpawn_Souko$", from = "newstateE8787EC8", set = "new state 519587A", in_scene = true, wait_s = 3600, keep_s = 3600, what = "has the scorpion key: the Molded with the duct cover can come" },
     { pat = "^400_em3300_ActiveOff_AfterScorpionKeyGet$", enter = { AdvancedEnd = true, ActiveOff = true }, set = "AdvancedEnd", in_scene = true, wait_s = 3600, keep_s = 3600,
         what = "has the scorpion key: the old woman is gone", done = { AdvancedEnd = true, ActiveOff = true } },
+    -- (13.9999, 27 Dec, the owner: "Piano, ball, falling dolls, teddy, eveline") THE HAUNTING OF THE CHILD'S ROOMS, OLD HOUSE 2F. READ in the level's files (scene 12384): each of these scripts waits for ITS OWN
+    -- player (a trigger, or where that player looks), and all were on no list here ("bgm", "handlight", a prop, or "not a state of the level"). So each player had each scare alone, at another time. The first to set one
+    -- off starts it in both games now, from its first working step. Most do not run at all before their trigger (app.TriggerInAction), so they are started first, as for the crawler's wall (GS.wake); my own
+    -- trigger later finds them at their end. Only while I am with the other player (GS.beside): further off mine is left for my own walk-in. The doors that open a crack there cannot be told (one step only).
+    { pat = "^1200_BGM_PianoSoundFromMotherRoom$", enter = { StateEnd = true }, set = "newstate7CAC35A7", only = { newstate7CAC35A7 = true }, in_scene = true, wait_s = 120, what = "set off the piano",
+        before = function(r) GS.wake(r) end, done = { StateEnd = true } },
+    { pat = "^1200_BGMStop_PianoSoundFromMotherRoom$", enter = { StateEnd = true }, set = "newstate7CAC35A7", only = { newstate7CAC35A7 = true }, in_scene = true, wait_s = 120, what = "made the piano stop",
+        before = function(r) GS.wake(r) end, done = { StateEnd = true } },
+    { pat = "^1300_HandLightOff_Voice$", enter = { Start = true, PLControlOn = true, Wait1 = true, State02 = true }, set = "BlinkOn", only = { BlinkOn = true }, in_scene = true, wait_s = 20,
+        busy = function() return not GS.beside() end, what = "had the light go out and heard her voice", before = function(r) GS.wake(r) end,
+        done = { Start = true, PLControlOn = true, Wait1 = true, State02 = true, Wait2 = true, PLContorolOff = true, TimeLinePlay = true, StateEnd = true } },
+    { pat = "^1300_Fsm_BALL ?ON$", enter = { balls = true, newstateCBC79D14 = true }, set = "newstateAC7E0110", only = { newstateAC7E0110 = true }, in_scene = true, wait_s = 60,
+        busy = function() return not GS.beside() end, what = "set the ball rolling", before = function(r) GS.wake(r) end, done = { balls = true, newstateCBC79D14 = true } },
+    { pat = "^1300_SE_WindowHit_ChildRoom$", enter = { StateEnd = true }, set = "State00", only = { State00 = true }, in_scene = true, wait_s = 60,
+        busy = function() return not GS.beside() end, what = "heard the knock on the window", before = function(r) GS.wake(r) end, done = { StateEnd = true } },
+    { pat = "^1300_DollDown_OldHouse2FMoldRoom$", enter = { ActiveOn_00 = true, StateSet_00 = true, Wait = true, ActiveOn_01 = true, StateSet_01 = true, StateEnd = true }, set = "ActiveOn_00", only = { State00 = true },
+        in_scene = true, wait_s = 60, busy = function() return not GS.beside() end, what = "made the dolls fall",
+        done = { ActiveOn_00 = true, StateSet_00 = true, Wait = true, ActiveOn_01 = true, StateSet_01 = true, StateEnd = true } },
+    { pat = "^1400_Eveline_Foot_FFS$", enter = { JogLeft = true, Wait = true, EndEvent = true }, set = "JogLeft", only = { TriggerOrCameraCheck = true }, in_scene = true, wait_s = 10,
+        busy = function() return not GS.beside() end, what = "saw Eveline run past", done = { JogLeft = true, Wait = true, EndEvent = true, StateEnd = true } },
+    -- the teddy bear: looked at, it is torn and sheds the mold. No step of it moves a player; its last step takes the prompt off
+    { pat = "^sm1402_CushionDoll01A_DetailSearch$", enter = { OBJ_Change_Wait = true, OBJ_Change_After = true, EFF_Start = true, EndState = true }, set = "OBJ_Change_Wait", only = { InteractTest = true }, in_scene = true,
+        wait_s = 3600, keep_s = 3600, what = "looked at the teddy bear", done = { OBJ_Change_Wait = true, OBJ_Change_After = true, EFF_Start = true, EndState = true } },
     -- (13.65, 23 Dec) the birthday room's shower: only here so that its machine is known; none of its steps is told (see CFG.bday.rain)
     { pat = "^sm1807_Shower01A_OutWater$", enter = {}, set = {}, what = "is at the shower", done = {} },
 }
@@ -43644,6 +43667,13 @@ function GS.tv_tick(now)
         end
     end
 end
+-- (13.9999) for the rows of the child's rooms in GS.RUN_ON
+GS.BESIDE_M = 20
+function GS.beside()
+    local a, b = state.local_pos, state.render_pos or (state.remote and state.remote.pos)
+    return a ~= nil and b ~= nil and (a.x - b.x) ^ 2 + (a.z - b.z) ^ 2 <= GS.BESIDE_M ^ 2 and math.abs((a.y or 0) - (b.y or 0)) < 5
+end
+function GS.wake(r) r.fsm:call("setExecute(System.Boolean)", true) end -- (a machine behind an app.TriggerInAction stands still until its trigger does this)
 function GS.run_on(name)
     for _, u in ipairs(GS.RUN_ON) do if tostring(name):match(u.pat) then return u end end
     return nil
