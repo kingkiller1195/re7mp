@@ -20153,6 +20153,8 @@ function P.poll(now)
             if v ~= nil and v ~= r.state then
                 local was = r.state
                 local muted = r.mute_until and now < r.mute_until
+                local swing = r.kind == "s" and P.swing_logic(r) ~= nil -- (13.9999) the guest house fridge: see P.run_swings
+                if swing then muted = false end
                 -- (13.51, 23 Dec, the owner: "the corrosive lockers dont open at the same time when someone opens it") THE LOCKER'S DOOR WAS TOLD LATE, OR NEVER. The running game's file: the corrosive
                 -- melted the lock (sm1885) in both games at the same moment (6338.7, 6366.0), and the door behind it is an ordinary InteractDrawer. The other player opened the second one and took
                 -- what was in it (6370.8), and no "open" ever came. Pouring is a scripted move, and for some seconds after one ("my own cutscene just ended") nothing was told; and a change that
@@ -20191,6 +20193,7 @@ function P.poll(now)
                     r.state = was -- (13.15) just broken: looked at again until the game has chosen what was in it
                 else
                     r.mine_held = nil -- (13.51)
+                    if swing then P.swings[key] = { want = v, t = now + P.SWING_MINE_S, till = now + P.SWING_MINE_S + P.SWING_TILL_S, mine = true } end -- (13.9999)
                     sent_now = sent_now + 1
                     local mch = CFG.flow and CFG.flow.mine_ch
                     local text = string.format("%s|%s|%d|%s", r.kind, clean(r.id), v and 1 or 0, clean(mch == nil and "" or mch))
@@ -20640,15 +20643,15 @@ function P.apply_one(e, now)
         -- button type" in the host's file): SetSwitch played its open/close on MY player. Its player part is now pointed at the stand-in first, as for the buttons; a switch waits while
         -- the stand-in is not ready (a plain switch has no player part and is set as before).
         local A, via = CFG.anchor, ""
-        if A ~= nil and A.on and A.buttons then
+        local _, waits
+        if e.kind == "s" then _, waits = P.swing_logic(r) end
+        if A ~= nil and A.on and A.buttons and (waits == nil or waits == "InteractTest_Open1st") then -- (13.9999: the fridge's later swings play no player part, see P.run_swings)
             if not A.ready() and e.kind == "s" then P.n.wait_stand_in = (P.n.wait_stand_in or 0) + 1 return false end
             if A.ready() then
                 local okr, parts = pcall(A.retarget, r.c, tostring(r.name))
                 if okr and type(parts) == "number" and parts > 0 then via = string.format(", played on the stand-in body: %d player part(s) pointed at it", parts) end
             end
         end
-        local _, waits = nil, nil
-        if e.kind == "s" then _, waits = P.swing_logic(r) end
         local ok, err
         if e.want and waits == "InteractTest_Open1st" then -- (13.9995) the fridge's first opening
             ok, err = pcall(function() r.c:call("successInteract") r.c:set_field("NowSwitchOn", true) end)
@@ -20772,6 +20775,22 @@ function P.swing_logic(r) -- its machine and the state it waits in; nil for ever
     local ok, st = pcall(function() return tostring(r.logic:call("getCurrentState(System.UInt32)", 0)) end)
     return r.logic, ok and st or ""
 end
+-- (13.9999, 26 Dec 22:45 session on 13.9998, the owner: "Fridge door doesn't consistently works (works the first time)") THE NEXT PRESS OF ONE'S OWN WENT TO THE OTHER PLAYER'S STAND-IN. The step below pointed
+-- the fridge's player part at the stand-in for its swing, but a swing plays no player part, so it stayed pointed: the host's file says six times "2 player part(s) pointed" and then "the game did not play it on the
+-- stand-in within 6 s: given back". Whoever pressed within those 6 s had their own opening played on the stand-in, where it did not start: flag on, told to the other game (which opened), own door shut. PROVEN by
+-- the counts: the joiner pressed at a shut door three times and their Ethan played the opening once; the host's four presses at a shut door gave four openings. That these two presses fell in the 6 s is LIKELY
+-- (the host's times fit: a shut at 424.8, a press at 427.3), not proven. Now the later swings point nothing at the stand-in. Two more holes, both from the code: a press of my own within MUTE_S (3 s) of
+-- theirs was taken for an echo and never told (this flag changes by a press only), and a door that already moved as wanted left the logic behind. And my own press is looked at too, SWING_MINE_S later: a door
+-- that still rests the other way is moved as the flag says ("my own press").
+P.SWING_MINE_S = 5
+function P.swing_logic_put(r, want) -- the logic waits for the press that fits the door; nothing while it plays an opening
+    local logic, st = P.swing_logic(r)
+    if not logic then return "" end
+    local to = want and "InteractTest_Close" or "InteractTest_Open2nd"
+    if st == to or not st:find("^InteractTest_") or (not want and st == "InteractTest_Open1st") then return "" end
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function() pcall(function() logic:call("setCurrentState(System.String)", to) end) end
+    return ", its logic was in " .. st .. ", put in " .. to
+end
 function P.run_swings(now)
     for key, w in pairs(P.swings) do
         local r = P.tracked[key]
@@ -20781,16 +20800,22 @@ function P.run_swings(now)
             if st == (w.want and "interact_close" or "interact_open") then
                 w.t = now + 0.3 -- (still moving the other way: when it rests)
             elseif st ~= (w.want and "interact_close_loop" or "interact_open_loop") then
-                P.swings[key] = nil -- (it moves or rests as wanted, or it is another kind of machine)
-                if st:find("^interact_") or tostring(P.parent_name(r.c)):find("Refrigerator", 1, true) then
-                    P.event(string.format("switch %s: its door is in '%s', wanted %s: left alone", r.name, st, w.want and "open" or "shut"))
+                if w.mine or (st == (w.want and "interact_open" or "interact_close") and P.swing_logic(r)) then -- (13.9999)
+                    if w.mine or st:find("_loop$") then P.swings[key] = nil else w.t = now + 0.3 end -- (my own press went well; theirs: looked at once more when the door rests)
+                else
+                    P.swings[key] = nil -- (it moves or rests as wanted, or it is another kind of machine)
+                    if st:find("^interact_") or tostring(P.parent_name(r.c)):find("Refrigerator", 1, true) then
+                        P.event(string.format("switch %s: its door is in '%s', wanted %s: left alone%s", r.name, st, w.want and "open" or "shut", st:find("_loop$") and P.swing_logic_put(r, w.want) or ""))
+                    end
                 end
             else
                 local A = CFG.anchor
-                if A == nil or not A.on or not A.ready() then w.t = now + 0.5
+                local fridge = P.swing_logic(r) ~= nil -- (13.9999) no player part in it: nothing to point, no stand-in needed
+                if not fridge and (A == nil or not A.on or not A.ready()) then w.t = now + 0.5
                 else
                     P.swings[key] = nil
-                    pcall(A.retarget, r.c, tostring(r.name))
+                    if not fridge then pcall(A.retarget, r.c, tostring(r.name)) end
+                    if w.mine then P.n.swung_mine = (P.n.swung_mine or 0) + 1 end
                     CFG.marg.jobs[#CFG.marg.jobs + 1] = function() -- inside the game's own turn
                         local ok, err = pcall(function()
                             local mf = P.swing_machine(r)
@@ -20799,7 +20824,7 @@ function P.run_swings(now)
                             if logic then logic:call("setCurrentState(System.String)", w.want and "InteractTest_Close" or "InteractTest_Open2nd") end
                         end)
                         P.n.swung = (P.n.swung or 0) + (ok and 1 or 0)
-                        P.event(string.format("switch %s: its door had not moved, %s now%s", r.name, w.want and "opened" or "shut", ok and "" or " FAILED: " .. tostring(err):sub(1, 80)))
+                        P.event(string.format("switch %s%s: its door had not moved, %s now%s", r.name, w.mine and ", my own press" or "", w.want and "opened" or "shut", ok and "" or " FAILED: " .. tostring(err):sub(1, 80)))
                     end
                 end
             end
