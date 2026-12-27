@@ -1,5 +1,18 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 27 Dec, Claude A: 13.99995, third part of the General section: bodies, the bomb in the hand, props. NOT run in a game, NOT released
+
+Read: the 27 Dec 00:55 pair and 01:24 recording. Test: `tools/lua_1399995_bodies.py`.
+
+- **Ragdolls:** the host goes on telling a dead Molded's clip for 2 to 3 s (40/7000, 40/8220, 40/8221, 10/3500 to 3503: in the recording) and nobody read it; the copy fell by a death of its own choosing. It plays the host's clip at the host's frame now, over its own death action (`CFG.molded.same_fall`). Molded only. If the action's end depends on its own clip, a body may stay or go at the wrong moment: look at `dead_copies`.
+- **The bomb in the hand:** the right fingers alone take the item set's hold (layer 5, mask 125, set 200, clip 2001), the arm stays low (`CFG.gmot.low_fingers`).
+- **Props:** `WoodChip`, the wood in Mia's hand, was a loose prop to the sync: 275 of the 454 prop messages the host heard had "no match", mostly that one, and in the joiner's game it glided after the host's. That is probably also "wood chip not in her hands, slightly behind" (guest house). Whatever hangs on a character is left out (`P.hangs`), and the jointed parts of the hanging dolls. Cans, bottles, chairs and the ball matched and stayed in these files; tyres were put back.
+- **Mia's watch:** nothing changed. The ship's Mia without it was SEEN in 13.86; the flashback's Mia wears her own, whose screen shows the tracker of the game it is seen in. To be looked at in the next playtest; if it is still wrong, a report from that place is needed.
+
+**General, what is left:** enemy overhaul, cutscene skip, voice lines for the chosen character (all three are new features or need the owner's word), and what the playtest shows. **Open questions to the owner:** a crate's item one each or one for both; cutscene skip by one press or by both.
+
+**Read in the next report:** `molded_copies.counts.same_fall`, `dead_copies`, `game_motion` counts `fing_played` / `fing_missing`, `prop_sync.counts.hangs` and `no_match`.
+
 ## 27 Dec, Claude A: 13.99994, second part of the General section. NOT run in a game, NOT released
 
 Read: the 27 Dec 00:55 pair and the level's files. Test: `tools/lua_1399994_general.py`.
