@@ -1,5 +1,19 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 27 Dec, Claude (cloud session): 13.999994, a warning about other mods in the RE7 folder. NOT released, not seen in the game
+
+**The testers of the 21:26 report had croissant's RE7 co-op mod installed together with ours** (the owner, after alpha 81 was out). That report, and what 13.999993 concluded from it, must be read again with that in mind:
+
+- Cop: that each game got the other's lead-up piece by hand is still proven (our own log). That the joiner's LEVEL asked for `_02` again (`echoes_not_told_back: 2`) is NOT proven any more: the other mod may have asked. `SCENE_RULES.c03e01_01/_02/_03 = "own"` costs a cop at different times per player: **after a clean playtest (ours alone) decide whether to go back to "env"** (commit `6ee6ed5`).
+- Jack drawn again by "nobody of ours", and the second body: croissant's mod is a suspect for both. The clone clean-up and the "parked" mark were faults in our code either way.
+- The logs only hinted at it: `REFramework.NET.dll` was loaded in both games, which our mod does not need. REFramework's log does not name the scripts it runs.
+
+Changed: `src/other_mods.hpp` (header only) looks through the RE7 folder. **breaks** = `coop_*.lua`, `coop<n>_*.lua`, a second script with ours inside, `CoopNet*`; **maybe** = any other top-level autorun script, plugin, or loose level / enemy / logic / animation file. The launcher logs it when it opens, when a folder is picked and at Start; Start asks for "breaks" only. It leaves `re7mp_mods.json` for the script, whose `CFG.othermods` shows a line for 90 s as RE7 starts and 30 s once there is a player (orange "maybe": 20 s each), and looks for croissant's known files itself. Nothing is removed or stopped.
+
+- Tests: `RE7MP_ONLY_MODS=1 re7mp_tests`, `tools/lua_other_mods.py`.
+- A guess: croissant's file names come from our own notes (`coop_dummy`, `_story`, `_world`, `_enemies`, `_gunsound`, `CoopNet.cs`); his RE7 release was not looked at. NOT seen by it: mods inside a `.pak`, and trainers that are programs of their own.
+- **In the next report, first:** `health.other_mods` (both players), or the WARNING line in `launcher_log.txt`. No `other_mods` = a build before this one.
+
 ## 27 Dec, Claude (cloud session): 13.999993, the alpha 80 report of 21:26 (cop softlock, frozen Jack, clone). = v0.13 alpha 81 on the owner's word, not tried in the game
 
 Report: `bug_report_20261227-212636_joiner.zip` (both on 13.999992; joiner's clock = host's + 11.2 s). The game's files and the two-copy rig were not reachable, so **no level script was read**. Test: `tools/lua_13999993_fixes.py`.

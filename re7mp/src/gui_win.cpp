@@ -52,6 +52,7 @@
 #include "game_locator.hpp"
 #include "http_win.hpp"
 #include "installer.hpp"
+#include "other_mods.hpp"  // (13.999994) another co-op mod in the RE7 folder
 #include "re8_coop.hpp"   // (12.31, 29 Nov) the Resident Evil 8 tab: croissant's RE8-coop release for this system, its installer, Start through Steam
 #include "packet.hpp"
 #include "bug_report.hpp"  // (12.118) the "Report a bug..." zips
@@ -3270,6 +3271,19 @@ bool keep_mod_current(const fs::path& game, KeepWhen when) {
     return true;
 }
 
+// (13.999994, 27 Dec) ANOTHER MOD IN THE RE7 FOLDER (other_mods.hpp says which and why). Looked at when the window opens, a folder is picked and at Start: written to the log (so it is in every bug
+// report) and for the game script, which warns as RE7 starts. Only Start asks, and only about mods that break co-op. Nothing is removed. False = do not start.
+bool other_mods_ok(const fs::path& game, bool starting) {
+    const OtherMods m = find_other_mods(game);
+    write_other_mods(data_dir_for(game), m, static_cast<int64_t>(std::time(nullptr)));
+    if (!m.breaks.empty()) log_line("WARNING: another co-op mod (or a second copy of this one) is in your RE7 folder and will break co-op: " + other_mods_list(m.breaks, ", ") + ". Remove it, then start RE7 again.");
+    if (!m.maybe.empty()) log_line("Other mods in your RE7 folder that may cause trouble in co-op: " + other_mods_list(m.maybe, ", ") + ". If something goes wrong, try without them first.");
+    if (!starting || m.breaks.empty()) return true;
+    const std::string q = "Another co-op mod, or a second copy of this one, is in your RE7 folder:\n\n" + other_mods_list(m.breaks, "\n") +
+                          "\n\nTwo co-op mods at once get you stuck in scenes, freeze enemies and show extra bodies. Close RE7 and take these files out of the folder first (both players).\n\nStart anyway?";
+    return MessageBoxW(g.hwnd, widen(q).c_str(), L"Another co-op mod is installed", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) == IDYES;
+}
+
 // ---------------------------------------------------------------- start / stop
 
 void update_enabled() {
@@ -4463,6 +4477,10 @@ void do_start() {
     if (!seed_ready(game)) return;  // (13.60)
     if (!keep_mod_current(game, KeepWhen::Start)) {  // (13.14) an old script with a new launcher is never started
         log_line("Not started: the mod in your RE7 folder could not be updated.");
+        return;
+    }
+    if (!other_mods_ok(game, true)) {  // (13.999994)
+        log_line("Not started: another co-op mod is in your RE7 folder.");
         return;
     }
     if (!network_mode_selected() && !offer_friend(game)) {  // (12.157) that mode is nothing without its add-on
@@ -6004,6 +6022,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             // (13.14) the whole install after an update and for a new launcher however it got here; every other time the files are compared, and replaced when they are old
             fs::path game;
             if (game_dir_ok(game)) keep_mod_current(game, wcsstr(GetCommandLineW(), L"--updated") != nullptr ? KeepWhen::Updated : KeepWhen::Opened);
+            if (game_dir_ok(game)) other_mods_ok(game, false);  // (13.999994)
             look_for_seed(false);  // (13.55) a BioRand seed in the game folder
             return 0;
         }
@@ -6145,7 +6164,10 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     if (LOWORD(wp) == IDC_BROWSE) browse_game();
                     else detect_game(false);
                     fs::path game;
-                    if (get_text(g.gamedir) != before && game_dir_ok(game)) keep_mod_current(game, KeepWhen::FolderPicked);
+                    if (get_text(g.gamedir) != before && game_dir_ok(game)) {
+                        keep_mod_current(game, KeepWhen::FolderPicked);
+                        other_mods_ok(game, false);  // (13.999994)
+                    }
                     break;
                 }
                 case IDC_MODE_LOOP:

@@ -52,6 +52,7 @@
 #include "updater.hpp"
 #include "installer.hpp"
 #include "re8_coop.hpp"  // (12.31, 29 Nov)
+#include "other_mods.hpp"  // (13.999994)
 #include "invite.hpp"
 #include "version.hpp"
 #include "zip_extract.hpp"
@@ -7082,6 +7083,42 @@ static void test_recorder_files(const fs::path& tmp) {
     CHECK(!keep_recording(tmp / "a_file", "three\n", false));  // no such folder can be made: false, no exception
 }
 
+static void test_other_mods(const fs::path& tmp) {  // (13.999994)
+    const fs::path game = tmp / "othermods", run = game / "reframework" / "autorun", plug = game / "reframework" / "plugins", stm = game / "natives" / "stm";
+    CHECK(find_other_mods(game).none());  // no folder at all
+    // a normal install, with BioRand and REFramework.NET: silent
+    for (const char* n : {"re7mp.lua", "re7mp_probe.lua", "BioRand7.lua", "re8_vr.lua"}) write_text(run / n, "re7mp_body");
+    write_text(run / "re7mp" / "vr.lua", "x");
+    write_text(run / "coop_old.lua.off", "x");
+    write_text(plug / "REFramework.NET.dll", "x");
+    write_text(plug / "Ijwhost.dll", "x");
+    write_text(plug / "managed" / "Some.Library.dll", "x");
+    write_text(stm / "coop" / "character" / "a.user.2", "x");
+    write_text(stm / "character" / "skin.tex.35", "x");
+    CHECK(find_other_mods(game).none());
+    // croissant's, and a second copy of our script
+    write_text(run / "coop_dummy.lua", "x");
+    write_text(run / "Coop8_menu.lua", "x");
+    write_text(run / "re7mp - Copy.lua", "... re7mp_body ...");
+    write_text(plug / "source" / "CoopNet.cs", "x");
+    CHECK(find_other_mods(game).breaks.size() == 4 && find_other_mods(game).maybe.empty());
+    // not known: told, not in the way
+    write_text(run / "cooperate.lua", "x");
+    write_text(run / "re7_trainer.lua", "x");
+    write_text(plug / "Trainer.dll", "x");
+    write_text(stm / "level" / "a.scn.20", "x");
+    write_text(stm / "level" / "b.scn.20", "x");
+    OtherMods m = find_other_mods(game);
+    CHECK(m.breaks.size() == 4 && m.maybe.size() == 4 && m.maybe.back() == "natives/stm/level/a.scn.20");
+    // VR Reloaded brings re7_*.lua and plugins of its own
+    write_text(run / "re7_vr_holster.lua", "x");
+    write_text(run / "re7_vr_reload.lua", "x");
+    m = find_other_mods(game);
+    CHECK(m.breaks.size() == 4 && m.maybe.size() == 2);
+    CHECK(write_other_mods(game / "data", m, 5) && write_other_mods(game / "data", OtherMods{}, 6));
+    CHECK(read_file_text(game / "data" / "re7mp_mods.json") == "{\"breaks\":[],\"maybe\":[],\"time\":6}\n");
+}
+
 int main() {
     std::setvbuf(stdout, nullptr, _IONBF, 0);  // (13.66) a test that ends the program would take the lines before it along
     std::set_terminate([] {  // ... and says why
@@ -7126,6 +7163,12 @@ int main() {
         test_ip_lobby(tmp);
         fs::remove_all(tmp);
         std::printf(g_failed ? "%d check(s) FAILED\n" : "ip lobby checks passed\n", g_failed);
+        return g_failed ? 1 : 0;
+    }
+    if (std::getenv("RE7MP_ONLY_MODS")) {  // (13.999994) quick run of the other-mods check only
+        test_other_mods(tmp);
+        fs::remove_all(tmp);
+        std::printf(g_failed ? "%d check(s) FAILED\n" : "other mods checks passed\n", g_failed);
         return g_failed ? 1 : 0;
     }
     if (std::getenv("RE7MP_ONLY_RESIGN")) {  // quick run of the re-signing unit checks only (used for mutation testing)
@@ -7286,6 +7329,7 @@ int main() {
     test_update_package(tmp);
     test_alpha_channel(tmp);
     test_stable_and_next_alpha();  // 12.177
+    test_other_mods(tmp);  // (13.999994)
     test_future_ui();  // (10.25)
     test_recorder();  // (13.9998)
     test_recorder_files(tmp);

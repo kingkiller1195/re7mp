@@ -10,7 +10,12 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 27 Dec, Claude (cloud session): 13.999993 = v0.13 alpha 81 released. START HERE
+### 27 Dec, Claude (cloud session): 13.999994 on branch `claude/nifty-lamport-ogj8g7`, NOT on `alpha`, NOT released. START HERE
+
+- HANDOFF_NOTES, 13.999994: a warning about other mods; the testers had croissant's mod installed too. **Next:** the owner's word for alpha 82; a clean playtest of the cop scene.
+- Next free: 13.999995, alpha 82 (ask), message kind 96.
+
+### 27 Dec, Claude (cloud session): 13.999993 = v0.13 alpha 81 released
 
 - HANDOFF_NOTES, 13.999993: the alpha 80 report (cop softlock, frozen Jack, clone). **Next:** a playtest of the cop scene (host first, joiner first, after a shared Retry).
 - Next free: 13.999994, alpha 82 (ask), message kind 96.
