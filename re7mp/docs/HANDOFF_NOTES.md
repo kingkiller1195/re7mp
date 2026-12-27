@@ -1,5 +1,20 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 27 Dec, Claude A: 13.99994, second part of the General section. NOT run in a game, NOT released
+
+Read: the 27 Dec 00:55 pair and the level's files. Test: `tools/lua_1399994_general.py`.
+
+- **"You unlocked it" on both screens (cause PROVEN in the level's files):** on the one-way doors (`1WayOpen`, `1WayGimmickOpen`) the step `Unlock` is the text and the unlocking in one, and the other game's door was set to the step before it. It is put behind the text now (`InteractOn`) and unlocked directly (`GS.free_door`); a bar plays first (`GS.oneway_tick`).
+- **Scenes that repeat when you come near:** `c03e21_01` / `_02` start again each time a player walks past (the game's own doing) and were played in the other game each time as well. Once per load for the other player now (`story.lead_up_not_again`).
+- **Scenes that do not play from afar:** a second scene within 15 s of a move did not bring the other player (4 times in the joiner's file). Another scene 4 m or more away may, 5 s after the last move (`story.moved_again`). Mia in the basement itself is not in these files.
+- **Dropped items unseen until you step back:** they lay 0.8 m in front of the feet, 60 degrees down. Now 1.5 m, if nothing solid is between and there is floor. The cause is a guess: the log says they are drawn.
+- **Shadow puzzle's opening:** 0.4 to 2 s late in the other game; looked at at once now.
+- **The watch on other characters:** any body with a left forearm wears it, not only Ethan's and Joe's (`W.fits`). Not Mia of the flashback, who has her own. How it sits is NOT SEEN.
+
+**General, what is left:** Mia's own watch (none on the ship at the start; hers with the tracking number in her tape), the bomb in the hand (the hand goes through its end), ragdolls, enemy overhaul, props, cutscene skip, voice lines for the chosen character. **Open questions to the owner:** a crate's item one each or one for both; cutscene skip: one player's press for both, or both must press.
+
+**Read in the next report:** `story.lead_up_not_again`, `story.moved_again`, `gimmick_sync.counts.one_way_freed` and "unlocked this door from its side", `ethan_watch.log` ("has the left arm's joints"), "drop: ... placed ... now", puzzle lines "the other player solved it" against "set to".
+
 ## 27 Dec, Claude A: 13.99993, first part of the bug list's General section, Lucas's TV and his two cards. NOT run in a game, NOT released
 
 Read: the 27 Dec 00:55 pair (main and old house) and the 01:47 joiner (Daughters to the bad ending), all 13.9998; the 23 Dec files for the cards and the TV. Test: `tools/lua_1399993_lucas.py`.
