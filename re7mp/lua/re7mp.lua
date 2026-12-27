@@ -59046,14 +59046,37 @@ end
 -- (SEEN in two copies) the room of the one who is elsewhere sleeps: its TV has no state and nothing is served. Asked without the TV; it starts, in step, when the room wakes
 function CFG.tvask.far(key, name, s, now) if now - s.at < 3 then CFG.tvask.ask(key, name, now) end end
 -- app.fsm.VideoDisp.update: the film that starts here is put where theirs is
-function CFG.tvask.name_id(name) -- the number of a sound's name, as the sound system makes it (FNV-1 of the small letters)
-    local h = 2166136261
-    for i = 1, #name do h = ((h * 16777619) & 0xFFFFFFFF) ~ name:lower():byte(i) end
-    return h
+-- the words, their sound and the subtitles begin with the film as if it were at its start: put at the same place. SEEN: the first TV's words are the sound of its subtitle message (DispParam.SeTrgID, on the container of
+-- sm1754_TV07A_Explosion), and the subtitles go by the message's own clock (TimeCount)
+function CFG.tvask.sound(a, at, place)
+    local did, w = {}, a:get_field("WwiseCompo")
+    local h = a:get_field("MsgHandle")
+    local p = h and h:call("get_Param")
+    if p ~= nil then
+        p:call("set_TimeCount", (tonumber(p:call("get_TimeCount")) or 0) + place)
+        did[#did + 1] = "subtitles"
+        local id, sp = tonumber(p:call("get_SeTrgID")) or 0, p:call("get_Speaker")
+        local c = sp and sp:call("getComponent(System.Type)", sdk.typeof("app.WwiseContainerApp"))
+        for _, k in ipairs({ c or false, w or false }) do
+            if id ~= 0 and k and k:call("exists(System.UInt32)", id) == true then
+                k:call("seekTrigger(System.UInt32, System.Int32)", id, math.floor(at * 1000))
+                did[#did + 1] = "words"
+                break
+            end
+        end
+    end
+    local nm = tostring(a:get_field("TriggerId") or "") -- (the second TV: its whole sound is this one, SND_FSM_SM1468_SE_MIA_ZOE_LUCAS; SEEN: the number of the name is there on its container)
+    local id2 = #nm > 3 and CFG.snd.sound_id(nm) or nil
+    if id2 and w and w:call("exists(System.UInt32)", id2) == true then
+        w:call("seekTrigger(System.UInt32, System.Int32)", id2, math.floor(at * 1000))
+        did[#did + 1] = "sound"
+    end
+    did[#did + 1] = nm
+    return table.concat(did, ", ")
 end
 -- READ in re7.exe (Movie.seek): it is taken in ONE state only, Buffered (5), after the film is loaded and before it plays; a running film takes nothing but 0 (SEEN: five tries, nothing moved). So the film's own
--- update is held for the moment: seek, wait until it is buffered again at the new place, then the game goes on and plays it from there.
-CFG.tvask.LEAD_S, CFG.tvask.HOLD_S, CFG.tvask.BUFFERED, CFG.tvask.PLAYING = 0.4, 8, 5, 7
+-- update is held for the moment: seek, wait until it is buffered at the new place, then the game goes on and plays it from there.
+CFG.tvask.HOLD_S, CFG.tvask.BUFFERED, CFG.tvask.PLAYING = 12, 5, 7
 function CFG.tvask.film(a) -- before the game's own update; true = not yet
     local T, now = CFG.tvask, os.clock()
     local y = T.sync
@@ -59064,44 +59087,43 @@ function CFG.tvask.film(a) -- before the game's own update; true = not yet
     local st = tonumber(m:call("get_InternalState"))
     if y.held and now - y.held > T.HOLD_S then T.sync, T.last_error = nil, "the film was not buffered again" return false end
     local want = now - y.from
-    if not y.put then
+    local function to(p)
+        y.ask, y.asked, y.left5, y.passes = math.min(p, y.last), now, nil, (y.passes or 0) + 1
+        m:call("seek", math.floor(y.ask * 1000000))
+        return true
+    end
+    if not y.ask then
         if st ~= T.BUFFERED then
             if st == T.PLAYING and a:get_field("IsPlaying") == true and (tonumber(m:call("get_ElapsedTime")) or 0) > 1500 then T.sync, T.n.in_step = nil, (T.n.in_step or 0) + 1 end -- (it ran already)
             return false
         end
         if want < T.OFF_S then T.sync, T.n.in_step = nil, (T.n.in_step or 0) + 1 return false end
         local len = (tonumber(m:call("get_DurationTime")) or 0) / 1000
-        y.last = len > 1 and len - 0.3 or want
-        y.put, y.held, y.asked, y.passes = math.max(0, math.min(want + T.LEAD_S, y.last)), now, now, 1
-        m:call("seek", math.floor(y.put * 1000000))
-        return true
+        y.last, y.held = len > 1 and len - 0.3 or want, now
+        return to(want + 0.1)
     end
     if not y.again then
         if st ~= T.BUFFERED and st ~= T.PLAYING then y.left5 = true return true end
-        if st == T.BUFFERED and not y.left5 and now - y.asked < 1 then return true end -- (the order is taken at its next turn)
-        -- (SEEN: Lucas's long film needs over a second for it, the short one 0.4) loaded too late for that place: once more, with the time it took; loaded early: held until theirs is there
-        if st == T.BUFFERED and want - y.put > 0.15 and y.passes < 3 and y.put < y.last then
-            y.put, y.left5, y.passes = math.min(want + (now - y.asked) + 0.3, y.last), nil, y.passes + 1
-            y.asked = now
-            m:call("seek", math.floor(y.put * 1000000))
-            return true
+        if st == T.BUFFERED then
+            if not y.left5 and now - y.asked < 0.3 then return true end -- (the order is taken at its next turn; a slow PC may not see the state in between)
+            -- MEASURED: a film can only be entered at certain places, Lucas's every 5 s (2.2, 7.5, 12.5, 17.5 ...), the second TV's far closer; seek goes to the one BEFORE what was asked, and FirstFrameTimeStamp says
+            -- where that is. Not close enough: the next one ahead is looked for (0.1 s a try), and the film stands there until theirs has come to it: some seconds of a dark TV at most, then in step
+            local at = (tonumber(m:call("get_FirstFrameTimeStamp")) or 0) / 1000
+            if at < want - T.OFF_S and y.ask < y.last and y.passes < 15 then return to(math.max(y.ask, want) + 1) end
+            if want < at - 0.05 then return true end
+            y.place = at
         end
-        if st == T.BUFFERED and want < y.put - 0.03 and y.put < y.last then return true end
-        y.again = now -- buffered at the new place: the game plays it now
+        y.again = now -- the game plays it now
         return false
     end
     if st == T.PLAYING and a:get_field("IsPlaying") == true and now - y.again > 0.3 then
         local at = (tonumber(m:call("get_ElapsedTime")) or 0) / 1000
         y.off = at - want
-        local w = a:get_field("WwiseCompo")
-        local id = tostring(a:get_field("TriggerId") or "")
-        if w ~= nil and id ~= "" and id ~= "nil" then
-            local ok, err = pcall(function() w:call("seekTrigger(System.UInt32, System.Int32)", T.name_id(id), math.floor(at * 1000)) end)
-            if not ok then T.n.sound_errors, T.last_error = (T.n.sound_errors or 0) + 1, tostring(err):sub(1, 140) end
-        end
+        local oks, did = pcall(T.sound, a, at, y.place or 0)
+        if not oks then T.n.sound_errors, T.last_error = (T.n.sound_errors or 0) + 1, tostring(did):sub(1, 140) end
         T.n.put_in_step, T.sync = (T.n.put_in_step or 0) + 1, nil
         T.off = y.off
-        pcall(say, string.format("Lucas's TV: my video began in the middle, at %.1f s; it is %.1f s from theirs (sound %s)", at, y.off, id))
+        pcall(say, string.format("Lucas's TV: my video began in the middle, at %.1f s; it is %.1f s from theirs (%s)", at, y.off, tostring(did)))
     end
     return false
 end

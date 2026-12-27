@@ -1,5 +1,23 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 27 Dec, Claude A: 13.99999, bug list chapter 4 (Lucas's testing area), Lucas's two TVs. Tried in two copies, no play session yet
+
+Read: the 27 Dec 02:40 pair (13.99991, the birthday puzzle from both sides; joiner's clock = host - 49 s) and the level's files. SEEN = seen in two linked copies. Tests: `tools/lua_1399993_lucas.py`, `tools/lua_1397_owner.py`.
+
+- **Extra bag slots for no reason (PROVEN):** four backpacks (main house, old house, ship deck, ship 1F) share one name and one key; the word about one, told again when its room comes in and kept for an hour, was done to another. The place is in the key now (`placed` in `GS.RUN_ON`; digits only, `GS.serve` reads the name off it). SEEN: same key in both games. If other names stand in several levels, the same fault can sit there.
+- **Snake key:** a move refused (just after a load, just moved, down) counted as one of three tries. It does not count any more. SEEN: blocked for 7 s, then brought and pressed. That this was the owner's case is likely, not proven.
+- **Winding key:** out of sight the moment the other one takes it (`items.hide_now`); it stayed 5 s for its machine. SEEN.
+- **Straw doll invisible (SEEN before and after):** it hangs on the stand-in, whose DrawSelf is off, and that hides all that hangs on it. The stand-in is on while it holds the real doll, its own mesh is off (`A.show_pinned`).
+- **Note on the burnt body:** reading it puts the trap room's panel in Start_PanelFinal, in one's own game only (`900_PassCoadMemoCheck`, new row). SEEN: read by one, both panels take the code. (The panel is not one of `GS.m`: a first version that asked there would never have run.)
+- **Lucas's TVs (the owner, 27 Dec: "the tv doesnt stop for either ... the other person must join in mid cutscene"; replaces 13.99993):** `CFG.tvask` is new. Nobody waits; the question stands over the running video, also for one whose room sleeps; Y takes them there (first TV: into the chair) and the video goes on from where theirs is. The second TV asks too.
+  - **How a film is entered in the middle (READ in re7.exe, MEASURED):** `Movie.seek` is taken only in the state Buffered (5), so `VideoDisp.update` is held for the moment. A film can only be entered at certain places: Lucas's every 5 s, the second TV's far closer; seek goes to the one before, `FirstFrameTimeStamp` says where. The next one ahead is taken and held until theirs is there: the one who joins sees a dark TV for 5 s at most.
+  - SEEN: 0.02 to 0.06 s apart, over a minute long, to the end of the scene in both. Subtitles go by their own clock (`TimeCount`) and are put right.
+  - **NOT KNOWN: the sound.** It is sought too (`seekTrigger`, milliseconds), but the test copies are silent. If the words are not in step with the picture, that is the place (`CFG.tvask.sound`).
+- **Looked at, right as it is:** the tap (valve, open and close by either player, also from 8 m: SEEN); LOSER on both arms and the way to the one with the candle (both in the 02:40 pair); the cake's steps run at the same time in both, so the song starts together (not heard).
+- **Not understood:** "Happy birthday fix for inventory items?" (asked of the owner).
+- **Daughters, endless loading screen at the end (01:47 joiner file, 13.9998), NOT fixed:** the joiner took the car (`850_BadEndingEvent`), c07e46_00 ran in both to 2885.5, then a load began and the file ends 17 s later. The host's file is not in the zip. A report from both players, filed while it hangs, is needed.
+- `check_states.py` was run with an index for the first time since 13.9999: all rows of the main game are right; the DLC names are not in that index.
+
 ## 27 Dec, Claude A: 13.99998, Molded, Mia's hallway, every character as own body, drawers; the night with two copies. = v0.13 alpha 78 on the owner's word, no play session yet
 
 The owner's words of that morning: fix the Molded fully, chapters 1 to 3 of the list, the hand of every character, own body for every character, heights, Nightmare, the whole hallway scene, "the mia wall throw keeps happening for the joiner", locked drawers. All below was SEEN in two linked copies unless it says otherwise. Tests: `tools/lua_1399998_mine.py`, `tools/lua_1399998_once.py`.
