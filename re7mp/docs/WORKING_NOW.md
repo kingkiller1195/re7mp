@@ -10,10 +10,10 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 27 Dec, Claude (cloud session): 13.999993 on branch `claude/nifty-lamport-ogj8g7`, NOT on `alpha`, NOT released. START HERE
+### 27 Dec, Claude (cloud session): 13.999993 = v0.13 alpha 81 released. START HERE
 
-- HANDOFF_NOTES, 13.999993: the alpha 80 report (cop softlock, frozen Jack, clone). **Next:** the owner's word to merge into `alpha` and release as alpha 81; then a playtest of the cop scene.
-- Next free: 13.999994, alpha 81 (ask), message kind 96.
+- HANDOFF_NOTES, 13.999993: the alpha 80 report (cop softlock, frozen Jack, clone). **Next:** a playtest of the cop scene (host first, joiner first, after a shared Retry).
+- Next free: 13.999994, alpha 82 (ask), message kind 96.
 
 ### 27 Dec, Claude A: 13.999992 = v0.13 alpha 80 released (nine more characters, with 13.999991)
 

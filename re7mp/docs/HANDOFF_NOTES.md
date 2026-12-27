@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 27 Dec, Claude (cloud session): 13.999993, the alpha 80 report of 21:26 (cop softlock, frozen Jack, clone). NOT released, not tried in the game
+## 27 Dec, Claude (cloud session): 13.999993, the alpha 80 report of 21:26 (cop softlock, frozen Jack, clone). = v0.13 alpha 81 on the owner's word, not tried in the game
 
 Report: `bug_report_20261227-212636_joiner.zip` (both on 13.999992; joiner's clock = host's + 11.2 s). The game's files and the two-copy rig were not reachable, so **no level script was read**. Test: `tools/lua_13999993_fixes.py`.
 

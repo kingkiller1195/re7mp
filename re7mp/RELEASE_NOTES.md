@@ -2,6 +2,28 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 81
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 81. These fixes come from a playtest report. **We have not tried them in the game yet**, so please send a bug report if one of them still happens.
+
+**Getting stuck**
+
+- **The cop at the window** should no longer leave you both stuck. Each of you now sets off the small scenes before it yourself; the main scene still plays for both. He may come to the window at different times for the two of you.
+
+**Jack in the main house**
+
+- **He should no longer stand frozen** after you go through the crawlspace.
+- **After a Retry the joining player should see him where the host does.** Before, he could walk about in one game and not follow in the other.
+- Still open: he can stay in one move for a long time. The bug report now records more about it.
+
+**Playing as somebody else**
+
+- **A second body of your own character should no longer follow you** after a Retry or a chapter change.
+
+**Saves**
+
+- **The warning that your co-op saves are not separate is shown again once you are playing**, and whenever the save list is open. If you see it, close RE7 and press Start in the launcher, or saving can write over your single-player saves.
+
 ## v0.13 alpha 80
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 80. We tried it in two linked copies of the game on one PC, not yet in a normal online session.
