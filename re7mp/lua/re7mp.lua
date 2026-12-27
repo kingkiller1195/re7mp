@@ -43794,6 +43794,7 @@ function GS.scene_door(name) return tostring(name):match("^WithBugEvent") ~= nil
 GS.DOOR_ARMS = { "300_Sottoji_DoorFsmStateSetA", "300_Sottoji_DoorFsmStateSetB" }
 function GS.door_played(r, now)
     r.scene_done, GS.door_scene_at = true, GS.door_scene_at or now
+    if CFG.marg then CFG.marg.door_look = now + 1.5 end -- (13.9999) both files say how she stands in the scene
     for _, n in ipairs(GS.DOOR_ARMS) do GS.to_spend[n] = true end
     GS.spend_at = -100
     pcall(GS.spend_tick, now)
@@ -43827,6 +43828,7 @@ function GS.serve_scene(key, r, list, now)
     if s.tp_at and now - s.tp_at < 0.6 then return false end -- (the move has to hold first)
     for _ = 1, #list do table.remove(list, 1) end
     GS.door_played(r, now)
+    if CFG.marg then pcall(CFG.marg.door_scene, now) end -- (13.9999)
     pcall(tracer.crumb, "gsync", "door scene on " .. key)
     local ok = pcall(function() return r.fsm:call("setCurrentState(System.String)", "ThinkState") end)
     pcall(tracer.crumb, "clean", "gimmick sync done")
@@ -60489,6 +60491,7 @@ function G.scenes(now)
         if id:match("^c03e6[56]_") then G.ev, G.ev_at, G.mine, G.mine_at = id, now, id, now end
     end
     if mine == "c03e61_00" then G.pushed_at = now end
+    if G.door_look then pcall(G.door_looked, now) end -- (13.9999)
     if mine or theirs then G.scene_at = now end
 end
 -- true while a scene is played by either player, and a moment after it: she is not sent after the other player then (both files: "notices <the other player> (close, 1.1 m)" in the middle of her
@@ -60504,8 +60507,59 @@ function G.gone(name, now)
     if G.left_at and now - G.left_at < 20 and tostring(name):match("^[Ee]m3100") then return true end -- (13.97) she threw me down and left (enemy.GRABBERS)
     return tostring(name):match("^[Ee]m3600") ~= nil and G.mine ~= nil and G.mine:match("^c03e66") ~= nil and G.mine_at ~= nil and now - G.mine_at < 20
 end
+-- (13.9999, 27 Dec, the owner: "Marge is invisible for spider door cutscene") SHE BELONGS TO THE SCENE FROM THE FIRST FRAME. The joiner's file: the host lists her at 6355.6 (its door has just called her), my
+-- copy is taken over with 7 parts off, among them app.CommandActionController, which plays a scene's move on an enemy; 0.1 s later my door is put into the same scene, and only at 6355.9 "my game plays an
+-- event" gave the parts back. The scene (c03e60_00_em3100) started on a body that could not take it. So she is let go before my door is set, and not taken again until the scene is seen running (the
+-- general rule holds her from there). LIKELY, not proven: door_look writes down whether she is drawn, awake, in which action and how far off, in both files, and draws her if she is not.
+G.DOOR_S = 3
+function G.door_scene(now)
+    G.door_at = now
+    for name, d in pairs(enemy.driven) do
+        if tostring(name):match("^[Ee]m3100") then
+            if d.parked_hidden and d.go then -- (put away by the sync: out of sight, perhaps 30 m down)
+                pcall(function()
+                    if d.sunk then d.xf:call("set_Position", d.sunk) end
+                    d.go:call("set_UpdateSelf", true)
+                    d.go:call("set_DrawSelf", true)
+                end)
+            end
+            enemy.let_go(name, d, false)
+            enemy.driven[name] = nil
+            if CFG.eanim then pcall(CFG.eanim.release, name, "her door scene begins here") end
+            G.note("my copy is the scene's before the door plays it")
+            break
+        end
+    end
+end
+function G.door_looked(now)
+    if not G.door_look or now < G.door_look then return end
+    G.door_look = nil
+    local r = G.root()
+    if not r then G.note("her door scene: no body of hers here") return end
+    local up, dr = r.go:call("get_UpdateSelf"), r.go:call("get_DrawSelf")
+    local act, far = "-", "-"
+    pcall(function() act = tostring(enemy.grab_cc(r.go, r.name):call("get_currentActionNo")) end)
+    pcall(function()
+        local p, me = r.go:call("get_Transform"):call("get_Position"), state.local_pos
+        far = string.format("%.1f", math.sqrt((p.x - me.x) ^ 2 + (p.y - me.y) ^ 2 + (p.z - me.z) ^ 2))
+    end)
+    local off = {}
+    for _, c in ipairs(CFG.mold.items(r.go:call("get_Components")) or {}) do
+        pcall(function()
+            local tn = c:get_type_definition():get_full_name()
+            if (tn:find("^app%.") or tn:find("MotionFsm") or tn:find("render%.Mesh$")) and c:call("get_Enabled") == false then off[#off + 1] = tn end
+        end)
+    end
+    G.note(string.format("her door scene, 1.5 s in (my scene: %s): drawn %s, awake %s, action %s, %s m from me, moved by the sync: %s, parts off: %s", tostring(G.my_scene(now)), tostring(dr), tostring(up), act, far,
+        tostring(enemy.driven[r.name] ~= nil), #off > 0 and table.concat(off, " ") or "none"))
+    if G.my_scene(now) == "c03e60_00" then
+        if up == false then r.go:call("set_UpdateSelf", true) end
+        if dr == false then r.go:call("set_DrawSelf", true) end
+    end
+end
 -- JOINER: is Em3600 my own game's now? (c03e65 / c03e66 play on her alone, no player part)
 function G.event_own(name, e, now)
+    if G.door_at and now - G.door_at < G.DOOR_S and tostring(name):match("^[Ee]m3100") then return true end -- (13.9999)
     if not G.ev or not tostring(name):match("^[Ee]m3600") then return false end
     local st = CFG.slow and CFG.slow.story and CFG.slow.story("c03_3_Main")
     if st and st >= 1000 then G.ev = nil return false end
