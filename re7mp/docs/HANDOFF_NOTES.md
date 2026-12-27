@@ -1,5 +1,16 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 27 Dec, Claude A: 13.99996, the birthday fire, scene skip by both, voices, Molded that vanish. Pushed, NOT released, NOT run in a game
+
+Read: the 27 Dec 02:40 pair (build 13.99991) and the 01:24 joiner file. Test: `tools/lua_1399996_voices.py`.
+
+- **The birthday room always burns for the joiner (cause PROVEN):** after a load the host lists every flag that is on (197) and tells them over about 45 s. `OlicanInteract` was on when the list was written, the level switched it off a second later in both games, and the old list switched it on again in the joiner's (2751.9 and 2931.4). The cake asks that flag. Each flag of the list is read again as it goes out (`FG.take_batch`, fresh). It held for ANY flag that went off in that time, so other oddities after a Retry may go with it.
+- **Scene skip (new, `CFG.cutskip`, kind 39 "c|<scene>"):** the game has no skip for scenes played by its figures. Once both press Y in the same scene, both games run 8 times as fast without sound until either player is out of it. Nothing of the scene is left out. Not offered: scenes that wait for a press (`NO`), the DLCs, a lobby of 3 or 4, and when the other one is not in the scene (the speed is the whole game's: a lone host would speed up the joiner's enemies). RISK: something in a scene that counts on real time or on speed 1 (physics) may end wrong; its number then goes into `NO`.
+- **Voices (new, `CFG.pvoice`, kind 95):** hurt (15 health or more), badly hurt (150), healing (50 or more) and a kill, with the chosen character's own sounds, from the other player's body; my own healing and kills I hear too unless I am Ethan. The sound names were found by hashing the names in re7.exe against each character's list, so the numbers are right; that they SOUND without the character's own state is NOT KNOWN: the menu has a "Hear" button for each. Zoe and Clancy need Banned Footage, Chris Not a Hero, Joe End of Zoe. Grandma Eveline, Pete and Andre have none. On the joiner a kill is only noticed if their copy dies in their own game: a guess. Players 3 and 4 hear none of it.
+- **Molded that vanish for a moment:** 01:24 file: 24 times a copy was put away and taken again, 14 of them within 2.6 s. A living one within 30 m now stays 3 s in its last clip (`CFG.molded.just_lost`). In the 02:40 pair all 11 gaps were 14 s or longer: this does NOT help those, and why the host stopped sending them that long is not looked into.
+
+**Read in the next report:** `scene_skip` (log, last_error), `voices` (parts, counts.no_sound, log), `molded_copies.counts.lost_a_moment`, flag counts `catch_gone_off`.
+
 ## 27 Dec, Claude A: 13.99995, third part of the General section: bodies, the bomb in the hand, props. = v0.13 alpha 76 on the owner's word, NOT run in a game
 
 Read: the 27 Dec 00:55 pair and 01:24 recording. Test: `tools/lua_1399995_bodies.py`.
