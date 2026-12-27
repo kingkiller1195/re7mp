@@ -45435,7 +45435,7 @@ function GS.scan_step(now)
                 -- (13.99999, 27 Dec, the owner: "Gave the other player the extra item slots for no reason") ONE NAME, FOUR BACKPACKS. READ in the level's files: sm1857_InventoryExpansionItem_Get stands in the main
                 -- house, the old house, on the ship's deck and inside the ship, all under the same key. The 27 Dec 02:40 pair: each game got "the other player took the backpack" (joiner 593.3, host 241.8) and nobody
                 -- took one in either file: the word was about another backpack, taken long before, told again as its room came in (rest) and kept for an hour. Its place is part of the key now.
-                if (GS.run_on(it.name) or {}).placed then key = base .. "#" .. math.abs(it.x) .. "_" .. math.abs(it.z) end
+                if (GS.run_on(it.name) or {}).placed then key = string.format("%s#%d%05d", base, math.abs(it.x), math.abs(it.z)) end -- (digits only: GS.serve reads the name off it)
                 local r = GS.m[key]
                 if r and r.addr == it.addr then GS.m[key] = nil
                 else
@@ -45604,6 +45604,7 @@ end
 function GS.serve(key, list, now)
     local r = GS.m[key]
     local nm = key:match("([^/#]+)#?%d*$") or key
+    if (not r or not GS.state(r.fsm)) and #list > 0 and (GS.run_on(nm) or {}).ask then pcall(CFG.tvask.far, key, nm, list[#list], now) end -- (13.99999)
     if not r then -- (not in my scene: kept for when it comes in)
         local keep = (GS.run_on(nm) or {}).keep_s or (GS.end_only(nm) or GS.jack_follow(nm)) and GS.END_KEEP_S or GS.LATER_S -- (12.146: Jack's steps wait for the other player's room as long as an end did)
         while #list > 0 and now - list[1].at > keep do table.remove(list, 1) GS.n.later_expired = GS.n.later_expired + 1 end
@@ -59065,6 +59066,26 @@ function CFG.tvask.step1(key, r, s, now)
         if ok then T.n.sat = T.n.sat + 1 end
     end
     return "wait"
+end
+-- (13.99999, SEEN in two copies) THE ROOM OF THE ONE WHO IS ELSEWHERE SLEEPS, so its TV had no state, nothing was served, and just the player who could be asked was not. Asked here without the TV; Y takes them there,
+-- the room wakes, and step1 above goes on with the same question. N: nothing more is asked about this one, and the message waits for the room as before.
+function CFG.tvask.far(key, name, s, now)
+    local T, q = CFG.tvask, CFG.tvask.q
+    if T.past and T.past.key == key and now - T.past.at < 60 then return end
+    if not q or q.key ~= key then
+        if now - s.at > 3 or (s.to and not T.EARLY[s.to] and not tostring(s.to):find("Movie", 1, true) and s.to ~= "VideoStart") then return end -- (old news: their video is over or nearly)
+        T.q, T.keys = { key = key, at = now, who = state.remote_name or CFG.DEFAULT_NAME, hold = T.EARLY[s.to] == true, second = tostring(name):find("^sm1468") ~= nil }, {}
+        T.n.asked = T.n.asked + 1
+        return
+    end
+    q.hold = q.hold and T.EARLY[s.to] == true
+    if q.answer == nil and now - q.at >= T.ASK_S then T.n.late, q.answer = T.n.late + 1, false end
+    if q.answer == false then T.q, T.past, T.last = nil, { key = key, at = now }, "stays where they are" return end
+    if q.answer ~= true then return end
+    s.at = now -- (kept until the room is awake)
+    q.yes_at = q.yes_at or now
+    if now - q.yes_at > T.SIT_S then T.q, T.past, T.n.not_sat, T.last = nil, { key = key, at = now }, T.n.not_sat + 1, "the TV's room did not come in" return end
+    if now - (q.tp_at or -100) >= 2 then q.tp_at = now pcall(CFG.tp.go, now, "you watch too") end
 end
 function CFG.tvask.update(now)
     local T, q = CFG.tvask, CFG.tvask.q
