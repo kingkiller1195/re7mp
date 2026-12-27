@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 27 Dec, Claude A: 13.102, the four findings below fixed. Pushed, NOT released, tried in two copies
+## 27 Dec, Claude A: 13.102, the four findings below fixed. = v0.13 alpha 84 on the owner's word, tried in two copies, no play session yet
 
 | Bug | Cause | Changed | Seen |
 |---|---|---|---|

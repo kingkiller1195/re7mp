@@ -10,10 +10,10 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 27 Dec, Claude A: 13.102 pushed, NOT released (refused scene, hair, downed lines, false alarm). START HERE
+### 27 Dec, Claude A: 13.102 = v0.13 alpha 84 released (refused scene, hair, downed lines, false alarm). START HERE
 
-- HANDOFF_NOTES, first entry. **Next:** the owner's word on alpha 84; then the bug list (rest of General, chapter 5 on).
-- Next free: 13.103, alpha 84 (ask), message kind 96.
+- HANDOFF_NOTES, first entry. **Next:** a real online session on alpha 84; then the bug list (rest of General, chapter 5 on).
+- Next free: 13.103, alpha 85 (ask), message kind 96.
 
 ### 27 Dec, Claude A: alphas 81 to 83 tried further in two copies, four findings (fixed in 13.102)
 

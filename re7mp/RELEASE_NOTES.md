@@ -2,6 +2,25 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 84
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 84. We tried it in two linked copies of the game on one PC, not yet in a normal online session.
+
+**Getting stuck**
+
+- **Fixed: a scene could be refused for your whole next session.** If you closed RE7 within a minute and a half of a scene you were brought to, for example because you were stuck, the mod took it for a crash and did not show you that scene again until the session after. Now only the first 20 seconds count, and going back to the title or a Retry clears it.
+
+**Playing as Mia**
+
+- **Fixed: her own hair could hang in front of your eyes.** It happened wherever the game uses her second outfit.
+
+**On the screen**
+
+- **The "you are down" lines no longer print over each other** when both of you are down, and they are gone once the death screen is up.
+- **No more false alarm about other mods.** The launcher named scripts that come with REFramework for other Resident Evil games. They do nothing in RE7.
+
+**Not tried yet:** 3 or 4 players. Please send a bug report from both players if somebody misses a scene.
+
 ## v0.13 alpha 83
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 83. We tried it in two linked copies of the game on one PC, not yet in a normal online session.
