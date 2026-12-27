@@ -11076,7 +11076,7 @@ end
 function enemy.order_grab(root, GL, now)
     local kind = ((enemy.grabber(root.name) or {}).kinds or enemy.GRAB_KINDS)[tostring(GL.grab):match("^(%a+)_EM") or ""]
     if GL.leg then kind = CFG.legv.kind() end -- (13.9999) the leg scene
-    if GL.no then kind = 0 end -- (13.9999) another action of hers than the one in GRABBERS, see CFG.house.THROW.KINDS
+    if GL.no then kind = GL.kind or 0 end -- (13.9999) another action of hers than the one in GRABBERS, see CFG.house.THROW.KINDS
     if not kind or not enemy.grabber(root.name) or now - (GL.ordered_at or -100) < 0.1 or (CFG.dw and CFG.dw.dead) then return end
     GL.ordered_at = now
     local go, n = root.go, enemy.ordered_grabs
@@ -43163,8 +43163,12 @@ H.THROW = { AGAIN_S = 45, NEAR_M = 3, HOST_M = 5, TRY_S = 3, at = -100, asked = 
 --       KNIFE at the end of the first fight. READ (Em2000Grapple.setFinishFlag, processKnifeRush2ndLoop): she gets there only at 1 point of health or less, with the axe (WeaponID 1) in the player's right hand,
 --       and after three well-timed presses. So for the second player: ordered, health put to 1, and the game's own setFinishFlag called until she is in it, without the presses. No axe in the hand: they are
 --       brought there and see the other one do it. Not in it KILL_S after she took hold: she lets go, so nobody is stabbed for it. As in the game alone, the axe stays in her and leaves the bag.
--- NEITHER WAS RUN IN A GAME.
-H.THROW.KINDS = { S = { tag = "Chapter1Battle1_ThrowStairs", grab = "ThrowStairs_EM", what = "stair throw", again = 45 },
+-- M was SEEN in two copies (13.99998): both held at once, let go within 2 s of each other.
+--   F (13.99998, the owner: "Make sure that full hallway cutscene will play for both") = the third part: she comes again with the knife at the wall and gets it herself (Chapter1Battle1_Finish, action 8). SEEN: the throw and
+--       the hold on the floor played for both, this one for the host alone while the joiner stood free beside it.
+--       kind = the action's Type: with 0 the same order began the stair throw again (seen), with 1 the knife scene.
+H.THROW.KINDS = { F = { tag = "Chapter1Battle1_Finish_EM", grab = "Finish_EM", no = 8, kind = 1, what = "third part (the knife)", again = 8 },
+    S = { tag = "Chapter1Battle1_ThrowStairs", grab = "ThrowStairs_EM", what = "stair throw", again = 45 },
     M = { tag = "Chapter1Battle1_Mount_EM:", grab = "Mount_EM", no = 5, what = "second part (on the floor)", again = 8 },
     A = { tag = "Chapter1Battle2_KnifeRush_EM:RushFinishAxe", grab = "AxeKill_EM", no = 12, what = "end by the axe", again = 45 } }
 H.THROW.KILL_S, H.THROW.WAIT_S, H.THROW.AXE_ID = 6, 5, 1
@@ -43212,6 +43216,10 @@ function H.throw_feet() return give.player_pose(player_object()) end
 function H.throw_here(x, y, z, k) -- both games: my own Mia throws my own player (k: 13.9999, one of THROW.KINDS)
     local now, T = os.clock(), H.THROW
     k = k or "S"
+    if k == "S" and state.role ~= "host" then
+        if H.throw_over() then H.note("Mia's stair throw: it was here already, not again") return false, "done" end
+        H.throw_done()
+    end
     local K = T.KINDS[k]
     local go = scene_object():call("findGameObject(System.String)", "Em2000")
     local why = go == nil and "no Mia here" or CFG.dw and CFG.dw.dead and "I am dead" or (CFG.pstat or {}).downed == true and "I am down" or CFG.busy and CFG.busy.busy and "loading"
@@ -43225,14 +43233,14 @@ function H.throw_here(x, y, z, k) -- both games: my own Mia throws my own player
     local mx, my, mz = H.throw_feet()
     if not mx then return false end
     if (mx - x) ^ 2 + (mz - z) ^ 2 > 1 or math.abs(my - y) > 0.7 then CFG.tp.place(player_object(), x, y + 0.05, z) end
-    local GL = { name = "Em2000", at = now, untilt = now + 8, grab = K.grab, no = K.no, quick = true, both = true, ordered_at = now + 0.15 } -- (ordered_at: the place counts first)
+    local GL = { name = "Em2000", at = now, untilt = now + 8, grab = K.grab, no = K.no, kind = K.kind, quick = true, both = true, ordered_at = now + 0.15 } -- (ordered_at: the place counts first)
     if k == "A" then GL.leaves = true T.kill = { GL = GL, go = go } end -- (leaves: she is taken over again at the end, never left to her own AI while the host's is dead)
     if state.role == "host" then
         CFG.aim.grab_block = CFG.aim.grab_block or {}
         CFG.aim.grab_block.Em2000 = now + 12 -- (she stays on me)
         T.host = { root = { name = "Em2000", go = go }, GL = GL, till = now + T.TRY_S }
     else enemy.grab_local = GL end
-    H.bump(k == "S" and "stair_throws" or k == "M" and "floor_holds" or "axe_kills_ordered")
+    H.bump(k == "S" and "stair_throws" or k == "M" and "floor_holds" or k == "F" and "knife_scenes" or "axe_kills_ordered")
     H.note("Mia's " .. K.what .. ": ordered here too")
     return true
 end
@@ -43353,7 +43361,25 @@ function H.neck_show(now) -- (joiner) the copy: made, waited for, hung on her
         H.note("the axe is in Mia's neck here too (" .. w.joint .. ")")
     end)
 end
+-- (13.99998, seen in two copies) THE STAIR THROW, ONCE. In the joiner's game her brain is off; each hold gives it back for a moment, and it begins at the beginning of the fight (Chapter1Battle1Crawl): the player still lay at the
+-- stairs, in her throw zone, so the knife scene began and she threw them up the stairs again; and one who stood there asked the host for it again every 45 s. After the throw her own question "is he in my throw zone"
+-- (IsTargetInGrappleZoneEvaluator) is answered no in this phase of the story (step 600; the throws of the axe fight are at 800), nobody asks for it and nobody is ordered into it. A load begins anew.
+function H.throw_over() return H.THROW.done == true and CFG.solo.c01_step() == 600 end
+function H.throw_done()
+    local T = H.THROW
+    T.done = true
+    if T.zone_hook == nil then
+        local td = sdk.find_type_definition("app.Em2000.Evaluator.IsTargetInGrappleZoneEvaluator")
+        local m = td and td:get_method("condition")
+        T.zone_hook = m ~= nil and pcall(sdk.hook, m, function() return sdk.PreHookResult.CALL_ORIGINAL end, function(ret)
+            local ok, over = pcall(H.throw_over)
+            if ok and over then T.zone_no = (T.zone_no or 0) + 1 return sdk.to_ptr(0) end
+            return ret
+        end)
+    end
+end
 function H.throw_tell(x, y, z)
+    H.throw_done()
     H.THROW.at = os.clock()
     net_send(enemy.hit.MSG, string.format("t|%.2f|%.2f|%.2f", x, y, z))
 end
@@ -43366,8 +43392,9 @@ function H.throw_heard(kind, rest)
         if state.role ~= "host" then T.pend = { x = x, y = y, z = z, k = k, till = now + T.WAIT_S, next = now } end
         return
     end
+    if kind == "t" and k ~= "" and not T.KINDS[k] then return end -- (13.99998: a part this build does not know is not the first one again)
     if kind == "t" then if state.role ~= "host" then T.asked = now H.throw_here(x, y, z) end return end
-    if state.role ~= "host" or now - T.at < T.AGAIN_S or CFG.solo.c01_step() ~= 600 then return end
+    if state.role ~= "host" or now - T.at < T.AGAIN_S or T.done or CFG.solo.c01_step() ~= 600 then return end
     local go = scene_object():call("findGameObject(System.String)", "Em2000")
     local p = go and go:call("get_Transform"):call("get_Position")
     if not p or (p.x - x) ^ 2 + (p.y - y) ^ 2 + (p.z - z) ^ 2 > T.HOST_M ^ 2 or enemy.grab_part(go, "Em2000"):call("get_isGrapple") == true then
@@ -43398,7 +43425,8 @@ function H.throw_tick(now)
         else enemy.order_grab(h.root, h.GL, now) end
         return
     end
-    if state.role == "host" or now - T.asked < T.AGAIN_S or enemy.grab_local or not peer_present(now) or CFG.solo.c01_step() ~= 600 or CFG.guard.why(now) or (CFG.pstat or {}).downed == true then return end
+    if CFG.busy and CFG.busy.busy then T.done = nil end
+    if state.role == "host" or T.done or now - T.asked < T.AGAIN_S or enemy.grab_local or not peer_present(now) or CFG.solo.c01_step() ~= 600 or CFG.guard.why(now) or (CFG.pstat or {}).downed == true then return end
     local x, y, z = H.throw_feet()
     local go = x and scene_object():call("findGameObject(System.String)", "Em2000")
     if not go or not enemy.driven.Em2000 then return end
@@ -43433,7 +43461,7 @@ function H.hold(name, tag, x, z) -- (both games: the host reads her hold, the jo
     if state.role == "host" and tk == "S" then -- (13.9995) she has me (or the stand-in: then the joiner is told by A.rg.tell)
         local T, now = H.THROW, os.clock()
         local mx, my, mz = H.throw_feet()
-        if mx and now - T.at >= T.AGAIN_S and not (CFG.aim.grab_watch or {})[name] and (mx - x) ^ 2 + (mz - z) ^ 2 < 2.5 ^ 2 then
+        if mx and not T.done and now - T.at >= T.AGAIN_S and not (CFG.aim.grab_watch or {})[name] and (mx - x) ^ 2 + (mz - z) ^ 2 < 2.5 ^ 2 then
             H.note("Mia's stair throw: she has me: the joiner is told")
             H.throw_tell(mx, my, mz)
         end
@@ -43759,8 +43787,13 @@ function H.wet_parts(list) -- the cloth parts of their body: number of the mater
                         local nm = tostring(as_text(k.mc:call("getMaterialVariableName", m, v)) or "")
                         if nm == "Roughness" then vars[#vars + 1] = { m = m, v = v, was = tonumber(CFG.bday.getter():call(k.mc, m, v)) } end
                         if nm == "BaseColor" then
-                            local c = H.wet_color():call(k.mc, m, v)
-                            vars[#vars + 1] = { m = m, v = v, was = { c.x, c.y, c.z, c.w }, color = true }
+                            -- (13.99998, SEEN in two copies: "attempt to index a nil value" here, so no clothes ever got wet) of two methods that differ only in what they return the script is given one, the
+                            -- one that answers a single number (the red). 1 = not tinted (Ethan's, all of them): darkened from white. A tinted cloth keeps its colour and only gets the shine.
+                            local get = H.wet_color()
+                            local c = get and get:call(k.mc, m, v)
+                            local red = not c and tonumber(CFG.bday.getter():call(k.mc, m, v))
+                            if c then vars[#vars + 1] = { m = m, v = v, was = { c.x, c.y, c.z, c.w }, color = true }
+                            elseif red and math.abs(red - 1) < 0.001 then vars[#vars + 1] = { m = m, v = v, was = { 1, 1, 1, 1 }, color = true } end
                         end
                     end
                 end
@@ -44154,7 +44187,30 @@ GS.VIA_STEP = { { "50_JackEncounter", "newstateF17B18DE", "State00", true }, { "
     -- moment only) -> StateCheck (empty; the wall's and the axe fight's scripts wait for it). The owner's 26 Dec file, as the joiner: "newstateB1F2F05C -> StateCheck: told" (1335.2, the look missed state00),
     -- and the host was in the axe fight 1.3 s later without the scene; the time the look caught state00 (1852.5) both played it. Told StateCheck, mine is put in state00 and runs on by itself. NOT RUN in a game.
     { "800_2ndBattle_EventStart_ADE_Event_Obj", "StateCheck", "state00" } }
+-- (13.99998, 27 Dec, the owner: "the mia wall throw keeps happening for the joiner, sort it") THE WALL THROW, ONCE. Its starter waits in B1F2F05C for the player to walk in. The joiner can get the scene without it (the story sync plays
+-- c01e04_00 by hand): the starter then stood there still waiting, and each time the joiner came past it, or the row above put it in state00, they were thrown through the wall again. READ in the level file and the code; what the
+-- owner had is not in a report. Now: once the scene ran in this game (since the last load), the starter is moved on to StateCheck, where the wall and the axe fight go on from, and state00 is never set again.
+GS.WALL = { NAME = "800_2ndBattle_EventStart_ADE_Event_Obj", SCENE = "c01e04_00", AFTER_S = 1, at = -100 }
+function GS.wall_ran(now) -- did the scene begin here (and is it more than AFTER_S ago)
+    local t = CFG.story.ran_here and CFG.story.ran_here[GS.WALL.SCENE]
+    return t ~= nil and now - t > GS.WALL.AFTER_S
+end
+function GS.wall_once(now)
+    local W = GS.WALL
+    if now - W.at < 0.25 then return end
+    W.at = now
+    if not GS.wall_ran(now) or CFG.busy and CFG.busy.busy then return end
+    for key, r in pairs(GS.m) do
+        if r.name == W.NAME and tostring(GS.state(r.fsm)):find("B1F2F05C", 1, true) and GS.has(r.fsm, "StateCheck") then
+            local ok = GS.put(r.fsm, "StateCheck")
+            r.forced_to, r.forced_at = "StateCheck", now
+            GS.n.wall_once = (GS.n.wall_once or 0) + 1
+            if GS.n.wall_once <= 5 then GS.note(key .. ": the wall throw has played here already, its starter does not wait for me any more" .. (ok and "" or " (failed)")) end
+        end
+    end
+end
 function GS.via_step(name, to, cur, fsm)
+    if tostring(name) == GS.WALL.NAME and (to == "state00" or to == "StateCheck") and GS.wall_ran(os.clock()) then return "StateCheck" end
     for _, v in ipairs(GS.VIA_STEP) do
         if to == v[2] and (cur ~= v[3] or v[4]) and tostring(name):find(v[1], 1, true) then
             if GS.has(fsm, v[3]) then return v[3] end -- (13.51: by its real name)
@@ -45608,6 +45664,7 @@ function GS.update(now)
     GS.at = now
     if CFG.busy and CFG.busy.busy then GS.forget_all() GS.to_spend = {} if CFG.chair then CFG.chair.forget() end if CFG.laptop then CFG.laptop.forget() end if CFG.pc then CFG.pc.forget() end return end
     pcall(GS.spend_tick, now) -- (13.54)
+    do local okw, errw = pcall(GS.wall_once, now) if not okw then GS.n.wall_errors, GS.last_error = (GS.n.wall_errors or 0) + 1, tostring(errw):sub(1, 140) end end -- (13.99998)
     if GS.corpse_look then pcall(GS.corpse_tick, now) end -- (13.50)
     pcall(GS.scan_step, now)
     GS.read(now)
@@ -62992,6 +63049,7 @@ function AC.hand_step()
     local k
     for _, kid in ipairs(CFG.body and CFG.body.kids or {}) do if kid.name == "pl0020" and kid.mc then k = kid end end -- (13.50: it was pl0010, the right hand)
     if k ~= AC.hand then AC.hand, AC.hand_orig, AC.hand_mask = k, nil, nil end -- (a new body: its own parts are what it shows now)
+    AC.stump = k == nil and AC.theirs == true -- (13.99998, see AC.joints)
     if k == nil then return end
     local want = AC.theirs == true and AC.their_mask ~= nil and AC.their_mask >= 0 and AC.their_mask or nil
     if want == nil and AC.hand_mask == nil then return end
@@ -63009,6 +63067,23 @@ function AC.hand_step()
     if back then AC.n.hand_back = AC.n.hand_back + 1 else AC.n.hand_set = AC.n.hand_set + 1 end
     AC.note(back and "the stand-in's left hand shows its own parts again" or string.format("the stand-in's left hand shows the other player's cut arm (parts mask %d of %d parts)", want, n))
 end
+-- (13.99998, 27 Dec, the owner: "I want all the custom models to be able to get their hand cut off by mia in the guest house") EVERY OTHER CHARACTER IS ONE PIECE, with no hand part to take off. They all have Ethan's skeleton, so the
+-- hand's joint is made nothing, every frame just before drawing (the clip writes it again): the arm ends at the cuff. SEEN in two copies with Jack: the left hand gone, the axe still in the right one.
+function AC.shrink(xf, joint, v)
+    local j = xf and xf:call("getJointByName", joint)
+    if j then j:call("set_LocalScale", Vector3f.new(v, v, v)) end
+end
+function AC.joints()
+    if not AC.stump and not AC.stump_was then return end
+    local B = CFG.body
+    if CFG.busy and CFG.busy.busy or not (B and B.go and B.xf) then AC.stump_was = nil return end
+    local v = AC.stump and 0.001 or 1
+    AC.shrink(B.xf, "L_Hand", v)
+    for _, k in ipairs(B.kids or {}) do if k.xf and not k.waiting then pcall(AC.shrink, k.xf, "L_Hand", v) end end
+    if AC.stump and not AC.stump_was then AC.note("the stand-in's left hand is off (this character is one piece)") end
+    AC.stump_was = AC.stump or nil
+end
+if re.on_pre_application_entry then re.on_pre_application_entry("PrepareRendering", function() pcall(AC.joints) end) end
 function AC.update(now)
     if not AC.on or now - AC.at < AC.EVERY then return end
     AC.at = now
@@ -64967,7 +65042,10 @@ end
 -- game's own files (CFG.who.LIST, files = true). My Ethan is not touched: his skeleton carries the camera, the weapon, the wounds and the game's own scripts. A second body without a head is hung on his joints
 -- (set_SameJointsConstraint, 156 of 156 fit) and only the drawing of his skin is off: via.render.Mesh.set_Enabled, not the object, which would take the gun with it.
 -- A model is made twice the first time: the first one is parked under the level until its files are in (never ready, or a checked pattern for textures, before). ETHAN IS BACK for a cutscene, a load, the title,
--- a tape or an episode as somebody else, a headset, a hurt leg, a cut-off hand, while I spectate, and for good after ERRORS_MAX errors.
+-- a tape or an episode as somebody else, a headset, a hurt leg, while I spectate, and for good after ERRORS_MAX errors.
+-- (13.99998, 27 Dec, the owner: "all of the custom models should replace your own player model like Zoe and Jack and marguerite does") EVERY CHARACTER BUT ETHAN: Mia, Clancy, Chris, Zoe, Joe, Pete and Andre too, with the parts their
+-- body is made of (hands, hair). What has a head gets its joint made nothing before each frame, or it would sit in front of the camera. A CUT HAND no longer brings Ethan back: the character's own hand is made nothing the
+-- same way and Ethan's left arm, which shows the wound, is left on.
 ----------------------------------------------------------------------------------------------
 CFG.myself = { on = true, FILE = "re7mp_myself.json", EVERY = 0.25, WARM_S = 3, WAIT_S = 12, ERRORS_MAX = 5, BAD_MAX = 2, bad = {}, warm = {}, off = {}, at = -100, n = { made = 0, shown = 0, back = 0, errors = 0 }, why = "nobody chosen" }
 do
@@ -64983,7 +65061,7 @@ function S.want(now, player)
     if CFG.busy and CFG.busy.busy or CFG.body.on_title(now) then return nil, "a load or the title", true end
     if not S.on then return nil, "switched off" end
     local c = CFG.who.entry(CFG.who.choice)
-    if not c or not c.files then return nil, "nobody chosen" end
+    if not c or c.key == "ethan" then return nil, "nobody chosen" end
     if not player then return nil, "no player" end
     if CFG.who.playing() ~= "ethan" then return nil, "not Ethan right now" end
     if CFG.guard and CFG.guard.cutscene(now) == true then return nil, "a cutscene" end
@@ -64992,9 +65070,11 @@ function S.want(now, player)
     if okv and hmd == true then return nil, "a headset" end
     local mc = S.parts(player)
     if mc and (tonumber(mc:get_field("LegState")) or 0) ~= 0 then return nil, "my leg is hurt" end
-    -- (13.999) seen in a running game: with the hand cut off the character's whole hand grew back
-    if CFG.armcut.read_mine() == true or mc and ((tonumber(mc:get_field("LHandState")) or 0) ~= 0 or mc:get_field("IsRArmCut") == true) then return nil, "my hand is cut off" end
-    local e = CFG.load.KNOWN[CFG.ids.family(c.models[1]) or ""]
+    -- (13.999) seen in a running game: with the hand cut off the character's whole hand grew back (13.99998: see S.joints; the right hand is only ever cut in the tape of somebody else)
+    if mc and mc:get_field("IsRArmCut") == true then return nil, "my hand is cut off" end
+    S.cut = CFG.armcut.read_mine() == true
+    local e = c.files and CFG.load.KNOWN[CFG.ids.family(c.models[1]) or ""] or not c.files and CFG.load.entry(c.models[1]) or nil
+    S.headless, S.more = not c.files, not c.files and e and e.parts or {}
     if S.chosen ~= CFG.who.choice then S.chosen, S.bad = CFG.who.choice, {} end -- (chosen anew: tried anew)
     if e and (S.bad[e.body] or 0) >= S.BAD_MAX then return nil, "the files are not in this game" end
     return e and e.body, "shown"
@@ -65008,7 +65088,9 @@ function S.skin(player, draw) -- draw: my Ethan's own skin
     local mc = S.parts(player)
     for _, f in ipairs({ "UpperBodyMesh", "LowerBodyMesh", "LArmMesh", "RArmMesh" }) do
         local m = mc and mc:get_field(f)
-        if m and m:call("get_Enabled") == true then
+        if m and f == "LArmMesh" and S.cut then
+            if S.off[m:get_address()] then S.off[m:get_address()] = nil m:call("set_Enabled", true) end
+        elseif m and m:call("get_Enabled") == true then
             m:call("set_Enabled", false)
             S.off[m:get_address()] = m
         end
@@ -65019,24 +65101,59 @@ function S.drop(gone) -- gone: the scene took the objects
     S.b = nil
     if gone then S.off = {} return end
     pcall(S.skin, nil, true)
-    if b then pcall(function() sdk.find_type_definition("via.GameObject"):get_method("destroy(via.GameObject)"):call(nil, b.go) end) end
+    for _, k in ipairs(b and b.all or {}) do S.away(k) end
 end
-function S.make(path, now)
+-- (13.99998, SEEN: both copies crashed 3 s after Mia was chosen, when the first set of her five parts was thrown away) A PIECE THAT IS STILL LOADING IS NEVER DESTROYED: it is left, not drawn, under the level.
+function S.away(k)
+    if CFG.body.part_ready(k.mc) and #(S.more or {}) == 0 then
+        pcall(function() sdk.find_type_definition("via.GameObject"):get_method("destroy(via.GameObject)"):call(nil, k.go) end)
+        return
+    end
+    pcall(function() k.xf:call("set_SameJointsConstraint", false) k.xf:call("set_Parent", nil) k.xf:call("set_Position", Vector3f.new(0, -10000, 0)) end)
+    pcall(k.go.call, k.go, "set_DrawSelf", false)
+    S.n.left = (S.n.left or 0) + 1
+end
+function S.piece(b, path, name) -- one mesh of it, parked under the level
     local B = CFG.body
-    local p, why = CFG.load.part(path, "re7mp_me")
+    local p, why = CFG.load.part(path, name)
     if not p or not p.material then error("no files: " .. tostring(why or "material")) end
-    local go, w2 = B.create("re7mp_me")
+    local go, w2 = B.create(name)
     if not go then error(w2) end
-    local b = { go = go, path = path, at = now, xf = go:call("get_Transform") }
-    S.b = b -- (from here on it is taken away again whatever happens)
-    b.xf:call("set_Position", Vector3f.new(0, -10000, 0))
-    b.mc = go:call("createComponent", sdk.typeof("via.render.Mesh"))
-    local a = B.give_resource(b.mc, { "setMesh", "set_Mesh" }, p.holder, { "getMesh", "get_Mesh" }, true)
-    local m = B.give_resource(b.mc, { "setMaterial", "set_Material" }, p.material, { "get_Material", "getMaterial" }, true)
+    local k = { go = go, xf = go:call("get_Transform") }
+    b.all[#b.all + 1] = k
+    k.xf:call("set_Position", Vector3f.new(0, -10000, 0))
+    k.mc = go:call("createComponent", sdk.typeof("via.render.Mesh"))
+    local a = B.give_resource(k.mc, { "setMesh", "set_Mesh" }, p.holder, { "getMesh", "get_Mesh" }, true)
+    local m = B.give_resource(k.mc, { "setMaterial", "set_Material" }, p.material, { "get_Material", "getMaterial" }, true)
     if not a or not m then error("the mesh or its material was not taken") end
     -- (the owner: "gun displays over zoes hand best way to see it is to block") drawn as Ethan's own skin is: IgnoreDepth puts it in the first-person layer with the gun and the watch, which lay over the hands without
     -- it; no shadow of its own (his separate shadow meshes stay on)
-    for k, v in pairs({ set_IgnoreDepth = true, set_DrawShadowCast = false, set_DrawRaytracing = false }) do pcall(b.mc.call, b.mc, k, v) end
+    for f, v in pairs({ set_IgnoreDepth = true, set_DrawShadowCast = false, set_DrawRaytracing = false }) do pcall(k.mc.call, k.mc, f, v) end
+    return k
+end
+function S.joints() -- every frame, before it is drawn
+    local b = S.b
+    if not (b and b.on) or CFG.busy and CFG.busy.busy then return end
+    if S.headless then for _, k in ipairs(b.all) do pcall(CFG.armcut.shrink, k.xf, "Head", 0.001) end end
+    if S.cut or b.cut then
+        for _, k in ipairs(b.all) do pcall(CFG.armcut.shrink, k.xf, "L_Hand", S.cut and 0.001 or 1) end
+        b.cut = S.cut or nil
+    end
+end
+if re.on_pre_application_entry then re.on_pre_application_entry("PrepareRendering", function() pcall(S.joints) end) end
+function S.make(path, now)
+    local b = { path = path, at = now, all = {} }
+    S.b = b -- (from here on it is taken away again whatever happens)
+    local k = S.piece(b, path, "re7mp_me")
+    b.go, b.xf, b.mc = k.go, k.xf, k.mc
+    for i, q in ipairs(S.more or {}) do -- (a part that does not load is left out: some are guesses, see CFG.pack.ENTRY)
+        local n = #b.all
+        local ok, err = pcall(S.piece, b, q, "re7mp_me" .. i)
+        if not ok then
+            S.last_part = q .. ": " .. tostring(err):sub(1, 80)
+            if #b.all > n then S.away(table.remove(b.all)) end
+        end
+    end
     S.n.made = S.n.made + 1
 end
 function S.step(now)
@@ -65049,7 +65166,7 @@ function S.step(now)
     S.player = addr
     local b = S.b
     if not path then
-        if b and b.on then b.on = nil b.go:call("set_DrawSelf", false) S.n.back = S.n.back + 1 end
+        if b and b.on then b.on = nil for _, k in ipairs(b.all) do k.go:call("set_DrawSelf", false) end S.n.back = S.n.back + 1 end
         S.skin(player, true)
         if b and (why == "nobody chosen" or why == "switched off") then S.drop() end
         return
@@ -65059,7 +65176,7 @@ function S.step(now)
     if not b.joined then
         local ready = CFG.body.part_ready(b.mc)
         if not S.warm[path] then -- the first one only loads the files
-            if now - b.at >= S.WARM_S then S.warm[path] = true S.drop() end
+            if now - b.at >= S.WARM_S and (ready or now - b.at >= S.WAIT_S) then S.warm[path] = true S.drop() end
             return
         end
         if not ready then
@@ -65071,17 +65188,25 @@ function S.step(now)
             return
         end
         local shared = CFG.body.shared_joints(b.xf, player:call("get_Transform"))
-        if (tonumber(shared) or 0) < 100 then error("only " .. tostring(shared) .. " joints fit") end
-        b.xf:call("set_Parent", player:call("get_Transform"))
-        b.xf:call("set_LocalPosition", Vector3f.new(0, 0, 0))
-        b.xf:call("set_LocalRotation", Quaternion.new(1, 0, 0, 0))
-        b.xf:call("set_SameJointsConstraint", true)
+        if (tonumber(shared) or 0) < 60 then error("only " .. tostring(shared) .. " joints fit") end
+        for i = #b.all, 2, -1 do -- (a part not ready by now: given WAIT_S more from the body's own start, then left out)
+            if not CFG.body.part_ready(b.all[i].mc) then
+                if now - b.at < S.WAIT_S then return end
+                S.away(table.remove(b.all, i))
+            end
+        end
+        for _, k in ipairs(b.all) do
+            k.xf:call("set_Parent", player:call("get_Transform"))
+            k.xf:call("set_LocalPosition", Vector3f.new(0, 0, 0))
+            k.xf:call("set_LocalRotation", Quaternion.new(1, 0, 0, 0))
+            k.xf:call("set_SameJointsConstraint", true)
+        end
         b.joined = true
         return -- (its joints follow from the next frame on; shown at the next look)
     end
     if not b.on then
         b.on = true
-        b.go:call("set_DrawSelf", true)
+        for _, k in ipairs(b.all) do k.go:call("set_DrawSelf", true) end
         S.n.shown = S.n.shown + 1
     end
     S.skin(player, false) -- (again and again: the game switches its own parts on when Ethan's state changes)
@@ -65095,7 +65220,7 @@ function S.tick(now)
     pcall(S.drop)
     if S.n.errors >= S.ERRORS_MAX then S.dead = true say("my own body stays Ethan's: " .. S.last_error) end
 end
-function S.report() return { about = "13.997: my own body as the character I play as", on = S.on, why = S.why, shown = S.b ~= nil and S.b.on == true, stopped = S.dead, last_error = S.last_error, counts = S.n } end
+function S.report() return { about = "13.997: my own body as the character I play as", on = S.on, why = S.why, shown = S.b ~= nil and S.b.on == true, pieces = S.b and #S.b.all or 0, part_left_out = S.last_part, hand_cut = S.cut, stopped = S.dead, last_error = S.last_error, counts = S.n } end
 if re.on_script_reset then re.on_script_reset(function() pcall(S.drop) end) end
 end
 

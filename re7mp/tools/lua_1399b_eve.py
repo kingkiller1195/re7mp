@@ -9,7 +9,7 @@ def ok(c, what):
 L = lupa.LuaRuntime(unpack_returned_tuples=True)
 L.execute('''tracer = { crumb = function() end } enemy = { remote = {} } function scene_object() return {} end
 CFG = { story = { my_chapter = function() return 5 end }, mold = { points = {}, small = function(n) return n:match("^Em[45]") end, molded = function(n) return n:match("^Em4") end, read_points = function() return CFG.mold.points end },
-  molded = { MAX = 8, MAX_BUGS = 16, copies = {}, dead_ids = {}, refused = {}, want = {}, asked_at = {}, kept = {}, REFUSE_FOR = 60, REASK_AFTER = 30, ASK_FOR = 20, n = { released = 0, repooled = 0 }, lines = {},
+  molded = { MAX = 8, MAX_BUGS = 16, copies = {}, dead_ids = {}, mine = {}, refused = {}, want = {}, asked_at = {}, kept = {}, REFUSE_FOR = 60, REASK_AFTER = 30, ASK_FOR = 20, n = { released = 0, repooled = 0 }, lines = {},
     note = function(t) CFG.molded.lines[#CFG.molded.lines + 1] = t end, take = function(name, id, p) CFG.molded.copies[name] = { addr = p.inst.a, xf = {} } end, weight_back = function() end } }
 function xf(alive, parent) local x = { alive = alive, parent = parent, sets = 0 }
   function x:call(m, v) if m == "get_GameObject" then if not self.alive then error("InvalidOperationException") end return { call = function() return true end } elseif m == "get_Parent" then return self.parent elseif m == "set_Parent" then self.sets = self.sets + 1 self.parent = v end end return x end
