@@ -10,7 +10,11 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 28 Dec, Claude B: 13.116, NOT released: three Molded as locked characters. Next free: 13.117, alpha 87 (ask), message kind 97.
+### 28 Dec, Claude C: 13.117 = v0.13 alpha 87, with 13.110 to 13.116 (the owner said to release it). START HERE
+- HANDOFF_NOTES, first entry. **Next:** a real session with two players on alpha 87 (run warning, "Played on", case files); then step 4 of docs/UNLOCKS.md.
+- Next free: 13.118, alpha 88 (ask), message kind 97.
+
+### 28 Dec, Claude B: 13.116, NOT released: three Molded as locked characters. (next free: above)
 
 ### 28 Dec, Claude B: 13.115, NOT released: the safeguard for runs. (next free: above)
 
@@ -20,7 +24,7 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ### 28 Dec, Claude B: 13.110, NOT released: messages keep their order after a reconnect. (next free: above)
 
-### 28 Dec, Claude B: 13.109 = v0.13 alpha 86, with 13.105 to 13.108 (the owner said to release it). START HERE
+### 28 Dec, Claude B: 13.109 = v0.13 alpha 86, with 13.105 to 13.108 (the owner said to release it).
 - VR support and Install / update are on the Play page. (next free: above)
 
 ### 28 Dec, Claude B: 13.108 pushed, NOT released (the launcher's new window)

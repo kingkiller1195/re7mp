@@ -199,7 +199,8 @@ SavedInfo read_saved_info(const fs::path& file) {
     i.have = true;
     return i;
 }
-std::string save_stamp(const SaveRow& row) { return std::to_string(row.when.time_since_epoch().count()); }
+// (13.117) the cast: the release's compiler (zig, libc++) counts file times in 128 bits, for which there is no to_string: "ambiguous", the release build failed. 64 bits hold the value.
+std::string save_stamp(const SaveRow& row) { return std::to_string(static_cast<long long>(row.when.time_since_epoch().count())); }
 bool note_saved_info(const SavedInfo& info, const std::vector<SaveRow>& rows, CoopManifest& notes) {
     if (!info.have) return false;
     bool any = false;

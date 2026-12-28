@@ -1,5 +1,15 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.117 (28 Dec 2026) = v0.13 alpha 87: the release build of 13.114 did not compile
+
+Released with 13.110 to 13.116.
+
+- Found by running `tools/build_windows_zig.sh` before the push: `save_stamp` in `coop_folder.cpp` called `std::to_string` on a file time, which zig's library counts in 128 bits ("ambiguous"). Visual Studio and g++ do not show it. Now cast to 64 bits; the text of the stamp is the same with Visual Studio.
+- Checked: the zig build makes the exe, the C++ tests, the script checks, `lua_13114_runs.py`, `lua_13115_safeguard.py`.
+- NOT tried: this exe on Windows, "Played on" in a real session with it, and all that the entries of 13.110 to 13.116 name as not seen.
+- A launcher change is worth a zig build before it is called ready: `pip install ziglang`, works on Linux in a few minutes.
+- Read next: the launcher log and `run_record` in debug.json when a save says "not tracked" and should not.
+
 ## 13.116 (28 Dec 2026): three Molded as locked characters
 
 Step 3 of docs/UNLOCKS.md (what was measured and decided is there). Nobody can choose them yet; no rewards.

@@ -2,6 +2,27 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 87
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 87. Most of this was tried in one running game or in the launcher's preview, not yet by two real players online.
+
+**Connection**
+
+- **Fixed: after a short connection drop, messages could arrive in the wrong order.** Something your partner had just opened could then show as closed again. Both of you need this version for the full fix.
+
+**Co-op saves and balancing**
+
+- **Co-op saves now say what they were played on** (balancing and difficulty), in the game's Load list and in the launcher's Co-op saves window. Older saves say "not tracked".
+- **A run remembers the easiest setting you really played it on.** If the balancing or difficulty is made easier during a run, the game warns you first: set it back within 30 seconds of play and nothing changes. The launcher also asks the host before it makes a run easier. This is for rewards that come later.
+- **Fixed: new installs started on "Custom" balancing without the extra supplies.** They now start on "Two players". If your launcher shows "Custom" and you never chose that, please pick a preset yourself.
+
+**Characters**
+
+- **Every character has a case file** beside the list: who they are, what the others see, and what changes for you. "Add your own pictures..." lets you put your own photos there.
+- **Three Molded are in the list, still locked.** You will earn them by beating the game; that part is not in this version yet.
+
+**Not tried yet:** two real players with the run warning, the case files in a normal session, and a real connection drop over Steam. If a save says it was played on something wrong, please send your report.
+
 ## v0.13 alpha 86
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 86. We tried the Not a Hero fixes in two linked copies of the game on one PC, not yet in a normal online session.
