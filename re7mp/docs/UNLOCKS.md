@@ -6,7 +6,7 @@ The owner's idea: beat the game on a balancing preset and earn a Molded to play 
 |---|---|
 | Two players preset | Molded |
 | Nightmare preset, Normal | shielded Molded (which model: to be looked up) |
-| Nightmare preset, Madhouse | fat Molded, scaled down |
+| Nightmare preset, Madhouse | fat Molded |
 
 A harder run earns the easier rewards too.
 
@@ -47,3 +47,8 @@ A harder run earns the easier rewards too.
 - **Normal and fat: walk, and hold a gun out in front** (right hand 1.3 m high, 0.55 m forward, state "gunwalk"). The gun hangs on R_Hand as `W.pick_joint` does already: same place and angle as on Ethan (R_Wep has no offset to R_Hand). Fat: 29 of the 158 joints.
 - **Too big, as the owner said:** drawn 1.97 m (normal) and 1.99 m (fat) tall, 1.2 m wide; Ethan 1.65 and 0.81. At 0.85: 1.70 m. `B.scale` scales the gun too: its own scale has to be 1 / size and its place divided by the size (tried in the running copy: `private-tests/twin/mgun.lua`, `show.lua`).
 - Not seen yet: aiming itself, crouching, being down, a real second player. Shielded: still no model found.
+
+### Decided by the owner (28 Dec, looking at both in the running copy)
+- **Size: 100 % for both, no scaling** (85 % was too small; 92 % tried). Drawn 1.97 m and 2.0 m tall. So the gun needs no handling of its own either.
+- To build it: `CFG.load.KNOWN` has em4000 already, add em4200 (`em4200/em4200/em4200.mesh`); two rows in `CFG.who.LIST`, `character.hpp` and `character_card.hpp`; for the others only (own hands stay Ethan's: no fingers).
+- Still open: feet 5 cm under the ground point (the owner did not mention them), door frames, aiming, crouching, being down, a real second player, the shielded one's model.
