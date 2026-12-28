@@ -1,5 +1,9 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.109 (28 Dec 2026): VR support and Install / update on the Play page
+
+The owner: "a bit hidden and people may get confused/lost". Both left the Settings page (`place_controls` in `src/gui_look.inl`); the rows under Start moved closer together. Looked at in the preview, dark, at 100 %. NOT tried: installing the VR add-on from there in a real folder.
+
 ## 13.108 (28 Dec 2026): the launcher's new window (evidence tapes)
 
 The owner: "im considering making it look less like a random windows exe". They tried three looks in a preview and chose the evidence tapes; Resident Evil 8 got a look of its own (old books on cold stone), and the picture behind the heading stayed at their wish.

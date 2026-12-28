@@ -69,7 +69,7 @@ Heading heading_of(int page) {
     switch (page) {
         case 2: return {L"Resident Evil 8", L"co-op by croissant"};
         case 3: return {L"BioRand 7", L"randomizer"};
-        case 4: return {L"Settings", L"folders, updates, VR"};
+        case 4: return {L"Settings", L"folders and updates"};
         case kPageChar: return {L"Character", L"who you play as"};
         case kPageRules: return {L"Rules", L"death, revives, health bars"};
         case kPageSaves: return {L"Saves", L"your co-op saves"};
@@ -610,19 +610,24 @@ void place_controls() {
     put(IDC_INVITE, 1, kX + 200, 347, 140, 28);
     put(IDC_GIVE_HOST, 1, R - 190, 347, 190, 28, A_X);
     put(IDC_START, 1, kX, 386, W, 62, A_W);
-    put(IDC_BAL_MAIN, 1, kX, 464, 236, 22);
-    put(IDC_SPEEDRUN, 1, kX + 250, 464, 320, 22);
-    for (int i = 0; i < 4; ++i) put(IDC_CHIP + i, 1, kX + i * (W + 8) / 4, 496, (W + 8) / 4 - 8, 30);
-    put(label_named(L"Game hook:"), 1, kX, 546, 80, 20);
-    put(IDC_ST_HOOK, 1, kX + 84, 546, W - 84, 20, A_W);
-    put(IDC_ROW_LBL, 1, kX, 576, 80, 20);
-    put(IDC_ST_PKTS, 1, kX + 84, 576, W - 84, 20, A_W);
-    put(IDC_ROW_BAR, 1, kX + 84, 574, W - 84 - 150, 22, A_W);
-    put(IDC_ROW_BTN, 1, R - 142, 572, 142, 26, A_X);
-    put(label_named(L"Updates:"), 1, kX, 608, 80, 20);
-    put(IDC_UPD_ST, 1, kX + 84, 608, W - 84 - 150, 20, A_W);
-    put(IDC_UPD_BAR, 1, kX + 84, 606, W - 84 - 150, 22, A_W);
-    put(IDC_UPD_BTN, 1, R - 142, 604, 142, 28, A_X);
+    put(IDC_BAL_MAIN, 1, kX, 460, 236, 22);
+    put(IDC_SPEEDRUN, 1, kX + 250, 460, 320, 22);
+    // (13.109, the owner: "the vr support and install/ update should be on the play section since its a bit hidden and people may get confused/lost")
+    put(IDC_FUT_VR, 1, kX, 488, 130, 22);
+    put(IDC_STRIP_NOTE, 1, kX + 250, 491, 230, 20);
+    put(IDC_FUT_VR_LINK, 1, R - 240, 485, 240, 28, A_X);
+    for (int i = 0; i < 4; ++i) put(IDC_CHIP + i, 1, kX + i * (W + 8) / 4, 520, (W + 8) / 4 - 8, 30);
+    put(label_named(L"Game hook:"), 1, kX, 562, 80, 20);
+    put(IDC_ST_HOOK, 1, kX + 84, 562, W - 84, 20, A_W);
+    put(IDC_ROW_LBL, 1, kX, 588, 80, 20);
+    put(IDC_ST_PKTS, 1, kX + 84, 588, W - 84, 20, A_W);
+    put(IDC_ROW_BAR, 1, kX + 84, 586, W - 84 - 150, 22, A_W);
+    put(IDC_ROW_BTN, 1, R - 142, 583, 142, 26, A_X);
+    put(label_named(L"Updates:"), 1, kX, 618, 80, 20);
+    put(IDC_UPD_ST, 1, kX + 84, 618, W - 84 - 320, 20, A_W);
+    put(IDC_UPD_BAR, 1, kX + 84, 616, W - 84 - 320, 22, A_W);
+    put(IDC_UPD_BTN, 1, R - 142, 614, 142, 28, A_X);
+    put(IDC_INSTALL, 1, R - 312, 614, 162, 28, A_X);
     // Character: the list is always open here; the drop-down it stands for is hidden
     put(IDC_PLAYAS, 99, kX, 114, 300, 420);
     put(g.playas_note, kPageChar, kX, 116, W, 22, A_W);
@@ -639,12 +644,8 @@ void place_controls() {
     put(IDC_COOP_SAVES, kPageSaves, kX, 148, 180, 34);
     retire(GetDlgItem(g.hwnd, IDC_SAVES_LBL));
     // Settings (the folder rows are there already)
-    put(IDC_STRIP_NOTE, 4, kX + 204, 352, 260, 20);
-    put(IDC_FUT_VR, 4, kX, 350, 190, 22);
-    put(IDC_FUT_VR_LINK, 4, R - 240, 347, 240, 28, A_X);
-    put(IDC_UPD_AUTO, 4, kX, 386, 320, 22);
-    put(IDC_ALPHA_BTN, 4, R - 240, 383, 240, 28, A_X);
-    put(IDC_INSTALL, 4, kX, 424, 180, 32);
+    put(IDC_UPD_AUTO, 4, kX, 350, 320, 22);
+    put(IDC_ALPHA_BTN, 4, R - 240, 347, 240, 28, A_X);
     // every page: the menu, the title bar, the state, the status line
     const struct { int id; const wchar_t* text; int y; } menu[] = {{IDC_TAB_RE7, L"Play", 48}, {IDC_NAV_CHAR, L"Character", 88}, {IDC_NAV_BAL, L"Balancing", 128}, {IDC_NAV_RULES, L"Rules", 168},
         {IDC_NAV_SAVES, L"Saves", 208}, {IDC_TAB_BIORAND, L"BioRand 7", 248}, {IDC_SETTINGS, L"Settings", 288}, {IDC_TAB_RE8, L"Resident Evil 8", 344}};

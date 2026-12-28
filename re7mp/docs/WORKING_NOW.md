@@ -10,9 +10,11 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
+### 28 Dec, Claude B: 13.109, NOT released: VR support and Install / update moved to the Play page. Next free: 13.110, alpha 86 (ask), message kind 96.
+
 ### 28 Dec, Claude B: 13.108 pushed, NOT released (the launcher's new window). START HERE
 - Evidence tapes for RE7, old books for RE8; `src/gui_look.inl`; HANDOFF_NOTES, first entry. No real session yet.
-- Waiting for a release with it: 13.105 to 13.107. Next free: 13.109, alpha 86 (ask), message kind 96.
+- Waiting for a release with it: 13.105 to 13.107. (next free: above)
 
 ### 28 Dec, Claude B: 13.106 and 13.107 pushed, NOT released (Not a Hero's puzzles; balancing for the DLCs)
 

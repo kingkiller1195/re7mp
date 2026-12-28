@@ -4871,7 +4871,7 @@ void on_alpha_button() {
 void update_vr_link() {
     HWND b = GetDlgItem(g.hwnd, IDC_FUT_VR_LINK);
     if (b == nullptr) return;
-    const bool on = g.page == 4 && IsDlgButtonChecked(g.hwnd, IDC_FUT_VR) == BST_CHECKED;
+    const bool on = g.page == 1 && IsDlgButtonChecked(g.hwnd, IDC_FUT_VR) == BST_CHECKED;
     ShowWindow(b, on ? SW_SHOW : SW_HIDE);
 }
 
@@ -6121,7 +6121,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_COMMAND: {
             const int id = LOWORD(wp);
             if (g_demo && HIWORD(wp) == BN_CLICKED && demo_blocks(id)) {  // (13.108)
-                if (id == IDC_FUT_VR) CheckDlgButton(hwnd, id, IsDlgButtonChecked(hwnd, id) == BST_CHECKED ? BST_UNCHECKED : BST_CHECKED);
+                if (id == IDC_FUT_VR) { update_vr_link(); return 0; }  // (the switch and its link can be looked at; nothing is installed)
                 MessageBoxW(hwnd, L"This is only a preview of the new look: this button does nothing here, so that your game, your saves and Steam are left alone.", L"Design preview", MB_ICONINFORMATION);
                 return 0;
             }
