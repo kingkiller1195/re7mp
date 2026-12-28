@@ -32,4 +32,4 @@ A harder run earns the easier rewards too.
 - The files are on the player's PC and can be edited. That cannot be stopped, and is not worth more than a simple check.
 
 ## Order
-1. The record and the label (useful alone): built in 13.114, not seen in a running game yet. 2. The safeguard, tried in two copies: change, change back, disconnect, reload an older save. 3. The Molded as bodies: do they fit the player's skeleton and movements? The biggest unknown. 4. Rewards and the locked cards in the launcher.
+1. The record and the label (useful alone): built in 13.114, seen in one running copy. 2. The safeguard, tried in two copies: change, change back, disconnect, reload an older save. 3. The Molded as bodies: do they fit the player's skeleton and movements? The biggest unknown. 4. Rewards and the locked cards in the launcher.

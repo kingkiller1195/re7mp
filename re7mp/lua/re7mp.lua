@@ -4898,11 +4898,24 @@ function V.label_row(menu, item, index)
     if index <= 3 then L["file" .. index] = num.msg .. " = file " .. tostring(slot) end
     local r = V.rows[slot]
     if not r then return end
-    local who, on = tostring(r.with or ""), tostring(r.on or "") -- (13.114) on: "Two players, Madhouse"
-    if who ~= "" or on ~= "" then
+    -- (13.114) what it was played on: the balancing's name beside RE7's own difficulty, where there is room (SEEN: beside the friend's name it was cut off at the left edge)
+    local bal = tostring(r.bal or "")
+    if bal ~= "" then
+        for _, e in ipairs(all) do
+            local okn, name = pcall(function() return tostring(e.t:call("get_Name")) end)
+            if okn and name == "m_difficulty" and e.msg:match("%S") and not e.msg:find("<", 1, true) then
+                pcall(function() e.t:call("set_AutoWrap", false) end)
+                e.t:call("set_Message", "<SIZE " .. V.LABEL_SIZE .. ">" .. bal .. "</SIZE>   " .. e.msg)
+                L.balanced = (L.balanced or 0) + 1
+                break
+            end
+        end
+    end
+    local who = tostring(r.with or "")
+    if who ~= "" then
         if utf8.len(who) and utf8.len(who) > 16 then who = who:sub(1, utf8.offset(who, 16) - 1) .. "." end
         pcall(function() num.t:call("set_AutoWrap", false) end)
-        local small = "<SIZE " .. V.LABEL_SIZE .. ">" .. (who == "" and "" or who:find("^Ethan") and who or ("with " .. who)) .. (who ~= "" and on ~= "" and ", " or "") .. on .. "</SIZE>"
+        local small = "<SIZE " .. V.LABEL_SIZE .. ">" .. (who:find("^Ethan") and who or ("with " .. who)) .. "</SIZE>"
         num.t:call("set_Message", slot == 0 and (num.msg .. "\n" .. small) or (small .. "  " .. num.msg)) -- no room beside the word Autosave: under it
         L.named = L.named + 1
     end

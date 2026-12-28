@@ -5,9 +5,11 @@ Updated by the senior with every release. The newest entry is first. Treat these
 Step 1 of docs/UNLOCKS.md. No rewards, no safeguard yet.
 
 - Script, `CFG.runs` (behind `CFG.srun`, whose look at the game it uses): a new game begins a record: id, parts passed, most players, seconds played on each balancing / difficulty. Only connected play with control counts; what cannot be read adds nothing. When RE7 has saved, `re7mp_saved.json` carries `bal`, `diff`, `run`, `slot`. A loaded save (`SaveDataManager.LoadSlotNo`) brings its record back.
-- Launcher: `SavedInfo` in `coop_folder.hpp`. Noted for files written within 20 s of the message, with the file's own time (`stamp`): a file written or copied since is "not tracked". Given back in `re7mp_coop_labels.json` (`on`, `run`), shown in RE7's Load list beside the name and in the launcher's Co-op saves window ("Played on").
+- Launcher: `SavedInfo` in `coop_folder.hpp`. Noted for files written within 20 s of the message, with the file's own time (`stamp`): a file written or copied since is "not tracked". Given back in `re7mp_coop_labels.json` (`on`, `run`), shown in RE7's Load list and in the launcher's Co-op saves window ("Played on").
 - Tested: `tools/lua_13114_runs.py` (the script's real code), the C++ tests, the window in the preview (`demo=1`, Saves, Co-op saves: made-up ones).
-- NOT SEEN IN A RUNNING GAME: that `LoadSlotNo` / `SaveSlotNo` hold what their names say (a guess from the engine dump), and whether the longer label fits in the Load list. Look at `run_record` in debug.json: `log`, `save_slot`, `load_slot`.
+- SEEN in one running copy (28 Dec): `LoadSlotNo` and `SaveSlotNo` hold the save's file number; a loaded save brought its record back; a save told the launcher balancing, difficulty and record, its files 1 to 3 s older than the message. In the Load list the balancing stands beside RE7's own difficulty (`m_difficulty`): beside the friend's name it was cut off.
+- NOT SEEN: two connected players (the balancing was set by hand in that copy), the launcher keeping it in a real session, a save loaded from the pause menu, the Autosave. The record counts time in menus as play.
+- Read next: `run_record` in debug.json (`log`, `save_slot`, `load_slot`).
 
 ## 13.113 (28 Dec 2026): case files beside the character list
 

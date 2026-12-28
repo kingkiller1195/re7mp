@@ -2133,7 +2133,7 @@ static void test_coop_folder(const fs::path& tmp) {
         again.load();
         CHECK(played_on(tracked(again, row(2))) == "Two players, Madhouse" && tracked(again, row(2))->run == "v1;77;3;2;Two players/2=60" && tracked(again, row(2))->partner == "S<a>m");
         CHECK(write_coop_labels(d, co, again));
-        CHECK(read_text(d / "re7mp_coop_labels.json").find("\"on\":\"Two players, Madhouse\",\"run\":\"v1;77;3;2;Two players/2=60\"}") != std::string::npos);
+        CHECK(read_text(d / "re7mp_coop_labels.json").find("\"on\":\"Two players, Madhouse\",\"bal\":\"Two players\",\"run\":\"v1;77;3;2;Two players/2=60\"}") != std::string::npos);
         fs::last_write_time(co / "data002Slot.bin", info.at + std::chrono::minutes(5), e);  // written again while nobody looked: the label is not about this file any more
         CHECK(tracked(again, row(2)) == nullptr && played_on(tracked(again, row(2))).empty());
         std::ofstream(d / "re7mp_saved.json", std::ios::binary | std::ios::trunc) << "{\"n\":4}";  // an older script

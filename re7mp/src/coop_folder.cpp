@@ -246,7 +246,7 @@ bool write_coop_labels(const fs::path& data_dir, const fs::path& coop_dir, const
         const std::string safe = clean(who);
         const CoopEntry* on = tracked(notes, r);  // (13.114)
         out += std::string(first ? "" : ",") + "{\"slot\":" + std::to_string(r.slot) + ",\"with\":\"" + safe + "\",\"time\":\"" + when + "\"" +
-               (on ? ",\"on\":\"" + clean(played_on(on)) + "\",\"run\":\"" + clean(on->run) + "\"" : std::string()) + "}";
+               (on ? ",\"on\":\"" + clean(played_on(on)) + "\",\"bal\":\"" + clean(on->balance == "Off" ? "No balancing" : on->balance) + "\",\"run\":\"" + clean(on->run) + "\"" : std::string()) + "}";
         first = false;
     }
     out += "]}\n";
