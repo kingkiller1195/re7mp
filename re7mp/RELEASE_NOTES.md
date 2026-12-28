@@ -2,6 +2,28 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 85
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 85: the last reports came from players who were twelve versions behind. We tried the fixes for Jack and Marguerite in two linked copies of the game on one PC, not yet in a normal online session.
+
+**Bosses**
+
+- **Fixed: Jack in the main house could stay standing in a frozen pose after he died**, for the player who joined. It happened when he died while that player was in a scene or in one of his grabs. He now falls in the same place as for the host.
+- **Greenhouse Marguerite burns for both of you.** When one of you sets her on fire, the other now sees the flames too.
+- **Fixed: the joining player's fire on greenhouse Marguerite did not count while she kept burning.** That damage now reaches the host, so the flamethrower will feel stronger in this fight.
+
+**Changed, but not seen in a game yet**
+
+- **A dead swarm should no longer hang in the air** for the player who joined.
+- **If a grab leaves you far above the map**, you should be put back where it took you. We do not know yet what throws you up there, so please send a bug report if it happens.
+
+**Launcher**
+
+- **Bug reports hold more:** the logs of your earlier runs, a short summary of a crash, and a note if the launcher or your PC stood still. They can be a few MB bigger.
+- If the other player's launcher does not answer when you make a report, it is asked again later while your launcher stays open. Not tried between two PCs yet.
+
+**Not tried yet:** Marguerite's death in the pit in the old house, and 3 or 4 players. If a boss still freezes after dying, please send a bug report from both players.
+
 ## v0.13 alpha 84
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 84. We tried it in two linked copies of the game on one PC, not yet in a normal online session.

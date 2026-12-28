@@ -10,10 +10,10 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 28 Dec, Claude B: 13.104 pushed, NOT released (bosses who stay standing, Marguerite's flames, swarms). START HERE
+### 28 Dec, Claude B: 13.104 = v0.13 alpha 85 released, with 13.103 (bosses who stay standing, Marguerite's flames, swarms). START HERE
 
 - HANDOFF_NOTES, first entry. **Next:** the testers were on alpha 72: both must update; then their word on Jack's death, her flames and the swarms. Open: the throw above the map, the nest.
-- Next free: 13.105, alpha 85 (ask), message kind 96.
+- Next free: 13.105, alpha 86 (ask), message kind 96.
 
 ### 28 Dec, Claude A: 13.103 pushed, NOT released (launcher: watchdog, fuller bug reports).
 

@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.104 (28 Dec), by Claude B: the boss who stays standing after his death, Marguerite's flames, swarms, the grab. Pushed, NOT released
+## 13.104 (28 Dec), by Claude B: the boss who stays standing after his death, Marguerite's flames, swarms, the grab. = v0.13 alpha 85, with 13.103
 
 Two testers' files (host and joiner of one session, **both on 13.9997 = alpha 72**, twelve alphas old; clocks 1.3 s apart) and the two copies.
 
