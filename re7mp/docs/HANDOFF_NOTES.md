@@ -1,5 +1,12 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.111 (28 Dec 2026): a photo beside the character list
+
+The owner: "for the character select we should have pictures for each character when you go over them". `draw_char_photo` in `src/gui_look.inl`: the card follows the mouse over the list and shows the chosen character otherwise. This program carries no pictures of the games' characters: it shows the player's own from `portraits` beside the launcher (`<key>.png` / `.jpg`, keys of `character.hpp`; "Add your own pictures..." opens it and writes `names.txt`), else a plain figure drawn by code.
+
+- Tried in the preview with a real mouse and a test picture; dark, light, maximised. NOT tried: the folder button in a real launcher, the release build (zig).
+- Testing a hover: pretend mouse messages do not work (the list says "left" at once); slide the window under the real mouse instead.
+
 ## 13.110 (28 Dec 2026): messages keep their order after a reconnect
 
 Found with a test of the real link over a bad connection (delay, stalls, drops, silence; host and joiner, 213 numbered messages each way). Nothing was ever lost or doubled, but after a broken and restored link about 30 of 213 arrived out of order: what was on its way waited up to 2 s for its next try while newer messages went straight out. An older "closed" could overwrite a newer "open".

@@ -190,6 +190,8 @@ enum : int {
     IDC_WIN_CLOSE = 1317,
     IDC_STATE = 1318,
     IDC_CHAR_LIST = 1319,
+    IDC_CHAR_PIC = 1320,     // (13.111) the photo beside the list, and the button for its folder
+    IDC_CHAR_DIR = 1321,
     IDC_ROW_LBL = 1280,      // the main page's row: "Packets:", or "BioRand:" while there is something to say about a seed
     IDC_ROW_BAR = 1281,
     IDC_ROW_BTN = 1282,
@@ -5878,6 +5880,8 @@ void create_controls() {
     make(L"STATIC", L"", SS_OWNERDRAW, 0, 0, 0, 10, 10, IDC_STATE);
     make(L"LISTBOX", L"", LBS_NOINTEGRALHEIGHT | LBS_NOTIFY | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS | WS_VSCROLL | tab, 0, 0, 0, 10, 10, IDC_CHAR_LIST);
     SendDlgItemMessageW(g.hwnd, IDC_CHAR_LIST, LB_SETITEMHEIGHT, 0, S(26));
+    make(L"STATIC", L"", SS_OWNERDRAW, 0, 0, 0, 10, 10, IDC_CHAR_PIC);  // (13.111)
+    make(L"BUTTON", L"Add your own pictures...", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_CHAR_DIR);
 
     EnumChildWindows(g.hwnd, set_font_proc, 0);
     if (g.font_title) {
@@ -6100,6 +6104,10 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 draw_state(d);
                 return TRUE;
             }
+            if (d && d->CtlType == ODT_STATIC && d->CtlID == IDC_CHAR_PIC) {  // (13.111)
+                draw_char_photo(d);
+                return TRUE;
+            }
             if (d && d->CtlType == ODT_LISTBOX && d->CtlID == IDC_CHAR_LIST) {
                 draw_char_row(d);
                 return TRUE;
@@ -6239,8 +6247,10 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_WIN_MIN: ShowWindow(hwnd, SW_MINIMIZE); break;
                 case IDC_WIN_MAX: if (g.fullscreen) set_fullscreen(false); else ShowWindow(hwnd, IsZoomed(hwnd) ? SW_RESTORE : SW_MAXIMIZE); break;
                 case IDC_WIN_CLOSE: PostMessageW(hwnd, WM_CLOSE, 0, 0); break;
+                case IDC_CHAR_DIR: open_portraits(); break;  // (13.111)
                 case IDC_CHAR_LIST:
                     if (HIWORD(wp) == LBN_SELCHANGE) {
+                        redraw_photo();
                         SendMessageW(g.playas, CB_SETCURSEL, static_cast<WPARAM>(SendMessageW(reinterpret_cast<HWND>(lp), LB_GETCURSEL, 0, 0)), 0);
                         SendMessageW(hwnd, WM_COMMAND, MAKEWPARAM(IDC_PLAYAS, CBN_SELCHANGE), reinterpret_cast<LPARAM>(g.playas));
                     }

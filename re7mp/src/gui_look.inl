@@ -487,6 +487,88 @@ void draw_plain_button(const DRAWITEMSTRUCT* d) {  // every other button: the sy
     });
 }
 
+// ---- (13.111) THE PHOTO beside the character list, the owner: "for the character select we should have pictures for each character when you go over them". This program carries no
+// pictures of the games: it shows the player's own, from the folder "portraits" beside it (<key>.png or .jpg, the keys of character.hpp), else an evidence photo with a plain figure.
+int g_char_hot = -1;  // the row the mouse is on
+fs::path portraits_dir() { return exe_dir() / L"portraits"; }
+std::map<std::string, BannerArt> g_portraits;  // read once; "Add your own pictures" and coming back to the window read them again
+const BannerArt& portrait(const std::string& key) {
+    const auto old = g_portraits.find(key);
+    if (old != g_portraits.end()) return old->second;
+    BannerArt a;
+    for (const char* ext : {".png", ".jpg", ".jpeg", ".bmp"}) {
+        const fs::path p = portraits_dir() / (key + ext);
+        std::error_code ec;
+        if (fs::is_regular_file(p, ec)) a = load_banner_art(p);
+        if (a.ok()) break;
+    }
+    return g_portraits[key] = std::move(a);
+}
+int photo_row() { return g_char_hot >= 0 ? g_char_hot : static_cast<int>(SendDlgItemMessageW(g.hwnd, IDC_CHAR_LIST, LB_GETCURSEL, 0, 0)); }
+void redraw_photo() {
+    const int at = photo_row();
+    if (at >= 0 && at < static_cast<int>(character_choices().size())) set_text_if(IDC_CHAR_PIC, widen(character_choices()[at].label));  // for screen readers
+    InvalidateRect(GetDlgItem(g.hwnd, IDC_CHAR_PIC), nullptr, FALSE);
+}
+void open_portraits() {
+    std::error_code ec;
+    fs::create_directories(portraits_dir(), ec);
+    std::ofstream f(portraits_dir() / "names.txt", std::ios::trunc);
+    f << "Put your own pictures here, named like this (.png or .jpg):\r\n\r\n";
+    for (const auto& c : character_choices()) if (std::string(c.key) != "auto") f << c.key << ".png\t" << c.label << "\r\n";
+    f.close();
+    ShellExecuteW(g.hwnd, L"open", portraits_dir().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+}
+void draw_char_photo(const DRAWITEMSTRUCT* d) {
+    const ui_theme::Palette pal = pal_now();
+    const auto& all = character_choices();
+    const int at = photo_row();
+    if (at < 0 || at >= static_cast<int>(all.size())) return;
+    const bool any = std::string(all[at].key) == "auto";
+    std::wstring name = widen(all[at].label), extra;
+    if (const size_t cut = name.find(L" ("); cut != std::wstring::npos) { extra = name.substr(cut + 2, name.size() - cut - 3); name.resize(cut); }
+    static const BannerArt none;
+    const BannerArt& art = any ? none : portrait(all[at].key);
+    draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
+        fill_box(dc, 0, 0, w, h, pal.window);
+        const int ph = std::min(h - S(6), w * 5 / 4), pw = std::min(w - S(4), ph * 4 / 5), cap = S(66), m = S(12);  // the photo's paper
+        const RECT in{m, m + S(4), pw - m, ph - cap};
+        const int iw = in.right - in.left, ih = in.bottom - in.top;
+        if (iw < S(40) || ih < S(40)) return;
+        fill_box(dc, S(4), S(8), pw + S(4), ph + S(4), shade(pal.window, g.dark ? -10 : -26));
+        fill_box(dc, 0, S(4), pw, ph, 0xEFE7D0);
+        if (art.ok()) {  // the middle of the picture, as much as fits the frame
+            const double k = std::min(static_cast<double>(art.w) / iw, static_cast<double>(art.h) / ih);
+            const int sw = static_cast<int>(iw * k), sh = static_cast<int>(ih * k), sx = (art.w - sw) / 2, sy = (art.h - sh) / 5;
+            BITMAPINFO bi{};
+            bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+            bi.bmiHeader.biWidth = art.w;
+            bi.bmiHeader.biHeight = -art.h;
+            bi.bmiHeader.biPlanes = 1;
+            bi.bmiHeader.biBitCount = 32;
+            bi.bmiHeader.biCompression = BI_RGB;
+            SetStretchBltMode(dc, HALFTONE);
+            SetBrushOrgEx(dc, 0, 0, nullptr);
+            // (rows count from the top here; a part of a top-down picture is taken by drawing all of it bigger and cutting off the rest)
+            const int keep = SaveDC(dc);
+            IntersectClipRect(dc, in.left, in.top, in.right, in.bottom);
+            StretchDIBits(dc, in.left - static_cast<int>(sx / k), in.top - static_cast<int>(sy / k), static_cast<int>(art.w / k), static_cast<int>(art.h / k), 0, 0, art.w, art.h, art.px.data(), &bi, DIB_RGB_COLORS, SRCCOPY);
+            RestoreDC(dc, keep);
+        } else {  // a plain figure, the same for everybody
+            draw_smooth(dc, in.left, in.top, iw, ih, 0x23262B, [&](HDC big, int k) {
+                const int cx = iw * k / 2, r = iw * k / 6, top = ih * k / 4;
+                for (int i = 1; i < 6; ++i) fill_box(big, 0, ih * k * i / 6, iw * k, ih * k * i / 6 + k, 0x30343B);
+                fill_ellipse(big, cx - r, top, cx + r, top + r * 5 / 2, 0x4A4F58);
+                fill_round(big, cx - r * 9 / 4, top + r * 11 / 4, cx + r * 9 / 4, ih * k + r * 2, r * 3, 0x4A4F58);
+            });
+            put_text(dc, g_lf.tiny, 0xA8A79E, any ? L"Whoever the story needs" : L"No picture yet", RECT{in.left, in.bottom - S(26), in.right, in.bottom}, DT_CENTER | DT_VCENTER);
+        }
+        fill_box(dc, pw / 2 - S(34), 0, pw / 2 + S(34), S(15), 0xD8CFAE);  // a strip of adhesive tape holds it
+        put_text(dc, g_lf.card, 0x1C1A17, name, RECT{m, ph - cap + S(6), pw - m, ph - cap + S(34)}, DT_LEFT | DT_VCENTER);
+        put_text(dc, g_lf.tiny, 0x4B463B, extra.empty() ? std::wstring(L"Evidence no. ") + std::to_wstring(at) : extra, RECT{m, ph - cap + S(34), pw - m, ph - S(8)}, DT_LEFT | DT_VCENTER);
+    });
+}
+
 // ---- the mouse over a button, and the thin frame of the text boxes
 std::unordered_map<HWND, WNDPROC> g_shell_procs;
 LRESULT CALLBACK shell_child_proc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
@@ -515,6 +597,28 @@ LRESULT CALLBACK shell_child_proc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
             InvalidateRect(hw, nullptr, FALSE);
         }
         return CallWindowProcW(orig, hw, msg, wp, lp);
+    }
+    if (GetDlgCtrlID(hw) == IDC_CHAR_LIST && (msg == WM_MOUSEMOVE || msg == WM_MOUSELEAVE || msg == WM_MOUSEWHEEL)) {  // (13.111) the photo follows the mouse
+        const LRESULT r = CallWindowProcW(orig, hw, msg, wp, lp);
+        int row = -1;
+        if (msg != WM_MOUSELEAVE) {
+            POINT pt{};
+            GetCursorPos(&pt);
+            if (msg == WM_MOUSEMOVE) pt = {static_cast<short>(LOWORD(lp)), static_cast<short>(HIWORD(lp))};
+            else ScreenToClient(hw, &pt);
+            const LRESULT hit = SendMessageW(hw, LB_ITEMFROMPOINT, 0, MAKELPARAM(pt.x, pt.y));
+            if (HIWORD(hit) == 0) row = LOWORD(hit);
+            POINT real{};
+            GetCursorPos(&real);
+            TRACKMOUSEEVENT tm{sizeof(tm), TME_LEAVE, hw, 0};
+            if (WindowFromPoint(real) == hw) TrackMouseEvent(&tm);  // (with the mouse elsewhere Windows would say "left" at once)
+        }
+        if (row != g_char_hot) {
+            g_char_hot = row;
+            InvalidateRect(hw, nullptr, FALSE);
+            redraw_photo();
+        }
+        return r;
     }
     const bool one_line = (GetWindowLongPtrW(hw, GWL_STYLE) & ES_MULTILINE) == 0 && GetDlgCtrlID(hw) != IDC_CHAR_LIST;
     if (msg == WM_NCCALCSIZE && one_line) {  // the text in the middle of the box, not at its top
@@ -631,7 +735,9 @@ void place_controls() {
     // Character: the list is always open here; the drop-down it stands for is hidden
     put(IDC_PLAYAS, 99, kX, 114, 300, 420);
     put(g.playas_note, kPageChar, kX, 116, W, 22, A_W);
-    put(IDC_CHAR_LIST, kPageChar, kX, 146, 420, 484, A_H);
+    put(IDC_CHAR_LIST, kPageChar, kX, 146, 370, 484, A_H);
+    put(IDC_CHAR_PIC, kPageChar, kX + 388, 146, W - 388, 440, A_W | A_H);  // (13.111)
+    put(IDC_CHAR_DIR, kPageChar, kX + 388, 600, 200, 30, A_Y);
     // Rules
     put(label_named(L"On death:"), kPageRules, kX, 118, 84, 20);
     put(IDC_DEATH_MODE, kPageRules, kX + 84, 114, W - 84, 160, A_W);
@@ -681,6 +787,8 @@ void fill_char_list() {
         SendMessageW(l, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(t));
     }
     SendMessageW(l, LB_SETCURSEL, static_cast<WPARAM>(SendMessageW(g.playas, CB_GETCURSEL, 0, 0)), 0);
+    g_portraits.clear();  // (13.111) pictures put into the folder meanwhile
+    redraw_photo();
 }
 void draw_char_row(const DRAWITEMSTRUCT* d) {
     if (d->itemID == static_cast<UINT>(-1)) return;
@@ -689,7 +797,7 @@ void draw_char_row(const DRAWITEMSTRUCT* d) {
     wchar_t t[256] = {};
     if (SendMessageW(d->hwndItem, LB_GETTEXTLEN, d->itemID, 0) < 255) SendMessageW(d->hwndItem, LB_GETTEXT, d->itemID, reinterpret_cast<LPARAM>(t));
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
-        fill_box(dc, 0, 0, w, h, on ? pal.accent_re7 : pal.edit_bg);
+        fill_box(dc, 0, 0, w, h, on ? pal.accent_re7 : static_cast<int>(d->itemID) == g_char_hot ? pal.panel : pal.edit_bg);
         put_text(dc, g.font, on ? pal.on_accent : pal.edit_text, t, RECT{S(10), 0, w - S(6), h}, DT_LEFT | DT_VCENTER);
     });
 }
