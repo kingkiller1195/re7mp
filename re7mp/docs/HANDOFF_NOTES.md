@@ -2,7 +2,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 
 ## 13.109 (28 Dec 2026): VR support and Install / update on the Play page
 
-The owner: "a bit hidden and people may get confused/lost". Both left the Settings page (`place_controls` in `src/gui_look.inl`); the rows under Start moved closer together. Looked at in the preview, dark, at 100 %. NOT tried: installing the VR add-on from there in a real folder.
+The owner: "a bit hidden and people may get confused/lost". Both left the Settings page (`place_controls` in `src/gui_look.inl`); the rows under Start moved closer together. Tried for real in an empty stand-in folder: first install, the VR add-on on and off, Install putting a missing script back. `demo_scale=150` (with `demo=1`) shows the window in another display scale: 125 and 150 % look right. = v0.13 alpha 86.
 
 ## 13.108 (28 Dec 2026): the launcher's new window (evidence tapes)
 

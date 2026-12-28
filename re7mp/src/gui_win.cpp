@@ -6474,6 +6474,13 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int show) {
     NONCLIENTMETRICSW ncm{};
     ncm.cbSize = sizeof(ncm);
     SystemParametersInfoW(SPI_GETNONCLIENTMETRICS, sizeof(ncm), &ncm, 0);
+    if (GetPrivateProfileIntW(L"re7mp", L"demo", 0, ini_path().c_str()) == 1) {  // (13.109) the preview can be looked at in another display scale: demo_scale=150
+        const int scale = std::clamp(static_cast<int>(GetPrivateProfileIntW(L"re7mp", L"demo_scale", 0, ini_path().c_str())), 0, 300);
+        if (scale >= 100) {
+            ncm.lfMessageFont.lfHeight = MulDiv(ncm.lfMessageFont.lfHeight, scale * 96 / 100, g.dpi);
+            g.dpi = scale * 96 / 100;
+        }
+    }
     g.font = CreateFontIndirectW(&ncm.lfMessageFont);
     {   // (12.31) the Resident Evil 8 tab's heading: the same face, half as big again, bold
         LOGFONTW big = ncm.lfMessageFont;

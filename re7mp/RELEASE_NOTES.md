@@ -2,6 +2,31 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 86
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 86. We tried the Not a Hero fixes in two linked copies of the game on one PC, not yet in a normal online session.
+
+**A new launcher**
+
+- **It looks completely different.** Resident Evil 7 is a shelf of evidence tapes, Resident Evil 8 has old books. There is a menu on the left and one big Start button.
+- **Every player has a tape of their own**, which fills in when they join. On Steam, click an empty one to invite a friend.
+- Character, rules, saves and the log have their own pages. VR support and Install / update are on the Play page. Your settings are kept.
+
+**Not a Hero**
+
+- **The arm bomb's countdown now runs for both of you**, and stops for both when one of you takes the bomb off.
+- **The gas mask filter and night vision are shared:** when one of you takes them, you both have them.
+- **Fixed: your partner could stay invisible for the whole DLC** if they had loaded in first.
+- **Fixed: Molded that jumped around wildly**, and a partner who seemed to crouch when they did not.
+- **Fixed: a crash that could happen when you started the DLC from the menu.**
+
+**Balancing**
+
+- **A new "DLCs" tab** for Not a Hero, End of Zoe and Nightmare: how tough enemies and bosses are, and how hard they hit. Everything starts at 100%.
+- Lucas in Not a Hero now uses the numbers for bosses, not those for ordinary enemies.
+
+**Not tried yet:** the new launcher in a real online session, the new DLC numbers in a fight, the tram puzzle and the gun turrets in Not a Hero, and 3 or 4 players there. If something in the new launcher looks wrong, please send a picture and your Windows display scale.
+
 ## v0.13 alpha 85
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 85: the last reports came from players who were twelve versions behind. We tried the fixes for Jack and Marguerite in two linked copies of the game on one PC, not yet in a normal online session.
