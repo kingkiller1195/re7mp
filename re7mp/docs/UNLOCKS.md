@@ -5,7 +5,7 @@ The owner's idea: beat the game on a balancing preset and earn a Molded to play 
 | Beat the main game on | Earns |
 |---|---|
 | Two players preset | Molded |
-| Nightmare preset, Normal | shielded Molded (which model: to be looked up) |
+| Nightmare preset, Normal | shielded Molded (em4000 with the part em4050) |
 | Nightmare preset, Madhouse | fat Molded |
 
 A harder run earns the easier rewards too.
@@ -52,3 +52,9 @@ A harder run earns the easier rewards too.
 - **Size: 100 % for both, no scaling** (85 % was too small; 92 % tried). Drawn 1.97 m and 2.0 m tall. So the gun needs no handling of its own either.
 - To build it: `CFG.load.KNOWN` has em4000 already, add em4200 (`em4200/em4200/em4200.mesh`); two rows in `CFG.who.LIST`, `character.hpp` and `character_card.hpp`; for the others only (own hands stay Ethan's: no fingers).
 - Still open: feet 5 cm under the ground point (the owner did not mention them), door frames, aiming, crouching, being down, a real second player, the shielded one's model.
+
+### The shielded one is found (28 Dec)
+- **em4000 + the part `Character/Enemy/em4000/em4050/em4050.mesh`** (22 joints, R_Shoulder to R_Hand8). The game's `Em4000BladeDeadBody` prefab is built from exactly these two; `app.Em4000BladeController` moves it on a living one.
+- `CFG.load.KNOWN.em4000` has had em4050 as its part all along: a Molded made from files IS the shielded one. The plain one is the same body with `parts = {}`. So what the owner judged as "normal" before (with `CFG.load.on`) was most likely the shielded one.
+- To build it: two entries, em4000 with and without the part (the key of KNOWN is the file's family, so the plain one needs a way of its own to leave the part out).
+- The blade is on the RIGHT arm, the gun's hand. Both seen drawn at once in the running copy; how that looks is the owner's to judge (`private-tests/twin/show2.lua`: both in turn).
