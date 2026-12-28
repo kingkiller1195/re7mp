@@ -41,3 +41,9 @@ A harder run earns the easier rewards too.
 - **Shielded: which model it is, is open.** The game's name Em4000Blade is known, the arm is not in em4000.mesh (materials: skin, mouth), no file for it found yet.
 - One's own hands as a Molded: not tried. Without fingers and weapon joint: better only for what the others see.
 - The launcher and `bot_logic` refuse unknown keys: for a test set `CFG.who.remote` and `remote_at` in the running copy (`private-tests/twin/molded_add.lua`, `molded_meas.lua`, `gait.lua`).
+
+### The second round (28 Dec, the same evening): this corrects the first
+- **The test copy had `CFG.load.on = false`** (loading model files by path). That, not the model, kept the fat one and the gun away. With it on both load.
+- **Normal and fat: walk, and hold a gun out in front** (right hand 1.3 m high, 0.55 m forward, state "gunwalk"). The gun hangs on R_Hand as `W.pick_joint` does already: same place and angle as on Ethan (R_Wep has no offset to R_Hand). Fat: 29 of the 158 joints.
+- **Too big, as the owner said:** drawn 1.97 m (normal) and 1.99 m (fat) tall, 1.2 m wide; Ethan 1.65 and 0.81. At 0.85: 1.70 m. `B.scale` scales the gun too: its own scale has to be 1 / size and its place divided by the size (tried in the running copy: `private-tests/twin/mgun.lua`, `show.lua`).
+- Not seen yet: aiming itself, crouching, being down, a real second player. Shielded: still no model found.
