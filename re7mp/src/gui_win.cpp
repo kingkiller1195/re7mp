@@ -180,6 +180,17 @@ enum : int {
     IDC_BR_ACT = 1274,       // what is going on (a bar or a line), and its button
     IDC_BR_ACT_BTN = 1275,
     IDC_BR_HOST = 1276,      // 1276, 1277, 1278: the host's line or bar for each joiner
+    IDC_NAV_CHAR = 1300,     // (13.108) the new window (gui_look.inl): the menu's own entries
+    IDC_NAV_BAL = 1301,
+    IDC_NAV_RULES = 1302,
+    IDC_NAV_SAVES = 1303,
+    IDC_CHIP = 1305,         // ... 1305 to 1308: the four short lines under Start
+    IDC_LOOK = 1310,         // ... 1310 to 1312: the looks
+    IDC_WIN_MIN = 1315,
+    IDC_WIN_MAX = 1316,
+    IDC_WIN_CLOSE = 1317,
+    IDC_STATE = 1318,
+    IDC_CHAR_LIST = 1319,
     IDC_ROW_LBL = 1280,      // the main page's row: "Packets:", or "BioRand:" while there is something to say about a seed
     IDC_ROW_BAR = 1281,
     IDC_ROW_BTN = 1282,
@@ -302,6 +313,10 @@ struct App {
     std::wstring shown[12];  // last text shown in each status label / button, to avoid flicker
 };
 App g;
+int g_look = ui_theme::kLookTape;  // (13.108) re7mp.ini: look=clean | tape | house
+bool g_demo = false;               // (13.108) re7mp.ini: demo=1: only to look at the window (gui_look.inl, demo_status)
+ui_theme::Palette pal_now() { return ui_theme::palette_of(g_look, g.dark); }
+void set_text_if(int id, const std::wstring& t);
 
 // (12.31, 29 Nov) The Resident Evil 8 page's state. g_host_os is decided once, when the window is made (detect_host_os); g_re8_installed is the release tag the
 // installer of this tab last finished with (re7mp.ini, re8_installed); g_re8_busy is true while the download / installer of this tab is running (the window
@@ -550,6 +565,7 @@ void save_ini() {
         for (size_t i = 0; i < balance_saved().size(); ++i) WritePrivateProfileStringW(L"balance_presets", (L"p" + std::to_wstring(i)).c_str(), widen(balance_saved_text(balance_saved()[i])).c_str(), p.c_str());
         WritePrivateProfileStringW(L"re7mp", L"balance_team", b.team ? L"1" : L"0", p.c_str());
         WritePrivateProfileStringW(L"re7mp", L"balance_both", b.both ? L"1" : L"0", p.c_str());  // (13.998)
+        WritePrivateProfileStringW(L"re7mp", L"look", widen(ui_theme::look_key(g_look)).c_str(), p.c_str());
         WritePrivateProfileStringW(L"re7mp", L"theme", widen(ui_theme::theme_ini_value(g.dark)).c_str(), p.c_str());
     }
     WritePrivateProfileStringW(L"re7mp", L"channel", g_alpha.on ? L"alpha" : L"stable", p.c_str());  // (10.24)
@@ -1067,7 +1083,10 @@ void fp_fill() {
 }
 
 // ---- (13.24) the lobby rows: name, state, and a Kick box the host can click (two players too) --------------------------------------------------------
-RECT lobby_kick_rect(const RECT& item) { return RECT{item.right - S(46), item.top + S(1), item.right - S(4), item.bottom - S(1)}; }
+RECT lobby_kick_rect(const RECT& item) {
+    if (g_look == ui_theme::kLookHouse && item.right - item.left < S(250)) return RECT{item.right - S(58), item.top + S(8), item.right - S(16), item.top + S(28)};
+    return RECT{item.right - S(68), item.bottom - S(38), item.right - S(20), item.bottom - S(16)};  // (13.108) in the slot's corner
+}
 
 // (13.88, the owner: "make the launcher show the steam pfp of the person that has joined in the lobby section of the exe to the left of their name") Each player's Steam picture, by Steam ID.
 // Steam loads it when it is first asked for, so the timer asks once a second until it is here (every 30 s after a minute without one). Until then, and over TCP: their first letter.
@@ -1119,74 +1138,16 @@ void draw_avatar(HDC dc, const RECT& ar, const SteamFriendInfo* f, const std::ws
     DrawTextW(dc, first, 1, &tr, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 }
 
-// (13.88) a row is "<name>\t<state>[\t<hours>]": the picture, the name, the state, and the hours on the right (before Kick)
-void lobby_row_draw(const DRAWITEMSTRUCT* d) {
-    const auto pal = ui_theme::palette(g.dark);
-    HBRUSH b = CreateSolidBrush(rgb_of(pal.edit_bg));
-    FillRect(d->hDC, &d->rcItem, b);
-    DeleteObject(b);
-    if (d->itemID == static_cast<UINT>(-1)) return;
-    const LRESULT n = SendMessageW(d->hwndItem, LB_GETTEXTLEN, d->itemID, 0);
-    if (n <= 0 || n >= 255) return;
-    wchar_t text[256] = {0};
-    SendMessageW(d->hwndItem, LB_GETTEXT, d->itemID, reinterpret_cast<LPARAM>(text));
-    const std::wstring row(text);
-    const size_t tab = row.find(L'\t');
-    const std::wstring name = row.substr(0, tab);
-    std::wstring state = tab == std::wstring::npos ? std::wstring() : row.substr(tab + 1), hours;
-    if (const size_t t2 = state.find(L'\t'); t2 != std::wstring::npos) {
-        hours = state.substr(t2 + 1);
-        state.resize(t2);
-    }
-    HGDIOBJ of = SelectObject(d->hDC, reinterpret_cast<HFONT>(SendMessageW(d->hwndItem, WM_GETFONT, 0, 0)));
-    int left = S(4);
-    if (d->itemID < g_lobby_who.size()) {  // (a player's row, not "Not connected")
-        const int av = (d->rcItem.bottom - d->rcItem.top) - S(2);
-        const RECT ar{d->rcItem.left + S(3), d->rcItem.top + S(1), d->rcItem.left + S(3) + av, d->rcItem.top + S(1) + av};
-        const auto p = g_lobby_pics.find(g_lobby_who[d->itemID]);
-        draw_avatar(d->hDC, ar, p == g_lobby_pics.end() ? nullptr : &p->second.f, name);
-        left = S(3) + av + S(6);
-    }
-    SetBkMode(d->hDC, TRANSPARENT);
-    SetTextColor(d->hDC, rgb_of(pal.edit_text));
-    const bool kick = d->itemID < g.row_ids.size() && g.row_ids[d->itemID] != 0;
-    const RECT kr = lobby_kick_rect(d->rcItem);
-    RECT nr = d->rcItem;
-    nr.left += left;
-    nr.right = d->rcItem.left + S(186);
-    DrawTextW(d->hDC, name.c_str(), -1, &nr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
-    RECT sr = d->rcItem;
-    sr.left += S(192);
-    sr.right = kick ? kr.left - S(4) : sr.right - S(4);
-    if (!hours.empty()) {  // (13.88)
-        SIZE hs{};
-        GetTextExtentPoint32W(d->hDC, hours.c_str(), static_cast<int>(hours.size()), &hs);
-        RECT hr = sr;
-        hr.right -= S(4);
-        hr.left = hr.right - hs.cx;
-        DrawTextW(d->hDC, hours.c_str(), -1, &hr, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-        sr.right = hr.left - S(8);
-    }
-    DrawTextW(d->hDC, state.c_str(), -1, &sr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
-    if (kick) {
-        HBRUSH kb = CreateSolidBrush(RGB(160, 48, 48));
-        HGDIOBJ ob = SelectObject(d->hDC, kb);
-        HGDIOBJ op = SelectObject(d->hDC, GetStockObject(NULL_PEN));
-        RoundRect(d->hDC, kr.left, kr.top, kr.right, kr.bottom, S(6), S(6));
-        SelectObject(d->hDC, op);
-        SelectObject(d->hDC, ob);
-        DeleteObject(kb);
-        RECT tr = kr;
-        SetTextColor(d->hDC, RGB(255, 255, 255));
-        DrawTextW(d->hDC, L"Kick", -1, &tr, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-    }
-    SelectObject(d->hDC, of);
-}
-
+// (13.108) the rows are drawn by draw_slot (gui_look.inl). A row is "<name>\t<state>[\t<hours>]" (13.88)
 // A click on a row: only a click inside its Kick box does something, and only after a yes
 void lobby_row_clicked() {
     const LRESULT i = SendMessageW(g.st_remote, LB_GETCURSEL, 0, 0);
+    const bool empty_slot = i >= 0 && SendMessageW(g.st_remote, LB_GETITEMDATA, static_cast<WPARAM>(i), 0) == 1;
     SendMessageW(g.st_remote, LB_SETCURSEL, static_cast<WPARAM>(-1), 0);
+    if (empty_slot) {  // (13.108) an empty place: the friends list
+        if (network_mode_selected() && steam_selected()) PostMessageW(g.hwnd, WM_COMMAND, g.ui_running ? IDC_INVITE : IDC_STEAM_PICK, 0);
+        return;
+    }
     if (i < 0 || static_cast<size_t>(i) >= g.row_ids.size() || g.row_ids[static_cast<size_t>(i)] == 0 || !g.ui_running) return;
     const DWORD mp = GetMessagePos();
     POINT pt{static_cast<short>(LOWORD(mp)), static_cast<short>(HIWORD(mp))};
@@ -1202,7 +1163,7 @@ void lobby_row_clicked() {
     const uint64_t id = g.row_ids[static_cast<size_t>(i)];
     if (MessageBoxW(g.hwnd, (L"Remove " + name + L" from the game?\n\nTheir link stops, and they cannot come back until you press Stop.").c_str(),
                     widen(ui_theme::app_title()).c_str(), MB_YESNO | MB_ICONQUESTION) == IDYES) {
-        g.engine.kick(id);
+        if (!g_demo) g.engine.kick(id);
         log_line("Lobby: asked to remove " + narrow(name) + ".");
     }
 }
@@ -1212,7 +1173,7 @@ bool lobby4_on() { return g_alpha.on && g.lobby4 && IsDlgButtonChecked(g.hwnd, I
 void fp_draw(const DRAWITEMSTRUCT* d) {
     if (d->itemID == static_cast<UINT>(-1) || d->itemID >= g_fp.shown.size()) return;
     const SteamFriendInfo& f = g_fp.all[g_fp.shown[d->itemID]];
-    const auto pal = ui_theme::palette(g.dark);
+    const auto pal = pal_now();
     const bool sel = (d->itemState & ODS_SELECTED) != 0;
     const COLORREF bg = sel ? rgb_of(ui_theme::accent_of(pal, ui_theme::Game::Re7)) : rgb_of(pal.edit_bg);
     const COLORREF fg = sel ? rgb_of(pal.on_accent) : rgb_of(pal.edit_text);
@@ -1288,7 +1249,7 @@ LRESULT CALLBACK fp_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_CTLCOLOREDIT:
         case WM_CTLCOLORSTATIC:
             if (g.br_window && g.br_edit) {
-                const auto pal = ui_theme::palette(g.dark);
+                const auto pal = pal_now();
                 HDC dc = reinterpret_cast<HDC>(wp);
                 SetTextColor(dc, rgb_of(msg == WM_CTLCOLORSTATIC ? pal.text : pal.edit_text));
                 SetBkColor(dc, rgb_of(msg == WM_CTLCOLORSTATIC ? pal.window : pal.edit_bg));
@@ -1589,7 +1550,7 @@ void apply_speedrun(bool quiet) { apply_bar_switch(quiet, IDC_SPEEDRUN, "Speedru
 // The window can be resized and made full screen. Every control is made at a place in the laid-out size (ui_layout::kClientW wide) and remembered in
 // g_items; relayout() then moves or stretches the ones that were given an anchor by the size the window has now (ui_layout::extra_for): A_X moves a
 // control right by the extra width, A_W makes it that much wider, A_H makes it that much taller (only the log). Nothing else moves.
-enum : unsigned { A_NONE = 0, A_X = 1, A_W = 2, A_H = 4 };
+enum : unsigned { A_NONE = 0, A_X = 1, A_W = 2, A_H = 4, A_Y = 8 };  // (13.108) A_Y: moves down with the bottom edge
 struct Item {
     HWND hw;
     int x, y, w, hh;  // logical pixels, as made (g_yoff included)
@@ -1613,51 +1574,31 @@ void anchor_item(HWND h, unsigned a) {
 }
 void anchor_id(int id, unsigned a) { anchor_item(GetDlgItem(g.hwnd, id), a); }
 
+void size_slots();
+constexpr int kShellW = 944, kShellH = 680;  // (13.108) the laid-out size (gui_look.inl)
 void relayout() {
     if (!g.controls_ready || g.hwnd == nullptr || IsIconic(g.hwnd)) return;
     RECT rc{};
     GetClientRect(g.hwnd, &rc);
-    const auto ex = ui_layout::extra_for(MulDiv(rc.right, 96, g.dpi), MulDiv(rc.bottom, 96, g.dpi), g_log_h);
-    for (const auto& it : g_items) {
-        if (it.anchor == A_NONE) continue;
-        const int x = it.x + ((it.anchor & A_X) ? ex.dx : 0);
-        // (12.31) never smaller than 10 px, except for a control that was made smaller (the 2 px line under the tabs: the minimum had made it 10 px tall, a thick bar over the next row)
-        const int w = std::max(std::min(10, it.w), it.w + ((it.anchor & A_W) ? ex.dx : 0));
-        const int h = std::max(std::min(10, it.hh), it.hh + ((it.anchor & A_H) ? ex.dy : 0));
-        SetWindowPos(it.hw, nullptr, S(x), S(it.y), S(w), S(h), SWP_NOZORDER | SWP_NOACTIVATE);
+    const int dx = std::max(0, MulDiv(rc.right, 96, g.dpi) - kShellW), dy = std::max(0, MulDiv(rc.bottom, 96, g.dpi) - kShellH);
+    for (const auto& it : g_items)
+    {
+        const int id = GetDlgCtrlID(it.hw);
+        if (id >= IDC_CHIP && id < IDC_CHIP + 4) {  // the four short lines share the width
+            const int n = id - IDC_CHIP, step = (kShellW - 208 + 8 + dx) / 4;
+            SetWindowPos(it.hw, nullptr, S(196 + n * step), S(it.y), S(step - 8), S(it.hh), SWP_NOZORDER | SWP_NOACTIVATE);
+            continue;
+        }
+        SetWindowPos(it.hw, nullptr, S(it.x + ((it.anchor & A_X) ? dx : 0)), S(it.y + ((it.anchor & A_Y) ? dy : 0)), S(it.w + ((it.anchor & A_W) ? dx : 0)), S(it.hh + ((it.anchor & A_H) ? dy : 0)),
+                     SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
     }
+    size_slots();
     RedrawWindow(g.hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
 }
 
-// (13.9994) THE LOG, shown or hidden. Hidden, the window is as much shorter; the newest line stands beside the button.
-int log_room() { return g_log_h + kLogUp; }
-void show_log_controls() {
-    ShowWindow(g.log, g.log_shown ? SW_SHOW : SW_HIDE);
-    ShowWindow(g.log_last, g.log_shown ? SW_HIDE : SW_SHOW);
-    SetDlgItemTextW(g.hwnd, IDC_LOG_BTN, g.log_shown ? L"Hide log" : L"Show log");
-}
-void set_log_shown(bool on) {
-    if (on == g.log_shown) return;
-    static int taken = 0;  // how much shorter hiding it made the window, in pixels
-    RECT log{}, r{};
-    GetWindowRect(g.log, &log);
-    GetWindowRect(g.hwnd, &r);
-    g.log_shown = on;
-    show_log_controls();
-    if (!g.fullscreen && !IsZoomed(g.hwnd)) {
-        if (!on) taken = log.bottom - log.top;
-        int h = r.bottom - r.top + (on ? (taken > 0 ? taken : S(log_room())) : -taken), y = r.top;
-        MONITORINFO mi{};
-        mi.cbSize = sizeof(mi);
-        if (on && GetMonitorInfoW(MonitorFromWindow(g.hwnd, MONITOR_DEFAULTTONEAREST), &mi)) {  // it stays above the task bar
-            h = std::min(h, static_cast<int>(mi.rcWork.bottom - mi.rcWork.top));
-            y = std::max(static_cast<int>(mi.rcWork.top), std::min(y, static_cast<int>(mi.rcWork.bottom) - h));
-        }
-        SetWindowPos(g.hwnd, nullptr, r.left, y, r.right - r.left, h, SWP_NOZORDER | SWP_NOACTIVATE);
-    }
-    relayout();
-    if (on) SendMessageW(g.log, WM_VSCROLL, SB_BOTTOM, 0);
-}
+// (13.9994; 13.108: a page of its own) THE LOG. The newest line stands beside the button on every page.
+void show_page(int page, bool refresh);
+void set_log_shown(bool on) { show_page(on ? 13 : g.page_before, true); }
 
 COLORREF rgb_of(uint32_t c) { return RGB((c >> 16) & 255u, (c >> 8) & 255u, c & 255u); }
 
@@ -1705,6 +1646,8 @@ BOOL CALLBACK theme_child_proc(HWND child, LPARAM) {
         else set_theme_of(child, L"DarkMode_Explorer", nullptr);
     } else if (lstrcmpiW(cls, L"Edit") == 0) {
         set_theme_of(child, g.dark ? L"DarkMode_Explorer" : nullptr, nullptr);  // the log's scroll bar
+    } else if (lstrcmpiW(cls, L"ListBox") == 0) {
+        set_theme_of(child, g.dark ? L"DarkMode_Explorer" : nullptr, nullptr);  // (13.108)
     } else if (lstrcmpiW(cls, L"ComboBox") == 0) {
         set_theme_of(child, g.dark ? L"DarkMode_CFD" : nullptr, g.dark ? L"Combobox" : nullptr);
     }
@@ -1715,7 +1658,7 @@ BOOL CALLBACK theme_child_proc(HWND child, LPARAM) {
 ui_theme::Game page_game() { return ui_theme::game_of_page(g.page); }  // orange on the RE7 page, gold on RE8, red on BioRand
 
 void update_accent_brush() {
-    const ui_theme::Palette pal = ui_theme::palette(g.dark);
+    const ui_theme::Palette pal = pal_now();
     if (g.br_accent) DeleteObject(g.br_accent);
     g.br_accent = CreateSolidBrush(rgb_of(ui_theme::accent_of(pal, page_game())));
 }
@@ -1810,7 +1753,7 @@ bool is_switch_control(HWND hw) {
 //   radio (dark mode only; light keeps the native blue ring): a 2 px ring in the shown tab's colour with a dot when picked.
 //   off (disabled): the same colours mixed 60 % into the window colour, the text muted, nothing embossed.
 void draw_box_control(HWND hw, HDC dc, const RECT& rc) {
-    const ui_theme::Palette pal = ui_theme::palette(g.dark);
+    const ui_theme::Palette pal = pal_now();
     const uint32_t accent = ui_theme::accent_of(pal, page_game());
     const bool sw = is_switch_control(hw);
     const bool on = IsWindowEnabled(hw) != FALSE;
@@ -1939,8 +1882,9 @@ void install_box_subclass(HWND hw) {
     if (prev != 0) g_box_procs[hw] = reinterpret_cast<WNDPROC>(prev);
 }
 
+void make_look_fonts();
 void apply_theme() {
-    const ui_theme::Palette pal = ui_theme::palette(g.dark);
+    const ui_theme::Palette pal = pal_now();
     if (g.br_window) DeleteObject(g.br_window);
     if (g.br_edit) DeleteObject(g.br_edit);
     if (g.br_border) DeleteObject(g.br_border);
@@ -1949,6 +1893,7 @@ void apply_theme() {
     g.br_border = CreateSolidBrush(rgb_of(pal.border));
     update_accent_brush();
     set_dark_title_bar(g.hwnd, g.dark);
+    make_look_fonts();
     EnumChildWindows(g.hwnd, theme_child_proc, 0);
     SetWindowTextW(GetDlgItem(g.hwnd, IDC_THEME), widen(ui_theme::theme_button_text(g.dark)).c_str());
     RedrawWindow(g.hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_FRAME);
@@ -1958,6 +1903,7 @@ void apply_theme() {
 // (12.31, 16:33) THE SUN AND MOON in the top right: a pill with both. The half for the mode you are in is lit (a round thumb in the shown tab's colour, like the knob of a
 // switch); a click switches. The sun is a disc with eight rays, the moon a disc with a second disc cut out of it. (16:55) Drawn smooth (draw_smooth): discs, rounded boxes and
 // thick lines, no font and no picture.
+uint32_t bar_colour();
 void draw_theme_toggle(const DRAWITEMSTRUCT* d, const ui_theme::Palette& pal) {
     HDC dc = d->hDC;
     const RECT rc = d->rcItem;
@@ -1972,7 +1918,7 @@ void draw_theme_toggle(const DRAWITEMSTRUCT* d, const ui_theme::Palette& pal) {
     const uint32_t moon_col = g.dark ? ink : pal.muted;
     const uint32_t moon_under = g.dark ? thumb : pal.panel;  // what the cut-out disc must look like, so the crescent shows through to it
     const double sc = S(1000) / 1000.0;                     // the DPI scale as a number
-    draw_smooth(dc, rc.left, rc.top, w, h, pal.window, [&](HDC big, int k) {
+    draw_smooth(dc, rc.left, rc.top, w, h, bar_colour(), [&](HDC big, int k) {
         const auto u = [&](double px) { return static_cast<int>(std::lround(px * sc * k)); };  // pixels of the final picture, in the big one
         fill_round(big, 0, 0, w * k, h * k, h * k, pal.border);                                    // the pill's 1 px edge ...
         fill_round(big, k, k, (w - 1) * k, (h - 1) * k, (h - 2) * k, pal.panel);                   // ... and its inside
@@ -2020,7 +1966,7 @@ const BannerArt& banner_art(ui_theme::Game game) {
 }
 const BannerBand& banner_band(int w, int h, ui_theme::Game game) {
     static BannerBand b;
-    const uint32_t accent = ui_theme::accent_of(ui_theme::palette(g.dark), game);
+    const uint32_t accent = ui_theme::accent_of(pal_now(), game);
     if (b.w == w && b.h == h && b.accent == accent && !b.px.empty()) return b;
     b.w = w, b.h = h, b.accent = accent;
     b.px.assign(static_cast<size_t>(std::max(0, w)) * static_cast<size_t>(std::max(0, h)), 0);
@@ -2129,18 +2075,21 @@ void draw_gear(const DRAWITEMSTRUCT* d, const ui_theme::Palette& pal) {
     }
 }
 
+#include "gui_look.inl"
+
 // The tabs and the BioRand menu: a rounded box (the same corner as the system's own buttons, 4 px, drawn smooth) with a 1 px edge, then the label.
 void draw_owner_button(const DRAWITEMSTRUCT* d) {
-    const ui_theme::Palette pal = ui_theme::palette(g.dark);
+    const ui_theme::Palette pal = pal_now();
     if (d->CtlID == IDC_THEME) {
         draw_theme_toggle(d, pal);
         return;
     }
-    if (d->CtlID == IDC_SETTINGS) {
-        draw_gear(d, pal);
-        return;
-    }
+    const int own = static_cast<int>(d->CtlID);  // (13.108)
+    if (is_nav(own)) return draw_nav(d);
+    if (own == IDC_START) return draw_start(d);
+    if ((own >= IDC_LOOK && own < IDC_LOOK + ui_theme::kLooks) || own == IDC_WIN_MIN || own == IDC_WIN_MAX || own == IDC_WIN_CLOSE) return draw_bar_button(d);
     const bool bal_tab = d->CtlID == IDC_BAL_TAB_PRESETS || d->CtlID == IDC_BAL_TAB_ADV || d->CtlID == IDC_BAL_TAB_BOSS || d->CtlID == IDC_BAL_TAB_SUP || d->CtlID == IDC_BAL_TAB_DLC;  // (13.55)
+    if (!bal_tab) return draw_plain_button(d);
     const bool tab = d->CtlID == IDC_TAB_RE7 || d->CtlID == IDC_TAB_RE8 || d->CtlID == IDC_TAB_BIORAND || bal_tab;
     const int tab_page = bal_tab ? (d->CtlID == IDC_BAL_TAB_ADV ? kPageBalAdvanced : d->CtlID == IDC_BAL_TAB_BOSS ? kPageBalBosses : d->CtlID == IDC_BAL_TAB_SUP ? kPageBalSupplies : d->CtlID == IDC_BAL_TAB_DLC ? kPageBalDlcs : kPageBalPresets) : d->CtlID == IDC_TAB_RE8 ? 2 : d->CtlID == IDC_TAB_BIORAND ? 3 : 1;
     const ui_theme::Game game = ui_theme::game_of_page(tab_page);
@@ -2184,7 +2133,7 @@ void set_bar(int id, const BarView& v) {
     }
 }
 void draw_bar(const DRAWITEMSTRUCT* d) {
-    const ui_theme::Palette pal = ui_theme::palette(g.dark);
+    const ui_theme::Palette pal = pal_now();
     const BarView& v = g_bars[static_cast<int>(d->CtlID)];
     const int w = d->rcItem.right - d->rcItem.left, h = d->rcItem.bottom - d->rcItem.top;
     if (w <= 0 || h <= 0) return;
@@ -2233,7 +2182,7 @@ void draw_bar(const DRAWITEMSTRUCT* d) {
 
 // The colours of every label, text box and the log (WM_CTLCOLOR... of the main window). 0 = not ours.
 LRESULT control_colors(UINT msg, HDC dc, HWND ctl) {
-    const ui_theme::Palette pal = ui_theme::palette(g.dark);
+    const ui_theme::Palette pal = pal_now();
     wchar_t cls[16] = {};
     GetClassNameW(ctl, cls, 15);
     const bool edit_like = msg == WM_CTLCOLOREDIT || msg == WM_CTLCOLORLISTBOX || lstrcmpiW(cls, L"Edit") == 0;  // the log and a greyed-out box come as "static"
@@ -2249,7 +2198,7 @@ LRESULT control_colors(UINT msg, HDC dc, HWND ctl) {
         return reinterpret_cast<LRESULT>(g.br_accent != nullptr ? g.br_accent : g.br_border);
     }
     uint32_t fg = pal.text;
-    if (id == IDC_CREDIT || id == IDC_LOG_LAST || id == IDC_SAVES_NOTE || id == IDC_STRIP_NOTE || id == IDC_DEATH_NOTE || id == IDC_BAL_TEXT || id == IDC_BAL_SUM || (id >= IDC_BAL_HINT && id < IDC_BAL_HINT + kBalanceCount)) fg = pal.muted;
+    if (id == IDC_CREDIT || id == IDC_LOG_LAST || id == IDC_CONN_NOTE || id == IDC_FRIEND_NOTE || id == IDC_SAVES_NOTE || id == IDC_STRIP_NOTE || id == IDC_DEATH_NOTE || id == IDC_BAL_TEXT || id == IDC_BAL_SUM || (id >= IDC_BAL_HINT && id < IDC_BAL_HINT + kBalanceCount)) fg = pal.muted;
     if (id == IDC_LBL_PEER && g.peer != nullptr && !IsWindowEnabled(g.peer)) fg = pal.muted;  // "Allow only:" / "Host's IP:" while the box is off
     SetTextColor(dc, rgb_of(fg));
     SetBkColor(dc, rgb_of(pal.window));
@@ -2282,7 +2231,7 @@ constexpr const wchar_t* kDiscordUrl = L"https://discord.gg/wFBxvrNeew";  // (12
 // THE BANNER (12.118, the owner: "an re7 and re8 themed banner at the top above the orange/gold line"): a band above the tabs, dark, with the shown game's
 // name in its colour and a thin line of that colour under it. (13.17) Behind the name: Steam's own picture of the game from this PC, see banner_band. Repainted when the tab changes.
 void paint_banner(HDC dc, const RECT& client) {
-    const auto pal = ui_theme::palette(g.dark);
+    const auto pal = pal_now();
     const auto game = ui_theme::game_of_page(g.page);
     const COLORREF accent = rgb_of(ui_theme::accent_of(pal, game));
     RECT band{client.left, client.top, client.right, client.top + S(ui_layout::kBannerH)};
@@ -2762,7 +2711,7 @@ LRESULT CALLBACK sw_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
         case WM_CTLCOLORSTATIC:
             if (g.br_window) {
-                const auto pal = ui_theme::palette(g.dark);
+                const auto pal = pal_now();
                 SetTextColor(reinterpret_cast<HDC>(wp), rgb_of(pal.text));
                 SetBkColor(reinterpret_cast<HDC>(wp), rgb_of(pal.window));
                 return reinterpret_cast<LRESULT>(g.br_window);
@@ -2822,7 +2771,7 @@ int save_window(const wchar_t* text, std::vector<SaveLine>& lines, bool ticks, c
     g_sw.list = child(WC_LISTVIEWW, L"", LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER | WS_TABSTOP, WS_EX_CLIENTEDGE, 12, 90, 476, 324, 300);
     ListView_SetExtendedListViewStyle(g_sw.list, LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER | (ticks ? LVS_EX_CHECKBOXES : 0));
     if (g.br_window) {
-        const auto pal = ui_theme::palette(g.dark);
+        const auto pal = pal_now();
         ListView_SetBkColor(g_sw.list, rgb_of(pal.edit_bg));
         ListView_SetTextBkColor(g_sw.list, rgb_of(pal.edit_bg));
         ListView_SetTextColor(g_sw.list, rgb_of(pal.edit_text));
@@ -3419,8 +3368,7 @@ void update_enabled() {
         const int seats = local && on_re7 && net ? local_count() : 0;  // (13.95)
         for (const int id : {IDC_LOC_P1_LBL, IDC_LOC_P1, IDC_LOC_P2_LBL, IDC_LOC_P2, IDC_LOC_COUNT, IDC_LOC_LAYOUT, IDC_LOC_FPS, IDC_LOC_LIGHT}) show_if(id, seats > 0);
         for (const int id : {IDC_NAME_NOTE, IDC_NAME}) show_if(id, on_re7 && net && !steam && !local);  // (13.9994) over Steam it is your Steam name (my_name)
-        for (const int id : {IDC_SAVES_LBL, IDC_COOP_SAVES}) show_if(id, on_re7 && seats < 3);  // (13.95) players 3 and 4 have this row
-        show_if(IDC_SAVES_NOTE, on_re7 && seats == 0);
+        // (13.108: the co-op saves have a page of their own)
         for (const int id : {IDC_LOC_P3_LBL, IDC_LOC_P3}) show_if(id, seats > 2);
         for (const int id : {IDC_LOC_P4_LBL, IDC_LOC_P4}) show_if(id, seats > 3);
         for (const int id : {IDC_LOC_P1, IDC_LOC_P2, IDC_LOC_P3, IDC_LOC_P4, IDC_LOC_LAYOUT, IDC_LOC_FPS, IDC_LOC_LIGHT}) EnableWindow(GetDlgItem(g.hwnd, id), net);  // (also while the games run)
@@ -3440,7 +3388,7 @@ void update_enabled() {
         }
         if (steam) {
             const uint64_t me = my_steam_id();
-            SetWindowTextW(g.conn_note, me ? (L"your Steam ID: " + widen(std::to_string(me))).c_str() : L"Steam is not running / not signed in");
+            SetWindowTextW(g.conn_note, g_demo ? L"(your Steam ID is shown here)" : me ? (L"your Steam ID: " + widen(std::to_string(me))).c_str() : L"Steam is not running / not signed in");
         } else if (local) {
             show_local_pads(true);
         } else {
@@ -3469,6 +3417,14 @@ void update_enabled() {
         for (const int id : {IDC_FRIEND_LBL, IDC_BOT_TELE, IDC_FRIEND_NOTE, IDC_FRIEND_ADDON}) ShowWindow(GetDlgItem(g.hwnd, id), fr);
     }
     SetWindowTextW(g.start, g.ui_running ? L"Stop" : L"Start");
+    for (auto& it : g_items) if (it.hw == g.conn_note) {  // (13.108) under the second row of players
+        const int y = local_selected() && net ? 208 - 14 + 18 : 180;
+        if (it.y != y) { it.y = y; it.hh = local_selected() && net ? 6 : 20; relayout(); }
+        break;
+    }
+    show_if(IDC_CONN_NOTE, g.page == 1 && net && !local_selected());
+    size_slots();
+    fill_char_list();
 }
 
 void set_running_ui(bool running) {
@@ -3715,7 +3671,7 @@ void on_re8_bug_button() {
     std::string why;
     if (re8_bug_files(game, "", why).empty()) {  // asked first: nobody types a note for nothing
         log_line("Report a bug (Resident Evil 8): " + why + ".");
-        MessageBoxW(g.hwnd, widen("No report was made: " + why + ".\n\nThe folder is set on the settings page (the gear).").c_str(), L"Report a bug (Resident Evil 8)", MB_OK | MB_ICONINFORMATION);
+        MessageBoxW(g.hwnd, widen("No report was made: " + why + ".\n\nThe folder is set on the Settings page.").c_str(), L"Report a bug (Resident Evil 8)", MB_OK | MB_ICONINFORMATION);
         return;
     }
     std::wstring note;
@@ -4559,6 +4515,11 @@ void stop_local() {
 }
 
 void do_start() {
+    if (g_demo) {  // (13.108)
+        g_demo_since = GetTickCount64();
+        set_running_ui(true);
+        return;
+    }
     g.kicked_told = false;  // (13.24)
     g.shown_host = 0;
     if (g_installing) return;
@@ -4694,6 +4655,7 @@ void do_start() {
 }
 
 void do_stop() {
+    if (g_demo) return set_running_ui(false);  // (13.108)
     g.engine.stop();
     stop_local();  // (13.91)
     for (const auto& l : g.engine.drain_log()) if (local_line_ok(l)) log_line(l);
@@ -5074,7 +5036,7 @@ void on_alpha_button() {
 void update_vr_link() {
     HWND b = GetDlgItem(g.hwnd, IDC_FUT_VR_LINK);
     if (b == nullptr) return;
-    const bool on = g.page == 1 && IsDlgButtonChecked(g.hwnd, IDC_FUT_VR) == BST_CHECKED;
+    const bool on = g.page == 4 && IsDlgButtonChecked(g.hwnd, IDC_FUT_VR) == BST_CHECKED;
     ShowWindow(b, on ? SW_SHOW : SW_HIDE);
 }
 
@@ -5262,7 +5224,7 @@ void show_seed_status(const Status& st) {
     show_if(IDC_BR_FOUND, !g_seed.found.empty() && !g_seed.busy);
     show_if(IDC_BR_USE, !g_seed.found.empty() && !g_seed.busy);
     if (!g_seed.found.empty()) set_text_if(IDC_BR_FOUND, L"Found: " + g_seed.found.filename().wstring() + L". Use it?");
-    std::string t = g_seed.looked ? g_seed.now.text : g_seed.busy ? std::string() : std::string("Your RE7 folder is not set yet: click the gear at the top right, then Browse.");
+    std::string t = g_seed.looked ? g_seed.now.text : g_seed.busy ? std::string() : std::string("Your RE7 folder is not set yet: open Settings, then press Browse.");
     if (g_seed.looked && g_seed.now.state != SeedState::None) {
         std::string list;
         for (const auto& x : g_seed.now.about.shuffles) list += (list.empty() ? "" : ", ") + x;
@@ -5589,7 +5551,7 @@ void seed_job_done(std::unique_ptr<SeedJob> j) {
 
 void refresh_status() {
     g_watch.window.at = watch_ms();  // (13.103)
-    const Status st = g.engine.status();
+    const Status st = g_demo ? demo_status() : g.engine.status();
     note_met_names(st);  // (13.49) for the reports: who to take out
     for (const auto& l : g.engine.drain_log()) if (local_line_ok(l)) log_line(l);
     local_tick();  // (13.91)
@@ -5638,6 +5600,9 @@ void refresh_status() {
         for (uint64_t id : st.lobby_who) all += widen(std::to_string(id)) + L";";  // (13.88)
         for (uint64_t id : st.lobby_ids) all += widen(std::to_string(id)) + L",";  // (13.24) a row that gains or loses its Kick is drawn again
         if (!st.running) all.clear();
+        const int slots = slot_count();  // (13.108) the empty places are rows too
+        const bool friendly = !network_mode_selected(), over_steam = !friendly && steam_selected();
+        all += std::to_wstring(slots) + (st.running ? L"r" : L"-") + (friendly ? L"f" : over_steam ? L"s" : L"t") + (selected_transport() == Transport::TcpJoin ? L"j" : L"h") + (local_selected() ? L"l" : L"");
         if (all != g.shown[3]) {
             g.shown[3] = all;
             g.row_ids = st.running ? st.lobby_ids : std::vector<uint64_t>{};
@@ -5645,7 +5610,17 @@ void refresh_status() {
             for (auto& id : g_lobby_who) if (is_local_link_id(id)) id = 0;  // (13.95) made up: no picture to ask Steam for
             SendMessageW(g.st_remote, LB_RESETCONTENT, 0, 0);
             for (const auto& r : st.lobby_rows) if (st.running) SendMessageW(g.st_remote, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(widen(r).c_str()));
-            if (!st.running) SendMessageW(g.st_remote, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(L"Not connected"));
+            if (!st.running) {
+                SendMessageW(g.st_remote, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(local_selected() ? L"Player 1\tThis PC" : L"You\tReady to start"));
+                if (over_steam && !g_demo) g_lobby_who = {my_steam_id()};
+            }
+            for (int at = static_cast<int>(SendMessageW(g.st_remote, LB_GETCOUNT, 0, 0)); at < slots; ++at) {
+                const wchar_t* t = friendly ? L"Ethan's friend\tWalks with you" : local_selected() ? L"Free place\tPlays on this PC" : over_steam ? L"Invite a friend\tClick for your Steam list"
+                                 : selected_transport() == Transport::TcpJoin ? L"The host\tType their IP above" : L"Free place\tWaiting for a player";
+                const LRESULT row = SendMessageW(g.st_remote, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(t));
+                SendMessageW(g.st_remote, LB_SETITEMDATA, static_cast<WPARAM>(row), 1);
+            }
+            size_slots();
         }
     }
     lobby_pics_tick();  // (13.88)
@@ -5673,6 +5648,7 @@ void refresh_status() {
     (void)local; (void)remote;  // (12.117) positions are no longer shown
     set_status(4, g.st_pkts, buf);
     set_status(5, g.st_save, widen(st.last_save_event.empty() ? "-" : st.last_save_event));
+    shell_tick(st);  // (13.108)
     refresh_updates();
     refresh_re8_check();  // (12.31, 30 Nov) the Resident Evil 8 page's Updates row, when its look at GitHub has an answer
 }
@@ -5694,9 +5670,14 @@ HWND retire(HWND h) {
     return h;
 }
 HWND make(const wchar_t* cls, const wchar_t* text, DWORD style, DWORD ex, int x, int y, int w, int h, int id) {
+    const bool plain = lstrcmpiW(cls, L"BUTTON") == 0 && ((style & 0xF) == BS_PUSHBUTTON || (style & 0xF) == BS_DEFPUSHBUTTON);  // (13.108) drawn by us
+    if (plain) style = (style & ~static_cast<DWORD>(0xF)) | BS_OWNERDRAW;
+    const bool boxy = lstrcmpiW(cls, L"EDIT") == 0 || id == IDC_CHAR_LIST;
+    if (boxy) ex &= ~static_cast<DWORD>(WS_EX_CLIENTEDGE), style |= WS_BORDER;
     HWND hw = CreateWindowExW(ex, cls, text, WS_CHILD | WS_VISIBLE | style, S(x), S(y + g_yoff), S(w), S(h), g.hwnd,
                               reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), g.inst, nullptr);
     if (hw) g_items.push_back(Item{hw, x, y + g_yoff, w, h, A_NONE, g_page_new});  // (12.31) relayout() and the tabs know every control
+    if (hw && (boxy || (lstrcmpiW(cls, L"BUTTON") == 0 && (style & 0xF) == BS_OWNERDRAW))) install_shell_subclass(hw);
     if (hw && lstrcmpiW(cls, L"BUTTON") == 0) {  // (12.31) radio buttons and check boxes are painted by box_proc in dark mode
         const LONG_PTR t = style & 0xF;
         if (t == BS_AUTOCHECKBOX || t == BS_CHECKBOX || t == BS_AUTORADIOBUTTON || t == BS_RADIOBUTTON) install_box_subclass(hw);
@@ -5824,8 +5805,7 @@ void create_controls() {
     // rows are one list of the players, one per row, the host first, with the button beside it. st_local stays as a hidden control (nothing shows positions now).
     make(L"STATIC", L"Lobby:", 0, 0, 12, 396, 90, 20, -1);
     // (13.24) drawn by lobby_row_draw: the name, the state, and a Kick box on the rows the host may remove (a click on it asks first)
-    g.st_remote = make(L"LISTBOX", L"", LBS_NOINTEGRALHEIGHT | LBS_NOTIFY | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS | WS_VSCROLL, WS_EX_CLIENTEDGE, 110, 394, 388 + kExtraW, 70 + ui_layout::kLobbyGrow, IDC_ST_REMOTE);
-    SendMessageW(g.st_remote, LB_SETITEMHEIGHT, 0, S(23));  // (13.88) 16 before: the Steam pictures
+    g.st_remote = make(L"LISTBOX", L"", LBS_NOINTEGRALHEIGHT | LBS_NOTIFY | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS | LBS_MULTICOLUMN, 0, 110, 394, 388 + kExtraW, 70 + ui_layout::kLobbyGrow, IDC_ST_REMOTE);
     {
         int stops[1] = { 150 };
         SendMessageW(g.st_remote, LB_SETTABSTOPS, 1, reinterpret_cast<LPARAM>(stops));
@@ -5867,7 +5847,6 @@ void create_controls() {
     g.log = make(L"EDIT", L"", ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL, WS_EX_CLIENTEDGE, 12, 588 + ui_layout::kCreditH, 656 + kExtraW,
                  g_log_h + kLogUp, IDC_LOG);  // (10.25) wider, and taller unless the screen is small (fit_log_height); (12.31) it grows with the window
     SendMessageW(g.log, EM_SETLIMITTEXT, 200000, 0);
-    show_log_controls();
 
     // (12.31) THE HEADER (y = 0 to kHeaderH, shown on every tab): the two tabs on the left, Full screen and Dark mode on the right, a divider under them.
     // Made after the old controls, so Tab still starts in them. The tabs are owner-drawn buttons (draw_owner_button): the shown one is in its game's colour.
@@ -6058,6 +6037,15 @@ void create_controls() {
     g_yoff = ui_layout::kTopBand;
     g_page_new = 1;
 
+    // (13.108) what the new window has besides
+    for (const auto& n : {std::pair<int, const wchar_t*>{IDC_NAV_CHAR, L"Character"}, {IDC_NAV_BAL, L"Balancing"}, {IDC_NAV_RULES, L"Rules"}, {IDC_NAV_SAVES, L"Saves"}, {IDC_WIN_MIN, L"Minimise"}, {IDC_WIN_MAX, L"Maximise"}, {IDC_WIN_CLOSE, L"Close"}})
+        make(L"BUTTON", n.second, BS_OWNERDRAW | (n.first < IDC_WIN_MIN ? tab : 0), 0, 0, 0, 10, 10, n.first);
+    for (int i = 0; i < ui_theme::kLooks; ++i) make(L"BUTTON", widen(ui_theme::look_name(i)).c_str(), BS_OWNERDRAW, 0, 0, 0, 10, 10, IDC_LOOK + i);
+    for (int i = 0; i < 4; ++i) make(L"BUTTON", L"", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_CHIP + i);
+    make(L"STATIC", L"", SS_OWNERDRAW, 0, 0, 0, 10, 10, IDC_STATE);
+    make(L"LISTBOX", L"", LBS_NOINTEGRALHEIGHT | LBS_NOTIFY | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS | WS_VSCROLL | tab, 0, 0, 0, 10, 10, IDC_CHAR_LIST);
+    SendDlgItemMessageW(g.hwnd, IDC_CHAR_LIST, LB_SETITEMHEIGHT, 0, S(26));
+
     EnumChildWindows(g.hwnd, set_font_proc, 0);
     if (g.font_title) {
         SendMessageW(g.re8_head, WM_SETFONT, reinterpret_cast<WPARAM>(g.font_title), TRUE);
@@ -6075,13 +6063,16 @@ void create_controls() {
     for (const int id : {IDC_CREDIT, IDC_GIVE_HOST, IDC_LOBBY4, IDC_INVITE, IDC_STEAM_PICK, IDC_UPD_BTN, IDC_ALPHA_BTN, IDC_THEME, IDC_SETTINGS, IDC_TAB_BIORAND, IDC_RE8_CHECK, IDC_RE8_BUG, IDC_FUT_VR_LINK, IDC_BR_USE, IDC_BR_ACT_BTN, IDC_ROW_BTN}) anchor_id(id, A_X);
     for (int i = 1; i < 3; ++i) anchor_id(IDC_BR_HOST + i, A_W);  // (13.66)
     anchor_id(IDC_LOG, A_W | A_H);
-    anchor_item(header_line, A_W);
+    (void)header_line;
+    place_controls();  // (13.108) where everything is now
 }
 
 // (12.31) Shows one page (1 = Resident Evil 7, 2 = Resident Evil 8, 3 = BioRand 7): the controls of the other pages are hidden. update_enabled() hides the half of the connection rows that does not apply, so it runs
 // after the controls are shown again.
 void show_page(int page, bool refresh) {
-    if (page == 4 && g.page != 4) g.page_before = g.page;  // (13.15) where the gear and Back go back to
+    if (page == kPageLog && g.page != kPageLog) g.page_before = g.page;  // where "Hide log" goes back to
+    g.log_shown = page == kPageLog;
+    SetDlgItemTextW(g.hwnd, IDC_LOG_BTN, g.log_shown ? L"Hide log" : L"Show log");
     g.page = page;
     for (const auto& it : g_items) {
         if (it.page == 0) continue;
@@ -6092,11 +6083,12 @@ void show_page(int page, bool refresh) {
         ShowWindow(GetDlgItem(g.hwnd, IDC_RE8_COPY), SW_HIDE);
         ShowWindow(GetDlgItem(g.hwnd, IDC_RE8_NOTE), SW_HIDE);
     }
-    if (refresh && page == 1) {
+    if (refresh && (page == 1 || page == kPageChar || page == kPageRules)) {
         update_enabled();
         update_death_ui();
     }
     show_if(IDC_UPD_BAR, false);
+    if (page == 1 && !refresh) for (const int id : {IDC_ROW_BAR, IDC_ROW_BTN}) show_if(id, false);
     show_seed_status(g.engine.status());  // (13.66) not every control of the page has something to say now
     update_vr_link();  // (12.41) the page's own controls were all shown above; the VR Reloaded button is only for a ticked VR box
     update_accent_brush();  // (12.31) the line under the tabs and the rings / ticks of the boxes take the shown tab's colour
@@ -6105,7 +6097,7 @@ void show_page(int page, bool refresh) {
     InvalidateRect(GetDlgItem(g.hwnd, IDC_TAB_BIORAND), nullptr, TRUE);
     InvalidateRect(GetDlgItem(g.hwnd, IDC_SETTINGS), nullptr, TRUE);
     InvalidateRect(GetDlgItem(g.hwnd, IDC_THEME), nullptr, TRUE);  // the sun / moon pill takes the shown page's colour
-    RedrawWindow(g.hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+    RedrawWindow(g.hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN);
 }
 
 // Full screen: the window loses its title bar and borders and covers the screen it is on; leaving puts back the style and the place it had.
@@ -6135,6 +6127,7 @@ constexpr UINT kMsgStartup = WM_APP + 1;
 LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
         case kMsgStartup: {
+            if (g_demo) return 0;  // (13.108)
             apply_channel(true);  // (10.24) which channel and build this exe is, for the script (its panel and the debug file say it)
             // (13.14) the whole install after an update and for a new launcher however it got here; every other time the files are compared, and replaced when they are old
             fs::path game;
@@ -6148,7 +6141,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             g_host_os = detect_host_os();  // (12.31, 29 Nov) before the controls: the Resident Evil 8 page says which system it installs for
             create_controls();
             load_ini();
-            autofill_re8_id();  // (12.41) the Resident Evil 8 page's SteamID64 box follows your own id
+            if (!g_demo) autofill_re8_id();  // (12.41) the Resident Evil 8 page's SteamID64 box follows your own id
             update_re8_status();
             DragAcceptFiles(hwnd, TRUE);  // (13.66) a seed ZIP on the BioRand page
             g.controls_ready = true;  // (12.31) from here on WM_SIZE lays the window out
@@ -6156,21 +6149,21 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             show_page(1, false);      // hides the Resident Evil 8 tab; update_enabled() runs at the end of this handler
             relayout();
             fs::path existing;
-            if (!game_dir_ok(existing)) detect_game(true);
-            if (re8_dir_text().empty() || !looks_like_re8(fs::path(re8_dir_text()))) detect_re8_game(true);  // (12.31, 30 Nov) the same for Resident Evil Village: nothing is said when it is not found (the RE8 page says what to do)
+            if (!g_demo && !game_dir_ok(existing)) detect_game(true);
+            if (!g_demo && (re8_dir_text().empty() || !looks_like_re8(fs::path(re8_dir_text())))) detect_re8_game(true);  // (12.31, 30 Nov) the same for Resident Evil Village: nothing is said when it is not found (the RE8 page says what to do)
             update_re8_status();
-            fix_save_dir_for_active_account();
-            if (get_text(g.savedir).empty()) detect_save_dir(true);
-            if (get_text(g.savedir).empty()) {  // no Steam save folder found: nothing to share, so it starts off
+            if (!g_demo) fix_save_dir_for_active_account();
+            if (!g_demo && get_text(g.savedir).empty()) detect_save_dir(true);
+            if (!g_demo && get_text(g.savedir).empty()) {  // no Steam save folder found: nothing to share, so it starts off
                 log_line("Co-op saves cannot be kept separate yet: no Steam save folder was found" + (g_save_dir_why.empty() ? std::string() : " (" + g_save_dir_why + ")") +
-                         " (start RE7 once, then press the gear at the top right and Detect).");
+                         " (start RE7 once, then open Settings and press Detect).");
             }
             fs::path game;
             if (game_dir_ok(game)) {
                 log_line("RE7 folder: " + game.u8string());
                 probe_auto_update(game);  // (12.65) the developer probe kept up to date when the ini says it is used
             } else {
-                log_line("Your RE7 folder was not found: click the gear at the top right, then Browse.");
+                log_line("Your RE7 folder was not found: open Settings, then press Browse.");
             }
             log_line(std::string("Molded Together Launcher v") + kReleaseVersion + " (protocol " +
                      std::to_string(static_cast<int>(kProtocolVersion)) + ")");
@@ -6194,11 +6187,11 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 GetPrivateProfileStringW(L"re7mp", L"reframework_files", L"all", opt, 16, ini_path().c_str());
                 upd.refw_dll_only = lstrcmpiW(opt, L"dll") == 0;     // "dll" = only dinput8.dll, not the whole package
             }
-            if (IsDlgButtonChecked(g.hwnd, IDC_UPD_AUTO) == BST_CHECKED) start_update_check();
-            if (IsDlgButtonChecked(g.hwnd, IDC_RE8_AUTO) == BST_CHECKED) start_re8_check();  // (12.31, 30 Nov) one small request: the newest Resident Evil 8 co-op release, for the Updates row of its page
+            if (!g_demo && IsDlgButtonChecked(g.hwnd, IDC_UPD_AUTO) == BST_CHECKED) start_update_check();
+            if (!g_demo && IsDlgButtonChecked(g.hwnd, IDC_RE8_AUTO) == BST_CHECKED) start_re8_check();  // (12.31, 30 Nov) one small request: the newest Resident Evil 8 co-op release, for the Updates row of its page
             log_line("Tip: Ethan's friend needs no second player and no network. Start it, run RE7, load a save, and your friend should walk up to you; \"Appear as\" is what it looks like.");
             update_enabled();
-            if (steam_selected()) start_steam_listening();  // (12.35) so a friend's "Join Game" can reach this window
+            if (!g_demo && steam_selected()) start_steam_listening();  // (12.35) so a friend's "Join Game" can reach this window
             SetTimer(hwnd, kTimerId, 200, nullptr);
             load_met_names();  // (13.103)
             g_watch.window.step = "its messages";
@@ -6220,10 +6213,34 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_SIZE:  // (12.31) the window is resizable
             if (wp != SIZE_MINIMIZED) relayout();
             return 0;
+        case WM_NCCALCSIZE:  // (13.108) no title bar or frame of the system's: the whole window is ours (it still snaps, has its shadow and its animations)
+            if (wp && !g.fullscreen) {
+                if (IsZoomed(hwnd)) {  // a maximised window reaches over the screen's edges by the width of its frame
+                    auto& r = reinterpret_cast<NCCALCSIZE_PARAMS*>(lp)->rgrc[0];
+                    const int pad = GetSystemMetrics(SM_CXPADDEDBORDER), fx = GetSystemMetrics(SM_CXSIZEFRAME) + pad, fy = GetSystemMetrics(SM_CYSIZEFRAME) + pad;
+                    r.left += fx, r.right -= fx, r.top += fy, r.bottom -= fy;
+                }
+                return 0;
+            }
+            break;
+        case WM_NCHITTEST: {
+            if (g.fullscreen) break;
+            RECT r{};
+            GetWindowRect(hwnd, &r);
+            const int x = static_cast<short>(LOWORD(lp)), y = static_cast<short>(HIWORD(lp)), e = S(6);
+            if (!IsZoomed(hwnd)) {
+                const bool l = x < r.left + e, rt = x >= r.right - e, t = y < r.top + e, b = y >= r.bottom - e;
+                if (t) return l ? HTTOPLEFT : rt ? HTTOPRIGHT : HTTOP;
+                if (b) return l ? HTBOTTOMLEFT : rt ? HTBOTTOMRIGHT : HTBOTTOM;
+                if (l) return HTLEFT;
+                if (rt) return HTRIGHT;
+            }
+            return y < r.top + S(shell::kTitleH) ? HTCAPTION : HTCLIENT;
+        }
+        case WM_NCACTIVATE: return TRUE;  // (nothing of the system's to draw)
         case WM_GETMINMAXINFO: {  // (12.31) not smaller than the laid-out size (with the log at its shortest)
             auto* mm = reinterpret_cast<MINMAXINFO*>(lp);
-            RECT r{0, 0, S(ui_layout::kClientW), S(ui_layout::client_height(g.log_shown ? ui_layout::kLogMin : -kLogUp))};
-            AdjustWindowRectEx(&r, static_cast<DWORD>(GetWindowLongPtrW(hwnd, GWL_STYLE)), FALSE, 0);
+            RECT r{0, 0, S(shell::kW), S(shell::kH)};
             mm->ptMinTrackSize.x = r.right - r.left;
             mm->ptMinTrackSize.y = r.bottom - r.top;
             return 0;
@@ -6232,8 +6249,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (!g.br_window) break;
             RECT rc{};
             GetClientRect(hwnd, &rc);
-            FillRect(reinterpret_cast<HDC>(wp), &rc, g.br_window);
-            paint_banner(reinterpret_cast<HDC>(wp), rc);  // (12.118)
+            BitBlt(reinterpret_cast<HDC>(wp), 0, 0, rc.right, rc.bottom, backdrop().dc, 0, 0, SRCCOPY);  // (13.108)
             return 1;
         }
         case WM_CTLCOLORSTATIC:
@@ -6247,6 +6263,14 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         }
         case WM_DRAWITEM: {
             const auto* d = reinterpret_cast<const DRAWITEMSTRUCT*>(lp);
+            if (d && d->CtlType == ODT_STATIC && d->CtlID == IDC_STATE) {  // (13.108)
+                draw_state(d);
+                return TRUE;
+            }
+            if (d && d->CtlType == ODT_LISTBOX && d->CtlID == IDC_CHAR_LIST) {
+                draw_char_row(d);
+                return TRUE;
+            }
             if (d && d->CtlType == ODT_STATIC) {  // (13.66)
                 draw_bar(d);
                 return TRUE;
@@ -6256,13 +6280,18 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 return TRUE;
             }
             if (d && d->CtlType == ODT_LISTBOX && d->CtlID == IDC_ST_REMOTE) {  // (13.24)
-                lobby_row_draw(d);
+                draw_slot(d);
                 return TRUE;
             }
             break;
         }
         case WM_COMMAND: {
             const int id = LOWORD(wp);
+            if (g_demo && HIWORD(wp) == BN_CLICKED && demo_blocks(id)) {  // (13.108)
+                if (id == IDC_FUT_VR) CheckDlgButton(hwnd, id, IsDlgButtonChecked(hwnd, id) == BST_CHECKED ? BST_UNCHECKED : BST_CHECKED);
+                MessageBoxW(hwnd, L"This is only a preview of the new look: this button does nothing here, so that your game, your saves and Steam are left alone.", L"Design preview", MB_ICONINFORMATION);
+                return 0;
+            }
             if (id >= IDC_BAL_EDIT && id < IDC_BAL_EDIT + kBalanceCount) {  // (13.55) a number is taken when you leave its box (also by going to the game)
                 if (HIWORD(wp) != EN_KILLFOCUS || !g.controls_ready) return 0;
                 const int i = id - IDC_BAL_EDIT;
@@ -6295,7 +6324,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_TR_HOST:
                 case IDC_TR_JOIN:
                 case IDC_TR_LOCAL:
-                case IDC_TR_STEAM: update_enabled(); if (steam_selected()) start_steam_listening(); break;  // (12.35)
+                case IDC_TR_STEAM: update_enabled(); if (!g_demo && steam_selected()) start_steam_listening(); break;  // (12.35)
                 case IDC_LOC_P1:
                 case IDC_LOC_P2:
                 case IDC_LOC_P3:
@@ -6370,8 +6399,26 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     break;
                 case IDC_TAB_RE7: show_page(1); break;  // (12.31)
                 case IDC_TAB_RE8: show_page(2); break;
-                case IDC_SETTINGS: show_page(g.page == 4 ? g.page_before : 4); break;  // (13.15)
+                case IDC_SETTINGS: show_page(4); break;  // (13.15)
+                case IDC_NAV_CHAR: case IDC_CHIP: show_page(kPageChar); break;  // (13.108)
+                case IDC_NAV_RULES: case IDC_CHIP + 1: show_page(kPageRules); break;
+                case IDC_NAV_SAVES: case IDC_CHIP + 3: show_page(kPageSaves); break;
+                case IDC_LOOK: case IDC_LOOK + 1: case IDC_LOOK + 2:
+                    g_look = id - IDC_LOOK;
+                    apply_theme();
+                    save_ini();
+                    break;
+                case IDC_WIN_MIN: ShowWindow(hwnd, SW_MINIMIZE); break;
+                case IDC_WIN_MAX: if (g.fullscreen) set_fullscreen(false); else ShowWindow(hwnd, IsZoomed(hwnd) ? SW_RESTORE : SW_MAXIMIZE); break;
+                case IDC_WIN_CLOSE: PostMessageW(hwnd, WM_CLOSE, 0, 0); break;
+                case IDC_CHAR_LIST:
+                    if (HIWORD(wp) == LBN_SELCHANGE) {
+                        SendMessageW(g.playas, CB_SETCURSEL, static_cast<WPARAM>(SendMessageW(reinterpret_cast<HWND>(lp), LB_GETCURSEL, 0, 0)), 0);
+                        SendMessageW(hwnd, WM_COMMAND, MAKEWPARAM(IDC_PLAYAS, CBN_SELCHANGE), reinterpret_cast<LPARAM>(g.playas));
+                    }
+                    break;
                 case IDC_SET_BACK: show_page(g.page_before); break;
+                case IDC_NAV_BAL: case IDC_CHIP + 2:
                 case IDC_BALANCE:  // (13.17)
                 case IDC_BAL_TAB_PRESETS: show_page(kPageBalPresets); break;
                 case IDC_BAL_TAB_ADV: show_page(kPageBalAdvanced); break;  // (13.55)
@@ -6635,13 +6682,18 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int show) {
         const int avail_px = (work.bottom - work.top) - (frame.bottom - frame.top);
         g_log_h = ui_layout::fit_log_height(MulDiv(avail_px, 96, g.dpi));
     }
-    g.log_shown = GetPrivateProfileIntW(L"re7mp", L"show_log", 0, ini_path().c_str()) == 1;  // (13.9994)
-    RECT r{0, 0, S(ui_layout::kDefaultClientW), S(ui_layout::client_height(g.log_shown ? g_log_h : -kLogUp))};  // (12.31) it opens wider than the laid-out size
-    AdjustWindowRectEx(&r, style, FALSE, 0);
+    {   // (13.108)
+        wchar_t look[16] = {};
+        GetPrivateProfileStringW(L"re7mp", L"look", L"tape", look, 16, ini_path().c_str());
+        g_look = ui_theme::look_from_key(narrow(look));
+        g_demo = GetPrivateProfileIntW(L"re7mp", L"demo", 0, ini_path().c_str()) == 1;
+    }
+    RECT r{0, 0, S(shell::kOpenW), S(shell::kH)};
     const std::wstring title = L"Molded Together Launcher v" + widen(kReleaseVersion);
     HWND hwnd = CreateWindowExW(0, L"RE7MPWindow", title.c_str(), style, CW_USEDEFAULT, CW_USEDEFAULT,
                                 r.right - r.left, r.bottom - r.top, nullptr, nullptr, inst, nullptr);
     if (!hwnd) return 1;
+    SetWindowPos(hwnd, nullptr, 0, 0, r.right - r.left, r.bottom - r.top, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);  // (13.108) now without the system's frame
     ShowWindow(hwnd, show);
     UpdateWindow(hwnd);
 

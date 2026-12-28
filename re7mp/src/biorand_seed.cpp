@@ -1217,7 +1217,7 @@ SeedResult install_seed(const fs::path& game_dir, SeedPack& pack, const SeedHook
     };
     std::error_code ec;
     if (!pack.ok || pack.files.empty()) return no(pack.err.empty() ? "There is no checked seed to install." : pack.err);
-    if (!fs::exists(game_dir / "re7.exe", ec)) return no("The RE7 folder is not set (press the gear at the top right).");
+    if (!fs::exists(game_dir / "re7.exe", ec)) return no("The RE7 folder is not set (open Settings).");
     if (hooks.game_running && hooks.game_running()) return no(kRunning);
     const FolderLock lock(game_dir);  // (13.60)
     if (!lock.held()) return no(lock.why());
