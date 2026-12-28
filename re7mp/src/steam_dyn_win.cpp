@@ -25,6 +25,7 @@
 #include <mutex>
 
 #include "steam_dyn.hpp"
+#include "watchdog.hpp"  // (13.103)
 
 namespace re7mp {
 namespace {
@@ -325,6 +326,7 @@ public:
     }
 
     void run_callbacks() override {
+        const WatchCall watch("Steam: callbacks");  // (13.103) also while it waits for the lock
         Core& c = core();
         std::lock_guard<std::mutex> g(c.mu);
         if (c.ready && c.run) c.run();
@@ -399,6 +401,7 @@ public:
     }
 
     int send(uint64_t peer, const void* data, size_t len, bool reliable) override {
+        const WatchCall watch("Steam: sending");  // (13.103) also while it waits for the lock
         Core& c = core();
         std::lock_guard<std::mutex> g(c.mu);
         if (!c.ready || len == 0 || len > 512 * 1024) return 0;
@@ -409,6 +412,7 @@ public:
     }
 
     void receive(std::vector<SteamMessage>& out, int max) override {
+        const WatchCall watch("Steam: receiving");  // (13.103) also while it waits for the lock
         Core& c = core();
         std::lock_guard<std::mutex> g(c.mu);
         if (!c.ready) return;
@@ -430,6 +434,7 @@ public:
     }
 
     SteamSessionInfo session_info(uint64_t peer) override {
+        const WatchCall watch("Steam: state of the session");  // (13.103)
         SteamSessionInfo si;
         Core& c = core();
         std::lock_guard<std::mutex> g(c.mu);

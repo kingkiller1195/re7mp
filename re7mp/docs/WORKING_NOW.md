@@ -4,13 +4,18 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude A | 28 Dec | launcher only: watchdog, fuller bug reports (`src/gui_win.cpp`, `src/engine.*`, new `src/watchdog.hpp`, tests) | 13.103 |
+| (nobody) | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 27 Dec, Claude A: 13.102 = v0.13 alpha 84 released (refused scene, hair, downed lines, false alarm). START HERE
+### 28 Dec, Claude A: 13.103 pushed, NOT released (launcher: watchdog, fuller bug reports). START HERE
+
+- HANDOFF_NOTES, first entry. **Open:** why the other launcher fell silent in report 20261228-024108; needs a report from both PCs on 13.103.
+- Next free: 13.104, alpha 85 (ask), message kind 96.
+
+### 27 Dec, Claude A: 13.102 = v0.13 alpha 84 released (refused scene, hair, downed lines, false alarm)
 
 - HANDOFF_NOTES, first entry. **Next:** a real online session on alpha 84; then the bug list (rest of General, chapter 5 on).
 - Next free: 13.103, alpha 85 (ask), message kind 96.

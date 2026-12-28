@@ -783,11 +783,14 @@ void Engine::run() {
     // pose 25 times a second and the enemies at most 60). The game's own file reads and writes stall at 5-6 s intervals in the 12.124 files; this is far fewer looks at the folder.
     constexpr int kBridgeEveryMs = 8;
     Clock::time_point last_bridge{};
+    WatchedLoop watched(cfg_.beat);  // (13.103)
     while (!stop_) {
+        watched.pass();
         const auto now = Clock::now();
         const bool bridge_due = now - last_bridge >= milliseconds(kBridgeEveryMs);
         if (bridge_due) last_bridge = now;
 
+        watch_step("position from the game");
         // 1. Pose from the Lua script -> peer.
         LocalPose lp;
         if (bridge_due && bridge.poll_pose(lp)) {
@@ -814,6 +817,7 @@ void Engine::run() {
             local_flags = lp.flags;
         }
 
+        watch_step("an event from the game");
         // 1b. One-shot event from the Lua script -> peer, resent until acked.
         LocalEvent le;
         if (bridge_due && bridge.poll_event(le)) {
@@ -841,6 +845,7 @@ void Engine::run() {
             }
         }
 
+        watch_step("messages from the game");
         // 1c. Reliable messages (chat, pings, item events...) from the Lua script -> peer, resent until acked.
         std::vector<LocalMessage> lms;
         if (bridge_due && bridge.poll_messages(lms)) {
@@ -953,6 +958,7 @@ void Engine::run() {
                     for (const auto& w : world_log) queue_extra(x, w.first, w.second);  // (13.31) what happened before they came, in order
                 }
         }
+        watch_step("the team and the other players");
         // (13.28) my own team state from the script (it writes it only in a lobby of 3 or 4) -> the host, or from the host -> everyone
         LocalTeam lt;
         if (bridge_due && bridge.poll_team(lt) && lobby_peer_ != 0) {
@@ -1015,6 +1021,7 @@ void Engine::run() {
             peers_live = !out.empty();
         }
 
+        watch_step("enemies from the game");
         // 1f. Enemy snapshot from the Lua script (the host's game writes it) -> peer. Latest wins, never resent.
         LocalState lst;
         if (bridge_due && bridge.poll_state(lst)) {
@@ -1031,6 +1038,7 @@ void Engine::run() {
             rec_.players(static_cast<int>(lobby.size()));
         }
 
+        watch_step("co-op saves and bug reports");
         // 1e. Co-op saves: notice a finished save, send it in pieces, and pump a transfer already under way.
         const bool reachable = last_any != Clock::time_point{} && now - last_any < seconds(6);
         // 1d. (9.42) Tell the other player's re7mp.exe which Steam account this PC's saves belong to: once it is reachable, again after a
@@ -1133,6 +1141,7 @@ void Engine::run() {
                 bug_send.reset();
             }
         }
+        watch_step("the lobby");
         // (12.116) the lobby record: every 5 s while the other player is reachable, and at once after a change
         if (!loop_mode) {
             // ---- (13.24) the lobby for up to 4, Kick, and the host leaving (peers.hpp; design in docs/superpowers/specs) ----
@@ -1669,6 +1678,7 @@ void Engine::run() {
         uint8_t* buf = bufv.data();
         const size_t kBuf = bufv.size();
 
+        watch_step("Ethan's friend");
         // 2. Loopback only: the fake player answers with a pose, plays the ready check, acks and echoes messages.
         if (fake_) {
             const float t = std::chrono::duration<float>(now - t0).count();
@@ -2030,6 +2040,7 @@ void Engine::run() {
             }
         }
 
+        watch_step("the BioRand seed");
         // 2b. (13.66) The host's BioRand seed for the others: after everything the game wanted to send, and slowly while somebody is in the game.
         if (!loop_mode) {
             const auto tnow = Clock::now();
@@ -2092,6 +2103,7 @@ void Engine::run() {
             }
         }
 
+        watch_step("receiving from the other player");
         // 3. Peer -> pose/name/events/messages for the Lua script.
         const int n = net_->recv(buf, kBuf, 3);
         {
@@ -2524,6 +2536,7 @@ void Engine::run() {
             if (bridge.publish_messages(session, snapshot)) inbox_dirty = false;
         }
 
+        watch_step("the state for the window");
         // 4. Connection state, with a log line whenever it changes.
         const auto t = Clock::now();
         const bool now_hooked = st.have_local && (t - last_local) < milliseconds(1500);

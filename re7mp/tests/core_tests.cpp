@@ -27,6 +27,8 @@
 #include "game_locator.hpp"
 #include "json_mini.hpp"
 #include "recorder.hpp"  // (13.9998)
+#include "crash_summary.hpp"  // (13.103)
+#include "watchdog.hpp"  // (13.103)
 #include "packet.hpp"
 #include "save_resign.hpp"
 #include "save_sync.hpp"
@@ -7066,6 +7068,69 @@ static void test_recorder_engines(const fs::path& tmp) {
     join.stop();
 }
 
+// (13.103) the launcher's watchdog (watchdog.hpp) and the crash in words (crash_summary.hpp)
+static void test_watchdog(const fs::path& tmp) {
+    const auto has = [](const std::vector<std::string>& v, const std::string& t) { return std::any_of(v.begin(), v.end(), [&](const auto& l) { return l.find(t) != std::string::npos; }); };
+    {
+        Beat b;
+        WatchLogic w;
+        w.add("the engine", &b, 3000);
+        long long t = 1000;
+        const auto run = [&](long long ms, bool beats) { std::vector<std::string> all; for (const long long end = t + ms; t < end;) { t += 250; if (beats) b.at = t; for (auto& l : w.tick(t)) all.push_back(l); } return all; };
+        CHECK(run(10000, false).empty());  // not watched yet
+        CHECK(run(10000, true).empty());
+        b.step = "receiving";
+        b.call = "Steam: receiving";
+        const auto stuck = run(20000, false);
+        CHECK(stuck.size() == 2 && has(stuck, "the engine stands still since 3.") && has(stuck, "at: receiving / Steam: receiving"));
+        const auto on = run(1000, true);
+        CHECK(on.size() == 1 && has(on, "goes on; it stood still for 20."));
+        t += 30000;  // the PC slept: said once, and nobody is blamed
+        const auto slept = run(1000, false);
+        CHECK(slept.size() == 1 && has(slept, "the whole PC stood still"));
+        CHECK(run(5000, true).empty());
+        run(5000, false);
+        b.at = 0;
+        CHECK(has(run(500, false), "ended after standing still"));
+    }
+    {   // the real thread, a loop that hangs, the files
+        const fs::path d = tmp / "watch";
+        std::string text;
+        {
+            Watchdog w;
+            w.start(d, [] { return std::string("memory: fine"); });
+            std::thread loop([&] {
+                WatchedLoop l(&w.engine);
+                watch_step("messages from the game");
+                const WatchCall c("reading a game file");
+                std::this_thread::sleep_for(std::chrono::milliseconds(4000));
+            });
+            loop.join();
+            std::this_thread::sleep_for(std::chrono::milliseconds(600));
+            CHECK(fs::exists(d / "alive.txt"));
+            CHECK(has(w.drain(), "messages from the game / reading a game file"));
+            w.stop();
+            CHECK(!fs::exists(d / "alive.txt"));
+        }
+        write_text(d / "alive.txt", "then, the engine at: here");
+        fs::last_write_time(d / "alive.txt", fs::file_time_type::clock::now() - std::chrono::minutes(5));
+        Watchdog again;
+        again.start(d, [] { return std::string(); });
+        CHECK(has(again.drain(), "did not close properly the last time") );
+        again.stop();
+        std::ifstream f(d / "watchdog.txt", std::ios::binary);
+        text.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+        CHECK(text.find("stands still since") != std::string::npos && text.find("launcher closed") != std::string::npos && text.find("then, the engine at: here") != std::string::npos);
+    }
+    {   // any bytes: no crash of our own
+        CHECK(crash_summary("").find("not a crash dump") != std::string::npos);
+        std::string junk = "MDMP" + std::string(400, '\xFF');
+        CHECK(!crash_summary(junk).empty());
+        for (size_t i = 4; i < junk.size(); ++i) { junk[i] = static_cast<char>(i * 7 % 23); crash_summary(junk); }
+        if (const char* real = std::getenv("RE7MP_DUMP")) std::printf("%s", crash_summary(read_file_text(real)).c_str());
+    }
+}
+
 static void test_recorder_files(const fs::path& tmp) {
     {   // a .jsonl stays JSON: an account number outside quotes becomes a small number
         ReportCleaner c;
@@ -7146,6 +7211,12 @@ int main() {
         test_lobby4_engines(tmp);  // (13.26) three engines: players 3 and 4 seen
         fs::remove_all(tmp);
         std::printf(g_failed ? "%d check(s) FAILED\n" : "lobby checks passed\n", g_failed);
+        return g_failed ? 1 : 0;
+    }
+    if (std::getenv("RE7MP_ONLY_WATCH")) {  // (13.103) quick run of the watchdog and the crash summary only
+        test_watchdog(tmp);
+        fs::remove_all(tmp);
+        std::printf(g_failed ? "%d check(s) FAILED\n" : "watchdog checks passed\n", g_failed);
         return g_failed ? 1 : 0;
     }
     if (std::getenv("RE7MP_ONLY_REC")) {  // (13.9998) quick run of the black box recorder only
@@ -7335,6 +7406,7 @@ int main() {
     test_other_mods(tmp);  // (13.999994)
     test_future_ui();  // (10.25)
     test_recorder();  // (13.9998)
+    test_watchdog(tmp);  // (13.103)
     test_recorder_files(tmp);
     test_recorder_engines(tmp);
     fs::remove_all(tmp);

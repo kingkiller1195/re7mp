@@ -33,6 +33,7 @@
 #include "json_mini.hpp"
 #include "packet.hpp"
 #include "version.hpp"
+#include "watchdog.hpp"  // (13.103)
 
 namespace re7mp {
 
@@ -376,6 +377,7 @@ private:
 
     // Reads the file if it changed since the last accepted read.
     static bool read_changed(Watch& w, std::string& text) {
+        const WatchCall watch("reading a game file");  // (13.103)
         std::error_code ec;
         const auto mtime = std::filesystem::last_write_time(w.path, ec);
         if (ec) return false;
@@ -428,6 +430,7 @@ private:
     // overwritten where it is: no new file, no rename, only its contents and size change. The game script reads it whole and treats a file it cannot read as "nothing new", so a read
     // that lands in the middle of a write costs one update, not a wrong one. (tmp_name is kept for the call sites and no longer used.)
     bool write_atomic(const char* tmp_name, const char* final_name, const char* text) {
+        const WatchCall watch("writing a game file");  // (13.103)
         (void)tmp_name;
         std::FILE* f = std::fopen((dir_ / final_name).string().c_str(), "wb");
         if (!f) return false;

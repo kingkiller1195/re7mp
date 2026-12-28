@@ -1,5 +1,22 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 28 Dec, Claude A: 13.103, the launcher's watchdog and fuller bug reports. Pushed, NOT released, no play session
+
+**Why:** report 20261228-024108 (another pair of players, alpha 84 on both, only the host's files). Three drops (02:13:37, 02:26:49, 02:39:49): the OTHER launcher's packets, its hello included, stopped within about 1 s of its game's positions. **The cause is NOT found and nothing here fixes it.** Steam called the session connected for 2.5 min after the first drop (after one normal Stop, 24 Dec, about 19 s), so probably neither Stop nor RE7 alone crashing. Guesses left: that PC stood still or ran out of memory, its launcher hung, its connection broke. Ruled out: the recorder's 10-minute trimming.
+
+| Changed | How |
+|---|---|
+| **Watchdog** (`src/watchdog.hpp`) | a thread of its own watches the engine's loop (3 s) and the window (5 s), and writes `recordings\watchdog.txt` itself: who stands still, at which step and file or Steam call, for how long; "the whole PC stood still (or slept)"; free memory; at the next start "did not close properly" (`alive.txt`) |
+| **In every report** | `watchdog.txt`, `launcher_log.prev.txt` (the log is on disk now, cleaned before it is written), `re2_framework_log.older.txt` (kept at Start, before RE7 throws it away), `crash.txt`, and `recording.prev.jsonl` also when this session is longer than 10 minutes |
+| **`crash.txt`** (`src/crash_summary.hpp`) | the error, module + offset and the stack's module addresses out of `reframework_crash.dmp`. The dump stays on the PC: it is memory, names cannot be taken out |
+| **Asked again** (`ask_bug_again`) | the other launcher did not answer: the same Steam account is asked again when its game is back (3 times, within an hour, launcher kept open) |
+| Names | the launcher remembers names it met (`re7mp_names.txt`, never in a report), so logs of an earlier run are cleaned too |
+
+- **Seen:** `RE7MP_ONLY_WATCH` (new), REC, LOBBY, TCP, MODS, INSTALLER and the three script checks; the built launcher in a throwaway folder: closed, ended by force, opened again, a report made; `crash.txt` from a real dump.
+- **NOT tried:** a session between two PCs, asking again over Steam, a real hang in a session. A report can be some MB bigger (the second recording).
+- The script is unchanged but for its build number.
+- **Next report:** both players' `watchdog.txt` first, around the time of the drop.
+
 ## 27 Dec, Claude A: 13.102, the four findings below fixed. = v0.13 alpha 84 on the owner's word, tried in two copies, no play session yet
 
 | Bug | Cause | Changed | Seen |

@@ -18,6 +18,7 @@
 #include "seed_share.hpp"  // (13.66)
 #include "steam_api.hpp"
 #include "transport.hpp"
+#include "watchdog.hpp"  // (13.103)
 
 namespace re7mp {
 
@@ -69,6 +70,7 @@ struct Config {
     // with the other player's name. Empty: one shared folder, as before 12.158. `save_dir` stays the single-player folder: it is copied at the start and never written.
     std::filesystem::path coop_dir;
     int save_stable_ms = 2500;       // a save must sit untouched this long before it is sent
+    Beat* beat = nullptr;            // (13.103) the watchdog's heartbeat for the engine's loop; it must outlive the engine. nullptr: not watched
     std::string build;               // (13.9998) the script's build this launcher carries, for the first line of a recording
 };
 

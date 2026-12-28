@@ -55,6 +55,7 @@
 #include "other_mods.hpp"  // (13.999994) another co-op mod in the RE7 folder
 #include "re8_coop.hpp"   // (12.31, 29 Nov) the Resident Evil 8 tab: croissant's RE8-coop release for this system, its installer, Start through Steam
 #include "packet.hpp"
+#include "crash_summary.hpp"  // (13.103)
 #include "bug_report.hpp"  // (12.118) the "Report a bug..." zips
 #include "player_name.hpp"   // (12.35) the name box holds the Steam name until the player types their own
 #include "save_sync.hpp"
@@ -350,7 +351,10 @@ fs::path exe_dir() {
     return fs::path(std::wstring(buf, n)).parent_path();
 }
 
+// (13.103) The launcher's log also goes to a file (keep_log), so it is still there after the launcher was ended or opened again.
+std::string g_log_new;
 void log_line(const std::string& s) {
+    if (g_log_new.size() < 1000000) g_log_new += s + "\r\n";
     if (g.log_last) SetWindowTextW(g.log_last, widen(s).c_str());  // (13.9994) so a problem is still seen while the log is hidden
     std::wstring w = widen(s) + L"\r\n";
     int len = GetWindowTextLengthW(g.log);
@@ -2307,13 +2311,25 @@ void paint_banner(HDC dc, const RECT& client) {
 // (13.49, 23 Dec, the owner: "careful with the info from bug reports because they will be posted on the discord") Who is taken out of a report (report_clean.hpp does it): this player (the name box, the
 // Steam name, the Windows user name), everybody met since the launcher was opened, the accounts, the typed address. `friends`: also the names of the Steam friends list (Resident Evil 8's log can have them).
 std::vector<std::string> g_met;  // names seen in the lobby, also of people who left (note_met_names)
+// (13.103) They are kept on this PC (never in a report): the logs of an earlier run go into reports too now, and after a restart nobody knew whose names to take out of them.
+fs::path met_file() { return exe_dir() / L"re7mp_names.txt"; }
+void load_met_names() {
+    std::ifstream f(met_file(), std::ios::binary);
+    for (std::string l; std::getline(f, l) && g_met.size() < 100;) if (!l.empty()) g_met.push_back(l);
+}
+void save_met_names() {
+    std::ofstream f(met_file(), std::ios::binary | std::ios::trunc);
+    for (size_t i = g_met.size() > 100 ? g_met.size() - 100 : 0; i < g_met.size(); ++i) f << g_met[i] << "\n";
+}
 void note_met_names(const Status& st) {
+    const size_t before = g_met.size();
     const auto add = [](const std::string& n) { if (!n.empty() && std::find(g_met.begin(), g_met.end(), n) == g_met.end()) g_met.push_back(n); };
     add(st.remote_name);
     for (const auto& r : st.lobby_rows) {
         const std::string n = r.substr(0, r.find('\t'));
         if (n.size() < 6 || n.compare(n.size() - 6, 6, " (you)") != 0) add(n);
     }
+    if (g_met.size() != before) save_met_names();
 }
 std::vector<fs::path> re8_steam_roots();
 ReportCleaner report_cleaner(bool friends) {
@@ -2382,14 +2398,68 @@ void recording_tick(const Status& st) {
     else if (g_rec.news && !g_rec.quiet) g_rec.quiet = now;
     else if (g_rec.news && now - g_rec.quiet >= 8500) keep_recording_now();  // (game_hooked itself waits 1.5 s)
 }
-// What a report gets: this session's recording, or the copy on disk when the launcher was opened again. Began this session less than 10 minutes ago: the one before it too (RE7 crashed, and both
-// were started again before anybody pressed the button), as the framework's log.
+// (13.103, 28 Dec) THE LAUNCHER'S OWN WATCHDOG AND LOG ON DISK (watchdog.hpp), in the recordings folder. The log is cleaned like a report before it is written, about every 3 s.
+Watchdog g_watch;
+std::string memory_words() {
+    MEMORYSTATUSEX m{};
+    m.dwLength = sizeof(m);
+    if (!GlobalMemoryStatusEx(&m)) return "memory not known";
+    const auto gb = [](DWORDLONG b) { char t[24]; std::snprintf(t, sizeof(t), "%.1f", static_cast<double>(b) / (1024.0 * 1024 * 1024)); return std::string(t); };
+    const bool low = m.ullAvailPageFile < m.ullTotalPageFile / 20 || m.ullAvailPhys < m.ullTotalPhys / 50;
+    return std::string(low ? "memory LOW: " : "memory: ") + gb(m.ullAvailPhys) + " of " + gb(m.ullTotalPhys) + " GB free, with the page file " + gb(m.ullAvailPageFile) + " of " + gb(m.ullTotalPageFile);
+}
+void keep_log() {
+    if (g_log_new.empty()) return;
+    static bool begun = false;
+    std::error_code ec;
+    const fs::path dir = recordings_dir(), now = dir / "launcher_log.txt";
+    if (!begun) {  // the log of the run before this one stays as launcher_log.prev.txt
+        begun = true;
+        fs::create_directories(dir, ec);
+        if (fs::exists(now, ec)) fs::rename(now, dir / "launcher_log.prev.txt", ec);
+    }
+    std::vector<std::pair<std::string, std::string>> f = {{"launcher_log.txt", std::move(g_log_new)}};
+    g_log_new.clear();
+    report_cleaner(false).clean_files(f);
+    std::ofstream(now, std::ios::binary | std::ios::app) << f[0].second;
+}
+// RE7 keeps two logs of REFramework, this start's and the last one's, and each start throws the older one away: that one is kept here, so a report still has it after the third start.
+void keep_framework_log(const fs::path& game) {
+    std::vector<std::pair<std::string, std::string>> f = {{"re2_framework_log.older.txt", read_file_text(game / "re2_framework_log.prev.txt")}};
+    if (f[0].second.empty()) return;
+    std::error_code ec;
+    fs::create_directories(recordings_dir(), ec);
+    report_cleaner(false).clean_files(f);
+    std::ofstream(recordings_dir() / f[0].first, std::ios::binary | std::ios::trunc) << framework_log_for_report(f[0].second);
+}
+bool written_lately(const fs::path& p, int hours) {
+    std::error_code ec;
+    const auto when = fs::last_write_time(p, ec);
+    return !ec && fs::file_time_type::clock::now() - when < std::chrono::hours(hours);
+}
+void add_kept_logs(std::vector<std::pair<std::string, std::string>>& out) {
+    for (const char* n : {"watchdog.txt", "launcher_log.prev.txt"}) {
+        std::string t = written_lately(recordings_dir() / n, 12) ? read_file_text(recordings_dir() / n) : std::string();
+        if (t.size() > 300000) t.erase(0, t.size() - 300000);
+        if (!t.empty()) out.push_back({n, std::move(t)});
+    }
+}
+void add_crash(const fs::path& game, std::vector<std::pair<std::string, std::string>>& out) {
+    const fs::path p = game / kCrashDumpName;
+    std::error_code ec;
+    const auto when = fs::last_write_time(p, ec);
+    if (ec) return;
+    const auto min = std::chrono::duration_cast<std::chrono::minutes>(fs::file_time_type::clock::now() - when).count();
+    out.push_back({"crash.txt", "RE7's last crash on this PC, written " + std::to_string(min / 60) + " h " + std::to_string(min % 60) + " min before this report.\r\n" +
+                                "(The dump itself stays on this PC: it is a piece of the game's memory and can hold names.)\r\n\r\n" + crash_summary(read_file_text(p))});
+}
+// What a report gets: this session's recording, or the copy on disk when the launcher was opened again. And the one before it, if it is less than an hour old (RE7 crashed or
+// the link went, and both were started again before anybody pressed the button; 13.103: also when this session is longer than 10 minutes).
 void add_recordings(std::vector<std::pair<std::string, std::string>>& out) {
     recording_wait();
     std::string now_text = g.engine.recording_text();
     const bool have = has_records(now_text);
     if (have) out.push_back({"recording.jsonl", std::move(now_text)});
-    if (have && GetTickCount64() - g_rec.started > 10 * 60 * 1000) return;
     std::string before = kept_recording(recordings_dir(), have && g_rec.written);
     if (!before.empty()) out.push_back({have ? "recording.prev.jsonl" : "recording.jsonl", std::move(before)});
 }
@@ -2400,6 +2470,7 @@ std::vector<std::pair<std::string, std::string>> bug_report_files(const std::str
     out.push_back({"note.txt", note_text});
     std::string logtext = narrow(get_text(g.log));
     out.push_back({"launcher_log.txt", logtext});
+    add_kept_logs(out);  // (13.103)
     fs::path game;
     if (game_dir_ok(game)) {
         const fs::path d = data_dir_for(game);
@@ -2417,17 +2488,40 @@ std::vector<std::pair<std::string, std::string>> bug_report_files(const std::str
             std::string body = read_file_text(game / f);
             if (!body.empty()) out.push_back({f, std::move(body)});
         }
+        add_crash(game, out);  // (13.103)
+        if (const fs::path older = recordings_dir() / "re2_framework_log.older.txt"; written_lately(older, 12)) out.push_back({"re2_framework_log.older.txt", read_file_text(older)});
     }
     add_recordings(out);  // (13.9998)
     report_cleaner(false).clean_files(out);
     for (auto& f : out) if (f.first.rfind("re2_framework_log", 0) == 0) f.second = framework_log_for_report(f.second);  // (shortened last: a cut through a Steam ID would leave half of it)
+    {   // (13.103) RE7 was not started since that copy was made: the same log twice
+        const auto find = [&](const char* n) { return std::find_if(out.begin(), out.end(), [&](const auto& f) { return f.first == n; }); };
+        const auto older = find("re2_framework_log.older.txt"), prev = find("re2_framework_log.prev.txt");
+        if (older != out.end() && prev != out.end() && older->second.substr(0, 2000) == prev->second.substr(0, 2000)) out.erase(older);
+    }
     return out;
 }
 
 // (12.119) the report this launcher filed last: its own files are kept, and the other player's are added to its zip as they arrive
 struct PendingBug { std::string id; fs::path zip; std::vector<std::pair<std::string, std::string>> files; std::string other; int got = 0;
+    std::string word; uint32_t account = 0; int asked = 0; ULONGLONG when = 0;  // (13.103) to ask again when the same player is back
     bool waiting = false, opened = false, said_done = false, said_failed = false; };  // (13.66) the others' files are awaited; the folder was opened; each end is said once
 PendingBug g_bug;
+uint32_t g_last_peer = 0;  // (13.103) the Steam account of the player this launcher was connected to last
+// (13.103) Report 20261228-024108 had nothing from the PC that fell silent: their launcher could not answer, and nobody asked again when they were back. Now the same player (by Steam account, nobody
+// else) is asked again, up to three times within an hour: their launcher has kept its logs of that time (add_kept_logs).
+void ask_bug_again(const Status& st) {
+    if (st.running && st.peer_account) g_last_peer = st.peer_account;
+    if (g_bug.id.empty() || g_bug.zip.empty() || g_bug.waiting || g_bug.said_done || !g_bug.account || g_bug.asked >= 3 || GetTickCount64() - g_bug.when > 60 * 60 * 1000) return;
+    if (!st.running || !st.peer_active || st.peer_account != g_bug.account) return;
+    ++g_bug.asked;
+    auto& f = g_bug.files;  // (half of their files may be in: they all come again)
+    f.erase(std::remove_if(f.begin(), f.end(), [](const auto& e) { return e.first.rfind("other player/", 0) == 0; }), f.end());
+    g_bug.got = 0;
+    g_bug.waiting = true;
+    g.engine.send_bug_note(g_bug.word);
+    log_line("Report a bug: the other player is back; asking their launcher again for the files of " + g_bug.zip.filename().u8string() + ".");
+}
 
 // Writes "bug reports\bug report <id> host.zip" (or joiner; no name, 13.49) next to the launcher and shows it in Explorer. Returns the zip's path ("" if it failed).
 fs::path write_bug_zip(const std::string& id, const std::string& note_text, bool show = true, std::vector<std::pair<std::string, std::string>>* files_out = nullptr) {
@@ -2541,6 +2635,9 @@ void on_bug_button() {
     g_bug.zip = zip;
     g_bug.files = std::move(mine);
     g_bug.waiting = with_theirs;
+    g_bug.word = bug_message(id, report_cleaner(false).clean(n8, false), kMaxPayloadBytes);
+    g_bug.account = g_last_peer;
+    g_bug.when = GetTickCount64();
     if (zip.empty()) {
         log_line("Report a bug: could not write the zip next to the launcher.");
         return;
@@ -2550,10 +2647,10 @@ void on_bug_button() {
     // other player's GAME is sending positions: with a game closed, loading or in the menu nobody was asked, and nothing was said. The launchers are linked without the games, and the
     // engine keeps the note until the other launcher answers.
     if (with_theirs) {
-        g.engine.send_bug_note(bug_message(id, report_cleaner(false).clean(n8, false), kMaxPayloadBytes));
+        g.engine.send_bug_note(g_bug.word);
         log_line("Report a bug: asking the other player's launcher for their debug files; they are added to this zip as they arrive. The bar shows how far it is; keep both launchers open.");
     } else {
-        log_line("Report a bug: you are not connected to another player, so this zip has only your own files. The other player can press Report a bug too.");
+        log_line("Report a bug: you are not connected to another player, so this zip has only your own files. If you play with them again within the hour, their launcher is asked for theirs; keep this launcher open. They can press Report a bug too.");
     }
 }
 
@@ -2603,7 +2700,7 @@ void take_bug_progress(const Status& st) {
         if (over && !g_bug.zip.empty() && !said) {  // (each once a report, and one folder: the other launcher decides how often this changes)
             said = true;
             if (done) log_line("Report a bug: done, " + std::to_string(g_bug.got) + " files of " + who + " are in " + g_bug.zip.filename().u8string() + (theirs.missing ? " (" + std::to_string(theirs.missing) + " did not arrive)" : "") + ". Send it on the Discord now.");
-            else log_line("Report a bug: the other player's files did not come: " + theirs.why + ". The report has only your own files" + (g_bug.got ? " and " + std::to_string(g_bug.got) + " of theirs" : "") + ". The other player can press Report a bug too.");
+            else log_line("Report a bug: the other player's files did not come: " + theirs.why + ". The report has only your own files" + (g_bug.got ? " and " + std::to_string(g_bug.got) + " of theirs" : "") + ". When they are back their launcher is asked again (keep this launcher open); they can press Report a bug too.");
             if (!g_bug.opened) show_in_folder(g_bug.zip);
             g_bug.opened = true;
         }
@@ -4581,6 +4678,8 @@ void do_start() {
 
     std::string err;
     g.engine.set_hours(my_re7_minutes());  // (13.88)
+    cfg.beat = &g_watch.engine;  // (13.103)
+    if (!re7_running_for_steam()) keep_framework_log(game);  // (13.103) before RE7 throws it away
     if (!g.engine.start(cfg, err)) {
         const std::wstring msg = L"Could not start: " + widen(err);
         MessageBoxW(g.hwnd, msg.c_str(), L"Molded Together Launcher", MB_ICONERROR);
@@ -5487,6 +5586,7 @@ void seed_job_done(std::unique_ptr<SeedJob> j) {
 // ---------------------------------------------------------------- live status
 
 void refresh_status() {
+    g_watch.window.at = watch_ms();  // (13.103)
     const Status st = g.engine.status();
     note_met_names(st);  // (13.49) for the reports: who to take out
     for (const auto& l : g.engine.drain_log()) if (local_line_ok(l)) log_line(l);
@@ -5494,6 +5594,9 @@ void refresh_status() {
     recording_tick(st);  // (13.9998)
     take_bug_notes();  // (12.118)
     take_bug_progress(st);  // (13.66)
+    ask_bug_again(st);      // (13.103)
+    for (const auto& l : g_watch.drain()) log_line(l);
+    if (static ULONGLONG kept = 0; GetTickCount64() - kept >= 3000) { kept = GetTickCount64(); keep_log(); }
     seed_arrived(st);  // (13.66)
     show_seed_status(st);  // (13.55; 13.66: also the row on the main page)
     if (g.ui_running && !st.running) {
@@ -6083,6 +6186,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             update_enabled();
             if (steam_selected()) start_steam_listening();  // (12.35) so a friend's "Join Game" can reach this window
             SetTimer(hwnd, kTimerId, 200, nullptr);
+            load_met_names();  // (13.103)
+            g_watch.window.step = "its messages";
+            g_watch.start(recordings_dir(), memory_words);
             return 0;
         }
         case kMsgFriends:
@@ -6440,6 +6546,8 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             for (auto& e : g.local_engines) e.stop();  // (13.91)
             if (g_rec.running && (g_rec.news || !g_rec.written)) keep_recording_now();  // (13.9998)
             recording_wait();
+            keep_log();        // (13.103)
+            g_watch.stop();    // (the last: until here a close that hangs is seen)
             save_ini();
             g.controls_ready = false;  // (13.60) a balancing box that loses the focus while the window goes must not save again: the tick boxes may be gone and would read as off
             PostQuitMessage(0);
