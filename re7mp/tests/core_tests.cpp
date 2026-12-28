@@ -4921,6 +4921,41 @@ static void test_health_bars(const fs::path& tmp) {
 // 12.31: the "When a player dies" choices (re7mp_death.json): same behaviour as the health-bars file, with three fields
 static BalanceValues old_neutral() { return balance_from_old(true, 0, 0).v; }
 static void test_balance_options(const fs::path& tmp) {  // (13.23, 13.55)
+    {   // (13.115) how hard a choice is, and the question before a run is made easier
+        balance_kept() = {};
+        BalanceOptions o;
+        o.on = true;
+        for (int p = 0; p < 4; ++p) CHECK(balance_rank(balance_with_preset(o, p)) == p);  // (relaxed, 0, earns nothing)
+        for (int p = 1; p < 4; ++p)
+            for (int i = 0; i < kBalanceCount; ++i) {
+                BalanceOptions h = balance_with_preset(o, p), e = h;
+                h.v[i] = balance_clamp(i, h.v[i] + 5 * balance_harder(i));
+                e.v[i] = balance_clamp(i, e.v[i] - 5 * balance_harder(i));
+                CHECK(balance_rank(h) >= p);                       // one number harder: it keeps its place
+                if (e.v[i] != balance_with_preset(o, p).v[i]) CHECK(balance_rank(e) < p);  // one easier: not this preset any more
+            }
+        BalanceOptions night = balance_with_preset(o, 3), two = balance_with_preset(o, 1), off = night, both = night;
+        off.on = false, both.both = true;
+        CHECK(balance_rank(off) == 0 && balance_rank(both) == 0);
+        BalanceOptions old = two;  // the two-player preset as an earlier version had it
+        old.v[kBalHits] = 80;
+        CHECK(balance_rank(old) == 0);
+        balance_kept() = {1, old.v};
+        CHECK(balance_rank(old) == 1);
+        old.v[kBalTakes] = 60;
+        CHECK(balance_rank(old) == 0);  // changed by hand since: judged anew
+        balance_kept() = {};
+        const fs::path d = tmp / "run_now";
+        const int64_t t = 1800000000;
+        CHECK(!read_run_now(d, t).active);
+        write_text(d / "re7mp_run.json", "{\"active\":true,\"rank\":3,\"at\":1800000000}");
+        const RunNow run = read_run_now(d, t + 100);
+        CHECK(run.active && run.rank == 3 && !read_run_now(d, t + 400).active);  // an old one is not about now
+        CHECK(balance_lower_question(run, night).empty() && balance_lower_question(run, two).find("\"Two players\" from then on") != std::string::npos);
+        CHECK(balance_lower_question(run, off).find("without a preset") != std::string::npos && balance_lower_question(RunNow{}, off).empty() && balance_lower_question(RunNow{true, 1}, night).empty());
+        CHECK(sync_balance(d, night) && read_text(d / "re7mp_balance.json").find("\"rank\":3,") != std::string::npos);
+        CHECK(sync_balance(d, two) && read_text(d / "re7mp_balance.json").find("\"rank\":1,") != std::string::npos);
+    }
     const fs::path dir = tmp / "bal";
     BalanceOptions o;
     uint64_t seq = 0, seq2 = 0;

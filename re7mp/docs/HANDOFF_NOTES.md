@@ -1,5 +1,16 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.115 (28 Dec 2026): a run cannot be made easier unnoticed, and nobody is flagged for nothing
+
+Step 2 of docs/UNLOCKS.md. No rewards yet.
+
+- How hard (`balance_options.hpp`, `balance_rank`): the highest preset a choice is at least as hard as in EVERY number: 0 none, 1 two players, 2 hard, 3 nightmare. "Both get every item" = 0. An update that changes a preset does not lower who had picked it (`balance_kept`, ini `balance_rank`). Written into re7mp_balance.json (`rank`).
+- Script (`CFG.runs`): the run counts as the easiest balancing and difficulty really played. It goes down after 30 s of play on the easier one (`WAIT_S`), or 150 s altogether (`SUM_S`: going to and fro), with a warning on screen. Play: connected, control, no load, no menu, no cutscene. Not readable = the clock stands. The first 30 s of a run set it without a word. Kind 96: the host tells its rank. `with`: parts passed while connected.
+- Launcher: asks before the host makes a tracked run easier (re7mp_run.json, told again every minute); "No" puts everything back.
+- A NEW INSTALL HAD STARTED ON "CUSTOM" since 13.9994 (the numbers of 13.23, no extra supplies, rank 0): now "Two players". Who has "Custom" from that saved keeps it: they have to pick a preset themselves.
+- Tested: `tools/lua_13115_safeguard.py` (40 cases, the script's real code), the C++ tests, the question in the preview (No and Yes). NOT SEEN IN A RUNNING GAME: the warning on the screen, two connected players.
+- Read next: `run_record` in debug.json (`counts_as`, `balancing_now`, `warning`, `log`).
+
 ## 13.114 (28 Dec 2026): what a co-op save was played on, and the run's record
 
 Step 1 of docs/UNLOCKS.md. No rewards, no safeguard yet.

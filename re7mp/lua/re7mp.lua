@@ -194,7 +194,7 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.13",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "13.114",           -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    BUILD = "13.115",           -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
     ALPHA = "86",               -- (v0.13 alpha 85 released, so this is v0.13 alpha 86) (v0.13 alpha 84 released, so this is v0.13 alpha 85) (v0.13 alpha 83 released, so this is v0.13 alpha 84) (v0.13 alpha 82 released, so this is v0.13 alpha 83) (v0.13 alpha 81 released, so this is v0.13 alpha 82) (v0.13 alpha 80 released, so this is v0.13 alpha 81) (v0.13 alpha 79 released, so this is v0.13 alpha 80) (v0.13 alpha 78 released, so this is v0.13 alpha 79) (v0.13 alpha 77 released, so this is v0.13 alpha 78) (v0.13 alpha 76 released, so this is v0.13 alpha 77) (v0.13 alpha 75 released, so this is v0.13 alpha 76) (v0.13 alpha 74 released, so this is v0.13 alpha 75) (v0.13 alpha 73 released, so this is v0.13 alpha 74) (v0.13 alpha 72 released, so this is v0.13 alpha 73) (v0.13 alpha 71 released, so this is v0.13 alpha 72) (v0.13 alpha 70 released, so this is v0.13 alpha 71) (v0.13 alpha 69 released, so this is v0.13 alpha 70) (v0.13 alpha 68 released, so this is v0.13 alpha 69) (v0.13 alpha 67 released, so this is v0.13 alpha 68) (v0.13 alpha 66 released, so this is v0.13 alpha 67) (v0.13 alpha 65 released, so this is v0.13 alpha 66) (v0.13 alpha 64 released, so this is v0.13 alpha 65) (v0.13 alpha 63 released, so this is v0.13 alpha 64) (v0.13 alpha 62 released, so this is v0.13 alpha 63) (v0.13 alpha 61 released, so this is v0.13 alpha 62) (v0.13 alpha 60 released, so this is v0.13 alpha 61) (v0.13 alpha 59 released, so this is v0.13 alpha 60) (v0.13 alpha 58 released, so this is v0.13 alpha 59) (v0.13 alpha 57 released, so this is v0.13 alpha 58) (v0.13 alpha 56 released, so this is v0.13 alpha 57) (v0.13 alpha 55 released, so this is v0.13 alpha 56) (v0.13 alpha 54 released, so this is v0.13 alpha 55) (v0.13 alpha 53 released, so this is v0.13 alpha 54) (v0.13 alpha 52 released, so this is v0.13 alpha 53) (v0.13 alpha 51 released, so this is v0.13 alpha 52) (v0.13 alpha 50 released, so this is v0.13 alpha 51) (v0.13 alpha 49 released, so this is v0.13 alpha 50) (v0.13 alpha 48 released, so this is v0.13 alpha 49) (v0.13 alpha 47 released, so this is v0.13 alpha 48) (v0.13 alpha 46 released, so this is v0.13 alpha 47) (v0.13 alpha 45 released, so this is v0.13 alpha 46) (v0.13 alpha 44 released, so this is v0.13 alpha 45) (v0.13 alpha 43 released, so this is v0.13 alpha 44) (v0.13 alpha 42 released, so this is v0.13 alpha 43) (v0.13 alpha 41 released, so this is v0.13 alpha 42) (v0.13 alpha 40 released, so this is v0.13 alpha 41) (v0.13 alpha 39 released, so this is v0.13 alpha 40) (v0.13 alpha 38 released, so this is v0.13 alpha 39) (v0.13 alpha 37 released, so this is v0.13 alpha 38) (v0.13 alpha 36 released, so this is v0.13 alpha 37) (v0.13 alpha 35 released, so this is v0.13 alpha 36) (v0.13 alpha 34 released, so this is v0.13 alpha 35) (v0.13 alpha 33 released, so this is v0.13 alpha 34) (v0.13 alpha 32 released, so this is v0.13 alpha 33) (v0.13 alpha 31 released, so this is v0.13 alpha 32) (v0.13 alpha 30 released, so this is v0.13 alpha 31) (v0.13 alpha 29 released, so this is v0.13 alpha 30) (v0.13 alpha 28 released, so this is v0.13 alpha 29) (v0.13 alpha 27 released, so this is v0.13 alpha 28) (v0.13 alpha 26 released, so this is v0.13 alpha 27) (v0.13 alpha 25 released, so this is v0.13 alpha 26) (v0.13 alpha 24 released, so this is v0.13 alpha 25) (v0.13 alpha 23 released, so this is v0.13 alpha 24) (v0.13 alpha 22 released, so this is v0.13 alpha 23) (v0.13 alpha 21 released, so this is v0.13 alpha 22) (v0.13 alpha 20 released, so this is v0.13 alpha 21) (v0.13 alpha 19 released, so this is v0.13 alpha 20) (v0.13 alpha 18 released, so this is v0.13 alpha 19) (v0.13 alpha 17 released, so this is v0.13 alpha 18) (v0.13 alpha 16 released, so this is v0.13 alpha 17) (v0.13 alpha 15 released, so this is v0.13 alpha 16) (v0.13 alpha 14 released, so this is v0.13 alpha 15) (v0.13 alpha 13 released, so this is v0.13 alpha 14) (v0.13 alpha 12 released, so this is v0.13 alpha 13) (v0.13 alpha 11 released, so this is v0.13 alpha 12) (v0.13 alpha 10 released, so this is v0.13 alpha 11) (v0.13 alpha 9 released, so this is v0.13 alpha 10) (v0.13 alpha 8 released, so this is v0.13 alpha 9) (v0.13 alpha 7 released, so this is v0.13 alpha 8) (v0.13 alpha 6 released, so this is v0.13 alpha 7) (v0.13 alpha 5 released, so this is v0.13 alpha 6) (v0.13 alpha 4 released, so this is v0.13 alpha 5) (v0.13 alpha 3 released, so this is v0.13 alpha 4) (v0.13 alpha 2 released, so this is v0.13 alpha 3) (v0.13 alpha 1 released, so this is v0.13 alpha 2) (v0.12 released, so this is v0.13 alpha 1) (v0.12 alpha 127 released, so this is v0.12) (alpha 126 released, so this is alpha 127) (alpha 125 released, so this is alpha 126) (alpha 124 released, so this is alpha 125) (alpha 123 released, so this is alpha 124) (alpha 122 released, so this is alpha 123) (alpha 121 released, so this is alpha 122) (alpha 120 released, so this is alpha 121) (alpha 119 released, so this is alpha 120) (alpha 118 released, so this is alpha 119) (alpha 117 released, so this is alpha 118) (alpha 116 released, so this is alpha 117) (alpha 115 released, so this is alpha 116) (alpha 114 released, so this is alpha 115) (alpha 113 released, so this is alpha 114) (alpha 112 released, so this is alpha 113) (alpha 111 released, so this is alpha 112) (alpha 110 released, so this is alpha 111) (alpha 109 released, so this is alpha 110) (alpha 108 released, so this is alpha 109) (alpha 107 released, so this is alpha 108) (alpha 106 released, so this is alpha 107) (alpha 105 released, so this is alpha 106) (alpha 104 released, so this is alpha 105) (alpha 103 released, so this is alpha 104) (alpha 102 released, so this is alpha 103) (alpha 101 released, so this is alpha 102) (alpha 100 released, so this is alpha 101) (alpha 99 released, so this is alpha 100) (alpha 98 released, so this is alpha 99) (alpha 97 released, so this is alpha 98) (alpha 96 released, so this is alpha 97) (alpha 95 released, so this is alpha 96) (alpha 94 released, so this is alpha 95) (alpha 93 released, so this is alpha 94) (alpha 92 released, so this is alpha 93) (alpha 91 released, so this is alpha 92) (alpha 90 released, so this is alpha 91) (alpha 89 released, so this is alpha 90) (alpha 88 released, so this is alpha 89) (alpha 87 released, so this is alpha 88) (alpha 86 released, so this is alpha 87) (alpha 85 released, so this is alpha 86) (alpha 84 released, so this is alpha 85) (alpha 83 released, so this is alpha 84) (alpha 82 released, so this is alpha 83) (alpha 81 released, so this is alpha 82) (alpha 80 released, so this is alpha 81) (alpha 79 released, so this is alpha 80) (alpha 78 released, so this is alpha 79) (alpha 77 released, so this is alpha 78) (alpha 76 released, so this is alpha 77) (alpha 75 released, so this is alpha 76) (alpha 74 released, so this is alpha 75) (alpha 73 released, so this is alpha 74) (alpha 72 released, so this is alpha 73) (alpha 71 released, so this is alpha 72) (alpha 70 released, so this is alpha 71) (alpha 69 released, so this is alpha 70) (alpha 68 released, so this is alpha 69) (alpha 67 released, so this is alpha 68) (alpha 66 released, so this is alpha 67) (alpha 65 released, so this is alpha 66) (alpha 64 released, so this is alpha 65) (alpha 63 released, so this is alpha 64) (alpha 62 released, so this is alpha 63) (alpha 61 released, so this is alpha 62) (alpha 60 released, so this is alpha 61) (alpha 59 released, so this is alpha 60) (alpha 58 released, so this is alpha 59) (alpha 57 released, so this is alpha 58) (alpha 56 released, so this is alpha 57) (alpha 55 released, so this is alpha 56) (alpha 54 released, so this is alpha 55) (alpha 53 released, so this is alpha 54) (alpha 52 released, so this is alpha 53) (alpha 51 released, so this is alpha 52) (alpha 50 released, so this is alpha 51) (alpha 49 released, so this is alpha 50) (alpha 48 released, so this is alpha 49) (alpha 47 released, so this is alpha 48) (alpha 46 released, so this is alpha 47) (alpha 45 released, so this is alpha 46) (alpha 44 released, so this is alpha 45) (alpha 43 released, so this is alpha 44) (alpha 42 released, so this is alpha 43) (alpha 41 released, so this is alpha 42) (alpha 40 released, so this is alpha 41) (alpha 39 released, so this is alpha 40) (alpha 38 released, so this is alpha 39) (alpha 37 released, so this is alpha 38) (alpha 36 released, so this is alpha 37) (alpha 35 released, so this is alpha 36) (alpha 34 released, so this is alpha 35) (alpha 33 released, so this is alpha 34) (alpha 32 released, so this is alpha 33) (alpha 31 released, so this is alpha 32) (alpha 30 released, so this is alpha 31) (alpha 29 released, so this is alpha 30) (alpha 28 released, so this is alpha 29) (alpha 27 released, so this is alpha 28) (alpha 26 released, so this is alpha 27) (alpha 25 released, so this is alpha 26) (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
     -- BUILD history, newest first: (12.71, 7 Dec: Jack's hijack is watched from outside, the rider gets out before the blast, a wrecked car lets the garage flags through, the hatch key is everyone's, a scripted move starts 0.3 s late, a downed player crawls, motion lists kept as found) (12.70, 7 Dec, the main-game two-player night: the body stands on their feet (Croissant's way), Jack stays with the host, the cop scenes move at the last one, the wall-throw box on by default, a boss copy waits 0.5 s after my event, flags read 120 a frame) (12.69, 7 Dec, the 6 Dec two-player DLC night: a DLC is not a tape (its cutscenes are shared and forced), Nightmare's start is held, the quick-select wheel locks nothing, the body pin is off, hand-overs stand longer, the flags go at the 12.58 pace, Daughters' death scene is the death, dead copies that still stand are hidden) (12.68, 6 Dec: launcher only, SteamOS + Proton said "Steam does not seem to be running": the signed-in account now also comes from SteamUser + loginusers.vdf) (12.67, 6 Dec: an answer flag (Question / Answer / _Type) goes on at once in the other game, Marguerite's reply c07e10_80 played for both; the enemy models experiment off for everyone who updates (pup_on3); the motion lists and motion banks ship in defaults.json; probe: choices) (12.66, 6 Dec: the other player's pause menu / item box at the top centre (kind 38); the movies told between the games (kind 39, the skip waits for the probe); probe: movies, Daughters findings) (12.65, 6 Dec: the shared item box (the difference of a box visit is applied in the other game with the game's own calls); fifteen sync features and the tapes always on, their ticks gone; the car probe, the model collection and the Enemy animations button moved to the developer probe) (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
@@ -3512,7 +3512,8 @@ net_on(CFG.hostdiff.KIND, function(p) CFG.hostdiff.their, CFG.hostdiff.their_at 
 -- ground, 29 a pushed loose prop (up to 8 a second while someone pushes: as fwd they filled the 200 shared-world changes kept for a late player 3 or 4 and pushed the doors
 -- and items out). 34 (the host's story pull) goes to everyone: a pull always brings the others to the host (the owner, 21 Dec). See CFG.mp.TEAM_KIND.
 CFG.mp.ROUTES = {
-    all = { 60, 58, 59, 42, 43, 49, 55, 12, 9, 21, 22, 45, 46, 14, 34, 65, 18, 78, 84, 90, 91 }, -- (13.9998) 91: "that was a bug" (CFG.see) (13.9993) 90: the speedrun clock (13.998) 84: supplies, each kind apart (CFG.bal.SUP) (13.55) 65: a VR player's hands (CFG.vrhands); the host's go to players 3 and 4 too, whose one real body is the host's
+    all = { 60, 58, 59, 42, 43, 49, 55, 12, 9, 21, 22, 45, 46, 14, 34, 65, 18, 78, 84, 90, 91, 96 }, -- (13.115) 96: how hard the host's balancing counts (CFG.runs)
+    -- -- (13.9998) 91: "that was a bug" (CFG.see) (13.9993) 90: the speedrun clock (13.998) 84: supplies, each kind apart (CFG.bal.SUP) (13.55) 65: a VR player's hands (CFG.vrhands); the host's go to players 3 and 4 too, whose one real body is the host's
     fwd = { 3, 24, 25, 57, 27, 32, 33, 56, 23, 15, 31, 13, 52, 53, 47, 36, 41 },
     up = { 48, 9, 21, 22, 45, 46, 14, 90 },
     live = { 4, 50, 61, 6, 29, 62, 63, 64, 66, 73, 74, 26, 37, 40, 54, 75, 76, 77, 79, 80, 83, 91 }, -- (13.88) 75: what the arms, the feet and the weapon of a player do, for the bodies of players 3 and 4 (CFG.crew) -- (13.55) 66: whose game has which BioRand seed (CFG.biorand) -- (13.47) 64: chat and pings with the sender's name -- (13.36) 62: the VR add-on (addons/vr.lua), a downed VR player's hands, 8 a second while they are down: to whoever may help them up
@@ -27084,6 +27085,7 @@ function CFG.bal.read(now)
         c.b_hits, c.b_takes = table.unpack(step(d.bosses))
         c.team = false
     elseif type(d.name) == "string" then c.name = d.name:gsub("[^%w %(%),%.%-]", ""):sub(1, 40) end
+    c.rank = math.tointeger(tonumber(d.rank)) -- (13.115) which preset it is at least as hard as (balance_options.hpp, balance_rank); nil: an older launcher
     B.seq, B.choice = d.seq, c
 end
 function CFG.bal.players() -- how many play (the lobby's players 3 and 4 are in CFG.mp.peers)
@@ -48209,8 +48211,12 @@ end -- do (CFG.srun)
 --     balancing and difficulty. Only play counts: connected, no load, with control. "Cannot be read" adds nothing, it is never a change.
 --   * When RE7 has finished a save the record goes to the launcher with it (re7mp_saved.json); the launcher keeps it with that file (coop_folder.hpp, SavedInfo) and gives it back in re7mp_coop_labels.json.
 --   * A save loaded brings back the record it had. One without a record is not tracked: the label still says what it is played on now, but there is no run to go on with.
---   * Nothing is earned and nothing is judged here yet.
-CFG.runs = { MAX = 12, cur = nil, ctl = false, seen_load = nil, slot = nil, at = nil, lines = {}, n = { began = 0, loaded = 0, untracked = 0, marks = 0, errors = 0 } }
+--   * (13.115) WHAT THE RUN COUNTS AS: the easiest balancing (rank 0 to 3: none, two players, hard, nightmare) and difficulty that were really played. It only goes down, and only after WAIT_S of play on the easier
+--     setting, with a warning on the screen while that runs; set back before, nothing happened. Going to and fro does not help: SUM_S on it altogether counts too. "Play" is: connected, control, no load, no menu,
+--     no cutscene. What cannot be read stops the clock, it is never a change. The host's choice counts for everybody (kind 96); the difficulty is each game's own.
+--   * `with`: the parts that were passed while somebody else was connected.
+--   * Nothing is earned here yet.
+CFG.runs = { MSG = 96, WAIT_S = 30, SUM_S = 150, TELL_S = 5, FRESH_S = 15, RANK = { [0] = "no preset", "Two players", "Hard", "Nightmare" }, below = {}, MAX = 12, cur = nil, ctl = false, seen_load = nil, slot = nil, at = nil, lines = {}, n = { began = 0, loaded = 0, untracked = 0, marks = 0, errors = 0 } }
 do
 local U = CFG.runs
 function U.note(text) U.lines[#U.lines + 1] = string.format("%.1f %s", os.clock(), text) while #U.lines > 20 do table.remove(U.lines, 1) end end
@@ -48237,18 +48243,93 @@ function U.difficulty()
     d = ok and math.tointeger(tonumber(d)) or nil
     return d and d >= 0 and d <= 2 and d or nil
 end
--- "v1;id;parts;players;Two players/1=3600,Nightmare/2=120"
+-- "v2;id;parts;players;parts passed together;rank;difficulty;times it went down;Two players/1=3600,Nightmare/2=120"
 function U.pack(r)
     local s = {}
     for _, e in ipairs(r.sets) do s[#s + 1] = string.format("%s/%d=%d", e.name, e.diff, math.floor(e.s + 0.5)) end
-    return string.format("v1;%s;%d;%d;%s", r.id, r.k, r.players, table.concat(s, ","))
+    return string.format("v2;%s;%d;%d;%d;%d;%d;%d;%s", r.id, r.k, r.players, r.with, r.settled and r.rank or 9, r.diff, r.downs, table.concat(s, ",")) -- (9: saved in the first WAIT_S, not judged yet)
 end
 function U.unpack(text)
-    local id, k, players, sets = tostring(text or ""):match("^v1;([%w%-]+);(%d+);(%d+);(.*)$")
-    if not id then return nil end
-    local r = { id = id, k = tonumber(k), players = tonumber(players), sets = {} }
-    for name, diff, s in sets:gmatch("([^/,;=]+)/(%d)=(%d+)") do r.sets[#r.sets + 1] = { name = name, diff = tonumber(diff), s = tonumber(s) } end
+    local id, k, players, with, rank, diff, downs, sets = tostring(text or ""):match("^v2;([%w%-]+);(%d+);(%d+);(%d+);(%d);(%d);(%d+);(.*)$")
+    if not id then -- (13.114: not judged then, so it counts as the easiest)
+        id, k, players, sets = tostring(text or ""):match("^v1;([%w%-]+);(%d+);(%d+);(.*)$")
+        if not id then return nil end
+        with, rank, diff, downs = 0, 0, 0, 0
+    end
+    local r = { id = id, k = tonumber(k), players = tonumber(players), with = tonumber(with), settled = tonumber(rank) ~= 9, rank = math.min(3, tonumber(rank)), diff = math.min(2, tonumber(diff)), downs = tonumber(downs), sets = {} }
+    for name, d, s in sets:gmatch("([^/,;=]+)/(%d)=(%d+)") do r.sets[#r.sets + 1] = { name = name, diff = tonumber(d), s = tonumber(s) } end
     return r
+end
+-- how hard the balancing in use is, 0 to 3; nil = not known. Speedrun mode plays without balancing
+function U.rank(now)
+    if not peer_present(now) then return nil end
+    if state.role ~= "host" then return U.host_rank and now - U.host_rank_at <= U.FRESH_S and U.host_rank or nil end
+    local c = CFG.bal.choice
+    if not c then return nil end
+    if c.srun or not c.on then return 0 end
+    if c.team == false and CFG.bal.players() > 2 then return 0 end
+    return c.rank and math.max(0, math.min(3, c.rank)) or nil
+end
+net_on(U.MSG, function(p)
+    local r = tostring(p or ""):match("^r|(%d)$")
+    if r and state.role ~= "host" then U.host_rank, U.host_rank_at = math.min(3, tonumber(r)), os.clock() end
+end)
+function U.words(rank, diff) return U.RANK[rank] .. ", " .. (DIFFICULTY[diff] or "?") end
+-- one of the two scales ("rank" or "diff"): dt seconds of play on `v`. Every step under what the run counts as has a clock of its own: on end (runs), and altogether (sum). Returns the seconds left, or nil
+function U.scale(r, key, v, dt)
+    local left
+    for level = 0, r[key] - 1 do
+        local id = key .. level
+        local b = U.below[id] or { runs = 0, sum = 0 }
+        U.below[id] = b
+        if v <= level then
+            b.runs, b.sum = b.runs + dt, b.sum + dt
+            local rest = math.min(U.WAIT_S - b.runs, U.SUM_S - b.sum)
+            if rest <= 0 then
+                r[key], U.fell = level, true
+                break
+            end
+            left = math.min(left or rest, rest)
+        else b.runs = 0 end
+    end
+    return left
+end
+function U.judge(r, rank, diff, dt)
+    local was, was_diff = r.rank, r.diff
+    local a, b = U.scale(r, "rank", rank, dt), U.scale(r, "diff", diff, dt)
+    if U.fell then
+        U.fell = nil
+        r.downs = r.downs + (r.settled and 1 or 0)
+        U.note(string.format("counts as %s now (was %s)", U.words(r.rank, r.diff), U.words(was, was_diff)))
+        if r.settled then chat_add("Run", "this run counts as " .. U.words(r.rank, r.diff) .. " from now on.") end
+    end
+    -- the first WAIT_S of play say what the run is: nobody is warned about that
+    r.played = (r.played or 0) + dt
+    if not r.settled and r.played >= U.WAIT_S + 1 then r.settled = true U.note("the run counts as " .. U.words(r.rank, r.diff)) end
+    local left = a and b and math.min(a, b) or a or b
+    U.warn = r.settled and left and { left = left, text = (a and "The balancing" or "The difficulty") .. " is easier than this run so far (" .. U.words(r.rank, r.diff) .. ")", at = os.clock() } or nil
+end
+function U.draw(now)
+    local W = U.warn
+    if not W or now - W.at > 1.5 then U.warn = nil return end
+    local w, h = 1920, 1080
+    pcall(function() local d = imgui.get_display_size() if d and d.x and d.x > 100 then w, h = d.x, d.y end end)
+    local two = string.format("Set it back within %d s of play, or the run counts as the easier one.", math.ceil(W.left))
+    for i, s in ipairs({ W.text .. ".", two }) do
+        local x, y = w / 2 - #s * 3.5, h * 0.16 + (i - 1) * 22
+        draw.filled_rect(x - 10, y - 4, #s * 7 + 20, 22, 0xB0000000)
+        draw.text(s, x, y, i == 1 and 0xFF40B0FF or 0xFFFFFFFF)
+    end
+end
+-- for the launcher, which asks before a change that makes the run easier (balance_options.hpp, RunNow)
+function U.tell_launcher(now)
+    local r = U.cur
+    local active = r ~= nil and r.settled == true and state.role == "host"
+    local word = tostring(active) .. (r and r.rank or 0)
+    if word == U.told and now - U.told_at < 60 then return end
+    if U.told == nil and not active then U.told, U.told_at = word, now return end
+    U.told, U.told_at = word, now
+    pcall(json.dump_file, "re7mp_run.json", { active = active, rank = r and r.rank or 0, at = os.time() })
 end
 function U.add(r, name, diff, s)
     for _, e in ipairs(r.sets) do if e.name == name and e.diff == diff then e.s = e.s + s return end end
@@ -48264,6 +48345,7 @@ function U.loaded(slot)
     local rows = V.state == "coop" and V.read_labels() or nil
     local row = rows and slot and rows[slot]
     U.cur = row and U.unpack(row.run) or nil
+    U.below, U.warn = {}, nil
     U.n[U.cur and "loaded" or "untracked"] = U.n[U.cur and "loaded" or "untracked"] + 1
     U.note(string.format("save %s loaded: %s", tostring(slot), U.cur and "run " .. U.cur.id .. " goes on" or "not tracked"))
 end
@@ -48272,7 +48354,8 @@ function U.step(now)
     local me = CFG.srun.me
     if not me then return end
     if me.ctl and not U.ctl and not me.loaded_at then -- a new game, and I have control
-        U.cur = { id = string.format("%d-%d", os.time(), math.random(100, 999)), k = 0, players = 2, sets = {} }
+        U.cur = { id = string.format("%d-%d", os.time(), math.random(100, 999)), k = 0, players = 2, with = 0, rank = 3, diff = 2, downs = 0, sets = {} }
+        U.below, U.warn = {}, nil
         U.n.began = U.n.began + 1
         U.note("a new run: " .. U.cur.id)
     end
@@ -48290,10 +48373,20 @@ function U.step(now)
     local dt = U.at and math.min(1, math.max(0, now - U.at)) or 0
     U.at = now
     local r = U.cur
-    if not r or me.load or not me.quiet or me.opening or not player_object() then return end
-    if me.k and me.k > r.k then r.k = me.k end
-    local name, diff = U.balance(now), U.difficulty()
-    if not name or not diff then return end
+    if state.role == "host" and peer_present(now) and now - (U.sent_at or -100) >= U.TELL_S then
+        local k = U.rank(now)
+        if k then U.sent_at = now net_send(U.MSG, "r|" .. k) end
+    end
+    U.tell_launcher(now)
+    if not r or me.load or not me.quiet or me.opening or not player_object() then U.warn = nil return end
+    if me.k and me.k > r.k then
+        if peer_present(now) then r.with = r.with + me.k - r.k end
+        r.k = me.k
+    end
+    local name, diff, rank = U.balance(now), U.difficulty(), U.rank(now)
+    if not name or not diff then U.warn = nil return end
+    if CFG.menu and CFG.menu.open == true or CFG.guard and CFG.guard.cutscene(now) == true then return end -- (a menu or a cutscene is no play: the clocks stand)
+    if rank then U.judge(r, rank, diff, dt) else U.warn = nil end
     r.players = math.max(r.players, CFG.bal.players())
     U.last = { name = name, diff = diff }
     U.add(r, name, diff, dt)
@@ -48318,7 +48411,7 @@ function U.mark(n)
 end
 function U.report()
     return { about = "13.114: what this run was played on (seconds by balancing/difficulty), kept with each co-op save", run = U.cur and U.pack(U.cur) or "not tracked", counts = U.n, log = U.lines,
-        save_slot = U.slot_no("SaveSlotNo"), load_slot = U.slot_no("LoadSlotNo"), last_error = U.last_error }
+        counts_as = U.cur and U.words(U.cur.rank, U.cur.diff) or nil, balancing_now = U.rank(os.clock()), warning = U.warn and U.warn.text or nil, save_slot = U.slot_no("SaveSlotNo"), load_slot = U.slot_no("LoadSlotNo"), last_error = U.last_error }
 end
 end
 
@@ -69750,6 +69843,7 @@ re.on_frame(function()
     pcall(CFG.aimfix.update, now) -- (13.22)
     pcall(CFG.bal.update, now) -- (13.23)
     if #CFG.bal.shown > 0 then pcall(CFG.bal.draw, now) end -- (13.997)
+    if CFG.runs.warn then pcall(CFG.runs.draw, now) end -- (13.115)
     pcall(CFG.retry.update, now) -- (12.166: a retry restarts both games)
     pcall(CFG.tapejoin.update, now) -- (12.25: the tape question: Y yes, N no)
     pcall(CFG.tvask.update, now) -- (13.97: the same question at Lucas's TV)

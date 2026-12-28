@@ -12,11 +12,14 @@ os.clock = function() return T end
 peer_present = function() return PEER end player_object = function() return BODY end
 RE7 = { current_difficulty = function() return DIFF end }
 sdk = { get_managed_singleton = function() return { get_field = function(_, k) return SM[k] end } end }
+SENT, SAID, FILE = {}, {}, nil net_on = function(_, f) HEAR = f end net_send = function(k, p) SENT[#SENT + 1] = p end chat_add = function(_, t) SAID[#SAID + 1] = t end
+DIFFICULTY = { [0] = 'Easy', 'Normal', 'Madhouse' } json = { dump_file = function(_, t) FILE = t end }
 CFG = { srun = { me = { ctl = false }, st = "off" }, savedir = { state = "coop", read_labels = function() return ROWS end },
     bal = { GONE_S = 15, choice = { on = true, name = "Two players (recommended)" }, players = function() return 2 end } }''')
-ex(cut("CFG.runs = { MAX = 12", "\n-- (13.9998, 26 Dec, docs/FILMING"))
+ex(cut("CFG.runs = { MSG = 96", "\n-- (13.9998, 26 Dec, docs/FILMING"))
 ex('''M, U = CFG.srun.me, CFG.runs
-function go(s) for _ = 1, s * 4 do T = T + 0.25 U.update(T) end return U.cur and U.pack(U.cur):gsub("^v1;[^;]+", "") or "none" end
+function short() return (U.pack(U.cur):gsub('^v2;[^;]+(;%d+;%d+);%d+;%d;%d;%d+;', '%1;')) end
+function go(s) for _ = 1, s * 4 do T = T + 0.25 U.update(T) end return U.cur and short() or "none" end
 function new_game() M.opening, M.ctl, M.loaded_at, M.quiet = true, false, nil, T go(1) M.opening, M.ctl, M.k = nil, true, 0 end
 function load(slot, title) if title then M.ctl = false end M.load, M.quiet = true, nil go(3) SM.LoadSlotNo = slot M.load, M.quiet = false, T if title then M.loaded_at = T end go(1) end''')
 g = ev("function(s) return (go(s)) end")
@@ -38,7 +41,7 @@ ex("CFG.savedir.state = 'single'"); ex("load(9, true) load(3, true)"); ok(ev("U.
 ex("state.role, PEER = 'join', false"); g(1); ex("PEER, CFG.bal.host_v = true, nil new_game()"); r = g(10); ok("Off" not in r, "JOINER, just connected, the host has not said anything: not known, not 'Off'")
 ex("CFG.bal.host_v, CFG.bal.host_name = {}, 'Hard' function U_tick() CFG.bal.host_at = T end"); ex("for _ = 1, 40 do CFG.bal.host_at = T go(0.25) end"); ok("Hard/1=" in ev("U.pack(U.cur)"), "the host's preset is noted on the joiner's PC too")
 ex("CFG.bal.host_v = nil"); ok("Off/1=" in g(20), "the host switched it off: Off")
-ok(ev("U.pack(U.unpack('v1;12-3;4;2;Two players/1=60,Hard/2=5'))") == "v1;12-3;4;2;Two players/1=60,Hard/2=5" and ev("U.unpack('nonsense') == nil and U.unpack(nil) == nil"), "the record reads back as it was written; nonsense is no record")
+ok(ev("U.pack(U.unpack('v2;12-3;4;2;3;1;2;0;Two players/1=60,Hard/2=5'))") == "v2;12-3;4;2;3;1;2;0;Two players/1=60,Hard/2=5" and ev("U.unpack('v1;12-3;4;2;Hard/2=5').rank") == 0 and ev("U.unpack('nonsense') == nil and U.unpack(nil) == nil"), "the record reads back as it was written; nonsense is no record")
 ex("for i = 1, 40 do U.add(U.cur, 'P' .. i, 1, 1) end"); ok(ev("#U.cur.sets") <= 12 and len(ev("U.pack(U.cur)")) < 600, "it cannot grow without end")
 ok(ev("U.n.errors == 0"), f"no errors on the way: {ev('tostring(U.last_error)')}")
 ex("RE7 = nil sdk = nil"); ex("m = U.mark(9)"); ok(ev("m.n == 9"), "with the game out of reach a save is still told to the launcher")

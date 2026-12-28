@@ -560,6 +560,7 @@ void save_ini() {
         WritePrivateProfileStringW(L"re7mp", L"balance_on", b.on ? L"1" : L"0", p.c_str());
         WritePrivateProfileStringW(L"re7mp", L"balance_preset", widen(kBalancePresets[b.preset].key).c_str(), p.c_str());  // (13.55)
         WritePrivateProfileStringW(L"re7mp", L"balance_values", widen(balance_values_text(b.v)).c_str(), p.c_str());
+        WritePrivateProfileStringW(L"re7mp", L"balance_rank", std::to_wstring(balance_rank([&] { BalanceOptions on = b; on.on = true; on.both = false; return on; }())).c_str(), p.c_str());  // (13.115)
         WritePrivateProfileStringW(L"re7mp", L"balance_rev", std::to_wstring(kBalanceRev).c_str(), p.c_str());  // (13.9996)
         WritePrivateProfileStringW(L"balance_presets", nullptr, nullptr, p.c_str());  // (13.65) presets of your own: the section is written anew
         for (size_t i = 0; i < balance_saved().size(); ++i) WritePrivateProfileStringW(L"balance_presets", (L"p" + std::to_wstring(i)).c_str(), widen(balance_saved_text(balance_saved()[i])).c_str(), p.c_str());
@@ -683,6 +684,11 @@ void load_ini() {
                 g.balance.v = balance_refresh(preset, v, GetPrivateProfileIntW(L"re7mp", L"balance_rev", 1, p.c_str()) < kBalanceRev);
                 g.balance.team = GetPrivateProfileIntW(L"re7mp", L"balance_team", 1, p.c_str()) != 0;
                 g.balance = balance_clean(g.balance);
+                balance_kept() = {std::clamp(static_cast<int>(GetPrivateProfileIntW(L"re7mp", L"balance_rank", 0, p.c_str())), 0, 3), g.balance.v};  // (13.115) an update may have changed the preset
+            } else if (static_cast<int>(GetPrivateProfileIntW(L"re7mp", L"balance_enemies", -1, p.c_str())) < 0 && static_cast<int>(GetPrivateProfileIntW(L"re7mp", L"balance_bosses", -1, p.c_str())) < 0) {
+                // (13.115) a new launcher that never had any: the recommended preset. Since the switch is on by default (13.9994) it had got the numbers of the oldest version ("Custom", without the supplies)
+                g.balance = balance_with_preset(BalanceOptions{}, kBalanceRecommended);
+                g.balance.on = on;
             } else {
                 g.balance = balance_from_old(on, static_cast<int>(GetPrivateProfileIntW(L"re7mp", L"balance_enemies", 1, p.c_str())), static_cast<int>(GetPrivateProfileIntW(L"re7mp", L"balance_bosses", 1, p.c_str())));
             }
@@ -2957,7 +2963,22 @@ void apply_balance(bool quiet) {
         if (!quiet) log_line("Pick your RE7 folder first; the balancing choices are written when you press Start.");
         return;
     }
-    const BalanceOptions o = balance_from_ui();
+    BalanceOptions o = balance_from_ui();
+    // (13.115) a run is being played and this makes it easier: asked first, and everything goes back on "No". Only when somebody changes it here, never for a write at Start or after an update
+    static std::optional<BalanceOptions> last;
+    if (!quiet && last && !(*last == o) && g.ui_running && (g_demo || g.engine.status().i_am_host)) {
+        const std::string q = balance_lower_question(read_run_now(data_dir_for(game), static_cast<int64_t>(std::time(nullptr))), o);
+        if (!q.empty() && MessageBoxW(g.hwnd, widen(q).c_str(), L"Balancing", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES) {
+            g.balance = o = *last;
+            CheckDlgButton(g.hwnd, IDC_BAL_SWITCH, o.on ? BST_CHECKED : BST_UNCHECKED);
+            CheckDlgButton(g.hwnd, IDC_BAL_TEAM, o.team ? BST_CHECKED : BST_UNCHECKED);
+            CheckDlgButton(g.hwnd, IDC_BAL_BOTH, o.both ? BST_CHECKED : BST_UNCHECKED);
+            show_balance();
+            log_line("Balancing: left as it was, the run goes on.");
+            return;
+        }
+    }
+    last = o;
     bool wrote = false;
     if (!sync_balance(data_dir_for(game), o, &wrote)) {
         log_line("Balancing: could not write re7mp_balance.json into the game's data folder.");

@@ -10,7 +10,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 28 Dec, Claude B: 13.114, NOT released: the balancing label of co-op saves and the run record. Next free: 13.115, alpha 87 (ask), message kind 96.
+### 28 Dec, Claude B: 13.115, NOT released: the safeguard for runs. Next free: 13.116, alpha 87 (ask), message kind 97.
+
+### 28 Dec, Claude B: 13.114, NOT released: the balancing label of co-op saves and the run record. (next free: above)
 
 ### 28 Dec, Claude B: 13.111 to 13.113, NOT released: case files beside the character list. (next free: above)
 

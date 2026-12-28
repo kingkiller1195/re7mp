@@ -301,6 +301,51 @@ inline bool read_balance(const std::filesystem::path& data_dir, BalanceOptions& 
     return true;
 }
 
+// ---- (13.115, docs/UNLOCKS.md) HOW HARD A CHOICE IS, for the run's record: the highest preset it is at least as hard as IN EVERY NUMBER. 0 = none of them, 1 two players, 2 hard, 3 nightmare. A preset made
+// harder by hand keeps its place; one number made easier loses it. "Both get every item" is easier than any preset. Harder with three and four (team) is told apart by the script, which knows how many play.
+inline int balance_harder(int i) {  // +1: a higher number is harder, -1: a lower one
+    const std::string k = kBalanceFields[i].key;
+    for (const char* up : {"takes", "speed", "more", "b_takes", "b_speed", "ff", "rev_s"}) if (k == up) return 1;
+    return k.rfind("tough_", 0) == 0 || k.rfind("hard_", 0) == 0 ? 1 : -1;
+}
+// An update may change a preset's numbers. Who picked it before keeps its place with the old ones: `kept` is what these very numbers counted as when they were chosen (re7mp.ini, balance_rank).
+struct BalanceKept { int rank = 0; BalanceValues v{}; };
+inline BalanceKept& balance_kept() { static BalanceKept k; return k; }
+inline int balance_rank(const BalanceOptions& raw) {
+    const BalanceOptions o = balance_clean(raw);
+    if (!o.on || o.both) return 0;
+    int best = balance_kept().rank > 0 && balance_kept().v == o.v ? balance_kept().rank : 0;
+    for (int p = 1; p < static_cast<int>(kBalancePresets.size()); ++p) {
+        bool all = true;
+        for (int i = 0; i < kBalanceCount; ++i) all = all && (o.v[i] - kBalancePresets[p].v[i]) * balance_harder(i) >= 0;
+        if (all) best = std::max(best, p);
+    }
+    return std::min(best, 3);
+}
+inline const char* balance_rank_name(int r) { return r == 1 ? "Two players" : r == 2 ? "Hard" : r >= 3 ? "Nightmare" : "no preset"; }
+// What the script says about the run that is being played (re7mp_run.json). Told again every minute; an old one is not about now.
+struct RunNow { bool active = false; int rank = 0; };
+inline RunNow read_run_now(const std::filesystem::path& data_dir, int64_t now_s) {
+    RunNow r;
+    std::ifstream f(data_dir / "re7mp_run.json", std::ios::binary);
+    std::stringstream ss;
+    ss << f.rdbuf();
+    mini::Value v;
+    if (!mini::parse(ss.str(), v) || v.type != mini::Value::Type::Obj) return r;
+    const auto *a = v.get("active"), *k = v.get("rank"), *at = v.get("at");
+    if (!a || a->type != mini::Value::Type::Bool || !k || !at || std::fabs(static_cast<double>(now_s) - at->num) > 180) return r;
+    r.rank = static_cast<int>(std::max(0.0, std::min(3.0, k->num)));
+    r.active = a->b;
+    return r;
+}
+// "" = nothing to ask: no run, or it is not lowered.
+inline std::string balance_lower_question(const RunNow& run, const BalanceOptions& want) {
+    const int r = balance_rank(want);
+    if (!run.active || r >= run.rank) return "";
+    return std::string("The run you are playing counts as \"") + balance_rank_name(run.rank) + "\" so far.\n\nWith this change it is easier. After 30 seconds of play the run counts as " +
+           (r == 0 ? std::string("played without a preset") : std::string("\"") + balance_rank_name(r) + "\"") + " from then on, also when you change it back later. Loading an older save brings back what it had.\n\nChange it anyway?";
+}
+
 // Makes the file say this; nothing is written when it already does. False: the folder can't be written.
 inline bool sync_balance(const std::filesystem::path& data_dir, const BalanceOptions& raw, bool* wrote = nullptr) {
     if (wrote) *wrote = false;
@@ -312,11 +357,11 @@ inline bool sync_balance(const std::filesystem::path& data_dir, const BalanceOpt
         std::ifstream f(balance_file(data_dir), std::ios::binary);
         std::stringstream ss;
         ss << f.rdbuf();
-        if (ss.str().find("\"name\":\"" + balance_name(want) + "\"") != std::string::npos || !want.on) return true;
+        if (ss.str().find("\"rank\":" + std::to_string(balance_rank(want)) + ",") != std::string::npos && (ss.str().find("\"name\":\"" + balance_name(want) + "\"") != std::string::npos || !want.on)) return true;
     }
     uint64_t seq = death_options_seq_now();
     if (had && seq <= old_seq) seq = old_seq + 1;
-    std::string s = std::string("{\"on\":") + (want.on ? "true" : "false") + ",\"v\":2,\"preset\":\"" + kBalancePresets[want.preset].key + "\",\"name\":\"" + balance_name(want) + "\"";
+    std::string s = std::string("{\"on\":") + (want.on ? "true" : "false") + ",\"v\":2,\"preset\":\"" + kBalancePresets[want.preset].key + "\",\"name\":\"" + balance_name(want) + "\",\"rank\":" + std::to_string(balance_rank(want));
     for (int i = 0; i < kBalanceCount; ++i) s += std::string(",\"") + kBalanceFields[i].key + "\":" + std::to_string(want.v[i]);
     s += std::string(",\"team\":") + (want.team ? "true" : "false") + ",\"both\":" + (want.both ? "true" : "false") + ",\"enemies\":" + std::to_string(balance_old_step(want.v[kBalHits])) + ",\"bosses\":" +
          std::to_string(balance_old_step(want.v[kBalBossHits])) + ",\"seq\":" + std::to_string(seq) + "}\n";
