@@ -1,5 +1,20 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.106 (28 Dec), by Claude B: Not a Hero's puzzles in two copies: rescue, arm bomb, masks. Pushed, NOT released
+
+| What | Cause | State |
+|---|---|---|
+| **The bomb on the arm had a clock in one game only** | The scenes of the last rescue were played by hand in the other game, so the soldier's script stood at its event there and `300_ArmBomb_ExecuteEvent_Proc`, which waits for him, at `ck_state` | Row in `GS.RUN_ON` (Start_HUD), `BY_SCRIPT` for c08e45_00. SEEN, freed by the joiner: clocks in both |
+| Two clocks, two times | each game has its own stopwatch (`app.CH8ArmBombTimer`) | `CFG.armbomb`: kind 83 `t|ms`, the joiner's `calcLimit` is moved. SEEN: 0.5 s apart |
+| **My partner invisible for the whole episode** | Whoever loads second hears "Chris" at the title, finds none, gives up; "a new scene tries again" never came | `CFG.who`: again every 10 s while no body stands. SEEN: host in first, joiner 40 s later: body after 3 s (`tried_again` 1) |
+| **The joiner choked beside a host with a filter** | One filter, one night vision; each is a flag and one call (`attachFilter`, `attachNightVision`), both kept to the one who picked it up | Flags shared, `CFG.hudgear` makes the call. SEEN both ways, with the flag set by hand |
+
+- **SEEN right:** a real rescue (soldier 3) by the host and by the joiner: scenes in both, count and number in both, by 13.105's `CFG.rescued`; freed with the lasers' sensor on = the game's own failure, game over for both; a Retry by either brings both back; the bomb taken off by the joiner stops both clocks (the row of 13.991, never seen before).
+- The camera of whoever takes the bomb off drifts level for about 30 s when the scene is set off far from its place: the game's own, both roles.
+- **NOT tried:** the filter's real button (this late save never set that object up), soldiers 1 and 2 by hand, the nitrogen by its button, both bombs running out, the tram puzzle, the turrets.
+- **Rig:** `nah-late-save/` = the copies' late save; `d_resc3.sh A|B` (that player frees soldier 3 from it), `d_clean.lua` (flags of the DLC's hub), `d_near4.lua`, `d_gear.lua`. The gas scene is timed: about 10 s of air after it.
+- Test: `tools/lua_13106_puzzles.py`. **Read next:** "the bomb's clock:", "the other player took the filter", `they_are` with `tried_again`.
+
 ## 13.105 (28 Dec), by Claude B: Not a Hero in two copies, from the first ambush to the last film. Pushed, NOT released
 
 The owner watched and named three of these ("molded are jumping about like crazy", "the other player is falsely crouching", "one of the moldeds doesnt have a head").

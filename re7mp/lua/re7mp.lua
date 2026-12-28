@@ -17262,7 +17262,8 @@ FG.DLC_SETS = {
     c08_Gimmick_Flag = { "ShutterOpen", "InfraredSensorOff", "Rescue%d", "Rescue%dLeave", "Rescue2Access", "StoreRoomPowerOn", "InfraredTrapDispOff", "UnlockPrison", "Clear%w+", "EnableLucusDoor",
         "ShieldMachineMoveEnd", "CallElevatorHallEnemy", "FallToilet", "Boss_SecondFormation", "LucusEventEnd", "ReachMine01", "LucusFileA_Interacted", "ElevatorHallVoiceEnd",
         "ShieldMachine_Escaped", "ShieldMachine_CountDown_%w+", "ShieldMachine_BattleStart", "ShieldMachineLever", "Labo_PowerOn", "Toilet_Removed", "TramPuzzle_Goal", "RoomExplosion", "ElevatorHall_PowerOff",
-        "StoreRoom_ElevatorOn", "TrainRoom_ShutterOpen", "InfraredTrap_OilcanEvent_%d+", "Crank_FirstLiftUp", "%w+Elevator_Opened", "Mine01_MoniterOn", "SaltMineRoomGasStart", "MineRoomGasExecute" },
+        "StoreRoom_ElevatorOn", "TrainRoom_ShutterOpen", "InfraredTrap_OilcanEvent_%d+", "Crank_FirstLiftUp", "%w+Elevator_Opened", "Mine01_MoniterOn", "SaltMineRoomGasStart", "MineRoomGasExecute",
+        "Get_GasMaskFilter", "Get_NightVision" }, -- (13.106: the only thing about the player here, see CFG.hudgear)
     c08_Objective_Flag = { ".+" },
     c09_1_Main_Flag = { "GetMedicine", "ReturnHome", "ArrivedAtHut", "Escaped" },
     c09_2_Main_Flag = { "%w+EventEnd", "Arrival%w+", "MedicineGetEnd", "SteamshipBossBattleEnd" },
@@ -67158,11 +67159,46 @@ function CFG.armbomb.heard(ms)
     B.n.set = B.n.set + 1
     say(string.format("the bomb's clock: %.0f s here, %.0f s for the host: put on theirs", have / 1000, ms / 1000))
 end
+-- (13.106, 28 Dec, SEEN in two copies) THE GAS MASK'S FILTER AND THE NIGHT VISION ARE FOR BOTH. There is one of each, a pickup is one flag and one call (READ in re7.exe: CH8InteractDetailSearchAirFilter / ...NightVision
+-- .insertInventry -> CH8HUDControl.AirGauge.attachFilter / attchNightVision), and the level goes on in the gas and the dark: with the filter taken by the host, they stood at 100 % air and the joiner beside them choked at 3 %.
+-- The flags are shared now (FG.DLC_SETS), and the game's own call is made where the other one's pickup turned one on. SEEN for the filter: "Your contamination filter has been upgraded", air at 100.
+CFG.hudgear = { EVERY = 0.3, SETTLE_S = 4, at = -100, was = {}, mine = {}, KINDS = {
+    { flag = "c08_Gimmick_Get_GasMaskFilter", type = "app.CH8InteractDetailSearchAirFilter", call = "attachFilter", what = "the filter" },
+    { flag = "c08_Gimmick_Get_NightVision", type = "app.CH8InteractDetailSearchNightVision", call = "attachNightVision", what = "the night vision" } }, n = { given = 0, errors = 0 } }
+function CFG.hudgear.install()
+    for i, k in ipairs(CFG.hudgear.KINDS) do
+        local td = sdk.find_type_definition(k.type)
+        local m = td and td:get_method("insertInventry")
+        if m then pcall(sdk.hook, m, function() CFG.hudgear.mine[i] = os.clock() end, function(r) return r end) end
+    end
+end
+function CFG.hudgear.tick(now)
+    local G = CFG.hudgear
+    if now - G.at < G.EVERY then return end
+    G.at = now
+    if CFG.story.my_chapter() ~= 35 or (CFG.busy and CFG.busy.busy) or player_object() == nil then G.was, G.quiet = {}, now return end
+    G.quiet = G.quiet or now -- (the script began in the middle of the level)
+    for i, k in ipairs(G.KINDS) do
+        local e = CFG.sflags.vars[k.flag]
+        local on = e and e.v:call("get_Bool") == true
+        if e then
+            -- (what a load brings back is on the gauge already: the game looks at its flags itself then)
+            if on and G.was[i] == false and now - (G.quiet or now) > G.SETTLE_S and now - (G.mine[i] or -100) > 5 then
+                G.n.given = G.n.given + 1
+                say("the other player took " .. k.what .. ": I have it too")
+                CFG.marg.jobs[#CFG.marg.jobs + 1] = function() sdk.find_type_definition("app.CH8HUDControl"):get_field("Instance"):get_data(nil):call(k.call) end
+            end
+            G.was[i] = on
+        end
+    end
+end
+pcall(CFG.hudgear.install)
 function CFG.lucasgas.tick()
     local G = CFG.lucasgas
     pcall(CFG.ending.tick, os.clock())
     do local ok, err = pcall(CFG.rescued.tick, os.clock()) if not ok then CFG.rescued.n.errors, CFG.rescued.last_error, CFG.rescued.vars = CFG.rescued.n.errors + 1, tostring(err):sub(1, 140), nil end end -- (13.105)
     do local ok, err = pcall(CFG.armbomb.tick, os.clock()) if not ok then CFG.armbomb.n.errors, CFG.armbomb.last_error = CFG.armbomb.n.errors + 1, tostring(err):sub(1, 140) end end -- (13.106)
+    do local ok, err = pcall(CFG.hudgear.tick, os.clock()) if not ok then CFG.hudgear.n.errors, CFG.hudgear.last_error = CFG.hudgear.n.errors + 1, tostring(err):sub(1, 140) end end
     if not G.tell then return end
     net_send(G.MSG, G.tell)
     G.n.told = G.n.told + 1
