@@ -8,7 +8,7 @@ Step 2 of docs/UNLOCKS.md. No rewards yet.
 - Script (`CFG.runs`): the run counts as the easiest balancing and difficulty really played. It goes down after 30 s of play on the easier one (`WAIT_S`), or 150 s altogether (`SUM_S`: going to and fro), with a warning on screen. Play: connected, control, no load, no menu, no cutscene. Not readable = the clock stands. The first 30 s of a run set it without a word. Kind 96: the host tells its rank. `with`: parts passed while connected.
 - Launcher: asks before the host makes a tracked run easier (re7mp_run.json, told again every minute); "No" puts everything back.
 - A NEW INSTALL HAD STARTED ON "CUSTOM" since 13.9994 (the numbers of 13.23, no extra supplies, rank 0): now "Two players". Who has "Custom" from that saved keeps it: they have to pick a preset themselves.
-- Tested: `tools/lua_13115_safeguard.py` (40 cases, the script's real code), the C++ tests, the question in the preview (No and Yes). NOT SEEN IN A RUNNING GAME: the warning on the screen, two connected players.
+- Tested: `tools/lua_13115_safeguard.py` (40 cases, the script's real code), the C++ tests, the question in the preview (No and Yes). SEEN in one running copy with a pretend friend over the real link: the warning and its countdown, set back in time (nothing happened), lowered for good (counts as the easier one after 30 s, said once). NOT SEEN: two real players, the joiner's warning, a new game from its start.
 - Read next: `run_record` in debug.json (`counts_as`, `balancing_now`, `warning`, `log`).
 
 ## 13.114 (28 Dec 2026): what a co-op save was played on, and the run's record
