@@ -519,25 +519,91 @@ void open_portraits() {
     f.close();
     ShellExecuteW(g.hwnd, L"open", portraits_dir().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
 }
+int put_lines(HDC dc, HFONT f, uint32_t col, const std::wstring& t, RECT rc) {  // several lines; how tall they came out
+    HGDIOBJ old = SelectObject(dc, f ? f : g.font);
+    SetBkMode(dc, TRANSPARENT);
+    SetTextColor(dc, rgb_of(col));
+    RECT m = rc;
+    DrawTextW(dc, t.c_str(), -1, &m, DT_LEFT | DT_WORDBREAK | DT_NOPREFIX | DT_CALCRECT);
+    DrawTextW(dc, t.c_str(), -1, &rc, DT_LEFT | DT_WORDBREAK | DT_NOPREFIX);
+    SelectObject(dc, old);
+    return m.bottom - m.top;
+}
+// The groups' symbols, plain shapes of our own in a box of 100 x 100. c: the shape, u: what is under it (for the holes).
+void draw_group(HDC dc, CharGroup group, int left, int top, double k, uint32_t c, uint32_t u) {
+    const auto X = [&](double v) { return left + static_cast<int>(std::lround(v * k)); };
+    const auto Y = [&](double v) { return top + static_cast<int>(std::lround(v * k)); };
+    const auto box = [&](double l, double t, double r, double b, uint32_t col) { fill_box(dc, X(l), Y(t), X(r), Y(b), col); };
+    const auto disc = [&](double x, double y, double r, uint32_t col) { fill_ellipse(dc, X(x - r), Y(y - r), X(x + r), Y(y + r), col); };
+    const auto line = [&](double a, double b, double e, double f, double w) { stroke_line(dc, X(a), Y(b), X(e), Y(f), static_cast<int>(w * k), c); };
+    const auto shape = [&](std::initializer_list<std::pair<double, double>> p, uint32_t col) {
+        std::vector<POINT> v;
+        for (const auto& q : p) v.push_back({X(q.first), Y(q.second)});
+        HBRUSH b = CreateSolidBrush(rgb_of(col));
+        HGDIOBJ ob = SelectObject(dc, b), op = SelectObject(dc, GetStockObject(NULL_PEN));
+        Polygon(dc, v.data(), static_cast<int>(v.size()));
+        SelectObject(dc, op);
+        SelectObject(dc, ob);
+        DeleteObject(b);
+    };
+    switch (group) {
+        case CharGroup::Survivors:  // a torch and its light
+            shape({{8, 42}, {38, 42}, {52, 32}, {52, 68}, {38, 58}, {8, 58}}, c);
+            box(20, 38, 28, 42, c);
+            line(62, 50, 94, 50, 6), line(61, 36, 88, 20, 6), line(61, 64, 88, 80, 6);
+            break;
+        case CharGroup::FilmCrew:  // a film camera
+            fill_round(dc, X(8), Y(44), X(66), Y(84), static_cast<int>(12 * k), c);
+            disc(24, 28, 15, c), disc(52, 28, 15, c), disc(24, 28, 5, u), disc(52, 28, 5, u);
+            shape({{70, 60}, {94, 46}, {94, 82}, {70, 68}}, c);
+            break;
+        case CharGroup::Family:  // a house with a light on
+            shape({{50, 10}, {94, 48}, {6, 48}}, c);
+            box(18, 46, 82, 90, c), box(70, 14, 80, 40, c), box(42, 62, 58, 90, u), box(26, 56, 36, 68, u), box(64, 56, 74, 68, u);
+            break;
+        case CharGroup::Ship:  // an anchor
+            disc(50, 18, 12, c), disc(50, 18, 5, u);
+            line(50, 28, 50, 86, 9), line(30, 40, 70, 40, 8), line(50, 88, 22, 74, 9), line(50, 88, 78, 74, 9);
+            shape({{12, 56}, {32, 66}, {14, 82}}, c), shape({{88, 56}, {68, 66}, {86, 82}}, c);
+            break;
+        case CharGroup::Soldiers:  // chevrons
+            for (const double y : {16.0, 38.0, 60.0}) shape({{50, y}, {88, y + 20}, {88, y + 33}, {50, y + 13}, {12, y + 33}, {12, y + 20}}, c);
+            break;
+        case CharGroup::Police: {  // a star with five points
+            std::vector<std::pair<double, double>> p;
+            for (int i = 0; i < 10; ++i) p.push_back({50 + std::sin(i * 0.628319) * (i % 2 ? 19 : 45), 52 - std::cos(i * 0.628319) * (i % 2 ? 19 : 45)});
+            shape({p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9]}, c);
+            break;
+        }
+        case CharGroup::Anyone:  // two arrows: it changes with the story
+            line(14, 34, 72, 34, 9), line(28, 68, 86, 68, 9);
+            shape({{66, 16}, {92, 34}, {66, 52}}, c), shape({{34, 50}, {8, 68}, {34, 86}}, c);
+            break;
+        default:  // a question mark
+            disc(50, 34, 26, c), disc(50, 34, 15, u), box(20, 36, 44, 64, u), box(44, 46, 56, 70, c), disc(50, 84, 7, c);
+    }
+}
 void draw_char_photo(const DRAWITEMSTRUCT* d) {
     const ui_theme::Palette pal = pal_now();
     const auto& all = character_choices();
     const int at = photo_row();
     if (at < 0 || at >= static_cast<int>(all.size())) return;
-    const bool any = std::string(all[at].key) == "auto";
-    std::wstring name = widen(all[at].label), extra;
-    if (const size_t cut = name.find(L" ("); cut != std::wstring::npos) { extra = name.substr(cut + 2, name.size() - cut - 3); name.resize(cut); }
+    const std::string key = all[at].key;
+    std::wstring name = widen(all[at].label), part;
+    if (const size_t cut = name.find(L" ("); cut != std::wstring::npos) { part = name.substr(cut + 2, name.size() - cut - 3); name.resize(cut); }
+    const CharGroup group = char_group(key);
+    if (key != "auto") part = part.empty() ? widen(char_group_name(group)) : widen(char_group_name(group)) + L"  /  " + part;
+    else part = widen(char_group_name(group));
+    const CharCard card = char_card(key, !network_mode_selected());
     static const BannerArt none;
-    const BannerArt& art = any ? none : portrait(all[at].key);
-    draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
-        fill_box(dc, 0, 0, w, h, pal.window);
-        const int ph = std::min(h - S(6), w * 5 / 4), pw = std::min(w - S(4), ph * 4 / 5), cap = S(64);  // (13.112) no frame: the picture fills the card, the name is under it
-        const RECT in{0, 0, pw, ph - cap};
-        const int iw = in.right - in.left, ih = in.bottom - in.top;
-        if (iw < S(40) || ih < S(40)) return;
-        if (art.ok()) {  // the middle of the picture, as much as fits the frame
-            const double k = std::min(static_cast<double>(art.w) / iw, static_cast<double>(art.h) / ih);
-            const int sw = static_cast<int>(iw * k), sh = static_cast<int>(ih * k), sx = (art.w - sw) / 2, sy = (art.h - sh) / 5;
+    const BannerArt& art = key == "auto" ? none : portrait(key);
+    draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int full, int h) {
+        fill_box(dc, 0, 0, full, h, pal.window);
+        const int text_h = S(204), ih = std::min(h - text_h, S(400)), w = std::min(full, std::max(S(340), ih * 5 / 4));
+        if (ih < S(60)) return;
+        if (art.ok()) {  // the picture fills the box; what does not fit is cut off (little at the top, where a face is)
+            const double k = std::min(static_cast<double>(art.w) / w, static_cast<double>(art.h) / ih);
+            const int sx = (art.w - static_cast<int>(w * k)) / 2, sy = (art.h - static_cast<int>(ih * k)) / 5;
             BITMAPINFO bi{};
             bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
             bi.bmiHeader.biWidth = art.w;
@@ -547,23 +613,25 @@ void draw_char_photo(const DRAWITEMSTRUCT* d) {
             bi.bmiHeader.biCompression = BI_RGB;
             SetStretchBltMode(dc, HALFTONE);
             SetBrushOrgEx(dc, 0, 0, nullptr);
-            // (rows count from the top here; a part of a top-down picture is taken by drawing all of it bigger and cutting off the rest)
             const int keep = SaveDC(dc);
-            IntersectClipRect(dc, in.left, in.top, in.right, in.bottom);
-            StretchDIBits(dc, in.left - static_cast<int>(sx / k), in.top - static_cast<int>(sy / k), static_cast<int>(art.w / k), static_cast<int>(art.h / k), 0, 0, art.w, art.h, art.px.data(), &bi, DIB_RGB_COLORS, SRCCOPY);
+            IntersectClipRect(dc, 0, 0, w, ih);
+            StretchDIBits(dc, -static_cast<int>(sx / k), -static_cast<int>(sy / k), static_cast<int>(art.w / k), static_cast<int>(art.h / k), 0, 0, art.w, art.h, art.px.data(), &bi, DIB_RGB_COLORS, SRCCOPY);
             RestoreDC(dc, keep);
-        } else {  // a plain figure, the same for everybody
-            draw_smooth(dc, in.left, in.top, iw, ih, 0x23262B, [&](HDC big, int k) {
-                const int cx = iw * k / 2, r = iw * k / 6, top = ih * k / 4;
-                for (int i = 1; i < 6; ++i) fill_box(big, 0, ih * k * i / 6, iw * k, ih * k * i / 6 + k, 0x30343B);
-                fill_ellipse(big, cx - r, top, cx + r, top + r * 5 / 2, 0x4A4F58);
-                fill_round(big, cx - r * 9 / 4, top + r * 11 / 4, cx + r * 9 / 4, ih * k + r * 2, r * 3, 0x4A4F58);
-            });
-            put_text(dc, g_lf.tiny, 0xA8A79E, any ? L"Whoever the story needs" : L"No picture yet", RECT{in.left, in.bottom - S(26), in.right, in.bottom}, DT_CENTER | DT_VCENTER);
+        } else {
+            fill_box(dc, 0, 0, w, ih, pal.panel);
+            const int side = std::min({ih - S(50), w - S(60), S(230)});
+            draw_smooth(dc, (w - side) / 2, (ih - side) / 2, side, side, pal.panel, [&](HDC big, int k) { draw_group(big, group, 0, 0, side * k / 100.0, pal.accent_re7, pal.panel); });
         }
-        fill_box(dc, 0, ph - cap, pw, ph - cap + S(3), pal.accent_re7);
-        put_text(dc, g_lf.start, pal.text, name, RECT{0, ph - cap + S(8), pw, ph - cap + S(38)}, DT_LEFT | DT_VCENTER);
-        put_text(dc, g_lf.tiny, pal.muted, extra.empty() ? std::wstring(L"Evidence no. ") + std::to_wstring(at) : extra, RECT{0, ph - cap + S(38), pw, ph}, DT_LEFT | DT_VCENTER);
+        fill_box(dc, 0, ih, w, ih + S(3), pal.accent_re7);
+        int y = ih + S(10);
+        put_text(dc, g_lf.start, pal.text, name, RECT{0, y, w, y + S(30)}, DT_LEFT | DT_VCENTER);
+        put_text(dc, g_lf.tiny, pal.muted, part, RECT{0, y + S(30), w, y + S(48)}, DT_LEFT | DT_VCENTER);
+        y += S(58);
+        for (const auto& row : {std::pair<const wchar_t*, std::string>{L"Others", card.others}, {L"You", card.you}, {L"Note", card.note}}) {
+            if (row.second.empty()) continue;
+            put_text(dc, g.font, pal.accent_re7, row.first, RECT{0, y, S(52), y + S(18)}, DT_LEFT | DT_TOP);
+            y += std::max(S(18), put_lines(dc, g.font, pal.text, widen(row.second), RECT{S(56), y, w, h})) + S(6);
+        }
     });
 }
 

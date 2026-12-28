@@ -1,0 +1,43 @@
+#pragma once
+// (13.113) THE CASE FILE beside the character list (gui_look.inl, draw_char_photo): which group a character of character.hpp belongs to (each has a plain symbol), and what choosing them changes.
+// What it says is what the script does (re7mp.lua, CFG.myself: everybody but Ethan is put on your own body too; Ethan is back in a cutscene, with a headset, with a hurt leg, and as somebody else).
+#include <string>
+
+namespace re7mp {
+
+enum class CharGroup { Anyone, Survivors, FilmCrew, Family, Ship, Soldiers, Police, Unknown };
+
+inline CharGroup char_group(const std::string& key) {
+    const auto in = [&](const char* list) { return (std::string(" ") + list + " ").find(" " + key + " ") != std::string::npos; };
+    if (key == "auto") return CharGroup::Anyone;
+    if (in("ethan mia")) return CharGroup::Survivors;
+    if (in("clancy pete andre")) return CharGroup::FilmCrew;
+    if (in("jack marguerite lucas zoe joe zoe_infected eveline jack_saw")) return CharGroup::Family;
+    if (in("alan crew crew_dirty")) return CharGroup::Ship;
+    if (in("chris soldier")) return CharGroup::Soldiers;
+    if (in("deputy")) return CharGroup::Police;
+    return CharGroup::Unknown;
+}
+inline const char* char_group_name(CharGroup g) {
+    switch (g) {
+        case CharGroup::Anyone: return "Whoever the story needs";
+        case CharGroup::Survivors: return "The couple";
+        case CharGroup::FilmCrew: return "The film crew";
+        case CharGroup::Family: return "The family";
+        case CharGroup::Ship: return "The ship";
+        case CharGroup::Soldiers: return "Soldiers";
+        case CharGroup::Police: return "Police";
+        default: return "Unidentified";
+    }
+}
+struct CharCard { std::string others, you, note; };
+// `friend_mode`: the choice is what Ethan's friend looks like, and you stay as you are.
+inline CharCard char_card(const std::string& key, bool friend_mode) {
+    if (friend_mode) return {key == "auto" ? "The mod's own body for the friend." : "Ethan's friend looks like this.", "Nothing changes.", ""};
+    if (key == "auto") return {"They see the character you are playing at that moment.", "Nothing changes.", ""};
+    if (key == "ethan") return {"They always see you as Ethan.", "Nothing changes.", ""};
+    return {"They see you as this character.", "Your own hands and body change too, while you play as Ethan.",
+            key == "zoe_infected" ? "Needs the End of Zoe DLC. Without it you stay Ethan." : "Ethan is back in cutscenes, in VR and with a hurt leg."};
+}
+
+}  // namespace re7mp

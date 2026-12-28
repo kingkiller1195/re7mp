@@ -23,6 +23,7 @@
 #include "bot_logic.hpp"
 #include "bridge.hpp"
 #include "character.hpp"
+#include "character_card.hpp"
 #include "engine.hpp"
 #include "game_locator.hpp"
 #include "json_mini.hpp"
@@ -4508,6 +4509,13 @@ static void test_alpha_channel(const fs::path& tmp) {
 
 // 9.31: "Play as" (re7mp_char.json: the character chosen in the window, read by the Lua script)
 static void test_character(const fs::path& tmp) {
+    for (const auto& c : character_choices()) {  // (13.113) the case file: everybody has a group and says what changes; nobody who is new is left out unnoticed
+        const std::string k = c.key;
+        const CharCard a = char_card(k, false), f = char_card(k, true);
+        CHECK(!a.others.empty() && !a.you.empty() && f.you == "Nothing changes." && std::string(char_group_name(char_group(k))).size() > 3);
+        CHECK((a.you == "Nothing changes.") == (k == "auto" || k == "ethan"));
+        CHECK((char_group(k) == CharGroup::Unknown) == (k == "beret" || k == "worker"));
+    }
     const fs::path dir = tmp / "char";
     fs::remove_all(dir);
     // the list: the keys the script knows (lua/re7mp.lua CFG.who.LIST + "auto"), in the order of the window's drop-down

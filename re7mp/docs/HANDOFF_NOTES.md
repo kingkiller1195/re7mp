@@ -1,5 +1,12 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.113 (28 Dec 2026): case files beside the character list
+
+The photo card is a case file now: a picture (the player's own from `portraits`) or the symbol of the character's group, the name, the group, and what choosing them changes for the others and for you. Words and groups: `src/character_card.hpp` (tested: a new character without a group fails the test unless it is meant to be unidentified). Symbols: `draw_group` in `src/gui_look.inl`, plain shapes of our own.
+
+- The words follow `CFG.myself`: everybody but Ethan changes your own hands and body too. Change them when that changes.
+- Seen in the preview: every group, dark, light, Ethan's friend mode, maximised. NOT tried: the release build (zig).
+
 ## 13.112 (28 Dec 2026): the photo card without its frame
 
 The owner did not like the border: the picture fills the card, the name stands under it. Seen in the preview. The plan for unlockable characters is in docs/UNLOCKS.md (nothing built).

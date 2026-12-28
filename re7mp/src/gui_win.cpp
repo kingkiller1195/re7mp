@@ -36,6 +36,7 @@
 
 #include "engine.hpp"
 #include "character.hpp"
+#include "character_card.hpp"  // (13.113)
 #include <unordered_map>
 #include "story_sync.hpp"
 #include "enemy_sync.hpp"  // 10.19: the "Sync enemies and the Molded" box
