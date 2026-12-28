@@ -67638,9 +67638,10 @@ re.on_pre_gui_draw_element(function(el)
     local V = CFG.versus
     if V.on and V.menu then
         local ok, err = pcall(function()
-            if el:call("get_GameObject"):get_address() == V.menu:call("get_GameObject"):get_address() then V.slots(V.menu) end
+            -- (13.105) the menu itself is not asked anything until its own picture is being drawn: it was, for every element and up to a second after the game had taken it down (SEEN: "Invoke threw an exception")
+            if el:call("get_GameObject"):get_address() == V.menu_go then V.slots(V.menu) end
         end)
-        if not ok then V.last_error = tostring(err):sub(1, 160) end
+        if not ok then V.last_error, V.menu = tostring(err):sub(1, 160), nil end
     end
     return true
 end)
@@ -67654,7 +67655,7 @@ function CFG.versus.tick(now)
         V.menu, V.menu_at = nil, now
         for _, c in ipairs(CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.TitleSubMenu"))) or {}) do
             local g = c:call("get_GameObject")
-            if g:call("get_UpdateSelf") == true and g:call("get_Name") == "GUI_menu" then V.menu = c end
+            if g:call("get_UpdateSelf") == true and g:call("get_Name") == "GUI_menu" then V.menu, V.menu_go = c, g:get_address() end
         end
         if not V.menu then return end
     end

@@ -4,13 +4,18 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude B | 28 Dec | script: Not a Hero, start to end in two copies (`lua/re7mp.lua`, folder `re7mp-git-death`) | 13.105 |
+| (nobody) | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 28 Dec, Claude B: 13.104 = v0.13 alpha 85 released, with 13.103 (bosses who stay standing, Marguerite's flames, swarms). START HERE
+### 28 Dec, Claude B: 13.105 pushed, NOT released (Not a Hero: jumping Molded, false crouch, crash at the menu, soldiers). START HERE
+
+- HANDOFF_NOTES, first entry. **Next:** a real session in Not a Hero (a rescue by each, the arm bomb, masks, tram puzzle, laser traps); then End of Zoe in the same way.
+- Next free: 13.106, alpha 86 (ask), message kind 96.
+
+### 28 Dec, Claude B: 13.104 = v0.13 alpha 85 released, with 13.103 (bosses who stay standing, Marguerite's flames, swarms).
 
 - HANDOFF_NOTES, first entry. **Next:** the testers were on alpha 72: both must update; then their word on Jack's death, her flames and the swarms. Open: the throw above the map, the nest.
 - Next free: 13.105, alpha 86 (ask), message kind 96.

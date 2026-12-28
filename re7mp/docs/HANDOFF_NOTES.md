@@ -1,5 +1,23 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.105 (28 Dec), by Claude B: Not a Hero in two copies, from the first ambush to the last film. Pushed, NOT released
+
+The owner watched and named three of these ("molded are jumping about like crazy", "the other player is falsely crouching", "one of the moldeds doesnt have a head").
+
+| What | Cause | State |
+|---|---|---|
+| **Molded jump about for the joiner** (any chapter, not only here) | MEASURED, both players still, 10 s: the host's moved 1.5 m, the joiner's 137 m, 140 jumps up to 1.45 m. Two spawn points named one body: a parked one sleeps, and the game takes a sleeping body for the next. The rule for it (13.12) was for insects only | For all now (`CFG.molded.scan`, count `shared_body`). SEEN: it fired, the second had a body of its own after 1.4 s, no more jumping |
+| **False crouch of Chris** (and very likely Joe) | His part is `app.CH8PlayerMovement`, looked for as `app.PlayerMovement`: not found, so guessed from the eyes' height; wrong for 40 to 50 s after a knock | Parts are known under the plain name too (blocking and healing are read the same way). SEEN: none in a whole session |
+| **Game crashed on the way into the DLC** (once) | `set_Message` threw, 24 ms later c0000005 in the game's menu code: the title's Versus line was written on every picture, also while the menu was taken down | Only in the main list (step 0), nothing asked of a menu that is not being drawn. Four entries since without an error; one crash is no proof |
+| **Freed soldiers** | READ in the soldier's script: flag, count + 1 and number in one step; only the flag was shared. The other game's `300_PostRescueEvent` (next part, save) waits for the count; two players freeing different ones: nobody at 3 | `CFG.rescued`: the count is what the flags say. SEEN 0 -> 3 with flags set by hand, NOT with a real rescue |
+| **"Ready. Waiting for ..." over the whole game** | A tape picked, then back to the title and on into something else: the held start stayed, and would have run later | Dropped after 5 s with a player there (`CFG.ready_stale`). Stand-in test only |
+
+- **SEEN right:** the joiner's own trigger brings the ambush out for the host too; steps 200 to 800 from either side; Lucas: place, clips, second form and gas in both, dead in both, his scene in both; the ending set off by the joiner alone (the message path of 13.991): the host 20 s later, once its scene was over.
+- **Headless Molded:** not seen again. The odd one at the ambush has the parts of a blade arm (part 2 off, 7 on; a lost head is 1 off, 6 on). When the host's bodies are put away they read "all lost" for a moment; `not_grown` holds that back.
+- **Small, left:** a copy can have the plain arm where the host's has the blade; Lucas is hidden 6 s after death for the joiner when he is killed by script (the real end is his scene).
+- **NOT tried:** a real rescue, the arm bomb, gas masks and night vision (does each get one?), the tram puzzle, the laser traps, the shield machine's ride, a downed Chris, dying there, 3 or 4 players.
+- Test: `tools/lua_13105_hero.py`. **Read next:** `molded_copies.counts.shared_body`, "freed soldiers:", "The start you picked before was dropped", `crouch.from` (must be PlayerMovement.IsCrouch).
+
 ## 13.104 (28 Dec), by Claude B: the boss who stays standing after his death, Marguerite's flames, swarms, the grab. = v0.13 alpha 85, with 13.103
 
 Two testers' files (host and joiner of one session, **both on 13.9997 = alpha 72**, twelve alphas old; clocks 1.3 s apart) and the two copies.
