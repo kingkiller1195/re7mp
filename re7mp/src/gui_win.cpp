@@ -2575,7 +2575,7 @@ LRESULT CALLBACK sw_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     return DefWindowProcW(h, msg, wp, lp);
 }
 
-struct SaveLine { std::wstring name, with, when; bool ticked = false; };
+struct SaveLine { std::wstring name, with, when; bool ticked = false; std::wstring on; };  // (13.114) on: "Two players, Normal"
 
 // A window with a list of saves. `ticks`: every line has a box, and the boxes come back in `lines`. Returns 1 (first button), 2 (second) or -1 (closed).
 int save_window(const wchar_t* text, std::vector<SaveLine>& lines, bool ticks, const wchar_t* first, const wchar_t* second) {
@@ -2614,13 +2614,14 @@ int save_window(const wchar_t* text, std::vector<SaveLine>& lines, bool ticks, c
         ListView_SetTextBkColor(g_sw.list, rgb_of(pal.edit_bg));
         ListView_SetTextColor(g_sw.list, rgb_of(pal.edit_text));
     }
-    const wchar_t* const heads[] = {L"Save", L"Played with", L"Saved"};
-    const int widths[] = {130, 170, 150};
-    for (int i = 0; i < 3; ++i) {
+    const wchar_t* const heads[] = {L"Save", L"Played with", L"Saved", L"Played on"};
+    const int widths[] = {84, 116, 118, 152};  // (13.114)
+    const int columns = std::any_of(lines.begin(), lines.end(), [](const SaveLine& l) { return l.on != L"not tracked"; }) ? 4 : 3;  // (a list of single-player saves has nothing to say there)
+    for (int i = 0; i < columns; ++i) {
         LVCOLUMNW col{};
         col.mask = LVCF_TEXT | LVCF_WIDTH | LVCF_SUBITEM;
         col.pszText = const_cast<wchar_t*>(heads[i]);
-        col.cx = S(widths[i]);
+        col.cx = S(columns == 4 ? widths[i] : i == 0 ? 130 : i == 1 ? 170 : 150);
         col.iSubItem = i;
         SendMessageW(g_sw.list, LVM_INSERTCOLUMNW, static_cast<WPARAM>(i), reinterpret_cast<LPARAM>(&col));
     }
@@ -2636,6 +2637,11 @@ int save_window(const wchar_t* text, std::vector<SaveLine>& lines, bool ticks, c
         it.iSubItem = 2;
         it.pszText = const_cast<wchar_t*>(lines[i].when.c_str());
         SendMessageW(g_sw.list, LVM_SETITEMTEXTW, i, reinterpret_cast<LPARAM>(&it));
+        if (columns == 4) {
+            it.iSubItem = 3;
+            it.pszText = const_cast<wchar_t*>(lines[i].on.c_str());
+            SendMessageW(g_sw.list, LVM_SETITEMTEXTW, i, reinterpret_cast<LPARAM>(&it));
+        }
         if (ticks && lines[i].ticked) ListView_SetCheckState(g_sw.list, static_cast<int>(i), TRUE);
     }
     child(L"BUTTON", first, BS_PUSHBUTTON | WS_TABSTOP, 0, 12, 426, 250, 30, 301);
@@ -2681,6 +2687,8 @@ std::vector<SaveLine> save_lines(const fs::path& dir, const std::vector<SaveRow>
         l.name = r.slot == 0 ? std::wstring(L"Autosave") : L"Save " + std::to_wstring(++number);
         for (const auto& e : notes.entries()) if (e.slot == r.slot) l.with = widen(e.partner);
         l.when = saved_at(dir / fs::u8path(r.file));
+        l.on = widen(played_on(tracked(notes, r)));
+        if (l.on.empty()) l.on = L"not tracked";
         out.push_back(std::move(l));
     }
     return out;
@@ -6130,6 +6138,12 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_COMMAND: {
             const int id = LOWORD(wp);
             if (g_demo && HIWORD(wp) == BN_CLICKED && demo_blocks(id)) {  // (13.108)
+                if (id == IDC_COOP_SAVES) {  // (13.114) the list with made-up saves
+                    std::vector<SaveLine> v = {{L"Autosave", L"Friend one", L"2026-12-28 14:05", false, L"Two players, Normal"}, {L"Save 1", L"Friend one", L"2026-12-27 21:40", false, L"Nightmare, Madhouse"},
+                                               {L"Save 2", L"Friend two", L"2026-12-20 19:12", false, L"not tracked"}};
+                    save_window(L"Your co-op saves. This is only a preview: these saves are made up.", v, false, L"Copy a single-player save here...", L"Close");
+                    return 0;
+                }
                 if (id == IDC_FUT_VR) { update_vr_link(); return 0; }  // (the switch and its link can be looked at; nothing is installed)
                 MessageBoxW(hwnd, L"This is only a preview of the new look: this button does nothing here, so that your game, your saves and Steam are left alone.", L"Design preview", MB_ICONINFORMATION);
                 return 0;

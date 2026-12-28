@@ -71,6 +71,10 @@ struct CoopEntry {
     uint64_t size = 0;
     int from_slot = 0;  // received: the slot the save had on the sender's PC (0 = not known)
     uint32_t partner_account = 0;  // (9.42) the other player's Steam32 account id as their re7mp.exe told us (0 = not known); received: the sender's, sent: the receiver's
+    // (13.114) what it was played on, from the script (re7mp_saved.json): the balancing's name, RE7's difficulty (0 to 2, -1 not known) and the run's record in the script's own words. `stamp`: the time
+    // of the file these belong to. The file has another one now (written or copied while nobody looked): they are not about it any more.
+    std::string balance, run, stamp;
+    int difficulty = -1;
     std::string why;    // received: in words, why it went into `slot` (shown in the panel: "your slot 10 holds a save of yours, so ...")
 };
 

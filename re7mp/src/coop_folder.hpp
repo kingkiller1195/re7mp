@@ -44,6 +44,15 @@ std::vector<std::string> saves_steam_misses(const std::filesystem::path& coop_di
 std::filesystem::path coop_notes_file(const std::filesystem::path& data_dir, const std::filesystem::path& coop_dir);
 // (12.160) Who a copied save was made with: the older list knows it by its content. Fills in what `notes` does not know yet; returns how many names were added.
 int carry_partners(const CoopManifest& older, const std::filesystem::path& coop_dir, CoopManifest& notes);
+// (13.114) WHAT A SAVE WAS PLAYED ON. The script says it when RE7 has finished saving (re7mp_saved.json: bal, diff, run); it is noted for the files written within kSavedWithinS of that.
+struct SavedInfo { std::string balance, run; int difficulty = -1; std::filesystem::file_time_type at{}; bool have = false; };
+constexpr int kSavedWithinS = 20;
+SavedInfo read_saved_info(const std::filesystem::path& file);
+std::string save_stamp(const SaveRow& row);
+bool note_saved_info(const SavedInfo& info, const std::vector<SaveRow>& rows, CoopManifest& notes);  // true: something was added
+// The entry that still belongs to this file, or nullptr ("not tracked").
+const CoopEntry* tracked(const CoopManifest& notes, const SaveRow& row);
+std::string played_on(const CoopEntry* e);  // "Two players, Madhouse"; "" = not tracked
 // (12.160) re7mp_coop_labels.json for the script: each save's slot, who it was made with, and when it was really saved ("2026-12-02 23:01:35", local time). RE7's Load screen shows
 // the time Steam was given the file, which for a copied save is the time of the copy.
 bool write_coop_labels(const std::filesystem::path& data_dir, const std::filesystem::path& coop_dir, const CoopManifest& notes);

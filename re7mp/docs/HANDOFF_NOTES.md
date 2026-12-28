@@ -1,5 +1,14 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.114 (28 Dec 2026): what a co-op save was played on, and the run's record
+
+Step 1 of docs/UNLOCKS.md. No rewards, no safeguard yet.
+
+- Script, `CFG.runs` (behind `CFG.srun`, whose look at the game it uses): a new game begins a record: id, parts passed, most players, seconds played on each balancing / difficulty. Only connected play with control counts; what cannot be read adds nothing. When RE7 has saved, `re7mp_saved.json` carries `bal`, `diff`, `run`, `slot`. A loaded save (`SaveDataManager.LoadSlotNo`) brings its record back.
+- Launcher: `SavedInfo` in `coop_folder.hpp`. Noted for files written within 20 s of the message, with the file's own time (`stamp`): a file written or copied since is "not tracked". Given back in `re7mp_coop_labels.json` (`on`, `run`), shown in RE7's Load list beside the name and in the launcher's Co-op saves window ("Played on").
+- Tested: `tools/lua_13114_runs.py` (the script's real code), the C++ tests, the window in the preview (`demo=1`, Saves, Co-op saves: made-up ones).
+- NOT SEEN IN A RUNNING GAME: that `LoadSlotNo` / `SaveSlotNo` hold what their names say (a guess from the engine dump), and whether the longer label fits in the Load list. Look at `run_record` in debug.json: `log`, `save_slot`, `load_slot`.
+
 ## 13.113 (28 Dec 2026): case files beside the character list
 
 The photo card is a case file now: a picture (the player's own from `portraits`) or the symbol of the character's group, the name, the group, and what choosing them changes for the others and for you. Words and groups: `src/character_card.hpp` (tested: a new character without a group fails the test unless it is meant to be unidentified). Symbols: `draw_group` in `src/gui_look.inl`, plain shapes of our own.

@@ -2117,6 +2117,27 @@ static void test_coop_folder(const fs::path& tmp) {
         f.close();
         CHECK(t.find("{\"slot\":2,\"with\":\"Sam\",\"time\":\"20") != std::string::npos);
         CHECK(t.find("{\"slot\":3,\"with\":\"\"") != std::string::npos);
+        CHECK(t.find("\"on\"") == std::string::npos);  // (13.114) nobody said what they were played on
+        const auto row = [&](int slot) { for (const auto& r : save_rows(co)) if (r.slot == slot) return r; return SaveRow{}; };
+        std::ofstream(d / "re7mp_saved.json", std::ios::binary) << "{\"n\":3,\"slot\":2,\"bal\":\"Two players\",\"diff\":2,\"run\":\"v1;77;3;2;Two players/2=60\"}";
+        const SavedInfo info = read_saved_info(d / "re7mp_saved.json");
+        CHECK(info.have && info.balance == "Two players" && info.difficulty == 2);
+        fs::last_write_time(co / "data003Slot.bin", info.at - std::chrono::hours(2), e);  // an older save: not the one just made
+        CoopEntry three;
+        three.slot = 3, three.role = "with", three.partner = "Sam", three.label = "x";
+        notes.upsert(three);
+        CHECK(note_saved_info(info, save_rows(co), notes) && !note_saved_info(info, save_rows(co), notes));  // once
+        CHECK(played_on(tracked(notes, row(2))) == "Two players, Madhouse" && tracked(notes, row(3)) == nullptr);
+        CHECK(notes.save("", true, {}, ""));
+        CoopManifest again(d / "new.json");
+        again.load();
+        CHECK(played_on(tracked(again, row(2))) == "Two players, Madhouse" && tracked(again, row(2))->run == "v1;77;3;2;Two players/2=60" && tracked(again, row(2))->partner == "S<a>m");
+        CHECK(write_coop_labels(d, co, again));
+        CHECK(read_text(d / "re7mp_coop_labels.json").find("\"on\":\"Two players, Madhouse\",\"run\":\"v1;77;3;2;Two players/2=60\"}") != std::string::npos);
+        fs::last_write_time(co / "data002Slot.bin", info.at + std::chrono::minutes(5), e);  // written again while nobody looked: the label is not about this file any more
+        CHECK(tracked(again, row(2)) == nullptr && played_on(tracked(again, row(2))).empty());
+        std::ofstream(d / "re7mp_saved.json", std::ios::binary | std::ios::trunc) << "{\"n\":4}";  // an older script
+        CHECK(!read_saved_info(d / "re7mp_saved.json").have);
         fs::remove_all(d, e);
     }
 }
@@ -2144,12 +2165,13 @@ static void test_coop_session(const fs::path& tmp) {
     std::this_thread::sleep_for(milliseconds(800));
     write_text(co / "data000.bin", "auto");
     write_text(co / "data004Slot.bin", "four");
-    write_text(c.data_dir / "re7mp_saved.json", "{}");
+    write_text(c.data_dir / "re7mp_saved.json", "{\"n\":1,\"bal\":\"Nightmare\",\"diff\":1,\"run\":\"r\"}");
     std::this_thread::sleep_for(milliseconds(3000));
     CoopManifest m(coop_notes_file(c.data_dir, co));
     m.load();
     CHECK(m.entries().size() == 2 && m.is_coop_slot(0) && m.is_coop_slot(4) && !m.is_coop_slot(1));  // the copied one is not "with" anybody
     for (const auto& n : m.entries()) CHECK(n.partner == "Ethan's friend" && !n.when.empty());
+    for (const auto& r : save_rows(co)) CHECK(played_on(tracked(m, r)) == (r.slot == 1 ? "" : "Nightmare, Normal"));  // (13.114)
     e.stop();
     CHECK(read_text(c.data_dir / "re7mp_saveset.json").find("\"coop\":false") != std::string::npos);
     // deleted in the game's menu: forgotten. Without separation the flag says no and the notes are left alone.

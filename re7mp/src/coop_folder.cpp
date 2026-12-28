@@ -6,7 +6,9 @@
 #include <ctime>
 #include <fstream>
 #include <iterator>
+#include <sstream>
 
+#include "json_mini.hpp"
 #include "packet.hpp"  // crc32
 #include "save_sync.hpp"
 
@@ -180,6 +182,51 @@ int carry_partners(const CoopManifest& older, const fs::path& coop_dir, CoopMani
     return added;
 }
 
+SavedInfo read_saved_info(const fs::path& file) {
+    SavedInfo i;
+    std::error_code ec;
+    i.at = fs::last_write_time(file, ec);
+    std::ifstream f(file, std::ios::binary);
+    std::stringstream ss;
+    ss << f.rdbuf();
+    mini::Value v;
+    if (ec || !mini::parse(ss.str(), v) || v.type != mini::Value::Type::Obj) return i;
+    const auto *b = v.get("bal"), *r = v.get("run"), *d = v.get("diff");
+    if (!b || b->str.empty() || b->str.size() > 60 || (r && r->str.size() > 600)) return i;  // (an older script says only that it saved)
+    i.balance = b->str;
+    i.run = r ? r->str : "";
+    i.difficulty = d && d->num >= 0 && d->num <= 2 ? static_cast<int>(d->num) : -1;
+    i.have = true;
+    return i;
+}
+std::string save_stamp(const SaveRow& row) { return std::to_string(row.when.time_since_epoch().count()); }
+bool note_saved_info(const SavedInfo& info, const std::vector<SaveRow>& rows, CoopManifest& notes) {
+    if (!info.have) return false;
+    bool any = false;
+    for (const auto& r : rows) {
+        const auto apart = r.when > info.at ? r.when - info.at : info.at - r.when;
+        if (apart > std::chrono::seconds(kSavedWithinS)) continue;
+        for (const auto& e : notes.entries()) {
+            if (e.slot != r.slot || e.stamp == save_stamp(r)) continue;
+            CoopEntry n = e;
+            n.balance = info.balance, n.run = info.run, n.difficulty = info.difficulty, n.stamp = save_stamp(r);
+            notes.upsert(n);
+            any = true;
+            break;  // (upsert changed the list)
+        }
+    }
+    return any;
+}
+const CoopEntry* tracked(const CoopManifest& notes, const SaveRow& row) {
+    for (const auto& e : notes.entries()) if (e.slot == row.slot && !e.stamp.empty() && e.stamp == save_stamp(row)) return &e;
+    return nullptr;
+}
+std::string played_on(const CoopEntry* e) {
+    if (e == nullptr || e->balance.empty()) return "";
+    static const char* const names[] = {"Easy", "Normal", "Madhouse"};
+    return (e->balance == "Off" ? std::string("No balancing") : e->balance) + (e->difficulty >= 0 && e->difficulty <= 2 ? std::string(", ") + names[e->difficulty] : "");
+}
+
 bool write_coop_labels(const fs::path& data_dir, const fs::path& coop_dir, const CoopManifest& notes) {
     const auto file_now = fs::file_time_type::clock::now();
     const auto now = std::chrono::system_clock::now();
@@ -191,9 +238,15 @@ bool write_coop_labels(const fs::path& data_dir, const fs::path& coop_dir, const
         if (const std::tm* l = std::localtime(&t)) std::strftime(when, sizeof(when), "%Y-%m-%d %H:%M:%S", l);
         std::string who;
         for (const auto& e : notes.entries()) if (e.slot == r.slot) who = e.partner;
-        std::string safe;  // the game reads <...> as a text tag, and a quote or a backslash would break the JSON
-        for (unsigned char c : who) if (c >= 32 && c != '<' && c != '>' && c != '"' && c != '\\') safe += static_cast<char>(c);
-        out += std::string(first ? "" : ",") + "{\"slot\":" + std::to_string(r.slot) + ",\"with\":\"" + safe + "\",\"time\":\"" + when + "\"}";
+        const auto clean = [](const std::string& t) {  // the game reads <...> as a text tag, and a quote or a backslash would break the JSON
+            std::string safe;
+            for (unsigned char c : t) if (c >= 32 && c != '<' && c != '>' && c != '"' && c != '\\') safe += static_cast<char>(c);
+            return safe;
+        };
+        const std::string safe = clean(who);
+        const CoopEntry* on = tracked(notes, r);  // (13.114)
+        out += std::string(first ? "" : ",") + "{\"slot\":" + std::to_string(r.slot) + ",\"with\":\"" + safe + "\",\"time\":\"" + when + "\"" +
+               (on ? ",\"on\":\"" + clean(played_on(on)) + "\",\"run\":\"" + clean(on->run) + "\"" : std::string()) + "}";
         first = false;
     }
     out += "]}\n";

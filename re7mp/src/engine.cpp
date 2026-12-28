@@ -744,6 +744,7 @@ void Engine::run() {
     struct CoopSeen { std::filesystem::file_time_type when{}; Clock::time_point since{}; bool noted = true; };
     std::map<int, CoopSeen> coop_seen;
     Clock::time_point coop_look{}, flag_at = Clock::now();
+    SavedInfo saved_info;  // (13.114) what the script said at the last save
     auto look_at_coop = [&](bool last_look) {
         const auto at = Clock::now();
         bool changed = coop_notes.prune(cfg_.coop_dir, false) > 0;  // deleted in the game's own menu
@@ -772,6 +773,7 @@ void Engine::run() {
             log(std::string("Co-op save: ") + (r.slot == 0 ? std::string("the autosave") : "slot " + std::to_string(r.slot)) +
                 (e.partner.empty() ? "" : ", with " + e.partner) + ". Your single-player saves are not touched.");
         }
+        if (note_saved_info(saved_info, save_rows(cfg_.coop_dir), coop_notes)) changed = true;  // (13.114)
         if (changed) coop_notes.save("", true, {}, cfg_.coop_dir.u8string());
         if (changed || last_look) write_coop_labels(cfg_.data_dir, cfg_.coop_dir, coop_notes);  // (12.160) the names and dates in the Load screen
     };
@@ -1546,6 +1548,7 @@ void Engine::run() {
             const auto mt = std::filesystem::last_write_time(cfg_.data_dir / "re7mp_saved.json", mec);
             if (!mec && (!saved_mark_have || mt != saved_mark_time)) {
                 if (!first_look) save_watch_until = now + seconds(kSaveWatchS);
+                if (!first_look && coop_on) saved_info = read_saved_info(cfg_.data_dir / "re7mp_saved.json");
                 saved_mark_have = true;
                 saved_mark_time = mt;
             }
