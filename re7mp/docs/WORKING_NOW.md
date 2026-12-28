@@ -4,13 +4,18 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude B | 28 Dec | balancing: a tab for the DLCs (`src/balance_options.hpp`, `src/gui_win.cpp`, `src/future_ui.hpp`, tests, `lua/re7mp.lua`; folder `re7mp-git-death`) | 13.107 |
+| (nobody) | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 28 Dec, Claude B: 13.105 pushed, NOT released (Not a Hero: jumping Molded, false crouch, crash at the menu, soldiers). START HERE
+### 28 Dec, Claude B: 13.106 and 13.107 pushed, NOT released (Not a Hero's puzzles; balancing for the DLCs). START HERE
+
+- HANDOFF_NOTES, first three entries (13.105 to 13.107 wait for a release together). **Next:** a real session in Not a Hero; then End of Zoe in the same way.
+- Next free: 13.108, alpha 86 (ask), message kind 96.
+
+### 28 Dec, Claude B: 13.105 pushed, NOT released (Not a Hero: jumping Molded, false crouch, crash at the menu, soldiers).
 
 - HANDOFF_NOTES, first entry. **Next:** a real session in Not a Hero (a rescue by each, the arm bomb, masks, tram puzzle, laser traps); then End of Zoe in the same way.
 - Next free: 13.106, alpha 86 (ask), message kind 96.

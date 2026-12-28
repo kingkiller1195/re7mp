@@ -25,13 +25,15 @@ namespace re7mp {
 constexpr int kBalanceOldCount = 11;  // 13.55 to 13.62: without the numbers of each boss
 constexpr int kBalanceBosses = 6;
 constexpr int kBalanceBossCount = kBalanceOldCount + 2 * kBalanceBosses;  // 13.63 to 13.997: without the last twelve
-constexpr int kBalanceCount = kBalanceBossCount + 12;
+constexpr int kBalancePlayersCount = kBalanceBossCount + 12;  // 13.998 to 13.106: without the DLCs
+constexpr int kBalanceDlcs = 6;
+constexpr int kBalanceCount = kBalancePlayersCount + 2 * kBalanceDlcs;
 using BalanceValues = std::array<int, kBalanceCount>;
 
 // One row per number. The first four (enemies) and b_... (bosses) are the two columns of the Advanced page; the others have a row of their own.
 struct BalanceField { const char* key; const char* label; const char* unit; int lo, hi, neutral; };
 enum BalanceIndex { kBalHits, kBalTakes, kBalStun, kBalSpeed, kBalMore, kBalPause, kBalBossHits, kBalBossTakes, kBalBossStun, kBalBossSpeed, kBalAmmo, kBalEachBoss,
-    kBalHeal = kBalEachBoss + 2 * kBalanceBosses, kBalCraft, kBalHandgun, kBalShotgun, kBalMagnum, kBalMachineGun, kBalGrenades, kBalGrab, kBalFriendly, kBalBleed, kBalReviveTime, kBalReviveHealth };  // kBalEachBoss: how tough, how hard he hits; then the next boss (13.63)
+    kBalHeal = kBalEachBoss + 2 * kBalanceBosses, kBalCraft, kBalHandgun, kBalShotgun, kBalMagnum, kBalMachineGun, kBalGrenades, kBalGrab, kBalFriendly, kBalBleed, kBalReviveTime, kBalReviveHealth, kBalEachDlc };  // kBalEachBoss: how tough, how hard he hits; then the next boss (13.63)
 constexpr std::array<BalanceField, kBalanceCount> kBalanceFields = {{
     {"hits", "Damage you do to them", "%", 40, 150, 100},
     {"takes", "Damage they do to you", "%", 50, 250, 100},
@@ -70,6 +72,19 @@ constexpr std::array<BalanceField, kBalanceCount> kBalanceFields = {{
     {"bleed_s", "Bleed-out time", " s", 10, 120, 40},
     {"rev_s", "Time to revive", " s", 1, 10, 3},
     {"rev_hp", "Health after a revive", "%", 5, 100, 30},
+    // (13.107) the tab "DLCs": how tough, how hard. The enemies' on top of the numbers for enemies, the bosses' on top of those for boss fights. CFG.bal.DLC and CFG.bal.WHO in the script say who is who.
+    {"tough_nah", "Not a Hero: enemies", "%", 50, 250, 100},
+    {"hard_nah", "Not a Hero: enemies", "%", 50, 200, 100},
+    {"tough_lucas", "Not a Hero: Lucas", "%", 50, 250, 100},
+    {"hard_lucas", "Not a Hero: Lucas", "%", 50, 200, 100},
+    {"tough_zoe", "End of Zoe: enemies", "%", 50, 250, 100},
+    {"hard_zoe", "End of Zoe: enemies", "%", 50, 200, 100},
+    {"tough_swamp", "End of Zoe: the swamp man", "%", 50, 250, 100},
+    {"hard_swamp", "End of Zoe: the swamp man", "%", 50, 200, 100},
+    {"tough_night", "Nightmare: Molded", "%", 50, 250, 100},
+    {"hard_night", "Nightmare: Molded", "%", 50, 200, 100},
+    {"tough_njacks", "Nightmare: both Jacks", "%", 50, 250, 100},
+    {"hard_njacks", "Nightmare: both Jacks", "%", 50, 200, 100},
 }};
 
 struct BalancePreset { const char* key; const char* name; const char* note; BalanceValues v; };
@@ -77,14 +92,18 @@ constexpr int kBalanceRecommended = 1;
 constexpr std::array<BalancePreset, 4> kBalancePresets = {{
     //                                                                                                                        hits takes stun speed more pause | bosses            | ammo
     {"relaxed", "Relaxed", "Close to the game as it is. Enemies last a little longer, so a fight is not over before both of you have joined in.",
-     {90, 100, 90, 103, 0, 100, 85, 100, 95, 100, 130, 100, 100, 100, 100, 120, 100, 100, 100, 130, 110, 100, 100, 130, 130, 100, 100, 100, 100, 100, 100, 0, 40, 3, 30}},
+     {90, 100, 90, 103, 0, 100, 85, 100, 95, 100, 130, 100, 100, 100, 100, 120, 100, 100, 100, 130, 110, 100, 100, 130, 130, 100, 100, 100, 100, 100, 100, 0, 40, 3, 30,
+      100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100}},
     {"two", "Two players (recommended)", "Made for two: enemies take more shots, hit harder, are a little faster, harder to stagger, and one more of them may attack at once. "
      "You find more ammunition, healing and crafting items, because you share them.",
-     {75, 125, 75, 108, 1, 50, 80, 115, 90, 105, 160, 125, 125, 100, 100, 150, 100, 100, 100, 160, 120, 100, 100, 160, 160, 100, 100, 100, 100, 100, 100, 0, 40, 3, 30}},  // (13.60) bosses: were 70, 125, 85 (docs/BALANCING.md, "What two games showed"); (13.9996, the owner) Mia 125/125, was 100/100
+     {75, 125, 75, 108, 1, 50, 80, 115, 90, 105, 160, 125, 125, 100, 100, 150, 100, 100, 100, 160, 120, 100, 100, 160, 160, 100, 100, 100, 100, 100, 100, 0, 40, 3, 30,
+      100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100}},  // (13.60) bosses: were 70, 125, 85 (docs/BALANCING.md, "What two games showed"); (13.9996, the owner) Mia 125/125, was 100/100
     {"hard", "Hard", "One step up: enemies are a little faster too and do not wait between attacks. Save your ammunition.",
-     {60, 150, 65, 115, 1, 0, 55, 150, 75, 110, 140, 100, 100, 100, 100, 150, 100, 100, 100, 160, 120, 100, 100, 140, 140, 100, 100, 100, 100, 100, 100, 0, 40, 3, 30}},
+     {60, 150, 65, 115, 1, 0, 55, 150, 75, 110, 140, 100, 100, 100, 100, 150, 100, 100, 100, 160, 120, 100, 100, 140, 140, 100, 100, 100, 100, 100, 100, 0, 40, 3, 30,
+      100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100}},
     {"nightmare", "Nightmare", "Close to what Madhouse does, for two. Up to three enemies attack at the same time. Expect to die.",
-     {50, 175, 50, 120, 2, 0, 45, 175, 65, 115, 115, 100, 100, 100, 100, 140, 100, 100, 100, 150, 115, 100, 100, 115, 115, 100, 100, 100, 100, 100, 100, 0, 40, 3, 30}},
+     {50, 175, 50, 120, 2, 0, 45, 175, 65, 115, 115, 100, 100, 100, 100, 140, 100, 100, 100, 150, 115, 100, 100, 115, 115, 100, 100, 100, 100, 100, 100, 0, 40, 3, 30,
+      100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100}},
 }};
 
 struct BalanceOptions {
@@ -229,8 +248,8 @@ inline bool balance_values_from(const std::string& text, BalanceValues& out) {
     BalanceValues v = out;
     int i = 0;
     for (; std::getline(ss, part, ','); ++i) if (i >= kBalanceCount || !balance_parse(i, part, v[i])) return false;
-    if (i != kBalanceCount && i != kBalanceBossCount && i != kBalanceOldCount) return false;
-    if (i != kBalanceCount) v[kBalHeal] = v[kBalCraft] = v[kBalAmmo];  // (13.998) an older launcher: "ammo" was all three; the rest stays the preset's
+    if (i != kBalanceCount && i != kBalancePlayersCount && i != kBalanceBossCount && i != kBalanceOldCount) return false;
+    if (i < kBalancePlayersCount) v[kBalHeal] = v[kBalCraft] = v[kBalAmmo];  // (13.998) an older launcher: "ammo" was all three; the rest stays the preset's
     out = v;
     return true;
 }
@@ -316,11 +335,11 @@ inline bool sync_balance(const std::filesystem::path& data_dir, const BalanceOpt
     return true;
 }
 
-// The bosses with numbers of their own, in one line; nothing when there is none.
+// The bosses (and, 13.107, what the DLCs have) with numbers of their own, in one line; nothing when there is none.
 inline std::string balance_bosses_text(const BalanceValues& v) {
     std::string s;
-    for (int b = 0; b < kBalanceBosses; ++b) {
-        const int i = kBalEachBoss + 2 * b;
+    for (int b = 0; b < kBalanceBosses + kBalanceDlcs; ++b) {
+        const int i = b < kBalanceBosses ? kBalEachBoss + 2 * b : kBalEachDlc + 2 * (b - kBalanceBosses);
         if (v[i] == 100 && v[i + 1] == 100) continue;
         s += std::string(s.empty() ? "On top of that: " : "; ") + kBalanceFields[i].label + " " + std::to_string(v[i]) + "% as tough, hits " + std::to_string(v[i + 1]) + "%";
     }

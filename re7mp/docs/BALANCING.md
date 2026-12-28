@@ -144,3 +144,18 @@ The three steps of 13.23 keep their meaning (Hard 75 / 125, Very hard 55 / 150, 
 ## For the owner to decide
 
 - Are the presets right? Start with the recommended one on Normal; the first things to feel are the shots per Molded and the ammunition left.
+
+## The DLCs (13.107)
+
+A tab of their own, "how tough" and "how hard they hit" (50 to 250 % and 50 to 200 %, 100 in every preset):
+
+| Row | Key | Counts when |
+|---|---|---|
+| Not a Hero: enemies | `nah` | chapter 35, no boss near; on top of the numbers for enemies |
+| Not a Hero: Lucas | `lucas` | Em4500 within 30 m; on top of the numbers for boss fights. Before 13.107 he had those of ordinary enemies (he is in no boss list) |
+| End of Zoe: enemies | `zoe` | chapter 37 |
+| End of Zoe: the swamp man | `swamp` | Em6400. His ship fight ends with the grapple, not with his health |
+| Nightmare: Molded | `night` | chapter 31 |
+| Nightmare: both Jacks | `njacks` | Em3001, Em8001 |
+
+Bedroom, Daughters, 21, Ethan Must Die and the birthday have no row: nothing there to balance, or a mode with rules of its own. Tougher means hits divided by it and stagger by its root, as for the bosses.

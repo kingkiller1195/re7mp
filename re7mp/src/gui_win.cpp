@@ -240,6 +240,8 @@ enum : int {
     IDC_BAL_TAB_SUP = 1210,      // (13.998) supplies and players
     IDC_BAL_BOTH = 1211,
     IDC_BAL_RESET3 = 1212,
+    IDC_BAL_TAB_DLC = 1213,      // (13.107) the DLCs
+    IDC_BAL_RESET4 = 1214,
     IDC_BAL_EDIT = 1400,     // ... the boxes, in the order of kBalanceFields (13.998: they were at 1210 and 1240, no room)
     IDC_BAL_HINT = 1450,     // ... the text beside each
     IDC_HEADER_LINE = 1061,  // the thin line under the tabs (a plain static painted in the border colour; the etched one left stripes when resized)
@@ -1599,7 +1601,7 @@ int g_log_h = ui_layout::kLogWant;  // the log's height in logical pixels (fit_l
 constexpr int kFolderRow = 36;     // (13.15) the row that went to the settings page: the log starts this much higher and is this much taller
 constexpr int kLogUp = kFolderRow + 34;  // (13.9994) and the Ethan's friend row, which took the place of the IP address row in its mode
 int g_page_new = 1;  // the page the controls made next belong to
-constexpr int kPageBalPresets = 5, kPageBalAdvanced = 6, kPageBalBosses = 7, kPageBalSupplies = 8, kPageBalBoth = 56;  // (13.55) the balancing page's two tabs, and what is shown on both
+constexpr int kPageBalPresets = 5, kPageBalAdvanced = 6, kPageBalBosses = 7, kPageBalSupplies = 8, kPageBalDlcs = 9, kPageBalBoth = 56;  // (13.55) the balancing page's two tabs, and what is shown on both
 
 void anchor_item(HWND h, unsigned a) {
     for (auto& it : g_items) {
@@ -2138,9 +2140,9 @@ void draw_owner_button(const DRAWITEMSTRUCT* d) {
         draw_gear(d, pal);
         return;
     }
-    const bool bal_tab = d->CtlID == IDC_BAL_TAB_PRESETS || d->CtlID == IDC_BAL_TAB_ADV || d->CtlID == IDC_BAL_TAB_BOSS || d->CtlID == IDC_BAL_TAB_SUP;  // (13.55)
+    const bool bal_tab = d->CtlID == IDC_BAL_TAB_PRESETS || d->CtlID == IDC_BAL_TAB_ADV || d->CtlID == IDC_BAL_TAB_BOSS || d->CtlID == IDC_BAL_TAB_SUP || d->CtlID == IDC_BAL_TAB_DLC;  // (13.55)
     const bool tab = d->CtlID == IDC_TAB_RE7 || d->CtlID == IDC_TAB_RE8 || d->CtlID == IDC_TAB_BIORAND || bal_tab;
-    const int tab_page = bal_tab ? (d->CtlID == IDC_BAL_TAB_ADV ? kPageBalAdvanced : d->CtlID == IDC_BAL_TAB_BOSS ? kPageBalBosses : d->CtlID == IDC_BAL_TAB_SUP ? kPageBalSupplies : kPageBalPresets) : d->CtlID == IDC_TAB_RE8 ? 2 : d->CtlID == IDC_TAB_BIORAND ? 3 : 1;
+    const int tab_page = bal_tab ? (d->CtlID == IDC_BAL_TAB_ADV ? kPageBalAdvanced : d->CtlID == IDC_BAL_TAB_BOSS ? kPageBalBosses : d->CtlID == IDC_BAL_TAB_SUP ? kPageBalSupplies : d->CtlID == IDC_BAL_TAB_DLC ? kPageBalDlcs : kPageBalPresets) : d->CtlID == IDC_TAB_RE8 ? 2 : d->CtlID == IDC_TAB_BIORAND ? 3 : 1;
     const ui_theme::Game game = ui_theme::game_of_page(tab_page);
     const bool shown = tab && g.page == tab_page;
     const bool red = game == ui_theme::Game::BioRand;  // the BioRand menu: red when shown, a red frame when not
@@ -3152,7 +3154,7 @@ void show_balance() {  // (13.55) g.balance on both tabs; the choices mean somet
         EnableWindow(GetDlgItem(g.hwnd, IDC_BAL_EDIT + i), o.on);
     }
     for (const int id : {IDC_BAL_PRESET, IDC_BAL_TEAM, IDC_BAL_BOTH}) EnableWindow(GetDlgItem(g.hwnd, id), o.on);
-    for (const int id : {IDC_BAL_RESET, IDC_BAL_RESET2, IDC_BAL_RESET3}) EnableWindow(GetDlgItem(g.hwnd, id), o.on && custom);
+    for (const int id : {IDC_BAL_RESET, IDC_BAL_RESET2, IDC_BAL_RESET3, IDC_BAL_RESET4}) EnableWindow(GetDlgItem(g.hwnd, id), o.on && custom);
 }
 void apply_balance(bool quiet) {
     fs::path game;
@@ -5959,6 +5961,7 @@ void create_controls() {
         make(L"BUTTON", widen(balance_tab_advanced()).c_str(), BS_OWNERDRAW | tab, 0, 138, 134, 120, 28, IDC_BAL_TAB_ADV);
         make(L"BUTTON", widen(balance_tab_bosses()).c_str(), BS_OWNERDRAW | tab, 0, 264, 134, 120, 28, IDC_BAL_TAB_BOSS);
         make(L"BUTTON", widen(balance_tab_supplies()).c_str(), BS_OWNERDRAW | tab, 0, 390, 134, 150, 28, IDC_BAL_TAB_SUP);  // (13.998)
+        make(L"BUTTON", widen(balance_tab_dlcs()).c_str(), BS_OWNERDRAW | tab, 0, 546, 134, 120, 28, IDC_BAL_TAB_DLC);  // (13.107)
 
         g_page_new = kPageBalPresets;
         make(L"STATIC", L"Preset:", 0, 0, 12, 184, 104, 20, -1);
@@ -6003,6 +6006,17 @@ void create_controls() {
         }
         make(L"STATIC", widen(balance_bosses_note()).c_str(), 0, 0, 12, 198 + 32 * kBalanceBosses + 6, kW, 40, -1);
         make(L"BUTTON", widen(balance_reset_button()).c_str(), BS_PUSHBUTTON | tab, 0, 124, y + 40, 220, 30, IDC_BAL_RESET2);
+        g_page_new = kPageBalDlcs;  // (13.107)
+        make(L"STATIC", L"How tough", 0, 0, kEnemyX, 176, 200, 20, -1);
+        make(L"STATIC", L"How hard they hit", 0, 0, kBossX, 176, 200, 20, -1);
+        for (int b = 0; b < kBalanceDlcs; ++b) {
+            const int i = kBalEachDlc + 2 * b, by = 198 + 32 * b;
+            make(L"STATIC", widen(kBalanceFields[i].label).c_str(), 0, 0, 12, by + 4, kEnemyX - 20, 20, -1);
+            box(i, kEnemyX, by, 180);
+            box(i + 1, kBossX, by, 172);
+        }
+        make(L"STATIC", widen(balance_dlcs_note()).c_str(), 0, 0, 12, 198 + 32 * kBalanceDlcs + 6, kW, 40, -1);
+        make(L"BUTTON", widen(balance_reset_button()).c_str(), BS_PUSHBUTTON | tab, 0, 124, y + 40, 220, 30, IDC_BAL_RESET4);
         g_page_new = kPageBalSupplies;  // (13.998)
         make(L"STATIC", L"Supplies you find", 0, 0, 12, 176, 300, 20, -1);
         make(L"STATIC", L"Players and Molded", 0, 0, 372, 176, 300, 20, -1);
@@ -6071,7 +6085,7 @@ void show_page(int page, bool refresh) {
     g.page = page;
     for (const auto& it : g_items) {
         if (it.page == 0) continue;
-        const bool here = it.page == page || (it.page == kPageBalBoth && (page == kPageBalPresets || page == kPageBalAdvanced || page == kPageBalBosses || page == kPageBalSupplies));  // (13.55)
+        const bool here = it.page == page || (it.page == kPageBalBoth && (page == kPageBalPresets || page == kPageBalAdvanced || page == kPageBalBosses || page == kPageBalSupplies || page == kPageBalDlcs));  // (13.55)
         ShowWindow(it.hw, here ? SW_SHOW : SW_HIDE);
     }
     if (page == 2 && g_host_os != HostOs::Linux) {  // the Steam launch option is a Linux / SteamOS step: nothing of it is shown on Windows
@@ -6363,6 +6377,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_BAL_TAB_ADV: show_page(kPageBalAdvanced); break;  // (13.55)
                 case IDC_BAL_TAB_BOSS: show_page(kPageBalBosses); break;  // (13.63)
                 case IDC_BAL_TAB_SUP: show_page(kPageBalSupplies); break;  // (13.998)
+                case IDC_BAL_TAB_DLC: show_page(kPageBalDlcs); break;  // (13.107)
                 case IDC_BAL_BACK: show_page(1); break;
                 case IDC_TAB_BIORAND: show_page(3); look_for_seed(true); break;  // (12.31, 16:33; 13.55: and which seed is in)
                 case IDC_RE8_INSTALL: do_re8_install(); break;  // (12.31, 29 Nov) the Resident Evil 8 page
@@ -6408,11 +6423,12 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_BAL_RESET:
                 case IDC_BAL_RESET2:
                 case IDC_BAL_RESET3:
+                case IDC_BAL_RESET4:
                 case IDC_BAL_BOTH:
                 case IDC_BAL_PRESET: {  // (13.55) a preset fills every number; "Custom" goes to where they are typed
                     if (id == IDC_BAL_PRESET && HIWORD(wp) != CBN_SELCHANGE) break;
                     if (id == IDC_BAL_MAIN) CheckDlgButton(g.hwnd, IDC_BAL_SWITCH, IsDlgButtonChecked(g.hwnd, IDC_BAL_MAIN));
-                    if (id == IDC_BAL_RESET || id == IDC_BAL_RESET2 || id == IDC_BAL_RESET3) g.balance = balance_with_preset(g.balance, g.balance.preset);
+                    if (id == IDC_BAL_RESET || id == IDC_BAL_RESET2 || id == IDC_BAL_RESET3 || id == IDC_BAL_RESET4) g.balance = balance_with_preset(g.balance, g.balance.preset);
                     bool custom = false;
                     if (id == IDC_BAL_PRESET) {
                         const int sel = static_cast<int>(SendDlgItemMessageW(g.hwnd, IDC_BAL_PRESET, CB_GETCURSEL, 0, 0));

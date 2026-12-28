@@ -1,5 +1,14 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.107 (28 Dec), by Claude B: balancing for the DLCs. Pushed, NOT released
+
+The owner: "what about adding specific balancing options in the exe in a different category for the dlcs since they have seperate enemies and bosses?"
+
+- **Launcher:** a fifth tab "DLCs" on the balancing page, six rows with two numbers each (docs/BALANCING.md, last part). The twelve numbers stand at the end of `kBalanceFields`; a saved line of an older launcher keeps them at the preset's (100).
+- **Script:** `CFG.bal.DLC` (chapter -> whose numbers its ordinary enemies have), Lucas, the swamp man and Nightmare's Jacks in `CFG.bal.WHO`. The host works it out, the joiner gets the finished numbers as before (kind 59 unchanged).
+- **Found:** Lucas was in no boss list and had the numbers of ordinary enemies. Recommended preset: you do 80 % instead of 75 %, he does 115 % instead of 125 %, he staggers a little less.
+- **NOT tried** in a running game. Tests: `tools/lua_13107_dlcs.py`, `RE7MP_ONLY_BALANCE=1 re7mp_tests`.
+
 ## 13.106 (28 Dec), by Claude B: Not a Hero's puzzles in two copies: rescue, arm bomb, masks. Pushed, NOT released
 
 | What | Cause | State |

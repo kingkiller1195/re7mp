@@ -4959,6 +4959,16 @@ static void test_balance_options(const fs::path& tmp) {  // (13.23, 13.55)
     v[kBalHits] = 74;
     CHECK(balance_refresh(1, v) == v);  // a number of your own: all of them stay
     CHECK(balance_bosses_text(v) == "On top of that: Mia 125% as tough, hits 125%; Marguerite (old house) 150% as tough, hits 100%; Jack with the chainsaw 160% as tough, hits 120%.\n" && balance_bosses_text(old_neutral()).empty());
+    {  // (13.107) the DLCs: at the end of the list, all at 100 in every preset; a line of an older launcher keeps them
+        for (const auto& p : kBalancePresets) for (int k = kBalEachDlc; k < kBalanceCount; ++k) CHECK(p.v[k] == 100);
+        CHECK(kBalEachDlc == kBalancePlayersCount && kBalEachDlc + 2 * kBalanceDlcs == kBalanceCount && std::string(kBalanceFields[kBalEachDlc].key) == "tough_nah" && std::string(kBalanceFields[kBalanceCount - 1].key) == "hard_njacks");
+        BalanceValues d = kBalancePresets[1].v;
+        d[kBalEachDlc + 2] = 180;
+        std::string old_line = balance_values_text(kBalancePresets[2].v);
+        for (int k = 0; k < 2 * kBalanceDlcs; ++k) old_line.erase(old_line.rfind(','));
+        CHECK(balance_values_from(old_line, d) && d[kBalEachDlc + 2] == 180 && d[kBalReviveHealth] == 30 && d[kBalHeal] == kBalancePresets[2].v[kBalHeal]);
+        CHECK(balance_bosses_text(d).find("Not a Hero: Lucas 180% as tough") != std::string::npos);
+    }
     // (13.65) presets of your own
     BalanceOptions w = balance_with_preset(o, 1);
     w.on = true;
