@@ -1,5 +1,18 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.108 (28 Dec 2026): the launcher's new window (evidence tapes)
+
+The owner: "im considering making it look less like a random windows exe". They tried three looks in a preview and chose the evidence tapes; Resident Evil 8 got a look of its own (old books on cold stone), and the picture behind the heading stayed at their wish.
+
+- `src/gui_look.inl` (included by `gui_win.cpp`) draws the window and says where every control is (`place_controls`). The controls, their numbers and what they do are the old ones. New pages: Character 10, Rules 11, Saves 12, Log 13. The menu replaces the tabs, the gear and the Back buttons.
+- No system title bar: `WM_NCCALCSIZE`, `WM_NCHITTEST`. Buttons, boxes and radio buttons are drawn by us in both colour modes.
+- The lobby list is a row of slots (a list box with columns; item data 1 = an empty place, a click opens the Steam friends list). `ui_layout::taller_slots`: they grow in a tall window.
+- The heading's picture is Steam's own from the player's PC (`banner_art_win`, as before): it is not in this repository or the download. Everything else is drawn by code.
+- `demo=1` in `re7mp.ini` opens the window as a preview: no game, Steam, saves or network, and friends who are not there. Use it for pictures.
+- Tried: every page in pictures, all connection kinds, light and dark, maximised; as a real launcher on a test copy (script updated, health bars, boss bar, balancing and death rule reach the script).
+- NOT tried: a real session (Start pressed outside the preview), Steam invites from an empty slot, other display scales than 100 %, Linux / Wine.
+- Read next: the launcher log in a report as before; a complaint about the window needs the display scale and a screenshot.
+
 ## 13.107 (28 Dec), by Claude B: balancing for the DLCs. Pushed, NOT released
 
 The owner: "what about adding specific balancing options in the exe in a different category for the dlcs since they have seperate enemies and bosses?"

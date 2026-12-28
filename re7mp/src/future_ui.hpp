@@ -7,7 +7,7 @@
 //   * (12.31) The window is resizable: it opens kDefaultClientW wide, can be made as small as kClientW x client_height(kLogMin), and goes full screen.
 //   * The window grew from 680 x 750 to kClientW x (870 at most). The old controls are the same controls: they moved down by kTopBand (the strip the
 //     two boxes sit in) and the ones that used to reach the right edge got kExtraW wider. The log is the only part that can shrink: on a small or
-//     heavily scaled screen it gets shorter (fit_log_height) so that the window does not run off the bottom of the screen.
+//     heavily scaled screen it gets shorter  so that the window does not run off the bottom of the screen.
 #include <algorithm>
 #include <cctype>
 #include <string>
@@ -123,20 +123,11 @@ static_assert(kExtraW == 80, "the controls that reach the right edge are widened
 
 constexpr int client_height(int log_h) { return kTopBand + kLogTop + log_h + kBottom; }
 
-// The log's height for a screen whose usable height (what is left of the screen above the task bar, minus the window's title bar and borders) is
-// `avail_client_h` logical pixels. <= 0 means "unknown": the wanted height. Never taller than wanted, never shorter than kLogMin.
-inline int fit_log_height(int avail_client_h) {
-    if (avail_client_h <= 0) return kLogWant;
-    const int room = avail_client_h - (kTopBand + kLogTop + kBottom);
-    return std::min(kLogWant, std::max(kLogMin, room));
-}
-
-// (12.31) How much bigger than the laid-out size the client area is, in logical pixels (never negative for the width: the window is not made narrower
-// than kClientW). Controls that reach the right edge move or stretch by dx; the log also stretches by dy (which may be negative down to kLogMin - log_h).
-struct Extra { int dx; int dy; };
-inline Extra extra_for(int client_w, int client_h, int log_h) {
-    return Extra{std::max(0, client_w - kClientW), client_h - client_height(log_h)};
-}
+// (13.108) The new window (gui_look.inl) lays its pages out for this size, which is also the smallest; it opens a little wider.
+constexpr int kShellW = 944, kShellH = 680, kShellOpenW = 1000;
+constexpr int kSlotsH = 122;  // the players' tapes on the Play page
+// How much taller the tapes get when the window has `spare` more height; what is under them moves down as much. A list row can be 255 real pixels at most.
+inline int taller_slots(int spare, int dpi) { return std::max(0, std::min({spare, 110, 255 * 96 / std::max(1, dpi) - kSlotsH})); }
 }  // namespace ui_layout
 
 }  // namespace re7mp

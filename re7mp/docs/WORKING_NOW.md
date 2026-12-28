@@ -4,16 +4,19 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude B | 28 Dec | launcher: new layout, then the evidence tape look (`src/gui_win.cpp`, `src/future_ui.hpp`, tests; folder `re7mp-git-death`) | 13.108 |
+| (nobody) | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 28 Dec, Claude B: 13.106 and 13.107 pushed, NOT released (Not a Hero's puzzles; balancing for the DLCs). START HERE
+### 28 Dec, Claude B: 13.108 pushed, NOT released (the launcher's new window). START HERE
+- Evidence tapes for RE7, old books for RE8; `src/gui_look.inl`; HANDOFF_NOTES, first entry. No real session yet.
+- Waiting for a release with it: 13.105 to 13.107. Next free: 13.109, alpha 86 (ask), message kind 96.
+
+### 28 Dec, Claude B: 13.106 and 13.107 pushed, NOT released (Not a Hero's puzzles; balancing for the DLCs)
 
 - HANDOFF_NOTES, first three entries (13.105 to 13.107 wait for a release together). **Next:** a real session in Not a Hero; then End of Zoe in the same way.
-- Next free: 13.108, alpha 86 (ask), message kind 96.
 
 ### 28 Dec, Claude B: 13.105 pushed, NOT released (Not a Hero: jumping Molded, false crouch, crash at the menu, soldiers).
 

@@ -1,24 +1,26 @@
 // (13.108) THE LAUNCHER'S NEW WINDOW: included by gui_win.cpp, inside its namespace. The owner: "im considering making it look less like a random windows exe".
-// A menu on the left, a heading, the pages, one status line at the bottom, a title bar of its own; and three LOOKS (ui_theme::Look) for all of it.
-// Everything here is drawn by this code, from shapes and noise: there is no picture, and nothing is taken from the games.
+// A menu on the left, a heading, the pages, one status line at the bottom and a title bar of its own, as EVIDENCE TAPES on a shelf (the owner chose it from three looks).
+// Everything here is drawn by this code, from shapes and noise. The one picture, behind the heading, is Steam's own of the game from the player's PC (banner_art_win.hpp): it is
+// never part of this program, and without it the heading is plain. The owner: "I also liked that original artwork that was a part of old launcher".
 namespace shell {
 constexpr int kNavW = 184, kTitleH = 36, kHeadH = 64, kFootH = 30;  // logical pixels
-constexpr int kW = 944, kH = 680, kOpenW = 1000;                    // the laid-out size (also the smallest), and how wide it opens
+constexpr int kW = ui_layout::kShellW, kH = ui_layout::kShellH, kOpenW = ui_layout::kShellOpenW;  // the laid-out size (also the smallest), and how wide it opens
 constexpr int kX = kNavW + 12, kRight = kW - 12;                    // where a page's controls start and end
 }  // namespace shell
 constexpr int kPageChar = 10, kPageRules = 11, kPageSaves = 12, kPageLog = 13;
 
-struct LookFonts { HFONT head = nullptr, card = nullptr, start = nullptr, nav = nullptr, tiny = nullptr, mono = nullptr; } g_lf;
+struct LookFonts { HFONT head = nullptr, card = nullptr, start = nullptr, nav = nullptr, tiny = nullptr, mono = nullptr, book = nullptr, book_head = nullptr; } g_lf;
 void make_look_fonts() {
-    for (HFONT* f : {&g_lf.head, &g_lf.card, &g_lf.start, &g_lf.nav, &g_lf.tiny, &g_lf.mono}) if (*f) { DeleteObject(*f); *f = nullptr; }
+    for (HFONT* f : {&g_lf.head, &g_lf.card, &g_lf.start, &g_lf.nav, &g_lf.tiny, &g_lf.mono, &g_lf.book, &g_lf.book_head}) if (*f) { DeleteObject(*f); *f = nullptr; }
     const auto make_font = [](const wchar_t* face, int px, int weight, bool italic = false) {
         return CreateFontW(-S(px), 0, 0, 0, weight, italic, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, face);
     };
-    const bool tape = g_look == ui_theme::kLookTape, house = g_look == ui_theme::kLookHouse;
-    g_lf.head = tape ? make_font(L"Consolas", 27, FW_BOLD) : house ? make_font(L"Georgia", 28, FW_BOLD, true) : make_font(L"Segoe UI", 25, FW_SEMIBOLD);
-    g_lf.card = tape ? make_font(L"Segoe Print", 15, FW_BOLD) : house ? make_font(L"Georgia", 16, FW_BOLD) : make_font(L"Segoe UI", 16, FW_SEMIBOLD);
-    g_lf.start = tape ? make_font(L"Consolas", 23, FW_BOLD) : house ? make_font(L"Georgia", 23, FW_BOLD) : make_font(L"Segoe UI", 21, FW_SEMIBOLD);
-    g_lf.nav = tape ? make_font(L"Segoe Print", 13, FW_BOLD) : house ? make_font(L"Georgia", 15, FW_NORMAL) : make_font(L"Segoe UI", 14, FW_NORMAL);
+    g_lf.head = make_font(L"Consolas", 27, FW_BOLD);
+    g_lf.card = make_font(L"Segoe Print", 15, FW_BOLD);
+    g_lf.start = make_font(L"Consolas", 23, FW_BOLD);
+    g_lf.nav = make_font(L"Segoe Print", 13, FW_BOLD);
+    g_lf.book = make_font(L"Georgia", 14, FW_NORMAL);  // Resident Evil 8's page
+    g_lf.book_head = make_font(L"Georgia", 28, FW_NORMAL);
     g_lf.tiny = make_font(L"Segoe UI", 12, FW_NORMAL);
     g_lf.mono = make_font(L"Consolas", 15, FW_BOLD);
 }
@@ -53,12 +55,9 @@ void put_text(HDC dc, HFONT f, uint32_t col, const std::wstring& t, RECT rc, UIN
     DrawTextW(dc, t.c_str(), -1, &rc, how | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
     SelectObject(dc, old);
 }
-uint32_t bar_colour() {  // the title bar (and the menu, in the clean look)
-    if (g_look == ui_theme::kLookTape) return 0x0B0B0D;
-    if (g_look == ui_theme::kLookHouse) return 0x130D0A;
-    return g.dark ? 0x0B0D0C : 0xE2E6DF;
-}
-uint32_t bar_ink() { return g_look == ui_theme::kLookClean && !g.dark ? 0x39413C : 0xC9C6BC; }
+bool books() { return g.page == 2; }  // Resident Evil 8: old books on a cold shelf instead of tapes
+uint32_t bar_colour() { return books() ? 0x090C11 : 0x0B0B0D; }  // the title bar; dark in both colour modes, like the shelf and the camcorder's screen
+uint32_t bar_ink() { return 0xC9C6BC; }
 
 HWND g_hot = nullptr;  // the owner-drawn button the mouse is on
 
@@ -81,7 +80,7 @@ Heading heading_of(int page) {
 
 // ---- THE BACKDROP: everything the window itself paints, kept as one picture until the size, page or look changes. The menu's buttons take what is behind them from it.
 struct Backdrop {
-    int w = 0, h = 0, page = -1, look = -1;
+    int w = 0, h = 0, page = -1;
     bool dark = false;
     HDC dc = nullptr;
     HBITMAP bmp = nullptr;
@@ -101,34 +100,74 @@ void paint_tape_backdrop(uint32_t* px, int w, int nav, int top, int head, int fo
             px[y * w + x] = shade(0x04070E, v);
         }
 }
-void paint_house_backdrop(uint32_t* px, int w, int nav, int top, int head, int foot) {
-    const int stripe = std::max(4, S(23)), step = S(46);
-    for (int y = top; y < foot; ++y)  // faded wallpaper: stripes, a small diamond on every second one, damp stains
+void paint_book_backdrop(uint32_t* px, int w, int nav, int top, int head, int foot) {
+    for (int y = top; y < foot; ++y)  // cold stone
         for (int x = 0; x < nav; ++x) {
-            const int n = x / stripe, cx = n * stripe + stripe / 2, cy = (y + (n / 2 % 2) * step / 2) / step * step + step / 2 - (n / 2 % 2) * step / 2;
-            uint32_t c = n % 2 ? 0x4B4836 : 0x423F2F;
-            const int dist = std::abs(x - cx) * 3 / 2 + std::abs(y - cy);
-            if (n % 2 && (dist < S(5) || (dist > S(8) && dist < S(10)))) c = 0x6A6144;
-            const double damp = soft_noise(x / static_cast<double>(S(60)), y / static_cast<double>(S(75)));
-            px[y * w + x] = shade(c, (noise_at(x, y) - 128.0) / 26.0 - 46.0 * std::max(0.0, damp - 0.42) - 13 - 10.0 * (y - top) / std::max(1, foot - top) + (x >= nav - S(3) ? -22 : 0));
+            const double rock = 13 * soft_noise(x / static_cast<double>(S(34)), y / static_cast<double>(S(22))) + 7 * soft_noise(x / static_cast<double>(S(7)), y / static_cast<double>(S(6)));
+            px[y * w + x] = shade(0x0F141B, rock + noise_at(x, y) / 60.0 - 8 + (x >= nav - S(2) ? -12 : 0));
         }
-    const int plank = std::max(8, S(21));
-    for (int y = top; y < head; ++y)  // boards, with the light of a candle from the right
-        for (int x = nav; x < w; ++x) {
-            const int p = (y - top) / plank, in = (y - top) % plank;
-            double v = 26 * soft_noise((x + p * 977) / static_cast<double>(S(95)), (y + p * 31) / 2.6) + 12 * soft_noise((x + p * 311) / static_cast<double>(S(14)), y / 1.3);
-            if (in == 0) v -= 26;
-            const double dx = (x - (w - S(120))) / static_cast<double>(S(330)), dy = (y - (top + S(14))) / static_cast<double>(S(95));
-            const double glow = std::max(0.0, 1.0 - std::sqrt(dx * dx + dy * dy));
-            const uint32_t c = shade(0x27170E, v);
-            px[y * w + x] = shade(c, 0) + ((static_cast<uint32_t>(58 * glow) << 16) | (static_cast<uint32_t>(32 * glow) << 8) | static_cast<uint32_t>(8 * glow));
+    for (int y = top; y < head; ++y)  // night, with a little snow
+        for (int x = nav; x < w; ++x) px[y * w + x] = shade(0x0C121A, 12 * soft_noise(x / static_cast<double>(S(120)), y / static_cast<double>(S(30))));
+}
+// ---- (13.17) Steam's picture of the shown game, on the right part of the heading, faded in from the left so that the title stays on plain dark
+const BannerArt& banner_art(ui_theme::Game game) {
+    static BannerArt art[2];
+    static bool tried[2] = {false, false};
+    const int i = game == ui_theme::Game::Re8 ? 1 : 0;  // (BioRand is Resident Evil 7)
+    if (!tried[i]) {
+        tried[i] = true;
+        for (const auto& root : re8_steam_roots()) {
+            const fs::path p = find_library_hero(root, i == 1 ? 1196590u : 418370u);
+            if (p.empty()) continue;
+            art[i] = load_banner_art(p);
+            if (art[i].ok()) break;
         }
+    }
+    return art[i];
+}
+void paint_heading_art(uint32_t* px, int w, int nav, int top, int head) {
+    const bool re8 = books();
+    const BannerArt& art = banner_art(page_game());
+    if (!art.ok()) return;
+    const int hw = w - nav, h = head - top, aw = std::max(1, static_cast<int>(hw * 0.66)), ax = w - aw, line = std::max(2, S(3));
+    const double ratio = static_cast<double>(art.w) / aw;
+    const double from = std::clamp((re8 ? 0.13 : 0.22) * art.h - h * ratio / 2, 0.0, std::max(0.0, art.h - h * ratio));
+    for (int x = ax; x < w; ++x) {
+        const double in = std::clamp((x - ax) / (aw * 0.4), 0.0, 1.0), alpha = in * in * (3 - 2 * in);
+        const double light = (re8 ? 0.95 : 0.62) * (1.0 - 0.72 * std::clamp((x - (w - S(290))) / static_cast<double>(S(110)), 0.0, 1.0));  // darker under the words at the right
+        const int sx0 = std::clamp(static_cast<int>((x - ax) * ratio), 0, art.w - 1), sx1 = std::clamp(static_cast<int>((x + 1 - ax) * ratio), sx0 + 1, std::max(sx0 + 1, art.w));
+        for (int y = 0; y < h; ++y) {
+            const int sy0 = std::clamp(static_cast<int>(from + y * ratio), 0, art.h - 1), sy1 = std::clamp(static_cast<int>(from + (y + 1) * ratio), sy0 + 1, std::max(sy0 + 1, art.h));
+            double sum[3] = {0, 0, 0};
+            for (int sy = sy0; sy < std::min(sy1, art.h); ++sy)
+                for (int sx = sx0; sx < std::min(sx1, art.w); ++sx) {
+                    const uint32_t p = art.px[static_cast<size_t>(sy) * art.w + sx];
+                    sum[0] += (p >> 16) & 255, sum[1] += (p >> 8) & 255, sum[2] += p & 255;
+                }
+            const double n = static_cast<double>(sy1 - sy0) * (sx1 - sx0), tape = !re8 && y % line == 0 ? 0.8 : 1.0;  // on the tape: the camcorder's scan lines over it
+            uint32_t& to = px[static_cast<size_t>(top + y) * w + x];
+            uint32_t out = 0;
+            for (int i = 0; i < 3; ++i) {
+                const int s = 16 - 8 * i;
+                const double c = ((to >> s) & 255u) * (1 - alpha) + sum[i] / n * light * tape * alpha;
+                out |= static_cast<uint32_t>(std::clamp(c, 0.0, 255.0)) << s;
+            }
+            to = out;
+        }
+    }
+}
+void paint_snow(uint32_t* px, int w, int nav, int top, int head) {
+    for (int i = 0; i < (w - nav) / std::max(1, S(11)); ++i) {
+        const int x = nav + static_cast<int>((noise_at(i, 7) * 256 + noise_at(i, 11)) * static_cast<uint64_t>(w - nav - S(4)) / 65536), y = top + static_cast<int>(noise_at(i, 23) * static_cast<uint32_t>(head - top - S(6)) / 255);
+        const int r = noise_at(i, 41) > 190 ? S(2) : S(1);
+        for (int b = 0; b < r; ++b) for (int a = 0; a < r; ++a) px[(y + b) * w + x + a] = shade(px[(y + b) * w + x + a], 40 + noise_at(i, 57) / 4.0);
+    }
 }
 const Backdrop& backdrop() {
     RECT rc{};
     GetClientRect(g.hwnd, &rc);
     const int w = std::max(1L, rc.right), h = std::max(1L, rc.bottom), page = balance_page(g.page) ? static_cast<int>(kPageBalPresets) : g.page;
-    if (g_bd.px && g_bd.w == w && g_bd.h == h && g_bd.page == page && g_bd.look == g_look && g_bd.dark == g.dark) return g_bd;
+    if (g_bd.px && g_bd.w == w && g_bd.h == h && g_bd.page == page && g_bd.dark == g.dark) return g_bd;
     if (!g_bd.px || g_bd.w != w || g_bd.h != h) {
         if (g_bd.dc) DeleteDC(g_bd.dc);
         if (g_bd.bmp) DeleteObject(g_bd.bmp);
@@ -148,7 +187,7 @@ const Backdrop& backdrop() {
         g_bd.px = static_cast<uint32_t*>(bits);
         g_bd.w = w, g_bd.h = h;
     }
-    g_bd.page = page, g_bd.look = g_look, g_bd.dark = g.dark;
+    g_bd.page = page, g_bd.dark = g.dark;
     const ui_theme::Palette pal = pal_now();
     const uint32_t accent = ui_theme::accent_of(pal, page_game());
     const int nav = std::min(w, S(shell::kNavW)), top = std::min(h, S(shell::kTitleH)), head = std::min(h, S(shell::kTitleH + shell::kHeadH)), foot = std::max(head, h - S(shell::kFootH));
@@ -156,26 +195,27 @@ const Backdrop& backdrop() {
     HDC dc = g_bd.dc;
     fill_box(dc, 0, 0, w, h, pal.window);
     fill_box(dc, 0, 0, w, top, bar_colour());
-    if (g_look == ui_theme::kLookClean) fill_box(dc, 0, top, nav, foot, bar_colour());
     GdiFlush();
-    if (g_look == ui_theme::kLookTape) paint_tape_backdrop(g_bd.px, w, nav, top, head, foot);
-    if (g_look == ui_theme::kLookHouse) paint_house_backdrop(g_bd.px, w, nav, top, head, foot);
+    if (books()) paint_book_backdrop(g_bd.px, w, nav, top, head, foot);
+    else paint_tape_backdrop(g_bd.px, w, nav, top, head, foot);
+    paint_heading_art(g_bd.px, w, nav, top, head);
+    if (books()) paint_snow(g_bd.px, w, nav, top, head);
     // the title bar's words
     put_text(dc, g.font, bar_ink(), widen(ui_theme::app_title()) + L"  v" + widen(kReleaseVersion) + (g_demo ? L"   design preview" : L""), RECT{S(14), 0, w, top}, DT_LEFT | DT_VCENTER);
     // the heading
     const Heading t = heading_of(g.page);
-    const uint32_t ink = g_look == ui_theme::kLookClean ? pal.text : 0xF3EFE2;
     const RECT hr{S(shell::kX), top, w - S(250), head - S(2)};
-    if (g_look == ui_theme::kLookTape) {  // the colours of a worn tape do not quite meet
+    HFONT hf = books() ? g_lf.book_head : g_lf.head;
+    if (!books()) {  // the colours of a worn tape do not quite meet
         put_text(dc, g_lf.head, 0x7E2B2B, t.title, RECT{hr.left - S(2), hr.top, hr.right, hr.bottom}, DT_LEFT | DT_VCENTER);
         put_text(dc, g_lf.head, 0x1F6470, t.title, RECT{hr.left + S(2), hr.top, hr.right, hr.bottom}, DT_LEFT | DT_VCENTER);
     }
-    put_text(dc, g_lf.head, ink, t.title, hr, DT_LEFT | DT_VCENTER);
+    put_text(dc, hf, books() ? 0xEBD9A6 : 0xF3EFE2, t.title, hr, DT_LEFT | DT_VCENTER);
     SIZE sz{};
-    HGDIOBJ of = SelectObject(dc, g_lf.head);
+    HGDIOBJ of = SelectObject(dc, hf);
     GetTextExtentPoint32W(dc, t.title.c_str(), static_cast<int>(t.title.size()), &sz);
     SelectObject(dc, of);
-    put_text(dc, g.font, g_look == ui_theme::kLookClean ? pal.muted : 0xC2BCAC, t.sub, RECT{hr.left + sz.cx + S(16), hr.top + S(5), hr.right, hr.bottom}, DT_LEFT | DT_VCENTER);
+    put_text(dc, g.font, 0xC2BCAC, t.sub, RECT{hr.left + sz.cx + S(16), hr.top + S(5), hr.right, hr.bottom}, DT_LEFT | DT_VCENTER);
     fill_box(dc, nav, head - S(2), w, head, accent);
     fill_box(dc, 0, foot, w, foot + 1, pal.border);
     GdiFlush();
@@ -232,7 +272,17 @@ void draw_nav(const DRAWITEMSTRUCT* d) {
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
         copy_backdrop(dc, d->hwndItem, RECT{0, 0, w, h});
         RECT tr{S(16), 0, w - S(6), h};
-        if (g_look == ui_theme::kLookTape && !small_one) {  // a tape on the shelf, seen from its back; the chosen one is pulled out
+        if (books() && !small_one) {  // an old book, seen from its back: leather, a rounded shine, gold bands; the chosen one is pulled out
+            const int x = here ? S(12) : hot ? S(6) : 0, r = w - S(14) + x;
+            const uint32_t leather = here ? 0x5B2F2A : id == IDC_TAB_BIORAND ? 0x47171B : 0x2A323D;
+            for (int y = S(1); y < h - S(1); ++y) {
+                const double c = (y - h * 0.38) / (h * 0.62);
+                fill_box(dc, x, y, r, y + 1, shade(leather, 16 - 46 * c * c));
+            }
+            for (const int at : {x + S(9), x + S(13), r - S(15), r - S(11)}) fill_box(dc, at, S(1), at + std::max(1, S(2)), h - S(1), here ? 0xE3BC5A : 0x9C8447);
+            tr.left = x + S(24), tr.right = r - S(18);
+            put_text(dc, g_lf.book, here ? 0xFAEBC4 : 0xD8C894, text, tr, DT_LEFT | DT_VCENTER);
+        } else if (!small_one) {  // a tape on the shelf, seen from its back; the chosen one is pulled out
             const int x = here ? S(12) : hot ? S(6) : 0, r = w - S(14) + x;
             fill_box(dc, x, S(1), r, h - S(1), 0x050506);
             fill_box(dc, x, S(1), r, S(2), 0x3A3A40);
@@ -241,22 +291,9 @@ void draw_nav(const DRAWITEMSTRUCT* d) {
             for (int i = 0; i < 2; ++i) fill_box(dc, r - S(17) + i * S(4), S(6), r - S(15) + i * S(4), h - S(6), colour);
             tr.left = x + S(22), tr.right = r - S(18);
             put_text(dc, g_lf.nav, 0x1C1A17, text, tr, DT_LEFT | DT_VCENTER);
-        } else if (g_look == ui_theme::kLookHouse && !small_one) {  // a small wooden sign; the chosen one is brass
-            const uint32_t face = here ? 0xC9964A : hot ? 0x4A3324 : 0x36251A;
-            fill_box(dc, S(2), S(3), w - S(4), h - S(1), 0x120C08);
-            fill_box(dc, S(2), S(1), w - S(6), h - S(4), face);
-            for (int y = S(2); y < h - S(5); y += S(4)) fill_box(dc, S(3), y, w - S(7), y + 1, shade(face, here ? 9 : -5));
-            fill_box(dc, S(2), S(1), w - S(6), S(2), shade(face, 26));
-            for (const int x : {S(8), w - S(14)}) fill_box(dc, x, h / 2 - S(3), x + S(3), h / 2, here ? 0x6B4A1C : 0x8A7550);
-            if (colour != pal.accent_re7) fill_box(dc, S(2), S(1), S(5), h - S(4), colour);
-            tr.left = S(19), tr.bottom -= S(3);
-            put_text(dc, g_lf.nav, here ? 0x1F1408 : 0xEBDDC4, text, tr, DT_LEFT | DT_VCENTER);
         } else {
-            const bool plain = g_look == ui_theme::kLookClean;
-            if (here || hot) fill_box(dc, 0, 0, w, h, plain ? (here ? pal.panel : shade(bar_colour(), g.dark ? 9 : -9)) : 0x2A2620);
-            if (here) fill_box(dc, 0, 0, S(3), h, colour);
-            put_text(dc, small_one ? g.font : g_lf.nav, plain ? (here ? pal.text : g.dark ? 0xA9AFA8 : 0x39413C) : 0xE6DDCB, text, tr, DT_LEFT | DT_VCENTER);
-            if (plain && !here && colour != pal.accent_re7) fill_box(dc, w - S(14), h / 2 - S(3), w - S(8), h / 2 + S(3), colour);
+            if (hot) fill_box(dc, 0, 0, w, h, 0x2A2620);
+            put_text(dc, g.font, 0xE6DDCB, text, tr, DT_LEFT | DT_VCENTER);
         }
         if ((d->itemState & ODS_FOCUS) && !(d->itemState & ODS_NOFOCUSRECT)) {
             RECT fr{1, 1, w - 1, h - 1};
@@ -265,22 +302,14 @@ void draw_nav(const DRAWITEMSTRUCT* d) {
     });
 }
 
-// ---- THE TITLE BAR'S BUTTONS: the three looks (while the owner chooses), minimise, maximise, close
+// ---- THE TITLE BAR'S BUTTONS: minimise, maximise, close
 void draw_bar_button(const DRAWITEMSTRUCT* d) {
     const int id = static_cast<int>(d->CtlID);
     const bool hot = g_hot == d->hwndItem;
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
-        const uint32_t under = bar_colour();
-        const bool look = id >= IDC_LOOK && id < IDC_LOOK + ui_theme::kLooks, on = look && id - IDC_LOOK == g_look;
-        const uint32_t face = on ? pal_now().accent_re7 : hot ? (id == IDC_WIN_CLOSE ? 0xC42B1C : shade(under, g_look == ui_theme::kLookClean && !g.dark ? -20 : 32)) : under;
+        const uint32_t face = hot ? (id == IDC_WIN_CLOSE ? 0xC42B1C : shade(bar_colour(), 32)) : bar_colour();
         fill_box(dc, 0, 0, w, h, face);
-        const uint32_t ink = on ? pal_now().on_accent : hot && id == IDC_WIN_CLOSE ? 0xFFFFFF : bar_ink();
-        if (look) {
-            wchar_t t[40] = {};
-            GetWindowTextW(d->hwndItem, t, 39);
-            put_text(dc, g_lf.tiny, ink, t, RECT{0, 0, w, h}, DT_CENTER | DT_VCENTER);
-            return;
-        }
+        const uint32_t ink = hot && id == IDC_WIN_CLOSE ? 0xFFFFFF : bar_ink();
         const int cx = w / 2, cy = h / 2, r = S(5), pen = std::max(1, S(1));
         if (id == IDC_WIN_MIN) stroke_line(dc, cx - r, cy, cx + r, cy, pen, ink);
         if (id == IDC_WIN_CLOSE) stroke_line(dc, cx - r, cy - r, cx + r, cy + r, pen, ink), stroke_line(dc, cx + r, cy - r, cx - r, cy + r, pen, ink);
@@ -295,28 +324,23 @@ void draw_bar_button(const DRAWITEMSTRUCT* d) {
     });
 }
 
-// ---- THE STATE, at the right of the heading: what is going on, in one or two words (and, on the tape, its counter)
+// ---- THE STATE, at the right of the heading: what is going on, in one or two words (and the tape's counter: how long you have been playing)
 struct { std::wstring text; uint32_t colour = 0; ULONGLONG since = 0; } g_state;
 void draw_state(const DRAWITEMSTRUCT* d) {
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
         copy_backdrop(dc, d->hwndItem, RECT{0, 0, w, h});
-        const uint32_t ink = g_look == ui_theme::kLookClean ? pal_now().text : 0xF3EFE2;
         SIZE sz{};
-        HFONT f = g_look == ui_theme::kLookTape ? g_lf.mono : g.font;
-        HGDIOBJ of = SelectObject(dc, f);
+        HGDIOBJ of = SelectObject(dc, g_lf.mono);
         GetTextExtentPoint32W(dc, g_state.text.c_str(), static_cast<int>(g_state.text.size()), &sz);
         SelectObject(dc, of);
-        const bool tape = g_look == ui_theme::kLookTape;
-        const RECT line{0, 0, w, tape ? h / 2 : h};
-        put_text(dc, f, ink, g_state.text, line, DT_RIGHT | DT_VCENTER);
-        const int r = S(4), cx = w - sz.cx - S(14), cy = (line.bottom) / 2;
+        if (books()) return put_text(dc, g_lf.book, 0xEBE3CC, L"", RECT{0, 0, w, h}, DT_RIGHT | DT_VCENTER);  // (the RE7 session is not this page's)
+        put_text(dc, g_lf.mono, 0xF3EFE2, g_state.text, RECT{0, 0, w, h / 2}, DT_RIGHT | DT_VCENTER);
+        const int r = S(4), cx = w - sz.cx - S(14), cy = h / 4;
         fill_ellipse(dc, cx - r, cy - r, cx + r + 1, cy + r + 1, g_state.colour);
-        if (tape) {
-            const ULONGLONG s = g.ui_running && g_state.since ? (GetTickCount64() - g_state.since) / 1000 : 0;
-            wchar_t t[32];
-            swprintf_s(t, L"SP  %llu:%02llu:%02llu", s / 3600, s / 60 % 60, s % 60);
-            put_text(dc, f, 0xC2BCAC, t, RECT{0, h / 2, w, h}, DT_RIGHT | DT_VCENTER);
-        }
+        const ULONGLONG s = g.ui_running && g_state.since ? (GetTickCount64() - g_state.since) / 1000 : 0;
+        wchar_t t[32];
+        swprintf_s(t, L"SP  %llu:%02llu:%02llu", s / 3600, s / 60 % 60, s % 60);
+        put_text(dc, g_lf.mono, 0xC2BCAC, t, RECT{0, h / 2, w, h}, DT_RIGHT | DT_VCENTER);
     });
 }
 
@@ -357,90 +381,42 @@ void draw_slot(const DRAWITEMSTRUCT* d) {
     const bool kick = !empty && d->itemID < g.row_ids.size() && g.row_ids[d->itemID] != 0;
     const SteamFriendInfo* pic = nullptr;
     if (!empty && d->itemID < g_lobby_who.size()) if (const auto p = g_lobby_pics.find(g_lobby_who[d->itemID]); p != g_lobby_pics.end()) pic = &p->second.f;
+    // a cassette: the label with the name on it, and the window with the two reels under it. In a tall window all of it grows (ui_layout::taller_slots).
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
         fill_box(dc, 0, 0, w, h, pal.window);
-        const int gap = S(10), cw = w - gap, ch = h - S(2);
-        const uint32_t line = empty ? pal.border : pal.accent_re7;
-        const auto edge = [&](HDC big, int k, int rad, uint32_t rim, uint32_t face) {
-            fill_round(big, 0, 0, cw * k, ch * k, 2 * rad * k, rim);
-            fill_round(big, k, k, (cw - 1) * k, (ch - 1) * k, 2 * rad * k, face);
-        };
-        RECT nr{}, sr{}, hr{}, ar{};
-        UINT how = DT_LEFT | DT_VCENTER;
-        uint32_t name_ink = empty ? pal.muted : pal.text, state_ink = pal.muted;
-        if (g_look == ui_theme::kLookTape) {  // a cassette: the label with the name on it, and the window with the two reels under it
-            const uint32_t body = empty ? pal.window : 0x0A0A0C, label = empty ? pal.panel : 0xEFE7D0;
-            const int cx = cw / 2 - (kick ? S(28) : 0), reel = S(kick ? 27 : 34), half = S(kick ? 49 : 58), ry = ch - S(27);
-            const double turn = g.ui_running && !empty ? static_cast<double>(GetTickCount64() % 60000) / 420.0 : 0.4;
-            draw_smooth(dc, 0, 0, cw, ch, pal.window, [&](HDC big, int k) {
-                edge(big, k, S(6), empty ? pal.border : 0x45454C, body);
-                fill_round(big, S(10) * k, S(9) * k, (cw - S(10)) * k, S(64) * k, S(6) * k, label);
-                if (!empty) fill_box(big, S(10) * k, S(14) * k, (cw - S(10)) * k, S(18) * k, pal.accent_re7);
-                fill_round(big, (cx - half) * k, (ry - S(17)) * k, (cx + half) * k, (ry + S(17)) * k, S(8) * k, empty ? pal.panel : 0x26262B);
-                for (const int side : {-1, 1}) {
-                    const int rx = (cx + side * reel) * k, y = ry * k, r = S(14) * k;
-                    fill_ellipse(big, rx - r, y - r, rx + r, y + r, empty ? pal.window : 0x5A3F2C);
-                    fill_ellipse(big, rx - r / 2, y - r / 2, rx + r / 2, y + r / 2, empty ? pal.panel : 0xE9E4D6);
-                    if (!empty) for (int i = 0; i < 3; ++i) {
-                        const double a = turn + i * 2.0944;
-                        stroke_line(big, rx, y, rx + static_cast<int>(std::cos(a) * r * 0.42), y + static_cast<int>(std::sin(a) * r * 0.42), S(2) * k, 0x26262B);
-                    }
+        const int cw = w - S(10), ch = h - S(2), more = std::max(0, ch - S(ui_layout::kSlotsH)), low = S(64) + more / 2;
+        const uint32_t body = empty ? pal.window : 0x0A0A0C, label = empty ? pal.panel : 0xEFE7D0;
+        const int cx = cw / 2 - (kick ? S(28) : 0), rr = S(14) + more / 7, reel = S(kick ? 27 : 34) + more / 7, half = reel + rr + S(9), hh = rr + S(3), ry = ch - S(10) - hh;
+        const double turn = g.ui_running && !empty ? static_cast<double>(GetTickCount64() % 60000) / 420.0 : 0.4;
+        draw_smooth(dc, 0, 0, cw, ch, pal.window, [&](HDC big, int k) {
+            fill_round(big, 0, 0, cw * k, ch * k, S(12) * k, empty ? pal.border : 0x45454C);
+            fill_round(big, k, k, (cw - 1) * k, (ch - 1) * k, S(12) * k, body);
+            fill_round(big, S(10) * k, S(9) * k, (cw - S(10)) * k, low * k, S(6) * k, label);
+            if (!empty) fill_box(big, S(10) * k, S(14) * k, (cw - S(10)) * k, S(18) * k, pal.accent_re7);
+            if (!empty) for (int y = S(64); y < low - S(6); y += S(14)) fill_box(big, S(18) * k, y * k, (cw - S(18)) * k, y * k + k, 0xCFC6AC);  // the label's empty lines
+            fill_round(big, (cx - half) * k, (ry - hh) * k, (cx + half) * k, (ry + hh) * k, S(8) * k, empty ? pal.panel : 0x26262B);
+            for (const int side : {-1, 1}) {
+                const int rx = (cx + side * reel) * k, y = ry * k, r = rr * k;
+                fill_ellipse(big, rx - r, y - r, rx + r, y + r, empty ? pal.window : 0x5A3F2C);
+                fill_ellipse(big, rx - r / 2, y - r / 2, rx + r / 2, y + r / 2, empty ? pal.panel : 0xE9E4D6);
+                if (!empty) for (int i = 0; i < 3; ++i) {
+                    const double a = turn + i * 2.0944;
+                    stroke_line(big, rx, y, rx + static_cast<int>(std::cos(a) * r * 0.42), y + static_cast<int>(std::sin(a) * r * 0.42), S(2) * k, 0x26262B);
                 }
-            });
-            if (!empty) name_ink = 0x1C1A17, state_ink = 0x4B463B;
-            int left = S(18);
-            if (!empty && pic && cw > S(200)) ar = RECT{S(18), S(23), S(54), S(59)}, left = S(62);
-            nr = RECT{left, S(18), cw - S(14), S(43)};
-            sr = RECT{left, S(42), cw - S(14), S(61)};
-            hr = RECT{cx + half + S(6), ry - S(10), cw - S(12), ry + S(10)};
-        } else if (g_look == ui_theme::kLookHouse) {  // a place at the table: the plate (their picture is on it), a fork and a knife
-            const bool narrow_one = cw < S(240);  // four at the table: the name is under the plate
-            const int pr = S(narrow_one ? 24 : 37), px = narrow_one ? cw / 2 : S(26) + pr, py = narrow_one ? S(39) : ch / 2;
-            const uint32_t table = empty ? shade(pal.window, g.dark ? 8 : -8) : 0x4A2E1C, china = empty ? pal.panel : 0xEDE3CF, steel = empty ? pal.border : 0xB9B2A2;
-            draw_smooth(dc, 0, 0, cw, ch, pal.window, [&](HDC big, int k) {
-                edge(big, k, S(4), empty ? pal.border : 0x7A5231, table);
-                if (!empty) for (int y = S(11); y < ch - S(6); y += S(13)) fill_box(big, S(3) * k, y * k, (cw - S(3)) * k, (y + 1) * k, shade(table, -9));
-                const auto disc = [&](int r, uint32_t c) { fill_ellipse(big, (px - r) * k, (py - r) * k, (px + r) * k, (py + r) * k, c); };
-                disc(pr + S(1), shade(table, empty ? 0 : -22));
-                disc(pr, china);
-                disc(pr - S(7), shade(china, empty ? -8 : -20));
-                disc(pr - S(9), china);
-                const int fx = px - pr - S(10), kx = px + pr + S(10);
-                stroke_line(big, fx * k, (py - S(6)) * k, fx * k, (py + S(27)) * k, S(3) * k, steel);
-                for (const int i : {-1, 0, 1}) stroke_line(big, (fx + i * S(3)) * k, (py - S(27)) * k, (fx + i * S(3)) * k, (py - S(9)) * k, S(1) * k, steel);
-                stroke_line(big, (fx - S(3)) * k, (py - S(9)) * k, (fx + S(3)) * k, (py - S(9)) * k, S(2) * k, steel);
-                stroke_line(big, kx * k, (py - S(26)) * k, kx * k, (py + S(4)) * k, S(5) * k, steel);
-                stroke_line(big, kx * k, (py + S(4)) * k, kx * k, (py + S(27)) * k, S(3) * k, steel);
-            });
-            if (!empty) name_ink = 0xF6ECD9, state_ink = 0xD6C3A5;
-            const int a = pr * 58 / 100, left = px + pr + S(22);
-            if (!empty) ar = RECT{px - a, py - a, px + a, py + a};
-            nr = RECT{left, py - S(30), cw - S(8), py - S(6)};
-            sr = RECT{left, py - S(5), cw - S(8), py + S(14)};
-            hr = RECT{left, py + S(14), cw - S(8), py + S(32)};
-            if (narrow_one) nr = RECT{S(6), S(70), cw - S(6), S(92)}, sr = RECT{S(6), S(92), cw - S(6), S(111)}, hr = RECT{}, how = DT_CENTER | DT_VCENTER;
-        } else {
-            draw_smooth(dc, 0, 0, cw, ch, pal.window, [&](HDC big, int k) {
-                edge(big, k, S(3), empty ? pal.border : shade(pal.panel, g.dark ? 24 : -30), empty ? pal.window : pal.panel);
-                if (!empty) fill_box(big, 0, S(8) * k, S(3) * k, (ch - S(8)) * k, line);
-                if (empty) {
-                    fill_round(big, S(16) * k, (ch / 2 - S(24)) * k, S(64) * k, (ch / 2 + S(24)) * k, S(6) * k, pal.panel);
-                    stroke_line(big, S(31) * k, ch / 2 * k, S(49) * k, ch / 2 * k, S(2) * k, pal.muted);
-                    stroke_line(big, S(40) * k, (ch / 2 - S(9)) * k, S(40) * k, (ch / 2 + S(9)) * k, S(2) * k, pal.muted);
-                }
-            });
-            if (!empty) ar = RECT{S(16), ch / 2 - S(24), S(64), ch / 2 + S(24)};
-            nr = RECT{S(76), ch / 2 - S(28), cw - S(8), ch / 2 - S(4)};
-            sr = RECT{S(76), ch / 2 - S(4), cw - S(8), ch / 2 + S(15)};
-            hr = RECT{S(76), ch / 2 + S(15), cw - S(8), ch / 2 + S(33)};
+            }
+        });
+        int left = S(18);
+        if (!empty && pic && cw > S(200)) {
+            draw_avatar(dc, RECT{S(18), S(23), S(54), S(59)}, pic, name);
+            left = S(62);
         }
-        if (ar.right > ar.left) draw_avatar(dc, ar, pic, name);
-        put_text(dc, g_lf.card, name_ink, name, nr, how);
-        put_text(dc, g_lf.tiny, state_ink, state, sr, how);
-        if (!hours.empty() && !kick) put_text(dc, g_lf.tiny, g_look == ui_theme::kLookTape ? pal.muted : state_ink, hours, hr, DT_LEFT | DT_VCENTER);
+        put_text(dc, g_lf.card, empty ? pal.muted : 0x1C1A17, name, RECT{left, S(18), cw - S(14), S(43)}, DT_LEFT | DT_VCENTER);
+        put_text(dc, g_lf.tiny, empty ? pal.muted : 0x4B463B, state, RECT{left, S(42), cw - S(14), S(61)}, DT_LEFT | DT_VCENTER);
+        if (!hours.empty() && !kick) put_text(dc, g_lf.tiny, 0xA8A79E, hours, RECT{cx + half + S(6), ry - S(10), cw - S(12), ry + S(10)}, DT_LEFT | DT_VCENTER);
+        if (!hours.empty() && kick && cw > S(250)) put_text(dc, g_lf.tiny, 0xA8A79E, hours, RECT{S(14), ry - S(10), cx - half - S(6), ry + S(10)}, DT_LEFT | DT_VCENTER);
         if (kick) {
             const RECT kr = lobby_kick_rect(RECT{0, 0, w, h});
-            draw_smooth(dc, kr.left, kr.top, kr.right - kr.left, kr.bottom - kr.top, g_look == ui_theme::kLookTape ? 0x0A0A0C : g_look == ui_theme::kLookHouse ? 0x4A2E1C : pal.panel,
+            draw_smooth(dc, kr.left, kr.top, kr.right - kr.left, kr.bottom - kr.top, 0x0A0A0C,
                         [&](HDC big, int k) { fill_round(big, 0, 0, (kr.right - kr.left) * k, (kr.bottom - kr.top) * k, S(6) * k, 0xA03030); });
             put_text(dc, g_lf.tiny, 0xFFFFFF, L"Kick", kr, DT_CENTER | DT_VCENTER);
         }
@@ -462,12 +438,11 @@ void draw_start(const DRAWITEMSTRUCT* d) {
     if (hot && !off) face = shade(face, 14);
     const uint32_t ink = off ? pal.muted : g.ui_running ? 0xFFFFFF : pal.on_accent;
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
-        const int push = down ? S(2) : 0, deep = g_look == ui_theme::kLookClean ? 0 : S(5), rad = g_look == ui_theme::kLookTape ? S(5) : S(4);
+        const int push = down ? S(2) : 0, deep = S(5), rad = S(5);
         draw_smooth(dc, 0, 0, w, h, pal.window, [&](HDC big, int k) {
             if (deep) fill_round(big, 0, deep * k, w * k, h * k, 2 * rad * k, shade(face, -75));  // the side of the key
             fill_round(big, 0, push * k, w * k, (h - deep + push) * k, 2 * rad * k, face);
             if (deep) fill_round(big, S(3) * k, (push + S(3)) * k, (w - S(3)) * k, (h - deep + push - S(3)) * k, 2 * rad * k, shade(face, 10));
-            if (g_look == ui_theme::kLookHouse && !off) for (int y = S(9); y < h - deep - S(5); y += S(9)) fill_box(big, S(6) * k, (y + push) * k, (w - S(6)) * k, (y + push + 1) * k, shade(face, -7));
         });
         const std::wstring t = start_words();
         SIZE sz{};
@@ -475,7 +450,7 @@ void draw_start(const DRAWITEMSTRUCT* d) {
         GetTextExtentPoint32W(dc, t.c_str(), static_cast<int>(t.size()), &sz);
         SelectObject(dc, of);
         const int mark = off ? 0 : S(30), x = (w - sz.cx - mark) / 2, cy = (h - deep) / 2 + push;
-        if (!off) draw_smooth(dc, x, cy - S(9), S(18), S(18), g_look == ui_theme::kLookClean ? face : shade(face, 10), [&](HDC big, int k) {
+        if (!off) draw_smooth(dc, x, cy - S(9), S(18), S(18), shade(face, 10), [&](HDC big, int k) {
             if (g.ui_running) { fill_box(big, S(2) * k, S(2) * k, S(16) * k, S(16) * k, ink); return; }
             const POINT p[3] = {{S(3) * k, S(1) * k}, {S(17) * k, S(9) * k}, {S(3) * k, S(17) * k}};
             HBRUSH b = CreateSolidBrush(rgb_of(ink));
@@ -499,7 +474,7 @@ void draw_plain_button(const DRAWITEMSTRUCT* d) {  // every other button: the sy
     wchar_t text[160] = {};
     GetWindowTextW(d->hwndItem, text, 159);
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
-        const int rad = g_look == ui_theme::kLookTape ? S(3) : S(4);
+        const int rad = S(3);
         draw_smooth(dc, 0, 0, w, h, pal.window, [&](HDC big, int k) {
             fill_round(big, 0, 0, w * k, h * k, 2 * rad * k, hot ? pal.accent_re7 : pal.border);
             fill_round(big, k, k, (w - 1) * k, (h - 1) * k, 2 * rad * k, face);
@@ -630,7 +605,7 @@ void place_controls() {
     put(IDC_LOC_FPS, 1, kX + 544, 180, 90, 200);
     put(IDC_LOC_LIGHT, 1, kX + 640, 182, W - 640, 22, A_W);
     put(IDC_CONN_NOTE, 1, kX + 84, 180, W - 84, 20, A_W);
-    put(IDC_ST_REMOTE, 1, kX, 218, W + 10, 122, A_W);  // (each slot ends with a gap: the last one's is outside the edge)
+    put(IDC_ST_REMOTE, 1, kX, 218, W + 10, ui_layout::kSlotsH, A_W);  // (each slot ends with a gap: the last one's is outside the edge)
     put(IDC_LOBBY4, 1, kX, 350, 190, 22);
     put(IDC_INVITE, 1, kX + 200, 347, 140, 28);
     put(IDC_GIVE_HOST, 1, R - 190, 347, 190, 28, A_X);
@@ -683,7 +658,6 @@ void place_controls() {
     put(IDC_WIN_MAX, 0, kW - 92, 0, 46, kTitleH, A_X);
     put(IDC_WIN_MIN, 0, kW - 138, 0, 46, kTitleH, A_X);
     put(IDC_THEME, 0, kW - 206, 5, 56, 26, A_X);
-    for (int i = 0; i < ui_theme::kLooks; ++i) put(IDC_LOOK + i, 0, kW - 490 + i * 90, 6, 88, 24, A_X);
     put(IDC_STATE, 0, R - 230, kTitleH + 8, 230, kHeadH - 18, A_X);
     put(IDC_LOG_BTN, 0, kX, kH - 27, 84, 24, A_Y);
     put(IDC_LOG_LAST, 0, kX + 94, kH - 23, 390, 18, A_Y | A_W);
@@ -721,20 +695,18 @@ void draw_char_row(const DRAWITEMSTRUCT* d) {
 
 // ---- every tick of the window's timer: the state, the four short lines under Start, the reels
 void shell_tick(const Status& st) {
-    const ui_theme::Palette pal = pal_now();
     std::wstring text;
     uint32_t col = 0;
-    const uint32_t green = 0x63B36A, amber = 0xF0A23A, red = 0xE0322E, grey = 0x8C8F8C;
+    const uint32_t green = 0x63B36A, amber = 0xF0A23A, red = 0xE0322E;
     if (!st.running) text = IsWindowEnabled(g.start) ? L"Ready" : L"Updating", col = IsWindowEnabled(g.start) ? green : amber;
     else if (st.foreign_protocol != 0) text = L"Different versions", col = red;
-    else if (st.peer_active) text = L"Playing together", col = g_look == ui_theme::kLookTape ? red : green;
+    else if (st.peer_active) text = L"Playing together", col = red;  // (the red light of a camcorder that records)
     else text = L"Waiting for players", col = amber;
-    (void)grey;
     if (st.running && !g_state.since) g_state.since = GetTickCount64();
     if (!st.running) g_state.since = 0;
     static ULONGLONG second = 0;
     const ULONGLONG now = GetTickCount64() / 1000;
-    if (text != g_state.text || col != g_state.colour || (g_look == ui_theme::kLookTape && st.running && now != second)) {
+    if (text != g_state.text || col != g_state.colour || (st.running && now != second)) {
         g_state.text = text, g_state.colour = col, second = now;
         HWND h = GetDlgItem(g.hwnd, IDC_STATE);
         if (get_text(h) != text) SetWindowTextW(h, text.c_str());
@@ -745,13 +717,13 @@ void shell_tick(const Status& st) {
         if (const size_t cut = as.find(L" ("); cut != std::wstring::npos) as.resize(cut);
         std::wstring death = get_text(g.death_mode);
         if (const size_t cut = death.find(L" ("); cut != std::wstring::npos) death.resize(cut);
-        set_text_if(IDC_CHIP, L"Playing as: " + as);
+        if (const size_t cut = death.find(L':'); cut != std::wstring::npos) death.resize(cut);
+        set_text_if(IDC_CHIP, (network_mode_selected() ? L"Playing as: " : L"Friend looks: ") + as);
         set_text_if(IDC_CHIP + 1, L"Death: " + death);
         set_text_if(IDC_CHIP + 2, IsDlgButtonChecked(g.hwnd, IDC_BAL_MAIN) == BST_CHECKED ? L"Balancing: on" : L"Balancing: off");
         set_text_if(IDC_CHIP + 3, L"Co-op saves");
-        if (g_look == ui_theme::kLookTape && st.running && motion_wanted()) InvalidateRect(g.st_remote, nullptr, FALSE);
+        if (st.running && motion_wanted()) InvalidateRect(g.st_remote, nullptr, FALSE);
     }
-    (void)pal;
 }
 
 // ---- (preview only, re7mp.ini demo=1) a session that is not there: friends sit down one after the other, so that the slots can be looked at. No network, no game, no Steam.

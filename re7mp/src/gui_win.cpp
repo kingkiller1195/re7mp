@@ -40,7 +40,7 @@
 #include "story_sync.hpp"
 #include "enemy_sync.hpp"  // 10.19: the "Sync enemies and the Molded" box
 #include "health_bars.hpp"  // 12.4: the "Health bars above enemies" box
-#include "banner_art_win.hpp"  // (13.17) the picture in the banner, from Steam's own files on this PC
+#include "banner_art_win.hpp"  // (13.17) the picture in the heading, from Steam's own files on this PC
 #include "alpha_channel.hpp"  // (10.24) the alpha channel: where it is, what its windows say, the file the script reads
 #include "smooth_shapes.hpp"   // (12.31, 16:55) soft edges: shapes are drawn 4 times as big and averaged down
 #include "start_options.hpp"   // (12.31, 16:33) Start runs the game through Steam; the window opens in Multiplayer mode
@@ -185,7 +185,6 @@ enum : int {
     IDC_NAV_RULES = 1302,
     IDC_NAV_SAVES = 1303,
     IDC_CHIP = 1305,         // ... 1305 to 1308: the four short lines under Start
-    IDC_LOOK = 1310,         // ... 1310 to 1312: the looks
     IDC_WIN_MIN = 1315,
     IDC_WIN_MAX = 1316,
     IDC_WIN_CLOSE = 1317,
@@ -280,7 +279,6 @@ struct App {
     std::wstring give_text;
     HFONT font = nullptr;
     HFONT font_title = nullptr;  // (12.31) the Resident Evil 8 tab's heading
-    HFONT font_banner = nullptr; // (12.118) the banner's title
     int dpi = 96;
     // (12.31) the new look: dark / light, which tab is shown, full screen, and the two rows of the "When a player dies" box
     bool dark = false;
@@ -313,9 +311,8 @@ struct App {
     std::wstring shown[12];  // last text shown in each status label / button, to avoid flicker
 };
 App g;
-int g_look = ui_theme::kLookTape;  // (13.108) re7mp.ini: look=clean | tape | house
 bool g_demo = false;               // (13.108) re7mp.ini: demo=1: only to look at the window (gui_look.inl, demo_status)
-ui_theme::Palette pal_now() { return ui_theme::palette_of(g_look, g.dark); }
+ui_theme::Palette pal_now() { return g.page == 2 ? ui_theme::palette_re8(g.dark) : ui_theme::palette(g.dark); }
 void set_text_if(int id, const std::wstring& t);
 
 // (12.31, 29 Nov) The Resident Evil 8 page's state. g_host_os is decided once, when the window is made (detect_host_os); g_re8_installed is the release tag the
@@ -565,7 +562,6 @@ void save_ini() {
         for (size_t i = 0; i < balance_saved().size(); ++i) WritePrivateProfileStringW(L"balance_presets", (L"p" + std::to_wstring(i)).c_str(), widen(balance_saved_text(balance_saved()[i])).c_str(), p.c_str());
         WritePrivateProfileStringW(L"re7mp", L"balance_team", b.team ? L"1" : L"0", p.c_str());
         WritePrivateProfileStringW(L"re7mp", L"balance_both", b.both ? L"1" : L"0", p.c_str());  // (13.998)
-        WritePrivateProfileStringW(L"re7mp", L"look", widen(ui_theme::look_key(g_look)).c_str(), p.c_str());
         WritePrivateProfileStringW(L"re7mp", L"theme", widen(ui_theme::theme_ini_value(g.dark)).c_str(), p.c_str());
     }
     WritePrivateProfileStringW(L"re7mp", L"channel", g_alpha.on ? L"alpha" : L"stable", p.c_str());  // (10.24)
@@ -1084,7 +1080,6 @@ void fp_fill() {
 
 // ---- (13.24) the lobby rows: name, state, and a Kick box the host can click (two players too) --------------------------------------------------------
 RECT lobby_kick_rect(const RECT& item) {
-    if (g_look == ui_theme::kLookHouse && item.right - item.left < S(250)) return RECT{item.right - S(58), item.top + S(8), item.right - S(16), item.top + S(28)};
     return RECT{item.right - S(68), item.bottom - S(38), item.right - S(20), item.bottom - S(16)};  // (13.108) in the slot's corner
 }
 
@@ -1558,7 +1553,6 @@ struct Item {
     int page;         // 0 always shown, 1 Resident Evil 7 tab, 2 Resident Evil 8 tab
 };
 std::vector<Item> g_items;
-int g_log_h = ui_layout::kLogWant;  // the log's height in logical pixels (fit_log_height sets it, from the screen, before the window is made)
 constexpr int kFolderRow = 36;     // (13.15) the row that went to the settings page: the log starts this much higher and is this much taller
 constexpr int kLogUp = kFolderRow + 34;  // (13.9994) and the Ethan's friend row, which took the place of the IP address row in its mode
 int g_page_new = 1;  // the page the controls made next belong to
@@ -1575,15 +1569,19 @@ void anchor_item(HWND h, unsigned a) {
 void anchor_id(int id, unsigned a) { anchor_item(GetDlgItem(g.hwnd, id), a); }
 
 void size_slots();
-constexpr int kShellW = 944, kShellH = 680;  // (13.108) the laid-out size (gui_look.inl)
+using ui_layout::kShellH;
+using ui_layout::kShellW;
 void relayout() {
     if (!g.controls_ready || g.hwnd == nullptr || IsIconic(g.hwnd)) return;
     RECT rc{};
     GetClientRect(g.hwnd, &rc);
     const int dx = std::max(0, MulDiv(rc.right, 96, g.dpi) - kShellW), dy = std::max(0, MulDiv(rc.bottom, 96, g.dpi) - kShellH);
-    for (const auto& it : g_items)
-    {
+    const int grow = ui_layout::taller_slots(dy, g.dpi);  // the players' tapes take a part of a tall window's room; what is under them moves down
+    for (const auto& at : g_items) {
+        Item it = at;
         const int id = GetDlgCtrlID(it.hw);
+        if (it.page == 1 && id == IDC_ST_REMOTE) it.hh += grow;
+        else if (it.page == 1 && it.y > 340) it.y += grow;
         if (id >= IDC_CHIP && id < IDC_CHIP + 4) {  // the four short lines share the width
             const int n = id - IDC_CHIP, step = (kShellW - 208 + 8 + dx) / 4;
             SetWindowPos(it.hw, nullptr, S(196 + n * step), S(it.y), S(step - 8), S(it.hh), SWP_NOZORDER | SWP_NOACTIVATE);
@@ -1844,7 +1842,6 @@ LRESULT CALLBACK box_proc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
         g_box_procs.erase(hw);
         return CallWindowProcW(orig, hw, msg, wp, lp);
     }
-    if (!g.dark && !is_switch_control(hw)) return CallWindowProcW(orig, hw, msg, wp, lp);  // light mode: a radio button keeps the native look; a switch is the same in both
     if (msg == WM_ERASEBKGND) return 1;                                                    // everything is painted in WM_PAINT
     if (msg == WM_PAINT) {
         PAINTSTRUCT ps{};
@@ -1883,16 +1880,17 @@ void install_box_subclass(HWND hw) {
 }
 
 void make_look_fonts();
-void apply_theme() {
+void make_brushes() {
     const ui_theme::Palette pal = pal_now();
-    if (g.br_window) DeleteObject(g.br_window);
-    if (g.br_edit) DeleteObject(g.br_edit);
-    if (g.br_border) DeleteObject(g.br_border);
+    for (HBRUSH b : {g.br_window, g.br_edit, g.br_border}) if (b) DeleteObject(b);
     g.br_window = CreateSolidBrush(rgb_of(pal.window));
     g.br_edit = CreateSolidBrush(rgb_of(pal.edit_bg));
     g.br_border = CreateSolidBrush(rgb_of(pal.border));
     update_accent_brush();
-    set_dark_title_bar(g.hwnd, g.dark);
+}
+void apply_theme() {
+    make_brushes();
+    set_dark_title_bar(g.hwnd, true);
     make_look_fonts();
     EnumChildWindows(g.hwnd, theme_child_proc, 0);
     SetWindowTextW(GetDlgItem(g.hwnd, IDC_THEME), widen(ui_theme::theme_button_text(g.dark)).c_str());
@@ -1941,139 +1939,7 @@ void draw_theme_toggle(const DRAWITEMSTRUCT* d, const ui_theme::Palette& pal) {
     }
 }
 
-// ---- (13.17) THE BANNER'S PIXELS: a dark band that fades to a hint of the game's colour, and on its right part a slice of Steam's own picture of the game (banner_art_win.hpp), darkened
-// and faded in from the left so that the name stays on plain dark. Kept until the size or the page changes; the gear is drawn over the same pixels.
-struct BannerBand {
-    int w = 0, h = 0;
-    uint32_t accent = 0;  // (a page and a colour mode have their own)
-    std::vector<uint32_t> px;
-};
 std::vector<fs::path> re8_steam_roots();
-const BannerArt& banner_art(ui_theme::Game game) {
-    static BannerArt art[2];
-    static bool tried[2] = {false, false};
-    const int i = game == ui_theme::Game::Re8 ? 1 : 0;  // (BioRand is Resident Evil 7)
-    if (!tried[i]) {
-        tried[i] = true;
-        for (const auto& root : re8_steam_roots()) {
-            const fs::path p = find_library_hero(root, i == 1 ? 1196590u : 418370u);
-            if (p.empty()) continue;
-            art[i] = load_banner_art(p);
-            if (art[i].ok()) break;
-        }
-    }
-    return art[i];
-}
-const BannerBand& banner_band(int w, int h, ui_theme::Game game) {
-    static BannerBand b;
-    const uint32_t accent = ui_theme::accent_of(pal_now(), game);
-    if (b.w == w && b.h == h && b.accent == accent && !b.px.empty()) return b;
-    b.w = w, b.h = h, b.accent = accent;
-    b.px.assign(static_cast<size_t>(std::max(0, w)) * static_cast<size_t>(std::max(0, h)), 0);
-    if (b.px.empty()) return b;
-    const double ac[3] = {double((accent >> 16) & 255), double((accent >> 8) & 255), double(accent & 255)}, base[3] = {14, 14, 13};
-    const BannerArt& art = banner_art(game);
-    const int aw = std::max(1, static_cast<int>(w * 0.64)), ax = w - aw;  // the picture's width (all of it is shown across) and where it starts
-    const double ratio = art.ok() ? static_cast<double>(art.w) / aw : 1.0;
-    const double top = art.ok() ? std::clamp((game == ui_theme::Game::Re8 ? 0.13 : 0.22) * art.h - h * ratio / 2, 0.0, std::max(0.0, art.h - h * ratio)) : 0.0;  // the eyes; the house and the sun
-    const double bright = game == ui_theme::Game::Re8 ? 0.95 : 0.62;  // (Resident Evil 7's picture is pale paper)
-    for (int x = 0; x < w; ++x) {
-        const double t = static_cast<double>(x) / w, k = 0.22 * t * t;
-        const double in = art.ok() ? std::clamp((x - ax) / (aw * 0.45), 0.0, 1.0) : 0.0;
-        const double edge = 1.0 - 0.45 * std::clamp((x - (w - S(90))) / static_cast<double>(S(60)), 0.0, 1.0);  // darker under the gear
-        const double alpha = in * in * (3 - 2 * in);
-        const int sx0 = std::clamp(static_cast<int>((x - ax) * ratio), 0, std::max(0, art.w - 1)), sx1 = std::clamp(static_cast<int>((x + 1 - ax) * ratio), sx0 + 1, std::max(sx0 + 1, art.w));
-        for (int y = 0; y < h; ++y) {
-            double c[3];
-            for (int i = 0; i < 3; ++i) c[i] = base[i] * (1 - k) + ac[i] * k;
-            if (alpha > 0) {
-                const int sy0 = std::clamp(static_cast<int>(top + y * ratio), 0, art.h - 1), sy1 = std::clamp(static_cast<int>(top + (y + 1) * ratio), sy0 + 1, art.h);
-                double sum[3] = {0, 0, 0};
-                for (int sy = sy0; sy < sy1; ++sy)
-                    for (int sx = sx0; sx < sx1; ++sx) {
-                        const uint32_t p = art.px[static_cast<size_t>(sy) * art.w + sx];
-                        sum[0] += (p >> 16) & 255, sum[1] += (p >> 8) & 255, sum[2] += p & 255;
-                    }
-                const double n = static_cast<double>(sy1 - sy0) * (sx1 - sx0);
-                for (int i = 0; i < 3; ++i) c[i] = c[i] * (1 - alpha) + sum[i] / n * bright * edge * alpha;
-            }
-            b.px[static_cast<size_t>(y) * w + x] = (static_cast<uint32_t>(c[0]) << 16) | (static_cast<uint32_t>(c[1]) << 8) | static_cast<uint32_t>(c[2]);
-        }
-    }
-    return b;
-}
-void put_pixels(HDC dc, int x, int y, int w, int h, const uint32_t* px) {
-    BITMAPINFO bi{};
-    bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    bi.bmiHeader.biPlanes = 1;
-    bi.bmiHeader.biBitCount = 32;
-    bi.bmiHeader.biCompression = BI_RGB;
-    bi.bmiHeader.biWidth = w;
-    bi.bmiHeader.biHeight = -h;
-    SetDIBitsToDevice(dc, x, y, static_cast<DWORD>(w), static_cast<DWORD>(h), 0, 0, 0, static_cast<UINT>(h), px, &bi, DIB_RGB_COLORS);
-}
-// (13.15) the gear: eight teeth, a ring and a hole, in the page's colour while the settings page is shown
-void draw_gear(const DRAWITEMSTRUCT* d, const ui_theme::Palette& pal) {
-    const bool shown = g.page == 4;
-    const uint32_t col = shown ? ui_theme::accent_of(pal, page_game()) : (d->itemState & ODS_SELECTED) ? 0x9A9A96u : 0xE4E4E0u;
-    const int w = d->rcItem.right - d->rcItem.left, h = d->rcItem.bottom - d->rcItem.top;
-    const double sc = S(1000) / 1000.0;
-    // (13.17) the gear is drawn white on black first; how white a pixel came out is how much of the gear's colour goes over the banner's own pixel there
-    BITMAPINFO bi{};
-    bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-    bi.bmiHeader.biPlanes = 1;
-    bi.bmiHeader.biBitCount = 32;
-    bi.bmiHeader.biCompression = BI_RGB;
-    bi.bmiHeader.biWidth = w;
-    bi.bmiHeader.biHeight = -h;
-    void* bits = nullptr;
-    HDC mem = CreateCompatibleDC(d->hDC);
-    HBITMAP bmp = mem ? CreateDIBSection(mem, &bi, DIB_RGB_COLORS, &bits, nullptr, 0) : nullptr;
-    if (bmp == nullptr || bits == nullptr) {
-        if (mem) DeleteDC(mem);
-        return;
-    }
-    HGDIOBJ old_bmp = SelectObject(mem, bmp);
-    const uint32_t paint = 0xFFFFFFu, under = 0;
-    draw_smooth(mem, 0, 0, w, h, under, [&](HDC big, int k) {
-        const auto u = [&](double px) { return static_cast<int>(std::lround(px * sc * k)); };
-        const int cx = w * k / 2, cy = h * k / 2;
-        for (int i = 0; i < 8; ++i) {
-            const double a = i * 3.14159265358979 / 4.0 + 0.3927;
-            stroke_line(big, cx + static_cast<int>(std::lround(std::cos(a) * u(6))), cy + static_cast<int>(std::lround(std::sin(a) * u(6))),
-                        cx + static_cast<int>(std::lround(std::cos(a) * u(9.5))), cy + static_cast<int>(std::lround(std::sin(a) * u(9.5))), u(4), paint);
-        }
-        fill_ellipse(big, cx - u(7.5), cy - u(7.5), cx + u(7.5), cy + u(7.5), paint);
-        fill_ellipse(big, cx - u(3.2), cy - u(3.2), cx + u(3.2), cy + u(3.2), under);
-    });
-    GdiFlush();
-    {
-        RECT client{};
-        GetClientRect(g.hwnd, &client);
-        const BannerBand& band = banner_band(client.right, S(ui_layout::kBannerH), page_game());
-        POINT at{0, 0};
-        MapWindowPoints(d->hwndItem, g.hwnd, &at, 1);
-        uint32_t* px = static_cast<uint32_t*>(bits);
-        for (int y = 0; y < h; ++y)
-            for (int x = 0; x < w; ++x) {
-                const int bx = at.x + x, by = at.y + y;
-                const uint32_t b = bx >= 0 && by >= 0 && bx < band.w && by < band.h ? band.px[static_cast<size_t>(by) * band.w + bx] : 0x0E0E0Du;
-                uint32_t& p = px[static_cast<size_t>(y) * w + x];
-                const uint32_t a = p & 255u;
-                const auto ch = [&](int s) { return ((((b >> s) & 255u) * (255u - a) + ((col >> s) & 255u) * a) / 255u) << s; };
-                p = ch(16) | ch(8) | ch(0);
-            }
-        put_pixels(d->hDC, d->rcItem.left, d->rcItem.top, w, h, px);
-    }
-    SelectObject(mem, old_bmp);
-    DeleteObject(bmp);
-    DeleteDC(mem);
-    if (d->itemState & ODS_FOCUS) {
-        RECT fr = d->rcItem;
-        InflateRect(&fr, -1, -1);
-        DrawFocusRect(d->hDC, &fr);
-    }
-}
 
 #include "gui_look.inl"
 
@@ -2087,7 +1953,7 @@ void draw_owner_button(const DRAWITEMSTRUCT* d) {
     const int own = static_cast<int>(d->CtlID);  // (13.108)
     if (is_nav(own)) return draw_nav(d);
     if (own == IDC_START) return draw_start(d);
-    if ((own >= IDC_LOOK && own < IDC_LOOK + ui_theme::kLooks) || own == IDC_WIN_MIN || own == IDC_WIN_MAX || own == IDC_WIN_CLOSE) return draw_bar_button(d);
+    if (own == IDC_WIN_MIN || own == IDC_WIN_MAX || own == IDC_WIN_CLOSE) return draw_bar_button(d);
     const bool bal_tab = d->CtlID == IDC_BAL_TAB_PRESETS || d->CtlID == IDC_BAL_TAB_ADV || d->CtlID == IDC_BAL_TAB_BOSS || d->CtlID == IDC_BAL_TAB_SUP || d->CtlID == IDC_BAL_TAB_DLC;  // (13.55)
     if (!bal_tab) return draw_plain_button(d);
     const bool tab = d->CtlID == IDC_TAB_RE7 || d->CtlID == IDC_TAB_RE8 || d->CtlID == IDC_TAB_BIORAND || bal_tab;
@@ -2227,37 +2093,6 @@ void probe_auto_update(const fs::path& game) {
 // ---------------------------------------------------------------- (12.118) banner, bug reports, Discord
 
 constexpr const wchar_t* kDiscordUrl = L"https://discord.gg/wFBxvrNeew";  // (12.118) the owner's Discord
-
-// THE BANNER (12.118, the owner: "an re7 and re8 themed banner at the top above the orange/gold line"): a band above the tabs, dark, with the shown game's
-// name in its colour and a thin line of that colour under it. (13.17) Behind the name: Steam's own picture of the game from this PC, see banner_band. Repainted when the tab changes.
-void paint_banner(HDC dc, const RECT& client) {
-    const auto pal = pal_now();
-    const auto game = ui_theme::game_of_page(g.page);
-    const COLORREF accent = rgb_of(ui_theme::accent_of(pal, game));
-    RECT band{client.left, client.top, client.right, client.top + S(ui_layout::kBannerH)};
-    const BannerBand& pixels = banner_band(band.right - band.left, band.bottom - band.top, game);
-    if (!pixels.px.empty()) put_pixels(dc, band.left, band.top, pixels.w, pixels.h, pixels.px.data());
-    {
-        HBRUSH b = CreateSolidBrush(accent);
-        RECT r{band.left, band.bottom - S(3), band.right, band.bottom};
-        FillRect(dc, &r, b);
-        DeleteObject(b);
-    }
-    const wchar_t* title = game == ui_theme::Game::Re8 ? L"RESIDENT EVIL VILLAGE" : game == ui_theme::Game::BioRand ? L"BIORAND 7" : L"RESIDENT EVIL 7";
-    const wchar_t* sub = game == ui_theme::Game::BioRand ? L"randomizer" : L"online co-op";
-    SetBkMode(dc, TRANSPARENT);
-    HGDIOBJ old = SelectObject(dc, g.font_banner ? g.font_banner : g.font_title);
-    SetTextColor(dc, accent);
-    RECT tr{band.left + S(14), band.top, band.right, band.bottom - S(3)};
-    DrawTextW(dc, title, -1, &tr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-    SIZE sz{};
-    GetTextExtentPoint32W(dc, title, lstrlenW(title), &sz);
-    SelectObject(dc, g.font);
-    SetTextColor(dc, RGB(200, 200, 196));
-    RECT sr{tr.left + sz.cx + S(12), band.top, band.right, band.bottom - S(3)};
-    DrawTextW(dc, sub, -1, &sr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-    SelectObject(dc, old);
-}
 
 // (13.49, 23 Dec, the owner: "careful with the info from bug reports because they will be posted on the discord") Who is taken out of a report (report_clean.hpp does it): this player (the name box, the
 // Steam name, the Windows user name), everybody met since the launcher was opened, the accounts, the typed address. `friends`: also the names of the Steam friends list (Resident Evil 8's log can have them).
@@ -5659,7 +5494,6 @@ void refresh_status() {
 // g_yoff = ui_layout::kTopBand, which makes room for the strip at the top; the strip itself is created with 0. g_log_h is the log's height in logical
 // pixels (ui_layout::fit_log_height says it, from the screen, before the window is made).
 int g_yoff = 0;
-// (12.31: g_log_h is declared with the layout registry, above)
 
 HWND make(const wchar_t* cls, const wchar_t* text, DWORD style, DWORD ex, int x, int y, int w, int h, int id);
 // (12.118) a control that is still made (code names it) but never shown: hidden and left out of the tabs' show / hide and the layout
@@ -5845,7 +5679,7 @@ void create_controls() {
     make(L"BUTTON", L"Show log", BS_PUSHBUTTON | tab, 0, 12, 583, 84, 23, IDC_LOG_BTN);
     g.log_last = make(L"STATIC", L"", SS_NOPREFIX | SS_ENDELLIPSIS, 0, 104, 588, 296 + kExtraW, ui_layout::kCreditH - 2, IDC_LOG_LAST);
     g.log = make(L"EDIT", L"", ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL, WS_EX_CLIENTEDGE, 12, 588 + ui_layout::kCreditH, 656 + kExtraW,
-                 g_log_h + kLogUp, IDC_LOG);  // (10.25) wider, and taller unless the screen is small (fit_log_height); (12.31) it grows with the window
+                 ui_layout::kLogWant, IDC_LOG);  // (10.25) wider, and taller unless the screen is small (fit_log_height); (12.31) it grows with the window
     SendMessageW(g.log, EM_SETLIMITTEXT, 200000, 0);
 
     // (12.31) THE HEADER (y = 0 to kHeaderH, shown on every tab): the two tabs on the left, Full screen and Dark mode on the right, a divider under them.
@@ -6040,7 +5874,6 @@ void create_controls() {
     // (13.108) what the new window has besides
     for (const auto& n : {std::pair<int, const wchar_t*>{IDC_NAV_CHAR, L"Character"}, {IDC_NAV_BAL, L"Balancing"}, {IDC_NAV_RULES, L"Rules"}, {IDC_NAV_SAVES, L"Saves"}, {IDC_WIN_MIN, L"Minimise"}, {IDC_WIN_MAX, L"Maximise"}, {IDC_WIN_CLOSE, L"Close"}})
         make(L"BUTTON", n.second, BS_OWNERDRAW | (n.first < IDC_WIN_MIN ? tab : 0), 0, 0, 0, 10, 10, n.first);
-    for (int i = 0; i < ui_theme::kLooks; ++i) make(L"BUTTON", widen(ui_theme::look_name(i)).c_str(), BS_OWNERDRAW, 0, 0, 0, 10, 10, IDC_LOOK + i);
     for (int i = 0; i < 4; ++i) make(L"BUTTON", L"", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_CHIP + i);
     make(L"STATIC", L"", SS_OWNERDRAW, 0, 0, 0, 10, 10, IDC_STATE);
     make(L"LISTBOX", L"", LBS_NOINTEGRALHEIGHT | LBS_NOTIFY | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS | WS_VSCROLL | tab, 0, 0, 0, 10, 10, IDC_CHAR_LIST);
@@ -6091,7 +5924,7 @@ void show_page(int page, bool refresh) {
     if (page == 1 && !refresh) for (const int id : {IDC_ROW_BAR, IDC_ROW_BTN}) show_if(id, false);
     show_seed_status(g.engine.status());  // (13.66) not every control of the page has something to say now
     update_vr_link();  // (12.41) the page's own controls were all shown above; the VR Reloaded button is only for a ticked VR box
-    update_accent_brush();  // (12.31) the line under the tabs and the rings / ticks of the boxes take the shown tab's colour
+    make_brushes();  // (13.108: Resident Evil 8 has its own colours) (12.31) the line under the tabs and the rings / ticks of the boxes take the shown tab's colour
     InvalidateRect(GetDlgItem(g.hwnd, IDC_TAB_RE7), nullptr, TRUE);
     InvalidateRect(GetDlgItem(g.hwnd, IDC_TAB_RE8), nullptr, TRUE);
     InvalidateRect(GetDlgItem(g.hwnd, IDC_TAB_BIORAND), nullptr, TRUE);
@@ -6403,11 +6236,6 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_NAV_CHAR: case IDC_CHIP: show_page(kPageChar); break;  // (13.108)
                 case IDC_NAV_RULES: case IDC_CHIP + 1: show_page(kPageRules); break;
                 case IDC_NAV_SAVES: case IDC_CHIP + 3: show_page(kPageSaves); break;
-                case IDC_LOOK: case IDC_LOOK + 1: case IDC_LOOK + 2:
-                    g_look = id - IDC_LOOK;
-                    apply_theme();
-                    save_ini();
-                    break;
                 case IDC_WIN_MIN: ShowWindow(hwnd, SW_MINIMIZE); break;
                 case IDC_WIN_MAX: if (g.fullscreen) set_fullscreen(false); else ShowWindow(hwnd, IsZoomed(hwnd) ? SW_RESTORE : SW_MAXIMIZE); break;
                 case IDC_WIN_CLOSE: PostMessageW(hwnd, WM_CLOSE, 0, 0); break;
@@ -6652,10 +6480,6 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int show) {
         big.lfHeight = big.lfHeight * 3 / 2;
         big.lfWeight = FW_BOLD;
         g.font_title = CreateFontIndirectW(&big);
-        LOGFONTW ban = ncm.lfMessageFont;  // (12.118) the banner: twice as big, heavy
-        ban.lfHeight = ncm.lfMessageFont.lfHeight * 2;
-        ban.lfWeight = FW_HEAVY;
-        g.font_banner = CreateFontIndirectW(&ban);
     }
 
     WNDCLASSEXW wc{};
@@ -6672,22 +6496,7 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int show) {
     RegisterClassExW(&wc);
 
     const DWORD style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN;  // (12.31) resizable, with a maximize button; the children are not painted over by the window's own background
-    // (10.25) The window is bigger (it was 680 x 750). Its height is the strip at the top + the old layout + the log; the log is the one part that can
-    // shrink, so that on a small or heavily scaled screen the window still fits above the task bar (fit_log_height).
-    {
-        RECT work{0, 0, 0, 1080};
-        SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
-        RECT frame{0, 0, 0, 0};
-        AdjustWindowRectEx(&frame, style, FALSE, 0);  // what the title bar and borders add around a client area of nothing
-        const int avail_px = (work.bottom - work.top) - (frame.bottom - frame.top);
-        g_log_h = ui_layout::fit_log_height(MulDiv(avail_px, 96, g.dpi));
-    }
-    {   // (13.108)
-        wchar_t look[16] = {};
-        GetPrivateProfileStringW(L"re7mp", L"look", L"tape", look, 16, ini_path().c_str());
-        g_look = ui_theme::look_from_key(narrow(look));
-        g_demo = GetPrivateProfileIntW(L"re7mp", L"demo", 0, ini_path().c_str()) == 1;
-    }
+    g_demo = GetPrivateProfileIntW(L"re7mp", L"demo", 0, ini_path().c_str()) == 1;  // (13.108)
     RECT r{0, 0, S(shell::kOpenW), S(shell::kH)};
     const std::wstring title = L"Molded Together Launcher v" + widen(kReleaseVersion);
     HWND hwnd = CreateWindowExW(0, L"RE7MPWindow", title.c_str(), style, CW_USEDEFAULT, CW_USEDEFAULT,

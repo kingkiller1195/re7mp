@@ -6015,19 +6015,15 @@ static void test_future_ui() {
     // The window: wider and taller than the old 680 x 750; the log gives way on a small screen, never below its minimum, and the window fits whenever it can.
     using namespace ui_layout;
     CHECK(kClientW == 760 && kOldClientW == 680 && kExtraW == 80 && kTopBand == 130 && kLogTop == 706 && kDefaultClientW == 900);  // 12.31: header + strip, death rows, credit line
-    CHECK(client_height(kLogWant) == 1008 && client_height(kLogMin) == 918);  // (13.88) +26: the pictures in the lobby list;  // (12.118) +50: the banner
-    CHECK(fit_log_height(0) == kLogWant && fit_log_height(-5) == kLogWant && fit_log_height(5000) == kLogWant);
-    CHECK(fit_log_height(1008) == kLogWant && fit_log_height(1007) == kLogWant - 1 && fit_log_height(926) == 78 && fit_log_height(918) == kLogMin &&  // (12.118) +50 here too
-          fit_log_height(300) == kLogMin && fit_log_height(1) == kLogMin);
-    bool steady = true, fits = true;
+    CHECK(kShellW == 944 && kShellH <= 700 && kShellOpenW > kShellW);  // (13.108) it fits a 1366 x 768 screen with its task bar
+    bool steady = true;
     int prev = 0;
-    for (int avail = 1; avail <= 3000; ++avail) {
-        const int h = fit_log_height(avail);
-        steady = steady && h >= kLogMin && h <= kLogWant && h >= prev;
+    for (int spare = -50; spare <= 2000; ++spare) {
+        const int h = taller_slots(spare, 96);
+        steady = steady && h >= prev && h >= 0 && h <= 110 && (spare < 0 || h <= spare);
         prev = h;
-        if (avail >= client_height(kLogMin)) fits = fits && client_height(h) <= avail;  // whenever the shortest window fits, the chosen one does
     }
-    CHECK(steady && fits);
+    CHECK(steady && prev == 110 && (kSlotsH + taller_slots(900, 144)) * 144 / 96 <= 255 && taller_slots(900, 192) == 5 && taller_slots(900, 288) == 0);
 }
 
 // 12.31: the colour scheme, the tab and button words, the credit line, the death box's words and the resizable window's arithmetic
@@ -6677,6 +6673,12 @@ static void test_ui_theme() {
         CHECK(accent_of(p, Game::Re7) == p.accent_re7 && accent_of(p, Game::Re8) == p.accent_re8 && p.accent_re7 != p.accent_re8);
         CHECK(p.window <= 0xFFFFFF && p.border <= 0xFFFFFF);
     }
+    for (const bool dark : {false, true}) {  // (13.108) Resident Evil 8's own colours: readable too, and colder than the tapes'
+        const Palette p = palette_re8(dark);
+        CHECK(contrast(p.text, p.window) >= 7.0 && contrast(p.muted, p.window) >= 4.5 && contrast(p.text, p.panel) >= 4.5 && contrast(p.muted, p.panel) >= 4.5 && contrast(p.edit_text, p.edit_bg) >= 7.0);
+        CHECK(contrast(p.on_accent, p.accent_re8) >= 4.5 && contrast(p.accent_re8, p.panel) >= 1.4 && contrast(p.knob, p.switch_on) >= 4.5 && contrast(p.knob, p.switch_off) >= 4.5);
+        CHECK((p.window & 255u) > ((p.window >> 16) & 255u));
+    }
     CHECK(luminance(palette(true).window) < luminance(palette(false).window));  // the dark one really is darker
     CHECK(palette(true).window != palette(false).window && palette(true).text != palette(false).text);
     CHECK(contrast(0x000000, 0xFFFFFF) > 20.9 && contrast(0x000000, 0xFFFFFF) < 21.1 && contrast(0x777777, 0x777777) == 1.0);  // the measure itself
@@ -6762,16 +6764,6 @@ static void test_ui_theme() {
     CHECK(!death_auto_matters(2) && death_auto_matters(3) && death_auto_matters(4));
     CHECK(std::string(death_auto_label()) == "An autosave brings a dead player back too");
     CHECK(has(balance_text(), "WARNING: experimental") && has(balance_heading(), "EXPERIMENTAL") && balance_hint(75, 40, 150, "%") == "preset 75% (40 to 150)");  // (13.23, 13.55)
-    // The window: it opens wider than its smallest size, stretches only as much as it was enlarged, and the log is what gives way vertically
-    using ui_layout::extra_for;
-    using ui_layout::client_height;
-    CHECK(ui_layout::kDefaultClientW > ui_layout::kClientW);
-    const auto e0 = extra_for(ui_layout::kClientW, client_height(ui_layout::kLogWant), ui_layout::kLogWant);
-    CHECK(e0.dx == 0 && e0.dy == 0);
-    const auto e1 = extra_for(ui_layout::kDefaultClientW, client_height(ui_layout::kLogWant) + 300, ui_layout::kLogWant);
-    CHECK(e1.dx == ui_layout::kDefaultClientW - ui_layout::kClientW && e1.dy == 300);
-    CHECK(extra_for(500, client_height(ui_layout::kLogMin), ui_layout::kLogWant).dx == 0);  // never narrower than laid out
-    CHECK(extra_for(ui_layout::kClientW, client_height(ui_layout::kLogMin), ui_layout::kLogWant).dy == ui_layout::kLogMin - ui_layout::kLogWant);  // the log shrinks to its minimum
 }
 
 // ---- (13.24) the lobby for up to 4: roster and kick texts, the next host, the hub over the mock Steam ----------------------------------------------
