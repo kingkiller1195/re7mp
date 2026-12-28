@@ -10,7 +10,7 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 28 Dec, Claude B: 13.116, NOT pushed yet: three Molded as locked characters. Next free: 13.117, alpha 87 (ask), message kind 97.
+### 28 Dec, Claude B: 13.116, NOT released: three Molded as locked characters. Next free: 13.117, alpha 87 (ask), message kind 97.
 
 ### 28 Dec, Claude B: 13.115, NOT released: the safeguard for runs. (next free: above)
 
