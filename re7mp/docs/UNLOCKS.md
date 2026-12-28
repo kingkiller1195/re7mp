@@ -58,3 +58,9 @@ A harder run earns the easier rewards too.
 - `CFG.load.KNOWN.em4000` has had em4050 as its part all along: a Molded made from files IS the shielded one. The plain one is the same body with `parts = {}`. So what the owner judged as "normal" before (with `CFG.load.on`) was most likely the shielded one.
 - To build it: two entries, em4000 with and without the part (the key of KNOWN is the file's family, so the plain one needs a way of its own to leave the part out).
 - The blade is on the RIGHT arm, the gun's hand. Both seen drawn at once in the running copy; how that looks is the owner's to judge (`private-tests/twin/show2.lua`: both in turn).
+
+### Decided by the owner (28 Dec): the shielded one holds its gun in the LEFT hand
+- The blade is on the right arm. Normal and fat keep the gun in the right hand.
+- How (tried in the running copy, `private-tests/twin/left.lua`): the gun hangs on `L_Hand` with the right hand's grip mirrored: place (-px, py, pz), turn (qw, qx, -qy, -qz). The two hands' axes are mirror images with no turn between them (measured: fits 1.00), so nothing else is needed. `CFG.wmesh.apply_grip` sets it; `pick_joint` has to name L_Hand for this character.
+- Known and accepted: the game's clips raise the RIGHT arm for a drawn gun, so the blade goes up in front and the gun stays down at the left side. Seen by the owner standing only, not walking or aiming.
+- Two-handed weapons (shotgun, machine gun) and the knife: not tried in the left hand.
