@@ -504,7 +504,34 @@ void Engine::run() {
     };
     auto hub_with_extras = [&]() { return steam_ && steam_->hub() && !steam_->extra_ids().empty() && lobby.i_host(); };
     // (13.30) a message for one player 3 or 4, kept until they confirm it (as pending_msgs is for the first joiner)
+    // (13.110) AFTER A RECONNECT, OLD MESSAGES FIRST. What was on its way when the link broke waited up to 2 s for its next try, while newer messages went straight out and
+    // overtook it: "door closed" could land after "door open" (found with the bad-connection test: 30 of 213 out of order after two drops). Both links keep the order while
+    // they last, so it is enough to send everything unconfirmed again, in order, before anything new. The other side drops what it had already.
+    auto resend_in_order = [&](ITransport& to, std::deque<PendingMessage>& q) {
+        const auto at = Clock::now();
+        for (auto& pm : q) {
+            pm.first = pm.last = at;
+            pm.tries = 0;
+            send_message_packet(to, session, pm.id, pm.kind, pm.payload);
+        }
+    };
+    uint32_t links_seen = net_->links();
+    std::map<uint64_t, uint32_t> extra_links_seen;
+    auto after_reconnect = [&] {
+        if (const uint32_t n = net_->links(); n != links_seen) {
+            links_seen = n;
+            resend_in_order(*net_, pending_msgs);
+        }
+        if (steam_)
+            for (auto& [x, q] : extra_pending)
+                if (const uint32_t n = steam_->links_to(x); n != extra_links_seen[x]) {
+                    extra_links_seen[x] = n;
+                    ToOnePlayer one(*steam_, x);
+                    resend_in_order(one, q);
+                }
+    };
     auto queue_extra = [&](uint64_t x, uint16_t kind, const std::string& payload) {
+        after_reconnect();
         const auto tnow = Clock::now();
         auto& rec = extra_recent[x];
         while (!rec.empty() && tnow - std::get<0>(rec.front()) > seconds(2)) rec.pop_front();
@@ -528,6 +555,7 @@ void Engine::run() {
     // (13.30) the host passes a message on to every joiner but `except` (0: all of them); the first joiner through its usual queue
     auto relay_to_joiners = [&](uint64_t except, uint16_t kind, const std::string& payload) {
         if (!hub_with_extras()) return;
+        after_reconnect();
         if (except != lobby_peer_ && lobby_peer_ != 0) {
             if (pending_msgs.size() >= kMaxPendingMessages) pending_msgs.pop_front();  // (13.31) the same limit as the script's own messages
             PendingMessage pm;
@@ -847,6 +875,7 @@ void Engine::run() {
 
         watch_step("messages from the game");
         // 1c. Reliable messages (chat, pings, item events...) from the Lua script -> peer, resent until acked.
+        after_reconnect();  // (13.110) before anything newer
         std::vector<LocalMessage> lms;
         if (bridge_due && bridge.poll_messages(lms)) {
             for (auto& lm : lms) {

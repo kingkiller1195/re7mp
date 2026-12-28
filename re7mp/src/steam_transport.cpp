@@ -194,6 +194,7 @@ void SteamTransport::pump() {
         const bool was_connected = connected_;
         if (!connected_) {
             connected_ = true;
+            ++back_[peer_];
             say(ever_connected_ ? "Steam: the other player is back (through Steam's relay)." : "Steam: connected to the other player through Steam's relay.");
             ever_connected_ = true;
         }
@@ -360,6 +361,7 @@ bool SteamTransport::hub_take(SteamMessage& m, Clock::time_point now) {
     x->last_rx = now;
     const bool was = x->connected;
     x->connected = true;
+    if (!was) ++back_[x->id];
     if (is_hello(m.data)) {
         ++hellos_seen_;
         if (!was) { hello_to(x->id); x->last_tx = now; }

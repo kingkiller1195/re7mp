@@ -10,8 +10,10 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
+### 28 Dec, Claude B: 13.110, NOT released: messages keep their order after a reconnect. Next free: 13.111, alpha 87 (ask), message kind 96.
+
 ### 28 Dec, Claude B: 13.109 = v0.13 alpha 86, with 13.105 to 13.108 (the owner said to release it). START HERE
-- VR support and Install / update are on the Play page. Next free: 13.110, alpha 87 (ask), message kind 96.
+- VR support and Install / update are on the Play page. (next free: above)
 
 ### 28 Dec, Claude B: 13.108 pushed, NOT released (the launcher's new window)
 - Evidence tapes for RE7, old books for RE8; `src/gui_look.inl`; HANDOFF_NOTES, first entry. No real session yet.

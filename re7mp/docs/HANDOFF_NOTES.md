@@ -1,5 +1,14 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.110 (28 Dec 2026): messages keep their order after a reconnect
+
+Found with a test of the real link over a bad connection (delay, stalls, drops, silence; host and joiner, 213 numbered messages each way). Nothing was ever lost or doubled, but after a broken and restored link about 30 of 213 arrived out of order: what was on its way waited up to 2 s for its next try while newer messages went straight out. An older "closed" could overwrite a newer "open".
+
+- `Engine`: `after_reconnect` sends everything unconfirmed again, oldest first, before anything new; players 3 and 4 too. It notices a reconnect by `ITransport::links()` (`IpLink` counts connections, `SteamTransport` counts a player heard again after a silence). No change to the packets: it works with older versions, but each side only fixes what IT sends.
+- `test_order_after_reconnect` (in `RE7MP_ONLY_IP=1` too); it fails with the fix switched off (14 7 11 12 ...).
+- NOT tried: a real drop over Steam, players 3 and 4 with a drop, two running games over a bad connection.
+- Read next: "never confirmed" and "reconnecting" in the launcher log beside something that has two different states in the two games.
+
 ## 13.109 (28 Dec 2026): VR support and Install / update on the Play page
 
 The owner: "a bit hidden and people may get confused/lost". Both left the Settings page (`place_controls` in `src/gui_look.inl`); the rows under Start moved closer together. Tried for real in an empty stand-in folder: first install, the VR add-on on and off, Install putting a missing script back. `demo_scale=150` (with `demo=1`) shows the window in another display scale: 125 and 150 % look right. = v0.13 alpha 86.

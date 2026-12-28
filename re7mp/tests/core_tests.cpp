@@ -5477,6 +5477,51 @@ static void test_local_link(const fs::path& tmp) {
 // ---- (13.26) 4-player lobby step 2: three engines over the mock Steam. The host (switch on, no friend named) opens a lobby, two friends
 // join; every exe writes the players beyond its re7mp_in.json one into re7mp_peers_in.json, with the right slot, name and place.
 // (13.9996) THE LOBBY OVER AN IP ADDRESS: real sockets on 127.0.0.1, the host names nobody. Four players, a fifth turned away, a joiner who restarts, a kick.
+// (13.110) The link breaks while messages are on their way: afterwards they arrive once each and IN ORDER, the old ones before the new ones.
+static void test_order_after_reconnect(const fs::path& tmp) {
+    constexpr uint16_t kPort = 28996;
+    Config ch, cj;
+    ch.data_dir = tmp / "order_host", cj.data_dir = tmp / "order_join";
+    ch.mode = cj.mode = Mode::Network;
+    ch.ip_lobby = cj.ip_lobby = true;
+    ch.transport = Transport::TcpHost, cj.transport = Transport::TcpJoin;
+    cj.peer_host = "127.0.0.1";
+    ch.listen_port = ch.peer_port = cj.listen_port = cj.peer_port = kPort;
+    ch.name = "Hosty", cj.name = "Joiny";
+    std::string err;
+    auto host = std::make_unique<Engine>();
+    Engine join;
+    CHECK(host->start(ch, err) && join.start(cj, err));
+    std::thread g1([&] { fake_game(ch.data_dir, 10.0, 10.0, 9500); });
+    std::thread g2([&] { fake_game(cj.data_dir, 20.0, 10.0, 9500); });
+    std::this_thread::sleep_for(milliseconds(1500));
+    MsgList list;
+    uint32_t id = 0;
+    auto say = [&](int n, int every_ms) {
+        for (int i = 0; i < n; ++i) {
+            ++id;
+            list.push_back({id, 2, std::to_string(id)});
+            write_msgs(cj.data_dir, list);
+            std::this_thread::sleep_for(milliseconds(every_ms));
+        }
+    };
+    host.reset();  // gone, with whatever was on its way
+    say(10, 120);
+    host = std::make_unique<Engine>();
+    CHECK(host->start(ch, err));
+    say(30, 80);  // ... and it goes on while the link comes back
+    std::vector<std::string> got;
+    for (int ms = 0; ms < 5000 && got.size() < 40; ms += 100) {
+        std::this_thread::sleep_for(milliseconds(100));
+        got = inbox_payloads(ch.data_dir, 2);
+    }
+    bool ordered = got.size() == 40;
+    for (size_t i = 0; i < got.size(); ++i) ordered = ordered && got[i] == std::to_string(i + 1);
+    if (!ordered) { std::printf("  order after a reconnect (%d):", static_cast<int>(got.size())); for (const auto& s : got) std::printf(" %s", s.c_str()); std::printf("\n"); }
+    CHECK(ordered);
+    g1.join(), g2.join();
+}
+
 static void test_ip_lobby(const fs::path& tmp) {
     constexpr uint16_t kPort = 28991;
     Engine e[6];
@@ -7237,6 +7282,7 @@ int main() {
     }
     if (std::getenv("RE7MP_ONLY_IP")) {  // (13.9996) quick run of the lobby over an IP address only
         test_ip_lobby(tmp);
+        test_order_after_reconnect(tmp);
         fs::remove_all(tmp);
         std::printf(g_failed ? "%d check(s) FAILED\n" : "ip lobby checks passed\n", g_failed);
         return g_failed ? 1 : 0;
@@ -7399,7 +7445,8 @@ int main() {
     test_steam_transport();
     test_steam_hello();
     test_steam_engines(tmp);
-    test_ip_lobby(tmp);  // (13.9996)
+    test_ip_lobby(tmp);
+    test_order_after_reconnect(tmp);  // (13.9996)
     test_lobby4_engines(tmp);
     test_model_pack(tmp);
     test_update_package(tmp);

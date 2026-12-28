@@ -7,6 +7,7 @@
 #pragma once
 #include <chrono>
 #include <cstring>
+#include <map>
 #include <deque>
 #include <functional>
 #include <memory>
@@ -70,6 +71,11 @@ public:
     void expect(uint64_t id);                 // hub: a known member (after the host changed) is greeted now instead of waiting for its knock
     std::vector<uint64_t> extra_ids() const;  // the extras, connected or not
     bool extra_connected(uint64_t id) const;
+    uint32_t links() const override { return links_to(peer_); }  // (13.110)
+    uint32_t links_to(uint64_t id) const {
+        const auto i = back_.find(id);
+        return (i == back_.end() ? 0 : i->second) + (api_ ? api_->links(id) : 0);
+    }
 
     // Tests drive time themselves.
     void set_clock_for_tests(std::function<Clock::time_point()> now) { now_ = std::move(now); }
@@ -111,6 +117,7 @@ private:
     std::deque<std::vector<uint8_t>> inbox_;
     std::deque<std::string> status_;
     bool connected_ = false, ever_connected_ = false;
+    std::map<uint64_t, uint32_t> back_;  // (13.110) how often each player was heard again after a silence
     int relay_seen_ = -1000;
     uint64_t strays_ = 0, send_failures_ = 0;
     int last_send_result_ = 1;

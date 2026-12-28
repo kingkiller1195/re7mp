@@ -215,6 +215,7 @@ void IpLink::greeted(Conn& c, const uint8_t* p, Clock::time_point now) {
     if (!o_.host) {
         if (word == kWelcome) {
             c.id = kIpLinkHost;
+            ++links_[c.id];
             early_drops_ = 0;
             last_note_.clear();
             note("IP: connected to the host (" + ip_text(host_ip_) + ").");
@@ -244,6 +245,7 @@ void IpLink::greeted(Conn& c, const uint8_t* p, Clock::time_point now) {
     greet(c.out, answer);
     if (answer == kWelcome) {
         c.id = word;
+        ++links_[c.id];
         note(std::string("IP: a player ") + (again ? "reconnected" : "connected") + " (from " + ip_text(c.ip) + ").");
     } else {
         flush(c);

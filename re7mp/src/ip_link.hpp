@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <deque>
 #include <filesystem>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -58,6 +59,7 @@ public:
     void receive(std::vector<SteamMessage>& out, int max) override;
     bool set_rich_presence(const std::string&, const std::string&) override { return true; }  // (nobody to tell)
     bool ip_link() const override { return true; }
+    uint32_t links(uint64_t peer) const override { const auto i = links_.find(peer); return i == links_.end() ? 0 : i->second; }
     bool take_note(std::string& line) override;
     void block(uint64_t peer) override;
     size_t queued() const override;
@@ -104,6 +106,7 @@ private:
     std::deque<std::string> notes_;
     std::vector<uint32_t> banned_ips_, allowed_ips_;
     std::vector<uint64_t> banned_ids_;
+    std::map<uint64_t, uint32_t> links_;  // (13.110)
     std::string last_note_;   // the same trouble is written once a minute
     Clock::time_point last_note_at_{}, next_connect_{}, connect_started_{}, trying_since_{};
     int early_drops_ = 0;     // joiner: connections in a row the host closed without an answer

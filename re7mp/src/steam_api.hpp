@@ -137,6 +137,7 @@ public:
 
     // (13.9996) The lobby over an IP address (ip_link.hpp) stands here too. It writes its own log lines (take_note); the transport's talk of Steam and Steam IDs is left out.
     virtual bool ip_link() const { return false; }
+    virtual uint32_t links(uint64_t) const { return 0; }  // (13.110) how often this player's connection has been made, where the link itself knows (IpLink)
     virtual bool take_note(std::string& line) {
         (void)line;
         return false;
