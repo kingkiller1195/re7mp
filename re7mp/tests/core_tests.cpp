@@ -4537,12 +4537,15 @@ static void test_character(const fs::path& tmp) {
         CHECK(!a.others.empty() && !a.you.empty() && f.you == "Nothing changes." && std::string(char_group_name(char_group(k))).size() > 3);
         CHECK((a.you == "Nothing changes.") == (k == "auto" || k == "ethan"));
         CHECK((char_group(k) == CharGroup::Unknown) == (k == "beret" || k == "worker"));
+        // (13.116) the locked ones: known, shown, never written as a choice; everybody else is free
+        CHECK((c.locked != nullptr) == (char_group(k) == CharGroup::Molded) && character_locked(k) == (c.locked != nullptr));
+        CHECK(write_character_choice(tmp / "locked", k, 5) == (c.locked == nullptr));
     }
     const fs::path dir = tmp / "char";
     fs::remove_all(dir);
     // the list: the keys the script knows (lua/re7mp.lua CFG.who.LIST + "auto"), in the order of the window's drop-down
     const auto& list = character_choices();
-    CHECK(list.size() == 22 && std::string(list[13].key) == "lucas" && std::string(list[21].key) == "soldier");  // 13.999992
+    CHECK(list.size() == 25 && std::string(list[22].key) == "molded" && std::string(list[13].key) == "lucas" && std::string(list[21].key) == "soldier");  // 13.999992
     CHECK(std::string(list[9].key) == "jack" && std::string(list[10].key) == "marguerite" && std::string(list[11].key) == "zoe_infected" && std::string(list[12].key) == "eveline");  // 13.997
     CHECK(std::string(list[0].key) == "auto" && std::string(list[1].key) == "ethan" && std::string(list[2].key) == "mia" &&
           std::string(list[3].key) == "clancy" && std::string(list[4].key) == "pete" && std::string(list[5].key) == "andre");  // 9.37: Pete, Andre

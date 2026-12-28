@@ -579,6 +579,11 @@ void draw_group(HDC dc, CharGroup group, int left, int top, double k, uint32_t c
             line(14, 34, 72, 34, 9), line(28, 68, 86, 68, 9);
             shape({{66, 16}, {92, 34}, {66, 52}}, c), shape({{34, 50}, {8, 68}, {34, 86}}, c);
             break;
+        case CharGroup::Molded:  // a padlock
+            disc(50, 36, 24, c), disc(50, 36, 14, u), box(26, 36, 74, 50, u), box(26, 34, 36, 50, c), box(64, 34, 74, 50, c);
+            fill_round(dc, X(16), Y(46), X(84), Y(92), static_cast<int>(10 * k), c);
+            disc(50, 64, 6, u), box(47, 64, 53, 80, u);
+            break;
         default:  // a question mark
             disc(50, 34, 26, c), disc(50, 34, 15, u), box(20, 36, 44, 64, u), box(44, 46, 56, 70, c), disc(50, 84, 7, c);
     }
@@ -594,7 +599,8 @@ void draw_char_photo(const DRAWITEMSTRUCT* d) {
     const CharGroup group = char_group(key);
     if (key != "auto") part = part.empty() ? widen(char_group_name(group)) : widen(char_group_name(group)) + L"  /  " + part;
     else part = widen(char_group_name(group));
-    const CharCard card = char_card(key, !network_mode_selected());
+    CharCard card = char_card(key, !network_mode_selected());
+    if (all[at].locked) card.note = std::string("To be earned: ") + all[at].locked + ". Not in this version yet.";  // (13.116)
     static const BannerArt none;
     const BannerArt& art = key == "auto" ? none : portrait(key);
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int full, int h) {
@@ -864,7 +870,9 @@ void draw_char_row(const DRAWITEMSTRUCT* d) {
     if (SendMessageW(d->hwndItem, LB_GETTEXTLEN, d->itemID, 0) < 255) SendMessageW(d->hwndItem, LB_GETTEXT, d->itemID, reinterpret_cast<LPARAM>(t));
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
         fill_box(dc, 0, 0, w, h, on ? pal.accent_re7 : static_cast<int>(d->itemID) == g_char_hot ? pal.panel : pal.edit_bg);
-        put_text(dc, g.font, on ? pal.on_accent : pal.edit_text, t, RECT{S(10), 0, w - S(6), h}, DT_LEFT | DT_VCENTER);
+        const bool locked = d->itemID < character_choices().size() && character_choices()[d->itemID].locked != nullptr;  // (13.116)
+        put_text(dc, g.font, on ? pal.on_accent : locked ? pal.muted : pal.edit_text, t, RECT{S(10), 0, w - S(locked ? 60 : 6), h}, DT_LEFT | DT_VCENTER);
+        if (locked) put_text(dc, g_lf.tiny, on ? pal.on_accent : pal.muted, L"locked", RECT{w - S(56), 0, w - S(8), h}, DT_RIGHT | DT_VCENTER);
     });
 }
 

@@ -192,7 +192,8 @@ inline int bot_command(const std::string& payload) {
 // The keys are the script's own (CFG.who.LIST).
 inline bool bot_character_ok(const std::string& k) {
     return k == "ethan" || k == "mia" || k == "clancy" || k == "pete" || k == "andre" || k == "chris" || k == "zoe" || k == "joe" || k == "jack" || k == "marguerite" || k == "zoe_infected" || k == "eveline" ||
-           k == "lucas" || k == "alan" || k == "deputy" || k == "jack_saw" || k == "beret" || k == "worker" || k == "crew" || k == "crew_dirty" || k == "soldier";  // 13.999992
+           k == "lucas" || k == "alan" || k == "deputy" || k == "jack_saw" || k == "beret" || k == "worker" || k == "crew" || k == "crew_dirty" || k == "soldier" ||  // 13.999992
+           k == "molded" || k == "molded_blade" || k == "molded_fat";  // 13.116
 }
 // Returns 1 and the key (set it), 2 (take it back), or 0 (not a character command, or a key that is none of the known ones).
 inline int bot_character_command(const std::string& payload, std::string& key) {

@@ -32,7 +32,7 @@ A harder run earns the easier rewards too.
 - The files are on the player's PC and can be edited. That cannot be stopped, and is not worth more than a simple check.
 
 ## Order
-1. The record and the label (useful alone): built in 13.114, seen in one running copy. 2. The safeguard: built in 13.115, seen in one running copy; still to be tried with two players. 3. The Molded as bodies: do they fit the player's skeleton and movements? The biggest unknown. 4. Rewards and the locked cards in the launcher.
+1. The record and the label (useful alone): built in 13.114, seen in one running copy. 2. The safeguard: built in 13.115, seen in one running copy; still to be tried with two players. 3. The Molded as bodies: they fit; built in 13.116 as locked characters. 4. Rewards and the locked cards in the launcher.
 
 ## The Molded as bodies: measured on 28 Dec 2026 (one copy, save 5, Ethan's friend as player two; nothing in the script)
 - **Normal (Em4000): stands and walks.** Head 1.58 m (player 1.60): no scaling. 31 of the player's 158 joints, among them hips, neck, forearms, hands, thighs, shins, feet; hands and feet swing with the player's clips. Hands hang 0.61 m high (Ethan 0.87).

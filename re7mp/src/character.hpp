@@ -20,6 +20,7 @@ namespace re7mp {
 struct CharacterChoice {
     const char* key;    // what is written to the file (and what the script knows)
     const char* label;  // what the window shows
+    const char* locked = nullptr;  // (13.116) not to be chosen yet: what it will be earned for
 };
 
 inline const std::vector<CharacterChoice>& character_choices() {
@@ -46,6 +47,9 @@ inline const std::vector<CharacterChoice>& character_choices() {
         {"crew", "Ship's crew (orange)"},
         {"crew_dirty", "Ship's crew (filthy)"},
         {"soldier", "Umbrella soldier (Not a Hero)"},
+        {"molded", "Molded", "beat the game on the Two players balancing"},  // 13.116: docs/UNLOCKS.md
+        {"molded_blade", "Molded (blade arm)", "beat the game on the Nightmare balancing"},
+        {"molded_fat", "Fat Molded", "beat Madhouse on the Nightmare balancing"},
     };
     return v;
 }
@@ -60,6 +64,7 @@ inline int character_index(const std::string& key) {
 }
 
 inline bool character_valid(const std::string& key) { return character_index(key) >= 0; }
+inline bool character_locked(const std::string& key) { const int i = character_index(key); return i >= 0 && character_choices()[static_cast<size_t>(i)].locked != nullptr; }
 
 // A number that changes every time it is asked for (milliseconds since 1970): the script applies a choice when this changes.
 inline uint64_t character_seq_now() {
@@ -71,7 +76,7 @@ inline std::filesystem::path character_file(const std::filesystem::path& data_di
 
 // Writes the choice (through a temporary file, so the script never reads half of it). False: bad key, or the folder can't be written.
 inline bool write_character_choice(const std::filesystem::path& data_dir, const std::string& key, uint64_t seq) {
-    if (!character_valid(key)) return false;
+    if (!character_valid(key) || character_locked(key)) return false;
     std::error_code ec;
     std::filesystem::create_directories(data_dir, ec);
     const auto tmp = data_dir / "re7mp_char.tmp";

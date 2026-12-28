@@ -5,7 +5,7 @@
 
 namespace re7mp {
 
-enum class CharGroup { Anyone, Survivors, FilmCrew, Family, Ship, Soldiers, Police, Unknown };
+enum class CharGroup { Anyone, Survivors, FilmCrew, Family, Ship, Soldiers, Police, Molded, Unknown };
 
 inline CharGroup char_group(const std::string& key) {
     const auto in = [&](const char* list) { return (std::string(" ") + list + " ").find(" " + key + " ") != std::string::npos; };
@@ -16,6 +16,7 @@ inline CharGroup char_group(const std::string& key) {
     if (in("alan crew crew_dirty")) return CharGroup::Ship;
     if (in("chris soldier")) return CharGroup::Soldiers;
     if (in("deputy")) return CharGroup::Police;
+    if (in("molded molded_blade molded_fat")) return CharGroup::Molded;
     return CharGroup::Unknown;
 }
 inline const char* char_group_name(CharGroup g) {
@@ -27,6 +28,7 @@ inline const char* char_group_name(CharGroup g) {
         case CharGroup::Ship: return "The ship";
         case CharGroup::Soldiers: return "Soldiers";
         case CharGroup::Police: return "Police";
+        case CharGroup::Molded: return "Locked";
         default: return "Unidentified";
     }
 }
@@ -35,6 +37,7 @@ struct CharCard { std::string others, you, note; };
 inline CharCard char_card(const std::string& key, bool friend_mode) {
     if (friend_mode) return {key == "auto" ? "The mod's own body for the friend." : "Ethan's friend looks like this.", "Nothing changes.", ""};
     if (key == "auto") return {"They see the character you are playing at that moment.", "Nothing changes.", ""};
+    if (char_group(key) == CharGroup::Molded) return {"They see you as this character.", "Your own hands stay Ethan's.", ""};  // (13.116; how it is earned: CharacterChoice::locked)
     if (key == "ethan") return {"They always see you as Ethan.", "Nothing changes.", ""};
     return {"They see you as this character.", "Your own hands and body change too, while you play as Ethan.",
             key == "zoe_infected" ? "Needs the End of Zoe DLC. Without it you stay Ethan." : "Ethan is back in cutscenes, in VR and with a hurt leg."};

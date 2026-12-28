@@ -460,6 +460,7 @@ void show_playas_for_mode(bool first_time) {
     if (!first_time) (g.playas_friend ? g.friend_as : g.play_as_own) = selected_character();  // keep the pick of the mode being left
     g.playas_friend = for_friend;
     fill_playas(for_friend);
+    for (std::string* k : {&g.friend_as, &g.play_as_own}) if (character_locked(*k)) *k = "auto";  // (13.116) typed into the ini
     const int idx = character_index(for_friend ? g.friend_as : g.play_as_own);
     SendMessageW(g.playas, CB_SETCURSEL, static_cast<WPARAM>(idx < 0 ? 0 : idx), 0);
 }
@@ -6286,6 +6287,14 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_CHAR_DIR: open_portraits(); break;  // (13.111)
                 case IDC_CHAR_LIST:
                     if (HIWORD(wp) == LBN_SELCHANGE) {
+                        const LRESULT row = SendMessageW(reinterpret_cast<HWND>(lp), LB_GETCURSEL, 0, 0);
+                        if (row >= 0 && row < static_cast<LRESULT>(character_choices().size()) && character_choices()[static_cast<size_t>(row)].locked) {  // (13.116) the choice stays where it was
+                            const auto& c = character_choices()[static_cast<size_t>(row)];
+                            SendMessageW(reinterpret_cast<HWND>(lp), LB_SETCURSEL, static_cast<WPARAM>(SendMessageW(g.playas, CB_GETCURSEL, 0, 0)), 0);
+                            log_line(std::string(c.label) + " is locked. It will be earned: " + c.locked + ". Not in this version yet.");
+                            redraw_photo();
+                            break;
+                        }
                         redraw_photo();
                         SendMessageW(g.playas, CB_SETCURSEL, static_cast<WPARAM>(SendMessageW(reinterpret_cast<HWND>(lp), LB_GETCURSEL, 0, 0)), 0);
                         SendMessageW(hwnd, WM_COMMAND, MAKEWPARAM(IDC_PLAYAS, CBN_SELCHANGE), reinterpret_cast<LPARAM>(g.playas));

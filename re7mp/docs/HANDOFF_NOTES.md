@@ -1,5 +1,15 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.116 (28 Dec 2026): three Molded as locked characters
+
+Step 3 of docs/UNLOCKS.md (what was measured and decided is there). Nobody can choose them yet; no rewards.
+
+- Script: `molded` (Em4001: em4000 without a part; the name exists only in `CFG.load.KNOWN`), `molded_blade` (Em4000 with em4050), `molded_fat` (Em4200) in `CFG.who.LIST`. New fields: `others` (my own hands stay Ethan's, `CFG.myself.want`), `locked` (`set_choice` refuses it unless `CFG.who.open`; what another player says is always shown), `left` (`W.pick_joint` hangs the gun on L_Hand, `W.apply_grip` mirrors the grip).
+- Launcher: `CharacterChoice::locked` says what it is earned for. The list shows "locked", the card a padlock; a click, the ini and `write_character_choice` refuse it.
+- Seen in one running copy through the mod's own code (Ethan's friend as player two): all three made, right parts, gun in the right hand; idle, crouch, block, down follow Ethan's clips. NOT SEEN: a real second player, a gun raised to aim (the friend does not raise it as Ethan either), a two-handed weapon in the left hand.
+- Known: crouching, the long arms put the hands on the floor and the gun up to 27 cm into it.
+- They need loading by path (`CFG.load.on`, on by default). A player with an older version hears a name they do not know and sees Ethan.
+
 ## 13.115 (28 Dec 2026): a run cannot be made easier unnoticed, and nobody is flagged for nothing
 
 Step 2 of docs/UNLOCKS.md. No rewards yet.
