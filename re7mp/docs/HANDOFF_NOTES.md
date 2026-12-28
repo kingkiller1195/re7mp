@@ -1,5 +1,24 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.104 (28 Dec), by Claude B: the boss who stays standing after his death, Marguerite's flames, swarms, the grab. Pushed, NOT released
+
+Two testers' files (host and joiner of one session, **both on 13.9997 = alpha 72**, twelve alphas old; clocks 1.3 s apart) and the two copies.
+
+| Report | Cause | State |
+|---|---|---|
+| House Jack locks into a pose when he dies and stands there (joiner) | **PROVEN in two copies.** For an event of the joiner's game, or a grab on the joiner, the copy has its own AI; afterwards only a LIVING enemy was taken over again. Host's Jack dead 1.5 s into an event: he lay (head 0.15 m up), the joiner's stood in 10/32 for good (1.78 m) | `enemy.fallen`: taken over again, held on the host's place, the host's death clip. SEEN: same place to 1 cm, 50/0 to its last frame |
+| Greenhouse Marguerite freezes when dead | Joiner's file: 40/6000 to frame 30, no death action; the host's played 50/2000 | Already repaired in alpha 74 (`die_here.after`). SEEN on 13.104, also with a burn on the copy: same clip, gone together |
+| "The flamethrower kept burning her, she didn't catch fire" / "can't tell if my attacks do anything" | (1) `CFG.burn` knew only the small enemies. (2) **SEEN: `CFG.burn.ac` found `app.CommandActionController` on her**, so the 13.9999 rule for the joiner's burning damage on her never worked, up to alpha 84 (620 drops left out in the file) | Both repaired. SEEN: a burn at the joiner's takes the host's from 15000 to 14522; each game's fire lights and goes out in the other. Only the look: the shared `onSlipFireStart` is called, not hers (it changes her mode) |
+| A dead swarm hangs in the air | Read in re7.exe: `Em5520` is an empty body, its insects are objects of their own; a dead one's were never switched off | `CFG.deadhide.swarm_*`. Stand-in test only, NOT seen |
+| Marguerite's overhead grab throws the joiner above the map | NOT found, no file has the moment. The net after a grab only knew "below" | It knows "above" now (10 m, twice in a row). NOT seen |
+| A nest the host had destroyed was still there for the joiner (once) | NOT found | open |
+
+- **Old-house Marguerite:** she cannot die on her patrol (1 health is the least there); her copy follows. Her pit death was not run; the host's old log shows it in order.
+- **Characters:** Jack, Lucas, Mia, Zoe, Andre, Chris during hits, grabs and deaths: no errors.
+- **A hang, once, cause not known:** copy A stood still (one thread at full load) a moment after save 4 had loaded and was told to quit, with a test recorder of mine running. Six more loads and quits: nothing.
+- **Not covered by `enemy.fallen`:** Mia, chainsaw and Mutated Jack (rules of their own). If one of them stays standing, look there first.
+- Test: `tools/lua_13104_deaths.py`. **Read next:** `enemy_aim.taken_back_dead`, `burning_and_nests` (Em3600 / Em3100 lines), `enemy_hits.records.n.by_fire` against `not_after_attack_Em3600`, `dead_copies.swarms_dark / swarms_back`, "the grab left me ... above".
+
 ## 28 Dec, Claude A: 13.103, the launcher's watchdog and fuller bug reports. Pushed, NOT released, no play session
 
 **Why:** report 20261228-024108 (another pair of players, alpha 84 on both, only the host's files). Three drops (02:13:37, 02:26:49, 02:39:49): the OTHER launcher's packets, its hello included, stopped within about 1 s of its game's positions. **The cause is NOT found and nothing here fixes it.** Steam called the session connected for 2.5 min after the first drop (after one normal Stop, 24 Dec, about 19 s), so probably neither Stop nor RE7 alone crashing. Guesses left: that PC stood still or ran out of memory, its launcher hung, its connection broke. Ruled out: the recorder's 10-minute trimming.

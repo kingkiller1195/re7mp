@@ -4,13 +4,18 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude B | 28 Dec | script only: boss deaths for the joiner, flames on Marguerite, swarms, grab above the map (`lua/re7mp.lua`, folder `re7mp-git-death`) | 13.104 |
+| (nobody) | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 28 Dec, Claude A: 13.103 pushed, NOT released (launcher: watchdog, fuller bug reports). START HERE
+### 28 Dec, Claude B: 13.104 pushed, NOT released (bosses who stay standing, Marguerite's flames, swarms). START HERE
+
+- HANDOFF_NOTES, first entry. **Next:** the testers were on alpha 72: both must update; then their word on Jack's death, her flames and the swarms. Open: the throw above the map, the nest.
+- Next free: 13.105, alpha 85 (ask), message kind 96.
+
+### 28 Dec, Claude A: 13.103 pushed, NOT released (launcher: watchdog, fuller bug reports).
 
 - HANDOFF_NOTES, first entry. **Open:** why the other launcher fell silent in report 20261228-024108; needs a report from both PCs on 13.103.
 - Next free: 13.104, alpha 85 (ask), message kind 96.

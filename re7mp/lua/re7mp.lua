@@ -194,7 +194,7 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.13",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "13.103",           -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    BUILD = "13.104",           -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
     ALPHA = "84",               -- (v0.13 alpha 83 released, so this is v0.13 alpha 84) (v0.13 alpha 82 released, so this is v0.13 alpha 83) (v0.13 alpha 81 released, so this is v0.13 alpha 82) (v0.13 alpha 80 released, so this is v0.13 alpha 81) (v0.13 alpha 79 released, so this is v0.13 alpha 80) (v0.13 alpha 78 released, so this is v0.13 alpha 79) (v0.13 alpha 77 released, so this is v0.13 alpha 78) (v0.13 alpha 76 released, so this is v0.13 alpha 77) (v0.13 alpha 75 released, so this is v0.13 alpha 76) (v0.13 alpha 74 released, so this is v0.13 alpha 75) (v0.13 alpha 73 released, so this is v0.13 alpha 74) (v0.13 alpha 72 released, so this is v0.13 alpha 73) (v0.13 alpha 71 released, so this is v0.13 alpha 72) (v0.13 alpha 70 released, so this is v0.13 alpha 71) (v0.13 alpha 69 released, so this is v0.13 alpha 70) (v0.13 alpha 68 released, so this is v0.13 alpha 69) (v0.13 alpha 67 released, so this is v0.13 alpha 68) (v0.13 alpha 66 released, so this is v0.13 alpha 67) (v0.13 alpha 65 released, so this is v0.13 alpha 66) (v0.13 alpha 64 released, so this is v0.13 alpha 65) (v0.13 alpha 63 released, so this is v0.13 alpha 64) (v0.13 alpha 62 released, so this is v0.13 alpha 63) (v0.13 alpha 61 released, so this is v0.13 alpha 62) (v0.13 alpha 60 released, so this is v0.13 alpha 61) (v0.13 alpha 59 released, so this is v0.13 alpha 60) (v0.13 alpha 58 released, so this is v0.13 alpha 59) (v0.13 alpha 57 released, so this is v0.13 alpha 58) (v0.13 alpha 56 released, so this is v0.13 alpha 57) (v0.13 alpha 55 released, so this is v0.13 alpha 56) (v0.13 alpha 54 released, so this is v0.13 alpha 55) (v0.13 alpha 53 released, so this is v0.13 alpha 54) (v0.13 alpha 52 released, so this is v0.13 alpha 53) (v0.13 alpha 51 released, so this is v0.13 alpha 52) (v0.13 alpha 50 released, so this is v0.13 alpha 51) (v0.13 alpha 49 released, so this is v0.13 alpha 50) (v0.13 alpha 48 released, so this is v0.13 alpha 49) (v0.13 alpha 47 released, so this is v0.13 alpha 48) (v0.13 alpha 46 released, so this is v0.13 alpha 47) (v0.13 alpha 45 released, so this is v0.13 alpha 46) (v0.13 alpha 44 released, so this is v0.13 alpha 45) (v0.13 alpha 43 released, so this is v0.13 alpha 44) (v0.13 alpha 42 released, so this is v0.13 alpha 43) (v0.13 alpha 41 released, so this is v0.13 alpha 42) (v0.13 alpha 40 released, so this is v0.13 alpha 41) (v0.13 alpha 39 released, so this is v0.13 alpha 40) (v0.13 alpha 38 released, so this is v0.13 alpha 39) (v0.13 alpha 37 released, so this is v0.13 alpha 38) (v0.13 alpha 36 released, so this is v0.13 alpha 37) (v0.13 alpha 35 released, so this is v0.13 alpha 36) (v0.13 alpha 34 released, so this is v0.13 alpha 35) (v0.13 alpha 33 released, so this is v0.13 alpha 34) (v0.13 alpha 32 released, so this is v0.13 alpha 33) (v0.13 alpha 31 released, so this is v0.13 alpha 32) (v0.13 alpha 30 released, so this is v0.13 alpha 31) (v0.13 alpha 29 released, so this is v0.13 alpha 30) (v0.13 alpha 28 released, so this is v0.13 alpha 29) (v0.13 alpha 27 released, so this is v0.13 alpha 28) (v0.13 alpha 26 released, so this is v0.13 alpha 27) (v0.13 alpha 25 released, so this is v0.13 alpha 26) (v0.13 alpha 24 released, so this is v0.13 alpha 25) (v0.13 alpha 23 released, so this is v0.13 alpha 24) (v0.13 alpha 22 released, so this is v0.13 alpha 23) (v0.13 alpha 21 released, so this is v0.13 alpha 22) (v0.13 alpha 20 released, so this is v0.13 alpha 21) (v0.13 alpha 19 released, so this is v0.13 alpha 20) (v0.13 alpha 18 released, so this is v0.13 alpha 19) (v0.13 alpha 17 released, so this is v0.13 alpha 18) (v0.13 alpha 16 released, so this is v0.13 alpha 17) (v0.13 alpha 15 released, so this is v0.13 alpha 16) (v0.13 alpha 14 released, so this is v0.13 alpha 15) (v0.13 alpha 13 released, so this is v0.13 alpha 14) (v0.13 alpha 12 released, so this is v0.13 alpha 13) (v0.13 alpha 11 released, so this is v0.13 alpha 12) (v0.13 alpha 10 released, so this is v0.13 alpha 11) (v0.13 alpha 9 released, so this is v0.13 alpha 10) (v0.13 alpha 8 released, so this is v0.13 alpha 9) (v0.13 alpha 7 released, so this is v0.13 alpha 8) (v0.13 alpha 6 released, so this is v0.13 alpha 7) (v0.13 alpha 5 released, so this is v0.13 alpha 6) (v0.13 alpha 4 released, so this is v0.13 alpha 5) (v0.13 alpha 3 released, so this is v0.13 alpha 4) (v0.13 alpha 2 released, so this is v0.13 alpha 3) (v0.13 alpha 1 released, so this is v0.13 alpha 2) (v0.12 released, so this is v0.13 alpha 1) (v0.12 alpha 127 released, so this is v0.12) (alpha 126 released, so this is alpha 127) (alpha 125 released, so this is alpha 126) (alpha 124 released, so this is alpha 125) (alpha 123 released, so this is alpha 124) (alpha 122 released, so this is alpha 123) (alpha 121 released, so this is alpha 122) (alpha 120 released, so this is alpha 121) (alpha 119 released, so this is alpha 120) (alpha 118 released, so this is alpha 119) (alpha 117 released, so this is alpha 118) (alpha 116 released, so this is alpha 117) (alpha 115 released, so this is alpha 116) (alpha 114 released, so this is alpha 115) (alpha 113 released, so this is alpha 114) (alpha 112 released, so this is alpha 113) (alpha 111 released, so this is alpha 112) (alpha 110 released, so this is alpha 111) (alpha 109 released, so this is alpha 110) (alpha 108 released, so this is alpha 109) (alpha 107 released, so this is alpha 108) (alpha 106 released, so this is alpha 107) (alpha 105 released, so this is alpha 106) (alpha 104 released, so this is alpha 105) (alpha 103 released, so this is alpha 104) (alpha 102 released, so this is alpha 103) (alpha 101 released, so this is alpha 102) (alpha 100 released, so this is alpha 101) (alpha 99 released, so this is alpha 100) (alpha 98 released, so this is alpha 99) (alpha 97 released, so this is alpha 98) (alpha 96 released, so this is alpha 97) (alpha 95 released, so this is alpha 96) (alpha 94 released, so this is alpha 95) (alpha 93 released, so this is alpha 94) (alpha 92 released, so this is alpha 93) (alpha 91 released, so this is alpha 92) (alpha 90 released, so this is alpha 91) (alpha 89 released, so this is alpha 90) (alpha 88 released, so this is alpha 89) (alpha 87 released, so this is alpha 88) (alpha 86 released, so this is alpha 87) (alpha 85 released, so this is alpha 86) (alpha 84 released, so this is alpha 85) (alpha 83 released, so this is alpha 84) (alpha 82 released, so this is alpha 83) (alpha 81 released, so this is alpha 82) (alpha 80 released, so this is alpha 81) (alpha 79 released, so this is alpha 80) (alpha 78 released, so this is alpha 79) (alpha 77 released, so this is alpha 78) (alpha 76 released, so this is alpha 77) (alpha 75 released, so this is alpha 76) (alpha 74 released, so this is alpha 75) (alpha 73 released, so this is alpha 74) (alpha 72 released, so this is alpha 73) (alpha 71 released, so this is alpha 72) (alpha 70 released, so this is alpha 71) (alpha 69 released, so this is alpha 70) (alpha 68 released, so this is alpha 69) (alpha 67 released, so this is alpha 68) (alpha 66 released, so this is alpha 67) (alpha 65 released, so this is alpha 66) (alpha 64 released, so this is alpha 65) (alpha 63 released, so this is alpha 64) (alpha 62 released, so this is alpha 63) (alpha 61 released, so this is alpha 62) (alpha 60 released, so this is alpha 61) (alpha 59 released, so this is alpha 60) (alpha 58 released, so this is alpha 59) (alpha 57 released, so this is alpha 58) (alpha 56 released, so this is alpha 57) (alpha 55 released, so this is alpha 56) (alpha 54 released, so this is alpha 55) (alpha 53 released, so this is alpha 54) (alpha 52 released, so this is alpha 53) (alpha 51 released, so this is alpha 52) (alpha 50 released, so this is alpha 51) (alpha 49 released, so this is alpha 50) (alpha 48 released, so this is alpha 49) (alpha 47 released, so this is alpha 48) (alpha 46 released, so this is alpha 47) (alpha 45 released, so this is alpha 46) (alpha 44 released, so this is alpha 45) (alpha 43 released, so this is alpha 44) (alpha 42 released, so this is alpha 43) (alpha 41 released, so this is alpha 42) (alpha 40 released, so this is alpha 41) (alpha 39 released, so this is alpha 40) (alpha 38 released, so this is alpha 39) (alpha 37 released, so this is alpha 38) (alpha 36 released, so this is alpha 37) (alpha 35 released, so this is alpha 36) (alpha 34 released, so this is alpha 35) (alpha 33 released, so this is alpha 34) (alpha 32 released, so this is alpha 33) (alpha 31 released, so this is alpha 32) (alpha 30 released, so this is alpha 31) (alpha 29 released, so this is alpha 30) (alpha 28 released, so this is alpha 29) (alpha 27 released, so this is alpha 28) (alpha 26 released, so this is alpha 27) (alpha 25 released, so this is alpha 26) (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
     -- BUILD history, newest first: (12.71, 7 Dec: Jack's hijack is watched from outside, the rider gets out before the blast, a wrecked car lets the garage flags through, the hatch key is everyone's, a scripted move starts 0.3 s late, a downed player crawls, motion lists kept as found) (12.70, 7 Dec, the main-game two-player night: the body stands on their feet (Croissant's way), Jack stays with the host, the cop scenes move at the last one, the wall-throw box on by default, a boss copy waits 0.5 s after my event, flags read 120 a frame) (12.69, 7 Dec, the 6 Dec two-player DLC night: a DLC is not a tape (its cutscenes are shared and forced), Nightmare's start is held, the quick-select wheel locks nothing, the body pin is off, hand-overs stand longer, the flags go at the 12.58 pace, Daughters' death scene is the death, dead copies that still stand are hidden) (12.68, 6 Dec: launcher only, SteamOS + Proton said "Steam does not seem to be running": the signed-in account now also comes from SteamUser + loginusers.vdf) (12.67, 6 Dec: an answer flag (Question / Answer / _Type) goes on at once in the other game, Marguerite's reply c07e10_80 played for both; the enemy models experiment off for everyone who updates (pup_on3); the motion lists and motion banks ship in defaults.json; probe: choices) (12.66, 6 Dec: the other player's pause menu / item box at the top centre (kind 38); the movies told between the games (kind 39, the skip waits for the probe); probe: movies, Daughters findings) (12.65, 6 Dec: the shared item box (the difference of a box visit is applied in the other game with the game's own calls); fifteen sync features and the tapes always on, their ticks gone; the car probe, the model collection and the Enemy animations button moved to the developer probe) (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
@@ -11012,6 +11012,34 @@ function CFG.deadhide.rescue(id, now) -- the host has the Molded of spawn point 
     CFG.deadhide.free_molded(it, id)
     return true
 end
+-- (13.104, 28 Dec, two testers: "a mosquito swarm is already dead, but the swarm stays frozen in the air") A SWARM IS AN EMPTY BODY; the insects one sees are objects of their own, flown by its Think. Parking one
+-- switches them off (CFG.molded.release), a dead one was only hidden and put to sleep itself: whatever insects were left had nobody to fly them and hung there. They go with it now, and are drawn again when
+-- the game uses that body for a living swarm (in re7.exe only Em5520ActionController's executeReduse / exitReduse switch them, so its own spawning does not). Read, NOT seen in a game.
+CFG.deadhide.dark = {}
+function CFG.deadhide.swarm_draw(go, on) CFG.molded.find_comp(go, "app.Em5520Think"):call("ChangeDrawGroupUpdaters", on) end
+function CFG.deadhide.swarm_dark(it)
+    if not tostring(it.rec and it.rec.name):match("^[Ee]m5520") then return end
+    CFG.deadhide.swarm_draw(it.go, false)
+    CFG.deadhide.dark[it.go:get_address()] = it
+    CFG.deadhide.n.swarms_dark = (CFG.deadhide.n.swarms_dark or 0) + 1
+end
+function CFG.deadhide.swarm_tick(now)
+    local D = CFG.deadhide
+    if next(D.dark) == nil then return end
+    if CFG.busy and CFG.busy.busy then D.dark = {} return end
+    if now - (D.dark_at or -100) < 0.25 then return end
+    D.dark_at = now
+    for a, it in pairs(D.dark) do
+        local ok, gone = pcall(function()
+            if it.go:call("get_Valid") ~= true then return true end
+            if it.go:call("get_UpdateSelf") ~= true or enemy_is_dead(it.rec) then return false end
+            D.swarm_draw(it.go, true)
+            D.n.swarms_back = (D.n.swarms_back or 0) + 1
+            return true
+        end)
+        if not ok or gone then D.dark[a] = nil end
+    end
+end
 function CFG.deadhide.mark(rec, why, c)
     local D = CFG.deadhide
     if type(rec) ~= "table" or #D.list >= 40 then return end
@@ -11048,6 +11076,7 @@ function CFG.deadhide.falling(name, go) -- the crawler and the ordinary one: doe
 end
 function CFG.deadhide.update(now)
     local D = CFG.deadhide
+    pcall(D.swarm_tick, now) -- (13.104)
     if #D.list == 0 then return end
     if CFG.busy and CFG.busy.busy then D.list = {} return end -- a load takes the bodies with it: never touch them while it runs
     local keep = {}
@@ -11079,6 +11108,7 @@ function CFG.deadhide.update(now)
                 if it.fell then D.n.fell = (D.n.fell or 0) + 1 end
                 if pcall(it.go.call, it.go, "set_DrawSelf", false) then
                     D.n.hidden = D.n.hidden + 1
+                    pcall(D.swarm_dark, it) -- (13.104)
                     local okb, bug = pcall(D.free_bug, it) -- (13.59)
                     if not (okb and bug == true) then pcall(function() -- (13.41) hidden is not gone: its collision goes too
                         local col = it.go:call("getComponent(System.Type)", sdk.typeof("via.physics.Colliders"))
@@ -11096,7 +11126,7 @@ end
 function CFG.deadhide.report()
     local D = CFG.deadhide
     -- (12.70) the 7 Dec files had no "dead_copies" at all: only plain numbers and text are written now
-    return { marked = D.n.marked, hidden = D.n.hidden, alive = D.n.alive, failed = D.n.failed, waiting = #D.list, came_back = D.n.came_back, left_lying = D.n.fell, bugs_freed = D.n.bugs_freed, bugs_free = D.n.bugs_free, bugs_named = D.n.bugs_named, molded_freed = D.n.molded_freed, molded_named = D.n.molded_named, rescued = D.n.rescued, last = D.last, about = "12.69: a copy the game counts dead but that still stands is hidden HIDE_S after its kill" }
+    return { marked = D.n.marked, hidden = D.n.hidden, alive = D.n.alive, failed = D.n.failed, waiting = #D.list, came_back = D.n.came_back, left_lying = D.n.fell, bugs_freed = D.n.bugs_freed, bugs_free = D.n.bugs_free, bugs_named = D.n.bugs_named, swarms_dark = D.n.swarms_dark, swarms_back = D.n.swarms_back, molded_freed = D.n.molded_freed, molded_named = D.n.molded_named, rescued = D.n.rescued, last = D.last, about = "12.69: a copy the game counts dead but that still stands is hidden HIDE_S after its kill" }
 end
 
 -- (13.49, 22 Dec, the testers: "molded don't flinch") A MOLDED'S CLIP CAN BE A TREE THAT CHOOSES ONE. 40/100 is no clip: it looks at where he was hit, from which side and how hard (variables of the
@@ -11190,7 +11220,9 @@ enemy.GRABBERS = {
 }
 -- (13.86) A HOLD THAT LEAVES ME UNDER THE MAP (seen once in the test: a pull through the ceiling where there is no hole, then 85 m down for good): until 12 s after a grab, more than BELOW_M under the
 -- place where it took me puts me back there.
-enemy.grab_net = { BELOW_M = 15, AFTER_S = 45, n = 0 }
+-- (13.104, 28 Dec, a tester: "Sometimes Marguerite's overhead grab sends the joiner flying above the map") AND ABOVE IT: only a fall was caught. What sends the player up is NOT known (no file has that moment);
+-- the hold must be over, and the player more than ABOVE_M higher (two floors of the greenhouse are less) at two looks in a row. `highest` in the report says how far up a hold ever left somebody.
+enemy.grab_net = { BELOW_M = 15, ABOVE_M = 10, AFTER_S = 45, n = 0, highest = 0 }
 function enemy.grab_net.start(now)
     local pl = player_object()
     local x, y, z = give.player_pose(pl)
@@ -11203,11 +11235,15 @@ function enemy.grab_net.tick(now)
     if now > C.till then enemy.grab_net.cur = nil return end
     local pl = player_object()
     local x, y = give.player_pose(pl)
-    if not y or y > C.y - enemy.grab_net.BELOW_M then return end
+    if not y then return end
+    local up = y - C.y
+    if enemy.grab_local then up = 0 elseif up > enemy.grab_net.highest then enemy.grab_net.highest = up end -- (13.104)
+    C.high = up > enemy.grab_net.ABOVE_M and (C.high or 0) + 1 or 0
+    if C.high < 2 and y > C.y - enemy.grab_net.BELOW_M then return end
     if CFG.guard and CFG.guard.why(now) then return end
     enemy.grab_net.cur, enemy.grab_net.n = nil, enemy.grab_net.n + 1
     pcall(CFG.tp.place, pl, C.x, C.y + 0.1, C.z)
-    say(string.format("the grab left me %.0f m under the place where it took me: put back there", C.y - y))
+    say(string.format("the grab left me %.0f m %s the place where it took me: put back there", math.abs(C.y - y), y > C.y and "above" or "under"))
 end
 function enemy.grabber(name) return enemy.GRABBERS[tostring(name):sub(1, 6):lower()] end
 function enemy.grab_part(go, name) return go:call("getComponent(System.Type)", sdk.typeof(enemy.grabber(name).grapple)) end
@@ -11995,6 +12031,37 @@ function enemy.die_here.step(root, e, now)
     return true
 end
 
+-- (13.104, 28 Dec, two testers: "the joiner sees the boss suddenly lock into a fixed pose when it dies ... standing in the same spot for a long time": Jack at the start, Jack in the bathroom) HE DIED WHILE MY COPY WAS
+-- NOT THE HOST'S. For an event of my game, or a grab of his on me, my copy gets its own AI back; afterwards only a LIVING enemy was taken over again. PROVEN in two copies: the host's Jack died 1.5 s into an event at
+-- the joiner's: he lay there (head 0.15 m up), the joiner's stood in 10/32 for good (head 1.78 m up). Now he is taken over again when that is over, put where the host's lies, and has the host's death clip.
+-- Only house Jack: both of Marguerite's have die_here above, Mia's and chainsaw Jack's deaths have rules of their own. Not one my level has put away, and not one that died here himself.
+enemy.fallen = { FAMS = { em3000 = true }, SEEN_S = 90, MOST = 4, HOLD_S = 8, m = {}, n = 0 }
+function enemy.fallen.put(d, e, now)
+    d.xf:call("set_Position", Vector3f.new(e.rx, e.ry, e.rz))
+    local x, y, z, w = e.rqx or e.qx, e.rqy or e.qy, e.rqz or e.qz, e.rqw or e.qw
+    if x and w then d.xf:call("set_EulerAngle", Vector3f.new(0, math.atan(2 * (x * z + w * y), 1 - 2 * (x * x + y * y)), 0)) end
+    d.moved_at, d.hx, d.hy, d.hz = now, e.rx, e.ry, e.rz
+end
+function enemy.fallen.step(root, e, now)
+    local F = enemy.fallen
+    if not e or e.inactive or not F.FAMS[tostring(CFG.ids and CFG.ids.family(root.name) or "")] then return end
+    local r = F.m[root.name]
+    if not r then r = { n = 0 } F.m[root.name] = r end
+    if e.alive then r.alive_at, r.n = now, 0 return end
+    -- (put there once he lay 1.3 m off, SEEN: held there while he falls, as a living one is)
+    if r.took and enemy.driven[root.name] == r.took and now - r.took_at < F.HOLD_S and e.rx then F.put(r.took, e, now) return end
+    if enemy.driven[root.name] or not r.alive_at or now - r.alive_at > F.SEEN_S or r.n >= F.MOST or not e.rx then return end
+    if CFG.busy and CFG.busy.busy then return end
+    if root.go:call("get_UpdateSelf") ~= true or root.go:call("get_DrawSelf") ~= true or enemy_is_dead(root) then return end
+    r.n, F.n = r.n + 1, F.n + 1
+    start_driving(root.name, root)
+    local d = enemy.driven[root.name]
+    if not d then return end
+    r.took, r.took_at = d, now
+    F.put(d, e, now)
+    enemy_note(string.format("%s: the host's died while mine was not his (an event or a grab): taken over again, he falls as the host's (%d)", root.name, F.n))
+end
+
 ----------------------------------------------------------------------------------------------
 -- (12.172, 18 Dec, the owner chose "each game runs its own Eveline": "It doesnt let me shoot her tentacle on my leg because it isnt there, the tentacles arent synced ... she still doesnt
 -- change in step properly") EVELINE'S LAST FIGHT: EVERY GAME RUNS ITS OWN. The 12.170 files: the joiner's Em8940 played the host's clips, so its own phase changes never ran, and its own
@@ -12535,6 +12602,7 @@ local function enemy_update(now, dt)
         if e and e.alive and not e.inactive and root.spawn and state.role ~= "host" and tostring(root.name):match("^[Ee]m5") and CFG.molded.copies[root.name] then pcall(CFG.pool.follow, root, e, now) end
         -- (10.15) a Molded out of its pool (root.spawn) is not moved here: a position set on a pooled body is undone, and switching its components off broke
         -- the Molded for the other mod. CFG.molded (its own switch) takes those out of the pool first.
+        if e and not root.spawn and state.role ~= "host" then pcall(enemy.fallen.step, root, e, now) end -- (13.104)
         if e and e.alive and not e.inactive and not root.spawn then
             -- (12.93, 11 Dec, the owner: "mia walked off infinitely like the old version after death") A NEW BODY AFTER A LOAD IS TAKEN OVER AGAIN. The joiner's file: after the reload at
             -- 1570 the game made a new Em2000 (the probe: "enemy appears/gone: Em2000"), but enemy.driven still held the OLD body, so the moves, the wake and the switched-off AI were all
@@ -52555,7 +52623,7 @@ function A.report()
     return { about = "12.76: the host's enemies can go for the other player's stand-in object (setTarget + updateTarget skipped); guesswork", on = A.on, status = A.status,
         object = A.go ~= nil, players_3_4 = A.mp.n, real_grabs = { on = A.rg.on, counts = A.rg.n, last_error = A.rg.last_error }, no_grab = { hooked = A.ng.hooked, counts = A.ng.n, last_error = A.ng.last_error }, aiming_at = A.using, picks = picks, hooked = A.hooked, n = A.n, last_error = A.last_error, lines = A.lines, strikes = A.strikes, mutated_jack = { counts = A.mj.n, last_error = A.mj.last_error },
         chainsaw_jack = { on = A.cj.on, ready = A.cj.ready, counts = A.cj.n, last_kept_because = A.cj.last_why, last_error = A.cj.last_error }, -- (13.22)
-        under_floor_log = A.ud.log, jack_statue = A.st.n, jack_stuck = A.jstuck.log, boss_death_log = A.bd.log, boss_death = A.bd and A.bd.last or nil, -- (12.109)
+        under_floor_log = A.ud.log, jack_statue = A.st.n, jack_stuck = A.jstuck.log, boss_death_log = A.bd.log, taken_back_dead = enemy.fallen.n, boss_death = A.bd and A.bd.last or nil, -- (12.109)
         grab_study = (function() local ok, g = pcall(A.grab_study_report) return ok and g or tostring(g) end)(), -- (12.125)
         attack_study = A.att and A.att.recs or nil, marguerite_on_the_tape = A.ff.report(), -- (12.133; 13.13)
         insects_desire = { hooked = A.desire.hooked, counts = A.desire.n, last_error = A.desire.last_error }, -- (13.9999)
@@ -65535,22 +65603,34 @@ function B.job(f) CFG.marg.jobs[#CFG.marg.jobs + 1] = f end
 function B.send(what, name) net_send(B.MSG, what .. "|" .. name) B.n.told = B.n.told + 1 end
 B.seen_alive = {}
 function B.nest_id(name) return tostring(name):match("^[Ee]m551%d_(%x+)$") end
+-- (13.104, 28 Dec, two testers' files: "the flamethrower kept burning her, but she didn't catch fire") MARGUERITE'S FLAMES, both of hers. Only the small ones were ever looked at here, so neither game told
+-- the other that she burns. ONLY THE LOOK of it: read in re7.exe, her own onSlipFireStart does more than the one all enemies share (Em3600: her thoughts go to another mode; Em3100: an action is
+-- ordered), and that is for the game whose fire it is. So the shared one is called, by its own address.
+function B.marg(name) return tostring(name):match("^[Ee]m3[16]00$") ~= nil end
+function B.fire_call(name, ac, sig, ...)
+    if not B.marg(name) then return ac:call(sig, ...) end
+    return sdk.find_type_definition("app.EnemyActionController"):get_method(sig):call(ac, ...)
+end
 -- name -> body: the host's own enemies, the joiner's copies of them
 function B.bodies()
     local out = {}
     if state.role == "host" then
-        for _, r in ipairs(enemy.roots or {}) do if r.go and CFG.mold.small(r.name) then out[r.name] = r end end
+        for _, r in ipairs(enemy.roots or {}) do if r.go and (CFG.mold.small(r.name) or B.marg(r.name)) then out[r.name] = r end end
     else
+        for _, r in ipairs(enemy.local_roots or {}) do if r.go and not r.spawn and B.marg(r.name) then out[r.name] = r end end -- (13.104)
         for _, r in ipairs(enemy.local_roots or {}) do if r.go and r.spawn and B.nest_id(r.name) then out[r.name] = r end end -- (13.12) the nests my own game runs while we are apart
         for name, c in pairs(CFG.molded.copies) do out[name] = c end
     end
     return out
 end
 B.parts = {} -- body address -> its action controller (looking through the components four times a second for every body would cost frames)
+-- (13.104, SEEN in two copies) THE WRONG PART ON MARGUERITE: any name ending in ActionController would do, and the first one on her is app.CommandActionController. So nothing here ever knew that she burns, and the
+-- 13.9999 rule for the joiner's burning damage on her (HIT.my_fire) never let one bite through: 620 of them were left out in the testers' file.
+B.AC = "^app%.[CH89]*Em%d+ActionController$"
 function B.ac(go)
     local a = go:get_address()
     local ac = B.parts[a]
-    if ac == nil then ac = CFG.molded.find_comp(go, "app.EnemyActionController", "ActionController$") or false B.parts[a] = ac end
+    if ac == nil then ac = CFG.molded.find_comp(go, "app.EnemyActionController", B.AC) or false B.parts[a] = ac end
     return ac or nil
 end
 function B.nest_parts(go)
@@ -65564,7 +65644,7 @@ function B.light(name, go)
     local info = dc and dc:call("newFakeDamageInfo", 0.0, player_object(), go)
     if not info then return end
     pcall(function() info:call("get_AttackUserData"):set_field("Attribute1", 16) end) -- (attribute 36, fire: lets the flames on its parts)
-    ac:call("onSlipFireStart(app.Collision.HitController.DamageInfo)", info)
+    B.fire_call(name, ac, "onSlipFireStart(app.Collision.HitController.DamageInfo)", info)
     ac:get_field("slipWorks"):call("get_Item", 0):call("set_isActive", false) -- (0 = fire: only the look of it, no damage)
     B.shown[name] = { go = go, at = os.clock() }
     B.n.lit = B.n.lit + 1
@@ -65577,7 +65657,7 @@ function B.put_out(name)
     B.job(function()
         if s.go:call("get_Valid") == false then return end
         local ac = B.ac(s.go)
-        if ac and ac:call("get_isSlippingFire") ~= true then ac:call("onSlipFireEnd") B.n.put_out = B.n.put_out + 1 end
+        if ac and ac:call("get_isSlippingFire") ~= true then B.fire_call(name, ac, "onSlipFireEnd") B.n.put_out = B.n.put_out + 1 end
     end)
 end
 function B.nest_gone(name, go) -- (inside the game's turn, right after my copy was killed)
@@ -65707,7 +65787,7 @@ function B.update(now)
     if not ok then B.n.errors, B.last_error = B.n.errors + 1, tostring(err):sub(1, 140) end
 end
 function B.report()
-    return { about = "13.8: which enemies burn, the nests' layers, destroyed nests", on = B.on, counts = B.n, last_error = B.last_error, log = B.lines, layers = B.layer, dead_here = B.dead, dead_there = B.theirs }
+    return { about = "13.8: which enemies burn (13.104: Marguerite too), the nests' layers, destroyed nests", on = B.on, counts = B.n, last_error = B.last_error, log = B.lines, layers = B.layer, dead_here = B.dead, dead_there = B.theirs }
 end
 end
 ----------------------------------------------------------------------------------------------
