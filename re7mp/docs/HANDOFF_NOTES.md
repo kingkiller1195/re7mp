@@ -1,5 +1,9 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.112 (28 Dec 2026): the photo card without its frame
+
+The owner did not like the border: the picture fills the card, the name stands under it. Seen in the preview. The plan for unlockable characters is in docs/UNLOCKS.md (nothing built).
+
 ## 13.111 (28 Dec 2026): a photo beside the character list
 
 The owner: "for the character select we should have pictures for each character when you go over them". `draw_char_photo` in `src/gui_look.inl`: the card follows the mouse over the list and shows the chosen character otherwise. This program carries no pictures of the games' characters: it shows the player's own from `portraits` beside the launcher (`<key>.png` / `.jpg`, keys of `character.hpp`; "Add your own pictures..." opens it and writes `names.txt`), else a plain figure drawn by code.

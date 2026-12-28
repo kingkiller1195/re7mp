@@ -531,12 +531,10 @@ void draw_char_photo(const DRAWITEMSTRUCT* d) {
     const BannerArt& art = any ? none : portrait(all[at].key);
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
         fill_box(dc, 0, 0, w, h, pal.window);
-        const int ph = std::min(h - S(6), w * 5 / 4), pw = std::min(w - S(4), ph * 4 / 5), cap = S(66), m = S(12);  // the photo's paper
-        const RECT in{m, m + S(4), pw - m, ph - cap};
+        const int ph = std::min(h - S(6), w * 5 / 4), pw = std::min(w - S(4), ph * 4 / 5), cap = S(64);  // (13.112) no frame: the picture fills the card, the name is under it
+        const RECT in{0, 0, pw, ph - cap};
         const int iw = in.right - in.left, ih = in.bottom - in.top;
         if (iw < S(40) || ih < S(40)) return;
-        fill_box(dc, S(4), S(8), pw + S(4), ph + S(4), shade(pal.window, g.dark ? -10 : -26));
-        fill_box(dc, 0, S(4), pw, ph, 0xEFE7D0);
         if (art.ok()) {  // the middle of the picture, as much as fits the frame
             const double k = std::min(static_cast<double>(art.w) / iw, static_cast<double>(art.h) / ih);
             const int sw = static_cast<int>(iw * k), sh = static_cast<int>(ih * k), sx = (art.w - sw) / 2, sy = (art.h - sh) / 5;
@@ -563,9 +561,9 @@ void draw_char_photo(const DRAWITEMSTRUCT* d) {
             });
             put_text(dc, g_lf.tiny, 0xA8A79E, any ? L"Whoever the story needs" : L"No picture yet", RECT{in.left, in.bottom - S(26), in.right, in.bottom}, DT_CENTER | DT_VCENTER);
         }
-        fill_box(dc, pw / 2 - S(34), 0, pw / 2 + S(34), S(15), 0xD8CFAE);  // a strip of adhesive tape holds it
-        put_text(dc, g_lf.card, 0x1C1A17, name, RECT{m, ph - cap + S(6), pw - m, ph - cap + S(34)}, DT_LEFT | DT_VCENTER);
-        put_text(dc, g_lf.tiny, 0x4B463B, extra.empty() ? std::wstring(L"Evidence no. ") + std::to_wstring(at) : extra, RECT{m, ph - cap + S(34), pw - m, ph - S(8)}, DT_LEFT | DT_VCENTER);
+        fill_box(dc, 0, ph - cap, pw, ph - cap + S(3), pal.accent_re7);
+        put_text(dc, g_lf.start, pal.text, name, RECT{0, ph - cap + S(8), pw, ph - cap + S(38)}, DT_LEFT | DT_VCENTER);
+        put_text(dc, g_lf.tiny, pal.muted, extra.empty() ? std::wstring(L"Evidence no. ") + std::to_wstring(at) : extra, RECT{0, ph - cap + S(38), pw, ph}, DT_LEFT | DT_VCENTER);
     });
 }
 

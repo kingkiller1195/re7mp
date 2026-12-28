@@ -10,7 +10,7 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 28 Dec, Claude B: 13.111, NOT released: a photo beside the character list. Next free: 13.112, alpha 87 (ask), message kind 96.
+### 28 Dec, Claude B: 13.111 and 13.112, NOT released: a photo beside the character list. Next free: 13.113, alpha 87 (ask), message kind 96.
 
 ### 28 Dec, Claude B: 13.110, NOT released: messages keep their order after a reconnect. (next free: above)
 
