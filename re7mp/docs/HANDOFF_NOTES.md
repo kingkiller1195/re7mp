@@ -1,5 +1,10 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.139 (29 Dec 2026): the infected Zoe's photo on the Character page
+
+NOT released, only on the branch. The owner sent a picture of the card: "why does zoe look like this?" Her photo was taken much closer than the other 23, so the card cut off her mouth, neck and the crystals there. `photo_cut` (`character_card.hpp`): her strip is taken from the bottom of the photo; the very small pictures show all of it. The cut was looked at in a drawing of the same numbers, not in the launcher's own window.
+- **Open:** she is pale, nearly see-through. Pale and with crystals is how End of Zoe has her (`em6800`); whether the story sets how far she is crystallised, and our copy misses it, is NOT known. Needs one screenshot of our body and one of the real Zoe near the start of End of Zoe. A photo from as far away as the others would be better too (`private-tests/twin`).
+
 ## 13.138 (29 Dec 2026): the tests that failed by chance (and the bug behind one of them), the BioRand seed kept with a co-op save, a connection log
 
 Released as v0.13 alpha 95 (29 Dec, the owner: "merge 13.138 into alpha and release alpha 95"). **NOT run in a game.** The owner: "yes start on the release tests, BioRand warning and connection log".

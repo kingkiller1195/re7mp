@@ -135,7 +135,7 @@ void draw_sticker(HDC dc, int x, int y, int size, int which, uint32_t behind, bo
 void draw_picture(HDC to, int left, int top, int side, const std::string& key, bool open = true) {
     const BannerArt& art = portrait(key);
     if (side < 4 || !art.ok()) return;
-    const bool close = side < S(56) && art.w == 512 && art.h == 512;  // ours, very small: only the face
+    const bool close = side < S(56) && art.w == 512 && art.h == 512 && !photo_is_close(key, true);  // ours, very small: only the face
     const int e = std::max(1, side / 22), in = side - 2 * e, cut = close ? 300 : std::min(art.w, art.h), sx = (art.w - cut) / 2, sy = close ? 34 : (art.h - cut) / 5;
     fill_box(to, left, top, left + side, top + side, open ? 0xF4F1E8 : 0x4A4D54);
     if (!open) return fill_box(to, left + e, top + e, left + e + in, top + e + in, 0x1B1C20);

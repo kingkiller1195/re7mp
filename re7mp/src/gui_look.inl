@@ -600,7 +600,7 @@ void draw_char_photo(const DRAWITEMSTRUCT* d) {
         if (ih < S(60)) return;
         if (art.ok()) {  // the picture fills the box; what does not fit is cut off (little at the top, where a face is)
             const double k = std::min(static_cast<double>(art.w) / w, static_cast<double>(art.h) / ih);
-            const int sx = (art.w - static_cast<int>(w * k)) / 2, sy = (art.h - static_cast<int>(ih * k)) / 5;
+            const int sx = (art.w - static_cast<int>(w * k)) / 2, sy = static_cast<int>((art.h - ih * k) * photo_cut(key, art.w == 512 && art.h == 512));  // (13.139)
             BITMAPINFO bi{};
             bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
             bi.bmiHeader.biWidth = art.w;

@@ -32,6 +32,10 @@ inline const char* char_group_name(CharGroup g) {
         default: return "Unidentified";
     }
 }
+// (13.139) Our photo of the infected Zoe (512 x 512) was taken much closer than the other 23: the cut that suits them took her mouth and the crystals on her neck away (the owner: "why does zoe look like
+// this?"). Where the card's strip of a photo begins, 0 = at the top, 1 = as far down as it goes; `ours`: not a player's own picture.
+inline bool photo_is_close(const std::string& key, bool ours) { return ours && key == "zoe_infected"; }
+inline double photo_cut(const std::string& key, bool ours) { return photo_is_close(key, ours) ? 1.0 : 0.2; }
 struct CharCard { std::string others, you, note; };
 // `friend_mode`: the choice is what Ethan's friend looks like, and you stay as you are.
 inline CharCard char_card(const std::string& key, bool friend_mode) {
