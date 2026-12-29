@@ -2005,12 +2005,12 @@ function CFG.friend.panel()
             for fam, n in pairs(fr.ammo) do am[#am + 1] = string.format("%s %d", fam, n) end
             table.sort(am)
             imgui.text("   ammo: " .. (#am > 0 and table.concat(am, ", ") or "none"))
-            if fr.health then imgui.text(string.format("   its health: %d / %d (%d%%)%s", fr.health.hp, fr.health.max, fr.health.percent, fr.health.down and "   DOWN: F8 within 3 m, or a heal" or "")) end
+            if fr.health then imgui.text(string.format("   its health: %d / %d (%d%%)%s", math.floor(fr.health.hp), math.floor(fr.health.max), fr.health.percent, fr.health.down and "   DOWN: F8 within 3 m, or a heal" or "")) end
             local st = fr.stats
             imgui.text(string.format("Shots %d (hit %d, not taken %d), damage dealt %d, killed %d, ammo used %d, reloads %d, out of ammo %d times, no gun %d times",
-                st.shots, st.hits, st.failed, st.damage_dealt, st.kills, st.ammo_used, st.reloads, st.out_of_ammo, st.no_gun))
+                st.shots, st.hits, st.failed, math.floor(st.damage_dealt), st.kills, st.ammo_used, st.reloads, st.out_of_ammo, st.no_gun))
             imgui.text(string.format("Healed itself %d (stopped %d, nothing to use %d). Enemies hurt it %d times for %d in all; it went down %d times.", st.heals, st.heals_stopped,
-                st.no_heal_item, st.hurts, st.damage_taken, st.times_down))
+                st.no_heal_item, st.hurts, math.floor(st.damage_taken), st.times_down))
             if fr.exe_older_than_10_8 then imgui.text("The exe is older than 10.8: it could not take an exact health, so a heal may not show. Rebuild re7mp.exe.") end
             imgui.text("Last: " .. tostring(fr.last))
             if fr.last_said then imgui.text("It last said: " .. tostring(fr.last_said)) end

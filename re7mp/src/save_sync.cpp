@@ -297,6 +297,8 @@ bool CoopManifest::save(const std::string& last_event, bool enabled, const std::
         std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
         if (!f) return false;
         f << s;
+        f.close();
+        if (!f) return false;
     }
     fs::rename(tmp, path_, ec);
     return !ec;
@@ -599,7 +601,11 @@ bool write_save_file(const fs::path& save_dir, int slot, const std::vector<uint8
         std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
         if (!f) return false;
         f.write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
-        if (!f) return false;
+        f.close();  // (13.135) the last part is only written now: on a full disk a save that was cut short got the real name
+        if (!f) {
+            fs::remove(tmp, ec);
+            return false;
+        }
     }
     fs::rename(tmp, final_path, ec);
     return !ec;

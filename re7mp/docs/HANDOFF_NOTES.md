@@ -1,5 +1,27 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.135 (29 Dec 2026): the code review: messages that got lost, and six smaller faults
+
+On the branch `claude/exciting-mccarthy-pel6mj`, NOT merged into `alpha`, NOT released, **NOT run in a game** (no PC at hand). All of it was found by reading, none of it comes from a report. The whole review, the ideas for the bug list and the plans: `docs/REVIEW_2026-12-29.md`.
+
+| What | Proven how | Changed |
+|---|---|---|
+| **Messages lost while a game stands still in a load.** The launcher confirms a message at once, then kept only the newest 64 for the game. A gun's moving parts alone are up to 36 a second: two seconds without a read pushed doors, items and story steps out, for good, uncounted. **How often it happened in real play is NOT known** | read; `test_inbox`, `test_frozen_game` (two launchers, 200 messages while one game reads nothing: all arrive, in order) | the script says how far it has read (`got`, `gotep` in `re7mp_msg_out.json`), only that is thrown away; the file still holds 64, the oldest unread first (`src/inbox.hpp`). Kinds 51, 62, 65 are left out first when older than 4 s (`late` in `CFG.mp.ROUTES`). An older script or launcher on this PC works as before |
+| **The script's own outbox kept 32**: more than that between two writes and the oldest never left | read; `tools/lua_13135_messages.py` | one leaves only after 1 s in the file; 16 are kept in quiet play (a smaller file); a failed write is tried again |
+| **The shared item box cut its message at 180 letters**: about nine kinds of item changed in one visit and the last ones never reached the other box, or came as "+1" instead of "+10" | read; same test | as many messages as it takes (`CFG.ibox.tell`) |
+| **A friend on the title screen locked the other player out of every door and item.** "GUI_menu" is the title's own menu, and it was told like the pause menu, every 2 s | the line was seen on 26 Dec (13.9995), the rest is read | nothing is told from the title or obeyed for it (`CFG.mlock`) |
+| Update that fails at the last step put back `.old`, which may be the launcher of the update before, or nothing | read; test | the one that ran a moment ago comes back; the last step is tried for 3 s too (a virus scanner looks at the new file) |
+| An update was installed without a check that it arrived whole | read; test | compared with GitHub's own SHA-256; no checksum given = as before |
+| A save received on a full disk could get its real name although it was cut short | read | the file is closed and checked first (`write_save_file`, `CoopManifest::save`) |
+| `%d` with a fraction throws in Lua 5.4; balancing makes health a fraction: enemy tags, the boss pool's note, the friend's page | read | whole numbers |
+| Players 3 and 4: the left hand's hold always played over the left hand's move (`a and nil or b` is always b) | read | written the right way round. LOOK at it: it was never seen right |
+| A box in the story panel was there twice (same id); game files are opened by their wide name on Windows (a game folder with foreign letters could not be written) | read | one box; `_wfopen` |
+
+- **Not changed on purpose:** character voices (kind 95) for players 3 and 4: the voice is played where the FIRST other player stands; it needs a sender in the message first.
+- **Tests:** the whole C++ suite (0 failures), the three script checks, `tools/lua_13135_messages.py` (new), the Windows launcher with zig.
+- **Read in the next report:** `debug.json`, `message_inbox_poll.lost`: `exe` and `here` should be 0; `longest_outbox` above 32 = the old script would have lost messages here; `worthless_by_then` = old gun parts left out; `cut_at_180_letters_by_kind` names every message that was too long.
+- **NOT tried:** everything, in a game. Look first at: doors and items used by one player while the other loads; a big item box visit; one player at the title while the other plays.
+
 ## 13.134 (29 Dec 2026): nobody else can use the creator's name
 
 Released as v0.13 alpha 92 (29 Dec), with 13.129 to 13.133. The owner: "but anyone could use my name in the name section, shall we just make it so that it uses their steam name?", and yes to both.

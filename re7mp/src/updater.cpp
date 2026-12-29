@@ -9,6 +9,7 @@
 #include <iterator>
 #include <sstream>
 
+#include "biorand_seed.hpp"  // sha256_hex
 #include "json_mini.hpp"
 #include "packet.hpp"  // crc32
 #include "zip_extract.hpp"
@@ -272,6 +273,7 @@ bool parse_release_list(const std::string& json, std::vector<ReleaseInfo>& out, 
                 if (const auto* z = a.get("size"); z && z->type == mini::Value::Type::Num && z->num > 0) {
                     ra.size = static_cast<uint64_t>(z->num);
                 }
+                if (const auto* d = a.get("digest"); d && d->type == mini::Value::Type::Str && d->str.size() == 7 + 64 && d->str.compare(0, 7, "sha256:") == 0) ra.sha256 = lower(d->str.substr(7));  // (13.135)
                 if (!ra.name.empty() && !ra.url.empty()) info.assets.push_back(std::move(ra));
             }
         }
@@ -369,6 +371,14 @@ UpdateCheck check_for_update(HttpClient& http, const std::string& current_versio
 
 namespace {
 
+}  // namespace
+bool asset_is_whole(const ReleaseAsset& a, const std::vector<uint8_t>& body, std::string& err) {
+    if (a.sha256.empty() || sha256_hex(body.data(), body.size()) == a.sha256) return true;
+    err = a.name + " did not arrive whole (it is not the file GitHub has), so nothing was changed. Try again";
+    return false;
+}
+namespace {
+
 // The shared part of fetch_new_exe and fetch_update_package. When the asset is a zip it is handed back in `zip_out`.
 bool fetch_exe_impl(HttpClient& http, const ReleaseInfo& r, std::vector<uint8_t>& exe, std::vector<uint8_t>* zip_out,
                     std::string& err, const Progress& progress) {
@@ -384,6 +394,7 @@ bool fetch_exe_impl(HttpClient& http, const ReleaseInfo& r, std::vector<uint8_t>
     }
     std::vector<uint8_t> body;
     if (!http.get(asset.url, body, err, progress)) return false;
+    if (!asset_is_whole(asset, body, err)) return false;  // (13.135)
     if (kind == AssetKind::Exe) {
         exe = std::move(body);
     } else {
@@ -480,7 +491,7 @@ bool fetch_update_package(HttpClient& http, const ReleaseInfo& r, UpdatePackage&
             if (!dest || !url_is_github(a.url)) continue;
             std::vector<uint8_t> b;
             std::string gerr;
-            if (http.get(a.url, b, gerr, nullptr) && b.size() <= kMaxScriptFile) *dest = as_string(b);
+            if (http.get(a.url, b, gerr, nullptr) && b.size() <= kMaxScriptFile && asset_is_whole(a, b, gerr)) *dest = as_string(b);
         }
     }
 
@@ -536,16 +547,30 @@ bool swap_in_new_exe(const fs::path& current_exe, const std::vector<uint8_t>& ex
         fs::remove(fresh, ec);
         return false;
     }
-    fs::rename(fresh, current_exe, ec);
-    if (ec) {
-        const std::string why = ec.message();
-        std::error_code ec2;
-        fs::rename(old, current_exe, ec2);  // put the working one back
-        fs::remove(fresh, ec2);
-        err = "could not move the new program into place: " + why;
-        return false;
+    return put_new_exe_in_place(fresh, current_exe, aside, err);
+}
+
+// (13.135) Two faults: the way back took ".old" although the running one may be in ".old1" (12.107, an ".old" that is still open): then the launcher of the update before came back, or none was
+// left at all. And only the step before was tried again: a virus scanner looks at the new file as well, that very moment.
+bool put_new_exe_in_place(const fs::path& fresh, const fs::path& current_exe, const fs::path& aside, std::string& err) {
+    std::error_code ec, ec2;
+    for (int i = 0; i < 12; ++i) {
+        ec.clear();
+        fs::rename(fresh, current_exe, ec);
+        if (!ec) return true;
+        if (!fs::exists(fresh, ec2)) break;  // gone (the scanner took it away): nothing to wait for
+        std::this_thread::sleep_for(std::chrono::milliseconds(250));
     }
-    return true;
+    for (int i = 0; i < 12; ++i) {  // put the working one back
+        ec2.clear();
+        fs::rename(aside, current_exe, ec2);
+        if (!ec2) break;
+        std::this_thread::sleep_for(std::chrono::milliseconds(250));
+    }
+    err = "could not move the new program into place: " + ec.message();
+    if (ec2) err += ". The launcher you had is now called " + aside.filename().u8string() + " in the same folder: give it its old name back";
+    fs::remove(fresh, ec2);
+    return false;
 }
 
 void cleanup_old_exe(const fs::path& current_exe) {

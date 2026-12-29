@@ -33,7 +33,6 @@ constexpr float kOrbitRadius = 3.0f;  // metres: the friend circles a spot at th
 constexpr const char* kLoopbackName = "Ethan's friend";  // (10.5; "Loopback Bot" before: the script knows both names)
 constexpr int kBotReadyDelayMs = 1500;  // how long the friend takes to "press ready" after you
 constexpr size_t kMaxPendingMessages = 256;  // (12.106: 64 filled in a few seconds while the other game loaded a tape, and every drop was logged)
-constexpr size_t kInboxSize = 64;
 using Clock = std::chrono::steady_clock;
 using std::chrono::milliseconds;
 using std::chrono::seconds;
@@ -365,9 +364,14 @@ void Engine::run() {
     std::deque<uint32_t> seen_msg_order;
     uint32_t seen_msg_session = 0;
     bool have_msg_session = false;
-    std::deque<InMessage> inbox;
-    uint64_t inbox_n = 0;
+    Inbox inbox;  // (13.135) inbox.hpp
+    uint64_t inbox_lost = 0;  // said in the log so far
+    Clock::time_point inbox_lost_at{};
     bool inbox_dirty = false;
+    const auto inbox_add = [&](InMessage m) {
+        inbox.push(std::move(m), std::chrono::duration_cast<milliseconds>(Clock::now().time_since_epoch()).count(), bridge.routes().late);
+        inbox_dirty = true;
+    };
     bool hooked = false, peer_active = false;
     int folder_said = -1;  // (13.119) what was logged about the co-op save folder: 1 in use, 0 not, -1 nothing yet
     Clock::time_point folder_looked{};
@@ -946,7 +950,9 @@ void Engine::run() {
         // 1c. Reliable messages (chat, pings, item events...) from the Lua script -> peer, resent until acked.
         after_reconnect();  // (13.110) before anything newer
         std::vector<LocalMessage> lms;
-        if (bridge_due && bridge.poll_messages(lms)) {
+        const bool new_messages = bridge_due && bridge.poll_messages(lms);
+        if (uint64_t n = 0; bridge_due && bridge.script_got(session, n) && inbox.got(n)) inbox_dirty = true;  // (13.135) the next ones
+        if (new_messages) {
             for (auto& lm : lms) {
                 if (lm.kind == kMsgMark) lm.payload = std::to_string(my_slot());  // (13.9998) only the launcher knows which place this player has
                 rec_message(RecDir::Out, my_slot(), lm.kind, lm.payload);
@@ -1323,15 +1329,12 @@ void Engine::run() {
                         const bool live = rt.live.count(xk) > 0;  // (13.34)
                         if (!fwd && !live && !rt.up.count(xk)) continue;
                         InMessage im;
-                        im.n = ++inbox_n;
                         im.id = xid;
                         im.kind = xk;
                         fair_chat(xk, xp);  // (13.134)
                         im.payload = xp;
                         rec_message(RecDir::In, slot_of(from), xk, xp);  // (13.9998)
-                        inbox.push_back(std::move(im));
-                        if (inbox.size() > kInboxSize) inbox.pop_front();
-                        inbox_dirty = true;
+                        inbox_add(std::move(im));
                         ++st.messages_received;
                         if (fwd || live) {
                             if (fwd) log_world(xk, xp);  // (13.31; 13.34: a live one is not kept for later)
@@ -2476,15 +2479,12 @@ void Engine::run() {
                                 }
                             } else {
                             InMessage im;
-                            im.n = ++inbox_n;
                             im.id = m_id;
                             im.kind = m_kind;
                             fair_chat(m_kind, m_payload);  // (13.134)
                             im.payload = m_payload;
                             rec_message(RecDir::In, their_slot(), m_kind, m_payload);  // (13.9998)
-                            inbox.push_back(std::move(im));
-                            if (inbox.size() > kInboxSize) inbox.pop_front();
-                            inbox_dirty = true;
+                            inbox_add(std::move(im));
                             ++st.messages_received;
                             if (lobby.i_host() && bridge.routes().fwd.count(m_kind)) log_world(m_kind, m_payload);  // (13.31)
                             // (13.30) the first joiner changed the shared world: players 3 and 4 hear it from the host
@@ -2699,8 +2699,12 @@ void Engine::run() {
 
         // Hand received messages to the Lua script (retried if Lua happened to have the file open).
         if (inbox_dirty) {
-            const std::vector<InMessage> snapshot(inbox.begin(), inbox.end());
-            if (bridge.publish_messages(session, snapshot)) inbox_dirty = false;
+            if (bridge.publish_messages(session, inbox.window(), inbox.top(), inbox.lost(), inbox.skipped())) inbox_dirty = false;
+        }
+        if (inbox.lost() > inbox_lost && now - inbox_lost_at >= seconds(5)) {  // (13.135)
+            log("Your game has not read its messages for a long time: " + std::to_string(inbox.lost() - inbox_lost) + " of the oldest are gone.");
+            inbox_lost = inbox.lost();
+            inbox_lost_at = now;
         }
 
         watch_step("the state for the window");

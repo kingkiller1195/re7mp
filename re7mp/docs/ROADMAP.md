@@ -20,7 +20,7 @@ Outside the order: **21** (waits for the owner and the other modder, `MERGE_21.m
 ## Step 1: open in the main game before v0.13 stable
 
 - **Play first (v0.13 alpha 70 and 71):** 3 or 4 players over Radmin VPN; Mia at 125/125; her wall throw set off by the joiner, to the very end; stair throw, stairs button, fridge, bolt cutters; chainsaw Jack's toughness.
-- **Known open:** Jack's last grab in the garage when the host is out of his reach; the "GUI_menu" wait message in the title menu; some of Eveline's lines in the mine (HANDOFF_NOTES, "Mine"); players 3 and 4 are left out of Mia's stair throw.
+- **Known open:** Jack's last grab in the garage when the host is out of his reach; some of Eveline's lines in the mine (HANDOFF_NOTES, "Mine"); players 3 and 4 are left out of Mia's stair throw.  (The "GUI_menu" wait message: changed in 13.135, not seen in a game yet.)
 - The owner's bug list and the newest entries of `HANDOFF_NOTES.md` hold the rest.
 
 ## Step 2 (parked until v0.13 stable is out): what the DLC playtests should look at first

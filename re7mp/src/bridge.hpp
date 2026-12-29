@@ -6,8 +6,8 @@
 //   re7mp_in.json       engine -> Lua   remote pose+name  {seq,x,y,z,qx,qy,qz,qw,flags,recv_count,name,transport,role,exe,proto}
 //   re7mp_evt_out.json  Lua -> engine   event to send     {id,type,arg}
 //   re7mp_evt_in.json   engine -> Lua   event received    {session,id,type,arg}
-//   re7mp_msg_out.json  Lua -> engine   messages to send   {msgs:[{id,k,p}, ...]}   (ring of the last ~32)
-//   re7mp_msg_in.json   engine -> Lua   messages received  {epoch,msgs:[{n,id,k,p}, ...]}  (ring of the last ~64)
+//   re7mp_msg_out.json  Lua -> engine   messages to send   {msgs:[{id,k,p}, ...],routes,got,gotep}   (got = the script has read the inbox of run gotep up to n = got; see inbox.hpp)
+//   re7mp_msg_in.json   engine -> Lua   messages received  {epoch,top,lost,skipped,msgs:[{n,id,k,p}, ...]}  (64 at most, oldest unread first)
 //   re7mp_state_out.json Lua -> engine  latest state blob  {seq,p}   p = text, <= 3000 bytes (enemy snapshot)
 //   re7mp_state_in.json  engine -> Lua  latest state blob received  {seq,n,p}   n = how many have arrived
 //
@@ -30,6 +30,7 @@
 #include <system_error>
 #include <vector>
 
+#include "inbox.hpp"
 #include "json_mini.hpp"
 #include "packet.hpp"
 #include "version.hpp"
@@ -65,6 +66,7 @@ struct MessageRoutes {
     std::set<uint16_t> up;   // a joiner's report: the host takes it, nobody else gets it
     std::set<uint16_t> live; // (13.34) passed on like fwd, but never played again to a player who joins later (deaths, retries, revives)
     std::set<uint16_t> once; // (13.55) sent one time and never again (a VR player's hands, about 15 a second: a late one is worthless); where it goes is still up to the lists above
+    std::set<uint16_t> late; // (13.135) worthless when late: left out first when the game has not read for a while (inbox.hpp)
     bool have = false;
 };
 
@@ -83,13 +85,6 @@ struct LocalTeam {  // (13.28) Lua -> engine, only in a lobby of 3 or 4: my heal
     uint64_t lua_seq = 0;
     float hp = 0, max = 0;
     bool down = false, dead = false;
-};
-
-struct InMessage {  // engine -> Lua
-    uint64_t n = 0;  // delivery number in this engine run; Lua processes each n once
-    uint32_t id = 0;
-    uint16_t kind = 0;
-    std::string payload;
 };
 
 class FileBridge {
@@ -190,8 +185,17 @@ public:
             fill("up", nr.up);
             fill("live", nr.live);
             fill("once", nr.once);
+            fill("late", nr.late);
             nr.have = true;
             routes_ = std::move(nr);
+        }
+        {   // (13.135) how far the script has read the inbox
+            const mini::Value *g = root.get("got"), *ge = root.get("gotep");
+            if (g && ge && g->type == mini::Value::Type::Num && ge->type == mini::Value::Type::Num && g->num >= 0 && g->num < 9e15 && ge->num >= 0 && ge->num <= 4294967295.0) {
+                got_ = static_cast<uint64_t>(g->num);
+                got_epoch_ = static_cast<uint32_t>(ge->num);
+                have_got_ = true;
+            }
         }
         const mini::Value* msgs = root.get("msgs");
         if (!msgs || msgs->type != mini::Value::Type::Arr) return false;
@@ -312,8 +316,8 @@ public:
         return write_atomic("re7mp_state_in.tmp", "re7mp_state_in.json", s.c_str());
     }
 
-    bool publish_messages(uint32_t epoch, const std::vector<InMessage>& msgs) {
-        std::string s = "{\"epoch\":" + std::to_string(epoch) + ",\"msgs\":[";
+    bool publish_messages(uint32_t epoch, const std::vector<InMessage>& msgs, uint64_t top = 0, uint64_t lost = 0, uint64_t skipped = 0) {
+        std::string s = "{\"epoch\":" + std::to_string(epoch) + ",\"top\":" + std::to_string(top) + ",\"lost\":" + std::to_string(lost) + ",\"skipped\":" + std::to_string(skipped) + ",\"msgs\":[";
         for (size_t i = 0; i < msgs.size(); ++i) {
             if (i) s += ",";
             s += "{\"n\":" + std::to_string(msgs[i].n) + ",\"id\":" + std::to_string(msgs[i].id) +
@@ -432,19 +436,30 @@ private:
     bool write_atomic(const char* tmp_name, const char* final_name, const char* text) {
         const WatchCall watch("writing a game file");  // (13.103)
         (void)tmp_name;
-        std::FILE* f = std::fopen((dir_ / final_name).string().c_str(), "wb");
+#ifdef _WIN32
+        std::FILE* f = _wfopen((dir_ / final_name).c_str(), L"wb");  // (13.135) not .string(): a game folder with letters this Windows' code page does not have could not be written
+#else
+        std::FILE* f = std::fopen((dir_ / final_name).c_str(), "wb");
+#endif
         if (!f) return false;
         const size_t n = std::strlen(text);
         const bool ok = std::fwrite(text, 1, n, f) == n;
-        std::fclose(f);
-        return ok;
+        return std::fclose(f) == 0 && ok;
     }
 
 public:
     const MessageRoutes& routes() const { return routes_; }  // (13.30)
+    bool script_got(uint32_t epoch, uint64_t& n) const {  // (13.135) false: the script has not said it for this run
+        if (!have_got_ || got_epoch_ != epoch) return false;
+        n = got_;
+        return true;
+    }
 
 private:
     MessageRoutes routes_;
+    uint64_t got_ = 0;  // (13.135)
+    uint32_t got_epoch_ = 0;
+    bool have_got_ = false;
     std::filesystem::path dir_;
     Watch pose_out_, evt_out_, msg_out_, state_out_, team_out_, see_out_;
     double last_see_seq_ = 0;  // (13.9998)

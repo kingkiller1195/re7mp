@@ -82,6 +82,7 @@ struct ReleaseAsset {
     std::string name;
     std::string url;
     uint64_t size = 0;
+    std::string sha256;  // (13.135) GitHub's own checksum of the file (64 hex digits, "digest" in its list); empty when it gives none
 };
 
 struct ReleaseInfo {
@@ -174,6 +175,10 @@ bool fetch_update_package(HttpClient& http, const ReleaseInfo& r, UpdatePackage&
 // Replaces `current_exe` with `exe`: the running file is renamed to <name>.old (Windows allows renaming a running
 // program, not overwriting it) and the new one takes its place. On any failure the old file is put back.
 bool swap_in_new_exe(const std::filesystem::path& current_exe, const std::vector<uint8_t>& exe, std::string& err);
+// (13.135) the last step of it: `fresh` becomes `current_exe`; when that is refused `aside` (where the running one was moved to) goes back to its place.
+bool put_new_exe_in_place(const std::filesystem::path& fresh, const std::filesystem::path& current_exe, const std::filesystem::path& aside, std::string& err);
+// (13.135) is this the file GitHub has? Always true when it gave no checksum.
+bool asset_is_whole(const ReleaseAsset& a, const std::vector<uint8_t>& body, std::string& err);
 void cleanup_old_exe(const std::filesystem::path& current_exe);  // after a restart: removes <name>.old / <name>.new
 
 // ---- REFramework ----------------------------------------------------------------------------------

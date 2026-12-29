@@ -1414,6 +1414,92 @@ static void test_message_retransmission(const fs::path& tmp) {
     b.stop();
 }
 
+// ---- (13.135) messages for a game that stands still in a load ----------------------------------
+static void test_inbox() {
+    const std::set<uint16_t> late = {51};
+    const auto msg = [](uint16_t k) { InMessage m; m.kind = k; return m; };
+    Inbox old;  // a script that never says what it has read: the newest 64, as before
+    for (int i = 0; i < 200; ++i) old.push(msg(3), 0, late);
+    CHECK(old.window().size() == 64 && old.window().front().n == 137 && old.window().back().n == 200 && old.top() == 200);
+    Inbox b;
+    CHECK(!b.got(0));
+    for (int i = 0; i < 200; ++i) b.push(msg(3), 0, late);
+    CHECK(b.waiting() == 200 && b.window().size() == 64 && b.window().front().n == 1 && b.lost() == 0);  // the oldest 64
+    CHECK(b.got(64) && b.window().front().n == 65);
+    CHECK(!b.got(64));  // nothing new: not written again
+    CHECK(b.got(128) && b.got(192) && b.window().size() == 8);
+    CHECK(!b.got(200) && b.waiting() == 0);  // the file held all of them: no need to write it
+    b.push(msg(3), 0, late);
+    CHECK(b.window().size() == 1 && b.window()[0].n == 201);
+    // gun parts (51) are left out when they are old, and only when the file cannot hold everything
+    Inbox c;
+    c.got(0);
+    for (int i = 0; i < 60; ++i) c.push(msg(i % 2 ? 51 : 3), i, late);
+    c.push(msg(3), 60000, late);
+    CHECK(c.waiting() == 61 && c.skipped() == 0);
+    for (int i = 0; i < 4; ++i) c.push(msg(51), 60000, late);
+    CHECK(c.skipped() == 30 && c.waiting() == 35 && c.lost() == 0);  // the 4 new ones stay
+    Inbox d;  // a game that is gone for good does not fill the memory, and what is lost is counted
+    d.got(0);
+    for (size_t i = 0; i < Inbox::kMost + 10; ++i) d.push(msg(3), 0, late);
+    CHECK(d.waiting() == Inbox::kMost && d.lost() == 10 && d.window().front().n == 11);
+}
+
+// Two launchers. B's game reads one message, then stands still in a load while A's sends 200 (kind 7), 20 at a time: B must get every one, in order.
+static void test_frozen_game(const fs::path& tmp) {
+    Engine a, b;
+    Config ca, cb;
+    ca.data_dir = tmp / "fg_a";
+    cb.data_dir = tmp / "fg_b";
+    ca.mode = cb.mode = Mode::Network;
+    ca.transport = Transport::TcpHost;
+    cb.transport = Transport::TcpJoin;
+    ca.listen_port = 28967;
+    cb.peer_host = "127.0.0.1";
+    cb.peer_port = 28967;
+    std::string err;
+    CHECK(a.start(ca, err));
+    CHECK(b.start(cb, err));
+    // B's script: reads its inbox, says how far
+    uint64_t last = 0;
+    std::vector<std::string> heard;
+    const auto read_b = [&]() {
+        mini::Value v;
+        if (!mini::parse(read_text(cb.data_dir / "re7mp_msg_in.json"), v) || !v.get("msgs") || !v.get("epoch")) return false;
+        CHECK(v.get("msgs")->arr.size() <= 64);
+        for (auto& m : v.get("msgs")->arr) {
+            const auto n = static_cast<uint64_t>(m.get("n")->num);
+            if (n <= last) continue;
+            last = n;
+            if (static_cast<int>(m.get("k")->num) == 7) heard.push_back(m.get("p")->str);
+        }
+        write_text(cb.data_dir / "re7mp_msg_out.json", "{\"msgs\":[],\"got\":" + std::to_string(last) + ",\"gotep\":" + std::to_string(static_cast<uint32_t>(v.get("epoch")->num)) + "}");
+        return true;
+    };
+    write_msgs(ca.data_dir, {{1, 7, "m0"}});
+    for (int i = 0; i < 60 && heard.empty(); ++i) {
+        std::this_thread::sleep_for(milliseconds(50));
+        read_b();
+    }
+    CHECK(heard.size() == 1);
+    for (int part = 0; part < 10; ++part) {  // B's game reads nothing during this
+        MsgList l;
+        for (int i = 1; i <= 20; ++i) l.push_back({static_cast<uint64_t>(1 + part * 20 + i), 7, "m" + std::to_string(part * 20 + i)});
+        write_msgs(ca.data_dir, l);
+        std::this_thread::sleep_for(milliseconds(120));
+    }
+    for (int i = 0; i < 60 && heard.size() < 201; ++i) {
+        std::this_thread::sleep_for(milliseconds(50));
+        read_b();
+    }
+    CHECK(heard.size() == 201);
+    bool in_order = heard.size() == 201;
+    for (size_t i = 0; in_order && i < heard.size(); ++i) in_order = heard[i] == "m" + std::to_string(i);
+    CHECK(in_order);
+    a.stop();
+    b.stop();
+}
+
 // ---- enemy snapshots (state blobs) -----------------------------------------------------------
 
 // What the Lua script does: write the latest enemy snapshot.
@@ -3475,6 +3561,19 @@ static void test_fetch_and_swap(const fs::path& tmp) {
     CHECK(!swap_in_new_exe(dir / "nothere" / "re7mp.exe", test_fake_exe(70000, 4), err) && !fs::exists(dir / "nothere"));
     fs::remove(cur);
     CHECK(!swap_in_new_exe(cur, test_fake_exe(70000, 5), err) && !fs::exists(cur) && !fs::exists(dir / "re7mp.exe.new"));  // no program to move aside
+    // (13.135) the new one is gone at the last moment and ".old" is a program of the update before: the one that ran a moment ago (.old1) comes back, not that
+    write_bytes(dir / "re7mp.exe.old", test_fake_exe(70000, 6));
+    write_bytes(dir / "re7mp.exe.old1", test_fake_exe(70000, 7));
+    CHECK(!put_new_exe_in_place(dir / "re7mp.exe.new", cur, dir / "re7mp.exe.old1", err) && read_bytes(cur) == test_fake_exe(70000, 7));
+    // (13.135) GitHub's checksum: the right file, a file cut short, and a list without one
+    ReleaseAsset whole{"re7mp.exe", base + "re7mp.exe", 3, sha256_hex(reinterpret_cast<const uint8_t*>("abc"), 3)};
+    CHECK(whole.sha256 == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    CHECK(asset_is_whole(whole, {'a', 'b', 'c'}, err) && !asset_is_whole(whole, {'a', 'b'}, err) && err.find("did not arrive whole") != std::string::npos);
+    whole.sha256.clear();
+    CHECK(asset_is_whole(whole, {'a'}, err));
+    std::vector<ReleaseInfo> listed;
+    CHECK(parse_release_list(R"([{"tag_name":"v1","name":"v1","assets":[{"name":"re7mp.exe","browser_download_url":"u","size":3,"digest":"sha256:BA7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"},{"name":"b","browser_download_url":"u","digest":null}]}])", listed, err) &&
+          listed.size() == 1 && listed[0].assets[0].sha256.compare(0, 8, "ba7816bf") == 0 && listed[0].assets[1].sha256.empty());
 }
 
 // ---- (12.53, 4 Dec) REFramework NIGHTLY: the newest nightly with a REFramework.zip, its address, and "any nightly we installed is ready" ------------------------
@@ -7516,6 +7615,7 @@ int main() {
     test_smooth_shapes();  // 12.31 (16:55)
     test_json_mini();
     test_message_packets();
+    test_inbox();  // (13.135)
     test_locator(tmp);
     test_install(tmp);
     test_bridge(tmp);
@@ -7536,6 +7636,7 @@ int main() {
     test_bot_act(tmp);
     test_tcp_network(tmp);
     test_message_retransmission(tmp);
+    test_frozen_game(tmp);  // (13.135)
     test_file_packets();
     test_save_sync_units(tmp);
     test_save_backup(tmp);

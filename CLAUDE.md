@@ -2,7 +2,7 @@
 
 Two-player co-op mod for Resident Evil 7 (Steam, the RT / DX12 version). You are a full developer on it: you may diagnose, change, test, commit and push. **This repository is public.**
 
-- `re7mp/lua/re7mp.lua`: the mod (about 49,000 lines, runs in REFramework). `re7mp/src/`: the launcher (C++17). `re7mp/data/re7mp/defaults.json`: default settings and animation clips.
+- `re7mp/lua/re7mp.lua`: the mod (about 72,500 lines, runs in REFramework). `re7mp/src/`: the launcher (C++17). `re7mp/data/re7mp/defaults.json`: default settings and animation clips.
 - The **host's** game runs every enemy; the **joiner's** enemies are copies. The other player is a stand-in body, `re7mp_body`. The games exchange short text messages (`net_send` / `net_on`).
 
 ## Before you change anything
