@@ -2,6 +2,29 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 92
+
+**Everyone needs this version** to see each other's cards. Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 92. This release is mostly about the launcher; it was tried in the launcher and in simulated lobbies, not yet by real players together.
+
+**New: your rank card** (a new tape in the menu)
+
+- **16 badges to earn:** finishing the main game together on different balancing, the boss rounds of Endless Nightmare, hours played together, and speedruns. Wear up to three of them on your tape.
+- **Points and ranks:** every badge gives points, from Visitor up to Head of the house.
+- **Keep the launcher open while you play.** It counts only what it sees happen. For a boss of Endless Nightmare it has to be open from two rounds before. The story badges need 6 of the 8 parts played together from now on, and the ending. Speedruns you finished before still count.
+- **Witnessed:** when your friend's launcher saw the same ending, your badge gets a green tick.
+
+**New: your own cassette**
+
+- **Choose the colours** of the plastic, label, stripe and reels, write a line of your own, and save up to 12 tapes.
+- **Finishes, stickers and character pictures** unlock with points.
+- **Everybody in the lobby sees your tape.** Click a tape to see that player's card. If you do not want this, turn off "Show the other players' tapes".
+
+**Also new**
+
+- The Character page shows a picture of each character.
+- The name of the mod's creator can no longer be used by others: they are shown as "Player".
+- The reels in the launcher stand still while you play, so they cost nothing.
+
 ## v0.13 alpha 91
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 91. Endless Nightmare was tried in one running game, mostly by jumping to the later rounds. The guest house changes have not been played by two people yet.

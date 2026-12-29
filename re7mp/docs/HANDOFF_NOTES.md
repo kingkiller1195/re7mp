@@ -2,7 +2,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 
 ## 13.134 (29 Dec 2026): nobody else can use the creator's name
 
-Pushed, NOT released. The owner: "but anyone could use my name in the name section, shall we just make it so that it uses their steam name?", and yes to both.
+Released as v0.13 alpha 92 (29 Dec), with 13.129 to 13.133. The owner: "but anyone could use my name in the name section, shall we just make it so that it uses their steam name?", and yes to both.
 
 - **Steam names:** over Steam they were used already (13.9994, `my_name`), the name box is only there for an IP address and splitscreen. New: the rank card shows that name too. A Steam name can be changed to anything, so it proves nothing by itself.
 - **The name is kept free** (`creators_name`, `creator_pass.hpp`; `fair_name` in `engine.cpp`): the creator's name, or one made to look like it (capitals, signs, 1 for i, letters of other alphabets, something around it, one letter different), is shown as "Player" unless that player's pass is good for the Steam ID the link reports. In the lobby list, the name tags, the team's health and the chat of 3 and 4. The first half of the name alone is free: many people have it.

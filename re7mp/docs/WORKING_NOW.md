@@ -9,9 +9,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 29 Dec, Claude E: 13.129 to 13.134 pushed, NOT released: badges, rank card, own cassettes with finishes, stickers and character photos; counted only when seen, witness mark. START HERE
+### 29 Dec, Claude E: 13.129 to 13.134 = v0.13 alpha 92 (the owner said to release it): badges, rank card, own cassettes with finishes, stickers and character photos; counted only when seen, witness mark. START HERE
 - HANDOFF_NOTES, 13.134 to 13.129; `docs/BADGES.md`. The zig build works. **Next:** two players look at each other's tapes; the end of a real run and of an endless round (`badges` in debug.json); then the locked Molded by the same facts (UNLOCKS.md, step 4).
-- Next free: 13.135, alpha 92 (ask), message kind 97, launcher message 65011.
+- Next free: 13.135, alpha 93 (ask), message kind 97, launcher message 65011.
 
 ### 29 Dec, Claude B: 13.128 = v0.13 alpha 91, with 13.121 to 13.127 (the owner said to release it): the owner's list, Guest House and Local Coop. START HERE
 - HANDOFF_NOTES, 13.128, with what each open point needs. **Next:** a guest house session of two on it, and somebody who listens to the splitscreen.
