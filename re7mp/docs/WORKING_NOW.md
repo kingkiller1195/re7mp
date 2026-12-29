@@ -9,9 +9,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 29 Dec, Claude B: 13.128 pushed, NOT released: the owner's list, Guest House and Local Coop. START HERE
+### 29 Dec, Claude B: 13.128 = v0.13 alpha 91, with 13.121 to 13.127 (the owner said to release it): the owner's list, Guest House and Local Coop. START HERE
 - HANDOFF_NOTES, 13.128, with what each open point needs. **Next:** a guest house session of two on it, and somebody who listens to the splitscreen.
-- Next free: 13.129, alpha 91 (ask), message kind 97.
+- Next free: 13.129, alpha 92 (ask), message kind 97.
 
 ### 29 Dec, Claude B: 13.124 to 13.127 pushed, NOT released: endless Nightmare: both Marguerites, boss bars, a lost boss comes back.
 - HANDOFF_NOTES, 13.124, with a list of traps. **Next:** the owner plays it from round 1; then both players (ENDLESS.md, "Then", 3).

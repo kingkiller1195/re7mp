@@ -2,6 +2,36 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 91
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 91. Endless Nightmare was tried in one running game, mostly by jumping to the later rounds. The guest house changes have not been played by two people yet.
+
+**New: Endless Nightmare (one player for now)**
+
+- **"Play Endless Nightmare" is a new line on the Nightmare tape**, under Night Terror. After round 5 it goes on with round 6, 7, 8 ... until you die. The other lines work as before.
+- **Boss rounds with a health bar:** 6 is Marguerite with her lantern and insects, 11 the fat Molded, 16 Jack, 21 the scissors Jack, 26 the mutated Marguerite. A few Molded come with each of them.
+- **It gets harder with every round:** the Molded have more health and everything hits harder.
+- **The round, your kills, downs and the scrap you spent** are shown at the top left.
+- With a second player in the game it still ends after round 5 as usual. Ethan's friend may be there.
+
+**Ethan's friend**
+
+- **He walks better:** he follows the way you walked instead of going through walls, and no longer jolts forward.
+- **He looks after himself:** he sees walls, backs away from enemies that go for him, and takes the real damage of a hit instead of losing health just for standing near one.
+
+**Guest house (please tell us if these are right now)**
+
+- **The axe in the Mia fight:** each of you picks up your own.
+- The axe in Mia's neck stays there while she lies on the floor.
+- The knife scene should no longer start again by itself when somebody comes back to her.
+- Your partner's clothes should no longer stay wet after a Retry, the fridge door should keep working after the first time, and the bolt cutters in the basement start without the short wait.
+
+**Split screen**
+
+- **Less echo:** when you are together, voices and music come from player 1's game only, and in a shared cutscene all of the sound does. Everybody keeps their own weapons and steps, and your volume settings are not changed. You can switch it off in the mod's menu.
+
+**We would love a report from the guest house.** We still look for: the door Mia cuts with the chainsaw, the chainsaw floating or sitting behind her hands, the knocking during the knife scene, Mia's driver's licence, and Mia or Pete standing a step too high. If you see one of these, press **"Report a bug"** in the launcher right afterwards, both of you.
+
 ## v0.13 alpha 90
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 90. This was tried in two running games on one PC, not yet with two monitors.

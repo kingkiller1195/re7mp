@@ -2,7 +2,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 
 ## 13.128 (29 Dec 2026): the owner's list: Guest House and Local Coop, first round
 
-Pushed, NOT released, NOT played by two. Three subagents read the code for all 14 + 4 points; changed is only what has a cause in the code.
+Released as v0.13 alpha 91 (29 Dec), with 13.121 to 13.127. NOT played by two. Three subagents read the code for all 14 + 4 points; changed is only what has a cause in the code.
 
 **Changed**
 - **Axe in the Mia fight:** each player's own (`items.is_personal`, id `HandAxe`; the id is taken from the BioRand list, look for "took HandAxe"). It was first come, first served on purpose.
