@@ -2,6 +2,17 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 90
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 90. This was tried in two running games on one PC, not yet with two monitors.
+
+**Local / split screen**
+
+- **Players can now share one keyboard and mouse**, in split halves or with a screen for each game. Pick "Keyboard and mouse" for more than one player and press **Alt+Tab** to change to the other game. The keyboard and mouse only reach one game at a time, so the other characters stand still meanwhile. A controller still belongs to one player.
+- **Fixed: "Report a bug" sent the wrong files in split screen.** It took them from your normal game. Now the report has the files of every split screen game. If you sent a split screen report before, please send a new one from this version.
+
+**Playing online?** Nothing changes for you in this version. The co-op save fix came with alpha 89: if your newest co-op saves seem to be missing, open **Co-op saves** in the launcher and choose **"Copy a single-player save here..."**.
+
 ## v0.13 alpha 89
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 89. The fix was tried in one running game, not yet on a PC that had the problem.

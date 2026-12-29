@@ -2,7 +2,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 
 ## 13.120 (29 Dec 2026): splitscreen: the keyboard and mouse can be shared, and a report has the right games
 
-NOT released. The owner: "people might play with 2 monitors and a keyboard and mouse on one pc", and they want to test both sides alone with Alt+Tab.
+Released as v0.13 alpha 90 (29 Dec). The owner: "people might play with 2 monitors and a keyboard and mouse on one pc", and they want to test both sides alone with Alt+Tab.
 
 - **Keyboard:** Start refused the keyboard for two players, and the launcher put the one keyboard player's game back in front within a second. Now "Keyboard and mouse" can be picked for several players (`local_pads_problem`); a controller still belongs to one. `keyboard_game_to_front` decides: a game whose player has the keyboard is left in front, a controller player's is not, and then it goes back to the keyboard game that was in front last. Windows gives the keyboard to one game only: the others stand still meanwhile.
 - **Changed for the player:** picking the keyboard for player 2 no longer takes it away from player 1 (it was swapped before). Picking somebody's controller still swaps.

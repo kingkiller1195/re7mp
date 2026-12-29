@@ -10,9 +10,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 29 Dec, Claude D: 13.120 pushed, NOT released: splitscreen with a shared keyboard, reports of splitscreen. START HERE
+### 29 Dec, Claude D: 13.120 = v0.13 alpha 90 (the owner said to release it): splitscreen with a shared keyboard, reports of splitscreen. START HERE
 - HANDOFF_NOTES, first entry. Alt+Tab seen working in two running games. **Next:** the owner's own tests.
-- Next free: 13.121, alpha 90 (ask), message kind 97.
+- Next free: 13.121, alpha 91 (ask), message kind 97.
 
 ### 29 Dec, Claude D: 13.119 = v0.13 alpha 89 (the owner said to release it): the co-op save folder when RE7 was quicker.
 - HANDOFF_NOTES, 13.119. **Next:** the testers' `save_folder` on it.
