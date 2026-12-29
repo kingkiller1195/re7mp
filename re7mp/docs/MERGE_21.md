@@ -1,3 +1,21 @@
+# 21 as versus: our own (29 Dec)
+
+**Decided by the owner on 29 Dec: "I want it to be a vs".** The other modder did not answer; we build our own and use nothing of theirs. If they do turn up, the older page is below.
+
+| Step | What | State |
+|---|---|---|
+| 1 | The referee: one deck, turns, trump cards, lives, over the net. Played on the title's Versus Mode line at a plain table | built in 13.137, not tried in the game |
+| 2 | Write down what the real table does (types, calls, their order) | built in 13.137, needs one round of the tape in a report |
+| 3 | The real table shows the referee's cards: after the game's own `shuffle` its cards get the referee's numbers. The joiner sees it from their side: their cards are the host's opponent's | needs 2 |
+| 4 | The opponent does what the other player does: `thinkBankerTakeCardPhase` / `setBankerNoTakeCard` wait for the message; trump cards the same way | needs 2 |
+| 5 | Lives, fingers and the machine from the referee; the loser's death must not take the winner along, Retry = a new game for both | needs 3 and 4 |
+
+**Not known, and why 3 is not simply tried:** whether a card's picture follows its number once it is on the table; whether the game's turn machine can wait for a long time without falling into its next step (a wrong guess is a softlock at the table).
+
+**For the owner later:** how many lives, how fast the bet grows, how many trump cards (`CFG.duel`: `LIVES`, `D.bet`, `D.deal`); whether the first game stays at the plain table once the real one works.
+
+---
+
 # If somebody's 21 mode is merged into the mod
 
 25 Dec, Claude 2. **Nothing is decided and nothing is built.** Another modder has a 21 mode ready and is thinking about merging it (the owner, 25 Dec). We have not seen the code. 21 is the owner's (`DLC_PLAN.md`): what it becomes is decided by the owner and that modder, not by us. This page is what to ask, where it would plug in, and what of ours gets in its way.

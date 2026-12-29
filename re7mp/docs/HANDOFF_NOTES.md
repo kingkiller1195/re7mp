@@ -1,5 +1,23 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.137 (29 Dec 2026): 21 against each other (step 1), and items taken while the other one loads
+
+NOT released, **NOT run in a game.** The owner on "21": "I want it to be a vs", and the other modder has not answered: we make our own (none of his code is used; we never saw it).
+
+**21, step 1: the referee (`CFG.duel`, kind 85).** The host's game holds the deck, the turns and the lives; the joiner's asks and shows what it is told. The way in is the title's Versus Mode line: both choose it, then a plain drawn table appears (H draw, J stay, 1 to 8 trump cards, K leave). Two players only. It touches nothing of the game: no save, no level.
+- Cards 1 to 11 once each, first card face down (the other game is sent "?" until the end of the round), nearest to the target wins, 18 trump cards.
+- OUR numbers, not the game's: 10 lives, the bet 1, 1, 2, 2 ... up to 5, two trump cards at the start and one each round.
+- **Why a drawn table:** the rules and the connection can be played and judged now; the real table needs facts that are only in the running game.
+
+**21, step 2: the real table, only looked at (`CFG.table21`).** In the tape (chapter 30) the report's `table_21` gets the fields and methods of `app.CardGameManager`, `app.CardGameMaster` and a card with what they take, then every call of a round with the cards of that moment. **One round of the tape in a report is what step 3 waits for** (put the referee's cards on the table, and let the opponent do what the other player does).
+
+**The talk at the 21 table (`c07e25_02` to `_99`)** is each game's own now ("own"): it was started by hand in the other game, 12 to 37 s off.
+
+**Items taken while I load (`items.wait_for_load`).** READ, not from a report: the message was handled in the middle of the load, the item was not found, and every load empties the list of what to look for again, so both had it. Now it waits until 2 s after my load. Not when their game loaded after they took it, or after a shared Retry: then the item is back for them too, and mine stays.
+
+**Tests:** `tools/lua_13137_duel.py`: 40 games between two copies with 15 % of the messages lost and doubled; the rules; leaving; the items.
+**Look at first:** both on the title, both choose Versus Mode. Do H, J, K and the numbers do anything to the game's own menu behind it? Does the game's menu react to Enter while the table is open? In the report: `versus_21`, `table_21`, and `came_while_loading` in the item part.
+
 ## 13.136 (29 Dec 2026): the item box takes turns, crate items are shared again, and the launcher
 
 Released as v0.13 alpha 93 (29 Dec) with 13.135: the testers need a release to play it. **NOT run in a game** before that. The owner's answers: "The other person should wait for the item box, crate items should be shared, yes build the necessary changes", and an update check "every time the hook stops or someone closes down the game", with "a warning while making a bug report to say you are not on the most recent version".

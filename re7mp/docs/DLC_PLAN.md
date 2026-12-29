@@ -40,7 +40,7 @@ Read from the two paks, nothing run. The files have the same format as the main 
 
 (25 Dec) Somebody may merge a 21 mode of their own: `MERGE_21.md`.
 
-**The owner has his own plans for 21: it is the last episode to be done. Do not design it without him.** His rule: nobody is teleported in 21 (`CFG.tp.SEATED`, 13.94).
+**(29 Dec) The owner has decided: versus. The plan and its state: `MERGE_21.md`.** Their rule: nobody is teleported in 21 (`CFG.tp.SEATED`, 13.94).
 
 - **Chapter 30**, `c07_2_MainFlow` (100 at the first table). Both games start in step (same scenes `c07e25_00` / `_01`, same story step), both sit at their own table at the same place (53.8, -0.6, 33.9).
 - **Each game shuffles its own deck.** Round 1 in A: player 6 and 3, the other man 8 and 4; in B: 3 and 10 against 7 and 9.
@@ -127,5 +127,5 @@ Before anything: a copy of the save folder. A DLC never writes into the main gam
 
 1. Nightmare: scrap for each player on their own, or one purse for both?
 2. Bedroom: may the second player hide when Marguerite comes, or must they be tied up in a second bed (there is only one)?
-3. 21: the second player watches, or leave it out?
+3. 21: **decided on 29 Dec: against each other** (`MERGE_21.md`).
 4. Both players must own the DLC. Only one owner: refuse kindly at the start?
