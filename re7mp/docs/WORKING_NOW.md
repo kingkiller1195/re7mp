@@ -4,15 +4,18 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude F (cloud, no PC) | 29 Dec, 19:30 UTC | on branch `claude/exciting-mccarthy-pel6mj`, not on alpha: tests that wait too short, the BioRand seed kept with a co-op save, a connection log. `tests/`, `src/engine.cpp`, `src/coop_folder.*`, `lua/re7mp.lua` (`CFG.runs`, `CFG.biorand`) | 13.138 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
+### 29 Dec, Claude F (cloud session, no PC): 13.138 on `claude/exciting-mccarthy-pel6mj`, NOT on alpha, NOT released: release tests, a lost message of players 3 and 4, the seed of a save, a connection log. START HERE
+- HANDOFF_NOTES, 13.138. **Next:** the owner decides about alpha 95; then a report after a drop (`re7mp_link.txt`).
+- Next free: 13.139, alpha 95 (ask), message kind 86 for 21, 98 for the rest, launcher message 65012.
+
 ### 29 Dec, Claude F (cloud session, no PC): 13.137 = v0.13 alpha 94 (the owner said to release it): 21 as versus, step 1; endless Nightmare for two; items during a load. START HERE
 - HANDOFF_NOTES, 13.137. **Next:** two players try Versus Mode on the title; one plays a round of the 21 tape and sends a report (`table_21`); then step 3 (`docs/MERGE_21.md`).
-- Next free: 13.138, alpha 95 (ask), message kind 86 for 21, 98 for the rest, launcher message 65011.
+- (next free: above)
 
 ### 29 Dec, Claude F (cloud session, no PC): 13.136 with 13.135 = v0.13 alpha 93 (the owner said to release it): the code review, item box turns, shared crates, launcher. START HERE
 - HANDOFF_NOTES, 13.136 and 13.135; `docs/REVIEW_2026-12-29.md` (findings, ideas for the bug list, plans for the modes and the launcher). **Next:** a session of two on it (what to look at first is in both entries), then their report: `message_inbox_poll.lost`, `item_box.turn`.

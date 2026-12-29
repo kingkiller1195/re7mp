@@ -250,7 +250,7 @@ void CoopManifest::load() {
         const auto *slot = e.get("slot"), *label = e.get("label"), *from = e.get("from"), *when = e.get("when"),
                    *crc = e.get("crc"), *size = e.get("size"), *partner = e.get("partner"), *role = e.get("role"),
                    *from_slot = e.get("from_slot"), *why = e.get("why"), *p_acct = e.get("partner_account"),
-                   *bal = e.get("balance"), *run = e.get("run"), *stamp = e.get("stamp"), *diff = e.get("difficulty");
+                   *bal = e.get("balance"), *run = e.get("run"), *stamp = e.get("stamp"), *diff = e.get("difficulty"), *seed = e.get("seed");
         if (!slot || !label || !crc) continue;
         CoopEntry c;
         c.slot = static_cast<int>(slot->num);
@@ -267,6 +267,7 @@ void CoopManifest::load() {
         c.balance = bal ? bal->str : "";
         c.run = run ? run->str : "";
         c.stamp = stamp ? stamp->str : "";
+        c.seed = seed ? seed->str : "";
         c.difficulty = diff && diff->num >= 0 && diff->num <= 2 ? static_cast<int>(diff->num) : -1;
         entries_.push_back(std::move(c));
     }
@@ -283,7 +284,7 @@ bool CoopManifest::save(const std::string& last_event, bool enabled, const std::
              "\",\"partner\":\"" + esc(who) + "\",\"role\":\"" + e.role + "\",\"tag\":\"" + esc(tag_for(e)) +
              "\",\"when\":\"" + esc(e.when) + "\",\"crc\":" + std::to_string(e.crc) + ",\"size\":" + std::to_string(e.size) +
              ",\"from_slot\":" + std::to_string(e.from_slot) + ",\"partner_account\":" + std::to_string(e.partner_account) +
-             (e.stamp.empty() ? std::string() : ",\"balance\":\"" + esc(e.balance) + "\",\"difficulty\":" + std::to_string(e.difficulty) + ",\"run\":\"" + esc(e.run) + "\",\"stamp\":\"" + esc(e.stamp) + "\"") +
+             (e.stamp.empty() ? std::string() : ",\"balance\":\"" + esc(e.balance) + "\",\"difficulty\":" + std::to_string(e.difficulty) + ",\"run\":\"" + esc(e.run) + "\",\"stamp\":\"" + esc(e.stamp) + "\",\"seed\":\"" + esc(e.seed) + "\"") +
              ",\"why\":\"" + esc(e.why) + "\"}";
     }
     s += "],\"occupied\":[";

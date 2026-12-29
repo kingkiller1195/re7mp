@@ -20,6 +20,7 @@
 #include "seed_share.hpp"  // (13.66)
 #include "steam_api.hpp"
 #include "transport.hpp"
+#include "link_log.hpp"  // (13.138)
 #include "watchdog.hpp"  // (13.103)
 
 namespace re7mp {

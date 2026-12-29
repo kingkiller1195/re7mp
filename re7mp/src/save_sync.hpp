@@ -74,6 +74,7 @@ struct CoopEntry {
     // (13.114) what it was played on, from the script (re7mp_saved.json): the balancing's name, RE7's difficulty (0 to 2, -1 not known) and the run's record in the script's own words. `stamp`: the time
     // of the file these belong to. The file has another one now (written or copied while nobody looked): they are not about it any more.
     std::string balance, run, stamp;
+    std::string seed;  // (13.138) the BioRand seed it was played on, belongs to `stamp` too: "none", "<seed number>;<check code>", "" = not known
     int difficulty = -1;
     std::string why;    // received: in words, why it went into `slot` (shown in the panel: "your slot 10 holds a save of yours, so ...")
 };

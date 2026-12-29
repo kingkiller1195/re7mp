@@ -2315,7 +2315,7 @@ void add_recordings(std::vector<std::pair<std::string, std::string>>& out) {
 std::vector<std::pair<std::string, std::string>> game_report_files(const fs::path& game) {
     std::vector<std::pair<std::string, std::string>> out;
     const fs::path d = data_dir_for(game);
-    for (const char* f : {"re7mp/debug.json", "re7mp/probe.json", "re7mp/probe_tail.json", "re7mp/lastcall.json", "re7mp/trail.json", "re7mpbot.log"}) {
+    for (const char* f : {"re7mp/debug.json", "re7mp/probe.json", "re7mp/probe_tail.json", "re7mp/lastcall.json", "re7mp/trail.json", "re7mpbot.log", "re7mp_link.txt"}) {  // (13.138: the connection log)
         std::error_code ec;
         const fs::path fp = d / f;
         if (!fs::exists(fp, ec)) continue;
@@ -2807,8 +2807,10 @@ std::vector<SaveLine> save_lines(const fs::path& dir, const std::vector<SaveRow>
         l.name = r.slot == 0 ? std::wstring(L"Autosave") : L"Save " + std::to_wstring(++number);
         for (const auto& e : notes.entries()) if (e.slot == r.slot) l.with = widen(e.partner);
         l.when = saved_at(dir / fs::u8path(r.file));
-        l.on = widen(played_on(tracked(notes, r)));
+        const CoopEntry* const kept = tracked(notes, r);
+        l.on = widen(played_on(kept));
         if (l.on.empty()) l.on = L"not tracked";
+        if (const std::string s = seed_of_save(kept); !s.empty()) l.on += L", " + widen(s);  // (13.138)
         out.push_back(std::move(l));
     }
     return out;

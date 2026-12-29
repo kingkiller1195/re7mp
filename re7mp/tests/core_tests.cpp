@@ -278,10 +278,10 @@ static void test_bridge(const fs::path& tmp) {
 // (qy=0.6, qw=0.8) and the given ready-check flags, for `ms` milliseconds.
 // (10.26) step_x: metres the player moves along x every 50 ms (the default 0.01 is 0.2 m/s TOWARD a friend that was put at +x of you, so a follower
 // just stands; the bot-mode tests give a negative step, so the player walks away from it and the follower really has to walk after you)
-static void fake_game(const fs::path& dir, double x0, double z0, int ms, std::atomic<int>* flags = nullptr, double step_x = 0.01) {
+static void fake_game(const fs::path& dir, double x0, double z0, int ms, std::atomic<int>* flags = nullptr, double step_x = 0.01, const std::atomic<bool>* stop = nullptr) {
     uint32_t seq = 0;
     const auto end = std::chrono::steady_clock::now() + milliseconds(ms);
-    while (std::chrono::steady_clock::now() < end) {
+    while (std::chrono::steady_clock::now() < end && !(stop && *stop)) {
         ++seq;
         char buf[240];
         std::snprintf(buf, sizeof(buf),
@@ -290,6 +290,25 @@ static void fake_game(const fs::path& dir, double x0, double z0, int ms, std::at
         std::ofstream(dir / "re7mp_out.json", std::ios::binary | std::ios::trunc) << buf;
         std::this_thread::sleep_for(milliseconds(50));
     }
+}
+// (13.138) Alpha 93 was held up by chance: a test looked at one fixed moment, and GitHub's machine was slower. A fake game that runs until the test is done, and a wait for the thing itself: a slow
+// machine takes longer, a real fault still fails (after `ms`).
+struct FakeGames {
+    std::atomic<bool> end{false};
+    std::vector<std::thread> threads;
+    void add(const fs::path& dir, double x0, double z0) {
+        threads.emplace_back([this, dir, x0, z0] { fake_game(dir, x0, z0, 120000, nullptr, 0.001, &end); });
+    }
+    void stop() { end = true; for (auto& t : threads) t.join(); threads.clear(); }
+    ~FakeGames() { stop(); }
+};
+static bool wait_for(const std::function<bool()>& ok, int ms = 20000) {
+    const auto till = std::chrono::steady_clock::now() + milliseconds(ms);
+    while (!ok()) {
+        if (std::chrono::steady_clock::now() > till) return ok();
+        std::this_thread::sleep_for(milliseconds(50));
+    }
+    return true;
 }
 static void fake_event(const fs::path& dir, uint64_t id, int type, int arg) {
     char buf[120];
@@ -2292,6 +2311,27 @@ static void test_coop_folder(const fs::path& tmp) {
         CHECK(read_text(d / "re7mp_coop_labels.json").find("\"on\":\"Two players, Madhouse\",\"bal\":\"Two players\",\"run\":\"v1;77;3;2;Two players/2=60\"}") != std::string::npos);
         fs::last_write_time(co / "data002Slot.bin", info.at + std::chrono::minutes(5), e);  // written again while nobody looked: the label is not about this file any more
         CHECK(tracked(again, row(2)) == nullptr && played_on(tracked(again, row(2))).empty());
+        {   // (13.138) the BioRand seed goes with the save, also when the balancing is not known
+            const auto say = [&](const char* t) { std::ofstream(d / "re7mp_saved.json", std::ios::binary | std::ios::trunc) << t; };
+            const auto back = [&](CoopManifest& m) {
+                const SavedInfo i = read_saved_info(d / "re7mp_saved.json");
+                fs::last_write_time(co / "data002Slot.bin", i.at + std::chrono::milliseconds(m.entries().size()), e);
+                CHECK(note_saved_info(i, save_rows(co), m) && m.save("", true, {}, ""));
+                m.load();
+                CHECK(write_coop_labels(d, co, m));
+                return read_text(d / "re7mp_coop_labels.json");
+            };
+            say("{\"n\":5,\"seed\":\"1234;00ff00ff00ff00ff\"}");
+            std::string l = back(again);
+            CHECK(l.find("\"seed\":\"1234;00ff00ff00ff00ff\"}") != std::string::npos && l.find("\"bal\"") == std::string::npos);
+            CHECK(seed_of_save(tracked(again, row(2))) == "BioRand seed 1234" && played_on(tracked(again, row(2))).empty() && seed_of_save(nullptr).empty());
+            fs::last_write_time(co / "data002Slot.bin", info.at - std::chrono::hours(1), e);
+            say("{\"n\":6,\"seed\":\"none\",\"bal\":\"Hard\",\"diff\":1}");
+            l = back(again);
+            CHECK(l.find("\"seed\":\"none\",\"on\":\"Hard, Normal\"") != std::string::npos && seed_of_save(tracked(again, row(2))).empty());
+            say("{\"n\":7,\"seed\":\"<b>;x\"}");
+            CHECK(!read_saved_info(d / "re7mp_saved.json").have);
+        }
         std::ofstream(d / "re7mp_saved.json", std::ios::binary | std::ios::trunc) << "{\"n\":4}";  // an older script
         CHECK(!read_saved_info(d / "re7mp_saved.json").have);
         fs::remove_all(d, e);
@@ -5637,10 +5677,11 @@ static void test_steam_engines(const fs::path& tmp) {
     std::string err;
     CHECK(a.start(ca, err));
     CHECK(b.start(cb, err));
-    std::thread g1([&] { fake_game(ca.data_dir, 10.0, 10.0, 2500); });
-    std::thread g2([&] { fake_game(cb.data_dir, -50.0, 70.0, 2500); });
-    g1.join();
-    g2.join();
+    FakeGames games;
+    games.add(ca.data_dir, 10.0, 10.0);
+    games.add(cb.data_dir, -50.0, 70.0);
+    CHECK(wait_for([&] { return a.status().peer_active && b.status().peer_active && a.status().remote_name == "Bob" && b.status().remote_name == "Alice"; }));
+    CHECK(wait_for([&] { std::string t; return json_str(read_text(ca.data_dir / "re7mp_in.json"), "role", t) && t == "host" && json_str(read_text(cb.data_dir / "re7mp_in.json"), "role", t) && t == "join"; }));
     auto sa = a.status(), sb = b.status();
     std::printf("  steam: A(%s) sees B(%s) at x=%.2f z=%.2f; B sees A at x=%.2f z=%.2f\n", sa.remote_name.c_str(), sb.remote_name.c_str(), sa.rx, sa.rz, sb.rx, sb.rz);
     CHECK(sa.peer_active && sb.peer_active);
@@ -5654,6 +5695,7 @@ static void test_steam_engines(const fs::path& tmp) {
     CHECK(json_str(read_text(ca.data_dir / "re7mp_in.json"), "transport", tr) && tr == "tcp");  // (the script treats the Steam link as the reliable, ordered one it was written for)
     auto loga = a.drain_log();
     CHECK(count_lines(loga, "over Steam's relay to Steam ID") == 1 && count_lines(loga, "connected to the other player through Steam's relay") == 1);
+    games.stop();
     a.stop();
     b.stop();
 
@@ -5678,7 +5720,7 @@ static void test_local_link(const fs::path& tmp) {
     auto hub = std::make_shared<LocalLinkHub>();
     Engine e[kLocalMax + 1];
     std::string err;
-    std::vector<std::thread> games;
+    FakeGames games;
     for (int p = 1; p <= kLocalMax; ++p) {
         Config c;
         c.data_dir = tmp / ("ll" + std::to_string(p));
@@ -5689,11 +5731,15 @@ static void test_local_link(const fs::path& tmp) {
         c.name = p == 1 ? "Ana" : "Player " + std::to_string(p);
         c.steam_api = [hub, p, n = c.name] { return std::make_unique<LocalLink>(hub, p, n); };
         CHECK(e[p].start(c, err));
-        for (int i = 0; p > 1 && i < 60 && e[1].status().lobby_rows.size() < static_cast<size_t>(p); ++i) std::this_thread::sleep_for(milliseconds(50));
-        CHECK(p == 1 || e[1].status().lobby_rows.size() == static_cast<size_t>(p));
-        games.emplace_back([dir = c.data_dir, p] { fake_game(dir, 100.0 * p, 10.0, 5000); });
+        CHECK(p == 1 || wait_for([&] { return e[1].status().lobby_rows.size() == static_cast<size_t>(p); }));
+        games.add(c.data_dir, 100.0 * p, 10.0);
     }
-    std::this_thread::sleep_for(milliseconds(2500));
+    const auto lists_all = [&](int p) {  // everybody's file names the others who are not in its re7mp_in.json
+        const std::string t = read_text(tmp / ("ll" + std::to_string(p)) / "re7mp_peers_in.json");
+        for (int q = 2; q <= kLocalMax; ++q) if ((t.find("\"slot\":" + std::to_string(q) + ",") != std::string::npos) != (q != p && !(p == 1 && q == 2))) return false;
+        return e[p].status().peer_active && e[p].status().lobby_rows.size() == static_cast<size_t>(kLocalMax) && e[p].status().remote_name == (p == 1 ? "Player 2" : "Ana");
+    };
+    CHECK(wait_for([&] { for (int p = 1; p <= kLocalMax; ++p) if (!lists_all(p)) return false; return true; }));
     for (int p = 1; p <= kLocalMax; ++p) {
         const Status st = e[p].status();
         const std::string others = read_text(tmp / ("ll" + std::to_string(p)) / "re7mp_peers_in.json");
@@ -5705,7 +5751,7 @@ static void test_local_link(const fs::path& tmp) {
     e[4].stop();  // one leaves, the rest go on
     std::this_thread::sleep_for(milliseconds(500));
     CHECK(e[1].status().peer_active && e[3].status().peer_active);
-    for (auto& t : games) t.join();
+    games.stop();
     for (int p = 3; p >= 1; --p) e[p].stop();
     CHECK(hub->boxes.empty());
     CHECK(is_local_link_id(local_link_id(4)) && !is_local_link_id(76561198000000101ULL));
@@ -5729,9 +5775,10 @@ static void test_order_after_reconnect(const fs::path& tmp) {
     auto host = std::make_unique<Engine>();
     Engine join;
     CHECK(host->start(ch, err) && join.start(cj, err));
-    std::thread g1([&] { fake_game(ch.data_dir, 10.0, 10.0, 9500); });
-    std::thread g2([&] { fake_game(cj.data_dir, 20.0, 10.0, 9500); });
-    std::this_thread::sleep_for(milliseconds(1500));
+    FakeGames games;
+    games.add(ch.data_dir, 10.0, 10.0);
+    games.add(cj.data_dir, 20.0, 10.0);
+    CHECK(wait_for([&] { return host->status().peer_active && join.status().peer_active; }));
     MsgList list;
     uint32_t id = 0;
     auto say = [&](int n, int every_ms) {
@@ -5748,7 +5795,7 @@ static void test_order_after_reconnect(const fs::path& tmp) {
     CHECK(host->start(ch, err));
     say(30, 80);  // ... and it goes on while the link comes back
     std::vector<std::string> got;
-    for (int ms = 0; ms < 5000 && got.size() < 40; ms += 100) {
+    for (int ms = 0; ms < 20000 && got.size() < 40; ms += 100) {
         std::this_thread::sleep_for(milliseconds(100));
         got = inbox_payloads(ch.data_dir, 2);
     }
@@ -5756,7 +5803,7 @@ static void test_order_after_reconnect(const fs::path& tmp) {
     for (size_t i = 0; i < got.size(); ++i) ordered = ordered && got[i] == std::to_string(i + 1);
     if (!ordered) { std::printf("  order after a reconnect (%d):", static_cast<int>(got.size())); for (const auto& s : got) std::printf(" %s", s.c_str()); std::printf("\n"); }
     CHECK(ordered);
-    g1.join(), g2.join();
+    games.stop();
 }
 
 static void test_ip_lobby(const fs::path& tmp) {
@@ -5786,9 +5833,17 @@ static void test_ip_lobby(const fs::path& tmp) {
         CHECK(e[p].start(conf(p), err));
         CHECK(rows(1, static_cast<size_t>(p)));
     }
-    std::vector<std::thread> games;
-    for (int p = 1; p <= 4; ++p) games.emplace_back([dir = conf(p).data_dir, p] { fake_game(dir, 100.0 * p, 10.0, 4000); });
-    std::this_thread::sleep_for(milliseconds(2500));
+    FakeGames games;
+    for (int p = 1; p <= 4; ++p) games.add(conf(p).data_dir, 100.0 * p, 10.0);
+    CHECK(wait_for([&] {
+        for (int p = 1; p <= 4; ++p) {
+            const Status st = e[p].status();
+            if (!st.peer_active || st.lobby_rows.size() != 4 || st.remote_name != (p == 1 ? "Player 2" : "Player 1")) return false;
+            const std::string others = read_text(tmp / ("ip" + std::to_string(p)) / "re7mp_peers_in.json");
+            for (int q = 3; q <= 4; ++q) if ((others.find("\"name\":\"Player " + std::to_string(q) + "\"") != std::string::npos) != (q != p)) return false;
+        }
+        return true;
+    }));
     for (int p = 1; p <= 4; ++p) {
         const Status st = e[p].status();
         const std::string others = read_text(tmp / ("ip" + std::to_string(p)) / "re7mp_peers_in.json");
@@ -5796,7 +5851,7 @@ static void test_ip_lobby(const fs::path& tmp) {
         CHECK(st.remote_name == (p == 1 ? "Player 2" : "Player 1"));
         for (int q = 3; q <= 4; ++q) CHECK((others.find("\"name\":\"Player " + std::to_string(q) + "\"") != std::string::npos) == (q != p));
     }
-    for (auto& t : games) t.join();
+    games.stop();
     CHECK(e[5].start(conf(5), err));  // full
     bool told = false;
     CHECK(wait([&] { for (const auto& l : e[5].drain_log()) told = told || l.find("full (4 players)") != std::string::npos; return told; }, 5000));
@@ -5898,12 +5953,17 @@ static void test_lobby4_engines(const fs::path& tmp) {
     std::string err;
     CHECK(h.start(ch, err));
     CHECK(j1.start(c1, err));
-    std::this_thread::sleep_for(milliseconds(300));  // Joy first: she is the primary (slot 2), Kai slot 3
+    CHECK(wait_for([&] { return h.status().lobby_rows.size() == 2; }));  // Joy first: she is the primary (slot 2), Kai slot 3
     CHECK(j2.start(c2, err));
-    std::thread g1([&] { fake_game(ch.data_dir, 10.0, 10.0, 4600); });
-    std::thread g2([&] { fake_game(c1.data_dir, -50.0, 70.0, 4600); });
-    std::thread g3([&] { fake_game(c2.data_dir, 200.0, -30.0, 4600); });
-    std::this_thread::sleep_for(milliseconds(3500));
+    FakeGames games;
+    games.add(ch.data_dir, 10.0, 10.0);
+    games.add(c1.data_dir, -50.0, 70.0);
+    games.add(c2.data_dir, 200.0, -30.0);
+    CHECK(wait_for([&] {
+        const auto has = [](const fs::path& d, const char* f, const char* n) { return read_text(d / f).find(std::string("\"name\":\"") + n + "\"") != std::string::npos; };
+        return has(ch.data_dir, "re7mp_peers_in.json", "Kai") && has(c1.data_dir, "re7mp_peers_in.json", "Kai") && has(c2.data_dir, "re7mp_peers_in.json", "Joy") && has(c2.data_dir, "re7mp_in.json", "Hosty") && has(c1.data_dir, "re7mp_in.json", "Hosty");
+    }));
+    std::this_thread::sleep_for(milliseconds(1000));  // (a second of poses for the recordings)
     const std::string ph = read_text(ch.data_dir / "re7mp_peers_in.json"), p1 = read_text(c1.data_dir / "re7mp_peers_in.json"),
                       p2 = read_text(c2.data_dir / "re7mp_peers_in.json");
     std::printf("  lobby4: host peers %s  joy peers %s  kai peers %s", ph.c_str(), p1.c_str(), p2.c_str());
@@ -5925,20 +5985,28 @@ static void test_lobby4_engines(const fs::path& tmp) {
     CHECK(json_str(in2, "role", r2) && r2 == "join");
     {   // (13.55) kind 65, a VR player's hands: route "all" and "once". The host's reach both joiners, a joiner's only the host (nobody else has that joiner's real body)
         const auto say65 = [&](const fs::path& dir, const char* what) {
-            write_text(dir / "re7mp_msg_out.json", std::string("{\"msgs\":[{\"id\":900001,\"k\":65,\"p\":\"") + what + "\"}],\"routes\":{\"all\":[65],\"fwd\":[],\"up\":[],\"live\":[],\"once\":[65]}}");
+            write_text(dir / "re7mp_msg_out.json", std::string("{\"msgs\":[{\"id\":900001,\"k\":65,\"p\":\"") + what + "\"}],\"routes\":{\"all\":[65,91],\"fwd\":[],\"up\":[],\"live\":[40,91],\"once\":[65]}}");
         };
+        // (13.138) Kai says something before the host's script has said which kinds travel: it waits for that and is not lost
+        write_text(c2.data_dir / "re7mp_msg_out.json", "{\"msgs\":[{\"id\":900000,\"k\":40,\"p\":\"early\"}]}");
+        CHECK(wait_for([&] { return j2.status().messages_sent == 1; }));
+        std::this_thread::sleep_for(milliseconds(500));
+        CHECK(inbox_payloads(ch.data_dir, 40).empty());
         say65(ch.data_dir, "host");
         say65(c1.data_dir, "joy");
         say65(c2.data_dir, "kai");
-        std::this_thread::sleep_for(milliseconds(400));
+        CHECK(wait_for([&] { return !inbox_payloads(ch.data_dir, 65).empty() && !inbox_payloads(c1.data_dir, 65).empty() && !inbox_payloads(c2.data_dir, 65).empty(); }));
+        CHECK(wait_for([&] { return inbox_payloads(ch.data_dir, 40).size() == 1 && inbox_payloads(c1.data_dir, 40).size() == 1; }));  // (13.138)
+        std::this_thread::sleep_for(milliseconds(200));  // (one that should not come would be here by now)
         const auto ih = inbox_payloads(ch.data_dir, 65), i1 = inbox_payloads(c1.data_dir, 65), i2 = inbox_payloads(c2.data_dir, 65);
         CHECK(ih.size() == 1 && ih[0] == "joy");
         CHECK(i1.size() == 1 && i1[0] == "host");
         CHECK(i2.size() == 1 && i2[0] == "host");
         // (13.9998) the recorder: all three players in every recording, and a mark carries the number of the one who pressed (the host passes Kai's on)
         write_text(c2.data_dir / "re7mp_msg_out.json", "{\"msgs\":[{\"id\":900002,\"k\":91,\"p\":\"\"}],\"routes\":{\"all\":[91],\"fwd\":[],\"up\":[],\"live\":[91],\"once\":[]}}");
-        write_text(ch.data_dir / "re7mp_msg_out.json", "{\"msgs\":[],\"routes\":{\"all\":[91],\"fwd\":[],\"up\":[],\"live\":[91],\"once\":[]}}");
-        std::this_thread::sleep_for(milliseconds(500));
+        const bool marked = wait_for([&] { for (const auto* e : {&h, &j1, &j2}) if (rec_count(e->recording_text(), "\"mark\"") == 0) return false; return true; });
+        if (!marked) for (const auto* e : {&h, &j1, &j2}) std::printf("  the mark: %d\n", rec_count(e->recording_text(), "\"mark\""));
+        CHECK(marked);
         for (const auto* e : {&h, &j1, &j2}) {
             const std::string t = e->recording_text();
             CHECK(rec_count(t, "\"pose\",1,") > 3 && rec_count(t, "\"pose\",2,") > 3 && rec_count(t, "\"pose\",3,") > 3 && rec_count(t, "\"pose\",4,") == 0);
@@ -5946,11 +6014,8 @@ static void test_lobby4_engines(const fs::path& tmp) {
             CHECK(rec_count(t, "\"players\":3") == 1 && rec_all_json(t));
         }
     }
-    g1.join();
-    g2.join();
-    g3.join();
-    std::this_thread::sleep_for(milliseconds(3600));  // nobody sends: the lists empty out after 3 s
-    CHECK(read_text(ch.data_dir / "re7mp_peers_in.json").find("\"peers\":[]") != std::string::npos);
+    games.stop();
+    CHECK(wait_for([&] { return read_text(ch.data_dir / "re7mp_peers_in.json").find("\"peers\":[]") != std::string::npos; }));  // nobody sends: the lists empty out after 3 s
     h.stop();
     j1.stop();
     j2.stop();
@@ -7309,14 +7374,19 @@ static void test_recorder_engines(const fs::path& tmp) {
     ch.build = cj.build = "13.9998";
     std::string err;
     CHECK(host.start(ch, err) && join.start(cj, err));
-    std::thread g1([&] { fake_game(ch.data_dir, 10.0, 10.0, 12500); });
-    std::thread g2([&] { fake_game(cj.data_dir, -50.0, 70.0, 12500); });
-    std::this_thread::sleep_for(milliseconds(1800));
+    FakeGames games;
+    games.add(ch.data_dir, 10.0, 10.0);
+    games.add(cj.data_dir, -50.0, 70.0);
+    CHECK(wait_for([&] { return host.status().peer_active && join.status().peer_active && host.status().remote_name == "Bob" && join.status().remote_name == "Alice"; }));
+    std::this_thread::sleep_for(milliseconds(500));
     write_state(ch.data_dir, 1, "T1.0;Em3000,1.20,0.00,3.00,0,0,0,1,900,1,3,12,4.0");
     write_msgs(ch.data_dir, {{1, 27, "l|door"}, {2, 7, "h|85|100|1"}, {3, 91, ""}});
     write_msgs(cj.data_dir, {{1, 27, "x|1|Bob"}, {2, 1, "a secret word"}});
     write_text(cj.data_dir / "re7mp_see_out.json", "{\"seq\":1,\"s\":\"{\\\"ch\\\":5}\"}");
-    std::this_thread::sleep_for(milliseconds(900));
+    CHECK(wait_for([&] {  // the last of each kind
+        const std::string a = host.recording_text(), b = join.recording_text();
+        return rec_count(a, "\"mark\",1]") && rec_count(b, "\"mark\",1]") && rec_count(a, "x|1|Bob") && rec_count(a, "(chat 13)") && rec_count(b, "\"en\",\"in\"") && rec_count(b, "\"see\"") && rec_count(b, "\"team\"") && rec_count(b, "l|door");
+    }));
     std::string th = host.recording_text(), tj = join.recording_text();
     CHECK(rec_all_json(th) && rec_all_json(tj));
     CHECK(rec_lines(th)[0].find("\"build\":\"13.9998\",\"mode\":\"box\",\"slot\":1,") != std::string::npos && rec_lines(tj)[0].find("\"slot\":2,") != std::string::npos);
@@ -7340,17 +7410,57 @@ static void test_recorder_engines(const fs::path& tmp) {
     // the link drops (nothing for 6 s) and comes back
     join.stop();
     CHECK(!join.recording_text().empty());  // still there after Stop
-    std::this_thread::sleep_for(milliseconds(6600));
+    CHECK(wait_for([&] { return host.recording_text().find("\"link\",0]") != std::string::npos; }));
     CHECK(join.start(cj, err));
-    std::this_thread::sleep_for(milliseconds(1800));
-    th = host.recording_text();
-    const size_t down = th.find("\"link\",0]");
-    CHECK(down != std::string::npos && th.find("\"link\",1]", down) != std::string::npos);
+    CHECK(wait_for([&] { const std::string t = host.recording_text(); const size_t down = t.find("\"link\",0]"); return down != std::string::npos && t.find("\"link\",1]", down) != std::string::npos; }));
+    // (13.138) the connection log saw the same silence; the other launcher was a new one afterwards
+    CHECK(wait_for([&] { return read_text(ch.data_dir / "re7mp_link.txt").find("Their launcher was started again.") != std::string::npos; }));
     CHECK(rec_count(join.recording_text(), "l|door") == 0);  // a new start is a new recording
-    g1.join();
-    g2.join();
+    games.stop();
     host.stop();
     join.stop();
+    CHECK(read_text(ch.data_dir / "re7mp_link.txt").find("; the link was up") != std::string::npos || read_text(ch.data_dir / "re7mp_link.txt").find("stopped; still nothing") != std::string::npos);
+}
+
+// (13.138) the connection log (link_log.hpp): what each kind of silence is called
+static void test_link_log() {
+    struct Sim {  // two launchers that send 25 positions a second and a name every 2 s
+        LinkLog log;
+        long long t = 1000;
+        uint32_t seq = 0, session = 7;
+        std::string said;
+        void take() { for (const auto& l : log.drain()) if (l.tell) said += l.text + "\n"; }
+        void run(long long ms, bool they_send, bool arrives, bool game = true) {
+            for (const long long end = t + ms; t < end; t += 10) {
+                log.pass(t);
+                if (they_send && game && t % 40 == 0) { ++seq; if (arrives) { log.heard(t); log.position(t, session, seq); } }
+                if (they_send && t % 2000 == 0 && arrives) log.heard(t);
+                take();
+            }
+        }
+    };
+    const auto after = [](const std::function<void(Sim&)>& f) { Sim s; s.run(20000, true, true); f(s); s.run(10000, true, true); return s; };
+    const auto one = [](const std::string& t) { return std::count(t.begin(), t.end(), '\n') == 1; };
+    Sim s = after([](Sim&) {});
+    CHECK(s.said.empty() && s.log.take_word().empty());
+    s = after([](Sim& x) { x.run(4000, false, false); });
+    CHECK(s.said.empty());  // a short one is nothing
+    s = after([](Sim& x) { x.run(12000, true, false); });  // lost on the way
+    CHECK(one(s.said) && s.said.find("They kept sending: it was the connection.") != std::string::npos && s.log.take_word().compare(0, 5, "1|120") == 0);
+    s = after([](Sim& x) { x.run(12000, true, false); for (int i = 0; i < 300; ++i) { x.log.heard(x.t); x.log.position(x.t, x.session, x.seq - 299 + static_cast<uint32_t>(i)); } });  // held back, then all at once
+    CHECK(one(s.said) && s.said.find("it was the connection.") != std::string::npos);
+    s = after([](Sim& x) { x.run(12000, false, false); });
+    CHECK(one(s.said) && s.said.find("They sent nothing in that time: their launcher or their PC stood still.") != std::string::npos);
+    s = after([](Sim& x) { x.t += 12000; x.seq += 300; });  // our own loop
+    CHECK(one(s.said) && s.said.find("This launcher stood still itself for 12.0 s") != std::string::npos && s.log.take_word().compare(0, 5, "1|120") == 0);
+    s = after([](Sim& x) { x.run(12000, false, false); x.session = 8, x.seq = 0; });
+    CHECK(one(s.said) && s.said.find("Their launcher was started again.") != std::string::npos);
+    s = after([](Sim& x) { x.run(9000, true, true, false); x.run(12000, false, false); });  // their game had stopped sending before
+    CHECK(one(s.said) && s.said.find("it cannot be told why") != std::string::npos);
+    s = after([](Sim& x) { x.log.told("1|12030|12010"); x.log.told("1|8000|40"); x.log.told("nonsense"); x.log.told("1|-5|3"); });
+    CHECK(s.said.find("because it stood still itself for 12.0 s (their PC") != std::string::npos && s.said.find("nothing came from you for 8.0 s; it did not stand still itself.") != std::string::npos && std::count(s.said.begin(), s.said.end(), '\n') == 2);
+    s = after([](Sim& x) { x.run(12000, false, false); x.log.stop(x.t); });
+    CHECK(valid_payload("1|12030|12010"));
 }
 
 // (13.103) the launcher's watchdog (watchdog.hpp) and the crash in words (crash_summary.hpp)
@@ -7507,6 +7617,7 @@ int main() {
     }
     if (std::getenv("RE7MP_ONLY_WATCH")) {  // (13.103) quick run of the watchdog and the crash summary only
         test_watchdog(tmp);
+        test_link_log();
         fs::remove_all(tmp);
         std::printf(g_failed ? "%d check(s) FAILED\n" : "watchdog checks passed\n", g_failed);
         return g_failed ? 1 : 0;
@@ -7718,6 +7829,7 @@ int main() {
     test_recorder();  // (13.9998)
     test_watchdog(tmp);  // (13.103)
     test_recorder_files(tmp);
+    test_link_log();  // (13.138)
     test_recorder_engines(tmp);
     fs::remove_all(tmp);
     std::printf(g_failed ? "%d check(s) FAILED\n" : "all checks passed\n", g_failed);

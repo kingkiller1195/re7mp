@@ -352,6 +352,8 @@ void Engine::run() {
     // (13.30) 4-player lobby step 4a: the host's reliable messages to players 3 and 4 (one queue each, resent until they confirm), and the ids of theirs already taken
     std::map<uint64_t, std::deque<PendingMessage>> extra_pending;
     std::map<uint64_t, std::pair<std::set<uint32_t>, std::deque<uint32_t>>> extra_seen;
+    struct EarlyMessage { uint64_t from; uint32_t id; uint16_t kind; std::string payload; };  // (13.138)
+    std::deque<EarlyMessage> extra_early;
     // (13.31, review of 13.30) when each player 3/4 was last heard (their queue waits while the link is down, as the first joiner's does); what each was sent
     // lately (the same message twice within 2 s is sent once: the host's script may echo a change it was just told); and the last shared-world changes, played
     // again to a player 3/4 who arrives late (as the scripts' own lists are played again when the first joiner arrives)
@@ -885,9 +887,32 @@ void Engine::run() {
     constexpr int kBridgeEveryMs = 8;
     Clock::time_point last_bridge{};
     WatchedLoop watched(cfg_.beat);  // (13.103)
+    // (13.138) the connection log (link_log.hpp): re7mp_link.txt beside the other files, and what a silence was in the launcher's log
+    LinkLog link_log;
+    const auto link_file = cfg_.data_dir / "re7mp_link.txt";
+    {   // the last 100 KB are plenty
+        std::error_code lec;
+        if (std::filesystem::file_size(link_file, lec) > 200000 && !lec) {
+            std::ifstream in(link_file, std::ios::binary);
+            const std::string t((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+            in.close();
+            std::ofstream(link_file, std::ios::binary | std::ios::trunc) << t.substr(t.size() - (std::min<size_t>)(t.size(), 100000));
+        }
+    }
+    const auto link_write = [&] {
+        const auto lines = link_log.drain();
+        if (lines.empty()) return;
+        std::ofstream f(link_file, std::ios::binary | std::ios::app);
+        for (const auto& l : lines) {
+            f << Watchdog::stamp() << "  " << l.text << "\r\n";
+            if (l.tell) log("Connection: " + l.text);
+        }
+    };
     while (!stop_) {
         watched.pass();
         const auto now = Clock::now();
+        link_log.pass(watch_ms());
+        link_write();
         const bool bridge_due = now - last_bridge >= milliseconds(kBridgeEveryMs);
         if (bridge_due) last_bridge = now;
 
@@ -902,7 +927,9 @@ void Engine::run() {
             last_local = now;
             const auto pkt =
                 make_position(session, ++send_seq, lp.x, lp.y, lp.z, lp.qx, lp.qy, lp.qz, lp.qw, lp.flags);
-            if (net_->send(&pkt, sizeof(pkt))) ++st.sent;
+            const bool pose_out = net_->send(&pkt, sizeof(pkt));
+            if (pose_out) ++st.sent;
+            link_log.sent(pose_out);  // (13.138)
             to_extras(&pkt, sizeof(pkt));  // (13.26)
             rec_.pose(my_slot(), pkt, now);  // (13.9998)
             if ((lp.flags ^ local_flags) & (kFlagReady | kFlagGo | kFlagDiffMask)) {
@@ -1159,6 +1186,15 @@ void Engine::run() {
             send_message_packet(*net_, session, pm.id, pm.kind, pm.payload);
             pending_msgs.push_back(std::move(pm));
         };
+        if (const std::string w = link_log.take_word(); !w.empty()) {  // (13.138) a silence is over: what it looked like from here
+            PendingMessage pm;
+            pm.id = ++msg_seq;
+            pm.kind = kMsgLink;
+            pm.payload = w;
+            pm.first = pm.last = pm.born = now;
+            send_message_packet(*net_, session, pm.id, pm.kind, pm.payload);
+            pending_msgs.push_back(std::move(pm));
+        }
         {   // (13.66) how far the files are, for the bar
             std::vector<BugCount> counts;
             std::string asked;
@@ -1260,6 +1296,31 @@ void Engine::run() {
             if (steam_) {
                 uint64_t from = 0;
                 std::vector<uint8_t> d;
+                // (13.138) A SCRIPT MESSAGE FROM PLAYER 3 OR 4. Which kinds travel where is known only once this PC's own script has written its lists. Until then such a message was confirmed and thrown away, so it was
+                // lost for good (found by a test that failed by chance: at alpha 93 and four times before). It waits now, in order, as the first joiner's does in the inbox.
+                const auto take_extra = [&](uint64_t from, uint32_t xid, uint16_t xk, std::string xp) {
+                    const auto& rt = bridge.routes();
+                    const bool fwd = rt.fwd.count(xk) > 0;
+                    const bool live = rt.live.count(xk) > 0;  // (13.34)
+                    if (!fwd && !live && !rt.up.count(xk)) return;
+                    InMessage im;
+                    im.id = xid;
+                    im.kind = xk;
+                    fair_chat(xk, xp);  // (13.134)
+                    im.payload = xp;
+                    rec_message(RecDir::In, slot_of(from), xk, xp);  // (13.9998)
+                    inbox_add(std::move(im));
+                    ++st.messages_received;
+                    if (fwd || live) {
+                        if (fwd) log_world(xk, xp);  // (13.31; 13.34: a live one is not kept for later)
+                        relay_to_joiners(from, xk, xp);
+                    }
+                };
+                while (bridge.routes().have && !extra_early.empty()) {
+                    EarlyMessage e = std::move(extra_early.front());
+                    extra_early.pop_front();
+                    if (lobby.i_host() && lobby.has(e.from)) take_extra(e.from, e.id, e.kind, std::move(e.payload));
+                }
                 while (steam_->recv_extra(from, d)) {  // players 3 and 4: the lobby's messages, and (13.26) their pose; nothing else yet
                     extra_heard[from] = Clock::now();  // (13.31)
                     if (peek_type(d.data(), d.size()) == static_cast<int>(PacketType::PeerState)) {  // (13.28)
@@ -1324,21 +1385,10 @@ void Engine::run() {
                             seen.first.erase(seen.second.front());
                             seen.second.pop_front();
                         }
-                        const auto& rt = bridge.routes();
-                        const bool fwd = rt.fwd.count(xk) > 0;
-                        const bool live = rt.live.count(xk) > 0;  // (13.34)
-                        if (!fwd && !live && !rt.up.count(xk)) continue;
-                        InMessage im;
-                        im.id = xid;
-                        im.kind = xk;
-                        fair_chat(xk, xp);  // (13.134)
-                        im.payload = xp;
-                        rec_message(RecDir::In, slot_of(from), xk, xp);  // (13.9998)
-                        inbox_add(std::move(im));
-                        ++st.messages_received;
-                        if (fwd || live) {
-                            if (fwd) log_world(xk, xp);  // (13.31; 13.34: a live one is not kept for later)
-                            relay_to_joiners(from, xk, xp);
+                        if (bridge.routes().have) take_extra(from, xid, xk, std::move(xp));
+                        else {  // (13.138)
+                            if (extra_early.size() >= 1000) extra_early.pop_front();
+                            extra_early.push_back({from, xid, xk, std::move(xp)});
                         }
                     }
                 }
@@ -2282,6 +2332,7 @@ void Engine::run() {
             const auto len = static_cast<size_t>(n);
             if (peek_type(buf, len) >= 0) {
                 last_any = Clock::now();
+                link_log.heard(watch_ms());  // (13.138)
                 st.foreign_protocol = 0;
             } else {
                 // One of ours, but another protocol version: say so instead of silently ignoring it.
@@ -2311,6 +2362,7 @@ void Engine::run() {
                             have_remote_pkt = true;
                             remote_session = pos.h.session;
                             remote_seq = pos.seq;
+                            link_log.position(watch_ms(), pos.h.session, pos.seq);  // (13.138)
                             ++st.received;
                             st.have_remote = true;
                             st.rx = pos.x;
@@ -2412,7 +2464,9 @@ void Engine::run() {
                                 seen_msg_ids.erase(seen_msg_order.front());
                                 seen_msg_order.pop_front();
                             }
-                            if (m_kind == kMsgBug) {  // (12.118) exe to exe: the other player filed a bug report; the window makes ours
+                            if (m_kind == kMsgLink) {  // (13.138) exe to exe: how the last silence looked from there
+                                link_log.told(m_payload);
+                            } else if (m_kind == kMsgBug) {  // (12.118) exe to exe: the other player filed a bug report; the window makes ours
                                 bool end = false;
                                 std::string bid;
                                 int bn = 0;
@@ -2742,6 +2796,8 @@ void Engine::run() {
         }
     }
 
+    link_log.stop(watch_ms());
+    link_write();
     if (coop_on) look_at_coop(true);  // a save made just before Stop
     st.running = false;
     st.game_hooked = false;

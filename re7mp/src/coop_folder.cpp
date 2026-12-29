@@ -191,7 +191,9 @@ SavedInfo read_saved_info(const fs::path& file) {
     ss << f.rdbuf();
     mini::Value v;
     if (ec || !mini::parse(ss.str(), v) || v.type != mini::Value::Type::Obj) return i;
-    const auto *b = v.get("bal"), *r = v.get("run"), *d = v.get("diff");
+    const auto *b = v.get("bal"), *r = v.get("run"), *d = v.get("diff"), *s = v.get("seed");
+    // (13.138) the seed counts by itself: saved with nobody connected, the balancing is not known, the seed is. "none", or digits;16 hex digits
+    if (s && s->str.size() <= 40 && (s->str == "none" || (s->str.find(';') != std::string::npos && s->str.find_first_not_of("0123456789abcdefABCDEF;") == std::string::npos))) i.seed = s->str, i.have = true;
     if (!b || b->str.empty() || b->str.size() > 60 || (r && r->str.size() > 600)) return i;  // (an older script says only that it saved)
     i.balance = b->str;
     i.run = r ? r->str : "";
@@ -210,7 +212,7 @@ bool note_saved_info(const SavedInfo& info, const std::vector<SaveRow>& rows, Co
         for (const auto& e : notes.entries()) {
             if (e.slot != r.slot || e.stamp == save_stamp(r)) continue;
             CoopEntry n = e;
-            n.balance = info.balance, n.run = info.run, n.difficulty = info.difficulty, n.stamp = save_stamp(r);
+            n.balance = info.balance, n.run = info.run, n.seed = info.seed, n.difficulty = info.difficulty, n.stamp = save_stamp(r);
             notes.upsert(n);
             any = true;
             break;  // (upsert changed the list)
@@ -226,6 +228,11 @@ std::string played_on(const CoopEntry* e) {
     if (e == nullptr || e->balance.empty()) return "";
     static const char* const names[] = {"Easy", "Normal", "Madhouse"};
     return (e->balance == "Off" ? std::string("No balancing") : e->balance) + (e->difficulty >= 0 && e->difficulty <= 2 ? std::string(", ") + names[e->difficulty] : "");
+}
+std::string seed_of_save(const CoopEntry* e) {
+    if (e == nullptr || e->seed.empty() || e->seed == "none") return "";
+    const std::string n = e->seed.substr(0, e->seed.find(';'));
+    return n.empty() ? "BioRand" : "BioRand seed " + n;
 }
 
 bool write_coop_labels(const fs::path& data_dir, const fs::path& coop_dir, const CoopManifest& notes) {
@@ -247,7 +254,8 @@ bool write_coop_labels(const fs::path& data_dir, const fs::path& coop_dir, const
         const std::string safe = clean(who);
         const CoopEntry* on = tracked(notes, r);  // (13.114)
         out += std::string(first ? "" : ",") + "{\"slot\":" + std::to_string(r.slot) + ",\"with\":\"" + safe + "\",\"time\":\"" + when + "\"" +
-               (on ? ",\"on\":\"" + clean(played_on(on)) + "\",\"bal\":\"" + clean(on->balance == "Off" ? "No balancing" : on->balance) + "\",\"run\":\"" + clean(on->run) + "\"" : std::string()) + "}";
+               (on && !on->seed.empty() ? ",\"seed\":\"" + clean(on->seed) + "\"" : std::string()) +  // (13.138)
+               (on && !on->balance.empty() ? ",\"on\":\"" + clean(played_on(on)) + "\",\"bal\":\"" + clean(on->balance == "Off" ? "No balancing" : on->balance) + "\",\"run\":\"" + clean(on->run) + "\"" : std::string()) + "}";
         first = false;
     }
     out += "]}\n";

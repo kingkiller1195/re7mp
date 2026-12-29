@@ -234,7 +234,7 @@ static void test_fair_names(const fs::path& tmp) {
         if (i == 2) e[i].set_pass(real ? std::string(real) : std::string(128, 'a'));  // else a made-up one
         CHECK(e[i].start(c[i], err));
         std::this_thread::sleep_for(milliseconds(300));
-        games.emplace_back([&c, i] { fake_game(c[i].data_dir, 10.0 * i, 10.0, 7000); });
+        games.emplace_back([&c, i] { fake_game(c[i].data_dir, 10.0 * i, 10.0, 9000); });
     }
     const auto rows = [&](int i) { std::string all; for (const auto& r : e[i].status().lobby_rows) all += r.substr(0, r.find('\t')) + ";"; return all; };
     const auto wait_for = [&](const std::function<bool()>& f) { for (int i = 0; i < 65; ++i) { if (f()) return true; std::this_thread::sleep_for(milliseconds(100)); } return false; };
@@ -282,11 +282,12 @@ static void test_card_lobby(const fs::path& tmp) {
     j2.set_card(card(3, "Kai's"));  // Joy has none, as an older launcher
     std::string err;
     CHECK(h.start(ch, err) && j1.start(c1, err));
-    std::this_thread::sleep_for(milliseconds(300));
+    CHECK(::wait_for([&] { return h.status().lobby_rows.size() == 2; }));  // (13.138: Joy first)
     CHECK(j2.start(c2, err));
-    std::thread g1([&] { fake_game(ch.data_dir, 10.0, 10.0, 18000); });
-    std::thread g2([&] { fake_game(c1.data_dir, -50.0, 70.0, 18000); });
-    std::thread g3([&] { fake_game(c2.data_dir, 200.0, -30.0, 18000); });
+    FakeGames games;  // (13.138)
+    games.add(ch.data_dir, 10.0, 10.0);
+    games.add(c1.data_dir, -50.0, 70.0);
+    games.add(c2.data_dir, 200.0, -30.0);
     const auto line = [](const Engine& e, const char* name) {  // what this launcher shows on that player's tape; "-" = the plain one
         const Status st = e.status();
         for (size_t i = 0; i < st.lobby_rows.size(); ++i)
@@ -297,7 +298,7 @@ static void test_card_lobby(const fs::path& tmp) {
         for (const Engine* e : {&h, &j1, &j2}) if (line(*e, "Hosty") != "the host's" || line(*e, "Kai") != kai || line(*e, "Joy") != "-") return false;
         return true;
     };
-    const auto until = [&](const std::function<bool()>& f) { for (int i = 0; i < 100; ++i) { if (f()) return true; std::this_thread::sleep_for(milliseconds(100)); } return false; };
+    const auto until = [&](const std::function<bool()>& f) { for (int i = 0; i < 250; ++i) { if (f()) return true; std::this_thread::sleep_for(milliseconds(100)); } return false; };
     CHECK(until([&] { return all_see("Kai's"); }));  // player 3's reaches player 2 through the host
     CHECK(until([&] { const Status st = j1.status(); int n = 0; for (size_t i = 0; i < st.lobby_passes.size(); ++i) n += st.lobby_passes[i] == std::string(128, 'a') && st.lobby_who[i] == J2; return n == 1 && st.lobby_passes.size() == 3; }));
     j2.set_card(card(3, "a new one"));
@@ -309,6 +310,6 @@ static void test_card_lobby(const fs::path& tmp) {
     CHECK(until([&] { for (const auto& k : j2.drain_witnessed()) got.push_back(k); return got.size() >= 2; }));
     std::sort(got.begin(), got.end());
     CHECK((got == std::vector<std::string>{"fin", "nig"}) && h.drain_witnessed().empty() && j1.drain_witnessed().empty());
-    g1.join(), g2.join(), g3.join();
+    games.stop();
     h.stop(), j1.stop(), j2.stop();
 }

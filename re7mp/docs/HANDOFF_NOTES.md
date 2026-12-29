@@ -1,5 +1,22 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.138 (29 Dec 2026): the tests that failed by chance (and the bug behind one of them), the BioRand seed kept with a co-op save, a connection log
+
+NOT released, only on the branch. **NOT run in a game.** The owner: "yes start on the release tests, BioRand warning and connection log".
+
+**The release tests.** The logs of the last 60 release runs: nearly every failure is one check, the "mark" of player 3 in a lobby of three (`test_lobby4_engines`). Run eight times side by side here it failed once, also after a wait of 20 s: the message was LOST, not late.
+- **The bug (`engine.cpp`, `take_extra`, `extra_early`):** the host's launcher confirmed a script message of player 3 or 4 and only then looked up where its kind goes. Before the host's own script had written its lists (`re7mp_msg_out.json`, "routes") it was thrown away, and never sent again because it was confirmed. Now it waits for the lists, in order (1000 at the most). In play that is the time until the host's game talks to its launcher: a launcher started again in the middle, a game still starting. READ, no report shows it. In the test the lists were there but without that kind: a race of the test's own two files, now written in the right order.
+- Seven tests with several launchers waited a fixed time and then looked. They now wait for the thing itself (`wait_for`, up to 20 s) and the made-up games run until the test is done (`FakeGames`). A real fault still fails.
+- Not changed: the older one-launcher tests with fixed times (one failure in 60 runs, "Both players are ready", then at `core_tests.cpp:360`).
+
+**The BioRand seed of a save (`CFG.biorand.save_word`, `save_clash`).** With every save the script says which seed RE7 has installed ("none", or number;check code). The launcher keeps it with that file (`CoopEntry.seed`) and gives it back in `re7mp_coop_labels.json`. The Load screen writes OTHER SEED where the balancing's name stands and a line at the top says how many; after loading one, a warning for 25 s and in the chat. The launcher's list of saves names the seed. It stops nobody. Only co-op saves; a save made before 13.138, or with a seed that could not be checked, says nothing.
+- **Guess:** that the text fits beside the difficulty (the balancing's name did). The line at the top comes when the list is written, so also on the Save screen.
+
+**The connection log (`src/link_log.hpp`, kind 65011).** `re7mp_link.txt` in the report: once a minute how much was heard and sent, the longest silence, the longest standstill of this launcher's loop. After 5 s or more of nothing it says why, also in the launcher's log ("Connection: ..."): this launcher stood still; the other one was started again; they kept sending (their positions' running number moved on), so it was the connection; or they sent nothing, so it was their PC or launcher. Then each side tells the other what it saw, so one report has both views. Only the link to the first other player. No names or addresses.
+
+**Tests:** `test_link_log`, the seed in `test_coop_folder`, a message before the lists in `test_lobby4_engines`; `tools/lua_13138_seed.py`. The check of the kinds in `tools/lua_1355_biorand.py` was out of date.
+**Look at first:** `re7mp_link.txt` after a drop: does what it says fit what the players saw? Save with a seed in, take the seed out, open the Load screen: is OTHER SEED there and readable? Report: `biorand.my_save_word`, `save_folder.labels.other_seed`.
+
 ## 13.137 (29 Dec 2026): 21 against each other (step 1), endless Nightmare for two, and items taken while the other one loads
 
 Released as v0.13 alpha 94 (29 Dec, the owner: "merge 13.137 into alpha and release alpha 94"). **NOT run in a game.** The owner on "21": "I want it to be a vs", and the other modder has not answered: we make our own (none of his code is used; we never saw it).
