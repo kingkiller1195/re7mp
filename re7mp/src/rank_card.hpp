@@ -71,8 +71,9 @@ inline int rank_of(int points) {
 // ---- (13.131, the owner: "add special tape colours and stickers that unlock with points, maybe a cutout of characters for showing selected characters") WHAT POINTS UNLOCK. Looks only.
 // A finish lies over the plastic, a sticker is on the label. The numbers in the lists are what is saved and sent: only add at the end.
 struct Extra { const char* name; int points; };
+constexpr int kCreatorOnly = 1000000, kFinishMaster = 7;  // (13.133) with the creator's pass (creator_pass.hpp); the receiver takes it away from everybody whose pass is not good
 inline const std::vector<Extra>& finishes() {
-    static const std::vector<Extra> v = {{"Plain", 0}, {"Static", 3}, {"Clear", 5}, {"Rust", 8}, {"Wood", 12}, {"Mold", 16}, {"Gold", 28}};
+    static const std::vector<Extra> v = {{"Plain", 0}, {"Static", 3}, {"Clear", 5}, {"Rust", 8}, {"Wood", 12}, {"Mold", 16}, {"Gold", 28}, {"Master tape", kCreatorOnly}};
     return v;
 }
 inline const std::vector<Extra>& stickers() {
@@ -262,6 +263,8 @@ struct RankCard {
     std::vector<std::string> worn;
     Tape tape;                                  // the one the others see
     std::vector<Tape> saved;
+    bool creator = false;                       // (13.133) the pass is good for this account; not kept in this file
+    int reach() const { return creator ? kCreatorOnly : points(); }  // what is unlocked
 
     int points() const {
         int p = 0;
@@ -387,9 +390,10 @@ struct RankCard {
         c.have = true, c.rank = rank_of(points()), c.minutes = static_cast<int>(std::min(together_s / 60, 9999999.0)), c.round = std::min(round, 100000), c.worn = worn, c.tape = tape;
         for (const auto& k : worn) if (confirmed.count(k)) c.seen.push_back(k);
         c.tape.line = clean_tape_line(tape.line);
-        if (!extra_open(finishes(), tape.finish, points())) c.tape.finish = 0;  // (13.131)
-        if (!extra_open(stickers(), tape.sticker, points())) c.tape.sticker = 0;
-        if (!picture_open(tape.pic, points())) c.tape.pic.clear();
+        if (!extra_open(finishes(), tape.finish, reach())) c.tape.finish = 0;  // (13.131)
+        if (!extra_open(stickers(), tape.sticker, reach())) c.tape.sticker = 0;
+        if (creator) c.rank = kRanks - 1;
+        if (!picture_open(tape.pic, reach())) c.tape.pic.clear();
         return c;
     }
 

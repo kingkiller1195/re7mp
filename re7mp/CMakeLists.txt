@@ -23,12 +23,13 @@ add_library(re7mp_core STATIC
   src/installer.cpp
   src/re8_coop.cpp
   src/biorand_seed.cpp
-  src/seed_share.cpp)
+  src/seed_share.cpp
+  src/creator_pass.cpp)
 target_include_directories(re7mp_core PUBLIC src)
 find_package(Threads REQUIRED)
 target_link_libraries(re7mp_core PUBLIC Threads::Threads)
 if(WIN32)
-  target_link_libraries(re7mp_core PUBLIC ws2_32)
+  target_link_libraries(re7mp_core PUBLIC ws2_32 bcrypt)
 endif()
 
 # Headless front end and tests (cross-platform).

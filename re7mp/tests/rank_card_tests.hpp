@@ -164,7 +164,25 @@ static void test_rank_card(const fs::path& tmp) {
         for (const auto& c : character_choices()) CHECK(std::string(c.key) == "auto" || picture_at(c.key) >= 0);  // every character has a picture
         for (const auto& p : pictures()) CHECK(character_valid(p.key) && p.points <= 39);
         CHECK(pictures().size() + 1 == character_choices().size() && !picture_open("nobody", 99) && picture_open("", 0));
-        for (const auto* list : {&finishes(), &stickers()}) for (size_t i = 0; i < list->size(); ++i) CHECK((*list)[i].points <= 39 && (i == 0 ? (*list)[i].points == 0 : (*list)[i].points > (*list)[i - 1].points));
+        for (const auto* list : {&finishes(), &stickers()}) for (size_t i = 0; i < list->size(); ++i) CHECK(((*list)[i].points <= 39 || (list == &finishes() && i == kFinishMaster)) && (i == 0 ? (*list)[i].points == 0 : (*list)[i].points > (*list)[i - 1].points));
+    }
+    // (13.133) the creator's pass
+    {
+        const std::string good = "277463a16d809a78989af3746a4b497d5d24f1a778dbe289f238c30bf4d1c97ea2664edf2fe9eb9dcc67a823130f6b8c19f265a1e9894d1f9d751b554c102d94";  // for the account 99, which nobody has
+        uint64_t whose = 0;
+        std::string p;
+        CHECK(pass_text(18446744073709551615ull, good).size() <= kMaxPayloadBytes && parse_pass(pass_text(99, good), whose, p) && whose == 99 && p == good);
+        CHECK(!parse_pass("own|1|99|" + good.substr(1), whose, p) && !parse_pass("own|1|0|" + good, whose, p) && !parse_pass("own|1|99", whose, p) && !parse_pass("own|2|99|" + good, whose, p) && !parse_pass("own|1|99|" + std::string(128, 'G'), whose, p));
+#ifdef _WIN32
+        std::string other = good;
+        other[5] = other[5] == '0' ? '1' : '0';
+        CHECK(pass_good(99, good) && !pass_good(98, good) && !pass_good(0, good) && !pass_good(99, other) && !pass_good(99, "") && !pass_good(99, std::string(128, '0')));  // copied to another account: worth nothing
+#endif
+        RankCard k;
+        k.tape.finish = kFinishMaster, k.tape.sticker = 9, k.tape.pic = "molded_fat";
+        CHECK(k.shown().tape.finish == 0 && k.shown().tape.pic.empty());
+        k.creator = true;
+        CHECK(k.shown().tape.finish == kFinishMaster && k.shown().tape.sticker == 9 && k.shown().tape.pic == "molded_fat" && parse_card(card_text(7, k.shown()), id, s) && s == k.shown());
     }
     // the file: kept, damaged, edited
     const fs::path file = tmp / "card" / "re7mp_card.json";
@@ -214,6 +232,7 @@ static void test_card_lobby(const fs::path& tmp) {
     }
     const auto card = [](int rank, const char* line) { ShownCard c; c.have = true, c.rank = rank, c.worn = {"e6"}, c.tape.line = line, c.tape.body = 0x5A1D1D; return c; };
     h.set_card(card(1, "the host's"));
+    j2.set_pass(std::string(128, 'a'));  // (13.133) it is passed on as it is; the window checks it
     j2.set_card(card(3, "Kai's"));  // Joy has none, as an older launcher
     std::string err;
     CHECK(h.start(ch, err) && j1.start(c1, err));
@@ -234,6 +253,7 @@ static void test_card_lobby(const fs::path& tmp) {
     };
     const auto until = [&](const std::function<bool()>& f) { for (int i = 0; i < 100; ++i) { if (f()) return true; std::this_thread::sleep_for(milliseconds(100)); } return false; };
     CHECK(until([&] { return all_see("Kai's"); }));  // player 3's reaches player 2 through the host
+    CHECK(until([&] { const Status st = j1.status(); int n = 0; for (size_t i = 0; i < st.lobby_passes.size(); ++i) n += st.lobby_passes[i] == std::string(128, 'a') && st.lobby_who[i] == J2; return n == 1 && st.lobby_passes.size() == 3; }));
     j2.set_card(card(3, "a new one"));
     CHECK(until([&] { return all_see("a new one"); }));
     // (13.130) the witness: the host saw "fin" and "nig" end too, Kai only "fin"; Joy did not. Kai asks for three, the host for one that nobody saw

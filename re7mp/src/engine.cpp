@@ -485,6 +485,12 @@ void Engine::run() {
     // (13.129) the rank cards (rank_card.hpp), by the rules of the hours: everybody tells the host, the host tells everybody all of them, only the host speaks for others. At most once a second,
     // else every 30 s (what goes to player 3 or 4 is not sent again when it is lost). An older launcher sends none and hands ours to its script, which knows no such kind and drops it.
     std::map<uint64_t, ShownCard> cards;
+    std::map<uint64_t, std::string> passes;  // (13.133) sent with the cards, by the same rules
+    auto pass_heard = [&](uint64_t from, const std::string& payload) {
+        uint64_t whose = 0;
+        std::string p;
+        if (parse_pass(payload, whose, p) && whose != lobby.self() && lobby.has(whose) && (whose == from || from == lobby.host())) passes[whose] = p;
+    };
     Clock::time_point cards_sent_at{};
     bool cards_send_now = true;
     auto card_heard = [&](uint64_t from, const std::string& payload) {
@@ -1266,6 +1272,8 @@ void Engine::run() {
                         hours_heard(from, xp);
                     } else if (xk == kMsgCard) {  // (13.129)
                         card_heard(from, xp);
+                    } else if (xk == kMsgPass) {  // (13.133)
+                        pass_heard(from, xp);
                     } else if (xk == kMsgWitness) {  // (13.130)
                         witness_heard(from, xp);
                     } else if (lobby.i_host() && lobby.has(from) && xk < 65000) {
@@ -1461,6 +1469,7 @@ void Engine::run() {
                     {
                         std::lock_guard<std::mutex> g(mu_);
                         my = my_card_;
+                        if (passes[lobby.self()] != my_pass_) passes[lobby.self()] = my_pass_, cards_send_now = true;
                     }
                     if (my.have && cards[lobby.self()] != my) {
                         if (cards[lobby.self()].tape != my.tape || cards[lobby.self()].worn != my.worn || cards[lobby.self()].rank != my.rank) cards_send_now = true;  // (the minutes alone can wait)
@@ -1474,6 +1483,9 @@ void Engine::run() {
                         for (uint64_t id : to)
                             for (const auto& kv : cards)
                                 if (kv.second.have && kv.first != id && (kv.first == lobby.self() || (lobby.i_host() && lobby.has(kv.first)))) send_one(id, kMsgCard, card_text(kv.first, kv.second));
+                        for (uint64_t id : to)  // (13.133)
+                            for (const auto& kv : passes)
+                                if (!kv.second.empty() && kv.first != id && (kv.first == lobby.self() || (lobby.i_host() && lobby.has(kv.first)))) send_one(id, kMsgPass, pass_text(kv.first, kv.second));
                     }
                 }
                 if (now - witness_asked_at >= seconds(10)) {  // (13.130) who saw it too?
@@ -1507,6 +1519,8 @@ void Engine::run() {
             st.lobby_rows.clear();
             st.lobby_who.clear();
             st.lobby_cards.clear();  // (13.129)
+            st.lobby_passes.clear();  // (13.133)
+            for (auto it = passes.begin(); it != passes.end();) it = it->first != lobby.self() && !lobby.has(it->first) ? passes.erase(it) : std::next(it);
             for (auto it = cards.begin(); it != cards.end();) it = it->first != lobby.self() && !lobby.has(it->first) ? cards.erase(it) : std::next(it);
             for (auto it = minutes.begin(); it != minutes.end();) it = it->first != lobby.self() && !lobby.has(it->first) ? minutes.erase(it) : std::next(it);  // (13.88)
             st.lobby_ids.clear();  // (13.24) the same order: who a row's Kick removes (0 = no Kick on that row)
@@ -1538,6 +1552,8 @@ void Engine::run() {
                     st.lobby_rows.push_back(row);
                     st.lobby_who.push_back(steam_ && !ip_lobby ? m.id : 0);
                     const auto card = cards.find(m.id);  // (13.129)
+                    const auto pass = passes.find(m.id);  // (13.133)
+                    st.lobby_passes.push_back(pass != passes.end() ? pass->second : std::string());
                     st.lobby_cards.push_back(card != cards.end() ? card->second : ShownCard{});
                     st.lobby_ids.push_back((lobby.i_host() && m.id != lobby.self()) ? m.id : 0);
                 }
@@ -2403,6 +2419,8 @@ void Engine::run() {
                                 hours_heard(lobby_peer_, m_payload);
                             } else if (m_kind == kMsgCard) {  // (13.129) exe to exe
                                 card_heard(lobby_peer_, m_payload);
+                            } else if (m_kind == kMsgPass) {  // (13.133) exe to exe
+                                pass_heard(lobby_peer_, m_payload);
                             } else if (m_kind == kMsgWitness) {  // (13.130) exe to exe
                                 witness_heard(lobby_peer_, m_payload);
                             } else if (m_kind == kMsgKick) {  // (13.24) exe to exe: the host removed someone (only the one named stops)

@@ -394,7 +394,9 @@ void draw_slot(const DRAWITEMSTRUCT* d) {
     TapeLook t;
     t.empty = empty, t.kick = kick, t.name = name, t.state = state, t.hours = hours, t.pic = pic;
     if (card.have && (mine || g_other_tapes)) t.t = card.tape, t.line = widen(card.tape.line);
-    if (card.have) t.worn = card.worn, t.marks = card.seen, t.state = (state == L"Joined" ? L"" : state + L"  /  ") + widen(rank_name(card.rank));  // (13.131: "Joined" says nothing, and a sticker needs the room)
+    t.creator = mine ? g_card.creator : d->itemID < g_slot_creator.size() && g_slot_creator[d->itemID];  // (13.133)
+    if (!t.creator && t.t.finish == kFinishMaster) t.t.finish = 0;
+    if (card.have) t.worn = card.worn, t.marks = card.seen, t.state = (state == L"Joined" ? L"" : state + L"  /  ") + (t.creator ? std::wstring(L"Creator") : widen(rank_name(card.rank)));  // (13.131: "Joined" says nothing, and a sticker needs the room)
     if (g.ui_running && !empty) t.turn = static_cast<double>(GetTickCount64() % 60000) / 420.0;
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
         fill_box(dc, 0, 0, w, h, pal.window);
@@ -813,7 +815,7 @@ void place_controls() {
     put(IDC_TAPE_BIG2, kPageExtras, kX, 156, 386, 190);
     put(IDC_EXTRA_NOTE, kPageExtras, kX + 402, 158, W - 402, 54, A_W);
     put(IDC_FINISH_HEAD, kPageExtras, kX, 360, 300, 18);
-    for (int i = 0; i < static_cast<int>(finishes().size()); ++i) put(IDC_FINISH + i, kPageExtras, kX + i * (W + 8) / 7, 380, (W + 8) / 7 - 8, 92);
+    for (int i = 0; i < static_cast<int>(finishes().size()); ++i) put(IDC_FINISH + i, kPageExtras, kX + i * (W + 8) / 8, 380, (W + 8) / 8 - 8, 92);  // (the eighth: the creator's)
     put(IDC_STICKER_HEAD, kPageExtras, kX, 482, 300, 18);
     for (int i = 0; i < static_cast<int>(stickers().size()); ++i) put(IDC_STICKER + i, kPageExtras, kX + i * (W + 6) / 10, 502, (W + 6) / 10 - 6, 86);
     put(IDC_TAPE_USE2, kPageExtras, kX, 602, 170, 32);

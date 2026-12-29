@@ -1,5 +1,15 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.133 (29 Dec 2026): the creator's own card
+
+Pushed, NOT released. The owner: "I should have a special one, me being the creator and all that". Launcher only.
+
+- **What it is:** "Creator" instead of a rank, a gold star before the name, the finish "Master tape" (nobody else has it or sees it in the list), and every sticker, finish and picture unlocked. Badges and points stay honest.
+- **How it is known** (`src/creator_pass.hpp`, `.cpp`): `re7mp_creator.txt` beside the launcher holds a signature (ECDSA P-256) over the account's Steam ID. The others get it as launcher message 65010 with the cards and check it against the ID the Steam link itself reports: a copied file is worth nothing on another account. A Master tape without a good pass is shown plain. No Steam ID and no private key are in the repository; the key is with the owner only.
+- **Its limits:** over an IP address (Radmin) and in splitscreen there is no Steam ID to check: only the creator sees it there. Somebody who changes their own launcher can show themselves anything, but only to themselves.
+- **SEEN** in the preview with the real pass (own card, lobby). **Tests:** `RE7MP_ONLY_CARD=1 re7mp_tests` (a good pass, on another account, changed, through three launchers). The zig build works.
+- **NOT tried:** a second real launcher that sees it over Steam.
+
 ## 13.132 (29 Dec 2026): photos of the characters as rewards, instead of the drawn figures
 
 Pushed, NOT released. The owner: "just use pictures that you screenshot in the game", "do it for every model that we let them use as a character so they can use it as a reward", "use outside the trailer to photograph".

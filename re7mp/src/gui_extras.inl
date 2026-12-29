@@ -2,7 +2,7 @@
 
 // The plastic's colour under a finish (the names beside the reels and the glass are matched to it)
 uint32_t finish_base(int finish, uint32_t body, uint32_t behind) {
-    return finish == 2 ? mix_colour(body, behind, 130) : finish == 4 ? mix_colour(0x6E4526, body, 40) : finish == 6 ? 0xCB9C36 : body;
+    return finish == 2 ? mix_colour(body, behind, 130) : finish == 4 ? mix_colour(0x6E4526, body, 40) : finish == 6 ? 0xCB9C36 : finish == kFinishMaster ? 0x141013 : body;
 }
 // Over the plastic, w x h of the enlarged picture; k = how much it is enlarged; `b` = finish_base
 void paint_finish(HDC big, int finish, int w, int h, int k, double u, uint32_t b) {
@@ -71,6 +71,16 @@ void paint_finish(HDC big, int finish, int w, int h, int k, double u, uint32_t b
             }
             fill_box(big, 0, 0, w, 2 * unit, 0xF6DC8C), fill_box(big, 0, h - 2 * unit, w, h, 0x8A651C);
             break;
+        case kFinishMaster: {  // (13.133) the creator's: black glass, a red glow from below, gold rays from the reels and a gold edge
+            for (int y = 0; y < h; y += unit) { const double t = static_cast<double>(y) / h; fill_box(big, 0, y, w, y + unit, mix_colour(b, 0xA3121C, static_cast<int>(200 * t * t))); }
+            const int cx = w / 2, cy = h * 3 / 4;
+            for (int i = 0; i < 26; ++i) {
+                const double a = i * 6.28319 / 26 + 0.12, r0 = h * 0.16, r1 = w * (i % 2 ? 0.75 : 0.42);
+                stroke_line(big, cx + static_cast<int>(std::cos(a) * r0), cy + static_cast<int>(std::sin(a) * r0), cx + static_cast<int>(std::cos(a) * r1), cy + static_cast<int>(std::sin(a) * r1), std::max(1, i % 2 ? unit / 2 : unit), i % 2 ? 0x8A651C : 0xE9BA3C);
+            }
+            fill_box(big, 0, 0, w, 3 * unit, 0xE9BA3C), fill_box(big, 0, h - 3 * unit, w, h, 0xCB9C36), fill_box(big, 0, 0, 3 * unit, h, 0xE9BA3C), fill_box(big, w - 3 * unit, 0, w, h, 0xCB9C36);
+            break;
+        }
         default: break;
     }
     RestoreDC(big, keep);

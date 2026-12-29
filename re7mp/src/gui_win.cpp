@@ -5576,6 +5576,9 @@ void refresh_status() {
             for (const auto& k : c.worn) all += widen(k) + (c.marked(k) ? L"*" : L".");
         }
         g_slot_cards = st.running ? st.lobby_cards : std::vector<ShownCard>{};
+        g_slot_creator.assign(g_slot_cards.size(), 0);  // (13.133)
+        for (size_t i = 0; i < g_slot_creator.size() && i < st.lobby_passes.size() && i < st.lobby_who.size(); ++i)
+            if (creator_seen(st.lobby_who[i], st.lobby_passes[i])) g_slot_creator[i] = 1, all += L"!" + std::to_wstring(i);
         for (uint64_t id : st.lobby_ids) all += widen(std::to_string(id)) + L",";  // (13.24) a row that gains or loses its Kick is drawn again
         if (!st.running) all.clear();
         const int slots = slot_count();  // (13.108) the empty places are rows too
