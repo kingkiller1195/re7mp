@@ -73,4 +73,50 @@ SAME = #back == #parts for i, e in ipairs(parts) do if back[i] ~= e then SAME = 
 k = 0 for _ in pairs(nums) do k = k + 1 end
 """)
 check(L.eval("SAME and #BOX > 1 and k == #BOX"), "a full visit to the item box goes in several messages, nothing cut")
+# 8. (13.136) whose turn it is at the item box: two and three games, real update / receive
+a, b = src.index("X.ROOM = 165"), src.index("-- the method of `obj`'s type named `name`")
+c = src.index("function X.receive(payload)"); d = src.index("net_on(X.MSG", c)
+GAME = """
+function game(role)
+    local G = { NOW = 0, OUT = {}, BOX = { Herb = 1 }, OPEN = false }
+    local env = setmetatable({ state = { role = role, remote_name = "x" }, CFG = {}, draw = { text = function() G.drawn = true end }, sdk = {}, peer_present = function() return true end }, { __index = _G })
+    local seed = #ALL + 5
+    env.os = { clock = function() return G.NOW end, time = function() return seed end }
+    env.net_send = function(k, p) G.OUT[#G.OUT + 1] = p end
+    env.X = { MSG = 37, on = true, EVERY = 0.1, at = -100, pending = {}, PENDING_S = 600, APPLY_MAX = 4, APPLY_EVERY = 0.5, apply_at = -100, guns = {}, n = setmetatable({}, { __index = function() return 0 end }) }
+    env.X.note = function() end
+    env.X.count = function() local t = {} for k, v in pairs(G.BOX) do t[k] = v end return t end
+    env.X.box_open = function() return G.OPEN end
+    env.X.apply_one = function(id, n) G.BOX[id] = (G.BOX[id] or 0) + n end
+    assert(load(CODE, "x", "t", env))()
+    G.X = env.X ALL[#ALL + 1] = G return G
+end
+function run(s) -- 0.1 s steps, a message takes one
+    for _ = 1, math.floor(s * 10 + 0.5) do
+        T = T + 0.1
+        local all = {}
+        for _, g in ipairs(ALL) do all[g], g.OUT = g.OUT, {} end
+        for _, g in ipairs(ALL) do g.NOW = T end
+        for from, l in pairs(all) do for _, p in ipairs(l) do for _, g in ipairs(ALL) do if g ~= from then g.X.receive(p) end end end end
+        for _, g in ipairs(ALL) do g.X.at = -100 g.X.update(T) end
+    end
+end
+function waits(g) return g.X.wait_why(T) ~= nil end
+"""
+L.globals().CODE = src[a:b] + src[c:d]
+L.execute("ALL = {} T = 0 " + GAME)
+L.execute("""
+A, B, C = game("host"), game("join"), game("join") run(1) w0 = waits(B)
+A.OPEN = true run(1) w1 = waits(B) and waits(C) and not waits(A) run(30) w2 = waits(B)
+A.BOX.Herb = 0 A.OPEN = false run(0.2) w3 = waits(B) or B.BOX.Herb == 0 run(1.5) w4, herb = waits(B), B.BOX.Herb + C.BOX.Herb
+B.OPEN = true C.OPEN = true run(3) both = (B.X.second and 1 or 0) + (C.X.second and 1 or 0) red = (B.drawn or C.drawn) and not A.drawn
+B.OPEN, C.OPEN = false, false run(1) w5 = waits(A) or waits(B) or waits(C)
+A.OPEN = true run(1) B.OPEN = true run(5) s1, s2 = A.X.second, B.X.second B.OPEN = false run(1)
+ALL = { B, C } run(5) w6 = waits(B) run(5) w7 = waits(B)
+""")
+check(L.eval("not w0 and w1 and w2"), "the box waits while somebody is at it, however long")
+check(L.eval("w3 and not w4 and herb == 0"), "and until what they took is out of my box too")
+check(L.eval("both == 1 and red and not w5"), "opened at the same moment: exactly one is asked to shut it")
+check(L.eval("not s1 and s2"), "whoever comes second is the one who is asked")
+check(L.eval("w6 and not w7"), "somebody who is gone holds nobody for longer than 8 s")
 sys.exit(1 if bad else 0)

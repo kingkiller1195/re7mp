@@ -54,7 +54,7 @@ Balancing for two players has its own plan: `BALANCING.md`.
 ## Low priority, not started (the owner, 22 Dec 2026: "dont start work on this yet")
 
 - The other player's position on the map: built in 13.59 (`CFG.mapmark`), see "Done". Read `health.map_marker` in the report. Left out: End of Zoe's map, floors you have not been to yourself.
-- **Duplicated items** (reported by a player; may be left as it is, friends play together). Two ways, as reported: (1) both pick up the same item at the same moment: each gets one. (2) both open the item box at the same time: "you can duplicate any and all items (like the magnum, shotgun etc.)". Not reproduced or looked at yet.
+- **Duplicated items** (reported by a player; may be left as it is, friends play together). Two ways, as reported: (1) both pick up the same item at the same moment: each gets one. (2) both open the item box at the same time: "you can duplicate any and all items (like the magnum, shotgun etc.)". Not reproduced. (2) has turns at the box since 13.136, not seen in a game yet.
 
 ## Lobby screen on the game's title (planned, NOT started; the owner, 23 Dec 2026: "dont implement yet")
 

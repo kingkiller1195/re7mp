@@ -1,5 +1,31 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.136 (29 Dec 2026): the item box takes turns, crate items are shared again, and the launcher
+
+On the same branch as 13.135, NOT merged, NOT released, **NOT run in a game**. The owner's answers: "The other person should wait for the item box, crate items should be shared, yes build the necessary changes", and an update check "every time the hook stops or someone closes down the game", with "a warning while making a bug report to say you are not on the most recent version".
+
+**Item box (`CFG.ibox`, kind 37, "w|rank|1 or 0|knew|n")**
+- There WAS a wait since 12.154 (`CFG.mlock.box`, by the pause note); the review had missed it. Read, three holes: it ended before the changes were in the other box (whoever opened theirs at once still saw the taken item); players 3 and 4 never heard it; two who opened in the same moment were both let in.
+- Now: the box alone is refused while somebody is at theirs, and until their changes are in mine (8 s at the most). It goes to everybody. Nothing heard for 8 s = they are gone.
+- **Not closed by force:** two boxes opened in the same moment both open; one of the two gets a red line, "please close yours and wait". The game's call that shuts the box is not known: the report lists the names (`item_box.turn.closers`). With a name like `forceCloseItemBoxMenu` in it, the next build can do it.
+- **The wait stands on the hooks of `CFG.mlock`, never proven to be what the game asks for the box.** `item_box.turn.counts.held` above 0 while somebody waits = it holds.
+
+**Crates (`items.crate_own`)**
+- One item for everybody: whoever picks it up takes it from the others, and a line says "X took what was in the crate" within 8 m. This undoes 13.76 ("crates dont have any items for me"); `items.CRATE_EACH = true` brings that back.
+- Still each player's own: fuel, knives, handguns, and the boxes of Ethan Must Die (half the supplies for two otherwise). Both players need this build, else the one with the older one keeps theirs.
+- Two who pick up in the same tenth of a second still both get it.
+
+**Launcher**
+- `src/update_ask.hpp`: a look for an update 3 s after Stop or after RE7 closes, at most one a minute. What is there is offered once for each version, only with no session and no game running, and never installed without a yes. The box in Updates switches all of it off.
+- "Report a bug" has a line about the version, red when there is a newer one; the report's first lines say the same.
+- One launcher a folder: a second start brings the first window to the front. A second launcher in another folder may run, but not on the same RE7 folder.
+- Closing the window asks first while somebody is connected or the game sends; an update offered in a session says that it ends the session.
+- Windows shutting down: settings, card, log and the recording are kept.
+
+**Tests:** `tools/lua_13135_messages.py` (turns with two and three games), `tools/lua_1315.py` (crates), `test_update_ask`. SEEN with the zig launcher under Wine: the second start, the bug window (newest, and red with a made-up newer version), the offer once and not again, the look after a stand-in re7.exe closed.
+**NOT tried:** everything in RE7; the question on closing and the end of Windows (they need a running session).
+**Look at first:** both players at the item box, one straight after the other; a crate broken by one and picked up by the other.
+
 ## 13.135 (29 Dec 2026): the code review: messages that got lost, and six smaller faults
 
 On the branch `claude/exciting-mccarthy-pel6mj`, NOT merged into `alpha`, NOT released, **NOT run in a game** (no PC at hand). All of it was found by reading, none of it comes from a report. The whole review, the ideas for the bug list and the plans: `docs/REVIEW_2026-12-29.md`.

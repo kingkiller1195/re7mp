@@ -59,6 +59,7 @@
 #include "re8_coop.hpp"   // (12.31, 29 Nov) the Resident Evil 8 tab: croissant's RE8-coop release for this system, its installer, Start through Steam
 #include "packet.hpp"
 #include "crash_summary.hpp"  // (13.103)
+#include "update_ask.hpp"  // (13.136) looking for updates after a session, and the version in a bug report
 #include "bug_report.hpp"  // (12.118) the "Report a bug..." zips
 #include "player_name.hpp"   // (12.35) the name box holds the Steam name until the player types their own
 #include "save_sync.hpp"
@@ -2414,7 +2415,9 @@ fs::path write_bug_zip(const std::string& id, const std::string& note_text, bool
 }
 
 // The note window: a box to type what went wrong, OK and Cancel. A small modal window of its own (no dialog resource).
-struct BugDlg { HWND edit = nullptr; bool ok = false; bool done = false; std::wstring text; };
+VersionWord my_version_word();   // (13.136) below, with the updates
+void look_for_update_for_report();
+struct BugDlg { HWND edit = nullptr; HWND ver = nullptr; VersionWord said; bool ok = false; bool done = false; std::wstring text; };
 LRESULT CALLBACK bug_dlg_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     auto* d = reinterpret_cast<BugDlg*>(GetWindowLongPtrW(h, GWLP_USERDATA));
     switch (msg) {
@@ -2426,6 +2429,23 @@ LRESULT CALLBACK bug_dlg_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
                 return 0;
             }
             break;
+        case WM_TIMER:  // (13.136) the look for a newer version ends while the note is being typed
+            if (d && d->ver) {
+                const VersionWord w = my_version_word();
+                if (w.text != d->said.text) {
+                    d->said = w;
+                    SetWindowTextW(d->ver, widen(w.text).c_str());
+                    InvalidateRect(d->ver, nullptr, TRUE);
+                }
+            }
+            return 0;
+        case WM_CTLCOLORSTATIC:
+            if (d && d->ver && reinterpret_cast<HWND>(lp) == d->ver && d->said.old) {
+                SetTextColor(reinterpret_cast<HDC>(wp), RGB(192, 0, 0));
+                SetBkColor(reinterpret_cast<HDC>(wp), GetSysColor(COLOR_BTNFACE));
+                return reinterpret_cast<LRESULT>(GetSysColorBrush(COLOR_BTNFACE));
+            }
+            break;
         case WM_CLOSE:
             if (d) d->done = true;
             return 0;
@@ -2433,10 +2453,11 @@ LRESULT CALLBACK bug_dlg_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     return DefWindowProcW(h, msg, wp, lp);
 }
 
+constexpr const wchar_t* kBugText = L"What went wrong? Where were you and what did you do? Your debug files and this note go into a zip; the other player's launcher sends "
+                                    L"theirs, and they are added to the same zip. Names, Steam IDs and addresses are taken out. Send that one zip on the Discord.";
 bool ask_bug_note(std::wstring& note, const wchar_t* title = L"Report a bug",
-                  const wchar_t* text = L"What went wrong? Where were you and what did you do? Your debug files and this note go into a zip; the other player's launcher sends "
-                                        L"theirs, and they are added to the same zip. Names, Steam IDs and addresses are taken out. Send that one zip on the Discord.",
-                  int text_h = 54) {  // (13.98) a longer text: a higher window
+                  const wchar_t* text = kBugText,
+                  int text_h = 54, bool version = false) {  // version: (13.136) a line about a newer launcher  // (13.98) a longer text: a higher window
     static bool registered = false;
     if (!registered) {
         WNDCLASSEXW wc{};
@@ -2453,7 +2474,8 @@ bool ask_bug_note(std::wstring& note, const wchar_t* title = L"Report a bug",
     RECT pr{};
     GetWindowRect(g.hwnd, &pr);
     const int more = text_h - 54;
-    const int W = S(480), H = S(300 + more);
+    const int low = version ? 44 : 0;
+    const int W = S(480), H = S(300 + more + low);
     HWND h = CreateWindowExW(WS_EX_DLGMODALFRAME, L"Re7mpBugNote", title, WS_POPUP | WS_CAPTION | WS_SYSMENU, pr.left + (pr.right - pr.left - W) / 2,
                              pr.top + S(120), W, H, g.hwnd, nullptr, g.inst, nullptr);
     if (!h) return false;
@@ -2465,8 +2487,14 @@ bool ask_bug_note(std::wstring& note, const wchar_t* title = L"Report a bug",
     };
     child(L"STATIC", text, SS_NOPREFIX, 0, 12, 10, 450, text_h, -1);
     d.edit = child(L"EDIT", L"", ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN | WS_VSCROLL | WS_TABSTOP, WS_EX_CLIENTEDGE, 12, 68 + more, 450, 140, 100);
-    child(L"BUTTON", L"Make the report", BS_DEFPUSHBUTTON | WS_TABSTOP, 0, 236, 220 + more, 130, 30, IDOK);
-    child(L"BUTTON", L"Cancel", BS_PUSHBUTTON | WS_TABSTOP, 0, 372, 220 + more, 90, 30, IDCANCEL);
+    if (version) {
+        look_for_update_for_report();
+        d.said = my_version_word();
+        d.ver = child(L"STATIC", widen(d.said.text).c_str(), SS_NOPREFIX, 0, 12, 214 + more, 450, 40, 101);
+        SetTimer(h, 1, 300, nullptr);
+    }
+    child(L"BUTTON", L"Make the report", BS_DEFPUSHBUTTON | WS_TABSTOP, 0, 236, 220 + more + low, 130, 30, IDOK);
+    child(L"BUTTON", L"Cancel", BS_PUSHBUTTON | WS_TABSTOP, 0, 372, 220 + more + low, 90, 30, IDCANCEL);
     EnableWindow(g.hwnd, FALSE);
     ShowWindow(h, SW_SHOW);
     SetFocus(d.edit);
@@ -2488,7 +2516,7 @@ bool ask_bug_note(std::wstring& note, const wchar_t* title = L"Report a bug",
 
 std::string bug_header(const std::string& id, const std::string& filed_by) {
     const Status st = g.engine.status();
-    std::string h = "Bug report " + id + "\r\nLauncher v" + std::string(kReleaseVersion) + "\r\nFiled by: " + filed_by + "\r\nThis PC: " +
+    std::string h = "Bug report " + id + "\r\nLauncher v" + std::string(kReleaseVersion) + "\r\nNewest version? " + my_version_word().text + "\r\nFiled by: " + filed_by + "\r\nThis PC: " +
                     (st.running ? (st.i_am_host ? "host" : "joiner") : "not connected") + "\r\n";
     if (const auto copies = report_copies(); !copies.empty()) {  // (13.120)
         h += "SPLITSCREEN on one PC: the files at the top are player " + std::to_string(copies[0]) + "'s";
@@ -2501,7 +2529,7 @@ std::string bug_header(const std::string& id, const std::string& filed_by) {
 
 void on_bug_button() {
     std::wstring note;
-    if (!ask_bug_note(note)) return;
+    if (!ask_bug_note(note, L"Report a bug", kBugText, 54, true)) return;
     const std::string id = bug_report_id();
     const std::string n8 = narrow(note);
     std::vector<std::pair<std::string, std::string>> mine;
@@ -3380,8 +3408,34 @@ void update_enabled() {
     fill_char_list();
 }
 
+// (13.136) ONE LAUNCHER A FOLDER. Two launchers on one RE7 folder write the same bridge files and spoil each other's connection. Named after the folder, so two RE7 folders on one PC (tests) still work.
+struct OneOnly {
+    HANDLE h = nullptr;
+    bool take(const wchar_t* what, const fs::path& dir) {  // false = another process has it
+        free();
+        std::wstring p = dir.lexically_normal().wstring();
+        while (!p.empty() && (p.back() == L'\\' || p.back() == L'/')) p.pop_back();
+        CharLowerBuffW(p.data(), static_cast<DWORD>(p.size()));
+        uint64_t n = 1469598103934665603ull;  // (FNV-1a: a name may not hold a backslash)
+        for (wchar_t c : p) n = (n ^ static_cast<uint64_t>(c)) * 1099511628211ull;
+        h = CreateMutexW(nullptr, FALSE, (std::wstring(L"Local\\re7mp-") + what + L"-" + std::to_wstring(n)).c_str());
+        if (h && GetLastError() == ERROR_ALREADY_EXISTS) { free(); return false; }
+        return true;  // (no mutex could be made: never a reason not to start)
+    }
+    void free() { if (h) CloseHandle(h); h = nullptr; }
+};
+OneOnly g_one_launcher, g_one_game;
+int window_home() {  // which folder this launcher runs from, as a number on its window (never 0)
+    std::wstring p = exe_dir().wstring();
+    CharLowerBuffW(p.data(), static_cast<DWORD>(p.size()));
+    uint32_t n = 2166136261u;
+    for (wchar_t c : p) n = (n ^ static_cast<uint32_t>(c)) * 16777619u;
+    return static_cast<int>(n & 0x7fffffff) | 1;
+}
+
 void set_running_ui(bool running) {
     g.ui_running = running;
+    if (!running) g_one_game.free();
     update_enabled();
 }
 
@@ -4617,7 +4671,13 @@ void do_start() {
     g.engine.set_hours(my_re7_minutes());  // (13.88)
     cfg.beat = &g_watch.engine;  // (13.103)
     if (!re7_running_for_steam()) keep_framework_log(game);  // (13.103) before RE7 throws it away
+    if (!g_one_game.take(L"game", game)) {  // (13.136)
+        log_line("Not started: another launcher is running a session with this RE7 folder.");
+        MessageBoxW(g.hwnd, L"Another launcher is already running a session with this RE7 folder. Press Stop there, or close it, then start here.", L"Molded Together Launcher", MB_OK | MB_ICONINFORMATION);
+        return;
+    }
     if (!g.engine.start(cfg, err)) {
+        g_one_game.free();
         const std::wstring msg = L"Could not start: " + widen(err);
         MessageBoxW(g.hwnd, msg.c_str(), L"Molded Together Launcher", MB_ICONERROR);
         return;
@@ -4661,6 +4721,10 @@ struct Updates {
     bool back_to_stable = false;      // the running check is the one for leaving the alpha: the newest normal release counts whatever its number
     enum class Peek { Idle, Looking, Done } peek = Peek::Idle;  // the look at the newest alpha build that the "join" window needs
     UpdateCheck peeked;
+    // (13.136) what the last look that worked has found, kept while a new one runs or fails: for bug reports
+    bool known = false;
+    std::string newest;               // "" = this one is the newest
+    uint64_t known_at = 0;            // GetTickCount64
     std::string peek_status;          // what the status row said before the look (it says "Looking..." meanwhile)
 };
 Updates upd;
@@ -4706,17 +4770,25 @@ void start_update_check(bool back_to_stable = false, bool auto_download = false)
                                     : (back_to_stable ? check_back_to_stable(*http, pre) : check_for_update(*http, kReleaseVersion, pre, my_alpha));
         std::lock_guard<std::mutex> lk(upd.mu);
         upd.release = c.release;
+        bool news = true;  // (13.136) it looks after every session now: the same update is written into the log once
+        if (c.state != UpdateCheck::State::Failed && !back_to_stable) {
+            const std::string newest = c.state == UpdateCheck::State::Available ? update_name(c.release) : std::string();
+            news = newest != upd.newest || upd.auto_download;
+            upd.newest = newest;
+            upd.known = true;
+            upd.known_at = GetTickCount64();
+        }
         if (c.state == UpdateCheck::State::Available) {
             upd.phase = Updates::Phase::Available;
             if (alpha) {  // (10.26) the newest of the alpha and normal releases; c.message says which and what this exe is ("v0.12 alpha 3 is available (you have v0.11).")
                 upd.status = c.message;
-                upd.log.push_back(c.message +
+                if (news) upd.log.push_back(c.message +
                                   (upd.auto_download ? std::string(" Downloading it now.") : std::string(" Click the button in the Updates row to install it.")));
             } else if (back_to_stable) {
                 upd.status = "The newest normal release is version " + c.release.version + ".";
             } else {
                 upd.status = "Version " + c.release.version + " is available (you have " + my_name + ").";
-                upd.log.push_back("Update available: version " + c.release.version + ". Click the button in the Updates row to install it.");
+                if (news) upd.log.push_back("Update available: version " + c.release.version + ". Click the button in the Updates row to install it.");
             }
         } else if (c.state == UpdateCheck::State::UpToDate) {
             upd.phase = Updates::Phase::UpToDate;
@@ -4729,6 +4801,20 @@ void start_update_check(bool back_to_stable = false, bool auto_download = false)
             upd.auto_download = false;
         }
     }).detach();
+}
+
+// (13.136) the window of a bug report says whether this launcher is the newest; it looks again when the last look is older than ten minutes (never with the box in Updates off)
+VersionWord my_version_word() {
+    std::lock_guard<std::mutex> lk(upd.mu);
+    return version_word(upd.known, upd.phase == Updates::Phase::Checking, upd.newest, exe_name());
+}
+void look_for_update_for_report() {
+    if (g_demo || IsDlgButtonChecked(g.hwnd, IDC_UPD_AUTO) != BST_CHECKED) return;
+    {
+        std::lock_guard<std::mutex> lk(upd.mu);
+        if (upd.known && GetTickCount64() - upd.known_at < 600000) return;
+    }
+    start_update_check();
 }
 
 void start_update_download() {
@@ -4824,6 +4910,8 @@ void set_alpha(bool on) {
             upd.phase = Updates::Phase::Idle;  // what the last check found belongs to the other channel
         }
         upd.back_to_stable = false;
+        upd.known = false;  // (13.136)
+        upd.newest.clear();
         upd.status = on ? "Alpha channel: on (" + exe_name() + ", build " + exe_build() + ")." : "Not checked yet.";
     }
     save_ini();
@@ -4948,10 +5036,33 @@ void on_update_button() {
             q = L"Version " + widen(rel.version) + L" is available (you have " + widen(exe_name()) + L").\n\nWhat's new:\n" + widen(notes) +
                 L"\n\nDownload it and restart now? Your settings are kept. The other player needs the same version.";
         }
-        if (MessageBoxW(g.hwnd, q.c_str(), L"Molded Together Launcher", MB_YESNO | MB_ICONQUESTION) == IDYES) start_update_download();
+        if (g.ui_running) q += L"\n\nYour session is running: it ends for you, and the other player loses the connection.";  // (13.136)
+        if (MessageBoxW(g.hwnd, q.c_str(), L"Molded Together Launcher", MB_YESNO | MB_ICONQUESTION | (g.ui_running ? MB_DEFBUTTON2 : 0)) == IDYES) start_update_download();
     } else if (phase == Updates::Phase::Idle || phase == Updates::Phase::UpToDate || phase == Updates::Phase::Failed) {
         start_update_check();
     }
+}
+
+// (13.136) After every session and every time RE7 closes, GitHub is asked for an update, and one that is there is offered: once for each version, with nothing running, and never installed without a yes.
+// Called from the window's timer. The box "Check for updates when this opens and after playing" switches it off.
+bool re7_process_there();  // (below)
+void update_after_session() {
+    static UpdateAsk ask;
+    static ULONGLONG looked = 0;
+    static bool game = false;
+    if (g_demo) return;
+    const ULONGLONG now = GetTickCount64();
+    if (now - looked >= 2000) { looked = now; game = re7_process_there(); }
+    const bool look = ask.look(g.ui_running, game, static_cast<int64_t>(now));
+    if (IsDlgButtonChecked(g.hwnd, IDC_UPD_AUTO) != BST_CHECKED) return;
+    if (look) start_update_check();
+    if (!IsWindowEnabled(g.hwnd) || g_installing || g_re8_busy || seed_job_running()) return;  // (another window of ours is open, or something is being installed)
+    std::string name;
+    {
+        std::lock_guard<std::mutex> lk(upd.mu);
+        if (upd.phase == Updates::Phase::Available && !upd.back_to_stable && !upd.auto_download) name = upd.newest;
+    }
+    if (ask.ask(name, g.ui_running, game)) on_update_button();
 }
 
 // (10.24) The join window needs the notes of the newest alpha build, so the alpha source is looked at first (on a thread, like every network step);
@@ -5635,6 +5746,7 @@ void refresh_status() {
     set_status(5, g.st_save, widen(st.last_save_event.empty() ? "-" : st.last_save_event));
     shell_tick(st);  // (13.108)
     refresh_updates();
+    update_after_session();  // (13.136)
     refresh_re8_check();  // (12.31, 30 Nov) the Resident Evil 8 page's Updates row, when its look at GitHub has an answer
 }
 
@@ -5815,7 +5927,7 @@ void create_controls() {
     make(L"STATIC", L"", SS_OWNERDRAW, 0, 110, 498, 436 + kExtraW, 22, IDC_UPD_BAR);  // (13.66)
     make(L"BUTTON", L"Check now", BS_PUSHBUTTON | tab, 0, 556 + kExtraW, 496, 112, 26, IDC_UPD_BTN);
     // 10.8: the "REFramework:" row (its status and its own Install button) is gone: "Install / update mod" above does the same and asks first
-    make(L"BUTTON", L"Check for updates when this opens", BS_AUTOCHECKBOX | tab, 0, 110, 528, 300, 22, IDC_UPD_AUTO);
+    make(L"BUTTON", L"Check for updates when this opens and after playing", BS_AUTOCHECKBOX | tab, 0, 110, 528, 300 + kExtraW, 22, IDC_UPD_AUTO);
     // (10.24) the alpha channel: everyone starts on the normal releases; this button joins the alpha (after a warning window) or leaves it
     make(L"BUTTON", L"Join the alpha...", BS_PUSHBUTTON | tab, 0, 416 + kExtraW, 525, 252, 26, IDC_ALPHA_BTN);
     // (12.118, the owner: "make it easier to send the debug for both players and a note of what went wrong to me ... add a button that links the discord")
@@ -6149,6 +6261,14 @@ void set_fullscreen(bool on) {
 
 constexpr UINT kMsgStartup = WM_APP + 1;
 
+// (13.136) a session that somebody is in: another player is connected, or a game is running with it (not Ethan's friend: nobody else loses anything)
+bool session_would_be_missed() {
+    if (g_demo || !g.ui_running) return false;
+    if (g.local_on) return re7_process_there();
+    const Status st = g.engine.status();
+    return st.running && g.running_mode == Mode::Network && (st.peer_active || st.lobby_rows.size() > 1 || st.game_hooked);
+}
+
 LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     switch (msg) {
         case kMsgStartup: {
@@ -6387,10 +6507,10 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_LOBBY4:  // (13.24) a warning the first time it is ticked
                     if (IsDlgButtonChecked(g.hwnd, IDC_LOBBY4) == BST_CHECKED &&
                         MessageBoxW(g.hwnd,
-                                    L"The 4-player lobby is EXPERIMENTAL (step 1 of 4).\n\n"
+                                    L"The 4-player lobby is EXPERIMENTAL.\n\n"
                                     L"Leave the Steam ID box empty and press Start to open your lobby. Up to 3 friends can join: invite them with "
                                     L"\"Invite friends...\", or they use Join Game on you in their Steam friends list.\n\n"
-                                    L"For now the game itself is shared only between you and the FIRST friend who joins; the others wait in the lobby. "
+                                    L"Players 3 and 4 play along, but not everything reaches them yet, and it is tried far less than two players. "
                                     L"If the host leaves, a joiner picked at random becomes the host.\n\nTurn it on?",
                                     widen(ui_theme::app_title()).c_str(), MB_YESNO | MB_ICONWARNING) != IDYES) {
                         CheckDlgButton(g.hwnd, IDC_LOBBY4, BST_UNCHECKED);
@@ -6644,8 +6764,24 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                             L"Molded Together Launcher", MB_ICONINFORMATION);
                 return 0;
             }
+            if (session_would_be_missed() &&  // (13.136) one wrong click ended it for both
+                MessageBoxW(hwnd, L"Your co-op session is running. Closing the launcher ends it, for the other player too.\n\nClose it?",
+                            L"Molded Together Launcher", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES) return 0;
             break;
         }
+        // (13.136) Windows shuts down or signs out: no question, and it does not wait long. The small files first, then the session's end and its recording; until now all of it was lost.
+        case WM_QUERYENDSESSION: return TRUE;
+        case WM_ENDSESSION:
+            if (wp) {
+                if (g_card_news) { card_save(); g_card_news = false; }
+                save_ini();
+                keep_log();
+                g.engine.stop();
+                for (auto& e : g.local_engines) e.stop();
+                if (g_rec.running && (g_rec.news || !g_rec.written)) keep_recording_now();
+                recording_wait();
+            }
+            return 0;
         case WM_DESTROY:
             if (g.br_window) DeleteObject(g.br_window);
             if (g.br_edit) DeleteObject(g.br_edit);
@@ -6723,11 +6859,32 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int show) {
 
     const DWORD style = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN;  // (12.31) resizable, with a maximize button; the children are not painted over by the window's own background
     g_demo = GetPrivateProfileIntW(L"re7mp", L"demo", 0, ini_path().c_str()) == 1;  // (13.108)
+    if (!g_demo) {  // (13.136) a second start of the same launcher shows the first one. After an update, or a restart by hand, the first may still be closing: it is waited for.
+        const bool updated = wcsstr(GetCommandLineW(), L"--updated") != nullptr;
+        bool alone = g_one_launcher.take(L"launcher", exe_dir());
+        for (int i = 0; !alone && i < (updated ? 75 : 25); ++i) {
+            HWND first = nullptr;
+            const HANDLE home = reinterpret_cast<HANDLE>(static_cast<INT_PTR>(window_home()));
+            while (!updated && (first = FindWindowExW(nullptr, first, L"RE7MPWindow", nullptr)) != nullptr) {
+                if (GetPropW(first, L"re7mp_home") != home) continue;  // (a launcher in another folder)
+                if (IsIconic(first)) ShowWindowAsync(first, SW_RESTORE);
+                SetForegroundWindow(GetLastActivePopup(first));
+                return 0;
+            }
+            Sleep(200);
+            alone = g_one_launcher.take(L"launcher", exe_dir());
+        }
+        if (!alone && !updated) {
+            MessageBoxW(nullptr, L"The launcher is already running, but its window does not answer. If this stays, end \"Molded Together Launcher\" in the Task Manager.", L"Molded Together Launcher", MB_OK | MB_ICONINFORMATION);
+            return 0;
+        }
+    }
     RECT r{0, 0, S(shell::kOpenW), S(shell::kH)};
     const std::wstring title = L"Molded Together Launcher v" + widen(kReleaseVersion);
     HWND hwnd = CreateWindowExW(0, L"RE7MPWindow", title.c_str(), style, CW_USEDEFAULT, CW_USEDEFAULT,
                                 r.right - r.left, r.bottom - r.top, nullptr, nullptr, inst, nullptr);
     if (!hwnd) return 1;
+    SetPropW(hwnd, L"re7mp_home", reinterpret_cast<HANDLE>(static_cast<INT_PTR>(window_home())));  // (13.136)
     SetWindowPos(hwnd, nullptr, 0, 0, r.right - r.left, r.bottom - r.top, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);  // (13.108) now without the system's frame
     ShowWindow(hwnd, show);
     UpdateWindow(hwnd);

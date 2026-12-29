@@ -58,6 +58,7 @@
 #include "other_mods.hpp"  // (13.999994)
 #include "invite.hpp"
 #include "version.hpp"
+#include "update_ask.hpp"  // (13.136)
 #include "zip_extract.hpp"
 
 namespace fs = std::filesystem;
@@ -1415,6 +1416,34 @@ static void test_message_retransmission(const fs::path& tmp) {
 }
 
 // ---- (13.135) messages for a game that stands still in a load ----------------------------------
+// (13.136) when the launcher looks for an update, when it asks, and what a bug report says about the version
+static void test_update_ask() {
+    UpdateAsk a;
+    CHECK(!a.look(false, false, 0));
+    CHECK(!a.look(true, true, 1000));
+    CHECK(!a.look(true, true, 500000));       // nothing while they play
+    CHECK(!a.look(true, false, 500000));      // RE7 closed
+    CHECK(!a.look(true, false, 502900));
+    CHECK(a.look(true, false, 503000));       // one look, 3 s later
+    CHECK(!a.look(false, false, 510000));     // and the session stopped soon after
+    CHECK(!a.look(false, false, 513000));
+    CHECK(!a.look(false, false, 562900));
+    CHECK(a.look(false, false, 563000));      // a second look, but not within the same minute
+    CHECK(!a.look(false, false, 900000));     // and then none
+    CHECK(!a.ask("", false, false));
+    CHECK(!a.ask("v1", true, false));         // never in a session
+    CHECK(!a.ask("v1", false, true));         // nor while RE7 runs
+    CHECK(a.ask("v1", false, false));
+    CHECK(!a.ask("v1", false, false));        // once
+    CHECK(a.ask("v2", false, false));
+    CHECK(version_word(true, false, "v0.13 alpha 93", "v0.13 alpha 92").old);
+    CHECK(version_word(true, true, "v0.13 alpha 93", "v0.13 alpha 92").old);   // still known while it looks again
+    CHECK(!version_word(true, false, "", "v0.13 alpha 93").old);
+    CHECK(version_word(true, false, "", "v0.13 alpha 93").text.find("newest version (v0.13 alpha 93)") != std::string::npos);
+    CHECK(version_word(false, true, "", "x").text.rfind("Looking", 0) == 0);
+    CHECK(version_word(false, false, "", "x").text.rfind("Not known", 0) == 0);  // never "newest" without having looked
+}
+
 static void test_inbox() {
     const std::set<uint16_t> late = {51};
     const auto msg = [](uint16_t k) { InMessage m; m.kind = k; return m; };
@@ -7615,6 +7644,7 @@ int main() {
     test_smooth_shapes();  // 12.31 (16:55)
     test_json_mini();
     test_message_packets();
+    test_update_ask();
     test_inbox();  // (13.135)
     test_locator(tmp);
     test_install(tmp);

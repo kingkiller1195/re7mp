@@ -52,7 +52,7 @@ CFG.jack.active = function() return false end state = { pose = {}, speed = 0 }''
 L.execute('n0 = CFG.gmot.gun_wanted({}, 1) CFG.wmesh.got = { key = "Weapon/wp1250_Candle/wp1250_Candle|x" } n1 = CFG.gmot.gun_wanted({}, 1)')
 ok(g.n0 is None and g.n1 is not None and g.n1.motion == 11 and g.n1.type == 200, "the candle's hold pose plays from the item set, nothing else of that set does")
 # (13.76) each player keeps their own crate item
-L.execute("items = { drop_taken = function() return DROPPED end, name_shared = function(id) return id == 'Coin' end } CFG.DEFAULT_NAME = 'friend' NOTES = {} function item_note(t) NOTES[#NOTES + 1] = t end")
+L.execute("items = { drop_taken = function() return DROPPED end, name_shared = function(id) return id == 'Coin' end, is_fuel = function(id) return id == 'BurnerBullet' end, CRATE_EACH = true } CFG.DEFAULT_NAME = 'friend' NOTES = {} function item_note(t) NOTES[#NOTES + 1] = t end")
 L.execute(fn("function items.crate_note(") + fn("function items.crate_own(") + """
 walks = 0 function each_gameobject() walks = walks + 1 end CFG.gsync = { on = false } CFG.zoe = { wait_removal = function() return false end } items.BY_MACHINE = {} items.cat_cache = {} items.missed = 0
 items.is_personal = function() return false end function near(id, x) return items.crate_own(id, "wp1011_Get", x, 2, 3) end
@@ -67,4 +67,11 @@ ok(not g.c0 and g.c1 and not g.c2 and not g.c3, "13.76: the item of a crate is k
 ok(not g.c4 and not g.c5, "a discarded item at that place, and a coin, go as before")
 ok(g.w1 == 0 and g.w2 == 1, "the other player's pickup leaves my crate item alone, any other item is still looked for")
 ok(g.m4 and g.t4.c.calls[1].startswith("setItem:"), "theirs was empty: my own table is asked")
+# (13.136) crate items are one for everybody, but fuel and the boxes of Ethan Must Die
+L.execute("""items.CRATE_EACH = false items.CRATE_SAY_M, items.CRATE_SAY_S = 8, 4 SAID = 0 function items.crate_say() SAID = SAID + 1 end
+s1, s2 = near("HandgunBullet", 1) items.crate = {} f1 = near("BurnerBullet", 1)
+items.crate = { { id = "BurnerBullet", name = "wp1011_Get", x = 1, y = 2, z = 3 }, { id = "Herb", name = "wp1011_Get", x = 1, y = 2, z = 3, own = true } } f2 = near("BurnerBullet", 1) f3 = near("Herb", 1)
+items.crate = { { id = "HandgunBullet", name = "wp1011_Get", x = 1, y = 2, z = 3 } } walks = 0 remove_world_item("HandgunBullet", "wp1011_Get", 1, 2, 3)""")
+ok(not g.s1 and g.s2 and g.walks == 1 and g.SAID == 1, "13.136: a crate's item goes with the other player's pickup, and a line says so")
+ok(not g.f1 and g.f2 and g.f3, "fuel and Ethan Must Die's boxes stay each player's own")
 sys.exit(bad)
