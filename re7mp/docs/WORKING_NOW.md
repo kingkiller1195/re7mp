@@ -4,14 +4,14 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude E | 29 Dec | Badges, rank card and cassette editor: plan first (`docs/BADGES.md`), then the launcher (`gui_win.cpp`, `gui_look.inl`, new `rank_card.*`, `engine.cpp` lobby part) and one small block of its own in `re7mp.lua` (`CFG.badges`), only after the owner said yes. Until then `re7mp.lua` is free. Own folder. | 13.129 |
+| Claude E | 29 Dec | Badges, rank card and cassette editor: plan first (`docs/BADGES.md`), then the launcher (`gui_win.cpp`, `gui_look.inl`, new `rank_card.*`, `engine.cpp` lobby part) and one small block of its own in `re7mp.lua` (`CFG.badges`, right after `CFG.runs`): the owner said yes, being built NOW. Own folder, merged at the end. | 13.129 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
 ### 29 Dec, Claude E: 13.129, badges / rank card / cassettes: only the PLAN is written, nothing is built
-- `docs/BADGES.md`, pictures in `docs/badges/`. **Waits for the owner's yes.** `re7mp.lua` is free until then.
+- `docs/BADGES.md`, pictures in `docs/badges/`. The owner said yes on 29 Dec: being built.
 
 ### 29 Dec, Claude B: 13.128 = v0.13 alpha 91, with 13.121 to 13.127 (the owner said to release it): the owner's list, Guest House and Local Coop. START HERE
 - HANDOFF_NOTES, 13.128, with what each open point needs. **Next:** a guest house session of two on it, and somebody who listens to the splitscreen.
