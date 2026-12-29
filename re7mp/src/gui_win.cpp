@@ -33,6 +33,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <tuple>
 #include <thread>
 #include <vector>
 
@@ -95,6 +96,7 @@ constexpr int kFriendResourceId = 105;    // (12.157) Ethan's friend (addons/fri
 constexpr int kVrResourceId = 106;        // (13.36) the VR add-on (addons/vr.lua), see app.rc: the "VR support" box puts it in and takes it out
 constexpr int kProbeResourceId = 104;     // (12.54) the developer probe (tools/probes/re7mp_probe.lua), see app.rc
 constexpr int kModelsResourceId = 103;    // (10.13) the full character models (a zip, made by tools/pack_models.py), see app.rc
+constexpr int kBadgesResourceId = 301;    // (13.141) the badges' pictures on one sheet, in the order of badges() (rank_card.hpp)
 constexpr int kPictureResourceId = 201;   // (13.132) the characters' pictures, in the order of pictures() (rank_card.hpp)
 constexpr int kIconResourceId = 1;        // (10.13) the program's icon, see app.rc
 constexpr UINT_PTR kTimerId = 1;

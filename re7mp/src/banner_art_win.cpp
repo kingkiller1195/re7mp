@@ -21,7 +21,7 @@ fs::path find_library_hero(const fs::path& steam_root, uint32_t app_id) {
 }
 
 namespace {
-BannerArt load(const fs::path* file, const void* data, size_t size) {
+BannerArt load(const fs::path* file, const void* data, size_t size, bool see_through = false) {
     IWICStream* mem = nullptr;  // (13.132)
     BannerArt art;
     IWICImagingFactory* factory = nullptr;
@@ -34,7 +34,7 @@ BannerArt load(const fs::path* file, const void* data, size_t size) {
                        : FAILED(factory->CreateStream(&mem)) || FAILED(mem->InitializeFromMemory(static_cast<BYTE*>(const_cast<void*>(data)), static_cast<DWORD>(size)))
                              ? E_FAIL : factory->CreateDecoderFromStream(mem, nullptr, WICDecodeMetadataCacheOnDemand, &decoder)) &&
         SUCCEEDED(decoder->GetFrame(0, &frame)) && SUCCEEDED(factory->CreateFormatConverter(&conv)) &&
-        SUCCEEDED(conv->Initialize(frame, GUID_WICPixelFormat32bppBGR, WICBitmapDitherTypeNone, nullptr, 0.0, WICBitmapPaletteTypeCustom)) &&
+        SUCCEEDED(conv->Initialize(frame, see_through ? GUID_WICPixelFormat32bppPBGRA : GUID_WICPixelFormat32bppBGR, WICBitmapDitherTypeNone, nullptr, 0.0, WICBitmapPaletteTypeCustom)) &&
         SUCCEEDED(conv->GetSize(&w, &h)) && w >= 64 && h >= 32 && w <= 8192 && h <= 8192) {
         art.px.resize(static_cast<size_t>(w) * h);
         if (SUCCEEDED(conv->CopyPixels(nullptr, w * 4, static_cast<UINT>(art.px.size() * 4), reinterpret_cast<BYTE*>(art.px.data())))) {
@@ -53,6 +53,6 @@ BannerArt load(const fs::path* file, const void* data, size_t size) {
 }  // namespace
 
 BannerArt load_banner_art(const fs::path& file) { return load(&file, nullptr, 0); }
-BannerArt load_banner_art(const void* data, size_t size) { return load(nullptr, data, size); }
+BannerArt load_banner_art(const void* data, size_t size, bool see_through) { return load(nullptr, data, size, see_through); }  // (13.141) see_through: the colours already multiplied by it
 
 }  // namespace re7mp

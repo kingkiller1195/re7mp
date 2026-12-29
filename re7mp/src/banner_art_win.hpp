@@ -18,6 +18,6 @@ struct BannerArt {
 std::filesystem::path find_library_hero(const std::filesystem::path& steam_root, uint32_t app_id);
 // Reads a picture file with Windows' own decoder (WIC). COM has to be started on this thread. An empty picture when it cannot be read.
 BannerArt load_banner_art(const std::filesystem::path& file);
-BannerArt load_banner_art(const void* data, size_t size);  // (13.132) the same from memory
+BannerArt load_banner_art(const void* data, size_t size, bool see_through = false);  // (13.132) the same from memory
 
 }  // namespace re7mp

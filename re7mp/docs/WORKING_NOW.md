@@ -9,9 +9,13 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
+### 29 Dec, Claude F (cloud session, no PC): 13.141 on `claude/exciting-mccarthy-pel6mj`, NOT on alpha: the badges as molded medallions. START HERE
+- HANDOFF_NOTES, 13.141. **Next:** a look at them on real Windows.
+- Next free: 13.142, alpha 96 (ask).
+
 ### 29 Dec, Claude F (cloud session, no PC): 13.140 on `claude/exciting-mccarthy-pel6mj`, NOT on alpha: the creator's line, a pass for the creator of RE8 co-op. START HERE
-- HANDOFF_NOTES, 13.140. **Next:** the owner chooses the new badge look (then `draw_medal`, `gui_card.inl`); the RE8 badges need to know what the RE8 mod can write (`docs/BADGES.md`).
-- Next free: 13.141, alpha 96 (ask).
+- HANDOFF_NOTES, 13.140. **Next:** the RE8 badges need to know what the RE8 mod can write (`docs/BADGES.md`).
+- (next free: above)
 
 ### 29 Dec, Claude F (cloud session, no PC): 13.139 on `claude/exciting-mccarthy-pel6mj`, NOT on alpha: only the cut of the infected Zoe's photo.
 - HANDOFF_NOTES, 13.139. (next free: above)

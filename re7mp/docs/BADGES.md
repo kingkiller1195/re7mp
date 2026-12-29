@@ -24,10 +24,10 @@ Points: bronze 1, silver 2, gold 4.
 | Badge | Earned by | Metal | Where the fact is today |
 |---|---|---|---|
 | Out of the house | finishing the main game together | bronze | `CFG.runs`: part 8 of 8 |
-| Two of us | the same, preset "Two players" or harder | silver | the run's `rank` (1 to 3) |
+| Just the two of us | the same, preset "Two players" or harder | silver | the run's `rank` (1 to 3) |
 | Nightmare | the same, preset "Nightmare", Normal or harder | gold | `rank` 3, `diff` 1 |
 | Nightmare in the madhouse | the same, preset "Nightmare", Madhouse | gold | `rank` 3, `diff` 2 |
-| Lantern out | endless Nightmare: Marguerite beaten (round 6) | bronze | `CFG.endless`: round 7 reached |
+| Lights out | endless Nightmare: Marguerite beaten (round 6) | bronze | `CFG.endless`: round 7 reached |
 | Heavy lifting | the fat Molded beaten (round 11) | bronze | round 12 reached |
 | Good night, Jack | Jack beaten (round 16) | silver | round 17 reached |
 | Snip | scissors Jack beaten (round 21) | silver | round 22 reached |
@@ -91,3 +91,4 @@ The owner: "I can connect 8 to the launcher and people can earn badges and custo
 - **The rules of the RE7 badges stay:** only what happened while the launcher was open, no old saves. The file can be written by hand, so the witness is what makes a badge worth something.
 - **First badges (ideas, for the owner to choose):** the story together; on Hardcore; on Village of Shadows; Shadows of Rose together; a Mercenaries stage together; a high rank there; hours in RE8 together.
 - **The card:** the same card and points for both games, with a small mark for RE8 badges. A launcher of today leaves out badges it does not know when it is shown another player's card (`parse_card`). NOT checked: whether it also drops them from the player's own file when somebody goes back to an old launcher.
+- **The look:** chosen (13.141, molded medallions). The five ideas are drawn in it: `docs/badges/re8.png`, with a small VIII.

@@ -1,5 +1,15 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.141 (29 Dec 2026): the badges as molded medallions, two new names
+
+NOT released, only on the branch. Launcher only. The owner on the drawn badges: "I like the badges and the ideas behind them but they look too cartoony?", and on the versions shown: "the molded look the best".
+
+- **The pictures (`tools/make_badges.py`, `data/badges/re7.png`, resource 301):** all 16 are made by our own script (shapes, noise, light), nothing from the game. One sheet, 4 in a row, 192 x 192 each, in the order of `badges()`: **a new badge goes to the end of both lists.** The old drawing code and `Badge.sign` are gone.
+- **`draw_medal` (`gui_card.inl`):** shrinks them itself (clean edges on any ground), keeps what it made, brightens earned ones (more when small), makes the grey one and the green tick. If the sheet could not be read, the place stays empty.
+- **Names (the owner):** "Lantern out" is "Lights out", "Two of us" is "Just the two of us". The keys (`e6`, `two`) are the same: nobody loses a badge.
+- **RE8:** its five ideas in the same look are in `docs/badges/re8.png`, NOT in the launcher.
+- **SEEN** in the preview under Wine: the list in both themes, on a tape, grey, worn, witnessed. The card group and the script checks pass. **NOT tried:** real Windows, display scales over 100 %, another player's card (the same function, 56 pixels).
+
 ## 13.140 (29 Dec 2026): the creator's line on the tape, a pass for the creator of RE8 co-op
 
 NOT released, only on the branch. Launcher only. The owner: "the creator banner for me should be a line down from ready to start since you cant see it"; and to the maker of the RE8 co-op mod: "Do you want me to make one for 8 and give you one?" (the answer: yes).
@@ -9,7 +19,7 @@ NOT released, only on the branch. Launcher only. The owner: "the creator banner 
 - **Making one (`tools/make_pass.py`):** runs on the owner's computer with the owner's key, refuses another key, writes nothing to disk. NOT run with the real key (it is not in the repository, and its file format is not known here: PEM or 64 hex digits are read).
 - **Tests:** a pass made by the tool with a throwaway key, checked by the launcher's own code under Wine: right kind, refused on another account and when changed. Card group passes. SEEN in the preview under Wine: both titles, four rows, the Rank card page.
 - **NOT tried:** two real launchers over Steam; Windows' own fonts.
-- **Badges for RE8:** plan in `docs/BADGES.md`. **New badge look:** three versions were sent to the owner, none chosen yet.
+- **Badges for RE8:** plan in `docs/BADGES.md`. **New badge look:** 13.141.
 
 ## 13.139 (29 Dec 2026): the infected Zoe's photo on the Character page
 

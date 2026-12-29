@@ -39,3 +39,5 @@
 222 RCDATA "../data/portraits/jack_saw.jpg"
 223 RCDATA "../data/portraits/molded_blade.jpg"
 224 RCDATA "../data/portraits/molded_fat.jpg"
+// (13.141) The badges, drawn by tools/make_badges.py: 4 in a row, 192 x 192 pixels each, in the order of badges() (rank_card.hpp).
+301 RCDATA "../data/badges/re7.png"

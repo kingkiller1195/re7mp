@@ -26,25 +26,25 @@
 namespace re7mp {
 
 // ---- the badges
-struct Badge { const char* key; const char* name; int metal; const char* how; const char* sign; };  // metal: 1 bronze, 2 silver, 3 gold; sign: what is drawn on it (gui_look.inl)
+struct Badge { const char* key; const char* name; int metal; const char* how; };  // metal: 1 bronze, 2 silver, 3 gold. Its picture: the same place on the sheet of tools/make_badges.py (13.141)
 inline const std::vector<Badge>& badges() {
     static const std::vector<Badge> all = {
-        {"fin", "Out of the house", 1, "Finish the main game together", "house"},
-        {"two", "Two of us", 2, "Finish it on preset Two players", "two"},
-        {"nig", "Nightmare", 3, "Finish it on preset Nightmare", "moon"},
-        {"mad", "Nightmare in the madhouse", 3, "Finish it on Nightmare, Madhouse", "bars"},
-        {"e6", "Lantern out", 1, "Endless: Marguerite, round 6", "lamp"},
-        {"e11", "Heavy lifting", 1, "Endless: fat Molded, round 11", "fat"},
-        {"e16", "Good night, Jack", 2, "Endless: Jack, round 16", "axe"},
-        {"e21", "Snip", 2, "Endless: scissors Jack, round 21", "snip"},
-        {"e26", "Queen of the nest", 3, "Endless: Marguerite, round 26", "fly"},
-        {"e30", "Still standing", 3, "Endless: reach round 30", "30"},
-        {"h1", "On tape: 1 hour", 1, "Play together for 1 hour", "1h"},
-        {"h10", "On tape: 10 hours", 1, "Play together for 10 hours", "10h"},
-        {"h50", "On tape: 50 hours", 2, "Play together for 50 hours", "50h"},
-        {"h100", "On tape: 100 hours", 3, "Play together for 100 hours", "100h"},
-        {"sr", "Rewind", 2, "Finish a speedrun", "rew"},
-        {"sr4", "Fast forward", 3, "A speedrun under 4 hours", "ff"},
+        {"fin", "Out of the house", 1, "Finish the main game together"},
+        {"two", "Just the two of us", 2, "Finish it on preset Two players"},
+        {"nig", "Nightmare", 3, "Finish it on preset Nightmare"},
+        {"mad", "Nightmare in the madhouse", 3, "Finish it on Nightmare, Madhouse"},
+        {"e6", "Lights out", 1, "Endless: Marguerite, round 6"},
+        {"e11", "Heavy lifting", 1, "Endless: fat Molded, round 11"},
+        {"e16", "Good night, Jack", 2, "Endless: Jack, round 16"},
+        {"e21", "Snip", 2, "Endless: scissors Jack, round 21"},
+        {"e26", "Queen of the nest", 3, "Endless: Marguerite, round 26"},
+        {"e30", "Still standing", 3, "Endless: reach round 30"},
+        {"h1", "On tape: 1 hour", 1, "Play together for 1 hour"},
+        {"h10", "On tape: 10 hours", 1, "Play together for 10 hours"},
+        {"h50", "On tape: 50 hours", 2, "Play together for 50 hours"},
+        {"h100", "On tape: 100 hours", 3, "Play together for 100 hours"},
+        {"sr", "Rewind", 2, "Finish a speedrun"},
+        {"sr4", "Fast forward", 3, "A speedrun under 4 hours"},
     };
     return all;
 }

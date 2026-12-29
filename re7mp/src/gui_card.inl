@@ -75,48 +75,51 @@ struct SizedFont {  // a font for one drawing
     SizedFont(const SizedFont&) = delete;
     SizedFont& operator=(const SizedFont&) = delete;
 };
-uint32_t metal_colour(int metal) { return metal == 1 ? 0xC07A46 : metal == 2 ? 0xB9C0C8 : 0xE9BA3C; }
-
-// One badge, size x size pixels: a ring in its metal with a plain sign in it. `on` = earned.
-void draw_medal(HDC dc, int x, int y, int size, int which, bool on, uint32_t behind, bool witnessed = false) {  // witnessed: a green tick in its corner
-    if (which < 0 || which >= static_cast<int>(badges().size()) || size < 4) return;
-    const Badge& b = badges()[static_cast<size_t>(which)];
-    const std::string sign = b.sign;
-    const uint32_t c = on ? metal_colour(b.metal) : 0x595C64, in = 0x17181B;
-    draw_smooth(dc, x, y, size, size, behind, [&](HDC big, int up) {
-        const double k = size * up / 100.0;
-        const auto P = [&](double v) { return static_cast<int>(std::lround(v * k)); };
-        const auto disc = [&](double cx, double cy, double rx, double ry, uint32_t col) { fill_ellipse(big, P(cx - rx), P(cy - ry), P(cx + rx), P(cy + ry), col); };
-        const auto line = [&](double l, double t, double r, double m, double w) { stroke_line(big, P(l), P(t), P(r), P(m), std::max(1, P(w)), c); };
-        const auto box = [&](double l, double t, double r, double m, uint32_t col) { fill_box(big, P(l), P(t), P(r), P(m), col); };
-        const auto shape = [&](std::initializer_list<std::pair<double, double>> p, uint32_t col) {
-            std::vector<POINT> v;
-            for (const auto& q : p) v.push_back({P(q.first), P(q.second)});
-            HBRUSH br = CreateSolidBrush(rgb_of(col));
-            HGDIOBJ ob = SelectObject(big, br), op = SelectObject(big, GetStockObject(NULL_PEN));
-            Polygon(big, v.data(), static_cast<int>(v.size()));
-            SelectObject(big, op);
-            SelectObject(big, ob);
-            DeleteObject(br);
-        };
-        disc(50, 50, 49, 49, c), disc(50, 50, 42, 42, in);
-        if (sign == "house") shape({{50, 22}, {80, 50}, {71, 50}, {71, 76}, {29, 76}, {29, 50}, {20, 50}}, c), box(44, 58, 56, 76, in);
-        else if (sign == "two") disc(36, 38, 10, 10, c), disc(64, 38, 10, 10, c), fill_round(big, P(22), P(52), P(49), P(86), P(24), c), fill_round(big, P(52), P(52), P(79), P(86), P(24), c), box(20, 73, 81, 86, in);
-        else if (sign == "moon") disc(47, 50, 27, 27, c), disc(59, 42, 23, 23, in);
-        else if (sign == "bars") { for (const int at : {31, 44, 56, 69}) line(at, 30, at, 70, 6); line(24, 29, 76, 29, 6), line(24, 71, 76, 71, 6); }
-        else if (sign == "lamp") line(39, 42, 39, 28, 5), line(61, 42, 61, 28, 5), line(39, 26, 61, 26, 5), shape({{36, 40}, {64, 40}, {70, 74}, {30, 74}}, c), disc(50, 58, 7, 10, in);
-        else if (sign == "fat") disc(50, 32, 11, 11, c), disc(50, 58, 25, 20, c), disc(29, 52, 9, 13, c), disc(71, 52, 9, 13, c);
-        else if (sign == "axe") line(36, 78, 58, 28, 7), shape({{50, 24}, {64, 21}, {78, 32}, {80, 48}, {66, 43}, {50, 45}}, c);
-        else if (sign == "snip") line(38, 62, 64, 24, 7), line(62, 62, 36, 24, 7), disc(33, 68, 11, 11, c), disc(33, 68, 5, 5, in), disc(67, 68, 11, 11, c), disc(67, 68, 5, 5, in);
-        else if (sign == "fly") shape({{47, 46}, {20, 32}, {18, 50}, {34, 60}}, c), shape({{53, 46}, {80, 32}, {82, 50}, {66, 60}}, c), disc(50, 56, 10, 23, in), disc(50, 56, 7, 21, c), disc(50, 34, 7, 7, c);
-        else if (sign == "rew") shape({{50, 31}, {50, 69}, {22, 50}}, c), shape({{77, 31}, {77, 69}, {49, 50}}, c);
-        else if (sign == "ff") shape({{23, 31}, {23, 69}, {51, 50}}, c), shape({{50, 31}, {50, 69}, {78, 50}}, c);
-        if (witnessed) disc(81, 81, 18, 18, behind), disc(81, 81, 15, 15, 0x2F8F4E), stroke_line(big, P(73), P(81), P(79), P(87), std::max(1, P(5)), 0xFFFFFF), stroke_line(big, P(79), P(87), P(90), P(74), std::max(1, P(5)), 0xFFFFFF);
-    });
-    if (sign[0] >= '0' && sign[0] <= '9') {
-        const SizedFont f(L"Consolas", size * (sign.size() > 3 ? 0.27 : 0.33), FW_BOLD);
-        put_text(dc, f.f, c, widen(sign), RECT{x, y, x + size, y + size}, DT_CENTER | DT_VCENTER);
+// One badge, size x size pixels (13.141, the owner on the drawn ones: "they look too cartoony", and "the molded look the best"): a molded medallion from the sheet of tools/make_badges.py.
+// Every pixel is the middle of all the sheet's pixels under it, so 20 pixels on a tape stay clean (Windows' own shrinking knows no see-through edge). Made once for each size and ground, then kept.
+void draw_medal(HDC dc, int x, int y, int size, int which, bool on, uint32_t behind, bool witnessed = false) {  // on = earned (else grey); witnessed: a green tick in its corner
+    if (which < 0 || which >= static_cast<int>(badges().size()) || size < 4 || size > 1024) return;
+    static const BannerArt sheet = [] { const std::string png = load_resource(kBadgesResourceId); return png.empty() ? BannerArt{} : load_banner_art(png.data(), png.size(), true); }();
+    static std::map<std::tuple<int, int, uint32_t, int>, std::vector<uint32_t>> made;
+    if (made.size() > 300) made.clear();
+    std::vector<uint32_t>& px = made[{which, size, behind, (on ? 1 : 0) + (witnessed ? 2 : 0)}];
+    if (px.empty()) {
+        px.assign(static_cast<size_t>(size) * size, behind);
+        const int cell = sheet.w / 4, sx = which % 4 * cell, sy = which / 4 * cell;
+        const bool have = sheet.ok() && sy + cell <= sheet.h;
+        const double k = static_cast<double>(cell) / size, ground[3] = {static_cast<double>(behind & 255), static_cast<double>((behind >> 8) & 255), static_cast<double>((behind >> 16) & 255)};
+        for (int py = 0; py < size; ++py) for (int qx = 0; qx < size; ++qx) {
+            double sum[4] = {}, all = 0, out[3] = {ground[0], ground[1], ground[2]};
+            if (have) {
+                const double l = qx * k, t = py * k, r = l + k, b = t + k;
+                for (int v = static_cast<int>(t); v < std::min(cell, static_cast<int>(std::ceil(b))); ++v) for (int u = static_cast<int>(l); u < std::min(cell, static_cast<int>(std::ceil(r))); ++u) {
+                    const double w = (std::min(r, u + 1.0) - std::max(l, static_cast<double>(u))) * (std::min(b, v + 1.0) - std::max(t, static_cast<double>(v)));
+                    const uint32_t p = sheet.px[static_cast<size_t>(sy + v) * sheet.w + sx + u];
+                    for (int n = 0; n < 4; ++n) sum[n] += w * ((p >> (8 * n)) & 255);
+                    all += w;
+                }
+                if (all > 0) for (double& n : sum) n /= all;
+                if (!on) { const double grey = (sum[0] * 0.11 + sum[1] * 0.59 + sum[2] * 0.30) * 0.62; sum[0] = grey * 1.06, sum[1] = grey, sum[2] = grey * 0.96; }
+                else for (int n = 0; n < 3; ++n) sum[n] = std::min(sum[3], sum[n] * (size < S(30) ? 1.45 : 1.22));  // small, the light spots melt into the dark ones; and silver must not look like a grey one
+                for (int n = 0; n < 3; ++n) out[n] = sum[n] + ground[n] * (1 - sum[3] / 255);
+            }
+            if (witnessed) {  // in hundredths of the badge; an edge is one pixel soft
+                const double cx = (qx + 0.5) * 100 / size, cy = (py + 0.5) * 100 / size, one = 100.0 / size;
+                const auto lay = [&](double inside, uint32_t c) { const double a = std::clamp(inside / one + 0.5, 0.0, 1.0); for (int n = 0; n < 3; ++n) out[n] += (((c >> (8 * n)) & 255) - out[n]) * a; };
+                const auto far_from = [&](double x1, double y1, double x2, double y2) {
+                    const double dx = x2 - x1, dy = y2 - y1, t = std::clamp(((cx - x1) * dx + (cy - y1) * dy) / (dx * dx + dy * dy), 0.0, 1.0);
+                    return std::hypot(cx - x1 - t * dx, cy - y1 - t * dy);
+                };
+                const double d = std::hypot(cx - 81, cy - 81);
+                lay(18.5 - d, behind), lay(15.5 - d, 0x2F8F4E), lay(2.8 - std::min(far_from(73, 81, 79, 87), far_from(79, 87, 89, 75)), 0xFFFFFF);
+            }
+            const auto byte = [&](int n) { return static_cast<uint32_t>(std::clamp(std::lround(out[n]), 0L, 255L)); };
+            px[static_cast<size_t>(py) * size + qx] = byte(0) | byte(1) << 8 | byte(2) << 16;
+        }
     }
+    BITMAPINFO bi{};
+    bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER), bi.bmiHeader.biWidth = size, bi.bmiHeader.biHeight = -size, bi.bmiHeader.biPlanes = 1, bi.bmiHeader.biBitCount = 32, bi.bmiHeader.biCompression = BI_RGB;
+    SetDIBitsToDevice(dc, x, y, static_cast<DWORD>(size), static_cast<DWORD>(size), 0, 0, 0, static_cast<UINT>(size), px.data(), &bi, DIB_RGB_COLORS);
 }
 
 #include "gui_extras.inl"
