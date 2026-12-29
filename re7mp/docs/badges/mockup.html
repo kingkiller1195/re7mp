@@ -1,0 +1,70 @@
+<!doctype html><meta charset="utf-8"><title>Rank card mock-up</title>
+<style>
+*{box-sizing:border-box;margin:0}body{background:#000;font:13px "Segoe UI";color:#EDEAE0}
+.win{position:relative;width:1000px;height:680px;background:#16171A;overflow:hidden;display:none}.win.on{display:block}
+.a{position:absolute}.bar{left:0;top:0;width:1000px;height:36px;background:#0B0B0D;padding:9px 14px;color:#C9C6BC}
+.nav{left:0;top:36px;width:184px;height:614px;background:#17161A;border-right:2px solid #0c0c0e}
+.head{left:184px;top:36px;width:816px;height:64px;border-bottom:2px solid #F0982E;background:repeating-linear-gradient(#10141c 0 2px,#0a0d14 2px 3px)}
+.h1{font:bold 27px Consolas;left:12px;top:16px}.sub{left:var(--x);top:25px;color:#C2BCAC}
+.foot{left:0;top:650px;width:1000px;height:30px;border-top:1px solid #3D4046;background:#16171A;color:#A8A79E;padding:6px 14px 0 290px}
+.sp{width:152px;height:32px;background:#050506;border-top:1px solid #3A3A40}.sp i{position:absolute;left:7px;top:5px;right:7px;bottom:5px;background:linear-gradient(90deg,var(--c) 8px,#C9C1AB 8px 128px,var(--c) 128px 130px,#C9C1AB 130px 133px,var(--c) 133px 135px,#C9C1AB 135px);color:#1C1A17;font:bold 13px "Segoe Print";padding:0 0 0 15px;line-height:22px}
+.sp.on i{filter:brightness(1.16)}
+.btn{background:#26282D;border:1px solid #3D4046;border-radius:4px;text-align:center;line-height:28px;height:30px}.btn.am{background:#F0982E;color:#17120A;border:0;font-weight:600}
+.tab{height:30px;line-height:28px;text-align:center;border:1px solid #3D4046;background:#26282D;color:#A8A79E}.tab.on{background:#F0982E;color:#17120A;font-weight:600;border-color:#F0982E}
+.mut{color:#A8A79E}.sm{font-size:12px}.lab{font:bold 13px Consolas;color:#F0982E}
+.box{background:#0D0E10;border:1px solid #3D4046}
+</style><body><script>
+const B=[["Out of the house",1,"Finish the main game together","house"],["Two of us",2,"On \"Two players\" or harder","two"],["Nightmare",3,"On \"Nightmare\", Normal","moon"],["Nightmare in the madhouse",3,"On \"Nightmare\", Madhouse","mad"],
+["Lantern out",1,"Endless: Marguerite, round 6","lamp"],["Heavy lifting",1,"Endless: fat Molded, round 11","fat"],["Good night, Jack",2,"Endless: Jack, round 16","axe"],["Snip",2,"Endless: scissors Jack, round 21","snip"],
+["Queen of the nest",3,"Endless: mutated Marguerite, 26","fly"],["Still standing",3,"Endless: reach round 30","30"],["On tape: 1 hour",1,"Play together for 1 hour","1h"],["On tape: 10 hours",1,"Play together for 10 hours","10h"],
+["On tape: 50 hours",2,"Play together for 50 hours","50h"],["On tape: 100 hours",3,"Play together for 100 hours","100h"],["Rewind",2,"Finish a speedrun","rew"],["Fast forward",3,"A speedrun under 4 hours","ff"]];
+const M=["#33353b","#B87342","#B9C0C8","#E9BA3C"],have=new Set([0,1,2,4,5,6,10,11,14]),worn=[2,6,11];
+const ink=c=>{const v=[1,3,5].map(i=>parseInt(c.substr(i,2),16));return v[0]*.3+v[1]*.59+v[2]*.11>130?"#1C1A17":"#F4F0E4"};
+function glyph(k,c){const s=`fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"`,f=`fill="${c}"`;return({
+house:`<path ${f} d="M50 24 78 50H70V76H57V60H43V76H30V50H22Z"/>`,two:`<g ${f}><circle cx="37" cy="37" r="10"/><circle cx="63" cy="37" r="10"/><path d="M21 74q0-22 16-22t13 22zM52 74q0-22 13-22t14 22z"/></g>`,
+moon:`<path ${f} d="M60 22A29 29 0 1 0 78 64 24 24 0 0 1 60 22Z"/>`,mad:`<g ${s}><path d="M30 28v44M43 28v44M57 28v44M70 28v44M24 28h52M24 72h52"/></g>`,
+lamp:`<path ${f} d="M36 40h28l5 32H31z"/><path ${s} d="M38 38q0-16 12-16t12 16"/>`,fat:`<path ${f} d="M50 22q12 0 12 12 20 6 16 28-2 16-28 16T22 62q-4-22 16-28 0-12 12-12z"/>`,
+axe:`<path ${s} d="M36 78 58 30"/><path ${f} d="M50 22q26-4 30 24-14-6-26 0z"/>`,snip:`<g ${s}><circle cx="34" cy="68" r="8"/><circle cx="66" cy="68" r="8"/><path d="M39 61 64 24M61 61 36 24"/></g>`,
+fly:`<g ${f}><ellipse cx="50" cy="54" rx="8" ry="22"/><ellipse cx="31" cy="46" rx="15" ry="9" transform="rotate(25 31 46)"/><ellipse cx="69" cy="46" rx="15" ry="9" transform="rotate(-25 69 46)"/></g>`,
+rew:`<path ${f} d="M50 30v40L24 50zM76 30v40L50 50z"/>`,ff:`<path ${f} d="M24 30v40l26-20zM50 30v40l26-20z"/>`}[k])||`<text x="50" y="61" text-anchor="middle" font-family="Consolas" font-weight="bold" font-size="${k.length>3?26:32}" fill="${c}">${k}</text>`}
+const medal=(i,sz,on=true)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="${on?M[B[i][1]]:"#26282D"}"/><circle cx="50" cy="50" r="40" fill="${on?"#17181b":"#1b1c20"}"/>${glyph(B[i][3],on?M[B[i][1]]:"#4b4e55")}</svg>`;
+// a tape in the launcher's own proportions
+function tape(w,h,t){const cx=w/2,k=h/120,low=64*k,rr=14*k,ry=h-10*k-rr-3*k,re=(t.kick?27:34)*k,ha=re+rr+9*k,I=ink(t.label);
+let s=`<svg width="${w}" height="${h}"><rect x=".5" y=".5" width="${w-1}" height="${h-1}" rx="${6*k}" fill="${t.body}" stroke="#5a5a62"/><rect x="${10*k}" y="${9*k}" width="${w-20*k}" height="${low-9*k}" rx="${3*k}" fill="${t.label}"/><rect x="${10*k}" y="${14*k}" width="${w-20*k}" height="${4*k}" fill="${t.stripe}"/>
+<rect x="${cx-ha}" y="${ry-rr-3*k}" width="${2*ha}" height="${2*rr+6*k}" rx="${4*k}" fill="rgba(125,125,140,.28)"/>`;
+for(const d of[-1,1]){const x=cx+d*re;s+=`<circle cx="${x}" cy="${ry}" r="${rr}" fill="${t.reel}"/><circle cx="${x}" cy="${ry}" r="${rr/2}" fill="#E9E4D6"/>`;for(let i=0;i<3;i++){const a=.4+i*2.094;s+=`<line x1="${x}" y1="${ry}" x2="${x+Math.cos(a)*rr*.42}" y2="${ry+Math.sin(a)*rr*.42}" stroke="#26262B" stroke-width="${2*k}"/>`}}
+s+=`<text x="${18*k}" y="${37*k}" font-family="Segoe Print" font-weight="bold" font-size="${15*k}" fill="${I}">${t.name}</text><text x="${18*k}" y="${54*k}" font-family="Segoe UI" font-size="${11.5*k}" fill="${I}" opacity=".85">${t.line}</text></svg>`;
+(t.worn||[]).forEach((b,i)=>s+=`<div class="a" style="right:${(11+i*21)*k}px;top:${21*k}px">${medal(b,19*k)}</div>`);
+if(t.rank)s+=`<div class="a" style="left:${12*k}px;top:${ry-7*k}px;font:${11*k}px Segoe UI;color:${ink(t.body)}">${t.rank}</div>`;return s}
+const T=[{name:"You",line:"do not rewind",body:"#1B2A24",label:"#E4EFD8",stripe:"#3E9B63",reel:"#8B3A2E",worn,rank:"One of"},{name:"Friend one",line:"SWAMP TAPES vol. 3",body:"#5A1D1D",label:"#F3E3C4",stripe:"#D61F26",reel:"#20201F",worn:[8,13]},{name:"Friend two",line:"property of Lucas",body:"#E8E2D0",label:"#2C3350",stripe:"#F2C230",reel:"#6B7FC4",worn:[10]},{name:"Friend three",line:"Joined",body:"#0A0A0C",label:"#EFE7D0",stripe:"#F0982E",reel:"#5A3F2C"}];
+T[0].rank="";
+function win(id,title,sub,x,on,body){const N=["Play","Character","Rank card","Balancing","Rules","Saves","BioRand 7","Settings"];let y=46,n="";
+for(const m of[...N,"Resident Evil 8"]){if(m=="Resident Evil 8")y+=16;n+=`<div class="a sp ${m==on?"on":""}" style="left:${m==on?18:6}px;top:${y}px;--c:${m=="BioRand 7"?"#D61F26":m=="Resident Evil 8"?"#F2C230":"#F0982E"}"><i>${m}</i></div>`;y+=40}
+return`<div class="win" id="${id}"><div class="a nav"></div>${n}<div class="a mut" style="left:16px;top:584px;color:#E6DDCB">Report a bug...</div><div class="a" style="left:16px;top:615px;color:#E6DDCB">Join the Discord</div><div class="a bar">Molded Together Launcher &nbsp;v0.13 &nbsp; mock-up, not the launcher</div>
+<div class="a head"><div class="a h1">${title}</div><div class="a sub" style="--x:${x}px">${sub}</div></div>${body}<div class="a foot">${"Badges change nothing in the game. Everything here is only for show."}</div></div>`}
+const at=(x,y,w,h,s,c="")=>`<div class="a ${c}" style="left:${x}px;top:${y}px;width:${w}px;${h?`height:${h}px`:""}">${s}</div>`;
+const tabs=i=>at(196,114,150,0,"Badges","tab "+(i?"":"on"))+at(346,114,150,0,"Cassette","tab "+(i?"on":""));
+// 1: badges
+let b=tabs(0)+at(196,158,300,150,tape(300,150,T[0]))+at(520,156,470,0,"Survivor","h1").replace('class="a h1','style2 class="a h1').replace("left:520px","font:bold 27px Consolas;left:520px")
++at(520,192,300,0,"15 points &nbsp;/&nbsp; next: One of the family, 16","mut")+at(520,214,300,8,"","box")+at(520,214,262,8,`<div style="background:#F0982E;height:8px"></div>`)
++[["Together","23 h"],["On RE7","313 h"],["Endless","round 17"],["Best speedrun","5:12:40"]].map((r,i)=>at(520+(i%2)*170,234+(i>>1)*38,160,0,`<div class="mut sm">${r[0]}</div><b>${r[1]}</b>`)).join("")
++at(870,158,118,0,"Worn (3 of 3)","mut sm")+worn.map((w,i)=>at(870+i*40,180,36,36,medal(w,36))).join("");
+B.forEach((q,i)=>{const x=196+(i%4)*199,y=326+(i>>2)*79,on=have.has(i),w=worn.includes(i);b+=at(x,y,192,72,"",on?"":"").replace('style="',`style="background:${on?"#26282D":"#1a1b1f"};border:1px solid ${w?"#F0982E":"#3D4046"};border-radius:4px;`)+at(x+8,y+12,48,48,medal(i,48,on))+at(x+63,y+8,127,0,`<b style="font-size:12.5px;line-height:15px;display:block;color:${on?"#EDEAE0":"#A8A79E"}">${q[0]}</b><span class="mut" style="font-size:11px;line-height:13px;display:block;margin-top:3px">${on?(w?"Worn. Click to take it off":"Earned. Click to wear it"):q[2]}</span>`)});
+document.write(win("badges","Rank card","badges, your rank, your cassette",166,"Rank card",b.replace(/style2 /g,"")));
+// 2: cassette
+const rows=[["Plastic",["#0A0A0C","#1B2A24","#5A1D1D","#2C3350","#E8E2D0","#7A4B22"],1],["Label",["#EFE7D0","#E4EFD8","#F3E3C4","#2C3350","#F2B5B5","#FFFFFF"],1],["Stripe",["#F0982E","#3E9B63","#D61F26","#F2C230","#6B7FC4","#1C1A17"],1],["Reels",["#5A3F2C","#20201F","#8B3A2E","#6B7FC4","#E8E2D0","#3E9B63"],2]];
+let c=tabs(1)+at(196,160,440,220,tape(440,220,T[0]));
+rows.forEach((r,i)=>{const y=164+i*44;c+=at(660,y+4,60,0,r[0]);r[1].forEach((h,j)=>c+=at(716+j*32,y,26,26,"").replace('style="',`style="background:${h};border-radius:13px;border:${j==r[2]?"3px solid #F0982E":"1px solid #6b6d74"};`));c+=at(912,y-1,76,28,"More...","btn")});
+c+=at(660,344,60,0,"Label line")+at(730,340,258,26,"do not rewind","box").replace('style="','style="padding:4px 8px;')+at(196,396,300,0,"Your tapes (4 of 12)","lab")+at(196,622,500,0,"Show the other players' tapes").replace('left:196px','left:238px')+at(196,623,30,16,`<svg width="30" height="16"><rect width="30" height="16" rx="8" fill="#2C7A45"/><circle cx="22" cy="8" r="6" fill="#fff"/></svg>`);
+[[T[0],"do not rewind"],[{...T[1],name:"You",worn:[]},"red one"],[{...T[2],name:"You",worn:[]},"Lucas"],[{...T[3],name:"You",line:"",worn:[]},"Plain"]].forEach((t,i)=>c+=at(196+i*200,420,190,118,tape(190,118,{...t[0],line:t[1],worn:i?[]:worn}))+(i?"":at(192,416,198,126,"").replace('style="','style="border:2px solid #F0982E;border-radius:8px;')));
+c+=at(196,562,180,0,"Use this tape","btn am")+at(386,562,180,0,"Save as a new tape","btn")+at(576,562,120,0,"Delete","btn");
+document.write(win("cassette","Rank card","badges, your rank, your cassette",166,"Rank card",c));
+// 3: lobby
+const ranks=["Survivor","One of the family","Guest",""],hrs=["","313 h","48 h","7 h"];
+let l=at(196,112,600,0,"Multiplayer &nbsp;&nbsp;&nbsp;&nbsp; Steam invites","")+at(196,146,792,0,"The lobby, with four players. The last one has an older launcher: the plain tape of today.","mut");
+T.forEach((t,i)=>l+=at(196+i*200,180,190,120,tape(190,120,t))+at(196+i*200,306,190,0,`<b>${ranks[i]||"&nbsp;"}</b>${ranks[i]?" &nbsp;":""}<span class="mut">${i?"Joined":"Host"}${hrs[i]?", "+hrs[i]+" on RE7":""}</span>`,"sm"));
+l+=at(196,386,792,62,"&#9654; Stop","").replace('style="','style="background:#7F2424;border-bottom:5px solid #4c1212;border-radius:5px;font:bold 23px Consolas;text-align:center;line-height:56px;');
+l+=at(196,480,792,0,"Click a tape: that player's card","lab")+at(196,506,440,124,"","box")+at(208,518,160,100,tape(160,100,T[1]))+at(384,516,240,0,`<b style="font:bold 18px Consolas">One of the family</b><div class="mut sm" style="margin:4px 0 8px">together 121 h &nbsp;/&nbsp; endless round 27</div>${medal(8,40)} ${medal(13,40)}`);
+document.write(win("lobby","Play","Resident Evil 7 online co-op",88,"Play",l));
+const q=location.hash.slice(1);document.querySelectorAll(".win").forEach(w=>{if(!q||w.id==q)w.classList.add("on")});
+</script>

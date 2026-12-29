@@ -10,6 +10,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
+### 29 Dec, Claude E: 13.129, badges / rank card / cassettes: only the PLAN is written, nothing is built
+- `docs/BADGES.md`, pictures in `docs/badges/`. **Waits for the owner's yes.** `re7mp.lua` is free until then.
+
 ### 29 Dec, Claude B: 13.128 = v0.13 alpha 91, with 13.121 to 13.127 (the owner said to release it): the owner's list, Guest House and Local Coop. START HERE
 - HANDOFF_NOTES, 13.128, with what each open point needs. **Next:** a guest house session of two on it, and somebody who listens to the splitscreen.
 - Next free: 13.130 (13.129 is claimed above), alpha 92 (ask), message kind 97.
