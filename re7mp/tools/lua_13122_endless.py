@@ -22,7 +22,7 @@ SIGNED = 0 VAL = { ["c07_3_Main_Wave1-1End"] = true, ["c07_3_Main_Wave5-2End"] =
 for n in pairs(VAL) do vars[#vars + 1] = { call = function(_, m, v) if m == "get_Name" then return n else VAL[n] = v end end } end
 local set = { call = function(_, m, i) return m == "get_Name" and "c07_3_Main_Flag" or m == "getVariableCount" and #vars or vars[(i or 0) + 1] end }
 sdk = { typeof = function(t) return t end, get_managed_singleton = function(n) if n == "app.BattleRankManager" then return { call = function() return RANK end } end return n == "app.Telemetry" and { get_field = function() return { call = function() return KILLS end } end } or MGR end } KILLS = 0
-RANK = { rate = 1.2, get_field = function(o) return o.rate end, set_field = function(o, _, v) o.rate = v end }
+RANK = { rate = 1.2, speed = 1, get_field = function(o, f) if f:find("Speed") then return o[f] or 1 end return o.rate end, set_field = function(o, f, v) if f:find("Speed") then o[f] = v else o.rate = v end end }
 local function info(n, alive) local o = { name = n, alive = alive, h = { MaxHealth = 1000, Health = 1000 } } o.h.get_field = function(h, f) return h[f] end o.h.set_field = function(h, f, v) h[f] = v end
   local body = { get_address = function() return n end, call = function(_, m) if m == "get_Name" then return n elseif m == "get_UpdateSelf" then return true end return { get_field = function() return o.h end } end }
   o.get_address = function() return n end o.get_field = function(_, f) if f == "IsAlive" then return o.alive end return f == "EnemyInstance" and body or nil end o.set_field = function() end return o end
@@ -35,7 +35,7 @@ NEAR = function(a, b) return math.abs(a - b) < 0.01 end CFG = { bal = {}, marg =
 GO = '''E = CFG.endless function go(s) for _ = 1, s * 4 do T = T + 0.25 E.update(T) local q = CFG.marg.jobs CFG.marg.jobs = {} for _, f in ipairs(q) do f() end end end
 function play() for w = 1, 5 do WAVE, STEP = w, tostring(w * 100 + 100) go(2) STEP = tostring(w * 100 + 150) go(1) end for _, o in ipairs(ALL) do o.on = true end END.on = false go(1) END.on = true end'''
 def game(on=True):
-    L = LuaRuntime(); L.execute(WORLD); L.execute(block); L.execute(GO); L.execute(f"E.on = {'true' if on else 'false'}"); return L
+    L = LuaRuntime(); L.execute(WORLD); L.execute(block); L.execute(GO); L.execute("LADY = E.SPECIAL[6] E.SPECIAL[6] = nil"); L.execute(f"E.on = {'true' if on else 'false'}"); return L
 L = game(); L.execute("go(8)"); ok(L.eval("#E.snap") == 116 and L.eval("(E.text(T))") == "ENDLESS", "the tutorial: the waves' objects are looked at, the lamp is not one of them")
 L.execute("play()"); ok(L.eval("E.round()") == 5 and L.eval("E.n.signed") == 0 and L.eval("ASKED") == 0, "rounds 1 to 5 are the game's own: nothing is touched")
 L.execute("go(0.25)"); ok(L.eval("not END.on and ALL[3].on and not ALL[2].on and ALL[2].restarts == 1 and PLAIN.on"), "the way back: every object as it stood, its script started again")
@@ -74,7 +74,7 @@ L.execute("STEP = '350' go(40) n = E.n.loops STEP, WAVE = '400', 3 go(1) WAVE = 
 L.execute("STEP, WAVE = '400', 3 go(3)"); ok(L.eval("(E.text(T))") == "ROUND 18" and L.eval("STEP") == "400", "... which goes on to wave 3 by itself")
 L = at(4); L.execute("go(1) WAVE = 5 go(2)"); ok(L.eval("(E.text(T))") == "ROUND 21" and L.eval("STEP") == "600", "round 21 is the scissors Jack's, wave 5")
 L.execute("END.on = false STEP = '650' go(9) END.on = true STEP, WAVE = '700', 6 go(1) WAVE = 2 go(1)"); ok(L.eval("(E.text(T))") == "ROUND 22" and L.eval("STEP") == "300", "after it wave 2, round 22")
-L = at(1); L.execute("go(2)"); ok(L.eval("(E.text(T))") == "ROUND 6" and L.eval("E.special == nil and NEAR(RANK.rate, 1.2 * 1.02)"), "round 6 is an ordinary one for now")
+L = at(1); L.execute("go(2)"); ok(L.eval("(E.text(T))") == "ROUND 6" and L.eval("E.special == nil and NEAR(RANK.rate, 1.2 * 1.02)"), "an ordinary round 6")
 L.execute("SLOW.alive = true go(1)")
 L = at(7); L.execute("go(2)"); ok(L.eval("(E.text(T))") == "ROUND 36" and L.eval("NEAR(select(2, E.level(36)), 2.5)"), "round 36: the fat ones again, tougher")
 ok(L.eval("NEAR(SLOW.h.Health, 1000) and E.level(5) == 1 and NEAR(E.level(6), 1.04) and E.level(30) == 2 and E.level(99) == 2 and select(3, E.level(99)) == 1.5 and select(2, E.level(17)) == 1"), "how it rises, and where it stops")
@@ -82,4 +82,8 @@ ok(all(L.eval(f"select(2, E.level({b})) > E.level({b + 1}) and select(3, E.level
 L = at(2); L.execute("go(2) CH = 28 go(1)"); ok(L.eval("RANK.rate") == 1.2, "leaving in a boss round puts the hits back")
 L = at(3); L.execute("go(1) WAVE = 2 go(2) E.on = false STEP, WAVE = '400', 3 go(2)"); ok(L.eval("STEP") == "400" and L.eval("(E.text(T))") == "ROUND 18", "the box taken away in Jack's round: the waves go on by themselves")
 L = at(2); L.execute("CFG.bal.now = {} go(2)"); ok(L.eval("RANK.rate") == 1.2 and L.eval("E.special ~= nil"), "with the balancing on its number is left to it")
+L = at(1); L.execute("E.SPECIAL[6] = LADY go(6)"); ok(L.eval("(E.text(T))") == "ROUND 6" and L.eval("E.M.W.bad == true and E.n.errors == 0 and E.n.signed > 0 and STEP == '200'"), "Marguerite cannot be brought in here: the round goes on without her")
+L.execute("WAVE, STEP = 2, '300' go(2)"); ok(L.eval("E.M.W == nil and E.special == nil") and L.eval("(E.text(T))") == "ROUND 7", "... and is over like any other")
+L = at(5); L.execute("go(6)"); ok(L.eval("(E.text(T))") == "ROUND 26" and L.eval("RANK.AnimationSpeedRateForMove == nil and NEAR(select(2, E.level(26)) * 15000, 100000) and select(3, E.level(26)) == 2.3"), "round 26: 100000 health, harder; the Molded are no faster")
+L = at(5); L.execute("go(6) CH = 28 go(1)"); ok(L.eval("RANK.rate == 1.2"), "leaving in it puts the hits back")
 raise SystemExit(1 if bad else 0)

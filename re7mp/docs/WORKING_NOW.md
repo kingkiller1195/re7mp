@@ -4,15 +4,18 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude B | 29 Dec | Endless Nightmare: the two Marguerites, rounds 6 and 26 (`CFG.endless` in `re7mp.lua`) | 13.124 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 29 Dec, Claude B: 13.123 pushed, NOT released: endless Nightmare: menu line, boss rounds 11 / 16 / 21, harder rounds. START HERE
+### 29 Dec, Claude B: 13.124 pushed, NOT released: endless Nightmare: both Marguerites, boss bars. START HERE
+- HANDOFF_NOTES, 13.124, with a list of traps. **Next:** the owner plays it from round 1; then both players (ENDLESS.md, "Then", 3).
+- Next free: 13.125, alpha 91 (ask), message kind 97.
+
+### 29 Dec, Claude B: 13.123 pushed, NOT released: endless Nightmare: menu line, boss rounds 11 / 16 / 21, harder rounds.
 - HANDOFF_NOTES, 13.123. **Next:** the owner plays it alone (are the numbers fun?); the two Marguerites (rounds 6 and 26); then both players.
-- Next free: 13.124, alpha 91 (ask), message kind 97.
+- (next free: above)
 
 ### 29 Dec, Claude B: 13.122 pushed, NOT released: endless Nightmare, version one (one player, off by default).
 - HANDOFF_NOTES, 13.122. **Next:** the owner plays it alone; then harder rounds or both players (ENDLESS.md, "Then").

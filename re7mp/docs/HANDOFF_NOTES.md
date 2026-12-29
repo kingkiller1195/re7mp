@@ -1,5 +1,28 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.124 (29 Dec 2026): endless Nightmare: both Marguerites, boss bars
+
+Pushed, NOT released. The owner played these rounds in the test copy while they were made, every number below is from their fights. The code: `CFG.endless.M`, its comments say what each part is for.
+
+- **Round 6, Marguerite with the lantern:** comes in by the back door (`sm9222_BackEntranceDoor01B`), runs up and throws you down once, then walks for 25 s and sends a flying insect and a swarm, then runs again. Shot down to 1 health: counts as a kill, one last throw, she runs to the back door and is gone (the old house's own `Goal.PatrolEvacuate`). 13500 health.
+- **Round 26, the mutated one:** her Ethan Must Die mood (`OmakeMode`), so she needs none of the greenhouse. 100000 health, every hit x2.3, all her clips x1.6 (the owner's numbers, after six fights). She dies by herself; the wave is told 10 s later (`IsAlive` off, `IsCompleted` on: `requestKill` does nothing for one that is dead already, SEEN: the wave waited for more than a minute).
+- **Boss bars** for all boss rounds, the place and look of the story's boss bar (its box in the launcher counts), gone with the round.
+- **How an enemy of the main game gets into this level:** every one is a small scene of its own (`Install_Active_Root/LoadEnemyScene/EmXXXX`), here too, switched off. Switch it on, wait 5 s, give the body to the wave's `EnemyPool` (`pickupInstanceAndInfo`), let a spawn point the wave does not use ask for it (`UnitAlias`), and let that point answer to a tag of the wave.
+- **Learned the hard way (each one SEEN):**
+  - **`List:Add(object)` on one of the game's lists from Lua hangs the game for good** (29 Dec; 13.86 said the same of the pool's list). Look for the game's own method that adds.
+  - Pathfinding: `NavigationSurface.MapName` must be the level's ("" here). A path's corners are 0 until `PathInfo.createTraceLine()`, and only `get_PathPointCount` of them are real.
+  - Molded spawn points are inside walls: nobody else may begin there.
+  - Marguerite without an `Em3100SpawnManager` stands in her "send" gesture for good. One is made; its own `<doStart>b__20_0` takes the insects' points (their option needs `IsUseMother`).
+  - Her insects fly by a map of the air (`BugEnemyMap`) that is not here: they are led along the floor's path, from inside the game's own turn (from the frame callback the swarm jumped back).
+  - Her throw never ends here: the clip starts again at frame 290. `endGrapple` alone is not enough, `Em3100Order.resetThinkAndAction` ends the goal. Setting a mood does not.
+  - Her speed: the difficulty's `AnimationSpeedRate` moved the Molded, not her. `Motion.PlaySpeed` is put back by her own update in every frame: it is set in `UpdateMotion`, right before it is used (SEEN: up to 2.9 m/s instead of 1.5).
+  - Mood 1 (main house) kills with one grab and drops the lantern: not used. She runs in mood 6 when `PatrolParam.ThreashouldHPDash` is raised (it is a file the old house reads too: put back afterwards).
+- **SEEN, start to end, the owner fighting:** round 6 with the script as it is (only the 25 s and the round 26 speed came after), her throws, her insects, the run to the door; round 6 into 7 and round 26 into 27, everything put away; no errors.
+- **Frame time:** 0.055 to 0.07 ms a frame with a boss, her insects and the drawing (one copy).
+- **NOT tried:** her nudge off a wall (`nudged`; it was made because she once hung on one, and was not needed since); 25 s between her runs; a second round 6 in one session (round 31); the way from round 1 to 26 in one go (the rounds were jumped to); splitscreen; a second player; whether Endless is still beatable with 100000 without late upgrades.
+- **Tests:** `tools/lua_13122_endless.py` (a level where she cannot be brought in: the round goes on without her; the numbers of round 26). The fights themselves cannot be tested there.
+- **Read next:** `endless.marguerite` (step, out, grabs, fled, threw, left, gone, nudged, insects_freed, given_up) and `endless.lines`.
+
 ## 13.123 (29 Dec 2026): endless Nightmare: a line in the game's own menu, boss rounds, harder rounds
 
 Pushed, NOT released. All asked for by the owner while 13.122 was made. Still one player. Plan: `ENDLESS.md`.

@@ -194,7 +194,7 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.13",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "13.123",           -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    BUILD = "13.124",           -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
     ALPHA = "90",               -- (v0.13 alpha 89 released, so this is v0.13 alpha 90) (v0.13 alpha 88 released, so this is v0.13 alpha 89) (v0.13 alpha 87 released, so this is v0.13 alpha 88) (v0.13 alpha 86 released, so this is v0.13 alpha 87) (v0.13 alpha 85 released, so this is v0.13 alpha 86) (v0.13 alpha 84 released, so this is v0.13 alpha 85) (v0.13 alpha 83 released, so this is v0.13 alpha 84) (v0.13 alpha 82 released, so this is v0.13 alpha 83) (v0.13 alpha 81 released, so this is v0.13 alpha 82) (v0.13 alpha 80 released, so this is v0.13 alpha 81) (v0.13 alpha 79 released, so this is v0.13 alpha 80) (v0.13 alpha 78 released, so this is v0.13 alpha 79) (v0.13 alpha 77 released, so this is v0.13 alpha 78) (v0.13 alpha 76 released, so this is v0.13 alpha 77) (v0.13 alpha 75 released, so this is v0.13 alpha 76) (v0.13 alpha 74 released, so this is v0.13 alpha 75) (v0.13 alpha 73 released, so this is v0.13 alpha 74) (v0.13 alpha 72 released, so this is v0.13 alpha 73) (v0.13 alpha 71 released, so this is v0.13 alpha 72) (v0.13 alpha 70 released, so this is v0.13 alpha 71) (v0.13 alpha 69 released, so this is v0.13 alpha 70) (v0.13 alpha 68 released, so this is v0.13 alpha 69) (v0.13 alpha 67 released, so this is v0.13 alpha 68) (v0.13 alpha 66 released, so this is v0.13 alpha 67) (v0.13 alpha 65 released, so this is v0.13 alpha 66) (v0.13 alpha 64 released, so this is v0.13 alpha 65) (v0.13 alpha 63 released, so this is v0.13 alpha 64) (v0.13 alpha 62 released, so this is v0.13 alpha 63) (v0.13 alpha 61 released, so this is v0.13 alpha 62) (v0.13 alpha 60 released, so this is v0.13 alpha 61) (v0.13 alpha 59 released, so this is v0.13 alpha 60) (v0.13 alpha 58 released, so this is v0.13 alpha 59) (v0.13 alpha 57 released, so this is v0.13 alpha 58) (v0.13 alpha 56 released, so this is v0.13 alpha 57) (v0.13 alpha 55 released, so this is v0.13 alpha 56) (v0.13 alpha 54 released, so this is v0.13 alpha 55) (v0.13 alpha 53 released, so this is v0.13 alpha 54) (v0.13 alpha 52 released, so this is v0.13 alpha 53) (v0.13 alpha 51 released, so this is v0.13 alpha 52) (v0.13 alpha 50 released, so this is v0.13 alpha 51) (v0.13 alpha 49 released, so this is v0.13 alpha 50) (v0.13 alpha 48 released, so this is v0.13 alpha 49) (v0.13 alpha 47 released, so this is v0.13 alpha 48) (v0.13 alpha 46 released, so this is v0.13 alpha 47) (v0.13 alpha 45 released, so this is v0.13 alpha 46) (v0.13 alpha 44 released, so this is v0.13 alpha 45) (v0.13 alpha 43 released, so this is v0.13 alpha 44) (v0.13 alpha 42 released, so this is v0.13 alpha 43) (v0.13 alpha 41 released, so this is v0.13 alpha 42) (v0.13 alpha 40 released, so this is v0.13 alpha 41) (v0.13 alpha 39 released, so this is v0.13 alpha 40) (v0.13 alpha 38 released, so this is v0.13 alpha 39) (v0.13 alpha 37 released, so this is v0.13 alpha 38) (v0.13 alpha 36 released, so this is v0.13 alpha 37) (v0.13 alpha 35 released, so this is v0.13 alpha 36) (v0.13 alpha 34 released, so this is v0.13 alpha 35) (v0.13 alpha 33 released, so this is v0.13 alpha 34) (v0.13 alpha 32 released, so this is v0.13 alpha 33) (v0.13 alpha 31 released, so this is v0.13 alpha 32) (v0.13 alpha 30 released, so this is v0.13 alpha 31) (v0.13 alpha 29 released, so this is v0.13 alpha 30) (v0.13 alpha 28 released, so this is v0.13 alpha 29) (v0.13 alpha 27 released, so this is v0.13 alpha 28) (v0.13 alpha 26 released, so this is v0.13 alpha 27) (v0.13 alpha 25 released, so this is v0.13 alpha 26) (v0.13 alpha 24 released, so this is v0.13 alpha 25) (v0.13 alpha 23 released, so this is v0.13 alpha 24) (v0.13 alpha 22 released, so this is v0.13 alpha 23) (v0.13 alpha 21 released, so this is v0.13 alpha 22) (v0.13 alpha 20 released, so this is v0.13 alpha 21) (v0.13 alpha 19 released, so this is v0.13 alpha 20) (v0.13 alpha 18 released, so this is v0.13 alpha 19) (v0.13 alpha 17 released, so this is v0.13 alpha 18) (v0.13 alpha 16 released, so this is v0.13 alpha 17) (v0.13 alpha 15 released, so this is v0.13 alpha 16) (v0.13 alpha 14 released, so this is v0.13 alpha 15) (v0.13 alpha 13 released, so this is v0.13 alpha 14) (v0.13 alpha 12 released, so this is v0.13 alpha 13) (v0.13 alpha 11 released, so this is v0.13 alpha 12) (v0.13 alpha 10 released, so this is v0.13 alpha 11) (v0.13 alpha 9 released, so this is v0.13 alpha 10) (v0.13 alpha 8 released, so this is v0.13 alpha 9) (v0.13 alpha 7 released, so this is v0.13 alpha 8) (v0.13 alpha 6 released, so this is v0.13 alpha 7) (v0.13 alpha 5 released, so this is v0.13 alpha 6) (v0.13 alpha 4 released, so this is v0.13 alpha 5) (v0.13 alpha 3 released, so this is v0.13 alpha 4) (v0.13 alpha 2 released, so this is v0.13 alpha 3) (v0.13 alpha 1 released, so this is v0.13 alpha 2) (v0.12 released, so this is v0.13 alpha 1) (v0.12 alpha 127 released, so this is v0.12) (alpha 126 released, so this is alpha 127) (alpha 125 released, so this is alpha 126) (alpha 124 released, so this is alpha 125) (alpha 123 released, so this is alpha 124) (alpha 122 released, so this is alpha 123) (alpha 121 released, so this is alpha 122) (alpha 120 released, so this is alpha 121) (alpha 119 released, so this is alpha 120) (alpha 118 released, so this is alpha 119) (alpha 117 released, so this is alpha 118) (alpha 116 released, so this is alpha 117) (alpha 115 released, so this is alpha 116) (alpha 114 released, so this is alpha 115) (alpha 113 released, so this is alpha 114) (alpha 112 released, so this is alpha 113) (alpha 111 released, so this is alpha 112) (alpha 110 released, so this is alpha 111) (alpha 109 released, so this is alpha 110) (alpha 108 released, so this is alpha 109) (alpha 107 released, so this is alpha 108) (alpha 106 released, so this is alpha 107) (alpha 105 released, so this is alpha 106) (alpha 104 released, so this is alpha 105) (alpha 103 released, so this is alpha 104) (alpha 102 released, so this is alpha 103) (alpha 101 released, so this is alpha 102) (alpha 100 released, so this is alpha 101) (alpha 99 released, so this is alpha 100) (alpha 98 released, so this is alpha 99) (alpha 97 released, so this is alpha 98) (alpha 96 released, so this is alpha 97) (alpha 95 released, so this is alpha 96) (alpha 94 released, so this is alpha 95) (alpha 93 released, so this is alpha 94) (alpha 92 released, so this is alpha 93) (alpha 91 released, so this is alpha 92) (alpha 90 released, so this is alpha 91) (alpha 89 released, so this is alpha 90) (alpha 88 released, so this is alpha 89) (alpha 87 released, so this is alpha 88) (alpha 86 released, so this is alpha 87) (alpha 85 released, so this is alpha 86) (alpha 84 released, so this is alpha 85) (alpha 83 released, so this is alpha 84) (alpha 82 released, so this is alpha 83) (alpha 81 released, so this is alpha 82) (alpha 80 released, so this is alpha 81) (alpha 79 released, so this is alpha 80) (alpha 78 released, so this is alpha 79) (alpha 77 released, so this is alpha 78) (alpha 76 released, so this is alpha 77) (alpha 75 released, so this is alpha 76) (alpha 74 released, so this is alpha 75) (alpha 73 released, so this is alpha 74) (alpha 72 released, so this is alpha 73) (alpha 71 released, so this is alpha 72) (alpha 70 released, so this is alpha 71) (alpha 69 released, so this is alpha 70) (alpha 68 released, so this is alpha 69) (alpha 67 released, so this is alpha 68) (alpha 66 released, so this is alpha 67) (alpha 65 released, so this is alpha 66) (alpha 64 released, so this is alpha 65) (alpha 63 released, so this is alpha 64) (alpha 62 released, so this is alpha 63) (alpha 61 released, so this is alpha 62) (alpha 60 released, so this is alpha 61) (alpha 59 released, so this is alpha 60) (alpha 58 released, so this is alpha 59) (alpha 57 released, so this is alpha 58) (alpha 56 released, so this is alpha 57) (alpha 55 released, so this is alpha 56) (alpha 54 released, so this is alpha 55) (alpha 53 released, so this is alpha 54) (alpha 52 released, so this is alpha 53) (alpha 51 released, so this is alpha 52) (alpha 50 released, so this is alpha 51) (alpha 49 released, so this is alpha 50) (alpha 48 released, so this is alpha 49) (alpha 47 released, so this is alpha 48) (alpha 46 released, so this is alpha 47) (alpha 45 released, so this is alpha 46) (alpha 44 released, so this is alpha 45) (alpha 43 released, so this is alpha 44) (alpha 42 released, so this is alpha 43) (alpha 41 released, so this is alpha 42) (alpha 40 released, so this is alpha 41) (alpha 39 released, so this is alpha 40) (alpha 38 released, so this is alpha 39) (alpha 37 released, so this is alpha 38) (alpha 36 released, so this is alpha 37) (alpha 35 released, so this is alpha 36) (alpha 34 released, so this is alpha 35) (alpha 33 released, so this is alpha 34) (alpha 32 released, so this is alpha 33) (alpha 31 released, so this is alpha 32) (alpha 30 released, so this is alpha 31) (alpha 29 released, so this is alpha 30) (alpha 28 released, so this is alpha 29) (alpha 27 released, so this is alpha 28) (alpha 26 released, so this is alpha 27) (alpha 25 released, so this is alpha 26) (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
     -- BUILD history, newest first: (12.71, 7 Dec: Jack's hijack is watched from outside, the rider gets out before the blast, a wrecked car lets the garage flags through, the hatch key is everyone's, a scripted move starts 0.3 s late, a downed player crawls, motion lists kept as found) (12.70, 7 Dec, the main-game two-player night: the body stands on their feet (Croissant's way), Jack stays with the host, the cop scenes move at the last one, the wall-throw box on by default, a boss copy waits 0.5 s after my event, flags read 120 a frame) (12.69, 7 Dec, the 6 Dec two-player DLC night: a DLC is not a tape (its cutscenes are shared and forced), Nightmare's start is held, the quick-select wheel locks nothing, the body pin is off, hand-overs stand longer, the flags go at the 12.58 pace, Daughters' death scene is the death, dead copies that still stand are hidden) (12.68, 6 Dec: launcher only, SteamOS + Proton said "Steam does not seem to be running": the signed-in account now also comes from SteamUser + loginusers.vdf) (12.67, 6 Dec: an answer flag (Question / Answer / _Type) goes on at once in the other game, Marguerite's reply c07e10_80 played for both; the enemy models experiment off for everyone who updates (pup_on3); the motion lists and motion banks ship in defaults.json; probe: choices) (12.66, 6 Dec: the other player's pause menu / item box at the top centre (kind 38); the movies told between the games (kind 39, the skip waits for the probe); probe: movies, Daughters findings) (12.65, 6 Dec: the shared item box (the difference of a box visit is applied in the other game with the game's own calls); fifteen sync features and the tapes always on, their ticks gone; the car probe, the model collection and the Enemy animations button moved to the developer probe) (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
@@ -68659,14 +68659,16 @@ end)
 CFG.endless = { on = false, CHAPTER = 31, EVERY = 0.25, NEAR = 0.03, LATE_S = 1.5, SETTLE_S = 2, GO_S = 0.5, CHECK_S = 6, TRIES = 3, MIN_OBJECTS = 100, at = -100, passes = 0, spent = 0, downs = 0, snap = nil, lines = {}, n = { runs = 0, looks = 0, loops = 0, signed = 0, again = 0, errors = 0 } }
 -- (13.123, 29 Dec, the owner: "wave 6 should be marge with her lantern, wave 11 should be some fat molded, wave 16 should be jack just before the garage fight, wave 21 should be scissors jack and wave 26 should be
 -- marge 2 ... when a special wave like this happens then it should have some difficulty") BOSS ROUNDS. All of them are the first round of a pass. MEASURED: what this level has loaded is Molded (Em4000, 4100, 4200),
--- the house Jack (Em3001, wave 2) and the scissors Jack (Em8001, wave 5); neither Marguerite (Em3100, Em3600) nor her insects are in it, so 6 and 26 are ordinary rounds until there is a way to load them.
+-- the house Jack (Em3001, wave 2) and the scissors Jack (Em8001, wave 5); neither Marguerite (Em3100, Em3600) nor her insects are in it; the first is brought in (E.M), and so is the mutated one of round 26.
 --   wave = the wave of the game it is played with (after another one than 1 it goes back to wave 2 for the next round); swap = whose spawn points answer to whose tags; hp / hit = the boss's health and what every
 --   enemy's hit takes, times (at the least: always BOSS_HP / BOSS_HIT above the rounds around it). From round 31 on they come again, LAP more health each time.
 -- (the owner: "as regular waves get harder the difficulty adjustment should go up for the normal moldeds") EVERY ROUND AFTER THE FIFTH: Molded HP_STEP more health and every enemy's hits HIT_STEP harder than the round
 -- before, HP_TOP / HIT_TOP at the most (rounds 30 and 30). The Jacks of an ordinary round keep their own health.
 CFG.endless.SPECIAL = {
+    [6] = { name = "MARGUERITE", boss = "^[Ee]m3100", wave = 1, hp = 9, hit = 1.2, marg = "Em3100", swap = { { "^SlowE01$", "FatE03" } } }, -- (13.124: see E.M)
     [11] = { name = "FAT MOLDED", boss = "^[Ee]m4200", wave = 1, hp = 1.3, hit = 1.25, swap = { { "^SlowE", "FatE" }, { "^Rush_SlowE", "Rush_FatE" } } },
     [16] = { name = "JACK", boss = "^[Ee]m3001", wave = 2, hp = 1.5, hit = 1.4 },
+    [26] = { name = "MUTATED MARGUERITE", boss = "^[Ee]m3600", wave = 1, hp = 100000 / 15000, hit = 2.3, marg = "Em3600", swap = { { "^SlowE01$", "FatE03" } } }, -- (13.124; the owner: "bump her health and speed up since by this time both players are gonna be stacked", and having fought her: "a bit faster and do slightly more damage", "up to 75000 health and make her do a small bit more damage", "needs to be faster and more health 100000 should be the final one")
     [21] = { name = "SCISSORS JACK", boss = "^[Ee]m8001", wave = 5, hp = 1.75, hit = 1.5 },
 }
 CFG.endless.LAP, CFG.endless.HIT_MOST, CFG.endless.bodies, CFG.endless.done = 0.25, 2.5, {}, {}
@@ -68738,8 +68740,10 @@ end
 function E.forget()
     if E.passes > 0 then E.note("the run is over, it got to round " .. tostring(E.round())) end
     pcall(E.easy)
+    E.M.give_back(E.M.W)
+    E.M.W = nil -- (the level is gone, and all of hers with it)
     E.passes, E.spent, E.downs = 0, 0, 0
-    for _, k in ipairs({ "main", "main_at", "snap", "count", "want", "signed", "ended", "settle", "wave", "last_step", "last_end", "check", "was", "met", "down", "kills", "special", "target", "points", "over_at", "down_at" }) do E[k] = nil end
+    for _, k in ipairs({ "main", "main_at", "snap", "count", "want", "signed", "ended", "settle", "wave", "last_step", "last_end", "check", "was", "met", "down", "kills", "special", "target", "points", "over_at", "down_at", "extra", "bars" }) do E[k] = nil end
 end
 function E.round() return E.wave and E.wave >= 1 and E.wave <= 5 and E.passes * 5 + (E.special and 1 or E.wave) or nil end
 function E.boss_of(round) -- the boss round this is, or nil; and how much more health it has by now
@@ -68761,10 +68765,14 @@ function E.hard(now)
     local round = E.round()
     if not round or not E.points then return end
     local molded, boss, hit = E.level(round)
+    local bars = {}
     for key, p in pairs(E.points) do -- (only this wave's own, kept when they were signed up: the whole level is searched once a wave, never here)
         pcall(function()
             if p:get_field("IsAlive") ~= true then E.done[key] = nil return end
             local g = p:get_field("EnemyInstance")
+            if g and E.special and not (E.M.W and E.M.W.fled) and tostring(g:call("get_Name")):find(E.special.boss) then
+                bars[#bars + 1] = g:call("getComponent(System.Type)", sdk.typeof("app.EnemyDamageController")):get_field("HealthInfo")
+            end
             if E.done[key] or not g or g:call("get_UpdateSelf") ~= true then return end -- (alive without a body: the game takes a far one away and brings it back, with the health it had)
             local h = g:call("getComponent(System.Type)", sdk.typeof("app.EnemyDamageController")):get_field("HealthInfo")
             local id, most, has = g:get_address(), tonumber(h:get_field("MaxHealth")), tonumber(h:get_field("Health"))
@@ -68783,6 +68791,7 @@ function E.hard(now)
             E.last_health = string.format("round %d, %s: %.0f instead of %.0f", round, name, new, full and own or has)
         end)
     end
+    E.bars = E.special and bars or nil -- (THE BOSS'S BAR, the owner: "we should have health bars for the bosses too that clear after their round")
     if CFG.bal.now and not E.rate then return end -- (the balancing holds this number itself while it is on: then only the health counts)
     local R = E.rate
     if not R then
@@ -68799,6 +68808,396 @@ function E.hard(now)
         R.left = want
         E.note(string.format("round %d: Molded's health x%.2f, hits x%.2f%s", round, molded, hit, E.special and string.format(", boss's health x%.2f", boss) or ""))
     end
+end
+-- (13.124, 29 Dec) ROUND 6: MARGUERITE WITH THE LANTERN. SEEN in the basement: she walks, sends her insects, grabs, is hurt by bullets. How she gets there:
+--   * every enemy of the game is a small scene of its own (LoadEnemyScene/Em3100), in this level too, switched off. Switched on, her body and those of her insects (Em5400, Em5520) are given to the pool of the wave
+--     (EnemyPool.pickupInstanceAndInfo), and three of its spawn points that wave 1 never uses (FatE01 to 03) ask for them by name (UnitAlias). So the wave itself lets her out, and waits for her death.
+--   * her pathfinding asks for the map "TestAIMap"; here it has no name. Without it she stood still.
+--   * her insects are asked for from an app.Em3100SpawnManager; without one she stands in that gesture for good. One is made; its own <doStart>b__20_0 takes the insects' points.
+--     NEVER list:Add(object) from here: it hung the game for good (29 Dec, and 13.86).
+--   * in her mood here (6) she cannot die, her health stops at 1 (Em3100DamageController.get_isEnableDie). The owner: "when she hits one health it should count as a kill and she should run to the exit (basement
+--     door) this would give continuity since she comes back". So: M.flee.
+--   * no patrol here: when she loses sight she forgets her target and calls the insects back. The Molded of Nightmare always know, so does she.
+--   * the insects fly by a map of the air (BugEnemyMap) that only the old house has. They are led along the floor's way instead (E.M.lead), at the height of a head.
+-- ROUND 26: THE MUTATED ONE (Em3600), the same way, without insects or manager. In the greenhouse she lives by its walls and holes; her mood 3, "OmakeMode" (Ethan Must Die's), does without. SEEN: she walks up,
+--   strikes, grabs, is hurt and dies by herself.
+E.M = { KINDS = { Em3100 = { "Em3100", "Em5400", "Em5520" }, Em3600 = { "Em3600" } }, OMAKE = 3, LIE_S = 10, FAST = 1.6, POINT = { Em3100 = "FatE03", Em3600 = "FatE03", Em5400 = "FatE01", Em5520 = "FatE02" }, MOOD = 6, GRAB_S = 25, FIRST_S = 6, LAST_FRAME = 272, FAR_M = 9, HIGH = 1.3, SPEED = { Em5400 = 3.2, Em5520 = 2.4 }, NEAR_M = { Em5400 = 1, Em5520 = 1 }, TURN = 5, PATH_S = 0.5, FLEE_S = 15, DOOR = { -22.0, -5.2, 21.5 } }
+do
+local M = E.M
+function M.part(g, t) return g:call("getComponent(System.Type)", sdk.typeof(t)) end
+function M.nav(g) -- the floor's map of this level
+    local n = M.part(g, "via.navigation.NavigationSurface")
+    if n and n:call("get_MapName") ~= "" then n:call("set_MapName", "") end
+    return n
+end
+function M.way(g, from, to, r) -- the corners of the way over the floor, or nil
+    local n = M.nav(g)
+    if not n or n:call("queryPathSync(via.vec3, via.vec3, via.navigation.PathQueryReport)", from, to, r) ~= true then return nil end
+    local i, out = r:call("get_PathInfo"), {}
+    i:call("createTraceLine") -- (without it there are 0 points)
+    for k = 0, math.min(60, tonumber(i:call("get_PathPointCount")) or 0) - 1 do -- (what comes after that is 0, 0, 0)
+        local v = i:call("getPortalPos", k)
+        out[#out + 1] = { v.x, v.y, v.z }
+    end
+    return out
+end
+-- one step a third of a second, each inside the game's own turn, each in the notes: if one hangs, the last line says which
+M.STEPS = {
+    { "scenes on", function(W) for _, k in ipairs(W.kinds) do local f = CFG.spare.folder(k) W.folders[k] = f if f:call("get_Active") ~= true then f:call("activate") end end W.till = os.clock() + 20 end },
+    { "bodies", function(W)
+        for _, k in ipairs(W.kinds) do
+            W.body[k] = W.body[k] or CFG.spare.body(W.folders[k], k)
+            if not W.body[k] then if os.clock() > W.till then error("no body of " .. k) end return true end -- (not there yet: the same step again)
+        end
+    end },
+    { "ready", function(W) -- (SEEN: given to the pool after half a second she came without her lantern's light; she takes it up in her first seconds)
+        W.ready = W.ready or os.clock() + 5
+        return os.clock() < W.ready
+    end },
+    { "pool", function(W)
+        local pool
+        for key, p in pairs(E.points) do
+            local n = tostring(p:call("get_GameObject"):call("get_Name"))
+            for _, k in ipairs(W.kinds) do if n == M.POINT[k] then W.point[k] = p end end
+        end
+        for _, c in ipairs(CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.EnemyPool"))) or {}) do
+            local f = c:call("get_GameObject"):call("get_Folder")
+            if f and f:call("get_Name") == "Wave1" then pool = c end
+        end
+        for _, k in ipairs(W.kinds) do if not pool or not W.point[k] then error("no pool or point for " .. k) end end
+        W.root = sdk.find_type_definition("via.GameObject"):get_method("create(System.String)"):call(nil, "re7mp_marguerite")
+        W.root:add_ref()
+        for _, k in ipairs(W.kinds) do W.body[k]:call("get_Transform"):call("set_Parent", W.root:call("get_Transform")) end
+        pool:call("pickupInstanceAndInfo(via.GameObject)", W.root)
+    end },
+    { "points", function(W)
+        for _, k in ipairs(W.kinds) do
+            local p, op = W.point[k], nil
+            if k:find("^Em5") then
+                op = p:call("get_GameObject"):call("createComponent(System.Type)", sdk.typeof("app.EnemySpawnInfoOption" .. k))
+                op:add_ref()
+                op:set_field("IsUseMother", true)
+                op:set_field("UseType", 0) -- (Patrol)
+            end
+            p:set_field("UnitAlias", sdk.create_managed_string(k))
+            p:set_field("<option>k__BackingField", op)
+        end
+    end },
+    { "manager", function(W)
+        if W.main ~= "Em3100" then return end
+        W.host = sdk.find_type_definition("via.GameObject"):get_method("create(System.String)"):call(nil, "re7mp_insects")
+        W.host:add_ref()
+        W.mgr = W.host:call("createComponent(System.Type)", sdk.typeof("app.Em3100SpawnManager"))
+        W.mgr:add_ref()
+    end },
+    { "insects", function(W) -- (a step later: the manager has begun by then)
+        if not W.mgr then return end
+        local take
+        for _, m in ipairs(W.mgr:get_type_definition():get_methods()) do if m:get_name() == "<doStart>b__20_0" then take = m end end
+        for _, k in ipairs({ "Em5400", "Em5520" }) do take:call(W.mgr, W.point[k]) end
+        W.mgr:set_field("Em3100", W.body.Em3100)
+    end },
+}
+function M.begin(kind) M.W = { main = kind, kinds = M.KINDS[kind], n = 1, at = 0, folders = {}, body = {}, point = {}, bugs = {} } E.note("Marguerite: getting ready") end
+function M.give_back(W) if W and W.dash then pcall(function() W.dash.o:set_field("ThreashouldHPDash", W.dash.own) end) W.dash = nil end end -- (the game's own file, the old house reads it too)
+function M.end_all(why)
+    local W = M.W
+    if not W then return end
+    M.give_back(W)
+    pcall(function() if W.sped then M.part(W.body.Em3600, "via.motion.Motion"):call("set_PlaySpeed", 1.0) end end)
+    M.W = nil
+    E.job("Marguerite put away", function()
+        for _, k in ipairs(W.kinds) do pcall(function() W.body[k]:call("set_UpdateSelf", false) W.body[k]:call("set_DrawSelf", false) end) end
+        for _, k in ipairs(W.kinds) do pcall(function() if W.folders[k]:call("get_Active") == true then W.folders[k]:call("deactivate") end end) end
+        for _, o in ipairs({ W.root or false, W.host or false }) do pcall(function() if o then o:call("destroy", o) end end) end
+        E.note("Marguerite: put away (" .. why .. ")")
+    end)
+end
+function M.out(W) -- the wave has let her out: what the old house would have given her
+    local g, pl = W.body[W.main], player_object():call("get_Transform"):call("get_Position")
+    local th, xf = M.part(g, "app." .. W.main .. "Think"), g:call("get_Transform")
+    W.point[W.main]:set_field("<isForbidRespawn>k__BackingField", true) -- (once: SEEN: the wave let her out again, whole)
+    -- the Molded's points are inside walls, they crawl out of them (the owner, playing: "shes in the wall"). She comes in by the back door she will leave by; when I stand near it, a corner of the way FAR_M off
+    local r = sdk.create_instance("via.navigation.PathQueryReport"):add_ref()
+    local d, best = M.DOOR
+    local way = M.way(g, pl, Vector3f.new(d[1], d[2], d[3]), r)
+    if way and (d[1] - pl.x) ^ 2 + (d[3] - pl.z) ^ 2 >= 36 then
+        for _, p in ipairs(way) do if (p[1] - d[1]) ^ 2 + (p[3] - d[3]) ^ 2 > 2.2 then best = p end end -- (SEEN: put into the doorway itself she was pushed out behind the door)
+    else
+        way = M.way(g, pl, Vector3f.new(-33.7, -5.2, 9.9), r) or {}
+        for _, p in ipairs(way) do best = p if (p[1] - pl.x) ^ 2 + (p[3] - pl.z) ^ 2 >= M.FAR_M ^ 2 then break end end
+    end
+    if best then
+        xf:call("set_Position", Vector3f.new(best[1], best[2], best[3]))
+        local cc = M.part(g, "via.physics.CharacterController")
+        if cc then cc:call("warp") end
+    end
+    if W.main == "Em3600" then
+        local set = sdk.create_instance("app.Em3600.Em3600ThinkStateSet"):add_ref()
+        set:set_field("ThinkState", M.OMAKE)
+        M.part(g, "app.Em3600Order"):call("setThinkState", set)
+        th:call("setTarget", player_object(), 0)
+        E.note("the mutated Marguerite is out")
+        return
+    end
+    th:call("set_spawnManager", W.mgr)
+    M.mood(W, M.MOOD, function()
+        local d = th:get_field("CurrentBattleDirective")
+        local o = d and d:get_field("patrolParam")
+        local own = o and tonumber(o:get_field("ThreashouldHPDash"))
+        if own and not W.dash then W.dash = { o = o, own = own } o:set_field("ThreashouldHPDash", 1e9) end
+    end)
+    W.out_at = os.clock()
+    E.note(string.format("Marguerite is out, %s", best and string.format("at %.1f, %.1f, %.1f", best[1], best[2], best[3]) or "no way to me found: where the wave put her"))
+end
+-- HER RUN. In this mood she walks behind her insects; Goal.PatrolChase (she runs up, grabs and throws me down) waits for Em3100Status "may dash", and that for her health to be at the directive's
+-- PatrolParam.ThreashouldHPDash: 1, so she only ran at the very end. Raised, she runs from the beginning. (Tried first and given up: mood 1 of the main house. She runs there too, but drops her lantern, and her grab
+-- kills at once.)
+function M.mood(W, n, after) -- (only when she comes out)
+    E.job("her mood", function()
+        local g = W.body.Em3100
+        local h = M.part(g, "app.EnemyDamageController"):get_field("HealthInfo")
+        local hp = tonumber(h:get_field("Health"))
+        local set = sdk.create_instance("app.Em3100.Em3100ThinkStateSet"):add_ref()
+        set:set_field("ThinkState", n)
+        M.part(g, "app.Em3100Order"):call("setThinkState(app.AI.AIThinkStateSet)", set)
+        h:set_field("Health", hp) -- (a new mood gives her full health back)
+        M.part(g, "app.Em3100Think"):call("setTarget", player_object(), 0)
+        if after then after(g) end
+    end)
+end
+function M.off(g, to) local a, b = g:call("get_Transform"):call("get_Position"), to return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2) end
+function M.chain(g, t, f) -- what she (or an insect) is at, from the whole to the part: f(goal, its name) until it says true
+    local up = M.part(g, t):get_field("GoalUpdater")
+    for _ = 1, 6 do
+        local a = up and up:call("get_activeGoal")
+        if not a then return false end
+        if f(a, a:get_type_definition():get_full_name()) then return true end
+        up = a:get_field("SubGoalUpdater")
+    end
+    return false
+end
+function M.may(g, yes) -- run and grab, or walk with her insects. The game works the switches out of the limit in every frame, so the limit is what counts
+    local d, st = M.W and M.W.dash, M.part(g, "app.Em3100Status")
+    if d then d.o:set_field("ThreashouldHPDash", yes and 1e9 or -1.0) end
+    st:call("set_IsCanPatrolDash", yes)
+    st:call("set_IsAlreadyPatrolDash", not yes)
+end
+-- HER THROW NEVER ENDS HERE. MEASURED: one and the same grab, its clip starts again from 0 at frame 290, every 4.9 s, for as long as one waits; no mood and no permission changes a goal that runs. At LAST_FRAME the
+-- grab is ended by its own call and her mind set anew (Em3100Order.resetThinkAndAction): SEEN: one throw, then she walks and sends her insects.
+function M.hold(W, now) -- every frame while she has me
+    local g = W.body.Em3100
+    local c = M.part(g, "app.Em3100Grapple")
+    local f = tonumber(c:call("get_currentMotionFrame")) or 0
+    local mine = c:call("get_isGrapple") == true
+    if mine and not (f >= M.LAST_FRAME or W.frame and f < W.frame - 30) then W.frame = f return end
+    if not mine and now - W.grab_from < 1.5 then return end
+    W.grabbing, W.frame, W.grab_at, W.may, W.may_at, W.threw = false, nil, now, false, now, true
+    if mine then c:call("endGrapple") end
+    M.may(g, false)
+    if W.fled then return M.leave(W, now) end
+    M.part(g, "app.Em3100Order"):call("resetThinkAndAction")
+    M.part(g, "app.Em3100Think"):call("setTarget", player_object(), 0)
+end
+function M.watch(W, now) -- twice a second while she lives
+    local g = W.body.Em3100
+    local th = M.part(g, "app.Em3100Think")
+    if th:get_field("_Target") == nil then E.job("her target", function() th:call("setTarget", player_object(), 0) end) end
+    -- SEEN: near me she grabs again the moment I am up, for ever. So: one, then GRAB_S without. The two switches of her run and the one of the grab are the game's own.
+    local grab = M.chain(g, "app.Em3100Think", function(_, n) return n == "app.Em3100.Goal.Grapple" end)
+    if grab and not W.grabbing then W.grabbing, W.grab_from, W.frame, W.grabs = true, now, nil, (W.grabs or 0) + 1 end
+    if W.fled then return end
+    for k in pairs(M.SPEED) do pcall(function() -- (an insect that lost sight goes home: here there is no such place)
+        local b = W.body[k]
+        local bt = M.part(b, "app." .. k .. "Think")
+        if b:call("get_UpdateSelf") == true and bt:get_field("_Target") == nil then E.job("an insect's target", function() bt:call("setTarget", player_object(), 0) end) end
+    end) end
+    local may = not W.grabbing and now - (W.grab_at or -100) > M.GRAB_S and now - (W.out_at or now) > M.FIRST_S
+    if not W.grabbing and (may ~= W.may or now - (W.may_at or 0) > 2) then
+        W.may, W.may_at = may, now
+        E.job("may she run", function() M.may(g, may) end)
+    end
+end
+-- 1 health left: it counts as a kill. What follows is the old house's own end of her patrol (the owner: "when you get her to 1 hp and she throws you and runs off to disappear"): she grabs and throws me by herself;
+-- then Goal.PatrolEvacuate, which only asks for mood 6 and a place to go (Em3100Status.PatrolEvacuatePosition; there a patrol zone gives it, here it is the back door).
+function M.flee(W, now)
+    W.fled, E.extra, E.bars = now, (E.extra or 0) + 1, nil
+    E.note("Marguerite has had enough")
+end
+function M.leave(W, now) -- (inside the game's own turn)
+    W.left = now
+    E.note("Marguerite runs for the door")
+    local g = W.body.Em3100
+    pcall(function() W.mgr:call("finishBugEnemy()") end)
+    M.may(g, false)
+    M.part(g, "app.Em3100Order"):call("resetThinkAndAction")
+    M.part(g, "app.Em3100Think"):call("setTarget", player_object(), 0)
+    local v, st = ValueType.new(sdk.find_type_definition("System.Nullable`1<via.vec3>")), M.part(g, "app.Em3100Status")
+    v:set_field("_HasValue", true)
+    v:set_field("_Value", Vector3f.new(M.DOOR[1], M.DOOR[2], M.DOOR[3]))
+    st:call("set_PatrolEvacuatePosition", v)
+end
+function M.gone(W, why) -- away: for the wave she is dead
+    W.gone = true
+    E.note("Marguerite is gone (" .. why .. ")")
+    E.job("she is gone", function()
+        W.point.Em3100:set_field("<isForbidRespawn>k__BackingField", true) -- (SEEN: else the wave lets her out again, whole)
+        sdk.get_managed_singleton("app.EnemyGeneratorManager"):call("requestKill", W.point.Em3100)
+    end)
+end
+function M.lead(W, now)
+    if W.main == "Em3600" then
+        -- Her speed: her own clips, and with them the ground she covers. Not the difficulty's AnimationSpeedRate: SEEN by the owner: "the speed seems to be applying to the molded but not her". MEASURED: her own update
+        -- puts PlaySpeed back to 1 in every frame (a value set in the game's turn, 5465 times, never reached her motion): so it is set right before the motion is worked out.
+        if not M.speed_on then
+            M.speed_on = true
+            pcall(re.on_application_entry, "UpdateMotion", function()
+                local w = M.W
+                if not w or w.main ~= "Em3600" or not w.was_out or w.fell or w.gone or CFG.busy.busy then return end
+                pcall(function()
+                    w.motion = w.motion or M.part(w.body.Em3600, "via.motion.Motion")
+                    if (tonumber(w.motion:call("get_PlaySpeed")) or 1) < M.FAST then w.motion:call("set_PlaySpeed", M.FAST) w.sped = (w.sped or 0) + 1 end
+                end)
+            end)
+        end
+        return
+    end -- (inside the game's own turn: SEEN: moved from the frame's callback the swarm was back on its old place at once, and only the insects one sees flew to and fro)
+    if W.leading then return end
+    W.leading = true
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+        W.leading = nil
+        if M.W ~= W then return end
+        local ok, err = pcall(M.lead_now, W, os.clock())
+        if not ok then W.lead_errors = (W.lead_errors or 0) + 1 E.last_error = "her insects: " .. tostring(err):sub(1, 120) if W.lead_errors > 20 then W.bad = true end end
+    end
+end
+function M.lead_now(W, now) -- every frame: her insects
+    if W.grabbing and not W.gone then M.hold(W, now) end
+    local dt = math.min(now - (W.led_at or now), 0.05)
+    W.led_at = now
+    local pl
+    for k, speed in pairs(M.SPEED) do
+        local g = W.body[k]
+        local ok, on = pcall(g.call, g, "get_UpdateSelf")
+        if ok and on == true then
+            pl = pl or player_object():call("get_Transform"):call("get_Position")
+            local b = W.bugs[k] or { q = -100 }
+            W.bugs[k] = b
+            local xf = g:call("get_Transform")
+            local p = xf:call("get_Position")
+            if now - (b.look or -100) > 0.2 then
+                b.look = now
+                b.busy = M.chain(g, "app." .. k .. "Think", function(_, n) return k ~= "Em5520" and n:find("Attack") or n:find("Grapple") or n:find("Damage") or n:find("Dead") end) -- (the owner: "sometimes struggle to move around and sting smoothly": not pulled while it stings)
+            end
+            if now - b.q > M.PATH_S then
+                b.q, b.r = now, b.r or sdk.create_instance("via.navigation.PathQueryReport"):add_ref()
+                b.way, b.i = M.way(g, p, pl, b.r) or {}, 1
+                if #b.way == 0 then local m = W.body.Em3100:call("get_Transform"):call("get_Position") b.way[1] = { m.x, m.y, m.z } end -- (they come out in a wall too: first to her)
+            end
+            local d = math.sqrt((p.x - pl.x) ^ 2 + (p.z - pl.z) ^ 2)
+            local vx, vy, vz = 0, 0, 0
+            if not b.busy and d > (b.near and M.NEAR_M[k] + 0.6 or M.NEAR_M[k]) then
+                b.near = false
+                local t = b.way[b.i]
+                while t and (t[1] - p.x) ^ 2 + (t[3] - p.z) ^ 2 < 0.36 do b.i = b.i + 1 t = b.way[b.i] end
+                if t then
+                    local dx, dz = t[1] - p.x, t[3] - p.z
+                    local l = math.max(0.001, math.sqrt(dx * dx + dz * dz))
+                    vx, vz, vy = dx / l * speed, dz / l * speed, math.max(-1.5, math.min(1.5, (t[2] + M.HIGH - p.y) * 2))
+                    -- caught on an edge (what moves it against walls is still on): set on the next corner
+                    if not b.at or (p.x - b.at[1]) ^ 2 + (p.z - b.at[2]) ^ 2 > 0.09 then b.at, b.at_t = { p.x, p.z }, now
+                    elseif now - b.at_t > 1.2 then b.at, W.freed = nil, (W.freed or 0) + 1 xf:call("set_Position", Vector3f.new(t[1], t[2] + M.HIGH, t[3])) p = xf:call("get_Position") end
+                end
+            elseif not b.busy then b.near = true end
+            if b.busy or b.near then b.v = nil b.at = nil
+            else
+                local v, e = b.v or { 0, 0, 0 }, math.min(1, M.TURN * dt) -- (its speed changes little by little: no corners in the way it flies)
+                v[1], v[2], v[3] = v[1] + (vx - v[1]) * e, v[2] + (vy - v[2]) * e, v[3] + (vz - v[3]) * e
+                b.v = v
+                xf:call("set_Position", Vector3f.new(p.x + v[1] * dt, p.y + v[2] * dt, p.z + v[3] * dt))
+            end
+        end
+    end
+end
+function M.tick(now)
+    local W = M.W
+    if E.special and E.special.marg and not W and not E.special.tried and E.signed == 1 and E.points then E.special.tried = true M.begin(E.special.marg) return end
+    if not W then return end
+    if not (E.special and E.special.marg == W.main) then M.end_all("the round is over") return end
+    if W.bad then return end
+    local s = M.STEPS[W.n]
+    if s then
+        if now - W.at < 0.33 or W.busy then return end
+        W.at, W.busy = now, true
+        E.job("Marguerite, " .. s[1], function()
+            local ok, again = pcall(s[2], W)
+            W.busy = nil
+            if not ok then W.bad = true E.last_error = "Marguerite, " .. s[1] .. ": " .. tostring(again):sub(1, 120) E.note("no Marguerite this round: " .. E.last_error) return end
+            if not again then W.n = W.n + 1 E.note("Marguerite: " .. s[1]) end
+        end)
+        return
+    end
+    local p = W.point[W.main]
+    local alive = p:get_field("IsAlive") == true and p:get_field("EnemyInstance") ~= nil
+    if alive and not W.was_out then W.was_out = true E.job("Marguerite comes out", function() M.out(W) end) return end
+    if W.main == "Em3600" then
+        if W.gone then return end
+        if W.was_out and not W.fell and (not alive or tonumber(M.part(W.body.Em3600, "app.EnemyDamageController"):call("get_health")) <= 0) then
+            W.fell, E.extra = now, (E.extra or 0) + 1
+            E.note("the mutated Marguerite is dead")
+        end
+        -- SEEN: dead for more than a minute, and the wave still waited for her: nothing here says that she is over (the greenhouse has a scene of its own for it)
+        if W.fell and alive and not W.gone and now - W.fell > M.LIE_S then
+            W.gone = true
+            E.job("she is over", function() -- (requestKill does nothing for one that is dead already; these two are what a dead enemy's point has, and what the wave asks for)
+                local p = W.point.Em3600
+                p:set_field("<isForbidRespawn>k__BackingField", true)
+                p:set_field("IsAlive", false)
+                p:set_field("IsCompleted", true)
+            end)
+        end
+        if not (alive and W.was_out) or now - (W.watched or -100) < 0.5 then return end
+        W.watched = now
+        local th = M.part(W.body.Em3600, "app.Em3600Think")
+        if th:get_field("_Target") == nil then E.job("her target", function() th:call("setTarget", player_object(), 0) end) end
+        return
+    end
+    if not (alive and W.was_out) or W.gone then return end
+    if now - (W.watched or -100) < 0.25 then return end
+    W.watched = now
+    local g = W.body.Em3100
+    if W.fled then
+        if not W.left then
+            M.watch(W, now)
+            if not W.asked then W.asked = true E.job("her last throw", function() M.may(g, true) end) end
+            if not W.grabbing and now - W.fled > 5 then E.job("no last throw", function() if not W.left then M.leave(W, os.clock()) end end) end -- (I was out of her reach)
+            return
+        end
+        M.part(g, "app.EnemyDamageController"):get_field("HealthInfo"):set_field("Health", 5000.0) -- (she is beaten already: nothing more happens to her on the way)
+        local near = M.off(g, { x = M.DOOR[1], z = M.DOOR[3] }) < 2.6
+        -- (the owner, playing: "she got stuck trying to run off, she hit the wall") a second on one spot: on to the next corner of her way
+        local a = g:call("get_Transform"):call("get_Position")
+        if not W.ran or (a.x - W.ran[1]) ^ 2 + (a.z - W.ran[2]) ^ 2 > 0.16 then W.ran, W.ran_at = { a.x, a.z }, now
+        elseif now - W.ran_at > 1 and now - W.left > 1.5 then
+            W.ran, W.nudged = nil, (W.nudged or 0) + 1
+            E.job("off the wall", function()
+                local way = M.way(g, a, Vector3f.new(M.DOOR[1], M.DOOR[2], M.DOOR[3]), sdk.create_instance("via.navigation.PathQueryReport"):add_ref()) or {}
+                for _, c in ipairs(way) do
+                    if (c[1] - a.x) ^ 2 + (c[3] - a.z) ^ 2 > 0.64 then
+                        g:call("get_Transform"):call("set_Position", Vector3f.new(c[1], c[2], c[3]))
+                        local cc = M.part(g, "via.physics.CharacterController")
+                        if cc then cc:call("warp") end
+                        return
+                    end
+                end
+            end)
+        end
+        if near or now - W.left > M.FLEE_S then M.gone(W, near and "through the door" or "she did not get there in time") end
+        return
+    end
+    local h = tonumber(M.part(g, "app.EnemyDamageController"):call("get_health"))
+    if h and h <= 1.5 then M.flee(W, now) else M.watch(W, now) end
+end
 end
 function E.easy() -- the game's own numbers again
     for id, r in pairs(E.bodies) do pcall(function()
@@ -68828,7 +69227,7 @@ function E.count_up()
     end
     local t = sdk.get_managed_singleton("app.Telemetry")
     local l = t and t:get_field("deadStatesCHP73")
-    E.kills = l and tonumber(l:call("get_Count")) or E.kills
+    E.kills = l and (tonumber(l:call("get_Count")) or 0) + (E.extra or 0) or E.kills
 end
 function E.scores() return { { "You", E.kills or 0, E.downs, E.spent } } end -- (one row for each player, when both can play)
 -- the way to a wave (1 to 5), back or on: every object of the waves as at the start, their flags off, then the main script to the wave's step
@@ -68860,12 +69259,12 @@ function E.new_pass(now) -- after round 5, 10, 15 ...
     E.passes = E.passes + 1
     local round = E.passes * 5 + 1
     local B = E.boss_of(round)
-    E.special = B and { name = B.name, boss = B.boss, wave = B.wave, swap = B.swap } or nil
+    E.special = B and { name = B.name, boss = B.boss, wave = B.wave, swap = B.swap, marg = B.marg } or nil
     E.go(now, B and B.wave or 1, "round " .. round .. (B and " (" .. B.name .. ")" or ""))
 end
 function E.boss_over(now, goes_on) -- goes_on: the next wave of the game is the right one by itself
     E.note("the boss round is over")
-    E.special = nil
+    E.special, E.bars = nil, nil
     if not goes_on then E.go(now, 2, "round " .. E.passes * 5 + 2) end
 end
 function E.sign_up(now, wave) -- every visit of a wave after the first way back, once
@@ -68948,6 +69347,7 @@ function E.tick(now)
         if S and S.began and S.wave < 5 and step >= S.wave * 100 + 200 and step < 700 then return E.boss_over(now, S.wave == 1 or not E.on or E.together(now)) end -- (its clock and its scrap have been)
         if E.wave and step < 700 and step >= E.wave * 100 + 100 and step < E.wave * 100 + 200 then E.sign_up(now, E.wave) end -- (the wave's number and the step say the same: not on the way)
         E.hard(now)
+        E.M.tick(now)
     end
     if E.passes == 0 and E.rate then E.easy() end -- (a run that is over: the balancing had the number in its hands the last time)
     -- SEEN: the object comes on and the main script is at 700 (results) within the same quarter of a second. So a look every frame or so here, and 700 straight after 650 counts too.
@@ -68963,6 +69363,11 @@ function E.tick(now)
     if E.special then E.boss_over(now) else E.new_pass(now) end
 end
 function E.update(now)
+    local W = E.M.W
+    if W and W.was_out and not W.bad and not CFG.busy.busy then
+        local okm, em = pcall(E.M.lead, W, now)
+        if not okm then W.lead_errors = (W.lead_errors or 0) + 1 E.last_error = "her insects: " .. tostring(em):sub(1, 120) if W.lead_errors > 20 then W.bad = true end end
+    end
     if now - E.at < E.EVERY then -- (in step 650 one question more often: is wave 5 over?)
         if E.last_step ~= 650 or not E.ended or E.was or now - (E.near_at or 0) < E.NEAR then return end
         E.near_at = now
@@ -69006,6 +69411,19 @@ function E.draw(now)
     y = y + E.H
     row({ "", "Kills", "Downs", "Scrap spent" }, 0xFFB0B0B0)
     for _, r in ipairs(E.scores()) do row(r, 0xFFFFFFFF) end
+    if E.bars and E.special and CFG.pool.bar ~= false and (CFG.pool.shown or 0) == 0 then -- (the place and the look of the boss bar of the story, CFG.pool.draw; its box in the launcher counts here too)
+        local sz = { x = 1920 }
+        pcall(function() local d = imgui.get_display_size() if d and d.x and d.x > 100 then sz = d end end)
+        local w, x0, y0 = 360, math.floor(sz.x * 0.5 - 180), 74
+        for _, h in ipairs(E.bars) do pcall(function()
+            local hp, most = tonumber(h:get_field("Health")), tonumber(h:get_field("MaxHealth"))
+            if not (hp and most) or most <= 0 or hp <= 0 then return end
+            draw.text(string.format("%s   %d / %d", E.special.name, math.floor(hp), math.floor(most)), x0, y0 - 18, 0xFFFFFFFF)
+            draw.filled_rect(x0 - 1, y0 - 1, w + 2, 12, 0xC0101010)
+            draw.filled_rect(x0, y0, math.max(1, math.floor(w * math.min(1, hp / most))), 10, 0xFF3030E0)
+            y0 = y0 + 36
+        end) end
+    end
     if small then draw.text(small, E.X + 10, y, E.special and 0xFF40C0FF or 0xFFB0B0B0) end
 end
 -- THE LINE IN THE GAME'S OWN MENU (the owner: "add endless to the nightmare menu underneath the harder nightmare so its more native"). The tape list (app.Cp7MainMenu) shows for each tape a list of lines
@@ -69091,7 +69509,7 @@ function E.panel() -- (only when the game's own menu could not take the line)
     imgui.tree_pop()
 end
 function E.report()
-    return { about = "13.122: endless Nightmare, one player: from the end of wave 5 back to wave 1", on = E.on, round = E.round(), boss = E.special and E.special.name, last_health = E.last_health, hits = E.rate and { own = E.rate.own, now = E.rate.left }, kills = E.kills, downs = E.downs, scrap_spent = E.spent, times_back = E.passes, wave = E.wave, step = E.last_step, objects = E.snap and #E.snap, objects_last_look = E.count,
+    return { about = "13.122: endless Nightmare, one player: from the end of wave 5 back to wave 1", on = E.on, round = E.round(), boss = E.special and E.special.name, marguerite = E.M.W and { step = E.M.W.n, out = E.M.W.was_out, grabs = E.M.W.grabs, insects_freed = E.M.W.freed, fell = E.M.W.fell ~= nil, fled = E.M.W.fled ~= nil, threw = E.M.W.threw, left = E.M.W.left ~= nil, gone = E.M.W.gone, nudged = E.M.W.nudged, speed_set = E.M.W.sped, given_up = E.M.W.bad }, last_health = E.last_health, hits = E.rate and { own = E.rate.own, now = E.rate.left }, kills = E.kills, downs = E.downs, scrap_spent = E.spent, times_back = E.passes, wave = E.wave, step = E.last_step, objects = E.snap and #E.snap, objects_last_look = E.count,
         signed_up_for = E.signed, second_player = E.together(os.clock()), n = E.n, menu_line = E.line_at, menu_refused = E.menu_bad, last_error = E.last_error, lines = E.lines }
 end
 end -- do (CFG.endless)
