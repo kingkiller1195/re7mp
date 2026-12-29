@@ -398,7 +398,7 @@ void draw_slot(const DRAWITEMSTRUCT* d) {
     if (g.ui_running && !empty) t.turn = static_cast<double>(GetTickCount64() % 60000) / 420.0;
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
         fill_box(dc, 0, 0, w, h, pal.window);
-        draw_tape(dc, 0, 0, w - S(10), h - S(2), pal.window, S(1000) / 1000.0, t);
+        draw_tape(dc, 0, 0, w - S(10), h - S(2), pal.window, std::min(S(1000) / 1000.0, static_cast<double>(h) / ui_layout::kSlotsH), t);  // (13.129) smaller where Windows' 255 pixels for a row are not enough (200 % and more)
         if (kick) {
             const RECT kr = lobby_kick_rect(RECT{0, 0, w, h});
             draw_smooth(dc, kr.left, kr.top, kr.right - kr.left, kr.bottom - kr.top, t.t.body,

@@ -6178,7 +6178,7 @@ static void test_future_ui() {
         steady = steady && h >= prev && h >= 0 && h <= 110 && (spare < 0 || h <= spare);
         prev = h;
     }
-    CHECK(steady && prev == 110 && (kSlotsH + taller_slots(900, 144)) * 144 / 96 <= 255 && taller_slots(900, 192) == 5 && taller_slots(900, 288) == 0);
+    CHECK(steady && prev == 110 && (kSlotsH + taller_slots(900, 144)) * 144 / 96 <= 255 && taller_slots(900, 144) > 0 && taller_slots(900, 192) == 0 && taller_slots(900, 288) == 0);
 }
 
 // 12.31: the colour scheme, the tab and button words, the credit line, the death box's words and the resizable window's arithmetic

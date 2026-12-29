@@ -1615,7 +1615,7 @@ void relayout() {
     for (const auto& at : g_items) {
         Item it = at;
         const int id = GetDlgCtrlID(it.hw);
-        if (it.page == 1 && id == IDC_ST_REMOTE) it.hh += grow;
+        if (it.page == 1 && id == IDC_ST_REMOTE) it.hh = std::min(it.hh + grow, 255 * 96 / g.dpi);  // (13.129: no taller than its row can be)
         else if (it.page == 1 && it.y > 340) it.y += grow;
         if (id >= IDC_CHIP && id < IDC_CHIP + 4) {  // the four short lines share the width
             const int n = id - IDC_CHIP, step = (kShellW - 208 + 8 + dx) / 4;
