@@ -1,5 +1,15 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.127 (29 Dec 2026): endless Nightmare: why the mutated Marguerite fell, and the fix
+
+Pushed, NOT released.
+
+- **PROVEN:** with the player in the far west room (-33.8, 16.5) the game takes away the floor of the rooms in the east (-18, 17). Whoever stands there falls at once: 7 of 7 there with the far west, never from three other places. Not her speed (she fell at x1.0 too), not the hole mode. The game puts its own Molded aside when they are far away; it does not know a boss brought in from outside.
+- **Changed** (`M.no_floor`, both Marguerites, every frame): off the ground, 0.4 m under the last floor, and the map of ways has a floor there: she is brought to within 9 m of the player. SEEN: 5 of 5, 0.45 m of a drop, `M.rescue` not needed. Putting her somewhere needs `MovementController.warp()` as well as the character controller's, or she goes on falling from the old place.
+- **For anybody who brings enemies into a level:** the floor is only there around the player.
+- **NOT tried:** the first Marguerite in that place; Nightmare's own Jacks (not looked at: do they fall too?).
+- **Read next:** `endless.marguerite.carried`; the lines "the floor was gone at".
+
 ## 13.126 (29 Dec 2026): endless Nightmare: the mutated Marguerite's last phase is certain, she gets off edges
 
 Pushed, NOT released. The owner: "maybe we can force trigger her last phase at like 20000 health?"
