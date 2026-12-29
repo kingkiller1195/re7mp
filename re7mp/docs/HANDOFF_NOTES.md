@@ -23,6 +23,8 @@ NOT released, **NOT run in a game.** The owner on "21": "I want it to be a vs", 
 
 **Items taken while I load (`items.wait_for_load`).** READ, not from a report: the message was handled in the middle of the load, the item was not found, and every load empties the list of what to look for again, so both had it. Now it waits until 2 s after my load. Not when their game loaded after they took it, or after a shared Retry: then the item is back for them too, and mine stays.
 
+**A load that does not end (`loading_gate.stuck_log[].more`):** after 40 s the report now has the last scene, the story steps, the other game's chapter and whether it loads, and every yes of `app.GameManager`. For the end of Daughters.
+
 **Tests:** `tools/lua_13137_duel.py`: 40 games between two copies with 15 % of the messages lost and doubled; the rules; leaving; the items. `tools/lua_13122_endless.py`: two games side by side in the made-up level.
 **Look at first:** both on the title, both choose Versus Mode. Do H, J, K and the numbers do anything to the game's own menu behind it? Does the game's menu react to Enter while the table is open? Endless with two: does the joiner come along into round 6, and do Molded come out for both? In the report: `endless` (`hop` the same in both? `apart`? `lines`), `versus_21`, `table_21`, and `came_while_loading` in the item part.
 

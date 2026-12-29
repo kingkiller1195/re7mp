@@ -42754,7 +42754,7 @@ function CFG.story.update(now)
                 S.note(e.id .. " was started by the level that is being taken down for the restart: not told")
                 goto next_start
             end
-            if not S.is_env(e.id) and not S.LEAD_UP[e.id] then S.last_event_at = now end -- (12.152: not a lead-up piece) (9.32: any event starting here, the game's own or one played for the other player)
+            if not S.is_env(e.id) and not S.LEAD_UP[e.id] then S.last_event_at, S.last_event_id = now, e.id end -- (12.152: not a lead-up piece) (9.32: any event starting here, the game's own or one played for the other player)
             if CFG.solo and type(e.id) == "string" then pcall(CFG.solo.on_event, e.id, now) end -- (12.32) the wall-throw scene opens the "every game runs its own enemies" window
             local ok, err = pcall(S.handle_local, e, now)
             if not ok then say("story: error handling a cutscene start: " .. tostring(err)) end
@@ -58843,6 +58843,26 @@ end
 CFG.busy = { busy = false, since = nil, hold_until = 0, addr = nil, shut_n = 0, shut_s = 0, last_why = nil, last_at = nil, HOLD = 1.0, GIVE_UP = 180, STUCK_S = 40,
     FLAGS = { "<IsSceneLoading>k__BackingField", "RequestChapterJump", "RequestPlayerChange" } }
 
+-- (13.137, for "Daughters loads for ever at the end": one file, and all it said was "IsSceneLoading") what a load that does not end was in the middle of; only read, once for each such load
+function CFG.busy.stuck_why(gm, now)
+    local S, F, T, out = CFG.story or {}, CFG.flow or {}, CFG.together or {}, {}
+    pcall(function()
+        out.last_scene, out.scene_s_ago = S.last_event_id, S.last_event_at and math.floor(now - S.last_event_at)
+        out.their_chapter, out.they_load, out.heard_s_ago = T.their_ch, T.their_busy, T.their_at and math.floor(now - T.their_at)
+        local steps = {}
+        for _, f in pairs(F.flows or {}) do if f.num ~= nil and #steps < 12 then steps[#steps + 1] = tostring(f.name) .. "=" .. tostring(f.num) end end
+        table.sort(steps)
+        out.steps = table.concat(steps, " ")
+    end)
+    pcall(function() -- every yes/no of the game's own manager that is "yes": what it waits for is likely among them
+        local on = {}
+        for _, f in ipairs(gm:get_type_definition():get_fields() or {}) do
+            if #on < 40 and not f:is_static() and f:get_type():get_full_name() == "System.Boolean" and gm:get_field(f:get_name()) == true then on[#on + 1] = f:get_name() end
+        end
+        out.game_manager_says_yes_to = table.concat(on, " ")
+    end)
+    return out
+end
 function CFG.busy.update(now)
     local B = CFG.busy
     local why
@@ -58876,7 +58896,7 @@ function CFG.busy.update(now)
             B.stuck_noted = true
             B.stuck_n = (B.stuck_n or 0) + 1
             B.stuck_log = B.stuck_log or {}
-            if #B.stuck_log < 6 then B.stuck_log[#B.stuck_log + 1] = { at_s = math.floor(now), held_by = why, chapter = CFG.flow and CFG.flow.mine_ch or nil } end
+            if #B.stuck_log < 6 then B.stuck_log[#B.stuck_log + 1] = { at_s = math.floor(now), held_by = why, chapter = CFG.flow and CFG.flow.mine_ch or nil, more = B.stuck_why(gm, now) } end
             say(string.format("a load has lasted %d s (held by %s): a black screen now is a load that did not finish, not the fade", math.floor(len), tostring(why)))
         end
     elseif now >= B.hold_until then
