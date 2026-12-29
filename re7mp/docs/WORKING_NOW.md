@@ -4,6 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
+| Claude E | 29 Dec | Badges, rank card and cassette editor: plan first (`docs/BADGES.md`), then the launcher (`gui_win.cpp`, `gui_look.inl`, new `rank_card.*`, `engine.cpp` lobby part) and one small block of its own in `re7mp.lua` (`CFG.badges`), only after the owner said yes. Until then `re7mp.lua` is free. Own folder. | 13.129 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
@@ -11,7 +12,7 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ### 29 Dec, Claude B: 13.128 = v0.13 alpha 91, with 13.121 to 13.127 (the owner said to release it): the owner's list, Guest House and Local Coop. START HERE
 - HANDOFF_NOTES, 13.128, with what each open point needs. **Next:** a guest house session of two on it, and somebody who listens to the splitscreen.
-- Next free: 13.129, alpha 92 (ask), message kind 97.
+- Next free: 13.130 (13.129 is claimed above), alpha 92 (ask), message kind 97.
 
 ### 29 Dec, Claude B: 13.124 to 13.127 pushed, NOT released: endless Nightmare: both Marguerites, boss bars, a lost boss comes back.
 - HANDOFF_NOTES, 13.124, with a list of traps. **Next:** the owner plays it from round 1; then both players (ENDLESS.md, "Then", 3).
