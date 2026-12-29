@@ -201,6 +201,7 @@ enum : int {
     IDC_TAPE_BIG = 1325,
     IDC_TAPE_LINE = 1326,
     IDC_CARD_HINT = 1327,
+    IDC_CARD_NOTE = 1346,    // (13.130)
     IDC_TAPE_USE = 1328,
     IDC_TAPE_SAVE = 1329,
     IDC_BADGE = 1330,        // ... 1330 to 1345
@@ -5555,7 +5556,7 @@ void refresh_status() {
         for (uint64_t id : st.lobby_who) all += widen(std::to_string(id)) + L";";  // (13.88)
         for (const auto& c : st.lobby_cards) {  // (13.129) not the minutes: they are only on the card's own page
             all += L"/" + (c.have ? std::to_wstring(c.rank) + widen(tape_colours(c.tape) + c.tape.line) : std::wstring());
-            for (const auto& k : c.worn) all += widen(k) + L".";
+            for (const auto& k : c.worn) all += widen(k) + (c.marked(k) ? L"*" : L".");
         }
         g_slot_cards = st.running ? st.lobby_cards : std::vector<ShownCard>{};
         for (uint64_t id : st.lobby_ids) all += widen(std::to_string(id)) + L",";  // (13.24) a row that gains or loses its Kick is drawn again
@@ -6026,6 +6027,7 @@ void create_controls() {
     SendDlgItemMessageW(g.hwnd, IDC_TAPE_LINE, EM_LIMITTEXT, kTapeLineMax, 0);
     make(L"STATIC", L"", 0, 0, 0, 0, 10, 10, IDC_TAPE_HEAD);
     make(L"STATIC", L"", 0, 0, 0, 0, 10, 10, IDC_CARD_HINT);
+    make(L"STATIC", L"Keep this window open while you play: it counts only what it sees.", 0, 0, 0, 0, 10, 10, IDC_CARD_NOTE);
     for (int i = 0; i < static_cast<int>(kTapesMax); ++i) make(L"BUTTON", (L"Saved tape " + std::to_wstring(i + 1)).c_str(), BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_TAPE + i);
     make(L"BUTTON", L"Use this tape", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_TAPE_USE);
     make(L"BUTTON", L"Save as a new tape", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_TAPE_SAVE);

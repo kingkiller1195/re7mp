@@ -1,5 +1,22 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.130 (29 Dec 2026): badges count only what the launcher saw, and a witness mark
+
+Pushed, NOT released. The owner: "how are we gonna make sure people earn it? surely they can cheat it", and yes to both of these. Not run in RE7.
+
+- **Live check** (`RankCard::watch`, `src/rank_card.hpp`): the script writes the round and the part of the run as they are now (`live` in `re7mp_badges_out.json`). The launcher looks once a second and counts only with RE7 running:
+  - endless: rounds one after the other, 20 s each at least; a boss needs the launcher open from two rounds before it until the next round;
+  - main game: 6 of 8 parts ended with the other player's link up (by the launcher's own link, 60 s of a gap allowed), the ending among them, 45 minutes together. Kept with the card (`runs`), so it may take days and many starts;
+  - speedruns: 70 % of the clock went by here. Times from before are taken over once, unwatched.
+  What is finished and does not count gets a line in the launcher's log with the reason.
+- **Witness mark:** launcher message 65009 (`kMsgWitness`), ask and yes, every 10 s for half an hour. A launcher says yes only to what it saw end itself. A green tick on the badge, `*` behind its key in the card's line (13.129 drops such a key). Story and speedrun badges only: endless is for one player, and hours cannot be confirmed by one session. Only host and joiner confirm each other, not two joiners.
+- **What it does not stop:** a changed launcher or script (it can write the marks too), trainers, two friends together, a new card with an edited speedrun file. Do not sell it as more.
+- **SEEN** in the launcher's preview: a file with round 27 gives nothing and says why; 19 to 22 with 21 s each gives "Snip"; the ticks.
+- **Tests:** `RE7MP_ONLY_CARD=1 re7mp_tests` (honest and cheated ways, restarts, a link gap, the witness between three launchers), `tools/lua_13129_badges.py`.
+- **NOT tried:** a real round, a real ending, two real launchers. The 20 s, 45 min and 70 % are guesses on the safe side. A run begun before this build has no parts seen: it needs 6 from now on.
+- **Private lobby simulator:** "host's other player is Ann" and "play on as a pair" fail now and then: they read a file once, sometimes while it is written. 12 of 12 passed afterwards, old build and new.
+- **Read next:** the launcher log ("is not counted", "gives no badge", "Badge earned", "is witnessed now"); `badges` in debug.json.
+
 ## 13.129 (29 Dec 2026): badges, rank card, own cassettes
 
 Pushed, NOT released. The owner: "name badges to show like ranks", "customise the cassette tapes and let people save customised tapes". Plan and rules: `docs/BADGES.md`, approved by the owner. NOT run in RE7 and not with two real players.

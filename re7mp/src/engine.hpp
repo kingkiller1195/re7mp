@@ -153,6 +153,12 @@ public:
         std::lock_guard<std::mutex> g(mu_);
         my_card_ = c;
     }
+    // (13.130) the witness mark (rank_card.hpp): what I would like to have confirmed, what I saw end myself, and what somebody confirmed since the last call
+    void set_witness(const std::vector<std::string>& ask, const std::vector<std::string>& can) {
+        std::lock_guard<std::mutex> g(mu_);
+        wit_ask_ = ask, wit_can_ = can;
+    }
+    std::vector<std::string> drain_witnessed() { std::lock_guard<std::mutex> g(mu_); std::vector<std::string> o; o.swap(wit_got_); return o; }
     // (13.66) The host's seed for the others (seed_share.hpp). Null: nothing to give (any more).
     void set_seed_offer(std::shared_ptr<const SeedOffer> o) {
         std::lock_guard<std::mutex> g(mu_);
@@ -237,6 +243,7 @@ private:
     std::atomic<bool> seed_send_stop_{false};
     int my_minutes_ = -1;  // (13.88, guarded by mu_)
     ShownCard my_card_;    // (13.129, guarded by mu_)
+    std::vector<std::string> wit_ask_, wit_can_, wit_got_;  // (13.130, guarded by mu_)
     Recorder rec_;  // (13.9998) has its own lock
     SeedNote seed_note_;  // (13.55, guarded by mu_) state "" = the window has not looked yet: nothing is sent
 };

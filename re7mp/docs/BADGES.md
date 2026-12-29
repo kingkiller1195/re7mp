@@ -49,7 +49,8 @@ Points: bronze 1, silver 2, gold 4.
 - The script writes only facts into one small file in RE7's data folder (`re7mp_badges_out.json`): run finished with rank and difficulty, highest endless round. It never decides about a badge.
 - The launcher reads them, decides, and keeps everything in `re7mp_card.json` beside `re7mp.ini`: badges with date, seconds played together, worn badges, saved tapes. An earned badge is never taken away.
 - Written to a second file first, then swapped, with a `.bak` of the last good one. A checksum notices a damaged or hand-edited file: then the `.bak` is used.
-- **Honestly: it can be cheated.** The files are on the player's PC and the code is public, so a checksum stops only casual editing. It is a decoration, and nothing should ever depend on another player's badges.
+- **Seen, not told (13.130):** a badge counts only when the launcher was open and saw it happen (rounds one by one, parts of the run with the other player's link up), and the other player's launcher can witness story and speedrun badges (a green tick). Rules and numbers: HANDOFF_NOTES, 13.130.
+- **Honestly: it can still be cheated**, by changing the launcher or the script. The files are on the player's PC and the code is public, so a checksum stops only casual editing. It is a decoration, and nothing should ever depend on another player's badges.
 - No Steam ID or name in the file. The bug report does not take it along.
 - Splitscreen: the card belongs to the PC, and counts what player 1 does.
 

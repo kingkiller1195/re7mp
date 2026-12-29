@@ -394,7 +394,7 @@ void draw_slot(const DRAWITEMSTRUCT* d) {
     TapeLook t;
     t.empty = empty, t.kick = kick, t.name = name, t.state = state, t.hours = hours, t.pic = pic;
     if (card.have && (mine || g_other_tapes)) t.t = card.tape, t.line = widen(card.tape.line);
-    if (card.have) t.worn = card.worn, t.state += L"  /  " + widen(rank_name(card.rank));
+    if (card.have) t.worn = card.worn, t.marks = card.seen, t.state += L"  /  " + widen(rank_name(card.rank));
     if (g.ui_running && !empty) t.turn = static_cast<double>(GetTickCount64() % 60000) / 420.0;
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
         fill_box(dc, 0, 0, w, h, pal.window);
@@ -800,7 +800,8 @@ void place_controls() {
     put(IDC_CARD_TAB2, kPageCardBoth, kX + 134, 114, 130, 30);
     put(IDC_CARD_TOP, kPageCard, kX, 156, W, 152, A_W);
     for (int i = 0; i < static_cast<int>(badges().size()); ++i) put(IDC_BADGE + i, kPageCard, kX + (i % 4) * (W + 8) / 4, 318 + (i / 4) * 80, (W + 8) / 4 - 8, 74);
-    put(IDC_CARD_HINT, kPageCard, kX + 280, 121, W - 280, 20, A_W);
+    put(IDC_CARD_HINT, kPageCard, kX + 280, 112, W - 280, 18, A_W);
+    put(IDC_CARD_NOTE, kPageCard, kX + 280, 130, W - 280, 18, A_W);  // (13.130)
     put(IDC_TAPE_BIG, kPageTape, kX, 156, 386, 190);
     for (int row = 0; row < 4; ++row) {
         const int y = 158 + row * 40;
@@ -933,7 +934,7 @@ Status demo_status() {
         // (13.129) two with cassettes of their own, the last one with an older launcher
         ShownCard c;
         if (i == 0) c = g_card.shown();
-        if (i == 1) c.have = true, c.rank = 3, c.minutes = 121 * 60, c.round = 27, c.worn = {"e26", "h100"}, c.tape = {0x5A1D1D, 0xF3E3C4, 0xD61F26, 0x20201F, "SWAMP TAPES vol. 3"};
+        if (i == 1) c.have = true, c.rank = 3, c.minutes = 121 * 60, c.round = 27, c.worn = {"mad", "h100"}, c.seen = {"mad"}, c.tape = {0x5A1D1D, 0xF3E3C4, 0xD61F26, 0x20201F, "SWAMP TAPES vol. 3"};
         if (i == 2) c.have = true, c.rank = 1, c.minutes = 90, c.worn = {"h1"}, c.tape = {0xE8E2D0, 0x2C3350, 0xF2C230, 0x6B7FC4, "property of Lucas"};
         st.lobby_cards.push_back(c);
     }

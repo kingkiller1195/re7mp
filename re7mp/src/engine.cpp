@@ -495,6 +495,19 @@ void Engine::run() {
         if (old != c) cards_send_now = true;
         old = c;
     };
+    Clock::time_point witness_asked_at{};
+    auto witness_heard = [&](uint64_t from, const std::string& payload) {  // (13.130)
+        bool ask = false;
+        std::vector<std::string> keys, yes;
+        if (!parse_witness(payload, ask, keys) || !lobby.has(from)) return;
+        {
+            std::lock_guard<std::mutex> g(mu_);
+            const auto& mine = ask ? wit_can_ : wit_ask_;  // (an answer to what was not asked is nothing)
+            for (const auto& k : keys) if (std::find(mine.begin(), mine.end(), k) != mine.end()) yes.push_back(k);
+            if (!ask) for (const auto& k : yes) if (std::find(wit_got_.begin(), wit_got_.end(), k) == wit_got_.end()) wit_got_.push_back(k);
+        }
+        if (ask && !yes.empty()) send_one(from, kMsgWitness, witness_text(false, yes));
+    };
     bool bug_in_ours = false;
     BugProgress bug_get, bug_put;  // (13.66) the files of a bug report: theirs to us, ours to them
     // (13.66) the host's seed goes to the others (seed_share.hpp): last in every pass, after the game's own packets
@@ -1253,6 +1266,8 @@ void Engine::run() {
                         hours_heard(from, xp);
                     } else if (xk == kMsgCard) {  // (13.129)
                         card_heard(from, xp);
+                    } else if (xk == kMsgWitness) {  // (13.130)
+                        witness_heard(from, xp);
                     } else if (lobby.i_host() && lobby.has(from) && xk < 65000) {
                         // (13.30) step 4a: a script message from player 3 or 4. Taken once (they send it again until confirmed); a report ("up") goes to the
                         // host's script only, a world change ("fwd") to the host's script and on to the other joiners; anything else stays dropped
@@ -1459,6 +1474,19 @@ void Engine::run() {
                         for (uint64_t id : to)
                             for (const auto& kv : cards)
                                 if (kv.second.have && kv.first != id && (kv.first == lobby.self() || (lobby.i_host() && lobby.has(kv.first)))) send_one(id, kMsgCard, card_text(kv.first, kv.second));
+                    }
+                }
+                if (now - witness_asked_at >= seconds(10)) {  // (13.130) who saw it too?
+                    std::vector<std::string> ask;
+                    {
+                        std::lock_guard<std::mutex> g(mu_);
+                        ask = wit_ask_;
+                    }
+                    if (!ask.empty()) {
+                        witness_asked_at = now;
+                        std::vector<uint64_t> to{lobby_peer_};
+                        if (steam_) for (uint64_t x : steam_->extra_ids()) to.push_back(x);
+                        for (uint64_t id : to) send_one(id, kMsgWitness, witness_text(true, ask));
                     }
                 }
                 if (!lobby.i_host()) send_one(lobby_peer_, kMsgRoster, kRosterHello);  // (13.24) "this exe takes rosters and kicks" (an older host's script drops it)
@@ -2375,6 +2403,8 @@ void Engine::run() {
                                 hours_heard(lobby_peer_, m_payload);
                             } else if (m_kind == kMsgCard) {  // (13.129) exe to exe
                                 card_heard(lobby_peer_, m_payload);
+                            } else if (m_kind == kMsgWitness) {  // (13.130) exe to exe
+                                witness_heard(lobby_peer_, m_payload);
                             } else if (m_kind == kMsgKick) {  // (13.24) exe to exe: the host removed someone (only the one named stops)
                                 uint64_t kid = 0;
                                 if (parse_kick(m_payload, kid) && kid == lobby.self() && !lobby.i_host()) {

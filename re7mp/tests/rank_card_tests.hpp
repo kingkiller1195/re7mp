@@ -1,45 +1,120 @@
 // (13.129) The rank card (src/rank_card.hpp): each badge's condition, the file, the line for the others, and three launchers in a lobby, one of them without a card (as an older one is).
-static CardFacts::Run card_run(int rank, int diff, int with = 8, bool together = true) { CardFacts::Run r; r.rank = rank, r.diff = diff, r.with = with, r.together = together; return r; }
-static std::string card_won(RankCard& c, const CardFacts& f) { std::string s; for (const auto& k : c.take(f, "2026-12-29")) s += k + " "; return s; }
+// (13.130) A game played in front of the launcher, one look a second (`go`), as the window's timer does it.
+struct CardPlay {
+    RankCard c;
+    CardFacts f;
+    RankCard::Now n;
+    std::vector<std::string> why;
+    std::string got;
+    CardPlay() { n.game = n.together = true, f.folder = true; }
+    void go(double seconds = 1, double step = 1) { for (double s = 0; s < seconds; s += step) { n.t += step; for (const auto& k : c.watch(f, n, "2026-12-29", &why)) got += k + " "; } }
+    void rounds(int from, int to, double each = 60) { for (int r = from; r <= to; ++r) f.live.round = r, go(each); }
+    void run(int from, int to, int rank, int diff, double each = 600) {  // parts from+1 to `to` go by; at 8 the script says how the run counts
+        f.live.id = "100-1", f.live.k = from, go(5);
+        for (int k = from + 1; k <= to; ++k) {
+            go(each, 5);
+            f.live.k = k;
+            if (k == 8) { CardFacts::Run r; r.id = "100-1", r.rank = rank, r.diff = diff, r.with = 8, r.together = true; f.runs.push_back(r); }
+            go(5);
+        }
+    }
+    void restart() { std::string t = card_file_text(c); c = RankCard{}; parse_card_file(t, c); }  // the launcher closed and opened
+};
 
 static void test_rank_card(const fs::path& tmp) {
-    // the badges
-    const auto won = [](CardFacts::Run r) { RankCard c; CardFacts f; f.runs = {r}; return card_won(c, f); };
-    CHECK(won(card_run(0, 0)) == "fin " && won(card_run(1, 0)) == "fin two " && won(card_run(2, 2)) == "fin two ");
-    CHECK(won(card_run(3, 0)) == "fin two " && won(card_run(3, 1)) == "fin two nig " && won(card_run(3, 2)) == "fin two nig mad ");
-    CHECK(won(card_run(3, 2, 5)).empty() && won(card_run(3, 2, 8, false)).empty() && won(card_run(0, 0, 6)) == "fin ");  // too little of it together; alone at the end
-    {
-        RankCard c;
-        CardFacts f;
-        f.round = 6;
-        CHECK(card_won(c, f).empty());  // her round, but she is not beaten yet
-        f.round = 7;
-        CHECK(card_won(c, f) == "e6 " && card_won(c, f).empty());
-        f.round = 3;
-        CHECK(card_won(c, f).empty() && c.round == 7);
-        f.round = 27;
-        CHECK(card_won(c, f) == "e11 e16 e21 e26 ");
-        f.round = 30;
-        CHECK(card_won(c, f) == "e30 " && c.points() == 1 + 1 + 2 + 2 + 4 + 4);
-        c.together_s = 3599;
-        CHECK(card_won(c, f).empty());
-        c.together_s = 50 * 3600;
-        CHECK(card_won(c, f) == "h1 h10 h50 ");
-        f.speedrun_s = 5 * 3600;
-        CHECK(card_won(c, f) == "sr ");
-        f.speedrun_s = 4 * 3600 - 1;
-        CHECK(card_won(c, f) == "sr4 ");
-        f.runs = {card_run(3, 2)};
-        c.together_s = 100 * 3600;
-        card_won(c, f);
-        CHECK(c.earned.size() == badges().size() && c.points() == 39 && rank_of(c.points()) == 4);
+    // the badges, earned in front of the launcher
+    const auto won = [](int rank, int diff) { CardPlay p; p.run(0, 8, rank, diff); return p.got.substr(p.got.find("fin")); };
+    CHECK(won(0, 0) == "fin " && won(1, 0) == "fin two " && won(2, 2) == "fin two ");
+    CHECK(won(3, 0) == "fin two " && won(3, 1) == "fin two nig " && won(3, 2) == "fin two nig mad ");
+    { CardPlay p; p.rounds(1, 6); CHECK(p.got.empty()); p.rounds(7, 7, 1); CHECK(p.got == "e6 " && p.c.round == 7); p.rounds(8, 30); CHECK(p.got == "e6 e11 e16 e21 e26 e30 " && p.c.round == 30 && p.why.empty() && p.c.to_confirm().empty()); }
+    { CardPlay p; for (int r = 1; r <= 7; ++r) { p.rounds(r, r); p.f.live.round = 0; p.go(3); } CHECK(p.got == "e6 " && p.why.empty()); }  // (no number between two waves)
+    { CardPlay p; p.rounds(1, 4); p.rounds(1, 7); CHECK(p.got == "e6 "); }                        // died, and from the start again
+    { CardPlay p; p.rounds(9, 12); CHECK(p.got == "e11 " && p.c.round == 12); }                  // opened two rounds before
+    // nobody gets it for a number in a file
+    { CardPlay p; p.f.round = 27, p.f.live.round = 27; p.go(100); CHECK(p.got.empty() && p.c.round == 0); }
+    { CardPlay p; p.rounds(1, 1); p.rounds(27, 27); CHECK(p.got.empty() && p.why.size() == 1); }
+    { CardPlay p; p.rounds(1, 30, 2); CHECK(p.got.empty()); }                                      // a round every two seconds
+    { CardPlay p; p.n.game = false; p.rounds(1, 30); CHECK(p.got.empty() && p.c.round == 0); }     // RE7 is not running
+    { CardPlay p; CardFacts::Run r; r.id = "7-7", r.rank = 3, r.diff = 2, r.with = 8, r.together = true; p.f.runs = {r}; p.f.live.id = "7-7", p.f.live.k = 8; p.go(100); CHECK(p.got.empty()); }
+    { CardPlay p; p.run(0, 8, 3, 2, 20); CHECK(p.got.empty() && p.why.size() == 1); }              // eight parts in three minutes
+    { CardPlay p; p.n.together = false; p.run(0, 8, 3, 2); CHECK(p.got.empty()); }                 // alone, whatever the script says
+    { CardPlay p; p.n.game = false; p.run(0, 8, 3, 2); CHECK(p.got.find("fin") == std::string::npos); }
+    {   // over days: the launcher and RE7 closed in between, two parts played without the launcher, a save loaded again
+        CardPlay p;
+        p.run(0, 3, 0, 0);
+        p.restart();
+        p.run(2, 5, 0, 0);
+        p.restart();
+        p.run(7, 8, 1, 1);
+        CHECK(p.got.find("fin two ") != std::string::npos && p.why.empty());
+        CardPlay q;
+        q.run(0, 4, 0, 0);
+        q.restart();
+        q.run(7, 8, 1, 1);
+        CHECK(q.got.find("fin") == std::string::npos && q.why.size() == 1);  // five of eight
+    }
+    {   // the link gone for half a minute as a part ends
+        CardPlay p;
+        p.run(0, 7, 1, 1);
+        p.n.together = false;
+        p.go(30);
+        p.run(7, 8, 1, 1, 5);
+        CHECK(p.got.find("fin two ") != std::string::npos);
+    }
+    {   // speedruns: the old ones once, new ones only when their clock went by here
+        CardPlay p;
+        p.f.speedrun_s = 5 * 3600;
+        p.go(3);
+        CHECK(p.got == "sr " && p.c.speedrun_s == 5 * 3600 && p.c.can_confirm().empty());
+        p.f.speedrun_s = 3 * 3600;
+        p.go(3);
+        CHECK(p.got == "sr " && p.c.speedrun_s == 5 * 3600 && p.why.size() == 1);
+        p.f.speedrun_s = 5 * 3600, p.f.clock_id = "77";
+        for (int s = 0; s <= 13000; s += 10) p.f.clock_s = s, p.go(10, 5);
+        p.f.clock_id.clear(), p.f.speedrun_s = 13004;
+        p.go(3);
+        CHECK(p.got.find("sr4 ") != std::string::npos && p.c.speedrun_s == 13004 && p.c.to_confirm() == (std::vector<std::string>{"sr", "sr4"}));
+    }
+    {   // hours
+        CardPlay p;
+        p.c.together_s = 3599;
+        p.go();
+        CHECK(p.got.empty());
+        p.c.together_s = 100 * 3600;
+        p.go();
+        CHECK(p.got == "h1 h10 h50 h100 ");
+        for (const auto& b : badges()) p.c.earned[b.key] = "x";
+        CHECK(p.c.points() == 39 && rank_of(p.c.points()) == 4);
+    }
+    {   // the witness: only what ended in front of this launcher, and only for half an hour
+        CardPlay p;
+        p.run(0, 8, 1, 1);
+        CHECK((p.c.can_confirm() == std::vector<std::string>{"fin", "two"}) && p.c.to_confirm() == p.c.can_confirm());
+        p.c.confirmed.insert("fin");
+        CHECK((p.c.to_confirm() == std::vector<std::string>{"two"}));
+        p.restart();
+        p.go(5);
+        CHECK(p.c.can_confirm().empty() && p.c.confirmed.count("fin") == 1 && p.c.runs["100-1"].parts == 255);
+        CardPlay q;
+        q.run(0, 8, 1, 1);
+        q.go(2000, 5);
+        CHECK(q.c.can_confirm().empty());
+        bool ask = false;
+        std::vector<std::string> keys;
+        CHECK(parse_witness(witness_text(true, {"fin", "two"}), ask, keys) && ask && (keys == std::vector<std::string>{"fin", "two"}));
+        CHECK(parse_witness("wit|1|yes|fin,zz9,fin", ask, keys) && !ask && (keys == std::vector<std::string>{"fin"}));
+        CHECK(!parse_witness("wit|1|yes|", ask, keys) && !parse_witness("wit|1|nay|fin", ask, keys) && !parse_witness("wit|2|yes|fin", ask, keys) && !parse_witness("", ask, keys));
     }
     CHECK(rank_of(0) == 0 && rank_of(2) == 0 && rank_of(3) == 1 && rank_of(8) == 2 && rank_of(15) == 2 && rank_of(16) == 3 && rank_of(28) == 4);
     // what the script and the speedrun file say, also when it makes no sense
     {
         CardFacts f;
         read_script_facts("{\"about\":\"x\",\"round\":17,\"runs\":[{\"id\":\"1-2\",\"rank\":3,\"diff\":2,\"with\":7,\"together\":true,\"at\":1},{\"rank\":99,\"diff\":-4,\"with\":\"8\"}]}", f);
-        CHECK(f.round == 17 && f.runs.size() == 2 && f.runs[0].rank == 3 && f.runs[0].with == 7 && f.runs[0].together && f.runs[1].rank == 0 && f.runs[1].with == 0 && !f.runs[1].together);
+        CHECK(f.runs[0].id == "1-2" && f.round == 17 && f.runs.size() == 2 && f.runs[0].rank == 3 && f.runs[0].with == 7 && f.runs[0].together && f.runs[1].rank == 0 && f.runs[1].with == 0 && !f.runs[1].together);
+        read_script_facts("{\"round\":1,\"live\":{\"round\":12,\"id\":\"9-9\",\"k\":4}}", f);
+        CHECK(f.live.round == 12 && f.live.id == "9-9" && f.live.k == 4);
+        read_speedruns("{\"best\":{},\"run\":{\"id\":123456,\"t\":61.5}}", f);
+        CHECK(f.clock_id == "123456" && std::fabs(f.clock_s - 61.5) < 0.01);
         read_script_facts("{\"round\":-5,\"runs\":{}}", f);
         read_script_facts("{\"round\":1e30", f);
         read_script_facts("", f);
@@ -62,14 +137,14 @@ static void test_rank_card(const fs::path& tmp) {
     for (int i = 0; i < 30; ++i) wide += "\xF0\x9F\x93\xBC";
     CHECK(clean_tape_line(wide).size() == 4 * kTapeLineMax);
     // the line for the others: the longest there can be still fits into a message
-    c.together_s = 9.0e9, c.round = 100000, c.worn = {"h100", "h50", "e26"}, c.earned["h100"] = c.earned["h50"] = c.earned["e26"] = "x";
+    c.together_s = 9.0e9, c.round = 100000, c.worn = {"h100", "h50", "e26"}, c.confirmed = {"h100", "h50", "e26"}, c.earned["h100"] = c.earned["h50"] = c.earned["e26"] = "x";
     c.tape = {0x1B2A24, 0xE4EFD8, 0x3E9B63, 0x8B3A2E, clean_tape_line(wide)};
     const std::string text = card_text(18446744073709551615ull, c.shown());
     CHECK(text.size() <= kMaxPayloadBytes && valid_payload(text));
     uint64_t id = 0;
     ShownCard s;
     CHECK(parse_card(text, id, s) && id == 18446744073709551615ull && s == c.shown() && s.have);
-    CHECK(parse_card("card|1|7|2|90|12|e6,zz9,e6,h1|0A0A0CEFE7D0F0982E5A3F2C|a|b", id, s) && id == 7 && s.rank == 2 && s.minutes == 90 && (s.worn == std::vector<std::string>{"e6", "h1"}) && s.tape.line == "a|b");
+    CHECK(parse_card("card|1|7|2|90|12|e6*,zz9*,e6,h1|0A0A0CEFE7D0F0982E5A3F2C|a|b", id, s) && id == 7 && s.rank == 2 && s.minutes == 90 && (s.worn == std::vector<std::string>{"e6", "h1"}) && s.tape.line == "a|b" && s.marked("e6") && !s.marked("h1"));
     CHECK(parse_card("card|1|7|0|0|0||0A0A0CEFE7D0F0982E5A3F2C|", id, s) && s.worn.empty() && s.tape == Tape{});
     for (const char* bad : {"", "card|1|", "card|2|7|0|0|0||0A0A0CEFE7D0F0982E5A3F2C|", "card|1|0|0|0|0||0A0A0CEFE7D0F0982E5A3F2C|", "card|1|7|5|0|0||0A0A0CEFE7D0F0982E5A3F2C|", "card|1|7|0|-1|0||0A0A0CEFE7D0F0982E5A3F2C|",
                             "card|1|7|0|0|0||0A0A0CEFE7D0F0982E5A3F2|", "card|1|7|0|0|0||0A0A0CEFE7D0F0982E5A3FXX|", "card|1|7|0|0|0|", "hours|1|7|90"})
@@ -123,9 +198,9 @@ static void test_card_lobby(const fs::path& tmp) {
     CHECK(h.start(ch, err) && j1.start(c1, err));
     std::this_thread::sleep_for(milliseconds(300));
     CHECK(j2.start(c2, err));
-    std::thread g1([&] { fake_game(ch.data_dir, 10.0, 10.0, 12000); });
-    std::thread g2([&] { fake_game(c1.data_dir, -50.0, 70.0, 12000); });
-    std::thread g3([&] { fake_game(c2.data_dir, 200.0, -30.0, 12000); });
+    std::thread g1([&] { fake_game(ch.data_dir, 10.0, 10.0, 18000); });
+    std::thread g2([&] { fake_game(c1.data_dir, -50.0, 70.0, 18000); });
+    std::thread g3([&] { fake_game(c2.data_dir, 200.0, -30.0, 18000); });
     const auto line = [](const Engine& e, const char* name) {  // what this launcher shows on that player's tape; "-" = the plain one
         const Status st = e.status();
         for (size_t i = 0; i < st.lobby_rows.size(); ++i)
@@ -140,6 +215,13 @@ static void test_card_lobby(const fs::path& tmp) {
     CHECK(until([&] { return all_see("Kai's"); }));  // player 3's reaches player 2 through the host
     j2.set_card(card(3, "a new one"));
     CHECK(until([&] { return all_see("a new one"); }));
+    // (13.130) the witness: the host saw "fin" and "nig" end too, Kai only "fin"; Joy did not. Kai asks for three, the host for one that nobody saw
+    h.set_witness({"sr"}, {"fin", "nig"});
+    j2.set_witness({"fin", "two", "nig"}, {"fin"});
+    std::vector<std::string> got;
+    CHECK(until([&] { for (const auto& k : j2.drain_witnessed()) got.push_back(k); return got.size() >= 2; }));
+    std::sort(got.begin(), got.end());
+    CHECK((got == std::vector<std::string>{"fin", "nig"}) && h.drain_witnessed().empty() && j1.drain_witnessed().empty());
     g1.join(), g2.join(), g3.join();
     h.stop(), j1.stop(), j2.stop();
 }

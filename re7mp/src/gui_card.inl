@@ -26,11 +26,9 @@ void card_start() {  // after re7mp.ini was read
         log_line("Your rank card's file cannot be read, and there is no good copy. A new card is started; the old file is kept as re7mp_card.damaged.json.");
     }
     if (g_demo && how == CardLoad::New) {  // only to look at
-        CardFacts f;
-        f.round = 17, f.speedrun_s = 5 * 3600 + 760;
-        f.runs = {{3, 1, 8, true}};
-        g_card.together_s = 23 * 3600;
-        g_card.take(f, "2026-12-29");
+        g_card.round = 17, g_card.speedrun_s = 5 * 3600 + 760, g_card.together_s = 23 * 3600, g_card.old_speedruns = true;
+        for (const char* k : {"fin", "two", "nig", "e6", "e11", "e16", "h1", "h10", "sr"}) g_card.earned[k] = "2026-12-29";
+        g_card.confirmed = {"fin", "two", "nig"};
         for (const char* k : {"nig", "e16", "h10"}) g_card.toggle(k);
         g_card.tape = {0x1B2A24, 0xE4EFD8, 0x3E9B63, 0x8B3A2E, "do not rewind"};
         g_card.saved = {g_card.tape, {0x5A1D1D, 0xF3E3C4, 0xD61F26, 0x20201F, "red one"}, {0xE8E2D0, 0x2C3350, 0xF2C230, 0x6B7FC4, "Lucas"}, Tape{}};
@@ -51,7 +49,7 @@ struct SizedFont {  // a font for one drawing
 uint32_t metal_colour(int metal) { return metal == 1 ? 0xC07A46 : metal == 2 ? 0xB9C0C8 : 0xE9BA3C; }
 
 // One badge, size x size pixels: a ring in its metal with a plain sign in it. `on` = earned.
-void draw_medal(HDC dc, int x, int y, int size, int which, bool on, uint32_t behind) {
+void draw_medal(HDC dc, int x, int y, int size, int which, bool on, uint32_t behind, bool witnessed = false) {  // witnessed: a green tick in its corner
     if (which < 0 || which >= static_cast<int>(badges().size()) || size < 4) return;
     const Badge& b = badges()[static_cast<size_t>(which)];
     const std::string sign = b.sign;
@@ -84,6 +82,7 @@ void draw_medal(HDC dc, int x, int y, int size, int which, bool on, uint32_t beh
         else if (sign == "fly") shape({{47, 46}, {20, 32}, {18, 50}, {34, 60}}, c), shape({{53, 46}, {80, 32}, {82, 50}, {66, 60}}, c), disc(50, 56, 10, 23, in), disc(50, 56, 7, 21, c), disc(50, 34, 7, 7, c);
         else if (sign == "rew") shape({{50, 31}, {50, 69}, {22, 50}}, c), shape({{77, 31}, {77, 69}, {49, 50}}, c);
         else if (sign == "ff") shape({{23, 31}, {23, 69}, {51, 50}}, c), shape({{50, 31}, {50, 69}, {78, 50}}, c);
+        if (witnessed) disc(81, 81, 18, 18, behind), disc(81, 81, 15, 15, 0x2F8F4E), stroke_line(big, P(73), P(81), P(79), P(87), std::max(1, P(5)), 0xFFFFFF), stroke_line(big, P(79), P(87), P(90), P(74), std::max(1, P(5)), 0xFFFFFF);
     });
     if (sign[0] >= '0' && sign[0] <= '9') {
         const SizedFont f(L"Consolas", size * (sign.size() > 3 ? 0.27 : 0.33), FW_BOLD);
@@ -96,6 +95,7 @@ struct TapeLook {
     bool empty = false, kick = false;
     std::wstring name, line, state, hours;  // on the label from top to bottom; beside the reels
     std::vector<std::string> worn;
+    std::vector<std::string> marks;  // (13.130) which of them were witnessed
     double turn = 0.4;
     const SteamFriendInfo* pic = nullptr;
 };
@@ -131,7 +131,7 @@ void draw_tape(HDC dc, int x, int y, int cw, int ch, uint32_t behind, double u, 
         left += Z(46);
     }
     int medals = right;
-    for (auto it = f.worn.rbegin(); it != f.worn.rend(); ++it) medals -= Z(21), draw_medal(dc, medals, y + Z(21), Z(20), badge_at(*it), true, label);
+    for (auto it = f.worn.rbegin(); it != f.worn.rend(); ++it) medals -= Z(21), draw_medal(dc, medals, y + Z(21), Z(20), badge_at(*it), true, label, std::find(f.marks.begin(), f.marks.end(), *it) != f.marks.end());
     put_text(dc, card.f, f.empty ? pal.muted : ink, f.name, RECT{left, y + Z(18), medals - Z(2), y + Z(43)}, DT_LEFT | DT_VCENTER);
     const uint32_t soft = f.empty ? pal.muted : mix_colour(ink, label, 50);
     put_text(dc, tiny.f, f.line.empty() ? soft : ink, f.line.empty() ? f.state : f.line, RECT{left, y + Z(42), right, y + Z(59)}, DT_LEFT | DT_VCENTER);
@@ -151,7 +151,7 @@ void draw_card_top(const DRAWITEMSTRUCT* d) {  // my card: the tape as the other
         fill_box(dc, 0, 0, w, h, pal.window);
         const int points = g_card.points(), rank = rank_of(points), tw = S(292), th = S(150);
         TapeLook t;
-        t.t = g_card.tape, t.name = my_name_shown(), t.line = widen(g_card.tape.line), t.state = widen(rank_name(rank)), t.worn = g_card.worn;
+        t.t = g_card.tape, t.name = my_name_shown(), t.line = widen(g_card.tape.line), t.state = widen(rank_name(rank)), t.worn = g_card.worn, t.marks = g_card.shown().seen;
         draw_tape(dc, 0, 0, tw, th, pal.window, S(1000) / 1000.0 * th / S(ui_layout::kSlotsH), t);
         const int x = tw + S(20);
         put_text(dc, g_lf.head, pal.text, widen(rank_name(rank)), RECT{x, 0, w, S(32)}, DT_LEFT | DT_VCENTER);
@@ -180,10 +180,10 @@ void draw_badge_button(const DRAWITEMSTRUCT* d, int i) {
             const int e = worn ? S(2) : 1;
             fill_round(big, e * k, e * k, (w - e) * k, (h - e) * k, S(6) * k, face);
         });
-        draw_medal(dc, S(8), (h - S(46)) / 2, S(46), i, have, face);
+        draw_medal(dc, S(8), (h - S(46)) / 2, S(46), i, have, face, have && g_card.confirmed.count(b.key) != 0);
         const SizedFont bold(L"Segoe UI", S(100) * 0.125, FW_SEMIBOLD);
         const int at = put_lines(dc, bold.f, have ? pal.text : pal.muted, widen(b.name), RECT{S(62), S(5), w - S(4), h});
-        put_lines(dc, g_lf.tiny, worn ? pal.accent_re7 : pal.muted, widen(worn ? "Worn" : have ? "Earned" : b.how), RECT{S(62), S(5) + at, w - S(4), h});
+        put_lines(dc, g_lf.tiny, worn ? pal.accent_re7 : pal.muted, widen(std::string(worn ? "Worn" : have ? "Earned" : b.how) + (have && g_card.confirmed.count(b.key) ? ", witnessed" : "")), RECT{S(62), S(5) + at, w - S(4), h});
         if ((d->itemState & ODS_FOCUS) && !(d->itemState & ODS_NOFOCUSRECT)) {
             RECT fr{S(3), S(3), w - S(3), h - S(3)};
             DrawFocusRect(dc, &fr);
@@ -209,7 +209,7 @@ void draw_big_tape(const DRAWITEMSTRUCT* d) {
     const ui_theme::Palette pal = pal_now();
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
         TapeLook t;
-        t.t = g_draft, t.name = my_name_shown(), t.line = widen(g_draft.line), t.state = widen(rank_name(rank_of(g_card.points()))), t.worn = g_card.worn;
+        t.t = g_draft, t.name = my_name_shown(), t.line = widen(g_draft.line), t.state = widen(rank_name(rank_of(g_card.points()))), t.worn = g_card.worn, t.marks = g_card.shown().seen;
         draw_tape(dc, 0, 0, w, h, pal.window, static_cast<double>(h) / ui_layout::kSlotsH, t);
     });
 }
@@ -239,7 +239,7 @@ void draw_their_card(const DRAWITEMSTRUCT* d) {
         t.t = g_their.tape, t.name = g_their_name;
         t.line = widen(g_their.tape.line);
         t.state = g_their.have ? widen(rank_name(g_their.rank)) : L"";
-        t.worn = g_their.worn;
+        t.worn = g_their.worn, t.marks = g_their.seen;
         draw_tape(dc, 0, 0, tw, th, pal.window, static_cast<double>(th) / ui_layout::kSlotsH, t);
         const int x = tw + S(24);
         put_text(dc, g_lf.head, pal.text, g_their_name, RECT{x, 0, w, S(34)}, DT_LEFT | DT_VCENTER);
@@ -254,9 +254,9 @@ void draw_their_card(const DRAWITEMSTRUCT* d) {
         for (const auto& k : g_their.worn) {
             const int i = badge_at(k);
             if (i < 0) continue;
-            draw_medal(dc, 0, y, S(56), i, true, pal.window);
+            draw_medal(dc, 0, y, S(56), i, true, pal.window, g_their.marked(k));
             put_text(dc, g_lf.start, pal.text, widen(badges()[static_cast<size_t>(i)].name), RECT{S(72), y + S(2), w, y + S(32)}, DT_LEFT | DT_VCENTER);
-            put_text(dc, g.font, pal.muted, widen(badges()[static_cast<size_t>(i)].how), RECT{S(72), y + S(32), w, y + S(52)}, DT_LEFT | DT_VCENTER);
+            put_text(dc, g.font, pal.muted, widen(std::string(badges()[static_cast<size_t>(i)].how) + (g_their.marked(k) ? ".  Witnessed by another player's launcher" : "")), RECT{S(72), y + S(32), w, y + S(52)}, DT_LEFT | DT_VCENTER);
             y += S(68);
         }
     });
@@ -359,25 +359,41 @@ void card_tick(const Status& st) {
     const double dt = last ? std::min(1.0, static_cast<double>(now - last) / 1000.0) : 0;
     last = now;
     if (!g_demo && st.running && g.running_mode == Mode::Network && st.game_hooked && st.peer_active) g_card.together_s += dt, g_card_news = true;  // a real second player, both in the game
-    if (looked && now - looked < 5000) return;
+    if (looked && now - looked < 1000) return;
     looked = now;
     CardFacts f;
-    std::vector<fs::path> dirs;
-    if (const std::wstring game = get_text(g.gamedir); !game.empty()) dirs.push_back(data_dir_for(fs::path(game)));
-    if (!g.local_game.empty()) dirs.push_back(data_dir_for(local_copy_dir(g.local_game, 1)));  // (splitscreen: what player 1 does counts)
-    for (const auto& dir : dirs) {
+    // (13.130) the game that is being played: splitscreen is player 1's copy, else RE7's own folder. It counts only what goes on while RE7 runs and this window is open.
+    static bool re7 = false;
+    static ULONGLONG asked = 0;
+    const bool local = g.local_on && !g.local_game.empty();
+    const std::wstring game = get_text(g.gamedir);
+    const fs::path home = local ? local_copy_dir(g.local_game, 1) : fs::path(game);
+    if (!asked || now - asked >= 5000) asked = now, re7 = g_demo || (local ? local_game_pid(home) != 0 : find_running_re7().has_value());
+    if (local || !game.empty()) {
+        const fs::path dir = data_dir_for(home);
+        std::error_code ec;
+        f.folder = !local && fs::is_directory(dir, ec);
         read_script_facts(card_read(dir / L"re7mp_badges_out.json"), f);
         read_speedruns(card_read(dir / L"re7mp" / L"speedrun.json"), f);
     }
     const int round = g_card.round;
     const double run = g_card.speedrun_s;
+    const bool taken = g_card.old_speedruns;
     std::time_t t = std::time(nullptr);
     std::tm day{};
     localtime_s(&day, &t);
     char today[16];
     std::strftime(today, sizeof today, "%Y-%m-%d", &day);
-    const auto fresh = g_card.take(f, today);
+    RankCard::Now at;
+    at.t = static_cast<double>(now) / 1000.0, at.game = re7;
+    at.together = g_demo || (st.running && g.running_mode == Mode::Network && st.game_hooked && st.peer_active);
+    std::vector<std::string> why;
+    const auto fresh = g_card.watch(f, at, today, &why);
+    for (const auto& w : why) log_line(w);
+    for (const auto& k : g.engine.drain_witnessed())
+        if (g_card.earned.count(k) && g_card.confirmed.insert(k).second) log_line("Another player's launcher saw it too: " + std::string(badges()[static_cast<size_t>(badge_at(k))].name) + " is witnessed now."), g_card_news = true, saved = 0;
+    g.engine.set_witness(g_card.to_confirm(), g_card.can_confirm());
     for (const auto& k : fresh) log_line("Badge earned: " + std::string(badges()[static_cast<size_t>(badge_at(k))].name) + ". Rank: " + rank_name(rank_of(g_card.points())) + ".");
-    if (!fresh.empty() || round != g_card.round || run != g_card.speedrun_s) card_changed(), saved = now;
+    if (!fresh.empty() || round != g_card.round || run != g_card.speedrun_s || taken != g_card.old_speedruns) card_changed(), saved = now;
     else if (g_card_news && now - saved >= 60000) saved = now, card_changed();
 }

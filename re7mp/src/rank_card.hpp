@@ -2,8 +2,10 @@
 // (13.129, 29 Dec, docs/BADGES.md, the owner: "we should work on name badges to show like ranks and such ... lets make a section of the exe for player rank cards and customisation of colour of cassettes")
 // THE RANK CARD: which badges there are and what each is earned for, the rank, the player's cassettes, the file they are kept in, and the line that shows them to the other launchers.
 //   * The script (re7mp.lua, CFG.badges) and RE7's speedrun file say FACTS; only this file decides what they are worth. An earned badge is never taken away.
+//   * (13.130, the owner: "how are we gonna make sure people earn it?") A fact counts only when this launcher SAW it happen (RankCard::watch): RE7 running, round after round, part after part with the other
+//     player's link up. And the other launchers in the lobby can confirm what they saw end at the same time (kMsgWitness): the badge gets a mark.
 //   * Everything is decoration: nothing may ever depend on another player's badges. The files are on the player's PC and the code is public, so it can be cheated; the checksum only notices a
-//     damaged or carelessly edited file.
+//     damaged or carelessly edited file. Whoever changes the launcher itself can write anything into it, the marks too.
 // No Windows in here: tests/rank_card_tests.hpp.
 #include <algorithm>
 #include <cstdint>
@@ -12,6 +14,7 @@
 #include <fstream>
 #include <iterator>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -27,9 +30,9 @@ struct Badge { const char* key; const char* name; int metal; const char* how; co
 inline const std::vector<Badge>& badges() {
     static const std::vector<Badge> all = {
         {"fin", "Out of the house", 1, "Finish the main game together", "house"},
-        {"two", "Two of us", 2, "The same, preset Two players", "two"},
-        {"nig", "Nightmare", 3, "The same, preset Nightmare", "moon"},
-        {"mad", "Nightmare in the madhouse", 3, "The same, on Madhouse", "bars"},
+        {"two", "Two of us", 2, "Finish it on preset Two players", "two"},
+        {"nig", "Nightmare", 3, "Finish it on preset Nightmare", "moon"},
+        {"mad", "Nightmare in the madhouse", 3, "Finish it on Nightmare, Madhouse", "bars"},
         {"e6", "Lantern out", 1, "Endless: Marguerite, round 6", "lamp"},
         {"e11", "Heavy lifting", 1, "Endless: fat Molded, round 11", "fat"},
         {"e16", "Good night, Jack", 2, "Endless: Jack, round 16", "axe"},
@@ -114,14 +117,16 @@ struct ShownCard {
     bool have = false;  // no card (an older launcher): the plain tape
     int rank = 0, minutes = 0, round = 0;
     std::vector<std::string> worn;  // keys this launcher knows
+    std::vector<std::string> seen;  // (13.130) which of them another launcher confirmed
+    bool marked(const std::string& k) const { return std::find(seen.begin(), seen.end(), k) != seen.end(); }
     Tape tape;
-    bool operator==(const ShownCard& o) const { return have == o.have && rank == o.rank && minutes == o.minutes && round == o.round && worn == o.worn && tape == o.tape; }
+    bool operator==(const ShownCard& o) const { return have == o.have && rank == o.rank && minutes == o.minutes && round == o.round && worn == o.worn && seen == o.seen && tape == o.tape; }
     bool operator!=(const ShownCard& o) const { return !(*this == o); }
 };
 // "card|1|<id>|<rank>|<minutes>|<round>|<badge,badge,badge>|<4 colours>|<line>" (the line last: it may hold '|')
 inline std::string card_text(uint64_t id, const ShownCard& c) {
     std::string w;
-    for (size_t i = 0; i < c.worn.size() && i < kWornMax; ++i) w += (i ? "," : "") + c.worn[i];
+    for (size_t i = 0; i < c.worn.size() && i < kWornMax; ++i) w += (i ? "," : "") + c.worn[i] + (c.marked(c.worn[i]) ? "*" : "");
     return "card|1|" + std::to_string(id) + "|" + std::to_string(c.rank) + "|" + std::to_string(c.minutes) + "|" + std::to_string(c.round) + "|" + w + "|" + tape_colours(c.tape) + "|" + clean_tape_line(c.tape.line);
 }
 inline bool parse_card(const std::string& s, uint64_t& id, ShownCard& out) {
@@ -141,8 +146,13 @@ inline bool parse_card(const std::string& s, uint64_t& id, ShownCard& out) {
     if (!parse_tape_colours(f[5], c.tape)) return false;
     for (size_t i = 0; i < f[4].size() && c.worn.size() < kWornMax;) {
         const size_t end = std::min(f[4].find(',', i), f[4].size());
-        const std::string k = f[4].substr(i, end - i);
-        if (badge_at(k) >= 0 && std::find(c.worn.begin(), c.worn.end(), k) == c.worn.end()) c.worn.push_back(k);  // (a badge of a newer launcher is left out)
+        std::string k = f[4].substr(i, end - i);
+        const bool mark = !k.empty() && k.back() == '*';  // (13.130)
+        if (mark) k.pop_back();
+        if (badge_at(k) >= 0 && std::find(c.worn.begin(), c.worn.end(), k) == c.worn.end()) {
+            c.worn.push_back(k);
+            if (mark) c.seen.push_back(k);
+        }  // (a badge of a newer launcher is left out)
         i = end + 1;
     }
     c.have = true;
@@ -154,10 +164,14 @@ inline bool parse_card(const std::string& s, uint64_t& id, ShownCard& out) {
 
 // ---- the facts
 struct CardFacts {
-    struct Run { int rank = 0, diff = 0, with = 0; bool together = false; };  // a main game that came to its end: how hard it counts as (CFG.runs), parts passed together, was the other player there at the end
+    struct Run { std::string id; int rank = 0, diff = 0, with = 0; bool together = false; };  // a main game that came to its end: how hard it counts as (CFG.runs), parts passed together, was the other player there at the end
     std::vector<Run> runs;
     int round = 0;             // the highest round of endless Nightmare that was reached
     double speedrun_s = -1;    // the best valid speedrun, -1 = none
+    struct Live { int round = 0, k = 0; std::string id; } live;  // (13.130) what is going on now: endless round (0 = none), the main game's run and its part
+    std::string clock_id;      // the speedrun that is going on, "" = none
+    double clock_s = 0;
+    bool folder = false;       // the game's data folder was there to be read
 };
 constexpr int kPartsTogether = 6;  // of 8 (UNLOCKS.md)
 inline int json_int(const mini::Value* v, int low, int high, int otherwise) {
@@ -170,15 +184,24 @@ inline void read_script_facts(const std::string& text, CardFacts& f) {  // re7mp
     if (const auto* runs = v.get("runs"); runs && runs->type == mini::Value::Type::Arr)
         for (const auto& r : runs->arr) {
             CardFacts::Run x;
+            if (const auto* id = r.get("id")) x.id = id->str.substr(0, 40);
             x.rank = json_int(r.get("rank"), 0, 3, 0), x.diff = json_int(r.get("diff"), 0, 2, 0), x.with = json_int(r.get("with"), 0, 8, 0);
             const auto* t = r.get("together");
             x.together = t && t->type == mini::Value::Type::Bool && t->b;
             f.runs.push_back(x);
         }
+    if (const auto* l = v.get("live"); l && l->type == mini::Value::Type::Obj) {  // (13.130)
+        f.live.round = json_int(l->get("round"), 0, 100000, 0), f.live.k = json_int(l->get("k"), 0, 8, 0);
+        if (const auto* id = l->get("id")) f.live.id = id->str.substr(0, 40);
+    }
 }
 inline void read_speedruns(const std::string& text, CardFacts& f) {  // re7mp/speedrun.json: "best" holds only valid runs, by category; the eighth split is the end
     mini::Value v;
     if (!mini::parse(text, v)) return;
+    if (const auto* r = v.get("run"); r && r->type == mini::Value::Type::Obj) {  // (13.130)
+        const auto *id = r->get("id"), *t = r->get("t");
+        if (id && t && t->type == mini::Value::Type::Num && t->num >= 0) f.clock_id = id->type == mini::Value::Type::Num ? std::to_string(static_cast<long long>(id->num)) : id->str.substr(0, 40), f.clock_s = t->num;
+    }
     const auto* best = v.get("best");
     if (!best) return;
     for (const auto& kv : best->obj) {
@@ -211,33 +234,153 @@ struct RankCard {
         worn.push_back(k);
         return true;
     }
-    // What is new after these facts
-    std::vector<std::string> take(const CardFacts& f, const std::string& today) {
-        round = std::max(round, f.round);
-        if (f.speedrun_s > 0 && (speedrun_s < 0 || f.speedrun_s < speedrun_s)) speedrun_s = f.speedrun_s;
+    // (13.130) WHAT THIS LAUNCHER SAW. Kept with the card: a main game takes days and many starts.
+    struct Seen { int parts = 0; double s = 0; };  // of one run: a bit for each part that went by, and the seconds, both with RE7 running and the other player's link up
+    std::map<std::string, Seen> runs;
+    std::string clock_id;             // the speedrun being watched, and how much of its clock went by here
+    double clock_seen = 0;
+    bool old_speedruns = false;       // the times from before the card were taken over (once; nobody watched them)
+    std::set<std::string> confirmed;  // badges another player's launcher saw end too
+
+    struct Now { double t = 0; bool game = false, together = false; };  // seconds that only go up; RE7 is running; a real second player is linked and in the game
+    static constexpr double kRoundS = 20, kRunS = 45 * 60, kGapS = 60, kFreshS = 30 * 60;
+    static constexpr size_t kRunsKept = 8;
+
+    // About once a second. Returns what is newly earned; `why` gets a line when something was finished that does not count.
+    std::vector<std::string> watch(const CardFacts& f, const Now& n, const std::string& today, std::vector<std::string>* why = nullptr) {
         std::vector<std::string> fresh;
-        const auto give = [&](const char* k, bool yes) { if (yes && !earned.count(k)) earned[k] = today, fresh.push_back(k); };
-        for (const auto& r : f.runs) {
-            if (!r.together || r.with < kPartsTogether) continue;
-            give("fin", true);
-            give("two", r.rank >= 1);
-            give("nig", r.rank >= 3 && r.diff >= 1);
-            give("mad", r.rank >= 3 && r.diff >= 2);
+        const auto give = [&](const std::string& k, bool yes) { if (yes && !earned.count(k)) earned[k] = today, fresh.push_back(k); };
+        const auto say = [&](const std::string& key, const std::string& text) { if (why && w_.said.insert(key).second) why->push_back(text); };
+        const double dt = w_.t < 0 ? 0 : std::clamp(n.t - w_.t, 0.0, 5.0);
+        w_.t = n.t;
+        if (n.together) w_.together_at = n.t;
+        const bool with = w_.together_at >= 0 && n.t - w_.together_at <= kGapS;  // (a short gap of the link is no end of the session)
+        for (const int h : {1, 10, 50, 100}) give("h" + std::to_string(h), together_s >= h * 3600.0);
+        if (!old_speedruns && f.folder) {
+            old_speedruns = true;
+            if (f.speedrun_s > 0 && (speedrun_s < 0 || f.speedrun_s < speedrun_s)) speedrun_s = f.speedrun_s;
         }
-        for (const int n : {6, 11, 16, 21, 26}) give(("e" + std::to_string(n)).c_str(), round > n);  // (the round after it: the boss is dead)
-        give("e30", round >= 30);
-        for (const int h : {1, 10, 50, 100}) give(("h" + std::to_string(h)).c_str(), together_s >= h * 3600.0);
+        if (!n.game) {  // the files only hold what was before
+            w_.round = w_.first = 0, w_.id.clear(), w_.k = -1, w_.clock = -1;
+        } else {
+            // endless Nightmare: a boss counts when the two rounds before it, its own and the start of the next went by here
+            const int r = f.live.round;
+            if (r != 0 && r != w_.round) {  // (0: between two waves, or no run)
+                if (r != w_.round + 1 || w_.round == 0 || n.t - w_.round_at < kRoundS) w_.first = r;
+                w_.round = r, w_.round_at = n.t;
+                for (const int b : {6, 11, 16, 21, 26}) {
+                    if (r != b + 1) continue;
+                    give("e" + std::to_string(b), w_.first <= b - 2);
+                    if (!earned.count("e" + std::to_string(b))) say("e" + std::to_string(b), "Round " + std::to_string(b) + " of endless Nightmare is not counted: the launcher has to be open from two rounds before it.");
+                }
+                give("e30", r == 30 && w_.first <= 27);
+                if (r - w_.first >= 3 || w_.first == 1) round = std::max(round, r);
+            }
+            // the main game: a part counts when it ended here with the other player there
+            if (f.live.id.empty() || f.live.id != w_.id) w_.id = f.live.id, w_.k = f.live.id.empty() ? -1 : f.live.k;
+            else {
+                Seen& run = runs[w_.id];
+                if (n.together) run.s += dt;
+                if (f.live.k > w_.k && with) {
+                    for (int p = std::max(w_.k + 1, f.live.k - 1); p <= f.live.k; ++p) run.parts |= 1 << (p - 1);  // (two at once at the most: who joins somebody further on is pulled ahead)
+                    if (f.live.k == 8) w_.ended[w_.id] = n.t;
+                }
+                w_.k = f.live.k;
+                while (runs.size() > kRunsKept) {  // the oldest goes (an id begins with the time)
+                    auto old = runs.begin();
+                    if (old->first == w_.id) ++old;
+                    runs.erase(old);
+                }
+            }
+            // a speedrun: how much of its clock went by here
+            if (!f.clock_id.empty()) {
+                if (f.clock_id != clock_id) clock_id = f.clock_id, clock_seen = 0, w_.clock = -1;
+                if (w_.clock >= 0 && f.clock_s > w_.clock) clock_seen += std::min(f.clock_s - w_.clock, (n.t - w_.clock_at) * 1.2 + 2);
+                if (f.clock_s != w_.clock) w_.clock = f.clock_s, w_.clock_at = n.t;
+            }
+        }
+        for (const auto& r : f.runs) {
+            const auto it = runs.find(r.id);
+            int parts = 0;
+            if (it != runs.end()) for (int p = 0; p < 8; ++p) parts += (it->second.parts >> p) & 1;
+            const auto at = w_.ended.find(r.id);
+            const bool ended = it != runs.end() && (it->second.parts & 128) != 0;
+            if (!r.together || r.with < kPartsTogether || !ended || parts < kPartsTogether || it->second.s < kRunS) {
+                if (at != w_.ended.end()) say("run" + r.id, "The main game was finished, but it gives no badge: " + (parts < kPartsTogether ? "the launcher saw " + std::to_string(parts) + " of its 8 parts played together (6 are needed)." : std::string("too little of it was played together.")));
+                continue;
+            }
+            std::vector<std::string> keys{"fin"};
+            if (r.rank >= 1) keys.push_back("two");
+            if (r.rank >= 3 && r.diff >= 1) keys.push_back("nig");
+            if (r.rank >= 3 && r.diff >= 2) keys.push_back("mad");
+            for (const auto& k : keys) {
+                give(k, true);
+                if (at != w_.ended.end() && n.t - at->second <= kFreshS) w_.proof[k] = at->second;
+            }
+        }
+        if (n.game && old_speedruns && f.speedrun_s > 0 && f.clock_id.empty() && (speedrun_s < 0 || f.speedrun_s < speedrun_s - 0.05)) {
+            const double t = f.speedrun_s;
+            if (clock_seen >= 0.7 * t && w_.clock >= t - 60 && w_.clock <= t + 5) {
+                speedrun_s = t;
+                w_.proof["sr"] = n.t;
+                if (t < 4 * 3600) w_.proof["sr4"] = n.t;
+            } else say("sr" + std::to_string(t), "A speedrun time is not counted: the launcher has to be open while it is run.");
+        }
         give("sr", speedrun_s > 0);
         give("sr4", speedrun_s > 0 && speedrun_s < 4 * 3600);
         return fresh;
     }
+    // What this launcher saw end in the last half hour: it can confirm that for the others, and asks them for what has no mark yet
+    std::vector<std::string> can_confirm() const {
+        std::vector<std::string> o;
+        for (const auto& p : w_.proof) if (w_.t - p.second <= kFreshS) o.push_back(p.first);
+        return o;
+    }
+    std::vector<std::string> to_confirm() const {
+        std::vector<std::string> o;
+        for (const auto& k : can_confirm()) if (earned.count(k) && !confirmed.count(k)) o.push_back(k);
+        return o;
+    }
     ShownCard shown() const {
         ShownCard c;
         c.have = true, c.rank = rank_of(points()), c.minutes = static_cast<int>(std::min(together_s / 60, 9999999.0)), c.round = std::min(round, 100000), c.worn = worn, c.tape = tape;
+        for (const auto& k : worn) if (confirmed.count(k)) c.seen.push_back(k);
         c.tape.line = clean_tape_line(tape.line);
         return c;
     }
+
+private:
+    struct Watching {  // since this launcher was opened
+        double t = -1, together_at = -1, round_at = 0, clock = -1, clock_at = 0;
+        int round = 0, first = 0, k = -1;
+        std::string id;
+        std::map<std::string, double> ended, proof;
+        std::set<std::string> said;
+    } w_;
 };
+
+// ---- (13.130) THE WITNESS, launcher to launcher: "wit|1|ask|<badge,badge>" from the one who earned something, "wit|1|yes|<badge,badge>" from a launcher that saw the same end itself (can_confirm). Asked every
+// 10 s for half an hour: the two games do not end in the same second. Only between launchers with a link of their own (the host and each joiner). An older launcher does not answer: no mark.
+constexpr uint16_t kMsgWitness = 65009;
+inline std::string witness_text(bool ask, const std::vector<std::string>& keys) {
+    std::string s = ask ? "wit|1|ask|" : "wit|1|yes|";
+    for (size_t i = 0; i < keys.size(); ++i) s += (i ? "," : "") + keys[i];
+    return s;
+}
+inline bool parse_witness(const std::string& s, bool& ask, std::vector<std::string>& keys) {
+    if (s.size() < 11 || s.size() > kMaxPayloadBytes || s.compare(0, 6, "wit|1|") != 0) return false;
+    const std::string what = s.substr(6, 4);
+    if (what != "ask|" && what != "yes|") return false;
+    ask = what == "ask|";
+    keys.clear();
+    for (size_t i = 10; i < s.size();) {
+        const size_t end = std::min(s.find(',', i), s.size());
+        const std::string k = s.substr(i, end - i);
+        if (badge_at(k) >= 0 && std::find(keys.begin(), keys.end(), k) == keys.end()) keys.push_back(k);
+        i = end + 1;
+    }
+    return !keys.empty();
+}
 
 // ---- re7mp_card.json beside re7mp.ini: {"about":..,"sum":"<sha256>",\n"card":{...}}. A second file first, then swapped; the last good one stays as .bak.
 inline std::string card_quote(const std::string& s) {
@@ -259,7 +402,13 @@ inline std::string card_file_text(const RankCard& c) {
     for (const auto& e : c.earned) b += (first ? "" : ",") + card_quote(e.first) + ":" + card_quote(e.second), first = false;
     b += "},\"together_s\":" + std::to_string(static_cast<long long>(c.together_s)) + ",\"round\":" + std::to_string(c.round) + ",\"speedrun_s\":" + std::to_string(c.speedrun_s) + ",\"worn\":[";
     for (size_t i = 0; i < c.worn.size(); ++i) b += (i ? "," : "") + card_quote(c.worn[i]);
-    b += "],\"tape\":" + tape(c.tape) + ",\"saved\":[";
+    b += "],\"confirmed\":[";
+    first = true;
+    for (const auto& k : c.confirmed) b += (first ? "" : ",") + card_quote(k), first = false;
+    b += std::string("],\"old_speedruns\":") + (c.old_speedruns ? "true" : "false") + ",\"clock\":[" + card_quote(c.clock_id) + "," + std::to_string(static_cast<long long>(c.clock_seen)) + "],\"runs\":{";
+    first = true;
+    for (const auto& r : c.runs) b += (first ? "" : ",") + card_quote(r.first) + ":[" + std::to_string(r.second.parts) + "," + std::to_string(static_cast<long long>(r.second.s)) + "]", first = false;
+    b += "},\"tape\":" + tape(c.tape) + ",\"saved\":[";
     for (size_t i = 0; i < c.saved.size(); ++i) b += (i ? "," : "") + tape(c.saved[i]);
     b += "]}";
     return "{\"about\":\"Molded Together Launcher: your rank card and cassettes. Edited by hand it is not used.\",\"sum\":\"" + card_sum(b) + "\",\n\"card\":" + b + "}\n";
@@ -283,6 +432,11 @@ inline bool parse_card_file(const std::string& text, RankCard& out) {
     r.round = json_int(c->get("round"), 0, 100000, 0);
     if (const auto* s = c->get("speedrun_s"); s && s->type == T::Num && s->num > 0) r.speedrun_s = s->num;
     if (const auto* w = c->get("worn")) for (const auto& k : w->arr) if (!r.wears(k.str)) r.toggle(k.str);
+    // (13.130; a file of 13.129 has none of these)
+    if (const auto* w = c->get("confirmed")) for (const auto& k : w->arr) if (r.earned.count(k.str)) r.confirmed.insert(k.str);
+    if (const auto* o = c->get("old_speedruns")) r.old_speedruns = o->type == T::Bool && o->b;
+    if (const auto* k = c->get("clock"); k && k->arr.size() == 2) r.clock_id = k->arr[0].str, r.clock_seen = std::max(0.0, k->arr[1].num);
+    if (const auto* x = c->get("runs")) for (const auto& kv : x->obj) if (kv.second.arr.size() == 2) r.runs[kv.first] = {json_int(&kv.second.arr[0], 0, 255, 0), std::max(0.0, kv.second.arr[1].num)};
     if (const auto* t = c->get("tape")) tape(*t, r.tape);
     if (const auto* s = c->get("saved")) for (const auto& t : s->arr) if (Tape x; r.saved.size() < kTapesMax && tape(t, x)) r.saved.push_back(x);
     out = r;
