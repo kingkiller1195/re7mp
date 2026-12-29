@@ -4122,7 +4122,7 @@ void write_local_flags(bool only_changes = false) {
 void say_keyboard_shared() {
     static bool said = false;
     const bool now = keyboard_shared({g_local_want, g_local_want + local_count()});
-    if (now && !said) log_line("Local co-op: the keyboard and mouse are shared. They play the game in front: press Alt+Tab or click the other game to change over. The others stand still meanwhile.");
+    if (now && !said) log_line("Local co-op: the keyboard and mouse are shared. They play the game in front: press Alt+Tab to change over (RE7 keeps the mouse inside its window). The others stand still meanwhile.");
     said = now;
 }
 
@@ -4196,6 +4196,11 @@ bool local_saves_ready() {
 }
 
 void do_local_start(const fs::path& game) {
+    // (13.120) Not twice at once: a second Start that came in while a question of the first was open started every game two times (seen with a test program's press; the mouse cannot, the window is locked then)
+    static bool busy = false;
+    if (busy || g.local_on) return;
+    busy = true;
+    struct Free { ~Free() { busy = false; } } free_at_end;
     const wchar_t* title = L"Local / split screen";
     const auto say = [&](const std::wstring& t) { MessageBoxW(g.hwnd, t.c_str(), title, MB_ICONINFORMATION); };
     if (is_local_copy(game)) return say(L"The RE7 folder on the settings page is a local player's copy. Press Detect there to go back to the real one.");

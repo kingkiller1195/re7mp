@@ -8,7 +8,10 @@ NOT released. The owner: "people might play with 2 monitors and a keyboard and m
 - **Changed for the player:** picking the keyboard for player 2 no longer takes it away from player 1 (it was swapped before). Picking somebody's controller still swaps.
 - **Bug report:** it always read the NORMAL game's folder, so every splitscreen report so far holds an older session's `debug.json`; and it waited for "the other player's launcher", which does not exist there. Now `local_report_copies`: the copies while splitscreen runs; with nothing running, whichever was played last. Player 1's files at the top, player 2's in `other player/`, 3 and 4 in `player 3/`, `player 4/`; the note says so.
 - **SEEN** in the real launcher window with a test folder, no game running: both lists on the keyboard, the report with all copies' files. Tests: `RE7MP_ONLY_LOCAL=1 re7mp_tests`. Full C++ suite: all passed (names kept this time).
-- **NOT tried:** two running games with the shared keyboard (does a key that is held while pressing Alt+Tab stay pressed; does the mouse get out of the front game's window), two monitors, a report while splitscreen runs, the zig build.
+- **SEEN in two running games** (real launcher, one save, both on the keyboard): S and the mouse move only the game in front; real Alt+Tab changes over; the launcher leaves the window in front (5 s watched); a key held through the switch moves nobody afterwards; a report made meanwhile has both games' files, both 13.120. **RE7 locks the mouse in the front game's window (ClipCursor): clicking the other game does not work while playing, only Alt+Tab.**
+- **A second Start while the first one's save question was open started every game twice** (four games; my test program's press, the mouse cannot do it): `do_local_start` refuses a second one now.
+- **Rig:** the Claude app's own shell sees a stale private copy of HKCU ("nobody is signed in to Steam"): start the test launcher from the Terminal panel (`private-tests/local/startreal.ps1`).
+- **NOT tried:** two monitors ("A screen each"), Alt+Tab with other windows open between the two games, the zig build.
 - **Read next:** `local_coop.keyboard` is true in both players' debug.json.
 
 ## 13.119 (29 Dec 2026): the co-op save folder also works when RE7 was quicker than the script
