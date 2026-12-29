@@ -1,6 +1,6 @@
 # Badges, rank card and own cassettes: the plan
 
-29 Dec 2026, build 13.129. **Nothing is built yet: this waits for the owner's yes.** Pictures of the look: `docs/badges/` (`badges.png`, `cassette.png`, `lobby.png`: drawn mock-ups, not the launcher; made with `mockup.html`).
+29 Dec 2026, build 13.129. **The first version is built (13.129), the owner said yes; HANDOFF_NOTES says what was seen and what was not.** Pictures of the plan: `docs/badges/` (`badges.png`, `cassette.png`, `lobby.png`: drawn mock-ups, not the launcher; made with `mockup.html`).
 
 The owner's idea: name badges that show ranks ("beating marge on endless or nightmare balancing on madhouse or even just having so and so hours in the game"), a part of the launcher for player rank cards, and cassettes everybody can colour and save.
 
@@ -56,9 +56,9 @@ Points: bronze 1, silver 2, gold 4.
 ## How the others see it
 - One line, launcher to launcher, the way the hours on RE7 travel since 13.88: a new type 65008, no script message kind.
   `card|1|<player id>|<rank>|<minutes>|<best round>|<up to 3 badges>|<4 colours>|<label line>`: under 200 bytes, the limit of a message.
-- Sent when somebody new comes, when the card changes, and once a minute. The host passes the joiners' cards on, and only the host may speak for others.
+- Sent when somebody new comes, when the card changes (there within 5 seconds), and every 30 seconds. The host passes the joiners' cards on, and only the host may speak for others.
 - Read strictly: colours are six hex digits, the label line has no control characters and is cut to 24. Anything else: the plain tape.
-- **Older launchers:** they send no card, so they get the plain tape of today. They hand an unknown type to the game's script, which ignores kinds it does not know. To be tested, both ways.
+- **Older launchers:** they send no card, so they get the plain tape of today. They hand an unknown type to the game's script, which ignores kinds it does not know. A launcher without a card in the same lobby is tested; a real old one is not.
 - The name stays in the lobby's own message. Dark or light ink on a label is chosen by contrast, so a name can always be read.
 - A box "Show the other players' tapes" (on by default): off = plain tapes for everybody but you.
 

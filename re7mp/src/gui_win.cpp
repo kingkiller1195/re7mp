@@ -11,6 +11,7 @@
 #endif
 #include <windows.h>
 #include <commctrl.h>
+#include <commdlg.h>  // (13.129) the colour window
 #include <shellapi.h>
 #include <shlobj.h>
 #include <tlhelp32.h>
@@ -193,6 +194,25 @@ enum : int {
     IDC_CHAR_LIST = 1319,
     IDC_CHAR_PIC = 1320,     // (13.111) the photo beside the list, and the button for its folder
     IDC_CHAR_DIR = 1321,
+    IDC_NAV_CARD = 1304,     // (13.129) the rank card and the cassettes (gui_card.inl)
+    IDC_CARD_TAB1 = 1322,
+    IDC_CARD_TAB2 = 1323,
+    IDC_CARD_TOP = 1324,
+    IDC_TAPE_BIG = 1325,
+    IDC_TAPE_LINE = 1326,
+    IDC_CARD_HINT = 1327,
+    IDC_TAPE_USE = 1328,
+    IDC_TAPE_SAVE = 1329,
+    IDC_BADGE = 1330,        // ... 1330 to 1345
+    IDC_SWATCH = 1350,       // ... 1350 to 1373: four rows of six colours
+    IDC_SWATCH_MORE = 1374,  // ... 1374 to 1377
+    IDC_TAPE_HEAD = 1378,
+    IDC_OTHER_TAPES = 1379,
+    IDC_TAPE = 1380,         // ... 1380 to 1391: the saved ones
+    IDC_TAPE_DEL = 1392,
+    IDC_THEIR = 1393,
+    IDC_THEIR_BACK = 1394,
+    IDC_SWATCH_LBL = 1395,   // ... 1395 to 1399
     IDC_ROW_LBL = 1280,      // the main page's row: "Packets:", or "BioRand:" while there is something to say about a seed
     IDC_ROW_BAR = 1281,
     IDC_ROW_BTN = 1282,
@@ -507,6 +527,7 @@ bool launch_wanted_now() {
 
 std::string steam_persona_now();  // (12.35) defined with the other Steam helpers below
 
+extern bool g_other_tapes;
 void save_ini() {
     const std::wstring p = ini_path();
     WritePrivateProfileStringW(L"re7mp", L"game_dir", get_text(g.gamedir).c_str(), p.c_str());
@@ -548,6 +569,7 @@ void save_ini() {
     WritePrivateProfileStringW(L"re7mp", L"story_sync", nullptr, p.c_str());  // the old key is taken out
     WritePrivateProfileStringW(L"re7mp", L"story_sync_on", IsDlgButtonChecked(g.hwnd, IDC_STORY) == BST_CHECKED ? L"1" : L"0", p.c_str());
     WritePrivateProfileStringW(L"re7mp", L"enemy_sync", IsDlgButtonChecked(g.hwnd, IDC_ENEMY) == BST_CHECKED ? L"1" : L"0", p.c_str());  // 10.19
+    WritePrivateProfileStringW(L"re7mp", L"other_tapes", g_other_tapes ? nullptr : L"0", p.c_str());  // (13.129) only what is not the default
     WritePrivateProfileStringW(L"re7mp", L"health_bars", IsDlgButtonChecked(g.hwnd, IDC_HEALTHBARS) == BST_CHECKED ? L"1" : L"0", p.c_str());  // 12.4
     WritePrivateProfileStringW(L"re7mp", L"boss_bar", IsDlgButtonChecked(g.hwnd, IDC_BOSSBAR) == BST_CHECKED ? L"1" : L"0", p.c_str());  // 12.176
     WritePrivateProfileStringW(L"re7mp", L"lobby4", IsDlgButtonChecked(g.hwnd, IDC_LOBBY4) == BST_CHECKED ? L"1" : L"0", p.c_str());  // (13.24)
@@ -1146,6 +1168,7 @@ void draw_avatar(HDC dc, const RECT& ar, const SteamFriendInfo* f, const std::ws
 
 // (13.108) the rows are drawn by draw_slot (gui_look.inl). A row is "<name>\t<state>[\t<hours>]" (13.88)
 // A click on a row: only a click inside its Kick box does something, and only after a yes
+void their_card(size_t row, const std::wstring& name);
 void lobby_row_clicked() {
     const LRESULT i = SendMessageW(g.st_remote, LB_GETCURSEL, 0, 0);
     const bool empty_slot = i >= 0 && SendMessageW(g.st_remote, LB_GETITEMDATA, static_cast<WPARAM>(i), 0) == 1;
@@ -1154,18 +1177,19 @@ void lobby_row_clicked() {
         if (network_mode_selected() && steam_selected()) PostMessageW(g.hwnd, WM_COMMAND, g.ui_running ? IDC_INVITE : IDC_STEAM_PICK, 0);
         return;
     }
-    if (i < 0 || static_cast<size_t>(i) >= g.row_ids.size() || g.row_ids[static_cast<size_t>(i)] == 0 || !g.ui_running) return;
+    if (i < 0) return;
+    const bool can_kick = static_cast<size_t>(i) < g.row_ids.size() && g.row_ids[static_cast<size_t>(i)] != 0 && g.ui_running;
     const DWORD mp = GetMessagePos();
     POINT pt{static_cast<short>(LOWORD(mp)), static_cast<short>(HIWORD(mp))};
     ScreenToClient(g.st_remote, &pt);
     RECT ir{};
     SendMessageW(g.st_remote, LB_GETITEMRECT, static_cast<WPARAM>(i), reinterpret_cast<LPARAM>(&ir));
     const RECT kr = lobby_kick_rect(ir);
-    if (!PtInRect(&kr, pt)) return;
     wchar_t text[256] = {0};
     if (SendMessageW(g.st_remote, LB_GETTEXTLEN, static_cast<WPARAM>(i), 0) < 255) SendMessageW(g.st_remote, LB_GETTEXT, static_cast<WPARAM>(i), reinterpret_cast<LPARAM>(text));
     std::wstring name(text);
     name = name.substr(0, name.find(L'\t'));
+    if (!can_kick || !PtInRect(&kr, pt)) return their_card(static_cast<size_t>(i), name);  // (13.129) anywhere else on the tape: that player's card
     const uint64_t id = g.row_ids[static_cast<size_t>(i)];
     if (MessageBoxW(g.hwnd, (L"Remove " + name + L" from the game?\n\nTheir link stops, and they cannot come back until you press Stop.").c_str(),
                     widen(ui_theme::app_title()).c_str(), MB_YESNO | MB_ICONQUESTION) == IDYES) {
@@ -1598,6 +1622,11 @@ void relayout() {
             SetWindowPos(it.hw, nullptr, S(196 + n * step), S(it.y), S(step - 8), S(it.hh), SWP_NOZORDER | SWP_NOACTIVATE);
             continue;
         }
+        if (id >= IDC_BADGE && id < IDC_BADGE + 16) {  // (13.129) and so do the badges
+            const int n = (id - IDC_BADGE) % 4, step = (kShellW - 208 + 8 + dx) / 4;
+            SetWindowPos(it.hw, nullptr, S(196 + n * step), S(it.y), S(step - 8), S(it.hh), SWP_NOZORDER | SWP_NOACTIVATE);
+            continue;
+        }
         SetWindowPos(it.hw, nullptr, S(it.x + ((it.anchor & A_X) ? dx : 0)), S(it.y + ((it.anchor & A_Y) ? dy : 0)), S(it.w + ((it.anchor & A_W) ? dx : 0)), S(it.hh + ((it.anchor & A_H) ? dy : 0)),
                      SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
     }
@@ -1965,10 +1994,12 @@ void draw_owner_button(const DRAWITEMSTRUCT* d) {
     if (is_nav(own)) return draw_nav(d);
     if (own == IDC_START) return draw_start(d);
     if (own == IDC_WIN_MIN || own == IDC_WIN_MAX || own == IDC_WIN_CLOSE) return draw_bar_button(d);
-    const bool bal_tab = d->CtlID == IDC_BAL_TAB_PRESETS || d->CtlID == IDC_BAL_TAB_ADV || d->CtlID == IDC_BAL_TAB_BOSS || d->CtlID == IDC_BAL_TAB_SUP || d->CtlID == IDC_BAL_TAB_DLC;  // (13.55)
+    if (draw_card_item(d)) return;  // (13.129)
+    const bool card_tab = own == IDC_CARD_TAB1 || own == IDC_CARD_TAB2;
+    const bool bal_tab = card_tab || d->CtlID == IDC_BAL_TAB_PRESETS || d->CtlID == IDC_BAL_TAB_ADV || d->CtlID == IDC_BAL_TAB_BOSS || d->CtlID == IDC_BAL_TAB_SUP || d->CtlID == IDC_BAL_TAB_DLC;  // (13.55)
     if (!bal_tab) return draw_plain_button(d);
     const bool tab = d->CtlID == IDC_TAB_RE7 || d->CtlID == IDC_TAB_RE8 || d->CtlID == IDC_TAB_BIORAND || bal_tab;
-    const int tab_page = bal_tab ? (d->CtlID == IDC_BAL_TAB_ADV ? kPageBalAdvanced : d->CtlID == IDC_BAL_TAB_BOSS ? kPageBalBosses : d->CtlID == IDC_BAL_TAB_SUP ? kPageBalSupplies : d->CtlID == IDC_BAL_TAB_DLC ? kPageBalDlcs : kPageBalPresets) : d->CtlID == IDC_TAB_RE8 ? 2 : d->CtlID == IDC_TAB_BIORAND ? 3 : 1;
+    const int tab_page = card_tab ? (own == IDC_CARD_TAB2 ? kPageTape : kPageCard) : bal_tab ? (d->CtlID == IDC_BAL_TAB_ADV ? kPageBalAdvanced : d->CtlID == IDC_BAL_TAB_BOSS ? kPageBalBosses : d->CtlID == IDC_BAL_TAB_SUP ? kPageBalSupplies : d->CtlID == IDC_BAL_TAB_DLC ? kPageBalDlcs : kPageBalPresets) : d->CtlID == IDC_TAB_RE8 ? 2 : d->CtlID == IDC_TAB_BIORAND ? 3 : 1;
     const ui_theme::Game game = ui_theme::game_of_page(tab_page);
     const bool shown = tab && g.page == tab_page;
     const bool red = game == ui_theme::Game::BioRand;  // the BioRand menu: red when shown, a red frame when not
@@ -5522,6 +5553,11 @@ void refresh_status() {
         std::wstring all;
         for (const auto& r : st.lobby_rows) all += widen(r) + L"\n";
         for (uint64_t id : st.lobby_who) all += widen(std::to_string(id)) + L";";  // (13.88)
+        for (const auto& c : st.lobby_cards) {  // (13.129) not the minutes: they are only on the card's own page
+            all += L"/" + (c.have ? std::to_wstring(c.rank) + widen(tape_colours(c.tape) + c.tape.line) : std::wstring());
+            for (const auto& k : c.worn) all += widen(k) + L".";
+        }
+        g_slot_cards = st.running ? st.lobby_cards : std::vector<ShownCard>{};
         for (uint64_t id : st.lobby_ids) all += widen(std::to_string(id)) + L",";  // (13.24) a row that gains or loses its Kick is drawn again
         if (!st.running) all.clear();
         const int slots = slot_count();  // (13.108) the empty places are rows too
@@ -5531,6 +5567,8 @@ void refresh_status() {
             g.shown[3] = all;
             g.row_ids = st.running ? st.lobby_ids : std::vector<uint64_t>{};
             g_lobby_who = st.running ? st.lobby_who : std::vector<uint64_t>{};  // (13.88)
+            g_slot_mine = 0;  // (13.129)
+            for (size_t i = 0; st.running && i < st.lobby_rows.size(); ++i) if (st.lobby_rows[i].find(" (you)\t") != std::string::npos) { g_slot_mine = static_cast<int>(i); break; }
             for (auto& id : g_lobby_who) if (is_local_link_id(id)) id = 0;  // (13.95) made up: no picture to ask Steam for
             SendMessageW(g.st_remote, LB_RESETCONTENT, 0, 0);
             for (const auto& r : st.lobby_rows) if (st.running) SendMessageW(g.st_remote, LB_ADDSTRING, 0, reinterpret_cast<LPARAM>(widen(r).c_str()));
@@ -5548,6 +5586,7 @@ void refresh_status() {
         }
     }
     lobby_pics_tick();  // (13.88)
+    card_tick(st);      // (13.129)
     // (13.24, the owner: "make the friend ID fill with just the hosts when people have joined and should change when the host is passed")
     if (st.running && st.host_steam_id != 0 && !is_local_link_id(st.host_steam_id) && st.host_steam_id != g.shown_host) {
         g.shown_host = st.host_steam_id;
@@ -5970,6 +6009,30 @@ void create_controls() {
     make(L"STATIC", L"", SS_OWNERDRAW, 0, 0, 0, 10, 10, IDC_CHAR_PIC);  // (13.111)
     make(L"BUTTON", L"Add your own pictures...", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_CHAR_DIR);
 
+    // (13.129) the rank card
+    make(L"BUTTON", L"Rank card", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_NAV_CARD);
+    make(L"BUTTON", L"Badges", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_CARD_TAB1);
+    make(L"BUTTON", L"Cassette", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_CARD_TAB2);
+    for (const int id : {IDC_CARD_TOP, IDC_TAPE_BIG, IDC_THEIR}) make(L"STATIC", L"", SS_OWNERDRAW, 0, 0, 0, 10, 10, id);
+    for (int i = 0; i < static_cast<int>(badges().size()); ++i) make(L"BUTTON", widen(badges()[static_cast<size_t>(i)].name).c_str(), BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_BADGE + i);
+    static const wchar_t* const kParts[] = {L"Plastic", L"Label", L"Stripe", L"Reels", L"Label line"};
+    for (int row = 0; row < 5; ++row) {
+        make(L"STATIC", kParts[row], 0, 0, 0, 0, 10, 10, IDC_SWATCH_LBL + row);
+        if (row == 4) break;
+        for (int i = 0; i < 6; ++i) make(L"BUTTON", (std::wstring(kParts[row]) + L" colour " + std::to_wstring(i + 1)).c_str(), BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_SWATCH + row * 6 + i);
+        make(L"BUTTON", L"More...", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_SWATCH_MORE + row);
+    }
+    make(L"EDIT", L"", ES_AUTOHSCROLL | tab, 0, 0, 0, 10, 10, IDC_TAPE_LINE);
+    SendDlgItemMessageW(g.hwnd, IDC_TAPE_LINE, EM_LIMITTEXT, kTapeLineMax, 0);
+    make(L"STATIC", L"", 0, 0, 0, 0, 10, 10, IDC_TAPE_HEAD);
+    make(L"STATIC", L"", 0, 0, 0, 0, 10, 10, IDC_CARD_HINT);
+    for (int i = 0; i < static_cast<int>(kTapesMax); ++i) make(L"BUTTON", (L"Saved tape " + std::to_wstring(i + 1)).c_str(), BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_TAPE + i);
+    make(L"BUTTON", L"Use this tape", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_TAPE_USE);
+    make(L"BUTTON", L"Save as a new tape", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_TAPE_SAVE);
+    make(L"BUTTON", L"Delete", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_TAPE_DEL);
+    make(L"BUTTON", L"Show the other players' tapes", BS_AUTOCHECKBOX | tab, 0, 0, 0, 10, 10, IDC_OTHER_TAPES);
+    make(L"BUTTON", L"Back to Play", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_THEIR_BACK);
+
     EnumChildWindows(g.hwnd, set_font_proc, 0);
     if (g.font_title) {
         SendMessageW(g.re8_head, WM_SETFONT, reinterpret_cast<WPARAM>(g.font_title), TRUE);
@@ -6000,7 +6063,7 @@ void show_page(int page, bool refresh) {
     g.page = page;
     for (const auto& it : g_items) {
         if (it.page == 0) continue;
-        const bool here = it.page == page || (it.page == kPageBalBoth && (page == kPageBalPresets || page == kPageBalAdvanced || page == kPageBalBosses || page == kPageBalSupplies || page == kPageBalDlcs));  // (13.55)
+        const bool here = it.page == page || (it.page == kPageBalBoth && (page == kPageBalPresets || page == kPageBalAdvanced || page == kPageBalBosses || page == kPageBalSupplies || page == kPageBalDlcs)) || (it.page == kPageCardBoth && (page == kPageCard || page == kPageTape));  // (13.55, 13.129)
         ShowWindow(it.hw, here ? SW_SHOW : SW_HIDE);
     }
     if (page == 2 && g_host_os != HostOs::Linux) {  // the Steam launch option is a Linux / SteamOS step: nothing of it is shown on Windows
@@ -6065,6 +6128,10 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             g_host_os = detect_host_os();  // (12.31, 29 Nov) before the controls: the Resident Evil 8 page says which system it installs for
             create_controls();
             load_ini();
+            g_other_tapes = GetPrivateProfileIntW(L"re7mp", L"other_tapes", 1, ini_path().c_str()) != 0;  // (13.129)
+            CheckDlgButton(hwnd, IDC_OTHER_TAPES, g_other_tapes ? BST_CHECKED : BST_UNCHECKED);
+            card_start();
+            draft_shown();
             if (!g_demo) autofill_re8_id();  // (12.41) the Resident Evil 8 page's SteamID64 box follows your own id
             update_re8_status();
             DragAcceptFiles(hwnd, TRUE);  // (13.66) a seed ZIP on the BioRand page
@@ -6199,6 +6266,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 draw_char_row(d);
                 return TRUE;
             }
+            if (d && d->CtlType == ODT_STATIC && draw_card_item(d)) return TRUE;  // (13.129)
             if (d && d->CtlType == ODT_STATIC) {  // (13.66)
                 draw_bar(d);
                 return TRUE;
@@ -6239,6 +6307,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 }
                 return 0;
             }
+            if (id >= IDC_NAV_CARD && id < 1400 && card_command(id, HIWORD(wp))) return 0;  // (13.129)
             switch (id) {
                 case IDC_BROWSE:
                 case IDC_DETECT: {  // (13.14) the folder just picked gets this launcher's script too
@@ -6550,6 +6619,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             recording_wait();
             keep_log();        // (13.103)
             g_watch.stop();    // (the last: until here a close that hangs is seen)
+            if (g_card_news) card_save();  // (13.129)
             save_ini();
             g.controls_ready = false;  // (13.60) a balancing box that loses the focus while the window goes must not save again: the tick boxes may be gone and would read as off
             PostQuitMessage(0);

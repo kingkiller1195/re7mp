@@ -125,7 +125,7 @@ constexpr int client_height(int log_h) { return kTopBand + kLogTop + log_h + kBo
 
 // (13.108) The new window (gui_look.inl) lays its pages out for this size, which is also the smallest; it opens a little wider.
 constexpr int kShellW = 944, kShellH = 680, kShellOpenW = 1000;
-constexpr int kSlotsH = 122;  // the players' tapes on the Play page
+constexpr int kSlotsH = 136;  // the players' tapes on the Play page (13.129: 14 taller, for a line of the player's own on the label; Start gave it)
 // How much taller the tapes get when the window has `spare` more height; what is under them moves down as much. A list row can be 255 real pixels at most.
 inline int taller_slots(int spare, int dpi) { return std::max(0, std::min({spare, 110, 255 * 96 / std::max(1, dpi) - kSlotsH})); }
 }  // namespace ui_layout

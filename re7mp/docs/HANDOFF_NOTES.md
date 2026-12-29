@@ -1,5 +1,19 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.129 (29 Dec 2026): badges, rank card, own cassettes
+
+Pushed, NOT released. The owner: "name badges to show like ranks", "customise the cassette tapes and let people save customised tapes". Plan and rules: `docs/BADGES.md`, approved by the owner. NOT run in RE7 and not with two real players.
+
+- **Launcher:** page "Rank card" (`src/gui_card.inl`), tabs Badges (16, three can be worn, five ranks) and Cassette (four colours, a line of 24 characters, 12 saved tapes). The lobby's tapes have each player's colours, line, rank and badges; a click on one shows that player's card. "Show the other players' tapes" off: plain ones (`other_tapes=0` in re7mp.ini). The slots are 14 taller, Start 8 lower in height.
+- **What a badge is worth** is decided in `src/rank_card.hpp` only, from facts: `re7mp_badges_out.json` (script, `CFG.badges`: highest endless round, finished runs), `re7mp/speedrun.json`, and the launcher's own clock (link up and game hooked, not with Ethan's friend).
+- **Kept** in `re7mp_card.json` beside re7mp.ini, with a checksum and a `.bak`. It can be cheated, on purpose no more than that.
+- **To the others:** launcher message 65008 (`kMsgCard`), by the rules of the hours (13.88): only the host speaks for others, at most once a second, else every 30 s; a change is there within 5 s. PROVEN in the code: a script without a handler drops a kind it does not know, so an older launcher is safe.
+- **Changed in `CFG.runs`:** `with` (parts played together) no longer counts Ethan's friend.
+- **SEEN** in the real launcher window (preview, made-up lobby, 100 % and 150 %, dark and light): earning from a facts file while it is open, wearing (a fourth and an unearned one refused), a tape changed, saved, used, and there after a restart, another player's card.
+- **Tests:** `RE7MP_ONLY_CARD=1 re7mp_tests` (conditions, damaged and edited file, bad messages, three launchers of which one has no card), `tools/lua_13129_badges.py`.
+- **NOT tried:** the end of a real main game (does `CFG.srun.me.k` become 8, is the run still there: it is only code), a real endless round, real Steam, an old launcher for real, splitscreen, the colour window ("More..."), the zig build.
+- **Read next:** `badges` in debug.json (`round`, `runs`, `last_error`), the launcher log's "Badge earned".
+
 ## 13.128 (29 Dec 2026): the owner's list: Guest House and Local Coop, first round
 
 Released as v0.13 alpha 91 (29 Dec), with 13.121 to 13.127. NOT played by two. Three subagents read the code for all 14 + 4 points; changed is only what has a cause in the code.

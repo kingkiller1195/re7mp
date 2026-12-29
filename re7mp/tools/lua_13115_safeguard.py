@@ -13,7 +13,7 @@ os.clock = function() return T end net_on = function(_, f) HEAR = f end net_send
 peer_present = function() return PEER end player_object = function() return BODY end DIFFICULTY = { [0] = "Easy", "Normal", "Madhouse" }
 RE7 = { current_difficulty = function() return DIFF end } json = { dump_file = function(_, t) FILE = t end }
 sdk = { get_managed_singleton = function() return { get_field = function(_, k) return SM[k] end } end }
-CFG = { srun = { me = { ctl = false }, st = "off" }, savedir = { state = "coop", read_labels = function() return ROWS end }, menu = { open = false }, guard = { cutscene = function() return CUT end },
+CFG = { friend = { present = function() return false end }, srun = { me = { ctl = false }, st = "off" }, savedir = { state = "coop", read_labels = function() return ROWS end }, menu = { open = false }, guard = { cutscene = function() return CUT end },
     bal = { GONE_S = 15, choice = nil, players = function() return PLAYERS end } }''')
 ex(cut("CFG.runs = { MSG = 96", "\n-- (13.9998, 26 Dec, docs/FILMING"))
 ex('''M, U = CFG.srun.me, CFG.runs

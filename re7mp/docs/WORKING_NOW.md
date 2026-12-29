@@ -4,18 +4,18 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude E | 29 Dec | Badges, rank card and cassette editor: plan first (`docs/BADGES.md`), then the launcher (`gui_win.cpp`, `gui_look.inl`, new `rank_card.*`, `engine.cpp` lobby part) and one small block of its own in `re7mp.lua` (`CFG.badges`, right after `CFG.runs`): the owner said yes, being built NOW. Own folder, merged at the end. | 13.129 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 29 Dec, Claude E: 13.129, badges / rank card / cassettes: only the PLAN is written, nothing is built
-- `docs/BADGES.md`, pictures in `docs/badges/`. The owner said yes on 29 Dec: being built.
+### 29 Dec, Claude E: 13.129 pushed, NOT released: badges, rank card, own cassettes. START HERE
+- HANDOFF_NOTES, 13.129; `docs/BADGES.md`. **Next:** two players look at each other's tapes; the end of a real run and of an endless round (`badges` in debug.json); then the locked Molded by the same facts (UNLOCKS.md, step 4).
+- Next free: 13.130, alpha 92 (ask), message kind 97, launcher message 65009.
 
 ### 29 Dec, Claude B: 13.128 = v0.13 alpha 91, with 13.121 to 13.127 (the owner said to release it): the owner's list, Guest House and Local Coop. START HERE
 - HANDOFF_NOTES, 13.128, with what each open point needs. **Next:** a guest house session of two on it, and somebody who listens to the splitscreen.
-- Next free: 13.130 (13.129 is claimed above), alpha 92 (ask), message kind 97.
+- (next free: above)
 
 ### 29 Dec, Claude B: 13.124 to 13.127 pushed, NOT released: endless Nightmare: both Marguerites, boss bars, a lost boss comes back.
 - HANDOFF_NOTES, 13.124, with a list of traps. **Next:** the owner plays it from round 1; then both players (ENDLESS.md, "Then", 3).

@@ -14,7 +14,7 @@ RE7 = { current_difficulty = function() return DIFF end }
 sdk = { get_managed_singleton = function() return { get_field = function(_, k) return SM[k] end } end }
 SENT, SAID, FILE = {}, {}, nil net_on = function(_, f) HEAR = f end net_send = function(k, p) SENT[#SENT + 1] = p end chat_add = function(_, t) SAID[#SAID + 1] = t end
 DIFFICULTY = { [0] = 'Easy', 'Normal', 'Madhouse' } json = { dump_file = function(_, t) FILE = t end }
-CFG = { srun = { me = { ctl = false }, st = "off" }, savedir = { state = "coop", read_labels = function() return ROWS end },
+CFG = { friend = { present = function() return false end }, srun = { me = { ctl = false }, st = "off" }, savedir = { state = "coop", read_labels = function() return ROWS end },
     bal = { GONE_S = 15, choice = { on = true, name = "Two players (recommended)" }, players = function() return 2 end } }''')
 ex(cut("CFG.runs = { MSG = 96", "\n-- (13.9998, 26 Dec, docs/FILMING"))
 ex('''M, U = CFG.srun.me, CFG.runs

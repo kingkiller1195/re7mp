@@ -71,6 +71,8 @@ Heading heading_of(int page) {
         case 3: return {L"BioRand 7", L"randomizer"};
         case 4: return {L"Settings", L"folders and updates"};
         case kPageChar: return {L"Character", L"who you play as"};
+        case 14: case 15: return {L"Rank card", L"badges, your rank, your cassette"};  // (13.129, gui_card.inl)
+        case 16: return {L"Player card", L"somebody in your lobby"};
         case kPageRules: return {L"Rules", L"death, revives, health bars"};
         case kPageSaves: return {L"Saves", L"your co-op saves"};
         case kPageLog: return {L"Log", L"what the launcher is doing"};
@@ -246,7 +248,8 @@ void draw_buffered(HDC to, const RECT& rc, Draw draw) {
 // ---- THE MENU
 bool nav_here(int id) {
     switch (id) {
-        case IDC_TAB_RE7: return g.page == 1;
+        case IDC_TAB_RE7: return g.page == 1 || g.page == 16;
+        case IDC_NAV_CARD: return g.page == 14 || g.page == 15;
         case IDC_NAV_CHAR: return g.page == kPageChar;
         case IDC_NAV_BAL: return balance_page(g.page);
         case IDC_NAV_RULES: return g.page == kPageRules;
@@ -258,7 +261,7 @@ bool nav_here(int id) {
     }
 }
 bool is_nav(int id) {
-    for (const int n : {IDC_TAB_RE7, IDC_NAV_CHAR, IDC_NAV_BAL, IDC_NAV_RULES, IDC_NAV_SAVES, IDC_TAB_BIORAND, IDC_SETTINGS, IDC_TAB_RE8, IDC_BUG, IDC_DISCORD}) if (n == id) return true;
+    for (const int n : {IDC_TAB_RE7, IDC_NAV_CHAR, IDC_NAV_CARD, IDC_NAV_BAL, IDC_NAV_RULES, IDC_NAV_SAVES, IDC_TAB_BIORAND, IDC_SETTINGS, IDC_TAB_RE8, IDC_BUG, IDC_DISCORD}) if (n == id) return true;
     return false;
 }
 void draw_nav(const DRAWITEMSTRUCT* d) {
@@ -344,6 +347,9 @@ void draw_state(const DRAWITEMSTRUCT* d) {
     });
 }
 
+int put_lines(HDC dc, HFONT f, uint32_t col, const std::wstring& t, RECT rc);
+#include "gui_card.inl"
+
 // ---- THE PLAYER SLOTS: the lobby list, with its rows side by side. A row's item data is 1 for an empty place.
 int slot_count() {
     if (!network_mode_selected()) return 2;
@@ -381,42 +387,21 @@ void draw_slot(const DRAWITEMSTRUCT* d) {
     const bool kick = !empty && d->itemID < g.row_ids.size() && g.row_ids[d->itemID] != 0;
     const SteamFriendInfo* pic = nullptr;
     if (!empty && d->itemID < g_lobby_who.size()) if (const auto p = g_lobby_pics.find(g_lobby_who[d->itemID]); p != g_lobby_pics.end()) pic = &p->second.f;
-    // a cassette: the label with the name on it, and the window with the two reels under it. In a tall window all of it grows (ui_layout::taller_slots).
+    // a cassette (gui_card.inl, draw_tape): the player's own colours and line (13.129), else the plain one. In a tall window all of it grows (ui_layout::taller_slots).
+    const int row_no = static_cast<int>(d->itemID);
+    const bool mine = row_no == g_slot_mine && !empty;
+    const ShownCard card = empty ? ShownCard{} : mine ? g_card.shown() : d->itemID < g_slot_cards.size() ? g_slot_cards[d->itemID] : ShownCard{};
+    TapeLook t;
+    t.empty = empty, t.kick = kick, t.name = name, t.state = state, t.hours = hours, t.pic = pic;
+    if (card.have && (mine || g_other_tapes)) t.t = card.tape, t.line = widen(card.tape.line);
+    if (card.have) t.worn = card.worn, t.state += L"  /  " + widen(rank_name(card.rank));
+    if (g.ui_running && !empty) t.turn = static_cast<double>(GetTickCount64() % 60000) / 420.0;
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
         fill_box(dc, 0, 0, w, h, pal.window);
-        const int cw = w - S(10), ch = h - S(2), more = std::max(0, ch - S(ui_layout::kSlotsH)), low = S(64) + more / 2;
-        const uint32_t body = empty ? pal.window : 0x0A0A0C, label = empty ? pal.panel : 0xEFE7D0;
-        const int cx = cw / 2 - (kick ? S(28) : 0), rr = S(14) + more / 7, reel = S(kick ? 27 : 34) + more / 7, half = reel + rr + S(9), hh = rr + S(3), ry = ch - S(10) - hh;
-        const double turn = g.ui_running && !empty ? static_cast<double>(GetTickCount64() % 60000) / 420.0 : 0.4;
-        draw_smooth(dc, 0, 0, cw, ch, pal.window, [&](HDC big, int k) {
-            fill_round(big, 0, 0, cw * k, ch * k, S(12) * k, empty ? pal.border : 0x45454C);
-            fill_round(big, k, k, (cw - 1) * k, (ch - 1) * k, S(12) * k, body);
-            fill_round(big, S(10) * k, S(9) * k, (cw - S(10)) * k, low * k, S(6) * k, label);
-            if (!empty) fill_box(big, S(10) * k, S(14) * k, (cw - S(10)) * k, S(18) * k, pal.accent_re7);
-            if (!empty) for (int y = S(64); y < low - S(6); y += S(14)) fill_box(big, S(18) * k, y * k, (cw - S(18)) * k, y * k + k, 0xCFC6AC);  // the label's empty lines
-            fill_round(big, (cx - half) * k, (ry - hh) * k, (cx + half) * k, (ry + hh) * k, S(8) * k, empty ? pal.panel : 0x26262B);
-            for (const int side : {-1, 1}) {
-                const int rx = (cx + side * reel) * k, y = ry * k, r = rr * k;
-                fill_ellipse(big, rx - r, y - r, rx + r, y + r, empty ? pal.window : 0x5A3F2C);
-                fill_ellipse(big, rx - r / 2, y - r / 2, rx + r / 2, y + r / 2, empty ? pal.panel : 0xE9E4D6);
-                if (!empty) for (int i = 0; i < 3; ++i) {
-                    const double a = turn + i * 2.0944;
-                    stroke_line(big, rx, y, rx + static_cast<int>(std::cos(a) * r * 0.42), y + static_cast<int>(std::sin(a) * r * 0.42), S(2) * k, 0x26262B);
-                }
-            }
-        });
-        int left = S(18);
-        if (!empty && pic && cw > S(200)) {
-            draw_avatar(dc, RECT{S(18), S(23), S(54), S(59)}, pic, name);
-            left = S(62);
-        }
-        put_text(dc, g_lf.card, empty ? pal.muted : 0x1C1A17, name, RECT{left, S(18), cw - S(14), S(43)}, DT_LEFT | DT_VCENTER);
-        put_text(dc, g_lf.tiny, empty ? pal.muted : 0x4B463B, state, RECT{left, S(42), cw - S(14), S(61)}, DT_LEFT | DT_VCENTER);
-        if (!hours.empty() && !kick) put_text(dc, g_lf.tiny, 0xA8A79E, hours, RECT{cx + half + S(6), ry - S(10), cw - S(12), ry + S(10)}, DT_LEFT | DT_VCENTER);
-        if (!hours.empty() && kick && cw > S(250)) put_text(dc, g_lf.tiny, 0xA8A79E, hours, RECT{S(14), ry - S(10), cx - half - S(6), ry + S(10)}, DT_LEFT | DT_VCENTER);
+        draw_tape(dc, 0, 0, w - S(10), h - S(2), pal.window, S(1000) / 1000.0, t);
         if (kick) {
             const RECT kr = lobby_kick_rect(RECT{0, 0, w, h});
-            draw_smooth(dc, kr.left, kr.top, kr.right - kr.left, kr.bottom - kr.top, 0x0A0A0C,
+            draw_smooth(dc, kr.left, kr.top, kr.right - kr.left, kr.bottom - kr.top, t.t.body,
                         [&](HDC big, int k) { fill_round(big, 0, 0, (kr.right - kr.left) * k, (kr.bottom - kr.top) * k, S(6) * k, 0xA03030); });
             put_text(dc, g_lf.tiny, 0xFFFFFF, L"Kick", kr, DT_CENTER | DT_VCENTER);
         }
@@ -782,10 +767,10 @@ void place_controls() {
     put(IDC_LOC_LIGHT, 1, kX + 640, 182, W - 640, 22, A_W);
     put(IDC_CONN_NOTE, 1, kX + 84, 180, W - 84, 20, A_W);
     put(IDC_ST_REMOTE, 1, kX, 218, W + 10, ui_layout::kSlotsH, A_W);  // (each slot ends with a gap: the last one's is outside the edge)
-    put(IDC_LOBBY4, 1, kX, 350, 190, 22);
-    put(IDC_INVITE, 1, kX + 200, 347, 140, 28);
-    put(IDC_GIVE_HOST, 1, R - 190, 347, 190, 28, A_X);
-    put(IDC_START, 1, kX, 386, W, 62, A_W);
+    put(IDC_LOBBY4, 1, kX, 364, 190, 22);
+    put(IDC_INVITE, 1, kX + 200, 360, 140, 28);
+    put(IDC_GIVE_HOST, 1, R - 190, 360, 190, 28, A_X);
+    put(IDC_START, 1, kX, 396, W, 54, A_W);
     put(IDC_BAL_MAIN, 1, kX, 460, 236, 22);
     put(IDC_SPEEDRUN, 1, kX + 250, 460, 320, 22);
     // (13.109, the owner: "the vr support and install/ update should be on the play section since its a bit hidden and people may get confused/lost")
@@ -810,6 +795,29 @@ void place_controls() {
     put(IDC_CHAR_LIST, kPageChar, kX, 146, 370, 484, A_H);
     put(IDC_CHAR_PIC, kPageChar, kX + 388, 146, W - 388, 440, A_W | A_H);  // (13.111)
     put(IDC_CHAR_DIR, kPageChar, kX + 388, 600, 200, 30, A_Y);
+    // the rank card (13.129)
+    put(IDC_CARD_TAB1, kPageCardBoth, kX, 114, 130, 30);
+    put(IDC_CARD_TAB2, kPageCardBoth, kX + 134, 114, 130, 30);
+    put(IDC_CARD_TOP, kPageCard, kX, 156, W, 152, A_W);
+    for (int i = 0; i < static_cast<int>(badges().size()); ++i) put(IDC_BADGE + i, kPageCard, kX + (i % 4) * (W + 8) / 4, 318 + (i / 4) * 80, (W + 8) / 4 - 8, 74);
+    put(IDC_CARD_HINT, kPageCard, kX + 280, 121, W - 280, 20, A_W);
+    put(IDC_TAPE_BIG, kPageTape, kX, 156, 386, 190);
+    for (int row = 0; row < 4; ++row) {
+        const int y = 158 + row * 40;
+        put(IDC_SWATCH_LBL + row, kPageTape, kX + 402, y + 5, 56, 20);
+        for (int i = 0; i < 6; ++i) put(IDC_SWATCH + row * 6 + i, kPageTape, kX + 460 + i * 32, y, 27, 27);
+        put(IDC_SWATCH_MORE + row, kPageTape, kX + 660, y, 76, 28);
+    }
+    put(IDC_SWATCH_LBL + 4, kPageTape, kX + 402, 322, 70, 20);
+    put(IDC_TAPE_LINE, kPageTape, kX + 476, 318, W - 476, 26);
+    put(IDC_TAPE_HEAD, kPageTape, kX, 362, 300, 20);
+    for (int i = 0; i < static_cast<int>(kTapesMax); ++i) put(IDC_TAPE + i, kPageTape, kX - 3 + (i % 6) * 124, 384 + (i / 6) * 92, 122, 88);
+    put(IDC_TAPE_USE, kPageTape, kX, 576, 170, 32);
+    put(IDC_TAPE_SAVE, kPageTape, kX + 178, 576, 170, 32);
+    put(IDC_TAPE_DEL, kPageTape, kX + 356, 576, 110, 32);
+    put(IDC_OTHER_TAPES, kPageTape, kX, 618, 320, 22);
+    put(IDC_THEIR, kPageTheir, kX, 114, W, 450, A_W);
+    put(IDC_THEIR_BACK, kPageTheir, kX, 580, 170, 32);
     // Rules
     put(label_named(L"On death:"), kPageRules, kX, 118, 84, 20);
     put(IDC_DEATH_MODE, kPageRules, kX + 84, 114, W - 84, 160, A_W);
@@ -825,8 +833,8 @@ void place_controls() {
     put(IDC_UPD_AUTO, 4, kX, 350, 320, 22);
     put(IDC_ALPHA_BTN, 4, R - 240, 347, 240, 28, A_X);
     // every page: the menu, the title bar, the state, the status line
-    const struct { int id; const wchar_t* text; int y; } menu[] = {{IDC_TAB_RE7, L"Play", 48}, {IDC_NAV_CHAR, L"Character", 88}, {IDC_NAV_BAL, L"Balancing", 128}, {IDC_NAV_RULES, L"Rules", 168},
-        {IDC_NAV_SAVES, L"Saves", 208}, {IDC_TAB_BIORAND, L"BioRand 7", 248}, {IDC_SETTINGS, L"Settings", 288}, {IDC_TAB_RE8, L"Resident Evil 8", 344}};
+    const struct { int id; const wchar_t* text; int y; } menu[] = {{IDC_TAB_RE7, L"Play", 48}, {IDC_NAV_CHAR, L"Character", 88}, {IDC_NAV_CARD, L"Rank card", 128}, {IDC_NAV_BAL, L"Balancing", 168}, {IDC_NAV_RULES, L"Rules", 208},
+        {IDC_NAV_SAVES, L"Saves", 248}, {IDC_TAB_BIORAND, L"BioRand 7", 288}, {IDC_SETTINGS, L"Settings", 328}, {IDC_TAB_RE8, L"Resident Evil 8", 384}};
     for (const auto& m : menu) {
         put(m.id, 0, 6, m.y, kNavW - 12, 36);
         SetWindowTextW(GetDlgItem(g.hwnd, m.id), m.text);
@@ -922,6 +930,12 @@ Status demo_status() {
         st.lobby_rows.push_back(rows[i]);
         st.lobby_who.push_back(0);
         st.lobby_ids.push_back(i ? 1u : 0u);
+        // (13.129) two with cassettes of their own, the last one with an older launcher
+        ShownCard c;
+        if (i == 0) c = g_card.shown();
+        if (i == 1) c.have = true, c.rank = 3, c.minutes = 121 * 60, c.round = 27, c.worn = {"e26", "h100"}, c.tape = {0x5A1D1D, 0xF3E3C4, 0xD61F26, 0x20201F, "SWAMP TAPES vol. 3"};
+        if (i == 2) c.have = true, c.rank = 1, c.minutes = 90, c.worn = {"h1"}, c.tape = {0xE8E2D0, 0x2C3350, 0xF2C230, 0x6B7FC4, "property of Lucas"};
+        st.lobby_cards.push_back(c);
     }
     st.peer_active = here > 1;
     st.game_hooked = here > 1;

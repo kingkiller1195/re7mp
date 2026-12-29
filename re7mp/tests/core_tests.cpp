@@ -6137,6 +6137,7 @@ static void test_seed_lobby(const fs::path& tmp) {
     j2.stop();
 }
 #include "seed_share_tests.hpp"  // (13.66)
+#include "rank_card_tests.hpp"  // (13.129)
 
 // ---- (10.25) the top of the window: the VR box and the size of the bigger window (src/future_ui.hpp). They do nothing yet:
 // the checks are on what they SAY (the warning must be there, and must not promise anything), how the ini is read, and the arithmetic of the window.
@@ -7448,6 +7449,13 @@ int main() {
         test_ui_theme();  // the words of its page
         fs::remove_all(tmp);
         std::printf(g_failed ? "%d check(s) FAILED\n" : "BioRand checks passed\n", g_failed);
+        return g_failed ? 1 : 0;
+    }
+    if (std::getenv("RE7MP_ONLY_CARD")) {  // (13.129) the rank card (some seconds: three launchers in a mock lobby)
+        test_rank_card(tmp);
+        test_card_lobby(tmp);
+        fs::remove_all(tmp);
+        std::printf(g_failed ? "%d check(s) FAILED\n" : "rank card checks passed\n", g_failed);
         return g_failed ? 1 : 0;
     }
     if (std::getenv("RE7MP_ONLY_LABEL")) {  // quick run of the 12.16 label-only checks

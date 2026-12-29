@@ -482,6 +482,19 @@ void Engine::run() {
         if (old == minutes.end()) hours_send_now = true;  // somebody new: they get ours (and the host passes theirs on)
         minutes[whose] = m;
     };
+    // (13.129) the rank cards (rank_card.hpp), by the rules of the hours: everybody tells the host, the host tells everybody all of them, only the host speaks for others. At most once a second,
+    // else every 30 s (what goes to player 3 or 4 is not sent again when it is lost). An older launcher sends none and hands ours to its script, which knows no such kind and drops it.
+    std::map<uint64_t, ShownCard> cards;
+    Clock::time_point cards_sent_at{};
+    bool cards_send_now = true;
+    auto card_heard = [&](uint64_t from, const std::string& payload) {
+        uint64_t whose = 0;
+        ShownCard c;
+        if (!parse_card(payload, whose, c) || whose == lobby.self() || !lobby.has(whose) || (whose != from && from != lobby.host())) return;
+        ShownCard& old = cards[whose];
+        if (old != c) cards_send_now = true;
+        old = c;
+    };
     bool bug_in_ours = false;
     BugProgress bug_get, bug_put;  // (13.66) the files of a bug report: theirs to us, ours to them
     // (13.66) the host's seed goes to the others (seed_share.hpp): last in every pass, after the game's own packets
@@ -1238,6 +1251,8 @@ void Engine::run() {
                         seed_heard(from, xp);
                     } else if (xk == kMsgHours) {  // (13.88)
                         hours_heard(from, xp);
+                    } else if (xk == kMsgCard) {  // (13.129)
+                        card_heard(from, xp);
                     } else if (lobby.i_host() && lobby.has(from) && xk < 65000) {
                         // (13.30) step 4a: a script message from player 3 or 4. Taken once (they send it again until confirmed); a report ("up") goes to the
                         // host's script only, a world change ("fwd") to the host's script and on to the other joiners; anything else stays dropped
@@ -1426,6 +1441,26 @@ void Engine::run() {
                                 if (kv.first != id && (kv.first == lobby.self() || (lobby.i_host() && lobby.has(kv.first)))) send_one(id, kMsgHours, hours_text(kv.first, kv.second));
                     }
                 }
+                {   // (13.129) the rank cards
+                    ShownCard my;
+                    {
+                        std::lock_guard<std::mutex> g(mu_);
+                        my = my_card_;
+                    }
+                    if (my.have && cards[lobby.self()] != my) {
+                        if (cards[lobby.self()].tape != my.tape || cards[lobby.self()].worn != my.worn || cards[lobby.self()].rank != my.rank) cards_send_now = true;  // (the minutes alone can wait)
+                        cards[lobby.self()] = my;
+                    }
+                    if ((cards_send_now && now - cards_sent_at >= seconds(1)) || now - cards_sent_at >= seconds(30)) {
+                        cards_send_now = false;
+                        cards_sent_at = now;
+                        std::vector<uint64_t> to{lobby_peer_};
+                        if (steam_) for (uint64_t x : steam_->extra_ids()) to.push_back(x);
+                        for (uint64_t id : to)
+                            for (const auto& kv : cards)
+                                if (kv.second.have && kv.first != id && (kv.first == lobby.self() || (lobby.i_host() && lobby.has(kv.first)))) send_one(id, kMsgCard, card_text(kv.first, kv.second));
+                    }
+                }
                 if (!lobby.i_host()) send_one(lobby_peer_, kMsgRoster, kRosterHello);  // (13.24) "this exe takes rosters and kicks" (an older host's script drops it)
             }
             if (!st.remote_name.empty()) lobby.set_name(lobby_peer_, st.remote_name);  // (13.27) not blanked while the new one's name is on its way
@@ -1443,6 +1478,8 @@ void Engine::run() {
             // (12.117) the launcher lists the players one per row (the host first)
             st.lobby_rows.clear();
             st.lobby_who.clear();
+            st.lobby_cards.clear();  // (13.129)
+            for (auto it = cards.begin(); it != cards.end();) it = it->first != lobby.self() && !lobby.has(it->first) ? cards.erase(it) : std::next(it);
             for (auto it = minutes.begin(); it != minutes.end();) it = it->first != lobby.self() && !lobby.has(it->first) ? minutes.erase(it) : std::next(it);  // (13.88)
             st.lobby_ids.clear();  // (13.24) the same order: who a row's Kick removes (0 = no Kick on that row)
             st.seed_text.clear();  // (13.55)
@@ -1472,6 +1509,8 @@ void Engine::run() {
                     if (const auto h = minutes.find(m.id); h != minutes.end()) row += "\t" + hours_shown(h->second);  // (13.88) the third column
                     st.lobby_rows.push_back(row);
                     st.lobby_who.push_back(steam_ && !ip_lobby ? m.id : 0);
+                    const auto card = cards.find(m.id);  // (13.129)
+                    st.lobby_cards.push_back(card != cards.end() ? card->second : ShownCard{});
                     st.lobby_ids.push_back((lobby.i_host() && m.id != lobby.self()) ? m.id : 0);
                 }
             }
@@ -1513,6 +1552,10 @@ void Engine::run() {
             st.lobby_line = "You (host), Ethan's friend";
             st.lobby_rows = {"You\tHost", "Ethan's friend (test bot)\tJoined"};
             st.lobby_who = {0, 0};
+            {   // (13.129) Ethan's friend has no card
+                std::lock_guard<std::mutex> g(mu_);
+                st.lobby_cards = {my_card_, ShownCard{}};
+            }
         }
         if (my_account != 0 && save_sync_on) {
             if (!reachable) {
@@ -2330,6 +2373,8 @@ void Engine::run() {
                                 seed_heard(lobby_peer_, m_payload);
                             } else if (m_kind == kMsgHours) {  // (13.88) exe to exe
                                 hours_heard(lobby_peer_, m_payload);
+                            } else if (m_kind == kMsgCard) {  // (13.129) exe to exe
+                                card_heard(lobby_peer_, m_payload);
                             } else if (m_kind == kMsgKick) {  // (13.24) exe to exe: the host removed someone (only the one named stops)
                                 uint64_t kid = 0;
                                 if (parse_kick(m_payload, kid) && kid == lobby.self() && !lobby.i_host()) {
