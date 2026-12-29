@@ -9,8 +9,8 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 29 Dec, Claude F (cloud session, no PC): 13.135 and 13.136 on the branch `claude/exciting-mccarthy-pel6mj`, NOT merged, NOT released: the code review, item box turns, shared crates, launcher. START HERE
-- HANDOFF_NOTES, 13.136 and 13.135; `docs/REVIEW_2026-12-29.md` (findings, ideas for the bug list, plans for the modes and the launcher). **Next:** the owner says whether it goes into `alpha`; then a session of two on it.
+### 29 Dec, Claude F (cloud session, no PC): 13.135 and 13.136 merged into `alpha` (the owner said yes), NOT released: the code review, item box turns, shared crates, launcher. START HERE
+- HANDOFF_NOTES, 13.136 and 13.135; `docs/REVIEW_2026-12-29.md` (findings, ideas for the bug list, plans for the modes and the launcher). **Next:** a session of two on it (what to look at first is in both entries), then alpha 93 if the owner says so.
 - Next free: 13.137, alpha 93 (ask), message kind 97, launcher message 65011.
 
 ### 29 Dec, Claude E: 13.129 to 13.134 = v0.13 alpha 92 (the owner said to release it): badges, rank card, own cassettes with finishes, stickers and character photos; counted only when seen, witness mark. START HERE
