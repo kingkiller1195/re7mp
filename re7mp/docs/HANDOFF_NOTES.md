@@ -1,5 +1,17 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.126 (29 Dec 2026): endless Nightmare: the mutated Marguerite's last phase is certain, she gets off edges
+
+Pushed, NOT released. The owner: "maybe we can force trigger her last phase at like 20000 health?"
+
+- **Last phase** (on all fours, `Em3600Think` mode 5): by itself it begins at `LastModeHealthRate` (0.25, here 0.2) and only out of mode 0 (`Goal.Last.precondition`), so not while she waited for a hole. Now it is set at 20 % at the latest, out of any mode. SEEN: set from mode 8 at 19500. It was also seen to begin by itself somewhere between 26000 and 22000; why above 20 % is not known.
+- **Correction to 13.125:** she does not fall because of the hole mode; `Em3600ActionController.fallLongTime` switches it on AFTER she fell. WHY she falls through the floor is not known. Her 90 s warp timer (`WarpTimeSec`) is off now, and she still fell twice in 113 s of her normal phase (at -17.9, 16.5 and -15.3, 17.6); not once in 3 minutes of the last one. Both times `M.rescue` put her back. The x1.6 speed was not tried as the cause.
+- **Edges** (`M.unhook`, both Marguerites): on all fours she hung on the furniture for as long as the player stood still (wanted 13 to 18 m a second, did 0.08). 1.2 s on one spot while she is on her way: on to the next corner.
+- **A boss with her plain health:** seen after a test jump: 15000 instead of 100000, because her spawn point still had the mark of the visit before. The boss's mark is checked against her real number now.
+- **SEEN, one copy, no player at the keyboard:** my character moved to another place every 9 s, 113 s of the normal and 3 minutes of the last phase; she died, the wave let go of her and its last rush came.
+- **NOT tried:** a whole fight by a person with this script.
+- **Read next:** `endless.marguerite`: `last_phase`, `unhooked`, `rescued`.
+
 ## 13.125 (29 Dec 2026): endless Nightmare: the mutated Marguerite does not get lost any more
 
 Pushed, NOT released. The owner, in round 26 with 37961 of her health left: "bro where is she".
