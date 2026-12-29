@@ -2,7 +2,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 
 ## 13.141 (29 Dec 2026): the badges as molded medallions, two new names
 
-NOT released, only on the branch. Launcher only. The owner on the drawn badges: "I like the badges and the ideas behind them but they look too cartoony?", and on the versions shown: "the molded look the best".
+Released as v0.13 alpha 96 (29 Dec, the owner: "merge 13.141 into alpha and release alpha 96"). Launcher only. The owner on the drawn badges: "I like the badges and the ideas behind them but they look too cartoony?", and on the versions shown: "the molded look the best".
 
 - **The pictures (`tools/make_badges.py`, `data/badges/re7.png`, resource 301):** all 16 are made by our own script (shapes, noise, light), nothing from the game. One sheet, 4 in a row, 192 x 192 each, in the order of `badges()`: **a new badge goes to the end of both lists.** The old drawing code and `Badge.sign` are gone.
 - **`draw_medal` (`gui_card.inl`):** shrinks them itself (clean edges on any ground), keeps what it made, brightens earned ones (more when small), makes the grey one and the green tick. If the sheet could not be read, the place stays empty.
@@ -12,7 +12,7 @@ NOT released, only on the branch. Launcher only. The owner on the drawn badges: 
 
 ## 13.140 (29 Dec 2026): the creator's line on the tape, a pass for the creator of RE8 co-op
 
-NOT released, only on the branch. Launcher only. The owner: "the creator banner for me should be a line down from ready to start since you cant see it"; and to the maker of the RE8 co-op mod: "Do you want me to make one for 8 and give you one?" (the answer: yes).
+Released as v0.13 alpha 96 (29 Dec, the owner: "merge 13.141 into alpha and release alpha 96"). Launcher only. The owner: "the creator banner for me should be a line down from ready to start since you cant see it"; and to the maker of the RE8 co-op mod: "Do you want me to make one for 8 and give you one?" (the answer: yes).
 
 - **The line (`draw_tape`, `TapeLook.title`):** in the lobby "Creator" stood behind "Ready to start  /  " and was cut off. It is a line of its own under it now, in gold. With a line of the player's own too there are four rows: they move a little closer and the label is a little longer.
 - **The second pass (`pass_kind`, `creator_pass.hpp`):** 1 = the creator of this mod, 2 = the creator of RE8 co-op ("RE8 creator"): the star, the title, every sticker, finish and picture, but NOT the Master tape and NOT the creator's protected name. Same private key, other words signed, so one cannot pass for the other. Launchers up to alpha 95 show that player's normal rank.
@@ -23,7 +23,7 @@ NOT released, only on the branch. Launcher only. The owner: "the creator banner 
 
 ## 13.139 (29 Dec 2026): the infected Zoe's photo on the Character page
 
-NOT released, only on the branch. The owner sent a picture of the card: "why does zoe look like this?" Her photo was taken much closer than the other 23, so the card cut off her mouth, neck and the crystals there. `photo_cut` (`character_card.hpp`): her strip is taken from the bottom of the photo; the very small pictures show all of it. The cut was looked at in a drawing of the same numbers, not in the launcher's own window.
+Released as v0.13 alpha 96 (29 Dec, the owner: "merge 13.141 into alpha and release alpha 96"). The owner sent a picture of the card: "why does zoe look like this?" Her photo was taken much closer than the other 23, so the card cut off her mouth, neck and the crystals there. `photo_cut` (`character_card.hpp`): her strip is taken from the bottom of the photo; the very small pictures show all of it. The cut was looked at in a drawing of the same numbers, not in the launcher's own window.
 - **Open:** she is pale, nearly see-through. Pale and with crystals is how End of Zoe has her (`em6800`); whether the story sets how far she is crystallised, and our copy misses it, is NOT known. Needs one screenshot of our body and one of the real Zoe near the start of End of Zoe. A photo from as far away as the others would be better too (`private-tests/twin`).
 
 ## 13.138 (29 Dec 2026): the tests that failed by chance (and the bug behind one of them), the BioRand seed kept with a co-op save, a connection log

@@ -2,6 +2,24 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 96
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 96. Only the launcher changed: the game plays as in alpha 95. Seen in the launcher's preview, not yet on a player's PC.
+
+**New look for the badges**
+
+- **All 16 badges are now old metal medallions with mold growing over them.** You keep every badge you earned, and they are still earned the same way.
+- **Two new names:** "Lantern out" is now "Lights out", and "Two of us" is now "Just the two of us".
+- Badges you have not earned are grey, and a badge your friend saw you earn still has the green tick.
+
+**Also changed**
+
+- **Lobby:** the creator's title has a line of its own on the cassette. It was cut off behind "Ready to start".
+- **The creator of the Resident Evil 8 co-op mod** can have a title of their own: "RE8 creator".
+- **Character page:** the picture of the infected Zoe shows her whole face. It was cut off at the mouth.
+
+**Please try:** open the Rank card page and look at a friend's card in the lobby. If a badge is missing, blurred or has a wrong edge, send a picture and tell us your Windows display scale.
+
 ## v0.13 alpha 95
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 95. A small release on top of alpha 94, so read its notes too (21 against each other, Endless Nightmare for two). **Not played yet**, so please tell us if something is off.
