@@ -94,6 +94,7 @@ constexpr int kFriendResourceId = 105;    // (12.157) Ethan's friend (addons/fri
 constexpr int kVrResourceId = 106;        // (13.36) the VR add-on (addons/vr.lua), see app.rc: the "VR support" box puts it in and takes it out
 constexpr int kProbeResourceId = 104;     // (12.54) the developer probe (tools/probes/re7mp_probe.lua), see app.rc
 constexpr int kModelsResourceId = 103;    // (10.13) the full character models (a zip, made by tools/pack_models.py), see app.rc
+constexpr int kPictureResourceId = 201;   // (13.132) the characters' pictures, in the order of pictures() (rank_card.hpp)
 constexpr int kIconResourceId = 1;        // (10.13) the program's icon, see app.rc
 constexpr UINT_PTR kTimerId = 1;
 
@@ -219,8 +220,12 @@ enum : int {
     IDC_TAPE_USE2 = 1602,
     IDC_TAPE_SAVE2 = 1603,
     IDC_EXTRA_NOTE = 1604,
-    IDC_FIGURE = 1605,
-    IDC_FIGURE_NOTE = 1606,
+    IDC_CARD_TAB4 = 1640,    // (13.132) the characters' pictures
+    IDC_TAPE_BIG3 = 1641,
+    IDC_TAPE_USE3 = 1642,
+    IDC_TAPE_SAVE3 = 1643,
+    IDC_PIC_NOTE = 1644,
+    IDC_PIC = 1650,          // ... 1650 (none) to 1674
     IDC_FINISH_HEAD = 1607,
     IDC_STICKER_HEAD = 1608,
     IDC_FINISH = 1610,       // ... 1610 to 1619
@@ -2008,11 +2013,11 @@ void draw_owner_button(const DRAWITEMSTRUCT* d) {
     if (own == IDC_START) return draw_start(d);
     if (own == IDC_WIN_MIN || own == IDC_WIN_MAX || own == IDC_WIN_CLOSE) return draw_bar_button(d);
     if (draw_card_item(d)) return;  // (13.129)
-    const bool card_tab = own == IDC_CARD_TAB1 || own == IDC_CARD_TAB2 || own == IDC_CARD_TAB3;
+    const bool card_tab = own == IDC_CARD_TAB1 || own == IDC_CARD_TAB2 || own == IDC_CARD_TAB3 || own == IDC_CARD_TAB4;
     const bool bal_tab = card_tab || d->CtlID == IDC_BAL_TAB_PRESETS || d->CtlID == IDC_BAL_TAB_ADV || d->CtlID == IDC_BAL_TAB_BOSS || d->CtlID == IDC_BAL_TAB_SUP || d->CtlID == IDC_BAL_TAB_DLC;  // (13.55)
     if (!bal_tab) return draw_plain_button(d);
     const bool tab = d->CtlID == IDC_TAB_RE7 || d->CtlID == IDC_TAB_RE8 || d->CtlID == IDC_TAB_BIORAND || bal_tab;
-    const int tab_page = card_tab ? (own == IDC_CARD_TAB2 ? kPageTape : own == IDC_CARD_TAB3 ? kPageExtras : kPageCard) : bal_tab ? (d->CtlID == IDC_BAL_TAB_ADV ? kPageBalAdvanced : d->CtlID == IDC_BAL_TAB_BOSS ? kPageBalBosses : d->CtlID == IDC_BAL_TAB_SUP ? kPageBalSupplies : d->CtlID == IDC_BAL_TAB_DLC ? kPageBalDlcs : kPageBalPresets) : d->CtlID == IDC_TAB_RE8 ? 2 : d->CtlID == IDC_TAB_BIORAND ? 3 : 1;
+    const int tab_page = card_tab ? (own == IDC_CARD_TAB2 ? kPageTape : own == IDC_CARD_TAB4 ? kPagePics : own == IDC_CARD_TAB3 ? kPageExtras : kPageCard) : bal_tab ? (d->CtlID == IDC_BAL_TAB_ADV ? kPageBalAdvanced : d->CtlID == IDC_BAL_TAB_BOSS ? kPageBalBosses : d->CtlID == IDC_BAL_TAB_SUP ? kPageBalSupplies : d->CtlID == IDC_BAL_TAB_DLC ? kPageBalDlcs : kPageBalPresets) : d->CtlID == IDC_TAB_RE8 ? 2 : d->CtlID == IDC_TAB_BIORAND ? 3 : 1;
     const ui_theme::Game game = ui_theme::game_of_page(tab_page);
     const bool shown = tab && g.page == tab_page;
     const bool red = game == ui_theme::Game::BioRand;  // the BioRand menu: red when shown, a red frame when not
@@ -5567,7 +5572,7 @@ void refresh_status() {
         for (const auto& r : st.lobby_rows) all += widen(r) + L"\n";
         for (uint64_t id : st.lobby_who) all += widen(std::to_string(id)) + L";";  // (13.88)
         for (const auto& c : st.lobby_cards) {  // (13.129) not the minutes: they are only on the card's own page
-            all += L"/" + (c.have ? std::to_wstring(c.rank) + widen(tape_colours(c.tape) + c.tape.line + "|" + std::to_string(c.tape.finish) + "." + std::to_string(c.tape.sticker) + "." + c.who) : std::wstring());
+            all += L"/" + (c.have ? std::to_wstring(c.rank) + widen(tape_colours(c.tape) + c.tape.line + "|" + std::to_string(c.tape.finish) + "." + std::to_string(c.tape.sticker) + "." + c.tape.pic) : std::wstring());
             for (const auto& k : c.worn) all += widen(k) + (c.marked(k) ? L"*" : L".");
         }
         g_slot_cards = st.running ? st.lobby_cards : std::vector<ShownCard>{};
@@ -6039,17 +6044,21 @@ void create_controls() {
     SendDlgItemMessageW(g.hwnd, IDC_TAPE_LINE, EM_LIMITTEXT, kTapeLineMax, 0);
     make(L"STATIC", L"", 0, 0, 0, 0, 10, 10, IDC_TAPE_HEAD);
     make(L"STATIC", L"", 0, 0, 0, 0, 10, 10, IDC_CARD_HINT);
-    make(L"STATIC", L"Keep this window open while you play: it counts only what it sees.", 0, 0, 0, 0, 10, 10, IDC_CARD_NOTE);
+    make(L"STATIC", L"It counts only while this window is open.", 0, 0, 0, 0, 10, 10, IDC_CARD_NOTE);
     for (int i = 0; i < static_cast<int>(kTapesMax); ++i) make(L"BUTTON", (L"Saved tape " + std::to_wstring(i + 1)).c_str(), BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_TAPE + i);
     make(L"BUTTON", L"Use this tape", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_TAPE_USE);
     make(L"BUTTON", L"Save as a new tape", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_TAPE_SAVE);
     make(L"BUTTON", L"Delete", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_TAPE_DEL);
     make(L"BUTTON", L"Show the other players' tapes", BS_AUTOCHECKBOX | tab, 0, 0, 0, 10, 10, IDC_OTHER_TAPES);
+    make(L"BUTTON", L"Pictures", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_CARD_TAB4);  // (13.132)
+    make(L"STATIC", L"", SS_OWNERDRAW, 0, 0, 0, 10, 10, IDC_TAPE_BIG3);
+    make(L"STATIC", L"", 0, 0, 0, 0, 10, 10, IDC_PIC_NOTE);
+    make(L"BUTTON", L"Use this tape", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_TAPE_USE3);
+    make(L"BUTTON", L"Save as a new tape", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_TAPE_SAVE3);
+    for (int i = 0; i <= static_cast<int>(pictures().size()); ++i) make(L"BUTTON", (L"Picture: " + (i ? widen(pictures()[static_cast<size_t>(i - 1)].name) : std::wstring(L"none"))).c_str(), BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_PIC + i);
     make(L"BUTTON", L"Extras", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_CARD_TAB3);  // (13.131)
     make(L"STATIC", L"", SS_OWNERDRAW, 0, 0, 0, 10, 10, IDC_TAPE_BIG2);
     make(L"STATIC", L"", 0, 0, 0, 0, 10, 10, IDC_EXTRA_NOTE);
-    make(L"BUTTON", L"Show my character on the tape", BS_AUTOCHECKBOX | tab, 0, 0, 0, 10, 10, IDC_FIGURE);
-    make(L"STATIC", L"The one you picked on the Character page stands between the reels, for everybody in the lobby. Who has a picture of their own for that character (the folder \"portraits\") sees that picture instead.", 0, 0, 0, 0, 10, 10, IDC_FIGURE_NOTE);
     make(L"STATIC", L"Finishes", 0, 0, 0, 0, 10, 10, IDC_FINISH_HEAD);
     make(L"STATIC", L"Stickers", 0, 0, 0, 0, 10, 10, IDC_STICKER_HEAD);
     for (int i = 0; i < static_cast<int>(finishes().size()); ++i) make(L"BUTTON", (L"Finish: " + widen(finishes()[static_cast<size_t>(i)].name)).c_str(), BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_FINISH + i);
@@ -6088,7 +6097,7 @@ void show_page(int page, bool refresh) {
     g.page = page;
     for (const auto& it : g_items) {
         if (it.page == 0) continue;
-        const bool here = it.page == page || (it.page == kPageBalBoth && (page == kPageBalPresets || page == kPageBalAdvanced || page == kPageBalBosses || page == kPageBalSupplies || page == kPageBalDlcs)) || (it.page == kPageCardBoth && (page == kPageCard || page == kPageTape || page == kPageExtras));  // (13.55, 13.129)
+        const bool here = it.page == page || (it.page == kPageBalBoth && (page == kPageBalPresets || page == kPageBalAdvanced || page == kPageBalBosses || page == kPageBalSupplies || page == kPageBalDlcs)) || (it.page == kPageCardBoth && (page == kPageCard || page == kPageTape || page == kPageExtras || page == kPagePics));  // (13.55, 13.129)
         ShowWindow(it.hw, here ? SW_SHOW : SW_HIDE);
     }
     if (page == 2 && g_host_os != HostOs::Linux) {  // the Steam launch option is a Linux / SteamOS step: nothing of it is shown on Windows
@@ -6332,7 +6341,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 }
                 return 0;
             }
-            if (((id >= IDC_NAV_CARD && id < 1400) || (id >= IDC_CARD_TAB3 && id < IDC_STICKER + 20)) && card_command(id, HIWORD(wp))) return 0;  // (13.129)
+            if (((id >= IDC_NAV_CARD && id < 1400) || (id >= IDC_CARD_TAB3 && id < IDC_PIC + 40)) && card_command(id, HIWORD(wp))) return 0;  // (13.129)
             switch (id) {
                 case IDC_BROWSE:
                 case IDC_DETECT: {  // (13.14) the folder just picked gets this launcher's script too

@@ -1,5 +1,4 @@
-// (13.131, docs/BADGES.md) WHAT POINTS UNLOCK, drawn: the finishes of a cassette, the stickers, and the figure of the chosen character. Included by gui_card.inl. No pictures of the games are in here: everything
-// is plain shapes; only the player's own picture of a character (the folder "portraits") takes the figure's place, on their own screen.
+// (13.131, docs/BADGES.md) WHAT POINTS UNLOCK, drawn: the finishes of a cassette, the stickers, and the characters' pictures. Included by gui_card.inl.
 
 // The plastic's colour under a finish (the names beside the reels and the glass are matched to it)
 uint32_t finish_base(int finish, uint32_t body, uint32_t behind) {
@@ -77,7 +76,7 @@ void paint_finish(HDC big, int finish, int w, int h, int k, double u, uint32_t b
     RestoreDC(big, keep);
 }
 
-// The simple shapes in a square of 100 x 100 units, for the stickers and the figures
+// The simple shapes in a square of 100 x 100 units, for the stickers
 struct Pen100 {
     HDC dc;
     int left, top;
@@ -122,69 +121,21 @@ void draw_sticker(HDC dc, int x, int y, int size, int which, uint32_t behind, bo
     });
 }
 
-// ---- THE FIGURE: head and shoulders of a character, cut out of white paper
-enum FigureHair { kBald, kShort, kLong, kCap, kHood, kHelmet, kBeret, kMolded };
-enum FigureMore : unsigned { kGlasses = 1, kBeard = 2, kGasMask = 4, kVest = 8, kBig = 16, kBladeArm = 32, kDirt = 64, kAsk = 128 };
-struct Figure { const char* key; int hair; uint32_t hair_c, skin, clothes; unsigned more; };
-const Figure& figure_of(const std::string& key) {
-    static const Figure all[] = {
-        {"auto", kBald, 0, 0x7C828C, 0x565B64, kAsk},
-        {"ethan", kShort, 0x6B5138, 0xE3B998, 0xB9A888, 0}, {"mia", kLong, 0x2A201B, 0xE6C0A4, 0x4C5A52, 0}, {"clancy", kCap, 0x2D3A4A, 0xD9AE8C, 0x5B6B3A, kBeard}, {"pete", kShort, 0x8A6A44, 0xE3B998, 0x3F5F87, kGlasses},
-        {"andre", kShort, 0x2B211C, 0xD2A27E, 0x7C3B32, kBeard}, {"chris", kShort, 0x3A2B20, 0xD9AE8C, 0x2E3B34, kVest}, {"zoe", kShort, 0x2E211B, 0xE0B596, 0x8C8B7E, 0}, {"joe", kShort, 0xB9B5AB, 0xCF9F7C, 0x5C4A35, kBeard},
-        {"jack", kBald, 0xA9A59B, 0xD8AA88, 0xC2A24E, kGlasses | kBeard}, {"marguerite", kLong, 0x3B332E, 0xD9B79E, 0x8A5A5F, 0}, {"zoe_infected", kLong, 0xD9DBD5, 0xC6C9C0, 0x8E938A, kDirt}, {"eveline", kLong, 0xC9C7C0, 0xD5BFAE, 0x5A5566, kGlasses},
-        {"lucas", kHood, 0x6E6A58, 0xDDB496, 0x6E6A58, 0}, {"alan", kShort, 0x4B3A2B, 0xE3B998, 0x35404C, kVest}, {"deputy", kCap, 0x4A3F2C, 0xDDB08E, 0xA58D5A, 0}, {"jack_saw", kBald, 0xA9A59B, 0xC79A7C, 0x9A7A38, kGlasses | kBeard | kDirt},
-        {"beret", kBeret, 0xA3242A, 0xD9AE8C, 0x3C4336, 0}, {"worker", kHelmet, 0xE0B02E, 0x3A3D42, 0x59636E, kGasMask}, {"crew", kShort, 0x3A2B20, 0xDDB08E, 0xD9742B, 0}, {"crew_dirty", kShort, 0x2B211C, 0xB98F70, 0x8E5226, kDirt},
-        {"soldier", kHelmet, 0x23272C, 0x2B2F35, 0x2F353C, kGasMask | kVest}, {"molded", kMolded, 0, 0x14160F, 0x1D2018, 0}, {"molded_blade", kMolded, 0, 0x14160F, 0x1D2018, kBladeArm}, {"molded_fat", kMolded, 0, 0x191B12, 0x23261B, kBig}};
-    for (const auto& f : all) if (key == f.key) return f;
-    return all[0];
-}
-void draw_figure(HDC big, int left, int top, int side, const std::string& key) {
-    if (side < 4) return;
-    const BannerArt* art = key == "auto" ? nullptr : &portrait(key);
-    if (art && art->ok()) {  // the player's own picture, on a white card
-        const int e = std::max(1, side / 20), in = side - 2 * e, cut = std::min(art->w, art->h), sx = (art->w - cut) / 2, sy = (art->h - cut) / 5;
-        fill_box(big, left, top, left + side, top + side, 0xFFFFFF);
-        BITMAPINFO bi{};
-        bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER), bi.bmiHeader.biWidth = art->w, bi.bmiHeader.biHeight = -art->h, bi.bmiHeader.biPlanes = 1, bi.bmiHeader.biBitCount = 32, bi.bmiHeader.biCompression = BI_RGB;
-        const double s = static_cast<double>(in) / cut;
-        const int keep = SaveDC(big);
-        IntersectClipRect(big, left + e, top + e, left + e + in, top + e + in);
-        SetStretchBltMode(big, HALFTONE);
-        StretchDIBits(big, left + e - static_cast<int>(sx * s), top + e - static_cast<int>(sy * s), static_cast<int>(art->w * s), static_cast<int>(art->h * s), 0, 0, art->w, art->h, art->px.data(), &bi, DIB_RGB_COLORS, SRCCOPY);
-        RestoreDC(big, keep);
-        return;
-    }
-    const Figure& f = figure_of(key);
-    const Pen100 p{big, left, top, side / 100.0};
-    for (const bool paper : {true, false}) {  // first all of it a little bigger in white: the paper it is cut from
-        const double g0 = paper ? 5 : 0;
-        const auto c = [&](uint32_t col) { return paper ? 0xFFFFFFu : col; };
-        const double wide = f.more & kBig ? 46 : 36, hx = f.more & kBig ? 20 : 18;
-        if (f.hair == kLong) p.round(28 - g0, 14 - g0, 72 + g0, 72 + g0, 40, c(f.hair_c));
-        if (f.hair == kHood) p.round(25 - g0, 9 - g0, 75 + g0, 74 + g0, 48, c(f.hair_c));
-        if (f.more & kBladeArm) p.shape({{18, 88}, {4, 30}, {16, 22}, {32, 70}}, c(0x2B2E22), g0);
-        p.round(50 - wide - g0, 64 - g0, 50 + wide + g0, 112, 34, c(f.clothes));  // shoulders
-        p.round(42 - g0, 50, 58 + g0, 72, 8, c(shade(f.skin, -22)));              // neck
-        p.disc(50, 38, hx + g0, 23 + g0, c(f.skin));
-        if (f.hair == kMolded) for (const auto& q : {std::array<double, 3>{34, 26, 8}, {62, 22, 9}, {67, 44, 7}, {38, 54, 8}, {24, 72, 9}, {76, 72, 10}}) p.disc(q[0], q[1], q[2] + g0, q[2] * 0.8 + g0, c(0x23271B));
-        if (f.hair == kCap) p.round(30 - g0, 12 - g0, 70 + g0, 32 + g0, 24, c(f.hair_c)), p.round(27 - g0, 26 - g0, 73 + g0, 32 + g0, 6, c(shade(f.hair_c, -20)));
-        if (f.hair == kHelmet) p.round(28 - g0, 9 - g0, 72 + g0, 38 + g0, 38, c(f.hair_c));
-        if (f.hair == kBeret) p.shape({{30, 26}, {36, 13}, {62, 11}, {79, 21}, {76, 28}}, c(f.hair_c), std::max(g0, 1.0));
-        if (f.hair == kShort) p.round(31 - g0, 12 - g0, 69 + g0, 31 + g0, 26, c(f.hair_c));
-        if (paper) continue;
-        if (f.hair == kLong) p.round(33, 14, 67, 28, 20, f.hair_c);
-        if (f.hair == kShort) p.disc(32, 34, 3, 9, f.hair_c), p.disc(68, 34, 3, 9, f.hair_c);
-        if (f.hair == kBald && !(f.more & kAsk)) p.disc(32, 38, 3, 9, f.hair_c), p.disc(68, 38, 3, 9, f.hair_c);
-        if (f.more & kBeard) p.round(37, 48, 63, 62, 18, key == "jack" || key == "jack_saw" ? 0x8E8A80 : f.hair_c), p.round(43, 50, 57, 53, 3, shade(f.skin, -50));
-        if (f.more & kVest) p.round(30, 74, 70, 112, 10, shade(f.clothes, -20)), p.line(37, 68, 37, 100, 4, shade(f.clothes, 26)), p.line(63, 68, 63, 100, 4, shade(f.clothes, 26));
-        else if (f.hair != kMolded) p.shape({{42, 66}, {58, 66}, {50, 78}}, shade(f.skin, -8));
-        if (f.more & kAsk) { p.line(43, 32, 50, 26, 5, 0xFFFFFF), p.line(50, 26, 57, 32, 5, 0xFFFFFF), p.line(57, 32, 50, 42, 5, 0xFFFFFF), p.disc(50, 51, 3, 3, 0xFFFFFF); continue; }
-        if (f.more & kGasMask) { p.round(35, 34, 65, 60, 18, 0x15171A), p.disc(42, 39, 6, 6, 0x9FB4BD), p.disc(58, 39, 6, 6, 0x9FB4BD), p.disc(50, 55, 8, 8, 0x4B5058), p.disc(50, 55, 4, 4, 0x24272C); continue; }
-        if (f.hair == kMolded) { p.round(38, 42, 62, 57, 12, 0x3A0F10); for (int i = 0; i < 5; ++i) p.shape({{39 + i * 4.6, 42}, {43 + i * 4.6, 42}, {41 + i * 4.6, 50}}, 0xD9D3BE); continue; }
-        p.disc(42, 38, 2.6, 3, 0x1C1A17), p.disc(58, 38, 2.6, 3, 0x1C1A17);
-        if (!(f.more & kBeard)) p.line(45, 51, 55, 51, 2, shade(f.skin, -70));
-        if (f.more & kGlasses) for (const int at : {42, 58}) { p.line(at - 6, 34, at + 6, 34, 2, 0x2A2A2A), p.line(at - 6, 43, at + 6, 43, 2, 0x2A2A2A), p.line(at - 6, 34, at - 6, 43, 2, 0x2A2A2A), p.line(at + 6, 34, at + 6, 43, 2, 0x2A2A2A); }
-        if (f.more & kDirt) p.disc(60, 48, 5, 3, shade(f.skin, -50)), p.disc(40, 28, 4, 3, shade(f.skin, -44)), p.disc(34, 82, 9, 5, shade(f.clothes, -40)), p.disc(64, 90, 10, 5, shade(f.clothes, -44));
-        if (key == "marguerite") p.line(33, 28, 67, 28, 3, 0xC7B08A);
-    }
+// ---- (13.132) A CHARACTER'S PICTURE (data/portraits, or the player's own from the folder "portraits"), with the white edge of a photo. It fills the square; a face is near the top.
+void draw_picture(HDC to, int left, int top, int side, const std::string& key, bool open = true) {
+    const BannerArt& art = portrait(key);
+    if (side < 4 || !art.ok()) return;
+    const bool close = side < S(56) && art.w == 512 && art.h == 512;  // ours, very small: only the face
+    const int e = std::max(1, side / 22), in = side - 2 * e, cut = close ? 300 : std::min(art.w, art.h), sx = (art.w - cut) / 2, sy = close ? 34 : (art.h - cut) / 5;
+    fill_box(to, left, top, left + side, top + side, open ? 0xF4F1E8 : 0x4A4D54);
+    if (!open) return fill_box(to, left + e, top + e, left + e + in, top + e + in, 0x1B1C20);
+    BITMAPINFO bi{};
+    bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER), bi.bmiHeader.biWidth = art.w, bi.bmiHeader.biHeight = -art.h, bi.bmiHeader.biPlanes = 1, bi.bmiHeader.biBitCount = 32, bi.bmiHeader.biCompression = BI_RGB;
+    const double s = static_cast<double>(in) / cut;
+    const int keep = SaveDC(to);
+    IntersectClipRect(to, left + e, top + e, left + e + in, top + e + in);
+    SetStretchBltMode(to, HALFTONE);
+    SetBrushOrgEx(to, 0, 0, nullptr);
+    StretchDIBits(to, left + e - static_cast<int>(sx * s), top + e - static_cast<int>(sy * s), static_cast<int>(std::lround(art.w * s)), static_cast<int>(std::lround(art.h * s)), 0, 0, art.w, art.h, art.px.data(), &bi, DIB_RGB_COLORS, SRCCOPY);
+    RestoreDC(to, keep);
 }

@@ -20,7 +20,9 @@ fs::path find_library_hero(const fs::path& steam_root, uint32_t app_id) {
     return {};
 }
 
-BannerArt load_banner_art(const fs::path& file) {
+namespace {
+BannerArt load(const fs::path* file, const void* data, size_t size) {
+    IWICStream* mem = nullptr;  // (13.132)
     BannerArt art;
     IWICImagingFactory* factory = nullptr;
     IWICBitmapDecoder* decoder = nullptr;
@@ -28,7 +30,9 @@ BannerArt load_banner_art(const fs::path& file) {
     IWICFormatConverter* conv = nullptr;
     UINT w = 0, h = 0;
     if (SUCCEEDED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&factory))) &&
-        SUCCEEDED(factory->CreateDecoderFromFilename(file.c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnDemand, &decoder)) &&
+        SUCCEEDED(file ? factory->CreateDecoderFromFilename(file->c_str(), nullptr, GENERIC_READ, WICDecodeMetadataCacheOnDemand, &decoder)
+                       : FAILED(factory->CreateStream(&mem)) || FAILED(mem->InitializeFromMemory(static_cast<BYTE*>(const_cast<void*>(data)), static_cast<DWORD>(size)))
+                             ? E_FAIL : factory->CreateDecoderFromStream(mem, nullptr, WICDecodeMetadataCacheOnDemand, &decoder)) &&
         SUCCEEDED(decoder->GetFrame(0, &frame)) && SUCCEEDED(factory->CreateFormatConverter(&conv)) &&
         SUCCEEDED(conv->Initialize(frame, GUID_WICPixelFormat32bppBGR, WICBitmapDitherTypeNone, nullptr, 0.0, WICBitmapPaletteTypeCustom)) &&
         SUCCEEDED(conv->GetSize(&w, &h)) && w >= 64 && h >= 32 && w <= 8192 && h <= 8192) {
@@ -42,8 +46,13 @@ BannerArt load_banner_art(const fs::path& file) {
     if (conv) conv->Release();
     if (frame) frame->Release();
     if (decoder) decoder->Release();
+    if (mem) mem->Release();
     if (factory) factory->Release();
     return art;
 }
+}  // namespace
+
+BannerArt load_banner_art(const fs::path& file) { return load(&file, nullptr, 0); }
+BannerArt load_banner_art(const void* data, size_t size) { return load(nullptr, data, size); }
 
 }  // namespace re7mp

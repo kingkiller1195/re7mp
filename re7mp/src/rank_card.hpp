@@ -19,7 +19,6 @@
 #include <vector>
 
 #include "biorand_seed.hpp"  // sha256_hex
-#include "character.hpp"  // (13.131) the characters' keys
 #include "json_mini.hpp"
 #include "lobby.hpp"  // lobby_parse_u64
 #include "packet.hpp"  // valid_text
@@ -80,6 +79,20 @@ inline const std::vector<Extra>& stickers() {
     static const std::vector<Extra> v = {{"None", 0}, {"Key", 1}, {"Bandage", 3}, {"Crow", 5}, {"Fly", 8}, {"Hand", 10}, {"Lantern", 13}, {"Saw", 16}, {"Skull", 20}, {"Crown", 28}};
     return v;
 }
+// (13.132, the owner: "use pictures that you screenshot in the game", "do it for every model that we let them use as a character so they can use it as a reward") A photo of each character, taken in front of the
+// trailer (data/portraits, in the program as resources 201 and up in this order). key: character.hpp. Saved and sent by key.
+struct Picture { const char* key; const char* name; int points; };
+inline const std::vector<Picture>& pictures() {
+    static const std::vector<Picture> v = {{"ethan", "Ethan", 0}, {"mia", "Mia", 1}, {"pete", "Pete", 2}, {"clancy", "Clancy", 2}, {"andre", "Andre", 3}, {"deputy", "Deputy", 4}, {"alan", "Alan", 5}, {"crew", "Ship's crew", 6},
+        {"crew_dirty", "Filthy crew", 7}, {"worker", "Worker", 8}, {"zoe", "Zoe", 9}, {"beret", "Red beret", 10}, {"lucas", "Lucas", 11}, {"marguerite", "Marguerite", 12}, {"jack", "Jack", 13}, {"chris", "Chris", 14}, {"joe", "Joe", 15},
+        {"soldier", "Soldier", 17}, {"eveline", "Eveline", 19}, {"zoe_infected", "Infected Zoe", 21}, {"molded", "Molded", 23}, {"jack_saw", "Saw Jack", 26}, {"molded_blade", "Blade arm", 30}, {"molded_fat", "Fat Molded", 34}};
+    return v;
+}
+inline int picture_at(const std::string& key) {
+    for (size_t i = 0; i < pictures().size(); ++i) if (key == pictures()[i].key) return static_cast<int>(i);
+    return -1;
+}
+inline bool picture_open(const std::string& key, int points) { const int i = picture_at(key); return key.empty() || (i >= 0 && points >= pictures()[static_cast<size_t>(i)].points); }
 inline bool extra_open(const std::vector<Extra>& list, int i, int points) { return i >= 0 && i < static_cast<int>(list.size()) && points >= list[static_cast<size_t>(i)].points; }
 
 // ---- a cassette
@@ -87,8 +100,8 @@ struct Tape {
     uint32_t body = 0x0A0A0C, label = 0xEFE7D0, stripe = 0xF0982E, reel = 0x5A3F2C;  // (the plain tape everybody had before)
     std::string line;
     int finish = 0, sticker = 0;  // (13.131)
-    bool figure = false;          // the chosen character stands between the reels
-    bool operator==(const Tape& o) const { return body == o.body && label == o.label && stripe == o.stripe && reel == o.reel && line == o.line && finish == o.finish && sticker == o.sticker && figure == o.figure; }
+    std::string pic;              // (13.132) the picture between the reels, "" = none
+    bool operator==(const Tape& o) const { return body == o.body && label == o.label && stripe == o.stripe && reel == o.reel && line == o.line && finish == o.finish && sticker == o.sticker && pic == o.pic; }
     bool operator!=(const Tape& o) const { return !(*this == o); }
 };
 inline std::string tape_colours(const Tape& t) {
@@ -137,8 +150,7 @@ struct ShownCard {
     std::vector<std::string> seen;  // (13.130) which of them another launcher confirmed
     bool marked(const std::string& k) const { return std::find(seen.begin(), seen.end(), k) != seen.end(); }
     Tape tape;
-    std::string who;                // (13.131) the character of the figure, a key of character.hpp; "" = no figure
-    bool operator==(const ShownCard& o) const { return have == o.have && rank == o.rank && minutes == o.minutes && round == o.round && worn == o.worn && seen == o.seen && tape == o.tape && who == o.who; }
+    bool operator==(const ShownCard& o) const { return have == o.have && rank == o.rank && minutes == o.minutes && round == o.round && worn == o.worn && seen == o.seen && tape == o.tape; }
     bool operator!=(const ShownCard& o) const { return !(*this == o); }
 };
 // "card|1|<id>|<rank>|<minutes>|<round>|<badge,badge,badge>|<4 colours>[.<finish>.<sticker>.<character>]|<line>" (the line last: it may hold '|')
@@ -147,7 +159,7 @@ inline std::string card_text(uint64_t id, const ShownCard& c) {
     std::string w;
     for (size_t i = 0; i < c.worn.size() && i < kWornMax; ++i) w += (i ? "," : "") + c.worn[i] + (c.marked(c.worn[i]) ? "*" : "");
     return "card|1|" + std::to_string(id) + "|" + std::to_string(c.rank) + "|" + std::to_string(c.minutes) + "|" + std::to_string(c.round) + "|" + w + "|" + tape_colours(c.tape) +
-           (c.tape.finish || c.tape.sticker || !c.who.empty() ? "." + std::to_string(c.tape.finish) + "." + std::to_string(c.tape.sticker) + "." + c.who : "") + "|" + clean_tape_line(c.tape.line);
+           (c.tape.finish || c.tape.sticker || !c.tape.pic.empty() ? "." + std::to_string(c.tape.finish) + "." + std::to_string(c.tape.sticker) + "." + c.tape.pic : "") + "|" + clean_tape_line(c.tape.line);
 }
 inline bool parse_card(const std::string& s, uint64_t& id, ShownCard& out) {
     static const char kHead[] = "card|1|";
@@ -164,14 +176,14 @@ inline bool parse_card(const std::string& s, uint64_t& id, ShownCard& out) {
     ShownCard c;
     if (!lobby_parse_u64(f[0], id) || id == 0 || !lobby_parse_u64(f[1], r) || r >= kRanks || !lobby_parse_u64(f[2], m) || m > 10000000 || !lobby_parse_u64(f[3], e) || e > 100000) return false;
     if (!parse_tape_colours(f[5].substr(0, 24), c.tape)) return false;
-    if (f[5].size() > 24) {  // (13.131) a finish or sticker of a newer launcher, or one their rank cannot have, is left out; so is a character this one does not know
+    if (f[5].size() > 24) {  // (13.131) a finish or sticker of a newer launcher, or one their rank cannot have, is left out; so is a picture
         const size_t a = f[5].find('.', 25), b = a == std::string::npos ? a : f[5].find('.', a + 1);
         uint64_t fin = 0, st = 0;
         if (f[5][24] != '.' || b == std::string::npos || !lobby_parse_u64(f[5].substr(25, a - 25), fin) || !lobby_parse_u64(f[5].substr(a + 1, b - a - 1), st)) return false;
         const int most = r + 1 < kRanks ? rank_from(static_cast<int>(r) + 1) - 1 : 1000000;
         if (fin < finishes().size() && extra_open(finishes(), static_cast<int>(fin), most)) c.tape.finish = static_cast<int>(fin);
         if (st < stickers().size() && extra_open(stickers(), static_cast<int>(st), most)) c.tape.sticker = static_cast<int>(st);
-        if (const std::string who = f[5].substr(b + 1); character_valid(who)) c.who = who, c.tape.figure = true;
+        if (const std::string pic = f[5].substr(b + 1); picture_open(pic, most)) c.tape.pic = pic;
     }
     for (size_t i = 0; i < f[4].size() && c.worn.size() < kWornMax;) {
         const size_t end = std::min(f[4].find(',', i), f[4].size());
@@ -250,7 +262,6 @@ struct RankCard {
     std::vector<std::string> worn;
     Tape tape;                                  // the one the others see
     std::vector<Tape> saved;
-    std::string who = "auto";                   // (13.131) "Play as" of the launcher; not kept in this file
 
     int points() const {
         int p = 0;
@@ -378,7 +389,7 @@ struct RankCard {
         c.tape.line = clean_tape_line(tape.line);
         if (!extra_open(finishes(), tape.finish, points())) c.tape.finish = 0;  // (13.131)
         if (!extra_open(stickers(), tape.sticker, points())) c.tape.sticker = 0;
-        if (tape.figure) c.who = who;
+        if (!picture_open(tape.pic, points())) c.tape.pic.clear();
         return c;
     }
 
@@ -429,7 +440,7 @@ inline std::string card_sum(const std::string& body) {
     return sha256_hex(reinterpret_cast<const uint8_t*>(s.data()), s.size());
 }
 inline std::string card_file_text(const RankCard& c) {
-    const auto tape = [](const Tape& t) { return "[\"" + tape_colours(t) + "\"," + card_quote(clean_tape_line(t.line)) + "," + std::to_string(t.finish) + "," + std::to_string(t.sticker) + "," + (t.figure ? "1" : "0") + "]"; };
+    const auto tape = [](const Tape& t) { return "[\"" + tape_colours(t) + "\"," + card_quote(clean_tape_line(t.line)) + "," + std::to_string(t.finish) + "," + std::to_string(t.sticker) + "," + card_quote(t.pic) + "]"; };
     std::string b = "{\"v\":1,\"earned\":{";
     bool first = true;
     for (const auto& e : c.earned) b += (first ? "" : ",") + card_quote(e.first) + ":" + card_quote(e.second), first = false;
@@ -457,7 +468,7 @@ inline bool parse_card_file(const std::string& text, RankCard& out) {
     const auto tape = [](const mini::Value& t, Tape& x) {
         if (t.type != T::Arr || (t.arr.size() != 2 && t.arr.size() != 5) || !parse_tape_colours(t.arr[0].str, x)) return false;
         x.line = clean_tape_line(t.arr[1].str);
-        if (t.arr.size() == 5) x.finish = json_int(&t.arr[2], 0, static_cast<int>(finishes().size()) - 1, 0), x.sticker = json_int(&t.arr[3], 0, static_cast<int>(stickers().size()) - 1, 0), x.figure = json_int(&t.arr[4], 0, 1, 0) == 1;
+        if (t.arr.size() == 5) x.finish = json_int(&t.arr[2], 0, static_cast<int>(finishes().size()) - 1, 0), x.sticker = json_int(&t.arr[3], 0, static_cast<int>(stickers().size()) - 1, 0), x.pic = picture_at(t.arr[4].str) >= 0 ? t.arr[4].str : std::string();
         return true;
     };
     RankCard r;

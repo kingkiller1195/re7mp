@@ -1,5 +1,17 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.132 (29 Dec 2026): photos of the characters as rewards, instead of the drawn figures
+
+Pushed, NOT released. The owner: "just use pictures that you screenshot in the game", "do it for every model that we let them use as a character so they can use it as a reward", "use outside the trailer to photograph".
+
+- **24 photos** (`data/portraits/<key>.jpg`, 512 x 512, 1.1 MB in all), each character of the Character page and the three locked Molded, taken in one private test copy in front of the trailer (`private-tests/twin`: `studio.py`, `studio.lua`, `cast.sh`, `crop.py`). In the exe as resources 201 to 224, in the order of `pictures()` (`rank_card.hpp`): a new character needs a photo, a line there and one in `app.rc` (a test asks for the line).
+- **Fourth tab "Pictures":** unlocked by points, Ethan 0 to fat Molded 34. The chosen one is between the reels, for everybody in the lobby. It no longer follows "Play as". A very small one shows only the face.
+- **The Character page** shows the photos too; a player's own picture (folder "portraits") still comes first, on their own screen.
+- **Until now the launcher carried no pictures of the game** (it did carry the character models). This is the owner's decision.
+- The drawn figures of 13.131 are gone. The card's line and file have the picture's key where the figure was.
+- **The zig build works** with 13.129 to 13.132 and was looked at in the preview.
+- **NOT tried:** a new launcher among real players, RE7 with this build in play.
+
 ## 13.131 (29 Dec 2026): what points unlock: finishes, stickers; and the character's figure
 
 Pushed, NOT released. The owner: "add special tape colours and stickers that unlock with points, maybe a cutout of characters for showing selected characters". Launcher only (in the script just the build number).
@@ -10,7 +22,7 @@ Pushed, NOT released. The owner: "add special tape colours and stickers that unl
 - A label's line is 72 bytes at the most now (24 characters, but 18 emojis).
 - The lobby says the rank without "Joined /" in front (a sticker needs the room). The reels turn only while the launcher is the window in front: 6.8 % of one core with four tapes, 0.0 % behind another window.
 - **SEEN** in the preview: all figures, finishes and stickers, a locked one refused, the lobby. **Tests:** `RE7MP_ONLY_CARD=1 re7mp_tests`.
-- **NOT tried:** a figure from an own picture, real players, RE7. **The zig build (what a release is made with) was not tried for 13.129 to 13.131: do it before the next alpha** (`pip install ziglang`, see 13.117).
+- **NOT tried:** a figure from an own picture, real players, RE7. (The zig build: done with 13.132.)
 
 ## 13.130 (29 Dec 2026): badges count only what the launcher saw, and a witness mark
 

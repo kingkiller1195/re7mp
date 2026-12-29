@@ -14,7 +14,7 @@ A new tape in the menu, "Rank card", under "Character". Two tabs:
 On the Play page each player's place in the lobby becomes their own tape: colours, label line, rank and worn badges. Clicking a tape shows that player's card.
 
 ## What points unlock (13.131)
-The tab "Extras": six finishes and nine stickers, by points (numbers: `rank_card.hpp`, HANDOFF_NOTES 13.131). The figure of the chosen character on the tape is for everybody. Looks only, always.
+The tab "Extras": six finishes and nine stickers, by points (numbers: `rank_card.hpp`, HANDOFF_NOTES 13.131). The tab "Pictures" (13.132): a photo of each of the 24 characters, 0 to 34 points, stands between the reels. Looks only, always.
 
 ## The first badges (16)
 Points: bronze 1, silver 2, gold 4.

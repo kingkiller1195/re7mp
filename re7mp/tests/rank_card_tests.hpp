@@ -139,29 +139,31 @@ static void test_rank_card(const fs::path& tmp) {
     // the line for the others: the longest there can be still fits into a message
     c.together_s = 9.0e9, c.round = 100000, c.worn = {"h100", "h50", "e26"}, c.confirmed = {"h100", "h50", "e26"};
     for (const auto& b : badges()) c.earned[b.key] = "x";
-    c.tape = {0x1B2A24, 0xE4EFD8, 0x3E9B63, 0x8B3A2E, clean_tape_line(wide), 6, 9, true};
-    c.who = "zoe_infected";
+    c.tape = {0x1B2A24, 0xE4EFD8, 0x3E9B63, 0x8B3A2E, clean_tape_line(wide), 6, 9, "zoe_infected"};
     const std::string text = card_text(18446744073709551615ull, c.shown());
     CHECK(text.size() <= kMaxPayloadBytes && valid_payload(text));
     uint64_t id = 0;
     ShownCard s;
-    CHECK(parse_card(text, id, s) && id == 18446744073709551615ull && s == c.shown() && s.have && s.tape.finish == 6 && s.tape.sticker == 9 && s.who == "zoe_infected");
+    CHECK(parse_card(text, id, s) && id == 18446744073709551615ull && s == c.shown() && s.have && s.tape.finish == 6 && s.tape.sticker == 9 && s.tape.pic == "zoe_infected");
     CHECK(parse_card("card|1|7|2|90|12|e6*,zz9*,e6,h1|0A0A0CEFE7D0F0982E5A3F2C|a|b", id, s) && id == 7 && s.rank == 2 && s.minutes == 90 && (s.worn == std::vector<std::string>{"e6", "h1"}) && s.tape.line == "a|b" && s.marked("e6") && !s.marked("h1"));
     CHECK(parse_card("card|1|7|0|0|0||0A0A0CEFE7D0F0982E5A3F2C|", id, s) && s.worn.empty() && s.tape == Tape{});
     for (const char* bad : {"", "card|1|", "card|2|7|0|0|0||0A0A0CEFE7D0F0982E5A3F2C|", "card|1|0|0|0|0||0A0A0CEFE7D0F0982E5A3F2C|", "card|1|7|5|0|0||0A0A0CEFE7D0F0982E5A3F2C|", "card|1|7|0|-1|0||0A0A0CEFE7D0F0982E5A3F2C|",
                             "card|1|7|0|0|0||0A0A0CEFE7D0F0982E5A3F2|", "card|1|7|0|0|0||0A0A0CEFE7D0F0982E5A3FXX|", "card|1|7|0|0|0|", "hours|1|7|90"})
         CHECK(!parse_card(bad, id, s));
     // (13.131) finishes, stickers, the figure
-    CHECK(parse_card("card|1|7|4|0|0||0A0A0CEFE7D0F0982E5A3F2C.6.9.jack|x", id, s) && s.tape.finish == 6 && s.tape.sticker == 9 && s.who == "jack" && s.tape.figure && s.tape.line == "x");
-    CHECK(parse_card("card|1|7|1|0|0||0A0A0CEFE7D0F0982E5A3F2C.6.3.|x", id, s) && s.tape.finish == 0 && s.tape.sticker == 3 && s.who.empty() && !s.tape.figure);  // a Guest has no gold
-    CHECK(parse_card("card|1|7|4|0|0||0A0A0CEFE7D0F0982E5A3F2C.99.99.nobody|x", id, s) && s.tape.finish == 0 && s.tape.sticker == 0 && s.who.empty());
+    CHECK(parse_card("card|1|7|4|0|0||0A0A0CEFE7D0F0982E5A3F2C.6.9.jack|x", id, s) && s.tape.finish == 6 && s.tape.sticker == 9 && s.tape.pic == "jack" && s.tape.line == "x");
+    CHECK(parse_card("card|1|7|1|0|0||0A0A0CEFE7D0F0982E5A3F2C.6.3.jack|x", id, s) && s.tape.finish == 0 && s.tape.sticker == 3 && s.tape.pic.empty());  // a Guest has no gold
+    CHECK(parse_card("card|1|7|4|0|0||0A0A0CEFE7D0F0982E5A3F2C.99.99.nobody|x", id, s) && s.tape.finish == 0 && s.tape.sticker == 0 && s.tape.pic.empty());
     for (const char* bad : {"card|1|7|4|0|0||0A0A0CEFE7D0F0982E5A3F2C.6.9|x", "card|1|7|4|0|0||0A0A0CEFE7D0F0982E5A3F2C.a.9.jack|x", "card|1|7|4|0|0||0A0A0CEFE7D0F0982E5A3F2C6.9.jack|x", "card|1|7|4|0|0||0A0A0CEFE7D0F0982E5A3F2C.|x"}) CHECK(!parse_card(bad, id, s));
     {
         RankCard k;
-        k.tape.finish = 6, k.tape.sticker = 1, k.tape.figure = true, k.who = "mia";
-        CHECK(k.shown().tape.finish == 0 && k.shown().tape.sticker == 0 && k.shown().who == "mia");  // no points: whatever the file says
+        k.tape.finish = 6, k.tape.sticker = 1, k.tape.pic = "mia";
+        CHECK(k.shown().tape.finish == 0 && k.shown().tape.sticker == 0 && k.shown().tape.pic.empty());  // no points: whatever the file says
         k.earned["fin"] = "x";
-        CHECK(k.shown().tape.finish == 0 && k.shown().tape.sticker == 1);
+        CHECK(k.shown().tape.finish == 0 && k.shown().tape.sticker == 1 && k.shown().tape.pic == "mia");
+        for (const auto& c : character_choices()) CHECK(std::string(c.key) == "auto" || picture_at(c.key) >= 0);  // every character has a picture
+        for (const auto& p : pictures()) CHECK(character_valid(p.key) && p.points <= 39);
+        CHECK(pictures().size() + 1 == character_choices().size() && !picture_open("nobody", 99) && picture_open("", 0));
         for (const auto* list : {&finishes(), &stickers()}) for (size_t i = 0; i < list->size(); ++i) CHECK((*list)[i].points <= 39 && (i == 0 ? (*list)[i].points == 0 : (*list)[i].points > (*list)[i - 1].points));
     }
     // the file: kept, damaged, edited
@@ -169,7 +171,7 @@ static void test_rank_card(const fs::path& tmp) {
     fs::create_directories(file.parent_path());
     RankCard r;
     CHECK(load_card(file, r) == CardLoad::New);
-    c.saved = {c.tape, {1, 2, 3, 4, "quote \" and \\ back", 2, 0, false}, Tape{}};
+    c.saved = {c.tape, {1, 2, 3, 4, "quote \" and \\ back", 2, 0, "jack"}, Tape{}};
     c.speedrun_s = 15000.5;
     CHECK(save_card(file, c) && load_card(file, r) == CardLoad::Good);
     CHECK(r.earned == c.earned && r.together_s == c.together_s && r.round == c.round && r.worn == c.worn && r.tape == c.tape && r.saved == c.saved && std::fabs(r.speedrun_s - c.speedrun_s) < 0.01);

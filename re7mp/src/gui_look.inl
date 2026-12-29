@@ -71,7 +71,7 @@ Heading heading_of(int page) {
         case 3: return {L"BioRand 7", L"randomizer"};
         case 4: return {L"Settings", L"folders and updates"};
         case kPageChar: return {L"Character", L"who you play as"};
-        case 14: case 15: case 17: return {L"Rank card", L"badges, your rank, your cassette"};  // (13.129, gui_card.inl)
+        case 14: case 15: case 17: case 18: return {L"Rank card", L"badges, your rank, your cassette"};  // (13.129, gui_card.inl)
         case 16: return {L"Player card", L"somebody in your lobby"};
         case kPageRules: return {L"Rules", L"death, revives, health bars"};
         case kPageSaves: return {L"Saves", L"your co-op saves"};
@@ -249,7 +249,7 @@ void draw_buffered(HDC to, const RECT& rc, Draw draw) {
 bool nav_here(int id) {
     switch (id) {
         case IDC_TAB_RE7: return g.page == 1 || g.page == 16;
-        case IDC_NAV_CARD: return g.page == 14 || g.page == 15 || g.page == 17;
+        case IDC_NAV_CARD: return g.page == 14 || g.page == 15 || g.page == 17 || g.page == 18;
         case IDC_NAV_CHAR: return g.page == kPageChar;
         case IDC_NAV_BAL: return balance_page(g.page);
         case IDC_NAV_RULES: return g.page == kPageRules;
@@ -393,7 +393,7 @@ void draw_slot(const DRAWITEMSTRUCT* d) {
     const ShownCard card = empty ? ShownCard{} : mine ? g_card.shown() : d->itemID < g_slot_cards.size() ? g_slot_cards[d->itemID] : ShownCard{};
     TapeLook t;
     t.empty = empty, t.kick = kick, t.name = name, t.state = state, t.hours = hours, t.pic = pic;
-    if (card.have && (mine || g_other_tapes)) t.t = card.tape, t.who = card.who, t.line = widen(card.tape.line);
+    if (card.have && (mine || g_other_tapes)) t.t = card.tape, t.line = widen(card.tape.line);
     if (card.have) t.worn = card.worn, t.marks = card.seen, t.state = (state == L"Joined" ? L"" : state + L"  /  ") + widen(rank_name(card.rank));  // (13.131: "Joined" says nothing, and a sticker needs the room)
     if (g.ui_running && !empty) t.turn = static_cast<double>(GetTickCount64() % 60000) / 420.0;
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
@@ -472,8 +472,8 @@ void draw_plain_button(const DRAWITEMSTRUCT* d) {  // every other button: the sy
     });
 }
 
-// ---- (13.111) THE PHOTO beside the character list, the owner: "for the character select we should have pictures for each character when you go over them". This program carries no
-// pictures of the games: it shows the player's own, from the folder "portraits" beside it (<key>.png or .jpg, the keys of character.hpp), else an evidence photo with a plain figure.
+// ---- (13.111) THE PHOTO beside the character list, the owner: "for the character select we should have pictures for each character when you go over them". It shows the
+// player's own, from the folder "portraits" beside it (<key>.png or .jpg, the keys of character.hpp), else ours (13.132: a photo taken in the game, resources 201 and up), else a plain figure.
 int g_char_hot = -1;  // the row the mouse is on
 fs::path portraits_dir() { return exe_dir() / L"portraits"; }
 std::map<std::string, BannerArt> g_portraits;  // read once; "Add your own pictures" and coming back to the window read them again
@@ -486,6 +486,10 @@ const BannerArt& portrait(const std::string& key) {
         std::error_code ec;
         if (fs::is_regular_file(p, ec)) a = load_banner_art(p);
         if (a.ok()) break;
+    }
+    if (const int i = picture_at(key); !a.ok() && i >= 0) {  // (13.132) ours: a photo of the character in front of the trailer
+        const std::string jpg = load_resource(kPictureResourceId + i);
+        if (!jpg.empty()) a = load_banner_art(jpg.data(), jpg.size());
     }
     return g_portraits[key] = std::move(a);
 }
@@ -796,14 +800,18 @@ void place_controls() {
     put(IDC_CHAR_PIC, kPageChar, kX + 388, 146, W - 388, 440, A_W | A_H);  // (13.111)
     put(IDC_CHAR_DIR, kPageChar, kX + 388, 600, 200, 30, A_Y);
     // the rank card (13.129)
-    put(IDC_CARD_TAB1, kPageCardBoth, kX, 114, 130, 30);
-    put(IDC_CARD_TAB2, kPageCardBoth, kX + 134, 114, 130, 30);
+    put(IDC_CARD_TAB1, kPageCardBoth, kX, 114, 110, 30);
+    put(IDC_CARD_TAB2, kPageCardBoth, kX + 113, 114, 110, 30);
     // (13.131) the third tab
-    put(IDC_CARD_TAB3, kPageCardBoth, kX + 268, 114, 130, 30);
+    put(IDC_CARD_TAB4, kPageCardBoth, kX + 339, 114, 110, 30);  // (13.132) the fourth
+    put(IDC_TAPE_BIG3, kPagePics, kX, 154, 244, 120);
+    put(IDC_PIC_NOTE, kPagePics, kX + 260, 158, W - 260, 60, A_W);
+    put(IDC_TAPE_USE3, kPagePics, kX + 260, 238, 170, 32);
+    put(IDC_TAPE_SAVE3, kPagePics, kX + 438, 238, 170, 32);
+    for (int i = 0; i <= static_cast<int>(pictures().size()); ++i) put(IDC_PIC + i, kPagePics, kX + (i % 9) * (W + 6) / 9, 284 + (i / 9) * 118, (W + 6) / 9 - 6, 112);
+    put(IDC_CARD_TAB3, kPageCardBoth, kX + 226, 114, 110, 30);
     put(IDC_TAPE_BIG2, kPageExtras, kX, 156, 386, 190);
     put(IDC_EXTRA_NOTE, kPageExtras, kX + 402, 158, W - 402, 54, A_W);
-    put(IDC_FIGURE, kPageExtras, kX + 402, 222, W - 402, 22);
-    put(IDC_FIGURE_NOTE, kPageExtras, kX + 402, 250, W - 402, 90, A_W);
     put(IDC_FINISH_HEAD, kPageExtras, kX, 360, 300, 18);
     for (int i = 0; i < static_cast<int>(finishes().size()); ++i) put(IDC_FINISH + i, kPageExtras, kX + i * (W + 8) / 7, 380, (W + 8) / 7 - 8, 92);
     put(IDC_STICKER_HEAD, kPageExtras, kX, 482, 300, 18);
@@ -812,8 +820,8 @@ void place_controls() {
     put(IDC_TAPE_SAVE2, kPageExtras, kX + 178, 602, 170, 32);
     put(IDC_CARD_TOP, kPageCard, kX, 156, W, 152, A_W);
     for (int i = 0; i < static_cast<int>(badges().size()); ++i) put(IDC_BADGE + i, kPageCard, kX + (i % 4) * (W + 8) / 4, 318 + (i / 4) * 80, (W + 8) / 4 - 8, 74);
-    put(IDC_CARD_HINT, kPageCard, kX + 412, 112, W - 412, 18, A_W);
-    put(IDC_CARD_NOTE, kPageCard, kX + 412, 130, W - 412, 18, A_W);  // (13.130)
+    put(IDC_CARD_HINT, kPageCard, kX + 464, 112, W - 464, 18, A_W);
+    put(IDC_CARD_NOTE, kPageCard, kX + 464, 130, W - 464, 18, A_W);  // (13.130)
     put(IDC_TAPE_BIG, kPageTape, kX, 156, 386, 190);
     for (int row = 0; row < 4; ++row) {
         const int y = 158 + row * 40;
@@ -946,8 +954,8 @@ Status demo_status() {
         // (13.129) two with cassettes of their own, the last one with an older launcher
         ShownCard c;
         if (i == 0) c = g_card.shown();
-        if (i == 1) c.have = true, c.rank = 3, c.minutes = 121 * 60, c.round = 27, c.worn = {"mad", "h100"}, c.seen = {"mad"}, c.tape = {0x5A1D1D, 0xF3E3C4, 0xD61F26, 0x20201F, "SWAMP TAPES vol. 3", 5, 7, true}, c.who = "jack";
-        if (i == 2) c.have = true, c.rank = 1, c.minutes = 90, c.worn = {"h1"}, c.tape = {0xE8E2D0, 0x2C3350, 0xF2C230, 0x6B7FC4, "property of Lucas", 1, 2, true}, c.who = "lucas";
+        if (i == 1) c.have = true, c.rank = 3, c.minutes = 121 * 60, c.round = 27, c.worn = {"mad", "h100"}, c.seen = {"mad"}, c.tape = {0x5A1D1D, 0xF3E3C4, 0xD61F26, 0x20201F, "SWAMP TAPES vol. 3", 5, 7, "molded"};
+        if (i == 2) c.have = true, c.rank = 1, c.minutes = 90, c.worn = {"h1"}, c.tape = {0xE8E2D0, 0x2C3350, 0xF2C230, 0x6B7FC4, "property of Lucas", 1, 2, "mia"};
         st.lobby_cards.push_back(c);
     }
     st.peer_active = here > 1;
