@@ -12,7 +12,7 @@ Pushed, NOT released. The owner: "how are we gonna make sure people earn it? sur
 - **Witness mark:** launcher message 65009 (`kMsgWitness`), ask and yes, every 10 s for half an hour. A launcher says yes only to what it saw end itself. A green tick on the badge, `*` behind its key in the card's line (13.129 drops such a key). Story and speedrun badges only: endless is for one player, and hours cannot be confirmed by one session. Only host and joiner confirm each other, not two joiners.
 - **What it does not stop:** a changed launcher or script (it can write the marks too), trainers, two friends together, a new card with an edited speedrun file. Do not sell it as more.
 - **SEEN** in the launcher's preview: a file with round 27 gives nothing and says why; 19 to 22 with 21 s each gives "Snip"; the ticks.
-- **Tests:** `RE7MP_ONLY_CARD=1 re7mp_tests` (honest and cheated ways, restarts, a link gap, the witness between three launchers), `tools/lua_13129_badges.py`.
+- **Tests:** `RE7MP_ONLY_CARD=1 re7mp_tests` (honest and cheated ways, restarts, a link gap, the witness between three launchers), `tools/lua_13129_badges.py`. Full C++ suite: all passed.
 - **NOT tried:** a real round, a real ending, two real launchers. The 20 s, 45 min and 70 % are guesses on the safe side. A run begun before this build has no parts seen: it needs 6 from now on.
 - **Private lobby simulator:** "host's other player is Ann" and "play on as a pair" fail now and then: they read a file once, sometimes while it is written. 12 of 12 passed afterwards, old build and new.
 - **Read next:** the launcher log ("is not counted", "gives no badge", "Badge earned", "is witnessed now"); `badges` in debug.json.
