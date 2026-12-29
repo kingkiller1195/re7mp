@@ -4,6 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
+| Claude E | 29 Dec | Badges: the launcher counts only what it saw happen, and a witness mark (`rank_card.hpp`, `gui_card.inl`, `engine.cpp`, the block `CFG.badges` in `re7mp.lua`; launcher message 65009) | 13.130 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
@@ -11,7 +12,7 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ### 29 Dec, Claude E: 13.129 pushed, NOT released: badges, rank card, own cassettes. START HERE
 - HANDOFF_NOTES, 13.129; `docs/BADGES.md`. **Next:** two players look at each other's tapes; the end of a real run and of an endless round (`badges` in debug.json); then the locked Molded by the same facts (UNLOCKS.md, step 4).
-- Next free: 13.130, alpha 92 (ask), message kind 97, launcher message 65009.
+- Next free: 13.131, alpha 92 (ask), message kind 97, launcher message 65010.
 
 ### 29 Dec, Claude B: 13.128 = v0.13 alpha 91, with 13.121 to 13.127 (the owner said to release it): the owner's list, Guest House and Local Coop. START HERE
 - HANDOFF_NOTES, 13.128, with what each open point needs. **Next:** a guest house session of two on it, and somebody who listens to the splitscreen.
