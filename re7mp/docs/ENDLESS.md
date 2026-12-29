@@ -29,8 +29,8 @@ Result: at the end of this file.
 ## Then
 1. (BUILT, 13.122) **Loop, one player**: from 650 back instead of on to 700, with a round counter of the mod's own.
 2. (BUILT, 13.123: health, hits and the boss rounds 11, 16, 21; and, 13.124, both Marguerites in rounds 6 and 26; NOT the waits and the prices) **Harder rounds**: health and damage through the balancing that exists (`BALANCING.md`), waits, prices.
-3. **Both players**: the host decides and tells the round; the joiner follows. The mod's story sharing only knows "forward" (`CFG.flow`, `CFG.waves`), so it must learn this one way back, and must not take the joiner's older step for a lag. Needs a message kind.
-4. **Retry, leaving, reconnecting**: a retry starts at round 1; who reconnects gets the round.
+3. (BUILT in 13.137, NOT TRIED in the game; without the two Marguerites) **Both players**: the host decides and tells the round; the joiner follows. The mod's story sharing only knows "forward" (`CFG.flow`, `CFG.waves`), so it must learn this one way back, and must not take the joiner's older step for a lag. Needs a message kind.
+4. (BUILT in 13.137, NOT TRIED) **Retry, leaving, reconnecting**: a retry starts at round 1; who reconnects gets the round.
 5. **End page, best round, a box in the menu** (BUILT, 13.123, as a line on the Nightmare tape).
 
 ## Limits

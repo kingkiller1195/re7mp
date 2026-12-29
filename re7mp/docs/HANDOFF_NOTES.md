@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 13.137 (29 Dec 2026): 21 against each other (step 1), and items taken while the other one loads
+## 13.137 (29 Dec 2026): 21 against each other (step 1), endless Nightmare for two, and items taken while the other one loads
 
 NOT released, **NOT run in a game.** The owner on "21": "I want it to be a vs", and the other modder has not answered: we make our own (none of his code is used; we never saw it).
 
@@ -11,12 +11,20 @@ NOT released, **NOT run in a game.** The owner on "21": "I want it to be a vs", 
 
 **21, step 2: the real table, only looked at (`CFG.table21`).** In the tape (chapter 30) the report's `table_21` gets the fields and methods of `app.CardGameManager`, `app.CardGameMaster` and a card with what they take, then every call of a round with the cards of that moment. **One round of the tape in a report is what step 3 waits for** (put the referee's cards on the table, and let the opponent do what the other player does).
 
+**Endless Nightmare for two (`E.pair` and on, kind 97).** Until now it ended after round 5 with a second player.
+- The host decides every way back and gives it a number (`hop`); both say once a second where they stand, the joiner's game goes along with the host's number. Choosing a line of the Nightmare tape counts for both; after that the host's word.
+- While the numbers differ or somebody is on the way (`E.is_apart`), no flag, step, machine or wave's end of the other one is taken (`FG.on_message`, `F.receive`, `GS.receive`, `CFG.waves`, `hold_why`). When both are there, what is left of the old round is thrown away (`E.clean`). 45 s at the most.
+- A joiner who starts the tape again is taken to the round being played. The other one leaves: the run goes on alone (before: it ended). Not ready or an older build: ends after round 5, a line says so.
+- Round 6 is the fat Molded and round 26 the scissors Jack with two: neither Marguerite was ever seen as a copy.
+- The scoreboard has a row for each. A kill is whose shot was the last (`CFG.pvoice.killed`); bombs and traps count for nobody.
+- **Guesses:** that the joiner's level takes the jump like the host's; that the copies keep coming out after it; that `650_EnemyCheck_Activate` can be held back like the ends of waves 1 to 4 (if not, the joiner sees the results for a moment first).
+
 **The talk at the 21 table (`c07e25_02` to `_99`)** is each game's own now ("own"): it was started by hand in the other game, 12 to 37 s off.
 
 **Items taken while I load (`items.wait_for_load`).** READ, not from a report: the message was handled in the middle of the load, the item was not found, and every load empties the list of what to look for again, so both had it. Now it waits until 2 s after my load. Not when their game loaded after they took it, or after a shared Retry: then the item is back for them too, and mine stays.
 
-**Tests:** `tools/lua_13137_duel.py`: 40 games between two copies with 15 % of the messages lost and doubled; the rules; leaving; the items.
-**Look at first:** both on the title, both choose Versus Mode. Do H, J, K and the numbers do anything to the game's own menu behind it? Does the game's menu react to Enter while the table is open? In the report: `versus_21`, `table_21`, and `came_while_loading` in the item part.
+**Tests:** `tools/lua_13137_duel.py`: 40 games between two copies with 15 % of the messages lost and doubled; the rules; leaving; the items. `tools/lua_13122_endless.py`: two games side by side in the made-up level.
+**Look at first:** both on the title, both choose Versus Mode. Do H, J, K and the numbers do anything to the game's own menu behind it? Does the game's menu react to Enter while the table is open? Endless with two: does the joiner come along into round 6, and do Molded come out for both? In the report: `endless` (`hop` the same in both? `apart`? `lines`), `versus_21`, `table_21`, and `came_while_loading` in the item part.
 
 ## 13.136 (29 Dec 2026): the item box takes turns, crate items are shared again, and the launcher
 

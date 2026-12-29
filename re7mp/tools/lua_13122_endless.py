@@ -7,7 +7,7 @@ bad = 0
 def ok(c, what):
     global bad; bad += not c; print("ok   " if c else "FAIL ", what)
 WORLD = '''T = 100 os.clock = function() return T end SAID = {} say = function(t) SAID[#SAID + 1] = t end as_text = function(v) return type(v) == "string" and v or nil end
-state, PEER, FRIEND, CH, DOWN = { role = "host" }, false, false, 31, false pstat = { hp = 1000 } peer_present = function() return PEER end draw, imgui = {}, {}
+state, PEER, FRIEND, CH, DOWN = { role = "host" }, false, false, 31, false pstat = { hp = 1000 } peer_present = function() return PEER end draw, imgui = {}, {} OUT = {} net_on = function(k, f) HEAR = f end net_send = function(k, p) OUT[#OUT + 1] = p end
 STEP, WAVE, FROZEN, ASKED = "100", 1, false, 0
 local function obj(name, parent, on, folder) local o = { name = name, on = on, dr = on, restarts = 0 }
   o.fsm = { call = function(_, m) if m:find("^restart") then o.restarts = o.restarts + 1 end end }
@@ -46,7 +46,7 @@ L.execute("play() go(2)"); ok(L.eval("(E.text(T))") == "ROUND 11" and L.eval("E.
 L.execute("E.on = false WAVE, STEP = 2, '300' go(2)"); ok(L.eval("E.n.signed") == 56, "the box taken away in the middle: this pass still has its enemies")
 L.execute("play() go(3)"); ok(L.eval("E.n.loops") == 2 and L.eval("STEP") == "650", "... and ends as always")
 L.execute("CH = 28 go(1)"); ok(L.eval("E.passes == 0 and E.snap == nil and E.main == nil"), "leaving the level forgets the run")
-for what, code, loops in (("a second player: ends as always", "PEER = true", 0), ("Ethan's friend is no second player", "PEER, FRIEND = true, true", 1), ("who joined the last time but is alone now goes on", "state.role = 'join'", 1), ("the second player was here and is gone for a moment", "PEER = true go(1) PEER = false", 0), ("I am down", "DOWN = true", 0), ("no health", "pstat.hp = 0", 0)):
+for what, code, loops in (("a second player: ends as always", "PEER = true", 0), ("Ethan's friend is no second player", "PEER, FRIEND = true, true", 1), ("who joined the last time but is alone now goes on", "state.role = 'join'", 1), ("the second player was here and is gone: goes on (they are taken to the round when they come back)", "PEER = true go(1) PEER = false", 1), ("I am down", "DOWN = true", 0), ("no health", "pstat.hp = 0", 0)):
     L = game(); L.execute("go(8) " + code + " play() go(3)"); ok(L.eval("E.n.loops") == loops and L.eval("E.last_error") is None, what)
 L = game(False); L.execute("go(8) play() go(3)"); ok(L.eval("E.n.looks") == 0 and L.eval("E.n.loops") == 0 and L.eval("E.text(T)") is None, "off: nothing is done or drawn")
 L = game(False); L.execute("go(8) STEP = '300' E.on = true go(3) play() go(3)"); ok(L.eval("E.n.loops") == 0 and L.eval("select(2, E.text(T))") is not None, "switched on in the middle of a run: not endless, and it says so")
@@ -88,3 +88,40 @@ L.execute("WAVE, STEP = 2, '300' go(2)"); ok(L.eval("E.M.W == nil and E.special 
 L = at(5); L.execute("go(6)"); ok(L.eval("(E.text(T))") == "ROUND 26" and L.eval("RANK.AnimationSpeedRateForMove == nil and NEAR(select(2, E.level(26)) * 15000, 100000) and select(3, E.level(26)) == 2.3"), "round 26: 100000 health, harder; the Molded are no faster")
 L = at(5); L.execute("go(6) CH = 28 go(1)"); ok(L.eval("RANK.rate == 1.2"), "leaving in it puts the hits back")
 raise SystemExit(1 if bad else 0)
+# (13.137) TWO GAMES: the host leads, the joiner goes along
+def two(h="", j=""):
+    A, B = game(), game(False)
+    for L, r in ((A, "host"), (B, "join")):
+        L.execute(f"PEER = true state.role = '{r}' CLEANED = 0 CFG.sflags = {{ forget_after_load = function() CLEANED = CLEANED + 1 end }} CFG.flow = {{ peer = {{ [1] = {{ num = 650 }} }} }} CFG.match, CFG.waves = {{}}, {{}}")
+    A.execute(h); B.execute(j); return A, B
+def run(A, B, s, cut=False):
+    for _ in range(int(s * 4)):
+        for L in (A, B): L.execute("go(0.25)")
+        for x, y in ((A, B), (B, A)):
+            for m in list(x.eval("OUT").values()):
+                if not cut: y.globals().HEAR(m)
+            x.execute("OUT = {}")
+def wave(L, w, step=None): L.execute(f"WAVE, STEP = {w}, '{step or w * 100 + 100}'")
+A, B = two(); run(A, B, 8)
+ok(B.eval("E.on and E.snap ~= nil") and A.eval("E.mate.ready"), "two: the joiner's run is endless because the host's is, and says it is ready")
+for w in range(1, 6): wave(A, w); wave(B, w); run(A, B, 2)
+wave(A, 5, 650); wave(B, 5, 650); run(A, B, 1)
+B.execute("END.on = true"); run(A, B, 1); ok(B.eval("END.on == false and E.hop == 0 and E.n.held_back >= 1"), "two: the joiner's own end of wave 5 waits for the host's")
+A.execute("END.on = true go(0.25)"); ok(A.eval("E.hop == 1 and E.is_apart == true"), "two: the host goes back; from that moment nothing of the story counts")
+run(A, B, 0.5); ok(B.eval("E.hop == 1 and E.is_apart == true and E.passes == 1"), "two: the joiner goes along, with the same number")
+run(A, B, 9); ok(A.eval("STEP") == "200" and B.eval("STEP") == "200" and B.eval("SIGNED") == 8 and A.eval("E.n.loops") == 1 and B.eval("E.n.loops") == 1, "two: both at step 200, the joiner's spawn points signed up, one way each")
+ok(A.eval("not E.is_apart and CLEANED == 1 and CFG.flow.peer[1].num == nil") and B.eval("not E.is_apart and CLEANED == 1 and CFG.flow.peer[1].num == nil"), "two: together again, and what was left of the old round is forgotten on both sides")
+ok(A.eval("#E.scores() == 2 and #E.scores()[2] == 4") and B.eval("(E.text(T))") == "ROUND 6", "two: a row for each player")
+A, B = two(); A.execute("E.SPECIAL[6] = LADY"); B.execute("E.SPECIAL[6] = LADY"); run(A, B, 8); wave(A, 5, 650); wave(B, 5, 650); run(A, B, 1); A.execute("END.on = true"); run(A, B, 9)
+ok(A.eval("E.special.name") == "FAT MOLDED" and B.eval("E.special.name") == "FAT MOLDED", "two: round 6 is the fat Molded, not Marguerite, in both")
+A.execute("E.SPECIAL[11].wave = 2")
+wave(A, 2); wave(B, 2); run(A, B, 1); A.execute("E.special.wave = 2"); B.execute("E.special.wave = 2"); run(A, B, 1); wave(B, 3); run(A, B, 1); n = B.eval("E.hop"); wave(A, 3); run(A, B, 9)
+ok(n == 1 and A.eval("E.hop == 2 and STEP == '300' and E.special == nil") and B.eval("E.hop == 2 and STEP == '300' and E.special == nil"), "two: after a boss in wave 2 the host says 'back to 2', the joiner waits for it")
+B.execute("CH = 28 go(1) CH = 31 STEP, WAVE = '100', 1"); run(A, B, 25); ok(B.eval("E.hop == 2 and E.passes == 1 and STEP == '300'"), "two: a joiner who starts the tape again is taken to the round being played")
+A.execute("CH = 28 go(1) CH = 31 STEP, WAVE = '100', 1"); run(A, B, 25); ok(B.eval("E.hop == 0 and E.passes == 0 and STEP == '200'"), "two: the host began anew and the joiner did not: the joiner goes to round 1")
+A, B = two(); run(A, B, 8); B.execute("E.snap, E.count = nil, -1"); wave(B, 5, 650); wave(A, 5, 650); run(A, B, 2); A.execute("END.on = true"); run(A, B, 3)
+ok(A.eval("E.hop == 0 and STEP == '650'"), "two: the joiner is not ready: it ends after round 5 as always")
+A, B = two(); run(A, B, 8); wave(B, 5, 650); run(A, B, 1); A.execute("CH = 28"); B.execute("END.on = true"); run(A, B, 14); B.execute("END.on = true"); run(A, B, 1)
+ok(B.eval("END.on") is True, "two: the host is gone: the joiner's end is not held for ever")
+A, B = two(); run(A, B, 8); wave(A, 5, 650); run(A, B, 1); A.execute("PEER = false E.mate = nil END.on = true"); A.execute("go(3)"); ok(A.eval("E.hop == 1 and STEP == '200'"), "two: the joiner left: the host goes on alone")
+for L in (A, B): ok(L.eval("E.last_error") is None, "no error: " + str(L.eval("E.last_error")))

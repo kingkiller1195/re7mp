@@ -17621,6 +17621,7 @@ end
 
 -- the other player's message: flags that are on there
 function FG.on_message(payload, now)
+    if CFG.endless and CFG.endless.is_apart then FG.snap = nil return end -- (13.137) endless Nightmare: they are in another round
     -- (12.79) the host's whole list: "b|<id>|<why>" before it, "z|<id>" after it (see FG.MASTER)
     local bid, bwhy = tostring(payload):match("^b|(%d+)|(%a*)$")
     if bid then FG.snap = { id = bid, why = bwhy, on = {}, at = now } FG.event("the host's flag list starts (" .. tostring(bwhy) .. ")", true) return end
@@ -46545,7 +46546,7 @@ function GS.update(now)
 end
 function GS.receive(payload)
     local seq, key, n, from, to, d = tostring(payload):match("^(%d+)|([^|]+)|(%d+)|([%w_]+)|([%w_]+)|?(%d*)$")
-    if not seq or not GS.on then return end
+    if not seq or not GS.on or CFG.endless and CFG.endless.is_apart then return end -- (13.137: another round of endless Nightmare)
     local par, nm = key:match("^([^/]+)/([^/#]+)")
     if not nm then return end
     if CFG.bday and CFG.bday.rain and key == CFG.bday.rain.KEY then CFG.bday.rain_heard(to) return end -- (13.65) the birthday room's shower
@@ -48221,6 +48222,7 @@ function V.killed(info) -- app.EnemyActionController.onDeadForStats: an enemy di
     if not (enemy.hit.my_attack_at and now - enemy.hit.my_attack_at <= 1.5) or info == nil then return end
     local ok, by = pcall(function() return tostring(info:call("get_attackOwner"):call("get_Name")) end)
     if not ok or not by:match("^[Ww][Pp]%d") then return end
+    if CFG.endless and CFG.endless.main then CFG.endless.my_kills = (CFG.endless.my_kills or 0) + 1 end -- (13.137) its scoreboard for two
     V.due = now + 0.6 -- (after the shot, not under it)
 end
 function V.update(now)
@@ -50347,6 +50349,7 @@ function F.receive(payload)
     local kind, rest = tostring(payload):match("^(%a)|(.*)$")
     if not kind then F.n.bad_message = F.n.bad_message + 1 return end
     F.n.received = F.n.received + 1
+    if kind ~= "c" and CFG.endless and CFG.endless.is_apart then return end -- (13.137)
     if kind == "n" or kind == "r" then
         local ch, hash, num = rest:match("^(%d+)|(%x+)|(%-?%d+)")
         local key, number = tonumber(hash or "", 16), tonumber(num or "")
@@ -59473,6 +59476,7 @@ function CFG.opening.hold_why(now)
         CFG.opening.n_held = CFG.opening.n_held + 1
         return "the title screen is showing here (the other player's story waits until my game has started)"
     end
+    if CFG.endless and CFG.endless.is_apart then return "endless Nightmare: the two games are not in the same round" end -- (13.137)
     if CFG.waves and CFG.waves.holding(now) then return "a wave of Nightmare ends here (its clock is on the screen; the other player's story waits)" end -- (13.94)
     local Mv = CFG.movie
     if not Mv or not Mv.flag_at or now - Mv.flag_at > 3 then return nil end
@@ -69271,7 +69275,7 @@ function CFG.waves.tick(now)
 end
 net_on(CFG.waves.MSG, function(p)
     local n = tonumber(tostring(p):match("^w|(%d+)$"))
-    if n and n >= 250 and n <= 550 and n % 100 == 50 then CFG.waves.want[n] = os.clock() end
+    if n and n >= 250 and n <= 550 and n % 100 == 50 and not (CFG.endless and CFG.endless.is_apart) then CFG.waves.want[n] = os.clock() end
 end)
 
 -- (13.122, 29 Dec, docs/ENDLESS.md, the owner: "an endless mode for nightmare a bit like cod zombies", "Build version one: one-player loop with a round counter in the mod, off by default") ENDLESS NIGHTMARE.
@@ -69280,7 +69284,7 @@ end)
 --   * the flags of the waves off again, and every object of the waves as it stood before wave 1 (a look at step 100, the tutorial), its script started again;
 --   * NightmareGameManager.CurrentWaveState by hand (notifyCurrentWave ignores a lower wave), then, GO_S later, the main script to its step;
 --   * on every later visit the wave's spawn points signed up again (EnemySpawnInfoOptionDLC.doStart does it once in its life): without it a wave runs through with no enemy at all.
--- ONE PLAYER for now: with a real second player in the game the run ends after wave 5 as always, because the story sharing only knows forward. (Ethan's friend is no second game: he may be there.)
+-- (13.137: for two players as well, see E.pair. Ethan's friend is no second game: he may be there.)
 CFG.endless = { on = false, CHAPTER = 31, EVERY = 0.25, NEAR = 0.03, LATE_S = 1.5, SETTLE_S = 2, GO_S = 0.5, CHECK_S = 6, TRIES = 3, MIN_OBJECTS = 100, at = -100, passes = 0, spent = 0, downs = 0, snap = nil, lines = {}, n = { runs = 0, looks = 0, loops = 0, signed = 0, again = 0, errors = 0 } }
 -- (13.123, 29 Dec, the owner: "wave 6 should be marge with her lantern, wave 11 should be some fat molded, wave 16 should be jack just before the garage fight, wave 21 should be scissors jack and wave 26 should be
 -- marge 2 ... when a special wave like this happens then it should have some difficulty") BOSS ROUNDS. All of them are the first round of a pass. MEASURED: what this level has loaded is Molded (Em4000, 4100, 4200),
@@ -69314,6 +69318,68 @@ function E.together(now)
     if peer_present(now) and not CFG.friend.present() then E.met = true end
     return E.met == true
 end
+-- (13.137, 29 Dec, docs/ENDLESS.md "Then", 3 and 4) BOTH PLAYERS. NOT TRIED IN THE GAME (two made-up levels only: tools/lua_13122_endless.py). The host alone decides that it goes back, and where to. Every way
+-- back has a number (hop); each game says once a second where it stands (kind 97: "s|on|hop|passes|wave|boss|ready|there|kills|downs|scrap"), and the joiner's makes the way with the host's number. So one who
+-- starts the tape again, or comes back after a break, is taken to the round that is being played as well.
+--   * THE STORY SHARING KNOWS ONLY FORWARD: somebody who still stands at step 650 would push the one who is back at 200 to the end again. While the two are not at the same number (E.is_apart), nothing of the
+--     story goes from one to the other (flags, steps, machines, a wave's end), and when both have arrived, what is left from before is thrown away on both sides (E.clean). APART_MOST at the longest.
+--   * Not ready (no look at the objects, an older build): it ends after round 5 as always. They left the game: the one who is there goes on alone.
+--   * Neither Marguerite: she is brought into the level from outside and has never been seen as a copy. Round 6 is the fat Molded, round 26 the scissors Jack.
+E.MSG, E.FRESH_S, E.APART_MOST, E.HELD_MOST, E.TWO, E.hop, E.my_kills = 97, 5, 45, 6, { [6] = 11, [26] = 21 }, 0, 0
+function E.pair(now) return E.together(now) and peer_present(now) and not (CFG.mp and CFG.mp.lobby4 and CFG.mp.lobby4()) end
+function E.follows(now) return state.role == "join" and E.pair(now) end
+function E.fresh(now) return E.mate ~= nil and now - E.mate.at < E.FRESH_S end
+function E.away() return E.want ~= nil or E.check ~= nil end -- on the way
+function E.clean(now)
+    local F, M, G, W = CFG.flow, CFG.match, CFG.gsync, CFG.waves
+    if F then for _, x in pairs(F.peer or {}) do x.num = nil end F.seq, F.armed, F.rearm_at = {}, {}, {} end
+    if M then M.pending, M.stuck, M.reverts, M.pulled = nil, {}, {}, {} end
+    if CFG.sflags then pcall(CFG.sflags.forget_after_load, now) end
+    if G and G.forget_all then pcall(G.forget_all) G.q, G.qn, G.their_from = {}, 0, {} end
+    if W then W.want, W.was = {}, {} end
+end
+function E.part(now) -- are the two at different rounds?
+    local m = E.mate
+    local apart = m ~= nil and now - m.at < E.FRESH_S and CFG.story.my_chapter() == E.CHAPTER and (E.hop > 0 or m.hop > 0) and (m.hop ~= E.hop or not m.there or E.away())
+    if apart then
+        E.apart_at = E.apart_at or now
+        E.is_apart = now - E.apart_at < E.APART_MOST
+    elseif E.apart_at then
+        E.apart_at, E.is_apart = nil, nil
+        E.n.parted = (E.n.parted or 0) + 1
+        E.clean(now)
+        if m and now - m.at < E.FRESH_S then E.note("both at the same round again") end
+    end
+end
+function E.tell(now)
+    if now - (E.told_at or -100) < 1 or not peer_present(now) then return end
+    E.told_at = now
+    net_send(E.MSG, string.format("s|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d", E.on and 1 or 0, E.hop, E.passes, E.target or E.wave or 1, E.special and 1 or 0, E.main and E.snap and 1 or 0, E.away() and 0 or 1,
+        E.my_kills, E.downs, math.floor(E.spent)))
+end
+function E.receive(text, now)
+    local c = text:match("^c|([01])$")
+    if c then E.on = c == "1" return end -- (they chose a line of the Nightmare tape: it counts for both)
+    local t = {}
+    for x in text:gmatch("%d+") do t[#t + 1] = tonumber(x) end
+    if text:sub(1, 2) ~= "s|" or #t ~= 10 or t[4] < 1 or t[4] > 5 then return end
+    E.mate = { at = now, on = t[1] == 1, hop = t[2], passes = t[3], wave = t[4], special = t[5] == 1, ready = t[6] == 1, there = t[7] == 1, kills = t[8], downs = t[9], spent = t[10] }
+    if CFG.story.my_chapter() ~= E.CHAPTER then return end
+    if E.follows(now) and E.on ~= E.mate.on then E.on = E.mate.on end
+    E.part(now)
+end
+function E.follow(now) -- the joiner: the host's way is mine too. true: just gone
+    local m = E.mate
+    if not (E.fresh(now) and m.on and E.snap and m.hop ~= E.hop and not E.want) then return false end
+    local shared = CFG.retry and CFG.retry.shared_at
+    if shared and now - shared < 20 then return false end -- (both start again just now: their last word is from before it)
+    if m.hop < E.hop and now - (E.apart_at or now) < 10 then return false end -- (their game began anew and mine did not: my own load may still come)
+    E.passes, E.duo = m.passes, true
+    E.special = m.special and E.boss(E.passes * 5 + 1) or nil
+    E.go(now, m.wave, "with the host: round " .. E.passes * 5 + (E.special and 1 or m.wave), m.hop)
+    return true
+end
+net_on(E.MSG, function(p) local ok, err = pcall(E.receive, tostring(p), os.clock()) if not ok then E.n.errors, E.last_error = E.n.errors + 1, tostring(err):sub(1, 160) end end)
 function E.step() -- (the steps' names are plain numbers: GS.state only knows names with a letter)
     local v = E.main and E.main:call("getCurrentState(System.UInt32)", 0)
     return v ~= nil and tonumber((as_text(v) or tostring(v)):match("%d+")) or nil
@@ -69368,12 +69434,19 @@ function E.forget()
     E.M.give_back(E.M.W)
     E.M.W = nil -- (the level is gone, and all of hers with it)
     E.passes, E.spent, E.downs = 0, 0, 0
-    for _, k in ipairs({ "main", "main_at", "snap", "count", "want", "signed", "ended", "settle", "wave", "last_step", "last_end", "check", "was", "met", "down", "kills", "special", "target", "points", "over_at", "down_at", "extra", "bars" }) do E[k] = nil end
+    E.hop, E.my_kills, E.is_apart, E.apart_at = 0, 0, nil, nil
+    for _, k in ipairs({ "duo", "held", "jumped", "main", "main_at", "snap", "count", "want", "signed", "ended", "settle", "wave", "last_step", "last_end", "check", "was", "met", "down", "kills", "special", "target", "points", "over_at", "down_at", "extra", "bars" }) do E[k] = nil end
 end
 function E.round() return E.wave and E.wave >= 1 and E.wave <= 5 and E.passes * 5 + (E.special and 1 or E.wave) or nil end
 function E.boss_of(round) -- the boss round this is, or nil; and how much more health it has by now
     local lap = round > 30 and (round - 6) // 25 or 0
-    return E.SPECIAL[round - 25 * lap], lap * E.LAP
+    local at = round - 25 * lap
+    if E.duo and E.TWO[at] then at = E.TWO[at] end -- (13.137)
+    return E.SPECIAL[at], lap * E.LAP
+end
+function E.boss(round) -- the boss round as this run keeps it
+    local B = E.boss_of(round)
+    return B and { name = B.name, boss = B.boss, wave = B.wave, swap = B.swap, marg = B.marg } or nil
 end
 -- how hard a round is: { Molded's health, boss's health, hits }, times the game's own
 function E.level(round)
@@ -69984,10 +70057,16 @@ function E.count_up()
     local l = t and t:get_field("deadStatesCHP73")
     E.kills = l and (tonumber(l:call("get_Count")) or 0) + (E.extra or 0) or E.kills
 end
-function E.scores() return { { "You", E.kills or 0, E.downs, E.spent } } end -- (one row for each player, when both can play)
+function E.scores() -- (one row for each player)
+    local m = E.mate
+    if not (E.duo and m) then return { { "You", E.kills or 0, E.downs, E.spent } } end
+    return { { "You", E.my_kills, E.downs, E.spent }, { tostring(state.remote_name or CFG.DEFAULT_NAME or "Partner"):sub(1, 14), m.kills, m.downs, m.spent } } -- (13.137: with two, a kill is whose shot was the last: CFG.pvoice.killed)
+end
 -- the way to a wave (1 to 5), back or on: every object of the waves as at the start, their flags off, then the main script to the wave's step
-function E.go(now, wave, why)
+function E.go(now, wave, why, hop)
+    E.hop, E.told_at, E.held, E.jumped = hop or E.hop + 1, nil, nil, true -- (13.137: told at once)
     E.target, E.want, E.signed, E.check, E.tries, E.was = wave, now + E.GO_S, nil, now + E.CHECK_S, 0, true
+    E.part(now)
     E.job("the way to wave " .. wave, function()
         local nf, no, scripts, gone, own = 0, 0, 0, 0, "^" .. (wave + 1) .. "00_"
         for _, v in pairs(E.flags()) do v:call("set_Bool", false) nf = nf + 1 end
@@ -70013,8 +70092,9 @@ end
 function E.new_pass(now) -- after round 5, 10, 15 ...
     E.passes = E.passes + 1
     local round = E.passes * 5 + 1
-    local B = E.boss_of(round)
-    E.special = B and { name = B.name, boss = B.boss, wave = B.wave, swap = B.swap, marg = B.marg } or nil
+    E.duo = E.pair(now) -- (13.137)
+    local B = E.boss(round)
+    E.special = B
     E.go(now, B and B.wave or 1, "round " .. round .. (B and " (" .. B.name .. ")" or ""))
 end
 function E.boss_over(now, goes_on) -- goes_on: the next wave of the game is the right one by itself
@@ -70063,11 +70143,13 @@ function E.tick(now)
     if not step or not g then return end
     E.together(now)
     E.count_up()
+    local follows = E.follows(now) -- (13.137)
     if step == 100 and E.last_step and E.last_step > 100 then E.forget() return end -- (a new run in the same level)
     E.last_step = step
     local w = tonumber(g:get_field("CurrentWaveState"))
     if step < 200 then E.wave = nil elseif w and w >= 1 and w <= 5 then E.wave = w end -- (6 = clear: the results still show the round)
-    if step < 200 then
+    if follows and E.follow(now) then return end -- (13.137)
+    if step < 200 and not E.want and not E.check then
         -- two looks that find the same number: the level is all there
         if step == 100 and not E.snap then
             E.settle = E.settle or now + E.SETTLE_S
@@ -70081,7 +70163,7 @@ function E.tick(now)
         end
         return
     end
-    if E.passes > 0 then
+    if E.passes > 0 or E.jumped then
         if E.want then
             if now < E.want then return end
             E.want = nil
@@ -70099,7 +70181,9 @@ function E.tick(now)
         if E.check == nil then E.target = nil end
         local S = E.special
         if S and E.wave == S.wave and E.signed == S.wave then S.began = true end
-        if S and S.began and S.wave < 5 and step >= S.wave * 100 + 200 and step < 700 then return E.boss_over(now, S.wave == 1 or not E.on or E.together(now)) end -- (its clock and its scrap have been)
+        if S and S.began and S.wave < 5 and step >= S.wave * 100 + 200 and step < 700 and not (follows and S.wave ~= 1 and E.fresh(now)) then
+            return E.boss_over(now, S.wave == 1 or not E.on or follows or E.pair(now) and not (E.fresh(now) and E.mate.ready)) -- (13.137: the joiner waits for the host's word)
+        end -- (its clock and its scrap have been)
         if E.wave and step < 700 and step >= E.wave * 100 + 100 and step < E.wave * 100 + 200 then E.sign_up(now, E.wave) end -- (the wave's number and the step say the same: not on the way)
         E.hard(now)
         E.M.tick(now)
@@ -70107,17 +70191,33 @@ function E.tick(now)
     if E.passes == 0 and E.rate then E.easy() end -- (a run that is over: the balancing had the number in its hands the last time)
     -- SEEN: the object comes on and the main script is at 700 (results) within the same quarter of a second. So a look every frame or so here, and 700 straight after 650 counts too.
     if step == 650 then E.last_end = now end
+    if follows and E.on and E.snap and E.fresh(now) then return E.hold_end(now) end -- (13.137) the host says how it goes on
     if step ~= 650 and not (step == 700 and E.last_end and now - E.last_end < E.LATE_S) then E.was = nil return end
     if not E.ended then E.ended = scene_object():call("findGameObject(System.String)", "650_EnemyCheck_Activate") end
     local over = E.ended and E.ended:call("get_UpdateSelf") == true
     local was = E.was
     E.was = over
     if not over or was or not E.on or not E.snap then return end
-    if E.is_down() then E.note("wave 5 is over, but I am down: the game's own end") return end
-    if E.together(now) then E.note("wave 5 is over: a second player is here, so it ends as always") return end
+    if E.pair(now) and pstat.downed then -- (13.137: down, not dead: the other one can still get me up)
+    elseif E.is_down() then E.note("wave 5 is over, but I am down: the game's own end") return end
+    if E.together(now) and peer_present(now) and not (E.pair(now) and E.fresh(now) and E.mate.ready and E.mate.on) then
+        E.note("wave 5 is over: the other player's game can not go on with it (" .. (not E.pair(now) and "more than two players" or not E.fresh(now) and "it says nothing, an older version?" or "it was not ready") .. "), so it ends as always")
+        return
+    end
     if E.special then E.boss_over(now) else E.new_pass(now) end
 end
+-- (13.137) the joiner's own "wave 5 is over" waits for the host's, as the other waves' do (CFG.waves): off again when it comes on, HELD_MOST at the longest, then it ends as always
+function E.hold_end(now)
+    if not E.ended then E.ended = scene_object():call("findGameObject(System.String)", "650_EnemyCheck_Activate") end
+    if not E.ended or E.ended:call("get_UpdateSelf") ~= true then E.was = nil return end
+    E.held = E.held or now
+    if now - E.held > E.HELD_MOST then return end
+    E.ended:call("set_UpdateSelf", false)
+    E.ended:call("set_DrawSelf", false)
+    E.n.held_back = (E.n.held_back or 0) + 1
+end
 function E.update(now)
+    if CFG.story.my_chapter() == E.CHAPTER and not CFG.busy.busy then E.part(now) E.tell(now) end -- (13.137)
     local W = E.M.W
     if W and W.was_out and not W.bad and not CFG.busy.busy then
         local okm, em = pcall(E.M.lead, W, now)
@@ -70136,7 +70236,7 @@ end
 -- what is written, top left: { big, small }
 function E.text(now)
     if not (E.on or E.passes > 0) or not E.main then return nil end
-    local small = E.special and "BOSS ROUND: " .. E.special.name or E.on and E.together(now) and "Endless works for one player only for now" or not E.snap and (E.last_step or 0) >= 200 and "Not endless: it was switched on after this run began" or nil
+    local small = E.special and "BOSS ROUND: " .. E.special.name or E.is_apart and "Waiting for the other player to reach this round..." or E.on and E.together(now) and peer_present(now) and (E.last_step or 0) >= 200 and not (E.pair(now) and E.fresh(now) and E.mate.ready) and "The other player's game is not ready for endless: it ends after round 5" or not E.snap and (E.last_step or 0) >= 200 and "Not endless: it was switched on after this run began" or nil
     local r = E.round()
     return r and "ROUND " .. r or "ENDLESS", small
 end
@@ -70185,7 +70285,7 @@ end
 -- (Cp7MainMenuFootage.SubList: 1 = Play Nightmare, 2 = Play Night Terror, 3 = Rewards) and has room for five. Nightmare gets line 4 under Night Terror: a kind only the tape "21" uses (its Survival), here with
 -- words of its own, and what it starts is "new game" (5) of the tape that is selected. SEEN in the running game. Nothing of this runs outside that menu.
 E.LINE, E.NEW_GAME, E.WORDS, E.ABOUT = 4, 5, "Play Endless Nightmare", "Play Nightmare with no end. Every round is harder, and bosses come in between."
-E.ABOUT_TWO = "For one player only for now: with a second player it ends after round 5."
+E.ABOUT_TWO = "Nightmare with no end, together. The host's game counts the rounds. New and not tried much: tell us what goes wrong."
 function E.on_tape(m) -- is "Nightmare" the tape that is selected?
     return m ~= nil and tonumber(m:get_field("MainList"):call("get_Element"):call("get_SelectedIndex")) == 0
 end
@@ -70251,6 +70351,7 @@ function E.menu_install()
             local kind = sdk.to_int64(a[3]) & 0xFFFFFFFF
             if E.menu_bad or not E.on_tape(E.menu_obj) then return end
             if kind == E.LINE then E.chosen, E.on = true, true elseif kind == 1 or kind == 2 then E.on = false end
+            if (kind == E.LINE or kind == 1 or kind == 2) and peer_present(os.clock()) then net_send(E.MSG, E.on and "c|1" or "c|0") end -- (13.137)
         end)
         return go_on
     end, function(r) if E.chosen then E.chosen = nil return sdk.to_ptr(E.NEW_GAME) end return r end)
@@ -70260,11 +70361,11 @@ function E.panel() -- (only when the game's own menu could not take the line)
     if not E.menu_bad or not imgui.tree_node("Endless Nightmare (experimental)") then return end
     local c, v = imgui.checkbox("Endless Nightmare: after wave 5 it goes on with round 6, 7, ...##endless_on", E.on)
     if c and type(v) == "boolean" then E.on = v end
-    imgui.text("Tick it before you start Nightmare from the tape shelf. For one player for now (Ethan's friend may be there).")
+    imgui.text("Tick it before you start Nightmare from the tape shelf. With two players the host's box counts.")
     imgui.tree_pop()
 end
 function E.report()
-    return { about = "13.122: endless Nightmare, one player: from the end of wave 5 back to wave 1", on = E.on, round = E.round(), boss = E.special and E.special.name, marguerite = E.M.W and { step = E.M.W.n, out = E.M.W.was_out, grabs = E.M.W.grabs, insects_freed = E.M.W.freed, fell = E.M.W.fell ~= nil, fled = E.M.W.fled ~= nil, threw = E.M.W.threw, left = E.M.W.left ~= nil, gone = E.M.W.gone, nudged = E.M.W.nudged, rescued = E.M.W.rescued, carried = E.M.W.carried, carry_error = E.M.W.over_error, unhooked = E.M.W.unhooked, modes_refused = E.M.W.modes, last_phase = E.M.W.last ~= nil, speed_set = E.M.W.sped, given_up = E.M.W.bad }, last_health = E.last_health, hits = E.rate and { own = E.rate.own, now = E.rate.left }, kills = E.kills, downs = E.downs, scrap_spent = E.spent, times_back = E.passes, wave = E.wave, step = E.last_step, objects = E.snap and #E.snap, objects_last_look = E.count,
+    return { about = "13.122: endless Nightmare: from the end of wave 5 back to wave 1; 13.137: for two as well", on = E.on, hop = E.hop, two = E.duo, apart = E.is_apart, other = E.mate, my_kills = E.my_kills, round = E.round(), boss = E.special and E.special.name, marguerite = E.M.W and { step = E.M.W.n, out = E.M.W.was_out, grabs = E.M.W.grabs, insects_freed = E.M.W.freed, fell = E.M.W.fell ~= nil, fled = E.M.W.fled ~= nil, threw = E.M.W.threw, left = E.M.W.left ~= nil, gone = E.M.W.gone, nudged = E.M.W.nudged, rescued = E.M.W.rescued, carried = E.M.W.carried, carry_error = E.M.W.over_error, unhooked = E.M.W.unhooked, modes_refused = E.M.W.modes, last_phase = E.M.W.last ~= nil, speed_set = E.M.W.sped, given_up = E.M.W.bad }, last_health = E.last_health, hits = E.rate and { own = E.rate.own, now = E.rate.left }, kills = E.kills, downs = E.downs, scrap_spent = E.spent, times_back = E.passes, wave = E.wave, step = E.last_step, objects = E.snap and #E.snap, objects_last_look = E.count,
         signed_up_for = E.signed, second_player = E.together(os.clock()), n = E.n, menu_line = E.line_at, menu_refused = E.menu_bad, last_error = E.last_error, lines = E.lines }
 end
 end -- do (CFG.endless)
