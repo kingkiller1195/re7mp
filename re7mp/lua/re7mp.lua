@@ -194,7 +194,7 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.13",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "13.122",           -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    BUILD = "13.123",           -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
     ALPHA = "90",               -- (v0.13 alpha 89 released, so this is v0.13 alpha 90) (v0.13 alpha 88 released, so this is v0.13 alpha 89) (v0.13 alpha 87 released, so this is v0.13 alpha 88) (v0.13 alpha 86 released, so this is v0.13 alpha 87) (v0.13 alpha 85 released, so this is v0.13 alpha 86) (v0.13 alpha 84 released, so this is v0.13 alpha 85) (v0.13 alpha 83 released, so this is v0.13 alpha 84) (v0.13 alpha 82 released, so this is v0.13 alpha 83) (v0.13 alpha 81 released, so this is v0.13 alpha 82) (v0.13 alpha 80 released, so this is v0.13 alpha 81) (v0.13 alpha 79 released, so this is v0.13 alpha 80) (v0.13 alpha 78 released, so this is v0.13 alpha 79) (v0.13 alpha 77 released, so this is v0.13 alpha 78) (v0.13 alpha 76 released, so this is v0.13 alpha 77) (v0.13 alpha 75 released, so this is v0.13 alpha 76) (v0.13 alpha 74 released, so this is v0.13 alpha 75) (v0.13 alpha 73 released, so this is v0.13 alpha 74) (v0.13 alpha 72 released, so this is v0.13 alpha 73) (v0.13 alpha 71 released, so this is v0.13 alpha 72) (v0.13 alpha 70 released, so this is v0.13 alpha 71) (v0.13 alpha 69 released, so this is v0.13 alpha 70) (v0.13 alpha 68 released, so this is v0.13 alpha 69) (v0.13 alpha 67 released, so this is v0.13 alpha 68) (v0.13 alpha 66 released, so this is v0.13 alpha 67) (v0.13 alpha 65 released, so this is v0.13 alpha 66) (v0.13 alpha 64 released, so this is v0.13 alpha 65) (v0.13 alpha 63 released, so this is v0.13 alpha 64) (v0.13 alpha 62 released, so this is v0.13 alpha 63) (v0.13 alpha 61 released, so this is v0.13 alpha 62) (v0.13 alpha 60 released, so this is v0.13 alpha 61) (v0.13 alpha 59 released, so this is v0.13 alpha 60) (v0.13 alpha 58 released, so this is v0.13 alpha 59) (v0.13 alpha 57 released, so this is v0.13 alpha 58) (v0.13 alpha 56 released, so this is v0.13 alpha 57) (v0.13 alpha 55 released, so this is v0.13 alpha 56) (v0.13 alpha 54 released, so this is v0.13 alpha 55) (v0.13 alpha 53 released, so this is v0.13 alpha 54) (v0.13 alpha 52 released, so this is v0.13 alpha 53) (v0.13 alpha 51 released, so this is v0.13 alpha 52) (v0.13 alpha 50 released, so this is v0.13 alpha 51) (v0.13 alpha 49 released, so this is v0.13 alpha 50) (v0.13 alpha 48 released, so this is v0.13 alpha 49) (v0.13 alpha 47 released, so this is v0.13 alpha 48) (v0.13 alpha 46 released, so this is v0.13 alpha 47) (v0.13 alpha 45 released, so this is v0.13 alpha 46) (v0.13 alpha 44 released, so this is v0.13 alpha 45) (v0.13 alpha 43 released, so this is v0.13 alpha 44) (v0.13 alpha 42 released, so this is v0.13 alpha 43) (v0.13 alpha 41 released, so this is v0.13 alpha 42) (v0.13 alpha 40 released, so this is v0.13 alpha 41) (v0.13 alpha 39 released, so this is v0.13 alpha 40) (v0.13 alpha 38 released, so this is v0.13 alpha 39) (v0.13 alpha 37 released, so this is v0.13 alpha 38) (v0.13 alpha 36 released, so this is v0.13 alpha 37) (v0.13 alpha 35 released, so this is v0.13 alpha 36) (v0.13 alpha 34 released, so this is v0.13 alpha 35) (v0.13 alpha 33 released, so this is v0.13 alpha 34) (v0.13 alpha 32 released, so this is v0.13 alpha 33) (v0.13 alpha 31 released, so this is v0.13 alpha 32) (v0.13 alpha 30 released, so this is v0.13 alpha 31) (v0.13 alpha 29 released, so this is v0.13 alpha 30) (v0.13 alpha 28 released, so this is v0.13 alpha 29) (v0.13 alpha 27 released, so this is v0.13 alpha 28) (v0.13 alpha 26 released, so this is v0.13 alpha 27) (v0.13 alpha 25 released, so this is v0.13 alpha 26) (v0.13 alpha 24 released, so this is v0.13 alpha 25) (v0.13 alpha 23 released, so this is v0.13 alpha 24) (v0.13 alpha 22 released, so this is v0.13 alpha 23) (v0.13 alpha 21 released, so this is v0.13 alpha 22) (v0.13 alpha 20 released, so this is v0.13 alpha 21) (v0.13 alpha 19 released, so this is v0.13 alpha 20) (v0.13 alpha 18 released, so this is v0.13 alpha 19) (v0.13 alpha 17 released, so this is v0.13 alpha 18) (v0.13 alpha 16 released, so this is v0.13 alpha 17) (v0.13 alpha 15 released, so this is v0.13 alpha 16) (v0.13 alpha 14 released, so this is v0.13 alpha 15) (v0.13 alpha 13 released, so this is v0.13 alpha 14) (v0.13 alpha 12 released, so this is v0.13 alpha 13) (v0.13 alpha 11 released, so this is v0.13 alpha 12) (v0.13 alpha 10 released, so this is v0.13 alpha 11) (v0.13 alpha 9 released, so this is v0.13 alpha 10) (v0.13 alpha 8 released, so this is v0.13 alpha 9) (v0.13 alpha 7 released, so this is v0.13 alpha 8) (v0.13 alpha 6 released, so this is v0.13 alpha 7) (v0.13 alpha 5 released, so this is v0.13 alpha 6) (v0.13 alpha 4 released, so this is v0.13 alpha 5) (v0.13 alpha 3 released, so this is v0.13 alpha 4) (v0.13 alpha 2 released, so this is v0.13 alpha 3) (v0.13 alpha 1 released, so this is v0.13 alpha 2) (v0.12 released, so this is v0.13 alpha 1) (v0.12 alpha 127 released, so this is v0.12) (alpha 126 released, so this is alpha 127) (alpha 125 released, so this is alpha 126) (alpha 124 released, so this is alpha 125) (alpha 123 released, so this is alpha 124) (alpha 122 released, so this is alpha 123) (alpha 121 released, so this is alpha 122) (alpha 120 released, so this is alpha 121) (alpha 119 released, so this is alpha 120) (alpha 118 released, so this is alpha 119) (alpha 117 released, so this is alpha 118) (alpha 116 released, so this is alpha 117) (alpha 115 released, so this is alpha 116) (alpha 114 released, so this is alpha 115) (alpha 113 released, so this is alpha 114) (alpha 112 released, so this is alpha 113) (alpha 111 released, so this is alpha 112) (alpha 110 released, so this is alpha 111) (alpha 109 released, so this is alpha 110) (alpha 108 released, so this is alpha 109) (alpha 107 released, so this is alpha 108) (alpha 106 released, so this is alpha 107) (alpha 105 released, so this is alpha 106) (alpha 104 released, so this is alpha 105) (alpha 103 released, so this is alpha 104) (alpha 102 released, so this is alpha 103) (alpha 101 released, so this is alpha 102) (alpha 100 released, so this is alpha 101) (alpha 99 released, so this is alpha 100) (alpha 98 released, so this is alpha 99) (alpha 97 released, so this is alpha 98) (alpha 96 released, so this is alpha 97) (alpha 95 released, so this is alpha 96) (alpha 94 released, so this is alpha 95) (alpha 93 released, so this is alpha 94) (alpha 92 released, so this is alpha 93) (alpha 91 released, so this is alpha 92) (alpha 90 released, so this is alpha 91) (alpha 89 released, so this is alpha 90) (alpha 88 released, so this is alpha 89) (alpha 87 released, so this is alpha 88) (alpha 86 released, so this is alpha 87) (alpha 85 released, so this is alpha 86) (alpha 84 released, so this is alpha 85) (alpha 83 released, so this is alpha 84) (alpha 82 released, so this is alpha 83) (alpha 81 released, so this is alpha 82) (alpha 80 released, so this is alpha 81) (alpha 79 released, so this is alpha 80) (alpha 78 released, so this is alpha 79) (alpha 77 released, so this is alpha 78) (alpha 76 released, so this is alpha 77) (alpha 75 released, so this is alpha 76) (alpha 74 released, so this is alpha 75) (alpha 73 released, so this is alpha 74) (alpha 72 released, so this is alpha 73) (alpha 71 released, so this is alpha 72) (alpha 70 released, so this is alpha 71) (alpha 69 released, so this is alpha 70) (alpha 68 released, so this is alpha 69) (alpha 67 released, so this is alpha 68) (alpha 66 released, so this is alpha 67) (alpha 65 released, so this is alpha 66) (alpha 64 released, so this is alpha 65) (alpha 63 released, so this is alpha 64) (alpha 62 released, so this is alpha 63) (alpha 61 released, so this is alpha 62) (alpha 60 released, so this is alpha 61) (alpha 59 released, so this is alpha 60) (alpha 58 released, so this is alpha 59) (alpha 57 released, so this is alpha 58) (alpha 56 released, so this is alpha 57) (alpha 55 released, so this is alpha 56) (alpha 54 released, so this is alpha 55) (alpha 53 released, so this is alpha 54) (alpha 52 released, so this is alpha 53) (alpha 51 released, so this is alpha 52) (alpha 50 released, so this is alpha 51) (alpha 49 released, so this is alpha 50) (alpha 48 released, so this is alpha 49) (alpha 47 released, so this is alpha 48) (alpha 46 released, so this is alpha 47) (alpha 45 released, so this is alpha 46) (alpha 44 released, so this is alpha 45) (alpha 43 released, so this is alpha 44) (alpha 42 released, so this is alpha 43) (alpha 41 released, so this is alpha 42) (alpha 40 released, so this is alpha 41) (alpha 39 released, so this is alpha 40) (alpha 38 released, so this is alpha 39) (alpha 37 released, so this is alpha 38) (alpha 36 released, so this is alpha 37) (alpha 35 released, so this is alpha 36) (alpha 34 released, so this is alpha 35) (alpha 33 released, so this is alpha 34) (alpha 32 released, so this is alpha 33) (alpha 31 released, so this is alpha 32) (alpha 30 released, so this is alpha 31) (alpha 29 released, so this is alpha 30) (alpha 28 released, so this is alpha 29) (alpha 27 released, so this is alpha 28) (alpha 26 released, so this is alpha 27) (alpha 25 released, so this is alpha 26) (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
     -- BUILD history, newest first: (12.71, 7 Dec: Jack's hijack is watched from outside, the rider gets out before the blast, a wrecked car lets the garage flags through, the hatch key is everyone's, a scripted move starts 0.3 s late, a downed player crawls, motion lists kept as found) (12.70, 7 Dec, the main-game two-player night: the body stands on their feet (Croissant's way), Jack stays with the host, the cop scenes move at the last one, the wall-throw box on by default, a boss copy waits 0.5 s after my event, flags read 120 a frame) (12.69, 7 Dec, the 6 Dec two-player DLC night: a DLC is not a tape (its cutscenes are shared and forced), Nightmare's start is held, the quick-select wheel locks nothing, the body pin is off, hand-overs stand longer, the flags go at the 12.58 pace, Daughters' death scene is the death, dead copies that still stand are hidden) (12.68, 6 Dec: launcher only, SteamOS + Proton said "Steam does not seem to be running": the signed-in account now also comes from SteamUser + loginusers.vdf) (12.67, 6 Dec: an answer flag (Question / Answer / _Type) goes on at once in the other game, Marguerite's reply c07e10_80 played for both; the enemy models experiment off for everyone who updates (pup_on3); the motion lists and motion banks ship in defaults.json; probe: choices) (12.66, 6 Dec: the other player's pause menu / item box at the top centre (kind 38); the movies told between the games (kind 39, the skip waits for the probe); probe: movies, Daughters findings) (12.65, 6 Dec: the shared item box (the difference of a box visit is applied in the other game with the game's own calls); fifteen sync features and the tapes always on, their ticks gone; the car probe, the model collection and the Enemy animations button moved to the developer probe) (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
@@ -31260,7 +31260,6 @@ local function settings_snapshot()
         hp_bars = CFG.hpb and CFG.hpb.on, -- (12.4) the bars over the enemies' heads
         map_marker = CFG.mapmark.on, -- (13.59)
         speedrun = CFG.srun.on, -- (13.9993)
-        endless_nightmare = CFG.endless.on, -- (13.122)
         pool_garage = CFG.pool and CFG.pool.garage, -- (12.4) the garage Jack's health rule
         pool_bosses = CFG.pool and CFG.pool.bosses, -- (12.14) the pool also writes a boss's health (on by default)
         load_check = CFG.loadcheck and CFG.loadcheck.on, load_check_jump = CFG.loadcheck and CFG.loadcheck.chapters, -- (12.24) the story check after a save is loaded
@@ -31390,7 +31389,6 @@ function CFG.reset.apply(d, live)
         if CFG.hpb and type(d.hp_bars) == "boolean" then CFG.hpb.on = d.hp_bars end -- (12.4)
         if type(d.map_marker) == "boolean" then CFG.mapmark.on = d.map_marker end -- (13.59)
         if type(d.speedrun) == "boolean" then CFG.srun.on = d.speedrun end -- (13.9993)
-        if type(d.endless_nightmare) == "boolean" then CFG.endless.on = d.endless_nightmare end -- (13.122)
         if CFG.sflags and type(d.garage_set_pieces) == "boolean" then CFG.sflags.set_pieces_live = d.garage_set_pieces end -- (12.31)
         -- (13.58) set_piece_recorder is not read any more: it was saved as on for everybody, and each of its looks stopped the game for about 0.1 s, in both games, at every crash of the garage fight
         if CFG.sflags then CFG.sflags.on = true end -- (12.65) always on (a crash marker still switches it off for one session)
@@ -68659,6 +68657,21 @@ end)
 --   * on every later visit the wave's spawn points signed up again (EnemySpawnInfoOptionDLC.doStart does it once in its life): without it a wave runs through with no enemy at all.
 -- ONE PLAYER for now: with a real second player in the game the run ends after wave 5 as always, because the story sharing only knows forward. (Ethan's friend is no second game: he may be there.)
 CFG.endless = { on = false, CHAPTER = 31, EVERY = 0.25, NEAR = 0.03, LATE_S = 1.5, SETTLE_S = 2, GO_S = 0.5, CHECK_S = 6, TRIES = 3, MIN_OBJECTS = 100, at = -100, passes = 0, spent = 0, downs = 0, snap = nil, lines = {}, n = { runs = 0, looks = 0, loops = 0, signed = 0, again = 0, errors = 0 } }
+-- (13.123, 29 Dec, the owner: "wave 6 should be marge with her lantern, wave 11 should be some fat molded, wave 16 should be jack just before the garage fight, wave 21 should be scissors jack and wave 26 should be
+-- marge 2 ... when a special wave like this happens then it should have some difficulty") BOSS ROUNDS. All of them are the first round of a pass. MEASURED: what this level has loaded is Molded (Em4000, 4100, 4200),
+-- the house Jack (Em3001, wave 2) and the scissors Jack (Em8001, wave 5); neither Marguerite (Em3100, Em3600) nor her insects are in it, so 6 and 26 are ordinary rounds until there is a way to load them.
+--   wave = the wave of the game it is played with (after another one than 1 it goes back to wave 2 for the next round); swap = whose spawn points answer to whose tags; hp / hit = the boss's health and what every
+--   enemy's hit takes, times (at the least: always BOSS_HP / BOSS_HIT above the rounds around it). From round 31 on they come again, LAP more health each time.
+-- (the owner: "as regular waves get harder the difficulty adjustment should go up for the normal moldeds") EVERY ROUND AFTER THE FIFTH: Molded HP_STEP more health and every enemy's hits HIT_STEP harder than the round
+-- before, HP_TOP / HIT_TOP at the most (rounds 30 and 30). The Jacks of an ordinary round keep their own health.
+CFG.endless.SPECIAL = {
+    [11] = { name = "FAT MOLDED", boss = "^[Ee]m4200", wave = 1, hp = 1.3, hit = 1.25, swap = { { "^SlowE", "FatE" }, { "^Rush_SlowE", "Rush_FatE" } } },
+    [16] = { name = "JACK", boss = "^[Ee]m3001", wave = 2, hp = 1.5, hit = 1.4 },
+    [21] = { name = "SCISSORS JACK", boss = "^[Ee]m8001", wave = 5, hp = 1.75, hit = 1.5 },
+}
+CFG.endless.LAP, CFG.endless.HIT_MOST, CFG.endless.bodies, CFG.endless.done = 0.25, 2.5, {}, {}
+CFG.endless.HARD_S = 0.5 -- (the owner: "dont make the difficulty check destroy the fps")
+CFG.endless.HP_STEP, CFG.endless.HP_TOP, CFG.endless.HIT_STEP, CFG.endless.HIT_TOP, CFG.endless.BOSS_HP, CFG.endless.BOSS_HIT = 0.04, 2, 0.02, 1.5, 0.25, 0.15
 do
 local E = CFG.endless
 function E.note(text) E.lines[#E.lines + 1] = string.format("%.1f %s", os.clock(), text) while #E.lines > 40 do table.remove(E.lines, 1) end pcall(say, "endless nightmare: " .. text) end
@@ -68724,33 +68737,111 @@ function E.flags() -- the level's own yes/no's that say "this wave is over"
 end
 function E.forget()
     if E.passes > 0 then E.note("the run is over, it got to round " .. tostring(E.round())) end
+    pcall(E.easy)
     E.passes, E.spent, E.downs = 0, 0, 0
-    for _, k in ipairs({ "main", "main_at", "snap", "count", "want", "signed", "ended", "settle", "wave", "last_step", "last_end", "check", "was", "met", "down", "kills" }) do E[k] = nil end
+    for _, k in ipairs({ "main", "main_at", "snap", "count", "want", "signed", "ended", "settle", "wave", "last_step", "last_end", "check", "was", "met", "down", "kills", "special", "target", "points", "over_at", "down_at" }) do E[k] = nil end
 end
-function E.round() return E.wave and E.wave >= 1 and E.wave <= 5 and E.passes * 5 + E.wave or nil end
+function E.round() return E.wave and E.wave >= 1 and E.wave <= 5 and E.passes * 5 + (E.special and 1 or E.wave) or nil end
+function E.boss_of(round) -- the boss round this is, or nil; and how much more health it has by now
+    local lap = round > 30 and (round - 6) // 25 or 0
+    return E.SPECIAL[round - 25 * lap], lap * E.LAP
+end
+-- how hard a round is: { Molded's health, boss's health, hits }, times the game's own
+function E.level(round)
+    local n = math.max(0, (round or 0) - 5)
+    local hp, hit = math.min(E.HP_TOP, 1 + n * E.HP_STEP), math.min(E.HIT_TOP, 1 + n * E.HIT_STEP)
+    local B, more = E.boss_of(round or 0)
+    if not B then return hp, 1, hit end
+    return hp, math.max(B.hp, hp + E.BOSS_HP) + more, math.max(B.hit, hit + E.BOSS_HIT)
+end
+-- Health: of each enemy once, when it comes out (a body is used again: its own number is kept). Hits: DamageRate of the difficulty, the number CFG.bal uses too, put back afterwards.
+function E.hard(now)
+    if now < (E.hard_at or -100) then return end
+    E.hard_at = now + E.HARD_S
+    local round = E.round()
+    if not round or not E.points then return end
+    local molded, boss, hit = E.level(round)
+    for key, p in pairs(E.points) do -- (only this wave's own, kept when they were signed up: the whole level is searched once a wave, never here)
+        pcall(function()
+            if p:get_field("IsAlive") ~= true then E.done[key] = nil return end
+            local g = p:get_field("EnemyInstance")
+            if E.done[key] or not g or g:call("get_UpdateSelf") ~= true then return end -- (alive without a body: the game takes a far one away and brings it back, with the health it had)
+            local h = g:call("getComponent(System.Type)", sdk.typeof("app.EnemyDamageController")):get_field("HealthInfo")
+            local id, most, has = g:get_address(), tonumber(h:get_field("MaxHealth")), tonumber(h:get_field("Health"))
+            if not (most and has) or most <= 0 or has <= 0 then return end
+            local r, name = E.bodies[id], tostring(g:call("get_Name"))
+            local kept = r and math.abs(most - r.left) <= 1 -- (a body used again with the number left on it)
+            local own = kept and r.own or most
+            local k = E.special and name:find(E.special.boss) and boss or CFG.mold.molded(name) and molded or 1
+            local full = kept and math.abs(has - r.left) <= 1
+            local new = full and own * k or has * k -- (some come out with more than the body's own most: 6000 of 3000)
+            E.bodies[id] = { h = h, own = own, left = own * k }
+            h:set_field("MaxHealth", own * k)
+            h:set_field("Health", new)
+            E.done[key] = true
+            E.n.tougher = (E.n.tougher or 0) + 1
+            E.last_health = string.format("round %d, %s: %.0f instead of %.0f", round, name, new, full and own or has)
+        end)
+    end
+    if CFG.bal.now and not E.rate then return end -- (the balancing holds this number itself while it is on: then only the health counts)
+    local R = E.rate
+    if not R then
+        local m = sdk.get_managed_singleton("app.BattleRankManager")
+        local o = m and m:call("get_rankParameter")
+        local own = o and tonumber(o:get_field("DamageRate"))
+        if not own or own <= 0 then return end
+        R = { o = o, own = own, left = own }
+        E.rate = R
+    end
+    local want = math.max(R.own, math.min(E.HIT_MOST, R.own * hit))
+    if math.abs(want - R.left) > 0.0001 and math.abs((tonumber(R.o:get_field("DamageRate")) or -1) - R.left) < 0.001 then -- (else somebody else holds it now)
+        R.o:set_field("DamageRate", want)
+        R.left = want
+        E.note(string.format("round %d: Molded's health x%.2f, hits x%.2f%s", round, molded, hit, E.special and string.format(", boss's health x%.2f", boss) or ""))
+    end
+end
+function E.easy() -- the game's own numbers again
+    for id, r in pairs(E.bodies) do pcall(function()
+        local most, has = tonumber(r.h:get_field("MaxHealth")), tonumber(r.h:get_field("Health"))
+        if math.abs(most - r.left) <= 1 and r.left ~= r.own then r.h:set_field("MaxHealth", r.own) if has > 0 then r.h:set_field("Health", has * r.own / r.left) end end
+    end) E.bodies[id] = nil end
+    E.done = {}
+    if E.rate then pcall(function()
+        local cur = tonumber(E.rate.o:get_field("DamageRate"))
+        if math.abs(cur - E.rate.left) < 0.001 then E.rate.o:set_field("DamageRate", E.rate.own) E.rate = nil
+        elseif math.abs(cur - E.rate.own) < 0.001 then E.rate = nil end -- (else the balancing has it in its hands: tried again)
+    end) end
+end
 function E.is_down() return CFG.stuck.i_am_down() == true or pstat.hp ~= nil and pstat.hp <= 0 end
 -- THE SCOREBOARD (the owner: "a leaderboard for how many down, kills and total scrap spent like cod zombies"). Kills: the game's own list of this run, the one its results page counts (app.Telemetry.addDeadStateCHP73,
 -- from every enemy's onDeadForStatsForDLC; emptied by NightmareGameManager.doStart, so a way back does not touch it). Scrap: what subJunkParts took for me (CFG.scrap's hook). Downs: every time I go down or die.
 function E.count_up()
     local down = E.is_down()
-    if down and E.down == false then E.downs = E.downs + 1 end
+    if down and E.down == false then E.downs, E.down_at = E.downs + 1, os.clock() end
     E.down = down
+    -- SEEN: held by a Molded to the end: the results came and the health never read 0. The game's own "game over" (CFG.retry.over_at) counts as well, once.
+    local over = CFG.retry and CFG.retry.over_at
+    if E.over_at == nil then E.over_at = over or 0
+    elseif over and over ~= E.over_at then
+        E.over_at = over
+        if not down and over - (E.down_at or -100) > 15 then E.downs, E.down_at = E.downs + 1, over end
+    end
     local t = sdk.get_managed_singleton("app.Telemetry")
     local l = t and t:get_field("deadStatesCHP73")
     E.kills = l and tonumber(l:call("get_Count")) or E.kills
 end
 function E.scores() return { { "You", E.kills or 0, E.downs, E.spent } } end -- (one row for each player, when both can play)
--- the way back to wave 1
-function E.back(now)
-    E.passes, E.want, E.signed, E.check, E.tries, E.was = E.passes + 1, now + E.GO_S, nil, now + E.CHECK_S, 0, true
-    E.job("the way back", function()
-        local nf, no, scripts, gone = 0, 0, 0, 0
+-- the way to a wave (1 to 5), back or on: every object of the waves as at the start, their flags off, then the main script to the wave's step
+function E.go(now, wave, why)
+    E.target, E.want, E.signed, E.check, E.tries, E.was = wave, now + E.GO_S, nil, now + E.CHECK_S, 0, true
+    E.job("the way to wave " .. wave, function()
+        local nf, no, scripts, gone, own = 0, 0, 0, 0, "^" .. (wave + 1) .. "00_"
         for _, v in pairs(E.flags()) do v:call("set_Bool", false) nf = nf + 1 end
         for _, r in ipairs(E.snap) do
             local ok = pcall(function()
                 local f = r.g:call("getComponent(System.Type)", sdk.typeof("via.fsm.Fsm"))
                 if f then f:call("restart(via.fsm.RestartType)", 0) scripts = scripts + 1 end
-                local on = r.on and not r.name:find("^200_") -- (the main script switches its own step's objects on: that is what starts them)
+                local on = r.on and not r.name:find(own) -- (the main script switches its own step's objects on: that is what starts them)
                 r.g:call("set_UpdateSelf", on)
                 r.g:call("set_DrawSelf", on and r.drawn)
                 no = no + 1
@@ -68758,12 +68849,24 @@ function E.back(now)
             if not ok then gone = gone + 1 end
         end
         local g = E.manager()
-        g:set_field("CurrentWaveState", 1)
+        g:set_field("CurrentWaveState", math.max(1, wave - 1)) -- (wave 1 is told by no script of its own; the others tell themselves)
         g:call("setWaveTransition", false)
         g:set_field("IsRush", false)
         E.n.loops = E.n.loops + 1
-        E.note(string.format("wave 5 is over: back to wave 1 for round %d (%d flags off, %d objects, %d scripts started again, %d gone)", E.passes * 5 + 1, nf, no, scripts, gone))
+        E.note(string.format("%s: to wave %d (%d flags off, %d objects, %d scripts started again, %d gone)", why, wave, nf, no, scripts, gone))
     end)
+end
+function E.new_pass(now) -- after round 5, 10, 15 ...
+    E.passes = E.passes + 1
+    local round = E.passes * 5 + 1
+    local B = E.boss_of(round)
+    E.special = B and { name = B.name, boss = B.boss, wave = B.wave, swap = B.swap } or nil
+    E.go(now, B and B.wave or 1, "round " .. round .. (B and " (" .. B.name .. ")" or ""))
+end
+function E.boss_over(now, goes_on) -- goes_on: the next wave of the game is the right one by itself
+    E.note("the boss round is over")
+    E.special = nil
+    if not goes_on then E.go(now, 2, "round " .. E.passes * 5 + 2) end
 end
 function E.sign_up(now, wave) -- every visit of a wave after the first way back, once
     if E.signed == wave then return end
@@ -68773,21 +68876,28 @@ function E.sign_up(now, wave) -- every visit of a wave after the first way back,
         if f and f:call("get_Name") == "Wave" .. wave then L[#L + 1] = c end
     end
     if #L == 0 then return end -- (the wave's folder is not on yet)
-    E.signed = wave
+    E.signed, E.points = wave, {}
+    for _, c in ipairs(L) do pcall(function() local p = c:get_field("EnemySpawnInfo") E.points[p:get_address()] = p end) end
     E.job("signing up", function()
-        local g, k = E.manager(), 0
+        local g, k, by = E.manager(), 0, {}
         g:call("clearSpawnInfoTag")
+        for _, c in ipairs(L) do by[tostring(c:call("get_GameObject"):call("get_Name"))] = c end
         for _, c in ipairs(L) do
             local t, s = c:get_field("spawnInfoTagName"), c:get_field("EnemySpawnInfo")
+            for _, w in ipairs(E.special and E.special.swap or {}) do -- (the wave's scripts ask for an enemy by its tag, and wait for the death of the one with that tag)
+                local other, hits = tostring(c:call("get_GameObject"):call("get_Name")):gsub(w[1], w[2])
+                if hits > 0 and by[other] then s = by[other]:get_field("EnemySpawnInfo") E.n.swapped = (E.n.swapped or 0) + 1 end
+            end
             if t and s then s:set_field("<isForbidRespawn>k__BackingField", false) g:call("entrySpawnInfoTag", t, s) k = k + 1 end
         end
         E.n.signed = E.n.signed + k
-        E.note(string.format("round %d: %d spawn points signed up", E.passes * 5 + wave, k))
+        E.note(string.format("round %s: %d spawn points signed up", tostring(E.round()), k))
     end)
 end
 function E.tick(now)
+    if not E.on and not E.main and E.passes == 0 then return end -- (switched off: nothing else is asked)
     if CFG.story.my_chapter() ~= E.CHAPTER or CFG.busy.busy or CFG.opening.title_now(now) then if E.main or E.passes > 0 then E.forget() end return end
-    if not E.on and not E.main then return end
+    if not E.main and not E.on then return end
     if not E.main or now - E.main_at > 5 then -- (made anew by a load: then it is another run)
         local g = scene_object():call("findGameObject(System.String)", "c07_3_MainFlow")
         local f = g and g:call("getComponent(System.Type)", sdk.typeof("via.fsm.Fsm"))
@@ -68821,19 +68931,25 @@ function E.tick(now)
         if E.want then
             if now < E.want then return end
             E.want = nil
-            E.job("the step", function() E.main:call("setCurrentState(System.String)", "200") end)
+            E.job("the step", function() E.main:call("setCurrentState(System.String)", (E.target + 1) .. "00") end)
             return
         end
         if E.check and now >= E.check then
             E.check = nil
-            if step >= 600 then
+            if step ~= E.target * 100 + 100 and step ~= E.target * 100 + 150 then
                 E.tries = E.tries + 1
                 if E.tries < E.TRIES then E.want, E.check, E.n.again = now, now + E.CHECK_S, E.n.again + 1 E.note("still at step " .. step .. ": asked again")
                 else E.note("still at step " .. step .. ": given up, this run ends here") E.snap = nil end
             end
         end
-        if E.wave and E.wave >= 1 and E.wave <= 5 and step < 700 then E.sign_up(now, E.wave) end
+        if E.check == nil then E.target = nil end
+        local S = E.special
+        if S and E.wave == S.wave and E.signed == S.wave then S.began = true end
+        if S and S.began and S.wave < 5 and step >= S.wave * 100 + 200 and step < 700 then return E.boss_over(now, S.wave == 1 or not E.on or E.together(now)) end -- (its clock and its scrap have been)
+        if E.wave and step < 700 and step >= E.wave * 100 + 100 and step < E.wave * 100 + 200 then E.sign_up(now, E.wave) end -- (the wave's number and the step say the same: not on the way)
+        E.hard(now)
     end
+    if E.passes == 0 and E.rate then E.easy() end -- (a run that is over: the balancing had the number in its hands the last time)
     -- SEEN: the object comes on and the main script is at 700 (results) within the same quarter of a second. So a look every frame or so here, and 700 straight after 650 counts too.
     if step == 650 then E.last_end = now end
     if step ~= 650 and not (step == 700 and E.last_end and now - E.last_end < E.LATE_S) then E.was = nil return end
@@ -68844,10 +68960,15 @@ function E.tick(now)
     if not over or was or not E.on or not E.snap then return end
     if E.is_down() then E.note("wave 5 is over, but I am down: the game's own end") return end
     if E.together(now) then E.note("wave 5 is over: a second player is here, so it ends as always") return end
-    E.back(now)
+    if E.special then E.boss_over(now) else E.new_pass(now) end
 end
 function E.update(now)
-    if now - E.at < (E.last_step == 650 and E.NEAR or E.EVERY) then return end
+    if now - E.at < E.EVERY then -- (in step 650 one question more often: is wave 5 over?)
+        if E.last_step ~= 650 or not E.ended or E.was or now - (E.near_at or 0) < E.NEAR then return end
+        E.near_at = now
+        local okn, on = pcall(E.ended.call, E.ended, "get_UpdateSelf")
+        if not okn or on ~= true then return end
+    end
     E.at = now
     local ok, err = pcall(E.tick, now)
     if not ok then E.n.errors, E.last_error = E.n.errors + 1, tostring(err):sub(1, 160) end
@@ -68855,7 +68976,7 @@ end
 -- what is written, top left: { big, small }
 function E.text(now)
     if not (E.on or E.passes > 0) or not E.main then return nil end
-    local small = E.on and E.together(now) and "Endless works for one player only for now" or not E.snap and (E.last_step or 0) >= 200 and "Not endless: it was switched on after this run began" or nil
+    local small = E.special and "BOSS ROUND: " .. E.special.name or E.on and E.together(now) and "Endless works for one player only for now" or not E.snap and (E.last_step or 0) >= 200 and "Not endless: it was switched on after this run began" or nil
     local r = E.round()
     return r and "ROUND " .. r or "ENDLESS", small
 end
@@ -68885,19 +69006,93 @@ function E.draw(now)
     y = y + E.H
     row({ "", "Kills", "Downs", "Scrap spent" }, 0xFFB0B0B0)
     for _, r in ipairs(E.scores()) do row(r, 0xFFFFFFFF) end
-    if small then draw.text(small, E.X + 10, y, 0xFFB0B0B0) end
+    if small then draw.text(small, E.X + 10, y, E.special and 0xFF40C0FF or 0xFFB0B0B0) end
 end
-function E.panel()
-    if not imgui.tree_node("Endless Nightmare (experimental)") then return end
+-- THE LINE IN THE GAME'S OWN MENU (the owner: "add endless to the nightmare menu underneath the harder nightmare so its more native"). The tape list (app.Cp7MainMenu) shows for each tape a list of lines
+-- (Cp7MainMenuFootage.SubList: 1 = Play Nightmare, 2 = Play Night Terror, 3 = Rewards) and has room for five. Nightmare gets line 4 under Night Terror: a kind only the tape "21" uses (its Survival), here with
+-- words of its own, and what it starts is "new game" (5) of the tape that is selected. SEEN in the running game. Nothing of this runs outside that menu.
+E.LINE, E.NEW_GAME, E.WORDS, E.ABOUT = 4, 5, "Play Endless Nightmare", "Play Nightmare with no end. Every round is harder, and bosses come in between."
+E.ABOUT_TWO = "For one player only for now: with a second player it ends after round 5."
+function E.on_tape(m) -- is "Nightmare" the tape that is selected?
+    return m ~= nil and tonumber(m:get_field("MainList"):call("get_Element"):call("get_SelectedIndex")) == 0
+end
+function E.add_line(m)
+    local f
+    for _, x in ipairs(CFG.mold.items(m:get_field("FootageControl"):get_field("FootageList")) or {}) do if tonumber(x:call("get_Element")) == 0 then f = x end end
+    if not f then return end -- (not made yet)
+    local L = f:get_field("SubList")
+    local n, off = tonumber(L:call("get_Count")), {}
+    for i = 0, n - 1 do
+        local kind = tonumber(L:call("get_Item", i))
+        if kind == E.LINE then return i end
+        off[i] = f:call("isDisableSub", i) == true and { f:call("getDisableMessageId", i) } or nil
+        if kind == 2 then E.after = i end
+    end
+    if n > 4 or not E.after then error("the list has " .. n .. " lines and no Night Terror") end
+    local at = E.after + 1
+    L:call("Insert", at, E.LINE)
+    f:call("settingDisableSubArray") -- (as long as the list again; a line that was locked is locked again)
+    for i, id in pairs(off) do
+        local k = i >= at and i + 1 or i
+        f:call("setDisableSub", k, true)
+        f:call("setDisableMessageId", k, id[1])
+    end
+    E.n.lines_added = (E.n.lines_added or 0) + 1
+    return at
+end
+function E.menu_step(m) -- every frame the tape list is open
+    if E.menu ~= m:get_address() or not E.line_at then
+        if E.menu ~= m:get_address() then E.on = false end
+        E.menu, E.guide, E.line_at = m:get_address(), nil, E.add_line(m)
+        return
+    end
+    if tonumber(m:get_field("StepHelper"):call("getStep")) ~= 1 or not E.on_tape(m) then return end
+    local lists, names = m:get_field("SubListCashe"), m:get_field("SubNamePathArray")
+    local list = lists:call("get_Item", tonumber(m:call("getSubCasheIndex", 4))):call("get_Element")
+    local text = list and list:call("getObject(System.String)", as_text(names:call("get_Item", E.line_at)) or tostring(names:call("get_Item", E.line_at)))
+    if text and tostring(text:call("get_Message")) ~= E.WORDS then text:call("set_Message", E.WORDS) end
+    if tonumber(m:call("getNowSelectElementSub")) == E.LINE then
+        if not E.guide then E.guide = (CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.GuideIcon"))) or {})[1] end -- (the words at the bottom; asked once for each time the list is open)
+        local c, w = E.guide:get_field("_DescTextElement"):call("get_Element"), E.together(os.clock()) and E.ABOUT_TWO or E.ABOUT
+        if tostring(c:call("get_Message")) ~= w then c:call("set_Message", w) end
+    end
+end
+function E.menu_install()
+    local go_on = sdk.PreHookResult.CALL_ORIGINAL
+    local td = sdk.find_type_definition("app.Cp7MainMenu") -- (MEASURED: a hook on its onOpenUpdate never comes; these two run every frame, the first on the tapes, the second on the lines)
+    local step = sdk.find_type_definition("app.Cp7MainMenuFootageSubControl"):get_method("getStep")
+    local function each(a)
+        if E.menu_bad then return go_on end
+        local ok, err = pcall(function() E.menu_obj = sdk.to_managed_object(a[2]) E.menu_step(E.menu_obj) end)
+        if not ok then
+            E.menu_errors = (E.menu_errors or 0) + 1
+            E.last_error = "menu: " .. tostring(err):sub(1, 160)
+            if E.menu_errors >= 5 then E.menu_bad = true E.note("no line in the tape list: " .. E.last_error) end
+        end
+        return go_on
+    end
+    for _, n in ipairs({ "updateStepMain", "updateStepSub" }) do sdk.hook(td:get_method(n), each, function(r) return r end) end
+    sdk.hook(step, function(a) -- (asked when a line is chosen: which step does it lead to?)
+        E.chosen = nil
+        pcall(function()
+            local kind = sdk.to_int64(a[3]) & 0xFFFFFFFF
+            if E.menu_bad or not E.on_tape(E.menu_obj) then return end
+            if kind == E.LINE then E.chosen, E.on = true, true elseif kind == 1 or kind == 2 then E.on = false end
+        end)
+        return go_on
+    end, function(r) if E.chosen then E.chosen = nil return sdk.to_ptr(E.NEW_GAME) end return r end)
+end
+if not pcall(E.menu_install) then E.menu_bad = true end
+function E.panel() -- (only when the game's own menu could not take the line)
+    if not E.menu_bad or not imgui.tree_node("Endless Nightmare (experimental)") then return end
     local c, v = imgui.checkbox("Endless Nightmare: after wave 5 it goes on with round 6, 7, ...##endless_on", E.on)
     if c and type(v) == "boolean" then E.on = v end
     imgui.text("Tick it before you start Nightmare from the tape shelf. For one player for now (Ethan's friend may be there).")
-    imgui.text("The waves are the same again, they do not get harder yet. The game's results come when you die.")
     imgui.tree_pop()
 end
 function E.report()
-    return { about = "13.122: endless Nightmare, one player: from the end of wave 5 back to wave 1", on = E.on, round = E.round(), kills = E.kills, downs = E.downs, scrap_spent = E.spent, times_back = E.passes, wave = E.wave, step = E.last_step, objects = E.snap and #E.snap, objects_last_look = E.count,
-        signed_up_for = E.signed, second_player = E.together(os.clock()), n = E.n, last_error = E.last_error, lines = E.lines }
+    return { about = "13.122: endless Nightmare, one player: from the end of wave 5 back to wave 1", on = E.on, round = E.round(), boss = E.special and E.special.name, last_health = E.last_health, hits = E.rate and { own = E.rate.own, now = E.rate.left }, kills = E.kills, downs = E.downs, scrap_spent = E.spent, times_back = E.passes, wave = E.wave, step = E.last_step, objects = E.snap and #E.snap, objects_last_look = E.count,
+        signed_up_for = E.signed, second_player = E.together(os.clock()), n = E.n, menu_line = E.line_at, menu_refused = E.menu_bad, last_error = E.last_error, lines = E.lines }
 end
 end -- do (CFG.endless)
 
@@ -70190,7 +70385,7 @@ local ok_hook, installed = pcall(RE7.install_new_game_hook, on_local_new_game)
 lobby.hook_installed = ok_hook and installed == true
 
 -- Never leave the game frozen if the scripts are reloaded while we're holding it.
-if re.on_script_reset then re.on_script_reset(function() CFG.perf.gc_stop = true pcall(CFG.bal.set, 0) pcall(CFG.npcwalk.forget) pcall(CFG.cutskip.stop, "the scripts were reset") if CFG.cutskip.quiet_until then pcall(CFG.pnote.sound, false) end pcall(CFG.pnote.set_frozen, false, "the scripts were reset") pcall(CFG.dw.lock, false) pcall(CFG.dw.show_body) release_game() pcall(CFG.body.remove) pcall(CFG.pup.remove_all) pcall(enemy_release_all) pcall(CFG.own.release_all, "scripts reset") pcall(CFG.carsync.release, "scripts reset", false) tracer.crumb("clean", "scripts reset") end) end
+if re.on_script_reset then re.on_script_reset(function() CFG.perf.gc_stop = true pcall(CFG.bal.set, 0) pcall(CFG.endless.easy) pcall(CFG.npcwalk.forget) pcall(CFG.cutskip.stop, "the scripts were reset") if CFG.cutskip.quiet_until then pcall(CFG.pnote.sound, false) end pcall(CFG.pnote.set_frozen, false, "the scripts were reset") pcall(CFG.dw.lock, false) pcall(CFG.dw.show_body) release_game() pcall(CFG.body.remove) pcall(CFG.pup.remove_all) pcall(enemy_release_all) pcall(CFG.own.release_all, "scripts reset") pcall(CFG.carsync.release, "scripts reset", false) tracer.crumb("clean", "scripts reset") end) end
 
 re.on_frame(function()
     local now = os.clock()

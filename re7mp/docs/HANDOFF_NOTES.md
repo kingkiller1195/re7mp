@@ -1,5 +1,20 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.123 (29 Dec 2026): endless Nightmare: a line in the game's own menu, boss rounds, harder rounds
+
+Pushed, NOT released. All asked for by the owner while 13.122 was made. Still one player. Plan: `ENDLESS.md`.
+
+- **Menu:** "Play Endless Nightmare" stands under "Play Night Terror" on the Nightmare tape, with words of its own at the bottom. It replaces the box and the setting of 13.122 (the box comes back only if the line cannot be added: `menu_refused`). How: the tape list (`app.Cp7MainMenu`) shows `Cp7MainMenuFootage.SubList`; kind 4 (the Survival of "21") is put in after Night Terror, `getStep` answers "new game" for it on the Nightmare tape. `onOpenUpdate` never reaches a hook; `updateStepMain` / `updateStepSub` do. "Play Nightmare" and "Play Night Terror" switch endless off. The words are English in every language.
+- **Boss rounds** (`CFG.endless.SPECIAL`), each the first round of a pass: 11 fat Molded (wave 1; the fat ones answer to the slow ones' tags), 16 Jack (wave 2), 21 the scissors Jack (wave 5); after 16 and 21 it goes back to wave 2 as rounds 17 and 22. They come again from round 36 on, tougher. **6 and 26 (the two Marguerites) are ordinary rounds:** they are not loaded in this level. Lead: the folders `Install_Active_Root/LoadEnemyScene/Em3100` and `Em3600` DO exist here, switched off (SEEN); whether switching one on gives a body that can walk and fight in the basement is not tried.
+- **Harder:** from round 6 the Molded have 4 % more health a round (double at the most, round 30), every enemy's hit takes 2 % more (x1.5 at the most). A boss has x1.3 / 1.5 / 1.75, always 0.25 above the rounds around it. Jacks in ordinary rounds keep their own health. Hits go through `DamageRate` of the difficulty and are put back when the run ends; while the balancing is on that number is left to it.
+- **Frame time** (the owner: "dont make the difficulty check destroy the fps"): the level is searched once a wave, then only the wave's own spawn points are asked, twice a second. MEASURED with one copy: 0.03 ms a frame with everything and the drawing, 0.005 ms in Nightmare with it off. NOT measured in splitscreen.
+- **Downs:** held to the end by a Molded the health never reads 0; the game over counts now too.
+- **SEEN in one running copy:** the line, chosen, starts an endless run; tape 21's lines and the ordinary Nightmare are as before; round 5 to 6; round 11 to its end and 12; 16 to 17; 21 to 22; the health numbers in the enemies; the hits back to the game's own after leaving.
+- **A trap in the test:** the kill script asked for the death action of a fat one that still had health: it was put away "alive" and the round hung. With real deaths it does not. Whether something in the game can do the same is not known: if a round never ends, look for a spawn point with `IsAlive` and no body.
+- **NOT tried:** real play, so whether the numbers are fun is a guess; rounds past 22 in one go; Night Terror's difficulty with it; a locked Night Terror line; other languages; splitscreen; BioRand.
+- **Tests:** `tools/lua_13122_endless.py` (boss rounds, levels, the scoreboard; not the menu).
+- **Read next:** `endless` in debug.json: `lines`, `boss`, `last_health`, `hits`, `menu_line`.
+
 ## 13.122 (29 Dec 2026): endless Nightmare, version one: one player, a round counter, off by default
 
 Pushed, NOT released. The owner: "Build version one: one-player loop with a round counter in the mod, off by default, not released". Plan and measurements: `ENDLESS.md`.

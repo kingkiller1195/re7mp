@@ -28,10 +28,10 @@ Result: at the end of this file.
 
 ## Then
 1. (BUILT, 13.122) **Loop, one player**: from 650 back instead of on to 700, with a round counter of the mod's own.
-2. **Harder rounds**: health and damage through the balancing that exists (`BALANCING.md`), waits, prices.
+2. (BUILT, 13.123: health, hits and the boss rounds 11, 16, 21; NOT the waits, the prices and the two Marguerites of rounds 6 and 26) **Harder rounds**: health and damage through the balancing that exists (`BALANCING.md`), waits, prices.
 3. **Both players**: the host decides and tells the round; the joiner follows. The mod's story sharing only knows "forward" (`CFG.flow`, `CFG.waves`), so it must learn this one way back, and must not take the joiner's older step for a lag. Needs a message kind.
 4. **Retry, leaving, reconnecting**: a retry starts at round 1; who reconnects gets the round.
-5. **End page, best round, a box in the menu** (off by default).
+5. **End page, best round, a box in the menu** (BUILT, 13.123, as a line on the Nightmare tape).
 
 ## Limits
 - The number of bodies is fixed (`EnemyPool`: 11 seen on the host). Adding to its list by hand froze a game. Later rounds get tougher and faster, not bigger.

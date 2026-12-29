@@ -80,7 +80,7 @@ RELEASE_OVERRIDES = {
 # (9.35) the Mia keys are shipped now (RELEASE_OVERRIDES); tape_on / tape_hide went with the tape watcher (removed in 9.35).
 NEVER_SHIP = ["who_choice", "who_follow", "story_callout",
               # (13.13) chosen in re7mp.exe or only shown on one's own screen; pack_bad is one PC's failure; the old enemy_clips key is not read; defaults_rev is per file
-              "hp_bars", "pool_bar", "hostline_on", "dw_hold", "pack_bad", "disk_slow", "endless_nightmare", "enemy_clips", "defaults_rev",
+              "hp_bars", "pool_bar", "hostline_on", "dw_hold", "pack_bad", "disk_slow", "enemy_clips", "defaults_rev",
               "story_watch", "tape_on", "tape_hide",
               # (10.22) keys of things that are gone or no longer read: a developer's old file still has them
               "cutscene_probe", "cutscene_link", "cutscene_secs", "cutscene_stop_loco", "cutscene_loco_grace", "spawn_log", "spawn_focus", "door_sync", "enemy_mode",
