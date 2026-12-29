@@ -1,5 +1,15 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.125 (29 Dec 2026): endless Nightmare: the mutated Marguerite does not get lost any more
+
+Pushed, NOT released. The owner, in round 26 with 37961 of her health left: "bro where is she".
+
+- **SEEN:** she was 570 m under the basement, alive, still falling: the round could never have ended. Her goal was `NearAppear` (`Em3600Think.CurrentMode` 8): the greenhouse's "hide and come out of a hole", which looks for the nearest hole (`MotherHoleInfo.getNearSelectTypeHole`). There is none here. Why she fell is NOT proven (that goal, or x1.6 speed).
+- **Changed:** the modes that need holes or wall points (1 wall, 2 sneak, 3 generate, 4 escape, 8) are turned back to 0, twice a second. And for both Marguerites (`M.rescue`): below y -12, or 6 s where no way leads to the player, she is put on the way to the player, up to 9 m off.
+- **SEEN in the same fight:** put back twice, one mode refused, then she fought on, went into her last phase (mode 5, left alone: on all fours, a grab for about 500 that ended by itself) and died.
+- **NOT tried:** a round 26 from its start with this script; the rescue of the first Marguerite.
+- **Read next:** `endless.marguerite`: `rescued`, `modes_refused`; the lines "put back at".
+
 ## 13.124 (29 Dec 2026): endless Nightmare: both Marguerites, boss bars
 
 Pushed, NOT released. The owner played these rounds in the test copy while they were made, every number below is from their fights. The code: `CFG.endless.M`, its comments say what each part is for.
