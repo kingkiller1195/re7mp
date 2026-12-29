@@ -4595,7 +4595,7 @@ void do_start() {
     cfg.mode = network_mode_selected() ? Mode::Network : Mode::Loopback;
     if (g.steam_name.empty()) g.steam_name = steam_persona_now();
     cfg.name = my_name();
-    if (creators_name(cfg.name) && !g_card.creator) log_line("Your name is (nearly) that of the mod's creator. The others see you as \"Player\"; with another name they see yours.");  // (13.134)
+    if (creators_name(cfg.name) && g_card.creator != kPassCreator) log_line("Your name is (nearly) that of the mod's creator. The others see you as \"Player\"; with another name they see yours.");  // (13.134)
     cfg.build = exe_build();  // (13.9998)
     cfg.transport = selected_transport();
     cfg.bot_mode = BotMode::Follow;  // (10.26) it starts out following you; the script's F5 key switches follow / stay in the game
@@ -5692,7 +5692,7 @@ void refresh_status() {
         g_slot_cards = st.running ? st.lobby_cards : std::vector<ShownCard>{};
         g_slot_creator.assign(g_slot_cards.size(), 0);  // (13.133)
         for (size_t i = 0; i < g_slot_creator.size() && i < st.lobby_passes.size() && i < st.lobby_who.size(); ++i)
-            if (creator_seen(st.lobby_who[i], st.lobby_passes[i])) g_slot_creator[i] = 1, all += L"!" + std::to_wstring(i);
+            if (const int kind = creator_seen(st.lobby_who[i], st.lobby_passes[i])) g_slot_creator[i] = static_cast<char>(kind), all += L"!" + std::to_wstring(i) + L"." + std::to_wstring(kind);
         for (uint64_t id : st.lobby_ids) all += widen(std::to_string(id)) + L",";  // (13.24) a row that gains or loses its Kick is drawn again
         if (!st.running) all.clear();
         const int slots = slot_count();  // (13.108) the empty places are rows too

@@ -263,8 +263,8 @@ struct RankCard {
     std::vector<std::string> worn;
     Tape tape;                                  // the one the others see
     std::vector<Tape> saved;
-    bool creator = false;                       // (13.133) the pass is good for this account; not kept in this file
-    int reach() const { return creator ? kCreatorOnly : points(); }  // what is unlocked
+    int creator = 0;                            // (13.133) the pass is good for this account (13.140: pass_kind, 1 = the creator, 2 = the creator of RE8 co-op); not kept in this file
+    int reach() const { return creator == 1 ? kCreatorOnly : creator ? kCreatorOnly - 1 : points(); }  // what is unlocked
 
     int points() const {
         int p = 0;

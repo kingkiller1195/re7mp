@@ -394,9 +394,9 @@ void draw_slot(const DRAWITEMSTRUCT* d) {
     TapeLook t;
     t.empty = empty, t.kick = kick, t.name = name, t.state = state, t.hours = hours, t.pic = pic;
     if (card.have && (mine || g_other_tapes)) t.t = card.tape, t.line = widen(card.tape.line);
-    t.creator = mine ? g_card.creator : d->itemID < g_slot_creator.size() && g_slot_creator[d->itemID];  // (13.133)
-    if (!t.creator && t.t.finish == kFinishMaster) t.t.finish = 0;
-    if (card.have) t.worn = card.worn, t.marks = card.seen, t.state = (state == L"Joined" ? L"" : state + L"  /  ") + (t.creator ? std::wstring(L"Creator") : widen(rank_name(card.rank)));  // (13.131: "Joined" says nothing, and a sticker needs the room)
+    t.creator = mine ? g_card.creator : d->itemID < g_slot_creator.size() ? g_slot_creator[d->itemID] : 0;  // (13.133)
+    if (t.creator != kPassCreator && t.t.finish == kFinishMaster) t.t.finish = 0;
+    if (card.have) t.worn = card.worn, t.marks = card.seen, t.state = t.creator ? (state == L"Joined" ? L"" : state) : (state == L"Joined" ? L"" : state + L"  /  ") + widen(rank_name(card.rank)), t.title = widen(pass_title(t.creator));  // (13.140: the creator's on a line of its own) (13.131: "Joined" says nothing, and a sticker needs the room)
     if (g.ui_running && !empty) t.turn = static_cast<double>(GetTickCount64() % 60000) / 420.0;
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
         fill_box(dc, 0, 0, w, h, pal.window);

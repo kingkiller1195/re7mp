@@ -16,16 +16,16 @@ std::wstring g_their_name;
 
 const BannerArt& portrait(const std::string& key);
 std::string g_pass;                    // (13.133) the creator's pass, once it is good for the account that is signed in
-std::vector<char> g_slot_creator;      // which of the lobby's rows hold a good one
-bool g_their_creator = false;
+std::vector<char> g_slot_creator;      // which of the lobby's rows hold a good one, and which (13.140: pass_kind)
+int g_their_creator = 0;
 // Whose words these are is known from Steam's link (lobby_who), never from the message. Checked once for each player and pass.
-bool creator_seen(uint64_t steam_id, const std::string& pass) {
-    static std::map<std::pair<uint64_t, std::string>, bool> known;
-    if (steam_id == 0 || pass.empty()) return false;
+int creator_seen(uint64_t steam_id, const std::string& pass) {
+    static std::map<std::pair<uint64_t, std::string>, int> known;
+    if (steam_id == 0 || pass.empty()) return 0;
     if (known.size() > 64) known.clear();
     const auto key = std::make_pair(steam_id, pass);
     const auto it = known.find(key);
-    return it != known.end() ? it->second : known[key] = pass_good(steam_id, pass);
+    return it != known.end() ? it->second : known[key] = pass_kind(steam_id, pass);
 }
 void creator_look() {  // now and then until Steam says who is signed in
     static ULONGLONG at = 0;
@@ -36,10 +36,11 @@ void creator_look() {  // now and then until Steam says who is signed in
     std::string p = card_read(exe_dir() / L"re7mp_creator.txt");
     while (!p.empty() && (p.back() == '\n' || p.back() == '\r' || p.back() == ' ')) p.pop_back();
     if (p.empty()) { none = true; return; }
-    if (!creator_seen(my_steam_id(), p)) return;
-    g_pass = p, g_card.creator = true;
+    const int kind = creator_seen(my_steam_id(), p);
+    if (!kind) return;
+    g_pass = p, g_card.creator = kind;
     g.engine.set_pass(p);
-    log_line("Welcome back, creator. Your pass is good: everything is unlocked, and the lobby sees it.");
+    log_line(std::string("Welcome back, ") + (kind == kPassRe8 ? "creator of RE8 co-op" : "creator") + ". Your pass is good: everything is unlocked, and the lobby sees it.");
 }
 fs::path card_path() { return exe_dir() / L"re7mp_card.json"; }
 void card_save() {
@@ -134,8 +135,9 @@ struct TapeLook {
     Tape t;
     bool empty = false, kick = false;
     std::wstring name, line, state, hours;  // on the label from top to bottom; beside the reels
+    std::wstring title;              // (13.140) "Creator" in the lobby: a line of its own under the state (the owner: "should be a line down from ready to start since you cant see it")
     std::vector<std::string> worn;
-    bool creator = false;            // (13.133) a gold star before the name
+    int creator = 0;                 // (13.133) a gold star before the name
     std::vector<std::string> marks;  // (13.130) which of them were witnessed
     double turn = 0.4;
     const SteamFriendInfo* pic = nullptr;
@@ -144,7 +146,7 @@ struct TapeLook {
 void draw_tape(HDC dc, int x, int y, int cw, int ch, uint32_t behind, double u, const TapeLook& f) {
     const ui_theme::Palette pal = pal_now();
     const auto Z = [&](double v) { return static_cast<int>(std::lround(v * u)); };
-    const int more = std::max(0, ch - Z(ui_layout::kSlotsH - 2)), low = Z(78) + more / 2;
+    const int more = std::max(0, ch - Z(ui_layout::kSlotsH - 2)), four = !f.title.empty() && !f.line.empty() && !f.state.empty(), low = Z(four ? 82 : 78) + more / 2;  // four lines: a little closer, on a label a little longer
     const uint32_t body = f.empty ? pal.window : finish_base(f.t.finish, f.t.body, behind), label = f.empty ? pal.panel : f.t.label, ink = f.empty ? pal.muted : ink_on(label), on_body = ink_on(body);
     const int cx = cw / 2 - (f.kick ? Z(28) : 0), rr = Z(14) + more / 7, reel = Z(!f.kick ? 34 : f.t.pic.empty() ? 27 : 30) + more / 7, half = reel + rr + Z(9), hh = rr + Z(3), ry = ch - Z(10) - hh;
     const uint32_t glass = f.empty ? pal.panel : mix_colour(body, on_body, 30);
@@ -179,15 +181,26 @@ void draw_tape(HDC dc, int x, int y, int cw, int ch, uint32_t behind, double u, 
     if (!f.empty && f.t.sticker) draw_sticker(dc, right - Z(27), y + Z(44), Z(31), f.t.sticker, label);  // (13.131)
     const int text_end = !f.empty && f.t.sticker ? right - Z(29) : right;
     if (f.creator) {
-        draw_star(dc, left, y + Z(22), Z(18), label);
+        draw_star(dc, left, y + Z(four ? 20 : 22), Z(18), label);
         left += Z(22);
     }
     int medals = right;
     for (auto it = f.worn.rbegin(); it != f.worn.rend(); ++it) medals -= Z(21), draw_medal(dc, medals, y + Z(21), Z(20), badge_at(*it), true, label, std::find(f.marks.begin(), f.marks.end(), *it) != f.marks.end());
-    put_text(dc, card.f, f.empty ? pal.muted : ink, f.name, RECT{left, y + Z(18), medals - Z(2), y + Z(43)}, DT_LEFT | DT_VCENTER);
+    put_text(dc, card.f, f.empty ? pal.muted : ink, f.name, RECT{left, y + Z(four ? 15 : 18), medals - Z(2), y + Z(four ? 39 : 43)}, DT_LEFT | DT_VCENTER);
     const uint32_t soft = f.empty ? pal.muted : mix_colour(ink, label, 50);
-    put_text(dc, tiny.f, f.line.empty() ? soft : ink, f.line.empty() ? f.state : f.line, RECT{left, y + Z(42), text_end, y + Z(59)}, DT_LEFT | DT_VCENTER);
-    if (!f.line.empty()) put_text(dc, tiny.f, soft, f.state, RECT{left, y + Z(58), text_end, y + Z(75)}, DT_LEFT | DT_VCENTER);
+    int row = four ? 36 : 42;
+    const int step = four ? 14 : 16;
+    const auto small = [&](const std::wstring& t, uint32_t c, HFONT with) {
+        if (t.empty()) return;
+        put_text(dc, with, c, t, RECT{left, y + Z(row), text_end, y + Z(row + step + 1)}, DT_LEFT | DT_VCENTER);
+        row += step;
+    };
+    small(f.line, ink, tiny.f);
+    small(f.state, soft, tiny.f);
+    if (!f.title.empty()) {
+        const SizedFont bold(L"Segoe UI", 12 * u, FW_BOLD);
+        small(f.title, ink == ink_on(0xFFFFFF) ? 0x8A5A00 : 0xE9BA3C, bold.f);
+    }
     const uint32_t beside = mix_colour(on_body, body, 70);
     if (!f.hours.empty() && !f.kick) put_text(dc, tiny.f, beside, f.hours, RECT{x + cx + half + Z(6), y + ry - Z(10), x + cw - Z(12), y + ry + Z(10)}, DT_LEFT | DT_VCENTER);
     if (!f.hours.empty() && f.kick && cw > Z(250)) put_text(dc, tiny.f, beside, f.hours, RECT{x + Z(14), y + ry - Z(10), x + cx - half - Z(6), y + ry + Z(10)}, DT_LEFT | DT_VCENTER);
@@ -204,10 +217,10 @@ void draw_card_top(const DRAWITEMSTRUCT* d) {  // my card: the tape as the other
         fill_box(dc, 0, 0, w, h, pal.window);
         const int points = g_card.points(), rank = rank_of(points), tw = S(292), th = S(150);
         TapeLook t;
-        t.t = g_card.shown().tape, t.creator = g_card.creator, t.name = my_name_shown(), t.line = widen(g_card.tape.line), t.state = g_card.creator ? L"Creator" : widen(rank_name(rank)), t.worn = g_card.worn, t.marks = g_card.shown().seen;
+        t.t = g_card.shown().tape, t.creator = g_card.creator, t.name = my_name_shown(), t.line = widen(g_card.tape.line), t.state = g_card.creator ? widen(pass_title(g_card.creator)) : widen(rank_name(rank)), t.worn = g_card.worn, t.marks = g_card.shown().seen;
         draw_tape(dc, 0, 0, tw, th, pal.window, S(1000) / 1000.0 * th / S(ui_layout::kSlotsH), t);
         const int x = tw + S(20);
-        put_text(dc, g_lf.head, g_card.creator ? 0xE9BA3C : pal.text, g_card.creator ? L"Creator" : widen(rank_name(rank)), RECT{x, 0, w, S(32)}, DT_LEFT | DT_VCENTER);
+        put_text(dc, g_lf.head, g_card.creator ? 0xE9BA3C : pal.text, g_card.creator ? widen(pass_title(g_card.creator)) : widen(rank_name(rank)), RECT{x, 0, w, S(32)}, DT_LEFT | DT_VCENTER);
         const bool top = rank + 1 >= kRanks;
         put_text(dc, g.font, pal.muted, std::to_wstring(points) + (top ? L" points, the highest rank" : L" points  /  next: " + widen(rank_name(rank + 1)) + L", " + std::to_wstring(rank_from(rank + 1))), RECT{x, S(34), w, S(52)}, DT_LEFT | DT_VCENTER);
         const int bw = std::min(w - x, S(300)), low = rank_from(rank), high = top ? points : rank_from(rank + 1);
@@ -262,7 +275,7 @@ void draw_big_tape(const DRAWITEMSTRUCT* d) {
     const ui_theme::Palette pal = pal_now();
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
         TapeLook t;
-        t.t = g_draft, t.name = my_name_shown(), t.line = widen(g_draft.line), t.creator = g_card.creator, t.state = g_card.creator ? L"Creator" : widen(rank_name(rank_of(g_card.points()))), t.worn = g_card.worn, t.marks = g_card.shown().seen;
+        t.t = g_draft, t.name = my_name_shown(), t.line = widen(g_draft.line), t.creator = g_card.creator, t.state = g_card.creator ? widen(pass_title(g_card.creator)) : widen(rank_name(rank_of(g_card.points()))), t.worn = g_card.worn, t.marks = g_card.shown().seen;
         draw_tape(dc, 0, 0, w, h, pal.window, static_cast<double>(h) / ui_layout::kSlotsH, t);
     });
 }
@@ -292,7 +305,7 @@ void draw_their_card(const DRAWITEMSTRUCT* d) {
         t.t = g_their.tape, t.name = g_their_name;
         t.line = widen(g_their.tape.line);
         t.creator = g_their_creator;
-        t.state = g_their_creator ? L"Creator" : g_their.have ? widen(rank_name(g_their.rank)) : L"";
+        t.state = g_their_creator ? widen(pass_title(g_their_creator)) : g_their.have ? widen(rank_name(g_their.rank)) : L"";
         t.worn = g_their.worn, t.marks = g_their.seen;
         draw_tape(dc, 0, 0, tw, th, pal.window, static_cast<double>(th) / ui_layout::kSlotsH, t);
         const int x = tw + S(24);
@@ -301,7 +314,7 @@ void draw_their_card(const DRAWITEMSTRUCT* d) {
             put_lines(dc, g.font, pal.muted, L"No rank card came from this player. Their launcher may be older than build 13.129.", RECT{x, S(44), w, h});
             return;
         }
-        put_text(dc, g_lf.start, g_their_creator ? 0xE9BA3C : pal.accent_re7, g_their_creator ? L"Creator of the mod" : widen(rank_name(g_their.rank)), RECT{x, S(38), w, S(66)}, DT_LEFT | DT_VCENTER);
+        put_text(dc, g_lf.start, g_their_creator ? 0xE9BA3C : pal.accent_re7, g_their_creator ? std::wstring(g_their_creator == kPassRe8 ? L"Creator of RE8 co-op" : L"Creator of the mod") : widen(rank_name(g_their.rank)), RECT{x, S(38), w, S(66)}, DT_LEFT | DT_VCENTER);
         put_text(dc, g.font, pal.text, L"Played together: " + hours_words(g_their.minutes), RECT{x, S(80), w, S(100)}, DT_LEFT | DT_VCENTER);
         put_text(dc, g.font, pal.text, L"Endless Nightmare: " + (g_their.round ? L"round " + std::to_wstring(g_their.round) : std::wstring(L"not yet")), RECT{x, S(104), w, S(124)}, DT_LEFT | DT_VCENTER);
         int y = th + S(20);
@@ -395,16 +408,16 @@ void redraw_card() {
     for (int i = 0; i <= static_cast<int>(pictures().size()); ++i) InvalidateRect(GetDlgItem(g.hwnd, IDC_PIC + i), nullptr, FALSE);
     {   // (13.131) what comes next
         const int have = g_card.reach();
-        show_if(IDC_FINISH + kFinishMaster, g.page == kPageExtras && g_card.creator);  // (13.133)
+        show_if(IDC_FINISH + kFinishMaster, g.page == kPageExtras && g_card.creator == kPassCreator);  // (13.133)
         const Extra* next = nullptr;
         for (const auto* list : {&finishes(), &stickers()}) for (const auto& e : *list) if (e.points > have && e.points < kCreatorOnly && (!next || e.points < next->points)) next = &e;
  
         const Picture* np = nullptr;
         for (const auto& e : pictures()) if (e.points > have && (!np || e.points < np->points)) np = &e;
-        set_text_if(IDC_PIC_NOTE, g_card.creator ? std::wstring(L"You are the creator: every picture is yours.\r\nThe one you choose is on your tape, for everybody in the lobby.") : L"You have " + std::to_wstring(have) + (have == 1 ? L" point. " : L" points. ") + (np ? L"Next picture: " + widen(np->name) + L", at " + std::to_wstring(np->points) + L"." : L"Every picture is unlocked.") + L"\r\nThe one you choose is on your tape, for everybody in the lobby. Badges give points.");
+        set_text_if(IDC_PIC_NOTE, g_card.creator ? std::wstring(L"You are a creator: every picture is yours.\r\nThe one you choose is on your tape, for everybody in the lobby.") : L"You have " + std::to_wstring(have) + (have == 1 ? L" point. " : L" points. ") + (np ? L"Next picture: " + widen(np->name) + L", at " + std::to_wstring(np->points) + L"." : L"Every picture is unlocked.") + L"\r\nThe one you choose is on your tape, for everybody in the lobby. Badges give points.");
         EnableWindow(GetDlgItem(g.hwnd, IDC_TAPE_USE3), g_draft != g_card.tape);
         EnableWindow(GetDlgItem(g.hwnd, IDC_TAPE_SAVE3), g_card.saved.size() < kTapesMax);
-        set_text_if(IDC_EXTRA_NOTE, g_card.creator ? std::wstring(L"You are the creator: everything is unlocked, and the Master tape is yours alone.") : L"You have " + std::to_wstring(have) + (have == 1 ? L" point. " : L" points. ") + (next ? L"Next to unlock: " + widen(next->name) + L", at " + std::to_wstring(next->points) + L"." : L"Everything is unlocked.") + L" Badges give points.");
+        set_text_if(IDC_EXTRA_NOTE, g_card.creator ? std::wstring(g_card.creator == kPassRe8 ? L"You are the creator of RE8 co-op: everything here is unlocked." : L"You are the creator: everything is unlocked, and the Master tape is yours alone.") : L"You have " + std::to_wstring(have) + (have == 1 ? L" point. " : L" points. ") + (next ? L"Next to unlock: " + widen(next->name) + L", at " + std::to_wstring(next->points) + L"." : L"Everything is unlocked.") + L" Badges give points.");
         EnableWindow(GetDlgItem(g.hwnd, IDC_TAPE_USE2), g_draft != g_card.tape);
         EnableWindow(GetDlgItem(g.hwnd, IDC_TAPE_SAVE2), g_card.saved.size() < kTapesMax);
     }
@@ -428,8 +441,8 @@ void draft_shown() {  // another tape is in the editor
 void their_card(size_t row, const std::wstring& name) {
     if (static_cast<int>(row) == g_slot_mine) return show_page(kPageCard, true);
     g_their = row < g_slot_cards.size() ? g_slot_cards[row] : ShownCard{};
-    g_their_creator = row < g_slot_creator.size() && g_slot_creator[row];
-    if (!g_their_creator && g_their.tape.finish == kFinishMaster) g_their.tape.finish = 0;
+    g_their_creator = row < g_slot_creator.size() ? g_slot_creator[row] : 0;
+    if (g_their_creator != kPassCreator && g_their.tape.finish == kFinishMaster) g_their.tape.finish = 0;
     if (!g_other_tapes) g_their.tape = Tape{};
     g_their_name = name;
     show_page(kPageTheir, true);
@@ -505,7 +518,7 @@ void card_tick(const Status& st) {
     const double dt = last ? std::min(1.0, static_cast<double>(now - last) / 1000.0) : 0;
     last = now;
     if (!g_demo && st.running && g.running_mode == Mode::Network && st.game_hooked && st.peer_active) g_card.together_s += dt, g_card_news = true;  // a real second player, both in the game
-    if (const bool was = g_card.creator; creator_look(), was != g_card.creator) g.engine.set_card(g_card.shown()), redraw_card();
+    if (const int was = g_card.creator; creator_look(), was != g_card.creator) g.engine.set_card(g_card.shown()), redraw_card();
     if (looked && now - looked < 1000) return;
     looked = now;
     CardFacts f;
