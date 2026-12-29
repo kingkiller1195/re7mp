@@ -1,5 +1,31 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.128 (29 Dec 2026): the owner's list: Guest House and Local Coop, first round
+
+Pushed, NOT released, NOT played by two. Three subagents read the code for all 14 + 4 points; changed is only what has a cause in the code.
+
+**Changed**
+- **Axe in the Mia fight:** each player's own (`items.is_personal`, id `HandAxe`; the id is taken from the BioRand list, look for "took HandAxe"). It was first come, first served on purpose.
+- **Axe in Mia's neck** (joiner): was taken away 5 s later whenever she read as alive; now only when she has moved 1 m (`H.neck_moved`).
+- **"Mia rise sometimes forces incorrectly":** lying there after the knife she is still in the hold `..._Finish_EM:FinishSuccess`; the host coming back told it as a new one. Not told again once it was, until a Retry. LIKELY the complaint.
+- **Wet clothes after a Retry:** a load forgot the darkened materials without giving the colour back. That a body lives through a Retry is a guess.
+- **Fridge:** its machine not found at the first look was "never"; asked again every 5 s. LIKELY.
+- **Bolt cutters at the jail door:** clips of sm0316 no longer wait 0.3 s. LIKELY.
+- **Splitscreen echo** (`CFG.localcoop.hush`): players 2 to 4 have voices and music off within 15 m of player 1, and everything off while both are in the same film or scene; weapons and steps stay. The sound engine's mute switches, never the saved volumes. Box in the script's menu, on by default (`local_one_voice`). SEEN in one running copy: the switches go on and off and are given back. **Nobody has listened to it**: which switch carries grunts, phone calls and film sound is not known.
+
+**Looked at, not changed (each needs one thing from a session)**
+- Chainsaw door does not break / she stands idle, the saw floats: the lines "Mia saws through", "no door or wall is known near her here", "her half ... is not on". 13.9999 changed all of it and it was never seen.
+- Saw and wood chip behind her hands: `ewpn.grip` counts, and which player sees it (13.9999 only covers the joiner).
+- Knocking during the stabbing: the time of "the knocking: started here for the other player" against "Mia's third part".
+- Mia's driver licence: the line "you picked up ..."; without one it is an object to look at, not an item.
+- Mia / Pete a step too high: which scene, who, in whose game.
+- Ladder at an angle: `low_body.lean` (`most` near 0 = the tilt is never sent).
+- The breaking ladder for both: the owner's decision (does the other player fall too?).
+- Cutscene delay in splitscreen: 0.6 s near, 1.1 s far, from `SHORT_SETTLE_S` and `LEVEL_WAIT_S`; shorter risks a scene played twice.
+- Load and end of game together: a manual Load is not shared (a guess, from a search); Retry and Continue are.
+
+**Tests:** `tools/lua_13128_onevoice.py`. `tools/lua_1397_house.py` fails since before this build (stale).
+
 ## 13.127 (29 Dec 2026): endless Nightmare: why the mutated Marguerite fell, and the fix
 
 Pushed, NOT released.
