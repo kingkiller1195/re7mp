@@ -20,7 +20,7 @@ Released as v0.13 alpha 91 (29 Dec), with 13.121 to 13.127. NOT played by two. T
 - Mia's driver licence: the line "you picked up ..."; without one it is an object to look at, not an item.
 - Mia / Pete a step too high: which scene, who, in whose game.
 - Ladder at an angle: `low_body.lean` (`most` near 0 = the tilt is never sent).
-- The breaking ladder for both: the owner's decision (does the other player fall too?).
+- The breaking ladder: DECIDED by the owner (29 Dec): only the one on it falls, as it is now; the other sees it. In general: "I dont like having to force things ... I like the individuality of it". Show it to the other player rather than force them; ask the owner before a new force.
 - Cutscene delay in splitscreen: 0.6 s near, 1.1 s far, from `SHORT_SETTLE_S` and `LEVEL_WAIT_S`; shorter risks a scene played twice.
 - Load and end of game together: a manual Load is not shared (a guess, from a search); Retry and Continue are.
 
