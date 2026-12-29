@@ -369,6 +369,8 @@ void Engine::run() {
     uint64_t inbox_n = 0;
     bool inbox_dirty = false;
     bool hooked = false, peer_active = false;
+    int folder_said = -1;  // (13.119) what was logged about the co-op save folder: 1 in use, 0 not, -1 nothing yet
+    Clock::time_point folder_looked{};
     uint16_t local_flags = 0, remote_flags = 0;
     // loopback bot state
     bool bot_seen_ready = false, bot_ready = false, bot_go = false;
@@ -2575,14 +2577,20 @@ void Engine::run() {
         const bool now_peer = st.have_remote && (t - last_remote) < seconds(3);
         if (now_hooked != hooked) {
             hooked = now_hooked;
-            if (hooked && coop_on) {  // (12.158) did the script get RE7 to use the co-op folder?
-                std::ifstream sf(cfg_.data_dir / "re7mp_savefolder.json", std::ios::binary);
-                const std::string t((std::istreambuf_iterator<char>(sf)), std::istreambuf_iterator<char>());
-                log(t.find("true") != std::string::npos ? "RE7 is using your co-op saves."
-                                                        : "WARNING: RE7 is NOT using the co-op saves in this session, so it can write over your single-player ones. Close RE7 and press Start again.");
-            }
             log(hooked ? "Game hooked: the Lua script is sending positions."
                        : "Game stopped sending positions (menu, loading screen, or the game closed).");
+        }
+        // (12.158) did the script get RE7 to use the co-op folder? (13.119) It may still be waiting for a quiet moment at the title, so the file is looked at once a second and only a new answer is said.
+        if (hooked && coop_on && t - folder_looked >= seconds(1)) {
+            folder_looked = t;
+            std::ifstream sf(cfg_.data_dir / "re7mp_savefolder.json", std::ios::binary);
+            const std::string text((std::istreambuf_iterator<char>(sf)), std::istreambuf_iterator<char>());
+            const int answer = save_folder_answer(text);
+            if (answer >= 0 && answer != folder_said) {
+                folder_said = answer;
+                log(answer == 1 ? "RE7 is using your co-op saves."
+                                : "WARNING: RE7 is NOT using the co-op saves in this session, so it can write over your single-player ones. Close RE7 and press Start again.");
+            }
         }
         if (now_peer != peer_active) {
             peer_active = now_peer;

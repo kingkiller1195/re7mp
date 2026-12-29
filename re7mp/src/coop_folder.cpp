@@ -277,4 +277,13 @@ bool write_saveset_flag(const fs::path& data_dir, bool coop, int64_t unix_second
     return !ec;
 }
 
+int save_folder_answer(const std::string& json) {
+    mini::Value v;
+    if (!mini::parse(json, v) || v.type != mini::Value::Type::Obj) return -1;
+    const mini::Value *coop = v.get("coop"), *waiting = v.get("waiting");
+    if (waiting && waiting->type == mini::Value::Type::Bool && waiting->b) return -1;
+    if (!coop || coop->type != mini::Value::Type::Bool) return -1;
+    return coop->b ? 1 : 0;
+}
+
 }  // namespace re7mp

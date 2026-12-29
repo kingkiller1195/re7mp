@@ -2041,6 +2041,11 @@ static void test_local_saves(const fs::path& tmp) {  // (13.91) both local playe
     CHECK(saves_steam_misses(one).size() == 2 && read_text(co / "data003Slot.bin") == "three" && !fs::exists(remote / "win64_save_local2"));
 }
 static void test_coop_folder(const fs::path& tmp) {
+    // (13.119) the script's answer about the save folder: a late switch is "not decided yet", not a failure
+    CHECK(save_folder_answer("{\n    \"coop\": true,\n    \"time\": 5\n}") == 1);
+    CHECK(save_folder_answer("{\"coop\":false,\"time\":5}") == 0);
+    CHECK(save_folder_answer("{\"coop\":false,\"time\":5,\"waiting\":true}") == -1);
+    CHECK(save_folder_answer("") == -1 && save_folder_answer("{\"coop\":fal") == -1);
     const fs::path remote = tmp / "cf" / "userdata" / "111" / "418370" / "remote", sp = remote / "win64_save";
     CHECK(coop_dir_for(sp) == remote / "win64_save_coop" && coop_dir_for(tmp / "x").empty() && coop_dir_for("").empty());
     CHECK(coop_dir_for(tmp / "cf" / "userdata" / "222" / "418370" / "remote" / "win64_save") != coop_dir_for(sp));
@@ -7326,6 +7331,13 @@ int main() {
         test_lobby4_engines(tmp);  // (13.26) three engines: players 3 and 4 seen
         fs::remove_all(tmp);
         std::printf(g_failed ? "%d check(s) FAILED\n" : "lobby checks passed\n", g_failed);
+        return g_failed ? 1 : 0;
+    }
+    if (std::getenv("RE7MP_ONLY_SAVES")) {  // (13.119) quick run of the co-op save folder only
+        test_save_backup(tmp);
+        test_coop_folder(tmp);
+        fs::remove_all(tmp);
+        std::printf(g_failed ? "%d check(s) FAILED\n" : "save folder checks passed\n", g_failed);
         return g_failed ? 1 : 0;
     }
     if (std::getenv("RE7MP_ONLY_WATCH")) {  // (13.103) quick run of the watchdog and the crash summary only

@@ -4,15 +4,19 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude D | 29 Dec, 02:30 | the switch to the co-op save folder comes too late (`CFG.savedir` in re7mp.lua, engine.cpp) | 13.119 |
+| (nobody) | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 29 Dec, Claude D: 13.118 = v0.13 alpha 88 (the owner said to release it): story steps keep their flags in the save. START HERE
-- HANDOFF_NOTES, first entry. **Next:** see it in two copies or a session (one player loads an older save, is pulled, saves, loads again). **Open:** the co-op save folder fails at every start for some players.
-- Next free: 13.119, alpha 89 (ask), message kind 97.
+### 29 Dec, Claude D: 13.119 pushed, NOT released: the co-op save folder when RE7 was quicker. START HERE
+- HANDOFF_NOTES, first entry (one thing there must go into the release notes). **Next:** the testers' `save_folder` on it.
+- Next free: 13.120, alpha 89 (ask), message kind 97.
+
+### 29 Dec, Claude D: 13.118 = v0.13 alpha 88 (the owner said to release it): story steps keep their flags in the save.
+- HANDOFF_NOTES, first entry. **Next:** see it in two copies or a session (one player loads an older save, is pulled, saves, loads again).
+- (next free: above)
 
 ### 28 Dec, Claude C: 13.117 = v0.13 alpha 87, with 13.110 to 13.116 (the owner said to release it).
 - HANDOFF_NOTES, first entry. **Next:** a real session with two players on alpha 87 (run warning, "Played on", case files); then step 4 of docs/UNLOCKS.md.

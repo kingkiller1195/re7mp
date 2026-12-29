@@ -58,5 +58,7 @@ std::string played_on(const CoopEntry* e);  // "Two players, Madhouse"; "" = not
 bool write_coop_labels(const std::filesystem::path& data_dir, const std::filesystem::path& coop_dir, const CoopManifest& notes);
 // re7mp_saveset.json, which the script reads as RE7 starts: {"coop":true,"time":<unix seconds>}. An old time means the launcher is gone, and the script ignores it.
 bool write_saveset_flag(const std::filesystem::path& data_dir, bool coop, int64_t unix_seconds);
+// (13.119) The script's answer (the text of re7mp_savefolder.json): 1 = RE7 uses the co-op folder, 0 = it does not, -1 = not decided yet ("waiting":true: RE7 has to read its saves again) or not readable.
+int save_folder_answer(const std::string& json);
 
 }  // namespace re7mp
