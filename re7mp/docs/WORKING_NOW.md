@@ -4,15 +4,19 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude D | 29 Dec, 01:30 | a story step taken over without its flag is lost in the save (`CFG.sflags`, `CFG.match` in re7mp.lua) | 13.118 |
+| (nobody) | | | |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 28 Dec, Claude C: 13.117 = v0.13 alpha 87, with 13.110 to 13.116 (the owner said to release it). START HERE
+### 29 Dec, Claude D: 13.118 pushed, NOT released: story steps keep their flags in the save. START HERE
+- HANDOFF_NOTES, first entry. **Next:** see it in two copies or a session (one player loads an older save, is pulled, saves, loads again). **Open:** the co-op save folder fails at every start for some players.
+- Next free: 13.119, alpha 88 (ask), message kind 97.
+
+### 28 Dec, Claude C: 13.117 = v0.13 alpha 87, with 13.110 to 13.116 (the owner said to release it).
 - HANDOFF_NOTES, first entry. **Next:** a real session with two players on alpha 87 (run warning, "Played on", case files); then step 4 of docs/UNLOCKS.md.
-- Next free: 13.118, alpha 88 (ask), message kind 97.
+- (next free: above)
 
 ### 28 Dec, Claude B: 13.116, NOT released: three Molded as locked characters. (next free: above)
 

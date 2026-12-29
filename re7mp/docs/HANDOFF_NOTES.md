@@ -1,5 +1,19 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.118 (29 Dec 2026): a story step taken over without its flag was lost in the save
+
+NOT released. Not run in a game: only simulated (`tools/lua_13118_steps.py`, which fails on 13.117).
+
+- **The report** (20261229-004244, both on 13.117; host's clock about 1.5 s behind the joiner's): both played the lantern, the arm and the phone together, closed RE7, loaded, and the host's game wanted the lantern and the arm again.
+- **PROVEN: RE7 does not save the step numbers.** `GameFlowFsmManager.getGameFlowFsmManagerData` only makes an empty list. After a load the steps are gone through again, each waits for ONE flag, and the first that is off is where the save stands.
+- **How the flags got lost.** The joiner loaded a later save than the host. `CFG.match` pulled the host's c03_3 forward by number, and the host's list switched the flags of 700, 800 and 900 OFF at the joiner. Nobody had them any more. The host's save held `GetLantern` and `LongHandMargueriteBattleFinish` and loaded at 700. When the three came on, the number went 700, 800, 900 and straight to 1200, the next one missing.
+- **Changed.** `FG.STEPS`: step -> flag for c01, c03_1 to c03_5, c04_1 to c04_3, read in the level files. (1) A part that is pulled gets the flags of the steps it passed (`M.passed`, `FG.steps_passed`), through the normal queue. (2) The host's list does not switch off flags of steps my own story has passed. (3) After a shared Retry, a fall back to exactly where the part was pulled from is pulled again after 30 s (12.166 still holds for what a player played themself).
+- **A save that is broken already** mends itself: load it with the other player further on, wait for the pull, save at a recorder.
+- **Left out of the table:** the birthday puzzle's inner steps, the choice, the last battle, `HelpOutEthanStart`, the DLCs and tapes. A pull there can still lose a flag.
+- **NOT tried:** two copies; whether a passed step's flag starts something in the level that is long over (the flags of the normal sync come late in the same way).
+- **Found, not changed:** co-op saves in their own folder failed for BOTH players at every start ("RE7 had already read its saves (16)" / "(8)"), as in the 27 Dec 21:26 report. `lua_1373_keypad.py` and `lua_1354_cake.py` fail, on 13.117 as well.
+- **Read next:** `story_flags.events` ("was taken from ... to ...", "kept, my own story has passed them"), `counts.steps_passed`, `kept_passed`; after the next load, `story_flow` must start where they stopped.
+
 ## 13.117 (28 Dec 2026) = v0.13 alpha 87: the release build of 13.114 did not compile
 
 Released with 13.110 to 13.116.
