@@ -2,7 +2,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 
 ## 13.118 (29 Dec 2026): a story step taken over without its flag was lost in the save
 
-NOT released. Not run in a game: only simulated (`tools/lua_13118_steps.py`, which fails on 13.117).
+Released as v0.13 alpha 88 (29 Dec). Not run in a game: only simulated (`tools/lua_13118_steps.py`, which fails on 13.117).
 
 - **The report** (20261229-004244, both on 13.117; host's clock about 1.5 s behind the joiner's): both played the lantern, the arm and the phone together, closed RE7, loaded, and the host's game wanted the lantern and the arm again.
 - **PROVEN: RE7 does not save the step numbers.** `GameFlowFsmManager.getGameFlowFsmManagerData` only makes an empty list. After a load the steps are gone through again, each waits for ONE flag, and the first that is off is where the save stands.

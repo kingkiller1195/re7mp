@@ -10,9 +10,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 29 Dec, Claude D: 13.118 pushed, NOT released: story steps keep their flags in the save. START HERE
+### 29 Dec, Claude D: 13.118 = v0.13 alpha 88 (the owner said to release it): story steps keep their flags in the save. START HERE
 - HANDOFF_NOTES, first entry. **Next:** see it in two copies or a session (one player loads an older save, is pulled, saves, loads again). **Open:** the co-op save folder fails at every start for some players.
-- Next free: 13.119, alpha 88 (ask), message kind 97.
+- Next free: 13.119, alpha 89 (ask), message kind 97.
 
 ### 28 Dec, Claude C: 13.117 = v0.13 alpha 87, with 13.110 to 13.116 (the owner said to release it).
 - HANDOFF_NOTES, first entry. **Next:** a real session with two players on alpha 87 (run warning, "Played on", case files); then step 4 of docs/UNLOCKS.md.

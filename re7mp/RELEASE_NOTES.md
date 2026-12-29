@@ -2,6 +2,18 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 88
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 88. This fix was only tested in a simulation, not yet in a running game.
+
+**Story progress**
+
+- **Fixed: after loading a save, one player's story could fall far behind the other's.** For example, one game still asked for the lantern and Eveline's arm although you had both done them. It happened when you had loaded saves from different points in the story.
+- **Fixed: after a Retry, that player could be left behind** and had to do those parts again alone.
+- **A save that already has this problem should mend itself:** load it together with the partner who is further on, wait about two minutes near each other, then save at a tape recorder.
+
+**Not covered yet:** the birthday puzzle, the last choice, the last battle, the tapes and the DLCs. If a story still falls behind after loading, please send a report from both players.
+
 ## v0.13 alpha 87
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 87. Most of this was tried in one running game or in the launcher's preview, not yet by two real players online.
