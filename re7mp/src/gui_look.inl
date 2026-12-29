@@ -71,7 +71,7 @@ Heading heading_of(int page) {
         case 3: return {L"BioRand 7", L"randomizer"};
         case 4: return {L"Settings", L"folders and updates"};
         case kPageChar: return {L"Character", L"who you play as"};
-        case 14: case 15: return {L"Rank card", L"badges, your rank, your cassette"};  // (13.129, gui_card.inl)
+        case 14: case 15: case 17: return {L"Rank card", L"badges, your rank, your cassette"};  // (13.129, gui_card.inl)
         case 16: return {L"Player card", L"somebody in your lobby"};
         case kPageRules: return {L"Rules", L"death, revives, health bars"};
         case kPageSaves: return {L"Saves", L"your co-op saves"};
@@ -249,7 +249,7 @@ void draw_buffered(HDC to, const RECT& rc, Draw draw) {
 bool nav_here(int id) {
     switch (id) {
         case IDC_TAB_RE7: return g.page == 1 || g.page == 16;
-        case IDC_NAV_CARD: return g.page == 14 || g.page == 15;
+        case IDC_NAV_CARD: return g.page == 14 || g.page == 15 || g.page == 17;
         case IDC_NAV_CHAR: return g.page == kPageChar;
         case IDC_NAV_BAL: return balance_page(g.page);
         case IDC_NAV_RULES: return g.page == kPageRules;
@@ -393,8 +393,8 @@ void draw_slot(const DRAWITEMSTRUCT* d) {
     const ShownCard card = empty ? ShownCard{} : mine ? g_card.shown() : d->itemID < g_slot_cards.size() ? g_slot_cards[d->itemID] : ShownCard{};
     TapeLook t;
     t.empty = empty, t.kick = kick, t.name = name, t.state = state, t.hours = hours, t.pic = pic;
-    if (card.have && (mine || g_other_tapes)) t.t = card.tape, t.line = widen(card.tape.line);
-    if (card.have) t.worn = card.worn, t.marks = card.seen, t.state += L"  /  " + widen(rank_name(card.rank));
+    if (card.have && (mine || g_other_tapes)) t.t = card.tape, t.who = card.who, t.line = widen(card.tape.line);
+    if (card.have) t.worn = card.worn, t.marks = card.seen, t.state = (state == L"Joined" ? L"" : state + L"  /  ") + widen(rank_name(card.rank));  // (13.131: "Joined" says nothing, and a sticker needs the room)
     if (g.ui_running && !empty) t.turn = static_cast<double>(GetTickCount64() % 60000) / 420.0;
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
         fill_box(dc, 0, 0, w, h, pal.window);
@@ -798,10 +798,22 @@ void place_controls() {
     // the rank card (13.129)
     put(IDC_CARD_TAB1, kPageCardBoth, kX, 114, 130, 30);
     put(IDC_CARD_TAB2, kPageCardBoth, kX + 134, 114, 130, 30);
+    // (13.131) the third tab
+    put(IDC_CARD_TAB3, kPageCardBoth, kX + 268, 114, 130, 30);
+    put(IDC_TAPE_BIG2, kPageExtras, kX, 156, 386, 190);
+    put(IDC_EXTRA_NOTE, kPageExtras, kX + 402, 158, W - 402, 54, A_W);
+    put(IDC_FIGURE, kPageExtras, kX + 402, 222, W - 402, 22);
+    put(IDC_FIGURE_NOTE, kPageExtras, kX + 402, 250, W - 402, 90, A_W);
+    put(IDC_FINISH_HEAD, kPageExtras, kX, 360, 300, 18);
+    for (int i = 0; i < static_cast<int>(finishes().size()); ++i) put(IDC_FINISH + i, kPageExtras, kX + i * (W + 8) / 7, 380, (W + 8) / 7 - 8, 92);
+    put(IDC_STICKER_HEAD, kPageExtras, kX, 482, 300, 18);
+    for (int i = 0; i < static_cast<int>(stickers().size()); ++i) put(IDC_STICKER + i, kPageExtras, kX + i * (W + 6) / 10, 502, (W + 6) / 10 - 6, 86);
+    put(IDC_TAPE_USE2, kPageExtras, kX, 602, 170, 32);
+    put(IDC_TAPE_SAVE2, kPageExtras, kX + 178, 602, 170, 32);
     put(IDC_CARD_TOP, kPageCard, kX, 156, W, 152, A_W);
     for (int i = 0; i < static_cast<int>(badges().size()); ++i) put(IDC_BADGE + i, kPageCard, kX + (i % 4) * (W + 8) / 4, 318 + (i / 4) * 80, (W + 8) / 4 - 8, 74);
-    put(IDC_CARD_HINT, kPageCard, kX + 280, 112, W - 280, 18, A_W);
-    put(IDC_CARD_NOTE, kPageCard, kX + 280, 130, W - 280, 18, A_W);  // (13.130)
+    put(IDC_CARD_HINT, kPageCard, kX + 412, 112, W - 412, 18, A_W);
+    put(IDC_CARD_NOTE, kPageCard, kX + 412, 130, W - 412, 18, A_W);  // (13.130)
     put(IDC_TAPE_BIG, kPageTape, kX, 156, 386, 190);
     for (int row = 0; row < 4; ++row) {
         const int y = 158 + row * 40;
@@ -914,7 +926,7 @@ void shell_tick(const Status& st) {
         set_text_if(IDC_CHIP + 1, L"Death: " + death);
         set_text_if(IDC_CHIP + 2, IsDlgButtonChecked(g.hwnd, IDC_BAL_MAIN) == BST_CHECKED ? L"Balancing: on" : L"Balancing: off");
         set_text_if(IDC_CHIP + 3, L"Co-op saves");
-        if (st.running && motion_wanted()) InvalidateRect(g.st_remote, nullptr, FALSE);
+        if (st.running && motion_wanted() && GetForegroundWindow() == g.hwnd) InvalidateRect(g.st_remote, nullptr, FALSE);
     }
 }
 
@@ -934,8 +946,8 @@ Status demo_status() {
         // (13.129) two with cassettes of their own, the last one with an older launcher
         ShownCard c;
         if (i == 0) c = g_card.shown();
-        if (i == 1) c.have = true, c.rank = 3, c.minutes = 121 * 60, c.round = 27, c.worn = {"mad", "h100"}, c.seen = {"mad"}, c.tape = {0x5A1D1D, 0xF3E3C4, 0xD61F26, 0x20201F, "SWAMP TAPES vol. 3"};
-        if (i == 2) c.have = true, c.rank = 1, c.minutes = 90, c.worn = {"h1"}, c.tape = {0xE8E2D0, 0x2C3350, 0xF2C230, 0x6B7FC4, "property of Lucas"};
+        if (i == 1) c.have = true, c.rank = 3, c.minutes = 121 * 60, c.round = 27, c.worn = {"mad", "h100"}, c.seen = {"mad"}, c.tape = {0x5A1D1D, 0xF3E3C4, 0xD61F26, 0x20201F, "SWAMP TAPES vol. 3", 5, 7, true}, c.who = "jack";
+        if (i == 2) c.have = true, c.rank = 1, c.minutes = 90, c.worn = {"h1"}, c.tape = {0xE8E2D0, 0x2C3350, 0xF2C230, 0x6B7FC4, "property of Lucas", 1, 2, true}, c.who = "lucas";
         st.lobby_cards.push_back(c);
     }
     st.peer_active = here > 1;

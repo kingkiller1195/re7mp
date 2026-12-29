@@ -1463,7 +1463,7 @@ void Engine::run() {
                         my = my_card_;
                     }
                     if (my.have && cards[lobby.self()] != my) {
-                        if (cards[lobby.self()].tape != my.tape || cards[lobby.self()].worn != my.worn || cards[lobby.self()].rank != my.rank) cards_send_now = true;  // (the minutes alone can wait)
+                        if (cards[lobby.self()].tape != my.tape || cards[lobby.self()].worn != my.worn || cards[lobby.self()].rank != my.rank || cards[lobby.self()].who != my.who) cards_send_now = true;  // (the minutes alone can wait)
                         cards[lobby.self()] = my;
                     }
                     if ((cards_send_now && now - cards_sent_at >= seconds(1)) || now - cards_sent_at >= seconds(30)) {

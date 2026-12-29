@@ -1,5 +1,17 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.131 (29 Dec 2026): what points unlock: finishes, stickers; and the character's figure
+
+Pushed, NOT released. The owner: "add special tape colours and stickers that unlock with points, maybe a cutout of characters for showing selected characters". Launcher only (in the script just the build number).
+
+- **Third tab "Extras"** on the Rank card page. Finishes over the plastic: Static 3, Clear 5, Rust 8, Wood 12, Mold 16, Gold 28 points. Stickers on the label: Key 1, Bandage 3, Crow 5, Fly 8, Hand 10, Lantern 13, Saw 16, Skull 20, Crown 28. Lists in `rank_card.hpp`: their numbers are saved and sent, so only add at the end.
+- **The figure** between the reels: "Play as" of the Character page, for everybody, no points. Drawn from shapes in `src/gui_extras.inl` (25 of them); no picture of the game is in the program or sent. A player's own picture (folder "portraits") takes its place on their own screen only.
+- **To the others:** `.finish.sticker.character` behind the colours in the card's line. The receiver leaves out what their rank cannot have and what it does not know. Launchers of 13.129 and 13.130 (never released) show such a card as the plain tape.
+- A label's line is 72 bytes at the most now (24 characters, but 18 emojis).
+- The lobby says the rank without "Joined /" in front (a sticker needs the room). The reels turn only while the launcher is the window in front: 6.8 % of one core with four tapes, 0.0 % behind another window.
+- **SEEN** in the preview: all figures, finishes and stickers, a locked one refused, the lobby. **Tests:** `RE7MP_ONLY_CARD=1 re7mp_tests`.
+- **NOT tried:** a figure from an own picture, real players, RE7. **The zig build (what a release is made with) was not tried for 13.129 to 13.131: do it before the next alpha** (`pip install ziglang`, see 13.117).
+
 ## 13.130 (29 Dec 2026): badges count only what the launcher saw, and a witness mark
 
 Pushed, NOT released. The owner: "how are we gonna make sure people earn it? surely they can cheat it", and yes to both of these. Not run in RE7.

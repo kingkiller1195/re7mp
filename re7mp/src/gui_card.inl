@@ -1,5 +1,6 @@
 // (13.129, docs/BADGES.md) THE RANK CARD AND THE CASSETTES: included by gui_look.inl. What a badge is earned for, the file and the line for the others: rank_card.hpp. Here is how it looks and what the
 // buttons do. Pages: 14 the badges, 15 the cassette, 16 another player's card (a click on their tape in the lobby).
+constexpr int kPageExtras = 17;  // (13.131)
 constexpr int kPageCard = 14, kPageTape = 15, kPageTheir = 16, kPageCardBoth = 57;
 
 RankCard g_card;
@@ -13,6 +14,7 @@ int g_re7_minutes = -2;               // -2: not asked yet
 ShownCard g_their;
 std::wstring g_their_name;
 
+const BannerArt& portrait(const std::string& key);
 fs::path card_path() { return exe_dir() / L"re7mp_card.json"; }
 void card_save() {
     if (save_card(card_path(), g_card)) g_card_news = false;
@@ -30,7 +32,7 @@ void card_start() {  // after re7mp.ini was read
         for (const char* k : {"fin", "two", "nig", "e6", "e11", "e16", "h1", "h10", "sr"}) g_card.earned[k] = "2026-12-29";
         g_card.confirmed = {"fin", "two", "nig"};
         for (const char* k : {"nig", "e16", "h10"}) g_card.toggle(k);
-        g_card.tape = {0x1B2A24, 0xE4EFD8, 0x3E9B63, 0x8B3A2E, "do not rewind"};
+        g_card.tape = {0x1B2A24, 0xE4EFD8, 0x3E9B63, 0x8B3A2E, "do not rewind", 4, 5, true};
         g_card.saved = {g_card.tape, {0x5A1D1D, 0xF3E3C4, 0xD61F26, 0x20201F, "red one"}, {0xE8E2D0, 0x2C3350, 0xF2C230, 0x6B7FC4, "Lucas"}, Tape{}};
     }
     g_draft = g_card.tape;
@@ -90,11 +92,14 @@ void draw_medal(HDC dc, int x, int y, int size, int which, bool on, uint32_t beh
     }
 }
 
+#include "gui_extras.inl"
+
 struct TapeLook {
     Tape t;
     bool empty = false, kick = false;
     std::wstring name, line, state, hours;  // on the label from top to bottom; beside the reels
     std::vector<std::string> worn;
+    std::string who;                 // (13.131) the figure between the reels, "" = none
     std::vector<std::string> marks;  // (13.130) which of them were witnessed
     double turn = 0.4;
     const SteamFriendInfo* pic = nullptr;
@@ -104,12 +109,13 @@ void draw_tape(HDC dc, int x, int y, int cw, int ch, uint32_t behind, double u, 
     const ui_theme::Palette pal = pal_now();
     const auto Z = [&](double v) { return static_cast<int>(std::lround(v * u)); };
     const int more = std::max(0, ch - Z(ui_layout::kSlotsH - 2)), low = Z(78) + more / 2;
-    const uint32_t body = f.empty ? pal.window : f.t.body, label = f.empty ? pal.panel : f.t.label, ink = f.empty ? pal.muted : ink_on(label), on_body = ink_on(body);
-    const int cx = cw / 2 - (f.kick ? Z(28) : 0), rr = Z(14) + more / 7, reel = Z(f.kick ? 27 : 34) + more / 7, half = reel + rr + Z(9), hh = rr + Z(3), ry = ch - Z(10) - hh;
+    const uint32_t body = f.empty ? pal.window : finish_base(f.t.finish, f.t.body, behind), label = f.empty ? pal.panel : f.t.label, ink = f.empty ? pal.muted : ink_on(label), on_body = ink_on(body);
+    const int cx = cw / 2 - (f.kick ? Z(28) : 0), rr = Z(14) + more / 7, reel = Z(!f.kick ? 34 : f.who.empty() ? 27 : 30) + more / 7, half = reel + rr + Z(9), hh = rr + Z(3), ry = ch - Z(10) - hh;
     const uint32_t glass = f.empty ? pal.panel : mix_colour(body, on_body, 30);
     draw_smooth(dc, x, y, cw, ch, behind, [&](HDC big, int k) {
         fill_round(big, 0, 0, cw * k, ch * k, Z(12) * k, f.empty ? pal.border : mix_colour(body, on_body, 64));
         fill_round(big, k, k, (cw - 1) * k, (ch - 1) * k, Z(12) * k, body);
+        if (!f.empty) paint_finish(big, f.t.finish, cw * k, ch * k, k, u, body);  // (13.131)
         fill_round(big, Z(10) * k, Z(9) * k, (cw - Z(10)) * k, low * k, Z(6) * k, label);
         if (!f.empty) fill_box(big, Z(10) * k, Z(14) * k, (cw - Z(10)) * k, Z(18) * k, f.t.stripe);
         if (!f.empty) for (int at = Z(80); at < low - Z(6); at += Z(14)) fill_box(big, Z(18) * k, at * k, (cw - Z(18)) * k, at * k + k, mix_colour(label, ink, 36));  // the label's empty lines
@@ -123,6 +129,10 @@ void draw_tape(HDC dc, int x, int y, int cw, int ch, uint32_t behind, double u, 
                 stroke_line(big, rx, at, rx + static_cast<int>(std::cos(a) * r * 0.42), at + static_cast<int>(std::sin(a) * r * 0.42), std::max(1, Z(2)) * k, 0x26262B);
             }
         }
+        if (!f.empty && !f.who.empty()) {
+            const int side = std::min(2 * (reel - rr) - Z(2), 2 * hh);
+            draw_figure(big, (cx - side / 2) * k, (ry + hh - side) * k, side * k, f.who);
+        }
     });
     const SizedFont card(L"Segoe Print", 15 * u, FW_BOLD), tiny(L"Segoe UI", 12 * u, FW_NORMAL);
     int left = x + Z(18), right = x + cw - Z(14);
@@ -130,12 +140,14 @@ void draw_tape(HDC dc, int x, int y, int cw, int ch, uint32_t behind, double u, 
         draw_avatar(dc, RECT{left, y + Z(24), left + Z(38), y + Z(62)}, f.pic, f.name);
         left += Z(46);
     }
+    if (!f.empty && f.t.sticker) draw_sticker(dc, right - Z(27), y + Z(44), Z(31), f.t.sticker, label);  // (13.131)
+    const int text_end = !f.empty && f.t.sticker ? right - Z(29) : right;
     int medals = right;
     for (auto it = f.worn.rbegin(); it != f.worn.rend(); ++it) medals -= Z(21), draw_medal(dc, medals, y + Z(21), Z(20), badge_at(*it), true, label, std::find(f.marks.begin(), f.marks.end(), *it) != f.marks.end());
     put_text(dc, card.f, f.empty ? pal.muted : ink, f.name, RECT{left, y + Z(18), medals - Z(2), y + Z(43)}, DT_LEFT | DT_VCENTER);
     const uint32_t soft = f.empty ? pal.muted : mix_colour(ink, label, 50);
-    put_text(dc, tiny.f, f.line.empty() ? soft : ink, f.line.empty() ? f.state : f.line, RECT{left, y + Z(42), right, y + Z(59)}, DT_LEFT | DT_VCENTER);
-    if (!f.line.empty()) put_text(dc, tiny.f, soft, f.state, RECT{left, y + Z(58), right, y + Z(75)}, DT_LEFT | DT_VCENTER);
+    put_text(dc, tiny.f, f.line.empty() ? soft : ink, f.line.empty() ? f.state : f.line, RECT{left, y + Z(42), text_end, y + Z(59)}, DT_LEFT | DT_VCENTER);
+    if (!f.line.empty()) put_text(dc, tiny.f, soft, f.state, RECT{left, y + Z(58), text_end, y + Z(75)}, DT_LEFT | DT_VCENTER);
     const uint32_t beside = mix_colour(on_body, body, 70);
     if (!f.hours.empty() && !f.kick) put_text(dc, tiny.f, beside, f.hours, RECT{x + cx + half + Z(6), y + ry - Z(10), x + cw - Z(12), y + ry + Z(10)}, DT_LEFT | DT_VCENTER);
     if (!f.hours.empty() && f.kick && cw > Z(250)) put_text(dc, tiny.f, beside, f.hours, RECT{x + Z(14), y + ry - Z(10), x + cx - half - Z(6), y + ry + Z(10)}, DT_LEFT | DT_VCENTER);
@@ -151,7 +163,7 @@ void draw_card_top(const DRAWITEMSTRUCT* d) {  // my card: the tape as the other
         fill_box(dc, 0, 0, w, h, pal.window);
         const int points = g_card.points(), rank = rank_of(points), tw = S(292), th = S(150);
         TapeLook t;
-        t.t = g_card.tape, t.name = my_name_shown(), t.line = widen(g_card.tape.line), t.state = widen(rank_name(rank)), t.worn = g_card.worn, t.marks = g_card.shown().seen;
+        t.t = g_card.shown().tape, t.who = g_card.shown().who, t.name = my_name_shown(), t.line = widen(g_card.tape.line), t.state = widen(rank_name(rank)), t.worn = g_card.worn, t.marks = g_card.shown().seen;
         draw_tape(dc, 0, 0, tw, th, pal.window, S(1000) / 1000.0 * th / S(ui_layout::kSlotsH), t);
         const int x = tw + S(20);
         put_text(dc, g_lf.head, pal.text, widen(rank_name(rank)), RECT{x, 0, w, S(32)}, DT_LEFT | DT_VCENTER);
@@ -209,7 +221,7 @@ void draw_big_tape(const DRAWITEMSTRUCT* d) {
     const ui_theme::Palette pal = pal_now();
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
         TapeLook t;
-        t.t = g_draft, t.name = my_name_shown(), t.line = widen(g_draft.line), t.state = widen(rank_name(rank_of(g_card.points()))), t.worn = g_card.worn, t.marks = g_card.shown().seen;
+        t.who = g_draft.figure ? g_card.who : "", t.t = g_draft, t.name = my_name_shown(), t.line = widen(g_draft.line), t.state = widen(rank_name(rank_of(g_card.points()))), t.worn = g_card.worn, t.marks = g_card.shown().seen;
         draw_tape(dc, 0, 0, w, h, pal.window, static_cast<double>(h) / ui_layout::kSlotsH, t);
     });
 }
@@ -222,6 +234,7 @@ void draw_saved_tape(const DRAWITEMSTRUCT* d, int i) {
         t.empty = i >= static_cast<int>(g_card.saved.size());
         if (!t.empty) {
             t.t = g_card.saved[static_cast<size_t>(i)];
+            t.who = t.t.figure ? g_card.who : "";
             t.name = widen(t.t.line);
             t.state = t.t == g_card.tape ? L"in use" : L"";
         }
@@ -236,7 +249,7 @@ void draw_their_card(const DRAWITEMSTRUCT* d) {
         fill_box(dc, 0, 0, w, h, pal.window);
         const int tw = S(400), th = S(196);
         TapeLook t;
-        t.t = g_their.tape, t.name = g_their_name;
+        t.t = g_their.tape, t.who = g_their.who, t.name = g_their_name;
         t.line = widen(g_their.tape.line);
         t.state = g_their.have ? widen(rank_name(g_their.rank)) : L"";
         t.worn = g_their.worn, t.marks = g_their.seen;
@@ -261,10 +274,42 @@ void draw_their_card(const DRAWITEMSTRUCT* d) {
         }
     });
 }
+// (13.131) the third tab: every finish on a small tape in the draft's colours, every sticker; a locked one says its points
+void draw_extra(const DRAWITEMSTRUCT* d, bool finish, int i) {
+    const ui_theme::Palette pal = pal_now();
+    const Extra& e = (finish ? finishes() : stickers())[static_cast<size_t>(i)];
+    const bool open = g_card.points() >= e.points, here = (finish ? g_draft.finish : g_draft.sticker) == i, hot = g_hot == d->hwndItem && open;
+    const uint32_t face = hot ? shade(pal.panel, g.dark ? 14 : -12) : open ? pal.panel : mix_colour(pal.window, pal.panel, 90);
+    draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
+        draw_smooth(dc, 0, 0, w, h, pal.window, [&](HDC big, int k) {
+            fill_round(big, 0, 0, w * k, h * k, S(6) * k, here ? pal.accent_re7 : pal.border);
+            const int m = here ? S(2) : 1;
+            fill_round(big, m * k, m * k, (w - m) * k, (h - m) * k, S(6) * k, face);
+        });
+        const int text = S(34);
+        if (finish) {
+            const int tw = w - S(16), th = h - text - S(10);
+            const uint32_t b = finish_base(i, g_draft.body, face);
+            draw_smooth(dc, S(8), S(8), tw, th, face, [&](HDC big, int k) {
+                fill_round(big, 0, 0, tw * k, th * k, S(10) * k, open ? mix_colour(b, ink_on(b), 64) : pal.border);
+                fill_round(big, k, k, (tw - 1) * k, (th - 1) * k, S(10) * k, b);
+                paint_finish(big, i, tw * k, th * k, k, S(1000) / 1000.0, b);
+            });
+        } else if (i) draw_sticker(dc, (w - S(40)) / 2, S(6), S(40), i, face, open);
+        put_text(dc, g_lf.tiny, open ? pal.text : pal.muted, widen(e.name), RECT{S(3), h - text, w - S(3), h - S(18)}, DT_CENTER | DT_VCENTER);
+        put_text(dc, g_lf.tiny, here ? pal.accent_re7 : pal.muted, here ? L"on" : open ? L"" : std::to_wstring(e.points) + (e.points == 1 ? L" point" : L" points"), RECT{S(3), h - S(19), w - S(3), h - S(4)}, DT_CENTER | DT_VCENTER);
+        if ((d->itemState & ODS_FOCUS) && !(d->itemState & ODS_NOFOCUSRECT)) {
+            RECT fr{S(3), S(3), w - S(3), h - S(3)};
+            DrawFocusRect(dc, &fr);
+        }
+    });
+}
 bool draw_card_item(const DRAWITEMSTRUCT* d) {  // true: it was one of these pages'
     const int id = static_cast<int>(d->CtlID);
     if (id == IDC_CARD_TOP) draw_card_top(d);
-    else if (id == IDC_TAPE_BIG) draw_big_tape(d);
+    else if (id == IDC_TAPE_BIG || id == IDC_TAPE_BIG2) draw_big_tape(d);
+    else if (id >= IDC_FINISH && id < IDC_FINISH + static_cast<int>(finishes().size())) draw_extra(d, true, id - IDC_FINISH);
+    else if (id >= IDC_STICKER && id < IDC_STICKER + static_cast<int>(stickers().size())) draw_extra(d, false, id - IDC_STICKER);
     else if (id == IDC_THEIR) draw_their_card(d);
     else if (id >= IDC_BADGE && id < IDC_BADGE + static_cast<int>(badges().size())) draw_badge_button(d, id - IDC_BADGE);
     else if (id >= IDC_SWATCH && id < IDC_SWATCH + 24) draw_swatch(d, id - IDC_SWATCH);
@@ -276,10 +321,21 @@ bool draw_card_item(const DRAWITEMSTRUCT* d) {  // true: it was one of these pag
 // ---- what the buttons do
 void show_page(int page, bool refresh);
 void redraw_card() {
-    for (const int id : {IDC_CARD_TOP, IDC_TAPE_BIG, IDC_THEIR}) InvalidateRect(GetDlgItem(g.hwnd, id), nullptr, FALSE);
+    for (const int id : {IDC_CARD_TOP, IDC_TAPE_BIG, IDC_TAPE_BIG2, IDC_THEIR}) InvalidateRect(GetDlgItem(g.hwnd, id), nullptr, FALSE);
     for (int i = 0; i < static_cast<int>(badges().size()); ++i) InvalidateRect(GetDlgItem(g.hwnd, IDC_BADGE + i), nullptr, FALSE);
     for (int i = 0; i < 24; ++i) InvalidateRect(GetDlgItem(g.hwnd, IDC_SWATCH + i), nullptr, FALSE);
     for (int i = 0; i < static_cast<int>(kTapesMax); ++i) InvalidateRect(GetDlgItem(g.hwnd, IDC_TAPE + i), nullptr, FALSE);
+    for (int i = 0; i < static_cast<int>(finishes().size()); ++i) InvalidateRect(GetDlgItem(g.hwnd, IDC_FINISH + i), nullptr, FALSE);
+    for (int i = 0; i < static_cast<int>(stickers().size()); ++i) InvalidateRect(GetDlgItem(g.hwnd, IDC_STICKER + i), nullptr, FALSE);
+    {   // (13.131) what comes next
+        const int have = g_card.points();
+        const Extra* next = nullptr;
+        for (const auto* list : {&finishes(), &stickers()}) for (const auto& e : *list) if (e.points > have && (!next || e.points < next->points)) next = &e;
+        set_text_if(IDC_EXTRA_NOTE, L"You have " + std::to_wstring(have) + (have == 1 ? L" point. " : L" points. ") + (next ? L"Next to unlock: " + widen(next->name) + L", at " + std::to_wstring(next->points) + L"." : L"Everything is unlocked.") + L" Badges give points.");
+        CheckDlgButton(g.hwnd, IDC_FIGURE, g_draft.figure ? BST_CHECKED : BST_UNCHECKED);
+        EnableWindow(GetDlgItem(g.hwnd, IDC_TAPE_USE2), g_draft != g_card.tape);
+        EnableWindow(GetDlgItem(g.hwnd, IDC_TAPE_SAVE2), g_card.saved.size() < kTapesMax);
+    }
     set_text_if(IDC_TAPE_HEAD, L"Your tapes (" + std::to_wstring(g_card.saved.size()) + L" of " + std::to_wstring(kTapesMax) + L")");
     const size_t on = g_card.worn.size();
     set_text_if(IDC_CARD_HINT, g_card.earned.empty() ? L"None yet. A grey badge says what it is earned for." : on >= kWornMax ? L"Three are worn. Click one of them to take it off." : L"Click an earned badge to wear it on your tape (" + std::to_wstring(on) + L" of 3).");
@@ -300,11 +356,22 @@ void draft_shown() {  // another tape is in the editor
 void their_card(size_t row, const std::wstring& name) {
     if (static_cast<int>(row) == g_slot_mine) return show_page(kPageCard, true);
     g_their = row < g_slot_cards.size() ? g_slot_cards[row] : ShownCard{};
-    if (!g_other_tapes) g_their.tape = Tape{};
+    if (!g_other_tapes) g_their.tape = Tape{}, g_their.who.clear();
     g_their_name = name;
     show_page(kPageTheir, true);
 }
 bool card_command(int id, int code) {  // true: it was one of these pages'
+    if (id == IDC_TAPE_USE2) id = IDC_TAPE_USE;
+    if (id == IDC_TAPE_SAVE2) id = IDC_TAPE_SAVE;
+    if (id == IDC_CARD_TAB3) return show_page(kPageExtras, true), redraw_card(), true;
+    if (id == IDC_FIGURE) return g_draft.figure = IsDlgButtonChecked(g.hwnd, IDC_FIGURE) == BST_CHECKED, redraw_card(), true;
+    for (const bool fin : {true, false}) {
+        const auto& list = fin ? finishes() : stickers();
+        const int i = id - (fin ? IDC_FINISH : IDC_STICKER);
+        if (i < 0 || i >= static_cast<int>(list.size())) continue;
+        if (extra_open(list, i, g_card.points())) (fin ? g_draft.finish : g_draft.sticker) = i, redraw_card();
+        return true;
+    }
     if (id == IDC_NAV_CARD || id == IDC_CARD_TAB1) show_page(kPageCard, true);
     else if (id == IDC_CARD_TAB2) show_page(kPageTape, true), redraw_card();
     else if (id == IDC_THEIR_BACK) show_page(1, true);
@@ -359,6 +426,14 @@ void card_tick(const Status& st) {
     const double dt = last ? std::min(1.0, static_cast<double>(now - last) / 1000.0) : 0;
     last = now;
     if (!g_demo && st.running && g.running_mode == Mode::Network && st.game_hooked && st.peer_active) g_card.together_s += dt, g_card_news = true;  // a real second player, both in the game
+    if (network_mode_selected()) {  // (13.131) in Ethan's friend's mode the list is the friend's look
+        const LRESULT at = SendMessageW(g.playas, CB_GETCURSEL, 0, 0);
+        if (at >= 0 && at < static_cast<LRESULT>(character_choices().size()) && g_card.who != character_choices()[static_cast<size_t>(at)].key) {
+            g_card.who = character_choices()[static_cast<size_t>(at)].key;
+            g.engine.set_card(g_card.shown());
+            redraw_card();
+        }
+    }
     if (looked && now - looked < 1000) return;
     looked = now;
     CardFacts f;
