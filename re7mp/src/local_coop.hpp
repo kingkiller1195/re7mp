@@ -43,6 +43,10 @@ LocalPrepared prepare_local_copy(const std::filesystem::path& game, int player);
 void refresh_local_options(const std::filesystem::path& game, int player);
 bool is_local_copy(const std::filesystem::path& dir);  // it carries our marker
 
+// (13.120) Whose files a bug report needs: the players' copies while a splitscreen session runs (`local_players` > 0), none (= the normal game) during an online one. With nothing
+// running, whichever was played last: the copies if their debug.json is newer than the normal game's, only those written in the same session.
+std::vector<int> local_report_copies(const std::filesystem::path& game, int local_players, bool online);
+
 // key=value lines of an ini text; keys that are not there are left out (RE7 writes them itself).
 std::string set_ini_keys(const std::string& text, const std::map<std::string, std::string>& values);
 

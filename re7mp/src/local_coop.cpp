@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <chrono>
 #include <cstdlib>
 #include <fstream>
 #include <iterator>
@@ -226,6 +227,26 @@ void refresh_local_options(const fs::path& game, int player) {
         const fs::path from = game / "reframework" / "data" / n;
         if (fs::is_regular_file(from, ec)) w.copy(from, dir / "reframework" / "data" / n, false);  // (a file the script reads right now is tried again next time)
     }
+}
+
+std::vector<int> local_report_copies(const fs::path& game, int local_players, bool online) {
+    std::vector<int> out;
+    if (local_players > 0) {
+        for (int p = 1; p <= std::min(local_players, kLocalMax); ++p) out.push_back(p);
+        return out;
+    }
+    if (online) return out;
+    const auto written = [](const fs::path& dir) {
+        std::error_code ec;
+        const auto t = fs::last_write_time(dir / "reframework" / "data" / "re7mp" / "debug.json", ec);
+        return ec ? fs::file_time_type::min() : t;
+    };
+    auto newest = fs::file_time_type::min();
+    fs::file_time_type at[kLocalMax + 1];
+    for (int p = 1; p <= kLocalMax; ++p) newest = std::max(newest, at[p] = is_local_copy(local_copy_dir(game, p)) ? written(local_copy_dir(game, p)) : fs::file_time_type::min());
+    if (newest == fs::file_time_type::min() || newest <= written(game)) return out;
+    for (int p = 1; p <= kLocalMax; ++p) if (at[p] != fs::file_time_type::min() && newest - at[p] < std::chrono::minutes(15)) out.push_back(p);
+    return out;
 }
 
 bool is_local_copy(const fs::path& dir) {

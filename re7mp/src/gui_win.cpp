@@ -303,6 +303,7 @@ struct App {
     fs::path local_game;         // ... made from this folder
     int64_t local_since = 0;
     struct { bool started = false, ready = false, gone = false, waits = false; int placed = 0; int64_t at = 0; } local_p[kLocalMax + 1];  // (13.95) waits: its game starts when the one before it is ready
+    int local_last_keys = 0;     // (13.120) the keyboard player whose game was in front last
     bool local_fronted = false;  // ... a game was put in front once
     int local_away = 0;          // ... seconds without a game in front
     bool log_shown = false;       // (13.9994) the log under the credit line (re7mp.ini: show_log)
@@ -2260,6 +2261,40 @@ void add_recordings(std::vector<std::pair<std::string, std::string>>& out) {
     if (!before.empty()) out.push_back({have ? "recording.prev.jsonl" : "recording.jsonl", std::move(before)});
 }
 
+// (13.120) one game folder's files, cleaned
+std::vector<std::pair<std::string, std::string>> game_report_files(const fs::path& game) {
+    std::vector<std::pair<std::string, std::string>> out;
+    const fs::path d = data_dir_for(game);
+    for (const char* f : {"re7mp/debug.json", "re7mp/probe.json", "re7mp/probe_tail.json", "re7mp/lastcall.json", "re7mp/trail.json", "re7mpbot.log"}) {
+        std::error_code ec;
+        const fs::path fp = d / f;
+        if (!fs::exists(fp, ec)) continue;
+        std::string body = read_file_text(fp);
+        if (!body.empty()) out.push_back({fs::path(f).filename().string(), std::move(body)});
+    }
+    // (13.15) REFramework's log of this session and of the one before it (after a crash the game was often started again already), next to re7.exe
+    for (const char* f : {"re2_framework_log.txt", "re2_framework_log.prev.txt"}) {
+        std::error_code ec;
+        if (!fs::exists(game / f, ec)) continue;
+        std::string body = read_file_text(game / f);
+        if (!body.empty()) out.push_back({f, std::move(body)});
+    }
+    add_crash(game, out);  // (13.103)
+    return out;
+}
+void clean_report_files(std::vector<std::pair<std::string, std::string>>& out) {
+    report_cleaner(false).clean_files(out);
+    for (auto& f : out) if (f.first.rfind("re2_framework_log", 0) == 0) f.second = framework_log_for_report(f.second);  // (shortened last: a cut through a Steam ID would leave half of it)
+}
+
+// (13.120) SPLITSCREEN: each player's copy has files of its own, and the normal game's are about another session. Player 1's go in like this PC's, player 2's like the other player's in an online
+// report, 3 and 4 in folders of their own. Empty = this report is about the normal game.
+std::vector<int> report_copies() {
+    fs::path game;
+    if (!game_dir_ok(game) || is_local_copy(game)) return {};
+    return local_report_copies(game, g.local_on ? g.local_n : 0, !g.local_on && g.engine.status().running);
+}
+
 // The files a report carries, from this PC's game folder (each only if it is there), without personal data. The note and the launcher's log go in too.
 std::vector<std::pair<std::string, std::string>> bug_report_files(const std::string& note_text) {
     std::vector<std::pair<std::string, std::string>> out;
@@ -2268,32 +2303,25 @@ std::vector<std::pair<std::string, std::string>> bug_report_files(const std::str
     out.push_back({"launcher_log.txt", logtext});
     add_kept_logs(out);  // (13.103)
     fs::path game;
+    const std::vector<int> copies = report_copies();
     if (game_dir_ok(game)) {
-        const fs::path d = data_dir_for(game);
-        for (const char* f : {"re7mp/debug.json", "re7mp/probe.json", "re7mp/probe_tail.json", "re7mp/lastcall.json", "re7mp/trail.json", "re7mpbot.log"}) {
-            std::error_code ec;
-            const fs::path fp = d / f;
-            if (!fs::exists(fp, ec)) continue;
-            std::string body = read_file_text(fp);
-            if (!body.empty()) out.push_back({fs::path(f).filename().string(), std::move(body)});
-        }
-        // (13.15) REFramework's log of this session and of the one before it (after a crash the game was often started again already), next to re7.exe
-        for (const char* f : {"re2_framework_log.txt", "re2_framework_log.prev.txt"}) {
-            std::error_code ec;
-            if (!fs::exists(game / f, ec)) continue;
-            std::string body = read_file_text(game / f);
-            if (!body.empty()) out.push_back({f, std::move(body)});
-        }
-        add_crash(game, out);  // (13.103)
-        if (const fs::path older = recordings_dir() / "re2_framework_log.older.txt"; written_lately(older, 12)) out.push_back({"re2_framework_log.older.txt", read_file_text(older)});
+        for (auto& f : game_report_files(copies.empty() ? game : local_copy_dir(game, copies[0]))) out.push_back(std::move(f));
+        if (const fs::path older = recordings_dir() / "re2_framework_log.older.txt"; copies.empty() && written_lately(older, 12)) out.push_back({"re2_framework_log.older.txt", read_file_text(older)});
     }
     add_recordings(out);  // (13.9998)
-    report_cleaner(false).clean_files(out);
-    for (auto& f : out) if (f.first.rfind("re2_framework_log", 0) == 0) f.second = framework_log_for_report(f.second);  // (shortened last: a cut through a Steam ID would leave half of it)
+    clean_report_files(out);
     {   // (13.103) RE7 was not started since that copy was made: the same log twice
         const auto find = [&](const char* n) { return std::find_if(out.begin(), out.end(), [&](const auto& f) { return f.first == n; }); };
         const auto older = find("re2_framework_log.older.txt"), prev = find("re2_framework_log.prev.txt");
         if (older != out.end() && prev != out.end() && older->second.substr(0, 2000) == prev->second.substr(0, 2000)) out.erase(older);
+    }
+    for (size_t i = 1; i < copies.size(); ++i) {  // (13.120) the other players on this PC
+        const int p = copies[i];
+        auto theirs = game_report_files(local_copy_dir(game, p));
+        if (g.local_on) if (std::string t = local_engine(p).recording_text(); has_records(t)) theirs.push_back({"recording.jsonl", std::move(t)});
+        clean_report_files(theirs);
+        const std::string folder = p == 2 ? "other player/" : "player " + std::to_string(p) + "/";
+        for (auto& f : theirs) out.push_back({folder + f.first, std::move(f.second)});
     }
     return out;
 }
@@ -2413,6 +2441,11 @@ std::string bug_header(const std::string& id, const std::string& filed_by) {
     const Status st = g.engine.status();
     std::string h = "Bug report " + id + "\r\nLauncher v" + std::string(kReleaseVersion) + "\r\nFiled by: " + filed_by + "\r\nThis PC: " +
                     (st.running ? (st.i_am_host ? "host" : "joiner") : "not connected") + "\r\n";
+    if (const auto copies = report_copies(); !copies.empty()) {  // (13.120)
+        h += "SPLITSCREEN on one PC: the files at the top are player " + std::to_string(copies[0]) + "'s";
+        for (size_t i = 1; i < copies.size(); ++i) h += copies[i] == 2 ? ", \"other player\" is player 2" : ", \"player " + std::to_string(copies[i]) + "\" is player " + std::to_string(copies[i]);
+        h += "\r\n";
+    }
     if (!st.lobby_rows.empty()) h += "Players in the lobby: " + std::to_string(st.lobby_rows.size()) + "\r\n";
     return h + "\r\n";
 }
@@ -2423,7 +2456,8 @@ void on_bug_button() {
     const std::string id = bug_report_id();
     const std::string n8 = narrow(note);
     std::vector<std::pair<std::string, std::string>> mine;
-    const bool with_theirs = g.engine.status().running && g.running_mode != Mode::Loopback;  // (Ethan's friend is nobody to ask)
+    const size_t copies = report_copies().size();  // (13.120) splitscreen: every player's files are on this PC, there is no other launcher to ask
+    const bool with_theirs = copies == 0 && g.engine.status().running && g.running_mode != Mode::Loopback;  // (Ethan's friend is nobody to ask)
     // (13.66) then the folder is opened when their files are in, not while the report is still half
     const fs::path zip = write_bug_zip(id, bug_header(id, "this player") + n8 + "\r\n", !with_theirs, &mine);
     g_bug = PendingBug{};
@@ -2432,7 +2466,7 @@ void on_bug_button() {
     g_bug.files = std::move(mine);
     g_bug.waiting = with_theirs;
     g_bug.word = bug_message(id, report_cleaner(false).clean(n8, false), kMaxPayloadBytes);
-    g_bug.account = g_last_peer;
+    g_bug.account = copies ? 0 : g_last_peer;
     g_bug.when = GetTickCount64();
     if (zip.empty()) {
         log_line("Report a bug: could not write the zip next to the launcher.");
@@ -2445,6 +2479,8 @@ void on_bug_button() {
     if (with_theirs) {
         g.engine.send_bug_note(g_bug.word);
         log_line("Report a bug: asking the other player's launcher for their debug files; they are added to this zip as they arrive. The bar shows how far it is; keep both launchers open.");
+    } else if (copies) {
+        log_line("Report a bug: splitscreen, so the files of " + (copies == 1 ? std::string("the one game that was played") : "all " + std::to_string(copies) + " games") + " are in it already.");
     } else {
         log_line("Report a bug: you are not connected to another player, so this zip has only your own files. If you play with them again within the hour, their launcher is asked for theirs; keep this launcher open. They can press Report a bug too.");
     }
@@ -4082,22 +4118,31 @@ void write_local_flags(bool only_changes = false) {
     }
 }
 
+// (13.120) The owner: "people might play with 2 monitors and a keyboard and mouse on one pc", and one person who tests both sides
+void say_keyboard_shared() {
+    static bool said = false;
+    const bool now = keyboard_shared({g_local_want, g_local_want + local_count()});
+    if (now && !said) log_line("Local co-op: the keyboard and mouse are shared. They play the game in front: press Alt+Tab or click the other game to change over. The others stand still meanwhile.");
+    said = now;
+}
+
 void on_local_choice(int id) {
     if (id == IDC_LOC_COUNT) {
         for (int i = local_count(); i < kLocalMax; ++i) g_local_want[i].clear();  // (who does not play holds nothing)
-        for (int i = 0; i < local_count(); ++i) for (int k = 0; k < i; ++k) if (g_local_want[i] == g_local_want[k]) g_local_want[i].clear();
+        for (int i = 0; i < local_count(); ++i) for (int k = 0; k < i; ++k) if (g_local_want[i] == g_local_want[k] && g_local_want[i] != kKeyboardId) g_local_want[i].clear();
         fill_local_lists(true);
         update_enabled();
-    } else if (id != IDC_LOC_LAYOUT && id != IDC_LOC_FPS && id != IDC_LOC_LIGHT) {  // two players never hold the same thing: the other one gets what this one had
+    } else if (id != IDC_LOC_LAYOUT && id != IDC_LOC_FPS && id != IDC_LOC_LIGHT) {  // two players never hold the same controller: the other one gets what this one had. (13.120) The keyboard and mouse may be shared
         const int me = static_cast<int>(std::find(kLocLists, kLocLists + kLocalMax, id) - kLocLists);
         const int at = static_cast<int>(SendMessageW(GetDlgItem(g.hwnd, id), CB_GETCURSEL, 0, 0));
         if (at >= 0 && at < static_cast<int>(g_local_items.size())) {
             const std::string had = g_local_want[me];
             g_local_want[me] = g_local_items[static_cast<size_t>(at)];
-            for (int o = 0; o < local_count(); ++o) if (o != me && g_local_want[o] == g_local_want[me]) g_local_want[o] = had == g_local_want[me] ? "" : had;
+            for (int o = 0; o < local_count(); ++o) if (o != me && g_local_want[me] != kKeyboardId && g_local_want[o] == g_local_want[me]) g_local_want[o] = had == g_local_want[me] ? "" : had;
         }
         fill_local_lists(true);
         g.local_fronted = false;  // the keyboard player's game comes in front
+        say_keyboard_shared();
     }
     save_ini();
     if (g.local_on) write_local_flags();
@@ -4273,7 +4318,9 @@ void do_local_start(const fs::path& game) {
     }
     g.local_on = true;
     g.local_fronted = false;
+    g.local_last_keys = 0;
     g.local_away = 0;
+    say_keyboard_shared();
     g.running_mode = Mode::Network;
     save_ini();
     set_running_ui(true);
@@ -4308,8 +4355,9 @@ void local_tick() {
     const auto rects = local_rects(layout, screen_rects(true), g.local_n);
     int running = 0, placed = 0;
     const DWORD front = front_pid();
-    int keys = 0;  // who has the keyboard and mouse (0 = nobody)
-    for (int p = 1; p <= g.local_n; ++p) if (g_local_want[p - 1] == kKeyboardId) keys = p;
+    const std::vector<std::string> holds(g_local_want, g_local_want + g.local_n);
+    const bool keys = std::find(holds.begin(), holds.end(), kKeyboardId) != holds.end();  // somebody has the keyboard and mouse
+    int in_front = 0;  // whose game is in front
     bool game_in_front = false;
     for (int p = 2; p <= g.local_n; ++p) {  // (13.95)
         auto& me = g.local_p[p];
@@ -4350,8 +4398,8 @@ void local_tick() {
             me.ready = true;
             log_line("Local co-op: player " + std::to_string(p) + "'s game is ready, with its own saves.");
         }
-        if (static_cast<size_t>(p) <= rects.size() && place_local_game(pid, rects[static_cast<size_t>(p - 1)], keys != 0 && keys != p)) ++me.placed;
-        if (pid == front) game_in_front = true;
+        if (static_cast<size_t>(p) <= rects.size() && place_local_game(pid, rects[static_cast<size_t>(p - 1)], keys && holds[static_cast<size_t>(p - 1)] != kKeyboardId)) ++me.placed;
+        if (pid == front) game_in_front = true, in_front = p;
     }
     // Steam hands controllers to RE7 only while a window of RE7 is in front (24 Dec: with another window in front neither game saw a button; with either game in front both did).
     // So one is put there when all are in place: the keyboard player's, who needs it, else player 1's. After that the players' own clicks decide.
@@ -4359,11 +4407,14 @@ void local_tick() {
     if (running == 0 || placed < running) return;
     if (!g.local_fronted) {
         g.local_fronted = true;
-        front_local_game(local_game_pid(local_copy_dir(g.local_game, keys > 0 ? keys : 1)));
+        const int first = keyboard_game_to_front(holds, -1, 0);
+        front_local_game(local_game_pid(local_copy_dir(g.local_game, first > 0 ? first : 1)));
         return;
     }
-    if (keys != 0 && game_in_front) {  // (13.92) the keyboard only reaches the game in front: the other one does not stay there
-        const DWORD theirs = local_game_pid(local_copy_dir(g.local_game, keys));
+    // (13.92) the keyboard only reaches the game in front: a controller player's does not stay there. (13.120) Players who share the keyboard change over themselves
+    if (in_front && holds[static_cast<size_t>(in_front - 1)] == kKeyboardId) g.local_last_keys = in_front;
+    if (const int back = keyboard_game_to_front(holds, in_front, g.local_last_keys)) {
+        const DWORD theirs = local_game_pid(local_copy_dir(g.local_game, back));
         if (theirs != 0 && theirs != front) front_local_game(theirs);
     }
     g.local_away = game_in_front ? 0 : g.local_away + 1;

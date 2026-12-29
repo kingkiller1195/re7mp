@@ -1,5 +1,16 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.120 (29 Dec 2026): splitscreen: the keyboard and mouse can be shared, and a report has the right games
+
+NOT released. The owner: "people might play with 2 monitors and a keyboard and mouse on one pc", and they want to test both sides alone with Alt+Tab.
+
+- **Keyboard:** Start refused the keyboard for two players, and the launcher put the one keyboard player's game back in front within a second. Now "Keyboard and mouse" can be picked for several players (`local_pads_problem`); a controller still belongs to one. `keyboard_game_to_front` decides: a game whose player has the keyboard is left in front, a controller player's is not, and then it goes back to the keyboard game that was in front last. Windows gives the keyboard to one game only: the others stand still meanwhile.
+- **Changed for the player:** picking the keyboard for player 2 no longer takes it away from player 1 (it was swapped before). Picking somebody's controller still swaps.
+- **Bug report:** it always read the NORMAL game's folder, so every splitscreen report so far holds an older session's `debug.json`; and it waited for "the other player's launcher", which does not exist there. Now `local_report_copies`: the copies while splitscreen runs; with nothing running, whichever was played last. Player 1's files at the top, player 2's in `other player/`, 3 and 4 in `player 3/`, `player 4/`; the note says so.
+- **SEEN** in the real launcher window with a test folder, no game running: both lists on the keyboard, the report with all copies' files. Tests: `RE7MP_ONLY_LOCAL=1 re7mp_tests`.
+- **NOT tried:** two running games with the shared keyboard (does a key that is held while pressing Alt+Tab stay pressed; does the mouse get out of the front game's window), two monitors, a report while splitscreen runs, the zig build.
+- **Read next:** `local_coop.keyboard` is true in both players' debug.json.
+
 ## 13.119 (29 Dec 2026): the co-op save folder also works when RE7 was quicker than the script
 
 Released as v0.13 alpha 89 (29 Dec), with the note about the saves below.

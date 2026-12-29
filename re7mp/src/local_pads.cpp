@@ -85,13 +85,23 @@ std::optional<bool> sony_long_report_pressed(uint16_t vid, const uint8_t* r, siz
 
 std::string local_pads_problem(const std::vector<std::string>& ids) {
     for (size_t a = 0; a < ids.size(); ++a) {
-        if (ids[a].empty()) return "Player " + std::to_string(a + 1) + " has nothing to play with. Connect a controller and pick it in the list.";
+        if (ids[a].empty()) return "Player " + std::to_string(a + 1) + " has nothing to play with. Connect a controller and pick it in the list, or pick \"Keyboard and mouse\" to share it.";
         for (size_t b = a + 1; b < ids.size(); ++b)
-            if (ids[a] == ids[b])
+            if (ids[a] == ids[b] && ids[a] != kKeyboardId)
                 return "Player " + std::to_string(a + 1) + " and player " + std::to_string(b + 1) + " both have the " +
-                       (ids[a] == kKeyboardId ? std::string("keyboard and mouse") : pad_name_of_id(ids[a])) + ". Give each player their own.";
+                       pad_name_of_id(ids[a]) + ". Give each player their own.";
     }
     return {};
+}
+
+bool keyboard_shared(const std::vector<std::string>& ids) { return std::count(ids.begin(), ids.end(), kKeyboardId) > 1; }
+
+int keyboard_game_to_front(const std::vector<std::string>& ids, int front, int last_keyboard) {
+    const auto has = [&](int p) { return p >= 1 && p <= static_cast<int>(ids.size()) && ids[static_cast<size_t>(p - 1)] == kKeyboardId; };
+    if (front == 0 || has(front)) return 0;
+    if (has(last_keyboard)) return last_keyboard;  // back to the one they were in
+    for (int p = 1; p <= static_cast<int>(ids.size()); ++p) if (has(p)) return p;
+    return 0;
 }
 
 int PadMatcher::device(const std::string& id) const {

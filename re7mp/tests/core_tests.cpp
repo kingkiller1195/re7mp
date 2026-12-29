@@ -1896,6 +1896,14 @@ static void test_local_pads() {  // (13.92) real controllers by name, and which 
     CHECK(v[0].name == "Xbox Series X|S controller 1" && v[0].id == "045E:0B12#1" && v[2].name == "Xbox Series X|S controller 2" && v[2].id == "045E:0B12#2");
     CHECK(v[1].name == "PS4 controller" && v[3].name == "Some Pad" && pad_name_of_id("054C:0CE6#1") == "PS5 controller");
     CHECK(local_pads_problem({kKeyboardId, "054C:09CC#1"}).empty() && !local_pads_problem({"045E:028E#1", "045E:028E#1"}).empty() && !local_pads_problem({kKeyboardId, ""}).empty());
+    // (13.120) the keyboard may be shared, a controller not; who goes in front
+    const std::string K = kKeyboardId, P = "054C:09CC#1", X = "045E:028E#1";
+    CHECK(local_pads_problem({K, K}).empty() && local_pads_problem({K, P, K, K}).empty() && !local_pads_problem({K, P, P}).empty());
+    CHECK(keyboard_shared({K, K}) && keyboard_shared({K, P, K}) && !keyboard_shared({K, P}) && !keyboard_shared({P, X}));
+    CHECK(keyboard_game_to_front({K, K}, 1, 1) == 0 && keyboard_game_to_front({K, K}, 2, 1) == 0);  // Alt+Tab is left alone
+    CHECK(keyboard_game_to_front({K, P}, 2, 0) == 1 && keyboard_game_to_front({P, K}, 1, 0) == 2 && keyboard_game_to_front({K, P}, 1, 0) == 0);
+    CHECK(keyboard_game_to_front({K, P, K}, 2, 3) == 3 && keyboard_game_to_front({K, P, K}, 2, 0) == 1 && keyboard_game_to_front({K, P, K}, 2, 2) == 1);
+    CHECK(keyboard_game_to_front({P, X}, 2, 1) == 0 && keyboard_game_to_front({K, K}, 0, 1) == 0 && keyboard_game_to_front({P, K}, -1, 0) == 2);
     uint8_t r[78] = {0x11};
     r[7] = 0x08;  // the cross at rest
     CHECK(sony_long_report_pressed(0x054C, r, sizeof r) == false && !sony_long_report_pressed(0x045E, r, sizeof r));
@@ -2028,6 +2036,34 @@ static void test_local_coop(const fs::path& tmp) {  // (13.91)
     CHECK(!local_game_pads(d, 2, 0));
     write_text(d / "re7mp_local_pads.json", "{\n    \"pads\": \"16:3;17:0\",\n    \"player\": 2,\n    \"time\": 1005\n}");
     CHECK(local_game_pads(d, 2, 1000) == (std::map<int, uint32_t>{{16, 3}, {17, 0}}) && !local_game_pads(d, 2, 1006));
+}
+static void test_local_report(const fs::path& tmp) {  // (13.120) a splitscreen report is about the copies, not about the normal game
+    const fs::path game = tmp / "RepGame";
+    const auto played = [](const fs::path& dir, int minutes_ago) {
+        const fs::path f = dir / "reframework" / "data" / "re7mp" / "debug.json";
+        fs::create_directories(f.parent_path());
+        std::ofstream(f) << "{}";
+        fs::last_write_time(f, fs::file_time_type::clock::now() - std::chrono::minutes(minutes_ago));
+    };
+    using V = std::vector<int>;
+    fs::create_directories(game);
+    std::ofstream(game / "re7.exe") << "x";
+    played(game, 60);
+    CHECK(local_report_copies(game, 0, false).empty() && local_report_copies(game, 2, false) == V({1, 2}));
+    played(local_copy_dir(game, 1), 5);
+    CHECK(local_report_copies(game, 0, false).empty());  // a folder that is not ours does not count
+    for (int p = 1; p <= 3; ++p) { const auto r = prepare_local_copy(game, p); if (p > 1) CHECK(r.ok); }
+    fs::remove_all(local_copy_dir(game, 1));
+    CHECK(prepare_local_copy(game, 1).ok);
+    CHECK(local_report_copies(game, 0, false).empty());  // made, never played
+    played(local_copy_dir(game, 1), 5);
+    played(local_copy_dir(game, 2), 6);
+    played(local_copy_dir(game, 3), 300);  // an older evening with three
+    CHECK(local_report_copies(game, 0, false) == V({1, 2}));
+    CHECK(local_report_copies(game, 0, true).empty() && local_report_copies(game, 4, false) == V({1, 2, 3, 4}));
+    played(game, 1);  // the normal game was played after it
+    CHECK(local_report_copies(game, 0, false).empty());
+    for (int p = 1; p <= 3; ++p) fs::remove_all(local_copy_dir(game, p));
 }
 static void test_local_saves(const fs::path& tmp) {  // (13.91) both local players begin with copies of the ticked saves
     const fs::path remote = tmp / "ls" / "userdata" / "111" / "418370" / "remote", co = remote / "win64_save_coop", one = remote / local_save_name(1);
@@ -7389,6 +7425,7 @@ int main() {
     }
     if (std::getenv("RE7MP_ONLY_LOCAL")) {  // (13.91) quick run of the local co-op checks only
         test_local_coop(tmp);
+        test_local_report(tmp);
         test_local_saves(tmp);
         test_local_link(tmp);
         fs::remove_all(tmp);
@@ -7495,6 +7532,7 @@ int main() {
     test_save_backup(tmp);
     test_coop_folder(tmp);
     test_local_coop(tmp);
+    test_local_report(tmp);
     test_local_saves(tmp);
     test_local_link(tmp);
     test_coop_session(tmp);

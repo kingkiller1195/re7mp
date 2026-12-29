@@ -27,8 +27,12 @@ std::string pad_name_of_id(const std::string& id);    // for one that is not con
 // A PlayStation pad over Bluetooth that Steam has switched to its long report: Windows does not know the buttons in it. nullopt = not such a report.
 std::optional<bool> sony_long_report_pressed(uint16_t vid, const uint8_t* report, size_t size);
 
-// "" when every player has something of their own to play with
+// "" when every player has something to play with. (13.120) A controller belongs to one player; the keyboard and mouse may be shared (Alt+Tab, one person or two screens).
 std::string local_pads_problem(const std::vector<std::string>& ids);
+bool keyboard_shared(const std::vector<std::string>& ids);
+// (13.120) The keyboard and mouse only reach the game in front. `front`: whose game that is now (from 1, 0 = none of ours). The answer: whose must be put there instead, 0 = leave it.
+// A game whose player shares the keyboard may stay in front; a controller player's game does not stay in front of a keyboard player's.
+int keyboard_game_to_front(const std::vector<std::string>& ids, int front, int last_keyboard);
 
 // Which of RE7's devices is which real controller, from how often each was pressed. One per copy of the game (the order can differ).
 class PadMatcher {
