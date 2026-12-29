@@ -2,13 +2,14 @@ Updated by the senior with every release. The newest entry is first. Treat these
 
 ## 13.119 (29 Dec 2026): the co-op save folder also works when RE7 was quicker than the script
 
-NOT released.
+Released as v0.13 alpha 89 (29 Dec), with the note about the saves below.
 
 - **The fault** (reports 27 Dec 21:26 and 20261229-004244, both players, every start seen): `save_folder.state` = failed, "RE7 had already read its saves". REFramework runs the scripts once RE7's scene is there, 4 to 7 s after the start; on some PCs the list of saves is read by then. The script gave up, and co-op wrote into the single-player folder. On the owner's PC the script wins this race, so it was never seen there.
 - **Changed** (`CFG.savedir`, `V.late`): at the title, when nothing is saved or loaded and no list is open, the folder is changed and RE7 reads its list again (`SaveService.updateSaveFileDetailTbl(User0)`, done when `SaveFileDetailUpdateRequest` is off). No time limit at the title. A game that begins first, or a list that does not come in 15 s: the old folder is put back, and the red warning as before. Splitscreen stays strict.
 - **Launcher:** it read the script's answer once, in the second the game was hooked. Now once a second, and only a new answer is logged; `"waiting": true` = say nothing yet (`save_folder_answer`).
 - **SEEN in one running copy** (test folders twinA -> twinB, armed by hand at the title, not a real late start): changed after 4.3 s, the autosave row was the other folder's, RE7 saved its settings only into the new folder, a save loaded from there and played; armed during a game it refused. The real save folders were identical before and after.
 - **Tests:** `tools/lua_13119_folder.py` (12 cases, the fallbacks too); `RE7MP_ONLY_SAVES=1 re7mp_tests` (1 s).
+- **Full C++ suite:** first run 2 checks failed (names not kept, other work ran beside it), second run of the same exe passed all. Not explained. The zig build was not tried here.
 - **NOT seen:** a PC on which the script really comes too late; the launcher's new line with a real RE7; the splash of the title's Continue when the two folders differ.
 - **SAY IT IN THE RELEASE NOTES:** who had this fault has the newest co-op saves in the SINGLE-PLAYER folder. With this build the Load list shows the co-op folder, so those saves seem gone. They are copied with Co-op saves > "Copy a single-player save here...".
 - **Read next:** `save_folder`: `late`, `listed_after`, `late_took_s`, `late_held_by`, `why`.

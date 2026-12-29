@@ -10,9 +10,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 29 Dec, Claude D: 13.119 pushed, NOT released: the co-op save folder when RE7 was quicker. START HERE
-- HANDOFF_NOTES, first entry (one thing there must go into the release notes). **Next:** the testers' `save_folder` on it.
-- Next free: 13.120, alpha 89 (ask), message kind 97.
+### 29 Dec, Claude D: 13.119 = v0.13 alpha 89 (the owner said to release it): the co-op save folder when RE7 was quicker. START HERE
+- HANDOFF_NOTES, first entry. **Next:** the testers' `save_folder` on it.
+- Next free: 13.120, alpha 90 (ask), message kind 97.
 
 ### 29 Dec, Claude D: 13.118 = v0.13 alpha 88 (the owner said to release it): story steps keep their flags in the save.
 - HANDOFF_NOTES, first entry. **Next:** see it in two copies or a session (one player loads an older save, is pulled, saves, loads again).

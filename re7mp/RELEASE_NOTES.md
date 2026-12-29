@@ -2,6 +2,16 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 89
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 89. The fix was tried in one running game, not yet on a PC that had the problem.
+
+**Co-op saves**
+
+- **Fixed: on some PCs, co-op saves went into your single-player saves** instead of their own folder. It happened when the game had read its saves before the mod was ready. The mod now switches the folder at the title screen and the game reads its saves again.
+- **Are your newest co-op saves missing from the Load list now? They are not lost.** If you had this problem, they are among your single-player saves. In the launcher, open **Co-op saves**, choose **"Copy a single-player save here..."** and pick your newest one.
+- **Please wait a few seconds at the title screen** before you load or continue. If the mod still cannot switch the folder, it shows a red warning; then please send a report.
+
 ## v0.13 alpha 88
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 88. This fix was only tested in a simulation, not yet in a running game.
