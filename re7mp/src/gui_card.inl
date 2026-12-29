@@ -194,7 +194,8 @@ void draw_tape(HDC dc, int x, int y, int cw, int ch, uint32_t behind, double u, 
 }
 
 std::wstring hours_words(int minutes) { return minutes < 0 ? L"not known" : minutes < 60 ? std::to_wstring(minutes) + L" min" : std::to_wstring(minutes / 60) + L" h"; }
-std::wstring my_name_shown() { std::wstring n = get_text(g.name); return n.empty() ? L"You" : n; }
+std::wstring my_name_shown() { std::wstring n = widen(my_name());  // (13.134: over Steam the Steam name)
+    return n.empty() ? L"You" : n; }
 
 void draw_card_top(const DRAWITEMSTRUCT* d) {  // my card: the tape as the others see it, the rank, the numbers
     const ui_theme::Palette pal = pal_now();

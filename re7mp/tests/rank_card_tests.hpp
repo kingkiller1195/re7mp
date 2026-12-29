@@ -184,6 +184,9 @@ static void test_rank_card(const fs::path& tmp) {
         k.creator = true;
         CHECK(k.shown().tape.finish == kFinishMaster && k.shown().tape.sticker == 9 && k.shown().tape.pic == "molded_fat" && parse_card(card_text(7, k.shown()), id, s) && s == k.shown());
     }
+    // (13.134) the creator's name and what is made to look like it; and names that are free
+    for (const char* n : {"kingkiller1195", "KingKiller1195", "K1ngk1ll3r1195", "king_killer_1195", "x kingkiller1195 x", "kingkiller1194", "kingkiler1195", "kingkiller11955", "\xD0\xBAingkiller1195", "k\xC3\xADngkiller1195", "KlNGKlLLER1195", "k.i.n.g.k.i.l.l.e.r.1.1.9.5"}) CHECK(creators_name(n));
+    for (const char* n : {"", "Player", "kingkiller", "KingKiller99", "killer1195", "king", "1195", "croissant", "Kingkong1195", "Hosty", "\xF0\x9F\x91\x91"}) CHECK(!creators_name(n));
     // the file: kept, damaged, edited
     const fs::path file = tmp / "card" / "re7mp_card.json";
     fs::create_directories(file.parent_path());
@@ -209,6 +212,49 @@ static void test_rank_card(const fs::path& tmp) {
     write_text(file, "x");
     write_text(card_bak(file), "y");
     CHECK(load_card(file, r) == CardLoad::Lost);
+}
+
+// (13.134) three launchers: a host and a joiner who call themselves as the creator, without a good pass
+static void test_fair_names(const fs::path& tmp) {
+    const uint64_t H = 76561198000000101ULL, J1 = 76561198000000102ULL, J2 = 76561198000000103ULL;
+    auto hub = std::make_shared<MockSteamHub>();
+    Engine e[3];
+    Config c[3];
+    const uint64_t ids[3] = {H, J1, J2};
+    const char* names[3] = {"KingKiller1195", "Joy", "k1ngkiller1195"};
+    std::string err;
+    { std::lock_guard<std::mutex> g(hub->mu); hub->names[J1] = "Joy", hub->names[J2] = "Kai"; }
+    std::vector<std::thread> games;
+    for (int i = 0; i < 3; ++i) {
+        const uint64_t me = ids[i];
+        const std::string name = names[i];
+        c[i].data_dir = tmp / ("fair" + std::to_string(i)), c[i].mode = Mode::Network, c[i].transport = i ? Transport::SteamJoin : Transport::SteamHost, c[i].peer_steam_id = i ? H : 0, c[i].lobby4 = i == 0, c[i].name = name;
+        c[i].steam_api = [hub, me, name] { return std::make_unique<MockSteamApi>(hub, me, name); };
+        const char* real = std::getenv("RE7MP_TEST_PASS");  // (a good pass for J2, made with the private key: then the name has to come through)
+        if (i == 2) e[i].set_pass(real ? std::string(real) : std::string(128, 'a'));  // else a made-up one
+        CHECK(e[i].start(c[i], err));
+        std::this_thread::sleep_for(milliseconds(300));
+        games.emplace_back([&c, i] { fake_game(c[i].data_dir, 10.0 * i, 10.0, 7000); });
+    }
+    const auto rows = [&](int i) { std::string all; for (const auto& r : e[i].status().lobby_rows) all += r.substr(0, r.find('\t')) + ";"; return all; };
+    const auto wait_for = [&](const std::function<bool()>& f) { for (int i = 0; i < 65; ++i) { if (f()) return true; std::this_thread::sleep_for(milliseconds(100)); } return false; };
+    if (std::getenv("RE7MP_TEST_PASS")) {
+        CHECK(wait_for([&] { return rows(0).find("k1ngkiller1195;") != std::string::npos && rows(1).find("k1ngkiller1195;") != std::string::npos && rows(1).find("Player;") == 0; }));
+        std::printf("  with a good pass: host sees %s joy sees %s\n", rows(0).c_str(), rows(1).c_str());
+        for (auto& t : games) t.join();
+        for (auto& x : e) x.stop();
+        return;
+    }
+    const auto until = [&](const std::function<bool()>& f) { for (int i = 0; i < 60; ++i) { if (f()) return true; std::this_thread::sleep_for(milliseconds(100)); } return false; };
+    const bool ok = until([&] { return rows(1) == "Player;Joy (you);Player;" || rows(1) == "Player;Player;Joy (you);"; });
+    if (!ok) std::printf("  joy sees: %s\n", rows(1).c_str());
+    CHECK(ok);
+    CHECK(until([&] { return rows(0) == "KingKiller1195 (you);Joy;Player;" || rows(0) == "KingKiller1195 (you);Player;Joy;"; }));
+    const auto clean = [&](int i) { const std::string all = read_text(c[i].data_dir / "re7mp_in.json") + read_text(c[i].data_dir / "re7mp_peers_in.json") + read_text(c[i].data_dir / "re7mp_team_in.json"); return all.find("Player") != std::string::npos && all.find("1195") == std::string::npos; };
+    CHECK(until([&] { return clean(1); }));  // what the game is told: the tags
+    CHECK(until([&] { return clean(0); }));
+    for (auto& t : games) t.join();
+    for (auto& x : e) x.stop();
 }
 
 static void test_card_lobby(const fs::path& tmp) {

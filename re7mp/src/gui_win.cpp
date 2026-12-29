@@ -4539,6 +4539,7 @@ void do_start() {
     cfg.mode = network_mode_selected() ? Mode::Network : Mode::Loopback;
     if (g.steam_name.empty()) g.steam_name = steam_persona_now();
     cfg.name = my_name();
+    if (creators_name(cfg.name) && !g_card.creator) log_line("Your name is (nearly) that of the mod's creator. The others see you as \"Player\"; with another name they see yours.");  // (13.134)
     cfg.build = exe_build();  // (13.9998)
     cfg.transport = selected_transport();
     cfg.bot_mode = BotMode::Follow;  // (10.26) it starts out following you; the script's F5 key switches follow / stay in the game

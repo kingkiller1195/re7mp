@@ -7454,6 +7454,7 @@ int main() {
     if (std::getenv("RE7MP_ONLY_CARD")) {  // (13.129) the rank card (some seconds: three launchers in a mock lobby)
         test_rank_card(tmp);
         test_card_lobby(tmp);
+        test_fair_names(tmp);
         fs::remove_all(tmp);
         std::printf(g_failed ? "%d check(s) FAILED\n" : "rank card checks passed\n", g_failed);
         return g_failed ? 1 : 0;
@@ -7565,6 +7566,9 @@ int main() {
     test_biorand_seed(tmp);  // (13.55)
     test_seed_lobby(tmp);
     test_seed_share_all(tmp);
+    test_rank_card(tmp);  // (13.129 to 13.134)
+    test_card_lobby(tmp);
+    test_fair_names(tmp);
     test_invite();  // 10.9
     test_steam_helpers();
     test_steam_names_and_invites();  // 12.35  // 10.10

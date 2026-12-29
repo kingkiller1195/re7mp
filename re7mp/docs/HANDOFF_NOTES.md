@@ -1,5 +1,17 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.134 (29 Dec 2026): nobody else can use the creator's name
+
+Pushed, NOT released. The owner: "but anyone could use my name in the name section, shall we just make it so that it uses their steam name?", and yes to both.
+
+- **Steam names:** over Steam they were used already (13.9994, `my_name`), the name box is only there for an IP address and splitscreen. New: the rank card shows that name too. A Steam name can be changed to anything, so it proves nothing by itself.
+- **The name is kept free** (`creators_name`, `creator_pass.hpp`; `fair_name` in `engine.cpp`): the creator's name, or one made to look like it (capitals, signs, 1 for i, letters of other alphabets, something around it, one letter different), is shown as "Player" unless that player's pass is good for the Steam ID the link reports. In the lobby list, the name tags, the team's health and the chat of 3 and 4. The first half of the name alone is free: many people have it.
+- **By every receiver for itself.** Somebody with an older launcher still shows what was sent. The one who does it gets a line in their log, their game goes on as always.
+- **When the pass comes** the real name is put back at once and passed on. FOUND by a test: without that a third player went on seeing "Player".
+- **Over an IP address and in splitscreen nobody can be checked:** the creator is "Player" there too when using that name.
+- **Tests:** `test_fair_names` (three launchers; with the variable RE7MP_TEST_PASS the good way, needs the private key). The card tests now run in the whole suite too, so before every release; they did not until now.
+- **NOT tried:** real players.
+
 ## 13.133 (29 Dec 2026): the creator's own card
 
 Pushed, NOT released. The owner: "I should have a special one, me being the creator and all that". Launcher only.

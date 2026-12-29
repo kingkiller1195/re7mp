@@ -486,13 +486,45 @@ void Engine::run() {
     // else every 30 s (what goes to player 3 or 4 is not sent again when it is lost). An older launcher sends none and hands ours to its script, which knows no such kind and drops it.
     std::map<uint64_t, ShownCard> cards;
     std::map<uint64_t, std::string> passes;  // (13.133) sent with the cards, by the same rules
+    Clock::time_point cards_sent_at{};
+    bool cards_send_now = true;
+    // (13.134) The creator's name, or one made to look like it, is shown only with a pass that is good for the Steam ID the link reports; everybody else with it is "Player" here, in the window and in the game.
+    // Names come again every few seconds, so the creator's own is there as soon as the pass is. Over an IP address nobody can be checked.
+    std::map<std::pair<uint64_t, std::string>, bool> pass_known;
+    auto is_creator = [&](uint64_t id) {
+        const auto p = passes.find(id);
+        if (!steam_ || ip_lobby || p == passes.end() || p->second.empty()) return false;
+        if (pass_known.size() > 64) pass_known.clear();
+        const auto key = std::make_pair(id, p->second);
+        const auto it = pass_known.find(key);
+        return it != pass_known.end() ? it->second : pass_known[key] = pass_good(id, p->second);
+    };
+    std::set<uint64_t> name_told;
+    std::map<uint64_t, std::string> name_kept;  // what they really call themselves: it is put back when a good pass comes
+    auto fair_name = [&](uint64_t id, const std::string& name) {
+        if (id == lobby.self() || !creators_name(name) || is_creator(id)) return name;
+        name_kept[id] = name;
+        if (name_told.insert(id).second) log("A player uses the mod creator's name without the creator's pass: shown as \"Player\" here.");
+        return std::string("Player");
+    };
+    auto fair_chat = [&](uint16_t kind, std::string& payload) {  // a lobby of 3 or 4: "c|<name>|<words>" (the script's kind 64); who said it is only in the words
+        if (kind != 64 || payload.compare(0, 2, "c|") != 0) return;
+        const size_t bar = payload.find('|', 2);
+        if (bar == std::string::npos || !creators_name(payload.substr(2, bar - 2))) return;
+        for (const auto& m : lobby.members()) if (m.id != lobby.self() && is_creator(m.id)) return;
+        payload = "c|Player" + payload.substr(bar);
+    };
     auto pass_heard = [&](uint64_t from, const std::string& payload) {
         uint64_t whose = 0;
         std::string p;
-        if (parse_pass(payload, whose, p) && whose != lobby.self() && lobby.has(whose) && (whose == from || from == lobby.host())) passes[whose] = p;
+        if (!parse_pass(payload, whose, p) || whose == lobby.self() || !lobby.has(whose) || (whose != from && from != lobby.host()) || passes[whose] == p) return;
+        passes[whose] = p;
+        cards_send_now = lobby_send_now = true;  // the host passes it on at once
+        const auto kept = name_kept.find(whose);
+        if (kept == name_kept.end() || !is_creator(whose)) return;
+        lobby.set_name(whose, kept->second);
+        roster_send_now = true;
     };
-    Clock::time_point cards_sent_at{};
-    bool cards_send_now = true;
     auto card_heard = [&](uint64_t from, const std::string& payload) {
         uint64_t whose = 0;
         ShownCard c;
@@ -706,7 +738,7 @@ void Engine::run() {
                 else if (steam_ && steam_->extra_connected(m.id)) steam_->send_to(m.id, &pp, sizeof(pp));
             }
         } else if (from == lobby_peer_ && t.id != lobby.self() && t.id != 0) {  // a joiner: only what the host passes on
-            team_keep(t.id, t.slot, std::string(t.name, t.len), t);
+            team_keep(t.id, t.slot, fair_name(t.id, std::string(t.name, t.len)), t);
         }
     };
     auto lobby_changed = [&](const std::string& why) {
@@ -1261,7 +1293,7 @@ void Engine::run() {
                         bool answer = false;
                         if (parse_lobby_text(xp, ep, hid, sid, nm2) && sid == from) {
                             const size_t before = lobby.size();
-                            if (lobby.heard(ep, hid, sid, nm2, answer)) lobby_changed("the lobby agreed on it");
+                            if (lobby.heard(ep, hid, sid, fair_name(sid, nm2), answer)) lobby_changed("the lobby agreed on it");
                             if (answer || lobby.size() != before) roster_send_now = true;
                         }
                     } else if (xk == kMsgRoster && xp == kRosterHello) {
@@ -1294,6 +1326,7 @@ void Engine::run() {
                         im.n = ++inbox_n;
                         im.id = xid;
                         im.kind = xk;
+                        fair_chat(xk, xp);  // (13.134)
                         im.payload = xp;
                         rec_message(RecDir::In, slot_of(from), xk, xp);  // (13.9998)
                         inbox.push_back(std::move(im));
@@ -2312,7 +2345,7 @@ void Engine::run() {
                     if (!lobby.i_host() && decode_peer_pose(buf, len, pp) && pp.id != lobby.self()) {
                         auto& p = peers_seen[pp.id];
                         p.slot = pp.slot;
-                        p.name.assign(pp.name, pp.len);
+                        p.name = fair_name(pp.id, std::string(pp.name, pp.len));  // (13.134)
                         p.pose.seq = pp.seq;
                         p.pose.x = pp.x; p.pose.y = pp.y; p.pose.z = pp.z;
                         p.pose.qx = pp.qx; p.pose.qy = pp.qy; p.pose.qz = pp.qz; p.pose.qw = pp.qw;
@@ -2328,7 +2361,7 @@ void Engine::run() {
                     break;
                 }
                 case static_cast<int>(PacketType::Name):
-                    if (decode_name(buf, len, nm) && nm != st.remote_name) {
+                    if (decode_name(buf, len, nm) && (nm = fair_name(lobby_peer_, nm)) != st.remote_name) {  // (13.134)
                         st.remote_name = nm;
                         name_dirty_ = true;  // they probably haven't heard ours yet: answer right away
                         log("The other player is called \"" + nm + "\".");
@@ -2395,7 +2428,7 @@ void Engine::run() {
                                 bool answer = false;
                                 if (!parse_lobby_text(m_payload, ep, hid, sid, nm2)) {
                                     log("Ignored a malformed lobby message from the other player.");
-                                } else if (lobby.heard(ep, hid, sid, nm2, answer)) {
+                                } else if (lobby.heard(ep, hid, sid, fair_name(sid, nm2), answer)) {
                                     lobby_changed(lobby.i_host() ? "the other player handed it to you" : "the lobby agreed on it");
                                 }
                                 if (answer) lobby_send_now = true;
@@ -2405,7 +2438,7 @@ void Engine::run() {
                                     if (lobby.i_host() && v2_peers.insert(lobby_peer_).second) roster_send_now = seed_send_now = true;
                                 } else if (!lobby.i_host() && parse_roster(m_payload, r) && r.host == lobby_peer_) {
                                     std::vector<std::pair<uint64_t, std::string>> mm;
-                                    for (const auto& e : r.members) mm.emplace_back(e.id, e.name);
+                                    for (const auto& e : r.members) mm.emplace_back(e.id, fair_name(e.id, e.name));
                                     int place = 1;  // (13.9998)
                                     for (const auto& e : r.members) {
                                         if (e.id != r.host) ++place;
@@ -2446,6 +2479,7 @@ void Engine::run() {
                             im.n = ++inbox_n;
                             im.id = m_id;
                             im.kind = m_kind;
+                            fair_chat(m_kind, m_payload);  // (13.134)
                             im.payload = m_payload;
                             rec_message(RecDir::In, their_slot(), m_kind, m_payload);  // (13.9998)
                             inbox.push_back(std::move(im));
