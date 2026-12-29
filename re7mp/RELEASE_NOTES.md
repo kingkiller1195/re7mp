@@ -2,6 +2,21 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 95
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 95. A small release on top of alpha 94, so read its notes too (21 against each other, Endless Nightmare for two). **Not played yet**, so please tell us if something is off.
+
+**Fixed**
+
+- **Lobbies of three or four:** something player 3 or 4 did (a door, an item) could get lost for good if the host's game was not talking to its launcher yet, for example after the host restarted the launcher. It now waits and arrives in order.
+
+**New**
+
+- **BioRand: a warning for the wrong save.** A co-op save remembers which seed it was played on. If RE7 has another seed installed (or none), the Load screen marks that save with OTHER SEED, and you get a warning if you load it anyway. Saves made before this version are not marked.
+- **What happened when the connection dropped:** after 5 seconds of silence the launcher's log says what it most likely was: your PC, your friend's PC or launcher, or the connection. It is in the bug report too. For now only between the host and the first friend who joined.
+
+**Please try:** if the connection drops, press "Report a bug" afterwards and tell us whether the "Connection:" line fits what you saw. With BioRand: save with a seed installed, remove the seed, and look at the Load screen.
+
 ## v0.13 alpha 94
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 94. Alpha 93 came out only minutes before, so read its notes too: the item box takes turns, and what is in a crate is shared. **The changes in the game have not been played yet**, so please tell us if something is off.

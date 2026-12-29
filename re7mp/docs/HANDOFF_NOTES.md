@@ -2,7 +2,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 
 ## 13.138 (29 Dec 2026): the tests that failed by chance (and the bug behind one of them), the BioRand seed kept with a co-op save, a connection log
 
-NOT released, only on the branch. **NOT run in a game.** The owner: "yes start on the release tests, BioRand warning and connection log".
+Released as v0.13 alpha 95 (29 Dec, the owner: "merge 13.138 into alpha and release alpha 95"). **NOT run in a game.** The owner: "yes start on the release tests, BioRand warning and connection log".
 
 **The release tests.** The logs of the last 60 release runs: nearly every failure is one check, the "mark" of player 3 in a lobby of three (`test_lobby4_engines`). Run eight times side by side here it failed once, also after a wait of 20 s: the message was LOST, not late.
 - **The bug (`engine.cpp`, `take_extra`, `extra_early`):** the host's launcher confirmed a script message of player 3 or 4 and only then looked up where its kind goes. Before the host's own script had written its lists (`re7mp_msg_out.json`, "routes") it was thrown away, and never sent again because it was confirmed. Now it waits for the lists, in order (1000 at the most). In play that is the time until the host's game talks to its launcher: a launcher started again in the middle, a game still starting. READ, no report shows it. In the test the lists were there but without that kind: a race of the test's own two files, now written in the right order.

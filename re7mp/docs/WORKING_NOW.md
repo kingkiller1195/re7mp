@@ -9,9 +9,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 29 Dec, Claude F (cloud session, no PC): 13.138 on `claude/exciting-mccarthy-pel6mj`, NOT on alpha, NOT released: release tests, a lost message of players 3 and 4, the seed of a save, a connection log. START HERE
-- HANDOFF_NOTES, 13.138. **Next:** the owner decides about alpha 95; then a report after a drop (`re7mp_link.txt`).
-- Next free: 13.139, alpha 95 (ask), message kind 86 for 21, 98 for the rest, launcher message 65012.
+### 29 Dec, Claude F (cloud session, no PC): 13.138 = v0.13 alpha 95 (the owner said to release it): release tests, a lost message of players 3 and 4, the seed of a save, a connection log. START HERE
+- HANDOFF_NOTES, 13.138. **Next:** a report after a drop (`re7mp_link.txt`).
+- Next free: 13.139, alpha 96 (ask), message kind 86 for 21, 98 for the rest, launcher message 65012.
 
 ### 29 Dec, Claude F (cloud session, no PC): 13.137 = v0.13 alpha 94 (the owner said to release it): 21 as versus, step 1; endless Nightmare for two; items during a load. START HERE
 - HANDOFF_NOTES, 13.137. **Next:** two players try Versus Mode on the title; one plays a round of the 21 tape and sends a report (`table_21`); then step 3 (`docs/MERGE_21.md`).
