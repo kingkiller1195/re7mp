@@ -534,7 +534,7 @@ void Engine::run() {
         ShownCard c;
         if (!parse_card(payload, whose, c) || whose == lobby.self() || !lobby.has(whose) || (whose != from && from != lobby.host())) return;
         ShownCard& old = cards[whose];
-        if (old != c) cards_send_now = true;
+        if (old != c) cards_send_now = lobby_send_now = true;  // (13.137) at once, as with the passes: it waited for the next round of 5 s, 10 s in all, exactly as long as the test waits (alpha 93 was not published for it)
         old = c;
     };
     Clock::time_point witness_asked_at{};
