@@ -1,6 +1,6 @@
 # Endless Nightmare: the plan
 
-The owner's idea, 28 Dec 2026: "an endless mode for nightmare a bit like cod zombies". **Nothing is built.** Step 0 (the loop test) was run on 28/29 Dec on 13.117: **the loop works** without a reload, for one player. Result at the end of this file.
+The owner's idea, 28 Dec 2026: "an endless mode for nightmare a bit like cod zombies". **Version one is built (13.122, 29 Dec): "Then", point 1 below: one player, a round counter, off by default, NOT released** (HANDOFF_NOTES, 13.122; the code: `CFG.endless`). Step 0 (the loop test) was run on 28/29 Dec on 13.117: **the loop works** without a reload, for one player. Result at the end of this file.
 
 ## How it should play
 - Rounds 1 to 5 are Nightmare as it is. After the last rush of round 5 it goes on with round 6 instead of the results.
@@ -27,7 +27,7 @@ One copy of the private rig, nothing of the mod changed.
 Result: at the end of this file.
 
 ## Then
-1. **Loop, one player**: from 650 back instead of on to 700, with a round counter of the mod's own.
+1. (BUILT, 13.122) **Loop, one player**: from 650 back instead of on to 700, with a round counter of the mod's own.
 2. **Harder rounds**: health and damage through the balancing that exists (`BALANCING.md`), waits, prices.
 3. **Both players**: the host decides and tells the round; the joiner follows. The mod's story sharing only knows "forward" (`CFG.flow`, `CFG.waves`), so it must learn this one way back, and must not take the joiner's older step for a lag. Needs a message kind.
 4. **Retry, leaving, reconnecting**: a retry starts at round 1; who reconnects gets the round.
@@ -53,7 +53,7 @@ Result: at the end of this file.
 4. About 0.5 s later the main script (`c07_3_MainFlow`) to the step: `setCurrentState("200")`.
 5. On every visit of a wave's folder: its spawn points signed up again (`clearSpawnInfoTag`, then `entrySpawnInfoTag` for each `EnemySpawnInfoOptionDLC` of the folder `WaveN`) and `isForbidRespawn` off. They sign up only once by themselves; without this a wave ran through with no enemy at all.
 
-`650_EnemyCheck_Activate` is the moment to jump. `650_DestroyCheck_Activate` and `650_SetBool` come on at the start of step 650: too early.
+`650_EnemyCheck_Activate` is the moment to jump. (13.122: the main script goes on to 700 within a quarter of a second of it: look often, or take 700 straight after 650 as well.) `650_DestroyCheck_Activate` and `650_SetBool` come on at the start of step 650: too early.
 
 **Open:** in the repeated wave 1 two normal Molded (`SlowE03`, `SlowE04`) came out just as the wave ended, one was still alive when the clock came. Likely because the rush was called early and the small rush before it came late (a guess); look at it with a rush that comes by itself.
 

@@ -4,11 +4,14 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude B | 29 Dec | Endless Nightmare, version one, one player (`CFG.endless`, a new block in `re7mp.lua`; works in its own folder and merges after 13.121) | 13.122 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+### 29 Dec, Claude B: 13.122 pushed, NOT released: endless Nightmare, version one (one player, off by default).
+- HANDOFF_NOTES, 13.122. **Next:** the owner plays it alone; then harder rounds or both players (ENDLESS.md, "Then").
+- Next free: 13.123, alpha 91 (ask), message kind 97.
 
 ### 29 Dec, Claude D: 13.121 pushed, NOT released: Ethan's friend walks and fights better. START HERE
 - HANDOFF_NOTES, first entry, with what was NOT tried. He needs a launcher that carries the new `friend.lua`. **Next:** the owner's playtest of him; then orders ("come here", "hold fire"), then warnings and finding items.

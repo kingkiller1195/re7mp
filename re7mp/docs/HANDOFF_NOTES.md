@@ -1,5 +1,19 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.122 (29 Dec 2026): endless Nightmare, version one: one player, a round counter, off by default
+
+Pushed, NOT released. The owner: "Build version one: one-player loop with a round counter in the mod, off by default, not released". Plan and measurements: `ENDLESS.md`.
+
+- **What it does** (`CFG.endless`): box in the in-game menu, "Endless Nightmare (experimental)", setting `endless_nightmare`, never shipped as a default (`NEVER_SHIP`). Rounds 1 to 5 are the game's own waves, untouched. When the last of wave 5 are dead the level goes back to wave 1 as round 6, without a load. "ROUND n" stands top left (under the speedrun clock), also on the results page after a death. The waves do NOT get harder yet.
+- **How:** at step 100 (the tutorial) the objects of the waves are looked at, twice, 2 s apart, until both looks agree (145 of them). At the end of wave 5: the waves' flags off, those objects put back and their scripts started again, `CurrentWaveState` = 1, 0.5 s later the main script to 200. On every later visit the wave's spawn points are signed up again. If the main script stays at 600 or more it is asked 3 times, then left alone.
+- **Not endless:** a real second player seen in this run (the story sharing only knows forward), being down or dead, the box ticked after wave 1 began (it says so on the screen). Ethan's friend may be there. The box taken away in the middle: this pass is played to its end with its enemies, then the normal results.
+- **Two faults found by trying it in the game, both fixed:** (1) `650_EnemyCheck_Activate` comes on and the main script is at 700 within the same quarter of a second, so the first version went to the results: now a look every 0.03 s in step 650, and 700 straight after 650 counts too. (2) `state.role` is still "join" when a player who joined somebody the last time is alone: the test is now whether a real second player was seen.
+- **Scoreboard** (the owner: "a leaderboard for how many down, kills and total scrap spent like cod zombies"): kills, downs and scrap spent under the round, one row for each player (one for now: `E.scores`). Kills are the game's own list (`app.Telemetry.deadStatesCHP73`, the one the results page counts, emptied when the level starts). Scrap spent is what `subJunkParts` takes: traps, crafting and upgrades all go through it (read in re7.exe), the level's own reductions are left out.
+- **SEEN in one running copy** (13.122, alone): jumped to wave 5, its real end, back to wave 1 as round 6, then rounds 6 to 10 with their enemies and last rushes by themselves, and at the end of round 10 back again to round 11. 0 errors, no load. A death: the results page came, its kill count (2) and the scoreboard's were the same, 1 down, 300 scrap spent (taken by calling `subJunkParts`; no trap was bought by hand).
+- **Tests:** `tools/lua_13122_endless.py` (a made-up level, 26 cases).
+- **NOT tried:** real play (in the test the Molded and Jacks were killed by script, the rushes called early, wave 5 of the first pass was jumped to), traps / workbench / doors after a way back, dying in a later round, a run with Ethan's friend, Night Terror, more than two ways back, the game's score and rewards over many rounds.
+- **Read next:** `endless` in debug.json: `lines` (every way back and every signing up), `round`, `step`, `last_error`.
+
 ## 13.121 (29 Dec 2026): Ethan's friend walks your path, sees walls, looks after himself, takes real damage
 
 NOT released. By Claude D. The owner cannot playtest with a second player yet and wants the friend better: "walking and fighting"; then "he doesnt move smoothly, he jolts forward" and "we need him to avoid enemies going for him too and make actual damage rather than making him drain health just being around them". Almost all in `addons/friend.lua`.
