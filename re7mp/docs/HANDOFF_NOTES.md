@@ -2,7 +2,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 
 ## 13.137 (29 Dec 2026): 21 against each other (step 1), endless Nightmare for two, and items taken while the other one loads
 
-NOT released, **NOT run in a game.** The owner on "21": "I want it to be a vs", and the other modder has not answered: we make our own (none of his code is used; we never saw it).
+Released as v0.13 alpha 94 (29 Dec, the owner: "merge 13.137 into alpha and release alpha 94"). **NOT run in a game.** The owner on "21": "I want it to be a vs", and the other modder has not answered: we make our own (none of his code is used; we never saw it).
 
 **21, step 1: the referee (`CFG.duel`, kind 85).** The host's game holds the deck, the turns and the lives; the joiner's asks and shows what it is told. The way in is the title's Versus Mode line: both choose it, then a plain drawn table appears (H draw, J stay, 1 to 8 trump cards, K leave). Two players only. It touches nothing of the game: no save, no level.
 - Cards 1 to 11 once each, first card face down (the other game is sent "?" until the end of the round), nearest to the target wins, 18 trump cards.
@@ -25,14 +25,14 @@ NOT released, **NOT run in a game.** The owner on "21": "I want it to be a vs", 
 
 **A load that does not end (`loading_gate.stuck_log[].more`):** after 40 s the report now has the last scene, the story steps, the other game's chapter and whether it loads, and every yes of `app.GameManager`. For the end of Daughters.
 
-**Why alpha 93 did not come out at first.** `test_card_lobby` failed 3 of 3 on GitHub and passed here, on look 99 of 100: a changed rank card went from player 3 to player 2 in two rounds of 5 s, and the test waits 10 s. The host now passes a changed card on at once, as it does with passes (`engine.cpp`, `card_heard`); 5 s. The failed job was started again as it was, without this change.
+**Why alpha 93 did not come out at first.** `test_card_lobby` failed 3 of 3 on GitHub and passed here, on look 99 of 100: a changed rank card went from player 3 to player 2 in two rounds of 5 s, and the test waits 10 s. The host now passes a changed card on at once, as it does with passes (`engine.cpp`, `card_heard`); 5 s. The failed job was started again as it was, without this change, and came through. In that run another test failed twice by chance: `core_tests.cpp:5945` (the recording's "mark"), NOT looked at yet.
 
 **Tests:** `tools/lua_13137_duel.py`: 40 games between two copies with 15 % of the messages lost and doubled; the rules; leaving; the items. `tools/lua_13122_endless.py`: two games side by side in the made-up level.
 **Look at first:** both on the title, both choose Versus Mode. Do H, J, K and the numbers do anything to the game's own menu behind it? Does the game's menu react to Enter while the table is open? Endless with two: does the joiner come along into round 6, and do Molded come out for both? In the report: `endless` (`hop` the same in both? `apart`? `lines`), `versus_21`, `table_21`, and `came_while_loading` in the item part.
 
 ## 13.136 (29 Dec 2026): the item box takes turns, crate items are shared again, and the launcher
 
-Released as v0.13 alpha 93 (29 Dec) with 13.135: the testers need a release to play it. **NOT run in a game** before that. The owner's answers: "The other person should wait for the item box, crate items should be shared, yes build the necessary changes", and an update check "every time the hook stops or someone closes down the game", with "a warning while making a bug report to say you are not on the most recent version".
+Released as v0.13 alpha 93 (29 Dec; it came out at the second start of the job, see 13.137) with 13.135: the testers need a release to play it. **NOT run in a game** before that. The owner's answers: "The other person should wait for the item box, crate items should be shared, yes build the necessary changes", and an update check "every time the hook stops or someone closes down the game", with "a warning while making a bug report to say you are not on the most recent version".
 
 **Item box (`CFG.ibox`, kind 37, "w|rank|1 or 0|knew|n")**
 - There WAS a wait since 12.154 (`CFG.mlock.box`, by the pause note); the review had missed it. Read, three holes: it ended before the changes were in the other box (whoever opened theirs at once still saw the taken item); players 3 and 4 never heard it; two who opened in the same moment were both let in.

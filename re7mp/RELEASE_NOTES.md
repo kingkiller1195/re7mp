@@ -2,6 +2,31 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 94
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 94. Alpha 93 came out only minutes before, so read its notes too: the item box takes turns, and what is in a crate is shared. **The changes in the game have not been played yet**, so please tell us if something is off.
+
+**New: 21 against each other** (first version)
+
+- **Both of you choose Versus Mode** on the tape recorder of the title screen. One deck for both, your first card stays hidden from the other player, 18 trump cards, 10 lives each.
+- **Keys:** H draws a card, J stays, 1 to 8 play a trump card, K leaves the table.
+- It is a plain drawn table for now; the real one from the tape comes later. For two players. Lives, bets and the number of trump cards are a first guess: tell us what feels wrong.
+
+**New: Endless Nightmare for two** (experimental)
+
+- **The host's game counts the rounds** and both of you go on together after round 5. If the other player starts the tape again, they are taken to the round you are in.
+- With two players, round 6 brings the fat Molded and round 26 the scissors Jack instead of Marguerite.
+- The scoreboard shows both of you.
+
+**Fixed**
+
+- **An item the other player takes while you are loading** is now gone for you too. Before, you could both take it.
+- **21 (the tape):** the talk at the table is no longer started by the other player's game.
+- **A changed rank card** reaches everybody in a lobby of three or four sooner.
+- A load that never ends now leaves more in the bug report (for the end of Daughters).
+
+**Please try:** a game of 21 in Versus Mode; Endless Nightmare together into round 6; and one round of the normal 21 tape, then "Report a bug": we need that report to build the real table.
+
 ## v0.13 alpha 93
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 93. The launcher's new windows were tried; **the changes in the game have not been played yet**, so please tell us if something is off.

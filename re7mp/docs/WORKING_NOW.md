@@ -9,11 +9,11 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 29 Dec, Claude F (cloud session, no PC): 13.137 on `claude/exciting-mccarthy-pel6mj`, NOT on alpha, NOT released: 21 as versus, step 1; endless Nightmare for two; items during a load. START HERE
+### 29 Dec, Claude F (cloud session, no PC): 13.137 = v0.13 alpha 94 (the owner said to release it): 21 as versus, step 1; endless Nightmare for two; items during a load. START HERE
 - HANDOFF_NOTES, 13.137. **Next:** two players try Versus Mode on the title; one plays a round of the 21 tape and sends a report (`table_21`); then step 3 (`docs/MERGE_21.md`).
-- Next free: 13.138, alpha 94 (ask), message kind 86 for 21, 98 for the rest, launcher message 65011.
+- Next free: 13.138, alpha 95 (ask), message kind 86 for 21, 98 for the rest, launcher message 65011.
 
-### 29 Dec, Claude F (cloud session, no PC): 13.136 = v0.13 alpha 93, with 13.135 (the owner said to release it): the code review, item box turns, shared crates, launcher. START HERE
+### 29 Dec, Claude F (cloud session, no PC): 13.136 with 13.135 = v0.13 alpha 93 (the owner said to release it): the code review, item box turns, shared crates, launcher. START HERE
 - HANDOFF_NOTES, 13.136 and 13.135; `docs/REVIEW_2026-12-29.md` (findings, ideas for the bug list, plans for the modes and the launcher). **Next:** a session of two on it (what to look at first is in both entries), then their report: `message_inbox_poll.lost`, `item_box.turn`.
 - (next free: above)
 
