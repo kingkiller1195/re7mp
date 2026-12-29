@@ -265,6 +265,7 @@ function CFG.friend.report()
     return { name = F.NAME, is_here_now = F.present(), about = "the friend is not a network player; everything it carries is listed here (10.8: its own weapons and ammo too; nothing is shared with you)",
         fights = fights, -- (10.8) its shooting, its ammo, its health and what it did about it
         after_game_over = after_over, -- (10.9) it gets up at full health and is put next to you once the reload after a game over has finished
+        walks = F.walk.report(), -- (13.121)
         body = body, -- (10.7) what its body does for itself: block, facing, the height it stands at, the trail it reads it from
         guns_copied = F.guns.copied, copies_your_guns = F.guns.on, takes_discards_within_m = F.GIVE_M, -- (13.69)
         helps = helps, -- (10.6) revive and heal: the switches, the threshold, what it is doing, the healing items it carries, what it did
@@ -528,6 +529,7 @@ do
                 if p == nil then return nil end
                 local xf = p:call("get_Transform")
                 local v = xf and xf:call("get_Position")
+                if v then R.x, R.z = tonumber(v.x), tonumber(v.z) end -- (13.121)
                 return v and tonumber(v.y)
             end)
             if not ok then
@@ -553,15 +555,21 @@ do
         local fy = B.player_floor(pos.y, crouching) or (pos.y - (CFG.EYE_HEIGHT - CFG.CROUCH_DROP * (crouching and 1 or 0)))
         local T, n = B.trail, #B.trail
         local last = T[n]
+        if B.root.y ~= nil and B.root.x and CFG.friend.walk.on then -- (13.121) he walks on these points: a scene's camera, away from you, is no place you walked
+            if (pos.x - B.root.x) ^ 2 + (pos.z - B.root.z) ^ 2 > 2.25 then B.camera_away = (B.camera_away or 0) + 1 return end
+        end
+        local jump = nil
         if last then
             local dx, dz = pos.x - last.x, pos.z - last.z
+            if dx * dx + dz * dz > CFG.friend.walk.JUMP_M ^ 2 then jump = true end
             if dx * dx + dz * dz < B.STEP * B.STEP and math.abs(fy - last.y) < 0.12 then return end
             if dx * dx + dz * dz > 400 then -- a jump of 20 m (a load, a teleport): the old path is not this place any more
                 B.trail, B.resets, n = {}, B.resets + 1, 0
                 T = B.trail
             end
         end
-        T[n + 1] = { x = pos.x, z = pos.z, y = fy }
+        B.serial = (B.serial or 0) + 1
+        T[n + 1] = { x = pos.x, z = pos.z, y = fy, s = B.serial, t = os.clock(), jump = jump }
         if n + 1 > B.TRAIL_MAX then table.remove(T, 1) end
         B.trail_n = B.trail_n + 1
     end
@@ -590,7 +598,15 @@ do
     -- Every new position of the friend from the exe (read_remote): its height from the trail, and the way it moved.
     function B.adjust(target, now)
         local lp = state.local_pos
-        local fy, how = B.ground_y(target.x, target.z, B.ground)
+        local W = CFG.friend.walk
+        local walked = false
+        if W.on then -- (13.121) his place comes from your path; if that fails, the exe's place as before
+            local ok, res = pcall(W.step, target, now)
+            walked = ok and res == true
+            if not ok then W.n.errors, W.last_error, W.p = W.n.errors + 1, tostring(res):sub(1, 160), nil end
+        end
+        local fy, how
+        if walked then fy, how = W.p.y, "trail" else fy, how = B.ground_y(target.x, target.z, B.ground) end
         if fy == nil and lp then
             local cr = (state.local_pose and state.local_pose.crouch) and true or false
             fy = B.player_floor(lp.y, cr) or (lp.y - (CFG.EYE_HEIGHT - CFG.CROUCH_DROP * (cr and 1 or 0)))
@@ -602,12 +618,21 @@ do
             if how == "trail" or how == "trail (far)" then B.from_trail = B.from_trail + 1 else B.from_player = B.from_player + 1 end
         end
         local lt = B.last_target
-        if lt then
+        if lt and not walked then
             local dx, dz = target.x - lt.x, target.z - lt.z
             local len = math.sqrt(dx * dx + dz * dz)
             if len >= 0.015 and len < CFG.TELEPORT_DISTANCE then B.heading = { dx / len, dz / len } end
         end
         B.last_target = { x = target.x, z = target.z }
+    end
+
+    -- (13.121) every frame: his own walk. true = the place in pos is exact for this frame
+    function B.each_frame(pos, now, dt)
+        local W = CFG.friend.walk
+        local ok, res = pcall(W.frame, pos, now, dt)
+        if ok then return res end
+        W.n.errors, W.last_error, W.p = W.n.errors + 1, tostring(res):sub(1, 160), nil
+        return false
     end
 
     -- Which way the body faces (x, z) or nil to leave it to the camera quaternion. At a block it faces the enemy it blocks.
@@ -620,6 +645,12 @@ do
         local FT = CFG.friend.fight
         if FT and FT.aiming and FT.target and pos then -- (10.8) it faces what it shoots at
             local dx, dz = FT.target.x - pos.x, FT.target.z - pos.z
+            local len = math.sqrt(dx * dx + dz * dz)
+            if len > 0.2 then return dx / len, dz / len end
+        end
+        local foe = FT and FT.near_foe
+        if foe and pos and CFG.friend.walk.go and CFG.friend.walk.go.back then -- (13.121) backing off he keeps his eyes on it
+            local dx, dz = foe.x - pos.x, foe.z - pos.z
             local len = math.sqrt(dx * dx + dz * dz)
             if len > 0.2 then return dx / len, dz / len end
         end
@@ -776,22 +807,252 @@ do
 end
 
 ----------------------------------------------------------------------------------------------
+-- (13.121) HE WALKS WHERE YOU WALKED. The exe moves him in a straight line to you, through walls and furniture; the trail (B.trail) was used for his height only. Now his place is made here, from the
+-- trail, and the exe's own place counts for one thing: when it jumps ("Move friend to me", a far teleport) he is put beside you.
+--   * He goes from crumb to crumb and stops STOP m before you, by the way you took (up stairs and ladders too). Where your path comes back past him he takes the newer part.
+--   * Walk into him and he steps aside; an enemy within BACK_M that comes for him or swings at him, or any there while he cannot shoot: he backs off, facing it (and shooting). Both only to a spot he can get to with floor under it.
+--   * He moves every FRAME (W.frame), not with each message of the exe: those came about 8 times a second in the test copy and he went 24 cm at a time (the owner, 29 Dec: "he doesnt move smoothly, he jolts
+--     forward"). His speed changes by ACCEL at most, follows yours, and he sets off only when you are START m further than he stops.
+--   * F5 (stay put) and being down: he does not move.
+-- Walls: CFG.aim.eye.blocked, the game's own sight check of an enemy (app.Collision.CollisionSystem.castRay, true = something solid between). nil = cannot tell: then he takes no step off the trail.
+----------------------------------------------------------------------------------------------
+CFG.friend.walk = {
+    on = true, STOP = 2.0, SNAP_M = 45, JUMP_M = 2.5, ON_TRAIL = 0.45, MIN = 0.7, MAX = 5.0, GAIN = 1.2, START = 0.5, ACCEL = 6.0, v = 0, you_v = 0, vx = 0, vz = 0,
+    ASIDE_M = 0.9, ASIDE_LEN = 1.2, ASIDE_V = 1.8, BACK_M = 2.5, BACK_LEN = 1.2, BACK_V = 2.2, DODGE_V = 3.4, BACK_FAR = 6.0,
+    p = nil, aim = nil, go = nil, at = -10, state = "nothing yet", left = 0, last_error = nil,
+    n = { snaps = 0, over_gaps = 0, asides = 0, backs = 0, cornered = 0, rejoins = 0, errors = 0 },
+}
+do
+    local W, B = CFG.friend.walk, CFG.friend.body
+    local function flat(a, b) return math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2) end
+    local function at(p, up) return { x = p.x, y = p.y + up, z = p.z } end
+
+    -- true = solid between, false = clear, nil = cannot tell
+    function W.blocked(o, q)
+        local E = CFG.aim and CFG.aim.eye
+        if not (E and E.blocked) then return nil end
+        return E.blocked(o, q)
+    end
+
+    -- Can he step from p by len m that way? Clear at knee and chest, and floor there (the ray meets it, or you walked within 1 m of it at that height).
+    function W.free(p, dx, dz, len)
+        local q, far = { x = p.x + dx * len, y = p.y, z = p.z + dz * len }, { x = p.x + dx * (len + 0.3), y = p.y, z = p.z + dz * (len + 0.3) }
+        if W.blocked(at(p, 0.5), at(far, 0.5)) ~= false or W.blocked(at(p, 1.3), at(far, 1.3)) ~= false then return nil end
+        for i = #B.trail, 1, -1 do
+            local c = B.trail[i]
+            if math.abs(c.y - p.y) < 0.3 and flat(c, q) < 1.0 then return q end
+        end
+        if W.blocked(at(q, 1.0), at(q, -0.4)) == true then return q end
+        return nil
+    end
+
+    -- The first of these ways (angles from dx, dz) that is free
+    function W.way(p, dx, dz, len, angles, fits)
+        for _, a in ipairs(angles) do
+            local c, s = math.cos(math.rad(a)), math.sin(math.rad(a))
+            local q = W.free(p, dx * c - dz * s, dx * s + dz * c, len)
+            if q and (not fits or fits(q)) then return q end
+        end
+    end
+
+    -- Beside you: on your path about STOP m back, else a free spot around you, else your own.
+    function W.snap(why)
+        local T = B.trail
+        local you = T[#T]
+        W.aim, W.go, W.v, W.vx, W.vz, W.walking, W.jumped = nil, nil, 0, 0, 0, false, true
+        if not you then W.p = nil return end
+        local spot, len = nil, 0
+        for i = #T, 2, -1 do
+            if T[i].jump then break end
+            len = len + flat(T[i], T[i - 1])
+            if len >= W.STOP then spot = T[i - 1] break end
+        end
+        spot = spot or W.way(you, 1, 0, 1.5, { 0, 45, 90, 135, 180, 225, 270, 315 }) or you
+        W.p = { x = spot.x, y = spot.y, z = spot.z }
+        W.n.snaps, W.last_snap = W.n.snaps + 1, why
+        say("friend: put beside you (" .. why .. ")")
+    end
+
+    -- The crumb he goes to next (its place in the trail)
+    function W.next_crumb()
+        local T, p = B.trail, W.p
+        for i = #T, 1, -1 do -- on the trail: the newest crumb here, so a loop of yours is left out
+            if flat(T[i], p) <= W.ON_TRAIL and math.abs(T[i].y - p.y) < 0.5 then W.aim = nil return math.min(i + 1, #T) end
+        end
+        if W.aim then
+            local i = W.aim.s - T[1].s + 1
+            if T[i] == W.aim then return i end
+        end
+        W.n.rejoins = W.n.rejoins + 1 -- beside it (a step aside, a back-off): the newest crumb he has a clear way to, else the nearest
+        local rays, near, nd = 0, nil, 1e9
+        for i = #T, 1, -1 do
+            local d = flat(T[i], p) + 2 * math.abs(T[i].y - p.y)
+            if d < nd then near, nd = i, d end
+            if d < 6 and rays < 8 and (#T - i) % 4 == 0 then
+                rays = rays + 1
+                if W.blocked(at(p, 0.5), at(T[i], 0.5)) == false and W.blocked(at(p, 1.3), at(T[i], 1.3)) == false then W.aim = T[i] return i end
+            end
+        end
+        if nd > 8 then return nil end
+        W.aim = T[near]
+        return near
+    end
+
+    -- Where you are now: your own place (the last crumb is up to 0.25 m behind you), at the last crumb's height
+    function W.you()
+        local u, lp = B.trail[#B.trail], state.local_pos
+        if u and lp and flat(u, lp) < 1.5 then return { x = lp.x, y = u.y, z = lp.z, t = u.t } end
+        return u
+    end
+
+    -- his speed now: towards `want` by at most a * dt
+    local function speed_to(want, a, dt)
+        W.v = W.v + math.max(-a * dt, math.min(a * dt, want - W.v))
+        return W.v
+    end
+
+    function W.follow(dt, now)
+        local T, p = B.trail, W.p
+        local you = W.you()
+        local d = flat(p, you)
+        -- (while you are on your way he goes on round the corner: by the straight line you were near for a moment there, and he stopped and set off again)
+        if d <= (W.walking and (W.you_v > 0.5 and 1.2 or W.STOP) or W.STOP + W.START) and math.abs(p.y - you.y) < 1.0 then
+            if now - (W.see_at or -10) > 0.3 then W.see_at, W.wall = now, W.blocked(at(p, 1.3), at(you, 1.3)) == true end
+            if not W.wall and (not W.walking or d <= W.STOP) then W.state = "beside you" W.aim, W.left, W.walking = nil, d, false speed_to(0, 20, dt) return end
+        end
+        local i = W.next_crumb()
+        if not i then W.snap("too far from your path") return end
+        local left = flat(p, T[i]) + math.abs(p.y - T[i].y)
+        for k = i, #T - 1 do left = left + flat(T[k], T[k + 1]) end
+        left = left + flat(T[#T], you)
+        W.left = left
+        if left > W.SNAP_M then W.snap("too far behind") return end
+        if left <= W.STOP + (W.walking and 0.03 or W.START) then W.state, W.walking = "beside you", false speed_to(0, 20, dt) return end
+        W.state, W.walking = "walking after you", true
+        local over = left - W.STOP
+        local budget = math.min(over, speed_to(math.max(W.MIN, math.min(W.MAX, 0.9 * W.you_v + W.GAIN * over)), W.ACCEL, dt) * dt)
+        while budget > 0 and i <= #T do
+            local c = T[i]
+            local len = math.sqrt(flat(p, c) ^ 2 + (c.y - p.y) ^ 2)
+            if c.jump and flat(p, c) > W.JUMP_M then -- the game carried you over this gap: he cannot walk it
+                p.x, p.y, p.z, W.n.over_gaps = c.x, c.y, c.z, W.n.over_gaps + 1
+            elseif len <= budget then
+                p.x, p.y, p.z, budget = c.x, c.y, c.z, budget - len
+            else
+                local k = budget / len
+                p.x, p.y, p.z, budget = p.x + (c.x - p.x) * k, p.y + (c.y - p.y) * k, p.z + (c.z - p.z) * k, 0
+            end
+            i = i + 1
+        end
+    end
+
+    -- A step of his own: away from an enemy he cannot shoot now, or out of your way. Returns true while he is on it.
+    function W.own_step(dt, now)
+        local p, T, FT, A = W.p, B.trail, CFG.friend.fight, CFG.friend.ai
+        local you = W.you()
+        if A.reviving or A.using or W.left > W.BACK_FAR + 2 then W.go = nil return false end
+        if not W.go and now >= (W.think_at or 0) then
+            W.think_at = now + 0.2
+            local foe = FT.near_foe
+            if foe and (foe.coming or FT.reloading or FT.healing or not FT.weapon) and flat(foe, p) < W.BACK_M then
+                local d = math.max(0.05, flat(foe, p))
+                local q = W.way(p, (p.x - foe.x) / d, (p.z - foe.z) / d, W.BACK_LEN, { 0, 40, -40, 80, -80, 110, -110 }, function(s) return flat(s, you) <= W.BACK_FAR end)
+                if q then W.go, W.n.backs = { q = q, v = foe.swings and W.DODGE_V or W.BACK_V, back = true, stop = now + 1.5 }, W.n.backs + 1
+                else W.n.cornered, W.think_at = W.n.cornered + 1, now + 0.6 end
+            elseif flat(p, you) < W.ASIDE_M and math.abs(p.y - you.y) < 1 and now - (you.t or -10) < 0.5 and T[#T - 1] then
+                local o = T[#T - 1]
+                local mx, mz = you.x - o.x, you.z - o.z
+                local ml = math.sqrt(mx * mx + mz * mz)
+                if ml > 0.05 then
+                    mx, mz = mx / ml, mz / ml
+                    local side = (mx * (p.z - you.z) - mz * (p.x - you.x)) >= 0 and 1 or -1 -- the side of your way he is on already
+                    local q = W.way(p, mx, mz, W.ASIDE_LEN, { 90 * side, 60 * side, -90 * side, -60 * side }, function(s) return flat(s, you) > W.ASIDE_M end)
+                    if q then W.go, W.n.asides = { q = q, v = W.ASIDE_V, stop = now + 1.2 }, W.n.asides + 1 end
+                end
+            end
+        end
+        local g = W.go
+        if not g then return false end
+        local d = flat(p, g.q)
+        local s = speed_to(g.v, 12, dt) * dt
+        if s >= d or now > g.stop then W.go, s = nil, math.min(s, d) end
+        if d > 0.001 then p.x, p.z = p.x + (g.q.x - p.x) / d * s, p.z + (g.q.z - p.z) / d * s end
+        W.state = g.back and "backing off" or "stepping aside"
+        return true
+    end
+
+    -- His place for this pose from the exe: written into target. Returns false when there is no trail yet (then the exe's place stands).
+    function W.step(target, now)
+        local T = B.trail
+        if #T == 0 then return false end
+        local gap = now - W.at
+        local ex = W.exe
+        W.exe, W.at = { x = target.x, z = target.z }, now
+        if not W.p or gap > 10 then W.snap("he has just come")
+        elseif W.resets ~= B.resets then W.snap("you are somewhere else")
+        elseif ex and flat(ex, W.exe) > 3 + 6 * math.max(0, math.min(gap, 2)) then W.snap("the launcher moved him")
+        end
+        W.resets = B.resets
+        target.x, target.z = W.p.x, W.p.z
+        return true
+    end
+
+    -- Every frame, from update_remote in re7mp.lua before the body is smoothed: pos is the place the body, the distances and the revives read. Returns true when it is his own walk (then nothing is guessed ahead).
+    function W.frame(pos, now, dt)
+        if not W.on or not W.p or not B.own_on() or #B.trail == 0 then return false end
+        dt = math.max(0.0001, math.min(0.1, dt))
+        local p, r, lp = W.p, pstat.remote, state.local_pos
+        local k = 1 - math.exp(-8 * dt)
+        if lp then -- your speed (your place is noted about 25 times a second)
+            local l = W.you_last
+            if not l then W.you_last = { x = lp.x, z = lp.z, t = now }
+            elseif now - l.t >= 0.1 then
+                W.you_v = W.you_v + (math.min(6, flat(lp, l) / (now - l.t)) - W.you_v) * 0.5
+                W.you_last = { x = lp.x, z = lp.z, t = now }
+            end
+        end
+        local ox, oz = p.x, p.z
+        if r and r.downed and now - r.at < 10 then W.go, W.state, W.v = nil, "down", 0
+        elseif CFG.friend.mode.stay then W.go, W.state, W.v = nil, "stays put", 0
+        elseif not W.own_step(dt, now) then W.follow(dt, now) end
+        p = W.p
+        if not p then return false end
+        if W.jumped then -- put somewhere: the body does not glide there
+            W.jumped, state.render_pos, W.vx, W.vz = false, nil, 0, 0
+        else
+            W.vx, W.vz = W.vx + ((p.x - ox) / dt - W.vx) * k, W.vz + ((p.z - oz) / dt - W.vz) * k
+        end
+        pos.x, pos.y, pos.z = p.x, p.y + CFG.EYE_HEIGHT, p.z
+        local sp = math.sqrt(W.vx * W.vx + W.vz * W.vz)
+        state.speed, state.vel = sp, { x = W.vx, z = W.vz }
+        if sp > 0.3 then B.heading = { W.vx / sp, W.vz / sp } end
+        return true
+    end
+
+    function W.report()
+        local p = W.p
+        return { on = W.on, state = W.state, at = p and { x = math.floor(p.x * 100) / 100, y = math.floor(p.y * 100) / 100, z = math.floor(p.z * 100) / 100 } or nil,
+            speed = math.floor(W.v * 100) / 100, way_left_m = math.floor(W.left * 10) / 10, counts = W.n, last_put_beside_you = W.last_snap, last_error = W.last_error }
+    end
+end
+
+----------------------------------------------------------------------------------------------
 -- (10.8) THE FIGHTING FRIEND. While it acts for itself (CFG.friend.body) it shoots at the enemies that are NEAR YOU, with its own weapons and its own
 -- ammo (what you gave it, see CFG.friend.catch and CFG.friend.guns), takes ammo out of its own inventory shot by shot and tells you when it runs out.
---   * TARGET: a live enemy within NEAR_YOU m of YOU and within REACH m of the friend, the one nearest to you. Line of sight is IGNORED (the ray casts
---     are not reliable in this game, and the friend stands close to you anyway).
+--   * TARGET: a live enemy he can see (FT.sees, 13.121) within NEAR_YOU m of YOU, within SELF_M m of him, or one that has just hit him; an attacking one first, else the nearest.
 --   * WEAPON: the carried gun with ammo that does the most damage per second; it keeps it until its ammo is gone. The ammo is the gun's own kind
 --     (HandgunBullet for a handgun, ShotgunBullet for a shotgun, ...).
 --   * DAMAGE: the gun's table damage (CFG.wpn.DAMAGE) x the same scale the other player's shots use (HIT.gun_scale), handed to the game's own damage call
 --     (HIT.apply) with the same correction for what the game really takes off. One shot every gap seconds, a reload after every magazine.
 --   * SELF-HEAL: below heal_below % of its own health it uses a healing item from its own inventory on itself (2.4 s), unless it is busy with you.
---   * DAMAGE TAKEN (13.70): one hit per real swing of an enemy that is in reach of it and turned to it (FT.strikes, below); standing near it costs nothing. A hit takes hurt_pct % of its
---     health off (less while it blocks); the hit goes to the exe as the same "ff" event a friendly-fire hit uses, and at 1 health it goes down
+--   * DAMAGE TAKEN (13.70): one hit per real swing of an enemy that is in reach of it and turned to it (FT.strikes, below); standing near it costs nothing. A hit takes the attack's own damage
+--     (K.power_of, 13.121; hurt_pct % when it cannot be read; less while it blocks); the hit goes to the exe as the same "ff" event a friendly-fire hit uses, and at 1 health it goes down
 --     and you get it up the usual way (F8 within 3 m, or a heal). The health lives in the exe; "hp:<n>" (exe 10.8) sets it for a heal.
 -- None of it runs unless the friend is here and acts for itself.
 ----------------------------------------------------------------------------------------------
 CFG.friend.fight = {
     on = true, heal_self = true, heal_below = 40, hurt_pct = 8,
+    see_walls = true, SELF_M = 3.5, STRUCK_M = 8.0, STRUCK_S = 4.0, SWING_S = 1.5, struck = setmetatable({}, { __mode = "k" }), near_foe = nil, walled = 0, seen_at = setmetatable({}, { __mode = "k" }), ARM_M = 1.4, -- (13.121)
     NEAR_YOU = 5.0, NEAR_MIN = 2.0, NEAR_MAX = 25.0, REACH = 25.0,
     SCAN_EVERY = 0.25, HURT_REACH = 2.2, HURT_BLOCKED = 0.4,
     -- (10.10) "ethans friend should shoot slower, 300ms delay minimum": the shortest time between two of its shots, whatever the gun (a slider, 100-2000 ms)
@@ -964,11 +1225,27 @@ do
         return r.hp, (r.max and r.max > 0) and r.max or 1000, r.downed == true
     end
 
+    -- (13.121) Can he see it? Its head, chest or a low part (a crawling one); the same check an enemy looks for a player with. Line of sight was ignored until now ("the ray casts are not reliable"): that
+    -- was the old occlusion check, this one has worked for Marguerite since 13.9992. true too when it cannot be told, so he is never disarmed by a check that fails.
+    function FT.sees(from, e, p)
+        if not FT.see_walls then return true end
+        local W = CFG.friend.walk
+        local a = { x = from.x, y = from.y - 0.1, z = from.z }
+        local okh, h = pcall(function() local j = e.xf:call("getJointByName", "Head") return j and j:call("get_Position") end)
+        local pts = { { x = p.x, y = p.y + 1.2, z = p.z }, { x = p.x, y = p.y + 0.4, z = p.z } }
+        if okh and h ~= nil and finite(h.x) and finite(h.y) and finite(h.z) then table.insert(pts, 1, h) end
+        for _, q in ipairs(pts) do
+            if W.blocked(a, q) ~= true then return true end
+        end
+        return false
+    end
+
     -- Look at the enemies: the one to shoot at (nearest to YOU within NEAR_YOU, and within REACH of the friend) and the ones that reach the friend.
     function FT.scan(now)
         FT.scan_at, FT.scans = now, FT.scans + 1
         local lp, r = state.local_pos, state.remote
-        FT.target, FT.targets_near, FT.hurters = nil, 0, {}
+        local was = FT.target and FT.target.e
+        FT.target, FT.targets_near, FT.hurters, FT.near_foe, FT.walled = nil, 0, {}, nil, 0
         if not (lp and r and r.pos) then return end
         local gy = lp.y - CFG.EYE_HEIGHT
         local bd
@@ -977,12 +1254,28 @@ do
             if okp and p ~= nil and finite(p.x) and finite(p.y) and finite(p.z) and math.abs(p.y - gy) < 4 then
                 local dp = math.sqrt((p.x - lp.x) ^ 2 + (p.z - lp.z) ^ 2)
                 local df = math.sqrt((p.x - r.pos.x) ^ 2 + (p.z - r.pos.z) ^ 2)
-                if ((dp <= FT.NEAR_YOU and df <= FT.REACH) or df <= FT.HURT_REACH) and not (FT.dead[e] and now - FT.dead[e] < FT.DEAD_SKIP) then
+                -- (13.121) he looks after himself too: one close to him, or one that has hit him, wherever you are
+                local hit_him = FT.struck[e] and now - FT.struck[e] < FT.STRUCK_S
+                local wanted = (dp <= FT.NEAR_YOU and df <= FT.REACH) or df <= FT.SELF_M or (hit_him and df <= FT.STRUCK_M)
+                if (wanted or df <= FT.HURT_REACH) and not (FT.dead[e] and now - FT.dead[e] < FT.DEAD_SKIP) then
                     if B.is_live(e, p) then
-                        if dp <= FT.NEAR_YOU and df <= FT.REACH then
+                        local seen = wanted and FT.sees(r.pos, e, p)
+                        if wanted and not seen then FT.walled = FT.walled + 1 end
+                        if seen then
                             FT.targets_near = FT.targets_near + 1
-                            if not bd or dp < bd then
-                                bd = dp
+                                                        -- the nearest to either of you; one that is attacking (a swing just now, or it has hit him) comes first; the one he is on already keeps a small lead
+                            local okw, sw = pcall(function() return FT.strikes.at[e.go:get_address()] end)
+                            local swings = okw and sw ~= nil and now - sw < 0.6
+                            -- (the owner, 29 Dec: "we need him to avoid enemies going for him") is it coming at him? Its distance falls by 0.3 m/s or more, or it swings, or it is at arm's length
+                            local was_at = FT.seen_at[e]
+                            local coming = was_at and now > was_at.t and now - was_at.t < 1 and (was_at.d - df) / (now - was_at.t) > 0.3
+                            FT.seen_at[e] = { d = df, t = now }
+                            if df <= CFG.friend.walk.BACK_M and (not FT.near_foe or df < FT.near_foe.dist) then
+                                FT.near_foe = { x = p.x, y = p.y, z = p.z, dist = df, coming = coming or swings or hit_him or df < FT.ARM_M, swings = swings }
+                            end
+                            local score = math.min(dp, df + 0.5) - ((hit_him or (okw and sw and now - sw < FT.SWING_S)) and 3 or 0) - (e == was and 0.4 or 0)
+                            if not bd or score < bd then
+                                bd = score
                                 FT.target = { e = e, name = e.name, x = p.x, y = p.y, z = p.z, dist_you = dp, dist_it = df }
                             end
                         end
@@ -1167,16 +1460,52 @@ do
     -- Read in re7.exe: app.Collision.HitController.update calls requestCollider(id) while an attack's sequence puts out the shape that hurts, and at no other time a blow can land; the controller
     -- sits on the enemy or on what it holds (Jack's shovel), so the owner and everything above the object are noted. EnemyActionController.isNowAttacking is true only when the action that runs
     -- is of an attack kind. Both must be true. The game cannot hit his body itself (it has no damage controller), so reach and direction are judged here.
-    FT.strikes = { at = {}, swings = setmetatable({}, { __mode = "k" }), hooked = nil, watching = false, seen = 0, REACH = 2.0, FRONT = 0.35, FRESH = 0.15, NEXT_S = 0.5 }
+    FT.strikes = { at = {}, power = {}, real = 0, guessed = 0, REAL_MIN = 5, swings = setmetatable({}, { __mode = "k" }), hooked = nil, watching = false, seen = 0, REACH = 2.0, FRONT = 0.35, FRESH = 0.15, NEXT_S = 0.5 }
     local K = FT.strikes
-    function K.saw(hc, now)
-        local owner = hc:get_field("AttackOwner")
-        if owner then K.at[owner:get_address()] = now end
-        local xf = hc:call("get_GameObject"):call("get_Transform")
-        for _ = 1, 12 do
-            if xf == nil then break end
-            K.at[xf:call("get_GameObject"):get_address()] = now
-            xf = xf:call("get_Parent")
+    -- (13.121, the owner: "make actual damage rather than making him drain health") HOW HARD this attack hits: app.Collision.AttackUserData.Damage of the shape's id, x the controller's AttackValueGain,
+    -- x DamageRate of the difficulty (what app.PlayerDamageController.calcDamage does for you; our balancing scales the same number). nil = not readable: then hurt_pct % as before.
+    function K.power_of(hc, id)
+        local rsc = hc:get_field("RequestSetCollider")
+        local u = rsc and id and rsc:call("getRequestSetUserData(System.UInt32)", id)
+        if not u then return nil end
+        if not u:get_type_definition():is_a("app.Collision.AttackUserData") then return "no attack" end -- (a shape that is HIT, not one that hits: two football dolls in the garage put out all 550)
+        local d, gain, rate = tonumber(u:get_field("Damage")), tonumber(hc:get_field("AttackValueGain")) or 1, 1
+        if not d or d <= 0 then return nil end
+        local mgr = sdk.get_managed_singleton("app.BattleRankManager")
+        local rp = mgr and mgr:call("get_rankParameter")
+        if rp then rate = tonumber(rp:get_field("DamageRate")) or 1 end
+        K.last_power = { damage = d, gain = gain, rate = rate }
+        return d * gain * rate
+    end
+    -- (about 550 of these a second in the garage, 29 Dec: who it belongs to and how hard it hits are kept for a second for each controller)
+    K.known, K.known_at = {}, 0
+    function K.saw(hc, now, id)
+        if now - K.known_at > 1 then K.known, K.known_at = {}, now end
+        local a = hc:get_address()
+        local c = K.known[a]
+        if not c then
+            c = { who = {}, power = {} }
+            local owner = hc:get_field("AttackOwner")
+            if owner then c.who[#c.who + 1] = owner:get_address() end
+            local xf = hc:call("get_GameObject"):call("get_Transform")
+            for _ = 1, 12 do
+                if xf == nil then break end
+                c.who[#c.who + 1] = xf:call("get_GameObject"):get_address()
+                xf = xf:call("get_Parent")
+            end
+            K.known[a] = c
+        end
+        local pw = c.power[id or 0]
+        if pw == nil then
+            local ok, v = pcall(K.power_of, hc, id)
+            if not ok then K.power_error, v = tostring(v):sub(1, 120), nil end
+            pw = v or false
+            c.power[id or 0] = pw
+        end
+        if pw == "no attack" then return end
+        for _, w in ipairs(c.who) do
+            local p0 = now - (K.at[w] or -1) <= K.FRESH and K.power[w] or nil -- (several shapes at once: the hardest counts)
+            K.at[w], K.power[w] = now, (p0 and (not pw or p0 > pw)) and p0 or pw or nil
         end
         K.seen = K.seen + 1
     end
@@ -1186,7 +1515,7 @@ do
         local m = td and td:get_method("requestCollider(System.UInt32)")
         K.hooked = m ~= nil and pcall(sdk.hook, m, function(args)
             if K.watching then
-                local ok, err = pcall(function() K.saw(sdk.to_managed_object(args[2]), os.clock()) end)
+                local ok, err = pcall(function() K.saw(sdk.to_managed_object(args[2]), os.clock(), sdk.to_int64(args[3]) % 4294967296) end)
                 if not ok then K.last_error = tostring(err):sub(1, 120) end
             end
         end, function(ret) return ret end) == true
@@ -1207,7 +1536,9 @@ do
             end
             e.friend_ac = ac or false
         end
-        if ac and ac:call("isNowAttacking") ~= true then FT.stats.not_an_attack = (FT.stats.not_an_attack or 0) + 1 return false end
+        -- (13.121) SEEN: isNowAttacking is false through every one of garage Jack's swings, so he could never hurt him. An attack with real damage (a push has 1) speaks for itself; it is asked only without one.
+        local real = K.power[e.go:get_address()]
+        if not (real and real >= K.REAL_MIN) and ac and ac:call("isNowAttacking") ~= true then FT.stats.not_an_attack = (FT.stats.not_an_attack or 0) + 1 return false end
         local p, z, r = e.xf:call("get_Position"), e.xf:call("get_AxisZ"), state.remote.pos
         local dx, dz = r.x - p.x, r.z - p.z
         local d = math.sqrt(dx * dx + dz * dz)
@@ -1227,8 +1558,11 @@ do
             local ok, lands = pcall(K.lands, e, now)
             if not ok then K.last_error = tostring(lands):sub(1, 120)
             elseif lands then
-                local dmg = mx * FT.hurt_pct / 100 * (B.blocking and FT.HURT_BLOCKED or 1)
+                local real = K.power[e.go:get_address()]
+                if real then K.real = K.real + 1 else K.guessed = K.guessed + 1 end
+                local dmg = (real or mx * FT.hurt_pct / 100) * (B.blocking and FT.HURT_BLOCKED or 1)
                 dmg = math.max(1, math.min(600, math.floor(dmg + 0.5)))
+                FT.struck[e] = now -- (13.121)
                 if pstat.send_event then pcall(pstat.send_event, "ff", tostring(dmg)) end
                 FT.stats.hurts, FT.stats.damage_taken = FT.stats.hurts + 1, FT.stats.damage_taken + dmg
                 FT.note(string.format("%s hit it: it takes %d damage%s", tostring(e.name), dmg, B.blocking and " (blocking)" or ""))
@@ -1236,7 +1570,7 @@ do
         end
         if now - (K.swept or 0) > 5 then -- (old notes go)
             K.swept = now
-            for k, t in pairs(K.at) do if now - t > 2 then K.at[k] = nil end end
+            for k, t in pairs(K.at) do if now - t > 2 then K.at[k], K.power[k] = nil, nil end end
         end
     end
 
@@ -1246,7 +1580,7 @@ do
         if not okg then CFG.friend.guns.last_error = tostring(errg):sub(1, 120) end
         local active = B.own_on() and peer_present(now)
         if not active then
-            FT.target, FT.aiming, FT.drawn, FT.can_shoot, FT.hurters = nil, false, false, false, {}
+            FT.target, FT.aiming, FT.drawn, FT.can_shoot, FT.hurters, FT.near_foe = nil, false, false, false, {}, nil
             if FT.healing then FT.healing = nil end
             FT.strikes.watching = false
             FT.state = CFG.friend.present() and "it is not acting for itself" or "not here"
@@ -1261,7 +1595,7 @@ do
         FT.check_verify(now, hp, mx)
         if now - FT.scan_at >= FT.SCAN_EVERY then
             local ok, err = pcall(FT.scan, now)
-            if not ok then FT.target, FT.hurters, FT.state = nil, {}, "enemy read failed: " .. tostring(err):sub(1, 80) end
+            if not ok then FT.target, FT.hurters, FT.near_foe, FT.state = nil, {}, nil, "enemy read failed: " .. tostring(err):sub(1, 80) end
         end
         FT.heal_tick(now, hp, mx, down)
         FT.hurt_tick(now, hp, mx, down)
@@ -1277,10 +1611,14 @@ do
             local W, ngun, ammo = FT.pick_weapon()
             FT.weapon = W
             if t then FT.draw_until = now + FT.DRAWN_SECS end
+            if FT.reloading and now >= FT.reload_until then -- (13.121: was done only with a target; "reloading" now makes him back off, so it has to end by itself)
+                FT.reloading = false
+                if W then FT.mag_left = math.min(FT.FAMILY[W.family].mag, FT.ammo_left(W.ammo_family or W.family)) end
+            end
             if busy then
                 FT.state = "busy with a heal"
             elseif not t then
-                FT.state = W and "ready: nothing near you to shoot at" or (ngun > 0 and "no ammo" or "no gun")
+                FT.state = W and (FT.walled > 0 and "ready: an enemy is near, behind a wall" or "ready: nothing near you to shoot at") or (ngun > 0 and "no ammo" or "no gun")
             elseif not W then
                 if ngun > 0 then
                     FT.state = "out of ammo"
@@ -1299,10 +1637,6 @@ do
                 end
             else
                 FT.aiming = true
-                if FT.reloading and now >= FT.reload_until then
-                    FT.reloading = false
-                    FT.mag_left = math.min(FT.FAMILY[W.family].mag, FT.ammo_left(W.ammo_family or W.family))
-                end
                 if FT.reloading then
                     FT.state = string.format("reloading (%.1f s)", math.max(0, FT.reload_until - now))
                 elseif now >= FT.next_shot_at then
@@ -1329,12 +1663,12 @@ do
         for _, g in ipairs(guns) do gl[#gl + 1] = { id = g.id, kind = g.family, damage = FT.damage_of(g) } end
         return { shoots = FT.on, state = FT.state, target = FT.target and { name = FT.target.name, metres_from_you = math.floor(FT.target.dist_you * 10) / 10,
                 metres_from_it = math.floor(FT.target.dist_it * 10) / 10 } or nil,
-            enemies_in_reach = FT.targets_near, line_of_sight = "ignored", near_you_m = FT.NEAR_YOU, reach_m = FT.REACH, shortest_gap_ms = math.floor(FT.MIN_GAP * 1000 + 0.5),
+            enemies_in_reach = FT.targets_near, line_of_sight = FT.see_walls and "needed" or "ignored", behind_a_wall = FT.walled, wall_checks = CFG.aim and CFG.aim.eye and CFG.aim.eye.n, near_you_m = FT.NEAR_YOU, reach_m = FT.REACH, shortest_gap_ms = math.floor(FT.MIN_GAP * 1000 + 0.5),
             weapon = FT.weapon and { id = FT.weapon.id, kind = FT.weapon.family, damage = FT.weapon.damage, rounds_in_magazine = FT.mag_left, reloading = FT.reloading, ms_between_shots = math.floor(FT.gap_of(FT.weapon.family) * 1000 + 0.5) } or nil,
             guns = gl, ammo = ammo_out, drawn = FT.drawn, aiming = FT.aiming,
             health = hp and { hp = hp, max = mx, percent = math.floor(hp / mx * 100), down = down } or nil,
             heals_itself = FT.heal_self, heals_below_percent = FT.heal_below, healing_now = FT.healing and FT.healing.id or nil, exe_older_than_10_8 = FT.exe_old,
-            enemies_hurt_it_by_percent = FT.hurt_pct, strikes = { hooked = K.hooked, shapes_seen = K.seen, last_error = K.last_error }, -- (13.70)
+            enemies_hurt_it_by_percent = FT.hurt_pct, strikes = { hooked = K.hooked, shapes_seen = K.seen, real_damage = K.real, flat_damage = K.guessed, last_attack = K.last_power, damage_error = K.power_error, last_error = K.last_error }, -- (13.70)
             stats = FT.stats, last = FT.last, last_said = FT.last_tell, scans = FT.scans }
     end
 end
@@ -1370,6 +1704,7 @@ do
         now = now or os.clock()
         O.armed_at = nil
         O.sent_n = O.sent_n + 1
+        pcall(CFG.friend.walk.snap, "after the game over") -- (13.121)
         pcall(net_send, CFG.who.BOT_MSG, "revive")
         pcall(net_send, CFG.who.BOT_MSG, "up") -- (an exe from before 10.9 ignores "revive": it at least gets up, where it is)
         pcall(function()
@@ -1472,12 +1807,14 @@ end
 
 -- what it keeps in settings.json (the script writes and reads the whole file; these are the friend's lines, under the same names as before 12.157)
 function CFG.friend.settings_out()
-    return { friend_copies_guns = CFG.friend.guns.on, friend_helps = CFG.friend.ai.on, friend_revive = CFG.friend.ai.revive, friend_heal = CFG.friend.ai.heal, friend_heal_below = CFG.friend.ai.below,
+    return { friend_my_path = CFG.friend.walk.on, friend_sees_walls = CFG.friend.fight.see_walls, friend_copies_guns = CFG.friend.guns.on, friend_helps = CFG.friend.ai.on, friend_revive = CFG.friend.ai.revive, friend_heal = CFG.friend.ai.heal, friend_heal_below = CFG.friend.ai.below,
         friend_fights = CFG.friend.fight.on, friend_heals_itself = CFG.friend.fight.heal_self, friend_self_below = CFG.friend.fight.heal_below, friend_hurt_pct = CFG.friend.fight.hurt_pct,
         friend_shoot_m = CFG.friend.fight.NEAR_YOU, friend_crouch_lift = CFG.friend.crouch_lift, friend_guard_m = CFG.friend.body.BLOCK_DIST, friend_revive_after_over = CFG.friend.over.on, friend_ground_feet = CFG.friend.ground.on, friend_shot_gap_ms = math.floor(CFG.friend.fight.MIN_GAP * 1000 + 0.5) }
 end
 function CFG.friend.settings_in(d)
     if type(d.friend_copies_guns) == "boolean" then CFG.friend.guns.on = d.friend_copies_guns end -- (13.69)
+    if type(d.friend_my_path) == "boolean" then CFG.friend.walk.on = d.friend_my_path end -- (13.121)
+    if type(d.friend_sees_walls) == "boolean" then CFG.friend.fight.see_walls = d.friend_sees_walls end
     if type(d.friend_helps) == "boolean" then CFG.friend.ai.on = d.friend_helps end
     if type(d.friend_revive) == "boolean" then CFG.friend.ai.revive = d.friend_revive end
     if type(d.friend_heal) == "boolean" then CFG.friend.ai.heal = d.friend_heal end
@@ -1615,14 +1952,19 @@ function CFG.friend.panel()
             end
             -- (10.8) the fighting friend
             local T = F.fight
-            imgui.text(string.format("WHAT IT DOES FOR ITSELF (it has to act for itself: \"Ethan's friend does\" = acts for itself in Who I am). It shoots enemies within %.1f m of YOU, line of sight ignored.", T.NEAR_YOU))
+            imgui.text(string.format("WHAT IT DOES FOR ITSELF (it has to act for itself: \"Ethan's friend does\" = acts for itself in Who I am). It shoots enemies it can see within %.1f m of YOU, and any that come close to it or hit it.", T.NEAR_YOU))
+            local w1, x1 = imgui.checkbox("It follows the path I walked, steps out of my way and backs off from enemies that come for it (off: straight to me, through walls)##friendpath", F.walk.on)
+            if w1 and type(x1) == "boolean" then F.walk.on, F.walk.p = x1, nil end
+            local w2, x2 = imgui.checkbox("It does not shoot through walls##friendwalls", T.see_walls)
+            if w2 and type(x2) == "boolean" then T.see_walls = x2 end
+            imgui.text("   " .. tostring(F.walk.state))
             local f1, g1 = imgui.checkbox("It shoots at enemies near me, with its own guns and ammo (damage by the gun and the scale in the Weapons section)##friendfights", T.on)
             if f1 and type(g1) == "boolean" then T.on = g1 end
             local f2, g2 = imgui.checkbox("It uses a healing item from its own inventory on itself when its health is low##friendselfheal", T.heal_self)
             if f2 and type(g2) == "boolean" then T.heal_self = g2 end
             local oks1, cs1, vs1 = pcall(imgui.slider_float, "...when its own health is at or below (% of its maximum)##friendselfbelow", T.heal_below, 10, 80)
             if oks1 and cs1 and type(vs1) == "number" then T.heal_below = math.max(10, math.min(80, math.floor(vs1 + 0.5))) end
-            local oks2, cs2, vs2 = pcall(imgui.slider_float, "A hit from an enemy takes this % of its health off (0 = enemies never hurt it)##friendhurt", T.hurt_pct, 0, 30)
+            local oks2, cs2, vs2 = pcall(imgui.slider_float, "A hit takes what that attack really does; this % of its health only when that can't be read (0 = enemies never hurt it)##friendhurt", T.hurt_pct, 0, 30)
             if oks2 and cs2 and type(vs2) == "number" then T.hurt_pct = math.max(0, math.min(30, math.floor(vs2 + 0.5))) end
             local okn, csn, vsn = pcall(imgui.slider_float, "It shoots enemies this close to YOU (m)##friendshootm", T.NEAR_YOU, T.NEAR_MIN, T.NEAR_MAX)
             if okn and csn and type(vsn) == "number" then T.NEAR_YOU = math.max(T.NEAR_MIN, math.min(T.NEAR_MAX, math.floor(vsn * 2 + 0.5) / 2)) end

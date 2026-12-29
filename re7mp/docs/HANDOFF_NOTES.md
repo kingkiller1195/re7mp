@@ -1,5 +1,26 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.121 (29 Dec 2026): Ethan's friend walks your path, sees walls, looks after himself, takes real damage
+
+NOT released. By Claude D. The owner cannot playtest with a second player yet and wants the friend better: "walking and fighting"; then "he doesnt move smoothly, he jolts forward" and "we need him to avoid enemies going for him too and make actual damage rather than making him drain health just being around them". Almost all in `addons/friend.lua`.
+
+| What | Before | Now |
+|---|---|---|
+| Walk (`CFG.friend.walk`) | the launcher moved him straight to you, through walls | from point to point of the way you walked; aside when you walk into him; F5 and being down hold him still |
+| Jolting | he moved with each launcher message: about 8 a second in the test copy, 24 cm at a time | every frame (`W.frame`, called by `update_remote` through `B.each_frame`), speed eased and matched to yours |
+| Walls | "line of sight ignored" | `FT.sees`: `CFG.aim.eye.blocked` to head, chest, low; "cannot tell" counts as seen |
+| Targets | only enemies within 5 m of YOU | also within 3.5 m of him, or one that hit him in the last 4 s; an attacking one first |
+| Avoiding | none, he blocked | an enemy within 2.5 m that closes in or swings: he backs off, facing it, also while reloading, healing or without ammo |
+| Damage | flat 8 % a hit | `AttackUserData.Damage` x `AttackValueGain` x the difficulty's `DamageRate` (`K.power_of`), x 0.4 blocked; the menu's percentage only when unreadable |
+
+- **Old fault, PROVEN: garage Jack could never hurt him.** `isNowAttacking` was false in all his swings (364 of 364). A shape with real damage (5 or more) now counts without it.
+- **Launcher (`engine.cpp`), PROVEN in its log:** a message sent again because its ack was slow counted twice for him (Jack's first two hits). Now known by session and id, as real players' launchers do.
+- **SEEN in one running copy (save 3, `private-tests/twin/solo.py`):** round corners with no wall crossed where the straight line was blocked; at 1.8 m/s his drawn speed stays at 1.6 to 1.8 on the straight parts; shot garage Jack from 10000 to 2943; with no ammo he backed off 17 times in 38 s, Jack never nearer than 1.6 m, no hit taken; held still beside Jack: 7 hits of 48 and 64 (blocked).
+- **Left:** at a sharp corner he can still slow down or stop for a moment. The wall check also answers for the floor.
+- **NOT tried:** Molded, stairs, ladders, the lift, doors shut between you, a scene's camera, a game over, a real play session; an enemy BEHIND A WALL was only tried in the stand-in; the repeat fix only by the build and its tests, not in a game.
+- **Read next:** `health.friend.walks` (`counts`, `last_error`, `last_put_beside_you`) and `fights.strikes` (`real_damage`, `flat_damage`, `last_attack`).
+- Tests: `tools/lua_1369_friend.py` (walls, corner, even walk, aside, stay, down, defence, avoiding, damage).
+
 ## 13.120 (29 Dec 2026): splitscreen: the keyboard and mouse can be shared, and a report has the right games
 
 Released as v0.13 alpha 90 (29 Dec). The owner: "people might play with 2 monitors and a keyboard and mouse on one pc", and they want to test both sides alone with Alt+Tab.

@@ -377,6 +377,7 @@ void Engine::run() {
     bool bot_anchor_valid = false;
     bool bot_stay_here = false;                 // (10.26) the script said "stay": the next position packet parks the friend where it stands
     float bot_ax = 0, bot_ay = 0, bot_az = 0;
+    std::deque<uint64_t> bot_seen;              // (13.121) the last messages it was sent (session, id)
     BotFollow bot_follow;                       // (9.37) where the following bot walks
     bool bot_follow_spawn = false;              // "Move bot to me" in follow mode: put it next to the player, not where it was
     float bot_lx = 0, bot_lz = 0;               // where the bot was last sent (so switching to "follows you" starts from there)
@@ -1942,6 +1943,11 @@ void Engine::run() {
                 } else if (decode_message(buf, static_cast<size_t>(n), m_session, m_id, m_kind, m_payload)) {
                     const auto ack = make_message_ack(fake_session, m_id);
                     fake_->send(&ack, sizeof(ack));
+                    // (13.121) a message sent again because its ack was slow counts once: Jack's first two hits were each taken twice (29 Dec)
+                    const uint64_t bot_key = (static_cast<uint64_t>(m_session) << 32) | m_id;
+                    if (std::find(bot_seen.begin(), bot_seen.end(), bot_key) != bot_seen.end()) continue;
+                    bot_seen.push_back(bot_key);
+                    if (bot_seen.size() > 256) bot_seen.pop_front();
                     // Echo chat, and answer a ping with a ping at the same spot, so the in-game UI can be
                     // tried without a second player.
                     if (m_kind == 1) {

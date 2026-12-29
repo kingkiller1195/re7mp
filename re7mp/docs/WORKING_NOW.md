@@ -4,16 +4,19 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude D | 29 Dec | Ethan's friend: walking and fighting (`addons/friend.lua`, build number only in `re7mp.lua`) | 13.121 |
 | Claude B | 29 Dec | Endless Nightmare, version one, one player (`CFG.endless`, a new block in `re7mp.lua`; works in its own folder and merges after 13.121) | 13.122 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 29 Dec, Claude D: 13.120 = v0.13 alpha 90 (the owner said to release it): splitscreen with a shared keyboard, reports of splitscreen. START HERE
+### 29 Dec, Claude D: 13.121 pushed, NOT released: Ethan's friend walks and fights better. START HERE
+- HANDOFF_NOTES, first entry, with what was NOT tried. He needs a launcher that carries the new `friend.lua`. **Next:** the owner's playtest of him; then orders ("come here", "hold fire"), then warnings and finding items.
+- Next free: 13.123 (13.122 is claimed above), alpha 91 (ask), message kind 97.
+
+### 29 Dec, Claude D: 13.120 = v0.13 alpha 90 (the owner said to release it): splitscreen with a shared keyboard, reports of splitscreen.
 - HANDOFF_NOTES, first entry. Alt+Tab seen working in two running games. **Next:** the owner's own tests.
-- Next free: 13.121, alpha 91 (ask), message kind 97.
+- (next free: above)
 
 ### 29 Dec, Claude D: 13.119 = v0.13 alpha 89 (the owner said to release it): the co-op save folder when RE7 was quicker.
 - HANDOFF_NOTES, 13.119. **Next:** the testers' `save_folder` on it.
