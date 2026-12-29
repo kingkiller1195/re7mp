@@ -2,6 +2,29 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 93
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 93. The launcher's new windows were tried; **the changes in the game have not been played yet**, so please tell us if something is off.
+
+**Playing together**
+
+- **Fewer things should get lost while a game is loading.** Doors, items and story steps the other player did during your load now wait for you. Before, some of them could be thrown away.
+- **The item box takes turns.** While somebody is at the item box, yours stays shut until they are done and their changes are in your box too. This also counts for players 3 and 4. If two of you open it at the very same moment, one gets a red line: please close yours and wait.
+- **A big visit to the item box** (nine or more kinds of item) now reaches the other box completely.
+- **What is in a crate is shared again.** Whoever picks it up takes it for everyone, and a line says who took it. Burner fuel, knives and handguns are still one each.
+- **A friend on the title screen** no longer stops you from using doors and items.
+- **Fixed:** name tags of enemies that could be missing with balancing on, and the left hand of players 3 and 4.
+
+**Launcher**
+
+- **Always up to date:** it looks for an update after every session and every time RE7 closes, and offers it once. Nothing is installed without your yes. The switch is on the Settings page.
+- **"Report a bug" tells you whether you are on the newest version.** If the line is red, update first: your problem may be fixed already.
+- **Only one launcher at a time:** starting it again shows the one that is open.
+- **It asks before it closes or updates** while your co-op session is running.
+- **Safer updates and saves:** a damaged download is refused, a failed update puts the old launcher back, and a co-op save cut short by a full disk is not used.
+
+**Please try:** one of you takes something out of the item box and the other opens theirs right after; one breaks a crate and the other picks it up; one uses doors and items while the other loads. Then press "Report a bug" once while you are both connected, even if all went well.
+
 ## v0.13 alpha 92
 
 **Everyone needs this version** to see each other's cards. Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 92. This release is mostly about the launcher; it was tried in the launcher and in simulated lobbies, not yet by real players together.

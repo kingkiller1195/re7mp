@@ -2,7 +2,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 
 ## 13.136 (29 Dec 2026): the item box takes turns, crate items are shared again, and the launcher
 
-In `alpha` with 13.135, NOT released, **NOT run in a game**. The owner's answers: "The other person should wait for the item box, crate items should be shared, yes build the necessary changes", and an update check "every time the hook stops or someone closes down the game", with "a warning while making a bug report to say you are not on the most recent version".
+Released as v0.13 alpha 93 (29 Dec) with 13.135: the testers need a release to play it. **NOT run in a game** before that. The owner's answers: "The other person should wait for the item box, crate items should be shared, yes build the necessary changes", and an update check "every time the hook stops or someone closes down the game", with "a warning while making a bug report to say you are not on the most recent version".
 
 **Item box (`CFG.ibox`, kind 37, "w|rank|1 or 0|knew|n")**
 - There WAS a wait since 12.154 (`CFG.mlock.box`, by the pause note); the review had missed it. Read, three holes: it ended before the changes were in the other box (whoever opened theirs at once still saw the taken item); players 3 and 4 never heard it; two who opened in the same moment were both let in.
@@ -28,7 +28,7 @@ In `alpha` with 13.135, NOT released, **NOT run in a game**. The owner's answers
 
 ## 13.135 (29 Dec 2026): the code review: messages that got lost, and six smaller faults
 
-In `alpha` with 13.136, NOT released, **NOT run in a game** (no PC at hand). All of it was found by reading, none of it comes from a report. The whole review, the ideas for the bug list and the plans: `docs/REVIEW_2026-12-29.md`.
+Released with 13.136 as v0.13 alpha 93, **NOT run in a game** (no PC at hand). All of it was found by reading, none of it comes from a report. The whole review, the ideas for the bug list and the plans: `docs/REVIEW_2026-12-29.md`.
 
 | What | Proven how | Changed |
 |---|---|---|
