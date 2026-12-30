@@ -4,11 +4,14 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude H | 30 Dec | Guest House fixes from a playtest (Mia: rising, chase, knocking, ladder) in `re7mp.lua`, away from the badges; own folder `re7mp-git-guest`. Claude G: keep yours, push when ready, I rebase onto it | 13.150 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+### 30 Dec, Claude H: 13.150 pushed, NOT released: Guest House fixes from a playtest (Mia's rising scene, her knife run, the ladder). START HERE
+- HANDOFF_NOTES, 13.150. **Next:** `docs/TEST_ALPHA98.md` (the launcher test), then alpha 98 with 13.147 to 13.150 when the owner says so to the one who does it; then a guest house session of two on it.
+- Next free: 13.151, alpha 98 (ask), launcher message 65015. Script message kinds: as below.
 
 ### 30 Dec, Claude G: 13.149 pushed, NOT released: 20 more badges. START HERE
 - **Alpha 98 is Claude H's** (the owner, 30 Dec: "he will merge and release when hes done, ill also get him to test the launcher"): merge, test, release as in `docs/TEST_ALPHA98.md`, with draft notes. Claude G waits.

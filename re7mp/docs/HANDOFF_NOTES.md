@@ -1,5 +1,26 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.150 (30 Dec 2026): Guest House, from a playtest: the joiner locked in Mia's rising scene, her knife run past both, the ladder
+
+Eight reports: five of 29 Dec (13.141, splitscreen, both players' files, one sitting), three of 28 Dec (13.117; their logs are from the wrong folder, a fault fixed in 13.120, only the recordings are theirs). Not released, not played by two; two copies on one PC.
+
+**Fixed**
+- **"Joiner was not properly forced in Mia rising cutscene" (twice, and once on 28 Dec): A SOFTLOCK.** PROVEN in all three files, REPRODUCED and SEEN FIXED in two copies. c01e04_00 first has the game walk my player to its start spot (app.GameEventActionController, Process 2 = MoveInterp, 1.0 s) and has no limit for it. The joiner walked to Mia instead (-3.93 / 0.44, the spot is -2.35 / 0.37) and stood there locked, over 5 minutes in one file. Cause: the scene switches her mind on, and in that frame it begins the first fight anew with its opening, `Chapter1Battle1Crawl` (action 8 -> 2 -> -2; clip 0/5), which takes the player's camera. `H.no_crawl` refused it only during the knife scene; now for good once that was here (`T.knife`, until a load). In the fixed run: 8 -> -2, 0.98 s, the same as the host.
+- **The net under it, for every scene:** `U.walk_in`: a walk that goes away from its spot (0.5 s) or does not end (3 s) is ended by the game's own `warpCoord`; after 4 tries he is let out of the scene. SEEN working in the reproduced case.
+- **The knife scene was cut off on the joiner after 30 s, always** (`most` = 30 in GRABBERS, then `endGrapple`; the scene takes 43 to 50 s). `THROW.KINDS.F.most` = 90. SEEN: it ends by itself.
+- **"Mia ran past both of us" (twice): ALSO NO WAY ON.** PROVEN by the five runs of that sitting: up from the hold on the floor she runs, and takes hold on the way. In the two reported runs "Em2000 goes for (the other player)" came as she got up; a hold can only take the host's own player: she ran on into the corner at 3.95 / 2.35, for good. `H.knife_run`: she stays on the host from the floor until the knife. NOT provoked in the copies (the test covers the rule): count `knife_run_kept`.
+- **"Ladder break suddenly teleported back to kitchen":** PROVEN by the recording. The host fell, his flag began c01e00_01 (Mia in her cell) in the joiner's game first, and that pulled the host to the joiner. It is on the never-shared list, but 12.43 lifts that where a scene has Pos_ markers, and those are Mia's own. `CFG.story.NEVER`. NOT seen in a game.
+
+**Not solved**
+- **"Knocking still plays during the knife fight":** in that run this script had begun and ended the host's knock 3.5 s apart. The clean-up at step 700 never worked ("its door is not here" in every line). It is played earlier now (2 and 6 s after the end, at the stairs, on the floor), but in two copies the door was not found at step 600 either: **probably not enough**. Read what "the knocking: its stop is played once more, at step 600" says in a real session.
+- **"Pete animations out of sync in Derelict House Footage":** that recording has nothing about him. A report on the new version is needed.
+
+**Read in the next report:** "stuck guard: ... still walking to its start spot" (which scene, from where), `crawls_refused`, `knife_run_kept`, the knocking lines.
+
+**Rig:** a jump out of the car leaves the player locked in it: end the part (`leavecar.lua`), but only its second one (`Drive`, step 25), or the picture stays black. `run600.sh 1|2`, `hallgo.sh`, `rise_go.sh`, `rise_rec.lua` (both scene controllers), `canmove.lua`. `rooms.sh` had put the host behind the fridge.
+
+**Tests:** `tools/lua_13150_guesthouse.py`.
+
 ## 13.149 (30 Dec 2026): 20 more badges: together, the DLCs, 21 against each other, five waiting for the versus mode
 
 NOT released. The owner: "I think we should have more achievements ... we might want to make one for 21 versus and some ready for the real versus game mode", and of the proposed list "All, versus waiting".

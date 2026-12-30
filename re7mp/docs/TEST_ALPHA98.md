@@ -49,7 +49,13 @@ As in `CLAUDE.md`, "Publishing an alpha". The owner's word above is the permissi
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 98.
 
-**(Guest House fixes: Claude H)**
+**Guest House**
+
+- **Mia getting up after the knife scene no longer locks the second player.** They could end up stuck on the spot, unable to move, until a retry.
+- **Mia no longer runs past both of you** into the corner when she charges with the knife.
+- The knife scene is no longer cut short for the second player.
+- When the ladder breaks, the one who falls is no longer pulled back up to the kitchen.
+- **Not yet played by two people**, only tried with two copies on one PC. If the knocking goes on during the knife fight, please send a report.
 
 **20 new achievements**
 
