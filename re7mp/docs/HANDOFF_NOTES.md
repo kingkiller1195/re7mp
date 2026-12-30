@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 30 Dec, Claude H: 13.157, the saw at the 21 table, Not a Hero's shield machine and filter, the badge of a late run. Pushed, NOT released
+## 30 Dec, Claude H: 13.157, the saw at the 21 table, Not a Hero's shield machine and filter, the badge of a late run. = v0.13 alpha 102 (the owner said to release it)
 
 **The saw** (the owner: "add the saw"). The traps go fingers, electricity, saw, fingers. It hangs over the electric table (`BetType` 2): one number between the two, 7 steps to each side. Seven steps of 8 cm now (`V.SAW_REACH`; the game's own 4 cm looked like nothing).
 - **The scenes** (`V.scene`, a hook on `fsm.GameEventSet.start`): Survival only knows those of the fingers and the electricity. At the saw a lost round shows Clancy's fear (`c07e25_36`), the last one the story's `c07e25_40` (it takes me) or `c07e25_41` (it takes him).
@@ -17,7 +17,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 
 **Tests:** the full C++ run: one failure, the TCP reconnect (`core_tests.cpp:1370`, a timing check, known); alone it failed twice and passed once. That code was not changed.
 
-## 30 Dec, Claude H: 13.156, 21 Versus at the real table, "Start RE7", runs without a record. Pushed, NOT released
+## 30 Dec, Claude H: 13.156, 21 Versus at the real table, "Start RE7", runs without a record. = v0.13 alpha 102 (the owner said to release it)
 
 **21 Versus** (`CFG.vs21`, the owner: "each player views one another as hoffman and we hijack hoffmans AI and cards"). "Play 21 Versus" under the tape 21 starts the game's own Survival in both games. How it works is written above the block in `re7mp.lua`; the level's machines: pak 530610, `tools/pakread`, ids 6283 (his turn), 3644 (my turn), 8845 (who begins), 1911 / 10793 (trump cards), 15341 / 13258 (punishment), 9313 (next game). `CFG.duel` (the drawn table of 13.137) is only the way for its messages now.
 - **SEEN with two copies**, through the menu line: the same deck; draw, stay; who begins changes; 21 kinds of trump cards, both tables compared after each one (Return differed first: `restock`); five fingers one by one with nothing set; three at once with Two-Up; death without a game over, a point, a new game with whole hands; fingers, electricity, fingers; draws; both in their seats.

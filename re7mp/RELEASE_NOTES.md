@@ -2,6 +2,35 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 102
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 102.
+
+**21 Versus, at the real table (new)**
+
+- Banned Footage, tape "21", **Play 21 Versus**: both of you sit at the game's own table with the same deck, and each sees the other as Hoffman. Trump cards work.
+- **Lose a round and you are punished. Lose the game and the other player gets a point**, the table is reset, and the next trap comes: fingers, electricity, then the saw.
+- Seen working in two copies on one PC. **Not yet played by two people over Steam:** please tell us how it goes.
+
+**The launcher**
+
+- The big button in the lobby says "Start RE7", and changes to "Stop" once the game is running and connected.
+
+**Not a Hero**
+
+- **Touching the locked panel of the shield machine no longer moves your friend's story on.** That skipped the scene of the soldier in the cell and left you both stuck.
+- The soldier's scene plays for both of you, and when one takes the filter, the other gets the mask scene at once.
+- **Already stuck?** Load a save from before you touched that panel. A save made after it stays stuck.
+- The first soldier, the tram puzzle, the turrets and the third soldier were not tried again.
+
+**The badge for finishing**
+
+- A co-op save without a record (saves copied over from before alpha 89) now counts from the part you load it in. It earns the badge for finishing, not the harder ones.
+
+**Crashes**
+
+- Paintings in a part of the house that is unloading are left alone now. That may have caused a crash two of you had; we are not sure. If RE7 crashes, please send the report.
+
 ## v0.13 alpha 101
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 101.

@@ -9,11 +9,11 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 30 Dec, Claude H: 13.157 pushed, NOT released (with 13.156): the saw, Not a Hero's shield machine and filter, late runs' badge. START HERE
+### 30 Dec, Claude H: 13.157 = v0.13 alpha 102, with 13.156 (the owner said to release it): the saw, Not a Hero's shield machine and filter, late runs' badge. START HERE
 - HANDOFF_NOTES, 13.157. **Next:** two people at the 21 table over Steam; the rest of Not a Hero (first soldier, tram, turrets, third soldier); the two crashes.
-- Next free: 13.158, alpha 102 (ask), launcher message 65015. Script message kinds: as below.
+- Next free: 13.158, alpha 103 (ask), launcher message 65015. Script message kinds: as below.
 
-### 30 Dec, Claude H: 13.156 pushed, NOT released: 21 Versus at the real table, Start RE7, runs without a record. START HERE
+### 30 Dec, Claude H: 13.156 = v0.13 alpha 102: 21 Versus at the real table, Start RE7, runs without a record. START HERE
 - HANDOFF_NOTES, 13.156. **Next:** two people at the 21 table over Steam; the two crashes.
 - (next free: above). Script message kinds: as below.
 
