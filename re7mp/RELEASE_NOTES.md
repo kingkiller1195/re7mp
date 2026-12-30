@@ -2,6 +2,36 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 101
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 101.
+
+**Your co-op saves seem to be days behind?**
+
+- **They are not lost.** On some PCs, versions before alpha 89 put co-op saves into the single-player folder. Newer versions show the real co-op folder, which only holds the older ones.
+- The launcher now finds those saves when you press Start and asks once whether to copy them over. The originals stay, and no co-op save is replaced. An autosave can not be copied.
+
+**The lobby before the game (new)**
+
+- Inviting a friend, accepting an invite or entering a friend's Steam ID now connects you **before RE7 starts**. You see each other's badges and characters, then press "Start the game". "Leave lobby" takes you out again.
+- **Not yet tried by two people over Steam:** please tell us how it goes.
+
+**Menus**
+
+- **Play 21 Versus** is in Banned Footage now, under the tape "21". Keyboard or controller, not the mouse. Versus Mode on the title screen is under construction again: it is for the coming versus mode.
+- "Play Endless Nightmare" no longer turns into "Play Survival".
+
+**Endless Nightmare**
+
+- **Jack and Marguerite only come in their own boss rounds.** In the other rounds a fat Molded takes Jack's place.
+- Your partner's score stands under yours from the first round on.
+- Fixed since alpha 99 and now seen working in two copies: living Molded no longer turn invisible for the second player, and whoever died comes back when the next round begins.
+
+**The house**
+
+- After a retry together, a door that was unlocked in the last try should no longer be open without its key (the dissection room). **Not yet tried in a game.**
+- The garage car (alpha 100): one game taking it over and the other following was seen. Driving, the crash and the explosion still need your report.
+
 ## v0.13 alpha 100
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that both launchers show v0.13 alpha 100.

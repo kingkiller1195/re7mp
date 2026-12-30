@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 30 Dec, Claude H: 13.155, saves that went astray, the lobby before the game, 21 Versus, bosses only in their rounds. Pushed, NOT released
+## 30 Dec, Claude H: 13.155, saves that went astray, the lobby before the game, 21 Versus, bosses only in their rounds. = v0.13 alpha 101 (the owner said to release it)
 - **"Our saves are way back" (a report of two on alpha 100). Nothing was lost.** Both PCs are of the kind where RE7 reads its saves before the script (`save_folder.late`): until 13.119 (alpha 89) their co-op saves went into the single-player folder. After the update the Load screen shows the real co-op folder for the first time, with older saves in it. `strayed_saves` finds them (noted as co-op, content unchanged, in no co-op slot); Start asks ONCE for each (`re7mp_strayed.txt`), ticked, "Copy them / Leave them"; originals stay, nothing is replaced. The autosave can not be brought over (it has no slot). C++ test; the window was not seen.
 - **The lobby before the game** (`g_lobby_first`): an invite, an accepted invite, "Use this friend" or a whole friend's ID typed or pasted connects at once WITHOUT RE7. Start is "Start the game" then, "Leave lobby" is beside "Give host". Seen in the preview (`demo_lobby=1`); **not tried over Steam with two accounts**. By IP address Start does both, as before.
 - **Versus Mode says UNDER CONSTRUCTION again**; the 21 table is the sixth line of the tape "21", "Play 21 Versus" (`CFG.line21`: the game's list has room for five, so the TV's unused text stands there; see the comment). SEEN in two copies: both sat down, one round played, the same result in both. Keyboard and controller, not the mouse.
@@ -15,7 +15,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
   - 13.152 (Eveline) and 13.154 (the door after a retry): not run.
 - **Crash, twice in 7 starts of the rig**, on the title's main menu, in engine code without names (re7.exe+2F33C41 and +2F3890A), about 60 s after the start. Not explained; look for it in reports.
 
-## 30 Dec, Claude H: 13.154, the dissection room's door open without its key. Pushed, NOT released
+## 30 Dec, Claude H: 13.154, the dissection room's door open without its key. = v0.13 alpha 101 (the owner said to release it)
 The owner, in a session still on 13.151 (their game had run since before alphas 99 and 100): "the dissection room is auto unlocked without needing a key".
 - **Seen in the joiner's log and debug file:** both died and retried at 15:53; the joiner's door `36d4b366` was locked until 15:56:34, when the host's game told it as open the moment the joiner came near (`CFG.sharedkey` tells an open door every 15 s, first only then). No unlock had been told before. Only what the MOD unlocks is not told, so the host's door was opened by the host's mod, not by a key and not by the "a minute at the lock" net (that one is told).
 - (Later the same day both files came: the host's shared-key net did NOT open it; the minute it was unlocked is no longer in the host's log.)
