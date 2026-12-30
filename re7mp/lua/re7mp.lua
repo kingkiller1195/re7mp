@@ -29797,7 +29797,7 @@ dbg.extra = function()
         story_match = CFG.match and CFG.match.report() or nil, -- 10.18: matching the story steps (experimental)
         enemy_aim = CFG.aim and CFG.aim.report() or nil, -- 12.76
         speedrun = CFG.srun.report(), -- (13.9993)
-        endless = CFG.endless.report(), line_21 = CFG.line21.report(), -- (13.122; 13.155)
+        endless = CFG.endless.report(), rooms = CFG.rooms.report(), line_21 = CFG.line21.report(), -- (13.122; 13.155)
         run_record = CFG.runs.report(), -- (13.114)
         badges = CFG.badges.report(), -- (13.129)
         jack_stages = CFG.stage and CFG.stage.report() or nil, -- 12.139
@@ -70365,9 +70365,117 @@ function CFG.waves.tick(now)
     end
 end
 net_on(CFG.waves.MSG, function(p)
+    if CFG.rooms and CFG.rooms.heard(p) then return end -- (13.158)
     local n = tonumber(tostring(p):match("^w|(%d+)$"))
     if n and n >= 250 and n <= 550 and n % 100 == 50 and not (CFG.endless and CFG.endless.is_apart) then CFG.waves.want[n] = os.clock() end
 end)
+
+-- (13.158, 30 Dec, the owner: enemies "fall through the floor when the host unloads an area", "the corrosive doesnt sync when im far away from the host") THE JOINER'S ROOMS STAY ON IN THE HOST'S GAME. READ in re7.exe:
+-- app.EnvCullingController keeps a list of the rooms my own player touches (CurrentOrderList; app.EnvCullingOrder.onContact / onSeparate); what no room of it asks for is switched off: its folders with the floor, its doors
+-- and props no longer update. PROVEN by the pair of 30 Dec: 14 times a Molded the host's game runs dropped from -5 to -8 ... -14 beside the joiner with the host in another room, was put back at its spawn point and dropped
+-- again; a door opened there answered "state 0". So the joiner tells the rooms it is in ("r|id.id"), and the host's game has them on its list as if its own player stood there as well. The host's own rooms are left to the
+-- game (own: what it adds and takes away itself). Nightmare only: there everybody is in one small level and the host's game runs every enemy.
+CFG.rooms = { on = true, CHAPTER = 31, EVERY = 0.5, TELL_S = 2, FRESH_S = 7, at = -100, told_at = -100, told = "", want = {}, want_at = -100, mine = {}, own = {}, lines = {}, n = { told = 0, heard = 0, added = 0, again = 0, removed = 0, unknown = 0, errors = 0 } }
+do
+local R = CFG.rooms
+function R.note(text) R.lines[#R.lines + 1] = string.format("%.1f %s", os.clock(), text) while #R.lines > 30 do table.remove(R.lines, 1) end end
+function R.man() return sdk.get_managed_singleton("app.EnvCullingController") end
+function R.now_on(m) -- the ids of the rooms that are on the list
+    local L, out, ids = m:get_field("CurrentOrderList"), {}, {}
+    for i = 0, (L and tonumber(L:call("get_Count")) or 0) - 1 do
+        local o = L:call("get_Item", i)
+        local id = o and tonumber(o:call("get_EnvId"))
+        if id and not out[id] then out[id] = o ids[#ids + 1] = id end
+    end
+    table.sort(ids)
+    return out, ids
+end
+function R.order(id) -- the room's own component; looked for once, the level is one whole
+    if not R.orders then
+        R.orders = {}
+        for _, o in ipairs(CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.EnvCullingOrder"))) or {}) do
+            local ok, i = pcall(function() return tonumber(o:call("get_EnvId")) end)
+            if ok and i and not R.orders[i] then R.orders[i] = o:add_ref() end
+        end
+    end
+    return R.orders[id]
+end
+function R.install()
+    R.hooked = true
+    local td = sdk.find_type_definition("app.EnvCullingController")
+    for _, w in ipairs({ { "addCurrentOrder", true }, { "removeCurrentOrder", nil } }) do
+        local ok = pcall(sdk.hook, td:get_method(w[1]), function(a)
+            if R.busy then return end
+            pcall(function()
+                local id = tonumber(sdk.to_managed_object(a[3]):call("get_EnvId"))
+                R.own[id] = w[2]
+            end)
+        end, function(x) return x end)
+        if not ok then R.hooked = false end
+    end
+end
+function R.forget() R.want, R.mine, R.own, R.orders, R.told, R.want_at = {}, {}, {}, nil, "", -100 end
+function R.set(m, want) -- inside the game's own turn
+    local on = R.now_on(m)
+    R.busy = true
+    local ok, err = pcall(function()
+        for id in pairs(want) do
+            if not on[id] then
+                local o = R.order(id)
+                if o then
+                    if R.mine[id] then R.n.again = R.n.again + 1 else R.n.added = R.n.added + 1 R.note("room " .. id .. " on for the other player") end
+                    m:call("addCurrentOrder", o)
+                    R.mine[id] = o
+                else R.n.unknown = R.n.unknown + 1 end
+            end
+        end
+        for id, o in pairs(R.mine) do
+            if not want[id] then
+                R.mine[id] = nil
+                if not R.own[id] and on[id] then m:call("removeCurrentOrder", o) R.n.removed = R.n.removed + 1 R.note("room " .. id .. " is the game's again") end
+            end
+        end
+    end)
+    R.busy = nil
+    if not ok then R.n.errors, R.last_error = R.n.errors + 1, tostring(err):sub(1, 160) if R.n.errors >= 5 then R.on = false end end
+end
+function R.tick(now)
+    if now - R.at < R.EVERY then return end
+    R.at = now
+    if not R.on then return end
+    if CFG.story.my_chapter() ~= R.CHAPTER or CFG.busy.busy then if R.orders or next(R.mine) or next(R.own) then R.forget() end return end
+    local m = R.man()
+    if not m then return end
+    if R.hooked == nil then R.install() end
+    if state.role ~= "host" then
+        if not peer_present(now) then return end
+        local _, ids = R.now_on(m)
+        local text = table.concat(ids, ".")
+        if text ~= R.told or now - R.told_at >= R.TELL_S then
+            R.told, R.told_at, R.n.told = text, now, R.n.told + 1
+            net_send(CFG.waves.MSG, "r|" .. text)
+        end
+        return
+    end
+    local want = peer_present(now) and now - R.want_at < R.FRESH_S and R.want or {}
+    if next(want) == nil and next(R.mine) == nil then return end
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function() R.set(m, want) end
+end
+function R.heard(p) -- (called by CFG.waves' receiver: a kind has one receiver only)
+    local ids = tostring(p):match("^r|([%d%.]*)$")
+    if not ids then return false end
+    if state.role ~= "host" then return true end
+    R.want, R.want_at, R.n.heard = {}, os.clock(), R.n.heard + 1
+    for x in ids:gmatch("%d+") do R.want[tonumber(x)] = true end
+    return true
+end
+function R.report()
+    local want, mine = {}, {}
+    for id in pairs(R.want) do want[#want + 1] = id end
+    for id in pairs(R.mine) do mine[#mine + 1] = id end
+    return { about = "13.158: the joiner's rooms stay on in the host's game (Nightmare)", on = R.on, hooked = R.hooked, theirs = want, kept_on = mine, told = R.told, counts = R.n, last_error = R.last_error, lines = R.lines }
+end
+end -- do (CFG.rooms)
 
 -- (13.122, 29 Dec, docs/ENDLESS.md, the owner: "an endless mode for nightmare a bit like cod zombies", "Build version one: one-player loop with a round counter in the mod, off by default") ENDLESS NIGHTMARE.
 -- Rounds 1 to 5 are Nightmare's own waves. When the last of wave 5 are dead (650_EnemyCheck_Activate comes on) the level goes back to wave 1 instead of on to the results: round 6, and so on. No reload.
@@ -73009,7 +73117,7 @@ re.on_frame(function()
     pcall(CFG.pick.near_step, now) -- (9.31: the objects near a pickup)
     update_lobby(now)
     PF.mark("pickup+lobby")
-    pcall(CFG.busy.update, now) pcall(CFG.together.tick, now) pcall(CFG.daughters.tick, now) pcall(CFG.imd.tick, now) pcall(CFG.lucasgas.tick) pcall(CFG.versus.tick, now) pcall(CFG.line21.tick, now) pcall(CFG.vs21.tick, now) do local okd, ed = pcall(CFG.duel.tick, now) if not okd then CFG.duel.last_error = tostring(ed):sub(1, 160) end okd, ed = pcall(CFG.table21.tick, now) if not okd then CFG.table21.last_error = tostring(ed):sub(1, 160) end end pcall(CFG.party.tick, now) pcall(CFG.traps.tick, now) pcall(CFG.waves.tick, now) pcall(CFG.scrap.tick, now) pcall(CFG.bedroom.tick, now) -- (13.94) (9.40: is the game loading? the world modules wait for it)
+    pcall(CFG.busy.update, now) pcall(CFG.rooms.tick, now) pcall(CFG.together.tick, now) pcall(CFG.daughters.tick, now) pcall(CFG.imd.tick, now) pcall(CFG.lucasgas.tick) pcall(CFG.versus.tick, now) pcall(CFG.line21.tick, now) pcall(CFG.vs21.tick, now) do local okd, ed = pcall(CFG.duel.tick, now) if not okd then CFG.duel.last_error = tostring(ed):sub(1, 160) end okd, ed = pcall(CFG.table21.tick, now) if not okd then CFG.table21.last_error = tostring(ed):sub(1, 160) end end pcall(CFG.party.tick, now) pcall(CFG.traps.tick, now) pcall(CFG.waves.tick, now) pcall(CFG.scrap.tick, now) pcall(CFG.bedroom.tick, now) -- (13.94) (9.40: is the game loading? the world modules wait for it)
     pcall(CFG.fade.update, now) -- (12.6: the black-screen watchdog)
     pcall(CFG.movie.update, now) -- (12.23: the stuck full-screen-movie flag: black screen, no menus)
     pcall(CFG.real.timer_tick, now) -- (13.54: the other player is shown when the opening is over)
