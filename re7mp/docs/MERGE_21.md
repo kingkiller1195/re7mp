@@ -1,5 +1,7 @@
 # 21 as versus: our own (29 Dec)
 
+**(30 Dec, 13.156) Built at the real table: `CFG.vs21`, see HANDOFF_NOTES. Not by the steps 3 to 5 below: each game runs its own Survival table with one shared deck. The saw is missing.**
+
 **Decided by the owner on 29 Dec: "I want it to be a vs".** The other modder did not answer; we build our own and use nothing of theirs. If they do turn up, the older page is below.
 
 | Step | What | State |

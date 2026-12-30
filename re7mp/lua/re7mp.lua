@@ -69299,9 +69299,9 @@ end -- do (CFG.table21)
 --   * DEATH: "is the punishment at its limit?" (isFingerNum0) is answered no for me, so the last finger goes like the others and no game over comes; then it is answered yes for him, in both games, so both go
 --     on to the "next opponent". Behind that black screen the harm of both is put back to 0, the winner gets the point and the next trap is laid.
 -- MESSAGE, kind 85: "v|build|seed|game|game*1000+deal|my moves|the deal before|my moves in it", every second and after every move, always all of them: a lost or doubled one does no harm.
---   Moves: d draw, s stay, t<number> trump card.
+--   Moves: d draw, s stay, t<two digits> trump card, one behind the other ("dt12s").
 do
-local V = { on = false, CHAPTER = 30, TELL_S = 1, GONE_S = 12, ITEM_MAX_S = 60, HARM_MAX_S = 15, TRAPS = { 0, 1 }, TRAP_NAMES = { [0] = "fingers", [1] = "electricity", [2] = "the saw" }, lines = {}, n = { errors = 0, moves = 0, told = 0, heard = 0, games = 0 },
+local V = { on = false, CHAPTER = 30, TELL_S = 1, GONE_S = 12, ITEM_MAX_S = 60, HARM_MAX_S = 5, LONGEST = 180, TRAPS = { 0, 1 }, TRAP_NAMES = { [0] = "fingers", [1] = "electricity", [2] = "the saw" }, lines = {}, n = { errors = 0, moves = 0, told = 0, heard = 0, games = 0 },
     MACHINES = { BKDrawPhase_Test = "bk", PLDrawPhase_Test = "pl", BK_CardItems_Action = "bi", CardGameTurnStart = "ts", NextGameSet = "next", Survival_PLTorture = "plt", Survival_BKTorture = "bkt" } }
 CFG.vs21 = V
 function V.say(s)
@@ -69331,7 +69331,10 @@ V.new_match(0)
 -- ---- between the games ----
 function V.tell(now)
     V.told, V.tell_now, V.n.told = now, nil, V.n.told + 1
-    CFG.duel.send(string.format("v|%s|%d|%d|%d|%s|%d|%s", tostring(CFG.BUILD), V.seed, V.game, V.key(), table.concat(V.moves, ","), V.old.key, table.concat(V.old.moves, ",")))
+    local head = string.format("v|%s|%d|%d|%d|%s|%d|", tostring(CFG.BUILD), V.seed, V.game, V.key(), table.concat(V.moves), V.old.key)
+    local before = V.them and V.them.key >= V.key() and "" or table.concat(V.old.moves) -- (only as long as they may still need it)
+    if #head + #before > V.LONGEST then before = "" end -- (net_send cuts what is longer, and half a message counts for nothing)
+    CFG.duel.send(head .. before)
 end
 function V.heard(p, now)
     V.n.heard = V.n.heard + 1
@@ -69344,7 +69347,7 @@ function V.heard(p, now)
     for x in (p .. "|"):gmatch("(.-)|") do t[#t + 1] = x end
     local seed, game, key, old = tonumber(t[3]), tonumber(t[4]), tonumber(t[5]), tonumber(t[7])
     if #t ~= 8 or not (seed and game and key and old) then return end
-    local function list(s) local o = {} for x in s:gmatch("[^,]+") do o[#o + 1] = x end return o end
+    local function list(s) local o = {} for x in s:gsub("t?%d*[ds]?", function(w) return w:gsub("t%d%d", "%0,"):gsub("[ds]", "%0,") end):gmatch("[^,]+") do o[#o + 1] = x end return o end
     V.invited = now
     if not V.on then return end
     if not V.host() and seed ~= 0 and seed ~= V.seed then
@@ -69641,7 +69644,7 @@ function V.install() -- only when somebody sits down for the first time
     hook(F .. "CardGameBankerCheckTakeCard", "start", function() V.hold = os.clock() return SKIP end)
     hook(F .. "CardGameSetPlayerNoTakeCard", "start", function() V.move("s") end)
     hook(F .. "CardGameTakeCard", "start", function() if V.f and V.state_of(V.f.pl) == "DrawCard" then V.move("d") end end)
-    hook(MG, "setUseItemPre", function(a) if sdk.to_int64(a[3]) & 0xFF == 2 then V.move("t" .. (sdk.to_int64(a[4]) & 0xFF)) end end)
+    hook(MG, "setUseItemPre", function(a) if sdk.to_int64(a[3]) & 0xFF == 2 then V.move(string.format("t%02d", sdk.to_int64(a[4]) & 0xFF)) end end)
     hook(MA, "isFingerNum0", function(a) V.asked = sdk.to_int64(a[3]) & 0xFF end, function(r)
         local over = (sdk.to_int64(r) & 1) == 1
         if V.asked == 2 then
