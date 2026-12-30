@@ -4,6 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
+| Claude G | 30 Dec | The launcher's new look on Play, Rank card and the player profile (`gui_look.inl`, `gui_card.inl`, `gui_win.cpp`, `rank_card.hpp`, `engine.cpp`), launcher message 65012 | 13.143 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
