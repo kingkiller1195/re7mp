@@ -5,7 +5,7 @@
     py -3.12 tools/make_pass.py <private key file> <SteamID64> creator    the creator of this mod
     py -3.12 tools/make_pass.py <private key file> <SteamID64> tester     a tester (13.152): every badge, the title "Tester" and a silver star
 
-Prints the 128 letters and digits that go into re7mp_creator.txt (a tester's: re7mp_tester.txt) beside that player's launcher. The key file: PEM, or the key as 64 hex digits. It must be the key whose public half is in
+Prints the 128 letters and digits that go into re7mp_creator.txt (a tester's: re7mp_tester.txt) beside that player's launcher. The key file: PEM, Windows' own (ECS2, base64), or the key as 64 hex digits. It must be the key whose public half is in
 src/creator_pass.cpp: another one is refused. NEVER put the key, a pass or a Steam ID into the repository, a report or a chat with others. Nothing is written to disk and nothing leaves the computer.
 """
 import base64, hashlib, hmac, pathlib, re, sys
@@ -56,7 +56,13 @@ def read_key(text):
     h = re.sub(r"\s", "", text)
     if re.fullmatch(r"[0-9a-fA-F]{64}", h):
         return int(h, 16)
-    raise SystemExit("I cannot read this key file: PEM, or 64 hex digits.")
+    try:  # (13.152) Windows' own private key blob in base64, as the owner's key was made: "ECS2", the length 32, X, Y, then the key itself
+        blob = base64.b64decode(h, validate=True)
+    except ValueError:
+        blob = b""
+    if len(blob) == 104 and blob[:8] == b"ECS2" + (32).to_bytes(4, "little"):
+        return int.from_bytes(blob[72:], "big")
+    raise SystemExit("I cannot read this key file: PEM, Windows' own (ECS2, base64), or 64 hex digits.")
 
 
 def sign(d, text):
