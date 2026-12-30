@@ -1,5 +1,21 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.142 (30 Dec 2026): five badges for Resident Evil 8
+
+NOT released. Launcher only (the script has nothing but its build number). The owner: "Build launcher side ... the five planned badges, without releasing".
+
+- **Where the facts come from:** RE8-coop **0.8.4** (croissant, 30 Dec) carries `coop8_badges.lua`, ours with their fixes. It writes `reframework/data/coop8_badges.json` in the RE8 folder every 10 s. Older versions write nothing: no badges.
+- **The badges** (`badges()`, from `kRe7Badges` on; pictures `data/badges/re8.png`, resource 302): `vfin` Out of the village (bronze), `vhard` Leader of the pack (silver, Hardcore), `vos` Village of Shadows (gold; also gives the two easier ones), `vrose` Shadows of Rose (silver), `vmerc` Against the clock (bronze, a Mercenaries stage). The names are mine, the owner may want others. 49 points in all now, the ranks begin where they did.
+- **The rules (`RankCard::watch_re8`):** RE8 runs, the file moves, and it happened while the launcher was open. Story: a friend there at the end, 45 minutes and 5 different chapters together (Hardcore and Village of Shadows: that much on it), kept over days in `re7mp_card.json` ("re8"). Rose: 30 minutes, 3 chapters. Mercenaries: not lost, a minute together. **The numbers are my guess:** nobody has played a story in front of it.
+- **The witness:** the friend's RE8 says when it finished the same thing. **Fault in 0.8.4 (simulated):** one such word counts for every finish of the same thing within 15 minutes, also for a stage repeated alone. The launcher gives no tick when the same thing was finished within half an hour before, and no badge without a friend. A fixed script was made for croissant (outside the repository).
+- **Splitscreen:** player 2 counts as a friend, as in RE7. The folder on the RE8 page is read first, so it is player 1's file.
+- **The window:** a tab "RE8 badges" beside "Badges" (16 fill a page). The tabs are 88 wide now. The badge buttons have numbers from 1700.
+- **Also:** `const auto small` (13.140) did not compile with Visual Studio (`small` is a macro of the Windows headers): now `one_line`. The release build was not hit.
+- **Going back to an older launcher:** earned RE8 badges stay in the file (it keeps keys it does not know), worn ones are taken off, the seconds of a story that is not finished are lost.
+- **Tests:** `test_village_badges` (over days, joined late, lost stage, friend gone, typed numbers, half a file), the card and lobby groups, both script tests. SEEN in the preview on real Windows: the tab, worn, witnessed, grey, on a tape.
+- **NOT tried:** a real RE8 with the launcher open, so also not that it finds the running game and its file; another player's tape with an RE8 badge; the light theme; display scales over 100 %.
+- **What to read next:** the log line "Badge earned" or "was finished, but it gives no badge"; both players' `coop8_badges.json`.
+
 ## 13.141 (29 Dec 2026): the badges as molded medallions, two new names
 
 Released as v0.13 alpha 96 (29 Dec, the owner: "merge 13.141 into alpha and release alpha 96"). Launcher only. The owner on the drawn badges: "I like the badges and the ideas behind them but they look too cartoony?", and on the versions shown: "the molded look the best".

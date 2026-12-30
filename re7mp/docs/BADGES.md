@@ -78,7 +78,7 @@ Points: bronze 1, silver 2, gold 4.
 2. The locked Molded characters (UNLOCKS.md, step 4) opened by the same facts.
 3. Badges for the DLCs and for helping a player up; badge beside the name in the game, if wanted.
 
-## Badges for Resident Evil 8 (a plan, 29 Dec: nothing of it is built)
+## Badges for Resident Evil 8 (built in 13.142, 30 Dec: HANDOFF_NOTES has the rules; below is the plan as it was)
 
 The owner: "I can connect 8 to the launcher and people can earn badges and custom achievements for beating the harder difficulties and dlcs with friends". The maker of the RE8 co-op mod agreed.
 
@@ -91,4 +91,4 @@ The owner: "I can connect 8 to the launcher and people can earn badges and custo
 - **The rules of the RE7 badges stay:** only what happened while the launcher was open, no old saves. The file can be written by hand, so the witness is what makes a badge worth something.
 - **First badges (ideas, for the owner to choose):** the story together; on Hardcore; on Village of Shadows; Shadows of Rose together; a Mercenaries stage together; a high rank there; hours in RE8 together.
 - **The card:** the same card and points for both games, with a small mark for RE8 badges. A launcher of today leaves out badges it does not know when it is shown another player's card (`parse_card`). NOT checked: whether it also drops them from the player's own file when somebody goes back to an old launcher.
-- **The look:** chosen (13.141, molded medallions). The five ideas are drawn in it: `docs/badges/re8.png`, with a small VIII.
+- **The look:** chosen (13.141, molded medallions). The five ideas are drawn in it: `data/badges/re8.png`, with a small VIII.

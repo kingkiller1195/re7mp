@@ -41,3 +41,4 @@
 224 RCDATA "../data/portraits/molded_fat.jpg"
 // (13.141) The badges, drawn by tools/make_badges.py: 4 in a row, 192 x 192 pixels each, in the order of badges() (rank_card.hpp).
 301 RCDATA "../data/badges/re7.png"
+302 RCDATA "../data/badges/re8.png"  // (13.142) the five of Resident Evil 8

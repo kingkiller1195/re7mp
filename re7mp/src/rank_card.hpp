@@ -8,6 +8,7 @@
 //     damaged or carelessly edited file. Whoever changes the launcher itself can write anything into it, the marks too.
 // No Windows in here: tests/rank_card_tests.hpp.
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
@@ -45,9 +46,16 @@ inline const std::vector<Badge>& badges() {
         {"h100", "On tape: 100 hours", 3, "Play together for 100 hours"},
         {"sr", "Rewind", 2, "Finish a speedrun"},
         {"sr4", "Fast forward", 3, "A speedrun under 4 hours"},
+        // (13.142) Resident Evil 8, from here on (kRe7Badges): earned in watch_re8
+        {"vfin", "Out of the village", 1, "RE8: finish the story together"},
+        {"vhard", "Leader of the pack", 2, "RE8: finish the story on Hardcore"},
+        {"vos", "Village of Shadows", 3, "RE8: finish it on Village of Shadows"},
+        {"vrose", "Shadows of Rose", 2, "RE8: finish Shadows of Rose together"},
+        {"vmerc", "Against the clock", 1, "RE8: clear a Mercenaries stage together"},
     };
     return all;
 }
+constexpr int kRe7Badges = 16;  // (13.142) the first of RE8: its own tab, its own sheet of pictures
 inline int badge_at(const std::string& key) {
     for (size_t i = 0; i < badges().size(); ++i) if (key == badges()[i].key) return static_cast<int>(i);
     return -1;
@@ -254,6 +262,41 @@ inline void read_speedruns(const std::string& text, CardFacts& f) {  // re7mp/sp
     }
 }
 
+// ---- (13.142) RESIDENT EVIL 8. croissant's mod (RE8-coop 0.8.4 and later, coop8_badges.lua) writes reframework/data/coop8_badges.json every 10 s and when something is finished; docs/BADGES.md.
+struct Re8Facts {
+    struct Event { int n = 0, friends = 0, seen = 0; double t = 0, together_s = 0, difficulty = 0; std::string what, stage; bool won = false; };  // n: 1, 2, 3 ... in this start of the game
+    bool ok = false, playing = false;
+    double run = 0, beat = 0, difficulty = 0;  // run: another number at each start of the game; beat: goes up at each writing
+    std::map<std::string, double> together;    // seconds with a friend in the same chapter, since the game was started
+    std::vector<Event> events;
+};
+inline bool re8_story_chapter(const std::string& c) { return c.size() <= 24 && c.compare(0, 7, "Chapter") == 0 && c.compare(0, 9, "Chapter10") != 0; }
+inline bool re8_rose_chapter(const std::string& c) { return c.size() <= 24 && c.compare(0, 9, "Chapter10") == 0; }
+inline int re8_level(double difficulty) { return difficulty == 3214231311.0 ? 2 : difficulty == 4054003385.0 ? 1 : 0; }  // Village of Shadows, Hardcore, anything else (0 = the game did not say). The numbers: read from the game by croissant
+inline bool read_re8_facts(const std::string& text, Re8Facts& out) {  // false: half written, or not such a file
+    using T = mini::Value::Type;
+    mini::Value v;
+    if (!mini::parse(text, v) || v.type != T::Obj || json_int(v.get("format"), 0, 1000, 0) != 1) return false;
+    const auto num = [](const mini::Value* x) { return x && x->type == T::Num && x->num >= 0 && x->num < 1e15 ? x->num : 0.0; };
+    const auto yes = [](const mini::Value* x) { return x && x->type == T::Bool && x->b; };
+    Re8Facts f;
+    f.run = num(v.get("run")), f.beat = num(v.get("beat")), f.difficulty = num(v.get("difficulty")), f.playing = yes(v.get("playing"));
+    if (f.run <= 0 || f.beat <= 0) return false;
+    if (const auto* t = v.get("together"); t && t->type == T::Obj) for (const auto& kv : t->obj) if (f.together.size() < 64 && (re8_story_chapter(kv.first) || re8_rose_chapter(kv.first))) f.together[kv.first] = num(&kv.second);
+    if (const auto* e = v.get("events"); e && e->type == T::Arr) for (const auto& x : e->arr) {
+        Re8Facts::Event a;
+        a.n = json_int(x.get("n"), 1, 1000000, 0), a.friends = json_int(x.get("friends"), 0, 3, 0), a.seen = json_int(x.get("seen"), 0, 3, 0);
+        a.t = num(x.get("t")), a.together_s = num(x.get("together_s")), a.difficulty = num(x.get("difficulty"));
+        if (const auto* w = x.get("what")) a.what = w->str.substr(0, 20);
+        if (const auto* s = x.get("stage")) a.stage = s->type == T::Num ? std::to_string(static_cast<long long>(num(s))) : s->str.substr(0, 40);
+        if (const auto* g = x.get("game_over")) a.won = g->type == T::Bool && !g->b;  // (a lost stage has a rank too)
+        if (a.n) f.events.push_back(a);
+    }
+    f.ok = true;
+    out = f;
+    return true;
+}
+
 // ---- the card itself
 struct RankCard {
     std::map<std::string, std::string> earned;  // key -> the day
@@ -374,6 +417,65 @@ struct RankCard {
         give("sr4", speedrun_s > 0 && speedrun_s < 4 * 3600);
         return fresh;
     }
+    // (13.142) RESIDENT EVIL 8, about once a second. The rule of the other badges: only what goes by while this window is open. What the file already holds at the first look gives nothing.
+    // The story takes days: its seconds are kept by chapter and difficulty (re8). Returns what is newly earned; `news`: something of the card changed that has to be kept.
+    static constexpr double kRe8StoryS = 45 * 60, kRe8RoseS = 30 * 60, kRe8LastS = 60, kRe8ChapterS = 60, kRe8SeenS = 900;
+    static constexpr int kRe8StoryParts = 5, kRe8RoseParts = 3;
+    std::map<std::string, std::array<double, 3>> re8;  // chapter -> seconds with a friend: on any lower difficulty, on Hardcore, on Village of Shadows
+    std::vector<std::string> watch_re8(const Re8Facts& f, double t, bool game, const std::string& today, bool& news, std::vector<std::string>* why = nullptr) {
+        std::vector<std::string> fresh;
+        if (!game) { v_ = Village{}; return fresh; }
+        if (!f.ok) return fresh;  // read while it was being written: the next look
+        if (f.run != v_.run || f.beat < v_.beat) {
+            v_ = Village{};
+            v_.run = f.run, v_.beat = f.beat, v_.beat_at = t, v_.together = f.together;
+            for (const auto& e : f.events) v_.done = std::max(v_.done, e.n);
+            return fresh;
+        }
+        if (f.beat == v_.beat) return fresh;
+        const double most = (t - v_.beat_at) * 1.2 + 12;  // no more seconds than went by here (it writes every 10 s)
+        for (const auto& c : f.together) {
+            const double d = std::min(c.second - v_.together[c.first], most);
+            if (d > 0 && (re8.count(c.first) || re8.size() < 64)) re8[c.first][static_cast<size_t>(re8_level(f.difficulty))] += d, news = true;
+        }
+        v_.beat = f.beat, v_.beat_at = t, v_.together = f.together;
+        const auto enough = [&](bool rose, int level, double seconds, int parts) {
+            double s = 0;
+            int n = 0;
+            for (const auto& c : re8) {
+                if (rose ? !re8_rose_chapter(c.first) : !re8_story_chapter(c.first)) continue;
+                double x = 0;
+                for (int l = level; l < 3; ++l) x += c.second[static_cast<size_t>(l)];
+                s += x, n += x >= kRe8ChapterS;
+            }
+            return s >= seconds && n >= parts;
+        };
+        for (const auto& e : f.events) {
+            if (e.n > v_.done) {
+                v_.done = e.n;
+                std::vector<std::string>& keys = v_.gave[e.n];
+                const bool with = e.friends > 0 && e.together_s >= kRe8LastS;
+                if (e.what == "story" && with) {
+                    const int level = re8_level(e.difficulty);
+                    if (enough(false, 0, kRe8StoryS, kRe8StoryParts)) keys.push_back("vfin");
+                    if (level >= 1 && enough(false, 1, kRe8StoryS, kRe8StoryParts)) keys.push_back("vhard");
+                    if (level >= 2 && enough(false, 2, kRe8StoryS, kRe8StoryParts)) keys.push_back("vos");
+                } else if (e.what == "rose" && with && enough(true, 0, kRe8RoseS, kRe8RoseParts)) keys.push_back("vrose");
+                else if (e.what == "mercenaries" && with && e.won) keys.push_back("vmerc");
+                for (const auto& k : keys) if (!earned.count(k)) earned[k] = today, fresh.push_back(k), news = true;
+                if (keys.empty() && why && (e.what == "story" || e.what == "rose"))
+                    why->push_back((e.what == "rose" ? std::string("Shadows of Rose") : std::string("Resident Evil 8's story")) + " was finished, but it gives no badge: " + (with ? "the launcher saw too little of it played together." : "no friend was there at its end."));
+            }
+            // The witness is the friend's game (it says when it finishes the same thing). RE8-coop 0.8.4 counts one such word for every finish of the same thing within 15 minutes, also for one played alone
+            // later (seen in a simulation, 30 Dec): so no tick when the same thing was finished shortly before.
+            const auto g = v_.gave.find(e.n);
+            if (e.seen <= 0 || g == v_.gave.end()) continue;
+            bool again = false;
+            for (const auto& o : f.events) again = again || (o.n < e.n && o.what == e.what && o.stage == e.stage && e.t - o.t <= 2 * kRe8SeenS);
+            if (!again) for (const auto& k : g->second) if (confirmed.insert(k).second) news = true;
+        }
+        return fresh;
+    }
     // What this launcher saw end in the last half hour: it can confirm that for the others, and asks them for what has no mark yet
     std::vector<std::string> can_confirm() const {
         std::vector<std::string> o;
@@ -405,6 +507,12 @@ private:
         std::map<std::string, double> ended, proof;
         std::set<std::string> said;
     } w_;
+    struct Village {  // (13.142) this start of RE8
+        double run = 0, beat = 0, beat_at = 0;
+        int done = 0;  // the last event looked at
+        std::map<std::string, double> together;
+        std::map<int, std::vector<std::string>> gave;  // event -> the badges it is good for
+    } v_;
 };
 
 // ---- (13.130) THE WITNESS, launcher to launcher: "wit|1|ask|<badge,badge>" from the one who earned something, "wit|1|yes|<badge,badge>" from a launcher that saw the same end itself (can_confirm). Asked every
@@ -456,6 +564,13 @@ inline std::string card_file_text(const RankCard& c) {
     b += std::string("],\"old_speedruns\":") + (c.old_speedruns ? "true" : "false") + ",\"clock\":[" + card_quote(c.clock_id) + "," + std::to_string(static_cast<long long>(c.clock_seen)) + "],\"runs\":{";
     first = true;
     for (const auto& r : c.runs) b += (first ? "" : ",") + card_quote(r.first) + ":[" + std::to_string(r.second.parts) + "," + std::to_string(static_cast<long long>(r.second.s)) + "]", first = false;
+    b += "},\"re8\":{";  // (13.142; an older launcher leaves it out when it writes the file again, and keeps the earned badges)
+    first = true;
+    for (const auto& r : c.re8) {
+        b += (first ? "" : ",") + card_quote(r.first) + ":[", first = false;
+        for (size_t i = 0; i < 3; ++i) b += (i ? "," : "") + std::to_string(static_cast<long long>(r.second[i]));
+        b += "]";
+    }
     b += "},\"tape\":" + tape(c.tape) + ",\"saved\":[";
     for (size_t i = 0; i < c.saved.size(); ++i) b += (i ? "," : "") + tape(c.saved[i]);
     b += "]}";
@@ -486,6 +601,10 @@ inline bool parse_card_file(const std::string& text, RankCard& out) {
     if (const auto* o = c->get("old_speedruns")) r.old_speedruns = o->type == T::Bool && o->b;
     if (const auto* k = c->get("clock"); k && k->arr.size() == 2) r.clock_id = k->arr[0].str, r.clock_seen = std::max(0.0, k->arr[1].num);
     if (const auto* x = c->get("runs")) for (const auto& kv : x->obj) if (kv.second.arr.size() == 2) r.runs[kv.first] = {json_int(&kv.second.arr[0], 0, 255, 0), std::max(0.0, kv.second.arr[1].num)};
+    if (const auto* x = c->get("re8")) for (const auto& kv : x->obj) {
+        if (kv.second.arr.size() != 3 || r.re8.size() >= 64) continue;
+        for (size_t i = 0; i < 3; ++i) r.re8[kv.first][i] = std::max(0.0, kv.second.arr[i].num);
+    }
     if (const auto* t = c->get("tape")) tape(*t, r.tape);
     if (const auto* s = c->get("saved")) for (const auto& t : s->arr) if (Tape x; r.saved.size() < kTapesMax && tape(t, x)) r.saved.push_back(x);
     out = r;

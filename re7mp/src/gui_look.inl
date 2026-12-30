@@ -71,7 +71,7 @@ Heading heading_of(int page) {
         case 3: return {L"BioRand 7", L"randomizer"};
         case 4: return {L"Settings", L"folders and updates"};
         case kPageChar: return {L"Character", L"who you play as"};
-        case 14: case 15: case 17: case 18: return {L"Rank card", L"badges, your rank, your cassette"};  // (13.129, gui_card.inl)
+        case 14: case 15: case 17: case 18: case 19: return {L"Rank card", L"badges, your rank, your cassette"};  // (13.129, gui_card.inl)
         case 16: return {L"Player card", L"somebody in your lobby"};
         case kPageRules: return {L"Rules", L"death, revives, health bars"};
         case kPageSaves: return {L"Saves", L"your co-op saves"};
@@ -249,7 +249,7 @@ void draw_buffered(HDC to, const RECT& rc, Draw draw) {
 bool nav_here(int id) {
     switch (id) {
         case IDC_TAB_RE7: return g.page == 1 || g.page == 16;
-        case IDC_NAV_CARD: return g.page == 14 || g.page == 15 || g.page == 17 || g.page == 18;
+        case IDC_NAV_CARD: return g.page == 14 || g.page == 15 || g.page == 17 || g.page == 18 || g.page == 19;
         case IDC_NAV_CHAR: return g.page == kPageChar;
         case IDC_NAV_BAL: return balance_page(g.page);
         case IDC_NAV_RULES: return g.page == kPageRules;
@@ -802,16 +802,17 @@ void place_controls() {
     put(IDC_CHAR_PIC, kPageChar, kX + 388, 146, W - 388, 440, A_W | A_H);  // (13.111)
     put(IDC_CHAR_DIR, kPageChar, kX + 388, 600, 200, 30, A_Y);
     // the rank card (13.129)
-    put(IDC_CARD_TAB1, kPageCardBoth, kX, 114, 110, 30);
-    put(IDC_CARD_TAB2, kPageCardBoth, kX + 113, 114, 110, 30);
+    put(IDC_CARD_TAB1, kPageCardBoth, kX, 114, 88, 30);
+    put(IDC_CARD_TAB5, kPageCardBoth, kX + 90, 114, 88, 30);  // (13.142)
+    put(IDC_CARD_TAB2, kPageCardBoth, kX + 180, 114, 88, 30);
     // (13.131) the third tab
-    put(IDC_CARD_TAB4, kPageCardBoth, kX + 339, 114, 110, 30);  // (13.132) the fourth
+    put(IDC_CARD_TAB4, kPageCardBoth, kX + 360, 114, 88, 30);  // (13.132) the fourth
     put(IDC_TAPE_BIG3, kPagePics, kX, 154, 244, 120);
     put(IDC_PIC_NOTE, kPagePics, kX + 260, 158, W - 260, 60, A_W);
     put(IDC_TAPE_USE3, kPagePics, kX + 260, 238, 170, 32);
     put(IDC_TAPE_SAVE3, kPagePics, kX + 438, 238, 170, 32);
     for (int i = 0; i <= static_cast<int>(pictures().size()); ++i) put(IDC_PIC + i, kPagePics, kX + (i % 9) * (W + 6) / 9, 284 + (i / 9) * 118, (W + 6) / 9 - 6, 112);
-    put(IDC_CARD_TAB3, kPageCardBoth, kX + 226, 114, 110, 30);
+    put(IDC_CARD_TAB3, kPageCardBoth, kX + 270, 114, 88, 30);
     put(IDC_TAPE_BIG2, kPageExtras, kX, 156, 386, 190);
     put(IDC_EXTRA_NOTE, kPageExtras, kX + 402, 158, W - 402, 54, A_W);
     put(IDC_FINISH_HEAD, kPageExtras, kX, 360, 300, 18);
@@ -820,10 +821,11 @@ void place_controls() {
     for (int i = 0; i < static_cast<int>(stickers().size()); ++i) put(IDC_STICKER + i, kPageExtras, kX + i * (W + 6) / 10, 502, (W + 6) / 10 - 6, 86);
     put(IDC_TAPE_USE2, kPageExtras, kX, 602, 170, 32);
     put(IDC_TAPE_SAVE2, kPageExtras, kX + 178, 602, 170, 32);
-    put(IDC_CARD_TOP, kPageCard, kX, 156, W, 152, A_W);
-    for (int i = 0; i < static_cast<int>(badges().size()); ++i) put(IDC_BADGE + i, kPageCard, kX + (i % 4) * (W + 8) / 4, 318 + (i / 4) * 80, (W + 8) / 4 - 8, 74);
-    put(IDC_CARD_HINT, kPageCard, kX + 464, 112, W - 464, 18, A_W);
-    put(IDC_CARD_NOTE, kPageCard, kX + 464, 130, W - 464, 18, A_W);  // (13.130)
+    put(IDC_CARD_TOP, kPageBadgesBoth, kX, 156, W, 152, A_W);
+    for (int i = kRe7Badges; i < static_cast<int>(badges().size()); ++i) { const int n = i - kRe7Badges; put(IDC_BADGE + i, kPageCard8, kX + (n % 3) * (W + 8) / 3, 318 + (n / 3) * 80, (W + 8) / 3 - 8, 74); }  // (13.142)
+    for (int i = 0; i < kRe7Badges; ++i) put(IDC_BADGE + i, kPageCard, kX + (i % 4) * (W + 8) / 4, 318 + (i / 4) * 80, (W + 8) / 4 - 8, 74);
+    put(IDC_CARD_HINT, kPageBadgesBoth, kX + 464, 112, W - 464, 18, A_W);
+    put(IDC_CARD_NOTE, kPageBadgesBoth, kX + 464, 130, W - 464, 18, A_W);  // (13.130)
     put(IDC_TAPE_BIG, kPageTape, kX, 156, 386, 190);
     for (int row = 0; row < 4; ++row) {
         const int y = 158 + row * 40;

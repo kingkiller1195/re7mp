@@ -1,6 +1,7 @@
 // (13.129, docs/BADGES.md) THE RANK CARD AND THE CASSETTES: included by gui_look.inl. What a badge is earned for, the file and the line for the others: rank_card.hpp. Here is how it looks and what the
 // buttons do. Pages: 14 the badges, 15 the cassette, 16 another player's card (a click on their tape in the lobby).
 constexpr int kPageExtras = 17, kPagePics = 18;  // (13.131, 13.132)
+constexpr int kPageCard8 = 19, kPageBadgesBoth = 58;  // (13.142) the badges of Resident Evil 8, and what both badge tabs show
 constexpr int kPageCard = 14, kPageTape = 15, kPageTheir = 16, kPageCardBoth = 57;
 
 RankCard g_card;
@@ -79,13 +80,16 @@ struct SizedFont {  // a font for one drawing
 // Every pixel is the middle of all the sheet's pixels under it, so 20 pixels on a tape stay clean (Windows' own shrinking knows no see-through edge). Made once for each size and ground, then kept.
 void draw_medal(HDC dc, int x, int y, int size, int which, bool on, uint32_t behind, bool witnessed = false) {  // on = earned (else grey); witnessed: a green tick in its corner
     if (which < 0 || which >= static_cast<int>(badges().size()) || size < 4 || size > 1024) return;
-    static const BannerArt sheet = [] { const std::string png = load_resource(kBadgesResourceId); return png.empty() ? BannerArt{} : load_banner_art(png.data(), png.size(), true); }();
+    const auto open = [](int id) { const std::string png = load_resource(id); return png.empty() ? BannerArt{} : load_banner_art(png.data(), png.size(), true); };
+    static const BannerArt re7 = open(kBadgesResourceId), re8 = open(kBadgesRe8ResourceId);  // (13.142)
+    const BannerArt& sheet = which < kRe7Badges ? re7 : re8;
+    const int place = which < kRe7Badges ? which : which - kRe7Badges;
     static std::map<std::tuple<int, int, uint32_t, int>, std::vector<uint32_t>> made;
     if (made.size() > 300) made.clear();
     std::vector<uint32_t>& px = made[{which, size, behind, (on ? 1 : 0) + (witnessed ? 2 : 0)}];
     if (px.empty()) {
         px.assign(static_cast<size_t>(size) * size, behind);
-        const int cell = sheet.w / 4, sx = which % 4 * cell, sy = which / 4 * cell;
+        const int cell = sheet.w / 4, sx = place % 4 * cell, sy = place / 4 * cell;
         const bool have = sheet.ok() && sy + cell <= sheet.h;
         const double k = static_cast<double>(cell) / size, ground[3] = {static_cast<double>(behind & 255), static_cast<double>((behind >> 8) & 255), static_cast<double>((behind >> 16) & 255)};
         for (int py = 0; py < size; ++py) for (int qx = 0; qx < size; ++qx) {
@@ -193,16 +197,16 @@ void draw_tape(HDC dc, int x, int y, int cw, int ch, uint32_t behind, double u, 
     const uint32_t soft = f.empty ? pal.muted : mix_colour(ink, label, 50);
     int row = four ? 36 : 42;
     const int step = four ? 14 : 16;
-    const auto small = [&](const std::wstring& t, uint32_t c, HFONT with) {
+    const auto one_line = [&](const std::wstring& t, uint32_t c, HFONT with) {
         if (t.empty()) return;
         put_text(dc, with, c, t, RECT{left, y + Z(row), text_end, y + Z(row + step + 1)}, DT_LEFT | DT_VCENTER);
         row += step;
     };
-    small(f.line, ink, tiny.f);
-    small(f.state, soft, tiny.f);
+    one_line(f.line, ink, tiny.f);
+    one_line(f.state, soft, tiny.f);
     if (!f.title.empty()) {
         const SizedFont bold(L"Segoe UI", 12 * u, FW_BOLD);
-        small(f.title, ink == ink_on(0xFFFFFF) ? 0x8A5A00 : 0xE9BA3C, bold.f);
+        one_line(f.title, ink == ink_on(0xFFFFFF) ? 0x8A5A00 : 0xE9BA3C, bold.f);
     }
     const uint32_t beside = mix_colour(on_body, body, 70);
     if (!f.hours.empty() && !f.kick) put_text(dc, tiny.f, beside, f.hours, RECT{x + cx + half + Z(6), y + ry - Z(10), x + cw - Z(12), y + ry + Z(10)}, DT_LEFT | DT_VCENTER);
@@ -468,6 +472,7 @@ bool card_command(int id, int code) {  // true: it was one of these pages'
         return true;
     }
     if (id == IDC_NAV_CARD || id == IDC_CARD_TAB1) show_page(kPageCard, true);
+    else if (id == IDC_CARD_TAB5) show_page(kPageCard8, true);  // (13.142)
     else if (id == IDC_CARD_TAB2) show_page(kPageTape, true), redraw_card();
     else if (id == IDC_THEIR_BACK) show_page(1, true);
     else if (id >= IDC_BADGE && id < IDC_BADGE + static_cast<int>(badges().size())) {
@@ -551,7 +556,21 @@ void card_tick(const Status& st) {
     at.t = static_cast<double>(now) / 1000.0, at.game = re7;
     at.together = g_demo || (st.running && g.running_mode == Mode::Network && st.game_hooked && st.peer_active);
     std::vector<std::string> why;
-    const auto fresh = g_card.watch(f, at, today, &why);
+    auto fresh = g_card.watch(f, at, today, &why);
+    {   // (13.142) Resident Evil 8: the file of croissant's mod, looked at only while re8.exe runs. The folder on its page comes first: in splitscreen the second game runs from a copy of its own.
+        static std::optional<fs::path> re8;
+        static ULONGLONG asked8 = 0;
+        if (!g_demo && (!asked8 || now - asked8 >= 5000)) {
+            asked8 = now, re8 = find_running_game(L"re8.exe");
+            std::error_code ec;
+            if (const fs::path box(re8_dir_text()); re8 && !box.empty() && fs::exists(data_dir_for(box) / L"coop8_badges.json", ec)) re8 = box;
+        }
+        Re8Facts v;
+        if (re8) read_re8_facts(card_read(data_dir_for(*re8) / L"coop8_badges.json"), v);
+        bool news = false;
+        for (const auto& k : g_card.watch_re8(v, at.t, re8.has_value(), today, news, &why)) fresh.push_back(k);
+        if (news) g_card_news = true;
+    }
     for (const auto& w : why) log_line(w);
     for (const auto& k : g.engine.drain_witnessed())
         if (g_card.earned.count(k) && g_card.confirmed.insert(k).second) log_line("Another player's launcher saw it too: " + std::string(badges()[static_cast<size_t>(badge_at(k))].name) + " is witnessed now."), g_card_news = true, saved = 0;

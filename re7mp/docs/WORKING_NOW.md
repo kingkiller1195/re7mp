@@ -4,11 +4,15 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude G | 30 Dec | Badges for RE8 in the launcher (`rank_card.hpp`, `gui_card.inl`, `gui_win.cpp`, `tools/make_badges.py`) | 13.142 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+### 30 Dec, Claude G: 13.142 pushed, NOT released: five badges for RE8. START HERE
+- HANDOFF_NOTES, 13.142. **Next:** an evening in RE8 with RE8-coop 0.8.4 and the launcher open on both PCs.
+- **Asked by the owner, 30 Dec, not begun: the launcher's look, "to not look so cartoonish".** Only the badges have the new look (13.141). First ideas: the handwriting font (Segoe Print) on tapes and menu, the flat coloured tapes and stripes, the thick orange start button. Show the owner pictures to choose from first, as with the badges.
+- Next free: 13.143, alpha 97 (ask). Message kinds: as below.
 
 ### 29 Dec, Claude F (cloud session, no PC): 13.141 = v0.13 alpha 96 (the owner said to release it): the badges as molded medallions. START HERE
 - HANDOFF_NOTES, 13.141. **Next:** a look at them on real Windows.

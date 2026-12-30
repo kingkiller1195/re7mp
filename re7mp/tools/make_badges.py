@@ -2,7 +2,7 @@
 """(13.141) THE BADGES' PICTURES: old struck medallions with the black mold growing over them (the owner chose this look: "the molded look the best"). All of it is drawn here (shapes, noise, light): no picture
 of the game is used.
 
-    python3 tools/make_badges.py            writes data/badges/re7.png (goes into the launcher, src/app.rc 301) and docs/badges/re8.png (the ideas for RE8, not in the launcher). About a minute.
+    python3 tools/make_badges.py            writes data/badges/re7.png (goes into the launcher, src/app.rc 301) and data/badges/re8.png (13.142: Resident Evil 8, src/app.rc 302). About a minute.
 
 Needs numpy, scipy, Pillow and the font DejaVu Serif Bold. A sheet has 4 badges in a row, each CELL x CELL pixels with see-through corners, in the order of badges() in src/rank_card.hpp: a new badge goes to
 the end of both lists. draw_medal (src/gui_card.inl) shrinks them, and makes the grey one (not earned) and the green tick (witnessed) itself.
@@ -335,7 +335,7 @@ if __name__ == "__main__":
     import multiprocessing as mp
     root = pathlib.Path(__file__).resolve().parent.parent
     with mp.Pool(min(4, mp.cpu_count())) as pool: done = pool.map(one, RE7_SHEET + RE8_SHEET)
-    for file, first, count in (("data/badges/re7.png", 0, len(RE7_SHEET)), ("docs/badges/re8.png", len(RE7_SHEET), len(RE8_SHEET))):
+    for file, first, count in (("data/badges/re7.png", 0, len(RE7_SHEET)), ("data/badges/re8.png", len(RE7_SHEET), len(RE8_SHEET))):
         sheet = Image.new("RGBA", (4 * CELL, (count + 3) // 4 * CELL))
         for i in range(count): sheet.paste(done[first + i], (i % 4 * CELL, i // 4 * CELL))
         (root / file).parent.mkdir(parents=True, exist_ok=True)

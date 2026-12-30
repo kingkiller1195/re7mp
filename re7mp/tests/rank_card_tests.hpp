@@ -21,7 +21,90 @@ struct CardPlay {
     void restart() { std::string t = card_file_text(c); c = RankCard{}; parse_card_file(t, c); }  // the launcher closed and opened
 };
 
+// (13.142) Resident Evil 8 played in front of the launcher: the file of croissant's mod as it writes it, every 10 s, and one look a second
+struct VillagePlay {
+    RankCard c;
+    std::map<std::string, double> together;
+    std::string events, got, chapter;
+    std::vector<std::string> why;
+    double t = 1000, run = 77, beat = 1, difficulty = 1948795948.0;
+    int n = 0;
+    bool game = true, open = true;
+    std::string file() const {
+        std::string s = "{\"format\":1,\"mod\":\"0.8.4\",\"run\":" + std::to_string((long long)run) + ",\"beat\":" + std::to_string((long long)beat) + ",\"t\":5,\"friends\":1,\"playing\":true,\"chapter\":\"" + chapter + "\",\"difficulty\":" + std::to_string((long long)difficulty) + ",\"together\":{";
+        for (const auto& x : together) s += (s.back() == '{' ? "\"" : ",\"") + x.first + "\":" + std::to_string((long long)x.second);
+        return s + "},\"alone\":{},\"events\":[" + events + "]}";
+    }
+    void look() {
+        if (!open) return;
+        Re8Facts f;
+        read_re8_facts(file(), f);
+        bool news = false;
+        for (const auto& k : c.watch_re8(f, t, game, "2026-12-30", news, &why)) got += k + " ";
+    }
+    void play(const std::string& ch, double seconds, bool with = true) { chapter = ch; for (double s = 0; s < seconds; s += 10) { t += 10, beat += 1; if (with) together[ch] += 10; look(); } }
+    void story(int chapters, double each) { static const char* k[] = {"Chapter2_1", "Chapter2_2", "Chapter2_3", "Chapter2_5", "Chapter2_7", "Chapter3_1", "Chapter3_2"}; for (int i = 7 - chapters; i < 7; ++i) play(k[i], each); }
+    void done(const std::string& what, int friends = 1, int seen = 0, const std::string& more = "", double with_s = 600) {
+        events += (events.empty() ? "" : ",") + ("{\"n\":" + std::to_string(++n)) + ",\"t\":" + std::to_string((long long)t) + ",\"what\":\"" + what + "\",\"seen\":" + std::to_string(seen) + ",\"friends\":" + std::to_string(friends) + ",\"together_s\":" + std::to_string((long long)with_s) + more + "}";
+        t += 1, beat += 1, look();
+    }
+    void over() { done("story", 1, 0, ",\"difficulty\":" + std::to_string((long long)difficulty)); }
+};
+static void test_village_badges() {
+    const double hard = 4054003385.0, vos = 3214231311.0;
+    const auto won = [](double d) { VillagePlay p; p.difficulty = d; p.look(); p.story(7, 600); p.over(); return p.got; };
+    CHECK(won(1948795948.0) == "vfin " && won(0) == "vfin " && won(hard) == "vfin vhard " && won(vos) == "vfin vhard vos ");
+    { VillagePlay p; p.look(); p.story(2, 3000); p.over(); CHECK(p.got.empty() && p.why.size() == 1); }             // joined for the last two chapters
+    { VillagePlay p; p.look(); p.story(7, 100); p.over(); CHECK(p.got.empty()); }                                    // seven chapters in twelve minutes
+    { VillagePlay p; p.look(); p.story(7, 600); p.done("story", 0); CHECK(p.got.empty() && p.why.size() == 1); }     // the friend had left
+    { VillagePlay p; p.story(7, 600); p.over(); p.c = RankCard{}; for (int i = 0; i < 50; ++i) p.t += 1, p.beat += 1, p.look(); CHECK(p.got == "vfin " && p.c.earned.empty()); }  // opened after the end: nothing
+    { VillagePlay p; p.game = false; p.story(7, 600); p.over(); CHECK(p.got.empty() && p.c.re8.empty()); }           // RE8 does not run: an old file
+    { VillagePlay p; p.look(); for (const char* k : {"Chapter2_1", "Chapter2_2", "Chapter2_3", "Chapter3_1", "Chapter3_2"}) p.together[k] = 90000; p.beat += 1, p.t += 1, p.look(); p.over(); CHECK(p.got.empty()); }  // numbers typed into the file
+    {   // easy until the last chapters, then Hardcore
+        VillagePlay p;
+        p.look(), p.story(7, 600), p.difficulty = hard, p.play("Chapter3_2", 600), p.over();
+        CHECK(p.got == "vfin ");
+    }
+    {   // over days: the launcher and RE8 started again; what was played without the launcher does not count
+        VillagePlay p;
+        p.difficulty = hard, p.look(), p.play("Chapter2_1", 900), p.play("Chapter2_2", 900);
+        std::string text = card_file_text(p.c);
+        p.c = RankCard{};
+        CHECK(parse_card_file(text, p.c) && p.c.re8.size() == 2 && p.c.re8["Chapter2_1"][1] > 800 && p.c.re8["Chapter2_1"][0] == 0);
+        p.run = 78, p.beat = 1, p.together.clear(), p.look();
+        p.open = false, p.play("Chapter2_3", 900), p.open = true, p.look();
+        p.play("Chapter2_5", 600), p.play("Chapter3_1", 600), p.play("Chapter3_2", 600), p.over();
+        CHECK(p.got == "vfin vhard ");
+    }
+    { VillagePlay p; p.look(); p.play("Chapter10_1", 800); p.play("Chapter10_2", 800); p.play("Chapter10_5", 800); p.done("rose"); CHECK(p.got == "vrose "); }
+    { VillagePlay p; p.look(); p.play("Chapter10_5", 3000); p.done("rose"); p.done("story"); CHECK(p.got.empty()); }
+    const std::string lost = ",\"stage\":3,\"rank\":\"C\",\"game_over\":true", fine = ",\"stage\":3,\"rank\":\"S\",\"game_over\":false";
+    { VillagePlay p; p.look(); p.done("mercenaries", 1, 0, lost); p.done("mercenaries", 0, 0, fine); p.done("mercenaries", 1, 0, fine, 20); p.done("mercenaries"); CHECK(p.got.empty()); p.done("mercenaries", 1, 0, fine); CHECK(p.got == "vmerc "); }
+    {   // the witness comes later; and not from a word that was meant for a finish shortly before
+        VillagePlay p;
+        p.look(), p.done("mercenaries", 1, 0, fine);
+        CHECK(p.c.confirmed.empty());
+        p.events.replace(p.events.find("\"seen\":0"), 8, "\"seen\":1"), p.beat += 1, p.look();
+        CHECK(p.c.confirmed.count("vmerc") == 1);
+        VillagePlay q;
+        q.look(), q.done("mercenaries", 0, 1, fine), q.done("mercenaries", 1, 1, fine);
+        CHECK(q.got == "vmerc " && q.c.confirmed.empty());
+    }
+    {   // half a file, a strange file: the watch goes on afterwards
+        VillagePlay p;
+        p.look(), p.story(7, 600);
+        Re8Facts f;
+        bool news = false;
+        CHECK(!read_re8_facts(p.file().substr(0, 90), f) && !read_re8_facts("", f) && !read_re8_facts("[]", f) && !read_re8_facts("{\"format\":2,\"run\":1,\"beat\":1}", f) && !f.ok);
+        CHECK(read_re8_facts("{\"format\":1,\"run\":1,\"beat\":1,\"together\":[],\"events\":{},\"difficulty\":\"x\"}", f) && f.events.empty());
+        CHECK(p.c.watch_re8(Re8Facts{}, p.t, true, "x", news).empty() && !news);
+        p.over();
+        CHECK(p.got == "vfin ");
+    }
+}
+
 static void test_rank_card(const fs::path& tmp) {
+    test_village_badges();
     // the badges, earned in front of the launcher
     const auto won = [](int rank, int diff) { CardPlay p; p.run(0, 8, rank, diff); return p.got.substr(p.got.find("fin")); };
     CHECK(won(0, 0) == "fin " && won(1, 0) == "fin two " && won(2, 2) == "fin two ");
@@ -84,7 +167,7 @@ static void test_rank_card(const fs::path& tmp) {
         p.go();
         CHECK(p.got == "h1 h10 h50 h100 ");
         for (const auto& b : badges()) p.c.earned[b.key] = "x";
-        CHECK(p.c.points() == 39 && rank_of(p.c.points()) == 4);
+        CHECK(p.c.points() == 49 && rank_of(p.c.points()) == 4);
     }
     {   // the witness: only what ended in front of this launcher, and only for half an hour
         CardPlay p;
@@ -137,7 +220,7 @@ static void test_rank_card(const fs::path& tmp) {
     for (int i = 0; i < 30; ++i) wide += "\xF0\x9F\x93\xBC";
     CHECK(clean_tape_line(wide).size() == kTapeLineBytes);
     // the line for the others: the longest there can be still fits into a message
-    c.together_s = 9.0e9, c.round = 100000, c.worn = {"h100", "h50", "e26"}, c.confirmed = {"h100", "h50", "e26"};
+    c.together_s = 9.0e9, c.round = 100000, c.worn = {"vrose", "vhard", "vmerc"}, c.confirmed = {"vrose", "vhard", "vmerc"};  // (13.142: the longest keys)
     for (const auto& b : badges()) c.earned[b.key] = "x";
     c.tape = {0x1B2A24, 0xE4EFD8, 0x3E9B63, 0x8B3A2E, clean_tape_line(wide), 6, 9, "zoe_infected"};
     const std::string text = card_text(18446744073709551615ull, c.shown());
