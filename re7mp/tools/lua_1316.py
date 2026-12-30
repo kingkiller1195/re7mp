@@ -36,7 +36,7 @@ player = go("Pl0000", false, true, { arm, cam, other }) PL = player function pla
 ''')
 i = src.index("\nCFG.dw.ghost = {") + 1
 L.execute(src[i:src.index("\n\n", i)])
-for h in ("ghost_each(player, fn)", "hide_body(now)", "show_body()", "ghost_install()", "restart_asked(now, why)", "whole(why)", "restart_tick(now)", "go_dead(why)", "stop(why)", "remote_dead(now)"):
+for h in ("ghost_each(player, fn)", "hide_body(now)", "show_body()", "ghost_install()", "restart_asked(now, why)", "whole(why)", "restart_tick(now)", "by_round()", "go_dead(why)", "stop(why)", "remote_dead(now)"):
     L.execute(fn("function CFG.dw." + h))
 L.execute(fn("function H.address_of(obj)").replace('type(a) == "number"', "a") + fn("function H.reset_down(why, silent)") + fn("function pstat.bleed_out(now)"))
 g = L.globals(); D = g.CFG.dw
