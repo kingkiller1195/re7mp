@@ -69417,6 +69417,7 @@ function V.dealt(m) -- the game has just shuffled
     V.deal, V.moves, V.done, V.hold, V.item, V.turned, V.stock_n = V.deal + 1, {}, 0, nil, nil, nil, nil
     local d = V.deck(V.seed, V.game, V.deal)
     local mine, his = V.host() and 1 or 3, V.host() and 3 or 1
+    V.common = d -- (as both games have it; `order` begins with HIS cards and so is not the same in the two)
     V.order = { d[his], d[his + 1], d[mine], d[mine + 1] }
     for i = 5, 11 do V.order[i] = d[i] end
     for i, c in ipairs(list_elements(m:get_field("CardList"))) do c:set_field("Number", V.order[i]) end
@@ -69425,9 +69426,9 @@ function V.dealt(m) -- the game has just shuffled
     V.say(string.format("game %d deal %d: I %d %d, he %d %d, %s", V.game, V.deal, V.order[3], V.order[4], V.order[1], V.order[2], V.first and "I begin" or "he begins"))
 end
 function V.sort_stock(m)
-    if not V.order then return end
+    if not V.common then return end
     local at, cards, t = {}, list_elements(m:get_field("StockCardList")), {}
-    for i, n in ipairs(V.order) do at[n] = i end
+    for i, n in ipairs(V.common) do at[n] = i end
     for i, c in ipairs(cards) do t[i] = tonumber(c:get_field("Number")) end
     table.sort(t, function(a, b) return at[a] < at[b] end)
     for i, c in ipairs(cards) do c:set_field("Number", t[i]) end
@@ -69456,9 +69457,11 @@ function V.next_game() -- behind the black screen
     local g, m = V.man(), V.master()
     if V.dead == "he" then V.points.me = V.points.me + 1 pcall(V.badge, m, "o", "they") else V.points.they = V.points.they + 1 end
     V.say(V.dead .. " lost the game, points " .. V.points.me .. " : " .. V.points.they)
+    if V.trap() == 2 then V.lens_until = os.clock() + 8 end
     V.old = { key = V.key(), moves = V.moves }
     V.game, V.deal, V.moves, V.done, V.dead, V.n.games = V.game + 1, 0, {}, 0, nil, V.n.games + 1
     local now_trap = tonumber(m:get_field("BetType"))
+    V.lap = nil
     if V.trap() ~= now_trap then
         -- (13.157) THE SAW. Survival has a table for fingers and one for electricity; READ in re7.exe: the electric one plays for the saw as well when its BetType says so (7 steps to each side, one saw between the two)
         if now_trap == 2 then m:set_field("BetType", 1) end -- (the game looks a table up by this number)
@@ -69467,6 +69470,7 @@ function V.next_game() -- behind the black screen
         m = V.master()
         if V.trap() == 2 then m:set_field("BetType", 2) end
         m:call("setTortureLvMinMax")
+        if V.trap() == 2 then pcall(V.saw_home, g) end
         for _, f in ipairs(list_elements(scene_object():call("findComponents(System.Type)", sdk.typeof("via.fsm.Fsm"))) or {}) do -- (the machines that belong to a trap)
             pcall(function()
                 local go = f:call("get_GameObject")
@@ -69502,6 +69506,87 @@ function V.show_machines(g)
         local go = x and x:call("get_GameObject")
         local on = ty == V.trap()
         if go and go:call("get_DrawSelf") ~= on then go:call("set_UpdateSelf", on) go:call("set_DrawSelf", on) end
+    end
+    -- (13.157, the owner: "the hands are still there", then "the hand doesnt exist and hoffmans hand is still on the table") THE HANDS AT THE SAW lie in no machine: both men have them in their lap. Mine is out of sight
+    -- there (first person: only not drawn); his arm is bent by the game's own two-bone solver (V.lap_draw). Both are back for the scenes in which the saw takes somebody.
+    local lap = V.trap() == 2 and V.dead == nil
+    local arm = g:get_field("NowMaster"):get_field("PlayerArmMesh")
+    if arm and arm:call("get_Enabled") == lap then arm:call("set_Enabled", not lap) end
+    local ik
+    for _, c in ipairs(lap and list_elements(scene_object():call("findComponents(System.Type)", sdk.typeof("app.IK2Bone"))) or {}) do
+        local go = c:call("get_GameObject")
+        local body = go:call("get_Name") == "IKHandR" and go:call("get_Transform"):call("get_Parent")
+        body = body and body:call("get_GameObject")
+        if body and tostring(body:call("get_Name")):find("^Em98") and body:call("get_DrawSelf") then ik = c end
+    end
+    V.lap = ik
+end
+-- just before the picture (a joint written earlier is written over by the animation). SEEN: his hand 52.88 0.43 -> 52.62 0.10, under the edge of the table
+function V.lap_draw()
+    local c = V.lap
+    if not (c and V.on and V.dead == nil) then return end
+    local ok, e = pcall(function()
+        if c:call("get_Valid") == false then V.lap = nil return end
+        local at = V.master():get_field("BankerHandIKPos")
+        c:get_field("_TargetGameObject"):call("get_Transform"):call("set_Position", Vector3f.new(at.x - 0.26, at.y - 0.33, at.z))
+        c:set_field("TransitionPos", 1.0)
+        c:call("calc")
+        c:set_field("TransitionPos", 0.0)
+    end)
+    if not ok then V.lap = nil V.lap_error = V.lap_error or tostring(e) V.say("lap: " .. tostring(e)) end
+end
+if re.on_pre_application_entry then pcall(re.on_pre_application_entry, "PrepareRendering", function() V.lap_draw() end) end
+-- (13.157, the owner: "the clancy animation of him getting electrocuted and having a finger off is still playing when he loses, so we need the saw animations") THE SAW'S OWN SCENES. The Survival steps know the scenes
+-- of the fingers and the electricity only. READ in the story's saw round (17490): a lost round has no scene of the hand, the end is c07e25_40 (the saw takes me) and c07e25_41 (it takes him). SEEN in two copies.
+-- c07e25_36 is Clancy's fear (Card_Fear_Loop). The name is changed for the one call and put back.
+V.SAW_SCENES = { c07e25_10 = "c07e25_36", c07e25_11 = false, c07e25_12 = "c07e25_36", c07e25_21 = "c07e25_41", c07e25_20 = "c07e25_40" }
+function V.scene(a)
+    if V.trap() ~= 2 then return end
+    local act = sdk.to_managed_object(a[2])
+    local nm = act and act:get_field("GameEventName")
+    local id = nm and tostring(nm:get_field("Name")) or ""
+    local to = V.SAW_SCENES[id]
+    if to == nil then return end
+    if id == "c07e25_10" and V.dead == "me" then to = "c07e25_40" end
+    V.say("scene " .. id .. " -> " .. tostring(to or "none"))
+    if to == false then sdk.to_managed_object(a[3]):call("notifyActionEnd") return sdk.PreHookResult.SKIP_ORIGINAL end
+    V.renamed = { nm = nm, id = id }
+    nm:set_field("Name", managed_string(to))
+end
+function V.scene_after()
+    local x = V.renamed
+    V.renamed = nil
+    if x then x.nm:set_field("Name", managed_string(x.id)) end
+end
+-- (13.157, the owner: "the game over menu isnt there but it still freezes the camera and blurs things out") AFTER THE SAW TOOK SOMEBODY. SEEN: no game over is set (flags, mode and death effects all untouched). The scene
+-- c07e25_40 turns the camera's second "post" slot on (sharp at 4 cm) and leaves it on, since the game thinks a game over follows, and the saw stays in its clip Card_Head_Breke, in front of the eyes. Off and out, for 8 s
+-- (the scene may still be running behind the black screen).
+function V.after_saw(now)
+    if now > V.lens_until then V.lens_until = nil return end
+    if now - (V.lens_at or 0) < 0.25 then return end
+    V.lens_at = now
+    local cam = sdk.get_primary_camera()
+    local dof = cam and cam:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("app.DOFController"))
+    local slot = dof and dof:get_field("PostControlData1")
+    if slot and slot:get_field("Enabled") then slot:set_field("Enabled", false) V.say("lens let go") end
+    local saw = V.man():call("get_sawMachine")
+    local mo = saw and saw:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("via.motion.Motion"))
+    local layer = mo and mo:call("getLayer", 0)
+    local node = layer and layer:call("get_HighestWeightMotionNode")
+    if node and tostring(node:call("get_MotionName")):find("Card_Head", 1, true) then
+        layer:call("clearMotionResource")
+        V.saw_home(V.man())
+        V.say("saw let go")
+    end
+end
+function V.saw_home(g) -- in the middle again, still, no blood of the last game on it
+    local s = g:call("get_sawMachine")
+    if not s then return end
+    s:call("set_sawPosReal", 0)
+    for _, f in ipairs({ "ArmPosOldGauge", "ArmPosNewGauge" }) do s:set_field(f, 0) end
+    for _, c in ipairs({ { "setArmPosition" }, { "stopLastEffect" } }) do
+        local ok, e = pcall(s.call, s, table.unpack(c))
+        if not ok then V.say("saw " .. c[1] .. ": " .. tostring(e)) end
     end
 end
 -- (the owner: "it keeps ejecting the player out of their seat upon a round finishing", "twina is above their seat") THE SEAT. Sitting is a scene of its own, c07e25_03. SEEN: after the scene in which the other man is
@@ -69586,6 +69671,10 @@ function V.step(now)
     if now - (V.look_at or -100) > 0.1 then
         V.look_at = now
         local ok1, e1 = pcall(V.show_machines, g)
+        if V.lens_until then
+            local ok3, e3 = pcall(V.after_saw, now)
+            if not ok3 then V.say("after the saw: " .. tostring(e3)) V.lens_until = nil end
+        end
         local ok2, e2 = true, nil
         if V.deal > 0 then ok2, e2 = pcall(V.keep_seat, now) end -- (not while the tape begins)
         if not (ok1 and ok2) then V.n.errors, V.last_error = V.n.errors + 1, "seat: " .. tostring(e1 or e2):sub(1, 160) end
@@ -69656,6 +69745,7 @@ function V.install() -- only when somebody sits down for the first time
         if not V.ready(os.clock()) and V.deal == 0 then V.wait_deal = true return SKIP end -- (the step stands until it was run: nobody is dealt cards alone)
     end)
     hook("app.CardGametmp13.CardGameDrawKillCountProductionFsmAction", "start", function(a) sdk.to_managed_object(a[2]):set_field("IsDraw", false) end) -- (the owner: "get rid o the remaining opponents")
+    hook("app.fsm.GameEventSet", "start", V.scene, V.scene_after)
     hook(MA, "shuffle", me, function() V.dealt(V.m) end)
     hook(MA, "setResult", me, function() V.result(V.m) end)
     hook(F .. "CardGameBankerCheckTakeCard", "start", function() V.hold = os.clock() return SKIP end)
