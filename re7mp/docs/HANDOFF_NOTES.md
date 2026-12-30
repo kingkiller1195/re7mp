@@ -1,5 +1,18 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.144 (30 Dec 2026): the dark look on every page but Resident Evil 8's
+
+NOT released. Launcher only (the script has nothing but its build number). The owner, on 13.143: "Do the other pages ... Character, Balancing, Rules, Saves, Settings and BioRand the same look, unreleased".
+
+- **`ui_theme::mold_page`: every page but 2.** The log has it too (it opens from every page). Resident Evil 8 keeps its old books; it was not in the owner's list. The sun and moon are only on that page now, and the light theme changes only that page.
+- **Taken out:** the evidence tapes of the menu, the camcorder heading, the old tabs. Nothing used them any more. The cassettes on the Cassette tab stay.
+- **Character:** the photo is graded as on a player's card (`player_photo`), a red strip under it, the chosen row in red paint.
+- **Text boxes (an old fault, since 13.108):** a text box throws the style WS_BORDER away, and `shell_child_proc` knew the boxes by it. So its code never ran for them: the text stood at the top, the frame never took the accent colour. Known by class now; the frame is ours.
+- **Windows that open over ours** (list of saves, friend picker): dark buttons, scroll bars and list head (`dark_popup`). A button in such a window took a piece of the main window's picture in 13.143 (`copy_backdrop` asks whose window it is now).
+- **Tests:** card, lobby, installer, BioRand and colours, the three script checks. 150 page changes: no lost GDI objects.
+- **SEEN** in the preview on real Windows at 100 %: every page and tab, a character, the list of saves, 1700 x 1000, light theme.
+- **NOT tried:** the friend picker (needs Steam), typing into the boxes by hand, a BioRand seed's progress bars in this look, and all that 13.143 lists: two real launchers, scaling over 100 %, Linux.
+
 ## 13.143 (30 Dec 2026): a dark, gritty look for Play, the rank card and a player's profile
 
 NOT released. Launcher only (the script has nothing but its build number). The owner: the launcher should "not look so cartoonish", "gritty and detailed"; of three drawn looks the third, "without as much rust and go for more mold look", then "reduce slightly as its a bit overdesigned"; "I like the mold on rank", and "being able to see all of someones profile details like how many hours on re7, rank and what achievements they have". They asked for these three pages first: **the other pages keep the evidence tapes until these are liked.**

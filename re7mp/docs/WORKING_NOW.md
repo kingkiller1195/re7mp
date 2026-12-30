@@ -4,15 +4,18 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude G | 30 Dec | The launcher's dark look on the other pages (`gui_look.inl`, `gui_mold.inl`, `gui_win.cpp`, `ui_theme.hpp`) | 13.144 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
+### 30 Dec, Claude G: 13.144 pushed, NOT released: the dark look on every page but Resident Evil 8's. START HERE
+- HANDOFF_NOTES, 13.144 and 13.143. **Next:** the owner tries it; two real launchers look at each other's profile; then alpha 97 with 13.142 to 13.144, on the owner's word.
+- Next free: 13.145, alpha 97 (ask), launcher message 65013. Script message kinds: as below.
+
 ### 30 Dec, Claude G: 13.143 pushed, NOT released: the launcher's dark look on Play, Rank card and the player profile. START HERE
 - HANDOFF_NOTES, 13.143. **Next:** the owner tries it; two real launchers look at each other's profile; then the other pages in the same look, if the owner likes it.
-- Next free: 13.144, alpha 97 (ask), launcher message 65013. Script message kinds: as below.
+- (next free: above)
 
 ### 30 Dec, Claude G: 13.142 pushed, NOT released: five badges for RE8. START HERE
 - HANDOFF_NOTES, 13.142. **Next:** an evening in RE8 with RE8-coop 0.8.4 and the launcher open on both PCs.

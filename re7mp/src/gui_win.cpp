@@ -1098,6 +1098,30 @@ void update_enabled();
 //   Use this friend       only puts their ID in the box (as the old menu did); a double-click does the same.
 COLORREF rgb_of(uint32_t c);
 void set_dark_title_bar(HWND h, bool dark);
+// (13.144) The windows that open over ours: dark buttons and scroll bars, and the head of a list (Windows has a dark one, but writes on it in black: the colour of its words is ours).
+bool dark_now();
+void set_theme_of(HWND h, const wchar_t* name, const wchar_t* ids);
+BOOL CALLBACK theme_child_proc(HWND child, LPARAM);
+WNDPROC g_list_proc = nullptr;
+LRESULT CALLBACK list_head_proc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
+    if (msg == WM_NOTIFY && dark_now()) {
+        const auto* n = reinterpret_cast<const NMHDR*>(lp);
+        if (n->code == static_cast<UINT>(NM_CUSTOMDRAW) && n->hwndFrom == reinterpret_cast<HWND>(SendMessageW(hw, LVM_GETHEADER, 0, 0))) {
+            const auto* c = reinterpret_cast<const NMCUSTOMDRAW*>(lp);
+            if (c->dwDrawStage == CDDS_PREPAINT) return CDRF_NOTIFYITEMDRAW;
+            if (c->dwDrawStage == CDDS_ITEMPREPAINT) { SetTextColor(c->hdc, RGB(0xED, 0xE8, 0xDE)); return CDRF_DODEFAULT; }
+        }
+    }
+    return CallWindowProcW(g_list_proc, hw, msg, wp, lp);
+}
+void dark_popup(HWND wnd, HWND list) {
+    EnumChildWindows(wnd, theme_child_proc, 0);
+    if (!list || !dark_now()) return;
+    set_theme_of(list, L"DarkMode_Explorer", nullptr);
+    set_theme_of(reinterpret_cast<HWND>(SendMessageW(list, LVM_GETHEADER, 0, 0)), L"DarkMode_ItemsView", nullptr);
+    g_list_proc = reinterpret_cast<WNDPROC>(SetWindowLongPtrW(list, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(list_head_proc)));
+}
+
 struct FriendPicker {
     HWND wnd = nullptr, search = nullptr, list = nullptr, invite = nullptr, use = nullptr;
     std::vector<SteamFriendInfo> all;
@@ -1384,6 +1408,7 @@ void show_friend_picker(const std::vector<SteamFriendInfo>& list) {
     g_fp.invite = child(L"BUTTON", L"Invite through Steam", BS_DEFPUSHBUTTON | WS_TABSTOP, 0, 12, 484, 160, 30, 203);
     g_fp.use = child(L"BUTTON", L"Use this friend", BS_PUSHBUTTON | WS_TABSTOP, 0, 180, 484, 140, 30, 204);
     child(L"BUTTON", L"Close", BS_PUSHBUTTON | WS_TABSTOP, 0, 328, 484, 94, 30, 205);
+    dark_popup(g_fp.wnd, nullptr);  // (13.144)
     fp_fill();
     EnableWindow(g.hwnd, FALSE);
     ShowWindow(g_fp.wnd, SW_SHOW);
@@ -2083,9 +2108,8 @@ std::wstring re8_dir_text();  // (13.142) for card_tick
 
 // The tabs and the BioRand menu: a rounded box (the same corner as the system's own buttons, 4 px, drawn smooth) with a 1 px edge, then the label.
 void draw_owner_button(const DRAWITEMSTRUCT* d) {
-    const ui_theme::Palette pal = pal_now();
     if (d->CtlID == IDC_THEME) {
-        draw_theme_toggle(d, pal);
+        draw_theme_toggle(d, pal_now());
         return;
     }
     const int own = static_cast<int>(d->CtlID);  // (13.108)
@@ -2096,40 +2120,10 @@ void draw_owner_button(const DRAWITEMSTRUCT* d) {
     const bool card_tab = own == IDC_CARD_TAB1 || own == IDC_CARD_TAB2 || own == IDC_CARD_TAB3 || own == IDC_CARD_TAB4 || own == IDC_CARD_TAB5;
     const bool bal_tab = card_tab || d->CtlID == IDC_BAL_TAB_PRESETS || d->CtlID == IDC_BAL_TAB_ADV || d->CtlID == IDC_BAL_TAB_BOSS || d->CtlID == IDC_BAL_TAB_SUP || d->CtlID == IDC_BAL_TAB_DLC;  // (13.55)
     if (!bal_tab) return draw_plain_button(d);
-    if (card_tab) {  // (13.143)
-        wchar_t words[64] = {};
-        GetWindowTextW(d->hwndItem, words, 63);
-        const int its = own == IDC_CARD_TAB2 ? kPageTape : own == IDC_CARD_TAB4 ? kPagePics : own == IDC_CARD_TAB5 ? kPageCard8 : own == IDC_CARD_TAB3 ? kPageExtras : kPageCard;
-        return draw_buffered(d, [&](HDC dc, int w, int h) { draw_button_mold(dc, d, w, h, words, g.page == its); });
-    }
-    const bool tab = d->CtlID == IDC_TAB_RE7 || d->CtlID == IDC_TAB_RE8 || d->CtlID == IDC_TAB_BIORAND || bal_tab;
-    const int tab_page = card_tab ? (own == IDC_CARD_TAB2 ? kPageTape : own == IDC_CARD_TAB4 ? kPagePics : own == IDC_CARD_TAB5 ? kPageCard8 : own == IDC_CARD_TAB3 ? kPageExtras : kPageCard) : bal_tab ? (d->CtlID == IDC_BAL_TAB_ADV ? kPageBalAdvanced : d->CtlID == IDC_BAL_TAB_BOSS ? kPageBalBosses : d->CtlID == IDC_BAL_TAB_SUP ? kPageBalSupplies : d->CtlID == IDC_BAL_TAB_DLC ? kPageBalDlcs : kPageBalPresets) : d->CtlID == IDC_TAB_RE8 ? 2 : d->CtlID == IDC_TAB_BIORAND ? 3 : 1;
-    const ui_theme::Game game = ui_theme::game_of_page(tab_page);
-    const bool shown = tab && g.page == tab_page;
-    const bool red = game == ui_theme::Game::BioRand;  // the BioRand menu: red when shown, a red frame when not
-    uint32_t bg = shown ? ui_theme::accent_of(pal, game) : pal.panel;
-    const uint32_t fg = shown ? (red ? pal.on_biorand : pal.on_accent) : pal.text;
-    if ((d->itemState & ODS_SELECTED) && !shown) bg = pal.border;  // while the mouse button is down on it
-    const uint32_t edge = shown ? bg : (red ? pal.accent_biorand : pal.border);
-    const int w = d->rcItem.right - d->rcItem.left, h = d->rcItem.bottom - d->rcItem.top;
-    const int rad = std::max(2, S(4));
-    draw_smooth(d->hDC, d->rcItem.left, d->rcItem.top, w, h, pal.window, [&](HDC big, int k) {
-        fill_round(big, 0, 0, w * k, h * k, 2 * rad * k, edge);
-        if (edge != bg) fill_round(big, k, k, (w - 1) * k, (h - 1) * k, 2 * (rad - 1) * k, bg);
-    });
-    wchar_t text[128] = {};
-    GetWindowTextW(d->hwndItem, text, 127);
-    RECT tr = d->rcItem;
-    SetBkMode(d->hDC, TRANSPARENT);
-    SetTextColor(d->hDC, rgb_of(fg));
-    HGDIOBJ old = SelectObject(d->hDC, g.font);
-    DrawTextW(d->hDC, text, -1, &tr, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-    SelectObject(d->hDC, old);
-    if (d->itemState & ODS_FOCUS) {
-        RECT fr = d->rcItem;
-        InflateRect(&fr, -3, -3);
-        DrawFocusRect(d->hDC, &fr);
-    }
+    const int tab_page = card_tab ? (own == IDC_CARD_TAB2 ? kPageTape : own == IDC_CARD_TAB4 ? kPagePics : own == IDC_CARD_TAB5 ? kPageCard8 : own == IDC_CARD_TAB3 ? kPageExtras : kPageCard) : (d->CtlID == IDC_BAL_TAB_ADV ? kPageBalAdvanced : d->CtlID == IDC_BAL_TAB_BOSS ? kPageBalBosses : d->CtlID == IDC_BAL_TAB_SUP ? kPageBalSupplies : d->CtlID == IDC_BAL_TAB_DLC ? kPageBalDlcs : kPageBalPresets);
+    wchar_t words[64] = {};
+    GetWindowTextW(d->hwndItem, words, 63);
+    draw_buffered(d, [&](HDC dc, int w, int h) { draw_button_mold(dc, d, w, h, words, g.page == tab_page); });  // (13.143, 13.144)
 }
 
 // ---- (13.66) the progress bar (progress_bar.hpp): an owner-drawn label. Its text is inside the bar; a view without a bar is a plain line, so one control can be either.
@@ -2855,6 +2849,7 @@ int save_window(const wchar_t* text, std::vector<SaveLine>& lines, bool ticks, c
     }
     child(L"BUTTON", first, BS_PUSHBUTTON | WS_TABSTOP, 0, 12, 426, 250, 30, 301);
     child(L"BUTTON", second, BS_PUSHBUTTON | WS_TABSTOP, 0, 372, 426, 116, 30, 302);
+    dark_popup(g_sw.wnd, g_sw.list);  // (13.144)
     EnableWindow(g.hwnd, FALSE);
     ShowWindow(g_sw.wnd, SW_SHOW);
     SetFocus(g_sw.list);
@@ -5864,11 +5859,13 @@ HWND make(const wchar_t* cls, const wchar_t* text, DWORD style, DWORD ex, int x,
     const bool plain = lstrcmpiW(cls, L"BUTTON") == 0 && ((style & 0xF) == BS_PUSHBUTTON || (style & 0xF) == BS_DEFPUSHBUTTON);  // (13.108) drawn by us
     if (plain) style = (style & ~static_cast<DWORD>(0xF)) | BS_OWNERDRAW;
     const bool boxy = lstrcmpiW(cls, L"EDIT") == 0 || id == IDC_CHAR_LIST;
-    if (boxy) ex &= ~static_cast<DWORD>(WS_EX_CLIENTEDGE), style |= WS_BORDER;
+    if (boxy) ex &= ~static_cast<DWORD>(WS_EX_CLIENTEDGE);
+    if (id == IDC_CHAR_LIST) style |= WS_BORDER;  // (13.144: not for a text box, which would paint a second frame inside ours)
     HWND hw = CreateWindowExW(ex, cls, text, WS_CHILD | WS_VISIBLE | style, S(x), S(y + g_yoff), S(w), S(h), g.hwnd,
                               reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), g.inst, nullptr);
     if (hw) g_items.push_back(Item{hw, x, y + g_yoff, w, h, A_NONE, g_page_new});  // (12.31) relayout() and the tabs know every control
     if (hw && (boxy || (lstrcmpiW(cls, L"BUTTON") == 0 && (style & 0xF) == BS_OWNERDRAW))) install_shell_subclass(hw);
+    if (hw && boxy) SetWindowPos(hw, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);  // (13.144)
     if (hw && lstrcmpiW(cls, L"BUTTON") == 0) {  // (12.31) radio buttons and check boxes are painted by box_proc in dark mode
         const LONG_PTR t = style & 0xF;
         if (t == BS_AUTOCHECKBOX || t == BS_CHECKBOX || t == BS_AUTORADIOBUTTON || t == BS_RADIOBUTTON) install_box_subclass(hw);

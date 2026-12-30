@@ -125,19 +125,6 @@ struct Backdrop {
     int made = 0;  // (13.143) goes up with every new picture
 } g_bd;
 
-void paint_tape_backdrop(uint32_t* px, int w, int nav, int top, int head, int foot) {
-    for (int y = top; y < foot; ++y)  // the shelf behind the tapes
-        for (int x = 0; x < nav; ++x) px[y * w + x] = shade(0x17161A, static_cast<double>(noise_at(x, y)) / 40.0 - 3 - 7.0 * std::abs(x - nav / 2) / nav + (x >= nav - S(2) ? -14 : 0));
-    const int hh = head - top, track = top + hh * 72 / 100;  // the camcorder's screen
-    for (int y = top; y < head; ++y)
-        for (int x = nav; x < w; ++x) {
-            const double u = static_cast<double>(x - nav) / std::max(1, w - nav);
-            double v = 16 + 16 * soft_noise(u * 5, y / static_cast<double>(S(26))) + (noise_at(x / std::max(1, S(2)), y) - 128.0) / 26.0;
-            if ((y - top) % std::max(2, S(3)) == 0) v -= 9;  // scan lines
-            if (std::abs(y - track) < S(3)) v += noise_at(x / S(9), y) > 150 ? 34 : 7;  // the tracking line
-            px[y * w + x] = shade(0x04070E, v);
-        }
-}
 void paint_book_backdrop(uint32_t* px, int w, int nav, int top, int head, int foot) {
     for (int y = top; y < foot; ++y)  // cold stone
         for (int x = 0; x < nav; ++x) {
@@ -238,21 +225,16 @@ const Backdrop& backdrop() {
     fill_box(dc, 0, 0, w, h, pal.window);
     fill_box(dc, 0, 0, w, top, bar_colour());
     GdiFlush();
-    if (books()) paint_book_backdrop(g_bd.px, w, nav, top, head, foot);
-    else paint_tape_backdrop(g_bd.px, w, nav, top, head, foot);
+    paint_book_backdrop(g_bd.px, w, nav, top, head, foot);  // (from here on: Resident Evil 8)
     paint_heading_art(g_bd.px, w, nav, top, head);
-    if (books()) paint_snow(g_bd.px, w, nav, top, head);
+    paint_snow(g_bd.px, w, nav, top, head);
     // the title bar's words
     put_text(dc, g.font, bar_ink(), widen(ui_theme::app_title()) + L"  v" + widen(kReleaseVersion) + (g_demo ? L"   design preview" : L""), RECT{S(14), 0, w, top}, DT_LEFT | DT_VCENTER);
     // the heading
     const Heading t = heading_of(g.page);
     const RECT hr{S(shell::kX), top, w - S(250), head - S(2)};
-    HFONT hf = books() ? g_lf.book_head : g_lf.head;
-    if (!books()) {  // the colours of a worn tape do not quite meet
-        put_text(dc, g_lf.head, 0x7E2B2B, t.title, RECT{hr.left - S(2), hr.top, hr.right, hr.bottom}, DT_LEFT | DT_VCENTER);
-        put_text(dc, g_lf.head, 0x1F6470, t.title, RECT{hr.left + S(2), hr.top, hr.right, hr.bottom}, DT_LEFT | DT_VCENTER);
-    }
-    put_text(dc, hf, books() ? 0xEBD9A6 : 0xF3EFE2, t.title, hr, DT_LEFT | DT_VCENTER);
+    HFONT hf = g_lf.book_head;
+    put_text(dc, hf, 0xEBD9A6, t.title, hr, DT_LEFT | DT_VCENTER);
     SIZE sz{};
     HGDIOBJ of = SelectObject(dc, hf);
     GetTextExtentPoint32W(dc, t.title.c_str(), static_cast<int>(t.title.size()), &sz);
@@ -263,7 +245,8 @@ const Backdrop& backdrop() {
     GdiFlush();
     return g_bd;
 }
-void copy_backdrop(HDC to, HWND child, const RECT& rc) {
+void copy_backdrop(HDC to, HWND child, const RECT& rc) {  // what the page has behind this part of a control, put at the same place of `to`
+    if (GetAncestor(child, GA_ROOT) != g.hwnd) return fill_box(to, rc.left, rc.top, rc.right, rc.bottom, pal_now().window);  // (13.144) a window of its own (the friend picker, the list of saves): plain
     const Backdrop& b = backdrop();
     POINT at{rc.left, rc.top};
     MapWindowPoints(child, g.hwnd, &at, 1);
@@ -287,7 +270,7 @@ void draw_buffered(HDC to, const RECT& rc, Draw draw) {
 template <class Draw>
 void draw_buffered(const DRAWITEMSTRUCT* d, Draw draw) {  // (13.143) on what the page has there: its picture, or its plain colour
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
-        if (moldy()) {
+        if (moldy() && GetAncestor(d->hwndItem, GA_ROOT) == g.hwnd) {
             const Backdrop& b = backdrop();
             POINT at{d->rcItem.left, d->rcItem.top};
             MapWindowPoints(d->hwndItem, g.hwnd, &at, 1);
@@ -344,17 +327,14 @@ bool is_nav(int id) {
 }
 void draw_nav(const DRAWITEMSTRUCT* d) {
     const int id = static_cast<int>(d->CtlID);
-    const ui_theme::Palette pal = pal_now();
     const bool here = nav_here(id), hot = g_hot == d->hwndItem, small_one = id == IDC_BUG || id == IDC_DISCORD;
-    const uint32_t colour = id == IDC_TAB_BIORAND ? pal.accent_biorand : id == IDC_TAB_RE8 ? pal.accent_re8 : pal.accent_re7;
     wchar_t text[64] = {};
     GetWindowTextW(d->hwndItem, text, 63);
-    copy_backdrop(d->hDC, d->hwndItem, d->rcItem);
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
         copy_backdrop(dc, d->hwndItem, RECT{0, 0, w, h});
         if (moldy()) return draw_nav_mold(dc, d, w, h, text, here, small_one);  // (13.143)
         RECT tr{S(16), 0, w - S(6), h};
-        if (books() && !small_one) {  // an old book, seen from its back: leather, a rounded shine, gold bands; the chosen one is pulled out
+        if (!small_one) {  // an old book, seen from its back: leather, a rounded shine, gold bands; the chosen one is pulled out
             const int x = here ? S(12) : hot ? S(6) : 0, r = w - S(14) + x;
             const uint32_t leather = here ? 0x5B2F2A : id == IDC_TAB_BIORAND ? 0x47171B : 0x2A323D;
             for (int y = S(1); y < h - S(1); ++y) {
@@ -364,15 +344,6 @@ void draw_nav(const DRAWITEMSTRUCT* d) {
             for (const int at : {x + S(9), x + S(13), r - S(15), r - S(11)}) fill_box(dc, at, S(1), at + std::max(1, S(2)), h - S(1), here ? 0xE3BC5A : 0x9C8447);
             tr.left = x + S(24), tr.right = r - S(18);
             put_text(dc, g_lf.book, here ? 0xFAEBC4 : 0xD8C894, text, tr, DT_LEFT | DT_VCENTER);
-        } else if (!small_one) {  // a tape on the shelf, seen from its back; the chosen one is pulled out
-            const int x = here ? S(12) : hot ? S(6) : 0, r = w - S(14) + x;
-            fill_box(dc, x, S(1), r, h - S(1), 0x050506);
-            fill_box(dc, x, S(1), r, S(2), 0x3A3A40);
-            fill_box(dc, x + S(7), S(6), r - S(7), h - S(6), here ? 0xF1E9D2 : 0xC9C1AB);
-            fill_box(dc, x + S(7), S(6), x + S(15), h - S(6), colour);
-            for (int i = 0; i < 2; ++i) fill_box(dc, r - S(17) + i * S(4), S(6), r - S(15) + i * S(4), h - S(6), colour);
-            tr.left = x + S(22), tr.right = r - S(18);
-            put_text(dc, g_lf.nav, 0x1C1A17, text, tr, DT_LEFT | DT_VCENTER);
         } else {
             if (hot) fill_box(dc, 0, 0, w, h, 0x2A2620);
             put_text(dc, g.font, 0xE6DDCB, text, tr, DT_LEFT | DT_VCENTER);
@@ -412,7 +383,7 @@ struct { std::wstring text; uint32_t colour = 0; ULONGLONG since = 0; } g_state;
 void draw_state(const DRAWITEMSTRUCT* d) {
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
         copy_backdrop(dc, d->hwndItem, RECT{0, 0, w, h});
-        if (moldy()) {  // (13.143)
+        if (moldy()) {
             const int words = put_ink(dc, g_mf.bold, 0xEDE8DE, g_state.text, RECT{0, 0, w, h / 2}, DT_RIGHT | DT_VCENTER), r = S(3), cx = w - words - S(11), cy = h / 4 + 1;
             draw_smooth(dc, cx - r, cy - r, 2 * r, 2 * r, kSeeThrough, [&](HDC big, int k) { fill_ellipse(big, 0, 0, 2 * r * k, 2 * r * k, g_state.colour); });
             const ULONGLONG s = g.ui_running && g_state.since ? (GetTickCount64() - g_state.since) / 1000 : 0;
@@ -421,18 +392,7 @@ void draw_state(const DRAWITEMSTRUCT* d) {
             put_ink(dc, g.font, 0xA39D91, t, RECT{0, h / 2, w, h}, DT_RIGHT | DT_VCENTER);
             return;
         }
-        SIZE sz{};
-        HGDIOBJ of = SelectObject(dc, g_lf.mono);
-        GetTextExtentPoint32W(dc, g_state.text.c_str(), static_cast<int>(g_state.text.size()), &sz);
-        SelectObject(dc, of);
-        if (books()) return put_text(dc, g_lf.book, 0xEBE3CC, L"", RECT{0, 0, w, h}, DT_RIGHT | DT_VCENTER);  // (the RE7 session is not this page's)
-        put_text(dc, g_lf.mono, 0xF3EFE2, g_state.text, RECT{0, 0, w, h / 2}, DT_RIGHT | DT_VCENTER);
-        const int r = S(4), cx = w - sz.cx - S(14), cy = h / 4;
-        fill_ellipse(dc, cx - r, cy - r, cx + r + 1, cy + r + 1, g_state.colour);
-        const ULONGLONG s = g.ui_running && g_state.since ? (GetTickCount64() - g_state.since) / 1000 : 0;
-        wchar_t t[32];
-        swprintf_s(t, L"SP  %llu:%02llu:%02llu", s / 3600, s / 60 % 60, s % 60);
-        put_text(dc, g_lf.mono, 0xC2BCAC, t, RECT{0, h / 2, w, h}, DT_RIGHT | DT_VCENTER);
+        // (on Resident Evil 8's page nothing: the RE7 session is not that page's)
     });
 }
 
@@ -660,39 +620,24 @@ void draw_char_photo(const DRAWITEMSTRUCT* d) {
     if (all[at].locked) card.note = std::string("To be earned: ") + all[at].locked + ". Not in this version yet.";  // (13.116)
     static const BannerArt none;
     const BannerArt& art = key == "auto" ? none : portrait(key);
-    draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int full, int h) {
-        fill_box(dc, 0, 0, full, h, pal.window);
+    draw_buffered(d, [&](HDC dc, int full, int h) {
         const int text_h = S(204), ih = std::min(h - text_h, S(400)), w = std::min(full, std::max(S(340), ih * 5 / 4));
         if (ih < S(60)) return;
         if (art.ok()) {  // the picture fills the box; what does not fit is cut off (little at the top, where a face is)
-            const double k = std::min(static_cast<double>(art.w) / w, static_cast<double>(art.h) / ih);
-            const int sx = (art.w - static_cast<int>(w * k)) / 2, sy = static_cast<int>((art.h - ih * k) * photo_cut(key, art.w == 512 && art.h == 512));  // (13.139)
-            BITMAPINFO bi{};
-            bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-            bi.bmiHeader.biWidth = art.w;
-            bi.bmiHeader.biHeight = -art.h;
-            bi.bmiHeader.biPlanes = 1;
-            bi.bmiHeader.biBitCount = 32;
-            bi.bmiHeader.biCompression = BI_RGB;
-            SetStretchBltMode(dc, HALFTONE);
-            SetBrushOrgEx(dc, 0, 0, nullptr);
-            const int keep = SaveDC(dc);
-            IntersectClipRect(dc, 0, 0, w, ih);
-            StretchDIBits(dc, -static_cast<int>(sx / k), -static_cast<int>(sy / k), static_cast<int>(art.w / k), static_cast<int>(art.h / k), 0, 0, art.w, art.h, art.px.data(), &bi, DIB_RGB_COLORS, SRCCOPY);
-            RestoreDC(dc, keep);
+            lay(dc, 0, 0, player_photo(key, w, ih, 0, 100));  // (13.144) as on a player's card, without mold
         } else {
-            fill_box(dc, 0, 0, w, ih, pal.panel);
+            lay_shade(dc, 0, 0, w, ih, 0x050404, 150);
             const int side = std::min({ih - S(50), w - S(60), S(230)});
-            draw_smooth(dc, (w - side) / 2, (ih - side) / 2, side, side, pal.panel, [&](HDC big, int k) { draw_group(big, group, 0, 0, side * k / 100.0, pal.accent_re7, pal.panel); });
+            draw_smooth(dc, (w - side) / 2, (ih - side) / 2, side, side, kSeeThrough, [&](HDC big, int k) { draw_group(big, group, 0, 0, side * k / 100.0, 0x7D766B, 0x0B0A09); });
         }
-        fill_box(dc, 0, ih, w, ih + S(3), pal.accent_re7);
+        lay_red(dc, 0, ih, w, S(4));
         int y = ih + S(10);
-        put_text(dc, g_lf.start, pal.text, name, RECT{0, y, w, y + S(30)}, DT_LEFT | DT_VCENTER);
-        put_text(dc, g_lf.tiny, pal.muted, part, RECT{0, y + S(30), w, y + S(48)}, DT_LEFT | DT_VCENTER);
+        put_ink(dc, g_mf.big, 0xF1ECE2, name, RECT{0, y, w, y + S(30)}, DT_LEFT | DT_VCENTER);
+        put_ink(dc, g_mf.tiny, kMoldSoft, part, RECT{0, y + S(30), w, y + S(48)}, DT_LEFT | DT_VCENTER);
         y += S(58);
         for (const auto& row : {std::pair<const wchar_t*, std::string>{L"Others", card.others}, {L"You", card.you}, {L"Note", card.note}}) {
             if (row.second.empty()) continue;
-            put_text(dc, g.font, pal.accent_re7, row.first, RECT{0, y, S(52), y + S(18)}, DT_LEFT | DT_TOP);
+            put_ink(dc, g_mf.bold, kMoldInk, row.first, RECT{0, y, S(52), y + S(18)}, DT_LEFT | DT_TOP);
             y += std::max(S(18), put_lines(dc, g.font, pal.text, widen(row.second), RECT{S(56), y, w, h})) + S(6);
         }
     });
@@ -710,7 +655,10 @@ LRESULT CALLBACK shell_child_proc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
         if (g_hot == hw) g_hot = nullptr;
         return CallWindowProcW(orig, hw, msg, wp, lp);
     }
-    const bool button = (GetWindowLongPtrW(hw, GWL_STYLE) & WS_BORDER) == 0;
+    // (13.144) by its class: a text box throws the style WS_BORDER away and paints a frame of its own, so all of what is below for boxes never ran for them (the text stood at the top of the box)
+    wchar_t cls[16] = {};
+    GetClassNameW(hw, cls, 15);
+    const bool button = lstrcmpiW(cls, L"Button") == 0, edit = lstrcmpiW(cls, L"Edit") == 0;
     if (button) {
         if (msg == WM_ERASEBKGND) return 1;
         if (msg == WM_MOUSEMOVE && g_hot != hw) {
@@ -750,9 +698,11 @@ LRESULT CALLBACK shell_child_proc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
         return r;
     }
     const bool one_line = (GetWindowLongPtrW(hw, GWL_STYLE) & ES_MULTILINE) == 0 && GetDlgCtrlID(hw) != IDC_CHAR_LIST;
-    if (msg == WM_NCCALCSIZE && one_line) {  // the text in the middle of the box, not at its top
-        const LRESULT r = CallWindowProcW(orig, hw, msg, wp, lp);
+    if (msg == WM_NCCALCSIZE && edit) {  // the text in the middle of the box, not at its top
         RECT& in = wp ? reinterpret_cast<NCCALCSIZE_PARAMS*>(lp)->rgrc[0] : *reinterpret_cast<RECT*>(lp);
+        InflateRect(&in, -1, -1);  // our frame
+        const LRESULT r = CallWindowProcW(orig, hw, msg, wp, lp);
+        if (!one_line) return r;
         const int spare = (in.bottom - in.top - S(15)) / 2;
         if (spare > 0) in.top += spare, in.bottom -= spare;
         in.left += S(3);
@@ -968,10 +918,11 @@ void draw_char_row(const DRAWITEMSTRUCT* d) {
     wchar_t t[256] = {};
     if (SendMessageW(d->hwndItem, LB_GETTEXTLEN, d->itemID, 0) < 255) SendMessageW(d->hwndItem, LB_GETTEXT, d->itemID, reinterpret_cast<LPARAM>(t));
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
-        fill_box(dc, 0, 0, w, h, on ? pal.accent_re7 : static_cast<int>(d->itemID) == g_char_hot ? pal.panel : pal.edit_bg);
+        fill_box(dc, 0, 0, w, h, static_cast<int>(d->itemID) == g_char_hot ? pal.border : pal.edit_bg);
+        if (on) lay_red(dc, 0, 0, w, h);  // (13.144)
         const bool locked = d->itemID < character_choices().size() && character_choices()[d->itemID].locked != nullptr;  // (13.116)
-        put_text(dc, g.font, on ? pal.on_accent : locked ? pal.muted : pal.edit_text, t, RECT{S(10), 0, w - S(locked ? 60 : 6), h}, DT_LEFT | DT_VCENTER);
-        if (locked) put_text(dc, g_lf.tiny, on ? pal.on_accent : pal.muted, L"locked", RECT{w - S(56), 0, w - S(8), h}, DT_RIGHT | DT_VCENTER);
+        put_text(dc, g.font, on ? 0xFFFFFF : locked ? pal.muted : pal.edit_text, t, RECT{S(10), 0, w - S(locked ? 60 : 6), h}, DT_LEFT | DT_VCENTER);
+        if (locked) put_text(dc, g_lf.tiny, on ? 0xFFFFFF : pal.muted, L"locked", RECT{w - S(56), 0, w - S(8), h}, DT_RIGHT | DT_VCENTER);
     });
 }
 
