@@ -4,15 +4,18 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude G | 30 Dec | The red beret's name (`character.hpp`, `rank_card.hpp`, one label in `re7mp.lua`), large photos; then v0.13 alpha 97 | 13.146, alpha 97 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
+### 30 Dec, Claude G: 13.146 = v0.13 alpha 97, with 13.142 to 13.145 (the owner said to release it): the launcher's dark look, player profiles, RE8 badges. START HERE
+- HANDOFF_NOTES, 13.146 to 13.142. **Next:** a session of two on it: each other's profile, display scales over 100 %, an RE8 badge; then to tidy: the old palettes in `ui_theme.hpp`.
+- Next free: 13.147, alpha 98 (ask), launcher message 65013. Script message kinds: as below.
+
 ### 30 Dec, Claude G: 13.145 pushed, NOT released: the Resident Evil 8 page, winter and gold; the launcher is all in the dark look. START HERE
 - HANDOFF_NOTES, 13.145 to 13.143. **Next:** the owner tries it; two real launchers look at each other's profile; then alpha 97 with 13.142 to 13.145, on the owner's word.
-- Next free: 13.146, alpha 97 (ask), launcher message 65013. Script message kinds: as below.
+- (next free: above)
 
 ### 30 Dec, Claude G: 13.144 pushed, NOT released: the dark look on every page but Resident Evil 8's. START HERE
 - HANDOFF_NOTES, 13.144 and 13.143. **Next:** the owner tries it; two real launchers look at each other's profile; then alpha 97 with 13.142 to 13.144, on the owner's word.

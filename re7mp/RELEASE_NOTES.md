@@ -2,6 +2,34 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 97
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 97. Almost only the launcher changed: the game plays as in alpha 96. Seen in the launcher's preview, **not yet in a session with two real players**, so please tell us if something is off.
+
+**The launcher has a new, darker look**
+
+- **Every page is new:** worn paint, scratched metal and black mold for Resident Evil 7, frost and gold for Resident Evil 8. The buttons do what they did before.
+- **Players in the lobby are photos now**, not cassettes: the picture you chose under Rank card, Pictures, or else the character you play. The higher your rank, the more mold grows over the photo.
+- Your cassette's stripe colour is the band under your photo, your finish is painted on that band, and your sticker sits in the corner.
+- **There is no light mode any more**, and the sun and moon button is gone. The turning reels and the Steam pictures are gone from the lobby too.
+- Text sits in the middle of the text boxes, and pulling the window bigger or smaller is much smoother.
+
+**See a player's whole profile**
+
+- **Click a player in the lobby:** their hours on RE7, hours played together, best speedrun, furthest Endless Nightmare round, character, rank, and all of their achievements with the day they earned them.
+- You both need alpha 97 for all of it. From an older launcher you see only a part.
+
+**Badges for Resident Evil 8**
+
+- **Five new badges:** finish the story together, on Hardcore, on Village of Shadows, finish Shadows of Rose together, and clear a Mercenaries stage together.
+- They need Croissant's Resident Evil 8 co-op mod **0.8.4 or later**, and this launcher open while you play. Only what you play from now on counts. Nobody has earned one in a real game yet: tell us if one does not come.
+
+**Also changed**
+
+- **Character page:** "Man with a red beret" is the Headless Deputy now. That was never a beret.
+
+**Please try:** click each other in the lobby and compare what you see. If text is cut off, blurred or hard to read, send a picture and tell us your Windows display scale.
+
 ## v0.13 alpha 96
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 96. Only the launcher changed: the game plays as in alpha 95. Seen in the launcher's preview, not yet on a player's PC.

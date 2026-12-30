@@ -15,7 +15,7 @@ inline CharGroup char_group(const std::string& key) {
     if (in("jack marguerite lucas zoe joe zoe_infected eveline jack_saw")) return CharGroup::Family;
     if (in("alan crew crew_dirty")) return CharGroup::Ship;
     if (in("chris soldier")) return CharGroup::Soldiers;
-    if (in("deputy")) return CharGroup::Police;
+    if (in("deputy") || in("beret")) return CharGroup::Police;  // (13.146: beret = the deputy after the garage)
     if (in("molded molded_blade molded_fat")) return CharGroup::Molded;
     return CharGroup::Unknown;
 }

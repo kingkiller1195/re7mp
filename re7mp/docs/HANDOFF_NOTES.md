@@ -1,8 +1,18 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.146 (30 Dec 2026): the Headless Deputy; large photos
+
+Released as v0.13 alpha 97 with 13.142 to 13.145 (30 Dec, the owner: "this is deputy without head, after you change that then release").
+
+- **`beret` is no man with a red beret:** Em6500 is the deputy after the garage, the "beret" is the cut of the shovel. Label "Headless Deputy", group Police, "Headless" under Pictures. The key stays `beret` (it is saved and sent).
+- **Faint lines over a large photo (seen by the owner):** the mold's surface was smaller than the photo, and its middle row and column were repeated (`from_edges`). A larger photo takes the surface enlarged now (`player_photo`).
+- **SEEN** in the preview, with the launcher built by zig as the release is: the character at 1500 x 980, the lobby, Pictures, Resident Evil 8.
+- **NOT tried:** all that 13.142 to 13.145 list, above all two real launchers with each other's profile, and an RE8 badge in a real game.
+- **What to read next:** the first reports on alpha 97; text that is cut off at a display scale over 100 %.
+
 ## 13.145 (30 Dec 2026): the Resident Evil 8 page, winter and gold; no light mode any more
 
-NOT released. Launcher only (the script has nothing but its build number). The owner: "Do the re8 page next"; of four drawn looks D, winter and gold: "dial it back with the frost and snow for d, I like that one but is a bit much".
+Released in v0.13 alpha 97. Launcher only (the script has nothing but its build number). The owner: "Do the re8 page next"; of four drawn looks D, winter and gold: "dial it back with the frost and snow for d, I like that one but is a bit much".
 
 - **The page (`winter()`):** Steam's own Resident Evil 8 picture behind all of it, the wolf's eye beside the title; a thin edge of frost and a few flakes in place of the mold; gold paint in place of red; a trace of snow on Start. New surfaces: `frost`, `gold`, `goldbrush`, `rime` (tools/mold, resources 322 to 325).
 - **Start Resident Evil 8 is the big button** now, between Install / update and Releases page. What the buttons do has not changed.
@@ -13,7 +23,7 @@ NOT released. Launcher only (the script has nothing but its build number). The o
 
 ## 13.144 (30 Dec 2026): the dark look on every page but Resident Evil 8's
 
-NOT released. Launcher only (the script has nothing but its build number). The owner, on 13.143: "Do the other pages ... Character, Balancing, Rules, Saves, Settings and BioRand the same look, unreleased".
+Released in v0.13 alpha 97. Launcher only (the script has nothing but its build number). The owner, on 13.143: "Do the other pages ... Character, Balancing, Rules, Saves, Settings and BioRand the same look, unreleased".
 
 - **`ui_theme::mold_page`: every page but 2.** The log has it too (it opens from every page). Resident Evil 8 keeps its old books; it was not in the owner's list. The sun and moon are only on that page now, and the light theme changes only that page.
 - **Taken out:** the evidence tapes of the menu, the camcorder heading, the old tabs. Nothing used them any more. The cassettes on the Cassette tab stay.
@@ -26,7 +36,7 @@ NOT released. Launcher only (the script has nothing but its build number). The o
 
 ## 13.143 (30 Dec 2026): a dark, gritty look for Play, the rank card and a player's profile
 
-NOT released. Launcher only (the script has nothing but its build number). The owner: the launcher should "not look so cartoonish", "gritty and detailed"; of three drawn looks the third, "without as much rust and go for more mold look", then "reduce slightly as its a bit overdesigned"; "I like the mold on rank", and "being able to see all of someones profile details like how many hours on re7, rank and what achievements they have". They asked for these three pages first: **the other pages keep the evidence tapes until these are liked.**
+Released in v0.13 alpha 97. Launcher only (the script has nothing but its build number). The owner: the launcher should "not look so cartoonish", "gritty and detailed"; of three drawn looks the third, "without as much rust and go for more mold look", then "reduce slightly as its a bit overdesigned"; "I like the mold on rank", and "being able to see all of someones profile details like how many hours on re7, rank and what achievements they have". They asked for these three pages first: **the other pages keep the evidence tapes until these are liked.**
 
 - **Where:** `src/gui_mold.inl` (all of the drawing), `ui_theme::mold_page` (which pages), `palette_mold`. The surfaces are pictures: `data/mold/*.png`, resources 310 to 321, made by `tools/mold/make_surfaces.py` (noise and light in a page without a window, 11 s; nothing of the game). Behind everything lies Steam's own RE7 picture from the player's PC, as before in the heading; without it: plain dark.
 - **How a label lies on a picture:** `backdrop_brush` (WM_CTLCOLORSTATIC gives a brush made of the page's picture). `kSeeThrough` as the ground of `draw_smooth` and `draw_medal`: they keep what is there. `draw_buffered(d, ...)` begins with what is behind the control.
@@ -41,7 +51,7 @@ NOT released. Launcher only (the script has nothing but its build number). The o
 
 ## 13.142 (30 Dec 2026): five badges for Resident Evil 8
 
-NOT released. Launcher only (the script has nothing but its build number). The owner: "Build launcher side ... the five planned badges, without releasing".
+Released in v0.13 alpha 97. Launcher only (the script has nothing but its build number). The owner: "Build launcher side ... the five planned badges, without releasing".
 
 - **Where the facts come from:** RE8-coop **0.8.4** (croissant, 30 Dec) carries `coop8_badges.lua`, ours with their fixes. It writes `reframework/data/coop8_badges.json` in the RE8 folder every 10 s. Older versions write nothing: no badges.
 - **The badges** (`badges()`, from `kRe7Badges` on; pictures `data/badges/re8.png`, resource 302): `vfin` Out of the village (bronze), `vhard` Leader of the pack (silver, Hardcore), `vos` Village of Shadows (gold; also gives the two easier ones), `vrose` Shadows of Rose (silver), `vmerc` Against the clock (bronze, a Mercenaries stage). The names are mine, the owner may want others. 49 points in all now, the ranks begin where they did.

@@ -42,7 +42,7 @@ inline const std::vector<CharacterChoice>& character_choices() {
         {"alan", "Alan Droney"},
         {"deputy", "Deputy Anderson"},
         {"jack_saw", "Jack Baker (chainsaw fight)"},
-        {"beret", "Man with a red beret"},
+        {"beret", "Headless Deputy"},  // (13.146) was "Man with a red beret". The owner: "this is deputy without head": the "beret" is the cut of the shovel. The key stays: it is saved and sent
         {"worker", "Worker with a gas mask"},
         {"crew", "Ship's crew (orange)"},
         {"crew_dirty", "Ship's crew (filthy)"},

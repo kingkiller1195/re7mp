@@ -4745,7 +4745,7 @@ static void test_character(const fs::path& tmp) {
         const CharCard a = char_card(k, false), f = char_card(k, true);
         CHECK(!a.others.empty() && !a.you.empty() && f.you == "Nothing changes." && std::string(char_group_name(char_group(k))).size() > 3);
         CHECK((a.you == "Nothing changes.") == (k == "auto" || k == "ethan"));
-        CHECK((char_group(k) == CharGroup::Unknown) == (k == "beret" || k == "worker"));
+        CHECK((char_group(k) == CharGroup::Unknown) == (k == "worker"));
         CHECK(photo_cut(k, false) == 0.2 && photo_cut(k, true) == (k == "zoe_infected" ? 1.0 : 0.2));  // (13.139)
         // (13.116) the locked ones: known, shown, never written as a choice; everybody else is free
         CHECK((c.locked != nullptr) == (char_group(k) == CharGroup::Molded) && character_locked(k) == (c.locked != nullptr));

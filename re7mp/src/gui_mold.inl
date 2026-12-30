@@ -222,7 +222,9 @@ const Layer& player_photo(const std::string& key, int w, int h, int rank, int fa
         if (ours && !close) face = {(0.49 * art.w - left) / k, (0.31 * art.h - top) / k, 0.17 * art.w / k, 0.22 * art.h / k};
         if (wide) face.x += full - w, w = full;
     }
-    const Layer mold = from_edges(surface(kPicRank0 + std::clamp(rank, 0, 4), units(240), units(330)), w, h, true);
+    // (13.146) A photo that is larger than the surface takes it enlarged: its middle row and column were repeated to fill the rest, which drew faint lines over a large photo (seen by the owner)
+    const double big = std::max({1.0, static_cast<double>(w) / units(240), static_cast<double>(h) / units(330)});
+    const Layer mold = from_edges(surface(kPicRank0 + std::clamp(rank, 0, 4), static_cast<int>(std::ceil(units(240) * big)), static_cast<int>(std::ceil(units(330) * big))), w, h, true);
     for (int y = 0; y < h; ++y) {
         const double down = std::clamp((100.0 * y / h - fade_from) / std::max(1, 90 - fade_from), 0.0, 1.0);
         for (int x = 0; x < w; ++x) {

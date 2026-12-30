@@ -93,7 +93,7 @@ inline const std::vector<Extra>& stickers() {
 struct Picture { const char* key; const char* name; int points; };
 inline const std::vector<Picture>& pictures() {
     static const std::vector<Picture> v = {{"ethan", "Ethan", 0}, {"mia", "Mia", 1}, {"pete", "Pete", 2}, {"clancy", "Clancy", 2}, {"andre", "Andre", 3}, {"deputy", "Deputy", 4}, {"alan", "Alan", 5}, {"crew", "Ship's crew", 6},
-        {"crew_dirty", "Filthy crew", 7}, {"worker", "Worker", 8}, {"zoe", "Zoe", 9}, {"beret", "Red beret", 10}, {"lucas", "Lucas", 11}, {"marguerite", "Marguerite", 12}, {"jack", "Jack", 13}, {"chris", "Chris", 14}, {"joe", "Joe", 15},
+        {"crew_dirty", "Filthy crew", 7}, {"worker", "Worker", 8}, {"zoe", "Zoe", 9}, {"beret", "Headless", 10}, {"lucas", "Lucas", 11}, {"marguerite", "Marguerite", 12}, {"jack", "Jack", 13}, {"chris", "Chris", 14}, {"joe", "Joe", 15},
         {"soldier", "Soldier", 17}, {"eveline", "Eveline", 19}, {"zoe_infected", "Infected Zoe", 21}, {"molded", "Molded", 23}, {"jack_saw", "Saw Jack", 26}, {"molded_blade", "Blade arm", 30}, {"molded_fat", "Fat Molded", 34}};
     return v;
 }
