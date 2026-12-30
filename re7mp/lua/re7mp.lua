@@ -45408,7 +45408,7 @@ GS.RUN_ON = {
     -- (13.157, 30 Dec, a report from Not a Hero, then SEEN in two copies) THE SOLDIER IN THE CELL. One script does it all: its own player goes in -> the door shuts -> c08e34_00 -> c08e35_00 -> the filter can be taken ->
     -- the door opens. Once in two tries the first scene was played by hand in the other game in the same moment its own script came to it: that script stood at Kick_Event_00 for good, its player could never take the
     -- filter, choked, and it was game over for both. The script goes first now (BY_SCRIPT), and whoever takes the filter takes it for both.
-    { pat = "^MiningRoomEventFlow$", enter = { DoorOpen = true, Kick_GetMaskEvent = true, getMask = true }, set = "DoorOpen", only = { ck_Interact = true }, in_scene = true, wait_s = 30, what = "took the soldier's filter",
+    { pat = "^MiningRoomEventFlow$", enter = { DoorOpen = true, Kick_GetMaskEvent = true, getMask = true }, set = "DoorOpen", only = { ck_Interact = true }, in_scene = true, again = true, wait_s = 30, what = "took the soldier's filter",
         done = { DoorOpen = true, Kick_GetMaskEvent = true, getMask = true, ["end"] = true },
         start = { enter = { ck_Korea = true, ck_CERO = true, Kick_Event_00 = true, Kick_Event = true }, only = { CloseAndLock_Door = true }, set = "Kick_Event_00", in_scene = true, near = true, again = true, wait_s = 30,
             what = "went in to the soldier in the cell", done = { ck_Korea = true, ck_CERO = true, Kick_Event_00 = true, Kick_Event = true, Activate_Mask_InteractPoint = true, ck_Interact = true, DoorOpen = true, Kick_GetMaskEvent = true, getMask = true, ["end"] = true } } },
@@ -69314,7 +69314,7 @@ end -- do (CFG.table21)
 -- MESSAGE, kind 85: "v|build|seed|game|game*1000+deal|my moves|the deal before|my moves in it", every second and after every move, always all of them: a lost or doubled one does no harm.
 --   Moves: d draw, s stay, t<two digits> trump card, one behind the other ("dt12s").
 do
-local V = { on = false, CHAPTER = 30, TELL_S = 1, GONE_S = 12, ITEM_MAX_S = 60, HARM_MAX_S = 5, LONGEST = 180, TRAPS = { 0, 1 }, TRAP_NAMES = { [0] = "fingers", [1] = "electricity", [2] = "the saw" }, lines = {}, n = { errors = 0, moves = 0, told = 0, heard = 0, games = 0 },
+local V = { on = false, CHAPTER = 30, TELL_S = 1, GONE_S = 12, ITEM_MAX_S = 60, HARM_MAX_S = 5, LONGEST = 180, TRAPS = { 0, 1, 2 }, TRAP_NAMES = { [0] = "fingers", [1] = "electricity", [2] = "the saw" }, lines = {}, n = { errors = 0, moves = 0, told = 0, heard = 0, games = 0 },
     MACHINES = { BKDrawPhase_Test = "bk", PLDrawPhase_Test = "pl", BK_CardItems_Action = "bi", CardGameTurnStart = "ts", NextGameSet = "next", Survival_PLTorture = "plt", Survival_BKTorture = "bkt" } }
 CFG.vs21 = V
 function V.say(s)
@@ -69460,9 +69460,13 @@ function V.next_game() -- behind the black screen
     V.game, V.deal, V.moves, V.done, V.dead, V.n.games = V.game + 1, 0, {}, 0, nil, V.n.games + 1
     local now_trap = tonumber(m:get_field("BetType"))
     if V.trap() ~= now_trap then
-        local ok, e = pcall(g.call, g, "changeMaster", V.trap())
+        -- (13.157) THE SAW. Survival has a table for fingers and one for electricity; READ in re7.exe: the electric one plays for the saw as well when its BetType says so (7 steps to each side, one saw between the two)
+        if now_trap == 2 then m:set_field("BetType", 1) end -- (the game looks a table up by this number)
+        local ok, e = pcall(g.call, g, "changeMaster", V.trap() == 2 and 1 or V.trap())
         V.say("trap " .. V.trap() .. (ok and "" or ": " .. tostring(e)))
         m = V.master()
+        if V.trap() == 2 then m:set_field("BetType", 2) end
+        m:call("setTortureLvMinMax")
         for _, f in ipairs(list_elements(scene_object():call("findComponents(System.Type)", sdk.typeof("via.fsm.Fsm"))) or {}) do -- (the machines that belong to a trap)
             pcall(function()
                 local go = f:call("get_GameObject")
@@ -69490,7 +69494,7 @@ function V.next_game() -- behind the black screen
     V.tell_now = true
 end
 -- only the machines of the trap that is on are to be seen (the finger machine puts itself back, SEEN; hence again and again)
-V.MACHINE_OF = { get_playerFingerMachine = 0, get_bankerFingerMachine = 0, get_playerElectricMachine = 1, get_bankerElectricMachine = 1 }
+V.MACHINE_OF = { get_playerFingerMachine = 0, get_bankerFingerMachine = 0, get_playerElectricMachine = 1, get_bankerElectricMachine = 1, get_sawMachine = 2, get_sawGauge = 2 }
 function V.show_machines(g)
     if not V.switched then return end -- (the first trap is as the game has it)
     for n, ty in pairs(V.MACHINE_OF) do
