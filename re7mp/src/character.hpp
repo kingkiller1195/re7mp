@@ -75,8 +75,8 @@ inline uint64_t character_seq_now() {
 inline std::filesystem::path character_file(const std::filesystem::path& data_dir) { return data_dir / "re7mp_char.json"; }
 
 // Writes the choice (through a temporary file, so the script never reads half of it). False: bad key, or the folder can't be written.
-inline bool write_character_choice(const std::filesystem::path& data_dir, const std::string& key, uint64_t seq) {
-    if (!character_valid(key) || character_locked(key)) return false;
+inline bool write_character_choice(const std::filesystem::path& data_dir, const std::string& key, uint64_t seq, bool creator = false) {  // creator: (13.148) may take a locked one
+    if (!character_valid(key) || (character_locked(key) && !creator)) return false;
     std::error_code ec;
     std::filesystem::create_directories(data_dir, ec);
     const auto tmp = data_dir / "re7mp_char.tmp";
@@ -84,7 +84,7 @@ inline bool write_character_choice(const std::filesystem::path& data_dir, const 
         std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
         if (!f) return false;
         char buf[128];
-        std::snprintf(buf, sizeof(buf), "{\"character\":\"%s\",\"seq\":%llu}\n", key.c_str(), static_cast<unsigned long long>(seq));
+        std::snprintf(buf, sizeof(buf), "{\"character\":\"%s\",\"seq\":%llu%s}\n", key.c_str(), static_cast<unsigned long long>(seq), character_locked(key) ? ",\"open\":true" : "");
         f << buf;
         if (!f) return false;
     }
@@ -110,13 +110,13 @@ inline bool read_character_choice(const std::filesystem::path& data_dir, std::st
 
 // Makes the file say this key: nothing is written when it already does (so the script is not told again for nothing). True: the file now
 // says it (written now, or it said so already).
-inline bool sync_character_choice(const std::filesystem::path& data_dir, const std::string& key, bool* wrote = nullptr) {
+inline bool sync_character_choice(const std::filesystem::path& data_dir, const std::string& key, bool* wrote = nullptr, bool creator = false) {
     if (wrote) *wrote = false;
     if (!character_valid(key)) return false;
     std::string have;
     uint64_t seq = 0;
     if (read_character_choice(data_dir, have, seq) && have == key) return true;
-    if (!write_character_choice(data_dir, key, character_seq_now())) return false;
+    if (!write_character_choice(data_dir, key, character_seq_now(), creator)) return false;
     if (wrote) *wrote = true;
     return true;
 }

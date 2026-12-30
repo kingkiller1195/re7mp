@@ -4750,6 +4750,7 @@ static void test_character(const fs::path& tmp) {
         // (13.116) the locked ones: known, shown, never written as a choice; everybody else is free
         CHECK((c.locked != nullptr) == (char_group(k) == CharGroup::Molded) && character_locked(k) == (c.locked != nullptr));
         CHECK(write_character_choice(tmp / "locked", k, 5) == (c.locked == nullptr));
+        CHECK(write_character_choice(tmp / "opened", k, 6, true) && (read_text(tmp / "opened" / "re7mp_char.json").find("\"open\":true") != std::string::npos) == (c.locked != nullptr));  // (13.148) a creator
     }
     const fs::path dir = tmp / "char";
     fs::remove_all(dir);

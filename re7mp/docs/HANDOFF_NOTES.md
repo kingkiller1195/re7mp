@@ -1,5 +1,18 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.148 (30 Dec 2026): both creators have everything; the infected Zoe's photo; local co-op without settings
+
+NOT released. Launcher, and one line in the script (`CFG.who.read_exe`). The owner: "as a par of being a creator I should have everything unlocked on max too, same with croissant", "where is the local co op?", "some of the character photos are broken".
+
+- **Creators (`RankCard::has`, `shown_points`):** every badge to wear, all points and the highest rank, every sticker, and the three locked Molded. What was not earned has no day and says "Yours as a creator" (for the others: "creator"); nothing of it is written down as earned, and without the pass it is gone again. The Master tape stays the owner's alone, as decided on 29 Dec.
+- **The locked Molded:** the launcher writes `"open": true` beside the choice in `re7mp_char.json`, the script opens `CFG.who.open` on it. For the others nothing changes: what a player says they are was always shown.
+- **The infected Zoe** was photographed much closer than the others: a wide place showed only her chin. Her whole photo is shown now, with dark sides where the place is wider (`player_photo`). All 21 others were looked at in the wide place: they are right.
+- **Local / split screen is only on the alpha channel,** and a launcher without any settings began on the normal one. An alpha build without settings begins on the alpha channel now.
+- **Preview only:** `demo_creator=1` (or 2) in re7mp.ini. (Started from another program Steam's signed-in account may not be seen, so the pass is not read there.)
+- **Tests:** `test_creators`; the full run passed but for one line that expected the old rule, corrected; card group again.
+- **SEEN** in the preview: all badges, stickers, finishes as a creator; the fat Molded chosen; Zoe on Play and Character.
+- **NOT tried:** the real pass in this build, a Molded chosen by a creator in the game, how another launcher shows a creator's profile.
+
 ## 13.147 (30 Dec 2026): the cassette as the player card, 32 stickers, three to drag
 
 NOT released. Launcher only (the script has nothing but its build number). The owner, on alpha 97: "I want more detailed and more variety of stickers, related to re7 and 8. Then the cassetes can be like a player card that will be shown when someone clicks on the other persons profile, we should make more detailed cassettes"; then "up to three stickers you drag onto your tape".

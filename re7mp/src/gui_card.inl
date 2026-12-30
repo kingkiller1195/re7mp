@@ -38,6 +38,11 @@ int creator_seen(uint64_t steam_id, const std::string& pass) {
 void creator_look() {  // now and then until Steam says who is signed in
     static ULONGLONG at = 0;
     static bool none = false;
+    if (g_demo && !none) {  // (13.148) only to look at: re7mp.ini, demo_creator=1 (or 2, RE8). The preview has no network: nobody else sees it
+        none = true;
+        g_card.creator = std::clamp(static_cast<int>(GetPrivateProfileIntW(L"re7mp", L"demo_creator", 0, (exe_dir() / L"re7mp.ini").c_str())), 0, 2);
+        return;
+    }
     const ULONGLONG now = GetTickCount64();
     if (none || !g_pass.empty() || (at && now - at < 5000)) return;
     at = now;
@@ -50,6 +55,8 @@ void creator_look() {  // now and then until Steam says who is signed in
     g.engine.set_pass(p);
     log_line(std::string("Welcome back, ") + (kind == kPassRe8 ? "creator of RE8 co-op" : "creator") + ". Your pass is good: everything is unlocked, and the lobby sees it.");
 }
+bool creator_here() { return g_card.creator != 0; }
+bool pass_file_here() { std::error_code ec; return fs::exists(exe_dir() / L"re7mp_creator.txt", ec); }
 fs::path card_path() { return exe_dir() / L"re7mp_card.json"; }
 void card_save() {
     if (save_card(card_path(), g_card)) g_card_news = false;
@@ -185,7 +192,7 @@ Tape their_tape(const ShownCard& c, const ShownProfile& p, int creator) {
 CassetteLook my_cassette(const Tape& t) {
     CassetteLook f;
     f.t = t, f.name = my_name_shown(), f.line = widen(t.line), f.creator = g_card.creator, f.rank = widen(g_card.creator ? pass_title(g_card.creator) : rank_name(rank_of(g_card.points())));
-    f.character = own_character(), f.worn = g_card.worn, f.marks = g_card.shown().seen;
+    f.character = own_character(), f.worn = g_card.shown().worn, f.marks = g_card.shown().seen;
     return f;
 }
 
@@ -194,7 +201,7 @@ void draw_card_top(const DRAWITEMSTRUCT* d) {
     if (g_re7_minutes == -2) g_re7_minutes = g_demo ? 313 * 60 : my_re7_minutes();
     draw_buffered(d, [&](HDC dc, int w, int) {
         const ShownCard my = g_card.shown();
-        const int points = g_card.points(), rank = rank_of(points), pw = S(272);
+        const int points = g_card.shown_points(), rank = rank_of(points), pw = S(272);
         draw_cassette(dc, S(4), 0, S(264), my_cassette(my.tape));
         const int x = pw + S(20);
         put_ink(dc, g_mf.rank, g_card.creator ? kGold : 0xF1ECE2, g_card.creator ? widen(pass_title(g_card.creator)) : widen(rank_name(rank)), RECT{x, 0, w, S(34)}, DT_LEFT | DT_VCENTER, S(2));
@@ -211,14 +218,14 @@ void draw_card_top(const DRAWITEMSTRUCT* d) {
 }
 void draw_badge_button(const DRAWITEMSTRUCT* d, int i) {  // (13.143) earned: on a plate; worn: a strip of red paint; not earned: grey, with a little mold on it
     const Badge& b = badges()[static_cast<size_t>(i)];
-    const bool have = g_card.earned.count(b.key) != 0, worn = g_card.wears(b.key), hot = g_hot == d->hwndItem && have, seen = have && g_card.confirmed.count(b.key) != 0;
+    const bool have = g_card.has(b.key), worn = g_card.wears(b.key), hot = g_hot == d->hwndItem && have, seen = have && g_card.confirmed.count(b.key) != 0;
     draw_buffered(d, [&](HDC dc, int w, int h) {
         if (have) lay_plate(dc, 0, 0, w, h, i, hot ? 1.7 : 1.0);
         else lay_shade(dc, 0, 0, w, h, 0x050404, 140);
         if (worn) lay_red(dc, 0, 0, S(5), h);
         draw_badge_mold(dc, S(8), (h - S(48)) / 2, S(48), i, have, seen);
         RECT rc{S(63), 0, w - S(3), h};
-        const std::wstring name = widen(b.name), how = widen(std::string(worn ? "Worn" : have ? "Earned" : b.how) + (seen ? ", witnessed" : ""));
+        const std::wstring name = widen(b.name), how = widen(std::string(worn ? "Worn" : g_card.earned.count(b.key) ? "Earned" : have ? "Yours as a creator" : b.how) + (seen ? ", witnessed" : ""));
         const auto tall = [&](HFONT f, const std::wstring& t) { HGDIOBJ of = SelectObject(dc, f); RECT m = rc; DrawTextW(dc, t.c_str(), -1, &m, DT_LEFT | DT_WORDBREAK | DT_NOPREFIX | DT_CALCRECT); SelectObject(dc, of); return static_cast<int>(m.bottom - m.top); };
         rc.top = std::max(0, (h - tall(g_mf.row, name) - tall(g_mf.tiny, how)) / 2);
         rc.top += put_lines(dc, g_mf.row, have ? 0xF1ECE2 : 0xA09A8E, name, rc);
@@ -309,7 +316,7 @@ void draw_their_card(const DRAWITEMSTRUCT* d) {
             const int tall = m.bottom - m.top;
             rc.top = by + std::max(0, (side - tall - S(15)) / 2);
             put_lines(dc, g_mf.slim, got ? 0xF1ECE2 : 0x969084, name, rc);
-            put_ink(dc, g_mf.tiny, got ? 0xAAA396 : 0x7F796F, widen(day.empty() ? "earned" : day), RECT{rc.left, rc.top + tall, rc.right, rc.top + tall + S(16)});
+            put_ink(dc, g_mf.tiny, got ? 0xAAA396 : 0x7F796F, widen(!day.empty() ? day : g_their_creator ? "creator" : "earned"), RECT{rc.left, rc.top + tall, rc.right, rc.top + tall + S(16)});
         }
     });
 }
@@ -399,7 +406,7 @@ void redraw_card() {
     }
     set_text_if(IDC_TAPE_HEAD, L"Your tapes (" + std::to_wstring(g_card.saved.size()) + L" of " + std::to_wstring(kTapesMax) + L")");
     const size_t on = g_card.worn.size();
-    set_text_if(IDC_CARD_HINT, g_card.earned.empty() ? L"None yet. A grey one says what it is for." : on >= kWornMax ? L"Three are worn. Click one to take it off." : L"Click an earned badge to wear it (" + std::to_wstring(on) + L" of 3).");
+    set_text_if(IDC_CARD_HINT, g_card.earned.empty() && !g_card.creator ? L"None yet. A grey one says what it is for." : on >= kWornMax ? L"Three are worn. Click one to take it off." : L"Click an earned badge to wear it (" + std::to_wstring(on) + L" of 3).");
     EnableWindow(GetDlgItem(g.hwnd, IDC_TAPE_DEL), g_tape_sel >= 0);
     EnableWindow(GetDlgItem(g.hwnd, IDC_TAPE_SAVE), g_card.saved.size() < kTapesMax);
     EnableWindow(GetDlgItem(g.hwnd, IDC_TAPE_USE), g_draft != g_card.tape);

@@ -197,12 +197,13 @@ const Layer& player_photo(const std::string& key, int w, int h, int rank, int fa
     if (art.ok()) {
         const bool ours = art.w == 512 && art.h == 512, close = photo_is_close(key, ours);
         const double part = ours && !close ? 0.83 : 1.0, shape = static_cast<double>(w) / h;
-        const bool wide = ours && !close && shape > 1.6;  // two places in the lobby, my card: filling it would leave only a forehead over the name. All of the head at the right, fading out behind the words
+        const double head = close ? 1.0 : 0.62;  // (13.148) how much of the photo's height her or his head needs: the infected Zoe was taken much closer than the others, and a wide place showed only her chin (seen by the owner)
+        const bool wide = ours && shape > (close ? 1.05 : 1.6);  // two places in the lobby, my card: filling it would leave only a forehead over the name. All of the head at the right, fading out behind the words
         const int full = w;
-        if (wide) w = std::min(w, static_cast<int>(h / 0.62));
-        double cw = wide ? 0.62 * art.h * w / h : art.w * part, ch = wide ? 0.62 * art.h : cw / shape;
+        if (wide) w = std::min(w, static_cast<int>(h / head));
+        double cw = wide ? head * art.h * w / h : art.w * part, ch = wide ? head * art.h : cw / shape;
         if (!wide && ch > art.h * part) ch = art.h * part, cw = ch * shape;
-        const double left = (art.w - cw) / 2, top = ours && !close ? 0.055 * art.h : (art.h - ch) * photo_cut(key, ours), k = cw / w;
+        const double left = (art.w - cw) / 2, top = close ? 0.0 : ours ? 0.055 * art.h : (art.h - ch) * photo_cut(key, ours), k = cw / w;
         BannerArt cut;  // the part that is shown
         cut.w = std::max(1, static_cast<int>(cw)), cut.h = std::max(1, static_cast<int>(ch));
         for (int y = 0; y < cut.h; ++y) for (int x = 0; x < cut.w; ++x) cut.px.push_back(0xFF000000u | art.px[static_cast<size_t>(std::clamp(static_cast<int>(top) + y, 0, art.h - 1)) * art.w + std::clamp(static_cast<int>(left) + x, 0, art.w - 1)]);
@@ -211,16 +212,17 @@ const Layer& player_photo(const std::string& key, int w, int h, int rank, int fa
             Layer all;
             all.w = full, all.h = h, all.px.assign(static_cast<size_t>(full) * h, 0xFF000000u);
             for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x) {
-                const double in = full > w ? std::clamp(x / (w * 0.42), 0.0, 1.0) : 1.0;
+                double in = full > w ? std::clamp(x / (w * (shape > 1.6 ? 0.42 : 0.2)), 0.0, 1.0) : 1.0;
+                if (full > w && shape <= 1.6) in = std::min(in, std::clamp((w - 1 - x) / (w * 0.2), 0.0, 1.0));  // (13.148) a close photo in the middle of a place that is hardly wider
                 const uint32_t p = out.at(x, y);
                 uint32_t c = 0xFF000000u;
                 for (int s = 0; s < 24; s += 8) c |= static_cast<uint32_t>(((p >> s) & 255u) * in * in * (3 - 2 * in)) << s;
-                all.px[static_cast<size_t>(y) * full + full - w + x] = c;
+                all.px[static_cast<size_t>(y) * full + (shape > 1.6 ? full - w : (full - w) / 2) + x] = c;
             }
             out = std::move(all);
         }
-        if (ours && !close) face = {(0.49 * art.w - left) / k, (0.31 * art.h - top) / k, 0.17 * art.w / k, 0.22 * art.h / k};
-        if (wide) face.x += full - w, w = full;
+        if (ours) face = {((close ? 0.46 : 0.49) * art.w - left) / k, ((close ? 0.52 : 0.31) * art.h - top) / k, (close ? 0.27 : 0.17) * art.w / k, (close ? 0.36 : 0.22) * art.h / k};
+        if (wide) face.x += shape > 1.6 ? full - w : (full - w) / 2, w = full;
     }
     // (13.146) A photo that is larger than the surface takes it enlarged: its middle row and column were repeated to fill the rest, which drew faint lines over a large photo (seen by the owner)
     const double big = std::max({1.0, static_cast<double>(w) / units(240), static_cast<double>(h) / units(330)});

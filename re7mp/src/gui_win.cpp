@@ -481,6 +481,9 @@ Transport selected_transport() {
 
 
 // 9.31: the character picked in the "Play as" drop-down ("auto", "ethan", "mia", "clancy").
+bool creator_here();     // (13.148, gui_card.inl) this player is one of the two creators
+bool pass_file_here();   // ... or says so: the file is there
+int exe_alpha();
 std::string selected_character() {
     const LRESULT i = SendMessageW(g.playas, CB_GETCURSEL, 0, 0);
     const auto& list = character_choices();
@@ -507,11 +510,12 @@ void show_playas_for_mode(bool first_time) {
     if (!first_time) (g.playas_friend ? g.friend_as : g.play_as_own) = selected_character();  // keep the pick of the mode being left
     g.playas_friend = for_friend;
     fill_playas(for_friend);
-    for (std::string* k : {&g.friend_as, &g.play_as_own}) if (character_locked(*k)) *k = "auto";  // (13.116) typed into the ini
+    for (std::string* k : {&g.friend_as, &g.play_as_own}) if (character_locked(*k) && !pass_file_here()) *k = "auto";  // (13.116) typed into the ini
     const int idx = character_index(for_friend ? g.friend_as : g.play_as_own);
     SendMessageW(g.playas, CB_SETCURSEL, static_cast<WPARAM>(idx < 0 ? 0 : idx), 0);
 }
 
+// (13.148) A creator may choose the locked ones too. Who that is, is known only when Steam has said who is signed in; until then the file is enough for keeping the choice.
 // What the friend should look like for the engine ("" = it says nothing).
 std::string friend_look_key() {
     const std::string k = g.playas_friend ? selected_character() : g.friend_as;
@@ -764,7 +768,8 @@ void load_ini() {
     GetPrivateProfileStringW(L"re7mp", L"vr", L"0", buf, 1024, p.c_str());
     CheckDlgButton(g.hwnd, IDC_FUT_VR, future_flag_on(narrow(buf)) ? BST_CHECKED : BST_UNCHECKED);
     // (10.24) the alpha channel: everyone starts on the normal releases; only an ini that says "alpha" (the Join button writes it) is on the alpha.
-    GetPrivateProfileStringW(L"re7mp", L"channel", L"stable", buf, 1024, p.c_str());
+    // (13.148) ... and an alpha that starts without any settings: it was on the normal channel, so local co-op was not to be seen (the owner: "where is the local co op?")
+    GetPrivateProfileStringW(L"re7mp", L"channel", exe_alpha() > 0 ? L"alpha" : L"stable", buf, 1024, p.c_str());
     g_alpha.on = lstrcmpiW(buf, L"alpha") == 0;
     GetPrivateProfileStringW(L"re7mp", L"alpha_repo", L"", buf, 1024, p.c_str());
     g_alpha.repo = narrow(buf);
@@ -1554,7 +1559,9 @@ void apply_character(bool quiet) {
     }
     const std::string key = selected_character();
     bool wrote = false;
-    if (!sync_character_choice(data_dir_for(game), key, &wrote)) {
+    if (character_locked(key) && !creator_here()) {
+        log_line("Play as: " + key + " is locked, and your creator's pass is not read yet. It is tried again when you press Start.");
+    } else if (!sync_character_choice(data_dir_for(game), key, &wrote, creator_here())) {
         log_line("Play as: could not write " + std::string("re7mp_char.json") + " into the game's data folder.");
     } else if (wrote || !quiet) {
         const int i = character_index(key);
@@ -6576,7 +6583,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_CHAR_LIST:
                     if (HIWORD(wp) == LBN_SELCHANGE) {
                         const LRESULT row = SendMessageW(reinterpret_cast<HWND>(lp), LB_GETCURSEL, 0, 0);
-                        if (row >= 0 && row < static_cast<LRESULT>(character_choices().size()) && character_choices()[static_cast<size_t>(row)].locked) {  // (13.116) the choice stays where it was
+                        if (row >= 0 && row < static_cast<LRESULT>(character_choices().size()) && character_choices()[static_cast<size_t>(row)].locked && !creator_here()) {  // (13.116) the choice stays where it was
                             const auto& c = character_choices()[static_cast<size_t>(row)];
                             SendMessageW(reinterpret_cast<HWND>(lp), LB_SETCURSEL, static_cast<WPARAM>(SendMessageW(g.playas, CB_GETCURSEL, 0, 0)), 0);
                             log_line(std::string(c.label) + " is locked. It will be earned: " + c.locked + ". Not in this version yet.");

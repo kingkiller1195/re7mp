@@ -445,10 +445,14 @@ struct RankCard {
         for (const auto& e : earned) if (const int i = badge_at(e.first); i >= 0) p += badges()[static_cast<size_t>(i)].metal == 3 ? 4 : badges()[static_cast<size_t>(i)].metal;
         return p;
     }
+    // (13.148, the owner: "as a par of being a creator I should have everything unlocked on max too, same with croissant") Both creators have every badge to wear and the highest rank. What was really earned keeps its
+    // day; the rest has none, and is shown as a creator's, not as earned.
+    bool has(const std::string& k) const { return creator != 0 || earned.count(k) != 0; }
+    int shown_points() const { int p = 0; for (const auto& b : badges()) if (has(b.key)) p += b.metal == 3 ? 4 : b.metal; return p; }
     bool wears(const std::string& k) const { return std::find(worn.begin(), worn.end(), k) != worn.end(); }
     bool toggle(const std::string& k) {  // false: not earned, or there are three already
         if (const auto it = std::find(worn.begin(), worn.end(), k); it != worn.end()) { worn.erase(it); return true; }
-        if (!earned.count(k) || badge_at(k) < 0 || worn.size() >= kWornMax) return false;
+        if (!has(k) || badge_at(k) < 0 || worn.size() >= kWornMax) return false;
         worn.push_back(k);
         return true;
     }
@@ -622,14 +626,19 @@ struct RankCard {
     ShownProfile profile(const std::string& character) const {  // (13.143) in the order of badges()
         ShownProfile p;
         p.have = true, p.speedrun_s = speedrun_s > 0 ? static_cast<int>(speedrun_s) : 0, p.character = character;
-        for (const auto& b : badges()) if (const auto it = earned.find(b.key); it != earned.end()) p.got.push_back({b.key, day_number(it->second), confirmed.count(b.key) != 0});
+        for (const auto& b : badges()) {
+            const auto it = earned.find(b.key);
+            if (it != earned.end()) p.got.push_back({b.key, day_number(it->second), confirmed.count(b.key) != 0});
+            else if (creator) p.got.push_back({b.key, 0, false});
+        }
         p.have_sticks = true, p.sticks = shown().tape.sticks;
         return p;
     }
     ShownCard shown() const {
         ShownCard c;
-        c.have = true, c.rank = rank_of(points()), c.minutes = static_cast<int>(std::min(together_s / 60, 9999999.0)), c.round = std::min(round, 100000), c.worn = worn, c.tape = tape;
-        for (const auto& k : worn) if (confirmed.count(k)) c.seen.push_back(k);
+        c.have = true, c.rank = rank_of(points()), c.minutes = static_cast<int>(std::min(together_s / 60, 9999999.0)), c.round = std::min(round, 100000), c.tape = tape;
+        for (const auto& k : worn) if (has(k)) c.worn.push_back(k);  // (a creator's, while the pass is not here: not worn)
+        for (const auto& k : c.worn) if (confirmed.count(k)) c.seen.push_back(k);
         c.tape.line = clean_tape_line(tape.line);
         if (!extra_open(finishes(), tape.finish, reach())) c.tape.finish = 0;  // (13.131)
         c.tape.sticks.clear();  // (13.147)
@@ -743,7 +752,7 @@ inline bool parse_card_file(const std::string& text, RankCard& out) {
     if (const auto* t = c->get("together_s"); t && t->type == T::Num && t->num >= 0) r.together_s = t->num;
     r.round = json_int(c->get("round"), 0, 100000, 0);
     if (const auto* s = c->get("speedrun_s"); s && s->type == T::Num && s->num > 0) r.speedrun_s = s->num;
-    if (const auto* w = c->get("worn")) for (const auto& k : w->arr) if (!r.wears(k.str)) r.toggle(k.str);
+    if (const auto* w = c->get("worn")) for (const auto& k : w->arr) if (!r.wears(k.str) && badge_at(k.str) >= 0 && r.worn.size() < kWornMax) r.worn.push_back(k.str);  // (13.148: also one that is not earned: who is a creator is known only later, `shown` looks)
     // (13.130; a file of 13.129 has none of these)
     if (const auto* w = c->get("confirmed")) for (const auto& k : w->arr) if (r.earned.count(k.str)) r.confirmed.insert(k.str);
     if (const auto* o = c->get("old_speedruns")) r.old_speedruns = o->type == T::Bool && o->b;

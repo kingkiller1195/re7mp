@@ -4,15 +4,18 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude G | 30 Dec | Creators have everything, infected Zoe's photo, local co-op without settings (`rank_card.hpp`, `character.hpp`, `gui_*.inl`, `gui_win.cpp`, `CFG.who` in `re7mp.lua`) | 13.148 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
+### 30 Dec, Claude G: 13.148 pushed, NOT released: both creators have everything; Zoe's photo; local co-op without settings. START HERE
+- HANDOFF_NOTES, 13.148 and 13.147. **Next:** more achievements (21 against each other, versus, DLCs, helping): a list was put to the owner on 30 Dec; then alpha 98 on their word.
+- Next free: 13.149, alpha 98 (ask), launcher message 65014. Script message kinds: as below.
+
 ### 30 Dec, Claude G: 13.147 pushed, NOT released: detailed cassettes as the player card, 32 stickers. START HERE
 - HANDOFF_NOTES, 13.147. **Next:** the owner tries it with a real mouse and their creator's pass (the Master tape); two real launchers; then alpha 98 on the owner's word.
-- Next free: 13.148, alpha 98 (ask), launcher message 65014. Script message kinds: as below.
+- (next free: above)
 
 ### 30 Dec, Claude G: 13.146 = v0.13 alpha 97, with 13.142 to 13.145 (the owner said to release it): the launcher's dark look, player profiles, RE8 badges. START HERE
 - HANDOFF_NOTES, 13.146 to 13.142. **Next:** a session of two on it: each other's profile, display scales over 100 %, an RE8 badge; then to tidy: the old palettes in `ui_theme.hpp`.

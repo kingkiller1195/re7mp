@@ -128,7 +128,22 @@ static void test_profile() {
 }
 
 // (13.147) stickers with their places: who may wear them, the line for the others, the file, and files and launchers from before
+static void test_creators() {  // (13.148) both have everything; what was earned keeps its day; without the pass it is gone again
+    for (const int kind : {1, 2}) {
+        RankCard c;
+        c.earned["fin"] = "2026-12-30", c.creator = kind;
+        CHECK(c.points() == 1 && c.shown_points() == 49 && rank_of(c.shown_points()) == kRanks - 1 && c.toggle("mad") && c.toggle("vos") && c.toggle("fin") && !c.toggle("e6"));
+        const ShownProfile p = c.profile("mia");
+        CHECK(p.got.size() == badges().size() && p.points() == 49 && p.find("fin")->day == 2555 && p.find("mad")->day == 0 && !p.find("mad")->seen);
+        for (int i = 1; i < static_cast<int>(stickers().size()); ++i) CHECK(c.may_wear(i));
+        RankCard r;
+        CHECK(parse_card_file(card_file_text(c), r) && r.worn == c.worn && r.earned.size() == 1 && r.shown().worn == std::vector<std::string>{"fin"} && r.profile("mia").got.size() == 1 && r.shown_points() == 1);
+        r.creator = kind;
+        CHECK(r.shown().worn == c.worn);
+    }
+}
 static void test_sticks() {
+    test_creators();
     CHECK(stickers().size() == 33 && stickers()[9].badge == nullptr);
     for (size_t i = 1; i < stickers().size(); ++i) CHECK((i >= 21) == (stickers()[i].badge != nullptr) && (i < 21 || badge_at(stickers()[i].badge) >= kRe7Badges) && std::string(stickers()[i].name).size() <= 14);
     RankCard c;
@@ -146,6 +161,7 @@ static void test_sticks() {
     CHECK(parse_sticks("stk|1|7|", id, v) && v.empty() && parse_sticks("stk|1|7|zz" "0a0a0a" "01" "zzzzzz", id, v) && v.size() == 1 && v[0].x == 960 && v[0].y == 940 && v[0].turn == 1295 % 360);  // one of a newer launcher; places outside
     for (const char* bad : {"", "stk|1|", "stk|2|7|", "stk|1|0|", "stk|1|7|0", "stk|1|7|0a0a0a0", "stk|1|7|0a0a0a0-", "stk|1|7|0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"}) CHECK(!parse_sticks(bad, id, v));
     // what the others may believe
+    c.creator = 0;
     ShownProfile p = c.profile("mia");
     p.sticks = {{9, 500, 500, 0}, {21, 500, 500, 0}, {22, 500, 500, 0}, {25, 500, 500, 0}};
     CHECK(worn_sticks(p, false).size() == 2 && worn_sticks(p, true).size() == 4);
