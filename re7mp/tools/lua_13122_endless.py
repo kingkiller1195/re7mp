@@ -37,13 +37,13 @@ function play() for w = 1, 5 do WAVE, STEP = w, tostring(w * 100 + 100) go(2) ST
 def game(on=True):
     L = LuaRuntime(); L.execute(WORLD); L.execute(block); L.execute(GO); L.execute("LADY = E.SPECIAL[6] E.SPECIAL[6] = nil"); L.execute(f"E.on = {'true' if on else 'false'}"); return L
 L = game(); L.execute("go(8)"); ok(L.eval("#E.snap") == 116 and L.eval("(E.text(T))") == "ENDLESS", "the tutorial: the waves' objects are looked at, the lamp is not one of them")
-L.execute("play()"); ok(L.eval("E.round()") == 5 and L.eval("E.n.signed") == 0 and L.eval("ASKED") == 0, "rounds 1 to 5 are the game's own: nothing is touched")
+L.execute("play()"); ok(L.eval("E.round()") == 5 and L.eval("E.n.signed") == 16 and L.eval("ASKED") == 0, "rounds 1 to 5 are the game's own: only 2 and 5 are signed up anew, without their Jack (13.155)")
 L.execute("go(0.25)"); ok(L.eval("not END.on and ALL[3].on and not ALL[2].on and ALL[2].restarts == 1 and PLAIN.on"), "the way back: every object as it stood, its script started again")
 ok(L.eval("not VAL['c07_3_Main_Wave5-2End'] and not VAL.c07_3_Main_Last and VAL.c07_3_Main_FirstTutorialPhaseEnd"), "the waves' flags are off, the tutorial's stays on")
 L.execute("go(2)"); ok(L.eval("STEP") == "200" and L.eval("WAVE") == 1 and L.eval("(E.text(T))") == "ROUND 6" and L.eval("SIGNED") == 8, "round 6: step 200, wave 1, its spawn points signed up")
 L.execute("go(10) n0 = E.n.signed go(5)"); ok(L.eval("E.n.signed == n0") and L.eval("E.n.again") == 0, "signed up once for each visit")
-L.execute("play() go(2)"); ok(L.eval("(E.text(T))") == "ROUND 11" and L.eval("E.n.signed") == 48 and L.eval("E.n.loops") == 2, "a second time round: round 11, every wave of it signed up")
-L.execute("E.on = false WAVE, STEP = 2, '300' go(2)"); ok(L.eval("E.n.signed") == 56, "the box taken away in the middle: this pass still has its enemies")
+L.execute("play() go(2)"); ok(L.eval("(E.text(T))") == "ROUND 11" and L.eval("E.n.signed") == 64 and L.eval("E.n.loops") == 2, "a second time round: round 11, every wave of it signed up")
+L.execute("E.on = false WAVE, STEP = 2, '300' go(2)"); ok(L.eval("E.n.signed") == 72, "the box taken away in the middle: this pass still has its enemies")
 L.execute("play() go(3)"); ok(L.eval("E.n.loops") == 2 and L.eval("STEP") == "650", "... and ends as always")
 L.execute("CH = 28 go(1)"); ok(L.eval("E.passes == 0 and E.snap == nil and E.main == nil"), "leaving the level forgets the run")
 for what, code, loops in (("a second player: ends as always", "PEER = true", 0), ("Ethan's friend is no second player", "PEER, FRIEND = true, true", 1), ("who joined the last time but is alone now goes on", "state.role = 'join'", 1), ("the second player was here and is gone: goes on (they are taken to the round when they come back)", "PEER = true go(1) PEER = false", 1), ("I am down", "DOWN = true", 0), ("no health", "pstat.hp = 0", 0)):
@@ -87,6 +87,9 @@ L = at(1); L.execute("E.SPECIAL[6] = LADY go(6)"); ok(L.eval("(E.text(T))") == "
 L.execute("WAVE, STEP = 2, '300' go(2)"); ok(L.eval("E.M.W == nil and E.special == nil") and L.eval("(E.text(T))") == "ROUND 7", "... and is over like any other")
 L = at(5); L.execute("go(6)"); ok(L.eval("(E.text(T))") == "ROUND 26" and L.eval("RANK.AnimationSpeedRateForMove == nil and NEAR(select(2, E.level(26)) * 15000, 100000) and select(3, E.level(26)) == 2.3"), "round 26: 100000 health, harder; the Molded are no faster")
 L = at(5); L.execute("go(6) CH = 28 go(1)"); ok(L.eval("RANK.rate == 1.2"), "leaving in it puts the hits back")
+import re
+nj = [(a, b) for a, b in re.findall(r'\{ "(\^Jack_[^"]+)", "(FatE\d\d)" \}', src)]
+ok(len(nj) == 4 and all(re.match(a, n) for (a, _), n in zip(nj, ("Jack_RollerE01", "Jack_RollerE02", "Jack_ScissorsE01", "Jack_ScissorsE02"))), "13.155: all four Jack points of the level are answered by a fat Molded outside his rounds")
 raise SystemExit(1 if bad else 0)
 # (13.137) TWO GAMES: the host leads, the joiner goes along
 def two(h="", j=""):

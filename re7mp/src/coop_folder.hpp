@@ -44,6 +44,10 @@ std::vector<std::string> saves_steam_misses(const std::filesystem::path& coop_di
 std::filesystem::path coop_notes_file(const std::filesystem::path& data_dir, const std::filesystem::path& coop_dir);
 // (12.160) Who a copied save was made with: the older list knows it by its content. Fills in what `notes` does not know yet; returns how many names were added.
 int carry_partners(const CoopManifest& older, const std::filesystem::path& coop_dir, CoopManifest& notes);
+// (13.155) CO-OP SAVES THAT WENT INTO THE SINGLE-PLAYER FOLDER. Until 13.119 (v0.13 alpha 89) RE7 read its saves before the script could name the other folder on some PCs: every co-op save landed in win64_save, was noted
+// there as made with the other player, and after the update the Load screen showed the real co-op folder, days behind ("our saves are way back"). These are the slots whose file is still the one that was noted and that is
+// in no slot of the co-op folder. Reads only.
+std::vector<int> strayed_saves(const CoopManifest& older, const std::filesystem::path& save_dir, const std::filesystem::path& coop_dir);
 // (13.114) WHAT A SAVE WAS PLAYED ON. The script says it when RE7 has finished saving (re7mp_saved.json: bal, diff, run); it is noted for the files written within kSavedWithinS of that.
 struct SavedInfo { std::string balance, run, seed; int difficulty = -1; std::filesystem::file_time_type at{}; bool have = false; };
 constexpr int kSavedWithinS = 20;

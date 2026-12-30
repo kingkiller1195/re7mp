@@ -366,6 +366,7 @@ void draw_slot(const DRAWITEMSTRUCT* d) {
 
 // ---- START, and the plain buttons
 std::wstring start_words() {
+    if (g_lobby_first) return L"Start the game";  // (13.155)
     if (g.ui_running) return L"Stop";
     if (!IsWindowEnabled(g.start)) return L"Updating the mod...";
     if (!network_mode_selected()) return L"Start with Ethan's friend";
@@ -674,6 +675,7 @@ void place_controls() {
     put(IDC_LOBBY4, 1, kX, 364, 190, 22);
     put(IDC_INVITE, 1, kX + 200, 360, 140, 28);
     put(IDC_GIVE_HOST, 1, R - 190, 360, 190, 28, A_X);
+    put(IDC_LEAVE, 1, R - 190 - 8 - 130, 360, 130, 28, A_X);  // (13.155)
     put(IDC_START, 1, kX, 396, W, 54, A_W);
     put(IDC_BAL_MAIN, 1, kX, 460, 236, 22);
     put(IDC_SPEEDRUN, 1, kX + 250, 460, 320, 22);
@@ -824,7 +826,7 @@ void shell_tick(const Status& st) {
     const uint32_t green = 0x63B36A, amber = 0xF0A23A, red = 0xE0322E;
     if (!st.running) text = IsWindowEnabled(g.start) ? L"Ready" : L"Updating", col = IsWindowEnabled(g.start) ? green : amber;
     else if (st.foreign_protocol != 0) text = L"Different versions", col = red;
-    else if (st.peer_active) text = L"Playing together", col = red;  // (the red light of a camcorder that records)
+    else if (st.peer_active) text = g_lobby_first ? L"In the lobby" : L"Playing together", col = red;  // (the red light of a camcorder that records)
     else text = L"Waiting for players", col = amber;
     if (st.running && !g_state.since) g_state.since = GetTickCount64();
     if (!st.running) g_state.since = 0;

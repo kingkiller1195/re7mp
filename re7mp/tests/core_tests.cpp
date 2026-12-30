@@ -2283,6 +2283,21 @@ static void test_coop_folder(const fs::path& tmp) {
         o.size = 3;
         o.crc = crc32("abc", 3);
         older.upsert(o);
+        {   // (13.155) a co-op save that went into the single-player folder
+            const fs::path sp = d / "win64_save";
+            fs::create_directories(sp);
+            std::ofstream(sp / "data007Slot.bin", std::ios::binary) << "abc";  // noted, but in the co-op folder already (as slot 2)
+            std::ofstream(sp / "data008Slot.bin", std::ios::binary) << "new";  // noted and missing there
+            std::ofstream(sp / "data009Slot.bin", std::ios::binary) << "own";  // noted once, and played on alone since
+            std::ofstream(sp / "data010Slot.bin", std::ios::binary) << "one";  // never co-op
+            CoopManifest old2(d / "old2.json");
+            CoopEntry x = o;
+            old2.upsert(x);
+            x.slot = 8, x.crc = crc32("new", 3), old2.upsert(x);
+            x.slot = 9, x.crc = crc32("was", 3), old2.upsert(x);
+            CHECK(strayed_saves(old2, sp, co) == std::vector<int>{8});
+            CHECK(strayed_saves(CoopManifest(d / "none.json"), sp, co).empty() && strayed_saves(old2, d / "nowhere", co).empty());
+        }
         CHECK(carry_partners(older, co, notes) == 1);
         CHECK(notes.entries().size() == 1 && notes.entries()[0].slot == 2 && notes.entries()[0].partner == "S<a>m");
         CHECK(carry_partners(older, co, notes) == 0);

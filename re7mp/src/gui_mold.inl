@@ -311,11 +311,12 @@ void draw_button_mold(HDC dc, const DRAWITEMSTRUCT* d, int w, int h, const wchar
 std::wstring start_words();
 void draw_start_mold(HDC dc, const DRAWITEMSTRUCT* d, int w, int h) {
     const bool off = (d->itemState & ODS_DISABLED) != 0, down = (d->itemState & ODS_SELECTED) != 0, hot = g_hot == d->hwndItem && !off;
-    if (off || g.ui_running) lay_plate(dc, 0, 0, w, h, 1, down ? 0.8 : hot ? 2.0 : 1.4);  // while it runs the button stops the session: no red paint, red words
+    const bool stops = g.ui_running && !g_lobby_first;  // (13.155)
+    if (off || stops) lay_plate(dc, 0, 0, w, h, 1, down ? 0.8 : hot ? 2.0 : 1.4);  // while it runs the button stops the session: no red paint, red words
     else lay(dc, 0, 0, from_edges(surface(kPicStart, units(1400), h), w, h, false), 256, down ? 0.75 : hot ? 1.25 : 1.0);
     std::wstring t = start_words();
     CharUpperBuffW(t.data(), static_cast<DWORD>(t.size()));
-    put_ink(dc, g_mf.start, off ? 0x8E887D : g.ui_running ? kMoldInk : 0xFFFFFF, t, RECT{0, down ? S(1) : 0, w, h}, DT_CENTER | DT_VCENTER, S(3));
+    put_ink(dc, g_mf.start, off ? 0x8E887D : stops ? kMoldInk : 0xFFFFFF, t, RECT{0, down ? S(1) : 0, w, h}, DT_CENTER | DT_VCENTER, S(3));
     focus_ring(dc, d, S(4), w, h);
 }
 void draw_switch_mold(HDC dc, int x, int y, int w, int h, bool on, bool usable) {  // an outline, the knob bright and at the right when it is on

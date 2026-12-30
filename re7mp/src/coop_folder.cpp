@@ -182,6 +182,27 @@ int carry_partners(const CoopManifest& older, const fs::path& coop_dir, CoopMani
     return added;
 }
 
+std::vector<int> strayed_saves(const CoopManifest& older, const fs::path& save_dir, const fs::path& coop_dir) {
+    std::vector<int> out;
+    std::error_code ec;
+    std::vector<std::pair<uint64_t, uint32_t>> there;
+    for (const auto& r : save_rows(coop_dir)) {
+        std::string data;
+        if (r.slot > 0 && read_all(coop_dir / r.file, data)) there.push_back({data.size(), crc32(data.data(), data.size())});
+    }
+    for (const auto& r : save_rows(save_dir)) {
+        if (r.slot < 1) continue;  // (the autosave has no place of its own to go to)
+        for (const auto& e : older.entries()) {
+            if (e.slot != r.slot || (e.partner.empty() && e.from.empty()) || e.size != fs::file_size(save_dir / r.file, ec) || ec) continue;
+            std::string data;
+            if (!read_all(save_dir / r.file, data) || crc32(data.data(), data.size()) != e.crc) continue;
+            if (std::find(there.begin(), there.end(), std::make_pair(static_cast<uint64_t>(e.size), e.crc)) == there.end()) out.push_back(r.slot);
+            break;
+        }
+    }
+    return out;
+}
+
 SavedInfo read_saved_info(const fs::path& file) {
     SavedInfo i;
     std::error_code ec;

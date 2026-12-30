@@ -9,9 +9,13 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
+### 30 Dec, Claude H: 13.155 pushed, NOT released: astray saves, lobby before the game, 21 Versus, bosses in their rounds. START HERE
+- HANDOFF_NOTES, 13.155. **Next:** alpha 101 on the owner's word; then two real Steam accounts in the lobby before the game.
+- Next free: 13.156, alpha 101 (ask), launcher message 65015. Script message kinds: as below.
+
 ### 30 Dec, Claude H: 13.154 pushed, NOT released: the dissection room's door. START HERE
 - HANDOFF_NOTES, 13.154. **Next:** a report of both from the house's basement; then the garage (13.153).
-- Next free: 13.155, alpha 101 (ask), launcher message 65015. Script message kinds: as below.
+- (next free: above). Script message kinds: as below.
 
 ### 30 Dec, Claude H: 13.153 = v0.13 alpha 100 (the owner said to release it): the garage car. START HERE
 - HANDOFF_NOTES, 13.153. **Next:** a garage fight of two and its report; then what 13.152 still waits for.

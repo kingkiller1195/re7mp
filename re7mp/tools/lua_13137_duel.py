@@ -45,7 +45,7 @@ def carry(loss=0.0):
 def both(dt=0.05, loss=0.0):
     h.execute(f"frame({dt})"); j.execute(f"frame({dt})"); carry(loss)
 j.execute("D.sit(CLOCK)"); both()
-check(h.eval("D.V == nil") and "Versus Mode" in h.eval("(function() frame(0.05) return table.concat(SHOWN, ' ') end)()"), "the other player is told that somebody waits")
+check(h.eval("D.V == nil") and "Play 21 Versus" in h.eval("(function() frame(0.05) return table.concat(SHOWN, ' ') end)()"), "the other player is told that somebody waits")
 h.execute("D.sit(CLOCK)"); both(); both()
 check(h.eval("D.V ~= nil") and j.eval("D.V ~= nil and D.V.round == 1"), "both sat down: the same game on both sides")
 check(j.eval("D.V.hand2:sub(1,1) == '?' and not D.V.hand:find('?', 1, true)") and h.eval("D.V.hand2:sub(1,1) == '?'"), "the other one's first card is hidden, my own is not")

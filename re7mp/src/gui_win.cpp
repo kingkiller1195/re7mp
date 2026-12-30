@@ -278,6 +278,7 @@ enum : int {
     IDC_BAL_SWITCH = 1097,
     IDC_BAL_PRESET = 1098,   // (13.23; 13.55: the presets, was the two lists of steps)
     IDC_BAL_RESET = 1099,
+    IDC_LEAVE = 1649,       // (13.155) out of the lobby before RE7 was started
     IDC_LOBBY4 = 1100,       // (13.24) "4-player lobby (experimental)" under Give host (alpha channel only)
     IDC_INVITE = 1101,       // (13.24) "Invite friends..." (the friend picker, sending Steam's invite, for the lobby)
     IDC_NAME_NOTE = 1106,
@@ -1080,7 +1081,11 @@ void show_friends_menu() {
 // pumps it about once a second. A request fills the Friend's ID box and, after a Yes, presses Start. UNVERIFIED in the real game: whether Steam hands "Join Game" to a
 // program that runs as Spacewar (480) is what the log lines are for. Side effect: while this is on, Steam shows you as playing Spacewar.
 constexpr UINT kMsgListen = WM_APP + 3;
-void do_start();
+void do_start(bool meet = false);
+// (13.155, the owner: "when you invite/use a friend id that should begin the exe connection so you can see each others badge and characters before starting up the game, otherwise the game will be visible over the lobby")
+// The connection runs and RE7 has not been started by this launcher yet: Start is "Start the game" then, and "Leave lobby" is beside "Give host".
+bool g_lobby_first = false;
+ULONGLONG g_id_typed_at = 0;  // a friend's ID was typed or pasted: connected a moment after the last key
 void set_bar(int id, const BarView& v);  // (13.66)
 void show_if(int id, bool on);
 void look_for_seed(bool again);  // (13.55) with the BioRand page below
@@ -1437,6 +1442,7 @@ void show_friend_picker(const std::vector<SteamFriendInfo>& list) {
     if (!lobby_invite) SetWindowTextW(g.steam_id, widen(std::to_string(f.id)).c_str());
     log_line("Steam: friend " + f.name + " (" + std::to_string(f.id) + ") picked.");
     if (g_fp.done == 2 || lobby_invite) invite_friend_through_steam(f);
+    else if (!g.ui_running && steam_selected()) do_start(true);  // (13.155) "Use this friend"
 }
 
 // Sends Steam's game invite with this PC's invite line, then offers to press Start (so this launcher is waiting when they accept)
@@ -1463,10 +1469,9 @@ void invite_friend_through_steam(const SteamFriendInfo& f) {
     CheckRadioButton(g.hwnd, IDC_TR_HOST, IDC_TR_LOCAL, IDC_TR_STEAM);
     update_enabled();
     save_ini();
-    if (!g.ui_running && MessageBoxW(g.hwnd, (L"Invite sent to " + widen(f.name) + L".\n\nPress Start now, so you are waiting for them when they accept?").c_str(),
-                                     widen(ui_theme::app_title()).c_str(), MB_YESNO | MB_ICONQUESTION) == IDYES) {
+    if (!g.ui_running) {  // (13.155) the lobby opens at once, without RE7
         if (lobby4_on()) SetWindowTextW(g.steam_id, L"");  // (13.24) an empty box opens your lobby (a friend's ID would join theirs)
-        do_start();
+        do_start(true);
     }
 }
 
@@ -1530,12 +1535,12 @@ void on_steam_join(uint64_t friend_id, const std::string& connect) {
     save_ini();
     SetForegroundWindow(g.hwnd);
     g_join_prompt_open = true;  // the timer keeps running while a box is open: no second box for the same click
-    const std::wstring msg = widen(who) + L" invited you to play Resident Evil 7 co-op through Steam.\n\nJoin now? (This presses Start for you.)";
+    const std::wstring msg = widen(who) + L" invited you to play Resident Evil 7 co-op through Steam.\n\nJoin their lobby now? RE7 starts when you press \"Start the game\".";
     const int answer = MessageBoxW(g.hwnd, msg.c_str(), L"Molded Together Launcher", MB_YESNO | MB_ICONQUESTION);
     g_join_prompt_open = false;
     if (answer == IDYES) {
         log_line("Steam: joining " + who + ".");
-        do_start();
+        do_start(true);
     } else {
         log_line("Steam: not joining " + who + " for now (their Steam ID is in the Friend's ID box: press Start when you want to).");
     }
@@ -2898,6 +2903,46 @@ bool script_knows_coop_folder(const fs::path& game) {
     return t.find("re7mp_savefolder.json") != std::string::npos;
 }
 
+// (13.155) Asked once for each such save (re7mp_strayed.txt in the data folder holds what was asked): see strayed_saves.
+void bring_strayed_saves(const fs::path& data, const fs::path& sp, const fs::path& co) {
+    CoopManifest older(data / "re7mp_coop_saves.json");
+    older.load();
+    const auto slots = strayed_saves(older, sp, co);
+    if (slots.empty()) return;
+    const fs::path asked = data / "re7mp_strayed.txt";
+    std::set<std::string> known;
+    {
+        std::ifstream f(asked);
+        for (std::string l; std::getline(f, l);) known.insert(l);
+    }
+    std::vector<SaveRow> rows;
+    std::vector<std::string> keys;
+    for (const auto& r : save_rows(sp)) {
+        if (std::find(slots.begin(), slots.end(), r.slot) == slots.end()) continue;
+        for (const auto& e : older.entries()) if (e.slot == r.slot) {
+            const std::string k = std::to_string(e.size) + " " + std::to_string(e.crc);
+            if (!known.count(k)) rows.push_back(r), keys.push_back(k);
+            break;
+        }
+    }
+    if (rows.empty()) return;
+    auto pick = save_lines(sp, rows, older);
+    for (auto& l : pick) l.ticked = true;
+    const int a = save_window(L"These saves were made in co-op, but an older version put them into your single-player folder. RE7 does not show them in co-op.\n\nCopy them over? The originals stay where they are, and no co-op save is replaced.",
+                              pick, true, L"Copy them", L"Leave them");
+    if (a < 1) return;  // (closed: asked again the next time)
+    std::wstring problems;
+    if (a == 1) for (size_t i = 0; i < rows.size(); ++i) {
+        if (!pick[i].ticked) continue;
+        const CopyOutcome r = copy_to_coop(sp, rows[i].slot);
+        if (r.ok) log_line("Copied single-player save " + std::to_string(rows[i].slot) + " into your co-op saves (slot " + std::to_string(r.placed) + "): it was made in co-op.");
+        else problems += pick[i].name + L": " + widen(r.why) + L"\n";
+    }
+    std::ofstream f(asked, std::ios::app);
+    for (const auto& k : keys) f << k << "\n";
+    if (!problems.empty()) MessageBoxW(g.hwnd, (L"Not copied:\n\n" + problems).c_str(), kCoopTitle, MB_ICONWARNING);
+}
+
 // Start, with the box ticked: fills cfg.coop_dir. False = do not start. The player may always go on with the normal saves, but is told that that is what happens.
 bool choose_coop_folder(const fs::path& game, Config& cfg) {
     auto normal_saves = [&](const std::wstring& why) {
@@ -2920,6 +2965,7 @@ bool choose_coop_folder(const fs::path& game, Config& cfg) {
         if (a != IDYES) return false;
     }
     if (!coop_dir_ready(co) && !first_coop_saves(cfg.data_dir, cfg.save_dir)) return false;
+    if (!find_running_re7()) bring_strayed_saves(cfg.data_dir, cfg.save_dir, co);  // (13.155)
     if (!find_running_re7() && !list_saves_in_steam(co)) return false;  // (12.159)
     cfg.coop_dir = co;
     return true;
@@ -3397,7 +3443,8 @@ void update_enabled() {
         const int fr = (g.page == 1 && !net) ? SW_SHOW : SW_HIDE;
         for (const int id : {IDC_FRIEND_LBL, IDC_BOT_TELE, IDC_FRIEND_NOTE, IDC_FRIEND_ADDON}) ShowWindow(GetDlgItem(g.hwnd, id), fr);
     }
-    SetWindowTextW(g.start, g.ui_running ? L"Stop" : L"Start");
+    SetWindowTextW(g.start, g_lobby_first ? L"Start the game" : g.ui_running ? L"Stop" : L"Start");
+    show_if(IDC_LEAVE, g_lobby_first && g.page == 1);  // (13.155)
     for (auto& it : g_items) if (it.hw == g.conn_note) {  // (13.108) under the second row of players
         const int y = local_selected() && net ? 208 - 14 + 18 : 180;
         if (it.y != y) { it.y = y; it.hh = local_selected() && net ? 6 : 20; relayout(); }
@@ -3435,7 +3482,7 @@ int window_home() {  // which folder this launcher runs from, as a number on its
 
 void set_running_ui(bool running) {
     g.ui_running = running;
-    if (!running) g_one_game.free();
+    if (!running) g_one_game.free(), g_lobby_first = false;
     update_enabled();
 }
 
@@ -4541,8 +4588,31 @@ void stop_local() {
         for (int p = 1; p <= players; ++p) close_local_game(local_copy_dir(g.local_game, p));
 }
 
-void do_start() {
+void apply_all_for_game() {  // what the script reads as RE7 starts (13.155: again when the lobby starts the game, it may have been changed there)
+    apply_story_sync(true); // 9.33: ...and whether story sync is on
+    apply_enemy_sync(true); // 10.19: ...and whether enemy and Molded sync is on
+    apply_health_bars(true); // 12.4: ...and whether the health bars above enemies are on
+    apply_speedrun(true);   // (13.9994)
+    apply_boss_bar(true);   // 12.176: ...and the boss bar at the top of the screen
+    apply_death_options(true); // (12.31) ...and what happens when a player dies
+    apply_balance(true);    // (13.23) ...and the balancing
+    apply_channel(true);    // (10.24) ...and which channel and build this exe is (the script says it in its panel and the debug file)
+}
+void start_from_lobby() {  // (13.155)
+    if (!g_lobby_first) return;
+    g_lobby_first = false;
+    if (!g_demo) {
+        apply_character(true);
+        apply_all_for_game();
+        save_ini();
+        run_game_through_steam();
+    }
+    update_enabled();
+}
+void do_start(bool meet) {
+    g_id_typed_at = 0;
     if (g_demo) {  // (13.108)
+        g_lobby_first = meet || GetPrivateProfileIntW(L"re7mp", L"demo_lobby", 0, ini_path().c_str()) != 0;  // (only to look at)
         g_demo_since = GetTickCount64();
         set_running_ui(true);
         return;
@@ -4653,14 +4723,7 @@ void do_start() {
     }
 
     if (cfg.mode == Mode::Network) apply_character(true);  // 9.31: the file the script reads says what "Play as" shows (10.5: in Ethan's friend mode the drop-down is the friend's look, not yours)
-    apply_story_sync(true); // 9.33: ...and whether story sync is on
-    apply_enemy_sync(true); // 10.19: ...and whether enemy and Molded sync is on
-    apply_health_bars(true); // 12.4: ...and whether the health bars above enemies are on
-    apply_speedrun(true);   // (13.9994)
-    apply_boss_bar(true);   // 12.176: ...and the boss bar at the top of the screen
-    apply_death_options(true); // (12.31) ...and what happens when a player dies
-    apply_balance(true);    // (13.23) ...and the balancing
-    apply_channel(true);    // (10.24) ...and which channel and build this exe is (the script says it in its panel and the debug file)
+    apply_all_for_game();
 
     if (!choose_coop_folder(game, cfg)) {  // (12.158; 13.9994: always)
         log_line("Not started.");
@@ -4684,8 +4747,10 @@ void do_start() {
     }
     g.running_mode = cfg.mode;
     save_ini();
+    g_lobby_first = meet && launch_wanted_now() && !find_running_re7();  // (13.155)
     set_running_ui(true);
-    run_game_through_steam();  // (12.31, 16:33) "make the start button run the game on steam"
+    if (g_lobby_first) log_line("You are in the lobby. RE7 has not been started: press \"Start the game\" when everybody is here.");
+    else run_game_through_steam();  // (12.31, 16:33) "make the start button run the game on steam"
 }
 
 void do_stop() {
@@ -5648,6 +5713,16 @@ void refresh_status() {
     if (static ULONGLONG kept = 0; GetTickCount64() - kept >= 3000) { kept = GetTickCount64(); keep_log(); }
     seed_arrived(st);  // (13.66)
     show_seed_status(st);  // (13.55; 13.66: also the row on the main page)
+    if (g_id_typed_at && GetTickCount64() - g_id_typed_at >= 1200 && !g_join_prompt_open) {  // (13.155) a whole ID of somebody else: into the lobby with them
+        g_id_typed_at = 0;
+        uint64_t theirs = 0;
+        std::string why;
+        if (!g.ui_running && !g_demo && g.page == 1 && network_mode_selected() && steam_selected() && parse_steam_id_text(narrow(get_text(g.steam_id)), theirs, &why) && theirs != my_steam_id()) do_start(true);
+    }
+    if (static ULONGLONG looked = 0; g_lobby_first && !g_demo && GetTickCount64() - looked >= 2000) {  // (13.155) RE7 was started another way
+        looked = GetTickCount64();
+        if (st.game_hooked || find_running_re7()) g_lobby_first = false, update_enabled();
+    }
     if (g.ui_running && !st.running) {
         set_running_ui(false);
         log_line("The networking engine stopped.");
@@ -5742,6 +5817,7 @@ void refresh_status() {
     swprintf_s(buf, L"Sent %llu   Received %llu     Messages: %llu out, %llu in", static_cast<unsigned long long>(st.sent),
                static_cast<unsigned long long>(st.received), static_cast<unsigned long long>(st.messages_sent),
                static_cast<unsigned long long>(st.messages_received));
+    if (g_lobby_first) hook = L"Not started yet: press Start the game when everybody is here";  // (13.155)
     if (!st.running && !g_install_said.empty() && GetTickCount64() < g_install_said_until) hook = g_install_said;  // (13.15)
     set_status(0, g.st_hook, hook);
     set_status(1, g.st_peer, peer);
@@ -5914,6 +5990,7 @@ void create_controls() {
     }
     g.st_local = retire(make(L"STATIC", L"", 0, 0, 0, 0, 0, 0, IDC_ST_LOCAL));
     g.give_host = make(L"BUTTON", L"Give host", BS_PUSHBUTTON | tab, 0, 504 + kExtraW, 394, 164, 26, IDC_GIVE_HOST);
+    make(L"BUTTON", L"Leave lobby", BS_PUSHBUTTON | tab, 0, 340 + kExtraW, 394, 150, 26, IDC_LEAVE);  // (13.155)
     // (13.24, the owner: "a lobby system and invite system that would work for up to 4 players ... marked as experimental as a switch in the exe
     // underneath the give host button"; "we are keeping it in the alpha builds for now") shown only on the alpha channel (update_enabled)
     g.lobby4 = make(L"BUTTON", L"4 players (experimental)", BS_AUTOCHECKBOX | tab, 0, 504 + kExtraW, 424, 164, 20, IDC_LOBBY4);
@@ -6208,7 +6285,7 @@ void create_controls() {
                          IDC_UPD_ST, IDC_DEATH_MODE, IDC_DEATH_NOTE, IDC_STRIP_NOTE, IDC_RE8_HEAD, IDC_RE8_TEXT, IDC_RE8_HINT, IDC_RE8_STATUS, IDC_RE8_UPD, IDC_RE8_NOTE, IDC_RE8_NEWS_LBL, IDC_RE8_NEWS, IDC_BR_HEAD, IDC_BR_TEXT, IDC_BR_STATUS, IDC_BR_FOUND, IDC_BR_ACT, IDC_BR_HOST, IDC_ROW_BAR, IDC_UPD_BAR,
                          IDC_BAL_TEXT, IDC_BAL_NOTE, IDC_BAL_SUM})
         anchor_id(id, A_W);
-    for (const int id : {IDC_CREDIT, IDC_GIVE_HOST, IDC_LOBBY4, IDC_INVITE, IDC_STEAM_PICK, IDC_UPD_BTN, IDC_ALPHA_BTN, IDC_SETTINGS, IDC_TAB_BIORAND, IDC_RE8_CHECK, IDC_RE8_BUG, IDC_FUT_VR_LINK, IDC_BR_USE, IDC_BR_ACT_BTN, IDC_ROW_BTN}) anchor_id(id, A_X);
+    for (const int id : {IDC_CREDIT, IDC_GIVE_HOST, IDC_LEAVE, IDC_LOBBY4, IDC_INVITE, IDC_STEAM_PICK, IDC_UPD_BTN, IDC_ALPHA_BTN, IDC_SETTINGS, IDC_TAB_BIORAND, IDC_RE8_CHECK, IDC_RE8_BUG, IDC_FUT_VR_LINK, IDC_BR_USE, IDC_BR_ACT_BTN, IDC_ROW_BTN}) anchor_id(id, A_X);
     for (int i = 1; i < 3; ++i) anchor_id(IDC_BR_HOST + i, A_W);  // (13.66)
     anchor_id(IDC_LOG, A_W | A_H);
     (void)header_line;
@@ -6743,8 +6820,15 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                     break;
                 }
                 case IDC_START:
-                    if (g.ui_running) do_stop();
+                    if (g_lobby_first) start_from_lobby();
+                    else if (g.ui_running) do_stop();
                     else do_start();
+                    break;
+                case IDC_LEAVE:  // (13.155)
+                    if (g_lobby_first) do_stop();
+                    break;
+                case IDC_STEAM_ID:  // (13.155) typed or pasted by hand (not the ini at the start, not a pick)
+                    if (HIWORD(wp) == EN_CHANGE && !g.ui_running && GetFocus() == g.steam_id) g_id_typed_at = GetTickCount64();
                     break;
                 default: break;
             }
