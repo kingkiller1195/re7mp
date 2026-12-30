@@ -4,6 +4,7 @@ of the game is used.
 
     python3 tools/make_badges.py            writes data/badges/re7.png (goes into the launcher, src/app.rc 301) and data/badges/re8.png (13.142: Resident Evil 8, src/app.rc 302). About a minute.
 
+(13.149) The badges after those of RE8 are made by tools/mold/make_badges_more.py: the same recipe in a browser, nothing to install.
 Needs numpy, scipy, Pillow and the font DejaVu Serif Bold. A sheet has 4 badges in a row, each CELL x CELL pixels with see-through corners, in the order of badges() in src/rank_card.hpp: a new badge goes to
 the end of both lists. draw_medal (src/gui_card.inl) shrinks them, and makes the grey one (not earned) and the green tick (witnessed) itself.
 """

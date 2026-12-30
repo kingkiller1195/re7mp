@@ -4,16 +4,18 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude G | 30 Dec | 20 more badges: 21, helping, DLCs, BioRand, versus as coming later (`rank_card.hpp`, `gui_card.inl`, `engine.cpp`, `tools/mold`, `CFG.badges`, `CFG.runs`, `CFG.duel` in `re7mp.lua`), launcher message 65014 | 13.149 |
 | Claude H | 30 Dec | Guest House fixes from a playtest (Mia: rising, chase, knocking, ladder) in `re7mp.lua`, away from the badges; own folder `re7mp-git-guest`. Claude G: keep yours, push when ready, I rebase onto it | 13.150 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 30 Dec, Claude G: 13.148 pushed, NOT released: both creators have everything; Zoe's photo; local co-op without settings. START HERE
-- HANDOFF_NOTES, 13.148 and 13.147. **Next:** more achievements (21 against each other, versus, DLCs, helping): a list was put to the owner on 30 Dec; then alpha 98 on their word.
-- Next free: 13.149, alpha 98 (ask), launcher message 65014. Script message kinds: as below.
+### 30 Dec, Claude G: 13.149 pushed, NOT released: 20 more badges. START HERE
+- HANDOFF_NOTES, 13.149. **Next:** alpha 98 (13.147 to 13.149) on the owner's word; then a session of two in any DLC, to see one of the new badges come.
+- Next free: 13.151 (13.150 is claimed above), alpha 98 (ask), launcher message 65015. Script message kinds: as below.
+
+### 30 Dec, Claude G: 13.148 pushed, NOT released: both creators have everything; Zoe's photo; local co-op without settings
+- HANDOFF_NOTES, 13.148 and 13.147.
 
 ### 30 Dec, Claude G: 13.147 pushed, NOT released: detailed cassettes as the player card, 32 stickers. START HERE
 - HANDOFF_NOTES, 13.147. **Next:** the owner tries it with a real mouse and their creator's pass (the Master tape); two real launchers; then alpha 98 on the owner's word.

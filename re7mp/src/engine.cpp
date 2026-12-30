@@ -545,8 +545,18 @@ void Engine::run() {
         ShownProfile p;
         if (!parse_profile(payload, whose, p) || whose == lobby.self() || !lobby.has(whose) || (whose != from && from != lobby.host())) return;
         p.have_sticks = profiles[whose].have_sticks, p.sticks = profiles[whose].sticks;  // (13.147) those come by themselves
+        take_half(p.got, profiles[whose].got, true);  // (13.149) and so does the second half of the badges
         if (profiles[whose] != p) cards_send_now = lobby_send_now = true;
         profiles[whose] = p;
+    };
+    auto profile_more_heard = [&](uint64_t from, const std::string& payload) {  // (13.149) by the same rules
+        uint64_t whose = 0;
+        std::vector<ShownProfile::Got> v;
+        if (!parse_profile_more(payload, whose, v) || whose == lobby.self() || !lobby.has(whose) || (whose != from && from != lobby.host())) return;
+        ShownProfile& p = profiles[whose];
+        const std::vector<ShownProfile::Got> was = p.got;
+        take_half(p.got, v, true);
+        if (p.got != was) cards_send_now = lobby_send_now = true;
     };
     auto sticks_heard = [&](uint64_t from, const std::string& payload) {  // (13.147) by the same rules
         uint64_t whose = 0;
@@ -1390,6 +1400,8 @@ void Engine::run() {
                         card_heard(from, xp);
                     } else if (xk == kMsgProfile) {  // (13.143)
                         profile_heard(from, xp);
+                    } else if (xk == kMsgProfileMore) {  // (13.149)
+                        profile_more_heard(from, xp);
                     } else if (xk == kMsgSticks) {  // (13.147)
                         sticks_heard(from, xp);
                     } else if (xk == kMsgPass) {  // (13.133)
@@ -1594,6 +1606,9 @@ void Engine::run() {
                         for (uint64_t id : to)  // (13.143)
                             for (const auto& kv : profiles)
                                 if (kv.second.have && kv.first != id && (kv.first == lobby.self() || (lobby.i_host() && lobby.has(kv.first)))) send_one(id, kMsgProfile, profile_text(kv.first, kv.second));
+                        for (uint64_t id : to)  // (13.149) also an empty one: a badge can not be lost, but who is no creator any more shows fewer
+                            for (const auto& kv : profiles)
+                                if (kv.second.have && kv.first != id && (kv.first == lobby.self() || (lobby.i_host() && lobby.has(kv.first)))) send_one(id, kMsgProfileMore, profile_more_text(kv.first, kv.second));
                         for (uint64_t id : to)  // (13.147)
                             for (const auto& kv : profiles)
                                 if (kv.second.have_sticks && kv.first != id && (kv.first == lobby.self() || (lobby.i_host() && lobby.has(kv.first)))) send_one(id, kMsgSticks, sticks_text(kv.first, kv.second.sticks));
@@ -2545,6 +2560,8 @@ void Engine::run() {
                                 card_heard(lobby_peer_, m_payload);
                             } else if (m_kind == kMsgProfile) {  // (13.143) exe to exe
                                 profile_heard(lobby_peer_, m_payload);
+                            } else if (m_kind == kMsgProfileMore) {  // (13.149) exe to exe
+                                profile_more_heard(lobby_peer_, m_payload);
                             } else if (m_kind == kMsgSticks) {  // (13.147) exe to exe
                                 sticks_heard(lobby_peer_, m_payload);
                             } else if (m_kind == kMsgPass) {  // (13.133) exe to exe

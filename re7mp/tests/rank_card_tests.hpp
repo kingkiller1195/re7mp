@@ -110,7 +110,7 @@ static void test_profile() {
     std::set<char> codes;
     for (const auto& b : badges()) CHECK(codes.insert(b.code).second);
     RankCard c;
-    for (const auto& b : badges()) c.earned[b.key] = "2026-12-30", c.confirmed.insert(b.key);
+    for (int i = 0; i < kTeamBadges; ++i) c.earned[badges()[static_cast<size_t>(i)].key] = "2026-12-30", c.confirmed.insert(badges()[static_cast<size_t>(i)].key);  // (13.149: the others have their own message)
     c.speedrun_s = 999999;
     const ShownProfile p = c.profile("jack_unmasked_and_mo");  // the longest there can be
     const std::string text = profile_text(18446744073709551615ull, p);
@@ -119,7 +119,7 @@ static void test_profile() {
     ShownProfile q;
     CHECK(p.have_sticks && parse_profile(text, id, q) && !q.have_sticks);
     q.have_sticks = true;  // (13.147: in a message of their own)
-    CHECK(id == 18446744073709551615ull && q == p && q.got.size() == badges().size() && q.points() == c.points() && q.find("fin")->day == 2555 && q.find("fin")->seen);
+    CHECK(id == 18446744073709551615ull && q == p && q.got.size() == static_cast<size_t>(kTeamBadges) && q.points() == c.points() && q.find("fin")->day == 2555 && q.find("fin")->seen);
     RankCard few;
     few.earned = {{"vos", "2026-12-29"}, {"fin", "nonsense"}};
     CHECK(parse_profile(profile_text(7, few.profile("mia")), id, q) && id == 7 && q.got.size() == 2 && q.got[0].key == "fin" && q.got[0].day == 0 && q.got[1].key == "vos" && !q.got[1].seen && q.points() == 5 && q.speedrun_s == 0 && q.character == "mia" && !q.find("nig"));
@@ -132,9 +132,9 @@ static void test_creators() {  // (13.148) both have everything; what was earned
     for (const int kind : {1, 2}) {
         RankCard c;
         c.earned["fin"] = "2026-12-30", c.creator = kind;
-        CHECK(c.points() == 1 && c.shown_points() == 49 && rank_of(c.shown_points()) == kRanks - 1 && c.toggle("mad") && c.toggle("vos") && c.toggle("fin") && !c.toggle("e6"));
+        CHECK(c.points() == 1 && c.shown_points() == 82 && rank_of(c.shown_points()) == kRanks - 1 && c.toggle("mad") && c.toggle("vos") && c.toggle("fin") && !c.toggle("e6"));
         const ShownProfile p = c.profile("mia");
-        CHECK(p.got.size() == badges().size() && p.points() == 49 && p.find("fin")->day == 2555 && p.find("mad")->day == 0 && !p.find("mad")->seen);
+        CHECK(static_cast<int>(p.got.size()) == badges_there_are() && p.points() == 82 && p.find("fin")->day == 2555 && p.find("mad")->day == 0 && !p.find("mad")->seen);
         for (int i = 1; i < static_cast<int>(stickers().size()); ++i) CHECK(c.may_wear(i));
         RankCard r;
         CHECK(parse_card_file(card_file_text(c), r) && r.worn == c.worn && r.earned.size() == 1 && r.shown().worn == std::vector<std::string>{"fin"} && r.profile("mia").got.size() == 1 && r.shown_points() == 1);
@@ -142,8 +142,59 @@ static void test_creators() {  // (13.148) both have everything; what was earned
         CHECK(r.shown().worn == c.worn);
     }
 }
+static void test_more_badges() {  // (13.149) together, the DLCs, 21
+    std::set<char> codes;
+    for (const auto& b : badges()) codes.insert(b.code);
+    CHECK(codes.size() == badges().size() && badges().size() == 41 && badges_there_are() == 36 && badge_at("rev") == kTeamBadges && badge_at("t21w") == kVersusBadges);
+    struct Play {
+        RankCard c;
+        CardFacts f;
+        RankCard::Now n;
+        std::string got;
+        std::vector<std::string> why;
+        Play() { n.game = n.together = true, n.t = 100; }
+        void go(int s) { for (int i = 0; i < s; ++i) { n.t += 1; for (const auto& k : c.watch(f, n, "2026-12-30", &why)) got += k + " "; } }
+        void in(const char* ep, bool both, int s) { f.live.ep = ep, f.live.both = both, go(s), f.live.ep.clear(), f.live.both = false; }
+        void end(const char* ep, bool both = true) { f.eps.push_back({f.eps.empty() ? 1 : f.eps.back().n + 1, ep, both}), go(2); }
+    };
+    { Play p; p.f.eps = {{4, "nah", true}}, p.f.helped = 9, p.f.won21 = p.f.exact21 = 3; p.go(5); CHECK(p.got.empty() && p.why.empty() && p.c.helped == 0); }  // what was there before
+    { Play p; p.go(1), p.in("bed", true, 400), p.end("bed"); CHECK(p.got == "dbed " && p.c.can_confirm() == std::vector<std::string>{"dbed"}); }
+    { Play p; p.go(1), p.in("bed", true, 100), p.in("", false, 20), p.in("bed", true, 250), p.end("bed"); CHECK(p.got == "dbed "); }                                     // a load in between
+    { Play p; p.go(1), p.in("bed", true, 100), p.end("bed"); CHECK(p.got.empty() && p.why.size() == 1); }                                                                  // too short
+    { Play p; p.go(1), p.in("bed", false, 400), p.end("bed", false); CHECK(p.got.empty() && p.why.size() == 1); }                                                          // alone
+    { Play p; p.go(1), p.in("bed", true, 400), p.end("dau"); CHECK(p.got.empty()); }                                                                                      // another one ended
+    { Play p; p.n.together = false; p.go(1), p.in("bed", true, 400), p.end("bed"); CHECK(p.got.empty()); }                                                                 // the launcher saw no second player
+    { Play p; p.go(1), p.in("bir", true, 90), p.end("bir"); for (const char* e : {"bed", "dau", "emd", "nah"}) p.in(e, true, 400), p.end(e); CHECK(p.got == "dbir dbed ddau demd dnah "); p.in("eoz", true, 400), p.end("eoz"); CHECK(p.got.find("deoz dall ") != std::string::npos); }
+    { Play p; p.go(1), p.f.helped = 1, p.go(1); CHECK(p.got == "rev " && p.c.helped == 1); for (int i = 0; i < 24; ++i) ++p.f.helped, p.go(1); CHECK(p.got == "rev rev25 " && p.c.helped == 25);
+        RankCard r; CHECK(parse_card_file(card_file_text(p.c), r) && r.helped == 25 && r.earned == p.c.earned); }
+    { Play p; p.go(1), p.f.won21 = 1, p.go(1); CHECK(p.got == "t21w "); p.f.exact21 = p.f.clean21 = 1, p.f.won21 = 2, p.go(1); CHECK(p.got == "t21w t21c t21x "); }
+    {   // the file of the script
+        CardFacts f;
+        read_script_facts(R"({"round":0,"runs":[{"id":"1-2","rank":3,"diff":2,"with":8,"together":true,"players":4,"seed":true,"falls":0},{"id":"1-3","falls":-1}],"live":{"ep":"bed","both":true},"eps":[{"n":1,"key":"bir","both":true},{"n":"x"},{"n":2,"key":"zzz"}],"helped":3,"duel":{"won":2,"clean":1,"exact":4}})", f);
+        CHECK(f.runs.size() == 2 && f.runs[0].players == 4 && f.runs[0].seed && f.runs[0].falls == 0 && f.runs[1].falls == -1 && !f.runs[1].seed && f.runs[1].players == 2);
+        CHECK(f.live.ep == "bed" && f.live.both && f.eps.size() == 2 && f.eps[0].key == "bir" && f.eps[0].both && !f.eps[1].both && f.helped == 3 && f.won21 == 2 && f.clean21 == 1 && f.exact21 == 4);
+    }
+    {   // both halves of a full profile fit, come by themselves and in any order; nobody can send one that is still to come
+        RankCard c;
+        for (const auto& b : badges()) if (!b.later) c.earned[b.key] = "2026-12-30", c.confirmed.insert(b.key);
+        const ShownProfile p = c.profile("zoe_infected");
+        const uint64_t me = 18446744073709551615ull;
+        uint64_t id = 0;
+        ShownProfile q, late;
+        std::vector<ShownProfile::Got> more;
+        CHECK(parse_profile(profile_text(me, p), id, q) && id == me && q.got.size() == 21 && parse_profile_more(profile_more_text(me, p), id, more) && id == me && more.size() == 15);
+        take_half(late.got, more, true), take_half(late.got, q.got, false), take_half(q.got, more, true);
+        CHECK(q.got == p.got && late.got == p.got && q.points() == p.points());
+        CHECK(parse_profile_more("pro2|1|7|", id, more) && more.empty() && parse_profile_more("pro2|1|7|K001a001v001*", id, more) && more.size() == 1 && more[0].key == "rev" && more[0].seen);
+        for (const char* bad : {"pro2|1|", "pro2|1|0|", "pro2|1|7|v00", "pro2|1|7|v0!1", "prof|1|7|v001"}) CHECK(!parse_profile_more(bad, id, more));
+        RankCard k;
+        k.creator = 1;
+        CHECK(!k.has("vs1") && !k.toggle("vs1") && k.has("t21c") && k.toggle("t21c"));
+    }
+}
 static void test_sticks() {
     test_creators();
+    test_more_badges();
     CHECK(stickers().size() == 33 && stickers()[9].badge == nullptr);
     for (size_t i = 1; i < stickers().size(); ++i) CHECK((i >= 21) == (stickers()[i].badge != nullptr) && (i < 21 || badge_at(stickers()[i].badge) >= kRe7Badges) && std::string(stickers()[i].name).size() <= 14);
     RankCard c;
@@ -241,8 +292,8 @@ static void test_rank_card(const fs::path& tmp) {
         p.c.together_s = 100 * 3600;
         p.go();
         CHECK(p.got == "h1 h10 h50 h100 ");
-        for (const auto& b : badges()) p.c.earned[b.key] = "x";
-        CHECK(p.c.points() == 49 && rank_of(p.c.points()) == 4);
+        for (const auto& b : badges()) if (!b.later) p.c.earned[b.key] = "x";
+        CHECK(p.c.points() == 82 && rank_of(p.c.points()) == 4);
     }
     {   // the witness: only what ended in front of this launcher, and only for half an hour
         CardPlay p;

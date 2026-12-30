@@ -27,7 +27,7 @@
 namespace re7mp {
 
 // ---- the badges
-struct Badge { const char* key; const char* name; int metal; const char* how; char code; };  // code: what a profile sends (13.143): its own letter for ever, never another badge's. metal: 1 bronze, 2 silver, 3 gold. Its picture: the same place on the sheet of tools/make_badges.py (13.141)
+struct Badge { const char* key; const char* name; int metal; const char* how; char code; bool later = false; };  // code: what a profile sends (13.143): its own letter for ever, never another badge's. metal: 1 bronze, 2 silver, 3 gold. Its picture: the same place on the sheet of tools/make_badges.py (13.141)
 inline const std::vector<Badge>& badges() {
     static const std::vector<Badge> all = {
         {"fin", "Out of the house", 1, "Finish the main game together", 'a'},
@@ -52,10 +52,34 @@ inline const std::vector<Badge>& badges() {
         {"vos", "Village of Shadows", 3, "RE8: finish it on Village of Shadows", 's'},
         {"vrose", "Shadows of Rose", 2, "RE8: finish Shadows of Rose together", 't'},
         {"vmerc", "Against the clock", 1, "RE8: clear a Mercenaries stage together", 'u'},
+        // (13.149, the owner: "I think we should have more achievements ... one for 21 versus and some ready for the real versus game mode") from here on (kTeamBadges): the tab Together ...
+        {"rev", "Not today", 1, "Revive a friend", 'v'},
+        {"rev25", "Field medic", 2, "Revive friends 25 times", 'w'},
+        {"nob", "No one left behind", 3, "Finish the main game, nobody goes down", 'x'},
+        {"four", "Full house", 2, "Finish the main game with four players", 'y'},
+        {"shuf", "Shuffled", 2, "Finish a BioRand seed together", 'z'},
+        {"dbed", "Good patient", 1, "Escape the Bedroom together", 'A'},
+        {"ddau", "Family dinner", 1, "Finish Daughters together", 'B'},
+        {"dbir", "Party guests", 1, "Clear a stage of Jack's birthday together", 'C'},
+        {"demd", "Ethan lived", 3, "Beat Ethan Must Die together", 'D'},
+        {"dnah", "Heroes after all", 2, "Finish Not a Hero together", 'E'},
+        {"deoz", "Bare hands", 2, "Finish End of Zoe together", 'F'},
+        {"dall", "The whole collection", 3, "Finish all six DLCs together", 'G'},
+        // ... and the tab Versus (kVersusBadges): 21, and those that wait for the versus mode (later = nobody has them yet, a creator neither)
+        {"t21w", "Hit me", 1, "21 versus: win a game", 'H'},
+        {"t21x", "Twenty-one", 2, "21 versus: win a round with exactly 21", 'I'},
+        {"t21c", "Not a scratch", 3, "21 versus: win without losing a life", 'J'},
+        {"vs1", "First blood", 1, "Win a versus match", 'K', true},
+        {"vs10", "Champion", 3, "Win 10 versus matches", 'L', true},
+        {"vsrun", "Run, rabbit", 2, "Escape as the hunted player", 'M', true},
+        {"vsmold", "It's in the walls", 2, "Win as a Molded", 'N', true},
+        {"vsrace", "High score", 2, "Win a Nightmare score race", 'O', true},
     };
     return all;
 }
 constexpr int kRe7Badges = 16;  // (13.142) the first of RE8: its own tab, its own sheet of pictures
+constexpr int kTeamBadges = 21, kVersusBadges = 33;  // (13.149) the first of each new tab; one sheet for both (data/badges/more.png)
+inline int badges_there_are() { int n = 0; for (const auto& b : badges()) n += !b.later; return n; }
 inline int badge_at(const std::string& key) {
     for (size_t i = 0; i < badges().size(); ++i) if (key == badges()[i].key) return static_cast<int>(i);
     return -1;
@@ -299,16 +323,61 @@ inline std::vector<Stick> worn_sticks(const ShownProfile& p, bool creator) {
     return v;
 }
 inline bool plain_key(const std::string& k) { return k.size() <= 20 && std::all_of(k.begin(), k.end(), [](char c) { return (c >= 'a' && c <= 'z') || c == '_'; }); }
-inline std::string profile_text(uint64_t id, const ShownProfile& p) {
+// (13.149) The badges from kTeamBadges on have a message of their own, "pro2|1|<id>|<letter><day>[*]...": together they would not fit into one, and what does not fit is left out.
+constexpr uint16_t kMsgProfileMore = 65014;
+inline std::string codes_text(const std::vector<ShownProfile::Got>& got, bool more, size_t used) {
     static const char kDigits[] = "0123456789abcdefghijklmnopqrstuvwxyz";
-    std::string s = "prof|1|" + std::to_string(id) + "|" + std::to_string(std::clamp(p.speedrun_s, 0, 999999)) + "|" + (plain_key(p.character) ? p.character : std::string()) + "|";
-    for (const auto& g : p.got) {
+    std::string s;
+    for (const auto& g : got) {
         const int i = badge_at(g.key), d = std::clamp(g.day, 0, 46655);
-        if (i < 0 || s.size() + 5 > kMaxPayloadBytes) continue;
+        if (i < 0 || (i >= kTeamBadges) != more || used + s.size() + 5 > kMaxPayloadBytes) continue;
         s += badges()[static_cast<size_t>(i)].code, s += kDigits[d / 1296], s += kDigits[d / 36 % 36], s += kDigits[d % 36];
         if (g.seen) s += '*';
     }
     return s;
+}
+inline bool parse_codes(const std::string& s, size_t at, std::vector<ShownProfile::Got>& out) {
+    std::vector<ShownProfile::Got> v;
+    while (at < s.size()) {
+        if (at + 4 > s.size()) return false;
+        int d = 0;
+        for (size_t i = 1; i < 4; ++i) {
+            const char c = s[at + i];
+            const int n = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'z' ? c - 'a' + 10 : -1;
+            if (n < 0) return false;
+            d = d * 36 + n;
+        }
+        const char code = s[at];
+        at += 4;
+        const bool seen = at < s.size() && s[at] == '*';
+        at += seen;
+        for (const auto& b : badges()) if (b.code == code && !b.later && std::none_of(v.begin(), v.end(), [&](const ShownProfile::Got& g) { return g.key == b.key; })) v.push_back({b.key, d, seen});  // (a badge of a newer launcher is left out)
+    }
+    out = v;
+    return true;
+}
+inline bool parse_profile_more(const std::string& s, uint64_t& id, std::vector<ShownProfile::Got>& out) {
+    if (s.size() > kMaxPayloadBytes || s.compare(0, 7, "pro2|1|") != 0) return false;
+    const size_t bar = s.find('|', 7);
+    std::vector<ShownProfile::Got> v;
+    if (bar == std::string::npos || !lobby_parse_u64(s.substr(7, bar - 7), id) || id == 0 || !parse_codes(s, bar + 1, v)) return false;
+    out.clear();
+    for (const auto& g : v) if (badge_at(g.key) >= kTeamBadges) out.push_back(g);
+    return true;
+}
+// The two halves of a profile come by themselves: `now` takes the half (more or not) of `from`
+inline void take_half(std::vector<ShownProfile::Got>& now, const std::vector<ShownProfile::Got>& from, bool more) {
+    std::vector<ShownProfile::Got> v;
+    for (const bool half : {false, true}) for (const auto& g : half == more ? from : now) if ((badge_at(g.key) >= kTeamBadges) == half) v.push_back(g);
+    now = v;
+}
+inline std::string profile_text(uint64_t id, const ShownProfile& p) {
+    std::string s = "prof|1|" + std::to_string(id) + "|" + std::to_string(std::clamp(p.speedrun_s, 0, 999999)) + "|" + (plain_key(p.character) ? p.character : std::string()) + "|";
+    return s + codes_text(p.got, false, s.size());
+}
+inline std::string profile_more_text(uint64_t id, const ShownProfile& p) {
+    const std::string s = "pro2|1|" + std::to_string(id) + "|";
+    return s + codes_text(p.got, true, s.size());
 }
 inline bool parse_profile(const std::string& s, uint64_t& id, ShownProfile& out) {
     static const char kHead[] = "prof|1|";
@@ -324,32 +393,21 @@ inline bool parse_profile(const std::string& s, uint64_t& id, ShownProfile& out)
     if (!lobby_parse_u64(f[0], id) || id == 0 || !lobby_parse_u64(f[1], run) || run > 999999 || !plain_key(f[2])) return false;
     ShownProfile p;
     p.have = true, p.speedrun_s = static_cast<int>(run), p.character = f[2];
-    while (at < s.size()) {
-        if (at + 4 > s.size()) return false;
-        int d = 0;
-        for (size_t i = 1; i < 4; ++i) {
-            const char c = s[at + i];
-            const int v = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'z' ? c - 'a' + 10 : -1;
-            if (v < 0) return false;
-            d = d * 36 + v;
-        }
-        const char code = s[at];
-        at += 4;
-        const bool seen = at < s.size() && s[at] == '*';
-        at += seen;
-        for (const auto& b : badges()) if (b.code == code && !p.find(b.key)) p.got.push_back({b.key, d, seen});  // (a badge of a newer launcher is left out)
-    }
+    if (!parse_codes(s, at, p.got)) return false;
     out = p;
     return true;
 }
 
 // ---- the facts
 struct CardFacts {
-    struct Run { std::string id; int rank = 0, diff = 0, with = 0; bool together = false; };  // a main game that came to its end: how hard it counts as (CFG.runs), parts passed together, was the other player there at the end
+    struct Run { std::string id; int rank = 0, diff = 0, with = 0; bool together = false; int players = 2, falls = -1; bool seed = false; };  // a main game that came to its end: how hard it counts as (CFG.runs), parts passed together, was the other player there at the end
     std::vector<Run> runs;
     int round = 0;             // the highest round of endless Nightmare that was reached
     double speedrun_s = -1;    // the best valid speedrun, -1 = none
-    struct Live { int round = 0, k = 0; std::string id; } live;  // (13.130) what is going on now: endless round (0 = none), the main game's run and its part
+    struct Episode { int n = 0; std::string key; bool both = false; };  // (13.149) a DLC that came to its end: 1, 2, 3 ...; was the other player in it
+    std::vector<Episode> eps;
+    int helped = 0, won21 = 0, clean21 = 0, exact21 = 0;  // friends helped up; 21 against each other: games, games without losing a life, rounds with exactly 21
+    struct Live { int round = 0, k = 0; std::string id, ep; bool both = false; } live;  // (13.130) what is going on now: endless round (0 = none), the main game's run and its part
     std::string clock_id;      // the speedrun that is going on, "" = none
     double clock_s = 0;
     bool folder = false;       // the game's data folder was there to be read
@@ -369,12 +427,24 @@ inline void read_script_facts(const std::string& text, CardFacts& f) {  // re7mp
             x.rank = json_int(r.get("rank"), 0, 3, 0), x.diff = json_int(r.get("diff"), 0, 2, 0), x.with = json_int(r.get("with"), 0, 8, 0);
             const auto* t = r.get("together");
             x.together = t && t->type == mini::Value::Type::Bool && t->b;
+            const auto* seed = r.get("seed");  // (13.149)
+            x.players = json_int(r.get("players"), 1, 4, 2), x.falls = json_int(r.get("falls"), 0, 100000, -1), x.seed = seed && seed->type == mini::Value::Type::Bool && seed->b;
             f.runs.push_back(x);
         }
     if (const auto* l = v.get("live"); l && l->type == mini::Value::Type::Obj) {  // (13.130)
         f.live.round = json_int(l->get("round"), 0, 100000, 0), f.live.k = json_int(l->get("k"), 0, 8, 0);
         if (const auto* id = l->get("id")) f.live.id = id->str.substr(0, 40);
+        if (const auto* ep = l->get("ep")) f.live.ep = ep->str.substr(0, 8);  // (13.149)
+        const auto* both = l->get("both");
+        f.live.both = both && both->type == mini::Value::Type::Bool && both->b;
     }
+    if (const auto* e = v.get("eps"); e && e->type == mini::Value::Type::Arr)  // (13.149)
+        for (const auto& x : e->arr) {
+            const auto *key = x.get("key"), *both = x.get("both");
+            if (const int n = json_int(x.get("n"), 1, 1000000, 0); n && key) f.eps.push_back({n, key->str.substr(0, 8), both && both->type == mini::Value::Type::Bool && both->b});
+        }
+    f.helped = json_int(v.get("helped"), 0, 1000000, 0);
+    if (const auto* d = v.get("duel")) f.won21 = json_int(d->get("won"), 0, 1000000, 0), f.clean21 = json_int(d->get("clean"), 0, 1000000, 0), f.exact21 = json_int(d->get("exact"), 0, 1000000, 0);
 }
 inline void read_speedruns(const std::string& text, CardFacts& f) {  // re7mp/speedrun.json: "best" holds only valid runs, by category; the eighth split is the end
     mini::Value v;
@@ -437,6 +507,7 @@ struct RankCard {
     std::vector<std::string> worn;
     Tape tape;                                  // the one the others see
     std::vector<Tape> saved;
+    int helped = 0;                             // (13.149) friends helped up while this window was open
     int creator = 0;                            // (13.133) the pass is good for this account (13.140: pass_kind, 1 = the creator, 2 = the creator of RE8 co-op); not kept in this file
     int reach() const { return creator == 1 ? kCreatorOnly : creator ? kCreatorOnly - 1 : points(); }  // what is unlocked
 
@@ -447,7 +518,7 @@ struct RankCard {
     }
     // (13.148, the owner: "as a par of being a creator I should have everything unlocked on max too, same with croissant") Both creators have every badge to wear and the highest rank. What was really earned keeps its
     // day; the rest has none, and is shown as a creator's, not as earned.
-    bool has(const std::string& k) const { return creator != 0 || earned.count(k) != 0; }
+    bool has(const std::string& k) const { const int i = badge_at(k); return earned.count(k) != 0 || (creator != 0 && i >= 0 && !badges()[static_cast<size_t>(i)].later); }
     int shown_points() const { int p = 0; for (const auto& b : badges()) if (has(b.key)) p += b.metal == 3 ? 4 : b.metal; return p; }
     bool wears(const std::string& k) const { return std::find(worn.begin(), worn.end(), k) != worn.end(); }
     bool toggle(const std::string& k) {  // false: not earned, or there are three already
@@ -465,6 +536,7 @@ struct RankCard {
     std::set<std::string> confirmed;  // badges another player's launcher saw end too
 
     struct Now { double t = 0; bool game = false, together = false; };  // seconds that only go up; RE7 is running; a real second player is linked and in the game
+    static constexpr double kEpisodeS = 300, kPartyS = 60;  // (13.149) of a DLC, both in it; a stage of the birthday takes a few minutes
     static constexpr double kRoundS = 20, kRunS = 45 * 60, kGapS = 60, kFreshS = 30 * 60;
     static constexpr size_t kRunsKept = 8;
 
@@ -484,7 +556,9 @@ struct RankCard {
         }
         if (!n.game) {  // the files only hold what was before
             w_.round = w_.first = 0, w_.id.clear(), w_.k = -1, w_.clock = -1;
+            w_.counted = false, w_.ep.clear(), w_.ep_s = 0;
         } else {
+            watch_more(f, n, dt, with, give, say);
             // endless Nightmare: a boss counts when the two rounds before it, its own and the start of the next went by here
             const int r = f.live.round;
             if (r != 0 && r != w_.round) {  // (0: between two waves, or no run)
@@ -535,6 +609,9 @@ struct RankCard {
             if (r.rank >= 1) keys.push_back("two");
             if (r.rank >= 3 && r.diff >= 1) keys.push_back("nig");
             if (r.rank >= 3 && r.diff >= 2) keys.push_back("mad");
+            if (r.falls == 0) keys.push_back("nob");  // (13.149)
+            if (r.players >= 4) keys.push_back("four");
+            if (r.seed) keys.push_back("shuf");
             for (const auto& k : keys) {
                 give(k, true);
                 if (at != w_.ended.end() && n.t - at->second <= kFreshS) w_.proof[k] = at->second;
@@ -552,6 +629,31 @@ struct RankCard {
         give("sr4", speedrun_s > 0 && speedrun_s < 4 * 3600);
         return fresh;
     }
+    // (13.149) The ends of the DLCs, helping, 21: numbers that only go up. What they are when RE7 or this window is started gives nothing, what they go up by counts.
+    template <class Give, class Say>
+    void watch_more(const CardFacts& f, const Now& n, double dt, bool with, const Give& give, const Say& say) {
+        int last = 0;
+        for (const auto& e : f.eps) last = std::max(last, e.n);
+        if (!w_.counted || last < w_.ep_n) w_.counted = true, w_.ep_n = last, w_.helped = f.helped, w_.won21 = f.won21, w_.clean21 = f.clean21, w_.exact21 = f.exact21;
+        if (!f.live.ep.empty() && f.live.ep != w_.ep) w_.ep = f.live.ep, w_.ep_s = 0;  // (empty: a load, the menu)
+        if (f.live.both && n.together && f.live.ep == w_.ep) w_.ep_s += dt;
+        for (const auto& e : f.eps) {
+            if (e.n <= w_.ep_n) continue;
+            w_.ep_n = e.n;
+            const std::string k = "d" + e.key;
+            if (badge_at(k) < 0) continue;
+            if (e.both && with && e.key == w_.ep && w_.ep_s >= (e.key == "bir" ? kPartyS : kEpisodeS)) give(k, true), w_.proof[k] = n.t;
+            else say(k + std::to_string(e.n), "A DLC was finished, but it gives no badge: " + std::string(e.both && with ? "too little of it was played together while this window was open." : "the other player was not in it at its end."));
+            w_.ep_s = 0;
+        }
+        give("dall", std::all_of(std::begin(kDlcBadges), std::end(kDlcBadges), [&](const char* k) { return earned.count(k) != 0; }));
+        if (f.helped > w_.helped && with) helped = std::min(helped + std::min(f.helped - w_.helped, 5), 100000);
+        w_.helped = f.helped;
+        give("rev", helped >= 1), give("rev25", helped >= 25);
+        if (with) give("t21w", f.won21 > w_.won21), give("t21c", f.clean21 > w_.clean21), give("t21x", f.exact21 > w_.exact21);
+        w_.won21 = f.won21, w_.clean21 = f.clean21, w_.exact21 = f.exact21;
+    }
+    static constexpr const char* kDlcBadges[] = {"dbed", "ddau", "dbir", "demd", "dnah", "deoz"};
     // (13.142) RESIDENT EVIL 8, about once a second. The rule of the other badges: only what goes by while this window is open. What the file already holds at the first look gives nothing.
     // The story takes days: its seconds are kept by chapter and difficulty (re8). Returns what is newly earned; `news`: something of the card changed that has to be kept.
     static constexpr double kRe8StoryS = 45 * 60, kRe8RoseS = 30 * 60, kRe8LastS = 60, kRe8ChapterS = 60, kRe8SeenS = 900;
@@ -629,7 +731,7 @@ struct RankCard {
         for (const auto& b : badges()) {
             const auto it = earned.find(b.key);
             if (it != earned.end()) p.got.push_back({b.key, day_number(it->second), confirmed.count(b.key) != 0});
-            else if (creator) p.got.push_back({b.key, 0, false});
+            else if (has(b.key)) p.got.push_back({b.key, 0, false});
         }
         p.have_sticks = true, p.sticks = shown().tape.sticks;
         return p;
@@ -657,6 +759,10 @@ private:
         double t = -1, together_at = -1, round_at = 0, clock = -1, clock_at = 0;
         int round = 0, first = 0, k = -1;
         std::string id;
+        bool counted = false;  // (13.149)
+        std::string ep;
+        double ep_s = 0;
+        int ep_n = 0, helped = 0, won21 = 0, clean21 = 0, exact21 = 0;
         std::map<std::string, double> ended, proof;
         std::set<std::string> said;
     } w_;
@@ -710,7 +816,7 @@ inline std::string card_file_text(const RankCard& c) {
     std::string b = "{\"v\":1,\"earned\":{";
     bool first = true;
     for (const auto& e : c.earned) b += (first ? "" : ",") + card_quote(e.first) + ":" + card_quote(e.second), first = false;
-    b += "},\"together_s\":" + std::to_string(static_cast<long long>(c.together_s)) + ",\"round\":" + std::to_string(c.round) + ",\"speedrun_s\":" + std::to_string(c.speedrun_s) + ",\"worn\":[";
+    b += "},\"helped\":" + std::to_string(c.helped) + ",\"together_s\":" + std::to_string(static_cast<long long>(c.together_s)) + ",\"round\":" + std::to_string(c.round) + ",\"speedrun_s\":" + std::to_string(c.speedrun_s) + ",\"worn\":[";
     for (size_t i = 0; i < c.worn.size(); ++i) b += (i ? "," : "") + card_quote(c.worn[i]);
     b += "],\"confirmed\":[";
     first = true;
@@ -750,7 +856,7 @@ inline bool parse_card_file(const std::string& text, RankCard& out) {
     RankCard r;
     if (const auto* e = c->get("earned")) for (const auto& kv : e->obj) if (kv.second.type == T::Str) r.earned[kv.first] = kv.second.str;  // (a newer launcher's badge is kept, only not shown)
     if (const auto* t = c->get("together_s"); t && t->type == T::Num && t->num >= 0) r.together_s = t->num;
-    r.round = json_int(c->get("round"), 0, 100000, 0);
+    r.round = json_int(c->get("round"), 0, 100000, 0), r.helped = json_int(c->get("helped"), 0, 100000, 0);
     if (const auto* s = c->get("speedrun_s"); s && s->type == T::Num && s->num > 0) r.speedrun_s = s->num;
     if (const auto* w = c->get("worn")) for (const auto& k : w->arr) if (!r.wears(k.str) && badge_at(k.str) >= 0 && r.worn.size() < kWornMax) r.worn.push_back(k.str);  // (13.148: also one that is not earned: who is a creator is known only later, `shown` looks)
     // (13.130; a file of 13.129 has none of these)

@@ -2,6 +2,8 @@
 // buttons do. Pages: 14 the badges, 15 the cassette, 16 another player's card (a click on their tape in the lobby).
 constexpr int kPageExtras = 17, kPagePics = 18;  // (13.131, 13.132)
 constexpr int kPageCard8 = 19, kPageBadgesBoth = 58;  // (13.142) the badges of Resident Evil 8, and what both badge tabs show
+constexpr int kPageTeam = 20, kPageVersus = 21;  // (13.149)
+constexpr bool badge_page(int p) { return p == 14 || p == kPageCard8 || p == kPageTeam || p == kPageVersus; }
 constexpr int kPageCard = 14, kPageTape = 15, kPageTheir = 16, kPageCardBoth = 57;
 
 RankCard g_card;
@@ -71,7 +73,7 @@ void card_start() {  // after re7mp.ini was read
     }
     if (g_demo && how == CardLoad::New) {  // only to look at
         g_card.round = 17, g_card.speedrun_s = 5 * 3600 + 760, g_card.together_s = 23 * 3600, g_card.old_speedruns = true;
-        for (const char* k : {"fin", "two", "nig", "e6", "e11", "e16", "h1", "h10", "sr", "vhard"}) g_card.earned[k] = "2026-12-29";
+        for (const char* k : {"fin", "two", "nig", "e6", "e11", "e16", "h1", "h10", "sr", "vhard", "rev", "dbed", "dbir", "t21w"}) g_card.earned[k] = "2026-12-29";
         g_card.confirmed = {"fin", "two", "nig"};
         for (const char* k : {"nig", "e16", "h10"}) g_card.toggle(k);
         g_card.tape = {0x1B2A24, 0xE4EFD8, 0x3E9B63, 0x8B3A2E, "do not rewind", 0, 0, "", {{16, 120, 790, 335}, {3, 885, 600, 12}, {25, 880, 130, 10}}};
@@ -95,9 +97,9 @@ struct SizedFont {  // a font for one drawing
 void draw_medal(HDC dc, int x, int y, int size, int which, bool on, uint32_t behind, bool witnessed = false) {  // on = earned (else grey); witnessed: a green tick in its corner
     if (which < 0 || which >= static_cast<int>(badges().size()) || size < 4 || size > 1024) return;
     const auto open = [](int id) { const std::string png = load_resource(id); return png.empty() ? BannerArt{} : load_banner_art(png.data(), png.size(), true); };
-    static const BannerArt re7 = open(kBadgesResourceId), re8 = open(kBadgesRe8ResourceId);  // (13.142)
-    const BannerArt& sheet = which < kRe7Badges ? re7 : re8;
-    const int place = which < kRe7Badges ? which : which - kRe7Badges;
+    static const BannerArt re7 = open(kBadgesResourceId), re8 = open(kBadgesRe8ResourceId), more = open(kBadgesMoreResourceId);  // (13.142, 13.149)
+    const BannerArt& sheet = which < kRe7Badges ? re7 : which < kTeamBadges ? re8 : more;
+    const int place = which < kRe7Badges ? which : which < kTeamBadges ? which - kRe7Badges : which - kTeamBadges;
     static std::map<std::tuple<int, int, uint32_t, int>, std::vector<uint32_t>> made;
     if (made.size() > 300) made.clear();
     std::vector<uint32_t>& px = made[{which, size, behind, (on ? 1 : 0) + (witnessed ? 2 : 0)}];
@@ -225,7 +227,7 @@ void draw_badge_button(const DRAWITEMSTRUCT* d, int i) {  // (13.143) earned: on
         if (worn) lay_red(dc, 0, 0, S(5), h);
         draw_badge_mold(dc, S(8), (h - S(48)) / 2, S(48), i, have, seen);
         RECT rc{S(63), 0, w - S(3), h};
-        const std::wstring name = widen(b.name), how = widen(std::string(worn ? "Worn" : g_card.earned.count(b.key) ? "Earned" : have ? "Yours as a creator" : b.how) + (seen ? ", witnessed" : ""));
+        const std::wstring name = widen(b.name), how = widen(std::string(worn ? "Worn" : g_card.earned.count(b.key) ? "Earned" : have ? "Yours as a creator" : b.later ? std::string("Coming later. ") + b.how : std::string(b.how)) + (seen ? ", witnessed" : ""));
         const auto tall = [&](HFONT f, const std::wstring& t) { HGDIOBJ of = SelectObject(dc, f); RECT m = rc; DrawTextW(dc, t.c_str(), -1, &m, DT_LEFT | DT_WORDBREAK | DT_NOPREFIX | DT_CALCRECT); SelectObject(dc, of); return static_cast<int>(m.bottom - m.top); };
         rc.top = std::max(0, (h - tall(g_mf.row, name) - tall(g_mf.tiny, how)) / 2);
         rc.top += put_lines(dc, g_mf.row, have ? 0xF1ECE2 : 0xA09A8E, name, rc);
@@ -270,6 +272,7 @@ void draw_saved_tape(const DRAWITEMSTRUCT* d, int i) {
     });
 }
 // (13.143, the owner: "being able to see all of someones profile details like how many hours on re7, rank and what achievements they have") ANOTHER PLAYER: the photo, the numbers, the rank and every achievement
+bool g_their_more = false;  // (13.149)
 void draw_their_card(const DRAWITEMSTRUCT* d) {
     draw_buffered(d, [&](HDC dc, int w, int h) {
         const ShownCard& c = g_their;
@@ -298,15 +301,15 @@ void draw_their_card(const DRAWITEMSTRUCT* d) {
             return;
         }
         put_ink(dc, g_mf.name, 0xF1ECE2, L"Achievements", RECT{0, head, w, head + S(24)}, DT_LEFT | DT_VCENTER, 1);
-        put_ink(dc, g.font, kMoldSoft, std::to_wstring(p.got.size()) + L" of " + std::to_wstring(badges().size()), RECT{0, head, w, head + S(24)}, DT_RIGHT | DT_VCENTER);
-        const int step = w / 6, side = S(40), top = head + S(31), low = top + (kRe7Badges + 5) / 6 * S(52);
+        put_ink(dc, g.font, kMoldSoft, std::to_wstring(p.got.size()) + L" of " + std::to_wstring(badges_there_are()), RECT{0, head, w, head + S(24)}, DT_RIGHT | DT_VCENTER);
+        const int step = w / 6, side = S(40), top = head + S(31), first = g_their_more ? kTeamBadges : 0, half = g_their_more ? kVersusBadges : kRe7Badges, last = g_their_more ? static_cast<int>(badges().size()) : kTeamBadges, low = top + (half - first + 5) / 6 * S(52);  // (13.149) two pages of them
         lay_shade(dc, 0, low + S(2), w, 1, 0xFFFFFF, 34);
-        put_ink(dc, g_mf.tiny, kMoldSoft, L"Resident Evil 8", RECT{0, low + S(6), w, low + S(22)});
-        for (int i = 0; i < static_cast<int>(badges().size()); ++i) {
-            const int n = i < kRe7Badges ? i : i - kRe7Badges, bx = n % 6 * step, by = (i < kRe7Badges ? top : low + S(26)) + n / 6 * S(52);
+        put_ink(dc, g_mf.tiny, kMoldSoft, g_their_more ? L"Versus" : L"Resident Evil 8", RECT{0, low + S(6), w, low + S(22)});
+        for (int i = first; i < last; ++i) {
+            const int n = i < half ? i - first : i - half, bx = n % 6 * step, by = (i < half ? top : low + S(26)) + n / 6 * S(52);
             const auto* got = p.find(badges()[static_cast<size_t>(i)].key);
             draw_medal(dc, bx, by, side, i, got != nullptr, kSeeThrough, got && got->seen);
-            const std::string day = got ? day_words(got->day) : std::string("not yet");
+            const std::string day = got ? day_words(got->day) : std::string(badges()[static_cast<size_t>(i)].later ? "coming later" : "not yet");
             const std::wstring name = widen(badges()[static_cast<size_t>(i)].name);
             RECT rc{bx + side + S(6), by, bx + step - S(2), by + S(50)};
             HGDIOBJ of = SelectObject(dc, g_mf.slim);
@@ -431,6 +434,11 @@ void their_refresh() {  // (13.143) the profile's page stays up to date while it
     g_their_all = p, g_their_minutes = m, g_their = c;
     InvalidateRect(GetDlgItem(g.hwnd, IDC_THEIR), nullptr, FALSE);
 }
+void their_half(bool more) {  // (13.149) which badges their page shows
+    g_their_more = more;
+    SetWindowTextW(GetDlgItem(g.hwnd, IDC_THEIR_MORE), more ? L"First achievements" : L"More achievements");
+    InvalidateRect(GetDlgItem(g.hwnd, IDC_THEIR), nullptr, FALSE);
+}
 void their_card(size_t row, const std::wstring& name) {
     if (static_cast<int>(row) == g_slot_mine) return show_page(kPageCard, true);
     g_their = row < g_slot_cards.size() ? g_slot_cards[row] : ShownCard{};
@@ -441,12 +449,16 @@ void their_card(size_t row, const std::wstring& name) {
     g_their.tape = g_other_tapes ? their_tape(g_their, g_their_all, g_their_creator) : Tape{};  // (13.147)
     if (!g_other_tapes) g_their_all.character.clear();
     g_their_minutes = row < g_slot_minutes.size() ? g_slot_minutes[row] : -1;
+    their_half(false);
     show_page(kPageTheir, true);
 }
 bool card_command(int id, int code) {  // true: it was one of these pages'
     if (id == IDC_TAPE_USE2 || id == IDC_TAPE_USE3) id = IDC_TAPE_USE;
     if (id == IDC_TAPE_SAVE2 || id == IDC_TAPE_SAVE3) id = IDC_TAPE_SAVE;
     if (id == IDC_CARD_TAB3) return show_page(kPageExtras, true), redraw_card(), true;
+    if (id == IDC_CARD_TAB6) return show_page(kPageTeam, true), true;  // (13.149)
+    if (id == IDC_CARD_TAB7) return show_page(kPageVersus, true), true;
+    if (id == IDC_THEIR_MORE) return their_half(!g_their_more), true;
     if (id == IDC_CARD_TAB4) return show_page(kPagePics, true), redraw_card(), true;  // (13.132)
     if (id >= IDC_PIC && id <= IDC_PIC + static_cast<int>(pictures().size())) {  // the first one: none
         const std::string key = id == IDC_PIC ? "" : pictures()[static_cast<size_t>(id - IDC_PIC - 1)].key;
@@ -532,7 +544,7 @@ void card_tick(const Status& st) {
         read_script_facts(card_read(dir / L"re7mp_badges_out.json"), f);
         read_speedruns(card_read(dir / L"re7mp" / L"speedrun.json"), f);
     }
-    const int round = g_card.round;
+    const int round = g_card.round, helped = g_card.helped;
     const double run = g_card.speedrun_s;
     const bool taken = g_card.old_speedruns;
     std::time_t t = std::time(nullptr);
@@ -564,6 +576,6 @@ void card_tick(const Status& st) {
         if (g_card.earned.count(k) && g_card.confirmed.insert(k).second) log_line("Another player's launcher saw it too: " + std::string(badges()[static_cast<size_t>(badge_at(k))].name) + " is witnessed now."), g_card_news = true, saved = 0;
     g.engine.set_witness(g_card.to_confirm(), g_card.can_confirm());
     for (const auto& k : fresh) log_line("Badge earned: " + std::string(badges()[static_cast<size_t>(badge_at(k))].name) + ". Rank: " + rank_name(rank_of(g_card.points())) + ".");
-    if (!fresh.empty() || round != g_card.round || run != g_card.speedrun_s || taken != g_card.old_speedruns) card_changed(), saved = now;
+    if (!fresh.empty() || round != g_card.round || helped != g_card.helped || run != g_card.speedrun_s || taken != g_card.old_speedruns) card_changed(), saved = now;
     else if (g_card_news && now - saved >= 60000) saved = now, card_changed();
 }

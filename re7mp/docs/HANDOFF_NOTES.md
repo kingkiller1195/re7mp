@@ -1,5 +1,19 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.149 (30 Dec 2026): 20 more badges: together, the DLCs, 21 against each other, five waiting for the versus mode
+
+NOT released. The owner: "I think we should have more achievements ... we might want to make one for 21 versus and some ready for the real versus game mode", and of the proposed list "All, versus waiting".
+
+- **The badges** (`rank_card.hpp`, from `kTeamBadges` on): 12 on the new tab "Together" (reviving 1 and 25 times, the main game with nobody down, with four players, on a BioRand seed; Bedroom, Daughters, a birthday stage, Ethan Must Die, Not a Hero, End of Zoe, all six), 3 for 21 and 5 `later` ones on the tab "Versus". Nobody can have a `later` one, a creator neither: they give no points and are not taken from another launcher. When the versus mode comes: take `later` away and give them in `watch_more`. 36 can be earned, 82 points; the ranks stay as they were (28 is the highest).
+- **The facts** (`CFG.badges`, same file `re7mp_badges_out.json`): `eps`, `helped`, `duel`, `falls`, and for a finished run `players`, `seed`, `falls`. READ in re7.exe, each runs only at a real end: `Cp7ResultControlBase.startControl` with IsGameClear (Bedroom, Daughters), `fsm.ResultIMD.start`, `BirthdayGameMaster.notifyGameClear`, `CH8ResultMenu.onOpen`, `CH9EndingControl.changeStepMovie/Credit/Result`.
+- **What counts** (`watch_more`): only what goes up while the launcher is open and the other player's link is up. A DLC: both in it for 5 minutes (a birthday stage: 1) and at its end. "No one left behind" needs a main game begun on this build: falls are counted from its first moment on (being down, dying, a game over, of anybody).
+- **21:** looked at BEFORE the keys (`CFG.duel`, `D.tick`): one press deals the next cards, and the win was gone. Found by the simulated games.
+- **For the others:** launcher message 65014 (`profile_more_text`): all badges in one message would be over 200 bytes. An older launcher shows the old 21. Their page has a second half ("More achievements").
+- **The pictures:** `data/badges/more.png`, made by `tools/mold/make_badges_more.py`: the recipe of `make_badges.py` in the browser, nothing to install, about 25 s.
+- **Tests:** `test_more_badges`; `lua_13129_badges.py` (DLC ends, helping, falls); `lua_13137_duel.py` (40 simulated games of 21, the winners against the referee's own record). The full C++ run: one failure, the TCP reconnect (`core_tests.cpp:1370`, a timing check, while a compiler had every core); that group passed three times alone.
+- **SEEN** in the preview: both tabs, both halves of a friend's profile, all medallions.
+- **NOT tried in the game:** every one of the new facts. **Read next in a report:** `badges` in the debug file: `hooks_missing` (must be empty), `now_in`, `both`, `episodes`, `falls`, `helped`, `duel`, `last_error`; in the launcher's log "Badge earned" or "A DLC was finished, but it gives no badge".
+
 ## 13.148 (30 Dec 2026): both creators have everything; the infected Zoe's photo; local co-op without settings
 
 NOT released. Launcher, and one line in the script (`CFG.who.read_exe`). The owner: "as a par of being a creator I should have everything unlocked on max too, same with croissant", "where is the local co op?", "some of the character photos are broken".

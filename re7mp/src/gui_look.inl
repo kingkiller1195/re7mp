@@ -94,7 +94,7 @@ Heading heading_of(int page) {
         case 3: return {L"BioRand 7", L"randomizer"};
         case 4: return {L"Settings", L"folders and updates"};
         case kPageChar: return {L"Character", L"who you play as"};
-        case 14: case 15: case 17: case 18: case 19: return {L"Rank card", L"badges, your rank, your cassette"};  // (13.129, gui_card.inl)
+        case 14: case 15: case 17: case 18: case 19: case 20: case 21: return {L"Rank card", L"badges, your rank, your cassette"};  // (13.129, gui_card.inl)
         case 16: return {g_their_title.empty() ? L"Player" : g_their_title, L"player profile"};  // (13.143)
         case kPageRules: return {L"Rules", L"death, revives, health bars"};
         case kPageSaves: return {L"Saves", L"your co-op saves"};
@@ -224,7 +224,7 @@ void draw_start_mold(HDC dc, const DRAWITEMSTRUCT* d, int w, int h);
 bool nav_here(int id) {
     switch (id) {
         case IDC_TAB_RE7: return g.page == 1 || g.page == 16;
-        case IDC_NAV_CARD: return g.page == 14 || g.page == 15 || g.page == 17 || g.page == 18 || g.page == 19;
+        case IDC_NAV_CARD: return g.page == 14 || g.page == 15 || g.page == 17 || g.page == 18 || g.page == 19 || g.page == 20 || g.page == 21;
         case IDC_NAV_CHAR: return g.page == kPageChar;
         case IDC_NAV_BAL: return balance_page(g.page);
         case IDC_NAV_RULES: return g.page == kPageRules;
@@ -705,17 +705,16 @@ void place_controls() {
     put(IDC_CHAR_PIC, kPageChar, kX + 388, 146, W - 388, 440, A_W | A_H);  // (13.111)
     put(IDC_CHAR_DIR, kPageChar, kX + 388, 600, 200, 30, A_Y);
     // the rank card (13.129)
-    put(IDC_CARD_TAB1, kPageCardBoth, kX, 114, 88, 30);
-    put(IDC_CARD_TAB5, kPageCardBoth, kX + 90, 114, 88, 30);  // (13.142)
-    put(IDC_CARD_TAB2, kPageCardBoth, kX + 180, 114, 88, 30);
+    {   // (13.149) seven of them
+        int n = 0;
+        for (const int id : {IDC_CARD_TAB1, IDC_CARD_TAB6, IDC_CARD_TAB7, IDC_CARD_TAB5, IDC_CARD_TAB2, IDC_CARD_TAB3, IDC_CARD_TAB4}) put(id, kPageCardBoth, kX + 74 * n++, 114, 72, 30);
+    }
     // (13.131) the third tab
-    put(IDC_CARD_TAB4, kPageCardBoth, kX + 360, 114, 88, 30);  // (13.132) the fourth
     put(IDC_TAPE_BIG3, kPagePics, kX - 8, 146, 244, 142);
     put(IDC_PIC_NOTE, kPagePics, kX + 260, 158, W - 260, 60, A_W);
     put(IDC_TAPE_USE3, kPagePics, kX + 260, 238, 170, 32);
     put(IDC_TAPE_SAVE3, kPagePics, kX + 438, 238, 170, 32);
     for (int i = 0; i <= static_cast<int>(pictures().size()); ++i) put(IDC_PIC + i, kPagePics, kX + (i % 9) * (W + 6) / 9, 284 + (i / 9) * 118, (W + 6) / 9 - 6, 112);
-    put(IDC_CARD_TAB3, kPageCardBoth, kX + 270, 114, 88, 30);
     // (13.147) the cassette with room round it, the finishes beside it, all the stickers under it
     put(IDC_TAPE_BIG2, kPageExtras, kX - 8, 146, 402, 228);
     put(IDC_EXTRA_NOTE, kPageExtras, kX + 402, 152, W - 402, 50, A_W);
@@ -726,10 +725,14 @@ void place_controls() {
     put(IDC_TAPE_USE2, kPageExtras, kX, 612, 170, 30);
     put(IDC_TAPE_SAVE2, kPageExtras, kX + 178, 612, 170, 30);
     put(IDC_CARD_TOP, kPageBadgesBoth, kX, 156, W, 152, A_W);
-    for (int i = kRe7Badges; i < static_cast<int>(badges().size()); ++i) { const int n = i - kRe7Badges; put(IDC_BADGE + i, kPageCard8, kX + (n % 3) * (W + 8) / 3, 318 + (n / 3) * 80, (W + 8) / 3 - 8, 74); }  // (13.142)
+    for (int i = kTeamBadges; i < static_cast<int>(badges().size()); ++i) {  // (13.149)
+        const int n = i - (i < kVersusBadges ? kTeamBadges : kVersusBadges);
+        put(IDC_BADGE + i, i < kVersusBadges ? kPageTeam : kPageVersus, kX + (n % 4) * (W + 8) / 4, 318 + (n / 4) * 80, (W + 8) / 4 - 8, 74);
+    }
+    for (int i = kRe7Badges; i < kTeamBadges; ++i) { const int n = i - kRe7Badges; put(IDC_BADGE + i, kPageCard8, kX + (n % 3) * (W + 8) / 3, 318 + (n / 3) * 80, (W + 8) / 3 - 8, 74); }  // (13.142)
     for (int i = 0; i < kRe7Badges; ++i) put(IDC_BADGE + i, kPageCard, kX + (i % 4) * (W + 8) / 4, 318 + (i / 4) * 80, (W + 8) / 4 - 8, 74);
-    put(IDC_CARD_HINT, kPageBadgesBoth, kX + 464, 112, W - 464, 18, A_W);
-    put(IDC_CARD_NOTE, kPageBadgesBoth, kX + 464, 130, W - 464, 18, A_W);  // (13.130)
+    put(IDC_CARD_HINT, kPageBadgesBoth, kX + 530, 112, W - 530, 18, A_W);
+    put(IDC_CARD_NOTE, kPageBadgesBoth, kX + 530, 130, W - 530, 18, A_W);  // (13.130)
     put(IDC_TAPE_BIG, kPageTape, kX - 8, 146, 402, 228);
     for (int row = 0; row < 4; ++row) {
         const int y = 158 + row * 40;
@@ -747,6 +750,7 @@ void place_controls() {
     put(IDC_OTHER_TAPES, kPageTape, kX, 622, 320, 22);
     put(IDC_THEIR, kPageTheir, kX, 114, W, 484, A_W);  // (13.143) the whole profile
     put(IDC_THEIR_BACK, kPageTheir, kX, 608, 110, 30);
+    put(IDC_THEIR_MORE, kPageTheir, kX + 118, 608, 170, 30);  // (13.149)
     // Rules
     put(label_named(L"On death:"), kPageRules, kX, 118, 84, 20);
     put(IDC_DEATH_MODE, kPageRules, kX + 84, 114, W - 84, 160, A_W);
@@ -861,13 +865,14 @@ Status demo_status() {
         // (13.129) two with cassettes of their own, the last one with an older launcher
         ShownCard c;
         if (i == 0) c = g_card.shown();
-        if (i == 1) c.have = true, c.rank = 3, c.minutes = 121 * 60, c.round = 27, c.worn = {"mad", "h100"}, c.seen = {"mad"}, c.tape = {0x5A1D1D, 0xF3E3C4, 0xD61F26, 0x20201F, "SWAMP TAPES vol. 3", 5, 7, "molded"};
+        if (i == 1) c.have = true, c.rank = 4, c.minutes = 121 * 60, c.round = 27, c.worn = {"mad", "h100"}, c.seen = {"mad"}, c.tape = {0x5A1D1D, 0xF3E3C4, 0xD61F26, 0x20201F, "SWAMP TAPES vol. 3", 5, 7, "molded"};
         if (i == 2) c.have = true, c.rank = 1, c.minutes = 90, c.worn = {"h1"}, c.tape = {0xE8E2D0, 0x2C3350, 0xF2C230, 0x6B7FC4, "property of Lucas", 1, 2, "mia"};
         st.lobby_cards.push_back(c);
         ShownProfile p;  // (13.143)
         if (i == 1) p.have = true, p.speedrun_s = 3 * 3600 + 2890, p.character = "jack", p.got = {{"fin", 2500, true}, {"two", 2500, true}, {"nig", 2510, true}, {"mad", 2511, true}, {"e6", 2520, false}, {"h1", 2480, false}, {"h10", 2490, false}, {"h50", 2530, false}, {"h100", 2550, false}, {"sr", 2540, true}, {"sr4", 2552, true}, {"vfin", 2554, false}};
         if (i == 1) p.have_sticks = true, p.sticks = {{19, 110, 790, 350}, {8, 890, 620, 8}, {21, 880, 140, 12}};  // (13.147)
-        if (i == 2) p.have = true, p.character = "mia", p.got = {{"h1", 2554, false}};
+        if (i == 2) p.have = true, p.character = "mia", p.got = {{"h1", 2554, false}, {"rev", 2555, false}};
+        if (i == 1) p.got.insert(p.got.end(), {{"rev", 2470, false}, {"rev25", 2532, false}, {"nob", 2511, true}, {"dbed", 2540, true}, {"dbir", 2544, false}, {"deoz", 2551, true}, {"t21w", 2553, false}, {"t21x", 2553, false}});  // (13.149)
         st.lobby_profiles.push_back(p);
         st.lobby_minutes.push_back(i == 1 ? 312 * 60 : i == 2 ? 48 * 60 : i == 3 ? 7 * 60 : -1);
     }

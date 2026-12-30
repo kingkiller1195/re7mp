@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><title>badges</title><script>onerror=(m,f,l,c)=>{document.title="ERR "+m+" "+l+":"+c}</script>
+<script src="badges.js"></script>
+<pre id="out"></pre><script>
+// ?i=3 one medallion as RGBA in base64; &n=4 four of them from there on (make_badges_more.py)
+const q=new URLSearchParams(location.search),first=+q.get('i')||0,n=+q.get('n')||1;let t='';
+for(let i=first;i<Math.min(first+n,MORE.length);i++){const d=cell(i,192).data;let s='';for(let k=0;k<d.length;k+=8192)s+=String.fromCharCode(...d.subarray(k,k+8192));t+=btoa(s)+'\n'}
+document.getElementById('out').textContent=MORE.length+'\n'+t;
+</script>

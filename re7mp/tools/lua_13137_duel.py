@@ -23,6 +23,8 @@ def copy(role, seed):
     function net_send(k, p) assert(k == 85 and #p <= 180, #p) OUT[#OUT + 1] = p end
     function net_on() end
     math.randomseed(%d)""" % (role, seed))
+    b = src.index("CFG.badges = { FILE")  # (13.149) the real counting for the badges with it
+    L.execute(src[b:src.index("end -- do (CFG.badges)", b)] + "end CFG.badges.loaded = true CFG.badges.save = function() SAVES = (SAVES or 0) + 1 end")
     L.execute(duel)
     L.execute("""D = CFG.duel
     function frame(dt) CLOCK = CLOCK + dt SHOWN = {} D.tick(CLOCK) end
@@ -48,7 +50,7 @@ h.execute("D.sit(CLOCK)"); both(); both()
 check(h.eval("D.V ~= nil") and j.eval("D.V ~= nil and D.V.round == 1"), "both sat down: the same game on both sides")
 check(j.eval("D.V.hand2:sub(1,1) == '?' and not D.V.hand:find('?', 1, true)") and h.eval("D.V.hand2:sub(1,1) == '?'"), "the other one's first card is hidden, my own is not")
 # whole games with bad connection
-steps = games = 0; same = hidden = total = True; trumps = set()
+real = [0, 0]; unheard = 0; steps = games = 0; same = hidden = total = True; trumps = set()
 while games < 40 and steps < 40000:
     steps += 1
     x = h if h.eval("D.V.mine_turn") else j
@@ -62,11 +64,16 @@ while games < 40 and steps < 40000:
     if x is h: j.execute("frame(0.1)")
     else: h.execute("frame(0.1)")
     carry(0.15)
-    if h.eval("D.V.phase") == "o" and ph != "o": games += 1
+    if h.eval("D.V.phase") == "o" and ph != "o":
+        games += 1
+        real[1 if h.eval("D.G.lost") == "h" else 0] += 1
+        unheard += h.eval("D.G.lost") == "h" and j.eval("D.V.phase") != "o"  # (lost, or not there yet: here the next cards may be dealt within the same frame, which nobody at a table does)
     g = h.eval("""(function() local G, n, seen = D.G, 0, {} for _, l in ipairs({ G.deck, G.hand.h, G.hand.j }) do for _, c in ipairs(l) do n = n + 1 if seen[c] then return false end seen[c] = true end end return n == 11 end)()""")
     total = total and g
     if j.eval("D.V.phase == 'p' and D.V.hand2:sub(1,1) ~= '?'"): hidden = False
 check(games == 40, f"40 games played to the end with 15 % lost and doubled messages ({steps} key presses, {h.eval('D.n.rounds')} rounds)")
+won, clean, exact = ([L.eval(f"CFG.badges.duel.{k}") for L in (h, j)] for k in ("won", "clean", "exact"))
+check(won[0] == real[0] and real[1] - unheard <= won[1] <= real[1] and won[1] > 0 and sum(real) == 40 and all(c <= w for c, w in zip(clean, won)) and min(exact) > 0, f"for the badges: the winner of each game knows it (won {won}, by the referee {real}, {unheard} times the next cards were dealt in the same moment; without losing a life {clean}, rounds with exactly 21 {exact})")
 check(total, "always 11 different cards on the table and in the deck")
 check(hidden, "the joiner's game never knew the host's hidden card before the end of a round")
 check(len(trumps) == 18, f"every kind of trump card was played ({len(trumps)} of 18)")

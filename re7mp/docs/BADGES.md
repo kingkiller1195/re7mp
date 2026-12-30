@@ -37,6 +37,8 @@ Points: bronze 1, silver 2, gold 4.
 | Rewind | a valid speedrun finished | silver | `CFG.srun`, `re7mp/speedrun.json` |
 | Fast forward | a valid speedrun under 4 hours | gold | the same file |
 
+**20 more (13.149):** the tabs "Together" and "Versus"; the list with metals is `badges()` in `rank_card.hpp`, what counts is in HANDOFF_NOTES 13.149. Five of them wait for the versus mode.
+
 **The rules**
 - "Together" means a real second player. Ethan's friend counts as one in the run record today; the badges have to leave him out.
 - The four story badges use the run record and its safeguard (UNLOCKS.md), and its rule: there for at least 6 of the 8 parts, and at the ending. So the run has to begin as a new game on 13.115 or later, and lowering the balancing or the difficulty gives the easier badge.

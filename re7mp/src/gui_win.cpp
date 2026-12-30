@@ -97,6 +97,7 @@ constexpr int kVrResourceId = 106;        // (13.36) the VR add-on (addons/vr.lu
 constexpr int kProbeResourceId = 104;     // (12.54) the developer probe (tools/probes/re7mp_probe.lua), see app.rc
 constexpr int kModelsResourceId = 103;    // (10.13) the full character models (a zip, made by tools/pack_models.py), see app.rc
 constexpr int kBadgesRe8ResourceId = 302;  // (13.142)
+constexpr int kBadgesMoreResourceId = 303;  // (13.149) from kTeamBadges on
 constexpr int kBadgesResourceId = 301;    // (13.141) the badges' pictures on one sheet, in the order of badges() (rank_card.hpp)
 constexpr int kPictureResourceId = 201;   // (13.132) the characters' pictures, in the order of pictures() (rank_card.hpp)
 constexpr int kIconResourceId = 1;        // (10.13) the program's icon, see app.rc
@@ -230,6 +231,9 @@ enum : int {
     IDC_TAPE_SAVE3 = 1643,
     IDC_PIC_NOTE = 1644,
     IDC_CARD_TAB5 = 1645,    // (13.142) the badges of Resident Evil 8
+    IDC_CARD_TAB6 = 1646,    // (13.149) playing together, the DLCs
+    IDC_CARD_TAB7 = 1647,    // (13.149) versus
+    IDC_THEIR_MORE = 1648,   // (13.149) the other half of their achievements
     IDC_PIC = 1650,          // ... 1650 (none) to 1674
     IDC_FINISH_HEAD = 1607,
     IDC_STICKER_HEAD = 1608,
@@ -1683,13 +1687,13 @@ void relayout() {
             place(it.hw, S(196 + n * step), S(it.y), S(step - 8), S(it.hh));
             continue;
         }
-        if (id >= IDC_BADGE + kRe7Badges && id < IDC_BADGE + static_cast<int>(badges().size())) {  // (13.142) three in a row
+        if (id >= IDC_BADGE + kRe7Badges && id < IDC_BADGE + kTeamBadges) {  // (13.142) three in a row
             const int n = (id - IDC_BADGE - kRe7Badges) % 3, step = (kShellW - 208 + 8 + dx) / 3;
             place(it.hw, S(196 + n * step), S(it.y), S(step - 8), S(it.hh));
             continue;
         }
-        if (id >= IDC_BADGE && id < IDC_BADGE + kRe7Badges) {  // (13.129) and so do the badges
-            const int n = (id - IDC_BADGE) % 4, step = (kShellW - 208 + 8 + dx) / 4;
+        if (id >= IDC_BADGE && id < IDC_BADGE + static_cast<int>(badges().size())) {  // (13.129) and so do the badges (13.149: the new ones too)
+            const int i = id - IDC_BADGE, n = (i - (i >= kVersusBadges ? kVersusBadges : i >= kTeamBadges ? kTeamBadges : 0)) % 4, step = (kShellW - 208 + 8 + dx) / 4;
             place(it.hw, S(196 + n * step), S(it.y), S(step - 8), S(it.hh));
             continue;
         }
@@ -2028,10 +2032,10 @@ void draw_owner_button(const DRAWITEMSTRUCT* d) {
     if (own == IDC_START) return draw_start(d);
     if (own == IDC_WIN_MIN || own == IDC_WIN_MAX || own == IDC_WIN_CLOSE) return draw_bar_button(d);
     if (draw_card_item(d)) return;  // (13.129)
-    const bool card_tab = own == IDC_CARD_TAB1 || own == IDC_CARD_TAB2 || own == IDC_CARD_TAB3 || own == IDC_CARD_TAB4 || own == IDC_CARD_TAB5;
+    const bool card_tab = own == IDC_CARD_TAB1 || own == IDC_CARD_TAB2 || own == IDC_CARD_TAB3 || own == IDC_CARD_TAB4 || own == IDC_CARD_TAB5 || own == IDC_CARD_TAB6 || own == IDC_CARD_TAB7;
     const bool bal_tab = card_tab || d->CtlID == IDC_BAL_TAB_PRESETS || d->CtlID == IDC_BAL_TAB_ADV || d->CtlID == IDC_BAL_TAB_BOSS || d->CtlID == IDC_BAL_TAB_SUP || d->CtlID == IDC_BAL_TAB_DLC;  // (13.55)
     if (!bal_tab) return draw_plain_button(d);
-    const int tab_page = card_tab ? (own == IDC_CARD_TAB2 ? kPageTape : own == IDC_CARD_TAB4 ? kPagePics : own == IDC_CARD_TAB5 ? kPageCard8 : own == IDC_CARD_TAB3 ? kPageExtras : kPageCard) : (d->CtlID == IDC_BAL_TAB_ADV ? kPageBalAdvanced : d->CtlID == IDC_BAL_TAB_BOSS ? kPageBalBosses : d->CtlID == IDC_BAL_TAB_SUP ? kPageBalSupplies : d->CtlID == IDC_BAL_TAB_DLC ? kPageBalDlcs : kPageBalPresets);
+    const int tab_page = card_tab ? (own == IDC_CARD_TAB2 ? kPageTape : own == IDC_CARD_TAB4 ? kPagePics : own == IDC_CARD_TAB5 ? kPageCard8 : own == IDC_CARD_TAB6 ? kPageTeam : own == IDC_CARD_TAB7 ? kPageVersus : own == IDC_CARD_TAB3 ? kPageExtras : kPageCard) : (d->CtlID == IDC_BAL_TAB_ADV ? kPageBalAdvanced : d->CtlID == IDC_BAL_TAB_BOSS ? kPageBalBosses : d->CtlID == IDC_BAL_TAB_SUP ? kPageBalSupplies : d->CtlID == IDC_BAL_TAB_DLC ? kPageBalDlcs : kPageBalPresets);
     wchar_t words[64] = {};
     GetWindowTextW(d->hwndItem, words, 63);
     draw_buffered(d, [&](HDC dc, int w, int h) { draw_button_mold(dc, d, w, h, words, g.page == tab_page); });  // (13.143, 13.144)
@@ -6148,7 +6152,9 @@ void create_controls() {
     // (13.129) the rank card
     make(L"BUTTON", L"Rank card", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_NAV_CARD);
     make(L"BUTTON", L"Badges", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_CARD_TAB1);
-    make(L"BUTTON", L"RE8 badges", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_CARD_TAB5);  // (13.142)
+    make(L"BUTTON", L"Together", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_CARD_TAB6);  // (13.149)
+    make(L"BUTTON", L"Versus", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_CARD_TAB7);
+    make(L"BUTTON", L"RE8", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_CARD_TAB5);  // (13.142)
     make(L"BUTTON", L"Cassette", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_CARD_TAB2);
     for (const int id : {IDC_CARD_TOP, IDC_TAPE_BIG, IDC_THEIR}) make(L"STATIC", L"", SS_OWNERDRAW, 0, 0, 0, 10, 10, id);
     for (int i = 0; i < static_cast<int>(badges().size()); ++i) make(L"BUTTON", widen(badges()[static_cast<size_t>(i)].name).c_str(), BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_BADGE + i);
@@ -6186,6 +6192,7 @@ void create_controls() {
     make(L"BUTTON", L"Use this tape", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_TAPE_USE2);
     make(L"BUTTON", L"Save as a new tape", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_TAPE_SAVE2);
     make(L"BUTTON", L"Back to Play", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_THEIR_BACK);
+    make(L"BUTTON", L"More achievements", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_THEIR_MORE);  // (13.149)
 
     EnumChildWindows(g.hwnd, set_font_proc, 0);
     if (g.font_title) {
@@ -6217,7 +6224,7 @@ void show_page(int page, bool refresh) {
     g.page = page;
     for (const auto& it : g_items) {
         if (it.page == 0) continue;
-        const bool here = it.page == page || (it.page == kPageBalBoth && (page == kPageBalPresets || page == kPageBalAdvanced || page == kPageBalBosses || page == kPageBalSupplies || page == kPageBalDlcs)) || (it.page == kPageCardBoth && (page == kPageCard || page == kPageTape || page == kPageExtras || page == kPagePics || page == kPageCard8)) || (it.page == kPageBadgesBoth && (page == kPageCard || page == kPageCard8));  // (13.55, 13.129, 13.142)
+        const bool here = it.page == page || (it.page == kPageBalBoth && (page == kPageBalPresets || page == kPageBalAdvanced || page == kPageBalBosses || page == kPageBalSupplies || page == kPageBalDlcs)) || (it.page == kPageCardBoth && (page == kPageCard || page == kPageTape || page == kPageExtras || page == kPagePics || badge_page(page))) || (it.page == kPageBadgesBoth && badge_page(page));  // (13.55, 13.129, 13.142)
         ShowWindow(it.hw, here ? SW_SHOW : SW_HIDE);
     }
     if (page == 2 && g_host_os != HostOs::Linux) {  // the Steam launch option is a Linux / SteamOS step: nothing of it is shown on Windows
