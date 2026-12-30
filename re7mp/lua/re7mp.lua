@@ -35933,10 +35933,35 @@ end
 -- One copy, every frame.
 -- (13.152, 30 Dec, the owner: "nightmare has a lot of invisible enemy problems", with a picture: a health bar, 6713 of 15000, and nobody under it) A LIVING COPY WITH EVERY PART SWITCHED OFF. The joiner's file: that fat
 -- one (c78aaedf270c) was taken at 1638.9 with every part on; at 1641 all five limbs and the head read as off, at 1642.6 its spawn point had let go of it, and it lived on unseen until 1685.9. Em4000_0f939a6154ec the same
--- (1598.8, 1601, 1603.5; unseen for 17 s). None of the six others in that stretch, and none of those was let go of. MOST LIKELY, not seen: a Molded that grows out of the wall has its parts off for a moment (13.94, and
--- 496 looks "not grown" in that file); its own AI ends that, and a copy's AI is off. NOT the end of a death: tried in a copy, finishDead on a living one leaves every part on. Whatever did it: off for BARE_S and alive on the
--- host, the body is made whole with the game's own recoveryAll, as for one that comes out again (13.99991); what the host's has really lost is taken off again (CFG.limb.pending). The repair itself is NOT seen in a game.
+-- (1598.8, 1601, 1603.5; unseen for 17 s). None of the six others in that stretch, and none of those was let go of. THE CAUSE, read in re7.exe, not seen: MoldedActionController.fallSuspend,
+-- the game's way with a Molded that fell out of the level: it marks it (isFallSuspended), switches parts 0 to 10 off, warps it to its last safe place, and the spawn point lets go of it. A copy goes where the host's is, so
+-- its own game has nothing to say about that: refused for a living copy (no_fall_suspend). (Not the end of a death: tried in a copy, finishDead on a living one leaves every part on.) The net under it: off for BARE_S (one
+-- that grows out of the wall has them off for a moment, 13.94) and alive on the host, the body is made whole with the game's own recoveryAll, as for one that comes out again (13.99991); what the host's has really lost is taken off again (CFG.limb.pending). The repair itself is NOT seen in a game.
 CFG.molded.EMPTY_S, CFG.molded.EMPTY_TRIES, CFG.molded.BARE_S = 0.25, 6, 0.7
+function CFG.molded.no_fall_suspend(args) -- true: it is the body of a living copy
+    local M = CFG.molded
+    if state.role == "host" or next(M.copies) == nil then return false end
+    local a = sdk.to_managed_object(args[2]):call("get_GameObject"):get_address()
+    for name, c in pairs(M.copies) do
+        if c.addr == a then
+            if c.dying or not (enemy.remote[name] or {}).alive then return false end
+            M.n.falls_refused = (M.n.falls_refused or 0) + 1
+            if not c.fall_said then c.fall_said = true M.note(string.format("%s: my game wanted to take it away as fallen out of the level (%.1f s after it was taken): refused, it is the host's", name, os.clock() - c.taken_at)) end
+            return true
+        end
+    end
+    return false
+end
+for _, tn in ipairs({ "app.MoldedActionController", "app.CH9MoldedActionController" }) do
+    pcall(function()
+        local m = sdk.find_type_definition(tn):get_method("fallSuspend")
+        sdk.hook(m, function(args)
+            local ok, mine = pcall(CFG.molded.no_fall_suspend, args)
+            return ok and mine and sdk.PreHookResult.SKIP_ORIGINAL or sdk.PreHookResult.CALL_ORIGINAL
+        end, function(v) return v end)
+        CFG.molded.fall_hooks = (CFG.molded.fall_hooks or 0) + 1
+    end)
+end
 function CFG.molded.emptied(name, c, e, now)
     local M, L = CFG.molded, CFG.limb
     if now - (c.empty_at or -100) < M.EMPTY_S or c.dying or not e.alive or not CFG.mold.molded(name) then return end

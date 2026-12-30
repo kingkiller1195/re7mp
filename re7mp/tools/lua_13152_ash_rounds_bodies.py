@@ -55,4 +55,14 @@ L.execute("L.recs.a.mask = 31 go(1)"); ok(L.eval("WHOLE == 1 and L.pending.a.mas
 L.execute("L.recs.a = { mask = 0 } go(1) FIN = true go(1)"); ok(L.eval("WHOLE") == 2, "its death had ended though it lives: made whole")
 L.execute("EN.alive = false FIN = true go(3)"); ok(L.eval("WHOLE") == 2, "dead on the host: nothing")
 L.execute("EN.alive = true AC.call = function(_, m) if m == 'recoveryAll' then WHOLE = WHOLE + 1 return end return true end go(30)"); ok(L.eval("WHOLE") == 6, "it does not help: six tries at the most")
+
+# 5. fallen out of the level: not for the game of the joiner to say
+L = LuaRuntime(); L.execute('''HOOKS, SAID = {}, 0 state = { role = "join" } enemy = { remote = { a = { alive = true }, b = { alive = false } } } sdk = { PreHookResult = { CALL_ORIGINAL = 0, SKIP_ORIGINAL = 1 },
+ find_type_definition = function(t) return { get_method = function(_, m) return t .. "." .. m end } end, hook = function(m, f) HOOKS[#HOOKS + 1] = f end, to_managed_object = function(n) return { call = function() return { get_address = function() return n end } end } end }
+ CFG = { molded = { n = {}, copies = { a = { addr = 7, taken_at = 0 }, b = { addr = 8, taken_at = 0 }, d = { addr = 9, taken_at = 0, dying = true } }, note = function() SAID = SAID + 1 end } }''')
+L.execute(cut("function CFG.molded.no_fall_suspend(args)", "function CFG.molded.emptied(name, c, e, now)"))
+f = lambda n: L.eval(f"HOOKS[1]({{ 0, {n} }})")
+ok(L.eval("#HOOKS") == 2 and f(7) == 1 and f(7) == 1 and L.eval("SAID == 1 and CFG.molded.n.falls_refused == 2"), "a living copy: refused, said once")
+ok(f(8) == 0 and f(9) == 0 and f(5) == 0, "dead on the host, dying here, or my own game's: as the game does it")
+L.execute("state.role = 'host'"); ok(f(7) == 0, "the host's own: untouched")
 raise SystemExit(1 if bad else 0)
