@@ -1085,6 +1085,11 @@ void do_start(bool meet = false);
 // (13.155, the owner: "when you invite/use a friend id that should begin the exe connection so you can see each others badge and characters before starting up the game, otherwise the game will be visible over the lobby")
 // The connection runs and RE7 has not been started by this launcher yet: Start is "Start the game" then, and "Leave lobby" is beside "Give host".
 bool g_lobby_first = false;
+bool g_re7_seen = false;       // (13.156) RE7 was open during this session
+ULONGLONG g_re7_asked_at = 0;  // (13.156) when Steam was asked to start it
+bool g_re7_hooked = false;     // (13.156, the owner: "once the game is started and hooked then it should change to stop") heard from the script since RE7 was opened
+bool re7_coming();             // started, not hooked yet: "Starting RE7...", with "Leave lobby" as the way out
+bool own_re7_open();
 ULONGLONG g_id_typed_at = 0;  // a friend's ID was typed or pasted: connected a moment after the last key
 void set_bar(int id, const BarView& v);  // (13.66)
 void show_if(int id, bool on);
@@ -1535,7 +1540,7 @@ void on_steam_join(uint64_t friend_id, const std::string& connect) {
     save_ini();
     SetForegroundWindow(g.hwnd);
     g_join_prompt_open = true;  // the timer keeps running while a box is open: no second box for the same click
-    const std::wstring msg = widen(who) + L" invited you to play Resident Evil 7 co-op through Steam.\n\nJoin their lobby now? RE7 starts when you press \"Start the game\".";
+    const std::wstring msg = widen(who) + L" invited you to play Resident Evil 7 co-op through Steam.\n\nJoin their lobby now? RE7 starts when you press \"Start RE7\".";
     const int answer = MessageBoxW(g.hwnd, msg.c_str(), L"Molded Together Launcher", MB_YESNO | MB_ICONQUESTION);
     g_join_prompt_open = false;
     if (answer == IDYES) {
@@ -3443,8 +3448,8 @@ void update_enabled() {
         const int fr = (g.page == 1 && !net) ? SW_SHOW : SW_HIDE;
         for (const int id : {IDC_FRIEND_LBL, IDC_BOT_TELE, IDC_FRIEND_NOTE, IDC_FRIEND_ADDON}) ShowWindow(GetDlgItem(g.hwnd, id), fr);
     }
-    SetWindowTextW(g.start, g_lobby_first ? L"Start the game" : g.ui_running ? L"Stop" : L"Start");
-    show_if(IDC_LEAVE, g_lobby_first && g.page == 1);  // (13.155)
+    SetWindowTextW(g.start, g_lobby_first ? L"Start RE7" : re7_coming() ? L"Starting RE7..." : g.ui_running ? L"Stop" : L"Start");
+    show_if(IDC_LEAVE, (g_lobby_first || re7_coming()) && g.page == 1);  // (13.155)
     for (auto& it : g_items) if (it.hw == g.conn_note) {  // (13.108) under the second row of players
         const int y = local_selected() && net ? 208 - 14 + 18 : 180;
         if (it.y != y) { it.y = y; it.hh = local_selected() && net ? 6 : 20; relayout(); }
@@ -3502,8 +3507,39 @@ bool parse_peer(const std::wstring& text, Config& cfg) {
 // (12.31, 16:33) Start also runs Resident Evil 7 through Steam (start_options.hpp): Steam's own address, so it starts the way a click in Steam starts it (launch options
 // and the overlay are kept). Not when RE7 is already running (never a second copy), and not when launch_game=0 is in re7mp.ini. Steam asks the game to start; this only logs
 // what was asked. The co-op link is already running by now, so a failure here never stops it.
+// (13.156) Is the RE7 of the chosen folder open? Any re7.exe used to count: with another copy running somewhere the lobby said "Stop" and could not start the game. One that can not
+// be looked into counts as open, and so does any while no folder is chosen.
+bool re7_coming() { return g.ui_running && !g_demo && !g_lobby_first && !g_re7_hooked && network_mode_selected() && !local_selected() && launch_wanted_now(); }
+bool own_re7_open() {
+    fs::path mine;
+    const bool known = game_dir_ok(mine);
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE) return true;
+    PROCESSENTRY32W pe{};
+    pe.dwSize = sizeof(pe);
+    bool open = false;
+    for (BOOL ok = Process32FirstW(snap, &pe); ok && !open; ok = Process32NextW(snap, &pe)) {
+        if (lstrcmpiW(pe.szExeFile, L"re7.exe") != 0) continue;
+        open = true;
+        HANDLE h = known ? OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pe.th32ProcessID) : nullptr;
+        if (!h) continue;
+        wchar_t buf[MAX_PATH * 2];
+        DWORD n = static_cast<DWORD>(sizeof(buf) / sizeof(buf[0]));
+        std::error_code ec;
+        if (QueryFullProcessImageNameW(h, 0, buf, &n)) {
+            const fs::path theirs = fs::path(std::wstring(buf, n)).parent_path();
+            const bool same = fs::equivalent(theirs, mine, ec);
+            open = ec ? true : same;
+        }
+        CloseHandle(h);
+    }
+    CloseHandle(snap);
+    return open;
+}
+
 void run_game_through_steam() {
-    const LaunchStep step = decide_launch(launch_wanted_now(), find_running_re7().has_value());
+    g_re7_asked_at = GetTickCount64();
+    const LaunchStep step = decide_launch(launch_wanted_now(), own_re7_open());
     log_line(launch_log_line(step));
     if (step != LaunchStep::Launch) return;
     // (16:55) "steam starts the game but the exe isn't the focused window": this window is in front now (Start was just pressed), and Windows only lets a new window take the
@@ -4600,7 +4636,7 @@ void apply_all_for_game() {  // what the script reads as RE7 starts (13.155: aga
 }
 void start_from_lobby() {  // (13.155)
     if (!g_lobby_first) return;
-    g_lobby_first = false;
+    g_lobby_first = g_re7_seen = g_re7_hooked = false;  // (13.156) (not "Start RE7" again before Steam had time to start it)
     if (!g_demo) {
         apply_character(true);
         apply_all_for_game();
@@ -4747,9 +4783,10 @@ void do_start(bool meet) {
     }
     g.running_mode = cfg.mode;
     save_ini();
-    g_lobby_first = meet && launch_wanted_now() && !find_running_re7();  // (13.155)
+    g_lobby_first = meet && launch_wanted_now() && !own_re7_open();  // (13.155)
+    g_re7_seen = g_re7_hooked = false;
     set_running_ui(true);
-    if (g_lobby_first) log_line("You are in the lobby. RE7 has not been started: press \"Start the game\" when everybody is here.");
+    if (g_lobby_first) log_line("You are in the lobby. RE7 has not been started: press \"Start RE7\" when everybody is here.");
     else run_game_through_steam();  // (12.31, 16:33) "make the start button run the game on steam"
 }
 
@@ -5719,9 +5756,18 @@ void refresh_status() {
         std::string why;
         if (!g.ui_running && !g_demo && g.page == 1 && network_mode_selected() && steam_selected() && parse_steam_id_text(narrow(get_text(g.steam_id)), theirs, &why) && theirs != my_steam_id()) do_start(true);
     }
-    if (static ULONGLONG looked = 0; g_lobby_first && !g_demo && GetTickCount64() - looked >= 2000) {  // (13.155) RE7 was started another way
+    // (13.155) RE7 was started another way: Stop. (13.156, the owner: "change the stop to start RE7") Connected and RE7 is not open (closed, crashed, or it never came up): Start RE7 again.
+    if (static ULONGLONG looked = 0; g.ui_running && st.running && !g_demo && network_mode_selected() && !local_selected() && GetTickCount64() - looked >= 2000) {
         looked = GetTickCount64();
-        if (st.game_hooked || find_running_re7()) g_lobby_first = false, update_enabled();
+        const bool open = st.game_hooked || own_re7_open();
+        if (open) g_re7_seen = true;
+        const bool hooked = open && (g_re7_hooked || st.game_hooked);  // (kept through loading screens, when the script is quiet)
+        const bool waiting = !open && launch_wanted_now() && (g_lobby_first || g_re7_seen || looked - g_re7_asked_at >= 90000);  // Steam may need a while
+        if (waiting != g_lobby_first || hooked != g_re7_hooked) {
+            g_lobby_first = waiting;
+            g_re7_hooked = hooked;
+            update_enabled();
+        }
     }
     if (g.ui_running && !st.running) {
         set_running_ui(false);
@@ -5817,7 +5863,7 @@ void refresh_status() {
     swprintf_s(buf, L"Sent %llu   Received %llu     Messages: %llu out, %llu in", static_cast<unsigned long long>(st.sent),
                static_cast<unsigned long long>(st.received), static_cast<unsigned long long>(st.messages_sent),
                static_cast<unsigned long long>(st.messages_received));
-    if (g_lobby_first) hook = L"Not started yet: press Start the game when everybody is here";  // (13.155)
+    if (g_lobby_first) hook = L"Not started yet: press Start RE7 when everybody is here";  // (13.155)
     if (!st.running && !g_install_said.empty() && GetTickCount64() < g_install_said_until) hook = g_install_said;  // (13.15)
     set_status(0, g.st_hook, hook);
     set_status(1, g.st_peer, peer);
@@ -6821,11 +6867,12 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 }
                 case IDC_START:
                     if (g_lobby_first) start_from_lobby();
+                    else if (re7_coming()) log_line("RE7 is starting. The button is \"Stop\" as soon as the mod in the game answers; \"Leave lobby\" ends the session now.");
                     else if (g.ui_running) do_stop();
                     else do_start();
                     break;
                 case IDC_LEAVE:  // (13.155)
-                    if (g_lobby_first) do_stop();
+                    if (g_lobby_first || re7_coming()) do_stop();
                     break;
                 case IDC_STEAM_ID:  // (13.155) typed or pasted by hand (not the ini at the start, not a pick)
                     if (HIWORD(wp) == EN_CHANGE && !g.ui_running && GetFocus() == g.steam_id) g_id_typed_at = GetTickCount64();

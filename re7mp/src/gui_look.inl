@@ -366,7 +366,8 @@ void draw_slot(const DRAWITEMSTRUCT* d) {
 
 // ---- START, and the plain buttons
 std::wstring start_words() {
-    if (g_lobby_first) return L"Start the game";  // (13.155)
+    if (g_lobby_first) return L"Start RE7";  // (13.155, 13.156)
+    if (re7_coming()) return L"Starting RE7...";
     if (g.ui_running) return L"Stop";
     if (!IsWindowEnabled(g.start)) return L"Updating the mod...";
     if (!network_mode_selected()) return L"Start with Ethan's friend";

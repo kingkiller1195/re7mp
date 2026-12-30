@@ -194,7 +194,7 @@ function FILES.read(key) -- the file's content (the folder first, then the old f
 end
 local CFG = {
     RELEASE = "0.13",          -- the public release number; must equal kReleaseVersion in src/version.hpp (a test checks). Only changes when the owner says. (12.1: 0.12, the alpha line after v0.11 stable, which was published as build 10.27) (10.22: 0.11, the hotfix; 10.23 keeps it)
-    BUILD = "13.155",           -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
+    BUILD = "13.156",           -- internal build label (its history is on the comment line after ALPHA: 12.52 moved it there, it had grown to 7 KB and pushed ALPHA out of the first 16 KB that re7mp.exe reads)
     ALPHA = "101",               -- (v0.13 alpha 100 released, so this is v0.13 alpha 101) (v0.13 alpha 99 released, so this is v0.13 alpha 100) (v0.13 alpha 98 released, so this is v0.13 alpha 99) (v0.13 alpha 97 released, so this is v0.13 alpha 98) (v0.13 alpha 96 released, so this is v0.13 alpha 97) (v0.13 alpha 95 released, so this is v0.13 alpha 96) (v0.13 alpha 94 released, so this is v0.13 alpha 95) (v0.13 alpha 93 released, so this is v0.13 alpha 94) (v0.13 alpha 92 released, so this is v0.13 alpha 93) (v0.13 alpha 91 released, so this is v0.13 alpha 92) (v0.13 alpha 90 released, so this is v0.13 alpha 91) (v0.13 alpha 89 released, so this is v0.13 alpha 90) (v0.13 alpha 88 released, so this is v0.13 alpha 89) (v0.13 alpha 87 released, so this is v0.13 alpha 88) (v0.13 alpha 86 released, so this is v0.13 alpha 87) (v0.13 alpha 85 released, so this is v0.13 alpha 86) (v0.13 alpha 84 released, so this is v0.13 alpha 85) (v0.13 alpha 83 released, so this is v0.13 alpha 84) (v0.13 alpha 82 released, so this is v0.13 alpha 83) (v0.13 alpha 81 released, so this is v0.13 alpha 82) (v0.13 alpha 80 released, so this is v0.13 alpha 81) (v0.13 alpha 79 released, so this is v0.13 alpha 80) (v0.13 alpha 78 released, so this is v0.13 alpha 79) (v0.13 alpha 77 released, so this is v0.13 alpha 78) (v0.13 alpha 76 released, so this is v0.13 alpha 77) (v0.13 alpha 75 released, so this is v0.13 alpha 76) (v0.13 alpha 74 released, so this is v0.13 alpha 75) (v0.13 alpha 73 released, so this is v0.13 alpha 74) (v0.13 alpha 72 released, so this is v0.13 alpha 73) (v0.13 alpha 71 released, so this is v0.13 alpha 72) (v0.13 alpha 70 released, so this is v0.13 alpha 71) (v0.13 alpha 69 released, so this is v0.13 alpha 70) (v0.13 alpha 68 released, so this is v0.13 alpha 69) (v0.13 alpha 67 released, so this is v0.13 alpha 68) (v0.13 alpha 66 released, so this is v0.13 alpha 67) (v0.13 alpha 65 released, so this is v0.13 alpha 66) (v0.13 alpha 64 released, so this is v0.13 alpha 65) (v0.13 alpha 63 released, so this is v0.13 alpha 64) (v0.13 alpha 62 released, so this is v0.13 alpha 63) (v0.13 alpha 61 released, so this is v0.13 alpha 62) (v0.13 alpha 60 released, so this is v0.13 alpha 61) (v0.13 alpha 59 released, so this is v0.13 alpha 60) (v0.13 alpha 58 released, so this is v0.13 alpha 59) (v0.13 alpha 57 released, so this is v0.13 alpha 58) (v0.13 alpha 56 released, so this is v0.13 alpha 57) (v0.13 alpha 55 released, so this is v0.13 alpha 56) (v0.13 alpha 54 released, so this is v0.13 alpha 55) (v0.13 alpha 53 released, so this is v0.13 alpha 54) (v0.13 alpha 52 released, so this is v0.13 alpha 53) (v0.13 alpha 51 released, so this is v0.13 alpha 52) (v0.13 alpha 50 released, so this is v0.13 alpha 51) (v0.13 alpha 49 released, so this is v0.13 alpha 50) (v0.13 alpha 48 released, so this is v0.13 alpha 49) (v0.13 alpha 47 released, so this is v0.13 alpha 48) (v0.13 alpha 46 released, so this is v0.13 alpha 47) (v0.13 alpha 45 released, so this is v0.13 alpha 46) (v0.13 alpha 44 released, so this is v0.13 alpha 45) (v0.13 alpha 43 released, so this is v0.13 alpha 44) (v0.13 alpha 42 released, so this is v0.13 alpha 43) (v0.13 alpha 41 released, so this is v0.13 alpha 42) (v0.13 alpha 40 released, so this is v0.13 alpha 41) (v0.13 alpha 39 released, so this is v0.13 alpha 40) (v0.13 alpha 38 released, so this is v0.13 alpha 39) (v0.13 alpha 37 released, so this is v0.13 alpha 38) (v0.13 alpha 36 released, so this is v0.13 alpha 37) (v0.13 alpha 35 released, so this is v0.13 alpha 36) (v0.13 alpha 34 released, so this is v0.13 alpha 35) (v0.13 alpha 33 released, so this is v0.13 alpha 34) (v0.13 alpha 32 released, so this is v0.13 alpha 33) (v0.13 alpha 31 released, so this is v0.13 alpha 32) (v0.13 alpha 30 released, so this is v0.13 alpha 31) (v0.13 alpha 29 released, so this is v0.13 alpha 30) (v0.13 alpha 28 released, so this is v0.13 alpha 29) (v0.13 alpha 27 released, so this is v0.13 alpha 28) (v0.13 alpha 26 released, so this is v0.13 alpha 27) (v0.13 alpha 25 released, so this is v0.13 alpha 26) (v0.13 alpha 24 released, so this is v0.13 alpha 25) (v0.13 alpha 23 released, so this is v0.13 alpha 24) (v0.13 alpha 22 released, so this is v0.13 alpha 23) (v0.13 alpha 21 released, so this is v0.13 alpha 22) (v0.13 alpha 20 released, so this is v0.13 alpha 21) (v0.13 alpha 19 released, so this is v0.13 alpha 20) (v0.13 alpha 18 released, so this is v0.13 alpha 19) (v0.13 alpha 17 released, so this is v0.13 alpha 18) (v0.13 alpha 16 released, so this is v0.13 alpha 17) (v0.13 alpha 15 released, so this is v0.13 alpha 16) (v0.13 alpha 14 released, so this is v0.13 alpha 15) (v0.13 alpha 13 released, so this is v0.13 alpha 14) (v0.13 alpha 12 released, so this is v0.13 alpha 13) (v0.13 alpha 11 released, so this is v0.13 alpha 12) (v0.13 alpha 10 released, so this is v0.13 alpha 11) (v0.13 alpha 9 released, so this is v0.13 alpha 10) (v0.13 alpha 8 released, so this is v0.13 alpha 9) (v0.13 alpha 7 released, so this is v0.13 alpha 8) (v0.13 alpha 6 released, so this is v0.13 alpha 7) (v0.13 alpha 5 released, so this is v0.13 alpha 6) (v0.13 alpha 4 released, so this is v0.13 alpha 5) (v0.13 alpha 3 released, so this is v0.13 alpha 4) (v0.13 alpha 2 released, so this is v0.13 alpha 3) (v0.13 alpha 1 released, so this is v0.13 alpha 2) (v0.12 released, so this is v0.13 alpha 1) (v0.12 alpha 127 released, so this is v0.12) (alpha 126 released, so this is alpha 127) (alpha 125 released, so this is alpha 126) (alpha 124 released, so this is alpha 125) (alpha 123 released, so this is alpha 124) (alpha 122 released, so this is alpha 123) (alpha 121 released, so this is alpha 122) (alpha 120 released, so this is alpha 121) (alpha 119 released, so this is alpha 120) (alpha 118 released, so this is alpha 119) (alpha 117 released, so this is alpha 118) (alpha 116 released, so this is alpha 117) (alpha 115 released, so this is alpha 116) (alpha 114 released, so this is alpha 115) (alpha 113 released, so this is alpha 114) (alpha 112 released, so this is alpha 113) (alpha 111 released, so this is alpha 112) (alpha 110 released, so this is alpha 111) (alpha 109 released, so this is alpha 110) (alpha 108 released, so this is alpha 109) (alpha 107 released, so this is alpha 108) (alpha 106 released, so this is alpha 107) (alpha 105 released, so this is alpha 106) (alpha 104 released, so this is alpha 105) (alpha 103 released, so this is alpha 104) (alpha 102 released, so this is alpha 103) (alpha 101 released, so this is alpha 102) (alpha 100 released, so this is alpha 101) (alpha 99 released, so this is alpha 100) (alpha 98 released, so this is alpha 99) (alpha 97 released, so this is alpha 98) (alpha 96 released, so this is alpha 97) (alpha 95 released, so this is alpha 96) (alpha 94 released, so this is alpha 95) (alpha 93 released, so this is alpha 94) (alpha 92 released, so this is alpha 93) (alpha 91 released, so this is alpha 92) (alpha 90 released, so this is alpha 91) (alpha 89 released, so this is alpha 90) (alpha 88 released, so this is alpha 89) (alpha 87 released, so this is alpha 88) (alpha 86 released, so this is alpha 87) (alpha 85 released, so this is alpha 86) (alpha 84 released, so this is alpha 85) (alpha 83 released, so this is alpha 84) (alpha 82 released, so this is alpha 83) (alpha 81 released, so this is alpha 82) (alpha 80 released, so this is alpha 81) (alpha 79 released, so this is alpha 80) (alpha 78 released, so this is alpha 79) (alpha 77 released, so this is alpha 78) (alpha 76 released, so this is alpha 77) (alpha 75 released, so this is alpha 76) (alpha 74 released, so this is alpha 75) (alpha 73 released, so this is alpha 74) (alpha 72 released, so this is alpha 73) (alpha 71 released, so this is alpha 72) (alpha 70 released, so this is alpha 71) (alpha 69 released, so this is alpha 70) (alpha 68 released, so this is alpha 69) (alpha 67 released, so this is alpha 68) (alpha 66 released, so this is alpha 67) (alpha 65 released, so this is alpha 66) (alpha 64 released, so this is alpha 65) (alpha 63 released, so this is alpha 64) (alpha 62 released, so this is alpha 63) (alpha 61 released, so this is alpha 62) (alpha 60 released, so this is alpha 61) (alpha 59 released, so this is alpha 60) (alpha 58 released, so this is alpha 59) (alpha 57 released, so this is alpha 58) (alpha 56 released, so this is alpha 57) (alpha 55 released, so this is alpha 56) (alpha 54 released, so this is alpha 55) (alpha 53 released, so this is alpha 54) (alpha 52 released, so this is alpha 53) (alpha 51 released, so this is alpha 52) (alpha 50 released, so this is alpha 51) (alpha 49 released, so this is alpha 50) (alpha 48 released, so this is alpha 49) (alpha 47 released, so this is alpha 48) (alpha 46 released, so this is alpha 47) (alpha 45 released, so this is alpha 46) (alpha 44 released, so this is alpha 45) (alpha 43 released, so this is alpha 44) (alpha 42 released, so this is alpha 43) (alpha 41 released, so this is alpha 42) (alpha 40 released, so this is alpha 41) (alpha 39 released, so this is alpha 40) (alpha 38 released, so this is alpha 39) (alpha 37 released, so this is alpha 38) (alpha 36 released, so this is alpha 37) (alpha 35 released, so this is alpha 36) (alpha 34 released, so this is alpha 35) (alpha 33 released, so this is alpha 34) (alpha 32 released, so this is alpha 33) (alpha 31 released, so this is alpha 32) (alpha 30 released, so this is alpha 31) (alpha 29 released, so this is alpha 30) (alpha 28 released, so this is alpha 29) (alpha 27 released, so this is alpha 28) (alpha 26 released, so this is alpha 27) (alpha 25 released, so this is alpha 26) (alpha 24 released, so this is alpha 25) (alpha 23 released, so this is alpha 24) (alpha 22 released, so this is alpha 23) (alpha 21 released, so this is alpha 22) (alpha 20 released, so this is alpha 21) (alpha 19 released, so this is alpha 20) (alpha 18 released, so this is alpha 19) (alpha 17 released, so this is alpha 18) (alpha 16 released, so this is alpha 17) (alpha 15 released, so this is alpha 16) (alpha 14 released, so this is alpha 15) (alpha 13 released, so this is alpha 14) (alpha 12 released, so this is alpha 13) (alpha 11 released, so this is alpha 12) (12.51, 4 Dec: the owner released alpha 10, so this build is the eleventh alpha) (12.41, 3 Dec: the owner released alpha 9, so this build is the tenth alpha) (12.31, 30 Nov night: alpha 9: the owner released alpha 8, so this build is the ninth alpha) (12.31, 29 Nov: alpha 8: alpha 7 is published now (the owner said so), so this build is the eighth alpha, to be released for playtesting; the one after it will be 9) (12.30: alpha 7: alpha 6 was published on 28 Nov, so the next build is the seventh alpha, to be released for playtesting) (12.29: still "6") (12.28: still "6") (12.27: still "6") (12.26: still "6") (12.25: still "6": the build after the alpha 6 one) (12.24: "6": v0.12 alpha 6, alpha 5 is published) (12.22: "5": v0.12 alpha 5, alpha 4 is published) (10.26) which ALPHA of RELEASE this script is: "0" = a normal release; an alpha release says "3" for "v0.12 alpha 3". re7mp.exe reads it (updater.cpp, script_alpha) to know whether it IS an alpha, and tools/pack_alpha.py reads and checks it (it refuses "0"). You set it by hand for each alpha release ("2" now: v0.12 alpha 2, since alpha 1 is published; then "3" ... until the owner says to move on); the normal v0.12 release says "0" again.
     -- BUILD history, newest first: (12.71, 7 Dec: Jack's hijack is watched from outside, the rider gets out before the blast, a wrecked car lets the garage flags through, the hatch key is everyone's, a scripted move starts 0.3 s late, a downed player crawls, motion lists kept as found) (12.70, 7 Dec, the main-game two-player night: the body stands on their feet (Croissant's way), Jack stays with the host, the cop scenes move at the last one, the wall-throw box on by default, a boss copy waits 0.5 s after my event, flags read 120 a frame) (12.69, 7 Dec, the 6 Dec two-player DLC night: a DLC is not a tape (its cutscenes are shared and forced), Nightmare's start is held, the quick-select wheel locks nothing, the body pin is off, hand-overs stand longer, the flags go at the 12.58 pace, Daughters' death scene is the death, dead copies that still stand are hidden) (12.68, 6 Dec: launcher only, SteamOS + Proton said "Steam does not seem to be running": the signed-in account now also comes from SteamUser + loginusers.vdf) (12.67, 6 Dec: an answer flag (Question / Answer / _Type) goes on at once in the other game, Marguerite's reply c07e10_80 played for both; the enemy models experiment off for everyone who updates (pup_on3); the motion lists and motion banks ship in defaults.json; probe: choices) (12.66, 6 Dec: the other player's pause menu / item box at the top centre (kind 38); the movies told between the games (kind 39, the skip waits for the probe); probe: movies, Daughters findings) (12.65, 6 Dec: the shared item box (the difference of a box visit is applied in the other game with the game's own calls); fifteen sync features and the tapes always on, their ticks gone; the car probe, the model collection and the Enemy animations button moved to the developer probe) (12.64, 5 Dec: the body stays put during the other player's scripted interaction (pose bit 14); c03e01_00 moves and plays for both, c03e01_01 / _02 only play; whoever reaches Mia first tells the other game's Mia to walk on (measured); probe: enemy motion banks, Mia leads the way, eyes on Em8100 only) (12.63, 5 Dec: the script is unchanged; the developer probe got the interaction trace, enemy targets, events, a crash tail file and a 12000-line journal) (12.62, 5 Dec: no interacting while the other player is in a menu; seven read-only probes moved out to the developer probe, 1,700 lines lighter) (12.61, 4 Dec: story flags read 120 a frame, sent within 0.1 s, switched on 10 every 0.05 s, 4 s after my cutscene) (12.60, 4 Dec: the guest house's back door locking behind me (c01_Main_BackdoorLock) brings the other player to me) (12.59, 4 Dec: a long event (over 130 s) no longer holds the other player's story; story flags read 60 a frame and switched on 6 every 0.2 s; the garage car plays back with an adaptive delay of 0.25 to 0.6 s) (12.58, 4 Dec: the script is unchanged; the probe no longer journals the game's telemetry counters) (12.57, 4 Dec: Jack's weapon follows the one who runs him and is equipped when not in his hand; the other player's story waits on my title screen and for 12 s after a New Game call (Molded Together v0.73's busy check); probe: VR and IK) (12.56, 4 Dec: the script is unchanged; the developer probe in the exe got the garage car, every story flag, gimmick state machines and frame hitches) (12.55, 4 Dec: Banned Footage menu or episode by the game flow (19 = a menu), from the owner's probe runs; the first build released automatically) (12.54, 4 Dec: pressing Banned Footage only opens its menu, the episode picked next is held; the probe is carried by the launcher; automatic alpha releases; no player names in comments) (12.53, 4 Dec: a dead player is always at full health and a dead host hands every enemy and boss to the living player; the other player's story waits for my opening movie (the second loader's black screen); the bathtub piece gets what the game's own drain leaves (ObjectLabel off); exe: Linux Steam account and saves, REFramework nightly, the 1 health choice gone) (12.52, 4 Dec: a driven enemy the game has asleep is woken (the hand-over freeze and the copy dragged frozen), the bathtub piece fix runs at last, two other lost locals) (12.51, 4 Dec: alpha 11, and the Linux installer finds the home folder (exe); the script is 12.50 plus the label) (12.50, 4 Dec: the joiner refuses a hand-over of a body that is asleep or froze here before, the body at props 0.15 m back, an interaction log; 12.49, 4 Dec: a handed-over Jack that freezes gets his think-off entries handed back and goes back to the host if that does not free him; 12.48, 4 Dec: the attic stairs button is pressed on the other game, Mia's weapon and damage controller, melee hits, the body at props; 12.47, 4 Dec: a slow disk (reads count as stalls, the slow pace also slows the reads, a Slow disk mode box, an unchanged pose is written less often), the guest house door moves the player left outside, the ladder body 0.5 m back with a slider) (12.46, 4 Dec: the garage car: the wreck stays a wreck, the seat measured at Loop, a late rider allowed, the runner's animation states sent, run-over 500, a look for the 150 s timer) (12.45, 5 Dec: Mia's scene banks 1, 3 and 16 picked by clip number from the pak data, the 12.44 sibling guess removed) (12.44, 3 Dec night: evidence for the hallway cutter (its real states), a position fallback for cutscenes (c03e00_00), Pos_ lines in the top-left callout, Mia bank routes (target / extern / findMotionBank), the puzzle census) (12.43, 3 Dec: the hallway chain cutter, F3 motion paths, positional (Pos_) cutscenes sent and ordered, own enemies until the wall throw, shipped door, shorter debug file, FORCE on by default, model 0.35 m back, stuck-load record) (12.42, 3 Dec: exe only: "Pick a friend..." removed from the RE8 page, "Copy my ID" kept; the script is the same as 12.41) (12.41, 3 Dec: the DLC hide timers (12 s, no re-arming), the DLC-menu check and the DLC call log, the stand-in for every press, the legs free while healing / swinging / reloading, the all-bases VR body probe; exe: the VR Reloaded link button and the RE8 SteamID64 autofill) (the changelog's v9.x; from 12.1 the first number follows the release: 12.x is release 0.12), shown in the panel and debug file. (12.40, 3 Dec: when a bank of an enemy has no path, what its number could mean is read and written down.) (12.39, 3 Dec: the shelf (sm0087) is treated like the van door; the crash marker names the clip; scripted moves record what their prop is.) (12.38, 3 Dec: the friend stands back a little on a ladder; a read-only crow probe.) (12.37, 3 Dec, from the 12.36 test: the wall-throw window is a tick box, off by default; a handed-off enemy's animation is watched and kicked; the attic's hidden switch and the piano are played on the stand-in.) (12.36, 2 Dec, from the 12.35 two-PC test: the host opens the wall-throw window too (Mia's AI stays on through the scene); the cutters / item uses are played on the stand-in and their echo presses muted; the stand-in's animation is head-aligned (the friend no longer stands too far forward); a slower pose pace while the disk stalls; next delivery 12.37. 12.35, 2 Dec: the script is unchanged except this label; the exe got Steam's own invites (Join Game) and the Steam name in the name box; next delivery 12.36. 12.34: the 40 s bleed-out of a downed player (game over for both at 0, the timer starts again at full when they are helped up). 12.33: the player anchor. 12.32, 2 Dec: THE BUILD CHANGES WITH EVERY DELIVERY from now on (the owner: "why is the script build staying the same? we need to change it for every iteration"): 12.31 stayed the label of eleven deliveries, so a failure saved as "of build 12.31" never expired, the debug files of two builds looked the same, and the exe could not tell an old script from a new one. Next delivery: 12.33. The model loader: no body from files while the game is busy, a failed pack is tried again, a saved failure is only a suspect; the updater packs a compatibility re7mp.exe; the RE8 tab picks a friend's SteamID64.) (12.31: death mode 3, the dead player who spectates with a free camera until the other saves at a tape recorder; the exe's death options and its new look. 12.30: alpha 7, the cop scene's timers gone. 12.24: alpha 6; the block's guarded hits on the arms, bigger enemy clip tables with names, the save-load story check. 12.23: the stuck full-screen-movie flag is cleared. 12.22: drawers without a SaveGUID or with a shared one, the prop scan report, alpha 5. 12.15: the automatic story points go with story sync; a cutscene place within 1.5 m (was 3 m) does not move the joiner; the enemy model check is off by default. 12.14: the menu cleanup (story sync is not experimental any more and holds the flag, puzzle, item-use and button sync; the chapter follow and "match them" go on with it; the pool writes boss health by default); the two probes accumulate and the write test has the two-parameter routes. 12.13: knives and handguns are each player's own (the Magnum stays first-picker); the crate probe and the prop probe with its write test (read-only, off at every start). 12.12: the F8 revive is accepted up to 12.5 m when the helper's game approved it. 12.11: button sync, Eveline / Jack AI off, the enemy hand-over for the Molded. 12.8: the melee probe drops objects the game says are gone and switches itself off after 3 minutes (the 26 Nov log: 495,451 failed reads on dead objects in 78 minutes). 12.7: a game exception inside a damage call pauses that enemy for 30 s instead of trying more damage calls (the 25 Nov crash); the top boss bar is the named bosses within 10 m; a boss copy the host stops listing gets its AI back after 5 s (frozen Jack at the car). 12.6: the other mod's story-cutscene and black-screen fixes: the story move and FORCE wait for loads, own cutscenes and the same chapter, a long warp is held, story steps wait 12 s after a load and 8 s after a cutscene, an automatic story flow check every 10 s, a black-screen watchdog, go to my friend's chapter; 12.5: the other player walks in the right direction (their Move node is not played alone), the head kept under their camera while a button / phone clip plays, limb dictionary read safely, the shadow puzzle shared, VR body and melee probes; 12.4: health bars above enemies, the garage Jack's health shared; 12.3: alpha 2: FORCE starts a cutscene through the game's event manager, and the garage's story flags are read into the car journal; 12.2: the car's two state machines apart, and the read-only solo watch; 12.1: nothing but the labels changed from 10.27, which is v0.11 stable) (10.27: the frame dips of the 10.26 file, the garage car's blind spots) (10.26: Ethan's friend follows you / stays put with the F5 key, the exe's radios are gone; alpha releases are numbered "v0.11 alpha 3")
     -- Risky features, each behind a switch that is OFF at the start. When one has been proven in the real game, its
@@ -3266,6 +3266,7 @@ end
 
 local function draw_remote(now)
     if not state.remote or not state.render_pos then return end
+    if CFG.tp.seated() then return end -- (13.156) 21: both sit on the same chair, SEEN: the figure's boxes were a green sheet over the whole screen
     if CFG.dw and CFG.dw.remote_dead and CFG.dw.remote_dead(now) then return end -- (12.31) no green man, no skeleton, no tag while they are dead
     -- The debug skeleton is never hidden while it is ticked: not by a wall, an open menu, the wait after a new game, being too
     -- close, the "Show other player" switch or a cloned model. Then only the body and the name are held back (the tag says why).
@@ -29847,7 +29848,7 @@ dbg.extra = function()
         retry_together = CFG.retry and CFG.retry.report() or nil, -- 12.166
         lucas_tv = CFG.tvask and CFG.tvask.report() or nil, -- (13.97)
         ethan_must_die = CFG.imd and CFG.imd.report() or nil, -- (13.99)
-        versus_21 = CFG.duel and CFG.duel.report() or nil, table_21 = CFG.table21 and CFG.table21.report() or nil, -- (13.137)
+        versus_21 = CFG.duel and CFG.duel.report() or nil, real_21 = CFG.vs21 and CFG.vs21.report() or nil, table_21 = CFG.table21 and CFG.table21.report() or nil, -- (13.137)
         birthday_party = CFG.party and CFG.party.report() or nil, -- (13.99)
         tape_join = CFG.tapejoin and CFG.tapejoin.report() or nil, -- 12.25: asking the other player to join a tape
         dlc_starts = { methods = RE7.dlc_methods, held_now = RE7.dlc_name, getters_read = RE7.dlc_getters, calls = RE7.dlc_calls }, -- (12.31i) the GameManager.newGameRequest_* methods found and what is done with each
@@ -43028,7 +43029,7 @@ end
 -- (13.94, 24 Dec, the owner: "I wouldnt teleport them during the 21 dlc since they dont need to be moved about during this one") episodes where nobody is ever put at the other player's place: 30 = "21", both sit at
 -- their table. Asked by the scene follow, by "get together" after a story difference, by F4, and once more by tp.place itself.
 CFG.tp.SEATED = { [30] = true }
-function CFG.tp.seated() return CFG.tp.SEATED[tonumber(CFG.story.my_chapter()) or -1] == true end
+function CFG.tp.seated() if CFG.vs21 and CFG.vs21.on then return true end return CFG.tp.SEATED[tonumber(CFG.story.my_chapter()) or -1] == true end
 function CFG.tp.why_not(now)
     local T, S = CFG.tp, CFG.story
     if T.seated() then return "nobody is moved in 21" end
@@ -43321,12 +43322,12 @@ function CFG.mlock.update(now)
     if not L.on or not peer_present(now) then return end
     local M = CFG.menu
     local mine = (M and M.open and type(M.which) == "string") and (M.which:match("([^/]+)$") or M.which) or "-"
-    if L.free_menu(mine) or CFG.body.on_title(now) then mine = "-" end -- (12.69) (13.135) on the title no menu of mine holds anybody
+    if L.free_menu(mine) or CFG.body.on_title(now) or CFG.tp.seated() then mine = "-" end -- (13.156) 21: a trump card held up counts as a menu, SEEN -- (12.69) (13.135) on the title no menu of mine holds anybody
     if mine ~= L.sent or (mine ~= "-" and now - L.sent_at >= L.SEND_EVERY) then
         net_send(L.MSG, "m|" .. mine)
         L.sent, L.sent_at, L.n.sent = mine, now, L.n.sent + 1
     end
-    if L.locked(now) then
+    if L.locked(now) and not CFG.tp.seated() then
         pcall(draw.text, string.format("Wait: %s is %s (nothing can be used until they close it)", state.remote_name or "the other player", L.where(L.other)), 24, 120, 0xFF00D7FF)
     end
 end
@@ -69069,6 +69070,7 @@ function D.receive(p, now)
     p = tostring(p)
     local k = p:sub(1, 1)
     D.n.heard = D.n.heard + 1
+    if k == "v" then CFG.vs21.heard(p, now) return end -- (13.156) the real table
     if k == "q" then
         D.they_want = nil
         if D.V then D.note, D.note_at, D.G, D.V = "They left the table.", now, nil, nil end
@@ -69200,7 +69202,7 @@ end -- do (CFG.duel)
 -- that moment. One round in a report is enough. The hooks go in only there, note the name and let the game go on; the cards are read afterwards, from the frame.
 do
 local C = { on = true, CHAPTER = 30, EVERY = 0.2, MOST = 400, at = -100, find_at = -100, lines = {}, types = {}, q = {}, n = { calls = 0, errors = 0 },
-    CALLS = { "startLayout", "shuffle", "setRoundStart", "takeCardPhaseStart", "takeCard", "setPlayerNoTakeCard", "setBankerNoTakeCard", "thinkBankerTakeCardPhase", "openCard", "useItemPre", "useItemMain",
+    CALLS = { "startLayout", "shuffle", "setRoundStart", "takeCard", "thinkBankerTakeCardPhase", "openCard", "useItemPre", "useItemMain", -- (13.156) without three tiny ones: re7.exe shares their code with others, SEEN: hundreds of calls in one moment
         "setResult", "setTorture", "setRoundEnd" },
     WATCH = { "playerBet", "bankerBet", "playerLife", "bankerLife", "playerFingerCutNum", "bankerFingerCutNum", "playerElectricDamageLv", "bankerElectricDamageLv", "killCount", "isLatestResultPlayerWin" } }
 CFG.table21 = C
@@ -69266,6 +69268,326 @@ function C.tick(now)
 end
 function C.report() if C.hooked == nil then return nil end return { about = "13.137: the real 21 table, only looked at", hooks = C.hooked, counts = C.n, last_error = C.last_error, types = C.types, lines = C.lines } end
 end -- do (CFG.table21)
+
+-- (13.156, 30 Dec, the owner: "load up the survival of 21 and each player views one another as hoffman and we hijack hoffmans AI and cards to have the other players deck, so we can use the real table and
+-- deck"; "when they lose the game (die) then theres a point counter that goes up for the winner and the game is reset, then they can keep going with the various traps") 21 AGAINST EACH OTHER AT THE REAL TABLE.
+-- Each game runs its own table of the tape's Survival; the man on the other side is the other player. READ in the level's machines (tools/pakread, pak 530610) and SEEN with two copies:
+--   * CARDS: the game shuffles (CardGameMaster.shuffle), then the numbers are written over: the first two of CardList are the other man's (the first face down), the next two mine, the rest is the stock. The order
+--     comes from one number the host sends once (the seed), the game and the deal: both decks are the same without a message in between. A card put back lands at a chance place: the stock is put in order again.
+--   * HIS TURN: machine BKDrawPhase_Test; its step BK_CheckTakeCard only answers yes or no. It is not run: the turn stands there until the other player's move is heard, then goes on by the game's own steps.
+--     His own trump cards are taken away; a trump card of the other player is played by the game's machine for his cards (BK_CardItems_Action), whose steps have the names of app.CardGameItem.ItemType.
+--   * WHO BEGINS: the game lets the player begin round 1 and then changes, in both games. CardGameTurnStart is sent the other way where that is wrong.
+--   * DEATH: "is the punishment at its limit?" (isFingerNum0) is answered no for me, so the last finger goes like the others and no game over comes; then it is answered yes for him, in both games, so both go
+--     on to the "next opponent". Behind that black screen the harm of both is put back to 0, the winner gets the point and the next trap is laid.
+-- MESSAGE, kind 85: "v|build|seed|game|game*1000+deal|my moves|the deal before|my moves in it", every second and after every move, always all of them: a lost or doubled one does no harm.
+--   Moves: d draw, s stay, t<number> trump card.
+do
+local V = { on = false, CHAPTER = 30, TELL_S = 1, GONE_S = 12, ITEM_MAX_S = 60, TRAPS = { 0, 1 }, TRAP_NAMES = { [0] = "fingers", [1] = "electricity", [2] = "the saw" }, lines = {}, n = { errors = 0, moves = 0, told = 0, heard = 0, games = 0 },
+    MACHINES = { BKDrawPhase_Test = "bk", PLDrawPhase_Test = "pl", BK_CardItems_Action = "bi", CardGameTurnStart = "ts", NextGameSet = "next" } }
+CFG.vs21 = V
+function V.say(s)
+    V.lines[#V.lines + 1] = string.format("%.1f %s", os.clock(), (tostring(s):gsub("[^%g ]", "?")))
+    if #V.lines > 300 then table.remove(V.lines, 1) end
+end
+function V.host() return state.role == "host" end
+function V.man() local ok, g = pcall(sdk.get_managed_singleton, "app.CardGameManager") return ok and g or nil end
+function V.master() local g = V.man() return g and g:get_field("NowMaster") end
+function V.key() return V.game * 1000 + V.deal end
+function V.deck(seed, game, deal) -- 1 to 11 in an order both games find by themselves
+    local x = (seed * 7919 + game * 104729 + deal * 1299709) % 2147483647
+    if x == 0 then x = 1 end
+    local t = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 }
+    for i = 11, 2, -1 do
+        x = (x * 48271) % 2147483647
+        local j = x % i + 1
+        t[i], t[j] = t[j], t[i]
+    end
+    return t
+end
+function V.new_match(seed)
+    V.seed, V.game, V.deal, V.moves, V.old, V.done, V.points = seed, 1, 0, {}, { key = 0, moves = {} }, 0, { me = 0, they = 0 }
+    V.hold, V.item, V.dead, V.turned, V.wait_deal = nil, nil, nil, nil, nil
+end
+V.new_match(0)
+-- ---- between the games ----
+function V.tell(now)
+    V.told, V.tell_now, V.n.told = now, nil, V.n.told + 1
+    CFG.duel.send(string.format("v|%s|%d|%d|%d|%s|%d|%s", tostring(CFG.BUILD), V.seed, V.game, V.key(), table.concat(V.moves, ","), V.old.key, table.concat(V.old.moves, ",")))
+end
+function V.heard(p, now)
+    V.n.heard = V.n.heard + 1
+    if p == "v|q" then
+        if V.on then V.left = true V.say("they left") end
+        V.them, V.invited = nil, nil
+        return
+    end
+    local t = {}
+    for x in (p .. "|"):gmatch("(.-)|") do t[#t + 1] = x end
+    local seed, game, key, old = tonumber(t[3]), tonumber(t[4]), tonumber(t[5]), tonumber(t[7])
+    if #t ~= 8 or not (seed and game and key and old) then return end
+    local function list(s) local o = {} for x in s:gmatch("[^,]+") do o[#o + 1] = x end return o end
+    V.invited = now
+    if not V.on then return end
+    if not V.host() and seed ~= 0 and seed ~= V.seed then
+        if V.deal > 0 then V.apart = true return end -- (the host began again while I am in the middle of a game)
+        V.new_match(seed)
+        V.say("the host's deck")
+    end
+    V.left = nil
+    V.them = { build = t[2], seed = seed, game = game, key = key, moves = list(t[6]), old_key = old, old_moves = list(t[8]), at = now }
+end
+function V.their_moves()
+    local h = V.them
+    if not h or h.seed ~= V.seed then return nil end
+    if h.key == V.key() then return h.moves elseif h.old_key == V.key() then return h.old_moves end
+end
+function V.ready(now) return V.seed ~= 0 and V.them ~= nil and V.them.seed == V.seed and now - V.them.at < V.GONE_S end
+-- ---- in and out ----
+function V.sit(now)
+    if CFG.mp.lobby4 and CFG.mp.lobby4() then CFG.duel.note, CFG.duel.note_at = "21 Versus is for two players.", now return false end
+    if not peer_present(now) then CFG.duel.note, CFG.duel.note_at = "21 Versus needs the other player: connect first.", now return false end
+    if not V.hooked and not V.install() then CFG.duel.note, CFG.duel.note_at = "21 Versus does not work with this version of the game.", now return false end
+    V.on, V.sat_at, V.was_in, V.f, V.s, V.them, V.left, V.apart, V.table_at = true, now, false, nil, {}, nil, nil, nil, nil
+    V.new_match(V.host() and (math.floor(os.time()) % 100000 + math.floor(now * 1000) % 1000 + 1) or 0)
+    V.say("sat down as " .. tostring(state.role))
+    return true
+end
+function V.stop(why)
+    if not V.on then return end
+    V.on, V.hold, V.wait_deal, V.f, V.them = false, nil, nil, nil, nil
+    CFG.duel.send("v|q")
+    V.say("over: " .. why)
+end
+-- ---- the table ----
+function V.state_of(f) local ok, s = pcall(function() return tostring(f:call("getCurrentState(System.UInt32)", 0)) end) return ok and s or "?" end
+function V.send_to(f, s) f:call("setCurrentState(System.String)", s) end
+function V.find()
+    local found, n = {}, 0
+    for _, f in ipairs(list_elements(scene_object():call("findComponents(System.Type)", sdk.typeof("via.fsm.Fsm"))) or {}) do
+        pcall(function()
+            local name = f:call("get_GameObject"):call("get_Name")
+            local k = V.MACHINES[name]
+            if name == "CardGameMaster" and f:call("get_GameObject"):call("get_Update") and f:call("hasState(System.String)", "NextHoffman") then k = "main" end -- (one for each trap: the one that is on)
+            if k and not found[k] then f:add_ref() found[k] = f n = n + 1 end
+        end)
+    end
+    if n < 6 then return end
+    V.f, V.s, V.types = found, {}, {}
+    for _, x in ipairs(sdk.find_type_definition("app.CardGameItem.ItemType"):get_fields()) do if x:is_static() then V.types[tonumber(x:get_data(nil))] = x:get_name() end end
+    V.say("at the table")
+end
+function V.move(m) V.moves[#V.moves + 1] = m V.n.moves = V.n.moves + 1 V.tell_now = true V.say("I: " .. m) end
+function V.dealt(m) -- the game has just shuffled
+    V.old = { key = V.key(), moves = V.moves }
+    V.deal, V.moves, V.done, V.hold, V.item, V.turned = V.deal + 1, {}, 0, nil, nil, nil
+    local d = V.deck(V.seed, V.game, V.deal)
+    local mine, his = V.host() and 1 or 3, V.host() and 3 or 1
+    V.order = { d[his], d[his + 1], d[mine], d[mine + 1] }
+    for i = 5, 11 do V.order[i] = d[i] end
+    for i, c in ipairs(list_elements(m:get_field("CardList"))) do c:set_field("Number", V.order[i]) end
+    V.first = ((V.game + V.deal) % 2 == 0) == V.host()
+    V.tell_now = true
+    V.say(string.format("game %d deal %d: I %d %d, he %d %d, %s", V.game, V.deal, V.order[3], V.order[4], V.order[1], V.order[2], V.first and "I begin" or "he begins"))
+end
+function V.sort_stock(m)
+    if not V.order then return end
+    local at, cards, t = {}, list_elements(m:get_field("StockCardList")), {}
+    for i, n in ipairs(V.order) do at[n] = i end
+    for i, c in ipairs(cards) do t[i] = tonumber(c:get_field("Number")) end
+    table.sort(t, function(a, b) return at[a] < at[b] end)
+    for i, c in ipairs(cards) do c:set_field("Number", t[i]) end
+end
+function V.sum(m, field) local s, text = 0, "" for _, c in ipairs(list_elements(m:get_field(field)) or {}) do local n = tonumber(c:get_field("Number")) s, text = s + n, text .. string.char(96 + n) end return s, text end
+function V.badge(m, phase, lost) -- (13.149) what the plain table told the badges
+    local _, hand = V.sum(m, "PlayerCardList")
+    CFG.badges.table21({ id = "real" .. V.seed, round = V.key() .. phase, phase = phase, lost = lost, hand = hand, target = tonumber(m:call("get_burstNum")) or 21,
+        life = tonumber(m:get_field("PlayerStatus"):get_field("TortureLvNow")) == 0 and CFG.duel.LIVES or 1 })
+end
+function V.result(m)
+    local x = tonumber(m:get_field("PlayerResult"))
+    V.say("result " .. tostring(x) .. ", " .. V.sum(m, "PlayerCardList") .. " against " .. V.sum(m, "BankerCardList"))
+    if x == 1 or x == 2 then pcall(V.badge, m, "r", x == 1 and "they" or "me") end
+end
+function V.trap() return V.TRAPS[(V.game - 1) % #V.TRAPS + 1] end
+function V.next_game() -- behind the black screen
+    local g, m = V.man(), V.master()
+    if V.dead == "he" then V.points.me = V.points.me + 1 pcall(V.badge, m, "o", "they") else V.points.they = V.points.they + 1 end
+    V.say(V.dead .. " lost the game, points " .. V.points.me .. " : " .. V.points.they)
+    V.old = { key = V.key(), moves = V.moves }
+    V.game, V.deal, V.moves, V.done, V.dead, V.n.games = V.game + 1, 0, {}, 0, nil, V.n.games + 1
+    local now_trap = tonumber(m:get_field("BetType"))
+    if V.trap() ~= now_trap then
+        local ok, e = pcall(g.call, g, "changeMaster", V.trap())
+        V.say("trap " .. V.trap() .. (ok and "" or ": " .. tostring(e)))
+        m = V.master()
+        for _, f in ipairs(list_elements(scene_object():call("findComponents(System.Type)", sdk.typeof("via.fsm.Fsm"))) or {}) do -- (the machines that belong to a trap)
+            pcall(function()
+                local go = f:call("get_GameObject")
+                local name = go:call("get_Name")
+                local mine = name == "ElecAssetsSet" and 1 or name == "FingerAssetsSet" and 0
+                if mine then go:call("set_Update", mine == V.trap()) go:call("set_Draw", mine == V.trap()) end
+            end)
+        end
+        V.kick = true
+    end
+    for _, f in ipairs({ "PlayerStatus", "BankerStatus" }) do
+        local s = m:get_field(f)
+        if s then s:set_field("TortureLvNow", 0) s:set_field("TortureLvOld", 0) end
+    end
+    for _, n in ipairs({ "get_playerFingerMachine", "get_bankerFingerMachine" }) do
+        local ok, e = pcall(function() local x = g:call(n) if x then x:call("init") end end)
+        if not ok then V.say(n .. ": " .. tostring(e)) end
+    end
+    V.tell_now = true
+end
+function V.entered(k, s)
+    if k == "ts" and (s == "PL_Draw" or s == "BK_Draw") and not V.turned and V.deal > 0 then
+        V.turned = true
+        if s == "PL_Draw" and not V.first then
+            V.send_to(V.f.pl, "startstay") V.send_to(V.f.ts, "BK_Draw")
+            V.say("turned: he begins")
+        elseif s == "BK_Draw" and V.first then
+            V.send_to(V.f.bk, "End") V.send_to(V.f.ts, "PL_Draw")
+            V.hold = nil
+            V.say("turned: I begin")
+        end
+    elseif k == "next" and s:find("^HoffmanSet") and V.dead then V.next_game()
+    elseif k == "next" and s:find("^sur") and V.kick then V.kick, V.kick_at = nil, os.clock() -- (the game says "start" to the first trap's table, whichever is on)
+    end
+end
+function V.play_his(now)
+    if V.item then
+        local s = V.state_of(V.f.bi)
+        if s:find("End$") and now - V.item > 1 or now - V.item > V.ITEM_MAX_S then V.item = nil end
+        return
+    end
+    local moves = V.their_moves()
+    local m = moves and moves[V.done + 1]
+    if not m then return end
+    V.done = V.done + 1
+    V.say("he: " .. m)
+    if m:sub(1, 1) == "t" then
+        local name = V.types[tonumber(m:sub(2)) or -1]
+        if name and V.f.bi:call("hasState(System.String)", name) then V.item = now V.send_to(V.f.bi, name) else V.say("no such trump card here: " .. tostring(name)) end
+    else
+        V.hold = nil
+        V.send_to(V.f.bk, m == "d" and "new state 9AF94C00" or "BK_STAY") -- (where the step goes by itself after a yes, and after a no)
+    end
+end
+function V.step(now)
+    local ch = CFG.story.my_chapter()
+    if ch == V.CHAPTER then V.was_in, V.out_at = true, nil
+    elseif V.was_in then
+        V.out_at = V.out_at or now
+        if now - V.out_at > 3 then V.stop("the table was left") return end
+    elseif now - V.sat_at > 90 then V.stop("the table never came") return end
+    if V.tell_now or now - (V.told or -100) > V.TELL_S then V.tell(now) end
+    if ch ~= V.CHAPTER then return end
+    local g = V.man()
+    if not g then return end
+    if not V.f then
+        if now - (V.find_at or -100) > 2 then V.find_at = now V.find() end
+        return
+    end
+    local hand = g:get_field("BankerHandItemList")
+    if hand and hand:call("get_Count") > 0 then hand:call("Clear") end -- (he plays what the other player plays, nothing else)
+    if tonumber(g:call("get_killCountLeft")) ~= 5 then g:call("set_killCountLeft", 5) end -- (Survival ends after five)
+    for k, f in pairs(V.f) do
+        local s = V.state_of(f)
+        if s ~= V.s[k] then V.s[k] = s V.entered(k, s) end
+    end
+    if V.kick_at and now - V.kick_at > 0.3 then
+        V.kick_at = nil
+        V.find()
+        if V.f.main and not V.state_of(V.f.main):find("^CheckBattleEnd") then V.send_to(V.f.main, "start") V.say("the next table starts") end
+    end
+    if V.wait_deal and V.ready(now) then
+        V.wait_deal = nil
+        V.say("both are here")
+        V.go_deal = true
+        V.send_to(V.f.main, "EndCard") V.send_to(V.f.main, "GameStart")
+    end
+    if V.hold then V.play_his(now) end
+end
+function V.paint(now)
+    if CFG.story.my_chapter() ~= V.CHAPTER then return end
+    local w = 1920
+    pcall(function() local d = imgui.get_display_size() if d and d.x and d.x > 100 then w = d.x end end)
+    local who, gold = state.remote_name or "The other player", 0xFF40D7FF
+    local function mid(text, y, c) draw.text(text, w / 2 - #text * 3.5, y, c) end
+    mid(string.format("You  %d  :  %d  %s", V.points.me, V.points.they, who), 28, 0xFFE8E8E8)
+    mid(string.format("Game %d, %s", V.game, V.TRAP_NAMES[V.trap()] or "?"), 48, 0xFFA0A0A0)
+    local note
+    if V.left then note = who .. " left the table."
+    elseif V.apart then note = "The two tables are no longer the same: both of you leave to the title and choose Play 21 Versus again."
+    elseif V.wait_deal or not V.them then note = "Waiting for " .. who .. ": Extra Content, Banned Footage, 21, Play 21 Versus"
+    elseif now - V.them.at > V.GONE_S then note = "Nothing heard from " .. who .. "..."
+    elseif V.hold and not V.item and now - V.hold > 3 then note = who .. " is thinking..." end
+    if note then mid(note, 74, gold) end
+end
+function V.tick(now)
+    if not V.on then
+        if V.invited and now - V.invited < 4 and CFG.duel.here(now) then draw.text((state.remote_name or "The other player") .. " sits at the 21 table: Extra Content, Banned Footage, 21, Play 21 Versus", 24, 140, 0xFF00D7FF) end
+        return
+    end
+    local ok, e = pcall(V.step, now)
+    if not ok then
+        V.n.errors, V.last_error = V.n.errors + 1, tostring(e):sub(1, 200)
+        V.f = nil -- (a machine that is gone: looked for again)
+    end
+    if V.on then pcall(V.paint, now) end
+end
+function V.install() -- only when somebody sits down for the first time
+    local all = true
+    local function hook(t, m, pre, post)
+        local td = sdk.find_type_definition(t)
+        local me = td and td:get_method(m)
+        if not me then all = false V.say("not there: " .. t .. "." .. m) return end -- (a hook on nothing says nothing, SEEN)
+        sdk.hook(me, function(a)
+            if not V.on then return end
+            local ok, x = pcall(pre, a)
+            if not ok then V.n.errors, V.last_error = V.n.errors + 1, m .. ": " .. tostring(x):sub(1, 160) elseif x ~= nil then return x end
+        end, function(r)
+            if not V.on or not post then return r end
+            local ok, x = pcall(post, r)
+            if not ok then V.n.errors, V.last_error = V.n.errors + 1, m .. " after: " .. tostring(x):sub(1, 160) elseif x ~= nil then return x end
+            return r
+        end)
+    end
+    local MA, MG, F = "app.CardGameMaster", "app.CardGameManager", "app.FsmCardGame."
+    local SKIP = sdk.PreHookResult.SKIP_ORIGINAL
+    local function me(a) V.m = sdk.to_managed_object(a[2]) end
+    hook(F .. "CardGameLayoutInit", "start", function()
+        if V.go_deal then V.go_deal = nil return end
+        if not V.ready(os.clock()) and V.deal == 0 then V.wait_deal = true return SKIP end -- (the step stands until it was run: nobody is dealt cards alone)
+    end)
+    hook("app.CardGametmp13.CardGameDrawKillCountProductionFsmAction", "start", function(a) sdk.to_managed_object(a[2]):set_field("IsDraw", false) end) -- (the owner: "get rid o the remaining opponents")
+    hook(MA, "shuffle", me, function() V.dealt(V.m) end)
+    hook(MA, "shuffleAfterRemove", me, function() V.sort_stock(V.m) end)
+    hook(MA, "setResult", me, function() V.result(V.m) end)
+    hook(F .. "CardGameBankerCheckTakeCard", "start", function() V.hold = os.clock() return SKIP end)
+    hook(F .. "CardGameSetPlayerNoTakeCard", "start", function() V.move("s") end)
+    hook(F .. "CardGameTakeCard", "start", function() if V.f and V.state_of(V.f.pl) == "DrawCard" then V.move("d") end end)
+    hook(MG, "setUseItemPre", function(a) if sdk.to_int64(a[3]) & 0xFF == 2 then V.move("t" .. (sdk.to_int64(a[4]) & 0xFF)) end end)
+    hook(MA, "isFingerNum0", function(a) V.asked = sdk.to_int64(a[3]) & 0xFF end, function(r)
+        local over = (sdk.to_int64(r) & 1) == 1
+        if V.asked == 2 then
+            if over and not V.dead then V.dead = "me" V.say("my last one") end
+            return sdk.to_ptr(0)
+        end
+        if over and not V.dead then V.dead = "he" V.say("his last one") end
+        if V.dead == "me" then return sdk.to_ptr(1) end
+    end)
+    for _, n in ipairs({ "setAchievement", "setAchievementContinuous" }) do hook(MG, n, function() return SKIP end) end -- (a friend is no opponent of the tape: no rewards for it)
+    V.hooked = all
+    return all
+end
+function V.report()
+    if not V.hooked and #V.lines == 0 then return nil end
+    return { about = "13.156: 21 against each other at the real table", on = V.on, game = V.game, deal = V.deal, points = V.points, moves = V.moves, their = V.them, done = V.done, hold = V.hold, dead = V.dead, waiting_to_deal = V.wait_deal,
+        machines = V.s, counts = V.n, last_error = V.last_error, lines = V.lines }
+end
+end -- do (CFG.vs21)
 -- (13.99, 25 Dec, the owner: "don't forget Ethan must die ... since they have a couple of quirks like the randomised boxes") ETHAN MUST DIE: ONE DRAW FOR BOTH. READ in re7.exe: when the level starts,
 -- app.ItemBoxLotteryManagerIMD draws for each of the 57 spots (app.ItemBoxSetPointIMD) whether a box stands there and which (1 normal, 2 rare, 3 super rare, 4 legendary, 0 a bomb that looks like one of the
 -- first three); what is in a box is drawn when it opens (getDropItemInstance: one app.Util.getRandF). SEEN: the two games had nothing in common (38 boxes against 39, other spots, other bombs).
@@ -70860,7 +71182,7 @@ end -- do (CFG.endless)
 -- (13.155, 30 Dec, the owner: "21 versus should be in the banned footage menu under 21") THE SIXTH LINE OF THE TAPE "21". Its list has five lines and the TV has room for five (SubListPathArray submenu2 to submenu5), so
 -- it is no line of the game's: the TV's own unused text ("press any button", submenu0, the same letters) stands where a sixth line would be (60 a line, SEEN). While it is chosen the two change places: the game's
 -- line "Rewards" stands there with its white bar and these words, and the spare text says "Rewards" where that was (a bar moved alone covers the text, SEEN). Down from Rewards goes to it, up goes back, OK opens the 21 table (CFG.duel). The game's own list knows nothing of it. Keyboard and controller; the mouse can not point at it.
-CFG.line21 = { TAPE = 2, WORDS = "Play 21 Versus", ABOUT = "Play 21 against the other player. New: tell us what goes wrong.", LINE_Y = 187, ROW_Y = 128, ITEM_Y = 240, STEP_Y = 60, seen = -100, n = { shown = 0, chosen = 0, sat = 0, errors = 0 } }
+CFG.line21 = { TAPE = 2, SURVIVAL = 2, WORDS = "Play 21 Versus", ABOUT = "Play 21 against the other player, at the real table. Both of you choose this.", LINE_Y = 187, ROW_Y = 128, ITEM_Y = 240, STEP_Y = 60, seen = -100, n = { shown = 0, chosen = 0, sat = 0, errors = 0 } }
 do
 local V = CFG.line21
 function V.open(now) local ch = CFG.story.my_chapter() return V.seen > 0 and (ch == 28 or ch == 36) end -- (the shelf of tapes. Not by "loading": SEEN on there for a while; nor by the last step: none comes while a cut-in shows)
@@ -70946,6 +71268,7 @@ function V.install()
     sdk.hook(sdk.find_type_definition("app.UICommand"):get_method("isSatisfy"), function(a) V.cmd = V.on and sdk.to_int64(a[3]) & 0xFFFFFFFF or nil end, function(r)
         local c = V.cmd
         V.cmd = nil
+        if V.go_ok and c == V.OK and V.row == V.SURVIVAL then V.go_ok = nil return sdk.to_ptr(1) end -- (13.156)
         if not c or V.bad or (sdk.to_int64(r) & 1) ~= 1 then return r end
         if CFG.duel.want then -- the table is open: OK does nothing in the menu, Back leaves the table
             if c == V.BACK then V.leave = true end
@@ -70962,7 +71285,16 @@ end
 if not pcall(V.install) then V.bad = true end
 function V.tick(now)
     if V.leave then V.leave = nil pcall(CFG.duel.leave, now) end
-    if V.press then V.press = nil V.n.sat = V.n.sat + 1 pcall(CFG.duel.sit, now) end
+    if V.press then -- (13.156) the real table: the game's own "Play Survival" is chosen and pressed for the player
+        V.press = nil
+        if CFG.vs21.sit(now) then
+            V.n.sat, V.sel = V.n.sat + 1, false
+            pcall(function() V.swap(false) V.p.list:call("set_SelectedIndex", V.SURVIVAL) end)
+            V.go_at = now + 0.3
+        end
+    end
+    if V.go_at and now > V.go_at then V.go_at, V.go_ok = nil, now + 2 end
+    if V.go_ok and now > V.go_ok then V.go_ok = nil end
     if V.on and not V.open(now) then V.on, V.sel, V.p, V.guide = false, false, nil, nil end -- (the menu is gone: nothing of it is touched any more)
 end
 function V.report() return { about = "13.155: Play 21 Versus, under the tape 21", counts = V.n, refused = V.bad, last_error = V.last_error } end
@@ -72315,7 +72647,7 @@ re.on_frame(function()
     pcall(CFG.pick.near_step, now) -- (9.31: the objects near a pickup)
     update_lobby(now)
     PF.mark("pickup+lobby")
-    pcall(CFG.busy.update, now) pcall(CFG.together.tick, now) pcall(CFG.daughters.tick, now) pcall(CFG.imd.tick, now) pcall(CFG.lucasgas.tick) pcall(CFG.versus.tick, now) pcall(CFG.line21.tick, now) do local okd, ed = pcall(CFG.duel.tick, now) if not okd then CFG.duel.last_error = tostring(ed):sub(1, 160) end okd, ed = pcall(CFG.table21.tick, now) if not okd then CFG.table21.last_error = tostring(ed):sub(1, 160) end end pcall(CFG.party.tick, now) pcall(CFG.traps.tick, now) pcall(CFG.waves.tick, now) pcall(CFG.scrap.tick, now) pcall(CFG.bedroom.tick, now) -- (13.94) (9.40: is the game loading? the world modules wait for it)
+    pcall(CFG.busy.update, now) pcall(CFG.together.tick, now) pcall(CFG.daughters.tick, now) pcall(CFG.imd.tick, now) pcall(CFG.lucasgas.tick) pcall(CFG.versus.tick, now) pcall(CFG.line21.tick, now) pcall(CFG.vs21.tick, now) do local okd, ed = pcall(CFG.duel.tick, now) if not okd then CFG.duel.last_error = tostring(ed):sub(1, 160) end okd, ed = pcall(CFG.table21.tick, now) if not okd then CFG.table21.last_error = tostring(ed):sub(1, 160) end end pcall(CFG.party.tick, now) pcall(CFG.traps.tick, now) pcall(CFG.waves.tick, now) pcall(CFG.scrap.tick, now) pcall(CFG.bedroom.tick, now) -- (13.94) (9.40: is the game loading? the world modules wait for it)
     pcall(CFG.fade.update, now) -- (12.6: the black-screen watchdog)
     pcall(CFG.movie.update, now) -- (12.23: the stuck full-screen-movie flag: black screen, no menus)
     pcall(CFG.real.timer_tick, now) -- (13.54: the other player is shown when the opening is over)
