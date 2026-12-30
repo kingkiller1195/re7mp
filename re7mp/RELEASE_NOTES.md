@@ -2,6 +2,36 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 98
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 98.
+
+**Guest House**
+
+- **Mia getting up after the knife scene no longer locks the second player.** They could end up stuck on the spot, unable to move, until a retry.
+- **Mia no longer runs past both of you** into the corner when she charges with the knife.
+- The knife scene is no longer cut short for the second player.
+- When the ladder breaks, the one who falls is no longer pulled back up to the kitchen.
+- **The knocking from the basement stops for both of you** when one of you gets to the door before the steps. It could go on for one player right through the knife fight.
+- **Not yet played by two people**, only tried with two copies on one PC.
+
+**20 new achievements**
+
+- **Together:** revive a friend, revive 25 times, finish the main game with nobody going down, with four players, or on a BioRand seed, and finish each of the six DLCs together.
+- **Versus:** three for 21 against each other. Five more are greyed out: they wait for the versus mode.
+- They count only while the launcher is open and with a real second player. For "No one left behind" start a new game on this version. Reviving a friend was tried and counts; the others were **not yet tried**: tell us if one does not come.
+- A player's profile has a second page for them. You both need this version to see all of it.
+
+**Your cassette is your player card**
+
+- New, more detailed cassettes with your photo, rank and badges. Others see yours when they click on you in the lobby.
+- **32 stickers** from Resident Evil 7 and 8, up to three on a tape: drag them where you want, turn them with the mouse wheel, pull them off to remove them. Points and Resident Evil 8 badges unlock them.
+
+**Also changed**
+
+- Infected Zoe's photo shows her face again.
+- "Local / split screen" is there from the first start of an alpha launcher.
+
 ## v0.13 alpha 97
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 97. Almost only the launcher changed: the game plays as in alpha 96. Seen in the launcher's preview, **not yet in a session with two real players**, so please tell us if something is off.

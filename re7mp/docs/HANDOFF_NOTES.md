@@ -2,7 +2,7 @@ Updated by the senior with every release. The newest entry is first. Treat these
 
 ## 13.151 (30 Dec 2026): the knocking stops for both; two faults of the new badges; the launcher tested for alpha 98
 
-Not released. Two copies on one PC and two real launchers; not played by two people.
+Released as v0.13 alpha 98 (30 Dec, the owner's word), with 13.147 to 13.150. Two copies on one PC and two real launchers; not played by two people.
 
 - **The knocking ("still plays during Mia knife fight"; the owner: it is Mia in the basement, stops at the door before the steps, "doesnt seem to stop for both players"): FIXED, both faults SEEN in two copies.** (1) The clean-up looked for the door by its container's name, which answers nothing. The knock and its stop belong to `sm0001_WoodDoor01A_Dynamic` of c01_Corridor03_dynamic (-13.6 / 2.0): `H.knock_door`. (2) The bathroom's script counts as begun at once but waits 5 s before it knocks: an end in those 5 s was played BEFORE the knock, and nothing ended it. SEEN: stop 371.8, knock begins 375.4, ended by the repeated stop at 378.6. Now the stop is played 1, 3, 6 and 9 s after the end, in both games, and in both when either player is within 4 m of that door ("KnockL|step|door"; an older build ignores it). SEEN: the sound engine reports the knock ended in both games 0.2 s after one reached the door.
 - **13.150 seen now:** the ladder, with a control (old rule: the host "moved 5 m" to the joiner in the kitchen; new: stays). The knife run: with a targeting that always preferred the joiner, the rule held her on the host 152 times and no change of target came.

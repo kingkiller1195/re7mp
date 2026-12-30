@@ -9,12 +9,11 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 30 Dec, Claude H: 13.151 with 13.150 pushed, NOT released: Guest House fixes from a playtest, the launcher tested. START HERE
-- HANDOFF_NOTES, 13.151 and 13.150. **Next:** alpha 98 (13.147 to 13.151) on the owner's word; the draft is in `docs/TEST_ALPHA98.md`. Then a guest house session of two on it.
-- Next free: 13.152, alpha 98 (ask), launcher message 65015. Script message kinds: as below.
+### 30 Dec, Claude H: 13.151 = v0.13 alpha 98, with 13.147 to 13.150 (the owner said to release it): Guest House fixes from a playtest, 20 more badges, the cassette as player card. START HERE
+- HANDOFF_NOTES, 13.151 and 13.150 (what was seen, what was not). **Next:** a guest house session of two on it and their report; whether 21 and a DLC's end give their badge; Pete out of sync needs a report.
+- Next free: 13.152, alpha 99 (ask), launcher message 65015. Script message kinds: as below.
 
-### 30 Dec, Claude G: 13.149 pushed, NOT released: 20 more badges. START HERE
-- **Alpha 98 is Claude H's** (the owner, 30 Dec: "he will merge and release when hes done, ill also get him to test the launcher"): merge, test, release as in `docs/TEST_ALPHA98.md`, with draft notes. Claude G waits.
+### 30 Dec, Claude G: 13.149 (in alpha 98): 20 more badges.
 - HANDOFF_NOTES, 13.149.
 - Next free: 13.151 (13.150 is claimed above), alpha 98 (ask), launcher message 65015. Script message kinds: as below.
 
