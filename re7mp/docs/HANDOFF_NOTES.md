@@ -6,12 +6,19 @@ Updated by the senior with every release. The newest entry is first. Treat these
 - **Versus Mode says UNDER CONSTRUCTION again**; the 21 table is the sixth line of the tape "21", "Play 21 Versus" (`CFG.line21`: the game's list has room for five, so the TV's unused text stands there; see the comment). SEEN in two copies: both sat down, one round played, the same result in both. Keyboard and controller, not the mouse.
 - **"Play Endless Nightmare" turned into "Play Survival"** when the tape was opened a second time: SEEN before and after. `get_Message` goes on answering our words; they are written on every picture now.
 - **Jack and Marguerite only in their rounds** (6, 11, 16, 21, 26 and those 25 later). Jack came in every round played on wave 2 or 5 (2, 5, 7, 10, 12 ...): a fat Molded answers to his tags now (`E.NO_JACK`), also in rounds 2 and 5; plain Nightmare is untouched. Marguerite's three spawn points of wave 1 kept her name after round 6, and round 11 is played on them (`M.points_back`). What was seen: below.
-- **The other player's row on the endless scoreboard from round 1** (it came only after round 5). NOT seen.
+- **The other player's row on the endless scoreboard from round 1** (it came only after round 5). SEEN in two copies.
+- **SEEN in the running game, 30 Dec evening:**
+  - Round 2: the level asked for `Jack_Roller_A` and `_B`, two fat Molded came, the wave ended by itself. Round 16: Jack. Round 17: fat Molded, no Jack. Round 6: Marguerite; round 11 straight after it: only fat Molded, her points have their name back. Rounds 5, 10, 21 and 26 not run.
+  - 13.152, unseen Molded: `fallSuspend` on a living copy switches all 11 parts off; refused with the hook (`falls_refused` 1, 6 of 11 parts on as before); without it `emptied` made it whole (`mended` 1).
+  - 13.152, back at a round's end: dead in round 1, back beside the other player when round 2 began. (Set dead by script, not bled out.)
+  - 13.153, garage: with ONE car in the level both read its state, the host claimed it, the other car followed 0.00 m apart. The silent car of the report did not come up here: `S.recheck` is only tested by script. No drive, no crash, no explosion.
+  - 13.152 (Eveline) and 13.154 (the door after a retry): not run.
 - **Crash, twice in 7 starts of the rig**, on the title's main menu, in engine code without names (re7.exe+2F33C41 and +2F3890A), about 60 s after the start. Not explained; look for it in reports.
 
 ## 30 Dec, Claude H: 13.154, the dissection room's door open without its key. Pushed, NOT released
 The owner, in a session still on 13.151 (their game had run since before alphas 99 and 100): "the dissection room is auto unlocked without needing a key".
 - **Seen in the joiner's log and debug file:** both died and retried at 15:53; the joiner's door `36d4b366` was locked until 15:56:34, when the host's game told it as open the moment the joiner came near (`CFG.sharedkey` tells an open door every 15 s, first only then). No unlock had been told before. Only what the MOD unlocks is not told, so the host's door was opened by the host's mod, not by a key and not by the "a minute at the lock" net (that one is told).
+- (Later the same day both files came: the host's shared-key net did NOT open it; the minute it was unlocked is no longer in the host's log.)
 - **Fits, NOT proven (the host's log was not at hand):** an unlock of the old try, heard while the game loaded, was kept (`pending_unlock`) and done in the new one. Now nothing heard from the game over to the end of a shared retry's load is kept (`CFG.door.old_try`; `doors.counts.old_try`). An ordinary load keeps it as before.
 - **Also:** the net's minute at a shut lock added up over every walk past it; it has to be one stay now (10 s away begins anew).
 - The level's `500_DefaultOpen_/500_SlowOpen_FatherKeyDoorInB1Taxidermy` only hold the door open after it was opened: not the cause.

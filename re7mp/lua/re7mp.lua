@@ -3916,7 +3916,7 @@ end
 
 -- On-screen chat and ping markers
 local function draw_hud(now)
-    local y = math.max(64, CFG.srun.height() + CFG.endless.height(now) + 22) -- (13.9993: under the speedrun clock) (13.122: and the round)
+    local y = math.max(64, CFG.srun.height() + CFG.endless.height(now) + (CFG.dw and CFG.dw.dead and 76 or 0) + 22) -- (13.9993: under the speedrun clock) (13.122: and the round)
     for i = math.max(1, #chat.lines - 5), #chat.lines do
         local l = chat.lines[i]
         if now - l.at < 12 then
