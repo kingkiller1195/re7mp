@@ -16,7 +16,7 @@ On the Play page each player's place in the lobby becomes their own tape: colour
 ## What points unlock (13.131)
 The tab "Extras": six finishes and nine stickers, by points (numbers: `rank_card.hpp`, HANDOFF_NOTES 13.131). The tab "Pictures" (13.132): a photo of each of the 24 characters, 0 to 34 points, stands between the reels. Looks only, always.
 
-The creator has a card of its own (13.133, HANDOFF_NOTES).
+The creator has a card of its own (13.133, HANDOFF_NOTES). So has a tester (13.152): every badge, a title and a silver star, with a pass the owner makes for one Steam account.
 
 ## The first badges (16)
 Points: bronze 1, silver 2, gold 4.

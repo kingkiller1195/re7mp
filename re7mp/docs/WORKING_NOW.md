@@ -4,11 +4,14 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude H | 30 Dec, 14:45 | `re7mp.lua`: camera after Eveline's last fight, spectators back at a round's end in endless Nightmare | 13.152 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+### 30 Dec, Claude H: 13.152 pushed, NOT released: Eveline's camera, endless respawn, unseen Molded, tester pass. START HERE
+- HANDOFF_NOTES, 13.152. **Next, when the owner says the PC is free:** the unseen-Molded repair and the respawn in two copies; build the launcher, run its tests, look at a tester's card. Then alpha 99 on the owner's word.
+- Next free: 13.153, alpha 99 (ask), launcher message 65015. Script message kinds: as below.
 
 ### 30 Dec, Claude H: 13.151 = v0.13 alpha 98, with 13.147 to 13.150 (the owner said to release it): Guest House fixes from a playtest, 20 more badges, the cassette as player card. START HERE
 - HANDOFF_NOTES, 13.151 and 13.150 (what was seen, what was not). **Next:** a guest house session of two on it and their report; whether 21 and a DLC's end give their badge; Pete out of sync needs a report.

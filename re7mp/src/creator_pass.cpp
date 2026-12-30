@@ -49,7 +49,8 @@ int pass_kind(uint64_t steam_id, const std::string& pass) {
     static const char kPublic[] = "66d74f226f34c2245ce3eb21d188b8a2c78cb8d78daf9faadef82c6d072ea67f904f86ba95c72a12c610570ad40ccb6a0a3b3fe650836c7f2723bfb24683a48f";
     if (steam_id == 0) return kPassNone;
     const std::string id = std::to_string(steam_id);
-    return signature_good(kPublic, "re7mp creator pass 1:" + id, pass) ? kPassCreator : signature_good(kPublic, "re7mp re8 creator pass 1:" + id, pass) ? kPassRe8 : kPassNone;
+    return signature_good(kPublic, "re7mp creator pass 1:" + id, pass) ? kPassCreator : signature_good(kPublic, "re7mp re8 creator pass 1:" + id, pass) ? kPassRe8
+         : signature_good(kPublic, "re7mp tester pass 1:" + id, pass) ? kPassTester : kPassNone;
 }
 
 }  // namespace re7mp

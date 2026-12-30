@@ -508,7 +508,7 @@ struct RankCard {
     Tape tape;                                  // the one the others see
     std::vector<Tape> saved;
     int helped = 0;                             // (13.149) friends helped up while this window was open
-    int creator = 0;                            // (13.133) the pass is good for this account (13.140: pass_kind, 1 = the creator, 2 = the creator of RE8 co-op); not kept in this file
+    int creator = 0;                            // (13.133) the pass is good for this account (13.140: pass_kind, 1 = the creator, 2 = the creator of RE8 co-op, 3 = a tester); not kept in this file
     int reach() const { return creator == 1 ? kCreatorOnly : creator ? kCreatorOnly - 1 : points(); }  // what is unlocked
 
     int points() const {

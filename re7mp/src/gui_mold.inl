@@ -3,6 +3,7 @@
 // The surfaces (paint, plates, scratches, mold) are ready-made pictures: tools/mold, data/mold, resources 310 and up. Behind everything lies Steam's own picture of the game from the player's PC (banner_art).
 // The other pages keep the evidence tapes until these three are liked.
 constexpr uint32_t kMoldInk = 0xE8796E, kMoldSoft = 0xBDB7AB, kGold = 0xE9BA3C;  // light red for words, grey for notes, a creator's gold
+uint32_t title_ink(int kind) { return kind == kPassTester ? 0xC9D3DC : kGold; }  // (13.152) a tester's silver
 enum MoldPic { kPicWindow = 310, kPicStart, kPicPlate, kPicCard, kPicRed, kPicBrush, kPicBlob, kPicRank0, kPicFrost = 322, kPicGold, kPicGoldBrush, kPicRime };  // kPicRank0 .. + 4; the last four: Resident Evil 8
 
 struct Layer {  // a picture in screen pixels: 0xAARRGGBB, the colours already multiplied by A
@@ -267,7 +268,7 @@ void draw_slot_mold(HDC dc, int w, int h, const TapeLook& f, int rank, const std
     draw_band(dc, 0, foot, w, band, f.t);
     const bool gold = !f.title.empty();
     int y = foot - S(gold ? 58 : 44), left = S(11);
-    if (f.creator) draw_star(dc, left, y + S(2), S(18), kSeeThrough), left += S(23);
+    if (f.creator) draw_star(dc, left, y + S(2), S(18), kSeeThrough, f.creator == kPassTester), left += S(23);
     put_ink(dc, g_mf.name, 0xF1ECE2, f.name, RECT{left, y, w - S(8), y + S(22)}, DT_LEFT | DT_VCENTER, 1);
     int medals = w - S(5);
     if (!f.kick) for (auto it = f.worn.rbegin(); it != f.worn.rend(); ++it) medals -= S(28), draw_medal(dc, medals, foot - S(31), S(27), badge_at(*it), true, kSeeThrough, std::find(f.marks.begin(), f.marks.end(), *it) != f.marks.end());
@@ -275,7 +276,7 @@ void draw_slot_mold(HDC dc, int w, int h, const TapeLook& f, int rank, const std
     std::wstring state = f.state;  // "Host  /  One of the family": without the rank where there is no room for both
     if (const size_t cut = state.find(L"  /  "); cut != std::wstring::npos && S(13) + text_wide(dc, g_mf.tiny, state) > medals) state.resize(cut);
     put_ink(dc, g_mf.tiny, 0xCBC4B6, state, RECT{S(11), y + S(21), medals - S(2), y + S(38)});
-    if (gold) put_ink(dc, g_mf.bold, kGold, f.title, RECT{S(11), y + S(36), medals - S(2), y + S(53)});
+    if (gold) put_ink(dc, g_mf.bold, title_ink(f.creator), f.title, RECT{S(11), y + S(36), medals - S(2), y + S(53)});
     if (!f.hours.empty()) lay_shade(dc, 0, 0, S(12) + text_wide(dc, g_mf.tiny, f.hours), S(25), 0x050404, 150), put_ink(dc, g_mf.tiny, 0xD8D2C6, f.hours, RECT{S(8), S(5), w - S(8), S(22)});  // (13.88) the hours on RE7
     if (!f.t.sticks.empty()) draw_sticker(dc, w - S(25), S(23), S(38), f.t.sticks[0].id, 8, true);  // (13.147) the first of the cassette's
 }

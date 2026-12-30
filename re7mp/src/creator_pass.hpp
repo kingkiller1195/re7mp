@@ -81,9 +81,13 @@ inline bool creators_name(const std::string& name) {
 // (13.140, the owner to the maker of the RE8 co-op mod: "Do you want me to make one for 8 and give you one?") WHOSE PASS IS IT: 0 = not good for this account, 1 = the creator of this mod, 2 = the creator of RE8 co-op.
 // The same private key signs both (tools/make_pass.py), over other words, so one can never pass for the other.
 constexpr int kPassNone = 0, kPassCreator = 1, kPassRe8 = 2;
+// (13.152, the owner: "I also want a custom tester role that gives the badges like mine does since I can give these to my testers") 3 = a tester: every badge and what the points open, a title and a silver star of its own.
+// Not the Master tape, not the creator's name, not the locked characters. A launcher older than 13.152 does not know the kind and shows them like anybody else.
+constexpr int kPassTester = 3;
+inline bool pass_is_creator(int kind) { return kind == kPassCreator || kind == kPassRe8; }
 bool signature_good(const std::string& public_hex, const std::string& text, const std::string& sig_hex);
 int pass_kind(uint64_t steam_id, const std::string& pass);
 inline bool pass_good(uint64_t steam_id, const std::string& pass) { return pass_kind(steam_id, pass) == kPassCreator; }  // who may use the creator's name
-inline const char* pass_title(int kind) { return kind == kPassCreator ? "Creator" : kind == kPassRe8 ? "RE8 creator" : ""; }
+inline const char* pass_title(int kind) { return kind == kPassCreator ? "Creator" : kind == kPassRe8 ? "RE8 creator" : kind == kPassTester ? "Tester" : ""; }
 
 }  // namespace re7mp

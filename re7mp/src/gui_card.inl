@@ -40,9 +40,9 @@ int creator_seen(uint64_t steam_id, const std::string& pass) {
 void creator_look() {  // now and then until Steam says who is signed in
     static ULONGLONG at = 0;
     static bool none = false;
-    if (g_demo && !none) {  // (13.148) only to look at: re7mp.ini, demo_creator=1 (or 2, RE8). The preview has no network: nobody else sees it
+    if (g_demo && !none) {  // (13.148) only to look at: re7mp.ini, demo_creator=1 (or 2, RE8; 3, a tester). The preview has no network: nobody else sees it
         none = true;
-        g_card.creator = std::clamp(static_cast<int>(GetPrivateProfileIntW(L"re7mp", L"demo_creator", 0, (exe_dir() / L"re7mp.ini").c_str())), 0, 2);
+        g_card.creator = std::clamp(static_cast<int>(GetPrivateProfileIntW(L"re7mp", L"demo_creator", 0, (exe_dir() / L"re7mp.ini").c_str())), 0, 3);
         return;
     }
     const ULONGLONG now = GetTickCount64();
@@ -50,14 +50,16 @@ void creator_look() {  // now and then until Steam says who is signed in
     at = now;
     std::string p = card_read(exe_dir() / L"re7mp_creator.txt");
     while (!p.empty() && (p.back() == '\n' || p.back() == '\r' || p.back() == ' ')) p.pop_back();
+    if (p.empty()) p = card_read(exe_dir() / L"re7mp_tester.txt");  // (13.152) either name will do
+    while (!p.empty() && (p.back() == '\n' || p.back() == '\r' || p.back() == ' ')) p.pop_back();
     if (p.empty()) { none = true; return; }
     const int kind = creator_seen(my_steam_id(), p);
     if (!kind) return;
     g_pass = p, g_card.creator = kind;
     g.engine.set_pass(p);
-    log_line(std::string("Welcome back, ") + (kind == kPassRe8 ? "creator of RE8 co-op" : "creator") + ". Your pass is good: everything is unlocked, and the lobby sees it.");
+    log_line(std::string("Welcome back, ") + (kind == kPassRe8 ? "creator of RE8 co-op" : kind == kPassTester ? "tester" : "creator") + ". Your pass is good: " + (kind == kPassTester ? "every badge is yours to wear" : "everything is unlocked") + ", and the lobby sees it.");
 }
-bool creator_here() { return g_card.creator != 0; }
+bool creator_here() { return pass_is_creator(g_card.creator); }  // (13.152: a tester is none: the locked characters stay locked)
 bool pass_file_here() { std::error_code ec; return fs::exists(exe_dir() / L"re7mp_creator.txt", ec); }
 fs::path card_path() { return exe_dir() / L"re7mp_card.json"; }
 void card_save() {
@@ -156,13 +158,13 @@ void draw_medal(HDC dc, int x, int y, int size, int which, bool on, uint32_t beh
 
 #include "gui_extras.inl"
 
-void draw_star(HDC dc, int x, int y, int size, uint32_t behind) {  // (13.133)
+void draw_star(HDC dc, int x, int y, int size, uint32_t behind, bool silver = false) {  // (13.133) (13.152: a tester's is silver on blue)
     draw_smooth(dc, x, y, size, size, behind, [&](HDC big, int k) {
         const Pen100 p{big, 0, 0, size * k / 100.0};
-        p.disc(50, 50, 49, 49, 0xA3121C), p.disc(50, 50, 44, 44, 0x17110F);
+        p.disc(50, 50, 49, 49, silver ? 0x3E5A73 : 0xA3121C), p.disc(50, 50, 44, 44, 0x17110F);
         std::vector<std::pair<double, double>> v;
         for (int i = 0; i < 10; ++i) { const double a = -1.5708 + i * 0.62832, r = i % 2 ? 15 : 38; v.push_back({50 + r * std::cos(a), 51 + r * std::sin(a)}); }
-        for (int i = 0; i < 10; ++i) p.shape({{50, 51}, v[static_cast<size_t>(i)], v[static_cast<size_t>((i + 1) % 10)]}, 0xE9BA3C, 0.8);
+        for (int i = 0; i < 10; ++i) p.shape({{50, 51}, v[static_cast<size_t>(i)], v[static_cast<size_t>((i + 1) % 10)]}, silver ? 0xC9D3DC : 0xE9BA3C, 0.8);
     });
 }
 
@@ -206,7 +208,7 @@ void draw_card_top(const DRAWITEMSTRUCT* d) {
         const int points = g_card.shown_points(), rank = rank_of(points), pw = S(272);
         draw_cassette(dc, S(4), 0, S(264), my_cassette(my.tape));
         const int x = pw + S(20);
-        put_ink(dc, g_mf.rank, g_card.creator ? kGold : 0xF1ECE2, g_card.creator ? widen(pass_title(g_card.creator)) : widen(rank_name(rank)), RECT{x, 0, w, S(34)}, DT_LEFT | DT_VCENTER, S(2));
+        put_ink(dc, g_mf.rank, g_card.creator ? title_ink(g_card.creator) : 0xF1ECE2, g_card.creator ? widen(pass_title(g_card.creator)) : widen(rank_name(rank)), RECT{x, 0, w, S(34)}, DT_LEFT | DT_VCENTER, S(2));
         put_ink(dc, g.font, kMoldSoft, points_words(points, rank), RECT{x, S(35), w, S(53)});
         draw_rank_bar(dc, x, S(57), std::min(w - x, S(300)), points, rank);
         const std::pair<std::wstring, std::wstring> rows[] = {{L"Played together", hours_words(static_cast<int>(g_card.together_s / 60))}, {L"On RE7", hours_words(g_re7_minutes)},
@@ -227,7 +229,7 @@ void draw_badge_button(const DRAWITEMSTRUCT* d, int i) {  // (13.143) earned: on
         if (worn) lay_red(dc, 0, 0, S(5), h);
         draw_badge_mold(dc, S(8), (h - S(48)) / 2, S(48), i, have, seen);
         RECT rc{S(63), 0, w - S(3), h};
-        const std::wstring name = widen(b.name), how = widen(std::string(worn ? "Worn" : g_card.earned.count(b.key) ? "Earned" : have ? "Yours as a creator" : b.later ? std::string("Coming later. ") + b.how : std::string(b.how)) + (seen ? ", witnessed" : ""));
+        const std::wstring name = widen(b.name), how = widen(std::string(worn ? "Worn" : g_card.earned.count(b.key) ? "Earned" : have ? (g_card.creator == kPassTester ? "Yours as a tester" : "Yours as a creator") : b.later ? std::string("Coming later. ") + b.how : std::string(b.how)) + (seen ? ", witnessed" : ""));
         const auto tall = [&](HFONT f, const std::wstring& t) { HGDIOBJ of = SelectObject(dc, f); RECT m = rc; DrawTextW(dc, t.c_str(), -1, &m, DT_LEFT | DT_WORDBREAK | DT_NOPREFIX | DT_CALCRECT); SelectObject(dc, of); return static_cast<int>(m.bottom - m.top); };
         rc.top = std::max(0, (h - tall(g_mf.row, name) - tall(g_mf.tiny, how)) / 2);
         rc.top += put_lines(dc, g_mf.row, have ? 0xF1ECE2 : 0xA09A8E, name, rc);
@@ -284,7 +286,7 @@ void draw_their_card(const DRAWITEMSTRUCT* d) {
         CassetteLook f;  // (13.147) their cassette is their card
         f.t = c.tape, f.name = g_their_name, f.line = widen(c.tape.line), f.rank = title, f.character = p.character, f.worn = c.worn, f.marks = c.seen, f.creator = g_their_creator;
         draw_cassette(dc, 0, 0, pw - S(6), f);
-        put_ink(dc, g_mf.rank, g_their_creator ? kGold : 0xF1ECE2, !c.have ? L"No rank card" : g_their_creator ? std::wstring(g_their_creator == kPassRe8 ? L"Creator of RE8 co-op" : L"Creator of the mod") : title, RECT{x, 0, w, S(34)}, DT_LEFT | DT_VCENTER, S(2));
+        put_ink(dc, g_mf.rank, g_their_creator ? title_ink(g_their_creator) : 0xF1ECE2, !c.have ? L"No rank card" : g_their_creator ? std::wstring(g_their_creator == kPassRe8 ? L"Creator of RE8 co-op" : g_their_creator == kPassTester ? L"Tester of the mod" : L"Creator of the mod") : title, RECT{x, 0, w, S(34)}, DT_LEFT | DT_VCENTER, S(2));
         const int points = p.points();
         if (p.have) put_ink(dc, g.font, kMoldSoft, points_words(points, rank_of(points)), RECT{x, S(35), w, S(53)}), draw_rank_bar(dc, x, S(57), w - x, points, rank_of(points));
         const std::pair<std::wstring, std::wstring> rows[] = {{L"On RE7", hours_words(g_their_minutes)}, {L"Played together", c.have ? hours_words(c.minutes) : L"not known"},
@@ -319,7 +321,7 @@ void draw_their_card(const DRAWITEMSTRUCT* d) {
             const int tall = m.bottom - m.top;
             rc.top = by + std::max(0, (side - tall - S(15)) / 2);
             put_lines(dc, g_mf.slim, got ? 0xF1ECE2 : 0x969084, name, rc);
-            put_ink(dc, g_mf.tiny, got ? 0xAAA396 : 0x7F796F, widen(!day.empty() ? day : g_their_creator ? "creator" : "earned"), RECT{rc.left, rc.top + tall, rc.right, rc.top + tall + S(16)});
+            put_ink(dc, g_mf.tiny, got ? 0xAAA396 : 0x7F796F, widen(!day.empty() ? day : g_their_creator == kPassTester ? "tester" : g_their_creator ? "creator" : "earned"), RECT{rc.left, rc.top + tall, rc.right, rc.top + tall + S(16)});
         }
     });
 }
@@ -400,10 +402,10 @@ void redraw_card() {
  
         const Picture* np = nullptr;
         for (const auto& e : pictures()) if (e.points > have && (!np || e.points < np->points)) np = &e;
-        set_text_if(IDC_PIC_NOTE, g_card.creator ? std::wstring(L"You are a creator: every picture is yours.\r\nThe one you choose is the photo on your card, for everybody in the lobby.") : L"You have " + std::to_wstring(have) + (have == 1 ? L" point. " : L" points. ") + (np ? L"Next picture: " + widen(np->name) + L", at " + std::to_wstring(np->points) + L"." : L"Every picture is unlocked.") + L"\r\nThe one you choose is the photo on your card, for everybody in the lobby. Badges give points.");
+        set_text_if(IDC_PIC_NOTE, g_card.creator ? std::wstring(g_card.creator == kPassTester ? L"You are a tester: every picture is yours." : L"You are a creator: every picture is yours.") + std::wstring(L"\r\nThe one you choose is the photo on your card, for everybody in the lobby.") : L"You have " + std::to_wstring(have) + (have == 1 ? L" point. " : L" points. ") + (np ? L"Next picture: " + widen(np->name) + L", at " + std::to_wstring(np->points) + L"." : L"Every picture is unlocked.") + L"\r\nThe one you choose is the photo on your card, for everybody in the lobby. Badges give points.");
         EnableWindow(GetDlgItem(g.hwnd, IDC_TAPE_USE3), g_draft != g_card.tape);
         EnableWindow(GetDlgItem(g.hwnd, IDC_TAPE_SAVE3), g_card.saved.size() < kTapesMax);
-        set_text_if(IDC_EXTRA_NOTE, g_card.creator ? std::wstring(g_card.creator == kPassRe8 ? L"You are the creator of RE8 co-op: everything here is unlocked." : L"You are the creator: everything is unlocked, and the Master tape is yours alone.") : L"You have " + std::to_wstring(have) + (have == 1 ? L" point. " : L" points. ") + (next ? L"Next to unlock: " + widen(next->name) + L", at " + std::to_wstring(next->points) + L"." : L"Everything is unlocked.") + L" Badges give points, and those of Resident Evil 8 open its stickers.");
+        set_text_if(IDC_EXTRA_NOTE, g_card.creator ? std::wstring(g_card.creator == kPassRe8 ? L"You are the creator of RE8 co-op: everything here is unlocked." : g_card.creator == kPassTester ? L"You are a tester: everything here is unlocked." : L"You are the creator: everything is unlocked, and the Master tape is yours alone.") : L"You have " + std::to_wstring(have) + (have == 1 ? L" point. " : L" points. ") + (next ? L"Next to unlock: " + widen(next->name) + L", at " + std::to_wstring(next->points) + L"." : L"Everything is unlocked.") + L" Badges give points, and those of Resident Evil 8 open its stickers.");
         EnableWindow(GetDlgItem(g.hwnd, IDC_TAPE_USE2), g_draft != g_card.tape);
         EnableWindow(GetDlgItem(g.hwnd, IDC_TAPE_SAVE2), g_card.saved.size() < kTapesMax);
     }

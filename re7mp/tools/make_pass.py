@@ -3,8 +3,9 @@
 
     py -3.12 tools/make_pass.py <private key file> <SteamID64> re8        the creator of RE8 co-op
     py -3.12 tools/make_pass.py <private key file> <SteamID64> creator    the creator of this mod
+    py -3.12 tools/make_pass.py <private key file> <SteamID64> tester     a tester (13.152): every badge, the title "Tester" and a silver star
 
-Prints the 128 letters and digits that go into re7mp_creator.txt beside that player's launcher. The key file: PEM, or the key as 64 hex digits. It must be the key whose public half is in
+Prints the 128 letters and digits that go into re7mp_creator.txt (a tester's: re7mp_tester.txt) beside that player's launcher. The key file: PEM, or the key as 64 hex digits. It must be the key whose public half is in
 src/creator_pass.cpp: another one is refused. NEVER put the key, a pass or a Steam ID into the repository, a report or a chat with others. Nothing is written to disk and nothing leaves the computer.
 """
 import base64, hashlib, hmac, pathlib, re, sys
@@ -12,7 +13,7 @@ import base64, hashlib, hmac, pathlib, re, sys
 P = 2**256 - 2**224 + 2**192 + 2**96 - 1
 N = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
 G = (0x6B17D1F2E12C4247F8BCE6E563A440F277037D812DEB33A0F4A13945D898C296, 0x4FE342E2FE1A7F9B8EE7EB4A7C0F9E162BCE33576B315ECECBB6406837BF51F5)
-WORDS = {"creator": "re7mp creator pass 1:", "re8": "re7mp re8 creator pass 1:"}
+WORDS = {"creator": "re7mp creator pass 1:", "re8": "re7mp re8 creator pass 1:", "tester": "re7mp tester pass 1:"}
 
 
 def add(a, b):

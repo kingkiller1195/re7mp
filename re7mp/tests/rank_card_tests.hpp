@@ -129,7 +129,9 @@ static void test_profile() {
 
 // (13.147) stickers with their places: who may wear them, the line for the others, the file, and files and launchers from before
 static void test_creators() {  // (13.148) both have everything; what was earned keeps its day; without the pass it is gone again
-    for (const int kind : {1, 2}) {
+    CHECK(pass_is_creator(1) && pass_is_creator(2) && !pass_is_creator(kPassTester) && !pass_is_creator(0) && std::string(pass_title(kPassTester)) == "Tester");  // (13.152)
+    { RankCard t; t.creator = kPassTester, t.tape.finish = kFinishMaster; CHECK(t.shown().tape.finish == 0); t.tape.finish = 6; CHECK(t.shown().tape.finish == 6); }  // every finish but the Master tape
+    for (const int kind : {1, 2, 3}) {
         RankCard c;
         c.earned["fin"] = "2026-12-30", c.creator = kind;
         CHECK(c.points() == 1 && c.shown_points() == 82 && rank_of(c.shown_points()) == kRanks - 1 && c.toggle("mad") && c.toggle("vos") && c.toggle("fin") && !c.toggle("e6"));

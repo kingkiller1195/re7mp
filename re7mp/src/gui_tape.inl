@@ -147,12 +147,12 @@ void draw_cassette(HDC dc, int x, int y, int w, const CassetteLook& f, bool shad
     const SizedFont name(L"Segoe Print", 21 * u, FW_BOLD), line(L"Segoe Print", 13 * u, FW_NORMAL), typed(L"Courier New", 11.5 * u, FW_BOLD), small_print(L"Courier New", 9.5 * u, FW_BOLD);
     put_text(dc, small_print.f, ink_on(f.t.stripe) == ink_on(0xFFFFFF) ? 0x251C14 : 0xF3EAD8, L"E-180", RECT{left, y + Z(14), right, y + Z(27)}, DT_LEFT | DT_VCENTER);
     int at = left;
-    if (f.creator) draw_star(dc, at, y + Z(35), Z(19), kSeeThrough), at += Z(24);
+    if (f.creator) draw_star(dc, at, y + Z(35), Z(19), kSeeThrough, f.creator == kPassTester), at += Z(24);
     put_text(dc, name.f, ink, f.name, RECT{at, y + Z(29), right, y + Z(61)}, DT_LEFT | DT_VCENTER);
     put_text(dc, line.f, ink, f.line, RECT{left, y + Z(59), right, y + Z(80)}, DT_LEFT | DT_VCENTER);
     std::wstring rank = f.rank;
     CharUpperBuffW(rank.data(), static_cast<DWORD>(rank.size()));
-    put_text(dc, typed.f, f.creator ? (dark ? kGold : 0x8A5A00) : ink, rank, RECT{left, y + Z(79), right, y + Z(95)}, DT_LEFT | DT_VCENTER);
+    put_text(dc, typed.f, f.creator ? (dark ? title_ink(f.creator) : f.creator == kPassTester ? 0x46525E : 0x8A5A00) : ink, rank, RECT{left, y + Z(79), right, y + Z(95)}, DT_LEFT | DT_VCENTER);
     at = left;
     for (const auto& k : f.worn) draw_medal(dc, at, y + Z(97), Z(30), badge_at(k), true, kSeeThrough, std::find(f.marks.begin(), f.marks.end(), k) != f.marks.end()), at += Z(32);
     const Layer& photo = taped_photo(photo_key(f.t, f.character), u);
