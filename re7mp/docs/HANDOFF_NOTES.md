@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 30 Dec, Claude H: 13.152, Eveline's camera, back at a round's end in endless Nightmare, unseen Molded, testers. Pushed, NOT released
+## 30 Dec, Claude H: 13.152, Eveline's camera, back at a round's end in endless Nightmare, unseen Molded, testers. = v0.13 alpha 99 (the owner said to release it, with a playtester ready), the game parts not seen in a game
 From a report of two on alpha 98 (Eveline) and the owner's own Nightmare session on it (joiner, 14:00 to 14:29).
 - **Camera spinning while Eveline turns to ash: cause PROVEN on one side.** Her last fight is one single scene part from `c04e65_00` to the end of the ash; the "stuck guard" (`U.update`) ended it after 120 s, 7 s after the last Albert hit. That player's view then turned 1100 to 1900 degrees every 2 s, before under 160. Now `U.last_fight`: no limit while the giant is there. **Open:** they said both screens; the other one's view, as sent, never spun, and its guard only came when the scene was over. Script test only.
 - **Endless Nightmare: who bled out comes back when the round is over** (`CFG.endless.respawn` -> `CFG.dw.on_round_over`): at the wave's end step or when either game is a round further; next to the other player, full health (a tape recorder still gives the revive health). The words on the screen say so, and the round board stands under the spectator's bar. Script test only.

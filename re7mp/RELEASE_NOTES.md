@@ -2,6 +2,26 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 99
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 99.
+
+**The game fixes below are new and not yet tried in a game.** Please play them and send a report, also when they work.
+
+**Eveline's last fight**
+
+- **The camera no longer spins while she turns to ash.** The mod's guard against being stuck cut the fight off after two minutes.
+
+**Nightmare**
+
+- **Invisible enemies:** the second player's game could take a living Molded away, so only its health bar was left. It no longer does that.
+- **Endless Nightmare: whoever bleeds out comes back when the round is over,** next to their friend and with full health.
+- The round counter is no longer hidden behind the spectator's bar.
+
+**Launcher**
+
+- **Playtesters have a rank of their own:** the title "Tester", a silver star, and every badge, sticker and picture. It is given by the mod's creator, for one Steam account. Others need this version to see it.
+
 ## v0.13 alpha 98
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 98.

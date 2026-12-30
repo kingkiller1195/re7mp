@@ -9,9 +9,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 30 Dec, Claude H: 13.152 pushed, NOT released: Eveline's camera, endless respawn, unseen Molded, tester pass. START HERE
-- HANDOFF_NOTES, 13.152. **Next, when the owner says the PC is free:** the unseen-Molded fix and the respawn in two copies. Then alpha 99 on the owner's word.
-- Next free: 13.153, alpha 99 (ask), launcher message 65015. Script message kinds: as below.
+### 30 Dec, Claude H: 13.152 = v0.13 alpha 99 (the owner said to release it): Eveline's camera, endless respawn, unseen Molded, tester pass. START HERE
+- HANDOFF_NOTES, 13.152. **Next, when the owner says the PC is free:** the unseen-Molded fix and the respawn in two copies, and the playtester's report.
+- Next free: 13.153, alpha 100 (ask), launcher message 65015. Script message kinds: as below.
 
 ### 30 Dec, Claude H: 13.151 = v0.13 alpha 98, with 13.147 to 13.150 (the owner said to release it): Guest House fixes from a playtest, 20 more badges, the cassette as player card. START HERE
 - HANDOFF_NOTES, 13.151 and 13.150 (what was seen, what was not). **Next:** a guest house session of two on it and their report; whether 21 and a DLC's end give their badge; Pete out of sync needs a report.
