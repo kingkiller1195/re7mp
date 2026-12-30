@@ -4,6 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
+| Claude G | 30 Dec | 20 more badges: 21, helping, DLCs, BioRand, versus as coming later (`rank_card.hpp`, `gui_card.inl`, `engine.cpp`, `tools/mold`, `CFG.badges`, `CFG.runs`, `CFG.duel` in `re7mp.lua`), launcher message 65014 | 13.149 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
