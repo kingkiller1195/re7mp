@@ -1,5 +1,13 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 30 Dec, Claude H: 13.154, the dissection room's door open without its key. Pushed, NOT released
+The owner, in a session still on 13.151 (their game had run since before alphas 99 and 100): "the dissection room is auto unlocked without needing a key".
+- **Seen in the joiner's log and debug file:** both died and retried at 15:53; the joiner's door `36d4b366` was locked until 15:56:34, when the host's game told it as open the moment the joiner came near (`CFG.sharedkey` tells an open door every 15 s, first only then). No unlock had been told before. Only what the MOD unlocks is not told, so the host's door was opened by the host's mod, not by a key and not by the "a minute at the lock" net (that one is told).
+- **Fits, NOT proven (the host's log was not at hand):** an unlock of the old try, heard while the game loaded, was kept (`pending_unlock`) and done in the new one. Now nothing heard from the game over to the end of a shared retry's load is kept (`CFG.door.old_try`; `doors.counts.old_try`). An ordinary load keeps it as before.
+- **Also:** the net's minute at a shut lock added up over every walk past it; it has to be one stay now (10 s away begins anew).
+- The level's `500_DefaultOpen_/500_SlowOpen_FatherKeyDoorInB1Taxidermy` only hold the door open after it was opened: not the cause.
+- **NOT RUN in a game.** Test: `tools/lua_13154_doors.py`. If it comes again: a report of both; in the host's log look for "is here now: unlocked, as your friend had done", "lock is shut here and I stand at it", `one_way_freed`.
+
 ## 30 Dec, Claude H: 13.153, the garage car not synced. = v0.13 alpha 100 (the owner said to release it), not run in a game
 A report of the owner's (both PCs on 13.151, so none of 13.152 was in it): "the car wasnt synced at all and neither was the explosion".
 - **Proven:** the car module held a `CarInGarage` that answered no state, no animation and no driver in all 1404 reads (joiner) and 1381 (host), while the host drove, hit Jack and was hijacked. So nobody claimed the car, and everything that hangs on the claim (the car's place, Jack at the wheel, the crash, both explosions) never began. On 26 Dec the same read worked 1566 times of 1570.
