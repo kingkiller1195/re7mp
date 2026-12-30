@@ -413,6 +413,10 @@ struct CardFacts {
     bool folder = false;       // the game's data folder was there to be read
 };
 constexpr int kPartsTogether = 6;  // of 8 (UNLOCKS.md)
+// (13.157, the owner: "fix the badge rule") A run that was taken up from a save without a record ("L4-...": four parts were over then) can not have six parts: the rest of the game is asked for, six parts at the most.
+// It earns "Out of the house" and nothing that says how the whole game was played. -1: a run from its beginning.
+inline int late_from(const std::string& id) { return id.size() > 2 && id[0] == 'L' && id[1] >= '0' && id[1] <= '7' && id[2] == '-' ? id[1] - '0' : -1; }
+inline int parts_needed(const std::string& id) { const int from = late_from(id); return from < 0 ? kPartsTogether : std::min(kPartsTogether, 8 - from); }
 inline int json_int(const mini::Value* v, int low, int high, int otherwise) {
     return v && v->type == mini::Value::Type::Num && v->num >= low && v->num <= high ? static_cast<int>(v->num) : otherwise;
 }
@@ -601,11 +605,17 @@ struct RankCard {
             if (it != runs.end()) for (int p = 0; p < 8; ++p) parts += (it->second.parts >> p) & 1;
             const auto at = w_.ended.find(r.id);
             const bool ended = it != runs.end() && (it->second.parts & 128) != 0;
-            if (!r.together || r.with < kPartsTogether || !ended || parts < kPartsTogether || it->second.s < kRunS) {
-                if (at != w_.ended.end()) say("run" + r.id, "The main game was finished, but it gives no badge: " + (parts < kPartsTogether ? "the launcher saw " + std::to_string(parts) + " of its 8 parts played together (6 are needed)." : std::string("too little of it was played together.")));
+            const int need = parts_needed(r.id);  // (13.157)
+            if (!r.together || r.with < need || !ended || parts < need || it->second.s < kRunS * need / kPartsTogether) {
+                if (at != w_.ended.end()) say("run" + r.id, "The main game was finished, but it gives no badge: " + (parts < need ? "the launcher saw " + std::to_string(parts) + " of its 8 parts played together (" + std::to_string(need) + " are needed)." : std::string("too little of it was played together.")));
                 continue;
             }
             std::vector<std::string> keys{"fin"};
+            if (late_from(r.id) >= 0) {  // (13.157)
+                give("fin", true);
+                if (at != w_.ended.end() && n.t - at->second <= kFreshS) w_.proof["fin"] = at->second;
+                continue;
+            }
             if (r.rank >= 1) keys.push_back("two");
             if (r.rank >= 3 && r.diff >= 1) keys.push_back("nig");
             if (r.rank >= 3 && r.diff >= 2) keys.push_back("mad");

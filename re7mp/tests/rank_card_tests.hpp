@@ -9,12 +9,13 @@ struct CardPlay {
     CardPlay() { n.game = n.together = true, f.folder = true; }
     void go(double seconds = 1, double step = 1) { for (double s = 0; s < seconds; s += step) { n.t += step; for (const auto& k : c.watch(f, n, "2026-12-29", &why)) got += k + " "; } }
     void rounds(int from, int to, double each = 60) { for (int r = from; r <= to; ++r) f.live.round = r, go(each); }
+    std::string id = "100-1";  // (13.157) a run taken up later is "L<part>-..."
     void run(int from, int to, int rank, int diff, double each = 600) {  // parts from+1 to `to` go by; at 8 the script says how the run counts
-        f.live.id = "100-1", f.live.k = from, go(5);
+        f.live.id = id, f.live.k = from, go(5);
         for (int k = from + 1; k <= to; ++k) {
             go(each, 5);
             f.live.k = k;
-            if (k == 8) { CardFacts::Run r; r.id = "100-1", r.rank = rank, r.diff = diff, r.with = 8, r.together = true; f.runs.push_back(r); }
+            if (k == 8) { CardFacts::Run r; r.id = id, r.rank = rank, r.diff = diff, r.with = 8, r.together = true; f.runs.push_back(r); }
             go(5);
         }
     }
@@ -250,6 +251,14 @@ static void test_rank_card(const fs::path& tmp) {
     { CardPlay p; p.run(0, 8, 3, 2, 20); CHECK(p.got.empty() && p.why.size() == 1); }              // eight parts in three minutes
     { CardPlay p; p.n.together = false; p.run(0, 8, 3, 2); CHECK(p.got.empty()); }                 // alone, whatever the script says
     { CardPlay p; p.n.game = false; p.run(0, 8, 3, 2); CHECK(p.got.find("fin") == std::string::npos); }
+    // (13.157) taken up from a save without a record: the rest of the game together, and nothing but "finished" for it
+    CHECK(late_from("L4-1798-12") == 4 && late_from("100-1") == -1 && late_from("L9-1") == -1 && late_from("L4") == -1 && late_from("") == -1);
+    CHECK(parts_needed("100-1") == 6 && parts_needed("L0-1") == 6 && parts_needed("L2-1") == 6 && parts_needed("L3-1") == 5 && parts_needed("L7-1") == 1);
+    { CardPlay p; p.id = "L4-1798-12"; p.run(4, 8, 3, 2); CHECK(p.got.substr(p.got.find("fin")) == "fin " && p.why.empty()); }  // (no "Nightmare" for half a game)
+    { CardPlay p; p.id = "L7-1798-12"; p.run(7, 8, 0, 0); CHECK(p.got.find("fin ") != std::string::npos); }
+    { CardPlay p; p.id = "L7-1798-12"; p.run(7, 8, 0, 0, 60); CHECK(p.got.empty() && p.why.size() == 1); }  // a minute of it
+    { CardPlay p; p.id = "L4-1798-12"; p.n.together = false; p.run(4, 8, 0, 0); CHECK(p.got.empty()); }     // alone
+    { CardPlay p; p.run(4, 8, 0, 0); CHECK(p.got.find("fin") == std::string::npos); }                       // a run from its beginning still needs six
     {   // over days: the launcher and RE7 closed in between, two parts played without the launcher, a save loaded again
         CardPlay p;
         p.run(0, 3, 0, 0);
