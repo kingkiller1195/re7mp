@@ -20,6 +20,7 @@ def copy(role):
     CFG = { BUILD = "13.156", mp = { lobby4 = function() return LOBBY4 == true end }, story = { my_chapter = function() return 30 end }, badges = { table21 = function() end } }
     CFG.duel = { LIVES = 10, send = function(t) assert(#t <= 180, #t) OUT[#OUT + 1] = t end, here = function() return true end }
     function peer_present() return PEER ~= false end
+    re = {}
     function list_elements(l) return l end
     sdk = { get_managed_singleton = function() return nil end, PreHookResult = { SKIP_ORIGINAL = 1 } }
     draw = { text = function() end }

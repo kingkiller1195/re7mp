@@ -69457,7 +69457,7 @@ function V.next_game() -- behind the black screen
     local g, m = V.man(), V.master()
     if V.dead == "he" then V.points.me = V.points.me + 1 pcall(V.badge, m, "o", "they") else V.points.they = V.points.they + 1 end
     V.say(V.dead .. " lost the game, points " .. V.points.me .. " : " .. V.points.they)
-    if V.trap() == 2 then V.lens_until = os.clock() + 8 end
+    if V.trap() == 2 then V.lens_until, V.wiped = os.clock() + 8, nil end
     V.old = { key = V.key(), moves = V.moves }
     V.game, V.deal, V.moves, V.done, V.dead, V.n.games = V.game + 1, 0, {}, 0, nil, V.n.games + 1
     local now_trap = tonumber(m:get_field("BetType"))
@@ -69470,7 +69470,6 @@ function V.next_game() -- behind the black screen
         m = V.master()
         if V.trap() == 2 then m:set_field("BetType", 2) end
         m:call("setTortureLvMinMax")
-        if V.trap() == 2 then pcall(V.saw_home, g) end
         for _, f in ipairs(list_elements(scene_object():call("findComponents(System.Type)", sdk.typeof("via.fsm.Fsm"))) or {}) do -- (the machines that belong to a trap)
             pcall(function()
                 local go = f:call("get_GameObject")
@@ -69478,8 +69477,10 @@ function V.next_game() -- behind the black screen
                 if name == "TortureSetChanger" then V.send_to(f, V.trap() == 1 and "Elec" or "Finger") end -- (switches the electric machines on, SEEN; without them the punishment never ended)
             end)
         end
-        V.kick, V.switched = true, true
+        V.switched = true
     end
+    if V.trap() == 2 then pcall(V.saw_home, g) end
+    if V.trap() ~= 0 or V.trap() ~= now_trap then V.kick = true end -- (the game itself starts the first table only)
     for _, f in ipairs({ "PlayerStatus", "BankerStatus" }) do
         local s = m:get_field(f)
         if s then s:set_field("TortureLvNow", 0) s:set_field("TortureLvOld", 0) end
@@ -69507,31 +69508,37 @@ function V.show_machines(g)
         local on = ty == V.trap()
         if go and go:call("get_DrawSelf") ~= on then go:call("set_UpdateSelf", on) go:call("set_DrawSelf", on) end
     end
-    -- (13.157, the owner: "the hands are still there", then "the hand doesnt exist and hoffmans hand is still on the table") THE HANDS AT THE SAW lie in no machine: both men have them in their lap. Mine is out of sight
-    -- there (first person: only not drawn); his arm is bent by the game's own two-bone solver (V.lap_draw). Both are back for the scenes in which the saw takes somebody.
-    local lap = V.trap() == 2 and V.dead == nil
-    local arm = g:get_field("NowMaster"):get_field("PlayerArmMesh")
-    if arm and arm:call("get_Enabled") == lap then arm:call("set_Enabled", not lap) end
-    local ik
-    for _, c in ipairs(lap and list_elements(scene_object():call("findComponents(System.Type)", sdk.typeof("app.IK2Bone"))) or {}) do
+    -- (13.157, the owner: "the hands are still there", then "the hand doesnt exist and hoffmans hand is still on the table") THE HANDS AT THE SAW lie in no machine: both men have the one that is otherwise strapped to the
+    -- table in their lap, bent by the game's own two-bone solver (V.lap_draw). Back on the table for the scene in which the saw takes somebody.
+    local lap, me = {}, player_object()
+    for _, c in ipairs(V.trap() == 2 and V.dead == nil and list_elements(scene_object():call("findComponents(System.Type)", sdk.typeof("app.IK2Bone"))) or {}) do
         local go = c:call("get_GameObject")
-        local body = go:call("get_Name") == "IKHandR" and go:call("get_Transform"):call("get_Parent")
+        local body = go:call("get_Transform"):call("get_Parent")
         body = body and body:call("get_GameObject")
-        if body and tostring(body:call("get_Name")):find("^Em98") and body:call("get_DrawSelf") then ik = c end
+        local ik = tostring(go:call("get_Name"))
+        if body and body == me then
+            if ik == "IKHandL" then lap.me = c end
+        elseif body and ik == "IKHandR" and tostring(body:call("get_Name")):find("^Em98") and body:call("get_DrawSelf") then lap.him = c end
     end
-    V.lap = ik
+    V.lap = lap
 end
--- just before the picture (a joint written earlier is written over by the animation). SEEN: his hand 52.88 0.43 -> 52.62 0.10, under the edge of the table
+-- just before the picture (a joint written earlier is written over by the animation). READ in re7.exe: calc does nothing while Transition is 0, which it is most of the time.
+V.LAP = { me = { "PlayerHandIKPos", 0.24 }, him = { "BankerHandIKPos", -0.26 } } -- from the place on the table: towards the man's own side, and 0.33 m down, under the edge
 function V.lap_draw()
-    local c = V.lap
-    if not (c and V.on and V.dead == nil) then return end
+    if not (V.lap and V.on and V.dead == nil) then return end
     local ok, e = pcall(function()
-        if c:call("get_Valid") == false then V.lap = nil return end
-        local at = V.master():get_field("BankerHandIKPos")
-        c:get_field("_TargetGameObject"):call("get_Transform"):call("set_Position", Vector3f.new(at.x - 0.26, at.y - 0.33, at.z))
-        c:set_field("TransitionPos", 1.0)
-        c:call("calc")
-        c:set_field("TransitionPos", 0.0)
+        for who, x in pairs(V.LAP) do
+            local c = V.lap[who]
+            if c and c:call("get_Valid") ~= false then
+                local at = V.master():get_field(x[1])
+                c:get_field("_TargetGameObject"):call("get_Transform"):call("set_Position", Vector3f.new(at.x + x[2], at.y - 0.33, at.z))
+                c:set_field("Transition", 1.0)
+                c:set_field("TransitionPos", 1.0)
+                c:call("calc")
+                c:set_field("TransitionPos", 0.0)
+                c:set_field("Transition", 0.0)
+            end
+        end
     end)
     if not ok then V.lap = nil V.lap_error = V.lap_error or tostring(e) V.say("lap: " .. tostring(e)) end
 end
@@ -69559,31 +69566,50 @@ function V.scene_after()
     if x then x.nm:set_field("Name", managed_string(x.id)) end
 end
 -- (13.157, the owner: "the game over menu isnt there but it still freezes the camera and blurs things out") AFTER THE SAW TOOK SOMEBODY. SEEN: no game over is set (flags, mode and death effects all untouched). The scene
--- c07e25_40 turns the camera's second "post" slot on (sharp at 4 cm) and leaves it on, since the game thinks a game over follows, and the saw stays in its clip Card_Head_Breke, in front of the eyes. Off and out, for 8 s
+-- c07e25_40 turns the camera's second "post" slot on (sharp at 4 cm) and leaves it on, since the game thinks a game over follows, and the saw stays in front of the eyes. Off and out, for 8 s
 -- (the scene may still be running behind the black screen).
+-- The scene itself never ends either: it stays the CURRENT TASK of my body and of the saw (app.EventActionController), the seat waits behind it as the next one for ever, the saw's arm takes no step, and asked for again
+-- the scene does not play. Ended with the game's own endForceActiveTask on each body it holds (SEEN: the scene's controller goes by itself, the saw is back over the table and steps; the controller destroyed instead, the
+-- bodies stay held and the call throws). Then the seat, and the blood is wiped off the glass with gameOverBloodOff, for the winner too.
+function V.the_one(ty) return (list_elements(scene_object():call("findComponents(System.Type)", sdk.typeof(ty))) or {})[1] end
+function V.end_scenes()
+    local n = 0
+    for _, c in ipairs(list_elements(scene_object():call("findComponents(System.Type)", sdk.typeof("app.EventActionController"))) or {}) do
+        local task = c:get_field("CurrentTask")
+        local name = task and tostring(task:call("get_name")) or ""
+        if name:find("^c07e25_4[01]") then
+            c:call("endForceActiveTask")
+            V.say("ended " .. name)
+            n = n + 1
+        end
+    end
+    return n
+end
 function V.after_saw(now)
     if now > V.lens_until then V.lens_until = nil return end
     if now - (V.lens_at or 0) < 0.25 then return end
     V.lens_at = now
+    if V.end_scenes() > 0 then V.stands, V.seated_at, V.home_at = nil, now - 3.5, now + 0.5 end -- (sat down half a second later, V.keep_seat: SEEN, asked for at once the ended scene let go of the body after it)
+    if V.home_at and now > V.home_at then V.home_at = nil V.saw_home(V.man(), true) end -- (while the scene holds it the saw takes no step)
+    if V.deal == 0 then V.keep_seat(now) end
+    if V.lens_until - now < 7 and not V.wiped then
+        V.wiped = true
+        local gm = V.the_one("app.GameManager")
+        if gm then gm:call("gameOverBloodOff") V.say("blood wiped") end
+    end
     local cam = sdk.get_primary_camera()
     local dof = cam and cam:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("app.DOFController"))
     local slot = dof and dof:get_field("PostControlData1")
     if slot and slot:get_field("Enabled") then slot:set_field("Enabled", false) V.say("lens let go") end
-    local saw = V.man():call("get_sawMachine")
-    local mo = saw and saw:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("via.motion.Motion"))
-    local layer = mo and mo:call("getLayer", 0)
-    local node = layer and layer:call("get_HighestWeightMotionNode")
-    if node and tostring(node:call("get_MotionName")):find("Card_Head", 1, true) then
-        layer:call("clearMotionResource")
-        V.saw_home(V.man())
-        V.say("saw let go")
-    end
 end
-function V.saw_home(g) -- in the middle again, still, no blood of the last game on it
+V.SAW_REACH = 0.5
+function V.saw_home(g, step) -- in the middle again, still, no blood of the last game on it
     local s = g:call("get_sawMachine")
     if not s then return end
     s:call("set_sawPosReal", 0)
-    for _, f in ipairs({ "ArmPosOldGauge", "ArmPosNewGauge" }) do s:set_field(f, 0) end
+    s:set_field("ArmGaugeSideLength", V.SAW_REACH) -- (the owner: "the saw doesnt move": it did, 4 cm a step; the game's own 0.26 m for 6 steps)
+    s:set_field("ArmPosOldGauge", step and 1 or 0) -- (from 0 to 0 it takes no step at all, and it stayed in front of the face: SEEN)
+    s:set_field("ArmPosNewGauge", 0)
     for _, c in ipairs({ { "setArmPosition" }, { "stopLastEffect" } }) do
         local ok, e = pcall(s.call, s, table.unpack(c))
         if not ok then V.say("saw " .. c[1] .. ": " .. tostring(e)) end
