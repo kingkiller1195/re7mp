@@ -29,6 +29,7 @@ A harder run earns the easier rewards too.
 
 ## Who earns it
 - Each player for themselves, on their own PC: present for at least 6 of the 8 parts (the speedrun splits) and at the ending.
+- (13.157) A save that never had a record is followed from the part it is loaded in; that run needs the parts that were left, at most 6, and earns only the badge for finishing.
 - The files are on the player's PC and can be edited. That cannot be stopped, and is not worth more than a simple check.
 
 ## Order

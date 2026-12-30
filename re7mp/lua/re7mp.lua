@@ -69506,7 +69506,9 @@ function V.show_machines(g)
         local x = g:call(n)
         local go = x and x:call("get_GameObject")
         local on = ty == V.trap()
-        if go and go:call("get_DrawSelf") ~= on then go:call("set_UpdateSelf", on) go:call("set_DrawSelf", on) end
+        local runs = on or (n == "get_sawMachine" and V.lens_until ~= nil) -- (not seen, but it runs until its scene has let go of it: SEEN, switched off at once it was still held a game later)
+        if go and go:call("get_UpdateSelf") ~= runs then go:call("set_UpdateSelf", runs) end
+        if go and go:call("get_DrawSelf") ~= on then go:call("set_DrawSelf", on) end
     end
     -- (13.157, the owner: "the hands are still there", then "the hand doesnt exist and hoffmans hand is still on the table") THE HANDS AT THE SAW lie in no machine: both men have the one that is otherwise strapped to the
     -- table in their lap, bent by the game's own two-bone solver (V.lap_draw). Back on the table for the scene in which the saw takes somebody.
