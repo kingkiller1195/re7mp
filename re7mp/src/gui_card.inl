@@ -291,7 +291,7 @@ void draw_swatch(const DRAWITEMSTRUCT* d, int i) {
     const uint32_t c = kSwatches[i / 6][i % 6];
     const bool here = draft_part(i / 6) == c, hot = g_hot == d->hwndItem || (d->itemState & ODS_FOCUS);
     draw_buffered(d, [&](HDC dc, int w, int h) {
-        draw_smooth(dc, 0, 0, w, h, ground(), [&](HDC big, int k) {
+        draw_smooth(dc, 0, 0, w, h, kSeeThrough, [&](HDC big, int k) {
             fill_ellipse(big, 0, 0, w * k, h * k, here ? pal.accent_re7 : hot ? pal.text : pal.border);
             const int e = here ? S(3) : std::max(1, S(1));
             fill_ellipse(big, e * k, e * k, (w - e) * k, (h - e) * k, c);
@@ -303,7 +303,7 @@ void draw_big_tape(const DRAWITEMSTRUCT* d) {
     draw_buffered(d, [&](HDC dc, int w, int h) {
         TapeLook t;
         t.t = g_draft, t.name = my_name_shown(), t.line = widen(g_draft.line), t.creator = g_card.creator, t.state = g_card.creator ? widen(pass_title(g_card.creator)) : widen(rank_name(rank_of(g_card.points()))), t.worn = g_card.worn, t.marks = g_card.shown().seen;
-        draw_tape(dc, 0, 0, w, h, ground(), static_cast<double>(h) / ui_layout::kSlotsH, t);
+        draw_tape(dc, 0, 0, w, h, kSeeThrough, static_cast<double>(h) / ui_layout::kSlotsH, t);
     });
 }
 void draw_saved_tape(const DRAWITEMSTRUCT* d, int i) {
@@ -318,8 +318,8 @@ void draw_saved_tape(const DRAWITEMSTRUCT* d, int i) {
             t.state = t.t == g_card.tape ? L"in use" : L"";
         }
         const bool sel = i == g_tape_sel && !t.empty;
-        if (sel || g_hot == d->hwndItem) draw_smooth(dc, 0, 0, w, h, ground(), [&](HDC big, int k) { fill_round(big, 0, 0, w * k, h * k, S(12) * k, sel ? pal.accent_re7 : pal.border); });
-        draw_tape(dc, e, e, w - 2 * e, h - 2 * e, sel ? pal.accent_re7 : g_hot == d->hwndItem ? pal.border : ground(), static_cast<double>(h - 2 * e) / (ui_layout::kSlotsH - 2), t);
+        if (sel || g_hot == d->hwndItem) draw_smooth(dc, 0, 0, w, h, kSeeThrough, [&](HDC big, int k) { fill_round(big, 0, 0, w * k, h * k, S(12) * k, sel ? pal.accent_re7 : pal.border); });
+        draw_tape(dc, e, e, w - 2 * e, h - 2 * e, sel ? pal.accent_re7 : g_hot == d->hwndItem ? pal.border : kSeeThrough, static_cast<double>(h - 2 * e) / (ui_layout::kSlotsH - 2), t);
     });
 }
 // (13.143, the owner: "being able to see all of someones profile details like how many hours on re7, rank and what achievements they have") ANOTHER PLAYER: the photo, the numbers, the rank and every achievement
@@ -382,9 +382,9 @@ void draw_extra(const DRAWITEMSTRUCT* d, bool finish, int i) {
     const ui_theme::Palette pal = pal_now();
     const Extra& e = (finish ? finishes() : stickers())[static_cast<size_t>(i)];
     const bool open = g_card.reach() >= e.points, here = (finish ? g_draft.finish : g_draft.sticker) == i, hot = g_hot == d->hwndItem && open;
-    const uint32_t face = hot ? shade(pal.panel, dark_now() ? 14 : -12) : open ? pal.panel : mix_colour(pal.window, pal.panel, 90);
+    const uint32_t face = hot ? shade(pal.panel, 14) : open ? pal.panel : mix_colour(pal.window, pal.panel, 90);
     draw_buffered(d, [&](HDC dc, int w, int h) {
-        draw_smooth(dc, 0, 0, w, h, ground(), [&](HDC big, int k) {
+        draw_smooth(dc, 0, 0, w, h, kSeeThrough, [&](HDC big, int k) {
             fill_round(big, 0, 0, w * k, h * k, S(6) * k, here ? pal.accent_re7 : pal.border);
             const int m = here ? S(2) : 1;
             fill_round(big, m * k, m * k, (w - m) * k, (h - m) * k, S(6) * k, face);
@@ -412,9 +412,9 @@ void draw_pic_button(const DRAWITEMSTRUCT* d, int i) {
     const ui_theme::Palette pal = pal_now();
     const Picture* p = i ? &pictures()[static_cast<size_t>(i - 1)] : nullptr;
     const bool open = !p || g_card.reach() >= p->points, here = g_draft.pic == (p ? p->key : ""), hot = g_hot == d->hwndItem && open;
-    const uint32_t face = hot ? shade(pal.panel, dark_now() ? 14 : -12) : open ? pal.panel : mix_colour(pal.window, pal.panel, 90);
+    const uint32_t face = hot ? shade(pal.panel, 14) : open ? pal.panel : mix_colour(pal.window, pal.panel, 90);
     draw_buffered(d, [&](HDC dc, int w, int h) {
-        draw_smooth(dc, 0, 0, w, h, ground(), [&](HDC big, int k) {
+        draw_smooth(dc, 0, 0, w, h, kSeeThrough, [&](HDC big, int k) {
             fill_round(big, 0, 0, w * k, h * k, S(6) * k, here ? pal.accent_re7 : pal.border);
             const int m = here ? S(2) : 1;
             fill_round(big, m * k, m * k, (w - m) * k, (h - m) * k, S(6) * k, face);

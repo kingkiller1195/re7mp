@@ -55,3 +55,7 @@
 319 RCDATA "../data/mold/rank2.png"
 320 RCDATA "../data/mold/rank3.png"
 321 RCDATA "../data/mold/rank4.png"
+322 RCDATA "../data/mold/frost.png"
+323 RCDATA "../data/mold/gold.png"
+324 RCDATA "../data/mold/goldbrush.png"
+325 RCDATA "../data/mold/rime.png"

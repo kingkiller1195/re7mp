@@ -3,7 +3,7 @@
 // The surfaces (paint, plates, scratches, mold) are ready-made pictures: tools/mold, data/mold, resources 310 and up. Behind everything lies Steam's own picture of the game from the player's PC (banner_art).
 // The other pages keep the evidence tapes until these three are liked.
 constexpr uint32_t kMoldInk = 0xE8796E, kMoldSoft = 0xBDB7AB, kGold = 0xE9BA3C;  // light red for words, grey for notes, a creator's gold
-enum MoldPic { kPicWindow = 310, kPicStart, kPicPlate, kPicCard, kPicRed, kPicBrush, kPicBlob, kPicRank0 };  // kPicRank0 .. + 4
+enum MoldPic { kPicWindow = 310, kPicStart, kPicPlate, kPicCard, kPicRed, kPicBrush, kPicBlob, kPicRank0, kPicFrost = 322, kPicGold, kPicGoldBrush, kPicRime };  // kPicRank0 .. + 4; the last four: Resident Evil 8
 
 struct Layer {  // a picture in screen pixels: 0xAARRGGBB, the colours already multiplied by A
     int w = 0, h = 0;
@@ -129,8 +129,11 @@ void lay_shade(HDC dc, int x, int y, int w, int h, uint32_t c, int part) {  // a
 
 // ---- what lies behind a whole page
 void paint_mold_backdrop(uint32_t* px, int w, int h) {
-    static std::vector<uint32_t> kept;  // the same on every page of this look
-    static int kw = 0, kh = 0;
+    struct Kept { std::vector<uint32_t> px; int w = 0, h = 0; };  // the same on every page of a game
+    static Kept both[2];
+    const bool cold = winter();
+    std::vector<uint32_t>& kept = both[cold].px;
+    int &kw = both[cold].w, &kh = both[cold].h;
     if (g_sizing && kw > 0 && (kw != w || kh != h)) {  // the window's edge is being pulled: the last one, stretched (a sharp one took 0.25 s for each step); WM_EXITSIZEMOVE makes a new one
         g_bd_rough = true;
         std::vector<int> from(static_cast<size_t>(w));
@@ -139,17 +142,20 @@ void paint_mold_backdrop(uint32_t* px, int w, int h) {
         return;
     }
     if (kw != w || kh != h) {
-        kw = w, kh = h, kept.assign(static_cast<size_t>(w) * h, 0x0E0D0C);
-        const BannerArt& art = banner_art(ui_theme::Game::Re7);
+        kw = w, kh = h, kept.assign(static_cast<size_t>(w) * h, cold ? 0x090D10 : 0x0E0D0C);
+        const BannerArt& art = banner_art(cold ? ui_theme::Game::Re8 : ui_theme::Game::Re7);
         std::vector<int> scrim(static_cast<size_t>(w));  // darker under the menu, a little lighter in the middle
         for (int x = 0; x < w; ++x) {
             const double u = static_cast<double>(x) / w;
-            scrim[x] = static_cast<int>(256 * (u < 0.22 ? 0.90 - 0.18 * u / 0.22 : u < 0.6 ? 0.72 - 0.14 * (u - 0.22) / 0.38 : 0.58 + 0.07 * (u - 0.6) / 0.4));
+            if (cold) scrim[x] = static_cast<int>(256 * (u < 0.22 ? 0.10 + 0.16 * u / 0.22 : u < 0.55 ? 0.26 + 0.34 * (u - 0.22) / 0.33 : 0.60 + 0.18 * (u - 0.55) / 0.45));  // (13.145: how much of the picture is left)
+            else scrim[x] = static_cast<int>(256 * (u < 0.22 ? 0.90 - 0.18 * u / 0.22 : u < 0.6 ? 0.72 - 0.14 * (u - 0.22) / 0.38 : 0.58 + 0.07 * (u - 0.6) / 0.4));
         }
         if (art.ok()) {
-            const double k = std::max(h * 1.03 / art.h, static_cast<double>(w) / art.w), left = std::clamp(0.549 * art.w - w / k / 2, 0.0, std::max(0.0, art.w - w / k)), top = std::max(0.0, (art.h - h / k) / 2);
+            const double k = std::max(h * (cold ? 1.047 : 1.03) / art.h, static_cast<double>(w) / art.w), left = std::clamp((cold ? 0.495 : 0.549) * art.w - w / k / 2, 0.0, std::max(0.0, art.w - w / k)), top = cold ? std::min(5.0, std::max(0.0, art.h - h / k)) : std::max(0.0, (art.h - h / k) / 2);  // (the wolf's eye beside the title)
             for (int y = 0; y < h; ++y) {
                 const double fy = std::min(art.h - 1.001, top + y / k);
+                const double v = static_cast<double>(y) / h;
+                const int light = static_cast<int>(256 * (v < 0.14 ? 1.0 : v < 0.34 ? 1.0 - 0.40 * (v - 0.14) / 0.20 : v < 0.7 ? 0.60 - 0.32 * (v - 0.34) / 0.36 : 0.28 - 0.08 * (v - 0.7) / 0.3));  // Resident Evil 8: darker where the words stand
                 const int y0 = static_cast<int>(fy), wy = static_cast<int>((fy - y0) * 256);
                 for (int x = 0; x < w; ++x) {
                     const double fx = std::min(art.w - 1.001, left + x / k);
@@ -157,6 +163,13 @@ void paint_mold_backdrop(uint32_t* px, int w, int h) {
                     const uint32_t *a = &art.px[static_cast<size_t>(y0) * art.w + x0], *b = a + art.w;
                     int c[3];
                     for (int n = 0; n < 3; ++n) { const int s = 8 * n; c[n] = ((static_cast<int>((a[0] >> s) & 255) * (256 - wx) + static_cast<int>((a[1] >> s) & 255) * wx) * (256 - wy) + (static_cast<int>((b[0] >> s) & 255) * (256 - wx) + static_cast<int>((b[1] >> s) & 255) * wx) * wy) >> 16; }
+                    if (cold) {  // its own colours, a little stronger (the eye is the only warm thing in it)
+                        const int part = scrim[x] * light >> 8, tint[3] = {12, 9, 5};
+                        uint32_t p = 0;
+                        for (int n = 0; n < 3; ++n) p |= static_cast<uint32_t>((std::clamp((c[n] * 225 >> 8) - 6, 0, 255) * part + tint[n] * (256 - part)) >> 8) << (8 * n);
+                        kept[static_cast<size_t>(y) * w + x] = p;
+                        continue;
+                    }
                     const int grey = (c[0] * 18 + c[1] * 183 + c[2] * 55) >> 8;
                     uint32_t out = 0;
                     for (int n = 0; n < 3; ++n) out |= static_cast<uint32_t>(((grey * 184 + c[n] * 72) * 110 >> 16) * (256 - scrim[x]) + 6 * scrim[x]) / 256 << (8 * n);
@@ -164,7 +177,7 @@ void paint_mold_backdrop(uint32_t* px, int w, int h) {
                 }
             }
         }
-        const Layer edge = from_edges(surface(kPicWindow, units(1000), units(680)), w, h, true);
+        const Layer edge = from_edges(surface(cold ? kPicFrost : kPicWindow, units(1000), units(680)), w, h, true);
         for (size_t i = 0; i < edge.px.size(); ++i) if (edge.px[i] >> 24) kept[i] = over(kept[i], edge.px[i]);
     }
     std::copy(kept.begin(), kept.end(), px);
@@ -269,13 +282,20 @@ void focus_ring(HDC dc, const DRAWITEMSTRUCT* d, int in, int w, int h) {
 }
 void draw_nav_mold(HDC dc, const DRAWITEMSTRUCT* d, int w, int h, const wchar_t* text, bool here, bool small_one) {
     const bool hot = g_hot == d->hwndItem;
-    if (here) lay(dc, 0, 0, surface(kPicBrush, units(186), h));
+    if (here) lay(dc, 0, 0, surface(winter() ? kPicGoldBrush : kPicBrush, units(186), h));
     if (small_one) put_ink(dc, g.font, hot ? 0xFFFFFF : 0xE6DDCB, text, RECT{S(16), 0, w - S(4), h});
     else put_ink(dc, here ? g_mf.nav_on : g_mf.nav, here || hot ? 0xFFFFFF : kMoldSoft, text, RECT{S(14), 0, w - S(4), h}, DT_LEFT | DT_VCENTER, S(1));
     focus_ring(dc, d, 1, w, h);
 }
 void draw_button_mold(HDC dc, const DRAWITEMSTRUCT* d, int w, int h, const wchar_t* text, bool chosen = false) {  // chosen: the shown tab
     const bool off = (d->itemState & ODS_DISABLED) != 0, down = (d->itemState & ODS_SELECTED) != 0, hot = g_hot == d->hwndItem && !off;
+    if (d->CtlID == IDC_RE8_START && !off) {  // (13.145) gold, with a trace of snow on its upper edge
+        lay(dc, 0, 0, from_edges(surface(kPicGold, units(1000), h), w, h, false), 256, down ? 0.75 : hot ? 1.25 : 1.0);
+        lay(dc, 0, 0, from_edges(surface(kPicRime, units(1000), units(12)), w, units(12), false));
+        put_ink(dc, g_mf.name, 0xFFF3D2, text, RECT{S(6), down ? S(1) : 0, w - S(6), h}, DT_CENTER | DT_VCENTER, S(1) + 1);
+        focus_ring(dc, d, S(4), w, h);
+        return;
+    }
     if (chosen) lay(dc, 0, 0, from_edges(surface(kPicRed, units(130), h), w, h, false));
     else lay_plate(dc, 0, 0, w, h, static_cast<int>(d->CtlID), down ? 0.7 : hot ? 1.9 : 1.0, off ? 130 : 256);
     put_ink(dc, g.font, off ? 0x8E887D : 0xEDE8DE, text, RECT{S(6), down ? S(1) : 0, w - S(6), h}, DT_CENTER | DT_VCENTER);
@@ -298,7 +318,7 @@ void draw_switch_mold(HDC dc, int x, int y, int w, int h, bool on, bool usable) 
         const int e = std::max(1, S(1)) * k;
         fill_round(big, e, e, w * k - e, h * k - e, h * k - 2 * e, 0x0C0B0A);
         const int r = (h * k) * 3 / 10, cx = on ? w * k - h * k / 2 : h * k / 2;
-        fill_ellipse(big, cx - r, h * k / 2 - r, cx + r, h * k / 2 + r, mix_colour(0x0C0B0A, 0xFFFFFF, usable ? (on ? 255 : 110) : 60));
+        fill_ellipse(big, cx - r, h * k / 2 - r, cx + r, h * k / 2 + r, on && usable && winter() ? 0xE3BC5A : mix_colour(0x0C0B0A, 0xFFFFFF, usable ? (on ? 255 : 110) : 60));
     });
 }
 void draw_radio_mold(HDC dc, int x, int y, int size, bool on, bool usable) {

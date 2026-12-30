@@ -168,7 +168,7 @@ enum : int {
     IDC_DEATH_NOTE = 1052,   // one line about the mode that is picked
     IDC_TAB_RE7 = 1053,      // IDC_TAB_RE7 and IDC_TAB_RE8 are owner-drawn buttons that act as tabs (drawn by draw_owner_button)
     IDC_TAB_RE8 = 1054,
-    IDC_THEME = 1055,        // top right: a sun and a moon (a pill with both, the one for the mode you are in lit); a click switches
+    // 1055 was the sun and moon (13.145: the window is always dark)
     // 1056 was the Full screen button (gone: the window's own maximize button does it; F11 still toggles full screen and Esc leaves it)
     IDC_CREDIT = 1057,       // "Made by ...", right-aligned, just above the log
     IDC_STRIP_NOTE = 1058,   // "Saved only: no effect yet." next to the two "Coming later" boxes
@@ -327,7 +327,6 @@ struct App {
     HFONT font_title = nullptr;  // (12.31) the Resident Evil 8 tab's heading
     int dpi = 96;
     // (12.31) the new look: dark / light, which tab is shown, full screen, and the two rows of the "When a player dies" box
-    bool dark = false;
     int page = 1;  // 1 = Resident Evil 7 (everything that was in the window), 2 = Resident Evil 8 (a note: nothing is built yet)
     bool fullscreen = false;
     LONG_PTR saved_style = 0;
@@ -359,12 +358,10 @@ struct App {
 };
 App g;
 bool g_demo = false;               // (13.108) re7mp.ini: demo=1: only to look at the window (gui_look.inl, demo_status)
-bool moldy() { return ui_theme::mold_page(g.page); }  // (13.143) a page with the dark look of gui_mold.inl
-bool g_sizing = false, g_bd_rough = false;  // ... the window's edge is being pulled; its background is only a stretched one for now
-bool dark_now() { return g.dark || moldy(); }
-ui_theme::Palette pal_now() { return g.page == 2 ? ui_theme::palette_re8(g.dark) : moldy() ? ui_theme::palette_mold() : ui_theme::palette(g.dark); }
+bool g_sizing = false, g_bd_rough = false;  // (13.143) the window's edge is being pulled; its background is only a stretched one for now
+bool winter() { return g.page == 2; }       // (13.145) Resident Evil 8's page: frost and gold in place of mold and red (gui_mold.inl)
+ui_theme::Palette pal_now() { return winter() ? ui_theme::palette_winter() : ui_theme::palette_mold(); }
 constexpr uint32_t kSeeThrough = 0xFF000000u;  // as the colour under a drawing: whatever is there already
-uint32_t ground() { return moldy() ? kSeeThrough : pal_now().window; }
 void copy_backdrop(HDC to, HWND child, const RECT& rc);
 void set_text_if(int id, const std::wstring& t);
 
@@ -545,7 +542,6 @@ BalanceOptions balance_from_ui();
 void show_balance();
 void update_death_ui();
 void show_page(int page, bool refresh = true);
-bool system_prefers_dark();
 
 // (12.31, 16:33) launch_game= in re7mp.ini (start_options.hpp): ON unless it says no.
 bool launch_wanted_now() {
@@ -619,7 +615,6 @@ void save_ini() {
         for (size_t i = 0; i < balance_saved().size(); ++i) WritePrivateProfileStringW(L"balance_presets", (L"p" + std::to_wstring(i)).c_str(), widen(balance_saved_text(balance_saved()[i])).c_str(), p.c_str());
         WritePrivateProfileStringW(L"re7mp", L"balance_team", b.team ? L"1" : L"0", p.c_str());
         WritePrivateProfileStringW(L"re7mp", L"balance_both", b.both ? L"1" : L"0", p.c_str());  // (13.998)
-        WritePrivateProfileStringW(L"re7mp", L"theme", widen(ui_theme::theme_ini_value(g.dark)).c_str(), p.c_str());
     }
     WritePrivateProfileStringW(L"re7mp", L"channel", g_alpha.on ? L"alpha" : L"stable", p.c_str());  // (10.24)
     // (10.25) the two "coming later" boxes: saved and nothing else (future_ui.hpp). Only the program reads these two lines.
@@ -751,8 +746,6 @@ void load_ini() {
         g.balance.both = GetPrivateProfileIntW(L"re7mp", L"balance_both", 0, p.c_str()) == 1;  // (13.998)
         CheckDlgButton(g.hwnd, IDC_BAL_BOTH, g.balance.both ? BST_CHECKED : BST_UNCHECKED);
         show_balance();
-        GetPrivateProfileStringW(L"re7mp", L"theme", L"", buf, 1024, p.c_str());
-        g.dark = ui_theme::theme_from_ini(narrow(buf), system_prefers_dark());  // no choice saved yet: the Windows setting
     }
     // (10.25) the two "coming later" boxes start OFF; only an ini that says yes (future_flag_on) ticks one. Nothing else reads them.
     // (12.31, 29 Nov) the Resident Evil 8 page: the SteamID64 box and the release this tab last installed.
@@ -1099,12 +1092,11 @@ void update_enabled();
 COLORREF rgb_of(uint32_t c);
 void set_dark_title_bar(HWND h, bool dark);
 // (13.144) The windows that open over ours: dark buttons and scroll bars, and the head of a list (Windows has a dark one, but writes on it in black: the colour of its words is ours).
-bool dark_now();
 void set_theme_of(HWND h, const wchar_t* name, const wchar_t* ids);
 BOOL CALLBACK theme_child_proc(HWND child, LPARAM);
 WNDPROC g_list_proc = nullptr;
 LRESULT CALLBACK list_head_proc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
-    if (msg == WM_NOTIFY && dark_now()) {
+    if (msg == WM_NOTIFY) {
         const auto* n = reinterpret_cast<const NMHDR*>(lp);
         if (n->code == static_cast<UINT>(NM_CUSTOMDRAW) && n->hwndFrom == reinterpret_cast<HWND>(SendMessageW(hw, LVM_GETHEADER, 0, 0))) {
             const auto* c = reinterpret_cast<const NMCUSTOMDRAW*>(lp);
@@ -1116,7 +1108,7 @@ LRESULT CALLBACK list_head_proc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
 }
 void dark_popup(HWND wnd, HWND list) {
     EnumChildWindows(wnd, theme_child_proc, 0);
-    if (!list || !dark_now()) return;
+    if (!list) return;
     set_theme_of(list, L"DarkMode_Explorer", nullptr);
     set_theme_of(reinterpret_cast<HWND>(SendMessageW(list, LVM_GETHEADER, 0, 0)), L"DarkMode_ItemsView", nullptr);
     g_list_proc = reinterpret_cast<WNDPROC>(SetWindowLongPtrW(list, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(list_head_proc)));
@@ -1394,7 +1386,7 @@ void show_friend_picker(const std::vector<SteamFriendInfo>& list) {
     g_fp.wnd = CreateWindowExW(WS_EX_DLGMODALFRAME, L"Re7mpFriendPicker", L"Invite a Steam friend", WS_POPUP | WS_CAPTION | WS_SYSMENU,
                                pr.left + (pr.right - pr.left - W) / 2, pr.top + S(60), W, H, g.hwnd, nullptr, g.inst, nullptr);
     if (!g_fp.wnd) return;
-    set_dark_title_bar(g_fp.wnd, dark_now());
+    set_dark_title_bar(g_fp.wnd, true);
     auto child = [&](const wchar_t* cls, const wchar_t* text, DWORD style, DWORD ex, int x, int y, int w, int hh, int id) {
         HWND c = CreateWindowExW(ex, cls, text, WS_CHILD | WS_VISIBLE | style, S(x), S(y), S(w), S(hh), g_fp.wnd, reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), g.inst, nullptr);
         SendMessageW(c, WM_SETFONT, reinterpret_cast<WPARAM>(g.font), TRUE);
@@ -1706,14 +1698,6 @@ void set_log_shown(bool on) { show_page(on ? 13 : g.page_before, true); }
 
 COLORREF rgb_of(uint32_t c) { return RGB((c >> 16) & 255u, (c >> 8) & 255u, c & 255u); }
 
-bool system_prefers_dark() {  // the Windows "app mode" setting: 0 = dark
-    DWORD v = 1, size = sizeof(v);
-    if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", L"AppsUseLightTheme", RRF_RT_REG_DWORD, nullptr, &v,
-                     &size) != ERROR_SUCCESS)
-        return false;
-    return v == 0;
-}
-
 // uxtheme's SetWindowTheme and dwmapi's DwmSetWindowAttribute are looked up when needed (the program does not link to them); a missing one means "no
 // native dark controls / title bar" and the colours below still apply.
 using SetWindowThemeFn = HRESULT(WINAPI*)(HWND, LPCWSTR, LPCWSTR);
@@ -1745,15 +1729,14 @@ BOOL CALLBACK theme_child_proc(HWND child, LPARAM) {
         // Check boxes and radio buttons: the native dark look does not colour their text, so in dark mode they are drawn the classic way, which takes the
         // text colour from the parent (WM_CTLCOLORSTATIC / WM_CTLCOLORBTN below). Push buttons get the native dark look.
         const bool box = type == BS_AUTOCHECKBOX || type == BS_CHECKBOX || type == BS_AUTORADIOBUTTON || type == BS_RADIOBUTTON;
-        if (!dark_now()) set_theme_of(child, nullptr, nullptr);
-        else if (box) set_theme_of(child, L"", L"");
+        if (box) set_theme_of(child, L"", L"");
         else set_theme_of(child, L"DarkMode_Explorer", nullptr);
     } else if (lstrcmpiW(cls, L"Edit") == 0) {
-        set_theme_of(child, dark_now() ? L"DarkMode_Explorer" : nullptr, nullptr);  // the log's scroll bar
+        set_theme_of(child, L"DarkMode_Explorer", nullptr);  // the log's scroll bar
     } else if (lstrcmpiW(cls, L"ListBox") == 0) {
-        set_theme_of(child, dark_now() ? L"DarkMode_Explorer" : nullptr, nullptr);  // (13.108)
+        set_theme_of(child, L"DarkMode_Explorer", nullptr);  // (13.108)
     } else if (lstrcmpiW(cls, L"ComboBox") == 0) {
-        set_theme_of(child, dark_now() ? L"DarkMode_CFD" : nullptr, dark_now() ? L"Combobox" : nullptr);
+        set_theme_of(child, L"DarkMode_CFD", L"Combobox");
     }
     return TRUE;
 }
@@ -1907,18 +1890,11 @@ void draw_switch_mold(HDC dc, int x, int y, int w, int h, bool on, bool usable);
 void draw_radio_mold(HDC dc, int x, int y, int size, bool on, bool usable);
 void draw_box_control(HWND hw, HDC dc, const RECT& rc) {
     const ui_theme::Palette pal = pal_now();
-    const uint32_t accent = ui_theme::accent_of(pal, page_game());
     const bool sw = is_switch_control(hw);
     const bool on = IsWindowEnabled(hw) != FALSE;
     const bool checked = SendMessageW(hw, BM_GETCHECK, 0, 0) == BST_CHECKED;
-    const bool pushed = (SendMessageW(hw, BM_GETSTATE, 0, 0) & BST_PUSHED) != 0;
 
-    if (moldy()) copy_backdrop(dc, hw, rc);
-    else {
-        HBRUSH bg = CreateSolidBrush(rgb_of(pal.window));
-        FillRect(dc, &rc, bg);
-        DeleteObject(bg);
-    }
+    copy_backdrop(dc, hw, rc);
 
     const int left = rc.left + S(1);
     int shape_w = 0;  // how far the drawing reaches to the right (the label starts after it)
@@ -1926,38 +1902,12 @@ void draw_box_control(HWND hw, HDC dc, const RECT& rc) {
         const int sw_h = std::min(S(16), static_cast<int>(rc.bottom - rc.top));
         const int sw_w = S(30);
         const int top = rc.top + ((rc.bottom - rc.top) - sw_h) / 2;
-        uint32_t track = checked ? pal.switch_on : pal.switch_off;
-        uint32_t knob = pal.knob;
-        if (!on) {
-            track = mix_colour(track, pal.window, 154);
-            knob = mix_colour(knob, pal.window, 100);
-        } else if (pushed) {
-            track = mix_colour(track, 0xFFFFFF, 40);  // a little lighter while the mouse button is down on it
-        }
-        const smooth::SwitchShape sh = smooth::switch_shape(sw_w, sw_h, std::max(1, S(2)), checked);
-        if (moldy()) draw_switch_mold(dc, left, top, sw_w, sw_h, checked, on);  // (13.143)
-        else draw_smooth(dc, left, top, sw_w, sw_h, pal.window, [&](HDC big, int k) {
-            fill_round(big, 0, 0, sw_w * k, sw_h * k, sw_h * k, track);  // the corner is as big as the height: a pill
-            fill_ellipse(big, sh.knob_x * k, sh.knob_y * k, (sh.knob_x + sh.knob_d) * k, (sh.knob_y + sh.knob_d) * k, knob);
-        });
+        draw_switch_mold(dc, left, top, sw_w, sw_h, checked, on);  // (13.143)
         shape_w = sw_w;
     } else {  // a radio button, dark mode
         const int size = S(14);
         const int top = rc.top + ((rc.bottom - rc.top) - size) / 2;
-        uint32_t ring_c = checked || pushed ? accent : pal.muted;
-        uint32_t fill_c = accent;
-        if (!on) {
-            ring_c = mix_colour(ring_c, pal.window, 154);
-            fill_c = mix_colour(fill_c, pal.window, 154);
-        }
-        const int pw = std::max(1, S(2));
-        const int dot_in = S(4);
-        if (moldy()) draw_radio_mold(dc, left, top, size, checked, on);  // (13.143)
-        else draw_smooth(dc, left, top, size, size, pal.window, [&](HDC big, int k) {
-            fill_ellipse(big, 0, 0, size * k, size * k, ring_c);                                     // a ring is a disc ...
-            fill_ellipse(big, pw * k, pw * k, (size - pw) * k, (size - pw) * k, pal.window);          // ... with a smaller one of the window colour on it
-            if (checked) fill_ellipse(big, dot_in * k, dot_in * k, (size - dot_in) * k, (size - dot_in) * k, fill_c);
-        });
+        draw_radio_mold(dc, left, top, size, checked, on);  // (13.143)
         shape_w = size;
     }
 
@@ -2055,52 +2005,10 @@ void apply_theme() {
     make_look_fonts();
     make_mold_fonts();
     EnumChildWindows(g.hwnd, theme_child_proc, 0);
-    SetWindowTextW(GetDlgItem(g.hwnd, IDC_THEME), widen(ui_theme::theme_button_text(g.dark)).c_str());
     RedrawWindow(g.hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_FRAME);
 }
 
 // The three owner-drawn buttons: the two tabs (the shown one in its game's colour: orange for RE7, gold for RE8) and Dark mode / Light mode.
-// (12.31, 16:33) THE SUN AND MOON in the top right: a pill with both. The half for the mode you are in is lit (a round thumb in the shown tab's colour, like the knob of a
-// switch); a click switches. The sun is a disc with eight rays, the moon a disc with a second disc cut out of it. (16:55) Drawn smooth (draw_smooth): discs, rounded boxes and
-// thick lines, no font and no picture.
-uint32_t bar_colour();
-void draw_theme_toggle(const DRAWITEMSTRUCT* d, const ui_theme::Palette& pal) {
-    HDC dc = d->hDC;
-    const RECT rc = d->rcItem;
-    const int w = rc.right - rc.left, h = rc.bottom - rc.top;
-    const ui_theme::Game game = page_game();
-    const uint32_t thumb = ui_theme::accent_of(pal, game);
-    const uint32_t ink = game == ui_theme::Game::BioRand ? pal.on_biorand : pal.on_accent;  // the lit icon, on the thumb
-    const int pad = S(3);
-    const int half = smooth::pill_half(w, pad);
-    const int tx = smooth::pill_thumb_x(w, pad, g.dark);  // the moon is on the right, the sun on the left
-    const uint32_t sun_col = g.dark ? pal.muted : ink;
-    const uint32_t moon_col = g.dark ? ink : pal.muted;
-    const uint32_t moon_under = g.dark ? thumb : pal.panel;  // what the cut-out disc must look like, so the crescent shows through to it
-    const double sc = S(1000) / 1000.0;                     // the DPI scale as a number
-    draw_smooth(dc, rc.left, rc.top, w, h, bar_colour(), [&](HDC big, int k) {
-        const auto u = [&](double px) { return static_cast<int>(std::lround(px * sc * k)); };  // pixels of the final picture, in the big one
-        fill_round(big, 0, 0, w * k, h * k, h * k, pal.border);                                    // the pill's 1 px edge ...
-        fill_round(big, k, k, (w - 1) * k, (h - 1) * k, (h - 2) * k, pal.panel);                   // ... and its inside
-        fill_round(big, tx * k, pad * k, (tx + half) * k, (h - pad) * k, (h - 2 * pad) * k, thumb);  // the lit half
-        const int cy = h * k / 2;
-        const int sun_cx = (pad + half / 2) * k, moon_cx = (pad + half + half / 2) * k;
-        fill_ellipse(big, sun_cx - u(3.5), cy - u(3.5), sun_cx + u(3.5), cy + u(3.5), sun_col);   // the sun: a disc ...
-        for (int i = 0; i < 8; ++i) {                                                              // ... and eight rays
-            const double a = i * 3.14159265358979 / 4.0;
-            stroke_line(big, sun_cx + static_cast<int>(std::lround(std::cos(a) * u(5.5))), cy + static_cast<int>(std::lround(std::sin(a) * u(5.5))),
-                        sun_cx + static_cast<int>(std::lround(std::cos(a) * u(7.5))), cy + static_cast<int>(std::lround(std::sin(a) * u(7.5))), u(1.4), sun_col);
-        }
-        fill_ellipse(big, moon_cx - u(6), cy - u(6), moon_cx + u(6), cy + u(6), moon_col);        // the moon: a disc ...
-        fill_ellipse(big, moon_cx + u(3) - u(5), cy - u(3) - u(5), moon_cx + u(3) + u(5), cy - u(3) + u(5), moon_under);  // ... with a disc cut out of its upper right
-    });
-    if (d->itemState & ODS_FOCUS) {
-        RECT fr = rc;
-        InflateRect(&fr, -2, -2);
-        DrawFocusRect(dc, &fr);
-    }
-}
-
 std::vector<fs::path> re8_steam_roots();
 
 std::wstring re8_dir_text();  // (13.142) for card_tick
@@ -2108,10 +2016,6 @@ std::wstring re8_dir_text();  // (13.142) for card_tick
 
 // The tabs and the BioRand menu: a rounded box (the same corner as the system's own buttons, 4 px, drawn smooth) with a 1 px edge, then the label.
 void draw_owner_button(const DRAWITEMSTRUCT* d) {
-    if (d->CtlID == IDC_THEME) {
-        draw_theme_toggle(d, pal_now());
-        return;
-    }
     const int own = static_cast<int>(d->CtlID);  // (13.108)
     if (is_nav(own)) return draw_nav(d);
     if (own == IDC_START) return draw_start(d);
@@ -2152,8 +2056,7 @@ void draw_bar(const DRAWITEMSTRUCT* d) {
         FillRect(mem, &r, b);
         DeleteObject(b);
     };
-    if (moldy()) copy_backdrop(mem, d->hwndItem, all);
-    else fill(all, pal.window);
+    copy_backdrop(mem, d->hwndItem, all);
     HGDIOBJ old_font = SelectObject(mem, g.font);
     SetBkMode(mem, TRANSPARENT);
     const std::wstring text = widen(v.text);
@@ -2198,7 +2101,7 @@ LRESULT control_colors(UINT msg, HDC dc, HWND ctl) {
         const bool off = msg != WM_CTLCOLOREDIT && msg != WM_CTLCOLORLISTBOX && ctl != g.log && !IsWindowEnabled(ctl);
         SetTextColor(dc, rgb_of(off ? pal.muted : pal.edit_text));
         SetBkColor(dc, rgb_of(pal.edit_bg));
-        if (moldy() && ctl == g.st_remote) return backdrop_brush(dc, ctl);  // (13.143) the lobby's places lie on the picture
+        if (ctl == g.st_remote) return backdrop_brush(dc, ctl);  // (13.143) the lobby's places lie on the picture
         return reinterpret_cast<LRESULT>(g.br_edit);
     }
     const int id = GetDlgCtrlID(ctl);
@@ -2211,7 +2114,7 @@ LRESULT control_colors(UINT msg, HDC dc, HWND ctl) {
     if (id == IDC_LBL_PEER && g.peer != nullptr && !IsWindowEnabled(g.peer)) fg = pal.muted;  // "Allow only:" / "Host's IP:" while the box is off
     SetTextColor(dc, rgb_of(fg));
     SetBkColor(dc, rgb_of(pal.window));
-    if (moldy()) if (const LRESULT b = backdrop_brush(dc, ctl)) { SetBkMode(dc, TRANSPARENT); return b; }  // (13.143) a label shows the picture behind it
+    if (const LRESULT b = backdrop_brush(dc, ctl)) { SetBkMode(dc, TRANSPARENT); return b; }  // (13.143) a label shows the picture behind it
     SetBkMode(dc, OPAQUE);
     return reinterpret_cast<LRESULT>(g.br_window);
 }
@@ -2802,7 +2705,7 @@ int save_window(const wchar_t* text, std::vector<SaveLine>& lines, bool ticks, c
     g_sw.wnd = CreateWindowExW(WS_EX_DLGMODALFRAME, L"Re7mpSaveWindow", kCoopTitle, WS_POPUP | WS_CAPTION | WS_SYSMENU, pr.left + (pr.right - pr.left - W) / 2, pr.top + S(60), W, H,
                                g.hwnd, nullptr, g.inst, nullptr);
     if (!g_sw.wnd) return -1;
-    set_dark_title_bar(g_sw.wnd, dark_now());
+    set_dark_title_bar(g_sw.wnd, true);
     auto child = [&](const wchar_t* cls, const wchar_t* t, DWORD style, DWORD ex, int x, int y, int w, int hh, int id) {
         HWND c = CreateWindowExW(ex, cls, t, WS_CHILD | WS_VISIBLE | style, S(x), S(y), S(w), S(hh), g_sw.wnd, reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), g.inst, nullptr);
         SendMessageW(c, WM_SETFONT, reinterpret_cast<WPARAM>(g.font), TRUE);
@@ -6048,7 +5951,7 @@ void create_controls() {
     g_yoff = 0;
     make(L"BUTTON", L"Settings", BS_OWNERDRAW | tab, 0, ui_layout::kClientW - 12 - 30, 12, 30, 30, IDC_SETTINGS);
     g_yoff = ui_layout::kBannerH;
-    make(L"BUTTON", widen(ui_theme::theme_button_text(false)).c_str(), BS_OWNERDRAW | tab, 0, ui_layout::kClientW - 12 - 64, 7, 64, 28, IDC_THEME);
+
     HWND header_line = make(L"STATIC", L"", 0, 0, 12, 40, ui_layout::kClientW - 24, 2, IDC_HEADER_LINE);  // (12.31) 2 px, in the colour of the shown tab (control_colors)
 
     // THE STRIP (Resident Evil 7 tab): the two boxes for features that are only being PREPARED, and a short line that says so. They do nothing:
@@ -6290,7 +6193,7 @@ void create_controls() {
                          IDC_UPD_ST, IDC_DEATH_MODE, IDC_DEATH_NOTE, IDC_STRIP_NOTE, IDC_RE8_HEAD, IDC_RE8_TEXT, IDC_RE8_HINT, IDC_RE8_STATUS, IDC_RE8_UPD, IDC_RE8_NOTE, IDC_RE8_NEWS_LBL, IDC_RE8_NEWS, IDC_BR_HEAD, IDC_BR_TEXT, IDC_BR_STATUS, IDC_BR_FOUND, IDC_BR_ACT, IDC_BR_HOST, IDC_ROW_BAR, IDC_UPD_BAR,
                          IDC_BAL_TEXT, IDC_BAL_NOTE, IDC_BAL_SUM})
         anchor_id(id, A_W);
-    for (const int id : {IDC_CREDIT, IDC_GIVE_HOST, IDC_LOBBY4, IDC_INVITE, IDC_STEAM_PICK, IDC_UPD_BTN, IDC_ALPHA_BTN, IDC_THEME, IDC_SETTINGS, IDC_TAB_BIORAND, IDC_RE8_CHECK, IDC_RE8_BUG, IDC_FUT_VR_LINK, IDC_BR_USE, IDC_BR_ACT_BTN, IDC_ROW_BTN}) anchor_id(id, A_X);
+    for (const int id : {IDC_CREDIT, IDC_GIVE_HOST, IDC_LOBBY4, IDC_INVITE, IDC_STEAM_PICK, IDC_UPD_BTN, IDC_ALPHA_BTN, IDC_SETTINGS, IDC_TAB_BIORAND, IDC_RE8_CHECK, IDC_RE8_BUG, IDC_FUT_VR_LINK, IDC_BR_USE, IDC_BR_ACT_BTN, IDC_ROW_BTN}) anchor_id(id, A_X);
     for (int i = 1; i < 3; ++i) anchor_id(IDC_BR_HOST + i, A_W);  // (13.66)
     anchor_id(IDC_LOG, A_W | A_H);
     (void)header_line;
@@ -6303,9 +6206,7 @@ void show_page(int page, bool refresh) {
     if (page == kPageLog && g.page != kPageLog) g.page_before = g.page;  // where "Hide log" goes back to
     g.log_shown = page == kPageLog;
     SetDlgItemTextW(g.hwnd, IDC_LOG_BTN, g.log_shown ? L"Hide log" : L"Show log");
-    const bool was_dark = dark_now();
     g.page = page;
-    if (was_dark != dark_now()) EnumChildWindows(g.hwnd, theme_child_proc, 0);  // (13.143) drop-downs and scroll bars, for who uses the light mode
     for (const auto& it : g_items) {
         if (it.page == 0) continue;
         const bool here = it.page == page || (it.page == kPageBalBoth && (page == kPageBalPresets || page == kPageBalAdvanced || page == kPageBalBosses || page == kPageBalSupplies || page == kPageBalDlcs)) || (it.page == kPageCardBoth && (page == kPageCard || page == kPageTape || page == kPageExtras || page == kPagePics || page == kPageCard8)) || (it.page == kPageBadgesBoth && (page == kPageCard || page == kPageCard8));  // (13.55, 13.129, 13.142)
@@ -6320,7 +6221,6 @@ void show_page(int page, bool refresh) {
         update_death_ui();
     }
     show_if(IDC_UPD_BAR, false);
-    show_if(IDC_THEME, !moldy());  // (13.143) these pages are always dark
     if (page == 1 && !refresh) for (const int id : {IDC_ROW_BAR, IDC_ROW_BTN}) show_if(id, false);
     show_seed_status(g.engine.status());  // (13.66) not every control of the page has something to say now
     update_vr_link();  // (12.41) the page's own controls were all shown above; the VR Reloaded button is only for a ticked VR box
@@ -6329,7 +6229,7 @@ void show_page(int page, bool refresh) {
     InvalidateRect(GetDlgItem(g.hwnd, IDC_TAB_RE8), nullptr, TRUE);
     InvalidateRect(GetDlgItem(g.hwnd, IDC_TAB_BIORAND), nullptr, TRUE);
     InvalidateRect(GetDlgItem(g.hwnd, IDC_SETTINGS), nullptr, TRUE);
-    InvalidateRect(GetDlgItem(g.hwnd, IDC_THEME), nullptr, TRUE);  // the sun / moon pill takes the shown page's colour
+
     RedrawWindow(g.hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN);
 }
 
@@ -6721,11 +6621,6 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 case IDC_RE8_CHECK: start_re8_check(); break;
                 case IDC_RE8_BUG: on_re8_bug_button(); break;  // (13.49)
                 case IDC_RE8_AUTO: save_ini(); break;
-                case IDC_THEME:
-                    g.dark = !g.dark;
-                    apply_theme();
-                    save_ini();
-                    break;
                 case IDC_DEATH_MODE:
                 case IDC_DEATH_AUTO:
                     if (id == IDC_DEATH_AUTO || HIWORD(wp) == CBN_SELCHANGE) {

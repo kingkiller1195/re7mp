@@ -9,20 +9,10 @@ constexpr int kX = kNavW + 12, kRight = kW - 12;                    // where a p
 }  // namespace shell
 constexpr int kPageChar = 10, kPageRules = 11, kPageSaves = 12, kPageLog = 13;
 
-struct LookFonts { HFONT head = nullptr, card = nullptr, start = nullptr, nav = nullptr, tiny = nullptr, mono = nullptr, book = nullptr, book_head = nullptr; } g_lf;
+struct LookFonts { HFONT tiny = nullptr; } g_lf;
 void make_look_fonts() {
-    for (HFONT* f : {&g_lf.head, &g_lf.card, &g_lf.start, &g_lf.nav, &g_lf.tiny, &g_lf.mono, &g_lf.book, &g_lf.book_head}) if (*f) { DeleteObject(*f); *f = nullptr; }
-    const auto make_font = [](const wchar_t* face, int px, int weight, bool italic = false) {
-        return CreateFontW(-S(px), 0, 0, 0, weight, italic, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, face);
-    };
-    g_lf.head = make_font(L"Consolas", 27, FW_BOLD);
-    g_lf.card = make_font(L"Segoe Print", 15, FW_BOLD);
-    g_lf.start = make_font(L"Consolas", 23, FW_BOLD);
-    g_lf.nav = make_font(L"Segoe Print", 13, FW_BOLD);
-    g_lf.book = make_font(L"Georgia", 14, FW_NORMAL);  // Resident Evil 8's page
-    g_lf.book_head = make_font(L"Georgia", 28, FW_NORMAL);
-    g_lf.tiny = make_font(L"Segoe UI", 12, FW_NORMAL);
-    g_lf.mono = make_font(L"Consolas", 15, FW_BOLD);
+    if (g_lf.tiny) DeleteObject(g_lf.tiny);
+    g_lf.tiny = CreateFontW(-S(12), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe UI");
 }
 
 // ---- small helpers
@@ -89,8 +79,6 @@ void make_mold_fonts() {
     make(g_mf.slim, L"Bahnschrift Condensed", 14, FW_NORMAL), make(g_mf.tiny, L"Segoe UI", 12, FW_NORMAL), make(g_mf.bold, L"Segoe UI", 13, FW_SEMIBOLD);
 }
 
-bool books() { return g.page == 2; }  // Resident Evil 8: old books on a cold shelf instead of tapes
-uint32_t bar_colour() { return books() ? 0x090C11 : 0x0B0B0D; }  // the title bar; dark in both colour modes, like the shelf and the camcorder's screen
 uint32_t bar_ink() { return 0xC9C6BC; }
 
 HWND g_hot = nullptr;  // the owner-drawn button the mouse is on
@@ -118,23 +106,13 @@ Heading heading_of(int page) {
 // ---- THE BACKDROP: everything the window itself paints, kept as one picture until the size, page or look changes. The menu's buttons take what is behind them from it.
 struct Backdrop {
     int w = 0, h = 0, page = -1;
-    bool dark = false;
     HDC dc = nullptr;
     HBITMAP bmp = nullptr;
     uint32_t* px = nullptr;
     int made = 0;  // (13.143) goes up with every new picture
 } g_bd;
 
-void paint_book_backdrop(uint32_t* px, int w, int nav, int top, int head, int foot) {
-    for (int y = top; y < foot; ++y)  // cold stone
-        for (int x = 0; x < nav; ++x) {
-            const double rock = 13 * soft_noise(x / static_cast<double>(S(34)), y / static_cast<double>(S(22))) + 7 * soft_noise(x / static_cast<double>(S(7)), y / static_cast<double>(S(6)));
-            px[y * w + x] = shade(0x0F141B, rock + noise_at(x, y) / 60.0 - 8 + (x >= nav - S(2) ? -12 : 0));
-        }
-    for (int y = top; y < head; ++y)  // night, with a little snow
-        for (int x = nav; x < w; ++x) px[y * w + x] = shade(0x0C121A, 12 * soft_noise(x / static_cast<double>(S(120)), y / static_cast<double>(S(30))));
-}
-// ---- (13.17) Steam's picture of the shown game, on the right part of the heading, faded in from the left so that the title stays on plain dark
+// ---- (13.17) Steam's picture of a game, from the player's PC: behind the whole page since 13.143
 const BannerArt& banner_art(ui_theme::Game game) {
     static BannerArt art[2];
     static bool tried[2] = {false, false};
@@ -150,50 +128,12 @@ const BannerArt& banner_art(ui_theme::Game game) {
     }
     return art[i];
 }
-void paint_heading_art(uint32_t* px, int w, int nav, int top, int head) {
-    const bool re8 = books();
-    const BannerArt& art = banner_art(page_game());
-    if (!art.ok()) return;
-    const int hw = w - nav, h = head - top, aw = std::max(1, static_cast<int>(hw * 0.66)), ax = w - aw, line = std::max(2, S(3));
-    const double ratio = static_cast<double>(art.w) / aw;
-    const double from = std::clamp((re8 ? 0.13 : 0.22) * art.h - h * ratio / 2, 0.0, std::max(0.0, art.h - h * ratio));
-    for (int x = ax; x < w; ++x) {
-        const double in = std::clamp((x - ax) / (aw * 0.4), 0.0, 1.0), alpha = in * in * (3 - 2 * in);
-        const double light = (re8 ? 0.95 : 0.62) * (1.0 - 0.72 * std::clamp((x - (w - S(290))) / static_cast<double>(S(110)), 0.0, 1.0));  // darker under the words at the right
-        const int sx0 = std::clamp(static_cast<int>((x - ax) * ratio), 0, art.w - 1), sx1 = std::clamp(static_cast<int>((x + 1 - ax) * ratio), sx0 + 1, std::max(sx0 + 1, art.w));
-        for (int y = 0; y < h; ++y) {
-            const int sy0 = std::clamp(static_cast<int>(from + y * ratio), 0, art.h - 1), sy1 = std::clamp(static_cast<int>(from + (y + 1) * ratio), sy0 + 1, std::max(sy0 + 1, art.h));
-            double sum[3] = {0, 0, 0};
-            for (int sy = sy0; sy < std::min(sy1, art.h); ++sy)
-                for (int sx = sx0; sx < std::min(sx1, art.w); ++sx) {
-                    const uint32_t p = art.px[static_cast<size_t>(sy) * art.w + sx];
-                    sum[0] += (p >> 16) & 255, sum[1] += (p >> 8) & 255, sum[2] += p & 255;
-                }
-            const double n = static_cast<double>(sy1 - sy0) * (sx1 - sx0), tape = !re8 && y % line == 0 ? 0.8 : 1.0;  // on the tape: the camcorder's scan lines over it
-            uint32_t& to = px[static_cast<size_t>(top + y) * w + x];
-            uint32_t out = 0;
-            for (int i = 0; i < 3; ++i) {
-                const int s = 16 - 8 * i;
-                const double c = ((to >> s) & 255u) * (1 - alpha) + sum[i] / n * light * tape * alpha;
-                out |= static_cast<uint32_t>(std::clamp(c, 0.0, 255.0)) << s;
-            }
-            to = out;
-        }
-    }
-}
-void paint_snow(uint32_t* px, int w, int nav, int top, int head) {
-    for (int i = 0; i < (w - nav) / std::max(1, S(11)); ++i) {
-        const int x = nav + static_cast<int>((noise_at(i, 7) * 256 + noise_at(i, 11)) * static_cast<uint64_t>(w - nav - S(4)) / 65536), y = top + static_cast<int>(noise_at(i, 23) * static_cast<uint32_t>(head - top - S(6)) / 255);
-        const int r = noise_at(i, 41) > 190 ? S(2) : S(1);
-        for (int b = 0; b < r; ++b) for (int a = 0; a < r; ++a) px[(y + b) * w + x + a] = shade(px[(y + b) * w + x + a], 40 + noise_at(i, 57) / 4.0);
-    }
-}
 void paint_mold_page(int w, int h);
 const Backdrop& backdrop() {
     RECT rc{};
     GetClientRect(g.hwnd, &rc);
     const int w = std::max(1L, rc.right), h = std::max(1L, rc.bottom), page = balance_page(g.page) ? static_cast<int>(kPageBalPresets) : g.page;
-    if (g_bd.px && g_bd.w == w && g_bd.h == h && g_bd.page == page && g_bd.dark == g.dark) return g_bd;
+    if (g_bd.px && g_bd.w == w && g_bd.h == h && g_bd.page == page) return g_bd;
     if (!g_bd.px || g_bd.w != w || g_bd.h != h) {
         if (g_bd.dc) DeleteDC(g_bd.dc);
         if (g_bd.bmp) DeleteObject(g_bd.bmp);
@@ -215,34 +155,8 @@ const Backdrop& backdrop() {
         g_bd.px = static_cast<uint32_t*>(bits);
         g_bd.w = w, g_bd.h = h;
     }
-    g_bd.page = page, g_bd.dark = g.dark, ++g_bd.made;
-    if (moldy()) return paint_mold_page(w, h), g_bd;  // (13.143)
-    const ui_theme::Palette pal = pal_now();
-    const uint32_t accent = ui_theme::accent_of(pal, page_game());
-    const int nav = std::min(w, S(shell::kNavW)), top = std::min(h, S(shell::kTitleH)), head = std::min(h, S(shell::kTitleH + shell::kHeadH)), foot = std::max(head, h - S(shell::kFootH));
-    GdiFlush();
-    HDC dc = g_bd.dc;
-    fill_box(dc, 0, 0, w, h, pal.window);
-    fill_box(dc, 0, 0, w, top, bar_colour());
-    GdiFlush();
-    paint_book_backdrop(g_bd.px, w, nav, top, head, foot);  // (from here on: Resident Evil 8)
-    paint_heading_art(g_bd.px, w, nav, top, head);
-    paint_snow(g_bd.px, w, nav, top, head);
-    // the title bar's words
-    put_text(dc, g.font, bar_ink(), widen(ui_theme::app_title()) + L"  v" + widen(kReleaseVersion) + (g_demo ? L"   design preview" : L""), RECT{S(14), 0, w, top}, DT_LEFT | DT_VCENTER);
-    // the heading
-    const Heading t = heading_of(g.page);
-    const RECT hr{S(shell::kX), top, w - S(250), head - S(2)};
-    HFONT hf = g_lf.book_head;
-    put_text(dc, hf, 0xEBD9A6, t.title, hr, DT_LEFT | DT_VCENTER);
-    SIZE sz{};
-    HGDIOBJ of = SelectObject(dc, hf);
-    GetTextExtentPoint32W(dc, t.title.c_str(), static_cast<int>(t.title.size()), &sz);
-    SelectObject(dc, of);
-    put_text(dc, g.font, 0xC2BCAC, t.sub, RECT{hr.left + sz.cx + S(16), hr.top + S(5), hr.right, hr.bottom}, DT_LEFT | DT_VCENTER);
-    fill_box(dc, nav, head - S(2), w, head, accent);
-    fill_box(dc, 0, foot, w, foot + 1, pal.border);
-    GdiFlush();
+    g_bd.page = page, ++g_bd.made;
+    paint_mold_page(w, h);
     return g_bd;
 }
 void copy_backdrop(HDC to, HWND child, const RECT& rc) {  // what the page has behind this part of a control, put at the same place of `to`
@@ -270,7 +184,7 @@ void draw_buffered(HDC to, const RECT& rc, Draw draw) {
 template <class Draw>
 void draw_buffered(const DRAWITEMSTRUCT* d, Draw draw) {  // (13.143) on what the page has there: its picture, or its plain colour
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
-        if (moldy() && GetAncestor(d->hwndItem, GA_ROOT) == g.hwnd) {
+        if (GetAncestor(d->hwndItem, GA_ROOT) == g.hwnd) {
             const Backdrop& b = backdrop();
             POINT at{d->rcItem.left, d->rcItem.top};
             MapWindowPoints(d->hwndItem, g.hwnd, &at, 1);
@@ -327,31 +241,12 @@ bool is_nav(int id) {
 }
 void draw_nav(const DRAWITEMSTRUCT* d) {
     const int id = static_cast<int>(d->CtlID);
-    const bool here = nav_here(id), hot = g_hot == d->hwndItem, small_one = id == IDC_BUG || id == IDC_DISCORD;
+    const bool here = nav_here(id), small_one = id == IDC_BUG || id == IDC_DISCORD;
     wchar_t text[64] = {};
     GetWindowTextW(d->hwndItem, text, 63);
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
         copy_backdrop(dc, d->hwndItem, RECT{0, 0, w, h});
-        if (moldy()) return draw_nav_mold(dc, d, w, h, text, here, small_one);  // (13.143)
-        RECT tr{S(16), 0, w - S(6), h};
-        if (!small_one) {  // an old book, seen from its back: leather, a rounded shine, gold bands; the chosen one is pulled out
-            const int x = here ? S(12) : hot ? S(6) : 0, r = w - S(14) + x;
-            const uint32_t leather = here ? 0x5B2F2A : id == IDC_TAB_BIORAND ? 0x47171B : 0x2A323D;
-            for (int y = S(1); y < h - S(1); ++y) {
-                const double c = (y - h * 0.38) / (h * 0.62);
-                fill_box(dc, x, y, r, y + 1, shade(leather, 16 - 46 * c * c));
-            }
-            for (const int at : {x + S(9), x + S(13), r - S(15), r - S(11)}) fill_box(dc, at, S(1), at + std::max(1, S(2)), h - S(1), here ? 0xE3BC5A : 0x9C8447);
-            tr.left = x + S(24), tr.right = r - S(18);
-            put_text(dc, g_lf.book, here ? 0xFAEBC4 : 0xD8C894, text, tr, DT_LEFT | DT_VCENTER);
-        } else {
-            if (hot) fill_box(dc, 0, 0, w, h, 0x2A2620);
-            put_text(dc, g.font, 0xE6DDCB, text, tr, DT_LEFT | DT_VCENTER);
-        }
-        if ((d->itemState & ODS_FOCUS) && !(d->itemState & ODS_NOFOCUSRECT)) {
-            RECT fr{1, 1, w - 1, h - 1};
-            DrawFocusRect(dc, &fr);
-        }
+        draw_nav_mold(dc, d, w, h, text, here, small_one);  // (13.143)
     });
 }
 
@@ -360,9 +255,9 @@ void draw_bar_button(const DRAWITEMSTRUCT* d) {
     const int id = static_cast<int>(d->CtlID);
     const bool hot = g_hot == d->hwndItem;
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
-        const uint32_t face = hot ? (id == IDC_WIN_CLOSE ? 0xC42B1C : shade(bar_colour(), 32)) : bar_colour();
-        if (moldy() && !hot) copy_backdrop(dc, d->hwndItem, RECT{0, 0, w, h});
-        else fill_box(dc, 0, 0, w, h, face);
+        const uint32_t face = id == IDC_WIN_CLOSE ? 0xC42B1C : 0x2B2B2D;
+        if (hot) fill_box(dc, 0, 0, w, h, face);
+        else copy_backdrop(dc, d->hwndItem, RECT{0, 0, w, h});
         const uint32_t ink = hot && id == IDC_WIN_CLOSE ? 0xFFFFFF : bar_ink();
         const int cx = w / 2, cy = h / 2, r = S(5), pen = std::max(1, S(1));
         if (id == IDC_WIN_MIN) stroke_line(dc, cx - r, cy, cx + r, cy, pen, ink);
@@ -383,7 +278,7 @@ struct { std::wstring text; uint32_t colour = 0; ULONGLONG since = 0; } g_state;
 void draw_state(const DRAWITEMSTRUCT* d) {
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
         copy_backdrop(dc, d->hwndItem, RECT{0, 0, w, h});
-        if (moldy()) {
+        if (!winter()) {  // (the RE7 session is not that page's)
             const int words = put_ink(dc, g_mf.bold, 0xEDE8DE, g_state.text, RECT{0, 0, w, h / 2}, DT_RIGHT | DT_VCENTER), r = S(3), cx = w - words - S(11), cy = h / 4 + 1;
             draw_smooth(dc, cx - r, cy - r, 2 * r, 2 * r, kSeeThrough, [&](HDC big, int k) { fill_ellipse(big, 0, 0, 2 * r * k, 2 * r * k, g_state.colour); });
             const ULONGLONG s = g.ui_running && g_state.since ? (GetTickCount64() - g_state.since) / 1000 : 0;
@@ -408,7 +303,7 @@ void paint_mold_page(int w, int h) {  // (13.143) the backdrop of the dark look:
     const int top = S(shell::kTitleH), foot = S(shell::kTitleH + shell::kHeadH), left = S(shell::kX);
     const int wide = put_ink(dc, g_mf.head, 0xF1ECE2, t.title, RECT{left, top, w - S(260), foot - S(2)}, DT_LEFT | DT_VCENTER, S(6));
     put_ink(dc, g.font, 0xA39D91, t.sub, RECT{left + wide + S(14), top + S(8), w - S(250), foot});
-    lay_shade(dc, left, foot - S(1), w - left - S(12), std::max(1, S(1)), 0xFFFFFF, 70);
+    lay_shade(dc, left, foot - S(1), w - left - S(12), std::max(1, S(1)), winter() ? 0xE3BC5A : 0xFFFFFF, winter() ? 120 : 70);
     GdiFlush();
 }
 
@@ -480,24 +375,9 @@ std::wstring start_words() {
 }
 void draw_start(const DRAWITEMSTRUCT* d) { draw_buffered(d, [&](HDC dc, int w, int h) { draw_start_mold(dc, d, w, h); }); }  // (13.143; it is only on the Play page)
 void draw_plain_button(const DRAWITEMSTRUCT* d) {  // every other button: the system's own look is gone
-    const ui_theme::Palette pal = pal_now();
-    const bool off = (d->itemState & ODS_DISABLED) != 0, down = (d->itemState & ODS_SELECTED) != 0, hot = g_hot == d->hwndItem && !off;
-    const uint32_t face = down ? pal.border : hot ? shade(pal.panel, dark_now() ? 14 : -12) : pal.panel;
     wchar_t text[160] = {};
     GetWindowTextW(d->hwndItem, text, 159);
-    if (moldy()) return draw_buffered(d, [&](HDC dc, int w, int h) { draw_button_mold(dc, d, w, h, text, false); });  // (13.143)
-    draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
-        const int rad = S(3);
-        draw_smooth(dc, 0, 0, w, h, pal.window, [&](HDC big, int k) {
-            fill_round(big, 0, 0, w * k, h * k, 2 * rad * k, hot ? pal.accent_re7 : pal.border);
-            fill_round(big, k, k, (w - 1) * k, (h - 1) * k, 2 * rad * k, face);
-        });
-        put_text(dc, g.font, off ? pal.muted : pal.text, text, RECT{S(6), 0, w - S(6), h}, DT_CENTER | DT_VCENTER);
-        if ((d->itemState & ODS_FOCUS) && !(d->itemState & ODS_NOFOCUSRECT)) {
-            RECT fr{S(3), S(3), w - S(3), h - S(3)};
-            DrawFocusRect(dc, &fr);
-        }
-    });
+    draw_buffered(d, [&](HDC dc, int w, int h) { draw_button_mold(dc, d, w, h, text, false); });  // (13.143)
 }
 
 // ---- (13.111) THE PHOTO beside the character list, the owner: "for the character select we should have pictures for each character when you go over them". It shows the
@@ -811,6 +691,11 @@ void place_controls() {
     put(IDC_UPD_BAR, 1, kX + 84, 616, W - 84 - 320, 22, A_W);
     put(IDC_UPD_BTN, 1, R - 142, 614, 142, 28, A_X);
     put(IDC_INSTALL, 1, R - 312, 614, 162, 28, A_X);
+    // Resident Evil 8 (13.145): Start is the big one
+    for (auto& it : g_items) if (it.hw == GetDlgItem(g.hwnd, IDC_RE8_TEXT)) it.w = 664, it.anchor = 0;  // ends before the wolf's eye
+    put(IDC_RE8_INSTALL, 2, kX, 264, 200, 40);
+    put(IDC_RE8_START, 2, kX + 208, 264, 372, 40, A_W);
+    put(IDC_RE8_PAGE, 2, kX + 588, 264, W - 588, 40, A_X);
     // Character: the list is always open here; the drop-down it stands for is hidden
     put(IDC_PLAYAS, 99, kX, 114, 300, 420);
     put(g.playas_note, kPageChar, kX, 116, W, 22, A_W);
@@ -885,7 +770,6 @@ void place_controls() {
     put(IDC_WIN_CLOSE, 0, kW - 46, 0, 46, kTitleH, A_X);
     put(IDC_WIN_MAX, 0, kW - 92, 0, 46, kTitleH, A_X);
     put(IDC_WIN_MIN, 0, kW - 138, 0, 46, kTitleH, A_X);
-    put(IDC_THEME, 0, kW - 206, 5, 56, 26, A_X);
     put(IDC_STATE, 0, R - 230, kTitleH + 8, 230, kHeadH - 18, A_X);
     put(IDC_LOG_BTN, 0, kX, kH - 27, 84, 24, A_Y);
     put(IDC_LOG_LAST, 0, kX + 94, kH - 23, 390, 18, A_Y | A_W);

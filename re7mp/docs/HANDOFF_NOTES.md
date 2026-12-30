@@ -1,5 +1,16 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.145 (30 Dec 2026): the Resident Evil 8 page, winter and gold; no light mode any more
+
+NOT released. Launcher only (the script has nothing but its build number). The owner: "Do the re8 page next"; of four drawn looks D, winter and gold: "dial it back with the frost and snow for d, I like that one but is a bit much".
+
+- **The page (`winter()`):** Steam's own Resident Evil 8 picture behind all of it, the wolf's eye beside the title; a thin edge of frost and a few flakes in place of the mold; gold paint in place of red; a trace of snow on Start. New surfaces: `frost`, `gold`, `goldbrush`, `rime` (tools/mold, resources 322 to 325).
+- **Start Resident Evil 8 is the big button** now, between Install / update and Releases page. What the buttons do has not changed.
+- **No light mode any more.** This was the last page that had one: the sun and moon, `theme=` in re7mp.ini, the books, the camcorder heading and the native look of the switches are taken out of the window. A player with the light theme gets the dark look; the old line in their ini is ignored. **To tidy:** `ui_theme.hpp` still has the old palettes and theme functions, only its tests use them.
+- **Tests:** card, lobby, installer, BioRand and colours (the new palette too), the three script checks. 125 page changes: no lost GDI objects.
+- **SEEN** in the preview on real Windows at 100 %: the page at 1000 x 680 and 1700 x 1000; Play and Settings are as they were.
+- **NOT tried:** a real install or start of RE8 from this page, release notes from GitHub in the box, a PC without Steam's picture (plain dark with the frost), the Linux rows, and what 13.143 and 13.144 list.
+
 ## 13.144 (30 Dec 2026): the dark look on every page but Resident Evil 8's
 
 NOT released. Launcher only (the script has nothing but its build number). The owner, on 13.143: "Do the other pages ... Character, Balancing, Rules, Saves, Settings and BioRand the same look, unreleased".
