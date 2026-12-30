@@ -68,7 +68,7 @@ int text_wide(HDC dc, HFONT f, const std::wstring& t) {
     SelectObject(dc, of);
     return sz.cx;
 }
-struct MoldFonts { HFONT slim = nullptr, head = nullptr, rank = nullptr, name = nullptr, big = nullptr, nav = nullptr, nav_on = nullptr, start = nullptr, row = nullptr, tiny = nullptr, bold = nullptr; } g_mf;
+struct MoldFonts { HFONT slim = nullptr, small_name = nullptr, head = nullptr, rank = nullptr, name = nullptr, big = nullptr, nav = nullptr, nav_on = nullptr, start = nullptr, row = nullptr, tiny = nullptr, bold = nullptr; } g_mf;
 void make_mold_fonts() {
     const auto make = [](HFONT& f, const wchar_t* face, int px, int weight) {
         if (f) DeleteObject(f);
@@ -76,7 +76,7 @@ void make_mold_fonts() {
     };
     make(g_mf.head, L"Bahnschrift Light", 29, FW_LIGHT), make(g_mf.rank, L"Bahnschrift Light", 26, FW_LIGHT), make(g_mf.name, L"Bahnschrift", 18, FW_NORMAL), make(g_mf.big, L"Bahnschrift", 24, FW_NORMAL);
     make(g_mf.nav, L"Bahnschrift Light", 16, FW_LIGHT), make(g_mf.nav_on, L"Bahnschrift", 16, FW_NORMAL), make(g_mf.start, L"Bahnschrift", 21, FW_NORMAL), make(g_mf.row, L"Bahnschrift", 14, FW_NORMAL);
-    make(g_mf.slim, L"Bahnschrift Condensed", 14, FW_NORMAL), make(g_mf.tiny, L"Segoe UI", 12, FW_NORMAL), make(g_mf.bold, L"Segoe UI", 13, FW_SEMIBOLD);
+    make(g_mf.slim, L"Bahnschrift Condensed", 14, FW_NORMAL), make(g_mf.small_name, L"Bahnschrift SemiCondensed", 11, FW_NORMAL), make(g_mf.tiny, L"Segoe UI", 12, FW_NORMAL), make(g_mf.bold, L"Segoe UI", 13, FW_SEMIBOLD);
 }
 
 uint32_t bar_ink() { return 0xC9C6BC; }
@@ -350,9 +350,8 @@ void draw_slot(const DRAWITEMSTRUCT* d) {
     const ShownCard card = empty ? ShownCard{} : mine ? g_card.shown() : d->itemID < g_slot_cards.size() ? g_slot_cards[d->itemID] : ShownCard{};
     TapeLook t;
     t.empty = empty, t.kick = kick, t.name = name, t.state = state, t.hours = hours, t.pic = pic;
-    if (card.have && (mine || g_other_tapes)) t.t = card.tape, t.line = widen(card.tape.line);
     t.creator = mine ? g_card.creator : d->itemID < g_slot_creator.size() ? g_slot_creator[d->itemID] : 0;  // (13.133)
-    if (t.creator != kPassCreator && t.t.finish == kFinishMaster) t.t.finish = 0;
+    if (card.have && (mine || g_other_tapes)) t.t = mine ? card.tape : their_tape(card, d->itemID < g_slot_profiles.size() ? g_slot_profiles[d->itemID] : ShownProfile{}, t.creator), t.line = widen(card.tape.line);
     if (card.have) t.worn = card.worn, t.marks = card.seen, t.state = t.creator ? (state == L"Joined" ? L"" : state) : (state == L"Joined" ? L"" : state + L"  /  ") + widen(rank_name(card.rank)), t.title = widen(pass_title(t.creator));  // (13.140: the creator's on a line of its own) (13.131: "Joined" says nothing, and a sticker needs the room)
     const std::string character = mine ? own_character() : d->itemID < g_slot_profiles.size() && g_other_tapes ? g_slot_profiles[d->itemID].character : std::string();
     draw_buffered(d, [&](HDC dc, int w, int h) {
@@ -541,6 +540,7 @@ LRESULT CALLBACK shell_child_proc(HWND hw, UINT msg, WPARAM wp, LPARAM lp) {
     const bool button = lstrcmpiW(cls, L"Button") == 0, edit = lstrcmpiW(cls, L"Edit") == 0;
     if (button) {
         if (msg == WM_ERASEBKGND) return 1;
+        sticker_button(hw, msg, wp, lp);  // (13.147)
         if (msg == WM_MOUSEMOVE && g_hot != hw) {
             HWND was = g_hot;
             g_hot = hw;
@@ -708,26 +708,27 @@ void place_controls() {
     put(IDC_CARD_TAB2, kPageCardBoth, kX + 180, 114, 88, 30);
     // (13.131) the third tab
     put(IDC_CARD_TAB4, kPageCardBoth, kX + 360, 114, 88, 30);  // (13.132) the fourth
-    put(IDC_TAPE_BIG3, kPagePics, kX, 154, 244, 120);
+    put(IDC_TAPE_BIG3, kPagePics, kX - 8, 146, 244, 142);
     put(IDC_PIC_NOTE, kPagePics, kX + 260, 158, W - 260, 60, A_W);
     put(IDC_TAPE_USE3, kPagePics, kX + 260, 238, 170, 32);
     put(IDC_TAPE_SAVE3, kPagePics, kX + 438, 238, 170, 32);
     for (int i = 0; i <= static_cast<int>(pictures().size()); ++i) put(IDC_PIC + i, kPagePics, kX + (i % 9) * (W + 6) / 9, 284 + (i / 9) * 118, (W + 6) / 9 - 6, 112);
     put(IDC_CARD_TAB3, kPageCardBoth, kX + 270, 114, 88, 30);
-    put(IDC_TAPE_BIG2, kPageExtras, kX, 156, 386, 190);
-    put(IDC_EXTRA_NOTE, kPageExtras, kX + 402, 158, W - 402, 54, A_W);
-    put(IDC_FINISH_HEAD, kPageExtras, kX, 360, 300, 18);
-    for (int i = 0; i < static_cast<int>(finishes().size()); ++i) put(IDC_FINISH + i, kPageExtras, kX + i * (W + 8) / 8, 380, (W + 8) / 8 - 8, 92);  // (the eighth: the creator's)
-    put(IDC_STICKER_HEAD, kPageExtras, kX, 482, 300, 18);
-    for (int i = 0; i < static_cast<int>(stickers().size()); ++i) put(IDC_STICKER + i, kPageExtras, kX + i * (W + 6) / 10, 502, (W + 6) / 10 - 6, 86);
-    put(IDC_TAPE_USE2, kPageExtras, kX, 602, 170, 32);
-    put(IDC_TAPE_SAVE2, kPageExtras, kX + 178, 602, 170, 32);
+    // (13.147) the cassette with room round it, the finishes beside it, all the stickers under it
+    put(IDC_TAPE_BIG2, kPageExtras, kX - 8, 146, 402, 228);
+    put(IDC_EXTRA_NOTE, kPageExtras, kX + 402, 152, W - 402, 50, A_W);
+    put(IDC_FINISH_HEAD, kPageExtras, kX + 402, 208, 300, 18);
+    for (int i = 0; i < static_cast<int>(finishes().size()); ++i) put(IDC_FINISH + i, kPageExtras, kX + 402 + (i % 4) * (W - 402 + 6) / 4, 228 + (i / 4) * 72, (W - 402 + 6) / 4 - 6, 66);  // (the eighth: the creator's)
+    put(IDC_STICKER_HEAD, kPageExtras, kX, 377, W, 18, A_W);
+    for (int i = 1; i < static_cast<int>(stickers().size()); ++i) put(IDC_STICKER + i, kPageExtras, kX + (i - 1) % 11 * (W + 5) / 11, 397 + (i - 1) / 11 * 70, (W + 5) / 11 - 5, 66);
+    put(IDC_TAPE_USE2, kPageExtras, kX, 612, 170, 30);
+    put(IDC_TAPE_SAVE2, kPageExtras, kX + 178, 612, 170, 30);
     put(IDC_CARD_TOP, kPageBadgesBoth, kX, 156, W, 152, A_W);
     for (int i = kRe7Badges; i < static_cast<int>(badges().size()); ++i) { const int n = i - kRe7Badges; put(IDC_BADGE + i, kPageCard8, kX + (n % 3) * (W + 8) / 3, 318 + (n / 3) * 80, (W + 8) / 3 - 8, 74); }  // (13.142)
     for (int i = 0; i < kRe7Badges; ++i) put(IDC_BADGE + i, kPageCard, kX + (i % 4) * (W + 8) / 4, 318 + (i / 4) * 80, (W + 8) / 4 - 8, 74);
     put(IDC_CARD_HINT, kPageBadgesBoth, kX + 464, 112, W - 464, 18, A_W);
     put(IDC_CARD_NOTE, kPageBadgesBoth, kX + 464, 130, W - 464, 18, A_W);  // (13.130)
-    put(IDC_TAPE_BIG, kPageTape, kX, 156, 386, 190);
+    put(IDC_TAPE_BIG, kPageTape, kX - 8, 146, 402, 228);
     for (int row = 0; row < 4; ++row) {
         const int y = 158 + row * 40;
         put(IDC_SWATCH_LBL + row, kPageTape, kX + 402, y + 5, 56, 20);
@@ -736,12 +737,12 @@ void place_controls() {
     }
     put(IDC_SWATCH_LBL + 4, kPageTape, kX + 402, 322, 70, 20);
     put(IDC_TAPE_LINE, kPageTape, kX + 476, 318, W - 476, 26);
-    put(IDC_TAPE_HEAD, kPageTape, kX, 362, 300, 20);
-    for (int i = 0; i < static_cast<int>(kTapesMax); ++i) put(IDC_TAPE + i, kPageTape, kX - 3 + (i % 6) * 124, 384 + (i / 6) * 92, 122, 88);
-    put(IDC_TAPE_USE, kPageTape, kX, 576, 170, 32);
-    put(IDC_TAPE_SAVE, kPageTape, kX + 178, 576, 170, 32);
-    put(IDC_TAPE_DEL, kPageTape, kX + 356, 576, 110, 32);
-    put(IDC_OTHER_TAPES, kPageTape, kX, 618, 320, 22);
+    put(IDC_TAPE_HEAD, kPageTape, kX, 378, 300, 20);
+    for (int i = 0; i < static_cast<int>(kTapesMax); ++i) put(IDC_TAPE + i, kPageTape, kX - 3 + (i % 6) * 124, 400 + (i / 6) * 90, 122, 86);
+    put(IDC_TAPE_USE, kPageTape, kX, 584, 170, 30);
+    put(IDC_TAPE_SAVE, kPageTape, kX + 178, 584, 170, 30);
+    put(IDC_TAPE_DEL, kPageTape, kX + 356, 584, 110, 30);
+    put(IDC_OTHER_TAPES, kPageTape, kX, 622, 320, 22);
     put(IDC_THEIR, kPageTheir, kX, 114, W, 484, A_W);  // (13.143) the whole profile
     put(IDC_THEIR_BACK, kPageTheir, kX, 608, 110, 30);
     // Rules
@@ -863,6 +864,7 @@ Status demo_status() {
         st.lobby_cards.push_back(c);
         ShownProfile p;  // (13.143)
         if (i == 1) p.have = true, p.speedrun_s = 3 * 3600 + 2890, p.character = "jack", p.got = {{"fin", 2500, true}, {"two", 2500, true}, {"nig", 2510, true}, {"mad", 2511, true}, {"e6", 2520, false}, {"h1", 2480, false}, {"h10", 2490, false}, {"h50", 2530, false}, {"h100", 2550, false}, {"sr", 2540, true}, {"sr4", 2552, true}, {"vfin", 2554, false}};
+        if (i == 1) p.have_sticks = true, p.sticks = {{19, 110, 790, 350}, {8, 890, 620, 8}, {21, 880, 140, 12}};  // (13.147)
         if (i == 2) p.have = true, p.character = "mia", p.got = {{"h1", 2554, false}};
         st.lobby_profiles.push_back(p);
         st.lobby_minutes.push_back(i == 1 ? 312 * 60 : i == 2 ? 48 * 60 : i == 3 ? 7 * 60 : -1);

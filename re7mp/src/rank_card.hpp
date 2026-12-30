@@ -78,14 +78,18 @@ inline int rank_of(int points) {
 
 // ---- (13.131, the owner: "add special tape colours and stickers that unlock with points, maybe a cutout of characters for showing selected characters") WHAT POINTS UNLOCK. Looks only.
 // A finish lies over the plastic, a sticker is on the label. The numbers in the lists are what is saved and sent: only add at the end.
-struct Extra { const char* name; int points; };
+struct Extra { const char* name; int points; const char* badge = nullptr; };  // (13.147) badge: opened by this badge and not by points
 constexpr int kCreatorOnly = 1000000, kFinishMaster = 7;  // (13.133) with the creator's pass (creator_pass.hpp); the receiver takes it away from everybody whose pass is not good
 inline const std::vector<Extra>& finishes() {
     static const std::vector<Extra> v = {{"Plain", 0}, {"Static", 3}, {"Clear", 5}, {"Rust", 8}, {"Wood", 12}, {"Mold", 16}, {"Gold", 28}, {"Master tape", kCreatorOnly}};
     return v;
 }
 inline const std::vector<Extra>& stickers() {
-    static const std::vector<Extra> v = {{"None", 0}, {"Key", 1}, {"Bandage", 3}, {"Crow", 5}, {"Fly", 8}, {"Hand", 10}, {"Lantern", 13}, {"Saw", 16}, {"Skull", 20}, {"Crown", 28}};
+    static const std::vector<Extra> v = {{"None", 0}, {"Key", 1}, {"Bandage", 3}, {"Crow", 5}, {"Fly", 8}, {"Hand", 10}, {"Lantern", 13}, {"Saw", 16}, {"Skull", 20}, {"Crown", 28},
+        // (13.147, the owner: "more detailed and more variety of stickers, related to re7 and 8") drawn by tools/mold/stickers.js in this order
+        {"Antique coin", 2}, {"Birthday cake", 4}, {"Shears", 6}, {"Axe", 7}, {"Biohazard", 9}, {"Baker farm", 11}, {"Evidence", 3}, {"Green herb", 1}, {"Loser", 14}, {"Mold", 18}, {"Welcome", 24},
+        {"Wolf seal", 0, "vfin"}, {"Goat ward", 0, "vfin"}, {"Winter rose", 0, "vrose"}, {"Castle wine", 0, "vos"}, {"Iron hammer", 0, "vhard"}, {"Factory gear", 0, "vhard"}, {"Lei", 0, "vfin"}, {"Crystal", 0, "vos"},
+        {"Doll", 0, "vrose"}, {"Fish", 0, "vmerc"}, {"The Duke's", 0, "vmerc"}, {"Stopwatch", 0, "vmerc"}};
     return v;
 }
 // (13.132, the owner: "use pictures that you screenshot in the game", "do it for every model that we let them use as a character so they can use it as a reward") A photo of each character, taken in front of the
@@ -104,13 +108,51 @@ inline int picture_at(const std::string& key) {
 inline bool picture_open(const std::string& key, int points) { const int i = picture_at(key); return key.empty() || (i >= 0 && points >= pictures()[static_cast<size_t>(i)].points); }
 inline bool extra_open(const std::vector<Extra>& list, int i, int points) { return i >= 0 && i < static_cast<int>(list.size()) && points >= list[static_cast<size_t>(i)].points; }
 
+// ---- (13.147) A STICKER ON A CASSETTE: which one, where its middle is (in thousandths of the cassette's width and height) and how far it is turned (degrees)
+constexpr size_t kSticksMax = 3;
+struct Stick {
+    int id = 0, x = 500, y = 500, turn = 0;
+    bool operator==(const Stick& o) const { return id == o.id && x == o.x && y == o.y && turn == o.turn; }
+};
+inline Stick clean_stick(int id, int x, int y, int turn) { return {id, std::clamp(x, 40, 960), std::clamp(y, 60, 940), ((turn % 360) + 360) % 360}; }
+inline Stick old_stick(int id) { return {id, 885, 640, 12}; }  // the one sticker of a tape before 13.147
+template <class Has>
+bool sticker_open(int i, int points, Has has_badge) {  // points: a creator's are enough for everything
+    if (i <= 0 || i >= static_cast<int>(stickers().size())) return false;
+    const Extra& e = stickers()[static_cast<size_t>(i)];
+    return points >= kCreatorOnly - 1 || (e.badge ? has_badge(std::string(e.badge)) : points >= e.points);
+}
+inline std::string sticks_code(const std::vector<Stick>& v) {  // eight digits of base 36 for each: number, x, y, turn
+    static const char kDigits[] = "0123456789abcdefghijklmnopqrstuvwxyz";
+    std::string s;
+    for (size_t i = 0; i < v.size() && i < kSticksMax; ++i) for (const int n : {v[i].id, v[i].x, v[i].y, v[i].turn}) s += kDigits[std::clamp(n, 0, 1295) / 36], s += kDigits[std::clamp(n, 0, 1295) % 36];
+    return s;
+}
+inline bool parse_sticks_code(const std::string& s, std::vector<Stick>& out) {
+    if (s.size() % 8 != 0 || s.size() > 8 * kSticksMax) return false;
+    std::vector<Stick> v;
+    for (size_t at = 0; at < s.size(); at += 8) {
+        int n[4] = {};
+        for (int i = 0; i < 8; ++i) {
+            const char c = s[at + static_cast<size_t>(i)];
+            const int d = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'z' ? c - 'a' + 10 : -1;
+            if (d < 0) return false;
+            n[i / 2] = n[i / 2] * 36 + d;
+        }
+        if (n[0] > 0 && n[0] < static_cast<int>(stickers().size())) v.push_back(clean_stick(n[0], n[1], n[2], n[3]));  // (one of a newer launcher is left out)
+    }
+    out = v;
+    return true;
+}
+
 // ---- a cassette
 struct Tape {
     uint32_t body = 0x0A0A0C, label = 0xEFE7D0, stripe = 0xF0982E, reel = 0x5A3F2C;  // (the plain tape everybody had before)
     std::string line;
-    int finish = 0, sticker = 0;  // (13.131)
-    std::string pic;              // (13.132) the picture between the reels, "" = none
-    bool operator==(const Tape& o) const { return body == o.body && label == o.label && stripe == o.stripe && reel == o.reel && line == o.line && finish == o.finish && sticker == o.sticker && pic == o.pic; }
+    int finish = 0, sticker = 0;  // (13.131) sticker: only for launchers before 13.147 (RankCard::shown, the file); here it is `sticks`
+    std::string pic;              // (13.132) the picture on it, "" = none
+    std::vector<Stick> sticks;    // (13.147)
+    bool operator==(const Tape& o) const { return body == o.body && label == o.label && stripe == o.stripe && reel == o.reel && line == o.line && finish == o.finish && sticker == o.sticker && pic == o.pic && sticks == o.sticks; }
     bool operator!=(const Tape& o) const { return !(*this == o); }
 };
 inline std::string tape_colours(const Tape& t) {
@@ -235,11 +277,27 @@ struct ShownProfile {
     int speedrun_s = 0;
     std::string character;  // a key of character.hpp, "auto" or ""
     std::vector<Got> got;
+    bool have_sticks = false;  // (13.147) they come in a message of their own (kMsgSticks): 13.143 to 13.146 would throw away the whole profile for something new at its end
+    std::vector<Stick> sticks;
     const Got* find(const std::string& k) const { for (const auto& g : got) if (g.key == k) return &g; return nullptr; }
     int points() const { int p = 0; for (const auto& g : got) if (const int i = badge_at(g.key); i >= 0) p += badges()[static_cast<size_t>(i)].metal == 3 ? 4 : badges()[static_cast<size_t>(i)].metal; return p; }
-    bool operator==(const ShownProfile& o) const { return have == o.have && speedrun_s == o.speedrun_s && character == o.character && got == o.got; }
+    bool operator==(const ShownProfile& o) const { return have == o.have && speedrun_s == o.speedrun_s && character == o.character && got == o.got && have_sticks == o.have_sticks && sticks == o.sticks; }
     bool operator!=(const ShownProfile& o) const { return !(*this == o); }
 };
+// "stk|1|<id>|<eight digits for each sticker>"
+constexpr uint16_t kMsgSticks = 65013;
+inline std::string sticks_text(uint64_t id, const std::vector<Stick>& v) { return "stk|1|" + std::to_string(id) + "|" + sticks_code(v); }
+inline bool parse_sticks(const std::string& s, uint64_t& id, std::vector<Stick>& out) {
+    if (s.size() > kMaxPayloadBytes || s.compare(0, 6, "stk|1|") != 0) return false;
+    const size_t bar = s.find('|', 6);
+    return bar != std::string::npos && lobby_parse_u64(s.substr(6, bar - 6), id) && id != 0 && parse_sticks_code(s.substr(bar + 1), out);
+}
+// What of it they may wear, by the badges and points of the same profile
+inline std::vector<Stick> worn_sticks(const ShownProfile& p, bool creator) {
+    std::vector<Stick> v;
+    for (const auto& k : p.sticks) if (sticker_open(k.id, creator ? kCreatorOnly : p.points(), [&](const std::string& b) { return p.find(b) != nullptr; })) v.push_back(k);
+    return v;
+}
 inline bool plain_key(const std::string& k) { return k.size() <= 20 && std::all_of(k.begin(), k.end(), [](char c) { return (c >= 'a' && c <= 'z') || c == '_'; }); }
 inline std::string profile_text(uint64_t id, const ShownProfile& p) {
     static const char kDigits[] = "0123456789abcdefghijklmnopqrstuvwxyz";
@@ -560,10 +618,12 @@ struct RankCard {
         for (const auto& k : can_confirm()) if (earned.count(k) && !confirmed.count(k)) o.push_back(k);
         return o;
     }
+    bool may_wear(int i) const { return sticker_open(i, reach(), [&](const std::string& b) { return earned.count(b) != 0; }); }  // (13.147)
     ShownProfile profile(const std::string& character) const {  // (13.143) in the order of badges()
         ShownProfile p;
         p.have = true, p.speedrun_s = speedrun_s > 0 ? static_cast<int>(speedrun_s) : 0, p.character = character;
         for (const auto& b : badges()) if (const auto it = earned.find(b.key); it != earned.end()) p.got.push_back({b.key, day_number(it->second), confirmed.count(b.key) != 0});
+        p.have_sticks = true, p.sticks = shown().tape.sticks;
         return p;
     }
     ShownCard shown() const {
@@ -572,7 +632,12 @@ struct RankCard {
         for (const auto& k : worn) if (confirmed.count(k)) c.seen.push_back(k);
         c.tape.line = clean_tape_line(tape.line);
         if (!extra_open(finishes(), tape.finish, reach())) c.tape.finish = 0;  // (13.131)
-        if (!extra_open(stickers(), tape.sticker, reach())) c.tape.sticker = 0;
+        c.tape.sticks.clear();  // (13.147)
+        for (const auto& k : tape.sticks) if (c.tape.sticks.size() < kSticksMax && may_wear(k.id)) c.tape.sticks.push_back(k);
+        if (!tape.sticks.empty()) {  // an older launcher shows one, of the ten it knows
+            c.tape.sticker = 0;
+            for (const auto& k : c.tape.sticks) if (k.id <= 9 && !c.tape.sticker) c.tape.sticker = k.id;
+        } else if (!may_wear(tape.sticker)) c.tape.sticker = 0;
         if (creator) c.rank = kRanks - 1;
         if (!picture_open(tape.pic, reach())) c.tape.pic.clear();
         return c;
@@ -631,7 +696,8 @@ inline std::string card_sum(const std::string& body) {
     return sha256_hex(reinterpret_cast<const uint8_t*>(s.data()), s.size());
 }
 inline std::string card_file_text(const RankCard& c) {
-    const auto tape = [](const Tape& t) { return "[\"" + tape_colours(t) + "\"," + card_quote(clean_tape_line(t.line)) + "," + std::to_string(t.finish) + "," + std::to_string(t.sticker) + "," + card_quote(t.pic) + "]"; };
+    const auto first_old = [](const Tape& t) { for (const auto& k : t.sticks) if (k.id <= 9) return k.id; return t.sticks.empty() ? t.sticker : 0; };
+    const auto tape = [&](const Tape& t) { return "[\"" + tape_colours(t) + "\"," + card_quote(clean_tape_line(t.line)) + "," + std::to_string(t.finish) + "," + std::to_string(first_old(t)) + "," + card_quote(t.pic) + "]"; };
     std::string b = "{\"v\":1,\"earned\":{";
     bool first = true;
     for (const auto& e : c.earned) b += (first ? "" : ",") + card_quote(e.first) + ":" + card_quote(e.second), first = false;
@@ -652,6 +718,9 @@ inline std::string card_file_text(const RankCard& c) {
     }
     b += "},\"tape\":" + tape(c.tape) + ",\"saved\":[";
     for (size_t i = 0; i < c.saved.size(); ++i) b += (i ? "," : "") + tape(c.saved[i]);
+    const auto places = [](const Tape& t) { return card_quote(sticks_code(t.sticks.empty() && t.sticker > 0 ? std::vector<Stick>{old_stick(t.sticker)} : t.sticks)); };
+    b += "],\"sticks\":[" + places(c.tape);  // (13.147) beside the tapes, not in them: an older launcher would drop a tape with something new in it
+    for (const auto& t : c.saved) b += "," + places(t);
     b += "]}";
     return "{\"about\":\"Molded Together Launcher: your rank card and cassettes. Edited by hand it is not used.\",\"sum\":\"" + card_sum(b) + "\",\n\"card\":" + b + "}\n";
 }
@@ -685,7 +754,18 @@ inline bool parse_card_file(const std::string& text, RankCard& out) {
         for (size_t i = 0; i < 3; ++i) r.re8[kv.first][i] = std::max(0.0, kv.second.arr[i].num);
     }
     if (const auto* t = c->get("tape")) tape(*t, r.tape);
-    if (const auto* s = c->get("saved")) for (const auto& t : s->arr) if (Tape x; r.saved.size() < kTapesMax && tape(t, x)) r.saved.push_back(x);
+    const auto* put = c->get("sticks");  // (13.147) the first: of the tape in use, then of the saved ones; none: a file from before, with one sticker
+    const auto stick_on = [&](Tape& t, size_t at) {
+        if (put && put->type == T::Arr && at < put->arr.size()) parse_sticks_code(put->arr[at].str, t.sticks);
+        else if (t.sticker > 0) t.sticks = {old_stick(t.sticker)};
+        t.sticker = 0;
+    };
+    stick_on(r.tape, 0);
+    size_t nth = 0;
+    if (const auto* s = c->get("saved")) for (const auto& t : s->arr) {
+        ++nth;
+        if (Tape x; r.saved.size() < kTapesMax && tape(t, x)) stick_on(x, nth), r.saved.push_back(x);
+    }
     out = r;
     return true;
 }

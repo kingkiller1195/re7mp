@@ -64,10 +64,10 @@ void card_start() {  // after re7mp.ini was read
     }
     if (g_demo && how == CardLoad::New) {  // only to look at
         g_card.round = 17, g_card.speedrun_s = 5 * 3600 + 760, g_card.together_s = 23 * 3600, g_card.old_speedruns = true;
-        for (const char* k : {"fin", "two", "nig", "e6", "e11", "e16", "h1", "h10", "sr"}) g_card.earned[k] = "2026-12-29";
+        for (const char* k : {"fin", "two", "nig", "e6", "e11", "e16", "h1", "h10", "sr", "vhard"}) g_card.earned[k] = "2026-12-29";
         g_card.confirmed = {"fin", "two", "nig"};
         for (const char* k : {"nig", "e16", "h10"}) g_card.toggle(k);
-        g_card.tape = {0x1B2A24, 0xE4EFD8, 0x3E9B63, 0x8B3A2E, "do not rewind", 4, 5, "jack"};
+        g_card.tape = {0x1B2A24, 0xE4EFD8, 0x3E9B63, 0x8B3A2E, "do not rewind", 0, 0, "", {{16, 120, 790, 335}, {3, 885, 600, 12}, {25, 880, 130, 10}}};
         g_card.saved = {g_card.tape, {0x5A1D1D, 0xF3E3C4, 0xD61F26, 0x20201F, "red one"}, {0xE8E2D0, 0x2C3350, 0xF2C230, 0x6B7FC4, "Lucas"}, Tape{}};
     }
     g_draft = g_card.tape;
@@ -165,94 +165,37 @@ struct TapeLook {
     std::vector<std::string> worn;
     int creator = 0;                 // (13.133) a gold star before the name
     std::vector<std::string> marks;  // (13.130) which of them were witnessed
-    double turn = 0.4;
     const SteamFriendInfo* pic = nullptr;
 };
-// A cassette, w x h pixels: the label, and the window with the two reels under it. u = pixels for one of its units (a tape in the lobby: one logical pixel); what is taller than kSlotsH goes to both halves.
-void draw_tape(HDC dc, int x, int y, int cw, int ch, uint32_t behind, double u, const TapeLook& f) {
-    const ui_theme::Palette pal = pal_now();
-    const auto Z = [&](double v) { return static_cast<int>(std::lround(v * u)); };
-    const int more = std::max(0, ch - Z(ui_layout::kSlotsH - 2)), four = !f.title.empty() && !f.line.empty() && !f.state.empty(), low = Z(four ? 82 : 78) + more / 2;  // four lines: a little closer, on a label a little longer
-    const uint32_t body = f.empty ? pal.window : finish_base(f.t.finish, f.t.body, behind), label = f.empty ? pal.panel : f.t.label, ink = f.empty ? pal.muted : ink_on(label), on_body = ink_on(body);
-    const int cx = cw / 2 - (f.kick ? Z(28) : 0), rr = Z(14) + more / 7, reel = Z(!f.kick ? 34 : f.t.pic.empty() ? 27 : 30) + more / 7, half = reel + rr + Z(9), hh = rr + Z(3), ry = ch - Z(10) - hh;
-    const uint32_t glass = f.empty ? pal.panel : mix_colour(body, on_body, 30);
-    draw_smooth(dc, x, y, cw, ch, behind, [&](HDC big, int k) {
-        fill_round(big, 0, 0, cw * k, ch * k, Z(12) * k, f.empty ? pal.border : mix_colour(body, on_body, 64));
-        fill_round(big, k, k, (cw - 1) * k, (ch - 1) * k, Z(12) * k, body);
-        if (!f.empty) paint_finish(big, f.t.finish, cw * k, ch * k, k, u, body);  // (13.131)
-        fill_round(big, Z(10) * k, Z(9) * k, (cw - Z(10)) * k, low * k, Z(6) * k, label);
-        if (!f.empty) fill_box(big, Z(10) * k, Z(14) * k, (cw - Z(10)) * k, Z(18) * k, f.t.stripe);
-        if (!f.empty) for (int at = Z(80); at < low - Z(6); at += Z(14)) fill_box(big, Z(18) * k, at * k, (cw - Z(18)) * k, at * k + k, mix_colour(label, ink, 36));  // the label's empty lines
-        fill_round(big, (cx - half) * k, (ry - hh) * k, (cx + half) * k, (ry + hh) * k, Z(8) * k, glass);
-        for (const int side : {-1, 1}) {
-            const int rx = (cx + side * reel) * k, at = ry * k, r = rr * k;
-            fill_ellipse(big, rx - r, at - r, rx + r, at + r, f.empty ? pal.window : f.t.reel);
-            fill_ellipse(big, rx - r / 2, at - r / 2, rx + r / 2, at + r / 2, f.empty ? pal.panel : 0xE9E4D6);
-            if (!f.empty) for (int i = 0; i < 3; ++i) {
-                const double a = f.turn + i * 2.0944;
-                stroke_line(big, rx, at, rx + static_cast<int>(std::cos(a) * r * 0.42), at + static_cast<int>(std::sin(a) * r * 0.42), std::max(1, Z(2)) * k, 0x26262B);
-            }
-        }
-    });
-    if (!f.empty && !f.t.pic.empty()) {  // (13.132) small and sharp: not drawn enlarged as the shapes are
-        const int side = std::min(2 * (reel - rr) - Z(2), 2 * hh);
-        draw_picture(dc, x + cx - side / 2, y + ry + hh - side, side, f.t.pic);
-    }
-    const SizedFont card(L"Segoe Print", 15 * u, FW_BOLD), tiny(L"Segoe UI", 12 * u, FW_NORMAL);
-    int left = x + Z(18), right = x + cw - Z(14);
-    if (f.pic && cw > Z(200)) {
-        draw_avatar(dc, RECT{left, y + Z(24), left + Z(38), y + Z(62)}, f.pic, f.name);
-        left += Z(46);
-    }
-    if (!f.empty && f.t.sticker) draw_sticker(dc, right - Z(27), y + Z(44), Z(31), f.t.sticker, label);  // (13.131)
-    const int text_end = !f.empty && f.t.sticker ? right - Z(29) : right;
-    if (f.creator) {
-        draw_star(dc, left, y + Z(four ? 20 : 22), Z(18), label);
-        left += Z(22);
-    }
-    int medals = right;
-    for (auto it = f.worn.rbegin(); it != f.worn.rend(); ++it) medals -= Z(21), draw_medal(dc, medals, y + Z(21), Z(20), badge_at(*it), true, label, std::find(f.marks.begin(), f.marks.end(), *it) != f.marks.end());
-    put_text(dc, card.f, f.empty ? pal.muted : ink, f.name, RECT{left, y + Z(four ? 15 : 18), medals - Z(2), y + Z(four ? 39 : 43)}, DT_LEFT | DT_VCENTER);
-    const uint32_t soft = f.empty ? pal.muted : mix_colour(ink, label, 50);
-    int row = four ? 36 : 42;
-    const int step = four ? 14 : 16;
-    const auto one_line = [&](const std::wstring& t, uint32_t c, HFONT with) {
-        if (t.empty()) return;
-        put_text(dc, with, c, t, RECT{left, y + Z(row), text_end, y + Z(row + step + 1)}, DT_LEFT | DT_VCENTER);
-        row += step;
-    };
-    one_line(f.line, ink, tiny.f);
-    one_line(f.state, soft, tiny.f);
-    if (!f.title.empty()) {
-        const SizedFont bold(L"Segoe UI", 12 * u, FW_BOLD);
-        one_line(f.title, ink == ink_on(0xFFFFFF) ? 0x8A5A00 : 0xE9BA3C, bold.f);
-    }
-    const uint32_t beside = mix_colour(on_body, body, 70);
-    if (!f.hours.empty() && !f.kick) put_text(dc, tiny.f, beside, f.hours, RECT{x + cx + half + Z(6), y + ry - Z(10), x + cw - Z(12), y + ry + Z(10)}, DT_LEFT | DT_VCENTER);
-    if (!f.hours.empty() && f.kick && cw > Z(250)) put_text(dc, tiny.f, beside, f.hours, RECT{x + Z(14), y + ry - Z(10), x + cx - half - Z(6), y + ry + Z(10)}, DT_LEFT | DT_VCENTER);
-}
-
 #include "gui_mold.inl"
-
 std::wstring hours_words(int minutes) { return minutes < 0 ? L"not known" : minutes < 60 ? std::to_wstring(minutes) + L" min" : std::to_wstring(minutes / 60) + L" h"; }
 std::wstring my_name_shown() { std::wstring n = widen(my_name());  // (13.134: over Steam the Steam name)
     return n.empty() ? L"You" : n; }
+void redraw_card();
+#include "gui_tape.inl"
 
-// (13.143) my card: the photo with the rank's mold, the rank, the numbers
+// (13.147) Another player's cassette as it may be shown: their stickers with the places, or the one an older launcher sends
+Tape their_tape(const ShownCard& c, const ShownProfile& p, int creator) {
+    Tape t = c.tape;
+    if (creator != kPassCreator && t.finish == kFinishMaster) t.finish = 0;
+    t.sticks = p.have_sticks ? worn_sticks(p, creator != 0) : t.sticker ? std::vector<Stick>{old_stick(t.sticker)} : std::vector<Stick>{};
+    t.sticker = 0;
+    return t;
+}
+CassetteLook my_cassette(const Tape& t) {
+    CassetteLook f;
+    f.t = t, f.name = my_name_shown(), f.line = widen(t.line), f.creator = g_card.creator, f.rank = widen(g_card.creator ? pass_title(g_card.creator) : rank_name(rank_of(g_card.points())));
+    f.character = own_character(), f.worn = g_card.worn, f.marks = g_card.shown().seen;
+    return f;
+}
+
+// (13.147) my card: the cassette as the others see it, the rank, the numbers
 void draw_card_top(const DRAWITEMSTRUCT* d) {
     if (g_re7_minutes == -2) g_re7_minutes = g_demo ? 313 * 60 : my_re7_minutes();
     draw_buffered(d, [&](HDC dc, int w, int) {
         const ShownCard my = g_card.shown();
-        const int points = g_card.points(), rank = rank_of(points), pw = S(292), ph = S(150), band = S(my.tape.finish ? 8 : 4), foot = ph - band;
-        lay(dc, 0, 0, player_photo(photo_key(my.tape, own_character()), pw, ph, my.rank, 42));
-        draw_band(dc, 0, foot, pw, band, my.tape);
-        int left = S(13);
-        if (g_card.creator) draw_star(dc, left, foot - S(50), S(20), kSeeThrough), left += S(26);
-        int medals = pw - S(8);
-        for (auto it = my.worn.rbegin(); it != my.worn.rend(); ++it) medals -= S(36), draw_medal(dc, medals, foot - S(41), S(34), badge_at(*it), true, kSeeThrough, my.marked(*it));
-        put_ink(dc, g_mf.big, 0xF1ECE2, my_name_shown(), RECT{left, foot - S(56), pw - S(8), foot - S(26)}, DT_LEFT | DT_VCENTER, 1);
-        put_ink(dc, g.font, 0xCBC4B6, widen(my.tape.line), RECT{S(13), foot - S(28), medals - S(4), foot - S(8)});
-        if (my.tape.sticker) draw_sticker(dc, pw - S(44), S(8), S(36), my.tape.sticker, kSeeThrough);
+        const int points = g_card.points(), rank = rank_of(points), pw = S(272);
+        draw_cassette(dc, S(4), 0, S(264), my_cassette(my.tape));
         const int x = pw + S(20);
         put_ink(dc, g_mf.rank, g_card.creator ? kGold : 0xF1ECE2, g_card.creator ? widen(pass_title(g_card.creator)) : widen(rank_name(rank)), RECT{x, 0, w, S(34)}, DT_LEFT | DT_VCENTER, S(2));
         put_ink(dc, g.font, kMoldSoft, points_words(points, rank), RECT{x, S(35), w, S(53)});
@@ -299,27 +242,24 @@ void draw_swatch(const DRAWITEMSTRUCT* d, int i) {
     });
 }
 void draw_big_tape(const DRAWITEMSTRUCT* d) {
-    const ui_theme::Palette pal = pal_now();
-    draw_buffered(d, [&](HDC dc, int w, int h) {
-        TapeLook t;
-        t.t = g_draft, t.name = my_name_shown(), t.line = widen(g_draft.line), t.creator = g_card.creator, t.state = g_card.creator ? widen(pass_title(g_card.creator)) : widen(rank_name(rank_of(g_card.points()))), t.worn = g_card.worn, t.marks = g_card.shown().seen;
-        draw_tape(dc, 0, 0, w, h, kSeeThrough, static_cast<double>(h) / ui_layout::kSlotsH, t);
+    draw_buffered(d, [&](HDC dc, int, int) {
+        const RECT r = big_tape_rect(d->hwndItem);
+        CassetteLook f = my_cassette(g_draft);
+        if (d->CtlID == IDC_TAPE_BIG2 && g_stick.over) f.t.sticks.push_back(g_stick.ghost);  // (13.147) one that comes from the list
+        draw_cassette(dc, r.left, r.top, r.right - r.left, f);
     });
 }
 void draw_saved_tape(const DRAWITEMSTRUCT* d, int i) {
     const ui_theme::Palette pal = pal_now();
     draw_buffered(d, [&](HDC dc, int w, int h) {
-        const int e = S(3);
-        TapeLook t;
-        t.empty = i >= static_cast<int>(g_card.saved.size());
-        if (!t.empty) {
-            t.t = g_card.saved[static_cast<size_t>(i)];
-            t.name = widen(t.t.line);
-            t.state = t.t == g_card.tape ? L"in use" : L"";
-        }
-        const bool sel = i == g_tape_sel && !t.empty;
-        if (sel || g_hot == d->hwndItem) draw_smooth(dc, 0, 0, w, h, kSeeThrough, [&](HDC big, int k) { fill_round(big, 0, 0, w * k, h * k, S(12) * k, sel ? pal.accent_re7 : pal.border); });
-        draw_tape(dc, e, e, w - 2 * e, h - 2 * e, sel ? pal.accent_re7 : g_hot == d->hwndItem ? pal.border : kSeeThrough, static_cast<double>(h - 2 * e) / (ui_layout::kSlotsH - 2), t);
+        const bool empty = i >= static_cast<int>(g_card.saved.size()), sel = i == g_tape_sel && !empty;
+        const int tw = w - S(12), tx = S(6), ty = S(5);
+        if (sel || (g_hot == d->hwndItem && !empty)) draw_smooth(dc, 0, 0, w, h, kSeeThrough, [&](HDC big, int k) { fill_round(big, 0, 0, w * k, h * k, S(8) * k, sel ? pal.accent_re7 : pal.border), fill_round(big, S(2) * k, S(2) * k, (w - S(2)) * k, (h - S(2)) * k, S(7) * k, pal.window); });
+        if (empty) return lay(dc, tx, ty, tape_body(Tape{}, tw), 60);  // a place for one more
+        const Tape& t = g_card.saved[static_cast<size_t>(i)];
+        lay(dc, tx, ty, tape_body(t, tw));
+        for (const auto& k : t.sticks) draw_sticker(dc, tx + k.x * tw / 1000.0, ty + k.y * tape_high(tw) / 1000.0, static_cast<int>(kStickSize * tw / kTapeW), k.id, k.turn);
+        put_ink(dc, g_mf.tiny, sel ? kMoldInk : 0xCBC4B6, t == g_card.tape ? L"in use" : t.line.empty() ? L"no line" : widen(t.line), RECT{S(4), h - S(19), w - S(4), h - S(2)}, DT_CENTER | DT_VCENTER);
     });
 }
 // (13.143, the owner: "being able to see all of someones profile details like how many hours on re7, rank and what achievements they have") ANOTHER PLAYER: the photo, the numbers, the rank and every achievement
@@ -327,84 +267,71 @@ void draw_their_card(const DRAWITEMSTRUCT* d) {
     draw_buffered(d, [&](HDC dc, int w, int h) {
         const ShownCard& c = g_their;
         const ShownProfile& p = g_their_all;
-        const int pw = S(226), ph = S(318), band = S(c.tape.finish ? 9 : 5), foot = ph - band;
-        lay(dc, 0, 0, player_photo(photo_key(c.tape, p.character), pw, ph, c.have ? c.rank : 0, 54));
-        draw_band(dc, 0, foot, pw, band, c.tape);
-        int y = foot - S(c.worn.empty() ? 52 : 94), left = S(14);
-        if (g_their_creator) draw_star(dc, left, y + S(5), S(20), kSeeThrough), left += S(26);
-        put_ink(dc, g_mf.big, 0xF1ECE2, g_their_name, RECT{left, y, pw - S(8), y + S(30)}, DT_LEFT | DT_VCENTER, 1);
-        put_ink(dc, g.font, 0xCBC4B6, widen(c.tape.line), RECT{S(14), y + S(28), pw - S(8), y + S(46)});
-        left = S(11);
-        for (const auto& k : c.worn) draw_medal(dc, left, foot - S(46), S(40), badge_at(k), true, kSeeThrough, c.marked(k)), left += S(44);
-        if (c.tape.sticker) draw_sticker(dc, pw - S(50), S(9), S(41), c.tape.sticker, kSeeThrough);
+        const int pw = S(386), x = pw + S(28);
         std::wstring who = p.have && !p.character.empty() ? L"" : L"not known";
-        if (who.empty()) for (const auto& x : character_choices()) if (p.character == x.key) { who = widen(x.label); if (const size_t cut = who.find(L" ("); cut != std::wstring::npos) who.resize(cut); }
+        if (who.empty()) for (const auto& k : character_choices()) if (p.character == k.key) { who = widen(k.label); if (const size_t cut = who.find(L" ("); cut != std::wstring::npos) who.resize(cut); }
+        const std::wstring title = g_their_creator ? widen(pass_title(g_their_creator)) : c.have ? widen(rank_name(c.rank)) : std::wstring();
+        CassetteLook f;  // (13.147) their cassette is their card
+        f.t = c.tape, f.name = g_their_name, f.line = widen(c.tape.line), f.rank = title, f.character = p.character, f.worn = c.worn, f.marks = c.seen, f.creator = g_their_creator;
+        draw_cassette(dc, 0, 0, pw - S(6), f);
+        put_ink(dc, g_mf.rank, g_their_creator ? kGold : 0xF1ECE2, !c.have ? L"No rank card" : g_their_creator ? std::wstring(g_their_creator == kPassRe8 ? L"Creator of RE8 co-op" : L"Creator of the mod") : title, RECT{x, 0, w, S(34)}, DT_LEFT | DT_VCENTER, S(2));
+        const int points = p.points();
+        if (p.have) put_ink(dc, g.font, kMoldSoft, points_words(points, rank_of(points)), RECT{x, S(35), w, S(53)}), draw_rank_bar(dc, x, S(57), w - x, points, rank_of(points));
         const std::pair<std::wstring, std::wstring> rows[] = {{L"On RE7", hours_words(g_their_minutes)}, {L"Played together", c.have ? hours_words(c.minutes) : L"not known"},
             {L"Endless Nightmare", !c.have ? L"not known" : c.round ? L"round " + std::to_wstring(c.round) : L"not yet"}, {L"Best speedrun", p.have ? clock_words(p.speedrun_s) : L"not known"}, {L"Character", who}};
         for (int i = 0; i < 5; ++i) {
-            const int ry = ph + S(14) + i * S(29);
-            put_ink(dc, g.font, 0xA39D91, rows[i].first, RECT{0, ry, pw, ry + S(22)});
-            put_ink(dc, g_mf.bold, 0xEDE8DE, rows[i].second, RECT{0, ry, pw, ry + S(22)}, DT_RIGHT | DT_VCENTER);
-            if (i < 4) lay_shade(dc, 0, ry + S(25), pw, 1, 0xFFFFFF, 26);
+            const int ry = S(75) + i * S(27);
+            put_ink(dc, g.font, 0xA39D91, rows[i].first, RECT{x, ry, w, ry + S(21)});
+            put_ink(dc, g_mf.bold, 0xEDE8DE, rows[i].second, RECT{x, ry, w, ry + S(21)}, DT_RIGHT | DT_VCENTER);
+            if (i < 4) lay_shade(dc, x, ry + S(23), w - x, 1, 0xFFFFFF, 26);
         }
-        const int x = pw + S(24);
-        if (!c.have) {
-            put_ink(dc, g_mf.rank, 0xF1ECE2, L"No rank card", RECT{x, 0, w, S(34)}, DT_LEFT | DT_VCENTER, S(2));
-            put_lines(dc, g.font, kMoldSoft, L"No rank card came from this player. Their launcher may be older than build 13.129, or they are not connected yet.", RECT{x, S(40), w, h});
-            return;
-        }
-        put_ink(dc, g_mf.rank, g_their_creator ? kGold : 0xF1ECE2, g_their_creator ? std::wstring(g_their_creator == kPassRe8 ? L"Creator of RE8 co-op" : L"Creator of the mod") : widen(rank_name(c.rank)), RECT{x, 0, w, S(34)}, DT_LEFT | DT_VCENTER, S(2));
+        const int head = S(222);
         if (!p.have) {
-            put_lines(dc, g.font, kMoldSoft, L"This player's launcher is older than build 13.143: it shows the badges they wear, but not all of their achievements.", RECT{x, S(40), w, h});
+            put_lines(dc, g.font, kMoldSoft, c.have ? L"This player's launcher is older than build 13.143: it shows the badges they wear, but not all of their achievements." : L"No rank card came from this player. Their launcher may be older than build 13.129, or they are not connected yet.", RECT{0, head + S(10), w, h});
             return;
         }
-        const int points = p.points();
-        put_ink(dc, g.font, kMoldSoft, points_words(points, rank_of(points)), RECT{x, S(35), w, S(53)});
-        draw_rank_bar(dc, x, S(57), w - x, points, rank_of(points));
-        put_ink(dc, g_mf.name, 0xF1ECE2, L"Achievements", RECT{x, S(75), w, S(99)}, DT_LEFT | DT_VCENTER, 1);
-        put_ink(dc, g.font, kMoldSoft, std::to_wstring(p.got.size()) + L" of " + std::to_wstring(badges().size()), RECT{x, S(75), w, S(99)}, DT_RIGHT | DT_VCENTER);
-        const int step = (w - x) / 3, side = S(36), low = S(106) + (kRe7Badges + 2) / 3 * S(44);
-        lay_shade(dc, x, low + S(3), w - x, 1, 0xFFFFFF, 34);
-        put_ink(dc, g_mf.tiny, kMoldSoft, L"Resident Evil 8", RECT{x, low + S(7), w, low + S(23)});
+        put_ink(dc, g_mf.name, 0xF1ECE2, L"Achievements", RECT{0, head, w, head + S(24)}, DT_LEFT | DT_VCENTER, 1);
+        put_ink(dc, g.font, kMoldSoft, std::to_wstring(p.got.size()) + L" of " + std::to_wstring(badges().size()), RECT{0, head, w, head + S(24)}, DT_RIGHT | DT_VCENTER);
+        const int step = w / 6, side = S(40), top = head + S(31), low = top + (kRe7Badges + 5) / 6 * S(52);
+        lay_shade(dc, 0, low + S(2), w, 1, 0xFFFFFF, 34);
+        put_ink(dc, g_mf.tiny, kMoldSoft, L"Resident Evil 8", RECT{0, low + S(6), w, low + S(22)});
         for (int i = 0; i < static_cast<int>(badges().size()); ++i) {
-            const int n = i < kRe7Badges ? i : i - kRe7Badges, bx = x + n % 3 * step, by = (i < kRe7Badges ? S(106) : low + S(28)) + n / 3 * S(44);
+            const int n = i < kRe7Badges ? i : i - kRe7Badges, bx = n % 6 * step, by = (i < kRe7Badges ? top : low + S(26)) + n / 6 * S(52);
             const auto* got = p.find(badges()[static_cast<size_t>(i)].key);
             draw_medal(dc, bx, by, side, i, got != nullptr, kSeeThrough, got && got->seen);
             const std::string day = got ? day_words(got->day) : std::string("not yet");
             const std::wstring name = widen(badges()[static_cast<size_t>(i)].name);
-            put_ink(dc, text_wide(dc, g_mf.row, name) > step - side - S(12) ? g_mf.slim : g_mf.row, got ? 0xF1ECE2 : 0x969084, name, RECT{bx + side + S(8), by, bx + step - S(2), by + S(19)});
-            put_ink(dc, g_mf.tiny, got ? 0xAAA396 : 0x7F796F, widen(day.empty() ? "earned" : day), RECT{bx + side + S(8), by + S(18), bx + step - S(2), by + S(35)});
+            RECT rc{bx + side + S(6), by, bx + step - S(2), by + S(50)};
+            HGDIOBJ of = SelectObject(dc, g_mf.slim);
+            RECT m = rc;
+            DrawTextW(dc, name.c_str(), -1, &m, DT_LEFT | DT_WORDBREAK | DT_NOPREFIX | DT_CALCRECT);
+            SelectObject(dc, of);
+            const int tall = m.bottom - m.top;
+            rc.top = by + std::max(0, (side - tall - S(15)) / 2);
+            put_lines(dc, g_mf.slim, got ? 0xF1ECE2 : 0x969084, name, rc);
+            put_ink(dc, g_mf.tiny, got ? 0xAAA396 : 0x7F796F, widen(day.empty() ? "earned" : day), RECT{rc.left, rc.top + tall, rc.right, rc.top + tall + S(16)});
         }
     });
 }
-// (13.131) the third tab: every finish on a small tape in the draft's colours, every sticker; a locked one says its points
+// (13.131) the third tab: every finish on a small cassette in the draft's colours, every sticker; a locked one says what opens it (13.147)
 void draw_extra(const DRAWITEMSTRUCT* d, bool finish, int i) {
     const ui_theme::Palette pal = pal_now();
     const Extra& e = (finish ? finishes() : stickers())[static_cast<size_t>(i)];
-    const bool open = g_card.reach() >= e.points, here = (finish ? g_draft.finish : g_draft.sticker) == i, hot = g_hot == d->hwndItem && open;
-    const uint32_t face = hot ? shade(pal.panel, 14) : open ? pal.panel : mix_colour(pal.window, pal.panel, 90);
+    const bool open = finish ? g_card.reach() >= e.points : g_card.may_wear(i), hot = g_hot == d->hwndItem;
+    const bool here = finish ? g_draft.finish == i : std::any_of(g_draft.sticks.begin(), g_draft.sticks.end(), [&](const Stick& k) { return k.id == i; });
     draw_buffered(d, [&](HDC dc, int w, int h) {
-        draw_smooth(dc, 0, 0, w, h, kSeeThrough, [&](HDC big, int k) {
-            fill_round(big, 0, 0, w * k, h * k, S(6) * k, here ? pal.accent_re7 : pal.border);
-            const int m = here ? S(2) : 1;
-            fill_round(big, m * k, m * k, (w - m) * k, (h - m) * k, S(6) * k, face);
-        });
-        const int text = S(34);
+        lay_shade(dc, 0, 0, w, h, hot && open ? 0x3A332C : 0x050404, hot && open ? 190 : 120);
+        if (here) for (const RECT& r : {RECT{0, 0, w, S(2)}, RECT{0, h - S(2), w, h}, RECT{0, 0, S(2), h}, RECT{w - S(2), 0, w, h}}) fill_box(dc, r.left, r.top, r.right, r.bottom, pal.accent_re7);
+        const int text = S(17);
         if (finish) {
-            const int tw = w - S(16), th = h - text - S(10);
-            const uint32_t b = finish_base(i, g_draft.body, face);
-            draw_smooth(dc, S(8), S(8), tw, th, face, [&](HDC big, int k) {
-                fill_round(big, 0, 0, tw * k, th * k, S(10) * k, open ? mix_colour(b, ink_on(b), 64) : pal.border);
-                fill_round(big, k, k, (tw - 1) * k, (th - 1) * k, S(10) * k, b);
-                paint_finish(big, i, tw * k, th * k, k, S(1000) / 1000.0, b);
-            });
-        } else if (i) draw_sticker(dc, (w - S(40)) / 2, S(6), S(40), i, face, open);
-        put_text(dc, g_lf.tiny, open ? pal.text : pal.muted, widen(e.name), RECT{S(3), h - text, w - S(3), h - S(18)}, DT_CENTER | DT_VCENTER);
-        put_text(dc, g_lf.tiny, here ? pal.accent_re7 : pal.muted, here ? L"on" : open ? L"" : std::to_wstring(e.points) + (e.points == 1 ? L" point" : L" points"), RECT{S(3), h - S(19), w - S(3), h - S(4)}, DT_CENTER | DT_VCENTER);
-        if ((d->itemState & ODS_FOCUS) && !(d->itemState & ODS_NOFOCUSRECT)) {
-            RECT fr{S(3), S(3), w - S(3), h - S(3)};
-            DrawFocusRect(dc, &fr);
-        }
+            Tape t = g_draft;
+            t.finish = i;
+            const int tw = std::min(w - S(10), static_cast<int>((h - text - S(8)) * kTapeW / kTapeH));
+            lay(dc, (w - tw) / 2, S(5), tape_body(t, tw), open ? 256 : 90);
+        } else draw_sticker(dc, w / 2.0, (h - text) / 2.0 + S(1), h - text - S(6), i, 0, open);
+        const std::wstring locked = e.badge ? std::wstring(L"RE8 badge") : std::to_wstring(e.points) + (e.points == 1 ? L" point" : L" points");
+        put_ink(dc, g_mf.small_name, here ? kMoldInk : open ? 0xCBC4B6 : 0x857E73, open ? widen(e.name) : locked, RECT{S(1), h - text - S(1), w - S(1), h - S(1)}, DT_CENTER | DT_VCENTER);
+        focus_ring(dc, d, S(3), w, h);
     });
 }
 // (13.132) the fourth tab: a character's picture; a locked one says only its name and its points
@@ -453,20 +380,20 @@ void redraw_card() {
     for (int i = 0; i < 24; ++i) InvalidateRect(GetDlgItem(g.hwnd, IDC_SWATCH + i), nullptr, FALSE);
     for (int i = 0; i < static_cast<int>(kTapesMax); ++i) InvalidateRect(GetDlgItem(g.hwnd, IDC_TAPE + i), nullptr, FALSE);
     for (int i = 0; i < static_cast<int>(finishes().size()); ++i) InvalidateRect(GetDlgItem(g.hwnd, IDC_FINISH + i), nullptr, FALSE);
-    for (int i = 0; i < static_cast<int>(stickers().size()); ++i) InvalidateRect(GetDlgItem(g.hwnd, IDC_STICKER + i), nullptr, FALSE);
+    for (int i = 0; i < static_cast<int>(stickers().size()); ++i) if (i) InvalidateRect(GetDlgItem(g.hwnd, IDC_STICKER + i), nullptr, FALSE);
     for (int i = 0; i <= static_cast<int>(pictures().size()); ++i) InvalidateRect(GetDlgItem(g.hwnd, IDC_PIC + i), nullptr, FALSE);
     {   // (13.131) what comes next
         const int have = g_card.reach();
         show_if(IDC_FINISH + kFinishMaster, g.page == kPageExtras && g_card.creator == kPassCreator);  // (13.133)
         const Extra* next = nullptr;
-        for (const auto* list : {&finishes(), &stickers()}) for (const auto& e : *list) if (e.points > have && e.points < kCreatorOnly && (!next || e.points < next->points)) next = &e;
+        for (const auto* list : {&finishes(), &stickers()}) for (const auto& e : *list) if (!e.badge && e.points > have && e.points < kCreatorOnly && (!next || e.points < next->points)) next = &e;
  
         const Picture* np = nullptr;
         for (const auto& e : pictures()) if (e.points > have && (!np || e.points < np->points)) np = &e;
         set_text_if(IDC_PIC_NOTE, g_card.creator ? std::wstring(L"You are a creator: every picture is yours.\r\nThe one you choose is the photo on your card, for everybody in the lobby.") : L"You have " + std::to_wstring(have) + (have == 1 ? L" point. " : L" points. ") + (np ? L"Next picture: " + widen(np->name) + L", at " + std::to_wstring(np->points) + L"." : L"Every picture is unlocked.") + L"\r\nThe one you choose is the photo on your card, for everybody in the lobby. Badges give points.");
         EnableWindow(GetDlgItem(g.hwnd, IDC_TAPE_USE3), g_draft != g_card.tape);
         EnableWindow(GetDlgItem(g.hwnd, IDC_TAPE_SAVE3), g_card.saved.size() < kTapesMax);
-        set_text_if(IDC_EXTRA_NOTE, g_card.creator ? std::wstring(g_card.creator == kPassRe8 ? L"You are the creator of RE8 co-op: everything here is unlocked." : L"You are the creator: everything is unlocked, and the Master tape is yours alone.") : L"You have " + std::to_wstring(have) + (have == 1 ? L" point. " : L" points. ") + (next ? L"Next to unlock: " + widen(next->name) + L", at " + std::to_wstring(next->points) + L"." : L"Everything is unlocked.") + L" Badges give points.");
+        set_text_if(IDC_EXTRA_NOTE, g_card.creator ? std::wstring(g_card.creator == kPassRe8 ? L"You are the creator of RE8 co-op: everything here is unlocked." : L"You are the creator: everything is unlocked, and the Master tape is yours alone.") : L"You have " + std::to_wstring(have) + (have == 1 ? L" point. " : L" points. ") + (next ? L"Next to unlock: " + widen(next->name) + L", at " + std::to_wstring(next->points) + L"." : L"Everything is unlocked.") + L" Badges give points, and those of Resident Evil 8 open its stickers.");
         EnableWindow(GetDlgItem(g.hwnd, IDC_TAPE_USE2), g_draft != g_card.tape);
         EnableWindow(GetDlgItem(g.hwnd, IDC_TAPE_SAVE2), g_card.saved.size() < kTapesMax);
     }
@@ -492,7 +419,7 @@ void their_refresh() {  // (13.143) the profile's page stays up to date while it
     const ShownProfile p = g_their_row < g_slot_profiles.size() ? g_slot_profiles[g_their_row] : ShownProfile{};
     const int m = g_their_row < g_slot_minutes.size() ? g_slot_minutes[g_their_row] : -1;
     ShownCard c = g_slot_cards[g_their_row];
-    if (!g_other_tapes || c.tape.finish == kFinishMaster) c.tape = g_their.tape;
+    c.tape = g_other_tapes ? their_tape(c, p, g_their_creator) : Tape{};
     if (p == g_their_all && m == g_their_minutes && c == g_their) return;
     g_their_all = p, g_their_minutes = m, g_their = c;
     InvalidateRect(GetDlgItem(g.hwnd, IDC_THEIR), nullptr, FALSE);
@@ -501,11 +428,10 @@ void their_card(size_t row, const std::wstring& name) {
     if (static_cast<int>(row) == g_slot_mine) return show_page(kPageCard, true);
     g_their = row < g_slot_cards.size() ? g_slot_cards[row] : ShownCard{};
     g_their_creator = row < g_slot_creator.size() ? g_slot_creator[row] : 0;
-    if (g_their_creator != kPassCreator && g_their.tape.finish == kFinishMaster) g_their.tape.finish = 0;
-    if (!g_other_tapes) g_their.tape = Tape{};
     g_their_name = g_their_title = name;
     g_their_row = row;  // (13.143)
     g_their_all = row < g_slot_profiles.size() ? g_slot_profiles[row] : ShownProfile{};
+    g_their.tape = g_other_tapes ? their_tape(g_their, g_their_all, g_their_creator) : Tape{};  // (13.147)
     if (!g_other_tapes) g_their_all.character.clear();
     g_their_minutes = row < g_slot_minutes.size() ? g_slot_minutes[row] : -1;
     show_page(kPageTheir, true);
@@ -520,13 +446,11 @@ bool card_command(int id, int code) {  // true: it was one of these pages'
         if (picture_open(key, g_card.reach())) g_draft.pic = key, redraw_card();
         return true;
     }
-    for (const bool fin : {true, false}) {
-        const auto& list = fin ? finishes() : stickers();
-        const int i = id - (fin ? IDC_FINISH : IDC_STICKER);
-        if (i < 0 || i >= static_cast<int>(list.size())) continue;
-        if (extra_open(list, i, g_card.reach())) (fin ? g_draft.finish : g_draft.sticker) = i, redraw_card();
+    if (id >= IDC_FINISH && id < IDC_FINISH + static_cast<int>(finishes().size())) {
+        if (extra_open(finishes(), id - IDC_FINISH, g_card.reach())) g_draft.finish = id - IDC_FINISH, redraw_card();
         return true;
     }
+    if (id > IDC_STICKER && id < IDC_STICKER + static_cast<int>(stickers().size())) return add_sticker(id - IDC_STICKER, nullptr), true;  // (13.147)
     if (id == IDC_NAV_CARD || id == IDC_CARD_TAB1) show_page(kPageCard, true);
     else if (id == IDC_CARD_TAB5) show_page(kPageCard8, true);  // (13.142)
     else if (id == IDC_CARD_TAB2) show_page(kPageTape, true), redraw_card();

@@ -245,9 +245,11 @@ std::string photo_key(const Tape& t, const std::string& character) {  // the pic
     if (!t.pic.empty()) return t.pic;
     return !character.empty() && character != "auto" && picture_at(character) >= 0 ? character : "ethan";
 }
+void draw_finish_strip(HDC dc, int x, int y, int w, int h, const Tape& t);
+void draw_sticker(HDC dc, double cx, double cy, int size, int id, int turn, bool open);
 void draw_band(HDC dc, int x, int y, int w, int h, const Tape& t) {  // the cassette's colour; with a finish (13.131) its plastic
-    fill_box(dc, x, y, x + w, y + h, t.finish ? finish_base(t.finish, t.body, 0x121110) : t.stripe);
-    if (t.finish) draw_smooth(dc, x, y, w, h, 0x121110, [&](HDC big, int k) { const uint32_t b = finish_base(t.finish, t.body, 0x121110); fill_box(big, 0, 0, w * k, h * k, b); paint_finish(big, t.finish, w * k, h * k, k, px_per_unit(), b); });
+    fill_box(dc, x, y, x + w, y + h, t.stripe);
+    if (t.finish) draw_finish_strip(dc, x, y, w, h, t);
 }
 void draw_slot_mold(HDC dc, int w, int h, const TapeLook& f, int rank, const std::string& character) {  // a place in the lobby
     if (f.empty) {
@@ -273,7 +275,7 @@ void draw_slot_mold(HDC dc, int w, int h, const TapeLook& f, int rank, const std
     put_ink(dc, g_mf.tiny, 0xCBC4B6, state, RECT{S(11), y + S(21), medals - S(2), y + S(38)});
     if (gold) put_ink(dc, g_mf.bold, kGold, f.title, RECT{S(11), y + S(36), medals - S(2), y + S(53)});
     if (!f.hours.empty()) lay_shade(dc, 0, 0, S(12) + text_wide(dc, g_mf.tiny, f.hours), S(25), 0x050404, 150), put_ink(dc, g_mf.tiny, 0xD8D2C6, f.hours, RECT{S(8), S(5), w - S(8), S(22)});  // (13.88) the hours on RE7
-    if (f.t.sticker) draw_sticker(dc, w - S(38), S(6), S(31), f.t.sticker, kSeeThrough);
+    if (!f.t.sticks.empty()) draw_sticker(dc, w - S(25), S(23), S(38), f.t.sticks[0].id, 8, true);  // (13.147) the first of the cassette's
 }
 
 // ---- the menu, the buttons, the title bar

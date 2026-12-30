@@ -1,5 +1,19 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.147 (30 Dec 2026): the cassette as the player card, 32 stickers, three to drag
+
+NOT released. Launcher only (the script has nothing but its build number). The owner, on alpha 97: "I want more detailed and more variety of stickers, related to re7 and 8. Then the cassetes can be like a player card that will be shown when someone clicks on the other persons profile, we should make more detailed cassettes"; then "up to three stickers you drag onto your tape".
+
+- **The cassette (`src/gui_tape.inl`, `draw_cassette`):** a shell with screws, a torn paper label, reels behind a window, the photo under a strip of tape. Shown large on a player's profile, on my own Rank card and in the editor. The lobby keeps the photos (too small for a cassette), with the first sticker in the corner.
+- **Its parts are baked** (`tools/mold/tape.js`, resources 327 to 333): what takes a colour of the player's own comes in two pictures, without the colour and half of what the colour adds (`tinted`). The finishes are materials now, all eight. The old drawn ones (`paint_finish`, `draw_tape`) are gone.
+- **32 stickers** (`tools/mold/stickers.js`, resource 326): the nine old ones drawn again in the same order, 11 more of RE7 (points 1 to 24), 12 of RE8, opened by the RE8 badges (`Extra::badge`). A new one goes to the end of both lists.
+- **Three on a cassette (`Stick`):** a click, or pulled over from the list; pulled about on the cassette, turned with the mouse wheel, taken off by pulling it away or with the right button. A locked one says what opens it.
+- **For the others:** launcher message 65013 (`sticks_text`), beside the profile's 65012, because 13.143 to 13.146 throw away a whole profile with something new at its end. What a player may not wear by the badges of their own profile is left out (`worn_sticks`). An older launcher shows one sticker, of the ten it knows.
+- **The file:** the places are in a list of their own ("sticks") in `re7mp_card.json`; an older launcher still reads its tapes. A sticker from before gets a place at the right.
+- **Tests:** `test_sticks`; the lobby of three passes player 3's stickers to player 2; groups card, lobby, label.
+- **SEEN** in the preview on real Windows at 100 %, with mouse messages sent to the window: pulling about, turning, pulling off, right button, pulling over from the list, the limit of three, both kinds of locked, all there after a new start; the profile of a made-up friend; five finishes. 125 page changes: no lost GDI objects.
+- **NOT tried:** a hand on a real mouse; two real launchers; scaling over 100 %; the Master tape and the gold star on the new cassette (need the creator's account); very long names; Linux.
+
 ## 13.146 (30 Dec 2026): the Headless Deputy; large photos
 
 Released as v0.13 alpha 97 with 13.142 to 13.145 (30 Dec, the owner: "this is deputy without head, after you change that then release").

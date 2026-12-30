@@ -234,7 +234,7 @@ enum : int {
     IDC_FINISH_HEAD = 1607,
     IDC_STICKER_HEAD = 1608,
     IDC_FINISH = 1610,       // ... 1610 to 1619
-    IDC_STICKER = 1620,      // ... 1620 to 1639
+    IDC_STICKER = 1800,      // ... 1800 to 1879 (13.147: were 1620 to 1639)
     IDC_SWATCH_LBL = 1395,   // ... 1395 to 1399
     IDC_ROW_LBL = 1280,      // the main page's row: "Packets:", or "BioRand:" while there is something to say about a seed
     IDC_ROW_BAR = 1281,
@@ -5679,7 +5679,7 @@ void refresh_status() {
         g_slot_cards = st.running ? st.lobby_cards : std::vector<ShownCard>{};
         g_slot_profiles = st.running ? st.lobby_profiles : std::vector<ShownProfile>{};  // (13.143)
         g_slot_minutes = st.running ? st.lobby_minutes : std::vector<int>{};
-        for (const auto& p : g_slot_profiles) all += L"~" + widen(p.character);
+        for (const auto& p : g_slot_profiles) all += L"~" + widen(p.character + sticks_code(p.sticks));  // (13.147: the stickers)
         g_slot_creator.assign(g_slot_cards.size(), 0);  // (13.133)
         for (size_t i = 0; i < g_slot_creator.size() && i < st.lobby_passes.size() && i < st.lobby_who.size(); ++i)
             if (const int kind = creator_seen(st.lobby_who[i], st.lobby_passes[i])) g_slot_creator[i] = static_cast<char>(kind), all += L"!" + std::to_wstring(i) + L"." + std::to_wstring(kind);
@@ -6172,9 +6172,10 @@ void create_controls() {
     make(L"STATIC", L"", SS_OWNERDRAW, 0, 0, 0, 10, 10, IDC_TAPE_BIG2);
     make(L"STATIC", L"", 0, 0, 0, 0, 10, 10, IDC_EXTRA_NOTE);
     make(L"STATIC", L"Finishes", 0, 0, 0, 0, 10, 10, IDC_FINISH_HEAD);
-    make(L"STATIC", L"Stickers", 0, 0, 0, 0, 10, 10, IDC_STICKER_HEAD);
+    make(L"STATIC", L"Stickers, three at most: click one or pull it onto the cassette. The mouse wheel turns it; pull it off to remove it.", 0, 0, 0, 0, 10, 10, IDC_STICKER_HEAD);
+    for (const int id : {IDC_TAPE_BIG, IDC_TAPE_BIG2}) install_big_tape(GetDlgItem(g.hwnd, id));  // (13.147)
     for (int i = 0; i < static_cast<int>(finishes().size()); ++i) make(L"BUTTON", (L"Finish: " + widen(finishes()[static_cast<size_t>(i)].name)).c_str(), BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_FINISH + i);
-    for (int i = 0; i < static_cast<int>(stickers().size()); ++i) make(L"BUTTON", (L"Sticker: " + widen(stickers()[static_cast<size_t>(i)].name)).c_str(), BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_STICKER + i);
+    for (int i = 1; i < static_cast<int>(stickers().size()); ++i) make(L"BUTTON", (L"Sticker: " + widen(stickers()[static_cast<size_t>(i)].name)).c_str(), BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_STICKER + i);
     make(L"BUTTON", L"Use this tape", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_TAPE_USE2);
     make(L"BUTTON", L"Save as a new tape", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_TAPE_SAVE2);
     make(L"BUTTON", L"Back to Play", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_THEIR_BACK);
@@ -6469,7 +6470,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 }
                 return 0;
             }
-            if (((id >= IDC_NAV_CARD && id < 1400) || (id >= IDC_CARD_TAB3 && id < IDC_BADGE + 80)) && card_command(id, HIWORD(wp))) return 0;  // (13.129)
+            if (((id >= IDC_NAV_CARD && id < 1400) || (id >= IDC_CARD_TAB3 && id < IDC_STICKER + 80)) && card_command(id, HIWORD(wp))) return 0;  // (13.129)
             switch (id) {
                 case IDC_BROWSE:
                 case IDC_DETECT: {  // (13.14) the folder just picked gets this launcher's script too

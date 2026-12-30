@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""(13.143) Makes the surfaces of the launcher's dark look: data/mold/*.png, from surfaces.html beside this file. Needs Edge or Chrome (without a window). About 20 seconds.
+"""(13.143) Makes the surfaces of the launcher's dark look: data/mold/*, from surfaces.html, lib.js, stickers.js and tape.js beside this file. Needs Edge or Chrome (without a window). About 20 seconds.
 
     python tools/mold/make_surfaces.py [name ...]        without names: all of them
 """
@@ -7,7 +7,9 @@ import base64, concurrent.futures, os, pathlib, re, shutil, subprocess, sys, tem
 
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = HERE.parent.parent / "data" / "mold"
-NAMES = re.findall(r"^ (\w+):\(\)=>", (HERE / "surfaces.html").read_text(encoding="utf-8"), re.M)
+PAGE = (HERE / "surfaces.html").read_text(encoding="utf-8")
+NAMES = re.findall(r"^ (\w+):\(\)=>", PAGE, re.M)
+JPG = re.findall(r"'(\w+)'", re.search(r"const JPG=\[(.*?)\]", PAGE).group(1))
 
 
 def browser():
@@ -25,7 +27,7 @@ def make(name):
     m = re.search(rb'<pre id="out">([A-Za-z0-9+/=]+)</pre>', r.stdout)
     if not m: raise RuntimeError(name + ": the page gave no picture")
     data = base64.b64decode(m.group(1))
-    (OUT / (name + ".png")).write_bytes(data)
+    (OUT / (name + (".jpg" if name in JPG else ".png"))).write_bytes(data)
     return f"{name}: {len(data) // 1024} KB"
 
 

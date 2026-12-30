@@ -59,3 +59,12 @@
 323 RCDATA "../data/mold/gold.png"
 324 RCDATA "../data/mold/goldbrush.png"
 325 RCDATA "../data/mold/rime.png"
+// (13.147) the stickers and the parts of the cassette (tools/mold/stickers.js, tape.js)
+326 RCDATA "../data/mold/stickers.png"
+327 RCDATA "../data/mold/shell.jpg"
+328 RCDATA "../data/mold/shell_tint.jpg"
+329 RCDATA "../data/mold/reels.jpg"
+330 RCDATA "../data/mold/label.png"
+331 RCDATA "../data/mold/label_tint.jpg"
+332 RCDATA "../data/mold/polaroid.png"
+333 RCDATA "../data/mold/tapebit.png"

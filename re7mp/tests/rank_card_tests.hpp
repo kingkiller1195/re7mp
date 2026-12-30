@@ -117,7 +117,9 @@ static void test_profile() {
     CHECK(text.size() <= kMaxPayloadBytes && valid_payload(text));
     uint64_t id = 0;
     ShownProfile q;
-    CHECK(parse_profile(text, id, q) && id == 18446744073709551615ull && q == p && q.got.size() == badges().size() && q.points() == c.points() && q.find("fin")->day == 2555 && q.find("fin")->seen);
+    CHECK(p.have_sticks && parse_profile(text, id, q) && !q.have_sticks);
+    q.have_sticks = true;  // (13.147: in a message of their own)
+    CHECK(id == 18446744073709551615ull && q == p && q.got.size() == badges().size() && q.points() == c.points() && q.find("fin")->day == 2555 && q.find("fin")->seen);
     RankCard few;
     few.earned = {{"vos", "2026-12-29"}, {"fin", "nonsense"}};
     CHECK(parse_profile(profile_text(7, few.profile("mia")), id, q) && id == 7 && q.got.size() == 2 && q.got[0].key == "fin" && q.got[0].day == 0 && q.got[1].key == "vos" && !q.got[1].seen && q.points() == 5 && q.speedrun_s == 0 && q.character == "mia" && !q.find("nig"));
@@ -125,7 +127,41 @@ static void test_profile() {
     for (const char* bad : {"", "prof|1|", "prof|2|7|0||", "prof|1|0|0||", "prof|1|7|9999999||", "prof|1|7|0|../x|", "prof|1|7|0||a00", "prof|1|7|0||a0-1", "prof|1|7|0"}) CHECK(!parse_profile(bad, id, q));
 }
 
+// (13.147) stickers with their places: who may wear them, the line for the others, the file, and files and launchers from before
+static void test_sticks() {
+    CHECK(stickers().size() == 33 && stickers()[9].badge == nullptr);
+    for (size_t i = 1; i < stickers().size(); ++i) CHECK((i >= 21) == (stickers()[i].badge != nullptr) && (i < 21 || badge_at(stickers()[i].badge) >= kRe7Badges) && std::string(stickers()[i].name).size() <= 14);
+    RankCard c;
+    c.tape.sticks = {{17, 100, 200, 350}, {21, 500, 500, 0}, {9, 900, 800, 10}, {1, 1, 1, 1}};
+    CHECK(c.shown().tape.sticks.empty() && c.shown().tape.sticker == 0);  // nothing earned
+    c.earned["vfin"] = "2026-12-30";
+    CHECK((c.shown().tape.sticks == std::vector<Stick>{{17, 100, 200, 350}, {21, 500, 500, 0}, {1, 1, 1, 1}}) && c.shown().tape.sticker == 1);  // the crown needs 28 points; an older launcher sees the key
+    c.creator = 2;
+    CHECK(c.shown().tape.sticks.size() == kSticksMax && c.shown().tape.sticker == 9);
+    // the line
+    uint64_t id = 0;
+    std::vector<Stick> v;
+    const std::string text = sticks_text(18446744073709551615ull, c.shown().tape.sticks);
+    CHECK(text.size() <= kMaxPayloadBytes && valid_payload(text) && parse_sticks(text, id, v) && id == 18446744073709551615ull && v == c.shown().tape.sticks);
+    CHECK(parse_sticks("stk|1|7|", id, v) && v.empty() && parse_sticks("stk|1|7|zz" "0a0a0a" "01" "zzzzzz", id, v) && v.size() == 1 && v[0].x == 960 && v[0].y == 940 && v[0].turn == 1295 % 360);  // one of a newer launcher; places outside
+    for (const char* bad : {"", "stk|1|", "stk|2|7|", "stk|1|0|", "stk|1|7|0", "stk|1|7|0a0a0a0", "stk|1|7|0a0a0a0-", "stk|1|7|0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"}) CHECK(!parse_sticks(bad, id, v));
+    // what the others may believe
+    ShownProfile p = c.profile("mia");
+    p.sticks = {{9, 500, 500, 0}, {21, 500, 500, 0}, {22, 500, 500, 0}, {25, 500, 500, 0}};
+    CHECK(worn_sticks(p, false).size() == 2 && worn_sticks(p, true).size() == 4);
+    // the file
+    RankCard r;
+    c.creator = 0, c.tape.sticks = {{17, 100, 200, 350}, {3, 500, 500, 0}}, c.saved = {Tape{}, c.tape, Tape{}};
+    c.saved[1].sticks = {{21, 300, 300, 90}};
+    CHECK(parse_card_file(card_file_text(c), r) && r.tape == c.tape && r.saved == c.saved);
+    // from before: one sticker, no places
+    const std::string body = "{\"v\":1,\"earned\":{},\"tape\":[\"0A0A0CEFE7D0F0982E5A3F2C\",\"old\",0,3,\"\"],\"saved\":[[\"0A0A0CEFE7D0F0982E5A3F2C\",\"two\",0,0,\"\"]]}";
+    CHECK(parse_card_file("{\"sum\":\"" + card_sum(body) + "\",\n\"card\":" + body + "}", r) && r.tape.sticks == std::vector<Stick>{old_stick(3)} && r.tape.sticker == 0 && r.saved.size() == 1 && r.saved[0].sticks.empty());
+    CHECK(card_file_text(r).find("\"old\",0,3,") != std::string::npos);  // and an older launcher still finds its one
+}
+
 static void test_rank_card(const fs::path& tmp) {
+    test_sticks();
     test_profile();
     test_village_badges();
     // the badges, earned in front of the launcher
@@ -270,7 +306,7 @@ static void test_rank_card(const fs::path& tmp) {
         for (const auto& c : character_choices()) CHECK(std::string(c.key) == "auto" || picture_at(c.key) >= 0);  // every character has a picture
         for (const auto& p : pictures()) CHECK(character_valid(p.key) && p.points <= 39);
         CHECK(pictures().size() + 1 == character_choices().size() && !picture_open("nobody", 99) && picture_open("", 0));
-        for (const auto* list : {&finishes(), &stickers()}) for (size_t i = 0; i < list->size(); ++i) CHECK(((*list)[i].points <= 39 || (list == &finishes() && i == kFinishMaster)) && (i == 0 ? (*list)[i].points == 0 : (*list)[i].points > (*list)[i - 1].points));
+        for (const auto* list : {&finishes(), &stickers()}) for (size_t i = 0; i < list->size(); ++i) CHECK(((*list)[i].points <= 39 || (list == &finishes() && i == kFinishMaster)) && (i == 0 ? (*list)[i].points == 0 : i > 9 || (*list)[i].points > (*list)[i - 1].points));
     }
     // (13.133) the creator's pass
     {
@@ -298,6 +334,7 @@ static void test_rank_card(const fs::path& tmp) {
     fs::create_directories(file.parent_path());
     RankCard r;
     CHECK(load_card(file, r) == CardLoad::New);
+    c.tape.sticks = {old_stick(9), {22, 200, 300, 40}}, c.tape.sticker = 0;  // (13.147)
     c.saved = {c.tape, {1, 2, 3, 4, "quote \" and \\ back", 2, 0, "jack"}, Tape{}};
     c.speedrun_s = 15000.5;
     CHECK(save_card(file, c) && load_card(file, r) == CardLoad::Good);
@@ -385,7 +422,7 @@ static void test_card_lobby(const fs::path& tmp) {
     const auto card = [](int rank, const char* line) { ShownCard c; c.have = true, c.rank = rank, c.worn = {"e6"}, c.tape.line = line, c.tape.body = 0x5A1D1D; return c; };
     h.set_card(card(1, "the host's"));
     ShownProfile prof;  // (13.143) Kai's; the others have none
-    prof.have = true, prof.speedrun_s = 4000, prof.character = "mia", prof.got = {{"e6", 2555, true}, {"vfin", 2554, false}};
+    prof.have = true, prof.speedrun_s = 4000, prof.character = "mia", prof.got = {{"e6", 2555, true}, {"vfin", 2554, false}}, prof.have_sticks = true, prof.sticks = {{21, 300, 400, 20}, {10, 700, 100, 0}};
     j2.set_profile(prof);
     j2.set_pass(std::string(128, 'a'));  // (13.133) it is passed on as it is; the window checks it
     j2.set_card(card(3, "Kai's"));  // Joy has none, as an older launcher

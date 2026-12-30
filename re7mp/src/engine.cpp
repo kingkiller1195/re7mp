@@ -544,8 +544,17 @@ void Engine::run() {
         uint64_t whose = 0;
         ShownProfile p;
         if (!parse_profile(payload, whose, p) || whose == lobby.self() || !lobby.has(whose) || (whose != from && from != lobby.host())) return;
+        p.have_sticks = profiles[whose].have_sticks, p.sticks = profiles[whose].sticks;  // (13.147) those come by themselves
         if (profiles[whose] != p) cards_send_now = lobby_send_now = true;
         profiles[whose] = p;
+    };
+    auto sticks_heard = [&](uint64_t from, const std::string& payload) {  // (13.147) by the same rules
+        uint64_t whose = 0;
+        std::vector<Stick> v;
+        if (!parse_sticks(payload, whose, v) || whose == lobby.self() || !lobby.has(whose) || (whose != from && from != lobby.host())) return;
+        ShownProfile& p = profiles[whose];
+        if (!p.have_sticks || p.sticks != v) cards_send_now = lobby_send_now = true;
+        p.have_sticks = true, p.sticks = v;
     };
     Clock::time_point witness_asked_at{};
     auto witness_heard = [&](uint64_t from, const std::string& payload) {  // (13.130)
@@ -1381,6 +1390,8 @@ void Engine::run() {
                         card_heard(from, xp);
                     } else if (xk == kMsgProfile) {  // (13.143)
                         profile_heard(from, xp);
+                    } else if (xk == kMsgSticks) {  // (13.147)
+                        sticks_heard(from, xp);
                     } else if (xk == kMsgPass) {  // (13.133)
                         pass_heard(from, xp);
                     } else if (xk == kMsgWitness) {  // (13.130)
@@ -1583,6 +1594,9 @@ void Engine::run() {
                         for (uint64_t id : to)  // (13.143)
                             for (const auto& kv : profiles)
                                 if (kv.second.have && kv.first != id && (kv.first == lobby.self() || (lobby.i_host() && lobby.has(kv.first)))) send_one(id, kMsgProfile, profile_text(kv.first, kv.second));
+                        for (uint64_t id : to)  // (13.147)
+                            for (const auto& kv : profiles)
+                                if (kv.second.have_sticks && kv.first != id && (kv.first == lobby.self() || (lobby.i_host() && lobby.has(kv.first)))) send_one(id, kMsgSticks, sticks_text(kv.first, kv.second.sticks));
                         for (uint64_t id : to)  // (13.133)
                             for (const auto& kv : passes)
                                 if (!kv.second.empty() && kv.first != id && (kv.first == lobby.self() || (lobby.i_host() && lobby.has(kv.first)))) send_one(id, kMsgPass, pass_text(kv.first, kv.second));
@@ -2531,6 +2545,8 @@ void Engine::run() {
                                 card_heard(lobby_peer_, m_payload);
                             } else if (m_kind == kMsgProfile) {  // (13.143) exe to exe
                                 profile_heard(lobby_peer_, m_payload);
+                            } else if (m_kind == kMsgSticks) {  // (13.147) exe to exe
+                                sticks_heard(lobby_peer_, m_payload);
                             } else if (m_kind == kMsgPass) {  // (13.133) exe to exe
                                 pass_heard(lobby_peer_, m_payload);
                             } else if (m_kind == kMsgWitness) {  // (13.130) exe to exe
