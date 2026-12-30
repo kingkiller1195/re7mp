@@ -1,5 +1,13 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 30 Dec, Claude H: 13.153, the garage car not synced. Pushed, NOT released
+A report of the owner's (both PCs on 13.151, so none of 13.152 was in it): "the car wasnt synced at all and neither was the explosion".
+- **Proven:** the car module held a `CarInGarage` that answered no state, no animation and no driver in all 1404 reads (joiner) and 1381 (host), while the host drove, hit Jack and was hijacked. So nobody claimed the car, and everything that hangs on the claim (the car's place, Jack at the wheel, the crash, both explosions) never began. On 26 Dec the same read worked 1566 times of 1570.
+- **Not proven:** what the held one was: a second car in the level, or one the level had made anew. It was `list[1]`, and it was never looked for again.
+- **Change:** `S.pick` asks every car and takes the one that answers; `S.recheck` looks again once a second while the held one says nothing (never during a claimed fight). `garage_car.cars` in the report lists them all, `counts.recheck` how often another was taken.
+- **Jack's name:** in this fight he was `Em3000_n2` for the enemy sync, the car module only knew his object's name `Em3000`. `S.name_jack` finds him by his body.
+- **NOT RUN in a game.** Test: `tools/lua_13153_car.py`. First thing to read in the next garage report: `garage_car.cars`, "I got in first", `jack`.
+
 ## 30 Dec, Claude H: 13.152, Eveline's camera, back at a round's end in endless Nightmare, unseen Molded, testers. = v0.13 alpha 99 (the owner said to release it, with a playtester ready), the game parts not seen in a game
 From a report of two on alpha 98 (Eveline) and the owner's own Nightmare session on it (joiner, 14:00 to 14:29).
 - **Camera spinning while Eveline turns to ash: cause PROVEN on one side.** Her last fight is one single scene part from `c04e65_00` to the end of the ash; the "stuck guard" (`U.update`) ended it after 120 s, 7 s after the last Albert hit. That player's view then turned 1100 to 1900 degrees every 2 s, before under 160. Now `U.last_fight`: no limit while the giant is there. **Open:** they said both screens; the other one's view, as sent, never spun, and its guard only came when the scene was over. Script test only.
