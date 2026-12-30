@@ -9,9 +9,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 30 Dec, Claude H: 13.153 pushed, NOT released: the garage car. START HERE
+### 30 Dec, Claude H: 13.153 = v0.13 alpha 100 (the owner said to release it): the garage car. START HERE
 - HANDOFF_NOTES, 13.153. **Next:** a garage fight of two and its report; then what 13.152 still waits for.
-- Next free: 13.154, alpha 100 (ask), launcher message 65015. Script message kinds: as below.
+- Next free: 13.154, alpha 101 (ask), launcher message 65015. Script message kinds: as below.
 
 ### 30 Dec, Claude H: 13.152 = v0.13 alpha 99 (the owner said to release it): Eveline's camera, endless respawn, unseen Molded, tester pass. START HERE
 - HANDOFF_NOTES, 13.152. **Next, when the owner says the PC is free:** the unseen-Molded fix and the respawn in two copies, and the playtester's report.

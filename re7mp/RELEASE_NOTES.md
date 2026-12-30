@@ -2,6 +2,18 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 100
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that both launchers show v0.13 alpha 100.
+
+**The garage fight**
+
+- **The car is shared again.** In some sessions the mod watched a car that was not the one of the fight, so the driving, Jack taking the wheel, the crash and the explosion were not shared at all. It now finds the right one, and looks again if the one it has says nothing.
+- Jack is found by his body, also when the level holds two of him.
+- **Not yet tried in a game.** Please play the garage fight from a save before it and send a report, also when it works.
+
+Everything from alpha 99 is in it too: the camera in Eveline's last fight, invisible enemies in Nightmare, coming back at the end of a round in Endless Nightmare, and the playtester rank. Those game fixes still need your reports as well.
+
 ## v0.13 alpha 99
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. Please check that your launcher shows v0.13 alpha 99.

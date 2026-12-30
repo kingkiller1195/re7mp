@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 30 Dec, Claude H: 13.153, the garage car not synced. Pushed, NOT released
+## 30 Dec, Claude H: 13.153, the garage car not synced. = v0.13 alpha 100 (the owner said to release it), not run in a game
 A report of the owner's (both PCs on 13.151, so none of 13.152 was in it): "the car wasnt synced at all and neither was the explosion".
 - **Proven:** the car module held a `CarInGarage` that answered no state, no animation and no driver in all 1404 reads (joiner) and 1381 (host), while the host drove, hit Jack and was hijacked. So nobody claimed the car, and everything that hangs on the claim (the car's place, Jack at the wheel, the crash, both explosions) never began. On 26 Dec the same read worked 1566 times of 1570.
 - **Not proven:** what the held one was: a second car in the level, or one the level had made anew. It was `list[1]`, and it was never looked for again.
