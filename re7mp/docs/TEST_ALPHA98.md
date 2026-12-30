@@ -4,6 +4,8 @@
 
 What is in it from here: 13.147 (cassette as player card, stickers), 13.148 (creators, infected Zoe's photo, local co-op without settings), 13.149 (20 more badges). Details: `HANDOFF_NOTES.md`, the three newest entries.
 
+**30 Dec, Claude H: steps 1 and 2 are done** (13.151; what was seen and what was not: HANDOFF_NOTES, 13.151). Step 3 waits for the owner's own word.
+
 ## 1. Merge
 1. In your folder: commit, `git fetch`, `git pull --rebase` (your branch) onto `origin/alpha`. Places that will clash: `BUILD` in `lua/re7mp.lua` and `"build"` in `defaults.json` (both become **13.150**), the top of `HANDOFF_NOTES.md` (yours above 13.149), the claims table.
 2. The script checks of `CLAUDE.md`, and the three that cover this work: `py -3.12 tools/lua_13129_badges.py`, `lua_13137_duel.py`, `lua_13114_runs.py`.
@@ -55,13 +57,14 @@ As in `CLAUDE.md`, "Publishing an alpha". The owner's word above is the permissi
 - **Mia no longer runs past both of you** into the corner when she charges with the knife.
 - The knife scene is no longer cut short for the second player.
 - When the ladder breaks, the one who falls is no longer pulled back up to the kitchen.
-- **Not yet played by two people**, only tried with two copies on one PC. If the knocking goes on during the knife fight, please send a report.
+- **The knocking from the basement stops for both of you** when one of you gets to the door before the steps. It could go on for one player right through the knife fight.
+- **Not yet played by two people**, only tried with two copies on one PC.
 
 **20 new achievements**
 
 - **Together:** revive a friend, revive 25 times, finish the main game with nobody going down, with four players, or on a BioRand seed, and finish each of the six DLCs together.
 - **Versus:** three for 21 against each other. Five more are greyed out: they wait for the versus mode.
-- They count only while the launcher is open and with a real second player. For "No one left behind" start a new game on this version. **Not yet tried in a real session:** tell us if one does not come.
+- They count only while the launcher is open and with a real second player. For "No one left behind" start a new game on this version. Reviving a friend was tried and counts; the others were **not yet tried**: tell us if one does not come.
 - A player's profile has a second page for them. You both need this version to see all of it.
 
 **Your cassette is your player card**

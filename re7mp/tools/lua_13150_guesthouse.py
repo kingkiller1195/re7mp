@@ -1,4 +1,4 @@
-# 13.150, guest house: who Mia's knife run is for, when her opening crawl is refused, the walk to a scene's start spot, the scene that is never shared. Run: py -3.12 tools/lua_13150_guesthouse.py
+# 13.150 and 13.151, guest house: who Mia's knife run is for, when her opening crawl is refused, the walk to a scene's start spot, the scene that is never shared. Run: py -3.12 tools/lua_13150_guesthouse.py
 import pathlib
 from lupa import LuaRuntime
 src = (pathlib.Path(__file__).parent.parent / "lua/re7mp.lua").read_text(encoding="utf-8").replace("\r\n", "\n")
@@ -37,6 +37,23 @@ L = walk(); L.execute("go(1.2, -0.2)"); ok(L.eval("WARPS") == 1, "away from the 
 L = walk(); L.execute("X = -12 go(6, 1.2)"); ok(L.eval("WARPS") == 0, "a long way, and he gets closer: left alone")
 L = walk(); L.execute("go(2.9, 0)"); a = L.eval("WARPS"); L.execute("go(3.4, 0)"); ok(a == 0 and L.eval("WARPS") == 1, "standing still: after 3 s")
 L = walk(); L.execute("go(20, 0)"); ok(L.eval("WARPS") == 4 and L.eval("OUT") == 1, "the warp does not help: let out of the scene once, not locked for good")
+
+# 13.151, the knocking: the stop is played at the real door, in both games, until the bathroom's 5 s are over
+L = LuaRuntime(); L.execute('''NOW, X, Z, STOPS, SENT, DOORS = 0, 0, 0, {}, {}, { { -0.4, -1.1 }, { -13.6, 2.0 } } os = { clock = function() return NOW end } sdk = { typeof = function(t) return t end }
+ CFG = { mold = { items = function(v) return v end }, npcwalk = { MSG = 40 } } function peer_present() return true end function net_send(_, t) SENT[#SENT + 1] = t end
+ function door(x, z) local g = { call = function(_, m) if m == "get_Name" then return "sm0001_WoodDoor01A_Dynamic" end return { call = function() return { x = x, y = 0, z = z } end } end }
+  return { call = function(_, m, id) if m == "get_GameObject" then return g end STOPS[#STOPS + 1] = x .. "/" .. id end } end
+ function scene_object() return { call = function() local o = {} for _, d in ipairs(DOORS) do o[#o + 1] = door(d[1], d[2]) end return o end } end
+ H = { step = 600, due = {}, n = {}, KN = { FROM = 400, TILL = 700, want = {} }, bump = function(k) H.n[k] = (H.n[k] or 0) + 1 end, note = function() end, throw_feet = function() return X, 0, Z end }
+ function go(t) while NOW < t do NOW = NOW + 0.1 for i = #H.due, 1, -1 do if NOW >= H.due[i].at then table.remove(H.due, i).fn() end end end end''')
+L.execute(cut('H.KNOCK = { DOOR', "-- THE KNOCKING STARTS AND ENDS IN BOTH GAMES (13.9999") + cut("function H.kn_heard(word)", "function H.knocking(now)"))
+L.execute("H.knock_quiet(table.unpack(H.KNOCK.AFTER)) go(5.2)"); a = L.eval("#STOPS"); L.execute("go(12)")
+ok(a == 2 and L.eval("#STOPS") == 4 and L.eval("STOPS[4]") == "-13.6/1923275494", "after the end the stop goes on past the bathroom's 5 s, at the door before the steps and no other")
+L.execute("X, Z = -8, 0.3 H.knock_at_door()"); a = L.eval("#SENT"); L.execute("X, Z = -11.4, 0.6 H.knock_at_door() H.knock_at_door() go(20)")
+ok(a == 0 and L.eval("#SENT") == 1 and L.eval("SENT[1]") == "KnockL|step|door||" and L.eval("#STOPS") == 7, "I am at the door: quiet here, and told once")
+L.execute("H.kn_heard('door') go(30)"); ok(L.eval("#STOPS") == 10 and L.eval("H.KN.want.door") is None, "they are at the door: quiet here too")
+L.execute("H.step = 700 H.knock_quiet(0) go(31)"); ok(L.eval("#STOPS") == 10, "not outside its part of the story")
+L.execute("H.step, DOORS = 600, {} H.knock_quiet(0) go(32)"); ok(L.eval("H.n.knock_no_door") == 1, "no door loaded: said, nothing breaks")
 
 n = src.count("S.NEVER[")
 ok('CFG.story.NEVER = { c01e00_01 = true }' in src and n == 2, "Mia in her cell moves nobody: neither told nor followed")

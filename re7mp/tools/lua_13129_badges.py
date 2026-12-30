@@ -14,8 +14,9 @@ CFG = { friend = { present = function() return BOT end }, srun = { me = {} }, ru
     party = { playing = function() return PARTY end }, story = { my_chapter = function() return MINE end, their_chapter = function() return THEIRS end }, mp = { lobby4 = function() return false end }, team = { list = {} },
     stuck = { i_am_down = function() return DOWN end }, retry = {}, bal = { players = function() return PLAYERS or 2 end }, biorand = { active = function() return SEED end }, duel = { LIVES = 10 } }
 pstat = { revive_stats = { done = 0 } } HOOKS = {}
-sdk = { find_type_definition = function(t) return { get_method = function(_, m) return t .. "." .. m end } end, hook = function(k, pre) HOOKS[k] = pre end, to_managed_object = function(o) return o end }
-function tape(name, clear) return { nil, { get_type_definition = function() return { get_name = function() return name end } end, call = function() return clear end } } end
+sdk = { find_type_definition = function(t) return { get_method = function(_, m) return t .. "." .. m end } end, hook = function(k, pre) HOOKS[k] = function(a) return pre(a or { nil, thing(true) }) end end, to_managed_object = function(o) return o end }
+function thing(own) return { get_type_definition = function() return { is_a = function() return own end } end } end
+function tape(name, clear) return { nil, { get_type_definition = function() return { is_a = function() return true end, get_name = function() return name end } end, call = function() return clear end } } end
 function go(n) for _ = 1, n or 1 do T = T + 0.5 CFG.badges.update(T) end end
 function run(id, k, with, settled) CFG.runs.cur = { id = id, k = k, with = with, rank = 3, diff = 2, settled = settled ~= false } end''')
 block = cut("CFG.badges = { FILE", "\n-- (13.9998, 26 Dec, docs/FILMING")
@@ -40,6 +41,9 @@ ex("HOOKS['app.Cp7ResultControlBase.startControl'](tape('Cp7BedRoomResultControl
 ex("MINE, THEIRS = 37, 35"); go(3); ok(ev("FILE.live.ep") == "eoz" and not ev("FILE.live.both"), "in different DLCs")
 ex("HOOKS['app.CH9EndingControl.changeStepMovie']() HOOKS['app.CH9EndingControl.changeStepCredit']()"); go(3); ok(ev("#FILE.eps") == 2 and ev("FILE.eps[2].n") == 2 and not ev("FILE.eps[2].both"), "End of Zoe alone: one line for its three steps, not together")
 ex("PARTY, MINE, THEIRS = true, 28, 28"); go(3); ex("HOOKS['app.BirthdayGameMaster.notifyGameClear']()"); go(2); ok(ev("FILE.eps[3].key") == "bir" and ev("FILE.eps[3].both"), "the birthday")
+ex("T = T + 200 MINE, PARTY = 4, false"); go(2); ex("HOOKS['app.CH9EndingControl.changeStepMovie']()"); go(2); ok(ev("#FILE.eps") == 3 and ev("CFG.badges.n.not_in_it") == 1, "an 'end' of a DLC nobody was in: nothing (13.151, seen at every level jump)")
+ex("MINE = 37"); go(3); ex("HOOKS['app.CH9EndingControl.changeStepMovie']({ nil, thing(false) })"); go(2); ok(ev("#FILE.eps") == 3 and ev("CFG.badges.n.strangers") == 1, "somebody else's call on the same function: nothing")
+ex("CFG.runs.cur = nil CFG.badges.n.errors = 0"); go(5); ok(ev("CFG.badges.n.errors") == 0, "no run going on: no errors"); ex("MINE = 28")
 ex("PARTY = false MINE = nil pstat.revive_stats.done = 2"); go(2); ok(ev("FILE.helped") == 2, "helped somebody up twice"); ex("BOT = true pstat.revive_stats.done = 3"); go(2); ok(ev("CFG.badges.helped") == 2, "Ethan's friend does not count"); ex("BOT = false")
 ex("run('n', 0, 0)"); go(3); ok(ev("FILE.falls.n") == 0, "a new run: nobody was down yet")
 ex("DOWN = true"); go(4); ex("DOWN = false"); go(1); ex("pstat.remote = { downed = true }"); go(4); ok(ev("FILE.falls.n") == 2, "mine and theirs, each once")
