@@ -25485,16 +25485,22 @@ P.arts, P.art_heard, P.ART_EVERY, P.ART_TURNS = {}, {}, 0.2, 12
 function P.arts_scan(scene)
     local ok, arr = pcall(function() return scene:call("findComponents(System.Type)", sdk.typeof("app.InteractRotateArt")) end)
     if not ok then return end
-    local seen = {}
+    -- (13.156, both reports of 30 Dec: 1400 "InvalidOperationException ... get_GameObject", three every 2 s up to the moment one of the games crashed) The three paintings of a part that is being unloaded are still
+    -- found but have no object any more: asked three times, then left alone as long as they are found.
+    local seen, bad, still = {}, P.art_bad or {}, {}
+    P.art_bad = still
     for _, c in ipairs(CFG.mold.items(arr) or {}) do
-        pcall(function()
+        local id = c:get_address()
+        local fails = bad[id] or 0
+        still[id] = fails
+        if fails < 3 and not pcall(function()
             local p = c:call("get_GameObject"):call("get_Transform"):call("get_Position")
             local key = string.format("%.1f,%.1f,%.1f", p.x, p.y, p.z)
             seen[key] = true
             local r = P.arts[key]
             local addr = c:get_address()
             if not r or r.addr ~= addr then P.arts[key] = { key = key, x = p.x, y = p.y, z = p.z, c = c, addr = addr } end -- (loaded again: its number is taken as it is)
-        end)
+        end) then still[id] = fails + 1 end
     end
     for key in pairs(P.arts) do if not seen[key] then P.arts[key] = nil end end
 end
@@ -25513,9 +25519,10 @@ function P.arts_tick(now)
     for _, r in pairs(P.arts) do
         local h
         for _, x in ipairs(P.art_heard) do if (x.x - r.x) ^ 2 + (x.y - r.y) ^ 2 + (x.z - r.z) ^ 2 < 0.25 then h = x end end
-        local ok, n, busy, done = pcall(P.art_read, r)
+        local ok, n, busy, done = false, nil, nil, nil
+        if (r.fails or 0) < 5 then ok, n, busy, done = pcall(P.art_read, r) r.fails = ok and 0 or (r.fails or 0) + 1 end -- (13.156: one without its list of numbers was asked 500 times)
         if not ok then
-            P.n.art_errors, P.last_error = (P.n.art_errors or 0) + 1, tostring(n):sub(1, 100)
+            if r.fails < 5 then P.n.art_errors, P.last_error = (P.n.art_errors or 0) + 1, tostring(n):sub(1, 100) end
         elseif n and busy then
             r.busy = not h or h.turns == 0 or r.busy -- (a turn of mine; one made for the other player is not told back)
         elseif n and h then
@@ -48952,10 +48959,21 @@ function U.loaded(slot)
     local rows = V.state == "coop" and V.read_labels() or nil
     local row = rows and slot and rows[slot]
     U.cur = row and U.unpack(row.run) or nil
+    -- (13.156, 30 Dec, both players' reports: "we didn't get the trophy for finishing the game") A SAVE WITHOUT A RUN was never followed, not even to the end, and nobody was told: one made before 13.111, or copied back
+    -- from the single-player folder (that is where theirs came from). It is followed from here on: the parts before are not known, so it counts as the easiest and only what is played from now on counts as together.
+    U.take_up = U.cur == nil -- (done in step: which part this is, is only known once the load has settled)
     if row and CFG.biorand then pcall(CFG.biorand.save_loaded, row.seed) end -- (13.138)
     U.below, U.warn = {}, nil
     U.n[U.cur and "loaded" or "untracked"] = U.n[U.cur and "loaded" or "untracked"] + 1
     U.note(string.format("save %s loaded: %s", tostring(slot), U.cur and "run " .. U.cur.id .. " goes on" or "not tracked"))
+end
+function U.follow(me)
+    U.take_up = nil
+    if not U.cur and me.k >= 1 and me.k < 8 and not CFG.who.in_dlc() then
+        U.cur = { id = string.format("%d-%d", os.time(), math.random(100, 999)), k = me.k, players = 2, with = 0, rank = 0, diff = 0, downs = 0, settled = true, sets = {} }
+        U.n.taken_up = (U.n.taken_up or 0) + 1
+        U.note("a run without a record is followed from part " .. me.k .. ": " .. U.cur.id)
+    end
 end
 function U.step(now)
     if not peer_present(now) then U.with_since = nil else U.with_since = U.with_since or now end -- (always, also without a run: how long the other player has been here)
@@ -48964,7 +48982,7 @@ function U.step(now)
     if me.ctl and not U.ctl and not me.loaded_at then -- a new game, and I have control
         U.cur = { id = string.format("%d-%d", os.time(), math.random(100, 999)), k = 0, players = 2, with = 0, rank = 3, diff = 2, downs = 0, sets = {} }
         U.below, U.warn = {}, nil
-        U.n.began = U.n.began + 1
+        U.n.began, U.take_up = U.n.began + 1, nil
         U.note("a new run: " .. U.cur.id)
     end
     U.ctl = me.ctl == true
@@ -48978,6 +48996,7 @@ function U.step(now)
         U.seen_load, U.slot = me.loaded_at, slot
     end
     if U.slot == nil then U.slot = slot end
+    if U.take_up and me.k and not me.load then U.follow(me) end
     local dt = U.at and math.min(1, math.max(0, now - U.at)) or 0
     U.at = now
     local r = U.cur
@@ -69273,7 +69292,7 @@ end -- do (CFG.table21)
 -- deck"; "when they lose the game (die) then theres a point counter that goes up for the winner and the game is reset, then they can keep going with the various traps") 21 AGAINST EACH OTHER AT THE REAL TABLE.
 -- Each game runs its own table of the tape's Survival; the man on the other side is the other player. READ in the level's machines (tools/pakread, pak 530610) and SEEN with two copies:
 --   * CARDS: the game shuffles (CardGameMaster.shuffle), then the numbers are written over: the first two of CardList are the other man's (the first face down), the next two mine, the rest is the stock. The order
---     comes from one number the host sends once (the seed), the game and the deal: both decks are the same without a message in between. A card put back lands at a chance place: the stock is put in order again.
+--     comes from one number the host sends once (the seed), the game and the deal: both decks are the same without a message in between. A card put back lands at a chance place: the stock is put in order again (restock).
 --   * HIS TURN: machine BKDrawPhase_Test; its step BK_CheckTakeCard only answers yes or no. It is not run: the turn stands there until the other player's move is heard, then goes on by the game's own steps.
 --     His own trump cards are taken away; a trump card of the other player is played by the game's machine for his cards (BK_CardItems_Action), whose steps have the names of app.CardGameItem.ItemType.
 --   * WHO BEGINS: the game lets the player begin round 1 and then changes, in both games. CardGameTurnStart is sent the other way where that is wrong.
@@ -69282,8 +69301,8 @@ end -- do (CFG.table21)
 -- MESSAGE, kind 85: "v|build|seed|game|game*1000+deal|my moves|the deal before|my moves in it", every second and after every move, always all of them: a lost or doubled one does no harm.
 --   Moves: d draw, s stay, t<number> trump card.
 do
-local V = { on = false, CHAPTER = 30, TELL_S = 1, GONE_S = 12, ITEM_MAX_S = 60, TRAPS = { 0, 1 }, TRAP_NAMES = { [0] = "fingers", [1] = "electricity", [2] = "the saw" }, lines = {}, n = { errors = 0, moves = 0, told = 0, heard = 0, games = 0 },
-    MACHINES = { BKDrawPhase_Test = "bk", PLDrawPhase_Test = "pl", BK_CardItems_Action = "bi", CardGameTurnStart = "ts", NextGameSet = "next" } }
+local V = { on = false, CHAPTER = 30, TELL_S = 1, GONE_S = 12, ITEM_MAX_S = 60, HARM_MAX_S = 15, TRAPS = { 0, 1 }, TRAP_NAMES = { [0] = "fingers", [1] = "electricity", [2] = "the saw" }, lines = {}, n = { errors = 0, moves = 0, told = 0, heard = 0, games = 0 },
+    MACHINES = { BKDrawPhase_Test = "bk", PLDrawPhase_Test = "pl", BK_CardItems_Action = "bi", CardGameTurnStart = "ts", NextGameSet = "next", Survival_PLTorture = "plt", Survival_BKTorture = "bkt" } }
 CFG.vs21 = V
 function V.say(s)
     V.lines[#V.lines + 1] = string.format("%.1f %s", os.clock(), (tostring(s):gsub("[^%g ]", "?")))
@@ -69347,7 +69366,7 @@ function V.sit(now)
     if CFG.mp.lobby4 and CFG.mp.lobby4() then CFG.duel.note, CFG.duel.note_at = "21 Versus is for two players.", now return false end
     if not peer_present(now) then CFG.duel.note, CFG.duel.note_at = "21 Versus needs the other player: connect first.", now return false end
     if not V.hooked and not V.install() then CFG.duel.note, CFG.duel.note_at = "21 Versus does not work with this version of the game.", now return false end
-    V.on, V.sat_at, V.was_in, V.f, V.s, V.them, V.left, V.apart, V.table_at = true, now, false, nil, {}, nil, nil, nil, nil
+    V.on, V.sat_at, V.was_in, V.f, V.s, V.them, V.left, V.apart, V.switched = true, now, false, nil, {}, nil, nil, nil, nil
     V.new_match(V.host() and (math.floor(os.time()) % 100000 + math.floor(now * 1000) % 1000 + 1) or 0)
     V.say("sat down as " .. tostring(state.role))
     return true
@@ -69371,7 +69390,7 @@ function V.find()
             if k and not found[k] then f:add_ref() found[k] = f n = n + 1 end
         end)
     end
-    if n < 6 then return end
+    if n < 8 then return end
     V.f, V.s, V.types = found, {}, {}
     for _, x in ipairs(sdk.find_type_definition("app.CardGameItem.ItemType"):get_fields()) do if x:is_static() then V.types[tonumber(x:get_data(nil))] = x:get_name() end end
     V.say("at the table")
@@ -69379,7 +69398,7 @@ end
 function V.move(m) V.moves[#V.moves + 1] = m V.n.moves = V.n.moves + 1 V.tell_now = true V.say("I: " .. m) end
 function V.dealt(m) -- the game has just shuffled
     V.old = { key = V.key(), moves = V.moves }
-    V.deal, V.moves, V.done, V.hold, V.item, V.turned = V.deal + 1, {}, 0, nil, nil, nil
+    V.deal, V.moves, V.done, V.hold, V.item, V.turned, V.stock_n = V.deal + 1, {}, 0, nil, nil, nil, nil
     local d = V.deck(V.seed, V.game, V.deal)
     local mine, his = V.host() and 1 or 3, V.host() and 3 or 1
     V.order = { d[his], d[his + 1], d[mine], d[mine + 1] }
@@ -69397,10 +69416,18 @@ function V.sort_stock(m)
     table.sort(t, function(a, b) return at[a] < at[b] end)
     for i, c in ipairs(cards) do c:set_field("Number", t[i]) end
 end
+function V.restock(g) -- (Return, Remove and the like: SEEN, the card goes back at a chance place, another one in each game)
+    local m = g:get_field("NowMaster")
+    local list = m and m:get_field("StockCardList")
+    local n = list and tonumber(list:call("get_Count"))
+    if not n then return end
+    if V.stock_n and n > V.stock_n and n < 11 and V.deal > 0 then V.sort_stock(m) V.say("a card went back: the stock in order") end
+    V.stock_n = n
+end
 function V.sum(m, field) local s, text = 0, "" for _, c in ipairs(list_elements(m:get_field(field)) or {}) do local n = tonumber(c:get_field("Number")) s, text = s + n, text .. string.char(96 + n) end return s, text end
 function V.badge(m, phase, lost) -- (13.149) what the plain table told the badges
     local _, hand = V.sum(m, "PlayerCardList")
-    CFG.badges.table21({ id = "real" .. V.seed, round = V.key() .. phase, phase = phase, lost = lost, hand = hand, target = tonumber(m:call("get_burstNum")) or 21,
+    CFG.badges.table21({ id = "real" .. V.seed, round = V.key() .. phase, phase = phase, lost = lost, hand = hand, target = (tonumber(m:call("get_burstNum")) or 22) - 1, -- (burstNum is the first number that is too much, SEEN: 22)
         life = tonumber(m:get_field("PlayerStatus"):get_field("TortureLvNow")) == 0 and CFG.duel.LIVES or 1 })
 end
 function V.result(m)
@@ -69424,21 +69451,54 @@ function V.next_game() -- behind the black screen
             pcall(function()
                 local go = f:call("get_GameObject")
                 local name = go:call("get_Name")
-                local mine = name == "ElecAssetsSet" and 1 or name == "FingerAssetsSet" and 0
-                if mine then go:call("set_Update", mine == V.trap()) go:call("set_Draw", mine == V.trap()) end
+                if name == "TortureSetChanger" then V.send_to(f, V.trap() == 1 and "Elec" or "Finger") end -- (switches the electric machines on, SEEN; without them the punishment never ended)
             end)
         end
-        V.kick = true
+        V.kick, V.switched = true, true
     end
     for _, f in ipairs({ "PlayerStatus", "BankerStatus" }) do
         local s = m:get_field(f)
         if s then s:set_field("TortureLvNow", 0) s:set_field("TortureLvOld", 0) end
     end
-    for _, n in ipairs({ "get_playerFingerMachine", "get_bankerFingerMachine" }) do
-        local ok, e = pcall(function() local x = g:call(n) if x then x:call("init") end end)
+    for _, n in ipairs(V.trap() == 0 and { "get_playerFingerMachine", "get_bankerFingerMachine" } or {}) do
+        local ok, e = pcall(function()
+            local x = g:call(n)
+            if not x then return end
+            local kept = {} -- (init makes these anew and the table never hears "the cut is over" again: SEEN, the second game of fingers hung at its first cut)
+            for _, f in ipairs({ "FingerCutEndEvent", "FingerCutEndResumeEvent" }) do kept[f] = x:get_field(f) if kept[f] then kept[f]:add_ref() end end
+            x:call("init")
+            for f, v in pairs(kept) do x:set_field(f, v) end
+        end)
         if not ok then V.say(n .. ": " .. tostring(e)) end
     end
     V.tell_now = true
+end
+-- only the machines of the trap that is on are to be seen (the finger machine puts itself back, SEEN; hence again and again)
+V.MACHINE_OF = { get_playerFingerMachine = 0, get_bankerFingerMachine = 0, get_playerElectricMachine = 1, get_bankerElectricMachine = 1 }
+function V.show_machines(g)
+    if not V.switched then return end -- (the first trap is as the game has it)
+    for n, ty in pairs(V.MACHINE_OF) do
+        local x = g:call(n)
+        local go = x and x:call("get_GameObject")
+        local on = ty == V.trap()
+        if go and go:call("get_DrawSelf") ~= on then go:call("set_UpdateSelf", on) go:call("set_DrawSelf", on) end
+    end
+end
+-- (the owner: "it keeps ejecting the player out of their seat upon a round finishing", "twina is above their seat") THE SEAT. Sitting is a scene of its own, c07e25_03. SEEN: after the scene in which the other man is
+-- punished nobody starts it again, so the winner stands (Hands_Stand_Loop, the camera 0.3 m higher) until they lose a round themselves; and the scene itself is over after two minutes. Standing: sat down again at once.
+function V.keep_seat(now)
+    local p = player_object()
+    if not p then return end
+    local layer = p:call("getComponent(System.Type)", sdk.typeof("via.motion.Motion")):call("getLayer", 0)
+    local node = layer and layer:call("get_HighestWeightMotionNode")
+    local clip = node and tostring(node:call("get_MotionName")) or ""
+    if clip:find("_Hands_", 1, true) == nil then V.stands = nil return end
+    V.stands = V.stands or now
+    if now - V.stands < 0.2 or now - (V.seated_at or -100) < 4 then return end
+    V.seated_at, V.n.seated = now, (V.n.seated or 0) + 1
+    if CFG.story.same_requested and CFG.story.same_requested("c07e25_03") == true then return end
+    V.say("stood up (" .. clip .. "): sat down again")
+    CFG.story.call_request("c07e25_03", nil)
 end
 function V.entered(k, s)
     if k == "ts" and (s == "PL_Draw" or s == "BK_Draw") and not V.turned and V.deal > 0 then
@@ -69492,9 +69552,23 @@ function V.step(now)
     local hand = g:get_field("BankerHandItemList")
     if hand and hand:call("get_Count") > 0 then hand:call("Clear") end -- (he plays what the other player plays, nothing else)
     if tonumber(g:call("get_killCountLeft")) ~= 5 then g:call("set_killCountLeft", 5) end -- (Survival ends after five)
+    V.restock(g)
     for k, f in pairs(V.f) do
         local s = V.state_of(f)
-        if s ~= V.s[k] then V.s[k] = s V.entered(k, s) end
+        if s ~= V.s[k] then V.s[k] = s V.entered(k, s) if k == "plt" or k == "bkt" then V.harm_at = now end end
+    end
+    if (V.s.plt == "TortureSet" or V.s.bkt == "SetTorture") and now - (V.harm_at or now) > V.HARM_MAX_S then -- (a net: the punishment ends by a signal of its machine, a second or two after it began)
+        V.harm_at = now
+        V.n.harm_nets = (V.n.harm_nets or 0) + 1
+        V.say("the punishment did not end by itself: on with it")
+        V.master():call("set_isTortureGameEventReady", true)
+    end
+    if now - (V.look_at or -100) > 0.1 then
+        V.look_at = now
+        local ok1, e1 = pcall(V.show_machines, g)
+        local ok2, e2 = true, nil
+        if V.deal > 0 then ok2, e2 = pcall(V.keep_seat, now) end -- (not while the tape begins)
+        if not (ok1 and ok2) then V.n.errors, V.last_error = V.n.errors + 1, "seat: " .. tostring(e1 or e2):sub(1, 160) end
     end
     if V.kick_at and now - V.kick_at > 0.3 then
         V.kick_at = nil
@@ -69563,7 +69637,6 @@ function V.install() -- only when somebody sits down for the first time
     end)
     hook("app.CardGametmp13.CardGameDrawKillCountProductionFsmAction", "start", function(a) sdk.to_managed_object(a[2]):set_field("IsDraw", false) end) -- (the owner: "get rid o the remaining opponents")
     hook(MA, "shuffle", me, function() V.dealt(V.m) end)
-    hook(MA, "shuffleAfterRemove", me, function() V.sort_stock(V.m) end)
     hook(MA, "setResult", me, function() V.result(V.m) end)
     hook(F .. "CardGameBankerCheckTakeCard", "start", function() V.hold = os.clock() return SKIP end)
     hook(F .. "CardGameSetPlayerNoTakeCard", "start", function() V.move("s") end)
