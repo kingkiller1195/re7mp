@@ -11,7 +11,8 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 ## Unfinished
 
 ### 30 Dec, Claude G: 13.149 pushed, NOT released: 20 more badges. START HERE
-- HANDOFF_NOTES, 13.149. **Next:** alpha 98 (13.147 to 13.149) on the owner's word; then a session of two in any DLC, to see one of the new badges come.
+- **Alpha 98 is Claude H's** (the owner, 30 Dec: "he will merge and release when hes done, ill also get him to test the launcher"): merge, test, release as in `docs/TEST_ALPHA98.md`, with draft notes. Claude G waits.
+- HANDOFF_NOTES, 13.149.
 - Next free: 13.151 (13.150 is claimed above), alpha 98 (ask), launcher message 65015. Script message kinds: as below.
 
 ### 30 Dec, Claude G: 13.148 pushed, NOT released: both creators have everything; Zoe's photo; local co-op without settings
