@@ -42,3 +42,16 @@
 // (13.141) The badges, drawn by tools/make_badges.py: 4 in a row, 192 x 192 pixels each, in the order of badges() (rank_card.hpp).
 301 RCDATA "../data/badges/re7.png"
 302 RCDATA "../data/badges/re8.png"  // (13.142) the five of Resident Evil 8
+// (13.143) The surfaces of the dark look, made by tools/mold/make_surfaces.py; used in gui_mold.inl (MoldPic).
+310 RCDATA "../data/mold/window.png"
+311 RCDATA "../data/mold/start.png"
+312 RCDATA "../data/mold/plate.png"
+313 RCDATA "../data/mold/card.png"
+314 RCDATA "../data/mold/red.png"
+315 RCDATA "../data/mold/brush.png"
+316 RCDATA "../data/mold/blob.png"
+317 RCDATA "../data/mold/rank0.png"
+318 RCDATA "../data/mold/rank1.png"
+319 RCDATA "../data/mold/rank2.png"
+320 RCDATA "../data/mold/rank3.png"
+321 RCDATA "../data/mold/rank4.png"

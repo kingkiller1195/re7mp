@@ -1,5 +1,20 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 13.143 (30 Dec 2026): a dark, gritty look for Play, the rank card and a player's profile
+
+NOT released. Launcher only (the script has nothing but its build number). The owner: the launcher should "not look so cartoonish", "gritty and detailed"; of three drawn looks the third, "without as much rust and go for more mold look", then "reduce slightly as its a bit overdesigned"; "I like the mold on rank", and "being able to see all of someones profile details like how many hours on re7, rank and what achievements they have". They asked for these three pages first: **the other pages keep the evidence tapes until these are liked.**
+
+- **Where:** `src/gui_mold.inl` (all of the drawing), `ui_theme::mold_page` (which pages), `palette_mold`. The surfaces are pictures: `data/mold/*.png`, resources 310 to 321, made by `tools/mold/make_surfaces.py` (noise and light in a page without a window, 11 s; nothing of the game). Behind everything lies Steam's own RE7 picture from the player's PC, as before in the heading; without it: plain dark.
+- **How a label lies on a picture:** `backdrop_brush` (WM_CTLCOLORSTATIC gives a brush made of the page's picture). `kSeeThrough` as the ground of `draw_smooth` and `draw_medal`: they keep what is there. `draw_buffered(d, ...)` begins with what is behind the control.
+- **The three pages are always dark** (`dark_now()`), so the sun and moon are hidden there. The light theme goes on on the others.
+- **A player's place:** a photo in place of the tape: the picture chosen under Pictures, else the character they play, else Ethan. The rank's mold grows over its edges, never over the face. The tape's stripe is the band under it; a finish is painted on that band; the sticker sits in the corner; the hours on RE7 are at the top left. The tape itself is still made and shown on the Cassette tab. Not shown any more in the lobby: the turning reels and the Steam picture of wide places.
+- **The profile (a click on a player):** new launcher message 65012 (`profile_text`): every badge with its day and its mark, the best speedrun, the character. Each badge has a letter of its own (`Badge::code`): a new badge takes a new one, never an old one. All 21 with marks fit into the 200 bytes. **Both players need 13.143 to see each other's**; from an older launcher the page shows what the card has and says so.
+- **Quicker:** pulling the window's edge took 0.22 s for each step (before this, too); now 0.07 s: only controls that move are moved, and all is painted once. 120 page changes: no lost GDI objects.
+- **Tests:** `test_profile` (days, the longest line, bad input), the lobby of three passes player 3's profile to player 2, colour contrast. Groups card, lobby, label, installer, saves, BioRand. (Two test runs at once need a TEMP of their own each: they share one folder.)
+- **SEEN** in the preview on real Windows at 100 %: all tabs, 1000 x 680 and 1700 x 1000, a made-up session, both themes, split screen, Steam, Ethan's friend.
+- **NOT tried:** two real launchers over Steam; scaling over 100 %; Windows without the font Bahnschrift, Linux; a creator's card (star, gold title); the player's own pictures in wide places; no Steam picture.
+- **What to look at next:** the owner's word on it; then the other pages (Character, Balancing, Rules, Saves, Settings, BioRand, log), or back.
+
 ## 13.142 (30 Dec 2026): five badges for Resident Evil 8
 
 NOT released. Launcher only (the script has nothing but its build number). The owner: "Build launcher side ... the five planned badges, without releasing".

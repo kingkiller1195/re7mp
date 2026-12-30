@@ -27,31 +27,31 @@
 namespace re7mp {
 
 // ---- the badges
-struct Badge { const char* key; const char* name; int metal; const char* how; };  // metal: 1 bronze, 2 silver, 3 gold. Its picture: the same place on the sheet of tools/make_badges.py (13.141)
+struct Badge { const char* key; const char* name; int metal; const char* how; char code; };  // code: what a profile sends (13.143): its own letter for ever, never another badge's. metal: 1 bronze, 2 silver, 3 gold. Its picture: the same place on the sheet of tools/make_badges.py (13.141)
 inline const std::vector<Badge>& badges() {
     static const std::vector<Badge> all = {
-        {"fin", "Out of the house", 1, "Finish the main game together"},
-        {"two", "Just the two of us", 2, "Finish it on preset Two players"},
-        {"nig", "Nightmare", 3, "Finish it on preset Nightmare"},
-        {"mad", "Nightmare in the madhouse", 3, "Finish it on Nightmare, Madhouse"},
-        {"e6", "Lights out", 1, "Endless: Marguerite, round 6"},
-        {"e11", "Heavy lifting", 1, "Endless: fat Molded, round 11"},
-        {"e16", "Good night, Jack", 2, "Endless: Jack, round 16"},
-        {"e21", "Snip", 2, "Endless: scissors Jack, round 21"},
-        {"e26", "Queen of the nest", 3, "Endless: Marguerite, round 26"},
-        {"e30", "Still standing", 3, "Endless: reach round 30"},
-        {"h1", "On tape: 1 hour", 1, "Play together for 1 hour"},
-        {"h10", "On tape: 10 hours", 1, "Play together for 10 hours"},
-        {"h50", "On tape: 50 hours", 2, "Play together for 50 hours"},
-        {"h100", "On tape: 100 hours", 3, "Play together for 100 hours"},
-        {"sr", "Rewind", 2, "Finish a speedrun"},
-        {"sr4", "Fast forward", 3, "A speedrun under 4 hours"},
+        {"fin", "Out of the house", 1, "Finish the main game together", 'a'},
+        {"two", "Just the two of us", 2, "Finish it on preset Two players", 'b'},
+        {"nig", "Nightmare", 3, "Finish it on preset Nightmare", 'c'},
+        {"mad", "Nightmare in the madhouse", 3, "Finish it on Nightmare, Madhouse", 'd'},
+        {"e6", "Lights out", 1, "Endless: Marguerite, round 6", 'e'},
+        {"e11", "Heavy lifting", 1, "Endless: fat Molded, round 11", 'f'},
+        {"e16", "Good night, Jack", 2, "Endless: Jack, round 16", 'g'},
+        {"e21", "Snip", 2, "Endless: scissors Jack, round 21", 'h'},
+        {"e26", "Queen of the nest", 3, "Endless: Marguerite, round 26", 'i'},
+        {"e30", "Still standing", 3, "Endless: reach round 30", 'j'},
+        {"h1", "On tape: 1 hour", 1, "Play together for 1 hour", 'k'},
+        {"h10", "On tape: 10 hours", 1, "Play together for 10 hours", 'l'},
+        {"h50", "On tape: 50 hours", 2, "Play together for 50 hours", 'm'},
+        {"h100", "On tape: 100 hours", 3, "Play together for 100 hours", 'n'},
+        {"sr", "Rewind", 2, "Finish a speedrun", 'o'},
+        {"sr4", "Fast forward", 3, "A speedrun under 4 hours", 'p'},
         // (13.142) Resident Evil 8, from here on (kRe7Badges): earned in watch_re8
-        {"vfin", "Out of the village", 1, "RE8: finish the story together"},
-        {"vhard", "Leader of the pack", 2, "RE8: finish the story on Hardcore"},
-        {"vos", "Village of Shadows", 3, "RE8: finish it on Village of Shadows"},
-        {"vrose", "Shadows of Rose", 2, "RE8: finish Shadows of Rose together"},
-        {"vmerc", "Against the clock", 1, "RE8: clear a Mercenaries stage together"},
+        {"vfin", "Out of the village", 1, "RE8: finish the story together", 'q'},
+        {"vhard", "Leader of the pack", 2, "RE8: finish the story on Hardcore", 'r'},
+        {"vos", "Village of Shadows", 3, "RE8: finish it on Village of Shadows", 's'},
+        {"vrose", "Shadows of Rose", 2, "RE8: finish Shadows of Rose together", 't'},
+        {"vmerc", "Against the clock", 1, "RE8: clear a Mercenaries stage together", 'u'},
     };
     return all;
 }
@@ -209,6 +209,79 @@ inline bool parse_card(const std::string& s, uint64_t& id, ShownCard& out) {
     c.rank = static_cast<int>(r), c.minutes = static_cast<int>(m), c.round = static_cast<int>(e);
     c.tape.line = clean_tape_line(s.substr(at));
     out = c;
+    return true;
+}
+
+// ---- (13.143, the owner: "being able to see all of someones profile details like how many hours on re7, rank and what achievements they have") THE WHOLE PROFILE, for the page that a click on a player opens.
+// "prof|1|<id>|<best speedrun in seconds, 0 = none>|<character>|<letter><day>[*]<letter><day>..." (day: three digits of base 36, days since 2020; * = witnessed). Sent with the card, passed on by the host as the
+// card is. An older launcher hands it to the game's script, which drops it. The rank, the hours together and the round are the card's; the hours on RE7 come with kMsgHours.
+constexpr uint16_t kMsgProfile = 65012;
+inline int day_number(const std::string& d) {  // "2026-12-30" -> days since 2020-01-01, 0 = no such day
+    int y = 0, m = 0, k = 0;
+    if (d.size() != 10 || std::sscanf(d.c_str(), "%4d-%2d-%2d", &y, &m, &k) != 3 || y < 2020 || y > 2140 || m < 1 || m > 12 || k < 1 || k > 31) return 0;
+    y -= m <= 2;
+    const int e = y / 400, yoe = y - e * 400, doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + k - 1;
+    return e * 146097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 737730;  // (2020-01-01 is 737730 days after 0000-03-01)
+}
+inline std::string day_words(int n) {  // "30 Dec 2026"
+    if (n <= 0) return "";
+    static const char* const kMonths[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+    const int z = n + 737730, e = z / 146097, doe = z - e * 146097, yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365, doy = doe - (365 * yoe + yoe / 4 - yoe / 100), mp = (5 * doy + 2) / 153, m = mp < 10 ? mp + 3 : mp - 9;
+    return std::to_string(doy - (153 * mp + 2) / 5 + 1) + " " + kMonths[m - 1] + " " + std::to_string(yoe + e * 400 + (m <= 2));
+}
+struct ShownProfile {
+    struct Got { std::string key; int day = 0; bool seen = false; bool operator==(const Got& o) const { return key == o.key && day == o.day && seen == o.seen; } };
+    bool have = false;  // an older launcher sends none
+    int speedrun_s = 0;
+    std::string character;  // a key of character.hpp, "auto" or ""
+    std::vector<Got> got;
+    const Got* find(const std::string& k) const { for (const auto& g : got) if (g.key == k) return &g; return nullptr; }
+    int points() const { int p = 0; for (const auto& g : got) if (const int i = badge_at(g.key); i >= 0) p += badges()[static_cast<size_t>(i)].metal == 3 ? 4 : badges()[static_cast<size_t>(i)].metal; return p; }
+    bool operator==(const ShownProfile& o) const { return have == o.have && speedrun_s == o.speedrun_s && character == o.character && got == o.got; }
+    bool operator!=(const ShownProfile& o) const { return !(*this == o); }
+};
+inline bool plain_key(const std::string& k) { return k.size() <= 20 && std::all_of(k.begin(), k.end(), [](char c) { return (c >= 'a' && c <= 'z') || c == '_'; }); }
+inline std::string profile_text(uint64_t id, const ShownProfile& p) {
+    static const char kDigits[] = "0123456789abcdefghijklmnopqrstuvwxyz";
+    std::string s = "prof|1|" + std::to_string(id) + "|" + std::to_string(std::clamp(p.speedrun_s, 0, 999999)) + "|" + (plain_key(p.character) ? p.character : std::string()) + "|";
+    for (const auto& g : p.got) {
+        const int i = badge_at(g.key), d = std::clamp(g.day, 0, 46655);
+        if (i < 0 || s.size() + 5 > kMaxPayloadBytes) continue;
+        s += badges()[static_cast<size_t>(i)].code, s += kDigits[d / 1296], s += kDigits[d / 36 % 36], s += kDigits[d % 36];
+        if (g.seen) s += '*';
+    }
+    return s;
+}
+inline bool parse_profile(const std::string& s, uint64_t& id, ShownProfile& out) {
+    static const char kHead[] = "prof|1|";
+    size_t at = sizeof(kHead) - 1;
+    if (s.size() > kMaxPayloadBytes || s.compare(0, at, kHead) != 0) return false;
+    std::string f[3];
+    for (auto& x : f) {
+        const size_t bar = s.find('|', at);
+        if (bar == std::string::npos) return false;
+        x = s.substr(at, bar - at), at = bar + 1;
+    }
+    uint64_t run = 0;
+    if (!lobby_parse_u64(f[0], id) || id == 0 || !lobby_parse_u64(f[1], run) || run > 999999 || !plain_key(f[2])) return false;
+    ShownProfile p;
+    p.have = true, p.speedrun_s = static_cast<int>(run), p.character = f[2];
+    while (at < s.size()) {
+        if (at + 4 > s.size()) return false;
+        int d = 0;
+        for (size_t i = 1; i < 4; ++i) {
+            const char c = s[at + i];
+            const int v = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'z' ? c - 'a' + 10 : -1;
+            if (v < 0) return false;
+            d = d * 36 + v;
+        }
+        const char code = s[at];
+        at += 4;
+        const bool seen = at < s.size() && s[at] == '*';
+        at += seen;
+        for (const auto& b : badges()) if (b.code == code && !p.find(b.key)) p.got.push_back({b.key, d, seen});  // (a badge of a newer launcher is left out)
+    }
+    out = p;
     return true;
 }
 
@@ -486,6 +559,12 @@ struct RankCard {
         std::vector<std::string> o;
         for (const auto& k : can_confirm()) if (earned.count(k) && !confirmed.count(k)) o.push_back(k);
         return o;
+    }
+    ShownProfile profile(const std::string& character) const {  // (13.143) in the order of badges()
+        ShownProfile p;
+        p.have = true, p.speedrun_s = speedrun_s > 0 ? static_cast<int>(speedrun_s) : 0, p.character = character;
+        for (const auto& b : badges()) if (const auto it = earned.find(b.key); it != earned.end()) p.got.push_back({b.key, day_number(it->second), confirmed.count(b.key) != 0});
+        return p;
     }
     ShownCard shown() const {
         ShownCard c;

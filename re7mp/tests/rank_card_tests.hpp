@@ -103,7 +103,30 @@ static void test_village_badges() {
     }
 }
 
+// (13.143) the whole profile: days, the line for the others, and what must not be believed
+static void test_profile() {
+    CHECK(day_number("2020-01-01") == 0 && day_number("2020-01-02") == 1 && day_number("2020-03-01") == 60 && day_number("2026-12-30") == 2555 && day_number("x") == 0 && day_number("2026-13-01") == 0 && day_number("2019-12-31") == 0);
+    CHECK(day_words(0).empty() && day_words(1) == "2 Jan 2020" && day_words(59) == "29 Feb 2020" && day_words(60) == "1 Mar 2020" && day_words(2555) == "30 Dec 2026" && day_words(2556) == "31 Dec 2026" && day_words(2557) == "1 Jan 2027");
+    std::set<char> codes;
+    for (const auto& b : badges()) CHECK(codes.insert(b.code).second);
+    RankCard c;
+    for (const auto& b : badges()) c.earned[b.key] = "2026-12-30", c.confirmed.insert(b.key);
+    c.speedrun_s = 999999;
+    const ShownProfile p = c.profile("jack_unmasked_and_mo");  // the longest there can be
+    const std::string text = profile_text(18446744073709551615ull, p);
+    CHECK(text.size() <= kMaxPayloadBytes && valid_payload(text));
+    uint64_t id = 0;
+    ShownProfile q;
+    CHECK(parse_profile(text, id, q) && id == 18446744073709551615ull && q == p && q.got.size() == badges().size() && q.points() == c.points() && q.find("fin")->day == 2555 && q.find("fin")->seen);
+    RankCard few;
+    few.earned = {{"vos", "2026-12-29"}, {"fin", "nonsense"}};
+    CHECK(parse_profile(profile_text(7, few.profile("mia")), id, q) && id == 7 && q.got.size() == 2 && q.got[0].key == "fin" && q.got[0].day == 0 && q.got[1].key == "vos" && !q.got[1].seen && q.points() == 5 && q.speedrun_s == 0 && q.character == "mia" && !q.find("nig"));
+    CHECK(parse_profile("prof|1|7|0||", id, q) && q.have && q.got.empty() && parse_profile("prof|1|7|0||~001a001a002*", id, q) && q.got.size() == 1 && q.got[0].day == 1);  // a badge of a newer launcher; the same one twice
+    for (const char* bad : {"", "prof|1|", "prof|2|7|0||", "prof|1|0|0||", "prof|1|7|9999999||", "prof|1|7|0|../x|", "prof|1|7|0||a00", "prof|1|7|0||a0-1", "prof|1|7|0"}) CHECK(!parse_profile(bad, id, q));
+}
+
 static void test_rank_card(const fs::path& tmp) {
+    test_profile();
     test_village_badges();
     // the badges, earned in front of the launcher
     const auto won = [](int rank, int diff) { CardPlay p; p.run(0, 8, rank, diff); return p.got.substr(p.got.find("fin")); };
@@ -361,6 +384,9 @@ static void test_card_lobby(const fs::path& tmp) {
     }
     const auto card = [](int rank, const char* line) { ShownCard c; c.have = true, c.rank = rank, c.worn = {"e6"}, c.tape.line = line, c.tape.body = 0x5A1D1D; return c; };
     h.set_card(card(1, "the host's"));
+    ShownProfile prof;  // (13.143) Kai's; the others have none
+    prof.have = true, prof.speedrun_s = 4000, prof.character = "mia", prof.got = {{"e6", 2555, true}, {"vfin", 2554, false}};
+    j2.set_profile(prof);
     j2.set_pass(std::string(128, 'a'));  // (13.133) it is passed on as it is; the window checks it
     j2.set_card(card(3, "Kai's"));  // Joy has none, as an older launcher
     std::string err;
@@ -384,6 +410,16 @@ static void test_card_lobby(const fs::path& tmp) {
     const auto until = [&](const std::function<bool()>& f) { for (int i = 0; i < 250; ++i) { if (f()) return true; std::this_thread::sleep_for(milliseconds(100)); } return false; };
     CHECK(until([&] { return all_see("Kai's"); }));  // player 3's reaches player 2 through the host
     CHECK(until([&] { const Status st = j1.status(); int n = 0; for (size_t i = 0; i < st.lobby_passes.size(); ++i) n += st.lobby_passes[i] == std::string(128, 'a') && st.lobby_who[i] == J2; return n == 1 && st.lobby_passes.size() == 3; }));
+    CHECK(until([&] {  // (13.143) player 3's profile reaches player 2 through the host, and only his
+        for (const Engine* e : {&h, &j1}) {
+            const Status st = e->status();
+            if (st.lobby_profiles.size() != 3 || st.lobby_minutes.size() != 3) return false;
+            int n = 0;
+            for (size_t i = 0; i < 3; ++i) n += st.lobby_profiles[i].have ? (st.lobby_who[i] == J2 && st.lobby_profiles[i] == prof ? 1 : 100) : 0;
+            if (n != 1) return false;
+        }
+        return true;
+    }));
     j2.set_card(card(3, "a new one"));
     CHECK(until([&] { return all_see("a new one"); }));
     // (13.130) the witness: the host saw "fin" and "nig" end too, Kai only "fin"; Joy did not. Kai asks for three, the host for one that nobody saw

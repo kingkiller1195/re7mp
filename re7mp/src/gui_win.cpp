@@ -359,7 +359,13 @@ struct App {
 };
 App g;
 bool g_demo = false;               // (13.108) re7mp.ini: demo=1: only to look at the window (gui_look.inl, demo_status)
-ui_theme::Palette pal_now() { return g.page == 2 ? ui_theme::palette_re8(g.dark) : ui_theme::palette(g.dark); }
+bool moldy() { return ui_theme::mold_page(g.page); }  // (13.143) a page with the dark look of gui_mold.inl
+bool g_sizing = false, g_bd_rough = false;  // ... the window's edge is being pulled; its background is only a stretched one for now
+bool dark_now() { return g.dark || moldy(); }
+ui_theme::Palette pal_now() { return g.page == 2 ? ui_theme::palette_re8(g.dark) : moldy() ? ui_theme::palette_mold() : ui_theme::palette(g.dark); }
+constexpr uint32_t kSeeThrough = 0xFF000000u;  // as the colour under a drawing: whatever is there already
+uint32_t ground() { return moldy() ? kSeeThrough : pal_now().window; }
+void copy_backdrop(HDC to, HWND child, const RECT& rc);
 void set_text_if(int id, const std::wstring& t);
 
 // (12.31, 29 Nov) The Resident Evil 8 page's state. g_host_os is decided once, when the window is made (detect_host_os); g_re8_installed is the release tag the
@@ -1364,7 +1370,7 @@ void show_friend_picker(const std::vector<SteamFriendInfo>& list) {
     g_fp.wnd = CreateWindowExW(WS_EX_DLGMODALFRAME, L"Re7mpFriendPicker", L"Invite a Steam friend", WS_POPUP | WS_CAPTION | WS_SYSMENU,
                                pr.left + (pr.right - pr.left - W) / 2, pr.top + S(60), W, H, g.hwnd, nullptr, g.inst, nullptr);
     if (!g_fp.wnd) return;
-    set_dark_title_bar(g_fp.wnd, g.dark);
+    set_dark_title_bar(g_fp.wnd, dark_now());
     auto child = [&](const wchar_t* cls, const wchar_t* text, DWORD style, DWORD ex, int x, int y, int w, int hh, int id) {
         HWND c = CreateWindowExW(ex, cls, text, WS_CHILD | WS_VISIBLE | style, S(x), S(y), S(w), S(hh), g_fp.wnd, reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), g.inst, nullptr);
         SendMessageW(c, WM_SETFONT, reinterpret_cast<WPARAM>(g.font), TRUE);
@@ -1635,6 +1641,14 @@ void relayout() {
     GetClientRect(g.hwnd, &rc);
     const int dx = std::max(0, MulDiv(rc.right, 96, g.dpi) - kShellW), dy = std::max(0, MulDiv(rc.bottom, 96, g.dpi) - kShellH);
     const int grow = ui_layout::taller_slots(dy, g.dpi);  // the players' tapes take a part of a tall window's room; what is under them moves down
+    // (13.143) only what really goes somewhere else, and all of it painted once at the end: a step of pulling the window's edge took 0.22 s (every control moved and painted by itself)
+    const auto place = [](HWND hw, int x, int y, int w, int h) {
+        RECT r{};
+        GetWindowRect(hw, &r);
+        MapWindowPoints(nullptr, g.hwnd, reinterpret_cast<POINT*>(&r), 2);
+        if (r.left == x && r.top == y && r.right - r.left == w && r.bottom - r.top == h) return;
+        SetWindowPos(hw, nullptr, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_NOREDRAW);
+    };
     for (const auto& at : g_items) {
         Item it = at;
         const int id = GetDlgCtrlID(it.hw);
@@ -1642,24 +1656,23 @@ void relayout() {
         else if (it.page == 1 && it.y > 340) it.y += grow;
         if (id >= IDC_CHIP && id < IDC_CHIP + 4) {  // the four short lines share the width
             const int n = id - IDC_CHIP, step = (kShellW - 208 + 8 + dx) / 4;
-            SetWindowPos(it.hw, nullptr, S(196 + n * step), S(it.y), S(step - 8), S(it.hh), SWP_NOZORDER | SWP_NOACTIVATE);
+            place(it.hw, S(196 + n * step), S(it.y), S(step - 8), S(it.hh));
             continue;
         }
         if (id >= IDC_BADGE + kRe7Badges && id < IDC_BADGE + static_cast<int>(badges().size())) {  // (13.142) three in a row
             const int n = (id - IDC_BADGE - kRe7Badges) % 3, step = (kShellW - 208 + 8 + dx) / 3;
-            SetWindowPos(it.hw, nullptr, S(196 + n * step), S(it.y), S(step - 8), S(it.hh), SWP_NOZORDER | SWP_NOACTIVATE);
+            place(it.hw, S(196 + n * step), S(it.y), S(step - 8), S(it.hh));
             continue;
         }
         if (id >= IDC_BADGE && id < IDC_BADGE + kRe7Badges) {  // (13.129) and so do the badges
             const int n = (id - IDC_BADGE) % 4, step = (kShellW - 208 + 8 + dx) / 4;
-            SetWindowPos(it.hw, nullptr, S(196 + n * step), S(it.y), S(step - 8), S(it.hh), SWP_NOZORDER | SWP_NOACTIVATE);
+            place(it.hw, S(196 + n * step), S(it.y), S(step - 8), S(it.hh));
             continue;
         }
-        SetWindowPos(it.hw, nullptr, S(it.x + ((it.anchor & A_X) ? dx : 0)), S(it.y + ((it.anchor & A_Y) ? dy : 0)), S(it.w + ((it.anchor & A_W) ? dx : 0)), S(it.hh + ((it.anchor & A_H) ? dy : 0)),
-                     SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+        place(it.hw, S(it.x + ((it.anchor & A_X) ? dx : 0)), S(it.y + ((it.anchor & A_Y) ? dy : 0)), S(it.w + ((it.anchor & A_W) ? dx : 0)), S(it.hh + ((it.anchor & A_H) ? dy : 0)));
     }
     size_slots();
-    RedrawWindow(g.hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+    RedrawWindow(g.hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN);
 }
 
 // (13.9994; 13.108: a page of its own) THE LOG. The newest line stands beside the button on every page.
@@ -1707,15 +1720,15 @@ BOOL CALLBACK theme_child_proc(HWND child, LPARAM) {
         // Check boxes and radio buttons: the native dark look does not colour their text, so in dark mode they are drawn the classic way, which takes the
         // text colour from the parent (WM_CTLCOLORSTATIC / WM_CTLCOLORBTN below). Push buttons get the native dark look.
         const bool box = type == BS_AUTOCHECKBOX || type == BS_CHECKBOX || type == BS_AUTORADIOBUTTON || type == BS_RADIOBUTTON;
-        if (!g.dark) set_theme_of(child, nullptr, nullptr);
+        if (!dark_now()) set_theme_of(child, nullptr, nullptr);
         else if (box) set_theme_of(child, L"", L"");
         else set_theme_of(child, L"DarkMode_Explorer", nullptr);
     } else if (lstrcmpiW(cls, L"Edit") == 0) {
-        set_theme_of(child, g.dark ? L"DarkMode_Explorer" : nullptr, nullptr);  // the log's scroll bar
+        set_theme_of(child, dark_now() ? L"DarkMode_Explorer" : nullptr, nullptr);  // the log's scroll bar
     } else if (lstrcmpiW(cls, L"ListBox") == 0) {
-        set_theme_of(child, g.dark ? L"DarkMode_Explorer" : nullptr, nullptr);  // (13.108)
+        set_theme_of(child, dark_now() ? L"DarkMode_Explorer" : nullptr, nullptr);  // (13.108)
     } else if (lstrcmpiW(cls, L"ComboBox") == 0) {
-        set_theme_of(child, g.dark ? L"DarkMode_CFD" : nullptr, g.dark ? L"Combobox" : nullptr);
+        set_theme_of(child, dark_now() ? L"DarkMode_CFD" : nullptr, dark_now() ? L"Combobox" : nullptr);
     }
     return TRUE;
 }
@@ -1737,9 +1750,56 @@ uint32_t mix_colour(uint32_t a, uint32_t b, int part_of_b_in_256) {  // 0xRRGGBB
 // ---- (12.31, 16:55) SMOOTH SHAPES ("some things need sharpening, like the corners"): plain GDI draws curves with hard stair-steps. draw_smooth() lets `draw` paint the
 // picture kK (4) times as big into a memory bitmap, every coordinate multiplied by the k it is given, starting at (0, 0) with `under` (the colour the picture sits on) all round, then
 // averages every k x k block of pixels (smooth_shapes.hpp, tested) and copies the w x h result onto `target` at (x, y). Nothing but GDI: no library is loaded for it.
+struct Pixels {  // (13.143) a part of a drawing as numbers (0x00RRGGBB), put back at the end
+    HDC to, dc = nullptr;
+    HBITMAP bmp = nullptr;
+    HGDIOBJ old = nullptr;
+    int x, y, w, h;
+    uint32_t* px = nullptr;
+    Pixels(HDC target, int left, int top, int wide, int high) : to(target), x(left), y(top), w(wide), h(high) {
+        if (w <= 0 || h <= 0) return;
+        BITMAPINFO bi{};
+        bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER), bi.bmiHeader.biWidth = w, bi.bmiHeader.biHeight = -h, bi.bmiHeader.biPlanes = 1, bi.bmiHeader.biBitCount = 32, bi.bmiHeader.biCompression = BI_RGB;
+        void* bits = nullptr;
+        dc = CreateCompatibleDC(to);
+        bmp = dc ? CreateDIBSection(dc, &bi, DIB_RGB_COLORS, &bits, nullptr, 0) : nullptr;
+        if (!bmp) return;
+        old = SelectObject(dc, bmp);
+        BitBlt(dc, 0, 0, w, h, to, x, y, SRCCOPY);
+        GdiFlush();
+        px = static_cast<uint32_t*>(bits);
+    }
+    ~Pixels() {
+        if (px) BitBlt(to, x, y, w, h, dc, 0, 0, SRCCOPY);
+        if (old) SelectObject(dc, old);
+        if (bmp) DeleteObject(bmp);
+        if (dc) DeleteDC(dc);
+    }
+    Pixels(const Pixels&) = delete;
+    Pixels& operator=(const Pixels&) = delete;
+};
 template <class Draw>
 void draw_smooth(HDC target, int x, int y, int w, int h, uint32_t under, Draw draw) {
     if (w <= 0 || h <= 0) return;
+    if (under == kSeeThrough) {  // (13.143) drawn on black and on white: what differs is how much of the ground is seen
+        Pixels at(target, x, y, w, h);
+        if (!at.px) return;
+        std::vector<uint32_t> was(at.px, at.px + static_cast<size_t>(w) * h), low;
+        draw_smooth(at.dc, 0, 0, w, h, 0u, draw);
+        GdiFlush();
+        low.assign(at.px, at.px + was.size());
+        draw_smooth(at.dc, 0, 0, w, h, 0xFFFFFFu, draw);
+        GdiFlush();
+        for (size_t i = 0; i < was.size(); ++i) {
+            uint32_t out = 0;
+            for (int s = 0; s < 24; s += 8) {
+                const uint32_t a = (low[i] >> s) & 255u, b = (at.px[i] >> s) & 255u, seen = b > a ? b - a : 0;
+                out |= std::min(255u, a + ((was[i] >> s) & 255u) * seen / 255u) << s;
+            }
+            at.px[i] = out;
+        }
+        return;
+    }
     const int k = smooth::kK;
     BITMAPINFO bi{};
     bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
@@ -1818,6 +1878,8 @@ bool is_switch_control(HWND hw) {
 //   switch (both modes): a pill, green with the knob on the right when ON, red with the knob on the left when OFF, a white knob (ui_theme::Palette::switch_on / switch_off / knob).
 //   radio (dark mode only; light keeps the native blue ring): a 2 px ring in the shown tab's colour with a dot when picked.
 //   off (disabled): the same colours mixed 60 % into the window colour, the text muted, nothing embossed.
+void draw_switch_mold(HDC dc, int x, int y, int w, int h, bool on, bool usable);
+void draw_radio_mold(HDC dc, int x, int y, int size, bool on, bool usable);
 void draw_box_control(HWND hw, HDC dc, const RECT& rc) {
     const ui_theme::Palette pal = pal_now();
     const uint32_t accent = ui_theme::accent_of(pal, page_game());
@@ -1826,9 +1888,12 @@ void draw_box_control(HWND hw, HDC dc, const RECT& rc) {
     const bool checked = SendMessageW(hw, BM_GETCHECK, 0, 0) == BST_CHECKED;
     const bool pushed = (SendMessageW(hw, BM_GETSTATE, 0, 0) & BST_PUSHED) != 0;
 
-    HBRUSH bg = CreateSolidBrush(rgb_of(pal.window));
-    FillRect(dc, &rc, bg);
-    DeleteObject(bg);
+    if (moldy()) copy_backdrop(dc, hw, rc);
+    else {
+        HBRUSH bg = CreateSolidBrush(rgb_of(pal.window));
+        FillRect(dc, &rc, bg);
+        DeleteObject(bg);
+    }
 
     const int left = rc.left + S(1);
     int shape_w = 0;  // how far the drawing reaches to the right (the label starts after it)
@@ -1845,7 +1910,8 @@ void draw_box_control(HWND hw, HDC dc, const RECT& rc) {
             track = mix_colour(track, 0xFFFFFF, 40);  // a little lighter while the mouse button is down on it
         }
         const smooth::SwitchShape sh = smooth::switch_shape(sw_w, sw_h, std::max(1, S(2)), checked);
-        draw_smooth(dc, left, top, sw_w, sw_h, pal.window, [&](HDC big, int k) {
+        if (moldy()) draw_switch_mold(dc, left, top, sw_w, sw_h, checked, on);  // (13.143)
+        else draw_smooth(dc, left, top, sw_w, sw_h, pal.window, [&](HDC big, int k) {
             fill_round(big, 0, 0, sw_w * k, sw_h * k, sw_h * k, track);  // the corner is as big as the height: a pill
             fill_ellipse(big, sh.knob_x * k, sh.knob_y * k, (sh.knob_x + sh.knob_d) * k, (sh.knob_y + sh.knob_d) * k, knob);
         });
@@ -1861,7 +1927,8 @@ void draw_box_control(HWND hw, HDC dc, const RECT& rc) {
         }
         const int pw = std::max(1, S(2));
         const int dot_in = S(4);
-        draw_smooth(dc, left, top, size, size, pal.window, [&](HDC big, int k) {
+        if (moldy()) draw_radio_mold(dc, left, top, size, checked, on);  // (13.143)
+        else draw_smooth(dc, left, top, size, size, pal.window, [&](HDC big, int k) {
             fill_ellipse(big, 0, 0, size * k, size * k, ring_c);                                     // a ring is a disc ...
             fill_ellipse(big, pw * k, pw * k, (size - pw) * k, (size - pw) * k, pal.window);          // ... with a smaller one of the window colour on it
             if (checked) fill_ellipse(big, dot_in * k, dot_in * k, (size - dot_in) * k, (size - dot_in) * k, fill_c);
@@ -1948,6 +2015,7 @@ void install_box_subclass(HWND hw) {
 }
 
 void make_look_fonts();
+void make_mold_fonts();
 void make_brushes() {
     const ui_theme::Palette pal = pal_now();
     for (HBRUSH b : {g.br_window, g.br_edit, g.br_border}) if (b) DeleteObject(b);
@@ -1960,6 +2028,7 @@ void apply_theme() {
     make_brushes();
     set_dark_title_bar(g.hwnd, true);
     make_look_fonts();
+    make_mold_fonts();
     EnumChildWindows(g.hwnd, theme_child_proc, 0);
     SetWindowTextW(GetDlgItem(g.hwnd, IDC_THEME), widen(ui_theme::theme_button_text(g.dark)).c_str());
     RedrawWindow(g.hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_FRAME);
@@ -2027,6 +2096,12 @@ void draw_owner_button(const DRAWITEMSTRUCT* d) {
     const bool card_tab = own == IDC_CARD_TAB1 || own == IDC_CARD_TAB2 || own == IDC_CARD_TAB3 || own == IDC_CARD_TAB4 || own == IDC_CARD_TAB5;
     const bool bal_tab = card_tab || d->CtlID == IDC_BAL_TAB_PRESETS || d->CtlID == IDC_BAL_TAB_ADV || d->CtlID == IDC_BAL_TAB_BOSS || d->CtlID == IDC_BAL_TAB_SUP || d->CtlID == IDC_BAL_TAB_DLC;  // (13.55)
     if (!bal_tab) return draw_plain_button(d);
+    if (card_tab) {  // (13.143)
+        wchar_t words[64] = {};
+        GetWindowTextW(d->hwndItem, words, 63);
+        const int its = own == IDC_CARD_TAB2 ? kPageTape : own == IDC_CARD_TAB4 ? kPagePics : own == IDC_CARD_TAB5 ? kPageCard8 : own == IDC_CARD_TAB3 ? kPageExtras : kPageCard;
+        return draw_buffered(d, [&](HDC dc, int w, int h) { draw_button_mold(dc, d, w, h, words, g.page == its); });
+    }
     const bool tab = d->CtlID == IDC_TAB_RE7 || d->CtlID == IDC_TAB_RE8 || d->CtlID == IDC_TAB_BIORAND || bal_tab;
     const int tab_page = card_tab ? (own == IDC_CARD_TAB2 ? kPageTape : own == IDC_CARD_TAB4 ? kPagePics : own == IDC_CARD_TAB5 ? kPageCard8 : own == IDC_CARD_TAB3 ? kPageExtras : kPageCard) : bal_tab ? (d->CtlID == IDC_BAL_TAB_ADV ? kPageBalAdvanced : d->CtlID == IDC_BAL_TAB_BOSS ? kPageBalBosses : d->CtlID == IDC_BAL_TAB_SUP ? kPageBalSupplies : d->CtlID == IDC_BAL_TAB_DLC ? kPageBalDlcs : kPageBalPresets) : d->CtlID == IDC_TAB_RE8 ? 2 : d->CtlID == IDC_TAB_BIORAND ? 3 : 1;
     const ui_theme::Game game = ui_theme::game_of_page(tab_page);
@@ -2083,7 +2158,8 @@ void draw_bar(const DRAWITEMSTRUCT* d) {
         FillRect(mem, &r, b);
         DeleteObject(b);
     };
-    fill(all, pal.window);
+    if (moldy()) copy_backdrop(mem, d->hwndItem, all);
+    else fill(all, pal.window);
     HGDIOBJ old_font = SelectObject(mem, g.font);
     SetBkMode(mem, TRANSPARENT);
     const std::wstring text = widen(v.text);
@@ -2118,6 +2194,7 @@ void draw_bar(const DRAWITEMSTRUCT* d) {
 }
 
 // The colours of every label, text box and the log (WM_CTLCOLOR... of the main window). 0 = not ours.
+LRESULT backdrop_brush(HDC dc, HWND ctl);
 LRESULT control_colors(UINT msg, HDC dc, HWND ctl) {
     const ui_theme::Palette pal = pal_now();
     wchar_t cls[16] = {};
@@ -2127,6 +2204,7 @@ LRESULT control_colors(UINT msg, HDC dc, HWND ctl) {
         const bool off = msg != WM_CTLCOLOREDIT && msg != WM_CTLCOLORLISTBOX && ctl != g.log && !IsWindowEnabled(ctl);
         SetTextColor(dc, rgb_of(off ? pal.muted : pal.edit_text));
         SetBkColor(dc, rgb_of(pal.edit_bg));
+        if (moldy() && ctl == g.st_remote) return backdrop_brush(dc, ctl);  // (13.143) the lobby's places lie on the picture
         return reinterpret_cast<LRESULT>(g.br_edit);
     }
     const int id = GetDlgCtrlID(ctl);
@@ -2139,6 +2217,7 @@ LRESULT control_colors(UINT msg, HDC dc, HWND ctl) {
     if (id == IDC_LBL_PEER && g.peer != nullptr && !IsWindowEnabled(g.peer)) fg = pal.muted;  // "Allow only:" / "Host's IP:" while the box is off
     SetTextColor(dc, rgb_of(fg));
     SetBkColor(dc, rgb_of(pal.window));
+    if (moldy()) if (const LRESULT b = backdrop_brush(dc, ctl)) { SetBkMode(dc, TRANSPARENT); return b; }  // (13.143) a label shows the picture behind it
     SetBkMode(dc, OPAQUE);
     return reinterpret_cast<LRESULT>(g.br_window);
 }
@@ -2729,7 +2808,7 @@ int save_window(const wchar_t* text, std::vector<SaveLine>& lines, bool ticks, c
     g_sw.wnd = CreateWindowExW(WS_EX_DLGMODALFRAME, L"Re7mpSaveWindow", kCoopTitle, WS_POPUP | WS_CAPTION | WS_SYSMENU, pr.left + (pr.right - pr.left - W) / 2, pr.top + S(60), W, H,
                                g.hwnd, nullptr, g.inst, nullptr);
     if (!g_sw.wnd) return -1;
-    set_dark_title_bar(g_sw.wnd, g.dark);
+    set_dark_title_bar(g_sw.wnd, dark_now());
     auto child = [&](const wchar_t* cls, const wchar_t* t, DWORD style, DWORD ex, int x, int y, int w, int hh, int id) {
         HWND c = CreateWindowExW(ex, cls, t, WS_CHILD | WS_VISIBLE | style, S(x), S(y), S(w), S(hh), g_sw.wnd, reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), g.inst, nullptr);
         SendMessageW(c, WM_SETFONT, reinterpret_cast<WPARAM>(g.font), TRUE);
@@ -5700,6 +5779,9 @@ void refresh_status() {
             for (const auto& k : c.worn) all += widen(k) + (c.marked(k) ? L"*" : L".");
         }
         g_slot_cards = st.running ? st.lobby_cards : std::vector<ShownCard>{};
+        g_slot_profiles = st.running ? st.lobby_profiles : std::vector<ShownProfile>{};  // (13.143)
+        g_slot_minutes = st.running ? st.lobby_minutes : std::vector<int>{};
+        for (const auto& p : g_slot_profiles) all += L"~" + widen(p.character);
         g_slot_creator.assign(g_slot_cards.size(), 0);  // (13.133)
         for (size_t i = 0; i < g_slot_creator.size() && i < st.lobby_passes.size() && i < st.lobby_who.size(); ++i)
             if (const int kind = creator_seen(st.lobby_who[i], st.lobby_passes[i])) g_slot_creator[i] = static_cast<char>(kind), all += L"!" + std::to_wstring(i) + L"." + std::to_wstring(kind);
@@ -5732,6 +5814,7 @@ void refresh_status() {
     }
     lobby_pics_tick();  // (13.88)
     card_tick(st);      // (13.129)
+    their_refresh();    // (13.143)
     // (13.24, the owner: "make the friend ID fill with just the hosts when people have joined and should change when the host is passed")
     if (st.running && st.host_steam_id != 0 && !is_local_link_id(st.host_steam_id) && st.host_steam_id != g.shown_host) {
         g.shown_host = st.host_steam_id;
@@ -6178,7 +6261,7 @@ void create_controls() {
     make(L"BUTTON", L"Use this tape", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_TAPE_USE);
     make(L"BUTTON", L"Save as a new tape", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_TAPE_SAVE);
     make(L"BUTTON", L"Delete", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_TAPE_DEL);
-    make(L"BUTTON", L"Show the other players' tapes", BS_AUTOCHECKBOX | tab, 0, 0, 0, 10, 10, IDC_OTHER_TAPES);
+    make(L"BUTTON", L"Show the other players' pictures and colours", BS_AUTOCHECKBOX | tab, 0, 0, 0, 10, 10, IDC_OTHER_TAPES);
     make(L"BUTTON", L"Pictures", BS_OWNERDRAW | tab, 0, 0, 0, 10, 10, IDC_CARD_TAB4);  // (13.132)
     make(L"STATIC", L"", SS_OWNERDRAW, 0, 0, 0, 10, 10, IDC_TAPE_BIG3);
     make(L"STATIC", L"", 0, 0, 0, 0, 10, 10, IDC_PIC_NOTE);
@@ -6223,7 +6306,9 @@ void show_page(int page, bool refresh) {
     if (page == kPageLog && g.page != kPageLog) g.page_before = g.page;  // where "Hide log" goes back to
     g.log_shown = page == kPageLog;
     SetDlgItemTextW(g.hwnd, IDC_LOG_BTN, g.log_shown ? L"Hide log" : L"Show log");
+    const bool was_dark = dark_now();
     g.page = page;
+    if (was_dark != dark_now()) EnumChildWindows(g.hwnd, theme_child_proc, 0);  // (13.143) drop-downs and scroll bars, for who uses the light mode
     for (const auto& it : g_items) {
         if (it.page == 0) continue;
         const bool here = it.page == page || (it.page == kPageBalBoth && (page == kPageBalPresets || page == kPageBalAdvanced || page == kPageBalBosses || page == kPageBalSupplies || page == kPageBalDlcs)) || (it.page == kPageCardBoth && (page == kPageCard || page == kPageTape || page == kPageExtras || page == kPagePics || page == kPageCard8)) || (it.page == kPageBadgesBoth && (page == kPageCard || page == kPageCard8));  // (13.55, 13.129, 13.142)
@@ -6238,6 +6323,7 @@ void show_page(int page, bool refresh) {
         update_death_ui();
     }
     show_if(IDC_UPD_BAR, false);
+    show_if(IDC_THEME, !moldy());  // (13.143) these pages are always dark
     if (page == 1 && !refresh) for (const int id : {IDC_ROW_BAR, IDC_ROW_BTN}) show_if(id, false);
     show_seed_status(g.engine.status());  // (13.66) not every control of the page has something to say now
     update_vr_link();  // (12.41) the page's own controls were all shown above; the VR Reloaded button is only for a ticked VR box
@@ -6407,6 +6493,14 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             mm->ptMinTrackSize.y = r.bottom - r.top;
             return 0;
         }
+        case WM_ENTERSIZEMOVE: g_sizing = true; break;  // (13.143)
+        case WM_EXITSIZEMOVE:
+            g_sizing = false;
+            if (g_bd_rough) {
+                g_bd_rough = false, g_bd.page = -1;
+                RedrawWindow(hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+            }
+            break;
         case WM_ERASEBKGND: {
             if (!g.br_window) break;
             RECT rc{};

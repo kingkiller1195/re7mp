@@ -55,6 +55,40 @@ void put_text(HDC dc, HFONT f, uint32_t col, const std::wstring& t, RECT rc, UIN
     DrawTextW(dc, t.c_str(), -1, &rc, how | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
     SelectObject(dc, old);
 }
+// ---- (13.143) words on a picture: a soft dark edge under them, so that they can be read on a picture; `wide`: room between the letters
+int put_ink(HDC dc, HFONT f, uint32_t col, const std::wstring& t, RECT rc, UINT how = DT_LEFT | DT_VCENTER, int wide = 0) {  // how wide they came out
+    HGDIOBJ of = SelectObject(dc, f ? f : g.font);
+    const int old = SetTextCharacterExtra(dc, wide);
+    SIZE sz{};
+    GetTextExtentPoint32W(dc, t.c_str(), static_cast<int>(t.size()), &sz);
+    SetBkMode(dc, TRANSPARENT);
+    for (const POINT o : {POINT{0, S(1)}, POINT{S(1), S(1)}, POINT{0, 0}}) {
+        RECT r{rc.left + o.x, rc.top + o.y, rc.right + o.x, rc.bottom + o.y};
+        SetTextColor(dc, rgb_of(o.y ? 0x080707 : col));
+        DrawTextW(dc, t.c_str(), -1, &r, how | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
+    }
+    SetTextCharacterExtra(dc, old);
+    SelectObject(dc, of);
+    return sz.cx;
+}
+int text_wide(HDC dc, HFONT f, const std::wstring& t) {
+    HGDIOBJ of = SelectObject(dc, f ? f : g.font);
+    SIZE sz{};
+    GetTextExtentPoint32W(dc, t.c_str(), static_cast<int>(t.size()), &sz);
+    SelectObject(dc, of);
+    return sz.cx;
+}
+struct MoldFonts { HFONT slim = nullptr, head = nullptr, rank = nullptr, name = nullptr, big = nullptr, nav = nullptr, nav_on = nullptr, start = nullptr, row = nullptr, tiny = nullptr, bold = nullptr; } g_mf;
+void make_mold_fonts() {
+    const auto make = [](HFONT& f, const wchar_t* face, int px, int weight) {
+        if (f) DeleteObject(f);
+        f = CreateFontW(-S(px), 0, 0, 0, weight, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, face);
+    };
+    make(g_mf.head, L"Bahnschrift Light", 29, FW_LIGHT), make(g_mf.rank, L"Bahnschrift Light", 26, FW_LIGHT), make(g_mf.name, L"Bahnschrift", 18, FW_NORMAL), make(g_mf.big, L"Bahnschrift", 24, FW_NORMAL);
+    make(g_mf.nav, L"Bahnschrift Light", 16, FW_LIGHT), make(g_mf.nav_on, L"Bahnschrift", 16, FW_NORMAL), make(g_mf.start, L"Bahnschrift", 21, FW_NORMAL), make(g_mf.row, L"Bahnschrift", 14, FW_NORMAL);
+    make(g_mf.slim, L"Bahnschrift Condensed", 14, FW_NORMAL), make(g_mf.tiny, L"Segoe UI", 12, FW_NORMAL), make(g_mf.bold, L"Segoe UI", 13, FW_SEMIBOLD);
+}
+
 bool books() { return g.page == 2; }  // Resident Evil 8: old books on a cold shelf instead of tapes
 uint32_t bar_colour() { return books() ? 0x090C11 : 0x0B0B0D; }  // the title bar; dark in both colour modes, like the shelf and the camcorder's screen
 uint32_t bar_ink() { return 0xC9C6BC; }
@@ -62,6 +96,7 @@ uint32_t bar_ink() { return 0xC9C6BC; }
 HWND g_hot = nullptr;  // the owner-drawn button the mouse is on
 
 // ---- the headings
+std::wstring g_their_title;  // (13.143) whose profile is shown
 struct Heading { std::wstring title, sub; };
 bool balance_page(int p) { return p == kPageBalPresets || p == kPageBalAdvanced || p == kPageBalBosses || p == kPageBalSupplies || p == kPageBalDlcs; }
 Heading heading_of(int page) {
@@ -72,7 +107,7 @@ Heading heading_of(int page) {
         case 4: return {L"Settings", L"folders and updates"};
         case kPageChar: return {L"Character", L"who you play as"};
         case 14: case 15: case 17: case 18: case 19: return {L"Rank card", L"badges, your rank, your cassette"};  // (13.129, gui_card.inl)
-        case 16: return {L"Player card", L"somebody in your lobby"};
+        case 16: return {g_their_title.empty() ? L"Player" : g_their_title, L"player profile"};  // (13.143)
         case kPageRules: return {L"Rules", L"death, revives, health bars"};
         case kPageSaves: return {L"Saves", L"your co-op saves"};
         case kPageLog: return {L"Log", L"what the launcher is doing"};
@@ -87,6 +122,7 @@ struct Backdrop {
     HDC dc = nullptr;
     HBITMAP bmp = nullptr;
     uint32_t* px = nullptr;
+    int made = 0;  // (13.143) goes up with every new picture
 } g_bd;
 
 void paint_tape_backdrop(uint32_t* px, int w, int nav, int top, int head, int foot) {
@@ -165,6 +201,7 @@ void paint_snow(uint32_t* px, int w, int nav, int top, int head) {
         for (int b = 0; b < r; ++b) for (int a = 0; a < r; ++a) px[(y + b) * w + x + a] = shade(px[(y + b) * w + x + a], 40 + noise_at(i, 57) / 4.0);
     }
 }
+void paint_mold_page(int w, int h);
 const Backdrop& backdrop() {
     RECT rc{};
     GetClientRect(g.hwnd, &rc);
@@ -173,7 +210,9 @@ const Backdrop& backdrop() {
     if (!g_bd.px || g_bd.w != w || g_bd.h != h) {
         if (g_bd.dc) DeleteDC(g_bd.dc);
         if (g_bd.bmp) DeleteObject(g_bd.bmp);
+        const int count = g_bd.made;
         g_bd = Backdrop{};
+        g_bd.made = count;
         BITMAPINFO bi{};
         bi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
         bi.bmiHeader.biPlanes = 1;
@@ -189,7 +228,8 @@ const Backdrop& backdrop() {
         g_bd.px = static_cast<uint32_t*>(bits);
         g_bd.w = w, g_bd.h = h;
     }
-    g_bd.page = page, g_bd.dark = g.dark;
+    g_bd.page = page, g_bd.dark = g.dark, ++g_bd.made;
+    if (moldy()) return paint_mold_page(w, h), g_bd;  // (13.143)
     const ui_theme::Palette pal = pal_now();
     const uint32_t accent = ui_theme::accent_of(pal, page_game());
     const int nav = std::min(w, S(shell::kNavW)), top = std::min(h, S(shell::kTitleH)), head = std::min(h, S(shell::kTitleH + shell::kHeadH)), foot = std::max(head, h - S(shell::kFootH));
@@ -244,6 +284,44 @@ void draw_buffered(HDC to, const RECT& rc, Draw draw) {
     DeleteObject(bmp);
     DeleteDC(mem);
 }
+template <class Draw>
+void draw_buffered(const DRAWITEMSTRUCT* d, Draw draw) {  // (13.143) on what the page has there: its picture, or its plain colour
+    draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
+        if (moldy()) {
+            const Backdrop& b = backdrop();
+            POINT at{d->rcItem.left, d->rcItem.top};
+            MapWindowPoints(d->hwndItem, g.hwnd, &at, 1);
+            BitBlt(dc, 0, 0, w, h, b.dc, at.x, at.y, SRCCOPY);
+        } else fill_box(dc, 0, 0, w, h, pal_now().window);
+        draw(dc, w, h);
+    });
+}
+LRESULT backdrop_brush(HDC dc, HWND ctl) {  // the page's picture as a brush that begins where the control lies
+    static HBRUSH brush = nullptr;
+    static HBITMAP kept = nullptr;
+    static int made = -1;
+    const Backdrop& b = backdrop();
+    if (!b.px) return 0;
+    if (made != b.made) {
+        HDC screen = GetDC(nullptr), mem = CreateCompatibleDC(screen);
+        HBITMAP copy = CreateCompatibleBitmap(screen, b.w, b.h);
+        HGDIOBJ old = SelectObject(mem, copy);
+        BitBlt(mem, 0, 0, b.w, b.h, b.dc, 0, 0, SRCCOPY);
+        SelectObject(mem, old);
+        DeleteDC(mem);
+        ReleaseDC(nullptr, screen);
+        if (brush) DeleteObject(brush);
+        if (kept) DeleteObject(kept);
+        kept = copy, brush = CreatePatternBrush(copy), made = b.made;
+    }
+    POINT at{0, 0};
+    MapWindowPoints(ctl, g.hwnd, &at, 1);
+    SetBrushOrgEx(dc, -at.x, -at.y, nullptr);
+    return reinterpret_cast<LRESULT>(brush);
+}
+void draw_nav_mold(HDC dc, const DRAWITEMSTRUCT* d, int w, int h, const wchar_t* text, bool here, bool small_one);
+void draw_button_mold(HDC dc, const DRAWITEMSTRUCT* d, int w, int h, const wchar_t* text, bool chosen);
+void draw_start_mold(HDC dc, const DRAWITEMSTRUCT* d, int w, int h);
 
 // ---- THE MENU
 bool nav_here(int id) {
@@ -274,6 +352,7 @@ void draw_nav(const DRAWITEMSTRUCT* d) {
     copy_backdrop(d->hDC, d->hwndItem, d->rcItem);
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
         copy_backdrop(dc, d->hwndItem, RECT{0, 0, w, h});
+        if (moldy()) return draw_nav_mold(dc, d, w, h, text, here, small_one);  // (13.143)
         RECT tr{S(16), 0, w - S(6), h};
         if (books() && !small_one) {  // an old book, seen from its back: leather, a rounded shine, gold bands; the chosen one is pulled out
             const int x = here ? S(12) : hot ? S(6) : 0, r = w - S(14) + x;
@@ -311,7 +390,8 @@ void draw_bar_button(const DRAWITEMSTRUCT* d) {
     const bool hot = g_hot == d->hwndItem;
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
         const uint32_t face = hot ? (id == IDC_WIN_CLOSE ? 0xC42B1C : shade(bar_colour(), 32)) : bar_colour();
-        fill_box(dc, 0, 0, w, h, face);
+        if (moldy() && !hot) copy_backdrop(dc, d->hwndItem, RECT{0, 0, w, h});
+        else fill_box(dc, 0, 0, w, h, face);
         const uint32_t ink = hot && id == IDC_WIN_CLOSE ? 0xFFFFFF : bar_ink();
         const int cx = w / 2, cy = h / 2, r = S(5), pen = std::max(1, S(1));
         if (id == IDC_WIN_MIN) stroke_line(dc, cx - r, cy, cx + r, cy, pen, ink);
@@ -332,6 +412,15 @@ struct { std::wstring text; uint32_t colour = 0; ULONGLONG since = 0; } g_state;
 void draw_state(const DRAWITEMSTRUCT* d) {
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
         copy_backdrop(dc, d->hwndItem, RECT{0, 0, w, h});
+        if (moldy()) {  // (13.143)
+            const int words = put_ink(dc, g_mf.bold, 0xEDE8DE, g_state.text, RECT{0, 0, w, h / 2}, DT_RIGHT | DT_VCENTER), r = S(3), cx = w - words - S(11), cy = h / 4 + 1;
+            draw_smooth(dc, cx - r, cy - r, 2 * r, 2 * r, kSeeThrough, [&](HDC big, int k) { fill_ellipse(big, 0, 0, 2 * r * k, 2 * r * k, g_state.colour); });
+            const ULONGLONG s = g.ui_running && g_state.since ? (GetTickCount64() - g_state.since) / 1000 : 0;
+            wchar_t t[32];
+            swprintf_s(t, L"SP  %llu:%02llu:%02llu", s / 3600, s / 60 % 60, s % 60);
+            put_ink(dc, g.font, 0xA39D91, t, RECT{0, h / 2, w, h}, DT_RIGHT | DT_VCENTER);
+            return;
+        }
         SIZE sz{};
         HGDIOBJ of = SelectObject(dc, g_lf.mono);
         GetTextExtentPoint32W(dc, g_state.text.c_str(), static_cast<int>(g_state.text.size()), &sz);
@@ -349,6 +438,19 @@ void draw_state(const DRAWITEMSTRUCT* d) {
 
 int put_lines(HDC dc, HFONT f, uint32_t col, const std::wstring& t, RECT rc);
 #include "gui_card.inl"
+void paint_mold_page(int w, int h) {  // (13.143) the backdrop of the dark look: the picture, the title bar's words and the heading
+    GdiFlush();
+    paint_mold_backdrop(g_bd.px, w, h);
+    HDC dc = g_bd.dc;
+    put_ink(dc, g.font, bar_ink(), widen(ui_theme::app_title()) + L"  v" + widen(kReleaseVersion) + (g_demo ? L"   design preview" : L""), RECT{S(14), 0, w, S(shell::kTitleH)});
+    Heading t = heading_of(g.page);
+    CharUpperBuffW(t.title.data(), static_cast<DWORD>(t.title.size()));
+    const int top = S(shell::kTitleH), foot = S(shell::kTitleH + shell::kHeadH), left = S(shell::kX);
+    const int wide = put_ink(dc, g_mf.head, 0xF1ECE2, t.title, RECT{left, top, w - S(260), foot - S(2)}, DT_LEFT | DT_VCENTER, S(6));
+    put_ink(dc, g.font, 0xA39D91, t.sub, RECT{left + wide + S(14), top + S(8), w - S(250), foot});
+    lay_shade(dc, left, foot - S(1), w - left - S(12), std::max(1, S(1)), 0xFFFFFF, 70);
+    GdiFlush();
+}
 
 // ---- THE PLAYER SLOTS: the lobby list, with its rows side by side. A row's item data is 1 for an empty place.
 int slot_count() {
@@ -397,14 +499,12 @@ void draw_slot(const DRAWITEMSTRUCT* d) {
     t.creator = mine ? g_card.creator : d->itemID < g_slot_creator.size() ? g_slot_creator[d->itemID] : 0;  // (13.133)
     if (t.creator != kPassCreator && t.t.finish == kFinishMaster) t.t.finish = 0;
     if (card.have) t.worn = card.worn, t.marks = card.seen, t.state = t.creator ? (state == L"Joined" ? L"" : state) : (state == L"Joined" ? L"" : state + L"  /  ") + widen(rank_name(card.rank)), t.title = widen(pass_title(t.creator));  // (13.140: the creator's on a line of its own) (13.131: "Joined" says nothing, and a sticker needs the room)
-    if (g.ui_running && !empty) t.turn = static_cast<double>(GetTickCount64() % 60000) / 420.0;
-    draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
-        fill_box(dc, 0, 0, w, h, pal.window);
-        draw_tape(dc, 0, 0, w - S(10), h - S(2), pal.window, std::min(S(1000) / 1000.0, static_cast<double>(h) / ui_layout::kSlotsH), t);  // (13.129) smaller where Windows' 255 pixels for a row are not enough (200 % and more)
+    const std::string character = mine ? own_character() : d->itemID < g_slot_profiles.size() && g_other_tapes ? g_slot_profiles[d->itemID].character : std::string();
+    draw_buffered(d, [&](HDC dc, int w, int h) {
+        draw_slot_mold(dc, w - S(10), h - S(2), t, card.have ? card.rank : 0, character);  // (13.143; was draw_tape)
         if (kick) {
             const RECT kr = lobby_kick_rect(RECT{0, 0, w, h});
-            draw_smooth(dc, kr.left, kr.top, kr.right - kr.left, kr.bottom - kr.top, t.t.body,
-                        [&](HDC big, int k) { fill_round(big, 0, 0, (kr.right - kr.left) * k, (kr.bottom - kr.top) * k, S(6) * k, 0xA03030); });
+            draw_smooth(dc, kr.left, kr.top, kr.right - kr.left, kr.bottom - kr.top, kSeeThrough, [&](HDC big, int k) { fill_round(big, 0, 0, (kr.right - kr.left) * k, (kr.bottom - kr.top) * k, S(3) * k, 0x8E1F16); });
             put_text(dc, g_lf.tiny, 0xFFFFFF, L"Kick", kr, DT_CENTER | DT_VCENTER);
         }
     });
@@ -418,48 +518,14 @@ std::wstring start_words() {
     if (local_selected()) return L"Start " + std::to_wstring(local_count()) + L" games";
     return selected_transport() == Transport::TcpJoin ? L"Join the host" : L"Start co-op";
 }
-void draw_start(const DRAWITEMSTRUCT* d) {
-    const ui_theme::Palette pal = pal_now();
-    const bool off = (d->itemState & ODS_DISABLED) != 0, down = (d->itemState & ODS_SELECTED) != 0, hot = g_hot == d->hwndItem;
-    uint32_t face = off ? pal.panel : g.ui_running ? 0x7F2424 : pal.accent_re7;
-    if (hot && !off) face = shade(face, 14);
-    const uint32_t ink = off ? pal.muted : g.ui_running ? 0xFFFFFF : pal.on_accent;
-    draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
-        const int push = down ? S(2) : 0, deep = S(5), rad = S(5);
-        draw_smooth(dc, 0, 0, w, h, pal.window, [&](HDC big, int k) {
-            if (deep) fill_round(big, 0, deep * k, w * k, h * k, 2 * rad * k, shade(face, -75));  // the side of the key
-            fill_round(big, 0, push * k, w * k, (h - deep + push) * k, 2 * rad * k, face);
-            if (deep) fill_round(big, S(3) * k, (push + S(3)) * k, (w - S(3)) * k, (h - deep + push - S(3)) * k, 2 * rad * k, shade(face, 10));
-        });
-        const std::wstring t = start_words();
-        SIZE sz{};
-        HGDIOBJ of = SelectObject(dc, g_lf.start);
-        GetTextExtentPoint32W(dc, t.c_str(), static_cast<int>(t.size()), &sz);
-        SelectObject(dc, of);
-        const int mark = off ? 0 : S(30), x = (w - sz.cx - mark) / 2, cy = (h - deep) / 2 + push;
-        if (!off) draw_smooth(dc, x, cy - S(9), S(18), S(18), shade(face, 10), [&](HDC big, int k) {
-            if (g.ui_running) { fill_box(big, S(2) * k, S(2) * k, S(16) * k, S(16) * k, ink); return; }
-            const POINT p[3] = {{S(3) * k, S(1) * k}, {S(17) * k, S(9) * k}, {S(3) * k, S(17) * k}};
-            HBRUSH b = CreateSolidBrush(rgb_of(ink));
-            HGDIOBJ ob = SelectObject(big, b), op = SelectObject(big, GetStockObject(NULL_PEN));
-            Polygon(big, p, 3);
-            SelectObject(big, op);
-            SelectObject(big, ob);
-            DeleteObject(b);
-        });
-        put_text(dc, g_lf.start, ink, t, RECT{x + mark, push, w, h - deep + push}, DT_LEFT | DT_VCENTER);
-        if ((d->itemState & ODS_FOCUS) && !(d->itemState & ODS_NOFOCUSRECT)) {
-            RECT fr{S(4), S(4), w - S(4), h - deep - S(4)};
-            DrawFocusRect(dc, &fr);
-        }
-    });
-}
+void draw_start(const DRAWITEMSTRUCT* d) { draw_buffered(d, [&](HDC dc, int w, int h) { draw_start_mold(dc, d, w, h); }); }  // (13.143; it is only on the Play page)
 void draw_plain_button(const DRAWITEMSTRUCT* d) {  // every other button: the system's own look is gone
     const ui_theme::Palette pal = pal_now();
     const bool off = (d->itemState & ODS_DISABLED) != 0, down = (d->itemState & ODS_SELECTED) != 0, hot = g_hot == d->hwndItem && !off;
-    const uint32_t face = down ? pal.border : hot ? shade(pal.panel, g.dark ? 14 : -12) : pal.panel;
+    const uint32_t face = down ? pal.border : hot ? shade(pal.panel, dark_now() ? 14 : -12) : pal.panel;
     wchar_t text[160] = {};
     GetWindowTextW(d->hwndItem, text, 159);
+    if (moldy()) return draw_buffered(d, [&](HDC dc, int w, int h) { draw_button_mold(dc, d, w, h, text, false); });  // (13.143)
     draw_buffered(d->hDC, d->rcItem, [&](HDC dc, int w, int h) {
         const int rad = S(3);
         draw_smooth(dc, 0, 0, w, h, pal.window, [&](HDC big, int k) {
@@ -841,8 +907,8 @@ void place_controls() {
     put(IDC_TAPE_SAVE, kPageTape, kX + 178, 576, 170, 32);
     put(IDC_TAPE_DEL, kPageTape, kX + 356, 576, 110, 32);
     put(IDC_OTHER_TAPES, kPageTape, kX, 618, 320, 22);
-    put(IDC_THEIR, kPageTheir, kX, 114, W, 450, A_W);
-    put(IDC_THEIR_BACK, kPageTheir, kX, 580, 170, 32);
+    put(IDC_THEIR, kPageTheir, kX, 114, W, 484, A_W);  // (13.143) the whole profile
+    put(IDC_THEIR_BACK, kPageTheir, kX, 608, 110, 30);
     // Rules
     put(label_named(L"On death:"), kPageRules, kX, 118, 84, 20);
     put(IDC_DEATH_MODE, kPageRules, kX + 84, 114, W - 84, 160, A_W);
@@ -909,7 +975,7 @@ void draw_char_row(const DRAWITEMSTRUCT* d) {
     });
 }
 
-// ---- every tick of the window's timer: the state, the four short lines under Start, the reels
+// ---- every tick of the window's timer: the state, the four short lines under Start
 void shell_tick(const Status& st) {
     std::wstring text;
     uint32_t col = 0;
@@ -938,7 +1004,6 @@ void shell_tick(const Status& st) {
         set_text_if(IDC_CHIP + 1, L"Death: " + death);
         set_text_if(IDC_CHIP + 2, IsDlgButtonChecked(g.hwnd, IDC_BAL_MAIN) == BST_CHECKED ? L"Balancing: on" : L"Balancing: off");
         set_text_if(IDC_CHIP + 3, L"Co-op saves");
-        if (st.running && motion_wanted() && GetForegroundWindow() == g.hwnd) InvalidateRect(g.st_remote, nullptr, FALSE);
     }
 }
 
@@ -961,6 +1026,11 @@ Status demo_status() {
         if (i == 1) c.have = true, c.rank = 3, c.minutes = 121 * 60, c.round = 27, c.worn = {"mad", "h100"}, c.seen = {"mad"}, c.tape = {0x5A1D1D, 0xF3E3C4, 0xD61F26, 0x20201F, "SWAMP TAPES vol. 3", 5, 7, "molded"};
         if (i == 2) c.have = true, c.rank = 1, c.minutes = 90, c.worn = {"h1"}, c.tape = {0xE8E2D0, 0x2C3350, 0xF2C230, 0x6B7FC4, "property of Lucas", 1, 2, "mia"};
         st.lobby_cards.push_back(c);
+        ShownProfile p;  // (13.143)
+        if (i == 1) p.have = true, p.speedrun_s = 3 * 3600 + 2890, p.character = "jack", p.got = {{"fin", 2500, true}, {"two", 2500, true}, {"nig", 2510, true}, {"mad", 2511, true}, {"e6", 2520, false}, {"h1", 2480, false}, {"h10", 2490, false}, {"h50", 2530, false}, {"h100", 2550, false}, {"sr", 2540, true}, {"sr4", 2552, true}, {"vfin", 2554, false}};
+        if (i == 2) p.have = true, p.character = "mia", p.got = {{"h1", 2554, false}};
+        st.lobby_profiles.push_back(p);
+        st.lobby_minutes.push_back(i == 1 ? 312 * 60 : i == 2 ? 48 * 60 : i == 3 ? 7 * 60 : -1);
     }
     st.peer_active = here > 1;
     st.game_hooked = here > 1;

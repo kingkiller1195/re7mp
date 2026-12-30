@@ -7028,6 +7028,12 @@ static void test_ui_theme() {
         CHECK(contrast(p.on_accent, p.accent_re8) >= 4.5 && contrast(p.accent_re8, p.panel) >= 1.4 && contrast(p.knob, p.switch_on) >= 4.5 && contrast(p.knob, p.switch_off) >= 4.5);
         CHECK((p.window & 255u) > ((p.window >> 16) & 255u));
     }
+    {   // (13.143) the dark look of three pages
+        const Palette p = palette_mold();
+        for (const uint32_t c : {p.text, p.muted, p.accent_re7}) CHECK(contrast(c, p.window) >= 4.5 && contrast(c, p.panel) >= 4.5);
+        CHECK(contrast(p.edit_text, p.edit_bg) >= 4.5 && contrast(p.on_accent, p.accent_re7) >= 4.5);
+        CHECK(mold_page(1) && mold_page(14) && mold_page(16) && mold_page(19) && !mold_page(2) && !mold_page(10) && !mold_page(13));
+    }
     CHECK(luminance(palette(true).window) < luminance(palette(false).window));  // the dark one really is darker
     CHECK(palette(true).window != palette(false).window && palette(true).text != palette(false).text);
     CHECK(contrast(0x000000, 0xFFFFFF) > 20.9 && contrast(0x000000, 0xFFFFFF) < 21.1 && contrast(0x777777, 0x777777) == 1.0);  // the measure itself

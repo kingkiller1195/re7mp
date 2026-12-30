@@ -108,6 +108,8 @@ struct Status {
     // (13.24) the lobby for up to 4, and Kick (for everyone)
     std::vector<uint64_t> lobby_who;  // (13.88) the same order as lobby_rows: each player's Steam ID, for their picture; 0 over TCP
     std::vector<ShownCard> lobby_cards;  // (13.129) the same order as lobby_rows: each player's rank card; have = false: an older launcher
+    std::vector<ShownProfile> lobby_profiles;  // (13.143) the same order: every achievement, for the player's own page; have = false: an older launcher
+    std::vector<int> lobby_minutes;            // ... and the minutes on RE7, -1 = not known
     std::vector<std::string> lobby_passes;  // (13.133) the same order: the creator's pass as it came, NOT checked yet (pass_good with lobby_who); "" = none
     std::vector<uint64_t> lobby_ids;  // the same order as lobby_rows; 0 = not kickable (you, the host, or this exe is not the host)
     uint64_t host_steam_id = 0;       // the host's Steam ID (0 over TCP or before anybody answered): the window shows it in the Steam ID box of a joiner
@@ -155,6 +157,10 @@ public:
     void set_card(const ShownCard& c) {  // (13.129) this player's rank card and cassette, for the lobby rows of everyone (works while running and before start)
         std::lock_guard<std::mutex> g(mu_);
         my_card_ = c;
+    }
+    void set_profile(const ShownProfile& p) {  // (13.143)
+        std::lock_guard<std::mutex> g(mu_);
+        my_profile_ = p;
     }
     void set_pass(const std::string& pass) {  // (13.133) "" = none
         std::lock_guard<std::mutex> g(mu_);
@@ -249,6 +255,7 @@ private:
     std::vector<std::pair<SeedDoing, std::string>> seed_doing_;
     std::atomic<bool> seed_send_stop_{false};
     int my_minutes_ = -1;  // (13.88, guarded by mu_)
+    ShownProfile my_profile_;  // (13.143, guarded by mu_)
     ShownCard my_card_;    // (13.129, guarded by mu_)
     std::string my_pass_;  // (13.133, guarded by mu_)
     std::vector<std::string> wit_ask_, wit_can_, wit_got_;  // (13.130, guarded by mu_)

@@ -50,6 +50,10 @@ inline Palette palette_re8(bool dark) {
     return Palette{0xEDF0F3, 0xDEE4EA, 0x1A2027, 0x4B5763, 0xFBFCFD, 0x1A2027, 0xACB7C2, 0xE8860F, 0xD6A62C, 0x17120A, 0xC91C23, 0xFFFFFF, 0x1F6F36, 0xB3262B, 0xFFFFFF};
 }
 
+// (13.143) Play, the rank card and a player's profile: always dark, worn paint and black mold (gui_mold.inl). The accent is a red that can be read as words too.
+inline Palette palette_mold() { return Palette{0x100F0E, 0x1C1A18, 0xEDE8DE, 0xA39D91, 0x0B0A09, 0xEDE8DE, 0x3F3B37, 0xDE5F54, 0xE3BC5A, 0x120A09, 0xDE5F54, 0x120A09, 0x3F7A4C, 0xB03030, 0xFFFFFF}; }
+inline bool mold_page(int page) { return page == 1 || (page >= 14 && page <= 19); }
+
 inline uint32_t accent_of(const Palette& p, Game g) { return g == Game::Re8 ? p.accent_re8 : g == Game::BioRand ? p.accent_biorand : p.accent_re7; }
 // Which page of the window is shown: 1 = Resident Evil 7, 2 = Resident Evil 8, 3 = BioRand 7. What the line under the tabs, the rings and the shown tab take their colour from.
 inline Game game_of_page(int page) { return page == 2 ? Game::Re8 : page == 3 ? Game::BioRand : Game::Re7; }

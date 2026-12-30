@@ -491,6 +491,7 @@ void Engine::run() {
     // (13.129) the rank cards (rank_card.hpp), by the rules of the hours: everybody tells the host, the host tells everybody all of them, only the host speaks for others. At most once a second,
     // else every 30 s (what goes to player 3 or 4 is not sent again when it is lost). An older launcher sends none and hands ours to its script, which knows no such kind and drops it.
     std::map<uint64_t, ShownCard> cards;
+    std::map<uint64_t, ShownProfile> profiles;  // (13.143)
     std::map<uint64_t, std::string> passes;  // (13.133) sent with the cards, by the same rules
     Clock::time_point cards_sent_at{};
     bool cards_send_now = true;
@@ -538,6 +539,13 @@ void Engine::run() {
         ShownCard& old = cards[whose];
         if (old != c) cards_send_now = lobby_send_now = true;  // (13.137) at once, as with the passes: it waited for the next round of 5 s, 10 s in all, exactly as long as the test waits (alpha 93 was not published for it)
         old = c;
+    };
+    auto profile_heard = [&](uint64_t from, const std::string& payload) {  // (13.143) by the rules of card_heard: the player's own, or the host's word for the others
+        uint64_t whose = 0;
+        ShownProfile p;
+        if (!parse_profile(payload, whose, p) || whose == lobby.self() || !lobby.has(whose) || (whose != from && from != lobby.host())) return;
+        if (profiles[whose] != p) cards_send_now = lobby_send_now = true;
+        profiles[whose] = p;
     };
     Clock::time_point witness_asked_at{};
     auto witness_heard = [&](uint64_t from, const std::string& payload) {  // (13.130)
@@ -1371,6 +1379,8 @@ void Engine::run() {
                         hours_heard(from, xp);
                     } else if (xk == kMsgCard) {  // (13.129)
                         card_heard(from, xp);
+                    } else if (xk == kMsgProfile) {  // (13.143)
+                        profile_heard(from, xp);
                     } else if (xk == kMsgPass) {  // (13.133)
                         pass_heard(from, xp);
                     } else if (xk == kMsgWitness) {  // (13.130)
@@ -1555,6 +1565,7 @@ void Engine::run() {
                     {
                         std::lock_guard<std::mutex> g(mu_);
                         my = my_card_;
+                        if (my_profile_.have && profiles[lobby.self()] != my_profile_) profiles[lobby.self()] = my_profile_, cards_send_now = true;  // (13.143)
                         if (passes[lobby.self()] != my_pass_) passes[lobby.self()] = my_pass_, cards_send_now = true;
                     }
                     if (my.have && cards[lobby.self()] != my) {
@@ -1569,6 +1580,9 @@ void Engine::run() {
                         for (uint64_t id : to)
                             for (const auto& kv : cards)
                                 if (kv.second.have && kv.first != id && (kv.first == lobby.self() || (lobby.i_host() && lobby.has(kv.first)))) send_one(id, kMsgCard, card_text(kv.first, kv.second));
+                        for (uint64_t id : to)  // (13.143)
+                            for (const auto& kv : profiles)
+                                if (kv.second.have && kv.first != id && (kv.first == lobby.self() || (lobby.i_host() && lobby.has(kv.first)))) send_one(id, kMsgProfile, profile_text(kv.first, kv.second));
                         for (uint64_t id : to)  // (13.133)
                             for (const auto& kv : passes)
                                 if (!kv.second.empty() && kv.first != id && (kv.first == lobby.self() || (lobby.i_host() && lobby.has(kv.first)))) send_one(id, kMsgPass, pass_text(kv.first, kv.second));
@@ -1605,6 +1619,8 @@ void Engine::run() {
             st.lobby_rows.clear();
             st.lobby_who.clear();
             st.lobby_cards.clear();  // (13.129)
+            st.lobby_profiles.clear(), st.lobby_minutes.clear();  // (13.143)
+            for (auto it = profiles.begin(); it != profiles.end();) it = it->first != lobby.self() && !lobby.has(it->first) ? profiles.erase(it) : std::next(it);
             st.lobby_passes.clear();  // (13.133)
             for (auto it = passes.begin(); it != passes.end();) it = it->first != lobby.self() && !lobby.has(it->first) ? passes.erase(it) : std::next(it);
             for (auto it = cards.begin(); it != cards.end();) it = it->first != lobby.self() && !lobby.has(it->first) ? cards.erase(it) : std::next(it);
@@ -1641,6 +1657,9 @@ void Engine::run() {
                     const auto pass = passes.find(m.id);  // (13.133)
                     st.lobby_passes.push_back(pass != passes.end() ? pass->second : std::string());
                     st.lobby_cards.push_back(card != cards.end() ? card->second : ShownCard{});
+                    const auto prof = profiles.find(m.id);  // (13.143)
+                    st.lobby_profiles.push_back(prof != profiles.end() ? prof->second : ShownProfile{});
+                    st.lobby_minutes.push_back(minutes.count(m.id) ? minutes[m.id] : -1);
                     st.lobby_ids.push_back((lobby.i_host() && m.id != lobby.self()) ? m.id : 0);
                 }
             }
@@ -1685,6 +1704,7 @@ void Engine::run() {
             {   // (13.129) Ethan's friend has no card
                 std::lock_guard<std::mutex> g(mu_);
                 st.lobby_cards = {my_card_, ShownCard{}};
+                st.lobby_profiles = {my_profile_, ShownProfile{}};
             }
         }
         if (my_account != 0 && save_sync_on) {
@@ -2509,6 +2529,8 @@ void Engine::run() {
                                 hours_heard(lobby_peer_, m_payload);
                             } else if (m_kind == kMsgCard) {  // (13.129) exe to exe
                                 card_heard(lobby_peer_, m_payload);
+                            } else if (m_kind == kMsgProfile) {  // (13.143) exe to exe
+                                profile_heard(lobby_peer_, m_payload);
                             } else if (m_kind == kMsgPass) {  // (13.133) exe to exe
                                 pass_heard(lobby_peer_, m_payload);
                             } else if (m_kind == kMsgWitness) {  // (13.130) exe to exe
