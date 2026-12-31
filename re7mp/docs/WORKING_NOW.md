@@ -9,7 +9,7 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 31 Dec, Claude H: 13.160 pushed, NOT released: the crash at the title with a headset. START HERE
+### 31 Dec, Claude H: 13.160 = v0.13 alpha 104, with 13.159: the crash at the title with a headset. START HERE
 - HANDOFF_NOTES, 13.160. Next free: 13.161, alpha 105 (ask), launcher message 65015. Script message kinds: 102 is the hatch; 101, 103, 104 are free.
 
 ### 31 Dec, Claude H: 13.159 = v0.13 alpha 104 (the owner said to release it): the bug list, chapters 1 to 4. NOT RUN IN A GAME. START HERE

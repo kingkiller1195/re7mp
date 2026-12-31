@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 31 Dec, Claude H: 13.160, the crash at the title with a headset. Pushed, NOT released, NOT RUN IN A GAME
+## 31 Dec, Claude H: 13.160, the crash at the title with a headset. In v0.13 alpha 104 with 13.159. NOT RUN IN A GAME
 - **"game crashed when I loaded up vr"** (31 Dec 00:46, build 13.158, a headset through Virtual Desktop, 36 s after the start, title menu). PROVEN: `CFG.versus` wrote "VERSUS MODE" into the title's list in `re.on_pre_gui_draw_element`, that is on the game's own drawing job, on every picture. `via.gui.Text.set_Message` threw there (the old string was gone already), 70 ms later c0000005 at `re7.exe+0x2D2BDDA`, in the sorting of what is to be drawn. Now written after `app.TitleSubMenu.updateStepMain` and only when it is not there. Test `tools/lua_13160_vr_menu.py`.
 - **Never write to a GUI object in a draw callback.** It was the only `on_pre_gui_draw_element` of the script.
 - Perhaps the same: the rig's crashes at the title (`+0x2F38911`, called from `0x2D3A234`, the same drawing function) and 13.105's on the way into Not a Hero. Not proven: their logs have no failed `set_Message`.

@@ -10,6 +10,10 @@ One short section per release, newest first, written for players. The heading is
 
 **Keep a save from before.** The birthday room below moves items by itself.
 
+**VR**
+
+- Fixed: with a headset the game could crash at the title menu. The mod's own menu line was the cause.
+
 **Guest House**
 
 - Mia sets off in the cellar for both at the same time. The bubbles in the water and the light on the dark stairs are for both.
