@@ -2,6 +2,42 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 104
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 104.
+
+**These fixes have NOT been played yet.** They come from the bug list and your reports, for the Guest House, the Main House, the Old House and Lucas's testing area. Some are guesses. Please test, and send a report while both of you are still connected.
+
+**Keep a save from before.** The birthday room below moves items by itself.
+
+**Guest House**
+
+- Mia sets off in the cellar for both at the same time. The bubbles in the water and the light on the dark stairs are for both.
+- The fuse cabinet only opens for the other player once the chain has been cut.
+- Knocking and scraping are caught when they start early. Mia's driver's licence is one for both.
+
+**Main House**
+
+- Grandma leaves the dinner table for both.
+- Jack should appear in the hallway, break the table and come through the wall also when the second player sets it off.
+- **The hatch** opens for both, from above and from below.
+- You can no longer walk through your friend's car while it stands still.
+- Scissors Jack should hurt the second player.
+
+**Old House**
+
+- Insects on doors go patch by patch in both games. Marguerite's insects stay awake beside the second player.
+- Marguerite only goes for somebody she has noticed.
+- **Walking away from Mia at the gate counts for both.** If her scene has begun for one of you, it plays to its end.
+- One scene that a game does not have no longer switches off the shared cutscenes for the rest of the session.
+
+**Lucas's testing area**
+
+- **Happy birthday room (Ethan):** when one of you goes in with an empty inventory, the other player's items are put into the item box. Take them back at any item box after the room. **Please check that nothing is missing or there twice.**
+- The birthday song plays for both. Whoever is far away is brought to the cake. The winding key disappears sooner.
+
+**Please try first:** the birthday room, Jack's table and wall, the hatch, Mia at the gate. The Nightmare fixes of alpha 103 still need a test too.
+
 ## v0.13 alpha 103
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 103.
