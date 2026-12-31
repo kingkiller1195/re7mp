@@ -4368,6 +4368,8 @@ items.SHARE_WORDS = { "fuse", "cutter", "footage", "videotape", "vhs", "coin", "
     -- LucasCardKey2, ToyShotgun and DummyAxe (joiner 4283.8, 4010.0, 4010.5) were each "key item, so it is not shared"; the card readers are already pressed for both (item use))
     "evopener", -- (13.51, 23 Dec, the owner: "lug wrench should be a shared item": EvOpener was "key item, so it is not shared" (joiner 7068.9). Its one use, the nut of the lift's ceiling hatch
     -- (sm2382_Nut01A_Open), is played in the other game too without the item there (7095.0: SelectSuccess -> MotionPlayStart -> EndState), so one wrench is enough
+    "driverslicense", -- (13.159, the owner's list: "Mia's driver license pickup sync?") MiaDriversLicense, in her bag on the way to the guest house. SEEN in both files of 30 Dec: a "discardable key item, so it is not
+    -- shared", picked up by both, 4 s apart. No script of the level asks a bag for it (read), so the player without it misses nothing but the picture. To undo it: take this word out
     "treasuremap" } -- (13.39, the owner: "the treasure photos should be shared item": TreasureMap01 was a "discardable key item, so it is not shared" in both files)
 -- Full ids (letters and digits only, lower case) that are NEVER shared even though a word above matches: "the dog heads other than the one needed to trigger the jack scissors fight".
 -- The id of that dog head is not known to me, so this starts empty; add it here when the item ring shows it.
@@ -8284,6 +8286,7 @@ end
 --   * the receiver runs the run clip when that bit is set, or when its own estimate of the other player's speed is above ON (older build on the other side);
 --   * ON / OFF are the middle of the two recorded clips' speeds when both exist (3.28), 3.3 / 2.9 otherwise.
 CFG.run = { OWN_EVERY = 0.1, MOVING = 0.8, -- (13.50) see CFG.run.game_says
+    JOG_IS_WALK = 0.7, -- (13.159) the level's rate on my running from which it is shown as a walk (outside a slow place it is 0.9 to 1; Zoe's 0.75 in Daughters stays a run)
     ON = 3.3, OFF = 2.9, EVERY = 0.2, mine_speed = 0, mine_running = false, mine_pos = nil, mine_at = nil, rem_running = false, rem_flag = false,
     n = { flag_seen = 0, from_speed = 0, switched_run = 0, switched_walk = 0, sent_run = 0 } }
 
@@ -8336,6 +8339,10 @@ function CFG.run.mine(now, crouched)
     end
     if now - (R.own_at or -100) >= R.OWN_EVERY then R.own_at, R.own = now, CFG.run.game_says() end -- (13.50)
     if R.own ~= nil then R.mine_running = R.own and R.mine_speed > R.MOVING end
+    -- (13.159, the owner's list: "Ethan slowdown for Jack should walk instead of slow run") Where Jack crosses the yard (50_PlSpeedDown03, SEEN in both files of 30 Dec: "slowed to 1.10 (running 0.65)") the level leaves
+    -- walking as it is and slows the running down to it. The game still says "he runs" then, and since 13.50 that alone is told, so the body showed the run in slow motion. It is told as a walk now. NOT TRIED in a game.
+    local SL = CFG.slow
+    if R.mine_running and SL and SL.on and SL.cur and (tonumber(SL.jog) or 1) <= R.JOG_IS_WALK then R.mine_running, R.n.slow_as_walk = false, (R.n.slow_as_walk or 0) + 1 end
     if crouched then return false end
     if R.mine_running then R.n.sent_run = R.n.sent_run + 1 end
     return R.mine_running
@@ -18631,6 +18638,27 @@ function I.menu_hooks() -- (13.54: also asked for by CFG.sharedkey, before anyth
         end, function(r) return r end) end
     end
 end
+-- (13.159, the owner's list: "Fuse cabinet is open for joiner before host even opens it with boltcutters") THE CHAIN GOES WHEN THE CUTTERS SNAP. PROVEN by the two files of 30 Dec: the use is told as the cut BEGINS; the
+-- joiner's chain was gone and the drawer free at 15:07:52.68, the other player's body began to cut at 52.78, and that player could open the drawer 5.3 s later. The clip (sm0316, id 2, 270 frames) snaps at frame 181
+-- (P.CUT, the table the blades go by). Until the body here is that far, or CUT_S after the message when no body shows it, the cupboard is left as it is. Only the cupboard: the cell door's chain is cut by the stand-in's own move.
+I.CUT_S, I.CUT_FRAME = 3.8, 181
+function I.cut_wait(e, now)
+    local kl = e.key:lower()
+    if not (e.item:find("Cutter", 1, true) and (kl:find("chainlocker", 1, true) or kl:find("drawerchainlock", 1, true))) or e.cut_over then return false end
+    local ok, over = pcall(function()
+        local G, J = CFG.gmot, CFG.jack
+        local w, r = G and G.cur, J and J.remote
+        if not (w and w.bank == J.BANK and w.id == 2 and r and type(r.path) == "string" and r.path:find("sm0316", 1, true)) then return false end
+        return (tonumber(G.rec.m:call("getLayer", 0):call("get_Frame")) or 0) >= I.CUT_FRAME
+    end)
+    if not (ok and over) and now - e.t < I.CUT_S then
+        I.n.cut_waits, I.pend_at = (I.n.cut_waits or 0) + 1, now - I.PEND_EVERY + 0.1 -- (looked at again in 0.1 s)
+        return true
+    end
+    e.cut_over = true
+    I.event(string.format("%s: %s, %.1f s after they began: the chain goes now", e.key, ok and over and "the cutters snapped" or "the cut's time is over", now - e.t))
+    return false
+end
 function I.apply_one(e, now)
     local mine = CFG.flow and CFG.flow.mine_ch
     if e.ch ~= "" and mine ~= nil and tostring(mine) ~= e.ch then I.n.other_chapter = I.n.other_chapter + 1 return true end
@@ -18664,6 +18692,7 @@ function I.apply_one(e, now)
         I.event(string.format("%s: the clown writes already or has written: %s is not fitted any more", e.key, e.item))
         return true
     end
+    if I.cut_wait(e, now) then return false end -- (13.159)
     local lockish = CFG.prop and CFG.prop.is_lockname and CFG.prop.is_lockname(e.key)
     local lx, lz
     if lockish then
@@ -40600,6 +40629,22 @@ function CFG.jack.put_bank(m, id, b)
     return ok, err, step
 end
 
+-- (13.159, the owner's list: "Bolt cutters animation slightly delayed in basement (fuse cupboard is fine)") A LIST READ BEFORE IT IS NEEDED. The 30 Dec files: the cell door's cut was heard at 57.72 and played at 58.10. The
+-- cell door is the first cut of the game and the cupboard the second, whose list is there already (J.res). That the reading of the file is what those 0.4 s are is a GUESS: nothing else differs between the two.
+function CFG.jack.warm(path)
+    local J = CFG.jack
+    if not J.alive() or J.res[path] then return false end
+    local r = sdk.create_resource("via.motion.MotionListResource", path)
+    if r == nil then return false end
+    r:add_ref()
+    local hd = r:create_holder("via.motion.MotionListResourceHolder")
+    if hd == nil then return false end
+    hd:add_ref()
+    J.res[path] = hd
+    J.n.warmed = (J.n.warmed or 0) + 1
+    return true
+end
+
 -- Makes the body's dynamic banks the wanted ones. The other mod found that a list swapped into a slot that is already there is not taken up (the bank went inactive), so a change
 -- resets the count to what the body started with and adds them all again, then setupMotionBank (without it an added bank stays inactive). The layers keep playing through it.
 function CFG.jack.apply(rec, now)
@@ -43766,6 +43811,16 @@ function N.update(now)
                     okw and string.format("put back to %d so she is not sent ahead", r.after.idx) or "could not be put back"))
             end
         end
+        -- (13.159, a report of 30 Dec: "mia played too late for me when the other player activated her"; the owner's list: "Mia, are you sure you know where you're going line sync", a line of her walk) HER FIRST LEG WAS NOT
+        -- TOLD WHEN SHE SETS OFF AT ONCE. PROVEN by the two recordings: the host stood 0.9 m from her as her waking scene ended; she walked (0/11) from 12:03:29.9 and nothing was sent; the joiner's stood until its own
+        -- player came, 14.3 s later, and was that much behind for the whole next leg. READ (300_WalkToNarrow): PosCheck_EventEndPos goes straight to the walk when the player is near, with no wait (Loop10) between, and
+        -- this look only begins with Mia_WalkStart: the first thing it saw was Walk11, no change. Found walking her first leg: told as the leg out of her first wait. The other game takes it only while its Mia waits there.
+        if st == "Walk11" and r.st == nil and d.name == "Em2100" and not r.forced_at and peer_present(now) then
+            local h = N.level_step(d, now)
+            net_send(N.MSG, string.format("%s|Loop10|Walk11|%s|%s|0", d.name, h and h.from or "", h and h.to or ""))
+            N.n.sent, N.n.first_leg = N.n.sent + 1, (N.n.first_leg or 0) + 1
+            N.note("my Em2100 is on her first leg already (she set off as her scene ended): told to the other game")
+        end
         if st and r.st and st ~= r.st then
             local bad_leg = d.name == "Em2100" and N.mia_leg(r.st, st, true) == nil
             if bad_leg and N.is_walk(st) and not N.is_walk(r.st) then
@@ -43819,6 +43874,8 @@ function N.update(now)
                 N.note(string.format("%s: the other game's step %s -> %s was dropped after %d s (mine waits in %s)", d.name, p.from, p.to, N.HOLD_S, st))
             elseif st == p.to then
                 table.remove(q, 1) N.n.already = N.n.already + 1
+            elseif p.to == "Walk11" and CFG.gsync and CFG.gsync.mia and CFG.gsync.state(CFG.gsync.mia.fsm) == "WaitEventEnd" then
+                -- (13.159) her waking scene is not over in this game yet: her first leg waits for it (it can come at once now, see above)
             elseif (st == p.from and not (d.name == "Em2100" and N.is_walk(st))) or (d.name == "Em2100" and N.mia_leg(st, p.to) ~= nil) then -- (12.136: a chained leg waits for her walk to end)
                 -- (12.109, the joiner's 12.108 file: the host's first leg came as "Loop10 -> Walk11" while the joiner's Mia waited in newstate1497637E, so it never matched and she
                 -- only set off when the joiner walked up: "it does it too late for the first position". For Mia the wait is matched by its leg, not its state's name)
@@ -44098,7 +44155,7 @@ end
 -- start. Only when all of it was seen waiting here first; not possible within LATE_S: my own player sets it off as before. NOT TRIED in a game.
 H.KN = { NAMES = { "600_SeKnockDoor_BathRoom", "600_SeKnockDoor_CorridorArea", "600_SeKnockDoor_ExitArea" }, RUN = 2, STOP = "600_sm0001_StopSeKnockDoor", FROM = 400, TILL = 700, EVERY = 0.5, LATE_S = 60, GAP_S = 1.5, at = -100, want = {} }
 function H.kn_look() -- has it begun, has it ended in my game, and the two scripts
-    local K, found, begun = H.KN, 0, false
+    local K, found, begun, sure = H.KN, 0, false, false
     local function one(name)
         local go = scene_object():call("findGameObject(System.String)", name)
         local fsm = go and CFG.molded.machine_with(go, "StateEnd")
@@ -44109,28 +44166,39 @@ function H.kn_look() -- has it begun, has it ended in my game, and the two scrip
         local go, fsm, st = one(name)
         if fsm then
             found = found + 1
+            if st == "StateEnd" or st == "state02" then sure = true end -- (13.159) it ran; a script that is only switched off may not be switched on yet
             if st == "StateEnd" or st == "state02" or go:call("get_UpdateSelf") ~= true then begun = true end
             if i == K.RUN then run = { go = go, fsm = fsm } end
         end
     end
     local go, fsm, st = one(K.STOP)
     if found < #K.NAMES or not fsm then return nil end
-    return begun, st == "StateEnd", run, { go = go, fsm = fsm }
+    return begun, st == "StateEnd", run, { go = go, fsm = fsm }, sure or st == "StateEnd"
 end
 function H.kn_heard(word)
     local K = H.KN
     if word == "door" then H.note("the knocking: they are at its door: quiet here too") H.knock_quiet(0, 2, 6) return end -- (13.151)
+    if word == "foam" then H.FOAM.want = os.clock() return end -- (13.159)
     if word == "on" or word == "off" then K.want[word] = os.clock() H.note("the knocking: theirs has " .. (word == "on" and "begun" or "ended")) end
 end
 function H.knocking(now)
     local K = H.KN
     if now - K.at < K.EVERY then return end
     K.at = now
-    if not (H.step and H.step >= K.FROM and H.step < K.TILL) then K.idle, K.said_on, K.said_off, K.run_at, K.at_door = nil, nil, nil, nil, nil return end
-    local ok, begun, ended, start, stop = pcall(H.kn_look)
+    if not (H.step and H.step >= K.FROM and H.step < K.TILL) then K.idle, K.said_on, K.said_off, K.run_at, K.at_door, K.live = nil, nil, nil, nil, nil, nil return end
+    local ok, begun, ended, start, stop, sure = pcall(H.kn_look)
     if not ok then H.bump("knock_errors") H.last_error = "knocking: " .. tostring(begun):sub(1, 140) return end
     if begun == nil then return end
-    if not begun and not ended then K.idle = true end
+    if not begun and not ended then K.idle = true
+    -- (13.159, the owner's list: "Sometimes activation of knocking and scraping do not sync properly?") BEGUN BEFORE THE FIRST LOOK. The 30 Dec files: the joiner's knock was told ("theirs has begun", "ended"), and the host's
+    -- game did nothing with either and never told its own: no line, no error, knock_runs none. READ: these scripts are only switched on with step 600, and two of them start as soon as somebody stands in their
+    -- place; the host stood in that corridor as the step came. So the look every 0.5 s never found it waiting, and the whole sync stayed out of it. (LIKELY: where the host stood is not in the files.) Whoever saw
+    -- the step come (H.story) knows that a script found done was done just now.
+    elseif K.live and not K.idle and sure then
+        K.idle = true
+        H.bump("knock_missed_start")
+        H.note("the knocking: it began here before it was ever seen waiting")
+    end
     if not K.idle then return end
     local function tell(word)
         if K["said_" .. word] then return end
@@ -44166,6 +44234,79 @@ function H.knocking(now)
     if not begun and not ended then
         if (fresh(K.want.on) or fresh(K.want.off)) and start.go:call("get_Update") == true then run(start, "started") end
     elseif not ended and fresh(K.want.off) and stop.go:call("get_Update") == true then run(stop, "ended, with its scraping,") end
+end
+
+-- (13.159, the owner's list: "Bubble in water should sync for both players") THE BUBBLES BEFORE ANDRE COMES UP. PROVEN by the joiner's file of 30 Dec: "200_Gobogobo2: set newstate37012F44 -> StateEnd for the other player".
+-- READ in the level's file: that first state IS the bubbles (effect, water, sound) and StateEnd is empty, so the copy took them away from whoever was behind instead of showing them. (200_Gobogobo3, the last ones, has
+-- its work in a middle state: it was right.) It is told now as the trigger fires (app.TriggerInAction's own count), and the same script is started here the way the trigger does it, once, while both are down there
+-- together; further off mine is left for my own walk through the water. The row in GS.RUN_ON is what is left for an older build at the other end: seconds late, since only its end can be seen.
+H.FOAM = { GO = "200_Gobogobo2", STEP = 200, KEEP_S = 10 }
+function H.foam(now)
+    local M = H.FOAM
+    if H.step ~= M.STEP then M.go, M.tr, M.want = nil, nil, nil return end
+    if not M.go then
+        M.go = scene_object():call("findGameObject(System.String)", M.GO)
+        M.tr = M.go and M.go:call("getComponent(System.Type)", sdk.typeof("app.TriggerInAction"))
+        if not M.tr then M.go = nil return end
+    end
+    local k = tonumber(M.tr:get_field("TriggerInSuccessCount")) or 0
+    if k > 0 and M.k == 0 and not M.ran and peer_present(now) then
+        net_send(CFG.npcwalk.MSG, "KnockL|step|foam||")
+        H.note("the bubbles in the water: here, told")
+    end
+    M.k = k
+    if not M.want then return end
+    if k > 0 or M.ran or now - M.want > M.KEEP_S then M.want = nil return end
+    if not CFG.gsync.beside() or M.tr:get_field("_IsOnColliderSet") == false or M.go:call("get_UpdateSelf") ~= true then return end
+    M.want, M.ran = nil, now
+    H.job("the bubbles", function()
+        M.tr:set_field("_IsOnColliderSet", false) -- (as after firing: my own trigger does not start them a second time)
+        CFG.molded.machine_with(M.go, "StateEnd"):call("setExecute(System.Boolean)", true)
+        H.bump("bubbles")
+        H.note("the bubbles in the water: started here for the other player")
+    end)
+end
+
+-- (13.159) ONLY MEASURED, for two points without a proven cause.
+-- "Joiner's screen is blurry for a bit after being thrown out of stairs by Mia": what blurs is not known. The camera's lens (app.DOFController) has a slot for each user of it; which one is on in the 25 s after the throw,
+-- and for how long, is written down in both games: the host's lines beside the joiner's show the difference.
+-- "Pete positional can teleport up a step": every jump of his that no walk makes (over JUMP_M, or STEP_M in height, from one look to the next), with his script's state.
+H.LENS = { FOR_S = 25, SLOTS = { "ViewPointData", "PostControlData0", "PostControlData1", "VFXControlData", "LegCutControlData", "GameOverControlData", "InventoryControlData", "DetailSearchData" } }
+function H.lens_look(now)
+    local L = H.lens
+    if not L then return end
+    if now - L.at > H.LENS.FOR_S then H.lens = nil H.note("the lens: no longer looked at") return end
+    if now - (L.looked or -100) < 0.2 then return end
+    L.looked = now
+    local cam = sdk.get_primary_camera()
+    local dof = cam and cam:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("app.DOFController"))
+    local on = {}
+    for _, n in ipairs(dof and H.LENS.SLOTS or {}) do
+        pcall(function()
+            local d = dof:get_field(n)
+            if not d or d:get_field("Enabled") ~= true then return end
+            local f = tonumber(d:get_field("FocusDistance"))
+            on[#on + 1] = n .. (f and string.format(" (sharp at %.2f m)", f) or "")
+        end)
+    end
+    local text = not dof and "no app.DOFController" or #on == 0 and "none on" or table.concat(on, ", ")
+    local held = enemy.grab_local and "in a hold" or CFG.guard and CFG.guard.why(now) or "free"
+    if text == L.text and held == L.held then return end
+    L.text, L.held = text, held
+    H.note(string.format("the lens, %.1f s after Mia's stair throw began (I am %s): %s", now - L.at, held, text))
+end
+H.PETE_JUMP = { JUMP_M = 0.5, STEP_M = 0.12, MAX = 20, n = 0 }
+function H.pete_jump(now)
+    local J, d = H.PETE_JUMP, CFG.npcwalk.NPCS[2]
+    if not (d and d.go) or J.n >= J.MAX then J.was = nil return end
+    local p, was = d.go:call("get_Transform"):call("get_Position"), J.was
+    J.was = { x = p.x, y = p.y, z = p.z, at = now }
+    if not was or now - was.at > 0.3 then return end
+    local m = math.sqrt((p.x - was.x) ^ 2 + (p.z - was.z) ^ 2)
+    if m < J.JUMP_M and math.abs(p.y - was.y) < J.STEP_M then return end
+    J.n = J.n + 1
+    H.note(string.format("Pete jumped %.2f m and %.2f m in height, from %.1f %.2f %.1f to %.1f %.2f %.1f: his script in %s (step %d, theirs %d), his body in %s", m, p.y - was.y, was.x, was.y, was.z, p.x, p.y, p.z,
+        tostring(H.PETE.st), H.PETE.k, H.PETE.theirs, tostring((CFG.npcwalk.st.Em9200 or {}).st)))
 end
 
 -- BROUGHT TO MIA. "Teleport in attic after ladder if downstairs" (step 1300 of the guest house begins as the first one climbs; the ladder is shut during the fight), "Force Mia cutscene stairs for both",
@@ -44279,6 +44420,7 @@ function H.throw_here(x, y, z, k) -- both games: my own Mia throws my own player
     H.bump(k == "S" and "stair_throws" or k == "M" and "floor_holds" or k == "F" and "knife_scenes" or "axe_kills_ordered")
     H.note("Mia's " .. K.what .. ": ordered here too")
     if k == "S" or k == "M" then H.knock_quiet(0) end
+    if k == "S" then H.lens = { at = now } end -- (13.159)
     return true
 end
 -- (13.9999, 27 Dec, the owner: "Axe that goes into Mia's neck disappears") THE AXE IN HER NECK. READ in re7.exe (Em2000Grapple.processKnifeRush2ndFinish): the game takes the axe out of the player's hand and bag and
@@ -44561,6 +44703,7 @@ function H.hold(name, tag, x, z) -- (both games: the host reads her hold, the jo
         if mx and not T.done and now - T.at >= T.AGAIN_S and not (CFG.aim.grab_watch or {})[name] and (mx - x) ^ 2 + (mz - z) ^ 2 < 2.5 ^ 2 then
             H.note("Mia's stair throw: she has me: the joiner is told")
             H.knock_quiet(0)
+            H.lens = { at = now } -- (13.159)
             H.throw_tell(mx, my, mz)
         end
         return
@@ -44601,6 +44744,7 @@ function H.story(now) -- the guest house's own step, for the two above
     local was = H.step
     H.step = step
     if not (step and was) or step <= was then return end
+    if was < 600 and step >= 600 and step < 700 then H.KN.live = now end -- (13.159) see H.knocking
     if was < 700 and step >= 700 then H.due[#H.due + 1] = { at = now + 1.5, what = "the knock's stop", fn = H.knock_stop } end
     if was < 1300 and step >= 1300 and step < 1400 then
         H.BRING.due = { from = now + H.BRING.ATTIC_WAIT_S, till = now + H.BRING.ATTIC_TILL_S, why = "Mia's last fight is in the attic", attic = true }
@@ -45018,13 +45162,14 @@ function H.cabinet(c)
 end
 
 function H.update(now)
-    if CFG.busy and CFG.busy.busy then H.KN.idle, H.KN.want, H.KN.said_on, H.KN.said_off, H.KN.ran, H.KN.over_at, H.KN.at_door = nil, {}, nil, nil, nil, nil, nil H.step, H.due, H.BRING.due, H.BRING.held, H.rooted, H.cop_task = nil, {}, nil, {}, {}, nil H.THROW.host, H.THROW.at, H.THROW.asked = nil, -100, -100 H.THROW.pend, H.THROW.kill, H.NECK.seen, H.NECK.go = nil, nil, -1000, nil end
+    if CFG.busy and CFG.busy.busy then H.KN.idle, H.KN.want, H.KN.said_on, H.KN.said_off, H.KN.ran, H.KN.over_at, H.KN.at_door, H.KN.live = nil, {}, nil, nil, nil, nil, nil, nil H.FOAM.go, H.FOAM.want, H.FOAM.ran, H.FOAM.k = nil, nil, nil, nil H.lens = nil H.step, H.due, H.BRING.due, H.BRING.held, H.rooted, H.cop_task = nil, {}, nil, {}, {}, nil H.THROW.host, H.THROW.at, H.THROW.asked = nil, -100, -100 H.THROW.pend, H.THROW.kill, H.NECK.seen, H.NECK.go = nil, nil, -1000, nil end
     H.throw_tick(now) -- (13.9995)
     if H.NECK.want or now - H.NECK.seen < H.NECK.WATCH_S + 1 then
         local okn, en = pcall(H.neck_tick, now) -- (13.9999)
         if not okn then H.NECK.want = nil H.bump("neck_errors") H.last_error = "the axe in her neck: " .. tostring(en):sub(1, 140) end
     end
-    if now - (H.pete_at or -100) >= 0.1 then H.pete_at = now H.pete(now) end
+    if now - (H.pete_at or -100) >= 0.1 then H.pete_at = now H.pete(now) pcall(H.pete_jump, now) end
+    if H.lens then pcall(H.lens_look, now) end -- (13.159)
     for i = #H.due, 1, -1 do
         if now >= H.due[i].at then local d = table.remove(H.due, i) H.job(d.what, d.fn) end
     end
@@ -45033,6 +45178,8 @@ function H.update(now)
     H.story(now)
     H.bring(now)
     pcall(H.knocking, now) -- (13.9999)
+    pcall(H.foam, now) -- (13.159)
+    if H.step == 200 and not H.warmed then H.warmed = true H.job("the cutters' list", function() CFG.jack.warm("Animation/SetModel/sm0316/motlist/sm0316.motlist") end) end -- (13.159) see CFG.jack.warm
 end
 function H.report()
     return { about = "13.97: the open lines of the guest house and the main house", counts = H.n, lines = H.lines, last_error = H.last_error, guest_house_step = H.step,
@@ -45399,6 +45546,14 @@ GS.ALWAYS = { "^Fsm_WindowBreak", "^WithBugEvent" }
 -- enter: told when that state is reached, done when mine has none of the states in <done>.
 -- in_scene: it is pressed while a scene is running, so it does not wait for a quiet moment. near: the other player is brought over first.
 GS.RUN_ON = {
+    -- (13.159, the owner's list: "Darkness of stairs isn't synced if you don't go past bathroom") THE LIGHT AT THE BOTTOM OF THE BASEMENT STAIRS. READ in the level's files: 600_UnderGroundLight_OFF is a trigger box upstairs;
+    -- its one step switches the lights and probes of c01_B1j (OnSet_B1j) off for ITS OWN game's player. "light" in its name kept it out of the sync, so whoever did not walk through the box had lit stairs.
+    -- The first to do it does it for both, as the piano's row does. The script stands still before its trigger, so it is started first. NOT TRIED in a game.
+    { pat = "^600_UnderGroundLight_OFF$", from = "AdvancedEnd", enter = { StateEnd = true }, set = "AdvancedEnd", only = { AdvancedEnd = true }, rest = { StateEnd = true }, in_scene = true, wait_s = 900, keep_s = 900,
+        what = "had the light on the basement stairs go out", before = function(r) GS.wake(r) end, done = { StateEnd = true } },
+    -- the first bubbles in the cellar's water: see CFG.house.foam, which tells them as they begin
+    { pat = "^200_Gobogobo2$", enter = { StateEnd = true }, set = "newstate37012F44", only = { newstate37012F44 = true }, in_scene = true, wait_s = 20,
+        busy = function() return CFG.house.FOAM.ran ~= nil or (CFG.house.FOAM.k or 0) > 0 or not GS.beside() end, what = "had the first bubbles come up", before = function(r) GS.wake(r) end, done = { StateEnd = true } },
     -- (13.9999, 27 Dec, the owner: "Little hatch doesn't close in Mia tape for both") THE LID OVER THE HOLE AT THE END OF MIA'S TAPE, and the box under the floor. READ in the level's file: 300_YukaFuta_Close (a box
     -- 4 m on from the ladder) shuts sm1659_UnderFloorLid01A when its own game's player crawls through; the name has none of the words the gimmick sync goes by, so it was never told, and one who came down
     -- another way (pulled over, F4) kept an open lid. Told now; done here as soon as MY player is down there too (never before: the lid would shut out the one still above). AdvancedEnd does the
