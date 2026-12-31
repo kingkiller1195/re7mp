@@ -4,15 +4,18 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude H | 31 Dec, 05:45 | 21 Versus: turns, trump cards (`lua/re7mp.lua`, `data/re7mp/defaults.json`, `tools/lua_13167.py`, docs) | 13.167 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
+### 31 Dec, Claude H: 13.167 pushed, NOT released: 21 Versus, the round's decider and the turn watcher, trump cards no longer played twice. NOT RUN IN A GAME. START HERE
+- HANDOFF_NOTES, 13.167. **Next:** alpha 107 on the owner's word, then a 21 session with the files of BOTH.
+- Next free: 13.168, alpha 107 (ask), launcher message 65015. Script message kinds: 101, 103, 104 are free.
+
 ### 31 Dec, Claude H: 13.166 = v0.13 alpha 106, with 13.163 to 13.165 (the owner said to release it and playtests it): the other Mia's watch with her own number (ship's tape), my own character in Mia's parts and Clancy's tape. NOT RUN IN A GAME. START HERE
 - HANDOFF_NOTES, 13.166. **Next:** the reports on alpha 106, of BOTH players; the open VR crash (`engine_memory`).
-- Next free: 13.167, alpha 107 (ask), launcher message 65015. Script message kinds: 101, 103, 104 are free.
+- (next free: above).
 
 ### 31 Dec, Claude H: 13.165, in alpha 106: bug list additions (fire on insect doors, D-series head, pendulum, snake key, Molded at 1 health). NOT RUN IN A GAME. START HERE
 - HANDOFF_NOTES, 13.165. **Next:** alpha 106 (13.163 to 13.165) on the owner's word.
