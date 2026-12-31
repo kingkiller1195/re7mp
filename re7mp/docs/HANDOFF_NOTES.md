@@ -1,5 +1,9 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 31 Dec, Claude H: 13.173, 21: no scene of the other table. Pushed, NOT released. NOT RUN IN A GAME
+- **"I lost and didnt get shocked, it got rejected because of positional cutscenes not syncing"** (still on alpha 108, 06:42): NOT the scenes. PROVEN: "a stay outside my turn (over to move): stopped, not told" at 1237.1, after I d, he d, I t15 s, he t12 x4 t51 t12 s. The fault of 13.167 that 13.169 (alpha 109) takes away: the owner was asked once more, the stay was stopped, so there was no verdict and no shock; the host's table went on to game 3 alone. The line "a positional scene each game starts by itself" is no refusal: each table plays its own.
+- Found beside it: `c07e25_01` of the other table waited to be played here (05:48). At the table no scene of the other game is taken any more (`CFG.story.receive`).
+
 ## 31 Dec, Claude H: 13.172, 21: the deck is shuffled before every hit. In v0.13 alpha 109. NOT RUN IN A GAME
 The owner: "before someone hits it should shuffle the deck so that removes arent just an inconvenience". READ: `takeCard` takes the last card of the stock, and a card put back was sorted in where it came from, so it was often drawn again. `V.mix()` right before a hit of mine or theirs: the numbers left, sorted, then shuffled by seed, round and number of moves, so both games get the same order without a message. Trump cards that ask for a number are not touched. Test `tools/lua_13172.py`. **Read next time:** `counts.shuffles` (the same in both files), the hands after a Remove or Return.
 

@@ -11,7 +11,8 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ### 31 Dec, Claude H: 13.172 = v0.13 alpha 109, with 13.169 to 13.171 (the owner said to release it and playtests it): 21, a shuffle before every hit, a retry is a new match, their character sits opposite; the round ends with the verdict, and both must have the same (alpha 108 freezes after stay, trump card, stay). NOT RUN IN A GAME. START HERE
 - HANDOFF_NOTES, 13.169 to 13.172. **Next:** a match on alpha 109 with the files of BOTH: the character in the chair, a retry, a Remove.
-- Next free: 13.173, alpha 110 (ask), launcher message 65015. Script message kinds: 101, 103, 104 are free.
+- 13.173 pushed, NOT released: no scene of the other table is taken in 21 (small; joins the next alpha).
+- Next free: 13.174, alpha 110 (ask), launcher message 65015. Script message kinds: 101, 103, 104 are free.
 
 ### 31 Dec, Claude H: 13.168 = v0.13 alpha 108 (the owner said to release it and playtests it): 21, the table's buttons no longer cross over as story flags. NOT RUN IN A GAME. START HERE
 - HANDOFF_NOTES, 13.168. **Next:** a 21 match on alpha 108 with the files of BOTH; alpha 107 still has this fault.
