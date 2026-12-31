@@ -1,5 +1,11 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 31 Dec, Claude H: 13.160, the crash at the title with a headset. Pushed, NOT released, NOT RUN IN A GAME
+- **"game crashed when I loaded up vr"** (31 Dec 00:46, build 13.158, a headset through Virtual Desktop, 36 s after the start, title menu). PROVEN: `CFG.versus` wrote "VERSUS MODE" into the title's list in `re.on_pre_gui_draw_element`, that is on the game's own drawing job, on every picture. `via.gui.Text.set_Message` threw there (the old string was gone already), 70 ms later c0000005 at `re7.exe+0x2D2BDDA`, in the sorting of what is to be drawn. Now written after `app.TitleSubMenu.updateStepMain` and only when it is not there. Test `tools/lua_13160_vr_menu.py`.
+- **Never write to a GUI object in a draw callback.** It was the only `on_pre_gui_draw_element` of the script.
+- Perhaps the same: the rig's crashes at the title (`+0x2F38911`, called from `0x2D3A234`, the same drawing function) and 13.105's on the way into Not a Hero. Not proven: their logs have no failed `set_Message`.
+- **Look at in the game:** the line is there at once, also right after scrolling (a flash of an empty line is possible).
+
 ## 31 Dec, Claude H: 13.159, the bug list, chapters 1 to 4 (four subagents, one per chapter; reviewed and merged). = v0.13 alpha 104 (the owner said to release it and tests it themself). NOT RUN IN A GAME
 Evidence: the 27 to 30 Dec reports, the level files, re7.exe. What is PROVEN is a cause, never a fix. Script tests `tools/lua_13159_ch1.py` to `ch4.py`. Details, and what is a guess, stand at each place in `re7mp.lua` (search 13.159). New message kind: 102 (hatch).
 - **Chapter 1.** Changed: Mia's first leg told (`npcwalk` Walk11; joiner's Mia 14 s late, PROVEN); bubbles (`H.foam`) and dark stairs (row `600_UnderGroundLight_OFF`); the cupboard's chain falls with the cut (`I.cut_wait`, PROVEN); knocking that began unseen; slowed run shown as a walk; licence shared (the owner: one). Only logged: the blur after the stair throw (`H.lens_look`), Pete's jumps (`H.pete_jump`; the owner never saw it).
