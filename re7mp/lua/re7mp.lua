@@ -45209,10 +45209,240 @@ function H.update(now)
 end
 function H.report()
     return { about = "13.97: the open lines of the guest house and the main house", counts = H.n, lines = H.lines, last_error = H.last_error, guest_house_step = H.step,
+        jack_breaks = CFG.jbreak and CFG.jbreak.report(), hatch = CFG.hatch and CFG.hatch.report(), -- (13.159)
         their_clothes = { wet = H.WET.level, in_water = H.WET.inside, waters_here = #H.WET.areas },
         pete = { on = H.PETE.on, mine = H.PETE.k, theirs = H.PETE.theirs, state = H.PETE.st } }
 end
 end
+----------------------------------------------------------------------------------------------
+-- (13.159, 31 Dec) THE OWNER'S LIST, CHAPTER 2 (MAIN HOUSE). NOTHING HERE HAS RUN IN A GAME.
+----------------------------------------------------------------------------------------------
+-- JACK'S TABLE AND HIS WALL, SET OFF BY THE JOINER ("Jack's breaking table animation doesn't play for joiner", "Joiner triggers wall break but the animation plays for host"). READ in the level's files (scenes
+-- 26520, 31933, 29093):
+--  * 200_Jack_TableBreak_SensorEnemyPlayer orders Jack to smash the table when the player AND he are at it (one box for both). The script is switched off until its own game's player comes into the room, and it
+--    asks for its own player. With the joiner alone at the table the host's script is off, and the joiner's gives the order to a copy without a mind: he never smashes it.
+--  * 200_JackWallBreak / 200_Jack_WallBreak_Ch3_2: its own player walks east past the wall (box 13.33 to 14.17, touching the area 11.5 to 13.35) with Jack in the hallway -> he is taken away, put behind the wall
+--    and ordered through it. Set off by the joiner, only the joiner's copy got that order. And the wall's event has a half for the PLAYER (em3000_DestroyWall_PL, on Pl0000): in the host's game that is the host,
+--    wherever they stand.
+-- Now the host asks for the joiner's place himself and puts his own script on the step that gives the order; at the wall the player's half is pointed at the stand-in first, as for Andre (CFG.anchor). What the
+-- joiner sees comes over as before (em3000_DestroyTable_EM, em3000_DestroyWall_EM). GUESS: that the order is taken like the script's own. NOT DONE: the joiner's own Ethan does not flinch from the wall.
+CFG.jbreak = { EVERY = 0.1, AGAIN_S = 15, GIVE_UP_S = 12, POINT_S = 4, at = -100, n = {}, lines = {}, SPOTS = {
+    { key = "table", go = { "200_Jack_TableBreak_SensorEnemyPlayer" }, flag = "c03_1_JackBreakDownTable", after = "c03_1_Main_LDKLightChange", step = "thinkSet", idle = "AreaTest_PL", parent = true, busy = { thinkSet = true, ActiveOn = true, StateEnd = true },
+        me = { 16.96, 23.0, -1.3, 5.78 }, him = { 16.96, 23.0, -1.3, 5.78 } },
+    { key = "wall", go = { "200_JackWallBreak", "200_Jack_WallBreak_Ch3_2" }, flag = "c03_1_JackBreakWall", after = "c03_1_JackDiscoverFirst", step = "JackActiveOff", halves = "sm9048_BreakWallanim", from_west = 13.05,
+        busy = { JackActiveOff = true, JackMove = true, JackAppear = true, WallBreak = true, CollisionOn = true, ColliderOn = true, ActiveOff = true, ActivateOff = true }, me = { 11.5, 13.75, 11.9, 14.1 }, him = { 6.0, 26.8, 11.3, 14.1 } } } }
+do
+local K = CFG.jbreak
+function K.note(text)
+    K.lines[#K.lines + 1] = string.format("%.1f %s", os.clock(), text)
+    while #K.lines > 30 do table.remove(K.lines, 1) end
+    pcall(say, "jack breaks: " .. text)
+end
+function K.within(b, x, z) return x >= b[1] and x <= b[2] and z >= b[3] and z <= b[4] end
+function K.jack(b) -- the host's Jack who stands in <b>, is out, and holds nobody
+    for _, r in ipairs(enemy.roots or {}) do
+        if type(r) == "table" and r.go and tostring(r.name):match("^[Ee]m3000") then
+            local ok, yes = pcall(function()
+                if r.go:call("get_Update") ~= true or r.go:call("get_DrawSelf") ~= true then return false end
+                local p = r.go:call("get_Transform"):call("get_Position")
+                return K.within(b, p.x, p.z) and math.abs(p.y) < 1.5
+            end)
+            if ok and yes and not enemy.read_grab(r) then return r end
+        end
+    end
+    return nil
+end
+function K.script(u) -- the level's script, when its part of the level is on
+    for _, name in ipairs(u.go) do
+        local go = scene_object():call("findGameObject(System.String)", name)
+        if go then
+            local on = go
+            if u.parent then on = go:call("get_Transform"):call("get_Parent"):call("get_GameObject") end -- (the table's is off by itself until the host is in the room: what it hangs under counts)
+            local fsm = on:call("get_Update") == true and CFG.molded.machine_with(go, u.step)
+            if fsm then return go, fsm, name end
+        end
+    end
+    return nil
+end
+function K.point(u) -- the player's half of the wall belongs to who set it off
+    local go = u.halves and scene_object():call("findGameObject(System.String)", u.halves)
+    if not go then return 0 end
+    return CFG.anchor.retarget(go:call("get_Transform"), "Jack's " .. u.key, false) or 0
+end
+function K.start(u, now)
+    u.tried = now
+    CFG.house.job("Jack's " .. u.key, function()
+        local go, fsm, name = K.script(u)
+        local st = fsm and CFG.gsync.state(fsm)
+        if fsm and not st and go:call("get_UpdateSelf") ~= true then st = "switched off" end -- (a machine whose object is off can have no step at all: 13.90)
+        if not st or u.busy[st] then return end
+        if u.halves and K.point(u) == 0 then K.note(name .. ": the player's half could not be given to the stand-in: left alone") return end -- (or the host would be thrown about for the joiner)
+        u.woke = go:call("get_UpdateSelf") ~= true
+        if u.woke then go:call("set_UpdateSelf", true) end
+        u.run = { at = os.clock(), go = go, fsm = fsm, name = name, from = st, put = false }
+    end)
+end
+function K.follow(u, now) -- the step itself comes a moment after the script was switched on; then it is looked after
+    local r = u.run
+    if not r.put then
+        if now - r.at < (u.woke and 0.3 or 0) then return end
+        r.put, r.at, r.point_at = true, now, now
+        CFG.house.job("Jack's " .. u.key, function()
+            r.fsm:call("setExecute(System.Boolean)", true) -- (the wall's stands still until its own trigger does this)
+            local ok = CFG.gsync.put(r.fsm, u.step)
+            K.n[u.key] = (K.n[u.key] or 0) + 1
+            K.note(string.format("%s: the joiner is there and Jack too: told to break the %s (%s -> %s)%s", r.name, u.key, r.from, u.step, ok and "" or " (failed)"))
+        end)
+        return
+    end
+    local broken = CFG.jackdo.flag(u.flag) == true
+    if u.halves and not broken and now - r.point_at >= K.POINT_S and now - r.at < K.GIVE_UP_S then r.point_at = now CFG.house.job("Jack's wall", function() K.point(u) end) end
+    if not broken and now - r.at < K.GIVE_UP_S then return end
+    u.run = nil
+    CFG.house.job("Jack's " .. u.key, function()
+        local st = tostring(CFG.gsync.state(r.fsm))
+        K.note(string.format("%s: %s after %.1f s, the script in %s", r.name, broken and "broken" or "NOT broken", now - r.at, st))
+        if not broken and u.woke and st == u.step and not K.within({ 14.98, 24.98, -2.4, 8.6 }, (state.local_pos or {}).x or 0, (state.local_pos or {}).z or 0) then -- (as it was: the host is not in the room)
+            CFG.gsync.put(r.fsm, u.idle)
+            r.go:call("set_UpdateSelf", false)
+        end
+    end)
+end
+function K.update(now)
+    if now - K.at < K.EVERY then return end
+    K.at = now
+    if state.role ~= "host" or not peer_present(now) or (CFG.busy and CFG.busy.busy) or CFG.story.my_chapter() ~= 5 then
+        for _, u in ipairs(K.SPOTS) do u.run, u.x = nil, nil end
+        return
+    end
+    local rp = state.render_pos or (state.remote and state.remote.pos)
+    if not rp then return end
+    for _, u in ipairs(K.SPOTS) do
+        local was = u.x
+        u.x = rp.x
+        if u.run then K.follow(u, now)
+        elseif K.within(u.me, rp.x, rp.z) and rp.y > -0.2 and rp.y < 2.6 and (not u.from_west or was and was < u.from_west and rp.x >= u.from_west) and now - (u.tried or -100) >= K.AGAIN_S
+            and CFG.jackdo.flag(u.flag) == false and (not u.after or CFG.jackdo.flag(u.after) == true) and not (CFG.guard and CFG.guard.why(now) == "loading") and not (CFG.guard and CFG.guard.cutscene and CFG.guard.cutscene(now) == true)
+            and K.jack(u.him) then
+            K.start(u, now)
+        end
+    end
+end
+-- the wall script's steps are not copied from game to game any more: its passes that do nothing (CheckFlag, StateEnd) came over as well, and an end told after the order cut the host's own run short
+-- (one of its working steps, told by the joiner: he set it off, whatever my own look at his place said)
+function K.told(list, now)
+    local u = K.SPOTS[2]
+    for _ = 1, #list do
+        local e = table.remove(list, 1)
+        K.n.wall_steps_dropped = (K.n.wall_steps_dropped or 0) + 1
+        if state.role == "host" and u.busy[e.to] and not tostring(e.to):find("Off$") and not u.run and now - e.at < 3 and now - (u.tried or -100) >= K.AGAIN_S and CFG.jackdo.flag(u.flag) == false and K.jack(u.him) then K.start(u, now) end
+    end
+    return false
+end
+function K.report() return { counts = K.n, lines = K.lines } end
+end
+
+-- THE HATCH IN THE PANTRY ("Hatch door should sync after opening it from any side"). The key is shared since 12.136; the lid itself never was. SEEN in the 30 Dec session: the key at 2095, then the joiner opened
+-- the lid to climb in (2149.2) and the host had to open it again (2153.1). READ in re7.exe (app.FloorDoor): requestChangeState only writes down what is wanted (Closed 1, Opening 2, Opened 3, Closing 4) and the
+-- lid's own machine does it; open, it shuts itself once IsAutoClosable is on and nobody of its own game stands by it (EnterNeighborhoodCount). So: "opened" goes over (kind 102), the same is asked of my lid, and
+-- the lid is not allowed to shut by itself while theirs is open or the other player stands at it. Never opened under my feet, never before its key. Nobody is moved.
+CFG.hatch = { MSG = 102, EVERY = 0.1, SCAN_S = 3, LOOK_M = 25, BY_M = 1.6, ON_M = 0.95, WAIT_S = 8, OPEN_MAX_S = 60, at = -100, scan_at = -100, list = {}, n = {}, lines = {} }
+do
+local F = CFG.hatch
+function F.note(text)
+    F.lines[#F.lines + 1] = string.format("%.1f %s", os.clock(), text)
+    while #F.lines > 30 do table.remove(F.lines, 1) end
+    pcall(say, "hatch: " .. text)
+end
+function F.scan(now)
+    if now - F.scan_at < F.SCAN_S then return end
+    F.scan_at = now
+    local seen = {}
+    for _, c in ipairs(CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.FloorDoor"))) or {}) do
+        local ok, h = pcall(function()
+            local xf = c:call("get_GameObject"):call("get_Transform")
+            local p = xf:call("get_Position")
+            local h = { c = c, xf = xf, a = c:get_address(), x = p.x, y = p.y, z = p.z, key = string.format("%d.%d.%d", math.floor(p.x + 0.5), math.floor(p.y + 0.5), math.floor(p.z + 0.5)) }
+            local l = c:get_field("InteractList") -- (the lid lies between its hinge, where the object stands, and its press)
+            local i = l and (tonumber(l:call("get_Count")) or 0) > 0 and l:call("get_Item", 0)
+            local q = i and i:call("get_GameObject"):call("get_Transform"):call("get_Position")
+            if q and (q.x - p.x) ^ 2 + (q.z - p.z) ^ 2 < 9 then h.x, h.z = (p.x + q.x) / 2, (p.z + q.z) / 2 end
+            return h
+        end)
+        if ok and h then seen[h.key] = F.list[h.key] and F.list[h.key].a == h.a and F.list[h.key] or h end
+    end
+    F.list = seen
+end
+function F.at_it(h, p, m, above) -- p is a camera, 1.6 m over the feet
+    if not p then return false end
+    local dy = p.y - h.y
+    return (p.x - h.x) ^ 2 + (p.z - h.z) ^ 2 <= m * m and dy > (above and 0.3 or -2.5) and dy < 2.6
+end
+function F.one(h, now)
+    local st = tonumber(h.c:get_field("CurrentState")) or 0
+    local me, them = state.local_pos, state.render_pos or (state.remote and state.remote.pos)
+    if h.theirs and now - h.theirs > F.OPEN_MAX_S then h.theirs = nil end
+    -- mine moved
+    if h.st and st ~= h.st then
+        if (st == 2 or st == 3) and (h.st == 1 or h.st == 4) and not h.for_them then
+            h.told = true
+            net_send(F.MSG, "o|" .. h.key)
+            F.n.told = (F.n.told or 0) + 1
+            F.note(h.key .. ": opened here: told")
+        elseif (st == 4 or st == 1) and (h.st == 2 or h.st == 3) then
+            if h.told then net_send(F.MSG, "c|" .. h.key) F.note(h.key .. ": shut here: told") end
+            h.told, h.for_them = nil, nil
+        end
+    end
+    h.st = st
+    -- theirs opened
+    if h.want then
+        if st == 2 or st == 3 or now - h.want > F.WAIT_S then
+            if st == 1 then F.n.left_shut = (F.n.left_shut or 0) + 1 F.note(h.key .. ": theirs was opened; mine stays shut (" .. (h.why or "?") .. ")") end
+            h.want, h.why = nil, nil
+        elseif st == 1 then
+            if h.c:get_field("IsOpenable") ~= true then h.why = "it is not unlocked here"
+            elseif F.at_it(h, me, F.ON_M, true) then h.why = "I stand on it"
+            else
+                h.want, h.why, h.for_them = nil, nil, true
+                h.c:call("requestChangeState", 2)
+                F.n.opened = (F.n.opened or 0) + 1
+                F.note(h.key .. ": opened for the other player")
+            end
+        end
+    end
+    -- kept open (the field only: setAutoClosable would write it into the save)
+    local hold = (st == 2 or st == 3) and (h.theirs ~= nil or F.at_it(h, them, F.BY_M))
+    if hold and h.c:get_field("IsAutoClosable") == true then h.c:set_field("IsAutoClosable", false) h.held = true
+    elseif not hold and h.held then h.held = nil h.c:set_field("IsAutoClosable", true) end
+end
+function F.update(now)
+    if now - F.at < F.EVERY then return end
+    F.at = now
+    if (CFG.busy and CFG.busy.busy) or not peer_present(now) then
+        if not (CFG.busy and CFG.busy.busy) then for _, h in pairs(F.list) do if h.held and CFG.molded.is_there(h.xf) then h.c:set_field("IsAutoClosable", true) end end end
+        F.list, F.scan_at = {}, -100
+        return
+    end
+    F.scan(now)
+    local me = state.local_pos
+    if not me then return end
+    for key, h in pairs(F.list) do
+        if (me.x - h.x) ^ 2 + (me.z - h.z) ^ 2 <= F.LOOK_M ^ 2 or h.want or h.held then
+            if CFG.molded.is_there(h.xf) then F.one(h, now) else F.list[key] = nil end
+        end
+    end
+end
+function F.receive(p)
+    local w, key = tostring(p):match("^([oc])|(%-?%d+%.%-?%d+%.%-?%d+)$")
+    local h = w and F.list[key]
+    F.n.heard = (F.n.heard or 0) + 1
+    if not h then return end
+    if w == "o" then h.want, h.theirs = os.clock(), os.clock() else h.want, h.theirs = nil, nil end
+end
+function F.report() return { counts = F.n, lines = F.lines, last_error = F.last_error } end
+end
+net_on(CFG.hatch.MSG, function(p) local ok, e = pcall(CFG.hatch.receive, p) if not ok then CFG.hatch.last_error = tostring(e):sub(1, 160) end end)
 -- (12.82, 10 Dec, the owner: "the gimmick is forcing but not in the right way, check the log on the probe for the right mia force pipeline", "Sort the hatch and gimmick sync", "The button to
 -- open the shutter ... should be forced") THE LEVEL'S OWN STATE MACHINES, STEP FOR STEP. The joiner's 10 Dec probe: Mia's walk is driven by the level machine 300_WalkToNarrow
 -- (PosCheck_EventEndPos_Loop10 -> newstate46851B8 when the player is near: Mia_WalkCancelable goes false and her motion machine goes Loop10 -> Walk11; newstateDF08D564 is the wait
@@ -45452,6 +45682,13 @@ GS.VIA = { { "InsectBarricadeBreak", "State02" }, -- (13.54, 23 Dec: the windows
 -- guess), and a told end goes through CDD49D1B, the step that puts him away again (the look missed it: "59A116DC -> StateEnd", host 489.2).
 GS.VIA_STEP = { { "50_JackEncounter", "newstateF17B18DE", "State00", true }, { "50_JackEncounter", "newstateB894F94C", "State00", true },
     { "50_JackEncounter", "StateEnd", "newstateCDD49D1B" },
+    -- (13.159, 31 Dec, the owner: "Jack doesn't consistently spawn correctly in hallway when joiner activates") THE SAME CORNER SCRIPT, TOLD ONE STEP EARLIER. The 30 Dec joiner's file: "Move -> ThinkSet: told", then
+    -- "ThinkSet -> StateEnd" (2152.1): the look had missed ActiveOn, the one frame that switches Jack on. The row in GS.VIA only helps a told END, so a host whose own player is not there was put in ThinkSet:
+    -- his Jack got his orders and stayed switched off. That evening both walked in together and each game did its own. PROVEN is what was told; that a host was hit by it is likely.
+    { "Jack_Start_StayCornerOfPassage", "ThinkSet", "ActiveOn" },
+    -- (13.159) SEEN in the same files: whoever goes down to the boss's passage first switches the house's Jack off for good (three folders of his mind, AdvancedEnd). The host was told "AdvancedEnd -> StateEnd" and
+    -- put in the empty end (4539.2): there they stayed on. The step that does it is run now.
+    { "500_JackMansionAIOff_GoIntoBossRoomPassage", "StateEnd", "AdvancedEnd", true },
     { "300_JackCutLeg", "StateEnd", "CutLegOrder" }, -- (13.94: set off by the joiner, the host was told only the end, his Jack never got the order and stood there)
     -- (13.54, 23 Dec) JACK AFTER THE COP SCENE IN THE GARAGE. 900_DaveDead_ADE_Event_Obj switches Em3000 off, plays c03e02_00 (Event), switches him ON again (ActivateOn, one frame) and gives him the fight's
     -- AI. The 23 Dec reports: "set Event -> setChapter3Battle1Final for the other player" (3576.4): the look had missed ActivateOn, so the game whose scene ended second never switched its Jack on.
@@ -45580,6 +45817,11 @@ GS.RUN_ON = {
     -- the first bubbles in the cellar's water: see CFG.house.foam, which tells them as they begin
     { pat = "^200_Gobogobo2$", enter = { StateEnd = true }, set = "newstate37012F44", only = { newstate37012F44 = true }, in_scene = true, wait_s = 20,
         busy = function() return CFG.house.FOAM.ran ~= nil or (CFG.house.FOAM.k or 0) > 0 or not GS.beside() end, what = "had the first bubbles come up", before = function(r) GS.wake(r) end, done = { StateEnd = true } },
+    -- (13.159, 31 Dec, the owner: "Grandma disappearing should sync") EVELINE IN HER WHEELCHAIR, GONE FROM THE DINNER TABLE. READ in the level's file: 100_EvlineDisappear_LDKLightCandleChange (a box in the hallway
+    -- door, 22.2 / 13.0) waits for its own game's player and then does it all in one step: she is switched off, the room's lights and candles change. "light" in the name kept it from being told. When the host
+    -- was first, the joiner's copy of her went with his; when the joiner was first, she sat on in the host's game (and came back in the joiner's with it). The script does not run before its trigger.
+    { pat = "^100_EvlineDisappear_LDKLightCandleChange$", enter = { StateEnd = true }, set = "AdvancedEnd", only = { AdvancedEnd = true }, in_scene = true, wait_s = 60, what = "left the dining room: Eveline is gone",
+        before = function(r) GS.begin(r) end, done = { StateEnd = true } },
     -- (13.9999, 27 Dec, the owner: "Little hatch doesn't close in Mia tape for both") THE LID OVER THE HOLE AT THE END OF MIA'S TAPE, and the box under the floor. READ in the level's file: 300_YukaFuta_Close (a box
     -- 4 m on from the ladder) shuts sm1659_UnderFloorLid01A when its own game's player crawls through; the name has none of the words the gimmick sync goes by, so it was never told, and one who came down
     -- another way (pulled over, F4) kept an open lid. Told now; done here as soon as MY player is down there too (never before: the lid would shut out the one still above). AdvancedEnd does the
@@ -46175,6 +46417,17 @@ function GS.beside()
     return a ~= nil and b ~= nil and (a.x - b.x) ^ 2 + (a.z - b.z) ^ 2 <= GS.BESIDE_M ^ 2 and math.abs((a.y or 0) - (b.y or 0)) < 5
 end
 function GS.wake(r) r.fsm:call("setExecute(System.Boolean)", true) end -- (a machine behind an app.TriggerInAction stands still until its trigger does this)
+-- (13.159) the same for a script that must not begin a second time when my own player comes to its trigger later: the trigger is left as it is after firing (F.script_tick, 13.9999). Only from the step it waits in.
+-- Whether setCurrentState alone sets a waiting machine going is NOT KNOWN (50_JackEncounter did run on the host at once, 30 Dec 359.4).
+GS.WAITS = { ["200_Jack_Start_StayCornerOfPassage"] = "Move", ["500_JackMansionAIOff_GoIntoBossRoomPassage"] = "AdvancedEnd" }
+function GS.begin(r)
+    pcall(function()
+        local tr = r.go:call("getComponent(System.Type)", sdk.typeof("app.TriggerInAction"))
+        if tr then tr:set_field("_IsOnColliderSet", false) end
+    end)
+    GS.wake(r)
+end
+function GS.begin_if(nm, cur, r) if GS.WAITS[nm] == cur then pcall(GS.begin, r) GS.n.begun = (GS.n.begun or 0) + 1 end end
 function GS.run_on(name)
     for _, u in ipairs(GS.RUN_ON) do if tostring(name):match(u.pat) then return u end end
     return nil
@@ -46761,6 +47014,7 @@ function GS.serve(key, list, now)
     if not cur then return false end
     if GS.scene_door(nm) then return GS.serve_scene(key, r, list, now) end -- (12.154)
     if nm == "800_ShutterOpen_Out" then return CFG.house.shutter(key, r, list, now) end -- (13.97)
+    if nm:match("^%d+_Jack_?WallBreak") then return CFG.jbreak.told(list, now) end -- (13.159)
     if nm == "300_JackCutLeg" and CFG.legv then -- (13.9999) the joiner set the leg scene off: it is theirs
         local okl, took = pcall(CFG.legv.heard, key, r, list, now)
         if okl and took ~= nil then return took end
@@ -46832,6 +47086,7 @@ function GS.serve(key, list, now)
         end
         s.to = GS.via_step(nm, s.to, cur, r.fsm) or s.to -- (13.51: here too)
         if not GS.may(nm, s.to) then return false end
+        GS.begin_if(nm, cur, r) -- (13.159)
         local okJ = GS.put(r.fsm, s.to)
         if okJ then
             r.forced_to, r.forced_at, r.follow_until = s.to, now, now + GS.FOLLOW_S
@@ -46928,6 +47183,7 @@ function GS.serve(key, list, now)
         s.to = via
     end
     if not GS.may(nm, s.to) then return false end -- (13.51)
+    GS.begin_if(nm, cur, r) -- (13.159)
     pcall(tracer.crumb, "gsync", "setCurrentState " .. s.to .. " on " .. key)
     local ok = GS.put(r.fsm, s.to)
     pcall(tracer.crumb, "clean", "gimmick sync done")
@@ -57719,6 +57975,29 @@ function S.make_puppet(now)
     S.send("g", "my car follows yours now")
 end
 
+-- (13.159, 31 Dec, the owner: "Player out of car while friend is driving needs collision sync work") A STANDING CAR IS SOLID AGAIN. Since 12.128 the watcher's car had no collision from the get-in to the end, because
+-- it drove into its own (the engine keeps it where it was registered): one walked through it. Now it comes back, registered in its place, when the car has stood STAND_S and I am not in it, and goes before the car
+-- moves on. The driven car still goes through a watcher (Jack's hurts, S.runover_tick): pushing my player aside could put them through a wall. NOT TRIED in a game.
+S.STAND_S, S.SOLID_W, S.SOLID_L = 0.6, 1.35, 0.5
+function S.solid(now, moves, x, y, z, q)
+    local P = S.puppet
+    if not (P and P.coll_off) then return end
+    if moves then
+        P.stood_at = nil
+        if P.solid then P.solid, P.flips = nil, (P.flips or 0) + 1 pcall(function() P.coll_off:call("set_Enabled", false) end) end
+        return
+    end
+    P.stood_at = P.stood_at or now
+    if P.solid or now - P.stood_at < S.STAND_S or now - (P.solid_at or -100) < 0.25 or (P.flips or 0) > 25 or (S.rs and S.rs.phase ~= "bystander") then return end
+    P.solid_at = now
+    local fx, fy, fz = S.player_pos()
+    if not fx then return end
+    local rel = S.qrot(S.qinv(q), { x = fx - x, y = fy - y, z = fz - z })
+    if math.abs(rel.x) < S.SOLID_W and rel.z > -S.RUN_B - S.SOLID_L and rel.z < S.RUN_F + S.SOLID_L and math.abs(rel.y) < 2.5 then return end -- (I stand in it: not round me)
+    P.solid = pcall(function() P.coll_off:call("set_Enabled", true) end) or nil
+    S.n.made_solid = (S.n.made_solid or 0) + 1
+end
+
 function S.undo_puppet()
     local P, car = S.puppet, S.car
     S.puppet = nil
@@ -58058,7 +58337,8 @@ function S.place(now)
         if pushed > 0.02 then S.n.car_pushed, S.pushed_max_m = (S.n.car_pushed or 0) + 1, math.max(S.pushed_max_m or 0, pushed) end
     end
     if last and pushed <= 0.02 and math.abs(last.x - x) < 0.0005 and math.abs(last.y - y) < 0.0005 and math.abs(last.z - z) < 0.0005 and math.abs(last.qx - qx) < 0.0005
-        and math.abs(last.qy - qy) < 0.0005 and math.abs(last.qz - qz) < 0.0005 then return end
+        and math.abs(last.qy - qy) < 0.0005 and math.abs(last.qz - qz) < 0.0005 then S.solid(now, false, x, y, z, { x = qx, y = qy, z = qz, w = qw }) return end
+    S.solid(now, true) -- (13.159)
     if not P.crumbed then P.crumbed = true S.crumb("putting the puppet car on the runner's car") end
     local ok, err = pcall(function() car.xf:call("set_Position", Vector3f.new(x, y, z)) end)
     if not ok then
@@ -63495,11 +63775,27 @@ function J.scissors_hurt(now)
     if now - (J.hits_on_at or -100) < 0.2 then return end
     local first = J.hits_on_at == nil
     J.hits_on_at = now
+    -- (13.159, the 30 Dec joiner: "his scissors have no attack part here: they cannot hurt me" in the moment they came, 4738.3; hurt twice in 144 s, the host was brought down) TOO EARLY. READ in re7.exe: the
+    -- scissors find their attack part in their own first update (WpScissors.setup, tried again until it holds). It was asked for again every 0.2 s, but nothing said how that went. Now it is written down when it
+    -- comes, or after 5 s without it; then it is looked for on the scissors themselves. And it must know its master (get_IsValid: ParentActionController and his MyWpScissors), or it lets every swing pass.
+    if first then J.no_attack_at, J.attack_said, J.links = now, nil, 0 end
     local c = J.ws:get_field("AttackController")
-    if c == nil then if first then J.note("his scissors have no attack part here: they cannot hurt me") end return end
+    if c == nil and now - (J.no_attack_at or now) > 5 then pcall(function() c = J.ws:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("app.WpScissorsAttackController")) end) end
+    if c == nil then
+        if not J.attack_said and now - (J.no_attack_at or now) > 6 then J.attack_said = "none" J.note("his scissors have no attack part here after 6 s: they cannot hurt me") end
+        return
+    end
     local was = c:call("get_IsActiveAttackCollider")
     c:call("setAttackColliderEnable", true)
-    if first then J.note(string.format("his scissors can hurt me: %s (was %s, linked to him %s)", tostring(c:call("get_IsActiveAttackCollider")), tostring(was), tostring(c:call("get_IsValid")))) end
+    if c:call("get_IsValid") ~= true and (J.links or 0) < 5 then
+        J.links = (J.links or 0) + 1
+        pcall(function() if c:get_field("ParentActionController") == nil then c:set_field("ParentActionController", J.copy()) end end)
+        J.n.scissors_linked = (J.n.scissors_linked or 0) + (c:call("get_IsValid") == true and 1 or 0)
+    end
+    if J.attack_said ~= "on" then
+        J.attack_said = "on"
+        J.note(string.format("his scissors can hurt me: %s (was %s, linked to him %s, %.1f s after they came)", tostring(c:call("get_IsActiveAttackCollider")), tostring(was), tostring(c:call("get_IsValid")), now - (J.no_attack_at or now)))
+    end
 end
 -- (13.9999) JOINER: WHAT HE LEAVES BEHIND. READ in re7.exe: when his legs have come to rest, Em8000DeadEnd calls finishDead(true, true), which makes the prefab Em8000DeadBody in his place (it takes over his pose and
 -- brings its own effect, epvc_em8000DeadBody) and switches him off. The 27 Dec host: legs 4401.0 to 4413.6. The joiner's copy was only hidden then: nothing lay there. The same call is made on my copy.
@@ -73441,6 +73737,8 @@ re.on_frame(function()
     pcall(CFG.gsync.update, now) -- (12.82: the level's state machines, step for step)
     do local okv, ev = pcall(CFG.legv.update, now) if not okv then CFG.legv.last_error = tostring(ev):sub(1, 160) end end -- (13.9999: whose leg scene it is)
     do local okh, eh = pcall(CFG.house.update, now) if not okh then CFG.house.last_error = tostring(eh):sub(1, 160) end end -- (13.97: guest house and main house)
+    do local okj, ej = pcall(CFG.jbreak.update, now) if not okj then CFG.jbreak.n.last_error = tostring(ej):sub(1, 160) end end -- (13.159: Jack's table and wall, set off by the joiner)
+    do local okf, ef = pcall(CFG.hatch.update, now) if not okf then CFG.hatch.last_error = tostring(ef):sub(1, 160) end end -- (13.159: the pantry's hatch)
     pcall(CFG.own.update, now, dt) -- (10.18: the enemy hand-over: off unless the box is ticked)
     pcall(CFG.own.silence_tick, now) -- (12.141 Fix 2) read-only silence watchdog. CFG.own and not O here: the local O from line 38300 is out of scope down here, so O would read as a global nil and pcall would swallow it. Its OWN call site on purpose: O.update returns early when the hand-over box is off, and the box is off by default, so a watchdog inside it would be silent in exactly the state we need to observe.
     pcall(CFG.esync.update, now) -- (10.19: re7mp.exe's "Sync enemies and the Molded" box)
