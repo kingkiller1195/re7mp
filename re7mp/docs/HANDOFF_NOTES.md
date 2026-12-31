@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 31 Dec, Claude H: 13.175, 21: trump cards that do not arrive, the opponent's character. Pushed, NOT released. NOT RUN IN A GAME
+## 31 Dec, Claude H: 13.175, 21: trump cards that do not arrive, the opponent's character. = v0.13 alpha 111. NOT RUN IN A GAME
 From the joiner's running match on alpha 109 (06:50 to 06:57). Test `tools/lua_13175.py`.
 - **CONFIRMED on 109:** two whole rounds with many trump cards, `same_verdicts` 2, a cut finger and a game won, on to game 2 (electricity), 10 shuffles in step; no freeze.
 - **The opponent's character never sat down** PROVEN, my fault in 13.171: `CFG.body.shared_joints` answers with two numbers and `tonumber` took the second for a base ("bad argument #1 to 'tonumber'"). Twice, then the files counted as bad. The test's stand-in answered with one; now with two, and the old code fails it.

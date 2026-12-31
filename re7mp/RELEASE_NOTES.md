@@ -2,6 +2,17 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 111
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 111.
+
+**These changes have NOT been played yet.** Please send a report from **both** players while you are still connected, also when it went well.
+
+**21 against each other**
+
+- Fixed: **the other player's character now sits opposite you.** In alphas 109 and 110 the game's own man stayed in the chair. He is there for a few seconds while the character loads.
+- **No trump card is lost any more.** They lie in the normal inventory, and with no free place the game shows the card and throws it away. Now it is kept for you, 8 at the most, and given again when a place is free. The screen says when your hand is full.
+
 ## v0.13 alpha 110
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 110. It has everything of alpha 109 as well.
