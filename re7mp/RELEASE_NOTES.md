@@ -2,6 +2,18 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 108
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 108. Start a **new** 21 match.
+
+**This has NOT been played yet.** Please test 21 against each other, and send a report from **both** players while you are still connected, also when it went well.
+
+**21 against each other**
+
+- Fixed: **one player's buttons were pressed for the other one too.** Drawing a card, staying and who goes first could cross over to the other table. Now the two games only exchange the moves of the 21 table itself.
+- A draw or a stay outside your turn is stopped before it happens.
+- With alpha 107: trump cards are no longer played twice, both tables begin every round together, and the mod keeps watch over whose turn it is.
+
 ## v0.13 alpha 107
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 107. Start a **new** 21 match: one that was begun on an older version can not be put right.

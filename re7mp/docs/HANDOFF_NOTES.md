@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 31 Dec, Claude H: 13.168, 21: draws and stays crossed over as story flags. Pushed, NOT released (alpha 107 does NOT have it). NOT RUN IN A GAME
+## 31 Dec, Claude H: 13.168, 21: draws and stays crossed over as story flags. = v0.13 alpha 108 (alpha 107 does NOT have it). NOT RUN IN A GAME
 Script test `tools/lua_13168.py`. From the joiner's running game (alpha 105, 31 Dec 05:44 to 05:53).
 - **"the other player makes decisions for the other one"** PROVEN: the table's buttons are flags of the story's hub, and `CFG.sflags` shared them: `CMD_NoTakeCard` switched on at 05:52:44.856, in the same moment "I: s" out of turn (477.4); `CMD_TakeCard` at 05:47:34, 05:48:06, 05:48:54, 05:53:16; `PL_IsFirst` (who begins) 05:53:03; `IsElectricBetGame` (the trap) 05:47:34. In chapter 30 and while the versus table is on, no flag is told, taken or switched (`FG.own_table`); `CMD_*` and `PL_IsFirst` are never taken anywhere, for an older build that still tells them.
 - **The last guard:** a draw or a stay outside my turn is stopped before it happens and not told (`real_21.counts.not_my_turn`).
