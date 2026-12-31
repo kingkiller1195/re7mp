@@ -63664,12 +63664,12 @@ end
 --                    over. PauseMenu.titleReturn as well, which is all that the main story's yes comes to.
 --   to the desktop   app.TitleSubMenu.updateStepQuit, the same test; then it calls via.Application.exit. The message is written to its file inside that very call: re7mp.exe reads it also when RE7 is gone.
 -- NOT heard: Alt+F4 or the window's X, a crash, a lost connection: nothing is asked then.
--- WHAT A YES DOES. Load: every player has saves of their own (own folder, own slots, made at other moments), and nothing in a save says which one of mine belongs to theirs. So nothing is loaded by itself: my pause menu
--- opens at its own Load list and I choose; the list writes nothing. A save of mine from about the same time is named, as a hint. Title: the pause menu's own titleReturn (SEEN many times in the two copies through a test
+-- WHAT A YES DOES. Load: every player has saves of their own (own folder, own slots, made at other moments), and nothing in a save says which one of mine belongs to theirs. So nothing is loaded by itself: back to the title
+-- (the episodes: the pause menu), the main menu opens its own Load list and I choose; the list writes nothing. A save of mine from about the same time is named, as a hint. Title: the pause menu's own titleReturn (SEEN many times in the two copies through a test
 -- script; the picture does not fade out before it). Other episodes: my pause menu opens at its own "Quit?", which I answer. Desktop: the title first, then the main menu's own "Quit?", pressed for me.
 -- NOT RUN in a game: opening the pause menu by script (as MenuManager.updatePauseMenu does it: isCanOpenPauseMenu(1), openPauseMenu(0)) and its step to Load / Quit (as CFG.retry.cont_tick does on the game over).
 ----------------------------------------------------------------------------------------------
-CFG.leave = { on = true, MSG = 101, ASK_S = 30, WAIT_S = 120, DO_S = 90, DESK_S = 240, SAME_S = 600, TICK_S = 0.25, LOAD = 5, QUIT = 4, TITLE_QUIT = 8, keys = {}, q = nil, act = nil, lines = {}, last = "never used",
+CFG.leave = { on = true, MSG = 101, ASK_S = 30, WAIT_S = 120, DO_S = 90, DESK_S = 240, SAME_S = 600, TICK_S = 0.25, LOAD = 5, QUIT = 4, TITLE_QUIT = 8, TITLE_LOAD = 2, keys = {}, q = nil, act = nil, lines = {}, last = "never used",
     n = { told = 0, heard = 0, asked = 0, yes = 0, no = 0, late = 0, left_out = 0, done = 0, not_done = 0 } }
 function CFG.leave.note(text)
     local L = CFG.leave
@@ -63900,9 +63900,10 @@ function CFG.leave.main_menu(now, A) -- the title's own menu goes to its Quit
         if h ~= nil and c:call("get_IsOpen") == true and tonumber(h:call("getStep")) == 0 then
             A.menu_at = A.menu_at or now
             if now - A.menu_at < 1 then return false, "the main menu opens" end
-            if not CFG.leave.has_step(h, CFG.leave.TITLE_QUIT) then A.give_up = true return false, "no Quit in the main menu" end
-            CFG.leave.press, CFG.leave.self_quit = now, { kind = "desk", at = now }
-            h:call("changeStepNextUpdate", CFG.leave.TITLE_QUIT)
+            local to = A.kind == "load" and CFG.leave.TITLE_LOAD or CFG.leave.TITLE_QUIT
+            if not CFG.leave.has_step(h, to) then A.give_up = true return false, "no such line in the main menu" end
+            if A.kind ~= "load" then CFG.leave.press, CFG.leave.self_quit = now, { kind = "desk", at = now } end
+            h:call("changeStepNextUpdate", to)
             return true
         end
     end
@@ -63912,24 +63913,25 @@ end
 function CFG.leave.act_tick(now)
     local L, A = CFG.leave, CFG.leave.act
     local desk, load = A.kind == "desk", A.kind == "load"
-    local by_hand = load and "Your Load menu could not be opened. Open the pause menu and choose Load." or desk and "Your game could not be closed for you. Use Quit in the menu." or "Your game could not quit for you. Use Quit in the pause menu."
-    if A.give_up or now - A.at > (desk and L.DESK_S or L.DO_S) then return L.give_up(tostring(A.why), by_hand) end
+    local by_hand = load and "Your Load list could not be opened. Use Load in the main menu." or desk and "Your game could not be closed for you. Use Quit in the menu." or "Your game could not quit for you. Use Quit in the pause menu."
+    if A.give_up or now - A.at > ((desk or load) and L.DESK_S or L.DO_S) then return L.give_up(tostring(A.why), by_hand) end
     if CFG.busy and CFG.busy.busy then A.why = "the game is loading" return end
     local title = L.at_title(now)
     if title and A.kind == "title" then L.act = nil L.n.done = L.n.done + 1 L.note("I am at the title too") return end
-    if title and load then return L.give_up("I am at the title", "Use Load in the main menu.") end
     if title then
         local ok, there, why = pcall(L.main_menu, now, A)
         A.why = ok and why or tostring(there)
-        if ok and there then L.act = nil L.n.done = L.n.done + 1 L.note("my main menu goes to its Quit")
-        elseif A.why == "the main menu is not there yet" then L.say("Press a button: your game closes when its main menu is there.", 1) end
+        if ok and there and load then L.act, L.load_yes_at = nil, now L.note("my main menu goes to its Load list") L.say("Choose the save you want to load.", 10)
+        elseif ok and there then L.act = nil L.n.done = L.n.done + 1 L.note("my main menu goes to its Quit")
+        elseif A.why == "the main menu is not there yet" then L.say(load and "Press a button: your Load list opens when the main menu is there." or "Press a button: your game closes when its main menu is there.", 1) end
         return
     end
     if not A.thawed then A.thawed = true pcall(CFG.retry.thaw) end -- (their pause menu held my game)
     if load and pstat.downed then A.why = "I am down" return end
     local okm, saving = pcall(function() local s = sdk.get_managed_singleton("app.SaveDataManager") return s:call("isNowSaving") == true or s:call("isNowSystemSaving") == true end)
     if okm and saving then A.why = "the game is saving" return end -- (the pause menu's Quit waits for it as well)
-    if load or not L.story(CFG.story.my_chapter()) then
+    -- (SEEN in two copies, 31 Dec: the main story's pause menu has Retry, Options, Stats and End, no Load: its steps are 0 8 2 3 4 1 7. A save is loaded from the main menu, so a yes goes back to the title first)
+    if not L.story(CFG.story.my_chapter()) then
         if A.quit_at then A.why = "the box is mine to answer" return end
         local ok, there, why = pcall(L.pause_step, now, A, load and L.LOAD or L.QUIT)
         A.why = ok and why or tostring(there)
@@ -63963,8 +63965,8 @@ function CFG.leave.draw(now)
     local L, q = CFG.leave, CFG.leave.q
     if q and q.vis and not L.other_question() then
         local keys = string.format("   Y or hold A = yes   N or hold B = no   (%d s)", math.max(0, math.ceil(q.left)))
-        local a = q.kind == "load" and "%s loads a save. Load one too?" or q.kind == "desk" and "%s leaves the game. Close yours too? What you have not saved is LOST." or "%s quits to the main menu. Quit too? What you have not saved is LOST."
-        local b = q.kind == "load" and ("Yes opens your own Load menu." .. (q.mine and " Yours from about the same time: " .. q.mine or "")) or "No, or no answer: you play on."
+        local a = q.kind == "load" and "%s loads a save. Load one too? What you have not saved is LOST." or q.kind == "desk" and "%s leaves the game. Close yours too? What you have not saved is LOST." or "%s quits to the main menu. Quit too? What you have not saved is LOST."
+        local b = q.kind == "load" and ("Yes takes you to your own Load list." .. (q.mine and " Yours from about the same time: " .. q.mine or "")) or "No, or no answer: you play on."
         pcall(CFG.tapejoin.mid_text, string.format(a, q.who) .. keys, 44)
         pcall(CFG.tapejoin.mid_text, b, 76) -- (a headset only hears the first line)
     elseif L.toast then
