@@ -2,6 +2,16 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 112
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 112. It has everything of alpha 111 as well.
+
+**This has NOT been played yet.** Please send a report from **both** players while you are still connected, also when it went well.
+
+**21 against each other**
+
+- Fixed, most likely: **the counter at the saw was missing for one of the two players.** It is tied to the saw now in both games, and looked after as long as the saw is on. If it is still missing, a report made at that moment says where it is.
+
 ## v0.13 alpha 111
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 111.

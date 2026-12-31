@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 31 Dec, Claude H: 13.176, 21: the saw's counter. Pushed, NOT released. NOT RUN IN A GAME
+## 31 Dec, Claude H: 13.176, 21: the saw's counter. = v0.13 alpha 112. NOT RUN IN A GAME
 - **"saw counter didnt spawn in for me"** (the joiner, alpha 109; the host had it). READ: `CardGameObjectSawMachine.doLateUpdate` carries the counter along only when its field `sawGauge` holds it. SEEN in the log: "sawGauge shown" before "sawMachine shown", in the order of `pairs()`, another one in each game. LIKELY the counter woke before the saw and was never tied to it; its state at the table was not recorded. Now: the saw first, the link looked at every half second and made when missing, its mesh switched on when off. Test `tools/lua_13176.py`.
 - The match of 109 went through all three traps in the default order (fingers, electricity, saw), 6 rounds with the same verdict in both, 1 : 1.
 - **Read next time:** `real_21.saw_counter` (from_the_saw_m: some 0.x m is right, several m is wrong), `counts.counter_linked`, `counter_mesh_on`.
