@@ -2809,6 +2809,7 @@ local function remote_hidden(now)
     if CFG.dw and CFG.dw.remote_dead and CFG.dw.remote_dead(now) then return "they are dead (spectating) until you save at a tape recorder" end -- (12.31)
     if now < state.hidden_until then return "hidden after the new game (" .. math.ceil(state.hidden_until - now) .. " s)" end
     if CFG.body.on_title(now) then return "my game is at its title screen" end -- (13.59)
+    if CFG.carride and CFG.carride.with_me(now) then return "they ride beside you" end -- (13.179: there is no sitting pose for the body, it would stand through the roof)
     -- (13.38, 22 Dec report, the owner: "the ladder cutscene doesnt work when ethan falls down", a picture of the other player standing upright in the fall) BOTH IN A CUTSCENE: each game plays the
     -- fall into the basement (c01e00_01) by itself, with its own Ethan in it, and the stand-in stood in the scene as a second Ethan. While my game plays a cutscene and theirs says it does
     -- too (POSE_SCENE), the stand-in is not drawn. NOT TRIED in a game.
@@ -29017,7 +29018,7 @@ function CFG.dw.ghost_install()
         local no = {} -- (one entry per call under way: a method called inside itself, or on another thread, keeps its own answer)
         return pcall(sdk.hook, m, function(args)
             local yes = false
-            if CFG.dw.dead then
+            if CFG.dw.dead or CFG.carride and CFG.carride.seat then -- (13.179: nor who rides beside the driver)
                 local ok, v = pcall(mine, args)
                 if not ok then G.n.errors = G.n.errors + 1 end
                 yes = ok and v == true
@@ -29346,7 +29347,7 @@ function CFG.dw.tick(now)
     if not D.dead then
         D.paused_by, D.pending = nil, nil
         if D.locked then pcall(D.lock, false) end -- (never leave the controls locked)
-        if next(D.ghost.off) ~= nil or D.ghost.press_off or D.ghost.floating then pcall(D.show_body) end -- (13.16)
+        if (next(D.ghost.off) ~= nil or D.ghost.press_off or D.ghost.floating) and not (CFG.carride and CFG.carride.seat) then pcall(D.show_body) end -- (13.16) (13.179)
         D.both_since = nil
         return
     end
@@ -30230,6 +30231,7 @@ dbg.extra = function()
         enemy_sync_tick = CFG.esync and CFG.esync.report() or nil, -- 10.19: re7mp.exe's box "Sync enemies and the Molded"
         channel_tick = CFG.chan and CFG.chan.report() or nil, -- (10.24) which channel and build re7mp.exe says it is
         set_pieces = CFG.pieces and CFG.pieces.report() or nil, -- 12.31: what moves around the steel frame and the shelf in the garage fight (reads only)
+        car_ride_along = CFG.carride and CFG.carride.report() or nil, -- (13.179)
         garage_car = CFG.carsync and CFG.carsync.report() or nil, -- 10.19: Jack's car in the garage: who runs it, the other player's get-in, the puppet, damage
         puzzle_sync = CFG.puzzle and CFG.puzzle.report() or nil, -- 12.5: the shadow puzzle sync
         puzzle_census = CFG.pcensus and CFG.pcensus.report() or nil, -- 12.44
@@ -50006,7 +50008,7 @@ function C.tick(now)
         if C.their_vote and C.their_vote.id ~= id then C.their_vote = nil end
     end
     if not id then return end
-    C.ask = C.on and C.allowed(id) and now - C.at >= C.ASK_AFTER and not (CFG.vsync.mine or CFG.tvask.q or CFG.tapejoin.incoming or CFG.busy and CFG.busy.busy or CFG.menu and CFG.menu.open or pstat.downed or CFG.dw and CFG.dw.dead)
+    C.ask = C.on and C.allowed(id) and now - C.at >= C.ASK_AFTER and not (CFG.vsync.mine or CFG.tvask.q or CFG.tapejoin.incoming or CFG.carride and CFG.carride.q or CFG.busy and CFG.busy.busy or CFG.menu and CFG.menu.open or pstat.downed or CFG.dw and CFG.dw.dead)
     local jr = J.remote and now - (J.remote.at or -100) <= (J.TTL or 4) and J.remote or nil
     local here = peer_present(now)
     C.both = here and jr ~= nil and C.id_of(jr.path) == id
@@ -53262,7 +53264,7 @@ end
 -- everyone but the host an enemy may go for: the first joiner first, then players 3 and 4 who are up and whose place is fresh
 function A.mp.others(now, rp)
     local r = pstat.remote
-    local down = (r and r.downed == true and now - (r.at or -100) < 10) or (CFG.dw and CFG.dw.remote_dead and CFG.dw.remote_dead(now)) or false
+    local down = (r and r.downed == true and now - (r.at or -100) < 10) or (CFG.dw and CFG.dw.remote_dead and CFG.dw.remote_dead(now)) or CFG.carride ~= nil and CFG.carride.with_me(now) or false -- (13.179: beside me in my car: he goes for me)
     local list = { { pos = rp, name = state.remote_name or "the other player", speed = A.rp_speed, down = down, low = state.pose ~= nil and (tonumber(state.pose.crouch) or 0) > 0.5 } }
     for slot, p in pairs(CFG.mp.on and CFG.mp.peers or {}) do
         local tl = CFG.team.list[slot]
@@ -59316,6 +59318,7 @@ function S.solid(now, moves, x, y, z, q)
 end
 
 function S.undo_puppet()
+    if CFG.carride and CFG.carride.seat then pcall(CFG.carride.out, "my car stops following theirs") end -- (13.179: first of all: the car's collision comes back below)
     local P, car = S.puppet, S.car
     S.puppet = nil
     if not P or not car then return end
@@ -59919,6 +59922,7 @@ function S.tick_render()
         pcall(S.look_shots, now) -- (13.54)
         S.hands.follow(now) -- (13.94)
     end
+    if CFG.carride and CFG.carride.seat then pcall(CFG.carride.cam, now) end -- (13.179)
     S.turn_wheel(now) -- (13.71)
     if S.jack_follow then pcall(S.jack_move, now) end
 end
@@ -60154,6 +60158,7 @@ end
 -- A run-over: the runner's car is driven by Jack and moves; my own player is tested against its footprint (not while I sit in it)
 function S.runover_tick(now)
     local R, car = S.remote, S.car
+    if CFG.carride and CFG.carride.seat then return end -- (13.179: I sit in it)
     if not (S.rs and S.rs.phase == "bystander") then S.by_since, S.shove = nil, nil end
     if not (S.opt.runover and R and car and S.puppet and S.rs and S.rs.phase == "bystander") then return end
     local P = S.puppet.placed
@@ -60528,6 +60533,7 @@ function S.frame(now, dt)
     pcall(S.burn.tick, now) -- (13.95)
     local ok, err = pcall(S.update, now, dt)
     if ok then return end
+    if CFG.carride and CFG.carride.seat then pcall(CFG.carride.out, "an error in the garage car's script") end -- (13.179)
     S.n.errors = S.n.errors + 1
     S.last_error = tostring(err):sub(1, 200)
     if S.last_error ~= S.err_noted then
@@ -61196,6 +61202,333 @@ end
 
 net_on(S.MSG, function(payload) S.receive(payload) end)
 S.register()
+end -- do
+
+
+-- (13.179, 31 Dec, the owner's list: "Consent option to get in the car during Jack's boss when another player starts the car?", and on the risk: "yes to seating the other player since we can refine it as we go along")
+-- A SEAT BESIDE THE DRIVER, FOR WHO SAYS YES. The old ride pressed my own car's get-in for my player (Interact_GetInto), so my car's level machine had me as its driver: Jack pulled out the wrong one, it drove on with an
+-- empty seat, the ways out were off, a scene held the camera. Nothing of that is used. My car stays the puppet it is for a watcher (S.make_puppet, phase "bystander": its machine is not told of me, nothing is put on it), and:
+--   * the CAMERA is put on the seat just before the picture, right after the puppet is placed (S.tick_render), the way the spectator's camera is (CFG.dw.cam_tick, in use since 12.31). The look stays the game's own: it does
+--     not turn with the car (the game may keep a turn that is written and add to it: the spinning of 13.152). To be refined;
+--   * my BODY goes along on the ground under the seat, undrawn, weightless, without its Press shapes, not hurt and not grabbed (all CFG.dw.hide_body and the two refusals of 13.16), controls off by the game's keyed flag.
+-- WHERE THE SEAT IS, MEASURED in the 31 Dec 02:43 recording (the host's camera in their car's own frame, 5159 to 5169 s): the driver's eye is 0.33 / 1.17 / -0.13 m from the car's middle, so +x is the DRIVER's side
+-- (opt.seat_x = +0.7 was the wrong one). The passenger's eye is that one mirrored. How the inside looks from there is not known. NOT RUN in a game.
+-- Out by the key, or by itself (R.why_out): R.out undoes everything, may be called twice, and is called from S.undo_puppet, from S.frame's error, from its own errors and from the picture's phase when the frame stands still.
+-- Two players only: with 3 or 4 the seat is one, the driver's car is told to the first two games only, and kind 103 does not reach the others: nobody is asked. Not with a headset either: moved without one's own doing, untried.
+-- Kind 103: "i" I sit in (every 2 s), "o|why" I am out, "n" I stay on foot. An older build ignores it; nothing here waits for an answer.
+CFG.carride = { on = true, MSG = 103, ASK_S = 12, WAIT_S = 15, MAX_S = 180, SILENT_S = 3, STOP_S = 0.5, CRASH_S = 3, FAR_M = 40, KEY_OUT = 0x20, LOCK_KEY = "re7mp_car", EYE = { x = -0.33, y = 1.17, z = -0.13 },
+    -- the steps in which somebody drives: asked, and seated
+    ASK = { PlayerStartEngine = true, DrawTutorial = true, PlayerDriving = true },
+    -- the steps after them in which one stays in (any other step: out, unless their car says a player drives)
+    STAY = { EnemyHit = true, SignOfEnemyHijack = true, SoundFromRoof = true, EnemyHijack = true, PlayerAndEnemyCrash = true },
+    LEAVE = { PlayerGetOut = true, ActivateGetInto = true, WaitPlayerGetInto = true, EnemyGetPlayerOut = true, EnemyGetInto = true, WaitEnemyGetOut = true, EnemyGetOutAfterHijack = true, EnemyCrashEvent = true,
+        ExecEnemyCrashEvent = true, Final = true, AfterExplosion = true },
+    keys = {}, q = nil, seat = nil, after = nil, theirs = nil, asked = nil, last = "nobody was asked yet", lines = {}, n = { asked = 0, yes = 0, no = 0, late = 0, sat = 0, not_sat = 0, outs = 0, errors = 0 } }
+do
+local R, S = CFG.carride, CFG.carsync
+function R.note(text)
+    R.last = text
+    R.lines[#R.lines + 1] = string.format("%.1f %s", os.clock(), text)
+    while #R.lines > 40 do table.remove(R.lines, 1) end
+    pcall(S.note, "the seat beside the driver: " .. text)
+end
+function R.who() return state.remote_name or CFG.DEFAULT_NAME or "The other player" end
+function R.mine(now) local J = CFG.jack return J ~= nil and J.mine ~= nil and J.mine(now) == true end -- (a scripted move or scene of my own player)
+function R.world(p, v) local w = S.qrot(S.quat_of(p), v) return p.x + w.x, p.y + w.y, p.z + w.z end -- (from the car's own frame)
+function R.pose() local P = S.puppet return P and P.placed or nil end
+function R.with_me(now) return R.theirs ~= nil and now - R.theirs < 5 end -- the other player rides in MY car: not drawn, and not chosen by Jack
+function R.other_question() return (CFG.tapejoin and CFG.tapejoin.incoming or CFG.tvask and CFG.tvask.q or CFG.vsync and CFG.vsync.mine or CFG.cutskip and CFG.cutskip.id and CFG.cutskip.ask) and true or false end
+
+-- ---- the question ----
+function R.may_ask(now)
+    local C, r = S.claim, S.remote
+    if not R.on or not S.on or not S.opt.ride or not (C and C.by == "peer" and S.rs and r) or R.asked == C or R.seat or R.after then return false end
+    if not R.ASK[r.state] or now - (r.at or -100) > R.SILENT_S or S.crash_here or S.ending or S.hijack_in then return false end
+    if CFG.mp and CFG.mp.lobby4 and CFG.mp.lobby4() or CFG.vr and CFG.vr.headset and CFG.vr.headset() then return false end
+    if pstat.downed or CFG.dw and CFG.dw.dead or R.other_question() or R.mine(now) or not CFG.tapejoin.quiet() then return false end
+    local x, y, z = S.player_pos()
+    return x ~= nil and S.dist3(x, y, z, r.x, r.y, r.z) <= R.FAR_M
+end
+function R.close(text) R.q, R.keys = nil, {} R.note(text) end
+function R.answer(yes, now)
+    local q = R.q
+    if not q or q.yes_at then return end
+    if yes then R.n.yes, q.yes_at = R.n.yes + 1, now return R.note("I said yes") end
+    R.n.no = R.n.no + 1
+    pcall(net_send, R.MSG, "n")
+    R.close("I said no: on foot, as ever")
+end
+function R.pressed(vk) -- true once per press; a key that was down when it began does not count
+    local ok, down = pcall(function() return reframework:is_key_down(vk) end)
+    down = ok and down == true
+    local was = R.keys[vk]
+    R.keys[vk] = down
+    return down and was == false
+end
+function R.ask_tick(now)
+    local q = R.q
+    if not q then
+        if R.may_ask(now) then R.asked, R.q, R.keys, R.n.asked = S.claim, { at = now, claim = S.claim }, {}, R.n.asked + 1 R.note("asked") end
+        return
+    end
+    local r = S.remote
+    if S.claim ~= q.claim or not r or not R.ASK[r.state] or now - (r.at or -100) > R.SILENT_S or pstat.downed or not R.on then
+        if q.yes_at then R.n.not_sat = R.n.not_sat + 1 end
+        return R.close("the question is over (their car: " .. tostring(r and r.state) .. ")")
+    end
+    if q.yes_at then
+        local why = R.why_wait(now)
+        if not why then R.sit(now) return end
+        q.waits = why
+        if now - q.yes_at > R.WAIT_S then R.n.not_sat = R.n.not_sat + 1 pcall(net_send, R.MSG, "n") R.close("not seated: " .. why) end
+        return
+    end
+    if now - q.at > R.ASK_S then R.n.late = R.n.late + 1 return R.close("no answer: on foot, as ever") end -- (never a yes)
+    local okd, drawing = pcall(function() return reframework:is_drawing_ui() end)
+    if okd and drawing == true or not CFG.tapejoin.quiet() or R.other_question() then R.keys = {} return end
+    local yes, no = R.pressed(CFG.tapejoin.KEY_YES), R.pressed(CFG.tapejoin.KEY_NO)
+    if yes ~= no then return R.answer(yes, now) end
+    local w = CFG.ask.take("car", now)
+    if w ~= nil then R.answer(w, now) end
+end
+function R.why_wait(now) -- why I can not be seated right now, or nil
+    if not S.puppet or not (S.rs and S.rs.phase == "bystander") or not R.pose() then return "my car does not follow theirs yet" end
+    if S.crash_here or S.ending or S.hijack_in then return "their fight is past the ride" end
+    local g = CFG.guard and CFG.guard.why(now)
+    if g then return g end
+    if R.mine(now) then return "I am in a scripted move" end
+    if not CFG.tapejoin.quiet() then return "a menu, a load, or I am down" end
+    if not S.player_pos() then return "my own place could not be read" end
+    local okp, none = pcall(function() return player_object():call("getComponent(System.Type)", sdk.typeof("app.PlayerOrder")):call("get_isPlayerNoneOperatable") end)
+    if okp and none == true then return "the game holds my player" end
+    return nil
+end
+
+-- ---- in the seat ----
+function R.lock(on) -- the keyed flag of the menus (CFG.dw.lock), with a key of its own
+    if on == (R.locked == true) then return true end
+    local ok = pcall(function() sdk.get_managed_singleton("app.MenuManager"):call("setPlayerOperatableFlag(System.Boolean, System.String)", not on, R.LOCK_KEY) end)
+    if ok then R.locked = on or nil end
+    return ok
+end
+function R.move(x, y, z) -- (the two writes of CFG.tp.place, without its log line for each)
+    local player = player_object()
+    local xf, pos = player:call("get_Transform"), Vector3f.new(x, y, z)
+    pcall(function() player:call("getComponent(System.Type)", sdk.typeof("app.MovementController")):call("warp(via.vec3, via.Quaternion)", pos, xf:call("get_Rotation")) end)
+    xf:call("set_Position", pos)
+end
+function R.body(now)
+    local s, p = R.seat, R.pose()
+    if not p then return end
+    local x, y, z = R.world(p, { x = R.EYE.x, y = 0.02, z = R.EYE.z })
+    local o = s.put
+    if o and now - o.at < 0.25 and S.dist3(x, y, z, o.x, o.y, o.z) < 0.05 then return end
+    R.move(x, y, z)
+    s.put = { at = now, x = x, y = y, z = z }
+end
+function R.sit(now)
+    local x, y, z, player = S.player_pos()
+    R.seat = { at = now, claim = S.claim, back = { x = x, y = y, z = z }, addr = tostring(player:get_address()), wrote = CFG.tp.wrote_at, told = -100, bad = 0 } -- (set first: whatever fails from here on is undone)
+    R.q, R.keys, R.frame_at = nil, {}, now
+    S.shove, S.run_in = nil, false
+    S.crumb("a seat beside the driver")
+    local ok, err = pcall(function()
+        if not R.lock(true) then error("the controls could not be switched off") end
+        if CFG.dw.ghost then CFG.dw.ghost.at = -10 end
+        CFG.dw.hide_body(now)
+        R.body(now)
+    end)
+    S.clean()
+    if not ok then R.n.errors, R.last_error = R.n.errors + 1, tostring(err):sub(1, 140) R.n.not_sat = R.n.not_sat + 1 R.out("not seated: " .. R.last_error) return end
+    R.n.sat = R.n.sat + 1
+    local p, d = R.pose(), state.remote and state.remote.pos
+    local rel = d and p and S.qrot(S.qinv(S.quat_of(p)), { x = d.x - p.x, y = d.y - p.y, z = d.z - p.z })
+    R.note(string.format("I sit in (%s); the driver's eye is %s from the car's middle (known: 0.33 / 1.17 / -0.13)", S.remote.state, rel and string.format("%.2f / %.2f / %.2f", rel.x, rel.y, rel.z) or "?"))
+end
+function R.why_out(now) -- the reason, and true when my player is not to be moved (something else has just done it)
+    local s, r = R.seat, S.remote
+    local B = CFG.busy
+    if B and B.busy then return "a load", true end
+    if not R.on or not S.on or not S.opt.ride then return "switched off" end
+    if S.claim ~= s.claim or not S.puppet or not r then return "the ride is over" end
+    if s.bad >= 5 then return "the camera could not be put on the seat (" .. tostring(s.err) .. ")" end
+    local player = player_object()
+    if not player or tostring(player:get_address()) ~= s.addr then return "another player object", true end
+    if CFG.tp.wrote_at ~= s.wrote then return "my player was moved by something else", true end
+    if pstat.downed or CFG.dw and CFG.dw.dead then return "I am down" end
+    if CFG.guard and CFG.guard.cutscene(now) == true then return "a scene begins", true end
+    if R.mine(now) then return "a scripted move of my own", true end
+    if S.crash_here or S.ending or R.LEAVE[r.state] or not (R.ASK[r.state] or R.STAY[r.state] or (r.flags or 0) & 64 ~= 0) then return "their car: " .. tostring(r.state) end
+    if now - (r.at or -100) > R.SILENT_S or not peer_present(now) then return "nothing heard from the driver" end
+    local f = pstat.remote
+    if f and f.downed and now - (f.at or -100) < 10 or CFG.dw and CFG.dw.remote_dead and CFG.dw.remote_dead(now) then return "the driver is down" end
+    if CFG.mp and CFG.mp.lobby4 and CFG.mp.lobby4() then return "more than two players" end
+    if now - s.at > R.MAX_S then return "the longest time is over" end
+    if r.state == "PlayerAndEnemyCrash" then -- the beams: the car goes back once more and runs into them, then it stands for good
+        s.crash_at = s.crash_at or now
+        if S.ground_speed(R.pose(), now) > 0.3 then s.still_at = nil else s.still_at = s.still_at or now end
+        if s.still_at and now - s.still_at > R.STOP_S and now - s.crash_at > 1 or now - s.crash_at > R.CRASH_S then return "the car has crashed" end
+    end
+    return nil
+end
+function R.ride_tick(now)
+    local s = R.seat
+    local why, stay = R.why_out(now)
+    if not why then
+        local okd, drawing = pcall(function() return reframework:is_drawing_ui() end)
+        if okd and drawing == true or CFG.menu and CFG.menu.open then R.keys = {}
+        elseif R.pressed(R.KEY_OUT) or CFG.ask.take("car_out", now) == false then why = "my own key" end
+    end
+    if why then R.out(why, stay) return end
+    CFG.dw.hide_body(now) -- (looks again every 0.5 s: the game may put a weapon back)
+    R.body(now)
+    if now - s.told >= 2 then s.told = now pcall(net_send, R.MSG, "i") end
+end
+function R.cam(now) -- (from S.tick_render, right after the puppet was placed)
+    local s = R.seat
+    if not s then return end
+    if now - (R.frame_at or now) > 3 then R.out("the script's frame stands still") return end
+    local p = R.pose()
+    if not p or CFG.busy and CFG.busy.busy then return end
+    s.pose = p
+    local ok, err = pcall(function()
+        local x, y, z = R.world(p, R.EYE)
+        local xf = CFG.dw.cam_xf()
+        xf:call("set_Position", Vector3f.new(x, y, z))
+        s.cams = (s.cams or 0) + 1
+        if s.cams % 30 == 1 or s.bad > 0 then
+            local a = xf:call("get_Position")
+            if S.dist3(a.x, a.y, a.z, x, y, z) > 0.05 then error("the camera did not take it") end
+        end
+    end)
+    if ok then s.bad = 0 else s.bad, s.err = s.bad + 1, tostring(err):sub(1, 100) end
+end
+
+-- ---- out ----
+-- A free place on foot beside the car: the passenger's side, the driver's, behind it. Each asked of the game's own rays (S.ray: no answer counts as "not free"): nothing between the seats and there (a wall right beside the
+-- car), nothing standing there, a floor. None: nil, and one goes back to where one said yes. The car's own collision is off while it follows; were it on, the first ray would find it: the same way out.
+function R.spot(p)
+    local tried = {}
+    for _, c in ipairs({ { -1.75, -0.13 }, { -1.75, -0.9 }, { -1.75, 0.7 }, { 1.75, -0.13 }, { 1.75, -0.9 }, { 1.75, 0.7 }, { 0, -S.RUN_B - 0.8 } }) do
+        local x, y, z = R.world(p, { x = c[1], y = 0, z = c[2] })
+        local fx, _, fz = R.world(p, { x = c[1] == 0 and 0 or c[1] < 0 and -0.5 or 0.5, y = 0, z = c[1] == 0 and -S.RUN_B + 1 or c[2] })
+        local why
+        for _, h in ipairs({ 0.9, 1.3 }) do if not why and S.ray({ fx, y + h, fz }, { x, y + h, z }, "EffectCheckVision") ~= false then why = "wall" end end
+        for _, h in ipairs({ 0.35, 0.9, 1.5 }) do
+            for _, d in ipairs({ { 0.35, 0 }, { 0, 0.35 } }) do
+                for _, filter in ipairs({ "EffectCheckVision", "PressCheckDefault" }) do
+                    if not why and S.ray({ x - d[1], y + h, z - d[2] }, { x + d[1], y + h, z + d[2] }, filter) ~= false then why = filter == "PressCheckDefault" and "somebody" or "thing" end
+                end
+            end
+        end
+        if not why and S.ray({ x, y + 0.5, z }, { x, y - 0.35, z }, "TerrainCheckCharacter") ~= true then why = "no floor" end
+        if not why then
+            local hi, lo = y + 0.5, y - 0.35 -- (how high it is, to 3 cm)
+            for _ = 1, 5 do local m = (hi + lo) / 2 if S.ray({ x, hi, z }, { x, m, z }, "TerrainCheckCharacter") == true then lo = m else hi = m end end
+            return { x = x, y = hi + 0.03, z = z, name = string.format("%.2f / %.2f", c[1], c[2]) }
+        end
+        tried[#tried + 1] = why
+    end
+    return nil, table.concat(tried, ", ")
+end
+function R.go(at) -- (CFG.tp.place writes it down and has the headset's blink)
+    local ok, err = pcall(function() CFG.tp.place(player_object(), at.x, at.y, at.z) end)
+    if not ok then R.n.errors, R.last_error = R.n.errors + 1, tostring(err):sub(1, 140) end
+    return ok
+end
+-- EVERYTHING BACK. stay: my player is not moved now (a scene, a load or another move has them); if they are still in the car when that is over, they are put out then (R.after_tick).
+function R.out(why, stay)
+    local s = R.seat
+    if not s then return false end
+    R.seat, R.keys = nil, {} -- (first: a second call, or one from inside this one, does nothing)
+    local now = os.clock()
+    local loading = CFG.busy and CFG.busy.busy or false
+    local spot, none
+    pcall(S.crumb, "out of the seat beside the driver")
+    if not loading and not stay then
+        local p = R.pose() or s.pose
+        if p then local ok, a, b = pcall(R.spot, p) spot, none = ok and a or nil, ok and b or tostring(a) end
+        R.go(spot or s.back)
+    end
+    pcall(R.lock, false)
+    if not loading then pcall(CFG.dw.show_body) end -- (during a load CFG.dw.tick does it afterwards, if the player object is still the same)
+    pcall(S.clean)
+    S.by_since, S.shove, S.run_in = now, nil, false -- (the car I have just left does not run me over: S.GOT_OUT_S)
+    R.after = not loading and { at = now, since = now, to = spot or s.back, back = s.back, pose = R.pose() or s.pose, waits = stay } or nil
+    R.n.outs = R.n.outs + 1
+    pcall(net_send, R.MSG, "o|" .. tostring(why):gsub("[|%c]", " "):sub(1, 60))
+    R.note(string.format("out after %.0f s (%s): %s", now - s.at, tostring(why), loading and "the load places me" or stay and "not moved now" or spot and "beside the car, " .. spot.name or "back to where I said yes (beside the car: " .. tostring(none) .. ")"))
+    return true
+end
+function R.after_tick(now) -- did it hold?
+    local A = R.after
+    if CFG.busy and CFG.busy.busy or pstat.downed and now - A.since > 5 or now - A.since > 90 then R.after = nil return end
+    if A.waits then
+        if CFG.guard and CFG.guard.cutscene(now) == true or R.mine(now) or now - A.since < 0.5 then return end
+        A.waits, A.at = nil, now
+        local p, x, y, z = R.pose() or A.pose, S.player_pos()
+        if not (p and x) then return end
+        local rel = S.qrot(S.qinv(S.quat_of(p)), { x = x - p.x, y = y - p.y, z = z - p.z })
+        if math.abs(rel.x) < 1.1 and rel.z > -S.RUN_B and rel.z < S.RUN_F and math.abs(rel.y) < 2 then
+            local ok, a = pcall(R.spot, p)
+            A.to = ok and a or A.back
+            R.go(A.to)
+            R.note("still in the car after it: put out now")
+        else A.to = { x = x, y = y, z = z } end
+        return
+    end
+    if now - A.at < 0.6 then return end
+    local x, y, z = S.player_pos()
+    local held = x ~= nil and math.abs(y - A.to.y) < 1 and math.sqrt((x - A.to.x) ^ 2 + (z - A.to.z) ^ 2) < 5
+    if not held and not A.again then
+        A.again, A.at, A.to = true, now, A.back
+        R.n.sent_back = (R.n.sent_back or 0) + 1
+        R.go(A.back)
+        R.note("that place did not hold: back to where I said yes")
+        return
+    end
+    R.after = nil
+    pcall(R.lock, false)
+    local ok, none = pcall(function()
+        local po = player_object():call("getComponent(System.Type)", sdk.typeof("app.PlayerOrder"))
+        if po:call("get_isPlayerNoneOperatable") ~= true or pstat.downed or R.mine(now) or CFG.menu and CFG.menu.open then return false end
+        po:call("switchPlayerOperatable(System.Boolean, app.PlayerDefine.OperationLayer)", true, 0)
+        po:call("switchCameraOperatable(System.Boolean, app.PlayerDefine.OperationLayer)", true, 0)
+        return true
+    end)
+    R.n[held and "out_held" or "out_not_held"] = (R.n[held and "out_held" or "out_not_held"] or 0) + 1
+    R.note(string.format("on foot again: %s%s", held and "it held" or "NOT confirmed", ok and none and "; the game still held my player: let go" or ""))
+end
+
+function R.frame(now)
+    R.frame_at = now
+    local ok, err = pcall(function()
+        if R.seat then R.ride_tick(now) elseif R.after then R.after_tick(now) else R.ask_tick(now) end
+    end)
+    if ok then return end
+    R.n.errors, R.last_error = R.n.errors + 1, tostring(err):sub(1, 140)
+    R.q = nil
+    if not R.out("an error in the script: " .. R.last_error) and R.n.errors > 20 then R.on, R.after = false, nil end
+end
+function R.draw(now)
+    local q = R.q
+    if R.seat then if not R.other_question() then pcall(CFG.tapejoin.mid_text, "You ride along.   Space or hold B = get out", 44) end return end
+    if not q or R.other_question() then return end
+    if q.yes_at then pcall(CFG.tapejoin.mid_text, "Getting in..." .. (q.waits and "  waiting: " .. q.waits or ""), 44)
+    else pcall(CFG.tapejoin.mid_text, string.format("%s starts the car. Get in too?   Y or hold A = yes   N or hold B = no   (%d s)", R.who(), math.max(0, math.ceil(R.ASK_S - (now - q.at)))), 44) end
+end
+function R.receive(payload, now)
+    local kind = tostring(payload):match("^%a")
+    local was = R.with_me(now)
+    if kind == "i" then R.theirs = now elseif kind == "o" or kind == "n" then R.theirs = nil else return end
+    local text = kind == "i" and not was and " sits beside you" or kind == "n" and " stays on foot" or kind == "o" and was and " is out of the car" or nil
+    if text then R.note("they: " .. tostring(payload):sub(1, 70)) if CFG.tapejoin then CFG.tapejoin.toast = { text = R.who() .. text, till = now + 4 } end end
+end
+function R.report()
+    return { about = "13.179: the seat beside the driver, for who says yes", on = R.on, counts = R.n, last = R.last, last_error = R.last_error, asking = R.q ~= nil, seated = R.seat ~= nil, cameras_put = R.seat and R.seat.cams or nil,
+        controls_locked = R.locked == true, they_ride_with_me = R.theirs ~= nil, lines = R.lines }
+end
+net_on(R.MSG, function(payload) pcall(R.receive, payload, os.clock()) end)
 end -- do
 
 
@@ -76186,6 +76519,7 @@ function CFG.turn.draw_a(now)
     pcall(CFG.clip.draw, now)
     pcall(CFG.tapejoin.draw, now) -- (12.25)
     pcall(CFG.tvask.draw, now) -- (13.97)
+    pcall(CFG.carride.draw, now) -- (13.179)
     pcall(CFG.vsync.draw, now) -- (13.97)
     pcall(CFG.cutskip.draw, now) -- (13.99996)
     pcall(CFG.srun.draw, now) -- (13.9993)
@@ -76312,6 +76646,7 @@ re.on_frame(function()
     pcall(CFG.esync.update, now) -- (10.19: re7mp.exe's "Sync enemies and the Molded" box)
     pcall(CFG.hpb.update, now)   -- (12.4: re7mp.exe's "Health bars above enemies" box)
     pcall(CFG.chan.update, now) -- (10.24: which channel and build re7mp.exe is; only said in the panel and the debug file)
+    CFG.carride.frame(now) -- (13.179: the seat beside the driver)
     CFG.carsync.frame(now, dt) -- (10.19: the garage car sync; an error in it is written in its journal)
     PF.mark("world modules")
     pcall(CFG.door.update, now) -- (9.40: doors)
