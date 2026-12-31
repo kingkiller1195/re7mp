@@ -2,6 +2,15 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 110
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 110. It has everything of alpha 109 as well.
+
+**These changes have NOT been played yet.** Please send a report from **both** players while you are still connected, also when it went well.
+
+- Fixed: **endless loading when the other player retried while you were in a menu**, the Banned Footage menu for one. Your game is left alone then. When both of you are playing, a retry still restarts both games.
+- 21 against each other: a scene of the other player's table can no longer be played at your seat.
+
 ## v0.13 alpha 109
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 109. Start a **new** 21 match.
