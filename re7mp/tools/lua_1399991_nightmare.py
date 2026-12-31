@@ -35,7 +35,7 @@ L.execute("sent = {} MAN:call('addJunkParts', 50) C.q = 100 C:call('updateJunkPa
 ok(L.eval("bad") is None, "a grinder that only goes on producing is not told")
 L.execute("sent = {} state.role = 'join' MAN.n = 200 C.q = 200 KIND[79]('c|200|1.0|2.0|3.0') run() T = T + 0.2 CFG.scrap.tick(T)")
 ok(L.eval("MAN.n") == 400 and L.eval("C.q") == 0 and L.eval("#sent") == 0, "the other game gets it at once, its grinder is empty, nothing echoes")
-L.execute("T = T + 5 KIND[79]('t|300') T = T + 1 KIND[79]('t|300') run()"); ok(L.eval("MAN.n") == 300, "a difference is put right after 1 s")
+L.execute("T = T + 20 for _ = 1, 6 do KIND[79]('t|300') T = T + 1 end run()"); ok(L.eval("MAN.n") == 300, "less than mine: put right when it stays so (13.179: 4 s, was 1)")
 # whom a hold has
 L.execute(cut("A.rg.WHOM_S = 0.3", "\nfunction A.rg.tell("))
 L.execute("pk = {} function w() return A.rg.whom('Em4000_a', pk, {}, T) end")
