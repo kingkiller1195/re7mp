@@ -61511,12 +61511,13 @@ function R.frame(now)
     R.q = nil
     if not R.out("an error in the script: " .. R.last_error) and R.n.errors > 20 then R.on, R.after = false, nil end
 end
+R.TEXT_Y = 104 -- (SEEN in two copies: at 44 it lay on the name of Jack's health bar)
 function R.draw(now)
     local q = R.q
-    if R.seat then if not R.other_question() then pcall(CFG.tapejoin.mid_text, "You ride along.   Space or hold B = get out", 44) end return end
+    if R.seat then if not R.other_question() then pcall(CFG.tapejoin.mid_text, "You ride along.   Space or hold B = get out", R.TEXT_Y) end return end
     if not q or R.other_question() then return end
-    if q.yes_at then pcall(CFG.tapejoin.mid_text, "Getting in..." .. (q.waits and "  waiting: " .. q.waits or ""), 44)
-    else pcall(CFG.tapejoin.mid_text, string.format("%s starts the car. Get in too?   Y or hold A = yes   N or hold B = no   (%d s)", R.who(), math.max(0, math.ceil(R.ASK_S - (now - q.at)))), 44) end
+    if q.yes_at then pcall(CFG.tapejoin.mid_text, "Getting in..." .. (q.waits and "  waiting: " .. q.waits or ""), R.TEXT_Y)
+    else pcall(CFG.tapejoin.mid_text, string.format("%s starts the car. Get in too?   Y or hold A = yes   N or hold B = no   (%d s)", R.who(), math.max(0, math.ceil(R.ASK_S - (now - q.at)))), R.TEXT_Y) end
 end
 function R.receive(payload, now)
     local kind = tostring(payload):match("^%a")
