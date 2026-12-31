@@ -43,7 +43,7 @@ L.execute("HELD = ME"); ok(L.eval("w()") == "me", "it has the host: the joiner i
 L.execute("HELD = BODY"); ok(L.eval("w()") is None, "it has the joiner's stand-in: told as before")
 L.execute("HELD = nil"); ok(L.eval("w()") == "wait", "nobody named yet: a moment is waited"); L.execute("T = T + 0.4"); ok(L.eval("w()") is None, "and after 0.3 s it goes on as before")
 # the move after a load
-L.execute("CFG.loadcheck = { n = { tp_not_me = 0 } } state.role = 'join'"); L.execute(cut("function CFG.loadcheck.want_teleport(", "\nfunction CFG.loadcheck.tp_tick("))
+L.execute("CFG.loadcheck = { n = { tp_not_me = 0 } } state.role = 'join'"); L.execute(cut("CFG.loadcheck.TOGETHER_S, CFG.loadcheck.GAP_S", "\nfunction CFG.loadcheck.tp_tick("))
 L.execute("CFG.loadcheck.want_teleport(T, 0, 0)"); ok(L.eval("CFG.loadcheck.tp") is None, "Nightmare: nobody is moved after a load")
 L.execute("CH = 4 CFG.loadcheck.want_teleport(T, 0, 0)"); ok(L.eval("CFG.loadcheck.tp ~= nil"), "the main game: as before"); L.execute("CH = 31")
 # dead bodies

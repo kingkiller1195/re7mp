@@ -27276,6 +27276,9 @@ function CFG.retry.on_message(payload, now)
     local okp, party = pcall(CFG.party.playing)
     if okp and party then R.thaw() R.note("the other player starts the party again (CFG.party)") return end
     if payload == "cont" then -- (13.39) see cont_tick
+        -- (13.178) MY RETRY COMES BACK AS A CONTINUE. PROVEN (30 Dec 20:00, 20:01, 20:06): 5 to 9 s after my pause menu's Retry their game over screen said "cont"; for 25 s Continue would have been pressed on the next game
+        -- over of mine, whatever it was.
+        if R.mine_at and now - R.mine_at < 12 and not R.over_at and not R.screen_open() then R.n.echo = R.n.echo + 1 R.note("the other player's Continue belongs to my own restart") return end
         if R.cont_told_at and now - R.cont_told_at < 10 then R.n.echo = R.n.echo + 1 R.note("the other player pressed Continue as I did") return end
         R.shared_at = now
         death.suppress_until = now + 30
@@ -32180,7 +32183,7 @@ CFG.menu = { guis = {}, by_path = {}, list_at = -100, scan_i = 1, open = false, 
     -- A name like "MapMaskGUI" is NOT a menu: after the tape it stayed "showing" for good and hid the other player for minutes.
     KNOWN = { inventorymenu = true, pausemenugui = true, quickequipmenu = true, savemenugui = true, filemenu = true,
         detailsearchgui = true, gui_menu = true, gui_option = true, ui5000 = true, ui5001 = true, objectivegui = true,
-        tutorialgui = true, difficultyselectgui = true, titlescreen = true, choicemenu = true, optionmenu = true,
+        difficultyselectgui = true, titlescreen = true, choicemenu = true, optionmenu = true,
         optionkeybind = true, multisubmenu = true }, -- (13.37) videocameraui taken out: see SKIP
     STAY = { videocameraui = true }, -- the tape player may stay up while you walk about in a tape (see update); it is never counted as a menu
     WORDS = { "inventory", "pause", "option", "config", "notes", "memo", "itembox", "item_box", "save", "load", "gameover", "result",
@@ -32193,7 +32196,22 @@ CFG.menu = { guis = {}, by_path = {}, list_at = -100, scan_i = 1, open = false, 
         -- from 1025 s to the end: "story: not playing c01f04_01 here: a game menu is open (MenuHolder_Chapter/VideoCameraUI)", the load check, two teleports, and the switch sync held for
         -- 1507 rounds (the tape's fridge, told by the host at 1260, still waiting 115 s later), the button sync and the story flags held the same way. 12.106 had freed it for the
         -- interaction lock only (CFG.mlock.FREE_WORDS). The tape itself is found by its chapter (CFG.tapejoin), not by this screen.
-        "videocamera" } }
+        "videocamera",
+        -- (13.178, 31 Dec, the owner: "Cutscenes not playing because I have the quickequipmenu open", "Distance causes positional cutscenes to not play") THE GAME'S HINTS ARE NO MENU EITHER. PROVEN: TutorialGUI is
+        -- the hint text at the edge ("Press ... to guard"), one plays on while it stands there (walked 3 to 12 m under it in seven sessions of 30 and 31 Dec, only then was it left out), and until then everything of
+        -- the other player waited or was dropped: four moves to a scene in one session, a load check. The owner said the same about the interaction lock in 12.73 (CFG.mlock.FREE_WORDS).
+        "tutorialgui" } }
+-- (13.178) AND THE TITLE'S OWN MENU (GUI_menu, app.TitleSubMenu) IS ONE ONLY AT THE TITLE. PROVEN: it still reads as showing in the middle of the game (30 Dec 17:51, Zoe's cell: two scenes "not moved: a game menu is open
+-- (GUI_menu)"; in three sessions somebody walked 26 to 167 m "while it was showing"). at_title: the chapters of the title and of the DLC menus, or no chapter at all.
+function CFG.menu.at_title(now)
+    local M = CFG.menu
+    if now - (M.title_at or -100) > 0.5 then
+        M.title_at = now
+        local ok, ch = pcall(function() return CFG.story.my_chapter() end)
+        M.title = not ok or ch == nil or CFG.together == nil or CFG.together.NOT_IN[ch] == true
+    end
+    return M.title
+end
 
 function CFG.menu.looks_like_menu(path)
     local M = CFG.menu
@@ -32278,6 +32296,7 @@ function CFG.menu.update(now)
         if rec.wheel == nil then rec.wheel = rec.path:lower():find("quickequip", 1, true) ~= nil end
         if rec.wheel then
             if rec.vis and rec.ever_hidden then M.wheel = true end
+        elseif rec.vis and rec.menu and rec.path:lower():find("gui_menu$") and not M.at_title(now) then M.title_left = (M.title_left or 0) + 1 -- (13.178) see at_title
         elseif rec.vis and rec.ever_hidden and rec.menu and not rec.ignore then
             if not found then found, which, wrec = true, rec.path, rec end
             -- (9.32) every showing menu is looked at, not only the first: the quick-select wheel showing next to the inventory
@@ -32341,7 +32360,7 @@ function CFG.menu.report()
     table.sort(rows, function(a, b) return a.path < b.path end)
     while #rows > 120 do table.remove(rows) end
     return { enabled = state.menu_hide, open_now = M.open, because_of = M.which, inventory_pose_now = CFG.menu.in_inventory(), found_by = M.how, listings = M.listings,
-        polls = M.polls, errors = M.errors, switched_off_not_open = M.off_not_open, frames_hidden = M.hidden_frames, ignored_as_not_menus = M.ignored, guis_watched = rows }
+        polls = M.polls, errors = M.errors, switched_off_not_open = M.off_not_open, title_menu_in_play = M.title_left, frames_hidden = M.hidden_frames, ignored_as_not_menus = M.ignored, guis_watched = rows }
 end
 
 ----------------------------------------------------------------------------------------------
@@ -42888,6 +42907,32 @@ function CFG.story.receive(payload, test)
     -- offered Mia 0.4 s before the scene and switched 8 of her AI components off at 1558.5 s with the scene still running (the owner: "the AI turnoff breaks the cutscene completely, it depends
     -- on her AI"). The message that says the other player started the scene is the earliest moment this game knows, so the window opens now (the same scene twice within 10 s keeps one window).
     if not test and CFG.solo then pcall(CFG.solo.on_event, id, os.clock()) end
+    -- (13.178, 31 Dec, the owner: "Cutscene / stand-in / positional should always activate at any range", "Cutscenes not playing because I have the quickequipmenu open") A SCENE OF THEIRS WAITS FOR MY MENU. PROVEN (30 Dec 17:52,
+    -- 17:19): my inventory or save menu was open at that moment, the move to the scene was refused and never asked for again, and a scene only the level may start (level_only) closed no inventory either: Zoe's
+    -- scenes c03e50_01 and _02 were lost here. Now both, the move and the scene, wait MENU_WAIT_S for the menu to be gone; the inventory is closed for it as since 13.38. No move that was not there before.
+    if not test and CFG.menu and CFG.menu.open and not pstat.downed then
+        local now = os.clock()
+        S.menu_wait = { a = { id, px, py, pz, ex, ey, ez, who, sender_watch }, cam = S.their_cam, ch = S.their_scene_ch, at = now, untilt = now + (S.MENU_WAIT_S or 12) }
+        S.n_menu_waits = (S.n_menu_waits or 0) + 1
+        S.note(string.format("%s waits for my menu to close (%s, %d s at most)", id, tostring(CFG.menu.which), S.MENU_WAIT_S or 12))
+        return
+    end
+    return S.theirs(id, px, py, pz, ex, ey, ez, who, sender_watch, test)
+end
+function CFG.story.menu_tick(now)
+    local S, W = CFG.story, CFG.story.menu_wait
+    if not W then return end
+    if CFG.menu.open and now < W.untilt then
+        if tostring(CFG.menu.which):lower():find("inventorymenu", 1, true) then S.close_inventory_for(W.a[1], now) end
+        return
+    end
+    S.menu_wait = nil
+    if (S.recent[W.a[1]] or -1e9) >= W.at then S.note(W.a[1] .. ": my own level started it while my menu was open") return end
+    S.their_cam, S.their_scene_ch = W.cam, W.ch
+    return S.theirs(table.unpack(W.a, 1, 9))
+end
+function CFG.story.theirs(id, px, py, pz, ex, ey, ez, who, sender_watch, test) -- the move and the scene (13.178: was the end of receive)
+    local S = CFG.story
     S.follow(id, px, py, pz, test, who)
     -- (the panel's "pretend" test never plays a cutscene: it is made up, and a real event id could be played for real; FORCE has its own test)
     if not test then
@@ -43295,13 +43340,18 @@ function CFG.story.hold_tick(now)
     local cx, cy, cz
     if player then cx, cy, cz = give.player_pose(player) end
     local by_event = (type(S.last_event_at) == "number" and S.last_event_at > H.at) or (CFG.busy and CFG.busy.busy)
+    -- (13.178, 31 Dec, the owner: "joiner randomly teleports to host sometimes") WALKING DOWN IS NOT FALLING. READ here: within HOLD_S of an F4 or a scene's move of more than HOLD_FROM_M, anybody 1 m lower was put back,
+    -- also one who went down the stairs or rode a lift. A fall is 1 m deep after 0.45 s and 4.4 m/s fast by then; stairs and lifts stay under FALL_MS. Not seen in a report (no hold_fixes in those of 30 and 31 Dec).
+    local speed = cy and H.ly and now > H.lt and (H.ly - cy) / (now - H.lt) or 0
+    if cy then H.ly, H.lt = cy, now end
+    local falling = speed >= (S.FALL_MS or 2.5)
     if now > H.until_t or H.fixes >= S.HOLD_MAX_FIXES or by_event then
         local ended = by_event and "event or load" or (H.fixes >= S.HOLD_MAX_FIXES and "limit" or "time")
         S.last_hold = { id = H.id, fixes = H.fixes, ended = ended }
         S.hold = nil
         -- the floor never came (a correction was still needed in the last 1.5 s, or I am more than 4 m under the place): back to where I was (the 9.38 rule), not left to fall
         local still_falling = H.last_fix ~= nil and now - H.last_fix < 1.5
-        if not by_event and player and cx and H.from and (still_falling or cy < H.y - 4) then
+        if not by_event and player and cx and H.from and (still_falling or falling and cy < H.y - 4) then
             S.crumb("putting you back: the floor did not load")
             pcall(function() CFG.tp.place(player, H.from.x, H.from.y, H.from.z) end)
             S.clean()
@@ -43312,7 +43362,8 @@ function CFG.story.hold_tick(now)
         return
     end
     if not player or not cx then return end
-    if cy < H.y - 1.0 then
+    if cy < H.y - 1.0 and falling then
+        H.ly = nil -- (measured anew from the place)
         S.crumb("holding you at the cutscene's place until the floor is there")
         pcall(function() CFG.tp.place(player, H.x, H.y, H.z) end)
         S.clean()
@@ -43361,6 +43412,7 @@ function CFG.story.update(now)
     local S = CFG.story
     pcall(S.forget_tick, now) -- (13.101)
     pcall(S.hold_tick, now)
+    pcall(S.menu_tick, now) -- (13.178)
     if now > 5 then pcall(S.read_exe, now) end -- 9.33: re7mp.exe's box
     if #S.queue > 0 then
         local q = S.queue
@@ -43414,6 +43466,7 @@ CFG.tp = {
 function CFG.tp.place(player, x, y, z)
     local T = CFG.tp
     if T.seated and T.seated() then T.n_seated = (T.n_seated or 0) + 1 return end -- (13.94)
+    if T.wrote then pcall(T.wrote, player, x, y, z) end -- (13.178)
     if CFG.vr and CFG.vr.before_move then pcall(CFG.vr.before_move, player, x, y, z) end -- (13.55) with a headset on: black for a moment (addons/vr.lua); nothing without the add-on
     local pos = Vector3f.new(x, y, z)
     local okm, mc = pcall(function() return player:call("getComponent(System.Type)", sdk.typeof("app.MovementController")) end)
@@ -43429,6 +43482,37 @@ function CFG.tp.place(player, x, y, z)
         T.n_no_mc = (T.n_no_mc or 0) + 1
     end
     player:call("get_Transform"):call("set_Position", pos)
+end
+
+-- (13.178, 31 Dec, the owner: "Issue where joiner randomly teleports to host sometimes") EVERY MOVE IS WRITTEN DOWN, with the line of this script that made it: the story's own lines stop after 60, and some movers (a throw, the
+-- floor hold, a parked body) said nothing. Repeats of the same line within 1.5 s are counted. jumps: my place changed by 3 m or more between two looks and it was NOT this script (the level's own, a lift, a grab).
+-- health.teleport.moves / jumps.
+CFG.tp.moves, CFG.tp.jumps = {}, {}
+function CFG.tp.wrote(player, x, y, z)
+    local T, now, line = CFG.tp, os.clock(), 0
+    for i = 4, 8 do -- (1 this, 2 pcall, 3 place, then who asked)
+        local d = debug and debug.getinfo and debug.getinfo(i, "l")
+        if d and (d.currentline or 0) > 0 then line = d.currentline break end
+    end
+    T.wrote_at = now
+    local last = T.moves[#T.moves]
+    if last and last.line == line and now - last.at < 1.5 then last.at, last.n = now, last.n + 1 return end
+    local fx, fy, fz = give.player_pose(player)
+    local m = fx and math.sqrt((x - fx) ^ 2 + (y - fy) ^ 2 + (z - fz) ^ 2) or -1
+    local e = { at = now, n = 1, line = line, text = string.format("%.1f %.1f m to %.1f, %.1f, %.1f by line %d", now, m, x, y, z, line) }
+    T.moves[#T.moves + 1] = e
+    while #T.moves > 25 do table.remove(T.moves, 1) end
+    if m >= 2 and not (CFG.dw and CFG.dw.dead) then say("teleport: my player is moved " .. e.text:gsub("^%S+ ", "")) end
+end
+function CFG.tp.look(now)
+    local T, p, o = CFG.tp, state.local_pos, CFG.tp.seen
+    if now - (o and o.at or -100) < 0.1 then return end
+    T.seen = p and p.x and { at = now, x = p.x, y = p.y or 0, z = p.z } or nil
+    if not (o and T.seen) or now - o.at > 0.4 or now - (T.wrote_at or -100) < 1 or CFG.busy and CFG.busy.busy or CFG.dw and CFG.dw.dead then return end
+    local d = math.sqrt((p.x - o.x) ^ 2 + ((p.y or 0) - o.y) ^ 2 + (p.z - o.z) ^ 2)
+    if d < 3 or CFG.jack and CFG.jack.mine and CFG.jack.mine(now) then return end -- (a scene's camera jumps about)
+    T.jumps[#T.jumps + 1] = string.format("%.1f %.1f m, %.1f, %.1f, %.1f -> %.1f, %.1f, %.1f%s", now, d, o.x, o.y, o.z, p.x, p.y or 0, p.z, CFG.guard and CFG.guard.why(now) and (" (" .. tostring(CFG.guard.why(now)) .. ")") or "")
+    while #T.jumps > 15 do table.remove(T.jumps, 1) end
 end
 
 -- Where the other player's feet are, from the camera position they send. Returns x, y, z or nil plus the reason.
@@ -43597,6 +43681,7 @@ function CFG.tp.update(now)
     local T = CFG.tp
     if T.arm and now - T.arm.at > T.FORCE_S then T.arm = nil end
     pcall(T.same_scene, now) -- (13.54: when my scene began)
+    pcall(T.look, now) -- (13.178)
     local okk, down = pcall(function() return reframework:is_key_down(T.hotkey) end)
     down = okk and down == true
     if down and not T.key_was_down then
@@ -49402,6 +49487,15 @@ function CFG.vsync.vote()
     if peer_present(V.my_vote) then net_send(V.MSG, "v|skip") end
     V.note("I want to skip this film")
 end
+-- (13.178, 31 Dec, the owner: "Cutscene skip should also skip audio of that cutscene") THE WORDS OF A SKIPPED SCENE WENT ON. A scene that runs 8 times as fast is over after some seconds, but a line of it lasts as long as it lasts;
+-- the sound was only off until 1.5 s after the scene (31 Dec: 40 s of c04f00_00 in 5 s), then the rest of its lines was heard. READ in re7.exe: every spoken line is a message of app.MessageSystem; requestEndAllMessage
+-- sets a flag, and in its next update the game ends them all itself, voice and subtitle (processEndMessage with isForceEndSe). A sound that is no spoken line (music, a noise in a clip) is NOT ended by this. Not heard yet.
+function CFG.vsync.end_lines()
+    local V = CFG.vsync
+    local ok = pcall(function() sdk.get_managed_singleton("app.MessageSystem"):call("requestEndAllMessage") end)
+    local k = ok and "lines_ended" or "lines_failed"
+    V.n[k] = (V.n[k] or 0) + 1
+end
 function CFG.vsync.agreed(now) local V = CFG.vsync return V.my_vote ~= nil and (V.their_vote ~= nil or not V.other or not peer_present(now)) end
 -- app.VideoControl.update, before the game's own: a yes in its box is a vote, and the box reads "no" until both want it (Result 0 = yes, 1 = no)
 function CFG.vsync.before_update(args)
@@ -49435,6 +49529,7 @@ function CFG.vsync.before_film(args)
         local w = a:get_field("WwiseCompo")
         if w ~= nil then w:call("stopAll") end
     end
+    V.end_lines() -- (13.178)
     V.n.skipped = (V.n.skipped or 0) + 1
     V.note("the film is skipped" .. (V.their_vote and ": both said yes" or ": the other player has no film"))
 end
@@ -49509,6 +49604,7 @@ function C.stop(why, now)
     if not C.fast then return end
     C.fast, C.my_vote, C.their_vote = nil, nil, nil -- (the votes are used up: else it would start again at once; both can press again)
     C.speed(1)
+    pcall(CFG.vsync.end_lines) -- (13.178)
     C.quiet_until = (now or os.clock()) + C.QUIET_S -- (lines begun while it ran fast are not heard to their end)
     C.n.stopped = C.n.stopped + 1
     C.note(string.format("%s runs at its own speed again: %s", tostring(C.id), why))
@@ -50511,6 +50607,8 @@ function CFG.tp.report()
         warp_ok = T.n_warp or 0, warp_failed = T.n_warp_failed or 0, no_movement_controller = T.n_no_mc or 0, -- (12.31i) how often the controller warp was used before the plain write
         pull_on_flags = CFG.pull and { on = CFG.pull.on, flags = CFG.pull.FLAGS, counts = CFG.pull.n, waiting = CFG.pull.want, last = CFG.pull.last } or nil, -- (12.60)
     }
+    out.moves, out.jumps = {}, T.jumps -- (13.178)
+    for _, e in ipairs(T.moves) do out.moves[#out.moves + 1] = e.text .. (e.n > 1 and string.format(" (%d times)", e.n) or "") end
     if T.last then
         out.last = { via = T.last.via, forced = T.last.forced, metres = T.last.metres, from = T.last.from, to = T.last.to, kept = T.last.kept }
     end
@@ -50527,7 +50625,7 @@ function CFG.story.report()
         seen_in_game = S.seen, sent = S.sent, received = S.received, ignored_while_off = S.ignored, repeats = S.repeats, never_shared = S.n_denied, -- (12.31i)
         rate_limited = S.rate_limited, bad_id = S.bad_id, moved = S.moved, put_back = S.put_back,
         id_read_from_argument = S.static and 2 or 3, method_is_static = S.static, other_slot_used = S.slot_fallbacks, rejected_ids = S.rejected,
-        not_moved = S.skip_total, not_moved_because = S.skipped, last_settle = S.last_settle, recent_events = ev, played_again = S.again, moved_again = S.moved_again, lead_up_not_again = S.env_kept, force = S.force_report(),
+        not_moved = S.skip_total, not_moved_because = S.skipped, last_settle = S.last_settle, recent_events = ev, played_again = S.again, waited_for_my_menu = S.n_menu_waits, moved_again = S.moved_again, lead_up_not_again = S.env_kept, force = S.force_report(),
         force_guard = { holds_back = S.n_force_guard or 0, dropped_on_load = S.n_dropped_on_load or 0 },
         move_guards = { about = "12.6: the move to the other player's cutscene place waits for a quiet moment, stays in its chapter and its 200 m, and a long warp is held at the target for 6 s", loading = S.n_guard_loading or 0, after_a_load = S.n_guard_settle or 0, not_quiet = S.n_guard_quiet or 0,
             other_chapter = S.n_guard_chapter or 0, holds_started = S.n_holds or 0, hold_fixes = S.n_hold_fixes or 0, last_hold = S.last_hold, my_chapter_now = S.my_chapter(), their_chapter_now = S.their_chapter(os.clock()),
@@ -50658,6 +50756,7 @@ function CFG.story.on_load(now)
     local dropped = (S.force_pending and 1 or 0) + (S.settle and 1 or 0) + (S.hold and 1 or 0)
     S.force_pending, S.settle, S.hold = nil, nil, nil
     S.force_wait, S.force_retry, S.after_scene = nil, nil, nil -- (12.101, 12.170)
+    S.menu_wait = nil -- (13.178)
     if S.ATTIC then S.ATTIC.at = nil end -- (13.78)
     S.seq = {} -- (12.28) a load starts the scenes over (the other mod forgets the played scenes of a load the same way)
     S.ran_here, S.running_here = {}, {} -- (12.93)
@@ -61833,8 +61932,36 @@ end
 CFG.loadcheck.TP_MAX_S = 45
 CFG.loadcheck.AUTO_MAX_M, CFG.loadcheck.AUTO_MAX_DY = 60, 12 -- (12.164)
 CFG.loadcheck.n.tp_moved, CFG.loadcheck.n.tp_waited_out, CFG.loadcheck.n.tp_not_me, CFG.loadcheck.n.tp_near = 0, 0, 0, 0
-function CFG.loadcheck.want_teleport(now, behind_parts, ahead_parts)
+-- (13.178, 31 Dec, the owner: "Issue where joiner randomly teleports to host sometimes") THIS MOVE WAS THE RANDOM ONE. PROVEN by the reports of 30 and 31 Dec: 8 of the joiner's moves (4 to 20 m) were "load catch-up", 14 to 17 s after
+-- a load, while they walked about. Three came after a Retry both games made (30 Dec 20:01, 23:51, 31 Dec 04:22: the same checkpoint for both; "1 part behind, 0 steps taken, 0 still behind" there only means that the other one
+-- was a moment quicker), five after the joiner had been at the title and loaded a save; at 17:33 that save really was far behind (step 25 to 1400). READ, a second way without any load: a signal that is gone for 2 s (peer_present) counts as "the other player arrived", and the check that follows pulled the
+-- joiner over as well. So nobody is moved after a restart both games made, after both loaded a save with the same story, or for a signal that came back. A player who really was behind (a chapter jump, a save further back)
+-- or who loads into the other one's running game is still brought, as the owner asked on 30 Nov. Instead of the move a line says how far away they are. TOGETHER_S: how long before my load theirs may have begun.
+CFG.loadcheck.TOGETHER_S, CFG.loadcheck.GAP_S, CFG.loadcheck.SAY_M, CFG.loadcheck.n.tp_not_needed = 120, 30, 15, 0
+function CFG.loadcheck.no_move(now, P, steps, behind)
     local L = CFG.loadcheck
+    if not P or L.jumped_at and now - L.jumped_at < 600 then return nil end
+    if P.why ~= "my game loaded" then
+        if P.gap and P.gap < L.GAP_S then return string.format("their signal was gone for %.0f s, nobody loaded", P.gap) end
+        return (steps or 0) <= 0 and "they arrived, and the story is the same" or nil
+    end
+    if (CFG.retry and CFG.retry.shared_at or -1e9) >= P.at - L.TOGETHER_S then return "both games started again from the same checkpoint" end
+    return (behind or 0) <= 0 and (steps or 0) <= 0 and (CFG.together and CFG.together.their_load_at or -1e9) >= P.at - L.TOGETHER_S and "both games loaded, the story is the same" or nil
+end
+function CFG.loadcheck.want_teleport(now, behind_parts, ahead_parts, P, steps)
+    local L = CFG.loadcheck
+    local why = L.no_move(now, P, steps, behind_parts)
+    if why then
+        L.tp, L.n.tp_not_needed = nil, L.n.tp_not_needed + 1
+        local a, b = state.local_pos, state.render_pos or (state.remote and state.remote.pos)
+        local d = a and b and tonumber(b.x) and math.sqrt((a.x - b.x) ^ 2 + (a.z - b.z) ^ 2) or 0
+        L.last_tp = string.format("not moved to the other player (%.0f m away): %s", d, why)
+        say("load check: " .. L.last_tp)
+        if d > L.SAY_M and P.why == "my game loaded" and CFG.stuck and not (CFG.tp and CFG.tp.seated()) then
+            CFG.stuck.toast, CFG.stuck.toast_till = string.format("%s is %.0f m away: F4 takes you to them", state.remote_name or CFG.DEFAULT_NAME, d), now + 6
+        end
+        return
+    end
     if not CFG.tp or CFG.tp.seated() then return end -- (13.94) (not in "21")
     -- (13.99991, 27 Dec, the owner: "Teleports the other player inside the first compactor when someone uses it") PROVEN: 14 s after each of the four starts of Nightmare in the joiner's file this moved them 5 to 7 m
     -- "to the host's place", and the host was at the first grinder's switch each time (-34.1, 17.6; put at -34.0, 18.0; three times they pressed F4 to get out). Both start in the same room there: nobody is moved.
@@ -61899,7 +62026,9 @@ function CFG.loadcheck.update(now)
         L.start(now, "my game loaded")
     elseif present and not L.was_peer and B and B.ended_at then
         L.start(now, "the other player arrived")
+        if L.pending and L.pending.at == now then L.pending.gap = L.gone_at and now - L.gone_at or nil end -- (13.178)
     end
+    if L.was_peer and not present then L.gone_at = now end
     L.was_peer = present
     if L.tp then pcall(L.tp_tick, now) end
     local P = L.pending
@@ -61970,7 +62099,7 @@ function CFG.loadcheck.update(now)
         if P.parts.behind == 0 and not P.pass_asked then
             L.n.in_step = L.n.in_step + 1
             L.finish(now, string.format("same chapter (%s), the story points agree (%d level, %d ahead of the other player)", CFG.chap.name(mine), P.parts.level, P.parts.ahead))
-            L.want_teleport(now, 0, P.parts.ahead)
+            L.want_teleport(now, 0, P.parts.ahead, P, 0)
             return
         end
         -- (12.164, 18 Dec, the owner: "he is softlocked right now since the chapter pull in wont let him keep going") THE CHECK NO LONGER WAITS FOREVER FOR A PASS THAT IS ALREADY RUNNING.
@@ -61990,7 +62119,7 @@ function CFG.loadcheck.update(now)
         local after = L.parts()
         L.finish(now, string.format("same chapter (%s): %d story part(s) were behind, %d step(s) taken, %d still behind%s", CFG.chap.name(mine), P.parts.behind, steps, after.behind,
             after.behind > 0 and (" (" .. tostring(M.blocked or M.status) .. ")") or ""), { parts_after = after })
-        L.want_teleport(now, P.parts.behind, after.ahead)
+        L.want_teleport(now, P.parts.behind, after.ahead, P, steps)
     end
 end
 
@@ -62346,6 +62475,13 @@ function CFG.tapejoin.on_message(payload, now)
             return
         end
         T.note(string.format("%s put a tape in the deck (%s): asking me (Y yes, N no, %d s)", who, CFG.chap.name(chapter), T.ASK_S))
+    elseif kind == "stop" then -- (13.178) see on_stop
+        local ch, mine = tonumber(b), CFG.story.my_chapter()
+        T.n.stops_heard = (T.n.stops_heard or 0) + 1
+        if not ch or not T.TAPE_CHAPTERS[ch] or mine ~= ch then T.note(who .. " stopped a tape: I am not in it") return end
+        T.stop_heard_at = now
+        T.stop = { ch = ch, at = now, why = "starting" }
+        T.tell(who .. " stopped the tape.", now)
     elseif kind == "deck" then -- (12.98) the other game's tape was denied: the deck is shut here too
         T.deck_denied_until = now + math.min(tonumber(b) or 0, 600)
         T.note("the other game's tape was turned down: the video deck is shut here too for " .. tostring(b) .. " s")
@@ -62481,6 +62617,48 @@ end
 pcall(CFG.tapejoin.install_hold)
 pcall(CFG.tapejoin.install_deck_block)
 
+-- (13.178, 31 Dec, the owner: "Stop video VHS should stop video for both") THE TAPE IS STOPPED FOR BOTH. READ in re7.exe: the pause menu's "stop" in a tape (app.PauseMenu GoOutFF) calls app.GameManager.exitFoundFootage, which
+-- does one thing: it asks for the load back to the chapter the tape was put in from (ReturnChapter). Nothing of this script knew it, so the other player stayed in the tape alone. Told now ("stop||<chapter>", an older build
+-- counts it as a bad message), and the other game makes the same call when it may (no load, no menu of its own; not waiting for a scene to end, as the one who pressed does not). NOT RUN in a game.
+CFG.tapejoin.STOP_S, CFG.tapejoin.STOP_CHECK_S = 60, 8
+function CFG.tapejoin.on_stop() -- inside the game's call
+    local T, now = CFG.tapejoin, os.clock()
+    if T.stopping then return end
+    local ch = CFG.story.my_chapter()
+    if not (ch and T.TAPE_CHAPTERS[ch]) then return end
+    T.stop, T.deny = nil, nil
+    if T.stop_heard_at and now - T.stop_heard_at < 20 then return end -- (they stopped it as well)
+    T.n.stops_told = (T.n.stops_told or 0) + 1
+    if peer_present(now) then net_send(T.MSG, "stop||" .. math.floor(ch)) end
+    T.note("I stopped the tape: the other player's stops too")
+end
+pcall(hook_method, "app.GameManager", "exitFoundFootage", function() CFG.tapejoin.on_stop() end)
+function CFG.tapejoin.stop_tick(now)
+    local T = CFG.tapejoin
+    local K, S = T.stop_check, T.stop
+    if K and now >= K.at then
+        T.stop_check = nil
+        if CFG.story.my_chapter() == K.ch and not (CFG.busy and CFG.busy.busy) then
+            T.n.stop_no_load = (T.n.stop_no_load or 0) + 1
+            T.tell((state.remote_name or CFG.DEFAULT_NAME) .. " stopped the tape. Yours did not stop: use the pause menu.", now)
+        end
+    end
+    if not S then return end
+    if CFG.story.my_chapter() ~= S.ch and not (CFG.busy and CFG.busy.busy) then T.stop = nil return end
+    if now - S.at > T.STOP_S then T.stop = nil T.note("the other player stopped the tape; mine could not be: " .. tostring(S.why)) return end
+    S.why = CFG.chap.blockers(now, true)
+    if S.why then return end
+    T.stop = nil
+    pcall(CFG.retry.thaw) -- (their pause menu held my game)
+    T.stopping = true
+    local ok, err = pcall(function() sdk.get_managed_singleton("app.GameManager"):call("exitFoundFootage") end)
+    T.stopping = false
+    CFG.chap.last_jump_at = now
+    T.stop_check = { at = now + T.STOP_CHECK_S, ch = S.ch }
+    T.n.stops_made = (T.n.stops_made or 0) + 1
+    T.note("the other player stopped the tape: mine stops too" .. (ok and "" or (" (failed: " .. tostring(err):sub(1, 80) .. ")")))
+end
+
 -- may the question be shown? (not while loading, in a menu or down; the clock keeps running)
 function CFG.tapejoin.quiet()
     local B = CFG.busy
@@ -62537,6 +62715,7 @@ function CFG.tapejoin.update(now)
     end
     if now - T.tick_at < T.TICK_S then return end
     T.tick_at = now
+    pcall(T.stop_tick, now) -- (13.178)
     if T.hold and T.hold.yes_at then -- (13.93)
         if now - T.hold.yes_at > T.TOGETHER_S then pcall(T.release_hold, "they said yes", now) end
     elseif T.hold and now - T.hold.at > T.ASK_S + 5 then pcall(T.deny_hold, "nothing", now) end -- (12.98)

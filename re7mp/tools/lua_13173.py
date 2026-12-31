@@ -8,7 +8,7 @@ def ok(c, what):
     global bad; bad += not c; print("ok   " if c else "FAIL ", what)
 i = src.index("function CFG.story.receive(payload, test)")
 L = LuaRuntime(); L.execute('''TABLE, PLAYED = false, 0 state = {} CFG = { DEFAULT_NAME = "x", sflags = { own_table = function() return TABLE end }, story = { on = true, ignored = 0, received = 0, watched = 0, watch = {}, denied_why = function() end, event = function() end, note = function() end, follow = function() end, force_request = function() PLAYED = PLAYED + 1 end } }
-''' + src[i:src.index("\nend\n", i) + 5])
+''' + src[i:src.index("\n-- (13.33, the 20 Dec reports", i)])
 L.execute("CFG.story.receive('c03e01_00|1.0|2.0|3.0|')"); ok(L.eval("PLAYED") == 1, "in the story: taken as before")
 L.execute("TABLE = true CFG.story.receive('c07e25_01|53.9|-0.6|33.9|')"); ok(L.eval("PLAYED == 1 and CFG.story.n_table == 1"), "at the table: left alone")
 t = (root / "tools/lua_13167.py").read_text(encoding="utf-8").replace("\r\n", "\n"); g = {"__file__": str(root / "tools/lua_13167.py")}; exec(compile(t[:t.index("h, j = pair()\n# the decider")], "tables", "exec"), g)
