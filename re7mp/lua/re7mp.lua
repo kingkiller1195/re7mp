@@ -74110,9 +74110,198 @@ function R.set(m, want) -- inside the game's own turn
     R.busy = nil
     if not ok then R.n.errors, R.last_error = R.n.errors + 1, tostring(err):sub(1, 160) if R.n.errors >= 5 then R.on = false end end
 end
+-- (13.179, 31 Dec, the owner on 13.178's question whether the host may keep the joiner's rooms on in the story: "yeah you can try it but only load whats needed") THE JOINER'S ROOM IS KEPT, NEVER LOADED.
+-- NOT RUN IN A GAME. The Nightmare way above is NOT used here. READ in re7.exe why: addCurrentOrder also puts everything that can be SEEN from the room on RequestIDList (drawn and updated), and as long as a room of that list is
+-- on the active list but not up yet (EnvCullingController.ckException) the game sets EnvActivateManager.WaitLoad: black "now loading" picture and a pause, for the HOST.
+-- What is used is the game's own switch for one room: app.EnvLoadReceiver.isAllTimeActivate. READ in EnvActivateManager.updateActivate(EnvLoadReceiver): a folder is put away when its id is not on ActivateEnvSceneList AND that
+-- field is false; the level data has it true for one room of the 279 in the five room lists, the main hall of chapter 3 (id 105). It neither draws nor updates the room; the floor is there (concluded, NOT PROVEN: rooms one door away are in the same state in the normal
+-- game, active but not on RequestIDList, and Molded walk in them).
+--   KEPT ONLY IF IT IS ON ALREADY and the host's game still wants it itself: the field is set BEFORE the host walks off. So nothing starts up: no Fsm start, no spawn, no saved props read again (folderActivate -> folderLoadRequest), no loading.
+--   A room that is off is never switched on: 75 room files hold GameEventActions, 1 an EnemyGenerate (morgue), others the props of story scenes; what their start does with the host elsewhere was not seen. Those cases are counted (would_need_loading).
+--   LET GO: the field goes back, and if neither player's game wants the room, the game's own updateActivate puts it away (the host's sensor may have dropped it from requestList, then nobody else would).
+-- Only the room the joiner STANDS in (its CurrentOrderList), no neighbour: no evidence yet; "fell" in the report counts enemies that drop beside the joiner all the same. A 3rd / 4th player's rooms come by the same words and share MOST.
+R.story = { on = true, CHAPTERS = { [5] = true, [6] = true }, MOST = 2, WAIT_S = 4, NEED_S = 10, NEAR_M = 20, UP_M = 4, CUT_EVERY = 0.5, WORSE = 1.25, WORSE_MS = 3, WORSE_S = 4, REST_S = 180, LET_TRIES = 12,
+    seen = {}, held = {}, letting = {}, after = {}, rest = {}, off_here = {}, near = {}, need_at = -100, frames = 0, n = { kept = 0, alone = 0, let_go = 0, put_away = 0, slow = 0, would_need_loading = 0, fell = 0, stuck_on = 0, errors = 0 } }
+-- chapter 5 = the house, old house, dissection area, Lucas's barn, boathouse; 6 = ship and mine: the room lists of both were read (122 and 92 rooms, none always on but 105). Not the guest house (4) and the tapes.
+local T = R.story
+function T.game(ch) return T.CHAPTERS[ch] == true end
+function T.manager() return sdk.get_managed_singleton("app.EnvActivateManager") end
+function T.receiver(id) -- the room's switch if the room is on in my game (the list has only those that are), else nil
+    local alm = sdk.get_managed_singleton("app.AsyncLoadManager")
+    local ctl = alm and alm:get_field("PrimaryCtlr")
+    return ctl and ctl:call("getEnvLoatReceiver", id) or nil
+end
+function T.is_on(r) local f = r:call("get_LoadTarget") return f ~= nil and f:call("get_Active") == true end
+function T.wanted(m, id) return m:call("isExistActivateEnvSceneList", id) == true end -- the game wants it for its own player
+-- why nothing may be kept now (nil: it may)
+function T.why_not(m, now)
+    if not (T.on and R.on) then return "switched off" end
+    if state.role ~= "host" then return "not the host" end
+    if not peer_present(now) then return "no other player" end
+    if CFG.dw.remote_dead(now) then return "the other player is dead" end
+    if CFG.story.their_chapter(now) ~= CFG.story.my_chapter() then return "another chapter" end
+    if m == nil or T.manager() == nil then return "no room list" end
+    if m:get_field("isRequestDrawOff") == true or m:get_field("HideRequest_ALLObject") == true then return "a scene manages the rooms" end -- (requestEnvDrawOff: Jack's and Marguerite's scenes)
+end
+-- Is a living enemy beside the joiner, or one on its way? (enemy.roots: what the host's game runs; read for the joiner's copies anyway)
+function T.needed(now)
+    local q = state.remote and state.remote.pos
+    local qx, qy, qz = q and tonumber(q.x), q and tonumber(q.y), q and tonumber(q.z)
+    if not (qx and qy and qz) then return false end
+    local any = CFG.spawns ~= nil and next(CFG.spawns.want) ~= nil -- the joiner's trigger: one is being brought out
+    for _, e in ipairs(enemy.roots) do
+        if e.last_flags == 1 and tonumber(e.last_x) and tonumber(e.last_y) and tonumber(e.last_z) then
+            local flat = (e.last_x - qx) ^ 2 + (e.last_z - qz) ^ 2 <= T.NEAR_M ^ 2
+            local dy = e.last_y - qy
+            if flat and math.abs(dy) <= T.UP_M then any, T.near[e.name] = true, now
+            elseif flat and dy < -T.UP_M and T.near[e.name] and now - T.near[e.name] < 3 then
+                T.near[e.name], T.n.fell = nil, T.n.fell + 1
+                local ids = {} for id in pairs(T.seen) do ids[#ids + 1] = id .. (T.held[id] and " (kept)" or "") end
+                R.note(string.format("%s fell %.1f m below the other player, who is in room %s", e.name, -dy, table.concat(ids, ", ")))
+            end
+        end
+    end
+    if any then T.need_at = now end
+    return now - T.need_at <= T.NEED_S
+end
+function T.free(id, why, now) -- the field only: may be done at any time, also in a load (the object is held by a reference)
+    local h = T.held[id]
+    if not h then return end
+    T.held[id] = nil
+    pcall(function() h.r:set_field("isAllTimeActivate", false) end)
+    T.n.let_go = T.n.let_go + 1
+    R.note(string.format("room %d let go after %.0f s (%s)%s", id, now - h.at, why, h.alone and string.format(", %.0f s of it only for the other player", now - h.alone) or ""))
+    return h
+end
+function T.free_all(why, now, loading)
+    for id in pairs(T.held) do
+        T.free(id, why, now)
+        if loading then T.after[id] = now else T.letting[id] = { n = 0 } end
+    end
+    if loading then for id in pairs(T.letting) do T.after[id] = now end T.letting = {} end
+end
+-- a room let go that the game did not put away itself (inside the game's own turn)
+function T.put_away(m)
+    for id, l in pairs(T.letting) do
+        local r = T.receiver(id)
+        if T.held[id] or r == nil or not T.is_on(r) then T.letting[id] = nil if not T.held[id] then T.n.put_away = T.n.put_away + 1 end
+        elseif T.wanted(m, id) or r:get_field("isAllTimeActivate") == true then T.letting[id] = nil -- my own player is there: the game's again
+        elseif l.n >= T.LET_TRIES then T.letting[id] = nil T.n.stuck_on = T.n.stuck_on + 1 R.note("room " .. id .. " did not go off")
+        else l.n = l.n + 1 T.manager():call("updateActivate(app.EnvLoadReceiver)", r) end
+    end
+end
+-- frame time, over the ticks: base = while nothing is kept only for the other player. true: clearly worse for WORSE_S
+function T.guard(now, alone)
+    local dt, f = now - (T.f_at or now), T.frames
+    T.f_at, T.frames = now, 0
+    if dt <= 0 or dt > 3 or f < 3 or (CFG.menu and CFG.menu.open) then return false end
+    local ms = dt / f * 1000
+    if not alone then T.slow_since, T.kept_ms = nil, nil T.base_ms = T.base_ms and T.base_ms + (ms - T.base_ms) * 0.1 or ms return false end
+    T.kept_ms = T.kept_ms and T.kept_ms + (ms - T.kept_ms) * 0.3 or ms
+    T.kept_worst = math.max(T.kept_worst or 0, T.kept_ms)
+    if T.base_ms and T.kept_ms > T.base_ms * T.WORSE and T.kept_ms > T.base_ms + T.WORSE_MS then T.slow_since = T.slow_since or now else T.slow_since = nil end
+    return T.slow_since ~= nil and now - T.slow_since >= T.WORSE_S
+end
+function T.step(m, now) -- inside the game's own turn
+    local why = T.why_not(m, now)
+    T.why = why
+    if why then T.free_all(why, now) T.put_away(m) T.guard(now, false) return end
+    local need, held, alone = T.needed(now), 0, false
+    for id, h in pairs(T.held) do
+        local drop = not T.seen[id] and "the other player left it" or not need and "no enemy there" or (tonumber(h.r:get_field("requestCount")) or 0) > 0 and "the level shuts it" or not T.is_on(h.r) and "the game put it away"
+        if drop then T.free(id, drop, now) T.letting[id] = { n = 0 }
+        else
+            held = held + 1
+            if T.wanted(m, id) then h.alone = nil
+            else
+                alone = true
+                if not h.alone then h.alone, T.n.alone = now, T.n.alone + 1 R.note(string.format("room %d stays on for the other player only (%.1f ms a frame before)", id, T.base_ms or 0)) end
+            end
+        end
+    end
+    if T.guard(now, alone) then
+        T.n.slow, T.slow_since = T.n.slow + 1, nil
+        local text = string.format("frames got slower: %.1f to %.1f ms", T.base_ms, T.kept_ms)
+        for id, h in pairs(T.held) do if h.alone then T.free(id, text, now) T.letting[id], T.rest[id], held = { n = 0 }, now + T.REST_S, held - 1 end end
+    end
+    if need and CFG.guard.cutscene(now) ~= true then
+        for id in pairs(T.seen) do
+            if not T.held[id] and held < T.MOST and now >= (T.rest[id] or 0) then
+                local r = T.receiver(id)
+                if r == nil or not T.is_on(r) then
+                    local o = T.off_here[id]
+                    if not o or now - o.last > 10 then o = { times = (o and o.times or 0) + 1 } T.off_here[id] = o T.n.would_need_loading = T.n.would_need_loading + 1 end
+                    o.last = now
+                elseif T.wanted(m, id) and r:get_field("isAllTimeActivate") == false and (tonumber(r:get_field("requestCount")) or 0) == 0 then
+                    T.held[id], T.letting[id] = { r = r:add_ref(), at = now }, nil
+                    r:set_field("isAllTimeActivate", true)
+                    held, T.n.kept = held + 1, T.n.kept + 1
+                end
+            end
+        end
+    end
+    T.put_away(m)
+end
+function T.after_load(m, now) -- rooms kept when a load began: looked for afresh, the old objects may be gone. A load switches the rooms itself; what is left on by us is put away
+    local ids = T.after
+    T.after = {}
+    for _, r in ipairs(CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.EnvLoadReceiver"))) or {}) do
+        local id = tonumber(r:get_field("UniqueId"))
+        if ids[id] and id ~= 105 then r:set_field("isAllTimeActivate", false) if T.is_on(r) and not T.wanted(m, id) then T.letting[id] = { n = 0 } T.manager():call("updateActivate(app.EnvLoadReceiver)", r) end end
+    end
+end
+function T.leave(why, now) -- a load, a tape, the title, another chapter: at once, and no call into the level
+    if next(T.held) or next(T.letting) then T.free_all(why, now, true) end
+    T.seen, T.near, T.slow_since, T.frames, T.f_at, T.quiet_at = {}, {}, nil, 0, nil, nil
+end
+function T.job(fn)
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+        T.queued = nil
+        if CFG.busy.busy then return end
+        local ok, err = pcall(fn)
+        if ok then return end
+        T.n.errors, T.last_error = T.n.errors + 1, tostring(err):sub(1, 160)
+        if T.n.errors >= 5 then T.on = false T.free_all("errors", os.clock(), true) end
+    end
+    T.queued = os.clock()
+end
+function T.tick(now, ch) -- (R.EVERY, both games)
+    T.quiet_at = T.quiet_at or now
+    if T.chapter ~= ch then T.chapter, T.after, T.rest, T.off_here = ch, {}, {}, {} end -- (the level of the last chapter is gone, and its rooms with it)
+    local m = R.man()
+    if state.role ~= "host" then
+        if next(T.held) then T.free_all("not the host", now, true) end
+        if not m or not T.on or not peer_present(now) or CFG.dw.dead then return end
+        local _, ids = R.now_on(m)
+        local text = table.concat(ids, ".")
+        if text ~= R.told or now - R.told_at >= R.TELL_S then
+            R.told, R.told_at, R.n.told = text, now, R.n.told + 1
+            net_send(CFG.waves.MSG, "r|" .. text)
+        end
+        return
+    end
+    for id, at in pairs(T.seen) do if now - at > T.WAIT_S then T.seen[id] = nil end end -- (WAIT_S: in a doorway it is not switched back and forth)
+    if T.queued and now - T.queued < 5 then return end -- (the game stands still: one job is enough)
+    if next(T.after) and now - T.quiet_at > 3 and m then T.job(function() T.after_load(m, now) end) return end
+    if next(T.seen) == nil and next(T.held) == nil and next(T.letting) == nil then T.guard(now, false) return end
+    T.job(function() T.step(m, now) end)
+end
+function T.report()
+    local seen, held, off = {}, {}, {}
+    for id in pairs(T.seen) do seen[#seen + 1] = id end
+    for id, h in pairs(T.held) do held[#held + 1] = { room = id, only_for_them = h.alone ~= nil } end
+    for id, o in pairs(T.off_here) do off[#off + 1] = id .. " x" .. o.times end
+    return { about = "13.179: a room the joiner stands in, with an enemy there, is not put away in the host's game (story, chapters 5 and 6)", on = T.on, chapter = T.chapter, not_now = T.why, theirs = seen, kept = held, off_in_my_game = off,
+        ms_before = T.base_ms and math.floor(T.base_ms * 10) / 10, ms_kept = T.kept_ms and math.floor(T.kept_ms * 10) / 10, ms_kept_worst = T.kept_worst and math.floor(T.kept_worst * 10) / 10, counts = T.n, last_error = T.last_error }
+end
 function R.tick(now)
+    T.frames = T.frames + 1
+    if CFG.busy.busy and T.quiet_at then T.leave("a load", now) end -- (13.179: at once, not at the next look)
     if now - R.at < R.EVERY then return end
     R.at = now
+    local ch = not CFG.busy.busy and CFG.story.my_chapter() or nil -- (13.179)
+    if T.game(ch) then if R.orders or next(R.mine) then R.forget() end return T.tick(now, ch) end
+    if T.quiet_at then T.leave("not in a chapter of the story", now) end
     if not R.on then return end
     if CFG.story.my_chapter() ~= R.CHAPTER or CFG.busy.busy then if R.orders or next(R.mine) or next(R.own) then R.forget() end return end
     local m = R.man()
@@ -74137,14 +74326,14 @@ function R.heard(p) -- (called by CFG.waves' receiver: a kind has one receiver o
     if not ids then return false end
     if state.role ~= "host" then return true end
     R.want, R.want_at, R.n.heard = {}, os.clock(), R.n.heard + 1
-    for x in ids:gmatch("%d+") do R.want[tonumber(x)] = true end
+    for x in ids:gmatch("%d+") do R.want[tonumber(x)] = true T.seen[tonumber(x)] = R.want_at end -- (13.179: T.seen)
     return true
 end
 function R.report()
     local want, mine = {}, {}
     for id in pairs(R.want) do want[#want + 1] = id end
     for id in pairs(R.mine) do mine[#mine + 1] = id end
-    return { about = "13.158: the joiner's rooms stay on in the host's game (Nightmare)", on = R.on, hooked = R.hooked, theirs = want, kept_on = mine, told = R.told, counts = R.n, last_error = R.last_error, lines = R.lines }
+    return { about = "13.158: the joiner's rooms stay on in the host's game (Nightmare)", on = R.on, hooked = R.hooked, theirs = want, kept_on = mine, told = R.told, counts = R.n, last_error = R.last_error, lines = R.lines, story = T.report() }
 end
 end -- do (CFG.rooms)
 
