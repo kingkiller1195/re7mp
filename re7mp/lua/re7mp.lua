@@ -35156,7 +35156,7 @@ end
 -- The body's parent when it is a pool (a name with "Pool" in it): out of it, so a position set from outside takes. The pool is remembered.
 function CFG.molded.unpool(c)
     local M = CFG.molded
-    if c.pool then return end
+    if c.pool or not M.is_there(c.xf) then return end -- (13.159: as in repool: set_Parent on a body the level has taken down freezes the game)
     local okp, par = pcall(function() return c.xf:call("get_Parent") end)
     -- (13.99991) taken out of its pool in an earlier life and used again since: the pool was forgotten with the old record, and a dead one was then never put back (see CFG.deadhide.free_molded)
     M.pool_of = M.pool_of or {}
@@ -35597,6 +35597,7 @@ function CFG.molded.forget(why)
     for _ in pairs(M.copies) do n = n + 1 end
     M.copies, M.want, M.dead_ids, M.asked_at, M.refused, M.kept, M.mine = {}, {}, {}, {}, {}, {}, {}
     M.dying, M.corpses, M.pool_of, CFG.deadhide.lain = {}, {}, {}, {}
+    M.pointless = nil -- (13.159)
     if n > 0 then
         M.n.forgotten = M.n.forgotten + n
         M.note(string.format("%d copy(ies) forgotten (%s)", n, why))
@@ -36140,6 +36141,14 @@ function CFG.molded.scan(now)
                     M.want[id] = { since = now, until_t = now + M.ASK_FOR }
                     M.fresh = true -- (13.9999)
                 end
+            elseif state.local_pos and (e.rx - state.local_pos.x) ^ 2 + (e.rz - state.local_pos.z) ^ 2 < 15 ^ 2 and not (M.pointless and M.pointless[id]) then
+                -- (13.159, "Molded in evelyn room section is completely unsynced") SAID NOW: IT IS BESIDE ME AND MY LEVEL HAS NO SPAWN POINT FOR IT. PROVEN by the pair of 29 Dec 00:42 (13.117), the same three Molded: the
+                -- joiner stood within 1 m of each and swung a knife, and none was ever in that game. Their c03_3 was at 1500, its end (they had loaded a later save), the host's at 1400: the game takes the
+                -- old house's Molded, insects, Marguerite and AI map down with the part (LevelFsm_c03_3). Not to be repaired from here: 13.118 pulls the host's story up to the joiner's.
+                M.pointless = M.pointless or {}
+                M.pointless[id] = true
+                M.n.no_point = (M.n.no_point or 0) + 1
+                if M.n.no_point <= 10 then M.note(name .. ": the host's is beside me, but my level has no spawn point for it (" .. #CFG.mold.points .. " here): not to be seen in this game. Is my story further on than the host's?") end
             end
         end
     end
@@ -42732,8 +42741,24 @@ end
 function CFG.story.level_only(id) return CFG.story.LEVEL_ONLY[tostring(id):sub(1, 6)] == true end
 CFG.story.AGAIN_S, CFG.story.AGAIN_M = 5, 4 -- (13.99994)
 function CFG.story.is_env(id) local R = CFG.story.SCENE_RULES return R ~= nil and R[id] == "env" end
+-- (13.159, 31 Dec, the owner's list: "Ignoring Mia at gate sync?") WHO WALKED AWAY FROM MIA IS NOT TAKEN BACK TO HER. READ in the level's file (scene 12384): walking on through 200_MSG_MiaScream_ActiveOff_Event_MiaCaptured
+-- switches her scene (200_Event_MiaCapturedByLucas_ADE_Event_Obj, c03e31_00) off in that player's game, for good. When the other one stayed for it, the move still took the first one to the gate, where nothing plays
+-- any more (only the level may start c03e31). Each keeps their own choice now. After a load the box says nothing (the count is 0 again): then it is as before. NOT RUN in a game.
+function CFG.story.left_mia()
+    local ok, v = pcall(function()
+        local go = scene_object():call("findGameObject(System.String)", "200_MSG_MiaScream_ActiveOff_Event_MiaCaptured")
+        local tr = go and go:call("getComponent(System.Type)", sdk.typeof("app.TriggerInAction"))
+        return tr ~= nil and (tonumber(tr:get_field("TriggerInSuccessCount")) or 0) > 0
+    end)
+    return ok and v == true
+end
 function CFG.story.follow(id, px, py, pz, test, who)
     local S = CFG.story
+    if id == "c03e31_00" and not test and S.left_mia() then
+        S.n_left_mia = (S.n_left_mia or 0) + 1
+        S.note("c03e31_00: I walked away from Mia at the gate, her scene is over here: nobody is moved")
+        return
+    end
     local rule = S.SCENE_RULES and S.SCENE_RULES[id]
     if rule == "env" then -- (12.152)
         S.n_rule_env = (S.n_rule_env or 0) + 1
@@ -42948,6 +42973,7 @@ function CFG.story.forget_played(why)
     local S = CFG.story
     S.recent, S.forced, S.followed, S.by_script_at = {}, {}, {}, {}
     S.ran_here, S.running_here = {}, {}
+    S.em_refused, S.em_row = nil, 0 -- (13.159)
     S.n_forgot = (S.n_forgot or 0) + 1
     if S.standing then S.force_clear(why) end -- (13.102)
     S.note("the scenes played so far are forgotten: " .. why)
@@ -49533,6 +49559,7 @@ function CFG.story.force_request(id, px, py, pz, ex, ey, ez, who)
     if not tostring(id):match("^c%d%d%a%d%d_%d%d$") then return skip("that does not look like a cutscene name (like c03e03_00)") end
     if S.force_bad[id] then return skip("it is on the not-played list: " .. tostring(S.force_bad[id])) end
     if id == S.ATTIC.id and not (S.recent[id] and now - S.recent[id] < 60) then S.ATTIC.at, S.ATTIC.tries, S.ATTIC.next = now, 0, 0 end -- (13.78)
+    if S.em_refused and S.em_refused[id] then return skip("my level did not have it a moment ago (tried again after the next load)") end -- (13.159)
     if S.level_only(id) then return skip("only the level may start this one (it starts when I get there; started by hand it never ends)") end -- (13.1)
     local mine = S.recent[id]
     if mine and now - mine < S.FORCE_REPEAT_S then return skip(string.format("my own game started it %.0f s ago", now - mine)) end
@@ -49942,6 +49969,7 @@ function CFG.story.force_do(id, ex, ey, ez, who, gated)
             rec.answer = "nothing (a handle was expected: checked again in " .. S.EM_CHECK_S .. " s)"
         else
             S.route_n.handle_back = S.route_n.handle_back + 1
+            S.em_row = 0 -- (13.159)
             pcall(function() rec.answer = "a handle (" .. tostring(ret:get_type_definition():get_full_name()) .. ")" end)
         end
     end
@@ -50037,9 +50065,17 @@ function CFG.story.force_tick(now)
             chk.rec.result = "the event manager answered nothing and no cutscene is running"
             S.force_clear("nothing came back and no cutscene is running")
             S.note(string.format("the game did not start %s here (the event manager answered nothing and no cutscene is running %.1f s later)", chk.id, S.EM_CHECK_S))
-            S.force = false
-            S.force_off_why = string.format("the event manager answered nothing for %s and no cutscene was running %.1f s later (the framework log says what it threw)", chk.id, S.EM_CHECK_S)
-            S.note("FORCE switched itself off: " .. S.force_off_why .. ". Tick it again to try again.")
+            -- (13.159) ONE SCENE THAT IS NOT IN MY LEVEL WAS THE END OF ALL OF THEM. PROVEN by the joiner's file of 29 Dec 00:42 (13.117): c03e65_00 got nothing back (their old house, c03_3, was over already and taken
+            -- down, the host still played it), FORCE went off, and no scene of the host's was played there for the rest of the session. Now that scene alone is left out until the next load; only EM_MOST
+            -- different ones in a row switch FORCE off, as one did before.
+            S.em_row = (S.em_row or 0) + 1
+            S.em_refused = S.em_refused or {}
+            S.em_refused[chk.id] = true
+            if S.em_row >= (S.EM_MOST or 4) then
+                S.force = false
+                S.force_off_why = string.format("the event manager answered nothing for %s and %d scenes before it, and no cutscene was running %.1f s later (the framework log says what it threw)", chk.id, S.em_row - 1, S.EM_CHECK_S)
+                S.note("FORCE switched itself off: " .. S.force_off_why .. ". Tick it again to try again.")
+            else S.note(chk.id .. " is not played here again before the next load; the others still are") end
             S.undo_move(chk.id, "the game did not start " .. chk.id)
         end
     end
@@ -52129,7 +52165,7 @@ function A.give_back(c, r, name)
         local okp, p = pcall(function() return r.xf:call("get_Position") end)
         -- (13.9999) on the tape the host is only given to her when her own sensor has him: our guess gave her a host in a hiding place, and one she had only just come to see
         local knows = nil
-        if A.ff.hers(name) and A.ff.tape() then knows = A.sense.knows_me(r) end
+        if A.ff.hers(name) and A.ff.stalks(r) then knows = A.sense.knows_me(r) end -- (13.159: the old house too)
         if knows == false or knows == nil and not (okp and p and A.notices(r, p, state.local_pos)) then
             A.n.let_go = (A.n.let_go or 0) + 1
             if not pcall(function() c:call("setTarget", nil, 0) end) then pcall(function() c:set_field("_Target", nil) end) end
@@ -53093,6 +53129,14 @@ function F.tape()
     return ok and other == true
 end
 function F.hers(name) return tostring(name):match("^[Ee]m3100") ~= nil end
+-- (13.159, 31 Dec, the owner's list: "Marge keeps noticing us for no reason") THE HOST IS NOT HANDED TO HER BY OUR GUESS IN THE OLD HOUSE EITHER. READ here: since 13.9999 the tape asks her own sensor whether she has
+-- sensed the host before the joiner is taken off her; in the old house it was still our picture of it (in front of her, no wall: at once, where her sensor wants 1 to 2 s in sight). That her sensor can be asked there is
+-- SEEN (30 Dec 16:32, host: 1.7 m "sensed true", 12.5 m "sensed false"); that this was what the owner saw is NOT proven. Not in the pit (think types 4 and 5): that is a fight, both are there.
+function F.stalks(r)
+    if F.tape() then return true end
+    local ok, ty = pcall(function() return tonumber(CFG.tgt.think_of(r):call("get_currentThinkType")) end)
+    return ok and ty ~= nil and ty ~= CFG.marg.HOLE and ty ~= CFG.marg.HOLE_DEAD
+end
 -- HOST ---------------------------------------------------------------------------------------
 function F.tell(name, kind, now)
     if not tostring(name):match("^[%w_]+$") then return end
@@ -53245,7 +53289,8 @@ function F.script_tick(now)
 end
 -- where she jumps, for the next report: moved more than JUMP_M between two looks (0.1 s), by whom is read from what stands around it in the log
 function F.jump_look(now)
-    local r = not (CFG.busy and CFG.busy.busy) and F.root(nil)
+    -- (13.159) the host's bodies are in another list: F.root only knows the joiner's, so not one jump of the host's own was ever written down (30 Dec: 4 in the joiner's file, none in the host's)
+    local r = not (CFG.busy and CFG.busy.busy) and (state.role == "host" and CFG.marg.root() or state.role ~= "host" and F.root(nil)) or nil
     if not r then F.seen_p = nil return end
     if r.go:call("get_UpdateSelf") ~= true then F.seen_p = nil return end
     local p, was = r.xf:call("get_Position"), F.seen_p
@@ -53580,7 +53625,7 @@ function A.update(now)
                         pk.her_me = on_me
                     end
                     -- (13.9999) on the tape the coin and the distances hand her the host only when she has really sensed him: else a host who hid well was hunted because the joiner had been seen
-                    if her and want == "me" and pk.who == "them" and now - (pk.noticed_at or -100) <= lose and A.ff.tape() and not (A.grab_block and now < (A.grab_block[r.name] or 0))
+                    if her and want == "me" and pk.who == "them" and now - (pk.noticed_at or -100) <= lose and A.ff.stalks(r) and not (A.grab_block and now < (A.grab_block[r.name] or 0))
                         and A.sense.knows_me(r) == false then
                         want, pk.coin_until, pk.near_since = "them", nil, nil
                         A.ff.n.host_not_sensed = (A.ff.n.host_not_sensed or 0) + 1
@@ -53631,7 +53676,9 @@ function A.update(now)
                     local whose = A.grab_watch[r.name].real and pk.who or "me" -- (13.49)
                     if want ~= whose then A.n.grab_hold = (A.n.grab_hold or 0) + 1 end
                     want, pk.coin_until, pk.near_since = whose, nil, nil
-                elseif pk.who == "me" and want == "them" and tostring(r.name):match("^[Ee]m3000") then
+                elseif pk.who == "me" and want == "them" and tostring(r.name):match("^[Ee]m3[016]00") then
+                    -- (13.159, the owner's list: "Marge window grab grabs the joiner when the host triggers her") BOTH MARGUERITES TOO. SEEN in the host's log of 29 Dec 00:01:46 (13.117): her window grab held the host; at
+                    -- 00:01:55.8, in the middle of it, the joiner stood 1.8 m off and the host 2.5 m, she was given the joiner, and strike_tick took the running hold for one on the joiner.
                     -- (13.71, 23 Dec, the owner as the joiner: "teleporting jack in this report too") HE KEEPS THE ONE HE HOLDS. PROVEN by the 22:26 pair (host = joiner + 54.4 s): his knee grab on the host began
                     -- at 5324.3; at 5325.9, in the middle of it, he was given the joiner as target (2.8 m away). strike_tick then took the running hold for one on the joiner, told it, and the joiner's own Jack
                     -- did it again there: he jumped to them. The same at the end of the garage fight: the host went down and he turned to the joiner while his last hold of the host was starting.
@@ -66755,22 +66802,46 @@ function B.find(now)
             local ac = go:call("getComponent(System.Type)", sdk.typeof("app." .. fam .. "ActionController"))
             if dc and ac and p then
                 for _, o in ipairs({ dc, ac }) do pcall(o.add_ref, o) end
-                B.recs[a] = { dc = dc, ac = ac, x = p.x, y = p.y, z = p.z }
+                pcall(th.add_ref, th)
+                B.recs[a] = { dc = dc, ac = ac, th = th, x = p.x, y = p.y, z = p.z }
                 B.n.seen = B.n.seen + 1
                 B.n[fam] = (B.n[fam] or 0) + 1
             end
         end
     end
     end
-    for a, r in pairs(B.recs) do if not have[a] then pcall(function() r.dc:release() r.ac:release() end) B.recs[a] = nil end end
+    for a, r in pairs(B.recs) do if not have[a] then pcall(function() r.dc:release() r.ac:release() r.th:release() end) B.recs[a] = nil end end
 end
 function B.tell(r, what)
     net_send(B.MSG, string.format("%s|%.2f|%.2f|%.2f", what, r.x, r.y, r.z))
     B.n.told = B.n.told + 1
 end
+-- (13.159, 31 Dec, the owner's list: "Spiders and flames don't sync piece by piece") EACH PATCH OF THEM GOES IN BOTH GAMES. READ in re7.exe: the insects of a door or a cabinet are up to ten patches, 0 to 9, each an effect
+-- with a hit area of its own (Em5540Think / Em5552Think.UseEffectIdList). A hit on one burns it off with deleteBug(<number>) (Action.Damage.start), which ends its effect, takes it off the list and its hit area away.
+-- Only the health was told (30 Dec, both files: 20 times on the way, then "gone"), and not even that arrived (see B.apply), so in the other game all of them stayed until the last one went. Now the number is told ("b:<number>", a word an
+-- older build does not take for "d") and the game's own deleteBug is called there. NOT RUN in a game.
+function B.patches(r) -- the numbers still on it: { [0] = true, ... }; nil = cannot be read
+    local ok, out = pcall(function()
+        local t = {}
+        for _, v in ipairs(CFG.mold.items(r.th:call("get_useEffectIdList"))) do t[math.tointeger(tonumber(v))] = true end
+        return t
+    end)
+    return ok and out or nil
+end
 function B.watch(r, now)
     local hp = tonumber(r.dc:call("get_health"))
     if not hp then return end
+    if hp ~= r.hp or r.on == nil then r.look_till = now + 1.5 end -- (13.159: the list is read while something happens to them: the patch goes a moment after its damage)
+    local on = hp > 0 and now <= (r.look_till or 0) and B.patches(r) or nil
+    if on and r.on and peer_present(now) then
+        for id in pairs(r.on) do
+            if not on[id] and not (r.cut and r.cut[id]) then B.n.patches_told = (B.n.patches_told or 0) + 1 B.tell(r, "b:" .. id) end
+        end
+    end
+    if on then
+        for id in pairs(on) do if r.cut then r.cut[id] = nil end end
+        r.on = on
+    end
     if hp <= 0 then
         if not r.dead then
             r.dead = true
@@ -66784,9 +66855,9 @@ function B.watch(r, now)
     r.hp = hp
 end
 function B.receive(payload)
-    local what, x, y, z = tostring(payload):match("^(%w+)|(%-?[%d%.]+)|(%-?[%d%.]+)|(%-?[%d%.]+)$")
+    local what, x, y, z = tostring(payload):match("^([%w:]+)|(%-?[%d%.]+)|(%-?[%d%.]+)|(%-?[%d%.]+)$")
     x, y, z = tonumber(x), tonumber(y), tonumber(z)
-    if not x or not B.on or #B.pend >= 20 then return end
+    if not x or not B.on or #B.pend >= 20 or not (what == "d" or what:match("^h%d+$") or what:match("^b:%d$")) then return end
     B.n.heard = B.n.heard + 1
     B.pend[#B.pend + 1] = { what = what, x = x, y = y, z = z, at = os.clock() }
 end
@@ -66804,10 +66875,23 @@ function B.apply(q, now)
     end
     local hp = tonumber(best.dc:call("get_health")) or 0
     if hp <= 0 then return true end
+    local cut = tonumber(q.what:match("^b:(%d)$"))
+    if cut then -- (13.159) one patch of them
+        CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+            local on = CFG.molded.is_there(best.dc:call("get_GameObject"):call("get_Transform")) and B.patches(best)
+            if not on or not on[cut] then return end
+            best.cut = best.cut or {}
+            best.cut[cut] = true -- (not told back)
+            best.th:call("deleteBug", cut)
+            B.n.patches_cut = (B.n.patches_cut or 0) + 1
+        end
+        return true
+    end
     local to = tonumber(q.what:match("^h(%d+)$"))
     if to then
         to = math.max(1, to)
-        if to < hp then best.dc:call("getHealthInfo"):call("set_health", to + 0.0) best.hp = to B.n.lowered = B.n.lowered + 1 end
+        -- (13.159) by setHealth, the game's own (Em5540Think.LoadFromDoor does it so): what was written into getHealthInfo() was lost. READ in re7.exe: it hands out HealthInfo.Clone(). So "lowered" never lowered anything.
+        if to < hp then best.dc:call("setHealth(System.Single, System.Single)", to + 0.0, math.max(tonumber(best.dc:call("get_maxHealth")) or 0, to) + 0.0) best.hp = to B.n.lowered = B.n.lowered + 1 end
         return true
     end
     best.by_them = true
@@ -68007,6 +68091,39 @@ end
 -- near; then the same again. enemy.point_holds rightly refuses to wake them: a suspended point has no body. That it was the game's own suspend is READ in re7.exe (app.fsm.EnemyGenerate, Operation 3) and not in
 -- the files, so nothing is asked unless the spawn point itself says so: no body, spawned, alive, suspendType set. Then the game's own resume, as for the joiner's trigger (S.serve). TIMES per KEEP_S, no more.
 S.near = { M = 10, UP_M = 3, EVERY = 0.5, FRESH_S = 15, KEEP_S = 60, TIMES = 4, at = -100, seen = {}, n = { asleep_near = 0, resumed = 0 } } -- (13.9999: TIMES was 2; the host's 27 Dec file: brought back 54 times, and found asleep beside the joiner 59 more times with both turns of that minute used up)
+-- (13.159, 31 Dec, the owner's list: "The small bugs freeze sometimes and don't go after anyone", "Bugs that marge spawns doesn't show for joiner") BROUGHT BACK, AND PUT TO SLEEP AGAIN. PROVEN by the 30 Dec 16:32 pair
+-- (13.151, 15 minutes of the old house): the host brought 40 of them back beside the joiner and left 8 asleep (TIMES used up); on the joiner's screen insects vanished and came back 35 times, 29 of them after 0.3 to 27 s.
+-- The same point slept again seconds after it was brought back (9d57f64ee026: out at 5847.8, asleep at 5850.6). READ in re7.exe: a "BugSuspendZone" (app.CharacterExistZoneGroup) asks for it as long as the HOST stands in it (onContact and onOverlapping ->
+-- EnemyGeneratorManager.requestOperation, operation 3 -> requestSuspend). So the first request goes through as before; once an insect was brought back for the joiner, further requests get the game's own "nothing done"
+-- (false, as for a body that sleeps already) while it is within M + 2 m of the joiner. When the joiner is gone from it, the zone's next request goes through. Only requestOperation is watched, not requestSuspend: the
+-- level's scripts (app.fsm.EnemyGenerate) call that one directly and ask again every frame until it is done, so a story step could wait there. That it is the zone that asks again fits both, but the call itself was not seen: count near.kept_awake in the next host file. NOT RUN in a game.
+S.near.stay, S.near.STAY_S, S.near.n.kept_awake = {}, 1.5, 0
+function S.near.keep(s, o, q, now)
+    local N = S.near
+    if #o.asked == 0 or now - o.asked[#o.asked] > N.KEEP_S * 5 then return end
+    if (o.x - q.x) ^ 2 + (o.z - q.z) ^ 2 > (N.M + 2) ^ 2 or math.abs(o.y - (tonumber(q.y) or o.y)) > N.UP_M then return end
+    N.stay[s:get_address()] = now + N.STAY_S
+    if N.hooked ~= nil then return end
+    N.hooked = false
+    local td = sdk.find_type_definition("app.EnemyGeneratorManager")
+    local m = td and td:get_method("requestOperation(app.EnemySpawnInfo, app.EnemyGenerator.Operation, System.Int32)")
+    if not m then S.note("the zones' request could not be watched: insects are only brought back") return end
+    local no = false
+    N.hooked = pcall(sdk.hook, m, function(args)
+        no = false
+        if next(N.stay) == nil or state.role ~= "host" then return sdk.PreHookResult.CALL_ORIGINAL end
+        local a = sdk.to_int64(args[3])
+        local till = N.stay[a]
+        if till == nil or sdk.to_int64(args[4]) & 0xFFFFFFFF ~= 3 then return sdk.PreHookResult.CALL_ORIGINAL end
+        if os.clock() > till then N.stay[a] = nil return sdk.PreHookResult.CALL_ORIGINAL end
+        no = true
+        N.n.kept_awake = N.n.kept_awake + 1
+        return sdk.PreHookResult.SKIP_ORIGINAL
+    end, function(ret)
+        if no then no = false return sdk.to_ptr(0) end
+        return ret
+    end)
+end
 function S.near.look(now)
     local N, q = S.near, state.remote and state.remote.pos
     if now - N.at < N.EVERY then return end
@@ -68021,6 +68138,7 @@ function S.near.look(now)
                 if N.seen[p.id] == false then return end
                 local x = inst:call("get_Transform"):call("get_Position")
                 N.seen[p.id] = { x = x.x, y = x.y, z = x.z, at = now, asked = o and o.asked or {} }
+                N.keep(p.s, N.seen[p.id], q, now) -- (13.159)
             elseif o and now - o.at <= N.FRESH_S and not S.want[p.id] and (o.x - q.x) ^ 2 + (o.z - q.z) ^ 2 <= N.M ^ 2 and math.abs(o.y - (tonumber(q.y) or o.y)) <= N.UP_M then
                 local kind = tonumber(p.s:get_field("suspendType")) or 0
                 if not (p.s:get_field("IsSpawned") == true and p.s:get_field("IsAlive") == true and kind ~= 0) then return end
@@ -68037,7 +68155,7 @@ end
 function S.update(now)
     if not S.on or now - S.at < S.EVERY then return end
     S.at = now
-    if (CFG.busy and CFG.busy.busy) or not peer_present(now) then S.near.seen, S.mine = {}, {} elseif state.role == "host" then -- (13.97)
+    if (CFG.busy and CFG.busy.busy) or not peer_present(now) then S.near.seen, S.near.stay, S.mine = {}, {}, {} elseif state.role == "host" then -- (13.97)
         pcall(S.near.look, now)
         local okm, errm = pcall(S.mine_tick, now) -- (13.99998)
         if not okm then S.last_error = tostring(errm):sub(1, 120) end
