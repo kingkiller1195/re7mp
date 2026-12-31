@@ -4,11 +4,14 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude H | 31 Dec | VR subtitles that stay, 21: trump cards, table controls in VR: `re7mp.lua`, `addons/vr.lua` | 13.163 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+### 31 Dec, Claude H: 13.163 pushed, NOT released: VR subtitles that stayed (alpha 105 has that still), 21's trump cards, the 21 table with VR controllers. NOT RUN IN A GAME. START HERE
+- HANDOFF_NOTES, 13.163. **Next:** alpha 106 on the owner's word; then the reports of BOTH players on it.
+- Next free: 13.164, alpha 106 (ask), launcher message 65015. Script message kinds: 101, 103, 104 are free.
 
 ### 31 Dec, Claude H: 13.162 = v0.13 alpha 105, with 13.161 (the owner said to release it and playtests it): garage, 21, VR. NOT RUN IN A GAME. START HERE
 - HANDOFF_NOTES, 13.162 and 13.161, with what to read in the next reports. **Next:** the owner's report on alpha 105, of BOTH players; then the four trump cards of 21 and the table's controls in VR.

@@ -723,7 +723,7 @@ function V.boss_words(rows, now)
                 B.told[r.name], B.at = step, now
                 local name = CFG.ids and CFG.ids.label and CFG.ids.label(r.name) or tostring(r.name)
                 V.n.boss_words = (V.n.boss_words or 0) + 1
-                V.tell(string.format("%s  [%s%s]  %d%%", name, string.rep("|", step), string.rep(".", math.floor(100 / B.STEP) - step), pc))
+                V.tell(string.format("%s  [%s%s]  %d%%", name, string.rep("|", step), string.rep(".", math.floor(100 / B.STEP) - step), pc), 4) -- (13.163: old news after 4 s)
                 return
             end
         end
@@ -820,18 +820,28 @@ end
 -- begins to meanwhile the line is theirs (V.sub_end takes only its own text down); neither = the words wait. The game's list of running messages does
 -- not know this line, so nothing but V.sub_end takes it down: endedDisp(element), what the game calls itself when a line has faded. Called from the frame like CFG.speech's drawMessage (hundreds of
 -- lines a session). NEVER RUN: whether it is readable, and where it sits, the test sheet asks. A session that ends inside a call switches it off for the next one (tracer, "vrtext").
-V.s = { on = true, SHOW_S = 6, SHORT_S = 3, WAIT_S = 20, MAX = 4, LEN = 180, ERRORS_MAX = 3, q = {}, cur = nil, last = nil, n = { asked = 0, shown = 0, ended = 0, no_line = 0, ordinary_line = 0, taken_over = 0, too_late = 0, gone = 0, errors = 0 }, last_error = nil }
-function V.tell(text)
+-- (13.163, 31 Dec, the owner: "the vr subtitles dont disappear and they overlap") PROVEN by their running game (13.160): 57 lines shown, 55 taken down, 2 errors, and in the log endedDisp threw (a null) at 03:11:04. A line was
+-- forgotten BEFORE it was taken down, so one that threw stood there for good and the next was drawn over it. All of it was also done in the frame callback, beside the game's own drawing (the fault behind 13.160's crash at the
+-- title), which is LIKELY why it threw. Now: in the game's own turn; found again by its text in the panel that is there now, not by a handle of before a load; taken down by the game's call and by hand, looked at after it, and
+-- tried again until it is gone; no new line while an old one stands. Nor while the game's own people speak: they go first, a line of ours gives way to them. Long texts go one part after the other, not in three rows.
+V.s = { on = true, SHOW_S = 6, SHORT_S = 3, WAIT_S = 25, MAX = 6, LEN = 90, ERRORS_MAX = 8, EVERY = 0.1, TRIES = 40, q = {}, cur = nil, left = {}, last = nil, at = -100, n = { asked = 0, shown = 0, ended = 0, no_line = 0, ordinary_line = 0, taken_over = 0, too_late = 0, gone = 0, errors = 0, again = 0, gave_way = 0, waited = 0, stuck = 0 }, last_error = nil }
+function V.tell(text, ttl)
     local S = V.s
-    text = tostring(text):gsub("[<>]", ""):gsub("%s+", " ")
-    if #text > S.LEN then
-        local e = S.LEN
-        while e > 1 and (text:byte(e + 1) or 0) & 0xC0 == 0x80 do e = e - 1 end -- (not through the middle of a letter)
-        text = text:sub(1, e) .. "..."
-    end
-    if text == "" or (S.q[#S.q] and S.q[#S.q].text == text) then return end
+    text = tostring(text):gsub("[<>]", ""):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
+    if text == "" or (S.q[#S.q] and S.q[#S.q].whole == text) then return end
     S.n.asked = S.n.asked + 1
-    S.q[#S.q + 1] = { text = text, at = os.clock() }
+    local whole, now = text, os.clock()
+    for _ = 1, 4 do
+        local part = text
+        if #text > S.LEN then
+            local e = text:sub(1, S.LEN + 1):match("^.*() ") -- (at a blank ...)
+            if e and e > 20 then e = e - 1 else e = S.LEN while e > 1 and (text:byte(e + 1) or 0) & 0xC0 == 0x80 do e = e - 1 end end -- (... or at least not through the middle of a letter)
+            part = text:sub(1, e)
+        end
+        text = text:sub(#part + 1):gsub("^ ", "")
+        S.q[#S.q + 1] = { text = part, whole = whole, at = now, ttl = ttl }
+        if text == "" then break end
+    end
     while #S.q > S.MAX do table.remove(S.q, 1) end
 end
 -- (13.64, seen in a simulated headset, 23 Dec: "Story: not playing c03e04_00 here: my own game started it 3 s ago", one after the other in front of the player) the mod's notes to itself stay on the flat screen
@@ -852,17 +862,39 @@ function V.sub_panel()
     end
     return nil
 end
-function V.sub_end()
-    local S = V.s
-    local c = S.cur
-    S.cur = nil
-    if not c then return end
-    local label = V.sub_panel()
-    if not label or label:get_address() ~= c.panel then S.n.gone = S.n.gone + 1 return end -- (a load made a new panel: the line went with the old one)
-    local e = c.handle:call("get_Elem")
-    if c.ordinary and tostring(e:call("get_TextElem"):call("get_Message")) ~= c.text then S.n.taken_over = S.n.taken_over + 1 return end
-    label:call("endedDisp(app.MessageLabelGUI.Element)", e)
-    S.n.ended = S.n.ended + 1
+function V.sub_lines(label) -- every line of the panel: the element and what it says
+    local out = {}
+    local list = label:get_field("_Elements")
+    for i = 0, math.min(31, (list and tonumber(list:call("get_Count")) or 0) - 1) do
+        local e = list:call("get_Item", i)
+        local t = e and e:call("get_TextElem")
+        if t then
+            local ok, m = pcall(t.call, t, "get_Message")
+            out[#out + 1] = { e = e, t = t, text = ok and m ~= nil and tostring(m) or "", used = e:call("get_IsUse") == true }
+        end
+    end
+    return out
+end
+function V.sub_wipe(label, text) -- true: nothing in the panel says it any more
+    for _, x in ipairs(V.sub_lines(label)) do
+        if x.text == text then
+            if x.used then pcall(label.call, label, "endedDisp(app.MessageLabelGUI.Element)", x.e) end
+            pcall(function() x.e:call("get_RootPanel"):call("set_Visible", false) end)
+            pcall(x.t.call, x.t, "set_Message", "")
+            pcall(x.e.call, x.e, "set_IsUse", false)
+        end
+    end
+    for _, x in ipairs(V.sub_lines(label)) do if x.text == text then return false end end
+    return true
+end
+function V.sub_others(label) -- somebody of the game's speaks (a prompt at a door is no speech)
+    local h = label:call("getInteractMessageUI")
+    local e = h and h:call("get_Elem")
+    local prompt = e and e:get_address()
+    for _, x in ipairs(V.sub_lines(label)) do
+        if x.used and x.text ~= "" and x.e:get_address() ~= prompt and not (V.s.cur and x.text == V.s.cur.text) then return true end
+    end
+    return false
 end
 function V.sub_start(text, now)
     local S = V.s
@@ -874,32 +906,64 @@ function V.sub_start(text, now)
         if h2 ~= nil and h2:call("get_Elem"):call("get_IsUse") == false then h, ordinary, S.n.ordinary_line = h2, true, S.n.ordinary_line + 1 end
     end
     if h == nil then return false end
+    S.cur = { panel = label:get_address(), at = now, text = text, ordinary = ordinary } -- (known before it is shown: whatever happens in between, it is taken down)
     label:call("startDisp(app.MessageLabelGUI.Handle, System.Guid, System.String, via.GameObject)", h, ValueType.new(sdk.find_type_definition("System.Guid")), text, nil)
-    S.cur = { handle = h, panel = label:get_address(), at = now, text = text, ordinary = ordinary }
-    S.n.shown = S.n.shown + 1
+    S.cur.up, S.n.shown = true, S.n.shown + 1
     return true
+end
+function V.sub_work(now, all_off) -- inside the game's own turn
+    local S = V.s
+    if CFG.busy and CFG.busy.busy then return end -- (nothing of the level's is touched during a load; what waits is said after it)
+    if not S.on then S.q = {} end
+    while S.q[1] and now - S.q[1].at > (S.q[1].ttl or S.WAIT_S) do table.remove(S.q, 1) S.n.too_late = S.n.too_late + 1 end
+    local label = V.sub_panel()
+    if not label then return end
+    local c = S.cur
+    if c then
+        local others = V.sub_others(label)
+        if not (all_off or not S.on or others or now - c.at >= (#S.q > 0 and S.SHORT_S or S.SHOW_S)) then return end
+        S.cur = nil
+        S.left[#S.left + 1] = { text = c.text, tries = 0, up = true }
+        if others and now - c.at < 2 and not c.again and not all_off then
+            S.n.gave_way = S.n.gave_way + 1
+            table.insert(S.q, 1, { text = c.text, whole = c.text, at = now, again = true })
+        end
+    end
+    for i = #S.left, 1, -1 do
+        local x = S.left[i]
+        x.tries = x.tries + 1
+        local ok, gone = pcall(V.sub_wipe, label, x.text)
+        if ok and gone then table.remove(S.left, i) if x.up then S.n.ended = S.n.ended + 1 end
+        elseif x.tries >= S.TRIES then table.remove(S.left, i) S.n.stuck = S.n.stuck + 1
+        else S.n.again = S.n.again + 1 if not ok then S.last_error = tostring(gone):sub(1, 200) end end
+    end
+    if #S.left > 0 or #S.q == 0 or all_off or now < (S.try_at or 0) then return end
+    if V.sub_others(label) then S.n.waited = S.n.waited + 1 S.try_at = now + 0.5 return end
+    local x = S.q[1]
+    if V.sub_start(x.text, now) then
+        S.cur.again = x.again
+        table.remove(S.q, 1)
+    else S.n.no_line, S.try_at = S.n.no_line + 1, now + 0.5 end
 end
 function V.sub_tick(now, all_off)
     local S, T = V.s, api.tracer
-    if not S.cur and #S.q == 0 then return end
-    if CFG.busy and CFG.busy.busy then return end -- (nothing of the level's is touched during a load; what waits is said after it)
+    if not S.cur and #S.q == 0 and #S.left == 0 then return end
     if T and T.vrtext_suspect and S.on then S.on = false V.note("words in the headset are off this time: the last session ended inside that call") end
-    while S.q[1] and now - S.q[1].at > S.WAIT_S do table.remove(S.q, 1) S.n.too_late = S.n.too_late + 1 end
-    if not S.on then S.q = {} end
-    local stop = S.cur and (all_off or not S.on or now - S.cur.at >= (#S.q > 0 and S.SHORT_S or S.SHOW_S))
-    if not stop and (S.cur or #S.q == 0 or all_off) then return end
-    if not stop and now < (S.try_at or 0) then return end
-    if T then pcall(T.crumb, "vrtext", stop and "a line of words comes down" or "a line of words goes up") end
-    local ok, r
-    if stop then ok, r = pcall(V.sub_end) else ok, r = pcall(V.sub_start, S.q[1].text, now) end
-    if T then pcall(T.crumb, "clean", "the words' call finished") end
-    if not ok then
+    if (S.job and now - S.job < 5 or now - S.at < S.EVERY) and not all_off then return end
+    S.at, S.job = now, now
+    local function work()
+        S.job = nil
+        local wrote = T and T.crumb_idle and T.crumb_idle("vrtext", "a line of words in the headset")
+        local ok, r = pcall(V.sub_work, os.clock(), all_off)
+        if wrote then pcall(T.crumb, "clean", "the words' call finished") end
+        if ok then return end
+        if S.cur and not S.cur.up then S.left[#S.left + 1], S.cur = { text = S.cur.text, tries = 0 }, nil end -- (it threw while it went up: whatever is there of it goes)
         S.n.errors, S.last_error = S.n.errors + 1, tostring(r):sub(1, 200)
         table.remove(S.q, 1)
-        if S.n.errors >= S.ERRORS_MAX then S.on = false V.note("words in the headset are switched off: " .. S.last_error) end
-    elseif not stop then
-        if r then table.remove(S.q, 1) else S.n.no_line, S.try_at = S.n.no_line + 1, now + 0.5 end
+        if S.n.errors == S.ERRORS_MAX then S.on = false V.note("words in the headset are switched off: " .. S.last_error) end
     end
+    local J = CFG.marg and CFG.marg.jobs
+    if J then J[#J + 1] = work else work() end
 end
 
 -- (13.60) THE HANDS BUZZ when something needs an answer, so it is felt even if no words are seen: 2 short ones in both hands = a question (a tape, F2), 3 = the other player is down, again every
@@ -1016,7 +1080,7 @@ function V.frame()
     V.turn, V.turn_at = T and T.n, now
     V.blink_tick(now)
     V.look_awake(now)
-    if V.s.cur or #V.s.q > 0 then V.sub_tick(now, not V.headset()) end
+    if V.s.cur or #V.s.q > 0 or #V.s.left > 0 then V.sub_tick(now, not V.headset()) end
     local act = V.active()
     if act ~= V.was_active then
         V.was_active = act
@@ -1099,7 +1163,7 @@ function V.report()
             head = state.local_pos and string.format("%.2f %.2f %.2f", state.local_pos.x, state.local_pos.y, state.local_pos.z) or nil,
             believable = not V.hands_bad } or nil,
         their_hands_age_s = V.their and math.floor((now - V.their.at) * 10) / 10 or nil,
-        words = { about = "13.60: the mod's messages as subtitles of the game (nothing the mod draws itself is seen in a headset)", on = V.s.on, showing = V.s.cur and V.s.cur.text or nil, waiting = #V.s.q,
+        words = { about = "13.60: the mod's messages as subtitles of the game (nothing the mod draws itself is seen in a headset)", on = V.s.on, showing = V.s.cur and V.s.cur.text or nil, waiting = #V.s.q, still_to_take_down = #V.s.left,
             counts = V.s.n, last_error = V.s.last_error },
         controllers_still = V.asleep == true,
         errors = V.errors, last_error = V.last_error, counts = V.n, lines = V.lines,

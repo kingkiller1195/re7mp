@@ -19,14 +19,18 @@ local function obj(m, addr, f) return { m = m, f = f or {}, addr = addr, get_add
     get_field = function(self, n) if self.f[n] == nil then error("no field " .. n) end return self.f[n] or nil end,
     call = function(self, name, ...) local g = self.m[name] if not g then error("no method " .. name) end return g(...) end } end
 -- the subtitle panel: one spare line (type 0) and one ordinary line (type 1)
-function line(kind) local e = { use = false, text = "", kind = kind }
-    e.o = obj({ get_IsUse = function() return e.use end, get_TextElem = function() return obj({ get_Message = function() return e.text end }, 0) end }, 0) e.h = obj({ get_Elem = function() return e.o end }, 0) return e end
+ADDR = 900
+function line(kind) local e = { use = false, text = "", kind = kind } ADDR = ADDR + 1
+    local tx = obj({ get_Message = function() return e.text end, set_Message = function(v) if STUCK_LINE then error("no") end e.text = v end }, 0)
+    e.o = obj({ get_IsUse = function() return e.use end, set_IsUse = function(v) if STUCK_LINE then error("no") end e.use = v end, get_TextElem = function() return tx end, get_RootPanel = function() return obj({ set_Visible = function() end }, 0) end }, ADDR)
+    e.h = obj({ get_Elem = function() return e.o end }, 0) return e end
 SPARE, PLAIN = line(0), line(1)
 function panel(addr) return obj({ getEmptyMultiSubMessageUI = function() if SPARE and not SPARE.use then return SPARE.h end return nil end, getMessageUI = function() return PLAIN.h end,
     ["startDisp(app.MessageLabelGUI.Handle, System.Guid, System.String, via.GameObject)"] = function(h, id, text, who)
         if BREAK then error("boom") end
         assert(type(text) == "string" and id.guid and who == nil) local e = h == PLAIN.h and PLAIN or SPARE assert(h == e.h) e.use, e.text = true, text end,
-    ["endedDisp(app.MessageLabelGUI.Element)"] = function(o) local e = o == PLAIN.o and PLAIN or SPARE assert(o == e.o) e.use = false end }, addr) end
+    getInteractMessageUI = function() return nil end, ["endedDisp(app.MessageLabelGUI.Element)"] = function(o) if NO_END then error("null") end local e = o == PLAIN.o and PLAIN or SPARE assert(o == e.o) e.use = false end },
+    addr, { _Elements = obj({ get_Count = function() return 2 end, get_Item = function(i) return i == 0 and SPARE.o or PLAIN.o end }, 0) }) end
 PANEL = panel(500)
 MS = obj({}, 1, { GUIGameObjectList = obj({ get_Count = function() return 2 end, get_Item = function(i) return obj({}, 2, { MessageLabelComponent = i == 1 and PANEL or false }) end }, 3) })
 ValueType = { new = function(t) return { guid = t } end }
@@ -60,31 +64,39 @@ n = V.s.n
 chat_add("Health", "on the monitor"); L.execute("step(1)")
 ok(n.asked == 0 and not g.SPARE.use and len(g.CRUMBS) == 0, "without a headset no words are asked for and the game's panel is not touched")
 L.execute("HMD = true CFG.vr.call.told = true step(0.1)")
-chat_add("Health", "B is <b>down</b>!"); L.execute("step(0.1)")
-ok(g.SPARE.use and g.SPARE.text == "Health: B is bdown/b!" and not g.PLAIN.use and g.CRUMBS[len(g.CRUMBS)] == "clean", "a chat line becomes a subtitle on the spare line (tag signs taken out)")
-L.execute("step(5)"); up = g.SPARE.use; L.execute("step(1.2)")
-ok(up and not g.SPARE.use and n.ended == 1, "it stays six seconds and is taken down")
+chat_add("Health", "B is <b>down</b>!"); L.execute("step(0.2)")
+ok(g.SPARE.use and g.SPARE.text == "Health: B is bdown/b!" and not g.PLAIN.use, "a chat line becomes a subtitle on the spare line (tag signs taken out)")
+L.execute("step(5)"); up = g.SPARE.use; L.execute("step(1.3)")
+ok(up and not g.SPARE.use and g.SPARE.text == "" and n.ended == 1, "it stays six seconds and is taken down")
 for i in range(3): chat_add("B", f"line {i}")
-L.execute("step(0.1) a = SPARE.text step(3.2) b = SPARE.text step(3.2) c = SPARE.text step(7)")
+L.execute("step(0.2) a = SPARE.text step(3.2) b = SPARE.text step(3.2) c = SPARE.text step(7)")
 ok((g.a, g.b, g.c) == ("B: line 0", "B: line 1", "B: line 2") and not g.SPARE.use, "several lines come one after the other, three seconds each while more wait")
-L.execute("SPARE.use = true"); chat_add("B", "hello"); L.execute("step(0.1) a = PLAIN.text u = PLAIN.use step(7)")
-ok(g.a == "B: hello" and g.u and not g.PLAIN.use and n.ordinary_line == 1, "no spare line: the ordinary one while nobody speaks")
-chat_add("B", "again"); L.execute("step(1) PLAIN.text = 'Welcome to the family, son.' step(7)")
-ok(g.PLAIN.use and n.taken_over == 1, "somebody speaks meanwhile: their line is left alone")
-chat_add("B", "wait"); L.execute("step(2) w = CFG.vr.s.n.no_line PLAIN.use = false step(0.6)")
-ok(g.PLAIN.text == "B: wait" and 2 <= g.w <= 5, "while somebody speaks the words wait, asked twice a second")
-L.execute("CFG.busy.busy = true c0 = #CRUMBS step(8) quiet = #CRUMBS == c0 CFG.busy.busy = false PANEL = panel(501) step(0.1)")
-ok(g.quiet and n.gone == 1 and V.s.cur is None, "nothing is touched during a load; a line whose panel went with the level is forgotten")
-L.execute("SPARE.use, PLAIN.use = false, false"); chat_add("B", "x" * 400); L.execute("step(0.1) l = #SPARE.text HMD = false step(0.1)")
-ok(g.l == 183 and not g.SPARE.use, "a long line is cut; the headset off takes the words down")
-L.execute("HMD = true step(0.1) BREAK = true")
-for i in range(4): chat_add("B", f"broken {i}")
+L.execute("NO_END = true"); chat_add("B", "the game's call throws"); L.execute("step(0.2) u = SPARE.use step(7) NO_END = nil")
+ok(g.u and not g.SPARE.use and g.SPARE.text == "" and V.s.n.stuck == 0 and len(V.s.left) == 0, "13.163, the report: the game's call throws: taken down by hand")
+L.execute("STUCK_LINE, NO_END = true, true"); chat_add("B", "one"); chat_add("B", "two"); L.execute("step(3.6) a = SPARE.text p = PLAIN.text STUCK_LINE, NO_END = nil, nil step(0.3) b = SPARE.text step(7)")
+ok(g.a == "B: one" and g.p == "" and g.b == "B: two" and not g.SPARE.use, "one that will not go: tried again, and no other is drawn over it meanwhile")
+L.execute("SPARE.use, SPARE.text, PLAIN.use, PLAIN.text = false, '', true, 'Welcome to the family, son.'"); chat_add("B", "wait"); L.execute("step(3) a = SPARE.use PLAIN.use, PLAIN.text = false, '' step(0.7) b = SPARE.text")
+ok(g.a is False and g.b == "B: wait", "somebody of the game's speaks: the words wait for it")
+L.execute("PLAIN.use, PLAIN.text = true, 'Son!' step(0.3) a = SPARE.use t = PLAIN.text step(1) PLAIN.use, PLAIN.text = false, '' step(0.8) b = SPARE.text step(7)")
+ok(g.a is False and g.t == "Son!" and g.b == "B: wait" and n.gave_way == 1, "somebody begins to speak: ours gives way, theirs is left alone, ours comes again")
+chat_add("B", "load"); L.execute("step(0.3) CFG.busy.busy = true step(8) u = SPARE.use CFG.busy.busy = false step(0.3)")
+ok(g.u and not g.SPARE.use, "nothing is touched during a load; after it the line goes")
+chat_add("B", "load2"); L.execute("step(0.3) CFG.busy.busy = true step(1) PANEL = panel(501) SPARE, PLAIN = line(0), line(1) CFG.busy.busy = false step(7)")
+ok(len(V.s.left) == 0 and V.s.cur is None and V.s.last_error is None, "a line whose panel went with the level is forgotten without an error")
+words = " ".join("word%02d" % i for i in range(40)); chat_add("B", words)
+L.execute("SEEN, LONG = {}, 0 for _ = 1, 160 do step(0.1) if SPARE.text ~= '' and SEEN[#SEEN] ~= SPARE.text then SEEN[#SEEN + 1] = SPARE.text LONG = math.max(LONG, #SPARE.text) end end")
+ok(g.LONG <= 90 and " ".join(g.SEEN.values()) == "B: " + words, "a long text comes in %d parts of 90 letters at most, no word cut" % len(g.SEEN))
+chat_add("B", "off"); L.execute("step(0.3) HMD = false step(0.3)"); ok(not g.SPARE.use, "the headset off takes the words down")
+L.execute("JOBS = {} CFG.marg = { jobs = JOBS } HMD = true"); chat_add("B", "in turn"); L.execute("step(0.3) a, k = SPARE.use, #JOBS JOBS[1]() b = SPARE.text CFG.marg = nil step(8)")
+ok(g.a is False and g.k == 1 and g.b == "B: in turn", "the game's panel is only touched in the game's own turn, one job at a time")
+L.execute("BREAK = true")
+for i in range(9): chat_add("B", f"broken {i}"); L.execute("step(0.3)")
 L.execute("step(3) BREAK = false")
-ok(V.s.on is False and V.on is True and n.errors == 3, "three errors switch the words off, not the add-on")
-L.execute("CFG.vr.s.on, CFG.vr.s.q = true, {} TR.vrtext_suspect = true c0 = #CRUMBS"); chat_add("B", "y"); L.execute("step(1)")
-ok(V.s.on is False and g.CRUMBS[g.c0] == g.CRUMBS[len(g.CRUMBS)] and len(g.CRUMBS) == g.c0, "the last session ended inside the call: not one call this time")
+ok(V.s.on is False and V.on is True, "errors again and again switch the words off, not the add-on")
+L.execute("CFG.vr.s.on, CFG.vr.s.q = true, {} TR.vrtext_suspect = true"); chat_add("B", "y"); L.execute("step(1)")
+ok(V.s.on is False and not g.SPARE.use, "the last session ended inside the call: not this time")
 ok('tracer.vrtext_suspect = true' in src, "...and re7mp.lua reads that marker")
-L.execute("TR.vrtext_suspect = nil CFG.vr.s.on = true")
+L.execute("TR.vrtext_suspect = nil CFG.vr.s.on = true CFG.vr.s.left = {}")
 
 # ---- the buzzes and F2
 L.execute("BUZZ = {} pstat.remote.downed = true step(2) b1 = #BUZZ step(8) b2 = #BUZZ pstat.remote.downed = false step(1)")
