@@ -21804,7 +21804,7 @@ function P.apply_one(e, now)
             P.n[e.kind == "d" and "applied_drawer" or "applied_switch"] = P.n[e.kind == "d" and "applied_drawer" or "applied_switch"] + 1
             if e.kind == "d" then P.checks[r.key] = { want = e.want, t = now + P.CHECK_S, tries = 0 } end
             if e.kind == "d" and e.want then r.look_in, r.look_by = now + 0.5, "them" end -- (13.54)
-            if e.kind == "s" then P.swings[r.key] = { want = e.want, t = now + P.SWING_S, till = now + P.SWING_TILL_S } end -- (13.67)
+            if e.kind == "s" then P.swings[r.key] = { want = e.want, t = now + (waits ~= "InteractTest_Open1st" and P.swing_logic(r) and 0.1 or P.SWING_S), till = now + P.SWING_TILL_S } end -- (13.67) (13.179: the fridge's flag never moves its door, SEEN 5 times of 5 on 31 Dec, 0.8 s late each time: not waited for)
             P.event(string.format("%s %s: %s here too%s", e.kind == "d" and "drawer" or "switch", r.name, e.want and "opened" or "shut", via))
         else
             P.n.refused = P.n.refused + 1
@@ -45103,7 +45103,8 @@ function H.lens_look(now)
             local d = dof:get_field(n)
             if not d or d:get_field("Enabled") ~= true then return end
             local f = tonumber(d:get_field("FocusDistance"))
-            on[#on + 1] = n .. (f and string.format(" (sharp at %.2f m)", f) or "")
+            local b = n == "GameOverControlData" and tonumber(d:get_field("BlendRate")) -- (13.179)
+            on[#on + 1] = n .. (f and string.format(" (sharp at %.2f m%s)", f, b and string.format(", share %.2f", b) or "") or "")
         end)
     end
     local text = not dof and "no app.DOFController" or #on == 0 and "none on" or table.concat(on, ", ")
@@ -45111,6 +45112,28 @@ function H.lens_look(now)
     if text == L.text and held == L.held then return end
     L.text, L.held = text, held
     H.note(string.format("the lens, %.1f s after Mia's stair throw began (I am %s): %s", now - L.at, held, text))
+end
+-- (13.179, the owner's list: "Joiner's screen shouldn't be blurry for a bit after being thrown out of stairs by Mia") THE GAME OVER'S LENS. SEEN in the files of 31 Dec 02:43 (13.160): the joiner's lens had the game over's
+-- slot on (sharp at -0.01 m, that is everything blurred) before the throw, all through it and to the end of the look; the host's never. The joiner had been through a game over 34 s before (the shared Retry presses Continue
+-- on it), the host had restarted from the pause menu. READ in re7.exe: GameManager.postEffectReset (> DOFController.resetControl) does not switch that slot off, it sets its share (BlendRate) to 0; so a slot that
+-- is on may be harmless. The share was NOT in the file, so that this was the blur is LIKELY, not proven. Now: a share left over in play, two looks in a row, is set to 0 as the game's own reset does, and written down.
+H.LEFT_LENS = { EVERY = 0.5, FOR_S = 90, at = -100, n = 0 }
+function H.lens_left(now)
+    local E = H.LEFT_LENS
+    if now - E.at < E.EVERY then return end
+    E.at = now
+    local ended = CFG.busy and CFG.busy.ended_at
+    if not H.lens and not (ended and now - ended < E.FOR_S) then E.seen = nil return end
+    if CFG.busy and CFG.busy.busy or pstat.downed or CFG.dw and CFG.dw.dead or (pstat.hp or 1) <= 0 or CFG.guard and CFG.guard.cutscene and CFG.guard.cutscene(now) == true then E.seen = nil return end
+    local cam = sdk.get_primary_camera()
+    local dof = cam and cam:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("app.DOFController"))
+    local d = dof and dof:get_field("GameOverControlData")
+    local b = d and d:get_field("Enabled") == true and tonumber(d:get_field("BlendRate")) or 0
+    if b <= 0 then E.seen = nil return end
+    if not E.seen then E.seen = now return end
+    E.seen, E.n = nil, E.n + 1
+    d:set_field("BlendRate", 0.0)
+    if E.n <= 10 then H.note(string.format("the lens: the game over's blur was left on (share %.2f, %s): taken off", b, ended and string.format("%.0f s after a load", now - ended) or "no load yet")) end
 end
 H.PETE_JUMP = { JUMP_M = 0.5, STEP_M = 0.12, MAX = 20, n = 0 }
 function H.pete_jump(now)
@@ -45198,7 +45221,30 @@ function H.kill_step(now) -- (joiner) my own Mia has my player: led to the axe
         local hi = dc:call("getHealthInfo")
         if (tonumber(hi:call("get_health")) or 0) > 1 then hi:call("set_health", 1.0) end
         enemy.grab_part(K.go, "Em2000"):call("setFinishFlag(app.EquipManager)", player_object():call("getComponent(System.Type)", sdk.typeof("app.EquipManager")))
+        if not K.jumped and not T.no_jump then H.kill_jump(K, now) end -- (13.179)
     end)
+end
+-- (13.179, the owner's list: "When axing Mia forces for final blow other player shouldn't redo their punches") STRAIGHT TO THE BLOW. PROVEN by the files of 31 Dec 02:43 (13.160): the joiner was called at the host's
+-- RushFinishAxe and then went through the whole struggle from its start (RushStart) for 5.4 s before the axe. Both halves of the hold (hers and mine) run the same machine (READ: one motfsm,
+-- em2000Chapter1Battle2_KnifeRush), so both are put in RushFinishAxe, as the copies' halves are put in the host's step (CFG.eanim.grab_follow). Once; when it does not take, the old way goes on (the flag is set already), and
+-- KILL_S ends it. A GUESS that the game's own hold takes it in the middle; NOT RUN in a game. Off: H.THROW.no_jump = true.
+function H.kill_jump(K, now)
+    local g = enemy.read_grab({ go = K.go })
+    if not g or not g:find("^Chapter1Battle2_KnifeRush_EM:Rush") or g:find(":RushFinish", 1, true) then return end
+    local halves = {}
+    for i, go in ipairs({ K.go, player_object() }) do
+        local l = go:call("getComponent(System.Type)", sdk.typeof("via.motion.Motion")):call("getLayer", 0)
+        local from = l and l:call("get_Jacked") == true and l:call("get_JackFrom")
+        local f = from and from:call("getComponent(System.Type)", sdk.typeof("via.motion.MotionJackFsm"))
+        if not f or not tostring(from:call("get_Name")):find("^Chapter1Battle2_KnifeRush") then return end -- (mine is not in it yet: looked at again)
+        halves[i] = f
+    end
+    K.jumped = true
+    pcall(tracer.crumb, "house", "straight to the axe")
+    for _, f in ipairs(halves) do f:call(CFG.eanim.SET_STATE, "RushFinishAxe", 0, 0.0, 6.0, 2, 0) end
+    pcall(tracer.crumb, "clean", "straight to the axe returned")
+    H.bump("axe_jumps")
+    H.note(string.format("the axe kill: straight to the blow, from %s, %.1f s after she took hold", g, now - (K.mine_at or now)))
 end
 function H.throw_feet() return give.player_pose(player_object()) end
 function H.throw_here(x, y, z, k) -- both games: my own Mia throws my own player (k: 13.9999, one of THROW.KINDS)
@@ -46031,6 +46077,7 @@ function H.update(now)
     end
     if now - (H.pete_at or -100) >= 0.1 then H.pete_at = now H.pete(now) pcall(H.pete_jump, now) end
     if H.lens then pcall(H.lens_look, now) end -- (13.159)
+    pcall(H.lens_left, now) -- (13.179)
     for i = #H.due, 1, -1 do
         if now >= H.due[i].at then local d = table.remove(H.due, i) H.job(d.what, d.fn) end
     end
@@ -46249,12 +46296,33 @@ end
 -- (one of its working steps, told by the joiner: he set it off, whatever my own look at his place said)
 function K.told(list, now)
     local u = K.SPOTS[2]
+    if state.role == "host" and now - (K.why_at or -100) > 5 then pcall(K.why, u, list, now) end -- (13.179)
     for _ = 1, #list do
         local e = table.remove(list, 1)
         K.n.wall_steps_dropped = (K.n.wall_steps_dropped or 0) + 1
         if state.role == "host" and u.busy[e.to] and not tostring(e.to):find("Off$") and not u.run and now - e.at < 3 and now - (u.tried or -100) >= K.AGAIN_S and CFG.jackdo.flag(u.flag) == false and K.jack(u.him) then K.start(u, now) end
     end
     return false
+end
+-- (13.179) ONLY WRITTEN DOWN. The joiner's own script took Jack away for the wall three times on 31 Dec 02:43 (13.160; 4233, 4250, 4268) and the host's never began (no count, no line). Why is NOT KNOWN: the host says now
+-- where his Jack was and what stood in the way.
+function K.why(u, list, now)
+    local worked = nil
+    for _, e in ipairs(list) do if e.to == "JackActiveOff" or e.to == "JackMove" or e.to == "JackAppear" or e.to == "WallBreak" then worked = e.to end end
+    if not worked then return end
+    K.why_at = now
+    local at = {}
+    for _, r in ipairs(enemy.roots or {}) do
+        if type(r) == "table" and r.go and tostring(r.name):match("^[Ee]m3000") then
+            local ok, t = pcall(function()
+                local p = r.go:call("get_Transform"):call("get_Position")
+                return string.format("%s at %.1f, %.1f, %.1f, on %s, drawn %s, hold %s", tostring(r.name), p.x, p.y, p.z, tostring(r.go:call("get_Update")), tostring(r.go:call("get_DrawSelf")), tostring(enemy.read_grab(r)))
+            end)
+            at[#at + 1] = ok and t or tostring(r.name) .. " unreadable"
+        end
+    end
+    local rp = state.render_pos or (state.remote and state.remote.pos) or {}
+    K.note(string.format("the joiner's wall script went to %s: running here %s, broken %s, they are at %.1f, %.1f; %s", worked, tostring(u.run ~= nil), tostring(CFG.jackdo.flag(u.flag)), rp.x or 0, rp.z or 0, #at > 0 and table.concat(at, " | ") or "no Jack here"))
 end
 function K.report() return { counts = K.n, lines = K.lines } end
 end
@@ -47437,6 +47505,29 @@ function GS.begin(r)
     end)
     GS.wake(r)
 end
+-- (13.179, the owner's list: "Jack doesn't consistently spawn correctly in hallway when joiner activates") HE CAME OUT IN THE WRONG PLACE. PROVEN by the host's file of 31 Dec 02:43 (13.160): both times the joiner set
+-- him off, mine was put in ActiveOn and he was switched on where the level keeps him (8.9, 7.9); set off by the host himself he came out at 7.4, 10.8. READ in the level's file: the step before it, Move, takes him to
+-- the corner (MovePosition, JackPosition), and it was left out. From there he walked on the spot at 8.4, 10.0 for 13 s, the joiner 2.8 m away, until they hit Retry; that the place was why is LIKELY. Now the whole
+-- script runs from Move, by itself (SEEN in the same file with 50_JackEncounter: put in the step it waited in, it went on alone). Still in Move after 4 s: the old way, ActiveOn. NOT RUN in a game.
+GS.CORNER, GS.CORNER_S = "200_Jack_Start_StayCornerOfPassage", 4
+function GS.corner(key, r, list, now)
+    local cur = GS.state(r.fsm)
+    if cur ~= "Move" then -- under way or over here: nothing of theirs is needed
+        for _ = 1, #list do table.remove(list, 1) end
+        r.corner_at = nil
+        return false
+    end
+    if r.corner_at and now - r.corner_at < GS.CORNER_S then return false end -- (their steps wait in the list until he is out)
+    local to = r.corner_at and "ActiveOn" or "Move"
+    if to == "Move" then GS.begin_if(r.name, cur, r) end
+    local ok = GS.put(r.fsm, to)
+    if to == "ActiveOn" then for _ = 1, #list do table.remove(list, 1) end end
+    r.corner_at = to == "Move" and now or nil
+    r.forced_to, r.forced_at, r.follow_until = to, now, now + GS.FOLLOW_S
+    GS.n.corner = (GS.n.corner or 0) + 1
+    GS.note(string.format("%s: the other player set Jack off: mine %s%s", key, to == "Move" and "runs from its first step, which takes him to the corner" or "stayed in Move: he is switched on where he stands", ok and "" or " (failed)"))
+    return true
+end
 function GS.begin_if(nm, cur, r) if GS.WAITS[nm] == cur then pcall(GS.begin, r) GS.n.begun = (GS.n.begun or 0) + 1 end end
 function GS.run_on(name)
     for _, u in ipairs(GS.RUN_ON) do if tostring(name):match(u.pat) then return u end end
@@ -48001,6 +48092,11 @@ function GS.branch_follow(key, r, from, st, now)
     if tostring(r.name):find("JackGrabLoopStart", 1, true) or GS.scene_door(r.name) then return false end
     if r.name == "800_2ndBattle_EventStart_ADE_Event_Obj" then return false end -- (13.9995) one straight line: both walking in together would start the scene twice or cut it, see GS.VIA_STEP
     if r.name == "800_ShutterOpen_Out" then return false end -- (13.97) one straight line too: its steps are the press's own, see CFG.house.shutter
+    -- (13.179) A STEP FURTHER ON IS NOT ANOTHER WAY OUT. The look misses steps of one frame, so the other game's "from" and "to" need not be neighbours. PROVEN by both files of 31 Dec 02:43 (13.160): the host's own wall break
+    -- was pulled out of JackAppear into CheckFlag (4149.6; its steps are not shared since 13.159, this way in was forgotten), the joiner's was put in JackMove; the start of the garage fight lost JackMove, which puts Jack
+    -- in place (twice); under the floor Jack's EmThinkSet was cut off by the empty StateEnd. So: not these scripts, each one straight line, and never into an end.
+    if tostring(r.name):match("^%d+_Jack_?WallBreak") or r.name == GS.CORNER or r.name == "900_DaveDead_ADE_Event_Obj" or r.name == "400_Jack_ActiveOffAIOff_EhtanUnderFloorIn" then return false end
+    if t and tostring(t.to):match("End$") then return false end
     if not t or t.used or t.to == st or st:match("End$") or os.clock() - t.at > GS.BRANCH_S then return false end
     -- (13.178, the owner: "It's locked from other side text for doors should not show up for both players") THE HOLE LEFT BY 13.82: SEEN 29 Dec 00:00:17, the joiner tried the insects' door 1 s after the host, "mine went
     -- InteractTest_Lock -> Message, the other game had gone InteractTest_Lock -> CheckDoor_Lock: mine put on theirs", and read the text a second time. The other way round my text was cut off.
@@ -48028,6 +48124,7 @@ function GS.serve(key, list, now)
     if GS.scene_door(nm) then return GS.serve_scene(key, r, list, now) end -- (12.154)
     if nm == "800_ShutterOpen_Out" then return CFG.house.shutter(key, r, list, now) end -- (13.97)
     if nm:match("^%d+_Jack_?WallBreak") then return CFG.jbreak.told(list, now) end -- (13.159)
+    if nm == GS.CORNER and #list > 0 then return GS.corner(key, r, list, now) end -- (13.179)
     if nm == "300_JackCutLeg" and CFG.legv then -- (13.9999) the joiner set the leg scene off: it is theirs
         local okl, took = pcall(CFG.legv.heard, key, r, list, now)
         if okl and took ~= nil then return took end
@@ -56023,7 +56120,15 @@ function W.car_hands(now)
     if not (S and S.claim and S.car and S.car.comp and S.jack_name and W.in_car(S.jack_name)) then return end
     if not (S.puppet and S.claim.by == "peer") and not (S.claim.by == "me" and W.CAR_MINE[S.local_r and S.local_r.state or ""]) then return end
     local go = S.car.comp:get_field("Enemy")
-    for _, it in ipairs(go and W.list({ name = S.jack_name, go = go }) or {}) do
+    local got = go and W.list({ name = S.jack_name, go = go }) or {}
+    local st = tostring(S.claim.by == "me" and S.local_r.state or (S.remote or {}).state) -- (13.179) the host's file of 31 Dec 02:43 (13.160) says nothing of the axe between the hijack (4683.7) and the crash (4708.2): written down now
+    if W.car_said ~= st then
+        W.car_said = st
+        local has = {}
+        for _, it in ipairs(got) do has[#has + 1] = it.name .. (it.drawn and "+" or "-") .. (it.attached and "@" or it.away and "^" or "") end
+        W.note(string.format("%s in the car (%s): %s", S.jack_name, st, go == nil and "the car has no Jack" or table.concat(has, ",")))
+    end
+    for _, it in ipairs(got) do
         if it.drawn and not it.away and pcall(function() it.go:call("set_DrawSelf", false) end) then
             W.n.hidden = W.n.hidden + 1
             W.note(string.format("%s: hid %s (he is in the car)", S.jack_name, it.name))
@@ -65302,6 +65407,15 @@ function CFG.eanim.grab_half(rec, go, gname)
     if gname:sub(1, 1) == "@" then -- (12.153) an object of the scene, see enemy.read_scene_jack
         local sc = CFG.door.get(scene_object(), "findGameObject(System.String)", (gname:sub(2):gsub("~", " ")))
         local f = sc and CFG.door.get(sc, "getComponent(System.Type)", sdk.typeof("via.motion.MotionJackFsm"))
+        -- (13.179, the owner's list: "Jack's breaking table animation doesn't play for joiner") TWO OBJECTS OF ONE NAME. PROVEN: the joiner's file of 31 Dec 02:43 says at both tables "the host's grab
+        -- @em3000_DestroyTable_EM is not on this body"; READ in the level's file (3268): em3000_DestroyTable_EM has a child of the same name; that the search gives the outer one, which has no move, is LIKELY (at the first table everything else was in place). NOT RUN in a game. No other
+        -- of his moves is built like that (all level files looked through). So the one inside is asked as well.
+        if sc and not f then
+            local inner = CFG.gsync.child(sc, (gname:sub(2):gsub("~", " ")))
+            local ig = inner and CFG.door.get(inner, "get_GameObject")
+            f = ig and CFG.door.get(ig, "getComponent(System.Type)", sdk.typeof("via.motion.MotionJackFsm"))
+            if f then sc = ig end
+        end
         -- (13.9999) "not there" is not remembered: an object of the level can come in a moment later (its room still loading), and his whole move was then left out for good on this body
         rec.halves[gname] = f and { go = sc, f = f } or nil
         return rec.halves[gname]
