@@ -1,5 +1,10 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 31 Dec, Claude H: 13.177, 21: the saw's noise after a reset. NOT released. NOT RUN IN A GAME
+- **"the saw noise is still going for both people when the table reset"** (alpha 109, game 3 to 4). READ: the motor loops until it is told to stop, which the game does in `CardGameObjectSawMachine.endGame` or `setSawRotateStop`; `V.next_game` only put the arm back and hid the machine. `V.saw_quiet`: `endGame` at 0, 1, 3 and 6 s after the next trap is laid (the scene that takes a man holds the saw at first), then `stopAll` on the sounds of saw and counter, before the machine is switched off at 8 s. Test `tools/lua_13177.py`.
+- The match of 109 went once round all three traps and into game 4, 8 verdicts the same in both.
+- **Read next time:** "the saw is off, its sounds stopped", `counts.saw_quiet`.
+
 ## 31 Dec, Claude H: 13.176, 21: the saw's counter. = v0.13 alpha 112. NOT RUN IN A GAME
 - **"saw counter didnt spawn in for me"** (the joiner, alpha 109; the host had it). READ: `CardGameObjectSawMachine.doLateUpdate` carries the counter along only when its field `sawGauge` holds it. SEEN in the log: "sawGauge shown" before "sawMachine shown", in the order of `pairs()`, another one in each game. LIKELY the counter woke before the saw and was never tied to it; its state at the table was not recorded. Now: the saw first, the link looked at every half second and made when missing, its mesh switched on when off. Test `tools/lua_13176.py`.
 - The match of 109 went through all three traps in the default order (fingers, electricity, saw), 6 rounds with the same verdict in both, 1 : 1.

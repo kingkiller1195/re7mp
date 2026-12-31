@@ -14,7 +14,8 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 - 13.174 = v0.13 alpha 110, with 13.173 (the owner said to release it): no scene of the other table is taken in 21; the other player's Retry restarts nothing while I am in a menu (endless loading).
 - 13.175 = v0.13 alpha 111 (the owner said to release it): 21, the opponent's character (it never sat down in 109 and 110), trump cards that find no free slot are kept.
 - 13.176 = v0.13 alpha 112 (the owner said to release it): 21, the saw's counter is tied to the saw.
-- Next free: 13.177, alpha 113 (ask), launcher message 65015. Script message kinds: 101, 103, 104 are free.
+- 13.177 NOT released: 21, the saw's noise stops at a reset.
+- Next free: 13.178, alpha 113 (ask), launcher message 65015. Script message kinds: 101, 103, 104 are free.
 
 ### 31 Dec, Claude H: 13.168 = v0.13 alpha 108 (the owner said to release it and playtests it): 21, the table's buttons no longer cross over as story flags. NOT RUN IN A GAME. START HERE
 - HANDOFF_NOTES, 13.168. **Next:** a 21 match on alpha 108 with the files of BOTH; alpha 107 still has this fault.
