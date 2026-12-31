@@ -4726,6 +4726,7 @@ function remove_world_item(id, name, x, y, z)
         -- The key is removed as an item MACHINE_LATER_S after, when the oil has run.
         items.machine_later = items.machine_later or {}
         items.machine_later[#items.machine_later + 1] = { id = id, name = name, x = x, y = y, z = z, at = os.clock() + (items.MACHINE_LATER_S or 5) }
+        CFG.bday.key_hid = nil -- (13.159: they have it)
         pcall(items.hide_now, name, x, y, z)
         item_note(string.format("%s took %s: its own machine runs here, the item goes in %d s", state.remote_name or CFG.DEFAULT_NAME, id, items.MACHINE_LATER_S or 5))
         return
@@ -20232,7 +20233,11 @@ function X.apply_one(e, now)
     local r = X.tracked[e.key]
     local lp = state.local_pos
     local forced = X.force_name(e.key)
-    if (forced or X.bring_name(e.key)) and (X.mine_pressed or {})[e.key] == nil and (e.moves or 0) < 3 and now >= (e.move_at or 0) then -- (12.154) not near it (or its room is not loaded here): to the other player first
+    -- (13.159, 31 Dec, the owner's list: "Inconsistent force on the snake key") A PRESS FROM BEFORE A LOAD IS NOT MINE ANY MORE. READ here: mine_pressed was never emptied, so whoever had taken the key once and then
+    -- went through a Retry or loaded a save was not brought the next time the other one took it first. Not seen in a report: likely one of the causes, not proven.
+    local did = (X.mine_pressed or {})[e.key]
+    if did and did < (CFG.busy and CFG.busy.ended_at or -100) then did = nil end
+    if (forced or X.bring_name(e.key)) and did == nil and (e.moves or 0) < 3 and now >= (e.move_at or 0) then -- (12.154) not near it (or its room is not loaded here): to the other player first
         local cnt0 = r and X.count_of(r.c)
         if X.not_there(e.key, lp) and not (cnt0 and cnt0 >= e.n) then -- (13.97) with the height
             -- (13.99999, 27 Dec, the owner: "Inconsistent force on the snake key") A MOVE THAT WAS REFUSED IS NO TRY: just after a load, just moved, down: three of those in 6 s and the player was never brought
@@ -24707,7 +24712,33 @@ end
 -- (13.97, 25 Dec, the owner: "Happy birthday teleport to player that put candle on cake") WHOEVER IS ELSEWHERE IS BROUGHT TO THE CAKE. READ in the level's files: when the cake burns, 1070_WallOn puts the
 -- secret door's wall back (sm1801, object and collision on), so one who was still in the other rooms was shut out of the end of it. Never out of a scene or a menu (CFG.tp.why_not says when); given up after BRING_S. NOT RUN in a game.
 CFG.bday.BRING_S, CFG.bday.BRING_M = 20, 3
+-- (13.159, 31 Dec, the owner's list: "Happy birthday fix for players who aren't in the room when the candle is placed?") ONE WHO IS FAR OFF WAS NOT BROUGHT. READ here: the way to the cake began only once their candle
+-- had been set on MY cake, and that waits (I.apply_one) while the room is not loaded here or its machines stand still: the very players it was made for. The story flag of the candle comes whatever is loaded. It counts
+-- when it is seen to COME ON while the other player stands at the cake and I do not (so nothing after a load, and not for my own candle), and the cake has not burst yet. Their candle, still waiting, is set as soon as I
+-- am there. No new force: the same move, the same rules. NOT TRIED in a game.
+CFG.bday.CAKE, CFG.bday.CAKE_M = { x = 41.0, z = 30.1 }, 4
+CFG.bday.CAKE_FLAGS = { { "FF040_Main_CandleSetCake", "FF040_Main_BurstCakeEvent" }, { "c03_4_Main_PazzleRoom_CandleSetCake", "c03_4_Main_PazzleRoom_BurstCakeEvent" } }
+function CFG.bday.far_from_cake(now)
+    local P = CFG.bday
+    if now - (P.cake_look or -100) < 0.5 then return end
+    P.cake_look = now
+    local a, q = state.local_pos, state.remote and state.remote.pos
+    local function at(p) return p ~= nil and tonumber(p.x) ~= nil and (p.x - P.CAKE.x) ^ 2 + (p.z - P.CAKE.z) ^ 2 <= P.CAKE_M ^ 2 end
+    if not peer_present(now) or not at(q) then P.cake_off = nil return end
+    local off = {}
+    for i, f in ipairs(P.CAKE_FLAGS) do
+        local v = CFG.jackdo.flag(f[1])
+        if v == false then off[i] = true
+        elseif v == true and (P.cake_off or {})[i] and not at(a) and not P.bring and not P.cake and CFG.jackdo.flag(f[2]) ~= true then
+            P.n.bring_by_flag = (P.n.bring_by_flag or 0) + 1
+            P.note("the candle is on the cake (story flag) and I am not there")
+            P.bring = { at = now }
+        end
+    end
+    P.cake_off = off
+end
 function CFG.bday.bring_tick(now)
+    CFG.bday.far_from_cake(now)
     local P, b = CFG.bday, CFG.bday.bring
     if not b then return end
     if now - b.at > P.BRING_S then P.bring = nil return end
@@ -24747,7 +24778,27 @@ function CFG.bday.key_theirs()
     local P = CFG.bday
     P.pass({ "1040_Oil_More", "200_Oil_More" }, "newstateD148C5E6", "newstateEC58F1BD")
     P.key_at, P.key_why = os.clock() + 3, "it is the other player's"
+    P.key_gone()
 end
+-- (13.159, 31 Dec, the owner's list: "Winding key should disappear after the winding animation (doesn't do it fast enough)") GONE AS ITS MOVE ENDS. 13.99999 hid it when the word came that they HAVE it. MEASURED in the
+-- 27 Dec 02:40 pair: the move ended at 992.0 (they look at it in their hand from then on), that word came at 993.0. Its picture goes at the end of the move now. If no such word follows in KEY_BACK_S (they put it back,
+-- a lost message) it is shown again. NOT TRIED in a game.
+CFG.bday.KEY_BACK_S = 20
+function CFG.bday.key_picture(on)
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+        local function set(t, depth)
+            while t ~= nil do
+                local m = t:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("via.render.Mesh"))
+                if m then m:call("set_Enabled", on) end
+                if depth < 3 then set(t:call("get_Child"), depth + 1) end
+                t = depth > 0 and t:call("get_Next") or nil
+            end
+        end
+        local go = scene_object():call("findGameObject(System.String)", "sm1810_CoilSpring_DetailSearchItem")
+        if go then set(go:call("get_Transform"), 0) end
+    end
+end
+function CFG.bday.key_gone() CFG.bday.key_hid = os.clock() CFG.bday.key_picture(false) end
 -- (13.93) the key that the other player turns out of the barrel: its motion plays here and stops shortly before its end, where the game's next step would hand me one. Alone again: it goes on, the key is mine
 CFG.bday.ROT_HOLD_FRAMES = 6
 function CFG.bday.rot_tick(now)
@@ -24770,6 +24821,11 @@ end
 function CFG.bday.key_tick(now)
     pcall(CFG.bday.rot_tick, now)
     local P = CFG.bday
+    if P.key_hid and now - P.key_hid > P.KEY_BACK_S then -- (13.159)
+        P.key_hid = nil
+        P.key_picture(true)
+        P.note("the winding key: they did not take it after all, it is shown again")
+    end
     if not P.key_at or now < P.key_at then return end
     P.key_at = nil
     local n, readable = items.have_count("SpringCoil")
@@ -25292,7 +25348,7 @@ function CFG.bday.update(now)
     local P = CFG.bday
     if not P.on or now - P.at < P.EVERY then return end
     P.at = now
-    if CFG.busy and CFG.busy.busy then P.arms, P.theirs_arms, P.skips, P.cake, P.bomb, P.wall, P.key_at, P.bring = nil, {}, {}, nil, nil, nil, nil, nil P.rain_forget() P.marked, P.clown_for, P.clown_snap, P.clown_snap_at = nil, nil, nil, nil
+    if CFG.busy and CFG.busy.busy then P.arms, P.theirs_arms, P.skips, P.cake, P.bomb, P.wall, P.key_at, P.bring = nil, {}, {}, nil, nil, nil, nil, nil P.key_hid, P.cake_off = nil, nil P.rain_forget() P.marked, P.clown_for, P.clown_snap, P.clown_snap_at = nil, nil, nil, nil
         if not P.pad.loading then P.pad.loading = true P.pad_forget() end -- (13.68: what is heard during the load is kept)
         return
     end
@@ -45121,7 +45177,11 @@ end
 -- by a word ("key", "lock", "door") and are about the player who sets them off, by the level's files:
 --   the save points (50_AutoSave_Loft_CardKey, _Snakekeygo, _Tika_Card_Key): one player's step would end the other's before it had saved; like 400_Activate_Autosave_kaidanSasorigo they stay with their player
 --   the ship's doors that shut behind whoever has walked in (TriggerIn -> SetDoorState / FsmStateSet): set in the other game they shut the door in the face of the one still outside
-GS.OWN = { ["25_EntranceDoorClose"] = true, ["300_VideoRoomLock"] = true, ["200_ValveDoorClosed"] = true }
+-- (13.159, 31 Dec, the owner's list: "Happy birthday fix for inventory items?") THE TRAP ROOM'S DOOR ASKS FOR AN EMPTY BAG, and both scripts for it ask THIS game's own player (CheckInventoryEmpty, _IsTargetActivePlayer):
+-- 1000_BoxEmpty_DoorOpen opens the door for an empty bag and shuts it again when its player comes to it with something in it; 1000_PazzleDoorUnLock_FFS shows "leave your things" to whoever tries the door. They came
+-- in by the word "door", so the one with the full bag and the one with the empty one pulled each other's about. PROVEN in the 27 Dec 02:40 pair: the host's check gave its own answer and was put on "open the door"
+-- because the joiner's had gone that way 36 s before (2569.1); in the 23 Dec 23:30 pair the text's steps were set in the other game. That this is what the owner meant is a guess. NOT TRIED in a game.
+GS.OWN = { ["25_EntranceDoorClose"] = true, ["300_VideoRoomLock"] = true, ["200_ValveDoorClosed"] = true, ["1000_BoxEmpty_DoorOpen"] = true, ["1000_PazzleDoorUnLock_FFS"] = true }
 function GS.own(name) return GS.OWN[tostring(name)] == true or tostring(name):lower():find("autosave", 1, true) ~= nil end
 function GS.left_out(name, parent)
     if GS.SKIP_NAMES and GS.SKIP_NAMES[tostring(name)] then return "left to the button press (12.126)" end
@@ -45800,6 +45860,11 @@ GS.RUN_ON = {
     -- the teddy bear: looked at, it is torn and sheds the mold. No step of it moves a player; its last step takes the prompt off
     { pat = "^sm1402_CushionDoll01A_DetailSearch$", enter = { OBJ_Change_Wait = true, OBJ_Change_After = true, EFF_Start = true, EndState = true }, set = "OBJ_Change_Wait", only = { InteractTest = true }, in_scene = true,
         wait_s = 3600, keep_s = 3600, what = "looked at the teddy bear", done = { OBJ_Change_Wait = true, OBJ_Change_After = true, EFF_Start = true, EndState = true } },
+    -- (13.159, 31 Dec, the owner's list: "Happy birthday song sync for candle holder") THE BIRTHDAY SONG STARTS WHERE A PLAYER WALKS IN. READ in the level's files: 400_BDsongBGM_ON (the tape) and 1060_BDsongBGM_ON
+    -- (Ethan) wait for their OWN player at a trigger, once the candle has been lit, and play the song; both were left out here ("bgm"), so only the one who carried the candle to the cake heard it. Same script and same way as
+    -- the piano above. The song is ended by the cake's own script, which runs in both games. Not while its step of the story is still off here (get_Update): it would be lost. NOT TRIED in a game.
+    { pat = "^%d+_BDsongBGM_ON$", enter = { StateEnd = true }, set = "newstate7CAC35A7", only = { newstate7CAC35A7 = true }, in_scene = true, wait_s = 120, what = "set off the birthday song",
+        busy = function(r) return r.go:call("get_Update") ~= true end, before = function(r) GS.wake(r) end, done = { StateEnd = true } },
     -- (13.65, 23 Dec) the birthday room's shower: only here so that its machine is known; none of its steps is told (see CFG.bday.rain)
     { pat = "^sm1807_Shower01A_OutWater$", enter = {}, set = {}, what = "is at the shower", done = {} },
 }
