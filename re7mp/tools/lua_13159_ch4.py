@@ -29,12 +29,12 @@ L.execute('UP = true NOW = 101 a = GS.serve_run("k", r, l, NOW, U)'); ok(L.eval(
 L.execute('r = R("StateEnd") l = { { at = NOW, from = "newstate7CAC35A7", to = "StateEnd" } } a = GS.serve_run("k", r, l, NOW, U)'); ok(L.eval("a == false and r.fsm.put == nil and #l == 0"), "it has played here already: not a second time")
 # --- a forced press: my own from before a load does not count
 body = cut("    local did = (X.mine_pressed or {})[e.key]", "    if (forced or X.bring_name")
-L = LuaRuntime(); L.execute(BASE); L.execute("X = {} function f(e) " + body + " return did end")
+L = LuaRuntime(); L.execute(BASE); L.execute("X = { ride_name = function() return false end } function f(e) local ride = false " + body + " return did end")
 ok(L.eval('f({ key = "a" })') is None, "never pressed: brought")
 L.execute("X.mine_pressed = { a = 50 }"); ok(L.eval('f({ key = "a" })') == 50, "pressed in this world, no load yet: left alone")
 L.execute("CFG.busy.ended_at = 40"); ok(L.eval('f({ key = "a" })') == 50, "pressed after the load: left alone")
 L.execute("CFG.busy.ended_at = 60"); ok(L.eval('f({ key = "a" })') is None, "pressed before the load: brought again")
-ok(src.count("X.bring_name(e.key)) and did == nil and") == 1, "and that is what the move asks")
+ok(src.count("X.bring_name(e.key)) and not in_cage and did == nil and") == 1, "and that is what the move asks")
 # --- the winding key's picture
 L = LuaRuntime(); L.execute(BASE + ''' M = { on = true } M.call = function(_, _, v) M.on = v end items = { have_count = function() return 0, true end }
  GO = {} T = { call = function(_, w) if w == "get_GameObject" then return GO end return nil end } GO.call = function(_, w) if w == "get_Transform" then return T end return M end
