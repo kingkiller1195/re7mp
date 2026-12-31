@@ -37,7 +37,7 @@ def table():
  CFG = { vs21 = { on = true, CHAPTER = 30, say = function(t) SAID = t end }, busy = {}, story = { my_chapter = function() return 30 end }, real = { model = "Pl2000" }, ids = { family = function(m) return m:lower() end },
   who = { applied = "mia", entry = function(k) return ({ mia = { label = "Mia", models = { "Pl2000" } }, jack = { label = "Jack", models = { "Em3000" }, files = true } })[k] end },
   load = { KNOWN = { em3000 = { body = "jack.mesh" } }, entry = function() return { body = "mia.mesh", parts = { "mia_head.mesh", "mia_hand.mesh" } } end, part = function(p) return { material = {}, holder = {}, path = p } end },
-  body = { create = function(n) local o = thing(n, true) MADE[#MADE + 1] = o return o end, give_resource = function() return true end, part_ready = function() return READY end, shared_joints = function() return JOINTS end },
+  body = { create = function(n) local o = thing(n, true) MADE[#MADE + 1] = o return o end, give_resource = function() return true end, part_ready = function() return READY end, shared_joints = function() return JOINTS, 158 end },
   myself = { leave = function(k) k.go.draw = false k.go.par = nil PARKED = PARKED + 1 end, no_extras = function() end } }
  A, IA = man("Em9803") B, IB = man("Em9804") B.draw = false IKS = { IA, IB } NOW = 0 function go(s) for _ = 1, s * 4 do NOW = NOW + 0.25 CFG.foe21.tick(NOW) end end
  function on(m) local n = 0 for _, o in ipairs(MADE) do if o.draw and o.par == m and o.same then n = n + 1 end end return n end''')

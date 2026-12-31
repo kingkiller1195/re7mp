@@ -1,5 +1,12 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 31 Dec, Claude H: 13.175, 21: trump cards that do not arrive, the opponent's character. Pushed, NOT released. NOT RUN IN A GAME
+From the joiner's running match on alpha 109 (06:50 to 06:57). Test `tools/lua_13175.py`.
+- **CONFIRMED on 109:** two whole rounds with many trump cards, `same_verdicts` 2, a cut finger and a game won, on to game 2 (electricity), 10 shuffles in step; no freeze.
+- **The opponent's character never sat down** PROVEN, my fault in 13.171: `CFG.body.shared_joints` answers with two numbers and `tonumber` took the second for a base ("bad argument #1 to 'tonumber'"). Twice, then the files counted as bad. The test's stand-in answered with one; now with two, and the old code fails it.
+- **"trump cards show but dont appear in dabombs inventory"** (the host). READ: the game puts a dealt card into the player's inventory only when a slot is free, else it is dealt to the eye and thrown away; a second card that comes while one waits (an explanation is open) takes its place. LIKELY the first, his file is missing. `V.follow_cards`: a card that did not arrive is kept (8 at the most) and given again when a slot is free; it is said on the screen.
+- **Read next time, in the HOST's file:** `real_21.free_slots`, `cards_waiting`, `counts.cards_in` / `cards_lost`, the lines "did not arrive (t.., free slots n)". Free slots above 0 there = another cause.
+
 ## 31 Dec, Claude H: 13.174, the other player's Retry while I am in a menu. In v0.13 alpha 110. NOT RUN IN A GAME
 - **"when dabomb retries while im in the banned footage menu then it will put me into an infinite loading scene"** PROVEN (joiner's log, alpha 108): table left at 06:45:28, the friend's Retry at 06:45:35.7, `requestRestart` called in the menu, "a load has lasted 40 s (held by IsSceneLoading)". The shared retry never asked whether there is a game to restart. `R.no_game()`: title, or no player object for 3 s (looked again, so a scene without a player for a moment still restarts). For Retry, the story's Retry and Continue, also when the message was kept over a load. Test `tools/lua_13174.py`.
 - **Read next time:** health retry `in_no_game`, "I am in no game just now".
