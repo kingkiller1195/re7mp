@@ -33,7 +33,7 @@ Vector3f = { new = function() return {} end } Quaternion = Vector3f sdk = { type
 L = lupa.LuaRuntime(unpack_returned_tuples=True)
 L.execute(OBJ + '''T = 0 LOAD = false PL = object("Pl0000") SKIN = object("skin") PL.comp = { get_field = function(_, f) return f == "UpperBodyMesh" and SKIN or nil end } function player_object() return PL end
 CFG = { body = { part_ready = function() return true end, shared_joints = function() return 156 end }, who = {} }
-CFG.myself = { vr = {}, n = { made = 0, shown = 0, back = 0, errors = 0 }, warm = { x = true }, bad = {}, off = {}, more = {}, WAIT_S = 12, WARM_S = 3, BAD_MAX = 2 } S = CFG.myself''')
+CFG.myself = { vr = {}, layer = function() end, n = { made = 0, shown = 0, back = 0, errors = 0 }, warm = { x = true }, bad = {}, off = {}, more = {}, WAIT_S = 12, WARM_S = 3, BAD_MAX = 2 } S = CFG.myself''')
 L.execute("local S = CFG.myself\n" + cut("function S.parts(player)", "function S.piece(b, path, name)") + cut("function S.step(now)", "function S.tick(now)"))
 L.execute('''MADE = 0 function S.make(path, now) MADE = MADE + 1 local g = object("re7mp_me") S.b = { path = path, at = now, all = { { go = g, xf = g, mc = g } }, go = g, xf = g, mc = g } S.n.made = S.n.made + 1 end
 function S.want() if LOAD then return nil, "a load", true end if NOBODY then return nil, "nobody chosen" end return "x", "shown" end

@@ -655,7 +655,7 @@ end
 -- where I am, I see where they are); held GO_S = go to them (F4); watching after a death = the camera to them (G); with the question "join the tape?" on screen a short pull = yes, held = no.
 -- (13.60) THE LEFT STICK PRESSED IN and held STUCK_S, hand up as before = F2, "both stuck: back to the last checkpoint": asks, agrees to their question, or takes mine back, as the key does.
 -- (Reviving is the grip on them, above; a healing item next to them works with REFramework's own gesture. Typing a chat message still needs the keyboard.)
-V.call = { UP_M = 0.10, UP_S = 0.35, GO_S = 2.0, STUCK_S = 3.0, stuck_since = nil, stuck_done = false, since = nil, open = false, trig = nil, used = false, wait = false, told = false }
+V.call = { UP_M = 0.10, UP_S = 0.35, GO_S = 2.0, STUCK_S = 3.0, inputs = {}, stuck_since = nil, stuck_done = false, since = nil, open = false, trig = nil, used = false, wait = false, told = false }
 
 function V.headset()
     if not V.on or vrmod == nil then return false end
@@ -730,23 +730,69 @@ function V.boss_words(rows, now)
     end
 end
 
-function V.call_words(long)
-    local who = tostring(state.remote_name or "the other player")
-    if V.question() then return "Left trigger: YES, join the tape", "Hold it: no" end
-    if CFG.dw and CFG.dw.dead then return "Left trigger: go to " .. who, nil end
-    return "Left trigger: show where we are", "Hold it 2 s: go to " .. who
+-- (13.164, 31 Dec, the owner: "the teleport doesnt work and the show other player function doesnt work", "the options menu doesnt show and work in vr so it should be an a or b") PROVEN by the 04:12 report: the hand's menu was
+-- opened 8 times and not one pull of the left trigger came (calls_opened 8, calls_done 0; F9's finder "Not used yet"; F4 from the keyboard worked). Why the trigger does not come with the grip held is not known. Now the right
+-- hand's A and B: A = go to them, B = where are they. The trigger still counts where it comes. Meanwhile the two buttons are kept from the game (V.keep_buttons).
+function V.asking() -- a question of the mod's stands: A and B belong to it (CFG.ask)
+    local J, T, F, C, U = CFG.tapejoin, CFG.tvask, CFG.vsync, CFG.cutskip, CFG.stuck
+    return V.question() ~= nil or T ~= nil and T.q ~= nil and T.q.answer == nil or F ~= nil and F.mine ~= nil and F.mine ~= false and not F.my_vote or C ~= nil and C.ask == true and not C.my_vote or U ~= nil and U.theirs ~= nil
 end
-
-function V.call_do(long, now)
-    local T = V.question()
+function V.call_words()
+    local who = tostring(state.remote_name or "the other player")
+    if V.asking() then return "Hold A: yes. Hold B: no" end
+    if CFG.dw and CFG.dw.dead then return "A: the camera goes to " .. who end
+    return "A: go to " .. who .. ". B: where is " .. who .. "? Left stick in: last checkpoint"
+end
+function V.call_do(go, now)
     local what
-    if T then what = long and "answered no" or "answered yes" pcall(T.answer, not long, now)
-    elseif CFG.dw and CFG.dw.dead then if long then return end what = "the camera went to them" pcall(CFG.dw.go_to_friend)
-    elseif long then what = "go to them (F4)" if CFG.tp and CFG.tp.go then pcall(CFG.tp.go, now, "VR") end
-    else what = "ping (F9)" if api.pings and api.pings.by_mode and state.remote then pcall(api.pings.by_mode) end end
+    if CFG.dw and CFG.dw.dead then if not go then return end what = "the camera went to them" pcall(CFG.dw.go_to_friend)
+    elseif go then
+        what = "go to them (F4)"
+        if CFG.tp and CFG.tp.go then
+            local ok, text = pcall(CFG.tp.go, now, "VR")
+            text = ok and (type(text) == "string" and text or CFG.tp.last_text) or nil
+            if text then V.tell((tostring(text):gsub("%s*%(you were at.*$", "")), 5, true) end -- (also why not)
+        end
+    else
+        what = "where are they (F9)"
+        if api.pings and api.pings.by_mode and state.remote then pcall(api.pings.by_mode, 3) V.find_at = -100
+        else V.tell("Nothing is known of the other player", 4, true) end
+    end
     V.n.calls_done = V.n.calls_done + 1
     V.note("left hand up: " .. what)
     V.buzz(0.2, 0.8, true)
+end
+function V.trigger_do(long, now) -- the trigger as it was: short = yes / where they are, held = no / go to them
+    local T = V.question()
+    if T then pcall(T.answer, not long, now) V.n.calls_done = V.n.calls_done + 1 V.buzz(0.2, 0.8, true)
+    elseif not V.asking() then if CFG.dw and CFG.dw.dead then long = not long end V.call_do(long, now) end -- (dead: the short pull is the camera to them, as before)
+end
+-- where they are, said again every FIND_S while the finder runs (its marker is drawn, and nothing drawn is seen in a headset). From where I look now.
+V.FIND_S = 3
+function V.find_tick(now)
+    local F = api.pings and api.pings.finder
+    if not (F and F.active and F.active(now)) or now - (V.find_at or -100) < V.FIND_S then return end
+    V.find_at = now
+    local ok, w = pcall(F.where)
+    if ok and w then V.n.found_said = (V.n.found_said or 0) + 1 V.tell(tostring(state.remote_name or "The other player") .. ": " .. w.text, 2.5, true) end
+end
+-- A and B are the game's own buttons too (use, stay at the table ...): while the hand's menu is open they do not reach it. After REFramework's own hook on the same method, which puts them there.
+function V.keep_buttons()
+    if V.pad_hook ~= nil then return end
+    V.pad_hook = false
+    local t, b = sdk.find_type_definition("app.Pad"), sdk.find_type_definition("via.hid.GamePadButton")
+    local m = t and t:get_method("update")
+    if not (m and b) then return end
+    local mask = 0
+    for _, n in ipairs({ "Decide", "RDown", "RLeft" }) do local f = b:get_field(n) mask = mask | (f and tonumber(f:get_data(nil)) or 0) end
+    sdk.hook(m, function(args)
+        if not V.call.open then return end
+        pcall(function()
+            local d = sdk.to_managed_object(args[2]):get_field("Device")
+            for _, w in ipairs({ "Button", "ButtonDown" }) do d:call("set_" .. w, (tonumber(d:call("get_" .. w)) or 0) & ~mask) end
+        end)
+    end, function(r) return r end)
+    V.pad_hook = true
 end
 
 function V.call_stuck(now)
@@ -773,7 +819,7 @@ function V.call_tick(now)
     local C = V.call
     if not C.told and peer_present(now) then
         C.told = true
-        chat_add("VR", "Left hand over your head, hold left grip: then left trigger = show where we are, held 2 s = go to them. Grip on a downed player = help them up.")
+        chat_add("VR", "Left hand over your head, hold left grip: then right hand A = go to them, B = where are they. Grip on a downed player = help them up.")
     end
     local T = V.question()
     if T and C.asked ~= T.incoming then
@@ -782,8 +828,8 @@ function V.call_tick(now)
     end
     local gl = V.grips()
     local menu, busy = CFG.menu and CFG.menu.open, CFG.busy and CFG.busy.busy
-    if not gl or busy or (menu and not V.question()) or not V.hand_is_up() then
-        C.since, C.open, C.trig, C.used, C.wait, C.stuck_since, C.stuck_done = nil, false, nil, false, false, nil, false
+    if not gl or busy or (menu and not V.asking()) or not V.hand_is_up() then
+        C.since, C.open, C.trig, C.used, C.wait, C.stuck_since, C.stuck_done, C.clear = nil, false, nil, false, false, nil, false, nil
         return
     end
     C.since = C.since or now
@@ -794,24 +840,28 @@ function V.call_tick(now)
         C.open, C.wait = true, t -- (a trigger already pulled when the hand went up is not an answer)
         V.n.calls_opened = V.n.calls_opened + 1
         V.buzz(0.1, 0.5, true)
-        local w1, w2 = V.call_words()
-        V.tell(w1 .. (w2 and (". " .. w2) or ""))
+        pcall(V.keep_buttons)
+        V.tell(V.call_words(), 4, true)
+    end
+    do -- (13.164) A and B, each press once, let go first
+        local _, a, b = V.ab()
+        if a then C.inputs.a = (C.inputs.a or 0) + 1 end
+        if b then C.inputs.b = (C.inputs.b or 0) + 1 end
+        if t then C.inputs.trigger = (C.inputs.trigger or 0) + 1 end -- (how many turns each was seen down with the menu open: for the report)
+        if not a and not b then C.clear = true
+        elseif C.clear and a ~= b and not V.asking() then C.clear = nil V.call_do(a, now) end
     end
     V.call_stuck(now)
     if C.wait then C.wait = t
     elseif t then
         C.trig = C.trig or now
-        if not C.used and now - C.trig >= C.GO_S then C.used = true V.call_do(true, now) end
+        if not C.used and now - C.trig >= C.GO_S then C.used = true V.trigger_do(true, now) end
     elseif C.trig then
         local short = not C.used
         C.trig, C.used = nil, false
-        if short then V.call_do(false, now) end
+        if short then V.trigger_do(false, now) end
     end
-    local a, b = V.call_words()
-    pcall(function()
-        draw.text("[VR] " .. a, 24, 250, 0xFF00D7FF)
-        if b then draw.text("     " .. b .. (C.trig and not C.used and string.format("  %.1f s", math.max(0, C.GO_S - (now - C.trig))) or ""), 24, 270, 0xFF00D7FF) end
-    end)
+    pcall(function() draw.text("[VR] " .. V.call_words(), 24, 250, 0xFF00D7FF) end)
 end
 
 -- (13.60) WORDS IN THE HEADSET (why: the note at the top). The game's own subtitle panel (app.MessageLabelGUI, held by app.MessageSystem) takes any text: startDisp(handle, id, text, speaker) puts it into
@@ -825,12 +875,13 @@ end
 -- title), which is LIKELY why it threw. Now: in the game's own turn; found again by its text in the panel that is there now, not by a handle of before a load; taken down by the game's call and by hand, looked at after it, and
 -- tried again until it is gone; no new line while an old one stands. Nor while the game's own people speak: they go first, a line of ours gives way to them. Long texts go one part after the other, not in three rows.
 V.s = { on = true, SHOW_S = 6, SHORT_S = 3, WAIT_S = 25, MAX = 6, LEN = 90, ERRORS_MAX = 8, EVERY = 0.1, TRIES = 40, q = {}, cur = nil, left = {}, last = nil, at = -100, n = { asked = 0, shown = 0, ended = 0, no_line = 0, ordinary_line = 0, taken_over = 0, too_late = 0, gone = 0, errors = 0, again = 0, gave_way = 0, waited = 0, stuck = 0 }, last_error = nil }
-function V.tell(text, ttl)
+function V.tell(text, ttl, first) -- first: before all that waits, and what is shown now goes
     local S = V.s
     text = tostring(text):gsub("[<>]", ""):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
     if text == "" or (S.q[#S.q] and S.q[#S.q].whole == text) then return end
     S.n.asked = S.n.asked + 1
-    local whole, now = text, os.clock()
+    local whole, now, at = text, os.clock(), first and 1 or nil
+    if first then for i = #S.q, 1, -1 do if S.q[i].first then table.remove(S.q, i) end end if S.cur then S.cur.at = -100 end end
     for _ = 1, 4 do
         local part = text
         if #text > S.LEN then
@@ -839,10 +890,11 @@ function V.tell(text, ttl)
             part = text:sub(1, e)
         end
         text = text:sub(#part + 1):gsub("^ ", "")
-        S.q[#S.q + 1] = { text = part, whole = whole, at = now, ttl = ttl }
+        table.insert(S.q, at or #S.q + 1, { text = part, whole = whole, at = now, ttl = ttl, first = first })
+        at = at and at + 1
         if text == "" then break end
     end
-    while #S.q > S.MAX do table.remove(S.q, 1) end
+    while #S.q > S.MAX do table.remove(S.q, first and #S.q or 1) end
 end
 -- (13.64, seen in a simulated headset, 23 Dec: "Story: not playing c03e04_00 here: my own game started it 3 s ago", one after the other in front of the player) the mod's notes to itself stay on the flat screen
 V.s.QUIET = { Story = true, Model = true }
@@ -986,7 +1038,7 @@ function V.notice_tick(now)
         G.theirs = T.theirs
         if T.theirs then
             V.signal(2, now)
-            V.tell(tostring(state.remote_name or "The other player") .. " is stuck and wants the last checkpoint (both games reload). Yes: left hand over your head, left grip, hold the left stick in.")
+            V.tell(tostring(state.remote_name or "The other player") .. " is stuck and wants the last checkpoint (both games reload). Hold A = yes, hold B = no", 20, true)
         end
     end
     local J = CFG.tapejoin
@@ -1111,6 +1163,7 @@ function V.frame()
     V.swing_tick(now)
     V.revive_tick(now)
     V.call_tick(now)
+    V.find_tick(now)
     V.notice_tick(now)
     V.send_hands(now)
     V.draw(now)
@@ -1165,7 +1218,7 @@ function V.report()
         their_hands_age_s = V.their and math.floor((now - V.their.at) * 10) / 10 or nil,
         words = { about = "13.60: the mod's messages as subtitles of the game (nothing the mod draws itself is seen in a headset)", on = V.s.on, showing = V.s.cur and V.s.cur.text or nil, waiting = #V.s.q, still_to_take_down = #V.s.left,
             counts = V.s.n, last_error = V.s.last_error },
-        controllers_still = V.asleep == true,
+        controllers_still = V.asleep == true, menu_inputs = V.call.inputs, buttons_kept_from_the_game = V.pad_hook,
         errors = V.errors, last_error = V.last_error, counts = V.n, lines = V.lines,
         settings = { grip_s = V.GRIP_S, hands_s = V.HANDS_S, over_m = V.OVER_M, hands_m = V.HANDS_M, swing_gap_s = V.SWING_GAP_S, go_s = V.call.GO_S },
     }

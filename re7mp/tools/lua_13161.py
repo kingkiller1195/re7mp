@@ -86,7 +86,7 @@ L.execute("CFG.vr = { ab = function() return true, true, false end } DOWN = 0 NO
 L.execute("R = nil for _ = 1, 20 do NOW = NOW + 0.05 local w = CFG.ask.take('v', NOW) if w ~= nil then R = w end end"); ok(L.eval("R") is True, "a headset: its own A")
 
 # --- words in the headset
-a = addon.index("function V.ab()"); b = addon.index("function V.call_words(long)")
+a = addon.index("function V.ab()"); b = addon.index("-- (13.164, 31 Dec, the owner: \"the teleport")
 L = LuaRuntime(); L.execute('''NOW, HMD, TOLD, BUZZ = 0, true, {}, 0 os = { clock = function() return NOW end } CFG = { ids = { label = function(n) return n == "Em3000" and "Jack" or n end } }
  V = { n = {}, s = { q = {} }, headset = function() return HMD end, tell = function(t) TOLD[#TOLD + 1] = t end, signal = function() BUZZ = BUZZ + 1 end }''')
 L.execute(addon[a:b])
