@@ -1,5 +1,11 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 1 Jan 2027, Claude I: 13.181, the launcher: at most 15 saves in the co-op folder. NOT released. Windows NOT looked at
+- The owner: "make sure that only 15 saves can be put in the co op saves folder". RE7's Load screen shows `kMaxSlot` = 15 (and the autosave, which does not count). What was open: the FIRST setup copied every ticked save, also ones numbered above 15; the copy one by one looked for a free number but did not count; files put in by hand were handed to Steam.
+- Now: `manual_saves`, `room_for_saves`, `saves_past_limit` (`coop_folder.cpp`). More ticked than fit: nothing is copied, the window says how many to untick and comes back with the ticks as they were (`save_window_limited`). The same for local co-op's folders and the strayed saves. A save numbered above 15 gets a free number.
+- Files above 15 put in by hand: said once, left alone, not handed to Steam. **Nothing is ever deleted or replaced to make room.** The saves the other player sends were limited already (`pick_slot_ex`).
+- Tests: `test_coop_limit` (`RE7MP_ONLY_SAVES=1 re7mp_tests`). Not tried: the windows themselves, with real folders.
+
 ## 31 Dec, Claude I: 13.180, a crash of the watch, the green figure for 30 s, Bedroom from its first real session on alpha 113. = v0.13 alpha 114 (the owner said to release it). NOT RUN IN A GAME
 Read: the pair of 23:26 (both 13.179, Bedroom to her first punishment; joiner's clock = host + 5 h 0.7 s), the owner's running log and the crash dump of 23:34. Test `tools/lua_13180.py`; `lua_13179_tapes.py` has the lantern and the light box.
 - **CRASH, PROVEN:** `setMaterialTexture` on the watch of the other player 0.25 s after the part was put on: access violation there (caught), 6 ms later the picture thread died at re7.exe+0x2FF5413. A part must now be whole for 3 s without a break (`W.settled`), also for the blood pictures. Not the open crash +0x24B17C4.

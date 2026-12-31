@@ -2210,6 +2210,46 @@ static void test_local_saves(const fs::path& tmp) {  // (13.91) both local playe
     CHECK(read_text(one / "data003Slot.bin") == "three" && !fs::exists(one / "data004Slot.bin") && !fs::exists(one / "data000.bin") && read_text(one / "data00-1.bin") == "theirs");
     CHECK(saves_steam_misses(one).size() == 2 && read_text(co / "data003Slot.bin") == "three" && !fs::exists(remote / "win64_save_local2"));
 }
+static void test_coop_limit(const fs::path& tmp) {  // (13.181) at most 15 saves in the co-op folder, the autosave on top
+    const fs::path remote = tmp / "cl" / "userdata" / "444" / "418370" / "remote", sp = remote / "win64_save", co = remote / "win64_save_coop";
+    std::vector<std::string> all;
+    for (int i = 1; i <= 18; ++i) write_text(sp / slot_filename(i), "sp" + std::to_string(i)), all.push_back(slot_filename(i));
+    write_text(sp / "data000.bin", "auto");
+    write_text(sp / "data00-1.bin", "options");
+    const auto before = folder_now(sp);
+    auto with_auto = all;
+    with_auto.push_back("data000.bin");
+    CHECK(kMaxSlot == 15 && manual_saves(sp) == 18 && room_for_saves(sp) == 0 && room_for_saves(co) == 15 && saves_past_limit(sp).size() == 3);
+    // all 18 at once: refused, and nothing at all is copied
+    auto r = prepare_coop_dir(sp, with_auto);
+    CHECK(!r.ok && r.why.find("tick 3 fewer") != std::string::npos && save_rows(co).empty() && !coop_dir_ready(co) && !fs::exists(co / "data00-1.bin"));
+    // 15 and the autosave: fine; what is numbered above 15 gets a free number, so RE7 shows it
+    std::vector<std::string> some(all.begin() + 3, all.end());  // 4 to 18
+    some.push_back("data000.bin");
+    r = prepare_coop_dir(sp, some);
+    CHECK(r.ok && manual_saves(co) == 15 && room_for_saves(co) == 0 && saves_past_limit(co).empty() && read_text(co / "data000.bin") == "auto");
+    CHECK(read_text(co / slot_filename(4)) == "sp4" && read_text(co / slot_filename(1)) == "sp16" && read_text(co / slot_filename(3)) == "sp18");
+    // full: one more is refused, nothing is replaced
+    const auto full = folder_now(co);
+    auto o = copy_to_coop(sp, 2);
+    CHECK(!o.ok && o.placed == -1 && o.why.find("15") != std::string::npos && folder_now(co) == full);
+    // one deleted: room for one, then full again
+    fs::remove(co / slot_filename(9));
+    CHECK(room_for_saves(co) == 1 && copy_to_coop(sp, 2).placed == 9 && room_for_saves(co) == 0);
+    // put in by hand under a high number: it counts, it is named, it is not handed to Steam, it is not touched
+    fs::remove(co / slot_filename(5));
+    write_text(co / slot_filename(16), "by hand");
+    CHECK(manual_saves(co) == 15 && room_for_saves(co) == 0 && !copy_to_coop(sp, 3).ok && !fs::exists(co / slot_filename(5)));
+    CHECK(saves_past_limit(co) == std::vector<std::string>{slot_filename(16)} && read_text(co / slot_filename(16)) == "by hand");
+    const auto miss = saves_steam_misses(co);
+    CHECK(std::find(miss.begin(), miss.end(), slot_filename(16)) == miss.end() && std::find(miss.begin(), miss.end(), slot_filename(4)) != miss.end());
+    // a folder that has some already: only what still fits
+    const fs::path one = remote / "win64_save_local1";
+    for (int i = 1; i <= 13; ++i) write_text(one / slot_filename(i), "mine");
+    CHECK(!prepare_saves_dir(sp, one, {slot_filename(14), slot_filename(15), slot_filename(16)}).ok && manual_saves(one) == 13);
+    CHECK(prepare_saves_dir(sp, one, {slot_filename(1), slot_filename(14), slot_filename(16)}).ok && manual_saves(one) == 15 && read_text(one / slot_filename(1)) == "mine" && read_text(one / slot_filename(15)) == "sp16");
+    CHECK(folder_now(sp) == before);  // the single-player saves are as they were
+}
 static void test_coop_folder(const fs::path& tmp) {
     // (13.119) the script's answer about the save folder: a late switch is "not decided yet", not a failure
     CHECK(save_folder_answer("{\n    \"coop\": true,\n    \"time\": 5\n}") == 1);
@@ -7631,7 +7671,7 @@ int main() {
     }
     if (std::getenv("RE7MP_ONLY_SAVES")) {  // (13.119) quick run of the co-op save folder only
         test_save_backup(tmp);
-        test_coop_folder(tmp);
+        test_coop_folder(tmp); test_coop_limit(tmp);
         fs::remove_all(tmp);
         std::printf(g_failed ? "%d check(s) FAILED\n" : "save folder checks passed\n", g_failed);
         return g_failed ? 1 : 0;
@@ -7802,7 +7842,7 @@ int main() {
     test_file_packets();
     test_save_sync_units(tmp);
     test_save_backup(tmp);
-    test_coop_folder(tmp);
+    test_coop_folder(tmp); test_coop_limit(tmp);
     test_local_coop(tmp);
     test_local_report(tmp);
     test_local_saves(tmp);

@@ -6,6 +6,7 @@
 #include <ctime>
 #include <fstream>
 #include <iterator>
+#include <set>
 #include <sstream>
 
 #include "json_mini.hpp"
@@ -90,6 +91,17 @@ std::vector<SaveRow> save_rows(const fs::path& dir) {
     return out;
 }
 
+int manual_saves(const fs::path& dir) {
+    const auto rows = save_rows(dir);
+    return static_cast<int>(std::count_if(rows.begin(), rows.end(), [](const SaveRow& r) { return r.slot > 0; }));
+}
+int room_for_saves(const fs::path& dir) { return std::max(0, kMaxSlot - manual_saves(dir)); }
+std::vector<std::string> saves_past_limit(const fs::path& dir) {
+    std::vector<std::string> out;
+    for (const auto& r : save_rows(dir)) if (r.slot > kMaxSlot) out.push_back(r.file);
+    return out;
+}
+
 CopyOutcome prepare_coop_dir(const fs::path& save_dir, const std::vector<std::string>& ticked) {
     const fs::path co = coop_dir_for(save_dir);
     if (co.empty()) { CopyOutcome r; r.why = "this is not a Steam save folder of RE7"; return r; }
@@ -101,14 +113,34 @@ CopyOutcome prepare_saves_dir(const fs::path& save_dir, const fs::path& co, cons
     std::error_code ec;
     fs::create_directories(co, ec);
     if (!fs::is_directory(co, ec)) { r.why = "the folder for the co-op saves could not be made"; return r; }
-    std::vector<fs::path> todo;
+    std::vector<std::pair<fs::path, std::string>> todo;  // from, and the name it gets
+    std::vector<fs::path> high;                          // (13.181) saves numbered above 15
+    std::set<int> taken;
+    int in_all = 0;
+    for (const auto& s : save_rows(co)) if (s.slot > 0) taken.insert(s.slot), ++in_all;
     for (fs::directory_iterator it(save_dir, ec), end; !ec && it != end; it.increment(ec)) {
         const std::string n = it->path().filename().u8string();
-        if (is_system_file(n) || (row_slot(n) >= 0 && std::find(ticked.begin(), ticked.end(), n) != ticked.end())) todo.push_back(it->path());
+        const int slot = row_slot(n);
+        if (!is_system_file(n) && (slot < 0 || std::find(ticked.begin(), ticked.end(), n) == ticked.end())) continue;
+        if (slot > kMaxSlot) { high.push_back(it->path()); continue; }
+        if (slot > 0 && !taken.insert(slot).second) continue;  // a co-op save that is there stays
+        if (slot > 0) ++in_all;
+        todo.push_back({it->path(), n});
     }
     if (ec) { r.why = "the save folder could not be listed"; return r; }
-    for (const auto& p : todo) {
-        const fs::path to = co / p.filename();
+    std::sort(high.begin(), high.end());
+    for (const auto& p : high) {
+        int to = 1;
+        while (taken.count(to)) ++to;
+        taken.insert(to), ++in_all;
+        todo.push_back({p, slot_filename(to)});
+    }
+    if (in_all > kMaxSlot) {  // (13.181) before anything is copied
+        r.why = "RE7 shows at most " + std::to_string(kMaxSlot) + " saves, and this would make " + std::to_string(in_all) + ": tick " + std::to_string(in_all - kMaxSlot) + " fewer";
+        return r;
+    }
+    for (const auto& [p, name] : todo) {
+        const fs::path to = co / name;
         fs::path left = to;
         left += kTmp;
         fs::remove(left, ec);
@@ -130,6 +162,10 @@ CopyOutcome copy_to_coop(const fs::path& save_dir, int slot) {
     if (co.empty() || !fs::is_directory(co, ec)) { r.why = "there is no folder for co-op saves yet"; return r; }
     if (slot < 1 || !fs::is_regular_file(from, ec)) { r.why = "that save is not there any more"; return r; }
     auto is_free = [&](int n) { std::error_code e; return !fs::exists(co / slot_filename(n), e); };
+    if (room_for_saves(co) == 0) {  // (13.181) counted, not only looked for a free number: files put in by hand count too
+        r.why = "there are " + std::to_string(manual_saves(co)) + " co-op saves already, and RE7 shows at most " + std::to_string(kMaxSlot) + ": delete one in the game first";
+        return r;
+    }
     int to = slot <= kMaxSlot && is_free(slot) ? slot : -1;
     for (int n = 1; to < 0 && n <= kMaxSlot; ++n) if (is_free(n)) to = n;
     if (to < 0) { r.why = "all " + std::to_string(kMaxSlot) + " co-op slots are taken: delete one in the game first"; return r; }
@@ -147,6 +183,7 @@ std::vector<std::string> saves_steam_misses(const fs::path& coop_dir) {
     for (fs::directory_iterator it(coop_dir, ec), end; !ec && it != end; it.increment(ec)) {
         const std::string n = it->path().filename().u8string();
         if (!is_system_file(n) && row_slot(n) < 0) continue;
+        if (row_slot(n) > kMaxSlot) continue;  // (13.181) RE7 would never show it: see saves_past_limit
         if (list.find("\"" + coop_dir.filename().u8string() + "/" + n + "\"") == std::string::npos) out.push_back(n);
     }
     return out;

@@ -4,11 +4,14 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude I | 1 Jan 2027, 00:10 | Launcher: at most 15 saves in the co-op folder: `coop_folder.*`, `gui_win.cpp`, `core_tests.cpp` | 13.181 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+### 1 Jan 2027, Claude I: 13.181 pushed, NOT released: the launcher keeps the co-op folder at 15 saves. START HERE
+- HANDOFF_NOTES, 13.181. **Next:** a look at the two windows; alpha 115 on the owner's word.
+- Next free: 13.182, alpha 115 (ask). Message kinds as below.
 
 ### 31 Dec, Claude I: 13.180 = v0.13 alpha 114 (the owner said to release it): the watch's crash, the green figure, Bedroom. NOT RUN IN A GAME. START HERE
 - HANDOFF_NOTES, 13.180. **Next:** a Bedroom session of both past the fork, and their files.

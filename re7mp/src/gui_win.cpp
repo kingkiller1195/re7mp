@@ -2867,6 +2867,29 @@ bool list_saves_in_steam(const fs::path& co) {
     return false;
 }
 
+// (13.181, 1 Jan, the owner: "only 15 saves can be put in the co op saves folder") save_window with ticks, and it comes back until no more are ticked than fit. The autosave (first line of `rows`, slot 0) does not count.
+int save_window_limited(const std::wstring& text, std::vector<SaveLine>& lines, const std::vector<SaveRow>& rows, int room, const wchar_t* first, const wchar_t* second) {
+    for (;;) {
+        const int a = save_window(text.c_str(), lines, true, first, second);
+        int n = 0;
+        for (size_t i = 0; i < lines.size() && i < rows.size(); ++i) n += lines[i].ticked && rows[i].slot != 0;
+        if (a != 1 || n <= room) return a;
+        MessageBoxW(g.hwnd, (L"You ticked " + std::to_wstring(n) + L" saves, but only " + std::to_wstring(room) + L" more fit.\n\nRE7 shows at most " + std::to_wstring(kMaxSlot) +
+                             L" saves in its Load screen (and the autosave). Untick " + std::to_wstring(n - room) + L" and try again.\n\nNothing was copied yet.").c_str(), kCoopTitle, MB_ICONINFORMATION);
+    }
+}
+// Files somebody put into the folder by hand above the 15: said once while the launcher is open. They are not touched.
+void tell_saves_past_limit(const fs::path& co) {
+    static std::set<std::string> told;
+    const auto over = saves_past_limit(co);
+    std::wstring names;
+    for (const auto& f : over) if (told.insert(co.u8string() + "/" + f).second) names += L"\n" + widen(f);
+    if (names.empty()) return;
+    log_line("Co-op saves: " + std::to_string(over.size()) + " file(s) in the folder are past the " + std::to_string(kMaxSlot) + " saves RE7 can show. They were left alone.");
+    MessageBoxW(g.hwnd, (L"There are more saves in your co-op folder than RE7 can show (" + std::to_wstring(kMaxSlot) + L"). It will not see these:\n" + names +
+                         L"\n\nThey were not changed or deleted. To use one, delete a co-op save in the game and copy it in with \"Co-op saves...\".").c_str(), kCoopTitle, MB_ICONINFORMATION);
+}
+
 // The first time: which saves should co-op begin with? False: the player closed the window, or the copy failed (said in a box).
 bool first_coop_saves(const fs::path& data_dir, const fs::path& save_dir) {
     const auto rows = save_rows(save_dir);
@@ -2876,9 +2899,9 @@ bool first_coop_saves(const fs::path& data_dir, const fs::path& save_dir) {
         old.load();
         auto lines = save_lines(save_dir, rows, old);
         for (size_t i = 0; i < rows.size(); ++i) lines[i].ticked = rows[i].slot != 0 && old.is_coop_slot(rows[i].slot);
-        if (save_window(L"Co-op now has its own saves, so it can never write over your single-player ones.\n\nTick the saves you want to use in co-op. They are copied: the originals stay "
-                        L"in single-player. Tick nothing to begin with an empty list. You can copy more later with \"Co-op saves...\".",
-                        lines, true, L"Continue", L"Cancel") != 1)
+        if (save_window_limited(L"Co-op now has its own saves, so it can never write over your single-player ones.\n\nTick the saves you want to use in co-op (15 at most). They are copied: the originals stay "
+                                L"in single-player. Tick nothing to begin with an empty list. You can copy more later with \"Co-op saves...\".",
+                                lines, rows, room_for_saves(coop_dir_for(save_dir)), L"Continue", L"Cancel") != 1)
             return false;
         for (size_t i = 0; i < rows.size(); ++i) if (lines[i].ticked) ticked.push_back(rows[i].file);
     }
@@ -2941,10 +2964,10 @@ void bring_strayed_saves(const fs::path& data, const fs::path& sp, const fs::pat
         if (!pick[i].ticked) continue;
         const CopyOutcome r = copy_to_coop(sp, rows[i].slot);
         if (r.ok) log_line("Copied single-player save " + std::to_string(rows[i].slot) + " into your co-op saves (slot " + std::to_string(r.placed) + "): it was made in co-op.");
-        else problems += pick[i].name + L": " + widen(r.why) + L"\n";
+        else problems += pick[i].name + L": " + widen(r.why) + L"\n", keys[i].clear();  // (13.181: no room now: asked again another time)
     }
     std::ofstream f(asked, std::ios::app);
-    for (const auto& k : keys) f << k << "\n";
+    for (const auto& k : keys) if (!k.empty()) f << k << "\n";
     if (!problems.empty()) MessageBoxW(g.hwnd, (L"Not copied:\n\n" + problems).c_str(), kCoopTitle, MB_ICONWARNING);
 }
 
@@ -2971,6 +2994,7 @@ bool choose_coop_folder(const fs::path& game, Config& cfg) {
     }
     if (!coop_dir_ready(co) && !first_coop_saves(cfg.data_dir, cfg.save_dir)) return false;
     if (!find_running_re7()) bring_strayed_saves(cfg.data_dir, cfg.save_dir, co);  // (13.155)
+    tell_saves_past_limit(co);  // (13.181)
     if (!find_running_re7() && !list_saves_in_steam(co)) return false;  // (12.159)
     cfg.coop_dir = co;
     return true;
@@ -2998,17 +3022,25 @@ void on_coop_saves() {
         }
         auto lines = save_lines(co, save_rows(co), notes);
         if (save_window(lines.empty() ? L"There are no co-op saves yet.\n\nRE7 shows them in its Load screen when it is started with the Start button. Started from Steam it shows your single-player saves."
-                                      : L"These are the saves RE7 shows in its Load screen when it is started with the Start button. Started from Steam it shows your single-player saves.",
+                                      : (L"These are the saves RE7 shows in its Load screen when it is started with the Start button (" + std::to_wstring(manual_saves(co)) + L" of " + std::to_wstring(kMaxSlot) +
+                                         L" used). Started from Steam it shows your single-player saves.").c_str(),
                         lines, false, L"Copy a single-player save here...", L"Close") != 1)
             return;
         if (g.ui_running || find_running_re7()) {
             MessageBoxW(g.hwnd, L"Close RE7 and press Stop first: RE7 reads its list of saves only as it starts.", kCoopTitle, MB_ICONINFORMATION);
             continue;
         }
+        const int room = room_for_saves(co);
+        if (room == 0) {  // (13.181)
+            MessageBoxW(g.hwnd, (L"Your co-op saves are full: RE7 shows at most " + std::to_wstring(kMaxSlot) + L".\n\nDelete a co-op save in the game first, then copy another one here. Nothing was changed.").c_str(), kCoopTitle, MB_ICONINFORMATION);
+            continue;
+        }
         auto rows = save_rows(sp);
         rows.erase(std::remove_if(rows.begin(), rows.end(), [](const SaveRow& r) { return r.slot == 0; }), rows.end());  // the autosave has no free slot to go to
         auto pick = save_lines(sp, rows, CoopManifest(fs::path()));
-        if (save_window(L"Tick the single-player saves to copy into co-op. The originals stay where they are, and no co-op save is replaced.", pick, true, L"Copy", L"Cancel") != 1) continue;
+        if (save_window_limited(L"Tick the single-player saves to copy into co-op: " + std::to_wstring(room) + L" more fit. The originals stay where they are, and no co-op save is replaced.", pick, rows, room, L"Copy",
+                                L"Cancel") != 1)
+            continue;
         std::wstring problems;
         for (size_t i = 0; i < rows.size(); ++i) {
             if (!pick[i].ticked) continue;
@@ -4353,16 +4385,18 @@ bool local_saves_ready() {
         const auto rows = save_rows(from);
         std::vector<std::string> ticked;
         if (joins) {
-            for (const auto& row : rows) ticked.push_back(row.file);
+            for (const auto& row : rows) if (row.slot <= kMaxSlot) ticked.push_back(row.file);  // (13.181: what is past the 15 stays with player 1)
             log_line("Local co-op: the new player begins with a copy of player 1's local saves.");
         } else if (!rows.empty()) {
             CoopManifest notes(coop_notes_file(data_dir_for(fs::path(get_text(g.gamedir))), co));
             notes.load();
             auto lines = save_lines(from, rows, notes);
             for (auto& l : lines) l.ticked = false;
-            if (save_window(L"Local co-op has its own saves for each player.\n\nTick the saves everyone begins with: each gets a copy, and your own saves stay as they are. "
-                            L"Tick nothing to begin a new game. This is asked once.",
-                            lines, true, L"Continue", L"Cancel") != 1)
+            int room = kMaxSlot;  // (13.181)
+            for (int p = 1; p <= n; ++p) if (!coop_dir_ready(dirs[p])) room = std::min(room, room_for_saves(dirs[p]));
+            if (save_window_limited(L"Local co-op has its own saves for each player.\n\nTick the saves everyone begins with (15 at most): each gets a copy, and your own saves stay as they are. "
+                                    L"Tick nothing to begin a new game. This is asked once.",
+                                    lines, rows, room, L"Continue", L"Cancel") != 1)
                 return false;
             for (size_t i = 0; i < rows.size(); ++i) if (lines[i].ticked) ticked.push_back(rows[i].file);
         }

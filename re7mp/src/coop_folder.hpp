@@ -30,9 +30,16 @@ std::filesystem::path coop_dir_for(const std::filesystem::path& save_dir);
 bool coop_dir_ready(const std::filesystem::path& coop_dir);
 // The autosave and the manual saves in a folder, by slot.
 std::vector<SaveRow> save_rows(const std::filesystem::path& dir);
+// (13.181, 1 Jan, the owner: "make sure that only 15 saves can be put in the co op saves folder") AT MOST kMaxSlot (15) MANUAL SAVES; the autosave comes on top. RE7's Load screen shows no more: a 16th would lie there unseen.
+// Whatever does not fit is not copied, and that is said. Nothing is ever deleted or replaced to make room.
+int manual_saves(const std::filesystem::path& dir);     // how many are in a folder (the autosave is not counted)
+int room_for_saves(const std::filesystem::path& dir);   // how many more fit
+// Put in by hand under a number above 15: RE7 never shows these. They stay where they are, and Steam is not told about them.
+std::vector<std::string> saves_past_limit(const std::filesystem::path& dir);
 // The first time: makes the co-op folder and copies the ticked saves, and the options and unlocks (data00-N.bin), into it.
 CopyOutcome prepare_coop_dir(const std::filesystem::path& save_dir, const std::vector<std::string>& ticked);
 // (13.91) The same into any other save folder of this account (a local player's): the ticked saves of `from`, and its options and unlocks. What is there already stays.
+// (13.181) More ticked than fit: nothing at all is copied. A save numbered above 15 gets the lowest free number.
 CopyOutcome prepare_saves_dir(const std::filesystem::path& from, const std::filesystem::path& to, const std::vector<std::string>& ticked);
 // One more manual save: the same number if that is free in the co-op folder, else the lowest free one (the Load screen lists kMaxSlot).
 CopyOutcome copy_to_coop(const std::filesystem::path& save_dir, int slot);
