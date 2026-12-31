@@ -2,6 +2,19 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 107
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 107. Start a **new** 21 match: one that was begun on an older version can not be put right.
+
+**This has NOT been played yet.** Please test 21 against each other, and send a report from **both** players while you are still connected, also when it went well.
+
+**21 against each other**
+
+- Fixed: **trump cards went off by themselves.** A card one player used was played a second time out of the other player's hand. That took cards from the deck, mixed up the turns, and left the two tables with different cards.
+- **Both tables begin every round together**, and the host's game decides who goes first.
+- The mod keeps watch over whose turn it is, and puts the table right when it asks the wrong player or nobody.
+- Whose turn it is stands at the top of the screen.
+
 ## v0.13 alpha 106
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 106.

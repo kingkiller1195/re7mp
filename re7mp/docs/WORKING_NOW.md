@@ -9,9 +9,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 31 Dec, Claude H: 13.167 pushed, NOT released: 21 Versus, the round's decider and the turn watcher, trump cards no longer played twice. NOT RUN IN A GAME. START HERE
-- HANDOFF_NOTES, 13.167. **Next:** alpha 107 on the owner's word, then a 21 session with the files of BOTH.
-- Next free: 13.168, alpha 107 (ask), launcher message 65015. Script message kinds: 101, 103, 104 are free.
+### 31 Dec, Claude H: 13.167 = v0.13 alpha 107 (the owner said to release it and playtests it): 21 Versus, the round's decider and the turn watcher, trump cards no longer played twice. NOT RUN IN A GAME. START HERE
+- HANDOFF_NOTES, 13.167. **Next:** a 21 session on alpha 107 with the files of BOTH.
+- Next free: 13.168, alpha 108 (ask), launcher message 65015. Script message kinds: 101, 103, 104 are free.
 
 ### 31 Dec, Claude H: 13.166 = v0.13 alpha 106, with 13.163 to 13.165 (the owner said to release it and playtests it): the other Mia's watch with her own number (ship's tape), my own character in Mia's parts and Clancy's tape. NOT RUN IN A GAME. START HERE
 - HANDOFF_NOTES, 13.166. **Next:** the reports on alpha 106, of BOTH players; the open VR crash (`engine_memory`).
