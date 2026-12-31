@@ -2,6 +2,42 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 113
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 113. Both players need it, more than usual: several fixes only work when both games have them.
+
+**This is a big one: the whole bug list.** Parts of it were tried in two linked test games, but **nobody has played it in a real session yet**. Please send a report from **both** players while you are still connected, also when it went well.
+
+**Tried in two test games**
+
+- Fixed: **your friend's body vanished every 15 seconds** (or turned into the green figure) when they had picked a character your game cannot load, such as Zoe without Banned Footage.
+- **New: the garage car asks.** When one of you starts the car, the other one is asked whether to get in. Yes: you sit beside the driver. No, or no answer: you stay on foot, as before. Space (or hold B) gets you out, and so does Jack when he pulls the driver out.
+- **New: quitting asks.** When one of you quits to the main menu, the other one is asked whether to quit too. No answer means you play on. What you have not saved is lost if you say yes.
+- **New: loading asks.** When one of you loads a save by hand, the other one is asked too. Yes takes you to your own Load list on the title screen.
+- Fixed: the joiner was moved to the host for no reason after a Retry or a short gap in the connection. If you are far apart after a load, a line tells you that F4 takes you there.
+- Fixed: Jack came out in the wrong place in the hallway when the joiner set him off, and could walk on the spot.
+- "Stop video" in the pause menu stops the tape for both (tried in the guest house).
+- "It's not responding" at the stairs button is only shown to the one who presses it.
+- Bedroom: drawers, the clock, paintings, corks, the stove, the shadow puzzles and the code door are the same for both. Eating and getting out of bed no longer force the other player.
+
+**Changed, not seen in the game yet**
+
+- **Doors:** a key door should no longer open by itself after a load because of old news from the other game. Remote bombs beep for the other player as well.
+- **The other player's body:** no more crouch for a second at interactions, the watch is lifted once, the arms move while crouched, slanted walking, softer changes.
+- **Enemies:** only one Molded holds a player at a time, and you can shoot your friend free. Fewer unseen Molded and Molded left with 1 health.
+- **Main house and guest house:** Jack's table for the joiner, the end of Mia's axe fight, the blur after the stairs.
+- **Testing area:** the item box of the birthday room after a Retry.
+- **Ship and mine:** the ship's lift, Eveline's walks and words for both, the television's static, Mia in the visions, and the Albert-01 is picked up by both.
+- **Daughters:** the endless loading at the end, most likely. **Nightmare:** scrap is no longer taken away at once.
+- **Not a Hero:** the sliding trams stand in the same place for both. **End of Zoe:** each player gets their own gauntlets.
+- **21:** the saw's noise stops when the table is reset.
+- **Splitscreen:** the new questions are only answered with your own controller or keyboard.
+
+**Known**
+
+- "Stop video" did nothing in our test when the tape was started from a main house save. Please tell us whether it works for you.
+- Sitting down in the car, you first look where you looked before. Turn with the mouse or the stick.
+
 ## v0.13 alpha 112
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 112. It has everything of alpha 111 as well.

@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 31 Dec, Claude I: 13.179, the whole bug list (seven subagents, every diff read and merged by the lead) and the owner's answers to 13.178. NOT released. No play session yet
+## 31 Dec, Claude I: 13.179, the whole bug list (seven subagents, every diff read and merged by the lead) and the owner's answers to 13.178. = v0.13 alpha 113 (the owner said to release it). No play session yet
 SEEN = seen in two linked copies this night. PROVEN is a cause, never a fix. Everything else is only simulated. Tests `tools/lua_13179_*.py` (body, car, ask, rooms, ch12, ch34, ch56, tapes, dlc). Details stand at each place in `re7mp.lua` (search 13.179).
 - **Found on the way, SEEN, in every release since alpha 86 (13.106):** a partner who plays a character this game cannot load (Zoe without Banned Footage) was taken down and made again every 15 s, about 7 s of it nobody or the green figure. `CFG.who.STANDS`.
 - **Garage car, SEEN:** "X starts the car. Get in too?"; no answer = on foot; yes = a seat beside the driver (`CFG.carride`); out by Space or B, out by itself when Jack pulls the driver out. Not seen: hijack, wreck, a Retry while seated, the joiner driving. The rider first looks where they looked before (one `warp` with a turn does not move the view).
@@ -21,7 +21,7 @@ SEEN = seen in two linked copies this night. PROVEN is a cause, never a fix. Eve
 - **Try next:** a birthday room with full bags, a ride in the ship's lift, a second Molded while one holds the joiner, the trams, slanted walk by eye, Bedroom played to its end.
 - **Open:** Mia's and Zoe's posture, bed animations, hand machinery at the 21 table, crash +0x24B17C4, turning the rider's view, a lamp for the lighter.
 
-## 31 Dec, Claude I: 13.178, the bug list's section General (four subagents, diffs read and merged by the lead). NOT released. NOT RUN IN A GAME
+## 31 Dec, Claude I: 13.178, the bug list's section General (four subagents, diffs read and merged by the lead). In v0.13 alpha 113. NOT RUN IN A GAME
 Tests `tools/lua_13178_scenes.py`, `_doors.py`, `_anims.py`, `_enemies.py`. Details and what is a guess stand at each place in `re7mp.lua` (search 13.178). PROVEN is a cause, never a fix.
 - **Scenes and loads.** Random teleport: 8 joiner moves were the load check's "load catch-up", 3 PROVEN after a shared Retry; not after a restart or load of both now (`CFG.loadcheck.no_move`), a line with F4 instead. My Retry no longer comes back as "Continue". Hint text and the title's menu are no open menu; a scene waits up to 12 s for my menu (`story.menu_tick`). Stopping a tape stops both (`tapejoin.on_stop`, kind 30 "stop"). A skip ends the spoken lines. All moves are logged (`teleport.moves`, `jumps`).
 - **Doors, items, texts.** Key doors: old unlocks after a load are asked about first (kind 13 "ask"); the owner's case is NOT PROVEN. "Locked from the other side" and "not responding" (stairs button without fuse, `P.NO_POWER`) only for the one who presses. Remote bomb beeps. Crates and lockpick boxes were SEEN working on 29 and 30 Dec, unchanged.
@@ -31,7 +31,7 @@ Tests `tools/lua_13178_scenes.py`, `_doors.py`, `_anims.py`, `_enemies.py`. Deta
 - **Read next time:** `load_check` tp_not_needed, `doors.counts` old_world / by_itself / no_answer, `game_motion.counts` layer_lost / diag_* / own_low, `real_grabs.counts` strike_hooks (3) / one_at_a_time / shot_free, `limb_sync` head_not_told, `last_point`.
 - **Questions to the owner, open:** both load the same save: is the F4 line enough; phone calls at full volume anywhere; autosave of one also saves the other; ask the other on a manual Load; what "end sync" means; car consent (yes = the real ride, softlock risk); may the host keep the joiner's rooms loaded in the story (LIKELY the root of vanishing Molded, costs frame rate); a screenshot of Mia's and Zoe's posture.
 
-## 31 Dec, Claude H: 13.177, 21: the saw's noise after a reset. NOT released. NOT RUN IN A GAME
+## 31 Dec, Claude H: 13.177, 21: the saw's noise after a reset. In v0.13 alpha 113. NOT RUN IN A GAME
 - **"the saw noise is still going for both people when the table reset"** (alpha 109, game 3 to 4). READ: the motor loops until it is told to stop, which the game does in `CardGameObjectSawMachine.endGame` or `setSawRotateStop`; `V.next_game` only put the arm back and hid the machine. `V.saw_quiet`: `endGame` at 0, 1, 3 and 6 s after the next trap is laid (the scene that takes a man holds the saw at first), then `stopAll` on the sounds of saw and counter, before the machine is switched off at 8 s. Test `tools/lua_13177.py`.
 - The match of 109 went once round all three traps and into game 4, 8 verdicts the same in both.
 - **Read next time:** "the saw is off, its sounds stopped", `counts.saw_quiet`.

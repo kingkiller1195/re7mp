@@ -9,9 +9,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 31 Dec, Claude I: 13.179 with 13.178 and 13.177 pushed, NOT released: the whole bug list and the owner's answers. Partly seen in two copies, no play session. START HERE
-- HANDOFF_NOTES, 13.179 (what was seen, what was not) and 13.178. **Next:** the owner's playtest and the files of BOTH; the questions in 13.179's "Open"; then alpha 113 on the owner's word.
-- Next free: 13.180, alpha 113 (ask), launcher message 65015. Script message kinds: 104 is free (101: load and quit, 103: the car's seat).
+### 31 Dec, Claude I: 13.179 = v0.13 alpha 113, with 13.178 and 13.177 (the owner said to release it and plays it later): the whole bug list and the owner's answers. Partly seen in two copies, no play session. START HERE
+- HANDOFF_NOTES, 13.179 (what was seen, what was not) and 13.178. **Next:** the owner's playtest and the files of BOTH; the questions in 13.179's "Open"; the owner answers when up again.
+- Next free: 13.180, alpha 114 (ask), launcher message 65015. Script message kinds: 104 is free (101: load and quit, 103: the car's seat).
 
 ### 31 Dec, Claude H: 13.172 = v0.13 alpha 109, with 13.169 to 13.171 (the owner said to release it and playtests it): 21, a shuffle before every hit, a retry is a new match, their character sits opposite; the round ends with the verdict, and both must have the same (alpha 108 freezes after stay, trump card, stay). NOT RUN IN A GAME. START HERE
 - HANDOFF_NOTES, 13.169 to 13.172. **Next:** a match on alpha 109 with the files of BOTH: the character in the chair, a retry, a Remove.
