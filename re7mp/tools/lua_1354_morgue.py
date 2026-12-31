@@ -79,7 +79,7 @@ L = keys(); L.execute("FLAG.c03_1_Main_GetFloorDoorKey = true CFG.sharedkey.take
 L = keys(); L.execute("FLAG.c03_objective_FloorDoor_Open = true state.local_pos.x = 30 tick(60)"); ok(L.eval("#CFG.iuse.pend") == 0, "opened by the other player long ago, my older save has it shut, I am far: nothing plays")
 L.execute("state.local_pos.x = 5 tick(12)"); ok(L.eval("#CFG.iuse.pend") == 1, "I come near: it opens by the story flag")
 L.execute("CFG.iuse.pend = {} HATCH.st = 'EndState' tick(60)"); ok(L.eval("#CFG.iuse.pend") == 0, "open: left alone")
-L = keys(); L.execute("state.local_pos.x = 101 FLAG.c03_2_Main_OpenTrayInWorkshopKey = true tick(50)"); ok(L.eval("LOCKED") is True, "the dissection room's door waits for the holder"); L.execute("tick(20)"); ok(L.eval("LOCKED") is False, "and opens after a minute at it")
+L = keys(); L.execute("state.local_pos.x = 101 FLAG.c03_2_Main_OpenTrayInWorkshopKey = true tick(50)"); ok(L.eval("LOCKED") is True, "the dissection room's door waits for the holder"); L.execute("tick(20)"); ok(L.eval("LOCKED") is True, "13.178: a minute is not enough while the other player is here and was not seen taking the key"); L.execute("tick(540)"); ok(L.eval("LOCKED") is False, "and opens after ten minutes at it")
 L = keys(); L.execute("LOCKED = false tick(5)"); ok(L.eval("#SENT") == 0, "unlocked here, the other player elsewhere: silent")
 L.execute("state.remote.pos.x = 98 tick(20)"); ok(1 <= L.eval("#SENT") <= 2 and L.eval("SENT[1]") == "unlock|door-id|3", "the other player comes near it: the unlock is told again")
 L.execute("CFG.busy.busy = true tick(1) CFG.busy.busy = false LOCKED, SENT = true, {} tick(40)"); ok(L.eval("#SENT") == 0, "after a load with the door shut nothing is told")
