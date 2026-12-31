@@ -735,7 +735,7 @@ end
 -- hand's A and B: A = go to them, B = where are they. The trigger still counts where it comes. Meanwhile the two buttons are kept from the game (V.keep_buttons).
 function V.asking() -- a question of the mod's stands: A and B belong to it (CFG.ask)
     local J, T, F, C, U = CFG.tapejoin, CFG.tvask, CFG.vsync, CFG.cutskip, CFG.stuck
-    return V.question() ~= nil or T ~= nil and T.q ~= nil and T.q.answer == nil or F ~= nil and F.mine ~= nil and F.mine ~= false and not F.my_vote or C ~= nil and C.ask == true and not C.my_vote or U ~= nil and U.theirs ~= nil
+    return V.question() ~= nil or CFG.leave ~= nil and CFG.leave.q ~= nil and CFG.leave.q.vis == true or T ~= nil and T.q ~= nil and T.q.answer == nil or F ~= nil and F.mine ~= nil and F.mine ~= false and not F.my_vote or C ~= nil and C.ask == true and not C.my_vote or U ~= nil and U.theirs ~= nil
 end
 function V.call_words()
     local who = tostring(state.remote_name or "the other player")

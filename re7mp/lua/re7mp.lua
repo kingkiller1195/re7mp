@@ -3638,7 +3638,7 @@ CFG.mp.ROUTES = {
     -- -- (13.9998) 91: "that was a bug" (CFG.see) (13.9993) 90: the speedrun clock (13.998) 84: supplies, each kind apart (CFG.bal.SUP) (13.55) 65: a VR player's hands (CFG.vrhands); the host's go to players 3 and 4 too, whose one real body is the host's
     fwd = { 3, 24, 25, 57, 27, 32, 33, 56, 23, 15, 31, 13, 52, 53, 47, 36, 41 },
     up = { 48, 9, 21, 22, 45, 46, 14, 90 },
-    live = { 4, 50, 61, 6, 29, 62, 63, 64, 66, 73, 74, 26, 37, 40, 54, 75, 76, 77, 79, 80, 83, 91 }, -- (13.88) 75: what the arms, the feet and the weapon of a player do, for the bodies of players 3 and 4 (CFG.crew) -- (13.55) 66: whose game has which BioRand seed (CFG.biorand) -- (13.47) 64: chat and pings with the sender's name -- (13.36) 62: the VR add-on (addons/vr.lua), a downed VR player's hands, 8 a second while they are down: to whoever may help them up
+    live = { 4, 50, 61, 6, 29, 62, 63, 64, 66, 73, 74, 26, 37, 40, 54, 75, 76, 77, 79, 80, 83, 91, 101 }, -- (13.179) 101: a load by hand or a quit, each other player is asked (CFG.leave) -- (13.88) 75: what the arms, the feet and the weapon of a player do, for the bodies of players 3 and 4 (CFG.crew) -- (13.55) 66: whose game has which BioRand seed (CFG.biorand) -- (13.47) 64: chat and pings with the sender's name -- (13.36) 62: the VR add-on (addons/vr.lua), a downed VR player's hands, 8 a second while they are down: to whoever may help them up
     -- (13.95, NOT TRIED with three games) Banned Footage came after this list, so players 3 and 4 heard none of it: 76 who still loads, 77 traps, 79 scrap ("+/-", and the host's count), 80 Bedroom; 78 the end of a
     -- wave, which only the host tells. 18: the host's story steps now reach players 3 and 4, whose story follows the host's; theirs are not taken by the host (it keeps ONE other player's numbers), their flags are.
     -- (13.59) 73: which room of the map a player is in (CFG.mapmark)
@@ -30277,6 +30277,7 @@ dbg.extra = function()
         aim_with_empty_hand = CFG.aimfix.report(), -- 13.22
         retry_together = CFG.retry and CFG.retry.report() or nil, -- 12.166
         lucas_tv = CFG.tvask and CFG.tvask.report() or nil, -- (13.97)
+        load_quit_question = CFG.leave.report(), -- (13.179)
         ethan_must_die = CFG.imd and CFG.imd.report() or nil, -- (13.99)
         versus_21 = CFG.duel and CFG.duel.report() or nil, real_21 = CFG.vs21 and CFG.vs21.report() or nil, table_21 = CFG.table21 and CFG.table21.report() or nil, -- (13.137)
         birthday_party = CFG.party and CFG.party.report() or nil, -- (13.99)
@@ -63315,6 +63316,331 @@ function CFG.tapejoin.report()
 end
 
 ----------------------------------------------------------------------------------------------
+-- (13.179, 31 Dec, the owner on "load a save by hand": the other player is asked whether they want to load too; on quitting: "if you quit the game it asks the other player if they want to quit too")
+-- TWO MORE QUESTIONS, one place: message kind 101, "load|<slot>|<when it was saved>|<t: from the title>", "quit|title", "quit|desk", "ans|yes" / "ans|no" (a fifth word: who, in a lobby of 3 or 4, where
+-- each is asked for themself). An older build has no receiver for 101 and does nothing.
+-- WHERE IT IS HEARD, all READ in re7.exe (callq / disq, no address is shared):
+--   a load by hand   app.SaveMenu.updateStepLoadGame (the Load menu, after its own "Load?") calls SaveDataManager.loadFileAutoRequest(slot, ...). Continue, Retry, the game over and the chapter jump make the same
+--                    call from elsewhere, so only a call INSIDE the Load menu's counts. Not a Hero (app.CH8SaveMenu) and End of Zoe (app.CH9SaveMenuListControl.requestLoad) have their own.
+--   back to the title   app.PauseMenu.updateStepQuit: the box "Quit?" is closed (isClosed) and its Result is Select1 (0): that is its own test for a yes. The same in the two episodes' pause menus and on the game
+--                    over. PauseMenu.titleReturn as well, which is all that the main story's yes comes to.
+--   to the desktop   app.TitleSubMenu.updateStepQuit, the same test; then it calls via.Application.exit. The message is written to its file inside that very call: re7mp.exe reads it also when RE7 is gone.
+-- NOT heard: Alt+F4 or the window's X, a crash, a lost connection: nothing is asked then.
+-- WHAT A YES DOES. Load: every player has saves of their own (own folder, own slots, made at other moments), and nothing in a save says which one of mine belongs to theirs. So nothing is loaded by itself: my pause menu
+-- opens at its own Load list and I choose; the list writes nothing. A save of mine from about the same time is named, as a hint. Title: the pause menu's own titleReturn (SEEN many times in the two copies through a test
+-- script; the picture does not fade out before it). Other episodes: my pause menu opens at its own "Quit?", which I answer. Desktop: the title first, then the main menu's own "Quit?", pressed for me.
+-- NOT RUN in a game: opening the pause menu by script (as MenuManager.updatePauseMenu does it: isCanOpenPauseMenu(1), openPauseMenu(0)) and its step to Load / Quit (as CFG.retry.cont_tick does on the game over).
+----------------------------------------------------------------------------------------------
+CFG.leave = { on = true, MSG = 101, ASK_S = 30, WAIT_S = 120, DO_S = 90, DESK_S = 240, SAME_S = 600, TICK_S = 0.25, LOAD = 5, QUIT = 4, TITLE_QUIT = 8, keys = {}, q = nil, act = nil, lines = {}, last = "never used",
+    n = { told = 0, heard = 0, asked = 0, yes = 0, no = 0, late = 0, left_out = 0, done = 0, not_done = 0 } }
+function CFG.leave.note(text)
+    local L = CFG.leave
+    L.last = text
+    L.lines[#L.lines + 1] = string.format("%.1f %s", os.clock(), text)
+    while #L.lines > 14 do table.remove(L.lines, 1) end
+    pcall(say, "leave: " .. text)
+end
+function CFG.leave.say(text, s) CFG.leave.toast = { text = text, till = os.clock() + (s or 8) } end
+function CFG.leave.at_title(now) local ok, t = pcall(CFG.body.on_title, now) return ok and t == true end
+-- ---- told -------------------------------------------------------------------------------------
+function CFG.leave.saved_when(slot) -- when that save was made, by the launcher's list (seconds, the same in every time zone), and as it is written there
+    local ok, at, text = pcall(function()
+        local V = CFG.savedir
+        local r = V.state == "coop" and (V.read_labels() or {})[slot]
+        local y, mo, d, h, mi, s = tostring(r and r.time):match("^(%d+)%-(%d+)%-(%d+) (%d+):(%d+):(%d+)$")
+        if y then return os.time({ year = tonumber(y), month = tonumber(mo), day = tonumber(d), hour = tonumber(h), min = tonumber(mi), sec = tonumber(s) }), r.time:sub(1, 16) end
+    end)
+    if ok then return at, text end
+end
+function CFG.leave.same_time(at) -- a save of mine made within SAME_S of theirs: a hint, never more
+    local best, gap, text
+    pcall(function()
+        for slot in pairs(CFG.savedir.read_labels() or {}) do
+            local mine, t = CFG.leave.saved_when(slot)
+            if mine and math.abs(mine - at) <= CFG.leave.SAME_S and (not gap or math.abs(mine - at) < gap) then best, gap, text = slot, math.abs(mine - at), t end
+        end
+    end)
+    return text, best
+end
+function CFG.leave.on_load(slot) -- inside the game's call: I load a save from the list
+    local L, now = CFG.leave, os.clock()
+    L.my_load_at, L.q = now, nil
+    if L.act then L.act = nil end
+    if L.load_yes_at and now - L.load_yes_at < 300 then L.load_yes_at = nil L.n.done = L.n.done + 1 L.note("I load slot " .. tostring(slot) .. " because they did: not told again") return end
+    if not L.on or not peer_present(now) then return end
+    L.n.told, L.told_at = L.n.told + 1, now
+    net_send(L.MSG, string.format("load|%d|%d|%s%s", slot, L.saved_when(slot) or 0, L.at_title(now) and "t" or "", CFG.mp.sign()))
+    L.note("I load slot " .. tostring(slot) .. " by hand: the other player is asked")
+end
+function CFG.leave.on_quit(kind) -- inside the game's call
+    local L, now = CFG.leave, os.clock()
+    if L.quit_kind == kind and now - L.quit_at < 10 then return end -- (asked every frame until the box is gone, and titleReturn comes after it)
+    L.quit_kind, L.quit_at, L.q = kind, now, nil
+    if L.self_quit and L.self_quit.kind == kind and now - L.self_quit.at < 60 then L.note("I quit because they did (" .. kind .. "): not told again") return end
+    if L.act and not (L.act.kind == "desk" and kind == "title") then L.act = nil end
+    if not L.on or not peer_present(now) then return end
+    L.n.told, L.told_at = L.n.told + 1, now
+    net_send(L.MSG, "quit|" .. kind .. "||" .. CFG.mp.sign())
+    if kind == "desk" then netmsg.last_flush = -1e9 pcall(flush_messages, now) end -- (RE7 ends in this very call)
+    L.note((kind == "desk" and "I leave RE7" or "I quit to the title") .. ": the other player is asked")
+end
+function CFG.leave.box_yes(menu) -- the menu's "Quit?" is closed with a yes (the game's own test)
+    local h = menu and menu:get_field("_cutinHandle")
+    if h == nil or tonumber(h:call("get_Result")) ~= 0 then return false end
+    local m = h:call("get_MenuHandle")
+    return m ~= nil and m:call("isClosed") == true
+end
+function CFG.leave.install()
+    local L = CFG.leave
+    for _, m in ipairs({ { "app.SaveMenu", "updateStepLoadGame" }, { "app.CH8SaveMenu", "updateStepLoadGame" }, { "app.CH9SaveMenuListControl", "requestLoad" } }) do
+        if sdk.find_type_definition(m[1]) then pcall(hook_method, m[1], m[2], function() L.in_load = true end, function() L.in_load = false end) end
+    end
+    pcall(hook_method, "app.SaveDataManager", "loadFileAutoRequest", function(args)
+        if not L.in_load then return end
+        L.in_load = false
+        L.on_load(sdk.to_int64(args[3]) & 0xffffffff)
+    end)
+    for _, m in ipairs({ { "app.PauseMenu", "updateStepQuit" }, { "app.CH8PauseMenu", "CH8updateStepQuit" }, { "app.CH9PauseMenu", "updateStepQuit" }, { "app.GameOverScreen", "updateStepQuit" } }) do
+        if sdk.find_type_definition(m[1]) then pcall(hook_method, m[1], m[2], function(args) if L.box_yes(sdk.to_managed_object(args[2])) then L.on_quit("title") end end) end
+    end
+    pcall(hook_method, "app.PauseMenu", "titleReturn", function() L.on_quit("title") end)
+    pcall(hook_method, "app.TitleSubMenu", "updateStepQuit", function(args)
+        local menu = sdk.to_managed_object(args[2])
+        if L.press then L.press_box(menu) end
+        if L.box_yes(menu) then L.on_quit("desk") end
+    end)
+end
+pcall(CFG.leave.install)
+-- ---- heard ------------------------------------------------------------------------------------
+function CFG.leave.on_message(payload, now)
+    local L = CFG.leave
+    local w = {}
+    for s in (tostring(payload) .. "|"):gmatch("([^|]*)|") do w[#w + 1] = s end
+    local who = w[5] and w[5] ~= "" and w[5] or state.remote_name or CFG.DEFAULT_NAME
+    if w[1] == "ans" then
+        if L.told_at and now - L.told_at < L.WAIT_S + L.ASK_S + 30 then
+            L.note(who .. " said " .. tostring(w[2]))
+            L.say(w[2] == "yes" and who .. " said yes." or who .. " plays on.")
+        end
+        return
+    end
+    if not L.on or (w[1] ~= "load" and w[1] ~= "quit") then return end
+    L.n.heard = L.n.heard + 1
+    local function out(why) L.n.left_out = L.n.left_out + 1 L.note(who .. ": " .. w[1] .. " " .. tostring(w[2]) .. ", not asked: " .. why) end
+    local title = L.at_title(now)
+    local B = CFG.busy or {}
+    local q
+    if w[1] == "load" then
+        if title then return out("I am at the title") end
+        if L.my_load_at and now - L.my_load_at < 60 then return out("I loaded a save myself just now") end
+        if w[4] == "t" and (B.busy or B.ended_at and now - B.ended_at < 60) then return out("both games come from the title") end
+        local R = CFG.retry
+        if R and R.shared_at and now - R.shared_at < 10 then return out("both games start again anyway") end
+        q = { kind = "load", slot = tonumber(w[2]), when = tonumber(w[3]) }
+    else
+        if w[2] ~= "title" and w[2] ~= "desk" then return end
+        if L.quit_at and now - L.quit_at < 15 then return out("I quit myself just now") end
+        if w[2] == "title" and title then return out("I am at the title") end
+        if w[2] == "desk" and L.no_quit and now - L.no_quit < 600 then return out("I said no to the title already") end
+        if w[2] == "desk" and L.act and L.act.kind == "title" then L.act.kind, L.act.at = "desk", now return L.note(who .. " leaves RE7 now: my yes counts for that too") end
+        q = { kind = w[2] }
+    end
+    q.who, q.at, q.left = who, now, L.ASK_S
+    if q.kind == "load" and (q.when or 0) > 0 then q.mine = L.same_time(q.when) end
+    L.q, L.act, L.keys, L.press = q, nil, {}, nil -- (the newest word counts: who quit and loads again is back)
+    L.n.asked = L.n.asked + 1
+    L.note(string.format("%s: %s. I am asked", who, q.kind == "load" and "loaded a save by hand (slot " .. tostring(q.slot) .. ")" or q.kind == "desk" and "leaves RE7" or "quit to the title"))
+end
+net_on(CFG.leave.MSG, function(payload) pcall(CFG.leave.on_message, payload, os.clock()) end)
+-- ---- asked ------------------------------------------------------------------------------------
+function CFG.leave.other_question() -- never two at once: this one stands back
+    local T, C, F = CFG.tvask, CFG.cutskip, CFG.stuck
+    return (CFG.tapejoin.incoming or T and T.q or CFG.vsync and CFG.vsync.mine or C and C.id and C.ask or F and F.theirs) and true or false
+end
+function CFG.leave.wait_why(now, q)
+    if CFG.busy and CFG.busy.busy then return "the game is loading" end
+    if CFG.leave.other_question() then return "another question" end
+    if CFG.leave.at_title(now) then return nil end
+    if CFG.menu and CFG.menu.open then return "a game menu is open" end
+    if q.kind == "load" and pstat.downed then return "I am down" end
+    local ok, scene = pcall(function() return CFG.jack and CFG.jack.mine and CFG.jack.mine(now) end)
+    if ok and scene then return "a cutscene" end
+end
+function CFG.leave.answer(yes, now)
+    local L, q = CFG.leave, CFG.leave.q
+    if not q then return end
+    L.q = nil
+    L.n[yes and "yes" or "no"] = L.n[yes and "yes" or "no"] + 1
+    L.note("I said " .. (yes and "yes" or "no") .. " (" .. q.kind .. ")")
+    if peer_present(now) then net_send(L.MSG, "ans|" .. (yes and "yes" or "no") .. "||" .. CFG.mp.sign()) end
+    if yes then L.act = { kind = q.kind, at = now }
+    elseif q.kind ~= "load" then L.no_quit = now end
+end
+function CFG.leave.ask_tick(now)
+    local L, q = CFG.leave, CFG.leave.q
+    local dt = math.max(0, math.min(0.25, now - (q.seen or now)))
+    q.seen = now
+    local why = L.wait_why(now, q)
+    if q.shown and CFG.busy and CFG.busy.busy or q.kind == "title" and L.at_title(now) then L.q = nil L.note("the question is over: my own game went on to something else") return end
+    q.vis = why == nil
+    if why then
+        q.why, L.keys, CFG.ask.q.leave = why, {}, nil
+        if now - q.at > L.WAIT_S + L.ASK_S or not q.shown and now - q.at > L.WAIT_S then L.q = nil L.n.late = L.n.late + 1 L.note("no moment to ask me: " .. why) end
+        return
+    end
+    q.shown = true
+    q.left = q.left - dt
+    if q.left <= 0 then
+        L.q, L.n.late = nil, L.n.late + 1
+        if q.kind ~= "load" then L.no_quit = now end
+        L.note("no answer: that is a no")
+        if peer_present(now) then net_send(L.MSG, "ans|no||" .. CFG.mp.sign()) end
+        return
+    end
+    local okd, drawing = pcall(function() return reframework:is_drawing_ui() end)
+    if okd and drawing == true then L.keys = {} return end
+    for _, k in ipairs({ { CFG.tapejoin.KEY_YES, true }, { CFG.tapejoin.KEY_NO, false } }) do
+        local okk, down = pcall(function() return reframework:is_key_down(k[1]) end)
+        down = okk and down == true
+        if down and L.keys[k[1]] == false then L.answer(k[2], now) return end -- (a key already held when the question came is no answer)
+        L.keys[k[1]] = down
+    end
+    local a = CFG.ask.take("leave", now)
+    if a ~= nil then L.answer(a, now) end
+end
+-- ---- done -------------------------------------------------------------------------------------
+function CFG.leave.give_up(why, text)
+    local L = CFG.leave
+    L.act, L.press = nil, nil
+    L.n.not_done = L.n.not_done + 1
+    L.note("not done for me: " .. why)
+    L.say(text, 15)
+end
+function CFG.leave.has_step(helper, step)
+    local ok, yes = pcall(function()
+        local l = helper:get_field("_Elements")
+        for i = 0, l:call("get_Count") - 1 do if tonumber(l:call("get_Item", i):call("get_Step")) == step then return true end end
+        return false
+    end)
+    return ok and yes == true
+end
+function CFG.leave.story(ch) return ch ~= nil and (CFG.chap.rank(ch) ~= nil or CFG.tapejoin.TAPE_CHAPTERS[ch] == true) end -- the main story and its tapes: the only place where titleReturn is the whole of a quit
+function CFG.leave.pause_step(now, A, step) -- my pause menu, opened the game's own way and put to one of its lines. true = there; false, why
+    local mm = sdk.get_managed_singleton("app.MenuManager")
+    local menu = mm and mm:get_field("_PauseMenu"):call("get_Menu")
+    if menu == nil then return false, "no pause menu" end
+    if menu:call("get_IsOpen") ~= true then
+        A.up = nil
+        if A.open_at and now - A.open_at < 3 then return false, "it opens" end
+        if CFG.menu and CFG.menu.open then return false, "a game menu is open" end
+        if mm:call(CFG.leave.story(CFG.story.my_chapter()) and "isCanOpenPauseMenu" or "isCanOpenPauseMenuCH", 1) ~= true then return false, "the game does not allow its pause menu now" end
+        A.open_at, A.opens = now, (A.opens or 0) + 1
+        if A.opens > 3 then A.give_up = true return false, "it did not open" end
+        CFG.marg.jobs[#CFG.marg.jobs + 1] = function() mm:call("openPauseMenu", 0) end
+        return false, "asked to open"
+    end
+    local h = menu:get_field("_Step")
+    if tonumber(h:call("getStep")) ~= 0 then A.up = nil return false, "it shows something else" end
+    A.up = A.up or now
+    if now - A.up < 0.6 then return false, "it opens" end
+    if not CFG.leave.has_step(h, step) then A.give_up = true return false, "it has no such line here" end
+    h:call("changeStepNextUpdate", step)
+    return true
+end
+function CFG.leave.press_box(menu) -- inside app.TitleSubMenu.updateStepQuit: its "Quit?" gets a yes, as CFG.retry.tape_tick does it (SEEN there)
+    local h = menu:get_field("_cutinHandle")
+    local m = h and h:call("get_MenuHandle")
+    if m == nil or tonumber(h:call("get_Result")) ~= 2 or m:call("isClose") == true or os.clock() - CFG.leave.press < 0.8 then return end
+    CFG.leave.press = nil
+    h:call("set_Result", 0)
+    m:call("requestClose")
+end
+function CFG.leave.main_menu(now, A) -- the title's own menu goes to its Quit
+    local arr = scene_object():call("findComponents(System.Type)", sdk.typeof("app.TitleSubMenu"))
+    for _, c in ipairs(arr and CFG.mold.items(arr) or {}) do
+        local h = c:get_field("_Step")
+        if h ~= nil and c:call("get_IsOpen") == true and tonumber(h:call("getStep")) == 0 then
+            A.menu_at = A.menu_at or now
+            if now - A.menu_at < 1 then return false, "the main menu opens" end
+            if not CFG.leave.has_step(h, CFG.leave.TITLE_QUIT) then A.give_up = true return false, "no Quit in the main menu" end
+            CFG.leave.press, CFG.leave.self_quit = now, { kind = "desk", at = now }
+            h:call("changeStepNextUpdate", CFG.leave.TITLE_QUIT)
+            return true
+        end
+    end
+    A.menu_at = nil
+    return false, "the main menu is not there yet"
+end
+function CFG.leave.act_tick(now)
+    local L, A = CFG.leave, CFG.leave.act
+    local desk, load = A.kind == "desk", A.kind == "load"
+    local by_hand = load and "Your Load menu could not be opened. Open the pause menu and choose Load." or desk and "Your game could not be closed for you. Use Quit in the menu." or "Your game could not quit for you. Use Quit in the pause menu."
+    if A.give_up or now - A.at > (desk and L.DESK_S or L.DO_S) then return L.give_up(tostring(A.why), by_hand) end
+    if CFG.busy and CFG.busy.busy then A.why = "the game is loading" return end
+    local title = L.at_title(now)
+    if title and A.kind == "title" then L.act = nil L.n.done = L.n.done + 1 L.note("I am at the title too") return end
+    if title and load then return L.give_up("I am at the title", "Use Load in the main menu.") end
+    if title then
+        local ok, there, why = pcall(L.main_menu, now, A)
+        A.why = ok and why or tostring(there)
+        if ok and there then L.act = nil L.n.done = L.n.done + 1 L.note("my main menu goes to its Quit")
+        elseif A.why == "the main menu is not there yet" then L.say("Press a button: your game closes when its main menu is there.", 1) end
+        return
+    end
+    if not A.thawed then A.thawed = true pcall(CFG.retry.thaw) end -- (their pause menu held my game)
+    if load and pstat.downed then A.why = "I am down" return end
+    local okm, saving = pcall(function() local s = sdk.get_managed_singleton("app.SaveDataManager") return s:call("isNowSaving") == true or s:call("isNowSystemSaving") == true end)
+    if okm and saving then A.why = "the game is saving" return end -- (the pause menu's Quit waits for it as well)
+    if load or not L.story(CFG.story.my_chapter()) then
+        if A.quit_at then A.why = "the box is mine to answer" return end
+        local ok, there, why = pcall(L.pause_step, now, A, load and L.LOAD or L.QUIT)
+        A.why = ok and why or tostring(there)
+        if not (ok and there) then return end
+        L.note("my pause menu is at its " .. (load and "Load list" or "Quit"))
+        if load then L.act, L.load_yes_at = nil, now L.say("Choose the save you want to load.", 10)
+        else A.quit_at, L.self_quit = now, { kind = "title", at = now } if not desk then L.act = nil L.n.done = L.n.done + 1 end end
+        return
+    end
+    if A.quit_at then A.why = "the title did not come" return end
+    if CFG.menu and CFG.menu.open then A.why = "a game menu is open" return end
+    A.quit_at, L.self_quit = now, { kind = "title", at = now }
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+        local menu = sdk.get_managed_singleton("app.MenuManager"):get_field("_PauseMenu"):call("get_Menu")
+        menu:call("titleReturn")
+        L.note("my game goes back to the title too")
+    end
+end
+function CFG.leave.update(now)
+    local L = CFG.leave
+    if L.q then
+        local ok, err = pcall(L.ask_tick, now)
+        if not ok then L.q, L.last_error = nil, tostring(err):sub(1, 140) end
+    elseif L.act and now - (L.act_at or -100) >= L.TICK_S then
+        L.act_at = now
+        local ok, err = pcall(L.act_tick, now)
+        if not ok then L.act, L.last_error = nil, tostring(err):sub(1, 140) end
+    end
+end
+function CFG.leave.draw(now)
+    local L, q = CFG.leave, CFG.leave.q
+    if q and q.vis and not L.other_question() then
+        local keys = string.format("   Y or hold A = yes   N or hold B = no   (%d s)", math.max(0, math.ceil(q.left)))
+        local a = q.kind == "load" and "%s loads a save. Load one too?" or q.kind == "desk" and "%s leaves the game. Close yours too? What you have not saved is LOST." or "%s quits to the main menu. Quit too? What you have not saved is LOST."
+        local b = q.kind == "load" and ("Yes opens your own Load menu." .. (q.mine and " Yours from about the same time: " .. q.mine or "")) or "No, or no answer: you play on."
+        pcall(CFG.tapejoin.mid_text, string.format(a, q.who) .. keys, 44)
+        pcall(CFG.tapejoin.mid_text, b, 76) -- (a headset only hears the first line)
+    elseif L.toast then
+        if now < L.toast.till then pcall(CFG.tapejoin.mid_text, L.toast.text, 76) else L.toast = nil end
+    end
+end
+function CFG.leave.report()
+    local L, now = CFG.leave, os.clock()
+    return { about = "13.179: the other player loads a save by hand or quits: I am asked whether I want to as well", on = L.on, last = L.last, counts = L.n, log = L.lines, last_error = L.last_error,
+        asking = L.q and { kind = L.q.kind, shown = L.q.shown, waits_for = L.q.why, age_s = math.floor(now - L.q.at) } or nil,
+        doing = L.act and { kind = L.act.kind, waits_for = L.act.why, age_s = math.floor(now - L.act.at) } or nil }
+end
+
+----------------------------------------------------------------------------------------------
 -- (12.26) EVENT ENDS AND FIGHT ENDS, copied to the other player (message kind 31).
 -- Besides its flags (12.9) and its step numbers (10.18) the game keeps a third story record: app.GameFlowFsmManager has two lists of hashes, EventEnd and BattleEnd, and the calls
 -- sendEventEnded(hash) / sendBattleEnded(hash) (asked back with isEventEnded / isBattleEnded) write to them when a story cutscene or a boss fight or ambush is over. A step of a story part
@@ -76182,6 +76508,7 @@ function CFG.turn.draw_a(now)
     pcall(CFG.clip.draw, now)
     pcall(CFG.tapejoin.draw, now) -- (12.25)
     pcall(CFG.tvask.draw, now) -- (13.97)
+    if CFG.leave.q or CFG.leave.toast then pcall(CFG.leave.draw, now) end -- (13.179)
     pcall(CFG.vsync.draw, now) -- (13.97)
     pcall(CFG.cutskip.draw, now) -- (13.99996)
     pcall(CFG.srun.draw, now) -- (13.9993)
@@ -76285,6 +76612,7 @@ re.on_frame(function()
     pcall(CFG.retry.update, now) -- (12.166: a retry restarts both games)
     pcall(CFG.tapejoin.update, now) -- (12.25: the tape question: Y yes, N no)
     pcall(CFG.tvask.update, now) -- (13.97: the same question at Lucas's TV)
+    CFG.leave.update(now) -- (13.179: they load a save or quit: do I want to as well?)
     pcall(CFG.vsync.key, now) -- (13.97: Y skips a film)
     CFG.cutskip.update(now) -- (13.99996)
     pcall(CFG.pvoice.update, now) -- (13.99996)
