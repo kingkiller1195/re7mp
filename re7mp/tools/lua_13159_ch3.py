@@ -16,7 +16,7 @@ def door():
  HP, IDS, CUT, DIED = 100, { 0, 1, 2, 3 }, {}, 0
  local go = pack({ call = function(_, w) if w == "get_Transform" then return { call = function() return { x = 5, y = 1, z = 6 } end } end end })
  DC = pack({ call = function(_, w, a, b) if w == "get_health" then return HP elseif w == "get_maxHealth" then return 100 elseif w == "getHealthInfo" then return { call = function() end } elseif w == "get_GameObject" then return go else HP = a end end })
- AC = pack({ call = function() HP = 0 DIED = DIED + 1 end })
+ AC = pack({ call = function(_, w) if w == "get_isSlippingFire" then return false end HP = 0 DIED = DIED + 1 end })
  go.call = function(_, w, t) if w == "get_Transform" then return { call = function() return { x = 5, y = 1, z = 6 } end } end return t:find("Damage") and DC or AC end
  TH = pack({ get_address = function() return 77 end, call = function(_, w, id) if w == "get_GameObject" then return go elseif w == "get_useEffectIdList" then return { table.unpack(IDS) } end
    for i, v in ipairs(IDS) do if v == id then table.remove(IDS, i) CUT[#CUT + 1] = id return end end end })

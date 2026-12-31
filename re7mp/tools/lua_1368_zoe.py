@@ -12,7 +12,7 @@ BASE = r'''NOW, HERE, FLAG, BAG, OUT, REMOVED, JOBS, ROLE, BUSY = 100, true, {},
   sdk = { to_managed_object = function(a) return a end, find_type_definition = function(t) assert(t == "app.fsm.ItemTest") return { get_method = function(_, m) assert(m == "itemTestSub") return m end } end, hook = function(_, f) if NOHOOK then error("no") end HOOK = f end }
   items = { have_count = function(id) return BAG[id] or 0, true end, remove_world = function(id) if not CFG.zoe.wait_removal(id, "n", 0, 0, 0) then REMOVED[id] = true end end,
     take_out = function(id, n, done) JOBS[#JOBS + 1] = function() if (BAG[id] or 0) < 1 then return end BAG[id] = BAG[id] - n done(true) end end }
-  CFG = { door = { chapter = function() return CH or 5 end }, miawalk = { flag = function(n) return FLAG[n] end }, sflags = {}, busy = { busy = false }, intr = { mine_pressed = {} } }
+  CFG = { door = { chapter = function() return CH or 5 end }, miawalk = { flag = function(n) return FLAG[n] end }, sflags = {}, busy = { busy = false }, intr = { mine_pressed = {} }, marg = { jobs = {} } }
   FA, FB, GIVEN = "c03_3_Main_GetEvlineArm", "c03_objective_EvlineFace_Get", "c03_5_Main_Give2SerumMaterialsFinished"
   DOLL, BOX = "InteractSendFsm_GetMaterial<sm1688_EvelinDoll_GetMaterial@1,1,1", "InteractSendFsm<sm1843_RecipeBox_MaterialGet@1,1,1"
   function test(id) local o = { ItemID = id, Num = 1, NumCompareType = 2 } o.get_field = function(s, k) return s[k] end o.set_field = function(s, k, v) s[k] = v end return o end

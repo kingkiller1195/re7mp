@@ -117,7 +117,7 @@ L = crest('OLD = true CFG.crest.heard("ABC", NOW) go(10)'); ok(L.eval("PUT == ni
 L = crest('CFG.crest.heard("A", NOW) go(2) CFG.busy.busy = true go(2) CFG.busy.busy = nil go(20)'); ok(L.eval("PUT == nil"), "a load forgets what was heard")
 L = crest('CFG.biorand = { own = function() return true end } BAG["3CrestKeyA"] = 1 KID.GimmickA.st = "StateCheck_GimmickOpen" go(6)'); ok(L.eval('BAG["3CrestKeyA"]') == 1, "on a BioRand seed the spare one is not touched")
 L = crest('OUT = {} CFG.crest.look({ crest = "A" }, DOOR, OUT) S1 = OUT.shut SAID = OUT.open() CFG.crest.look({ crest = "A" }, DOOR, OUT)'); ok(L.eval('S1 == true and SAID == "put in" and OUT.shut == false'), "the net under the shared keys can put one in")
-ok('["3crestkeya"] = true, ["3crestkeyb"] = true,\n    morguekey' in src and src.count('door = "sm2013_TripleCrestDoor01A_ItemKeyLock", ') == 3, "A and B are one for both, C is given to each; three rows in the net")
+ok('["3crestkeya"] = true, ["3crestkeyb"] = true,\n' in src and src.count('door = "sm2013_TripleCrestDoor01A_ItemKeyLock", ') == 3, "A and B are one for both, C is given to each; three rows in the net")
 # --- the shutter
 L = LuaRuntime(); L.execute(BASE + " H = CFG.house H.bump = function() end H.note = function(t) NOTE = t end CFG.miawalk = { flag = function(n) return FLAG[n] end } SH = obj('sm9011_Shutter01D_Open', true) SH.fsm.st = 'StartState' OBJ[SH.name] = SH SH.fsm.call = function(f, w, v) f.st = v end COP = obj('900_DaveDead_ADE_Event_Obj', true) COP.fsm.st = 'ActivateOff' OBJ[COP.name] = COP")
 L.execute(cut("H.SHUT = {", '-- THE FUSE CABINET ("Fuse cabinet')); L.execute("function t(n) NOW = NOW + 1 H.shutter_tick(NOW) run() end")
