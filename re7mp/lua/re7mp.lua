@@ -4424,6 +4424,10 @@ function items.is_personal(id, cat)
     if l:find("lighter", 1, true) or (l:find("lantern", 1, true) and l ~= "lantern") then return true end
     -- (12.96, the joiner's 11 Dec file: "[the host] took ChainSaw: removed it here" before Jack's chainsaw fight) the chainsaw is each player's own: the fight needs one in each hand
     if l:find("chainsaw", 1, true) then return true end
+    -- (13.179, 31 Dec, the owner's list: End of Zoe) JOE'S GAUNTLETS TOO: CH9_WP000 (the right one), CH9_WP001 (the AMG-78, in one case on the road to the old house: sm3062_ItemCase01A) and CH9_WP006 (the W). READ in the level's files:
+    -- there is one of each and nothing gives a second player theirs, so whoever was second had bare fists against the last boss; and the case's script takes the glove out of the case itself, so with it gone from there it
+    -- would wait at that step. Each takes their own, as with the chainsaw. Nobody has played it: from the files only. His knives, spears and bombs are shared as before.
+    if l:find("^ch9_wp00[016]$") then return true end
     -- (13.11, 19 Dec, the owner: "we need to make it so that theres one candle between them and theres no softlock with the wall") the candle is no longer each player's own (12.155 made it so):
     -- whoever picks it up carries it for both; what its pickup does to the level is done in the other game too (GS.RUN_ON, 50_CandleON)
     return false
@@ -20349,6 +20353,7 @@ end
 X.LOCK_ALLOW = { "interact_keylockopen/fsm_keylockopen/sm9049_undefloordoor01a" }
 function X.refuse_name(all)
     for _, w in ipairs(X.NO_MESSAGE) do if all:find(w, 1, true) then return "skipped: " .. w end end
+    if all:find("trampuzzle", 1, true) then return "Not a Hero's sliding trams: where a tram stands is shared, not the presses (13.179, CFG.tram)" end
     if all:find("interact_burner", 1, true) then return "the stove: that it is lit is shared, not the presses (13.12)" end
     for _, w in ipairs(X.ALLOW_NAMES) do if all:find(w, 1, true) then return nil end end -- (12.74)
     if X.phone_on and all:find("phone", 1, true) then return nil end -- (12.32) an answered phone is a press
@@ -20491,6 +20496,7 @@ end
 
 -- the other player's press
 function X.on_message(payload, now)
+    if tostring(payload):sub(1, 2) == "m|" then CFG.tram.heard(tostring(payload), now) return end -- (13.179)
     local ch, n, key = tostring(payload):match("^p|([^|]*)|(%d+)|(.+)$")
     if not key then X.n.bad_message = X.n.bad_message + 1 return end
     X.n.heard = X.n.heard + 1
@@ -30280,6 +30286,7 @@ dbg.extra = function()
         retry_together = CFG.retry and CFG.retry.report() or nil, -- 12.166
         lucas_tv = CFG.tvask and CFG.tvask.report() or nil, -- (13.97)
         load_quit_question = CFG.leave.report(), -- (13.179)
+        sliding_trams = CFG.tram and CFG.tram.report() or nil, -- (13.179)
         ethan_must_die = CFG.imd and CFG.imd.report() or nil, -- (13.99)
         versus_21 = CFG.duel and CFG.duel.report() or nil, real_21 = CFG.vs21 and CFG.vs21.report() or nil, table_21 = CFG.table21 and CFG.table21.report() or nil, -- (13.137)
         birthday_party = CFG.party and CFG.party.report() or nil, -- (13.99)
@@ -61377,7 +61384,7 @@ function R.ride_tick(now)
     local why, stay = R.why_out(now)
     if not why then
         local okd, drawing = pcall(function() return reframework:is_drawing_ui() end)
-        if okd and drawing == true or CFG.menu and CFG.menu.open then R.keys = {}
+        if okd and drawing == true or CFG.menu and CFG.menu.open or R.other_question() then R.keys = {} -- (13.179: a B held for another question is no "get out")
         elseif R.pressed(R.KEY_OUT) or CFG.ask.take("car_out", now) == false then why = "my own key" end
     end
     if why then R.out(why, stay) return end
@@ -63678,7 +63685,25 @@ function CFG.leave.note(text)
     while #L.lines > 14 do table.remove(L.lines, 1) end
     pcall(say, "leave: " .. text)
 end
-function CFG.leave.say(text, s) CFG.leave.toast = { text = text, till = os.clock() + (s or 8) } end
+function CFG.leave.say(text, s)
+    local L, now = CFG.leave, os.clock()
+    L.toast = { text = text, till = now + (s or 8) }
+    -- (13.179) what is drawn is never seen in a headset: said there as well, a line that stands (said anew every look) once in 20 s
+    if (L.vr_said ~= text or now - (L.vr_at or -100) > 20) and CFG.vr and CFG.vr.headset and CFG.vr.tell then
+        local ok, on = pcall(CFG.vr.headset)
+        if ok and on then L.vr_said, L.vr_at = text, now pcall(CFG.vr.tell, text) end
+    end
+end
+-- (13.179) SPLITSCREEN: WHOSE KEYS. Two games on one PC, one keyboard. It only reaches the game in front (measured in 13.91 and 13.120), and A / B only the player's own controller (L.before_pad). But both windows are seen by both,
+-- and a yes here ends a game: who plays with a controller answers with that alone, whatever is typed, and each window names its own player's buttons. Everywhere else as before: keys and buttons.
+function CFG.leave.keys_ok() local C = CFG.localcoop return not (C and C.on) or C.keyboard == true end
+function CFG.leave.key_words()
+    local C = CFG.localcoop
+    if not (C and C.on) then return "Y or hold A = yes   N or hold B = no" end
+    local who = "Player " .. tostring(C.player or "?") .. ": "
+    if C.keyboard then return who .. "Y = yes   N = no  (Alt+Tab to this game first)" end
+    return who .. "hold A = yes   hold B = no"
+end
 function CFG.leave.at_title(now) local ok, t = pcall(CFG.body.on_title, now) return ok and t == true end
 -- ---- told -------------------------------------------------------------------------------------
 function CFG.leave.saved_when(slot) -- when that save was made, by the launcher's list (seconds, the same in every time zone), and as it is written there
@@ -63838,7 +63863,7 @@ function CFG.leave.ask_tick(now)
     local okd, drawing = pcall(function() return reframework:is_drawing_ui() end)
     if okd and drawing == true then L.keys = {} return end
     for _, k in ipairs({ { CFG.tapejoin.KEY_YES, true }, { CFG.tapejoin.KEY_NO, false } }) do
-        local okk, down = pcall(function() return reframework:is_key_down(k[1]) end)
+        local okk, down = pcall(function() return L.keys_ok() and reframework:is_key_down(k[1]) end)
         down = okk and down == true
         if down and L.keys[k[1]] == false then L.answer(k[2], now) return end -- (a key already held when the question came is no answer)
         L.keys[k[1]] = down
@@ -63964,7 +63989,7 @@ end
 function CFG.leave.draw(now)
     local L, q = CFG.leave, CFG.leave.q
     if q and q.vis and not L.other_question() then
-        local keys = string.format("   Y or hold A = yes   N or hold B = no   (%d s)", math.max(0, math.ceil(q.left)))
+        local keys = string.format("   %s   (%d s)", L.key_words(), math.max(0, math.ceil(q.left)))
         local a = q.kind == "load" and "%s loads a save. Load one too? What you have not saved is LOST." or q.kind == "desk" and "%s leaves the game. Close yours too? What you have not saved is LOST." or "%s quits to the main menu. Quit too? What you have not saved is LOST."
         local b = q.kind == "load" and ("Yes takes you to your own Load list." .. (q.mine and " Yours from about the same time: " .. q.mine or "")) or "No, or no answer: you play on."
         pcall(CFG.tapejoin.mid_text, string.format(a, q.who) .. keys, 44)
@@ -71581,8 +71606,99 @@ function CFG.hudgear.tick(now)
     end
 end
 pcall(CFG.hudgear.install)
+-- (13.179, 31 Dec, the owner's list: Not a Hero, "the tram puzzle") FIVE TRAMS ON CROSSING RAILS, A SLIDING PUZZLE (app.CH8TramPuzzle: one in the first train room, four in the second). READ: each has two buttons, Interact_Front and
+-- Interact_Back; a press lets the tram roll until something stops it, and one at the goal breaks the boards (c08_Gimmick_TramPuzzle_Goal, shared since 14.01). The presses went across like the mine cart's (13.17), which is pushed once:
+-- the same button pressed again within 30 s of one's own press was dropped ("I pressed it myself too"), and a press made while the other one was away waited up to 600 s and then rolled a tram that stood elsewhere by then. From
+-- then on the two puzzles differ, and one player's tram can stand in the way of the other's for good. So now not the press but the PLACE goes across: the game whose tram rolls tells it (kind 26, "m|35|<rail>|<place>|<1: it stopped>";
+-- an older build only counts a message it does not know), the other one lets its own roll there. A rail is known by its fixed coordinate ("x102" runs along z, "z-218" along x: READ in the scenes, five different ones). What is told while
+-- my trams are not loaded is kept until they are, and forgotten at a load. Both push the same tram at once: the host's counts. The tram is KeyFramed and its own code puts it by its Transform too (READ: AdjustTransform), so the
+-- boards should break as it runs into them. Their push is still seen on their body (the scripted-move mirror). NOT RUN in a game.
+CFG.tram = { on = true, MSG = 26, CHAPTER = 35, EVERY = 0.25, FIND_S = 3, REST_S = 0.3, SLOW = 1.5, NEAR = 0.02, FAR_M = 45, MAX_M = 40, find_at = -100, want = {}, own = {}, lines = {}, n = { told = 0, heard = 0, put = 0, host_first = 0, errors = 0 } }
+function CFG.tram.note(text)
+    local T = CFG.tram
+    T.lines[#T.lines + 1] = string.format("%.1f %s", os.clock(), text)
+    while #T.lines > 14 do table.remove(T.lines, 1) end
+    pcall(say, "trams: " .. text)
+end
+function CFG.tram.rail(x, z, q) -- its rail, where it stands on it, and whether it runs along x
+    local fx, fz = 2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y)
+    if math.abs(fx) > math.abs(fz) then return "z" .. math.floor(z + 0.5), x, true end
+    return "x" .. math.floor(x + 0.5), z, false
+end
+function CFG.tram.heard(payload, now)
+    local T = CFG.tram
+    local ch, rail, at, stopped = payload:match("^m|(%d+)|([xz]%-?%d+)|(%-?[%d%.]+)|([01])$")
+    at = tonumber(at)
+    if not T.on or tonumber(ch) ~= T.CHAPTER or not at or CFG.story.my_chapter() ~= T.CHAPTER or (CFG.busy and CFG.busy.busy) then return end
+    T.n.heard = T.n.heard + 1
+    if T.own[rail] and state.role == "host" then T.n.host_first = T.n.host_first + 1 return end -- (mine rolls right now: my place is told when it stops)
+    T.want[rail] = { at = at, t = now }
+    if stopped == "1" then T.note(string.format("%s: the other player's stopped at %.2f", rail, at)) end
+end
+function CFG.tram.tell(rail, at, stopped)
+    local T = CFG.tram
+    if peer_present(os.clock()) then net_send(T.MSG, string.format("m|%d|%s|%.2f|%d", T.CHAPTER, rail, at, stopped and 1 or 0)) T.n.told = T.n.told + 1 end
+end
+function CFG.tram.one(c, now, dt)
+    local T = CFG.tram
+    local tr = c:call("get_GameObject"):call("get_Transform")
+    local p, q = tr:call("get_Position"), tr:call("get_Rotation")
+    local rail, at, along_x = T.rail(p.x, p.z, q)
+    local o, w = T.own[rail], T.want[rail]
+    if c:get_field("IsMoving") == true then -- it rolls because my own player pushed it
+        if not o then o = { from = at, since = now, told = now } T.own[rail] = o end
+        o.rest = nil
+        if w and (state.role == "host" or w.t < o.since) then T.want[rail] = nil end
+        if now - o.told >= T.EVERY then o.told = now T.tell(rail, at) end
+        return
+    end
+    if o then
+        o.rest = o.rest or now
+        if now - o.rest < T.REST_S then return end
+        T.own[rail] = nil
+        if w then T.note(rail .. ": both pushed it: the host's place counts") return end -- (only the joiner still has one here)
+        T.tell(rail, at, true)
+        T.note(string.format("%s: mine rolled from %.2f to %.2f: told", rail, o.from, at))
+        return
+    end
+    if not w then return end
+    local d = w.at - at
+    if math.abs(d) <= T.NEAR then return end
+    if math.abs(d) > T.MAX_M then T.want[rail] = nil T.note(string.format("%s: %.1f m away is no place on this rail: left alone", rail, d)) return end
+    local step = math.min(math.abs(d), math.max(T.SLOW, math.abs(d) * 4) * dt)
+    local to = at + (d < 0 and -step or step)
+    tr:call("set_Position", Vector3f.new(along_x and to or p.x, p.y, along_x and p.z or to))
+    if w.said ~= w.at and step >= math.abs(d) - T.NEAR then w.said, T.n.put = w.at, T.n.put + 1 end
+end
+function CFG.tram.tick(now)
+    local T = CFG.tram
+    local dt = math.max(0, math.min(0.1, now - (T.at or now)))
+    T.at = now
+    if not T.on or CFG.story.my_chapter() ~= T.CHAPTER then T.list = nil return end
+    if CFG.busy and CFG.busy.busy then T.list, T.want, T.own, T.find_at = nil, {}, {}, -100 return end
+    if now - T.find_at >= T.FIND_S then
+        T.find_at, T.list = now, nil
+        local p = state.local_pos -- (both rooms lie around 111, -217: READ)
+        if p and p.x and (p.x - 111) ^ 2 + (p.z + 217) ^ 2 < T.FAR_M ^ 2 and sdk.find_type_definition("app.CH8TramPuzzle") then
+            T.list = CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.CH8TramPuzzle")))
+            T.seen = #T.list
+        end
+    end
+    if not T.list or #T.list == 0 or T.job then return end
+    T.job = true
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function() -- (in the game's own turn)
+        T.job = nil
+        if CFG.busy and CFG.busy.busy then return end
+        for _, c in ipairs(T.list or {}) do
+            local ok, err = pcall(T.one, c, os.clock(), dt)
+            if not ok then T.n.errors, T.last_error, T.list = T.n.errors + 1, tostring(err):sub(1, 140), nil return end -- (looked for again)
+        end
+    end
+end
+function CFG.tram.report() local T = CFG.tram return { about = "13.179: Not a Hero's sliding trams stand where the other player's do", on = T.on, seen = T.seen, counts = T.n, log = T.lines, last_error = T.last_error } end
 function CFG.lucasgas.tick()
     local G = CFG.lucasgas
+    do local ok, err = pcall(CFG.tram.tick, os.clock()) if not ok then CFG.tram.n.errors, CFG.tram.last_error, CFG.tram.list = CFG.tram.n.errors + 1, tostring(err):sub(1, 140), nil end end -- (13.179)
     pcall(CFG.ending.tick, os.clock())
     do local ok, err = pcall(CFG.rescued.tick, os.clock()) if not ok then CFG.rescued.n.errors, CFG.rescued.last_error, CFG.rescued.vars = CFG.rescued.n.errors + 1, tostring(err):sub(1, 140), nil end end -- (13.105)
     do local ok, err = pcall(CFG.armbomb.tick, os.clock()) if not ok then CFG.armbomb.n.errors, CFG.armbomb.last_error = CFG.armbomb.n.errors + 1, tostring(err):sub(1, 140) end end -- (13.106)
@@ -72848,7 +72964,8 @@ function CFG.table21vr.tick(now)
         if C.told < 3 and CFG.vr.tell then C.told = C.told + 1 CFG.vr.tell("Your turn. Right hand: A = take a card, B = stay. Left hand: B = trump cards", 8) end
     end
     local menu = CFG.menu and CFG.menu.open and tostring(CFG.menu.which or ""):lower() or "" -- (only the real ones: a trump card held up counts as a menu too)
-    if CFG.tapejoin.incoming or CFG.tvask.q or CFG.vsync.mine or menu:find("pause", 1, true) or menu:find("option", 1, true) or menu:find("inventory", 1, true) then C.clear = nil return end
+    -- (13.179) nor while they ask whether I want to load / quit too, or go back to the last checkpoint: a held A would take a card, a held B would stay
+    if CFG.tapejoin.incoming or CFG.tvask.q or CFG.vsync.mine or CFG.leave and CFG.leave.q and CFG.leave.q.vis or CFG.stuck and CFG.stuck.theirs or menu:find("pause", 1, true) or menu:find("option", 1, true) or menu:find("inventory", 1, true) then C.clear = nil return end
     if not a and not b then C.clear = true return end -- (let go since my turn began: the A that chose a trump card is not one)
     if a == b or not C.clear then return end
     C.clear = nil
@@ -76983,7 +77100,7 @@ if re.on_script_reset then re.on_script_reset(function() CFG.perf.gc_stop = true
 -- (13.164, 31 Dec, "crashed for me") HOW FULL THE ENGINE'S OWN MEMORY IS. The crash at re7.exe+0x24B17C4 (31 Dec 04:12, 30 Dec on both PCs, once before) is READ in re7.exe: the engine's allocator wants a new page for a block of
 -- 176 bytes, gets none and reads the empty answer. So one of its heaps was full, or broken before. Which of the two is not known, nor who did it. The engine counts its heaps itself (via.memory): asked every EVERY_S, first,
 -- last and highest in the report. A heap that climbs to its size says "full, somebody never gives back"; one that does not says "broken".
-CFG.heap = { EVERY_S = 10, at = -100, rows = nil, bad = 0, n = 0 }
+CFG.heap = { EVERY_S = 10, SAY_S = 300, FULL = 0.85, at = -100, rows = nil, bad = 0, n = 0 }
 function CFG.heap.look(now)
     local H = CFG.heap
     if H.off or now - H.at < H.EVERY_S or (CFG.busy and CFG.busy.busy) then return end
@@ -77008,6 +77125,16 @@ function CFG.heap.look(now)
     end
     if wrote then pcall(tracer.crumb, "clean", "memory counters read") end
     H.n = H.n + 1
+    -- (13.179) IN THE LOG TOO: the file with these numbers is written over by the next start of RE7, the log of a session that crashed is kept. Every SAY_S, and at once when a heap is over FULL of its size for the first time.
+    -- (The only report with the counters so far, 13.168, 31 Dec 06:25: Default 43 of 251 MB at the most, Resource 139 of 836; 4 minutes, no crash.)
+    local near, t = nil, {}
+    for _, r in ipairs(H.rows) do
+        if r.last and (r.size or 0) > 1048576 then
+            t[#t + 1] = string.format("%s %.0f of %.0f MB", r.name, r.last / 1048576, r.size / 1048576)
+            if r.last > r.size * H.FULL and not r.full then r.full, near = true, r.name end
+        end
+    end
+    if #t > 0 and (near or now - (H.said or -1e9) >= H.SAY_S) then H.said = now pcall(say, "engine memory: " .. table.concat(t, ", ") .. (near and " (" .. near .. " IS NEARLY FULL)" or "")) end
 end
 function CFG.heap.report()
     local H, out = CFG.heap, {}
