@@ -29246,6 +29246,8 @@ net_on(H.PH_MSG, function(payload)
         pcall(CFG.aim.on_strike, arg, now) -- (12.96: the host's enemy hit me through the stand-in)
     elseif kind == "ffgrab" then
         pcall(CFG.aim.ff.on, arg, now) -- (13.13: the host's Marguerite has me, on Mia's tape)
+    elseif kind == "miagate" then
+        pcall(CFG.story.mia_heard, now) -- (13.159: they walked away from Mia at the gate)
     elseif kind == "ffspawn" then
         pcall(CFG.aim.ff.on_spawn, arg, now) -- (13.9999: they walked into one of her entrances on Mia's tape)
     elseif kind == "ffhide" then
@@ -42741,22 +42743,97 @@ end
 function CFG.story.level_only(id) return CFG.story.LEVEL_ONLY[tostring(id):sub(1, 6)] == true end
 CFG.story.AGAIN_S, CFG.story.AGAIN_M = 5, 4 -- (13.99994)
 function CFG.story.is_env(id) local R = CFG.story.SCENE_RULES return R ~= nil and R[id] == "env" end
--- (13.159, 31 Dec, the owner's list: "Ignoring Mia at gate sync?") WHO WALKED AWAY FROM MIA IS NOT TAKEN BACK TO HER. READ in the level's file (scene 12384): walking on through 200_MSG_MiaScream_ActiveOff_Event_MiaCaptured
--- switches her scene (200_Event_MiaCapturedByLucas_ADE_Event_Obj, c03e31_00) off in that player's game, for good. When the other one stayed for it, the move still took the first one to the gate, where nothing plays
--- any more (only the level may start c03e31). Each keeps their own choice now. After a load the box says nothing (the count is 0 again): then it is as before. NOT RUN in a game.
+-- (13.159, 31 Dec, the owner: "the ignore mia should count for both") WHO WALKS AWAY FROM MIA AT THE GATE DOES IT FOR BOTH; A SCENE THAT HAS BEGUN IS NOT CUT OFF.
+-- READ in the level's files (scene 12384, all of it in the folder of step c03_3_Main_200): 5 to 6 s after that step begins (30 Dec: 5.6 s) 200_ActiveOn_... has seen the end of Mia's entrance (c03e31_01) and switches SCENE on, which
+-- waits for its own player at the gate (State00) and starts c03e31_00 (State01); after it State02 switches SCREAM off. SCREAM is a box 11 m back on the way out. Its script (ActiveOffMia -> State00 -> State01 -> Move)
+-- switches Mia behind the gate (Em2000) and SCENE off, says two lines of Mia and Lucas and lets their voices move away for 8 s. It sets no flag and no story step and moves no player. The line after
+-- the scene (200_MSG_AfterMiaCapturedEvent) waits for SCENE's end and never comes for whoever walked away. The next step, 300, is a box 4 m further on: it was shared before, and takes the whole folder away.
+--   I walk away: told ("miagate"). The other game's own SCREAM script does the same there, from its start. Nobody is moved.
+--   The other one is in the scene already, or SCENE has just left State00: the scene wins there, their word is dropped. I am not taken to it (left_mia): mine is switched off.
+--   Both in the same moment: each game decides by its own SCENE. It is held still for HOLD_S and looked at again before SCREAM is started, so a scene that begins in that very frame goes on.
+--   A load or a shared Retry: all of this is forgotten; what the save holds (SCREAM's trigger is spent) is told and counts again, a checkpoint before it leaves both their choice.
+-- NOT RUN in a game. Counts and lines: story.mia_at_the_gate.
+CFG.story.MIA = { SCREAM = "200_MSG_MiaScream_ActiveOff_Event_MiaCaptured", SCENE = "200_Event_MiaCapturedByLucas_ADE_Event_Obj", READY = "200_ActiveOn_200_Event_MiaCapturedByLucas", HOLD_S = 0.2, AGAIN_S = 1.5, TIMES = 5,
+    WAIT_S = 20, at = -100, told = 0, told_at = -100, n = { told = 0, heard = 0, done = 0, scene_won = 0, not_moved = 0, errors = 0 }, lines = {} }
+function CFG.story.mia_note(t) local G = CFG.story.MIA G.lines[#G.lines + 1] = string.format("%.1f %s", os.clock(), t) while #G.lines > 20 do table.remove(G.lines, 1) end CFG.story.note("Mia at the gate: " .. t) end
+function CFG.story.mia_forget() local G = CFG.story.MIA G.want_at, G.held_at, G.scene, G.said, G.on_till, G.told, G.told_at = nil, nil, nil, nil, nil, 0, -100 end
+function CFG.story.mia_heard(now) local G = CFG.story.MIA G.n.heard, G.want_at = G.n.heard + 1, now end
+-- the three objects as they are now; nil = not in this level
+function CFG.story.mia_look()
+    local G, scene, fsm = CFG.story.MIA, scene_object(), sdk.typeof("via.fsm.Fsm")
+    local scream = scene and scene:call("findGameObject(System.String)", G.SCREAM)
+    local ev, ready = scream and scene:call("findGameObject(System.String)", G.SCENE), scream and scene:call("findGameObject(System.String)", G.READY)
+    if not (scream and ev and ready) then return nil end
+    local o = { scream = scream, ev = ev, tr = scream:call("getComponent(System.Type)", sdk.typeof("app.TriggerInAction")) }
+    if not o.tr then return nil end
+    -- its box was walked through, now or in the save. READ in re7.exe: made with _IsOnColliderSet true, onOverlapping clears it as it fires, no IsLoop here, so it stays; setTriggerInActionSaveData brings it back
+    o.left = o.tr:get_field("_IsOnColliderSet") == false or (tonumber(o.tr:get_field("TriggerInSuccessCount")) or 0) > 0
+    o.there = scream:call("get_Update") == true -- (its folder is on, and the scene has not switched it off)
+    o.st = CFG.gsync.state(ev:call("getComponent(System.Type)", fsm))
+    o.on = ev:call("get_UpdateSelf") == true
+    o.ready = CFG.gsync.state(ready:call("getComponent(System.Type)", fsm)) == "AdvancedEnd"
+    if (o.st == "State01" or o.st == "State02" or o.st == "StateEnd") or CFG.story.running_here and CFG.story.running_here.c03e31_00 then G.scene = true end -- (it has begun here: until a load)
+    return o
+end
 function CFG.story.left_mia()
-    local ok, v = pcall(function()
-        local go = scene_object():call("findGameObject(System.String)", "200_MSG_MiaScream_ActiveOff_Event_MiaCaptured")
-        local tr = go and go:call("getComponent(System.Type)", sdk.typeof("app.TriggerInAction"))
-        return tr ~= nil and (tonumber(tr:get_field("TriggerInSuccessCount")) or 0) > 0
-    end)
-    return ok and v == true
+    local ok, o = pcall(CFG.story.mia_look)
+    return ok and o ~= nil and o.left and not CFG.story.MIA.scene
+end
+function CFG.story.mia_step(now)
+    local S, G = CFG.story, CFG.story.MIA
+    local o = S.mia_look()
+    if not o then return end
+    if G.held_at then -- mine was held still a moment ago: had it begun after all?
+        if now - G.held_at < G.HOLD_S then return end
+        G.held_at = nil
+        if G.scene or o.st ~= "State00" then
+            o.ev:call("set_UpdateSelf", true)
+            G.scene, G.want_at, G.n.scene_won = true, nil, G.n.scene_won + 1
+            S.mia_note("they walked away, but her scene had just begun here: it goes on")
+            return
+        end
+        if not o.left and o.there then
+            G.want_at = nil
+            o.tr:set_field("_IsOnColliderSet", false) -- (spent, as if I had walked through: not a second time, and so in my save)
+            o.scream:call("getComponent(System.Type)", sdk.typeof("via.fsm.Fsm")):call("setExecute(System.Boolean)", true)
+            G.n.done = G.n.done + 1
+            S.mia_note("the other player walked away from her: over here too")
+        end
+        return
+    end
+    if G.want_at and G.scene then
+        G.want_at, G.n.scene_won = nil, G.n.scene_won + 1
+        S.mia_note("they walked away, but her scene has begun here already: it stays")
+    end
+    -- told by whoever is past her without the scene, also when it was done here for the other one: heard there it changes nothing
+    if o.left and not G.scene and G.told < G.TIMES and now - G.told_at >= G.AGAIN_S then
+        G.told, G.told_at, G.n.told = G.told + 1, now, G.n.told + 1
+        if not G.said then G.said = true S.mia_note("I am past her without the scene: told") end
+        pcall(CFG.hsend, "miagate", "1")
+    end
+    if G.want_at and (o.left or now - G.want_at > G.WAIT_S) then G.want_at = nil end
+    -- SCENE is only switched on when her entrance is over, also for somebody who ran through the box before that: held still in both cases
+    if (G.want_at and o.there or o.left) and not G.scene and o.ready and o.on and o.st == "State00" then
+        o.ev:call("set_UpdateSelf", false)
+        G.held_at = now
+    end
+end
+function CFG.story.mia_tick(now)
+    local G = CFG.story.MIA
+    if CFG.busy and CFG.busy.busy then CFG.story.mia_forget() return end
+    if now - G.at < (G.held_at and 0 or G.want_at and 0.1 or 0.25) or not peer_present(now) and not G.held_at then return end
+    G.at = now
+    local st = CFG.slow and CFG.slow.story and CFG.slow.story("c03_3_Main")
+    if st == 200 then G.on_till = now + 10 end -- (whoever left is at 300 a moment later, 4 m on: still told for a while)
+    if (st ~= 200 and (st ~= 300 or now > (G.on_till or 0))) and not G.held_at then return end
+    local ok, err = pcall(CFG.story.mia_step, now)
+    if not ok then G.n.errors, G.last_error = G.n.errors + 1, tostring(err):sub(1, 140) end
 end
 function CFG.story.follow(id, px, py, pz, test, who)
     local S = CFG.story
     if id == "c03e31_00" and not test and S.left_mia() then
-        S.n_left_mia = (S.n_left_mia or 0) + 1
-        S.note("c03e31_00: I walked away from Mia at the gate, her scene is over here: nobody is moved")
+        S.MIA.n.not_moved = S.MIA.n.not_moved + 1
+        S.mia_note("they have her scene, I had walked away already: not moved to it")
         return
     end
     local rule = S.SCENE_RULES and S.SCENE_RULES[id]
@@ -49403,6 +49480,7 @@ function CFG.story.report()
             settle_s = S.SETTLE_S, max_m = S.MAX_M, hold_s = S.HOLD_S },
         markers = S.mark_report and S.mark_report() or nil,
         shelf = S.shelf_last, -- (13.9999)
+        mia_at_the_gate = { counts = S.MIA.n, scene_here = S.MIA.scene, last_error = S.MIA.last_error, log = S.MIA.lines }, -- (13.159)
         scene_rules = { rules = S.SCENE_RULES, moved_by_rule = S.n_rule_move or 0, played_without_move = S.n_rule_play or 0 } } -- (12.64)
 end
 
@@ -73242,6 +73320,7 @@ re.on_frame(function()
     pcall(CFG.opening.update, now) -- (12.31e: the opening watch: records the movie flag's window, clears it when the story says the movie is over, hints after 60 s)
     pcall(CFG.loadcheck.update, now) -- (12.24: the story check after a save is loaded)
     pcall(CFG.story.shelf_tick, now) -- (13.9999)
+    pcall(CFG.story.mia_tick, now) -- (13.159)
     pcall(CFG.jackdo.update, now) -- (12.152: chainsaw Jack's bubble, fence and burst on the joiner's copy; the house drawn again after his fight)
     pcall(CFG.mjack.update, now) -- (12.155: Mutated Jack's eyes and last stage, both ways)
     pcall(CFG.bags.update, now) -- (13.3: the hanging body bags)
