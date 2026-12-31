@@ -20271,7 +20271,8 @@ function X.ride_spot(e)
         local i = el:get_field("InsideCheckArea")
         local q = i ~= nil and i:call("get_GameObject"):call("get_Transform"):call("get_Position") or nil
         if q == nil then return nil end
-        return q.x, p.y - X.LIFT_FEET_M + 0.1, q.z
+        local ey = el:call("get_GameObject"):call("get_Transform"):call("get_Position").y -- (SEEN on the ship: the lift stands at 24.20 and so does my player in it; its buttons hang 1.27 to 1.91 m over that)
+        return q.x, (math.abs(p.y - X.LIFT_FEET_M - ey) < 1 and ey or p.y - X.LIFT_FEET_M) + 0.1, q.z
     end)
     if not ok then X.last_error = tostring(a):sub(1, 120) return nil end
     return a, b, c

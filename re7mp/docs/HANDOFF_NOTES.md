@@ -15,8 +15,10 @@ SEEN = seen in two linked copies this night. PROVEN is a cause, never a fix. Eve
 - **Chapters 5 and 6:** the ship's lift (five faults, three PROVEN; `X.ride`), Eveline behind triggers (`GS.trig_look`, `trig_run`), Mia in the visions, her saw, the Albert-01 picked up by both (`V.albert_*`).
 - **Bedroom:** 26 machines on the things follow each other (`CFG.bedroom.M`, word "m|thing|phase" in kind 80); eating and the straps are each player's own. **Daughters:** the end is each game's own (endless loading, LIKELY), Jack and Marguerite in scenes, lighter. **Nightmare:** scrap is no longer taken away at once.
 - **DLCs, local co-op, VR:** Not a Hero's trams share their place (`CFG.tram`), Joe's gauntlets one each, splitscreen answers only with one's own buttons, "engine memory" in the log every 5 min for the open crash.
+- **Bedroom, SEEN:** all 26 machines found in both games, 15 of 16 changes made in one were made in the other at once, both ways; the bed waits while the other player lies in it. The steps were set by script, not played by hand; her visits and the end were not seen.
+- **Ship's lift, half SEEN:** the spot in the cage is within 10 cm of its floor for all five buttons. The ride itself (power on) was not seen.
 - **Slip:** f941f87 on alpha had conflict marks and did not compile, put right in 90bb3ce minutes later. Use a gate before each push: no conflict marks, `lua_defaults`, `find_lost_*`, the tests.
-- **Try next:** a birthday room with full bags, the ship's lift in the tape, a second Molded while one holds the joiner, the trams, slanted walk by eye, Bedroom to its end.
+- **Try next:** a birthday room with full bags, a ride in the ship's lift, a second Molded while one holds the joiner, the trams, slanted walk by eye, Bedroom played to its end.
 - **Open:** Mia's and Zoe's posture, bed animations, hand machinery at the 21 table, crash +0x24B17C4, turning the rider's view, a lamp for the lighter.
 
 ## 31 Dec, Claude I: 13.178, the bug list's section General (four subagents, diffs read and merged by the lead). NOT released. NOT RUN IN A GAME
