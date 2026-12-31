@@ -1,5 +1,11 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 31 Dec, Claude H: 13.169, 21: the round is over when the game says so. Pushed, NOT released. NOT RUN IN A GAME
+From the first match on alpha 108, 31 Dec 06:25, files of BOTH. Test: the replay in `tools/lua_13167.py`.
+- **CONFIRMED by these files:** all 11 moves and both hands were the same in both games, no trump card played twice, no flag crossed over (13.167 and 13.168 work); both began the round together.
+- **"dabomb said ill stay and it says im waiting on him and its frozen for him"** PROVEN, a fault of 13.167: `V.whose()` said "over" after two stays. He stayed, the owner played t12 t51 t12 and stayed, and the game asked him once more: his buttons were stopped as "not my turn", and the owner's watcher sent that table on to the result alone (168.0), which then waited at round 1002 for a table that stood at 1001. Also seen on 105: after a trump card the other man is asked again.
+- Now the turn simply goes back and forth; "over" is a hint for the words on the screen and ends or stops nothing.
+
 ## 31 Dec, Claude H: 13.168, 21: draws and stays crossed over as story flags. = v0.13 alpha 108 (alpha 107 does NOT have it). NOT RUN IN A GAME
 Script test `tools/lua_13168.py`. From the joiner's running game (alpha 105, 31 Dec 05:44 to 05:53).
 - **"the other player makes decisions for the other one"** PROVEN: the table's buttons are flags of the story's hub, and `CFG.sflags` shared them: `CMD_NoTakeCard` switched on at 05:52:44.856, in the same moment "I: s" out of turn (477.4); `CMD_TakeCard` at 05:47:34, 05:48:06, 05:48:54, 05:53:16; `PL_IsFirst` (who begins) 05:53:03; `IsElectricBetGame` (the trap) 05:47:34. In chapter 30 and while the versus table is on, no flag is told, taken or switched (`FG.own_table`); `CMD_*` and `PL_IsFirst` are never taken anywhere, for an older build that still tells them.
