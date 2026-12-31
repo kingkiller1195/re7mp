@@ -1,5 +1,9 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 31 Dec, Claude H: 13.174, the other player's Retry while I am in a menu. Pushed, NOT released. NOT RUN IN A GAME
+- **"when dabomb retries while im in the banned footage menu then it will put me into an infinite loading scene"** PROVEN (joiner's log, alpha 108): table left at 06:45:28, the friend's Retry at 06:45:35.7, `requestRestart` called in the menu, "a load has lasted 40 s (held by IsSceneLoading)". The shared retry never asked whether there is a game to restart. `R.no_game()`: title, or no player object for 3 s (looked again, so a scene without a player for a moment still restarts). For Retry, the story's Retry and Continue, also when the message was kept over a load. Test `tools/lua_13174.py`.
+- **Read next time:** health retry `in_no_game`, "I am in no game just now".
+
 ## 31 Dec, Claude H: 13.173, 21: no scene of the other table. Pushed, NOT released. NOT RUN IN A GAME
 - **"I lost and didnt get shocked, it got rejected because of positional cutscenes not syncing"** (still on alpha 108, 06:42): NOT the scenes. PROVEN: "a stay outside my turn (over to move): stopped, not told" at 1237.1, after I d, he d, I t15 s, he t12 x4 t51 t12 s. The fault of 13.167 that 13.169 (alpha 109) takes away: the owner was asked once more, the stay was stopped, so there was no verdict and no shock; the host's table went on to game 3 alone. The line "a positional scene each game starts by itself" is no refusal: each table plays its own.
 - Found beside it: `c07e25_01` of the other table waited to be played here (05:48). At the table no scene of the other game is taken any more (`CFG.story.receive`).
