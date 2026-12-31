@@ -9,9 +9,13 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
+### 31 Dec, Claude H: 13.159 pushed, NOT released: the bug list, chapters 1 to 4. NOT RUN IN A GAME. START HERE
+- HANDOFF_NOTES, 13.159. **Next:** two copies, first the birthday room's item box, then Jack's table and wall and the hatch; then the playtester's report on alpha 103; then chapters 5, 6 and General.
+- Next free: 13.160, alpha 104 (ask), launcher message 65015. Script message kinds: 102 is the hatch; 101, 103, 104 are free.
+
 ### 31 Dec, Claude H: 13.158 = v0.13 alpha 103 (the owner said to release it): Nightmare for two. NOT RUN IN A GAME. START HERE
 - HANDOFF_NOTES, 13.158. **Next:** the playtester's report (`rooms`, `endless`, `doors`), or two copies when the PC is free; then the 21 line with the mouse.
-- Next free: 13.159, alpha 104 (ask), launcher message 65015. Script message kinds: as below.
+- (next free: above).
 
 ### 30 Dec, Claude H: 13.157 = v0.13 alpha 102, with 13.156 (the owner said to release it): the saw, Not a Hero's shield machine and filter, late runs' badge. START HERE
 - HANDOFF_NOTES, 13.157. **Next:** two people at the 21 table over Steam; the rest of Not a Hero (first soldier, tram, turrets, third soldier); the two crashes.
