@@ -21,6 +21,9 @@ BED = {
     'tapebox': 'Open:P>OpenState OpenState:> OpenStart:>Open DfaultState:S>',
     'shadow1': 'InteractTest_Puzzle:SW>InteractOff InteractOff:>InventorySelect InventorySelect:P>Cancel Cancel:>InteractTest_Puzzle SelectFailed:T>InteractTest_Puzzle Puzzle:P>PuzzleClear ItemSet:>EndState EndState:> PuzzleClear:>ItemSet SelectSuccess:>Puzzle',
     'shadow2': 'SelectFailed:T>InteractTest_Puzzle Cancel:>InteractTest_Puzzle InventorySelect:P>Cancel InteractOff:>InventorySelect InteractTest_Puzzle:SW>InteractOff EndState:> PuzzleClear:>ItemSet ItemSet:>EndState SelectSuccess:>Puzzle Puzzle:P>PuzzleClear',
+    'hookA': 'InteractTest_LanternGet:W>InteractTest_LanternSet InteractTest_LanternSet:SW>Interact_Off InventorySelect:P>Cancel SelectFailed:T>InteractTest_LanternSet Cancel:>InteractTest_LanternSet LanternOn:>InteractTest_LanternGet Interact_Off:>InventorySelect SelectSuccess:>LanternOn NoInteract:> newstate80BFA716:>', # (13.180)
+    'hookB': 'InteractTest_LanternGet:W>InteractTest_LanternSet InteractTest_LanternSet:SW>Interact_Off InventorySelect:P>Cancel SelectFailed:T>InteractTest_LanternSet Cancel:>InteractTest_LanternSet LanternOn:>InteractTest_LanternGet Interact_Off:>InventorySelect SelectSuccess:>LanternOn NoInteract:> newstate80BFA716:>',
+    'lightbox': 'InteractTest:SW>InteractOff SelectFailed:T>InteractTest InteractOff:>InventorySelect InventorySelect:P>SelectCancel SelectCancel:>InteractTest wait:>LanternSet LanternSet:W>InteractTest SelectSuccess:>wait',
     'dial': 'InteractTest:SW>Puzzle Puzzle:P>EndEvent EndEvent:> EndState:> DialOff:>EndState wait:>DialOff',
     'frame1': 'NoPic:SW>SystemSet_InteractPauseOn SystemSet_InteractPauseOn:>InventorySelect InventorySelect:P>Cancel Cancel:>NoPic SelectFailed:T>NoPic SelectSuccessA:>InteractTestA wait:>NoPic SelectSuccessB:>InteractTestB SelectSuccessC:>InteractTestC InteractTestA:W>wait InteractTestB:W>wait InteractTestC:W>wait',
     'corkAA': 'StartState:SW>InteractOff InteractOff:>InventorySelect InventorySelect:P>SelectCancel SelectCancel:T>StartState SelectFailed:T>StartState OpenerOn:>Gimmick_Open Gimmick_Open:>FsmStateSet_LanternHook EndState:> FsmStateSet_LanternHook:>EndState SelectSuccess:>OpenerOn',
@@ -107,7 +110,7 @@ DO = [("clocklock", ["newstate7ECCE7D0", "InventorySelect", "SelectSuccess"], "o
     ("bedhand", ["ItemOn"], "on"), ("bed", ["InventorySelect", "ItemSet", "NumberInput"], "hand"), ("bed", ["InputFailed"], "hand"), ("bed", ["InteractOff_Puzzle", "NumberInput", "InputSuccess"], "open"),
     ("bed", ["FsmStateCheck_BedCloseStart", "InteractTest_BedOpen"], "shut"), ("bed", ["InputSuccess"], "open"), ("bookhand", ["BloodEff"], "gone"), ("rack", ["ItemOff1"], "none"), ("rack", ["InventorySelect", "SelectSuccess2"], "stove"),
     ("rack", ["InteractOff_Item2", "GetItem2", "ItemOff2"], "none"), ("rack", ["SelectSuccess3"], "fuel"), ("stove", ["InteractTest_ItemSet"], "ready"), ("stove", ["InventorySelect", "SelectSuccess", "FsmStateSet_ItemGet2"], "lit"),
-    ("insects", ["EffPaly1"], "gone"), ("bottle", ["Break"], "broken"), ("tapebox", ["OpenStart", "Open"], "open"), ("shadow1", ["InventorySelect", "SelectSuccess", "Puzzle", "PuzzleClear"], "done"),
+    ("insects", ["EffPaly1"], "gone"), ("bottle", ["Break"], "broken"), ("tapebox", ["OpenStart", "Open", "OpenState"], "open"), ("shadow1", ["InventorySelect", "SelectSuccess", "Puzzle", "PuzzleClear"], "done"),
     ("shadow2", ["Puzzle", "PuzzleClear"], "done"), ("dial", ["Puzzle", "wait"], "open"), ("frame1", ["InventorySelect", "SelectSuccessA"], "A"), ("frame1", ["wait"], "none"), ("frame1", ["SelectSuccessB"], "B"), ("frame3", ["SelectSuccessC"], "C"),
     ("corkAB", ["InventorySelect", "SelectSuccess"], "out")]
 a, b = pair(); wrong = []
@@ -119,6 +122,14 @@ for i, (k, path, want) in enumerate(DO):
     if y.ph(k) != want or x.ph(k) != want or forced(y, s0): wrong.append((k, path, want, x.ph(k), y.ph(k), forced(y, s0)))
 print(wrong) if wrong else None
 ok(not wrong, "%d things done in turn by one or the other: the same in both, and nobody else is put into a move, a screen or a text" % len(DO))
+# (13.180) the light box opens when the tape is cut, and the lantern: each has their own
+x, y = pair(); x.act("tapebox", "OpenStart", "Open"); both(x, y, 1) if False else y.tick(); ok(y.ph("tapebox") == "shut" and not list(x.L.globals().SENT.values()), "the knife is put to the tape: nothing opens for the other one yet")
+x, y = pair(); x.act("lightbox", "SelectSuccess"); x.act("lightbox", "LanternSet"); both(x, y, 8); ok(y.m["lightbox"].st == "LanternSet" and y.ph("lightbox") == "on", "I put my lantern into the light box: it shines for the other one")
+x.act("lightbox", "InteractTest"); both(x, y, 8); ok(y.ph("lightbox") == "off", "and is gone there when I take it out")
+x, y = pair(); y.act("hookA", "InteractTest_LanternSet"); both(x, y, 5); y.act("hookA", "SelectSuccess"); both(x, y, 8); x.act("hookA", "InteractTest_LanternSet"); both(x, y, 8)
+x.act("hookA", "SelectSuccess"); both(x, y, 8); y.act("hookA", "InteractTest_LanternSet"); both(x, y, 8)
+ok(x.ph("hookA") == "on" and y.ph("hookA") == "off", "both have hung one up: who takes one down leaves the other one's where it is")
+x, y = pair(); ok(x.ph("hookA") == "off" and y.ph("hookA") == "off", "nothing moves by itself")
 ok(b.B.mach.drawerL.st == "Opened" and a.m["drawerL"].st == "Opened", "the drawer's text is not read out for the other one")
 n = len(a.log) + len(b.log); both(a, b, 60); ok(len(a.log) + len(b.log) == n and n <= len(DO) + 8, "no echo: %d words for %d deeds, then silence" % (n, len(DO)))
 ok(a.B.n.follow_failed == 0 and b.B.n.follow_failed == 0 and a.B.n.errors == 0, "no step refused")
@@ -138,7 +149,7 @@ P = lambda k: G.L.eval("CFG.bedroom.own_use")(k.lower())
 ok(all(P(k) for k in ("Fsm_EatStand<sm9442_BadFood02C_Eat@-13.0,5.1,5.7", "Fsm_EatSit<sm9442_BadFood02C_Eat@-13.0,5.1,5.7", "InteractBedOut<NormalInteract@-13.1,5.1,5.2", "SetPic1<sm2365_HintPicturePlate01A_SetPic@-6.0,5.7,4.3",
     "Fsm_PuzzleSet1_LanternHook<sm2343_ShadowPuzzle04A_Puzzle@1.0,1.0,1.0", "sm2526_PinKeyPlate02A_Puzzle<sm9445_BedKingsize01A_Gimmick@1,1,1", "Fsm_sm2369_InventorySelect<sm2369_TapeShadowPuzzleBox01A_KnifeOpen@1,1,1",
     "sm2234_KeyPickLock02A_KeyLockSetPuzzleRoom<sm2510_Clock01B_Open@1,1,1", "Fsm_KeyLocked<sm9399_UnderFloorDoor02B_KeyLock@1,1,1", "ItemSet_AfterIgnition<Fsm_ItemSet@1,1,1")), "eating, the straps, the puzzles' screens: not repeated in the other game")
-ok(not P("Fsm_LanternOnOff_A<sm2346_LanternHook01A_DetailSearchItem_A@-13.6,5.5,3.7") and not P("Fsm_LanternSet<sm2343_ShadowPuzzle04A_Puzzle@1,1,1"), "the lantern on its hook and at the puzzle: as before")
+ok(bool(P("fsm_lanternonoff_a<sm2346_lanternhook01a_detailsearchitem_a@-13.6,5.5,3.7") and P("fsm_lanternset<sm2343_shadowpuzzle04a_puzzle@1,1,1")), "13.180: the lantern on its hook and in the light box: the machines tell it, not the used item")
 ok(G.L.eval("CFG.bedroom.copies('lanternhooka') and CFG.bedroom.copies('masterkey') and not CFG.bedroom.copies('gimmickpicturea')"), "the halves and the snake key: one each; a painting: one for both")
 ok(G.L.eval("CFG.bedroom.machine_place('PortableStove', 1.5, 1) and not CFG.bedroom.machine_place('PortableStove', 9, 1) and not CFG.bedroom.machine_place('GimmickOpener', 1, 1)"), "a stove off the rack is the rack's business")
 # --- the level scripts' rows

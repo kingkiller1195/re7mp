@@ -29,7 +29,7 @@ CFG = { guard = { why = function() end }, mold = { items = function(a) return a 
 
 # 1. the watch -------------------------------------------------------------------------------------------------------------------------------------------------------
 L.execute(cut("CFG.watch = {", '\n----------------------------------------------------------------------------------------------\n-- (13.4, the owner: "the spiders'))
-L.execute('''W = CFG.watch
+L.execute('''W = CFG.watch W.SETTLE_S = 0.5
 function panel(name) return { PS = "DEFAULT", Play = true, Frame = 0.0 } end
 function gui(rt) -- a via.gui.GUI with its panels; the engine plays a panel by itself while Play is on
     local P = {}
@@ -47,7 +47,7 @@ MINE:call("getObject", "c_all/c_hp/c_stage"):call("set_PlayState", "STAGE") MINE
 W.gui = codex
 function player_object() return obj({ getComponent = function(_, t) if t == "app.PlayerStatus" then return obj({ get_hasGenomeCodex = true }) end end }) end
 READY, KEEPS, TEX, SCREEN = false, false, res("UI/ui2000/tex/ui2050_RenderTargetTex.rtex"), nil
-KID = { name = "pl0023", go = {}, mc = obj({ get_MaterialReady = function() return READY end, getMaterialTextureNum = function(_, m) return m == 1 and 1 or 0 end, getMaterialTextureName = "_Texture2D",
+KID = { name = "pl0023", go = {}, mc = obj({ get_MeshReady = true, get_MaterialNum = 2, get_MaterialReady = function() return READY end, getMaterialTextureNum = function(_, m) return m == 1 and 1 or 0 end, getMaterialTextureName = "_Texture2D",
     getMaterialTexture = function() return TEX end, setMaterialTexture = function(_, m, i, h) assert(READY, "Invoke threw an exception") if not KEEPS then TEX = h end end, setMaterialsEnable = function(_, m, on) SCREEN = on end }) }
 CFG.body = { go = {}, xf = {}, kids = { { name = "pl0020" }, KID }, create = function() DISP = gui(nil) return obj({ createComponent = DISP }) end }
 function go(s) for _ = 1, s * 4 do NOW = NOW + 0.25 W.update(NOW) W.tick(NOW) if DISP then DISP.run() end end end''')

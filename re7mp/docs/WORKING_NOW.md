@@ -4,11 +4,14 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude I | 31 Dec 2026, 23:50 | Bedroom, from the first real session on alpha 113: lying in bed is no cutscene, lantern in hooks and light box, light box door, shackle: `re7mp.lua`, new test | 13.180 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
+
+### 31 Dec, Claude I: 13.180 pushed, NOT released: the watch's crash, the green figure, Bedroom. NOT RUN IN A GAME. START HERE
+- HANDOFF_NOTES, 13.180. **Next:** alpha 114 on the owner's word; a Bedroom session of both past the fork.
+- Next free: 13.181, alpha 114 (ask). Message kinds as below.
 
 ### 31 Dec, Claude I: 13.179 = v0.13 alpha 113, with 13.178 and 13.177 (the owner said to release it and plays it later): the whole bug list and the owner's answers. Partly seen in two copies, no play session. START HERE
 - HANDOFF_NOTES, 13.179 (what was seen, what was not) and 13.178. **Next:** the owner's playtest and the files of BOTH; the questions in 13.179's "Open"; the owner answers when up again.

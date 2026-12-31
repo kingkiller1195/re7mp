@@ -1,5 +1,17 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 31 Dec, Claude I: 13.180, a crash of the watch, the green figure for 30 s, Bedroom from its first real session on alpha 113. NOT released. NOT RUN IN A GAME
+Read: the pair of 23:26 (both 13.179, Bedroom to her first punishment; joiner's clock = host + 5 h 0.7 s), the owner's running log and the crash dump of 23:34. Test `tools/lua_13180.py`; `lua_13179_tapes.py` has the lantern and the light box.
+- **CRASH, PROVEN:** `setMaterialTexture` on the watch of the other player 0.25 s after the part was put on: access violation there (caught), 6 ms later the picture thread died at re7.exe+0x2FF5413. A part must now be whole for 3 s without a break (`W.settled`), also for the blood pictures. Not the open crash +0x24B17C4.
+- **Green figure for 31 s after a load, PROVEN:** the body was begun in the moment the load ended and its mesh never came; a new object with the same files was whole at once. Made again after 2.5, 5 and 10 s (`R.KICK_S`).
+- **Lying in the bed counted as a cutscene, PROVEN** (scene c07e19_01, `G.BED`): the lantern was hung up 2.5 min late, the thing in the hand not looked at. Nobody is pulled out of the bed; both in bed = the other one is not drawn (same spot).
+- **The bed's pose, READ:** it is a motion tree (0 frames); the plain clip `pl0000_Bed_Loop` of the same list plays (`J.TWIN`). My `layer_check` of 13.178 began the tree again 217 times: a clip that never binds is left alone now.
+- **Lantern on the hooks and in the light box:** in and out by their machines (`hookA`, `hookB`, `lightbox`); `guest`: out is only followed for a lantern THEY put there. The light box opens when the tape is cut, not when the knife is put to it.
+- **Her door** is each game's own in Bedroom (`CFG.door.HERS`): LIKELY why she stood behind it.
+- **CONFIRMED by the session:** 26 changes of Bedroom's things went over, none failed (paintings, clock, plate hand, rack, dial, tape).
+- **Not explained:** the shackle that pushes out of bed (nobody was moved by this script; every step of the bed is in `bedroom.lines` now, "my bed: ..."); the lantern's arm pose (sent 120 times with set 410, never played: `game_motion.set_seen`); the last scene: the joiner was executed in c07e16_00 while the host was put back to bed, each game decides by its own check.
+- **No evidence yet, the session ended before them:** fork cabinet, corkscrew, snake statuette, solid fuel, stove, second shadow.
+
 ## 31 Dec, Claude I: 13.179, the whole bug list (seven subagents, every diff read and merged by the lead) and the owner's answers to 13.178. = v0.13 alpha 113 (the owner said to release it). No play session yet
 SEEN = seen in two linked copies this night. PROVEN is a cause, never a fix. Everything else is only simulated. Tests `tools/lua_13179_*.py` (body, car, ask, rooms, ch12, ch34, ch56, tapes, dlc). Details stand at each place in `re7mp.lua` (search 13.179).
 - **Found on the way, SEEN, in every release since alpha 86 (13.106):** a partner who plays a character this game cannot load (Zoe without Banned Footage) was taken down and made again every 15 s, about 7 s of it nobody or the green figure. `CFG.who.STANDS`.
