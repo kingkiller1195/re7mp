@@ -9,9 +9,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 31 Dec, Claude I: 13.180 pushed, NOT released: the watch's crash, the green figure, Bedroom. NOT RUN IN A GAME. START HERE
-- HANDOFF_NOTES, 13.180. **Next:** alpha 114 on the owner's word; a Bedroom session of both past the fork.
-- Next free: 13.181, alpha 114 (ask). Message kinds as below.
+### 31 Dec, Claude I: 13.180 = v0.13 alpha 114 (the owner said to release it): the watch's crash, the green figure, Bedroom. NOT RUN IN A GAME. START HERE
+- HANDOFF_NOTES, 13.180. **Next:** a Bedroom session of both past the fork, and their files.
+- Next free: 13.181, alpha 115 (ask). Message kinds as below.
 
 ### 31 Dec, Claude I: 13.179 = v0.13 alpha 113, with 13.178 and 13.177 (the owner said to release it and plays it later): the whole bug list and the owner's answers. Partly seen in two copies, no play session. START HERE
 - HANDOFF_NOTES, 13.179 (what was seen, what was not) and 13.178. **Next:** the owner's playtest and the files of BOTH; the questions in 13.179's "Open"; the owner answers when up again.

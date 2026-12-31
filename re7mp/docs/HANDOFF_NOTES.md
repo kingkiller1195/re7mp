@@ -1,6 +1,6 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
-## 31 Dec, Claude I: 13.180, a crash of the watch, the green figure for 30 s, Bedroom from its first real session on alpha 113. NOT released. NOT RUN IN A GAME
+## 31 Dec, Claude I: 13.180, a crash of the watch, the green figure for 30 s, Bedroom from its first real session on alpha 113. = v0.13 alpha 114 (the owner said to release it). NOT RUN IN A GAME
 Read: the pair of 23:26 (both 13.179, Bedroom to her first punishment; joiner's clock = host + 5 h 0.7 s), the owner's running log and the crash dump of 23:34. Test `tools/lua_13180.py`; `lua_13179_tapes.py` has the lantern and the light box.
 - **CRASH, PROVEN:** `setMaterialTexture` on the watch of the other player 0.25 s after the part was put on: access violation there (caught), 6 ms later the picture thread died at re7.exe+0x2FF5413. A part must now be whole for 3 s without a break (`W.settled`), also for the blood pictures. Not the open crash +0x24B17C4.
 - **Green figure for 31 s after a load, PROVEN:** the body was begun in the moment the load ended and its mesh never came; a new object with the same files was whole at once. Made again after 2.5, 5 and 10 s (`R.KICK_S`).

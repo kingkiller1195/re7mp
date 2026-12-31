@@ -2,6 +2,32 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 114
+
+**Everyone needs this version: alpha 113 can crash.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 114. It has everything of alpha 113 as well.
+
+**These changes have NOT been played yet.** Please send a report from **both** players while you are still connected, also when it went well.
+
+**Crash and loading**
+
+- Fixed: **the game could crash shortly after a load**, when your friend's watch was put on their arm. Its screen may now come on a few seconds later than before.
+- Fixed: **the green figure stood there for 30 seconds after a load** instead of your friend. If the model does not appear, it is now made again after 2.5 seconds.
+
+**Bedroom**
+
+- Lying in bed no longer counts as a cutscene. Things your friend did while you were in bed came over minutes late.
+- Your friend should now sit in the bed properly.
+- The lantern on its hooks and in the light box is the same for both, put in and taken out. Each of you keeps your own lantern.
+- The light box opens for the other player when the tape is cut, not before.
+- What your friend holds in the hand should appear and disappear in time.
+- Marguerite's door is no longer moved by the other game, which most likely left her standing behind it.
+
+**Known in Bedroom**
+
+- The shackle can still push you out of bed. The cause is not found; a report shows more now.
+- Marguerite's last scene can still end differently for the two of you.
+- The fork cabinet, corkscrew, statuette, solid fuel and stove have not been reached in a session yet. A report from there helps a lot.
+
 ## v0.13 alpha 113
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 113. Both players need it, more than usual: several fixes only work when both games have them.
