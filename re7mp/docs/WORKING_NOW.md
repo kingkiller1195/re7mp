@@ -4,6 +4,7 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
+| Claude I | 31 Dec 2026 | The bug list, section General, with four subagents (scenes and loads; doors, items and texts; player animations; enemies and props): `re7mp.lua`, new tests. Script message kinds 101, 103, 104 | 13.178 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
