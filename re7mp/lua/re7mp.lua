@@ -18331,6 +18331,7 @@ function I.solve_tick(now)
                 local ch = CFG.flow and CFG.flow.mine_ch
                 local text = string.format("i|Clear|%s|%s|%s", clean(ch == nil and "" or ch), clean(s.item), key)
                 I.sent[#I.sent + 1] = text
+                I.sent_at[text] = now -- (13.178)
                 while #I.sent > I.MAX_SENT do table.remove(I.sent, 1) end
                 if peer_present(now) then net_send(I.MSG, text) I.n.told = I.n.told + 1 end
                 I.event(string.format("%s: I solved it (%.0f s): told to the other player", key, now - s.t))
@@ -18373,6 +18374,7 @@ function I.poll_out(now)
                 I.event("used " .. u.id .. ": its name is too long to send", true)
             else
                 I.sent[#I.sent + 1] = text
+                I.sent_at[text] = now -- (13.178)
                 while #I.sent > I.MAX_SENT do table.remove(I.sent, 1) end
                 -- (12.43, the owner's screenshot: "used 2 | told 0" under a line that said "told to the other player") the line said it whether anybody was there or not
                 local told_now = false
@@ -18894,8 +18896,26 @@ function I.apply_pending(now)
     end
 end
 
+-- (13.178, 31 Dec) A USE FROM BEFORE A LOAD IS OF THE OLD WORLD. READ here: a use that waited for its room (an hour) and the list told again to a player who comes back (sent) both outlived a Retry and the title screen, so
+-- the lantern's door, the dog heads, the cards, the hatch were opened in the new try although nobody had used anything on them there. What was used before my game last saved is in the save and stays; what came after goes.
+-- A save older than the last one, loaded from the pause menu, is not recognised. NOT SEEN in a report, from the code.
+I.sent_at = {}
+function I.load_look(now)
+    local B = CFG.busy or {}
+    local title = CFG.door and CFG.door.chapter and I.pend[1] ~= nil and CFG.door.chapter() == 3
+    if not B.busy then I.load_seen = nil end
+    local loading = B.busy and (B.last_why == "IsSceneLoading" or B.last_why == "RequestChapterJump") and not I.load_seen
+    if not loading and not title then return end
+    I.load_seen = B.busy or nil
+    local keep, gone, saved = title and -1 or (I.saved_at or -1), 0, {}
+    for i = #I.pend, 1, -1 do if I.pend[i].t > keep then table.remove(I.pend, i) gone = gone + 1 end end
+    for _, t in ipairs(I.sent) do if (I.sent_at[t] or 0) <= keep then saved[#saved + 1] = t else I.sent_at[t] = nil gone = gone + 1 end end
+    I.sent, I.resend = saved, {}
+    if gone > 0 then I.n.old_world = (I.n.old_world or 0) + gone I.event(string.format("a load: %d use(s) of the old world are forgotten", gone)) end
+end
 function I.update(now)
     if not I.on or tracer.iuse_suspect or I.dead then return end
+    pcall(I.load_look, now)
     local ok, err = pcall(function()
         I.poll_out(now)
         I.solve_tick(now) -- (13.9)
@@ -18966,7 +18986,7 @@ CFG.sharedkey = { on = true, EVERY = 1, TURN_S = 600, ALONE_S = 180, KEEP = { Mo
     took = {}, lines = {}, n = { removed_late = 0, opened = 0, told_again = 0 },
     LOCKS = {
         { key = "FloorDoorKey", flag = "c03_1_Main_GetFloorDoorKey", open_flag = "c03_objective_FloorDoor_Open", hatch = "Fsm_KeyLockOpen" },
-        { key = "WorkroomKey", flag = "c03_2_Main_OpenTrayInWorkshopKey", door = "sm1727_FatherKeyDoor01A_ItemKeyLock" },
+        { key = "WorkroomKey", flag = "c03_2_Main_OpenTrayInWorkshopKey", door = "sm1727_FatherKeyDoor01A_ItemKeyLock", loose = true },
         { key = "LucasCardKey", flag = "c03_4A_Main_LucasCardKeyGet_InLoft", reader = "sm0284_CardReader01A_OpenLockA", same_y = true, holder = true, long = 180 }, -- the blue one, in the attic's toy house
         { key = "LucasCardKey2", flag = "c03_4B_Main_LucasCardKeyGet_InWorkRoom", reader = "sm0284_CardReader01A_OpenLockB", same_y = true, holder = true, long = 180 }, -- the red one, in the room under the bed
         -- (13.59, 23 Dec, the owner: the winding key should be one for both) its place is in the clown (ask: the states in which the clown still waits for it). The same way on as with the cards: a press without the
@@ -18975,8 +18995,8 @@ CFG.sharedkey = { on = true, EVERY = 1, TURN_S = 600, ALONE_S = 180, KEEP = { Mo
             ask = { InteractTest = true, newstate93ABCEB1 = true, InventoryItemSelect = true, CancelSelect = true, SelectFailed = true, SelectEnd = true } },
         -- (13.59) later: it can be switched on after it was taken away (the eagle under the bath water, the scorpion key in the cage of the hardest difficulty); many: more than one door of that name;
         -- slow: this row is looked for half as often while its lock is not loaded
-        { key = "MorgueKey", door = "sm2021_FatherKeyDoor03A_ItemKeyLockBoth", later = true, slow = 10 }, -- the hall
-        { key = "MorgueKey", door = "sm1755_FatherKeyDoor02A_ItemKeyLockInverse", later = true, slow = 10 }, -- 2F, the play room
+        { key = "MorgueKey", door = "sm2021_FatherKeyDoor03A_ItemKeyLockBoth", later = true, slow = 10, loose = true }, -- the hall
+        { key = "MorgueKey", door = "sm1755_FatherKeyDoor02A_ItemKeyLockInverse", later = true, slow = 10, loose = true }, -- 2F, the play room
         -- (13.84, 24 Dec, the owner's list: "Crow key (still there)") the crow key, the lantern, the spider statue and the captain's key too. Seen in two linked copies: the key was still switched off in the
         -- joiner's game when the host took it; it was "gone here too", and switched on afterwards it lay there for good, because nobody looked again.
         { key = "TalismanKey", flag = "c03_3_Main_TalismanKeyGet", door = "sm0390_TalismanDoor01A_Key", many = true, later = true, slow = 10 },
@@ -19307,6 +19327,9 @@ function K.lock_tick(L, now, dt, here, away)
     if not why and d < K.NEAR_M and found and K.has_none(L.key) then
         L.stood, L.near_at = (now - (L.near_at or now) > 10) and dt or (L.stood or 0) + dt, now -- (13.154: a minute AT the door; before, every walk past it counted together)
         local need = away and K.took[L.key] and K.STAND_S or (L.ask and not away and math.huge) or (away and L.long and K.LONG_S) or L.long or K.LONG_S -- (13.59: ask: the clown's room is small, one stands near it for minutes; there the press does it)
+        -- (13.178) "found" can be old news for the scorpion and the dissection room key (loose): the one is only in the file (KEEP), which outlives the loading of an older save, the other one's flag says that its tray is open, not that somebody has it. While the other player is here and was not seen taking the key since
+        -- the last load, a minute near a shut lock (the hall's scorpion door is where everybody passes) is no reason to open it; ten minutes still are, so nobody is stuck. A GUESS that this is one of the owner's open doors.
+        if L.loose and not away and K.took[L.key] == nil then need = math.max(need, K.TURN_S) end
         if w.turning and not away then need = K.TURN_S end -- (13.59) the other player is turning the piece (13.61: not for ever: their "solved" can be lost)
         if away and not K.found(L) then need = K.ALONE_S end
         if L.stood >= need then why = string.format("I stand at it without the key%s", away and ", the other player is away" or "") end
@@ -19322,6 +19345,7 @@ end
 -- the door that is unlocked here, told again while the other player is near it (an unlock message of the door sync: nothing happens where it is unlocked already)
 function K.tell_tick(L, now)
     local u, rp = L.unlocked, state.render_pos or (state.remote and state.remote.pos)
+    if u and (CFG.door.by_itself or {})[u.id] then return end -- (13.178: a script opened it, not a key)
     if not u or not CFG.door.on or CFG.door.NEVER[u.id] or K.dist(rp, u.pos) > K.FLAG_NEAR_M or now - (L.told_at or -100) < K.TELL_S then return end
     L.told_at = now
     net_send(CFG.door.MSG, string.format("unlock|%s|%d", u.id, CFG.door.chapter()))
@@ -21498,6 +21522,10 @@ end
 
 -- (12.48) switches that are PRESSED, not set (a name with one of these words)
 P.PRESS_WORDS = { "stairsswitch" }
+-- (13.178, 31 Dec, the owner: "It's not responding should not show up for both players") THE STAIRS BUTTON WITHOUT ITS FUSE. READ: the text (GuideText_chapter1_002) belongs to sm0307_StairsSwitch01A (guest house 2F and the
+-- cow room; Fsm_Push, 10583) and to the ship lift's panel, whose presses are each player's own since 13.82. Without the fuse the button waits in one of these steps and a press only shows the text; with it, in
+-- newstate8125F9B8 (SEEN in the reports of 30 and 31 Dec when it worked). So their press is not made here in these steps, only the flag is written. NO_POWER_S: the fuse can be a moment late here.
+P.NO_POWER, P.NO_POWER_S = { Start = true, ["1stInteractTest"] = true, newstate4FE0992B = true, ["1stInteractMes"] = true, ["2ndInteract"] = true, PushBotton1 = true, ["2ndInteractMes"] = true, CheckState_2ndInteractMes = true }, 4
 function P.is_press(name)
     local low = tostring(name):lower()
     for _, w in ipairs(P.PRESS_WORDS) do if low:find(w, 1, true) then return true end end
@@ -21642,7 +21670,13 @@ function P.apply_one(e, now)
         -- FsmExecute: every press turns the flag over, the game never puts it back by itself (12.48 was wrong there). The 26 Dec 03:36 log: they tried the button before the fuse was in (told "on", played
         -- here, but this game's flag stayed off), and their second press, with the power on, told "off": equal to the flag here = "already", dropped without a line; the owner had to press it. One
         -- press with the power on (24 Dec) did work. Now each message is one press, and the flag is written here as it is there, so that my own next press tells the right thing.
-        do
+        local okst, st = pcall(P.rest_state, r)
+        if okst and P.NO_POWER[st] then -- (13.178)
+            if now - e.t < P.NO_POWER_S then return false end
+            pcall(r.c.set_field, r.c, "NowSwitchOn", e.want == true)
+            P.n.no_power = (P.n.no_power or 0) + 1
+            P.event(string.format("switch %s: they pressed it without power (mine is in %s): the text is theirs, not pressed here", r.name, st))
+        else
             local A, via = CFG.anchor, ""
             if A ~= nil and A.on and A.buttons and A.ready() then
                 local okr, parts = pcall(A.retarget, r.c, tostring(r.name))
@@ -29097,6 +29131,7 @@ end
 -- MY save (the game is about to write one): tell the other player, who may be waiting for it.
 function CFG.dw.on_my_save(kind)
     local D = CFG.dw
+    if CFG.iuse then CFG.iuse.saved_at = os.clock() end -- (13.178: see CFG.iuse.load_look)
     D.n_saves_told = D.n_saves_told + 1
     if peer_present() then H.send_event("saved", kind) end
     -- (12.31j, 1 Dec: "message kind 7 and 8 never confirmed during connection issues") the health message (kind 7) repeats its state every 3 s (so down / up / dead mend themselves), but "saved" is
@@ -47532,6 +47567,9 @@ function GS.branch_follow(key, r, from, st, now)
     if r.name == "800_2ndBattle_EventStart_ADE_Event_Obj" then return false end -- (13.9995) one straight line: both walking in together would start the scene twice or cut it, see GS.VIA_STEP
     if r.name == "800_ShutterOpen_Out" then return false end -- (13.97) one straight line too: its steps are the press's own, see CFG.house.shutter
     if not t or t.used or t.to == st or st:match("End$") or os.clock() - t.at > GS.BRANCH_S then return false end
+    -- (13.178, the owner: "It's locked from other side text for doors should not show up for both players") THE HOLE LEFT BY 13.82: SEEN 29 Dec 00:00:17, the joiner tried the insects' door 1 s after the host, "mine went
+    -- InteractTest_Lock -> Message, the other game had gone InteractTest_Lock -> CheckDoor_Lock: mine put on theirs", and read the text a second time. The other way round my text was cut off.
+    if GS.text_step(r.name, t.to) or GS.text_step(r.name, st) then return false end
     if not GS.may(r.name, t.to) then return false end -- (13.51) a step mine ran through between two looks is not another way out
     t.used = true -- (once per heard step: a machine that keeps falling back is not pushed round in a loop)
     local ok = GS.put(r.fsm, t.to)
@@ -63056,12 +63094,106 @@ function CFG.door.old_try()
     end
     return true
 end
+-- (13.178, 31 Dec, the owner: "Every door that requires a key is unlocked for some reason") A KEPT UNLOCK IS ASKED ABOUT FIRST when a load lies between hearing it and doing it. READ here: what is heard while my game
+-- loads was kept and done after the load, and CFG.sharedkey tells every open KEY door again each 15 s: whoever loaded an older save first was told the doors of the other one's OLD world and opened them in the new one
+-- (13.154 closed that for a Retry only). An open or push heard just before a load was also snapped open after it (retry). NOT SEEN in a report: the logs of 28 to 31 Dec hold no key door opened wrongly.
+-- "ask|id|ch" -> "unlock" (it is open there now), "locked", or "far" (not loaded there: done as before). An older build does not answer: done as before after ASK_TRIES.
+CFG.door.doubt, CFG.door.ASK_S, CFG.door.ASK_TRIES, CFG.door.KEY_M = {}, 2, 15, 6
+function CFG.door.load_look(now)
+    local D, B = CFG.door, CFG.busy
+    local loading = B.busy and (B.last_why == "IsSceneLoading" or B.last_why == "RequestChapterJump")
+    if not B.busy then D.load_seen = nil end
+    if not loading or D.load_seen then return end
+    D.load_seen = true
+    for id in pairs(D.pending_unlock) do D.doubt[id] = D.doubt[id] or { n = 0, at = -100 } end
+    D.unlock_check, D.retry, D.pending_close, D.item_held, D.item_marks, D.asleep, D.by_itself = {}, {}, {}, {}, {}, {}, {}
+end
+function CFG.door.doubtful(id, ch, now) -- true: not to be done (yet)
+    local D = CFG.door
+    local q = D.doubt[id]
+    if not q then return false end
+    if now - q.at < D.ASK_S then return true end
+    if q.n >= D.ASK_TRIES then
+        D.doubt[id] = nil
+        D.n.no_answer = (D.n.no_answer or 0) + 1
+        D.note("door " .. id .. ": the other game does not say how it stands: the kept unlock is done")
+        return false
+    end
+    q.n, q.at = q.n + 1, now
+    net_send(D.MSG, string.format("ask|%s|%d", id, ch))
+    return true
+end
+function CFG.door.truth(verb, id, ch) -- the three words of the question
+    local D = CFG.door
+    if CFG.busy.busy or not D.on or ch ~= D.chapter() then return end
+    if verb == "ask" then
+        local s = D.doors[id]
+        local locked = s and D.get(s.d, "get_isLocked")
+        net_send(D.MSG, string.format("%s|%s|%d", locked == nil and "far" or locked == true and "locked" or "unlock", id, ch))
+        D.n.asked_me = (D.n.asked_me or 0) + 1
+    elseif D.doubt[id] then
+        D.doubt[id] = nil
+        if verb == "locked" then
+            D.pending_unlock[id] = nil
+            D.n.old_world = (D.n.old_world or 0) + 1
+            D.note("door " .. id .. ": the unlock heard before the load is over is of the old world (it is locked in the other game too): it stays locked")
+        end
+    end
+end
+-- the door's own object name ("sm2021_FatherKeyDoor03A_ItemKeyLockBoth"); the same field as CFG.sharedkey.near_door
+function CFG.door.prop_of(s)
+    if s.prop == nil then
+        s.prop = false
+        pcall(function()
+            local t = s.d:call("get_GameObject"):call("get_Transform")
+            for _ = 1, 3 do
+                if t == nil then return end
+                local n = tostring(t:call("get_GameObject"):call("get_Name"))
+                if n:find("^sm%d") then s.prop = n return end
+                t = t:call("get_Parent")
+            end
+        end)
+    end
+    return s.prop or "?"
+end
+function CFG.door.keyed(s) -- the scorpion, dissection room, snake and crow doors
+    local n = CFG.door.prop_of(s)
+    return n:find("FatherKeyDoor", 1, true) ~= nil or n:find("MasterKeyDoor", 1, true) ~= nil or n:find("TalismanDoor", 1, true) ~= nil
+end
+-- (13.178) A KEY DOOR THAT OPENS WITH MY PLAYER FAR FROM IT WAS OPENED BY A LEVEL SCRIPT, NOT BY A KEY, and is not told. READ (scene 15769, c03_2): 600_AdvancedEnd_Open_FatherKeyDoorB1FStoreroom (the dissection room),
+-- 700_..._FatherKeyDoorHall and 700_..._FatherKeyDoor2FPlayRoom (both scorpion doors) unlock them without a key when their step's script is put in AdvancedEnd, what the level does for a step that is passed over. Each game
+-- has these scripts itself. Whether they are what the owner saw is NOT PROVEN: this line and the one in key_line say it next time. When I walk through such a door the push still opens theirs.
+function CFG.door.tell_unlock(id, s, now)
+    local D = CFG.door
+    local me, dp = state.local_pos, D.door_pos(s)
+    local far = me and me.x and dp and math.sqrt((me.x - dp.x) ^ 2 + (me.z - dp.z) ^ 2) or nil
+    if far and dp.y and me.y and math.abs(me.y - dp.y) > 3 then far = math.max(far, D.KEY_M + 1) end -- (another floor)
+    local key = D.keyed(s)
+    local ended = CFG.busy.ended_at
+    D.note(string.format("%s (%s) was unlocked here, my player %s m from it, %s after the last load", D.prop_of(s), id:sub(1, 8), far and string.format("%.1f", far) or "?", ended and string.format("%.0f s", now - ended) or "none seen"))
+    if key and far and far > D.KEY_M then
+        D.by_itself[id] = true
+        D.n.by_itself = (D.n.by_itself or 0) + 1
+        D.note("no key was used on it: a script of the level opened it. Not told to the other player")
+        return
+    end
+    D.send_once("unlock", id, now)
+end
+CFG.door.by_itself = {}
+function CFG.door.key_line(id, s, now, locked) -- once for each key door that comes in: how it stands
+    s.born = s.born or now
+    if s.key_said or now - s.born < 3 then return end
+    s.key_said = true
+    if CFG.door.keyed(s) then CFG.door.note(string.format("key door %s (%s): %s", CFG.door.prop_of(s), id:sub(1, 8), locked and "locked" or "NOT LOCKED")) end
+end
 function CFG.door.apply_pending(now)
     local D = CFG.door
     if D.old_try() then return end -- (13.154)
     for id, ch in pairs(D.pending_unlock) do
         local s = D.doors[id]
-        if s ~= nil then
+        if s ~= nil and D.doubt and D.doubt[id] and D.get(s.d, "get_isLocked") ~= true then D.doubt[id] = nil end -- (13.178: open here already)
+        if s ~= nil and not (D.doubt and D.doubt[id] and ch == D.chapter() and D.doubtful(id, ch, now)) then
+            if D.doubt then D.doubt[id] = nil end
             D.pending_unlock[id] = nil
             if ch ~= D.chapter() then
                 D.n.other_chapter = D.n.other_chapter + 1
@@ -63354,7 +63486,8 @@ function CFG.door.poll(now)
             D.note("closing door " .. id .. " now that you have stepped out" .. (ok and "" or (" - ERROR " .. tostring(err):sub(1, 80))))
         end
         local ours = D.ours[id] ~= nil and now - D.ours[id] < D.OURS_S
-        if s.locked and not locked and not ours then D.send_once("unlock", id, now) end
+        if s.locked and not locked and not ours then D.tell_unlock(id, s, now) end -- (13.178)
+        D.key_line(id, s, now, locked)
         local touched = D.touch[s.addr] ~= nil and now - D.touch[s.addr] < 3
         s.live_t = now
         -- "open" is for a door swinging or swung fully open (4 and 5); a push or a cracked handle (2 and 3) goes as angles
@@ -63439,6 +63572,7 @@ end
 function CFG.door.update(now)
     local D = CFG.door
     if not D.on then return end
+    D.load_look(now) -- (13.178)
     -- Solo play costs nothing (as everywhere in this script): with nobody connected no door is looked at, no scene scan is made.
     if not peer_present(now) then
         D.alone = true
@@ -63454,7 +63588,7 @@ function CFG.door.update(now)
     if next(D.pending_unlock) ~= nil and D.chapter() == 3 then
         local n = 0
         for _ in pairs(D.pending_unlock) do n = n + 1 end
-        D.pending_unlock, D.n.forgot_unlocks = {}, (D.n.forgot_unlocks or 0) + n
+        D.pending_unlock, D.n.forgot_unlocks, D.doubt = {}, (D.n.forgot_unlocks or 0) + n, {}
         D.note(string.format("the title screen: %d unlock(s) kept for rooms that were not loaded are forgotten", n))
     end
     -- After a load, or after being alone: the doors are read again from scratch, and what changed meanwhile (the game's own scripts, doors I
@@ -63558,6 +63692,7 @@ function CFG.door.receive(payload)
     for piece in (payload .. "|"):gmatch("([^|]*)|") do parts[#parts + 1] = piece end
     local verb, id = parts[1], parts[2]
     local text = payload:sub(1, 120)
+    if (verb == "ask" or verb == "locked" or verb == "far") and id and #id >= 8 then D.truth(verb, id, tonumber(parts[3])) return end -- (13.178)
     if verb ~= "open" and verb ~= "close" and verb ~= "unlock" and verb ~= "angle" or id == nil or #id < 8 then
         D.n.bad = D.n.bad + 1
         D.event("got", text, "not understood")
@@ -63583,7 +63718,7 @@ function CFG.door.receive(payload)
     local now = os.clock()
     if CFG.busy.busy then
         D.n.dropped_busy = D.n.dropped_busy + 1
-        if verb == "unlock" and not D.old_try() then D.pending_unlock[id] = ch end
+        if verb == "unlock" and not D.old_try() then D.pending_unlock[id], D.doubt[id] = ch, D.doubt[id] or { n = 0, at = -100 } end -- (13.178: asked about after the load)
         D.event("got", text, verb == "unlock" and "kept: the game is loading" or "dropped: the game is loading")
         if D.n.dropped_busy <= 5 then D.note(verb .. " for door " .. id .. " " .. (verb == "unlock" and "kept" or "dropped") .. ": the game is loading here") end
         return
@@ -63620,7 +63755,7 @@ function CFG.door.receive(payload)
         if D.get(s.d, "get_isLocked") == true then
             D.try(s.d, "unlockDoor")
             D.unlock_check[id] = { t = now + 1, n = 0 }
-            D.note("your friend unlocked a door (" .. id .. ")")
+            D.note("your friend unlocked a door (" .. id .. ", " .. D.prop_of(s) .. ")")
         else
             result = "already unlocked"
         end
@@ -69234,6 +69369,16 @@ CFG.rbomb = { on = true, KEY = "wp1270_shell", MESH = "Weapon/wp1270_Liquidbomb/
 do
 local R, S = CFG.rbomb, CFG.snd
 S.TRIG.bomb_blast, S.TRIG.bomb_set, S.TRIG.bomb_stick = 0x73CE5AE3, 0x6B1AA8DA, 0x4758BEDE
+-- (13.178, 31 Dec, the owner: "Remote bomb on ground should beep for other player") READ in the game's files: the beep is no part of the bomb's code but of its little film (vfx_wp1270_00_loop: 60 pictures a second, the sound
+-- SND_CLIP_WP1270_SE_TIMER at 0 and at 30, over and over), which our model has not got. So: the same sound, at the bomb, every half second.
+S.TRIG.bomb_beep, R.BEEP_S, R.BEEP_M = 0x534679B9, 0.5, 30
+function R.beep(rec, part, now)
+    if now < (rec.beep_at or 0) then return end
+    rec.beep_at = now + R.BEEP_S
+    local me = state.local_pos
+    if me and me.x and (me.x - rec.x) ^ 2 + (me.z - rec.z) ^ 2 > R.BEEP_M ^ 2 then return end
+    if pcall(part.c.call, part.c, "trigger(System.UInt32, via.vec3)", S.TRIG.bomb_beep, Vector3f.new(rec.x, rec.y, rec.z)) then R.n.beeps = (R.n.beeps or 0) + 1 else R.n.beep_failed = (R.n.beep_failed or 0) + 1 end
+end
 S.paths[R.KEY] = { "Sound/Resource/snd_container/snd_container_wp1270_shell.wcc", "Sound/Resource/snd_eventlist_wp1270_shell.wel" }
 S.fx[R.KEY] = { flash = "VFX/VFX_Resource/VFX_EffectEditor/EFD_Core/EFD_Explosion/vfx_efd_capcom_explosion_00_005_0000.efx" }
 function R.note(text)
@@ -69445,7 +69590,10 @@ function R.receiver(now, dt)
     end
     if next(R.shown) then -- the blast's sound object is made now, so the blast is not late
         local part = S.part_for(R.KEY, now)
-        if part then S.settle(part, now) end
+        if part then
+            S.settle(part, now)
+            if part.ready then for _, rec in pairs(R.shown) do if not rec.over then R.beep(rec, part, now) end end end -- (13.178)
+        end
     end
 end
 function R.update(now)
