@@ -4,15 +4,18 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude H | 31 Dec, 05:58 | 21: draws and stays that cross over (`lua/re7mp.lua`, `data/re7mp/defaults.json`, `tools/lua_13168.py`, docs) | 13.168 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
+### 31 Dec, Claude H: 13.168 pushed, NOT released: 21, the table's buttons no longer cross over as story flags. NOT RUN IN A GAME. START HERE
+- HANDOFF_NOTES, 13.168. **Next:** alpha 108 on the owner's word; alpha 107 still has this fault.
+- Next free: 13.169, alpha 108 (ask), launcher message 65015. Script message kinds: 101, 103, 104 are free.
+
 ### 31 Dec, Claude H: 13.167 = v0.13 alpha 107 (the owner said to release it and playtests it): 21 Versus, the round's decider and the turn watcher, trump cards no longer played twice. NOT RUN IN A GAME. START HERE
 - HANDOFF_NOTES, 13.167. **Next:** a 21 session on alpha 107 with the files of BOTH.
-- Next free: 13.168, alpha 108 (ask), launcher message 65015. Script message kinds: 101, 103, 104 are free.
+- (next free: above).
 
 ### 31 Dec, Claude H: 13.166 = v0.13 alpha 106, with 13.163 to 13.165 (the owner said to release it and playtests it): the other Mia's watch with her own number (ship's tape), my own character in Mia's parts and Clancy's tape. NOT RUN IN A GAME. START HERE
 - HANDOFF_NOTES, 13.166. **Next:** the reports on alpha 106, of BOTH players; the open VR crash (`engine_memory`).
