@@ -4,15 +4,18 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude H | 31 Dec, evening | the other Mia's watch in the ship tape, my own character in Mia's and Clancy's parts (`lua/re7mp.lua`, `data/re7mp/defaults.json`, `tools/lua_13166.py`, docs) | 13.166 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
+### 31 Dec, Claude H: 13.166 pushed, NOT released: the other Mia's watch with her own number (ship's tape), my own character in Mia's parts and Clancy's tape. NOT RUN IN A GAME. START HERE
+- HANDOFF_NOTES, 13.166. **Next:** alpha 106 (13.163 to 13.166) on the owner's word.
+- Next free: 13.167, alpha 106 (ask), launcher message 65015. Script message kinds: 101, 103, 104 are free.
+
 ### 31 Dec, Claude H: 13.165 pushed, NOT released: bug list additions (fire on insect doors, D-series head, pendulum, snake key, Molded at 1 health). NOT RUN IN A GAME. START HERE
-- HANDOFF_NOTES, 13.165. **OPEN:** Mia's watch in her tape (ask which one). **Next:** alpha 106 (13.163 to 13.165) on the owner's word.
-- Next free: 13.166, alpha 106 (ask), launcher message 65015. Script message kinds: 101, 103, 104 are free.
+- HANDOFF_NOTES, 13.165. **Next:** alpha 106 (13.163 to 13.165) on the owner's word.
+- (next free: above).
 
 ### 31 Dec, Claude H: 13.164 and 13.163 pushed, NOT released: VR subtitles, menu with A and B, gun and watch, 21's trump cards and table. NOT RUN IN A GAME. START HERE
 - HANDOFF_NOTES, 13.164 and 13.163. **OPEN: the crash at re7.exe+0x24B17C4** (read `engine_memory` in the next reports). **Next:** alpha 106 on the owner's word.

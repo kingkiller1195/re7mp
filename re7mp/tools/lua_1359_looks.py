@@ -24,7 +24,7 @@ sdk = { typeof = function(n) return n end, create_resource = function(t, p) retu
     find_type_definition = function() return { get_method = function() return { call = function(_, _, go) go.gone = true DEAD = DEAD + 1 end } end } end }
 tracer = { crumb = function() end } state = {}
 Vector3f = { new = function(x, y, z) return { x = x, y = y, z = z } end }
-CFG = { guard = { why = function() end }, mold = { items = function(a) return a end } }
+CFG = { guard = { why = function() end }, mold = { items = function(a) return a end }, who = { playing = function() return "ethan" end } }
 ''')
 
 # 1. the watch -------------------------------------------------------------------------------------------------------------------------------------------------------
