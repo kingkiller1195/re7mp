@@ -4,15 +4,14 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude I | 31 Dec 2026 | The owner's answers to 13.178: ask the other player at a manual load and at quitting, consent for the garage car, the joiner's rooms kept on in the story; two-copy checks of 13.178: `re7mp.lua`, new tests. Script message kinds 101, 103, 104 | 13.179 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 31 Dec, Claude I: 13.178 pushed, NOT released: the bug list, General. NOT RUN IN A GAME. START HERE
-- HANDOFF_NOTES, 13.178. **Next:** the two-copy checks listed there (not begun: usage ran out), the owner's answers, then alpha 113 on the owner's word.
-- Next free: 13.179, alpha 113 (ask), launcher message 65015. Script message kinds: 101, 103, 104 are free.
+### 31 Dec, Claude I: 13.179 with 13.178 and 13.177 pushed, NOT released: the whole bug list and the owner's answers. Partly seen in two copies, no play session. START HERE
+- HANDOFF_NOTES, 13.179 (what was seen, what was not) and 13.178. **Next:** the owner's playtest and the files of BOTH; the questions in 13.179's "Open"; then alpha 113 on the owner's word.
+- Next free: 13.180, alpha 113 (ask), launcher message 65015. Script message kinds: 104 is free (101: load and quit, 103: the car's seat).
 
 ### 31 Dec, Claude H: 13.172 = v0.13 alpha 109, with 13.169 to 13.171 (the owner said to release it and playtests it): 21, a shuffle before every hit, a retry is a new match, their character sits opposite; the round ends with the verdict, and both must have the same (alpha 108 freezes after stay, trump card, stay). NOT RUN IN A GAME. START HERE
 - HANDOFF_NOTES, 13.169 to 13.172. **Next:** a match on alpha 109 with the files of BOTH: the character in the chair, a retry, a Remove.
