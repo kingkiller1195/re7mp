@@ -4357,6 +4357,9 @@ items.SHARE_NAMES = { entrancehallkey = true,
     -- (13.165, 31 Dec, the owner's list: "Picking up clock pendulum needs to be synced") one for both. Its use at the living room's clock was shared already (30 Dec: used by the host, "SelectSuccess for the other
     -- player's sake" on the joiner). Its prompt sits on the item itself (level file 10654), so it goes with it. The net for the player without it: CFG.sharedkey.
     pendulumclock = true,
+    -- (13.179, 31 Dec, the owner's list for Daughters: "clean clothes shared item") READ in the level's files: the id is Clothes, no script asks a bag for them, the kids' room takes them away if they are there
+    -- (ItemReduce) and goes on without. The step after them hangs on the flag c07_4_Main_GetClothes, which is shared. NOT TRIED in a game.
+    clothes = true,
     morguekey = true, talismankey = true, silhouettepazzlepiece = true, silhouettepazzlepieceoldhouse = true, lantern = true }
 items.SHARE_NAMES_NOTE = "one for both players: taken from the other world when somebody picks it up"
 -- (12.71, 7 Dec, the owner: "now we should sync the hatch and the hatch key during the dinner") THE HATCH KEY IS EVERYONE'S. The 7 Dec files: the host picked up FloorDoorKey at 3759.7 ("key item,
@@ -4367,6 +4370,8 @@ items.SHARE_NAMES_NOTE = "one for both players: taken from the other world when 
 -- picks up their own hatch key again until the hatch itself is synced (the probe's automatic state machine watch is to show how it opens); no copy is given.
 -- (13.54) SHARED AGAIN, still without a copy: the hatch is synced since 12.136, and the files of 23 Dec show it: the host used the key, the joiner, who had none, got SelectSuccess > DoorOpen > EndState.
 items.COPY_NAMES = { ethancarkey = true } -- (13.98)
+-- (13.179) and in Bedroom what is put together or needed by both (CFG.bedroom.COPIES); there only: MasterKey is each player's own snake key in the main story
+function items.copied(l) return items.COPY_NAMES[l] == true or (CFG.bedroom and CFG.bedroom.copies and CFG.bedroom.copies(l)) == true end
 -- (12.31i, 30 Nov night, the owner's notes) "share these story items, they no longer need using because of story sync": the fuse in the guest house, the bolt cutters (the id seen in the
 -- debug files is ChainCutter), all the tapes (FoundFootage000/030/040/050 ...), the ox statue in the garage, the antique coins (id Coin; a coin dropped by an enemy or the world counts as
 -- the same item), the steroids and the stabilisers, and the dog heads. They are taken out of the other player's world when one of you picks them up, like a herb: the other player does not
@@ -4392,7 +4397,7 @@ function items.name_shared(id)
     local l = id:lower():gsub("[^%w]", "")
     if items.SHARE_EXCEPT[l] then return false end
     if CFG.biorand and CFG.biorand.own(id) then return false end -- (13.60) on a BioRand seed; never so in normal play
-    if items.SHARE_NAMES[l] == true then return true end
+    if items.SHARE_NAMES[l] == true or items.copied(l) then return true end
     if l:find("^food%d+$") then return true end -- (13.99) Jack's 55th Birthday: he is fed by both, so the food is there once
     for _, w in ipairs(items.SHARE_WORDS) do
         if l:find(w, 1, true) then return true end
@@ -4751,6 +4756,7 @@ function remove_world_item(id, name, x, y, z)
         return
     end
     if CFG.zoe.wait_removal(id, name, x, y, z) then return end -- (13.68)
+    if CFG.bedroom and CFG.bedroom.machine_place(id, x, z) then return end -- (13.179) taken back off the bottle rack: its machine is told
     local each, of_crate = items.crate_own(id, name, x, y, z) -- (13.76, 13.136)
     if each then
         items.crate_kept = (items.crate_kept or 0) + 1
@@ -4821,7 +4827,7 @@ function remove_world_item(id, name, x, y, z)
         return
     end
     if lcat ~= nil and items.WEAPONS[lcat] then items.weapons_taken = items.weapons_taken + 1 end
-    if items.COPY_NAMES[tostring(id):lower():gsub("[^%w]", "")] and lying ~= nil then -- (13.98)
+    if items.copied((tostring(id):lower():gsub("[^%w]", ""))) and lying ~= nil then -- (13.98)
         local n, readable = items.have_count(id)
         if not (readable == true and (tonumber(n) or 0) > 0) then
             local ok, why = items.take_mine(best, lying, id)
@@ -12966,13 +12972,13 @@ local function enemy_update(now, dt)
             pcall(enemy.own_run_step, root, e, now)
             e = nil
         end
-        if not root.spawn and state.role ~= "host" and CFG.marg and (CFG.marg.event_own(root.name, e, now) or (CFG.bedroom and CFG.bedroom.own(root, now, e))) then
+        if not root.spawn and state.role ~= "host" and CFG.marg and (CFG.marg.event_own(root.name, e, now) or (CFG.bedroom and CFG.bedroom.own(root, now, e)) or (CFG.daughters and CFG.daughters.own(root, now))) then
             local dx = enemy.driven[root.name]
             if dx then
                 enemy.let_go(root.name, dx, false)
                 enemy.driven[root.name] = nil
                 if CFG.eanim then pcall(CFG.eanim.release, root.name, "her scene plays here") end
-                enemy_note(root.name .. ": her scene plays here (" .. tostring(CFG.bedroom and CFG.bedroom.scene or CFG.marg.ev) .. "): my game has her")
+                enemy_note(root.name .. ": her scene plays here (" .. tostring(CFG.bedroom and CFG.bedroom.scene or CFG.marg.ev or CFG.daughters and CFG.daughters.scene) .. "): my game has her")
             end
             e = nil
         end
@@ -17548,6 +17554,11 @@ CFG.sflags = {
     DENY_WORDS = { "CMD_", "PL_IsFirst", -- (13.168) the 21 table's buttons, see FG.own_table (here for an older build that still tells them)
         "PL_BedIn", "RestraintBeltReturn", "MotherAttackOK", "MotherComingSoon", -- (13.94) Bedroom: whether I lie in the bed is about me alone: shared, she took the one who stood in the room for lying in it
         "LastBoss", "Failed", "Dead", "Wait_", "_Trg", "Loop", "Random", "_Unlocked", "DlcEpisode", "_SaleNever", "GameOver", "BadEnd", "KnockDoor",
+        -- (13.179, 31 Dec, the owner on Daughters: "infinite loading screen when it ended") THE END OF DAUGHTERS IS EACH GAME'S OWN. READ in the level's files and re7.exe: after the last scene 700_EndSetup shows a
+        -- message that each player closes themself, then calls StartCp7GameClear (the results), and only then 850_Main_EndingEventEnd raises c07_4_Main_EndingEventEnd, which ends the story part (GameFlowEndNode ->
+        -- GameFlowActiveControl.eventEndProc). The flag was shared: whoever closed the message first ended the story part in the other game, under its open message and before its results had begun. That this is
+        -- the load without an end is LIKELY (27 Dec joiner file: a load began right after the scene), not seen. Each game's own script raises it.
+        "EndingEventEnd",
         "PCChannel" }, -- (12.26) GameOver / BadEnd: see below; (12.113) the guest-house knock is each player's own
     -- (13.48, 22 Dec, the testers: "the monitor forced but froze controls") THE SHIP'S PC IS CLICKED BY EACH PLAYER. Its four cameras are the flags c04_1_PCChannel01 to 04, raised by each click of the scene
     -- c04e70_00. Shared, they turned the other player's pictures while that player's own scene still waited for its first click. Seen in two running games: the joiner's last picture and video had played
@@ -18394,6 +18405,8 @@ end
 -- why this item use stays with the player who did it (nil = shared)
 function I.private(c, item, sets, key)
     local k = (key or ""):lower()
+    local bed = CFG.bedroom and CFG.bedroom.own_use and CFG.bedroom.own_use(k) -- (13.179)
+    if bed then return bed end
     -- (13.167, 31 Dec, the owner: "21 mixes up turns", "the trump cards were pulled for the other player and then didnt pull their actual cards") A TRUMP CARD AT THE 21 TABLE IS NO ITEM USED ON A THING. PROVEN by the log of
     -- 31 Dec 05:38: "item use: CardItems_ItemSelectReaction: stay -> BetUp_2p (for the other player's sake)". The card was played a second time, out of the OTHER player's own hand: Draw 5 took the only 5 before its owner's
     -- could, the copy was told back as a card of theirs, and at its end the machine of the cards opens that player's turn, whoever's it is. The gap of 2.0 s between such cards was this sync's GAP_S.
@@ -18762,6 +18775,7 @@ function I.on_message(payload, now)
     if not state or state == "" then I.n.bad_message = I.n.bad_message + 1 return end
     I.n.heard = I.n.heard + 1
     if state == "DamageCancel" then I.crank_cancel(key, now) return end -- (13.84)
+    if CFG.bedroom and CFG.bedroom.own_use and CFG.bedroom.own_use(key:lower()) then I.n.bedroom_own = (I.n.bedroom_own or 0) + 1 return end -- (13.179; an older build still tells them)
     if key:find("CardItems_", 1, true) then I.n.trump_cards = (I.n.trump_cards or 0) + 1 return end -- (13.167; an older build still tells them)
     if key:find("CardReader", 1, true) and CFG.sharedkey then pcall(CFG.sharedkey.card_in, key) end -- (13.99993)
     for _, e in ipairs(I.pend) do if e.key == key and e.state == state then return end end
@@ -26047,6 +26061,7 @@ function P.scan(now)
     local seen, all = {}, {}
     for _, comp in ipairs(CFG.mold.items(arr) or {}) do all[#all + 1] = { comp } end
     local okc, arrc = pcall(function() return scene:call("findComponents(System.Type)", sdk.typeof("app.InteractClockPuzzle")) end) -- (12.155)
+    if CFG.bedroom and CFG.story.my_chapter() == CFG.bedroom.CHAPTER then okc = false end -- (13.179) that bed goes to and fro: CFG.bedroom.M, "bed"
     for _, comp in ipairs(okc and CFG.mold.items(arrc) or {}) do all[#all + 1] = { comp, true } end
     for _, pair in ipairs(all) do
         local comp, clock = pair[1], pair[2]
@@ -30506,6 +30521,7 @@ dbg.extra = function()
             their_start = CFG.hostdiff.their, their_start_age = CFG.hostdiff.their_at and math.floor(os.clock() - CFG.hostdiff.their_at) or nil }, -- 13.25
         lobby_players_3_4 = CFG.mp.report(), -- 13.26
         scene_skip = CFG.cutskip.report(), voices = CFG.pvoice.report(), -- 13.99996
+        bedroom = CFG.bedroom and CFG.bedroom.report and CFG.bedroom.report() or nil, -- 13.179
         nightmare = { scrap = CFG.scrap and CFG.scrap.n, scrap_missing = CFG.scrap and CFG.scrap.missing, scrap_error = CFG.scrap and CFG.scrap.last_error, traps = CFG.traps and CFG.traps.n,
             trap_owner = CFG.traps and CFG.traps.last_owner, other_owner = CFG.traps and CFG.traps.last_other }, -- 13.99991
         crew_bodies = CFG.crew and CFG.crew.report() or nil, -- 13.88
@@ -34602,9 +34618,12 @@ end
 -- One child of my player: the record of a weapon / item that is drawn and has a mesh and a material, or nil (and why not).
 function W.eval(go, name)
     local MP = CFG.mprobe
-    local is_wp = name:match("^wp%d%d%d%d") ~= nil and not name:find("Light", 1, true)
+    -- (13.179, 31 Dec, the owner on Daughters: "the lighter isn't in the other person's hand"; on Bedroom: "spoon, fork, knife, lighter item visibility") THE WORD "Light" (the lamp of a gun, left out on purpose) IS IN
+    -- "Lighter" TOO: wp2180_Lighter01A_Item and ..._Z_Item were never told. PROVEN by reading.
+    local lamp = name:gsub("Lighter", ""):find("Light", 1, true) ~= nil
+    local is_wp = name:match("^wp%d%d%d%d") ~= nil and not lamp
     local is_item, item = false, nil
-    if not name:match("^Shadow") and not name:find("Light", 1, true) then
+    if not name:match("^Shadow") and not lamp then
         local okc, c = pcall(function() return go:call("getComponent(System.Type)", sdk.typeof("app.Item")) end)
         is_item = okc and c ~= nil
         item = is_item and c or nil
@@ -35261,10 +35280,13 @@ end
 -- effect 0 of the candle at its joint "vfx_muzzle", and IsLighted says so. The copy in the other player's hand had only the model. SENDER: "c|1" / "c|0" when it changes and every 2 s with the candle
 -- in the hand. RECEIVER: the same effect file on an object of its own that follows the copy's wick. Made and started inside the game's own turn (CFG.marg.jobs).
 W.flame = { on = false, at = -100, EFX = "VFX/VFX_Resource/VFX_EffectEditor/EFD_Weapon_ID/EFD_Wp1250/vfx_efd_bh7_wp1250_etc_00.efx", n = { told = 0, made = 0, lit = 0, failed = 0 } }
+-- (13.179) THE LIGHTER TOO (app.WeaponLighterAppend.IsLighted). Its flame is shown with the candle's effect: a flame, no light of its own on the walls (a lamp made by the script was never tried: a crash risk). NOT TRIED.
+W.flame.OF = { wp1250 = "app.WeaponCandleAppend", wp2180 = "app.WeaponLighterAppend" }
 function W.flame_tell(rec, now)
     local F = W.flame
-    if not rec or not rec.mesh:find("wp1250", 1, true) then F.mine = nil return end
-    if F.go ~= rec.go then F.go, F.comp = rec.go, rec.go:call("getComponent(System.Type)", sdk.typeof("app.WeaponCandleAppend")) end
+    local kind = rec and W.flame.OF[rec.mesh:match("wp%d%d%d%d") or ""]
+    if not kind then F.mine = nil return end
+    if F.go ~= rec.go then F.go, F.comp = rec.go, rec.go:call("getComponent(System.Type)", sdk.typeof(kind)) end
     local on = F.comp ~= nil and F.comp:get_field("IsLighted") == true
     if on ~= F.mine or now - (F.told_at or -100) >= 2 then
         F.mine, F.told_at = on, now
@@ -35276,7 +35298,7 @@ function W.flame_tick(now)
     local F, c, snd = W.flame, W.copy, CFG.snd
     local load_at = CFG.busy and CFG.busy.ended_at
     if CFG.busy and CFG.busy.busy then F.part, F.run = nil, nil return end -- (the game frees it with the scene)
-    local want = F.on and now - F.at < 12 and c ~= nil and c.parented == true and c.key:find("wp1250", 1, true) ~= nil
+    local want = F.on and now - F.at < 12 and c ~= nil and c.parented == true and F.OF[c.key:match("wp%d%d%d%d") or ""] ~= nil
     if F.part and (F.load_at ~= load_at or not pcall(function() if F.part.go:call("get_Valid") ~= true then error("gone") end end)) then F.part, F.run = nil, nil end
     if want and F.part == nil and not F.asked and (F.tries or 0) < 5 and snd and snd.fx_part then
         F.asked = true
@@ -46832,7 +46854,10 @@ end
 -- 1000_BoxEmpty_DoorOpen opens the door for an empty bag and shuts it again when its player comes to it with something in it; 1000_PazzleDoorUnLock_FFS shows "leave your things" to whoever tries the door. They came
 -- in by the word "door", so the one with the full bag and the one with the empty one pulled each other's about. PROVEN in the 27 Dec 02:40 pair: the host's check gave its own answer and was put on "open the door"
 -- because the joiner's had gone that way 36 s before (2569.1); in the 23 Dec 23:30 pair the text's steps were set in the other game. Each game asks its own bag and shows its own text now. NOT TRIED in a game.
-GS.OWN = { ["25_EntranceDoorClose"] = true, ["300_VideoRoomLock"] = true, ["200_ValveDoorClosed"] = true, ["1000_BoxEmpty_DoorOpen"] = true, ["1000_PazzleDoorUnLock_FFS"] = true }
+GS.OWN = { ["25_EntranceDoorClose"] = true, ["300_VideoRoomLock"] = true, ["200_ValveDoorClosed"] = true, ["1000_BoxEmpty_DoorOpen"] = true, ["1000_PazzleDoorUnLock_FFS"] = true,
+    -- (13.179, 31 Dec, the owner on Bedroom: "getting in and out of bed should not force for other player") THE STRAPS OF THE BED. PROVEN in the 31 Dec pair (Bedroom, 01:06:51): "ChoiceInteract/ArmLock: set StateSet ->
+    -- CheckArmLockEnd for the other player" 2 s after one lay down. READ: ArmLock straps the player of its own game (FSM_PlayerBedAction LockArm, a scene), the other two say what that player tries and thinks.
+    ArmLock = true, ["300_RestraintBeltOpenNG"] = true, ["300_UnLockArmFirst"] = true }
 function GS.own(name) return GS.OWN[tostring(name)] == true or tostring(name):lower():find("autosave", 1, true) ~= nil end
 function GS.left_out(name, parent)
     if GS.SKIP_NAMES and GS.SKIP_NAMES[tostring(name)] then return "left to the button press (12.126)" end
@@ -47355,6 +47380,29 @@ GS.RUN_ON = {
         done = { EventStart1 = true, Stanby = true, ActivateOn = true, SetThinkState = true, newstate275ABA31 = true, EventStart2 = true, FadeOut = true, SetBool = true, End = true },
         start = { enter = { EvlineLoop = true }, only = { Interact = true }, set = "EvlineLoop", near = true, again = true, wait_s = 60, what = "looks at Mia",
             done = { EvlineLoop = true, LightDown = true, EvlineVoice = true, newstate43A0A910 = true, newstateFD927BDF = true, IntaractTest = true, EventStart1 = true, End = true } } },
+    -- (13.179, 31 Dec, the owner: "Marguerite end stabbing cutscene should force") THE LAST SCENE OF BEDROOM. READ: this script waits for the DIAL DOOR OF ITS OWN GAME to be opened (its state AutoOpen; a door opened for
+    -- the other player is moved, not opened that way), then goes dark and plays c07e17_00 (the knife was found: a shared flag) or c07e16_00. So the one who opens the door had it alone. NOT TRIED in a game.
+    { pat = "^300_Mother_Appear_Last_DoorInteract$", enter = { newstate8E767841 = true, BlackOut = true, newstate4BC17E86 = true }, set = "newstate8E767841", only = { DoorInteract = true, Interact = true }, near = true,
+        wait_s = 60, what = "is in Marguerite's last scene", done = { newstate8E767841 = true, BlackOut = true, newstate4BC17E86 = true, Scream = true, newstate7D27B36A = true, KnifeOK = true, KnifeNG = true, Loop = true, Dead = true } },
+    -- (13.179, 31 Dec, the owner on Daughters: "Marge walking around with lantern is unsynced", "Jack frozen on the stairs") WHO SENDS JACK AND MARGUERITE ON THEIR WAY. READ in the level's files: each of these scripts waits at a
+    -- trigger box for the player OF ITS OWN GAME and then gives her or him the next order (walk across the hallway, come down, start the chase, stand ready in the garden). The host's game runs both, so a box only the
+    -- joiner walked into sent nobody: the host's stood where they were and the copies with them. The host's script takes the step now too. Host only: a joiner's copy follows the host's. LIKELY for the lantern walk; that it
+    -- is also why Jack stands on the stairs is a GUESS. NOT TRIED in a game.
+    { pat = "^350_em3102_MegAcrossCorridor$", enter = { newstate865B4D5A = true, newstateDB669BAC = true, End = true }, set = "newstate865B4D5A", only = { newstate63E43B10 = true }, in_scene = true, wait_s = 90,
+        busy = function() return state.role ~= "host" end, what = "let Marguerite cross the hallway", done = { newstate865B4D5A = true, newstateDB669BAC = true, End = true } },
+    { pat = "^620_Em3102_Controll_AfterBathRoom$", enter = { newstate6077583C = true, newstate228C5C25 = true, End = true }, set = "newstate6077583C", only = { TriggerInTest = true }, in_scene = true, again = true, wait_s = 90,
+        busy = function() return state.role ~= "host" end, what = "sent Marguerite on her way", done = { newstate6077583C = true, newstate228C5C25 = true, End = true },
+        start = { enter = { newstate69E1C1E7 = true, MegActivateOn = true, newstate4040ADBF = true }, only = { newstateB218CEA7 = true, MegActivateOff = true }, set = "newstate69E1C1E7", in_scene = true, again = true, wait_s = 90,
+            busy = function() return state.role ~= "host" end, what = "had Marguerite come out",
+            done = { newstate69E1C1E7 = true, MegActivateOn = true, newstate4040ADBF = true, TriggerInTest = true, newstate6077583C = true, newstate228C5C25 = true, End = true } } },
+    { pat = "^Fsm_Em3102_Controll_Corridor$", enter = { MegStart = true, newstate622E610 = true, MegChaseStart = true }, set = "MegStart", only = { newstate51A57F42 = true }, in_scene = true, wait_s = 90,
+        busy = function() return state.role ~= "host" end, what = "started Marguerite's chase", done = { MegStart = true, newstate622E610 = true, MegChaseStart = true, newstate7637AD9E = true, MegVoice = true, newstateC150D9A2 = true, newstate5EC7EDBE = true, newstateCFF4F5B6 = true } },
+    { pat = "^Fsm_Em3002_Controll_Corridior$", enter = { newstate69E8AE6F = true, KyoutouStart = true }, set = "newstate69E8AE6F", only = { newstateFEBADB18 = true }, in_scene = true, wait_s = 90,
+        busy = function() return state.role ~= "host" end, what = "started Jack's chase", done = { newstate69E8AE6F = true, KyoutouStart = true } },
+    { pat = "^Fsm_Em3002_Controll_BeforeGarage$", enter = { ActiveON = true, newstate29DC6EF4 = true }, set = "ActiveON", only = { JackStanby = true }, in_scene = true, again = true, wait_s = 90,
+        busy = function() return state.role ~= "host" end, what = "had Jack come at the garage", done = { ActiveON = true, newstate29DC6EF4 = true, End = true },
+        start = { enter = { JackOff = true, newstate6450E74B = true, JackStanby = true }, only = { newstateCA191670 = true }, set = "JackOff", in_scene = true, again = true, wait_s = 90, busy = function() return state.role ~= "host" end,
+            what = "is on the way to the garage", done = { JackOff = true, newstate6450E74B = true, JackStanby = true, ActiveON = true, newstate29DC6EF4 = true, End = true } } },
     { pat = "^850_BadEndingEvent$", enter = { newstateA26522F9 = true, State01 = true, EventStart = true }, set = "newstateA26522F9", only = { State00 = true }, near = true, wait_s = 120, what = "takes the car",
         done = { newstateA26522F9 = true, State01 = true, EventStart = true, SetBool = true, End = true } },
     -- (13.93, 24 Dec, the owner: "Flashbacks should sync (play at same time for both players) in the wrecked ship section") THEIR BEGINNING TOO (start = a second rule for the same script). Each game waited for its own
@@ -48210,6 +48258,7 @@ function GS.scan_step(now)
             local par = "-"
             pcall(function() par = go:call("get_Transform"):call("get_Parent"):call("get_GameObject"):call("get_Name") or "-" end)
             if CFG.twin then CFG.twin.look(S, nm, par, addr, f, go) end -- (13.74)
+            if CFG.bedroom and CFG.bedroom.look_at then CFG.bedroom.look_at(S, nm, par, addr, f, go) end -- (13.179)
             if nm:find("^600_Event_Dave") then S.cop = S.cop or {} S.cop[addr] = { go = go, addr = addr, fsm = f, name = nm } end -- (13.999993) GS.cop_tick
             if not GS.wanted(nm, par) then
                 local why = GS.left_out(nm, par)
@@ -48271,6 +48320,7 @@ function GS.scan_step(now)
     if CFG.cakefire then pcall(CFG.cakefire.found, S.cake or {}, now) end -- (13.54)
     if CFG.phring then pcall(CFG.phring.found, S.phones or {}) end -- (13.54)
     if CFG.twin then pcall(CFG.twin.found, S.twins or {}) end -- (13.74)
+    if CFG.bedroom and CFG.bedroom.found then pcall(CFG.bedroom.found, S.bed or {}) end -- (13.179)
     for a, r in pairs(GS.cop) do if not (S.cop and S.cop[a]) then release(r) GS.cop[a] = nil end end -- (13.999993)
     for a, r in pairs(S.cop or {}) do if not GS.cop[a] then pcall(function() r.fsm:add_ref() end) GS.cop[a] = r end end
     GS.sc = nil
@@ -62239,6 +62289,32 @@ end
 -- (13.94, 24 Dec, the owner: "the drag cutscene should play for both rather than giving straight game over for this and let the game handle the game over from there") JACK CATCHES ONE OF YOU. The level's own
 -- script does it all (620_GameOverEventStart: fade, the lighter out, the scene c07e48_00, then the game over); its first step (FlagTest) waits for its own Zoe to be caught. Mine is put on the step after
 -- that when the other one is caught. No such script here, or no game over of my own CAUGHT_S later: killed at once, as before.
+-- (13.179, 31 Dec, the owner: "Jack doesn't show up for the joiner in the bad ending to hit Zoe") JACK AND MARGUERITE IN THE SCENES OF DAUGHTERS. During a scene a joiner's boss copy is given back to the joiner's game, but
+-- only the ones in CFG.pool.BOSS, and Em3002 and Em3102 are not in that list (PROVEN by reading): he went on being put on the host's place, or away, while the scene of the joiner's own game wanted him. The list
+-- also decides about health, so he is not put on it; he is the scene's while one of these runs. READ in the level's files: which scenes have a part for em3000 / em3100. The endless ones (43_01, 44_01, 44_02, 45_01)
+-- are left out: they run beside the game. MOST_S: a scene that never ends lets go of him. NOT TRIED in a game.
+CFG.daughters.HIS, CFG.daughters.MOST_S = {}, 150
+for id in ("42_00 43_00 44_00 46_00 47_00 48_00 49_10"):gmatch("%S+") do CFG.daughters.HIS["c07e" .. id] = { em3002 = true, em3102 = id ~= "42_00" and id ~= "49_10" or nil } end
+CFG.daughters.HIS.c07e45_00 = { em3102 = true }
+function CFG.daughters.own(root, now)
+    local D = CFG.daughters
+    local fam = tostring(root.name):lower():match("^em3[01]02")
+    if not fam or CFG.story.my_chapter() ~= D.CHAPTER then return false end
+    for id in pairs(CFG.story.running_here or {}) do
+        if D.HIS[id] and D.HIS[id][fam] then
+            if D.scene ~= id then D.scene, D.scene_at, D.shown = id, now, {} end
+            if now - D.scene_at > D.MOST_S then return false end
+            if not D.shown[fam] and now - D.scene_at > 3 then -- (for the report: is he there at all?)
+                D.shown[fam] = true
+                local ok, on, drawn = pcall(function() return root.go:call("get_UpdateSelf") == true, root.go:call("get_DrawSelf") == true end)
+                say(string.format("Daughters: %s is the scene's (%s) here: %s, %s", root.name, id, ok and (on and "awake" or "SWITCHED OFF") or "?", ok and (drawn and "drawn" or "NOT DRAWN") or "?"))
+            end
+            return true
+        end
+    end
+    if D.scene and next(CFG.story.running_here or {}) == nil then D.scene = nil end
+    return false
+end
 CFG.daughters.CAUGHT_S = 45
 function CFG.daughters.caught(now)
     local D, f = CFG.daughters, nil
@@ -72368,6 +72444,199 @@ end
 -- JOINER (13.94, 24 Dec, the owner: "whats up with marges animations? she seems to be off on the joiners side"): her scenes play in both games by themselves (the same story step), and my copy was put onto the
 -- host's and given the host's clips on top of it. While one of HER scenes runs here, my game has her. The list: the scenes with a part for em3100 in the level files (c07e19_xx are the player's alone).
 -- c07e10_10 goes on after she has left: once she was put away in a scene, that scene does not count any more.
+-- (13.179, 31 Dec, the owner's list for Bedroom: paintings, clock, code, the moving bed, cutting the tape, shadow puzzle and key, corkscrew, stove, drawers) THE THINGS OF THE ROOM ARE ONE FOR BOTH. ONE COMMON CAUSE, READ
+-- in the level's files and in the logs of the 31 Dec pair (Bedroom, 00:58 to 01:12): the level's own scripts were shared, the machines ON THE THINGS (sm...) were not ("a prop"), except that a used item set the
+-- same state in the other game. So a press (drawer, clock door, the bed), a thing taken away (a painting out of its frame, out of the clock) and what follows went no further; and a use that starts a move or a screen of
+-- the player did that to the OTHER player as well: eating (PROVEN: both sick at 01:01:19), leaving the bed (PROVEN: 01:08:16), the shadow puzzle's screen and the clock's number screen (READ). The clock's lock takes the
+-- small clock hand; its name has "KeyPickLock" in it, so its use counted as a lockpick and stayed private (PROVEN: opened by the joiner 01:06:04, shut at the host's).
+-- Now each machine below says which PHASE it is in when that changes (kind 80, "m|thing|phase"), and the other game's machine is put on the step that brings it there, never on one that needs my player.
+--   p     phase -> its steps. A step that is in none (my inventory is open, a text) changes nothing.
+--   set   phase -> the step mine is put on (a table: by the phase mine is in; none for it = not from there)
+--   rank  one way only: told when it rises, done when it is higher than mine. When it falls the room was put back (her punishment, a load): what still waits for it is forgotten.
+--   busy  I am at it myself: it waits.   skip  after a step made for them: the text they read is not shown here.   bed  not while I lie in the bed.   lock  my own dial is shut first.
+-- Lantern hooks and the lantern stay as they were (its use is told, each has their own lantern). The trapdoor stays each player's own: its last step takes hold of the player (InteractStart).
+-- The states are from the level's files, checked by tools/lua_13179_tapes.py against that list; NOT TRIED in a game.
+CFG.bedroom.M = {
+    ["sm2510_Clock01B_Open/sm2234_KeyPickLock02A_KeyLockSetPuzzleRoom"] = { k = "clocklock", what = "opened the clock's lock", rank = { shut = 0, open = 1 },
+        p = { shut = "DefaultState", open = "SelectSuccess newstate1E4DBED7 Gimmick_Open_PauseStart Open_End" }, set = { open = "SelectSuccess" }, busy = "newstate7ECCE7D0 InventorySelect" },
+    ["sm2510_Clock01B_OpenItemGet/sm2510_Clock01B_Open"] = { k = "clockdoor", what = "moved the clock's door",
+        p = { shut = "MotherCheckOK Close", open = "Open MotherCheckNG" }, set = { shut = "Close", open = "Open" } },
+    ["sm2510_Clock01B_OpenItemGet/Fsm_ItemGet"] = { k = "clockpic", what = "took the painting out of the clock: it strikes", rank = { there = 0, gone = 1 },
+        p = { there = "InteractTest", gone = "SwingStart ItemGetEnd EndState" }, set = { gone = "SwingStart" } },
+    ["-/sm2570_Table10B_DrawerPuzzle"] = { k = "drawerR", what = "moved the right drawer",
+        p = { shut = "MotherCheckOK Close", open = "Open MotherCheckNG" }, set = { shut = "Close", open = "Open" } },
+    ["sm2570_Table10B_DrawerPuzzle/sm2571_Table10C_DrawerPuzzle"] = { k = "drawerL", what = "pulled the left drawer", rank = { shut = 0, first = 1, open = 2 },
+        p = { shut = "Closed1", first = "Open1 Text1 Closed2", open = "Open2 Opened Close Text" }, set = { first = "Open1", open = "Open2" }, skip = { Text1 = "Closed2" } },
+    ["sm2526_PinKeyPlate02A_Puzzle/Fsm_ItemGetInteract"] = { k = "platehand", what = "took the clock hand off the bed", rank = { there = 0, down = 1, gone = 2 },
+        p = { there = "StartState", down = "Item_DropDown InteractTest_ItemGet", gone = "InteractPause ItemGet_End" }, set = { down = "Item_DropDown", gone = "InteractPause" } },
+    ["sm2526_PinKeyPlate02A_Puzzle/Fsm_SetClockHand"] = { k = "bedhand", what = "put the clock hand into the bed", rank = { off = 0, on = 1 },
+        p = { off = "ItemOffState ItemOff", on = "ItemOn ItemOnState" }, set = { on = "ItemOn" } },
+    ["sm9445_BedKingsize01A_Gimmick/sm2526_PinKeyPlate02A_Puzzle"] = { k = "bed", what = "set the bed's clock or moved the bed", bed = true,
+        p = { empty = "StartState_BeforeItemGet StartState_AfterItemGet", hand = "ItemSet NumberInput InputFailed StartState_AfterItemSet InteractOff_Puzzle", open = "InputSuccess InteractTest_BedClose",
+            shut = "FsmStateCheck_BedCloseStart InteractTest_BedOpen" },
+        set = { hand = { empty = "StartState_AfterItemSet" }, open = "InputSuccess", shut = { open = "FsmStateCheck_BedCloseStart" } }, busy = "ItemSet NumberInput InteractOff_Puzzle InteractOff InventorySelect" },
+    ["sm2365_HintPicturePlate01A_SetPic/Fsm_ItemGet"] = { k = "bookhand", what = "took the clock hand out of the book", rank = { there = 0, gone = 1 },
+        p = { there = "InteractTest_End", gone = "BloodEff EndState" }, set = { gone = "BloodEff" } },
+    ["sm9479_BottleRack01_Gimmick/Fsm_ItemSet"] = { k = "rack", what = "changed what stands on the rack",
+        p = { picture = "SelectSuccess1 InteractTest_ItemGet1", stove = "SelectSuccess2 SelectSuccess2_2 InteractTest_ItemGet2", fuel = "SelectSuccess3 InteractTest_ItemGet3",
+            none = "ItemOff1 ItemOff2 ItemOff3 InteractTest_ItemSet InteractOff_Item2 InteractOff_Item3 GetItem2 GetItem3" },
+        set = { picture = "SelectSuccess1", stove = "SelectSuccess2", fuel = "SelectSuccess3", none = { picture = "ItemOff1", stove = "ItemOff2", fuel = "ItemOff3" } },
+        busy = "InteractOff StateCheck_AfterIgnition InventorySelect InventorySelect_AfterIgnition GetItem2 GetItem3" },
+    ["sm9479_BottleRack01_Gimmick/Fsm_Ignition"] = { k = "stove", what = "lit the stove or took it away",
+        p = { off = "InteractIgnitionOff", ready = "InteractTest_ItemSet", lit = "SelectSuccess FsmStateSet_ItemGet2 EndState" }, set = { off = { ready = "InteractIgnitionOff" }, ready = { off = "InteractTest_ItemSet" }, lit = "EndState" },
+        busy = "InteractOff InventorySelect" },
+    ["sm9479_BottleRack01_Gimmick/Fsm_IgnitionNoFire"] = { k = "stoveoff", what = "moved the empty stove",
+        p = { off = "InteractIgnitionOff", ready = "InteractTest_ItemSet" }, set = { off = { ready = "InteractIgnitionOff" }, ready = { off = "InteractTest_ItemSet" } }, busy = "InteractOff InventorySelect" },
+    ["sm9479_BottleRack01_Gimmick/Fsm_InsectOnOff"] = { k = "insects", what = "burned the insects", rank = { there = 0, gone = 1 },
+        p = { there = "StartState", gone = "EffPaly1 EffPaly2 EffPaly3 EndState" }, set = { gone = "EffPaly3" } }, -- (not EffPaly2: the bottle's break waits for that one and makes the player of its own game flinch)
+    ["sm9479_BottleRack01_Gimmick/Fsm_BottleBreak"] = { k = "bottle", what = "broke the bottle", rank = { whole = 0, broken = 1 },
+        p = { whole = "StateCheck wait", broken = "Break EndState" }, set = { broken = "EndState" } }, -- (as the game's own restart does it)
+    ["sm2343_ShadowPuzzle04A_Puzzle/sm2369_TapeShadowPuzzleBox01A_KnifeOpen"] = { k = "tapebox", what = "cut the tape of the box", rank = { shut = 0, open = 1 },
+        p = { shut = "DfaultState", open = "OpenStart Open OpenState" }, set = { open = "OpenState" } }, -- (the game's own restart puts it on OpenState too)
+    ["sm2343_ShadowPuzzle04A_Puzzle/Fsm_PuzzleSet1_LanternHook"] = { k = "shadow1", what = "solved the first shadow", rank = { open = 0, done = 1 },
+        p = { open = "InteractTest_Puzzle", done = "PuzzleClear ItemSet EndState" }, set = { done = "PuzzleClear" }, busy = "InteractOff InventorySelect SelectSuccess Puzzle" },
+    ["sm2343_ShadowPuzzle04A_Puzzle/Fsm_PuzzleSet2_Fork"] = { k = "shadow2", what = "solved the second shadow", rank = { open = 0, done = 1 },
+        p = { open = "InteractTest_Puzzle", done = "PuzzleClear ItemSet EndState" }, set = { done = "PuzzleClear" }, busy = "InteractOff InventorySelect SelectSuccess Puzzle" },
+    ["sm1783_ValveRoomDoor01A_DialLock/Door"] = { k = "dial", what = "entered the code of the door", rank = { shut = 0, open = 1 }, lock = "Puzzle",
+        p = { shut = "InteractTest EndEvent", open = "wait DialOff EndState" }, set = { open = "DialOff" } },
+    ["-/FSM_PlayerBedAction"] = { k = "me", p = { out = "End newstate869CDA9A" } }, -- (only read: do I lie in the bed)
+}
+for i = 1, 3 do
+    CFG.bedroom.M["sm2365_HintPicturePlate01A_SetPic/SetPic" .. i] = { k = "frame" .. i, what = "changed the painting in frame " .. i,
+        p = { none = "NoPic wait", A = "SelectSuccessA InteractTestA", B = "SelectSuccessB InteractTestB", C = "SelectSuccessC InteractTestC" },
+        set = { none = { A = "wait", B = "wait", C = "wait" }, A = "SelectSuccessA", B = "SelectSuccessB", C = "SelectSuccessC" }, busy = "SystemSet_InteractPauseOn InventorySelect" }
+end
+for _, side in ipairs({ "A", "B" }) do
+    for _, cork in ipairs({ "A", "B" }) do
+        CFG.bedroom.M["sm2346_LanternHook01A_Gimmick_" .. side .. "/sm2366_LanternHookCork01A_Pull_" .. cork] = { k = "cork" .. side .. cork, what = "pulled a cork out of the wall", rank = { ["in"] = 0, out = 1 },
+            p = { ["in"] = "StartState", out = "SelectSuccess OpenerOn Gimmick_Open FsmStateSet_LanternHook EndState" }, set = { out = "SelectSuccess" }, busy = "InteractOff InventorySelect" }
+    end
+end
+do
+local B = CFG.bedroom
+B.BY, B.mach, B.pend, B.FOLLOW_KEEP_S, B.journal = {}, {}, {}, 600, {}
+for id, u in pairs(B.M) do
+    u.id, u.of, u.at_it = id, {}, {}
+    for phase, steps in pairs(u.p) do for s in steps:gmatch("%S+") do u.of[s] = phase end end
+    for s in (u.busy or ""):gmatch("%S+") do u.at_it[s] = true end
+    B.BY[u.k] = u
+end
+B.n.follow_told, B.n.follow_heard, B.n.follow_set, B.n.follow_failed, B.n.follow_late = 0, 0, 0, 0, 0
+function B.follow_note(text)
+    B.journal[#B.journal + 1] = string.format("%.1f %s", os.clock(), text)
+    while #B.journal > 60 do table.remove(B.journal, 1) end
+    pcall(say, "bedroom: " .. text)
+end
+function B.here() return B.on and CFG.story.my_chapter() == B.CHAPTER end
+-- what needs both, or is put together out of two: one of you finds it, both have one (as the car key, 13.98): MasterKey (the snake key: each opens the trapdoor), the corkscrew, stove + alcohol, the two halves of the hook.
+-- With one of each, the halves in two bags would be a dead end: there is no item box in this episode. A half left over after its use harms nothing. The paintings and the clock hands are one for both by their machines.
+B.TWICE = { masterkey = true, gimmickopener = true, portablestove = true, alcoholch71 = true, lanternhooka = true, lanternhookb = true }
+function B.copies(l) return B.TWICE[l] == true and B.here() end
+function B.machine_place(id, x, z) -- a stove taken back off the rack is the rack's own business ("rack")
+    if not tostring(id):find("^PortableStove") or not B.here() then return false end
+    local r = B.mach.rack
+    return r ~= nil and r.x ~= nil and tonumber(x) ~= nil and (r.x - x) ^ 2 + (r.z - z) ^ 2 < 1.5 ^ 2
+end
+B.OWN_USE = { { "<sm9442_badfood", "eating is each player's own" }, { "<sm9447_dirtypot", "eating is each player's own" }, { "interactbedout<", "each player gets out of the straps themself" },
+    { "fsm_keylocked<", "each player opens the trapdoor themself" }, { "setpic%d<" }, { "fsm_itemset" }, { "fsm_ignition" }, { "sm2234_keypicklock02a" }, { "sm2526_pinkeyplate02a" }, { "fsm_puzzleset%d" }, { "fsm_sm2369" },
+    { "sm2366_lanternhookcork" } }
+function B.own_use(k) -- (k: the item use's key in small letters) why a used item is not repeated in the other game
+    if not B.here() then return nil end
+    for _, w in ipairs(B.OWN_USE) do if k:find(w[1]) then return w[2] or "the bedroom's things tell it themselves" end end
+end
+-- from the level's search for machines (GS.scan_step), as CFG.twin does it
+function B.look_at(S, nm, par, addr, f, go)
+    local u = B.M[tostring(par) .. "/" .. tostring(nm)]
+    if not u or not B.here() then return end
+    local p = go:call("get_Transform"):call("get_Position")
+    S.bed = S.bed or {}
+    S.bed[#S.bed + 1] = { u = u, addr = addr, fsm = f, x = p.x, z = p.z }
+end
+function B.found(list)
+    local keep = {}
+    for _, r in ipairs(list) do
+        local old = B.mach[r.u.k]
+        if old and old.addr == r.addr then keep[r.u.k], B.mach[r.u.k] = old, nil elseif not keep[r.u.k] then pcall(r.fsm.add_ref, r.fsm) keep[r.u.k] = r end
+    end
+    for _, r in pairs(B.mach) do pcall(r.fsm.release, r.fsm) end
+    B.mach = keep
+end
+function B.follow_heard(k, phase)
+    local u = B.BY[k]
+    if not B.here() or CFG.busy.busy or not u or not u.set or not u.p[phase] then return end
+    B.n.follow_heard = B.n.follow_heard + 1
+    B.pend[k] = { p = phase, at = os.clock() } -- (only the last word about a thing counts)
+end
+function B.follow_put(r, step, phase, now)
+    pcall(tracer.crumb, "gsync", "bedroom " .. r.u.k)
+    local ok = CFG.gsync.put(r.fsm, step)
+    pcall(tracer.crumb, "clean", "gimmick sync done")
+    r.ph, r.put_at, r.put_step = phase, now, step
+    return ok
+end
+function B.follow_apply(k, h, now) -- true: nothing more to do
+    local r, u = B.mach[k], B.BY[k]
+    if now - h.at > B.FOLLOW_KEEP_S then B.n.follow_late = B.n.follow_late + 1 B.follow_note(k .. ": the other player " .. u.what .. ": given up here") return true end
+    if not r or not r.st or not r.ph then return false end
+    if r.ph == h.p then return true end
+    if u.rank and u.rank[h.p] <= u.rank[r.ph] then return true end
+    if u.at_it[r.st] or (r.put_at and now - r.put_at < 0.5) then return false end
+    if CFG.guard and CFG.guard.why(now) == "loading" then return false end
+    if u.bed and B.mach.me and not (B.mach.me.st and B.mach.me.u.of[B.mach.me.st]) then return false end
+    local step = u.set[h.p]
+    if type(step) == "table" then step = step[r.ph] end
+    if not step then return now - h.at > 10 end -- (mine is not where that can follow yet)
+    if u.lock == r.st then pcall(CFG.gsync.shut_padlocks) end
+    local was = r.st
+    local ok = B.follow_put(r, step, h.p, now)
+    B.n.follow_set = B.n.follow_set + 1
+    B.follow_note(string.format("%s: the other player %s (%s): done here too (%s -> %s)%s", k, u.what, h.p, was, step, ok and "" or ": failed"))
+    return true
+end
+function B.follow(now)
+    if not B.here() or CFG.busy.busy then
+        if next(B.mach) then B.found({}) end
+        if next(B.pend) then B.pend = {} end
+        return
+    end
+    for k, r in pairs(B.mach) do
+        local u, st = r.u, CFG.gsync.state(r.fsm)
+        if st and st ~= r.st then
+            r.st = st
+            local ph = u.of[st]
+            if u.skip and u.skip[st] and r.put_at and now - r.put_at < 8 then B.follow_put(r, u.skip[st], u.of[u.skip[st]], now) ph = nil end
+            if ph and u.set and ph ~= r.ph then
+                local was = r.ph
+                r.ph, r.put_at = ph, nil
+                if was == nil then -- (the first look at it: after a load, or put back by her)
+                elseif u.rank and u.rank[ph] < u.rank[was] then B.pend[k] = nil
+                else
+                    B.pend[k] = nil
+                    if peer_present(now) then
+                        B.n.follow_told = B.n.follow_told + 1
+                        net_send(B.MSG, "m|" .. k .. "|" .. ph)
+                        B.follow_note(string.format("%s: I %s (%s): told", k, u.what, ph))
+                    end
+                end
+            end
+        elseif st and r.put_step and r.put_at and now - r.put_at > 1.5 and st ~= r.put_step then -- (did the step that was set take? it can have gone on by itself, but must be in that phase)
+            if u.of[st] and u.of[st] ~= r.ph then
+                B.n.follow_failed = B.n.follow_failed + 1
+                B.follow_note(string.format("%s: it stayed in %s", k, st))
+                r.ph = u.of[st]
+            end
+            r.put_step = nil
+        end
+    end
+    for k, h in pairs(B.pend) do if B.follow_apply(k, h, now) then B.pend[k] = nil end end
+end
+function B.report()
+    local things, waits = {}, {}
+    for k, r in pairs(B.mach) do things[k] = tostring(r.st) .. " / " .. tostring(r.ph) end
+    for k, h in pairs(B.pend) do waits[k] = h.p end
+    return { counts = B.n, things = things, waiting = waits, lines = B.journal, last_error = B.last_error }
+end
+end
 CFG.bedroom.HERS = {}
 for id in ("10_10 10_60 10_70 10_80 10_90 11_10 11_20 11_50 11_60 11_70 11_80 11_81 11_87 11_90 11_91 12_10 12_20 12_60 12_91 14_00 14_01 15_00 16_00 16_50 17_00 17_01 17_90"):gmatch("%S+") do CFG.bedroom.HERS["c07e" .. id] = true end
 -- (the owner, 24 Dec: "joiner marge was frozen") c07e11_91 was started in the joiner's game by hand for the host's: a scene started that way has nobody in it (the level's own step ties her body to it). She stood on
@@ -72447,6 +72716,7 @@ function CFG.bedroom.questions(now)
 end
 function CFG.bedroom.tick(now)
     local B = CFG.bedroom
+    if now - (B.follow_at or -100) >= 0.1 then B.follow_at = now local ok, err = pcall(B.follow, now) if not ok then B.n.errors, B.last_error = B.n.errors + 1, tostring(err):sub(1, 120) end end -- (13.179)
     if not B.on or now - B.at < B.EVERY then return end
     B.at = now
     if CFG.story.my_chapter() ~= B.CHAPTER or CFG.busy.busy then B.by, B.said, B.heard_at, B.answers, B.answered, B.found_at, B.failed_at = {}, nil, nil, nil, nil, nil, nil return end
@@ -72463,6 +72733,8 @@ net_on(CFG.bedroom.MSG, function(payload)
         return
     end
     local B = CFG.bedroom
+    local thing, phase = tostring(payload):match("^m|([%w_]+)|(%w+)$")
+    if thing then B.follow_heard(thing, phase) return end -- (13.179; an older build leaves this word alone)
     if tostring(payload) == "f|1" then B.failed_at = os.clock() return end
     local list, name = tostring(payload):match("^n|([%d;]*)|?(.*)$")
     if not list then return end
@@ -72476,7 +72748,7 @@ end)
 -- (13.94, 24 Dec, the owner: "I also want the scrap to be shared too") NIGHTMARE: ONE COUNT OF SCRAP FOR BOTH. Read in re7.exe (app.PlayerJunkPartsManager): what the level gives or takes (the start, a wave's
 -- bonus, the reward) runs in both games alike and is left alone; what a PLAYER does (a trap, the workbench, a grinder emptied) runs in theirs only and is told (kind 79: d|more or less), and the other count goes
 -- the same way. A grinder one of you empties is empty in the other game too (c|place). Every SYNC_S the host tells its count, and the joiner's takes it when it has differed for DRIFT_S.
-CFG.scrap = { on = true, MSG = 79, CHAPTER = 31, SYNC_S = 1, DRIFT_S = 1, out = {}, jobs = {}, at = -100, sent_at = -100, n = { told = 0, heard = 0, emptied = 0, set = 0, errors = 0 } }
+CFG.scrap = { on = true, MSG = 79, CHAPTER = 31, SYNC_S = 1, DRIFT_S = 1, LESS_S = 4, LEVEL_S = 15, out = {}, jobs = {}, at = -100, sent_at = -100, n = { told = 0, heard = 0, emptied = 0, set = 0, errors = 0 } }
 function CFG.scrap.man() return sdk.get_managed_singleton("app.PlayerJunkPartsManager") end
 function CFG.scrap.count() local m = CFG.scrap.man() return m and tonumber(m:get_field("_CurrentJunkPartsCount")) end
 function CFG.scrap.live() return CFG.scrap.on and CFG.story.my_chapter() == CFG.scrap.CHAPTER and not CFG.busy.busy end
@@ -72489,7 +72761,7 @@ function CFG.scrap.install()
         local m = td and td:get_method(name)
         if not (m and pcall(sdk.hook, m, function(a) pcall(pre, a) return go_on end, function(r) if post then pcall(post) end return r end)) then S.hooked = false S.missing = t .. "." .. name end
     end
-    for _, t in ipairs({ "app.fsm.ReduceJunkParts", "app.fsm.MultiplyJunkParts" }) do hook(t, "start", function() S.level = true end, function() S.level = nil end) end
+    for _, t in ipairs({ "app.fsm.ReduceJunkParts", "app.fsm.MultiplyJunkParts" }) do hook(t, "start", function() S.level, S.level_gave = true, os.clock() end, function() S.level = nil end) end
     hook("app.PlayerJunkPartsManager", "subJunkParts", function() S.was = S.count() end, function()
         local now_n, was = S.count(), S.was
         S.was = nil
@@ -72602,8 +72874,13 @@ net_on(CFG.scrap.MSG, function(payload)
     local total, mine = tonumber(p:match("^t|(%d+)$")), S.count()
     if not (total and mine) or state.role == "host" then return end
     if total == mine or now - (S.busy_at or -100) < 1.5 then S.off_at = nil return end
+    -- (13.179, 31 Dec, the owner on Nightmare: "sometimes removes scrap automatically") NOTHING IS TAKEN AWAY FOR A DIFFERENCE THAT IS STILL MOVING. READ here: the level gives a wave's scrap in each game by itself, and when the
+    -- joiner's came first the host's older, smaller number took it away 1 s later and gave it back afterwards (report of 30 Dec 21:48, 13.157: taken over 4 times; that these were the cause is LIKELY, the lines are not in
+    -- it). More than mine is taken over as before; less only when the same difference has stood for LESS_S, and not within LEVEL_S after the level gave me something.
+    if S.off_by ~= mine - total then S.off_at, S.off_by = nil, mine - total end
     S.off_at = S.off_at or now
-    if now - S.off_at >= S.DRIFT_S then
+    if total < mine and now - (S.level_gave or -100) < S.LEVEL_S then return end
+    if now - S.off_at >= (total < mine and S.LESS_S or S.DRIFT_S) then
         S.off_at, S.n.set = nil, S.n.set + 1
         CFG.marg.jobs[#CFG.marg.jobs + 1] = function() S.change(total - (S.count() or total)) end
         say(string.format("scrap: mine was %d, the host has %d: taken over", mine, total))
