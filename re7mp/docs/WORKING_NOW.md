@@ -9,15 +9,15 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 31 Dec, Claude H: 13.166 pushed, NOT released: the other Mia's watch with her own number (ship's tape), my own character in Mia's parts and Clancy's tape. NOT RUN IN A GAME. START HERE
-- HANDOFF_NOTES, 13.166. **Next:** alpha 106 (13.163 to 13.166) on the owner's word.
-- Next free: 13.167, alpha 106 (ask), launcher message 65015. Script message kinds: 101, 103, 104 are free.
+### 31 Dec, Claude H: 13.166 = v0.13 alpha 106, with 13.163 to 13.165 (the owner said to release it and playtests it): the other Mia's watch with her own number (ship's tape), my own character in Mia's parts and Clancy's tape. NOT RUN IN A GAME. START HERE
+- HANDOFF_NOTES, 13.166. **Next:** the reports on alpha 106, of BOTH players; the open VR crash (`engine_memory`).
+- Next free: 13.167, alpha 107 (ask), launcher message 65015. Script message kinds: 101, 103, 104 are free.
 
-### 31 Dec, Claude H: 13.165 pushed, NOT released: bug list additions (fire on insect doors, D-series head, pendulum, snake key, Molded at 1 health). NOT RUN IN A GAME. START HERE
+### 31 Dec, Claude H: 13.165, in alpha 106: bug list additions (fire on insect doors, D-series head, pendulum, snake key, Molded at 1 health). NOT RUN IN A GAME. START HERE
 - HANDOFF_NOTES, 13.165. **Next:** alpha 106 (13.163 to 13.165) on the owner's word.
 - (next free: above).
 
-### 31 Dec, Claude H: 13.164 and 13.163 pushed, NOT released: VR subtitles, menu with A and B, gun and watch, 21's trump cards and table. NOT RUN IN A GAME. START HERE
+### 31 Dec, Claude H: 13.164 and 13.163, in alpha 106: VR subtitles, menu with A and B, gun and watch, 21's trump cards and table. NOT RUN IN A GAME. START HERE
 - HANDOFF_NOTES, 13.164 and 13.163. **OPEN: the crash at re7.exe+0x24B17C4** (read `engine_memory` in the next reports). **Next:** alpha 106 on the owner's word.
 - (next free: above).
 

@@ -2,6 +2,47 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 106
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 106.
+
+**These changes have NOT been played yet.** Please test, and send a report from **both** players while you are still connected.
+
+**VR**
+
+- Fixed: subtitles stayed in the headset for good and lay over each other.
+- **The hand's menu works with A and B.** Hold your hand up and grip: A takes you to your friend, B tells you where they are. The options question is A for yes, B for no as well.
+- The gun and the watch should no longer stand out over the hands of the character you play as.
+- **Your chosen character also shows in first person in Mia's parts and in Clancy's tape**, in the headset and on a normal screen. Cutscenes and the DLC episodes are as before.
+- The mod's search for enemies is spread out in VR, so fewer short hitches are expected.
+
+**21**
+
+- Fixed: a trump card of yours could still go off after you had stayed.
+- With VR controllers at the table: A takes a card, B stays.
+
+**Main House and Old House**
+
+- **The clock's pendulum is one for both now.** If the one who has it leaves or dies, the clock still opens.
+- **Insects on doors and cabinets burn in both games.**
+
+**Testing Area**
+
+- The head from the D-series box is taken only by the one who opens the box. It still counts for both.
+- The snake key also brings a player who stands on the floor above it.
+
+**Mia's tape on the ship**
+
+- The other player's Mia wears her watch, with their own tracking number on it.
+
+**General**
+
+- A Molded that was left with about one health is ended, so it should no longer be there unseen.
+
+**Known**
+
+- A rare crash in VR is still open. If the game crashes, please send the report: it now has the game's memory use in it.
+
 ## v0.13 alpha 105
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 105.
