@@ -79,6 +79,12 @@ run(h, j, 60); ok(h.eval("V.n.put_right") == 0, "after the result it keeps off")
 h, j = pair(); [L.execute("deal() V.f.ts.st = 'PL_Draw'") for L in (h, j)]; run(h, j, 5); me, he = (h, j) if h.eval(WHO) == "me" else (j, h)
 me.execute("V.old, V.deal, V.moves = { key = V.key(), moves = {} }, V.deal + 1, {} V.tell(CLOCK)"); carry(me, he); me.execute("frame = function() CLOCK = CLOCK + 0.1 end"); run(h, j, 60)
 ok(he.eval("table.concat(V.eaten)") == "s" and he.eval(SEL), "counted as a stay, I can finish my round")
+# (13.170) the verdict: the end of a round, the same in both
+i = src.index("function V.result(m)"); res = lambda L, x: L.execute("V.sum = function() return 21, '' end V.badge = function() end V.result({ get_field = function() return %d end })" % x)
+h, j = pair(); [L.execute("deal() V.f.ts.st = 'PL_Draw'") for L in (h, j)]; run(h, j, 5); res(h, 2); res(j, 1); run(h, j, 5)
+ok(h.eval("V.verdict") == j.eval("V.verdict") == "1001:h" and h.eval("V.n.same_verdicts == 1 and V.differ == nil and V.round_over"), "the host lost, the joiner won: one verdict, the round is over")
+[L.execute("deal() V.f.ts.st = 'PL_Draw'") for L in (h, j)]; run(h, j, 5); res(h, 3); res(j, 3); run(h, j, 5); ok(j.eval("V.verdict") == "1002:d" and j.eval("V.n.same_verdicts == 2"), "a draw ends it too")
+[L.execute("deal() V.f.ts.st = 'PL_Draw'") for L in (h, j)]; run(h, j, 5); res(h, 1); run(h, j, 5); n = h.eval("V.differ == nil"); res(j, 3); run(h, j, 5); ok(n and h.eval("V.differ") and j.eval("V.differ and V.n.other_verdicts == 1"), "one says lost, the other a draw: noticed in both, once")
 # another build
 h, j = pair("13.162"); h.execute("deal() V.f.ts.st = 'PL_Draw'"); run(h, j, 3); ok(h.eval("V.begun ~= nil and V.waiting == nil"), "the other one has an older build: it does not wait for a word that never comes")
 h, j = pair(); j.execute("V.round = { key = 1001, who = 'h', check = 'x' }"); h.execute("V.on, CLOCK = false, CLOCK + 7.3 V.sit(CLOCK) V.tell(CLOCK)"); carry(h, j); ok(j.eval("V.round == nil"), "a new match: the rounds of the last one count for nothing")

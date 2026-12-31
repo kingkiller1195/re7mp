@@ -1,5 +1,9 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 31 Dec, Claude H: 13.170, 21: the verdict is the end of a round. Pushed, NOT released. NOT RUN IN A GAME
+The owner: "when the verdict is drawn and either one person is hurt or left to a draw is the end of a round". From the game's `setResult` on the watcher keeps off, the punishment runs, the next round begins with the next deal when both are there (as since 13.167). New: each table tells its last verdict (`1001:h`, `j` or `d`) in the round's message, and the two are compared. When they differ it stands on the screen and in `real_21.lines` ("THE VERDICTS DIFFER"); nothing is changed at the table, whose wounds are then not the same. Test: end of `tools/lua_13167.py`.
+- **Read next time:** `counts.same_verdicts`, `counts.other_verdicts`, `verdict`.
+
 ## 31 Dec, Claude H: 13.169, 21: the round is over when the game says so. Pushed, NOT released. NOT RUN IN A GAME
 From the first match on alpha 108, 31 Dec 06:25, files of BOTH. Test: the replay in `tools/lua_13167.py`.
 - **CONFIRMED by these files:** all 11 moves and both hands were the same in both games, no trump card played twice, no flag crossed over (13.167 and 13.168 work); both began the round together.

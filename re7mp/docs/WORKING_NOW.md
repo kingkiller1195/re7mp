@@ -9,9 +9,9 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 
 ## Unfinished
 
-### 31 Dec, Claude H: 13.169 pushed, NOT released: 21, the round ends when the game says so (alpha 108 freezes after stay, trump card, stay). NOT RUN IN A GAME. START HERE
-- HANDOFF_NOTES, 13.169. **Next:** alpha 109 on the owner's word, then another match with the files of BOTH.
-- Next free: 13.170, alpha 109 (ask), launcher message 65015. Script message kinds: 101, 103, 104 are free.
+### 31 Dec, Claude H: 13.170 and 13.169 pushed, NOT released: 21, the round ends with the verdict, and both must have the same (alpha 108 freezes after stay, trump card, stay). NOT RUN IN A GAME. START HERE
+- HANDOFF_NOTES, 13.170 and 13.169. **Next:** alpha 109 on the owner's word, then another match with the files of BOTH.
+- Next free: 13.171, alpha 109 (ask), launcher message 65015. Script message kinds: 101, 103, 104 are free.
 
 ### 31 Dec, Claude H: 13.168 = v0.13 alpha 108 (the owner said to release it and playtests it): 21, the table's buttons no longer cross over as story flags. NOT RUN IN A GAME. START HERE
 - HANDOFF_NOTES, 13.168. **Next:** a 21 match on alpha 108 with the files of BOTH; alpha 107 still has this fault.
