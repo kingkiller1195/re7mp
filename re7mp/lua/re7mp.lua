@@ -11268,6 +11268,8 @@ function CFG.deadhide.rescue(id, now) -- the host has the Molded of spawn point 
     for a, l in pairs(D.lain) do
         local nm = tostring(l.it.rec.name)
         local e = enemy.remote[nm]
+        -- (13.178) its own body first: killed here, out again on the host, and "alive" (the name) kept exactly that one from being given up. LIKELY part of 0b06cbeb2cce, 30 Dec: unseen for 217 s, 15 m away
+        if nm:sub(-12) == id and now - l.at > D.LAIN_S then best = a break end
         if now - l.at > D.LAIN_S and fam and enemy.base(nm) == fam and not (e and e.alive and not e.inactive) and (not at or l.at < at) then best, at = a, l.at end
     end
     if not best then return false end
@@ -11545,6 +11547,11 @@ function enemy.grab_told(rest, named) -- named (13.95): it was told to me by nam
     elseif enemy.grab_local then
         if enemy.grab_local.name == name then return end -- (it is on already)
         why = "another grab is on"
+    end
+    -- (13.178) the place asked above is my own, as the host has it: it says nothing about where the Molded stands here. One this far off would have pulled me to it, or itself to me.
+    if not why and mc and root == mc then
+        local okp, p = pcall(function() return mc.xf:call("get_Position") end)
+        if okp and p and (p.x - lp.x) ^ 2 + (p.z - lp.z) ^ 2 > 5 ^ 2 then why = "it is not beside me here" end
     end
     if why then
         n.refused, n.last_refused = n.refused + 1, why
@@ -14907,6 +14914,7 @@ function HIT.apply(e, dmg, exact)
             end
             if in_grab then -- (13.20) no damage call now: the kill sync asks for the last blow when it has let go
                 hi:set_field("Health", 1.0)
+                pcall(CFG.aim.rg.last_blow, e) -- (13.178)
                 return true, "exact damage (HealthInfo), left at 1 while it holds on", h, 1
             end
             HIT.R.n.last_blow_by_game = (HIT.R.n.last_blow_by_game or 0) + 1
@@ -17043,6 +17051,12 @@ function L.apply_step(r, ctl, part, now)
 end
 
 function L.fresh_body(name) L.recs[name], L.pending[name] = nil, nil end
+-- (13.178, 31 Dec, the owner: "Invisible molded dead at 1HP", "alive for the host, unseen for the joiner") A LIVING MOLDED HAS ITS HEAD. PROVEN in 4 of the 5 pairs of 30 and 31 Dec, 9 of 36 lost parts told: a crawler (Em4100) of the host
+-- with full health falls through a floor its game has unloaded (10/7000, 5 to 10 m down), the game takes it away (fallSuspend) and switches its parts off, and that read as "lost its head: told the other player". There the head was taken
+-- off, which KILLS (setLostParts: 900 health, half a second later 0, 10/3521), the body was used up, and when the host's stood there again 8 s later nothing came out here: e70df8dd17a3 unseen for 72 s and 019c37120234 for 47 s, 4 to
+-- 13 m away, until the host killed it. (13.94's rule wants four parts at once; a crawler only has the head.) In the same files every head really shot off belonged to one that was dead within 1.5 s. So the head is told, and taken
+-- off, only when the body is dead. This is also the answer to an older build that still tells it.
+function L.head_lives(mask) L.n.head_not_told = (L.n.head_not_told or 0) + 1 return mask & ~1 end
 function L.not_grown(mask)
     local n = 0
     for _, p in ipairs(L.SYNC_PARTS) do n = n + ((mask >> p) & 1) end
@@ -17090,8 +17104,9 @@ function L.look(cand, now)
     local pend = L.pending[name]
     if pend and mask ~= nil and ctl then
         local missing = pend.mask & ~mask & L.SYNC_MASK
+        if not r.dead_at and missing & 1 == 1 then missing, L.n.head_waits = missing & ~1, (L.n.head_waits or 0) + 1 end -- (13.178, see L.head_lives)
         if missing == 0 then
-            L.pending[name] = nil
+            if pend.mask & ~mask & L.SYNC_MASK == 0 then L.pending[name] = nil end
         elseif quiet then
             L.n.not_quiet = L.n.not_quiet + 1
         else
@@ -17103,6 +17118,7 @@ function L.look(cand, now)
     -- (12.17) the mesh route: a part the other side lost that the game switched on again (a Molded that gets up, a mesh that is reloaded) is hidden again, a few times at most
     if r.mesh and mask ~= nil and ctl and not quiet and not L.pending[name] then
         local again = r.heard & L.SYNC_MASK & ~mask
+        if not r.dead_at then again = again & ~1 end -- (13.178)
         if again ~= 0 then
             for _, p in ipairs(L.SYNC_PARTS) do
                 if (again >> p) & 1 == 1 then L.mesh_apply_step(r, ctl, p, now) end
@@ -17120,6 +17136,7 @@ function L.look(cand, now)
     if mask ~= nil and not r.dead_at and L.not_grown(mask & L.SYNC_MASK & ~r.heard & ~r.sent) then L.n.not_grown = (L.n.not_grown or 0) + 1 return end
     if mask ~= nil then
         local mine = mask & L.SYNC_MASK & ~r.heard
+        if not r.dead_at and mine & 1 == 1 then mine = L.head_lives(mine) end -- (13.178)
         local fresh = mine & ~r.sent
         if r.dead_at and fresh ~= 0 then
             local parts = 0
@@ -24137,6 +24154,7 @@ CFG.phys = {
     REFRESH_S = 1.5, POLL_S = 0.1, NEAR_M = 12, NEAR_ME_M = 2.5, MOVE_M = 0.15, JUMP_M = 3, MINE_S = 3, SEND_GAP_S = 0.12, OURS_S = 2, ALIAS_M = 3, -- (13.37: SEND_GAP_S was 0.25, SENDS_PER_S 8, FOLLOW_S 0.25)
     MAX_PROPS = 250, MAX_TODO = 40, APPLY_PER_UPDATE = 3, SENDS_PER_S = 16, TODO_TTL_S = 4, ERRORS_MAX = 8,
     NAME_MAX = 44, EVENTS_MAX = 30,
+    LOST_M = 6, LOST_FAR_M = 12, -- (13.178)
     SEND_M = 0.05, REST_S = 0.4, REST_M = 0.02, REST_DOT = 0.9995, -- (13.35) the sender
     FOLLOW_S = 0.15, SETTLE_S = 0.9, -- (13.37, the owner: "the props arent updating more frequently": a pushed prop goes out every 0.12 s and glides 0.15 s to each place)
     -- (13.50, 23 Dec, the owner: "prop sync isnt working for both") from 13.37 to 13.49 the next line stood behind the comment above, so none of it was set: the first prop to follow compared a
@@ -24323,6 +24341,17 @@ function P.poll(now, here)
                     rest = q ~= nil and type(q.w) == "number" and math.abs(q.w * s.sent_q.w + q.x * s.sent_q.x + q.y * s.sent_q.y + q.z * s.sent_q.z) < P.REST_DOT
                 end
             end
+            -- (13.178, 31 Dec, the owner: "General prop movement sync") A PROP THAT FELL THROUGH THE FLOOR IS NOT TOLD ALL THE WAY DOWN. SEEN in the pair of 31 Dec 05:23: two cans on the ship fell through a floor of the joiner's game; 39
+            -- of that player's 66 prop messages were them, down to y -369, and the host's cans were carried along. Below LOST_M under my feet it is told once more, at the last place it had beside me, and then no more.
+            if p.y > me.y - 0.3 then s.floor, s.lost = { x = p.x, y = p.y, z = p.z }, nil
+            elseif p.y < me.y - P.LOST_M then
+                if mine and s.sent_q and s.floor and here and not s.lost then
+                    net_send(P.MSG, string.format("%s|%.3f|%.3f|%.3f|%.4f|%.4f|%.4f|%.4f|%d", key, s.floor.x, s.floor.y, s.floor.z, s.sent_q.w, s.sent_q.x, s.sent_q.y, s.sent_q.z, tonumber(CFG.flow and CFG.flow.mine_ch) or 0))
+                    P.n.fell_out = (P.n.fell_out or 0) + 1
+                end
+                s.lost, s.mine_until, s.last, mine = true, nil, { x = p.x, y = p.y, z = p.z }, false
+                moved = 0
+            end
             if moved > P.MOVE_M and scripted then
                 s.last = { x = p.x, y = p.y, z = p.z } -- moved by the game: not sent
                 P.n.scripted_skipped = P.n.scripted_skipped + 1
@@ -24357,6 +24386,7 @@ function P.on_message(payload, now)
     x, y, z, qw, qx, qy, qz, ch = tonumber(x), tonumber(y), tonumber(z), tonumber(qw), tonumber(qx), tonumber(qy), tonumber(qz), tonumber(ch)
     if not key or not x or not y or not z or not qw or not qx or not qy or not qz or not ch then P.n.bad_message = P.n.bad_message + 1 return end
     if math.abs(x) > 10000 or math.abs(y) > 10000 or math.abs(z) > 10000 then P.n.bad_message = P.n.bad_message + 1 return end
+    if y < (tonumber(key:match(",(%-?[%d%.]+),%-?[%d%.]+$")) or y) - P.LOST_FAR_M then P.n.fell_out_there = (P.n.fell_out_there or 0) + 1 return end -- (13.178: an older build tells it all the way; the key holds the place it had at first)
     local mine = tonumber(CFG.flow and CFG.flow.mine_ch) or 0
     if ch ~= 0 and mine ~= 0 and ch ~= mine then P.n.other_chapter = P.n.other_chapter + 1 return end
     if P.todo[key] == nil then
@@ -35351,7 +35381,7 @@ CFG.molded = {
     -- (13.9999, 27 Dec, the owner: "Bugs that marge spawns doesnt show for joiner") MAX WAS 8, for nests, insects, swarms and Molded together. PROVEN by the recording: the host lists 10 living insects from 7600
     -- to 7784, the joiner has exactly 8 bodies on them, and two flying ones (fc77c7971f3b, 6db9f3c3460c), at a nest 1 m from the players, are never there. With the nests taking the places first, hers
     -- come last. The host lists CFG.mold.MAX (14) at most, so insects have MAX_BUGS places and Molded keep MAX of their own (CFG.molded.scan). And one that is new is asked for at once, not at the next turn of 2 s (hers came 2.6 s late at 6406.8).
-    MAX = 8, MAX_BUGS = 16, ASK_EVERY = 2, ASK_FOR = 20, REASK_AFTER = 30, SCAN_EVERY = 1, VIS_EVERY = 1, CRUMB_EVERY = 2, WARP_FAILS = 5, REFUSE_FOR = 60, PLAY_RETRY = 1, WARP_HOLD = 0.25, KEY_EVERY = 0.25,
+    MAX = 8, MAX_BUGS = 16, ASK_EVERY = 2, ASK_FOR = 20, REASK_AFTER = 30, REASK_NEAR = 6, SCAN_EVERY = 1, VIS_EVERY = 1, CRUMB_EVERY = 2, WARP_FAILS = 5, REFUSE_FOR = 60, PLAY_RETRY = 1, WARP_HOLD = 0.25, KEY_EVERY = 0.25,
     copies = {},      -- wire name -> the copy: { name, id, go, xf, addr, s, pool, woke, brain_off, mc, mesh, motion, layer, bank, mid, rec }
     want = {},        -- spawn id -> { since, until_t, asked, reset }: a Molded the host has out that this game has not brought out yet
     asked_at = {},    -- spawn id -> when it was last given up on (not asked again for REASK_AFTER seconds)
@@ -35894,7 +35924,15 @@ end
 -- 8221; plain ones 10/3500 to 3503), and nobody read it: the copy died by its own death action (13.19), whose clip the game draws anew, and 17 of 37 stood for half a second before they were even asked to. The
 -- copy's death action stays what it is (it ends the body: the parts, the corpse), only the clip on it is the host's now, at the host's frame, put on again when the action's own start covers it (TIMES). Not for one
 -- that had died here first: it lies already. NOT RUN in a game.
-CFG.molded.FALL = { TIMES = 6, GAP_S = 0.1, FOR_S = 4, DRIFT = 6 }
+CFG.molded.FALL = { TIMES = 6, GAP_S = 0.1, FOR_S = 4, DRIFT = 6, DEAD_LOOK_S = 0.6 }
+function CFG.molded.in_fall(c) -- (13.178) does this body play a fall? (40/1008 is a stagger; the falls of that bank begin at 7000)
+    local ok, yes = pcall(function()
+        local L = c.go:call("getComponent(System.Type)", sdk.typeof("via.motion.Motion")):call("getLayer", 0)
+        local b, m = tonumber(L:call("get_MotionBankID")), tonumber(L:call("get_MotionID")) or 0
+        return b == 40 and m >= 7000 or b == 10 and m >= 3000 and m < 4000
+    end)
+    return not ok or yes -- (not readable: left alone)
+end
 -- (13.999991, MEASURED in two copies: same fall, 2 frames apart, but it lay 0.8 m from the host's: a copy runs some way behind, and died there) while it falls it slides to where the host's falls, a quarter of what is
 -- left ten times a second; a far one (over 2.5 m) stays where it is
 function CFG.molded.fall_place(c, e, k, now)
@@ -35913,7 +35951,13 @@ function CFG.molded.same_fall(now)
         local e, c = enemy.remote[name], k.c
         if e and not e.alive and e.bank and e.motion and not e.inactive and not k.no_fall and now - k.at < F.FOR_S and M.copies[name] == nil and CFG.mold.molded(name) and now - (k.fall_at or -100) >= F.GAP_S then
             local bank, mid = math.floor(e.bank), math.floor(e.motion)
-            if c.dead_here or not M.is_there(c.xf) then k.no_fall = true
+            -- (13.178, 31 Dec, the owner: "Improved ragdoll sync for joiner") ONE THAT DIED HERE FIRST LIES ONLY SOMETIMES. MEASURED in five recordings: 10 of 45 copies stood dead in the clip they had (30/1010, 20/2010, 30/7010, 50/2007 ...)
+            -- until they were hidden, 8 of them dead here before the host's was (the joiner's own shot). LIKELY why: its AI is off, the game says "its death action runs", and nothing comes onto the layer. "It lies already" was only true for the rest. So
+            -- it is looked at: in a fall of its own after DEAD_LOOK_S it is left alone, else it falls as the host's does, like the others (SEEN with those: 40/8221 in both).
+            if c.dead_here and M.is_there(c.xf) and now - k.at < F.DEAD_LOOK_S then -- (its own fall may still come)
+            elseif c.dead_here and M.is_there(c.xf) and not k.stands then
+                if M.in_fall(c) then k.no_fall = true else k.stands = true M.n.stood_dead = (M.n.stood_dead or 0) + 1 end
+            elseif not M.is_there(c.xf) then k.no_fall = true
             elseif mid < A.EMPTY and (bank == 40 or bank == 10 and mid >= 3000) then
                 k.fall_at = now
                 pcall(M.fall_place, c, e, k, now) -- (13.999991)
@@ -36409,7 +36453,7 @@ function CFG.molded.scan(now)
                         M.n.no_place = (M.n.no_place or 0) + 1
                         if M.n.no_place <= 10 then M.note(string.format("%s: NOT a copy, all %d places are taken: it runs on its own here", name, n[bug])) end
                     end
-                elseif M.want[id] == nil and now - (M.asked_at[id] or -100) >= M.REASK_AFTER then
+                elseif M.want[id] == nil and now - (M.asked_at[id] or -100) >= (state.local_pos and (e.rx - state.local_pos.x) ^ 2 + (e.rz - state.local_pos.z) ^ 2 < 20 ^ 2 and M.REASK_NEAR or M.REASK_AFTER) then -- (13.178: near me sooner)
                     M.want[id] = { since = now, until_t = now + M.ASK_FOR }
                     M.fresh = true -- (13.9999)
                 end
@@ -36508,6 +36552,8 @@ function CFG.molded.grab_step(name, c, now)
         end
         c.root = c.root or { name = name, go = c.go, xf = c.xf, family = enemy.base(name) }
         enemy.grab_run(c.root, GL, now, nil)
+        -- (13.178) the host's stands where mine does: told for every other enemy since 13.94, only at the end for a Molded. SEEN 30 Dec: a fat one held the joiner for 26 s, on the host's screen 4.6 and 5.1 m beside them.
+        pcall(enemy.hold.tell, c.root, GL, now)
         return true
     end
     if c.holding then -- over: the host's copy again
@@ -53383,7 +53429,7 @@ function A.grab_unstick(now)
             pcall(A.grab_study_tick, name, w, now)
             -- (13.86) Marguerite's holds are loops that end when the held player gets free: a stand-in never does. The joiner's word ("o") ends it; without one, HOLD_MOST_S does.
             -- (13.158) a Molded: dead in the hold, or longer in it than any joiner is held (GRABBERS.most) = let go
-            if not w.let_go and w.real and tostring(name):match("^[Ee]m4%d%d%d_") and (now - w.since > A.rg.MOLD_MOST_S or (A.health_frac(w.root) or 1) <= 0) then
+            if not w.let_go and w.real and tostring(name):match("^[Ee]m4%d%d%d_") and (now - w.since > A.rg.MOLD_MOST_S or (A.health_frac(w.root) or 1) <= 0.0015) then -- (13.178: was 0; in a hold it is written down to 1, see A.rg.last_blow)
                 A.rg.n.mold_let_go = (A.rg.n.mold_let_go or 0) + 1
                 A.rg.over(name)
             end
@@ -53652,9 +53698,97 @@ end
 A.rg.MARG = { AT = { [1] = 1.45, [5] = 1.0 }, AT_ELSE = 1.2, M = 1.9, UP_M = 1.6, UP = { [3] = 4.5, [5] = 4.5 } }
 -- A MOLDED takes whom it grabs from the hit that landed (app.Em4000.Action.Grapple.request -> CommandAction.requestGrapple), not from the order. Its bite never lands on the stand-in, so the hold was asked
 -- for with targetObj = nil, refused, and asked for again every frame: it stood in its bite for good. SEEN 24 Dec. The empty target of a hold I ordered is filled in here.
+-- (13.178, 31 Dec, the owner: "Molded grabs should not force for other player") ONE PLAYER AT A TIME. The case of 27 Dec (one hold told to both) is closed since 13.99991: in the pair of 30 Dec 23:48 the host was held twice by
+-- a Molded that went for the joiner, and the joiner was told nothing. SEEN in that same pair instead: host log 18:36:23 to :55 one Molded holds the joiner, and at 18:36:54 ANOTHER one mounts the host. Two holds, nobody left to
+-- help. Now, while a Molded holds one player, no other Molded takes hold of the other one; its blow still lands as a blow. No force and no message: only the host's Molded are asked.
+--   the joiner: a hold on them is an order of mine (A.rg.marg_reach): not given while I am held.
+--   my own player: the game asks EmXXXXStrikeController.isTransitionToGrapple when a blow has landed. READ in re7.exe: it says no by itself (a wall, uneven ground, no room behind) and the blow is an ordinary one then; each of
+--   the three has an address of its own. "No" is said here while a Molded holds the joiner.
+--   JOINER: a copy has no mind of its own, so a hold it began by itself would never be ended. Only the one the host told me of may (that one is an order, it does not ask here). Whether a copy ever did is NOT KNOWN: `copy_no_hold`.
+A.rg.ONE_S = 0.2
+function A.rg.they_are_held(now) -- HOST: a Molded holds a joiner (its hold on the stand-in was told to them)
+    for name, w in pairs(A.grab_watch or {}) do
+        if w.real and not w.let_go and now - w.since <= A.rg.MOLD_MOST_S and tostring(name):match("^[Ee]m4%d%d%d_") then return true end
+    end
+    return false
+end
+function A.rg.i_am_held(now) -- HOST: a Molded holds my own player (asked only while another one reaches for a joiner)
+    local R = A.rg
+    if R.me_at and now - R.me_at < R.ONE_S then return R.me_held end
+    R.me_at, R.me_held = now, false
+    if CFG.busy and CFG.busy.busy then return false end
+    local me = player_object()
+    for _, r in ipairs(me and enemy.roots or {}) do
+        if r.go and tostring(r.name):match("^[Ee]m4%d%d%d_") and enemy.grabber(r.name) then
+            local ok, held = pcall(function()
+                local g = enemy.grab_part(r.go, r.name)
+                local t = g:call("get_isGrapple") == true and g:get_field("TargetObj")
+                return t and t:get_address() == me:get_address()
+            end)
+            if ok and held then R.me_held = true break end
+        end
+    end
+    return R.me_held
+end
+function A.rg.no_hold(args) -- true: this blow does not become a hold
+    local R = A.rg
+    if state.role == "host" then
+        if not R.they_are_held(os.clock()) then return false end
+        R.n.one_at_a_time = (R.n.one_at_a_time or 0) + 1
+        return true
+    end
+    if state.role ~= "join" or next(CFG.molded.copies) == nil then return false end
+    local a = sdk.to_managed_object(args[2]):call("get_GameObject"):get_address()
+    for name, c in pairs(CFG.molded.copies) do
+        if c.addr == a then
+            if enemy.grab_local and enemy.grab_local.name == name then return false end
+            R.n.copy_no_hold = (R.n.copy_no_hold or 0) + 1
+            return true
+        end
+    end
+    return false
+end
+function A.rg.strike_install()
+    for _, t in ipairs({ "app.Em4000StrikeController", "app.Em4100StrikeController", "app.Em4200StrikeController" }) do
+        local st = {}
+        local ok = pcall(function()
+            sdk.hook(sdk.find_type_definition(t):get_method("isTransitionToGrapple"), function(args)
+                local okn, no = pcall(A.rg.no_hold, args)
+                st[#st + 1] = okn and no or false
+            end, function(r)
+                if table.remove(st) then return sdk.to_ptr(0) end
+                return r
+            end)
+        end)
+        A.rg.n.strike_hooks = (A.rg.n.strike_hooks or 0) + (ok and 1 or 0)
+    end
+end
+-- (13.178, "Invisible molded dead at 1HP") THE LAST BLOW IN A HOLD ENDS THE HOLD. PROVEN by the host's log of 30 Dec 23:48: six times the joiner shot a Molded dead that held somebody; in a hold the game's damage call is not made, so the
+-- host's was written down to 1 (HIT.apply). b0a40b92eeb5 stood like that from 856.6 to 888.3 with at least four more hits on it, while the joiner's copy was dead and hidden: nothing to be seen, 1 health. The rule of 13.158 for one that died in
+-- the hold asked for 0 health and never saw the 1. Now the hold is let go of in the game's turn (endGrapple; READ: it is what the game's own CommandAction.end does, there called endForceGrapple), my own player's as well, so the
+-- other player can shoot me free; then CFG.last_point ends it at once. My own player's hold ended like this is NOT SEEN in a game.
+A.rg.blow = {}
+function A.rg.last_blow(e)
+    local name = tostring(e.name)
+    if state.role ~= "host" or not enemy.grabber(name) or not name:match("^[Ee]m4%d%d%d_") then return end
+    local now = os.clock()
+    if now - (A.rg.blow[name] or -100) < 1 then return end
+    A.rg.blow[name] = now
+    local w = A.grab_watch and A.grab_watch[name]
+    if w then w.let_go = true end
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+        local ok, err = pcall(function()
+            if e.go:call("get_Valid") ~= true then return end
+            local g = enemy.grab_part(e.go, name)
+            if g:call("get_isGrapple") == true then g:call("endGrapple") A.rg.n.shot_free = (A.rg.n.shot_free or 0) + 1 end
+        end)
+        if not ok then A.rg.n.errors, A.rg.last_error = A.rg.n.errors + 1, "last blow: " .. tostring(err):sub(1, 120) end
+    end
+end
 function A.rg.fill_install()
     if A.rg.fill then return end
     A.rg.fill = {}
+    pcall(A.rg.strike_install) -- (13.178)
     for _, m in ipairs(sdk.find_type_definition("app.EnemyGrappleBase"):get_methods()) do
         if m:get_name() == "requestGrapple" then
             sdk.hook(m, function(args)
@@ -53705,6 +53839,7 @@ function A.rg.marg_reach(r, pk, now, d, dy)
         if not pk.reach_done then pk.reach_done, R.n.rested = true, (R.n.rested or 0) + 1 end
         return
     end
+    if B.reach and not pk.reach_done and R.i_am_held(now) then pk.reach_done, R.n.one_at_a_time = true, (R.n.one_at_a_time or 0) + 1 return end -- (13.178)
     if pk.reach_done or now - pk.reach_at < (B.reach and B.at[no] or G.AT[ty] or G.AT_ELSE) then return end
     pk.reach_done = true
     if B.reach and d > (B.m or G.M) and now - pk.reach_at < (B.at[no] or G.AT_ELSE) + 0.4 then pk.reach_done = nil return end -- (still lunging: looked at again until the hit is over)
@@ -72729,12 +72864,24 @@ function CFG.last_point.look(e, now)
     if type(hp) ~= "number" or hp <= 0 or hp > P.MAX or enemy_is_dead(e) then return nil end
     if (tonumber(e.dmg_comp and e.dmg_comp:call("get_maxHealth")) or 0) < P.FULL_MIN then return nil end
     local r = P.seen[e.name] or { since = now, tries = 0, last = -100 }
-    if now - r.since < P.STAND_S or now - r.last < P.GAP_S or r.tries >= P.TRIES then return r end
+    local shot = CFG.aim and CFG.aim.rg.blow[e.name] -- (13.178) the other player's last blow, see A.rg.last_blow
+    if now - r.since < (shot and now - shot < 5 and 0 or P.STAND_S) or now - r.last < P.GAP_S or r.tries >= P.TRIES then return r end
     r.last, r.tries, P.n.tried = now, r.tries + 1, P.n.tried + 1
     local J = enemy.hit.joiner_hit
     local was = J and J[e.name]
     local ok, how = enemy.hit.apply(e, P.BLOW, false)
     if enemy.hit.joiner_hit then enemy.hit.joiner_hit[e.name] = was end -- (nobody hit it: it does not turn to the joiner for this)
+    -- (13.178) the game may refuse a deadly blow and leave 1 (get_isEnableDie, see CFG.molded.finish): from the second try on its own selfDie, which asks nothing. Not in a hold: `ok` is false there.
+    if ok and r.tries >= 2 and not enemy_is_dead(e) then
+        local go = e.go
+        CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+            pcall(function()
+                if go:call("get_Valid") ~= true or enemy_is_dead(e) then return end
+                CFG.molded.find_comp(go, "app.EnemyActionController", "^app%.[CH89]*Em%d+ActionController$"):call("selfDie", sdk.find_type_definition("app.EnemyActionController.SelfDieReasonType"):get_field("Force"):get_data(nil))
+                P.n.self_died = (P.n.self_died or 0) + 1
+            end)
+        end
+    end
     if ok then P.n.ended = P.n.ended + 1 end
     P.lines[#P.lines + 1] = string.format("%.1f %s stood with %.2f health for %.1f s: %s (%s)", now, e.name, hp, now - r.since, ok and "ended" or "not now", tostring(how):sub(1, 70))
     while #P.lines > 20 do table.remove(P.lines, 1) end
