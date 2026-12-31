@@ -28,7 +28,7 @@ GAME = '''NOW, CHAPTER, THEIRS, PEER, DEAD, CUT, SENT = 100, 5, 5, true, false, 
    CFG.rooms.tick(NOW) local j = CFG.marg.jobs CFG.marg.jobs = {} for _, f in ipairs(j) do f() end game() end end
  room(15, true) room(10, true) room(20, false) room(105, true, true) WANT = { [15] = true, [10] = true } '''
 def new():
-    L = LuaRuntime(); L.execute(GAME); L.execute(cut("CFG.rooms = {", "-- (13.165, 31 Dec, the owner's list: \"Invisible molded")); L.execute("T = CFG.rooms.story"); return L
+    L = LuaRuntime(); L.execute(GAME); L.execute(cut("CFG.rooms = {", "-- (13.165, 31 Dec, the owner's list: \"Invisible molded")); L.execute("CFG.rooms.story.on = true"); L.execute("T = CFG.rooms.story"); return L
 def away(L): L.execute("WANT[15] = nil ROOMS[15].listed = false step(1)")
 L = new(); L.execute("step(2)"); ok(L.eval("ROOMS[15].isAllTimeActivate and not ROOMS[10].isAllTimeActivate and T.n.alone == 0"), "both there: only the joiner's room is marked, nothing changes yet")
 L.execute("step(10)"); away(L); ok(L.eval("ROOMS[15].on and T.held[15].alone ~= nil and T.n.alone == 1 and STARTS == 0"), "the host walks off: the room stays, nothing was started")

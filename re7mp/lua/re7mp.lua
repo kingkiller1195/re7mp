@@ -74234,7 +74234,9 @@ end
 --   A room that is off is never switched on: 75 room files hold GameEventActions, 1 an EnemyGenerate (morgue), others the props of story scenes; what their start does with the host elsewhere was not seen. Those cases are counted (would_need_loading).
 --   LET GO: the field goes back, and if neither player's game wants the room, the game's own updateActivate puts it away (the host's sensor may have dropped it from requestList, then nobody else would).
 -- Only the room the joiner STANDS in (its CurrentOrderList), no neighbour: no evidence yet; "fell" in the report counts enemies that drop beside the joiner all the same. A 3rd / 4th player's rooms come by the same words and share MOST.
-R.story = { on = true, CHAPTERS = { [5] = true, [6] = true }, MOST = 2, WAIT_S = 4, NEED_S = 10, NEAR_M = 20, UP_M = 4, CUT_EVERY = 0.5, WORSE = 1.25, WORSE_MS = 3, WORSE_S = 4, REST_S = 180, LET_TRIES = 12,
+-- OFF (31 Dec, SEEN in two copies, basement of the house, room 350): the room stays on (0.4 to 2 ms a frame, let go and put away as meant), but the Molded beside the joiner fell all the same within 4 s of the host being gone,
+-- and was put away at its place, as with this switched off. An active room alone does not hold it. And it is not needed: the joiner's game takes such a Molded over at once ("the joiner's game runs this Molded now", CFG.spawns): two of them fought the joiner with the host 60 m away.
+R.story = { on = false, CHAPTERS = { [5] = true, [6] = true }, MOST = 2, WAIT_S = 4, NEED_S = 10, NEAR_M = 20, UP_M = 4, CUT_EVERY = 0.5, WORSE = 1.25, WORSE_MS = 3, WORSE_S = 4, REST_S = 180, LET_TRIES = 12,
     seen = {}, held = {}, letting = {}, after = {}, rest = {}, off_here = {}, near = {}, need_at = -100, frames = 0, n = { kept = 0, alone = 0, let_go = 0, put_away = 0, slow = 0, would_need_loading = 0, fell = 0, stuck_on = 0, errors = 0 } }
 -- chapter 5 = the house, old house, dissection area, Lucas's barn, boathouse; 6 = ship and mine: the room lists of both were read (122 and 92 rooms, none always on but 105). Not the guest house (4) and the tapes.
 local T = R.story
