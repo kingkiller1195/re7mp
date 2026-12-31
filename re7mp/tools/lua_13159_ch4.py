@@ -98,6 +98,7 @@ ok(L.eval("table.concat(SENT, ' ')") == "b|Ammo:+10 b|Herb:+2 b|Key:+1 b|gunA:+1
 ok(L.eval("TURNS[1] == true and TURNS[2] == false and #CFG.bal.shown") == 1, "the box is taken meanwhile, and one line on the screen")
 L.execute("n = #SENT item('Coin', 1) X.room.heard(NOW) step(5)"); ok(L.eval("#BAG == 1 and #SENT == n"), "the message a second time: nothing more is taken")
 fresh("MAX = 2"); L.execute(GO + "step()"); ok(L.eval("#BAG == 4 and all() == ALL and #SENT == 0"), "a full box: everything stays in the bag")
+fresh("for i = 1, 200 do put('X' .. i, 1) end MAX = 999"); L.execute(GO + "step()"); ok(L.eval("#BAG == 4 and all() == ALL"), "a box too long to be checked: everything stays in the bag")
 for what, w in (("Ammo", "a box that takes a wrong number"), ("gunA", "a gun whose ammo comes out wrong"), ("Ammo!", "a box that fails")):
     fresh(f"WEIRD = '{w and what}'"); L.execute(GO + "step()"); ok(L.eval("#BAG == 1 and all() == ALL and X.count().Ammo ~= 11"), w + ": put right, that thing stays in the bag, the rest goes")
 fresh("STUCK = 'Ammo'"); L.execute(GO + "step()"); ok(L.eval("all() == ALL and X.count().Ammo == nil"), "a bag that does not give it: taken out of the box again")

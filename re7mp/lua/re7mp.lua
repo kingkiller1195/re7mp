@@ -48053,7 +48053,7 @@ function R.move(s) -- one stack. true = it is in the box and out of the bag; els
     if gun ~= nil then g = gun:call("getWeaponGunSaveData()") if g == nil then return false, "its ammo can not be read" end end
     local want = X.gun_text({ get_field = function() return g end })
     local was, was_n = R.of(id), #R.entries()
-    if was == nil then return false, "the box can not be read" end
+    if was == nil or was_n >= 199 then return false, "the box can not be read whole" end -- (list_elements reads 200 entries: what lies behind them could not be checked)
     pcall(tracer.crumb, "ibox", "bag to box: " .. id)
     local oka, a = pcall(function() return bd:call("addItem(System.String, System.Int32, app.WeaponGun.WeaponGunSaveData)", id, num, g) end)
     pcall(tracer.crumb, "clean", "bag to box: added")
