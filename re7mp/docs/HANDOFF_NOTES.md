@@ -1,5 +1,11 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 31 Dec, Claude H: 13.171, 21: a retry is a new match, the other player's character sits opposite. Pushed, NOT released. NOT RUN IN A GAME
+Script test `tools/lua_13171.py`. From the joiner's running game on alpha 108 (06:27 to 06:34).
+- **"when we retry it doesnt restart the match correctly"** PROVEN: both games restarted (06:32:17, the shared Retry), the cards were dealt 10 s later and nothing followed; "at the table" never came again. The retry makes the level anew, the script held the old machines (a dead one answers "?" and throws nothing), and the old match and deck went on. `V.again()`: when both games restart, or when the table's object is gone: machines looked for again, 0 : 0, game 1, a new deck from the host; the deck of before is refused (`last_seed`).
+- **"replace the opponent with the other player model of that players choice"** `CFG.foe21`. READ: em9800.mesh has 152 of 152 joints of the players' skeleton. The character the other player is shown as everywhere else hangs on the man's joints (as `CFG.myself` does on mine); only his meshes are off. Without a choice of theirs that is Clancy, whom both play in this tape. Only in the versus game. Not shown on it: cut fingers, moving eyes and mouth.
+- **Read next time:** `real_21.opponent` (why, joints, counts, left_out), "opponent: ... sits there now", "a new match: ...", `counts.restarts`.
+
 ## 31 Dec, Claude H: 13.170, 21: the verdict is the end of a round. Pushed, NOT released. NOT RUN IN A GAME
 The owner: "when the verdict is drawn and either one person is hurt or left to a draw is the end of a round". From the game's `setResult` on the watcher keeps off, the punishment runs, the next round begins with the next deal when both are there (as since 13.167). New: each table tells its last verdict (`1001:h`, `j` or `d`) in the round's message, and the two are compared. When they differ it stands on the screen and in `real_21.lines` ("THE VERDICTS DIFFER"); nothing is changed at the table, whose wounds are then not the same. Test: end of `tools/lua_13167.py`.
 - **Read next time:** `counts.same_verdicts`, `counts.other_verdicts`, `verdict`.
