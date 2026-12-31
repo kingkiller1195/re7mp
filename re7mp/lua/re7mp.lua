@@ -4728,6 +4728,7 @@ function remove_world_item(id, name, x, y, z)
         -- The key is removed as an item MACHINE_LATER_S after, when the oil has run.
         items.machine_later = items.machine_later or {}
         items.machine_later[#items.machine_later + 1] = { id = id, name = name, x = x, y = y, z = z, at = os.clock() + (items.MACHINE_LATER_S or 5) }
+        CFG.bday.key_hid = nil -- (13.159: they have it)
         pcall(items.hide_now, name, x, y, z)
         item_note(string.format("%s took %s: its own machine runs here, the item goes in %d s", state.remote_name or CFG.DEFAULT_NAME, id, items.MACHINE_LATER_S or 5))
         return
@@ -20261,7 +20262,11 @@ function X.apply_one(e, now)
     local r = X.tracked[e.key]
     local lp = state.local_pos
     local forced = X.force_name(e.key)
-    if (forced or X.bring_name(e.key)) and (X.mine_pressed or {})[e.key] == nil and (e.moves or 0) < 3 and now >= (e.move_at or 0) then -- (12.154) not near it (or its room is not loaded here): to the other player first
+    -- (13.159, 31 Dec, the owner's list: "Inconsistent force on the snake key") A PRESS FROM BEFORE A LOAD IS NOT MINE ANY MORE. READ here: mine_pressed was never emptied, so whoever had taken the key once and then
+    -- went through a Retry or loaded a save was not brought the next time the other one took it first. Not seen in a report: likely one of the causes, not proven.
+    local did = (X.mine_pressed or {})[e.key]
+    if did and did < (CFG.busy and CFG.busy.ended_at or -100) then did = nil end
+    if (forced or X.bring_name(e.key)) and did == nil and (e.moves or 0) < 3 and now >= (e.move_at or 0) then -- (12.154) not near it (or its room is not loaded here): to the other player first
         local cnt0 = r and X.count_of(r.c)
         if X.not_there(e.key, lp) and not (cnt0 and cnt0 >= e.n) then -- (13.97) with the height
             -- (13.99999, 27 Dec, the owner: "Inconsistent force on the snake key") A MOVE THAT WAS REFUSED IS NO TRY: just after a load, just moved, down: three of those in 6 s and the player was never brought
@@ -24736,7 +24741,33 @@ end
 -- (13.97, 25 Dec, the owner: "Happy birthday teleport to player that put candle on cake") WHOEVER IS ELSEWHERE IS BROUGHT TO THE CAKE. READ in the level's files: when the cake burns, 1070_WallOn puts the
 -- secret door's wall back (sm1801, object and collision on), so one who was still in the other rooms was shut out of the end of it. Never out of a scene or a menu (CFG.tp.why_not says when); given up after BRING_S. NOT RUN in a game.
 CFG.bday.BRING_S, CFG.bday.BRING_M = 20, 3
+-- (13.159, 31 Dec, the owner's list: "Happy birthday fix for players who aren't in the room when the candle is placed?") ONE WHO IS FAR OFF WAS NOT BROUGHT. READ here: the way to the cake began only once their candle
+-- had been set on MY cake, and that waits (I.apply_one) while the room is not loaded here or its machines stand still: the very players it was made for. The story flag of the candle comes whatever is loaded. It counts
+-- when it is seen to COME ON while the other player stands at the cake and I do not (so nothing after a load, and not for my own candle), and the cake has not burst yet. Their candle, still waiting, is set as soon as I
+-- am there. No new force: the same move, the same rules. NOT TRIED in a game.
+CFG.bday.CAKE, CFG.bday.CAKE_M = { x = 41.0, z = 30.1 }, 4
+CFG.bday.CAKE_FLAGS = { { "FF040_Main_CandleSetCake", "FF040_Main_BurstCakeEvent" }, { "c03_4_Main_PazzleRoom_CandleSetCake", "c03_4_Main_PazzleRoom_BurstCakeEvent" } }
+function CFG.bday.far_from_cake(now)
+    local P = CFG.bday
+    if now - (P.cake_look or -100) < 0.5 then return end
+    P.cake_look = now
+    local a, q = state.local_pos, state.remote and state.remote.pos
+    local function at(p) return p ~= nil and tonumber(p.x) ~= nil and (p.x - P.CAKE.x) ^ 2 + (p.z - P.CAKE.z) ^ 2 <= P.CAKE_M ^ 2 end
+    if not peer_present(now) or not at(q) then P.cake_off = nil return end
+    local off = {}
+    for i, f in ipairs(P.CAKE_FLAGS) do
+        local v = CFG.jackdo.flag(f[1])
+        if v == false then off[i] = true
+        elseif v == true and (P.cake_off or {})[i] and not at(a) and not P.bring and not P.cake and CFG.jackdo.flag(f[2]) ~= true then
+            P.n.bring_by_flag = (P.n.bring_by_flag or 0) + 1
+            P.note("the candle is on the cake (story flag) and I am not there")
+            P.bring = { at = now }
+        end
+    end
+    P.cake_off = off
+end
 function CFG.bday.bring_tick(now)
+    CFG.bday.far_from_cake(now)
     local P, b = CFG.bday, CFG.bday.bring
     if not b then return end
     if now - b.at > P.BRING_S then P.bring = nil return end
@@ -24776,7 +24807,27 @@ function CFG.bday.key_theirs()
     local P = CFG.bday
     P.pass({ "1040_Oil_More", "200_Oil_More" }, "newstateD148C5E6", "newstateEC58F1BD")
     P.key_at, P.key_why = os.clock() + 3, "it is the other player's"
+    P.key_gone()
 end
+-- (13.159, 31 Dec, the owner's list: "Winding key should disappear after the winding animation (doesn't do it fast enough)") GONE AS ITS MOVE ENDS. 13.99999 hid it when the word came that they HAVE it. MEASURED in the
+-- 27 Dec 02:40 pair: the move ended at 992.0 (they look at it in their hand from then on), that word came at 993.0. Its picture goes at the end of the move now. If no such word follows in KEY_BACK_S (they put it back,
+-- a lost message) it is shown again. NOT TRIED in a game.
+CFG.bday.KEY_BACK_S = 20
+function CFG.bday.key_picture(on)
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+        local function set(t, depth)
+            while t ~= nil do
+                local m = t:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("via.render.Mesh"))
+                if m then m:call("set_Enabled", on) end
+                if depth < 3 then set(t:call("get_Child"), depth + 1) end
+                t = depth > 0 and t:call("get_Next") or nil
+            end
+        end
+        local go = scene_object():call("findGameObject(System.String)", "sm1810_CoilSpring_DetailSearchItem")
+        if go then set(go:call("get_Transform"), 0) end
+    end
+end
+function CFG.bday.key_gone() CFG.bday.key_hid = os.clock() CFG.bday.key_picture(false) end
 -- (13.93) the key that the other player turns out of the barrel: its motion plays here and stops shortly before its end, where the game's next step would hand me one. Alone again: it goes on, the key is mine
 CFG.bday.ROT_HOLD_FRAMES = 6
 function CFG.bday.rot_tick(now)
@@ -24799,6 +24850,11 @@ end
 function CFG.bday.key_tick(now)
     pcall(CFG.bday.rot_tick, now)
     local P = CFG.bday
+    if P.key_hid and now - P.key_hid > P.KEY_BACK_S then -- (13.159)
+        P.key_hid = nil
+        P.key_picture(true)
+        P.note("the winding key: they did not take it after all, it is shown again")
+    end
     if not P.key_at or now < P.key_at then return end
     P.key_at = nil
     local n, readable = items.have_count("SpringCoil")
@@ -25321,7 +25377,7 @@ function CFG.bday.update(now)
     local P = CFG.bday
     if not P.on or now - P.at < P.EVERY then return end
     P.at = now
-    if CFG.busy and CFG.busy.busy then P.arms, P.theirs_arms, P.skips, P.cake, P.bomb, P.wall, P.key_at, P.bring = nil, {}, {}, nil, nil, nil, nil, nil P.rain_forget() P.marked, P.clown_for, P.clown_snap, P.clown_snap_at = nil, nil, nil, nil
+    if CFG.busy and CFG.busy.busy then P.arms, P.theirs_arms, P.skips, P.cake, P.bomb, P.wall, P.key_at, P.bring = nil, {}, {}, nil, nil, nil, nil, nil P.key_hid, P.cake_off = nil, nil P.rain_forget() P.marked, P.clown_for, P.clown_snap, P.clown_snap_at = nil, nil, nil, nil
         if not P.pad.loading then P.pad.loading = true P.pad_forget() end -- (13.68: what is heard during the load is kept)
         return
     end
@@ -45524,7 +45580,11 @@ end
 -- by a word ("key", "lock", "door") and are about the player who sets them off, by the level's files:
 --   the save points (50_AutoSave_Loft_CardKey, _Snakekeygo, _Tika_Card_Key): one player's step would end the other's before it had saved; like 400_Activate_Autosave_kaidanSasorigo they stay with their player
 --   the ship's doors that shut behind whoever has walked in (TriggerIn -> SetDoorState / FsmStateSet): set in the other game they shut the door in the face of the one still outside
-GS.OWN = { ["25_EntranceDoorClose"] = true, ["300_VideoRoomLock"] = true, ["200_ValveDoorClosed"] = true }
+-- (13.159, 31 Dec, found while looking for the owner's "Happy birthday fix for inventory items": what was meant by that is CFG.ibox.room) THE TRAP ROOM'S DOOR ASKS FOR AN EMPTY BAG, and both scripts for it ask THIS game's own player (CheckInventoryEmpty, _IsTargetActivePlayer):
+-- 1000_BoxEmpty_DoorOpen opens the door for an empty bag and shuts it again when its player comes to it with something in it; 1000_PazzleDoorUnLock_FFS shows "leave your things" to whoever tries the door. They came
+-- in by the word "door", so the one with the full bag and the one with the empty one pulled each other's about. PROVEN in the 27 Dec 02:40 pair: the host's check gave its own answer and was put on "open the door"
+-- because the joiner's had gone that way 36 s before (2569.1); in the 23 Dec 23:30 pair the text's steps were set in the other game. Each game asks its own bag and shows its own text now. NOT TRIED in a game.
+GS.OWN = { ["25_EntranceDoorClose"] = true, ["300_VideoRoomLock"] = true, ["200_ValveDoorClosed"] = true, ["1000_BoxEmpty_DoorOpen"] = true, ["1000_PazzleDoorUnLock_FFS"] = true }
 function GS.own(name) return GS.OWN[tostring(name)] == true or tostring(name):lower():find("autosave", 1, true) ~= nil end
 function GS.left_out(name, parent)
     if GS.SKIP_NAMES and GS.SKIP_NAMES[tostring(name)] then return "left to the button press (12.126)" end
@@ -46223,6 +46283,11 @@ GS.RUN_ON = {
     -- the teddy bear: looked at, it is torn and sheds the mold. No step of it moves a player; its last step takes the prompt off
     { pat = "^sm1402_CushionDoll01A_DetailSearch$", enter = { OBJ_Change_Wait = true, OBJ_Change_After = true, EFF_Start = true, EndState = true }, set = "OBJ_Change_Wait", only = { InteractTest = true }, in_scene = true,
         wait_s = 3600, keep_s = 3600, what = "looked at the teddy bear", done = { OBJ_Change_Wait = true, OBJ_Change_After = true, EFF_Start = true, EndState = true } },
+    -- (13.159, 31 Dec, the owner's list: "Happy birthday song sync for candle holder") THE BIRTHDAY SONG STARTS WHERE A PLAYER WALKS IN. READ in the level's files: 400_BDsongBGM_ON (the tape) and 1060_BDsongBGM_ON
+    -- (Ethan) wait for their OWN player at a trigger, once the candle has been lit, and play the song; both were left out here ("bgm"), so only the one who carried the candle to the cake heard it. Same script and same way as
+    -- the piano above. The song is ended by the cake's own script, which runs in both games. Not while its step of the story is still off here (get_Update): it would be lost. NOT TRIED in a game.
+    { pat = "^%d+_BDsongBGM_ON$", enter = { StateEnd = true }, set = "newstate7CAC35A7", only = { newstate7CAC35A7 = true }, in_scene = true, wait_s = 120, what = "set off the birthday song",
+        busy = function(r) return r.go:call("get_Update") ~= true end, before = function(r) GS.wake(r) end, done = { StateEnd = true } },
     -- (13.65, 23 Dec) the birthday room's shower: only here so that its machine is known; none of its steps is told (see CFG.bday.rain)
     { pat = "^sm1807_Shower01A_OutWater$", enter = {}, set = {}, what = "is at the shower", done = {} },
 }
@@ -48179,8 +48244,36 @@ function X.closers() -- (for the report, once: the names only, nothing is called
     X.close_names = out
     return out
 end
+function X.tell_change(before, now) -- what is different in my box since <before> goes to the other player
+    local after = X.count()
+    if not after then return end
+    local parts = {}
+    for id, n in pairs(after) do if n ~= (before[id] or 0) then
+        local d = n - (before[id] or 0)
+        parts[#parts + 1] = string.format("%s:%+d", id, d) .. ((d > 0 and X.guns[id]) and ("@" .. X.guns[id]) or "") -- (12.168) a weapon's gun data with it
+    end end
+    for id, n in pairs(before) do if after[id] == nil then parts[#parts + 1] = string.format("%s:%+d", id, -n) end end
+    if #parts > 0 and peer_present(now) then
+        table.sort(parts)
+        X.tell(parts, now)
+        X.note("my box changed: " .. table.concat(parts, ", ") .. " (told the other player)")
+    end
+end
+-- (13.159, 31 Dec, READ, not seen in a report) A CHANGE FROM BEFORE A LOAD OF BOTH IS NOT PUT INTO THE LOADED BOX. What waits here (a scene, a menu) lived over a shared Retry: their bag and box went back to the save, and my
+-- loaded box still got what they had put in before it: the item twice. The rule of items.after_load: gone if both loaded after it came; kept if only I loaded.
+function X.forget_old(now)
+    local ended = CFG.busy and CFG.busy.ended_at
+    if #X.pending == 0 or ended == nil or ended == X.sorted_at then return end
+    X.sorted_at = ended
+    local both = math.max(CFG.together and CFG.together.their_load_at or -100, CFG.retry and CFG.retry.shared_at or -100)
+    for i = #X.pending, 1, -1 do if both >= X.pending[i].at then table.remove(X.pending, i) X.n.before_load = (X.n.before_load or 0) + 1 end end
+end
 function X.update(now)
     if X.second then X.draw_second(now) end
+    if X.on and X.room then
+        local okr, err = pcall(X.room.tick, now)
+        if not okr then X.room.last_error = tostring(err):sub(1, 140) end
+    end
     if not X.on or now - X.at < X.EVERY then return end
     X.at = now
     local open = X.box_open()
@@ -48194,20 +48287,7 @@ function X.update(now)
             X.before = X.count()
             if not X.before then X.n.unreadable = X.n.unreadable + 1 end
         elseif X.open == true and X.before then
-            local after = X.count()
-            if after then
-                local parts = {}
-                for id, n in pairs(after) do if n ~= (X.before[id] or 0) then
-                    local d = n - (X.before[id] or 0)
-                    parts[#parts + 1] = string.format("%s:%+d", id, d) .. ((d > 0 and X.guns[id]) and ("@" .. X.guns[id]) or "") -- (12.168) a weapon's gun data with it
-                end end
-                for id, n in pairs(X.before) do if after[id] == nil then parts[#parts + 1] = string.format("%s:%+d", id, -n) end end
-                if #parts > 0 and peer_present(now) then
-                    table.sort(parts)
-                    X.tell(parts, now)
-                    X.note("my box changed: " .. table.concat(parts, ", ") .. " (told the other player)")
-                end
-            end
+            X.tell_change(X.before, now)
             X.before = nil
         end
         if not open and X.open == true and peer_present(now) then X.say_turn(false, now) end -- (13.136: behind what I changed)
@@ -48216,6 +48296,8 @@ function X.update(now)
     end
     if #X.pending > 0 and not open and now - X.apply_at >= X.APPLY_EVERY then
         X.apply_at = now
+        if CFG.busy and CFG.busy.busy then return end -- (13.159)
+        X.forget_old(now)
         if CFG.menu and CFG.menu.open then return end
         if CFG.guard and CFG.guard.why and CFG.guard.why(now) then return end
         local done = 0
@@ -48337,6 +48419,7 @@ end
 function X.receive(payload)
     local r, on, knew = tostring(payload):match("^w|(%d+)|([01])|([01])") -- (13.136)
     if r then if X.on then X.hear_turn(tonumber(r), on, knew, os.clock()) end return end
+    if X.on and X.room and tostring(payload):find("^e|") then return X.room.heard(os.clock()) end -- (13.159)
     local body = tostring(payload):match("^b|(.+)$")
     if not body or not X.on then return end
     X.n.heard = X.n.heard + 1
@@ -48348,9 +48431,171 @@ function X.receive(payload)
     X.note(string.format("%s's box changed: %s (applied here when your box is shut)", state.remote_name or "the other player", (body:gsub(";u%d+$", ""):gsub(";", ", "))))
 end
 net_on(X.MSG, function(payload) pcall(X.receive, payload) end)
+-- (13.159, 31 Dec, the owner: "happy birthday fix is for forcing the other players inventory items into the box when they go into the happy birthday room with the guy with the empty inventory") THE BAG OF THE ONE WHO COMES
+-- ALONG. Ethan's birthday room is for an empty bag: its door asks for it, but the scene c03e42_00, which starts as soon as ONE player walks in (READ: 1000_EthanPazzelEvent, a trigger), brings the other one too, bag and all
+-- (27 Dec 02:40 pair, joiner 2523.2: "moved you 5 m", from the keypad's side of the door). So the owner asked for this force. Who is in the room with an empty bag as its scene begins (the story flag LucasEventStart comes
+-- on; 0.2 s after the scene in that pair) says "e|"; the other one, once IN the room and free, has the bag emptied into the item box. Not in the tape: another flag, another room's scene.
+-- HOW: the game's own way. READ in re7.exe: the item box menu (InventoryMenu.decideItemBox) and its "load a set" (ItemSetApply.moveInventoryToItemBox, all stacks in one go) both do, for each stack: ItemData.CanStoreItembox,
+-- the gun's WeaponGun.getWeaponGunSaveData, ItemBoxData.addItem(id, number, that), Item.reduceNum(number, player), which takes it out of the bag and, if it was in the hand, puts the hand down. The same calls here, all in one
+-- of the game's turns, but each is looked at: the box must have room, must then hold exactly that much more (a weapon: the same ammo), and only then the bag gives it. Else it stays in the bag and is written down.
+-- CheckInventoryEmpty (the door's question) leaves nothing out: it only asks whether the list is empty. What the box may not hold stays, and so does what belongs to the puzzle or was not in the bag as I came.
+-- GETTING IT BACK: by hand, as alone. The room behind the blown wall (LeftArea1FMonitorroom, Lucas's second TV) has an item box; so have the trap room and the boathouse. NOT TRIED in a game.
+X.room = { FLAG = "c03_4_Main_LucasEventStart", OVER = "c03_4_Main_CakeBomb_DoorOpen", IN = { 36, 52.9, 18, 34 }, TELL_S = 4, AGAIN_S = 2, TRY_S = 0.5, LIMIT_S = 120, SAY_S = 9, at = -100, n = { told = 0, heard = 0, moved = 0, kept = 0 }, kept = {},
+    LEAVE = { candle = true, candlelighted = true, balloonbomb = true, springcoil = true, skinnydoll = true, screwfinger = true, quill = true, valve = true, timebomb = true } }
+local R = X.room
+function R.note(text) X.note("birthday room: " .. text) end
+function R.inside(p) return p ~= nil and tonumber(p.x) ~= nil and p.x > R.IN[1] and p.x < R.IN[2] and p.z > R.IN[3] and p.z < R.IN[4] and math.abs((p.y or 0) + 0.6) < 3 end
+function R.forget() R.due, R.done, R.flag, R.began, R.empty, R.told_at, R.bag, R.free_at = nil, nil, nil, nil, nil, nil, nil, nil end
+function R.heard(now) -- the other player is in the room with an empty bag
+    if R.due or R.done then return end
+    R.due, R.n.heard = now, R.n.heard + 1
+    R.note("the other player is in it with an empty bag: mine goes into the item box as soon as I am in it and free")
+end
+function R.stacks() -- the things in my bag: { item, id, number }, the weapon in the hand first; nil when the bag can not be read
+    local ok, list = pcall(function() return list_elements(select(2, X.data()):get_field("_ItemList")) end) -- (the bag itself: a thing whose name can not be read must not look as if it were gone)
+    if not ok or type(list) ~= "table" then return nil end
+    local out, held = {}, nil
+    pcall(function() held = tostring(player_object():call("getComponent(System.Type)", sdk.typeof("app.EquipManager")):call("get_equipWeaponRight"):get_address()) end)
+    for _, info in ipairs(list) do
+        local item = info:get_field("Item")
+        if item then
+            local s = { item = item, addr = tostring(item:get_address()), id = item:get_field("ItemDataID"), num = tonumber(item:get_field("ItemStackNum")) }
+            local okw, w = pcall(function() return tostring(item:call("get_weapon"):get_address()) end)
+            if held and okw and w == held then table.insert(out, 1, s) else out[#out + 1] = s end
+        end
+    end
+    return out
+end
+function R.entries() return list_elements(X.data():call("get_Items")) end
+function R.of(id) local c = X.count() return c and (c[id] or 0) or nil end
+function R.take_back(id, gun, was, was_n) -- what this script has just put into the box goes out again: true if the box is as before
+    pcall(function()
+        local bd, l = X.data(), R.entries()
+        if R.of(id) <= was then return end
+        if not gun then bd:call("removeItem(System.String, System.Int32)", id, R.of(id) - was)
+        elseif #l == was_n + 1 and l[#l]:get_field("ItemDataID") == id then bd:call("removeItem(System.Int32)", #l - 1) end -- (this very gun, not another one of its name)
+    end)
+    return R.of(id) == was
+end
+function R.move(s) -- one stack. true = it is in the box and out of the bag; else why not, and "stop" when nothing more should be moved
+    local id, num = s.id, s.num
+    if type(id) ~= "string" or id == "" or not num or num < 1 then return false, "its name or number can not be read" end
+    if R.LEAVE[(id:lower():gsub("[^%w]", ""))] then return false, "it belongs to the room" end
+    if R.bag and not R.bag[id] then return false, "found in the room" end
+    local bd = X.data()
+    local d = s.item:call("get_ItemData")
+    if d == nil or d:get_field("CanStoreItembox") ~= true then return false, "the game does not let it into the box" end
+    if bd == nil or bd:call("isCanAddItem(System.String, System.Int32)", id, num) ~= true then return false, "the box has no room for it" end
+    local gun, g = s.item:call("get_WeaponGun"), nil
+    if gun ~= nil then g = gun:call("getWeaponGunSaveData()") if g == nil then return false, "its ammo can not be read" end end
+    local want = X.gun_text({ get_field = function() return g end })
+    local was, was_n = R.of(id), #R.entries()
+    if was == nil or was_n >= 199 then return false, "the box can not be read whole" end -- (list_elements reads 200 entries: what lies behind them could not be checked)
+    pcall(tracer.crumb, "ibox", "bag to box: " .. id)
+    local oka, a = pcall(function() return bd:call("addItem(System.String, System.Int32, app.WeaponGun.WeaponGunSaveData)", id, num, g) end)
+    pcall(tracer.crumb, "clean", "bag to box: added")
+    local l = R.entries()
+    local fits = oka and a == true and R.of(id) == was + num
+    if fits and g ~= nil then fits = #l == was_n + 1 and l[#l]:get_field("ItemDataID") == id and X.gun_text(l[#l]) == want end
+    if not fits then
+        if R.take_back(id, g ~= nil, was, was_n) then return false, "the box did not take it as it is" end
+        return false, "the box took it wrongly and could not be put right", "stop"
+    end
+    pcall(tracer.crumb, "ibox", "bag to box: out of the bag " .. id)
+    local okr, err = pcall(function() s.item:call("reduceNum(System.Int32, via.GameObject)", num, player_object()) end)
+    pcall(tracer.crumb, "clean", "bag to box: taken")
+    local left, bag = nil, nil
+    pcall(function() bag = R.stacks() end)
+    if bag == nil then return false, "it is in the box, the bag can not be read any more", "stop" end -- (not taken out of the box again: rather twice than gone)
+    for _, e in ipairs(bag) do if e.addr == s.addr then left = e.num or num end end
+    if left == nil or left == 0 then
+        if left == 0 then return true, "an empty place is left in the bag", "stop" end
+        return true
+    end
+    if left == num and R.take_back(id, g ~= nil, was, was_n) then return false, "the bag did not give it: " .. tostring(okr and "no error" or err):sub(1, 60), "stop" end
+    return false, "it may be in the bag AND in the box now", "stop"
+end
+function R.why_not(now) -- why it can not be now, or nil
+    if CFG.busy and CFG.busy.busy then return "loading" end
+    if CFG.jackdo.flag(R.FLAG) ~= true then return "its scene has not begun here" end
+    if not R.inside(state.local_pos) then return "I am not in the room" end
+    if CFG.stuck.i_am_down() or CFG.dw.state_code() ~= 0 then return "I am down" end
+    if CFG.menu and CFG.menu.open then return "a menu is open" end
+    if X.open or X.at_box(now) or #X.pending > 0 then return "the item box is in use" end
+    local g = CFG.guard and CFG.guard.why(now)
+    if g then return g end
+    local p = player_object()
+    if p == nil then return "no player" end
+    local gea = p:call("getComponent(System.Type)", sdk.typeof("app.GameEventActionController"))
+    if gea ~= nil and gea:call("get_isPlay") == true then return "my player is in a move of its own" end
+    local po, me = p:call("getComponent(System.Type)", sdk.typeof("app.PlayerOrder")), p:call("getComponent(System.Type)", sdk.typeof("app.PlayerMelee"))
+    if po ~= nil and po:call("get_isPlayerNoneOperatable") == true then return "my player is held" end
+    if me ~= nil and CFG.aimfix.aim_ids()[math.floor(tonumber(me:call("get_actionID")) or -1)] then return "I am aiming" end -- (a hand emptied in an aim never comes out of it: CFG.aimfix)
+    return nil
+end
+function R.go(now) -- in the game's own turn, everything at once: no menu, load or save can come between
+    if R.done or not R.due or R.why_not(now) then return end
+    local list, before = R.stacks(), X.count()
+    if list == nil or before == nil then return end
+    R.done, R.due = true, nil
+    local moved = 0
+    X.say_turn(true, now) -- (nobody opens the box until my change is told)
+    for _, s in ipairs(list) do
+        local ok, yes, why, stop = pcall(R.move, s)
+        if not ok then yes, why, stop = false, "error: " .. tostring(yes):sub(1, 80), "stop" end
+        if yes then moved = moved + 1 end
+        if why then
+            R.kept[#R.kept + 1] = string.format("%s x%s: %s", tostring(s.id), tostring(s.num), why)
+            if #R.kept > 30 then table.remove(R.kept, 1) end
+            if not yes then R.n.kept = R.n.kept + 1 end
+            R.note(R.kept[#R.kept])
+        end
+        if stop then break end
+    end
+    R.n.moved = R.n.moved + moved
+    X.tell_change(before, now)
+    X.say_turn(false, now)
+    R.note(string.format("%d of the %d things in my bag are in the item box now", moved, #list))
+    if moved > 0 and CFG.bal and CFG.bal.shown then
+        CFG.bal.shown[#CFG.bal.shown + 1] = { text = "Your items are in the item box. Take them back at any item box after this room.", till = now + R.SAY_S }
+    end
+end
+function R.tick(now)
+    local busy = CFG.busy ~= nil and CFG.busy.busy == true
+    if busy and not R.was_busy then R.forget() end -- (a load: the bag and the box are the save's again; what is heard while it runs is kept)
+    R.was_busy = busy
+    if busy or now - R.at < 0.2 then return end
+    R.at = now
+    local f = CFG.jackdo.flag(R.FLAG)
+    if f == true and R.flag == false then R.began, R.told_at = now, nil end
+    if f ~= nil then R.flag = f end
+    if R.began and now - R.began <= R.TELL_S and peer_present(now) and now - (R.told_at or -100) >= R.AGAIN_S and not R.due and not R.done and R.inside(state.local_pos) then
+        if R.empty == nil then -- (asked once: a candle picked up a moment later does not count)
+            local ok, e = pcall(function() return select(2, X.data()):call("isItemEmpty") end)
+            if ok and type(e) == "boolean" then R.empty = e end
+        end
+        if R.empty == true then
+            R.told_at, R.n.told = now, R.n.told + 1
+            net_send(X.MSG, "e|1")
+        end
+    end
+    if not R.due then return end
+    if R.bag == nil then
+        local l = R.stacks()
+        if l then R.bag = {} for _, s in ipairs(l) do if s.id then R.bag[s.id] = true end end end
+    end
+    if f ~= true and now - R.due > 5 or CFG.jackdo.flag(R.OVER) == true then R.due = nil R.note("the room is over (or was never begun here): my bag is left alone") return end
+    if now - (R.tried or -100) < R.TRY_S then return end
+    R.tried = now
+    if R.inside(state.local_pos) then R.free_at = R.free_at or now end
+    local why = R.why_not(now)
+    if R.free_at and now - R.free_at > R.LIMIT_S then R.due, R.done = nil, true R.note("given up: " .. tostring(why or "the bag could not be read")) return end
+    if why == nil then CFG.marg.jobs[#CFG.marg.jobs + 1] = function() R.go(os.clock()) end end
+end
 function X.report()
     return { about = "12.65: the shared item box: the difference of my box between opening and shutting is told; the other game applies it with the game's own calls when its box is shut. Not verified in the real game.",
         turn = { counts = X.turn, now = X.wait_why(os.clock()), closers = X.closers() }, -- (13.136)
+        birthday_room = { counts = R.n, stayed_in_the_bag = R.kept, waiting = R.due ~= nil, done = R.done == true, last_error = R.last_error }, -- (13.159)
         on = X.on, open_now = X.open, waiting = #X.pending, id_field = X.id_field, count_field = X.num_field, add_with = X.add_how, remove_with = X.remove_how, counts = X.n, last = X.last, log = X.log }
 end
 end -- do
