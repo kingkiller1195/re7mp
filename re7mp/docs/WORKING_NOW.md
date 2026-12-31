@@ -4,15 +4,14 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude H | 31 Dec | First person models in VR, VR frame cost: `re7mp.lua`, `addons/vr.lua`; then alpha 105 (the owner said to release it) | 13.162, alpha 105 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
-### 31 Dec, Claude H: 13.161 pushed, NOT released: garage (car's place, forced seat, Jack, shutter), 21, VR. NOT RUN IN A GAME. START HERE
-- HANDOFF_NOTES, 13.161. **Next:** two copies when RE7 is closed: the garage (get in, get out, the other one gets in, Retry), then 21 for more than 2 minutes; then alpha 105 on the owner's word.
-- Next free: 13.162, alpha 105 (ask), launcher message 65015. Script message kinds: 101, 103, 104 are free.
+### 31 Dec, Claude H: 13.162 = v0.13 alpha 105, with 13.161 (the owner said to release it and playtests it): garage, 21, VR. NOT RUN IN A GAME. START HERE
+- HANDOFF_NOTES, 13.162 and 13.161, with what to read in the next reports. **Next:** the owner's report on alpha 105, of BOTH players; then the four trump cards of 21 and the table's controls in VR.
+- Next free: 13.163, alpha 106 (ask), launcher message 65015. Script message kinds: 101, 103, 104 are free.
 
 ### 31 Dec, Claude H: 13.160 = v0.13 alpha 104, with 13.159: the crash at the title with a headset. START HERE
 - HANDOFF_NOTES, 13.160. Next free: 13.161, alpha 105 (ask), launcher message 65015. Script message kinds: 102 is the hatch; 101, 103, 104 are free.

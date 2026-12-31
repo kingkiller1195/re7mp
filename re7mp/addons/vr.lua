@@ -1010,6 +1010,10 @@ end
 function V.frame()
     if not V.on then return end
     local now = os.clock()
+    -- (13.162) once a turn of the game: REFramework shows more than one picture a turn with a headset (see CFG.turn in re7mp.lua)
+    local T = CFG.turn
+    if T and T.hooked and V.turn == T.n and now - (V.turn_at or -100) < 0.05 then V.n.pictures = (V.n.pictures or 0) + 1 return end
+    V.turn, V.turn_at = T and T.n, now
     V.blink_tick(now)
     V.look_awake(now)
     if V.s.cur or #V.s.q > 0 then V.sub_tick(now, not V.headset()) end

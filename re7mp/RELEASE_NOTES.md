@@ -2,6 +2,37 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 105
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 105.
+
+**These fixes have NOT been played yet.** They come from a report of alpha 104. Please test, and send a report from **both** players while you are still connected.
+
+**The garage**
+
+- Fixed: **the car stood still in the other game** while somebody drove it. Alpha 104 broke this.
+- Fixed: when your friend got in, you could be put in the seat as well, with no way out. If it ever happens again, you are let out at once.
+- Fixed: Jack could stand still for good after somebody got in and out of the car again.
+- **The shutter** stays open for both when one presses the switch.
+
+**21**
+
+- Fixed: you were pushed out of your seat every two minutes.
+- The game's own man no longer gets or plays trump cards of his own.
+
+**Questions**
+
+- **Hold A for yes, B for no**, on a controller and in VR: tapes, Lucas's TV, skipping films and scenes. Y and N work as before.
+
+**VR**
+
+- **Your own hands and body are those of the character you play as**, in the headset too. If the hands do not sit on yours, you are Ethan again on your own screen.
+- The mod does about half the work it did in VR, and fewer short hitches are expected, also without a headset.
+- Questions are shown as subtitles in the headset, and so is a boss's health, every 10 %. The small bars over enemies can not be shown there.
+- The liquid of a healing item should show on a VR player's hand.
+
+**Still open:** trump cards of your own that go off by themselves after you stay, the finger machine that disappears, and the controls at the 21 table in VR.
+
 ## v0.13 alpha 104
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 104.
