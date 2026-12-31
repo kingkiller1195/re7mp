@@ -21,7 +21,10 @@ One short section per release, newest first, written for players. The heading is
 - Grandma leaves the dinner table for both.
 - Jack should appear in the hallway, break the table and come through the wall also when the second player sets it off.
 - **The hatch** opens for both, from above and from below.
-- You can no longer walk through your friend's car while it stands still.
+- When the second player sets off the wall, **it knocks them back**, as it does when you are alone.
+- **The dog heads are one for both**: found by one, both have it; placed once.
+- **The garage shutter** opens for both when one presses the switch. Nobody is moved or made to press it any more.
+- **Your friend's car hurts and pushes you** when it hits you at speed. You can no longer walk through it while it stands still.
 - Scissors Jack should hurt the second player.
 
 **Old House**
@@ -36,7 +39,7 @@ One short section per release, newest first, written for players. The heading is
 - **Happy birthday room (Ethan):** when one of you goes in with an empty inventory, the other player's items are put into the item box. Take them back at any item box after the room. **Please check that nothing is missing or there twice.**
 - The birthday song plays for both. Whoever is far away is brought to the cake. The winding key disappears sooner.
 
-**Please try first:** the birthday room, Jack's table and wall, the hatch, Mia at the gate. The Nightmare fixes of alpha 103 still need a test too.
+**Please try first:** the birthday room, Jack's table and wall, the hatch, the dog heads, the garage from the shutter to the car, Mia at the gate. The Nightmare fixes of alpha 103 still need a test too.
 
 ## v0.13 alpha 103
 

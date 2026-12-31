@@ -10,7 +10,7 @@ Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, to
 ## Unfinished
 
 ### 31 Dec, Claude H: 13.159 = v0.13 alpha 104 (the owner said to release it): the bug list, chapters 1 to 4. NOT RUN IN A GAME. START HERE
-- HANDOFF_NOTES, 13.159. **Next:** the owner's and the testers' reports on alphas 103 and 104; in work on `work-bl2`: dog heads shared, the shutter without a force, the joiner knocked back at the wall, a friend's car pushes and hurts; then chapters 5, 6 and General.
+- HANDOFF_NOTES, 13.159. **Next:** the owner's and the testers' reports on alphas 103 and 104; then chapters 5, 6 and General.
 - Next free: 13.160, alpha 105 (ask), launcher message 65015. Script message kinds: 102 is the hatch; 101, 103, 104 are free.
 
 ### 31 Dec, Claude H: 13.158 = v0.13 alpha 103 (the owner said to release it): Nightmare for two. NOT RUN IN A GAME. START HERE
