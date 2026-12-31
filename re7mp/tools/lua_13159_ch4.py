@@ -88,7 +88,7 @@ L = LuaRuntime(); L.execute(BASE + ''' X = { MSG = 37, n = {}, guns = {}, pendin
  state.local_pos = { x = 50.8, y = -0.6, z = 23.1 } function step(s) for _ = 1, (s or 1) * 4 do NOW = NOW + 0.25 X.room.tick(NOW) run() end end''')
 L.execute(cut("function X.tell_change(before, now)", "-- (13.159, 31 Dec, READ, not seen in a report) A CHANGE")); L.execute(room)
 def fresh(extra=""):
-    L.execute("BAG, BOX, SENT, LOG, TURNS, MAX, STORE, WEIRD, STUCK, HAND, GUARD, DOWN, AT, ACT = {}, {}, {}, {}, {}, 99, {}, nil, nil, nil, nil, nil, nil, 0 X.pending, CFG.menu, CFG.bal.shown, CFG.marg.jobs, X.room.kept = {}, {}, {}, {}, {} X.room.forget() "
+    L.execute("BAG, BOX, SENT, LOG, TURNS, MAX, STORE, WEIRD, STUCK, HAND, GUARD, DOWN, AT, ACT = {}, {}, {}, {}, {}, 99, {}, nil, nil, nil, nil, nil, nil, 0 X.pending, CFG.menu, CFG.bal.shown, CFG.marg.jobs, X.room.kept = {}, {}, {}, {}, {} X.room.forget() X.room.again, X.room.put, X.room.back = nil, nil, nil "
               "FL = { c03_4_Main_LucasEventStart = false } state.local_pos.x = 50.8 put('Herb', 3) put('gunA', 1, gun('old')) step() item('Herb', 2) G = item('gunA', 1, '1/75*2') item('Ammo', 10) item('Key', 1) " + extra + " ALL = all()")
 GO = "X.room.heard(NOW) FL.c03_4_Main_LucasEventStart = true "
 fresh(); L.execute(GO + "HAND = 'w' .. G.get_address() step()")
@@ -107,9 +107,9 @@ fresh(); L.execute(GO + "GUARD = 'a cutscene is playing' step(3) item('Balloon',
 for name, on, off in (("a scene", "GUARD = 'x'", "GUARD = nil"), ("a menu", "CFG.menu.open = true", "CFG.menu.open = nil"), ("down", "DOWN = true", "DOWN = nil"), ("somebody at the box", "AT = 1", "AT = nil"), ("aiming", "ACT = 7", "ACT = 0"), ("still outside", "state.local_pos.x = 55.5", "state.local_pos.x = 50"), ("their change waits", "X.pending[1] = {}", "X.pending[1] = nil")):
     fresh(); L.execute(GO + on + " step(20)"); a = L.eval("#BAG == 4"); L.execute(off + " step()"); ok(a and L.eval("#BAG == 0"), name + ": waited, then done")
 fresh(); L.execute(GO + "GUARD = 'x' step(130) GUARD = nil step(5)"); ok(L.eval("#BAG") == 4, "120 s in the room and never free: left alone")
-fresh(); L.execute(GO + "GUARD = 'x' step(2) CFG.busy.busy = true step(3) CFG.busy.busy = nil GUARD = nil step(5)"); ok(L.eval("#BAG") == 4, "a load in the middle: forgotten")
+fresh(); L.execute(GO + "GUARD = 'x' step(2) CFG.busy.busy = true step(3) CFG.busy.busy = nil GUARD = nil step(5)"); ok(L.eval("#BAG") == 0, "a load in the middle, the room still on: done after it (13.179; was forgotten)")
 fresh(); L.execute(GO + "NOW = NOW + 1 X.room.tick(NOW) CFG.busy.busy = true run() CFG.busy.busy = nil"); ok(L.eval("#BAG") == 4, "a load between the look and the move: nothing is touched")
-fresh(); L.execute("X.room.heard(NOW) step(8)"); ok(L.eval("#BAG == 4 and X.room.due == nil"), "the room was never begun here: left alone")
+fresh(); L.execute("X.room.heard(NOW) step(62)"); ok(L.eval("#BAG == 4 and X.room.due == nil"), "the room was never begun here: left alone")
 fresh("BAG = {}"); L.execute("FL.c03_4_Main_LucasEventStart = true step(10)"); ok(L.eval("#SENT == 3 and SENT[1]") == "e|1", "an empty bag as the scene begins: told, three times in 4 s")
 fresh(); L.execute("FL.c03_4_Main_LucasEventStart = true step(10)"); ok(L.eval("#SENT") == 0, "a full bag: not told")
 fresh("BAG = {} X.room.forget() FL.c03_4_Main_LucasEventStart = true"); L.execute("step(10)"); ok(L.eval("#SENT") == 0, "a save from inside the room: not told")

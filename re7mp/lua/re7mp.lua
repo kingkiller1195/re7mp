@@ -18064,9 +18064,13 @@ function FG.snap_end(zid, now)
     if not sn or sn.id ~= zid then FG.event("the host's flag list ended without its start: nothing switched off") return end
     if not FG.MASTER or state.role ~= "join" or sn.why ~= "load" then FG.event("the host's flag list is complete (" .. tostring(sn.why) .. ")", true) return end
     local offs, kept = {}, {}
+    -- (13.179, 31 Dec) THE LIST IS AS OLD AS ITS START. PROVEN by the pair of 31 Dec 05:23 (13.162): the joiner started the birthday room at 04:32:12 (c03_4_Main_LucasEventStart came on in both games), the host's list, begun
+    -- before that, ended at 04:33:01, and the joiner switched the flag off: "the host's save does not have it". A list of 220 flags is under way for most of a minute, and 20 s were counted from its END. What came on here
+    -- since OWN_KEEP_S before the list began stays: a flag lost like that is lost in the joiner's next save.
+    local since = math.min(now, sn.at or now) - FG.OWN_KEEP_S - FG.CATCHUP_DELAY
     for _, nm in ipairs(FG.order) do
         local e = FG.vars[nm]
-        if e and not e.bad and e.val == true and not sn.on[nm] and FG.allowed_name(nm) and FG.allowed_set(e.set) and now - (FG.own_at[nm] or -1e9) > FG.OWN_KEEP_S then
+        if e and not e.bad and e.val == true and not sn.on[nm] and FG.allowed_name(nm) and FG.allowed_set(e.set) and math.max(FG.own_at[nm] or -1e9, FG.heard[nm] or -1e9) < since then
             if FG.passed_here(nm) then kept[#kept + 1] = nm else offs[#offs + 1] = nm end -- (13.118) see FG.STEPS
         end
     end
@@ -49124,10 +49128,10 @@ end
 -- (13.135, 29 Dec, READ, not seen in a report) A message holds 180 letters and what is over them is cut off without a word: with about nine kinds of item changed in one visit to the box (four with a
 -- weapon and its gun data) the last ones never reached the other box, or came with half their number ("+10" as "+1"). As many messages as it takes now.
 X.ROOM = 165
-function X.tell(parts, now)
+function X.tell(parts, now, head)
     local i, u = 1, math.floor(now * 1000)
     while i <= #parts do
-        local text = "b|" .. parts[i]
+        local text = (head or "b|") .. parts[i]
         i = i + 1
         while i <= #parts and #text + 1 + #parts[i] <= X.ROOM do text, i = text .. ";" .. parts[i], i + 1 end
         -- (13.86) with a number of its own: re7mp.exe takes the same words twice within 2 s for an echo when it passes them on to players 3 and 4 (two players each putting one herb in)
@@ -49204,9 +49208,74 @@ function X.tell_change(before, now) -- what is different in my box since <before
     for id, n in pairs(before) do if after[id] == nil then parts[#parts + 1] = string.format("%s:%+d", id, -n) end end
     if #parts > 0 and peer_present(now) then
         table.sort(parts)
+        X.keep_book(before, after, now) -- (13.179)
         X.tell(parts, now)
         X.note("my box changed: " .. table.concat(parts, ", ") .. " (told the other player)")
     end
+end
+-- (13.179, 31 Dec, READ, not seen in a report) PUT IN, THEN BACK TO A SAVE FROM BEFORE IT: THE THING WAS THERE TWICE. Each game saves its own box at its own moment. Mine is loaded from before I put something in: it is in
+-- my bag again; theirs was saved after it: it lies in their box too, and they can take it. (That the two boxes differ after a load is SEEN: 31 Dec 05:23, "Magnum -1 ... the box changed by +0" and six more.) So what I told
+-- is kept in a book: how many were in my box before, and how many in my bag. After a load, if the box is back at that number AND the bag holds all of it again, the others are asked to take that much out ("x|<id>:<n>", an
+-- older build ignores it). They do it only if their box holds exactly what it held after my things came in and nobody has touched that kind since. In every other case nothing is done: rather twice than gone.
+X.UNDO_S, X.BACK_S, X.BACK_LIMIT_S, X.book, X.taken = 10, 3, 60, {}, {}
+function X.bag_counts()
+    local l = X.room and X.room.stacks()
+    if not l then return nil end
+    local out = {}
+    for _, s in ipairs(l) do if s.id then out[s.id] = (out[s.id] or 0) + (s.num or 1) end end
+    return out
+end
+function X.keep_book(before, after, now)
+    local ids = {}
+    for id in pairs(before) do ids[id] = true end
+    for id in pairs(after) do ids[id] = true end
+    for id in pairs(ids) do
+        local d = (after[id] or 0) - (before[id] or 0)
+        if d ~= 0 then
+            local b = X.book[id]
+            if not b or b.undone or b.now ~= (before[id] or 0) then b = X.bag_was and { was = before[id] or 0, bag = X.bag_was[id] or 0, d = 0 } or nil end
+            if b then b.d, b.now, b.at = b.d + d, after[id] or 0, now end
+            X.book[id], X.taken[id] = b, nil -- (what they put in is mixed with mine now: never taken out for them)
+        end
+    end
+end
+function X.took(id, was, is) -- a change of theirs went into my box
+    local t = X.taken[id]
+    if not t or t.now ~= was then t = { d = 0 } end
+    t.d, t.now = t.d + is - was, is
+    X.taken[id], X.book[id] = t, nil -- (and mine is mixed with theirs)
+end
+function X.look_back(now) -- my own load is over. true = done
+    local R, parts = X.room, {}
+    if next(X.book) == nil and not R.put then return true end
+    local c, bag = X.count(), X.bag_counts()
+    if not c or not bag then return false end
+    if R.put then
+        for id, p in pairs(R.put) do if (c[id] or 0) == p.was and p.bag > 0 and (bag[id] or 0) >= p.bag then R.back = true end end
+    end
+    if next(X.book) == nil then return true end
+    if not peer_present(now) then return false end
+    for id, b in pairs(X.book) do
+        if not b.undone and b.d > 0 and b.now ~= b.was and (c[id] or 0) == b.was and (bag[id] or 0) >= b.bag and b.bag >= b.d then
+            b.undone = true
+            parts[#parts + 1] = string.format("%s:%d", id, b.d)
+        end
+    end
+    if #parts > 0 then
+        table.sort(parts)
+        X.n.asked_back = (X.n.asked_back or 0) + #parts
+        X.tell(parts, now, "x|")
+        X.note("my save is from before I put these in, they are in my bag again: the other player's box gives them up: " .. table.concat(parts, ", "))
+    end
+    return true
+end
+function X.undo_one(p)
+    local c, t = X.count(), X.taken[p.id]
+    if c and t and t.d == p.d and t.now == (c[p.id] or 0) and t.now >= p.d then
+        X.apply_one(p.id, -p.d)
+        X.taken[p.id] = nil
+        X.n.given_back = (X.n.given_back or 0) + 1
+    else X.note(string.format("%s x%d is in the other player's bag again: my box is not as it was after it came, left alone", p.id, p.d)) end
 end
 -- (13.159, 31 Dec, READ, not seen in a report) A CHANGE FROM BEFORE A LOAD OF BOTH IS NOT PUT INTO THE LOADED BOX. What waits here (a scene, a menu) lived over a shared Retry: their bag and box went back to the save, and my
 -- loaded box still got what they had put in before it: the item twice. The rule of items.after_load: gone if both loaded after it came; kept if only I loaded.
@@ -49225,6 +49294,13 @@ function X.update(now)
     end
     if not X.on or now - X.at < X.EVERY then return end
     X.at = now
+    if CFG.busy and CFG.busy.busy then X.back_at = now + X.BACK_S -- (13.179) see X.look_back
+    elseif X.back_at and now >= X.back_at and not X.open and now >= (X.back_try or 0) then
+        X.back_try = now + 0.5
+        local okb, done = pcall(X.look_back, now)
+        if not okb then X.back_error = tostring(done):sub(1, 140) end
+        if not okb or done or now - X.back_at > X.BACK_LIMIT_S then X.back_at = nil end
+    end
     local open = X.box_open()
     if open == nil then return end
     if open and X.open and peer_present(now) and now - (X.turn.at or -100) >= X.TURN_BEAT_S then X.say_turn(true, now) end
@@ -49234,6 +49310,7 @@ function X.update(now)
             X.second = X.knew
             if peer_present(now) then X.say_turn(true, now) end
             X.before = X.count()
+            local okb, bag = pcall(X.bag_counts) X.bag_was = okb and bag or nil -- (13.179)
             if not X.before then X.n.unreadable = X.n.unreadable + 1 end
         elseif X.open == true and X.before then
             X.tell_change(X.before, now)
@@ -49251,9 +49328,11 @@ function X.update(now)
         if CFG.guard and CFG.guard.why and CFG.guard.why(now) then return end
         local done = 0
         while #X.pending > 0 and done < X.APPLY_MAX do
+            if X.pending[1].later and now < X.pending[1].later then break end -- (13.179)
             local p = table.remove(X.pending, 1)
             done = done + 1
             if now - p.at > X.PENDING_S then X.n.gave_up = X.n.gave_up + 1
+            elseif p.undo then pcall(X.undo_one, p) -- (13.179)
             else pcall(X.apply_one, p.id, p.d, p.gun) end
         end
     end
@@ -49330,7 +49409,7 @@ function X.apply_one(id, d, gun)
         if not ok then X.n.errors = X.n.errors + 1 return X.note(string.format("the game refused %s %+d: %s", id, d, tostring(err):sub(1, 80))) end
         local after = X.count() or {}
         local got = (after[id] or 0) - (before[id] or 0)
-        if got == d then X.n.verified = X.n.verified + 1 else X.n.not_verified = X.n.not_verified + 1 end
+        if got == d then X.n.verified = X.n.verified + 1 X.took(id, before[id] or 0, after[id] or 0) else X.n.not_verified = X.n.not_verified + 1 end
         return X.note(string.format("%s %+d from the other player's box, with its gun data (%s): %s", id, d, gun, got == d and "done" or ("the box changed by " .. got)))
     end
     if d > 0 then
@@ -49362,13 +49441,18 @@ function X.apply_one(id, d, gun)
     if not ok then X.n.errors = X.n.errors + 1 return X.note(string.format("the game refused %s %+d: %s", id, d, tostring(err):sub(1, 80))) end
     local after = X.count() or {}
     local got = (after[id] or 0) - (before[id] or 0)
-    if got == d then X.n.verified = X.n.verified + 1 X.note(string.format("%s %+d from the other player's box: done", id, d))
+    if got == d then X.n.verified = X.n.verified + 1 X.took(id, before[id] or 0, after[id] or 0) X.note(string.format("%s %+d from the other player's box: done", id, d))
     else X.n.not_verified = X.n.not_verified + 1 X.note(string.format("%s %+d from the other player's box: the box changed by %+d", id, d, got)) end
 end
 function X.receive(payload)
     local r, on, knew = tostring(payload):match("^w|(%d+)|([01])|([01])") -- (13.136)
     if r then if X.on then X.hear_turn(tonumber(r), on, knew, os.clock()) end return end
     if X.on and X.room and tostring(payload):find("^e|") then return X.room.heard(os.clock()) end -- (13.159)
+    local back = tostring(payload):match("^x|(.+)$") -- (13.179) (a moment later: my own load of the same Retry may still be to come)
+    if back and X.on then
+        for id, n in back:gmatch("([%w_]+):(%d+)") do if #X.pending < 200 then X.pending[#X.pending + 1] = { id = id, d = tonumber(n), undo = true, at = os.clock(), later = os.clock() + X.UNDO_S } end end
+        return
+    end
     local body = tostring(payload):match("^b|(.+)$")
     if not body or not X.on then return end
     X.n.heard = X.n.heard + 1
@@ -49389,7 +49473,7 @@ net_on(X.MSG, function(payload) pcall(X.receive, payload) end)
 -- of the game's turns, but each is looked at: the box must have room, must then hold exactly that much more (a weapon: the same ammo), and only then the bag gives it. Else it stays in the bag and is written down.
 -- CheckInventoryEmpty (the door's question) leaves nothing out: it only asks whether the list is empty. What the box may not hold stays, and so does what belongs to the puzzle or was not in the bag as I came.
 -- GETTING IT BACK: by hand, as alone. The room behind the blown wall (LeftArea1FMonitorroom, Lucas's second TV) has an item box; so have the trap room and the boathouse. NOT TRIED in a game.
-X.room = { FLAG = "c03_4_Main_LucasEventStart", OVER = "c03_4_Main_CakeBomb_DoorOpen", IN = { 36, 52.9, 18, 34 }, TELL_S = 4, AGAIN_S = 2, TRY_S = 0.5, LIMIT_S = 120, SAY_S = 9, at = -100, n = { told = 0, heard = 0, moved = 0, kept = 0 }, kept = {},
+X.room = { FLAG = "c03_4_Main_LucasEventStart", OVER = "c03_4_Main_CakeBomb_DoorOpen", IN = { 36, 52.9, 18, 34 }, TELL_S = 4, AGAIN_S = 2, TRY_S = 0.5, LIMIT_S = 120, FLAG_S = 60, SAY_S = 9, at = -100, n = { told = 0, heard = 0, moved = 0, kept = 0 }, kept = {},
     LEAVE = { candle = true, candlelighted = true, balloonbomb = true, springcoil = true, skinnydoll = true, screwfinger = true, quill = true, valve = true, timebomb = true } }
 local R = X.room
 function R.note(text) X.note("birthday room: " .. text) end
@@ -49471,6 +49555,7 @@ function R.why_not(now) -- why it can not be now, or nil
     if CFG.stuck.i_am_down() or CFG.dw.state_code() ~= 0 then return "I am down" end
     if CFG.menu and CFG.menu.open then return "a menu is open" end
     if X.open or X.at_box(now) or #X.pending > 0 then return "the item box is in use" end
+    if X.back_at then return "the box is looked at after a load" end -- (13.179)
     local g = CFG.guard and CFG.guard.why(now)
     if g then return g end
     local p = player_object()
@@ -49488,6 +49573,9 @@ function R.go(now) -- in the game's own turn, everything at once: no menu, load 
     if list == nil or before == nil then return end
     R.done, R.due = true, nil
     local moved = 0
+    X.bag_was, R.put = {}, {} -- (13.179) see X.look_back
+    for _, s in ipairs(list) do if s.id then X.bag_was[s.id] = (X.bag_was[s.id] or 0) + (s.num or 1) end end
+    for id, n in pairs(X.bag_was) do if not R.LEAVE[(id:lower():gsub("[^%w]", ""))] and (not R.bag or R.bag[id]) then R.put[id] = { was = before[id] or 0, bag = n } end end
     X.say_turn(true, now) -- (nobody opens the box until my change is told)
     for _, s in ipairs(list) do
         local ok, yes, why, stop = pcall(R.move, s)
@@ -49511,7 +49599,13 @@ function R.go(now) -- in the game's own turn, everything at once: no menu, load 
 end
 function R.tick(now)
     local busy = CFG.busy ~= nil and CFG.busy.busy == true
-    if busy and not R.was_busy then R.forget() end -- (a load: the bag and the box are the save's again; what is heard while it runs is kept)
+    if busy and not R.was_busy then -- (a load: the bag and the box are the save's again; what is heard while it runs is kept)
+        -- (13.179, READ, not seen in a report) A RETRY INSIDE THE ROOM GAVE THE BAG BACK FOR GOOD: the scene does not come again, so nobody says "e|" again. Remembered: was it still to be done, or done and undone by the save.
+        if R.due or R.done then R.again = { due = R.due ~= nil, bag = R.bag } end
+        R.back = nil
+        R.forget()
+    end
+    if not busy and R.was_busy then R.loaded_at = now end
     R.was_busy = busy
     if busy or now - R.at < 0.2 then return end
     R.at = now
@@ -49528,23 +49622,37 @@ function R.tick(now)
             net_send(X.MSG, "e|1")
         end
     end
+    if R.again and (R.due or R.done or now - (R.loaded_at or now) > R.FLAG_S) then R.again = nil end -- (13.179) (told anew, or another part of the story)
+    if R.again and not X.back_at then
+        if not (R.again.due or R.back) then R.again = nil
+        elseif f == true then
+            if CFG.jackdo.flag(R.OVER) ~= true then
+                R.due, R.bag, R.n.after_load = now, R.again.bag, (R.n.after_load or 0) + 1
+                R.note("a load gave me my bag back in the middle of the room: into the item box again")
+            end
+            R.again = nil
+        end
+    end
     if not R.due then return end
     if R.bag == nil then
         local l = R.stacks()
         if l then R.bag = {} for _, s in ipairs(l) do if s.id then R.bag[s.id] = true end end end
     end
-    if f ~= true and now - R.due > 5 or CFG.jackdo.flag(R.OVER) == true then R.due = nil R.note("the room is over (or was never begun here): my bag is left alone") return end
+    -- (13.179, READ) FLAG_S, not 5 s: the flag comes from them and waits for a quiet moment here (a menu, 12 s after a load), and until then the word was thrown away and the bag stayed full
+    if f ~= true and now - R.due > R.FLAG_S or CFG.jackdo.flag(R.OVER) == true then R.due = nil R.note("the room is over (or was never begun here): my bag is left alone") return end
     if now - (R.tried or -100) < R.TRY_S then return end
     R.tried = now
     if R.inside(state.local_pos) then R.free_at = R.free_at or now end
     local why = R.why_not(now)
+    R.why = why -- (13.179: for the report)
     if R.free_at and now - R.free_at > R.LIMIT_S then R.due, R.done = nil, true R.note("given up: " .. tostring(why or "the bag could not be read")) return end
     if why == nil then CFG.marg.jobs[#CFG.marg.jobs + 1] = function() R.go(os.clock()) end end
 end
 function X.report()
     return { about = "12.65: the shared item box: the difference of my box between opening and shutting is told; the other game applies it with the game's own calls when its box is shut. Not verified in the real game.",
         turn = { counts = X.turn, now = X.wait_why(os.clock()), closers = X.closers() }, -- (13.136)
-        birthday_room = { counts = R.n, stayed_in_the_bag = R.kept, waiting = R.due ~= nil, done = R.done == true, last_error = R.last_error }, -- (13.159)
+        after_loads = { my_book = X.book, theirs_here = X.taken, last_error = X.back_error }, -- (13.179)
+        birthday_room = { counts = R.n, stayed_in_the_bag = R.kept, waiting = R.due ~= nil and (R.why or true), done = R.done == true, last_error = R.last_error }, -- (13.159)
         on = X.on, open_now = X.open, waiting = #X.pending, id_field = X.id_field, count_field = X.num_field, add_with = X.add_how, remove_with = X.remove_how, counts = X.n, last = X.last, log = X.log }
 end
 end -- do
@@ -53551,6 +53659,10 @@ function A.window_once(r, c, now)
         return ret
     end)
 end
+-- (13.179, 31 Dec, the owner's list: "Marge keeps noticing us for no reason") AN ENEMY THAT IS NOT IN THE LEVEL YET NOTICES NOBODY. PROVEN by the host's file of 30 Dec 14:59, twice (11:48:55.7 and 11:49:53.0): "Em3100
+-- notices the other player: close, 0.0 m, standing, at 0.0 0.0 0.0", "goes for the other player (me 33.6 m, them 0.0 m)", Jack (Em3000) with her. Both stood on the zero point: she was not set down yet, and the other
+-- player's place was not known yet. So she had the joiner for a target before she was in the house. That this is every case the owner saw is NOT proven. A place of exactly 0, 0, 0 is no place, for either.
+function A.unplaced(p) return p ~= nil and math.abs(p.x or 1) < 0.01 and math.abs(p.y or 0) < 0.01 and math.abs(p.z or 1) < 0.01 end
 -- can the enemy r at p notice a player whose eyes are at q? speed: how fast that player moves (nil = not known)
 -- low: (13.20) that player crouches, against Marguerite: solid cover between them hides them also within FEEL_M, unless they run
 A.eye = { n = { blocked = 0, clear = 0, errors = 0 } }
@@ -55186,7 +55298,7 @@ function A.update(now)
     end
     local T = CFG.tgt
     local lp, rp = T.positions()
-    if not lp or not rp then A.status = "no position of one of the players yet" return end
+    if not lp or not rp or A.unplaced(rp) then A.status = "no position of one of the players yet" return end
     if not A.place(rp) then A.status = "no stand-in object: " .. tostring(A.last_error) return end
     A.n.passes = A.n.passes + 1
     do -- (12.154) how fast the other player moves: running is heard
@@ -55222,7 +55334,8 @@ function A.update(now)
             end
         end
         local okp, p = pcall(function() return r.xf:call("get_Position") end)
-        if okp and p and r.name then
+        if okp and p and r.name and A.unplaced(p) then A.n.unplaced = (A.n.unplaced or 0) + 1
+        elseif okp and p and r.name then
             local who = A.mp.pick_other(r.name, p, A.pick[r.name], others, now) -- (13.47) the one meant by "them" from here on
             local rp = who.pos
             local dm, dt = T.dist2d(lp, p.x, p.z), T.dist2d(rp, p.x, p.z)
