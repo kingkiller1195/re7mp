@@ -43,7 +43,7 @@ function names_of() return "interactsendfsm" end function dist2d() return D end 
 X.lift_moving, X.force_name, X.is_cut, X.repeat_name, X.scripted_name, X.soft_name = no, no, no, no, no, no
 X.reusable = function() end X.event = function(t) LOG[#LOG + 1] = t end X.count_of = function() return COUNT end X.reach = function() end tracer = { crumb = function() end }
 C = { call = function(_, m) DONE[#DONE + 1] = m if m == "successInteract" then COUNT = COUNT + 1 end end }
-CFG.tp = { go = function() MOVED = true end } READY, PARTS = true, 2
+CFG.tp = { go = function() MOVED = true end, why_not = function() end } READY, PARTS = true, 2
 CFG.anchor = { on = true, buttons = true, n = {}, ready = function() return READY end, retarget = function() POINTED = true return PARTS, "none" end } state.local_pos = { x = 0, z = 0 } player_object = function() return nil end''')
 L.execute(f); L.execute("X.not_there = function() return D > 3 end") # (13.97: lua_1397_ship.py has the place itself)
 def press(key, d=20, setup=""):

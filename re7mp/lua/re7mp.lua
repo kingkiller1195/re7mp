@@ -12478,7 +12478,7 @@ end
 --   * MY game brings her out while the host's is away (each player walks into the triggers himself): she was put back to sleep, unseen and 30 m down. Now my game runs that one itself, with her
 --     AI, until its script takes her away again (15 s, or 2). Only a body that I had put away and my game woke counts: a copy that was merely let go is still taken over by the host's.
 -- NOT TRIED in a game. health.enemy_wake.visions.
-enemy.vision = { own = nil, n = { drawn = 0, own = 0, own_over = 0 } }
+enemy.vision = { own = nil, SCENES = { "c04e35_00", "c04e36_00", "c04e38_00" }, n = { drawn = 0, own = 0, own_over = 0 } }
 function enemy.vision_here(name)
     if not tostring(name):match("^[Ee]m2000") or not enemy.in_ch4() then return false end
     local st = CFG.slow and CFG.slow.story and CFG.slow.story("c04_3_Main")
@@ -12490,6 +12490,22 @@ function enemy.vision_step(root, e, now)
     if not tostring(root.name):match("^[Ee]m2000") then return false end
     if not enemy.vision_here(root.name) or root.go == nil or (CFG.busy and CFG.busy.busy) then V.own = nil return false end
     local addr, up = root.go:get_address(), root.go:call("get_UpdateSelf")
+    -- (13.179, 31 Dec, the owner's list: "Mia memory was invisible when holding Ethan memory") THE SCENE OF A VISION HAS HER. PROVEN by the joiner's log of 30 Dec (13.153): c04e35_00 and c04e36_00 leave the player free to walk, so they do
+    -- not count as "a cutscene is playing"; my Mia was given to the scene for 4.5 s ("an event just started"), then put on the host's again in the middle of it (19:36:09.3: 9 parts switched off, "the host's clip is in bank 0,
+    -- which this copy has not loaded") and put to sleep and hidden when the host's own scene ended first (19:36:14.8; mine ran until 19:36:15.7). While one of these scenes runs in my game she is my game's.
+    for _, id in ipairs(V.SCENES) do
+        if CFG.story and CFG.story.running_here and CFG.story.running_here[id] then
+            local d = enemy.driven[root.name]
+            if d then
+                enemy.let_go(root.name, d, false)
+                enemy.driven[root.name] = nil
+                if CFG.eanim then pcall(CFG.eanim.release, root.name, "the vision's own scene") end
+            end
+            if V.scene ~= id then V.scene = id V.n.scenes = (V.n.scenes or 0) + 1 enemy_note(root.name .. ": the vision's scene " .. id .. " runs here: my game has her until it is over") end
+            return true
+        end
+    end
+    V.scene = nil
     if V.own then
         -- (13.97) the script that brings her runs in both games now (GS.RUN_ON, 40_P0_MiaBorn ...): a moment later the host has her out too, and then she is the host's as always, one Mia for both
         -- (only in the first 3 s: later the host's is another vision of hers, and mine is kept, as before)
@@ -14063,6 +14079,51 @@ function V.giant_hook()
         return sdk.PreHookResult.CALL_ORIGINAL
     end, function(v) return v end)
 end
+-- (13.179, 31 Dec, the owner's list: "Picking up the Albert-01 outside should force for both players") THE PISTOL ON THE GROUND IS PICKED UP BY BOTH. READ in re7.exe (PlayerEventActionManager.processLastBossGetAlbert):
+-- after her hold the scene lays my Ethan down in front of the pistol (an app.InteractWeapon put in event mode), empties his hands and starts a timer of 5 s; the press ends in setInteract, which calls the scene's
+-- own handler ("he has it"); no press in 5 s = he is dead, and with him the fight of both. Each game waited for its own player's press. Now the press is told (kind 74, "W|1": an older build leaves it alone) and the other
+-- game makes the same call, setInteract with its own player, as soon as its own scene has laid the pistol out. Nobody is moved. In the pair of 30 Dec (13.153) both pressed by themselves 0.5 s apart. NOT TRIED in a game.
+V.ALBERT_S = 60
+function V.albert_find() -- my pistol, while my scene waits for the press
+    for _, c in ipairs(CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.InteractWeapon"))) or {}) do
+        if c:call("get_IsEventMode") == true and c:get_field("SetInteractHandler") ~= nil then return c end
+    end
+end
+function V.albert_hook()
+    if V.albert_hooked ~= nil then return end
+    local td = sdk.find_type_definition("app.InteractWeapon")
+    local m = td and td:get_method("setInteract")
+    if not m then V.albert_hooked = false return end
+    V.albert_hooked = pcall(sdk.hook, m, function(args)
+        pcall(function()
+            local G = V.giant
+            if not G or G.albert or V.albert_theirs then return end
+            if sdk.to_managed_object(args[2]):call("get_IsEventMode") == true then G.albert = "mine" end
+        end)
+        return sdk.PreHookResult.CALL_ORIGINAL
+    end, function(v) return v end)
+end
+function V.albert_step(G, now)
+    if G.albert == "mine" and not G.albert_told and peer_present(now) then
+        G.albert_told = true
+        net_send(V.MSG, "W|1")
+        V.note("I picked the pistol up: told")
+    end
+    local at = V.albert_at
+    if not at or G.albert or now - (G.albert_look or -100) < 0.2 then return end
+    if now - at > V.ALBERT_S or at < G.since then V.albert_at = nil return end
+    G.albert_look = now
+    local c = V.albert_find()
+    if c == nil then return end
+    G.albert, V.albert_at = "theirs", nil
+    CFG.marg.jobs[#CFG.marg.jobs + 1] = function()
+        V.albert_theirs = true
+        local ok, err = pcall(function() c:call("setInteract(via.GameObject)", player_object()) end)
+        V.albert_theirs = false
+        V.n.albert = (V.n.albert or 0) + 1
+        V.note("the other player picked the pistol up: mine is picked up too" .. (ok and "" or " (REFUSED: " .. tostring(err):sub(1, 80) .. ")"))
+    end
+end
 function V.giant_find()
     local scene = scene_object()
     local arr = scene and scene:call("findComponents(System.Type)", sdk.typeof("app.Em8940ActionController"))
@@ -14087,13 +14148,16 @@ function V.giant_step(now)
         end
         if not V.giant or V.giant.addr ~= c:get_address() then
             V.giant = { ac = c, addr = c:get_address(), hang = false, hold = 0, dmg = 0, mine = 0, round = 600, need = 1200, face = tonumber(c:get_field("AlbertDamageCount")) or 0, face_mine = 0 }
+            V.giant.since = now
             V.arms, V.gt = {}, nil
             V.giant_hook()
+            pcall(V.albert_hook) -- (13.179)
             V.note("the giant is here")
         end
     end
     local G = V.giant
     if not G then return end
+    pcall(V.albert_step, G, now) -- (13.179)
     local ac, changed = G.ac, false
     local hang = ac:get_field("IsHangingUp") == true
     local dmg, in_round = V.hold_progress(G)
@@ -14252,6 +14316,7 @@ function V.hurt(b, amount, key)
     end
 end
 net_on(V.MSG, function(p)
+    if p == "W|1" then V.albert_at = os.clock() V.n.heard = V.n.heard + 1 return end -- (13.179) the pistol
     local h, d, f, m = tostring(p):match("^G|(%d+)|([%d%.]+)|(%d+)|(%d+)$")
     if h then -- the giant
         V.n.heard = V.n.heard + 1
@@ -20091,6 +20156,126 @@ function X.cage_tick(now)
         end
     end
 end
+-- (13.179, 31 Dec, the owner's list: "Elevator door opening button does not sync consistently", "Elevator should teleport when pressing floor button") FIVE FAULTS, the first three PROVEN by the pair of 30 Dec
+-- (13.153, Mia's tape, 18:31 to 18:33, clocks of the framework logs):
+--   1. EVERY PRESS OF AN IMPATIENT PLAYER WAS REPLAYED, one every 4 s (LIFT_GAP_S). The joiner pressed the switch on B2F 11 times in 10 s, got in and pressed 3F. The host did B2F, B2F, B2F, B2F, B2F ... for 40 s: his lift went
+--      without him, he was fetched four times out of the shaft (once from 34 m under B2F), the 3F press never got its turn. Now a newer press of the same lift takes the place of the older ones, also my own newer one, and
+--      the switch outside that called it here within LIFT_AGAIN_S is not pressed again.
+--   2. PRESSES FROM BEFORE A RETRY. After it the host still had those B2F and 3F presses, made them in the new level, 15 m from the lift with nobody in it, and the story went 500 -> 600: a second Retry. A press heard before
+--      my last load ended is thrown away.
+--   3. A PRESS THAT REACHED A LIFT ALREADY STUCK moved that cage (the joiner's fell from 24.2 to 21.1 with him). While its own machine says "accident" or "no power" (LIFT_DEAD) nothing is pressed.
+--   4. READ here: the counts of the two games were compared for lifts too ("pressed here already"): whoever had used a floor button more often than the other never followed again.
+--   5. READ here: whoever had pressed a floor button once himself was never brought again when the other one pressed it (one press of mine at any time was enough). Only a press within LIFT_BOTH_S counts now.
+-- THE RIDE. "Taken to the other one" put my player where they were at that moment: in THEIR cage, which had left when mine was slow, so mine stood in the shaft. Whoever is not in my own cage (the game's own IsPlayerInside)
+-- is put into MY cage now, on the spot where they stood in theirs when they pressed, and the same floor is pressed there: both arrive on that floor, from whichever floor my cage was on. No new force: the move was there before.
+X.LIFT_BOTH_S, X.LIFT_AGAIN_S, X.LIFT_SHAFT_M, X.LIFT_FEET_M = 5, 15, 6, 1.3 -- (FEET: the panel's lowest button hangs 1.3 m above the cage's floor: 9.2 and 7.9 in the tape, 26.7 and 25.4 in the ship)
+X.RIDE_NAMES = { "shipelevatorcontrolpanel", "saltminelift01a_updown" }
+X.LIFT_DEAD = { Goto_Accident = true, CameraShakeStart = true, CameraShakeEnd = true, InteractTest = true, EventStart = true, AccidentEnd = true, ["41StartState"] = true } -- (steps of sm1864_ShipElevator01A_UpDown)
+function X.ride_name(key)
+    key = tostring(key):lower()
+    for _, w in ipairs(X.RIDE_NAMES) do if key:find(w, 1, true) then return true end end
+    return false
+end
+function X.spot_of(key)
+    local x, y, z = tostring(key):match("@([%-%d%.]+),([%-%d%.]+),([%-%d%.]+)$")
+    return tonumber(x), tonumber(y), tonumber(z)
+end
+function X.mine_lift(key) -- the salt mine's (its panel has one button, without a floor in its name); its cage goes sideways too, so its two ends are far apart
+    key = tostring(key):lower()
+    return key:find("saltmine", 1, true) ~= nil or key:find("controlpanel01a_push@", 1, true) ~= nil
+end
+function X.same_lift(a, b)
+    if X.mine_lift(a) and X.mine_lift(b) then return true end
+    local ax, _, az = X.spot_of(a)
+    local bx, _, bz = X.spot_of(b)
+    return ax ~= nil and bx ~= nil and (ax - bx) ^ 2 + (az - bz) ^ 2 < X.LIFT_SHAFT_M ^ 2
+end
+function X.lift_newer(key) -- the presses of this lift that still wait are overtaken
+    for i = #X.pend, 1, -1 do
+        local e = X.pend[i]
+        if X.lift_name(e.key) and X.same_lift(e.key, key) then table.remove(X.pend, i) X.n.lift_overtaken = (X.n.lift_overtaken or 0) + 1 end
+    end
+end
+function X.lift_repeat(key, now) -- the same switch outside again, and nobody has used this lift since
+    local l = X.lift_last
+    return l ~= nil and l.key == key and now - l.at < X.LIFT_AGAIN_S and tostring(key):lower():find("shipelevatorswitch", 1, true) ~= nil
+end
+function X.lift_of(key) -- my game's lift for this button
+    local x, _, z = X.spot_of(key)
+    local best, bd = nil, X.LIFT_SHAFT_M ^ 2
+    local all = x and CFG.mold.items(scene_object():call("findComponents(System.Type)", sdk.typeof("app.Elevator"))) or {}
+    if #all == 1 and X.mine_lift(key) then return all[1] end
+    for _, c in ipairs(all) do
+        local p = c:call("get_GameObject"):call("get_Transform"):call("get_Position")
+        local d = (p.x - x) ^ 2 + (p.z - z) ^ 2
+        if d < bd then best, bd = c, d end
+    end
+    return best
+end
+-- true: my lift can not be used at all just now (stuck, no power)
+function X.lift_dead(key)
+    local ok, st = pcall(function()
+        local el = X.lift_of(key)
+        local f = el and el:get_field("ElevatorFsm")
+        return f and CFG.gsync and CFG.gsync.state(f)
+    end)
+    return ok and st ~= nil and X.LIFT_DEAD[st] == true, ok and st or nil
+end
+-- my own panel in my own cage, wherever that stands: the button's component
+function X.my_panel(key)
+    if X.tracked[key] then return X.tracked[key] end
+    local nm, x, _, z = tostring(key):match("^(.-)@"), X.spot_of(key)
+    if not nm or not x then return nil end
+    local near, any, n = nil, nil, 0
+    for k, t in pairs(X.tracked) do
+        if k:sub(1, #nm + 1) == nm .. "@" and t.x then
+            any, n = t, n + 1
+            if math.abs(t.x - x) <= (X.MOVED_M or 2) and math.abs(t.z - z) <= (X.MOVED_M or 2) then near = t end
+        end
+    end
+    return near or (n == 1 and X.mine_lift(key) and any or nil)
+end
+-- "in": my player is in my cage; else the spot in it for him; nil: not known (the old way then)
+function X.ride_spot(e)
+    local ok, a, b, c = pcall(function()
+        local el, r = X.lift_of(e.key), X.my_panel(e.key)
+        if el == nil or r == nil then return nil end
+        if el:call("get_IsPlayerInside") == true then return "in" end
+        local x, y, z = X.spot_of(e.key)
+        local p = r.c:call("get_GameObject"):call("get_Transform"):call("get_Position")
+        local a = e.stood
+        local under = a and a.y and y - a.y or nil
+        if a and (a.x - x) ^ 2 + (a.z - z) ^ 2 < X.FORCE_NEAR_M ^ 2 and under and under > 0.7 and under < 2.3 then return a.x + p.x - x, p.y - under + 0.05, a.z + p.z - z end
+        local i = el:get_field("InsideCheckArea")
+        local q = i ~= nil and i:call("get_GameObject"):call("get_Transform"):call("get_Position") or nil
+        if q == nil then return nil end
+        return q.x, p.y - X.LIFT_FEET_M + 0.1, q.z
+    end)
+    if not ok then X.last_error = tostring(a):sub(1, 120) return nil end
+    return a, b, c
+end
+-- the ride: nil = go on with the press; false = later; true = done with it
+function X.ride(e, now)
+    local ax, ay, az = X.ride_spot(e)
+    if ax == "in" then return nil end
+    if ax == nil then return "old" end
+    if (e.moves or 0) >= 3 then return nil end
+    if now < (e.move_at or 0) then return false end
+    local no_move = CFG.tp.why_not(now)
+    if no_move then
+        if e.no_move ~= no_move then e.no_move = no_move X.event(string.format("%s: my player can not be put into the lift yet: %s", e.key, tostring(no_move))) end
+        e.move_at = now + 0.5
+        return false
+    end
+    e.moves, e.move_at = (e.moves or 0) + 1, now + 1
+    X.n.lift_put_in = (X.n.lift_put_in or 0) + 1
+    pcall(CFG.story.crumb, "put into the lift for the ride")
+    local ok, err = pcall(function() CFG.tp.place(player_object(), ax, ay, az) end)
+    if ok then CFG.tp.last_at = now end
+    pcall(CFG.story.clean)
+    X.event(string.format("%s: the other player rides, I was not in my lift: put into it at %.1f,%.1f,%.1f%s", e.key, ax, ay, az, ok and "" or " FAILED: " .. tostring(err):sub(1, 60)))
+    return false
+end
 function X.door_name(all)
     all = tostring(all):lower()
     for _, w in ipairs(X.DOOR_NAMES) do if all:find(w, 1, true) then return true end end
@@ -20130,6 +20315,10 @@ function X.reusable(r, e, now, all)
         local mp = X.mine_pressed and X.mine_pressed[e.key]
         if mp and math.abs((e.t or now) - mp) < X.SAME_PRESS_S then return nil end
         return true
+    end
+    if X.lift_name(e.key) and not (r.lock or r.auto or e.pick) then -- (13.179) the ship's lift and the mine's ride: used as often as somebody presses, whatever the counts; both within a moment = one press
+        local mp = X.mine_pressed and X.mine_pressed[e.key]
+        return not (mp and math.abs((e.t or now) - mp) < X.LIFT_BOTH_S) and true or nil
     end
     if r.lock or r.auto or e.pick or now - (e.t or now) > X.REPEAT_FRESH_S then return nil end
     if X.force_name(e.key) or X.bring_name(e.key) or X.lift_name(all) or X.is_cut(all) then return nil end
@@ -20446,6 +20635,7 @@ function X.tell(key, r, cnt, now) -- (12.147: its own function, for X.lock_watch
     X.event(string.format("pressed %s (the %d. time here): told to the other player", key, cnt))
     X.mine_pressed = X.mine_pressed or {}
     X.mine_pressed[key] = now -- (12.95) see X.apply_one
+    if X.lift_name(key) then X.lift_newer(key) X.lift_last = { key = key, at = now } end -- (13.179) mine is the newest now
 end
 
 -- every POLL_S, the buttons near me: a count that went up (and not by my own apply) is a press
@@ -20495,8 +20685,16 @@ function X.on_message(payload, now)
     if not key then X.n.bad_message = X.n.bad_message + 1 return end
     X.n.heard = X.n.heard + 1
     for _, e in ipairs(X.pend) do if e.key == key and e.n == tonumber(n) then return end end
+    local stood = nil
+    if X.lift_name(key) then -- (13.179)
+        if X.lift_repeat(key, now) then X.n.lift_again = (X.n.lift_again or 0) + 1 return end
+        local rp = state.remote and state.remote.pos or state.render_pos
+        stood = rp and { x = rp.x, y = rp.y, z = rp.z } or nil -- (where they stand in their cage)
+        for _, e in ipairs(X.pend) do if e.key == key then e.n, e.t, e.stood = tonumber(n), now, stood return end end -- (pressed again while the first one still waits: its move goes on)
+        X.lift_newer(key)
+    end
     while #X.pend >= X.MAX_PENDING do table.remove(X.pend, 1) end
-    X.pend[#X.pend + 1] = { key = key, n = tonumber(n), ch = ch, t = now }
+    X.pend[#X.pend + 1] = { key = key, n = tonumber(n), ch = ch, t = now, stood = stood }
     pcall(CFG.zoe.heard_press, key, now) -- (13.68)
     X.pend_at = -100 -- (13.51) looked at in this frame, not up to PEND_EVERY later
     X.event(string.format("the other player pressed %s (their %s. time)", key, n), true)
@@ -20508,19 +20706,41 @@ function X.apply_one(e, now)
     local mine = CFG.flow and CFG.flow.mine_ch
     if e.ch ~= "" and mine ~= nil and tostring(mine) ~= e.ch then X.n.other_chapter = X.n.other_chapter + 1 return true end
     local last = X.last_apply[e.key]
+    local ended, shared = CFG.busy and CFG.busy.ended_at or -100, CFG.retry and CFG.retry.shared_at
+    local ride = X.lift_name(e.key)
+    if (ride and (e.t or now) < ended) or (shared and (e.t or now) < shared and ended >= shared) then -- (13.179) see LIFT_BOTH_S, point 2; after a shared Retry it holds for every button: the level begins again
+        X.n.before_load = (X.n.before_load or 0) + 1
+        X.event(e.key .. ": pressed before my last load: not pressed here")
+        return true
+    end
     if last and now - last < X.GAP_S then return false end
+    if ride then
+        local dead, st = X.lift_dead(e.key)
+        if dead then
+            X.n.lift_dead = (X.n.lift_dead or 0) + 1
+            X.event(string.format("%s: my lift stands still for good just now (%s): not pressed here", e.key, tostring(st)))
+            return true
+        end
+    end
     if X.lift_name(e.key) and ((X.lift_at and now - X.lift_at < X.LIFT_GAP_S) or X.lift_moving()) then X.n.lift_waits = (X.n.lift_waits or 0) + 1 return false end -- (13.45)
     if tostring(e.key):find("sm9013_ShutterSwitch01A_Push", 1, true) and CFG.house.shutter_theirs(now) then X.event(e.key .. ": the garage shutter: opened here, not pressed (13.159)") return true end
-    local r = X.tracked[e.key]
+    local r = X.tracked[e.key] or (X.ride_name(e.key) and X.my_panel(e.key)) or nil -- (13.179: my cage may stand on another floor)
     local lp = state.local_pos
     local forced = X.force_name(e.key)
     -- (13.159, 31 Dec, the owner's list: "Inconsistent force on the snake key") A PRESS FROM BEFORE A LOAD IS NOT MINE ANY MORE. READ here: mine_pressed was never emptied, so whoever had taken the key once and then
     -- went through a Retry or loaded a save was not brought the next time the other one took it first. Not seen in a report: likely one of the causes, not proven.
     local did = (X.mine_pressed or {})[e.key]
     if did and did < (CFG.busy and CFG.busy.ended_at or -100) then did = nil end
-    if (forced or X.bring_name(e.key)) and did == nil and (e.moves or 0) < 3 and now >= (e.move_at or 0) then -- (12.154) not near it (or its room is not loaded here): to the other player first
+    if did and ride and math.abs((e.t or now) - did) >= X.LIFT_BOTH_S then did = nil end -- (13.179) point 5
+    local in_cage = false
+    if did == nil and X.ride_name(e.key) then -- (13.179) into my own cage
+        local how = X.ride(e, now)
+        if how == false then return false end
+        in_cage = how == nil
+    end
+    if (forced or X.bring_name(e.key)) and not in_cage and did == nil and (e.moves or 0) < 3 and now >= (e.move_at or 0) then -- (12.154) not near it (or its room is not loaded here): to the other player first
         local cnt0 = r and X.count_of(r.c)
-        if X.not_there(e.key, lp) and not (cnt0 and cnt0 >= e.n) then -- (13.97) with the height
+        if X.not_there(e.key, lp) and (ride or not (cnt0 and cnt0 >= e.n)) then -- (13.97) with the height (13.179: a lift, whatever the counts)
             -- (13.99999, 27 Dec, the owner: "Inconsistent force on the snake key") A MOVE THAT WAS REFUSED IS NO TRY: just after a load, just moved, down: three of those in 6 s and the player was never brought
             local no_move = CFG.tp.why_not(now)
             if no_move then
@@ -20586,9 +20806,10 @@ function X.apply_one(e, now)
         if how == "wait" then X.n.repeat_waits = (X.n.repeat_waits or 0) + 1 return false end
         again = how == true
     end
-    if again and not door_switch and now - (e.t or now) > X.REPEAT_FRESH_S then X.n.repeat_stale = (X.n.repeat_stale or 0) + 1 return true end
+    if again and not door_switch and not ride and now - (e.t or now) > X.REPEAT_FRESH_S then X.n.repeat_stale = (X.n.repeat_stale or 0) + 1 return true end
     if not again then
         local mp = X.mine_pressed and X.mine_pressed[e.key]
+        if mp and mp < ended then mp = nil end -- (13.179) before my last load: that level is gone
         if mp and mp >= (e.t or now) - 30 then
             X.n.both_pressed = (X.n.both_pressed or 0) + 1
             X.event(string.format("%s: I pressed it myself too (%.0f s %s theirs came): not pressed again", e.key, math.abs((e.t or now) - mp), mp <= (e.t or now) and "before" or "after"), true)
@@ -20687,6 +20908,7 @@ function X.apply_one(e, now)
     if ok and X.lift_name(lower_names .. " " .. e.key) then
         local okf, errf = pcall(function() r.c:call("FsmExecute()") end)
         X.lift_at, X.n.lifts = now, (X.n.lifts or 0) + 1
+        X.lift_last = { key = e.key, at = now } -- (13.179)
         if door then X.lift_look = { c = r.c, key = e.key, at = now + X.LIFT_LOOK_S, tries = 0 } end -- (13.74)
         lift = okf and ", its machine started" or (", its machine refused: " .. tostring(errf):sub(1, 60))
     end
@@ -20744,6 +20966,7 @@ function X.apply_pending(now)
         local e = X.pend[i]
         local drop = now - e.t > (X.is_cut(e.key) and X.CUT_PEND_S or X.force_name(e.key) and X.FORCE_PEND_S or e.key:lower():find(X.CART, 1, true) and X.CART_PEND_S or X.lift_name(e.key) and X.LIFT_PEND_S or e.pick and X.LOCK_OPEN_PEND_S or X.PENDING_S)
         if why and not e.held_said then e.held_said = true X.event(string.format("%s: held: %s", e.key, tostring(why)), true) end -- (13.50)
+        if drop and X.lift_name(e.key) then X.event(string.format("%s: my lift could not be used for %d s: given up", e.key, X.LIFT_PEND_S)) end -- (13.179: it went without a word)
         if not drop and not tried[e.key] and (not why or (shutter_only and e.key:lower():find("shutterswitch", 1, true)) or (phone_ok and e.key:lower():find("phone", 1, true))) then
             tried[e.key] = true
             drop = X.apply_one(e, now)
@@ -47233,6 +47456,40 @@ GS.RUN_ON = {
     -- the piano above. The song is ended by the cake's own script, which runs in both games. Not while its step of the story is still off here (get_Update): it would be lost. NOT TRIED in a game.
     { pat = "^%d+_BDsongBGM_ON$", enter = { StateEnd = true }, set = "newstate7CAC35A7", only = { newstate7CAC35A7 = true }, in_scene = true, wait_s = 120, what = "set off the birthday song",
         busy = function(r) return r.go:call("get_Update") ~= true end, before = function(r) GS.wake(r) end, done = { StateEnd = true } },
+    -- (13.179, 31 Dec, the owner's list for the ship and the mine: "VHS screen that Eveline tells you to watch doesn't have static", "In VHS, Eveline is supposed to run into elevator and it closes", "Eveline positional dialogue at
+    -- corrosive door sync", "Eveline standing at door closing running away basement sync", "Eveline closing elevator in basement sync", "Eveline quotes positional sync") EVELINE'S WALKS AND WORDS. READ in the level's files (scenes
+    -- 28139 the ship, 27166 = FF050 Mia's tape, 12490 the mine, 22335 the guest house after it): each of these scripts waits for ITS OWN player at a trigger, and then the story's step, which IS shared, went on for both: the
+    -- other player's Eveline had not run yet when the step after it shut the lift, or was taken away in the middle of a sentence. In the pair of 30 Dec the host's 475_Runaway and 200_Eveline_500_Stairs were cut like that
+    -- (18:28:39 and 18:09:48, "sendNo" while his own had not ended). The first one at a trigger starts it in both now, as with the visions (13.97). Nobody is moved. NOT RUN in a game.
+    -- trig: the script stands behind an app.TriggerInAction: that trigger's own count is watched (GS.trig_look) and mine is started as the trigger does it (GS.trig_run). Some have one single step, so a step would never show.
+    { pat = "^210_VideoTV_ON$", trig = true, in_scene = true, wait_s = 600, enter = {}, set = "State00", what = "switched the television on (its static)", done = {} },
+    { pat = "^210_TVNoizeSound_SE$", trig = true, in_scene = true, wait_s = 600, enter = {}, set = "State00", what = "hears the television's static", done = {} },
+    { pat = "^900_EVDownEveline_Message$", trig = true, in_scene = true, wait_s = 15, enter = {}, set = "new state 4AA4FA7E", what = "hears Eveline below", done = {} },
+    { pat = "^900_EngineRoomEvelineActiveMessage$", trig = true, wait_s = 20, enter = {}, set = "Wait", what = "hears Eveline in the engine room", done = {} },
+    { pat = "^900_EvelineActiveDisplay$", enter = { State01 = true, State02 = true, State03 = true, StateEnd = true }, set = "State01", only = { StartState = true }, wait_s = 20, what = "sees Eveline in the engine room",
+        done = { State01 = true, State02 = true, State03 = true, StateEnd = true } },
+    -- she stands at the door of the stairs, talks, shuts it and goes. A game that has not placed her yet does that first.
+    { pat = "^200_Eveline_500_Stairs$", enter = { newstate1A29DDC4 = true, newstate221FE8C3 = true, newstate73CD7355 = true }, set = "newstate1A29DDC4", again = true, wait_s = 20, what = "hears Eveline at the door she shuts",
+        only = { Check_EventLine_A = true, Activate_Eveline = true, newstate9368C16D = true }, set_for = function(r) return CFG.gsync.state(r.fsm) == "Check_EventLine_A" and "Activate_Eveline" or nil end,
+        done = { newstate1A29DDC4 = true, newstate221FE8C3 = true, newstate73CD7355 = true, newstate58B47F29 = true, DoorClose = true, Wait = true, StateEnd = true },
+        start = { enter = { Activate_Eveline = true, newstate9368C16D = true }, only = { Check_EventLine_A = true }, set = "Activate_Eveline", again = true, wait_s = 20, what = "sees Eveline at the door she shuts",
+            done = { Activate_Eveline = true, newstate9368C16D = true, newstate1A29DDC4 = true, newstate221FE8C3 = true, newstate73CD7355 = true, newstate58B47F29 = true, DoorClose = true, Wait = true, StateEnd = true } } },
+    -- Mia's tape: she runs into the lift on 2F (two pieces; step 300 then shuts it and takes it down), walks ahead below, talks behind the door the solvent opens, runs off and shuts the door, goes up in the lift
+    { pat = "^200_Em3500_Run$", trig = true, in_scene = true, wait_s = 20, enter = {}, set = "Req_Run", what = "made Eveline run", done = {} },
+    { pat = "^200_Em3500_Run_Pt2$", enter = { CK_State = true, Req_Run = true, End = true }, set = "CK_State", only = { Ck_Trg = true }, in_scene = true, wait_s = 20, what = "made Eveline run into the lift",
+        done = { CK_State = true, Req_Run = true, End = true } },
+    { pat = "^400_Em3500_Move_Pos[234]$", trig = true, in_scene = true, wait_s = 20, enter = {}, set = "MoveOn", what = "made Eveline walk on", done = {} },
+    { pat = "^500_Em3500_Move_Pos6$", trig = true, in_scene = true, wait_s = 20, enter = {}, set = "MoveOn", what = "made Eveline walk on", done = {} },
+    { pat = "^475_Message_Ev2Mia_[01]$", trig = true, in_scene = true, wait_s = 30, enter = {}, set = "CK_State", what = "hears Eveline behind the door", done = {} },
+    { pat = "^475_Em3500_Warp$", enter = { Noise_Lv1 = true, Warp = true, Activate_On = true, wait = true }, set = "Noise_Lv1", only = { Ck_Trg = true }, in_scene = true, wait_s = 30, what = "is at Eveline in the cargo hold",
+        done = { Noise_Lv1 = true, Warp = true, Activate_On = true, wait = true, Noise_None = true, End = true } },
+    { pat = "^475_Runaway$", enter = { CloseDoor = true }, set = "CloseDoor", only = { TriggerTest = true }, again = true, in_scene = true, wait_s = 20, what = "saw Eveline shut the door", done = { CloseDoor = true, End = true },
+        start = { enter = { MotionRun = true, TriggerTest = true }, only = { TrgTest = true }, set = "MotionRun", again = true, in_scene = true, wait_s = 30, what = "made Eveline run away",
+            done = { MotionRun = true, TriggerTest = true, CloseDoor = true, End = true } } },
+    { pat = "^500_B2F_ElevatorEvent$", trig = true, in_scene = true, wait_s = 30, enter = {}, set = "Setting", what = "saw Eveline go up in the lift", done = {} },
+    -- the mine: she stands in the tunnel before the way out; the guest house: her words in the hall
+    { pat = "^500_Evelin_On$", trig = true, in_scene = true, wait_s = 20, enter = {}, set = "StartState", what = "met Eveline in the mine", done = {} },
+    { pat = "^40_EvelynVoice1_Mes$", trig = true, in_scene = true, wait_s = 15, enter = {}, set = "new state 4AA4FA7E", what = "hears Eveline", done = {} },
     -- (13.65, 23 Dec) the birthday room's shower: only here so that its machine is known; none of its steps is told (see CFG.bday.rain)
     { pat = "^sm1807_Shower01A_OutWater$", enter = {}, set = {}, what = "is at the shower", done = {} },
 }
@@ -47438,6 +47695,55 @@ function GS.begin(r)
     GS.wake(r)
 end
 function GS.begin_if(nm, cur, r) if GS.WAITS[nm] == cur then pcall(GS.begin, r) GS.n.begun = (GS.n.begun or 0) + 1 end end
+-- (13.179) THE SCRIPTS BEHIND A TRIGGER (trig = true in GS.RUN_ON). app.TriggerInAction.TriggerInSuccessCount goes up when my own player sets it off: told once, as the step "fired" (an older build knows no such row or step). What is
+-- on after a load is no news. The other game starts its own script the way the trigger does and marks the trigger as used (GS.begin), so its own player walking by later does not start it again.
+GS.TRIG_S = 0.25
+function GS.trigger_of(r) return r.go:call("getComponent(System.Type)", sdk.typeof("app.TriggerInAction")) end
+function GS.trig_look(key, r, now, mine)
+    if now - (r.trig_at or -100) < GS.TRIG_S then return end
+    r.trig_at = now
+    local tr = GS.trigger_of(r)
+    if tr == nil then
+        r.trig = nil
+        GS.note(key .. ": no trigger on it: left alone")
+        return
+    end
+    local k = tonumber(tr:get_field("TriggerInSuccessCount")) or 0
+    if r.trig_k and k > r.trig_k and not r.ran_on then
+        r.ran_on = true
+        if mine then
+            GS.seq = GS.seq + 1
+            net_send(GS.MSG, string.format("%d|%s|%d|%s|fired|0", GS.seq, key, r.steps, r.st or "start"))
+            GS.n.trig_told = (GS.n.trig_told or 0) + 1
+            GS.note(key .. ": I set its trigger off: told")
+        end
+    end
+    r.trig_k = k
+end
+function GS.trig_run(key, r, list, now, u)
+    local s = list[#list]
+    local function drop() for _ = 1, #list do table.remove(list, 1) end end
+    if r.ran_on or s.to ~= "fired" then drop() return false end
+    if now - s.at > (u.wait_s or GS.SCENE_WAIT_S) then
+        drop()
+        GS.note(string.format("%s: the other player %s; mine was not ready for %d s: left to my own player", key, u.what, u.wait_s or GS.SCENE_WAIT_S))
+        return false
+    end
+    local g = CFG.guard and CFG.guard.why(now)
+    if g == "loading" or (g and not u.in_scene) then return false end
+    if r.go:call("get_Update") ~= true then return false end -- (its step of the story is not on here yet)
+    local tr = GS.trigger_of(r)
+    drop()
+    r.ran_on = true
+    if tr == nil or tr:get_field("_IsOnColliderSet") == false then
+        GS.note(string.format("%s: the other player %s; mine has run already", key, u.what))
+        return false
+    end
+    local ok, err = pcall(GS.begin, r)
+    GS.n.trig_run = (GS.n.trig_run or 0) + 1
+    GS.note(string.format("%s: the other player %s: started here too%s", key, u.what, ok and "" or " (failed: " .. tostring(err):sub(1, 60) .. ")"))
+    return ok
+end
 function GS.run_on(name)
     for _, u in ipairs(GS.RUN_ON) do if tostring(name):match(u.pat) then return u end end
     return nil
@@ -47837,7 +48143,7 @@ function GS.scan_step(now)
                 if r and r.addr == it.addr then GS.m[key] = nil
                 else
                     pcall(function() it.fsm:add_ref() end)
-                    r = { go = it.go, addr = it.addr, fsm = it.fsm, name = it.name, steps = 0, st = GS.state(it.fsm), since = now }
+                    r = { go = it.go, addr = it.addr, fsm = it.fsm, name = it.name, steps = 0, st = GS.state(it.fsm), since = now, trig = (GS.run_on(it.name) or {}).trig } -- (13.179: trig)
                 end
                 keep[key] = r
             end
@@ -47893,6 +48199,7 @@ function GS.read(now)
         if st then M.st = st end
     end
     for key, r in pairs(GS.m) do
+        if r.trig then pcall(GS.trig_look, key, r, now, mine) end -- (13.179)
         local st = GS.state(r.fsm)
         if st and mine and not r.met then -- (13.54) the first look at a machine: one that rests at its end already (after a load, or its room came in) is told once; where it is there already nothing happens
             r.met = true
@@ -48034,6 +48341,7 @@ function GS.serve(key, list, now)
         if not okl then CFG.legv.last_error = tostring(took):sub(1, 160) end
     end
     local ron = GS.run_on(nm)
+    if ron and ron.trig then return GS.trig_run(key, r, list, now, ron) end -- (13.179)
     if ron then return GS.serve_run(key, r, list, now, ron) end -- (12.155)
     if GS.end_only(nm) then -- (12.101) a one-shot script: put mine at the end the other game reached, from wherever it is
         local e = list[#list]
@@ -55800,6 +56108,21 @@ function W.vision_equip(name, root, it, now)
     end
 end
 
+-- (13.179, 31 Dec, the owner's list: "Mia chainsaw memory does damage to joiner") HER SAW IN A VISION HURTS NOBODY, AND ONLY HER OWN AI SAYS SO. READ in re7.exe (Em2000.Goal.Chapter43Battle.processOwn): in her first
+-- turn she takes the saw and sets the AttackValueGain of its HitController to 0 (every vision of c04_3_Main asks for that: Chapter43DisableWeaponCollider = False): a hit, no damage. The joiner's copy has its AI off, its saw was
+-- put in her hand by vision_equip, and the gain stayed 1. The same is written here on the copy's saw. It stays 0, as in the game: no later part has her saw. NOT TRIED in a game: health.enemy_wake.visions, "harmless".
+function W.vision_harmless(name, it)
+    local hc = it.go:call("getComponent(System.Type)", sdk.typeof("app.Collision.HitController"))
+    if hc == nil then
+        if not W.vision_no_hc then W.vision_no_hc = true W.note(name .. ": Eveline's vision: " .. it.name .. " has no HitController here: it may hurt") end
+        return
+    end
+    if (tonumber(hc:get_field("AttackValueGain")) or 0) == 0 then return end
+    hc:set_field("AttackValueGain", 0.0)
+    enemy.vision.n.harmless = (enemy.vision.n.harmless or 0) + 1
+    W.note(string.format("%s: Eveline's vision: %s does no damage, as in the game (%s)", name, it.name, tostring(hc:get_field("AttackValueGain"))))
+end
+
 -- (12.48, found by the fake-game test: "attempt to call a nil value (global 'gfield')") the file's gfield is a local of other blocks, not visible here: this module reads a field itself
 function W.gfield(o, name)
     if o == nil then return nil end
@@ -56098,6 +56421,7 @@ function W.update(now)
                             end
                             for _, it in ipairs(list) do
                                 local want_it = wanted[it.name] ~= nil
+                                if vision and it.name:lower():find("chainsaw", 1, true) then pcall(W.vision_harmless, name, it) end -- (13.179)
                                 if vision and want_it and it.name:lower():find("chainsaw", 1, true) then if not it.attached then pcall(W.vision_equip, name, root, it, now) end -- (13.65)
                                 elseif wanted[it.name] == true and not it.attached then pcall(W.equip, name, root, it, now) end -- (12.57) not in the hand at all: showing it would not put it there
                                 if it.away then -- (13.67) it lies in a scene, not in his hand: neither shown nor hidden (when he should hold it, W.equip above takes it)
