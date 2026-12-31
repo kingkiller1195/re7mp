@@ -58,6 +58,7 @@ b = game(); b.execute("GET('load|4|0|') " + Y + " go(3)"); ok(b.eval("table.conc
 b.execute("MAIN.open = true go(2) TITLE = false"); ok(b.eval("MAIN.want == 2 and THAWED and CFG.leave.act == nil"), "then the main menu opens its own Load list; nothing is loaded by itself")
 b.execute("SENT = {} load_by_hand(2)"); ok(b.eval("#SENT") == 0, "the save I choose then is not asked about again")
 b.execute("NOW = NOW + 100 CFG.menu.open = false load_by_hand(2)"); ok(b.eval("#SENT") == 1, "the next one is")
+b = game(); b.execute("GET('load|4|0|') " + Y + " go(3) CFG.busy.busy = true TITLE = false go(5) CFG.busy.busy = false go(2)"); ok(b.eval("CFG.leave.act == nil and MAIN.want == nil"), "I pick Continue at the title instead: nothing hangs on")
 b = game(28); b.execute("GET('load|4|0|') " + Y + " go(3)"); ok(b.eval("PAUSE.want == 5 and CALLS[1] == 'isCanOpenPauseMenuCH 1'"), "another episode: its pause menu opens at Load")
 b = game(28); b.execute("PAUSE = menu({ 0, 4 }) GET('load|4|0|') " + Y + " go(3)"); ok(b.eval("PAUSE.want == nil and shown('Use Load in the main menu')"), "no Load line there: a line says what to do")
 b = game(28); b.execute("CAN = false GET('load|4|0|') " + Y + " go(245)"); ok(b.eval("PAUSE.open == false and CFG.leave.act == nil and CFG.leave.n.not_done == 1"), "the game never allows its pause menu: given up, told in words")

@@ -63917,6 +63917,7 @@ function CFG.leave.act_tick(now)
     if A.give_up or now - A.at > ((desk or load) and L.DESK_S or L.DO_S) then return L.give_up(tostring(A.why), by_hand) end
     if CFG.busy and CFG.busy.busy then A.why = "the game is loading" return end
     local title = L.at_title(now)
+    if title then A.titled = true elseif A.titled then L.act = nil L.note("I went into a game from the title myself: nothing more to do") return end -- (SEEN in two copies: Continue instead of the Load list)
     if title and A.kind == "title" then L.act = nil L.n.done = L.n.done + 1 L.note("I am at the title too") return end
     if title then
         local ok, there, why = pcall(L.main_menu, now, A)
