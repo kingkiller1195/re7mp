@@ -2,6 +2,34 @@
 
 One short section per release, newest first, written for players. The heading is the release's title exactly as GitHub shows it (`## v0.12 alpha 16`, later `## v0.13` for a stable release). The automatic release uses only this file (`tools/release_alpha.py notes`) and adds the credits. Developer detail stays in CHANGELOG.md.
 
+## v0.13 alpha 103
+
+**Everyone needs this version.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 103.
+
+**This version has NOT been tried in the game yet.** The causes come from a report of two players; the fixes only passed our script tests. If something is worse than before, please send a report.
+
+**Nightmare and Endless Nightmare for two**
+
+- **Molded should no longer fall through the floor** when the host is in another room. The host's game used to switch off every room the host was not in; your rooms stay on now. This can cost the host some frame rate: please tell us.
+- **A round should no longer hang** on a Molded that nobody can see. One could stay asleep in the host's game for good.
+- **Grabs:** a hold ends after 12 seconds at the most, and after one no Molded grabs the joiner for 40 seconds. A Molded shot dead while it holds the joiner no longer stands there unhurt for half a minute.
+- The host should no longer be pulled into a grab from far away.
+- **Kills** are counted for both players.
+- **The corrosive** opens the door in both games, also when the other player is far away.
+- **The compactor upgrade** counts for both.
+
+**21 Versus**
+
+- Survival is open for everybody in the menu, so "Play 21 Versus" starts without having played the tape through. Your save is not changed.
+- The line can not be clicked with the mouse yet: use the arrow keys and F (or a controller).
+
+**Please try**
+
+- Nightmare with the two of you in different rooms: do Molded come, can you hurt them, does every round end?
+- Kills for both on the scoreboard; one of you upgrades the compactor; the joiner opens a corrosive door far from the host.
+- The host's frame rate while you are apart.
+- Play 21 Versus with somebody who never finished 21.
+
 ## v0.13 alpha 102
 
 **Everyone needs this version.** Close the game, let the launcher update, and start the game again. An update only counts once RE7 has been restarted. Please check that both launchers show v0.13 alpha 102.

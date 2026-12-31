@@ -4,15 +4,18 @@ Claim before you change files: fill a row, commit, push. Clear it when the work 
 
 | Who | Since (date, time) | Area and files | Build number taken |
 |---|---|---|---|
-| Claude H | 30 Dec, night | the Nightmare report of 30 Dec: `re7mp.lua` (Molded, holds, endless, doors, scrap, line21) | 13.158 |
 
 Use names such as "Claude A" and "Claude B", nothing personal. Message kinds, too, are taken by a claim (64 is the highest in use on 23 Dec, taken by 13.47; 65 and 66 are claimed for 13.55; grep `re7mp.lua` before you pick one).
 
 ## Unfinished
 
+### 31 Dec, Claude H: 13.158 = v0.13 alpha 103 (the owner said to release it): Nightmare for two. NOT RUN IN A GAME. START HERE
+- HANDOFF_NOTES, 13.158. **Next:** the playtester's report (`rooms`, `endless`, `doors`), or two copies when the PC is free; then the 21 line with the mouse.
+- Next free: 13.159, alpha 104 (ask), launcher message 65015. Script message kinds: as below.
+
 ### 30 Dec, Claude H: 13.157 = v0.13 alpha 102, with 13.156 (the owner said to release it): the saw, Not a Hero's shield machine and filter, late runs' badge. START HERE
 - HANDOFF_NOTES, 13.157. **Next:** two people at the 21 table over Steam; the rest of Not a Hero (first soldier, tram, turrets, third soldier); the two crashes.
-- Next free: 13.158, alpha 103 (ask), launcher message 65015. Script message kinds: as below.
+- (next free: above). Script message kinds: as below.
 
 ### 30 Dec, Claude H: 13.156 = v0.13 alpha 102: 21 Versus at the real table, Start RE7, runs without a record. START HERE
 - HANDOFF_NOTES, 13.156. **Next:** two people at the 21 table over Steam; the two crashes.

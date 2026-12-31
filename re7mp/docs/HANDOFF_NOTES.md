@@ -1,5 +1,14 @@
 Updated by the senior with every release. The newest entry is first. Treat these as leads with evidence, not orders. If a file shows otherwise, say so in your report.
 
+## 31 Dec, Claude H: 13.158, Nightmare for two (a report of both players on alpha 102). = v0.13 alpha 103 (the owner said to release it, for a playtester). NOT RUN IN A GAME
+The owner was playing, so nothing was started here: script test `tools/lua_13158_nightmare_pair.py` only. The causes are from both players' recordings and logs; the numbers are in the comments at each place.
+- **The joiner's rooms stay on in the host's game** (`CFG.rooms`, message 78 "r|id.id"; report: `rooms`). READ in re7.exe: `app.EnvCullingController` switches off the folders, the floor and the doors of every room its own player does not touch. PROVEN: 14 drops from -5 to as low as -14 in 7 minutes, beside the joiner. Nightmare only. If it works, the same cause is behind the Molded that vanish in the story (13.99998). Look at the host's frame rate.
+- **Asleep with no clip = never woken** (`local night`): the round hung on one with full health at its spawn point for 100 s. The report says "fell through the map"; that one had not.
+- **Holds:** a copy shot dead while holding never sent "o", so the host's stood in the hold on the stand-in for 32 s (6 of 11). 12 s at the most (`GRABBERS.most`), one rest for all Molded (`MOLD_REST_S` 40).
+- **The host held from afar** (`held_me` 2): why is NOT known; `not_from_afar` counts how often the guard acted.
+- **Kills** (`E.theirs`): the old counter was 0 for both. **Corrosive door** (`CFG.door.asleep`): "state 0" = its room is off. **Compactors:** `CrusherParameterManager.ProductionLevel`, message 79 "l|n". **Survival:** `CFG.line21.unlock`; that it was locked for the host is concluded ("the table never came", four times), not seen.
+- **Open:** the 21 line with the mouse (to be measured in the menu). "All Molded spawn on the host": not in the recording.
+
 ## 30 Dec, Claude H: 13.157, the saw at the 21 table, Not a Hero's shield machine and filter, the badge of a late run. = v0.13 alpha 102 (the owner said to release it)
 
 **The saw** (the owner: "add the saw"). The traps go fingers, electricity, saw, fingers. It hangs over the electric table (`BetType` 2): one number between the two, 7 steps to each side. Seven steps of 8 cm now (`V.SAW_REACH`; the game's own 4 cm looked like nothing).
